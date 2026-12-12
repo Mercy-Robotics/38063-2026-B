@@ -4,10 +4,13 @@ Written 2026-12-11. This is the one report for the user. It sums up 17 detail fi
 7 topic files, listed in [README.md](README.md)). Every claim has a source number; the numbered list is at the end, and
 the detail files hold every code link.
 
+**Updated 2026-12-12:** "frc4206" is resolved. The user's link points to frc4206.com, a browser sim; its findings
+(checked twice against the live site) are folded into the sections below, with new sources [110] to [114].
+
 **Tags.** [UNVERIFIED] = could not confirm in a primary source. [inferred] = a reasoned guess from what was read.
 [calc] = my own arithmetic from stated inputs. [est] = an estimate that must be measured. [ANALYSIS] = a design
 judgment drawn from the cited facts, not a fact any source states. Nothing was cloned, downloaded, or run; source code
-was read as text on github.com.
+was read as text on github.com, and frc4206.com's browser scripts were read as the site serves them.
 
 **What the names in the request turned out to be:**
 
@@ -16,7 +19,7 @@ was read as text on github.com.
 | FRS Simulator | FRSim (frsim.com), a free browser FRC driving game: Next.js, three.js, and a Rust physics engine compiled to WebAssembly, with a TypeScript engine on Rapier as the fallback [1][2] | High, about 90% |
 | xRC Simulator | xrcsimulator.org, a closed-source Unity driving game for FRC, FTC, and VEX; it already has BIOBUZZ (v21.0a) [5] | Very high |
 | frc2026sim | frc2026sim.com, a closed-source browser match and strategy sim for 2026 REBUILT [7] | High, about 90% |
-| frc4206 | **Unresolved.** The only exact match is FRC Team 4206's GitHub org, which holds robot code, not a simulator [8]. Other candidates and the searches tried are in [tool-frc4206.md](tool-frc4206.md) 2.1 | Low. A link from the user would settle it |
+| frc4206 | frc4206.com ("FRC Sim"), a free, proprietary browser app: paste a public GitHub repo of WPILib robot code, and it parses the project and puts that robot on a three.js field to drive, replay its PathPlanner autos, and dress with your own CAD. An optional "Build & run" mode compiles the real code in a server sandbox and lets it drive the browser model over WPILib's HALSim WebSocket [110][111][112]. Built around FRC Team 4206's code; that the operator is tied to the team is likely but [UNVERIFIED] [8][114] | Very high (the user gave the link) |
 | MoSim | MoSimulator (mosimulator.com), a Unity FRC driving game with real teams' robots; its code is source-available, not open source [9][10] | High, about 95% |
 | AdvantageScope | FRC Team 6328's open-source log viewer with a 3D field and CAD robots (Electron, three.js) [11] | Very high |
 | "and others" | WPILib sim, maple-sim, Phoenix 6 and REV sims, PhotonVision sim, SysId, Choreo, PathPlanner, Road Runner, Pedro Pathing, Panels, virtual_robot, Synthesis, FuelSim, and research engines (MuJoCo, Box2D, Rapier, Jolt) | High |
@@ -28,9 +31,12 @@ was read as text on github.com.
 - **frc2026sim:** `ormaq/Frc2026Sim` on GitHub (exact name, but a tiny one-file "feed sim" with no community
   references), and four other 2026 REBUILT browser sims with different names (XploreSim, Team 488 Rebuilt-RobotSim,
   frc-3d-sim, rebuilt-sim-2026) [7][102].
-- **frc4206:** FRC Team 4206's GitHub org (best exact match; robot code), a 2018 POWER UP score simulator credited to
-  Team 4206, and digit swaps (6328, 4026, 4260, 2046, 6204), none of which has a simulator [8]. A fresh search on
-  2026-12-11 also found no simulator tied to 4206 [103].
+- **frc4206:** resolved by the user's link to frc4206.com [110]. Before that, the first pass had settled on FRC Team
+  4206's GitHub org (robot code), after also ruling out a 2018 POWER UP score simulator credited to Team 4206 and digit
+  swaps (6328, 4026, 4260, 2046, 6204) [8]; a search on 2026-12-11 found no simulator tied to 4206 [103]. Search missed
+  the site because it is about a month old and its `robots.txt` blocks AI and dataset crawlers [110]. The guess was half
+  right: the site uses Team 4206's `26-c-0002` as its default repo and reads that repo's shot tables by name
+  ([tool-frc4206.md](tool-frc4206.md) 2.1, [111]).
 - **MoSim:** MoSimulator. Its older MoSimBuilder (github.com/masonmm3/MoSimBuilder, GPL-3.0) is the same group's
   earlier robot builder; DFKI's MOSIM (digital-human motion research) and an itch.io game are name collisions only
   ([tool-mosim.md](tool-mosim.md) 1.1, [9]).
@@ -58,7 +64,11 @@ The detailed findings:
   also models latency and frame rate, and it keeps a camera-pose history for cameras on turrets [38][39].
 - **Shots.** Every tool that aims while moving shifts the target by robot velocity × flight time, in a single pass.
   Only FRS launches the ball from the moving exit point and flies it with spin-dependent drag and Magnus lift, so its
-  physics checks the aim [1][9][106] (section 4).
+  physics checks the aim [1][9][106][111] (section 4).
+- **Starting from the team's code.** Only frc4206 begins with the team's own project: it parses constants, autos,
+  bindings, configs, and tags from a GitHub repo, and can build and run the real program with the browser as the
+  plant. Its physics, though, is the simplest in the survey (kinematic, no motors, current, or sensor error), and the
+  site says so [110][111].
 
 **What almost nobody does:**
 
@@ -91,6 +101,7 @@ The detailed findings:
 - A loop card that shows tails and causes, not just averages.
 - A measured battery resistance and a brownout that follows from the load.
 - A public host so a team's own JVM sim can drive the app.
+- frc4206's project reader with a "could not read" list, its auto timeline, and bindings parsed from code.
 
 ---
 
@@ -106,6 +117,7 @@ The detailed findings:
 | maple-sim [33][34] | dyn4j 2D, 5 sub-ticks of 4 ms per 20 ms loop | Force τ/r capped at μN per module, plus a "scrub" force toward the wheel-implied velocity | Uses WPILib plants | Floor balls are dyn4j bodies; flight has no drag and uses g = 11 m/s² on purpose |
 | WPILib [19][20] | The user's loop (20 ms) | Differential drive only (no mecanum or swerve sim) | Elevator, arm (with gravity), and flywheel plants, stepped exactly or with adaptive Dormand-Prince | None |
 | frc2026sim [7] | No engine; 20 Hz flow model | A point that moves toward its target at a capped speed | None | Counts in "pools"; a fixed 0.5 s straight-line flight |
+| frc4206 [111] | No engine; the page's frame loop, dt = frame time capped at 50 ms × a speed multiplier; semi-implicit Euler | Kinematic: commanded field velocity under one vector acceleration cap (default 6 m/s²), with turn-rate (270°/s) and angular-acceleration (720°/s²) caps applied separately; a circle pushed out of axis-aligned boxes, fixing pose but not velocity | Cosmetic, from on/off state (section 3) | 15 cm balls; a table-driven shot: range = distance × (RPM ratio)², flight time = table time × ratio, scored within 0.6 m |
 | FuelSim, 2026 [63] | Plain Java, 5 subticks per 20 ms loop | Robot is a box | None | v1: explicit Euler with drag. v2 rewrite: symplectic Euler, drag, Magnus, a 4-iteration impulse solver, CCD above 10 m/s, and sleeping balls |
 | virtual_robot (FTC) [52] | dyn4j, fixed 20 ms | Velocity servo, or "MecDynamic" (a torque model with wheel-inertia coupling and no traction cap) | None | None |
 
@@ -182,7 +194,8 @@ caps it at an eighth [57]. MuJoCo asks for a contact time constant of at least 2
 
 **Determinism.** Step the sim clock, not the wall clock. FRS's single-player timer ran on wall time while physics
 slowed down, so players on slow computers lost match time [2]. Seed every random draw: FRS hashes its state every
-60 ticks so the server can re-check leaderboard runs [4].
+60 ticks so the server can re-check leaderboard runs [4]. frc4206 has no random terms at all, yet its runs still are
+not repeatable, because its step is the display's frame time [111][inferred].
 
 ### Takeaway
 
@@ -204,6 +217,7 @@ gain on a flat field. Detail: [topic-physics.md](topic-physics.md).
 | FRS [1][3] | Robots built by hand from photos and reveal videos; FRS Mods adds team GLBs and finds pivot axes from the mesh (a plane fit plus a circle fit) | Quality tiers, and a governor that lowers resolution when frames are slow |
 | Synthesis [54] | Fusion add-in writes a protobuf robot file with joints | Jolt physics drives the joints |
 | onshape-to-robot, Onshape URDF export [93] | Onshape mates become URDF joints (Onshape added native URDF export in 2026) | None; these are exporters |
+| frc4206 [111][112] | The user drops STL, OBJ, GLTF/GLB, or **STEP and IGES** in the browser (occt-import-js, OpenCascade as WebAssembly, loaded only when needed); 60 MB cap; native CAD files are refused with an "export as STEP or STL" message; a STEP assembly arrives as one piece | Auto-scales only when a part is off by more than 5× (a units mistake); warns above 900,000 triangles; keeps the original file bytes in IndexedDB and re-parses on load |
 
 ### The math in plain words
 
@@ -239,8 +253,10 @@ three.js `BatchedMesh` (many meshes in one draw call, each with its own matrix) 
 ### Takeaway
 
 Copy AdvantageScope's loader rules: per-component merge, vertex colors, and a size cull with a smaller FTC threshold.
-For code CAD, set the tessellation tolerance on purpose. Detail: [topic-cad-3d.md](topic-cad-3d.md) sections 2, 3,
-and 6, and [tool-advantagescope.md](tool-advantagescope.md) section 4.
+For code CAD, set the tessellation tolerance on purpose. If STEP import is ever wanted in a browser or Electron app,
+copy frc4206's setup: occt-import-js shipped unmodified as a separate, on-demand module, with the LGPL source offer in a
+NOTICE file [111][112]. Detail: [topic-cad-3d.md](topic-cad-3d.md) sections 2, 3, and 6,
+[tool-advantagescope.md](tool-advantagescope.md) section 4, and [tool-frc4206.md](tool-frc4206.md) 4.2.
 
 ---
 
@@ -255,6 +271,7 @@ and 6, and [tool-advantagescope.md](tool-advantagescope.md) section 4.
 | URDF (Onshape export, onshape-to-robot, three.js loader) [93][94] | A tree of joints, each with a fixed origin plus a motion about or along one axis, with limits and "mimic" joints | Joint values (one number each) |
 | MoSim, xRC, Synthesis, FRS [9][5][54][1] | A game-engine scene | The physics engine's true state |
 | Foxglove [98] | URDF plus transforms | A joint-states message that must list every joint |
+| frc4206 [111] | Each CAD part sits on one of five mounts (chassis, intake pivot, shooter, climber, turret) with slider offsets; the pivots are at fixed, guessed spots, not read from the code | The page model's on/off mechanism state: the intake eases to about 60° by 12% of the gap per frame, the shooter spins at 2% of flywheel RPM, the climber rises 0.4 m × its command, and nothing turns the turret. In Build & run mode no motor output reaches a mechanism |
 
 ### The math in plain words
 
@@ -298,7 +315,7 @@ hard stops that clamp position and keep drawing stall current [19].
 | GLB plus `config.json` | AdvantageScope [13] | `model.glb` for the chassis and `model_0.glb`, `model_1.glb`, … one per moving part. `config.json` holds `rotations` (an ordered list of axis and degrees), `position` (meters), `cameras`, and `components` with `zeroedRotations` and `zeroedPosition`. The robot origin sits at floor height |
 | WPILOG | WPILib, AdvantageKit, AdvantageScope [11] | Binary. Header `WPILOG`, then records of (entry ID, payload size, timestamp in **microseconds**, payload), each integer in as few little-endian bytes as fit. Poses are logged as typed structs (`struct:Pose3d`) with their schema stored in the log |
 | NetworkTables 4 structs | maple-sim, WPILib sim [33] | `Pose3d` arrays for game pieces, shot paths, and goals, published live |
-| HALSim WebSocket | WPILib [105] | One JSON object per message, `{"type", "device", "data"}`, sending only the values that changed |
+| HALSim WebSocket | WPILib [105]; frc4206's Build & run bridge [111] | One JSON object per message, `{"type", "device", "data"}`, sending only the values that changed |
 | URDF | Onshape export, onshape-to-robot [93][94] | XML tree of links and joints (origin, axis, limits, mimic) plus mesh files |
 | Mirabuf | Synthesis [54] | Protobuf holding meshes, masses, and joints, so the CAD file *is* the physics model |
 | `myRobot.txt` | xRC [104] | JSON rewritten in place about 60 times a second: per part, global position, Euler rotation in degrees, and velocity. Known only from community scripts, not official docs [UNVERIFIED]; scripts must retry on half-written files |
@@ -311,7 +328,9 @@ checked [UNVERIFIED].
 
 Generate the joint table (name, parent, type, origin, axis, limits, zero, sign) from the CAD code. Use one
 forward-kinematics routine, tested against the CAD's own functions. Publish true, measured, and target joint values.
-Detail: [topic-cad-3d.md](topic-cad-3d.md) sections 4, 5, 8, and 9.
+Check every sign once in the viewer: frc4206's "Left" slider moves a part to the robot's right, and its "Pitch" and
+"Roll" labels are swapped, because the sliders skip its one coordinate-conversion function [111][inferred]. Detail:
+[topic-cad-3d.md](topic-cad-3d.md) sections 4, 5, 8, and 9.
 
 ---
 
@@ -328,6 +347,7 @@ Every tool splits motion into three jobs: the path's **shape**, the **timing** a
 | No time plan at all | Pedro Pathing 2 and 3 [48][49] | Each loop, chase the closest point on the Bezier and pick a speed from "can I still stop in time" (Pedro 3's Foresight braking model) |
 | Strategy only | frc2026sim, XploreSim [7] | Kinematic travel time; effort goes into strategy search |
 | Game driving | FRS, MoSim, xRC | Humans drive; FRS stores a per-robot `{maxSpeed, turnRate, accel}` [3] |
+| Replay the team's own autos | frc4206 [111] | Runs PathPlanner `.auto` command trees (sequential, parallel, race, deadline, wait, named, path) and moves the pose straight along the path's samples at a trapezoid profile's distance; a scheduler timeline shows each step as a bar |
 
 ### The math in plain words
 
@@ -368,8 +388,12 @@ Every tool splits motion into three jobs: the path's **shape**, the **timing** a
 |---|---|---|
 | Time-indexed | WPILib [19], Choreo [44], PathPlanner [46], Road Runner 1.0 [47], Kinetic (local source) | Chase where the robot *should be now*: feedforward plus PID on x, y, and heading. After a bump, the robot lunges to catch up [ANALYSIS] |
 | Path-indexed | Pedro [48], pure pursuit | Chase the nearest point on the path. After a bump, the robot arrives late [ANALYSIS] |
+| None (replay) | frc4206 [111] | The pose is set from the path, so there is never tracking error. Heading is blended linearly in time to the end rotation; mid-path rotation targets and event markers are ignored |
 
-A sim has to test both failure styles [ANALYSIS].
+A sim has to test both failure styles [ANALYSIS]. A replay like frc4206's tests neither, but it does show an auto's
+order and length. Two timing details of its replay are worth avoiding: each path's profile starts from rest, so
+chained paths stop at every joint, and the unused part of a frame is dropped when a command ends, so an auto with many
+steps reads slightly long [111][inferred].
 
 ### Shot trajectories and shooting on the move
 
@@ -379,7 +403,8 @@ A sim has to test both failure styles [ANALYSIS].
 |---|---|---|
 | frc2026sim [7] | Fixed 0.5 s straight line | Not modeled; accuracy is a number per robot |
 | maple-sim [33] | Closed form at launch, no drag, g = 11 m/s²; hit if the path enters a goal box | Robot code supplies speed and angle |
-| FRC 4206 2026 robot code [106] | Hand-timed flight-time table (1.4 m: 0.78 s up to 5.0 m: 1.24 s) | Virtual target = hub − v·t(d), **one pass**; uses the joystick command times 0.1 as v, not measured velocity |
+| FRC 4206 2026 robot code [106][113] | Hand-timed flight-time table (1.4 m: 0.78 s up to 5.0 m: 1.24 s) | Virtual target = hub − v·t(d), **one pass**, only above 0.1 m/s; uses the joystick command times 0.1 as v, not measured velocity; position from a single AprilTag, and no turn at all with no tag in view |
+| frc4206.com sim [111] | Table-driven, not ballistic: with ratio = flywheel RPM ÷ table RPM, range = distance × ratio² and flight time = table time × ratio (drag-free scaling); the ball always leaves along the chassis heading; scored within 0.6 m | Target heading = bearing to (goal − v·t(d)), **one pass**, using the sim's true velocity and pose; turn rate = 4.0 × heading error (capped); translation cut to 10% |
 | MoSim [9][10] | PhysX rigid body; no drag or Magnus code found [UNVERIFIED] | Shifts the *shooter's reference point* by v·t_flight with a **fixed** flight time per robot, then reads RPM and hood angle from piecewise-linear tables of distance (binary search, clamped at the ends) |
 | FRS [1] | Drag and Magnus that depend on spin and Reynolds number (section 1) | Virtual target = target − v_pivot·tof(d), **one pass**, where v_pivot = v + ω × r is the turret pivot's velocity. The launched ball starts with the exit point's velocity on the moving chassis plus the exit speed, so the physics checks the aim |
 | FuelSim v2 [63] | Drag plus Magnus, symplectic Euler at 4 ms | Robot code supplies speed, direction, and spin |
@@ -389,7 +414,7 @@ A sim has to test both failure styles [ANALYSIS].
 - **Virtual target.** If the robot moves at v and the ball flies for t, the ball carries the robot's velocity, so aim
   at target − v·t. Because t depends on distance, and distance depends on the virtual target, the exact answer is a
   fixed-point iteration: d₀ = |target − p|, then d_{k+1} = |target − v·t(d_k) − p|. Every tool above stops after one
-  pass [1][106]. One pass is close enough when v·(dt/dd) is small; at higher speed the leftover error grows [calc:
+  pass [1][106][111]. One pass is close enough when v·(dt/dd) is small; at higher speed the leftover error grows [calc:
   each pass shrinks the error by a factor of about |v_radial|·dt/dd, where dt/dd is how fast flight time grows with
   distance; 4206's table gives dt/dd ≈ 0.13 s/m, so at 2 m/s each pass cuts the error to about a quarter].
 - **Launch velocity on a moving robot** (FRS) [1]: v_ball = v_chassis + ω × r_exit + v_exit·û, and the ball's spin
@@ -405,6 +430,8 @@ A sim has to test both failure styles [ANALYSIS].
 [ANALYSIS] Queen Bee's planned vector method with an iterated flight time (notes-practice-shooting section 7.1)
 already goes past every tool here. What the tools add is the sim side: launch from the moving exit point (FRS), seeded
 spread per ball, and a flight-time table measured on the robot kept as an independent check of the drag model (4206).
+frc4206.com's table-driven shot (range ∝ ratio², time ∝ ratio) is a cheap "no flight model yet" practice mode and a
+second check on the full model [111].
 
 ### Takeaway
 
@@ -428,6 +455,7 @@ plant and scoring: tracking error, time against a computed lower bound, peak jer
 | Jerk-limited 1-D profiles | CTRE Motion Magic (S-curve and Expo), MoSim's closed-form v(s), Road Runner 0.5 [35][9] | Jerk ramps the acceleration up and down |
 | Voltage-limited 1-D profile | WPILib `ExponentialProfile` [19] | Full voltage; speed approaches u/kV like a first-order system |
 | 2-D path timing with no jerk limit | WPILib, PathPlanner, Road Runner 1.0, Kinetic (constant or motor-curve acceleration limits); Choreo (force limits, no jerk term) [29][44][46][47] | **No 2-D path tool found limits jerk.** Jerk limits exist only in the 1-D profiles above |
+| Kinematic caps only | frc4206 [110][111] | Teleop: a speed cap, one vector acceleration cap, and turn-rate and angular-acceleration caps applied separately (so turning never costs translation). Autos: a trapezoid along arc length from the path's global limits (default 3 m/s and 3 m/s²). No jerk limit, motor curve, or current-aware limit |
 
 ### The math in plain words
 
@@ -471,6 +499,7 @@ closed-form S-curve where jerk matters: a turret with a camera, or a lift raised
 | Phoenix 6, REV SPARK [35][37] | kS, kV, kA, kG, and PID run on the motor controller at about 1 kHz |
 | FTC hub PIDF | REV's rule F = 32767/maxV, P = 0.1F, I = 0.1P [71]; gm0 says the hub's internal loop runs at 20 Hz [73] |
 | FRS, MoSim, xRC, frc2026sim | Gains typed in by hand; no tuning tool |
+| frc4206 [110][111] | No tuning. Its model is a perfect velocity follower, so gains do not matter. A "Specs" tab shows the drive constants it parsed and every TOML config file (Team 4206's hold per-motor PID values) as display only. In Build & run mode the team's own controllers run, but against the kinematic plant with idealized feedback, so results would not carry to a robot [inferred] |
 
 ### The math in plain words
 
@@ -544,6 +573,7 @@ two gain sets. Detail: [topic-control.md](topic-control.md).
 | Phoenix 6, REV [36][37] | Simulated on the device | Given by the user | Real firmware logic (CTRE defaults: stator 120 A, supply 70 A dropping to 40 A after 1 s) |
 | Kinetic sim | Stator and supply | Exact Newton solve; defaults 13.0 V, 0.03 Ω, plus 0.02 Ω per hub wire | A brownout *fault toggle*, not caused by load |
 | xRC, virtual_robot [5][52] | None reported (virtual_robot's `getCurrent()` returns 0; xRC is closed source) | Fixed voltage (xRC [UNVERIFIED]) | None |
+| frc4206 [110][111] | None; the site lists motor current and brownouts as not modeled | None; Build & run sends the robot program no battery voltage | None |
 
 ### The math in plain words
 
@@ -609,6 +639,7 @@ closed-form clamps for any software limit. Detail: [topic-electrical.md](topic-e
 | xRC [5][6] | Unity fixed step on a server; separate snapshot rate and byte budget | Each run's "clean code" stores (real time, game clock) every ~10 s so a slowed run is caught |
 | MoSim [10] | Unity fixed step | Slow PC → slow motion |
 | frc2026sim [7] | Whole match computed up front | Not applicable |
+| frc4206 [111] | Browser frame loop: dt = frame time, capped at 50 ms, times a speed multiplier. In Build & run mode the robot program keeps its own real-time loop on the server; the page sends inputs when a 40 ms timer is due, checked once per frame (about every 50 ms at 60 Hz); **not lockstepped** | A slow browser slows or coarsens the sim, with no overrun shown; the robot code sees its gyro and encoders change in steps every two or three of its 20 ms loops [inferred]; CAN latency is listed as not modeled [110] |
 | virtual_robot [52] | Wall clock, physics and OpMode not locked together | Sim time falls behind, uncorrected |
 | Team 6448 Webots bridge [53] | **Lockstep**: one `loop()` per physics step | Waits |
 | Kinetic sim | Deterministic sim clock in headless mode | "Loop delay" only sleeps the thread; the plant still steps exactly 20 ms |
@@ -635,7 +666,7 @@ closed-form clamps for any software limit. Detail: [topic-electrical.md](topic-e
 
 **Five clock strategies** [62][99]:
 
-1. **Wall-clock pacing:** not repeatable.
+1. **Wall-clock pacing:** not repeatable (frc4206's frame-driven loop is this kind [111]).
 2. **Fixed-step accumulator:** good for a viewer; it needs a cap or it falls into a "spiral of death".
 3. **Lockstep:** repeatable and can run fast, but the controller's own time is invisible unless charged on purpose.
 4. **Precompute:** instant scrubbing, but no live interaction.
@@ -658,6 +689,7 @@ after 30 s below, the same shape as AdvantageKit's queue alert [18].
 | High-rate odometry (Phoenix 6, AdvantageKit) | 250 Hz on CAN FD, 100 Hz otherwise; 6328 measured mean error 0.388 m at 50 Hz vs 0.297 m at 250 Hz | [15][35] |
 | WPILib and AdvantageKit robot loop | 20 ms (50 Hz) | [18][30] |
 | frc2026sim | 20 Hz flow model | [7] |
+| frc4206 page model | The display's frame rate (dt capped at 50 ms); Build & run sensor sends about 20 Hz on a 60 Hz display; driver-station heartbeat every 100 ms; HAL panel redrawn at 2.5 Hz | [111] |
 | virtual_robot | Fixed 20 ms physics on wall clock | [52] |
 | xRC pose file for scripts | About 60 Hz | [104] |
 | goBILDA Pinpoint internal estimate | About 1,500 Hz | [68] |
@@ -694,6 +726,7 @@ That makes delay, stale reads, and skew between readings appear with no special 
 | Kinetic sim | Truth plus an optional random walk | Pinhole model, noise added to the *pose* (not corners), a Limelight 3A preset |
 | virtual_robot [52] | The Pinpoint returns the true pose | `getDetections()` returns null |
 | xRC, MoSim, frc2026sim | None; scripts read the true pose | None |
+| frc4206 [111] | Ground truth. In Build & run mode the true heading goes to any gyro (counterclockwise-positive, so likely mirrored on WPILib analog gyros and the navX [inferred]), and total distance traveled (always positive, in meters) goes to every relative encoder, so reversing still counts up and steer encoders get nothing | None; tags from the project's layout are drawn as scenery |
 
 **Estimators:**
 
@@ -755,7 +788,7 @@ confident, and a big one is accepted after long blind driving. No FIRST tool fou
 - **RPE:** drift over a window.
 - **NEES:** eᵀP⁻¹e. It should average 3 for a 3-state filter; above 3 means over-confident.
 
-**Alignment controllers.** The tools use six kinds:
+**Alignment controllers.** The tools use seven kinds:
 
 | Controller | Law | Who |
 |---|---|---|
@@ -764,6 +797,7 @@ confident, and a big one is accepted after long blind driving. No FIRST tool fou
 | Tag-relative pose near the goal | Global pose far away; the tag-relative (tx, ty) pose blended in linearly between 36 and 24 in from the goal | 6328 `RobotState` [91] |
 | Traction-limited stopping | Each loop, predict the error after a lookahead, then find by 12 rounds of bisection the fastest speed whose stopping distance s = v·dt + v²/(2·a_brake(v)) still fits; a_brake falls with speed and gets a 0.7 safety factor | MoSim `AutoAlign` [9] |
 | Aim while driving | ω = ψ̇_LOS + Kp·err + Kd·(ψ̇_LOS − ω), where ψ̇_LOS = (dy·vx − dx·vy)/d² is how fast the bearing to the target turns because the robot moves | FRS [1] |
+| Lead-corrected heading P | ω = 4.0 × wrapped error to the bearing of (goal − v·t(d)), capped at the turn-rate limit, with translation cut to 10%; uses the true pose, so it never loses the target. Team 4206's robot code uses gain 1.0 × the max angular rate and a single-tag pose | frc4206.com [111]; 4206 robot code [113] |
 | Turret on a turning chassis | Add a term against the chassis yaw rate so the turret counter-rotates | MoSim docs [10] |
 
 MoSim's jerk-limited heading profile has a closed form worth having: v(s) = 4·a·s / (√(a⁴/j² + 8·a·s) + a²/j), with a
@@ -792,7 +826,7 @@ noise, occlusion, latency). Score the estimator against truth with ATE, NEES, an
 | **FRS Simulator** [1]–[4] | Browser FRC driving game (unofficial), very active | Next.js, three.js, Rust → WebAssembly physics, Rapier fallback | No (closed; FRS Mods documents the internals) | Best drivetrain contact (raycast tire, friction circle, motor solved in the friction loop); the only brownout state machine; the richest ball model; seeded and state-hashed | Duty-clamp current limits; battery presets; brownout state machine; flywheel energy drain per shot; line-of-sight aim feedforward; seeded per-ball variation; the "wall-clock timer" lesson |
 | **xRC Simulator** [5][6] | Unity driving game for FRC, FTC, and VEX; has BIOBUZZ | Unity, PhysX, WebGL | No | Plumbing: separate tick and snapshot rates with a byte budget, a headless server, a file side door, clean codes that prove real-time runs | Real-time vs game-clock check every 10 s; a run summary with version, settings, and seed; a fidelity knob that shows its cost; driver practice on the BIOBUZZ web edition |
 | **frc2026sim** [7] | Browser match and strategy sim for REBUILT (dormant beta) | Next.js, React, SVG | No | Whole-match flow model, robot roles, instant scrubbing | Ball-conservation check every tick; strategy-level planning kept separate from physics |
-| **frc4206** [8] | Unresolved; best match is FRC 4206's robot-code org | Java, CTRE, PathPlanner, AdvantageKit | Yes (robot code) | A sim thread with measured dt and battery voltage | Log the odometry period as a loop-health signal; per-battery IDs |
+| **frc4206** [110]–[113] | frc4206.com ("FRC Sim"): free browser "paste a repo, drive it" FRC sim built around Team 4206's code; new (about a month old) and active | Server in `.js` files (Node.js [inferred]); plain ES modules; three.js r160; occt-import-js for STEP and IGES; a Docker sandbox with Gradle; the HALSim WebSocket | No (proprietary, all rights reserved; the browser code is readable, not reusable) | Static parsing of a team's real project (constants, autos, bindings, TOML, tags) with a warnings list; STEP in the browser; a command-scheduler timeline for autos; the "real code drives, browser is the plant" bridge; an "Honest about limits" list. Weakest in the survey on physics, sensors, current, and timing | A project reader with a "could not read" list; the auto timeline; bindings parsed from code; CAD mounts that move with mechanism state; the clean LGPL setup for occt-import-js; a table-driven shot as a fallback. Avoid its frame-driven dt, ground-truth odometry, dropped time at command boundaries, and pose-only collision fixes. Team 4206's robot code [8][106]: log the odometry period as a loop-health signal; per-battery IDs |
 | **MoSim** [9][10] | Unity FRC driving game with real teams' robots; FTC motors in its catalog | Unity, PhysX at 4.5 ms, C# | Source-available (no copying) | One-step implicit tire; roller "squish" contact with spin-aware effective mass; closed-form supply limit; S-curve v(s) | The tire solve and traction "bite"; commanded-plus-filtered-residual velocity estimate; turret yaw-rate feedforward. Avoid its global torque fudge (×1.276) |
 | **AdvantageScope** [11]–[18] | Log viewer and 3D field (FTC built in) | Electron, TypeScript, three.js | Yes (BSD-3) | Component transform chain; per-part merge and size cull; sample-and-hold; Statistics tab; multi-log time alignment; deterministic-timestamp replay (AdvantageKit) | All of those, plus logging raw, accepted, and rejected vision poses for visual tuning |
 | **WPILib sim** [19]–[32] | Official FRC plants, device sims, SysId | Java, C++, Python | Yes (BSD) | Exact-step plants, `DCMotor`, `BatterySim`, `PoseEstimator`, the new bias estimator, `SimHooks` lockstep | Plant math; the bias estimator; SysId's fit and LQR gains; the HALSim WebSocket message shape |
@@ -851,7 +885,12 @@ These add detail to the plans in `ARCHITECTURE.md` (sections 6.2, 8, and 19), `n
 7. **A run summary line:** code version, sim version, config hash, seed, field model version, score breakdown, and
    (wall s, match s) pairs every 10 s. Refuse to compare runs that do not match. (xRC)
 8. **Don't:** velocity-servo drive motors, a global torque fudge, a match clock on wall time, unseeded noise, or FRC
-   carpet μ values (FTC tiles and mecanum rollers differ; measure μ with a tilt test and a wall push).
+   carpet μ values (FTC tiles and mecanum rollers differ; measure μ with a tilt test and a wall push). Also don't fix
+   only the pose on a collision: frc4206 does, so a robot pinned on a wall still shows full speed and keeps adding
+   wheel travel [111][inferred].
+9. **An auto timeline in the run summary.** Log each auto step's start and end on the sim clock and draw them as bars
+   under the field view, so an auto that runs past 30 s is obvious (frc4206's command-scheduler timeline [111]).
+   Carry a step's leftover time into the next step; frc4206 drops it, so long autos read slightly long.
 
 ### 11.2 Shot physics in the sim (adds to notes-practice-shooting)
 
@@ -979,7 +1018,7 @@ Generic feature ideas for any team, each with the tool that does it best today.
 
 | # | Feature idea | Best at it today | Why |
 |---|---|---|---|
-| 1 | **Public desktop host** so a team's own JVM sim can drive the Field, graphs, and Replay, with a sim clock and OpMode control. Message shape: deltas only, direction in the key, the current state of every device on connect | WPILib HALSim WebSocket protocol [105] | Teams that write their own physics need a viewer that treats their sim like a robot |
+| 1 | **Public desktop host** so a team's own JVM sim can drive the Field, graphs, and Replay, with a sim clock and OpMode control. Message shape: deltas only, direction in the key, the current state of every device on connect. Send sensor values on the fixed sim step, not on a frame-checked timer (frc4206's 40 ms timer drifts to about 50 ms) | WPILib HALSim WebSocket protocol [105]; frc4206 uses it to let real robot code drive a browser model [111] | Teams that write their own physics need a viewer that treats their sim like a robot |
 | 2 | **Truth vs estimate overlay** in sim sessions (true pose and fused pose; true, measured, and target joint ghosts) | maple-sim (truth pose) [33], AdvantageScope (ghosts) [12] | Makes estimator error and mechanism lag visible at a glance |
 | 3 | **Component parents** for 3D mechanisms (a turret on a lift, a hood on a turret), with limits, zero, sign, and POIs that follow a component | URDF loaders (three.js), onshape-to-robot [93][94] | Pivot-and-axis components cannot chain |
 | 4 | **Per-component mesh merge, vertex colors, and a size cull** with a smaller FTC threshold; optional joint-value interpolation that is off while scrubbing | AdvantageScope [12][14] | Draw calls cost more than triangles |
@@ -1011,17 +1050,23 @@ Generic feature ideas for any team, each with the tool that does it best today.
 | 30 | **Fidelity knob** (step size and substeps) that shows its CPU cost | xRC's physics-accuracy option [5] | Users trade speed for accuracy knowingly |
 | 31 | **Shot preview in the sim:** the ball launched from the exit point's velocity on the moving robot, a seeded per-ball spread, the virtual-target error after one and after several passes, and a measured flight-time table drawn against the model's | FRS (moving launch, seeded spread) [1]; FRC 4206 (measured flight-time table) [106] | Shows when one-pass aiming stops being good enough |
 | 32 | **AdvantageScope-ready logs:** poses written as `struct:Pose2d` and `struct:Pose3d` with schemas, so a Kinetic recording opens in AdvantageScope's 3D field | WPILOG as AdvantageScope reads it [11] | Teams can use both tools on one log |
+| 33 | **Project reader with a "could not read" list:** parse a team's own project (follower constants, OpMode names, gamepad bindings, hardware-map names, config files) into one manifest, and list what was skipped instead of guessing | frc4206 [110][111] | Setup without retyping, and no silent guesses |
+| 34 | **Auto timeline:** each step of an auto (path, wait, mechanism action) as a bar under the field view, on the sim clock | frc4206 command-scheduler timeline [111] | Order and length at a glance; a 30 s overrun is obvious |
+| 35 | **Bindings parsed from code**, shown next to the controller on the Controllers page | frc4206 Bindings tab [110][111] | Drivers check the map against the code |
+| 36 | **"Honest about limits" panel:** a short, always-visible list of what the sim does not model | frc4206 [110] | Stops a team from trusting a number the sim never computed |
+| 37 | **STEP import** in the desktop app through occt-import-js, shipped unmodified as a separate, on-demand module with a NOTICE file; store the original bytes and re-parse on load; refuse native CAD files with an "export as STEP" message | frc4206 [111][112] | No conversion step for teams, and the LGPL terms stay clean |
 
 ---
 
 ## 13. Open questions and unverified items
 
-1. **What is "frc4206"?** A link would settle it.
-2. Should sim logs also target AdvantageScope (meters, its 3D field), or Kinetic only? (Already open in notes-kinetic
+1. Should sim logs also target AdvantageScope (meters, its 3D field), or Kinetic only? (Already open in notes-kinetic
    section 22.)
-3. Is QuestNav or any other coprocessor legal under the BIOBUZZ robot rules? This was not checked [UNVERIFIED].
-4. On FTC, can a Limelight 3A's camera mount pose be changed at run time (for a turret camera), for example through
+2. Is QuestNav or any other coprocessor legal under the BIOBUZZ robot rules? This was not checked [UNVERIFIED].
+3. On FTC, can a Limelight 3A's camera mount pose be changed at run time (for a turret camera), for example through
    `/update-pipeline`? The REST docs do not say [UNVERIFIED].
+
+"What is frc4206?" is no longer open: the user's link resolved it to frc4206.com (2026-12-12).
 
 **Unverified items that matter most:**
 
@@ -1038,6 +1083,8 @@ Generic feature ideas for any team, each with the tool that does it best today.
 - MoSim's ball drag (a Unity Rigidbody setting not visible in the scripts).
 - xRC's `myRobot.txt` pose file (known only from community scripts).
 - Whether Kinetic's WPILOG export writes struct-typed poses.
+- frc4206.com: whether its operator is tied to Team 4206; its server-side parsing and Choreo handling (server code is
+  not public); and whether CTRE Phoenix 6 devices show up over its HALSim WebSocket at all.
 
 Each detail file ends with its full list. [README.md](README.md) section 6 lists the measurements that settle most of
 these.
@@ -1183,6 +1230,14 @@ Detail files in this folder carry every code link; these are the primary sources
 107. Limelight aiming and ranging tutorial: https://docs.limelightvision.io/docs/docs-limelight/tutorials/tutorial-aiming-and-ranging
 108. Limelight NetworkTables API (`camerapose_robotspace_set`, `robot_orientation_set`): https://docs.limelightvision.io/docs/docs-limelight/apis/complete-networktables-api
 109. Chief Delphi, xRC versus MoSim player comments: https://www.chiefdelphi.com/t/521308
+
+**Added when frc4206 was resolved (2026-12-12)**
+
+110. frc4206.com ("FRC Sim") pages: home https://www.frc4206.com/ ; simulator https://www.frc4206.com/sim ; robots.txt https://www.frc4206.com/robots.txt ; sitemap https://www.frc4206.com/sitemap.xml
+111. frc4206.com browser code (served to every visitor, read as text): https://www.frc4206.com/landing.js , https://www.frc4206.com/app.js , https://www.frc4206.com/core.js , https://www.frc4206.com/scene.js , https://www.frc4206.com/cad.js , https://www.frc4206.com/halsim.js , https://www.frc4206.com/deploy.js , https://www.frc4206.com/store.js
+112. frc4206.com license, notices, and policies: https://www.frc4206.com/LICENSE , https://www.frc4206.com/NOTICE , https://www.frc4206.com/privacy.html , https://www.frc4206.com/terms.html , https://www.frc4206.com/gear.html , https://www.frc4206.com/team-travel.html
+113. FRC 4206 robot code read in the frc4206 check: `RobotContainer.java` https://raw.githubusercontent.com/frc4206/26-c-0002/main/src/main/java/frc/robot/RobotContainer.java ; `VisionSub.java` https://raw.githubusercontent.com/frc4206/26-c-0002/main/src/main/java/frc/robot/subsystems/VisionSub.java ; `CommandSwerveDrivetrain.java` https://raw.githubusercontent.com/frc4206/26-c-0000/main/src/main/java/frc/robot/subsystems/CommandSwerveDrivetrain.java
+114. FRC Team 4206 team page (Robo Vikes, Fort Worth, Texas): https://frc-events.firstinspires.org/team/4206
 
 Kinetic facts (its sim's battery defaults, loop-delay behavior, camera model, and 3D component schema) come from the
 local Kinetic checkout, read only, as cited in the topic files; that source is not public.

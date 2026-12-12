@@ -26,7 +26,7 @@ code link.
 | [tool-frs.md](tool-frs.md) | FRS Simulator (FRSim) |
 | [tool-xrc.md](tool-xrc.md) | xRC Simulator |
 | [tool-frc2026sim.md](tool-frc2026sim.md) | frc2026sim, plus a short table of other 2026 REBUILT sims |
-| [tool-frc4206.md](tool-frc4206.md) | frc4206 (unresolved; FRC Team 4206's code as the best match) |
+| [tool-frc4206.md](tool-frc4206.md) | frc4206.com ("FRC Sim"), a browser "paste a repo, drive it" FRC sim built around Team 4206's code; Appendix A keeps the notes on 4206's robot code |
 | [tool-mosim.md](tool-mosim.md) | MoSim (MoSimulator) |
 | [tool-advantagescope.md](tool-advantagescope.md) | AdvantageScope and AdvantageKit |
 | [tool-wpilib-maple.md](tool-wpilib-maple.md) | WPILib simulation and maple-sim |
@@ -41,7 +41,8 @@ How to read the detail files:
   recommendations for (a) the Queen Bee sim and (b) Kinetic.
 - Tags used everywhere: [UNVERIFIED] means not confirmed in a source; [inferred] means a reasoned guess from what was
   read; [calc] and [ANALYSIS] mean my own math or judgment, not a source.
-- Nothing was cloned, downloaded, or run. Source code was read on github.com and raw.githubusercontent.com.
+- Nothing was cloned, downloaded, or run. Source code was read on github.com and raw.githubusercontent.com, and
+  frc4206.com's browser scripts were read as the site serves them.
 - These files add to `code/docs/design/notes-kinetic.md` and `notes-practice-shooting.md` and do not repeat them.
 
 ---
@@ -53,7 +54,7 @@ How to read the detail files:
 | FRS Simulator | FRSim, "First Robotics Simulator (Unofficial)": a free browser FRC driving game (Next.js, three.js, a Rust-to-WebAssembly physics engine with a Rapier fallback), presented by WCP Canada | High, about 90% | [tool-frs.md](tool-frs.md) section 1 |
 | xRC Simulator | xrcsimulator.org: a closed-source Unity driving game for FRC, FTC, and VEX; already has BIOBUZZ (v21.0a) | Very high | [tool-xrc.md](tool-xrc.md) section 2 |
 | frc2026sim | frc2026sim.com: a closed-source browser match and strategy sim for 2026 REBUILT ("rates and roles", 20 Hz flow model) | High, about 90% | [tool-frc2026sim.md](tool-frc2026sim.md) 1.1 |
-| frc4206 | **Unresolved.** Best exact match is the GitHub org of FRC Team 4206 (robot code, not a simulator); its "sim" is CTRE's swerve sim | Low overall | [tool-frc4206.md](tool-frc4206.md) section 2 |
+| frc4206 | frc4206.com ("FRC Sim"): a free, proprietary browser app that parses a public WPILib GitHub repo and puts the robot on a three.js field to drive, replay PathPlanner autos, and dress with CAD (STEP included); an optional "Build & run" mode runs the real code in a server sandbox over the HALSim WebSocket. Kinematic physics only. Built around Team 4206's code; the team link is [UNVERIFIED] | Very high (resolved by the user's link, 2026-12-12) | [tool-frc4206.md](tool-frc4206.md) sections 1 and 2 |
 | MoSim | MoSimulator (mosimulator.com): a Unity FRC driving game with real teams' robots; FTC motors in its catalog | High, about 95% | [tool-mosim.md](tool-mosim.md) 1.1 |
 | AdvantageScope | Team 6328's log viewer and 3D field and robot view (Electron, three.js), plus AdvantageKit | Very high | [tool-advantagescope.md](tool-advantagescope.md) section 1 |
 | "and others": WPILib sim, maple-sim | WPILib plants and integrators; maple-sim's dyn4j rigid-body world | High | [tool-wpilib-maple.md](tool-wpilib-maple.md) |
@@ -71,15 +72,15 @@ Each cell names the section to read. "—" means the tool does not do it (the to
 
 | Topic | Cross-tool file | FRS | xRC | frc2026sim | frc4206 | MoSim | AdvantageScope | WPILib, maple-sim | Vendor sims | Path tools | FTC sims |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| Physics models | [topic-physics.md](topic-physics.md) | 2.1 | 3 | 2.1 | 3 | 2, 4, 6 | 3 | 2.1 to 2.3 | 2 | 2 | 3 |
-| 3D CAD renderings | [topic-cad-3d.md](topic-cad-3d.md) | 2.2 | 4 | 2.2 | 4 | 7.2 | 4 | 2.4 | 3 | 3 | 4 |
-| Mechanism poses and motion | [topic-cad-3d.md](topic-cad-3d.md) 4 and 5 | 2.2 | 4 | — | 4 | 7.1 | 5 | 2.4 | 3, 4.1 | 3 | 4 |
-| Trajectory calculation | [topic-motion.md](topic-motion.md) | 2.3 | 5 | 2.3 | 5 | 5 | 6 | 2.5 | 4.1 | 2, 4 | 5 |
-| Motion optimization (v, a, jerk) | [topic-motion.md](topic-motion.md) 3 to 5 | 2.3 | 5 | 2.3 | 5.2 | 3.3 | 6 | 2.5 | 4.1 | 4 | 5 |
-| PID tuning and optimization | [topic-control.md](topic-control.md) | 2.4 | 5 | 2.4 | 6 | 5.1 | 7 | 2.6 | 6.2 to 6.4 | 5 | 6 |
-| Current and current limits | [topic-electrical.md](topic-electrical.md) | 2.6 | 6 | 2.5 | 7 | 3 | 8 | 2.7 | 6.1 | 6 | 7 |
-| Loop time and slowdowns | [topic-timing.md](topic-timing.md) | 2.7 | 7 | 2.6 | 8.1 | 2.3 | 9 | 2.8 | 4.2, 4.3 | 7 | 8 |
-| AprilTags, odometry, positioning | [topic-vision-odom.md](topic-vision-odom.md) | 2.8 | 8 | 2.7 | 8 | 8 | 10 | 2.9 | 5 | 8 | 9 |
+| Physics models | [topic-physics.md](topic-physics.md) | 2.1 | 3 | 2.1 | 4.1 | 2, 4, 6 | 3 | 2.1 to 2.3 | 2 | 2 | 3 |
+| 3D CAD renderings | [topic-cad-3d.md](topic-cad-3d.md) | 2.2 | 4 | 2.2 | 4.2 | 7.2 | 4 | 2.4 | 3 | 3 | 4 |
+| Mechanism poses and motion | [topic-cad-3d.md](topic-cad-3d.md) 4 and 5 | 2.2 | 4 | — | 4.3 | 7.1 | 5 | 2.4 | 3, 4.1 | 3 | 4 |
+| Trajectory calculation | [topic-motion.md](topic-motion.md) | 2.3 | 5 | 2.3 | 4.4 | 5 | 6 | 2.5 | 4.1 | 2, 4 | 5 |
+| Motion optimization (v, a, jerk) | [topic-motion.md](topic-motion.md) 3 to 5 | 2.3 | 5 | 2.3 | 4.5 | 3.3 | 6 | 2.5 | 4.1 | 4 | 5 |
+| PID tuning and optimization | [topic-control.md](topic-control.md) | 2.4 | 5 | 2.4 | 4.6 | 5.1 | 7 | 2.6 | 6.2 to 6.4 | 5 | 6 |
+| Current and current limits | [topic-electrical.md](topic-electrical.md) | 2.6 | 6 | 2.5 | 4.7 | 3 | 8 | 2.7 | 6.1 | 6 | 7 |
+| Loop time and slowdowns | [topic-timing.md](topic-timing.md) | 2.7 | 7 | 2.6 | 4.8 | 2.3 | 9 | 2.8 | 4.2, 4.3 | 7 | 8 |
+| AprilTags, odometry, positioning | [topic-vision-odom.md](topic-vision-odom.md) | 2.8 | 8 | 2.7 | 4.9 | 8 | 10 | 2.9 | 5 | 8 | 9 |
 | Logs, replay, dashboards | [topic-timing.md](topic-timing.md) 6 | — | — | — | — | — | 11 | 2.10 | 4.4 | 9, 9.1 | — |
 
 ---
@@ -140,12 +141,13 @@ Each cell names the section to read. "—" means the tool does not do it (the to
 
 ## 5. Open questions for the user
 
-1. **What is "frc4206"? A link would settle it.** No simulator by that name was found (searches listed in
-   tool-frc4206.md 2.1). Until then that file treats it as FRC Team 4206's robot code.
-2. Should the sim's WPILOG files also target AdvantageScope (meters, its 3D field), or Kinetic only? (Already open in
+1. Should the sim's WPILOG files also target AdvantageScope (meters, its 3D field), or Kinetic only? (Already open in
    notes-kinetic 22.)
-3. Is a Meta Quest (QuestNav) or any other coprocessor even worth checking against the BIOBUZZ robot rules? FTC
+2. Is a Meta Quest (QuestNav) or any other coprocessor even worth checking against the BIOBUZZ robot rules? FTC
    legality was not checked (topic-vision-odom 4.8).
+
+"What is frc4206?" is settled: the user's link (2026-12-12) points to frc4206.com, now covered in tool-frc4206.md and
+folded into SIMULATORS.md.
 
 ## 6. Measurements to take (they feed the sim)
 
@@ -178,3 +180,5 @@ Each file ends with its own list; these are the ones that matter most for the si
 - No published Choreo or Sleipnir solve times (topic-motion 11).
 - Older SysId versions' fit form (tool-vendor-sim 0).
 - Details of the other REBUILT sims beyond their READMEs (tool-frc2026sim 1.2b).
+- frc4206.com: its tie to Team 4206, its server-side parsing and Choreo handling, and whether CTRE Phoenix 6 devices
+  show up over its HALSim WebSocket (tool-frc4206 1, 4.4, and 4.9).

@@ -465,3 +465,38 @@ tuning, and "other ideas" bullets are carried over from the first pass and were 
   https://github.com/frc4206/2024Carson , https://github.com/frc4206/battleaid
 - 2018 POWER UP score sim (unrelated): https://github.com/jackderuntz/FRC-PowerUp-Simulator
 - three.js: https://github.com/mrdoob/three.js ; occt-import-js: https://github.com/kovacsv/occt-import-js
+- 4206 vision code (second pass): https://raw.githubusercontent.com/frc4206/26-c-0002/main/src/main/java/frc/robot/subsystems/VisionSub.java ;
+  drivetrain sim (second pass): https://raw.githubusercontent.com/frc4206/26-c-0000/main/src/main/java/frc/robot/subsystems/CommandSwerveDrivetrain.java
+
+---
+
+## Verification log (second pass, 2026-12-11 to 12)
+
+Reopened: [home], [sim] (page HTML, for labels), all eight browser scripts, LICENSE, NOTICE, robots.txt, sitemap,
+privacy, terms, gear, team travel, the frc4206 GitHub org, the FIRST team page, the POWER UP sim repo, and the two
+4206 source files above. A fresh web search for the site still found nothing from it. What changed:
+
+- **Wrong, fixed:** sequential groups do *not* hand leftover time to the next command; it is dropped (4.4).
+- **Wrong, fixed:** Build & run inputs are not a steady 25 Hz; the 40 ms gate is checked per frame, so about 20 Hz
+  at 60 Hz (3, 4.8).
+- **Wrong, fixed:** "sync times on 2026-12-11" is not what the home page shows (commit ages); marked unverified (1).
+- **Wrong, fixed:** "Pose is plain Euler" → semi-implicit Euler (4.1); "MTL loader" in the stack → shipped but unused
+  (2.2); "each command is a bar" → groups are not (4.4); "unseeded" → the model has no random terms (3, 6).
+- **Overstated, fixed:** "aim-assist copies the repo" → same lead and slowdown, but different gain, velocity source,
+  speed threshold, and tag requirement (2.1, 4.4, Appendix A). "Java Swing, physics-free" POWER UP sim → unverified.
+- **Missing, added:** turn-rate cap (270°/s); independent translation and rotation caps; collision fixes pose but
+  not velocity; axis-aligned collision boxes; inscribed push circle for game pieces; shots leave along the heading;
+  generic-goal fallback; flywheel update formula; native Creo refusal; STEP assemblies flattened; multi-file glTF;
+  900,000-triangle warning; slider axis and sign problems; mount pivot spots; named-command keyword table; Build &
+  run never drives mechanisms; red-alliance keyboard direction; DS always Blue 1; drive-motor detection by encoder
+  pairing; WPILib `Encoder` devices never fed; gyro sign risk; Phoenix 6 visibility unverified; path heading is
+  linear in time and can be shoved by collisions; zero-speed joints between chained paths; short-path end-velocity
+  edge case; HAL panel contents; R key zeroes heading; side-tab and inspector-tab layout; team-link evidence (Texas,
+  "travel fund"); Robovikes name spelling.
+- **Checked and correct as written:** coordinate mapping, renderer and lights, placeholder robot, 60 MB cap, 5×
+  auto-scale rule, intake lerp, shooter 2% spin, climber 0.4 m, unturned turret, module kinematics, trapezoid and
+  triangle math, default 3 m/s and 3 m/s², odometry reset, ground-truth odometry, shot ratio, range, flight time,
+  0.6 m radius, fallbacks, 0.3 s feed, 200 RPM gate, capacity 8, 0.36 m intake reach, flywheel time constant, 50 ms dt
+  cap, 100 ms heartbeat, 2.5 Hz HAL panel, one server-wide session, storage design, license, NOTICE terms,
+  robots.txt, operator and funding, "Honest about limits" list, 16 repos, shot tables, 4 ms Notifier, PathPlanner
+  P = 5 with feedforwards dropped.
