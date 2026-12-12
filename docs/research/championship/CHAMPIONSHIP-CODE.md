@@ -14,7 +14,9 @@ where the five links leave gaps: 6328, 971, 3476, 4481, 1114, FTC 8393, and FTC 
 The detail behind each claim (file paths, line numbers, constants, and the long math) is in the topic and source
 files listed in `README.md`. A pointer such as `[est 7.2]` means `topic-estimation.md` section 7.2. The prefixes are:
 `est` estimation, `sco` auto-scoring, `drv` auto-driving, `aut` autonomous, `tools` driver tools, `arch`
-architecture, `s1678`, `s254`, `s2910`, `s4414` (binder site), `sfal` (FalconDashboard), and `peers`.
+architecture, `s1678`, `s254`, `s2910`, `s4414` (binder site), `s4414-23` (4414's 2023 robot, Tsunami), `sfal`
+(FalconDashboard), and `peers`. The 2023 Tsunami material was added on 2026-12-12 after a summary of it was pasted into
+the chat; `source-4414-2023.md` checks that summary claim by claim, and most of its software claims rest on one video.
 
 **Marks.** [UNVERIFIED] = could not confirm in a primary source. [inferred] = a reconstruction of something a team
 described but did not publish. [ANALYSIS] = my own reading or math, not stated by the source. [calc] = arithmetic done
@@ -61,7 +63,8 @@ Section 9 lists those changes by design file and section.
 ## 1. Who the teams are, and what their results do and do not prove
 
 Results come from Statbotics' copy of FIRST match data, read 2026-12-11. The Blue Alliance refused automated reads
-(HTTP 403). An event is called "won" only where finals data shows it.
+(HTTP 403). An event is called "won" only where finals data shows it. The 2023 row was read on 2026-12-12 from
+FIRST's FRC Events pages and The Blue Alliance's team page [s4414-23 1].
 
 | Team | Code read | Result that season | Source |
 |---|---|---|---|
@@ -73,6 +76,7 @@ Results come from Statbotics' copy of FIRST match data, read 2026-12-11. The Blu
 | 3476, 1114, 4481 | 2026 | Each went 5-0 in the playoffs of at least one 2026 event; 1114 went 10-0 in Archimedes Division qualifications | [3476](https://api.statbotics.io/v3/team_events?team=3476&year=2026), [1114](https://api.statbotics.io/v3/team_events?team=1114&year=2026), [4481](https://api.statbotics.io/v3/team_events?team=4481&year=2026) |
 | 971 Spartan Robotics | 2024 and 2025 | 2025 Galileo Division playoffs, 4-3 | [team events](https://api.statbotics.io/v3/team_events?team=971&year=2025) |
 | FTC 8393 BrainSTEM | DECODE 2025-26 | The repo calls the team a state champion [UNVERIFIED beyond the repo] | `source-peers.md` 2.6 |
+| 4414 HighTide (2023, Tsunami) | None: the team chose not to release 2023 code or CAD; read from a pit-tour video and its Chief Delphi thread | **2023 Championship winner** as the first pick of Hopper Division Alliance 1 (captain 1323, with 4096 and 2609); Einstein 5-0, finals 2-0 over Daly | [FRC Events 2023 CMPTX playoffs](https://frc-events.firstinspires.org/2023/CMPTX/playoffs), [FRC Events 4414 2023](https://frc-events.firstinspires.org/2023/team/4414) |
 
 **What this proves [ANALYSIS].** These teams' code works well enough to win. It does **not** show that the code is why
 they won: robots, drivers, strategy, and partners matter at least as much. Read every "teams do X" below as "teams
@@ -331,6 +335,39 @@ error cancels in the aim. What this adds is evidence for the existing choice of 
 camera fails. Queen Bee keeps its turret Through Bore and its stricter heading rule (heading from tags only with
 widely spaced tags), because Pinpoint's heading is better than a turret-skewed one.
 
+### 3.12 Several cameras: pick one, or fuse them (4414, 2023)
+
+4414's 2023 Championship robot carried **three Limelights** for AprilTags (thread post 143), which a student said
+covered almost 180 deg. The stated goal was to keep tags in view to the end of an automatic drive to the scoring
+grid; no source says how well that worked. When more than one camera saw tags, the robot trusted the **one camera
+with the largest target area** (`ta`, the tags' share of the image). This comes from one pit-tour video, in
+auto-captions read once with no text kept; the thread confirms the three cameras, but its question about how they
+were combined (post 253) was never answered [s4414-23 1, rows 7 to 10]. Nothing says how the chosen pose was then
+used (estimator, trust, or gates) [UNVERIFIED].
+
+**How it compares [ANALYSIS].** Largest `ta` is a cheap stand-in for "closest, most tags", and using one camera at a
+time avoids mixing two cameras that disagree. It is weaker than the methods earlier in this section:
+
+| Method | Who | What it gives up |
+|---|---|---|
+| One camera by largest `ta` | 4414 (2023) | The other cameras' frames; a step in the pose whenever the chosen camera changes; `ta` ignores viewing angle, tag spread, and latency |
+| Every camera's frame into the estimator, each with its own trust | 6328 (d²/n²), 1678 (by phase), 1114 | Little, if each frame is time-matched and gated |
+| Per-camera gates, then inverse-variance fusion with a circular mean | 254 (3.6) | Both estimates must first be moved to one time |
+| Named, counted reject reasons; trust in bearing, range, and skew | 971 | More code |
+| A Kalman update per frame with its own `R` and a chi-square gate | Queen Bee's plan (`LOCALIZATION.md` 7) | Nothing new; it already takes any number of sources |
+
+Two numbers [calc]. Fusing two independent estimates of equal quality leaves 1/sqrt(2) = 0.71 times the error of
+either, so picking one camera gives up about 29% of the accuracy when both see tags well (less when their errors
+share a cause, such as tag-map error). And if each camera's mounting error is 10 mm, independent, switching from one
+camera to the other moves the pose by about 14 mm RMS (sqrt(2) x 10 mm) in a single frame: the kind of jump that
+upsets a shot or a path follower. A fused or filtered pose moves gradually instead.
+
+*FTC:* Queen Bee has one tag camera, the turret Limelight 3A. The front webcam is for balls and runs only while
+collecting (`ARCHITECTURE.md` 5.7). If a second tag camera is ever added, each camera's frames go to the estimator as
+separate measurements, each with its own capture time, `TagSolver` sigma, camera chain, and reject counters. Choose
+one camera per loop only if hub CPU forces it, and then by `TagSolver`'s predicted sigma with hysteresis, not by `ta`
+(takeaway L14).
+
 ---
 
 ## 4. Automated scoring: aim, shoot on the move, and fire gates
@@ -504,6 +541,20 @@ Automated scoring is more than aiming. The top robots also stage pieces, choose 
   while shooting, its intake arm also folds to 10 deg with rollers at 15% to push balls toward the feeder [s2910 5.4].
   *FTC:* the pattern is "stage slowly, feed fast, and debounce the 'full' signal on the rising edge only". Queen Bee's
   `IndexMachine` with S2 as the count authority (`PORT-MAP.md`) is the place for it.
+- **Know what is held from sensors, not cameras (4414, 2023).** Tsunami did no camera object detection at
+  Championship. A cone and cube sensor on the arm and another sensor in the intake told the robot what it held
+  (video 8:42 to 8:59). The paste's further claim, that these sensors **automated the handoff between intakes and the
+  stow after scoring**, is [UNVERIFIED]: no source read describes that logic [s4414-23 1, row 14]. The control
+  style comes from later posts by the team's mentor: by late 2023 its position systems ran on a motion profile (CTRE
+  Motion Magic Voltage; said in Nov 2023 about the intake of its second robot, 4414B), the elevator was zeroed at the
+  bottom at match start with setpoints clamped to its travel (Oct 2024), and the team credits near-zero tuning to
+  light, stiff, low-backlash mechanisms rather than to clever gains (posts 222 and 259). Tsunami's elevator and arm
+  pivot each had two Falcons (post 91), so "one Falcon per mechanism" does not describe it. *FTC:* Queen Bee
+  already counts balls with S2 and types them with S1, and `AimMachine` stows when nothing is held
+  (`ARCHITECTURE.md` 10.2). What is worth adding is an explicit "release confirmed" event (an S2 edge plus a wheel
+  dip in one window) as the only trigger for post-volley moves, with 254's "safe to move" check before any stow near a
+  wall (takeaway A10). 4414's zero is a known start position with no limit switch, and its clamp keeps setpoints
+  inside the travel; Queen Bee's hard-stop rule and takeaway A2's range fault do the same jobs.
 
 ---
 
@@ -623,6 +674,35 @@ FTC form is an active position hold with a time cap [drv 10].
   `AUTO-PLANNER.md` (about 20 in on an FTC field [est]); and (c) the 1678 shape for Queen Bee's own short assists
   outside Pedro (park, dock, re-anchor pushes).
 
+### 5.10 On-the-fly paths to a picked target (4414, 2023)
+
+Confirmed: Tsunami generated trajectories on the fly (the pit-tour video's description, in the video maker's
+words). Claimed by the pasted
+summary, and not confirmed by any source that could be read [UNVERIFIED]: each of 27 operator buttons returned one
+scoring node's field pose; the trajectory started from the robot's current velocity and heading; and picking a node
+also ran the elevator to low, mid, or high and scored. 4414 named no path library and kept its drive code private
+[s4414-23 1, rows 11 to 13].
+
+The idea has the same shape as 254's (5.7 and 5.9), so the lessons stand whether or not 4414's details are right
+[ANALYSIS]:
+
+1. **Plan from where the robot will be when the path is ready.** 254 plans from the pose predicted 30 ms ahead, then
+   trims the new path to where the robot actually is.
+2. **Leave in the direction the robot is already moving.** For a cubic Bezier `P0, P1, P2, P3` traveled in time `T`,
+   the starting velocity is `3 (P1 - P0) / T`, so `P1 = P0 + v T / 3` makes the path start along the current velocity
+   `v` with no lurch [calc]. At 1 m/s on a 1.5 s leg, `P1` sits 0.5 m ahead along `v`. Cap the handle at about a third
+   of the leg's straight-line length, and point it at the goal instead when the robot is nearly still. (Pedro drives
+   along a curve at its own speed, so this fixes the start direction and early bend, not the exact speed.)
+3. **One goal moves the drive and the mechanism together**, with the mechanism staged by time to arrival (254, 5.7),
+   so the lift or flywheel is ready when the robot gets there.
+
+*FTC:* Queen Bee's `DriveToPose` already seeds its profile with the measured speed (`PORT-MAP.md` 8.2 step 2), and
+RT and LT already run combined drive and mechanism sequences. The gap is the Pedro road in front of `DriveToPose`.
+`KineticPathfinder.find` takes a start pose and heading but no start velocity (`AUTO-PLANNER.md` 10.2), and it runs
+on a worker thread, with a target of 150 ms at p99 for an AUTO re-plan. So a road planned while the robot moves can start from a stale pose, and at
+an angle to the robot's motion. Plan from the pose predicted one deadline ahead, and set the first handle from the
+measured velocity (takeaways D12 and K17).
+
 ---
 
 ## 6. Autonomous
@@ -733,6 +813,21 @@ for code:
 4414 said in public that it cannot open-source these apps, so everything above is from descriptions [UNVERIFIED in
 code].
 
+### 7.7 An operator target board (4414, 2023) and its FTC form
+
+The pasted summary says Tsunami's operator had a **27-button board, one button per scoring node** (2023 had three
+grids of nine nodes per alliance, so 27 is the right count). One press chose the node, and the robot drove there and
+scored. This rests on the video alone, no exact caption text was kept, and none of the 271 thread posts mentions a
+board or panel, so treat it as [UNVERIFIED] [s4414-23 1, row 11]. The idea is still worth stating: the operator
+names the **target**, and the robot does the **driving and the mechanism moves** toward it.
+
+*FTC:* a custom button board cannot be used. FTC drivers may use gamepads only, and R704 allows only the Driver
+Station app during a match (7.1), so the "board" becomes a short target list on a gamepad, echoed on a Driver Station
+line. Queen Bee's choosers already pick a target on their own (`ShotSpotChooser`, `FlowerChooser`, and
+`ParkSpotChooser`, `AUTO-PLANNER.md` 17), so a picker is an override for the cases they get wrong: a partner in the
+way, or a FLOWER that `FlowerModel` thinks is full but is not. Kinetic can show the list and labels in practice, but
+in a match the gamepad and the Driver Station line are the whole interface (takeaways D11 and K18).
+
 ### 7.6 Post-match review and driving practice
 
 **Tools in the code:** 254 ships a script that pulls the newest logs off the robot
@@ -743,7 +838,7 @@ AdvantageScope opens several logs on one timeline, shows statistics by match pha
 
 **How drive teams practice (the human side): no public source was found.** Nothing read here states practice hours,
 drills, driver selection, or a feedback routine. The 4414 binder and thread say nothing on it, and the Behind the
-Bumpers video could not be transcribed [s4414 11]. What the sources show is the **review tooling** above. An FTC
+Bumpers video (the 2026 interview) could not be transcribed [s4414 11]. What the sources show is the **review tooling** above. An FTC
 practice plan built from that tooling [ANALYSIS, not from a source]:
 
 1. After every practice match, pull the log automatically, open it beside the phone video, and spend three minutes:
@@ -765,6 +860,7 @@ practice plan built from that tooling [ANALYSIS, not from a source]:
 | **1678** Citrus Circuits (2026) | [frc1678/C2026-Public](https://github.com/frc1678/C2026-Public) (`source-1678.md`) | Vision trust by phase (0.1·d aiming, 0.02·d after the bump); strict fire gate (1.3 deg, 80 rpm, 0.5 deg hood, 1.0 m/s); falling-edge feed debounce; flywheel overrun; ratio collision detection and recovery; sensor-driven bump crossing; hood duck from a look-ahead pose; automatic ball staging; passive hard-stop re-zero; per-section loop timing. Weak: duplicate-frame fusion, a tilt check that fails open, and a one-pass lead with an air-time line fitted to long shots. A -0.5 s look-ahead offset is set in every `ShootingState` but never read; velocity is averaged over 5 samples (40 ms late) and differentiated with a fixed 0.02 s. | None of its own (GitHub: NOASSERTION): ideas only |
 | **4414** HighTide (2026 binder) | [2026.team4414.com](https://2026.team4414.com/); [CD thread 519602](https://www.chiefdelphi.com/t/team-4414-hightide-2026-tech-binder-ripcurrent/519602) (`source-4414-site.md`) | Offline robust shot map fitted to polynomials; two-knob tuning (hood offset, then one speed ratio); tilt-compensated aim above 2 deg with fast-versus-slow tests; turret camera time-matched to turret angle; fully state machines; AI-agent development with tests as the check; dye-rotor agitation; 12 apps (TideLogs, TidePower, Shot Calculator). Code not public. | Site states none; posts belong to authors: paraphrase only |
 | **4414** FalconDashboard | [Team4414/FalconDashboard](https://github.com/Team4414/FalconDashboard) (`source-4414-falcon.md`) | A 2021 fork of 5190's tool. Actual-versus-reference trail per path; a footprint outline with a nose; live speed chart while editing. Weak: no timestamps or error numbers. | None: read only |
+| **4414** HighTide (2023, Tsunami) | No code (never released); [CD thread 428584](https://www.chiefdelphi.com/t/team-4414-hightide-2023-robot-tsunami/428584) and the [pit-tour video](https://www.youtube.com/watch?v=URZEkOANGHQ) (`source-4414-2023.md`) | 2023 Championship winner (first pick of Hopper Alliance 1). Confirmed: 12-Falcon swerve on modified SDS MK4i modules (two drive, one steer each, about 4.6:1, 23.3 ft/s theoretical); FOC drive Falcons (Phoenix Pro inferred, not stated); by late 2023, Motion Magic Voltage on the team's position systems and light, stiff, low-backlash mechanisms (said about its second robot); match-start elevator zero with clamped setpoints; three Limelights, trusting the one with the largest `ta` (video only); on-the-fly trajectories; game-piece sensors on arm and intake, no camera object detection. [UNVERIFIED]: the 27-button node board, velocity-seeded paths, node-triggered scoring, and sensor-driven handoffs. The "20% less power with FOC" test in the thread is 1771's, not 4414's. | Posts belong to authors; video by FUN: paraphrase only |
 | **254** Cheesy Poofs (2025) | [Team254/FRC-2025-Public](https://github.com/Team254/FRC-2025-Public) (`source-254.md`) | Eight vision gates; single-tag gyro fusion; exclusive tag; inverse-variance two-camera fusion with a circular mean; named ready-to-score gate including "not rocking"; staging by time-to-arrival and hold at a stitch point; A* over measured transition costs; string-driven auto interpreter; disabled-mode warm-up and start-pose check; heading-hold latch; path-frame correction (cross-track gain twice along-track); auto-stow gated on range minus travel; early requests kept 3 s. Weak: no tests, a pose EMA that averages heading without wrap-around, a rocking check that passes on an empty history, and an A* heuristic that is not admissible. | MIT |
 | **2910** Jack in the Bot (2026) | [FRCTeam2910/2026CompetitionRobot-Public](https://github.com/FRCTeam2910/2026CompetitionRobot-Public) (`source-2910.md`) | Simple and well gated: no filter (vision hard-resets translation); range from AprilTag pixel height through a 10-point table, and `tx` scaled by 1.21 (likely camera parallax, not a lens error); scoring fallback ladder; shot-burst vision latch; skew compensation (-0.03 s); drive along the intake ("seek"); chained drive-to-point autos; batched signal refresh. Weak: waits with no timeout, and an effectively disabled flywheel gate. | MIT (AdvantageKit files GPL-3.0) |
 | **6328** Mechanical Advantage (2026) | [RobotCode2026Public](https://github.com/Mechanical-Advantage/RobotCode2026Public) at `5f53c92` (`source-peers.md`) | Hand-written fixed-gain estimator with rewind and replay; d²/n² trust; moving-camera pose; launch calculator with drift time; speed cap from shot geometry; rotate about the launcher; `HubCounter`; battery-budget flywheel; beached escape; line-crossing triggers; question-style auto picker; disruptor robots in sim. Weak: gates on the flywheel setpoint, one override bypasses the whole gate, tilt check fails open, no convergence test. | MIT |
@@ -801,6 +897,7 @@ expensive later); B = after first calibration or first floor drive; C = only if 
 | L11 | Pinpoint yaw scalar: measure it in Robot Check with 10 turns, and set it only if the error is over 0.3 deg per turn. Log Limelight `getStddevMt1()` and tag count beside `TagSolver`'s sigma. (new) | 13.1, 18.4 | B | [est 7.3, E4, E13] |
 | L12 | `TagSolverTest` case: the collinear CELL tag row at 3 m with a 1 deg pitch error and the loosest prior. | 18.1 | A | [est 6.3, E18] |
 | L13 | Ranged fallback cross-check: range from tag corner height through a table built on the practice field (2910), compared with `TagSolver`'s range as a health number. A `tx` scale test that removes parallax first. | 8.9 | B | [s2910 4.2] |
+| L14 | If a second tag camera is ever added (for example the front webcam running AprilTags), each camera's frames go to `est.addVision` as separate measurements, with their own capture time, `TagSolver` sigma, camera chain, and reject counters, keyed by a camera id. Never pick one camera by largest `ta` (4414, 2023). If hub CPU allows only one camera per loop, choose by predicted sigma with hysteresis, and log which camera fed each fix. (new) | 7.3, 8.4, 8.6 | C | [section 3.12; s4414-23 1 row 10] |
 
 ### 9.2 `SHOT-PHYSICS.md`
 
@@ -836,6 +933,7 @@ expensive later); B = after first calibration or first floor drive; C = only if 
 | A7 | Log `fsync` every 0.25 to 0.5 s and in `stop()`; an A/B replay log with `Original/`, `Replay/`, and `Diff/` (971). (new) | 15 | B | [arch R7, R9] |
 | A8 | Hand-off pose written every loop, so TeleOp has a pose even after an abrupt AUTO stop. | 11.1 | A | [aut rec 12] |
 | A9 | Agent skill files (build an auto from the planner config, summarize a log's shots and misses, find the slow part of a loop) and a "fast path equals slow path" test for every hot-loop shortcut. | 18 | B | [s4414 6; sfal B9-B10] |
+| A10 | A "release confirmed" event (an S2 edge plus a wheel dip inside one window [TUNE]) is the only trigger for post-volley moves: the lift back down and `AimMachine` to STOWED when the count reaches 0. Each move passes 254's "safe to move" check near a wall first. JUnit: an S2 edge with no dip does not count as a release, and the lift is down within its time cap after the last release. (new) | 10.2 | B | [section 4.6; s254 5.4; s4414-23 1 row 14, where 4414's own handoff and stow logic is [UNVERIFIED]] |
 
 ### 9.4 `ARCHITECTURE.md` 12 (TeleOp and drive) and `PORT-MAP.md`
 
@@ -851,6 +949,8 @@ expensive later); B = after first calibration or first floor drive; C = only if 
 | D8 | Rumble table: "requested but not arrived in 0.7 s" (1678), "holding intake while full" (254, maps to the G407 four-ball limit), and a 5-4-3-2-1 countdown before the NECTAR unlock and the match end (6328). | `PORT-MAP.md` 6.7 | A | [tools 6.3] |
 | D9 | Intake drive ("seek") hold: the stick sets heading and the robot drives along the intake axis. | `PORT-MAP.md` 6.2 | B | [drv 5.3] |
 | D10 | Remember an early request: a driver request whose precondition is not met yet (dock, lift move, mode change) is kept for a short window (254 uses 3 s; start near 1 s [TUNE]), runs when the precondition passes, and is dropped with a rumble when the window ends. (new) | `PORT-MAP.md` 6.2; `ARCHITECTURE.md` 12 | B | [section 4.6; s254 6.3] |
+| D11 | Target picker on gamepad 2: a short list (the score spot or lane for each CELL, each FLOWER, and park), stepped with two free gamepad 2 controls, shown on Driver Station line 5, one blip per change. RT, LT, or D-pad down then runs the drive plus mechanism sequence for the picked target instead of the chooser's pick. The pick clears when that action ends, or after 10 s unused [TUNE]. Off by default; gamepad 1 alone works as today. Needs the user's OK on two points: `PORT-MAP.md` 6.1 allows new jobs on only four free controls, and a select press is a second exception to "holds, not toggles". (new) | `PORT-MAP.md` 6.1, 6.2, 6.7; `AUTO-PLANNER.md` 17.1 to 17.3 | B | [section 7.7; s4414-23 1 row 11, where the 4414 board is [UNVERIFIED]] |
+| D12 | Velocity-seeded roads: when an assist (RT score spot, LT element, D-pad down park) starts while the robot moves, plan the Pedro road from the pose predicted one planner deadline ahead, and set its first Bezier handle to `P0 + v T / 3` from Pinpoint's measured velocity, capped at a third of the leg and aimed at the goal when the robot is nearly still. JUnit: above 0.3 m/s, the road's start direction is within 5 deg of the measured velocity. (new) | `PORT-MAP.md` 8.3, 8.5; `AUTO-PLANNER.md` 10.2 | B | [section 5.10; s254 8.2; s4414-23 1 row 12, where 4414's seeding is [UNVERIFIED]] |
 
 ### 9.5 `AUTO-PLANNER.md`
 
@@ -866,6 +966,7 @@ expensive later); B = after first calibration or first floor drive; C = only if 
 | P8 | INIT questions per mode, a start delay, a "no camera" switch, and an echo line (6328-style picker, gamepad only). | 13.4 | B | [aut rec 7] |
 | P9 | Mode 2 routes get the same reflexes (retry once, closest return, time cut to park, stuck exit). | 15 | B | [aut rec 11] |
 | P10 | Log along-track and cross-track error every loop on every Pedro path, and accept no new replan in the last stretch before a goal (254: 0.5 m; about 20 in on an FTC field [est]). (new) | 13.2 | A | [section 5.9; s254 8.1-8.2] |
+| P11 | AUTO re-plans (`ReplanTriggers`: a bump, a blocked path, a detour) use D12's seeding, so a re-plan in mid-leg carries on with the robot's motion instead of turning sharply. Log the angle between the robot's motion and the new road's start direction at every re-plan. (new) | 9, 10.2 | B | [section 5.10; s254 8.2] |
 
 ### 9.6 `TEST-PLAN.md`
 
@@ -886,6 +987,7 @@ expensive later); B = after first calibration or first floor drive; C = only if 
 | O3 | INIT checks `PLACED`, `PLAN_STABLE`, and `BATTERY_REST`, plus a Robot Check battery-resistance step that saves to a battery book. | `notes-practice-autos.md` 6.2; `PORT-MAP.md` 11.2 | A / B | [tools 4] |
 | O4 | Post-match review routine (section 7.6) in the drive team booklet. | `PORT-MAP.md` 12 | C | [tools 9.2] |
 | O5 | Clearance clamps check the pose about 0.1 s ahead in the direction of travel, and keep running during a shot, so a lift or hood move starts before the robot arrives (1678's trench duck). (new) | `notes-user-frc.md` 5 | B | [section 4.6; s1678 4.9] |
+| O6 | Stiffness before gains. Build rule for the CAD review: shimmed gear stacks, and no belt in a position path except one tensioned last stage. Software check only where a sensor sits after the play: Robot Check reverses the turret slowly and times how long the CR servos run before the Through Bore moves, converts that with the speed curve to a dead band, and warns over `TURRET_BACKLASH_DEG` [TUNE]; this sees only the play between the servos and the encoder [VERIFY where the Through Bore sits]. The lift (encoder on the motor) and the hood and shovel (Axon feedback on the servo's own shaft) cannot see their play, so they get a hand step: hold the actuator, rock the output, and note the play. 4414 credits near-zero tuning to stiffness. (new) | `PORT-MAP.md` 11.2; `LOCALIZATION.md` 8.6 | C | [section 4.6; s4414-23 2] |
 
 ### 9.8 What Queen Bee should not copy
 
@@ -902,6 +1004,11 @@ expensive later); B = after first calibration or first floor drive; C = only if 
 | Inflating the pose filter on blocks or shoves | earlier draft idea | Pinpoint pods do not slip with the drive wheels |
 | Waits with no timeout; followers that end on time only | 2910, 6328 | They hang, or end in the wrong place |
 | A UKF or a many-state EKF on the Control Hub | 971 (2024, then dropped) | No accuracy gain once `TagSolver` handles the nonlinear step |
+| Trusting one tag camera picked by largest `ta` | 4414 (2023, video only) | Throws away the other cameras and steps the pose when the choice changes; the filter can take every frame (3.12) |
+| FOC, Phoenix Pro, and Motion Magic as such | 4414 (2023 and later) | FTC-legal motors are brushed and run from the hubs' own controllers, so FOC has no FTC form [VERIFY against the 2026-27 motor list]. The FTC form of Motion Magic is a motion profile plus feedforward in our own code |
+| A 12-motor swerve | 4414 (2023) | Queen Bee is mecanum; nothing in the module design carries over |
+| A custom button board | 4414 (2023, [UNVERIFIED]) | FTC drivers use gamepads only; use a gamepad picker (D11) |
+| "FOC saves 20% power" as a 4414 or FTC fact | 1771's test, posted in the 4414 thread | Wrong team, FRC brushless motors, no gear ratio or current limits, and the same post warns FOC can raise current draw on some mechanisms |
 
 ---
 
@@ -928,12 +1035,14 @@ points to the section above.
 | K14 | **Battery and energy pages** | A battery book with internal resistance from a load step; per-subsystem energy (`E = sum(V I dt)`), peak power, and mean power from logs. | 7.3, 7.5 |
 | K15 | **Footprint polygon with a nose** | Draw the real outline (with protrusions) and a forward marker at waypoints and in the live view; collision-check the final smoothed path against it. | 5.7, 7.4 |
 | K16 | **Flywheel tuning routine** | A tuning OpMode with feedforward-first phases and a statistical settle test (compare recent and long-window means), not a fixed timer. | 9.7 O2 |
+| K17 | **Start velocity for the pathfinder** | An optional start velocity in `KineticPathfinder.find`, used to set the first curve handle so a path planned while moving leaves along the current motion; a helper that predicts the start pose one planning deadline ahead; and the angle between motion and path start drawn on the path view. | 5.10 |
+| K18 | **In-match target picker** | Named targets (pose plus the mechanism goal) stepped on gamepad buttons, echoed as one telemetry line and a rumble blip, with a timeout that clears the pick; in practice, Kinetic draws the list and the current pick on the field view. Gamepad and Driver Station only during a match (R704). | 7.7 |
 
 ---
 
 ## 11. Open items
 
-- The Orbit 1690 shoot-on-the-move talk (the base of 4414's solver) and the 4414 Behind the Bumpers video could not be
+- The Orbit 1690 shoot-on-the-move talk (the base of 4414's solver) and the 4414 Behind the Bumpers video (2026) could not be
   reviewed. 4414's shot selection rule and turret math are reconstructions [inferred].
 - No primary source on drive-team practice was found (section 7.6).
 - FTC checks for Queen Bee [VERIFY]: the hub IMU read cost at every-loop cadence; the Limelight 3A no-crosshair sign
@@ -941,6 +1050,10 @@ points to the section above.
   wired (with the user).
 - 1678's hub lead is about half its measured air time, which drag alone does not explain (drag explains about 18%
   for an FRC ball) [calc]. Tuned on purpose or a bug [UNVERIFIED].
+- 4414's 2023 pit-tour video ([URZEkOANGHQ](https://www.youtube.com/watch?v=URZEkOANGHQ)): watch the "Programming and
+  automation" chapter (6:40 to 9:23) by hand to confirm or drop the 27-button board, velocity-seeded paths,
+  node-triggered scoring, and sensor-driven handoff and stow (`source-4414-2023.md` 5). Takeaways D11, D12, P11, and
+  A10 do not depend on the answer.
 
 ---
 
@@ -951,6 +1064,7 @@ points to the section above.
 - FRC 1678, [C2026-Public](https://github.com/frc1678/C2026-Public) (no license of its own). Files cited: `Shooting.java`, `MotionCompensatedShootingPlanner.java`, `ShotVerifierConstants.java`, `DriveConstants.java`, `CameraSubsystem.java`, `CamerasConstants.java`, `CANRangeSensorIO.java`, `AutoModeBase.java`, `AutoConstants.java`, `DynamicShootingPlannerConstants.java`, `Drive.java`, `LinearFilterDerivativeTracker.java`, `Superstructure.java`, `PIDToPoseCommand.java`, `LEDs.java`, `BatteryCheckerIO.java` (links in the text and in `source-1678.md` 1).
 - FRC 4414 binder, [2026.team4414.com](https://2026.team4414.com/) (no license stated), and the Chief Delphi thread [519602](https://www.chiefdelphi.com/t/team-4414-hightide-2026-tech-binder-ripcurrent/519602) (posts [47](https://www.chiefdelphi.com/t/team-4414-hightide-2026-tech-binder-ripcurrent/519602/47), [62](https://www.chiefdelphi.com/t/team-4414-hightide-2026-tech-binder-ripcurrent/519602/62), [107](https://www.chiefdelphi.com/t/team-4414-hightide-2026-tech-binder-ripcurrent/519602/107), [116](https://www.chiefdelphi.com/t/team-4414-hightide-2026-tech-binder-ripcurrent/519602/116)); images [software.webp](https://2026.team4414.com/binder_assets/CadPhotos/software.webp) and [shot calculator.webp](https://2026.team4414.com/binder_assets/WebAppPhotos/shot%20calculator.webp).
 - FRC 4414, [FalconDashboard](https://github.com/Team4414/FalconDashboard) at `4de4e0e` (no license); upstream [FRC5190/FalconDashboard](https://github.com/FRC5190/FalconDashboard); [FalconLibrary](https://github.com/FRC5190/FalconLibrary) (MPL-2.0).
+- FRC 4414 2023 (Tsunami), added 2026-12-12 (`source-4414-2023.md`): Chief Delphi thread [428584](https://www.chiefdelphi.com/t/team-4414-hightide-2023-robot-tsunami/428584) (posts [91](https://www.chiefdelphi.com/t/team-4414-hightide-2023-robot-tsunami/428584/91), [143](https://www.chiefdelphi.com/t/team-4414-hightide-2023-robot-tsunami/428584/143), [150](https://www.chiefdelphi.com/t/team-4414-hightide-2023-robot-tsunami/428584/150), [212](https://www.chiefdelphi.com/t/team-4414-hightide-2023-robot-tsunami/428584/212), [222](https://www.chiefdelphi.com/t/team-4414-hightide-2023-robot-tsunami/428584/222), [259](https://www.chiefdelphi.com/t/team-4414-hightide-2023-robot-tsunami/428584/259), and pages [3](https://www.chiefdelphi.com/t/team-4414-hightide-2023-robot-tsunami/428584?page=3), [4](https://www.chiefdelphi.com/t/team-4414-hightide-2023-robot-tsunami/428584?page=4), [5](https://www.chiefdelphi.com/t/team-4414-hightide-2023-robot-tsunami/428584?page=5), and [13](https://www.chiefdelphi.com/t/team-4414-hightide-2023-robot-tsunami/428584?page=13)); FUN Robotics Network, [Behind the Bumpers: 4414 HighTide, World Champions](https://www.youtube.com/watch?v=URZEkOANGHQ) (2023-04-26; title, description, chapters, and auto-captions where readable); [Team4414 repositories](https://github.com/orgs/Team4414/repositories); [FRC Events 2023 CMPTX playoffs](https://frc-events.firstinspires.org/2023/CMPTX/playoffs), [FRC Events 4414 in 2023](https://frc-events.firstinspires.org/2023/team/4414), [The Blue Alliance 4414 in 2023](https://www.thebluealliance.com/team/4414/2023), and [FIRST's 2023 Championship reflections](https://www.firstinspires.org/node/20616).
 - FRC 254, [FRC-2025-Public](https://github.com/Team254/FRC-2025-Public) (MIT). Files cited: `VisionSubsystem.java`, `PathfindingAutoAlignCommand.java`, `AutoAlignToPoseCommand.java`, `DriveMaintainingHeadingCommand.java`, `ExponentialMovingAveragePose.java`, `PathfindingAuto.java`, `Robot.java`, `ModalSuperstructureTriggers.java`, `SuperstructureStateMachine.java`, `PPHolonomicDriveController.java`, `Constants.java`, `transition_costs.txt`, `pull_latest_logs_from_rio.sh`.
 - FRC 2910, [2026CompetitionRobot-Public](https://github.com/FRCTeam2910/2026CompetitionRobot-Public) at `921c85b` (MIT; AdvantageKit files GPL-3.0). Files cited: `SuperStructure.java`, `SwerveSubsystem.java`, `RobotContainer.java`, `RobotState.java`, `VisionIOLimelight.java`, `HopperSubsystem.java`, `ReBlitz.java`.
 

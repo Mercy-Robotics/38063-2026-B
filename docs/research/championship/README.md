@@ -29,13 +29,14 @@ sources.
 | 10 | `source-2910.md` | FRC 2910 Jack in the Bot 2026 code, file by file | reference |
 | 11 | `source-4414-site.md` | FRC 4414 HighTide 2026 binder and Chief Delphi thread (no public 2026 code) | reference |
 | 12 | `source-4414-falcon.md` | 4414's `FalconDashboard` fork, plus the binder's shot and tool images | reference |
+| 12a | `source-4414-2023.md` | 4414's 2023 robot (Tsunami): a claim-by-claim check of a pasted summary, and what 4414 did in 2023 (added 2026-12-12) | reference |
 | 13 | `source-peers.md` | 6328, 971, 3476, 4481, 1114, FTC 8393, FTC 16379 | reference |
 | - | `CHAMPIONSHIP.md` | Superseded: a pointer to `CHAMPIONSHIP-CODE.md`, kept so old links still work | stub |
 
 The topic files compare teams and make the recommendations. The source files hold the file paths, links, constants,
 and line numbers that back them. `CHAMPIONSHIP-CODE.md` cites them with short pointers: `[est 7.2]` means
 `topic-estimation.md` section 7.2. The other prefixes are `sco`, `drv`, `aut`, `tools`, `arch`, `s1678`, `s254`,
-`s2910`, `s4414`, `sfal`, and `peers`. The parallel simulator research is in `../simulators/` (start at its
+`s2910`, `s4414`, `s4414-23` (the 2023 robot), `sfal`, and `peers`. The parallel simulator research is in `../simulators/` (start at its
 `README.md`).
 
 **Marks used in every file.**
