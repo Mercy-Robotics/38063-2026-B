@@ -1,0 +1,42 @@
+<?xml version='1.0' encoding='UTF-8' standalone='yes' ?>
+<!-- Generated from HardwareNames.PORTS by PortDocs. Do not edit by hand: change HardwareNames and rerun the unit
+     tests with -PupdatePortDocs=true. Copy to the Control Hub's /sdcard/FIRST/ and activate it on the Driver
+     Station. The USB cameras (limelight on CH USB 3.0, Webcam 1 on CH USB 2.0) carry per-unit serial numbers:
+     add them with Scan on the Driver Station. Expansion Hub address 2 [VERIFY]. -->
+<Robot type="FirstInspires-FTC">
+    <LynxUsbDevice name="Control Hub Portal" serialNumber="(embedded)" parentModuleAddress="173">
+        <LynxModule name="Expansion Hub 2" port="2">
+            <goBILDA5202SeriesMotor name="flywheel" port="0" />
+            <goBILDA5202SeriesMotor name="lift" port="1" />
+            <goBILDA5202SeriesMotor name="intake" port="2" />
+            <goBILDA5202SeriesMotor name="indexer" port="3" />
+            <Servo name="flowerSwing" port="0" />
+            <Servo name="flowerBolt" port="1" />
+            <AnalogInput name="flowerSwingFeedback" port="0" />
+            <AnalogInput name="wallRight" port="1" />
+            <AnalogInput name="flowerBoltFeedback" port="2" />
+            <AnalogInput name="wallRear" port="3" />
+        </LynxModule>
+        <LynxModule name="Control Hub" port="173">
+            <goBILDA5202SeriesMotor name="frontLeft" port="0" />
+            <goBILDA5202SeriesMotor name="backLeft" port="1" />
+            <goBILDA5202SeriesMotor name="frontRight" port="2" />
+            <goBILDA5202SeriesMotor name="backRight" port="3" />
+            <ContinuousRotationServo name="turretA" port="0" />
+            <ContinuousRotationServo name="turretB" port="1" />
+            <Servo name="hood" port="2" />
+            <Servo name="gate" port="3" />
+            <Servo name="visor" port="4" />
+            <Servo name="led" port="5" />
+            <DigitalDevice name="s2Beam" port="3" />
+            <AnalogInput name="s3Laser" port="0" />
+            <AnalogInput name="visorFeedback" port="1" />
+            <AnalogInput name="hoodFeedback" port="2" />
+            <AnalogInput name="wallLeft" port="3" />
+            <ControlHubImuBHI260AP name="imu" port="0" bus="0" />
+            <RevColorSensorV3 name="s1Color" port="0" bus="1" />
+            <REV_VL53L0X_RANGE_SENSOR name="wallFront" port="0" bus="2" />
+            <goBILDAPinpoint name="pinpoint" port="0" bus="3" />
+        </LynxModule>
+    </LynxUsbDevice>
+</Robot>

@@ -1,0 +1,13 @@
+# Line endings the scripts need, whatever core.autocrlf says
+*.sh text eol=lf
+gradlew text eol=lf
+*.bat text eol=crlf
+
+# Binary files: never change their bytes
+*.jar binary
+*.keystore binary
+*.wav binary
+*.pdf binary
+
+# The saved robot configuration: keep its bytes exactly as the Robot Controller wrote them
+robot-config/*.xml -text

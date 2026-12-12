@@ -1,0 +1,30 @@
+apply plugin: 'com.android.application'
+
+// Queen Bee TeamCode build file. Shared FTC SDK settings: ../build.common.gradle (leave it as the SDK ships it).
+// Library versions (FTC SDK 12.0.0, Pedro Pathing): ../build.dependencies.gradle, the same as the team 38063 repo.
+apply from: '../build.common.gradle'
+apply from: '../build.dependencies.gradle'
+
+android {
+    namespace = 'org.firstinspires.ftc.teamcode'
+
+    packagingOptions {
+        jniLibs.useLegacyPackaging true
+    }
+
+    testOptions {
+        unitTests.returnDefaultValues = true
+        // PortDocsTest rewrites docs/ports.md and robot-config/QueenBee.xml from HardwareNames.PORTS when run with
+        // -PupdatePortDocs=true; otherwise it fails if either file differs from the code.
+        unitTests.all {
+            systemProperty 'queenbee.updatePortDocs', project.findProperty('updatePortDocs') ?: 'false'
+        }
+    }
+}
+
+dependencies {
+    implementation project(':FtcRobotController')
+
+    // Pure-logic unit tests in TeamCode/src/test, run on a laptop: .\gradlew.bat :TeamCode:testDebugUnitTest
+    testImplementation 'junit:junit:4.13.2'
+}
