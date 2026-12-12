@@ -1,0 +1,27 @@
+# Build output
+build/
+.gradle/
+*.apk
+*.aab
+local.properties
+
+# IDE and OS files
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+
+# Personal AI-assistant settings
+.claude/
+CLAUDE.local.md
+
+# Field CAD and models derived from it never go in this repo
+*.step
+*.stp
+*.stl
+*.glb
+*.gltf
+*.3mf
