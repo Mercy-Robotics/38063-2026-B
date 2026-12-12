@@ -16,16 +16,29 @@ user approves the CAD.**
 
 **Kinetic gates.** On 2026-12-11 the Kinetic session's `INTEGRATION.md`, `ROADMAP.md`, and `BETA-TESTS.md` all say
 STATUS: FINAL, for the pin `lib/qb-prerelease` at 7128e3c (library tree 7eaa9c5). This file follows them;
-`KINETIC-PLAN.md` 0.1 holds the gap-to-tag table. A [VERIFY against INTEGRATION.md] mark left here means "check this
-call shape in the pinned source when the code is written".
+`KINETIC-PLAN.md` 0.1 holds the gap-to-tag table. The pin is copied with `INTEGRATION.md` 2.4 and checked by the
+library tree hash, never by VERSION.
+
+**Reconciliation pass (2026-12-12).** Every [VERIFY against INTEGRATION.md] and [VERIFY against FIELD-OFFICIAL.md] mark
+was checked against the final Kinetic files and the official field inventory (`proposal/h/field/FIELD-OFFICIAL.md`,
+`FLOWER-OFFICIAL.md`, `MANUAL-TU13.md`). A resolved mark is replaced by the fact and its source section. Where the
+Kinetic files were silent, the pinned source (read only) settled it: `Kinetic.java`, `KineticTunable.java`,
+`core/Tunables.java`, `auto/KineticRobotConfig.java`, `auto/KineticFrames.java`, `core/AutoFiles.java`,
+`KineticRobot.java`, and `app/shared/protocol.ts`; SDK device names were read from the SDK 12.0 libraries. No Kinetic
+or field [VERIFY against ...] mark is left; what the inputs do not say became a [MEASURE] or [VERIFY] with its beta
+test (the tag order inside each group of four, KB-38; the Limelight field-map axes, KB-40; the FLOWER's feet, case A
+or B). The other [VERIFY] marks are CAD, bench, hub, or user questions. Research takeaway O2 (`research/championship/CHAMPIONSHIP-CODE.md` 9.7) is applied
+in 10.5 with its priority (B = after the first calibration).
 
 **Capability tags** (same meaning as `ARCHITECTURE.md` section 0): INTEGRATE (Kinetic has it), WAIT 1.9.0 or WAIT
 1.10.0 (thin adapter until that named Kinetic release), BUILD (Queen Bee owns it, with the reason; a gap with no planned
 release is BUILD and its request stays open).
 
-**Public repo.** This file will be public in `38063-2026-B-Queen-Bee` (MIT). Paths are written relative to the Queen
-Bee work folder (the folder that holds `cad/`, `concepts/`, `proposal/`, and `code/`). No local user paths, no email,
-no official field CAD and nothing derived from it except named measured dimensions (section 5.7).
+**Repo.** This file lives in the **private** repo `38063-2026-B-Queen-Bee` (MIT; the user, 2026-12-12), kept ready to
+go public at any time (`ARCHITECTURE.md` 0). Paths are written relative to the Queen Bee work folder (the folder that
+holds `cad/`, `concepts/`, `proposal/`, and `code/`). No local user paths, no email, no official field CAD and nothing
+derived from it except named dimensions (section 5.7); `INTEGRATION.md` 7 bars field CAD from every repo, private or
+not.
 
 ## 1. The short version
 
@@ -66,12 +79,12 @@ no official field CAD and nothing derived from it except named measured dimensio
 | Capability | Tag | Why, and the Kinetic piece |
 |---|---|---|
 | Extract, emit, `QbConfig`, `Ports`, `FieldConfig`, `ClearanceMap`, golden poses, all checks | BUILD | Robot-specific data pipeline; Kinetic has no CAD-to-code generator and none is planned for robot geometry in this form. Kinetic stays generic. |
-| Robot block of `kinetic.project.json` (size, track, wheelbase, wheel, mass, tracking offset, named points, provenance) | INTEGRATE (v1.8.3 Auto Builder file) [VERIFY against INTEGRATION.md] | Emit writes Queen Bee's numbers into Kinetic's existing file format, so Kinetic's planner, collision checks, and Drive Tuning use the CAD numbers. |
-| `Kinetic.setRobotExtents(front, rear, left, right)` | INTEGRATE [VERIFY against INTEGRATION.md] | Called once in `KineticSetup` from `QbConfig.Size`. |
-| `@KineticTunable` on `QbTuning`, `exclude` for generated geometry | INTEGRATE [VERIFY against INTEGRATION.md] | Generated classes are `static final` and never registered as tunables. |
-| POIs in `robot3d.json`, read with `KineticRobot.poi` | INTEGRATE (pinned `lib/qb-prerelease`, item/r3d); the app's 3D pages WAIT 1.9.0 | Emit updates only Queen Bee's named POIs; a JUnit test compares them with `QbConfig`. |
-| R105 expansion envelope in the robot block (`robot.envelope`) | WAIT 1.10.0 (item/practice2) | Thin: emit writes it only when `tools/qbdata/kinetic_caps.json` says the pinned copy supports it (headed `KINETIC-GAP envelope: remove the flag when 1.10.0 lands`). |
-| A config hash on saved tunables, so values saved against older geometry are ignored | BUILD (request G24; no release planned); the settings snapshot is WAIT 1.10.0 | Queen Bee's own `@TunedAgainst` stamps (section 10.4) and the Robot Check tuning-snapshot step. |
+| Robot block of `kinetic.project.json` (size, track, wheelbase, wheel, motor, mass, tracking offset, mechanisms, provenance) | INTEGRATE ("Alliance flip, project and robot config", SHIPPED v1.8.x, `ROADMAP.md` 3 Paths, `KineticRobotConfig`, Stable) | Emit writes Queen Bee's numbers into Kinetic's existing file format (`KRobotConfig` in the pinned `protocol.ts`; `auto/KineticRobotConfig.java` keeps unknown keys as extras, so the file round-trips), so Kinetic's planner, collision checks, and Drive Tuning use the CAD numbers. Fields in 9.7. |
+| `Kinetic.setRobotExtents(front, rear, left, right)` | INTEGRATE (`ROADMAP.md` 3 Drive, SHIPPED Stable; `INTEGRATION.md` 4.1; beta test KB-36) | Called once in `KineticSetup` from `QbConfig.Size`. Inches from "the point its pose names" (pinned `Kinetic.java`), sent as `meta.robot` {w, l, front, rear, left, right}; the last of `setRobotSize` and `setRobotExtents` wins. Queen Bee's pose point is the footprint center, so all four are 8.898 in (452 mm / 2). |
+| `@KineticTunable` on `QbTuning`, `exclude` for generated geometry | INTEGRATE (`Kinetic.tunables(...)`, `INTEGRATION.md` 1.1; facts from the pinned `KineticTunable.java` and `core/Tunables.java` in 10.2) | Generated classes are `static final` and never registered; the pinned `Tunables` skips `static final` fields anyway ("javac copies the value into the code"), so a generated value can never show as tunable. |
+| POIs in `robot3d.json`, read with `KineticRobot.poi` | INTEGRATE (pinned `lib/qb-prerelease`, item/r3d); the app's 3D pages WAIT 1.9.0 | Emit updates only Queen Bee's named POIs (and writes a POIs-only file, `model: null`, when none exists; 9.7); a JUnit test compares them with `QbConfig`. POIs that follow a component stay request G2. |
+| R105 expansion envelope in the robot block (`robot.envelope`) | Data: INTEGRATE (the pinned `protocol.ts` already defines `KRobotEnvelope`; the Java side keeps it as an extra). The app's expansion-limit check: WAIT 1.10.0 (item/practice2; beta test KB-54) | Emit always writes it (9.7); no capability flag is needed, so `kinetic_caps.json` is dropped. Queen Bee's own R105 interlock in code stays BUILD (safety). |
+| A config hash on saved tunables, so values saved against older geometry are ignored | BUILD (request G24; no release planned); the settings snapshot is WAIT 1.10.0 (`ROADMAP.md` 3 Mechanisms, PLANNED 1.10.0; request G25) | Queen Bee's own `@TunedAgainst` stamps (section 10.4) and the Robot Check tuning-snapshot step. |
 
 ## 3. The pipeline and its files
 
@@ -86,7 +99,7 @@ flowchart LR
   end
   CJ["data/carried.json (hand)"] --> EX
   EX --> QJ["data/queen-bee.json (committed)"]
-  subgraph REPO["In the public repo (CI can run all of this)"]
+  subgraph REPO["In the repo (CI can run all of this)"]
     QJ --> EM["tools/qbdata/emit.py"]
     CJ --> EM
     DJ["data/decisions.json (hand)"] --> EM
@@ -113,7 +126,7 @@ flowchart LR
 | `data/measured.json` | People (the team's measurements) | `emit.py` | Yes | Win over the CAD; each records date, method, uncertainty, and the CAD value it was compared with |
 | `data/field.json` | People | `emit.py` | Yes | Named measured field dimensions only (section 5.7) |
 | `data/fieldlab.json` | FieldLab export (M2) | `emit.py`, sim | Yes | Transaction costs, CPU factor, loop histogram, Limelight latency, HIVE tag poses per tilt state |
-| `tools/qbdata/*.py`, `manifest.py`, `devices.py`, `stale.json`, `kinetic_caps.json` | People | extract, emit | Yes | The generator itself; standard library only (Python 3.11 or newer) |
+| `tools/qbdata/*.py`, `manifest.py`, `devices.py`, `stale.json` | People | extract, emit | Yes | The generator itself; standard library only (Python 3.11 or newer) |
 | Generated files (section 9) | `emit.py` only | Robot, sim, tests, Kinetic, booklet | Yes | Header "GENERATED ... Do not edit."; LF line endings; byte-stable |
 
 **Gradle never runs Python.** The generated files are committed, so a student with only Android Studio can build.
@@ -127,7 +140,7 @@ CI runs `emit.py --check`; an optional Gradle task `checkConfig` runs the same c
 |---|---|---|---|---|---|
 | CAD files and `data/*.json` | mm | deg | g | s | As the CAD writes them; every record has a `unit` field |
 | Java (`QbConfig`, `FieldConfig`, all logic) | m | rad, plus a `_DEG` twin for every angle | kg | s | Unit suffix on every name (section 9.2); the twin comes from the same JSON number |
-| Pedro, Kinetic, ported StarterBot routes | in | Pedro: rad; Kinetic: deg in some calls [VERIFY against INTEGRATION.md] | lb in the Kinetic robot block | s | Only through `FieldFrames` (field) and `KineticSetup` (robot block), each with known-answer tests |
+| Pedro, Kinetic, ported StarterBot routes | in | Pedro: rad. Kinetic: rad on the wire, except `HeadingDeg`, tx, ty, bearing, tagYaw, mechanism-view angles, the `pathfindTo` rotationDeg, vision detection yaw, pitch, roll, and rh, and Auto Builder files (in, deg, s) (`INTEGRATION.md` 4.1); the robot block's `mechanisms[].headingDeg` and `robot3d.json` POI angles are deg | lb in the Kinetic robot block (`massLb`; `moiLbIn2` in lb in^2; pinned `KineticRobotConfig`: "inches, degrees, pounds") | s | Only through `FieldFrames` (field) and `KineticSetup` (robot block), each with known-answer tests |
 | Encoders | counts | | | | Ratios are pure numbers; each ratio is applied in exactly one class (`ARCHITECTURE.md` section 4) |
 
 Emit converts mm to m by dividing by 1000 and deg to rad with `math.radians`, then writes the shortest decimal that
@@ -207,7 +220,11 @@ and that the POLLEN table stays within 0.5 deg of alpha.
 **Limelight 3A (on shooter plate L, decision 8b).** Lens at turret 0, lift 0: robot (-99.9, 95.0, 424.95) mm, so
 turret frame (+0.1, +95.0, 424.95). Looks along the shot (yaw 180 deg in the robot frame at turret 0), **pitched 36 deg
 up**, roll 90 deg (portrait, USB-C end down [VERIFY the image rotation setting]). The body center is 5.0 mm outboard of
-the lens (y 100.0): the decision's "fixed 100 mm offset" is the body, the lens (what the math needs) is 95.0 (check C13).
+the lens (y 100.0), so decision 8b's "fixed 100 mm offset" matches the body, and the lens (what the math needs) is
+95.0 in the CAD. **The code constant for the lens lateral offset is the user's fixed 100 mm (decision 8b)**; the
+CAD's 95.0 is shown only as a note in the config report, and the mount calibration checks the 100 mm and warns if it
+disagrees (check C13, WARNING); the constant changes only if the user says so (section 12; `ARCHITECTURE.md` 13 and
+24 item 7).
 
 Rather than fix a rotation order in words, the camera frame is pinned by known answers that both Python and Java must
 reproduce (`FramesKnownAnswerTest`): at theta = 0 and h = 0, a point 1 m along the optical axis is at turret frame
@@ -216,7 +233,9 @@ reproduce (`FramesKnownAnswerTest`): at theta = 0 and h = 0, a point 1 m along t
 
 The camera's field pose each frame follows the chain `field <- robot (fused pose at capture time) <- turret (theta at
 capture time) <- lift (h at capture time) <- camera (QbConfig)`. If MegaTag2 is used, it is fed the camera heading
-`psi + theta + 180 deg` [VERIFY the Limelight 3A FTC API].
+`psi + theta + 180 deg` through `Limelight3A.updateRobotOrientation(yawDeg)` and read back with
+`LLResult.getBotpose_MT2()` (both in the SDK 12.0 Hardware library). Which way that yaw's zero points depends on the
+uploaded field map [MEASURE: beta test KB-40, the `.fmap` frame axes].
 
 **Front webcam.** Body center (200, 0, 352) mm robot frame, yaw 0, pitched 50 deg down (`concept-H.json`
 `extrinsics.webcam`), CHANGING; lens [VERIFY].
@@ -234,21 +253,29 @@ square) and r is inside the clean range. Robot-face inset = 226 - 210 = 16 mm (f
 | Frame | Origin | Axes | Units | Used by |
 |---|---|---|---|---|
 | **Queen Bee field (F)** | Red-alliance-wall and audience-wall corner at the **glass inner faces**, on the tile top | +x toward the blue alliance wall, +y away from the audience, +z up; heading psi counterclockwise from +x | m, rad | All Queen Bee logic |
-| Pedro / team / Kinetic | Same corner and axes | Same | in, rad (Pedro) | Pedro follower, ported routes, `Kinetic.setFieldFrame("pedro")` [VERIFY against INTEGRATION.md: corner and axes] |
+| Pedro / team / Kinetic | Same corner and axes | Same | in, rad (Pedro) | Pedro follower, ported routes, `Kinetic.setFieldFrame("pedro")`: origin at the red-alliance-wall and audience corner, +x toward blue, headings CCW with 0 = +x (`INTEGRATION.md` 4.1; pinned `Kinetic.java` `setFieldFrame` and `auto/KineticFrames.java`). Kinetic's text says "0..144 in"; Queen Bee's project file sets `fieldSizeIn` 141.348, and `FieldFrames` uses S/2 = 70.674 in, never 72 |
 | Official field CAD | Field center on the tile top | +x toward blue, +y away from the audience | mm | Local `check_field.py` only; never in the repo |
-| FTC SDK field frame | Field center | Turned 90 deg from Pedro (`notes-kinetic.md`) [VERIFY] | in or m | Limelight botpose and AprilTag library outputs, converted only in `FieldFrames` |
+| FTC SDK field frame (Kinetic `ftc`) | Field center | +x toward the audience, +y from the red wall toward blue: `x_p = y_f + S/2`, `y_p = S/2 - x_f`, `h_p = h_f - 90 deg` (`INTEGRATION.md` 4.1; pinned `KineticFrames.toPedro`) | in or m | AprilTag library outputs and Limelight poses, tagged `ftc` by the adapters and converted only in `FieldFrames`. The Limelight botpose axes follow the uploaded field map [MEASURE: KB-40] |
 
 ```
 x_F[m] = (x_cad[mm] + 1795.12) / 1000          y_F likewise;  x_pedro[in] = x_F / 0.0254
-field size L = 3590.24 mm (glass to glass) = 141.348 in;  bottom-rail faces are 2.261 mm inside the glass
+field size L = 3590.24 mm (glass to glass) = 141.348 in;  bottom-rail faces are 2.26 mm inside the glass
+  (FIELD-OFFICIAL.md 3: rails at +/-1792.86 mm, glass at +/-1795.12 mm from the center)
 alliance flip (point reflection): (x, y, psi) -> (L - x, L - y, psi + pi)
+  = Kinetic's allianceFlip "rotate180" (pinned KineticFrames: x' = S - x, y' = S - y, r' = r + 180)
 robot point to field: p_F = (x_r, y_r) + Rz(psi) * p_R_xy;  z_F = z_R (tile top = floor)
 ```
 
 Which wall plane: wall sensors aim at the **glass** (their beams at z 256 and 153.5 sit inside the glass band, z 2.3
-to 278.5); contact anchors use the **bottom rail face** (2.261 mm inside the glass), which the robot touches first.
+to 278.5, `FIELD-OFFICIAL.md` 3); contact anchors use the **bottom rail face** (2.26 mm inside the glass), which the
+robot touches first.
 
 ### 4.8 Known answers (both Python and Java tests use these)
+
+The lens rows are given at the CAD value (lateral 95.0 mm). Because the code constant is the user's fixed 100 mm
+(4.5), `FramesKnownAnswerTest` and `CameraChainTest` also run them at 100 mm: theta 0 gives (-99.9, 100.0,
+424.95); theta +90, h 150 gives (-200.0, 0.1, 574.95); theta -200 gives (-134.296, -93.935, 424.95); theta +180 gives
+(-100.1, -100.0, 424.95) mm. The golden-pose check C8 compares the CAD record (95.0), never the code constant.
 
 | Case | Input | Expected |
 |---|---|---|
@@ -357,7 +384,7 @@ folder. "LR" = `cad/LAYOUT-REPORT.md`, "WP" = `cad/WIRING-PLAN.md`, "SS" = `prop
 | `size.playLength`, `playWidth`, `playHeight` | 602.3, 452.0, 683.7 | mm | json: clashes `size[check~"R105 in play"][0]` | CHANGING (the shovel sets a new front reach, about 536 mm [est]) |
 | `size.turretSweepRadius` | 130.93 | mm | json: clashes `size[check~"full turret sweep"].radius` | LAYOUT |
 | `size.turretSweepLimit` | 131.3 | mm | carried: LR section 7, witness `131\.3` | LAYOUT |
-| `size.ruleStartCube`, `ruleMaxLength`, `ruleMaxWidth`, `ruleMaxHeight` | 457.2, 609.6, 457.2, 736.6 | mm | carried: `research/01-biobuzz-rules.md` R102, R105 | FINAL |
+| `size.ruleStartCube`, `ruleMaxLength`, `ruleMaxWidth`, `ruleMaxHeight` | 457.2, 609.6, 457.2, 736.6 | mm | carried: `research/01-biobuzz-rules.md` R102, R105 (18 x 24 x 29 in in play; unchanged in TU13, `MANUAL-TU13.md` 3) | FINAL |
 | `mass.total` | 22,147.1 | g | json: clashes `mass.stowed.total_g` | LAYOUT |
 | `mass.cgStowed`, `mass.cgDeployed` | (-17.9, -2.5, 181.4), (-10.1, -0.3, 209.5) | mm | json: clashes `mass.stowed.cg_mm`, `mass.deployed.cg_mm` | LAYOUT |
 | `mass.module.<name>` (12 modules) | e.g. turret 1,391.6 g at (-107.2, -0.1, 277.8) | g, mm | json: clashes `mass.stowed.modules.<name>` | LAYOUT (`flower_tool` is the retired rake: excluded from the Java, kept in the report) |
@@ -384,7 +411,7 @@ folder. "LR" = `cad/LAYOUT-REPORT.md`, "WP" = `cad/WIRING-PLAN.md`, "SS" = `prop
 | `odometry.xPodOffset` | -84.0 | mm | derived: `podForwardCenter[1]` (goBILDA: how far left of the tracking point the forward pod is); cross-check concept CJ `extrinsics.pinpoint_pods.x_pod_offset_mm` | CHANGING, then [MEASURE] (spin test) |
 | `odometry.yPodOffset` | -195.0 | mm | derived: `podStrafeWheel[0]` (how far forward the strafe pod is); cross-check CJ `y_pod_offset_mm` | CHANGING, then [MEASURE] |
 | `odometry.pinpointCenter` | -167.0, -80.0, 15.0 | mm | ast: `electronics.py` `PINPOINT_C` | LAYOUT |
-| `odometry.podKind` | "goBILDA 4-bar pod" | text | carried: `drive.py` comment at `POD_FWD_C` | FINAL; SDK preset name [VERIFY] |
+| `odometry.podKind` | "goBILDA 4-bar pod" | text | carried: `drive.py` comment at `POD_FWD_C` | FINAL; SDK preset `GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD` (SDK 12.0 Hardware library) |
 | `imu.hubFlip` | true | bool | ast: `electronics.py` `HUB_FLIP["L"]` | LAYOUT |
 | `imu.logoFacing`, `imu.usbFacing` | RIGHT, UP | enum | derived from `electronics.py` `CH`, `HUB_FLIP` (outboard face at y +140, turned 180 deg) | LAYOUT [VERIFY on the hub] |
 
@@ -489,8 +516,8 @@ folder. "LR" = `cad/LAYOUT-REPORT.md`, "WP" = `cad/WIRING-PLAN.md`, "SS" = `prop
 
 | Key | Value now | Unit | Source | Status |
 |---|---|---|---|---|
-| `shovel.insertUndersideZ`, `tipX` | 11.73, 310 | mm | GR "poses"; must be recomputed on the measured 8.993 mm base plate | CHANGING |
-| `shovel.tiltNominal` | 10 | deg | SE section 1 | CHANGING |
+| `shovel.insertUndersideZ`, `tipX` | 11.73, 310 | mm | GR "poses"; must be recomputed on the 8.993 mm base plate (case A), or 8.993 + 1.881 if the FLOWER's feet rest on the tile (case B, `FLOWER-OFFICIAL.md` 2; the blade rises by 1.881 to keep its 0.8 mm gap) | CHANGING |
+| `shovel.tiltNominal` | 10 | deg | SE section 1; chosen at the bench (`FLOWER-OFFICIAL.md` 4: about 10 deg leaves about 1.3 mm to the bracket for a wall-ward column in case A and about 0 in case B) | CHANGING |
 | `shovel.tiltMin`, `shovel.tiltMax` | 4, 16 | deg | decision (2026-12-11: tunable 4 to 16 without reprinting) | FINAL (range ceiling for `QbTuning`) |
 | `shovel.dockSlowSpeed`, `dockSlowDistance` | 0.2 to 0.25, 80 | m/s, mm | SE section 7 | CHANGING |
 | `shovel.dockLateralTol`, `dockYawTol` | 10, 2 | mm, deg | SE section 7 | CHANGING |
@@ -508,7 +535,7 @@ folder. "LR" = `cad/LAYOUT-REPORT.md`, "WP" = `cad/WIRING-PLAN.md`, "SS" = `prop
 | `wall.analogFullScaleMm`, `analogFullScaleV` | 1000, 3.3 | mm, V | carried: SR table (goBILDA 3124 analog) | [VERIFY on the bench] |
 | `wall.inset.<name>` | 16, 21, 21, 16 | mm | derived: `size.shieldFace` - lens | LAYOUT |
 | `lights.ledXy` | -34.0, 182.0 | mm | ast: `electronics.py` `LED_XY` | LAYOUT |
-| `lights.colorPositions` | off 0.0 ... white 1.0 (11 values) | servo position | carried: the StarterBot's goBILDA color table (read only) | FINAL (vendor) [VERIFY on the Queen Bee unit] |
+| `lights.colorPositions` | off 0.0 ... white 1.0 (11 values) | servo position | carried: the StarterBot's goBILDA color table (read only) | FINAL (vendor) [VERIFY on the Queen Bee unit: beta test KB-14] |
 
 ### 5.6 Ports: the wiring join
 
@@ -533,8 +560,8 @@ all literals). The hub-port end is parsed from text like `CH M0`, `EH S1`, `CH A
 | W-SWING-FB, W-WALL-R, W-WALL-B | EH A0, A1, A3 | `shovelFeedback`, `wallRight`, `wallRear` | `AnalogInput` | `AnalogInput` | |
 | W-S2-RX | CH D3 | `s2Beam` | `DigitalDevice` | `DigitalChannel` | |
 | W-S2-TX | CH D4-5 | none (power only) | none | none | CHANGING: R16 (a) moves it to an EH digital port |
-| W-S1, W-WALL-F, W-PINPOINT | CH I2C1, I2C2, I2C3 | `s1Color`, `wallFront`, `pinpoint` | `RevColorSensorV3`, `REV_VL53L0X_RANGE_SENSOR` [VERIFY the REV 2m XML type], `goBILDAPinpoint` | as named | Each alone on its bus |
-| (internal) | CH I2C0 | `imu` | `ControlHubImuBHI260AP` [VERIFY the chip] | `IMU` | No cable; carried in `devices.py` |
+| W-S1, W-WALL-F, W-PINPOINT | CH I2C1, I2C2, I2C3 | `s1Color`, `wallFront`, `pinpoint` | `RevColorSensorV3`, `REV_VL53L0X_RANGE_SENSOR` (the SDK 12.0 tag of `Rev2mDistanceSensor`), `goBILDAPinpoint` (the tag of `GoBildaPinpointDriver`) | as named | Each alone on its bus |
+| (internal) | CH I2C0 | `imu` | `ControlHubImuBHI260AP` (an SDK 12.0 tag; which IMU chip this Control Hub has [VERIFY on the hub: older hubs have the BNO055]) | `IMU` | No cable; carried in `devices.py` |
 | W-LL-USB, W-CAM-USB | CH USB3, USB2 | `limelight`, `Webcam 1` | added by Scan on the Driver Station (serial numbers) | `Limelight3A`, `WebcamName` | Not in the XML body; listed in its header comment |
 
 The join rules (check C5): every CAD cable that ends on a hub port has a `devices.py` row; every row has a CAD cable
@@ -548,20 +575,25 @@ so the shovel rename does not block the build while the CAD catches up.
 
 `data/field.json` holds **named measured dimensions only**, each with a source line: the Competition Manual TU13
 (section and table), a user measurement of the official field CAD (for example the FLOWER base plate top 8.993 mm and
-middle ring underside 99.163 mm, measured by the user on 2026-12-11), or `FIELD-OFFICIAL.md` from the parallel field
-workflow when it lands. No meshes, no polygons with more than 4 corners, no arrays over 8 numbers, at most 150 numbers
+middle ring underside 99.163 mm, measured by the user on 2026-12-11), or the field workflow's inventory
+(`proposal/h/field/FIELD-OFFICIAL.md` and `FLOWER-OFFICIAL.md`, final; cited by section, never copied as geometry). No
+meshes, no polygons with more than 4 corners, no arrays over 8 numbers, at most 150 numbers
 in the file; `check_public.py` enforces this (check C17).
 
-| Group | Keys (about 45 numbers) [VERIFY each against the field workflow's FIELD-OFFICIAL.md] |
+Every value below was checked against `FIELD-OFFICIAL.md` (section 3 unless named) on 2026-12-12; none differs except
+the rail inset (2.26, not 2.261) and the FLOWER top opening (101.4, not 101.406).
+
+| Group | Keys (about 45 numbers), source |
 |---|---|
-| Perimeter | `field.size` 3590.24 mm (glass to glass), `field.railInset` 2.261 mm, `field.wallTop` 295.76 mm, `field.glassBand` 2.29 to 278.51 mm, `field.tilePitch` 596.9 mm |
-| FLOWERs (4) | POLLEN axis per FLOWER in F, wall it stands on, `flower.axisFromGlass` 66.904 mm, `flower.basePlateTop` 8.993, `flower.ringUnderside` 99.163, `flower.topOpening` 101.406, `flower.topRingTop` 543.66 |
-| HIVE | `hive.pivotZ` 1116.32 mm, pivot x centers, cell opening center and radius per cell per tilt state (from the cell measurements) |
-| Zones | LOADING ZONE and GARDEN rectangles per alliance (4 numbers each, F frame) |
-| Pieces | POLLEN 2.8 in (71.12 mm), NECTAR 3.6 in (91.44 mm) nominal (TU13 9.8); the team's own measurements go in `measured.json` and win |
+| Perimeter | `field.size` 3590.24 mm (glass to glass, glass faces at +/-1795.12 from the center; 141.348 in), `field.railInset` 2.26 mm (rails at +/-1792.86; 141.17 in between rails), `field.wallTop` 295.76 mm (11.644 in, the top rail top; 7 item 2), `field.glassBand` 2.29 to 278.51 mm, `field.tilePitch` 596.9 mm (23.5 in) |
+| FLOWERs (4) | POLLEN axis per FLOWER in F (team in: red wall (2.634, 47.281), audience (94.066, 2.634), blue wall (138.714, 94.067), rear (47.281, 138.714)) and the wall it stands on; `flower.axisFromGlass` 66.904 mm (64.643 from the rail face); `flower.basePlateTop` 8.993 (case A, as in the CAD; case B, feet on the tile top, adds 1.881 to every FLOWER height, `FLOWER-OFFICIAL.md` 2 [MEASURE on a real FLOWER]); `flower.ringUnderside` 99.163; `flower.topOpening` 101.4; `flower.topRingTop` 543.66 (sections 3 and 4) |
+| HIVE | `hive.pivotZ` 1116.32 mm (43.950 in), pivot axis along the field's x at the center line; HIVE centers red x -323.66 and blue x 324.04 mm from the field center (F: 1471.46 and 2119.16 mm); lowest CELL point z 778.55 mm (30.652 in); cell opening center and radius per cell per tilt state from the cell measurements |
+| Zones | Team in, red, outer tape edges: LOADING ZONE x 0.573 to 11.573, y 94.581 to 117.273; GARDEN x 0.573 to 23.265, y 0.573 to 2.573 (the tape stops 0.573 in short of the glass). Blue is the half-turn copy (4.7 flip) |
+| Pieces | POLLEN 2.8 in (71.12 mm), NECTAR 3.6 in (91.44 mm) nominal (TU13 9.8, unchanged, `MANUAL-TU13.md` 4); the team's own measurements go in `measured.json` and win |
+| Tag cross-check only | Tag plate centers z 1261.49 mm on a raised CELL and 905.25 mm on a lowered one, plates tilted 60 deg from vertical, IDs red rear 30 to 33, red audience 34 to 37, blue audience 38 to 41, blue rear 42 to 45 (order within a group [VERIFY], KB-38). A WARN if FieldLab's measured tag poses differ by more than 25 mm [est] |
 
 AprilTag poses per HIVE tilt state come from FieldLab (`data/fieldlab.json`, `ARCHITECTURE.md` 17), not from the
-field CAD. Emit writes both into `FieldConfig.java` (section 9.5).
+field CAD; the CAD plate centers above are only a cross-check. Emit writes both into `FieldConfig.java` (section 9.5).
 
 ### 5.8 The stale list
 
@@ -661,7 +693,7 @@ without a link to a personal location, and `flags` must include `verify`).
 }}
 ```
 
-- `by` holds initials or a team role, never a full name (the repo is public and the team has minors).
+- `by` holds initials or a team role, never a full name (the repo is kept ready to go public and the team has minors).
 - Directions (every motor, servo, and encoder, and both Pinpoint pods) live here, not in `QbTuning`: they are
   physical facts measured once, and a wrong direction saved live from a laptop would stay active in a match (Kinetic
   risk R3). Until measured, emit uses the conventional defaults (left drive motors REVERSE) flagged `verify`.
@@ -708,8 +740,8 @@ under 90 s (importing CadQuery dominates); memory under 300 MB.
 ## 8. `emit.py` (CI-safe)
 
 **Steps.**
-1. Read `queen-bee.json`, `carried.json`, `decisions.json`, `measured.json`, `field.json`, `fieldlab.json`, and
-   `kinetic_caps.json`; validate each against its schema (`tools/qbdata/schema.py`, standard library only).
+1. Read `queen-bee.json`, `carried.json`, `decisions.json`, `measured.json`, `field.json`, and `fieldlab.json`
+   (`kinetic_caps.json` is dropped: the envelope is always written, section 2); validate each against its schema (`tools/qbdata/schema.py`, standard library only).
 2. Check `queen-bee.json.inputs.carried_sha256` equals the SHA-256 of `carried.json`, and the manifest hash equals the
    current `manifest.py` (check C2). If not: "carried.json or manifest.py changed since the last extract: run
    extract.py locally (it checks the witnesses)".
@@ -879,37 +911,59 @@ layout checker, which already poses every carrier. **Until then** emit builds th
 STOW; shovel deploys only with the visor CLOSED (`gravity-ramp-shovel.md` interlocks). All interim cells are status
 CHANGING.
 
-### 9.7 Kinetic files [VERIFY against INTEGRATION.md]
+### 9.7 Kinetic files
 
-**Robot block of `kinetic.project.json`** (Kinetic's `KRobotConfig` type in `protocol.ts`). Emit writes only the keys
-below, keeps every other key (Auto Builder and Drive Tuning write them), and never overwrites a key whose
-`provenance` is `measured` unless `measured.json` holds the same key.
+Sources: `KRobotConfig`, `KRobotEnvelope`, and `KMechanism` in the pinned `app/shared/protocol.ts`;
+`auto/KineticRobotConfig.java`, `auto/KineticProject.java`, `core/AutoFiles.java`, and `KineticRobot.java` in the pinned
+library; `app/shared/robot3d.ts` and `app/electron/cad/cadWorker.ts` on `item/r3d` (the 3D pages, WAIT 1.9.0).
+
+**Robot block of `kinetic.project.json`.** Emit writes only the keys below, keeps every other key (Auto Builder and
+Drive Tuning write them; the Java reader keeps unknown keys as extras, so nothing is lost), and never overwrites a
+field whose `provenance` entry is `measured` unless `measured.json` holds the same key. On the robot the file is the
+APK asset `kinetic/kinetic.project.json` or the storage copy `<storage>/autos/kinetic.project.json`; the newer copy wins
+(pinned `AutoFiles`), and under `MATCH_LOCK` only the APK copy is used. The project keys emit owns besides the robot
+block: `frame` `pedro`, `fieldSizeIn` 141.348, `allianceFlip` `rotate180` (4.7), `defaultAlliance` `red`.
 
 | Field | Value now | From |
 |---|---|---|
-| `widthIn`, `lengthIn` | 17.795, 17.795 | `size.startBox` / 25.4 |
-| `bumperIn` | 0 | no bumpers (FTC) |
-| `drivetrain` | `mecanum` | FINAL |
+| `widthIn`, `lengthIn` | 17.795, 17.795 | `size.startBox` / 25.4 (the frame, side to side and front to back) |
+| `bumperIn` | 0 | no bumpers (FTC); added on every side, so 0 = the perimeter is the frame |
+| `drivetrain` | `mecanum` | FINAL (`mecanum`, `xdrive`, `swerve`, or `tank`) |
 | `trackWidthIn`, `wheelbaseIn`, `wheelDiameterIn` | 14.803, 8.858, 4.094 | drive records |
-| `maxWheelSpeedIn` | 66.89 (free) | derived; Drive Tuning's measured value wins once written |
-| `motor` | `{rpm: 312, gearRatio: 1.0}` | [VERIFY the meaning of rpm and gearRatio] |
+| `maxWheelSpeedIn` | 66.89 (free) | derived; in/s at the wheel surface, the physical speed cap; Drive Tuning's measured value wins once written |
+| `motor` | `{rpm: 312, gearRatio: 1.0}` | `rpm` = the motor's output speed (the goBILDA 312 rpm gearmotor's output shaft), `gearRatio` = motor turns per wheel turn (the 24T:24T belt, 1.0); the pinned `KineticRobotConfig.motorWheelSpeedIn` = rpm / 60 x pi x d / gearRatio gives the same 66.89 in/s, which C18 checks |
 | `massLb` | 48.83 (CAD 22,147 g, LAYOUT) | `mass.total`, or `measured.json` after weighing |
-| `moiLbIn2` | null until `mass.yawInertia` comes from the CAD | |
-| `trackingOffset` | `{xIn: 0, yIn: 0}` | the tracking point is the robot origin (4.2) |
-| `mechanisms[]` | `Intake mouth` (8.90, 0, 0 deg), `Turret axis` (-3.94, 0, 180 deg), `Wall front`, `Wall left`, `Wall right`, `Wall rear` | Emit keeps any existing `kinetic` object of a mechanism with the same name |
-| `provenance` | `estimated` for LAYOUT or CHANGING, `datasheet` for vendor FINAL, `measured` for MEASURED | record status |
-| `envelope` | front extension (shovel), up extension (lift and hood) | Only when `kinetic_caps.json` says `envelope: true` (WAIT 1.10.0) |
+| `moiLbIn2` | null until `mass.yawInertia` comes from the CAD | lb in^2 |
+| `trackingOffset` | `{xIn: 0, yIn: 0}` | "the pose point (odometry center) from the frame center"; Queen Bee's pose point is the footprint center (4.2) |
+| `mechanisms[]` | `Intake mouth` (8.90, 0, 0 deg), `Turret axis` (-3.94, 0, 180 deg), `Wall front`, `Wall left`, `Wall right`, `Wall rear` | `{name, xIn, yIn, headingDeg}` from the frame center, x forward, y left. Emit keeps the `kinetic` object (the Mechanisms page's config) of any entry with the same name, and never touches an entry it did not write |
+| `provenance` | a map from field name to `measured`, `datasheet`, `typed`, or `estimated`, for example `{"massLb": "estimated", "wheelDiameterIn": "datasheet"}` | per field from the record status: LAYOUT or CHANGING gives `estimated`, vendor FINAL gives `datasheet`, MEASURED gives `measured` |
+| `envelope` | `{longAxis: "length", heightIn: 17.921, extensions: [...]}` | Always written (2). `heightIn` from `size.startBox` z (455.2 mm). Extensions: `{name: "Shovel", side: "front", mechanicalMaxIn: 5.917}` = (`size.playLength` - 452) / 25.4, CHANGING (about 3.3 in once the shovel's 536 mm reach [est] is in the CAD); `{name: "Lift and hood", side: "up", mechanicalMaxIn: 8.996}` = (`size.playHeight` 683.7 - 455.2) / 25.4. Once the Mechanisms page has a `Lift` entry with a hand-swept calibration, the up extension names it (`mechanism: "Lift"`, `inPerUnit`, `baseIn`) and the typed number is dropped, because the measured travel is then the one source of reach. `softwareMaxIn` is never written: software stops do not count for R105 (`MANUAL-TU13.md` 3). The app's check is WAIT 1.10.0 (KB-54); the robot never reads the block |
 
 `Kinetic.setRobotExtents(front, rear, left, right)` uses `QbConfig.Size.EXTENT_FRONT_M` and so on (226 mm each now)
-converted to inches in `KineticSetup`.
+converted to inches in `KineticSetup` (8.898 in each), measured from the pose point (2).
 
-**POIs in `robot3d.json`** (format `kinetic.robot3d/1`, origin at the tracking point, +X forward, +Y left, +Z up,
-inches). Emit updates only these names and leaves the model, components, and any other POI alone: `qb.shooterExit`
-(release center at hood 62.5, POLLEN), `qb.limelight` (kind camera), `qb.wallFront`, `qb.wallLeft`, `qb.wallRight`,
-`qb.wallRear` (kind sensor), `qb.intakeMouth`, `qb.centerOfMass`. If `robot3d.json` does not exist yet (no model
-imported), emit writes nothing and `PoiTest` reports "skipped: no robot3d.json". Turret-riding POIs are written at
-turret 0 and lift 0 and must be bound to the turret and lift components in the app [VERIFY against INTEGRATION.md:
-the POI schema, whether a POI can follow a component, and whether the app rewrites POIs on import].
+**POIs in `robot3d.json`** (format `kinetic.robot3d/1`; robot frame with the origin at the tracking point, the
+odometry pose point, +X forward, +Y left, +Z up from the floor; inches and degrees; yaw counterclockwise from +X, pitch
+up positive within -90 to 90, roll right-handed about the POI's forward axis). Emit writes the APK copy
+`TeamCode/src/main/assets/kinetic/robot/robot3d.json`; the robot also reads `<storage>/robot/robot3d.json`, and the newer
+copy wins (pinned `KineticRobot`; parsed once, unknown keys ignored, a bad value takes its default without hiding the
+other POIs). `KineticRobot.poi(name)` finds a POI by name or by id.
+
+| POI (id and name) | `type` | Point |
+|---|---|---|
+| `qb.limelight` | `camera` (with the `camera` block: field of view and resolution) | lens, pitch 36, roll 90 |
+| `qb.wallFront`, `qb.wallLeft`, `qb.wallRight`, `qb.wallRear` | `sensor` | lens point L and ray direction (4.6) |
+| `qb.shooterExit` | `shooterExit` | release center at hood 62.5, POLLEN |
+| `qb.intakeMouth` | `intake` | intake mouth center |
+| `qb.centerOfMass` | `centerOfMass` | CAD center of mass |
+
+Emit updates only these ids and leaves the model, the components, and every other POI alone. If `robot3d.json` does not
+exist yet, emit writes a **POIs-only file** (`model: null`, which the `item/r3d` format allows), so `KineticRobot.poi`
+and beta test KB-13 work before any model is imported; a later model import keeps the file's POIs, components, and name
+(`cadWorker.ts`: an existing sidecar keeps them, and a damaged one is never overwritten). A POI cannot follow a
+component in the pinned format (components move model parts only), so turret-riding POIs (`qb.limelight`,
+`qb.shooterExit`) are written at turret 0 and lift 0, and `RobotGeometry` moves them in code; POIs that follow a
+component stay request G2.
 
 ## 10. Hand-tuned values
 
@@ -925,9 +979,18 @@ the POI schema, whether a POI can follow a component, and whether the app rewrit
 
 ### 10.2 `QbTuning` rules
 
-- Kinetic template rules: `public static`, not `final`, one field per line, a plain literal on the right,
-  `@KineticTunable(label, units, min, max, step, description, role, whileRunning)`, and a MEASURE, VERIFY, or TUNE mark
-  in the comment [VERIFY against INTEGRATION.md].
+- Kinetic template rules: `public static`, not `final`, one field per line, a plain literal on the right (so **Write
+  to code** can change only the value), `@KineticTunable(label, units, min, max, step, description, role,
+  whileRunning)`, and a MEASURE, VERIFY, or TUNE mark in the comment. Facts from the pinned `KineticTunable.java` and
+  `core/Tunables.java`: the elements are `label`, `units`, `min`, `max`, `step`, `description`, `role`, `whileRunning`
+  (default true), and `exclude` (default false); on a class only `label`, `description`, and `exclude` are used
+  (`exclude` leaves the class and its nested classes out); **the robot enforces the range**, and a saved value outside
+  it is ignored at start with a warning; `whileRunning = false` refuses change, save, and revert while an OpMode is
+  RUNNING (used for turret and lift limits, servo maps, and every `DISABLE_` flag); an invalid annotation never throws,
+  it is logged once and the field is published without a range (so `TuningCeilingsTest`, not the annotation, is the
+  guard); and `static final` fields are skipped ("remove 'final' to tune it"). Only `QbTuning` is registered
+  (`Kinetic.tunables(QbTuning.class)`, `INTEGRATION.md` 1.1); `QbConfig`, `FieldConfig`, `Ports`, and `ClearanceMap`
+  are never registered, and are `static final` as a second guard.
 - **Ranges sit inside the config.** Every tunable that has a physical bound names it, and `TuningCeilingsTest` fails
   otherwise: turret soft limits and idle track limit inside `Turret.HARD_STOP_DEG`; hood soft limits inside 45 to 80
   deg; lift soft limits inside 0 to `Lift.TRAVEL_M`; the TeleOp caps at or under `Drive.ACCEL_CAP_LIFT_DOWN_G` and
@@ -970,6 +1033,27 @@ the gate phase angle on the crank and finger. If the CAD changes under them, the
 Stamp groups at M0: `HOOD_MAP`, `VISOR_POSITIONS`, `SHOVEL_POSITIONS`, `GATE_PHASE`, `RELEASE_OFFSETS`, `TURRET_ZERO`
 (axis, stops, ratio, counts). This is BUILD until Kinetic offers a config hash on saved tuning (section 2).
 
+### 10.5 Flywheel gains: Kinetic's tools first (research takeaway O2, priority B)
+
+O2 (`research/championship/CHAMPIONSHIP-CODE.md` 9.7) proposes a flywheel auto-tune OpMode with 3476's Welch t-test
+settle detector (BSD-3-Clause), writing kS, kV, and kP "to the generator's JSON". Applied with three changes:
+
+1. **Kinetic first (INTEGRATE).** The flywheel's kS, kV, kA, and kP come from Kinetic's Mechanisms page (**Measure
+   automatically**, `bangBang`, `velocityRamp`, `atSpeedBand`, `batteryFilter`) and the Shooter page's Flywheel tuner
+   (**Suggest kV and kA**), both SHIPPED (`ROADMAP.md` 4 item 6; beta tests KB-50 and KB-53).
+2. **The results go into `QbTuning`, not the JSON.** Gains are behavior values (10.1): they are tuned live and written
+   back with **Write to code**. Only the one-time physical numbers the tuning rests on (the belt ratio, counts per main
+   turn, and the wheel's moment of inertia once measured) go in `measured.json`. This keeps one home for each kind of
+   value.
+3. **No Queen Bee flywheel tuning OpMode.** The settle test O2 asks for is already requested from Kinetic: takeaway
+   K16 is merged into request G32 ("Also: ... a statistical settle test (recent mean against a longer-window mean)
+   instead of a fixed timer"), whose temporary adapter says the team tunes with the Mechanisms page as it is and does
+   not build its own flywheel tuning OpMode. So `QbFlywheelTune` is not written. If KB-53 shows a fit taken before the
+   wheel settled (for example kV moving more than 5% [est] between two Measure runs, or a settle call while the per-ball
+   dip is still recovering), the run is repeated with longer steps, the KB-53 result is attached to G32, and G32's
+   priority is raised. The Welch t-test (no difference between the mean of the last 0.25 s and the mean of the 1.0 s
+   before it, p over 0.05 [TUNE]) is used only offline, in the log analysis of a Measure run, to judge that run.
+
 ## 11. Checks that fail the build when the CAD and the code disagree
 
 Levels: **ERROR** fails the build or the extract; **WARN** prints and appears in `config-report.md`; **APPROVAL**
@@ -989,13 +1073,13 @@ is a WARN until `cad_approved` is true, then an ERROR.
 | C10 | Ports table vs the committed XML (parsed in Java) | JUnit `PortsTest` | ERROR | "XML has gate as Servo; Ports says ContinuousRotationServo" |
 | C11 | Frames known answers (4.8) | JUnit `FramesKnownAnswerTest`; Python `test_frames.py` | ERROR | Case and both values |
 | C12 | Wall sensor lenses on their midlines (within 0.5 mm) and beams axis-aligned, unless `carried.json` records the offset on purpose | invariants | ERROR | "wallRear lens y 12.0 mm off the midline with no recorded offset (user rule)" |
-| C13 | Limelight body center minus lens equals the vendor lens offset (5.0 mm within 0.1 mm); lens lateral 95.0 | invariants | ERROR | Both numbers |
+| C13 | Limelight body center minus lens equals the vendor lens offset (5.0 mm within 0.1 mm), ERROR; the code constant (the user's fixed 100 mm, decision 8b) against the CAD lens lateral (95.0), a note only; against the mount calibration's fitted lateral value in `measured.json`, once one exists, a WARNING if they differ by more than 1 mm [est], never an ERROR (the constant changes only if the user says so) | invariants | ERROR / WARNING | Both numbers |
 | C14 | Shot surfaces and the leg library were built from the current `QbConfig`, `QbTuning` shot defaults, and robot block | JUnit `AssetHashTest` | ERROR | "shot-pollen.bin is stale: run ./gradlew buildShotSurface" |
 | C15 | Tuning ranges inside config limits and ceilings | JUnit `TuningCeilingsTest` | ERROR | "TELEOP_ACCEL_LIFT_UP_G max 0.30 is above the 0.284 g ceiling" |
 | C16 | `@TunedAgainst` stamps current | JUnit `TunedAgainstTest` | ERROR | Section 10.4 |
 | C17 | Public-repo rules: no blocklisted paths, no field CAD or meshes, `field.json` shape limits, no email address, no local user paths in `data/`, generated files, or docs | CI `check_public.py` | ERROR | The file and the line |
-| C18 | Kinetic robot block equals the emitted values (except `measured` provenance) | JUnit `KineticProjectRobotBlockTest` | ERROR | Field and both values |
-| C19 | `robot3d.json` Queen Bee POIs within 2.54 mm (0.1 in) of `QbConfig` | JUnit `PoiTest` | ERROR when the file exists; skipped otherwise | POI name and miss |
+| C18 | Kinetic robot block equals the emitted values (except fields whose `provenance` entry is `measured`); the `motor` block's speed (rpm / 60 x pi x d / gearRatio) equals `maxWheelSpeedIn` within 1% until Drive Tuning measures it; the envelope's reach equals the in-play size | JUnit `KineticProjectRobotBlockTest` | ERROR | Field and both values |
+| C19 | `robot3d.json` Queen Bee POIs within 2.54 mm (0.1 in) of `QbConfig`, with the pinned `type` names | JUnit `PoiTest` | ERROR (emit writes a POIs-only file when none exists, 9.7) | POI name and miss |
 | C20 | Approval gate: with `cad_approved` true, no match-critical value is LAYOUT, CHANGING, CONFLICT, or `verify`; golden points came from the CAD (`--cad`), not posemath | emit `--approved`; CI when the flag is true | APPROVAL | The list of open keys |
 
 ### 11.1 Invariants (`QbConfigInvariantsTest`, hand-written)
@@ -1026,7 +1110,7 @@ The generator shows these; it never hides them (`ARCHITECTURE.md` 13).
 | Key | Candidates | Interim value | Status | Who closes it |
 |---|---|---|---|---|
 | `lift.softLow`, `lift.softHigh` | 2 and 148 (CJ actuators Lift) vs 0 and 146 (CH 2.4, the draft code) | 2 and 148 (both ends off the stops) | CONFLICT | The user |
-| `limelight.lens` lateral | 95.0 (lens, CAD and vendor STEP) vs 100 (decision 8b wording) | **100 in the code** (the user's decision is the default until measured, fix pass 2026-12-11); 95.0 shown as a conflict in the config report and by C13 (WARNING, not ERROR, until measured); the mount calibration (`LOCALIZATION.md` 8.9) measures the real value | LAYOUT, MEASURE | The user (README A7): keep 100, or switch to the measured value |
+| `limelight.lens` lateral | 95.0 (lens, CAD and vendor STEP) vs 100 (decision 8b wording) | **100 in the code, fixed** (the user's decision 8b, README A7); 95.0 shown only as a note in the config report; the mount calibration (`LOCALIZATION.md` 8.9) checks the 100 and C13 warns if it disagrees, never an ERROR | FINAL (decision 8b) | Closed by the user (README A7): the constant changes only if the user says so |
 | `shooter.motorPulleyTeeth`, `mainPulleyTeeth` | 16:24 (CAD) vs 1:1 (SS, stale) | 16:24 | LAYOUT | Closed by the stale list; the spin-up model must be rerun |
 | `turret.encoderCountsPerRev` | 8192 (written for the V1) | 8192 | verify | The bench (V2 datasheet and a turn test) |
 | `odometry.*PodOffset` | CAD now; R19 (b) moves the pods | CAD | CHANGING | The CAD stage, then the spin test |
@@ -1081,25 +1165,34 @@ uncertainty, `ack_cad`), run emit, run the tests, commit.
 `@TunedAgainst` value in the same commit.
 
 **Before an event.** Robot Check shows `CONFIG_HASH`, the placeholder count, and every `DISABLE_` flag; the robot
-configuration XML on the hub carries the same hash in its header [VERIFY whether the active configuration file can
-be read on the hub; otherwise the pit crew compares it by eye].
+configuration XML on the hub carries the same hash in its header. SDK 12.0's `RobotConfigFileManager().getActiveConfig()`
+gives the active file's name and `getFullPath()`, so `QbRobotCheck` reads the header and compares the hash (Kinetic's
+pinned `FtcPlatform.configName` uses the same call for the name, which Kinetic shows); a configuration that is not a
+file on the hub gets a name check only, and the pit crew compares the hash by eye.
 
 **CAD approval.** Only the user sets `approval.cad_approved` to true in `decisions.json`. Then CI runs
 `emit.py --approved`, and every APPROVAL check becomes an ERROR.
 
 ## 15. Requests
 
-### 15.1 To the Kinetic session (generic wording, round numbers, no team names) [VERIFY against INTEGRATION.md]
+### 15.1 To the Kinetic session (generic wording, round numbers, no team names)
 
-1. The meaning of `robot.motor.rpm` and `gearRatio` in the project file (motor free speed or gearbox output), and
-   whether `trackingOffset` is measured from the frame center (example: a 450 mm square robot whose odometry point is
-   50 mm behind the center).
-2. The `robot3d.json` POI schema; whether a POI can follow a component (a camera on a turret on a lift); whether the
-   app's model import rewrites POIs a team's own tool wrote.
-3. Whether Write to code ever touches files under a `generated` folder or `static final` fields (it should not).
-4. Whether the pinned copy accepts `robot.envelope` (for the WAIT 1.10.0 flag).
-5. A config hash on saved tunables (already in `ARCHITECTURE.md` 14's list): saved values tagged with a hash of the
-   geometry they were tuned against, ignored when it changes.
+The five questions asked earlier, answered from the final files and the pinned source (2026-12-12):
+
+1. **Answered.** `motor.rpm` is the motor's speed and `gearRatio` is motor turns per wheel turn
+   (`KRobotConfig` comment; `KineticRobotConfig.motorWheelSpeedIn`); `trackingOffset` is "the pose point (odometry
+   center) from the frame center" (9.7).
+2. **Answered in part.** The POI schema is `kinetic.robot3d/1` (pinned `KineticRobot`, `item/r3d` `robot3d.ts`); a
+   model import keeps existing POIs (`cadWorker.ts`). A POI cannot follow a component: that stays request G2 (open).
+3. **Answered.** Only registered tunables are listed and written, and `static final` fields are never tunable (pinned
+   `core/Tunables.java`); `QbConfig` and the other generated classes are never registered (10.2), so Write to code
+   has nothing in them to change.
+4. **Answered.** The pinned `protocol.ts` defines `robot.envelope`, and the Java reader keeps it as an extra, so emit
+   writes it always; only the app's check waits for 1.10.0 (2).
+5. **Open.** A config hash on saved tunables is request G24 (no release planned); Queen Bee's `@TunedAgainst` stamps
+   (10.4) cover it until then.
+
+Nothing new is filed from this file: G2, G24, and G32 (with K16 merged) already cover what is open.
 
 ### 15.2 To the CAD workflow (this workflow writes only under `code/`)
 
@@ -1139,7 +1232,8 @@ every placeholder and the open conflicts of section 12.
 ## 17. Changes needed in `ARCHITECTURE.md`
 
 **Resolved 2026-12-11.** Every item below is applied or rejected in `ARCHITECTURE.md` 25 (the merge ledger); item 6
-is applied with the user's 100 mm as the code constant.
+is applied with the user's 100 mm as the code constant. Items 6 and 18 are history: by decision 8b (README A7) the
+100 mm is fixed, the CAD's 95.0 is only a note, and the calibration only warns (4.5, 12, C13).
 
 1. **Section 3 (layout):** add `data/carried.json`, `data/decisions.json` (holds the approval flag), and
    `data/field.json`; add `tools/qbdata/manifest.py`, `safe_eval.py`, `posemath.py`, `derive.py`, `devices.py`,
@@ -1163,7 +1257,7 @@ is applied with the user's 100 mm as the code constant.
 8. **Section 10.5 (clearance map):** the grid definition of section 9.6, its source (`code_export.json` from the CAD
    workflow), and the interim rules until then.
 9. **Section 12 (frames):** state the Queen Bee field frame (the Pedro corner and axes in meters), the glass plane for
-   wall sensors and the rail plane (2.261 mm inside) for contact anchors, and that the tracking point is the robot
+   wall sensors and the rail plane (2.26 mm inside) for contact anchors, and that the tracking point is the robot
    origin, so the Kinetic robot block's `trackingOffset` is (0, 0) (`notes-kinetic.md` said the Pinpoint center).
 10. **Section 18 (CI):** add the config job (Python tests, `emit.py --check`, `check_public.py`, under 60 s); state
     that Gradle never runs Python; the public-repo guard allows `data/field.json` within the shape limits of 5.7.
@@ -1172,17 +1266,36 @@ is applied with the user's 100 mm as the code constant.
 12. **Section 14 (Kinetic map):** add rows for the robot block (INTEGRATE), the envelope flag (WAIT 1.10.0), and the
     `@TunedAgainst` stamps (BUILD until a config hash on saved tuning exists).
 
+**From the 2026-12-12 reconciliation pass.** Items 13 to 18 are applied in the second pass (`ARCHITECTURE.md` 14,
+13, 12, and 16.1; verdicts in 25.9), and `LOCALIZATION.md` now writes the rail inset as 2.26 mm from `FieldConfig`
+everywhere:
+
+13. **Sections 3 and 14 (the envelope):** drop `kinetic_caps.json` (item 1) and the envelope flag (item 12). The
+    pinned `protocol.ts` already has `robot.envelope`, so emit always writes it; the row becomes "data INTEGRATE, the
+    app's R105 check WAIT 1.10.0 (KB-54)".
+14. **Section 13 (Robot 3D POIs):** emit writes a POIs-only `robot3d.json` (`model: null`) when none exists, with the
+    pinned POI types (`camera`, `sensor`, `shooterExit`, `intake`, `centerOfMass`); a model import keeps them. POIs
+    cannot follow a component (G2), so `RobotGeometry` moves the turret-riding POIs in code.
+15. **Section 13 (`QbTuning`):** the pinned `@KineticTunable` facts of 10.2 (the robot enforces the range;
+    `whileRunning = false` for limits, maps, and `DISABLE_` flags; `static final` is never tunable).
+16. **Section 16.1 or 13 (flywheel tuning):** takeaway O2 is applied as Kinetic's Mechanisms and Shooter tools with
+    the gains in `QbTuning` and no Queen Bee tuning OpMode (10.5, request G32 with K16 merged).
+17. **Section 12 (frames):** Kinetic's `ftc` frame and the alliance flip `rotate180` as stated in 4.7, with the rail
+    inset 2.26 mm (`LOCALIZATION.md` wrote 2.261 in four places; fixed).
+18. **Section 13 (open conflicts), check C13:** WARNING for the Limelight 100 mm code constant against the CAD's 95.0
+    until measured, as section 12 here and `ARCHITECTURE.md` 13 already say (4.5 and C13 are now in line).
+
 ## 18. Open questions
 
 For the user:
-1. Limelight constant: the code uses the user's 100 mm (the default) and shows the CAD's 95.0 mm lens value as a
-   conflict to measure. Switch to the measured value once the mount calibration runs? (`ARCHITECTURE.md` 24 item 7,
-   README A7.)
-2. Lift soft limits: 2 to 148 mm (recommended) or 0 to 146 mm?
-3. `measured.json` records who measured with initials or a team role only. Is that the right privacy level for the
-   public repo?
-4. May the CAD workflow add `cad/out/code_export.json` (section 15.2)? It removes most hand-carried values and gives
-   the real clearance map.
-5. Only you set `cad_approved`. Is that the approval step you want, or should it name the CAD stage too?
+1. (A7) Limelight constant. **Resolved 2026-12-11 (the user's decision 8b): a fixed 100 mm code constant.** The
+   CAD's 95.0 mm lens value is only a note; the mount calibration checks the 100 mm and C13 warns if it disagrees;
+   the constant changes only if the user says so (`ARCHITECTURE.md` 24 item 7, README A7).
+2. (CG2) Lift soft limits: 2 to 148 mm (recommended) or 0 to 146 mm?
+3. (CG3) `measured.json` records who measured with initials or a team role only. Is that the right privacy level for
+   a repo kept ready to go public?
+4. (CG4) May the CAD workflow add `cad/out/code_export.json` (section 15.2)? It removes most hand-carried values and
+   gives the real clearance map.
+5. (CG5) Only you set `cad_approved`. Is that the approval step you want, or should it name the CAD stage too?
 
 For the Kinetic session: section 15.1. For the CAD workflow: section 15.2.

@@ -1,8 +1,9 @@
 # Queen Bee shot physics and the real-time shot solver
 
-Status: DETAILED SPEC, 2026-12-11. No code yet. This file details section 9 of `ARCHITECTURE.md` (the shot solver)
-and follows its package names, loop order, threads, and tests. Where this spec needs `ARCHITECTURE.md` to change,
-the change is listed in section 23, not made silently.
+Status: DETAILED SPEC, 2026-12-11; reconciled 2026-12-12 with the FINAL Kinetic files, `SOLO-TESTING-SPEC.md`, the
+simulator and championship research, and the official field files (section 0). No code yet. This file details
+section 9 of `ARCHITECTURE.md` (the shot solver) and follows its package names, loop order, threads, and tests. Where
+this spec needs `ARCHITECTURE.md` to change, the change is listed in section 23, not made silently.
 
 Robot: Queen Bee, FTC team 38063's 2026-27 BIOBUZZ robot (concept H: hooded turret shooter on the 150 mm lift, one
 5203 flywheel motor driving two 72 mm Gecko main wheels and an 82 mm steel flywheel, a belted 48 mm Gecko top roller at
@@ -20,27 +21,52 @@ has not made.
 `BETA-TESTS.md` all say STATUS: FINAL, for the pin `lib/qb-prerelease` at commit 7128e3c (library tree 7eaa9c5). This
 file now follows them. `KINETIC-PLAN.md` section 0.1 holds the reconciliation: the pin, the copy and check steps
 (`INTEGRATION.md` 2.4 and 2.5), the gap-to-tag table that overrides any older tag, and the map from the old QB-BT test
-ids to Kinetic's KB ids. A [VERIFY against INTEGRATION.md] mark left in this file now means "check this one call shape
-in the pinned source when the code is written"; a [VERIFY against ROADMAP.md] mark means "re-check at the next
-re-pin"; a [VERIFY against BETA-TESTS.md] mark means "use the KB id named in `KINETIC-PLAN.md` 0.1".
+ids to Kinetic's KB ids. On 2026-12-12 every [VERIFY against INTEGRATION.md], [VERIFY against ROADMAP.md],
+[VERIFY against BETA-TESTS.md], and [VERIFY against FIELD-OFFICIAL.md] mark in this file was replaced by the fact and
+its source section; none is left (a second pass on 2026-12-12 replaced the three that the first pass missed, in
+section 18 and appendix B.2). The pin is copied with `INTEGRATION.md` 2.4 and checked by its tree hash (2.4 step
+5 and 2.5), never by VERSION (every pre-release says 1.8.3), and the app's Code & Deploy "Install/Update Kinetic" is
+never used on this repo (`INTEGRATION.md` 2.2). A re-pin re-checks sections 2 and 18 (`KINETIC-PLAN.md` 27.6).
+
+**One-person testing.** Kinetic is redesigning every test and tuning page for one person (`SOLO-TESTING-SPEC.md`).
+Phase A changes only the app (single-click starts, countdowns, a Distances list and large Made and Missed buttons in
+the Shot session, section 4.8 there). Phase C (not built; its timing is the user's decision D6,
+`SOLO-TESTING-SPEC.md` 5 and 11) would add robot-side guards to Kinetic's own test runner: stall and frozen-localizer
+stops, B and BACK as stops on either gamepad, A to confirm, and Driver Hub prompts. None of that reaches a team's own
+OpMode. So this file names each procedure's goal and its KB id, never today's page steps, and `QbShotCalibration`
+uses Queen Bee's one stop-and-confirm class, `kinetic/gaps/BetaPrompts` (**BUILD**, request G42, headed
+`KINETIC-GAP G42`; `ARCHITECTURE.md` 14.1, `KINETIC-PLAN.md` 27.2), and, for its KB runs, `kinetic/beta/BetaGuard`.
+At the re-pin that carries Phase C, the buttons and numbers are re-checked and nothing is removed. Kinetic's own
+library OpModes (Mechanism Tuning with its flywheel tools) are never wrapped: they get Kinetic's guards (section 18).
 
 **Capability tags** (from `ARCHITECTURE.md` section 0): INTEGRATE (Kinetic has it), WAIT 1.9.0 or WAIT 1.10.0 (thin
 adapter until that named Kinetic release), BUILD (Queen Bee owns it, with the reason). No tag says "release not named"
 any more: an open gap with no planned release is BUILD, and its request stays filed in `kinetic-requests.md`. Section
 2 tags every shot capability.
 
-**Public repo.** This file will be public in `38063-2026-B-Queen-Bee` (MIT). It holds measured field dimensions only
-(never field CAD or a model made from it), no email address, and no local user paths. Shot videos are never committed
-(size, and students' faces); only the tracked point tables are (section 17).
+**Repository.** This file lives in `38063-2026-B-Queen-Bee`, which the user made a **private** GitHub repo on
+2026-12-12 (the earlier plan was public). The public-repo rules stay, because the repo may go public later
+(`BETA-TESTS.md` 1.3) and `INTEGRATION.md` 7 bars the field CAD from any repo: measured field dimensions only (never
+field CAD or a model made from it), no email address, and no local user paths. Shot videos are never committed (size,
+and students' faces); only the tracked point tables are (section 17).
 
 **Sources.** Queen Bee numbers: `proposal/h/spec-shooter.md` (sections 3 to 11), `docs/design/notes-qb-data.md`
 (sections 3, 4, 9, 10), `docs/design/notes-rules.md` (sections 3, 4), the official field inventory
 `proposal/h/field/field_official.json`, `FIELD-OFFICIAL.md`, and `FLOWER-OFFICIAL.md` (measured dimensions only; the
-public repo never holds the field CAD or a model made from it). The 2026-12-11 fix pass reconciled sections 7.1, 7.4,
+repo, private now and kept ready to go public, never holds the field CAD or a model made from it). The 2026-12-11 fix pass reconciled sections 7.1, 7.4,
 and 7.5 against those two files: the HIVE tag-plate pose and the 30 deg bottom skins confirm the derived 60 deg
 opening plane (the lip sits 3 mm inside the tag-plate plane [calc]), and the FLOWER top ring now comes from
-`FLOWER-OFFICIAL.md`. Field numbers those files confirm carry no [VERIFY]; the ones they do not cover keep it.
-Practice and physics:
+`FLOWER-OFFICIAL.md`. Field numbers those files confirm carry no [VERIFY]; the ones they do not cover keep it. The
+2026-12-12 pass took the HIVE pivot, CELL boxes, tag plate poses, tag ids (TU13, as `field_official.json` records
+them per CELL), and tag heights from `field_official.json` (7.1); the second pass re-checked every one against
+`hive.cells[]` and `hive.pivot_axis` (all agree to 0.1 mm). The field files carry no materials, so the CELL's plastic
+stays a bench question (appendix B.2). `MANUAL-TU13.md`: TU13 changes no rule. Research applied on 2026-12-12:
+`docs/research/championship/CHAMPIONSHIP-CODE.md` 9.2 (S1 to S16, by priority tag: A in the first code milestone,
+B after the first calibration, C only if data asks; each is named where it lands: S1 to S8, S10, and S16 in 5.4,
+9.3, 10, 11, and 12; S9 in 17.1; S11 in 10.3; S12 in 15 and 17.1; S13 in 8.3; S14 in 22; S15 in 5.4; S5 for Mode 2 table and lane shots
+only, with the hand shot and MANUAL declined and kept still-only, 10.1) and 9.4 D1,
+and `docs/research/simulators/SIMULATORS.md` 11.2 items 1 to 8 (the truth sim in section 16, the turret
+feedforward in 9.3 step 5, the velocity source in 10.3). Practice and physics:
 `docs/design/notes-practice-shooting.md` (FRC 449's dual-wheel launch paper, FRC 5987, 5962, 1757, 3061, 254, 6328,
 Nathan's baseball aerodynamics, Kim et al. on inverse Magnus). House style: the user's FRC `AimingCalculator` (refuse
 shots outside the model's range, a launch point that moves with the yaw rate, acceleration only over the release
@@ -71,6 +97,8 @@ delay).
    divided by an error budget built from the pose covariance, velocity error, release timing, wheel-speed error,
    launch scatter, and the model's own residuals, give P(make). The confidence score is a geometric mean of P(make),
    fix freshness, and pose trust, times the hard rule gates (section 12). In TeleOp AUTO_SCORE it is the trigger.
+   Every sensor-fed gate fails closed when its source is stale (`TILTED` and `ROCKING` included), and the gate has
+   enter and exit hysteresis so a volley does not stall on a flicker (12.3, 12.4).
 6. **Shoot on the move** starts at 0.5 m/s, 0.3 m/s toward or away from the HIVE, and 60 deg/s [est], and climbs a
    logged ladder (section 10).
 7. **Calibration is a fit, not hand tuning:** ball mass and size, squish, and bounce on the bench now; ball drag and
@@ -80,25 +108,28 @@ delay).
 
 ## 2. Capability tags for the shot system
 
-All rows: [VERIFY against INTEGRATION.md]; all release columns: [VERIFY against ROADMAP.md].
+Sources for every row (checked 2026-12-12 against the FINAL files, pin 7128e3c): `INTEGRATION.md` 1.1 to 1.3, 3 (b),
+(e), (h), 4.1, and 5 (the gap table); `ROADMAP.md` 3 (the feature tables) and 4 items 6, 10, 15, 16, 18, and 19.
 
 | Capability | Tag | Why, and what Queen Bee writes |
 |---|---|---|
-| Ball models, flight model, launch model, release geometry | BUILD | Game- and robot-specific physics. Kinetic's app-side trajectory estimate (fixed angle, efficiency 0.5, no spin, no robot velocity) is too simple and is never tuned against (`notes-kinetic.md` 11). |
-| Shot surface, builder, loader, Gradle task `buildShotSurface` | BUILD | Game-specific. |
-| Moving-shot solver, release prediction, turret feedforward | BUILD | Robot-specific (turret on a lift, off-center launcher). |
+| Ball models, flight model, launch model, release geometry | BUILD | Game- and robot-specific physics. A robot-side shot solver is NOT PLANNED in Kinetic (`ROADMAP.md` 3, "Shooter, vision, and game pieces"; `INTEGRATION.md` 5, "Physics shot solver" GAP). Kinetic's app-side trajectory estimate uses placeholder defaults (a 60 deg launch angle and a 12 in exit height, `BETA-TESTS.md` KB-58; `ROADMAP.md` 4 item 10) with no spin and no robot velocity, and is never tuned against (`notes-kinetic.md` 11). |
+| Shot surface, builder, loader, Gradle task `buildShotSurface` | BUILD | Game-specific. Kinetic's Shot table builder is PLANNED 2.1.0 (`ROADMAP.md` 3 "Later"); not waited for. |
+| Live `SHOT_TABLE` tunable (a `double[][]` of distance and speed rows edited from the Shooter page) | INTEGRATE, as a check only (`ROADMAP.md` 3 and 4 item 10, SHIPPED v1.8.x) | `QbShotCalibration` fills a `SHOT_TABLE` at INIT from the still-robot surface (lift down, one row per 0.25 m, per piece) and has a "table shot" mode that fires from it, so KB-53 and KB-58 can run on Queen Bee and the table and the solver can be compared. No match OpMode and no solver path reads it; an edit in practice is logged, never written back into the surface. |
+| Moving-shot solver, release prediction, turret feedforward | BUILD | Robot-specific (turret on a lift, off-center launcher). Kinetic's shoot-on-the-move readouts are FRC-only (`ROADMAP.md` 4 item 10). |
 | HIVE and FLOWER target models, aperture check, rule keep-outs | BUILD | Game-specific (`ARCHITECTURE.md` 14: never Kinetic). |
 | Uncertainty model, P(make), fire gate | BUILD | Game- and robot-specific. |
-| Trims from logged shots, `ShotFit`, truth sim, Monte Carlo | BUILD | Queen Bee's model; the sim plants are Queen Bee's until gap G15. |
-| Flywheel velocity control, at-speed band, Flywheel tuner (spin-up, spin-down, burst dip) | INTEGRATE | `KineticMechanismControl` FLYWHEEL in group `Shooter` (pinned copy); decision D2 in `ARCHITECTURE.md` 14 keeps Kinetic's volts loop unless a bench A/B shows a clear win. |
-| Flywheel speed observer for a low-count encoder (42 counts per main-shaft turn) | BUILD | `subsystems/WheelSpeedObserver` (small; not in `kinetic/gaps/`). The final ROADMAP.md plans no such estimate, so the request is filed as G32 for the record (section 18); if Kinetic ever ships an equal estimate, the observer only forwards it. |
-| Live tuning of Cd, CL scale, efficiencies, offsets, gate thresholds | INTEGRATE | `@KineticTunable` fields in `QbTuning`, `Kinetic.tunables(QbTuning.class)`; changes logged by `TuningShadow`. |
-| Shot session (make-rate tests, CSV export) | INTEGRATE | Used for calibration stages C3 and C4. |
-| Predicted miss, piece type, and miss direction in the Shot session | BUILD | `ShotRecord` in the input log carries them, and the session's note field shows them. The request stays open as G20 (NEW-2 merged into it) and G6; Kinetic's shot analytics are WAIT 1.10.0 and are used if they cover it. |
-| Robot-published 3D shot prediction | WAIT 1.9.0 (item/r3d, r3-types: a game-piece `[x, y, z, ...]` array in inches drawn in 3D) | `Shot/Arc3d` (60 points) is published now (logged only at shots, section 14); the 2D track and landing circle draw with `Kinetic.path` and a field circle. A robot-side 3D curve topic stays request G2. |
-| Robot 3D shooter-exit POI | INTEGRATE (pinned `KineticRobot.poi`); the app's 3D pages WAIT 1.9.0 (item/r3d) | POI read from `robot3d.json`; a JUnit test checks it against `ReleaseGeometry` within 2.5 mm (0.1 in). |
-| Topics, marks, recordings, WPILOG viewing | INTEGRATE | Section 18. |
-| Kinetic's own 3D shot arc (app-computed from flywheel speed) | Not used for decisions | It cannot show a turret lead or a moving launch (`notes-kinetic.md` 15); shown only beside Queen Bee's own arc. |
+| Trims from logged shots, `ShotFit`, truth sim, Monte Carlo | BUILD | Queen Bee's model. The flywheel plant may move to Kinetic's mechanism testkit (m3-testkit `KineticSimHardware`, WAIT 1.10.0, `ROADMAP.md` 4 item 15) after a plant-fit comparison (`TEST-PLAN.md` 6.11); the ball, launch, and CELL contact plants stay Queen Bee's (request G15). |
+| Flywheel velocity control, at-speed band, flywheel tools (spin-up, coast-down, burst dip, counted versus fed) | INTEGRATE | `Kinetic.mechanismControl(name, Type.FLYWHEEL)` with `velocityRamp`, `bangBang`, `atSpeedBand`, and `batteryFilter` in group `Shooter` (`ROADMAP.md` 3 and 4 item 6; `INTEGRATION.md` 3 (e) and 5, SHIPPED v1.8.x, Stable); decision D2 in `ARCHITECTURE.md` 14 keeps Kinetic's volts loop unless a bench A/B shows a clear win. Its `update` allocates about 200 bytes per call while publishing (`INTEGRATION.md` 1.3, open follow-up), so `ZeroAllocTest` measures it in competition mode, where nothing is published (section 14). Kinetic's flywheel tools are used by goal and KB id, not by today's page steps (section 0). |
+| Flywheel speed observer for a low-count encoder (42 counts per main-shaft turn) | BUILD | `subsystems/WheelSpeedObserver` (small; not in `kinetic/gaps/`). Neither FINAL file lists a model-based flywheel speed estimate (`ROADMAP.md` 3 lists only `bangBang`, `velocityRamp`, and `atSpeedBand`; `INTEGRATION.md` 5, "Flywheels"), so the request is filed as G32 for the record (section 18); if Kinetic ever ships an equal estimate, the observer only forwards it. |
+| Live tuning of Cd, CL scale, efficiencies, offsets, gate thresholds, trim tables | INTEGRATE | `@KineticTunable` fields in `QbTuning`, `Kinetic.tunables(QbTuning.class)` (`ROADMAP.md` 3, SHIPPED, Stable); the trim tables use the fixed-length array tunables, which are in the pin and ship in 1.9.0 (`ROADMAP.md` "Read this first" and 3). Changes logged by `TuningShadow`. Saved tunables still apply in competition mode (`ROADMAP.md` 3 and 4 item 19); `MATCH_LOCK` freezes the shot ones. |
+| Shot session (make-rate tests, results, CSV export, shot log by distance) | INTEGRATE | Shooter page, SHIPPED v1.8.x, Stable (`ROADMAP.md` 3; the Markdown and CSV export, with a `note` column, is in `docs/shooter-vision.md` at the pin); its one-person Phase A version adds a Distances list and large Made and Missed buttons (`SOLO-TESTING-SPEC.md` 4.8). It adds a row per launch when the robot publishes the `launchCount` role (section 18). Used for calibration stages C3 and C4, by goal (section 0). |
+| Predicted miss, piece type, and miss direction in the Shot session | BUILD | `ShotRecord` in the input log carries them, and the session's note field shows them. The request stays open as G20 (NEW-2 merged into it) and G6; Kinetic's shot analytics and heat map are PLANNED 1.10.0, W23 to W27 (`ROADMAP.md` 3), so WAIT 1.10.0 and used if they cover it. |
+| Robot-published 3D shot prediction | WAIT 1.9.0 (item/r3d, W23 r3-types: game pieces drawn from a `[x, y, z, ...]` number array in inches; `ROADMAP.md` 3 "3D" and 4 item 16) | `Shot/Arc3d` (60 points, a `double[180]` in inches through `Kinetic.put(name, double[])`, which v1.8.3 has) is published now (logged only at shots, section 14); the 2D track and landing circle draw with `Kinetic.path` and `Kinetic.field(name).circle(...)` (SHIPPED). The Objects list's Trajectory type draws only a floor ribbon from a 2D path, not a flight arc (`ROADMAP.md` 4 item 16), so a robot-side 3D curve topic stays request G2. |
+| Robot 3D shooter-exit POI | INTEGRATE (pinned `KineticRobot.poi(name)`, `pois()`, `reload()`, format `kinetic.robot3d/1`; DONE on item/r3d 9d41efb, Settled, undocumented, ships 1.9.0: `INTEGRATION.md` 1.2, `ROADMAP.md` 3 "3D"); the app's 3D pages WAIT 1.9.0 | POI read from `robot3d.json`; a JUnit test checks it against `ReleaseGeometry` within 2.5 mm (0.1 in); KB-13 checks the read on the hub. The POI is fixed to the robot, so the live exit point (turret and lift) is `Shot/ExitPoint` (BUILD, request G2). |
+| Topics, marks, recordings, WPILOG viewing | INTEGRATE | Section 18 (`ROADMAP.md` 3 and 4 item 18; AdvantageScope opening of the WPILOG export is not checked yet, `INTEGRATION.md` 3 (h), so KB-29 checks it). |
+| Kinetic's own 3D shot arc (app-computed from the shooter-exit POI and the flywheel speed topic, `Shooter/VelocityTps` or the shooter's `measured` and `setpoint` roles) | Not used for decisions | It is the app's estimate, not Queen Bee's solver (`ROADMAP.md` 4 item 16), and it cannot show a turret lead or a moving launch (`notes-kinetic.md` 15); shown only beside Queen Bee's own arc. KB-59 compares it with real shots. |
+| Robot-side stop and confirm for shot calibration (A confirms; X, B, and BACK stop; Driver Hub prompts; a stall stop) | BUILD (request G42; Phase C covers only Kinetic's own test OpModes) | `kinetic/gaps/BetaPrompts` serves `QbShotCalibration` (with `BetaGuard` for its KB runs; section 0, `ARCHITECTURE.md` 14.1); kept at the Phase C re-pin unless Kinetic ships G42. |
 
 ## 3. Frames, symbols, and units
 
@@ -110,7 +141,10 @@ degrees appear only in topics, the Driver Station, and data sheets, all converte
 - **Field frame F** (`notes-rules.md` 0, the StarterBot's red frame, in meters inside the shot code): origin at the
   inside corner of the red ALLIANCE wall and the audience wall on the tile top, +x toward the blue wall, +y away from
   the audience, +z up. Field size 3.590 m (141.348 in between glass faces). The official CAD's center-origin frame
-  maps by x_F = x_CAD + 1.79512 m, y_F = y_CAD + 1.79512 m (`field_official.json` frame block).
+  maps by x_F = x_CAD + 1.79512 m, y_F = y_CAD + 1.79512 m (`field_official.json` frame block). F has the axes and
+  origin of Kinetic's `pedro` frame (origin at the red-wall and audience corner; `INTEGRATION.md` 4.1 gives
+  x_p = y_ftc + 72, y_p = 72 - x_ftc), so shot drawings go out in inches in that frame with the measured 141.348 in
+  field size (`KINETIC-PLAN.md`, `fieldSizeIn`).
 - **Robot frame B** (`notes-qb-data.md`): origin on the floor at the footprint center, +x forward (intake end), +y
   left, +z up. Robot pose (x, y, theta) in F.
 - **Turret angle psi:** 0 shoots rearward (-x of B). The shot heading in F is `theta + pi + psi`. Turret axis at
@@ -348,7 +382,9 @@ eta3 = 0). Then `omega_m = V_m / r1`.
   precomputed from the measured inertia and the motor constants. Two measurements, both from the EH bulk read (no
   extra transaction): (1) the **encoder position**, and (2) the **hub's own velocity register** (counts per second,
   computed in the hub's firmware from its own clock, so it carries no Android timing jitter, but it is quantized and
-  averaged over the firmware's window [VERIFY its window on the bench]).
+  averaged over the firmware's window; the window, the quantum, and the wrap are measured by beta test KB-25,
+  `BETA-TESTS.md` tier B, "window, quantum, and wrap measured" [MEASURE], and the observer's noise model takes them
+  from there).
 - **Timing is part of the noise.** Positions are stamped on the Android side when the bulk read returns. At 42 counts
   per main-shaft turn (about 34 counts per 20 ms loop at 2,454 rpm), 1 ms of read-time jitter equals about
   1.7 counts, or about 5% of one loop's counts. The filter therefore models the read-time jitter (FL-01 measures its
@@ -364,8 +400,10 @@ eta3 = 0). Then `omega_m = V_m / r1`.
   0.3%. Until C2 records them, AUTO_SCORE cannot fire anyway (`UNCALIBRATED`, 12.3), and the default for AIM_ASSIST
   is a conservative 1.0% [est].
 - **Output.** The filtered speed, its variance, and its predicted speed at release (next bullet) go into
-  `ShotInputs`. `INTEGRATION.md` lists no such estimate in the pinned FLYWHEEL control; if a later pin adds one, the
-  observer only forwards it.
+  `ShotInputs`. The pinned FLYWHEEL control has no such estimate (`INTEGRATION.md` 5, "Flywheels": `velocityRamp`,
+  `bangBang`, `atSpeedBand`; `ROADMAP.md` 3); if a later pin adds one, the observer only forwards it. **Every wheel
+  gate reads the observer, never the setpoint** (6328 reads its ramped setpoint and reports ready early,
+  `CHAMPIONSHIP-CODE.md` 9.8; S6, tested in `FireGateTest`, section 20).
 - **Predicted speed at release** (used by run B of the check, 9.6): the observer runs its own model forward over tau
   with the commanded volts and the current load estimate, `omegaRel = omega_m + tau x omega_dot(V_cmd, omega_m,
   tau_load)` (one Euler step; tau is about 0.12 s, under one-tenth of the flywheel's time constant [est]). During
@@ -375,6 +413,14 @@ eta3 = 0). Then `omega_m = V_m / r1`.
   use the prediction; it uses the measured speed of the next ball, so recovery is automatic (section 12).
 - **Speed ceiling for the solver:** `omegaMaxAvail = 0.90 * omegaFree * (Vbatt / 12)` where omegaFree is about 4,000
   rpm main at 12 V [est]. The longest shots need about 2,450 rpm (61%), so this binds only on a weak battery.
+- **Recovery boost (priority A, championship S8).** After each S2 edge (a ball is on its way into the wheels), `ShooterIO`
+  writes full power to the flywheel until the observer reads within `WHEEL_BOOST_BAND_REL` = 1% [TUNE] of the
+  target, then hands back to the FLYWHEEL control's output. The FLYWHEEL `update` still runs every loop, so its
+  state stays current; the boost is logged and is active only in `FireMachine` FEED_ONE and RECOVER. If Kinetic's own
+  `bangBang` mode (`ROADMAP.md` 3) gives the same recovery on the bench A/B of decision D2, that is used instead
+  (INTEGRATE first). Planned: a battery-budget spin-up (spin up only as fast as the battery allows while driving and
+  intaking; priority B, after the first bench data). Only if data asks (priority C, S15): a 1678-style overrun (a
+  setpoint above the target during a volley), and only if the feed cadence ever beats the wheel's recovery.
 
 ### 5.5 Release geometry (`ReleaseGeometry`)
 
@@ -517,13 +563,14 @@ All numbers are measured dimensions. `FIELD-OFFICIAL.md` (2026-12-11) confirms t
 
 | Item | Value | Source |
 |---|---|---|
-| HIVE axes | red x 1.4713 m (57.924 in), blue x 2.1190 m (83.424 in); pivot plane y = 1.7952 m | `notes-rules.md` 4.2; CAD pivot at z 1.1163 m |
+| HIVE axes | red x 1.4715 m (57.932 in), blue x 2.1192 m (83.432 in); pivot plane y = 1.7951 m; pivot z 1.1163 m (43.950 in) | `field_official.json` `hive.pivot_axis` (x centers -323.66 and 324.04 mm, z 1116.322 mm); the older `notes-rules.md` 4.2 values (57.924 and 83.424 in) differ by 0.2 mm |
+| CELL box | raised CELL: z 1.1164 to 1.6769 m, outer face 0.5096 m from the pivot plane, 0.5334 m (21.0 in) wide in x; lowered CELL: z 0.7785 to 1.2845 m | `field_official.json` `hive.cells[].bbox` |
 | Up CELL lip (opening bottom edge) | z 1.3589 m (53.5 in +/- 0.5) | FAC 1.13 |
 | Measured aim point (opening centroid) | z 1.4797 m (58.254 in), 0.4196 m (16.518 in) out from the pivot plane | team CAD measurement |
-| Opening | 0.5088 m (20.03 in) wide; 0.3556 m (14 in) at the peak, about 0.193 m (7.6 in) at the sides | manual 9.6 and CAD; side height from a third-party sim [VERIFY] |
+| Opening | 0.5088 m (20.03 in) wide; 0.3556 m (14 in) at the peak, about 0.193 m (7.6 in) at the sides | manual 9.6 and CAD; side height from a third-party sim [VERIFY on a real CELL] (`field_official.json` gives the CELL boxes, plate poses, and skin tilts, not the opening outline) |
 | Opening plane | tilted 60 deg from horizontal; outward normal 30 deg above horizontal, pointing away from the pivot plane | [calc] (below), consistent with `FIELD-OFFICIAL.md` |
 | Cup depth | about 0.305 m (12 in) | manual 9.6 |
-| Tags | 4 per CELL on the CELL's bottom face; plate center of the raised red audience CELL at F (1.4715, 1.4676, 1.2615) m; visible normal (0, -0.5, -0.866), plate tilted 60 deg from vertical | `FIELD-OFFICIAL.md` and `field_official.json` (ids from TU13; order within a cluster [VERIFY]) |
+| Tags | 4 per CELL on one 431.8 x 126.6 mm plate on the CELL's bottom face, plate tilted 60 deg from vertical. Plate centers in F: raised CELLs at z **1.2615 m** (red audience (1.4715, 1.4676), blue rear (2.1192, 2.1227)), lowered CELLs at z **0.9052 m** (red rear (1.4715, 2.0846), blue audience (2.1192, 1.5056)). Visible normal: red plates (0, -0.5, -0.866), blue plates (0, +0.5, -0.866), as the CAD sits (red audience and blue rear raised). Ids (TU13): red rear 30 to 33, red audience 34 to 37, blue audience 38 to 41, blue rear 42 to 45. After a TIP, the same plate moves with its CELL (a raised red rear plate is at about (1.4715, 2.1227, 1.2615) with normal (0, +0.5, -0.866) [calc, the mirror of the CAD's raised blue rear CELL]) | `field_official.json` `hive.cells[].apriltag_plate` (centers, normals, `ids_tu13`) and `FIELD-OFFICIAL.md` 3. The ids are not in the geometry; the order of the 4 ids within a plate is [VERIFY on a real field] (`FIELD-OFFICIAL.md` 8) |
 
 **Why the plane is 60 deg from horizontal [calc].** With the opening a pentagon (flat bottom at the lip, sides 193 mm,
 peak 355.6 mm), its centroid is 141.2 mm above the lip along the plane. If the plane is 60 deg from horizontal, the
@@ -619,6 +666,7 @@ says a launch into the top counts as placing (10.5.2, G418 say "place" and "ente
 | Item | Value | Source |
 |---|---|---|
 | Top ring | a short cylinder: top face z 0.54366 m (opening d 101.8 mm there), plate 539.85 to 543.66 mm, ribs down to z 0.51445 m; inner d **101.4 mm** at the ribs; so the ring is about **29.2 mm deep** | `FLOWER-OFFICIAL.md` section 2 (the spec used a thin ring, d 101.6 at z 0.546). Whether the inner face is continuous over the whole depth or only at the ribs [VERIFY on a real FLOWER]; the model takes the conservative continuous cylinder |
+| Height case | All FLOWER heights here are case A (the base plate as the CAD places it). If the plate's feet rest on the tile (case B), every height rises by 1.881 mm (`FLOWER-OFFICIAL.md` 2, "Base-plate feet: two height cases") [VERIFY on a real field]; that moves the lob's crossing by under 1 mm at an 80 deg descent [calc] | `FLOWER-OFFICIAL.md` 2 and 6 |
 | NECTAR radial room | (101.4 - 91.4) / 2 = 5.0 mm | [calc] |
 | Backstop | wall side, z 0.56906 to 0.57541 m, inner r 48.1 mm, covers 101 to 259 deg | `FLOWER-OFFICIAL.md` |
 | Lob seat | the nose-in dock pose from `DockController` (FLOWER axis about 0.40 m from the turret axis) | `spec-shooter.md` 11 pose B [VERIFY after the shovel CAD] |
@@ -746,6 +794,16 @@ CRC, and compares `inputHash` with a hash of the live values. A mismatch posts a
 the input values stored in the surface it is using** (`ARCHITECTURE.md` 9.3), so the surface and the RK4 check can
 never disagree about Cd or CL.
 
+**Planned (priority B, after the first calibration; championship S13): a polynomial cross-check and load-failure
+fallback.** `buildShotSurface` also fits, per piece and lift state, a 6-term polynomial in range R and radial speed
+v_rad (4414's form: 1, R, R^2, v_rad, R v_rad, v_rad^2) for the wheel speed and the hood angle of the surface's
+most-robust still shot, and writes its 12 coefficients into the surface header and `QbConfig`.
+`ShotPolynomialCrossCheckTest` (`TEST-PLAN.md` 4.8) checks the surface against it on the seeded points of 8.4. The
+polynomial is used only when a surface asset fails its CRC or does not load: then the robot aims with the polynomial
+and the drift-time lead of 10.1, AIM_ASSIST and MANUAL fire, and AUTO_SCORE and AUTO refuse (`NO_SOLUTION`, sub-reason
+`OUT_OF_SURFACE`), with the alert "Shot surface failed to load: polynomial fallback". Until it lands, a failed load
+leaves only MANUAL's preset shot, as today.
+
 ### 8.4 Lookup
 
 `ShotSurface.lookup(rangeM, dzM, thetaIndexOrRad, SurfaceSample out)`: trilinear interpolation. The R and dz weights
@@ -803,7 +861,11 @@ public final class ShotInputs {
 2  Predict the robot at release (constant acceleration over tau, acceleration clamped to
    1.25 x SOTM_MAX_ACCEL_MPS2, never below it, and 6 rad/s^2): pose_r, v_r, omega_r. Any shot the
    ACCEL_TOO_HIGH gate lets through is therefore predicted with its real acceleration; the acceleration's
-   own error enters sigmaR and sigmaPerp (11.2).
+   own error enters sigmaR and sigmaPerp (11.2). The velocity is projected over tau + VEL_TAU_S, because
+   the low-passed velocity lags by about VEL_TAU_S = 0.03 s under acceleration (LOCALIZATION.md 6.3;
+   championship S16); the position over tau. Lead dead zone (S4): when |v| is under SOTM_LEAD_DEADBAND_MPS
+   (3 sigma of Pinpoint's resting velocity noise, from the FL-LOC-2 still log, LOCALIZATION.md 13.4 [MEASURE]) and
+   |omega| under its own 3 sigma, v_r and omega_r are taken as 0, so a still robot does not dither the lead.
 3  Fixed point on the release point, at most 3 passes (stop when it moves under 1 mm):
    a  P = ReleaseGeometry.point(pose_r, psi_k, alpha_k, liftM, piece)            (in F)
    b  v_L = v_r + omega_r z_hat x (P - robotCenter_r) + psiDot_k z_hat x (P - turretAxis_r)
@@ -832,8 +894,12 @@ public final class ShotInputs {
 4  Hysteresis: keep last loop's thetaG unless the new best scores at least 0.10 higher or the old one is infeasible
    (stops hood dither). Add the stored model nudge from run A (9.6): omega_m x (1 + nudgeV), psiC + nudgePsi.
    Hood targets snap to 0.2 deg, wheel targets to 0.2% (ARCHITECTURE.md 5.4).
-5  Turret feedforward rate: phiDot = (D_y v_L.x - D_x v_L.y) / R^2;  psiDotFF = phiDot - omega_r
-   (the bearing to the target turns while the launcher moves; the robot's own turn is taken out).
+5  Turret feedforward rate, from the turret point's own velocity (championship S7): T = the turret axis
+   in F at release, D_T = C - T, R_T = |D_T,xy|, v_T = v_r + omega_r z_hat x (T - robotCenter_r);
+   phiDot = (D_T,y v_T.x - D_T,x v_T.y) / R_T^2;  psiDotFF = phiDot - omega_r
+   (the line-of-sight rate to the target from the turret axis, minus the chassis yaw rate: the two
+   feedforwards of SIMULATORS.md 11.2 item 7). Using the turret point keeps psiDot out of its own input
+   (v_L holds the turret's own turn, 3b).
 6  Check (section 9.6): run A flies the command and updates the nudge for the next loop; run B flies the measured
    mechanisms pushed to release and feeds the gate.
 7  Fill ShotSolution; log it.
@@ -843,6 +909,14 @@ public final class ShotInputs {
 (real = (1 + trimV) x model), and `trimPsi` the learned excess of the real launch azimuth. The command divides by
 (1 + trimV) and subtracts trimPsi (step e); the check (9.6) multiplies by (1 + trimV) and adds trimPsi once. Nothing
 else applies them. `ShotTrimTest` proves it (section 20).
+
+**Feed-window latch (priority A, championship S4 and S10).** From `FireMachine` FEED_ONE entry until the ball's
+predicted release, the solver keeps two inputs that can jump: the **target** it fired at (`ShotTarget` copied at
+entry; 1678 freezes its target while firing) and the **pose offset** of the fused pose (the correction the estimator
+has absorbed, `LOCALIZATION.md`; 2910's burst latch). The odometry motion, the mechanism states, and the solve itself
+stay live, so the turret keeps tracking the committed ball's shot. A CELL flip, a switch to camera-relative aim, or a
+vision correction that lands inside the window applies from the next ball. Both latches are logged, and
+`MovingShotSolverTest` covers them (section 20).
 
 Each step uses preallocated objects and primitive fields only (`ZeroAllocTest`).
 
@@ -1018,12 +1092,23 @@ Worked example [calc]: a POLLEN shot at 100 in (2.54 m), still: 6.47 m/s at 55 d
 shot line: the shooter-frame speed is 6.48 m/s (+0.3%), the turret leads by 7.7 deg, and the shooter-frame elevation
 is 54.8 deg.
 
+**Drift-time lead for Mode 2 table and lane shots (priority A, championship S5).** A table or lane-mode shot of AUTO
+Mode 2 (`AUTO-PLANNER.md`) does not run the vector solve but still leads for the robot's motion. The preset hand shot
+(12.3) and MANUAL's preset shots are **declined from S5**: they stay still-only (they feed only under 3 in/s and
+15 deg/s, `PORT-MAP.md` 6.2), so they need no lead. It aims at C - v_L x T, where v_L is the launcher velocity of 9.3
+(from Pinpoint velocity, which stays good without a pose fix) and T is the flight time of the preset's (or the
+table row's) shot from the surface, and it sets the wheel speed for the range to that led point. 1678's one-pass lead
+from the current distance grows wrong with radial speed (`CHAMPIONSHIP-CODE.md` 9.8), so radial motion still has its
+own lower limit (10.3). `DriftLeadAgreementTest` checks that the vector method and "table plus drift-time lead" agree within
+1 cm at the CELL at 0.5 m/s sideways (section 20).
+
 ### 10.2 Latency and lead
 
 | Delay | Value | How it is handled |
 |---|---|---|
-| Limelight capture to result | Limelight-reported latency [VERIFY the 3A API] | Fusion uses the capture time against `OdomHistory` and `MechanismHistory` (`ARCHITECTURE.md` 8.1), so the pose is "now" |
+| Limelight capture to result | capture time = read stamp minus (staleness + capture latency + targeting latency) as the Limelight reports them (`LOCALIZATION.md` 3.3 and 8.3; championship L1 adds the hub-stamp form, and FieldLab FL-LOC-3 picks one and sets `LL_TIME_TRIM_MS`) | Fusion uses the capture time against `OdomHistory` and `MechanismHistory` (`ARCHITECTURE.md` 8.1), so the pose is "now" |
 | Pinpoint read | read this loop | the velocity is fresh |
+| Velocity low-pass | `VEL_TAU_S` = 0.03 s [est, TUNE] (`LOCALIZATION.md` 6.3) | the velocity projection runs over tau + `VEL_TAU_S` (9.3 step 2); raw and filtered velocity are both logged at every release (championship S16) |
 | Read to write | median of earlier loops' read-to-write times (about 10 to 20 ms [est]), copied into the logged inputs at step 3 (5.6) | in tau |
 | Servo PWM frame | 0 to 20 ms at 50 Hz (mean 10 ms, standard deviation about 5.8 ms) | mean in tau, spread in `SIGMA_TAU_S` (5.6) |
 | Gate command to ball release | about 0.12 s [est]: gate phase to release angle, rise, pinch (section 5.6) | in tau, from `GateCrank`'s phase |
@@ -1052,6 +1137,19 @@ Radial motion has its own, lower limit because it is the worst case (it changes 
 range errors cost height): Oblarg's result says to drive across the shot line. TeleOp shows a hint arrow when the
 driver could cross the line instead, and the AUTO planner's SHOOT lanes run across it.
 
+These limits refuse a shot; they never slow the drive. Slowing the drive is `ARCHITECTURE.md` 12's `SpeedBudget`
+(championship D1, priority A): the lowest of named limit requests, slewed, applied to the shaped stick, with
+`Drive/LimitReason` published. The shot solver may post a "shot armed" request at the current ladder level's speed,
+but that request is **off by default** until the drivers try it.
+
+**Planned (priority B, after the first ladder data; championship S11 and `SIMULATORS.md` 11.2 item 8).** Two knobs,
+fitted from the P8 ladder shots and chosen only by data: `V_TRANSFER` (default 1.0, bounds 0.8 to 1.1 [TUNE]), the
+fraction of the launcher velocity v_L the ball really carries; and the velocity source for the lead, a blend of the
+commanded chassis velocity and the measured one, `v = w v_cmd + (1 - w) v_meas` (start w = 0 in TeleOp, 0.5 in AUTO,
+where Pedro's command is smooth), with the measured-minus-commanded residual low-passed at 0.1 s (MoSim's form: no
+lag while accelerating, unlike a plain low-pass). The truth sim compares the sources first (V10, section 16.2). Until
+then v_L is the measured velocity of 9.3 and `V_TRANSFER` is 1.0.
+
 **The ladder** (`QbShotCalibration` OpMode, practice only; levels L0 still, L1 0.5 m/s and 60 deg/s, then +0.25 m/s
 and +30 deg/s per level): promote when at least 20 moving shots at the level have a make rate no more than 5 points
 below the still make rate and the mean predicted-vs-seen bias is under 3 cm; demote when the last 10 shots at the
@@ -1066,8 +1164,10 @@ drives.
 | Input | Source | Note |
 |---|---|---|
 | Pose and covariance | `QbLocalizer` best estimate (the estimator's fused pose) and `PoseUncertainty`, unslewed (`ARCHITECTURE.md` 8.2) | Never the slewed Pedro view |
-| Velocity, turn rate | Pinpoint, this loop | Low noise; error grows with speed (wheel slip) |
-| Acceleration | 0.1 s filter of the velocity | Used only over tau |
+| Velocity, turn rate | Pinpoint, this loop, low-passed with `VEL_TAU_S` = 0.03 s (`LOCALIZATION.md` 6.3) | Low noise; error grows with speed (wheel slip). The filter's lag is in the projection (9.3 step 2, 10.2); raw and filtered values are logged at every release (S16) |
+| Acceleration | 0.1 s filter of the velocity (`LOCALIZATION.md` 6.3) | Used only over tau. The planned commanded-plus-residual source is in 10.3 (priority B) |
+| Pose offset during the feed window | Latched at `FireMachine` FEED_ONE entry (9.3, S10) | A vision correction inside the window applies from the next ball |
+| Tilt and tilt rate | Hub IMU pitch and roll (`LOCALIZATION.md` 6.4 cadence, about 2 Hz; every loop for 0.5 s after a Pinpoint `BUMP`, the tilt watch of `LOCALIZATION.md` 1 item 7 and 6.5, championship L3; a silent IMU is `TILT_UNKNOWN`, never level) | Only the `TILTED` and `ROCKING` gates (12.4) and the tilt logged at release (S14 data) |
 | Wall sensors | Into fusion only (1-axis updates near walls) | They tighten the pose at GARDEN, LOADING ZONE, and FLOWER shooting spots; the solver never reads them directly |
 | Limelight | Into fusion (turret-aware tag solve); plus camera-relative aim (11.4) and the aim cross-check (11.3) | Fire only with a recent fix (user decision 13) |
 | Turret, hood, wheel, lift | Through Bore (offset zero), Axon feedback, `WheelSpeedObserver`, lift encoder | Measured values feed the check |
@@ -1202,7 +1302,7 @@ A geometric mean, so any zero blocks (`ARCHITECTURE.md` 9.4). Every term and eve
 
 | Mode | Fires when | Default [TUNE] |
 |---|---|---|
-| TeleOp AUTO_SCORE | confidence at least `AUTO_FIRE_MIN_CONF` and P_make at least `AUTO_FIRE_MIN_P`, for 2 loops in a row, and no `HOLD_FIRE` | 85 and 0.80 |
+| TeleOp AUTO_SCORE | confidence at least `AUTO_FIRE_MIN_CONF` and P_make at least `AUTO_FIRE_MIN_P`, for 2 loops in a row, and no `HOLD_FIRE`; once a volley has started, the next balls keep firing while P_make stays at or above `AUTO_FIRE_KEEP_P` (hysteresis) | 85, 0.80, and 0.75 |
 | TeleOp AIM_ASSIST | RT held, hard gates pass, P_make at least `ASSIST_MIN_P` | 0.50 |
 | TeleOp MANUAL, and the preset hand shot in every mode | MANUAL: RT held fires the preset; AUTO_SCORE and AIM_ASSIST: D-pad up held is the hand shot (bindings in `PORT-MAP.md` 6.2, the single Bindings table); only rule and safety gates (`RULE_LOCK`, `HIVE_TIPPING`, `EH_LOST`, `GATE_FAULT`, `ZERO_INVALID` for the turret) **plus `NO_RECENT_FIX`** | none beyond those. The user's decision 13 ("fire only with a recent Limelight fix") applies to the hand shot too: no fix, no shot. The open question (README A12) is only whether to make an exception for the preset shot, which uses its preset, not the pose |
 | AUTO (both modes) | the task's `minPMake` (the planner may lower it near the end of AUTO when holding balls has no value) | 0.75 |
@@ -1211,14 +1311,28 @@ A geometric mean, so any zero blocks (`ARCHITECTURE.md` 9.4). Every term and eve
 refuse with `UNCALIBRATED` (a new reason, section 23); AIM_ASSIST and MANUAL work, so the first practice sessions can
 still shoot.
 
+**Enter and exit hysteresis (priority A, championship S3).** A 4-ball volley must not stall on a threshold flicker.
+A volley is the balls fired with no gap over `VOLLEY_GAP_S` = 0.5 s [TUNE] between gate commands and no change of
+target or piece; inside it, P_make only has to stay at or above `AUTO_FIRE_KEEP_P` = 0.75 (AUTO uses the task's
+`minPMake` minus 0.05 the same way). The turret's "on target" uses the same pair: it enters at 1.0 deg and stays on
+until 1.5 deg (`TURRET_ON_ENTER_DEG`, `TURRET_ON_STAY_DEG` [TUNE]). The hard rule and safety gates have no
+hysteresis. `FireGateTest` covers both edges (section 20).
+
+**Overrides clear exactly one reason (priority A, championship S6).** A practice override, or a level of the
+driver's scoring ladder (`PORT-MAP.md` 6.2, championship D7), names the one `FireReason` it clears and clears only
+that one; nothing joins an override to the whole gate with an "or" (6328's mistake, `CHAMPIONSHIP-CODE.md` 9.8). The
+preset hand shot is not an override: it is the mode in the table above, with its own listed gates.
+
 ### 12.4 Every fire reason and its test
 
 | Reason (`ARCHITECTURE.md` 9.4) | Condition | Threshold [TUNE unless marked] |
 |---|---|---|
 | `NO_SOLUTION` | `ShotSolution.feasible` false (sub-reason from `NoShotReason`) | section 9.7 |
 | `MISS_TOO_BIG` | P_make under the mode's threshold | 12.3 |
-| `WHEEL_NOT_AT_SPEED` | observer speed outside +/-2% of the target (kept as a plain readout even though P_make also sees it) | 2% (spec gate) |
-| `TURRET_OFF_TARGET` | turret error over 1.0 deg, or the needed turret rate over the limit in 10.3 | 1.0 deg |
+| `WHEEL_NOT_AT_SPEED` | observer speed (never the setpoint, 5.4) outside +/-2% of the target (kept as a plain readout even though P_make also sees it); the observer's input older than one loop refuses | 2% (spec gate) |
+| `TURRET_OFF_TARGET` | turret error over 1.0 deg to enter "on target", staying on until 1.5 deg (12.3 hysteresis), or the needed turret rate over the limit in 10.3 | 1.0 and 1.5 deg |
+| `TILTED` (new, priority A, S1) | pitch or roll over `TILT_FIRE_MAX_DEG`, **or** the IMU tilt sample missing or older than 1.5 times the IMU's real read period (at the default cadence of about 2 Hz, 0.75 s), or `TILT_UNKNOWN` from `LOCALIZATION.md`. **Fails closed**: a missing IMU is never "level" (1678 and 6328 fail open, `CHAMPIONSHIP-CODE.md` 9.8) | 5 deg [TUNE] |
+| `ROCKING` (new, priority A, S2) | the largest pitch or roll rate over the last 0.3 s above 0.3 rad/s (254). It exists only while the IMU is read every loop (the post-`BUMP` tilt watch, or the armed burst below); inside that window, an empty or short history refuses (254's `orElse(0.0)` passes) | 0.3 rad/s over 0.3 s [TUNE] |
 | `TURRET_CLAMPED` | the solution sits within 2 deg of a soft limit | 2 deg |
 | `HOOD_OFF_TARGET` | hood feedback more than 0.8 deg from the target, or the stall-release flag set | 0.8 deg |
 | `ZERO_INVALID` | turret zero not valid (`TurretZero`) | rule |
@@ -1235,6 +1349,16 @@ still shoot.
 | `RULE_LOCK` | G410 before the unlock (lob, or `FLOWER_PATH_CONFLICT`), G417 (not our up CELL), G403 and G404 windows | rule |
 | `VERIFY_STALE` (new) | only if the check moved to its own lane: result too old, or not matching the current solution after extrapolation by the logged turret rate (9.6) | 60 ms |
 | `UNCALIBRATED` (new) | calibration stage under C2 (12.3) | rule |
+
+**Every sensor-fed term fails closed (S6).** The pose terms (fix age, trust), the wheel (observer), the turret
+(Through Bore), the hood (Axon feedback), the lift (encoder), the ball (S1 and S2), and the IMU (`TILTED`, `ROCKING`)
+each refuse when their source is stale, missing, or faulted; none counts as "fine" by default. `FireGateSourceLossTest`
+(section 20) cuts each source in turn.
+
+**The armed IMU burst (option, measured first).** The hub IMU is an I2C read outside the bulk read, so the default
+cadence stays about 2 Hz plus the post-`BUMP` burst. Reading it every loop while a ball is staged and AUTO_SCORE or
+AIM_ASSIST is armed would make `ROCKING` cover every shot; it is turned on only after FieldLab measures its cost
+against the loop budget (`ARCHITECTURE.md` 5, transaction counts in `TEST-PLAN.md` 3.5) [MEASURE].
 
 ## 13. Threads, hand-off, determinism, and replay
 
@@ -1276,13 +1400,24 @@ section 23.
   +/-1.5 deg [TUNE]; at the bound the gate keeps working but an alert says "Refit the shot model".
 - **Where they come from:** only practice shots with a known result. In `QbShotCalibration` (and the Kinetic Shot
   session), the operator marks each shot with the gamepad: A = in, D-pad up = long or high, down = short or low,
-  left, right (the miss direction is what a trim needs; Kinetic's session has only in or out today, so the direction
+  left, right, while X, B, and BACK stop the shooter (the one-person button set, section 18) (the miss direction is
+  what a trim needs; Kinetic's session has only in or out today, so the direction
   goes in the note; request G20, with NEW-2 merged). Each `ShotRecord` holds the full `ShotInputs`, the solution, the check's prediction,
   and the result.
 - **How they update:** a robust mean (Huber, 2 sigma) of the predicted-vs-seen offsets per bin, at most 0.5% or 0.2
   deg per 10 shots, written as tunables and to code. **Frozen in matches** (`MATCH_LOCK`).
 - **Refit triggers** (section 17.5): any trim over half its bound, a new ball lot, new wheels or springs, or a make
   rate 10 points under the model's average P_make over 30 shots.
+- **Ball age (priority A, championship S9).** Every `ShotRecord` carries the ball lot and a ball-age note (the lot's
+  first-use date and the session's shot count on it), so an eta drift from worn balls shows in the log instead of
+  hiding in the trims.
+- **Planned (priority B, after the first calibration; championship S12): a sensorized practice CELL.** A break-beam
+  board across the practice CELL's opening (practice only, never on a competition field) sends a time-stamped "ball
+  in" event; `ShotTrim` matches it to the `ShotRecord` whose predicted arrival time is nearest (within 0.2 s [TUNE]) and
+  labels the shot a make without the operator. A shot with no event within 1.0 s after its predicted arrival is a miss
+  with no direction, so the operator still gives the direction of a miss, and trims still need it. The board is
+  Queen Bee's own; a generic "auto-label shots from an external sensor" idea is the championship research's Kinetic
+  takeaway K6 (cross-file note in section 23).
 
 ## 16. The desktop truth simulator and how it validates the reduced model
 
@@ -1293,10 +1428,13 @@ fuller physics below**, so it tests the robot's reduced model instead of agreein
 
 | Class | What it models that the robot model does not |
 |---|---|
-| `TruthLaunch` | FRC 449's dual-wheel model with the feed speed, wheel inertia, and a slip limit from the squish table and friction; per-ball mass and diameter draws; the wheel's real speed from the flywheel plant (motor model, the FLYWHEEL loop, battery sag); gate timing jitter; release point scatter |
-| `TruthFlight` | RK4 at 0.5 ms, true Cd and clScale drawn per ball (around the "true" means, which differ from the robot's fitted values by a seeded error), spin decay on, buoyancy, the vertical spin from the turret |
-| `CellContact` | The HIVE CELL as rims (rounded edges) plus cup walls and floor; ball bounce with the measured COR and friction; a ball counts when it settles in the cup |
+| `TruthLaunch` | FRC 449's dual-wheel model with the feed speed, wheel inertia, and a slip limit from the squish table and friction; each ball's mass, diameter, and grip (friction coefficient) drawn **once per ball** when the ball is created, from a seeded stream (`SIMULATORS.md` 11.2 item 1, as FRS does); the wheel's real speed from the flywheel plant (motor model, the FLYWHEEL loop, battery sag); gate timing jitter; release point scatter. **Per-shot wheel drain** (11.2 item 2): the 449 momentum exchange is the default; FRS's energy form (the ball's gained energy, `1/2 m v^2 + 1/2 (k m r_b^2) w_b^2` with this ball's own inertia factor k, divided by an efficiency) and MoSim's "extra feedforward per ball in contact" run as comparisons in V9; a fixed percent dip (MoSim's 8%) is never used. **Launch velocity** (11.2 item 3): the exit point's true velocity on the moving chassis (robot velocity, robot turn, and turret turn, as v_L in 9.3 but from the sim's truth state) plus the exit velocity; the ball's spin includes the chassis and turret turn rates (6.1). **Optional roller pinch** (11.2 item 5, flag `--pinch`): MoSim's squish spring (0.9 N/mm, the measured squeeze table once P2 exists) on each ball in contact at the world's 2 ms step with symplectic Euler (omega dt about 0.38 for a 25 g POLLEN, stable [calc in `SIMULATORS.md`]), a cross-check of the 449 launch, never the default |
+| `TruthFlight` | RK4 at 0.5 ms (four substeps of the sim world's 2 ms step, `ARCHITECTURE.md` 19), true Cd and clScale drawn per ball (around the "true" means, which differ from the robot's fitted values by a seeded error), spin decay on, buoyancy, the vertical spin from the chassis and turret. It shares the `FlightModel` code but never the robot's fitted coefficients (`SIMULATORS.md` 11.2 item 1) |
+| `CellContact` | The HIVE CELL as rims (rounded edges) plus cup walls, ribs, and floor; a ball counts when it settles in the cup. **Bounce as an impulse event** (11.2 item 4) with the measured restitution e and friction mu (appendix B): the contact grips when `mu (1 + e) abs(v_n) >= (k / (1 + k)) abs(u)` (u the contact point's sliding speed, k the ball's inertia factor `I / (m r^2)`: 2/3 for a thin shell, which gives `k / (1 + k)` = 0.4 as in `SIMULATORS.md` 11.2 item 4; POLLEN's measured k of 0.635 gives about 0.39 [calc]) and otherwise slides with the friction impulse capped at `mu (1 + e) m abs(v_n)`; the spin-transfer code is checked against FuelSim v2's open Java (V9). **Swept test** (11.2 item 6): above 10 m/s, or whenever a step moves the ball farther than the thinnest CELL part (a rib or the plate), the contact test sweeps the sphere along the step instead of testing the end point, so no ball passes through a thin surface in one step |
 | `ShotMonteCarlo` | Runs thousands of shots over positions, speeds, and headings; writes reliability tables, make maps, and a WPILOG |
+
+The turret controller in the sim and on the robot carries both feedforwards of 11.2 item 7 (chassis yaw rate and
+line-of-sight rate, 9.3 step 5), and fire is gated on the P(make) and confidence of section 12, as that item asks.
 
 ### 16.2 Validation gates (JUnit, seeded)
 
@@ -1310,8 +1448,11 @@ fuller physics below**, so it tests the robot's reduced model instead of agreein
 | V5 | Four-ball volleys with the wheel dip | The gate waits for recovery; no volley ball fired outside its band; volley time reported per piece |
 | V6 | Delay error: tau off by +/-20 ms | Effect reported per speed (shows how well tau must be measured) |
 | V7 | Rim behavior | Sets `HIVE_AIM_H_ABOVE_LIP_M` and `AIM_BIAS_LONG_M` (section 7.1) |
+| V9 | Contact and drain known answers (`SIMULATORS.md` 11.2 items 2, 4, and 6): the grip-or-slide rule against FuelSim v2's open Java on a fixed case set; a ball at 12 m/s aimed at a rib edge-on never passes through in one step; the three wheel-drain forms side by side over a 4-ball volley | Grip and slide cases match the reference within 1%; no tunneling in 10,000 seeded fast hits; drain forms reported (the 449 form stays the default unless P4b's post-shot dip data says otherwise) |
+| V10 | Velocity source for the lead (`SIMULATORS.md` 11.2 item 8, championship S11): measured velocity against commanded plus a 0.1 s low-passed residual, over the ladder speeds with acceleration and braking cases | Miss per source reported; feeds the priority B choice of 10.3 (`V_TRANSFER` and the blend weight); no gate until ladder data exists |
+| V11 | Tilt at release (data for championship S14, priority C): the robot pitched or rolled 0.5 to 3 deg at release | Miss per degree of tilt reported; it sets the logged-tilt threshold in section 22 (risk S14) |
 
-V1 to V3 and V8 run in CI (small seeds); V4 to V7 run nightly or by hand (`./gradlew simShots`).
+V1 to V3, V8, and V9 run in CI (small seeds); V4 to V7, V10, and V11 run nightly or by hand (`./gradlew simShots`).
 
 ## 17. Calibration plan
 
@@ -1322,11 +1463,24 @@ V1 to V3 and V8 run in CI (small seeds); V4 to V7 run nightly or by hand (`./gra
 | C0 | Now, bench, no robot | P1 ball mass and size (appendix A); P2 squish and bounce (appendix B) | `BallSpec` mass, diameter, spreads, inertia check, squeeze table, COR |
 | C1 | Before Queen Bee exists, optional: ball flight only | P3 part 2 (appendix C) with balls launched by any launcher, the StarterBot included, filmed at 240 fps; plus a tall drop check (appendix D, P5) | Cd and clScale (the launcher does not matter: the fit treats each launch state as unknown). Whether StarterBot shots count as a robot-agnostic field test is [VERIFY with the user] |
 | C2 | Queen Bee shooter on its own hub, on blocks or a bench stand | Spin-down (Kinetic Flywheel tuner), P3 part 1 (exit speed, angle, spin per wheel speed and hood angle), P6 LED sync delay | Iw, eta0, eta1, and eta2 per piece (lift state as a factor), spinEta, dAlpha, the release point check, tau terms |
-| C3 | On a field with a real or measured HIVE CELL, robot still | P7 make maps: 5 spots x 10 shots per piece | sigmaModel, trims, aim height and long bias, P(make) check |
-| C4 | Same, moving | P8 ladder (section 10.3) | SOTM limits |
+| C3 | On a field with a real or measured HIVE CELL, robot still | P7 make maps: 5 spots x 10 shots per piece (planned, priority B: results from the sensorized practice CELL of section 15, championship S12) | sigmaModel, trims, aim height and long bias, P(make) check |
+| C4 | Same, moving | P8 ladder (section 10.3) | SOTM limits; planned (priority B): `V_TRANSFER` and the velocity blend (10.3) |
 
 AUTO_SCORE unlocks at C2 (section 12.3). Each stage's results go into `data/measured.json` with the procedure id, the
-date, the ball lot, and the fit statistics.
+date, the ball lot, the ball-age note (section 15), and the fit statistics.
+
+**The shooter bring-up order (priority A, championship S9; 4414's order).** Inside C2, one thing at a time, each
+written to `measured.json` before the next starts:
+1. **The hood's launch-angle offset `dAlpha_p` first**, from the 240 fps video (P3 part 1), with every other launch
+   value at its starting value. An angle error looks like a speed error at one range and the opposite at another,
+   so it is pinned before any speed term.
+2. **Then one efficiency per piece, `eta0_p`, and nothing else**: eta1, eta3, and eta4 stay at 0, eta2 at its 449
+   starting value, and spinEta at eta0_p / 0.95 (5.3). The robot shoots from here on.
+3. **Only then the rest**, each only when the P3 matrix covers it: eta1 (three wheel speeds), eta2 (both lift states),
+   eta3 and eta4 (only if V8 asks, 16.2), and spinEta (stripe counts). A term the data cannot separate stays at its
+   starting value and is logged as "not fitted".
+Every C2 and later `ShotRecord` and `measured.json` entry carries the ball lot and its age note (section 15), so an
+eta that drifts with ball wear is seen as wear, not refitted away.
 
 ### 17.2 `ShotFit` (desktop, `tools/shotfit`, Java, same `FlightModel`)
 
@@ -1369,7 +1523,8 @@ flowchart LR
   "air":   { "eventName": "...", "elevationM": 0, "tempC": 20, "densityKgM3": 1.204, "g": 9.80665 },
   "ball":  { "POLLEN": { "massKg": 0.025, "massSdKg": 0, "diameterM": 0.0711, "diameterSdM": 0,
                          "outOfRoundM": 0, "squeezeMm": [], "squeezeN": [], "corTile": 0, "corPc": 0,
-                         "cd": 0.50, "clScale": 0.0, "spinDecayTauS": 0, "lot": "...", "procedure": "P1,P2,P3" },
+                         "cd": 0.50, "clScale": 0.0, "spinDecayTauS": 0, "lot": "...", "lotFirstUse": "...",
+                         "ageNote": "...", "procedure": "P1,P2,P3" },
              "NECTAR": { ... } },
   "launch":{ "POLLEN": { "eta0": 0.80, "eta1PerMps": 0, "eta2PerMps": 0.012, "eta3": 0, "eta4": 0,
                          "etaSdRel": 0.01, "spinEta": 0.842, "dAlphaRad": 0,
@@ -1390,19 +1545,32 @@ under the model's average P(make) over 30 shots, or a new event's air.
 
 ## 18. Kinetic: what the shot system publishes and uses
 
-All rows [VERIFY against INTEGRATION.md]; releases [VERIFY against ROADMAP.md].
+Sources (checked 2026-12-12 against the FINAL files, pin `lib/qb-prerelease` 7128e3c, tree 7eaa9c5): `INTEGRATION.md`
+1.1 (the facade calls), 1.3 (the allocation follow-up), 3 (b), (e), and (h), and 4.1 (topic names, units, rates, game
+counts); `ROADMAP.md` 3 (status and stability of each row) and 4 items 6, 10, 16, 18, and 19; `BETA-TESTS.md` 1.2,
+1.3, 2, and 3 (KB ids, tiers, and order). Every row is SHIPPED v1.8.x and Stable unless it says otherwise. Nothing
+here runs in a match: `MATCH_LOCK` builds turn on competition mode, where every call is a no-op and only saved
+tunables still apply (`ROADMAP.md` 4 item 19; R704).
 
 | Item | Kinetic piece | Queen Bee side |
 |---|---|---|
-| Shot topics (group `Shot`) | `Kinetic.topic` handles made once | `Shot/RangeIn`, `Shot/ExitSpeedIps`, `Shot/HoodDeg`, `Shot/TurretLeadDeg`, `Shot/TimeOfFlightS`, `Shot/ApexIn`, `Shot/EntryAngleDeg`, `Shot/PredictedMissIn`, `Shot/PMake`, `Shot/Confidence`, `Shot/Piece`, `Shot/Permit` (the first fire reason as text), `Shot/SolveMs`, at 10 Hz in rotating slices |
-| Shot marks | `Kinetic.mark` | `Shot n` at each gate command, with the piece |
-| 2D track and landing | `Kinetic.path("Shot/Track", ...)`, a field circle | Until G2 |
-| 3D arc | WAIT 1.9.0 (r3-types array display); G2 stays a request | `Shot/Arc3d` (60 points) published every 5th loop and at each shot, logged only at each shot |
-| Tunables | `@KineticTunable` in `QbTuning`, `whileRunning = true` in practice for Cd, clScale, eta, offsets, gate thresholds, SOTM limits; `false` for event air and grid sizes | Changes logged by `TuningShadow`; surface inputs post a rebuild |
-| Flywheel | FLYWHEEL control, Flywheel tuner, burst dip | The solver's wheel target is the FLYWHEEL setpoint; the at-speed band mirrors `WHEEL_NOT_AT_SPEED` |
-| Shot session | Results and CSV export | Calibration stages C3 and C4; piece, P(make), and miss direction in the note (BUILD; requests G6 and G20) |
-| Recordings, WPILOG | Open file, Replay | `ShotFit` can read the shot log from Queen Bee's own WPILOG |
-| Beta tests | KB-26 (flywheel max speed and a burst into a net), KB-53 (Shooter page on blocks), KB-58 (Shooter page with real shots), KB-59 (3D arc against real shots) | Run inside `opmodes/beta` under `BetaGuard` (on blocks, user present, 0.6 power clamp; a flywheel test with balls fires into a net). Tiers from `BETA-TESTS.md`: KB-26 and KB-53 are B, KB-58 and KB-59 are D; all wait until Queen Bee is built |
+| Shot topics (group `Shot`) | `Kinetic.topic(name)` and `Kinetic.group(prefix)` handles made once at INIT, metadata set once (changing it re-announces the topic), units through `put(name, value, units)` (`INTEGRATION.md` 1.1 and 4.1). `put` and `topic(...).put` are safe from any thread (`ROADMAP.md` 4 item 10). Values go out at most 50 Hz, changed topics only (`INTEGRATION.md` 4.1) | `Shot/RangeIn`, `Shot/ExitSpeedIps`, `Shot/HoodDeg`, `Shot/TurretLeadDeg`, `Shot/TimeOfFlightS`, `Shot/ApexIn`, `Shot/EntryAngleDeg`, `Shot/PredictedMissIn`, `Shot/PMake`, `Shot/Confidence`, `Shot/Piece`, `Shot/Permit` (the first fire reason as text), `Shot/SolveMs`, at 10 Hz in rotating slices. Wire units are inches and radians except the named degree roles (`INTEGRATION.md` 4.1), so the `Deg` topics carry no role, only their units |
+| Game counts | Roles `launchCount` and `heldCount` (`ROADMAP.md` 3, Shooter row; `INTEGRATION.md` 3 (e): a shooter is FLYWHEEL control plus a `launchCount` counter); `launchCount` never goes down during an OpMode (`INTEGRATION.md` 4.1) | `FireMachine` adds 1 at each S2-confirmed launch (`ARCHITECTURE.md` 14), so the Shot session's "add a row per launch" and KB-53's one-for-one shot detection see every ball |
+| Shot marks | `Kinetic.mark` | `Shot n` at each gate command, with the piece. The Shot session writes its own **Shot** mark when the operator records a shot (`docs/shooter-vision.md` at the pin); Queen Bee's carry the number and piece, so the two are told apart |
+| 2D track and landing | `Kinetic.path("Shot/Track", ...)` and `Kinetic.field(name).circle(...)` (`ROADMAP.md` 3, Paths; 4 item 16) | Until G2 |
+| 3D arc | WAIT 1.9.0: W23 r3-types draws game pieces from a `[x, y, z, ...]` number array in inches (PLANNED inside 1.9.0, `ROADMAP.md` 3 "3D" and 4 item 16; `INTEGRATION.md` 3 (b)); the Objects list's Trajectory type draws only a floor ribbon. A robot-side 3D curve stays request G2 | `Shot/Arc3d` (60 points, `Kinetic.put(name, double[])`, which v1.8.3 has) published every 5th loop and at each shot, logged only at each shot |
+| Tunables | `@KineticTunable` in `QbTuning`, read with `Kinetic.tunables(...)`; its `whileRunning` flag (default true; false refuses a change, save, or revert while an OpMode is RUNNING, `KineticTunable.java` at the pin) is `true` in practice for Cd, clScale, eta, offsets, gate thresholds, and SOTM limits, `false` for event air and grid sizes. The trim tables use the fixed-length array tunables (DONE on `origin/main`, in the pin, ships 1.9.0, `ROADMAP.md` 3) | Changes logged by `TuningShadow`; surface inputs post a rebuild |
+| Flywheel | FLYWHEEL control (`bangBang`, `velocityRamp`, `atSpeedBand`, `batteryFilter`) in group `Shooter`, the Flywheel tuner widget, and the Mechanisms page flywheel tools (burst dip and recovery, counted versus fed, hub PIDF starting point; `INTEGRATION.md` 3 (e), `ROADMAP.md` 4 item 6). `update` allocates about 200 bytes per call while publishing (`INTEGRATION.md` 1.3) | The solver's wheel target is the FLYWHEEL setpoint; the at-speed band mirrors `WHEEL_NOT_AT_SPEED`, which reads the observer (5.4); `ZeroAllocTest` runs in competition mode (section 14) |
+| Shot session | Results with the season's words (for BIOBUZZ: Into CELL, Bounced out, Missed HIVE, Wrong CELL), Markdown and CSV export with a `note` column, shot log by distance (`ROADMAP.md` 3; `docs/shooter-vision.md` at the pin); Phase A adds the Distances list and large Made and Missed buttons (`SOLO-TESTING-SPEC.md` 4.8). Shot analytics and the heat map are PLANNED 1.10.0, W23 to W27 (`ROADMAP.md` 3) | Calibration stages C3 and C4; piece, P(make), and miss direction in the note (BUILD until the 1.10.0 analytics cover them; requests G6 and G20) |
+| Recordings, WPILOG | Logs page: recordings, WPILOG export and import, Replay, compare runs, model check (`ROADMAP.md` 3 and 4 item 18). AdvantageScope opening of the export is not checked yet (`INTEGRATION.md` 3 (h)); an on-robot WPILOG logger is NOT PLANNED | `ShotFit` reads the shot log from Queen Bee's own WPILOG; KB-29 checks the AdvantageScope path |
+| Beta tests (`BETA-TESTS.md` 2; tier and status from its table) | KB-25 (hub velocity window, quantum, and wrap; tier B, shipped), KB-26 (flywheel max speed and a burst into a net; B, shipped), KB-29 (recordings into SysId and AdvantageScope; B, shipped), KB-50 item 3 and KB-51 (flywheel modes and checks; B, shipped), KB-53 (Shooter page on blocks with live `SHOT_TABLE`; B, shipped), KB-58 (Shooter page with real shots; D, shipped), KB-59 (3D estimated arc against real shots; D, 1.9.0, needs a `train-r3d` dev build, KB-13 and KB-58 first) | **Two kinds** (`ARCHITECTURE.md` 14.1). Tests started from Kinetic's Mechanisms page (KB-25, KB-26, KB-50, KB-51, and KB-53's Flywheel tuner part) run inside Kinetic's own Mechanism Tuning OpMode under Kinetic's guards; Queen Bee adds nothing. Tests that need Queen Bee's shooter firing (KB-53's live `SHOT_TABLE` and shot detection, KB-58 with the table-shot mode, KB-59 with the solver) run in `QbShotCalibration` under `BetaGuard`'s rules (`MATCH_LOCK` off, the user's OK, user present, Driver Station STOP, prompts from `BetaPrompts`), with the one button rule of `ARCHITECTURE.md` 14.1: its declared keys (A and the D-pad label results, section 15, plus its adjust keys, `PORT-MAP.md` 6.5) do not stop; X, B, and BACK always stop; any undeclared button stops. Game pieces only for the net tests (KB-26, KB-53) and the field tests, with the launch path clear (`BETA-TESTS.md` 1.2 rule 2). Battery volts recorded at the start of every run; results in `docs/kinetic-beta-results.md` in the 1.3 format. All wait until Queen Bee is built; none runs on the StarterBot |
+
+**`BetaGuard`'s 0.6 power clamp and real shots.** At the clamp the flywheel's main shaft tops out near 0.6 x 4,000 rpm
+x (battery / 12 V), so a still POLLEN shot reaches only about 120 in (2,300 rpm, 5.3 and 9.4) on a full battery
+[calc]. KB-58 and KB-59 want the full range, so whether the flywheel (only the flywheel, only in `QbShotCalibration`,
+only into a net or a CELL with the path clear) may run above the clamp during a KB test is open item 6 in section 22.
+Until the user answers, those tests stay inside 120 in. The clamp belongs to beta tests only: calibration stages C2
+to C4 in `QbShotCalibration` follow the appendix safety rules.
 
 **Generic gap requests** (filed in `kinetic-requests.md` on 2026-12-11, round numbers, no team names; both are BUILD
 on the Queen Bee side):
@@ -1495,6 +1663,7 @@ public final class CameraRelativeAim { boolean aimVector(ShotInputs in, double t
 public final class ShotTrim { double trimV(BallType p, double rangeM); double trimPsi(BallType p, double rangeM); void addRecord(ShotRecord r); }
 public final class ShotRecord { /* inputs, solution, check, result code, miss direction */ }
 public final class ShotArc { public final float[] xyz = new float[180]; void fill(FlightModel f); }
+public final class ShotPolynomial { /* planned, priority B (8.3, championship S13): 12 coefficients per piece and lift state; CRC-failure fallback only */ }
 
 // ---- math (math/) ------------------------------------------------------------------------------
 public final class NormalCdf { static double phi(double z); }        // A&S 26.2.17
@@ -1527,12 +1696,16 @@ public final class ShotFit { static FitResult fit(List<TrackedShot> shots, FitOp
 | `ShotSurfaceLoaderTest` | Header, CRC, hash mismatch behavior (practice rebuild vs `MATCH_LOCK` WARNING) | exact |
 | `ApertureCheckTest` | Known answers: centered ball, ball touching each edge, off-axis entry, a leaving ball, a rising ball, a grazing entry under BETA_MIN; projected-margin formula vs a brute-force sphere sweep | 0.1 mm |
 | `MovingShotSolverTest` | Still robot equals the surface; vector method vs the flight-time Newton cross-check (moving 0 to 2 m/s, turning 0 to 180 deg/s) | 1 cm at the CELL |
-| `MovingShotSolverTest` (limits) | Each `NoShotReason` produced by a built case; turret branch choice near +/-190 deg; warm vs cold start give the same answer; hysteresis stops dither | exact |
-| `TurretFeedforwardTest` | Analytic `psiDotFF` vs a finite difference of two solves 1 ms apart | 0.5 deg/s |
+| `MovingShotSolverTest` (limits) | Each `NoShotReason` produced by a built case; turret branch choice near +/-190 deg; warm vs cold start give the same answer; hysteresis stops dither; the feed-window latch holds the target and the pose offset from FEED_ONE entry to release while odometry stays live (S4, S10); the lead dead zone zeroes v_r and omega_r under 3 sigma of resting noise (S4); the velocity projection over tau + `VEL_TAU_S` (S16) | exact |
+| `TurretRateFeedforwardTest` (championship S7, A) | Analytic `psiDotFF` from the **turret point's** velocity vs a numeric derivative of the bearing from two solves 1 ms apart, spinning in place and while driving and turning | within 1%, or 0.5 deg/s near zero |
+| `DriftLeadAgreementTest` (championship S5, A) | The vector method vs "table plus drift-time lead" (a Mode 2 table or lane shot), 0.5 m/s sideways; and the preset hand shot and MANUAL refuse to feed above 3 in/s or 15 deg/s | 1 cm at the CELL; no hand or MANUAL feed while moving |
+| `FireGateSourceLossTest` (championship S1, S2, S6, A) | Each sensor-fed term cut in turn (fix age, observer, Through Bore, Axon feedback, lift encoder, S1 and S2, IMU tilt and rate) refuses; `TILTED` refuses on a silent IMU or a sample older than 1.5 read periods; `ROCKING` refuses on an empty or short rate window; the wheel term never reads the setpoint | each source alone refuses |
+| `FireOverrideScopeTest` (championship S6, A) | Each override (a practice override, each level of the driver's scoring ladder, `HOLD_FIRE`) clears exactly its one named `FireReason` | exactly one each |
+| `ShotPolynomialCrossCheckTest` (championship S13, B, planned) | The surface vs its 6-term polynomial in (R, v_rad) on the 8.4 points; the fallback path on a CRC failure fires only in AIM_ASSIST and MANUAL | within the 8.4 band, or refused |
 | `ShotUncertaintyTest` | Each sigma term alone; the worked example of 11.2; the P(make) integral against a 100,000-sample brute force on the case set of 12.1 (margins 0.5 to 2 sigma, off-axis entry, biased p*); smoothness as x* moves | 1%; 0.005; 0.002 per mm |
 | `ShotCheckSplitTest` | Run A and run B (9.6): a 0.5 deg turret lag does not wind up the command; a recovering wheel does not change the command and run B predicts its speed at release; the nudge removes a spin-ratio error without overshoot | as listed in 9.6 |
 | `WheelSpeedObserverTest` | Position-only vs position plus hub velocity, with read-time jitter in the sim; error at steady speed and in the first 100 ms after a shot; the release-time prediction during recovery | reports; release prediction within 0.5% of the plant |
-| `FireGateTest` | Every `FireReason` (each built to fire alone); geometric-mean blocking; 2-loop debounce; mode thresholds | exact |
+| `FireGateTest` | Every `FireReason` (each built to fire alone, `TILTED` and `ROCKING` included); geometric-mean blocking; 2-loop debounce; mode thresholds; both hysteresis edges (enter at 0.80 and keep at 0.75 inside a volley; turret on target at 1.0 deg, off at 1.5 deg; championship S3) | exact |
 | `CameraRelativeAimTest` | Turret-aware tag-to-aim vector vs the fused-pose vector on a perfect pose; **both aim paths reach the same aim point** (the derived tag-to-aim offset of 7.4 against `HiveModel`'s aim point, for default and changed `HIVE_AIM_H_ABOVE_LIP_M` and `AIM_BIAS_LONG_M`); inflation on disagreement | 1 mm; 1 mm; rule |
 | `ShotOpCountTest`, `ZeroAllocTest`, `CpuBudgetTest` | Section 14, including the UNKNOWN-cold worst loop and the lift-advice slot | exact; 0 bytes; budget |
 | `FlowerTargetTest` | The ring as a cylinder (7.5): margins against the table at 75, 80, and 85 deg; no pass at 71 deg; a brute-force sphere sweep against the cylinder | 0.1 mm |
@@ -1570,21 +1743,29 @@ C1 can run whenever the user allows StarterBot shots; C2 to C4 belong to M9.
 | S9 | `StrictMath` slower on the hub | About 40 calls per loop; measured in `QbHubBenchmark` |
 | S10 | Real ball variation (mass, roundness, wear) | P1 lots and spreads; per-ball draws in the sim; refit triggers |
 | S11 | FLOWER lob legality | `FLOWER_LOB_ENABLED = false` until the Q&A answers |
-| S12 | Tag-to-aim offset and tag order on the CELL | FieldLab test 7 and `FIELD-OFFICIAL.md` |
+| S12 | Tag-to-aim offset and tag order on the CELL | The plate poses and ids per CELL are settled (`field_official.json` `hive.cells[].apriltag_plate`, TU13 ids); the order of the 4 ids within a plate is not in the geometry (`FIELD-OFFICIAL.md` 8) and is checked in FieldLab test 7 and Kinetic's KB-38 |
+| S13 | Shot surface asset fails to load | Today only MANUAL's preset shot remains; planned (priority B, championship S13): the polynomial fallback of 8.3 |
+| S14 | Robot tilted at release (a ball, a GARDEN edge, a bump) | `TILTED` and `ROCKING` refuse past their limits (12.4), and the tilt is logged at every release (11.1). Only if data asks (priority C, championship S14): tilt compensation of the turret and hood (4414's form, the release frame rotated by the measured pitch and roll), and only if the logged tilt at release is over 1 deg on more than about 1 shot in 10 [TUNE], with V11 (16.2) giving the miss per degree |
+| S15 | Phase C of Kinetic's one-person testing changes the stop and confirm buttons | `BetaPrompts` (BUILD, request G42) is re-checked against Phase C's buttons and numbers at the re-pin that carries it and nothing is removed (`KINETIC-PLAN.md` 27.2); `QbShotCalibration` keeps A and the D-pad as declared keys for results, and X, B, and BACK always stop (section 18) |
 
 Open items for the user (short):
 1. May StarterBot shots, filmed at 240 fps, count as a robot-agnostic field test for ball drag and lift (stage C1)?
-2. Shot videos stay off the public repo (size, students' faces); only tracked point tables are committed. OK?
+2. Shot videos stay out of the repo (size, students' faces; it is private now but may go public); only tracked point tables are committed. OK?
 3. Is the team willing to bench the 16T against the 18T roller pulley for spread (a part swap, no CAD change)?
 4. Should the preset hand shot get an exception to decision 13 ("fire only with a recent Limelight fix")? The
    default is the user's decision: no fix, no shot, for the hand shot too (12.3). The question is only whether to
    relax it.
 5. May the FLOWER lob hold the hood against its 80 deg hard stop (the one exception to the 79 deg soft limit, 7.5)?
    Default: yes, because a hard stop is the most repeatable hood angle; the lob stays disabled until the Q&A anyway.
+6. `BetaGuard` clamps every output to 0.6 power, which caps beta-test shots at about 120 in (section 18). May the
+   flywheel alone run above the clamp when `QbShotCalibration` runs a KB test, firing only into a net or a CELL with
+   the path clear and the user present? Default: no; KB-58 and KB-59 stay inside 120 in until the user says yes. (The
+   C2 to C4 calibration shots are not beta tests and follow the appendix safety rules, not the clamp.)
 
 ## 23. Changes this spec needs in ARCHITECTURE.md
 
-**Resolved 2026-12-11.** Every item below is applied or rejected in `ARCHITECTURE.md` 25 (the merge ledger).
+**Items 1 to 15 resolved 2026-12-11.** Each is applied or rejected in `ARCHITECTURE.md` 25 (the merge ledger). Items
+16 to 22, from the 2026-12-12 second pass, are open.
 
 Items 1, 2, 3, and 5 were applied in the first reconciliation pass; the fix pass of the same day settled the rest
 (`ARCHITECTURE.md` 25.4).
@@ -1631,6 +1812,33 @@ Items 1, 2, 3, and 5 were applied in the first reconciliation pass; the fix pass
 15. **5.1 and 9.1 (the 2026-12-11 fix pass):** tau includes half the servo PWM frame and `SIGMA_TAU_S` its spread
     (5.6); the observer uses the hub's velocity register as a second measurement and its bench error feeds
     `sigmaWheelRel` (5.4); the UNKNOWN path and lift advice are bounded so the true worst loop fits 1.0 ms (14).
+
+**From the 2026-12-12 reconciliation (second pass).** All seven are applied (`ARCHITECTURE.md` 25.9): 16 in 14.1
+(with the one button rule in place of "only X, B, and BACK stop"), 17 in 9.4, 18 in 9.3, 19 in 19, 20 in 16.1, 21 in
+21, and 22 as use cases on requests G2 and G20 in `kinetic-requests.md`.
+
+16. **14.1 (beta hooks):** 14.1 lists KB-50 to KB-58 as tests that run inside Kinetic's own OpModes. KB-53's live
+    `SHOT_TABLE` and shot-detection part, KB-58, and KB-59 need Queen Bee's shooter firing, so they run in
+    `QbShotCalibration` under `BetaGuard`'s rules, with A and the D-pad as its declared keys that label results;
+    X, B, and BACK always stop (section 18). KB-25, KB-26, KB-50, KB-51, and KB-53's Flywheel tuner part stay in Kinetic's
+    Mechanism Tuning OpMode. Also note that the 0.6 clamp caps beta-test shots at about 120 in (open item 6, 22).
+17. **9.4 (fire gate):** name `TILTED` and `ROCKING` in the `FireReason` list itself (today only by pointer), and
+    put them in the "robot motion" refusal class of the refusal signals.
+18. **9.3 (shot surface):** a planned fallback (priority B, championship S13) for a surface asset that fails its CRC:
+    a 6-term polynomial in range and radial speed, AIM_ASSIST and MANUAL only (section 8.3).
+19. **19 (desktop match sim), "Flight":** the truth launch and contact details of section 16.1 (`SIMULATORS.md` 11.2:
+    per-ball draws made once at creation, the exit point's true chassis velocity, the impulse bounce with the
+    grip-or-slide rule, the swept test for thin CELL parts, the wheel-drain comparison, and the optional roller pinch),
+    and validation gates V9 to V11.
+20. **16.1 (tuning order), step 9:** follow the shooter bring-up order of 17.1 (championship S9): `dAlpha` from video
+    first, then one `eta0` per piece and nothing else, then the other eta terms and spinEta only as the data covers
+    them; log the ball lot and age note with every shot.
+21. **21 (class list), planned (priority B):** `shot/ShotPolynomial` (the S13 fallback) and a practice-only input for
+    the sensorized practice CELL (S12, section 15), never in a match build.
+22. **Not ARCHITECTURE, for `kinetic-requests.md`:** the championship research's generic Kinetic takeaways K5 (a shot
+    timeline and valid-band plot) and K6 (auto-labeling shots from an external practice sensor), and the simulator
+    research's Kinetic takeaway 31 (a shot preview in the sim) are candidates to file as generic requests or to add as
+    use cases to G2 and G20, in round numbers with no team names.
 
 ---
 
@@ -1748,8 +1956,9 @@ speeds balls hit things in a match (about 2 to 5 m/s). The truth sim uses these 
 
 **Equipment.** Phone with 240 fps slow motion on a tripod. A 2 m tape or meter sticks fixed vertically on a wall just
 behind the drop line (black and white marks help). Surfaces: (a) a field tile on a hard floor, (b) a polycarbonate or
-HIPS sheet at least 3 mm thick on the floor (similar to the CELL; the real CELL material is [VERIFY against
-FIELD-OFFICIAL.md]), (c) a rigid steel or aluminum plate on the floor. A simple release: hold the ball under a flat
+HIPS sheet at least 3 mm thick on the floor (similar to the CELL; the real CELL material is not in the field files:
+the official CAD carries part names and geometry only, `FIELD-OFFICIAL.md` 1 and 3, so it is [VERIFY on a real
+CELL or with the field supplier]), (c) a rigid steel or aluminum plate on the floor. A simple release: hold the ball under a flat
 ruler at the drop height and pull the ruler out sideways (no spin, no push). Good light.
 
 **Steps.**
@@ -1884,7 +2093,7 @@ S2026-12-20-014,1,0.004167,0.0291,0.4712,35,ok
 
 | Id | Procedure | Stage | Steps in short | Sets |
 |---|---|---|---|---|
-| P4 | Flywheel spin-up and spin-down | C2 | Run Kinetic's Flywheel tuner on the shooter (INTEGRATE): spin-up at fixed volts, coast down from 3,000 rpm. Fit `J dw/dt = -b w - tau_c` to the coast-down and J from the spin-up with the motor curve. | `flywheelInertiaKgM2`, friction; observer gains; 449 dip check |
+| P4 | Flywheel spin-up and spin-down | C2 | Use Kinetic's flywheel tools (INTEGRATE; goal: a first-order speed-up at fixed volts and a coast-down from 3,000 rpm, as in KB-26 and KB-50 item 3; follow the page as it is then, since Kinetic is redesigning it for one person, section 0). Fit `J dw/dt = -b w - tau_c` to the coast-down and J from the spin-up with the motor curve. | `flywheelInertiaKgM2`, friction; observer gains; 449 dip check |
 | P4b | Wheel-speed observer error | C2 | Shooter on blocks or a bench stand, nobody in front, a net. Put a white stripe on the steel flywheel and film it at 240 fps (or clamp a high-count encoder on the main shaft for the test). At 1,600, 2,000, and 2,450 rpm: 10 s steady, then 10 hand-fed balls into the net with the user at the stop button. Compare the observer's speed (log) with the reference, at steady speed and over the first 100 ms after each ball; also log the bulk-read time stamps. | `observer.steadyErrRel`, `observer.postShotErrRel`, `observer.readTimeSdS`; `sigmaWheelRel` (11.2) |
 | P4c | Servo PWM frame | C2 | With the P6 LED sync: time from the gate command to the first crank motion over 40 commands at the default frame, then at a shorter `PwmControl` frame if the servo accepts it [VERIFY]. | `pwmFrameS`; part of `sigmaTau` |
 | P5 | Tall drop (drag check, no robot) | C0 or C1 | Drop balls from at least 8 m (a gym balcony or stairwell, a spotter below keeping the area clear). Film the last 2 m at 240 fps. A POLLEN reaches about 10.5 m/s at 8 m with Cd 0.50; Cd 0.40 against 0.55 changes that by about 5% [calc] (no drag would be 12.5 m/s). | Cd check against P3 |

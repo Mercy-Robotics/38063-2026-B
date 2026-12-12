@@ -1,8 +1,9 @@
 # Queen Bee AUTO planner and match automation
 
-Status: DESIGN SPEC, 2026-12-11. No code yet. This file details section 11 of `ARCHITECTURE.md` (AUTO) and the
-TeleOp assists in its section 12. Where this file needs `ARCHITECTURE.md` to change, the change is listed in section
-24, not made silently.
+Status: DESIGN SPEC, 2026-12-11; reconciled 2026-12-12 against the final Kinetic files, the official field and
+FLOWER measurements, and the simulator and championship research (log in section 25). No code yet. This file details
+section 11 of `ARCHITECTURE.md` (AUTO) and the TeleOp assists in its section 12. Where this file needs
+`ARCHITECTURE.md` or another design file to change, the change is listed in section 24, not made silently.
 
 Robot: Queen Bee, FTC team 38063's 2026-27 BIOBUZZ robot (concept H with the gravity-ramp shovel). Rules:
 Competition Manual TU13, which changed no rule from TU12 (`proposal/h/field/MANUAL-TU13.md`).
@@ -15,13 +16,26 @@ the robot or in the sim. [MEASURE] = the team measures it. [VERIFY with the user
 **Kinetic gates.** On 2026-12-11 the Kinetic session's Queen Bee handoff files `INTEGRATION.md`, `ROADMAP.md`, and
 `BETA-TESTS.md` all say STATUS: FINAL, for the pin `lib/qb-prerelease` at commit 7128e3c (library tree 7eaa9c5). This
 file now follows them. `KINETIC-PLAN.md` section 0.1 holds the reconciliation: the pin, the gap-to-tag table that
-overrides any older tag, and the map from the old QB-BT test ids to Kinetic's KB ids. A [VERIFY against
-INTEGRATION.md] mark left here means "check this one call shape in the pinned source when the code is written"; a
-[VERIFY against ROADMAP.md] mark means "re-check at the next re-pin".
+overrides any older tag, and the map from the old QB-BT test ids to Kinetic's KB ids. **No [VERIFY against ...]
+mark is left in this file** (2026-12-12): the two that were left were settled by reading the pinned source
+(`lib/qb-prerelease` 7128e3c, library tree 7eaa9c5), read-only, where `INTEGRATION.md` gives the class but not the
+detail. Each fact names its source. At the next re-pin, re-check the facts marked "at the pin" (section 25 lists
+them). The pin is copied with `INTEGRATION.md` 2.4 and checked by tree hash, not `VERSION` (every pre-release says
+1.8.3); the app's Install/Update Kinetic is never used on this repo.
 
-**Capability tags** (defined in `ARCHITECTURE.md` section 0): INTEGRATE, WAIT 1.9.0 or WAIT 1.10.0, BUILD. No tag says
-"release not named". This file's old requests are filed: AP-1 is G31 (partner and dynamic obstacles, BUILD here) and
-AP-2 is merged into G12 (BUILD here).
+**One-person testing.** Kinetic's `SOLO-TESTING-SPEC.md` makes every Kinetic test and tune page usable by one person.
+Phase A (app side, planned and not built) needs nothing from Queen Bee. Phase C (not built) would add robot-side
+guards to Kinetic's own test runner (stall and frozen-localizer stops, B and BACK as stops, A to confirm, Driver Hub
+prompts); Queen Bee's own test OpModes get the same through `BetaPrompts` (BUILD, request G42, 18.2). The planner does
+not copy them and does
+not depend on today's Drive Tuning or Mechanisms page steps (18.2). The planner's own blocked-path and stuck rules
+(9, 11) are match behavior, not test-safety guards, so they stay BUILD.
+
+**Capability tags** (defined in `ARCHITECTURE.md` section 0): INTEGRATE, WAIT 1.9.0 or WAIT 1.10.0, BUILD, and the
+one WAIT without a release number, **WAIT (SOLO Phase C re-cut)**, for the one-person test guards inside Kinetic's own
+test OpModes (request G26); the same guards in Queen Bee's own OpModes are BUILD (`BetaPrompts`, request G42). No tag
+says "release not named". This file's old requests are filed: AP-1 is G31 (partner and dynamic obstacles, BUILD here)
+and AP-2 is merged into G12 (BUILD here).
 
 **Frame and units.** Field numbers in this file are in the team's red frame, in inches, because the rules notes and
 the StarterBot routes use it: origin at the inside corner of the red ALLIANCE wall and the audience wall, +x toward
@@ -31,7 +45,7 @@ unit suffix (`xM`, `headingRad`); `game/FieldGeometry` converts the inch tables 
 `game/FieldFrames` is the only place that touches Pedro or Kinetic frames. Robot poses are the footprint center
 (QbConfig robot origin), not the mecanum spin center 47.5 mm behind it.
 
-**Public repo.** This file will be public. It holds measured field numbers only (no official field CAD and nothing
+**Private repo, kept ready to go public** (user decision 2026-12-12). This file is written as if public: it holds measured field numbers only (no official field CAD and nothing
 derived from it as a model), no email address, no local user paths, and no other team's name or number.
 
 ## 1. The short version
@@ -54,8 +68,10 @@ derived from it as a model), no email address, no local user paths, and no other
    task, planner or not.
 6. **Paths: Kinetic plans live, Queen Bee picks, Pedro follows.** Kinetic's pathfinder plans on the robot on the fly
    (the user's answer): re-plans and goals that are not stored nodes (spills, seen balls, a detour around a partner
-   shown as a keep-out circle) use `KineticPathfinder.find` or `KineticAuto.pathfindTo`. A desktop-built graph of legs
-   between about 24 key nodes per alliance is the cache and fallback and gives the leg times. `LegGraph` adds
+   shown as a keep-out circle) use `KineticPathfinder.find`, which returns a path and moves nothing.
+   `KineticAuto.pathfindTo` is not used in match code: it plans and then follows with Kinetic's own controller (10.2).
+   A desktop-built graph of legs between about 24 key nodes per alliance is the cache and fallback and gives the leg
+   times. `LegGraph` adds
    time-windowed partner-lane costs and live blocks, `KineticToPedro` (BUILD) hands paths to Pedro, and short
    finishing moves use `DriveToPose` and `DockController`.
 7. **Recovery is part of every task.** A missed pickup tries the next ball, a missed tip updates the fill
@@ -77,18 +93,20 @@ Tags follow `KINETIC-PLAN.md` 0.1.
 | Capability | Tag | Why |
 |---|---|---|
 | Planner: task values, tip model, search, partner model, recovery rules | BUILD | Game-specific (BIOBUZZ points, HIVE, FLOWER, G-rules). Never goes into Kinetic. |
-| Live path planning on the robot (re-plans, spills, seen balls, partner detours) | INTEGRATE | `KineticPathfinder.find`, `KineticAuto.pathfindTo` (`INTEGRATION.md` 3(c)); main thread in TeleOp assists and INIT, worker after the G22 test (10.2). |
-| Partner as a moving obstacle in a re-plan | BUILD (request G31) | A `KineticKeepOut.circle` at the partner pose in a copy of the `KineticProject` per re-plan (`ROADMAP.md` item 2); Kinetic plans no partner or dynamic obstacles. |
+| Live path planning on the robot (re-plans, spills, seen balls, partner detours) | INTEGRATE | `KineticPathfinder.find` only (`INTEGRATION.md` 3(c), `ROADMAP.md` 4 item 2); INIT on the main thread, the worker while RUNNING after the G22 test (10.2). Not `KineticAuto.pathfindTo`: it returns a command that plans and then follows through Kinetic's own holonomic controller (`ROADMAP.md` 4 item 3; `KineticAuto.java` 816-821 at the pin), so it would fight Pedro; it runs only in beta test KB-55 (18.2). |
+| Partner as a moving obstacle in a re-plan | BUILD (request G31) | A `KineticKeepOut.circle` at the partner pose in a copy of the `KineticProject` per re-plan (`ROADMAP.md` section 4 item 2: build a project with the public keep-out-list constructor and pass it to `find`); Kinetic plans no partner or dynamic obstacles (`INTEGRATION.md` 3(c) "Not planned", gap table in section 5). |
 | Leg library geometry and times (cache and fallback) | INTEGRATE (desktop build time) | `KineticPathfinder`, `KineticTrajectoryGenerator`, `KineticCollision`, keep-outs in `kinetic.project.json`. |
 | Time-windowed partner-lane costs and live blocks (`LegGraph`, `BlockMap`, `JoinCheck`) | BUILD (request G31) | Kinetic's pathfinder has keep-outs per alliance and AUTO-only, but no time windows; Queen Bee keeps these costs. |
-| Kinetic path to Pedro chain | BUILD (requests G3, G17, G18) | `KineticToPedro`, as in `ARCHITECTURE.md` 11.1; no Kinetic converter is planned. |
-| Task command trees, named commands | INTEGRATE | `KineticCommands`, `KineticNamedCommands`, `setClock`, ticked by `TaskExecutor`. Small Queen Bee command core if trees allocate per tick. |
+| Kinetic path to Pedro chain | BUILD (requests G3, G17, G18) | `KineticToPedro`, as in `ARCHITECTURE.md` 11.1; no Kinetic converter is planned (`INTEGRATION.md` 3(c) and 3(d): no adapter hands a Kinetic path to a Pedro `Follower`; the segment mapping is in `ROADMAP.md` 4 item 2, used in 10.3). |
+| Task command trees, named commands | INTEGRATE | `KineticCommands`, `KineticNamedCommands`, `setClock`, ticked by `TaskExecutor`. At the pin a tree allocates nothing per tick and can be re-run (13.2), so no Queen Bee command core is needed. |
+| Test-run safety in Kinetic's own test OpModes (stall and frozen-localizer stop, B and BACK stop, A to confirm, Driver Hub prompts) | WAIT (SOLO Phase C re-cut; request G26) | `SOLO-TESTING-SPEC.md` 5 puts these guards in Kinetic's own test runner, with no release number (its D6 and D7); they never reach a team's own OpMode. |
+| The same stop and confirm in Queen Bee's beta and test OpModes | BUILD (request G42) | `kinetic/gaps/BetaPrompts`, headed `KINETIC-GAP G42`, with Phase C's buttons and numbers and the one button rule (`ARCHITECTURE.md` 0 and 14.1); kept at the Phase C re-pin; no copy of the guards in match code (18.2). |
 | Plan preview and live route | INTEGRATE | `Kinetic.route(...).nominal()`, `Kinetic.routeStep`, `Kinetic.targetPose`. |
 | Planner candidate view | BUILD (request G12, with AP-2 merged) | `Auto/Candidates` and `Auto/CandidateScores` topics. |
 | Mode 2 legs in the Auto Builder | INTEGRATE | `.kpath` files read with `KineticPath.parse`. Whole routes as `.kauto` are not planned (G3 and G13 are BUILD). |
 | Mode 2 route data, validator, analysis | BUILD | Ported StarterBot code (`ARCHITECTURE.md` 11.3). |
 | Auto selection in INIT | BUILD | `AutoSelector`; Kinetic choosers return defaults in competition mode (bug B1). |
-| Practice-match scoring and match tools | WAIT 1.10.0 (item/practice2) | The sim referee that scores planner runs is BUILD (game-specific). |
+| Practice-match scoring and match tools | WAIT 1.10.0 (item/practice2) | AUTO estimate chip DONE unreleased, sim match scoring PLANNED W19, both ship 1.10.0 (`ROADMAP.md` 3, "Paths, autos, and commands"); no robot-side API for them (`ROADMAP.md` 4 item 3). The sim referee that scores planner runs is BUILD (game-specific). |
 | TeleOp spot, FLOWER, and park choosers, endgame advisor | BUILD | Use the planner's scorer and Queen Bee's mechanisms. |
 
 ## 3. Where the planner sits
@@ -165,7 +183,7 @@ reads only its own copy.
 | Mechanisms | `liftMm`, `liftZeroed`, `turretZeroValid`, `turretRad`, `flywheelReady`, `shovelState`, `visorState` | sub-machines | Lift height picks the acceleration-cap leg table. |
 | Balls held | `heldCount`, `heldType[4]` in physical order (POLLEN, NECTAR, UNKNOWN), `heldSource[4]` | `BallQueue` | S2 is the count authority. |
 | HIVE | `upSide` (AUDIENCE or REAR), `fillPmf[31]`, `midTip`, `tipStartS`, `ourTips`, `allianceTips`, `unmodeledShooters` | `HiveModel` | See 4.2. |
-| Sources | `gardenSlotP[4]`, `flowerState[2]` with `flowerP[2]`, `spill[2]` (count mean, own NECTAR mean, center, radius, readyS), `seen[4]` (x, y, type, ageS) | `SourceModel`, `FlowerModel` | See 4.3. AUTO keeps only our half. |
+| Sources | `gardenSlotP[4]`, `flowerState[2]` with `flowerP[2]`, `spill[2]` (count mean, own NECTAR mean, center, radius, readyS), `seen[4]` (x, y, type, shape, ageS) | `SourceModel`, `FlowerModel` | See 4.3. AUTO keeps only our half. |
 | Partner | `partnerPreset`, `claims` bit mask, `lanes[4]` (edge set, from S, to S), `partnerParkSpot`, `partnerTipS`, `partnerEqToOurCell`, `partnerAutoPark` | `PartnerModel` | See 4.4. |
 | Health | `degradedMask` (no shooter, no lift, no shovel, no intake, no webcam, no Limelight, EH lost), `limelightOk`, `pinpointOk` | `DegradedModes`, `HealthReport` | `TaskMenu` drops every task that needs a missing device. |
 | History | `taskHistory[16]` (kind, outcome), `attempts[source]`, `blockedEdges` copy | `TaskExecutor`, `BlockMap` | For recovery rules (no third try of the same source). |
@@ -213,15 +231,17 @@ The table costs 31 doubles and at most 4 convolutions per volley (about 0.5 micr
 
 | Source | Belief | Updated by |
 |---|---|---|
-| GARDEN (our color, 4 POLLEN at x 1.40, 4.29, 7.18, 10.07, y 1.40) | `gardenSlotP[i]` = chance slot i still holds a ball: starts 1.0 each, or `PARTNER_CLAIM_AVAIL` 0.1 if the partner claims it | Our pickup counts (S2) after `CollectGardenTask`; webcam view on approach (later milestone); time (opponents may take from our GARDEN in TeleOp: no decay in AUTO, G402) |
-| FLOWERs on our half: red wall (2.634, 47.281), rear (47.281, 138.714) | `flowerState` FULL, EMPTIED, UNKNOWN; `flowerP` = chance it still holds 4 | Our pulls; partner claims; an UNKNOWN FLOWER counts 0.7 [est] |
+| GARDEN (our color, 4 POLLEN at x 1.40, 4.29, 7.18, 10.07, y 1.40, `notes-rules.md` 4.1; inside the official tape, x 0.573 to 23.265, y 0.573 to 2.573, `FIELD-OFFICIAL.md` 3) | `gardenSlotP[i]` = chance slot i still holds a ball: starts 1.0 each, or `PARTNER_CLAIM_AVAIL` 0.1 if the partner claims it | Our pickup counts (S2) after `CollectGardenTask`; webcam view on approach (later milestone); time (opponents may take from our GARDEN in TeleOp: no decay in AUTO, G402) |
+| FLOWERs on our half: red wall (2.634, 47.281), rear (47.281, 138.714) (POLLEN axes, `FIELD-OFFICIAL.md` 3; the four copies are congruent, `FLOWER-OFFICIAL.md` 1) | `flowerState` FULL, EMPTIED, UNKNOWN; `flowerP` = chance it still holds 4 | Our pulls; partner claims; an UNKNOWN FLOWER counts 0.7 [est] |
 | Spills | Up to 2 clusters: count mean (from the tipped CELL's fill table at the tip), own NECTAR mean (the 3 staged NECTAR in the first spill), center and radius, `readyS` = tip time + fall 1.0 s + settle 1.5 s [VERIFY: film a first tip], fraction on our half | `HiveModel` at each tip; webcam groups refine center and count; our pickups reduce count |
-| Seen balls | Up to 4 groups from the webcam (x, y, type, age); opponent NECTAR is never a target (G408) | `Vision` webcam detections (later milestone, `ARCHITECTURE.md` 6.2) |
+| Seen balls | Up to 4 groups from the webcam (x, y, type, shape, age); opponent NECTAR is never a target (G408) | `Vision` webcam detections (later milestone, `ARCHITECTURE.md` 6.2). Floor position from a 3D ray out of the camera pose at capture time, not a flat-floor table (1 deg of pitch error moves a ball 1.5 in at 27 in but 5.8 in at 57 in); a group is remembered after it leaves view, and re-looked within 30 in. Each group also carries its shape, which picks the pickup move (FTC 8393's path types): a **lane** (balls in a line: drive along it, intake on), a **cluster** (a sweep, as for a spill), or a **single** ball (a join, then `DriveToPose` nose-in), each with the stuck exit and the time box of 6.1 (`CHAMPIONSHIP-CODE.md` 6 and 9.5 P5, priority B) |
 | LOADING ZONE NECTAR (TeleOp only) | Count of own NECTAR the human player has entered (one per own TIP, all after 1:00) | Tips counted by `HiveModel`; webcam |
 
 Spill geometry: a spill lands under the CELL that went down, out to about 40 in from the pivot plane with a 6 in
 margin (StarterBot values, all [VERIFY]). The first red spill is centered near (57.9, 40) and the second near
-(57.9, 101) [est]. In AUTO only the part with the robot center at x 61 or less is usable (team margin, G402).
+(57.9, 101) [est]; x 57.9 is the red HIVE's center line (its axis at x 57.93, the pivot plane at y 70.674 with the
+pivot 43.95 in up, `FIELD-OFFICIAL.md` 3). In AUTO only the part with the robot center at x 61 or less is usable
+(team margin, G402).
 
 ### 4.4 Partner model
 
@@ -245,42 +265,62 @@ in a CELL may not be fired). No team is named in code or data. Their timing valu
 
 ## 5. The planning field: nodes, keep-outs, and shot spots
 
-All numbers [est] until `RouteValidator`, `KineticCollision`, and the shovel CAD confirm them. Robot half-width
-8.90 in (226 mm shield faces), half-diagonal 12.58 in.
+All numbers [est] until `RouteValidator`, `KineticCollision`, and the shovel CAD confirm them, except the field
+numbers taken from the official field CAD (`FIELD-OFFICIAL.md` 3, `FLOWER-OFFICIAL.md` 1 and 2), which are cited
+where used. Robot half-width 8.90 in (226 mm shield faces), half-diagonal 12.58 in.
+
+**Walls.** The team frame's walls are the glass inner faces (141.348 in apart). The perimeter rails stand 2.26 mm
+(0.089 in) proud of the glass: the bottom rail up to z 14.76 mm and the top rail from z 266 mm (`FIELD-OFFICIAL.md`
+3). A robot part in those bands touches the rail first, so a pose "on the wall" has its center 8.99 in out, not
+8.90, when the shield's contact face is in a rail band [VERIFY with the shield CAD which face touches]. Wall
+clearances below (`LEAVE_CLEAR_IN`, the park and hide spots) are measured to the rail face.
 
 ### 5.1 Key nodes (red; blue by the half turn)
 
 | Node | Pose (x, y, heading deg) | Use |
 |---|---|---|
-| S1 Anchor | (58.75, 8.90, -90), front on the audience wall | Start; first-volley spot for the audience CELL (about 41 in from the aim point) |
+| S1 Anchor | (58.75, 8.90, -90), front on the audience wall | Start; first-volley spot for the audience CELL (about 41 in from the turret axis to the aim point, 1 deg off axis) |
 | S2 Garden side | (35.0, 8.90, -90) | Start (autos draft R1) |
 | S3 Red wall rear | (8.90, 128.0, 180) | Start; partner-tip routes |
 | S4 Red wall middle | (8.90, 82.0, 180) | Start (StarterBot route 18 and 26 area) |
-| A2 | (44.0, 22.0, free) | Audience CELL spot, 23 deg off its axis, about 35 in |
-| LA0 to LA1 | (30.0, 20.0) to (56.0, 20.0), heading 0 | Shoot-on-the-move lane for the audience CELL |
+| A2 | (44.0, 22.0, free) | Audience CELL spot, 23 deg off its axis, about 35 in from the robot center (the turret axis moves it by up to 3.9 in with the heading) |
+| LA0 to LA1 | (30.0, 20.0) to (56.0, 20.0), heading 0 | Shoot-on-the-move lane for the audience CELL. It fires only from x 42 on, where the turret axis is inside the 30 deg team cone (at LA0 it is 43 deg off axis, inside only the 70 deg hard limit); at LA1 it is 35 in and 10 deg off axis |
 | GL | (30.0, 9.4, 180) | GARDEN line-up: left side on the audience wall, facing the red wall |
 | GP | (9.4, 9.4, 180) | GARDEN pick end (corner, drive stall) |
-| FWpre, FWdock | (19.5, 47.3, 180), (13.3, 47.3, 180) | Red-wall FLOWER pre-dock and nose-in dock [VERIFY shovel CAD] |
-| FRpre, FRdock | (47.3, 116.5, 90), (47.3, 127.5, 90) | Rear FLOWER pre-dock and nose-in dock; FRdock is also a rear CELL spot (about 42 in, 15 deg off axis) [VERIFY shovel CAD] |
-| R2 | (60.0, 126.0, 90) | Rear CELL spot (about 39 in, on axis) |
+| FWpre, FWdock | (25.73, 47.28, 180), (13.92, 47.28, 180) | Red-wall FLOWER pre-dock and nose-in dock (derivation below the table) |
+| FRpre, FRdock | (47.28, 115.62, 90), (47.28, 127.43, 90) | Rear FLOWER pre-dock and nose-in dock; FRdock is also a rear CELL spot (about 38 in, 16 deg off axis) |
+| R2 | (60.0, 126.0, 90) | Rear CELL spot (about 35 in, 3 deg off axis; the spot nearest the 30 in low end of the envelope, 5.3) |
 | C1, C2, C3 | (25.5, 24.0), (25.5, 70.7), (25.5, 108.0) | Left corridor between the red-wall FLOWER and the HIVE keep-outs |
 | T1 | (44.0, 108.0) | Above the HIVE, toward the rear spots |
 | SPa | (50.0, 26.0) | Access to the first (audience) spill |
 | SPr | (48.0, 108.0) | Access to a rear spill |
-| Plow, Pmid, Phigh | (12.7, 92.2, 0), (12.7, 105.9, 0), (12.7, 119.7, 0) | Park spots: 6.5 in into the LOADING ZONE (x 0 to 11.0, y 94.584 to 117.274) at either end, or centered; 3.8 in off the red wall |
-| H | (12.7, 130.0, 0) | Hide spot above the zone, 2.45 in off the rear wall (Mode 2 HIDE twins) |
+| Plow, Pmid, Phigh | (12.7, 92.2, 0), (12.7, 105.9, 0), (12.7, 119.7, 0) | Park spots: 6.5 in into the LOADING ZONE along y at either end, or centered; 3.8 in off the red glass (3.71 in off the rail). Zone: official tape outer edges x 0.573 to 11.573, y 94.581 to 117.273 (`FIELD-OFFICIAL.md` 3); planned with the FAC's 11.0 in depth, x 0 to 11.0, as `notes-rules.md` 4.1 says (events check that one). PARK needs the robot at least partly in the zone (`notes-rules.md` 2), so either edge gives over 7 in of overlap in x |
+| H | (12.7, 130.0, 0) | Hide spot above the zone, 2.45 in off the rear glass (2.36 in off the rail) (Mode 2 HIDE twins) |
+
+**FLOWER dock poses, from the official FLOWER.** The shovel's docking stop is the hinge knuckles' front at robot
+x 226.0 mm, the shield plane (`proposal/h/flower-alt/gravity-ramp-shovel.md` 3.1); docked, the knuckles sit on the
+base plate's field edge, which is 60.65 mm from the POLLEN axis at knuckle height (`FLOWER-OFFICIAL.md` 1, D = 60.65 -
+x; the plate edge is drafted, 60.95 at the top). So the docked footprint center is 286.65 mm (11.285 in) from the
+axis along the wall normal: x 2.634 + 11.285 = 13.92 for the red-wall FLOWER and y 138.714 - 11.285 = 127.43 for the
+rear one, square to the wall and centered on the axis (y 47.28, x 47.28). The old values (13.3 and 127.5) came from
+the eval model; 13.3 put the stop 15.7 mm inside the plate. The real dock depth is set by contact with the stop, so
+`DockController` ends on the stall plus the front wall reading, and these poses are the targets the reading is
+checked against. The pre-dock is 300 mm (11.81 in) farther out (`PORT-MAP.md` LINE_UP, [est]); `DockController`
+then creeps the last 80 mm (6.4). The base-plate height (case A 8.993 mm, case B about 10.87 mm if the feet rest on
+the tile) changes the blade height, not these poses (`FLOWER-OFFICIAL.md` 2) [VERIFY on a real field FLOWER].
 
 Center-line check: with the robot square to the field its edge reaches x + 8.90, so S1 and R2 are legal (edges at
-67.65 and 68.9). Turning in place sweeps the half-diagonal (x + 12.58), so no leg may turn while its center is past
+67.65 and 68.9; the center line is x 70.674, half of 141.348, `FIELD-OFFICIAL.md` 3; the CAD has no center-line
+tape, section 6 there). Turning in place sweeps the half-diagonal (x + 12.58), so no leg may turn while its center is past
 x 57.6 in AUTO; legs from S1 and R2 slide or drive away first, then turn. `LegLibraryTest` checks the swept shape.
 
 ### 5.2 Keep-outs
 
 | Keep-out | Shape (red) | When |
 |---|---|---|
-| HIVE frame | x 45.941 to 95.407, y 51.202 to 90.146, inflated by the robot's swept radius | Always (the under-HIVE lane is off [VERIFY with the CAD height and G409]) |
-| FLOWER plates and brackets | Base plate 4.871 deep x 5.95 along the wall, bracket 1.67 out, around each FLOWER axis | Always, except the final dock move into that FLOWER |
-| Center line (G402) | Every swept robot point at x 70.174 or less (0.5 in team margin) | AUTO |
+| HIVE frame | x 45.941 to 95.407, y 51.202 to 90.146 (the frame's foot bars, `FIELD-OFFICIAL.md` 3), inflated by the robot's swept radius | Always. The under-HIVE lane stays off: the CAD shows 2.15 in (54.55 mm) foot bars across both x ends and four leaning legs inside the frame; the lowest CELL point is 30.65 in up. A side entry between the legs is not checked and not planned |
+| FLOWER plates and brackets | Base plate 4.871 deep (0.16 to 5.03 in off the glass) x 5.95 along the wall; wall bracket 1.67 in out and 6.67 in along the wall, but only at z 290 to 301 mm (11.4 to 11.8 in up); all around each FLOWER axis (`FLOWER-OFFICIAL.md` 2) | Always, except the final dock move into that FLOWER |
+| Center line (G402) | Every swept robot point at x 70.174 or less (center line 70.674, 0.5 in team margin) | AUTO |
 | Spill fall zone (G409) | Circle of 40 in reach plus 6 in under the tipping CELL | From the tip start for `SPILL_FALL_S` 1.0 s |
 | Partner lanes | Edge sets from `PartnerModel` | Inside their time windows (cost, or blocked for a "hard" claim) |
 | Ball rows | GARDEN row, unpicked FLOWER bottoms | Soft cost on legs that are not collecting there (do not plow balls away) |
@@ -297,6 +337,13 @@ facing the robot (the opening faces away from the pivot plane, so the audience C
 and the rear CELL from the rear side). `ShotSpotChooser` keeps a fixed list per CELL (S1, A2, the LA lane for the
 audience CELL; FRdock, R2, and a rear lane for the rear CELL) and refreshes each spot's hit chance from the shot
 surface when the surface is swapped in.
+
+Ranges and angles in 5.1 are from the turret axis (robot x -100 mm, behind the footprint center; `CONFIG-GEN.md` 9.2) to
+the up CELL's aim point, the opening center 16.518 in out from the pivot plane on the red HIVE's axis: audience
+(57.92, 54.16), rear (57.92, 87.19) (`notes-rules.md` 4.2; the axis x 57.93 and pivot plane y 70.674 agree with
+`FIELD-OFFICIAL.md` 3). The release point sits at most about 1 in farther along the shot than the turret axis
+(`SHOT-PHYSICS.md` 5.5, u up to 23.5 mm), so these ranges hold to about 1 in; R2, at about 34 in from the release
+point, is the spot nearest the 30 in low end of the envelope [est].
 
 ## 6. The task set
 
@@ -318,6 +365,19 @@ surface when the surface is swapped in.
 
 LEAVE is not a task: every sequence must end off every wall (`LEAVE_CLEAR_IN` 2.0 in), and every park and hide spot
 meets it. Moves are not tasks either: each task owns the move to its start pose (a `MoveTask` inside its tree).
+
+**Three exits on every move and every task** (`CHAMPIONSHIP-CODE.md` 9.5 P3, priority A; FTC 8393's waypoints):
+(1) arrived, meaning inside its tolerance for `ARRIVE_HOLD_S` 0.10 s [TUNE]; (2) its time box; (3) stuck (section 9:
+the absolute stall rule or the ratio rule). The exit that ended it goes into `Auto/TaskOutcome` and the log; a
+follower that can end only on time is not allowed.
+
+**Time box from the budget** (P4, priority A): a task's timeout is `min(cap, latestStart - now - T_after)`, where
+`cap` is the Timeout column above, `latestStart` is `ParkGuard`'s (12.1), and `T_after` is the p90 time of the plan's
+remaining steps before the park (0 for the task just before PARK). PARK itself is never given up while the robot
+can still get at least partly into the zone by 29.7 s (PARK needs only part of the robot in the zone). Only when even
+that is out of reach (for example after a late bump far from the zone) does the robot stop where LEAVE is legal (off
+every wall by `LEAVE_CLEAR_IN`, on our half) instead of ending against a wall; 12.2 still powers everything down by
+29.7 s.
 
 ### 6.2 SHOOT details
 
@@ -348,9 +408,21 @@ task counts by S2. Duration about 2.9 s from GL [est].
 From the pre-dock pose: `ShovelMachine` DEPLOY (blade level, visor closed) on the way in; `DockController` drives the
 last 80 mm nose-in at 0.2 to 0.25 m/s onto the frame-mounted stop (lateral +/-10 mm, yaw +/-2 deg); the front wall
 sensor is the depth check; the drive stall plus the wall reading confirm the seat and give a contact anchor (fusion,
-`ARCHITECTURE.md` 8.1). Then tilt (about 10 deg, tunable 4 to 16 deg), drain (balls roll about 0.35 s each, all 4 in
-1.3 to 2.0 s), retract, and back out 6 in. If the stack does not start within 0.8 s: one 6 mm back-creep, then a
-1 deg extra tilt, then FAIL. Total about 3.1 s (2.7 to 3.5) from pre-dock [est, bench test pending].
+`ARCHITECTURE.md` 8.1). Then tilt (about 10 deg, tunable 4 to 16 deg but never past `DRAIN_TILT_MAX_DEG`), drain
+(balls roll about 0.35 s each, all 4 in 1.3 to 2.0 s), retract, and back out 6 in. If the stack does not start within
+0.8 s: one 6 mm back-creep, then a 1 deg extra tilt (capped at `DRAIN_TILT_MAX_DEG`, so it adds nothing when the
+drain tilt is already at the cap), then FAIL. Total about 3.1 s (2.7 to 3.5) from pre-dock [est, bench test pending].
+
+What the official FLOWER changes for this task (`FLOWER-OFFICIAL.md` 4 and 6): the middle ring is no longer the tilt
+limit (ball 1 first touches it at about 25 to 27 deg: 24.7 when 18.3 mm off center, 27.1 centered), but the wall
+bracket can be: a stack leaning toward the wall touches it at about 12 deg (11.8, case A) or about 10 deg (10.1,
+case B with a fixed bracket). So the recovery's
+extra tilt never goes past `DRAIN_TILT_MAX_DEG`, set at the bench from the bracket check: start 10 deg, under the
+case B contact, because which case a real field is in is still unmeasured (`FLOWER-OFFICIAL.md` 6 items 1 and 3);
+raise it toward 11 only if the bench shows the plate top at 8.99 mm (case A) [VERIFY bench]. The stack
+probably starts at a smaller tilt than the eval thought (0 to 8.5 deg frictionless, against 6.7 to 12.9), so the
+0.8 s no-start window stays but may shrink after the bench test [TUNE]. Ball 1 can sit up to 18.3 mm off center, which
+the 90 mm blade still catches if the robot is within the +/-10 mm lateral window [VERIFY in CAD].
 
 **Rules this task enforces:** empty robot only (TU13 CONTROL is transitive, so all 4 FLOWER POLLEN count, G407);
 never in the last 60 s plus margin, because a FLOWER may hold NECTAR then and emptying it could force NECTAR out of
@@ -536,7 +608,7 @@ then `MAX_CANDIDATES` 5.
 ### 8.4 Time guard inside the search
 
 Every node checks `t + p90(T_park from its pose) + PARK_MARGIN_S <= autoEndS - END_STOP_MARGIN_S`, using the p90
-times from `TimingModel` (8.6). A task that cannot be cut short with value (FLOWER_PULL, a SHOOT whose next ball
+times from `TimingModel` (8.6). The executor applies the same budget to the running task as its time box (6.1). A task that cannot be cut short with value (FLOWER_PULL, a SHOOT whose next ball
 completes a tip) is checked at its full p90 duration; a task that can be cut with value (COLLECT, a SHOOT that only
 banks) is checked at its minimum useful duration and then cut by `ParkGuard`.
 
@@ -587,7 +659,8 @@ real spread) guard the deadline.
 A pure function of the snapshot, in this order:
 
 1. If held is at least 1 and a shot spot for the up CELL is within 1.5 s with a hit chance of 0.6 or more: SHOOT
-   there with all held balls.
+   there with all held balls. If no spot is that close but the deadline allows the trip, SHOOT from the closest
+   spot instead (6328's return to the closest shot spot, `CHAMPIONSHIP-CODE.md` 9.5 P6).
 2. If the INIT pick named a Mode 2 reference route, the next not-done step of that route whose preconditions hold.
 3. If held is below 4 and the GARDEN or a ready spill on our half is within 2.0 s and the deadline allows: COLLECT
    there.
@@ -607,13 +680,28 @@ deadline trigger, which never waits.
 | Missed pickup | COLLECT ended with fewer balls than 70% of expected | Source belief lowered first. |
 | Missed tip | No tip by `TIP_CONFIRM_S` after a volley with tip chance at least 0.5 | Fill table conditioned on "no tip" first. |
 | Tip seen (ours or the partner's) | `HiveModel` | Up side flips; spill cluster created. |
-| Blocked path | Follower stall: commanded over 6 in/s but measured under 2 in/s for `STALL_S` 0.3 s; or a wall sensor reading much shorter than predicted in the travel direction | `BlockMap` marks the edge blocked for `BLOCK_HOLD_S` 3.0 s. |
+| Blocked path | Either rule, mid-leg only (not in the first 0.3 s of a leg or inside the finishing move): (1) absolute stall, commanded over 6 in/s but measured under 2 in/s for `STALL_S` 0.3 s; (2) ratio, measured over planned speed at or under `BLOCK_RATIO` 0.45 for `BLOCK_RATIO_S` 0.15 s while the planned speed is at least 8 in/s (1678's AUTO detector, `CHAMPIONSHIP-CODE.md` 5.8 and 9.5 P1, priority A); or a wall sensor reading much shorter than predicted in the travel direction | `BlockMap` marks the edge blocked for `BLOCK_HOLD_S` 3.0 s. The ratio rule catches a partial block (a partner leaning on us) that never drops under 2 in/s. |
+| Beached (on a ball) | IMU tilt over `BEACHED_TILT_DEG` 3 deg for 0.1 s, read in an IMU burst that collect legs and spill sweeps turn on (the burst and `TILTED` state of `LOCALIZATION.md` 6.5, `TiltWatch`, takeaway L3) (6328's escape, `CHAMPIONSHIP-CODE.md` 6 and 9.5 P2, priority A) | The leg is overridden: drive downhill (along the tilt's fall line) at 0.4 to 1.0 of the leg's speed cap, more for more tilt, until level for 0.2 s; then a `BEACHED` event and a re-plan from the live pose. Pose trust drops while tilted (`TILTED`). If the IMU is silent, the state is "tilt unknown", never "level". |
 | Bump or pose jump | Fusion correction over `POSE_JUMP_IN` 3 in, or follower error over 4 in | Re-plan from the live pose. |
+
+**Velocity-seeded re-plans** (research takeaways D12 and P11, priority B): every re-plan in mid-leg (a bump, a blocked
+path, a detour) starts the new road from the pose predicted one planner deadline ahead, and its first Bezier handle is
+`P0 + v T / 3` from the Pinpoint's measured velocity, capped at a third of the leg and aimed at the goal when the robot
+is nearly still (10.2), so the robot carries on with its motion instead of turning sharply. The angle between the
+robot's motion and the new road's start direction is logged at every re-plan (`Auto/ReplanTurnDeg`).
 | Shot refused too long | Fire gate refuses one reason for `SHOT_REFUSE_S` 1.0 s | Aim reasons: try another spot; HIVE_TIPPING: wait; device reasons: the health mask drops SHOOT. |
 | Device fault | `DegradedModes` mask changed | Tasks that need the device leave the menu. |
 | New webcam group | A new own-color or POLLEN group seen, age under 0.5 s | Only if held is below 4. |
 | Deadline | `ParkGuard` | Preempts; no planner needed (12). |
 | Time marks | t = 20.0 s and t = 25.0 s in AUTO | Cheap insurance that the plan still fits. |
+
+**No new plan in the last stretch** (`CHAMPIONSHIP-CODE.md` 5.9 and 9.5 P10, priority A; 254's 0.5 m rule): once the
+robot is within `NO_REPLAN_IN` 20 in [est] of the current leg's goal, a trigger other than the deadline, a bump, a
+block, or a device fault only queues; the result is used at the goal. A live path is never swapped this close in.
+
+**Leg ends by geometry, not by time** (P6, priority B): where a leg's purpose is to cross a line (the center-line
+margin, the corridor entry, the spill edge), its end condition is `Crossed(line, direction, margin)` with half the
+robot's length as the margin (6328's `xCrossed`), with the time box as the backup exit.
 
 ## 10. Paths: built by Kinetic, chosen by Queen Bee, followed by Pedro
 
@@ -639,14 +727,37 @@ call (10.2) fails, is too slow, or is not yet allowed on the thread that needs i
 ### 10.2 Live planning and choosing legs on the robot (`PathService`, `LegGraph`)
 
 - **Live planning (INTEGRATE, the user's answer "Kinetic plans paths on the fly"):** `PathService` calls
-  `KineticPathfinder.find` (or `KineticAuto.pathfindTo`) for each re-plan and for goals that are not nodes (spill
-  clusters, seen ball groups, a detour around a partner in the way). Each call uses a copy of the static project plus
-  a `KineticKeepOut.circle` at the partner's live or declared pose (`ROADMAP.md` item 2; BUILD, request G31). The
+  `KineticPathfinder.find(name, sx, sy, sDeg, gx, gy, gDeg, project, alliance, autoPeriod)` for each re-plan and for
+  goals that are not nodes (spill clusters, seen ball groups, a detour around a partner in the way). `find` returns a
+  `Result` (a `KineticPath`, a warning, or an error) and moves nothing. It never calls `KineticAuto.pathfindTo`: at
+  the pin that returns a command that plans and then follows the path through the configured `KineticDrivetrain`
+  with Kinetic's own holonomic controller (`ROADMAP.md` 4 item 3; `KineticAuto.java` 816-821 and its
+  `PathfindCommand`), which would fight Pedro and needs `KineticAuto.start`, which the executor never calls (13.1).
+  `pathfindTo` runs only in beta test KB-55 (18.2). Each call uses a copy of the static project, built with the
+  public `KineticProject` constructor that takes a keep-out list, plus a `KineticKeepOut.circle` at the partner's
+  live or declared pose (`ROADMAP.md` 4 item 2; BUILD, request G31). The
   one pathfinder rule (`ARCHITECTURE.md` 5.2): while AUTO or TeleOp is RUNNING it **never runs on the OpMode
   thread**; INIT only on the main thread; on the worker after the G22 two-thread test and FieldLab FL-03's per-use
   deadline (AUTO re-plan: hub p99 under 150 ms with the full loop running); otherwise the leg graph below. The result
   is a logged input; the worker call's grid allocation has its own ratcheted allowance (`TEST-PLAN.md` 3.6). A
   non-node goal (spill cluster, seen group) with no live path allowed joins the nearest node by `JoinCheck`.
+- **Frames and alliance at the pin** (`INTEGRATION.md` 4.1, "Alliance" and "Exceptions in degrees";
+  `KineticPathfinder.java` `find` at 7128e3c): `find` takes the start and goal in the project frame, in inches with
+  the rotations in degrees, converts them to the pedro frame inside, and returns the path in the project frame again;
+  it never flips anything for the other alliance. Keep-outs and `Field/` topics are never flipped either. (Only the
+  auto runner flips Auto Builder paths and `pathfindTo` goals, `KineticAuto.java` 811-814 and 1131, one more reason
+  `pathfindTo` is not used.) So `PathService` passes real field coordinates and the real alliance, the same as the
+  leg build (10.1), and the partner circle goes in real field coordinates too; `FieldFrames` is the one place that
+  converts the team frame to the project frame, and `PathServiceTest` runs both alliances. `autoPeriod` is true in
+  AUTO and false in TeleOp, where `find` ignores the keep-outs marked "auto only" (`INTEGRATION.md` 3(c)).
+- **Velocity seeding** (D12 and P11, priority B; 9): when a live path or a join starts while the robot moves,
+  `PathService` plans from the pose predicted one planner deadline ahead and `KineticToPedro` sets the first Bezier
+  handle to `P0 + v T / 3` from the Pinpoint's measured velocity (capped at a third of the leg; aimed at the goal
+  below 0.3 m/s). `RoadSeedTest` (shared with `PORT-MAP.md` 8.3): above 0.3 m/s the start direction is within 5 deg
+  of the measured velocity.
+- **Final-curve check:** the path Pedro will follow (after `KineticToPedro`) is swept against the keep-outs and the
+  center-line margin with the real footprint, not only the planner's grid path, because a smoothed curve can cut a
+  corner the grid avoided (FalconLibrary's trap, `CHAMPIONSHIP-CODE.md` 5.7).
 
 - **Graph:** the nodes and stored legs form a graph of about 24 nodes. `LegGraph.route(fromNode, toNode, tStartS,
   liftUp, out)` runs a time-dependent Dijkstra (label setting on arrival time, O(N^2), about 600 relaxations) with
@@ -665,7 +776,14 @@ call (10.2) fails, is too slow, or is not yet allowed on the thread that needs i
 
 - `KineticToPedro` (BUILD, request G3) converts each chosen leg's or live path's cubic segments into a Pedro `PathChain` of 4-control-point
   `BezierCurve`s with heading from the rotation targets [VERIFY the Pedro 3 heading interpolation API]; the converted
-  shape must stay within 0.25 in of the Kinetic path (`KineticToPedroTest`).
+  shape must stay within 0.25 in of the Kinetic path (`KineticToPedroTest`). The mapping (`ROADMAP.md` 4 item 2):
+  `find` returns a `Result` whose `path` is a `KineticPath` of cubic Bezier waypoints (anchor `ax`, `ay` with `prev`
+  and `next` handles, null meaning the anchor itself), in the project frame; segment i to i+1 is
+  `BezierCurve(anchor_i, next_i, prev_{i+1}, anchor_{i+1})`, converted with `KineticFrames.toPedro` when the project
+  frame is `ftc`.
+- **Along-track and cross-track error are logged every loop** on every Pedro path (`CHAMPIONSHIP-CODE.md` 5.9 and
+  9.5 P10, priority A): cross-track error is the number that predicts a wall hit or a missed spot. Pedro's own
+  correction is not replaced.
 - Chains are built from preallocated objects where Pedro allows it [VERIFY whether Pedro 3 path objects can be
   reused]; if not, they are built at task start (not every loop) and counted in the practice allocation budget.
 - **Finishing moves** do not use paths: `DriveToPose` (approach angle plus a straight-in radius) for spots and park;
@@ -696,7 +814,9 @@ same stall and short-reading rules feed the assists.
 | FLOWER has NECTAR on top | Webcam | Abort before INSERT | FLOWER removed from the menu for the match |
 | Bump (contact by a robot) | Pose jump, follower error over 4 in, or an IMU impact spike | Pedro chain cancelled, robot holds | Re-plan from the live pose; join check |
 | Pose not trusted | Covariance over the limit, or no fix for shots | Shots refused (`NO_RECENT_FIX`) | RELOCALIZE enters the menu |
-| Path blocked | 9 | Yield (10.4) | Alternate route or another goal |
+| Path blocked | 9 (absolute stall or the ratio rule) | Yield (10.4) | Alternate route or another goal |
+| Beached on a ball | 9 (IMU tilt over 3 deg) | Drive downhill until level, then hold | `BEACHED` logged; re-plan from the live pose; the spill or seen-group belief near that spot is lowered |
+| Task out of time | Its time box (6.1) | The task ends with what it has (balls stay held) | Next plan from the live state; if even a partial park is out of reach, stop off the walls (6.1) |
 | Shot refused for 1.0 s | Fire gate | Ends the SHOOT with the rest held | Other spot, or WAIT if mid-tip |
 | Jam or gate fault | `IndexMachine`, `GateCrank` | Superstructure recovery (`ARCHITECTURE.md` 10.3) | SHOOT leaves the menu until cleared; COLLECT may stay |
 | Expansion Hub lost | `EH_LOST` | Safe holds | Only PARK and HIDE stay (drive and turret are on the Control Hub); the lift-down step is skipped if the lift is unknown and the lift-up caps are used |
@@ -737,7 +857,8 @@ if t >= latestStart - GUARD_LEAD_S: preempt the current task, start PARK
 | 30.0 s | The SDK ends AUTO; `Handoff` statics were already written every loop, so the non-blocking `stop()` saves nothing (`ARCHITECTURE.md` 11.1) |
 
 The final pose is checked against `LEAVE_CLEAR_IN` 2.0 in from every wall: a robot that touches a wall at the end of
-AUTO loses LEAVE (StarterBot rule from the Q&A). Every park and hide spot keeps at least 2.45 in.
+AUTO loses LEAVE (StarterBot rule from the Q&A). The check is to the rail face, which stands 0.089 in proud of the
+glass (5, "Walls"). Every park and hide spot keeps at least 2.36 in to the rail (2.45 in to the glass).
 
 ### 12.3 TeleOp
 
@@ -752,7 +873,16 @@ decision U-2 (default off).
 `TaskExecutor.tick(LoopContext, RobotState, Requests)` runs in step 7. It owns one current task, ticks its
 `KineticCommands` tree with the command clock set from Queen Bee's clock (`KineticCommands.setClock`), reads the
 tree's result, and applies the selection rules of 8.5. It never calls `KineticAuto.start`, so no Kinetic drive call
-can fight Pedro.
+can fight Pedro (and Queen Bee runs its own OpMode, not `KineticAutoOpMode`, whose lifecycle methods are final and
+which allocates every loop, `INTEGRATION.md` 1.3 and `ROADMAP.md` 4 item 3).
+
+Two facts at the pin (`KineticCommands.java` in `lib/qb-prerelease` 7128e3c) shape the executor:
+- `setClock` is one static clock for every command, read by `waitSeconds` through `nowS()`. The executor sets it once
+  in INIT to the logged loop clock, so command waits replay exactly.
+- A child that throws is caught, logged as a warning, and **counts as finished**, and the group goes on. So
+  "finished" is not "succeeded": every leaf writes its outcome (SUCCESS, FAIL, ABORT, with the exit of 6.1) into the
+  task's parameter object, and the executor reads that, never the bare finished flag. A leaf that ends without
+  writing one counts as FAIL.
 
 ```mermaid
 stateDiagram-v2
@@ -778,24 +908,49 @@ is bounded).
 ```
 ShootTask(spot, n):
   sequential(
-    deadline(waitUntil(atSpot || laneArmed), MoveTask(spot) with goal HOLD and pre-spin),
-    deadline(waitUntil(fired >= n || held == 0 || refusedFor(1.0 s) || tipSeen),
-             goal(SCORE, limit n, pauseOnLikelyTip)),
-    timeout(n * cadence + 1.5 s))
+    deadline(race(waitUntil(atSpot || laneArmed), waitSeconds(legBox)),
+             MoveTask(spot) with goal HOLD and pre-spin),
+    deadline(race(waitUntil(fired >= n || held == 0 || refusedFor(1.0 s) || tipSeen),
+                  waitSeconds(min(n * cadence + 1.5 s, budget))),
+             goal(SCORE, limit n, pauseOnLikelyTip)))
 
 FlowerPullTask(flower):
   sequential(
     MoveTask(predock) with goal HOLD (shovel DEPLOY allowed in the last 12 in),
-    deadline(waitUntil(seated), goal(FLOWER, DOCK)), timeout 1.0 s,
-    deadline(waitUntil(s2Count == 4 || drainDone), goal(FLOWER, INSERT then DRAIN)), timeout 2.5 s,
-    goal(FLOWER, RETRACT) until stowed, timeout 0.6 s,
+    deadline(race(waitUntil(seated), waitSeconds(1.0)), goal(FLOWER, DOCK)),
+    deadline(race(waitUntil(s2Count == 4 || drainDone), waitSeconds(2.5)), goal(FLOWER, INSERT then DRAIN)),
+    deadline(race(waitUntil(stowed), waitSeconds(0.6)), goal(FLOWER, RETRACT)),
     MoveTask(back 6 in))
 ```
 
+Every wait is the first child of a `deadline`, written `deadline(race(waitUntil(done), waitSeconds(t)), goalLeaf)`:
+the race ends on the condition or the time box, whichever comes first, and the deadline then ends the goal leaf. A
+goal leaf never ends by itself, so it is never the deadline's first child. `MoveTask` carries its own three exits
+(6.1). Which way each race ended is logged (`TaskExitTest`, 21).
+
 `QbCommands` registers the same builders as named commands (`qb.shoot`, `qb.collectGarden`, `qb.collectSpill`,
 `qb.flowerPull`, `qb.waitTip`, `qb.park`, `qb.hide`) with `KineticNamedCommands`, so Auto Builder files can call them
-(INTEGRATE). If the trees allocate per tick, a small Queen Bee command core with the same shapes replaces them
-(BUILD, about 100 lines) [VERIFY against INTEGRATION.md].
+(INTEGRATE).
+
+**Allocation and reuse, settled at the pin** (`KineticCommands.java` and `KineticNamedCommands.java` in
+`lib/qb-prerelease` 7128e3c; `INTEGRATION.md` 1.1 lists the classes, `ROADMAP.md` 3 rates them Stable):
+- **Per tick: nothing.** `sequential`'s and `parallel`'s `execute` walk their child list by index, and `waitSeconds`
+  and `waitUntil` only compare numbers, so a tree allocates nothing per tick as long as its own leaf lambdas do not.
+- **Per start: a little.** Each `parallel`, `race`, or `deadline` group makes a `boolean[]` of its child count in
+  `initialize`, and a `named(...)` leaf wraps the registered command in a new guard object each time it starts. This
+  is task-start cost, counted like the Pedro chain build (20), not per-loop cost.
+- **Reuse: yes.** `initialize` resets a group (`sequential` back to its first child, the guard's failed flag cleared,
+  a `waitSeconds` start time re-read), so one tree built in INIT runs again with new values in its parameter object.
+  A registered `KineticCommand` instance is returned as itself on every lookup, so `qb.*` names register the INIT-built
+  trees, not factories. Kinetic's rule applies: one instance never runs in two places at once (the executor runs one
+  task at a time, and a `qb.*` name is not used while the executor's own copy runs).
+- **No timeout factory.** Every time box above is a `race(waitUntil(...), waitSeconds(t))` inside a `deadline`, and
+  `budget` and `legBox` are the time boxes of 6.1, set in the parameter object at task start. There is no `select` or `defer` either
+  (`INTEGRATION.md` 5, gap table), which is why the executor, not a command, picks the next task.
+
+So the BUILD fallback (a small Queen Bee command core) is dropped. `CommandTickAllocTest` (21) keeps it that way: it
+ticks every task tree 10,000 times after warm-up and requires 0 bytes per tick; if a re-pin ever breaks that, the
+core comes back as a thin adapter.
 
 ### 13.3 One task, one owner
 
@@ -814,15 +969,27 @@ Gamepad 1 in INIT (StarterBot picker style, every choice shown on the Driver Sta
 | D-pad up / down | Mode 1, or a Mode 2 route (list order of 15.1) |
 | Y (hold 0.5 s to cycle) | Partner preset P0 to P5 |
 | X (hold 0.5 s to cycle) | Partner park spot (low, middle, high, none) |
-| A (hold 0.5 s) | Task off-switch menu (no FLOWER, no spill, no GARDEN) |
+| A (hold 0.5 s) | Task off-switch menu (no FLOWER, no spill, no GARDEN, **no camera**), then the **start delay** (0 to 10 s in 0.5 s steps; the planner and `ParkGuard` count it) |
 | B (hold 0.5 s) | Mode 1's fallback reference route |
+
+Added from `CHAMPIONSHIP-CODE.md` 6 and 9.5 P8 (priority B; 6328's question-style `AutoSelector`, gamepad only under
+R704): the picker asks only the questions the chosen mode needs (a Mode 2 partner-timed route asks for its partner
+timing; Mode 1 asks for the preset), and the Driver Station keeps one **echo line** with every answer, for example
+"RED S1 MODE1 P3 park-high off:none delay 0.0 cam ON", so the drive team reads back the whole setup in one glance.
+"No camera" sets the webcam and Limelight bits of `degradedMask`, so the menu shrinks exactly as it would for a dead
+camera (4.1, Health).
 
 The worker plans from the start snapshot after each change; the Driver Station shows the planned sequence and its
 expected points, and `Kinetic.route(...)` shows it on the field with `.nominal()` steps. `AutoSelector` refuses to arm
 only on a leg-table hash mismatch (Mode 1), a route error (Mode 2), or a missing Pinpoint, as in `ARCHITECTURE.md`
 11.1. **With an invalid turret zero it arms in a degraded mode:** SHOOT tasks are dropped (Mode 1's menu, and every
 SHOOT step of a Mode 2 route is skipped), LEAVE, COLLECT, and PARK still run, and the Driver Station shows "Turret
-zero invalid: AUTO without shots". With `FLOWER_PULL_ENABLED` off, every Mode 2 route with a FLOWER tail is shown as
+zero invalid: AUTO without shots". **Arming checks from `ARCHITECTURE.md` 7.1** (research takeaway O3): a failed
+`PLACED` check (a fix or the seeded Pinpoint pose disagrees with the chosen start spot by over 2 in or 3 deg) refuses
+until it passes or the driver holds the override (left stick press 1 s, logged; `PORT-MAP.md` 6.4); Mode 1 waits for
+`PLAN_STABLE` (the same first two tasks and start leg for 3 planner cycles; after 5 s it arms on the last plan with a
+WARNING); `BATTERY_REST` (resting volts at least 12.8 V [est] and the logged resistance under its limit) is a WARNING
+only. With `FLOWER_PULL_ENABLED` off, every Mode 2 route with a FLOWER tail is shown as
 "FLOWER tail off" in the route line and in the booklet. At START the StarterBot's start-pose check runs (odometry within 3 in and 5 deg [TUNE]).
 
 ## 14. Worked examples [est]
@@ -922,6 +1089,10 @@ What changes for every ported route:
    park deadline, not copied.
 10. **Ends early.** Most Queen Bee ports finish well before 30 s (the StarterBot spent about 2 s spinning up and about
     1 s per shot). Mode 2 keeps the route's shape and parks early; using the spare time is Mode 1's job.
+11. **Same reflexes as Mode 1** (`CHAMPIONSHIP-CODE.md` 9.5 P9, priority B): every step has the three exits and the
+    time box of 6.1, the blocked and beached rules of 9, one retry of a missed pickup, a return to the closest shot
+    spot when a held ball's step is skipped, and the time cut to park. The route's shape stays fixed; only these
+    reflexes react.
 
 ### 15.2 Route data and the Auto Builder
 
@@ -973,6 +1144,12 @@ gets a table: mean, worst 10%, foul rate, and park rate.
 **Rule:** Mode 1 is the default for a start and preset only if it beats the best Mode 2 route there on both the mean
 and the worst 10%, with a park rate of at least 0.99 and no more fouls. Otherwise the booklet names the Mode 2 route.
 
+The sim cases also include ghost robots that drive stored paths and **take balls** (6328's disruptors) and a
+practice-only fault injector (a fake block, a fake beach, a Limelight lost for 1 s) (`CHAMPIONSHIP-CODE.md` 9.6 T3;
+the sim side belongs to `TEST-PLAN.md`). Every run's summary carries an **AUTO timeline**: each task's start and end
+on the sim clock, with its exit (6.1), drawn as bars under the field view so a plan that runs late is obvious; a
+task's leftover time carries into the next one (`SIMULATORS.md` 11.1 item 9).
+
 ## 17. TeleOp automation
 
 Same controls layout as the StarterBot (user decision), holds not toggles. All three assists give the sticks back on
@@ -988,6 +1165,26 @@ a hard push (over 60% for 0.15 s), except the FLOWER pull after INSERT (17.2).
   blocked edge or inside a spill fall zone, and drives the best one with a join and `DriveToPose`. Lanes are
   preferred when the robot is already moving toward one. It re-chooses only when the up CELL flips, the target is
   blocked, or the robot is pushed more than 6 in off its path.
+- **Choices from the predicted pose, with hysteresis** (`CHAMPIONSHIP-CODE.md` 9.5 P7, priority B): spot, return,
+  and park choosers score from `p + 0.8 s x v` (where the robot will be, not where it is) and switch to a new choice
+  only when it is at least 5% better [TUNE], so a moving robot does not flicker between two spots.
+- **Scoring fallback ladder** (`CHAMPIONSHIP-CODE.md` 9.4 D7, priority A; 2910's ladder), one level per shot,
+  highest that works:
+  1. Auto-score with a fresh fix (the normal case above).
+  2. Camera-relative aim on our HIVE's tags when the fused pose is doubtful (the planner's "camera-relative" rate,
+     7.3); the tags in view are themselves the fresh fix.
+  3. "At known spot X": the driver holds a spot button while the robot sits on a contact-anchor station (a wall
+     corner or a FLOWER dock), and the solver's pose view snaps to that station.
+  4. Hand shot: turret at 0 deg, preset wheel and hood, still only with a recent fix.
+  The level of every shot is logged with its `ShotRecord`, so practice shows which level is carrying the match.
+  The ladder itself (levels, buttons, and gates) is defined once, in `PORT-MAP.md` 6.2.2; this list only summarizes
+  it. **`NO_RECENT_FIX` stays on every level** (user decision 13): level 2 needs our HIVE's tags in view, level 3's
+  snap refuses without a recent fix (README A27 asks whether it may ever shoot without one), and level 4's hand shot
+  still needs a recent fix.
+- **Gamepad 2 target picker** (research takeaway D11, on by user decision 2026-12-12; `PORT-MAP.md` 6.2.6): when the
+  operator has picked a target, RT, LT, or D-pad down drives to the pick instead of the chooser's best spot, element,
+  or park spot (17.1 to 17.3). The pick clears when that action ends or after 10 s unused [TUNE]; with no pick the
+  choosers work as described here.
 - Volley pause after a likely tip is OFF by default in TeleOp (4.2), switchable by `QbTuning`.
 - After 0:20 the advisor marks "bank" shots: balls left in the final up CELL score 2 each, so firing everything is
   still right unless a tip cannot be finished; no behavior change, only the cue.
@@ -1044,26 +1241,65 @@ All publishing stops in competition mode (R704); the input log keeps everything 
 
 ### 18.2 Beta-test hooks
 
-From the final `BETA-TESTS.md` (ids mapped in `KINETIC-PLAN.md` 0.1): KB-55 (KineticAuto and `pathfindTo` on the
-robot, tier D), KB-56 (the Pedro adapter on the Field, tier C), KB-57 (Practice Match follow, tier D), and KB-60 (the
-auto scoring chip, tier D). Planner pieces in them, all through `opmodes/beta` and `BetaGuard` (`ARCHITECTURE.md`
-14.1), and only once Queen Bee is built:
+From the final `BETA-TESTS.md` (section 2 tables; ids mapped in `KINETIC-PLAN.md` 0.1): KB-55 (the auto runner
+`KineticAuto` and a `pathfindTo` on the real robot, driven by Kinetic's own holonomic controller, not Pedro, with
+`Kinetic.chooser` for the alliance and auto; tier C; a beta OpMode is the only place either runs, because match code
+follows with Pedro (10.2) and picks with `AutoSelector`, since Kinetic choosers return defaults in competition mode),
+KB-56 (the Pedro adapter on the Field, tier C), KB-57 (Practice Match "Follow the robot", optional, tier C), KB-36
+(`Kinetic.targetPose` and the Target outline against the real robot, tier D), and KB-60 (the Estimated AUTO chip and
+the measured tip parameters, tier D, dev build from `train-practice2`, 1.10.0). Tier C is the robot on the floor in
+clear space; tier D is a field with tags and walls (`BETA-TESTS.md` section 2 headings). Planner pieces in them, all
+through `opmodes/beta` and `BetaGuard` (`ARCHITECTURE.md` 14.1), and only once Queen Bee is built:
 
 - Live route display while an adaptive plan changes (`Kinetic.route` with `.nominal()` and `routeStep`): a floor
   test, the user present, slow legs (power clamp 0.6).
 - A `.kpath` leg edited in the Auto Builder, sent to the robot, and followed by Pedro through the G3 converter: a
   floor test.
 - Named commands from an Auto Builder file calling `qb.shoot` with the shooter disabled (`DISABLE_` flags): on blocks.
+- `Kinetic.targetPose` from each task's goal (18.1), checked against the real robot at the goal (KB-36), with the
+  robot extents set by `setRobotExtents` from `QbConfig`.
+- KB-60's "measured on your field" tip parameters: the count of launched pieces that tip the CELL, entered as
+  `firstTipLaunches` and `tipThreshold`, is the same field measurement that sets `TIP_THRESHOLD_EQ` and
+  `TIP_RAMP_LOW_EQ` (4.2, 19). One test session fills both; the raw counts go to the results file and
+  `data/measured.json`, never into Kinetic.
 
 Rules: nothing runs in a match (R704, R904); moving tests run on blocks unless the floor is needed, with the user
-present; the Kinetic session drives only the Kinetic app and is messaged before any Kinetic-driven motion; results go
-to `docs/kinetic-beta-results.md` (raw robot numbers allowed there only).
+present; the Kinetic session drives only the Kinetic app and never starts motion (`BETA-TESTS.md` 1.2 rule 5: the user
+or the team's own coding session starts every Kinetic-driven move, after a message); KB-55 is tier C (robot on the
+floor in clear space) and runs in `QbBeta_55_*`, the one beta OpMode allowed to call `KineticAuto`; it stops on X, B,
+BACK, any other button not in its declared exempt set, the Driver Station STOP, or the end of the AUTO period; results go
+to `docs/kinetic-beta-results.md` (raw robot numbers allowed there only). The library copy is identified by commit
+and tree hash, never by `VERSION` (`BETA-TESTS.md` 1.1).
+
+**One-person testing (`SOLO-TESTING-SPEC.md`).** The user may run these alone once Kinetic's Phase A lands: the
+app's Autonomous runner offers "Start in 5 s" with a forced STOP at the end of the period (its section 4.9), which
+fits the planner's floor runs. Phase C (not built) would add robot-side guards to Kinetic's own test runner: a
+stall and frozen-localizer stop (power at least 0.3 for 0.75 s with the pose under 1 in/s), B and BACK as stops on
+either gamepad, A to confirm, and Driver Hub prompts (its section 5). Those never reach a team's own OpMode, so the
+Queen Bee layer is `BetaGuard`'s power clamp of 0.6 plus `kinetic/gaps/BetaPrompts` (**BUILD**, request G42, headed
+`KINETIC-GAP G42`; the A-to-confirm prompt, the one button rule, and on floor tests the stall and frozen-localizer
+stop with Phase C's numbers; `ARCHITECTURE.md` 14.1). It stays at the Phase C re-pin. The planner adds nothing to it.
+Beta OpModes declare only A, so X, B, BACK, and every other button stop (the one button rule). (Match OpModes may use B: `AutoSelector` in INIT, 13.4, and
+the FLOWER retract in TeleOp, 17.2. Phase C's stops belong to Kinetic's test runs: the files `SOLO-TESTING-SPEC.md` 5
+names are the test runner and the drive and mechanism tests.) This file does not depend on today's Drive Tuning or
+Mechanisms page steps, which Kinetic is redesigning (`BETA-TESTS.md` status note).
 
 ## 19. Planner configuration (`QbTuning.Planner`)
 
-All `@KineticTunable` with ranges equal to their INIT checks (StarterBot rule); `whileRunning = false` for anything
-the search reads mid-plan [VERIFY against INTEGRATION.md]. Every change is a logged input through `TuningShadow`,
-and reaches the worker only inside the next `PlanJob`'s immutable `PlannerConfig` (4.1).
+All `@KineticTunable` with ranges equal to their INIT checks (StarterBot rule). What the annotation does at the pin
+(`KineticTunable.java` in `lib/qb-prerelease` 7128e3c; `INTEGRATION.md` 1.1 lists `@KineticTunable` with
+`Kinetic.tunablesFromAnnotations`): the robot itself refuses a value outside `[min, max]` with a readable message,
+ignores a saved value outside the range at start with a warning, and with `whileRunning = false` refuses a change, a
+save, or a revert while an OpMode is RUNNING (INIT is allowed). A bad annotation never throws; the field is published
+as undeclared, so `PlannerConfigTest` checks every annotation in this group is valid.
+
+Which values are `whileRunning = false`: the search size and pool (`MAX_DEPTH`, `MAX_CANDIDATES`, `MAX_NODES`,
+`MAX_CHANCE_SPLITS`; the node pool is built in INIT), the rule flag `FLOWER_PULL_ENABLED`, the deadline guard
+(`PARK_MARGIN_S`, `END_STOP_MARGIN_S`, `GUARD_LEAD_S`, `PARK_SETTLE_S`, `LEAVE_CLEAR_IN`), and `AUTO_SPILL_X_MAX_IN`
+(a G402 margin). The scoring weights and detector times may change while running in practice: the worker never reads
+them directly (the data-race rule of 4.1), so a change is a logged input through `TuningShadow` and reaches the
+worker only inside the next `PlanJob`'s immutable `PlannerConfig`. Saved tunables still load in competition mode
+(`INTEGRATION.md` 3(g)), so the values a match uses are the saved ones.
 
 | Name | Start | Mark | Meaning |
 |---|---|---|---|
@@ -1086,7 +1322,11 @@ and reaches the worker only inside the next `PlanJob`'s immutable `PlannerConfig
 | `PLAN_TIMEOUT_MS` | 150 | TUNE | Wait for a plan before the fallback |
 | `REPLAN_MIN_INTERVAL_S` | 0.25 | TUNE | Trigger rate limit |
 | `STALE_POSE_IN`, `POSE_JUMP_IN` | 4.0, 3.0 | TUNE | Plan validity, bump trigger |
-| `STALL_S`, `STALL_SPEED_IN_S`, `BLOCK_HOLD_S` | 0.3, 2.0, 3.0 | TUNE | Blocked path |
+| `STALL_S`, `STALL_SPEED_IN_S`, `BLOCK_HOLD_S` | 0.3, 2.0, 3.0 | TUNE | Blocked path, absolute rule |
+| `BLOCK_RATIO`, `BLOCK_RATIO_S`, `BLOCK_RATIO_MIN_IN_S` | 0.45, 0.15, 8.0 | TUNE | Blocked path, ratio rule (9) |
+| `BEACHED_TILT_DEG` | 3.0 | TUNE | Beached escape (9) |
+| `ARRIVE_HOLD_S` | 0.10 | TUNE | "Arrived" exit (6.1) |
+| `NO_REPLAN_IN` | 20.0 | TUNE [est] | No new plan this close to a leg's goal (9) |
 | `SHOT_REFUSE_S` | 1.0 | TUNE | Shot refused too long |
 | `PARTNER_CLAIM_AVAIL` | 0.1 | TUNE | Availability of a claimed source |
 | `AUTO_SPILL_X_MAX_IN` | 61.0 | TUNE (team rule) | Spill pickups in AUTO |
@@ -1100,7 +1340,8 @@ Rates and times live in `data/measured.json` (7.3, 8.6), not in `QbTuning`, beca
 |---|---|---|
 | Main thread, every loop | `ReplanTriggers`, `ParkGuard`, `TaskExecutor.tick`, task leaf conditions | 0.2 ms p95 hub [est], 0 bytes |
 | Main thread, on post | `WorldSnapshot` copy and Mailbox post | 0.05 ms [est], 0 bytes |
-| Main thread, task start | Pedro chain from `LegTable` (and the join) | 0.5 ms [est]; allocation counted in the practice budget until Pedro reuse is confirmed |
+| Main thread, task start | Pedro chain from `LegTable` (and the join); task tree `initialize` (one small `boolean[]` per parallel group, one guard per named leaf, 13.2) | 0.5 ms [est]; allocation counted in the practice budget until Pedro reuse is confirmed |
+| Main thread, every tick of a task tree | `KineticCommands` groups and waits | 0 bytes (at the pin, 13.2; `CommandTickAllocTest`) |
 | Worker | One plan | 600 nodes (432 leaves), 0 bytes, 100 ms p95 hub, laptop 100 ms / F, late over 150 ms [est] |
 | Worker only while RUNNING (main thread only in INIT) | One live Kinetic re-plan (`PathService`) | one call per request, never per loop; grid allocation inside the ratcheted pathfinder allowance; allowed per use only under FL-03's deadline [MEASURE] |
 | Worker | One advisor job (TeleOp) | 500 nodes, 20 ms p95 hub [est] |
@@ -1118,7 +1359,7 @@ Every test runs in JUnit on the desktop (`ARCHITECTURE.md` 18). "Hard" = fails C
 | `HiveBeliefTest` | First CELL starts at 5 eq; convolution; "no tip" conditioning (example 14.2); reset on tip; partner fill events | Hand values; hard |
 | `TaskScorerTest` | Duration, EP, and next state for each task kind on hand-built worlds; preconditions (G407 shovel rule, 60 s FLOWER lock, G402 spill limit) | Hand values; hard |
 | `HorizonSearchTest` | Same snapshot gives the same plan (1,000 random snapshots, run twice and in reverse order of creation); tie order; branch and bound never changes the answer (compared with the unpruned search on 200 snapshots) | Identical results; hard |
-| `PlannerBudgetTest` | Node count at most 2,500 on the worst-case snapshot set; laptop p95 | Exact count hard; time with a 3x margin in CI |
+| `PlannerBudgetTest` | Node count at most 600 and leaf sequences at most 432 on the worst-case snapshot set (2,500 only once the wider search of 8.3 is on); laptop p95 | Exact count hard; time with a 3x margin in CI |
 | `PlannerAllocTest` | 0 bytes per plan after warm-up (ThreadMXBean) | Hard |
 | `DeadlineFuzzTest` | 10,000 random worlds and times: every chosen sequence parks by 29.0 s with p90 times; ParkGuard preempts at the right loop on a stepped clock | No miss; hard |
 | `PlannerFallbackTest` | Late result, thrown result, stale pose, wrong version, two fallbacks latch | Named behavior; hard |
@@ -1128,13 +1369,18 @@ Every test runs in JUnit on the desktop (`ARCHITECTURE.md` 18). "Hard" = fails C
 | `PathServiceTest` | A live re-plan with a partner keep-out circle never crosses the circle or the center line; the same request gives the same path; a failed or slow call falls back to the cached leg; two instances on two threads match a single-thread golden (the G22 check) | Hard |
 | `TimingModelTest` | The turret re-home time from a known angle (fast then slow), the 20 s no-angle case, and 0 s for the arithmetic repair | Hard |
 | `JoinCheckTest` | Property test: no accepted join crosses an inflated keep-out (100,000 random segments against a brute-force sampler) | Hard |
-| `KineticToPedroTest` | Converted chains within 0.25 in of the Kinetic path | Hard |
+| `KineticToPedroTest` | Converted chains within 0.25 in of the Kinetic path; the converted curve swept with the real footprint stays outside every keep-out and inside the center-line margin (10.2) | Hard |
+| `CommandTickAllocTest` (the test of `KINETIC-PLAN.md` 17.1, extended to every task tree) | Every task tree ticked 10,000 loops after warm-up at the pin; the same tree re-run with new parameters gives the same leaf order | 0 bytes per tick; hard |
+| `TaskExitTest` | Every leaf and every move has the three exits of 6.1 (arrived, time box, stuck), and the time box shrinks with the budget; a leaf that throws is read as FAIL, not success (13.1); every way a task can end, STOP included (`TEST-PLAN.md` T1 `TaskEndingTest`) | Hard |
+| `BlockDetectorTest` | Absolute and ratio rules on recorded and synthetic traces: a partner leaning at 40% speed trips the ratio rule; slow finishing moves and leg starts never trip; beached tilt over 3 deg starts the escape; a silent IMU gives "tilt unknown" | Hard |
+| `PlannerConfigTest` | Every `QbTuning.Planner` annotation is valid (no field published as undeclared); the `whileRunning = false` list of 19 | Hard |
+| `FieldPosesTest` | Dock poses rebuilt from the official FLOWER numbers (5.1: axis, 60.65 mm edge, 226 mm stop) match the node table within 0.01 in, both alliances; park spots overlap the zone; every end pose clears the rail face by `LEAVE_CLEAR_IN` | Hard |
 | `RouteLibraryTest` | Every Mode 2 route (M2-30 and M2-31 included, run against their partner timing data), both alliances: validator clean, analysis points, park deadline, LEAVE clearance; no team name in any route or preset | Hard |
 | `PartnerModelTest` | Presets P0 to P5 and the M2-30 and M2-31 timing data: `noEighthBallBeforeS` blocks the ball that would make the 8th; `partnerParkByS` delays our PARK | Hard |
 | `ChooserTests` (`ShotSpotChooser`, `FlowerChooser`, `ParkSpotChooser`) | Refusals with reasons; occupied park spot; 60 s lock; neutral FLOWERs | Hard |
 | `ReplayParityTest` (AUTO golden logs) | Mode 1 logs with worker results replay bit for bit, including a fallback case | Hard |
 | `AutoSimRegressionTest` | 20 fixed seeds per start and preset for Mode 1 and the top Mode 2 routes: mean and foul count inside a band; park rate 1.0 | Every pull request |
-| `AutoFaultSimTest` | One fault each: bump at 8 s, partner parked in the corridor, 2 GARDEN balls missing, hit chance 0.5, Limelight dropout during the tip window, EH lost at 12 s, turret zero lost, worker throws | Parked by 30 s, no G402, G407, or G409 flag from the referee; hard |
+| `AutoFaultSimTest` | One fault each: bump at 8 s, partner parked in the corridor, partner leaning on us at 40% speed (ratio rule), beached on a spill ball, a ghost robot that takes 2 GARDEN balls, hit chance 0.5, Limelight dropout during the tip window, EH lost at 12 s, turret zero lost, worker throws | Parked by 30 s, no G402, G407, or G409 flag from the referee; hard |
 | `MonteCarloModeTable` | 500 seeds per start and preset (section 16) | Nightly or by hand; feeds the booklet |
 
 Milestones (from `ARCHITECTURE.md` 22): M6 brings Mode 2, the executor, the named commands, `KineticToPedro`,
@@ -1155,7 +1401,9 @@ the real scorer in M7.
 | P7 | Pedro path objects allocate | Build at task start only; practice budget; ask about reuse [VERIFY] |
 | P8 | Shovel timings and the drain rate are unproven | The bench test sets them; FLOWER tasks drop out of the menu if the shovel is disabled |
 | P9 | A Mode 2 route is better than Mode 1 at an event | Section 16 rule; the booklet names it |
-| P10 | Live Kinetic planning is too slow on the hub, or its thread check fails | The leg library is the fallback; live calls stay on the main thread in TeleOp and INIT; time windows stay in `LegGraph` (BUILD, request G31) |
+| P10 | Live Kinetic planning is too slow on the hub, or its thread check fails | The leg library is the fallback; live calls run on the main thread only in INIT, never on the OpMode thread while AUTO or TeleOp is RUNNING (the one pathfinder rule, 10.2); time windows stay in `LegGraph` (BUILD, request G31) |
+| P11 | A re-pin changes a fact this file read in the pinned source (13.2, 19) | `CommandTickAllocTest` and `PlannerConfigTest` fail first; section 25 lists the facts to re-check |
+| P12 | The dock poses rest on the eval's 226 mm stop and the CAD FLOWER | `DockController` ends on contact, not on the pose; the pose is the check target; `FieldPosesTest` rebuilds them from the numbers |
 
 ## 23. Open decisions
 
@@ -1168,7 +1416,7 @@ For the user (new in this file; `ARCHITECTURE.md` section 24 lists the others):
    holding any assist (default off), or only cue the driver?
 3. **U-3 Partner presets:** are P0 to P5 the right short menu for INIT? Routes 30 and 31 are now ported as generic
    routes M2-30 and M2-31 with the partner timing as INIT data and no team named (15.1). Recommended: keep it generic;
-   known partners' numbers live only in the drive team's printed booklet, never in the public repo.
+   known partners' numbers live only in the drive team's printed booklet, never in the repo (private now, kept ready to go public).
 4. **U-4 Mode 2 ports:** is the list in 15.1 right, and is the new shovel tail on M2-12 welcome?
 5. **U-5 Volley pause:** keep the pause after a likely tip ON in AUTO and OFF in TeleOp?
 
@@ -1179,8 +1427,9 @@ For the Kinetic session (generic wording, round numbers, no team names; goes to 
    partner's declared lanes. Not planned by Kinetic, so BUILD here; grid reuse and thread safety are G21 and G22.
 2. **Merged into G12 (was AP-2):** a planner view that can show 3 candidate next tasks with scores and the chosen
    sequence's undecided steps, plus a "why" text per step.
-3. Confirm whether `KineticCommands` trees allocate per tick, and whether one tree can be reset and reused with new
-   parameters (the executor builds trees once in INIT).
+3. **Answered 2026-12-12 from the pinned source, no request needed:** `KineticCommands` trees allocate nothing per
+   tick and can be re-run after `initialize` (13.2). If this was filed in `kinetic-requests.md`, it can be closed
+   there with that note.
 
 ## 24. Changes needed in ARCHITECTURE.md
 
@@ -1216,3 +1465,132 @@ sequence count is replaced by the one plan budget of 8.3 (432 leaves, 600 nodes)
 12. **Section 18, tests:** add `PlannerBudgetTest`, `PlannerAllocTest`, `DeadlineFuzzTest`, `JoinCheckTest`,
     `LegGraphTest`, and `AutoFaultSimTest` to the hard families.
 13. **Section 24, open decisions:** add U-1 to U-5 from section 23 here.
+
+**From the 2026-12-12 reconciliation.** Items 14 and 15 are applied in the second pass (`ARCHITECTURE.md` 10.2 and
+6.2; verdicts in 25.9).
+
+14. **Section 10.2, `ShovelMachine` row (DRAIN):** keep "about 10 deg, tunable 4 to 16", and add "never past
+    `DRAIN_TILT_MAX_DEG`, start 10 deg (the wall bracket touches a wall-ward column at about 10.1 deg if the plate
+    rests on the tile with the bracket fixed, 11.8 deg as in the CAD; `FLOWER-OFFICIAL.md` 4 and 6 items 1 and 3)
+    [VERIFY bench]; the no-start recovery's extra 1 deg is capped by it" (6.4 here). Add `DRAIN_TILT_MAX_DEG` to the
+    shovel's constants with a VERIFY mark.
+15. **Section 6.2, `WebcamIO` row, and the `Vision` ball groups:** each group carries a shape (lane, cluster, or
+    single), which `CollectSeenTask` uses to pick its pickup move (4.3 here; championship P5, priority B).
+
+## 25. Reconciliation log (2026-12-12)
+
+Inputs, all read in full where this file uses them: `INTEGRATION.md`, `ROADMAP.md`, and `BETA-TESTS.md` (each
+STATUS: FINAL, pin `lib/qb-prerelease` 7128e3c, library tree 7eaa9c5); `SOLO-TESTING-SPEC.md` (revision 2,
+2026-12-11); `SIMULATORS.md` 11 and 12; `CHAMPIONSHIP-CODE.md` 9 and 10; `FIELD-OFFICIAL.md` with
+`field_official.json`; `FLOWER-OFFICIAL.md` 1.1; `MANUAL-TU13.md` (TU13 changes no rule). Where a final file names a
+class but not the detail this file needs, the detail was read in the pinned source, read only.
+
+### 25.1 Marks
+
+Every [VERIFY against INTEGRATION.md], [VERIFY against ROADMAP.md], [VERIFY against BETA-TESTS.md], and [VERIFY
+against FIELD-OFFICIAL.md] mark is resolved, and `FLOWER-OFFICIAL.md` exists, so no FLOWER mark waits on it. **None is
+left.** Where the facts now live:
+
+| Topic | Section here | Source |
+|---|---|---|
+| Pin, copy, and check; tag rules | 0, 2 | `INTEGRATION.md` 0 and 2.2 to 2.5; `ROADMAP.md` "Read this first", 3, and 4; `ARCHITECTURE.md` 0 |
+| Live planning, keep-outs, partner circle | 2, 10.2 | `INTEGRATION.md` 3(c) and 5 (partner obstacles "Not planned", a gap); `ROADMAP.md` 4 item 2 |
+| `pathfindTo` drives with Kinetic's controller | 1, 2, 10.2, 18.2 | `ROADMAP.md` 4 item 3; pinned `KineticAuto.java` 816-821 and `PathfindCommand` |
+| Kinetic path to Pedro mapping | 2, 10.3 | `ROADMAP.md` 4 item 2; `INTEGRATION.md` 3(d) (no adapter hands a path to a Pedro `Follower`) |
+| Frames, alliance, units in degrees | 10.2 | `INTEGRATION.md` 4.1 ("Alliance", "Exceptions in degrees"); pinned `KineticPathfinder.find` |
+| Own OpMode, not `KineticAutoOpMode` | 13.1 | `INTEGRATION.md` 1.3; `ROADMAP.md` 4 item 3 |
+| Command trees: allocation, reuse, clock, thrown children | 13.1, 13.2 | `INTEGRATION.md` 1.1 (classes); pinned `KineticCommands.java`, `KineticNamedCommands.java` |
+| `@KineticTunable` rules; saved tunables in competition mode | 19 | pinned `KineticTunable.java`; `INTEGRATION.md` 3(g) |
+| Practice-match scoring and the AUTO estimate | 2 | `ROADMAP.md` 3 ("Paths, autos, and commands") and 4 item 3 |
+| Beta tests and safety rules | 18.2 | `BETA-TESTS.md` 1.1, 1.2, and 2 (KB-36, KB-55, KB-56, KB-57, KB-60) |
+| One-person testing | 0, 2, 18.2 | `SOLO-TESTING-SPEC.md` 4.9 and 5; `ARCHITECTURE.md` 0 and 14.1 |
+| Field positions: GARDEN, FLOWER axes, HIVE frame and axis, LOADING ZONE, walls and rails, center line | 4.3, 5 | `FIELD-OFFICIAL.md` 2 and 3 |
+| FLOWER dock depth, plate and bracket keep-outs, tilt limits, ball-1 offset | 5.1, 5.2, 6.4 | `FLOWER-OFFICIAL.md` 1, 2, 4, and 6 |
+| CONTROL is transitive (G407), G418 | 6.4, 6.1 | `MANUAL-TU13.md` 2 items 3 and 4 |
+
+Marks kept on purpose, because no input can settle them: the tip threshold, ramp, and NECTAR weight (a calibrated
+HIVE); spill geometry and timing (film a tip); the GARDEN corner routine taking all 4, the drain tilt and
+`DRAIN_TILT_MAX_DEG`, a mid-tilt retract, and the real base-plate height (bench and a real field FLOWER); which shield
+face touches the rail (shield CAD); the 90 mm blade catching an off-center ball 1 (CAD); lifting the stack under G418
+(the Q&A); the Pedro 3 heading interpolation, hold-point, and path reuse APIs (Pedro, not a Kinetic file); the
+flywheel spin-up at the new belt; partner timing (each event); and decision 9 (the user).
+
+### 25.2 Facts read in the pinned source (re-check at every re-pin)
+
+| # | Fact at 7128e3c | Used in | Caught by |
+|---|---|---|---|
+| 1 | `KineticCommands` groups allocate nothing per tick; `parallel`, `race`, and `deadline` make a `boolean[]` in `initialize`; a `named` leaf wraps a new guard per start; `initialize` resets a tree; a registered command is returned as itself; there is no timeout, `select`, or `defer` | 13.2, 20 | `CommandTickAllocTest` |
+| 2 | `KineticCommands.setClock` is one static clock read through `nowS()`; a child that throws counts as finished | 13.1 | `TaskExitTest`, `ReplayParityTest` |
+| 3 | `@KineticTunable`: the robot refuses out-of-range values, ignores an out-of-range saved value at start, refuses changes under `whileRunning = false` while RUNNING, and publishes a bad annotation as undeclared without throwing | 19 | `PlannerConfigTest` |
+| 4 | `KineticPathfinder.find(name, sx, sy, sDeg, gx, gy, gDeg, project, alliance, autoPeriod)` takes and returns the project frame, works in the pedro frame inside, never flips, never throws (errors come back in `Result`) | 10.2 | `PathServiceTest` |
+| 5 | `KineticAuto.pathfindTo` returns a command that plans and then follows through `KineticDrivetrain` | 2, 10.2 | `ArchitectureTest` (no `KineticAuto.start` anywhere outside `QbBeta_55_*`, the KB-55 exception; `KINETIC-PLAN.md` 3.3 and 4) |
+| 6 | `KineticProject` has public constructors that take a keep-out list | 10.2 | `PathServiceTest` |
+| 7 | `find`'s `KineticPath` holds cubic waypoints (anchor `ax`, `ay`; `prev` and `next` handles, null meaning the anchor) | 10.3 | `KineticToPedroTest` |
+
+### 25.3 Contradictions fixed
+
+1. **`KineticAuto.pathfindTo` was listed as a live planning call** (1 item 6, 2, 10.2). It plans and then follows with
+   Kinetic's own controller (`ROADMAP.md` 4 item 3; pinned source), so it would fight Pedro and needs
+   `KineticAuto.start`, which the executor never calls. Match code now uses `KineticPathfinder.find` only, as
+   `ARCHITECTURE.md` 5.2 and 11 and `KINETIC-PLAN.md` 0.1 (G21) and 16 already say; `pathfindTo` runs only in KB-55.
+   The frames bullet of 10.2 now describes `find` (project frame in and out, no flip) instead of `pathfindTo`'s flip.
+2. **Thread rule:** section 2 and risk P10 said live calls run "on the main thread in TeleOp". The one pathfinder rule
+   (`ARCHITECTURE.md` 5.2, 10.2 here) allows the main thread only in INIT.
+3. **One-person guards tag:** "WAIT (no release named yet)" broke this file's own "no release-not-named tag" line. It is
+   now **WAIT (SOLO Phase C re-cut)**, request G26, for Kinetic's own test OpModes only; Queen Bee's own OpModes use
+   `kinetic/gaps/BetaPrompts`, **BUILD**, request G42, headed `KINETIC-GAP G42` (second pass; `ARCHITECTURE.md` 0 and
+   14.1; `SOLO-TESTING-SPEC.md` 5).
+4. **`DRAIN_TILT_MAX_DEG` started at 11 deg,** past the bracket contact of about 10.1 deg in case B, and which case a
+   real field is in is unmeasured (`FLOWER-OFFICIAL.md` 4 and 6). It now starts at 10 deg, and the recovery's extra
+   1 deg is capped by it (6.4).
+5. **Shot-spot ranges mixed two bases** (S1 from the turret axis, R2 and FRdock from the robot center). All are now from
+   the turret axis to the aim point (5.3): R2 about 35 in (was 39), FRdock about 38 in at 16 deg (was 42 in at 15 deg).
+   The LA lane's start was 43 deg off the CELL axis, outside the 30 deg team cone, so the lane fires only from x 42 on.
+6. **Section 25 was cited** (header, 0, P11) **but missing.** This is it.
+
+**FLOWER docking poses against the official FLOWER.** FWdock (13.92, 47.28, 180) and FRdock (47.28, 127.43, 90) rebuild
+from the official POLLEN axes (2.634, 47.281) and (47.281, 138.714) (`FIELD-OFFICIAL.md` 3), the base plate's field edge
+at 60.65 mm from the axis at knuckle height (`FLOWER-OFFICIAL.md` 1), and the shovel's knuckle front at robot x
+226.0 mm (`gravity-ramp-shovel.md` 3.1): 286.65 mm = 11.285 in from the axis, square to the wall, on the axis line. They
+match the table to 0.01 in; the pre-docks are 300 mm (11.81 in) farther out. The four FLOWER copies are congruent to
+0.000 mm, so the blue poses follow by the half turn. The plate and bracket keep-outs of 5.2 match `FLOWER-OFFICIAL.md`
+2 (plate 0.16 to 5.03 in off the glass, 5.95 in along it; bracket 1.67 in out, 6.67 in along, z 11.4 to 11.8 in). The
+start poses S1 to S4 sit inside the legal start wall segments of `notes-rules.md` 4.1, which clear the FLOWER brackets
+(y 43.95 to 50.61 on the red wall) and the LOADING ZONE tape (y 94.581 to 117.273). Nothing changed.
+
+### 25.4 Research takeaways applied
+
+| Takeaway | Priority | Where here |
+|---|---|---|
+| `CHAMPIONSHIP-CODE.md` 9.5 P1, ratio block test | A | 9 (blocked path), 11, 19, `BlockDetectorTest` |
+| P2, beached escape (needs the IMU burst of L3) | A | 9, 11, 19, `BlockDetectorTest` |
+| P3, three exits on every move and task, logged | A | 6.1, 13.1, `TaskExitTest` |
+| P4, time box from the remaining budget; stop where LEAVE is legal | A | 6.1, 8.4, 11 |
+| P5, `COLLECT SEEN` pipeline: 3D ray, memory, re-look, path types, time cap | B | 4.3 (path types added this pass), 6.1 |
+| P6, geometry-crossing leg ends; return to the closest shot spot | B | 9, 8.7 |
+| P7, predicted-pose choices with hysteresis | B | 17.1 |
+| P8, INIT questions per mode, start delay, "no camera", echo line | B | 13.4 |
+| P9, Mode 2 routes get the same reflexes | B | 15.1 item 11 |
+| P10, along-track and cross-track error logged; no new plan in the last 20 in | A | 9, 10.3 |
+| 9.4 D7, scoring fallback ladder, level logged per shot | A | 17.1 |
+| 9.6 T1, every way a task ends, STOP included | A | 21 (`TaskExitTest`) |
+| 9.4 D11, gamepad 2 target picker (on, user decision 2026-12-12) | B | 17.1; buttons in `PORT-MAP.md` 6.2.6 |
+| 9.4 D12, velocity-seeded roads | B | 10.2; `PORT-MAP.md` 8.3 and 8.5 (`RoadSeedTest`) |
+| 9.5 P11, re-plans use D12's seeding, turn angle logged | B | 9, 10.2 |
+| `CHAMPIONSHIP-CODE.md` 9.7 O3, INIT checks `PLACED`, `PLAN_STABLE`, `BATTERY_REST` | A / B | 13.4 (mirrors `ARCHITECTURE.md` 7.1) |
+| 9.6 T3, ghost robots that take balls, practice fault injector (sim side in `TEST-PLAN.md`) | B | 16, 21 (`AutoFaultSimTest`) |
+| 5.7, check the final smoothed curve with the real footprint | (practice) | 10.2, `KineticToPedroTest` |
+| 9.8, no waits without a timeout, no follower that ends only on time | (do not copy) | 6.1, 13.2 |
+| `SIMULATORS.md` 11.1 item 9, AUTO timeline in the run summary, leftover time carried | (sim) | 16 |
+| `SIMULATORS.md` 11.4 item 1, one injected clock | (sim) | 4.1 (the planner reads no clock), 13.1 (`setClock` from the logged loop clock) |
+
+Kinetic-side takeaways that touch this file (`CHAMPIONSHIP-CODE.md` 10 K4, K10, K11, and K12; `SIMULATORS.md` 12
+item 34) are generic features for Kinetic to weigh. None is on the final `ROADMAP.md`, so the Queen Bee versions above
+stay BUILD and nothing here waits for them.
+
+### 25.5 At the next re-pin
+
+Re-check the seven facts of 25.2 (the named tests fail first), re-read `BETA-TESTS.md` for revised KB steps once the
+one-person pages land (its status note), and when a re-cut carries `SOLO-TESTING-SPEC.md` Phase C, re-check that
+`BetaPrompts` still uses Phase C's buttons and numbers and remove nothing (18.2); it goes only if Kinetic ships
+request G42.

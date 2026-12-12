@@ -1,144 +1,251 @@
 # Queen Bee code design: start here
 
-Status: design only, no robot code yet (the CAD comes first). Reconciled on 2026-12-11 with Kinetic's FINAL
-`INTEGRATION.md`, `ROADMAP.md`, and `BETA-TESTS.md` (pin `lib/qb-prerelease` at 7128e3c, library tree 7eaa9c5), then
-fixed the same day after a review (35 problems; `ARCHITECTURE.md` 25 is the merge ledger).
-Marks: [VERIFY] = not measured or checked yet, [est] = an estimate, [TUNE] = set on the robot or in the sim.
+Status: design only. No new robot code is written yet; the CAD comes first. This page sums up the design for you. The
+other files in this folder hold the detail. The design is checked against Kinetic's FINAL `INTEGRATION.md`,
+`ROADMAP.md`, and `BETA-TESTS.md` (pin `lib/qb-prerelease` at 7128e3c, library tree 7eaa9c5), Kinetic's one-person
+testing spec, the simulator and championship research, and the official field and TU13 manual (TU13 changes no rule).
+`ARCHITECTURE.md` 25 records every change and its verdict.
+Marks: [MEASURE] = the team measures it, [VERIFY] = not checked yet, [TUNE] = set on the robot or in the sim,
+[est] = an estimate.
 
-## 1. The design on one page
+## 1. What Queen Bee's code will be
 
-**What the robot does.** Queen Bee is team 38063's BIOBUZZ robot: a mecanum drive, a turret shooter with a hood, a
-lift, an indexer with a timed gate, a corner intake, and a shovel for FLOWERs. The code's job is to score more than the
-StarterBot, safely and the same way every time.
+Queen Bee is team 38063's BIOBUZZ robot: a mecanum drive, a turret shooter with a hood, a lift, an indexer with a
+timed gate, a corner intake, and a shovel for FLOWERs. The code's job is to score more than the StarterBot, safely,
+and the same way every time.
 
-**How the code is built.**
-- **One loop, one owner.** Only the OpMode loop touches hardware. Each loop reads every input once (bulk reads, paced
-  I2C), decides, and then writes. Targets: loop p50 20 ms, p95 28 ms, nothing over 40 ms without a logged cause. A
-  lost Expansion Hub is probed at most twice a second with a hard time cap, and the turret and lift limits are sized
-  for the worst loop (`ARCHITECTURE.md` 5 and 7).
-- **Four worlds, one robot.** The same `Robot` code runs on the real hub, in a desktop match sim, in log replay, and
-  in scripted unit tests. Every decision comes from logged inputs (timing values included), so any match can be
-  replayed bit for bit on a laptop (`ARCHITECTURE.md` 4 and 15, `TEST-PLAN.md` 5).
-- **Where am I?** A Pinpoint gives odometry. A turret-mounted Limelight reads the HIVE tags, and Queen Bee solves the
-  robot pose from them. **Kinetic's pose estimator fuses odometry and those tag poses** (first in SHADOW, then APPLY
-  after a sim and replay check). Queen Bee adds only what Kinetic does not plan: four wall lasers (gated at +/-30 mm)
-  and known contact points (`LOCALIZATION.md`). A Pinpoint lost mid-match is not fatal: paths stop, shots fall back to
-  the camera or presets, and the pose is re-seeded when it returns.
-- **Shooting.** A physics model (drag, spin, the two-wheel launch) builds a lookup table on the desktop. Each loop the
-  robot solves the shot for its own motion, then runs two short flight checks: run A on the command (it slowly trims
-  the table's small errors) and run B on the measured mechanisms at release time (it decides). It fires only when the
-  make chance passes. Every refusal has a named reason (`SHOT-PHYSICS.md`).
-- **Mechanisms.** Small state machines for the indexer, gate, lift, shovel, and turret, with a clearance map so
-  nothing collides, and hard stops only (no limit switches). The turret is never "continuous": it stays inside -190 to
-  +190 deg. S2 counts the balls, and if S2 fails the robot caps itself at 3 (`ARCHITECTURE.md` 7 and 10).
-- **AUTO.** Mode 2 is a menu of fixed routes ported from the StarterBot (M2-10, M2-11, M2-32, M2-05, M2-03, M2-18,
-  M2-12, M2-28, M2-26, M2-30, M2-31); each fires all 4 pre-loads first. Mode 1 is an adaptive planner that picks the
-  next task by points per second (at most 432 sequences per plan, 100 ms on the hub). Kinetic plans paths live, but
-  never on the main loop while the robot runs; a desktop-built leg library is the cache, and Pedro Pathing follows
-  (`AUTO-PLANNER.md`). The FLOWER pull stays off until the rules question and the shovel bench test both pass.
-- **TeleOp.** Three modes: AUTO_SCORE (the robot fires on its own), AIM_ASSIST (the driver fires), and MANUAL
-  (presets). The one Bindings table is `PORT-MAP.md` 6.2.
-- **Kinetic.** The library is copied in byte for byte at the pin and checked by a JUnit test. Each feature is tagged
-  INTEGRATE (use Kinetic's), WAIT 1.9.0 or WAIT 1.10.0 (thin stand-in until that release), or BUILD (Queen Bee's own
-  code; the request to Kinetic stays open). `KINETIC-PLAN.md` 0.1 has the full table. Match builds turn Kinetic's
-  competition mode on in INIT and keep it on through the AUTO-to-TeleOp transition (R704).
-- **Measuring before building.** FieldLab, a separate small app, measures the hub, the field, and the sensors on the
-  StarterBot between events, and its numbers feed the sim and the budgets (`TEST-PLAN.md` 8).
-- **Tuning.** One ordered path through every [TUNE] value, with a symptom table: `ARCHITECTURE.md` 16.1.
-- **Tests and gates.** Unit tests per package, exact budget counts, replay of golden logs, a fault matrix (Pinpoint
-  loss and return, hub resets, S2 faults, and more), and acceptance gates D0 to D6 before Queen Bee first drives
-  (`TEST-PLAN.md` 11).
-- **Public repo.** No field CAD or models made from it, no email address in any file **or in commit metadata** (a
-  pre-push hook and CI check every commit author), no local paths (`ARCHITECTURE.md` 3.1).
+In plain words:
+- **It knows where it is.** Odometry, a turret-mounted Limelight reading the HIVE tags, and four wall lasers are
+  combined into one position, and the robot keeps working if one of them drops out.
+- **It shoots by physics, not by a hand-tuned table.** It works out each shot from the ball's real size, mass,
+  drag, and spin, and fires only when the shot is likely to score. It can shoot while moving, inside tuned speed
+  and turn limits.
+- **AUTO thinks for itself.** Mode 1 picks the next task by points per second and re-plans as the match changes.
+  Mode 2 is the fallback: the StarterBot's best routes, ported to Queen Bee.
+- **TeleOp helps the drivers.** In AUTO_SCORE the robot fires on its own when the shot is good; AIM_ASSIST aims and
+  the driver fires; MANUAL uses presets.
+- **Every number has one home.** Geometry, sensor offsets, and ports come from one config generated from the CAD.
+  Values to be set on the robot sit in one constants file marked MEASURE, VERIFY, or TUNE.
+- **It is tested before it touches a robot.** A desktop match sim runs the real code and shows it in Kinetic, and
+  every logged match can be replayed exactly on a laptop.
 
-**Safety rules that hold everywhere.** Anything that moves runs on blocks unless the test needs the floor; the user is
-present for any motion; nothing runs during a match (R704, R904); the Kinetic session drives only the Kinetic app,
-never the Driver Station, and is told before any Kinetic-driven test that moves a motor or servo.
+## 2. The architecture in a few bullets
 
-**Files in this folder.**
+- **One loop, one owner.** Only the OpMode loop touches hardware: read every input once, decide, then write. Targets:
+  loop p50 20 ms, p95 28 ms, nothing over 40 ms without a logged cause (`ARCHITECTURE.md` 5).
+- **One robot, four worlds.** The same `Robot` code runs on the hub, in the desktop match sim, in log replay, and in
+  unit tests. Every decision comes from logged inputs, so replay matches bit for bit (`ARCHITECTURE.md` 4 and 15).
+- **Position.** Kinetic's pose estimator fuses the Pinpoint and the tag poses Queen Bee solves from the moving
+  camera. Queen Bee adds the wall lasers (gated at +/-30 mm) and contact points such as the GARDEN corner
+  (`LOCALIZATION.md`).
+- **Shot.** A desktop-built physics table, a per-loop solve for the robot's own motion, two short flight checks,
+  and a fire gate where every refusal has a named reason (`SHOT-PHYSICS.md`).
+- **Mechanisms.** Small state machines (indexer, gate, lift, shovel, turret), a clearance map so nothing collides,
+  hard stops only, and holds, not toggles (`ARCHITECTURE.md` 10, `PORT-MAP.md` 6).
+- **AUTO.** The Mode 1 planner runs on a worker thread. Kinetic plans paths live, a desktop-built leg library is the
+  cache and fallback, and Pedro Pathing follows (`AUTO-PLANNER.md`).
+- **Faults.** A lost Pinpoint, Expansion Hub, sensor, or camera drops the robot into a named safe mode instead of
+  stopping it (`ARCHITECTURE.md` 7).
+- **Repo.** Private, kept ready to go public: no field CAD, no email address in any file, no local paths. CI runs the
+  tests and a guard job; the commit-author check reports while the repo is private (`ARCHITECTURE.md` 3.1).
+
+## 3. Kinetic: what we use, what we wait for, what we build
+
+The library is copied in byte for byte at the pin with `INTEGRATION.md` 2.4 steps 1 to 3, and checked by its tree
+hash, not by VERSION (every pre-release says 1.8.3); Queen Bee's own test-and-commit steps replace step 4. The app's
+Install/Update Kinetic is never used on this repo. Full table: `KINETIC-PLAN.md` 0.1 and 23. Requests to Kinetic (all
+generic) are in `kinetic-requests.md`: G1 to G42, bugs B1 to B7, ideas F1 to F16, questions K1 to K8, and field tests
+T1 to T12.
+
+**INTEGRATE (use Kinetic's, available at the pin):**
+- Topics, groups, roles, status, battery, loop timing, and game counts (one launch count per piece).
+- Tunables and gains (logic reads them only through a logged snapshot), and controls labels.
+- Mechanism control for the turret (with soft limits, never "continuous"), flywheel, lift, and rollers; the Mechanisms
+  page and Mechanism Tuning OpMode (not for the turret); Kinetic's flywheel tuner and Shot session.
+- Drive Tuning for Pedro 3 and the Pedro adapter (by goal, not by today's page steps, since the pages are being
+  redesigned for one person).
+- `KineticPoseEstimator` as the fusion (already in the pin, ships in 1.9.0; SHADOW first, APPLY after a sim and
+  replay check).
+- The Vision page and Limelight video (practice only), field drawing, the project file and keep-outs, the expansion
+  envelope data.
+- Live path planning with `KineticPathfinder.find` (never `KineticAuto.pathfindTo`, which would fight Pedro), the
+  trajectory and collision helpers, frames, path files, commands and named commands, and the route display.
+- Test Day pages, the Device Tester watch (IMU, I2C distance, switch, color), robot POIs, recordings, and WPILOG.
+- Competition mode: match builds turn it on in INIT and keep it on through the AUTO-to-TeleOp change (R704).
+- The live sim view, through one desktop-only class (`KineticSimHost`).
+
+**WAIT (a thin stand-in, marked for removal, until the release ships):**
+- **1.9.0:** Robot 3D pages and components; the 3D shot-arc display; the pre-match self-check; the color tuner (only
+  for a camera with a stream, such as the Limelight).
+- **1.10.0:** practice-match scoring and the app's R105 envelope check (KB-54); the mechanism test kit and loop-budget
+  asserts; the tuning settings snapshot; shot analytics (used if they cover two pieces).
+- **One-person testing Phase C (no release number; its timing is your decision D6 in Kinetic's one-person testing
+  spec):** stall and frozen-position stops, B and BACK stops, A to confirm, and Driver Hub prompts inside Kinetic's own
+  test OpModes. Queen Bee never wraps or copies them; until then a printed checklist covers those OpModes
+  (`docs/beta/LIBRARY-OPMODE-SAFETY.md`).
+
+**BUILD (Queen Bee's own code; the request to Kinetic stays open where one exists):**
+- Everything game- or robot-specific: shot physics, the planner, HIVE and FLOWER models, the superstructure, the
+  clearance map, the sim's game model, Robot Check, and the drive team booklet.
+- The camera chain and tag solve for the turret camera (G5), and the wall and contact layer (drawn with G10).
+- `KineticToPedro`, which hands Kinetic paths to Pedro (G3), and partner lanes with time windows (G31).
+- The flywheel speed observer (G32), turret page tuning (G7), and a competition-safe auto picker (G13).
+- The input log and replay (G11), tunable changes at a loop boundary (G23, G24), and loop section timers (G19).
+- A planner view (G12), pose uncertainty (G38), tag maps per HIVE tilt (G39), the vision gate (G34), and the path
+  trail (G35).
+- `BetaPrompts` (G42): one stop-and-confirm class for every Queen Bee OpMode that moves hardware outside a match. A
+  confirms; X, B, and BACK always stop; any other button stops unless the OpMode declares it. `BetaGuard` adds a 0.6
+  power clamp for beta tests. No Kinetic plan covers a team's own OpModes, so this is BUILD, not WAIT.
+
+**Not available:** a stream from the front webcam in the app (Kinetic's stream bridge is held).
+
+**Queen Bee is Kinetic's beta robot.** It runs all 60 KB tests in `BETA-TESTS.md` order (tier A hub only, B on
+blocks, C on the floor, D on a field; a few wait for blocked Kinetic work), never on the StarterBot, and never during
+a match. Anything that moves runs on
+blocks unless it needs the floor, with you present. The Kinetic session never drives the Driver Station. Motion
+clicks on Kinetic pages are made only by you, or by the coding session with you present, and the Kinetic session is
+told first (`BETA-TESTS.md` 1.2 rule 5).
+
+## 4. Build milestones
+
+M0 to M8 run on the desktop (no Queen Bee app on the team hub); M2 uses a separate test app on the StarterBot if you
+allow it (A10). Each milestone ends with passing tests and a release tag (`ARCHITECTURE.md` 22, `TEST-PLAN.md` 12).
+
+| # | Milestone | Done when these pass |
+|---|---|---|
+| M0 | Re-layout and pin: template refresh, library copy, kept skeleton code, generated config and ports, CI | The kept skeleton tests; `ArchitectureTest`; `KineticManifestTest` (copy matches the pin); `MatchOpModeCompetitionTest`; `emit.py --check`; `QbConfigInvariantsTest`; the guard job |
+| M1 | IO seam and the four worlds; Pedro on the desktop JVM (spike) | The sim drives a square under Pedro; `ReplayParityTest` bit for bit; `InputsRoundTripTest`; `TxBudgetTest`; `ZeroAllocTest`; `UpdateOrderTest`; `DeterminismTest`; spike verdict recorded |
+| M2 | FieldLab: measure the hub, field, and sensors on the StarterBot | FL-00 to FL-03 and FL-15; `data/fieldlab.json` filled; `CpuBudgetTest` with the measured CPU factor |
+| M3 | Localization feeding Kinetic's estimator | A test for every gate and reason; sim runs with camera dropouts, a blocked wall laser, and Pinpoint slip and loss stay within error bands |
+| M4 | Shot model, solver, and fire gate | Closed-form and drag tests; two solvers agree within 1 cm; every fire reason; solver budget; team measurement procedures written |
+| M5 | Superstructure and TeleOp | Interlock and clearance fuzz tests; gate and turret recovery tests; Expansion Hub loss in the sim; `BindingsTest`; a sim TeleOp match scores |
+| M6 | Mode 2 routes and the command layer | Every route LEAVEs and PARKs in the sim on both alliances; `KineticToPedroTest`; `CommandTickAllocTest` |
+| M7 | Mode 1 planner | Planner determinism; late and failed plan fallback; Monte Carlo table, Mode 1 vs Mode 2 |
+| M8 | Kinetic views, Robot Check, booklet, beta hooks | `RobotPointsTest`; booklet golden files; `BetaPromptsTest`; `BetaGuardTest`; `CompetitionParityTest`; 20-seed match regression |
+| M9 | Queen Bee bring-up on its own hub | Gates D0 to D6 (desktop green, hub data, config, static Robot Check, on blocks, first drive, drive tuning); `QbHubBenchmark` meets the loop targets; `measured.json` replaces the estimates; the first robot logs replay bit for bit; KB results recorded. After M9: shot gates S1 to S3, AUTO gates A1 and A2, and event gate E1 (`TEST-PLAN.md` 11) |
+
+## 5. Measure these first
+
+Items 1 to 8 need no Queen Bee robot (FieldLab or the bench); items 9 to 12 wait for Queen Bee's bench. Anything that
+moves runs on blocks with you present.
+
+1. **Balls:** mass, diameter, and roundness of 20 POLLEN and 20 NECTAR per lot; squish and bounce. Every drag and
+   launch number depends on them.
+2. **Hub costs (FL-01):** time per bulk read, I2C read, and write; whether the front REV 2m blocks; one Expansion Hub
+   probe with its cable pulled; one failed I2C read per device.
+3. **Loop and GC (FL-02):** a 10-minute loop histogram under load, GC pauses, and the first 2 s after START.
+4. **CPU speed (FL-03):** the hub-to-laptop factor (assumed 8) and the Kinetic pathfinder's time per call.
+5. **Field (FL-04):** wall top height (295.76 mm in the official model), field size, HIVE positions, and whether the
+   FLOWER base plate rests on the tile.
+6. **SD card (FL-15):** the longest log-write stall.
+7. **Limelight (FL-09, FL-10):** latency, frame rate, and the HIVE tag poses per tilt state.
+8. **Servo delay:** command to motion at the 50 Hz frame, and whether the servos take a shorter frame.
+9. **Bench, ratios:** turret and lift encoder counts, the flywheel belt ratio and spin-down, turret top speed.
+10. **Bench, flywheel speed error:** steady and right after a shot (assumed 1.0% until measured).
+11. **Bench, sensors:** how many balls the S1 color sensor leaves UNKNOWN at full speed; the Limelight mount
+    calibration (tilt, height, and yaw; it checks the fixed 100 mm offset but does not replace it).
+12. **Bench, hood:** angle accuracy against its feedback.
+
+## 6. Open decisions for you
+
+Each has a recommended default, and the design runs on the default until you answer. IDs match the other files
+(`ARCHITECTURE.md` 24 and each spec's open list).
+
+### 6.1 Already answered by you (no action needed)
+
+Tell me if you want to change any of these.
+
+| # | Your decision | How the design applies it |
+|---|---|---|
+| A7 | Limelight offset: a fixed 100 mm code constant (your decision 8b, 2026-12-11) | 100 mm stays. The CAD's 95.0 mm to the lens is shown only as a note, and the mount calibration fits the other mount values. If it disagrees with 100 mm, you see a warning; the constant changes only if you say so |
+| G1 | Commit author email: keep your Gmail (your decision, 2026-12-02) | Kept. The author check only reports while the repo is private. Before any public release you decide again (section 7), because a public history cannot be cleaned |
+| A12, A27 | No fix, no shot (your decision 13) | Applies to the preset hand shot and to every level of the scoring fallback ladder |
+| L1 | Wall readings gated at about +/-30 mm (2026-12-11) | Kept. The escape for a steady reading outside the gate is built but off |
+| L3 | Integrate Kinetic features instead of building our own (your Kinetic roadmap rule) | Kinetic's estimator is the fusion; Queen Bee's own filter is dropped |
+| A8 | Tip-over caps in the code: 0.328 g lift down, 0.284 g lift up (2026-12-11) | AUTO uses the same caps; recheck once the mass settles, as you asked |
+| D11 | Gamepad 2 target picker on, with both exceptions (2026-12-12) | Built (`PORT-MAP.md` 6.2.6); only the two step controls are open (6.2 below) |
+| P5 | Mode 2 fires all 4 pre-loads first | Applied |
+| Repo | Private GitHub repo, kept ready to go public (2026-12-12) | Applied everywhere |
+
+### 6.2 Needed before the code is written (M0 to M8)
+
+| # | Question | Default | Why |
+|---|---|---|---|
+| A1 | May ported StarterBot code be used under MIT in this repo, and published if it goes public? | Yes in the private repo; nothing ported is published until you say yes | The routes and controls are ported at your request; publishing needs the team's OK |
+| A2 | Hold-fire button in AUTO_SCORE: LS press hold or D-pad left hold? | D-pad left hold | An LS press can happen by accident during a hard stick push |
+| A3, P3 | Choose the TeleOp mode in INIT with a 1 s hold (Y AUTO_SCORE, X AIM_ASSIST, LB MANUAL)? | Yes | Holds, not toggles; A, B, and Menu stay free |
+| A11, P1 | LT as a nearest-element assist (FLOWER, GARDEN corner, LOADING ZONE), not FLOWER only? | FLOWER only until you answer; recommended yes | One trigger does the nearest job, and the Driver Station shows the pick live |
+| D11 | Which two free gamepad 2 controls step the target picker? | LB = previous, D-pad right = next | Both are free on gamepad 2 and used by no hold |
+| P2 | Switch to MANUAL in a match with an RS 1 s hold, and back? | Yes | A lost camera or Pinpoint should not need an OpMode restart |
+| P4 | MANUAL copies the StarterBot layout (RT fires, D-pad steps presets)? | Yes | The drivers already know it |
+| P6, U4 | Keep M2-32 (two tips) and the shovel tail on M2-12 in the Mode 2 list? | Yes | Both run their FLOWER part only once the FLOWER pull is enabled (F1) |
+| P7 | Keep a separate backup "QB Manual TeleOp" OpMode? | Yes | It costs one class |
+| P8, U3 | Partner presets P0 to P5 stay generic; partner numbers only in the printed booklet? | Yes | The repo stays generic and ready to go public |
+| P9 | Menu stays a press toggle (field or robot-centric), an exception to holds, not toggles? | Yes | Same as the StarterBot; the picker's select press is the only other exception |
+| U1 | May the TeleOp FLOWER pull finish its drain (about 2.5 s) after LT is released, B to abort? | No: releasing LT stops the pull and holds the blade | Your holds-not-toggles rule: letting go must stop motion |
+| U2 | Park by itself at the latest park time? | No: cue the driver only | The driver stays in control |
+| U5 | Pause the volley after a likely HIVE tip: on in AUTO, off in TeleOp? | Yes | In AUTO a wrong count costs the plan; in TeleOp the driver sees the tip |
+| F1 | Keep the FLOWER pull off until the G418 Q&A answer and the shovel bench test both pass? | Yes (off) | A rule or bench failure then costs only the routes' FLOWER tails |
+| S4 | May the FLOWER lob hold the hood on its 80 deg hard stop (the one exception to the 79 deg soft limit)? | Yes, but the lob stays off | A hard stop is the most repeatable hood angle |
+| A5 | Re-home the turret after START when its zero is lost and cannot be repaired without motion? | Off: no turret shots, amber LED | Nothing moves unexpectedly; the no-motion repair is always on |
+| A9 | With no Pinpoint at INIT, should AUTO run a timed LEAVE? | No motion | A drive with no position can hit a partner |
+| A13 | Match builds turn competition mode on in INIT; AUTO's stop never turns it off; the event checklist needs the Driver Station flag file? | Yes | Required by R704, including the AUTO-to-TeleOp change |
+| L2 | Reset the Pinpoint at the INIT confirm (the 1 s hold) instead of at PLAY? | Yes [VERIFY] | The robot is placed and still then, and AUTO loses no time at PLAY |
+| CG2 | Lift soft limits: 2 to 148 mm or 0 to 146 mm? | 2 to 148 mm | Both ends stay off the hard stops |
+| J1 | Use the hub's free over-current flag to help find jams (`ARCHITECTURE.md` 5.7)? | No: encoder speed only | No current reads in matches; revisit if the bench shows missed jams |
+| CG3 | `measured.json` names who measured by initials or team role only? | Yes | The team has minors, and the repo is kept ready to go public |
+| CG4 | May the CAD workflow write `cad/out/code_export.json`? | Yes | It removes most hand-copied values and gives the real clearance map |
+| CG5 | Only you set `cad_approved`; should it also name the CAD stage? | Yes, name the stage | A later CAD change then visibly needs a new OK |
+
+### 6.3 Needed before Queen Bee's hub, bench, and beta tests (M2, M9)
+
+| # | Question | Default | Why |
+|---|---|---|---|
+| A10 | You allowed robot-agnostic field tests on the StarterBot. May they run as a separate FieldLab app on its hub between events (team app reinstalled and checked after), with FieldLab's shared math counted as robot-agnostic? | Yes; never on or the day before an event | The hub and field numbers set every loop budget |
+| S1 | Count StarterBot shots filmed at 240 fps as a robot-agnostic ball test (drag and spin)? | Yes | Fits your rule for robot-agnostic tests |
+| S2 | Keep shot videos out of the repo and commit only the point tables? | Yes | Size and students' faces |
+| S3 | Bench the 16T against the 18T roller pulley for launch spread? | Yes | A part swap, no CAD change |
+| A4 | Drive both turret servos from one signal Y cable (saves a write per loop)? | No change until the wiring plan is checked | Needed only if FieldLab shows the slow hub case |
+| A6 | Gate: keep the timed crank with S2 re-phase, or a servo with feedback? | Keep the timed crank | No new part; the feedback servo is the fallback if the bench shows slips |
+| A14 | If the front REV 2m blocks the loop (FL-01), swap it for an analog laser? | Yes | A blocking read breaks the loop budget |
+| DOCK | Should the shovel's docking stop center on the FLOWER (a CAD choice)? | Yes, if it fits | Then the dock fixes both axes of the position, not one |
+| CH | Safe way to test a Control Hub reset on blocks | The bench log's scripted reset; cycling servo power only with you there | No live power cut without you |
+| K1 | Run tier A KB tests on Queen Bee's own hub before the robot is built? | Yes; the motion steps of KB-11 and KB-48 wait for mechanisms, on blocks with you | Finds Kinetic problems early with nothing moving |
+| K2 | No KB test ever runs on the StarterBot or in FieldLab? | Yes | Keeps the team robot out of beta testing |
+| K3 | KB-26 burst test: may one ball be fed by hand, into a net? | Only with your hand at the Driver Hub stop and safety glasses on | A walk-up start needs a reachable stop |
+| K4 | May the flywheel alone run above `BetaGuard`'s 0.6 clamp in KB-58 and KB-59, into a net or a CELL with the path clear? | No: those shots stay inside about 120 in | The clamp is the beta-test safety limit |
+
+### 6.4 Later (publishing and targets)
+
+| # | Question | Default | Why |
+|---|---|---|---|
+| R1 | May Queen Bee's robot model file (its own CAD, no field CAD) be committed, and published if the repo goes public? | Yes, if it holds no field CAD | It drives the Kinetic 3D view |
+| R2 | May the notes and old proposals (`notes-*.md`, `arch-*.md`) be published if the repo goes public? | No until you say yes | They are history, not needed to build |
+| TGT | Shot and AUTO pass marks (80% still, 70% moving, and so on) are estimates. Set your own once real hit rates exist? | Use the estimates until then | Targets should come from real data |
+
+## 7. Before the repo is ever made public (the go-public checklist)
+
+The repo is private now. These steps come first, because a public history cannot be cleaned (`ARCHITECTURE.md` 3.1):
+
+1. **Author addresses (G1).** Your rule keeps your Gmail as the commit author. `check_authors.py` lists every commit
+   address; you decide then whether to make the repo public with them or rewrite the history first.
+2. **Repo setup.** `tools/setup-repo` sets this repo's `user.email` to the address you chose and installs the pre-push
+   hook.
+3. **Guards.** `check_public.py` passes in the pre-push hook and CI (no field CAD, no email address, no local paths),
+   and `check_authors.py` changes from a report to a hard gate, in CI and in the pre-push hook.
+4. **Your answers.** A1 (ported StarterBot code), R1 (robot model file), and R2 (notes and old proposals).
+
+## 8. Files in this folder
 
 | File | What it holds |
 |---|---|
-| `ARCHITECTURE.md` | The single plan: loop, threads, IO, faults, localization and shot summaries, mechanisms, autos, Kinetic map, logging, tuning order, sim, milestones, open decisions, the merge ledger (25) |
+| `ARCHITECTURE.md` | The single plan: loop, threads, IO, faults, mechanisms, autos, Kinetic map, logging, tuning order, sim, milestones (22), open decisions (24), and the change ledger (25) |
 | `SHOT-PHYSICS.md` | Ball flight, launch model, lookup table, real-time solver, fire gate, trims, calibration |
-| `LOCALIZATION.md` | Odometry, the Kinetic estimator, tags, wall sensors, contacts, faults |
+| `LOCALIZATION.md` | Odometry, the Kinetic estimator, tags, wall lasers, contacts, faults |
 | `AUTO-PLANNER.md` | Mode 1 planner, Mode 2 routes, partner model, live path planning |
 | `PORT-MAP.md` | What happens to each StarterBot class; controls and bindings |
-| `CONFIG-GEN.md` | How robot numbers flow from CAD to `QbConfig` |
-| `KINETIC-PLAN.md` | How Queen Bee uses Kinetic; the reconciliation table (0.1); beta tests |
+| `CONFIG-GEN.md` | How robot numbers flow from the CAD to `QbConfig` |
+| `KINETIC-PLAN.md` | How Queen Bee uses Kinetic (0.1 is the tag table) and the beta tests |
 | `TEST-PLAN.md` | Every test, budget, the sim, FieldLab, CI, and the acceptance gates |
-| `kinetic-requests.md` | Generic requests to Kinetic (G1 to G32, bugs, questions K1 to K8) |
+| `kinetic-requests.md` | Generic requests, bugs, ideas, questions, and field tests for Kinetic |
 | `notes-*.md`, `arch-*.md` | Source notes and the three earlier proposals (history) |
-
-## 2. Questions for the user
-
-Each has a recommended default. The design runs on the default until the user answers. Where the user already
-decided, that decision is the default and the question only asks whether to change it.
-
-| # | Question | Default until answered |
-|---|---|---|
-| **G1** | **Commit email for the public repo.** Your saved commit style keeps your Gmail as the author, but the public-repo rule forbids your email, and a push cannot be undone. Use the GitHub noreply address for this repo? | Yes (noreply); nothing is pushed until you answer |
-| A1 | Publish ported StarterBot code under MIT in the public repo? | Yes; until answered, nothing ported is pushed |
-| A2 | Hold-fire button in AUTO_SCORE: LS press hold or D-pad left hold? | D-pad left hold |
-| A3 | Pick the TeleOp mode in INIT with a 1 s hold (Y, X, LB)? | Yes |
-| A4 | Drive both turret servos from one signal Y cable (saves a write per loop)? | No change until the wiring plan is checked [VERIFY] |
-| A5 | Turret re-home after START when the zero is lost and cannot be repaired without motion? | OFF (no turret shots, amber LED); the no-motion repair is always on |
-| A6 | Gate: keep the timed crank with S2 re-phase, or a servo with feedback? | Keep the timed crank |
-| A7 | Limelight offset: the code uses your 100 mm; the CAD says 95.0 mm to the lens. Switch to the measured value once the mount calibration runs? | 100 mm in code; 95.0 shown as a conflict until measured |
-| A8 | Relax the acceleration caps in AUTO? | No: AUTO uses the TeleOp caps |
-| A9 | With no Pinpoint at INIT, should AUTO run a timed LEAVE? | No motion until answered |
-| A10 | FieldLab on the StarterBot hub between events, robot-agnostic tests only? | Yes; never on or the day before an event |
-| A11 | LT as a nearest-element assist (FLOWER, GARDEN corner, LOADING ZONE) instead of FLOWER only? | FLOWER only until answered (recommended: yes) |
-| A12 | Your rule is "no fix, no shot", for the hand shot too. Should the preset hand shot ever be exempt, with a "no fix" warning? | No: no fix, no shot |
-| A13 | Match builds turn Kinetic competition mode on in INIT; AUTO's stop never turns it off (only TeleOp's stop or a pit OpMode); the event checklist also needs the Driver Station flag file. OK? | Yes |
-| A14 | If the front REV 2m blocks the loop (FL-01), swap it for an analog laser? | Yes |
-| P2 to P9 | Controls: RS 1 s switch to MANUAL, MANUAL like the StarterBot layout, route M2-32 (two tips with the shovel), a backup MANUAL OpMode, generic partner presets, Menu stays a toggle (`PORT-MAP.md` 16). P5 is settled: Mode 2 fires all 4 pre-loads | Yes to each |
-| U1 | **Proposed exception to "holds, not toggles":** may the TeleOp FLOWER pull finish its drain and retract (about 2.5 s) after LT is let go, B to abort? | No: releasing LT stops the pull and holds the blade |
-| U2 | Park by itself at the latest park time? | No: cue the driver only |
-| U3 | Partner presets P0 to P5, routes M2-30 and M2-31 generic, partner numbers only in the printed booklet? | Yes |
-| U4 | Mode 2 route list, with the new shovel tail on M2-12? | Yes (the tail runs only once the FLOWER pull is enabled) |
-| U5 | Pause the volley after a likely tip: ON in AUTO, OFF in TeleOp? | Yes |
-| F1 | Keep the FLOWER pull (`FLOWER_PULL_ENABLED`) off until the G418 Q&A answer and the shovel bench test both pass? Routes M2-32, M2-12, M2-30, and M2-31 then park without their FLOWER tail | Yes (off) |
-| L1 | Your wall gate is +/-30 mm. Add an escape for a steady reading outside it? | No: keep +/-30 mm (the escape is built but off) |
-| L2 | Reset the Pinpoint at the INIT confirm instead of at PLAY? | Yes [VERIFY with the user] |
-| L3 | Keep Queen Bee's own fusion filter instead of Kinetic's estimator? | No: the final Kinetic roadmap says use Kinetic's (INTEGRATE) |
-| S1 | Count StarterBot shots filmed at 240 fps as a robot-agnostic ball test (drag and spin)? | Yes |
-| S2 | Keep shot videos off the public repo (size, faces); commit only the point tables? | Yes |
-| S3 | Bench the 16T against the 18T roller pulley for launch spread? | Yes (a part swap, no CAD change) |
-| S4 | May the FLOWER lob hold the hood against its 80 deg hard stop (the one exception to the 79 deg soft limit)? | Yes, but the lob stays off anyway |
-| K1 | Run tier A (hub only) Kinetic beta tests on Queen Bee's own hub before the robot is built? | Yes; nothing moves |
-| K2 | Kinetic beta tests never run on the StarterBot or in FieldLab? | Yes |
-| K3 | KB-26 burst test: may one ball be fed by hand, into a net? | Only with the user at the stop button and safety glasses on |
-| R1 | May Queen Bee's robot model file (its own CAD, no field CAD) be public? | Yes, if it holds no field CAD |
-| R2 | May the scrubbed notes and old proposals (`notes-*.md`, `arch-*.md`) be public? | Keep them out of the public repo until the user says yes |
-
-## 3. Measure these first
-
-In this order. Items 1 to 8 need no Queen Bee robot; items 9 to 12 wait for Queen Bee's bench. Every run that moves
-anything is on blocks with the user present.
-
-1. **Balls (P1, P2):** mass, diameter, and roundness of 20 POLLEN and 20 NECTAR from each lot; squish and bounce.
-   Every drag and launch number depends on them.
-2. **FL-01 hub costs:** time per bulk read, I2C read, and write; how long the front REV 2m read blocks; **how long one
-   Expansion Hub probe takes** with the RS-485 cable pulled (this sets the probe cap `EH_PROBE_MAX_MS`); and **how long
-   one failed I2C read takes** with the Pinpoint, S1, and the wall laser unplugged one at a time.
-3. **FL-02 loop and GC:** a 10-minute loop histogram with a busy mix, GC pauses (also with Pedro following a path and
-   with a worker pathfinder call), the worker thread's priority and CPU group, and **the first 2 s after START** with
-   and without the INIT warm-up.
-4. **FL-03 CPU speed:** the hub-to-laptop factor F (loop budgets assume 8 [est], the planner 10) and the Kinetic
-   pathfinder's time per call on a field-size grid (it decides which uses may plan live on the worker).
-5. **FL-04 field:** wall height (295.8 mm or 290.5 mm), glass-to-glass size, and the HIVE positions.
-6. **FL-15 SD card:** the longest log-write stall, which sizes the log ring.
-7. **FL-09 and FL-10 Limelight:** latency, frame rate, and HIVE tag poses per tilt state.
-8. **P4c servo PWM frame:** the delay from a servo command to motion (0 to 20 ms at the default 50 Hz frame), and
-   whether the goBILDA and Axon servos take a shorter frame [VERIFY]; it is most of the release-timing spread.
-9. **Queen Bee bench, encoders and ratios:** Through Bore counts per turret turn (22,528 [VERIFY]), lift counts per mm
-   (4.81 [VERIFY]), the flywheel belt ratio (16:24 in CAD vs 1:1 in the spec) and its spin-down inertia, and the
-   turret's top speed (about 300 deg/s [est]) for the feedforward clamp.
-10. **P4b flywheel observer error:** the wheel-speed estimate's real error, steady and right after a shot. Until it is
-    measured the solver assumes 1.0%, which makes the fire gate cautious.
-11. **Queen Bee bench, sensors:** the S1 color sensor's integration time and how many balls stay UNKNOWN at full
-    indexer speed and at `TYPE_SPEED`; the Limelight mount (code 100 mm vs CAD 95.0 mm) by the mount calibration.
-12. **Queen Bee bench, hood:** hood angle accuracy against its feedback. The FLOWER lob would need a launch spread
-    under about 15 mm (hood about 0.3 deg) even with the backstop catch; if the hood cannot hold that, the lob stays
-    off.

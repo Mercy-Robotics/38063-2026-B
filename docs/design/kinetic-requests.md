@@ -1,8 +1,11 @@
 # Requests to Kinetic from a robot team using the pre-release library
 
-Status: OPEN LIST, updated 2026-12-11 after Kinetic's FINAL integration guide, roadmap, and beta-test list (pin
-`lib/qb-prerelease` at 7128e3c, library tree 7eaa9c5). For the Kinetic Dashboard session. Answers go in the Kinetic
-session's own reply file. The "Status" section below records what the final files already answered.
+Status: OPEN LIST, updated 2026-12-11 after Kinetic's FINAL integration guide, roadmap, and beta-test list (the
+pre-release library commit 7128e3c, library tree 7eaa9c5), and again on 2026-12-12 after Kinetic's one-person testing
+spec (`SOLO-TESTING-SPEC.md`), Kinetic's triage of the simulator report (`SIM-TAKEAWAYS-TRIAGE.md`), and two
+research reports (simulators, championship code); G38 to G42 were added in a second 2026-12-12 pass. For the Kinetic Dashboard session. Answers go in the Kinetic
+session's own reply file (`REQUESTS.md`, as `INTEGRATION.md` 6 says). The "Status" section below records what the
+final files already answered. Ids are stable: nothing is renumbered, and closed or withdrawn ids stay listed.
 
 ## How to read this list
 
@@ -26,15 +29,15 @@ session's own reply file. The "Status" section below records what the final file
 
 | Id | Request | Priority |
 |---|---|---|
-| G1 | Public desktop host so a team's own sim shows live in the app | P2 |
+| G1 | Public desktop host so a team's own sim shows live in the app (with a truth-pose role) | P2 |
 | G2 | Robot-published shot prediction for the 2D and 3D views, and POIs that move with a component | P2 |
 | G3 | External follower for KineticAuto, and `followPath(KineticPath)` | P2 |
-| G4 | A release that includes inputs publishing and robot POIs | P3 |
+| G4 | A release that includes inputs publishing and robot POIs | Answered |
 | G5 | Moving camera: a robot-to-camera pose per frame | P2 |
-| G6 | Two game pieces in the shooter tools | P2 |
+| G6 | Two game pieces in the shooter tools (the app parts; per-element launch counts already exist) | P2 |
 | G7 | Position mechanism on continuous servos with an encoder on another device's port | P2 |
 | G8 | Indexer mechanism type | P3 |
-| G9 | A public pose call with a role (team-made fused pose) | P2 |
+| G9 | A public pose call with a role (team-made fused pose) | P3 |
 | G10 | Range sensors on the Field widget | P2 |
 | G11 | On-robot log in competition mode, listed by the Logs page afterward | P3 |
 | G12 | Planner candidates view | P3 |
@@ -50,50 +53,86 @@ session's own reply file. The "Status" section below records what the final file
 | G22 | Thread-safety statement for the planning classes | P1 |
 | G23 | Tunable changes applied at a loop boundary, with a sequence number | P2 |
 | G24 | Config hash on saved tuning | P2 |
-| G25 | Public tuning override count and snapshot | P2 |
-| G26 | Safety preamble for library OpModes that move hardware | P1 |
+| G25 | Public tuning override count and snapshot | P2 (WAIT: settings snapshot in 1.10.0) |
+| G26 | Safety guards for library OpModes that move hardware | P1 (WAIT: one-person testing Phase C; only the team-set power cap stays open) |
 | G27 | Pure parse of `robot3d.json` for desktop tests | P3 |
 | G28 | Allocation-free pose publishing | P3 |
-| G29 | Library build id and a copy manifest | P2 |
+| G29 | Library build id and a copy manifest | Answered |
 | G30 | Goal velocity input for position controllers that track a moving target | P2 |
 | G31 | Partner and dynamic obstacles, with time windows, in the pathfinder | P2 |
-| G32 | Model-based flywheel speed estimate for low-count encoders | P3 |
+| G32 | Model-based flywheel speed estimate for low-count encoders (and a settle test in Measure) | P3 |
+| G33 | Configurable `dt` cap and a long-gap event in mechanism controllers | P3 |
+| G34 | Statistical gate, duplicate-frame guard, and innovation output in the pose estimator | P2 |
+| G35 | Actual-versus-reference path trail with along-track and cross-track error | P2 |
+| G36 | Follower tuning constants tracked by follower version (the heading constant) | P1 (a wrong suggested gain) |
+| G37 | Motor-curve acceleration limits in the trajectory generator | P3 |
+| G38 | A published pose with its uncertainty, drawn as an ellipse | P2 |
+| G39 | Tag layouts that change at run time | P3 |
+| G40 | A read of the correction the pose estimator absorbed, with a "found none" flag | P3 |
+| G41 | Several named control maps shown for one OpMode | P3 |
+| G42 | A test guard for a team's own OpModes that move hardware outside a match | P1 |
 | B1 | Choosers return defaults in competition mode, so the template's auto picks the first auto and the default alliance | P1 |
-| B2 | The version string cannot tell library copies apart | P2 |
+| B2 | The version string cannot tell library copies apart | Answered (by design) |
 | B3 | Template commit message names a different commit than the copy | P3 |
 | B4 | Docs cite an older Team Update | P3 |
 | B5 | `Kinetic.pose` allocates on every call | P3 |
 | B6 | `TunableListener` thread not documented; two Javadocs disagree | P3 |
+| B7 | The beta-test list's tier A header says "nothing moves", but two tier A tests command motors and servos | P2 |
 | F1 to F16 | Patterns from FRC practice | P3 |
-| K1 to K8 | Questions | |
-| T1 to T10 | Field tests the team can run for Kinetic | |
+| K1 to K8 | Questions (K1, K2, and K5 answered; K7 withdrawn) | |
+| T1 to T12 | Field tests the team can run for Kinetic | |
 
-## Status after the final Kinetic files (2026-12-11)
+## Status after the final Kinetic files (2026-12-11, rechecked 2026-12-12)
 
 What the team does now for each request. "Built by the team" means the roadmap plans no Kinetic item, so the team
-keeps its own code and the request stays open.
+keeps its own code and the request stays open. Sources: `INTEGRATION.md` (IG), `ROADMAP.md` (RM), `BETA-TESTS.md`
+(BT), and `SOLO-TESTING-SPEC.md` (SOLO), all in Kinetic's handoff folder.
 
 | Id | Answer from the final files | What the team does |
 |---|---|---|
-| G1 | A public host is planned as an example host in 1.10.0; running a team's own OpModes in Kinetic's sim is not planned | Uses the internal `KineticCore` SPI from one desktop-only class, marked Moving, re-checked at every pin |
-| G2 | The 3D view draws a game-piece `[x, y, z, ...]` array in inches in 1.9.0 | Publishes that array; the curve topic stays open |
-| G3, G17, G18 | No converter planned; the Pedro adapter only publishes | Built by the team |
-| G4 | The pin has inputs publishing and robot POIs | Answered |
-| G5 | The camera-pose helper is held | Built by the team |
-| G6, G20 | Shot analytics in 1.10.0 | Built by the team until then; uses Kinetic's if they cover it |
-| G7 | TURRET control with `continuous()` exists; page tuning for continuous servos is not planned | Uses the control with soft limits, not `continuous()` (the turret has hard stops and a cable wrap); builds its own tuning OpMode |
-| G8 to G13, G19, G23, G24, G26 to G28, G30 | Not planned | Built by the team; requests stay open |
-| G15 | Mechanism testkit (`KineticSimHardware`) in 1.10.0 | Waits for it for mechanisms; builds drive and ball plants |
-| G21 | Live pathfinding is supported; grid reuse is not planned | Calls it once per request, never per loop; request stays open |
-| G22 | Put and topic calls are thread-safe; planning classes are safe with one instance per thread | Proves it with a two-thread JUnit test, then plans on a worker |
-| G25 | Settings snapshot in 1.10.0 | Waits for it |
-| G29 | Copy command and tree hash, with a `copyMatchesPin()` JUnit pattern | Answered (the team uses `kinetic.pin`) |
-| G31, G32 | New in this update | Built by the team |
-| K1, K5 | Answered by the integration guide (copy command) and the roadmap (releases) | Closed |
+| G1 | Running a team's own OpModes in Kinetic's sim is not planned for FTC (IG 3(a)); an "other-simulator host" spike is planned for 1.10.0 (W21, m3-spike), and the step plan (an example host class) and the schedule (a docs note only) disagree (RM 3, Simulator) | Uses the internal `KineticCore` SPI from one desktop-only class, marked Moving, re-checked at every pin; request stays open |
+| G2 | The 3D view draws game pieces from a `[x, y, z, ...]` array in inches in 1.9.0 (W23 r3-types; RM 4 item 16); RM 4 item 16 itself asks for a generic "3D trajectory" topic or role; IG 5 sketches a `ballPath` object type | Publishes that array; the curve topic and the moving POI stay open |
+| G3, G17, G18 | No converter planned; the Pedro adapter only publishes (IG 3(d), RM 4 item 2); IG 5's own gap idea is `KineticDrivetrains.pedro(Object follower)`, which would answer this request | Built by the team |
+| G4 | The pin has inputs publishing (ships 1.10.0) and robot POIs (ships 1.9.0) (IG 1.5) | Answered |
+| G5 | The camera-pose helper is held (RM 3, Drive and localization) | Built by the team |
+| G6, G20 | Shot analytics and heat map planned for 1.10.0 (RM 3, Shooter). The pinned `launchCount` role already takes `meta.element`, so per-piece launch counts need nothing new | Publishes one launch count per piece; builds the rest until then; uses Kinetic's if they cover it |
+| G7 | TURRET control with `continuous()` exists; the wizard assumes a motor (IG 5); page tuning for continuous servos is not planned | Uses the control with soft limits, not `continuous()` (the turret has hard stops and a cable wrap); builds its own tuning OpMode |
+| G8 to G13, G19, G23, G24, G28, G30 | Not planned | Built by the team; requests stay open |
+| G9 | Not needed by this team any more: the pose estimator's own `send()` publishes the fused pose with its role (IG 4.1, Fusion) | Kept open at P3 for teams with their own fusion |
+| G15 | Mechanism testkit (`KineticSimHardware`) in 1.10.0 (W21, m3-testkit; RM 4 item 15) | Waits for it for mechanisms; builds drive and ball plants |
+| G21 | Live pathfinding is supported (IG 3(c)); grid reuse is not planned | Calls `KineticPathfinder.find` once per request, never per loop; request stays open |
+| G22 | **Not answered.** The final files cover `put`, `topic`, `group`, and laptop inputs (any thread), builders (one thread per name), and `mechanismControl` (OpMode thread) (RM 4 item 10; IG 4.1); they say nothing about `KineticPathfinder`, `KineticTrajectoryGenerator`, or `KineticCollision` | Proves one instance per thread with its own two-thread JUnit test before it plans on a worker; request stays open |
+| G25 | Settings snapshot planned for 1.10.0 (RM 3, Mechanisms) | Waits for it |
+| G26 | One-person testing Phase C (not built) plans robot-side guards in the library's test OpModes: stall and frozen-localizer stops, B and BACK stops, A to confirm, Driver Hub prompts, a per-trial A gate for full-power tests (SOLO 5); its timing is open (SOLO D6). Competition mode already stops a running test (pinned `KineticCore`) | Waits; a written checklist until then. Only the team-set power cap stays a request |
+| G27 | The 1.9.0 "POI export to code" step (W22 r3-export) may make a plain constants class a test can read (IG 3(b)) | Small JSON reader until then; may close with 1.9.0 |
+| G29 | Copy command and tree hash, with a `copyMatchesPin()` JUnit pattern (IG 2.4, 2.5) | Answered (the team uses `kinetic.pin`) |
+| G31 | Partner and dynamic obstacles not planned (IG 3(c)); IG 5 sketches `KineticAuto.obstacle(id).circle(x, y, r).ttl(s)` or extra keep-outs per call | Built by the team (a keep-out circle added to a copy of the project per re-plan) |
+| G32 to G37 | Not planned in the final files; see Kinetic's triage below for G34, G36, and G37 | Built by the team (G36: checked by hand) |
+| G38 to G42 | New in the second 2026-12-12 pass; nothing in the final files or the one-person spec covers them (Phase C's guards and gamepad feedback are inside Kinetic's own test runner and internal package, so G42 is not covered) | Built by the team; requests stay open |
+| K1, K2, K5 | Answered (IG 2.4 copy command; BT 1.1 which app build; RM 1 and 4 releases) | Closed |
+| K7 | Withdrawn: it asked about the G9 adapter, which the team dropped | Closed |
 
-**Competition mode (R704).** The team's match OpModes call `Kinetic.competitionMode(true)` in `init()` and
-`competitionMode(false)` in `stop()`, relying on the pinned behavior that `false` clears only the code's own request
-and not the Driver Station OpMode's flag file. Please keep that behavior, or say so in the reply if it changes.
+**Kinetic's own triage of the simulator report (2026-12-11, `SIM-TAKEAWAYS-TRIAGE.md`).** These are recommendations
+that wait for the user's plan amendments, not plan items yet, so every request below stays open until a plan item
+names it. The team re-tags its adapter when one does.
+
+| Request | Triage item | Recommendation |
+|---|---|---|
+| G1 (truth role) | K12-01, K12-02 | FOLD the example host facade and sim clock into W21 m3-spike; ADOPT-1.x a `truthPose` role with a dashed true-pose ghost (top six) |
+| G2 (moving POI) | K12-03 | FOLD component parents and POIs that follow a component into W20 r3-comp (1.9.0) |
+| G5 | K12-25 | FOLD `Poi.component`, a capture-time POI lookup, and an optional `cameraPose` role into W20 r3-comp (1.9.0) |
+| G10 | K12-24 | ADOPT-1.x a small `KineticRangeSensor` drawing helper (second tier) |
+| G15 | K12-28 | FOLD duty clamps and a fuse gauge into W21 m3-testkit |
+| G19 | K12-18 | ADOPT-1.x a loop card with p99, overruns, a histogram, GC, and optional stage marks (second tier) |
+| G34 | K12-22 | FOLD innovation, d², and a what-if gate into the app (W24 to W25); a library gate is ADOPT-2.x |
+| G36 | K12-13 | FOLD the heading-constant fix and its display into W20 d3-ff (ranked first; the one-line fix could ship sooner) |
+| G37 | K12-06 | ADOPT-2.x (about 2.1.0) |
+
+**Competition mode (R704).** The team's match OpModes call `Kinetic.competitionMode(true)` in `init()`. The AUTO
+OpMode's `stop()` does not clear it, so the server stays off through the AUTO-to-TeleOp transition; only the TeleOp
+OpMode's `stop()` (the match is over) or a pit OpMode calls `competitionMode(false)`. That relies on the pinned
+behavior that `false` clears only the code's own request and not the Driver Station OpMode's flag file
+(the pinned `Kinetic.competitionMode` Javadoc; IG 1.1 lists only the call). Please keep that behavior, or say so in the reply if it changes.
 
 ---
 
@@ -106,7 +145,11 @@ and not the Driver Station OpMode's flag file. Please keep that behavior, or say
   the Field, graphs, Practice Match (source Simulator), and Replay to work as they do with a robot.
 - **Today:** Kinetic's simulator runs a built-in demo robot. The call that starts a server on a laptop
   (`KineticCore.startOnFirstFree`) and the OpMode control and sim hooks are in `com.kinetic.core`, which Kinetic marks
-  internal.
+  internal (RM 3, Simulator: "Internal (`core` package; may change)").
+- **Status:** an "other-simulator host" spike is planned for 1.10.0 (W21, m3-spike). The step plan writes an example
+  `KineticLaptopHost` class and a README recipe; the schedule calls it "journal and a docs note only" (RM 3 and 4
+  item 14). Triage item K12-01 recommends the example class, marked Moving, with sim-clock binding and OpMode control.
+  The team asks for the class, so that its own host can drop the internal calls.
 - **Proposed API:**
 
 ```java
@@ -117,6 +160,12 @@ host.clock(simClock);                                           // simulated tim
 host.close();
 ```
 
+- **Also (merged here from the simulator research, item 2):** a truth-pose role for sim sessions, so a team sim's
+  true pose draws as a ghost beside the fused pose, with "fused vs true" and "odometry vs true" errors shown only when
+  a sim is connected. Use case: tuning a pose estimator in the sim, where the truth is known. Until a role exists the
+  team publishes `Field/Truth` (the name Kinetic's own sim uses) from its desktop sim only.
+- **Sim message details (merged from the simulator research, item 1):** send sensor values on the fixed sim step, not
+  on a wall-clock timer, and let the sim clock drive every timestamp, so Replay of a sim run matches sim time.
 - **Temporary adapter:** the sim writes one WPILOG file per run (Kinetic metadata on pose entries) and the team opens it
   with Open file and Replay.
 
@@ -141,8 +190,14 @@ Kinetic.shot("Shot")
 ```
 
   The Shot session stores the prediction next to the measured result.
+- **Status:** half answered. The 1.9.0 3D view will draw game pieces from a `[x, y, z, ...]` number array in inches
+  (W23 r3-types), so a sampled arc in that array shows in 3D; the roadmap itself suggests a generic "3D trajectory"
+  topic or role for a robot's own curve (RM 4 item 16). The POI that follows a component is triage item K12-03
+  (recommended FOLD into W20 r3-comp).
 - **Temporary adapter:** number topics (`Shot/*`), a 2D ground track with `Kinetic.path`, a landing circle with
-  `Kinetic.field`, and a 180-number array topic holding the 60-point arc, all logged.
+  `Kinetic.field`, and a 180-number array topic holding the 60-point arc in inches (the r3-types shape), all logged.
+- **More use cases (research):** a shot preview in the simulator, drawn from the same array before the shot is taken
+  (simulator report #31); a shot timeline under the field view with the valid band of each shot (championship K5).
 
 ### G3. External follower for KineticAuto, and `followPath(KineticPath)`
 
@@ -164,13 +219,19 @@ KineticAuto.Options.follower(KineticExternalFollower f);       // the runner cal
 KineticCommand KineticAuto.followPath(KineticPath path);       // public, for pathfinder results
 ```
 
+- **Kinetic's own idea:** the integration guide's gap table (IG 5) sketches `KineticDrivetrains.pedro(Object follower)`,
+  a `KineticDrivetrain` that converts paths to the follower's curves by reflection. That shape would answer this
+  request for Pedro teams, as long as event markers fire from the follower's progress.
 - **Temporary adapter:** the team converts each segment (anchor, next control, previous control of the next waypoint,
   next anchor) into the follower's own cubic Bezier, sets heading interpolation from the rotation targets, and fires
-  markers from the follower's progress. G17 and G18 are smaller steps toward the same thing.
+  markers from the follower's progress. It calls `KineticPathfinder.find` for live plans, never
+  `KineticAuto.pathfindTo`, because that one follows with Kinetic's own controller. G17 and G18 are smaller steps
+  toward the same thing.
 
 ### G4. A release that includes inputs publishing and robot POIs
 
-- **Priority:** P3 (the roadmap may already answer it).
+- **Status:** answered. Robot POIs ship in 1.9.0 and inputs publishing in 1.10.0; the pre-release pin has both now
+  (IG 1.5).
 - **Use case:** teams using IO layers (`Kinetic.inputs`) and the 3D page (`KineticRobot.poi`) on a tagged release
   instead of a pre-release branch.
 - **Temporary adapter:** the team pins a pre-release commit.
@@ -188,6 +249,9 @@ Kinetic.vision("Limelight").cameraPose(xIn, yIn, zIn, yawDeg, pitchDeg, rollDeg,
 estimator.addVisionCamera(cameraToTargetPoses..., robotToCameraAtCapture...);   // estimator solves the robot pose
 ```
 
+- **Status:** the camera-pose helper is held (RM 3). Kinetic's triage item K12-25 recommends `Poi.component`, a
+  capture-time POI lookup, and an optional `cameraPose` role for the 3D frustum (FOLD into W20 r3-comp, 1.9.0); the
+  estimator half (`addVisionCamera`) is not in the triage.
 - **Temporary adapter:** the team keeps a short history of turret angle and lift height, computes the camera pose at
   capture time, solves the robot pose itself, and fills `Kinetic.vision(...).robotPose(...)` by hand.
 
@@ -195,9 +259,11 @@ estimator.addVisionCamera(cameraToTargetPoses..., robotToCameraAtCapture...);   
 
 - **Priority:** P2.
 - **Use case:** a game with a 3 in piece and a 4 in piece shot from the same flywheel at different speeds and angles.
-- **Proposed API:** a piece column in the Shot table panel and the Shot session (`pieceA`, `pieceB`, taken from the
-  season pack's element ids), per-element launch counts (`launchCount` with `meta.element`), and per-piece make rates in
-  the session report.
+- **Already there:** per-element launch counts. The pinned `launchCount` role takes `meta.element`, so a robot can
+  publish one launch count per piece today.
+- **Proposed API (the app parts):** a piece column in the Shot table panel and the Shot session (`pieceA`, `pieceB`,
+  taken from the season pack's element ids, filled from the per-element launch count that rose), and per-piece make
+  rates in the session report.
 - **Temporary adapter:** the piece type typed in the session note.
 
 ### G7. Position mechanism on continuous servos with an external encoder
@@ -222,7 +288,9 @@ estimator.addVisionCamera(cameraToTargetPoses..., robotToCameraAtCapture...);   
 
 ### G9. A public pose call with a role
 
-- **Priority:** P2 (small: the internal `FieldPose` already takes a role).
+- **Priority:** P3 (small: the internal `FieldPose` already takes a role). Lowered from P2: the requesting team now
+  feeds `KineticPoseEstimator`, whose `send()` publishes the fused pose with its role (IG 4.1, Fusion), so it no
+  longer needs this. Kept open for teams with their own fusion.
 - **Use case:** a team fuses odometry, 4 distance sensors, and a camera itself and wants its pose drawn as the fused
   trace and compared on the Vision page's Fusion card.
 - **Proposed API:**
@@ -234,8 +302,8 @@ Kinetic.pose("Fused", x, y, h, tagsInView, frame, KineticRoles.FUSED_POSE);
 ```
 
   If both a team pose and a `KineticPoseEstimator` publish `fusedPose`, let the team name the primary one.
-- **Temporary adapter:** `Kinetic.topic("Field/Fused").role(KineticRoles.FUSED_POSE)` with a 3-number array at 10 Hz
-  (not known to draw as the fused trace; see K7).
+- **Temporary adapter:** none now (the estimator publishes the fused pose). The earlier idea,
+  `Kinetic.topic("Field/Fused").role(KineticRoles.FUSED_POSE)` with a 3-number array, was dropped, and K7 with it.
 
 ### G10. Range sensors on the Field widget
 
@@ -248,6 +316,9 @@ Kinetic.pose("Fused", x, y, h, tagsInView, frame, KineticRoles.FUSED_POSE);
 Kinetic.range("Front").mount(xIn, yIn, yawDeg).cone(25).reading(rangeIn).accepted(true).reason("OK").send();
 ```
 
+- **Related:** the integration guide's gap table (IG 5) lists wall-range fusion in the estimator (`addWallRange`) as
+  a gap idea; this request is only the drawing. Kinetic's triage item K12-24 recommends a small `KineticRangeSensor`
+  helper from today's field-drawing calls (ADOPT-1.x, second tier).
 - **Temporary adapter:** number topics per sensor plus `Kinetic.field` line drawings at 5 Hz.
 
 ### G11. On-robot log in competition mode, listed afterward
@@ -255,6 +326,9 @@ Kinetic.range("Front").mount(xIn, yIn, yawDeg).cone(25).reading(rangeIn).accepte
 - **Priority:** P3.
 - **Use case:** review a match's inputs and decisions after the match, when no laptop was connected (local files, no
   network). The Logs page lists the files the next time the laptop connects.
+- **Also (merged from the championship research, item K3):** when an OpMode stops and a laptop is connected in
+  practice, copy the newest robot log to the laptop, file it by date and session, and open it in the viewer.
+- **Status:** an on-robot WPILOG logger is not planned (RM 3, Logs; IG 3(h)).
 - **Temporary adapter:** the team writes its own WPILOG to the SD card and opens it with Open file.
 
 ### G12. Planner candidates view
@@ -266,6 +340,9 @@ Kinetic.range("Front").mount(xIn, yIn, yawDeg).cone(25).reading(rangeIn).accepte
   undecided steps and a short "why" text per step.
 - **Proposed API:** `Kinetic.route("Auto").candidates(String[] names, double[] scores, int count)`, plus an optional
   `String[] why`.
+- **Status:** not planned; Kinetic has no live task selector in 1.x or 2.x (RM 4 item 3). The integration guide's gap
+  idea (IG 5: `KineticCommands.select` and `defer` plus a small task picker publishing `Kinetic/Planner/*`) would carry
+  this view if it is ever planned.
 - **Temporary adapter:** a String[] topic and a double[] topic.
 
 ### G13. Competition-safe auto selection (fixes B1)
@@ -275,6 +352,11 @@ Kinetic.range("Front").mount(xIn, yIn, yawDeg).cone(25).reading(rangeIn).accepte
 - **Proposed API:** a gamepad picker in `KineticAutoOpMode` during INIT (D-pad cycles autos and alliance, shown on the
   Driver Station), used whenever `Kinetic.isCompetitionMode()` is true, plus `Options.defaultAuto(name)` and
   `Options.defaultAlliance(...)` from the team's constants.
+- **Also (merged from the championship research, item K11):** follow-up questions per routine on the gamepad (start
+  delay, a "no camera" switch), an echo line on the Driver Station, and a "placed at the start pose" check from a
+  vision fix.
+- **Status:** `defaultAuto` and `defaultAlliance` are an open follow-up with no owner (RM 3, Paths); no picker is
+  planned.
 - **Temporary adapter:** the team's own gamepad picker calls `KineticAuto.load` and `setAlliance` so the app shows the
   same choice.
 
@@ -288,6 +370,11 @@ Kinetic.range("Front").mount(xIn, yIn, yawDeg).cone(25).reading(rangeIn).accepte
 - **Use case:** a team builds its own match sim and wants Kinetic's motor model, drive plant, flywheel load, elevator,
   encoders, and battery, so tuning in both agrees.
 - **Proposed API:** a `com.kinetic.sim` package (pure Java) shipped with the library, or a separate copyable folder.
+- **Also (merged from the simulator research, items 14 and 28):** a battery model with an exact solve and a measured
+  resistance default, duty clamps, and a fuse gauge, so a sim cannot hide power problems behind a stiff battery.
+- **Status:** the mechanism testkit (`robot/testkit`, `KineticSimHardware`) is planned for 1.10.0 (W21 m3-testkit;
+  RM 4 item 15), and triage item K12-28 recommends folding duty clamps and a fuse gauge into it. A drive plant and
+  game-piece plants are not in the plan.
 - **Temporary adapter:** the team's own small plants.
 
 ### G16. Read, decide, write order in the starter template
@@ -321,6 +408,9 @@ s.begin("Read"); ... s.end("Read");             // allocation-free, p50 and p95 
 Kinetic.transactions(int countThisLoop);         // shown next to loop time
 ```
 
+- **Also (merged from the simulator research, item 18):** p99 and a 1 ms histogram beside p50 and p95, soft overruns
+  (a loop longer than its target) and hard overruns (more than twice it) with the worst section's name, and GC count
+  and time where the platform exposes them. Triage item K12-18 recommends most of this (ADOPT-1.x, second tier).
 - **Temporary adapter:** the team's own timers and counters published as plain topics.
 
 ### G20. Shot session: predicted miss and piece type fields
@@ -330,9 +420,19 @@ Kinetic.transactions(int countThisLoop);         // shown next to loop time
 - **Merged here (was a separate miss-direction request):** when calibrating a model, a team needs short, long, left,
   or right, not only in or out. Each shot result could carry an optional miss direction and a free number (for
   example a predicted miss of 2 in).
+- **Also merged here (from the championship research, items K5 and K6):** a shot timeline (commit, release,
+  predicted arrival, wheel dip) and make-or-miss events from a sensor board on a practice goal, matched to shots by
+  time.
+- **Today (read in the app docs on `main` 4049688, `docs/shooter-vision.md`, Shot session):** each row keeps speed,
+  dip, battery, pose, and match time from fixed roles or names, plus a typed note; "Add a row per launch" adds a row
+  when the launch count rises; the result buttons use the season's words (for example "Bounced out" and "Missed").
+  No column reads an arbitrary robot topic, so a predicted miss or a piece type can only go in the note.
 - **Proposed API:** the Shot session reads `Shot/PredictedMissIn` and `Shot/Piece` (or role-tagged topics) at each shot
   mark and adds them as columns, and the result buttons gain short, long, left, and right.
 - **Temporary adapter:** the robot shows a line the operator copies into the note field.
+- **More use cases (research):** a shot timeline with each shot's valid band (championship K5); results labeled
+  automatically from an external practice-goal sensor matched by time (championship K6); the simulator's shot preview
+  checked against the real result (simulator report #31).
 
 ### G21. Pathfinder with a reusable grid
 
@@ -360,8 +460,11 @@ ws.addTemporaryKeepOut(circleX, circleY, radiusIn);  // for a blocked lane, clea
   belongs on the OpMode thread).
 - **Proposed answer:** a sentence in each class's Javadoc ("safe on any one thread; no shared mutable state; never
   publishes"), and a test.
-- **Answer (final guide):** put and topic calls are thread-safe; the planning classes are safe with one instance per
-  thread. The team checks this with a two-thread JUnit test before its worker plans.
+- **Status: still open.** An earlier version of this list said the final guide answered it; it does not. The final
+  files cover `put`, `topic`, `group`, and laptop inputs (any thread), builders and their `send()` (one thread per
+  name), adapters (one thread per source), and `mechanismControl` (the OpMode thread) (RM 4 item 10, IG 4.1). They
+  say nothing about the planning classes. The team proves "one instance per thread" with its own two-thread JUnit
+  test before it plans on a worker, and asks Kinetic to confirm it in the Javadoc.
 
 ### G23. Tunable changes applied at a loop boundary, with a sequence number
 
@@ -397,23 +500,39 @@ Kinetic.addTunableListener((id, value, seq) -> ...);   // called on the OpMode t
   without running a separate OpMode. Today the count and snapshot are internal
   (`core.tunables().overrideCount()`, `snapshotText()`).
 - **Proposed API:** `Kinetic.tuningOverrideCount()` and `Kinetic.tuningSnapshot()` (works in competition mode).
+- **Status:** WAIT. A settings snapshot is planned for 1.10.0 (RM 3, Mechanisms and tuning); whether it gives team code
+  a count it can read at INIT is not stated, so the request stays open for that part.
 - **Temporary adapter:** the team compares every tunable with its compiled default itself.
 
-### G26. Safety preamble for library OpModes that move hardware
+### G26. Safety guards for library OpModes that move hardware
 
-- **Priority:** P1.
+- **Priority:** P1. **Status: WAIT for one-person testing Phase C.** Kinetic's one-person testing spec (SOLO 5)
+  plans robot-side guards in the library's test OpModes: a stall and frozen-localizer stop in every mode, B and BACK
+  as robot-read stops on either gamepad, A to confirm (and a per-trial A gate for full-power tests), Driver Hub prompt
+  lines, speech, and rumble, plus `Kinetic.tuning.requireHold(true)`, which makes the library's own tests require a
+  hold. Phase C is not built and its timing is open (SOLO D6). That covers the confirm step and the stop inputs below.
+  Competition mode already stops a running test with "Competition mode is on: tests never run during competition"
+  (pinned `KineticCore`), so the refusal below exists. **Still asked:** only the team-set power cap (`maxPower`)
+  applied by every library OpMode that commands outputs, shown at INIT. Phase A (app only; planned, not built yet)
+  will start each powered test with one click and a countdown and stop it on any key, any click, gamepad X, window
+  blur, leaving the page, or Driver Station STOP (SOLO 2.4). One residual the spec names (SOLO D1): on a robot whose
+  drive motors have no encoders, a team-follower run has no frozen-position check until Phase C, and is bounded only
+  by its cap and the stop inputs.
 - **Use case:** **Kinetic Mechanism Tuning**, **Kinetic Drive Tuning**, and **Kinetic Device Tester** move motors and
-  servos on commands from the app. A team wants the same guard it puts on its own test OpModes: a Driver Station
-  confirm step ("Robot on blocks? A to confirm", or "Floor test: area clear?"), a team-set power cap (for example 0.6),
-  stop on any gamepad button, and a refusal while competition mode is on.
-- **Proposed API:** a `kinetic.project.json` (or constants) block:
+  servos on commands from the app. A team that caps its own test OpModes at a set power (for example 0.6) on a new
+  robot wants the same cap on these. The confirm step and the stop buttons are Phase C's (planned), and the
+  competition-mode refusal already exists, so neither is asked for here.
+- **Proposed API (the power cap only):** a `kinetic.project.json` (or constants) field:
 
 ```json
-"safety": {"confirm": "blocks", "maxPower": 0.6, "stopOnAnyButton": true, "refuseInCompetitionMode": true}
+"safety": {"maxPower": 0.6}
 ```
 
-  read by every library OpMode that commands outputs, shown on the Driver Station at INIT.
-- **Temporary adapter:** a written checklist the team runs before each library OpMode.
+  read by every library OpMode that commands outputs and shown on the Driver Station at INIT ("Output cap 0.6");
+  a test that needs more (a full-power top-speed run) says so in its own confirm step.
+- **Temporary adapter:** a written checklist the team runs before each library OpMode (removed when Phase C lands,
+  except a line for the power cap if Phase C has none). The guard for the team's own OpModes is a separate request,
+  G42.
 
 ### G27. Pure parse of `robot3d.json`
 
@@ -421,6 +540,8 @@ Kinetic.addTunableListener((id, value, seq) -> ...);   // called on the OpMode t
 - **Use case:** a desktop JUnit test checks every POI against the code's constants (within 0.1 in). `KineticRobot.poi`
   reads files only after Kinetic has started.
 - **Proposed API:** `KineticRobot.parse(String json)` returning the POI list, no Kinetic start needed.
+- **Status:** may close with 1.9.0. The planned W22 r3-export step writes POIs to Java (IG 3(b)); if that is a plain
+  constants class, a desktop test can read it instead.
 - **Temporary adapter:** a small JSON reader in the team's tests.
 
 ### G28. Allocation-free pose publishing
@@ -438,8 +559,9 @@ Kinetic.addTunableListener((id, value, seq) -> ...);   // called on the OpMode t
   and that nobody edited it. `KineticCore.VERSION` is the same string on the release and on later branches (B2).
 - **Proposed API:** `Kinetic.libraryBuild()` returning `{version, commit, branch, dirty}` written by the copy command,
   plus a `MANIFEST.sha256` the copy command writes and a `verify` mode that checks it.
-- **Answer (final guide):** the copy command writes a pin file with the commit and the library tree hash, and a
-  `copyMatchesPin()` JUnit pattern checks it. The team uses that.
+- **Answer (final guide, IG 2.4 and 2.5):** the copy command writes a pin file with the commit, the library tree
+  hash, and the VERSION line, and a `copyMatchesPin()` JUnit pattern hashes the copy with line endings normalized.
+  The team uses that, so this is closed.
 
 ### G30. Goal velocity input for position controllers that track a moving target
 
@@ -459,6 +581,9 @@ Kinetic.addTunableListener((id, value, seq) -> ...);   // called on the OpMode t
   Keep-outs today are static, per alliance, and AUTO-only.
 - **Proposed API:** `KineticKeepOut.circle(x, y, radiusIn).activeBetween(t0, t1)` (and the same for boxes), passed per
   call, so `find` and `pathfindTo` can plan with obstacles that exist only in a time window or only for this call.
+  The integration guide's own sketch (IG 5: `KineticAuto.obstacle(id).circle(x, y, r).ttl(s)`, or extra keep-outs
+  passed to `pathfindTo`) would also work if the same extra keep-outs can be passed to `KineticPathfinder.find`, which
+  a team with its own follower calls instead of `pathfindTo`.
 - **Temporary adapter:** the team copies the project per re-plan, adds a `KineticKeepOut.circle` at the partner's
   pose, and keeps the time windows in its own leg-cost layer.
 
@@ -469,7 +594,149 @@ Kinetic.addTunableListener((id, value, seq) -> ...);   // called on the OpMode t
   count per window.
 - **Proposed API:** FLYWHEEL control offers a model-based speed estimate (commanded volts plus encoder position) with
   its variance, for example 0.3% at 3,000 rpm.
-- **Temporary adapter:** the team runs its own small observer and publishes it as a topic.
+- **Also (merged from the championship research, item K16):** the Mechanisms page's Measure steps for a flywheel end
+  each speed step with a statistical settle test (recent mean against a longer-window mean) instead of a fixed timer.
+  With a low-count encoder, a fixed timer either wastes time or fits kV on a wheel that has not settled.
+- **Temporary adapter:** the team runs its own small observer and publishes it as a topic, and tunes with the
+  Mechanisms page as it is (it does not build its own flywheel tuning OpMode).
+
+### G33. Configurable `dt` cap and a long-gap event in mechanism controllers
+
+- **Priority:** P3.
+- **Use case:** a loop stalls for 300 ms (a garbage-collection pause, a slow I2C read). `KineticMechanismControl`
+  already caps its integrator and profile step at 0.1 s (`KineticProfile.MAX_DT`, read in the pinned source) and
+  divides its velocity estimate by the true `dt`, which is right, so a team must pass the measured `dt`, never its
+  own capped one. A team wants to set that cap (for example 0.05 s) and to see each long gap as a mark on the
+  loop-time graph.
+- **Proposed API:** `control.maxDt(seconds)` and a `Kinetic.mark`-style "long gap" event (kind `diag`) when `dt` passes
+  the cap; the same guard in the PID, profile, slew, and feedforward helpers, re-seeding derivatives after a gap.
+- **Temporary adapter:** the team passes the measured `dt` to Kinetic's controllers and applies its own cap only in
+  its own limiters and integrators, logging `LONG_GAP` itself.
+
+### G34. Statistical gate, duplicate-frame guard, and innovation output in the pose estimator
+
+- **Priority:** P2.
+- **Use case:** a camera pose that is 10 in off but inside every fixed gate (age, range, jump, spin, speed, area,
+  tags, bounds, rate) still corrects the pose. A gate on the innovation scaled by its covariance (d² against a
+  chi-square bound) catches it; so does refusing the same camera frame twice (fusing one frame every loop trusts the
+  camera several times as much as tuned). Teams also want the innovation and d² as numbers to tune the trust model.
+- **Proposed API:** `est.mahalanobisGate(chi2Bound)` (off by default, its own reject reason, and one that still lets
+  the jump recovery through), `est.frameKey(long)` so a repeated key is DUPLICATE, and `est.innovationX/Y/Heading()`
+  and `est.lastD2()` readbacks; a capture-time helper from the hub timestamp and the camera's latency fields.
+- **Also asked (merged here):** a heading jump limit per mode (tighter in autonomous, for example 5 degrees against
+  30 in TeleOp), since a heading error has no gate today; and per-source consistency plots in the app (NEES and the
+  innovation over time), so a team can see when a tuned trust is too high or too low. Use case: a fixed 12 in jump gate
+  passes a 10 in error from a wrong tag map row.
+- **Status:** triage item K12-22 recommends innovation, d², and a what-if gate in the app (W24 to W25) and a library
+  gate later (ADOPT-2.x).
+- **Temporary adapter:** the team runs its own source gates (including d² and a frame key) before `addVision` and
+  logs its own innovation.
+
+### G35. Actual-versus-reference path trail with along-track and cross-track error
+
+- **Priority:** P2.
+- **Use case:** a team follows a path with its own follower and wants to see, live and in replay, where the robot
+  was against where the path said it should be, with along-track, cross-track, and heading error as numbers.
+  Cross-track error predicts wall hits, so it is highlighted. The trail clears when a new path starts and stays after
+  it ends.
+- **Proposed API:** `Kinetic.pathTrail("Path").reference(x, y, h).actual(x, y, h).send()` each loop, with the errors
+  published under the same name; the Field widget draws both traces.
+- **Temporary adapter:** the team logs both errors every loop on every path and publishes them as plain topics.
+
+### G36. Follower tuning constants tracked by follower version (the heading constant)
+
+- **Priority:** P1 (a suggested gain that is wrong for every team on one follower).
+- **Use case:** a team tunes a Pedro Pathing 3 follower on the Drive Tuning page. The page's heading constant
+  (alpha) is 18.25, while the follower's current quickstart tuner uses 12, so the suggested heading kP comes out
+  about 2.3 times too high ((18.25 / 12)² = 2.31). Kinetic's own triage (K12-13) confirms the stale value and notes
+  that the change is in the quickstart tuner, not in the follower library's version number.
+- **Proposed API:** constants per follower and tuner (a small `followerConstants.json` keyed by the tuner's own
+  constant or its fingerprint), and alpha shown in words as a closed-loop speed with its damping.
+- **Status:** triage item K12-13 recommends the fix first (FOLD into W20 d3-ff; the one-line change could ship
+  sooner).
+- **Temporary adapter:** the team compares the page's suggested heading gain with the follower's own tuner before it
+  writes the value, and records both in its beta-test result.
+
+### G37. Motor-curve acceleration limits in the trajectory generator
+
+- **Priority:** P3.
+- **Use case:** a path planned with constant velocity and acceleration limits is optimistic near top speed, where the
+  motor's torque falls off, so planned times are short on long legs. A team that ranks autonomous tasks by planned
+  time ranks them wrong.
+- **Proposed API:** an `accelModel` in the project's constraints (constant by default, then feedforward, then a motor
+  curve with a current limit and traction), the same in the app and the robot generator.
+- **Status:** triage item K12-06 recommends ADOPT-2.x (about 2.1.0).
+- **Temporary adapter:** the team corrects planned leg times with its own fit from logged legs.
+
+### G38. A published pose with its uncertainty
+
+- **Priority:** P2.
+- **Use case:** a team's own fusion is good to about 1 in while tags are in view and drifts to about 4 in after a long
+  drive without them. The driver and the tuner want to see that on the Field widget, not as three loose numbers.
+- **Proposed API:** `Kinetic.odometry(name).pose(x, y, h).stdDevs(sx, sy, sh)` (or a covariance), drawn as an ellipse
+  and a heading wedge, and kept in recordings; the pose estimator's own `send()` could fill it from its covariance.
+- **Temporary adapter:** three number topics (x, y, and heading standard deviations) and a circle drawn with
+  `Kinetic.field` at 5 Hz.
+
+### G39. Tag layouts that change at run time
+
+- **Priority:** P3.
+- **Use case:** a game element carries tags and tips between two known poses during a match (for example a seesaw
+  that swings about 60 degrees). One static tag layout is wrong half the time.
+- **Proposed API:** named layout states (`layout.state("tipped").tag(id, pose)`) and
+  `est.tagLayoutState(name)` or `Kinetic.field().tagState(name)` switched by robot code, recorded with the time it
+  changed; the Vision page and 3D view draw the active state.
+- **Temporary adapter:** the team solves tag poses with its own per-state map before calling `addVision`, and draws
+  the tags itself.
+
+### G40. A read of the correction the pose estimator absorbed
+
+- **Priority:** P3.
+- **Use case:** a team that also moves its own odometry offset (for example from distance sensors near walls) needs
+  to know whether the estimator's correction in APPLY mode landed, and whether it looked for one and found none, to
+  avoid folding the same error twice. Today it has to infer that from the fused pose (Kinetic's own open gap in the
+  integration guide's 1.3).
+- **Proposed API:** `est.absorbedX/Y/Heading()` for the correction folded this loop, and `est.lastFoldResult()`
+  (`NONE_NEEDED`, `FOLDED`, `LOOKED_FOUND_NONE`).
+- **Temporary adapter:** the team infers it from `correctedThisLoop()` and the correction values, with its own
+  "fold missed" warning.
+
+### G41. Several named control maps shown for one OpMode
+
+- **Priority:** P3.
+- **Use case:** a TeleOp with three driver modes (for example automatic scoring, aim assist, and manual) gives some
+  buttons a different job in each mode. The Controls panel shows one map, so drivers cannot see the other modes'
+  jobs while practicing.
+- **Proposed API:** `Kinetic.controls("Auto score")...`, `Kinetic.controls("Manual")...` as named maps for the same
+  OpMode, with `Kinetic.controlsActive(name)` to mark the one in use; the panel shows tabs.
+- **Temporary adapter:** the team re-publishes its one map when the mode changes (practice only), and prints every
+  mode's map in its drive-team booklet.
+
+### G42. A test guard for a team's own OpModes that move hardware outside a match
+
+- **Priority:** P1.
+- **Use case:** a team writes its own tuning, calibration, and test OpModes that move motors and servos (a turret
+  step test, a shot calibration on a practice goal). It wants the same guard on every one of them, with the same
+  buttons as Kinetic's own test OpModes, so a person working alone learns one set: a Driver Station prompt ("Robot on
+  blocks? A to confirm", or "Floor test, area clear? A to confirm"), stop buttons read on the robot (for example X,
+  B, and BACK always stop, and any other button stops unless the OpMode declares it as one of its own keys), a stall
+  and frozen-localizer stop (for example power at least 0.3 for about 0.75 s with almost no motion), an optional
+  power cap (for example 0.6), and a refusal in competition mode. The one-person spec's Phase C puts these guards in
+  the library's own test runner and its gamepad feedback in an internal package, and its `requireHold(true)` only
+  makes the library's own tests require a hold, so none of it reaches a team's own OpMode.
+- **Proposed API:** a public `KineticTestGuard` a team OpMode builds in `init()`:
+
+```java
+KineticTestGuard g = KineticTestGuard.begin("Turret step", KineticTestGuard.Tier.BLOCKS)
+    .exemptKeys(Button.DPAD_UP, Button.DPAD_DOWN)   // the OpMode's own keys; never X, B, or BACK
+    .maxPower(0.6).timeLimitS(30);
+// init_loop(): g.confirmed(gamepad1, gamepad2)
+// loop(): if (g.mustStop(gamepad1, gamepad2, appliedPower, measuredSpeed)) { zero every output; }
+```
+
+  using the same prompts, numbers, speech, and rumble as Phase C, allocation-free per loop.
+- **Temporary adapter:** the team's own small guard class with Phase C's buttons and numbers, re-checked at each
+  library update and removed only if this request ships.
 
 ---
 
@@ -485,13 +752,16 @@ Kinetic.addTunableListener((id, value, seq) -> ...);   // called on the OpMode t
   `chooser()` falls back to the first auto, `alliance()` to the project default. A blue match would run the first auto
   flipped for red.
 - **Fix idea:** G13. A JVM test with competition mode on would confirm it.
+- **Status:** the roadmap lists `KineticAuto.Options` `defaultAuto` and `defaultAlliance` as an open follow-up with
+  no owner and no wave (RM 3, Paths; IG 1.3). The request stays P1.
 
 ### B2. The version string cannot tell library copies apart
 
-- **Priority:** P2. `KineticCore.VERSION` is `"1.8.3"` on the `v1.8.3` tag, on `main`, and on `item/tpl`, while
-  `KineticPoseEstimator` exists only on the later two. Docs on `main` describe it.
+- **Priority:** answered (by design). `KineticCore.VERSION` is `"1.8.3"` on the `v1.8.3` tag, on `main`, and on
+  `item/tpl`, while `KineticPoseEstimator` exists only on the later two. Docs on `main` describe it.
 - **Repro:** `git show v1.8.3:robot/src/com/kinetic/KineticPoseEstimator.java` (missing) vs the docs on `main`.
-- **Fix idea:** G29.
+- **Answer (IG 2.2 and 2.5):** VERSION moves only at a release; a pinned copy is identified by its commit and tree
+  hash (G29).
 
 ### B3. Template commit message names a different commit than the copy
 
@@ -523,6 +793,19 @@ Kinetic.addTunableListener((id, value, seq) -> ...);   // called on the OpMode t
   edits).
 - **Fix idea:** state the thread and whether a saved override at `tunables(...)` registration calls it; or G23.
 
+### B7. The beta-test list's tier A header says "nothing moves", but two tier A tests move outputs
+
+- **Priority:** P2 (a safety wording mismatch).
+- **Read in the doc:** the beta-test list heads tier A "hub-connected only (nothing moves)". Two tier A rows still
+  command outputs: the competition-mode test starts a mechanism or device test on blocks and then turns the mode on
+  while it runs, and the small-features test runs the Basic Device Tester on each motor and servo (its own needs
+  column says "robot on blocks for the Device Tester").
+- **Repro:** read the tier A header, then the steps and needs columns of those two rows.
+- **Effect:** a team that plans tier A as "no motion" (for example on a bare hub before the robot is built) can be
+  surprised by a moving motor or servo in those steps.
+- **Fix idea:** head tier A "hub-connected (nothing moves, except the on-blocks steps named in a row)", or move the
+  two motion steps to tier B. Meanwhile the team runs those steps on blocks with a person at the stop.
+
 ---
 
 ## Patterns from FRC practice that could help Kinetic (ideas)
@@ -544,6 +827,9 @@ the app shows which are false and logs the first false one. Use case: "why won't
 ```java
 Kinetic.gate("Fire").check("At speed", atSpeed).check("On target", onTarget).check("Not clamped", !clamped).send();
 ```
+
+Also (from the championship research, item K1): enter and exit thresholds, rising and falling debounce, fail-closed
+on a stale input, and a per-session histogram of refusals by first failing reason.
 
 ### F3. Input-level replay
 
@@ -626,14 +912,22 @@ the Driver Station, and write the build info into every recording and WPILOG hea
   library pieces are in the 7128e3c pin.) What is the copy command and version check for the pre-release branch this
   team is pinned to, and when do the Robot 3D (`KineticRobot`) and diagnostics (`TesterWatch`, Device Tester) library
   pieces join it?
-- **K2.** Which Kinetic app build should run with each pinned library commit (protocol compatibility)?
+- **K2.** (Answered by `BETA-TESTS.md` 1.1: the installed app for shipped features, or a dev build from the train
+  that matches the library copy for anything not shipped, with the app's commit recorded.) Which Kinetic app build
+  should run with each pinned library commit (protocol compatibility)?
 - **K3.** Are the planning classes safe on one background thread (G22)? Which thread calls `TunableListener` (B6)?
+  (Still open: the final files cover publishing, builders, and `mechanismControl`, not the planning classes.)
 - **K4.** Do command trees allocate per tick? What does `Kinetic.inputs` cost per group on a Control Hub when values
-  change? (The team can measure the second one, T1.)
-- **K5.** (Answered by the final roadmap for G1 to G30; see "Status".) Which release, if any, for G31 and G32?
-- **K6.** How does the Drive Tuning page find a team's own Pedro 3 follower and its constants class?
-- **K7.** Is a role set with `Kinetic.topic(name).role(...)` on a pose topic honored by the Field widget and the Vision
-  page's Fusion card (the G9 adapter)?
+  change? (The team measures the second one, T1, and `KineticMechanismControl.update` on a hub, T11. For the first,
+  the team read the pinned `KineticCommands`: nothing per tick, one small array per group at `initialize`, and a new
+  guard per `named(...)` start. Please confirm that this is a promise, so a team can build its trees once and reuse
+  them.)
+- **K5.** (Answered by the final roadmap for G1 to G30; see "Status". G31 to G42 have no plan item.) Which release, if
+  any, for G31 and G32?
+- **K6.** How does the Drive Tuning page find a team's own Pedro 3 follower and its constants class? (Still open: the
+  bridge `tuning/FollowerBridge.java` is internal, IG 3(d), and the pages are being redesigned for one person.)
+- **K7.** (Withdrawn: it asked about the G9 adapter, which the team dropped.) Is a role set with
+  `Kinetic.topic(name).role(...)` on a pose topic honored by the Field widget and the Vision page's Fusion card?
 - **K8.** (The team's answer to "a small test-only field app".) The team keeps a separate robot-side app of measurement
   OpModes (hub costs, field geometry, sensors on real walls) on an older robot. From Kinetic it wants only Test Day
   cards and recordings, which exist today. The app registers no tunables of its own and never saves tuning, and its
@@ -645,20 +939,40 @@ the Driver Station, and write the build info into every recording and WPILOG hea
 ## Field tests the team can run for Kinetic
 
 The requesting team's robot is a beta robot for Kinetic features that need a real robot. Every test that moves runs on
-blocks unless it needs the floor, with a responsible adult present, never during a match; the Kinetic session drives
-only the Kinetic app and is told before any Kinetic-driven motion. Results come back with round numbers, the pin commit,
-steps, expected, and actual. The final beta-test list (KB ids, tiers A to D) is the authority; each T row names its
-KB match.
+blocks unless it needs the floor, with a responsible adult present, never during a match. The Kinetic session drives
+only the Kinetic app, never the Driver Station, is told before any Kinetic-driven motion, and **never starts motion**:
+motion clicks on Kinetic pages are made by the user, or by the team's own coding session with the user present
+(`BETA-TESTS.md` 1.2 rule 5). Results use the `BETA-TESTS.md` 1.3 entry format
+(no event names, match numbers, team numbers, or people's names); anything restated as a request uses round numbers.
+The final beta-test list (KB ids, tiers A to D) is the authority, and its steps win over anything here; each T row
+names its KB match. Kinetic will revise the KB steps that name today's test and tuning pages when the one-person
+redesign lands; the T rows name goals only, so they do not change.
 
 | Id | Feature | Tier | What comes back |
 |---|---|---|---|
 | T1 | `Kinetic.inputs` cost on a Control Hub (changed, unchanged, competition mode) (KB-45) | A, hub only | p50 and p95 per call, allocation |
-| T2 | Competition mode switch (drop time, port closed, snapshot) (KB-11) | A, hub only | Timings and screenshots |
+| T2 | Competition mode switch (drop time, port closed, snapshot) (KB-11) | A, hub only; the running-test step on blocks | Timings and screenshots |
 | T3 | Tunables round trip (live edit, `whileRunning` refusal, saved value after restart, Write to code) (no KB match) | A, hub only | Pass or fail per step, listener thread |
 | T4 | Robot POIs from the APK and storage copies (KB-13) | A, hub only | Which copy won in each case |
-| T5 | Device Tester sensor watch with color, I2C distance, analog distance, and digital sensors (KB-05) | A, hub only | Which kinds report, rate, limit behavior |
-| T6 | Mechanism Tuning on a flywheel and a lift (KB-26, KB-50, KB-53) | B, on blocks | Fits, R squared, suggested bands |
-| T7 | Drive Tuning with a Pedro 3 follower (KB-30, KB-31) | C, floor | Suggested values, validation error |
-| T8 | Pose estimator SHADOW with a real Limelight (fixed, then on a turret) (KB-41, KB-08) | D, field | Disagreement in inches, decision counts |
-| T9 | Auto Builder Send to robot and the newer-copy rule (KB-55) | D, field | Behavior, collision warnings compared |
-| T10 | WPILOG round trip (robot log into the app, app export into another reader) (KB-29, KB-12) | Desktop | Pose and mark fidelity |
+| T5 | Device Tester sensor watch with color, I2C distance, and digital sensors and the hub IMU (the four kinds the pinned watch reads), plus an analog distance sensor and an encoder to confirm they are not read (KB-05) | A, hub only | Which kinds report, rate, limit behavior |
+| T6 | Mechanism Tuning on a flywheel and a lift (KB-26, KB-50, and the Flywheel tuner part of KB-53) | B, on blocks | Fits, R squared, suggested bands |
+| T7 | Drive Tuning with a Pedro 3 follower (KB-30, KB-31) | C, floor | Suggested values, validation error, and the suggested heading gain next to the follower's own tuner's value (evidence for G36) |
+| T8 | Pose estimator SHADOW, then APPLY, with a real Limelight (fixed, then on a turret) (KB-41; KB-08, the per-loop orientation-post cost, runs separately at tier A) | D, field | Disagreement in inches, decision counts |
+| T9 | Kinetic's own auto runner on a real robot: alliance and auto choosers, an auto driven by Kinetic's holonomic controller, Send to robot and the new auto on the next INIT, live controller gains, and a `pathfindTo` that reaches its goal (KB-55) | C, floor | Chooser values, end error at each goal, which copy loaded, collision warnings compared |
+| T10 | WPILOG round trip (robot log into the app, app export into another reader) (KB-29, KB-12) | B (KB-29) and A (KB-12), plus a desktop open check of a simulator log | Pose and mark fidelity |
+| T11 | `KineticMechanismControl.update` allocation and time per call on a hub, practice and competition mode, each controller type (no KB match; IG 4.2 item 4 asks for it) | A with outputs not written, or B | Bytes and p95 time per call |
+| T12 | One-person testing real-robot checks, items 1 to 11 of `SOLO-TESTING-SPEC.md` 13, after Phase A integrates (a robot with no drive encoders is the "frozen-pose watchdog cannot run" case; a Pedro 3 robot cannot run item 5) | A to D, per item | Pass or fail per item, stop latencies, and whether display sleep stops a run |
+
+## Research items not filed
+
+Two outside research reports (simulators, section 12, 37 items; championship code, section 10, 16 items) listed
+generic ideas for Kinetic. Kinetic's own triage covers the first 32 simulator items. The requesting team filed only
+what it needs, with a use case, and merged the rest into existing requests where they fit:
+
+- **Filed as new requests:** simulator #6 (G37), #13 (G36), #22 (G34); championship K4 (G35), K8 (G34), K9 (G33).
+- **Merged into existing requests:** simulator #1 and #2 (G1), #3 (G2), #14 and #28 (G15), #18 (G19), #24 (G10),
+  #25 (G5), #31 (a use case on G2 and G20); championship K1 (F2), K3 (G11), K5 and K6 (G20, and K5 also on G2), K11
+  (G13), K16 (G32). The second pass's localization items became G38 to G40, and the per-mode heading limit and
+  consistency plots were merged into G34.
+- **Not filed (the team builds its own, does not use it, or Kinetic's triage already covers it):** simulator #4, #5,
+  #7 to #12, #15 to #17, #19 to #21, #23, #26, #27, #29, #30, and #32 to #37; championship K2, K7, K10, and K12 to K15.
