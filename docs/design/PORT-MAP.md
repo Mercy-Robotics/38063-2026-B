@@ -1,0 +1,1125 @@
+# Queen Bee port map: from the StarterBot and the skeleton to the new code
+
+Status: DESIGN, 2026-12-11. No code yet. This file is the detailed spec for moving the team's StarterBot code and the
+2026-12-09/10 Queen Bee skeleton into the architecture in `ARCHITECTURE.md`. It follows that file: every class name
+here is one of its classes, or is listed as an addition in section 17 (nothing in `ARCHITECTURE.md` is changed
+silently).
+
+## 0. How to read this file
+
+**Sources.**
+- StarterBot: the team repo `FTC_2026_2027_Team38063`, branch `main`, commit `f3ea8e6` (2026-12-11), read-only. Paths
+  are under `TeamCode/src/main/java/org/firstinspires/ftc/teamcode/` unless they start with `docs/` or `test/`. About
+  170 classes and 46,500 lines, 176 test files.
+- Skeleton: `code/QueenBee`, package `...teamcode.queenbee`, 89 main classes, 15,300 lines, 25 test classes (195 tests).
+- Queen Bee data: `concept-H`, `proposal/controls.json`, `proposal/sensors.md`, `proposal/autos-draft.json`, the notes
+  files in this folder, and TU13 (`proposal/h/field/MANUAL-TU13.md`: TU13 changes no rule this file uses).
+
+**Marks.** [VERIFY] = not measured or not checked. [est] = an estimate. [TUNE] = set on the robot or in the sim.
+[MEASURE] = the team measures it. [VERIFY with the user] = a decision the user has not made.
+
+**Kinetic gates.** On 2026-12-11 `INTEGRATION.md`, `ROADMAP.md`, and `BETA-TESTS.md` in the Kinetic session's Queen Bee
+handoff folder all say STATUS: FINAL, for the pin `lib/qb-prerelease` at 7128e3c (library tree 7eaa9c5). This file
+follows them; `KINETIC-PLAN.md` 0.1 holds the gap-to-tag table that overrides any older tag here. A [VERIFY against
+INTEGRATION.md] mark left here means "check this call shape in the pinned source when the code is written".
+
+**Fate words** (one per class or feature):
+
+| Fate | Meaning |
+|---|---|
+| AS IS | Same logic and tests; only the package, units (SI inside), and names change. |
+| ADAPT | Port and change; the row says what changes. |
+| REPLACE | A different class does the job; the row names it and says why. "REPLACE (drop)" = nothing replaces it. |
+
+**Capability tags** (`ARCHITECTURE.md` section 0): **I** = INTEGRATE (Kinetic has it), **W(x)** = WAIT for the named
+release x (1.9.0 or 1.10.0; thin adapter), **B** = BUILD (Queen Bee owns it; game- or robot-specific, or Kinetic has
+no planned release, in which case the request id is named). Nearly every ported class is B because it holds BIOBUZZ or Queen Bee logic.
+
+**Public repo.** This file goes into the public MIT repo. It names no partner team (the StarterBot's partner routes
+are called by route number), holds no official field CAD or anything derived from it (measured dimensions only), no
+email address, and no local user paths.
+
+## 1. The short version
+
+1. **The StarterBot's pure-Java logic is the base,** not its OpMode loop. Its rules, refusal lists, route data, route
+   checker, timing and tip models, vision filters, Robot Check, and booklet are ported; its mechanisms, flat shot table,
+   FLOWER wheel wiggle, and 2,000-line runner are replaced.
+2. **The skeleton's tested Queen Bee logic is kept** where it is newer than the StarterBot's (sensors, indexer counts,
+   lift, turret wrap and zero, wall ranging, contact anchors, Limelight on the turret) and merged where both have the
+   same class (the StarterBot version is the base, both test sets come along).
+3. **Gate P0:** no ported StarterBot code is committed to the public repo until the user answers open decision 1 (MIT
+   for ported code). Queen Bee-only code is not blocked.
+4. **Every ported class carries `@PortedFrom("<path>@f3ea8e6")`,** and `PortMapTest` keeps the annotations and the
+   tables in sections 3 and 4 in step.
+5. **Controls:** every StarterBot TeleOp control keeps its place and kind of job (section 6). New jobs use only the
+   controls the StarterBot leaves free. `ControlsCarryOverTest` freezes the StarterBot table.
+6. **Mode 2 route library:** 11 routes (M2-10, M2-11, M2-32, M2-05, M2-03, M2-18, M2-12, M2-28, M2-26, M2-30, M2-31;
+   the one menu is `AUTO-PLANNER.md` 15.1) ported from the StarterBot, re-posed for the 452 mm footprint, with Queen
+   Bee's turret, GARDEN corner, and shovel. Mode 2 fires all 4 pre-loads first (section 7.5). Routes 30 and 31 become
+   generic partner-timed routes and the defaults of presets P3 and P4.
+7. **Robot Check:** 25 steps in one Test Day Markdown script, run on the Driver Station and in Kinetic (section 11).
+8. **Booklet:** the StarterBot generator, re-paged for Queen Bee, with golden-file tests (section 12).
+9. **Tests:** the StarterBot's sims and golden files carry over in spirit; 13 skeleton test classes move, 3 retire, 9
+   adapt; about 30 new port tests (section 14).
+
+## 2. Port rules
+
+| # | Rule | How it is enforced |
+|---|---|---|
+| P0 | **License gate.** Ported StarterBot code (AS IS and ADAPT rows in section 3) stays out of the public repo until the user answers decision 1. If the answer is no, each such row is rewritten from this spec and its tests (no copied code), and the row's fate becomes REPLACE. | Review; the `PortMapTest` list of ported files is the checklist. |
+| P1 | **Provenance.** Every ported class has `@PortedFrom("logic/routes/Step.java@f3ea8e6")` (or `skeleton:logic/turret/TurretWrap.java`). A pure-Java annotation in `core` (no runtime cost). | `PortMapTest` parses sections 3 and 4 of this file and the annotations; a row with fate AS IS or ADAPT and no class, or a class with no row, fails. |
+| P2 | **Units and frames.** StarterBot logic is in inches and degrees; the skeleton is in inches and radians. Inside Queen Bee logic everything is SI with the unit in the name (`rangeM`, `turretRad`). Inches stay only at the Pedro, Kinetic, and route-data boundaries, through `FieldFrames`. Route poses stay authored in inches (they are read by people on tile maps) and are converted once when a route is built. | `ArchitectureTest` (no `In`/`Deg` names in `localization`, `shot`, `superstructure`); `FieldFramesTest` known answers. |
+| P3 | **No allocation on the loop path.** The StarterBot's immutable `Pose2` and `Point2` allocate per call. On the loop path Queen Bee uses the mutable `math/Pose2` and `Vec2`. Immutable route data (`Route`, `Step`, `RouteLeg`) is built once in INIT and may allocate there. | `ZeroAllocTest` (match mode), plus each ported loop-path class in its own allocation test. |
+| P4 | **Marks.** The StarterBot's comment words map to Queen Bee marks (table below). | `ConfigCheckTest` and the generated-config status test. |
+| P5 | **Tests travel with the code.** A ported class brings its StarterBot or skeleton tests, rewritten for Queen Bee numbers. A known answer that only held for the StarterBot (for example "1125 ticks/s at 39 in") becomes a fixture of the old robot, never an assert on Queen Bee. | Section 14. |
+| P6 | **Kinetic through the public API only.** The StarterBot's Kinetic 1.8.3 copy is not ported; the pinned `lib/qb-prerelease` copy replaces it. | `KineticManifestTest`; only `sim/KineticSimHost` (test source set) touches `com.kinetic.core`; the `kinetic/gaps` adapters use the public API only (`ARCHITECTURE.md` 4). |
+| P7 | **No field CAD.** `FieldGeometry` keeps measured numbers only. | `check_public.py` in CI. |
+| P8 | **Merging duplicates.** When the StarterBot and the skeleton both have a class (`Angles`, `Pose2`, `Alliance`, `Button`, `Step`, `StepKind`, `AutoRoute`, `IntakeSource`, `TagObservation`), the StarterBot class is the base, the skeleton's Queen Bee additions are merged in, and both test sets are kept. | `PortMapTest` allows one target per pair. |
+
+**Mark mapping (P4):**
+
+| StarterBot word | Queen Bee mark | Where it lives |
+|---|---|---|
+| FIXED | FINAL | `QbConfig` status, or `static final` in `QbTuning` |
+| CAD, DRAWING | FINAL or LAYOUT (from the generator) | `QbConfig` (generated, with source and file hash) |
+| MEASURED | MEASURED | `data/measured.json`, wins over CAD |
+| VERIFY | [VERIFY] | `QbTuning` or `QbConfig` status |
+| TUNE | [TUNE] | `QbTuning` (`@KineticTunable` with a range) |
+| ADD (placeholder) | PLACEHOLDER (counted by `HealthReport`, listed in Robot Check step 2.3) | `QbTuning` |
+| Derived | computed in code (no mark) | The class that derives it |
+
+## 3. StarterBot class map
+
+Columns: StarterBot class (lines), fate, Queen Bee home (package under `org.firstinspires.ftc.teamcode`), tag, and what
+changes. A class name in **bold** is an addition to `ARCHITECTURE.md` section 21 (listed again in section 17).
+
+### 3.1 `config/`
+
+| StarterBot | Fate | Queen Bee | Tag | What changes |
+|---|---|---|---|---|
+| `AutoAimSettings` (297) | ADAPT | `QbTuning.Aim`, `.Assist`, `.Fusion`, `.Tags` | B | Values become `@KineticTunable` fields with ranges. Camera-servo, turn-to-aim, and "heading within 4 deg" values are dropped (the turret aims). Fusion and tag values seed section 9. |
+| `AutoPlanning` (222) | ADAPT | `QbTuning.Auto`, `RouteValidator.Settings` | B | Margins kept as starting values: HIVE keep-out 3.0 in, HIVE lane 3.0 in, FLOWER 0.5 in, LEAVE 1.5 in, PARK overlap 3.0 in, time margin 2.0 s, start contact 0.75 in, placement 1.0 in and 3.0 deg. Render settings move to the booklet. |
+| `BioBuzzConstants` (679) | REPLACE | generated `QbConfig` (geometry, ratios, ports) and `QbTuning` (hand values) | B | Every robot number is new. Kept as FINAL vendor values: goBILDA light positions (off 0.0, red 0.277, orange 0.333, yellow 0.388, sage 0.444, green 0.500, azure 0.555, blue 0.611, indigo 0.666, violet 0.722, white 1.0) [VERIFY on the Queen Bee unit]; trigger threshold 0.3; slow mode 0.40; heading-reset hold 0.5 s; end-game alert 5.0 s. |
+| `Button` (97) | AS IS | `config/Button` | B | Same enum, labels, and short labels (merged with the skeleton's copy, P8). |
+| `ConstantsCheck` (1156) | ADAPT | **`config/ConfigCheck`** | B | Same contract: errors refuse INIT with a plain line, warnings fail a unit test, and every one-setting rule equals its `@KineticTunable` range. Geometry rules move to the generated invariants test (`ARCHITECTURE.md` 13). New rules: acceleration caps at or below the user's 0.328 g and 0.284 g; soft limits inside hard stops; shovel tilt 4 to 16 deg; fire-gate caps positive. |
+| `Controls` (98) | REPLACE | `config/Bindings` | B (labels I) | One table for every OpMode (section 6). |
+| `DiagnosticsSettings` (126) | ADAPT | `QbTuning.Check` | B | Robot Check numbers (section 11). |
+| `FieldGeometry` (144) | ADAPT | `game/FieldGeometry` | B | Measured numbers only (P7). Same field frame; field size 141.348 in; FLOWER base plate top 8.993 mm and middle ring underside 99.163 mm (user measurements). |
+| `GameRules` (63) | ADAPT | `game/ScoreModel`, **`game/TipModel`**, **`game/SpillZone`** | B | Points and RP thresholds as config (Championship values TBA); tip at 8 POLLEN-equivalents, NECTAR 5/3 [VERIFY on a real HIVE]; spill reach 40 in, margin 6 in, fall window 1.0 s [VERIFY: film a tip]. |
+| `HardwareNames` (52) | REPLACE | generated `config/generated/Ports` | B | Names and ports from the CAD port map. |
+| `HubFacing` (26) | REPLACE | `QbConfig.Imu` (generated orientation) | B | Control Hub vertical on the left, USB up, logo right [VERIFY on the hub]. |
+
+### 3.2 `dashboard/` (Kinetic hooks) [VERIFY against INTEGRATION.md]
+
+| StarterBot | Fate | Queen Bee | Tag | What changes |
+|---|---|---|---|---|
+| `AutoPlan` (266) | ADAPT | `auto/paths/RoutePublisher` | I (v1.8.3) | `Kinetic.route(...).nominal()` at INIT, `Kinetic.routeStep` per step, marks per step; Mode 1 adds `Auto/Candidates` until G12. |
+| `ControlLabels` (320) | REPLACE | generated from `Bindings`, sent with `Kinetic.controls` by `KineticSetup` | I | No hand-written label table. |
+| `DashboardHooks` (616) | ADAPT | `telemetry/Publisher`, `config/Topics`, `kinetic/KineticSetup` | I | Kept: never throws, no-op in competition mode. New: topic handles made once, rotating slices, `Kinetic.inputs` per IO. |
+| `DashboardSetup` (61) | ADAPT | `kinetic/KineticSetup` | I | Field frame, robot extents (452 x 452 mm), tunables, controls. |
+| `RouteMenuSync` (73) | ADAPT | `auto/exec/AutoSelector` | I + B (request G13) | Calls `KineticAuto.load` and `setAlliance` for display only; never reads a Kinetic chooser (bug B1). |
+
+### 3.3 `hardware/`
+
+| StarterBot | Fate | Queen Bee | Tag | What changes |
+|---|---|---|---|---|
+| `GamepadButtons` (61) | ADAPT | `io/hardware/GamepadIOHardware`, `io/GamepadInputs` | B | Raw buttons and axes are logged inputs; edges and holds are computed in `Bindings` so replay re-runs them. |
+| `HubImu` (77) | ADAPT | `io/hardware/ImuIOHardware` | B | Kept: never throws, NaN when missing. New: paced reads (every 25th loop). |
+| `IndicatorLight` (44) | ADAPT | `io/hardware/LedIOHardware` | B | Writes only on a pattern change, 5 Hz at most. |
+| `LegLimits` (122) | ADAPT | `drive/AccelCaps`, `drive/PedroBridge` | B | The speed-limit trick stays; the limit now applies in every mode and is keyed to lift height (section 8.1). |
+| `LimelightVision` (290) | ADAPT | `io/hardware/LimelightIOHardware` | B | Capture time = read time minus the frame's reported latency; portrait mount; no upside-down sign fix. |
+| `PedroDrive` (375) | ADAPT | `drive/PedroBridge`, `io/hardware/PedroDrivetrainShim`, `PedroLocalizerShim` | B | Single drive owner kept. Writes go through `DriveOutputs` so caching, caps, the sim, and the transaction counter see them. |
+| `RouteRunnerHardware` (115) | REPLACE | `Robot.update()` | B | The read, decide, write loop replaces the glue. |
+
+### 3.4 `logic/booklet/` and `logic/render/`
+
+| StarterBot | Fate | Queen Bee | Tag | What changes |
+|---|---|---|---|---|
+| `BookletMain` (73), `RenderRoutesMain` (66) | ADAPT | **`booklet/BuildDocs`** (JVM main, Gradle `buildBooklet`) | B | One entry point for the booklet, route pictures, `docs/CONTROLS.md`, and `docs/AUTOS.md`. |
+| `ControllerBindings` (304) | REPLACE | `config/Bindings` | B | The bindings table is the source; the booklet reads it. |
+| `ControllerSvg` (477) | ADAPT | **`booklet/ControllerSvg`** | B | Draws per-mode controller pages from `Bindings`. |
+| `DriveTeamBooklet` (1224) | ADAPT | **`booklet/DriveTeamBooklet`** | B | New pages (section 12). |
+| `MarkdownText` (249) | AS IS | **`booklet/MarkdownText`** | B | |
+| `RouteGallery` (728) | ADAPT | **`booklet/RouteGallery`** | B; W (Kinetic route export, if offered) [VERIFY against INTEGRATION.md] | `docs/autos/index.html` for the M2- routes. |
+| `RouteStepList` (812) | ADAPT | **`booklet/RouteStepList`** | B | Plain-words step lists with times marked [est] until measured. |
+| `RouteSvgRenderer` (3645) | REPLACE | **`booklet/RouteSvg`** (target 600 lines or less) | B | Smaller renderer from measured field numbers: footprint per pose, legs, steps as badges, keep-outs, start bands. Never draws field CAD. |
+| `SvgWriter` (134), `TextMetrics` (56) | AS IS | **`booklet/SvgWriter`**, **`booklet/TextMetrics`** | B | |
+
+`booklet` is a JVM-only package compiled from the test source set (never in the APK), see section 17.
+
+### 3.5 `logic/driving/`
+
+| StarterBot | Fate | Queen Bee | Tag | What changes |
+|---|---|---|---|---|
+| `FieldCentric` (36) | ADAPT | `drive/TeleOpDriveMixer` | B | Its own heading, never moved by the camera (only the AUTO hand-off and the View hold). |
+| `FlowerAssist` (519) | REPLACE mechanism, port choice and refusals | `teleop/Assists` (FLOWER), `drive/DockController`, `superstructure/ShovelMachine` | B | Shovel with nose-in docking replaces the wheel wiggle (section 8.2). Kept: nearest FLOWER within 36 in, refusal reasons, frozen correction while docked. |
+| `HeadingProfile` (227) | ADAPT | **`auto/routes/HeadingProfile`** | B | Validator sweeps only; Pedro's own heading interpolators drive. |
+| `ImuReadGuard` (104) | ADAPT | **`localization/ImuCrossCheck`** | B | NaN keeps the last good heading; IMU LOST after N failed reads; jump flag. Plus the gyro switch rule (section 9). |
+| `ParkAssist` (567) | ADAPT | `teleop/Assists` (PARK), **`drive/ParkSpotSearch`** | B | Same search and hold; lift down and shovel stowed first; search runs on the worker (section 8.3). |
+| `PathPlanner` (199) | ADAPT | **`drive/RoadPlanner`** | B (the cache and fallback under the one pathfinder rule, `ARCHITECTURE.md` 5.2: Kinetic's pathfinder never runs on the OpMode thread while RUNNING) | Visibility graph around rectangles, at most 150 route checks, run on the worker for TeleOp assists. |
+| `RouteSweep` (405) | ADAPT | **`drive/RoadCheck`** | B | Checks assist roads against keep-outs while driving. |
+
+### 3.6 `logic/field/` and `logic/geometry/`
+
+| StarterBot | Fate | Queen Bee | Tag | What changes |
+|---|---|---|---|---|
+| `Alliance` (41) | AS IS | `game/Alliance` | B | Half-turn flip moves to `RouteFlip` and `FieldFrames`. |
+| `CellSpec` (89) | ADAPT | `game/HiveModel` | B | Aim point and tag row per cell; tag poses per tilt state come from `TagMap`. |
+| `FieldModel` (220) | ADAPT | `game/FieldGeometry` | B | |
+| `HiveSolid` (142) | ADAPT | **`game/HiveSolid`** | B | The low lane under the HIVE (lowest point 30.652 in) is allowed only with the lift down and the robot's measured height under the lane height minus 1 in [VERIFY against the CAD heights]. |
+| `Side` (30), `TileGrid` (79) | AS IS | **`game/Side`**, **`game/TileGrid`** | B | |
+| `Angles` (40) | AS IS | `math/Angles` | B | Merged with the skeleton copy (radians). |
+| `ConvexPolygon` (274), `Rect` (97) | AS IS | **`math/ConvexPolygon`**, **`math/Rect2`** | B | |
+| `Footprint` (306), `RobotShape` (129) | ADAPT | **`game/RobotFootprint`** | B | Pose reference = Queen Bee's robot origin at the footprint center (not a turn center). Extents 8.898 in on every side (452 mm). States: STOWED (452 x 452), SHOVEL_OUT (front reach about 536 mm [est, CHANGING]). The mecanum spin center 47.5 mm behind the origin is used in `MecanumMath` and the sim, not here. |
+| `IntakeWheel` (45) | REPLACE (drop) | | | StarterBot corner wheels. |
+| `Point2` (46), `Pose2` (70) | ADAPT | `math/Vec2`, `math/Pose2` (mutable, SI); **`auto/routes/RoutePose`** (immutable, inches, INIT only) | B | P3. |
+
+### 3.7 `logic/input/` and `logic/light/`
+
+| StarterBot | Fate | Queen Bee | Tag | What changes |
+|---|---|---|---|---|
+| `ButtonPress` (23) | ADAPT | **`core/EdgeButton`** (merged with the skeleton's) | B | Press edge plus hold time; a button held at START needs a release first. |
+| `LightColor` (25) | AS IS | **`subsystems/LedColor`** | B | |
+| `LightPattern` (144) | ADAPT | `subsystems/Leds` (+ **`subsystems/LedPattern`**) | B | Priority table in section 6.7. |
+
+### 3.8 `logic/position/`
+
+| StarterBot | Fate | Queen Bee | Tag | What changes |
+|---|---|---|---|---|
+| `FieldPoseEstimator` (731) | ADAPT | `localization/QbLocalizer` (drives `KineticPoseEstimator`, I), `RangeLayer`, `PoseUncertainty` | B + I | The correction T design is kept (the camera never writes odometry). Tag fusion becomes Kinetic's estimator (`LOCALIZATION.md` 2); the fixed shares seed its odometry and vision std devs (section 9). |
+| `OdomHistory` (110) | AS IS | `localization/OdomHistory` | B | SI; ring grows from 1.0 s to 1.5 s. |
+| `OdomTargets` (203) | ADAPT | `localization/PoseViews` (Pedro view), `drive/PedroBridge` | B | Field targets are converted to the odometry frame with the slewed offset; a route is re-converted only when the offset moved over 1.0 in, a hold target over 0.5 in [TUNE]; "stay here" holds are never moved. |
+| `PoseStore` (78) | ADAPT | `auto/exec/Handoff` | B | Adds turret offset, lift zero, ball queue, gate phase; written every loop; 30 s expiry kept for the pose only (the turret offset has none, ARCH 11.1). |
+| `StartChoice` (117) | AS IS | **`teleop/StartChoice`** | B | NONE, AUTO, START PLACE; default AUTO when a fresh hand-off exists. |
+
+### 3.9 `logic/robotcheck/`
+
+| StarterBot | Fate | Queen Bee | Tag | What changes |
+|---|---|---|---|---|
+| `RobotCheck` (1228) | ADAPT | `check/RobotCheckRunner` | I (Test Day script) + B | "When" logic kept (READY, RUNNING, ASKING, WAITING; B stops at once; 0.4 s lockout); steps come from `RobotCheckScript`. |
+| `RobotCheckConfig` (256) | ADAPT | `QbTuning.Check` | B | Section 11 numbers. |
+| `RobotCheckDevice` (60) | ADAPT | **`check/CheckDevice`** | B | One per Queen Bee device group. |
+| `RobotCheckJudge` (540) | ADAPT | **`check/RobotCheckJudge`** | B | "What a reading means, with advice." |
+| `RobotCheckText` (87) | ADAPT | **`check/RobotCheckText`** | B | |
+
+### 3.10 `logic/routes/`
+
+| StarterBot | Fate | Queen Bee | Tag | What changes |
+|---|---|---|---|---|
+| `AllianceField` (343) | ADAPT | **`game/AllianceField`** | B | Own half, LOADING ZONE, GARDEN, keep-outs per alliance. |
+| `AutoRoute` (558) | ADAPT | `auto/routes/Route` | B | Builder kept; adds the lift state per leg and the ball types (section 7.1). |
+| `DrivePath` (520) | ADAPT | **`auto/routes/RouteLeg`** | B | Line or Bezier, heading mode, speed, events; converted to a Kinetic cubic path and on to Pedro (section 7.3). |
+| `FirstTip` (25), `HeadingMode` (15), `Issue` (100), `LegStop` (11), `ShootTarget` (59), `Sweep` (214), `Wall` (105), `RouteTemplate` (22) | AS IS | **`auto/routes/`** same names; `Wall` to **`game/Wall`** | B | |
+| `FlowerPress` (191), `FlowerWiggle` (496), `FlowerWiggleSequence` (191), `PressRules` (53), `WheelChoice` (331) | REPLACE (drop) | `superstructure/ShovelMachine`, `drive/DockController` | B | The wheel wiggle is retired. |
+| `FlowerRoutes` (210) | REPLACE | FLOWER_PULL steps in M2-32 | B | Routes 8, 9, 14, 15 are not ported; their idea lives in M2-32 and in Mode 1 (behind `FLOWER_PULL_ENABLED`). |
+| `HidePoses` (113), `ParkPoses` (28) | ADAPT | **`auto/routes/ParkSpots`** | B | Re-posed for 452 mm (section 7.2). |
+| `IntakeSource` (16) | ADAPT | **`auto/routes/IntakeSource`** | B | FLOOR, GARDEN, GARDEN_CORNER, LOADING_ZONE, SPILL (FLOWER is its own step). |
+| `LegMotion` (252) | ADAPT | `drive/AccelCaps` | B | Gentle starts for loose balls are dropped (balls ride inside the indexer); gentle stops kept for docks and walls (section 8.1). |
+| `LegSweeps` (178) | ADAPT | **`auto/routes/LegSweeps`** | B | Adds the shovel contact zone (allowed FLOWER contact only in a FLOWER_PULL step). |
+| `PartnerTeamRoutes` (1124) | REPLACE | `auto/plan/PartnerModel` presets | B | Routes 30, 31, 32 become partner presets (section 7.9). |
+| `PartnerTipRoutes` (458) | ADAPT | `RouteLibrary` M2-18, M2-12 | B | Patterns 12 and 18 ported; 13, 14 to 17, 19, and 20 to 25 not ported. |
+| `PathPlan` (261) | ADAPT | **`auto/paths/PedroChains`** | B | Builds Pedro chains for the chosen route at INIT. |
+| `RouteAnalysis` (1281) | ADAPT | `auto/routes/RouteAnalysis` | B | Adds NECTAR, the turret, the shovel, and logged hit rates. |
+| `RouteCatalog` (200), `RouteMenuNames` (74) | ADAPT | `auto/routes/RouteLibrary` | B | The M2- menu (section 7.6). |
+| `RouteSet` (40) | ADAPT | **`auto/routes/RouteSet`** | B | SELF TIP, PARTNER TIP, NO TIP; the picker adds ADAPTIVE (Mode 1) in front. |
+| `RouteShotGeometry` (61) | REPLACE | **`shot/LaunchPoint`**, `shot/MovingShotSolver` | B | The turret frees the robot heading; a shot pose is any pose inside the shot surface. |
+| `RouteValidator` (578) | ADAPT | `auto/routes/RouteValidator` | B | 9 sections kept, 5 added (section 7.8). |
+| `SelfTipRoutes` (485) | ADAPT | `RouteLibrary` M2-10, M2-11, M2-32, M2-05, M2-03 | B | |
+| `StartPlacement` (306), `StartRobustness` (253), `StartRules` (192), `StartPoseSearch` (492) | ADAPT | **`auto/routes/StartPlacement`**, **`StartRobustness`**, **`StartRules`**, **`StartPoseSearch`** | B | G304 with the 452 mm cube. `StartPoseSearch` runs in JUnit and the booklet build only, never on the robot. |
+| `StartShortcuts` (367) | REPLACE (drop for now) | | | Mode 1 may bring back start choice in M7. |
+| `Step` (640), `StepKind` (19) | ADAPT | `auto/routes/Step`, `StepKind` | B | Merged with the skeleton's (adds LIFT and FLOWER_PULL); section 7.1. |
+| `StraightPickup` (122) | ADAPT | **`auto/exec/CornerSweep`** | B | The GARDEN corner routine (section 8.4). |
+| `TimingModel` (486) | ADAPT | `auto/plan/TimingModel` | B | Queen Bee numbers, measured values replace [est] (section 7.7). |
+| `TipCameraPolicy` (80) | AS IS | `auto/exec/AutoSelector` arm checks | B | No Limelight: a partner-first-tip route is REFUSED; our later tip volleys WARN. |
+| `TipModel` (211) | AS IS | **`game/TipModel`** | B | NECTAR-first volleys added. |
+| `TipRules` (376) | ADAPT | **`game/SpillZone`**, `game/RuleGuards` (G409) | B | |
+
+### 3.11 `logic/run/`
+
+| StarterBot | Fate | Queen Bee | Tag | What changes |
+|---|---|---|---|---|
+| `DriveCommand` (108) | ADAPT | **`drive/DriveRequest`** | B | MANUAL, FOLLOW, HOLD (ROBOT is dropped: the camera no longer steers the chassis). Still tracked by identity, reused object. |
+| `FlowerSeat` (162) | ADAPT | `drive/DockController` | B | Per-axis braking seat and growing push kept (section 8.2). |
+| `FlowerSlide` (92) | REPLACE (drop) | | | |
+| `RouteExecutor` (2006) | ADAPT (split) | `auto/exec/TaskExecutor`, `QbCommands`, **`auto/exec/StepTasks`** | B; command trees I | One command per step kind (section 7.4); its rules kept word for word. |
+| `RoutePicker` (498) | ADAPT | `auto/exec/AutoSelector` | B | Section 6.4. |
+| `RunSettingsCheck` (131) | ADAPT | `config/ConfigCheck` (route-runner section) | B | |
+
+### 3.12 `logic/shooting/`
+
+| StarterBot | Fate | Queen Bee | Tag | What changes |
+|---|---|---|---|---|
+| `AutoShootController` (1856) | ADAPT the frame, REPLACE the aim | `superstructure/AimMachine`, `FireMachine`, `shot/FireGate`, `teleop/Assists` (score) | B | States and refusals map to `FireReason` (section 10.1); chassis aiming replaced by turret and hood from the solver. |
+| `BallGate` (153) | REPLACE | `superstructure/GateCrank` | B | "Open only when still" becomes the fire gate's motion caps. |
+| `CameraServo` (166) | REPLACE (drop) | | | The camera-delay lesson lives in the solver's release prediction. |
+| `Debounce` (51) | ADAPT | `math/HysteresisEdge` | B | Time debounce. |
+| `FlywheelReady` (55) | REPLACE | `subsystems/Shooter` with Kinetic `atSpeedBand` | I | Band from the solver per ball type (section 10.2). |
+| `ManualRules` (81) | ADAPT | `superstructure/Requests` priority | B | Jam beats shoot beats intake; reverse buttons work any time. |
+| `ScoringPlanner` (694) | ADAPT | **`shot/ShotSpotPlanner`** | B | Picks where to stand or which lane to drive (section 8.5). |
+| `ShotCounter` (139) | ADAPT | `superstructure/FireMachine` | B | S2 is the shot count; the wheel dip is a NECTAR cross-check. |
+| `ShotGeometry` (80) | ADAPT | **`shot/LaunchPoint`** | B | Launch point from the turret angle, hood angle, and lift height. |
+| `ShotTable` (89) | ADAPT | **`shot/CheckTable`** | B | Measured shots as a test fixture and the solver check; never the aim source. |
+
+### 3.13 `logic/vision/`
+
+| StarterBot | Fate | Queen Bee | Tag | What changes |
+|---|---|---|---|---|
+| `CameraModel` (97) | ADAPT | **`localization/CameraChain`** | B | Camera pose per frame from turret angle and lift height at capture time; lens offset 95.0 or 100 mm open. |
+| `CameraSignFix` (35) | REPLACE (drop) | | | Camera no longer upside down; roll 90 deg handled by `CameraChain`. |
+| `ClusterAnalyzer` (202), `ClusterView` (66), `HiveTracker` (243) | AS IS | **`game/HiveTracker`**, **`game/ClusterView`** | B | Numbers in section 9. Feeds `HiveModel`. |
+| `NewFrameDetector` (149), `VisionFrame` (57) | AS IS | **`localization/FrameHealth`** | B | Statuses OK, NOT_CONNECTED, NO_RESULT, STALE, STALLED, WRONG_PIPELINE; stall after 400 ms. |
+| `TagObservation` (56) | ADAPT | `io/LimelightInputs` (fixed arrays, up to 8 tags) | B | Merged with the skeleton's. |
+| `TagPoseSolver` (304) | ADAPT | `localization/TagUpdate` | B | Per-cell solve kept, now from the moving camera pose. |
+| `TipConfirmation` (148), `TipWait` (85) | AS IS | **`game/TipConfirmation`** | B | Steady 0.5 s rule kept. |
+
+### 3.14 `opmodes/`, `pedro/`, `subsystems/`, and the Kinetic copy
+
+| StarterBot | Fate | Queen Bee | Tag | What changes |
+|---|---|---|---|---|
+| `BioBuzzRobot` (988) | REPLACE | `opmodes/QbTeleOp` over `Robot` | B | Loop rules kept (section 5). |
+| `HeadingStatus` (27) | ADAPT | `telemetry/DsScreen` | B | |
+| `ManualMechanisms` (260) | ADAPT | EJECT goal and `Bindings` | B | |
+| `ManualTeleOp` (386) | ADAPT | **`opmodes/QbManualTeleOp`** | B | `QbTeleOp` with MANUAL forced and fusion off; group "3 Backup". |
+| `AutoRoutePicker` (449) | ADAPT | `opmodes/QbAuto` | B | `preselectTeleOp = "QB TeleOp"`. |
+| `RobotCheckOpMode` (485) | ADAPT | `opmodes/QbRobotCheck` | B | |
+| `ShooterTuner` (211) | ADAPT | `opmodes/tuning/QbShotCalibration` | I (Shot session) + B | Section 6.5. |
+| `GateServoSetup` (139) | REPLACE | `opmodes/tuning/QbGateTuning` | B | The gate is now a continuous crank. |
+| `LimelightDiagnostic` (149) | ADAPT | **`opmodes/tuning/QbLimelightCheck`** | I (Vision page) + B | Frame health and turret-aware pose; viewing on the Kinetic Vision page. |
+| `PinpointLive` (70) | REPLACE | Kinetic Device Tester watch (`TesterWatch`, pinned) | I | |
+| `PedroPoseLive` (51), `Test_Forward` (108), `Test_Strafe` (108) | REPLACE | Kinetic Drive Tuning (live pose, follow and validation tests) | I; more in 1.10.0 | |
+| `pedro/Constants` (99) | ADAPT the shape, REPLACE every value | **`drive/PedroConstants`** | I (tuned on the Drive Tuning page) | CAD seeds pod offsets; the tuner wins (StarterBot lesson W6). |
+| `pedro/Tuning` (48), `ForesightTuner` (1258), `MecanumTuner` (95), `PinpointTuner` (277), `Tests` (485) | REPLACE | Kinetic Drive Tuning; Pedro's own published tuning OpModes only if a step is missing [VERIFY against INTEGRATION.md] | I | No copied tuner code. |
+| `subsystems/Intake` (43), `Launcher` (270) | REPLACE | `subsystems/Intake`, `Shooter`, `Indexer` | B | |
+| `subsystems/MecanumDrive` (183) | ADAPT | `drive/PedroBridge` LEGACY sticks-only fallback with `drive/MecanumMath` | B | |
+| `com/kinetic/**` (Kinetic 1.8.3 copy) | REPLACE | pinned `lib/qb-prerelease` copy | I | P6. |
+| Team OpMode groups | ADAPT | "0 Competition" (QB TeleOp, QB Auto), "1 Start here" (00 QB Robot Check, QB Port Check), "3 Backup" (QB Manual TeleOp), "QB Tuning", "QB Beta", "Kinetic" (library OpModes) | B | Same group idea as the StarterBot. |
+
+## 4. Skeleton class map (`code/QueenBee`, package `...teamcode.queenbee`)
+
+`ARCHITECTURE.md` section 20 gives the package fates; this is the class-level map. Tests are in section 14.2.
+
+| Skeleton class | Fate | New home | What changes |
+|---|---|---|---|
+| `config/Button` | AS IS | `config/Button` | Merged with the StarterBot copy (P8). |
+| `config/Controls` | REPLACE | `config/Bindings` | POLLEN, NECTAR, FLOWER, MANUAL press modes are replaced by the section 6 layout. |
+| `config/HardwareNames`, `Port`, `PortDocs` | REPLACE | `tools/qbdata/emit.py` writing `Ports`, `docs/ports.md`, robot config XML | The `PortDocsTest` idea stays: generated files must match the JSON. |
+| `config/ModuleWiring` | ADAPT | rule check in `emit.py` plus the generated invariants test | Rules 15 and 21 (labeled disconnects at module edges). |
+| `config/QueenBeeConstants` | ADAPT | `QbConfig` and `QbTuning` | Stale values fixed: mass cap 20.0 kg (not 17.1); Y pod offset -195 mm (not -168, CHANGING with R19 b). |
+| `hardware/AxonServo` | ADAPT | **`io/hardware/AxonFeedback`** used by `CachedServo` IOs | Volts-to-degrees map from calibration [VERIFY]. |
+| `hardware/Devices` | ADAPT | `io/hardware/HardwareParts` | Null-safe lookup plus one plain health line per missing device. |
+| `hardware/Pads` | ADAPT | `io/hardware/GamepadIOHardware` | |
+| `kinetic/KineticBridge` | REPLACE | direct `com.kinetic` calls | No reflection. |
+| `kinetic/DashboardSetup` | ADAPT | `kinetic/KineticSetup` | |
+| `logic/auto/AutoActions` | REPLACE | `auto/exec/QbCommands` | Named commands. |
+| `logic/auto/AutoRoute`, `Step`, `StepKind`, `IntakeSource` | ADAPT | `auto/routes/*` | Merged into the StarterBot ports (P8); keeps LIFT and FLOWER_PULL. |
+| `logic/auto/RouteCatalog` | REPLACE content, keep role | `RouteLibrary` (role); the 5 draft routes become the test fixture **`ReferenceRoutes`** | The draft routes (R1 two-tip and its cut-downs) are a sim benchmark for Mode 1 and a source of GARDEN-corner and FLOWER-seat poses; they are not in the Mode 2 menu (Q6 covers R1). |
+| `logic/auto/RoutePicker` | ADAPT | `auto/exec/AutoSelector` | |
+| `logic/auto/RouteRunner` | REPLACE | `auto/exec/TaskExecutor` | |
+| `logic/control/EdgeButton` | AS IS | `core/EdgeButton` | Merged with the StarterBot `ButtonPress`. |
+| `logic/control/LedPattern` | ADAPT | `subsystems/LedPattern` | Merged with the StarterBot `LightPattern`. |
+| `logic/control/Mode`, `ModeSelector` | REPLACE | `teleop/TeleOpMode`, `teleop/ModePicker` | AUTO_SCORE, AIM_ASSIST, MANUAL; INIT holds (section 6.3). |
+| `logic/control/SoftLimits` | AS IS | **`core/SoftLimits`** | Limits stay `final`, so a tune can never pass a printed stop. |
+| `logic/drive/AccelLimiter` | ADAPT | `drive/AccelCaps` | Field-frame slew kept; new caps and lift key (section 8.1). |
+| `logic/drive/GoToPose` | ADAPT | `drive/DriveToPose` | Approach angle plus straight-in radius. |
+| `logic/drive/MecanumMath` | ADAPT | `drive/MecanumMath` | Real wheel positions, spin center 47.5 mm behind the origin. |
+| `logic/drive/OdometryCorrection` | ADAPT | `localization/RangeLayer` and `PoseUncertainty` | |
+| `logic/field/Alliance` | AS IS | `game/Alliance` | Merged (P8). |
+| `logic/field/ContactAnchors` | ADAPT | `localization/ContactAnchors` | GARDEN corner and FLOWER dock anchors; the dock anchor moves to the shovel's frame stop. |
+| `logic/field/FieldPoints` | ADAPT | `game/FieldGeometry` | Dock and park points recomputed for the shovel and 452 mm. |
+| `logic/field/PoseDrift` | ADAPT | `localization/DriftMeter` (per-source residual stats, estimator decisions) | |
+| `logic/field/WallRanging` | ADAPT | `localization/WallUpdate` | 25 deg cone, +/-30 mm gate, median of 3 to 5, clean ranges 253 and 280 mm. |
+| `logic/flower/FlowerTool` | REPLACE (drop) | `superstructure/ShovelMachine` | Swing-rake retired. |
+| `logic/game/BallType` | AS IS | `game/BallType` | |
+| `logic/game/MatchClock` | ADAPT | `game/MatchClock` | G403 transition, G404 end, G410 at 60 s left plus 1.0 s margin [est]. |
+| `logic/geometry/Angles`, `Point2`, `Pose2` | ADAPT | `math/*` | Merged (P8), mutable, SI. |
+| `logic/indexer/BallCounter` | ADAPT | `game/BallQueue`, `superstructure/IndexMachine` | S2 is the count authority; S1 gives the type. |
+| `logic/indexer/IndexerLogic` | ADAPT | `IndexMachine`, `subsystems/Indexer` | Gate jobs move to `GateCrank`. |
+| `logic/indexer/PassMeter` | ADAPT | **`superstructure/PassMeter`** | Two touching balls make one long S1 pass: count 2 [TUNE pass length on the bench]. |
+| `logic/indexer/PurgeCheck` | ADAPT | `IndexMachine` count re-anchor | Used when TeleOp starts with an unknown count (section 6.3). |
+| `logic/intake/IntakeLogic` | ADAPT | `IndexMachine` (intake part), `subsystems/Intake` | |
+| `logic/intake/VisorHeight` | AS IS | `subsystems/Intake` enum | Positions [VERIFY] until the visor and blade rework is in CAD. |
+| `logic/lift/LiftLogic` | ADAPT | `superstructure/LiftMachine` | No move in INIT; re-zero after START only. |
+| `logic/sensing/ColorClassifier` | AS IS | **`subsystems/ColorClassifier`** | Thresholds [TUNE] on the bench. |
+| `logic/sensing/HysteresisEdge`, `Median` | AS IS | `math/HysteresisEdge`, `math/Median` | |
+| `logic/shooter/AimSolver` | REPLACE | `shot/MovingShotSolver` | |
+| `logic/shooter/DipDetector` | ADAPT | `superstructure/FireMachine` | NECTAR dip cross-check. |
+| `logic/shooter/FireControl` | ADAPT | `shot/FireGate` | First-blocking check becomes named reasons with a confidence. |
+| `logic/shooter/FlywheelController` | REPLACE | Kinetic FLYWHEEL control in `subsystems/Shooter` (I) | Decision D2 A/B stays. |
+| `logic/shooter/FlywheelSpeed` | ADAPT | **`subsystems/FlywheelSpeed`** | Windowed speed from positions, passed to Kinetic control as the measured velocity [VERIFY against INTEGRATION.md]. 42 counts per main turn: 100 ms window resolves 14.3 rpm, 0.7% at 2,000 rpm. |
+| `logic/shooter/ShotSelector`, `ShotTable` | REPLACE | `shot/ShotSurfaceLoader`; `shot/CheckTable` | |
+| `logic/telemetry/ControlSheet` | ADAPT | `Bindings` outputs | |
+| `logic/telemetry/RobotSnapshot`, `TelemetrySink` | REPLACE | `XxxInputs` plus `RobotState`; `KineticPort` | |
+| `logic/telemetry/SnapshotPublisher`, `Topics` | ADAPT | `telemetry/Publisher`, `config/Topics` | |
+| `logic/turret/TurretController` | REPLACE | Kinetic TURRET control in `subsystems/Turret` (I), tuned through the G7 adapter (W) | |
+| `logic/turret/TurretHoming` | ADAPT | `superstructure/TurretRehome` | After START only, when the zero is INVALID. |
+| `logic/turret/TurretStallWatch` | ADAPT | `superstructure/TurretZero` (stall and jump watch) | |
+| `logic/turret/TurretWrap` | AS IS | **`subsystems/TurretWrap`** | +/-200 deg stops, +/-190 soft, +/-185 idle, taper to 90 deg/s within 30 deg. |
+| `logic/turret/TurretZero` | ADAPT | `superstructure/TurretZero` | Offset-based, jump detection, static hand-off. |
+| `logic/vision/LimelightGeometry` | ADAPT | `localization/CameraChain` | |
+| `logic/vision/LimelightTracker` | ADAPT | `localization/TagUpdate`, `FrameHealth` | |
+| `logic/vision/PoseHistory` | ADAPT | `localization/OdomHistory`, `MechanismHistory` | |
+| `logic/vision/TagBearingFix` | ADAPT | `localization/TagUpdate` (bearing-only path) | |
+| `logic/vision/TagMap` | ADAPT | `game/TagMap` | Tag poses per tilt state from FieldLab measurements. |
+| `logic/vision/TagObservation` | ADAPT | `io/LimelightInputs` | Merged (P8). |
+| `subsystems/*Subsystem` (10 classes) | REPLACE (rebuild on IO) | `subsystems/Drive`, `Turret`, `Shooter`, `Lift`, `Indexer`, `Intake`, `Shovel` (was `FlowerToolSubsystem`), `WallSensors`, `Vision`, `Leds` | |
+| `robot/QueenBee` (1254) | REPLACE | `Robot`, `RobotState`, `superstructure/Superstructure` | |
+| `opmodes/QueenBeeTeleOp`, `QueenBeeAuto`, `QueenBeePortCheck` | REPLACE | `QbTeleOp`, `QbAuto`, `QbPortCheck` | |
+
+## 5. Rules and features carried over
+
+Each StarterBot rule worth keeping, where it lives in Queen Bee, and the test that holds it.
+
+| # | Rule (StarterBot) | Queen Bee home | Test |
+|---|---|---|---|
+| F1 | `config/` and `logic/` import no SDK class. | `pure` packages | `ArchitectureTest` |
+| F2 | Odometry is reset once at the INIT confirm and never rewritten; the camera moves only a correction. | `QbLocalizer`, `OdometryIO` | **`OdometryWrittenOnceTest`** (the fake IO counts `setPose` calls: exactly 1 per OpMode) |
+| F3 | One drive owner per loop; one automatic feature at a time; jam beats score beats park beats FLOWER beats collect. | `Requests`, `PedroBridge` | **`RequestPriorityTest`**, **`SingleDriveOwnerTest`** |
+| F4 | Never shoot on a clock: a volley needs a camera-confirmed UP cell (steady 0.5 s) and a recent fix. | `FireGate`, `TipConfirmation` | `FireGateTest` (`UP_CELL_UNKNOWN`, `NO_RECENT_FIX`), `TipConfirmationTest` |
+| F5 | At most 4 elements controlled, everywhere (intake, push, FLOWER; the FLOWER stack counts through contact). | `RuleGuards` G407, `IndexMachine`, `ShovelMachine` | `G407Test` (ported `CountSafetyTest` plus the shovel case) |
+| F6 | Every assist refuses with a plain reason; the driver always gets the sticks back (hard push over 0.6 for 0.15 s, or release). | `Assists` | **`AssistTakeoverTest`** |
+| F7 | Every number has a mark and a unit in its name; every one-setting INIT rule equals its Kinetic range. | `ConfigCheck`, `QbTuning` | **`KineticRangesMatchChecksTest`** (ported) |
+| F8 | Docs, booklet, and pictures are generated from code and checked by tests. | `booklet/*` | golden tests (section 14.3) |
+| F9 | Any precise move is tested on a realistic drive (lagging speed, pose a few loops old, stiction). | sim plant `RealisticDrive` | `DockControllerSimTest`, `CornerSweepSimTest`, `ParkAssistSimTest`, `RealisticDriveAuditTest` |
+| F10 | A time or speed that is not measured is shown as one. | `TimingModel` ([est] flag per number), booklet | `TimingStatusTest` |
+| F11 | Loop guard: an exception drops to sticks-only driving and a red flashing light. | `PhaseGuard`, `PedroBridge` LEGACY | `PhaseGuardTest` |
+| F12 | The IMU read is skipped while aiming or feeding (to keep that loop short). Queen Bee: the paced IMU slot never shares a loop with a gate feed. | `I2cSchedule` | **`ImuSlotAvoidsFeedTest`** |
+| F13 | The camera correction is frozen while park or FLOWER assist holds (the 2026-12-08 wander fix). | `PoseViews` (Pedro view slew rate 0 while `DockController` or the final park approach runs) | **`FrozenCorrectionTest`** |
+| F14 | AUTO: a failed step is skipped with a PROBLEM line, the route still LEAVEs and PARKs, everything stops at 30 s; the flywheel pre-spins on the way. | `TaskExecutor`, `StepTasks` | `TaskExecutorTest`, `RealisticDriveAuditTest` |
+| F15 | The AUTO end state is offered to TeleOp for 30 s. | `Handoff` | `HandoffTest` (expiry, alliance mismatch refused) |
+| F16 | Competition mode is checked at every INIT; a Kinetic link line warns before matches. | `KineticSetup`, `DsScreen` | `CompetitionParityTest` |
+| F17 | Trigger counts past 0.3; Menu+A and Menu+B assign gamepads, so no INIT pick uses A, B, or Menu. | `Bindings` | `BindingsTest` |
+| F18 | Logitech MODE light swaps the D-pad and left stick (code cannot see it). | `PRE-MATCH.md` step, booklet checklist | `PreMatchScriptTest` (the step exists) |
+| F19 | Field-centric "forward" is set by the View hold and the AUTO hand-off only (fix of the 90 deg error, W14). | `TeleOpDriveMixer` | `FieldCentricHeadingTest` |
+| F20 | The picker refuses to arm on a route error, a camera route with no Limelight, or a Pinpoint not READY. | `AutoSelector` | `AutoSelectorArmTest` |
+
+## 6. Controls
+
+### 6.1 Principles
+
+- **Same layout as the StarterBot** (user decision). Every control the StarterBot's competition TeleOp (BioBuzzRobot)
+  or its backup (Manual TeleOp) uses keeps its place and its kind of job. New jobs go only on controls the StarterBot
+  leaves free after PLAY: D-pad left, D-pad right, left stick press, right stick press.
+- **Holds, not toggles** (house rule) for every action. The one press toggle kept is Menu (field- or robot-centric),
+  because the StarterBot has it; `BindingsTest` lists it as the only allowed exception [VERIFY with the user].
+- **Mode changes are deliberate holds** (1 s) so a brush cannot change them.
+- `Bindings` is the only class that reads gamepads. One row per (OpMode, phase, mode, control) with: control, pad (1,
+  2, or either), kind (hold, press, hold 1 s, axis), job, short label (12 characters or fewer), booklet text, and the
+  StarterBot job it replaces. It generates the TeleOp mapping, `Kinetic.controls` labels (I) [VERIFY against
+  INTEGRATION.md], `docs/CONTROLS.md`, the booklet's controller pages, and the Driver Station help line.
+
+### 6.2 TeleOp after PLAY, button by button
+
+Modes: **AUTO_SCORE** (default, the robot fires on its own when the fire gate passes), **AIM_ASSIST** (fallback, the
+driver fires), **MANUAL** (backup, presets, the StarterBot Manual TeleOp layout). "Either" = gamepad 1 or 2.
+
+| Control | Pad | Kind | StarterBot job (BioBuzzRobot / Manual TeleOp) | AUTO_SCORE | AIM_ASSIST | MANUAL |
+|---|---|---|---|---|---|---|
+| Left stick | 1 | axis | Drive, field-centric; hard push takes over | Same. Hard push (over 0.6 for 0.15 s) cancels any assist | Same | Same |
+| Right stick X | 1 | axis | Turn, right = clockwise | Same; the turret keeps aiming while the robot turns | Same | Same |
+| RT | 1 | hold | Auto-score: drive to the scoring pose, aim, shoot until let go / Shoot | **Score assist:** drive to the best spot or lane (`ShotSpotPlanner`), the robot keeps firing on its own; release = driver drives | **Fire:** fire one ball per passing gate check while held | **Fire the preset** (StarterBot Manual RT): wheel and hood from the preset, turret at 0 deg (shoots out the back), feeds when at speed and the robot is still |
+| LT | 1 | hold | FLOWER assist (line up, wiggle) / unused | **Element assist** at the nearest element (section 6.2.1): FLOWER pull, GARDEN corner sweep, or LOADING ZONE catch | Same | **Shovel by hand:** hold = DEPLOY and INSERT level; when the robot is still for 0.3 s, DRAIN; release = RETRACT and STOW. Empty robot only |
+| LB | 1 | hold | Slow drive 40% | Same | Same | Same |
+| RB | either | hold | Intake (roller and corner servos) | **COLLECT:** intake and index; stops at 4 held (G407); opponent NECTAR rejected at the mouth (G408) | Same | Same |
+| D-pad up | either | hold / press | Hand shot at 1125 ticks/s, no aim / speed +25 | **Hand shot:** turret to 0 deg, preset wheel and hood, feeds while held when at speed and still (under 3 in/s and 15 deg/s) | Same | **Press:** preset one step farther |
+| D-pad down | 1 / either | hold / press | Park assist / speed -25 | **PARK** assist (lift down and shovel stowed first) | Same | **Press:** preset one step nearer |
+| D-pad left | 1 / either | (free) / press | Unused / speed reset | **HOLD FIRE** (hold): no auto-fire while held (decision 2) | Hold fire (vetoes RT) | **Press:** preset back to 39 in |
+| D-pad right | 1 | (free) | Unused / unused | Unused (reserved) | Unused | **Lift up** while held (only under 0.3 m/s); release = down |
+| Left stick press | 1 | (free) | Unused | Unused (reserved) | Unused | Unused |
+| Right stick press | 1 | hold 1 s | Unused | **Switch to MANUAL** (one long rumble) | Switch to MANUAL | **Back to the INIT mode** (hold 1 s) |
+| Y | either | hold | Feeder backward (jam); cancels auto-score | **Indexer backward** (jam); beats shooting; holds fire | Same | Same |
+| B | either | hold | Flywheel backward (jam); cancels auto-score | **Flywheel backward** (jam, both rollers through the belt); brakes on release; holds fire | Same | Same |
+| A | either | hold | Intake roller backward | **Roller backward** (ball out of the mouth; the visor opens for it) | Same | Same |
+| X | either | hold | Corner servos backward | **Gentle reverse:** roller and vectoring wheels backward at 0.3 with the visor open (pushes a pocket ball out; the vectoring wheels share the intake motor) | Same | Same |
+| Menu | 1 | press | Field / robot-centric (1 buzz / 2 blips) | Same | Same | Same |
+| View | 1 | hold 0.5 s | Set field heading (front away from you) | Same; only when no assist runs | Same | Same |
+| Guide (Xbox) | | | Not used (SDK) | Not used | | |
+
+Jam power cap: `UNJAM_MAX_POWER` 0.5 stays FINAL. FLOWER, PARK, and EJECT requests also hold fire (`ARCHITECTURE.md`
+12).
+
+**6.2.1 LT element assist.** The StarterBot's LT is "hold at a field element to work it" (a FLOWER). Queen Bee has three
+elements worth an assist, so LT picks the nearest one that qualifies, in this order, and the Driver Station shows the
+pick live (`LT: FLOWER red wall`) before the driver presses [VERIFY with the user, decision P1]:
+
+1. **FLOWER pull** (`ShovelMachine`, `DockController`): a FLOWER center within 36 in, the nose within 60 deg of it [est],
+   robot holding 0 balls (G407 with the transitive stack), lift down, not refused by the webcam NECTAR check.
+2. **GARDEN corner sweep** (`CornerSweep`): own GARDEN corner within 30 in [est], fewer than 4 held.
+3. **LOADING ZONE catch** (`Assists`): inside the own LOADING ZONE approach box (front within 30 in of the alliance wall,
+   inside the zone's y span), fewer than 4 held.
+4. Otherwise: no assist; the line says `LT: nothing near`, one long rumble on press.
+
+If the user prefers "LT = FLOWER only" (as `ARCHITECTURE.md` 10.1 has it), rows 2 and 3 move to Mode 1 tasks only.
+
+### 6.3 TeleOp INIT (QB TeleOp, gamepad 1)
+
+| Control | Kind | Job | From |
+|---|---|---|---|
+| D-pad left / right | press | Alliance RED / BLUE (the gamepad light shows it) | StarterBot, same |
+| RT | press | Next start pose: NONE, AUTO, START PLACE | StarterBot, same |
+| Y | hold 1 s | Mode AUTO_SCORE | new (decision 3) |
+| X | hold 1 s | Mode AIM_ASSIST | new (decision 3) |
+| LB | hold 1 s | Mode MANUAL | new (decision 3) |
+| D-pad up / down | press | Ball count +1 / -1, only when no fresh AUTO hand-off | skeleton |
+| Right stick press | hold 1 s | Turret on its ZERO stop: store the zero (only when the hand-off has no valid zero) | new (`TurretZero`) |
+
+A, B, and Menu are never used in INIT (F17). The mode is shown on the top Driver Station line and by rumble (1 blip
+AUTO_SCORE, 2 AIM_ASSIST, 1 long MANUAL). Default: AUTO_SCORE.
+
+**Unknown ball count.** With no fresh hand-off and no driver entry, the count is UNKNOWN. UNKNOWN acts as 4 for G407
+(the intake refuses), shooting still works (S2 shows a staged ball), and the count becomes known after the purge check:
+the indexer runs forward with the gate closed for 1.0 s [TUNE] and S2 stays clear (count 0), or after the first volley
+empties the robot.
+
+### 6.4 AUTO INIT (QB Auto, `AutoSelector`, gamepad 1)
+
+The StarterBot picker keys stay; Mode 1 is a fourth set.
+
+| Control | Kind | Job |
+|---|---|---|
+| LB / RB | press | Previous / next set: **ADAPTIVE (Mode 1)**, SELF TIP, PARTNER TIP, NO TIP |
+| D-pad up / down | press | Previous / next route in the set (ADAPTIVE: previous / next start spot) |
+| D-pad left / right | press | RED / BLUE |
+| Y | press | Options page on / off: partner preset, task switches (GARDEN, FLOWER, second volley), PARK or HIDE end. On the options page D-pad up / down moves the cursor and D-pad left / right changes the value |
+| Right stick press | hold 1 s | Turret on its ZERO stop: store the zero (`TurretZero` HandSet to Valid) |
+| X | hold 1 s | Show the route's checker lines (WARN and ERROR), scroll with D-pad up / down |
+
+The screen shows: alliance, set, route or start spot, partner preset, the route hash and "APK" (or "SD, refused" under
+`MATCH_LOCK`), Pinpoint state, Limelight state, turret zero state, `DISABLE_` flags in red, and "ARMED" or the refusal.
+Arm refusals: route ERROR; partner-first-tip route with no Limelight (WARN for our own later tip volleys); Pinpoint not
+READY; turret zero not confirmed; route hash mismatch under `MATCH_LOCK`; `legs.bin` hash mismatch (Mode 1 refuses,
+the screen suggests the matching Mode 2 route).
+
+### 6.5 Robot Check and tuning OpModes
+
+| OpMode | Keys |
+|---|---|
+| 00 QB Robot Check | A yes / start / next; B no, and stops every motor the same loop; Y skip (not the safety step); X repeat; RS finish the gamepad step; D-pad up / down scroll the summary. 0.4 s lockout after each screen. (StarterBot, same.) |
+| QB Shot Calibration (from Shooter Tuner) | D-pad up / down wheel +/-20 rpm main [TUNE]; D-pad right / left hood +/-0.5 deg; LB held = 5x steps; RB = ball type POLLEN or NECTAR; A hold = flywheel on; B = feed one ball; RT = mark the last shot a hit, LT = a miss; Y = record the row (`ShotRecord`); X = clear the last row |
+| QB Gate Tuning (replaces Gate Servo Setup) | A = one crank turn at the tuned rate; Y = slow quarter turn (to mark phase); B = three timed turns (servo rate from S2 edges with balls); X = short indexer reverse; D-pad up / down rate +/-0.02 |
+| QB Turret Tuning (G7 adapter) | A / B = step +30 / -30 deg; Y = sweep -170 to +170 deg; X = stop; power clamp 0.6; on blocks |
+| QB Shovel Tuning | D-pad up / down tilt +/-0.5 deg (4 to 16 deg); A = STOW or INSERT; Y = DRAIN; B = stop |
+
+### 6.6 Priority and overrides (one table, `Requests`)
+
+1. Fault stops and rule stops (G403 transition, G404 end, EH_LOST) beat everything.
+2. Jam (Y, B) beats SCORE; SCORE beats PARK; PARK beats FLOWER; FLOWER beats COLLECT (`ARCHITECTURE.md` 10.1).
+3. A and X (reverse) work any time, as in the StarterBot.
+4. A hard stick push beats any drive assist; the driver drives robot-centric until the assist button is released
+   (StarterBot rule).
+5. HOLD FIRE, FLOWER, PARK, and EJECT all hold fire.
+
+### 6.7 Feedback
+
+**Rumble** (StarterBot values kept): started 60 ms, arrived 100 ms, done 2 blips, fault 500 ms; mode change as in 6.3.
+
+**Light** (goBILDA RGB, `Leds`, first match wins; flashes 4 Hz fast and 1 Hz slow [TUNE], at most 4 changes in any
+1 s window, under the R202 5 Hz line):
+
+| # | Light | Meaning | From |
+|---|---|---|---|
+| 1 | red, fast | Loop error, sticks only, or FATAL | StarterBot |
+| 2 | red and orange, alternating 1 Hz | Expansion Hub lost | new (`ARCHITECTURE.md` 7.2 "red-amber") |
+| 3 | white, slow | First 5 s after 100 s (last 20 s): go park | StarterBot (end-game alert) |
+| 4 | orange, slow | Turret zero INVALID (no turret shots) | new (`ARCHITECTURE.md` "amber" = goBILDA orange) |
+| 5 | green, fast | Firing (`FireMachine` FEED_ONE) | StarterBot |
+| 6 | green, solid | Shot ready (gate passes) | new |
+| 7 | yellow, slow | Score asked but refused (the Driver Station names the reason) | StarterBot "aiming" |
+| 8 | violet | FLOWER assist or pull | StarterBot |
+| 9 | sage | Collecting (GARDEN, corner, LOADING ZONE) | StarterBot (AUTO intake) |
+| 10 | azure solid / slow | Parked / driving to park | StarterBot |
+| 11 | white, slow | End game after the alert | StarterBot |
+| 12 | orange, solid | Field position unknown (assists refuse) | StarterBot |
+| 13 | alliance color | Ready | StarterBot |
+
+**Driver Station** (`DsScreen`, 5 Hz, one reused `StringBuilder`): line 1 mode, alliance, phase, time left; line 2
+balls in physical order (`P N ? .`) and count; line 3 `SHOT: READY` or the first `FireReason` with advice; line 4
+`Position: KNOWN` or `UNKNOWN`, fix age; line 5 `LT: <element>`; line 6 the newest alert. The StarterBot's sticks line
+and heading status move here.
+
+### 6.8 Tests for the controls
+
+- **`ControlsCarryOverTest`**: a frozen copy of the StarterBot table (`test/resources/starterbot-controls-f3ea8e6.json`,
+  generated once from `Controls.java` and `ControllerBindings.java`) is checked against `Bindings`: every StarterBot
+  control has a row with the same place and kind of job; any new job uses only D-pad left, D-pad right, LS press, or RS
+  press; changed rows carry a reason.
+- `BindingsTest`: no control has two jobs in one (OpMode, phase, mode); every action is a hold (Menu is the listed
+  exception); A, B, and Menu unused in INIT; labels 12 characters or fewer.
+- **`BindingsKineticLabelsTest`** (ported `ControlLabelsTest`): the `Kinetic.controls` labels equal the table.
+- **`ControlsDocsTest`** (ported): `docs/CONTROLS.md` matches the generated file.
+- `AssistTakeoverTest`, `RequestPriorityTest` (section 5), **`LedPatternTest`** (priority order; at most 4 changes in
+  any 1 s window over a 158 s sim match).
+
+## 7. The route library (Mode 2)
+
+### 7.1 Data model
+
+- `Route`: id, menu number, title, set (`RouteSet`), `FirstTip` (SELF, PARTNER, NONE), start (`RoutePose`, inches,
+  RED frame), steps, end kind (PARK or HIDE), and the StarterBot route it came from.
+- `Step` kinds (`StepKind`): START, DRIVE (one `RouteLeg`), COLLECT (`IntakeSource`, target count, give-up time),
+  SHOOT (count, `ShootTarget` UP or a fixed side, `endBy`), WAIT, WAIT_FOR_TIP (camera only, give-up time),
+  FLOWER_PULL (which FLOWER), LIFT (UP or DOWN), PARK. LEAVE is checked, not a step.
+- `RouteLeg` (from `DrivePath`): line or Bezier with one or two via points; `HeadingMode` TANGENT, REVERSE_TANGENT,
+  LINEAR, CONSTANT, FACE_POINT; speed scale; `LegStop` GENTLE or QUICK; `allowUnderHive`; rotation targets; speed zones;
+  events SPIN_UP, INTAKE_ON, INTAKE_OFF, plus Queen Bee events PRE_AIM (turret tracks the up cell along the leg),
+  SHOOT_ON_MOVE (fire window as a fraction of the leg, for example 0.6 to 1.0), LIFT_UP, LIFT_DOWN.
+- Builder methods kept: `driveConstant`, `driveLinear`, `driveTangent`, `driveReverseTangent`, `driveFacing`,
+  `driveBackFacing`, `.via()`, `.speed()`, `.allowUnderHive()`, `.gentleStop()`, `.quickStop()`, `.rotationTarget()`,
+  `.backTowards()`, `.speedZone()`, `.event()`, `.label()`, `.note()`.
+- Every route lists its lift state per leg (DOWN unless a LIFT step says UP), so `AccelCaps` and the validator use the
+  right cap.
+
+### 7.2 Frames, the alliance flip, and re-posing for Queen Bee
+
+- **Field frame** (unchanged from the StarterBot and Pedro): inches from the red alliance wall and audience wall corner,
+  +x toward blue, +y away from the audience, heading 0 = +x, counter-clockwise positive. Field size **S = 141.348 in**.
+- **BLUE by a half turn** (`RouteFlip`): `(x, y, h)` to `(S - x, S - y, h + 180 deg)`, for every pose, via point,
+  rotation target, and FACE_POINT target. `RouteFlipTest` checks known answers and that flipping twice is the identity.
+- **Pose reference.** StarterBot poses are its turn center, with extents front 9.744, rear 8.228, left and right 8.996 in.
+  Queen Bee poses are its robot origin at the footprint center, extents **e = 226 mm = 8.898 in** on all four sides.
+- **Wall-anchored poses are re-derived, not copied.** The StarterBot writes starts and wall stops through helpers
+  (`FRONT_ON_WALL_IN`, edge-on-seam words). Queen Bee ports the helpers as `WallAnchors`:
+  - front, back, or side on a wall at coordinate W (facing it): robot coordinate = W -/+ (e + 0.05 in);
+  - an edge on a tile seam at coordinate s: robot coordinate = s +/- e;
+  - "centered on tile T": `TileGrid.centerX(T)` or `centerY(T)`.
+  So each ported start keeps its words ("C1, front on the audience wall, centered") and gets Queen Bee numbers. Example:
+  C1 front on the audience wall facing it: `y = 0 + 8.898 + 0.05 = 8.948 in`, heading -90 deg.
+- **Mid-field poses** (shot spots, holds, lineups) keep the StarterBot pose as the first version, then
+  `ShotSpotPlanner` may move a shot spot inside a 6 in box [est] in M6, with the change recorded in the route's note.
+- **Headings are kept** where the StarterBot pointed its back at the cell: on Queen Bee the turret's 0 deg shoots out the
+  back (the Limelight looks along -x at turret 0), so these routes aim near turret 0, far from the +/-190 deg soft limits.
+
+### 7.3 Legs to Pedro (one converter)
+
+Each `RouteLeg` becomes a Kinetic cubic path, then goes through the same `KineticToPedro` converter Mode 1 uses
+(B, request G3: the final `ROADMAP.md` plans no Kinetic-to-Pedro converter):
+
+- Line `P0 -> P3`: `C1 = P0 + (P3 - P0) / 3`, `C2 = P0 + 2 (P3 - P0) / 3`.
+- One via point Q (quadratic): exact degree elevation, `C1 = P0 + (2/3)(Q - P0)`, `C2 = P3 + (2/3)(Q - P3)`.
+- Two via points: already cubic.
+- Heading modes pass straight to Pedro's interpolators (same names); rotation targets become Pedro heading
+  interpolation breakpoints [VERIFY the Pedro 3 heading API].
+- `PedroChains` builds the chains for the chosen route only, at INIT (allocation allowed there).
+- Legs can be exported as `.kpath` files (`gradle exportKpaths`) so the Kinetic Auto Builder shows them (INTEGRATE
+  `KineticPath.parse`) [VERIFY against INTEGRATION.md]. Under `MATCH_LOCK` only the APK copy is used; the picker refuses
+  a route whose hash differs from the committed one.
+- **`LegConversionTest`**: the elevation equations are exact (sampled points equal to 1e-9 in); the Pedro chain shape is
+  within 0.25 in of the `RouteLeg` at 100 samples [est]; BLUE conversion equals the flip of RED.
+
+### 7.4 How a step runs (`TaskExecutor`, `StepTasks`)
+
+Each step kind becomes one command tree (`KineticCommands` sequence, race, deadline, waitUntil) ticked in loop step 7
+(I) [VERIFY against INTEGRATION.md]; the same commands are Mode 1's tasks.
+
+| Step | Command (leaves set a goal and wait on a measured condition) | Timeout | On timeout |
+|---|---|---|---|
+| DRIVE | Pedro follows the chain; ends at the arrive check (1.5 in, 6 in/s; gentle 3 in/s; turn done 4 deg) | leg time x 1.5 + 1.0 s [est] | PROBLEM line; next step from where the robot is |
+| COLLECT | COLLECT goal plus the source's drive (`CornerSweep`, a floor sweep, or the LOADING ZONE catch); ends at the target count by S2 | give-up time | Keep what is held |
+| SHOOT | SCORE goal until the count is fired (S2 edges) or held is 0 | per ball 1.5 x nominal gate turn + 1.0 s recovery; step `endBy` | Skip; the balls stay held |
+| WAIT_FOR_TIP | `TipConfirmation`: the expected cell seen UP and steady 0.5 s | give-up time from 7.7 | No volley into that cell (F4); go on |
+| FLOWER_PULL | `DockController` then `ShovelMachine` INSERT, DRAIN, RETRACT; robot must hold 0 | 6.0 s [est] | Retract, back off, PROBLEM |
+| LIFT | `LiftMachine` UP or DOWN, robot under 0.3 m/s | 1.0 s | Lift down, go on |
+| PARK | DRIVE to the park spot, then hold until 30 s | none | |
+
+Global rules (F14): a hard stop at 30 s; at `t_end = 30 - margin - t_park` [est] the executor drops remaining steps and
+parks; pre-spin on SPIN_UP events and on drives to a SHOOT step.
+
+### 7.5 First-tip policy and expected points
+
+Changed in the 2026-12-11 fix pass to match `AUTO-PLANNER.md` 14.1 and 15 and `ARCHITECTURE.md` 11.3 (one policy,
+one menu, one id scheme).
+
+- **Mode 2 fires all 4 pre-loads** in its first volley (the StarterBot's rule, kept). The fire gate still refuses a
+  ball while the CELL is tipping (`HIVE_TIPPING`), so a 4th ball that would land in a tipping CELL waits and is fired
+  at the next up CELL or banked. **Mode 1** (the planner) may choose 3 or 4 per match from its own values
+  (`AUTO-PLANNER.md` 14.1); that choice is not a Mode 2 rule.
+- The chance of the first tip is the same as the StarterBot's (3 hits needed, up to 4 shots):
+  `P_tip = sum over j = k..n of C(n, j) p^j (1 - p)^(n - j)` with k = 3, n = 4.
+  Known answers (ported `ExpectedPointsTest`): p = 0.6 gives 0.4752; p = 0.8 gives 0.8192.
+- Expected own AUTO points: `E = 3 P_leave + 5 P_park + 20 P_tip1 + 20 P_tip2`. `p` is 0.6 until `ShotRecord` logs give
+  a measured hit rate per ball type and range band.
+
+### 7.6 The Mode 2 menu
+
+The menu, its order, its steps, and its points are `AUTO-PLANNER.md` 15.1 (the one source). Ids keep the StarterBot
+numbers with an `M2-` prefix: **M2-10, M2-11, M2-32, M2-05, M2-03, M2-18, M2-12, M2-28, M2-26, M2-30, M2-31** (port
+order from `ARCHITECTURE.md` 11.3). M2-30 and M2-31 are the StarterBot's partner-timed routes 30 and 31, ported as
+generic routes with the partner timing as INIT data and no team named. The earlier Q1 to Q14 table of this file is
+withdrawn.
+
+Routes with a FLOWER tail (M2-32, M2-12, M2-30, M2-31) lose that tail when `FLOWER_PULL_ENABLED` is off (the default
+until the G418 Q&A answer and the shovel bench test both pass, `ARCHITECTURE.md` 10.4): the route then parks after
+its last volley, and `AutoSelector` and the booklet mark it "FLOWER tail off".
+
+Not ported: 1, 2, 4, 6, 7, 13, 19, 27, 29 (twins and variants covered by the menu, or HIDE twins other than M2-11),
+8, 9, 14, 15 (FLOWER release, replaced by FLOWER_PULL), 16, 17, 20 to 25 (same pattern as M2-18 and M2-12 from other
+starts; Mode 1 covers starts).
+
+**M2-32 in detail** (the two-tip route; compare `ReferenceRoutes` R1). Its timeline is `AUTO-PLANNER.md` 15.3; the
+first volley fires all 4 (the 3rd tips the audience CELL; a 4th that would land during the tip waits for the gate and
+is banked into the rear up CELL with the GARDEN balls).
+
+### 7.7 Timing model (`TimingModel`)
+
+- **Leg time** for distance d with top speed v and acceleration a: if `d >= v^2 / a`, `t = d / v + v / a`; else
+  `t = 2 sqrt(d / a)`. Turn time `theta / omega + t_settle`.
+- **Queen Bee starting numbers** (all [est] until FieldLab and M9 measure them): v = 55 in/s (1.4 m/s), a = 108 in/s^2
+  (2.75 m/s^2; decision 8 says whether AUTO uses the TeleOp caps), so `v^2 / a = 28 in`; omega = 180 deg/s; settle
+  0.15 s; spin-up 0.51 s; turret 300 deg/s; aim settle 0.15 s; shot 0.35 s POLLEN, 0.50 s NECTAR; flight 0.45 s; tip
+  swing 0.6 s and settle 1.5 s [VERIFY]; tip confirm 0.5 s steady; GARDEN corner sweep 4.5 s; FLOWER dock 0.4 s plus
+  pull 3.1 s.
+- **Latest partner tip** for a PARTNER TIP route (printed as "Tip by" in the booklet):
+  `t_tip_latest = 30 - m - t_park - t_volley - t_confirm`, with margin m = 2.0 s, `t_volley = 0.15 + n t_shot + 0.45`,
+  `t_confirm = 0.5 s` after the cell is seen up. Example: n = 4 POLLEN, t_park = 2.5 s: 30 - 2.0 - 2.5 - 2.0 - 0.5 = 23.0 s.
+- Each number carries a status (MEASURED or [est]); `RouteAnalysis` and the booklet print [est] beside any time built on
+  an unmeasured number (F10).
+
+### 7.8 Route checks (`RouteValidator`, `RouteAnalysis`)
+
+The StarterBot's 9 sections, plus 5 for Queen Bee. ERROR blocks arming; WARN prints.
+
+| # | Section | Rule (Queen Bee numbers) |
+|---|---|---|
+| 1 | Start | G304: own half, touching the perimeter wall (0.75 in), not in the LOADING ZONE, not touching a FLOWER scoring volume, inside the 18 in cube (452 mm stowed, turret on its -200 deg stop), 4 pre-loads |
+| 2 | Field and HIVE | Every pose of every leg (`Sweep`, proven gap-free) inside the field; clear of the HIVE by 3.0 in, or in the low lane with the lift down (`HiveSolid`) |
+| 3 | FLOWERs and center line | Clear of FLOWER plates by 0.5 in except the shovel contact zone in FLOWER_PULL; G402 footprint on our half with 0.5 in margin |
+| 4 | Balls held | G407: never over 4, counting a FLOWER stack on the blade |
+| 5 | Time | Ends by 30 - 2.0 s |
+| 6 | End pose | LEAVE: not touching the wall (1.5 in) at 30 s |
+| 7 | Shots | Every SHOOT pose inside the shot surface at the leg's lift state; target is an UP cell (G417) |
+| 8 | PARK | At least 3.0 in into the own LOADING ZONE |
+| 9 | Unplanned moves | A pose jump between steps over 3.0 in warns |
+| 10 | Turret | Turret target along PRE_AIM legs within +/-185 deg idle limits; WARN when an aim needs to unwind more than 180 deg |
+| 11 | Acceleration | Each leg's planned acceleration at or below `AccelCaps` for its lift state |
+| 12 | FLOWER_PULL | Robot holds 0 at the step; FLOWER on our half in AUTO; lift down |
+| 13 | Spill zone | G409: outside the spill reach (40 in from the pivot plane, 6 in margin) during each planned tip's 1.0 s fall window [VERIFY] |
+| 14 | Camera | WAIT_FOR_TIP and tip-dependent SHOOT steps have a give-up time (`TipCameraPolicy`) |
+
+`RouteAnalysis` plays the route without physics: pose, time, held balls by type, which cell is UP, banked balls, and
+points (7.5). Both run in JUnit on every route and both alliances, and the chosen route runs again at INIT (budget 200 ms
+on the hub [est]).
+
+### 7.9 Partner presets (replace `PartnerTeamRoutes`)
+
+`PartnerModel` presets are data, generic, with no team names; the one table is `AUTO-PLANNER.md` 4.4 (P0 Unknown, P1
+Leave and park, P2 Partner shoots first, P3 Partner tips then a FLOWER, P4 Partner tips late, P5 Partner takes the
+GARDEN). The StarterBot's route-30 and route-31 timing numbers become the INIT data of M2-30 and M2-31 and the
+defaults of P3 and P4 (`partnerTipS`, lanes, `partnerParkSpot`, `partnerParkByS`, `noEighthBallBeforeS`), all
+[VERIFY at each event]. Route 32's "we tip" case needs no preset. Mode 2 routes M2-18, M2-12, M2-30, and M2-31 use the
+partner tip time to check "Tip by" (7.7).
+
+### 7.10 Tests for the route library
+
+- **`RouteLibraryTest`** (ported `RouteCatalogTest`, `RouteSetTest`, `HideTwinsTest`, `RouteMenuNamesTest`): unique
+  ids; menu order; each HIDE twin right after its PARK route; every set non-empty.
+- **`RoutePortParityTest`**: each M2- route's step kinds in order equal its StarterBot source's, except the ten listed
+  changes of `AUTO-PLANNER.md` 15.1 (GARDEN corner, FLOWER pull, turret pre-aim, and the rest).
+- `RouteValidatorTest` (one case per section, ported plus sections 10 to 14), **`RouteValidatorFirstErrorTest`**
+  (ported).
+- `RouteAnalysisTest`, **`ExpectedPointsTest`** (known answers in 7.5), **`TimingModelTest`** (leg formula; the 28 in
+  crossover), **`LatestTipTest`** (the 23.0 s example).
+- `RouteFlipTest`, `LegConversionTest`, **`StartRulesTest`** (G304 for the 452 mm cube; ported
+  `ConstantsCheckLegalStartTest`, `StartRulesTest`, `StartRobustnessTest`: a start 1.0 in and 3 deg off still validates).
+- **`RealisticDriveAuditTest`** (ported): every Q route, both alliances, in the sim with the realistic drive: LEAVE and
+  PARK in 100% of 20 seeds, no G402, G407, or G409 flag.
+- **`TipCameraPolicyTest`** (ported): REFUSE and WARN cases.
+- Sim regression: M2-32 mean own AUTO points over 20 fixed seeds inside a band set at M6 (with and without `FLOWER_PULL_ENABLED`).
+
+## 8. Assists ported (numbers)
+
+### 8.1 `AccelCaps` (from `LegLimits`, `LegMotion`, skeleton `AccelLimiter`)
+
+- Caps (user decision U-6): **a_down = 0.328 g = 3.217 m/s^2 (126.6 in/s^2)** with the lift down, **a_up = 0.284 g =
+  2.785 m/s^2 (109.7 in/s^2)** with it up.
+- Lift key: `s = clamp(h / 150 mm, 0, 1)` with h the larger of the measured and target lift heights. Because the
+  tip-over limit goes with 1 / (CG height) and the CG rises in a straight line with the lift, the cap is interpolated
+  harmonically, which is never above the straight-line value: `a(h) = 1 / ((1 - s) / a_down + s / a_up)`. Until the
+  lift is zeroed, s = 1.
+- Field-frame vector slew (skeleton method): `v_cmd = v_prev + clampNorm(v_want - v_prev, a(h) dt)`, so a diagonal move
+  is not faster than a straight one. Braking uses the same cap. Applies in TeleOp, assists, and (decision 8) AUTO.
+- Gentle stop (StarterBot 25 in/s^2, kept under its natural deceleration of 31.2 in/s^2) stays for docking, wall
+  pushes, and `gentleStop` legs; the Queen Bee value must stay under the measured natural deceleration [TUNE]. The
+  StarterBot's 75 in/s^2 "balls held" start limit is dropped.
+- Tests: **`AccelCapsTest`** (ported `AccelLimiterTest` and `LegLimitsTest`): caps never exceeded in the field frame
+  over random stick sequences; harmonic values at s = 0, 0.5, 1 (3.217, 2.985, 2.785 m/s^2); the careful height wins
+  during a lift move.
+
+### 8.2 FLOWER docking (`DockController` from `FlowerSeat`; `ShovelMachine` new)
+
+| State | What | Numbers |
+|---|---|---|
+| LINE_UP | `DriveToPose` to a pre-dock pose with the nose toward the FLOWER, 300 mm [est] out from the base plate edge | lateral +/-10 mm, yaw +/-2 deg; front REV 2m read every loop while docking |
+| APPROACH | Straight in; correction frozen (F13) | last 80 mm at 0.20 to 0.25 m/s |
+| SEAT | Braking robot power on measured speed, then a growing push when stuck (StarterBot seat) | push 0.10 to 0.30 power over 0.5 s [TUNE]; seated when speed under 0.5 in/s for 0.2 s and the front reading within +/-5 mm of the dock value [TUNE]; at most 1.0 s |
+| HOLD | Small forward push while the shovel drains; the contact anchor fires (`ContactAnchors`) | 0.05 power [TUNE] |
+| BACK_OFF | 6 mm creep back for recovery; 80 mm retreat at the end | |
+
+Refusals (plain words, ported list plus Queen Bee): NO_POSE, TOO_FAR (over 36 in), NOT_EMPTY (G407), LIFT_UP,
+WRONG_HALF (AUTO, G402), NECTAR_SEEN (webcam, G418), DOCK_TIMEOUT. Tests: **`DockControllerSimTest`** (realistic drive,
+200 seeds: seated within +/-10 mm and +/-2 deg in 95% [est]), **`ShovelMachineTest`** (visor CLOSED before deploy;
+STOWED before the visor moves; refuses with any ball held).
+
+### 8.3 Park (`Assists` PARK, `ParkSpotSearch`, `RoadPlanner` from `ParkAssist`, `PathPlanner`)
+
+Needs `Position: KNOWN`. Search on a 1 in grid with headings every 90 deg for the nearest spot at least 8 in into the own
+LOADING ZONE, clear of walls (0.25 in), the HIVE, and FLOWERs; road by the visibility graph (at most 150 route checks).
+Both run as a worker job (section 17, change C6), result logged; arrive 2 in, 10 deg, 4 in/s; hold. Lift down and
+shovel stowed before driving. States IDLE, PLAN, DRIVING, PARKED, FAULT. Tests: **`ParkAssistSimTest`**,
+**`ParkPoseChoiceTest`**, **`ParkShiftingCorrectionTest`** (all ported).
+
+### 8.4 GARDEN corner sweep (`CornerSweep` from `StraightPickup` and the skeleton's corner routine)
+
+Red GARDEN: tile A1 along the audience wall, ball centers at x 1.40, 4.29, 7.18, 10.07 in, y 1.40 in.
+
+1. Strafe into the audience wall with the robot facing the red wall (left side on the audience wall); contact anchor
+   y = 8.898 in, heading 180 deg.
+2. Drive toward the red wall at 0.15 m/s; stop on `front reading - 16 mm < 8 mm` or a stall (under 2 in/s for 0.2 s,
+   StarterBot); contact anchor x = 8.898 in.
+3. Strafe 50 to 60 mm off the audience wall until S3 trips (left pocket ball) or 1.5 s [TUNE].
+4. Wait for S2 counts up to the G407 limit (at most 1.0 s, StarterBot "wait 1 s").
+5. Back off 6 in (StarterBot); one retry pass if the count did not rise [TUNE].
+
+Total about 4.5 s [est]. Test: **`CornerSweepSimTest`** (ported `StraightPickupSimTest`): takes all 4 when empty in
+90% of seeds [est] and never more than the G407 room.
+
+### 8.5 Score spot and lane (`ShotSpotPlanner` from `ScoringPlanner`)
+
+- Candidates: a cone of +/-30 deg about the up cell's axis in 2.5 deg steps, ranges 30 to 72 in in 1 in steps (25 x 43
+  = 1,075), each with the footprint (452 x 452 mm; deeper with the shovel out) inside the field, clear of the HIVE
+  (1.5 in), FLOWERs and walls (0.25 in), with a road.
+- Cost in inches (StarterBot weights kept, rotation weight moved to the turret):
+  `J = d_drive + 0.40 |R - R_pref| + 0.20 |phi_off_axis| + 0.15 max(0, |psi_turret| - 150 deg) + W_hit (1 - P_hit)`,
+  R_pref = 39 in to start (StarterBot anchor), W_hit = 30 in [est], P_hit from the shot surface's predicted miss.
+- A lane is the road's last 24 in into the spot with SHOOT_ON_MOVE inside the moving-shot caps.
+- Runs as a worker job on RT press (change C6); the robot keeps aiming and firing from where it is until the result
+  arrives. Tests: **`ShotSpotPlannerTest`** (ported `ScoringPlannerTest`, `ScoringPlannerWallSafetyTest`,
+  `PlannerLaneTest`, `ReplanTest`).
+
+### 8.6 LOADING ZONE catch (`Assists`)
+
+Hold the front about 400 mm off the alliance wall facing it (odometry: past the REV 2m's 253 mm clean range); when a
+NECTAR is on the zone floor (webcam, or S1 at the mouth), drive in at 0.2 m/s with the intake on until
+`front reading - 16 mm < 30 mm`, S2 counts it, or 2.0 s; back off 150 mm [all TUNE]. Human NECTAR must touch the zone
+first (G427). Test: **`LoadingZoneCatchSimTest`**.
+
+## 9. Fusion and vision: carried numbers
+
+| StarterBot | Value | Queen Bee |
+|---|---|---|
+| Camera share of the correction | heading 0.2, position 0.3 per accepted frame | Seeds the estimator's odometry and vision std devs and `PoseUncertainty`'s noise so the steady gain starts the same. For a random walk with process noise Q per update and measurement noise R, the steady gain K solves `K^2 / (1 - K) = Q / R`: K = 0.3 gives Q/R = 0.1286; K = 0.2 gives Q/R = 0.05. So `R_pos = Q_pos / 0.1286`, `R_head = Q_head / 0.05`, with Q from distance driven and angle turned [TUNE] |
+| Outliers | 12 deg or 10 in off, unless 5 (heading) or 3 (position) frames agree | `POSE_JUMP` gate: 0.3 m single tag [est]; escape after 3 agreeing frames |
+| First lock | 3 frames within 4 in and 6 deg | Same, in SI (0.10 m, 6 deg) |
+| Blur gate | over 90 deg/s or 40 in/s | `TURNING_TOO_FAST` 90 deg/s; `MOVING_TOO_FAST` 1.0 m/s; plus `TURRET_MOVING_TOO_FAST` [est] |
+| Heading from tags | only from tags 9 in or more apart | Same |
+| `OdomHistory` | 1.0 s | 1.5 s, plus `MechanismHistory` for turret and lift |
+| Gyro switch | hub IMU if it disagrees with the Pinpoint by over 5 deg + 3% of the turn in 2 s | Same rule in `ImuCrossCheck` |
+| `HiveTracker` | 3 new frames confirm a cell UP; steady 0.5 s; lost after 0.6 s; no tip guess from tags vanishing in TeleOp | Same. Up and down tag rows at z 49.791 and 35.522 in |
+| `NewFrameDetector` | stall after 400 ms | `FrameHealth` STALLED at 400 ms (link health); the fusion `STALE` gate is 100 ms [est] |
+| Tags | 36h11, 3.25 in (82.55 mm), IDs 30 to 45, pipeline 0, Full 3D | Same IDs; pipeline per the Limelight setup procedure (W5) |
+| Calibration churn (tilt 40, 35, 40, 42.4 deg; 0.96 distance fudge) | lesson | No fudge factors: camera pose from CAD (36 deg up, portrait, lens (-99.9, 95.0, 424.9) mm), then a written calibration procedure in `docs/procedures/` |
+
+Tests ported: `FieldPoseEstimatorTest` to **`EstimatorWiringTest`** and `RangeLayerTest`, `OdomHistoryTest`, `TagPoseSolverTest` to
+`TagUpdateTest`, `VisionLogicTest` and `NewFrameDetectorTest` to **`FrameHealthTest`**, `TipConfirmationTest`,
+`PartnerTipSimulationTest`, `TeleOpPositioningSimTest`, `ImuReadGuardTest` to **`ImuCrossCheckTest`**,
+`CadTagCentersTest` to **`TagCentersTest`** (measured numbers only).
+
+## 10. Shooting: carried pieces
+
+### 10.1 StarterBot refusals and faults to `FireReason`
+
+| StarterBot | Queen Bee |
+|---|---|
+| POSE_UNTRUSTED | `NO_RECENT_FIX` (unless `CameraRelativeAim` has our tags) |
+| HIVE_UNCONFIRMED | **`UP_CELL_UNKNOWN`** (new reason, section 17) |
+| TAGS_LOST | `NO_RECENT_FIX`; a cell's tags lost while it may tip: `HIVE_TIPPING` |
+| OUT_OF_RANGE | `OUTSIDE_ENVELOPE` or `NO_SOLUTION` |
+| ROBOT_MOVING | `TOO_FAST`, `TURNING_TOO_FAST`, `ACCEL_TOO_HIGH` (moving-shot caps, start 0.5 m/s and 60 deg/s [est]) |
+| HEADING_ERROR | `TURRET_OFF_TARGET`, `TURRET_CLAMPED` |
+| FLYWHEEL_NOT_AT_SPEED | `WHEEL_NOT_AT_SPEED` |
+| VOLLEY_COMPLETE | not a refusal: `FireMachine` DONE (or `NO_BALL_STAGED`) |
+| GATE_OPENING | not a refusal: `FireMachine` FEED_ONE |
+| Faults NO_POSE, NO_FEASIBLE_POSE, APPROACH_TIMEOUT, APPROACH_STALLED | score assist faults in `Assists` (the robot still fires from where it is) |
+| ALIGN_TIMEOUT, SPINUP_TIMEOUT, FEED_TIMEOUT | aim timeout, wheel timeout, `GateCrank` timeout and recovery |
+| DRIVER_OVERRIDE | `AssistTakeoverTest` |
+| HIVE_NOT_VISIBLE | `UP_CELL_UNKNOWN` |
+
+Every reason has one line of driver advice, shown on the Driver Station and printed on the booklet's messages page
+(`DsMessagesPageTest` checks every enum value has text).
+
+### 10.2 Other carried pieces
+
+- **Turret aim tolerance** from the cell window instead of a fixed 4 deg: `theta_tol = (1/3) atan(m_ball / R)` with
+  ball-center margin m = 117 mm (POLLEN) or 107 mm (NECTAR) [est]; at R = 1.0 m that is about 2.2 deg (POLLEN). [TUNE]
+- **At speed:** Kinetic `atSpeedBand` (I) with the band per ball type, +/-2% POLLEN and +/-3% NECTAR to start
+  (`controls.json`), rise 0.10 s (StarterBot) [TUNE].
+- **Shot count:** an S2 falling edge is one shot; for NECTAR a wheel dip of 3% or more within 0.15 s confirms it
+  (predicted 6 to 12.5%); POLLEN dips are too small to see at 42 counts per main turn. The StarterBot's 7 s volley limit
+  and 1.8 s "hopper empty" timer are dropped (sensors count).
+- **Check table** (`CheckTable`): rows `{range m, wheel rpm, hood deg, lift mm, ball type, hit}` from `ShotRecord` logs,
+  used by `ShotModelCheckTest` (the solver's predicted miss on each logged shot) and by the slow-motion video procedure.
+  The StarterBot's flat table (1125 ticks/s at 30, 37, and 43 in) is a fixture of the old robot only; turning it into an
+  exit speed needs the StarterBot flywheel's diameter [VERIFY].
+- **MANUAL presets:** ranges {30, 34, 39, 45, 52, 60, 72} in [TUNE], each a still-robot lookup in the shot surface at
+  turret 0 deg, lift down, for the staged ball type (POLLEN when UNKNOWN). Hand shot (D-pad up) uses the current preset
+  (39 in at start). Both still need a valid turret zero (`ZERO_INVALID` refuses).
+- **Units:** flywheel speed in main-shaft rpm: `rpm_main = (ticks_per_s / 28) x 60 x (16 / 24)` [VERIFY the 16T:24T
+  belt]; turret `deg = (raw - offset) / 62.58`; lift `mm = counts / 4.81` [VERIFY].
+
+## 11. Robot Check
+
+### 11.1 Shape
+
+- One script, `docs/ROBOT-CHECK.md`, in Kinetic Test Day Markdown (I) [VERIFY against INTEGRATION.md]. Kinetic shows it as
+  a live checklist; `QbRobotCheck` walks the same steps on the Driver Station (`RobotCheckScript` parses the APK copy).
+- Split ported from the StarterBot: `RobotCheckRunner` (when), `RobotCheckJudge` (what a reading means, with advice),
+  `QbTuning.Check` (numbers), `RobotCheckText` (words).
+- Rules kept: power clamped to 0.6; B stops every motor the same loop; the safety step cannot be skipped; 0.4 s button
+  lockout; current reads allowed here only (`ARCHITECTURE.md` 5.3).
+- Results: pass, fail, or skip per step, published as flags for a Kinetic Indicator grid (thin adapter, W(1.9.0,
+  pre-match self-check on `item/dg`)), and written to the input log.
+
+### 11.2 Steps
+
+| Id | Step | How | Pass | Fail |
+|---|---|---|---|---|
+| 0.1 | Safety | "Robot on blocks, wheels off the floor? Hands clear?" | A | cannot skip |
+| 1.1 | Battery | read voltage | 12.4 V or more | under 11.0 V (between: WARN) |
+| 1.2 | Hubs | CH and EH found, EH link healthy, firmware shown | both | either missing |
+| 2.1 | Ports | every `Ports` device found (`PortCheck`; Device Tester watch when it covers Queen Bee, I) | all found | lists missing with the fix |
+| 2.2 | Switch-offs | every `DISABLE_` flag shown in red | none true, or each one confirmed | |
+| 2.3 | Placeholders | count of PLACEHOLDER and [VERIFY] values | shown | (info) |
+| 2.4 | Kinetic snapshot | saved tunables that differ from code (Kinetic risk R3), `MATCH_LOCK` state, Kinetic pin | listed and confirmed | |
+| 3.1 to 3.4 | Drive wheels FL, BL, FR, BR | 0.25 power for 0.6 s each (drive encoders are not wired) | person sees the right wheel turn forward (A) and current over 0.2 A [est] | B, or no current: "check the motor lead and port" |
+| 4.1 | Pinpoint push | robot on the floor, push 12 in straight | 12 +/- 3 in, sideways 3 in or less | under 1 in: "pods not touching or not connected" |
+| 4.2 | Pinpoint turn | turn the robot 90 deg by hand | 90 +/- 15 deg | under 5 deg |
+| 4.3 | IMU | heading change after 4.2 vs Pinpoint; tilt flat | within 5 deg + 3%; tilt under 5 deg | orientation wrong: "check QbConfig.Imu" |
+| 5.1 to 5.4 | Wall sensors F, L, R, Rear | robot face against the printed 100 mm spacer block on a wall | reading = 100 mm + lens inset (16 mm front and rear, 21 mm sides) +/- 15 mm [TUNE] | no change with the block removed |
+| 6.1 | Limelight | frames in 1.0 s | 3 or more new frames, pipeline right | none: "USB 3.0 cable, Limelight power" |
+| 6.2 | Limelight tags | point at a HIVE tag sheet | a tag 30 to 45 seen within 20 s; latency under 50 ms [est] | |
+| 6.3 | Webcam | frames arriving | yes | skip allowed |
+| 7.1 | Turret zero | person confirms the turret sits on the ZERO shoe; store the offset | A | |
+| 7.2 | Turret move | +30 deg at 0.2 power and back | 30 +/- 5 deg (1,877 +/- 313 counts), right sign | no counts: "Through Bore cable on frontLeft's encoder port" |
+| 8.1 | Hood | sweep 46 to 79 deg | feedback within 3 deg, under 0.5 s | |
+| 8.2 | Flywheel | spin to 2,000 rpm main [est] | in the at-speed band within 2.0 s; coasts down | under 50 ticks/s: "motor or belt" |
+| 9.1 | Lift | on its bottom stop: zero; up 20 mm at 0.3 cap and back (shovel stowed) | 96 +/- 15 counts | |
+| 10.1 | Intake | roller 0.4 for 1.5 s | encoder moves; person sees balls-in direction | |
+| 10.2 | Visor | OPEN, FLOWER height, CLOSED | feedback within 3 deg each | |
+| 11.1 | Indexer | 0.3 forward 1.0 s, reverse 0.5 s | over 50 ticks/s both ways | |
+| 11.2 | Gate re-phase | person turns the crank by hand to its marked closed position (A), then one slow turn | person sees the finger open and close once | |
+| 12.1 | S1 color | hold POLLEN, red NECTAR, blue NECTAR at the window | each classified right | |
+| 12.2 | S2 beam | break with a ball, then clear | one edge each way | |
+| 12.3 | S3 laser | ball in the left pocket | under the pocket threshold [TUNE] | |
+| 13.1 | Shovel | STOW, INSERT (level on its stop), DRAIN at the tuned tilt (visor closed first) | feedback within 2 deg each | |
+| 14.1 | Light | cycle alliance color, green, violet, orange | person confirms | |
+| 15.1 | Gamepad | every button in the check list and both triggers; Logitech MODE light off (F18) | all seen within 90 s | |
+| 16.1 | Summary | pass, fail, and skip counts, paged (13 lines per page) | | |
+
+### 11.3 Script format (sample)
+
+```markdown
+## 7. Turret
+
+- [ ] **7.1** Turn the turret by hand onto its ZERO stop (the shoe labeled ZERO). Press A.
+  - You should see: `Turret zero: SET (offset 1234 counts)`.
+  - If not: the encoder is not reading. Check the Through Bore cable on frontLeft's encoder port.
+- [ ] **7.2** Press A to turn the turret 30 deg and back.
+  - You should see: `30 +/- 5 deg, sign OK`.
+  - If not: the servos or the encoder direction is reversed (QbTuning.Turret.DIRECTION).
+
+> **STOP** Hands off the turret ring while step 7.2 runs.
+
+Measured: ____ deg
+```
+
+### 11.4 Tests
+
+**`RobotCheckScriptTest`** (step ids in the APK copy equal the Kinetic file; every step has a judge), **`RobotCheckRunnerTest`**
+(ported `RobotCheckTest`: B stops the same loop; 0.6 clamp; 0.1 cannot be skipped; lockout), **`RobotCheckJudgeTest`**
+(every pass and fail threshold above), `PreMatchScriptTest`.
+
+## 12. Drive team booklet
+
+- Generator: `booklet/DriveTeamBooklet` (JVM only), Gradle task `buildBooklet`, HTML (US Letter landscape) printed to PDF by
+  `tools/booklet/render.sh` (headless Edge or Chrome), as the StarterBot does. Words come from `README.md`,
+  `docs/AUTOS.md`, `docs/CONTROLS.md`, `docs/PRE-MATCH.md`, and `docs/ROBOT-CHECK.md`; numbers from code.
+- Marked DRAFT until the robot passes Robot Check and M2-03 runs on a field.
+
+| Page | Source | From the StarterBot |
+|---|---|---|
+| Cover | README status line | same |
+| Match checklist | `PRE-MATCH.md` (Test Day) | same, plus turret zero, `DISABLE_` flags, Kinetic Competition Mode, Logitech MODE light |
+| Controller pages: AUTO_SCORE and AIM_ASSIST; MANUAL; INIT (TeleOp and Auto) | `Bindings` | same idea, per mode |
+| Choosing the auto | Mode 1 vs Mode 2 Monte Carlo table (`ARCHITECTURE.md` 11.4), sets and when to pick them | same |
+| Autos at a glance | `RouteLibrary`, `RouteAnalysis` (points, time [est], camera, tip by) | same |
+| Partner page | `PartnerModel` presets and what we need from a partner | replaces the team-route pages |
+| Route key and one page per Q route (RED and BLUE) | `RouteSvg`, `RouteStepList` | same |
+| Mode 1 page | task list, values, fallback, what the screen shows | new |
+| Driver Station messages | every `FireReason`, `RejectReason`, alert, and refusal with "what to do" | same idea |
+| Troubleshooting | `TUNING.md` symptom table (match-day part) | same |
+| Light | the 6.7 table | same |
+| Robot Check summary | step list from `ROBOT-CHECK.md` | new |
+| Judges page | robot at a glance (measured numbers only) | same |
+| Match log | blank table | same |
+
+Tests: **`BookletGoldenTest`** (the committed HTML equals the generated one), **`ControlsPageTest`** (every `Bindings`
+row appears once), **`DsMessagesPageTest`**, **`RouteSvgGoldenTest`**, **`DiagramReadabilityTest`** (ported: no label
+overlaps, minimum font size), **`BlueAllianceWordsTest`** (ported: BLUE pages use BLUE tiles and walls).
+
+## 13. Docs ported
+
+| StarterBot | Queen Bee |
+|---|---|
+| `docs/CONTROLS.md` | generated `docs/CONTROLS.md` from `Bindings` |
+| `docs/AUTOS.md` | generated `docs/AUTOS.md` from `RouteLibrary` and `RouteAnalysis` (fixes W15: one source of truth) |
+| `docs/KINETIC.md` (event checklist E1 to E7, checks K1 to K16) | `docs/PRE-MATCH.md` (Test Day) plus `KINETIC-PLAN.md`; K-checks become KB beta results |
+| `docs/limelight/` | `docs/procedures/limelight-setup.md` (written calibration, W5) |
+| `docs/autos/` pictures | `docs/autos/` from `RouteGallery` |
+| `docs/booklet/` | `docs/booklet/` |
+| `README.md` | beginner README (start-here table, how to know it worked, honest status) |
+
+## 14. Tests
+
+### 14.1 StarterBot test families
+
+| StarterBot tests | Fate | Queen Bee tests |
+|---|---|---|
+| `config/ConstantsCheck*` (19 files), `ConstantsDisciplineTest`, `TunableRangesTest`, `KineticRangesMatchChecksTest`, `AtSpeedTunablesTest`, `FeedGateTunablesTest`, `CrossFieldSettingsTest` | ADAPT the method, new cases | `ConfigCheckTest`, `KineticRangesMatchChecksTest`, generated invariants |
+| `config/ControlsDocsTest`, `HubOrientationTest` | ADAPT | `ControlsDocsTest`, `ImuOrientationTest` |
+| `dashboard/*` (5) | ADAPT | `PublisherTest`, `BindingsKineticLabelsTest`, `RoutePublisherTest`, `KineticManifestTest` (replaces `KineticVersionTest`), `KineticLayoutTest` |
+| `hardware/LegLimitsTest`, `PedroLegPathTest` | ADAPT | `AccelCapsTest`, `LegConversionTest` |
+| `logic/booklet/*`, `logic/render/*` (14) | ADAPT | section 12 tests; `PureJavaBuildTest` kept (booklet builds without the SDK) |
+| `logic/driving/*` (9) | ADAPT (FLOWER ones REPLACE) | `TeleOpDriveMixerTest`, `ImuCrossCheckTest`, `ParkAssistSimTest`, `ParkPoseChoiceTest`, `ParkShiftingCorrectionTest`, `RoadCheckTest`, `DockControllerSimTest` |
+| `logic/field/*`, `logic/geometry/*` (12) | AS IS or ADAPT | `FieldGeometryTest`, `HiveSolidTest`, `TileGridTest`, `AnglesAndPoseTest`, `ConvexPolygonTest`, `RobotFootprintTest`, `TagCentersTest`; `WheelDiscGapTest` REPLACE (drop) |
+| `logic/input/ButtonPressTest`, `logic/light/LightPatternTest` | ADAPT | `EdgeButtonTest`, `LedPatternTest` |
+| `logic/position/*` (6) | ADAPT | `EstimatorWiringTest`, `OdomHistoryTest`, `PoseViewsTest`, `HandoffTest`, `StartChoiceTest`, `TeleOpPositioningSimTest` |
+| `logic/robotcheck/RobotCheckTest` | ADAPT | section 11.4 |
+| `logic/routes/*` (49) | ADAPT; FLOWER wiggle, wheel, partner-team, and removed-route tests REPLACE (drop) | section 7.10; `FieldSymmetryTest`, `LeaveRuleTest`, `HiveKeepOutTest`, `HiveLaneTest`, `WallSafetyTest`, `TipModelTest`, `TipRulesTest` to `SpillZoneTest`, `TipStopLatencyTest`, `PreSpinPlanTest`, `ManualTu12RulesTest` to `RuleGuardsTu13Test` |
+| `logic/run/*` (19) | ADAPT; FLOWER seat and slide sims become `DockControllerSimTest` | `TaskExecutorTest`, `AutoSelectorArmTest`, `RoutePickerSetsTest`, `RealisticDriveAuditTest`, `CornerSweepSimTest`, `PreSpinSimTest`, `GateTipWaitSimTest`, `GentleMoveSimTest`, `BigTurnSimTest`, `ConfigCheckRunnerSectionTest` |
+| `logic/shooting/*` (19) | ADAPT the frame tests; chassis-aim tests REPLACE (drop) | `FireGateTest`, `FireMachineTest`, `AimMachineTest`, `ShotSpotPlannerTest`, `RequestPriorityTest` (from `ManualRulesTest`, `UnjamControlsTest`), `CameraLatencyLeadTest` (from `CameraAimDelaySimTest`); `CameraServoTest`, `TurnOnlyVolleyTest`, `BallGateTest` dropped |
+| `logic/vision/*` (6) | ADAPT | section 9 list |
+| `opmodes/*` (6), `subsystems/*` (8) | REPLACE | `DsScreenTest` (from `BioBuzzSticksLineTest`, `HeadingStatusTest`), `ImuSlotAvoidsFeedTest` (from `BioBuzzImuSkipTest`), `MecanumMathTest` (from the direction tests), IO tests per subsystem |
+| Sim worlds `ShootWorld`, `RouteWorld`, `WiggleSim`, `FastFeederRobot` | REPLACE | `test/sim` (`SimWorld`, `MatchRunner`, realistic drive plant) |
+
+### 14.2 Skeleton tests (25 classes, 195 tests)
+
+| Skeleton test | Fate | New test |
+|---|---|---|
+| `config/PortDocsTest` | ADAPT | `GeneratedPortsTest` (`emit.py --check` plus Java-side names) |
+| `logic/auto/RouteCatalogTest` | ADAPT | `RouteLibraryTest` structure cases; `ReferenceRoutesTest` |
+| `logic/control/ModeSelectorTest` | REPLACE | `ModePickerTest` (1 s holds, A and B ignored in INIT) |
+| `logic/control/SoftLimitsTest` | AS IS | `SoftLimitsTest` |
+| `logic/drive/AccelLimiterTest` | ADAPT | `AccelCapsTest` |
+| `logic/drive/OdometryCorrectionTest` | ADAPT | `RangeLayerTest`, `PoseUncertaintyTest` |
+| `logic/field/ContactAnchorsTest` | ADAPT | `ContactAnchorsTest` (shovel dock anchor) |
+| `logic/field/WallRangingTest` | ADAPT | `WallUpdateTest` (25 deg cone, +/-30 mm, median 3 to 5, `BLOCKED`) |
+| `logic/flower/FlowerToolTest` | REPLACE (drop) | `ShovelMachineTest` is new |
+| `logic/indexer/BallCounterTest` | ADAPT | `BallQueueTest` (S2 authority, S1 type) |
+| `logic/indexer/CountSafetyTest` | ADAPT | `G407Test` (adds the FLOWER stack) |
+| `logic/indexer/IndexerLogicTest` | ADAPT | `IndexMachineTest`, `GateCrankTest` |
+| `logic/intake/IntakeLogicTest` | ADAPT | `IndexMachineTest` intake cases |
+| `logic/lift/LiftHomingTest` | REPLACE (drop: homing in INIT) | `LiftRezeroTest` (after START only) |
+| `logic/lift/LiftLogicTest` | ADAPT | `LiftMachineTest` |
+| `logic/shooter/FireControlTest` | ADAPT | `FireGateTest` |
+| `logic/shooter/ShotTableTest` | REPLACE (drop) | `CheckTableTest` |
+| `logic/telemetry/ControlSheetTest` | ADAPT | `BindingsKineticLabelsTest` |
+| `logic/telemetry/SnapshotPublisherTest` | ADAPT | `PublisherTest` |
+| `logic/turret/TurretHomingTest` | ADAPT | `TurretRehomeTest` |
+| `logic/turret/TurretWrapTest` | AS IS | `TurretWrapTest` |
+| `logic/vision/LimelightGeometryTest` | ADAPT | `CameraChainTest` (runs at both 95.0 and 100 mm until decision 7) |
+| `logic/vision/LimelightTrackerTest` | ADAPT | `TagUpdateTest` |
+| `logic/vision/PoseHistoryTest` | ADAPT | `OdomHistoryTest`, `MechanismHistoryTest` |
+| `logic/vision/TagMapTest` | ADAPT | `TagMapTest` (FieldLab-measured poses per tilt state) |
+
+Count check: 13 skeleton test classes keep their logic under a new name or as is, 3 retire (`FlowerToolTest`,
+`LiftHomingTest`, `ShotTableTest`), 1 is replaced (`ModeSelectorTest`), and the rest adapt; M0 is done when every kept
+case passes in its new package.
+
+### 14.3 New tests for the port itself
+
+| Test | Checks |
+|---|---|
+| **`PortMapTest`** | Every `@PortedFrom` class appears in sections 3 or 4 of this file with fate AS IS or ADAPT, and every such row names an existing class |
+| `ControlsCarryOverTest` | Section 6.8 |
+| `RoutePortParityTest` | Section 7.10 |
+| `OdometryWrittenOnceTest`, `SingleDriveOwnerTest`, `AssistTakeoverTest`, `FrozenCorrectionTest`, `ImuSlotAvoidsFeedTest` | Section 5 |
+| `DsMessagesPageTest` | Every reason enum has driver text |
+| **`PortedAllocTest`** | Each ported loop-path class (`HiveTracker`, `TipConfirmation`, `FrameHealth`, `TagUpdate`, `WallUpdate`, `AccelCaps`, `DockController`, `CornerSweep`, `Assists`, `Leds`, `DsScreen`, `EdgeButton`, `Bindings`, `TaskExecutor` tick) allocates 0 bytes per call after warm-up |
+
+### 14.4 Budgets for the ported pieces
+
+Main-thread compute, hub p95 [est], inside the `ARCHITECTURE.md` 5.7 section budgets (checked by `CpuBudgetTest` with
+the hub factor):
+
+| Piece | Budget | Inside section |
+|---|---|---|
+| `Bindings`, `DriverIntent`, `EdgeButton` | 0.05 ms | Intent 0.2 ms |
+| `Assists` tick (park hold, dock, corner sweep, catch) | 0.05 ms | Intent |
+| `TaskExecutor` tick | 0.10 ms | Intent |
+| `HiveTracker`, `TipConfirmation`, `FrameHealth`, `SpillZone` | 0.05 ms | Game model 0.1 ms |
+| `TagUpdate` (up to 8 tags), `WallUpdate`, `ImuCrossCheck` | 0.20 ms | Fusion 0.3 ms |
+| `AccelCaps` | 0.01 ms | Drive |
+| `Leds`, `DsScreen` (5 Hz) | 0.01 ms, 0.10 ms | Publish |
+
+Off the loop: `ShotSpotPlanner` (1,075 candidates), `ParkSpotSearch`, and `RoadPlanner` (150 route checks) run on the
+worker, never on the OpMode thread while RUNNING (the one pathfinder rule, `ARCHITECTURE.md` 5.2), result within
+150 ms [est] (`WorkerLatencySimTest`), each job with its own copy of its inputs; `RouteValidator` and `RouteAnalysis` for the chosen route
+at INIT within 200 ms on the hub [est]; the whole library in CI within 10 s; `StartPoseSearch` and the booklet are
+JVM-only (booklet build within 30 s).
+
+Transactions: no ported piece adds a hub transaction except `Leds` (one write per pattern change, 5 Hz at most) and the
+REV 2m reads while docking (counted in `ARCHITECTURE.md` 5.5). Robot Check (CHECK goal) is outside `TxBudgetTest`.
+
+## 15. Port order by milestone
+
+| Milestone | Port work (the rest of the milestone is in `ARCHITECTURE.md` 22) |
+|---|---|
+| M0 | P0 license answer; `@PortedFrom`; math and geometry (`Angles`, `Pose2`, `Vec2`, `ConvexPolygon`, `Rect2`), `Button`, `Alliance`, `Side`, `TileGrid`, `Wall`, `Sweep`, `Issue`, `FieldGeometry`, `ConfigCheck` frame; skeleton kept tests moved; `PortMapTest` |
+| M1 | `EdgeButton`, `GamepadIO`, `ImuIOHardware`, `LedIOHardware`, `LimelightIOHardware`, `PedroBridge` with LEGACY fallback, `OdometryWrittenOnceTest` |
+| M3 | `QbLocalizer` seeds (`KineticPoseEstimator` wiring), `OdomHistory`, `FrameHealth`, `HiveTracker`, `TipConfirmation`, `TagUpdate`, `CameraChain`, `ImuCrossCheck`, `WallUpdate`, `ContactAnchors` |
+| M4 | `LaunchPoint`, `CheckTable`, `FireGate` reasons (10.1), MANUAL presets |
+| M5 | `Bindings` (section 6), `ModePicker`, `StartChoice`, `Assists`, `AccelCaps`, `DockController`, `ShovelMachine`, `CornerSweep`, `ParkSpotSearch`, `RoadPlanner`, `ShotSpotPlanner`, `Leds`, `DsScreen`, `IndexMachine` and `PassMeter`, `QbManualTeleOp` |
+| M6 | `Route`, `Step`, `RouteLeg`, `RouteFlip`, `WallAnchors`, `RouteLibrary` (the M2- menu), `RouteValidator`, `RouteAnalysis`, `StartRules` family, `PedroChains`, `StepTasks`, `AutoSelector`, `Handoff`, `.kpath` export |
+| M7 | `TimingModel` with FieldLab numbers, `PartnerModel` presets, `ReferenceRoutes` benchmark |
+| M8 | Robot Check (section 11), booklet and docs (sections 12 and 13), golden files |
+| M9 | Robot Check on Queen Bee; measured numbers replace [est] in 7.7 and 8 |
+
+## 16. Open decisions
+
+For the user (new ones from this file; `ARCHITECTURE.md` section 24 has 1 to 14, and P1 is its decision 11):
+
+| # | Question | Recommendation |
+|---|---|---|
+| P1 | LT = nearest-element assist (FLOWER pull, GARDEN corner, LOADING ZONE catch) instead of FLOWER only? | Yes; the Driver Station shows the pick live |
+| P2 | In-match switch to MANUAL with an RS 1 s hold (and back)? | Yes; a lost camera or Pinpoint should not need an OpMode restart |
+| P3 | INIT mode keys: Y hold 1 s AUTO_SCORE, X hold 1 s AIM_ASSIST, LB hold 1 s MANUAL (part of decision 3) | Yes (A, B, and Menu stay free for gamepad assignment) |
+| P4 | MANUAL mode copies the StarterBot Manual TeleOp layout (RT fires, D-pad steps presets) | Yes (the `ARCHITECTURE.md` 10.1 mode table now follows it; the D-pad up hold stays the preset hand shot in AUTO_SCORE and AIM_ASSIST) |
+| P5 | First volley in Mode 2 | **Resolved 2026-12-11:** fire all 4 (`AUTO-PLANNER.md` 14.1 and 15; the fire gate holds a ball that would land in a tipping CELL). Mode 1 may still choose 3 or 4 per match |
+| P6 | Mode 2 includes M2-32 (two tips), which extends StarterBot route 32 with the shovel pull | Yes, behind `FLOWER_PULL_ENABLED` (off until the G418 Q&A and the bench test) |
+| P7 | Keep a separate "QB Manual TeleOp" backup OpMode | Yes, it costs one class |
+| P8 | Partner presets stay generic in the public repo (no team names) | Yes |
+| 2 | Hold-fire button (decision 2) | D-pad left hold: never pressed by accident during a hard stick push |
+| P9 | Menu stays a press toggle (field or robot-centric), the one exception to "holds, not toggles" | Yes, as on the StarterBot |
+
+For the Kinetic session (generic wording, `kinetic-requests.md`): (1) does `Kinetic.controls` take a per-mode label set
+(three TeleOp modes on one OpMode)? (2) can the Auto Builder show a route's step list next to `.kpath` legs that a
+team's own runner executes? (3) a route-picture export for printed booklets. All [VERIFY against INTEGRATION.md].
+
+## 17. Changes needed to `ARCHITECTURE.md`
+
+**Resolved 2026-12-11.** Every row below is applied or rejected in `ARCHITECTURE.md` 25 (the merge ledger); C9 was
+rewritten to the M2- menu first.
+
+| # | Section | Change |
+|---|---|---|
+| C1 | 0, 14.1 | The three Kinetic files are FINAL (applied). |
+| C2 | 21 (class list) | Add the classes in **bold** in sections 3 and 4: `core/PortedFrom`, `core/EdgeButton`, `core/SoftLimits`; `math/ConvexPolygon`, `math/Rect2`; `game/HiveSolid`, `Side`, `TileGrid`, `Wall`, `AllianceField`, `RobotFootprint`, `TipModel`, `SpillZone`, `HiveTracker`, `ClusterView`, `TipConfirmation`; `localization/CameraChain`, `FrameHealth`, `ImuCrossCheck`; `shot/LaunchPoint`, `CheckTable`, `ShotSpotPlanner`; `superstructure/PassMeter`; `subsystems/TurretWrap`, `FlywheelSpeed`, `ColorClassifier`, `LedColor`, `LedPattern`; `drive/DriveRequest`, `PedroConstants`, `ParkSpotSearch`, `RoadPlanner`, `RoadCheck`; `auto/routes/RouteLeg`, `RoutePose`, `WallAnchors`, `HeadingProfile`, `HeadingMode`, `LegStop`, `LegSweeps`, `Sweep`, `Issue`, `FirstTip`, `ShootTarget`, `IntakeSource`, `RouteSet`, `ParkSpots`, `RouteTemplate`, `StartRules`, `StartPlacement`, `StartRobustness`, `StartPoseSearch`; `auto/paths/PedroChains`; `auto/exec/StepTasks`, `CornerSweep`; `teleop/StartChoice`; `check/CheckDevice`, `RobotCheckJudge`, `RobotCheckText`; `config/ConfigCheck`; `io/hardware/AxonFeedback`; `opmodes/QbManualTeleOp`, `tuning/QbLimelightCheck`, `tuning/QbShovelTuning` (already listed); the JVM-only `booklet` package; the test fixture `ReferenceRoutes`. |
+| C3 | 4 (package tree) | Add `booklet/` (JVM only, in the test source set, never in the APK) and say `tools/booklet/` holds only the print script. |
+| C4 | 9.4 | Add `FireReason.UP_CELL_UNKNOWN` (the StarterBot's HIVE_UNCONFIRMED and HIVE_NOT_VISIBLE). |
+| C5 | 10.1, 12 | LT becomes the nearest-element assist (6.2.1) if the user says yes to P1; MANUAL fire is RT with D-pad preset steps (P4), not D-pad up; add the RS 1 s in-match MANUAL switch (P2); the INIT keys of 6.3 and 6.4. |
+| C6 | 5.2 | Add TeleOp worker job kinds SPOT (`ShotSpotPlanner`) and PARK (`ParkSpotSearch` plus `RoadPlanner`), priority after PLAN, results logged like the others. |
+| C7 | 7.2 | Light colors: "amber" means goBILDA orange (slow flash); EH lost is red and orange alternating at 1 Hz (6.7). |
+| C8 | 10.2 | `IndexMachine` handles the UNKNOWN TeleOp start count and the purge check (6.3). |
+| C9 | 11.1, 11.3 | Mode 2 menu is the M2- list of `AUTO-PLANNER.md` 15.1 (7.6); the skeleton's draft routes become `ReferenceRoutes`, a sim benchmark, not menu routes; Mode 2 legs go through the same `KineticToPedro` converter as Mode 1 (7.3). |
+| C10 | 16 | Robot Check classes add `RobotCheckJudge`, `RobotCheckText`, `CheckDevice`; booklet generator location per C3. |
+| C11 | 18 | Add the section 14.3 test families (`PortMapTest`, `ControlsCarryOverTest`, `RoutePortParityTest`, `PortedAllocTest`). |
+| C12 | 20 | `logic/control/Mode` and `ModeSelector` are REPLACE (modes change), not KEEP; `logic/auto/RouteCatalog` content becomes `ReferenceRoutes`; `logic/telemetry/RobotSnapshot` and `TelemetrySink` are REPLACE. |
+| C13 | 24 | Add decisions P1 to P9 from section 16. |
