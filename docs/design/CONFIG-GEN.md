@@ -84,7 +84,7 @@ not.
 | `@KineticTunable` on `QbTuning`, `exclude` for generated geometry | INTEGRATE (`Kinetic.tunables(...)`, `INTEGRATION.md` 1.1; facts from the pinned `KineticTunable.java` and `core/Tunables.java` in 10.2) | Generated classes are `static final` and never registered; the pinned `Tunables` skips `static final` fields anyway ("javac copies the value into the code"), so a generated value can never show as tunable. |
 | POIs in `robot3d.json`, read with `KineticRobot.poi` | INTEGRATE (pinned `lib/qb-prerelease`, item/r3d); the app's 3D pages WAIT 1.9.0 | Emit updates only Queen Bee's named POIs (and writes a POIs-only file, `model: null`, when none exists; 9.7); a JUnit test compares them with `QbConfig`. POIs that follow a component stay request G2. |
 | R105 expansion envelope in the robot block (`robot.envelope`) | Data: INTEGRATE (the pinned `protocol.ts` already defines `KRobotEnvelope`; the Java side keeps it as an extra). The app's expansion-limit check: WAIT 1.10.0 (item/practice2; beta test KB-54) | Emit always writes it (9.7); no capability flag is needed, so `kinetic_caps.json` is dropped. Queen Bee's own R105 interlock in code stays BUILD (safety). |
-| A config hash on saved tunables, so values saved against older geometry are ignored | BUILD (request G24; no release planned); the settings snapshot is WAIT 1.10.0 (`ROADMAP.md` 3 Mechanisms, PLANNED 1.10.0; request G25) | Queen Bee's own `@TunedAgainst` stamps (section 10.4) and the Robot Check tuning-snapshot step. |
+| A config hash on saved tunables, so values saved against older geometry are ignored | BUILD (request G24; Kinetic: PROPOSE, 2.x suggested); the tuning override count and list are BUILD too (request G25: Kinetic says its 1.10.0 settings snapshot is a Device Tester snapshot and does not cover them; the Kinetic Competition Mode OpMode already shows the list at INIT) | Queen Bee's own `@TunedAgainst` stamps (section 10.4) and the Robot Check tuning-snapshot step. |
 
 ## 3. The pipeline and its files
 
@@ -1048,7 +1048,10 @@ settle detector (BSD-3-Clause), writing kS, kV, and kP "to the generator's JSON"
 3. **No Queen Bee flywheel tuning OpMode.** The settle test O2 asks for is already requested from Kinetic: takeaway
    K16 is merged into request G32 ("Also: ... a statistical settle test (recent mean against a longer-window mean)
    instead of a fixed timer"), whose temporary adapter says the team tunes with the Mechanisms page as it is and does
-   not build its own flywheel tuning OpMode. So `QbFlywheelTune` is not written. If KB-53 shows a fit taken before the
+   not build its own flywheel tuning OpMode. Kinetic's answer (`REQUESTS.md` G32): Measure already ends spin-up on a
+   steady test (speed change under 1% over 0.3 s, never before 0.5 s), not only a fixed timer; with a low-count
+   encoder that test may trip late or fall back to the timer, and a mean-based test is PROPOSE (S, 1.10.0 if Kinetic's
+   user wants it). So `QbFlywheelTune` is not written. If KB-53 shows a fit taken before the
    wheel settled (for example kV moving more than 5% [est] between two Measure runs, or a settle call while the per-ball
    dip is still recovering), the run is repeated with longer steps, the KB-53 result is attached to G32, and G32's
    priority is raised. The Welch t-test (no difference between the mean of the last 0.25 s and the mean of the 1.0 s

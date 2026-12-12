@@ -1,6 +1,7 @@
 # Queen Bee Kinetic integration plan
 
-Status: DESIGN SPEC, 2026-12-11; reconciled with the FINAL Kinetic files on 2026-12-12 (sections 0.2 and 0.3). No code yet. This file is the detailed spec behind `ARCHITECTURE.md` section 14. It
+Status: DESIGN SPEC, 2026-12-11; reconciled with the FINAL Kinetic files on 2026-12-12 (sections 0.2 and 0.3), and
+with Kinetic's FINAL answers to the requests (`REQUESTS.md`, 2026-12-12; section 0.5). No code yet. This file is the detailed spec behind `ARCHITECTURE.md` section 14. It
 says which Kinetic function Queen Bee uses, how and where, what it costs, how it is tested, what Kinetic lacks (the
 requests), what Queen Bee tests for Kinetic (the beta tests), how the library is pulled in, and the conventions. The
 generic request list for the Kinetic session is `kinetic-requests.md` beside this file.
@@ -11,7 +12,8 @@ Robot: Queen Bee, FTC team 38063's 2026-27 BIOBUZZ robot (concept H). Rules: Com
 
 **Kinetic gates (rechecked 2026-12-11).** The Kinetic session's three Queen Bee handoff files, `INTEGRATION.md`,
 `ROADMAP.md`, and `BETA-TESTS.md`, now all say STATUS: FINAL (2026-12-11, pin 7128e3c). They were read in full, and
-section 0.1 below reconciles this file with them; where 0.1 and an older line in this file disagree, **0.1 wins**.
+section 0.1 below reconciles this file with them; where 0.1 and an older line in this file disagree, **0.1 wins**,
+and section 0.5 (Kinetic's answers to the requests) wins over both.
 The second pass (2026-12-12, section 0.2) replaced every [VERIFY against INTEGRATION.md], [VERIFY against
 ROADMAP.md], and [VERIFY against BETA-TESTS.md] mark with the fact and its source section. No mark of those three
 kinds is left. A [VERIFY] mark that is still here names what settles it (the pinned source, a beta test, a measurement,
@@ -25,8 +27,10 @@ request ids this file uses, and added Kinetic's own triage of the simulator repo
 identical to Kinetic `item/tpl` `448b08c`), `git show` of `item/r3d` and `item/dg` in the Kinetic repo (read-only
 commands), Kinetic's app source for the WPILOG format, and `notes-kinetic.md`. "Read in code" below means exactly
 that. Facts newly read for this file (beyond `notes-kinetic.md`):
-- `Kinetic.addTunableListener(TunableListener)` already exists at `448b08c`; the listener runs on whatever thread made
-  the change (the server thread for laptop edits), through a `CopyOnWriteArrayList`.
+- `Kinetic.addTunableListener(TunableListener)` already exists at `448b08c`; the listener runs on a Kinetic server thread,
+  never on the OpMode thread, through a `CopyOnWriteArrayList` (corrected by Kinetic's answer to B6: the
+  connection's reader thread for laptop edits, saves, and reverts; the broadcaster thread about once a second for
+  values robot code assigned; not called when saved values are applied at registration).
 - `Kinetic.inputs` does nothing in competition mode; after the first call per class it allocates nothing when no value
   changed (Javadoc).
 - `KineticPoseEstimator.addOdometry(x, y, h, nanoTime)` and `addVision(..., captureNanoTime, ...)` take the time as an
@@ -39,7 +43,8 @@ that. Facts newly read for this file (beyond `notes-kinetic.md`):
 - `KineticPathfinder.buildGrid(project, alliance, autoPeriod)` is public, but `find(...)` builds a new grid every call.
 - `KineticCollision.footprintInto(robot, x, y, rotDeg, out)` is public, pure, and allocation-free.
 - `Kinetic.pose(...)` allocates a new `double[]` on every call; the `KineticOdometry` handle allocates only when the pose
-  changed. Both return at once in competition mode.
+  changed. Both return at once in competition mode. Kinetic confirmed the first (bug B5; fixed in the next library
+  lane, 1.10.0); Queen Bee never calls `Kinetic.pose`.
 - `KineticRoles.FUSED_POSE` exists, and the internal `FieldPose` class takes a role, but no public pose call sets one.
 - (Superseded on 2026-12-11.) The branch `lib/qb-prerelease` was at `448b08c` (item/tpl only) when this list was
   written; the final pin is **7128e3c**, which adds the r3d and dg library pieces (`KineticRobot.java`;
@@ -86,7 +91,7 @@ added inside `com/kinetic`; the license note and the pin live outside it (3.1).
 |---|---|---|---|
 | G1 | Live view of a team's own desktop sim | INTEGRATE through `KineticCore`'s SPI in one desktop-only `sim/KineticSimHost` (Moving); request stays open | Running a team's own OpModes in Kinetic's sim is not planned; Kinetic's own host spike is planned for 1.10.0 (W21) |
 | G2 | Robot-published 3D shot prediction | WAIT 1.9.0 for display (r3-types draws a game-piece `[x, y, z, ...]` array in inches); the robot-side curve topic stays a request | ROADMAP 16 |
-| G3, G17, G18 | Kinetic path to a Pedro follower | BUILD (`KineticToPedro`: segment i to i+1 becomes `BezierCurve(anchor_i, next_i, prev_{i+1}, anchor_{i+1})` via `KineticFrames.toPedro`) | `KineticAdapters.pedro` publishes only; no converter planned (ROADMAP 2, INTEGRATION 3(d)) |
+| G3, G17, G18 | Kinetic path to a Pedro follower | BUILD (`KineticToPedro`: segment i to i+1 becomes `BezierCurve(anchor_i, next_i, prev_{i+1}, anchor_{i+1})` via `KineticFrames.toPedro`) | `KineticAdapters.pedro` publishes only; no converter planned (ROADMAP 2, INTEGRATION 3(d)). `REQUESTS.md` G17: a pass-through `KineticDrivetrain` runs `KineticAuto.start(command)` with a team's follower; not needed, because `TaskExecutor` ticks the trees (17.1) |
 | G4 | Release with inputs and POIs | INTEGRATE (the pin has both) | INTEGRATION 2.3 |
 | G5 | Moving camera | BUILD the camera chain and tag solve (Kinetic's camera-pose helper is held); the fusion itself is INTEGRATE `KineticPoseEstimator` (ROADMAP 11: odometry plus vision INTEGRATE, the distance-sensor part BUILD) | ROADMAP 11 |
 | Pose fusion | Odometry plus vision | **INTEGRATE** `KineticPoseEstimator`, SHADOW then APPLY after the sim and replay gate (13.3) | ROADMAP 11 |
@@ -97,32 +102,32 @@ added inside `com/kinetic`; the license note and the pin live outside it (3.1).
 | G10 | Range sensors on the Field | BUILD (drawn with `Kinetic.field`) | ROADMAP 11 |
 | G11 | On-robot log | BUILD | INTEGRATION 3(h): on-robot WPILOG logger not planned |
 | G12 (with AP-2 merged) | Planner candidates view | BUILD | ROADMAP 3 |
-| G13 | Competition-safe auto choice | BUILD (`AutoSelector`) | ROADMAP 3 |
-| G14, G16 | Docs and template requests | no Queen Bee capability; request only | |
+| G13, B1 | Competition-safe auto choice | BUILD (`AutoSelector`, no `KineticAuto` call) for matches. In KB-55's B1 step only (`QbBeta_55_B1Check`, 0.5 and 27.2): a thin B1 adapter, an INIT gamepad picker that calls `KineticAuto.load(name)` and `setAlliance(a)`, until WAIT 1.10.0: `KineticAuto.Options` `defaultAuto` and `defaultAlliance`, set from `QbTuning` in a new pin | ROADMAP 3; `REQUESTS.md` B1 (BUG-CONFIRMED, fix 1.10.0 on item/tpl) and G13 (the picker in `KineticAutoOpMode` is PROPOSE) |
+| G14, G16 | Docs and template requests | no Queen Bee capability; request only. G14 (bug B4) is BUG-CONFIRMED: Kinetic's docs and season pack cite TU11, so Queen Bee treats those citations as stale and checks R704 and R904 against the TU13 manual itself (19 item 6) | `REQUESTS.md` G14, B4 (docs lane or point release) |
 | G15 | Public sim plant kit | WAIT 1.10.0 for the mechanism testkit (m3-testkit `KineticSimHardware`); BUILD the drive and ball plants | ROADMAP 15 |
 | G19 | Section timers, transaction counts | BUILD | ROADMAP 15 (budget asserts are BUILD) |
 | G20 (with NEW-2 merged) | Predicted miss, miss direction in the Shot session | BUILD | ROADMAP |
 | G21 | Reusable pathfinder grid | request only; live pathfinding is INTEGRATE through `KineticPathfinder.find` only (never `KineticAuto.pathfindTo`, which follows with Kinetic's own controller), with the allocation accepted (one call per request, never per loop) | ROADMAP 2 and 3; `pathfindTo`'s Javadoc at 7128e3c: "plans a path ... and follows it" |
-| G22 | Planning classes off the OpMode thread | INTEGRATE on the worker only after a two-thread JUnit test passes (Queen Bee's own proof); the request stays open | ROADMAP 10 covers `put`, `topic`, `group`, and laptop inputs (any thread), builders (one thread per name), and `mechanismControl` (OpMode thread); it says nothing about `KineticPathfinder`, `KineticTrajectoryGenerator`, or `KineticCollision` |
-| G23, G24 | Tunable changes at a loop boundary; config hash on saved tuning | BUILD (`TuningShadow`, description tag) | |
-| G25 | Override count and settings snapshot | WAIT 1.10.0 (settings snapshot) | ROADMAP |
-| G26 | Safety guards in library OpModes | **WAIT (SOLO Phase C re-cut)**, the one WAIT without a release number (`ARCHITECTURE.md` 0): Kinetic's one-person testing Phase C (not built; its timing is the user's decision D6) puts robot-side guards in Kinetic's own test OpModes (stall and frozen-localizer stops, B and BACK stops, A to confirm, Driver Hub prompts, a per-trial A gate for full-power tests), and Queen Bee gets them through a re-cut of `lib/qb-prerelease`. The WAIT covers only Kinetic's library OpModes; its thin adapter is the checklist of 27.3 item 6, `docs/beta/LIBRARY-OPMODE-SAFETY.md`, headed `KINETIC-GAP SOLO-C`. Queen Bee never wraps or copies guards into Kinetic's OpModes. Competition mode already stops a running library test (pinned `KineticCore.java:727`), so the request keeps only the team-set power cap | SOLO-TESTING-SPEC 2.7, 5, 11 |
+| G22 | Planning classes off the OpMode thread | **INTEGRATE on the worker now**, on Kinetic's statement (0.5): `KineticPathfinder.find`, `KineticTrajectoryGenerator`, and `KineticCollision` are static and pure, never publish, and share nothing mutable; `KineticProject` and `KineticPath` are immutable and safe to share read-only; Queen Bee never writes their public arrays. `KineticAuto`, the controllers, and `KineticAutoPlan` stay on the OpMode thread. The two-thread JUnit test stays as a re-pin check, not a gate | `REQUESTS.md` G22 (statement usable now; Javadoc, docs row, and test PROPOSE for 1.10.0) |
+| G23, G24 | Tunable changes at a loop boundary; config hash on saved tuning | BUILD (`TuningShadow`, description tag) | `REQUESTS.md` G23, G24: PROPOSE, 2.x; the counter plus per-loop copy is the right adapter; listeners never run on the OpMode thread (B6) |
+| G25 | Override count and snapshot | **BUILD** (was WAIT 1.10.0): `TuningShadow` computes the count, and Robot Check reads the list from the Kinetic Competition Mode OpMode at INIT, which already shows it (8.4); request open | `REQUESTS.md` G25: the 1.10.0 settings snapshot (m3-snap) is a Device Tester snapshot and does not answer G25; the public calls are PROPOSE, 1.10.0 item/tpl |
+| G26 | Safety guards in library OpModes | **WAIT (SOLO Phase C re-cut)**, the one WAIT without a release number (`ARCHITECTURE.md` 0): Kinetic's one-person testing Phase C (PLANNED on train-solo, item/solo, not built; its timing is decision D6 and its release, with 1.9.0 or its own point release, decision D7; `REQUESTS.md` G26) puts robot-side guards in Kinetic's own test OpModes (stall and frozen-localizer stops, B and BACK stops, A to confirm, Driver Hub prompts, a per-trial A gate for full-power tests), and Queen Bee gets them through a re-cut of `lib/qb-prerelease`. The WAIT covers only Kinetic's library OpModes; its thin adapter is the checklist of 27.3 item 6, `docs/beta/LIBRARY-OPMODE-SAFETY.md`, headed `KINETIC-GAP SOLO-C`. Queen Bee never wraps or copies guards into Kinetic's OpModes. Competition mode already stops a running library test (pinned `KineticCore.java:727`), so the request keeps only the team-set power cap, which is PROPOSE (`Kinetic.tuning.maxPower(x)`); Queen Bee keeps `BetaGuard`'s own 0.6 clamp for its own OpModes. The Device Tester's raw `power` command has no cap below 1, so the checklist names a small power for KB-23 and KB-27 | SOLO-TESTING-SPEC 2.7, 5, 11; `REQUESTS.md` G26 |
 | G27 | Pure parse of `robot3d.json` | BUILD (small JSON reader) now; **may close with 1.9.0**: r3-export (W22) writes POIs to Java, and if that is a plain constants class the POI test reads it instead (uncertain until it ships) | INTEGRATION 3(b) planned list |
-| G28 | Allocation-free pose publishing | BUILD (publish at 10 Hz) | |
+| G28, B5 | Allocation-free pose publishing | INTEGRATE the `KineticOdometry` handles, which skip unchanged poses and allocate one array per change (practice only, 13.4); Queen Bee never calls `Kinetic.pose` | `REQUESTS.md` G28, B5: BUG-CONFIRMED; `Kinetic.pose` goes through a per-name `FieldPose` cache in the next library lane (1.10.0) |
 | G29 | Library build id | INTEGRATE (`kinetic.pin` plus the tree hash, INTEGRATION 2.4 and 2.5) | |
 | G30 | Goal velocity for a tracking position controller | BUILD (field-lock feedforward, 11.2) | |
-| G31 (was AP-1) | Partner and dynamic obstacles, time windows | BUILD (`KineticKeepOut.circle` per re-plan; `LegGraph` costs) | INTEGRATION 3(c): partner and dynamic obstacles not planned |
+| G31 (was AP-1) | Partner and dynamic obstacles, time windows | BUILD (`KineticKeepOut.circle` per re-plan; `LegGraph` costs) | INTEGRATION 3(c): partner and dynamic obstacles not planned; `REQUESTS.md` G31: TEAM-BUILDS, and Kinetic's recipe is exactly this adapter |
 | G32 (was NEW-1) | Flywheel speed observer | BUILD (`WheelSpeedObserver`) | not planned |
 | G33 (new) | Configurable `dt` cap and a long-gap event in mechanism controllers | INTEGRATE what exists: `KineticMechanismControl` already caps its integrator and profile step at 0.1 s (`KineticProfile.MAX_DT`) and divides its velocity estimate by the true `dt` (read in the pinned source), so Queen Bee passes the **measured** `dt`, never a capped one (11.1); the configurable cap and the event stay a request | CHAMPIONSHIP-CODE 10 K9; not planned |
-| G34 (new) | Statistical (Mahalanobis) gate, duplicate-frame guard, and innovation output in `KineticPoseEstimator` | BUILD in Queen Bee's source gates before `addVision` (`LOCALIZATION.md`); request open | SIMULATORS 12 #22, CHAMPIONSHIP-CODE 10 K8; the estimator's 14 reasons (pinned source) have no statistical gate |
-| G35 (new) | Actual-versus-reference path trail with along-track and cross-track error | BUILD (Queen Bee logs both errors every loop on every Pedro path, `AUTO-PLANNER.md` P10); request open | CHAMPIONSHIP-CODE 10 K4; not planned |
-| G36 (new) | Follower tuning constants tracked by follower version | request only: Queen Bee compares the Drive Tuning page's suggested heading kP with Pedro's own quickstart tuner before writing it (12), because the page's heading constant (18.25) is stale against Pedro's 12, about 2.3 times too high a gain | SIMULATORS 12 #13; not planned in the final files; Kinetic's triage K12-13 ranks the fix first (recommendation, user decision pending) |
+| G34 (new) | Statistical (Mahalanobis) gate, duplicate-frame guard, and innovation output in `KineticPoseEstimator` | BUILD the statistical (d²) gate and the heading gate in Queen Bee's source gates before `addVision` (`LOCALIZATION.md`). The duplicate-frame guard is INTEGRATE: given the real capture time, which Queen Bee passes, the estimator refuses a repeated capture as OUT_OF_ORDER; Queen Bee's own earlier `DUPLICATE` gate stays (it skips the tag solve). Request open for the gate and the innovation output | SIMULATORS 12 #22, CHAMPIONSHIP-CODE 10 K8; the estimator's 14 reasons (pinned source) have no statistical gate; `REQUESTS.md` G34 (duplicates ANSWERED; gate PROPOSE, app W24 to W25, library 2.x) |
+| G35 (new) | Actual-versus-reference path trail with along-track and cross-track error | INTEGRATE the display now: `Kinetic.targetPose` for the drive target (15), the Pedro reference as a second pose `Field/PathRef` set as the practice layout's Field widget compare topic, and `Path/Error` with the `poseError` role. BUILD the along-track and cross-track numbers (logged every loop on every Pedro path, `AUTO-PLANNER.md` P10); request open | CHAMPIONSHIP-CODE 10 K4; `REQUESTS.md` G35 (the reference trace is PROPOSE, W21 to W22) |
+| G36 (new) | Follower tuning constants tracked by follower version | The gain is FIXED on Kinetic `main` 71740f7 (heading alpha 12; app only, the library pin is unaffected) and ships with 1.9.0; no train build and not the installed v1.8.3 app has it. Until the app in use is built from 71740f7 or later, Queen Bee compares the Drive Tuning page's suggested heading kP with Pedro's own quickstart tuner before writing it (12), because the old constant (18.25) gives about 2.31 times too high a gain. Constants by follower version are PROPOSE (1.10.0, d3-ff) | SIMULATORS 12 #13; `REQUESTS.md` G36, K2, T7 |
 | G37 (new) | Motor-curve acceleration limits in `KineticTrajectoryGenerator` | BUILD (the leg library's times are corrected by Queen Bee's `TimingModel` fit from logged legs); request open | SIMULATORS 12 #6; not planned |
 | G38 (new, was `LOCALIZATION.md` L-R1) | A published pose with its uncertainty (x, y, heading std devs, drawn as an ellipse) | BUILD (`PoseUncertainty` publishes `Loc/SigmaXIn`, `Loc/SigmaYIn`, `Loc/SigmaHDeg` as numbers); request open | not planned |
-| G39 (new, was L-R4) | Tag layouts that change at run time (a tipping game element) | BUILD (`TagMap` per tilt state; `allowedTags` stays the full id set); request open | not planned |
+| G39 (new, was L-R4) | Tag layouts that change at run time (a tipping game element) | BUILD (`TagMap` per tilt state; `allowedTags` stays the full id set); request open. The drawing is WAIT 1.9.0: r3-types draws dynamic tags from a tag-pose topic, so once it ships `TagMap` publishes the active state's tag poses (practice only) | `REQUESTS.md` G39 (drawing PLANNED, 1.9.0 item/r3d; layout states TEAM-BUILDS) |
 | G40 (new, was L-R5) | A public read of the correction the estimator absorbed, and a "looked but found none" flag | BUILD: Queen Bee uses the pinned `correctedThisLoop()` and `correctionX/Y/Heading()` (13.2) and infers whether the fold landed (`EST_FOLD_MISSED`, `LOCALIZATION.md` 4); the absorbed-correction read and the found-none flag stay a request | `INTEGRATION.md` 1.3 (Kinetic's own open gap) |
 | G41 (new) | Several named control maps shown for one OpMode (for example one per TeleOp mode) | BUILD (`ControlsLabels` re-publishes the one map when the mode changes, practice only); request open | not planned |
-| G42 (new) | A test guard for a team's own OpModes that move hardware outside a match: prompt, A to confirm, stop buttons, stall and frozen-localizer stop, power cap | **BUILD** `kinetic/gaps/BetaPrompts` (headed `KINETIC-GAP G42`), the one stop-and-confirm class for every Queen Bee OpMode that moves hardware outside a match (27.2); no Kinetic plan covers team OpModes (Phase C's guards live in Kinetic's test runner, its gamepad feedback in the internal `core`, and `Kinetic.tuning.requireHold(true)` only makes Kinetic's own tests require a hold) | SOLO-TESTING-SPEC 5; not planned |
+| G42 (new) | A test guard for a team's own OpModes that move hardware outside a match: prompt, A to confirm, stop buttons, stall and frozen-localizer stop, power cap | **BUILD as a thin adapter** (TEAM-BUILDS until a public `KineticTestGuard` ships): `kinetic/gaps/BetaPrompts`, headed `KINETIC-GAP G42: remove when a pin carries a public KineticTestGuard`, the one stop-and-confirm class for every Queen Bee OpMode that moves hardware outside a match, with exactly the proposed `KineticTestGuard` signature so it can be swapped for the import (27.2); no Kinetic plan covers team OpModes yet (Phase C's guards live in Kinetic's test runner, its gamepad feedback in the internal `core`, and `Kinetic.tuning.requireHold(true)` only makes Kinetic's own tests require a hold) | SOLO-TESTING-SPEC 5; `REQUESTS.md` G42 (PROPOSE, M: Phase C on train-solo, or a 1.10.0 tp library lane if Phase C slips) |
 | Live planning | Re-plans and goals that are not stored nodes | INTEGRATE `KineticPathfinder.find` (real coordinates for the given alliance: `find` converts to the pedro frame and does not flip; read in the pinned source) plus `KineticToPedro`; **`KineticAuto.pathfindTo` is not used** (it plans and then follows with Kinetic's own holonomic controller, ROADMAP 4 item 3, so it would fight Pedro) | ROADMAP 2 and 3; INTEGRATION 4.1 Alliance |
 | Pre-match self-check | | WAIT 1.9.0 (item/dg) | ROADMAP |
 | Expansion envelope data | `robot.envelope` in the project's robot block | INTEGRATE: the pinned `protocol.ts` has it, so `emit.py` always writes it (`CONFIG-GEN.md` 9.7) | pinned `protocol.ts` |
@@ -131,7 +136,8 @@ added inside `com/kinetic`; the license note and the pin live outside it (3.1).
 | Robot 3D pages | | WAIT 1.9.0 (item/r3d, W19 to W24) | ROADMAP |
 | Mechanism testkit, `assertLoop` budgets | | WAIT 1.10.0; `KineticCommands.setClock` is INTEGRATE now | ROADMAP 15 |
 
-**Old QB-BT ids to Kinetic's KB ids.** `BETA-TESTS.md` tiers: A hub only, B on blocks, C on the floor, D on a field
+**Old QB-BT ids to Kinetic's KB ids.** `BETA-TESTS.md` tiers: A hub-connected (nothing drives; KB-11 and KB-48 move
+outputs on blocks, B7), B on blocks, C on the floor, D on a field
 (the old H, B, F, and FLD). Kinetic's test and tuning pages are being redesigned for one person, so every Queen Bee
 procedure names the KB id and its goal, not today's page steps.
 
@@ -281,13 +287,118 @@ these follow from takeaways that touch Kinetic calls):
 - **Requests.** G38 to G42 filed (0.1, 26); L-R6 folded into G34; the estimator gets `maxRangeIn` (13.2); logs use
   `WpilogRoundTripTest` and `WpilogKineticOpenCheck` (22).
 
+## 0.5 Kinetic's answers to the requests (2026-12-12): what changed
+
+Kinetic's reply file `REQUESTS.md` is FINAL (2026-12-12; it answers `kinetic-requests.md` against the pin 7128e3c,
+from reading code and docs only). Each verdict, its target release, and what Queen Bee does meanwhile are in
+`kinetic-requests.md`, "Kinetic's answers". This pass applied every item on Kinetic's "Act now" list. Where 0.5 and an
+older line in this file disagree, **0.5 wins**; the rows of 0.1 are updated to match.
+
+- **Pin (K1, B2, G29).** 7128e3c (tree 7eaa9c5) is still current: no train and not `main` changed `robot/src` after
+  it. The copy is identified by the commit and tree in `kinetic.pin`, never by `VERSION`. Nothing changes.
+- **B1 and G13: auto selection, and the `KineticAuto` rule (a conflict, resolved).** Kinetic confirmed B1: in
+  competition mode both chooser reads return their code default, so its template auto runs the alphabetically first
+  auto for the project's default alliance, and a blue match can run red's flip. The fix (`KineticAuto.Options`
+  `defaultAuto` and `defaultAlliance`, a JVM test, and the template setting both from `RobotConstants`) targets
+  1.10.0 on item/tpl (a P1 fix could ship sooner) and reaches Queen Bee only in a new pin. Kinetic's workaround until
+  then is a gamepad picker in the team's own OpMode that calls `KineticAuto.load(name)` and
+  `KineticAuto.setAlliance(a)`, which stick in competition mode. That looked like a clash with this design's rule that
+  `KineticAuto` is used only in beta OpModes. It is not one, and the rule now holds with no exception: **every
+  `KineticAuto` call lives in `opmodes/beta/QbBeta_55_*` and nowhere else** (`ArchitectureTest`, 3.3).
+  1. Queen Bee's match AUTO never asks Kinetic which auto to run. Mode 1 and Mode 2 are Queen Bee's own, chosen by
+     `AutoSelector` (BUILD), so B1 cannot reach a match, and no match OpMode gains a `KineticAuto` call.
+  2. `AutoSelector` no longer calls `KineticAuto.setAlliance` either (the one call that broke the rule before). Read
+     in the template's library copy (its auto package equals the pin's, `REQUESTS.md` G13): with no auto loaded,
+     `setAlliance` only stores a static alliance and publishes nothing, and that value lives on after the OpMode
+     until `KineticAuto.reset()`. An explicit alliance beats the app's chooser, so it would have masked the chooser in
+     a later KB-55 run. The app sees the alliance through `Kinetic.route("Auto").alliance(a)` (17.3).
+  3. The picker goes where Kinetic's choosers really pick what runs: KB-55's B1 step,
+     `opmodes/beta/QbBeta_55_B1Check` (27.2, 27.5 QB-BT-18). It is tier A and INIT only: it configures `KineticAuto`
+     with no drivetrain, never calls `start`, and writes no output; `MATCH_LOCK` builds refuse it like every beta
+     OpMode. It turns competition mode on by code request (`Kinetic.competitionMode(true)`, never the flag file),
+     shows what `KineticAuto.chooser()` and `alliance()` return (the bug: the first auto and the default alliance),
+     then runs the picker (D-pad up and down step `KineticAuto.autos()` through `load(name)`; D-pad left sets Red and
+     D-pad right sets Blue through `setAlliance`; not Kinetic's suggested X and B, which Queen Bee's button rule keeps
+     as stops, 27.2) and shows `loadedAuto()` and `alliance()` (the workaround). Its `stop()` clears its own request
+     with `competitionMode(false)` and calls `KineticAuto.reset()`. It is a thin adapter headed
+     `KINETIC-GAP B1: remove when the pin carries KineticAuto.Options defaultAuto and defaultAlliance (1.10.0)`.
+  4. KB-55 itself (T9, the tier C runner `QbBeta_55_AutoRunner`) runs with competition mode off, as Kinetic says, so
+     the app's choosers are what it tests. Its `init()` calls `KineticAuto.reset()` first, so no alliance or auto
+     left by an earlier OpMode masks them, and it never calls `load` or `setAlliance`.
+  5. When a pin carries the 1.10.0 fix (WAIT 1.10.0), both KB-55 OpModes set `Options.defaultAuto` and
+     `defaultAlliance` from two `QbTuning` constants, `BETA_55_DEFAULT_AUTO` and `BETA_55_DEFAULT_ALLIANCE` (Queen
+     Bee's counterpart of the template's `RobotConstants`); the B1 step then checks that competition mode returns
+     them, and the picker is deleted. `AutoSelector` stays (it picks Queen Bee's own modes, not `.kauto` files).
+- **G22 and K3: planning classes off the OpMode thread.** Kinetic's statement can be used now: `KineticPathfinder.find`,
+  `buildGrid`, and `inflateIn`, `KineticTrajectoryGenerator.generate` and `tryGenerate`, and `KineticCollision.check`,
+  `checkPath`, and the geometry helpers are static, pure functions of their arguments; each call allocates its own
+  working data; their only static fields are constant arrays that are never written; `find` never throws; none of
+  them (nor `KineticProject`, `KineticPath`, `KineticTrajectory`, or `KineticPathSampler`) publishes. `KineticProject`
+  and `KineticPath` are immutable and safe to share read-only; the lazy lists of `KineticTrajectory.states()` and
+  `KineticPathSampler.samples()` race benignly. Public arrays (`KineticKeepOut.points`, `KineticProject.linkedWaypoints`
+  values, `Grid.blocked`, the public static String arrays) are never written. `KineticAuto`,
+  `KineticHolonomicController`, `KineticMecanum`, and `KineticAutoPlan` stay on the OpMode thread. So G22 is
+  INTEGRATE on the worker now, `KineticCollision` joins the worker's calls, and the two-thread JUnit test stays as a
+  re-pin check instead of a gate; FieldLab FL-03's per-use deadline is still the other gate (4, 16.6;
+  `ARCHITECTURE.md` 5.2). The Javadoc, a docs row, and Kinetic's own two-thread test are PROPOSE for 1.10.0.
+- **B6: the listener thread.** `TunableListener` runs on a Kinetic server thread (the connection's reader thread for
+  laptop edits, saves, and reverts; the broadcaster thread about once a second for values robot code assigned), never
+  on the OpMode thread, and not when saved values are applied at registration. `TuningShadow`'s counter plus its
+  per-loop copy is the right adapter (Kinetic, G23); nothing in it changes (8.3). The Javadoc fix is 1.10.0.
+- **G25: WAIT becomes BUILD.** Kinetic corrected Queen Bee's WAIT: the 1.10.0 "settings snapshot" (m3-snap) is a
+  Device Tester snapshot of motor settings, not a tuning override count. The count stays `TuningShadow`'s, and Robot
+  Check reads the list from the Kinetic Competition Mode OpMode at INIT, which already shows it (8.4). The public
+  `Kinetic.tuningOverrideCount()` and `tuningSnapshot()` are PROPOSE for 1.10.0.
+- **G26 and G42: test guards.** Phase C (the confirm step and the stop inputs in Kinetic's own test OpModes) is
+  PLANNED on train-solo (item/solo); its timing is decision D6 and its release (with 1.9.0 or its own point release)
+  decision D7. The team-set power cap is PROPOSE, so Queen Bee keeps `BetaGuard`'s own 0.6 clamp. The Device Tester's
+  raw `power` command has no cap below 1, so the `LIBRARY-OPMODE-SAFETY` checklist names a small power for KB-23 and
+  KB-27 (27.3 item 6). G42 is PROPOSE (a public `com.kinetic.KineticTestGuard`, M, in Phase C or a 1.10.0 tp library
+  lane) and TEAM-BUILDS until then: `BetaPrompts` stays, now a thin adapter headed
+  `KINETIC-GAP G42: remove when a pin carries a public KineticTestGuard`, whose public methods keep exactly the
+  proposed signature so it can be swapped for the import (27.2, 25).
+- **G36 and K2: the heading gain.** FIXED on Kinetic `main` 71740f7 (`PEDRO_HEADING_ALPHA = 12`, app only, so the
+  library pin is unaffected); it ships with the next release built from `main` (1.9.0). No train and not the
+  installed v1.8.3 app has it, so their suggested heading kP is still about 2.31 times too high. Queen Bee keeps
+  comparing it with Pedro's own tuner until the app in use is built from 71740f7 or later (12, QB-BT-14).
+- **B4 (G14).** Kinetic's docs and season pack cite TU11 (BUG-CONFIRMED). Queen Bee treats those citations as stale and
+  checks R704 and R904 against the TU13 manual itself (19 item 6).
+- **B5 (G28).** `Kinetic.pose` allocates on every call (BUG-CONFIRMED; fixed in the next library lane, 1.10.0). Queen
+  Bee never calls it: its `KineticOdometry` handles skip unchanged poses and allocate one array per change, practice
+  only (13.4).
+- **B7.** Fixed in Kinetic's `BETA-TESTS.md`: tier A's header now says two rows move outputs on blocks. KB-11 and KB-48
+  run their motion steps on blocks with the user present, and are skipped on a bare hub (27.5, 29 item 1).
+- **G17.** A pass-through `KineticDrivetrain` would let `KineticAuto.start(command)` run with Pedro. Queen Bee does not
+  need it: `TaskExecutor` ticks its own command trees (17.1), and `KineticAuto` stays in the KB-55 OpModes.
+- **G31.** Kinetic's recipe (a copy of the project with an extra `KineticKeepOut.circle`, one `find` per re-plan) is
+  exactly `PartnerKeepOut` (16.6). No change.
+- **G34.** Duplicate frames are already refused: given the camera's real capture time, a second `addVision` with the
+  same capture is OUT_OF_ORDER. Queen Bee passes the hub stamp minus the camera's latency fields (`LOCALIZATION.md`),
+  and keeps its own earlier `DUPLICATE` gate (a repeated frame never reaches the tag solve). The d² and heading gates
+  stay BUILD; the gate and innovation output are PROPOSE (app W24 to W25, library 2.x).
+- **G35.** The display is INTEGRATE now: the drive target already goes out every loop through `Kinetic.targetPose`
+  (15); the Pedro reference also goes out as a second pose `Field/PathRef`, which the practice layout sets as the
+  Field widget's compare topic (both traces trail), and `Path/Error` (`[x, y, heading]`) carries the `poseError` role
+  for the widget's readout. Along-track and cross-track error stay Queen Bee's numbers, logged every loop.
+- **G39.** Drawing a tag layout that changes is PLANNED for 1.9.0 (r3-types reads tag poses from a topic), so it is
+  WAIT 1.9.0; the per-tilt `TagMap` stays BUILD.
+- **K6.** Answered: the app finds config values by builder type (for example `FollowerConstants`), and the robot side
+  builds the follower from a factory string the page suggests (`package.Class#createFollower`) (12).
+- **K8.** FieldLab never hand-writes `tunables.json` or `server.json`, restores files with their original times (a new
+  time on an old `autos/` or `robot3d.json` file can beat the APK copy), and restores the flag file exactly
+  (`ARCHITECTURE.md` 17; `TEST-PLAN.md` 8.2).
+- **Not changed.** The other PLANNED and PROPOSE answers (G1, G2, G3, G5, G6, G7, G9, G10, G15, G16, G19, G20, G21,
+  G23, G24, G27, G30, G32, G33, G37, G38, G40, G41, the F items) need no Queen Bee change now; their tags stay, and
+  each is re-tagged only when a pin carries it. Kinetic's DECLINE answers (G8, G12, F3, F6, F8) confirm BUILD.
+
 ## 1. The short version
 
 1. **Pin:** the Kinetic library is copied into `QueenBee/TeamCode/src/main/java/com/kinetic` (and FieldLab's) from the
    local branch `lib/qb-prerelease` at 7128e3c (tree 7eaa9c5) with `INTEGRATION.md` 2.4's copy command, recorded in
    `kinetic.pin` at the project root, never edited, checked by `KineticManifestTest` (the 2.5 `copyMatchesPin`
    pattern) and `KineticApiSurfaceTest` in CI.
-2. **One thread, one clock:** only the OpMode thread calls Kinetic. `KineticCommands.setClock` is set to Queen Bee's
+2. **One thread, one clock:** only the OpMode thread calls Kinetic (the one exception: the planning classes on the
+   worker, on Kinetic's G22 statement, 4). `KineticCommands.setClock` is set to Queen Bee's
    loop clock on the robot, in the sim, and in replay. Mechanism controllers get the loop's `dt` explicitly.
 3. **Publishing never feeds logic.** No match decision reads a Kinetic input (`number`, `toggle`, `chooser`, `button`).
    Tunables reach logic only through `TuningShadow`'s snapshot taken at the read phase, and every change is logged.
@@ -386,9 +497,9 @@ make the folder differ from the pin's tree and break the tree compare.
 | Test | Checks |
 |---|---|
 | `KineticManifestTest` | The `INTEGRATION.md` 2.5 pattern, with Queen Bee's class name: `versionAcknowledged()` (the copy's `VERSION` equals `ACKNOWLEDGED_KINETIC_VERSION`, so a re-pin that changes it forces a look) and `copyMatchesPin()` (SHA-256 over the sorted relative paths and CR-stripped contents of `com/kinetic`, compared with `sha256=` in `kinetic.pin`); fails on any edit, added file, or missing file. The same test runs in FieldLab and checks both `kinetic.pin` files are equal. |
-| `KineticApiSurfaceTest` | Holds a compile-time reference to every Kinetic class, method, field, and role constant in section 23 (method references and constant reads), so a re-pin that removes or renames one fails at compile time with the name. Also asserts the role strings Queen Bee depends on (`heldCount`, `launchCount`, `scoreCount`, `fusedPose`, `targetPose`). |
-| `ArchitectureTest` (Kinetic rules) | No import of `com.kinetic.core` anywhere except the one desktop-only class `sim/KineticSimHost` (section 20; the `kinetic/gaps` adapters use the public API only); no `Kinetic.number`, `toggle`, `chooser`, `text`, or `button` call outside `opmodes/tuning` and `opmodes/beta`; no `KineticAuto.configure`, `start`, or `pathfindTo` anywhere except `opmodes/beta/QbBeta_55_*` (the KB-55 test of Kinetic's own auto runner, which builds no Pedro follower); no `KineticAuto.load` anywhere; in `ComputeWorker` jobs only the worker's own `KineticPathfinder` and `KineticTrajectoryGenerator` instances (after the G22 test). |
-| `GapRegistryTest` | Every class headed `KINETIC-GAP Gn` exists in section 25's registry, every registry row has its class, and every id appears in `kinetic-requests.md`. |
+| `KineticApiSurfaceTest` | Holds a compile-time reference to every Kinetic class, method, field, and role constant in section 23 (method references and constant reads), so a re-pin that removes or renames one fails at compile time with the name. Also asserts the role strings Queen Bee depends on (`heldCount`, `launchCount`, `scoreCount`, `fusedPose`, `targetPose`, `poseError`). |
+| `ArchitectureTest` (Kinetic rules) | No import of `com.kinetic.core` anywhere except the one desktop-only class `sim/KineticSimHost` (section 20; the `kinetic/gaps` adapters use the public API only); no `Kinetic.number`, `toggle`, `chooser`, `text`, or `button` call outside `opmodes/tuning` and `opmodes/beta`; no `KineticAuto` call of any kind anywhere except `opmodes/beta/QbBeta_55_*` (the KB-55 OpModes for Kinetic's own auto runner, which build no Pedro follower; `load` and `setAlliance` only in the B1 step `QbBeta_55_B1Check`, 0.5); in `ComputeWorker` jobs only `KineticPathfinder`, `KineticTrajectoryGenerator`, and `KineticCollision` calls (Kinetic's G22 statement) and no write to a Kinetic public array. |
+| `GapRegistryTest` | Every class headed `KINETIC-GAP Gn` or `KINETIC-GAP Bn` (the B1 picker, 0.5) exists in section 25's registry, every registry row has its class, and every id appears in `kinetic-requests.md`. |
 
 The Kinetic version string cannot tell copies apart (`KineticCore.VERSION` is `"1.8.3"` on v1.8.3, `main`, `item/tpl`,
 and 7128e3c alike, bug B2), so the tree hash and `kinetic.pin`, not the version string, are the pin's identity. That is
@@ -404,9 +515,12 @@ the app's install step would overwrite a fork (`INTEGRATION.md` 2.2), and it is 
 
 ## 4. Ground rules for every Kinetic call
 
-1. **Thread.** Only the OpMode thread calls Kinetic, with one exception: after the G22 two-thread test passes, the
-   `ComputeWorker` owns its own `KineticPathfinder` and `KineticTrajectoryGenerator` instances for live re-plans
-   (16.6). `LogWriterThread` never calls Kinetic. Kinetic's own threads (server, Limelight poller) are Kinetic's
+1. **Thread.** Only the OpMode thread calls Kinetic, with one exception: the `ComputeWorker` calls the planning
+   classes (`KineticPathfinder.find`, `KineticTrajectoryGenerator`, `KineticCollision`) for live re-plans (16.6).
+   Kinetic's G22 statement (0.5) makes them safe there: static, pure, never publishing, with immutable
+   `KineticProject` and `KineticPath` objects shared read-only; Queen Bee never writes their public arrays.
+   `KineticAuto`, the controllers, and `KineticAutoPlan` stay on the OpMode thread. The two-thread JUnit test re-checks
+   this at every re-pin. `LogWriterThread` never calls Kinetic. Kinetic's own threads (server, Limelight poller) are Kinetic's
    business; Queen Bee only reads their results through the read phase.
 2. **Order.** Publishing happens in step 15 of the loop (`Publisher`), mechanism control in step 11, and
    `Kinetic.loop()` exactly once in step 16, last (`UpdateOrderTest`).
@@ -593,10 +707,13 @@ loop. `Kinetic.gains(name, defaults)` and `Kinetic.pidf` are not used in match O
   arrays at the read phase (step 3), and logic reads the copy. An `ArchitectureTest` rule enforces it (only
   `TuningShadow`, `KineticSetup`, and the generated booklet may touch `QbTuning`).
 - `Kinetic.addTunableListener(TuningShadow.LISTENER)` (exists at `448b08c`) only increments a volatile change counter.
+  It runs on a Kinetic server thread, never on the OpMode thread, and is not called when saved values are applied at
+  registration (Kinetic's answer to B6), so the first read phase copies whatever registration applied, and the
+  override count compares the copy with the compiled defaults (8.4).
   The read phase diffs the fields when the counter moved (and every 25th loop as a backstop), logs each change as
   `(loop index, field id, old, new)`, and applies it to the copy. Replay applies the logged change at the same loop.
 - This is INTEGRATE plus a small BUILD. The remaining wish (apply changes at a loop boundary on the OpMode thread, with
-  a sequence number) is request G23.
+  a sequence number) is request G23 (Kinetic: PROPOSE, 2.x; the counter plus per-loop copy is the right adapter).
 
 ### 8.4 Saved values in matches
 
@@ -608,7 +725,10 @@ Saved tunables stay active in competition mode (Kinetic risk R3). Rules:
   in git). START is pressed only in the event checklist step whose job is to set the flag (19 item 6).
 - `Health` shows `Tuning overrides: n` at INIT when Kinetic can tell; today the count is internal
   (`core.tunables().overrideCount()`), so Queen Bee computes it from `TuningShadow` (fields that differ from the
-  compiled defaults, which `TuningShadow` records at class load) until request G25 lands.
+  compiled defaults, which `TuningShadow` records at class load). This is BUILD, not WAIT: Kinetic's answer to G25
+  says the 1.10.0 settings snapshot is a Device Tester snapshot and does not cover it; the public
+  `Kinetic.tuningOverrideCount()` and `tuningSnapshot()` are PROPOSE for 1.10.0. The Kinetic Competition Mode
+  OpMode already shows the count and list at INIT, which is the Robot Check step above.
 - Saved values made against older geometry are a risk (request G24, config hash). Until then, every `QbTuning` value
   that depends on geometry carries the `QbConfig` hash it was tuned against in its description, and Robot Check lists
   any override of such a field in red.
@@ -619,7 +739,10 @@ Saved tunables stay active in competition mode (Kinetic risk R3). Rules:
 
 Tag: INTEGRATE (v1.8.3). `config/Bindings` is the one controls table. `ControlsLabels.registerAll()` turns it into
 `Kinetic.controls(...)` maps, one per mode: `QB TeleOp AUTO_SCORE`, `QB TeleOp AIM_ASSIST`, `QB TeleOp MANUAL`,
-`QB INIT picker`, `QB Robot Check`.
+`QB INIT picker`, `QB Robot Check`. Kinetic's answer to G41 (`REQUESTS.md`): the Controllers page shows only the
+first map that matches the running OpMode, so the three TeleOp maps cannot be shown side by side; `ControlsLabels`
+re-publishes the one TeleOp map with the active mode's labels when the mode changes (practice only), and the booklet
+prints every mode (0.1; tabs and `Kinetic.controlsActive` are PROPOSE for 1.10.0).
 
 ```java
 Kinetic.controls("QB TeleOp AUTO_SCORE")
@@ -776,10 +899,10 @@ Driver Hub in hand, 2.2).
 | Piece | Tag | How |
 |---|---|---|
 | Pedro follower as the single drive owner | BUILD (the user's decision: Pedro follows) | `PedroBridge`; shims in `io/hardware` (ARCHITECTURE 6.4) |
-| Drive Tuning page with a Pedro 3 follower ("your own follower") | INTEGRATE now: the Pedro 3 profile with the AutoTune bridge is SHIPPED v1.8.x, Stable (`ROADMAP.md` 3, Drive). The 1.10.0 drive additions (Road Runner 0.5 profile, the OctoQuad step, the hidden NextFTC profile, the template profile in W21) do not apply to a Pedro 3 robot on a Pinpoint (`ROADMAP.md` 3; `BETA-TESTS.md` 4). The noise view is a Mechanisms Tune step, not a drive step (`ROADMAP.md` 3, Mechanisms) | Library OpMode **Kinetic Drive Tuning**; CAD seeds the pod offsets and the tuner wins; results written into Queen Bee's Pedro constants class. How the bridge finds a team's constants class is open (K6): `tuning/FollowerBridge.java` is internal (`INTEGRATION.md` 3(d)) [VERIFY on the first KB-30 run]. **One-person safety gap on this robot:** Kinetic's Phase A frozen-pose watchdog reads the drive wheel encoders, and Queen Bee's drive motors have none wired (the Through Bore uses `frontLeft`'s port), so a Pedro follower run has no frozen-position check until Phase C's robot-side frozen-localizer stop; it is bounded only by the run's cap and the stop inputs (SOLO-TESTING-SPEC 11 D1). The user keeps the Driver Hub STOP in hand on every floor run (27.5). **Suggested heading gain:** the page's Pedro heading constant is 18.25 while Pedro's current quickstart tuner uses 12, so its suggested heading kP is about 2.3 times too high until Kinetic's fix lands (`SIM-TAKEAWAYS-TRIAGE.md` K12-13, request G36); Queen Bee compares that one value with Pedro's own tuner before writing it, and records both in QB-BT-14 |
+| Drive Tuning page with a Pedro 3 follower ("your own follower") | INTEGRATE now: the Pedro 3 profile with the AutoTune bridge is SHIPPED v1.8.x, Stable (`ROADMAP.md` 3, Drive). The 1.10.0 drive additions (Road Runner 0.5 profile, the OctoQuad step, the hidden NextFTC profile, the template profile in W21) do not apply to a Pedro 3 robot on a Pinpoint (`ROADMAP.md` 3; `BETA-TESTS.md` 4). The noise view is a Mechanisms Tune step, not a drive step (`ROADMAP.md` 3, Mechanisms) | Library OpMode **Kinetic Drive Tuning**; CAD seeds the pod offsets and the tuner wins; results written into Queen Bee's Pedro constants class. How it finds them (K6, answered in `REQUESTS.md`): the app reads the Gradle files and TeamCode sources and finds config values by builder type (for example `FollowerConstants`), and the robot side builds the follower from a factory string the page suggests (`package.Class#createFollower`), which the team can change; `tuning/FollowerBridge.java` stays internal (`INTEGRATION.md` 3(d)), and the first KB-30 run records the string used. **One-person safety gap on this robot:** Kinetic's Phase A frozen-pose watchdog reads the drive wheel encoders, and Queen Bee's drive motors have none wired (the Through Bore uses `frontLeft`'s port), so a Pedro follower run has no frozen-position check until Phase C's robot-side frozen-localizer stop; it is bounded only by the run's cap and the stop inputs (SOLO-TESTING-SPEC 11 D1). The user keeps the Driver Hub STOP in hand on every floor run (27.5). **Suggested heading gain:** the installed v1.8.3 app's Pedro heading constant is 18.25 while Pedro's current quickstart tuner uses 12, so its suggested heading kP is about 2.31 times too high. Kinetic FIXED it on `main` 71740f7 (alpha 12; ships with 1.9.0), but no train build and not the installed app has it yet (`REQUESTS.md` G36, K2). Until the app in use is built from 71740f7 or later, Queen Bee compares that one value with Pedro's own tuner before writing it, and records both in QB-BT-14 |
 | `KineticAdapters.pedro(follower, "Pedro", "Path")` | INTEGRATE | 10 Hz by the loop clock, practice only (it allocates a few boxed numbers per call, Kinetic risk R4). The pose name `Pedro` keeps `Field/Robot` for the fused pose. |
 | `Kinetic.drive("Drive")` wheel powers and chassis command | INTEGRATE | Slice 0: four wheel powers (role `wheelPower`), the chassis command (`chassisCommand`), `Drive/AccelCapG`, `Drive/Owner`, and `Drive/LimitReason` (the `SpeedBudget` requester that limits the stick now, on change; `ARCHITECTURE.md` 12, CHAMPIONSHIP-CODE 9.4 D1) |
-| `KineticAuto` runner, `KineticHolonomicController` | Not used in match or TeleOp code | Pedro follows (risk R1); `ArchitectureTest` forbids `KineticAuto.configure`, `start`, and `pathfindTo` everywhere except the KB-55 beta OpModes `opmodes/beta/QbBeta_55_*` (27.5), where Kinetic's runner drives a `KineticDrivetrains.mecanum` drivetrain and no Pedro follower is built |
+| `KineticAuto` runner, `KineticHolonomicController` | Not used in match or TeleOp code | Pedro follows (risk R1); `ArchitectureTest` forbids every `KineticAuto` call everywhere except the KB-55 beta OpModes `opmodes/beta/QbBeta_55_*` (27.5), where Kinetic's runner drives a `KineticDrivetrains.mecanum` drivetrain and no Pedro follower is built |
 | TeleOp acceleration caps 0.328 g (lift down) and 0.284 g (lift up) | BUILD | `AccelCaps`, keyed to the measured lift height |
 
 ## 13. Odometry and the pose estimator
@@ -869,6 +992,7 @@ Tag: INTEGRATE (v1.8.3), practice only, all through `telemetry/FieldDraw`:
 | Wall-sensor rays (G10 adapter) | `Kinetic.field("Walls/Rays").line(...)` per sensor, color by accepted or rejected | 5 Hz |
 | Dock target (FLOWER) | `Kinetic.targetPose("Dock", x, y, h)` | While docking |
 | Drive target | `Kinetic.targetPose(x, y, h)` | Every loop while a path or assist drives |
+| Path reference and error (G35, Kinetic's answer) | Pedro's reference pose as a second pose `Kinetic.odometry("PathRef")` (`Field/PathRef`, set as the Field widget's compare topic in the practice layout, so both traces trail), and `Path/Error` `[x, y, heading]` through a topic handle with role `KineticRoles.POSE_ERROR` (`poseError`) | Every loop while a Pedro path drives |
 
 ## 16. Auto planning: project file, keep-outs, collision, leg library, and Pedro
 
@@ -990,8 +1114,8 @@ alliance, the same as the leg build (16.3).
 - **Where it runs (the one pathfinder rule, `ARCHITECTURE.md` 5.2):** while AUTO or TeleOp is RUNNING the pathfinder
   **never runs on the OpMode thread** (a call builds a 71 x 71 grid and can take tens of ms, during which the drive
   and turret hold their last command). INIT only on the main thread (one call per request, never per loop). TeleOp
-  assists and AUTO re-plans use the `ComputeWorker` after the G22 two-thread test passes (one instance per thread)
-  and only for a use whose FL-03 hub p99 (full loop running) is under that use's deadline (AUTO re-plan 150 ms,
+  assists and AUTO re-plans use the `ComputeWorker` (safe there by Kinetic's G22 statement, 0.5; the two-thread test
+  re-checks it at each re-pin) and only for a use whose FL-03 hub p99 (full loop running) is under that use's deadline (AUTO re-plan 150 ms,
   TeleOp assist 250 ms [est]); otherwise the leg library (16.3) or `RoadPlanner`'s cache. The result is a logged
   worker input, so replay never re-runs it. No new re-plan is accepted in the last stretch before a goal (about 20 in
   [est]; `AUTO-PLANNER.md` P10, from CHAMPIONSHIP-CODE 9.5).
@@ -1069,9 +1193,12 @@ Removed from this table (they were never in `AUTO-PLANNER.md`'s task list): `qb.
 task), `qb.prespin` (inside `qb.shoot`'s move), `qb.collect`, `qb.collectLoading` (TeleOp only, a `CollectSeenTask`),
 `qb.score`, `qb.scoreOne`, `qb.flower` (now `qb.flowerPull`), and `qb.stow`.
 
-Names are cleared in `KineticSetup.afterOpMode()`. `AutoSelector` shows its choice through `Kinetic.route` and
-`routeStep` (17.3) and `KineticAuto.setAlliance(...)`; it never calls `KineticAuto.load(name)`, which reads a `.kauto`
-file by name and Mode 2 has none (bug B1 means Kinetic choosers cannot be trusted in competition mode).
+Names are cleared in `KineticSetup.afterOpMode()`. `AutoSelector` shows its choice through `Kinetic.route("Auto")`
+(with `.alliance(a)`) and `routeStep` (17.3) and makes no `KineticAuto` call: not `load(name)`, which reads a
+`.kauto` file by name and Mode 2 has none, and not `setAlliance` (dropped 2026-12-12: with no auto loaded it only
+stores a static alliance that shows nothing and outlives the OpMode, and an explicit alliance would beat the app's
+chooser in a later KB-55 run, 0.5). Bug B1 (Kinetic choosers return their defaults in competition mode) therefore
+touches only the KB-55 beta OpModes (27.2).
 
 ### 17.3 Route display and planner view
 
@@ -1087,9 +1214,8 @@ Mode 2 stays Step-list data (ARCHITECTURE 11.3). A Gradle task `exportKpaths` wr
 `assets/kinetic/paths/qb-r<route>-<leg>.kpath` so the Auto Builder draws them; `KineticPath.parse` reads them back in a
 JUnit check (`KpathRoundTripTest`) and in practice mode only. Under `MATCH_LOCK` only the APK copy is used (Kinetic's
 own loader would take the newer SD-card copy, so Queen Bee reads the asset itself). Whole routes as `.kauto` are not
-planned: G3 and G13 are BUILD with their requests open, so nothing waits on them. `KineticAuto.load` is not called by
-`AutoSelector` (it reads a `.kauto` by name, and Mode 2 has none); the app shows the choice through `Kinetic.route`
-and `setAlliance`.
+planned: G3 and G13 are BUILD with their requests open, so nothing waits on them. `AutoSelector` makes no `KineticAuto`
+call (17.2); the app shows the choice through `Kinetic.route`.
 
 ## 18. Tuning tests and tools
 
@@ -1148,7 +1274,8 @@ Tag: INTEGRATE (v1.8.3).
      that presses START, because START switches the flag file; confirm the flag file is present afterward),
      tuning snapshot empty or written to code **except the `DISABLE_` pit flags** (the one listed exception,
      `ARCHITECTURE.md` 7.1, shown in red at INIT and in Robot Check and read aloud by the drive coach), laptops off
-     the robot Wi-Fi, Kinetic docs' rule citations checked against TU13 (bug B4).
+     the robot Wi-Fi. Kinetic's docs and season pack still cite TU11 (bug B4, BUG-CONFIRMED in `REQUESTS.md`),
+     so their rule citations are treated as stale, and R704 and R904 are checked against the TU13 manual itself.
 
 ## 20. Simulator and desktop runs
 
@@ -1256,11 +1383,11 @@ Tags follow section 0.1.
 | 32 | Frames | `KineticFrames.toPedroInto`, `flipPose` | INTEGRATE | `FieldFrames` (known-answer tests) | 16.4 |
 | 33 | Path files | `KineticPath.parse`, `KineticPath` fields | INTEGRATE | `KineticToPedro`, `exportKpaths` | 16.4, 17.4 |
 | 34 | Kinetic paths followed by Pedro | none | BUILD (requests G3, G17, G18) | `KineticToPedro` | 16.4 |
-| 35 | Pathfinder on the worker; reusable grid | one instance per thread | INTEGRATE after the G22 two-thread test; grid reuse is request G21 | `PathService` | 16.6 |
+| 35 | Planning classes on the worker; reusable grid | `KineticPathfinder.find`, `KineticTrajectoryGenerator`, `KineticCollision` (static and pure, Kinetic's G22 statement) | INTEGRATE (the statement is usable now; the two-thread test is a re-pin check); grid reuse is request G21 | `PathService` | 16.6 |
 | 36 | Commands and named commands | `KineticCommands.*`, `KineticCommand`, `KineticNamedCommands.register/clear`, `setClock`, `nowS` | INTEGRATE | `TaskExecutor`, `QbCommands` | 17 |
-| 37 | Auto choice shown in the app | `Kinetic.route`, `routeStep`, `setAlliance` (never `KineticAuto.load`, which reads a `.kauto` by name) | INTEGRATE (display only) | `AutoSelector` | 17.2 |
-| 37a | Kinetic's own auto runner | `KineticAuto.configure`, `start`, `pathfindTo`, `KineticDrivetrains.mecanum` | INTEGRATE for the KB-55 beta test only, in `opmodes/beta/QbBeta_55_*`; banned elsewhere by `ArchitectureTest` | `QbBeta_55_*` | 16.6, 27.5 |
-| 38 | Competition-safe auto choice | none | BUILD (request G13, bug B1) | `AutoSelector` | 17.2 |
+| 37 | Auto choice shown in the app | `Kinetic.route`, `routeStep` (no `KineticAuto` call: not `load`, which reads a `.kauto` by name, and not `setAlliance`, 17.2) | INTEGRATE (display only) | `AutoSelector` | 17.2 |
+| 37a | Kinetic's own auto runner | `KineticAuto.reset`, `configure`, `start`, `pathfindTo`, `load`, `setAlliance`, `KineticDrivetrains.mecanum` | INTEGRATE for the KB-55 beta test only, in `opmodes/beta/QbBeta_55_*` (`load` and `setAlliance` only in the B1 step's picker, a thin adapter until WAIT 1.10.0's `Options.defaultAuto` and `defaultAlliance`); every `KineticAuto` call is banned elsewhere by `ArchitectureTest` | `QbBeta_55_AutoRunner`, `QbBeta_55_B1Check` | 0.5, 16.6, 27.5 |
+| 38 | Competition-safe auto choice | none for matches (B1: BUG-CONFIRMED, fix 1.10.0; G13 picker: PROPOSE) | BUILD (request G13) | `AutoSelector` | 17.2 |
 | 39 | Route display | `Kinetic.route(...)`, `routeStep` | INTEGRATE | `RoutePublisher` | 17.3 |
 | 40 | Planner candidates view | none | BUILD (request G12, with AP-2 merged) | `gaps/CandidatesTopics` | 17.3 |
 | 41 | Flywheel tuner, Shot session, Model check, Step response | App | INTEGRATE | procedures | 18 |
@@ -1269,7 +1396,7 @@ Tags follow section 0.1.
 | 44 | Device Tester sensor watch | `TesterWatch`, `KineticDeviceTester` | INTEGRATE (in the pin; four kinds: IMU, I2C distance, switch, color) | `PortCheck` (BUILD) for the Pinpoint, analog lasers, Axon feedback, and the Through Bore | 18.7 |
 | 45 | Pre-match self-check | App | WAIT 1.9.0 | `gaps/SelfCheckFlags` | 18.8 |
 | 46 | Competition mode | `isCompetitionMode`, `competitionMode`, the Driver Station OpMode | INTEGRATE | `KineticPort`, `MATCH_LOCK` | 19 |
-| 47 | Override count and snapshot | internal only | WAIT 1.10.0 (settings snapshot) | `TuningShadow` count | 8.4 |
+| 47 | Override count and snapshot | internal only; the Kinetic Competition Mode OpMode shows them at INIT | BUILD (request G25; the 1.10.0 settings snapshot does not cover it) | `TuningShadow` count | 8.4 |
 | 48 | Config hash on saved tuning | none | BUILD (request G24) | description tag and red list | 8.4 |
 | 49 | Robot POIs | `KineticRobot.poi`, `Poi` | INTEGRATE (in the pin) | `RobotPoints` | 21 |
 | 50 | Robot 3D pages, components | App (item/r3d) | WAIT 1.9.0 | `robot3d.json` | 21 |
@@ -1282,14 +1409,14 @@ Tags follow section 0.1.
 | 57 | Read, decide, write order in the template | none | Request G16 (template) | Queen Bee's own order | ARCHITECTURE 5.1 |
 | 58 | Build info and source zip | `kinetic.gradle` | INTEGRATE | copied from the template | 3.1 |
 | 59 | Library build id | `kinetic.pin` plus the tree hash (`INTEGRATION.md` 2.4, 2.5) | INTEGRATE | `KineticManifestTest` | 3.3 |
-| 60 | Safety guards in library OpModes | One-person testing Phase C (robot-side stall and frozen-localizer stops, B and BACK stops, A to confirm, Driver Hub prompts) | WAIT (Phase C; not built, timing the user's decision D6; request G26) | procedure 27.3 item 6 checklist, headed `KINETIC-GAP SOLO-C` | 11.4, 27 |
-| 60a | Test guard for a team's own OpModes | none | BUILD (request G42) | `kinetic/gaps/BetaPrompts` for every Queen Bee OpMode that moves hardware outside a match; `BetaGuard` adds the clamp for `QbBeta_*` and `QbShotCalibration`'s KB runs | 27.2 |
+| 60 | Safety guards in library OpModes | One-person testing Phase C (robot-side stall and frozen-localizer stops, B and BACK stops, A to confirm, Driver Hub prompts) | WAIT (Phase C: PLANNED on train-solo, not built; timing decision D6, release decision D7; request G26, whose power cap is PROPOSE) | procedure 27.3 item 6 checklist, headed `KINETIC-GAP SOLO-C` | 11.4, 27 |
+| 60a | Test guard for a team's own OpModes | none yet (a public `KineticTestGuard` is PROPOSE) | BUILD as a thin adapter (request G42; TEAM-BUILDS until then) | `kinetic/gaps/BetaPrompts`, with `KineticTestGuard`'s proposed signature, for every Queen Bee OpMode that moves hardware outside a match; `BetaGuard` adds the clamp for `QbBeta_*` and `QbShotCalibration`'s KB runs | 27.2 |
 | 61 | Lights | template pattern (MIT) | BUILD | `Leds` | ARCHITECTURE 21 |
 | 62 | Shot physics, planner values, HIVE and FLOWER models, superstructure, clearance map, wall and contact fusion, sim game model, booklet, input log and replay | never Kinetic | BUILD (game- or robot-specific) | many | ARCHITECTURE |
 | 63 | `dt` cap and long-gap event in mechanism controllers | `KineticProfile.MAX_DT` 0.1 s cap exists (internal) | INTEGRATE what exists; request G33 | measured `dt` passed (11.1) | 11.1 |
-| 64 | Statistical gate and duplicate-frame guard for vision poses | none in `KineticPoseEstimator` | BUILD (request G34) | Queen Bee's source gates (`LOCALIZATION.md`) | 13.2 |
-| 65 | Path trail with along-track and cross-track error | none | BUILD (request G35) | logged per Pedro path (`AUTO-PLANNER.md` P10) | 16.6 |
-| 66 | Follower tuning constants by follower version | none (the page's Pedro heading constant is stale) | request G36 only | suggested heading kP checked against Pedro's own tuner | 12 |
+| 64 | Statistical gate and duplicate-frame guard for vision poses | the estimator refuses a repeated capture time as OUT_OF_ORDER; no statistical gate | INTEGRATE the duplicate refusal (Queen Bee passes the real capture time); BUILD the d² and heading gates (request G34) | Queen Bee's source gates (`LOCALIZATION.md`) | 13.2 |
+| 65 | Path trail with along-track and cross-track error | `targetPose`, a second pose as the Field widget's compare topic, the `poseError` role | INTEGRATE the display; BUILD the along-track and cross-track numbers (request G35) | `FieldDraw` (`Field/PathRef`, `Path/Error`, practice only); errors logged per Pedro path (`AUTO-PLANNER.md` P10) | 15, 16.6 |
+| 66 | Follower tuning constants by follower version | App: the heading constant is FIXED on `main` 71740f7 (ships 1.9.0); the installed v1.8.3 is stale | request G36 (constants by version: PROPOSE) | suggested heading kP checked against Pedro's own tuner until the app in use has 71740f7 | 12 |
 | 67 | Motor-curve acceleration limits in planned path times | none | BUILD (request G37) | `TimingModel` fit from logged legs | 16.3 |
 | 68 | Pose with its uncertainty | none | BUILD (request G38) | `PoseUncertainty` numbers | 13.4 |
 | 69 | Tag layouts that change at run time | none | BUILD (request G39) | `TagMap` per tilt state | 14 |
@@ -1333,18 +1460,21 @@ Every adapter lives in `kinetic/gaps/` (or is named here if its home is elsewher
 | G12 | `gaps/CandidatesTopics` | 30 lines | Planner role |
 | G19 | `gaps/LoopSectionTopics`: section p95 and transaction counts | 50 lines | Kinetic's section timers |
 | G23 | The listener half of `TuningShadow` | 20 lines | Loop-boundary apply with sequence numbers |
-| G25 | Override count from `TuningShadow` | 20 lines | `Kinetic.tuningOverrideCount()` |
+| G25 | Override count from `TuningShadow` (BUILD: Kinetic says the 1.10.0 settings snapshot does not cover it) | 20 lines | `Kinetic.tuningOverrideCount()`, if Kinetic adopts that PROPOSE |
 | 1.9.0 self-check | `gaps/SelfCheckFlags` | 40 lines | Kinetic's self-check page |
-| G26 (SOLO-C) | `docs/beta/LIBRARY-OPMODE-SAFETY.md` (a checklist, not code), headed `KINETIC-GAP SOLO-C: remove when the Phase C re-cut lands` (the header `ARCHITECTURE.md` 0 uses) | 1 page | Kinetic's own guards in its library OpModes; keep only a line for the team-set power cap if Phase C has none |
-| G42 | `kinetic/gaps/BetaPrompts` (BUILD), headed `KINETIC-GAP G42: remove only if Kinetic ships a test guard for team OpModes (request G42)`: the one stop-and-confirm class for every Queen Bee OpMode that moves hardware outside a match (`QbBeta_*`, `QbShotCalibration`, every `opmodes/tuning/` OpMode, Robot Check's moving steps; FieldLab compiles the same source; `ARCHITECTURE.md` 14.1): the A-to-confirm prompt, the one button rule (27.2), and on floor tests a stall and frozen-localizer stop with Phase C's numbers (power at least 0.3 for 0.75 s with pose speed under 1 in/s; mechanism encoder speed under 2% of max; SOLO-TESTING-SPEC 5) | 80 lines [est] | At the re-pin that carries Phase C, re-check that its buttons and numbers still match Phase C's and remove nothing: Phase C's guards live in Kinetic's test runner and its `Kinetic.tuning.requireHold(true)` only makes Kinetic's own tests require a hold, so nothing in it serves a team OpMode. Delete the class only if Kinetic ships request G42 |
-| G34 | The statistical gate and duplicate-frame check inside Queen Bee's vision source gates (a full Queen Bee class, not in `kinetic/gaps`) | 40 lines | Use the estimator's gate if one ships |
+| G26 (SOLO-C) | `docs/beta/LIBRARY-OPMODE-SAFETY.md` (a checklist, not code), headed `KINETIC-GAP SOLO-C: remove when the Phase C re-cut lands` (the header `ARCHITECTURE.md` 0 uses) | 1 page | Kinetic's own guards in its library OpModes (Phase C, PLANNED on train-solo); keep only a line for the team-set power cap if Phase C has none. Until then it also names a small power for the Device Tester's raw `power` command, which has no cap below 1 |
+| G42 | `kinetic/gaps/BetaPrompts` (BUILD as a thin adapter), headed `KINETIC-GAP G42: remove when a pin carries a public KineticTestGuard (request G42)`, with exactly the proposed `KineticTestGuard` signature (27.2): the one stop-and-confirm class for every Queen Bee OpMode that moves hardware outside a match (`QbBeta_*`, `QbShotCalibration`, every `opmodes/tuning/` OpMode, Robot Check's moving steps; FieldLab compiles the same source; `ARCHITECTURE.md` 14.1): the A-to-confirm prompt, the one button rule (27.2), and on floor tests a stall and frozen-localizer stop with Phase C's numbers (power at least 0.3 for 0.75 s with pose speed under 1 in/s; mechanism encoder speed under 2% of max; SOLO-TESTING-SPEC 5) | 80 lines [est] | At the re-pin that carries Phase C, re-check that its buttons and numbers still match Phase C's and remove nothing: Phase C's guards live in Kinetic's test runner and its `Kinetic.tuning.requireHold(true)` only makes Kinetic's own tests require a hold, so nothing in it serves a team OpMode. At the pin that carries a public `com.kinetic.KineticTestGuard` (Kinetic's G42 answer: PROPOSE, Phase C or a 1.10.0 tp library lane), run `BetaPromptsTest` against it, swap the class for the import, and delete it |
+| G34 | The statistical (d²) and heading gates inside Queen Bee's vision source gates (a full Queen Bee class, not in `kinetic/gaps`); its `DUPLICATE` check stays too, ahead of the estimator's own OUT_OF_ORDER refusal | 40 lines | Use the estimator's gate if one ships |
+| B1 | The INIT gamepad picker in `opmodes/beta/QbBeta_55_B1Check`, headed `KINETIC-GAP B1: remove when the pin carries KineticAuto.Options defaultAuto and defaultAlliance (1.10.0)` (0.5) | 40 lines [est] | Set `Options.defaultAuto` and `defaultAlliance` from `QbTuning`'s `BETA_55_DEFAULT_AUTO` and `BETA_55_DEFAULT_ALLIANCE` in both KB-55 OpModes, check them with competition mode on, and delete the picker |
 
 Not adapters (they stay): `AutoSelector` (needed even after G13), `InputLog` and `ReplayHarness` (BUILD), the
 desktop sim (BUILD), `GateCrank`, `TagUpdate`, the camera chain and tag solve and `RangeLayer` (BUILD beside the INTEGRATE estimator, 13).
 
 ## 26. Requests, bugs, and ideas for Kinetic
 
-The full, generic text (use case, proposed API, priority, temporary adapter) is in `kinetic-requests.md`. Summary:
+The full, generic text (use case, proposed API, priority, temporary adapter) is in `kinetic-requests.md`. Kinetic's
+FINAL verdicts, target releases, and what Queen Bee does meanwhile are in its "Kinetic's answers" section (from
+`REQUESTS.md`, 2026-12-12); 0.5 lists what they changed here. Summary:
 
 | Id | Short name | Priority | Queen Bee adapter |
 |---|---|---|---|
@@ -1369,13 +1499,13 @@ The full, generic text (use case, proposed API, priority, temporary adapter) is 
 | G19 | Loop section timers and transaction counts | P2 | `LoopSectionTopics` |
 | G20 | Shot session: predicted miss and piece type fields | P2 | note field |
 | G21 | Pathfinder with a reusable grid (no allocation per call) | P2 | live calls one per request; allocation counted |
-| G22 | Thread-safety statement for the planning classes | P1 (docs; still open: the final files cover `put`, `topic`, builders, and `mechanismControl`, not the planning classes) | one instance per thread, proved by a two-thread JUnit test |
+| G22 | Thread-safety statement for the planning classes | P1 (docs; Kinetic's statement is usable now; Javadoc, docs row, and test PROPOSE for 1.10.0) | Kinetic's statement; the two-thread JUnit test as a re-pin check |
 | G23 | Tunable changes applied at a loop boundary with a sequence number | P2 | `TuningShadow` |
 | G24 | Config hash on saved tuning | P2 | description tag, red list |
 | G25 | Public override count and snapshot | P2 | own count |
 | G26 | Safety guards for library OpModes that move hardware | P1; WAIT for one-person testing Phase C (only the team-set power cap stays a request; competition mode already stops a running test) | checklist (25) |
 | G27 | Pure parse of `robot3d.json` for desktop tests | P3; may close with 1.9.0's POI export to code | small JSON reader |
-| G28 | Allocation-free pose publishing | P3 | publish poses at 10 Hz |
+| G28 | Allocation-free pose publishing | P3 (BUG-CONFIRMED, next library lane) | `KineticOdometry` handles; never `Kinetic.pose` |
 | G29 | Library build id and copy manifest | Answered (`kinetic.pin` and the tree hash, `INTEGRATION.md` 2.4 and 2.5) | `kinetic.pin` |
 | G30 | Goal velocity input for tracking position controllers | P2 | field-lock feedforward outside |
 | G31 | Partner and dynamic obstacles with time windows in the pathfinder (was AP-1) | P2 | `PartnerKeepOut`, `LegGraph` |
@@ -1389,20 +1519,20 @@ The full, generic text (use case, proposed API, priority, temporary adapter) is 
 | G39 | Tag layouts that change at run time (new; was L-R4) | P3 | `TagMap` per tilt state |
 | G40 | Read of the correction the estimator absorbed, with a "found none" flag (new; was L-R5) | P3 | `QbLocalizer`'s inference (`EST_FOLD_MISSED`) |
 | G41 | Several named control maps shown for one OpMode (new) | P3 | `ControlsLabels` re-publish |
-| G42 | Test guard for a team's own OpModes: prompt, A to confirm, stop buttons, stall stop, power cap (new) | P1 | `BetaPrompts` (BUILD) |
+| G42 | Test guard for a team's own OpModes: prompt, A to confirm, stop buttons, stall stop, power cap (new) | P1 (PROPOSE: a public `KineticTestGuard`) | `BetaPrompts` (thin adapter with the proposed signature) |
 | K8 | Answer to "a small test-only field app" (`INTEGRATION.md` 5 asked what it meant): a separate robot-side app of measurement OpModes; from Kinetic only Test Day cards plus recordings | P3 | FieldLab |
-| B1 | Choosers return defaults in competition mode, so the template's auto runs the first auto for the default alliance (the missing `defaultAuto` and `defaultAlliance` are an open Kinetic follow-up with no owner, `ROADMAP.md` 3) | P1 | `AutoSelector` |
+| B1 | Choosers return defaults in competition mode, so the template's auto runs the first auto for the default alliance (BUG-CONFIRMED; fix in 1.10.0 on item/tpl: `KineticAuto.Options` `defaultAuto` and `defaultAlliance`) | P1 | `AutoSelector` in matches; the KB-55 B1 step's picker (0.5) |
 | B2 | Version string cannot tell copies apart | Answered (by design: VERSION moves only at a release; use the tree hash, `INTEGRATION.md` 2.2) | `kinetic.pin` |
 | B3 | Template commit message names a different commit than the copy | P3 | none |
 | B4 | Docs cite an old Team Update | P3 | none |
-| B5 | `Kinetic.pose` allocates per call; odometry handle per change | P3 | 10 Hz publishing |
+| B5 | `Kinetic.pose` allocates per call; odometry handle per change | P3 (BUG-CONFIRMED) | never `Kinetic.pose` |
 | B6 | `TunableListener` thread not documented; two Javadocs disagree on which changes call it | P3 | `TuningShadow` diff |
 | F1 to F16 | Patterns from FRC practice (named reject reasons, readiness gates, input replay, loop budgets, self-test steps, clearance corridors, multi-turn turret, shoot-on-the-move helper, driver frame, filtered goal points, round-robin health checks, control modes with a manual mode, CI template, docs patterns, direction hints on tunables, build provenance) | P3 | none needed |
 
 Ids are stable. None was deleted in the 2026-12-12 passes; G38 to G42 came from the second reconciliation (0.4), and
 L-R6 (a per-mode heading limit and NEES and innovation plots) was folded into G34; closed or answered: G4, G29, B2, K1, K2, K5; withdrawn: K7
-(it asked about the dropped G9 adapter); WAIT: G25 (1.10.0 settings snapshot) and G26 (Phase C, only the power cap
-left open). Research items merged into existing requests instead of new ids: SIMULATORS 12 #1 and #2 into G1, #3
+(it asked about the dropped G9 adapter); WAIT: G26 (Phase C, PLANNED; only the power cap, PROPOSE,
+left open); G25 is BUILD since Kinetic's answer (0.5). Research items merged into existing requests instead of new ids: SIMULATORS 12 #1 and #2 into G1, #3
 into G2, #14 and #28 into G15, #18 into G19, #24 into G10, #25 into G5; CHAMPIONSHIP-CODE 10 K1 into F2, K3 into G11,
 K5 and K6 into G20 (with K5, K6, and SIMULATORS #31 also listed as use cases on G2 and G20), K11 into G13, K16
 into G32. The rest of both lists (SIMULATORS 12 now has 37 items) are not filed,
@@ -1440,20 +1570,47 @@ public enum Tier { HUB_ONLY, ON_BLOCKS, ON_FLOOR, ON_FIELD }
 public final class BetaGuard {
     /** In init(): refuses unless every rule passes; shows each step on the Driver Station. */
     public static BetaGuard begin(String testId, Tier tier, boolean kineticDriven, ButtonSet exempt, Telemetry ds);
-    /** In init_loop(): true once the person confirmed every prompt with A. */
-    public boolean confirmed(GamepadInputs pads);
+    /** In init_loop(): true once the person confirmed every prompt with A (BetaPrompts.confirmed). */
+    public boolean confirmed(Gamepad g1, Gamepad g2);
     /** Every loop: clamps every motor and servo power through the CachedMotor and CachedCrServo global clamp. */
     public double clamp(double power);            // |power| <= 0.6 (StarterBot Robot Check rule)
-    /** Every loop: true means stop now: X, B, or BACK on either gamepad; any other button not in the exempt set
-     *  (A is always exempt; X, B, and BACK never can be); MATCH_LOCK on; or the OpMode timer past the limit. */
-    public boolean mustStop(GamepadInputs pads);
-    /** Every loop on ON_FLOOR and ON_FIELD tests: true means stalled or a frozen localizer (BetaPrompts, Phase C numbers). */
-    public boolean stalled(double appliedPower, double poseSpeedInPerS, double mechSpeedFracOfMax, double dtS);
+    /** Every loop: true means stop now: BetaPrompts.mustStop (X, B, or BACK on either gamepad; any other button not in
+     *  the exempt set; the time limit; a stall or frozen localizer with Phase C's numbers) or MATCH_LOCK on.
+     *  speed: pose speed in in/s on ON_FLOOR and ON_FIELD tests; a mechanism's encoder speed as a fraction of its
+     *  maximum on ON_BLOCKS tests. */
+    public boolean mustStop(Gamepad g1, Gamepad g2, double appliedPower, double speed);
 }
 ```
 
+  `BetaPrompts` is the thin G42 adapter (section 25). Kinetic's answer to G42 proposes a public
+  `com.kinetic.KineticTestGuard` and asks the team's class to keep exactly its signature, so it can be swapped for the
+  import; `BetaPrompts` does, with only its class name different:
+
+```java
+// KINETIC-GAP G42: remove when a pin carries a public KineticTestGuard (request G42)
+// Replaced by: com.kinetic.KineticTestGuard (proposed in REQUESTS.md G42)
+// Removal test: BetaPromptsTest, run against the import first
+public final class BetaPrompts {
+    public enum Tier { HUB_ONLY, BLOCKS, FLOOR, FIELD }   // [VERIFY the names against Kinetic's class when it ships]
+    public static BetaPrompts begin(String name, Tier tier);
+    public BetaPrompts exemptKeys(Button... keys);        // the OpMode's own keys; never X, B, or BACK
+    public BetaPrompts maxPower(double max);              // shared with G26's cap; BetaGuard passes 0.6
+    public BetaPrompts timeLimitS(double seconds);
+    public boolean confirmed(Gamepad g1, Gamepad g2);     // init_loop()
+    public boolean mustStop(Gamepad g1, Gamepad g2, double power, double speed);   // loop(); allocation-free
+}
+```
+
+  Like the proposed class, `BetaPrompts.begin` refuses in competition mode. That refusal also reaches Robot Check's
+  moving steps, which can run at an event while the Driver Station flag file keeps competition mode on (19 item 6),
+  so there they would be refused. [VERIFY with the user] (README 6.3, BP1); default: Robot Check runs its moving
+  steps in the pit before the pre-event flag step, and only its static steps at the event (`TEST-PLAN.md` D3). The pads it reads are the same objects
+  the read phase copies into the logged `GamepadInputs`, so a beta run still replays. `BetaGuard` stays Queen Bee's
+  own (the 0.6 clamp, the `MATCH_LOCK` refusal, the Driver Station lines, and `BetaLog`) and is not removed with
+  `BetaPrompts`.
+
   `ButtonSet` is a preallocated bit set built once in `init()`. The prompts, the button rule, and the stall and
-  frozen-localizer stop live in `kinetic/gaps/BetaPrompts` (BUILD, request G42, headed `KINETIC-GAP G42`, section 25;
+  frozen-localizer stop live in `kinetic/gaps/BetaPrompts` (a thin adapter for request G42, headed `KINETIC-GAP G42`, section 25;
   `ARCHITECTURE.md` 14.1), with Phase C's numbers: power at least 0.3 for 0.75 s
   with pose speed under 1 in/s, or a mechanism's encoder speed under 2% of its maximum (SOLO-TESTING-SPEC 5). Queen
   Bee's drive has no encoders, so the floor check uses the Pinpoint pose speed, which is exactly the
@@ -1461,7 +1618,11 @@ public final class BetaGuard {
 
   Prompts: tier ON_BLOCKS "Robot on blocks, wheels off the floor? (A)"; ON_FLOOR and ON_FIELD "Floor test: is the user
   present and the area clear? (A)"; `kineticDriven` "Kinetic session told before this Kinetic-driven motion? (A)".
-  Refusals: `MATCH_LOCK` on; competition mode on (a match setup); a HUB_ONLY test asks for any power. Every motion test
+  Refusals: `MATCH_LOCK` on; competition mode on (a match setup); a HUB_ONLY test asks for any power. KB-55's B1
+  step (`QbBeta_55_B1Check`, 0.5) is tier A and moves nothing, so it needs no `BetaGuard` (`TEST-PLAN.md` 9.1):
+  it turns competition mode on by its own code request only to read the choosers, configures `KineticAuto` with no
+  drivetrain, and writes no output. Its picker keys work in INIT only: D-pad up and down step the autos, D-pad left
+  sets Red, D-pad right sets Blue (Kinetic's G13 sketch uses X and B, which the button rule below keeps as stops). Every motion test
   has a time limit (30 s default [est]). The `Tier` values are `BETA-TESTS.md`'s tiers A to D in order.
 - **Who uses what.** `BetaPrompts` serves every Queen Bee OpMode that moves hardware outside a match: the `QbBeta_*`
   OpModes, `QbShotCalibration`, every `opmodes/tuning/` OpMode, and Robot Check's moving steps; FieldLab compiles the
@@ -1481,7 +1642,9 @@ public final class BetaGuard {
   test runner and its gamepad feedback in the internal `core`; its `Kinetic.tuning.requireHold(true)` only makes
   Kinetic's own tests require a hold, so it gives nothing to a team's own OpMode. At the `lib/qb-prerelease` re-cut
   that carries Phase C (`ARCHITECTURE.md` 0), Queen Bee re-checks that `BetaPrompts`' buttons and numbers still match
-  Phase C's and removes nothing; `BetaPrompts` goes only if Kinetic ships request G42.
+  Phase C's and removes nothing. `BetaPrompts` goes when a pin carries a public `KineticTestGuard` (Kinetic's answer
+  to G42: PROPOSE, M, in Phase C on train-solo or a 1.10.0 tp library lane); it is swapped for the import after
+  `BetaPromptsTest` passes against it.
 - `kinetic/beta/BetaLog`: writes the run record (test id, pin commit, Queen Bee build hash, date, tier, measured numbers,
   pass or fail, notes) to the input log and to `/sdcard/FIRST/queenbee/beta/<id>_<date>.json`, marks the start and end
   with `Kinetic.mark`, and shows a one-line summary the team copies into `docs/kinetic-beta-results.md`.
@@ -1504,8 +1667,10 @@ public final class BetaGuard {
 6. Kinetic's library OpModes are not under `BetaGuard`, so before each one the team reads the Test Day checklist
    `docs/beta/LIBRARY-OPMODE-SAFETY.md`: blocks or floor, the user present, the Kinetic session told, a hand on the
    Driver Station stop, and the mechanism's hard stops checked by hand first. This checklist, headed
-   `KINETIC-GAP SOLO-C`, is the thin adapter for request G26 (25) until Kinetic's one-person testing Phase C puts
-   robot-side guards in those OpModes.
+   `KINETIC-GAP SOLO-C`, is the thin adapter for request G26 (25) until Kinetic's one-person testing Phase C
+   (PLANNED on train-solo) puts robot-side guards in those OpModes. The Device Tester's raw `power` command has no
+   cap below 1 (Kinetic's answer to G26), so for KB-23 and KB-27 the checklist sets a small power (0.2 or less
+   [TUNE]) before each output is commanded.
 7. **Never stall a motor or cause a brownout on purpose** (`BETA-TESTS.md` 1.2 rule 6). Game pieces are loaded only
    for the tests that fire into a net (KB-26, KB-53), with the launch path and the net area clear of people (rule 2).
    Third-party jars and downloads need the user's OK each time (rule 7).
@@ -1530,7 +1695,8 @@ public final class BetaGuard {
 Changed 2026-12-11: Kinetic is redesigning its pages, and Queen Bee must not depend on today's page steps. So each case
 below names only the KB id, the goal, the preconditions, the safety, and the numbers to record. **The steps are
 Kinetic's, in its `BETA-TESTS.md`** (which Kinetic revises); the KB test's own pass line wins. Tiers: A hub only
-(nothing moves, except the motion steps of KB-11 and KB-48, which run on blocks with the user present), B on blocks, C on the floor, D on a field. Record the battery volts at the start of every B, C, or D
+(nothing moves, except the motion steps of KB-11 and KB-48, which run on blocks with the user present and are
+skipped on a bare hub; Kinetic fixed its tier A header to say so, B7), B on blocks, C on the floor, D on a field. Record the battery volts at the start of every B, C, or D
 run. Every B, C, and D run: the user present, never with `MATCH_LOCK`, and the Kinetic session messaged before any
 Kinetic-driven motion (27.3). Runs in the `QbBeta_*` OpModes and `QbShotCalibration` are under `BetaGuard` (0.6 clamp,
 the button rule of 27.2); runs in Kinetic's own OpModes are not wrapped (Kinetic's guards and the checklist of 27.3
@@ -1539,8 +1705,8 @@ item 6, no 0.6 clamp).
 | Case | KB | Goal | Tier and preconditions | Safety | Numbers to record |
 |---|---|---|---|---|---|
 | QB-BT-01 | KB-45 | Inputs publishing cost on a hub | A | none (nothing moves) | p50, p95, max per call; bytes allocated; unchanged, changed, competition mode |
-| QB-BT-02 | KB-11 | Competition mode really stops the server | A; laptop connected | none | drop time; port 5810 state; Queen Bee's INIT line |
-| QB-BT-03 | none | Tunables round trip and logging | A; `QbTeleOp` running | none | loop index of the logged change; listener thread; saved value after restart |
+| QB-BT-02 | KB-11 | Competition mode really stops the server | A; laptop connected; its motion step (a mechanism or device test running when competition mode turns on) on blocks, skipped on a bare hub (B7) | the user present for the motion step, and the `LIBRARY-OPMODE-SAFETY` checklist (27.3 item 6) | drop time; port 5810 state; Queen Bee's INIT line |
+| QB-BT-03 | none (T3; Kinetic adds a KB row) | Tunables round trip and logging | A; `QbTeleOp` running | none | loop index of the logged change; listener thread (expected: a Kinetic server thread, never the OpMode thread, B6); saved value after restart, and no listener call for it at registration |
 | QB-BT-04 | KB-13 | Robot POIs from APK and storage | A; pin includes r3d | none | which copy wins in each order; same in competition mode |
 | QB-BT-05 | KB-05 | Device Tester sensor watch on Queen Bee's sensor kinds | A; pin includes dg | none | which kinds report; watch limit; expiry time |
 | QB-BT-06 | KB-02 | Loop time agreement | A | none | Kinetic loop ms vs `LoopTimer` p50 and p95 |
@@ -1550,12 +1716,12 @@ item 6, no 0.6 clamp).
 | QB-BT-10 | KB-50, KB-24 | Lift model fit | B; shovel stowed, turret in its clearance band | Kinetic-driven; user's hand at the stop | kS, kG, kV, kA; overshoot; soft-limit margin |
 | QB-BT-11 | KB-50, KB-24 | Servo positions with feedback | B | Kinetic-driven | feedback voltage vs angle fit; stored positions |
 | QB-BT-12 | KB-50 | Turret control (not `continuous()`, soft limits -190 to 190) | B | Kinetic-driven; user's hand at the stop | rise time, overshoot, steady error |
-| QB-BT-13 | KB-23, KB-27 | Device Tester outputs | B | Kinetic-driven | the tester's power limit (evidence for G26) |
-| QB-BT-14 | KB-30, KB-31 | Drive tuning with the Pedro 3 follower | C; clear area up to 96 by 96 in (`BETA-TESTS.md` tier C) | Kinetic-driven; user present with the Driver Hub STOP in hand: with no drive encoders, Kinetic's Phase A frozen-pose watchdog cannot guard these runs (12) | suggested values; validation end error; full-power strafe coast distance and whether it trips the geofence (KB-30); the page's suggested heading kP beside the value from Pedro's own quickstart tuner (evidence for G36 and triage K12-13; the page's value is not written to code until they agree) |
+| QB-BT-13 | KB-23, KB-27 | Device Tester outputs | B | Kinetic-driven; the raw `power` command has no cap below 1, so the checklist's small power is set first (27.3 item 6) | the tester's power limit (evidence for G26) |
+| QB-BT-14 | KB-30, KB-31 | Drive tuning with the Pedro 3 follower | C; clear area up to 96 by 96 in (`BETA-TESTS.md` tier C) | Kinetic-driven; user present with the Driver Hub STOP in hand: with no drive encoders, Kinetic's Phase A frozen-pose watchdog cannot guard these runs (12) | suggested values; validation end error; full-power strafe coast distance and whether it trips the geofence (KB-30); the page's suggested heading kP beside the value from Pedro's own quickstart tuner (evidence for G36; on the installed v1.8.3 expect about 2.31 times Pedro's value, on an app built from `main` 71740f7 or later a match, T7; record the app build; the page's value is not written to code until they agree) |
 | QB-BT-15 | KB-56 | Pedro adapter rate and cost | C | user present | allocation per loop; loop p95 at every loop vs 10 Hz |
 | QB-BT-16 | KB-41 (KB-08 separately, tier A) | Pose estimator with turret-corrected vision: SHADOW, then APPLY (LOC-B1, the last step of the APPLY gate). KB-08 is a different test: the loop cost of a per-loop Limelight `updateRobotOrientation` POST, measured with and without it, nothing moving (`BETA-TESTS.md` 2, tier A; `ARCHITECTURE.md` 16.1 step 8) | KB-41: D at 0.5 m/s; KB-08: A | user present | static error at 3 measured spots; decision counts; correction trace after each fold in APPLY; KB-08: loop p50 and p95 with and without the POST |
 | QB-BT-17 | KB-43, KB-44 | Vision page (Limelight card, pipeline Switch and restore, Capture snapshot, Camera widget overlays) and camera video in recordings | A (nothing moves), practice only | none | latency and capture age vs the Limelight's own; video in step with the recording. **Later extra, offered to Kinetic (WAIT 1.9.0):** the color tuner needs a `train-tpl` dev build until 1.9.0 and works only on a camera with a stream, such as the Limelight; the front webcam has no stream in the app (the MJPEG bridge is held), so the webcam's ball-color thresholds cannot be tuned there. `BETA-TESTS.md` 4 lists the color tuner as not Queen Bee's; the extra is offered only if the Kinetic session wants it |
-| QB-BT-18 | KB-55 | Kinetic's own auto runner on the real robot: alliance and auto choosers in INIT, an auto driven by Kinetic's holonomic controller (not Pedro), Send to robot and a new auto on the next INIT, live `Auto/Controller/*` gains, and a `pathfindTo` that reaches its goal | C; `opmodes/beta/QbBeta_55_*` (the one place `KineticAuto.configure`, `start`, and `pathfindTo` run; no Pedro follower built) | `BetaGuard`; user present | choosers' values; end error at each goal; which `.kauto` copy loads; collision warnings vs `buildLegs` |
+| QB-BT-18 | KB-55 | Kinetic's own auto runner on the real robot: alliance and auto choosers in INIT, an auto driven by Kinetic's holonomic controller (not Pedro), Send to robot and a new auto on the next INIT, live `Auto/Controller/*` gains, and a `pathfindTo` that reaches its goal. **B1 step** (`QbBeta_55_B1Check`, tier A, INIT only, nothing moves; 0.5): with competition mode on by code request, the choosers' values (expected with the bug: the first auto and the project's default alliance), then the gamepad picker's `load` and `setAlliance` (expected: the picked auto and alliance stick) | C; `opmodes/beta/QbBeta_55_AutoRunner` (with `QbBeta_55_B1Check`, the only places any `KineticAuto` call runs; no Pedro follower built). The runner runs with competition mode **off** (T9, B1) and calls `KineticAuto.reset()` first | `BetaGuard` for the runner; user present | choosers' values; end error at each goal; which `.kauto` copy loads; collision warnings vs `buildLegs`; for the B1 step, the values before and after the picker. At the pin with the 1.10.0 fix: the defaults from `QbTuning` returned with competition mode on |
 | QB-BT-19 | KB-57, KB-60 | Practice Match counts | KB-57: C; KB-60: D | user present | chip counts vs a person counting |
 | QB-BT-20 | KB-51, KB-06 | Robot Check in Test Day | KB-51: B; KB-06: A | as each step says | step ids and order match; export complete |
 | QB-BT-21 | KB-59, KB-13 | 3D field with the robot model | KB-59: D (`QbShotCalibration`, shots inside about 120 in); KB-13: A; 1.9.0 app pages | user present; `BetaGuard` for the shots | component error; shot arc differences (evidence for G2) |
@@ -1631,7 +1797,8 @@ For the user:
 1. May the tier A (hub only) KB tests run on Queen Bee's own Control Hub before the robot is built (no Queen Bee app
    on the team hub either way)? Recommended: yes. Most tier A steps move nothing, but KB-11 (a mechanism or device
    test while competition mode turns on) and KB-48 (the Basic Device Tester on each device) move motors and servos in
-   some steps, so those steps run on blocks with the user present, even on a bare hub with devices attached.
+   some steps, so those steps run on blocks with the user present, and are skipped on a bare hub (Kinetic fixed its
+   tier A header to say this, B7).
 2. FieldLab on the StarterBot (ARCHITECTURE decision 10) covers only Queen Bee's robot-agnostic field measurements,
    never a KB test. Is that the right line? Recommended: yes.
 3. Match builds turn Kinetic's competition mode on in `init()`; only `QbTeleOp.stop()` or the pit OpMode clears it, never
@@ -1649,14 +1816,16 @@ For the Kinetic session (generic wording in `kinetic-requests.md`, section Quest
 K1 (the copy command, `INTEGRATION.md` 2.4; r3d and dg are in 7128e3c), K2 (the installed app for shipped features, or
 a dev build from the train that matches the library copy for anything not shipped, with the app's commit recorded,
 `BETA-TESTS.md` 1.1), and K5 (releases, `ROADMAP.md` 1 and 4; G31 to G37 have no plan item). Withdrawn: K7 (the G9
-adapter it asked about is dropped). Still open:
-- K3. One instance per thread for the planning classes (G22), and the threads that call `TunableListener` (B6).
+adapter it asked about is dropped). The rest were answered in `REQUESTS.md` (2026-12-12, 0.5):
+- K3. Answered in `REQUESTS.md` (0.5): the planning classes are safe off the OpMode thread (G22), and
+  `TunableListener` runs on a Kinetic server thread, never the OpMode thread (B6).
 - K4. Allocation of command trees per tick: read in the pinned source as nothing per tick and a little per start
-  (17.1); the question now asks Kinetic to keep it so. KB-45 measures `Kinetic.inputs` on a hub; QB-BT-22 the
+  (17.1). Kinetic agrees (foreign commands share their argument arrays) but it is not yet a documented promise (a docs
+  row is PROPOSE), so `CommandTickAllocTest` re-checks it at every re-pin. KB-45 measures `Kinetic.inputs` on a hub; QB-BT-22 the
   controllers.
-- K6. How the Drive Tuning page finds a team's own Pedro 3 follower constants class (the bridge is internal and the
-  pages are being redesigned).
-- K8. The "small test-only field app" question, answered (FieldLab); one question left in it.
+- K6. Answered in `REQUESTS.md`: by builder type in the TeamCode sources, and a factory string the page suggests (12).
+- K8. Answered: what FieldLab must not touch (never hand-write `tunables.json` or `server.json`, keep file times on
+  restore, restore the flag file exactly); applied in `TEST-PLAN.md` 8.2.
 
 ## 30. Changes needed in `ARCHITECTURE.md` (not made here)
 

@@ -33,14 +33,16 @@ their priority: **A** = first code milestone, **B** = after the first calibratio
 asks.
 
 **One-person testing (Kinetic SOLO-TESTING-SPEC).** Kinetic is redesigning every test and tuning page for one person
-(Phase A, app side, planned and not built yet). Phase C (not built; its timing is the user's decision D6) would add
+(Phase A, app side, planned and not built yet). Phase C (planned on Kinetic's train-solo, not built; its timing is
+the user's decision D6, its release D7) would add
 robot-side guards to Kinetic's own test runner: a stall and frozen-localizer stop, B and BACK as stops on either
 gamepad, A to confirm, and Driver Hub prompt lines (SOLO-TESTING-SPEC 5). None of it reaches a team's own OpMode, so
 every Queen Bee OpMode that moves hardware outside a match (Robot Check's moving steps, the QB tuning OpModes,
 `QbShotCalibration`, the beta OpModes; FieldLab compiles the same source) uses one class, `kinetic/gaps/BetaPrompts`
-(**BUILD**, request G42, headed `KINETIC-GAP G42`), with Phase C's buttons and numbers and the one button rule of 6.5.
-At the re-pin that carries Phase C, Queen Bee re-checks that the buttons and numbers still match and removes nothing;
-the class goes only if Kinetic ships G42 (section 11.1). Tests run inside Kinetic's own OpModes are never wrapped
+(**BUILD** as a thin adapter, request G42, headed `KINETIC-GAP G42`), with Phase C's buttons and numbers, the one
+button rule of 6.5, and the method signature Kinetic proposes for a public `KineticTestGuard` (`KINETIC-PLAN.md`
+27.2). At the re-pin that carries Phase C, Queen Bee re-checks that the buttons and numbers still match and removes
+nothing; the class goes when a pin carries `KineticTestGuard` (section 11.1). Tests run inside Kinetic's own OpModes are never wrapped
 (`ARCHITECTURE.md` 14.1). Procedures
 name a KB id and its goal, never today's Drive Tuning or Mechanisms page steps; the library APIs
 (`KineticAdapters.pedro`, `mechanismControl`) do not change.
@@ -146,7 +148,7 @@ SHIPPED (`ROADMAP.md` Paths row); `Kinetic.controls(...).driver(...)` and `.oper
 | `ControlLabels` (320) | REPLACE | generated from `Bindings`, sent with `Kinetic.controls` by `KineticSetup` | I | No hand-written label table. |
 | `DashboardHooks` (616) | ADAPT | `telemetry/Publisher`, `config/Topics`, `kinetic/KineticSetup` | I | Kept: never throws, no-op in competition mode. New: topic handles made once, rotating slices, `Kinetic.inputs` per IO. |
 | `DashboardSetup` (61) | ADAPT | `kinetic/KineticSetup` | I | `setFieldFrame("pedro")` once, robot extents, tunables, controls. `INTEGRATION.md` 4.1 measures extents from the turning point (default 18 x 18 in). Queen Bee publishes its pose at the robot origin (footprint center, the Pedro tracking point), so it sends 8.898 in on every side (452 x 452 mm) The pinned `Kinetic.java` `setRobotExtents` settles it: the distances are from "the point its pose names", so with the pose at the footprint center the four sides are equal (sent as `meta.robot` {w, l, front, rear, left, right}; the last of `setRobotSize` and `setRobotExtents` wins; `ROADMAP.md` 3 Drive, SHIPPED Stable; beta test KB-36). The spin center 47.5 mm behind the origin does not enter. |
-| `RouteMenuSync` (73) | ADAPT | `auto/exec/AutoSelector` | I + B (request G13) | Shows the choice with `Kinetic.route`, `routeStep`, and `setAlliance` for display only; never calls `KineticAuto.load` (it reads a `.kauto` by name, and Mode 2 has none) and never reads a Kinetic chooser (bug B1). |
+| `RouteMenuSync` (73) | ADAPT | `auto/exec/AutoSelector` | I + B (request G13) | Shows the choice with `Kinetic.route` (with its alliance) and `routeStep` for display only; makes no `KineticAuto` call: never `KineticAuto.load` (it reads a `.kauto` by name, and Mode 2 has none) and never `KineticAuto.setAlliance` (with no auto loaded it shows nothing and leaves a static alliance that would mask the app's chooser in a later KB-55 run; `KINETIC-PLAN.md` 0.5), and never reads a Kinetic chooser (bug B1). |
 
 ### 3.3 `hardware/`
 
@@ -461,7 +463,11 @@ Each StarterBot rule worth keeping, where it lives in Queen Bee, and the test th
   StarterBot has it [VERIFY with the user], and the gamepad 2 target picker's select presses (6.2.6, approved by the
   user on 2026-12-12); `BindingsTest` lists exactly these.
 - **Gamepad 2 target picker** (6.2.6): the user also approved new jobs on free gamepad 2 controls beyond the four
-  above (LB and D-pad right on gamepad 2, both unused by the StarterBot on that pad).
+  above (LB and RB on gamepad 2; RB is free there because intake and indexer are gamepad 1 only).
+- **Intake and indexer on gamepad 1 only** (user decision 2026-12-12, a deliberate change from the StarterBot's
+  "either pad" rows): RB COLLECT, Y indexer backward, A roller backward, and X gentle reverse are gamepad 1 only.
+  B (flywheel backward) and D-pad up (hand shot) stay on either pad. Gamepad 2 then has only the target picker
+  (LB previous, RB next) plus B and D-pad up.
 - **Mode changes are deliberate holds** (1 s) so a brush cannot change them.
 - `Bindings` is the only class that reads gamepads. One row per (OpMode, phase, mode, control) with: control, pad (1,
   2, or either), kind (hold, press, hold 1 s, axis), job, short label (12 characters or fewer), booklet text, and the
@@ -494,22 +500,22 @@ driver fires), **MANUAL** (backup, presets, the StarterBot Manual TeleOp layout)
 | RT | 1 | hold | Auto-score: drive to the scoring pose, aim, shoot until let go / Shoot | **Score assist:** drive to the best spot or lane (`ShotSpotPlanner`), the robot keeps firing on its own; release = driver drives | **Fire:** fire one ball per passing gate check while held | **Fire the preset** (StarterBot Manual RT): wheel and hood from the preset, turret at 0 deg (shoots out the back), feeds when at speed and the robot is still |
 | LT | 1 | hold | FLOWER assist (line up, wiggle) / unused | **Element assist** at the nearest element (section 6.2.1): FLOWER pull, GARDEN corner sweep, or LOADING ZONE catch | Same | **Shovel by hand:** hold = DEPLOY and INSERT level; when the robot is still for 0.3 s, DRAIN; release = RETRACT and STOW. Empty robot only |
 | LB | 1 | hold | Slow drive 40% | Same | Same | Same |
-| RB | either | hold | Intake (roller and corner servos) | **COLLECT:** intake and index; stops at 4 held (G407); opponent NECTAR rejected at the mouth (G408) | Same | Same |
+| RB | 1 | hold | Intake (roller and corner servos), either pad | **COLLECT** (gamepad 1 only, user decision 2026-12-12): intake and index; stops at 4 held (G407); opponent NECTAR rejected at the mouth (G408) | Same | Same |
 | D-pad up | either | hold / press | Hand shot at 1125 ticks/s, no aim / speed +25 | **Hand shot:** turret to 0 deg, preset wheel and hood, feeds while held when at speed and still (under 3 in/s and 15 deg/s) | Same | **Press:** preset one step farther |
 | D-pad down | 1 / either | hold / press | Park assist / speed -25 | **PARK** assist (lift down and shovel stowed first) | Same | **Press:** preset one step nearer |
 | D-pad left | 1 / either | (free) / press | Unused / speed reset | **HOLD FIRE** (hold): no auto-fire while held (decision 2) | Hold fire (vetoes RT) | **Press:** preset back to 39 in |
 | D-pad right | 1 | (free) | Unused / unused | Unused (reserved) | Unused | **Lift up** while held (only under 0.3 m/s); release = down |
 | Left stick press | 1 | (free) | Unused | Unused (reserved) | Unused | Unused |
 | Right stick press | 1 | hold 1 s | Unused | **Switch to MANUAL** (one long rumble) | Switch to MANUAL | **Back to the INIT mode** (hold 1 s) |
-| Y | either | hold | Feeder backward (jam); cancels auto-score | **Indexer backward** (jam); beats shooting; holds fire | Same | Same |
+| Y | 1 | hold | Feeder backward (jam); cancels auto-score | **Indexer backward** (jam); beats shooting; holds fire | Same | Same |
 | B | either | hold | Flywheel backward (jam); cancels auto-score | **Flywheel backward** (jam, both rollers through the belt); brakes on release; holds fire | Same | Same |
-| A | either | hold | Intake roller backward | **Roller backward** (ball out of the mouth; the visor opens for it) | Same | Same |
-| X | either | hold | Corner servos backward | **Gentle reverse:** roller and vectoring wheels backward at 0.3 with the visor open (pushes a pocket ball out; the vectoring wheels share the intake motor) | Same | Same |
+| A | 1 | hold | Intake roller backward | **Roller backward** (ball out of the mouth; the visor opens for it) | Same | Same |
+| X | 1 | hold | Corner servos backward | **Gentle reverse:** roller and vectoring wheels backward at 0.3 with the visor open (pushes a pocket ball out; the vectoring wheels share the intake motor) | Same | Same |
 | Menu | 1 | press | Field / robot-centric (1 buzz / 2 blips) | Same | Same | Same |
 | View | 1 | hold 0.5 s | Set field heading (front away from you) | Same; only when no assist runs | Same | Same |
 | Guide (Xbox) | | | Not used (SDK) | Not used | | |
 | LB | 2 | press | Unused (gamepad 1 only) | **Target picker: previous target** (6.2.6) | Same | Unused (the pick is ignored) |
-| D-pad right | 2 | press | Unused (gamepad 1 only) | **Target picker: next target** (6.2.6) | Same | Unused (the pick is ignored) |
+| RB | 2 | press | Intake (either pad) | **Target picker: next target** (6.2.6) | Same | Unused (the pick is ignored) |
 
 Jam power cap: `UNJAM_MAX_POWER` 0.5 stays FINAL. FLOWER, PARK, and EJECT requests also hold fire (`ARCHITECTURE.md`
 12).
@@ -562,8 +568,8 @@ names it (`dropped: dock, lift moving`). `Requests` holds at most one waiting re
 checks both paths.
 
 **6.2.6 Target picker on gamepad 2** (research takeaway D11, priority B; **on, user decision 2026-12-12**). Gamepad 2
-steps a short target list with two presses: LB = previous, D-pad right = next (both free on gamepad 2 in the table
-above [VERIFY with the user: which two free gamepad 2 controls]). The list is the score spot or lane for each CELL,
+steps a short target list with two presses: LB = previous, RB = next (user decision 2026-12-12; gamepad 2's RB is
+free because intake and indexer controls are on gamepad 1 only, 6.1). The list is the score spot or lane for each CELL,
 each FLOWER, and park. Each change gives gamepad 2 one blip, and Driver Station line 5 shows the pick
 (`PICK: CELL 2 lane`) in place of the `LT:` line. RT, LT, or D-pad down then runs the drive plus mechanism sequence for
 the picked target instead of the chooser's pick (`ShotSpotChooser`, the LT element pick of 6.2.1, `ParkSpotSearch`);
@@ -1083,7 +1089,7 @@ Every reason has one line of driver advice, shown on the Driver Station and prin
   0.75 s while pose speed stays under 1 in/s (drive) or encoder speed stays under 2% of its maximum (mechanisms). The
   same class serves the tuning OpModes, `QbShotCalibration`, and the beta OpModes; FieldLab compiles it too. When the
   re-pin carries Phase C, Queen Bee re-checks that the keys and numbers still match and removes nothing (Phase C's
-  guards live in Kinetic's own test runner); the class goes only if Kinetic ships request G42.
+  guards live in Kinetic's own test runner); the class goes when a pin carries Kinetic's proposed public `KineticTestGuard` (request G42).
 - Hand steps (4.1, 4.2, 5.x, 7.1, 11.2, 12.x, 15.1) use the same timing as Kinetic's one-person Robot Check
   (`SOLO-TESTING-SPEC.md` 4.6): one press starts the step, then the robot waits at least 30 s for the person, with a
   tick when each reading is seen; a step's own time window starts at the first change, not at the press.

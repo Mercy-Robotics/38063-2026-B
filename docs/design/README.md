@@ -55,7 +55,9 @@ The library is copied in byte for byte at the pin with `INTEGRATION.md` 2.4 step
 hash, not by VERSION (every pre-release says 1.8.3); Queen Bee's own test-and-commit steps replace step 4. The app's
 Install/Update Kinetic is never used on this repo. Full table: `KINETIC-PLAN.md` 0.1 and 23. Requests to Kinetic (all
 generic) are in `kinetic-requests.md`: G1 to G42, bugs B1 to B7, ideas F1 to F16, questions K1 to K8, and field tests
-T1 to T12.
+T1 to T12. Kinetic answered every one (`REQUESTS.md`, FINAL, 2026-12-12): its verdicts and what Queen Bee does
+meanwhile are in `kinetic-requests.md`, "Kinetic's answers", and what changed in the design is in `KINETIC-PLAN.md`
+0.5. The pin stays 7128e3c.
 
 **INTEGRATE (use Kinetic's, available at the pin):**
 - Topics, groups, roles, status, battery, loop timing, and game counts (one launch count per piece).
@@ -69,37 +71,47 @@ T1 to T12.
 - The Vision page and Limelight video (practice only), field drawing, the project file and keep-outs, the expansion
   envelope data.
 - Live path planning with `KineticPathfinder.find` (never `KineticAuto.pathfindTo`, which would fight Pedro), the
-  trajectory and collision helpers, frames, path files, commands and named commands, and the route display.
+  trajectory and collision helpers, frames, path files, commands and named commands, and the route display. The
+  planning classes also run on Queen Bee's background worker: Kinetic stated they are safe off the main thread (G22).
+- The path trail display: Pedro's reference pose as the Field widget's compare trace and the position error readout
+  (G35); Kinetic's duplicate-frame refusal in the pose estimator (G34).
 - Test Day pages, the Device Tester watch (IMU, I2C distance, switch, color), robot POIs, recordings, and WPILOG.
 - Competition mode: match builds turn it on in INIT and keep it on through the AUTO-to-TeleOp change (R704).
 - The live sim view, through one desktop-only class (`KineticSimHost`).
 
 **WAIT (a thin stand-in, marked for removal, until the release ships):**
 - **1.9.0:** Robot 3D pages and components; the 3D shot-arc display; the pre-match self-check; the color tuner (only
-  for a camera with a stream, such as the Limelight).
+  for a camera with a stream, such as the Limelight); drawing tags that move with the HIVE tilt (G39); and the app's
+  fixed Pedro heading gain (G36; until then, its suggested heading gain is checked against Pedro's own tuner).
 - **1.10.0:** practice-match scoring and the app's R105 envelope check (KB-54); the mechanism test kit and loop-budget
-  asserts; the tuning settings snapshot; shot analytics (used if they cover two pieces).
-- **One-person testing Phase C (no release number; its timing is your decision D6 in Kinetic's one-person testing
-  spec):** stall and frozen-position stops, B and BACK stops, A to confirm, and Driver Hub prompts inside Kinetic's own
+  asserts; shot analytics (used if they cover two pieces); and the fix for Kinetic's own auto runner choosing the
+  wrong auto in competition mode (B1, `KineticAuto.Options` defaults). B1 never touches a Queen Bee match, whose AUTO
+  picker is its own; it matters only for the KB-55 beta test, which uses Kinetic's suggested picker until then.
+- **One-person testing Phase C (no release number; planned on Kinetic's `train-solo`; its timing is your decision D6
+  and its release your decision D7 in Kinetic's one-person testing spec):** stall and frozen-position stops, B and BACK stops, A to confirm, and Driver Hub prompts inside Kinetic's own
   test OpModes. Queen Bee never wraps or copies them; until then a printed checklist covers those OpModes
-  (`docs/beta/LIBRARY-OPMODE-SAFETY.md`).
+  (`docs/beta/LIBRARY-OPMODE-SAFETY.md`), which also sets a small power for the Device Tester, whose raw power command
+  has no cap.
 
 **BUILD (Queen Bee's own code; the request to Kinetic stays open where one exists):**
 - Everything game- or robot-specific: shot physics, the planner, HIVE and FLOWER models, the superstructure, the
   clearance map, the sim's game model, Robot Check, and the drive team booklet.
 - The camera chain and tag solve for the turret camera (G5), and the wall and contact layer (drawn with G10).
 - `KineticToPedro`, which hands Kinetic paths to Pedro (G3), and partner lanes with time windows (G31).
-- The flywheel speed observer (G32), turret page tuning (G7), and a competition-safe auto picker (G13).
+- The flywheel speed observer (G32), turret page tuning (G7), a competition-safe auto picker (G13; it makes no
+  `KineticAuto` call), and the count of tuned values that differ from the code (G25; Kinetic says its 1.10.0 settings
+  snapshot is something else, so this moved from WAIT to BUILD).
 - The input log and replay (G11), tunable changes at a loop boundary (G23, G24), and loop section timers (G19).
-- A planner view (G12), pose uncertainty (G38), tag maps per HIVE tilt (G39), the vision gate (G34), and the path
-  trail (G35).
+- A planner view (G12), pose uncertainty (G38), tag maps per HIVE tilt (G39), the d² and heading vision gates (G34),
+  and the along-track and cross-track path errors (G35).
 - `BetaPrompts` (G42): one stop-and-confirm class for every Queen Bee OpMode that moves hardware outside a match. A
   confirms; X, B, and BACK always stop; any other button stops unless the OpMode declares it. `BetaGuard` adds a 0.6
-  power clamp for beta tests. No Kinetic plan covers a team's own OpModes, so this is BUILD, not WAIT.
+  power clamp for beta tests. Kinetic proposes a public `KineticTestGuard` and says teams build their own until it
+  ships, so `BetaPrompts` is a thin adapter with that class's proposed methods, swapped for it when a pin carries it.
 
 **Not available:** a stream from the front webcam in the app (Kinetic's stream bridge is held).
 
-**Queen Bee is Kinetic's beta robot.** It runs all 60 KB tests in `BETA-TESTS.md` order (tier A hub only, B on
+**Queen Bee is Kinetic's beta robot.** It runs all 60 KB tests in `BETA-TESTS.md` order (tier A hub-connected, with KB-11's and KB-48's motion steps on blocks; B on
 blocks, C on the floor, D on a field; a few wait for blocked Kinetic work), never on the StarterBot, and never during
 a match. Anything that moves runs on
 blocks unless it needs the floor, with you present. The Kinetic session never drives the Driver Station. Motion
@@ -163,7 +175,7 @@ Tell me if you want to change any of these.
 | L1 | Wall readings gated at about +/-30 mm (2026-12-11) | Kept. The escape for a steady reading outside the gate is built but off |
 | L3 | Integrate Kinetic features instead of building our own (your Kinetic roadmap rule) | Kinetic's estimator is the fusion; Queen Bee's own filter is dropped |
 | A8 | Tip-over caps in the code: 0.328 g lift down, 0.284 g lift up (2026-12-11) | AUTO uses the same caps; recheck once the mass settles, as you asked |
-| D11 | Gamepad 2 target picker on, with both exceptions (2026-12-12) | Built (`PORT-MAP.md` 6.2.6); only the two step controls are open (6.2 below) |
+| D11 | Gamepad 2 target picker on, with both exceptions (2026-12-12) | Built (`PORT-MAP.md` 6.2.6); step controls LB = previous, RB = next (2026-12-12) |
 | P5 | Mode 2 fires all 4 pre-loads first | Applied |
 | Repo | Private GitHub repo, kept ready to go public (2026-12-12) | Applied everywhere |
 
@@ -175,7 +187,6 @@ Tell me if you want to change any of these.
 | A2 | Hold-fire button in AUTO_SCORE: LS press hold or D-pad left hold? | D-pad left hold | An LS press can happen by accident during a hard stick push |
 | A3, P3 | Choose the TeleOp mode in INIT with a 1 s hold (Y AUTO_SCORE, X AIM_ASSIST, LB MANUAL)? | Yes | Holds, not toggles; A, B, and Menu stay free |
 | A11, P1 | LT as a nearest-element assist (FLOWER, GARDEN corner, LOADING ZONE), not FLOWER only? | FLOWER only until you answer; recommended yes | One trigger does the nearest job, and the Driver Station shows the pick live |
-| D11 | Which two free gamepad 2 controls step the target picker? | LB = previous, D-pad right = next | Both are free on gamepad 2 and used by no hold |
 | P2 | Switch to MANUAL in a match with an RS 1 s hold, and back? | Yes | A lost camera or Pinpoint should not need an OpMode restart |
 | P4 | MANUAL copies the StarterBot layout (RT fires, D-pad steps presets)? | Yes | The drivers already know it |
 | P6, U4 | Keep M2-32 (two tips) and the shovel tail on M2-12 in the Mode 2 list? | Yes | Both run their FLOWER part only once the FLOWER pull is enabled (F1) |
@@ -210,10 +221,11 @@ Tell me if you want to change any of these.
 | A14 | If the front REV 2m blocks the loop (FL-01), swap it for an analog laser? | Yes | A blocking read breaks the loop budget |
 | DOCK | Should the shovel's docking stop center on the FLOWER (a CAD choice)? | Yes, if it fits | Then the dock fixes both axes of the position, not one |
 | CH | Safe way to test a Control Hub reset on blocks | The bench log's scripted reset; cycling servo power only with you there | No live power cut without you |
-| K1 | Run tier A KB tests on Queen Bee's own hub before the robot is built? | Yes; the motion steps of KB-11 and KB-48 wait for mechanisms, on blocks with you | Finds Kinetic problems early with nothing moving |
+| K1 | Run tier A KB tests on Queen Bee's own hub before the robot is built? | Yes; the motion steps of KB-11 and KB-48 wait for mechanisms, on blocks with you, and are skipped on a bare hub (Kinetic fixed its tier A note, B7) | Finds Kinetic problems early with nothing moving |
 | K2 | No KB test ever runs on the StarterBot or in FieldLab? | Yes | Keeps the team robot out of beta testing |
 | K3 | KB-26 burst test: may one ball be fed by hand, into a net? | Only with your hand at the Driver Hub stop and safety glasses on | A walk-up start needs a reachable stop |
 | K4 | May the flywheel alone run above `BetaGuard`'s 0.6 clamp in KB-58 and KB-59, into a net or a CELL with the path clear? | No: those shots stay inside about 120 in | The clamp is the beta-test safety limit |
+| BP1 | `BetaPrompts`, like Kinetic's proposed `KineticTestGuard`, refuses in competition mode, and at an event the Driver Station flag file keeps it on, so Robot Check's moving steps would be refused there. Run them in the pit before the pre-event flag step, or exempt Robot Check from the refusal? | Pit before the flag step; at the event, Robot Check's static steps only | Keeps the swap to Kinetic's class exact, and nothing moves with competition mode on |
 
 ### 6.4 Later (publishing and targets)
 

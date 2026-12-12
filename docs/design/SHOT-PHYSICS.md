@@ -30,11 +30,12 @@ never used on this repo (`INTEGRATION.md` 2.2). A re-pin re-checks sections 2 an
 
 **One-person testing.** Kinetic is redesigning every test and tuning page for one person (`SOLO-TESTING-SPEC.md`).
 Phase A changes only the app (single-click starts, countdowns, a Distances list and large Made and Missed buttons in
-the Shot session, section 4.8 there). Phase C (not built; its timing is the user's decision D6,
+the Shot session, section 4.8 there). Phase C (planned on Kinetic's train-solo, not built; its timing is the user's
+decision D6 and its release D7,
 `SOLO-TESTING-SPEC.md` 5 and 11) would add robot-side guards to Kinetic's own test runner: stall and frozen-localizer
 stops, B and BACK as stops on either gamepad, A to confirm, and Driver Hub prompts. None of that reaches a team's own
 OpMode. So this file names each procedure's goal and its KB id, never today's page steps, and `QbShotCalibration`
-uses Queen Bee's one stop-and-confirm class, `kinetic/gaps/BetaPrompts` (**BUILD**, request G42, headed
+uses Queen Bee's one stop-and-confirm class, `kinetic/gaps/BetaPrompts` (**BUILD** as a thin adapter, request G42, headed
 `KINETIC-GAP G42`; `ARCHITECTURE.md` 14.1, `KINETIC-PLAN.md` 27.2), and, for its KB runs, `kinetic/beta/BetaGuard`.
 At the re-pin that carries Phase C, the buttons and numbers are re-checked and nothing is removed. Kinetic's own
 library OpModes (Mechanism Tuning with its flywheel tools) are never wrapped: they get Kinetic's guards (section 18).
@@ -129,7 +130,7 @@ Sources for every row (checked 2026-12-12 against the FINAL files, pin 7128e3c):
 | Robot 3D shooter-exit POI | INTEGRATE (pinned `KineticRobot.poi(name)`, `pois()`, `reload()`, format `kinetic.robot3d/1`; DONE on item/r3d 9d41efb, Settled, undocumented, ships 1.9.0: `INTEGRATION.md` 1.2, `ROADMAP.md` 3 "3D"); the app's 3D pages WAIT 1.9.0 | POI read from `robot3d.json`; a JUnit test checks it against `ReleaseGeometry` within 2.5 mm (0.1 in); KB-13 checks the read on the hub. The POI is fixed to the robot, so the live exit point (turret and lift) is `Shot/ExitPoint` (BUILD, request G2). |
 | Topics, marks, recordings, WPILOG viewing | INTEGRATE | Section 18 (`ROADMAP.md` 3 and 4 item 18; AdvantageScope opening of the WPILOG export is not checked yet, `INTEGRATION.md` 3 (h), so KB-29 checks it). |
 | Kinetic's own 3D shot arc (app-computed from the shooter-exit POI and the flywheel speed topic, `Shooter/VelocityTps` or the shooter's `measured` and `setpoint` roles) | Not used for decisions | It is the app's estimate, not Queen Bee's solver (`ROADMAP.md` 4 item 16), and it cannot show a turret lead or a moving launch (`notes-kinetic.md` 15); shown only beside Queen Bee's own arc. KB-59 compares it with real shots. |
-| Robot-side stop and confirm for shot calibration (A confirms; X, B, and BACK stop; Driver Hub prompts; a stall stop) | BUILD (request G42; Phase C covers only Kinetic's own test OpModes) | `kinetic/gaps/BetaPrompts` serves `QbShotCalibration` (with `BetaGuard` for its KB runs; section 0, `ARCHITECTURE.md` 14.1); kept at the Phase C re-pin unless Kinetic ships G42. |
+| Robot-side stop and confirm for shot calibration (A confirms; X, B, and BACK stop; Driver Hub prompts; a stall stop) | BUILD (request G42; Phase C covers only Kinetic's own test OpModes) | `kinetic/gaps/BetaPrompts` serves `QbShotCalibration` (with `BetaGuard` for its KB runs; section 0, `ARCHITECTURE.md` 14.1); kept at the Phase C re-pin; swapped for Kinetic's proposed public `KineticTestGuard` when a pin carries it. |
 
 ## 3. Frames, symbols, and units
 

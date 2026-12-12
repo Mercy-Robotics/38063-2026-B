@@ -1,7 +1,8 @@
 # Queen Bee AUTO planner and match automation
 
 Status: DESIGN SPEC, 2026-12-11; reconciled 2026-12-12 against the final Kinetic files, the official field and
-FLOWER measurements, and the simulator and championship research (log in section 25). No code yet. This file details
+FLOWER measurements, and the simulator and championship research (log in section 25), and with Kinetic's FINAL
+answers to the requests (`REQUESTS.md`, 2026-12-12; section 25.6). No code yet. This file details
 section 11 of `ARCHITECTURE.md` (AUTO) and the TeleOp assists in its section 12. Where this file needs
 `ARCHITECTURE.md` or another design file to change, the change is listed in section 24, not made silently.
 
@@ -26,7 +27,8 @@ them). The pin is copied with `INTEGRATION.md` 2.4 and checked by tree hash, not
 **One-person testing.** Kinetic's `SOLO-TESTING-SPEC.md` makes every Kinetic test and tune page usable by one person.
 Phase A (app side, planned and not built) needs nothing from Queen Bee. Phase C (not built) would add robot-side
 guards to Kinetic's own test runner (stall and frozen-localizer stops, B and BACK as stops, A to confirm, Driver Hub
-prompts); Queen Bee's own test OpModes get the same through `BetaPrompts` (BUILD, request G42, 18.2). The planner does
+prompts); Queen Bee's own test OpModes get the same through `BetaPrompts` (BUILD as a thin adapter for request G42
+until a public `KineticTestGuard` ships, 18.2). The planner does
 not copy them and does
 not depend on today's Drive Tuning or Mechanisms page steps (18.2). The planner's own blocked-path and stuck rules
 (9, 11) are match behavior, not test-safety guards, so they stay BUILD.
@@ -93,19 +95,19 @@ Tags follow `KINETIC-PLAN.md` 0.1.
 | Capability | Tag | Why |
 |---|---|---|
 | Planner: task values, tip model, search, partner model, recovery rules | BUILD | Game-specific (BIOBUZZ points, HIVE, FLOWER, G-rules). Never goes into Kinetic. |
-| Live path planning on the robot (re-plans, spills, seen balls, partner detours) | INTEGRATE | `KineticPathfinder.find` only (`INTEGRATION.md` 3(c), `ROADMAP.md` 4 item 2); INIT on the main thread, the worker while RUNNING after the G22 test (10.2). Not `KineticAuto.pathfindTo`: it returns a command that plans and then follows through Kinetic's own holonomic controller (`ROADMAP.md` 4 item 3; `KineticAuto.java` 816-821 at the pin), so it would fight Pedro; it runs only in beta test KB-55 (18.2). |
+| Live path planning on the robot (re-plans, spills, seen balls, partner detours) | INTEGRATE | `KineticPathfinder.find` only (`INTEGRATION.md` 3(c), `ROADMAP.md` 4 item 2); INIT on the main thread, the worker while RUNNING (thread safety from Kinetic's G22 statement, `REQUESTS.md`; 10.2). Not `KineticAuto.pathfindTo`: it returns a command that plans and then follows through Kinetic's own holonomic controller (`ROADMAP.md` 4 item 3; `KineticAuto.java` 816-821 at the pin), so it would fight Pedro; it runs only in beta test KB-55 (18.2). |
 | Partner as a moving obstacle in a re-plan | BUILD (request G31) | A `KineticKeepOut.circle` at the partner pose in a copy of the `KineticProject` per re-plan (`ROADMAP.md` section 4 item 2: build a project with the public keep-out-list constructor and pass it to `find`); Kinetic plans no partner or dynamic obstacles (`INTEGRATION.md` 3(c) "Not planned", gap table in section 5). |
 | Leg library geometry and times (cache and fallback) | INTEGRATE (desktop build time) | `KineticPathfinder`, `KineticTrajectoryGenerator`, `KineticCollision`, keep-outs in `kinetic.project.json`. |
 | Time-windowed partner-lane costs and live blocks (`LegGraph`, `BlockMap`, `JoinCheck`) | BUILD (request G31) | Kinetic's pathfinder has keep-outs per alliance and AUTO-only, but no time windows; Queen Bee keeps these costs. |
 | Kinetic path to Pedro chain | BUILD (requests G3, G17, G18) | `KineticToPedro`, as in `ARCHITECTURE.md` 11.1; no Kinetic converter is planned (`INTEGRATION.md` 3(c) and 3(d): no adapter hands a Kinetic path to a Pedro `Follower`; the segment mapping is in `ROADMAP.md` 4 item 2, used in 10.3). |
 | Task command trees, named commands | INTEGRATE | `KineticCommands`, `KineticNamedCommands`, `setClock`, ticked by `TaskExecutor`. At the pin a tree allocates nothing per tick and can be re-run (13.2), so no Queen Bee command core is needed. |
-| Test-run safety in Kinetic's own test OpModes (stall and frozen-localizer stop, B and BACK stop, A to confirm, Driver Hub prompts) | WAIT (SOLO Phase C re-cut; request G26) | `SOLO-TESTING-SPEC.md` 5 puts these guards in Kinetic's own test runner, with no release number (its D6 and D7); they never reach a team's own OpMode. |
-| The same stop and confirm in Queen Bee's beta and test OpModes | BUILD (request G42) | `kinetic/gaps/BetaPrompts`, headed `KINETIC-GAP G42`, with Phase C's buttons and numbers and the one button rule (`ARCHITECTURE.md` 0 and 14.1); kept at the Phase C re-pin; no copy of the guards in match code (18.2). |
+| Test-run safety in Kinetic's own test OpModes (stall and frozen-localizer stop, B and BACK stop, A to confirm, Driver Hub prompts) | WAIT (SOLO Phase C re-cut, PLANNED on train-solo; request G26) | `SOLO-TESTING-SPEC.md` 5 puts these guards in Kinetic's own test runner, with no release number (its D6 and D7); they never reach a team's own OpMode. |
+| The same stop and confirm in Queen Bee's beta and test OpModes | BUILD as a thin adapter (request G42; Kinetic: PROPOSE a public `KineticTestGuard`, TEAM-BUILDS until then) | `kinetic/gaps/BetaPrompts`, headed `KINETIC-GAP G42`, with the proposed `KineticTestGuard` signature, Phase C's buttons and numbers and the one button rule (`ARCHITECTURE.md` 0 and 14.1); kept at the Phase C re-pin; no copy of the guards in match code (18.2). |
 | Plan preview and live route | INTEGRATE | `Kinetic.route(...).nominal()`, `Kinetic.routeStep`, `Kinetic.targetPose`. |
 | Planner candidate view | BUILD (request G12, with AP-2 merged) | `Auto/Candidates` and `Auto/CandidateScores` topics. |
 | Mode 2 legs in the Auto Builder | INTEGRATE | `.kpath` files read with `KineticPath.parse`. Whole routes as `.kauto` are not planned (G3 and G13 are BUILD). |
 | Mode 2 route data, validator, analysis | BUILD | Ported StarterBot code (`ARCHITECTURE.md` 11.3). |
-| Auto selection in INIT | BUILD | `AutoSelector`; Kinetic choosers return defaults in competition mode (bug B1). |
+| Auto selection in INIT | BUILD | `AutoSelector`, with no `KineticAuto` call; Kinetic choosers return defaults in competition mode (bug B1, BUG-CONFIRMED, fixed in 1.10.0 for Kinetic's own runner). B1 cannot reach Queen Bee's match AUTO, which never asks Kinetic which auto to run (18.2). |
 | Practice-match scoring and match tools | WAIT 1.10.0 (item/practice2) | AUTO estimate chip DONE unreleased, sim match scoring PLANNED W19, both ship 1.10.0 (`ROADMAP.md` 3, "Paths, autos, and commands"); no robot-side API for them (`ROADMAP.md` 4 item 3). The sim referee that scores planner runs is BUILD (game-specific). |
 | TeleOp spot, FLOWER, and park choosers, endgame advisor | BUILD | Use the planner's scorer and Queen Bee's mechanisms. |
 
@@ -737,8 +739,8 @@ call (10.2) fails, is too slow, or is not yet allowed on the thread that needs i
   public `KineticProject` constructor that takes a keep-out list, plus a `KineticKeepOut.circle` at the partner's
   live or declared pose (`ROADMAP.md` 4 item 2; BUILD, request G31). The
   one pathfinder rule (`ARCHITECTURE.md` 5.2): while AUTO or TeleOp is RUNNING it **never runs on the OpMode
-  thread**; INIT only on the main thread; on the worker after the G22 two-thread test and FieldLab FL-03's per-use
-  deadline (AUTO re-plan: hub p99 under 150 ms with the full loop running); otherwise the leg graph below. The result
+  thread**; INIT only on the main thread; on the worker (safe there by Kinetic's G22 statement; the two-thread test
+  re-checks it at each re-pin) after FieldLab FL-03's per-use deadline (AUTO re-plan: hub p99 under 150 ms with the full loop running); otherwise the leg graph below. The result
   is a logged input; the worker call's grid allocation has its own ratcheted allowance (`TEST-PLAN.md` 3.6). A
   non-node goal (spill cluster, seen group) with no live path allowed joins the nearest node by `JoinCheck`.
 - **Frames and alliance at the pin** (`INTEGRATION.md` 4.1, "Alliance" and "Exceptions in degrees";
@@ -769,7 +771,7 @@ call (10.2) fails, is too slow, or is not yet allowed on the thread that needs i
   join is a Pedro `BezierLine` with linear heading. If no node within 30 in is clear, the task fails with
   `NO_PATH` and the planner re-plans with that goal removed.
 - **Why `LegGraph` stays:** Kinetic's pathfinder does keep-outs, but it has no time windows (a lane blocked from 8 to
-  14 s), allocates a grid per call (request G21), and is per-thread only (G22). `LegGraph` keeps the time-windowed
+  14 s), allocates a grid per call (request G21), and runs only where the one pathfinder rule allows it (10.2). `LegGraph` keeps the time-windowed
   costs (BUILD, request G31) over the cached legs; live paths are scored with the same costs before they are used.
 
 ### 10.3 Following (Pedro) and finishing moves
@@ -783,7 +785,9 @@ call (10.2) fails, is too slow, or is not yet allowed on the thread that needs i
   frame is `ftc`.
 - **Along-track and cross-track error are logged every loop** on every Pedro path (`CHAMPIONSHIP-CODE.md` 5.9 and
   9.5 P10, priority A): cross-track error is the number that predicts a wall hit or a missed spot. Pedro's own
-  correction is not replaced.
+  correction is not replaced. In practice they are also drawn (Kinetic's answer to G35): Pedro's reference as the
+  second pose `Field/PathRef`, set as the Field widget's compare topic, and `Path/Error` with the `poseError` role
+  (`KINETIC-PLAN.md` 15).
 - Chains are built from preallocated objects where Pedro allows it [VERIFY whether Pedro 3 path objects can be
   reused]; if not, they are built at task start (not every loop) and counted in the practice allocation budget.
 - **Finishing moves** do not use paths: `DriveToPose` (approach angle plus a straight-in radius) for spots and park;
@@ -1230,6 +1234,7 @@ then park by 1:47"); `Auto/Candidates` shows all four. It never drives the robot
 | `Kinetic.route("Auto/Plan")` | The planned sequence, `.nominal()` for steps after the first | On change |
 | `Kinetic.routeStep` | Current step index | On change |
 | `Kinetic.targetPose` | The current task's goal pose | On change |
+| `Field/PathRef`, `Path/Error` | Pedro's reference pose (the Field widget's compare topic) and the `[x, y, heading]` error with the `poseError` role (G35) | Every loop while a Pedro path drives |
 | `Auto/Task`, `Auto/TaskReason`, `Auto/TaskOutcome` | Current task, why it was chosen, how the last one ended | On change |
 | `Auto/Candidates`, `Auto/CandidateScores` | Top 3 first tasks and their J (until G12) | On plan |
 | `Auto/Hive/FillMeanEq`, `Auto/Hive/TipChance`, `Auto/Hive/UpSide` | Belief summary | 10 Hz |
@@ -1243,13 +1248,17 @@ All publishing stops in competition mode (R704); the input log keeps everything 
 
 From the final `BETA-TESTS.md` (section 2 tables; ids mapped in `KINETIC-PLAN.md` 0.1): KB-55 (the auto runner
 `KineticAuto` and a `pathfindTo` on the real robot, driven by Kinetic's own holonomic controller, not Pedro, with
-`Kinetic.chooser` for the alliance and auto; tier C; a beta OpMode is the only place either runs, because match code
-follows with Pedro (10.2) and picks with `AutoSelector`, since Kinetic choosers return defaults in competition mode),
+`Kinetic.chooser` for the alliance and auto; tier C; the KB-55 beta OpModes are the only place any `KineticAuto` call runs, because match code
+follows with Pedro (10.2) and picks with `AutoSelector`, since Kinetic choosers return defaults in competition mode,
+bug B1; the runner runs with competition mode off and calls `KineticAuto.reset()` first, and its INIT-only B1 step
+`QbBeta_55_B1Check` carries Kinetic's workaround picker, `KineticAuto.load` and `setAlliance`, until a pin brings
+the 1.10.0 `Options.defaultAuto` and `defaultAlliance`, which then come from `QbTuning`; `KINETIC-PLAN.md` 0.5),
 KB-56 (the Pedro adapter on the Field, tier C), KB-57 (Practice Match "Follow the robot", optional, tier C), KB-36
 (`Kinetic.targetPose` and the Target outline against the real robot, tier D), and KB-60 (the Estimated AUTO chip and
 the measured tip parameters, tier D, dev build from `train-practice2`, 1.10.0). Tier C is the robot on the floor in
 clear space; tier D is a field with tags and walls (`BETA-TESTS.md` section 2 headings). Planner pieces in them, all
-through `opmodes/beta` and `BetaGuard` (`ARCHITECTURE.md` 14.1), and only once Queen Bee is built:
+through `opmodes/beta` and `BetaGuard` (`ARCHITECTURE.md` 14.1; the INIT-only B1 step moves nothing and needs no
+`BetaGuard`), and only once Queen Bee is built:
 
 - Live route display while an adaptive plan changes (`Kinetic.route` with `.nominal()` and `routeStep`): a floor
   test, the user present, slow legs (power clamp 0.6).
@@ -1266,19 +1275,20 @@ through `opmodes/beta` and `BetaGuard` (`ARCHITECTURE.md` 14.1), and only once Q
 Rules: nothing runs in a match (R704, R904); moving tests run on blocks unless the floor is needed, with the user
 present; the Kinetic session drives only the Kinetic app and never starts motion (`BETA-TESTS.md` 1.2 rule 5: the user
 or the team's own coding session starts every Kinetic-driven move, after a message); KB-55 is tier C (robot on the
-floor in clear space) and runs in `QbBeta_55_*`, the one beta OpMode allowed to call `KineticAuto`; it stops on X, B,
+floor in clear space) and runs in `QbBeta_55_*`, the only beta OpModes allowed to call `KineticAuto`; it stops on X, B,
 BACK, any other button not in its declared exempt set, the Driver Station STOP, or the end of the AUTO period; results go
 to `docs/kinetic-beta-results.md` (raw robot numbers allowed there only). The library copy is identified by commit
 and tree hash, never by `VERSION` (`BETA-TESTS.md` 1.1).
 
 **One-person testing (`SOLO-TESTING-SPEC.md`).** The user may run these alone once Kinetic's Phase A lands: the
 app's Autonomous runner offers "Start in 5 s" with a forced STOP at the end of the period (its section 4.9), which
-fits the planner's floor runs. Phase C (not built) would add robot-side guards to Kinetic's own test runner: a
+fits the planner's floor runs. Phase C (PLANNED on train-solo, not built) would add robot-side guards to Kinetic's own test runner: a
 stall and frozen-localizer stop (power at least 0.3 for 0.75 s with the pose under 1 in/s), B and BACK as stops on
 either gamepad, A to confirm, and Driver Hub prompts (its section 5). Those never reach a team's own OpMode, so the
-Queen Bee layer is `BetaGuard`'s power clamp of 0.6 plus `kinetic/gaps/BetaPrompts` (**BUILD**, request G42, headed
+Queen Bee layer is `BetaGuard`'s power clamp of 0.6 plus `kinetic/gaps/BetaPrompts` (**BUILD** as a thin adapter, request G42, headed
 `KINETIC-GAP G42`; the A-to-confirm prompt, the one button rule, and on floor tests the stall and frozen-localizer
-stop with Phase C's numbers; `ARCHITECTURE.md` 14.1). It stays at the Phase C re-pin. The planner adds nothing to it.
+stop with Phase C's numbers; `ARCHITECTURE.md` 14.1). It stays at the Phase C re-pin and goes when a pin carries a public `KineticTestGuard`
+(Kinetic's answer to G42); the 0.6 clamp stays, because G26's team-set cap is PROPOSE. The planner adds nothing to it.
 Beta OpModes declare only A, so X, B, BACK, and every other button stop (the one button rule). (Match OpModes may use B: `AutoSelector` in INIT, 13.4, and
 the FLOWER retract in TeleOp, 17.2. Phase C's stops belong to Kinetic's test runs: the files `SOLO-TESTING-SPEC.md` 5
 names are the test runner and the drive and mechanism tests.) This file does not depend on today's Drive Tuning or
@@ -1401,7 +1411,7 @@ the real scorer in M7.
 | P7 | Pedro path objects allocate | Build at task start only; practice budget; ask about reuse [VERIFY] |
 | P8 | Shovel timings and the drain rate are unproven | The bench test sets them; FLOWER tasks drop out of the menu if the shovel is disabled |
 | P9 | A Mode 2 route is better than Mode 1 at an event | Section 16 rule; the booklet names it |
-| P10 | Live Kinetic planning is too slow on the hub, or its thread check fails | The leg library is the fallback; live calls run on the main thread only in INIT, never on the OpMode thread while AUTO or TeleOp is RUNNING (the one pathfinder rule, 10.2); time windows stay in `LegGraph` (BUILD, request G31) |
+| P10 | Live Kinetic planning is too slow on the hub, or a re-pin breaks Kinetic's G22 thread statement (the two-thread test fails) | The leg library is the fallback; live calls run on the main thread only in INIT, never on the OpMode thread while AUTO or TeleOp is RUNNING (the one pathfinder rule, 10.2); time windows stay in `LegGraph` (BUILD, request G31) |
 | P11 | A re-pin changes a fact this file read in the pinned source (13.2, 19) | `CommandTickAllocTest` and `PlannerConfigTest` fail first; section 25 lists the facts to re-check |
 | P12 | The dock poses rest on the eval's 226 mm stop and the CAD FLOWER | `DockController` ends on contact, not on the pose; the pose is the check target; `FieldPosesTest` rebuilds them from the numbers |
 
@@ -1592,5 +1602,24 @@ stay BUILD and nothing here waits for them.
 
 Re-check the seven facts of 25.2 (the named tests fail first), re-read `BETA-TESTS.md` for revised KB steps once the
 one-person pages land (its status note), and when a re-cut carries `SOLO-TESTING-SPEC.md` Phase C, re-check that
-`BetaPrompts` still uses Phase C's buttons and numbers and remove nothing (18.2); it goes only if Kinetic ships
-request G42.
+`BetaPrompts` still uses Phase C's buttons and numbers and remove nothing (18.2); it goes when a pin carries a public
+`KineticTestGuard` (request G42). At the pin that carries the B1 fix (1.10.0), both KB-55 OpModes take
+`Options.defaultAuto` and `defaultAlliance` from `QbTuning`, and the B1 picker goes.
+
+### 25.6 Kinetic's answers to the requests (`REQUESTS.md`, FINAL, 2026-12-12)
+
+Kinetic's reply file is FINAL; every verdict is in `kinetic-requests.md`, "Kinetic's answers", and the design-wide
+changes in `KINETIC-PLAN.md` 0.5. What changed in this file:
+
+1. **Auto selection and B1 (a conflict, resolved).** Kinetic confirmed B1 (choosers return their code default in
+   competition mode; fix in 1.10.0 with `KineticAuto.Options` `defaultAuto` and `defaultAlliance`) and suggested a
+   picker in the team's own OpMode that calls `KineticAuto.load(name)` and `setAlliance(a)`. Queen Bee's match AUTO
+   never asks Kinetic which auto to run, so B1 cannot reach a match and `AutoSelector` stays BUILD (2). `AutoSelector`
+   also drops its one `KineticAuto.setAlliance` call, so the rule "`KineticAuto` only in the KB-55 beta OpModes" now
+   holds with no exception; the picker lives in KB-55's INIT-only B1 step (18.2).
+2. **Thread safety (G22).** Kinetic's statement makes `KineticPathfinder.find` and the other planning classes safe on
+   the worker now; the two-thread test in `PathServiceTest` stays as a re-pin check (2, 10.2, risk P10).
+3. **Path trail (G35).** Pedro's reference and the `[x, y, heading]` error are drawn now through a compare topic and
+   the `poseError` role (10.3, 18.1); along-track and cross-track numbers stay BUILD.
+4. **Test guards (G26, G42).** Phase C is PLANNED on train-solo; `BetaPrompts` is a thin adapter with Kinetic's
+   proposed `KineticTestGuard` signature, removed when a pin carries that class; the 0.6 clamp stays (18.2, 25.5).

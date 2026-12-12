@@ -44,7 +44,8 @@ app's Code & Deploy "Install/Update Kinetic" is never used on this repo (2.2).
 This file names the results it needs (pod offsets, signs, measured values) and the library APIs, never today's Drive
 Tuning or Mechanisms page steps. The Phase C robot-side guards (stall and frozen-localizer stops, gamepad B or BACK
 stop, A to confirm, Driver Hub prompts) are not duplicated here; Queen Bee's own test OpModes use `BetaPrompts`
-(BUILD, request G42, `ARCHITECTURE.md` 14.1; section 19).
+(BUILD as a thin adapter for request G42 until a public `KineticTestGuard` ships, `ARCHITECTURE.md` 14.1; section
+19).
 
 **Capability tags** (from `ARCHITECTURE.md` section 0): INTEGRATE (Kinetic has it), WAIT 1.9.0 or WAIT 1.10.0 (thin
 adapter until that named release), WAIT (SOLO Phase C re-cut) (the one WAIT without a release number, for Kinetic's
@@ -621,7 +622,10 @@ needs (`INTEGRATION.md` 4.1); until FL-LOC-3 confirms it, the logged gap between
 - `t_cap` older than the history (1.5 s) or `readNs - t_cap` over `LL_MAX_AGE_MS` = 100 ms [est]: `STALE`.
 - `t_cap` later than `readNs` (a frame cannot be captured after it was read): also `STALE` [A] (championship L7); it
   means a wrong clock base or a bad latency field, and the frame is never passed on.
-- `frameKey` equal to the last processed one: `DUPLICATE` (each frame is fused once, 9143-A rule).
+- `frameKey` equal to the last processed one: `DUPLICATE` (each frame is fused once, 9143-A rule). Kinetic's answer to
+  G34 (`REQUESTS.md`, 2026-12-12): given the real capture time, which `t_cap` is, the estimator itself refuses a
+  second `addVision` with the same capture as OUT_OF_ORDER. Queen Bee keeps this earlier gate anyway, because it
+  skips the tag solve and logs the reason; the estimator's refusal is the backstop.
 - Only the newest frame is available each loop; frames the loop missed are lost, which is fine (counted).
 
 ### 8.4 The camera chain (`CameraChain`)
