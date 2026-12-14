@@ -11,7 +11,7 @@ Kinetic's 3D dashboard and simulator.
 and 5); MoSim's Onshape glTF to Blender to Unity recipe and its 1 million triangle budget (`tool-mosim.md` section
 7.2); FRS Mods' PCA and circle-fit axis finder (`tool-frs.md`); xRC's per-part `myRobot.txt` (`tool-xrc.md`);
 Synthesis's Mirabuf (`tool-ftc-sims.md` 3.5); and WPILib `Mechanism2d` (`tool-wpilib-maple.md`). Kinetic's own robot
-3D import is summarized in `docs/design/notes-kinetic.md` section 15. This file does not repeat those. It adds the
+3D import is summarized in `docs/design/KINETIC-PLAN.md` section 21. This file does not repeat those. It adds the
 underlying math (tessellation, decimation, joint transforms, interpolation), the tools not covered yet (Onshape's own
 URDF and glTF export, onshape-to-robot, the SolidWorks URDF exporter, CadQuery's glTF writer, the Omniverse and Unity
 URDF importers, three.js URDF loading, Foxglove), a side-by-side comparison, and a check of Kinetic's `item/r3d`
@@ -470,7 +470,7 @@ stay in sync because the same generated config feeds both.
    pivots, move its inertia from its center of mass to the pivot with the parallel-axis rule:
    `I_pivot = I_cm + m * (|d|^2 * I3 - d d^T)`, with d the vector from the pivot to the center of mass, then take the
    component along the joint axis: `J = a^T I_pivot a`. Turret, hood, and lift-carriage inertias then come from CAD
-   instead of estimates (the hood's reflected inertia is currently `[est from CAD]` in `notes-practice-shooting.md`).
+   instead of estimates (the hood's reflected inertia is currently an estimate from CAD).
 7. **No game engine, no URDF runtime.** A JVM sim with its own FK and analytic plants is simpler, deterministic, and
    runs the real code. URDF is useful only as an exchange format (section 9, item 5).
 
@@ -590,5 +590,5 @@ Additions, most useful first [ANALYSIS; each needs a check against Kinetic's `IN
 
 Kinetic source read locally (branch `item/r3d`, commit `f270f24`, read only): `app/shared/robot3d.ts`,
 `app/shared/cad/simplify.ts`, `app/shared/cad/formats/step.ts`, `app/src/field/3d/robotMesh.ts`,
-`app/src/field/3d/objectObjects.ts`. Queen Bee files read: `code/docs/design/CONFIG-GEN.md` (sections 1, 4.3, 9.7),
-`code/docs/design/notes-kinetic.md` section 15. Per-tool files in this folder are cited by name.
+`app/src/field/3d/objectObjects.ts`. Queen Bee files read: `code/docs/design/CONFIG-GEN.md` (sections 1, 4.3, 9.7).
+Per-tool files in this folder are cited by name.

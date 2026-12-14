@@ -7,9 +7,9 @@ Kinetic.
 
 **What it builds on (read these first; this file does not repeat them):**
 
-- Queen Bee design: `docs/design/SHOT-PHYSICS.md` (solver, check, P(make) gate, trims), `notes-practice-shooting.md`,
+- Queen Bee design: `docs/design/SHOT-PHYSICS.md` (solver, check, P(make) gate, trims),
   `ARCHITECTURE.md` 9 and 10 (fire gate, `FireMachine`, `GateCrank`), `AUTO-PLANNER.md` 6 and 7 (SHOOT task,
-  `VolleyModel`), `notes-user-frc.md` 4 (the user's `AimingCalculator` and turret rules), `LOCALIZATION.md`.
+  `VolleyModel`), `LOCALIZATION.md`.
 - Source notes in this folder: `source-1678.md`, `source-254.md`, `source-2910.md`, `source-4414-site.md`,
   `source-4414-falcon.md`, `source-peers.md` (6328, 971, 3476, 4481, 1114, FTC 8393, FTC 16379).
 - New code read for this file (section 3): 6328's 2026 `RobotContainer`, `Flywheel`, `DriveCommands`, `Hopper`,
@@ -90,7 +90,7 @@ Automated scoring is six jobs. Each has its own section in part 2.
 
 | Job | Question it answers | Queen Bee owner today |
 |---|---|---|
-| 2.1 Auto-aim | Where does the turret (or chassis) point, and how does it get there fast without overshoot? | `MovingShotSolver` step 5 (turret feedforward), turret PIDF (`notes-user-frc.md` 4.3) |
+| 2.1 Auto-aim | Where does the turret (or chassis) point, and how does it get there fast without overshoot? | `MovingShotSolver` step 5 (turret feedforward), turret PIDF (`KINETIC-PLAN.md` 11.1) |
 | 2.2 Shoot on the move | How do robot motion and air time change the aim, speed, and hood? | `MovingShotSolver` (`SHOT-PHYSICS.md` 9, 10) |
 | 2.3 Readiness gates | When is a shot good enough to release? | `FireGate`, `FireReason`, P(make) (`SHOT-PHYSICS.md` 12) |
 | 2.4 Firing and sequencing | How are several balls fed, and what happens to the wheel between them? | `FireMachine`, `GateCrank`, `BallQueue` (`ARCHITECTURE.md` 10) |
@@ -171,8 +171,8 @@ L254-L366; [ShootingValues.java](https://github.com/FRC3476/FRC-2026-Public/blob
    fixed-point iteration. It settles when each pass shrinks the error. The shrink factor per pass is about
    `|v_r T'(d)|`, and with `T'(d)` about `1/u` (u = the ball's horizontal ground speed) that is about `v_r / u`
    [calc]. So it converges when the radial robot speed is below the ball's horizontal speed. Oblarg's "shot speed at
-   least twice robot speed" rule ([Chief Delphi](https://www.chiefdelphi.com/t/a-note-on-optimal-driving-for-shoot-on-the-move/512979),
-   cited in `notes-practice-shooting.md`) is a stricter margin: a factor of 0.5 or less, so the error at least
+   least twice robot speed" rule ([Chief Delphi](https://www.chiefdelphi.com/t/a-note-on-optimal-driving-for-shoot-on-the-move/512979))
+   is a stricter margin: a factor of 0.5 or less, so the error at least
    halves every pass (fast convergence). Near the edge it can bounce; 3476 damps it (keep 20% of the
    old point) and refuses the shot unless it converged. 6328 runs 20 passes and never checks [ANALYSIS: from the loop
    in `getParameters`, L297-L311].
@@ -329,7 +329,7 @@ stop halfway, so each ball is a separate decision. That makes Queen Bee's "decid
 state" the right model; the FRC debounce maps to the enter/exit hysteresis in 2.3 item 4.
 
 **Per-distance pre-stage speed (1678 tunnel, 6328 kicker).** Both champions set the stage before the flywheel to a
-speed per distance, not a constant. `notes-practice-shooting.md` 4.2 shows why it matters: feeding at 3.9 m/s instead
+speed per distance, not a constant. `SHOT-PHYSICS.md` 5.2 shows why it matters: feeding at 3.9 m/s instead
 of from rest cuts the wheel dip from 8.8% to 4.9% (POLLEN) and raises exit speed. Queen Bee's indexer into the gate
 is a fixed design; if the indexer roller speed changes the speed the ball reaches the pinch with, make it a solver
 output logged per shot (`V_feed` is already an input of the launch model, 5.3). [VERIFY on the bench whether indexer
@@ -490,7 +490,7 @@ Inputs: main-wheel speed 256 rad/s for the 140 in shot, inertia 3.05e-4 kg m^2 [
 
 - Spare torque at the wheel at 12 V: `0.144 x (1 - 0.61) x 1.5` = about 0.084 N m, so about 275 rad/s^2 [calc; it
   grows as the wheel slows, so this is a little pessimistic].
-- Dip per ball (`notes-practice-shooting.md` 4.2): POLLEN fed 4.9% (12.5 rad/s), NECTAR fed 7.6% (19.5 rad/s),
+- Dip per ball: POLLEN fed 4.9% (12.5 rad/s), NECTAR fed 7.6% (19.5 rad/s),
   NECTAR from rest 13.7% (35 rad/s).
 - Ideal recovery at full power: **about 0.05 s, 0.07 s, and 0.13 s** [calc]. At 11 V the spare torque falls about 21%,
   so about 0.06 to 0.16 s. The spec's 0.15 to 0.3 s allows for a gentler controller and sag.
@@ -552,7 +552,7 @@ design doc to edit.
 | 12 | `V_TRANSFER` knob fitted from the ladder | 1678 (LEAD_SCALE), calc | Tunable, bounds 0.8 to 1.1 | `SHOT-PHYSICS.md` 10.2, 17.1 C4 | B |
 | 13 | Commanded/measured velocity blend for the lead (AUTO first): w = 0 in TeleOp, 0.5 in AUTO; fit w from ladder data | 6328 | Pedro target velocity | `SHOT-PHYSICS.md` 9.2 | B |
 | 14 | Battery-budget flywheel spin-up | 6328 | 5203 R and Kt, battery read | `SHOT-PHYSICS.md` 5.4 | B |
-| 15 | Turret `kS tanh(k e)`; hood lead by servo lag | 4481, 6328 | Super Speed servos; Axon | `notes-user-frc.md` 4.3, `SHOT-PHYSICS.md` 9.3 | B |
+| 15 | Turret `kS tanh(k e)`; hood lead by servo lag | 4481, 6328 | Super Speed servos; Axon | `SHOT-PHYSICS.md` 9.3 (the tanh term and hood lead are new) | B |
 | 16 | MANUAL presets generated from the surface at surveyed stations | 6328, 2910 | Build-time generator | `CONFIG-GEN.md`, `SHOT-PHYSICS.md` 8 | B |
 | 17 | Spot-choice hysteresis (5%) with distance-scaled look-ahead | 254 | Planner and TeleOp assist | `AUTO-PLANNER.md` | B |
 | 18 | Driver bias button (1% per press, 3% cap, reset per INIT) | 1678, 6328, 2910 | Gamepad | Needs the user's decision | B |
@@ -682,5 +682,5 @@ Peers, via `source-peers.md`:
 - 1114: https://github.com/Simbotics/2026-Simbot-Tim/blob/main/src/main/java/frc/robot/commands/drive/DriveAimDrive.java
 - FTC 8393: https://github.com/BrainStem-FIRST/8393-2026-Decode-v1/blob/936411d5043e508eb2eaef468d0c0a40339ce1da/TeamCode/src/main/java/org/firstinspires/ftc/teamcode/subsystems/ShootingMath.java
 
-Queen Bee inputs: `docs/design/SHOT-PHYSICS.md` 4.3, 5.3-5.6, 9.3-9.4, 10, 12, 15, 17; `notes-practice-shooting.md`
-2, 4.2, 7; `ARCHITECTURE.md` 10.2-10.4; `AUTO-PLANNER.md` 6.2, 7.2; `docs/research/simulators/topic-physics.md` 4.2.
+Queen Bee inputs: `docs/design/SHOT-PHYSICS.md` 4.3, 5.3-5.6, 9.3-9.4, 10, 12, 15, 17;
+`ARCHITECTURE.md` 10.2-10.4; `AUTO-PLANNER.md` 6.2, 7.2; `docs/research/simulators/topic-physics.md` 4.2.

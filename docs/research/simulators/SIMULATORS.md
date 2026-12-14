@@ -181,7 +181,7 @@ caps it at an eighth [57]. MuJoCo asks for a contact time constant of at least 2
 - **Spin decay:** FuelSim v2 uses ω ← ω·e^(−h/3 s) [63]; FRS uses a decay constant of 0.00296 [1].
 - **Stepping:** FuelSim v1 uses explicit Euler, v2 symplectic Euler, both at 4 ms [63]. maple-sim precomputes the
   whole flight at launch in 20 ms steps [33]. Queen Bee's own model (RK4 at 2 ms with drag, Magnus, and spin decay)
-  is in notes-practice-shooting section 3; FuelSim's 4 ms Euler is coarser per step [calc: first-order error].
+  is in SHOT-PHYSICS section 6; FuelSim's 4 ms Euler is coarser per step [calc: first-order error].
 
 **Integrators.** Different parts of a sim need different stepping rules:
 
@@ -427,7 +427,7 @@ steps reads slightly long [111][inferred].
   only below a per-robot top speed (1.27 to 3.3 m/s) [1]. MoSim's example robot fires under 2° of yaw error, 0.5° of
   hood error, and within 2% of target RPM [9].
 
-[ANALYSIS] Queen Bee's planned vector method with an iterated flight time (notes-practice-shooting section 7.1)
+[ANALYSIS] Queen Bee's planned vector method with an iterated flight time (SHOT-PHYSICS sections 9 and 10)
 already goes past every tool here. What the tools add is the sim side: launch from the moving exit point (FRS), seeded
 spread per ball, and a flight-time table measured on the robot kept as an independent check of the drag model (4206).
 frc4206.com's table-driven shot (range ∝ ratio², time ∝ ratio) is a cheap "no flight model yet" practice mode and a
@@ -847,8 +847,8 @@ noise, occlusion, latency). Score the estimator against truth with ATE, NEES, an
 
 ## 11. TAKEAWAYS FOR QUEEN BEE
 
-These add detail to the plans in `ARCHITECTURE.md` (sections 6.2, 8, and 19), `notes-kinetic.md` section 14, and
-`notes-practice-shooting.md`. They do not replace those plans.
+These add detail to the plans in `ARCHITECTURE.md` (sections 6.2, 8, and 19), `KINETIC-PLAN.md` section 20, and
+`SHOT-PHYSICS.md`. They do not replace those plans.
 
 ### 11.1 The desktop match sim
 
@@ -892,7 +892,7 @@ These add detail to the plans in `ARCHITECTURE.md` (sections 6.2, 8, and 19), `n
    under the field view, so an auto that runs past 30 s is obvious (frc4206's command-scheduler timeline [111]).
    Carry a step's leftover time into the next step; frc4206 drops it, so long autos read slightly long.
 
-### 11.2 Shot physics in the sim (adds to notes-practice-shooting)
+### 11.2 Shot physics in the sim (adds to SHOT-PHYSICS)
 
 1. **Keep the flight model shared but the sim's "true" coefficients independent.** Seed noise per ball (mass,
    diameter, grip), drawn once per ball as FRS does, so the sim tests the solver instead of agreeing with it.
@@ -1060,8 +1060,7 @@ Generic feature ideas for any team, each with the tool that does it best today.
 
 ## 13. Open questions and unverified items
 
-1. Should sim logs also target AdvantageScope (meters, its 3D field), or Kinetic only? (Already open in notes-kinetic
-   section 22.)
+1. Should sim logs also target AdvantageScope (meters, its 3D field), or Kinetic only?
 2. Is QuestNav or any other coprocessor legal under the BIOBUZZ robot rules? This was not checked [UNVERIFIED].
 3. On FTC, can a Limelight 3A's camera mount pose be changed at run time (for a turret camera), for example through
    `/update-pipeline`? The REST docs do not say [UNVERIFIED].

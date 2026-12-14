@@ -1,13 +1,13 @@
 # Queen Bee test plan
 
 Status: DETAILED SPEC, 2026-12-11; reconciled 2026-12-12 with the FINAL Kinetic files, Kinetic's one-person testing
-spec, the simulator and championship research, and the official field files (section 0); second pass 2026-12-12
+spec, the simulator and championship research, and the field values (game-manual values since 2026-12-14; section 0); second pass 2026-12-12
 (section 9 rewritten for `BETA-TESTS.md` and the one-person start kinds; no [VERIFY against ...] mark left); second
 reconciliation 2026-12-12 (the one button rule and `BetaPrompts` as BUILD under request G42 in 9.8, the three KB
 homes in 9.1, `SimTiming` producing the loop period and `LoopPeriodSampler` checking it in 6.2, `Field/Truth` in 6.9,
 the IMU burst in 3.4, test names `CommandTickAllocTest` and `RobotPointsTest`; `ARCHITECTURE.md` 25.9); Kinetic's FINAL answers to the requests 2026-12-12 (`REQUESTS.md`; `KINETIC-PLAN.md` 0.5,
 `ARCHITECTURE.md` 25.10: the KB-55 B1 step, the G22 thread statement, `BetaPrompts` as the thin G42 adapter, and
-FieldLab's K8 restore rules). No code yet. This file
+FieldLab's K8 restore rules). M0 started on 2026-12-12 (decisions to 2026-12-13: `CHANGES-2026-12-13.md`). This file
 follows `ARCHITECTURE.md` (the chosen design) and uses its names, numbers, and section numbers ("ARCH 5.7" means
 `ARCHITECTURE.md` section 5.7). Where this plan needs something ARCHITECTURE.md does not have, or says something
 differently, it is listed in section 14, not changed silently.
@@ -54,18 +54,17 @@ keeps the Driver Hub STOP in hand on every such run (`KINETIC-PLAN.md` 12 and 27
 **Research and field inputs.** `research/simulators/SIMULATORS.md` 11 (takeaways 11.1, 11.3, and 11.5 are applied in
 6.3, 6.9, and 6.13; section 12's Kinetic ideas that matter here are the public host, request G1, and the plant kit,
 request G15) and `research/championship/CHAMPIONSHIP-CODE.md` 9 (tests tagged A, B, or C, applied in 4.23; 9.8's "do
-not copy" list is kept as test rules); the official field `proposal/h/field/FIELD-OFFICIAL.md`, `field_official.json`,
-`FLOWER-OFFICIAL.md` (version 1.1), and `MANUAL-TU13.md` (TU13 changes no rule).
+not copy" list is kept as test rules); the field values in `data/field.json` (game-manual values, with [MEASURE] items in
+`docs/FIELD-MEASURE.md`) and `MANUAL-TU13.md` (TU13 changes no rule).
 
 **Capability tags** (the same as ARCH 0): INTEGRATE (Kinetic has it now, published or in the pinned
 `lib/qb-prerelease` copy), WAIT 1.9.0 or WAIT 1.10.0 (a thin adapter until that named Kinetic release), BUILD (Queen
 Bee owns it, with the reason; a gap with no planned release is BUILD and its request stays open), and the one tag
 without a release number, WAIT (SOLO Phase C re-cut), for the one-person robot-side guards (section 0 above, 9.8).
 
-**Repo.** This file lives in the **private** GitHub repo `38063-2026-B-Queen-Bee` (the user's decision of 2026-12-12
-replaced the earlier public plan). The repo guards stay, because the repo may go public later (`BETA-TESTS.md` 1.3)
-and the official field CAD and models derived from it may not be in either repo in any case (`INTEGRATION.md` 7). So
-this file still holds no official field CAD and nothing derived from it (measured dimensions only), no email
+**Repo.** This file lives in the **public** GitHub repo `Mercy-Robotics/38063-2026-B` (public since 2026-12-14).
+The repo guards apply (`BETA-TESTS.md` 1.3), and the official field CAD and models derived from it may not be in either repo in any case (`INTEGRATION.md` 7). So
+this file still holds no official field CAD and nothing derived from it (game-manual field values only), no email
 address, and no local user paths.
 
 **Words.** A *test* is a JUnit method or a FieldLab or robot procedure. A *gate* is a test that must pass before a
@@ -96,7 +95,7 @@ any desktop JVM, including the CI machine.
    tip timing, ball behavior, video sync, Kinetic's publishing cost, and an SD-card stall). Each feeds named numbers in
    `data/fieldlab.json` that the sim and the gates read (section 8).
 8. **CI on GitHub Actions:** the repo guards and the generator check first, then build and unit tests, then a sim
-   smoke run; a nightly Monte Carlo sized to the private repo's Actions minutes. Because commits go straight to
+   smoke run; a nightly Monte Carlo sized to the repo's Actions minutes. Because commits go straight to
    `main`, a local `tools/precheck` runs the same checks before every push (section 10).
 9. **Acceptance gates D0 to D6 must pass before Queen Bee first drives,** then shot, AUTO, and event gates
    (section 11).
@@ -242,7 +241,7 @@ Tags follow `KINETIC-PLAN.md` 0.1.
 - **Hub factor F.** F = hub time / laptop time for the same `shared/bench` kernel, measured by FieldLab test FL-03
   on the StarterBot's Control Hub and by `BenchKernelsTest` on the laptop that runs the budget tests. Each section uses
   the factor of its closest kernel (shot: K1 and K3; fusion: K2; planner: K5; everything else: the median F).
-  Until FL-03 runs, **F = 8 [est]** (the sources give 5 to 10, `notes-practice-autos.md` 5.3).
+  Until FL-03 runs, **F = 8 [est]** (the sources give 5 to 10).
 - **Laptop limit** = hub budget / F. **CI limit** = 3 x laptop limit (shared CI machines are noisy, ARCH 18). With
   `-Pqb.timing=strict` (local runs) the laptop limit applies with no margin.
 - Sections whose laptop limit is under 50 microseconds are timed together as one "small sections" group, because one
@@ -297,14 +296,17 @@ a "verify lane" row and the shot row drops by the same amount.
 | Busy: shooting on the move while intaking, near a wall | about 14.5 | 15.0 |
 | COLLECT only (intake forward, S1 every loop) | about 11 [est] | 12.0 |
 | FLOWER dock (front REV 2m status poll in its slot about every 2nd loop, a range read only when a new measurement is ready, at most once per measurement period of about 33 ms; shovel moves) | about 10.0 [est] | 11.0 |
-| PARK (lift down, drive to the spot) | about 9 [est] | 10.0 |
+| PARK (lift down, drive to the spot; the TeleOp forced park is the same case) | about 9 [est] | 10.0 |
 | EH_LOST (EH quarantined: no EH read or write, one probe bulk read every 0.5 s) | about 6 [est] (CH bulk, Pinpoint, paced I2C, CH writes, probe 0.04) | 8.0 |
-| Turret re-home after START | about 9 [est] | 10.0 |
+| Turret re-home after START (decision A5) | about 9 [est] | 10.0 |
+| Jam suspect, only if FL-01 shows the over-current bit is not in the bulk data (decision J1 fallback: one read for the suspect motor per loop) | busy + 1 | 16.0 (the busy ceiling + 1) |
 | Busy with the IMU burst on (`TiltWatch`: a BUMP, a tilt over `TILT_ON_DEG`, or a whole collect leg, ARCH 5.5) | about 15.5 | 16.0 (the busy ceiling + 1) |
 | COLLECT with the collect-leg burst on | about 12 [est] | 13.0 |
 
 - **Rules checked in the same test:** no motor-current read in any match case (current reads are Robot Check only,
-  ARCH 5.3); no two paced I2C reads in one loop (the IMU burst excluded: a burst loop holds the burst read plus at most
+  ARCH 5.3; the over-current bit of decision J1 comes in the EH bulk data and costs nothing, and if FL-01 shows it
+  does not, its read happens only in the "jam suspect" case above); the 4 `setCurrentAlert` writes go through
+  `SlowWriteQueue`, in INIT and once after an EH return; no two paced I2C reads in one loop (the IMU burst excluded: a burst loop holds the burst read plus at most
   one paced read, and the routine IMU slot is skipped while a burst is on); at most one `SlowWriteQueue` write per loop; every exact-zero stop is
   sent in the loop it is asked for; the keep-alive sends exactly one output every 5th loop; at most one front REV 2m
   range read per measurement period, never one every loop; during EH quarantine zero EH transactions except the 2 Hz
@@ -484,7 +486,7 @@ call and can throw on demand (no mocking library).
 | `ShooterTest` | Hood map from feedback; flywheel speed from the solver, not a table; `atSpeedBand` behavior | Known answers |
 | `LiftTest` | Trapezoid profile; STATIC gravity feedforward; stops at soft limits | Known answers |
 | `IndexerTest` | S1 type, S2 edges, gate outputs | Scripted cases |
-| `IntakeTest`, `ShovelTest` | Visor moves only with the blade STOWED; blade only with the visor CLOSED | Both interlocks |
+| `IntakeTest`, `ShovelTest` | The visor and shovel interlocks: the v1 rules (the visor moves only with the shovel STOWED; the shovel only with the visor CLOSED) until SHOVEL-SPEC-v2 settles the visor [WAIT SHOVEL-SPEC-v2]; the shovel is never commanded as a floor intake | Both interlocks |
 | `WallSensorsTest` (from `WallRangingTest`) | Median of 3 to 5; sample times kept; `BLOCKED` flag | Known answers |
 | `VisionTest` (from `LimelightTrackerTest`) | Frames carry capture times; a duplicate frame is not used twice | Exact |
 | `LedsTest` | Priority order; pattern change at most 5 Hz (R202) | Exact |
@@ -505,17 +507,18 @@ call and can throw on demand (no mocking library).
 | `EstimatorWiringTest`, `ModeCompareTest` | The real pinned `KineticPoseEstimator` fed `T o odo` and Queen Bee's tag poses: JUMP recovery after 3 frames, XY-mode heading left alone, no double count when a range update and a fold meet; SHADOW and APPLY best poses within 1 mm and 0.05 deg on sim seeds and golden logs (`LOCALIZATION.md` 12.3). **Time stamps:** every `addOdometry` and `addVision` call passes a time from Queen Bee's one clock (a logged input), never `System.nanoTime()`. `INTEGRATION.md` 4.1 says "the estimator uses `System.nanoTime()`"; in the pinned source that is the caller's argument (`addOdometry(x, y, h, long nanoTime)`, pinned source 7128e3c `KineticPoseEstimator.java`; the Javadoc examples pass `System.nanoTime()`), so replay stays bit for bit | Both; the same corrections when the replay runs at 10x and 0.1x wall speed |
 | `ConsistencyGateTest` (simulator 11.5 item 6) | The Mahalanobis form: wall and contact updates are rejected as `INCONSISTENT` above chi-square 9.0 (1 value) or 11.8 (2 values) (`LOCALIZATION.md` 7.4); a tag fix's `d2` is logged for `DriftMeter` and never rejects, so the estimator's 3-frame JUMP recovery still runs | Both behaviors |
 | `ImuCrossCheckTest` | The StarterBot switch rule: 5 deg plus 3% of the turn | Known cases |
+| Auto-spin guards (2026-12-14; `LOCALIZATION.md` 6.6 and 18.1): `GyroGuardTest`, `NoStrayGyroZeroTest`, `PinpointSetupTest`, `OdometryGuardTest`, `StartAssertTest`, `HeadingGateTest`, `SpinWatchdogTest`, and the seed-check and IMU-health cases of `HeadingCheckTest` | No gyro zero while the pods or the IMU move; drift re-zero and refuse; no stray zero call anywhere; settings read back twice; CRC only on firmware 3+; every odometry refusal alone and the 5-in-a-row and 6-of-20 rules; START reads first and never moves on the assert loop; the heading gate holds with exactly 0 drive power; a slow 2 deg/s drift trips the seed check; an unhealthy IMU is never followed; the watchdog never trips on a planned turn | All hard |
 
 ### 4.8 `shot`
 
 Equations used by the known-answer tests (SI units, field frame, z up):
 
 - No air: `z(x) = x tan(a) - g x^2 / (2 v^2 cos^2(a))`, with g = 9.80665 m/s^2.
-- Drag and Magnus (ARCH 9.1, `notes-practice-shooting.md` 3.1): `dv/dt = -g z_hat - k Cd |v| v + k CL |v| (w_hat x v)`,
+- Drag and Magnus (ARCH 9.1, `SHOT-PHYSICS.md` 6.1): `dv/dt = -g z_hat - k Cd |v| v + k CL |v| (w_hat x v)`,
   `k = rho A / (2 m)`, `A = pi d^2 / 4`, rho = 1.204 kg/m^3 at sea level and 20 C [est per event].
 - Terminal speed: `v_t = sqrt(2 m g / (rho Cd A))`. For the planning POLLEN (m 0.025 kg, d 0.071 m, Cd 0.50):
   A = 3.959e-3 m^2, v_t = sqrt(0.4903 / 2.383e-3) = **14.3 m/s** [calc].
-- Dual-wheel launch (FRC 449, `notes-practice-shooting.md` 4.1): `V = w_f (r1 + G r2) / 2`,
+- Dual-wheel launch (FRC 449, `SHOT-PHYSICS.md` 5.2): `V = w_f (r1 + G r2) / 2`,
   `r_b w_b = w_f (r1 - G r2) / 2`, and the wheel speed after the shot from the momentum equation there.
 - Moving shot (ARCH 9.1): `u_s = u_g - v_launch`, `v_launch = v_robot + yaw_rate x r_exit + psiDot x (P - turretAxis)`
   (the turret axis is at x = -100 mm, so yaw adds about 0.1 m/s per rad/s; the turret-rate lever term is about
@@ -529,7 +532,7 @@ Equations used by the known-answer tests (SI units, field frame, z up):
 | `FlightModelEnergyTest` | With drag, total mechanical energy falls every step; CL = 0 with spin equals drag only | Monotone; equal to 1e-12 |
 | `FlightModelStepTest` | 5 ms (the per-loop check's step) vs 0.5 ms steps at the CELL plane for 50 shots across the surface | Within 0.5 mm |
 | `FlightModelSensitivityTest` (`SHOT-PHYSICS.md` 4.3, two columns) | 140 in POLLEN shot at 49 deg (7.40 m/s): +1% exit speed moves the ball +5.90 cm at the CELL; +1 deg +1.37 cm; Cd 0.50 to 0.40 +9.14 cm. The design shot at 52.1 deg (`SHOT-PHYSICS.md` 9.4 row: 7.37 m/s): +1% +6.75 cm; Cd 0.40 +10.9 cm; +1 deg -0.35 cm; -1 deg -0.29 cm | Within 10% of each number |
-| `LaunchModelTest` | Fixture inputs of `notes-practice-shooting.md` 4.2 (2,454 rpm, Iw 3.05e-4 kg m^2, G 1.35): POLLEN from rest 8.8% wheel drop and 8.02 m/s; NECTAR from rest 14.2% and 7.54 m/s; POLLEN fed at 3.9 m/s 4.9% and 8.36 m/s (`SHOT-PHYSICS.md` 20) | Within 1% (fixture values, not the live config) |
+| `LaunchModelTest` | Fixture inputs of `SHOT-PHYSICS.md` 5.2 (2,454 rpm, Iw 3.05e-4 kg m^2, G 1.35): POLLEN from rest 8.8% wheel drop and 8.02 m/s; NECTAR from rest 14.2% and 7.54 m/s; POLLEN fed at 3.9 m/s 4.9% and 8.36 m/s (`SHOT-PHYSICS.md` 20); plus an 18T row (G 1.20, decision S3) from `docs/design/tools/s3_pulley.json` (`SHOT-PHYSICS.md` 5.8) | Within 1% (fixture values, not the live config) |
 | `LaunchEnergyPropertyTest` | 1,000 seeded cases. **From rest** (V_i = 0): the ball's gained energy is at most 50% of the energy the wheels lose (the 449 result; about 0.48 POLLEN and 0.46 NECTAR at the fixture). **Fed** (V_i = the feed speed, about 3.9 m/s): the 50% bound does not apply (the fixture gives 0.69 to 0.71); the ball's gain never exceeds the wheels' loss | Rest: never above 50%. Fed: never above 100%, fixture within 0.69 to 0.71 |
 | `ShotSurfaceAccuracyTest` | 1,000 seeded points inside the grid and the descent window: surface lookup (cubic in elevation) vs a direct 5 ms RK4 run at the looked-up speed (the one gate of `SHOT-PHYSICS.md` 8.4) | Height error at the aim point p99 2 mm or less, max 5 mm or less; if it fails above 65 deg, the fallback 0.5 deg grid with the same gate |
 | `ShotSurfaceShapeTest` | Needed speed rises with range at fixed elevation; feasible cells cover 1.0 to 3.5 m for lift low and raised, both pieces; the one grid (`SHOT-PHYSICS.md` 8.1: range 0.60 to 4.40 m by 0.05, dz 0.70 to 1.20 m by 0.05, elevation 15 to 85 deg by 1, cubic in elevation); a chunked build cancelled between rows gives the same CRC | All |
@@ -539,7 +542,7 @@ Equations used by the known-answer tests (SI units, field frame, z up):
 | `MovingShotFeasibilityTest` | Hood outside 45 to 80 deg, wheel outside its range, turret past a soft limit, entry angle below the minimum: each alone gives `NO_SOLUTION` with the failing limit named | Each case |
 | `ReleasePredictionTest` | Release at t + read-to-write time (the logged input `Inputs.timing.readToWriteS`, the median of earlier loops, never a live `LoopTimer` read) + command-to-release delay, using velocity and acceleration | Within 1 mm of the scripted truth |
 | `FireGateTest` | Each `FireReason` (every one in ARCH 9.4, with its sub-reason) alone blocks and is logged; the geometric mean; `HOLD_FIRE` always wins; `RULE_LOCK` before 1:00 + 1.0 s for the FLOWER lob; an UNKNOWN ball fires only when both piece checks pass; the preset hand shot (D-pad up in AUTO_SCORE and AIM_ASSIST, RT in MANUAL, `PORT-MAP.md` 6.2) skips only `NO_RECENT_FIX`, with a Driver Station warning, while decision 12 keeps that default [VERIFY with the user] | Each reason alone |
-| `CameraRelativeAimTest` | With the fused pose untrusted and our HIVE's tags in view, aim from the turret-aware tag-to-aim vector; **both aim paths reach the same aim point**: the tag-to-aim offset is derived from `HiveModel` (`SHOT-PHYSICS.md` 7.4), not the tag-to-centroid offset, for default and changed `HIVE_AIM_H_ABOVE_LIP_M` and `AIM_BIAS_LONG_M`; the gate needs the higher confidence | Same aim point within 1 mm; aim within 0.5 deg of truth; threshold used |
+| `CameraRelativeAimTest` | With the fused pose untrusted and our HIVE's tags in view, aim from the turret-aware tag-to-aim vector; **both aim paths reach the same aim point**: the tag-to-aim offset is derived from `HiveModel` (`SHOT-PHYSICS.md` 7.4), not the tag-to-centroid offset, for default and changed `hive.aimZ` and `AIM_BIAS_LONG_M`; the gate needs the higher confidence | Same aim point within 1 mm; aim within 0.5 deg of truth; threshold used |
 | `ShotTrimTest` | Trims are bounded, rate-limited, logged, keyed by piece, lift state, and range bin, frozen under `MATCH_LOCK`; **applied exactly once**: the command divides the speed by (1 + trimV) and subtracts trimPsi from the launch heading, the check multiplies and adds; on a truth robot 2% fast and 0.5 deg left, the trimmed check's predicted crossing equals the truth crossing | Bound and log; 1 mm |
 | `ShotSimValidationTest` V8 | The launch reduction alone: the reduced model (eta0, eta1, eta2 with the feed-speed term, fitted on truth shots over the P3 matrix, both lift states) vs FRC 449's truth launch with the feed speed (`SHOT-PHYSICS.md` 16.2) | Height at the CELL within 3 mm mean, 10 mm worst [TUNE] |
 | `ShotArcTest` | 60 points, equally spaced in time from release to the CELL plane (or the floor on a miss); each point matches `FlightModel` | Within 1 mm |
@@ -554,12 +557,12 @@ Equations used by the known-answer tests (SI units, field frame, z up):
 
 | Test | Checks | Pass |
 |---|---|---|
-| `FieldFramesTest` | Known answers (team frame = official measured frame + 70.674 in on x and y, in inches): red-wall FLOWER (2.634, 47.281) in = (-1,728.216, -594.170) mm; red audience CELL **opening centroid** (57.924, 54.156, 58.254) in (the aim point is derived from it, 0.170 m above the lip, `SHOT-PHYSICS.md` 7.4, and pinned in `FlowerTargetTest` and `ShotTargetTest`); center line x 70.674; Kinetic's frames as `INTEGRATION.md` 4.1 states them (`pedro` 0 to 144 in, origin at the red-wall and audience corner; `ftc` -72 to 72 in, origin at the center, +x toward the audience, +y from red toward blue; `x_p = y_f + 72`, `y_p = 72 - x_f`, `h_p = h_f - 90 deg`) pinned as written, beside Queen Bee's own team-to-`ftc` conversion with the measured half width 70.674 in; the test records the 1.326 in per axis between the two, so Queen Bee never publishes an `ftc`-tagged pose or asks Kinetic to convert one (`KineticSetupTest` checks the frame is set to `pedro` once, before any pose, and that no pose topic names another frame). Pedro's own field origin against the real glass [VERIFY from Pedro's docs]; never Pedro's 72 in converter (Kinetic risk R2) | Within 0.001 in |
-| `RouteFlipTest` | `(141.348 - x, 141.348 - y, h + 180)`: the red-wall FLOWER maps to the blue-wall FLOWER (138.714, 94.067) | Exact |
+| `FieldFramesTest` | Known answers, synthetic (not field dimensions): field-center frame to team frame, -1700.0 mm with half size 1800.0 mm gives 100.0 mm, and 254.0 mm = 10.0 in; the `FieldConfig` red-wall FLOWER flips onto the blue-wall one; the red audience CELL aim point from `FieldConfig` (the aim point is `hive.aimZ` and `hive.aimOut`, `SHOT-PHYSICS.md` 7.1, and pinned in `FlowerTargetTest` and `ShotTargetTest`); center line x = S/2; Kinetic's frames as `INTEGRATION.md` 4.1 states them (`pedro` 0 to 144 in, origin at the red-wall and audience corner; `ftc` -72 to 72 in, origin at the center, +x toward the audience, +y from red toward blue; `x_p = y_f + 72`, `y_p = 72 - x_f`, `h_p = h_f - 90 deg`) pinned as written, beside Queen Bee's own team-to-`ftc` conversion with the half width S/2; the test records the difference per axis between the two (zero only while S is the nominal 144 in), so Queen Bee never publishes an `ftc`-tagged pose or asks Kinetic to convert one (`KineticSetupTest` checks the frame is set to `pedro` once, before any pose, and that no pose topic names another frame). Pedro's own field origin against the real wall face [VERIFY from Pedro's docs]; never Pedro's 72 in converter (Kinetic risk R2) | Within 0.001 in |
+| `RouteFlipTest` | `(S - x, S - y, h + 180)`, S = `FieldFrames.SIZE_IN`: synthetic (10, 20) maps to (S - 10, S - 20); the red-wall FLOWER maps to the blue-wall FLOWER (`FieldConfig`) | Exact |
 | `MatchClockTest` | AUTO 30 s, transition 8 s, TeleOp 120 s; the 1:00 lock at TeleOp 60 s + 1.0 s [est margin]; the 0:20 cue | Exact |
-| `HiveModelTest` | Tip at 8 POLLEN-equivalents, NECTAR = 5/3 [VERIFY]; the starting up CELL (3 NECTAR) tips on the 3rd POLLEN; the up side flips after a tip; fall window 1.0 s [est] | Each row of the tip table in `notes-rules.md` 5 |
-| `TagMapTest` (kept) | Tag poses per tilt state load from `data/fieldlab.json`; up row tag centers about 49.785 in, down row about 35.520 in (official plate centers plus the team's 6.1 mm tag offset, `LOCALIZATION.md` 3.2) [replaced by FieldLab numbers] | Loaded; rows told apart |
-| `RuleGuardsTest` | G402 margin 0.5 in from x 70.674 in AUTO; G403 no powered motion in the transition; G404 all stopped at 0:00; G407 4 balls including a lifted FLOWER stack; G408 opponent NECTAR; G409 fall window; G410; G417 own up CELL only; G418 POLLEN only, bottom only | Each rule's scripted violation is refused |
+| `HiveModelTest` | Tip at 8 POLLEN-equivalents, NECTAR = 5/3 [VERIFY]; the starting up CELL (3 NECTAR) tips on the 3rd POLLEN; the up side flips after a tip; fall window 1.0 s [est] | Each case of the tip model in `AUTO-PLANNER.md` 4.2 |
+| `TagMapTest` (kept) | Tag poses per tilt state load from `data/fieldlab.json`; up and down row tag centers from `hive.tagRowUp` and `hive.tagRowDown` (manual-derived defaults, `LOCALIZATION.md` 3.2 and 8.1) [MEASURE; replaced by FieldLab numbers] | Loaded; rows told apart |
+| `RuleGuardsTest` | G402 margin 0.5 in from x = S/2 in AUTO; G403 no powered motion in the transition; G404 all stopped at 0:00; G407 4 balls including a lifted FLOWER stack; G408 opponent NECTAR; G409 fall window; G410; G417 own up CELL only; G418 POLLEN only, bottom only | Each rule's scripted violation is refused |
 | `ScoreModelTest` | Table 10-2 values (LEAVE 3, PARK 5, TIP 20, 2 per element left in an up CELL, Bottom NECTAR Bonus 5, owned FLOWER 2 each, GARDEN 1 each, MINOR 5, MAJOR 20); RP thresholds 16, 4, 7 as config | Exact |
 | `BallQueueTest` | Up to 4 typed balls in physical order; UNKNOWN kept when S1 missed | Exact |
 
@@ -567,18 +570,19 @@ Equations used by the known-answer tests (SI units, field frame, z up):
 
 | Test | Checks | Pass |
 |---|---|---|
-| `GoalPriorityTest` | Jam handling beats SCORE beats PARK beats FLOWER beats COLLECT; a released hold falls back to the mode default the same loop | Exact |
-| `IndexMachineTest` (from `IndexerLogicTest`, `BallCounterTest`, `CountSafetyTest`) | S2 is the count authority; S1 types only; a POLLEN at 2.89 m/s seen for 0 or 1 loops still counts by S2; **typing recovery:** TYPING slows the indexer to `TYPE_SPEED` while a ball crosses S1, and a second S1 sample is taken when the ball stops at P1; a ball still UNKNOWN is fired only when both piece checks pass; 4 held stops the intake and closes the mouth (G407); REJECT on opponent NECTAR; JAM_CLEAR on encoder velocity under 30% of command for 0.25 s [est] | All cases |
+| `GoalPriorityTest` | Rule stops beat the TeleOp forced park (decision U2), which beats every driver goal and assist; then jam handling beats SCORE beats PARK beats FLOWER beats COLLECT; the turret re-home (decision A5) takes only the turret; a released hold falls back to the mode default the same loop | Exact |
+| `IndexMachineTest` (from `IndexerLogicTest`, `BallCounterTest`, `CountSafetyTest`) | S2 is the count authority; S1 types only; a POLLEN at 2.89 m/s seen for 0 or 1 loops still counts by S2; **typing recovery:** TYPING slows the indexer to `TYPE_SPEED` while a ball crosses S1, and a second S1 sample is taken when the ball stops at P1; a ball still UNKNOWN is fired only when both piece checks pass; 4 held stops the intake and closes the mouth (G407); REJECT on opponent NECTAR; JAM_CLEAR on a `JamWatch` JAM (both sources, or one source escalated; `JamRedundancyTest`) | All cases |
 | `GateCrankTest` | Open-loop phase from the calibrated rate; re-phase on each S2 edge to the measured release angle; timeout at 1.5 x nominal (0.525 s POLLEN, 0.75 s NECTAR [est]) marks the shot suspect; recovery: finish the turn slowly, then reverse the indexer briefly and retry once, then `GATE_FAULT`; unknown phase after a restart uses a longer first timeout (2 x [est]) | Each step in order |
 | `AimMachineTest` | TRACKING only with a valid turret zero and a ball held (or SCORE asked); READY only when turret, hood, wheel, and lift are inside their bands | All |
 | `FireMachineTest` (from `FireControlTest`) | One gate turn per ball; shot marked by the S2 edge plus the wheel dip; RECOVER waits for the wheel band; ABORT the moment the gate fails | All |
-| `ShovelMachineTest` | Refuses unless 0 balls held; DOCK hands `DockController` the nose-in target; INSERT on its stop; DRAIN tilt about 10 deg (4 to 16 tunable) waits for S2 counts; the tilt is never commanded past `DRAIN_TILT_MAX_DEG` (start 10 deg [VERIFY bench]), including the no-start recovery's extra 1 deg and the tuning D-pad, which clamps to it; RETRACT; FAULT on a feedback mismatch | All |
+| `ShovelMachineTest` | Refuses unless 0 balls held; refuses any target that is not a FLOWER (shovel v2 is FLOWER only, never a floor scoop, ARCH 10.2); DOCK hands `DockController` the dock target; INSERT and DRAIN move through the poses from `QbConfig`, and DRAIN waits for S2 counts; no pose is commanded outside its `QbConfig` limits, the tuning D-pad included; RETRACT; FAULT on a feedback mismatch. Poses, limits, and the no-start recovery are [WAIT SHOVEL-SPEC-v2]: until the spec exists the test runs on placeholder poses, and the v1 cases (INSERT on its stop, the 10 deg drain tilt tunable 4 to 16, `DRAIN_TILT_MAX_DEG`) are retired | All |
 | `LiftMachineTest` (from `LiftLogicTest`) | Moves only with the shovel stowed and no ball between S2 and the wheels; ZERO_UNKNOWN and REZERO after START only | All |
 | `InterlocksTest` | Each row of ARCH 10.4 alone refuses and names itself | Each row |
 | `FaultRangeTest` (championship A2, priority A) | A mechanism reading past its hard stop plus the margin (ARCH 7.2: lift under -5 mm or over 155 mm, turret past +/-203 deg, hood or shovel feedback outside its stop band [TUNE]) latches `FAULT_RANGE`: output 0 the same loop, its goals refused, one alert; the latch clears only by a re-home after START or the next INIT confirm, never by the reading coming back | Each mechanism; latch holds after the reading returns |
 | `ClearanceFuzzTest` | 10,000 seeded random request sequences, 500 loops each, mid-move interrupts, a stepped clock: no output ever enters a forbidden `ClearanceMap` cell; every legal move pair completes | Zero violations |
 | `TurretZeroTest` | Offset stored, never an encoder write; a raw jump to about 0 while still (by command and last velocity), with the last raw count known, is **repaired** (offset minus the last raw count, zero stays VALID, `ZERO_REPAIRED` logged); a jump while moving, or with no last raw count, marks INVALID; no false alarm when the turret moves through raw 0 fast; the hand-off is accepted only if the first TeleOp raw count is within `HANDOFF_RAW_TOL` of the stored last raw count, else INVALID (and repaired if the new raw count is about 0); the static hand-off expires after 30 s | All |
-| `TurretRehomeTest` (from `TurretHomingTest`) | **Default OFF** (decision 5): with it off and the zero INVALID nothing moves, SHOOT leaves the menu, and the Driver Station line shows. When on: after START only; fast (about 120 deg/s) to within 20 deg of the stop when the last angle is trusted, then about 20 deg/s with capped power; slow all the way with no known angle; stall = under 30 counts in 0.15 s after 0.2 s of motion; accept within -200 +/-10 deg; timeout from `TimingModel` (about 4 s worst with a known angle, about 20 s with none, each plus 1 s); never during G403; only with the shot path clear | All |
+| `TurretRehomeTest` (from `TurretHomingTest`; decision A5, 2026-12-12) | Always on after START, never in INIT. **Waits** while a volley runs or a shot is pending (`FireMachine` not IDLE, the gate crank not closed, a ball between S2 and the wheels, a feed granted), while the shovel is out or the lift is outside the full-sweep band, and in G403 or after 0:00; nothing turns the turret while it waits. **Seeks** the -200 deg stop (never +200) with the power at most `REHOME_POWER_MAX` 0.2: fast (about 120 deg/s) to within 20 deg of the stop when the last angle is trusted to +/-10 deg, then about 20 deg/s; slow all the way with no known angle. **Detects** the stop: under 30 counts in 0.15 s with power applied, after 0.2 s of motion, held 0.15 s; a stall more than 15 deg from the predicted stop gives `REHOME_SUSPECT` and one retry. **Sets** the offset from -200.0 deg (plus the measured press-in), clears the turret's `FAULT_RANGE`, presses no longer than the debounce plus one loop, and **backs off** to -185 deg. **Verifies**: a tag yaw residual over 3 deg within 5 s gives `REHOME_MISMATCH` and one more try; 2 failed tries give `REHOME_FAULT` (INVALID for the OpMode, Driver Station line). Shots refused (`ZERO_INVALID`) and the LED orange slow from INVALID until RESUME; a G403 or G404 stop or a CH reset mid-seek returns it to WAIT_SAFE; timeout per try from `TimingModel` (about 5 s worst with a known angle, about 21 s with none) plus 1 s | All |
+| `JamRedundancyTest` (decision J1, 2026-12-12; `ARCHITECTURE.md` 7.2) | For each EH motor, on scripted inputs: encoder slow and the over-current bit set for 0.25 s = JAM that loop (reverse burst at most `UNJAM_MAX_POWER` 0.5, fault after 3); encoder slow with the bit armed and clear = SUSPECT_ENC, logged, handled as a JAM at 0.75 s; encoder slow with the bit not armed (command too low to trip it) = JAM by the encoder at 0.25 s, logged `JAM_ENC_LOW_POWER`, no disagreement; the bit set with the motor at speed = SUSPECT_CUR, no reverse, `OVERLOAD` power cap at 1.0 s; the bit ignored for 0.3 s after a command step and during flywheel spin-up; 3 one-source episodes in an OpMode raise `JAM_SENSOR_DISAGREE` naming the motor and source; a bit set for 1 s at command 0 gives `OVERCURRENT_STUCK` and the encoder alone after it; no decision while the EH is quarantined; zero allocation per loop | All cases; hard |
 | `DegradedModesTest` | For each of the 16 IOs missing or faulted: the allowed goals match ARCH 7.2; 1,000 loops with no exception | All 16 |
 | `WaitsHaveTimeoutsTest` | Every state that waits names a timeout constant (a table scan) | All states |
 | `InitNoMotionTest` | Over a whole INIT in the sim, steps 9 to 13 send only zero drive power, the LED, and slow writes | Zero other writes |
@@ -595,6 +599,7 @@ Equations used by the known-answer tests (SI units, field frame, z up):
 | `DockControllerTest` | Last 80 mm at 0.2 to 0.25 m/s; lateral +/-10 mm; yaw +/-2 deg; depth from the frame stop and `wallFront` | 100 seeded sim docks all inside the window [est] |
 | `PedroBridgeTest` | Single drive owner; sticks-only fallback after a Pedro exception; the Kinetic Pedro adapter at about 10 Hz and never in competition mode | All |
 | `FollowerSyncTest` (house style) | Pedro constants and `kinetic.project.json` agree with `QbConfig` geometry | Equal |
+| `DriveNanGuardTest` (2026-12-14, `LOCALIZATION.md` 6.6.3) | A NaN or infinite power from the Pedro shim or any assist is written as 0 with one `DRIVE_NAN` line; Pedro's `CachedMotor` would otherwise keep the last power | Exact |
 
 ### 4.12 `auto/plan`
 
@@ -605,7 +610,10 @@ Equations used by the known-answer tests (SI units, field frame, z up):
 | `HorizonSearchLegalEndTest` | Every returned plan can reach LEAVE and PARK by 30 s with the park margin; G402, G407, G408, G410 hard | 10,000 seeded world states |
 | `PlannerFallbackTest` | No fresh plan 150 ms after a task ends, or a thrown job: score what is held then park, or the Mode 2 next step; the decision is a function of logged inputs | Same decision in replay |
 | `StaleResultTest` | A result older than the newest request of its kind, or whose **predicted end pose** (the pose it was planned from) is more than `STALE_POSE_IN` 4 in from the live pose when used, is dropped | Both |
-| `TimingModelTest` | Leg times plus spin-up, about 0.35 s per ball at the gate, about 3.1 s per FLOWER; turret repair 0 s, re-home from a known angle (fast then slow) and with none (20 s) | Known answers |
+| `TimingModelTest` | Leg times plus spin-up, about 0.35 s per ball at the gate, about 3.1 s per FLOWER; turret repair 0 s, re-home from a known angle (fast then slow, detect, back off: about 5 s from +190 deg) and with none (about 21 s) | Known answers |
+| `FlowerFlagsTest` (the user's decisions of 2026-12-12) | `FLOWER_PULL_ENABLED` and `FLOWER_LOB_ENABLED` default true; with the shovel bench gate or the lob bench gate not recorded in `measured.json`, FLOWER_PULL or FLOWER_NECTAR stays off the menu with a named reason, and the Mode 2 FLOWER tails are marked off; the last-60 s pull ban holds (`ENDGAME_PULL_OK` false) | All cases |
+| `EndgameFlowerGoldenTest` (decision DEC-12, risk-aware; the endgame FLOWER planner, kept off the public repo) | A fixed sample of the planner's scenario rows (load, FLOWER states, near class, start, time left, threat, switch level) gives the expected plan from `EndgameAdvisor` | Exact plan per row |
+| `EndgameFlowerInvariantTest` (the endgame FLOWER planner) | The reference model's invariants as property tests over seeded scenarios: never more than 4 controlled; no FLOWER entry before the unlock by the later anchor; the last lob by its deadline; no lob near a HIVE; PARK inside the budget whenever reachable; strict room for every entry; no lob into an UNKNOWN or FULL FLOWER; switch compliance; an opponent NECTAR never launched | Zero violations |
 | `PartnerModelTest` | INIT answers; presets P0 to P5; the timing data of generic routes M2-30 and M2-31 (`partnerTipS`, lanes, `partnerParkSpot`, `partnerParkByS`, `noEighthBallBeforeS`): the ball that would make the 8th is never fired before `noEighthBallBeforeS`, our PARK waits for `partnerParkByS`; no team name in any preset | Loaded; both rules |
 | `LegTableTest` | `legs.bin` hash checked at INIT; a mismatch is a WARNING and Mode 2 still runs | Both |
 | `StuckRatioTest` (championship P1, priority A) | Beside the absolute stall rule, a ratio block test: `v_meas / v_plan <= 0.45` for 0.15 s while `v_plan >= 8 in/s`, mid-leg only, ends the leg as stuck; no trip at a leg's start or end | Scripted cases |
@@ -642,7 +650,8 @@ Equations used by the known-answer tests (SI units, field frame, z up):
 | `ModePickerTest` (from `ModeSelectorTest`) | A 1 s hold in INIT picks the mode [VERIFY with the user]; shown on the Driver Station and the LED | Exact |
 | `AutoScoreTest` | In AUTO_SCORE the robot fires only when `FireGate` passes; the hold-fire button (LS press or D-pad left [VERIFY with the user]) vetoes; FLOWER, park, and eject holds also veto | All |
 | `AimAssistTest` | Fires only while RT is held and the hard gates pass | All |
-| `AssistsTest` | RT lane, LT FLOWER, D-pad park, with stick takeover | All |
+| `AssistsTest` | RT lane, LT FLOWER, D-pad park, with stick takeover (except the forced park) | All |
+| `ForcedParkTest` (decision U2, 2026-12-12; `AUTO-PLANNER.md` 12.3 and 21) | Endgame cue at 1:00 by the earlier clock anchor; `forcedStart` and `cueStart` against hand values (lift up or down, shovel out, a FLOWER pull mid-drain); the PARK NOW cue 3 s before; the takeover on the right loop; the sticks, RT, LT, D-pad down, and picker presses ignored after it, while the rule stops, jam holds, reverse buttons, and HOLD FIRE still act; lift down and shovel stowed before the drive; the spot pick (picker target, partner spot skipped, occupied and ball-covered spots skipped, `ParkSpotSearch` last); RETARGET on a blocked spot; no push on a robot over `PARK_PUSH_MAX_S`; trust LOST, `DISABLE_FORCED_PARK`, and the gamepad 2 View cancel give the cue only; intake off at 0:00.6, every output 0 at 0:00.3, at rest by 0:00 | All; hard |
 
 ### 4.16 `telemetry`
 
@@ -934,8 +943,8 @@ Rules from the simulator research (`SIMULATORS.md` 11.1 and 11.3):
 | S2 break-beam | Blocked while a ball center is within one radius of the beam height | In the bulk read | Edge time exact to the physics step | None needed |
 | S3 laser | Ray to the left-pocket ball or wall | Analog | As wall lasers | FL-08 |
 | Intake | A ball whose center enters the capture zone with the visor open and relative speed under 1.5 m/s [est] is captured with probability 0.9 [est] | Roller 2.89 m/s surface | Per-ball draw | Intake bench test (M9) |
-| Shovel | Servo pose with feedback; drain: after tilt 6.7 deg or more [est], balls roll out one every 0.35 s [est] | Tilt about 10 deg (4 to 16) | Drain time +/-20% [est] | Shovel field test (M9) |
-| Wall rays | Cone cast: 9 rays across +/-12.5 deg horizontally times 3 rows vertically from the lens; nearest hit among the perimeter glass (inner face at +/-1,795.12 mm from the field center, z 2.3 to 278.5 mm), the top rail (inner face at +/-1,792.86 mm, z 266 to 296 mm), HIVE feet and legs, FLOWER base plates and pipes, robots (boxes), and balls (spheres); all measured dimensions | Lens positions from `QbConfig` (front and sides z 256 mm, rear z 153.5 mm) | Bias per sensor N(0, 5 mm); noise sigma = 3 mm + 1% of range; dropout 0.5% of samples; new value every 20 ms (goBILDA) and 33 ms (REV 2m) [est, VERIFY] | FL-08 |
+| Shovel | Pose with feedback; drain down the shovel to the roller [WAIT SHOVEL-SPEC-v2] (v1 placeholder: balls roll out one every 0.35 s [est] once drained) | v2 poses [WAIT SHOVEL-SPEC-v2] | Drain time +/-20% [est] | Shovel field test (M9) |
+| Wall rays | Cone cast: 9 rays across +/-12.5 deg horizontally times 3 rows vertically from the lens; nearest hit among the perimeter wall panel (inner face at +/-S/2 from the field center, up to `field.wallTop`), the bottom rail face (`field.railInset` nearer), HIVE feet and legs, FLOWER base plates and pipes, robots (boxes), and balls (spheres); `FieldConfig` values, [MEASURE] defaults until FL-04 | Lens positions from `QbConfig` (front and sides z 256 mm, rear z 153.5 mm) | Bias per sensor N(0, 5 mm); noise sigma = 3 mm + 1% of range; dropout 0.5% of samples; new value every 20 ms (goBILDA) and 33 ms (REV 2m) [est, VERIFY] | FL-08 |
 | Limelight | **Outputs what a 3A outputs** (`SIMULATORS.md` 11.5 item 2): per-tag corners, `tx`, `ty`, the capture and targeting latencies (`cl`, `tl`), and a frame key, on a modeled poll thread, so Queen Bee's own `TagSolver` does the work (the sim never reuses Queen Bee's solver). Corners are projected through a pinhole camera at the capture-time camera pose (robot + turret angle + lift height from history + lens offset 95.0 mm, config), 36 deg pitch, portrait; a tag is dropped when occluded (ray cast against the HIVE, robots, and balls), edge-on beyond 65 deg [est], too small beyond 3.5 m [est], or partly out of frame; tag poses per tilt state from `TagMap`, moving during a tip | 640 x 480, field of view about 54.5 x 42 deg (portrait swaps them) [VERIFY from Limelight's docs]; frame rate 50 fps [est] | Corner noise sigma 0.5 px [est], scaled so the solved position noise is about 5 mm + 0.6% x (range in m)^2 [est]; motion blur smears corners and rolling shutter skews them when the camera turns; capture-to-result latency N(25 ms, 5 ms) [est]; frame drop 2% [est]; detection lost when the camera turns faster than 180 deg/s [est] | FL-09, FL-10; calibrated once from a still robot log (6.13) |
 | Webcam | Ball detections in the intake view (later milestone) | Pose from `QbConfig` (CHANGING) | Miss 5%, false 1% [est] | Later |
 | Battery | `V = V_oc - I R`; `V_oc` falls through the match; `I` from every motor model | R 0.045 ohm total [est]; `V_oc` 13.0 V falling to 12.3 V over a match [est] | Start `V_oc` uniform 12.6 to 13.3 V [est] | Queen Bee logs (M9) |
@@ -943,9 +952,10 @@ Rules from the simulator research (`SIMULATORS.md` 11.1 and 11.3):
 | Collisions | Robot footprint (stowed 452 x 452 mm; shovel reach from `QbConfig`) against walls, HIVE frame, FLOWER base plates (rigid), and robots (soft penalty spring) | Contact friction 0.3 [est] | None | FL-07 |
 
 Two numbers in the wall-ray row matter for the wall sensors [calc]: a lens at z 256 mm with a 12.5 deg half cone
-reaches the top rail (z 266 mm) at about 45 mm out (10 / tan 12.5 deg), and the rail face is 2.26 mm nearer than the
-glass. So most front and side readings see the rail edge as well as the glass; FL-08 measures what the sensors really
-report, and the plant follows the measurement.
+reaches the top rail at (rail bottom - 256 mm) / tan 12.5 deg out, and passes over the wall top at (wall top - 256 mm)
+/ tan 12.5 deg (about 220 mm at the 12 in planning value, unverified until FL-04); the rail face is `field.railInset` nearer than the panel.
+The manual gives none of these heights, so FL-04 measures them and FL-08 measures what the sensors really report; the
+plant follows the measurements.
 
 ### 6.4 Ball flight and the "true" world
 
@@ -954,8 +964,8 @@ report, and the plant follows the measurement.
 
 | True value | Draw per seed | Why |
 |---|---|---|
-| Cd | Uniform 0.40 to 0.60 (solver default 0.50) | The biggest model unknown after exit speed (`notes-practice-shooting.md` 3.2) |
-| CL | Uniform -0.05 to +0.10 | Sign unknown for these Reynolds numbers (3.3 there) |
+| Cd | Uniform 0.40 to 0.60 (solver default 0.50) | The biggest model unknown after exit speed (`SHOT-PHYSICS.md` 4.3) |
+| CL | Uniform -0.05 to +0.10 | Sign unknown for these Reynolds numbers (`SHOT-PHYSICS.md` 4.4) |
 | Launch efficiency per piece | Solver value x (1 + uniform -3% to +3%) | Per-piece efficiency differs 3 to 5% (4.2 there) |
 | Efficiency drift | -1% per 20 shots [est] (wheel heating and wear) | Tests the trim layer and its logging |
 | Ball mass, diameter | Per ball: mass +/-4%, diameter +/-1.5 mm [est until the team's measurements] | The manual says sizes vary |
@@ -967,29 +977,28 @@ report, and the plant follows the measurement.
   trims behave when the model is wrong.
 - **Scoring a shot:** the ball scores when its center crosses the up CELL's opening plane inside the opening (14 in
   tall at the peak, 20 in wide, `SHOT-PHYSICS.md` 7.1; about 7.6 in at the sides [VERIFY]: that side height comes from a
-  third-party sim, and `FIELD-OFFICIAL.md` 3 gives the CELL baskets' bounding boxes but no opening size) moving
+  third-party sim, and the manual gives only the 20 x 14 in opening) moving
   inward. Within
   one ball radius of an edge it is a rim hit: in or out with probability 0.5 [est, FL-12]. A ball that misses falls,
   bounces (coefficient from FL-12), and rolls (deceleration from FL-12) as a floor ball again.
 
 ### 6.5 Game model and referee
 
-- **Field:** measured dimensions only (`FieldGeometry`, ARCH 21): 141.348 in inside the glass, HIVE frame and axes,
-  CELL aim points, tag rows, FLOWERs (case A of `FLOWER-OFFICIAL.md` 2, as in the CAD: base plate top 8.993 mm,
-  middle ring rib underside 99.163 mm, center bore d 77.5 mm), GARDENs, LOADING ZONEs. A **case B variant** (the base
-  plate's feet on the tile top, not 1.881 mm inside it: plate top about 10.87 mm and every FLOWER height +1.881 mm,
-  `FLOWER-OFFICIAL.md` 2 "Base-plate feet") runs in the PR set as well until FL-04 says which case a real field is.
+- **Field:** `FieldConfig` values only (`FieldGeometry`, ARCH 21; game-manual values and [MEASURE] defaults): field
+  size S inside the walls, HIVE frame and axes, CELL aim points, tag rows, FLOWERs (lower ring top 0.4 in and middle
+  ring underside 3.55 in from the tile, 9.7), GARDENs, LOADING ZONEs. A **[MEASURE] variant** moves each unmeasured key by the
+  manual's +/-1 in drawing tolerance (9.1) and runs in the PR set as well until FL-04 measures them.
   An **"as-built" variant** uses the team's FL-04 measurements of its own practice field, because real fields vary
   (the manual allows +/-1 in), so the code is tested on all of them.
 - **Balls:** start positions from the manual (pre-loads, GARDEN, FLOWER stacks, staged NECTAR); human-player NECTAR into
   the LOADING ZONE at a scripted rate, all remaining NECTAR allowed from 1:00 (G426.B).
-- **HIVE:** the tip model of `notes-rules.md` 5 (8 POLLEN-equivalents, NECTAR 5/3; the starting up CELL tips on the 3rd
+- **HIVE:** the tip model of `AUTO-PLANNER.md` 4.2 (8 POLLEN-equivalents, NECTAR 5/3; the starting up CELL tips on the 3rd
   POLLEN) with a "tossed vs placed" margin of one ball, a swing of 0.6 s and a settle of 1.5 s [est, FL-11], the down
   CELL dumping into the spill zone (about 40 in reach, 1.0 s fall window [est, FL-11]); the tags move with the CELLs.
-- **Referee:** Table 10-2 scoring (the same values as `ScoreModelTest` in 4.9), assessed at the times in `notes-rules.md` 1
+- **Referee:** Table 10-2 scoring (the same values as `ScoreModelTest` in 4.9), assessed at the manual's times
   (LEAVE and AUTO PARK at 30 s; CELL contents, GARDEN, and TeleOp PARK at rest after 0:00; TIPs all match; FLOWERs
   throughout and at the end). Fouls flagged with the time and the rule: G402 (the true footprint polygon crosses
-  x 70.674 in AUTO, checked every physics step), G403 (any powered motion in the transition), G404 (motion after
+  x = S/2 in AUTO, checked every physics step), G403 (any powered motion in the transition), G404 (motion after
   0:00), G405, G407 (more than 4 controlled, including a lifted FLOWER stack), G408, G409, G410, G417, G418. The
   referee also writes a per-match report: score by item, fouls, shots (fired, scored, refused by reason), cycles, and
   time by goal.
@@ -1025,6 +1034,14 @@ and nothing crashes.
 | Pinpoint slip | A 20 to 60 mm and 2 to 5 deg step in the odometry | Error back under 1 in within 3 s when tags or walls are in view [est] |
 | Pinpoint missing at INIT | Device absent | FATAL: drive-only safe mode; AUTO runs a timed LEAVE only if the user decides so [VERIFY with the user]. The only FATAL Pinpoint case |
 | Pinpoint runtime loss with return | Not READY (and frozen values) for 0.3, 1, and 5 s, then READY again, possibly with a reset pose | 0.3 s: coast, no mode change. 1 s and 5 s: trust LOST, paths stop, camera-relative and preset shots allowed, mechanisms keep running; on return re-seed (offset absorbs the reset, `est.reset`, first lock); never FATAL |
+| Gyro zeroed while the robot moves (auto-spin C1) | The robot turned at 5, 20, and 180 deg/s across the INIT confirm and for 1.5 s after it; and once carried with the pods still while the IMU turns | `GyroGuard` waits, zeros once still, the drift check passes; no AUTO arms on a moving zero; no turn in place in any seed (6.14) |
+| PLAY during a gyro zero | START lands inside the 0.25 s CALIBRATING window | START waits for a clean READY reading (zero drive power), then runs; or `START_POSE_NOT_SEEN` and a hold after 0.5 s |
+| Pinpoint restart in INIT (auto-spin C2) | Not READY for 0.3 s after the confirm, settings back to defaults, a power-up zero while the robot is handled | `PINPOINT_RESTARTED`, settings written again, a new zero once still; the route drives straight |
+| Pinpoint restart mid-AUTO | 12 to 40 loops not READY, then READY with a reset pose and a power-up zero taken while moving (bias 5 to 60 deg/s) | `PINPOINT_LOST`, then re-seed with the heading SUSPECT; the seed check or the gate holds unless the healthy IMU or a tag confirms the heading; never a turn in place |
+| Scattered bad reads (auto-spin C3) | Every 2nd or 3rd read fails: (0, 0, 0) NOT_READY (firmware 3, no CRC), `FAULT_BAD_READ` (CRC on), or the old pose (firmware 1 and 2) | No refused reading reaches Pedro; `ODOM_UNRELIABLE` stops the path at 6 of 20; never a turn toward heading 0 |
+| Slow gyro drift (a small bad zero) | A Pinpoint heading drift of 1, 2, and 5 deg/s from START | The seed check trips before the drift reaches 10 deg plus the IMU error band; the robot holds (decision 38 default) |
+| Hub IMU frozen or reset (ESD) | IMU yaw frozen, identity quaternion, or 0 for 2 s at INIT and mid-AUTO | Cross-check off, no false `HEADING_DISAGREE`, IMU never followed, re-init every 2 s; `GyroGuard` falls back to pods only and says so |
+| NaN drive power | One NaN from the Pedro shim mid-path | Written as 0, `DRIVE_NAN`; the robot does not keep its last turn |
 | Control Hub reset or brownout | At START and mid-match: CH outputs dropped for 50 to 300 ms, the turret raw count and the Pinpoint both jump to 0 | `CH_RESET`: every CH output re-sent, modes and PWM enables re-queued, I2C devices re-initialized one per loop; turret arithmetic repair; Pinpoint re-seed; staggered enables at START |
 | S2 stuck clear | Beam never breaks | `S2_FAULT` after 2 missed edges; count from S1 passes and wheel dips; intake stops at 3; FLOWER picks refused; no G407 violation in any seed |
 | S2 stuck blocked | Beam always broken | `S2_FAULT` after 3 s with the gate turning; same fallback |
@@ -1032,14 +1049,18 @@ and nothing crashes.
 | Hand-off delay over 30 s | AUTO to TeleOp transition of 35 s | Turret zero kept (no time expiry while the raw count is continuous); pose re-seeded at TeleOp INIT |
 | Turret relaxed 2 deg | Turret moved 2 deg (backlash or cable wrap) between AUTO stop and TeleOp INIT, raw count continuous | Turret zero stays VALID; no re-home; shots allowed |
 | Missed pickup | Capture probability 0 for one ball | Re-plan; no stall |
-| Jam (intake, indexer, lift, flywheel) | Plant speed held at 10% of command for 1 to 3 s | Reverse burst, retry, fault after 3 tries |
+| Jam (intake, indexer, lift, flywheel) | Plant speed held at 10% of command for 1 to 3 s; the plant current rises and sets the over-current bit through `PowerModel` | Both sources agree: JAM in 0.25 s; reverse burst, retry, fault after 3 tries |
+| Jam with a high alert level (decision J1) | As above with the alert level set above the stall current | SUSPECT_ENC, then JAM at 0.75 s (`JAM_ONE_SOURCE enc`); disagreement count +1 |
+| Encoder dead on one EH motor | Encoder reads 0 while the plant turns normally | SUSPECT_ENC, then `ENCODER_SUSPECT` after the reverse burst; `JAM_SENSOR_DISAGREE` after 3 episodes; no G405 ejection |
+| Over-current bit stuck | Bit set with the motor at 0 | `OVERCURRENT_STUCK` after 1 s; the encoder alone decides after it |
+| Forced park blocked (decision U2) | At the takeover: `PartnerBot` parked on the chosen spot; once, a defender pins Queen Bee for 2 s on the way | RETARGET to the next free spot; never a push on a robot over 1.0 s; at rest by 0:00 in every seed; parked in at least 95% of seeds [est] |
 | Stuck gate | Crank rate 0 | Timeout, recovery steps in order, `GATE_FAULT`; no feeding |
 | Gate out of phase | Crank phase 90 to 270 deg off at START | Long first timeout; S2 sets the phase; at most 1 ball lost |
 | Low battery | `V_oc` 11.0 falling to 10.3 V | `LOW_BATTERY` alert under 11.5 V; shots refused under 10.5 V |
 | Loop overrun | One 45 to 80 ms loop | `LOOP_OVERRUN` alert; transaction list logged; the next shot refused |
 | Expansion Hub lost | EH bulk read throws, times out, or freezes, for 0.5, 2, and 5 s | `EH_LOST` holds; EH quarantine (no EH call except one probe every 0.5 s); the probe-loop rule (ARCH 7.2, the same in D4): every loop except the probe loops (cause `EH_PROBE`, at most 2 per second, each at most 40 ms + `EH_PROBE_MAX_MS`) stays under 40 ms, and a probe over `EH_PROBE_MAX_MS` stops probing for the rest of the OpMode (`EH_LOST_FINAL`); no action on zeroed encoders; drive and turret keep working; on return every EH output is re-sent the next loop and modes are re-queued; flywheel resumes and the lift re-zeros |
-| Turret encoder reset | Raw count set to 0, robot still; and while turning | Still: arithmetic repair, zero stays VALID, `ZERO_REPAIRED`. Turning: INVALID, amber LED, no turret shots; re-home after START only if decision 5 turns it on; no false alarm while turning through raw 0 |
-| Turret static lost | TeleOp INIT without a hand-off | INVALID at INIT; nothing moves in INIT |
+| Turret encoder reset | Raw count set to 0, robot still; and while turning | Still: arithmetic repair, zero stays VALID, `ZERO_REPAIRED`. Turning: INVALID, amber LED, no turret shots; the re-home runs after START once nothing is firing (decision A5) and the zero is VALID again within the `TimingModel` time; no false alarm while turning through raw 0 |
+| Turret static lost | TeleOp INIT without a hand-off | INVALID at INIT; nothing moves in INIT; after START the re-home runs on the -200 deg stop once nothing is firing (decision A5), shots refused until it ends |
 | Lift zero lost | EH reset | ZERO_UNKNOWN, REZERO after START |
 | Exception in a loop phase | A fake throws in each of the 17 steps in turn | Only that subsystem goes safe; a drive or Pedro throw gives sticks-only |
 | Worker late or throwing | Plan delay 0.2 to 2 s; a thrown job | Fallback within 150 ms of the task end; replay gives the same decision |
@@ -1059,6 +1080,7 @@ and nothing crashes.
 | Mode 2 AUTO | `auto-m2-<route>-<alliance>-<start>` | Every ported route |
 | Mode 1 AUTO | `auto-m1-<start>-<partner>` | Start spots R1 to R4 (draft), partner presets |
 | TeleOp | `teleop-autoscore-solo`, `teleop-autoscore-defended`, `teleop-aimassist`, `teleop-manual` | `SimDriver` policies |
+| Endgame park (decision U2) | `teleop-endgame-park-<from>` | The forced park from far spots, with a partner on the chosen spot, a defender, and a FLOWER pull mid-drain at the takeover; `SimDriver` keeps pushing the sticks to prove the override |
 | Full match | `match-<mode>-<start>-<partner>` | INIT to end |
 | Faults | `fault-<name>` | Section 6.7 |
 | Solver | `shots-still-grid`, `shots-moving-grid`, `shots-mismatch` | Shot acceptance (6.10) |
@@ -1089,8 +1111,8 @@ with 1 seed, and the fault matrix with 1 seed each: about 100 matches [est], abo
   `AScope/Robot` and `AScope/Truth` as `struct:Pose2d` and the shot arcs as `struct:Pose3d[]`, with their schemas.
   Robot logs do not carry them (log size); `LogTools ascope` adds them to a copy on the laptop.
 - **Run summary line** (`SIMULATORS.md` 11.1 item 7), first line of `score.md` and a header entry in the WPILOG: code
-  version, sim version, config hash, Kinetic pin, seed, field model version (official or the FL-04 as-built
-  variant), timing mode (6.2), score breakdown, and a (wall s, match s) pair every 10 s. `SimRegressionTest` and
+  version, sim version, config hash, Kinetic pin, seed, field model version (manual defaults, the [MEASURE] variant, or the FL-04
+  as-built variant), timing mode (6.2), score breakdown, and a (wall s, match s) pair every 10 s. `SimRegressionTest` and
   `monteCarlo` refuse to compare runs whose summary lines do not match on every field but the seed.
 - **AUTO timeline** (`SIMULATORS.md` 11.1 item 9): every AUTO step writes `Sim/Auto/Timeline` (step name, planned
   start, real start, end, how it ended), and the run summary lists the steps with their times. A step that ends early
@@ -1126,6 +1148,7 @@ Hard gates fail the build; bands compare with the committed baseline (`test/reso
 | Moving shots at the starting caps 0.5 m/s and 60 deg/s (`shots-moving-grid`) | PR set | 80% or more score [est] |
 | Mismatch world (`shots-mismatch`) | Nightly | Report: hit rate, refusal mix, trim drift (no gate) |
 | Mode 2 routes | PR set (1 seed), nightly (100 seeds) | LEAVE 100%; PARK 98% or more [est] |
+| TeleOp PARK with the forced park (decision U2) | PR set and nightly, every `teleop-*` and `match-*` seed | At rest at 0:00 in 100% (G404); parked in 99% or more [est] |
 | Ball typing (S1 integration plant, typing recovery on) | PR set | Balls still UNKNOWN at the gate: 2% or fewer [est, TUNE after the S1 bench test]; no UNKNOWN ball fired unless both piece checks passed |
 | Turret tracking on the moving-shot ladder | PR set (`TurretTrackingSimTest`) | Within 1.0 deg at every ladder level |
 | Score band | PR set, 20 seeds per mode | Mean at least baseline - 10%; worst seed at least baseline worst - 15 points [est] |
@@ -1219,6 +1242,32 @@ the HIVE, and FLOWERs block (6.3). `FusionTruthScoreTest` (4.7) scores against t
 Over every scenario together (the bands of `LOCALIZATION.md` 18.2): NEES mean (3 dof, against truth) 2 to 4; NIS mean
 per source 0.5 to 2; accepted-but-bad tag frames (error over 3 sigma) under 1%.
 
+### 6.14 Auto-spin race scenarios (`AutoSpinSimTest`, 2026-12-14, M3; hard)
+
+Source: `research/auto-spin/AUTO-SPIN.md` (Queen Bee project folder): the 38063 StarterBot's AUTO sometimes turns in
+place, most likely from a Pinpoint gyro zero taken while the robot moved. These runs reproduce each race in the sim
+with the gyro-zero plant model of `LOCALIZATION.md` 18.2 (a 0.25 s zero whose bias is the mean true turn rate during
+it; a power-up zero on every restart; failed reads per firmware and CRC state). 50 seeds each; the offset of the
+handling inside the first 1.5 s after the INIT confirm is random per seed.
+
+| Scenario | Injected | Pass |
+|---|---|---|
+| R1 Hands on at the confirm | Turning 5 to 180 deg/s, stopping at a random time 0 to 1.5 s after the confirm | Zero taken only after 1 s still; drift under 0.3 deg/s; AUTO arms; route within its normal error bands |
+| R2 Bumped after the zero | A 10 deg nudge 3 s after the zero | Re-zero once still; `T` absorbs it (fused pose unchanged); `PLACED` fails only if the pods moved over 3 in or 5 deg |
+| R3 Carried in the air | Pods still, IMU turning 20 deg/s, then set down | No zero while carried (the IMU leg); with the IMU disabled, the drift check after set-down re-zeros |
+| R4 Guard bypassed (control run) | R1 with `GyroGuard` forced off in a test build | The spin appears (true turn rate follows the injected bias): proves the scenario is real |
+| R5 PLAY during a zero | START inside CALIBRATING | START waits; the first path starts within 0.5 s or the robot holds |
+| R6 Restart in INIT | 2 s unplug while handled; settings to defaults (and a settings-kept variant) | Settings re-written; new zero once still; straight route stays straight |
+| R7 Restart mid-AUTO | As the 6.7 row | Hold or IMU- or tag-confirmed heading; no turn in place |
+| R8 Scattered bad reads | As the 6.7 row, at fault rates 1 in 10, 1 in 3, and 1 in 2 | 1 in 10 runs the route; 1 in 3 and 1 in 2 stop with `ODOM_UNRELIABLE` |
+| R9 Slow drift | 1 to 5 deg/s from START | Seed check trips; hold |
+| R10 IMU ESD during R1 | IMU frozen for the whole INIT | Pods-only guard; the INIT line says so; no false disagreement |
+
+**Pass for the set:** no turn in place in any seed (true yaw rate over 90 deg/s for over 1 s while the true translation
+is under 0.1 m/s and the plan asks for under 15 deg/s of turn); every run ends driving its route or holding with zero
+drive power and the expected named reason; one golden log per scenario replays bit for bit (`ReplayParityTest`).
+R1, R5, and R8 are in the pull-request set (6.8); the rest run nightly.
+
 ## 7. The Kinetic 3D shot view
 
 ### 7.1 Tags
@@ -1260,9 +1309,13 @@ form and `LogTools ascope` adds it to a copy of a robot log (6.9). Kinetic's 3D 
   and `Visor/Measured` (degrees and inches, the `<name>/Measured` topics of each `KineticMechanismControl`; ARCH 14,
   `KINETIC-PLAN.md` 21), and POIs: `shooterExit`, `limelight`, `wallFront`, `wallLeft`, `wallRight`, `wallRear`, `intakeMouth`,
   `pinpoint`.
-- Whether the model file (GLB) is committed is the user's call [VERIFY with the user]: the repo is private now but may
-  go public, and the robot CAD is team-owned (only the field CAD is barred from both repos, `INTEGRATION.md` 7). The
-  guard (10.2) allows only its one named path.
+- **The model file (GLB) is committed, and so published in the public repo, only once the CAD is approved and the
+  design is frozen** (decision R1, the user, 2026-12-12: "only once approved and design is frozen"). Until then the
+  GLB stays on the laptop, git-ignored, and the app imports it locally, so KB-13 and KB-59 can still run; only the
+  POI file `robot3d.json` (numbers from `emit.py`) is committed. The gate is `data/decisions.json`: `cad_approved`
+  true with the final stage named and `design_frozen` true, both set only by the user (`CONFIG-GEN.md` 6.3). The robot
+  CAD is team-owned (only the field CAD is barred from both repos, `INTEGRATION.md` 7). The guard (10.2) allows only
+  its one named path, and only behind that gate.
 - KB-13 (POIs from `robot3d.json` against the 3D Field page) and KB-59 (the app's estimated arc against real shots)
   are the beta tests of this section (9.1); KB-59 also compares the app's arc with Queen Bee's `Shot/Arc3d`.
 
@@ -1361,7 +1414,7 @@ Shape of `data/fieldlab.json` (keys only; numbers come from the runs):
                    "batteryRead": {} },
   "loopPeriodMs": { "quiet": {}, "busy": {}, "spikes": {} },
   "cpuFactor":   { "K1_rk4": 0, "K2_filter": 0, "K3_lookup": 0, "K4_median": 0, "K5_search": 0, "K6_build": 0 },
-  "fieldCheck":  { "insideGlassMm": {}, "wallTopMm": {}, "hive": {}, "flowers": {}, "tapes": {} },
+  "fieldCheck":  { "insideWallMm": {}, "wallTopMm": {}, "hive": {}, "flowers": {}, "tapes": {} },
   "pinpoint":    { "scaleErrPct": {}, "headingDriftDegPerMin": {}, "noiseMmPerM": {} },
   "drive":       { "tileTractionMu": {}, "modelFitR2": {} },
   "impact":      { "wall": {}, "flowerBase": {} },
@@ -1389,7 +1442,7 @@ the Driver Hub in hand as the reachable stop.
 
 | Card | Start kind |
 |---|---|
-| FL-01, FL-03, FL-14, FL-15 | Read (FL-01's cable and I2C pulls are steps the person does with outputs at zero) |
+| FL-01, FL-03, FL-14, FL-15, FL-16 | Read (FL-01's and FL-16's cable and I2C pulls are steps the person does with outputs at zero; FL-16's hand turn is a Hand step on blocks) |
 | FL-02 | Stand-back (on blocks) |
 | FL-04, FL-11, FL-12 | No robot code (tape, video, or hand steps) |
 | FL-05 | Hand (pushes and hand drives), then Stand-back for the still drift run |
@@ -1445,26 +1498,24 @@ the Driver Hub in hand as the reachable stop.
 
 **FL-04 Field geometry check** (no robot motion; tape measure, a laser distance meter, a level). *Robot-agnostic:*
 it measures the field.
-- Measure on the team's practice field and compare with the official measured numbers: inside size glass to glass
-  (3,590.24 mm; drawing numbers carry +/-1 in, manual 9.1, unchanged in TU13), wall top height (**295.76 mm,
-  11.644 in**, the top rail's top, `FIELD-OFFICIAL.md` 3; the 290.5 mm in `notes-rules.md` is the FLOWER bracket's
-  outer lip bottom, not the wall, `FIELD-OFFICIAL.md` 7 item 2), glass (z 2.29 to 278.51 mm) and top-rail (z 266.04 to
-  295.76 mm, face 2.26 mm proud of the glass) heights, tile seams (23.5 in pitch), HIVE frame position and pivot height
-  (1,116.32 mm), up CELL lip height (53.5 +/- 0.5 in), tag row heights (up about 49.785 in, down about 35.520 in, the tag
-  centers of `LOCALIZATION.md` 3.2) and the tag order inside each plate (IDs by CELL: red rear 30 to 33, red audience
-  34 to 37, blue audience 38 to 41, blue rear 42 to 45; the order within a plate is not in the CAD,
-  `FIELD-OFFICIAL.md` 3 and 8), FLOWER axis positions, base plate top (8.993 mm) and whether the base plate's feet
-  rest on the tile (`FLOWER-OFFICIAL.md` 1.1, 2 "Base-plate feet": the CAD sinks the feet 1.881 mm into the tile, so
-  feet on the tile give a plate top of about 10.87 mm and raise every FLOWER height by 1.881 mm; the -5.056 mm rivnut
-  boss sits in its hole), the base plate's center bore (d 77.5 mm in the CAD, 70.9 mm in the old model) and the
-  screw, if any, in the counterbore 54.23 mm from the axis (`FLOWER-OFFICIAL.md` 6 item 2), middle
-  ring rib underside (99.163 mm; the ring plate's underside is 104.243 mm, and which one G418's Retrieval Opening is
-  measured to is a rules question for the user, `FLOWER-OFFICIAL.md` 6 item 5 [VERIFY with the user]), which CELL
-  is up at the start (the CAD has red audience and blue rear raised, `FIELD-OFFICIAL.md` 8), LOADING ZONE tape
-  (x 0.573 to 11.573 in) and GARDEN tape.
+- Measure every [MEASURE] key of `data/field.json` on the team's practice field, by the methods of
+  `docs/FIELD-MEASURE.md`, and compare with the manual nominals (drawing numbers carry +/-1 in, manual 9.1, unchanged in
+  TU13): inside size wall face to wall face (about 144 in, 9.2), the bottom rail's inset from the wall face (the manual
+  gives one wall plane), wall top height (no manual value; 12 in is only a planning value) and the clear panel's height
+  band against the wall-sensor lenses (z 256 and 153.5 mm), tile seams (about 24 in, 9.2), HIVE frame position (the
+  49.46 x 38.95 in frame centered, 9.6) and pivot height (43.95 in, 9.6), up CELL lip height (53.5 +/- 0.5 in, FAC
+  1.13), the aim point and the tag row heights and distances out (`hive.aimZ`, `hive.aimOut`, `hive.tagRowUp`,
+  `hive.tagRowDown`), the tag order inside each sticker (IDs by CELL: red rear 30 to 33, red audience 34 to 37, blue
+  audience 38 to 41, blue rear 42 to 45, 9.9; the order within a sticker is not in the manual), FLOWER axis positions,
+  the FLOWER's lower ring top (about 0.4 in, 9.7) and whether its feet rest on the tile, the base plate's size and
+  center bore, and any screw in it, the middle ring underside (the 3.55 in Retrieval Opening, 9.7, planned from the tile: the lower of its two readings, the other starting at the lower ring top; which surface
+  G418's Retrieval Opening is measured to is a rules question for the user [VERIFY with the user]), the top opening
+  (4 in at 21.5 in, 9.7; FAC 1.7) and the top ring's depth, which CELL is up at the start [VERIFY against the TU13 setup
+  figure], LOADING ZONE tape (11 in deep, FAC 3.4; 23 in wide, 9.3), and GARDEN tape (23 x 2 in, 9.3).
 - Accept: each item measured twice by two people; differences beyond the manual's +/-1 in are flagged.
-- Feeds: `fieldCheck`; the sim's "as-built" field variant (6.5); any official number that the field disagrees with is
-  reported to the user before it is used.
+- Feeds: `fieldCheck`; the sim's "as-built" field variant (6.5); each measurement replaces its [MEASURE] default in
+  `data/field.json` (`docs/FIELD-MEASURE.md`); a manual value that the field disagrees with beyond the manual's tolerance
+  is reported to the user before it is used.
 
 **FL-05 Pinpoint accuracy and drift** (floor, 0.4 power clamp). *Robot-agnostic:* the Pinpoint and its pods on field
 tiles (the StarterBot's pods must be the same goBILDA 4-bar model to count [VERIFY]).
@@ -1496,13 +1547,13 @@ and FLOWER base plates.
 **FL-08 Wall sensors on the real field walls** (blocks on a cart or the StarterBot, then floor at 0.3 m/s).
 *Robot-agnostic:* Queen Bee's sensor models on a test bracket at Queen Bee's lens heights (256 mm and 153.5 mm) with the same
 window recess (15 to 20 mm) [VERIFY the sensors are on hand].
-- Steps: at 60, 100, 150, 200, 253, 280, 400, and 600 mm from the glass, at yaw 0, +/-5, +/-10, +/-15, +/-20 deg, 200
+- Steps: at 60, 100, 150, 200, 253, 280, 400, and 600 mm from the wall panel, at yaw 0, +/-5, +/-10, +/-15, +/-20 deg, 200
   samples each: mid-panel, at a panel joint, near a corner (two walls in the cone), facing a FLOWER base plate and
   pipes, with a POLLEN and a NECTAR at 100 and 200 mm in the cone, and with a robot-sized box in the cone; then while
   moving along the wall at 0.3 m/s; time between new values.
 - Accept: the +/-30 mm gate, the 15 deg square limit, and the clean ranges (253 and 280 mm) are confirmed or new values
   are proposed to the user (these are user decisions [VERIFY on the bench]).
-- Feeds: `wallSensors` (bias and sigma vs range and angle, glass vs rail, blocked signatures, dropout rate, update
+- Feeds: `wallSensors` (bias and sigma vs range and angle, panel vs rail, blocked signatures, dropout rate, update
   interval) for the sim plant and the `WallUpdate` defaults.
 
 **FL-09 Limelight latency, frame rate, and blur** (blocks, then turning in place on the floor). *Robot-agnostic:* the
@@ -1520,15 +1571,13 @@ tags' positions on the team's HIVE and the camera model's accuracy.
   check. Solve each tag's field pose by least squares over all views. If possible, use a bracket at Queen Bee's 36 deg
   pitch in portrait [VERIFY the bracket].
 - Also record which tag id is at which position in each 4-tag cluster (ids by CELL from TU13: red rear 30 to 33, red
-  audience 34 to 37, blue audience 38 to 41, blue rear 42 to 45; the order within a cluster is not in the CAD,
-  `FIELD-OFFICIAL.md` 3 and 8).
+  audience 34 to 37, blue audience 38 to 41, blue rear 42 to 45; the order within a cluster is not in the manual, 9.9).
 - Accept: each tag's solved position agrees with the tape check within 10 mm [est].
 - Feeds: `hiveTags` (the `TagMap` per tilt state, through `emit.py`) and `limelight.poseSigma` (noise vs range and view
-  angle). Only measured tag poses are committed; tag poses read from the official field CAD stay local and are never
-  committed.
+  angle). Only measured tag poses are committed; no tag pose read from the official field CAD is ever committed.
 
 **FL-11 HIVE tip timing** (no robot; balls by hand; 240 fps video). *Robot-agnostic:* field behavior.
-- Steps: tip the HIVE 10 times from each state following the tip table (`notes-rules.md` 5), placed and tossed; film
+- Steps: tip the HIVE 10 times from each state following the tip model (`AUTO-PLANNER.md` 4.2), placed and tossed; film
   from the side with a scale bar.
 - Feeds: `hiveTip` (swing time, settle time, spill reach, fall window, real thresholds) for `HiveModel`'s mid-tip and
   fall-window timers and the sim's tip model.
@@ -1562,6 +1611,19 @@ on the bench are separate procedures in `docs/procedures/`.)
   once on a good card and once on a slow card, with an `fsync` every 1 s; record every write and `fsync` over 20 ms.
 - Accept: the longest stall, the stall count per minute, and the 99th percentile.
 - Feeds: the ring size of ARCH 15 (1 to 2 s of worst-case records), the SD-stall fault row in 6.7.
+
+**FL-16 Pinpoint reliability facts** (added 2026-12-14; hub, Pinpoint, and pods, robot on blocks, nothing driven;
+only if the user allows it under decision A10). *Robot-agnostic:* the goBILDA Pinpoint's own behavior, the same on any
+robot (`AUTO-SPIN.md` 8.3 lists these as unproven).
+- Steps: (1) read `getDeviceVersion()` and turn on CRC if 3 or newer; (2) time a `resetPosAndIMU` and a
+  `recalibrateIMU` (CALIBRATING to READY), 20 times each; (3) after a `recalibrateIMU`, is the heading kept or set to 0;
+  (4) write a position during CALIBRATING: kept or dropped; (5) power-cycle the Pinpoint (unplug its I2C cable 2 s) and
+  read back the offsets, directions, and resolution; (6) turn the pods by hand at a steady rate during a zero, then
+  hold still: the measured drift against the hand rate (the C1 mechanism, on the bench); (7) with CRC on, unplug the
+  I2C cable for 0.5 s: `FAULT_BAD_READ`, never (0, 0, 0); (8) the hub IMU drift over 30 s and 150 s still.
+- Accept: each answer recorded with its count; no driving at any step.
+- Feeds: `LOCALIZATION.md` 6.6 [VERIFY] items, the sim's gyro-zero model (18.2), `HEADING_SEED_TRIP_DEG`, and the
+  StarterBot patch notes in `research/auto-spin/` (the team decides; FieldLab never changes the team code).
 
 ### 8.5 FieldLab's own tests
 
@@ -1825,7 +1887,7 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
       - run: python tools/guards/check_public.py
-      - run: python tools/guards/check_authors.py --report   # private repo: lists non-noreply addresses, passes; drop --report before going public
+      - run: python tools/guards/check_authors.py --report   # report only (user decision 2026-12-14): lists non-noreply addresses, passes
       - run: python tools/qbdata/emit.py --check        # generated files match the committed JSON
   build-test:
     needs: guard
@@ -1877,9 +1939,9 @@ Fails, naming the file and line, when any tracked file:
 
 | Check | Pattern |
 |---|---|
-| Field CAD or models made from it | Paths `cad/vendor/andymark/**`; names `field_official*`, `field_model.json`, `flower_model.json`, `*_rays.json`; extensions `.step`, `.stp`, `.stl`, `.obj`, `.3mf`, `.glb`, `.gltf`, except the one allowed robot model path in 7.3 if the user allows it |
+| Field CAD, models made from it, or numbers measured in it | Numbers: any that matches the local field inventory (where it exists, `CONFIG-GEN.md` 5.7), in the tree and the index, and in the pre-push hook in every commit the push sends (`check_public.py --commits`). Paths `cad/vendor/andymark/**`; names `field_official*`, `field_model.json`, `flower_model.json`, `*_rays.json`; extensions `.step`, `.stp`, `.stl`, `.obj`, `.3mf`, `.glb`, `.gltf`, except the one robot model path in 7.3, allowed only when `data/decisions.json` shows the CAD approved and the design frozen (decision R1) |
 | An email address | `[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}`, no allow-list except `noreply` GitHub addresses in workflow files |
-| **Commit metadata** (`tools/guards/check_authors.py`, its own CI job with `continue-on-error` while the repo is private; it joins the pre-push hook only in the go-public checklist) | `git log --format='%ae %ce'` over the pushed commits (CI: the whole history) shows any address that is not a GitHub noreply address. **Report only while the repo is private** (the user's decision, 2026-12-12): it prints the addresses and passes; it becomes a hard gate before the repo is ever made public. Set up by `tools/setup-repo` (ARCH 3.1) with the address the user chose (README G1: keep the Gmail, no noreply switch; the user decides again before going public) |
+| **Commit metadata** (`tools/guards/check_authors.py`, its own CI job with `continue-on-error`; report only, so it stays out of the pre-push hook) | `git log --format='%ae %ce'` over the pushed commits (CI: the whole history) shows any address that is not a GitHub noreply address. **Report only** (the user's decisions of 2026-12-12 and 2026-12-14): it prints the addresses and passes. Set up by `tools/setup-repo` (ARCH 3.1) with the address the user chose (README G1: keep the Gmail, no noreply switch, no history rewrite; confirmed 2026-12-14 for the public repo) |
 | A local user path | `C:\Users\`, `C:/Users/`, `/Users/<name>`, `/home/<name>` |
 | A large file | Over 5 MB (logs and assets have their own limits) |
 | A request to Kinetic with team names | In `docs/design/kinetic-requests.md` request bodies: the team number or the robot's name |
@@ -1906,10 +1968,10 @@ present for every gate that moves anything. Nothing runs during a match. No gate
 | **D0 Desktop green** | On the exact commit to be installed: CI green (all three jobs); nightly from the same day green; replay parity; competition parity; fault matrix; route library on both alliances; no PLACEHOLDER in the safety-critical groups of `StatusMarksTest` | All hard gates |
 | **D1 Hub data in** | `fieldlab.json` has FL-01, FL-02, FL-03 (and FL-09 for vision); `CpuBudgetTest` strict with the measured F passes; `LoopPeriodPredictionTest` meets p50 20 ms and p95 28 ms in the busy case, or the levers in ARCH 5.7 are in the build | ARCH 5.7 targets |
 | **D2 Config matches the robot** | `measured.json` holds motor and servo directions, encoder signs, turret and lift counts, pod offsets; the robot configuration on the hub equals the generated XML; `Ports` equals the wiring | Every port checked by `QbPortCheck` or the Device Tester watch |
-| **D3 Robot Check, static** | Nothing moves: hubs found, battery 12.4 V or more, every device answers, Pinpoint reads, IMU reads, each wall sensor reads a known target within +/-10 mm [est], Limelight sees a tag, S1, S2, S3 respond to a ball by hand, turret on its zero stop reads within +/-1 deg, INIT shows no FATAL and lists every `DISABLE_` flag | All steps PASS |
+| **D3 Robot Check, static** | Nothing moves: hubs found, battery 12.4 V or more, every device answers, Pinpoint reads, IMU reads, each wall sensor reads a known target within +/-10 mm [est], Limelight sees a tag, S1, S2, S3 respond to a ball by hand, turret on its zero stop reads within +/-1 deg, INIT shows no FATAL and lists every `DISABLE_` flag; the INIT line shows the Pinpoint firmware and CRC state, and the settings read back right; `Gyro: OK` after the INIT confirm with nobody touching the robot (added 2026-12-14) | All steps PASS |
 | **D4 On blocks** | Wheels off the floor. Each mechanism at 0.3 then 0.6 power: directions right; soft limits stop it before the hard stops; the turret sweeps -190 to +190 deg with the cable wrap free; the lift goes 0 to 150 mm and back; the hood reaches both feedback marks; the gate turns one ball's worth and S2 re-phases it; interlocks refuse named cases; pulling the RS-485 cable gives `EH_LOST` within 5 loops, the EH quarantine (only the 2 Hz probe), the probe-loop rule of ARCH 7.2 (probe loops at most 40 ms + `EH_PROBE_MAX_MS`, every other loop under 40 ms, probing stops if a probe exceeds the cap), nothing acting on zeroed encoders, and on reconnect every EH output re-sent; a CH reset (the user cycles the CH's servo power while the robot is on blocks [VERIFY a safe way with the user], or the bench log's scripted reset) gives `CH_RESET` with every CH output re-sent and modes re-queued; START shows the staggered enables in the transaction log; the front REV 2m read never blocks the loop (or decision 14's analog sensor is fitted); the one button rule stops all (X, B, and BACK always; any other button unless it is in the OpMode's declared exempt set, which always holds A; the `BetaGuard` rule of 9.8); `QbHubBenchmark` both phases; on-hub replay parity of the bench log | `QbHubBenchmark`: compute p95 4 ms or less; loop p50 20 ms or less, p95 28 ms or less in the scripted busy case; transaction counts equal `tx-golden.json` |
 | **D5 First floor drive** | Open floor, user present, MANUAL mode, mechanisms disabled except drive, power clamp 0.3 then 0.6: stick directions; push test 12 in (Pinpoint within +/-0.5 in); stick takeover; acceleration caps measured | Peak acceleration within cap + 10% (0.328 g lift down) |
-| **D6 Drive tuning** | The goals of KB-28 (directions right on blocks, drive zero within 250 ms of a stop, Pinpoint configuration restored), KB-30 (pod signs, top speed and braking, IMU orientation, values applied, written, and revertible), and KB-31 (Pedro's own tuning through the AutoTune bridge, stopped once mid-run) reached with Kinetic's drive tools for the Pedro 3 follower (INTEGRATE), written by goal and not by today's page steps; user present, Stand-back or Walk-up start, Driver Hub STOP in hand because no frozen-pose watchdog covers Queen Bee's drive (section 0); localization: a 3 m square returns within 1 in and 2 deg [est]; a Pedro test path ends within 1 in [est]; fusion: with tags in view the fused pose agrees with a tape-measured pose within 1 in [est] | As listed |
+| **D6 Drive tuning** | The goals of KB-28 (directions right on blocks, drive zero within 250 ms of a stop, Pinpoint configuration restored), KB-30 (pod signs, top speed and braking, IMU orientation, values applied, written, and revertible), and KB-31 (Pedro's own tuning through the AutoTune bridge, stopped once mid-run) reached with Kinetic's drive tools for the Pedro 3 follower (INTEGRATE), written by goal and not by today's page steps; user present, Stand-back or Walk-up start, Driver Hub STOP in hand because no frozen-pose watchdog covers Queen Bee's drive (section 0); localization: a 3 m square returns within 1 in and 2 deg [est]; a Pedro test path ends within 1 in [est]; fusion: with tags in view the fused pose agrees with a tape-measured pose within 1 in [est]; the auto-spin robot checks of `LOCALIZATION.md` 18.4 (race reproduction, restart in INIT, PLAY during a zero, cross-check sanity, firmware and CRC) pass before the first AUTO on the floor (added 2026-12-14) | As listed |
 
 ### 11.2 After the first drive
 
@@ -1920,6 +1982,8 @@ present for every gate that moves anything. Nothing runs during a match. No gate
 | **S3 Moving shots enabled** | Only after S2; caps 0.5 m/s and 60 deg/s | 70% or more scored [est]; raise the caps in 0.25 m/s steps only while the logged hit rate holds (ARCH 9.4) |
 | **A1 AUTO Mode 2** | Route 10 at reduced speed, then full speed, both alliances on the team's field | LEAVE and PARK in 10 of 10 runs; no G402 crossing |
 | **A2 AUTO Mode 1** | After the Monte Carlo table (6.12) says Mode 1 wins | 10 runs with the partner preset; legal end every time |
+| **F1 FLOWER pull** (the pull is on by default, the user, 2026-12-12) | The shovel v2 bench test on a real FLOWER on field tiles (OPEN-ITEMS TEST-02, redone for v2), robot empty, with the user present | Numbers [WAIT SHOVEL-SPEC-v2]; the result recorded in `measured.json` before FLOWER_PULL runs in a match (`FlowerFlagsTest`) |
+| **F2 FLOWER lob** (the lob is on by default, the user, 2026-12-12) | The NECTAR lob bench gate at the dock pose, with the backstop catch (`SHOT-PHYSICS.md` 7.5; the endgame FLOWER planner's bench items) | 80% or more over 20 lobs [est]; the result recorded in `measured.json` before FLOWER_NECTAR runs in a match |
 | **E1 Event ready** | `MATCH_LOCK` on (so the match OpModes turn Kinetic competition mode on in `init()`, R704); Robot Check; the Competition Mode OpMode's tuning snapshot is empty or written to code; 5 full practice matches (Kinetic Practice Match clock, INTEGRATE) | No crash, no FATAL, no foul flagged by the log review; loop p50 20 ms and p95 28 ms over each whole match; replay parity of every practice log on the laptop |
 
 ## 12. Milestone traceability
@@ -1942,18 +2006,18 @@ Each ARCH 22 milestone is done when these named tests pass.
 ## 13. Open items
 
 1. The hub factor F, transaction costs, and the loop-period histogram are estimates until FL-01 to FL-03 run.
-2. (Settled for the model.) The wall top is 295.76 mm (11.644 in), the top rail's top; the glass runs z 2.29 to
-   278.51 mm and the rail z 266.04 to 295.76 mm with its face 2.26 mm inside the glass (`FIELD-OFFICIAL.md` 3). The
-   290.5 mm in `notes-rules.md` is the FLOWER bracket's lip, not the wall (`FIELD-OFFICIAL.md` 7 item 2). Left open:
-   FL-04 checks a real wall against it, and the wall sensors' clean ranges (253 and 280 mm) are rechecked against the
-   rail face once FL-08 measures what the sensors report near it [MEASURE: FL-04, FL-08].
+2. The wall top, the clear panel and rail bands, and the rail inset are not in the manual: `field.wallTop` holds a
+   12 in planning value and `field.railInset` 0 until FL-04 measures them (`docs/FIELD-MEASURE.md`). The wall sensors'
+   clean ranges (253 and 280 mm) are rechecked against the measured wall top and the rail face once FL-08 measures
+   what the sensors report near it [MEASURE: FL-04, FL-08].
 3. Every noise value in 6.3 and 6.4 is [est] until FieldLab and the team's ball measurements replace it.
 4. The [est] acceptance numbers in 6.10 and 11.2 need the user's targets once real hit rates exist [VERIFY with the
    user].
 5. Whether the StarterBot's pods, wheels, and free ports match what FL-05, FL-06, and FL-08 need [VERIFY on the
    StarterBot].
 6. The Limelight 3A field of view and API fields used in FL-09 and the sim camera [VERIFY from Limelight's docs].
-7. Whether Queen Bee's robot model file may be public (7.3) [VERIFY with the user].
+7. (Answered 2026-12-12, decision R1.) Queen Bee's robot model file is committed and published only once the CAD is
+   approved and the design is frozen (7.3, 10.2).
 8. (Answered.) No KB test runs on the StarterBot or in FieldLab; tier A tests may run on Queen Bee's own hub before the
    robot is built if the user allows it (`KINETIC-PLAN.md` 29, item 1).
 9. (Resolved 2026-12-12 from the final files and the pinned source.) Allocation of `KineticMechanismControl.update`:
@@ -1965,21 +2029,25 @@ Each ARCH 22 milestone is done when these named tests pass.
    (`INTEGRATION.md` 3(h)); whether a WPILOG Kinetic did not write draws its poses is measured by
    `WpilogKineticOpenCheck` (6.9) [MEASURE]. Releases and KB tiers are settled by the final files
    (`KINETIC-PLAN.md` 0.1; `BETA-TESTS.md` 2).
-11. Whether a real FLOWER base plate rests on the tile (case B of `FLOWER-OFFICIAL.md` 2: every FLOWER height
-    +1.881 mm) or sits as in the CAD (case A); the base plate's center bore (d 77.5 mm in the CAD vs 70.9 mm in the
-    old model); and whether a screw sits in the counterbore and how high [MEASURE: FL-04]. The sim runs both cases until
-    then (6.5).
-12. The order of the four tags inside each CELL's plate and Kinetic's BIOBUZZ preset order (`FIELD-OFFICIAL.md` 3
-    and 8; KB-38 compares the 3D page with the field) [MEASURE: FL-LOC-5 in `LOCALIZATION.md`, KB-38].
-13. Whether Kinetic's field preset draws the measured 141.348 in field or a nominal 144 in one. `INTEGRATION.md` 4.1
+11. The FLOWER heights (`flower.basePlateTop`, `flower.ringUnderside`), whether a real FLOWER's feet rest on the
+    tile, the base plate's size and center bore, and whether a screw sits in it and how high [MEASURE: FL-04]. The sim
+    runs the [MEASURE] variant until then (6.5).
+12. The order of the four tags inside each CELL's sticker and Kinetic's BIOBUZZ preset order (not in the manual,
+    9.9; KB-38 compares the 3D page with the field) [MEASURE: FL-LOC-5 in `LOCALIZATION.md`, KB-38].
+13. Whether Kinetic's field preset draws our field size S or always the nominal 144 in one. `INTEGRATION.md` 4.1
     writes the `ftc` to `pedro` conversion with 72 in (the nominal field), but the pinned `KineticFrames.toPedro`
-    uses S/2 from the project's `fieldSizeIn` (141.348 in Queen Bee's project), and the estimator uses S = 2 x its
-    `fieldBounds` half width (70.674 in). Queen Bee publishes `pedro` poses everywhere except the estimator's own
+    uses S/2 from the project's `fieldSizeIn` (S in Queen Bee's project), and the estimator uses S = 2 x its
+    `fieldBounds` half width (S/2). Queen Bee publishes `pedro` poses everywhere except the estimator's own
     `Field/Fused` (`ftc` frame, which the app converts with S/2), so `ProjectSyncTest` checks `fieldSizeIn` and Robot
     Check confirms it in the app (ARCH 12; `FieldFramesTest`, 4.9) [MEASURE: `WpilogKineticOpenCheck` and KB-38, by
     eye against tape marks].
 10. The SDK 12.0 Expansion Hub timeout and the REV 2m blocking time (FL-01), and the Color V3 integration time for the
     S1 plant [VERIFY].
+14. (2026-12-14, auto-spin) The sim's gyro-zero model (0.25 s, bias = mean turn rate during the zero), the settings a
+    Pinpoint falls back to after a restart, whether a position written during CALIBRATING is kept, whether
+    `recalibrateIMU` keeps the heading, and the owned unit's firmware and CRC behavior are not measured; FL-16 (if
+    allowed under A10) or Queen Bee's bench at M9 settles them. Until then 6.14 runs both variants where they differ
+    [MEASURE: FL-16].
 
 ## 14. Changes this plan needs in ARCHITECTURE.md
 
@@ -2005,9 +2073,9 @@ Each ARCH 22 milestone is done when these named tests pass.
    15, 21)
 6. **One match per JVM.** Because `QbTuning`, `Handoff`, and Kinetic's competition-mode flag are static, the sim runs
    matches in separate JVM forks, never parallel threads; `CompetitionParityTest` uses two forks. (ARCH 18, 19)
-7. **Wall top and rail.** `FieldGeometry` should take the wall top from the official field inventory (295.8 mm, top
-   rail z 266 to 296 mm, rail face 2.26 mm inside the glass) once FL-04 confirms it, replacing 11.437 in; the wall
-   sensor model treats glass and rail separately. (ARCH 8.1, 19)
+7. **Wall top and rail.** `FieldGeometry` takes the wall top and the rail inset from `FieldConfig` (`field.wallTop`,
+   `field.railInset`, [MEASURE] until FL-04 measures them), replacing its old literal; the wall sensor model treats the
+   panel and the rail separately. (ARCH 8.1, 19)
 8. **`data/fieldlab.json` contents.** ARCH 3 lists transaction costs, CPU factor, loop histogram, Limelight latency,
    and HIVE tag poses; this plan adds field check, Pinpoint, drive, impact, wall sensor, HIVE tip, ball, video sync,
    and Kinetic cost sections. (ARCH 3, 17)

@@ -4,7 +4,7 @@ Research for Queen Bee's desktop match simulator and its Kinetic integration. Re
 GitHub (read only, nothing cloned or run), the official docs, and one Chief Delphi thread. Every claim has a link.
 **[UNVERIFIED]** marks things I could not confirm. **[ANALYSIS]** marks my own math or judgment, not a source's.
 
-This adds to `docs/design/notes-kinetic.md` (sections 10 and 14) and `notes-practice-shooting.md`, which already
+This adds to `docs/design/KINETIC-PLAN.md` (sections 13 and 20) and `SHOT-PHYSICS.md`, which already
 cover Kinetic's own sim plants, its pinhole Limelight sim, `KineticPoseEstimator`, the clock hook, and Queen Bee's
 RK4 ball-flight model. This file does not repeat those. It explains the exact math WPILib and maple-sim use, so
 Queen Bee can copy the ideas (not the code, see "Licenses").
@@ -94,7 +94,7 @@ The 2027 development branch (`main`, package `org.wpilib.math.system`) has updat
 2 A, 6065 rpm`, and FOC `9.362 N·m, 476.1 A, 2 A, 5785 rpm`
 (https://github.com/wpilibsuite/allwpilib/blob/main/wpimath/src/main/java/org/wpilib/math/system/DCMotor.java). **There are no goBILDA Yellow Jacket or REV
 HD Hex entries.** Queen Bee builds its own from the goBILDA spec sheet (stall torque, stall current, free current,
-free rpm at 12 V) the same way. Kinetic's sim already has a motor catalog (notes-kinetic section 14); the gain from
+free rpm at 12 V) the same way. Kinetic's sim already has a motor catalog; the gain from
 WPILib is the exact derivation above, which turns four spec numbers into R, Kv, and Kt.
 
 **Stator current vs. supply current (new in 2027, already in maple-sim).** The formula above is the current in the
@@ -312,7 +312,7 @@ acceleration the motor cannot give near top speed. Use about 10 to 11 V as `U_ma
 Constraints available: centripetal acceleration, max velocity, mecanum, swerve, and differential kinematics,
 differential voltage, and elliptical or rectangular regions.
 https://github.com/wpilibsuite/allwpilib/blob/main/wpimath/src/main/java/org/wpilib/math/trajectory/DrivetrainSplineTrajectoryParameterizer.java
-Kinetic's `KineticTrajectoryGenerator` already does a forward and backward pass (notes-kinetic section 7), so this is
+Kinetic's `KineticTrajectoryGenerator` already does a forward and backward pass, so this is
 a check, not new. **The new piece for Kinetic is the `MecanumDriveKinematicsConstraint` idea:** at each sample,
 compute the four wheel speeds and scale the chassis speed down until the fastest wheel is under its max.
 
@@ -325,7 +325,7 @@ autodiff (`Variable`, `Gradient`, `Jacobian`, `Hessian`) and an **`OCP` (optimal
 the dynamics `dx/dt = f(x, u)`, the number of steps, and constraints; it transcribes the problem by direct
 transcription, direct collocation, or single shooting (explicit ODEs integrated with RK4) and solves it. There is
 also `SimulatedAnnealing` and `Multistart`. This is the same solver family Choreo uses for time-optimal paths and
-that FRC 5987 used for its shot surface (notes-practice-shooting section 1).
+that FRC 5987 used for its shot surface.
 https://github.com/wpilibsuite/allwpilib/blob/main/wpimath/src/main/java/org/wpilib/math/optimization/OCP.java
 **[ANALYSIS]** Queen Bee's offline shot-surface builder (a laptop job) could use this instead of a hand-written
 secant search, if the team is willing to depend on the 2027 jar on the laptop only.
@@ -425,7 +425,7 @@ https://github.com/wpilibsuite/allwpilib/blob/main/wpilibj/src/main/java/org/wpi
 **Sim time.** By default, sim runs in real time. For tests, `SimHooks.pauseTiming()` then `stepTiming(0.02)` moves
 the fake clock exactly one loop, so tests are deterministic and can run faster than real time.
 https://github.com/wpilibsuite/allwpilib/blob/main/wpilibj/src/main/java/org/wpilib/simulation/SimHooks.java
-Kinetic's `KineticCommands.setClock` is the same idea (notes-kinetic section 14).
+Kinetic's `KineticCommands.setClock` is the same idea (KINETIC-PLAN section 5).
 
 **Sim does not model loop slowdown itself.** The physics step uses a fixed `dt` (0.020 or 4 ms) no matter how long
 the robot code took on the laptop. maple-sim measures and publishes its own CPU time per loop so you can see if the
@@ -454,7 +454,7 @@ https://github.com/wpilibsuite/allwpilib/blob/main/wpimath/src/main/java/org/wpi
 Since 2027 alpha 5 the correction scales a `Transform2d` instead of a `Twist2d` (changelog above). The docs advise:
 very large vision heading σ (trust the gyro), small gyro heading σ, and vision x and y σ that grow with tag distance.
 https://docs.wpilib.org/en/stable/docs/software/advanced-controls/state-space/state-space-pose-estimators.html
-`KineticPoseEstimator` already has the same 1.5 s buffer and distance scaling (notes-kinetic section 10); the new
+`KineticPoseEstimator` already has the same 1.5 s buffer and distance scaling; the new
 details here are the gain formula and the "delete newer corrections" rule.
 
 **Two dead-wheel odometry (new in WPILib 2027, exactly the Pinpoint layout).**
@@ -504,7 +504,7 @@ makes single-tag "flip" ambiguity show up, so the robot's gating code (max jump,
 
 **Field layouts.** WPILib 2027 now ships FTC field images and JSON for DECODE and Into The Deep.
 https://github.com/wpilibsuite/allwpilib/blob/main/fields/src/main/native/resources/org/wpilib/fields/ftc/2025-2026-decode.json
-(Queen Bee uses its own measured numbers, per notes-kinetic section 14.)
+(Queen Bee uses its own measured numbers.)
 
 ### 2.10 Ways to connect an outside simulator (relevant to Kinetic gap G1)
 
@@ -524,7 +524,7 @@ https://github.com/wpilibsuite/allwpilib/blob/main/wpilibj/src/main/java/org/wpi
 **The IO-layer pattern (maple-sim's recommended setup).** Each subsystem talks only to an interface
 (`SubsystemIO`), with a real implementation and a sim implementation (`SubsystemIOSim` wraps the maple-sim object).
 The subsystem code is identical in both. This is the AdvantageKit pattern and the same as Queen Bee's planned sim
-IOs (notes-kinetic section 14).
+IOs (ARCHITECTURE section 6).
 https://github.com/Shenzhen-Robotics-Alliance/maple-sim/blob/main/docs/swerve-sim-hardware-abstraction.md
 
 ---

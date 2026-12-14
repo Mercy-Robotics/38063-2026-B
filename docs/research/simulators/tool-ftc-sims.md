@@ -5,8 +5,8 @@ plus the research-grade engines (Gazebo, Webots, MuJoCo, and Isaac Sim) as FIRST
 says what the tool is exactly, then how it handles each topic in the request: physics, 3D CAD and poses, trajectories
 and motion limits, PID tuning, current and current limits, loop time and slowdowns, and AprilTags and odometry.
 
-It adds to, and does not repeat, `docs/design/notes-kinetic.md` (Kinetic's simulator, section 14, and the 3D view,
-section 15) and `docs/design/notes-practice-shooting.md` (the shot solver). xRC Simulator also runs FTC games, but it
+It adds to, and does not repeat, `docs/design/KINETIC-PLAN.md` (Kinetic's simulator, section 20, and the 3D view,
+section 21) and `docs/design/SHOT-PHYSICS.md` (the shot solver). xRC Simulator also runs FTC games, but it
 has its own file (`tool-xrc.md`), so it is only cross-referenced here.
 
 How I read it: GitHub source read as text (raw files and tree pages; nothing cloned, downloaded, or run), official docs
@@ -210,7 +210,7 @@ From `WheelDriver.ts` [29]:
 | Isaac Sim | OpenUSD scenes from CAD or URDF [50]. |
 | MeepMeep, Stardance | 2D sprites on a field image [32][26]. |
 
-[my analysis] The one idea Kinetic's 3D view (notes-kinetic section 15) does not already have is Synthesis's: export
+[my analysis] The one idea Kinetic's 3D view (KINETIC-PLAN section 21) does not already have is Synthesis's: export
 **mass, center of mass, and joint axes and limits from CAD together with the meshes**, then read those numbers into
 the sim plants. Queen Bee's turret inertia, hood inertia, and lift carriage mass would then come from Onshape instead
 of guesses, and the 3D view and the physics would share one joint list.
@@ -366,7 +366,7 @@ Each item says where it comes from, and what to do. Items that Kinetic's notes a
 11. **A sim-to-viewer message shape: WPILib HALSim WebSocket** [40]. Each JSON frame is `{type, device, data}`, data
     holds only changed values, keys start with `<` (robot to hardware), `>` (hardware to robot), or `<>`; on connect,
     the robot sends every device's full state; port 3300, path `/wpilibws`. Synthesis drives FRC code over exactly
-    this [31]. A Queen Bee sim to Kinetic bridge (Kinetic gap G1 in notes-kinetic) could copy the shape: deltas only,
+    this [31]. A Queen Bee sim to Kinetic bridge (Kinetic request G1, KINETIC-PLAN 20) could copy the shape: deltas only,
     direction in the key, full snapshot on connect.
 12. **Physical properties from CAD, not just meshes** [28]. Export mass, center of mass, inertia, and joint axes and
     limits from Onshape alongside the GLB, and load the sim plant constants from that file.

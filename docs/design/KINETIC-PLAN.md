@@ -1,7 +1,7 @@
 # Queen Bee Kinetic integration plan
 
 Status: DESIGN SPEC, 2026-12-11; reconciled with the FINAL Kinetic files on 2026-12-12 (sections 0.2 and 0.3), and
-with Kinetic's FINAL answers to the requests (`REQUESTS.md`, 2026-12-12; section 0.5). No code yet. This file is the detailed spec behind `ARCHITECTURE.md` section 14. It
+with Kinetic's FINAL answers to the requests (`REQUESTS.md`, 2026-12-12; section 0.5). M0 started on 2026-12-12 (decisions to 2026-12-13: `CHANGES-2026-12-13.md`). This file is the detailed spec behind `ARCHITECTURE.md` section 14. It
 says which Kinetic function Queen Bee uses, how and where, what it costs, how it is tested, what Kinetic lacks (the
 requests), what Queen Bee tests for Kinetic (the beta tests), how the library is pulled in, and the conventions. The
 generic request list for the Kinetic session is `kinetic-requests.md` beside this file.
@@ -17,16 +17,16 @@ and section 0.5 (Kinetic's answers to the requests) wins over both.
 The second pass (2026-12-12, section 0.2) replaced every [VERIFY against INTEGRATION.md], [VERIFY against
 ROADMAP.md], and [VERIFY against BETA-TESTS.md] mark with the fact and its source section. No mark of those three
 kinds is left. A [VERIFY] mark that is still here names what settles it (the pinned source, a beta test, a measurement,
-or the user). The same pass applied Kinetic's one-person testing spec (`SOLO-TESTING-SPEC.md`), the official field
-numbers (`FIELD-OFFICIAL.md`, `FLOWER-OFFICIAL.md`, `MANUAL-TU13.md`: TU13 changes no rule), and the simulator and
+or the user). The same pass applied Kinetic's one-person testing spec (`SOLO-TESTING-SPEC.md`), the field
+numbers (game-manual values since 2026-12-14, `data/field.json`; `MANUAL-TU13.md`: TU13 changes no rule), and the simulator and
 championship research takeaways. A third pass (2026-12-12, section 0.3) resolved most of the remaining Kinetic
 [VERIFY] marks by reading the pinned library source and the app source, brought `kinetic-requests.md` up to the
 request ids this file uses, and added Kinetic's own triage of the simulator report (`SIM-TAKEAWAYS-TRIAGE.md`).
 
 **Where the Kinetic facts come from.** Read directly in Kinetic source, not run: the template's library copy (byte
 identical to Kinetic `item/tpl` `448b08c`), `git show` of `item/r3d` and `item/dg` in the Kinetic repo (read-only
-commands), Kinetic's app source for the WPILOG format, and `notes-kinetic.md`. "Read in code" below means exactly
-that. Facts newly read for this file (beyond `notes-kinetic.md`):
+commands), and Kinetic's app source for the WPILOG format. "Read in code" below means exactly
+that. Facts newly read for this file:
 - `Kinetic.addTunableListener(TunableListener)` already exists at `448b08c`; the listener runs on a Kinetic server thread,
   never on the OpMode thread, through a `CopyOnWriteArrayList` (corrected by Kinetic's answer to B6: the
   connection's reader thread for laptop edits, saves, and reverts; the broadcaster thread about once a second for
@@ -61,9 +61,9 @@ team measures it. [VERIFY with the user] = a decision the user has not made.
 WAIT 1.9.0 or WAIT 1.10.0 (thin adapter until that named Kinetic release), BUILD (Queen Bee owns it, with the reason;
 a gap with no planned release is BUILD and its request stays open). There is no "release not named" tag any more.
 
-**Repo.** This file is in the **private** GitHub repo `38063-2026-B-Queen-Bee` (the user, 2026-12-12; this replaces
-the earlier public plan). The content rules stay as if it were public: no official field CAD or anything derived from
-it as a model (measured dimensions only), no email address, no local user paths (`INTEGRATION.md` 7: never ship the
+**Repo.** This file is in the **public** GitHub repo `Mercy-Robotics/38063-2026-B` (public since 2026-12-14). The
+content rules: no official field CAD or anything derived from
+it (game-manual field values only, decision 2026-12-14), no email address, no local user paths (`INTEGRATION.md` 7: never ship the
 field CAD in either repo). Robot numbers are allowed here; anything sent to Kinetic uses generic round numbers
 (`kinetic-requests.md`).
 
@@ -197,14 +197,15 @@ item 1); KB-11 and KB-48 command motors or servos in some steps, so those steps 
   controller (16.6). (2) G22's "answer" was not in the final files (0.1). (3) `Field/KineticShadow` no longer exists;
   the estimator publishes `Field/Fused` (6.2, `INTEGRATION.md` 4.1 Fusion). (4) The match allocation budget now counts
   Kinetic's own `KineticMechanismControl.update` allocation (24). (5) Beta results use `BETA-TESTS.md`'s entry format
-  and its no-names rule (27.4). (6) The repo is private (section 0). (7) The noise view is a Mechanisms step, not a
+  and its no-names rule (27.4). (6) The repo is public (section 0). (7) The noise view is a Mechanisms step, not a
   Drive Tuning step (12). (8) Old tier "H" is tier A (27.1).
 - **One-person testing.** Kinetic's `SOLO-TESTING-SPEC.md` Phase A is app-only; Phase C adds robot-side guards to the
   library. Queen Bee does not duplicate them: G26 is WAIT (0.1) for Kinetic's library OpModes, and Queen Bee's own
   OpModes use `BetaPrompts` (BUILD, request G42, since the 2026-12-12 second reconciliation; 27.2), and procedures never depend on today's page steps (11.4, 12, 27.5). Queen
   Bee runs the spec's real-robot checks (27.7). The drive motors have no encoders on Queen Bee, so Phase A's
   frozen-pose watchdog cannot guard a Pedro follower run (12, 27.5).
-- **Field numbers.** Keep-outs and estimator bounds now come from the official measured field (13.2, 16.2).
+- **Field numbers.** Keep-outs and estimator bounds now come from `data/field.json`: game-manual values, with
+  [MEASURE] defaults until the team measures its field (13.2, 16.2; `docs/FIELD-MEASURE.md`).
 - **Research.** Command leaves post goals every loop and every task ending is tested (17.1, CHAMPIONSHIP-CODE 9.6 T1);
   the measured `dt` goes to Kinetic's controllers (11.1); new generic requests G33 to G37 (0.1, 26).
 
@@ -507,8 +508,8 @@ Kinetic's own answer to G29.
 
 ### 3.4 License and the copy in the repo
 
-`INTEGRATION.md` 2.3 allows the pinned copy to be published with the Queen Bee repo; the repo is private now
-(section 0), which that permission also covers. Kinetic's license note goes in `KINETIC-LICENSE.md` at the project
+`INTEGRATION.md` 2.3 allows the pinned copy to be published with the Queen Bee repo, which is public (section 0).
+The pin's branch `lib/qb-prerelease` is public on Kinetic-Dashboard, so commit 7128e3c resolves there. Kinetic's license note goes in `KINETIC-LICENSE.md` at the project
 root, outside the mirror. The copy holds no team data. The repo content guard job (ARCHITECTURE section 18) also
 checks that nothing under `com/kinetic` differs from `kinetic.pin`. `kinetic.gradle` is kept as pinned, not forked:
 the app's install step would overwrite a fork (`INTEGRATION.md` 2.2), and it is never run on this repo anyway.
@@ -813,7 +814,7 @@ All numbers [VERIFY] until CAD approval; gains start at zero and are [TUNE].
 | Turret | `TURRET`, `Turret` | `deg`, 62.58 (8192 counts x 2.75 / 360) | `softLimits(-190, 190)` (not `continuous`); `profile(240, 1200)` deg/s and deg/s^2 [est]; `tolerance(0.5)`; `maxPower(1.0)` | Gravity NONE; field-lock feedforward added by Queen Bee (11.2) | Both CR servos (or one Y signal), through `CachedCrServo` |
 | Flywheel | `FLYWHEEL`, `Shooter` (so the Flywheel tuner, Shot table, and Shot session find it) | `rev`, 28 times motor revolutions per wheel revolution (28 at 1:1, 42 if the CAD's 16T:24T belt is right) [VERIFY ratio] | `velocityRamp(...)` [TUNE]; `atSpeedBand(0.03, 0.05, 1.0)` [est] | kS, kV, kA; volts loop (decision D2: keep Kinetic's loop unless the bench A/B shows a clear win) | Flywheel motor, `RUN_WITHOUT_ENCODER` |
 | Lift | `LIFT`, `Lift` | `in`, 122.17 (4.81 counts per mm x 25.4) [VERIFY] | `softLimits(0.08, 5.83)` (2 to 148 mm; the 0 to 146 mm conflict is open); `profile(10, 40)` in/s and in/s^2 [est]; `tolerance(0.05)` | Gravity STATIC (`KineticGains.Gravity.STATIC`) | Lift motor |
-| Intake | `ROLLER`, `Intake` | `ticks` | `power(p)` mode | Velocity published for jam detection (encoder velocity, never current) | Intake motor |
+| Intake | `ROLLER`, `Intake` | `ticks` | `power(p)` mode | Velocity published for jam detection (encoder velocity, checked against the hub's over-current bit from the bulk data, decision J1, `ARCHITECTURE.md` 7.2; never a current read) | Intake motor |
 | Indexer | `ROLLER`, `Indexer` | `ticks` | `power(p)` mode | Same | Indexer motor |
 
 Servos with feedback (hood, shovel, visor) are not `KineticMechanismControl` types: Queen Bee publishes
@@ -857,7 +858,7 @@ turret's page tests run with tracking off.
 ### 11.3 Mechanism drawings
 
 Tag: INTEGRATE. Two `KineticMechanismView` drawings made once: `Kinetic.mechanismView("QB Side", 18, 18)` (lift
-carriage, hood ligament, shovel tilt, visor) and `Kinetic.mechanismView("QB Top", 18, 18)` (turret angle and the
+carriage, hood ligament, shovel pose, visor) and `Kinetic.mechanismView("QB Top", 18, 18)` (turret angle and the
 current aim line). Width and height are the canvas size in inches unless `KineticMechanismView.units(...)` says
 otherwise, with the origin at the bottom left (pinned `Kinetic.mechanismView` Javadoc, 7128e3c), so 18 by 18 is the
 robot's 18 in box. Updated in the slice schedule; static parts sent once.
@@ -927,17 +928,17 @@ KineticPoseEstimator est = new KineticPoseEstimator("Fused")
     .bufferSeconds(1.5)
     .maxAgeMs(100).maxJumpIn(12, 3)                         // 0.30 m jump, 3 recovery frames [TUNE]
     .maxSpinDegPerSec(90).maxSpeedInPerSec(47)              // match Queen Bee's source gates [est]
-    .allowedTags(TagMap.HIVE_TAG_IDS)                       // ids 30 to 45 (TU13, as FIELD-OFFICIAL 3 records)
-    .fieldBounds(70.674, 70.674, 2.0)                       // half width, half length, margin (in)
+    .allowedTags(TagMap.HIVE_TAG_IDS)                       // ids 30 to 45 (Competition Manual TU13 9.9)
+    .fieldBounds(S / 2, S / 2, 2.0)                         // half width, half length, margin (in); S = FieldFrames.SIZE_IN
     .maxRangeIn(QbTuning.Loc.MAX_TAG_RANGE_M / 0.0254)      // the same range limit as Queen Bee's source gate
     .odometryStdDevs(EST_ODO_STD_IN, EST_ODO_STD_IN, EST_ODO_STD_RAD)   // from the process noise at 1 m [TUNE]
     .tunable(false);
 ```
 
 Every builder method above exists with these argument lists in the pinned source (read 2026-12-12), including
-`fieldBounds(halfWidthIn, halfLengthIn, marginIn)`. The half size is the official field's: the perimeter glass inner
-faces are at +/-1,795.12 mm, so the inside is 141.348 in (`FIELD-OFFICIAL.md` 3, Perimeter walls), not the nominal
-144 in of the `ftc` frame's +/-72. The estimator has no statistical (Mahalanobis) gate among its 14 reject reasons, so
+`fieldBounds(halfWidthIn, halfLengthIn, marginIn)`. The half size is S/2 from `field.size`: the manual's nominal 144 in
+(Competition Manual TU13 9.2) until the team measures its field ([MEASURE], `docs/FIELD-MEASURE.md`), never the
+`ftc` frame's literal +/-72. The estimator has no statistical (Mahalanobis) gate among its 14 reject reasons, so
 Queen Bee's source gates do that before `addVision` (request G34).
 
 Each loop (step 5, `LOCALIZATION.md` 4):
@@ -1001,24 +1002,27 @@ Tag: INTEGRATE (v1.8.3), practice only, all through `telemetry/FieldDraw`:
 `tools/qbdata/emit.py` writes the **robot block** from `QbConfig` (never by hand): `widthIn`, `lengthIn`, `bumperIn`,
 `drivetrain` `mecanum`, `trackWidthIn`, `wheelbaseIn`, `wheelDiameterIn`, `motorRpm` 312, `gearRatio`, `massLb`,
 `trackingOffsetXIn`, `trackingOffsetYIn`, `mechanisms` (Turret axis, Limelight, IntakeMouth, ShooterExit at rest), and
-`provenance` per key (`estimated` until CAD approval, then `measured`). The rest is kept by the team in the Auto
-Builder: `frame` `pedro`, `fieldPreset` `biobuzz-2026`, `fieldSizeIn` 141.348, `fieldTiles` 6, `allianceFlip`
-`rotate180` (matches `RouteFlip`), `defaultAlliance` `red`, `collisionMode` `refuse` for the leg build, `wallMarginIn`
-1.0 [est], `defaultConstraints` at or below Pedro's tuned limits, and `namedCommands` info (section 17.2).
-`ProjectSyncTest` (the user's FRC `PathPlannerSettingsSyncTest` idea) checks the robot block equals `QbConfig` and the
-constraints do not exceed Pedro's.
+`provenance` per key (`estimated` until CAD approval, then `measured`). Emit also owns the project keys `frame` `pedro`,
+`fieldSizeIn` = S (`field.size`, never the pinned default), `allianceFlip` `rotate180` (matches `RouteFlip`), and
+`defaultAlliance` `red` (`CONFIG-GEN.md` 9.7), written now. The rest is kept by the team in the Auto Builder:
+`fieldPreset` `biobuzz-2026`, `fieldTiles` 6, `collisionMode` `refuse` for the leg build, `wallMarginIn` 1.0 [est],
+`defaultConstraints` at or below Pedro's tuned limits, and `namedCommands` info (section 17.2). An Auto Builder save
+must keep `fieldSizeIn` at S: a newer storage copy wins over the APK asset (pinned `AutoFiles`), so re-run emit after
+any save. `ProjectSyncTest` (the user's FRC `PathPlannerSettingsSyncTest` idea) checks `fieldSizeIn` equals
+`FieldFrames.SIZE_IN` now; the robot-block check (equals `QbConfig`, constraints not over Pedro's) comes with the
+robot block (M6).
 
-### 16.2 Keep-outs (from measured field numbers only)
+### 16.2 Keep-outs (from `data/field.json` numbers only)
 
-All shapes in the project frame `pedro` on the official field (origin at the red-wall and audience corner of the glass
-inner faces, inches; it equals the team frame of `FIELD-OFFICIAL.md` 2, and `fieldSizeIn` is 141.348). Measured
-dimensions only, written by `emit.py` from `FieldGeometry` (no field CAD in the repo).
+All shapes in the project frame `pedro` (origin at the red-wall and audience corner of the walls' inside faces,
+inches; `fieldSizeIn` is S). Game-manual values and [MEASURE] defaults only, written by `emit.py` from
+`FieldGeometry` (no field CAD in the repo). Numbers below are at the manual defaults (S = 144 in).
 
 | Keep-out | Shape | Alliance | AUTO only | Margin | Why |
 |---|---|---|---|---|---|
-| `G402 other half` | Rectangle over the other alliance's half; the center line is x = 70.674 in (red half x < 70.674) | Per alliance | Yes | 0.5 in | G402 (AUTO half; unchanged in TU13, `MANUAL-TU13.md` 3) |
-| `HIVE` | Rectangle x 45.94 to 95.41 in, y 51.20 to 90.15 in: the HIVE frame's foot bars, 49.466 x 38.95 in centered on the field center (`FIELD-OFFICIAL.md` 3, HIVE frame). The CELLs hang no lower than 30.652 in, above the robot's 29 in height limit (R105), so the foot print is the whole obstacle | Both | No | 1.0 in [est] | Driving into the HIVE |
-| `FLOWER n` | Circles of radius 3.9 in about each POLLEN axis: (2.634, 47.281), (94.066, 2.634), (138.714, 94.067), (47.281, 138.714) in. The radius covers the base plate, x -62.78 to 60.95 mm and y +/-75.59 mm about the axis (`FIELD-OFFICIAL.md` 3 and 4; `FLOWER-OFFICIAL.md` 2) | Both | No | 0.5 in [est] | Only the dock move may approach, through `DockController` |
+| `G402 other half` | Rectangle over the other alliance's half; the center line is x = S/2, 72 in at the default (red half x < S/2) | Per alliance | Yes | 0.5 in | G402 (AUTO half; unchanged in TU13, `MANUAL-TU13.md` 3) |
+| `HIVE` | Rectangle x 47.27 to 96.73 in, y 52.52 to 91.48 in: the HIVE frame, 49.46 x 38.95 in centered on the field center (Competition Manual TU13 9.6; [MEASURE] on our field). The HIVE's lowest point is 30.6 in (TU01), above the robot's 29 in height limit (R105), so the foot print is the whole obstacle | Both | No | 1.0 in [est] | Driving into the HIVE |
+| `FLOWER n` | Circles about each FLOWER axis from `FieldConfig`: (2.0, 48.0), (96.0, 2.0), (142.0, 96.0), (48.0, 142.0) in at the [MEASURE] defaults. Radius 4.0 in [MEASURE]: half the 8 in `flower.bracketAlongWall` default, until the base plate is measured on a real FLOWER (the manual gives no base plate size) | Both | No | 0.5 in [est] | Only the dock move may approach, through `DockController` |
 | `Partner lane n` | Rectangles from the partner presets | Per alliance | Yes | 0 | Disabled by default; turned on only to build alternates |
 
 ### 16.3 The leg library (build time, desktop; the cache and fallback for live planning)
@@ -1042,7 +1046,7 @@ write assets/queenbee/legs.bin with header {project SHA-256, constraint values, 
 ```
 
 - Key poses (about 24 per alliance [est]: start spots, GARDEN collect spots, LOADING ZONE, shooting lanes, FLOWER dock
-  approaches, park spots) live in `data/auto-poses.json` from measured field numbers.
+  approaches, park spots) live in `data/auto-poses.json` from `FieldConfig` field numbers.
 - Both alliances are built explicitly (keep-outs are per alliance and are never flipped with paths, read in code), so no
   run-time flip error is possible.
 - Build cost: about 450 `find` calls per alliance at 10 to 50 ms each on a laptop [est]: under one minute.
@@ -1055,8 +1059,8 @@ write assets/queenbee/legs.bin with header {project SHA-256, constraint values, 
 Tag: BUILD (requests G3, G17, G18 stay open). The final ROADMAP.md (item 2) plans no Kinetic-to-Pedro converter and
 `KineticAdapters.pedro` only publishes (`INTEGRATION.md` 3(d)), so `KineticToPedro` is Queen Bee's own class.
 
-For a `KineticPath` in frame `pedro` (an `ftc` path is first converted with `KineticFrames.toPedroInto(frame, 141.348,
-x, y, out, 0)`), each segment between waypoints `i` and `i+1` is a cubic Bezier with
+For a `KineticPath` in frame `pedro` (an `ftc` path is first converted with `KineticFrames.toPedroInto(frame, S,
+x, y, out, 0)`, S = `FieldFrames.SIZE_IN`), each segment between waypoints `i` and `i+1` is a cubic Bezier with
 
 ```
 P0 = (w[i].ax, w[i].ay)     P1 = w[i].next     P2 = w[i+1].prev     P3 = (w[i+1].ax, w[i+1].ay)
@@ -1297,14 +1301,14 @@ and is the first thing checked at a re-pin. It switches to Kinetic's public host
 
 | Piece | Tag | How |
 |---|---|---|
-| Robot model import, components, POIs, 3D Field page | WAIT 1.9.0 (item/r3d) for the app pages; `KineticRobot.poi` INTEGRATE (in the 7128e3c pin) | Queen Bee's own CAD (team-owned, never field CAD) exported as STEP with parts named `Turret`, `Hood`, `Lift`, `Shovel`, `Visor`, `Intake`; saved by the app as GLB plus `robot3d.json` (format `kinetic.robot3d/1`) in `assets/kinetic/robot/` |
+| Robot model import, components, POIs, 3D Field page | WAIT 1.9.0 (item/r3d) for the app pages; `KineticRobot.poi` INTEGRATE (in the 7128e3c pin) | Queen Bee's own CAD (team-owned, never field CAD) exported as STEP with parts named `Turret`, `Hood`, `Lift`, `Shovel`, `Visor`, `Intake`; saved by the app as GLB plus `robot3d.json` (format `kinetic.robot3d/1`) in `assets/kinetic/robot/`. **The GLB is committed, and so published in the public repo, only once the CAD is approved and the design is frozen** (decision R1, 2026-12-12; the `decisions.json` gate of `CONFIG-GEN.md` 6.3); until then it stays on the laptop, git-ignored, and the app imports it locally |
 | Components bound to topics | WAIT 1.9.0 | `Turret` rotates about +Z bound to `Turret/Measured` (deg); `Lift` slides +Z bound to `Lift/Measured` (in); `Hood` to `Hood/Measured`; `Shovel` to `Shovel/Measured`; `Visor` to `Visor/Measured` |
 | POIs | WAIT 1.9.0 | `ShooterExit` (shooterExit, at turret 0 and lift 0), `Limelight` (camera, with field of view), `WallFront`, `WallLeft`, `WallRight`, `WallRear` (sensor), `IntakeMouth` (intake), `COM` (centerOfMass) |
 | POI check | BUILD test | `RobotPointsTest` compares every POI with `QbConfig` within 0.1 in and 1 deg [est]. `KineticRobot.poi` reads files only after Kinetic has started, so the desktop test parses `robot3d.json` with a small JSON reader until request G27 adds a pure parse |
 | POI that moves with the turret and lift | BUILD (request G2) | Queen Bee computes the live exit point (`ShotInputs`) and publishes `Shot/ExitPoint` |
 | Robot-published 3D shot prediction | WAIT 1.9.0 (r3-types draws a game-piece `[x, y, z, ...]` array in inches); the curve topic stays request G2 | `Shot/Arc3d` (60 points), `Shot/ExitPoint`, `Shot/*` numbers, published now (the arc logged only at shots); the app's own arc (from flywheel speed, aimed at the nearest cell) is not used for tuning |
 | Official field CAD import | Kinetic's local feature | Never in the Queen Bee repo; the public-repo guard blocks it |
-| GLB size | BUILD guard | Robot GLB under 20 MB [est], or it stays out of the repo |
+| GLB size and gate | BUILD guard | Robot GLB under 20 MB [est], or it stays out of the repo; and none in the repo before the CAD is approved and the design frozen (decision R1; `TEST-PLAN.md` 10.2) |
 
 ## 22. Logs, recordings, and WPILOG
 
@@ -1865,7 +1869,7 @@ is applied without `Field/KineticShadow` and `Field/Fused` (the estimator is now
     F16; ARCHITECTURE 24's "five questions" become K1 to K7 here.
 14. **Section 24 (open decisions):** add the four user items in section 29 above.
 15. **Section 3 (repository layout):** add `tools/kinetic/pin.py` (adds the `sha256=` line to `kinetic.pin`),
-    `data/auto-poses.json` (key poses for `buildLegs`, measured field numbers only), `docs/beta/LIBRARY-OPMODE-SAFETY.md`
+    `data/auto-poses.json` (key poses for `buildLegs`, `FieldConfig` field numbers only), `docs/beta/LIBRARY-OPMODE-SAFETY.md`
     (the Test Day checklist before Kinetic's library OpModes), and `ControlsLabels` in `config` (or `kinetic`); and the
     Gradle tasks `exportKpaths` beside `buildLegs`.
 
@@ -1889,7 +1893,8 @@ is applied without `Field/KineticShadow` and `Field/Fused` (the estimator is now
     the kinds `robot`, `shot`, and `diag` (an unknown kind is skipped on import; 22).
 21. **Section 14.1 (beta):** QB-BT-17's color-tuner part is an extra offered to Kinetic, not a KB step
     (`BETA-TESTS.md` 4 assumed no webcam color pipeline); KB-08 is tier A, as row 8 already says.
-22. **`LOCALIZATION.md` 7.4 and its code sketch near line 1087:** `fieldBounds(72, 72, 2)` disagrees with its own 3.1
-    and with 13.2 here (70.674, the official field's half size, which also sets the estimator's conversion size).
+22. **`LOCALIZATION.md` 7.4 and its code sketch near line 1087:** `fieldBounds(72, 72, 2)` was a literal; use
+    `fieldBounds(S/2, S/2, 2)` with S from `field.size`, as its own 3.1 and 13.2 here do (S/2 also sets the
+    estimator's conversion size).
 23. **`CONFIG-GEN.md` 10:** do not add CHAMPIONSHIP-CODE 9.7 O2 (a Queen Bee flywheel auto-tune OpMode); Kinetic's
     flywheel tools are INTEGRATE (`ROADMAP.md` 4 item 6), and the settle-test idea is in request G32 (11.4).

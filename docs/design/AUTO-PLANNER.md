@@ -1,13 +1,13 @@
 # Queen Bee AUTO planner and match automation
 
-Status: DESIGN SPEC, 2026-12-11; reconciled 2026-12-12 against the final Kinetic files, the official field and
-FLOWER measurements, and the simulator and championship research (log in section 25), and with Kinetic's FINAL
-answers to the requests (`REQUESTS.md`, 2026-12-12; section 25.6). No code yet. This file details
+Status: DESIGN SPEC, 2026-12-11; reconciled 2026-12-12 against the final Kinetic files, the field and
+FLOWER numbers (game-manual values since 2026-12-14, `data/field.json`), and the simulator and championship research (log in section 25), and with Kinetic's FINAL
+answers to the requests (`REQUESTS.md`, 2026-12-12; section 25.6). M0 started on 2026-12-12 (decisions to 2026-12-13: `CHANGES-2026-12-13.md`). This file details
 section 11 of `ARCHITECTURE.md` (AUTO) and the TeleOp assists in its section 12. Where this file needs
 `ARCHITECTURE.md` or another design file to change, the change is listed in section 24, not made silently.
 
-Robot: Queen Bee, FTC team 38063's 2026-27 BIOBUZZ robot (concept H with the gravity-ramp shovel). Rules:
-Competition Manual TU13, which changed no rule from TU12 (`proposal/h/field/MANUAL-TU13.md`).
+Robot: Queen Bee, FTC team 38063's 2026-27 BIOBUZZ robot (concept H; the FLOWER shovel is being redesigned
+as shovel v2, FLOWER only, `ARCHITECTURE.md` 10.2). Rules: Competition Manual TU13, which changed no rule from TU12 (`proposal/h/field/MANUAL-TU13.md`).
 
 ## 0. How to read this file
 
@@ -39,16 +39,16 @@ test OpModes (request G26); the same guards in Queen Bee's own OpModes are BUILD
 says "release not named". This file's old requests are filed: AP-1 is G31 (partner and dynamic obstacles, BUILD here)
 and AP-2 is merged into G12 (BUILD here).
 
-**Frame and units.** Field numbers in this file are in the team's red frame, in inches, because the rules notes and
-the StarterBot routes use it: origin at the inside corner of the red ALLIANCE wall and the audience wall, +x toward
+**Frame and units.** Field numbers in this file are in the team's red frame, in inches, because the
+StarterBot routes use it: origin at the inside corner of the red ALLIANCE wall and the audience wall, +x toward
 the blue wall, +y away from the audience, heading 0 = +x, counterclockwise positive. Blue is the half turn
-`(141.348 - x, 141.348 - y, h + 180)`. Inside the code every length is in meters and every angle in radians with a
+`(S - x, S - y, h + 180)`, S = `field.size` (Competition Manual TU13 9.2, nominal 144 in; [MEASURE]). Inside the code every length is in meters and every angle in radians with a
 unit suffix (`xM`, `headingRad`); `game/FieldGeometry` converts the inch tables once at class load, and
 `game/FieldFrames` is the only place that touches Pedro or Kinetic frames. Robot poses are the footprint center
 (QbConfig robot origin), not the mecanum spin center 47.5 mm behind it.
 
-**Private repo, kept ready to go public** (user decision 2026-12-12). This file is written as if public: it holds measured field numbers only (no official field CAD and nothing
-derived from it as a model), no email address, no local user paths, and no other team's name or number.
+**Public repo** (`Mercy-Robotics/38063-2026-B`, public since 2026-12-14). This file is public: it holds game-manual field values only
+(decision 2026-12-14; no official field CAD and nothing derived from it), no email address, no local user paths, and no other team's name or number.
 
 ## 1. The short version
 
@@ -61,7 +61,8 @@ derived from it as a model), no email address, no local user paths, and no other
    FLOWER stacks, spills, balls the webcam sees), the partner's declared plan, and every degraded device.
 3. **Seven task kinds:** SHOOT (including the pre-loads), COLLECT (GARDEN, SPILL, SEEN, LOADING ZONE), FLOWER_PULL
    (the shovel, empty robot only), WAIT_FOR_TIP, PARK, RELOCALIZE, and HIDE (Mode 2 only). LEAVE is a hard end rule,
-   not a task. FLOWER_NECTAR exists but is switched off until the Q&A answers.
+   not a task. FLOWER_NECTAR (the endgame lob, TeleOp only) is on by default since 2026-12-12, follows the risk-aware
+   endgame logic (decision DEC-12, 17.4), and waits for the lob bench gate.
 4. **The tip model is a probability, not a count.** Each volley is scored by enumerating every hit-or-miss outcome
    (at most 16 for 4 balls) against a tip threshold of 8 POLLEN-equivalents with a 7-to-8 ramp. This is what makes the
    planner hold a ball, fetch own NECTAR from a spill for TIP 2, or bank balls for TeleOp.
@@ -83,8 +84,9 @@ derived from it as a model), no email address, no local user paths, and no other
    partner-timed routes 30 and 31 as generic routes), rebuilt for the turret, the corner intake, and the shovel, run by
    the same task code.
 9. **TeleOp reuses the same pieces:** auto-score picks a spot or lane with the planner's scorer, auto-flower picks a
-   FLOWER and docks nose-in, auto-park picks a free spot in the LOADING ZONE, and a park cue fires at the latest
-   park time. All are holds on the StarterBot's buttons.
+   FLOWER and docks nose-in, and auto-park picks a free spot in the LOADING ZONE; these are holds on the StarterBot's
+   buttons. In the endgame an LED cue at 1:00 is followed by a **forced park** at the latest safe park start, which
+   overrides the driver's controls until the robot is parked and at rest at 0:00 (decision U2, 2026-12-12; 12.3).
 10. **Tests decide the event mode.** Mode 1 is the event default only if the sim shows it beats the best Mode 2
     route on both the mean and the worst 10% for every start and partner preset.
 
@@ -146,7 +148,7 @@ Packages follow `ARCHITECTURE.md` section 4. New classes are marked (new) and li
 |---|---|---|
 | `game` | `HiveModel` | Up side, tip detection, fall window, and (expanded here) the `HiveBelief` fill table. |
 | `game` | `SourceModel` (new) | GARDEN slots, FLOWER stacks (with `FlowerModel`), spill clusters, webcam ball groups, LOADING ZONE NECTAR. |
-| `game` | `FlowerModel` | Which FLOWERs are full, emptied, or unknown, and the shovel lock. |
+| `game` | `FlowerModel` | One `FlowerColumn` per FLOWER (k POLLEN, the entered balls with colors, freshness: FRESH, STALE, UNKNOWN), which replaces the full, emptied, or unknown states (decision DEC-12), and the shovel lock. |
 | `auto/plan` | `WorldSnapshot` (new) | Primitive copy of everything the planner reads, taken at post time. |
 | `auto/plan` | `Task`, `TaskKind`, `TaskMenu` | Task kinds and parameters; the candidate list for a search node. |
 | `auto/plan` | `TaskScorer` | Duration, expected points, risk, and next node state for one task. |
@@ -159,7 +161,7 @@ Packages follow `ARCHITECTURE.md` section 4. New classes are marked (new) and li
 | `auto/plan` | `LegTable` | Loads `legs.bin`, checks its hash, gives leg times and leg references. |
 | `auto/plan` | `PlanJob`, `PlanResult` (new name) | The worker job; the preallocated result. |
 | `auto/plan` | `PlannerFallback` | The rule-based next task when no fresh plan is ready. |
-| `auto/plan` | `ParkGuard` (new) | Latest park start, preemption, end-of-AUTO sequence. |
+| `auto/plan` | `ParkGuard` (new) | Latest park start, preemption, end-of-AUTO sequence; in TeleOp, the latest safe park start and cue time that `ForcedPark` acts on (12.3). |
 | `auto/plan` | `ReplanTriggers` (new) | Event bits that ask for a new plan, rate-limited. |
 | `auto/paths` | `LegLibrary`, `PathService` | Live Kinetic re-plans with the partner keep-out circle; desktop build of the leg graph. |
 | `auto/paths` | `LegGraph` (new), `BlockMap` (new), `JoinCheck` (new) | Leg choice from the cache, time-windowed costs, live blocks, straight-join check (BUILD, request G31). |
@@ -168,6 +170,7 @@ Packages follow `ARCHITECTURE.md` section 4. New classes are marked (new) and li
 | `auto/exec/tasks` (new) | `ShootTask`, `CollectGardenTask`, `CollectSpillTask`, `CollectSeenTask`, `FlowerPullTask`, `WaitTipTask`, `ParkTask`, `RelocalizeTask`, `HideTask`, `MoveTask` | One command-tree builder per task kind, built once in INIT and reused. |
 | `auto/routes` | `Step`, `StepKind`, `Route`, `RouteLibrary`, `RouteFlip`, `RouteValidator`, `RouteAnalysis` | Mode 2 data and checks. |
 | `teleop` | `Assists` plus `ShotSpotChooser`, `FlowerChooser`, `ParkSpotChooser`, `EndgameAdvisor` (new) | TeleOp automation on holds. |
+| `teleop` | `ForcedPark` (new, decision U2) | The endgame cue at 1:00 and the forced park at the latest safe park start, overriding the driver (12.3). |
 
 ## 4. The match state the planner tracks
 
@@ -233,17 +236,17 @@ The table costs 31 doubles and at most 4 convolutions per volley (about 0.5 micr
 
 | Source | Belief | Updated by |
 |---|---|---|
-| GARDEN (our color, 4 POLLEN at x 1.40, 4.29, 7.18, 10.07, y 1.40, `notes-rules.md` 4.1; inside the official tape, x 0.573 to 23.265, y 0.573 to 2.573, `FIELD-OFFICIAL.md` 3) | `gardenSlotP[i]` = chance slot i still holds a ball: starts 1.0 each, or `PARTNER_CLAIM_AVAIL` 0.1 if the partner claims it | Our pickup counts (S2) after `CollectGardenTask`; webcam view on approach (later milestone); time (opponents may take from our GARDEN in TeleOp: no decay in AUTO, G402) |
-| FLOWERs on our half: red wall (2.634, 47.281), rear (47.281, 138.714) (POLLEN axes, `FIELD-OFFICIAL.md` 3; the four copies are congruent, `FLOWER-OFFICIAL.md` 1) | `flowerState` FULL, EMPTIED, UNKNOWN; `flowerP` = chance it still holds 4 | Our pulls; partner claims; an UNKNOWN FLOWER counts 0.7 [est] |
+| GARDEN (our color, 4 POLLEN at x 1.4, 4.2, 7.0, 9.8, y 1.4: in a line from the corner against the audience wall, Competition Manual TU13 10.3.1, 2.8 in POLLEN touching [est]; inside the tape, x 0 to 23, y 0 to 2, `zone.gardenRed`, Competition Manual TU13 9.3 [MEASURE]) | `gardenSlotP[i]` = chance slot i still holds a ball: starts 1.0 each, or `PARTNER_CLAIM_AVAIL` 0.1 if the partner claims it | Our pickup counts (S2) after `CollectGardenTask`; webcam view on approach (later milestone); time (opponents may take from our GARDEN in TeleOp: no decay in AUTO, G402) |
+| FLOWERs on our half: red wall (2.0, 48.0), rear (48.0, 142.0) (FLOWER axes, `flower.redWallAxis` and its half-turn copy, tile-seam placeholders with no manual basis [MEASURE]) | `flowerState` FULL, EMPTIED, UNKNOWN; `flowerP` = chance it still holds 4 | Our pulls; partner claims; an UNKNOWN FLOWER counts 0.7 [est] |
 | Spills | Up to 2 clusters: count mean (from the tipped CELL's fill table at the tip), own NECTAR mean (the 3 staged NECTAR in the first spill), center and radius, `readyS` = tip time + fall 1.0 s + settle 1.5 s [VERIFY: film a first tip], fraction on our half | `HiveModel` at each tip; webcam groups refine center and count; our pickups reduce count |
 | Seen balls | Up to 4 groups from the webcam (x, y, type, shape, age); opponent NECTAR is never a target (G408) | `Vision` webcam detections (later milestone, `ARCHITECTURE.md` 6.2). Floor position from a 3D ray out of the camera pose at capture time, not a flat-floor table (1 deg of pitch error moves a ball 1.5 in at 27 in but 5.8 in at 57 in); a group is remembered after it leaves view, and re-looked within 30 in. Each group also carries its shape, which picks the pickup move (FTC 8393's path types): a **lane** (balls in a line: drive along it, intake on), a **cluster** (a sweep, as for a spill), or a **single** ball (a join, then `DriveToPose` nose-in), each with the stuck exit and the time box of 6.1 (`CHAMPIONSHIP-CODE.md` 6 and 9.5 P5, priority B) |
 | LOADING ZONE NECTAR (TeleOp only) | Count of own NECTAR the human player has entered (one per own TIP, all after 1:00) | Tips counted by `HiveModel`; webcam |
 
 Spill geometry: a spill lands under the CELL that went down, out to about 40 in from the pivot plane with a 6 in
-margin (StarterBot values, all [VERIFY]). The first red spill is centered near (57.9, 40) and the second near
-(57.9, 101) [est]; x 57.9 is the red HIVE's center line (its axis at x 57.93, the pivot plane at y 70.674 with the
-pivot 43.95 in up, `FIELD-OFFICIAL.md` 3). In AUTO only the part with the robot center at x 61 or less is usable
-(team margin, G402).
+margin (StarterBot values, all [VERIFY]). The first red spill is centered near (59.6, 41.5) and the second near
+(59.6, 102.5) [est]; x 59.6 is the red HIVE's axis (`hive.redCenterX`, S/2 - 49.46/4 in [MEASURE]; the pivot plane at
+y = S/2 with the pivot 43.95 in up, Competition Manual TU13 9.6). In AUTO only the part with the robot center at
+x 62.6 or less is usable (team margin, G402).
 
 ### 4.4 Partner model
 
@@ -268,66 +271,68 @@ in a CELL may not be fired). No team is named in code or data. Their timing valu
 ## 5. The planning field: nodes, keep-outs, and shot spots
 
 All numbers [est] until `RouteValidator`, `KineticCollision`, and the shovel CAD confirm them, except the field
-numbers taken from the official field CAD (`FIELD-OFFICIAL.md` 3, `FLOWER-OFFICIAL.md` 1 and 2), which are cited
-where used. Robot half-width 8.90 in (226 mm shield faces), half-diagonal 12.58 in.
+numbers, which are game-manual values or [MEASURE] defaults from `data/field.json` (Competition Manual TU13 9.2 to 9.9;
+`docs/FIELD-MEASURE.md`), cited where used. They are written here at the manual defaults (S = 144 in). Robot
+half-width 8.90 in (226 mm shield faces), half-diagonal about 12.6 in.
 
-**Walls.** The team frame's walls are the glass inner faces (141.348 in apart). The perimeter rails stand 2.26 mm
-(0.089 in) proud of the glass: the bottom rail up to z 14.76 mm and the top rail from z 266 mm (`FIELD-OFFICIAL.md`
-3). A robot part in those bands touches the rail first, so a pose "on the wall" has its center 8.99 in out, not
-8.90, when the shield's contact face is in a rail band [VERIFY with the shield CAD which face touches]. Wall
+**Walls.** The team frame's walls are the walls' inside faces (S apart; manual 9.2). The bottom rail face stands
+`field.railInset` in from them ([MEASURE]; 0 until measured, since the manual gives one wall plane). A robot part at
+rail height touches the rail first, so a pose "on the wall" has its center 8.90 in plus the rail inset out when the
+shield's contact face is at rail height [VERIFY with the shield CAD which face touches]. Wall
 clearances below (`LEAVE_CLEAR_IN`, the park and hide spots) are measured to the rail face.
 
 ### 5.1 Key nodes (red; blue by the half turn)
 
 | Node | Pose (x, y, heading deg) | Use |
 |---|---|---|
-| S1 Anchor | (58.75, 8.90, -90), front on the audience wall | Start; first-volley spot for the audience CELL (about 41 in from the turret axis to the aim point, 1 deg off axis) |
+| S1 Anchor | (58.75, 8.90, -90), front on the audience wall | Start; first-volley spot for the audience CELL (about 44 in from the turret axis to the aim point, 1 deg off axis) |
 | S2 Garden side | (35.0, 8.90, -90) | Start (autos draft R1) |
 | S3 Red wall rear | (8.90, 128.0, 180) | Start; partner-tip routes |
 | S4 Red wall middle | (8.90, 82.0, 180) | Start (StarterBot route 18 and 26 area) |
-| A2 | (44.0, 22.0, free) | Audience CELL spot, 23 deg off its axis, about 35 in from the robot center (the turret axis moves it by up to 3.9 in with the heading) |
-| LA0 to LA1 | (30.0, 20.0) to (56.0, 20.0), heading 0 | Shoot-on-the-move lane for the audience CELL. It fires only from x 42 on, where the turret axis is inside the 30 deg team cone (at LA0 it is 43 deg off axis, inside only the 70 deg hard limit); at LA1 it is 35 in and 10 deg off axis |
+| A2 | (44.0, 22.0, free) | Audience CELL spot, 24 deg off its axis, about 38 in from the robot center (the turret axis moves it by up to 3.9 in with the heading) |
+| LA0 to LA1 | (30.0, 20.0) to (56.0, 20.0), heading 0 | Shoot-on-the-move lane for the audience CELL. It fires only from x 42.5 on, where the turret axis is inside the 30 deg team cone (at LA0 it is 43 deg off axis, inside only the 70 deg hard limit); at LA1 it is 37 in and 12 deg off axis |
 | GL | (30.0, 9.4, 180) | GARDEN line-up: left side on the audience wall, facing the red wall |
 | GP | (9.4, 9.4, 180) | GARDEN pick end (corner, drive stall) |
-| FWpre, FWdock | (25.73, 47.28, 180), (13.92, 47.28, 180) | Red-wall FLOWER pre-dock and nose-in dock (derivation below the table) |
-| FRpre, FRdock | (47.28, 115.62, 90), (47.28, 127.43, 90) | Rear FLOWER pre-dock and nose-in dock; FRdock is also a rear CELL spot (about 38 in, 16 deg off axis) |
-| R2 | (60.0, 126.0, 90) | Rear CELL spot (about 35 in, 3 deg off axis; the spot nearest the 30 in low end of the envelope, 5.3) |
-| C1, C2, C3 | (25.5, 24.0), (25.5, 70.7), (25.5, 108.0) | Left corridor between the red-wall FLOWER and the HIVE keep-outs |
+| FWpre, FWdock | (24.71, 48.0, 180), (12.90, 48.0, 180) | Red-wall FLOWER pre-dock and nose-in dock (derivation below the table) |
+| FRpre, FRdock | (48.0, 119.29, 90), (48.0, 131.10, 90) | Rear FLOWER pre-dock and nose-in dock; FRdock is also a rear CELL spot (about 41 in, 16 deg off axis) |
+| R2 | (60.0, 126.0, 90) | Rear CELL spot (about 35 in, 1 deg off axis; the spot nearest the 30 in low end of the envelope, 5.3) |
+| C1, C2, C3 | (25.5, 24.0), (25.5, 72.0), (25.5, 108.0) | Left corridor between the red-wall FLOWER and the HIVE keep-outs |
 | T1 | (44.0, 108.0) | Above the HIVE, toward the rear spots |
 | SPa | (50.0, 26.0) | Access to the first (audience) spill |
 | SPr | (48.0, 108.0) | Access to a rear spill |
-| Plow, Pmid, Phigh | (12.7, 92.2, 0), (12.7, 105.9, 0), (12.7, 119.7, 0) | Park spots: 6.5 in into the LOADING ZONE along y at either end, or centered; 3.8 in off the red glass (3.71 in off the rail). Zone: official tape outer edges x 0.573 to 11.573, y 94.581 to 117.273 (`FIELD-OFFICIAL.md` 3); planned with the FAC's 11.0 in depth, x 0 to 11.0, as `notes-rules.md` 4.1 says (events check that one). PARK needs the robot at least partly in the zone (`notes-rules.md` 2), so either edge gives over 7 in of overlap in x |
-| H | (12.7, 130.0, 0) | Hide spot above the zone, 2.45 in off the rear glass (2.36 in off the rail) (Mode 2 HIDE twins) |
+| Plow, Pmid, Phigh | (12.7, 94.1, 0), (12.7, 108.0, 0), (12.7, 121.9, 0) | Park spots: 6.5 in into the LOADING ZONE along y at either end, or centered; 3.8 in off the red wall (less the rail inset). Zone: `zone.loadingRed`, x 0 to 11.0 (Competition Manual TU13 9.3, FAC 3.4), y 96.5 to 119.5 (the 23 in zone centered on TILE A5, EFG 8.3) [MEASURE]. PARK needs the robot at least partly in the zone, so either edge gives over 7 in of overlap in x |
+| H | (12.7, 132.6, 0) | Hide spot above the zone, 2.50 in off the rear wall (less the rail inset) (Mode 2 HIDE twins) |
 
-**FLOWER dock poses, from the official FLOWER.** The shovel's docking stop is the hinge knuckles' front at robot
+**FLOWER dock poses, from the FLOWER numbers in `data/field.json`.** [WAIT SHOVEL-SPEC-v2: these poses use the v1 docking stop; shovel
+v2 (`ARCHITECTURE.md` 10.2) sets its own dock stop, and the poses are then recomputed by the same method from the
+same FLOWER numbers.] The v1 shovel's docking stop is the hinge knuckles' front at robot
 x 226.0 mm, the shield plane (`proposal/h/flower-alt/gravity-ramp-shovel.md` 3.1); docked, the knuckles sit on the
-base plate's field edge, which is 60.65 mm from the POLLEN axis at knuckle height (`FLOWER-OFFICIAL.md` 1, D = 60.65 -
-x; the plate edge is drafted, 60.95 at the top). So the docked footprint center is 286.65 mm (11.285 in) from the
-axis along the wall normal: x 2.634 + 11.285 = 13.92 for the red-wall FLOWER and y 138.714 - 11.285 = 127.43 for the
-rear one, square to the wall and centered on the axis (y 47.28, x 47.28). The old values (13.3 and 127.5) came from
-the eval model; 13.3 put the stop 15.7 mm inside the plate. The real dock depth is set by contact with the stop, so
+base plate's field edge, a distance D from the FLOWER axis at knuckle height. The manual gives no base plate size, so
+D is [MEASURE on a real FLOWER] (with the other FLOWER items; not yet a `data/field.json` key); until then the table uses D = 2.0 in (half the 4 in top
+opening, Competition Manual TU13 9.7) [est]. So the docked footprint center is D + 226 mm (10.90 in at the default)
+from the axis along the wall normal: x 2.0 + 10.90 = 12.90 for the red-wall FLOWER and y 142.0 - 10.90 = 131.10 for
+the rear one, square to the wall and centered on the axis (y 48.0, x 48.0; the axes are [MEASURE]). The real dock depth is set by contact with the stop, so
 `DockController` ends on the stall plus the front wall reading, and these poses are the targets the reading is
 checked against. The pre-dock is 300 mm (11.81 in) farther out (`PORT-MAP.md` LINE_UP, [est]); `DockController`
-then creeps the last 80 mm (6.4). The base-plate height (case A 8.993 mm, case B about 10.87 mm if the feet rest on
-the tile) changes the blade height, not these poses (`FLOWER-OFFICIAL.md` 2) [VERIFY on a real field FLOWER].
+then creeps the last 80 mm (6.4). The base-plate height (`flower.basePlateTop`, about 0.4 in, manual 9.7)
+changes the shovel's insert height, not these poses [MEASURE on a real FLOWER].
 
 Center-line check: with the robot square to the field its edge reaches x + 8.90, so S1 and R2 are legal (edges at
-67.65 and 68.9; the center line is x 70.674, half of 141.348, `FIELD-OFFICIAL.md` 3; the CAD has no center-line
-tape, section 6 there). Turning in place sweeps the half-diagonal (x + 12.58), so no leg may turn while its center is past
-x 57.6 in AUTO; legs from S1 and R2 slide or drive away first, then turn. `LegLibraryTest` checks the swept shape.
+67.65 and 68.9; the center line is x = S/2, 72 at the manual default [MEASURE with `field.size`]). Turning in place
+sweeps the half-diagonal (x + 12.6), so no leg may turn while its center is past x 58.9 in AUTO; legs from S1 and R2 slide or drive away first, then turn. `LegLibraryTest` checks the swept shape.
 
 ### 5.2 Keep-outs
 
 | Keep-out | Shape (red) | When |
 |---|---|---|
-| HIVE frame | x 45.941 to 95.407, y 51.202 to 90.146 (the frame's foot bars, `FIELD-OFFICIAL.md` 3), inflated by the robot's swept radius | Always. The under-HIVE lane stays off: the CAD shows 2.15 in (54.55 mm) foot bars across both x ends and four leaning legs inside the frame; the lowest CELL point is 30.65 in up. A side entry between the legs is not checked and not planned |
-| FLOWER plates and brackets | Base plate 4.871 deep (0.16 to 5.03 in off the glass) x 5.95 along the wall; wall bracket 1.67 in out and 6.67 in along the wall, but only at z 290 to 301 mm (11.4 to 11.8 in up); all around each FLOWER axis (`FLOWER-OFFICIAL.md` 2) | Always, except the final dock move into that FLOWER |
-| Center line (G402) | Every swept robot point at x 70.174 or less (center line 70.674, 0.5 in team margin) | AUTO |
+| HIVE frame | x 47.27 to 96.73, y 52.52 to 91.48 (the 49.46 x 38.95 in frame centered on the field, Competition Manual TU13 9.6; [MEASURE] on our field), inflated by the robot's swept radius | Always. The under-HIVE lane stays off: the lowest point of the HIVE is 30.6 in up (TU01) and its legs stand inside the frame. A side entry between the legs is not checked and not planned |
+| FLOWER plates and brackets | No manual size: [MEASURE] on a real FLOWER (`docs/FIELD-MEASURE.md`). Until then a 4.0 in radius about each FLOWER axis (half the 8 in `flower.bracketAlongWall` default) plus the wall bracket, 8 in along the wall at the wall-sensor heights | Always, except the final dock move into that FLOWER |
+| Center line (G402) | Every swept robot point at x 71.5 or less (center line S/2 = 72 at the default, 0.5 in team margin) | AUTO |
 | Spill fall zone (G409) | Circle of 40 in reach plus 6 in under the tipping CELL | From the tip start for `SPILL_FALL_S` 1.0 s |
 | Partner lanes | Edge sets from `PartnerModel` | Inside their time windows (cost, or blocked for a "hard" claim) |
 | Ball rows | GARDEN row, unpicked FLOWER bottoms | Soft cost on legs that are not collecting there (do not plow balls away) |
 
-The static keep-outs live in `kinetic.project.json` (authored from measured numbers, never from the field CAD), so the
+The static keep-outs live in `kinetic.project.json` (authored from `data/field.json` numbers, never from the field CAD), so the
 Auto Builder shows the same ones. The time-windowed ones live in `BlockMap` (BUILD, request G31); a live re-plan
 adds the partner as a `KineticKeepOut.circle` (10.2).
 
@@ -341,9 +346,9 @@ audience CELL; FRdock, R2, and a rear lane for the rear CELL) and refreshes each
 surface when the surface is swapped in.
 
 Ranges and angles in 5.1 are from the turret axis (robot x -100 mm, behind the footprint center; `CONFIG-GEN.md` 9.2) to
-the up CELL's aim point, the opening center 16.518 in out from the pivot plane on the red HIVE's axis: audience
-(57.92, 54.16), rear (57.92, 87.19) (`notes-rules.md` 4.2; the axis x 57.93 and pivot plane y 70.674 agree with
-`FIELD-OFFICIAL.md` 3). The release point sits at most about 1 in farther along the shot than the turret axis
+the up CELL's aim point, the opening center 15.4 in out from the pivot plane (`hive.aimOut` [MEASURE]) on the red
+HIVE's axis: audience (59.64, 56.6), rear (59.64, 87.4) (`SHOT-PHYSICS.md` 7.1; `hive.redCenterX` and the pivot plane
+y = S/2 at the manual defaults). The release point sits at most about 1 in farther along the shot than the turret axis
 (`SHOT-PHYSICS.md` 5.5, u up to 23.5 mm), so these ranges hold to about 1 in; R2, at about 34 in from the release
 point, is the spot nearest the 30 in low end of the envelope [est].
 
@@ -363,7 +368,7 @@ point, is the spot nearest the 30 in low end of the envelope [est].
 | PARK | spot | lift able to go down | PARK (lift down first, shovel stowed) | inside the spot tolerance (1.5 in, 4 deg) and still | none: PARK is never given up; it re-targets the next free spot | until the end of AUTO |
 | RELOCALIZE | wall pair or tag view | pose not trusted | HOLD | pose trusted again | 1.5 s | 1.5 s |
 | HIDE (Mode 2) | spot H | as PARK | as PARK | as PARK | as PARK | as PARK |
-| FLOWER_NECTAR | FLOWER | `FLOWER_LOB_ENABLED` (false until the Q&A, `notes-rules.md` 2.3); TeleOp, 60 s or less remain plus 1.0 s | SCORE (lob) | | | |
+| FLOWER_NECTAR | FLOWER, and the plan from `EndgameAdvisor` (17.4) | `FLOWER_LOB_ENABLED` (true by default since 2026-12-12) and the lob bench gate recorded (`ARCHITECTURE.md` 9.5); TeleOp, 60 s or less remain plus 1.0 s; the interlocks and gates of the endgame FLOWER planner (17.4) | SCORE (lob) | the plan's lobs are fired | a G14 check fails before a lob; G3 turns the lob off | LEAVE BY (the planner's G2) |
 
 LEAVE is not a task: every sequence must end off every wall (`LEAVE_CLEAR_IN` 2.0 in), and every park and hide spot
 meets it. Moves are not tasks either: each task owns the move to its start pose (a `MoveTask` inside its tree).
@@ -405,9 +410,26 @@ the left corner pocket sweep the row of 4 [VERIFY on the bench: all 4 including 
 back out 6 in straight (never sideways across the row). The intake stops at 4 held (G407) and the visor closes; the
 task counts by S2. Duration about 2.9 s from GL [est].
 
-### 6.4 FLOWER_PULL details (the gravity-ramp shovel)
+### 6.4 FLOWER_PULL details (shovel v2, pending SHOVEL-SPEC-v2)
 
-From the pre-dock pose: `ShovelMachine` DEPLOY (blade level, visor closed) on the way in; `DockController` drives the
+The shovel is being redesigned (the user, 2026-12-13): a full-robot-width shovel on front-corner pivots, used only on
+FLOWERs, never as a floor scoop (`ARCHITECTURE.md` 10.2). The task keeps its shape and its rules; every mechanism
+number waits for `SHOVEL-SPEC-v2.md`:
+1. From the pre-dock pose, `ShovelMachine` DEPLOY on the way in; `DockController` drives the last stretch onto the dock
+   stop at a slow speed, inside lateral and yaw tolerances [all WAIT SHOVEL-SPEC-v2]. The front wall sensor is the
+   depth check, and the drive stall plus the wall reading confirm the seat and give a contact anchor (fusion,
+   `ARCHITECTURE.md` 8.1).
+2. INSERT and DRAIN through the v2 poses: the balls run down the shovel to the roller and are counted by S2 (S1 types
+   them) [poses and drain timing: WAIT SHOVEL-SPEC-v2].
+3. RETRACT, then back out.
+4. The no-start recovery ladder and its timeouts [WAIT SHOVEL-SPEC-v2].
+
+Until the spec lands, `TimingModel` keeps the v1 estimate (3.1 s from the pre-dock, p90 3.5 s, 8.6) as a marked
+placeholder, so the planner's FLOWER values stay comparable; the v2 bench test (OPEN-ITEMS TEST-02, redone) replaces
+it. The FLOWER facts below hold for any shovel; the v1 blade values (the 80 mm creep at 0.2 to 0.25 m/s, the +/-10 mm
+and +/-2 deg window, the 10 deg drain tilt tunable 4 to 16 deg, `DRAIN_TILT_MAX_DEG`, the 90 mm blade) are retired.
+
+The v1 sequence, kept for reference until the v2 spec replaces it: from the pre-dock pose: `ShovelMachine` DEPLOY (blade level, visor closed) on the way in; `DockController` drives the
 last 80 mm nose-in at 0.2 to 0.25 m/s onto the frame-mounted stop (lateral +/-10 mm, yaw +/-2 deg); the front wall
 sensor is the depth check; the drive stall plus the wall reading confirm the seat and give a contact anchor (fusion,
 `ARCHITECTURE.md` 8.1). Then tilt (about 10 deg, tunable 4 to 16 deg but never past `DRAIN_TILT_MAX_DEG`), drain
@@ -415,20 +437,21 @@ sensor is the depth check; the drive stall plus the wall reading confirm the sea
 0.8 s: one 6 mm back-creep, then a 1 deg extra tilt (capped at `DRAIN_TILT_MAX_DEG`, so it adds nothing when the
 drain tilt is already at the cap), then FAIL. Total about 3.1 s (2.7 to 3.5) from pre-dock [est, bench test pending].
 
-What the official FLOWER changes for this task (`FLOWER-OFFICIAL.md` 4 and 6): the middle ring is no longer the tilt
-limit (ball 1 first touches it at about 25 to 27 deg: 24.7 when 18.3 mm off center, 27.1 centered), but the wall
-bracket can be: a stack leaning toward the wall touches it at about 12 deg (11.8, case A) or about 10 deg (10.1,
-case B with a fixed bracket). So the recovery's
-extra tilt never goes past `DRAIN_TILT_MAX_DEG`, set at the bench from the bracket check: start 10 deg, under the
-case B contact, because which case a real field is in is still unmeasured (`FLOWER-OFFICIAL.md` 6 items 1 and 3);
-raise it toward 11 only if the bench shows the plate top at 8.99 mm (case A) [VERIFY bench]. The stack
-probably starts at a smaller tilt than the eval thought (0 to 8.5 deg frictionless, against 6.7 to 12.9), so the
-0.8 s no-start window stays but may shrink after the bench test [TUNE]. Ball 1 can sit up to 18.3 mm off center, which
-the 90 mm blade still catches if the robot is within the +/-10 mm lateral window [VERIFY in CAD].
+What a real FLOWER can change for this task: the tilt limit is either the middle ring (where it first touches ball 1)
+or the wall bracket (where a stack leaning toward the wall first touches it). The manual gives neither angle, so both
+are measured at the bench on a real FLOWER [MEASURE bench], together with whether the base plate rests on the tile
+(`flower.basePlateTop`). So the recovery's
+extra tilt never goes past `DRAIN_TILT_MAX_DEG`, set at the bench from the bracket check: start 10 deg, a conservative
+start until the contact angles are measured; raise it toward 11 only if the bench shows room [VERIFY bench]. The stack
+may start at a smaller tilt than the eval thought (6.7 to 12.9 deg frictionless), so the
+0.8 s no-start window stays but may shrink after the bench test [TUNE]. Ball 1 can sit off center (how far is
+[MEASURE] on a real FLOWER); the 90 mm v1 blade caught it only within the +/-10 mm lateral window; the v2 shovel spans the robot's
+width [WAIT SHOVEL-SPEC-v2].
 
 **Rules this task enforces:** empty robot only (TU13 CONTROL is transitive, so all 4 FLOWER POLLEN count, G407);
 never in the last 60 s plus margin, because a FLOWER may hold NECTAR then and emptying it could force NECTAR out of
-the middle ring (G418); webcam NECTAR abort; no dither that shakes the FLOWER (G418 example) [VERIFY Q&A].
+the middle ring (G418; the last-60 s ban stays until QA-05); webcam NECTAR abort; no dither that shakes the FLOWER
+(G418 example). The pull itself is legal (the user, 2026-12-12, QA-01 settled).
 
 ### 6.5 WAIT_FOR_TIP, PARK, RELOCALIZE
 
@@ -436,7 +459,8 @@ the middle ring (G418); webcam NECTAR abort; no dither that shakes the FLOWER (G
   come up. Its give-up time is computed so the rest of the plan and the park still fit.
 - **PARK** puts the lift down first (`LiftMachine` DOWN; acceleration caps use the lift-up cap until the lift
   reads down), stows the shovel, drives to the spot, and holds it. If the spot is occupied (drive stall or a wall
-  sensor reading shorter than predicted), it re-targets the next free spot in the zone.
+  sensor reading shorter than predicted), it re-targets the next free spot in the zone. The TeleOp forced park
+  (12.3) runs the same `ParkTask` tree.
 - **RELOCALIZE** is chosen only when the pose is not trusted and a shot or a dock needs it: it holds still facing two
   walls inside the clean wall-sensor range (about 253 mm), or turns the turret to see our HIVE's tags, until fusion
   accepts a correction.
@@ -527,10 +551,10 @@ Starting values [est]; the team replaces them from logged practice (`ShotRecord`
   leads to. A "hard" lane (the partner said it will be there) blocks the edge instead.
 - **Source availability:** a claimed source has availability `PARTNER_CLAIM_AVAIL` 0.1 before its claim time ends
   and 0 after (assumed emptied); an unclaimed source 1.0; unknown partner 0.7. Expected pickups are multiplied by it.
-- **Fouls:** each task carries a small foul chance from the rules notes (for example a FLOWER_PULL near an opponent
+- **Fouls:** each task carries a small foul chance from the game manual (for example a FLOWER_PULL near an opponent
   FLOWER in TeleOp, or a spill pickup near the center line), times the foul's points (5 MINOR, 20 MAJOR).
 
-### 7.5 Values by game stage (from `notes-rules.md` section 6, kept as config)
+### 7.5 Values by game stage (kept as config)
 
 | Use of a ball | Points |
 |---|---|
@@ -561,8 +585,8 @@ order):
 8. PARK (always present).
 
 Tasks the health mask forbids, tasks the INIT off-switches forbid, and tasks whose preconditions fail are not listed.
-FLOWER_PULL is listed only when `FLOWER_PULL_ENABLED` is true (19; off until the G418 Q&A answer and the shovel bench
-test both pass). With 6 candidates, the list is cut in this order after the first 6 that pass.
+FLOWER_PULL is listed only when `FLOWER_PULL_ENABLED` is true (19; true by default since 2026-12-12) and the shovel
+bench gate is recorded. With 6 candidates, the list is cut in this order after the first 6 that pass.
 
 ### 8.2 The search (`HorizonSearch`)
 
@@ -649,11 +673,11 @@ real spread) guard the deadline.
 | Flight | 0.45 s | autos draft |
 | Tip confirm after the tipping ball's release | 1.6 s | 4.2 |
 | GARDEN corner routine from GL | 2.9 s | 6.3 |
-| FLOWER_PULL from pre-dock | 3.1 s (p90 3.5) | shovel evaluation |
+| FLOWER_PULL from pre-dock | 3.1 s (p90 3.5) | v1 shovel evaluation; placeholder [WAIT SHOVEL-SPEC-v2] |
 | Spill ready after the tip | 2.5 s (fall 1.0, settle 1.5) | [VERIFY: film a tip] |
 | Spill pickup | 0.6 s per ball plus the path | autos draft |
 | Lift move | 0.5 s, only under 0.3 m/s | concept H |
-| Turret zero repair or re-home | 0 s for the arithmetic repair (a jump while still); with motion, from the last known angle: `abs(angle - (-200 deg) - 20 deg) / 120 deg/s + 1.0 s` (about 4 s worst, from the +190 deg soft limit); with no known angle, 20 s worst (390 deg at 20 deg/s), so SHOOT leaves the menu until it ends. With the re-home OFF (the default until decision 5) SHOOT stays off the menu | `ARCHITECTURE.md` 7.3 |
+| Turret zero repair or re-home | 0 s for the arithmetic repair (a jump while still). The re-home (decision A5) starts only once no volley runs and no shot is pending; with a trusted last angle: `abs(angle - (-200 deg) - 20 deg) / 120 deg/s + 1.0 s + 0.35 s detect + 0.75 s back-off` (about 5 s worst, from the +190 deg soft limit); with no known angle, about 21 s worst (up to 403 deg at 20 deg/s plus 1.1 s). SHOOT leaves the menu until it ends | `ARCHITECTURE.md` 7.3 |
 | Park settle | 0.3 s | StarterBot |
 
 ### 8.7 Fallback (`PlannerFallback`)
@@ -824,7 +848,7 @@ same stall and short-reading rules feed the assists.
 | Shot refused for 1.0 s | Fire gate | Ends the SHOOT with the rest held | Other spot, or WAIT if mid-tip |
 | Jam or gate fault | `IndexMachine`, `GateCrank` | Superstructure recovery (`ARCHITECTURE.md` 10.3) | SHOOT leaves the menu until cleared; COLLECT may stay |
 | Expansion Hub lost | `EH_LOST` | Safe holds | Only PARK and HIDE stay (drive and turret are on the Control Hub); the lift-down step is skipped if the lift is unknown and the lift-up caps are used |
-| Turret zero lost | `TurretZero` jump watch | No turret shots unless the arithmetic repair fixes it at once | Re-home (if decision 5 allows it) costs the `TimingModel` re-home time (8.6: about 4 s worst from a known angle, 20 s with none); else SHOOT leaves the menu |
+| Turret zero lost | `TurretZero` jump watch | No turret shots unless the arithmetic repair fixes it at once; `TurretRehome` starts once no volley runs and no shot is pending (decision A5) | SHOOT leaves the menu for the `TimingModel` re-home time (8.6: about 5 s worst from a known angle, about 21 s with none); COLLECT, PARK, and the other turret-free tasks go on meanwhile |
 | Pinpoint missing at INIT | `HealthReport` FATAL | Drive-only safe mode | AUTO runs only a timed LEAVE if the start allows [VERIFY with the user, `ARCHITECTURE.md` decision 9] |
 | Pinpoint lost during AUTO (not READY over 0.5 s, frozen, or a pod fault) | `PINPOINT_LOST` (`ARCHITECTURE.md` 7.2, one rule) | Pedro chain cancelled, robot holds; mechanisms keep running; shots only by camera-relative aim | Menu shrinks to SHOOT by camera-relative aim (if our HIVE's tags are in view) and WAIT; no paths. When READY returns: re-seed and first lock (`LOCALIZATION.md` 6.2), then re-plan from the live pose; PARK by `ParkGuard` only once trust is LOCKED or COASTING |
 | Worker late or threw | 8.5 | Safe defaults | `PlannerFallback` |
@@ -861,14 +885,96 @@ if t >= latestStart - GUARD_LEAD_S: preempt the current task, start PARK
 | 30.0 s | The SDK ends AUTO; `Handoff` statics were already written every loop, so the non-blocking `stop()` saves nothing (`ARCHITECTURE.md` 11.1) |
 
 The final pose is checked against `LEAVE_CLEAR_IN` 2.0 in from every wall: a robot that touches a wall at the end of
-AUTO loses LEAVE (StarterBot rule from the Q&A). The check is to the rail face, which stands 0.089 in proud of the
-glass (5, "Walls"). Every park and hide spot keeps at least 2.36 in to the rail (2.45 in to the glass).
+AUTO loses LEAVE (StarterBot rule from the Q&A). The check is to the rail face, which stands `field.railInset` in from the
+wall face (5, "Walls"; [MEASURE], 0 until measured). Every park and hide spot keeps at least 2.50 in to the wall face,
+less the rail inset.
 
-### 12.3 TeleOp
+### 12.3 TeleOp: the endgame cue and the forced park
 
-`ParkGuard` runs in TeleOp too, against `teleEndS` 120 s, but it does not take the robot: at `latestStart` it gives
-the "PARK NOW" cue (two short rumbles, azure LED flash, Driver Station line). An automatic park takeover is open
-decision U-2 (default off).
+**Decision U2 (the user, 2026-12-12):** "park time is cue at start of endgame with LEDs and then forced park (can
+override driver controls to ensure park points)". It replaces the old "cue the driver only". `ParkGuard` runs in
+TeleOp against `teleEndS` (120 s, read by the **earlier** of the two clock anchors, TeleOp START and AUTO START +
+38.0 s, as the endgame FLOWER planner's gate G1 sets deadlines), and `teleop/ForcedPark` acts on it:
+
+```
+T_park_p90  = TIME_P90_FACTOR * (LegGraph time from the predicted pose p + 0.8 s x v to the chosen spot, lift state)
+            + lift-down time if the lift is up + shovel retract time if the shovel is out
+            + the exit time of a running FLOWER action (below) + PARK_SETTLE_S
+forcedStart = teleEndS - END_STOP_MARGIN_S - PARK_MARGIN_TELE_S - T_park_p90
+cueStart    = forcedStart - PARK_CUE_LEAD_S
+```
+
+Start values: `TIME_P90_FACTOR` 1.15, `END_STOP_MARGIN_S` 0.3, `PARK_SETTLE_S` 0.3 (section 19), and in
+`QbTuning.Assist` (`whileRunning = false`): `PARK_MARGIN_TELE_S` 1.5 (larger than AUTO's 1.0 because TeleOp has
+defense, and it covers one re-target to the next spot, about 1 s inside the 23 in zone), `PARK_CUE_LEAD_S` 3.0, and
+`PARK_PUSH_MAX_S` 1.0 [all TUNE]. From mid-field (about 60 in from the zone, lift down) `T_park_p90` is about 2.2 s,
+so the takeover comes at about 0:04; from the far side with the lift up, at about 0:06 to 0:07 [est]. The guard
+recomputes when the pose moves 2 in or the lift, shovel, or FLOWER state changes (a table lookup plus the join, about
+10 microseconds), as in AUTO.
+
+**States** (`ForcedPark`, one per TeleOp OpMode; cues in `PORT-MAP.md` 6.7):
+
+| State | Entered when | What it does | Cue |
+|---|---|---|---|
+| OFF | Before 1:00 left; `DISABLE_FORCED_PARK` (pit switch); or cancelled by gamepad 2 View held 1 s (decision U2a, `PORT-MAP.md` 6.2) | Nothing moves; `ParkGuard` still computes, and the PARK NOW cue still fires when cancelled | none |
+| ARMED | 1:00 left | The **endgame cue** once: LED white fast for 2 s, ending the existing 5-blip countdown; then the Driver Station line `ENDGAME: auto park at 0:0X` (the live `forcedStart`, 5 Hz). The worker's PARK job refreshes the spot every 0.5 s | LED, line |
+| CUE | `t >= cueStart` | **PARK NOW**: two short rumbles, LED azure fast, line `AUTO PARK IN 3`. The driver may still park by hand or hold D-pad down (the same tree and spot) | rumble, LED, line |
+| TAKEOVER | `t >= forcedStart - GUARD_LEAD_S` | Writes the FORCED_PARK request (priority 2 in `PORT-MAP.md` 6.6). Preemption as in AUTO (12.1): a SHOOT stops after the current gate turn, a COLLECT stops the intake (balls held stay held), a FLOWER action exits as below. Lift DOWN and shovel STOW first, as the PARK task (6.5) | one 300 ms rumble; LED azure slow; line `AUTO PARK: sticks off` |
+| DRIVING | The lift reads down (with a lift fault or `EH_LOST`: skipped, and the lift-up caps apply) | `RoadPlanner` road (velocity-seeded, `PORT-MAP.md` 8.3), then `DriveToPose` to the spot; `AccelCaps` on; fire held | LED azure slow |
+| RETARGET | The road or spot is blocked: `BlockDetector`'s absolute stall or ratio rule (9) for 0.3 s, a wall sensor short near the spot, or contact with a robot | Marks the spot blocked for 3 s, backs off 4 in if it was pushing, and drives to the next free spot. It never pushes a robot longer than `PARK_PUSH_MAX_S` (G421 allows a pin for 3 s). With no free spot left: the deepest reachable pose with the footprint at least partly in the zone | LED azure slow |
+| PARKED | Inside 1.5 in and 4 deg of the spot and under 0.5 in/s for `PARK_SETTLE_S` | Holds the pose (Pedro hold); re-parks if bumped out while time allows. Fire is allowed again from the spot (the chassis holds; turret, hood, and wheel only) until the fire cut below | LED azure solid, 2 blips |
+| STOPPED | `teleEndS - END_STOP_MARGIN_S` | Every powered output 0 (G404): the robot is at rest by 0:00, parked or not | as G404 |
+| UNAVAILABLE | `Position: KNOWN` is false at `forcedStart` (trust LOST) | The cue only, line `AUTO PARK off: position unknown, park now`; it re-arms if trust returns while a park still fits | LED azure fast |
+
+If the robot already sits on a free spot at the takeover, it goes straight to PARKED. A driver's D-pad down hold
+before the takeover is the ordinary assist (release gives the sticks back); from the takeover the same tree cannot be
+released.
+
+**How the spot is picked** (`ParkSpotChooser`, then `ParkSpotSearch`):
+1. A park target picked on gamepad 2 (`PORT-MAP.md` 6.2.6), if it is free.
+2. Otherwise the best of Plow, Pmid, and Phigh (two headings each, 5.1): skip the partner's declared park spot
+   (`PartnerModel.partnerParkSpot`), any spot marked occupied in the last 3 s (a stall, or a short wall reading near
+   it), and any spot with balls the webcam sees on it (G411; no beaching); then the lowest p90 drive time from the
+   predicted pose, switching only for a 5% better choice (17.1).
+3. If none of the three is free, `ParkSpotSearch` (`PORT-MAP.md` 8.3: 1 in grid, headings every 90 deg, at least 8 in
+   into the zone, 0.25 in off the walls) runs on the worker; if its newest result is older than 1 s, the main thread
+   takes the nearest of the three that is not blocked.
+
+The spot is re-chosen only in ARMED, CUE, and RETARGET; once DRIVING, it changes only when blocked.
+
+**An endgame FLOWER action in progress.** `T_park_p90` includes the exit time of a running FLOWER action, so the
+takeover comes earlier by that much:
+- A FLOWER pull before INSERT is cancelled at the takeover; its exit time is the shovel retract.
+- A FLOWER pull after INSERT finishes its drain only if `t + remaining drain p90 + retract + T_park_p90 (from the
+  dock) <= forcedStart`; otherwise at the takeover the drain stops and the shovel retracts at once (the stack drops
+  back, a legal outcome, as in AUTO 12.1) [VERIFY on the bench that a mid-tilt retract pushes nothing sideways]. The
+  U1 strict hold does not apply then: the forced park asks for RETRACT.
+- A FLOWER lob or NECTAR plan (`FLOWER_LOB_ENABLED`, on by default; the risk-aware plan of 17.4) stops after the
+  current gate turn and leaves the dock;
+  unfired balls stay held (the planner's G2 "LEAVE BY").
+- A new FLOWER action is refused once it cannot finish before `forcedStart` (`FlowerChooser` "No time: park", 17.2;
+  `EndgameAdvisor` drops it, 17.4).
+
+**Rules it keeps.** G404: at rest and unpowered by 0:00 (STOPPED; TELEOP PARK is judged at rest after 0:00). G421: it
+never pins (the push limit, then back off and re-target); if an opponent pins Queen Bee, it keeps trying under the
+caps and logs the pin time. G411: no park on a pile (the spot filter). G405 and G407: nothing is ejected and balls held
+stay held; the intake is off while it drives. G410 and G418: it starts no FLOWER action. I-HUMAN of
+the endgame FLOWER planner (the park leg waits for the human NECTAR entry to end) is normally met long before the takeover,
+because the entry follows the 1:00 chime; if the driver's "entry done" flag is still unset at `forcedStart`, the
+forced park drives anyway and logs `PARK_BEFORE_ENTRY_DONE` [VERIFY with the user]. The rule stops (row 1 of
+`PORT-MAP.md` 6.6) beat it; the jam holds and the reverse buttons still work, because they never drive.
+
+**End of TeleOp** (by the earlier clock anchor):
+
+| Time left | Action |
+|---|---|
+| 1:00 | Endgame cue (ARMED) |
+| `cueStart` (about 0:07 to 0:10) | PARK NOW cue |
+| `forcedStart` (about 0:04 to 0:07) | Forced park takes over |
+| 0:01.0 | Target: parked and holding |
+| 0:00.6 | Intake and indexer off; no new gate turn starts |
+| 0:00.3 | Flywheel power 0; drive power 0; every powered output 0 (G404) |
+| 0:00 | At rest in the zone (TELEOP PARK) |
 
 ## 13. The executor and the task trees
 
@@ -993,8 +1099,21 @@ zero invalid: AUTO without shots". **Arming checks from `ARCHITECTURE.md` 7.1** 
 until it passes or the driver holds the override (left stick press 1 s, logged; `PORT-MAP.md` 6.4); Mode 1 waits for
 `PLAN_STABLE` (the same first two tasks and start leg for 3 planner cycles; after 5 s it arms on the last plan with a
 WARNING); `BATTERY_REST` (resting volts at least 12.8 V [est] and the logged resistance under its limit) is a WARNING
-only. With `FLOWER_PULL_ENABLED` off, every Mode 2 route with a FLOWER tail is shown as
+only. With `FLOWER_PULL_ENABLED` off (it is on by default) or the shovel bench gate not yet recorded, every Mode 2
+route with a FLOWER tail is shown as
 "FLOWER tail off" in the route line and in the booklet. At START the StarterBot's start-pose check runs (odometry within 3 in and 5 deg [TUNE]).
+
+**Added 2026-12-14 (auto-spin research, `LOCALIZATION.md` 6.6; `ARCHITECTURE.md` 7.1, 11.1).** A fourth arming
+check, `GYRO`, has no override: the Pinpoint gyro zero must have been taken after the INIT confirm while the pods
+and the hub IMU were still for 1 s, with a measured drift under 0.3 deg/s and the Pinpoint settings read back right.
+The Driver Station shows the `Gyro` line beside the echo line. At START the start-pose check becomes the START order
+of `LOCALIZATION.md` 6.6.4 (read first, wait at most 0.5 s for a clean reading, re-assert the pose, no move on that
+loop), and `HeadingGate` (6.6.5) must pass before the first task's first leg starts. A hold is `AUTO_HOLD`: the
+planner gets a `HOLD` world state, plans no motion task, may still choose a camera-relative SHOOT of the pre-loads
+from the start spot, and never schedules a turn to find a heading; `ParkGuard` does not try to park a holding robot
+in AUTO (the position is not trusted). A mid-AUTO `HEADING_DISAGREE`, `SPIN_WATCHDOG`, or `ODOM_UNRELIABLE` ends the
+current leg the same loop with zero drive power and moves the planner to the same `HOLD` state (decision 38 in
+`ARCHITECTURE.md` 24, default hold).
 
 ## 14. Worked examples [est]
 
@@ -1028,7 +1147,7 @@ end of the zone.
 
 ### 14.4 TIP 2 with own NECTAR
 
-After TIP 1 (at about 3.5 s) the first spill holds about 3 own NECTAR and 1 to 3 POLLEN near (57.9, 40), ready at
+After TIP 1 (at about 3.5 s) the first spill holds about 3 own NECTAR and 1 to 3 POLLEN near (59.6, 41.5), ready at
 about 6 s. The rear CELL (now up) can only be shot from the rear side, so the planner's usual AUTO is: GARDEN 4 (to
 about 6 s), up the corridor to FRpre, bank 4 at the rear CELL (to about 11 s), and then one of two branches:
 
@@ -1057,7 +1176,8 @@ TeleOp and not counted. All times [est] from the Queen Bee timing model; nothing
 
 **First volley:** every Mode 2 route fires all 4 pre-loads (the fire gate holds a ball that would land in a tipping
 CELL; `PORT-MAP.md` 7.5 matches). **FLOWER tails** (M2-32, M2-12, M2-30, M2-31) run only with `FLOWER_PULL_ENABLED`
-(19); with it off the route parks after its last volley, and its points drop by the FLOWER part.
+(19; true by default) and the shovel bench gate recorded; otherwise the route parks after its last volley, and its
+points drop by the FLOWER part.
 
 | Id | From StarterBot | Queen Bee steps | Start | Expected own AUTO points | Plan time |
 |---|---|---|---|---|---|
@@ -1157,7 +1277,8 @@ task's leftover time carries into the next one (`SIMULATORS.md` 11.1 item 9).
 ## 17. TeleOp automation
 
 Same controls layout as the StarterBot (user decision), holds not toggles. All three assists give the sticks back on
-a hard push (over 60% for 0.15 s), except the FLOWER pull after INSERT (17.2).
+a hard push (over 60% for 0.15 s), except the FLOWER pull after INSERT (17.2) and the forced park (17.3, decision U2),
+which ignores the sticks from its takeover to 0:00.
 
 ### 17.1 Auto-score (RT hold, and the AUTO_SCORE mode)
 
@@ -1196,34 +1317,47 @@ a hard push (over 60% for 0.15 s), except the FLOWER pull after INSERT (17.2).
 ### 17.2 Auto-flower (LT hold)
 
 - `FlowerChooser` lists all four FLOWERs (FLOWERs are neutral in TeleOp), keeps those that are FULL or UNKNOWN,
-  scores each by `flowerP x 10 points (4 POLLEN toward tips) / (drive time + 3.1 s)` minus a cost for FLOWERs on the
+  scores each by `flowerP x 10 points (4 POLLEN toward tips) / (drive time + the FLOWER_PULL time of 8.6)` minus a
+  cost for FLOWERs on the
   opponent half (contact risk) [est], and picks the best.
 - **Refusals with a plain reason** (Driver Station line and two rumbles): "Empty the robot first" (held over 0),
   "FLOWER lock: last 60 s" (60 s or less remain plus `FLOWER_UNLOCK_MARGIN_S` 1.0 s), "No FLOWER left", "Shovel
-  fault", "Lift up" (the lift goes down first automatically if it can).
+  fault", "Lift up" (the lift goes down first automatically if it can), and "No time: park" (the pull's p90 plus the
+  park from the dock no longer fits before the forced park's start, 12.3).
 - Drives to the pre-dock pose (join plus leg), then the same `FlowerPullTask` tree as AUTO.
 - **Releasing LT (the user's "holds, not toggles" rule is the default):** releasing LT stops the pull at once at any
-  stage: before INSERT it cancels; after INSERT the drive stops and the blade **holds where it is** (no further tilt,
-  no retract) until LT is held again (resume) or B is held (retract). **Proposed exception, waiting for the user
+  stage: before INSERT it cancels; after INSERT the drive stops and the shovel **holds where it is** (no further
+  drain motion, no retract) until LT is held again (resume) or B is held (retract). **Proposed exception, waiting for the user
   (decision U-1, README U1):** after INSERT, finish the drain and retract (at most about 2.5 s) even if LT is released,
-  because backing out with a tilted, loaded blade can spill balls sideways. It is built behind
-  `FLOWER_FINISH_ON_RELEASE` (false) and changes nothing until the user says yes. (FLOWER_PULL itself is off until
-  `FLOWER_PULL_ENABLED`, 19.)
+  because backing out with a loaded shovel can spill balls. It is built behind
+  `FLOWER_FINISH_ON_RELEASE` (false) and changes nothing until the user says yes. (FLOWER_PULL itself runs while
+  `FLOWER_PULL_ENABLED` is true, its default since 2026-12-12, 19.)
 
-### 17.3 Auto-park (D-pad down hold)
+### 17.3 Auto-park (D-pad down hold) and the forced park
 
 - `ParkSpotChooser` picks from Plow, Pmid, Phigh (two headings each) by the partner's declared park spot, live
-  occupancy (a stall or a short wall reading near the spot), and drive time; the lift goes down first; `DriveToPose`
-  ends inside 1.5 in and 4 deg and holds there (Pedro hold [VERIFY the Pedro 3 hold-point API]).
-- The PARK NOW cue (12.3) tells the driver when to hold it.
+  occupancy (a stall or a short wall reading near the spot), balls seen on a spot, and drive time; the lift goes down
+  first; `DriveToPose` ends inside 1.5 in and 4 deg and holds there (Pedro hold [VERIFY the Pedro 3 hold-point API]).
+- Before the forced park, D-pad down is an ordinary hold: release gives the sticks back.
+- **Forced park (decision U2, 2026-12-12):** the endgame cue at 1:00, the PARK NOW cue 3 s before the latest safe park
+  start, and the takeover at it, with the same chooser and tree; the sticks are ignored until 0:00, and the robot is
+  at rest there. Full design in 12.3.
 
 ### 17.4 Endgame advisor
 
 `EndgameAdvisor` runs as a low-priority worker job at 60, 30, 20, and 10 s remaining and whenever the held count or
-the up CELL changes in the last 60 s. It scores four options with the same scorer: finish a tip (needs a fill guess:
-shown as a range because the partner's shots are unknown), bank shots (2 each), FLOWER_NECTAR (shown as "off" while
-`FLOWER_LOB_ENABLED` is false), and PARK by its latest start. One Driver Station line shows the best ("NEXT: shoot 4,
-then park by 1:47"); `Auto/Candidates` shows all four. It never drives the robot.
+the up CELL changes in the last 60 s. **Its FLOWER logic is the risk-aware endgame policy (decision DEC-12, the user,
+2026-12-13):** the endgame FLOWER planner, the synthesis built on the risk-aware policy (kept off the public repo). The max-points and
+time-first policies were not chosen; the few ideas the synthesis keeps from them are listed in its section 9. The
+advisor runs that file's planning gates G0 to G13 (switch levels, tag before targeting, the park budget, TIP first,
+`RISK_MARGIN`), the executor runs G14 before every lob, and the code items are its section (g). With the lob on
+(2026-12-12) the match runs at level B (the NECTAR lob) once the lob bench gate is recorded, and at level C (HIVE
+shots and PARK) until then or after G3's two-miss degrade; level A waits for a POLLEN lob surface and its own bench
+gate. The last-60 s pull ban (`ENDGAME_PULL_OK` false) stays until QA-05 is answered. It scores four options with
+the same scorer: finish a tip (needs a fill guess: shown as a range because the partner's shots are unknown), bank
+shots (2 each), FLOWER_NECTAR (the planner's G12 plan search), and PARK by its latest start. One Driver Station line shows the best ("NEXT: shoot 4,
+then auto park at 0:05"); `Auto/Candidates` shows all four. The advisor never drives the robot; the forced park
+(12.3) does, at the time shown, so the advisor drops any option that cannot finish before the forced park's start.
 
 ## 18. Kinetic display and beta-test hooks
 
@@ -1317,7 +1451,8 @@ worker only inside the next `PlanJob`'s immutable `PlannerConfig`. Saved tunable
 | `MAX_CANDIDATES` | 6 | TUNE (8 only after the hub check, 8.3) | Tasks per node |
 | `MAX_NODES` | 600 | FIXED cap (2,500 only with the wider search, 8.3) | Node pool size |
 | `MAX_CHANCE_SPLITS` | 1 | TUNE (2 only after the hub check, 8.3) | Tip-branch splits per sequence |
-| `FLOWER_PULL_ENABLED` | **false** | rule flag (`ARCHITECTURE.md` 10.4) | FLOWER_PULL in AUTO and TeleOp; on only after the G418 Q&A answer and the shovel bench test both pass. When off, M2-32, M2-12, M2-30, and M2-31 lose their FLOWER tail (15.1), shown by `AutoSelector` and the booklet |
+| `FLOWER_LOB_ENABLED` | **true** (the user, 2026-12-12) | rule flag (`ARCHITECTURE.md` 9.5) | FLOWER_NECTAR in TeleOp; it still waits for the lob bench gate recorded in `measured.json`, and the endgame FLOWER planner's G3 turns it off for the match after two tagged misses in a row or a make rate under 0.6 |
+| `FLOWER_PULL_ENABLED` | **true** (the user, 2026-12-12) | rule flag (`ARCHITECTURE.md` 10.4) | FLOWER_PULL in AUTO and TeleOp; each pull still waits for the shovel bench gate recorded in `measured.json`. When off, M2-32, M2-12, M2-30, and M2-31 lose their FLOWER tail (15.1), shown by `AutoSelector` and the booklet |
 | `RHO_PTS_PER_S` | 1.0 | TUNE | Value of a free AUTO second |
 | `KAPPA_BANK`, `KAPPA_HOLD` | 0.85, 0.70 | TUNE | Later value of banked eq and held balls |
 | `SWARM_INSURANCE_PTS` | 3.0 | TUNE | Extra AUTO PARK value when the partner has no AUTO PARK |
@@ -1377,20 +1512,22 @@ Every test runs in JUnit on the desktop (`ARCHITECTURE.md` 18). "Hard" = fails C
 | `LegLibraryTest` | Every stored leg passes `KineticCollision.checkPath` with the 0.5 in center-line margin, both alliances; hash check refuses a changed project | Hard |
 | `LegGraphTest` | Blocked edge gives the alternate; hard partner window blocks; soft window adds cost; zero allocation | Hard |
 | `PathServiceTest` | A live re-plan with a partner keep-out circle never crosses the circle or the center line; the same request gives the same path; a failed or slow call falls back to the cached leg; two instances on two threads match a single-thread golden (the G22 check) | Hard |
-| `TimingModelTest` | The turret re-home time from a known angle (fast then slow), the 20 s no-angle case, and 0 s for the arithmetic repair | Hard |
+| `TimingModelTest` | The turret re-home time from a known angle (fast then slow, plus detect and back-off: about 5 s from +190 deg), the about 21 s no-angle case, and 0 s for the arithmetic repair | Hard |
+| `ForcedParkTest` (decision U2) | On a stepped clock and in the sim: the endgame cue at 1:00 (by the earlier anchor); `forcedStart` and `cueStart` from the formula of 12.3 against hand values; the takeover on the right loop; the sticks, RT, LT, and the picker ignored after it, while the rule stops, jam holds, and reverse buttons still act; lift down and shovel stowed before the drive; a blocked spot gives RETARGET to the next free spot; never a push on a robot over `PARK_PUSH_MAX_S`; a FLOWER pull mid-drain finishes only when it fits, else retracts; trust LOST gives the cue only; `DISABLE_FORCED_PARK` and the U2a cancel give the cue only; at rest (under 0.5 in/s) and unpowered by 0:00 in every seed | Hard; sim: parked at 0:00 in at least 99% of 500 seeds with defense on [est] |
 | `JoinCheckTest` | Property test: no accepted join crosses an inflated keep-out (100,000 random segments against a brute-force sampler) | Hard |
 | `KineticToPedroTest` | Converted chains within 0.25 in of the Kinetic path; the converted curve swept with the real footprint stays outside every keep-out and inside the center-line margin (10.2) | Hard |
 | `CommandTickAllocTest` (the test of `KINETIC-PLAN.md` 17.1, extended to every task tree) | Every task tree ticked 10,000 loops after warm-up at the pin; the same tree re-run with new parameters gives the same leaf order | 0 bytes per tick; hard |
 | `TaskExitTest` | Every leaf and every move has the three exits of 6.1 (arrived, time box, stuck), and the time box shrinks with the budget; a leaf that throws is read as FAIL, not success (13.1); every way a task can end, STOP included (`TEST-PLAN.md` T1 `TaskEndingTest`) | Hard |
 | `BlockDetectorTest` | Absolute and ratio rules on recorded and synthetic traces: a partner leaning at 40% speed trips the ratio rule; slow finishing moves and leg starts never trip; beached tilt over 3 deg starts the escape; a silent IMU gives "tilt unknown" | Hard |
 | `PlannerConfigTest` | Every `QbTuning.Planner` annotation is valid (no field published as undeclared); the `whileRunning = false` list of 19 | Hard |
-| `FieldPosesTest` | Dock poses rebuilt from the official FLOWER numbers (5.1: axis, 60.65 mm edge, 226 mm stop) match the node table within 0.01 in, both alliances; park spots overlap the zone; every end pose clears the rail face by `LEAVE_CLEAR_IN` | Hard |
+| `FieldPosesTest` | Dock poses rebuilt from the `FieldConfig` FLOWER numbers (5.1: axis, plate edge D [MEASURE], 226 mm stop) match the node table within 0.01 in, both alliances; park spots overlap the zone; every end pose clears the rail face by `LEAVE_CLEAR_IN` | Hard |
 | `RouteLibraryTest` | Every Mode 2 route (M2-30 and M2-31 included, run against their partner timing data), both alliances: validator clean, analysis points, park deadline, LEAVE clearance; no team name in any route or preset | Hard |
 | `PartnerModelTest` | Presets P0 to P5 and the M2-30 and M2-31 timing data: `noEighthBallBeforeS` blocks the ball that would make the 8th; `partnerParkByS` delays our PARK | Hard |
-| `ChooserTests` (`ShotSpotChooser`, `FlowerChooser`, `ParkSpotChooser`) | Refusals with reasons; occupied park spot; 60 s lock; neutral FLOWERs | Hard |
+| `ChooserTests` (`ShotSpotChooser`, `FlowerChooser`, `ParkSpotChooser`) | Refusals with reasons (including "No time: park"); occupied park spot, the partner's spot, and a spot with balls on it skipped; the picker's park target wins when free; `ParkSpotSearch` used only when all three are blocked; 60 s lock; neutral FLOWERs | Hard |
 | `ReplayParityTest` (AUTO golden logs) | Mode 1 logs with worker results replay bit for bit, including a fallback case | Hard |
 | `AutoSimRegressionTest` | 20 fixed seeds per start and preset for Mode 1 and the top Mode 2 routes: mean and foul count inside a band; park rate 1.0 | Every pull request |
-| `AutoFaultSimTest` | One fault each: bump at 8 s, partner parked in the corridor, partner leaning on us at 40% speed (ratio rule), beached on a spill ball, a ghost robot that takes 2 GARDEN balls, hit chance 0.5, Limelight dropout during the tip window, EH lost at 12 s, turret zero lost, worker throws | Parked by 30 s, no G402, G407, or G409 flag from the referee; hard |
+| `AutoFaultSimTest` | One fault each: bump at 8 s, partner parked in the corridor, partner leaning on us at 40% speed (ratio rule), beached on a spill ball, a ghost robot that takes 2 GARDEN balls, hit chance 0.5, Limelight dropout during the tip window, EH lost at 12 s, turret zero lost (the re-home runs when nothing fires, and SHOOT returns after it), worker throws | Parked by 30 s, no G402, G407, or G409 flag from the referee; hard |
+| `AutoSpinSimTest` (2026-12-14; `TEST-PLAN.md` 6.14) | The ten auto-spin race scenarios R1 to R10 with Mode 1 and the top Mode 2 routes: gyro zero while handled, bump after the zero, carried in the air, PLAY during a zero, Pinpoint restart in INIT and mid-AUTO, scattered bad reads, slow drift, IMU ESD; and the planner in `HOLD` plans no motion | No turn in place in any seed; each run drives its route or holds with the named reason; hard |
 | `MonteCarloModeTable` | 500 seeds per start and preset (section 16) | Nightly or by hand; feeds the booklet |
 
 Milestones (from `ARCHITECTURE.md` 22): M6 brings Mode 2, the executor, the named commands, `KineticToPedro`,
@@ -1409,11 +1546,11 @@ the real scorer in M7.
 | P5 | The partner does not follow its preset | Claims are probabilities; live blocks and yields; "liar partner" sim cases |
 | P6 | Spill positions and settle times are guesses | Webcam groups when available; sweep yields are low on purpose; film a real tip |
 | P7 | Pedro path objects allocate | Build at task start only; practice budget; ask about reuse [VERIFY] |
-| P8 | Shovel timings and the drain rate are unproven | The bench test sets them; FLOWER tasks drop out of the menu if the shovel is disabled |
+| P8 | Shovel v2 timings and the drain rate are unknown (no spec yet) | v1 placeholders marked [WAIT SHOVEL-SPEC-v2]; the v2 bench test sets them; FLOWER tasks drop out of the menu if the shovel is disabled |
 | P9 | A Mode 2 route is better than Mode 1 at an event | Section 16 rule; the booklet names it |
 | P10 | Live Kinetic planning is too slow on the hub, or a re-pin breaks Kinetic's G22 thread statement (the two-thread test fails) | The leg library is the fallback; live calls run on the main thread only in INIT, never on the OpMode thread while AUTO or TeleOp is RUNNING (the one pathfinder rule, 10.2); time windows stay in `LegGraph` (BUILD, request G31) |
 | P11 | A re-pin changes a fact this file read in the pinned source (13.2, 19) | `CommandTickAllocTest` and `PlannerConfigTest` fail first; section 25 lists the facts to re-check |
-| P12 | The dock poses rest on the eval's 226 mm stop and the CAD FLOWER | `DockController` ends on contact, not on the pose; the pose is the check target; `FieldPosesTest` rebuilds them from the numbers |
+| P12 | The dock poses rest on the eval's 226 mm stop and the [MEASURE] FLOWER numbers in `data/field.json` | `DockController` ends on contact, not on the pose; the pose is the check target; `FieldPosesTest` rebuilds them from the numbers |
 
 ## 23. Open decisions
 
@@ -1421,12 +1558,13 @@ For the user (new in this file; `ARCHITECTURE.md` section 24 lists the others):
 
 1. **U-1 FLOWER pull after INSERT (a proposed exception to "holds, not toggles"):** may the TeleOp FLOWER pull finish
    its drain and retract (at most about 2.5 s) after LT is released, with only B to abort? Until the user answers,
-   the strict hold applies (release stops the pull and holds the blade, 17.2).
-2. **U-2 Automatic TeleOp park:** at the latest park time, should the robot park itself if the driver is not
-   holding any assist (default off), or only cue the driver?
+   the strict hold applies (release stops the pull and holds the shovel, 17.2).
+2. **U-2 Automatic TeleOp park: decided 2026-12-12** (the user: "park time is cue at start of endgame with LEDs and
+   then forced park (can override driver controls to ensure park points)"). Applied in 12.3 and 17.3. Still open,
+   from it: **U-2a**, the one deliberate cancel (gamepad 2 View held 1 s; default: keep it).
 3. **U-3 Partner presets:** are P0 to P5 the right short menu for INIT? Routes 30 and 31 are now ported as generic
    routes M2-30 and M2-31 with the partner timing as INIT data and no team named (15.1). Recommended: keep it generic;
-   known partners' numbers live only in the drive team's printed booklet, never in the repo (private now, kept ready to go public).
+   known partners' numbers live only in the drive team's printed booklet, never in the repo (it is public).
 4. **U-4 Mode 2 ports:** is the list in 15.1 right, and is the new shovel tail on M2-12 welcome?
 5. **U-5 Volley pause:** keep the pause after a likely tip ON in AUTO and OFF in TeleOp?
 
@@ -1465,7 +1603,8 @@ sequence count is replaced by the one plan budget of 8.3 (432 leaves, 600 nodes)
    blocks (BUILD, request G31)" (applied as live planning with the library as the cache).
 8. **Section 11.1, hand-off:** `Handoff` also carries the HIVE belief, the source and FLOWER beliefs, and the partner
    answers (TeleOp choosers use them).
-9. **Section 11.2, tasks:** add COLLECT SPILL and SEEN, RELOCALIZE, HIDE (Mode 2), and FLOWER_NECTAR (off); state
+9. **Section 11.2, tasks:** add COLLECT SPILL and SEEN, RELOCALIZE, HIDE (Mode 2), and FLOWER_NECTAR (on by default
+   since 2026-12-12); state
    that a SHOOT chooses its ball count `n` and may pause after a likely tip; "about 500 sequences" becomes "at most
    2,048 leaf sequences in a 2,500-node pool, with up to 2 tip-chance splits".
 10. **Section 11.3, port order:** add M2-12 with the optional shovel tail, and list the ten adaptations of 15.1 here
@@ -1480,9 +1619,8 @@ sequence count is replaced by the one plan budget of 8.3 (432 leaves, 600 nodes)
 6.2; verdicts in 25.9).
 
 14. **Section 10.2, `ShovelMachine` row (DRAIN):** keep "about 10 deg, tunable 4 to 16", and add "never past
-    `DRAIN_TILT_MAX_DEG`, start 10 deg (the wall bracket touches a wall-ward column at about 10.1 deg if the plate
-    rests on the tile with the bracket fixed, 11.8 deg as in the CAD; `FLOWER-OFFICIAL.md` 4 and 6 items 1 and 3)
-    [VERIFY bench]; the no-start recovery's extra 1 deg is capped by it" (6.4 here). Add `DRAIN_TILT_MAX_DEG` to the
+    `DRAIN_TILT_MAX_DEG`, start 10 deg (the wall bracket can touch a wall-ward column near that tilt; the contact angle is
+    measured at the bench on a real FLOWER, [MEASURE bench]) [VERIFY bench]; the no-start recovery's extra 1 deg is capped by it" (6.4 here). Add `DRAIN_TILT_MAX_DEG` to the
     shovel's constants with a VERIFY mark.
 15. **Section 6.2, `WebcamIO` row, and the `Vision` ball groups:** each group carries a shape (lane, cluster, or
     single), which `CollectSeenTask` uses to pick its pickup move (4.3 here; championship P5, priority B).
@@ -1491,15 +1629,16 @@ sequence count is replaced by the one plan budget of 8.3 (432 leaves, 600 nodes)
 
 Inputs, all read in full where this file uses them: `INTEGRATION.md`, `ROADMAP.md`, and `BETA-TESTS.md` (each
 STATUS: FINAL, pin `lib/qb-prerelease` 7128e3c, library tree 7eaa9c5); `SOLO-TESTING-SPEC.md` (revision 2,
-2026-12-11); `SIMULATORS.md` 11 and 12; `CHAMPIONSHIP-CODE.md` 9 and 10; `FIELD-OFFICIAL.md` with
-`field_official.json`; `FLOWER-OFFICIAL.md` 1.1; `MANUAL-TU13.md` (TU13 changes no rule). Where a final file names a
+2026-12-11); `SIMULATORS.md` 11 and 12; `CHAMPIONSHIP-CODE.md` 9 and 10; the field and FLOWER
+measurements of that date (replaced on 2026-12-14 by game-manual values, `data/field.json`); `MANUAL-TU13.md` (TU13
+changes no rule). Where a final file names a
 class but not the detail this file needs, the detail was read in the pinned source, read only.
 
 ### 25.1 Marks
 
-Every [VERIFY against INTEGRATION.md], [VERIFY against ROADMAP.md], [VERIFY against BETA-TESTS.md], and [VERIFY
-against FIELD-OFFICIAL.md] mark is resolved, and `FLOWER-OFFICIAL.md` exists, so no FLOWER mark waits on it. **None is
-left.** Where the facts now live:
+Every [VERIFY against INTEGRATION.md], [VERIFY against ROADMAP.md], [VERIFY against BETA-TESTS.md], and field
+[VERIFY] mark is resolved; the field numbers are now game-manual values with [MEASURE] items (`docs/FIELD-MEASURE.md`).
+**None is left.** Where the facts now live:
 
 | Topic | Section here | Source |
 |---|---|---|
@@ -1514,8 +1653,8 @@ left.** Where the facts now live:
 | Practice-match scoring and the AUTO estimate | 2 | `ROADMAP.md` 3 ("Paths, autos, and commands") and 4 item 3 |
 | Beta tests and safety rules | 18.2 | `BETA-TESTS.md` 1.1, 1.2, and 2 (KB-36, KB-55, KB-56, KB-57, KB-60) |
 | One-person testing | 0, 2, 18.2 | `SOLO-TESTING-SPEC.md` 4.9 and 5; `ARCHITECTURE.md` 0 and 14.1 |
-| Field positions: GARDEN, FLOWER axes, HIVE frame and axis, LOADING ZONE, walls and rails, center line | 4.3, 5 | `FIELD-OFFICIAL.md` 2 and 3 |
-| FLOWER dock depth, plate and bracket keep-outs, tilt limits, ball-1 offset | 5.1, 5.2, 6.4 | `FLOWER-OFFICIAL.md` 1, 2, 4, and 6 |
+| Field positions: GARDEN, FLOWER axes, HIVE frame and axis, LOADING ZONE, walls and rails, center line | 4.3, 5 | `data/field.json` (Competition Manual TU13 9.2 to 9.7, FAC, EFG; [MEASURE] items in `docs/FIELD-MEASURE.md`) |
+| FLOWER dock depth, plate and bracket keep-outs, tilt limits, ball-1 offset | 5.1, 5.2, 6.4 | Competition Manual TU13 9.7; [MEASURE] on a real FLOWER and at the bench |
 | CONTROL is transitive (G407), G418 | 6.4, 6.1 | `MANUAL-TU13.md` 2 items 3 and 4 |
 
 Marks kept on purpose, because no input can settle them: the tip threshold, ramp, and NECTAR weight (a calibrated
@@ -1550,23 +1689,22 @@ flywheel spin-up at the new belt; partner timing (each event); and decision 9 (t
    now **WAIT (SOLO Phase C re-cut)**, request G26, for Kinetic's own test OpModes only; Queen Bee's own OpModes use
    `kinetic/gaps/BetaPrompts`, **BUILD**, request G42, headed `KINETIC-GAP G42` (second pass; `ARCHITECTURE.md` 0 and
    14.1; `SOLO-TESTING-SPEC.md` 5).
-4. **`DRAIN_TILT_MAX_DEG` started at 11 deg,** past the bracket contact of about 10.1 deg in case B, and which case a
-   real field is in is unmeasured (`FLOWER-OFFICIAL.md` 4 and 6). It now starts at 10 deg, and the recovery's extra
+4. **`DRAIN_TILT_MAX_DEG` started at 11 deg,** possibly past a FLOWER contact limit, and that angle is
+   unmeasured ([MEASURE bench]). It now starts at 10 deg, and the recovery's extra
    1 deg is capped by it (6.4).
 5. **Shot-spot ranges mixed two bases** (S1 from the turret axis, R2 and FRdock from the robot center). All are now from
-   the turret axis to the aim point (5.3): R2 about 35 in (was 39), FRdock about 38 in at 16 deg (was 42 in at 15 deg).
+   the turret axis to the aim point (5.3); 5.1 and 5.3 hold the ranges at the manual defaults.
    The LA lane's start was 43 deg off the CELL axis, outside the 30 deg team cone, so the lane fires only from x 42 on.
 6. **Section 25 was cited** (header, 0, P11) **but missing.** This is it.
 
-**FLOWER docking poses against the official FLOWER.** FWdock (13.92, 47.28, 180) and FRdock (47.28, 127.43, 90) rebuild
-from the official POLLEN axes (2.634, 47.281) and (47.281, 138.714) (`FIELD-OFFICIAL.md` 3), the base plate's field edge
-at 60.65 mm from the axis at knuckle height (`FLOWER-OFFICIAL.md` 1), and the shovel's knuckle front at robot x
-226.0 mm (`gravity-ramp-shovel.md` 3.1): 286.65 mm = 11.285 in from the axis, square to the wall, on the axis line. They
-match the table to 0.01 in; the pre-docks are 300 mm (11.81 in) farther out. The four FLOWER copies are congruent to
-0.000 mm, so the blue poses follow by the half turn. The plate and bracket keep-outs of 5.2 match `FLOWER-OFFICIAL.md`
-2 (plate 0.16 to 5.03 in off the glass, 5.95 in along it; bracket 1.67 in out, 6.67 in along, z 11.4 to 11.8 in). The
-start poses S1 to S4 sit inside the legal start wall segments of `notes-rules.md` 4.1, which clear the FLOWER brackets
-(y 43.95 to 50.61 on the red wall) and the LOADING ZONE tape (y 94.581 to 117.273). Nothing changed.
+**FLOWER docking poses (updated 2026-12-14 to the game-manual field values).** FWdock (12.90, 48.0, 180) and FRdock
+(48.0, 131.10, 90) rebuild from the FLOWER axes in `data/field.json` ((2.0, 48.0) and (48.0, 142.0) at the [MEASURE]
+defaults), the base plate's field edge D from the axis ([MEASURE on a real FLOWER]; 2.0 in until then), and the
+shovel's knuckle front at robot x 226.0 mm (`gravity-ramp-shovel.md` 3.1): D + 226 mm from the axis, square to the
+wall, on the axis line; the pre-docks are 300 mm (11.81 in) farther out. The blue poses follow by the half turn. The
+plate and bracket keep-outs of 5.2 use the same [MEASURE] items. The start poses S1 to S4 sit inside the legal start
+wall segments, which clear the red-wall FLOWER bracket (y 44 to 52 at the defaults: 48 +/- half of
+`flower.bracketAlongWall`) and the LOADING ZONE tape (y 96.5 to 119.5).
 
 ### 25.4 Research takeaways applied
 

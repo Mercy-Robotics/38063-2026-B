@@ -5,9 +5,9 @@ Queen Bee robot code, FTC 38063, BIOBUZZ 2026-27. Research notes, 2026-12-11. No
 **What this file is.** A code-level read of `Team254/FRC-2025-Public`: which classes do what, the real math in the
 pose estimator, vision gates, auto-align, superstructure planner, and pathfinder, the constants worth knowing, and
 for each idea how it maps to an FTC robot (Control Hub, Java, mecanum, goBILDA Pinpoint, Limelight 3A, no CAN bus,
-8 servo ports, I2C sensors) and to Kinetic. It adds code facts to what the design notes already hold from 254's
-**Tech Binder** (`notes-practice-autos.md` S2: driver-picked sequence, A*/AD* with cached legs, MegaTag1 checks,
-Maple-Sim) and from 254's **2022** shooter (`notes-practice-shooting.md`). It does not repeat those.
+8 servo ports, I2C sensors) and to Kinetic. It adds code facts to what the earlier design notes held from 254's
+**Tech Binder** (driver-picked sequence, A*/AD* with cached legs, MegaTag1 checks,
+Maple-Sim) and from 254's **2022** shooter. It does not repeat those.
 
 **Source.** <https://github.com/Team254/FRC-2025-Public>, branch `main`, single public commit `ae1aa58`
 (2025-09-09, "Initial commit"). Read through the GitHub API and web pages only; nothing cloned, built, or run.
@@ -317,7 +317,7 @@ curated (L324-L325).
 
 Plus: the stage command has finished and the superstructure reports "done staging".
 
-**Queen Bee mapping (high value).** Queen Bee's fire gate (`notes-user-frc.md` rule 5) should add three rows from
+**Queen Bee mapping (high value).** Queen Bee's fire gate (`SHOT-PHYSICS.md` 12) should add three rows from
 this table: (1) **"vision agrees with odometry"** (the last accepted Limelight fix within X of the filtered pose,
 [TUNE]); (2) **"vision is fresh"** (last accepted fix younger than Y, [TUNE]); (3) **"robot is not rocking"**: the
 max abs pitch and roll rate from the Control Hub IMU over the last 0.3 s under a limit, which catches the moment
@@ -451,7 +451,7 @@ In disabled, about once a second:
 **Queen Bee mapping.** Queen Bee's adaptive AUTO planner already goes further (it scores options by points per
 second). Borrow the **operational** pieces: (1) a compact pre-match plan the drive team can type or pick, echoed back
 on the Driver Station telemetry and Kinetic; (2) rebuild the plan whenever an INIT choice changes; (3) warm up the
-planner and the shot solver in INIT from the **current** pose (already recommended in `notes-practice-autos.md`);
+planner and the shot solver in INIT from the **current** pose (already recommended);
 (4) a "near start pose" lamp with 0.25 m and 8 deg as starting values [TUNE for FTC]; (5) the **lost-piece retry**
 rule: if the ball count drops to zero without a shot event, redo the step; (6) a time cut that jumps to the
 end-of-auto task at a fixed time.
@@ -512,7 +512,7 @@ in Kinetic's path view, because that is the number that predicts a missed shot o
   "skip ahead while visible". This gives the true shortest polyline through those points.
 - Runs on its own thread; on any exception it requests a reset and keeps going (L432-L482).
 
-**FTC mapping.** `notes-practice-autos.md` already recommends a visibility graph over grid A* for the small FTC
+**FTC mapping.** The earlier design notes already recommended a visibility graph over grid A* for the small FTC
 field; the 254 code supports that choice and adds three details worth copying: **different keep-out maps per
 phase** (auto, teleop, and backing away from a goal), the **cache keyed by start and goal** that is only reused when
 the robot is nearly stopped, and the **DP shortcut** if Queen Bee ever uses a grid. Plan from the pose predicted one
@@ -695,5 +695,4 @@ All 254 files: repository `Team254/FRC-2025-Public`, branch `main`, commit `ae1a
 [emapose]: https://github.com/Team254/FRC-2025-Public/blob/main/src/main/java/com/team254/lib/util/ExponentialMovingAveragePose.java
 [wpipe]: https://github.com/wpilibsuite/allwpilib/blob/v2025.3.2/wpimath/src/main/java/edu/wpi/first/math/estimator/PoseEstimator.java
 
-Related Queen Bee notes (not repeated here): `docs/design/notes-practice-autos.md` (S2, 254 Tech Binder 2025),
-`docs/design/notes-practice-shooting.md` (254 in 2022), `docs/design/LOCALIZATION.md` (`OffsetFilter`, `TagSolver`).
+Related Queen Bee notes (not repeated here): `docs/design/LOCALIZATION.md` (`OffsetFilter`, `TagSolver`).

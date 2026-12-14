@@ -11,8 +11,8 @@ current SDK; **[TUNE]** / **[MEASURE]** a number to set from data; **[est]** my 
 
 **What already exists in Queen Bee's design (so this note adds, not repeats):** the INIT report with FATAL, WARNING, and
 PLACEHOLDER levels and named fixes (`ARCHITECTURE.md` 7.1); runtime faults and degraded modes (7.2); `Alerts` (named,
-leveled, edge-triggered) and `Kinetic.notify` on edges (`KINETIC-PLAN.md`); one `Ready` line (`notes-user-frc.md`
-3.4); `DsScreen` at 5 Hz; `Leds` "priority signals" on one goBILDA RGB light on Control Hub servo port 5 (`ARCHITECTURE.md`
+leveled, edge-triggered) and `Kinetic.notify` on edges (`KINETIC-PLAN.md`); one `Ready` line;
+`DsScreen` at 5 Hz; `Leds` "priority signals" on one goBILDA RGB light on Control Hub servo port 5 (`ARCHITECTURE.md`
 5.3 and 6.2); Robot Check and `PRE-MATCH.md` as one Test Day script; the WPILOG input log with replay (section 15);
 `Shot/Permit` and `Shot/Reasons` topics; competition mode under R704. **Not designed yet:** a rumble vocabulary, the
 light's color table, a pre-match "placed at the start pose" check, a resting-battery check, speech, an AUTO summary, and
@@ -170,7 +170,7 @@ Each row is detailed with file links in sections 3 to 9. 1678's other driver tou
 
 Queen Bee's INIT already loads config, runs a quick Robot Check, confirms the turret zero, takes alliance and start
 spot and pre-match questions, starts the Limelight, warms the path cache, and shows the plan preview
-(`notes-practice-autos.md` 6.2). Add these, all motionless and all shown on the Driver Station:
+(`ARCHITECTURE.md` 7.1). Add these, all motionless and all shown on the Driver Station:
 
 | Check | How | Pass rule | Source idea |
 |---|---|---|---|
@@ -273,7 +273,7 @@ drive team can learn them; the booklet's controls page prints the table from the
 | 9 | Ball held, gate not passing | Yellow, solid | The driver knows a ball is aboard and why the robot waits (the reason is on the Driver Station) |
 | 10 | Nothing else | Off | Saves attention for real signals |
 
-Also: a **sync flash** for slow-motion video (already planned in `notes-practice-shooting.md`) runs only in a practice
+Also: a **sync flash** for slow-motion video (already planned in `SHOT-PHYSICS.md` appendix C.3) runs only in a practice
 OpMode, never in matches. Do **not** take over the Control Hub's own LED in matches: field staff use it to read the
 hub's state (R606).
 
@@ -434,7 +434,7 @@ Scored for Queen Bee on FTC hardware: value to the drive team in a match, cost o
 | QB1 | `Signals` (pure): `light(state)`, `rumble(state, events)` per pad, `speech(alerts)`; each returns a small value object; one arbiter per channel with priority, minimum gap, and change-only output | `ARCHITECTURE.md` `subsystems/Leds` and `DsScreen`; new `SignalsTest` | A |
 | QB2 | Light table of section 5.3; a test that no code blinks faster than 2 Hz and that each condition maps to exactly one rung | `Leds`, booklet | A |
 | QB3 | Rumble table of section 6.3; a test with fake events that checks order, gaps, and the G407 rule | `Bindings`, `Signals` | A |
-| QB4 | INIT checks `PLACED`, `PLAN_STABLE`, `BATTERY_REST`, `PADS`, `ZERO_CLAMP`, `LOG_OPEN` folded into `Ready` | `notes-practice-autos.md` 6.2, `PRE-MATCH.md` | A |
+| QB4 | INIT checks `PLACED`, `PLAN_STABLE`, `BATTERY_REST`, `PADS`, `ZERO_CLAMP`, `LOG_OPEN` folded into `Ready` | `ARCHITECTURE.md` 7.1, `PRE-MATCH.md` | A |
 | QB5 | Driver Station line layout of section 7, with a width test | `DsScreen` | A |
 | QB6 | Robot Check step "Battery health": R per battery, saved to the battery book | `ROBOT-CHECK.md` | B |
 | QB7 | Speech on FATAL and three WARNING edges, once each, 10 s gap | `Alerts`, `DsScreen` | B |

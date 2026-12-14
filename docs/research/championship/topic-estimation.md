@@ -166,7 +166,7 @@ A complementary filter is the fixed gain written per time instead of per frame:
 x <- x + alpha (z - x),     alpha = 1 - exp(-dt / tau)
 ```
 
-FTC 11138 Penumbra uses tau = 1 s (`notes-practice-autos.md` 3.1); at 15 frames a second, alpha = 0.065. 971's
+FTC 11138 Penumbra uses tau = 1 s; at 15 frames a second, alpha = 0.065. 971's
 2025 weighted-average option blends each frame in with weight 0.01 (`source-peers.md` 3.1c). FTC 8393 uses 0.5, but
 only once every 5 s while still.
 
@@ -661,5 +661,5 @@ and 7; `source-254.md` section 4 and 5.4; `source-2910.md` sections 4 and 5.4; `
 and 107); `source-peers.md` section 3.1 (6328, 971, 3476, 4481, 1114, FTC 8393, FTC 16379).
 
 Queen Bee design files: `../../design/LOCALIZATION.md`, `../../design/ARCHITECTURE.md`, `../../design/PORT-MAP.md`,
-`../../design/notes-practice-autos.md`, `../../design/notes-user-frc.md`, and the simulator run's
+and the simulator run's
 `../simulators/topic-vision-odom.md`.

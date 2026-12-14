@@ -15,8 +15,8 @@ Shorthand used below:
   (rendered at https://docs.mosimulator.com/).
 
 What is already covered elsewhere (not repeated here): Kinetic's own desktop sim, motor catalog, Limelight pinhole
-model, and WPILOG replay (`code/docs/design/notes-kinetic.md` sections 14 and 15), and the RK4 ball flight, 449
-dual-wheel launch model, and vector shoot-on-the-move method (`code/docs/design/notes-practice-shooting.md`). This
+model, and WPILOG replay (`code/docs/design/KINETIC-PLAN.md` sections 20 and 22), and the RK4 ball flight, 449
+dual-wheel launch model, and vector shoot-on-the-move method (`code/docs/design/SHOT-PHYSICS.md`). This
 file only adds what MoSim does differently.
 
 ---
@@ -419,7 +419,7 @@ flywheel inertia. Speed droop is handled by the wrapper controllers below.
 
 - Pieces are ordinary PhysX rigid bodies after release. I found **no air drag or Magnus code** in the C# scripts; any
   drag would be a Rigidbody setting in prefabs I could not read **[UNVERIFIED]**. Queen Bee's RK4 drag and Magnus model
-  (notes-practice-shooting.md section 3) is already far beyond this.
+  (SHOT-PHYSICS.md section 6) is already far beyond this.
 - In the older Builder, an outtake simply set the piece's velocity to `speed` along the robot's forward, up, or side
   axis plus a fixed spin, **without adding the robot's own velocity** (MSB `BuilderLib/GamePieceManager.cs`,
   `ReleaseToWorld`). The newer roller solver fixes this naturally, since release comes from contact with rollers that
@@ -441,9 +441,9 @@ sideways** reduce spread.
 **Transferable for Queen Bee:**
 
 1. For the sim's shooter plant, a time-domain contact model like 6.1 (squish spring, motor-limited friction with the
-   spin term, friction tied to squish) is a good independent check on the 449 momentum model in the shooting notes.
-   Fit `k`, `c`, and `μ` from slow-motion video (notes-practice-shooting.md section 8). Running both and comparing exit
-   speed and spin is the "sim tests the solver instead of agreeing with itself" idea from notes-kinetic.md section 14.
+   spin term, friction tied to squish) is a good independent check on the 449 momentum model in SHOT-PHYSICS.md 5.2.
+   Fit `k`, `c`, and `μ` from slow-motion video (SHOT-PHYSICS.md appendix C). Running both and comparing exit
+   speed and spin is the "sim tests the solver instead of agreeing with itself" idea (SHOT-PHYSICS.md section 16).
 2. The per-ball RPM dip and per-ball feedforward in 6.2 are simple to add to Kinetic's "flywheel with game-piece
    load" plant and to Queen Bee's flywheel controller.
 3. Use a per-piece scoring debounce in the HIVE cell scoring model.
@@ -490,7 +490,7 @@ sideways** reduce spread.
 
 Poses in MoSim come **from the physics engine** (the joint bodies' true transforms), not from encoder telemetry.
 
-**Transferable for Kinetic's robot 3D (notes-kinetic.md section 15):** Kinetic binds CAD parts to telemetry topics,
+**Transferable for Kinetic's robot 3D (KINETIC-PLAN.md section 21):** Kinetic binds CAD parts to telemetry topics,
 which is better for a real robot. Two MoSim habits are still worth copying: (1) a published **triangle budget** and a
 documented decimation recipe so imported team CAD does not tank the 3D view, and (2) the **no-wrap window** logic for
 drawing and commanding the turret, which Queen Bee needs because its turret cannot spin forever.
@@ -511,7 +511,7 @@ MoSim has **none of these**:
 
 The one lesson: their docs say raw Unity velocity is too noisy for shooting on the move even with perfect state, so
 filtering is needed (section 5.4). Real Pinpoint and IMU data will be noisier still, so Queen Bee's sim should feed the
-real fusion code noisy, delayed sensor values (as already planned in notes-kinetic.md section 14) rather than truth.
+real fusion code noisy, delayed sensor values (as already planned in ARCHITECTURE.md section 19) rather than truth.
 
 ---
 

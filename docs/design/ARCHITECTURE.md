@@ -1,13 +1,16 @@
 # Queen Bee code architecture
 
 Status: CHOSEN DESIGN, 2026-12-11; reconciled 2026-12-12 with the final Kinetic files, Kinetic's one-person testing
-spec, the simulator and championship research, and the official field (section 25.8), and with Kinetic's FINAL
-answers to the requests (`REQUESTS.md`, 2026-12-12; section 25.10). No code yet. This file replaces
-the three proposals (`arch-frc-io.md`, `arch-kinetic-native.md`, `arch-perf-first.md`) as the plan to build from.
+spec, the simulator and championship research, and the field values (section 25.8; game-manual values since 2026-12-14), and with Kinetic's FINAL
+answers to the requests (`REQUESTS.md`, 2026-12-12; section 25.10); the user decisions of 2026-12-12 (U2, A5, J1, S3,
+R1, the FLOWER pull and the lob on) and of 2026-12-13 (DEC-12 risk-aware endgame, shovel v2, the 4-week timeline)
+are applied (25.11, 25.12). M0 started on 2026-12-12. This file replaces
+the three earlier proposals as the plan to build from.
 `PORT-MAP.md`, `TEST-PLAN.md`, and `KINETIC-PLAN.md` follow it.
 
-Robot: Queen Bee, FTC team 38063's 2026-27 BIOBUZZ robot (concept H with the gravity-ramp shovel, Limelight on
-shooter plate L, four wall sensors on the side midlines). Rules: Competition Manual TU13. TU13 changed no rule from
+Robot: Queen Bee, FTC team 38063's 2026-27 BIOBUZZ robot (concept H; the FLOWER shovel is being redesigned as shovel
+v2, full robot width on front-corner pivots, FLOWER only, 10.2; Limelight on shooter plate L, four wall sensors on the
+side midlines). Rules: Competition Manual TU13. TU13 changed no rule from
 TU12 (`proposal/h/field/MANUAL-TU13.md`).
 
 ## 0. How to read this file
@@ -63,10 +66,10 @@ require a hold), so Queen Bee's own prompt-and-stop class `kinetic/gaps/BetaProm
 (request G42; Kinetic: TEAM-BUILDS until a public `KineticTestGuard` ships), with exactly that class's proposed
 signature and kept in step with Phase C's buttons and numbers (14.1).
 
-**Repo.** The code lives in the **private** GitHub repo `38063-2026-B-Queen-Bee` (the user, 2026-12-12; this replaces
-the earlier public plan), MIT-licensed. It is kept ready to go public at any time: it holds no official field CAD and
-nothing derived from it (measured dimensions only; `INTEGRATION.md` 7 bars field CAD from every repo, private or not),
-no email address, and no local user paths, and the guards of 3.1 stay on.
+**Repo.** The code lives in the **public** GitHub repo `Mercy-Robotics/38063-2026-B` (public since 2026-12-14),
+MIT-licensed. It holds no official field CAD and nothing derived from it (game-manual field values only, decision
+2026-12-14; `INTEGRATION.md` 7 bars field CAD from every repo), no email address, and no local user paths, and the
+guards of 3.1 stay on.
 
 ## 1. How this design was chosen
 
@@ -133,7 +136,7 @@ What was rejected, and why:
 ## 3. Repository layout
 
 ```
-code/                                  private repo 38063-2026-B-Queen-Bee, MIT (kept ready to go public)
+code/                                  public repo Mercy-Robotics/38063-2026-B, MIT
   README.md                            start here: what it is, how to build, run the sim, status line
   LICENSE                              MIT for Queen Bee code
   kinetic.pin                          the Kinetic pin: commit, tree, VERSION line, optional sha256 (INTEGRATION 2.4)
@@ -150,7 +153,7 @@ code/                                  private repo 38063-2026-B-Queen-Bee, MIT 
     qbdata/emit.py                     reads only the JSON files, writes every generated file (section 13)
     guards/check_public.py             fails on field CAD or derived models, email addresses, local user paths
     guards/check_authors.py            fails if `git log --format='%ae %ce'` shows any address that is not a GitHub
-                                       noreply address (CI, section 18; a report while the repo is private, a gate before it goes public)
+                                       noreply address (CI, section 18; a report only, by the user's decision of 2026-12-14)
     guards/pre-push                    the hook installed by `tools/setup-repo` (section 3.1)
     booklet/                           drive team booklet generator (section 16)
   docs/
@@ -174,23 +177,22 @@ code/                                  private repo 38063-2026-B-Queen-Bee, MIT 
                                        on a synthetic surface) that JUnit and both hubs time the same way
 ```
 
-### 3.1 Repo setup (private now, ready to go public)
+### 3.1 Repo setup (public)
 
-The repo is private (the user, 2026-12-12), but it may go public later (`BETA-TESTS.md` 1.3 writes results on that
-assumption), and `INTEGRATION.md` 7 bars the official field CAD and models derived from it from every repo. So the
-files never carry the user's email, the field CAD, or derived models (measured dimensions are fine), and
-`check_public.py` checks file contents on every push. Commit metadata is the part a later switch to public would
-expose, because every commit carries its author and committer addresses.
+The repo is public (2026-12-14; `BETA-TESTS.md` 1.3 writes results on that assumption), and `INTEGRATION.md` 7 bars
+the official field CAD and models derived from it from every repo. So the files never carry the user's email, the
+field CAD, derived models, or numbers measured in the CAD (game-manual values and our own field measurements are
+fine), and `check_public.py` checks file contents on every push.
+Commit metadata is public too, because every commit carries its author and committer addresses.
 
-1. **Commit author (README G1, decision 15, answered by the user 2026-12-02):** keep the user's Gmail as the author;
-   do not switch to a noreply address. While the repo is private, `check_authors.py` only reports the addresses.
-   Before the repo is ever made public, the user decides again (README 7): publish with these addresses, or rewrite
-   the history first, because a public history cannot be cleaned.
+1. **Commit author (README G1, decision 15, answered by the user 2026-12-02, confirmed 2026-12-14):** keep the
+   user's Gmail as the author; do not switch to a noreply address, and do not rewrite the history.
+   `check_authors.py` only reports the addresses.
 2. `tools/setup-repo` (run once per clone) sets `git config user.email` for this repo only to the chosen address and
    installs `guards/pre-push`.
 3. The pre-push hook and a CI job both run `guards/check_public.py`; `guards/check_authors.py` runs in CI as a report
-   while the repo is private and becomes a hard gate in the go-public checklist.
-4. `TEST-PLAN.md` 10.2 lists the CI jobs; the README's go-public checklist names all three steps.
+   only (the CI step "Commit authors (report only)").
+4. `TEST-PLAN.md` 10.2 lists the CI jobs; the README's public-repo checklist names all three steps.
 
 ## 4. Package tree
 
@@ -217,7 +219,8 @@ QueenBee/TeamCode/
     subsystems/        pure*    Drive, Turret, Shooter, Lift, Indexer, Intake, Shovel, WallSensors, Vision, Leds
     localization/      pure     FieldPoseEstimator, QbLocalizer (uses KineticPoseEstimator), RangeLayer,
                                 PoseUncertainty, OdomHistory, MechanismHistory, CameraChain, TagSolver, TagUpdate,
-                                WallUpdate, ContactAnchors, RejectReason, PoseViews, TiltWatch, RangeCheck
+                                WallUpdate, ContactAnchors, RejectReason, PoseViews, TiltWatch, RangeCheck,
+                                GyroGuard, PinpointSetup, OdometryGuard, StartAssert, HeadingGate, SpinWatchdog
     shot/              pure     BallSpec, FlightModel, LaunchModel, ShotSurface, ShotSurfaceBuilder,
                                 ShotSurfaceLoader, MovingShotSolver, ShotSolution, FireGate, FireReason,
                                 CameraRelativeAim, ShotTrim, ShotRecord, ShotArc, ShotPolynomial (planned, B)
@@ -225,7 +228,7 @@ QueenBee/TeamCode/
                                 FlowerModel, BallQueue, RuleGuards, ScoreModel
     superstructure/    pure     Superstructure, Goal, Requests, IndexMachine, GateCrank, AimMachine, FireMachine,
                                 ShovelMachine, LiftMachine, Interlocks, ClearanceClamp, TurretZero, TurretRehome,
-                                DegradedModes
+                                JamWatch, DegradedModes
     drive/             pure*    PedroBridge, TeleOpDriveMixer, SpeedBudget, AccelCaps, DriveToPose, DockController,
                                 MecanumMath
     auto/plan/         pure     Task, TaskMenu, TaskScorer, HorizonSearch, PartnerModel, TimingModel, LegTable,
@@ -233,7 +236,7 @@ QueenBee/TeamCode/
     auto/routes/       pure     Step, StepKind, Route, RouteLibrary, RouteFlip, RouteValidator, RouteAnalysis
     auto/exec/                  TaskExecutor, QbCommands, AutoSelector, Handoff
     auto/paths/                 LegLibrary, PathService, KineticToPedro, RoutePublisher
-    teleop/            pure     TeleOpMode, DriverIntent, ModePicker, Assists
+    teleop/            pure     TeleOpMode, DriverIntent, ModePicker, Assists, ForcedPark
     telemetry/                  Publisher, DsScreen, ShotView, FieldDraw, Signals
     kinetic/                    KineticSetup; gaps/ (one thin adapter per open gap); beta/ (BetaGuard, BetaLog)
     logging/           pure     InputLog, LogSchema, LogMetadata, LogWriterThread (file I/O only)
@@ -377,11 +380,17 @@ replay reproduces it.
 | Hub | In the bulk read (no extra cost) | Not in the bulk read (each costs its own transaction) |
 |---|---|---|
 | Control Hub | Turret Through Bore (via `frontLeft`'s encoder port), hood feedback (analog 2), visor feedback (analog 1), S3 laser (analog 0), left wall laser (analog 3), S2 break-beam (digital 3) | Pinpoint (I2C 3), S1 Color V3 (I2C 1), front REV 2m (I2C 2), hub IMU, battery voltage [VERIFY], motor currents |
-| Expansion Hub | Flywheel, lift, intake, and indexer encoders and velocities; shovel feedback (analog 0); right (analog 1) and rear (analog 3) wall lasers | Motor currents |
+| Expansion Hub | Flywheel, lift, intake, and indexer encoders and velocities; each motor's over-current status bit (`isOverCurrent` from the bulk data [VERIFY at SDK 12.0; FL-01 confirms it with `TxCounter`]); shovel feedback (analog 0); right (analog 1) and rear (analog 3) wall lasers | Motor currents |
 
-Rules that follow: **jam and stall detection use encoder velocity against the command, never motor current** in
-match OpModes (current reads are allowed only in Robot Check). The three goBILDA wall lasers are analog, so they are
-free; only the front REV 2m costs I2C time.
+Rules that follow: **jam and stall detection use encoder velocity against the command, checked against each EH
+motor's over-current bit from the bulk data** (decision J1, user, 2026-12-12: "use jams and encoders for redundancy
+checks"; `JamWatch`, 7.2). **Match OpModes never read motor current**: a current read is its own transaction, and
+current reads are allowed only in Robot Check. The alert level is written once per EH motor in INIT
+(`setCurrentAlert`, 4 slow writes through `SlowWriteQueue`, 5.6) and re-queued when the EH leaves QUARANTINE (7.2).
+If FL-01 shows that the over-current bit is not in the bulk data at SDK 12.0, it is read only for a motor whose
+encoder rule is already SUSPECT, at most one transaction per loop while that lasts (`TxBudgetTest` case "jam
+suspect": the busy ceiling plus 1, `TEST-PLAN.md` 3.4). The three goBILDA wall lasers are analog, so they are free;
+only the front REV 2m costs I2C time.
 
 ### 5.4 Transactions per loop
 
@@ -437,14 +446,14 @@ sensor (a fourth goBILDA analog laser, free in the bulk read) [VERIFY with the u
   closes); a round-robin keep-alive resends one output every 5th loop (counted in section 5.4).
 - **No write cap and no deferral.** Every write the logic asks for (past the threshold) goes out in the same loop. A
   stop is never late.
-- `SlowWriteQueue`: mode, PIDF, and direction changes (each costs about 4 to 8 ms, `notes-practice-autos.md` 5.1).
+- `SlowWriteQueue`: mode, PIDF, and direction changes (each costs about 4 to 8 ms).
   At most one per loop, logged, never a stop (stops are plain power-0 writes). Mode setup happens once in INIT, and
   again after an Expansion Hub recovery (7.2), when every EH mode, PIDF, and servo PWM-enable is re-queued here.
 
 ### 5.7 Loop-time estimate and targets
 
 Per-transaction costs are not measured on a hub yet. The sources give about 2 to 4 ms per transaction, with
-`setPower` usually under 1 ms (`notes-practice-autos.md` 5.1). This design shows three cases [est, MEASURE in
+`setPower` usually under 1 ms. This design shows three cases [est, MEASURE in
 FieldLab]:
 
 | Case | Bulk read | I2C read | Write |
@@ -503,12 +512,14 @@ no current read in matches); in the sim it is the plant's electrical side. The b
 pair plus a drain, solved exactly, with the resistance measured per battery ID (Robot Check battery step,
 `CHAMPIONSHIP-CODE.md` 9.7 O3). It feeds the low-battery alerts of 7.2, a fuse stress gauge (practice display), and the
 sim's brownout: the hubs cut outputs below about 7 V [inferred, `SIMULATORS.md` 7]. The free over-current bit
-(`setCurrentAlert` once, `isOverCurrent` from the bulk data) is only proposed for jam detection, because it would change
-the encoder-only rule of 5.3 (open decision J1, 24 item 23; default: encoder speed only).
+(`setCurrentAlert` once per EH motor in INIT, `isOverCurrent` from the bulk data) is the second jam source beside
+encoder speed (decision J1, 2026-12-12; 5.3 and the jam row of 7.2). `PowerModel` gives `JamWatch` its arming test
+(the stall current the present command would draw at the present battery voltage) and is logged beside each
+one-source episode as a hint, never as a third vote, because it is computed from the same encoder speed.
 
 The middle case meets the gate targets (19 ms quiet, 26 ms busy). The slow case does not (30 ms quiet, 42 ms busy):
-**if FieldLab measures the slow case, the levers below become required, not optional.** The stretch targets (from
-`notes-practice-autos.md`) need levers 1 to 3 even in the middle case.
+**if FieldLab measures the slow case, the levers below become required, not optional.** The stretch targets
+need levers 1 to 3 even in the middle case.
 
 Levers, in order:
 1. **One signal for both turret servos** through a Y lead into two Servo Power Module channels: one write instead of
@@ -568,7 +579,7 @@ Rules:
 | `LiftIO` | 5203 13.7:1 (EH motor 1, encoder 1), 4.81 counts per mm [VERIFY] | Carriage mass about 3.4 kg [est], belt, stops at 0 and 150 mm |
 | `IndexerIO` | 5203 3.7:1 (EH motor 3); gate 25-4 continuous crank (CH servo 3, plain 5 V port, no phase sensor); S1 Color V3 (CH I2C 1); S2 break-beam (CH digital 3) | Ball positions on the path, crank phase, S1 colors, S2 edges, jams |
 | `IntakeIO` | 5203 5.2:1 (EH motor 2); visor Axon (CH servo 4) with feedback (CH analog 1); S3 laser (CH analog 0) | Capture zone, roller float, visor height |
-| `ShovelIO` | Shovel Axon (EH servo 0) with feedback (EH analog 0) | Tilt angle, ball drain into the intake |
+| `ShovelIO` | Shovel v2 actuator with position feedback [WAIT SHOVEL-SPEC-v2]; the v1 ports (EH servo 0, feedback EH analog 0) stay reserved for it until the spec names them | Shovel pose about the corner pivots, ball drain down to the roller [WAIT SHOVEL-SPEC-v2] (10.2) |
 | `WallSensorIO` | Front REV 2m (CH I2C 2); left (CH analog 3), right (EH analog 1), rear (EH analog 3) goBILDA 3124, all on side midlines, 25 deg cones | Ray cast in the cone against walls, robots, balls; nearest hit; dropouts |
 | `LimelightIO` | Limelight 3A (CH USB 3.0) on shooter plate L, 36 deg up, portrait | Tag visibility from the camera pose on the turret and lift, latency, frame rate, noise |
 | `WebcamIO` | Front UVC webcam (CH USB 2.0); ball detections grouped by `Vision`, each group with a shape (lane, cluster, or single; `AUTO-PLANNER.md` 4.1 and 4.3, championship P5) | Ball detections in the intake view, with the group shape (later milestone) |
@@ -616,7 +627,8 @@ The Through Bore reads through `frontLeft`'s encoder port, and an SDK or Pedro m
 or a hub reset can reset that counter [VERIFY]. So `TurretZero`:
 - stores the zero as an **offset** from the raw count, never by writing the encoder to 0;
 - watches for a raw jump to about 0 while the turret is still (by command and by the last velocity); a jump marks
-  the zero INVALID (no turret power for aim, no turret shots, amber LED) and allows the re-home in section 7.3;
+  the zero INVALID (no turret power for aim, no turret shots, amber LED) and starts the re-home of section 7.3 once
+  nothing is firing (decision A5);
 - carries the offset from AUTO to TeleOp in the `Handoff` static, written every loop (11.1), with no time expiry for
   the turret offset while the raw count stays continuous.
 
@@ -637,19 +649,22 @@ INIT never crashes. `HealthReport` sorts every finding:
 | PLACEHOLDER | Config values still LAYOUT, CHANGING, or [VERIFY] | None in practice; a "CAD approved" build refuses them | Count only, full list in Robot Check |
 
 **Pit switch-offs (the one listed exception to the empty-snapshot rule).** `QbTuning` has one boolean per mechanism
-(`DISABLE_LIFT`, `DISABLE_SHOVEL`, `DISABLE_WEBCAM`, ...). The pit crew sets one in Kinetic and saves it (saved
+(`DISABLE_LIFT`, `DISABLE_SHOVEL`, `DISABLE_WEBCAM`, ...), plus `DISABLE_FORCED_PARK` (section 12: the TeleOp forced
+park becomes the cue only). The pit crew sets one in Kinetic and saves it (saved
 tunables stay active in matches, Kinetic risk R3), with no code edit. The pre-event rule says the saved tuning
 snapshot must be empty or written to code; `DISABLE_` flags are the **only** saved values allowed to stay, by name.
 The INIT report, the Driver Station, and Robot Check show every true `DISABLE_` flag in red, and the pre-match
 checklist asks the drive coach to read them aloud. Any other saved value fails the pre-match check.
 
-**Three INIT readiness checks for AUTO (championship O3, priority A; `AUTO-PLANNER.md` 13.4).** They run in INIT
-after the mode and start spot are picked, never move anything, and each shows one Driver Station line:
+**Four INIT readiness checks for AUTO (championship O3, priority A; `AUTO-PLANNER.md` 13.4; `GYRO` added 2026-12-14
+from the auto-spin research, `LOCALIZATION.md` 6.6).** They run in INIT after the mode and start spot are picked,
+never move anything, and each shows one Driver Station line:
 
 | Check | Passes when [TUNE] | Line | Effect on arming |
 |---|---|---|---|
 | `PLACED` | A Limelight fix (accepted by the source gates) agrees with the chosen start spot within 2 in and 3 deg; with no tag in view, the Pinpoint pose agrees with the start spot it was seeded from | `PLACED ok` or `PLACED: 3.1 in off the start spot, re-place` | `AutoSelector` shows the refusal and does not arm until it passes or the driver holds the override (left stick press 1 s, a free INIT control in `PORT-MAP.md` 6.4; logged); Mode 2 routes need it too |
 | `PLAN_STABLE` | The worker's Mode 1 plan (the first two tasks and the start leg) has been the same for 3 planner cycles | `PLAN_STABLE` or `Plan still changing` | Mode 1 only; arming waits for it, and after 5 s without it Mode 1 arms on the last plan with a WARNING |
+| `GYRO` | `GyroGuard` (`LOCALIZATION.md` 6.6.1): the Pinpoint gyro zero was taken after the INIT confirm while the pods and the hub IMU were still for 1 s, and the drift over the last still second is under 0.3 deg/s; the Pinpoint settings read back right (6.6.2) | `Gyro: OK, drift 0.02 deg/s`, `Gyro: waiting for still`, `Gyro: zeroing`, or `Gyro: DRIFTING ... REFUSED` | `AutoSelector` does not arm until it passes; **no override** (a bad zero is the most likely cause of the StarterBot's turn-in-place AUTO, `AUTO-SPIN.md` C1). A robot that is never still never arms |
 | `BATTERY_REST` | The resting voltage while nothing moves is at least 12.8 V [est] and the battery's logged resistance (Robot Check step 1.3, `PowerModel`) is under its limit | `Battery 13.1 V rest, 0.018 ohm` or `Battery low at rest: swap` | WARNING only (it never blocks arming); logged with the battery ID |
 
 The INIT checks are logged with the match record, so the post-match review sees why a start was late or off.
@@ -660,14 +675,19 @@ The INIT checks are logged with the match record, so the post-match review sees 
 |---|---|---|
 | Any exception in a loop phase | `PhaseGuard` around each step of 5.1 | Logs once, raises an alert, drops **only that subsystem** to its safe output; if Pedro or the drive phase throws, the drive drops to sticks-only (the StarterBot's LEGACY loop guard) for the rest of the OpMode |
 | **Expansion Hub lost** (RS-485 cable) or stale bulk data | EH bulk read throws or times out; or every EH encoder and analog value is bit-identical for 5 loops [TUNE] while an EH motor is commanded above a threshold; or the SDK reports the module not responding [VERIFY the SDK call] | `EH_LOST` and the EH quarantine below: lift, flywheel, intake, indexer, and shovel go to safe holds (goals refused; the hub's own comms watchdog stops its motors [VERIFY]; until it trips, the lift runs at its last power, which the lift's end-of-travel power limit below keeps safe); the lift zero becomes UNKNOWN; no shots (`EH_LOST` fire reason); drive and turret (both on the CH) keep working; red-amber LED; Driver Station "Expansion Hub lost: check the RS-485 cable". The robot never acts on zeroed encoders. **The probe-loop rule** (below) is the one rule for loop time while EH_LOST, the same in section 18 and in `TEST-PLAN.md` 6.7 and D4. When fresh data returns, the flywheel resumes and the lift re-zeros (7.3). |
-| Turret zero lost (encoder jump, or the static lost after a Robot Controller app restart) | `TurretZero` jump watch; missing static at TeleOp INIT | Zero INVALID: amber LED, no turret shots; re-home after START (7.3) |
+| Turret zero lost (encoder jump, or the static lost after a Robot Controller app restart) | `TurretZero` jump watch; missing static at TeleOp INIT | Zero INVALID: amber LED, no turret shots; after START `TurretRehome` re-zeros on the -200 deg hard stop once no volley runs and no shot is pending (7.3, decision A5) |
 | Lift zero lost | EH reset; encoder jump | `LiftMachine` ZERO_UNKNOWN; re-zero after START (7.3) |
 | **Pinpoint lost at runtime** (one rule; `LOCALIZATION.md` 6.2) | Status not READY over 0.5 s, frozen values (the same x, y, heading, and device counter for 5 loops while the drive is commanded), or a pod fault | Trust LOST; Pedro paths and field-relative assists stop; shots by camera-relative aim or driver presets; intake, feed, turret, hood, and wheel keep running; robot-centric drive with the IMU heading. When READY returns: re-seed (offset absorbs the reset, `est.reset`, first lock). Never FATAL |
-| **Control Hub module reset or brownout** | The SDK module status if it exposes one [VERIFY], or the turret raw count and the Pinpoint pose both jumping to about 0 in the same loop, or the CH bulk read failing then recovering | `CH_RESET`: every CH cached output marked dirty (the next loop re-sends each one, zeros included); every CH motor mode, PIDF, and servo PWM-enable re-queued through `SlowWriteQueue` (5.6); I2C devices re-initialized one per loop (Pinpoint first, then S1, then the wall laser); the turret takes the arithmetic repair of 7.3; the Pinpoint takes the re-seed above; alert and LED. Most likely at START, so START staggers enables (below) |
+| **Odometry reading refused** (auto-spin C3, C5; `LOCALIZATION.md` 6.6.3) | `OdometryGuard` before anything uses the reading: not READY, `FAULT_BAD_READ` (CRC on for firmware 3 or newer), NaN or infinite, exactly (0, 0, 0), or a jump or turn the robot cannot make | The reading never reaches the estimator or Pedro; the last good pose is held. 5 refusals in a row or 6 of the last 20 loops: `ODOM_UNRELIABLE`, the path stops with zero drive power; over 0.5 s it is the Pinpoint-lost row above. A reset jump counts only after 3 agreeing READY readings |
+| **Pinpoint restart** (static, power blip, loose cable; auto-spin C2) | `PinpointSetup` restart watch: an unasked READY to NOT_READY change schedules a settings read-back; two wrong read-backs = `PINPOINT_RESTARTED` (`LOCALIZATION.md` 6.6.2) | Settings written again through `SlowWriteQueue`. INIT: a new gyro zero once still. Runtime: re-seed as above, and the heading is SUSPECT (its power-up zero may have been taken while moving) until a still re-zero; paths need a healthy-IMU or tag confirmation meanwhile (6.6.7) |
+| **Heading disagreement or turning in place in AUTO** (auto-spin C1) | `HeadingCheck` window or seed check against a healthy hub IMU; `SpinWatchdog` (`LOCALIZATION.md` 6.4, 6.6.6) | `HEADING_DISAGREE` or `SPIN_WATCHDOG`: the path stops, drive power 0, hold for the rest of AUTO; pre-loads only by camera-relative aim (decision 38, default hold). TeleOp keeps the IMU heading mode |
+| **Hub IMU frozen or reset after a shock** | Bit-identical yaw while the Pinpoint turns, the identity quaternion, exactly 0, or a jump (`LOCALIZATION.md` 6.4) | Cross-check off, the IMU is never followed, re-initialized once every 2 s in the paced slot; tilt reads `TILT_UNKNOWN` (fails closed) meanwhile |
+| **Drive power NaN** (auto-spin C5) | `DriveOutputs` sees a NaN or infinite power | Written as 0, `DRIVE_NAN` logged once with its source (Pedro's `CachedMotor` would keep the last power) |
+| **Control Hub module reset or brownout** | The SDK module status if it exposes one [VERIFY], or the turret raw count and the Pinpoint pose both jumping to about 0 in the same loop, or the CH bulk read failing then recovering | `CH_RESET`: every CH cached output marked dirty (the next loop re-sends each one, zeros included); every CH motor mode, PIDF, and servo PWM-enable re-queued through `SlowWriteQueue` (5.6); I2C devices re-initialized one per loop (Pinpoint first, through `PinpointSetup` with its read-back, and its heading SUSPECT, `LOCALIZATION.md` 6.6.7; then S1, then the wall laser); the turret takes the arithmetic repair of 7.3; the Pinpoint takes the re-seed above; alert and LED. Most likely at START, so START staggers enables (below) |
 | **S2 break-beam fault** | Stuck clear: an S1 pass followed by no S2 edge within 1.5 s while the indexer runs, twice in a row; or a shot's wheel dip with no S2 edge. Stuck blocked: blocked for over 3 s while the gate turned at least once [est, TUNE] | `S2_FAULT`: the count falls back to S1 passes and wheel dips with a conservative cap (intake stops at 3 held, not 4, G407); FLOWER picks are refused (they need a known-empty robot); alert and Driver Station line "S2 fault: count capped at 3" |
 | **I2C device failing quietly** (Pinpoint, S1, wall laser) | Value-based, not just exceptions: Pinpoint status and frozen values (above); S1 all-zero or identical readings for 10 reads while the intake runs; a read slower than `I2C_SLOW_MS` 5 ms [est] | Per-device back-off: after 3 slow or failed reads in a row that device is read every 10th loop and alerts (`I2C_BACKOFF`); its consumers see stale inputs and degrade as listed in their rows. FieldLab FL-01 measures the cost of a failed I2C read with the device unplugged, robot on blocks |
 | Gate crank out of phase or stuck | `GateCrank` timeouts (section 10.3) | Recovery step, then `GATE_FAULT` with no feeding until re-phased |
-| Jam or stall (intake, indexer, lift, flywheel) | Encoder velocity under about 30% of the commanded speed for 0.25 s [est, TUNE] (the over-current bit stays out unless decision J1 adds it, 24 item 23) | Short reverse burst, retry, fault after 3 tries [TUNE] |
+| Jam or stall (intake, indexer, lift, flywheel) | `JamWatch`, two sources that check each other (decision J1, 2026-12-12; the rules below the table): encoder velocity under about 30% of the commanded speed for 0.25 s [est, TUNE], and the motor's over-current bit from the bulk data for 0.25 s | Both = JAM: short reverse burst (at most `UNJAM_MAX_POWER` 0.5), retry, fault after 3 tries [TUNE]. One alone = SUSPECT, logged, and handled as below |
 | **Reading past a hard stop** (championship A2, 971's range latch) | A mechanism's measured position beyond its hard stop plus a margin: lift under -5 mm or over 155 mm, turret past +/-203 deg, hood or shovel feedback outside its stop band [TUNE, from `QbConfig`] | `FAULT_RANGE` latched for that mechanism: output 0 the same loop, its goals refused, alert and Driver Station line; the latch clears only by a re-home after START (7.3) or at the next INIT confirm, never by the reading coming back |
 | **Long loop gap** | `dt` over 0.15 s (`DtGuard`, 5.1) | `LONG_GAP`: derivatives and filters re-seeded, alert logged; the next shot is refused as for `LOOP_OVERRUN` |
 | Wall sensor blocked or failed | Readings much shorter than predicted, or no change for 1 s while moving | Rejected with a named reason; the sensor is skipped until it agrees again |
@@ -676,6 +696,32 @@ The INIT checks are logged with the match record, so the post-match review sees 
 | **Beached on a ball** (`AUTO-PLANNER.md` 9 and 11, championship P2) | IMU tilt over `BEACHED_TILT_DEG` 3 deg for 0.1 s during a collect leg or spill sweep (the IMU burst is on for those legs) | The leg drives downhill until level for 0.2 s, then holds; `BEACHED` logged and a re-plan from the live pose; the ball belief near that spot is lowered |
 | Loop overrun | Loop over 40 ms | Alert, transaction list logged, next shot refused (`LOOP_OVERRUN`) |
 | Low battery | Filtered voltage under about 11.5 V [est] | Alert; feedforward compensates; under about 10.5 V [est] shots refused (`LOW_BATTERY`) |
+
+**Jam redundancy (`JamWatch`, decision J1, user, 2026-12-12: "use jams and encoders for redundancy checks").** One
+`JamWatch` per EH motor (intake, indexer, lift, flywheel) reads two signals each loop from the EH bulk data:
+- **E (encoder):** velocity under about 30% of the commanded speed for 0.25 s [est, TUNE] (the old rule).
+- **C (current):** the hub's over-current bit set for 0.25 s [TUNE]. C is **armed** only when the present command
+  could trip it: `PowerModel`'s stall current at the present command and battery voltage is at least 1.25 x the
+  motor's alert level `JAM_CURRENT_ALERT_A` (start about 65% of the motor's 12 V stall current, about 6.0 A for a
+  goBILDA 5203 [est, MEASURE at the bench]). C is ignored for 0.3 s after a command step or reversal and while the
+  flywheel spins up (under 90% of its target), where inrush is normal.
+
+| E | C | Result |
+|---|---|---|
+| slow | set (armed) | **JAM** at once: the action in the table row above |
+| slow | clear, armed | **SUSPECT_ENC**, logged; if it lasts 0.75 s [TUNE] it is handled as a JAM (the old encoder rule's protection, kept but later), logged `JAM_ONE_SOURCE enc`. If E still reads no motion during the reverse burst while C stays clear, `ENCODER_SUSPECT` is raised for that motor |
+| slow | not armed (low power) | **JAM** by E alone after 0.25 s (a stalled motor at low power cannot trip the bit), logged `JAM_ENC_LOW_POWER`, not a disagreement |
+| at speed | set | **SUSPECT_CUR**, logged; no reverse (the motor turns, so it is not stalled); if it lasts 1.0 s [TUNE], `OVERLOAD`: the motor's power is capped at 70% for 1 s [TUNE] |
+| at speed | clear | normal |
+
+Each SUSPECT episode that ends without the other source agreeing adds 1 to that motor's disagreement count; 3 in one
+OpMode [TUNE] raise `JAM_SENSOR_DISAGREE` (an alert and a Driver Station line naming the motor and the source that
+stood alone more often; Robot Check lists it after the match). A bit that stays set for 1 s while the motor is
+commanded 0 is `OVERCURRENT_STUCK`: that motor's C is ignored until the next INIT, and E alone decides (logged).
+While the EH is quarantined both sources are stale, so `JamWatch` decides nothing (`EH_LOST` rules). The drive motors
+on the CH have no `JamWatch`; drive stalls belong to `BlockDetector` (`AUTO-PLANNER.md` 9). `JamRedundancyTest`
+(`TEST-PLAN.md` 4.10) covers every row. Nothing here ejects a ball out of the field: the reverse burst is short and
+low-power, as before (G405).
 
 **EH quarantine (`HubBulk`).** A lost Expansion Hub must not cost a timeout on every read and write. On the first
 throw or timeout of any EH transaction, `HubBulk` enters QUARANTINE: every per-loop EH read and write stops at once
@@ -719,16 +765,55 @@ INIT never moves anything (user decision 16). After START only:
   turret is still (by command and by the last velocity), the turret has not moved: the last raw count before the jump
   maps to the same angle. `TurretZero` sets `offset = offset - lastRawBeforeJump`, keeps the zero VALID, and logs
   `ZERO_REPAIRED`. No motion is needed.
-- **Turret, with motion (only when the pre-jump angle is unknown,** for example the static was lost after a Robot
-  Controller app restart, or the jump came while the turret was moving). `TurretRehome` turns the turret toward the
-  -200 deg stop: fast (about 120 deg/s [TUNE]) to within 20 deg of the stop when the last known angle is trusted,
-  then slow (about 20 deg/s, power capped [TUNE]); slow all the way when no angle is known. It detects the stall by
-  encoder velocity and sets the offset there. Worst case [calc]: about 4 s from +190 deg (the soft limit) with a known angle (370 deg
-  at 120 deg/s plus 20 deg at 20 deg/s), and up to about 20 s with no known angle (390 deg at 20 deg/s). It runs only
-  while the shot path is clear of partners by the clearance map's turret bands and never during G403.
-  **Default OFF** until the user answers decision 5: with the zero INVALID and the re-home off, there are no turret
-  shots, the LED is amber, and the Driver Station shows "Turret zero lost: no turret shots; set the turret on its stop
-  and run INIT confirm, or turn on the re-home (decision 5)".
+- **Turret, with motion (decision A5, the user, 2026-12-12: when the zero is lost, wait until not shooting, turn the
+  turret all the way one direction until a hard stop is recognized, and re-zero from it).** Used when the pre-jump
+  angle is unknown, for example the static was lost after a Robot Controller app restart, or the jump came while the
+  turret was moving. `TurretRehome` is always on (the old default OFF is retired):
+  1. **WAIT_SAFE.** Only after START, with the zero INVALID, and only when **no volley is running and no shot is
+     pending**: `FireMachine` IDLE, the gate crank closed (its last S2 re-phase, or the slow finish of 10.3), no ball
+     between S2 and the wheels, and no feed granted. It also needs the shovel at STOW and the lift in a band the
+     clearance map marks clear for a full -200 to +200 deg sweep (with the zero unknown no turret cell can be
+     checked), and the clearance map's turret bands clear of partners (the old guard). Never in the transition
+     (G403) or after 0:00 (G404). While it waits, nothing turns the turret.
+  2. **SEEK.** It turns the turret toward the **-200 deg hard stop** (the negative direction) with the power clamped
+     (`REHOME_POWER_MAX` 0.2 [TUNE]) and the speed limited from the Through Bore, whose relative counts stay right
+     after a jump (only the offset is lost): fast (about 120 deg/s [TUNE]) to within 20 deg of the stop when the
+     last known angle is trusted to +/-10 deg, then slow (about 20 deg/s [TUNE]); slow all the way when no angle is
+     known.
+  3. **DETECT.** The stop is recognized when the Through Bore moves under 30 counts in 0.15 s (about 3 deg/s) while
+     the clamped power is applied, after the first 0.2 s of motion, held for a 0.15 s debounce [TUNE]. With a
+     trusted last angle the stop must come within 15 deg of where it was predicted; otherwise `REHOME_SUSPECT`, a
+     15 deg back-off, and one more try.
+  4. **SET.** `offset = raw - TURRET_STOP_NEG_DEG x 62.58 counts/deg`, with `TURRET_STOP_NEG_DEG` = -200.0 deg (CAD,
+     plus the stop shoe's measured press-in [MEASURE: TEST-14 hard-stop hits]). It is the same stop face the robot is
+     hand-set on before AUTO, so the INIT confirm and the re-home share one reference. The turret's `FAULT_RANGE`
+     latch clears here (7.2); while the zero is INVALID the turret's range check is not evaluated, because its angle
+     is unknown.
+  5. **BACK_OFF.** Power off the stop at once (it never presses longer than the debounce plus one loop), then turn
+     slowly to -185 deg, 5 deg inside the -190 deg soft limit.
+  6. **VERIFY and RESUME.** The zero is VALID (`ZERO_REHOMED` logged); aim and shots resume. If our HIVE's tags come
+     into view within 5 s, the camera yaw residual (`LOCALIZATION.md` 8.9) must agree within +/-3 deg [TUNE]; a
+     larger residual marks the zero INVALID again for one more try (`REHOME_MISMATCH`). After 2 failed tries,
+     `REHOME_FAULT`: INVALID for the rest of the OpMode, and the Driver Station shows "Turret re-home failed: no
+     turret shots; set the turret on its stop and run INIT confirm".
+  - **While it waits or runs:** shots are refused (`ZERO_INVALID`), the LED is amber (`PORT-MAP.md` 6.7, orange slow), and
+    the Driver Station shows "Turret zero lost: re-home when not shooting", then "Turret re-homing: no shots (about
+    N s)". It owns only the turret, so the drive, the intake, and a forced park (12) carry on. In AUTO, SHOOT leaves
+    the planner's menu until it ends (`AUTO-PLANNER.md` 8.6). An end stop (G403, G404) or a CH reset mid-seek sends
+    it back to WAIT_SAFE. Timeout per try: the `TimingModel` time plus 1 s. Worst case [calc]: about 5 s from +190 deg
+    with a known angle (370 deg at 120 deg/s, 20 deg at 20 deg/s, 0.35 s to detect, 0.75 s to back off), and about
+    21 s with no known angle (up to 403 deg at 20 deg/s plus the same 1.1 s). The 20 deg/s slow speed is a start
+    value: raise it to the fastest speed whose stop impact TEST-14 accepts (at 40 deg/s the no-angle case drops to
+    about 11 s).
+  - **Why the -200 deg stop** (`cad/LAYOUT-PLAN.md` turret poses; `cad/CABLE-WRAP.md` section 4): it is the CAD's
+    ZERO stop and the start pose, so only one stop face is calibrated and inspected. The cable chain is safe at
+    either stop, because the hard stop always comes first: 1.6 links (26 deg) of inner run remain at -200 deg and
+    1.8 links (30 deg) of outer run at +200 deg, and the forward bend (40.1 deg) stays under the 42 deg link stop
+    everywhere. At -200 deg the reverse bend is the smallest in the range (6.4 deg against the 12 deg link stop;
+    9.56 deg elsewhere). Turning toward -200 deg pushes the inner run (compression, the risk `CABLE-WRAP.md` names),
+    but at 20 deg/s and 0.2 power the chain drag is about 0.1 N, and normal play turns the same way at up to
+    200 deg/s. The chain bench test (WRAP-TEST, `OPEN-ITEMS.md` TEST-07) adds a slow powered sweep into the -200 deg
+    stop to confirm it.
 - **Lift:** if the zero is UNKNOWN (or `FAULT_RANGE` is latched), a slow powered move down onto the bottom hard stop,
   stall by encoder velocity, zero there. The lift's acceleration-cap band uses the "lift up" cap until it is zeroed.
   Both re-homes press a hard stop at low, capped power for well under a second; no beta test stalls a motor on purpose
@@ -740,9 +825,13 @@ stateDiagram-v2
   HandSet --> Valid: INIT confirm (1 s hold), offset stored
   Valid --> Valid: raw jump to about 0 while still, arithmetic repair (last raw count known)
   Valid --> Invalid: raw jump while moving, or static lost
-  Invalid --> Rehoming: after START, path clear, not in G403
-  Rehoming --> Valid: stall on the stop, offset stored
-  Rehoming --> Invalid: timeout or fault
+  Invalid --> WaitSafe: after START
+  WaitSafe --> Rehoming: no volley, no shot pending, shovel stowed, sweep clear, not G403 or G404
+  Rehoming --> WaitSafe: G403 or G404 stop, or a CH reset mid-seek
+  Rehoming --> Valid: stop recognized on -200 deg, offset stored, backed off to -185 deg
+  Rehoming --> WaitSafe: timeout or REHOME_SUSPECT (first try)
+  Rehoming --> RehomeFault: 2 failed tries
+  Valid --> WaitSafe: tag residual over 3 deg after a re-home (REHOME_MISMATCH)
   Valid --> Valid: AUTO to TeleOp Handoff (written every loop; no time expiry while the raw count is continuous)
   Valid --> Invalid: Handoff mismatch with reset evidence (raw near 0, or a jump the +/-200 deg range cannot explain)
 ```
@@ -820,22 +909,22 @@ flowchart LR
   in TeleOp, [B]), `NOT_GOAL_TAG` (only the target CELL's tags while a shot is armed, [B]), the rate gates with a
   window maximum, and the rest in `LOCALIZATION.md` 8.6 (which owns the resolved tag-id table, 8.1 there); then the
   estimator's own reasons (`EST_<reason>`). The estimator's JUMP gate is position only, at 0.30 m, and the 4th
-  agreeing frame after a jump is accepted (pinned source); its bounds are `fieldBounds(70.674, 70.674, 2)`, the
-  official field's half size, which also makes its own frame-conversion size S = 141.348 in.
+  agreeing frame after a jump is accepted (pinned source); its bounds are `fieldBounds(S/2, S/2, 2)` with S = `field.size`
+  (Competition Manual TU13 9.2, nominal 144 in, [MEASURE]), which also makes its own frame-conversion size S.
 - **Wall sensors** (user decision): a 1-axis update along the wall normal; median of 3 to 5 new samples; the ray
   within 10 deg of square; the predicted ray must not hit the HIVE, a FLOWER, or a robot; residual within +/-30 mm
-  (no escape by default; README L1); a reading much shorter than predicted is `BLOCKED`. Clean range is about 179 mm
-  (front and sides) with the official wall top, z 295.76 mm (11.644 in, `FIELD-OFFICIAL.md` 3) [VERIFY W1: the
-  sensor's real clean range]. The wall model uses the surface at each sensor's height: the rails stand 2.26 mm proud of
-  the glass (rail faces at +/-1792.86 mm, glass at +/-1795.12 mm; top rail z 266.04 to 295.76, bottom rail z -14.96 to
-  14.76). They help near walls: the GARDEN, the LOADING ZONE, FLOWERs, and parking. Walls are not fed to `addVision`
+  (no escape by default; README L1); a reading much shorter than predicted is `BLOCKED`. Clean range (front and sides) is
+  (wall top - 256 mm) / tan 12.5 deg: about 220 mm at the 12 in planning value of `field.wallTop` (no manual value;
+  [MEASURE], `docs/FIELD-MEASURE.md`; unverified until FL-04) [VERIFY W1: the sensor's real clean range]. The wall model uses the surface at each sensor's height: the bottom rail face stands
+  `field.railInset` in from the wall's inside face ([MEASURE]; 0 until measured, since manual 9.2 gives one wall plane).
+  They help near walls: the GARDEN, the LOADING ZONE, FLOWERs, and parking. Walls are not fed to `addVision`
   (`LOCALIZATION.md` 12.4; `ROADMAP.md` 4 item 11 calls that route uncertain).
 - **Contact anchors:** strong 1-axis updates when the robot is known to touch something (start pose against the wall,
   nose-in FLOWER dock on the frame stop), confirmed by the drive stalling against it.
 - **The HIVE tag map per tilt state** comes from FieldLab measurements on the StarterBot (section 17), stored in
   `data/fieldlab.json` as measured numbers. The ids by CELL come from TU13: red rear 30 to 33, red audience 34 to 37,
-  blue audience 38 to 41, blue rear 42 to 45 (`FIELD-OFFICIAL.md` 3; the order inside each 4-tag plate [VERIFY]). The
-  plates are blank in the CAD and tilted 60 deg from vertical, facing down and outward from a raised CELL.
+  blue audience 38 to 41, blue rear 42 to 45 (Competition Manual TU13 9.9; the order inside each 4-tag plate [VERIFY]).
+  The plate poses (height and tilt per tilt state) are [MEASURE] with FieldLab (M2); the manual gives none.
 - **Testing the fusion** follows `SIMULATORS.md` 11.5 (Pinpoint at the tick level, a Limelight sim that serves corners
   so Queen Bee's own solver runs, tags that move with the tilt state, cone-shaped wall rays, truth scoring with ATE,
   NEES, and a reject-reason confusion matrix, and the nine named scenarios); `LOCALIZATION.md` 18 and `TEST-PLAN.md` 6
@@ -955,8 +1044,13 @@ because R202 invites scrutiny of brighter or faster light, `MANUAL-TU13.md` 3). 
 
 ### 9.5 FLOWER target
 
-Only the seated NECTAR lob, behind `FLOWER_LOB_ENABLED = false` until the official Q&A answers (`notes-rules.md`),
-and hard-locked until the 1:00 chime plus about 1.0 s (G410).
+Only the seated NECTAR lob, behind `FLOWER_LOB_ENABLED`, which defaults **true** (the user, 2026-12-12: "Yes, turn on
+lob"; QA-02 is settled by the user: G418 A, entry through the top is what matters). The engineering gates stay: it is
+hard-locked until the 1:00 chime plus about 1.0 s (G410), never near a HIVE (apex 993 to 1,216 mm), only from the
+docked pose with its interlocks, and only after the lob bench gate (80% or better over 20, `SHOT-PHYSICS.md` 7.5) is
+recorded in `measured.json`; until then FLOWER_NECTAR stays off the menu and the Driver Station says why. What to lob,
+when, and into which FLOWER follows the risk-aware endgame logic (decision DEC-12, 2026-12-13;
+`AUTO-PLANNER.md` 17.4).
 
 ## 10. Superstructure
 
@@ -966,7 +1060,10 @@ Drivers and AUTO tasks ask for one goal per loop through `Requests`. The button 
 only: the `Bindings` table in `PORT-MAP.md` 6.2 (generated into `Bindings`, the booklet, and `Kinetic.controls`). This
 file names buttons only as examples. Holds, not toggles: in TeleOp the goal falls
 back to the mode's default the moment the button is released. Priority when two are asked at once (StarterBot rule,
-kept): jam handling beats SCORE beats PARK beats FLOWER beats COLLECT.
+kept): jam handling beats SCORE beats PARK beats FLOWER beats COLLECT. Above all of them sit the fault and rule
+stops, then the TeleOp **forced park** (decision U2, 2026-12-12; section 12): from its takeover time to 0:00 it owns
+the drive, the lift, and the shovel and beats the sticks and every assist. The turret re-home (7.3, decision A5) owns
+only the turret and starts only when nothing is firing. `PORT-MAP.md` 6.6 is the one priority table.
 
 | Goal | Who asks | What it means |
 |---|---|---|
@@ -974,8 +1071,8 @@ kept): jam handling beats SCORE beats PARK beats FLOWER beats COLLECT.
 | COLLECT | RB hold; AUTO COLLECT task | Intake and index until 4 held (G407), then HOLD; the intake slows for the last ball |
 | HOLD | Default with balls in TeleOp | Intake stopped, balls staged, aim tracks, flywheel pre-spins |
 | SCORE | Automatic in AUTO_SCORE; RT hold; AUTO SHOOT task | Aim, then fire one ball per passing gate check, re-solving per ball type |
-| FLOWER | LT hold (the element assist: FLOWER only until the user answers decision P1, then the nearest of FLOWER, GARDEN corner, and LOADING ZONE, `PORT-MAP.md` 6.2.1); AUTO FLOWER_PULL task | Nose-in dock, shovel INSERT, DRAIN, STOW (empty robot only) |
-| PARK | D-pad down hold; AUTO PARK task | Lift down first, shovel stowed, drive to the park spot |
+| FLOWER | LT hold (the element assist: the nearest of FLOWER, GARDEN corner, and LOADING ZONE; decision P1 accepted 2026-12-12, `PORT-MAP.md` 6.2.1); AUTO FLOWER_PULL task | Dock at the FLOWER, shovel INSERT and DRAIN into the intake, STOW (empty robot only; shovel v2 poses [WAIT SHOVEL-SPEC-v2], 10.2) |
+| PARK | D-pad down hold; AUTO PARK task; the TeleOp forced park at the latest safe park start (section 12, decision U2) | Lift down first, shovel stowed, drive to the park spot; the forced park cannot be released or taken over by the sticks, and holds the robot at rest until 0:00 |
 | EJECT | Y, B, A, X holds (the StarterBot's reverse buttons) | Reverse the named mechanism |
 | MANUAL | TeleOp MANUAL mode | Direct presets; interlocks still on |
 | CHECK | Robot Check OpMode | One step at a time, power clamped to 0.6 |
@@ -990,8 +1087,24 @@ happen on measured state, never on timers alone; every wait has a timeout.
 | `IndexMachine` | EMPTY, COLLECTING, TYPING, STAGING, HOLDING(n), REJECT, JAM_CLEAR | **S2 is the count authority** (balls stop at the gate); S1 gives only the type. S1 sees a fast POLLEN for only about 10 ms at 2.89 m/s surface speed [est], so about half the balls could stay UNKNOWN. **Typing recovery:** the indexer slows to `TYPE_SPEED` [TUNE] while a ball crosses S1 (TYPING), and a second S1 sample is taken when the ball stops at the gate position P1; a ball still UNKNOWN is fired only when both piece checks pass (`SHOT-PHYSICS.md` 9.9). REJECT on opponent NECTAR at the mouth (G408); JAM_CLEAR on encoder velocity against command |
 | `AimMachine` | STOWED, TRACKING, READY, BLOCKED | TRACKING while the turret zero is valid and a ball is held (or SCORE is asked); READY when turret, hood, wheel, and lift are inside their bands |
 | `FireMachine` | IDLE, FEED_ONE, RECOVER, DONE, ABORT | FEED_ONE runs one gate crank turn (10.3); the S2 edge plus the wheel dip mark the shot; RECOVER waits for the wheel band; ABORT the moment the gate fails |
-| `ShovelMachine` | STOW, DEPLOY, DOCK, INSERT, DRAIN, RETRACT, FAULT | DOCK hands `DockController` a nose-in target (last 80 mm at 0.2 to 0.25 m/s); INSERT level on its hard stop; DRAIN tilts (start 10 deg, tunable from 4 deg up to `DRAIN_TILT_MAX_DEG`, never past it; `DRAIN_TILT_MAX_DEG` starts at 10 deg [VERIFY at the bench] because the FLOWER wall bracket touches at about 10.1 deg in case B, `AUTO-PLANNER.md` 6.4; the recovery's extra 1 deg is capped by it too; the official FLOWER leaves only about 1.3 mm to the wall bracket at 10 deg for a wall-ward column, and about 0 if the plate rests on the tile with the bracket fixed, while the ring is no longer the limit, so the tilt is chosen at the bench, `FLOWER-OFFICIAL.md` 4 and 6 item 3 [VERIFY at the bench]) and waits for S2 counts; refuses unless the robot holds 0 balls (TU13 CONTROL is transitive, so all 4 FLOWER POLLEN count toward G407, `MANUAL-TU13.md` 2 item 3) |
+| `ShovelMachine` | STOW, DEPLOY, DOCK, INSERT, DRAIN, RETRACT, FAULT (the v1 names, kept as the code contract until SHOVEL-SPEC-v2 confirms or renames them) | **Shovel v2, FLOWER only** (below the table). DOCK hands `DockController` a dock target at the FLOWER; INSERT and DRAIN move the shovel through poses read from `QbConfig` [WAIT SHOVEL-SPEC-v2] and wait for S2 counts; refuses unless the robot holds 0 balls (TU13 CONTROL is transitive, so all 4 FLOWER POLLEN count toward G407, `MANUAL-TU13.md` 2 item 3) and unless the target is a FLOWER (no task, assist, or mode uses the shovel as a floor intake). The v1 blade values (the 80 mm dock creep at 0.2 to 0.25 m/s, INSERT level on a hard stop, the 4 to 16 deg drain tilt, and `DRAIN_TILT_MAX_DEG` from the wall-bracket contact) are retired with the v1 blade |
 | `LiftMachine` | DOWN, MOVING, UP, ZERO_UNKNOWN, REZERO | Moves only with the shovel stowed and no ball between S2 and the wheels |
+
+**Shovel v2 and `ShovelIO` (the user, 2026-12-13).** The FLOWER shovel is being redesigned as a full-robot-width shovel
+on front-corner pivots that stows over the intake, used **only on FLOWERs, never as a floor scoop** (the user corrected
+an earlier "also floor scoop" answer). Its spec, `proposal/h/shovel-v2/SHOVEL-SPEC-v2.md`, does not exist yet, so
+every shovel value in this design is [WAIT SHOVEL-SPEC-v2] and no v1 blade number carries over. The code is written
+against an interface, not the mechanism:
+- `ShovelIO` (hardware, sim, and replay versions, 6.2): its inputs are the measured shovel pose (from its position
+  feedback through a map in `QbConfig`) and the feedback health; its output is one position command per loop, sent on
+  change. The actuator, ports, feedback map, and pose range are [WAIT SHOVEL-SPEC-v2].
+- `ShovelMachine` (the table above) keeps its states and its rule checks (empty robot, FLOWER only, the last-60 s pull
+  ban, G418, the webcam NECTAR abort) and reads every pose, speed, and time from `QbConfig` and `QbTuning`: STOW, the
+  FLOWER-side poses, the drain timing, the dock stop and its tolerances, the time per FLOWER, and the clearance cells
+  (10.5), all [WAIT SHOVEL-SPEC-v2].
+- Until the spec lands, `ShovelMachineTest` and the sim plant run on placeholder poses marked as such, the shovel keeps
+  the interim clearance rules (`CONFIG-GEN.md` 9.6), and `DISABLE_SHOVEL` is the pit switch. Interlocks tied to the v1
+  front end (the visor CLOSED before a deploy, the 92 mm mouse hole) wait for the spec's answer on the visor.
 
 **Ball sensing details (championship A5, A4).** The wheel dip is a second ball sensor: a shot counts when an S2 edge
 and a dip arrive within a window [TUNE], and a dip with no S2 edge feeds `S2Health` (7.2). S2 is debounced with
@@ -1034,15 +1147,16 @@ The gate is a continuous 25-4 servo on CH servo 3 (a plain port), turning a 34 m
 
 | Interlock | Rule |
 |---|---|
-| Turret zero | No turret aim power and no shot without a valid zero; amber LED. Hand-set on the -200 deg stop before AUTO, confirmed in INIT with a 1 s hold; no motion in INIT. |
+| Turret zero | No turret aim power and no shot without a valid zero; amber LED. Hand-set on the -200 deg stop before AUTO, confirmed in INIT with a 1 s hold; no motion in INIT. After START, `TurretRehome` re-zeros on the same stop once nothing is firing (7.3, decision A5). |
 | Turret travel | **Not `continuous()`**: `softLimits(-190, 190)`, setpoints unwrapped by `TurretWrap` into the -190 to +190 range so the turret never takes the "short way" across +/-180 deg into a stop or through the cable wrap; speed tapered for `T_WORST` (7.2). `TurretWrapTest` checks it. |
 | Ball count | S2 is the count authority; with `S2_FAULT` (7.2) the cap is 3 and FLOWER picks are refused. |
-| FLOWER pull | `FLOWER_PULL_ENABLED` (rule flag, **off** until the G418 Q&A answer and the shovel bench test both pass): FLOWER_PULL tasks, the LT element assist's FLOWER target, and Mode 2 FLOWER tails are dropped; AutoSelector and the booklet show which routes lose their FLOWER tail. |
+| FLOWER pull | `FLOWER_PULL_ENABLED` (rule flag) defaults **true** (the user, 2026-12-12: "FLOWER pull is legal and teams are already running similar shovel designs this season"; QA-01 settled). Each pull keeps its gates: the robot holds 0 balls; POLLEN only from the bottom; never forcing NECTAR out (G418 F); no pull from a column with opponent NECTAR (QA-04); none in the last 60 s plus the margin (QA-05 open); and the shovel bench test (OPEN-ITEMS TEST-02, redone for shovel v2) recorded in `measured.json` before the first match use. When it is off (pit switch or a rule change), FLOWER_PULL tasks, the LT element assist's FLOWER target, and Mode 2 FLOWER tails are dropped; AutoSelector and the booklet show which routes lose their FLOWER tail. |
+| FLOWER lob | `FLOWER_LOB_ENABLED` defaults **true** (the user, 2026-12-12): last 60 s plus the margin only (G410), never near a HIVE, docked pose only, and the lob bench gate recorded before the first match use (9.5). |
 | Fire gate | Every term logged on its own (9.4). |
 | Lift moving | No feeding; acceleration caps use the more careful of measured and target height. |
 | Shovel out | Lift DOWN; turret kept out of clearance-map cells that cross the shovel [VERIFY pairs from CAD]. |
 | Possession | At 4 held the intake stops and the mouth closes (G407); FLOWER picks need an empty robot. |
-| Match phase | No powered motion in the transition (G403); everything stopped at 0:00 (G404), with a margin for robot-clock lag [VERIFY]. |
+| Match phase | No powered motion in the transition (G403); everything stopped at 0:00 (G404), with a margin for robot-clock lag [VERIFY]; the TeleOp forced park has the robot at rest by 0:00 (section 12). |
 | HIVE mid-tip | No shots while our HIVE is tipping; intake off near the HIVE in the fall window (G409). |
 | Targets | Only our own up CELL (G417); NECTAR into a FLOWER only after the 1:00 chime plus a margin (G410). |
 | AUTO half | AUTO keep-outs keep the footprint on our half with a 0.5 in margin (G402). |
@@ -1076,10 +1190,19 @@ the HIVE edge.
   every Kinetic call returns its default (bug B1, `INTEGRATION.md` 3(g); BUG-CONFIRMED by Kinetic, fix in 1.10.0),
   so the match picker is BUILD; choosers stay for practice only. B1 cannot reach a match, because Queen Bee's match
   AUTO never asks Kinetic which auto to run. It refuses to arm only for a route error, a missing
-  Pinpoint (a missing camera for a camera-decided route counts as a route error), or a failed `PLACED` check (7.1,
-  driver override logged); it waits for `PLAN_STABLE` in Mode 1 (7.1). **With an invalid turret zero it
+  Pinpoint (a missing camera for a camera-decided route counts as a route error), a failed `PLACED` check (7.1,
+  driver override logged), or a `GYRO` check that has not passed (7.1, no override; added 2026-12-14); it waits for `PLAN_STABLE` in Mode 1 (7.1). **With an invalid turret zero it
   arms in a degraded mode:** SHOOT tasks are dropped from the menu, LEAVE, COLLECT, and PARK still run, and the
   Driver Station shows "Turret zero invalid: AUTO without shots".
+- **START order and the heading gate (added 2026-12-14, auto-spin research; `LOCALIZATION.md` 6.6.4 and 6.6.5):**
+  START reads every input before any decision, keeps drive power at 0, waits (at most 0.5 s) for a READY reading
+  that `OdometryGuard` accepts and for any gyro zero in flight, checks it is within 3 in and 5 deg of the seed,
+  rebuilds `T` from it so the fused pose is exactly the chosen start pose, sets Pedro's start pose from the same value
+  and reads it back, and builds no path on that loop. Before the first path (and every path in the first 3 s),
+  `HeadingGate` checks: odometry clean for 10 loops, `GYRO` OK, no measured turn at rest, heading within 5 deg of the
+  start heading, the healthy IMU within 3 deg, and a tag fix (if any) within 4 deg. A failure is `AUTO_HOLD`: no path,
+  zero drive power, re-checked for 2 s, then held for the rest of AUTO with pre-loads only by camera-relative aim.
+  The robot never turns in place to find a heading.
 - **Live path planning (INTEGRATE Kinetic's planner, on the robot; `ROADMAP.md` 4 item 2):** the user's answer is
   that Kinetic plans paths on the fly. `PathService` calls `KineticPathfinder.find` for every re-plan and for goals
   that are not stored nodes: a spill cluster, a seen ball group, a detour around a blocked partner. It never calls
@@ -1189,7 +1312,7 @@ sequenceDiagram
 ### 11.3 Mode 2: the ported StarterBot routes (BUILD the runner, INTEGRATE `.kpath`)
 
 - Routes stay **Step-list data** (the skeleton's `RouteCatalog` becomes `RouteLibrary`), RED-written, BLUE by a half
-  turn `(141.348 - x, 141.348 - y, h + 180)` in `RouteFlip`. Port order (`notes-starterbot.md`): 10 and 11, the 32
+  turn `(S - x, S - y, h + 180)` in `RouteFlip` (S = `FieldFrames.SIZE_IN`). Port order: 10 and 11, the 32
   pattern, 30 and 31 as generic partner-timed routes (partner tip time, lanes, park spot, and "no 8th ball before"
   as INIT data), 5, 3, the 18 and 12 patterns, 28 and 26.
 - The same `TaskExecutor` runs each step as the same tasks Mode 1 uses, keeping the StarterBot RouteExecutor rules:
@@ -1220,6 +1343,18 @@ default only if it beats Mode 2 on both the mean score and the worst 10%. The ta
   the LED [VERIFY with the user: `controls.json` uses press toggles].
 - **Hold fire:** AUTO_SCORE needs a veto the driver can reach (for example while a partner crosses the shot line).
   Proposal: LS press hold or D-pad left hold [VERIFY with the user]. FLOWER, park, and eject requests also hold fire.
+- **Endgame cue and forced park (decision U2, the user, 2026-12-12: "park time is cue at start of endgame with LEDs
+  and then forced park (can override driver controls to ensure park points)").** At 1:00 left (by the earlier of the
+  two clock anchors) the LED gives the endgame cue and the Driver Station shows the live auto-park time. `ParkGuard`
+  (`AUTO-PLANNER.md` 12.3) computes the latest safe park start every loop; 3 s [TUNE] before it the PARK NOW cue warns
+  the driver; at it, `teleop/ForcedPark` takes the drive, puts the lift down and the shovel at STOW, drives to the
+  spot `ParkSpotChooser` picks (`ParkSpotSearch` as the fallback), and holds the robot there until it is at rest
+  before 0:00. Until 0:00 the sticks, RT, LT, D-pad down, and the target picker's drives are ignored; the rule stops,
+  the jam holds, and the reverse buttons still work. It never pushes another robot for more than 1 s (G421 allows a
+  pin for 3 s): it backs off and re-targets another free spot. Without `Position: KNOWN`, or with the pit switch
+  `DISABLE_FORCED_PARK`, it is the cue only. Fire is held while it drives; once parked, AUTO_SCORE may fire from the
+  spot (the chassis holds) until the fire cut at 0:00.6. Design: `AUTO-PLANNER.md` 12.3 and 17.3; controls, priority,
+  and cues: `PORT-MAP.md` 6.2.7, 6.6, and 6.7.
 - `Bindings` is the only class that reads gamepads; it is generated from the one Bindings table in `PORT-MAP.md`
   6.2 (the single source for every button), and generates the TeleOp mapping, `Kinetic.controls` labels
   (INTEGRATE), the booklet's controls page, and `BindingsTest` (no duplicate buttons per mode, holds not toggles).
@@ -1258,21 +1393,21 @@ default only if it beats Mode 2 on both the mean score and the worst 10%. The ta
   `Field/Pedro`, because the one-argument form is the same as `pedro(follower, "Robot", "Path")` (pinned
   `adapt/KineticAdapters.java`) and would overwrite `Field/Robot`, the fused pose (8.2). The KB-56 beta OpMode calls
   it every loop, as that test asks.
-- **Frames:** one field size, 141.348 in (3590.24 mm between the perimeter glass inner faces, `FIELD-OFFICIAL.md` 3;
-  the rails stand 2.26 mm proud, so 141.17 in between rails), set in `kinetic.project.json`;
-  `Kinetic.setFieldFrame("pedro")` once. `FieldFrames` holds every frame and every conversion: the official CAD frame
-  (origin at the field center, +x to the BLUE wall, +y to the rear wall, `FIELD-OFFICIAL.md` 2), the team red-corner
+- **Frames:** one field size, S = `field.size` (Competition Manual TU13 9.2: about 144 in between the walls' inside
+  faces; [MEASURE] on our field, `docs/FIELD-MEASURE.md`; the bottom rails stand `field.railInset` in from it), set in
+  `kinetic.project.json`; `Kinetic.setFieldFrame("pedro")` once. `FieldFrames` holds every frame and every conversion:
+  a field-center frame (origin at the field center, +x to the BLUE wall, +y to the rear wall, millimeters), the team red-corner
   frame, the Pedro frame (Kinetic's `pedro`: origin at the red-wall and audience corner), and Kinetic's `ftc` frame
-  (`INTEGRATION.md` 4.1: origin at the center, +x toward the audience, +y from red toward blue). Known-answer tests use the four FLOWER axes from `FIELD-OFFICIAL.md` 3. Never Pedro's 72 in
+  (`INTEGRATION.md` 4.1: origin at the center, +x toward the audience, +y from red toward blue). Known-answer tests use synthetic numbers and the generated `FieldConfig` FLOWER axes. Never Pedro's 72 in
   converter (Kinetic risk R2). **The `ftc` conversion uses S/2, not 72.** `INTEGRATION.md` 4 writes it as
   `x_p = y_f + 72, y_p = 72 - x_f` (the nominal 144 in field), but the pinned `KineticFrames.toPedro("ftc", S, x, y)`
-  is `(y + S/2, S/2 - x)`, the app converts with the project's `fieldSizeIn` (default 141.348), and the estimator uses
-  S = 2 x halfWidth when `fieldBounds` is set. So with `fieldSizeIn` 141.348 in the project and `fieldBounds(70.674,
-  ...)`, the estimator's `ftc`-frame `Field/Fused` and every `pedro` pose line up; a project left at 144 would draw
-  `Field/Fused` about 1.33 in off, which `ProjectSyncTest` prevents by checking `fieldSizeIn`. **Alliance flip:** the
+  is `(y + S/2, S/2 - x)`, the app converts with the project's `fieldSizeIn` (the pinned default is not ours; set it), and the estimator uses
+  S = 2 x halfWidth when `fieldBounds` is set. So with `fieldSizeIn` = S in the project and `fieldBounds(S/2,
+  ...)`, the estimator's `ftc`-frame `Field/Fused` and every `pedro` pose line up; a project left at another size would
+  draw `Field/Fused` off by half the difference, which `ProjectSyncTest` prevents by checking `fieldSizeIn`. **Alliance flip:** the
   point reflection `(x, y, psi) -> (S - x, S - y, psi + pi)`, Kinetic's `allianceFlip` `rotate180` (pinned
   `KineticFrames`; `CONFIG-GEN.md` 4.7), used by `RouteFlip`; keep-outs and `Field/` topics are never flipped. The
-  rail faces are 2.26 mm inside the glass (one value, in `FieldConfig`). Kinetic's wire units are inches and radians, with degrees only for the heading role,
+  rail faces are `field.railInset` inside the wall face (one value, in `FieldConfig`; [MEASURE]). Kinetic's wire units are inches and radians, with degrees only for the heading role,
   `tx`, `ty`, mechanism-view angles, and Auto Builder files (`INTEGRATION.md` 4.1).
 
 ## 13. The CAD-fed config and tuning
@@ -1340,7 +1475,7 @@ compared with `kinetic.pin`), so CRLF checkouts do not break it. Kinetic's licen
 `KINETIC-LICENSE.md` at the project root, not inside `com/kinetic`. Queen Bee re-copies whenever the Kinetic session
 names a new commit; each re-pin runs the full test suite, replay parity on the golden logs, the `KineticSimHost`
 check (19), and the beta re-test list. `INTEGRATION.md` 2.3 allows the copy to be published with the Queen Bee repo
-(it is private today). It replaces the skeleton's reflection bridge with direct API calls. CI also runs the 2.4 step 5
+(public since 2026-12-14). It replaces the skeleton's reflection bridge with direct API calls. CI also runs the 2.4 step 5
 tree check when the stored files are LF (the JUnit SHA-256 check is the one that survives CRLF). The pin is checked by
 tree hash, never by `VERSION` (every pre-release says 1.8.3, `INTEGRATION.md` 2.2), and the app's Code & Deploy
 "Install Kinetic" or "Update Kinetic in this project" is never used on this repo (it overlays without deleting, 2.2).
@@ -1384,7 +1519,7 @@ tree hash, never by `VERSION` (every pre-release says 1.8.3, `INTEGRATION.md` 2.
 | Test Day checklists | INTEGRATE | Test Day Markdown | `docs/ROBOT-CHECK.md` and `PRE-MATCH.md`, one script, two runners (section 16) |
 | Pre-match self-check | WAIT 1.9.0 (item/dg; IN PROGRESS, `ROADMAP.md` 3) | Planned; it needs no team-code call, only the "Kinetic Device Tester" OpMode in the build | Keep that OpMode in the build; thin adapter `kinetic/gaps/SelfCheckFlags`: Robot Check publishes its pass and fail flags for an Indicator grid until the self-check lands (KB-04 to KB-06) |
 | Device Tester sensor watch | INTEGRATE (pinned, item/dg) with **no Queen Bee call**: the "Kinetic Device Tester" OpMode publishes `Tester/Sensor/<name>/<field>` through `core.TesterWatch`, which is Internal (`ROADMAP.md` 3). The pinned watch reads only four kinds: IMU, I2C distance, switch (digital), and color | Pinned | The watch covers the hub IMU, the front REV 2m, S2, and S1. `PortCheck` (BUILD) stays for what it cannot read: the Pinpoint, the analog lasers, the Axon feedback, and the Through Bore on a motor port; KB-05 records which kinds report. `ArchitectureTest` still forbids `com.kinetic.core` in Queen Bee's own classes |
-| Robot 3D: robot model, components, POIs | INTEGRATE (pinned `KineticRobot.poi`); app 3D pages WAIT 1.9.0 (item/r3d) | `robot3d.json` | Queen Bee's own model (team-owned, never field CAD) bound to `Turret/Measured` (deg), `Lift/Measured` (in), `Hood/Measured`, `Shovel/Measured`, and `Visor/Measured` (deg), the topics `KINETIC-PLAN.md` 6.2 and 21 publish; POIs-only `robot3d.json` from `emit.py` (13); POI at the shooter exit; the 3D field stays Kinetic's local import, never in our repo |
+| Robot 3D: robot model, components, POIs | INTEGRATE (pinned `KineticRobot.poi`); app 3D pages WAIT 1.9.0 (item/r3d) | `robot3d.json` | Queen Bee's own model (team-owned, never field CAD; the model file is committed, and so published in the public repo, only once the CAD is approved and the design is frozen, decision R1, 2026-12-12; until then it stays on the laptop and the app imports it locally) bound to `Turret/Measured` (deg), `Lift/Measured` (in), `Hood/Measured`, `Shovel/Measured`, and `Visor/Measured` (deg), the topics `KINETIC-PLAN.md` 6.2 and 21 publish; POIs-only `robot3d.json` from `emit.py` (13); POI at the shooter exit; the 3D field stays Kinetic's local import, never in our repo |
 | Robot-published 3D shot prediction | INTEGRATE the data now, WAIT 1.9.0 to see it in 3D (`ROADMAP.md` 4 item 16: item/r3d, W23 r3-types draws a game-piece `[x, y, z, ...]` array in inches); a robot-side 3D curve topic stays request G2 | `Kinetic.put(name, double[])` (v1.8.3) now; 3D Field page in 1.9.0 | `Shot/*` topics, 2D track and landing circle with `Kinetic.field`, and `Shot/Arc3d` (60 points, converted to inches by `FieldFrames`) published now; KB-59 compares Kinetic's own estimated arc with real shots |
 | Recordings, Replay, WPILOG import | INTEGRATE (viewing) | Laptop side | Opens Queen Bee's WPILOG files |
 | On-robot input log | BUILD (an on-robot WPILOG logger is not planned, `INTEGRATION.md` 3(h); request G11) | Not planned | `InputLog` (section 15) |
@@ -1510,6 +1645,13 @@ bare hub, `TEST-PLAN.md` 9.4; Kinetic fixed its tier A header to say so, B7).
 - **Each loop:** every `XxxInputs` (worker results and tuning changes included), the `LoopContext`, every output, the
   `ShotSolution` and `Shot/Arc3d`, the estimator state with each accept or reject reason, sub-machine states, fire
   reasons, task and planner events, alerts, section times, and the transaction count.
+- **Auto-spin proof (added 2026-12-14; `LOCALIZATION.md` 6.6.8):** named events for every gyro zero and drift
+  check, Pinpoint restart, firmware and CRC state, odometry refusal (with the raw reading), START assert, heading
+  gate hold, heading disagreement, spin watchdog trip, IMU health refusal, and NaN drive power. INIT is logged at the
+  full loop rate from the INIT confirm on (the zero window), at 10 Hz before it. A short `QB-AUTO` text copy (about 15
+  lines per match: zeros, firmware, arming, START, every hold or trip with its reason, and an AUTO-end summary with
+  the heading change by Pinpoint and by IMU) goes to the Robot Controller log from `LogWriterThread`, so one search
+  lines it up with the SDK's own power and communication lines, and it survives a lost or gapped WPILOG.
 - **Size:** sized by a test, not a guess. `LogSizeTest` builds the worst-case record from `LogSchema` (16 tags in
   view, a shot loop with the `Shot/Arc3d` arc, every alert raised, a plan result) and the typical record; the old
   "about 600 bytes [est]" is only a starting figure. The arc (1,440 bytes) is logged only at shots, since replay
@@ -1659,6 +1801,7 @@ The user allows robot-agnostic field tests on the StarterBot, but no Queen Bee a
 | Sim regression | 20 fixed seeds per mode; mean score and foul count within a band | Every pull request |
 | Monte Carlo | 500 seeds per start and partner preset | Nightly or by hand |
 | Booklet | Golden files | Hard |
+| Endgame and recovery (decisions U2, A5, J1) | `ForcedParkTest` (cue times, takeover at the latest safe park start, sticks ignored, re-target on a blocked spot, never a push over 1 s, at rest by 0:00, rule stops win), `TurretRehomeTest` (waits for no volley and no pending shot, the -200 deg stop, debounce, back-off, tag check), `JamRedundancyTest` (both sources = jam, one = suspect and its escalation, low-power arming, disagreement count, stuck bit) | Hard |
 | Time guards | `DtGuardTest` (cap at 0.05 s, re-seed after 0.15 s, `LONG_GAP`); `Angles.circularMean` wrap test; `FaultRangeTest` (the `FAULT_RANGE` latch: set past a stop, cleared only by a re-home); `FireGateSourceLossTest` (every sensor-fed term refuses on a stale source) | Hard |
 | Fusion and sim fidelity | `ConsistencyGateTest` (the statistical gate and frame key before `addVision`), `CollisionPlantTest` (swept contacts), `TimingModesTest` (IDEAL, CHARGED, TRACE, STRESS; every seeded mode repeats bit for bit), `LoopPeriodSamplerTest` (CHARGED p50 and p95 within 20% of `fieldlab.json`), `AutoTimelineTest` (19) | Hard |
 | Beta hooks | `BetaGuardTest`, `BetaPromptsTest` (the one button rule of 14.1), `BetaResultsFormatTest` (the `BETA-TESTS.md` 1.3 entry), `IvyWrapperEndTest` (desktop pre-check for KB-35), `BetaOpModeListTest` | Hard |
@@ -1672,9 +1815,9 @@ margin there and strictly on a laptop and on the hub.
 cancel superseded runs; 30 min timeout; Gradle cache; Java 17. Jobs: build QueenBee and FieldLab, unit tests (all
 hard families), `emit.py --check`, the Kinetic manifest check, sim smoke, the content guard (`check_public.py`: no
 `cad/vendor/andymark`, no `field_official.json`, `flower_official.json`, `field_model.json`, `flower_model.json`, no
-STEP or mesh files from the field, no email address, no local user paths; hard even while the repo is private), and
-the **commit-author guard** (`check_authors.py`: every `git log --format='%ae %ce'` address is a GitHub noreply
-address; a report while the repo is private, a hard gate before it goes public, 3.1).
+STEP or mesh files from the field, no email address, no local user paths; hard), and
+the **commit-author guard** (`check_authors.py`: lists every `git log --format='%ae %ce'` address that is not a GitHub
+noreply address; a report only, by the user's decision of 2026-12-14, 3.1).
 
 **Build:** FTC SDK 12.0, JDK 17, JUnit 4.13.2, and Pedro as the skeleton's `build.dependencies.gradle` has it:
 `com.pedropathing:revhub:3.0.1`, `com.pedropathing:tuning:1.0.0`, and `com.pedropathing.ivy:pedro:1.1.1` (Kinetic's
@@ -1704,7 +1847,7 @@ a separate pure-Java sim module stays possible if the Android Gradle plugin make
   force, drive acceleration against mu g / sqrt 2, flywheel spin-up, energy never rising with no input, ball
   conservation, and the same seed giving the same state hash at 1x and at maximum speed). No velocity-servo drive
   motors, global torque fudge, or FRC carpet friction: mu is measured on FTC tiles.
-- **Game model (measured field numbers only):** balls on the floor, the indexer path, HIVE cells with the tip model
+- **Game model (`FieldConfig` field numbers only: manual values and [MEASURE] defaults):** balls on the floor, the indexer path, HIVE cells with the tip model
   (tip at 8 POLLEN-equivalents, NECTAR 5/3 [VERIFY on a real HIVE]), HIVE tag poses per tilt state, FLOWERs, GARDENs,
   LOADING ZONEs, human-player NECTAR.
 - **Flight (`SIMULATORS.md` 11.2):** the same `FlightModel` code with its own "true" coefficients and noise (exit
@@ -1890,7 +2033,7 @@ subsystems
 - `Lift`: Kinetic LIFT control with a trapezoid profile and gravity feedforward.
 - `Indexer`: indexer roller and gate crank outputs, S1 type, S2 edges.
 - `Intake`: roller power and visor positions; S3 reading.
-- `Shovel`: STOW, INSERT, and DRAIN servo poses with feedback checks.
+- `Shovel`: the shovel v2 poses through `ShovelIO`, with feedback checks (poses [WAIT SHOVEL-SPEC-v2], 10.2).
 - `WallSensors`: per-sensor medians, sample times, and blocked flags.
 - `Vision`: Limelight frames with capture times; webcam ball detections.
 - `Leds`: priority light signals (template pattern).
@@ -1913,6 +2056,14 @@ localization
   (`LOCALIZATION.md` 6.5, championship L3).
 - `RangeCheck`: the range cross-check between the tag solve and the Limelight's own range (`LOCALIZATION.md` 8.9,
   championship L13).
+- `GyroGuard`: takes the Pinpoint gyro zero only when the pods and the hub IMU are still, checks the drift, re-zeros,
+  and refuses after 3 drifting zeros (`LOCALIZATION.md` 6.6.1, added 2026-12-14).
+- `PinpointSetup`: writes and reads back the Pinpoint settings, turns on CRC for firmware 3 or newer, and watches for
+  a restart (6.6.2).
+- `OdometryGuard`: refuses not-READY, CRC-failed, NaN, (0, 0, 0), and impossible readings before any consumer; the
+  5-in-a-row and 6-of-20 fault rules (6.6.3).
+- `StartAssert`, `HeadingGate`, `SpinWatchdog`: the START order, the heading check before the first path, and the
+  turn-in-place watchdog (6.6.4 to 6.6.6).
 
 shot
 - `BallSpec`: measured mass, diameter, and coefficients per piece.
@@ -1934,15 +2085,16 @@ shot
 - `ShotArc`: the 60-point predicted arc for `Shot/Arc3d`.
 
 game
-- `FieldGeometry`: measured field numbers (HIVE axes, aim points, tag rows, FLOWERs, keep-outs). FLOWER heights carry
-  both seating cases from `FLOWER-OFFICIAL.md`: case A with the base plate's feet sunk into the tile, case B with the
-  feet resting on it (every height 1.881 mm higher), and the base plate's center hole, d 77.5 mm at the tile.
+- `FieldGeometry`: field numbers from `FieldConfig` (HIVE axes, aim points, tag rows, FLOWERs, keep-outs): game-manual
+  values, and [MEASURE] defaults until the team measures its field (`docs/FIELD-MEASURE.md`). FLOWER heights use
+  `flower.basePlateTop` and `flower.ringUnderside` (manual 9.7 defaults, measured on a real FLOWER).
 - `FieldFrames`: team, Pedro, Kinetic, and FTC frame conversions with one field size.
 - `Alliance`, `BallType`: small enums.
 - `MatchClock`: phases, chimes, and margins from the OpMode clock.
 - `HiveModel`: up cell, aim point, fill estimate, tip detection, and fall window.
 - `TagMap`: tag poses per HIVE tilt state (from FieldLab measurements).
-- `FlowerModel`: which FLOWERs are emptied or owned.
+- `FlowerModel`: one `FlowerColumn` per FLOWER (k POLLEN, the entered balls bottom to top with colors, freshness),
+  which replaces the old full, emptied, or owned states (decision DEC-12).
 - `BallQueue`: up to 4 typed balls in physical order.
 - `RuleGuards`: G402, G403, G404, G407, G408, G409, G410, G417, G418 checks.
 - `ScoreModel`: Table 10-2 values and ranking thresholds as config.
@@ -1960,7 +2112,11 @@ superstructure
 - `ClearanceClamp`: the two-way clamps over `ClearanceMap`.
 - `TurretZero`: offset zero, jump watch, arithmetic repair of a jump while still, and the hand-off check (reset
   evidence only, no time expiry).
-- `TurretRehome`: fast-then-slow stall re-home after START when the pre-jump angle is unknown (default OFF).
+- `TurretRehome`: after START, with the zero INVALID and nothing firing, turns the turret to the -200 deg hard stop
+  (fast then slow with a trusted angle, slow without), recognizes the stop by Through Bore speed under clamped power,
+  re-zeros there, backs off, and checks the tag residual (decision A5; 7.3).
+- `JamWatch`: one per EH motor; encoder speed and the hub's over-current bit checked against each other (decision J1;
+  7.2).
 - `DegradedModes`: which goals each missing or faulted device blocks.
 
 drive
@@ -2010,6 +2166,8 @@ teleop
 - `DriverIntent`: this loop's driver requests from `Bindings`.
 - `ModePicker`: the 1 s hold mode choice in INIT.
 - `Assists`: RT score lane, LT FLOWER, D-pad park, with stick takeover.
+- `ForcedPark`: the endgame cue at 1:00 and the TeleOp forced park at the latest safe park start, overriding the
+  driver (decision U2; 12; `AUTO-PLANNER.md` 12.3).
 
 telemetry
 - `Publisher`: rotating-slice Kinetic publishing, including `Kinetic.inputs`.
@@ -2069,6 +2227,17 @@ present for any motion, and runs only if the user allows FieldLab on the Starter
 is still [est] or [VERIFY], the Kinetic pin): `v0.0-m0` through `v0.9-m9`, then `v1.0.0` for the first event build.
 Tags are made by the team, not by this design workflow.
 
+**Order for the 4-week build (the user, 2026-12-13).** Queen Bee is to be built and driving within 4 weeks (about
+2027-01-10), "but still go as far as possible with the advanced features and complex simulation/automated
+functions". Bring-up-critical code comes first and is made solid before the rest: M0; M1's IO seam, `HardwareParts`,
+and the input log; from M3, the Pinpoint and Pedro chain that a path needs; M5's superstructure, interlocks,
+`JamWatch`, `TurretZero`, and TeleOp MANUAL; from M6, one Mode 2 route per start that LEAVEs and PARKs; and from M8,
+Robot Check's static and on-blocks steps. That set is what M9's gates D0 to D6 need. Then, as far as time allows, in
+this order: the desktop simulator (M1's sim parts, M2, and the match sim of 19), the Mode 1 planner (M7), the shot
+physics (M4) with AIM_ASSIST, and auto-score (AUTO_SCORE). No milestone or test gate is dropped; only the order
+inside them changes. The shovel's code waits for SHOVEL-SPEC-v2 (10.2), and hardware values stay [VERIFY] until the
+CAD approval.
+
 | # | Milestone | Done when these pass |
 |---|---|---|
 | M0 | Re-layout and pin: refresh the build from the template, sync `lib/qb-prerelease`, move the skeleton's kept logic and tests, `extract.py` and `emit.py`, generated `QbConfig` and `Ports`, CI with guards | Kept skeleton tests green in their new packages; `ArchitectureTest`; `KineticManifestTest`; `emit.py --check`; generated invariants; the guard job |
@@ -2076,7 +2245,7 @@ Tags are made by the team, not by this design workflow.
 | M2 | FieldLab (can start during M1): app, benchmarks, field tests on the StarterBot | FieldLab unit tests; `data/fieldlab.json` filled (transaction costs, CPU factor, loop histogram, Limelight latency, HIVE tag poses per tilt state); `CpuBudgetTest` uses the measured factor; `SimTiming`'s CHARGED mode uses the measured cost table and `LoopPeriodSampler` the measured histogram (19.1) |
 | M3 | Localization: `QbLocalizer` driving `KineticPoseEstimator` (SHADOW), `CameraChain`, `TagSolver`, `RangeLayer`, `PoseUncertainty`, `TagMap`, `PoseViews` | Unit tests for every gate and reason (Queen Bee's and the estimator's); `EstimatorWiringTest`; moving-camera geometry; HIVE tilt states; slew test; sim runs with Limelight dropouts, a blocked wall sensor, Pinpoint slip, and Pinpoint runtime loss with return stay within error bands; `ModeCompare` SHADOW vs APPLY |
 | M4 | Shot: `BallSpec`, flight and launch models, `buildShotSurface`, solver, fire gate, camera-relative aim, `ShotArc` | Closed-form and drag tests; vector solve vs Newton cross-check within 1 cm; every fire reason; surface hash and MATCH_LOCK WARNING behavior; solver budget and operation counts; the team's measurement procedures written |
-| M5 | Superstructure and TeleOp: sub-machines, `GateCrank`, interlocks, clearance map, `TurretZero` and re-home, `DegradedModes`, EH-loss handling, `Bindings`, TeleOp modes, `HealthReport` | Interlock and clearance fuzz tests; gate crank recovery tests; turret jump and re-home tests; EH-loss sim test (no action on zeroed encoders); `BindingsTest`; a sim TeleOp match scores with `SimDriver`; `TxBudgetTest` for every superstructure state |
+| M5 | Superstructure and TeleOp: sub-machines, `GateCrank`, interlocks, clearance map, `TurretZero` and re-home (`TurretRehome`), `JamWatch`, `DegradedModes`, EH-loss handling, `Bindings`, TeleOp modes, `ForcedPark`, `HealthReport` | Interlock and clearance fuzz tests; gate crank recovery tests; turret jump and re-home tests (`TurretRehomeTest`); `JamRedundancyTest`; `ForcedParkTest`; EH-loss sim test (no action on zeroed encoders); `BindingsTest`; a sim TeleOp match scores with `SimDriver`; `TxBudgetTest` for every superstructure state |
 | M6 | Mode 2 and the command layer: `RouteLibrary` ported, `TaskExecutor`, `QbCommands`, `KineticToPedro`, `AutoSelector`, `Handoff`, `buildLegs` | `RouteValidator` and `RouteAnalysis` on every route, both alliances; every route LEAVEs and PARKs in the sim; converted path shape within 0.25 in [est]; APK-only route loading under MATCH_LOCK; `CommandTickAllocTest` (command tick allocation) |
 | M7 | Mode 1: planner on the worker, `LegTable`, `PlannerFallback`, Monte Carlo | Planner determinism; replay with logged worker results; fallback test (late and thrown plans); stale-result test; Monte Carlo table: Mode 1 vs Mode 2 on mean and worst 10% |
 | M8 | Kinetic views, Robot Check, booklet, beta hooks: Test Day `ROBOT-CHECK.md` and `PRE-MATCH.md`, `QbRobotCheck`, booklet generator, `robot3d.json` POIs, self-check adapter, `BetaPrompts` and `BetaGuard` (14.1) | Script-step match test; booklet golden files; `RobotPointsTest` (POI vs `QbConfig`); `BetaPromptsTest` and `BetaGuardTest`; `CompetitionParityTest`; whole-match sim regression on 20 seeds |
@@ -2091,7 +2260,7 @@ Tags are made by the team, not by this design workflow.
 | A3 | The AprilTags ride tipping HIVE cells | `TagMap` per tilt state measured in FieldLab; `TAG_ON_MOVING_CELL`; walls and contacts as independent anchors |
 | A4 | Live Kinetic planning is slow on the hub, allocates a grid per call, or is not safe off the OpMode thread | Never on the OpMode thread while RUNNING; the worker (safe by Kinetic's G22 statement, re-checked by the two-thread test at each re-pin) only after FL-03's per-use deadline, with a ratcheted allocation allowance; the desktop leg library is the cache and fallback; G21 asks for grid reuse |
 | A5 | Kinetic command trees or `Kinetic.inputs` allocate per loop | The pinned tick path allocates nothing (11.1, `CommandTickAllocTest`); 10 Hz adapters, rotating slices, practice-only budgets; no Queen Bee command core is kept as a fallback |
-| A6 | Turret encoder shares `frontLeft`'s port | Offset zero, jump watch, arithmetic repair, raw counts in `Handoff`, post-START re-home (default OFF) |
+| A6 | Turret encoder shares `frontLeft`'s port | Offset zero, jump watch, arithmetic repair, raw counts in `Handoff`, post-START re-home on the -200 deg stop when nothing is firing (decision A5) |
 | A7 | S1 sees a fast POLLEN for about 10 ms, so about half the balls could stay UNKNOWN and auto-fire would refuse them | `IndexMachine` typing recovery (slow crossing, second sample at P1); fire an UNKNOWN ball when both piece checks pass; S1 integration period in the sim; UNKNOWN-rate gate on the bench and in the sim regression |
 | A8 | The gate crank has no phase sensor | `GateCrank` re-phase, timeout, recovery; a sensed servo as a hardware option |
 | A9 | Expansion Hub loss in a match | `EH_LOST` safe holds, EH quarantine with a 2 Hz probe so timeouts do not stretch the loop, dirty-mark and re-queue on return, re-zero, alert |
@@ -2106,22 +2275,26 @@ Tags are made by the team, not by this design workflow.
 | A15 | Size of the codebase for a student team | One pattern repeated in every subsystem; generated config; beginner docs; small classes |
 | A16 | Values still open in CAD (pod offsets, lift limits, flywheel ratio, IMU orientation; not the Limelight offset, a fixed 100 mm constant by decision 8b, with the CAD's 95.0 mm lens value only a note) | Status marks in the JSON; PLACEHOLDER report; "CAD approved" builds refuse them |
 | A17 | MIT license for ported StarterBot code without the team's OK | Ask the user first (section 24) |
-| A21 | The user's email in commit metadata if the repo is ever made public (the repo is private, user decision 2026-12-12; history cannot be cleaned after a push to a public repo) | The user's rule (G1, 2026-12-02): keep the Gmail author, no noreply switch; CI `check_authors.py` only reports while the repo is private; before any public release the user decides again (publish as is, or rewrite the history first) and the check becomes a hard gate (3.1, 18; README 7) |
+| A21 | The user's email in commit metadata of the public repo (public since 2026-12-14) | The user's rule (G1, 2026-12-02, confirmed 2026-12-14): keep the Gmail author, no noreply switch, no history rewrite; CI `check_authors.py` only reports (3.1, 18; README 7) |
 | A22 | A blocking call on the OpMode thread (EH probe, I2C timeout) leaves the CH outputs at their last command | `EH_PROBE_MAX_MS` cap and stop rule; per-device I2C back-off; turret taper and lift end power sized for `T_WORST` (7.2) |
 | A23 | S2 fails quietly and the count is wrong (G407) | `S2Health`, `S2_FAULT` cap 3, FLOWER picks refused (7.2) |
-| A24 | The shovel's FLOWER pull is ruled illegal (open G418 Q&A) or fails the bench test | `FLOWER_PULL_ENABLED` off by default; routes lose only their FLOWER tail (10.4) |
+| A24 | The FLOWER pull fails the shovel v2 bench test, the spec comes late, or a later ruling goes against it (the user settled G418 as legal, 2026-12-12) | `FLOWER_PULL_ENABLED` is on by default, but each pull waits for the bench gate; turning it off costs only the routes' FLOWER tails (10.4); the shovel code sits behind `ShovelIO` (10.2) |
 
 ## 24. Open decisions
 
 For the user:
-1. May ported StarterBot code be used under MIT in this repo (private now, user decision 2026-12-12), and published if
-   the repo is ever made public?
+1. May ported StarterBot code be used under MIT in this repo, and published? **Resolved 2026-12-14 (the user's
+   decision): yes; the ported route and control code stays, credited to the 38063 StarterBot repo in README and
+   NOTICE.**
 2. Hold-fire button for AUTO_SCORE: LS press hold or D-pad left hold?
 3. TeleOp mode chosen in INIT with a 1 s hold, replacing the press toggles in `controls.json`?
 4. Turret servos on one signal Y to save a write per loop (wiring plan change)?
-5. Post-START turret re-home when the zero is lost and cannot be repaired without motion (the INIT rule stays:
-   nothing moves in INIT)? Default until answered: **OFF** (no turret shots, amber LED, a Driver Station line). The
-   arithmetic repair, which moves nothing, is always on.
+5. (A5) **Resolved 2026-12-12 (the user's decision): re-home after START.** When the zero is lost and the arithmetic
+   repair cannot fix it, `TurretRehome` (7.3) waits until no volley runs and no shot is pending, turns the turret
+   slowly to the -200 deg hard stop (the CAD's zero stop; the cable chain is safe at either stop), recognizes the
+   stop by Through Bore speed under clamped power, re-zeros from the stop's angle, backs off, and resumes; shots are
+   refused and the LED is amber meanwhile. The arithmetic repair still comes first, and nothing moves in INIT.
+   Replaces "off: no turret shots".
 6. Gate crank: keep the 25-4 with timing and S2 re-phase, or a sensed servo (Axon with feedback) for the gate?
 7. (A7) Limelight offset constant. **Resolved 2026-12-11 (the user's decision 8b): a fixed 100 mm code constant.** The
    CAD's 95.0 mm to the lens is shown only as a note. The mount calibration (`LOCALIZATION.md` 8.9) fits the other
@@ -2142,14 +2315,17 @@ For the user:
     clears it, and the event checklist requires the Driver Station flag file (section 14). Default: yes.
 14. If FL-01 shows the front REV 2m cannot be read without blocking, swap it for an analog laser (a hardware change)?
 15. (G1) Commit author email. **Resolved 2026-12-02 (the user's decision): keep the Gmail author; do not switch to a
-    noreply address.** The repo is private (2026-12-12), so `check_authors.py` only reports. Before the repo is ever
-    made public, the user decides again (3.1, README 7), because history cannot be cleaned after a public push.
+    noreply address.** Confirmed 2026-12-14 for the public repo, with no history rewrite; `check_authors.py` only
+    reports (3.1, README 7).
 16. (L1) Wall gate: keep +/-30 mm with no escape (the user's rule; the escape is built but off)? Default: keep it.
 17. (L3) Keep Queen Bee's own fusion (`QbFusion`) instead of `KineticPoseEstimator`? Default: no (the final
     `ROADMAP.md` says INTEGRATE; keeping it would override that verdict).
 18. (S4) Allow hood 80 deg against the hard stop for the FLOWER lob only (a deliberate exception to the 79 deg soft
-    limit)? Default: yes, but the lob stays off (`SHOT-PHYSICS.md` 7.5).
-19. (F1) `FLOWER_PULL_ENABLED` stays off until the G418 Q&A answer and the shovel bench test both pass? Default: yes.
+    limit)? Default: yes; the lob is on since 2026-12-12 (`SHOT-PHYSICS.md` 7.5), so the exception is live once the
+    lob bench gate passes.
+19. (F1) **Resolved 2026-12-12 (the user's decision): the FLOWER pull is legal, and `FLOWER_PULL_ENABLED` defaults
+    true**, with the engineering gates of 10.4 (the shovel bench test before the first match use). Replaces "off until
+    the G418 Q&A answer and the shovel bench test both pass".
 20. (U1) A proposed exception to "holds, not toggles": the TeleOp FLOWER pull finishes its drain after LT is released
     (`AUTO-PLANNER.md` 17.2). Default until answered: strict hold.
 21. (D11) **Resolved 2026-12-12: on.** The user approved the gamepad 2 target picker with both exceptions (new jobs
@@ -2159,21 +2335,52 @@ For the user:
 22. (`SHOT-PHYSICS.md` 22 open item 6; README K4) May the flywheel alone run above `BetaGuard`'s 0.6 clamp in a KB test
     (KB-58, KB-59), firing only into a net or a CELL with the path clear? Default: no, so those shots stay inside
     about 120 in (14.1).
-23. (J1) Use the hub's free over-current flag to help find jams (the electrical model in 5.7, the jam row of 7.2)?
-    Default: no, encoder speed only (no current reads in matches); revisit if the bench shows missed jams.
+23. (J1) **Resolved 2026-12-12 (the user's decision): "use jams and encoders for redundancy checks".** `JamWatch`
+    (7.2) uses both the hub's over-current bit (free in the bulk data [VERIFY at SDK 12.0, FL-01]; otherwise read only
+    for a motor already suspect) and encoder speed: both = jam; one alone = suspect, logged, with a disagreement count
+    and an alert after 3. Matches still never read motor current (5.3). Replaces "encoder speed only".
 24. (CG2) Lift soft limits: 2 to 148 mm or 0 to 146 mm? Default: 2 to 148 mm (both ends stay off the hard stops).
 25. (CG3) `measured.json` names who measured by initials or team role only? Default: yes (the team has minors, and
-    the repo is kept ready to go public).
+    the repo is public).
 26. (CG4) May the CAD workflow write `cad/out/code_export.json`? Default: yes (it removes most hand-copied values and
     gives the real clearance map).
 27. (CG5) Only the user sets `cad_approved`; should it also name the CAD stage? Default: yes, name the stage (a later
     CAD change then visibly needs a new OK).
 28. (DOCK) Should the shovel's docking stop center on the FLOWER (a CAD choice)? Default: yes, if it fits (then the
-    dock fixes both axes of the position, not one; `LOCALIZATION.md` 20.1 item 2).
+    dock fixes both axes of the position, not one; `LOCALIZATION.md` 20.1 item 2). [WAIT SHOVEL-SPEC-v2: the v2
+    shovel sets the dock stop.]
 29. (CH) A safe way to test a Control Hub reset on blocks (`TEST-PLAN.md` 11.1 gate D4)? Default: the bench log's
     scripted reset; cycling servo power only with the user there; no live power cut without the user.
 30. (TGT) Shot and AUTO pass marks (80% still, 70% moving, and so on) are estimates. Set the user's own once real hit
     rates exist? Default: use the estimates until then.
+31. (U2) **Resolved 2026-12-12 (the user's decision): an endgame cue with the LEDs at 1:00, then a forced park that
+    overrides the driver's controls** to make sure of the PARK points (12; `AUTO-PLANNER.md` 12.3 and 17.3;
+    `PORT-MAP.md` 6.6). Replaces "cue the driver only".
+32. (R1) **Resolved 2026-12-12 (the user's decision):** Queen Bee's robot model file is committed, and so published in
+    the public repo, only once the CAD is approved and the design is frozen (`TEST-PLAN.md` 7.3 and 10.2;
+    `KINETIC-PLAN.md` 21; `CONFIG-GEN.md` 6.3). Until then it stays on the laptop. Replaces "yes, if it holds no
+    field CAD".
+33. (U2a, new, from decision U2) The forced park has one deliberate way out: gamepad 2 View held 1 s cancels it for
+    the rest of the match (logged; the PARK NOW cue stays), for a wrong pose or a field fault the code cannot see.
+    Keep it? Default: yes (`PORT-MAP.md` 6.2).
+34. (Lob, QA-02) **Resolved 2026-12-12 (the user's decision): "Yes, turn on lob".** `FLOWER_LOB_ENABLED` defaults
+    true, with the gates of 9.5 and 10.4. Replaces "false until the Q&A answers".
+35. (DEC-12) **Resolved 2026-12-13 (the user's decision): the risk-aware endgame FLOWER policy.**
+    The risk-aware endgame FLOWER planner is the logic behind `EndgameAdvisor` and FLOWER_NECTAR (`AUTO-PLANNER.md`
+    17.4); the max-points and time-first policies are not chosen. The endgame FLOWER planner is kept off the public
+    repo. Still open from it: QA-05 (until it is answered, the full last-60 s pull ban stays) and the planner's Q4 and
+    Q7.
+36. (Shovel v2) **Decided 2026-12-13:** a full-robot-width shovel on front-corner pivots, FLOWER only, never a floor
+    scoop (10.2). Open until `SHOVEL-SPEC-v2.md` exists: every shovel value, the dock stop (item 28), and the visor.
+37. (Timeline) **Decided 2026-12-13:** built and driving within 4 weeks, as far as possible on the advanced features;
+    bring-up-critical code first (22).
+38. (R-SPIN-1, new 2026-12-14) In AUTO, when the Pinpoint heading and a healthy hub IMU disagree (or the spin
+    watchdog trips), should the robot hold with zero drive power for the rest of AUTO, or continue on the IMU heading?
+    Default: **hold** (`LOCALIZATION.md` 6.6.6): a spin turned into a stop costs one AUTO, while following an IMU
+    that may itself be the faulty source can cost a foul. TeleOp keeps the IMU heading mode either way.
+39. (L2, amended 2026-12-14) The Pinpoint reset now waits for the first still second after the INIT confirm, and
+    the gyro re-zeros before START whenever the robot was moved or drifts; a robot that is never still does not arm
+    (`LOCALIZATION.md` 6.6.1). Default: yes.
 
 For the Kinetic session, answered by the final files (2026-12-11): the copy command and public copy
 (`INTEGRATION.md` 2.3 and 2.4), live planning on the robot (3(c)), competition mode (3(g)), and which gaps get a
@@ -2287,7 +2494,7 @@ still open. Verdicts (25.9 also uses DEFERRED: kept for later, with the priority
 | 2 `OffsetFilter` covariance at the robot | REPLACED by `PoseUncertainty` (8.1) |
 | 3 Pinpoint reset at the INIT confirm | APPLIED (8.1 backbone; README L2 still asks the user) |
 | 4 process-noise terms | BY REFERENCE (`LOCALIZATION.md` 7.2) |
-| 5 wall sensor numbers and reasons | APPLIED (8.1: 10 deg, about 179 mm, +/-30 mm with no escape by default) |
+| 5 wall sensor numbers and reasons | APPLIED (8.1: 10 deg, the clean range from the wall top, +/-30 mm with no escape by default) |
 | 6 tag gates | APPLIED (8.1 names the list and the estimator's reasons) |
 | 7 Queen Bee's own tag solve | APPLIED (8.1) |
 | 8 consumer table | APPLIED in part (8.2); `DriveToPose` rows BY REFERENCE (`LOCALIZATION.md` 11.4) |
@@ -2312,7 +2519,7 @@ still open. Verdicts (25.9 also uses DEFERRED: kept for later, with the priority
 | 4 allocation wording | APPLIED (18: 0 bytes from Queen Bee code; Kinetic, Pedro, and pathfinder allowances ratcheted) |
 | 5 `LoopTimer` diagnostics only | APPLIED (5.1, 15) |
 | 6 one match per JVM | BY REFERENCE (18, 19) |
-| 7 wall top and rail | APPLIED (8.1 uses the official wall top) |
+| 7 wall top and rail | APPLIED (8.1 uses `field.wallTop` [MEASURE], a 12 in planning value) |
 | 8 `fieldlab.json` contents | BY REFERENCE (3, 17) |
 | 9 FieldLab cards | APPLIED earlier (17) |
 | 10 CI order and nightly | APPLIED (18, plus the commit-author guard) |
@@ -2339,16 +2546,17 @@ still open. Verdicts (25.9 also uses DEFERRED: kept for later, with the priority
 | 11 port names | BY REFERENCE (6.2) |
 | 12 Kinetic map rows | BY REFERENCE (14) |
 
-### 25.8 Reconciliation with the final Kinetic files, the one-person testing spec, the research, and the official field (2026-12-12)
+### 25.8 Reconciliation with the final Kinetic files, the one-person testing spec, the research, and the field values (2026-12-12)
 
 Inputs: `INTEGRATION.md`, `ROADMAP.md`, and `BETA-TESTS.md` (all STATUS: FINAL, pin `lib/qb-prerelease` 7128e3c, tree
-7eaa9c5), `SOLO-TESTING-SPEC.md`, `SIMULATORS.md` 11 and 12, `CHAMPIONSHIP-CODE.md` 9 and 10, `FIELD-OFFICIAL.md`,
-`field_official.json`, `FLOWER-OFFICIAL.md`, and `MANUAL-TU13.md` (TU13 changes no rule).
+7eaa9c5), `SOLO-TESTING-SPEC.md`, `SIMULATORS.md` 11 and 12, `CHAMPIONSHIP-CODE.md` 9 and 10, the field
+measurements of that date (since replaced by game-manual values, decision 2026-12-14), and `MANUAL-TU13.md` (TU13
+changes no rule).
 
 | Item | Verdict |
 |---|---|
 | [VERIFY against INTEGRATION.md, ROADMAP.md, BETA-TESTS.md] marks | APPLIED: none is left. The last ones resolved here: the `Kinetic.inputs` tag (Appendix A; `ROADMAP.md` 3 and the 4 key), the desktop JVM for `com.kinetic` (Appendix A; `ROADMAP.md` 3 Simulator row), and the `Kinetic.inputs` cost (Appendix A; [MEASURE in KB-45]) |
-| [VERIFY against FIELD-OFFICIAL.md] marks | APPLIED: field size, wall top, rails, frames, FLOWER axes, and tag ids by CELL come from `FIELD-OFFICIAL.md` 2 and 3 (8.1, 12). Kept on purpose: the tag order inside each 4-tag plate (`FIELD-OFFICIAL.md` 8 still lists it) and the shovel's DRAIN tilt (`FLOWER-OFFICIAL.md` 4 and 6 item 3, bench) |
+| Field [VERIFY] marks | APPLIED, then superseded 2026-12-14: field size, wall top, rails, frames, FLOWER axes, and tag ids by CELL now come from `data/field.json` (game-manual values, Competition Manual TU13 9.2 to 9.9; [MEASURE] items in `docs/FIELD-MEASURE.md`) (8.1, 12). Kept on purpose: the tag order inside each 4-tag plate [VERIFY] and the shovel's DRAIN tilt (bench) |
 | Tags against `ROADMAP.md` 4 | APPLIED (0, 14): every row checked; "Read, decide, write" is now BUILD (request G16 is a template request), the FieldLab and sim headings (17, 19) now carry the item 17 and item 14 verdicts word for word, and the pose estimator row cites `ROADMAP.md` 3 and 4 item 11 |
 | Contradiction: the capped `dt` passed to Kinetic's controllers | FIXED (5.1, 14, 16.1): Kinetic gets the measured `dt`; the pinned control caps its own step at 0.1 s and needs the true `dt` for its velocity estimate and battery filter (`KINETIC-PLAN.md` 0.1 G33) |
 | Contradiction: KB tests grouped by number in 14.1 | FIXED: Kinetic-page tests and Queen Bee-code tests are named by example; KB-55 and KB-56 need Queen Bee's code; rule 5 covers the motion clicks of both |
@@ -2377,7 +2585,7 @@ pointer here.
 | `LOCALIZATION.md` 20.5 items 1 to 7 | APPLIED: 1 (5.4, 5.5, 5.7 with the burst counted), 2 (8.1), 3 (21; the 4 tree), 4 (7.2), 5 (`KINETIC-PLAN.md` 27.5 and 27.6), 6 (requests G38 to G40; L-R6 folded into G34), 7 (`TEST-PLAN.md` 6.13) |
 | `AUTO-PLANNER.md` 24 items 14 and 15 | APPLIED: 14 (10.2 DRAIN row, `DRAIN_TILT_MAX_DEG`), 15 (6.2 `WebcamIO` row) |
 | `KINETIC-PLAN.md` 30 items 16 to 23 | APPLIED: 16 (14, requests G1 to G42 and the triage line), 17 (12 heading-gain caution), 18 (11.1 and 21, the seven names), 19 (`AUTO-PLANNER.md` 13.2 pseudocode), 20 (19, `Field/Truth` and mark kinds), 21 (`KINETIC-PLAN.md` 27.6: the color tuner is WAIT 1.9.0, an extra), 22 (`LOCALIZATION.md` 7.4, done there), 23 (13, no Queen Bee flywheel tuning OpMode) |
-| `CONFIG-GEN.md` 17 items 13 to 18 | APPLIED: 13 (14, envelope data INTEGRATE and the app check WAIT 1.10.0), 14 (13 POIs), 15 (13 tunable facts), 16 (13 flywheel tuning), 17 (12 `ftc` S/2 and `rotate180`; `LOCALIZATION.md` now reads 2.26 from `FieldConfig`), 18 (already in 13 and 24 item 7) |
+| `CONFIG-GEN.md` 17 items 13 to 18 | APPLIED: 13 (14, envelope data INTEGRATE and the app check WAIT 1.10.0), 14 (13 POIs), 15 (13 tunable facts), 16 (13 flywheel tuning), 17 (12 `ftc` S/2 and `rotate180`; `LOCALIZATION.md` now reads the rail inset from `FieldConfig`), 18 (already in 13 and 24 item 7) |
 | `PORT-MAP.md` C14 to C18 | APPLIED: C14 (20), C15 (16 step 1.3; 7.1 `BATTERY_REST`), C16 (16, priority C), C17 (16, 14.1); C18 is outside the design folder and stays with the main session |
 | `TEST-PLAN.md` reconciler items (test names, timing, truth topic, beta lists) | APPLIED: `CommandTickAllocTest`, `RobotPointsTest`, `FaultRangeTest`, `ConsistencyGateTest`, `CollisionPlantTest`, `AutoTimelineTest`, `TimingModesTest`, `LoopPeriodSamplerTest`, `BetaPromptsTest`, `BetaResultsFormatTest`, `IvyWrapperEndTest` (18); `ArchitectureTest.bannedCalls` is `WallClockScanTest`; CHARGED carries GC spikes and every seeded mode repeats bit for bit (19.1); `Field/Truth` (19); the WPILOG open check is `WpilogKineticOpenCheck` with `WpilogRoundTripTest` (19, `KINETIC-PLAN.md` 22) |
 | Topic names | APPLIED (8.2, 12): `Field/Robot` fused, `Field/Odometry` raw through `Kinetic.odometry`, `Field/Pedro` and `Field/Path` from the three-argument Pedro adapter, `Field/Fused` from the estimator (`ftc` frame drawn with S/2), `Field/Truth` in the sim only |
@@ -2401,7 +2609,7 @@ pointer here.
 | Championship P11 | APPLIED, priority B (`AUTO-PLANNER.md` 9 and 10.2) |
 | Championship L14 | DEFERRED, priority C (`LOCALIZATION.md` 8.4 note) |
 | New requests | APPLIED (14, 24): G38 pose uncertainty (was L-R1), G39 run-time tag layouts (L-R4), G40 absorbed-correction read (L-R5), G41 several named control maps for one OpMode, G42 a test guard for a team's own OpModes; L-R6 folded into G34 |
-| Private repo (user decision 2026-12-12) | APPLIED (23 A21, 24 items 1 and 15): `check_authors.py` reports while private and gates before any public release |
+| Repo visibility (private 2026-12-12, public since 2026-12-14) | APPLIED (23 A21, 24 items 1 and 15): `check_authors.py` stays a report; the user kept the author email (2026-12-14) |
 
 ### 25.10 Kinetic's answers to the requests (`REQUESTS.md`, FINAL, 2026-12-12)
 
@@ -2428,6 +2636,50 @@ answers"; `KINETIC-PLAN.md` 0.5 has the detail and the updated tag rows of 0.1.
 | K6, K8 (ANSWERED) | APPLIED (17; `KINETIC-PLAN.md` 12): FieldLab's restore keeps file times and never hand-writes `tunables.json` or `server.json` |
 | K1, B2, G29 (keep the pin) | No change: 7128e3c, tree 7eaa9c5 |
 
+### 25.11 User decisions of 2026-12-12 (U2, A5, J1, S3, R1)
+
+| Decision (README id) | Applied |
+|---|---|
+| U2: endgame cue with the LEDs, then a forced park that overrides the driver | 10.1, 12, 21 (`ForcedPark`), 22 M5, 24 items 31 and 33; `AUTO-PLANNER.md` 1, 3.2, 12.3, 17, 21, 23; `PORT-MAP.md` 3.5, 5 (F3), 6.2, 6.2.7, 6.6, 6.7, 6.8, 8.3, 16; `TEST-PLAN.md` |
+| A5: re-home the turret on a hard stop once not shooting | 6.5, 7.2, 7.3, 10.4, 21, 22 M5, 23 A6, 24 item 5; `AUTO-PLANNER.md` 8.6, 11, 21; `PORT-MAP.md` 4, 6.6, 6.7; `LOCALIZATION.md` 8.9; `CONFIG-GEN.md` 10.3; `TEST-PLAN.md` |
+| J1: jams by over-current bit and encoder speed, each checking the other | 5.3, 5.7, 7.2 (`JamWatch`), 21, 22 M5, 24 item 23, appendix A; `KINETIC-PLAN.md` 11.1 intake row; `TEST-PLAN.md` 3.4, 4.10, 6.7 |
+| R1: robot model file committed and published only once the CAD is approved and the design frozen | 14 robot 3D row, 24 item 32; `KINETIC-PLAN.md` 21; `CONFIG-GEN.md` 6.3; `TEST-PLAN.md` 7.3, 10.2, 13 |
+| S3: the 18T roller pulley with a 47T belt 2 (both calculated, one decided) | `SHOT-PHYSICS.md` 2 (G), 3 (top roller), 5.8, 17.5, 22 (S4, open item 3); `CONFIG-GEN.md` 5.5.4 (`shooter.rollerPerMain`) and invariant I4 (11.1); `TEST-PLAN.md` 4.8 (`LaunchModelTest`); `tools/s3_pulley.py` |
+
+### 25.12 User decisions of 2026-12-12 and 2026-12-13 (FLOWER pull, lob, DEC-12, shovel v2, timeline)
+
+| Decision (README id) | Applied |
+|---|---|
+| F1 / QA-01: the FLOWER pull is legal and on by default (2026-12-12) | 10.4, 23 A24, 24 item 19; `AUTO-PLANNER.md` 6.4, 8.1, 13.4, 15.1, 17.2, 19; `PORT-MAP.md` 7, 16; `TEST-PLAN.md` |
+| QA-02: the lob is on by default (2026-12-12) | 9.5, 10.4, 24 items 18 and 34; `AUTO-PLANNER.md` 1, 6.1, 12.3, 17.4, 19; `SHOT-PHYSICS.md` 7.5, 22 |
+| DEC-12: the risk-aware endgame FLOWER policy (2026-12-13) | 9.5, 24 item 35; `AUTO-PLANNER.md` 17.4 (the endgame FLOWER planner is kept off the public repo) |
+| Shovel v2: full width, corner pivots, FLOWER only (2026-12-13) | header, 6.2 (`ShovelIO`), 10.1, 10.2, 21, 23 A24, 24 items 28 and 36; `AUTO-PLANNER.md` 6.4; `PORT-MAP.md` 3.6, 4, 6.2, 6.5, 7, 8.2, 11, 16; `CONFIG-GEN.md` 5.5.9, 5.6, 9.6, 9.7, 10.2, 10.3, 12; `TEST-PLAN.md` |
+| Timeline: built and driving within 4 weeks (2026-12-13) | 22; README 4 |
+
+`CHANGES-2026-12-13.md` lists every edit of that pass.
+
+### 25.13 Auto-spin reliability pass (2026-12-14)
+
+Source: `research/auto-spin/AUTO-SPIN.md` (Queen Bee project folder, verified 2026-12-14): the 38063 StarterBot's
+AUTO sometimes turns in place; ranked causes C1 (gyro zero while moving), C2 (Pinpoint restart), C3 (failed reads used
+as a pose), C5 (NaN drive power). Queen Bee shares the hardware, so the protocol is designed in now and built from M0
+to M3. Verdict for every item: APPLIED.
+
+| Item | Applied |
+|---|---|
+| Gyro zero only when still; drift check; refuse; `GYRO` arming check | 7.1, 11.1, 21, 24 item 39; `LOCALIZATION.md` 6.1, 6.6.1; `AUTO-PLANNER.md` 13.4; `PORT-MAP.md` 5 (F2, F20), 6.4 |
+| Settings read-back, CRC, restart watch | 7.2, 21; `LOCALIZATION.md` 6.6.2, 6.6.7 |
+| Odometry status, NaN, zero, and jump guards; fault window; drive NaN guard | 7.2, 21; `LOCALIZATION.md` 6.2, 6.6.3; `PORT-MAP.md` 5 (F21) |
+| START order: read first, re-assert, no move on the assert loop | 11.1; `LOCALIZATION.md` 6.6.4; `AUTO-PLANNER.md` 13.4 |
+| Heading gate before the first path (hold, never spin) | 11.1; `LOCALIZATION.md` 6.6.5 |
+| Seed check, IMU health, hold on disagreement; spin watchdog | 7.2, 24 item 38; `LOCALIZATION.md` 6.4, 6.6.6 |
+| ESD and brownout recovery | 7.2 (`CH_RESET` row and the new rows); `LOCALIZATION.md` 6.6.7 |
+| Logging that proves the cause | 15; `LOCALIZATION.md` 6.6.8 |
+| Tests (JUnit, sim race runs, fault matrix, robot checks, FieldLab FL-16) | `LOCALIZATION.md` 18; `TEST-PLAN.md` 4.7, 4.11, 6.7, 6.14, 8.4, 11.1; `AUTO-PLANNER.md` 21 |
+
+Wiring and parts for the same research are outside the code: `cad/stage2/requests-reliability.md` and
+`bom/RELIABILITY-ADDS.md` (Queen Bee project folder). `CHANGES-2026-12-14.md` lists every edit of this pass.
+
 ## Appendix A. Judge errors and where they are fixed
 
 | Error (proposal) | Fix in this design |
@@ -2448,12 +2700,12 @@ answers"; `KINETIC-PLAN.md` 0.5 has the detail and the updated tag rows of 0.1.
 | Shot-surface hash mismatch FATAL under MATCH_LOCK (frc-io) | WARNING; the committed asset is used and scoring stays on (9.3) |
 | In-match pathfinder calls on the main thread cannot be sliced (frc-io) | The one pathfinder rule: never on the OpMode thread while RUNNING; INIT only on the main thread; the worker after G22 and FL-03's per-use deadline; otherwise the leg library or `RoadPlanner` cache (5.2, 11.1) |
 | INIT leg cache of about 380 calls and INIT surface rebuild with no defined end (frc-io) | Legs built on the desktop; rebuild behavior defined when INIT ends early; rebuild time measured once (9.3, 11.1) |
-| Jam detection by current, uncounted (frc-io, kinetic-native) | Encoder velocity against command; current only in Robot Check (5.3, 7.2) |
+| Jam detection by current, uncounted (frc-io, kinetic-native) | Encoder velocity against command, checked against the over-current bit from the bulk data, counted (decision J1); no current reads in matches, only in Robot Check (5.3, 7.2) |
 | Tunable changes "logged" without a stream (frc-io) | `TuningShadow` diff each loop, logged and replayed (13) |
 | "com.kinetic may not compile without the SDK" overstated (frc-io) | Kinetic's own simulator runs the real `com.kinetic` core in a plain JVM (`ROADMAP.md` 3 Simulator row, 4 item 14), so a separate sim module stays possible (18) |
 | Drive Tuning tagged WAIT 1.10.0 (frc-io) | INTEGRATE now (12, 14) |
 | `Kinetic.inputs` not used (frc-io) | Every Inputs class published (6.1) |
-| Pinning unreleased Kinetic in a public repo not noted (frc-io, perf-first) | Pin `lib/qb-prerelease` 7128e3c in `kinetic.pin`; `INTEGRATION.md` 2.3 allows a public copy (14); the repo is private now (user decision 2026-12-12) |
+| Pinning unreleased Kinetic in a public repo not noted (frc-io, perf-first) | Pin `lib/qb-prerelease` 7128e3c in `kinetic.pin`; `INTEGRATION.md` 2.3 allows a public copy (14); the branch `lib/qb-prerelease` is public on Kinetic-Dashboard, so 7128e3c resolves |
 | Mode 2 loads the newer of APK and SD-card copies (kinetic-native) | APK copy only under MATCH_LOCK; route hash shown in INIT (11.3) |
 | Gate "timed half-turn steps" vs one full turn per ball (kinetic-native) | One full turn per ball (10.3) |
 | Pedro adapter every loop, excluded from the allocation test (kinetic-native) | Called at 10 Hz, off in competition mode; match path allocation is 0 bytes from Queen Bee code, with Kinetic, Pedro, and worker-pathfinder allowances ratcheted and the `auto-path-follow` scenario measured (12, 18) |

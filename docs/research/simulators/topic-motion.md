@@ -9,7 +9,7 @@ and does not repeat them; where a detail is already written down, this file poin
 - `tool-mosim.md`: MoSim's closed-form jerk-limited `v(s)` and traction-limited braking bisection.
 - `tool-vendor-sim.md`: CTRE Motion Magic (trapezoid, S-curve, Expo) and REV MAXMotion.
 - `tool-wpilib-maple.md`: `ExponentialProfile`, WPILib 2027 `OCP`, SysId.
-- `code/docs/design/notes-kinetic.md`: Kinetic's grid A* pathfinder, generator, holonomic controller, Pedro converter
+- `code/docs/design/KINETIC-PLAN.md` 16: Kinetic's grid A* pathfinder, generator, holonomic controller, Pedro converter
   (gap G3).
 
 Tags: [UNVERIFIED] = could not confirm in a primary source. [calc] = math I derived, not taken from a source.
@@ -70,7 +70,7 @@ built, or run. Kinetic's own generator was read in the local Kinetic checkout.
 
 | Representation | Math | Continuity at joins | Who uses it | Source |
 |---|---|---|---|---|
-| Cubic Bezier | `B(t) = Σ C(3,i)(1−t)^(3−i)tⁱPᵢ`, t in [0, 1] | Position always; tangent direction only if the handles line up; curvature usually jumps | PathPlanner, Kinetic `.kpath`, Pedro (cubic is the common case) | `tool-path-tools.md`, notes-kinetic |
+| Cubic Bezier | `B(t) = Σ C(3,i)(1−t)^(3−i)tⁱPᵢ`, t in [0, 1] | Position always; tangent direction only if the handles line up; curvature usually jumps | PathPlanner, Kinetic `.kpath`, Pedro (cubic is the common case) | `tool-path-tools.md` |
 | Any-degree Bezier | Same with n+1 points | Same | Pedro `BezierCurve` (any number of control points) | https://raw.githubusercontent.com/Pedro-Pathing/PedroPathing/main/core/src/main/java/com/pedropathing/paths/curves/bezier/BezierCurve.java |
 | Clamped cubic (interior points only) | Hermite cubics; interior tangents from a tridiagonal solve (Thomas algorithm) | C2 (curvature continuous) through interior points | WPILib when interior waypoints are `Translation2d` | https://raw.githubusercontent.com/wpilibsuite/allwpilib/v2026.2.1/wpimath/src/main/java/edu/wpi/first/math/spline/SplineHelper.java |
 | Quintic Hermite | Each axis `a t⁵ + … + f`; endpoint value, first, and second derivative fixed | C2 if second derivatives match | WPILib when all waypoints are `Pose2d`; Road Runner 1.0 `QuinticSpline1d` | SplineHelper above; https://raw.githubusercontent.com/acmerobotics/road-runner/master/road-runner/core/src/main/kotlin/com/acmerobotics/roadrunner/Curves.kt |
@@ -260,7 +260,7 @@ and `util/filter.hpp`.
 
 | Method | How | Path quality | Cost on a 141 in FTC field | Who |
 |---|---|---|---|---|
-| Grid A* then string-pull and Bezier fit | 2 in cells, inflated by the robot footprint | Near shortest; grid artifacts removed by string pulling | One search per call, allocates a grid | Kinetic `KineticPathfinder` (notes-kinetic) |
+| Grid A* then string-pull and Bezier fit | 2 in cells, inflated by the robot footprint | Near shortest; grid artifacts removed by string pulling | One search per call, allocates a grid | Kinetic `KineticPathfinder` |
 | AD* (anytime, dynamic) | Inflated heuristic ε 2.5 lowered toward 1.0; repairs when obstacles move | Improves while it runs | Background thread | PathPlanner `LocalADStar` (`tool-path-tools.md` 4.4) |
 | Visibility graph | Grow each keep-out polygon by the robot radius; nodes are the corners; edges are clear straight lines; run Dijkstra or A* | Exactly shortest for a round robot among polygons | With about 40 corners, about 800 edge checks, well under a millisecond [calc] | None found in FIRST tools |
 | Theta* or other any-angle grid searches | A* that allows straight lines across many cells | Near shortest without string pulling | Similar to A* | None found in FIRST tools |
@@ -283,7 +283,7 @@ example, around a moving opponent).
 | Follower | Indexed by | Law | Source |
 |---|---|---|---|
 | WPILib `HolonomicDriveController` | Time | `vx = v_ref·cos θ_path + PID_x(x_ref − x)`, same for y; heading from a `ProfiledPIDController` (continuous input) toward a separate heading target | https://raw.githubusercontent.com/wpilibsuite/allwpilib/v2026.2.1/wpimath/src/main/java/edu/wpi/first/math/controller/HolonomicDriveController.java |
-| Choreo, PathPlanner, Kinetic | Time | Sample's field speeds plus PID on x, y, heading | `tool-path-tools.md` 5; notes-kinetic |
+| Choreo, PathPlanner, Kinetic | Time | Sample's field speeds plus PID on x, y, heading | `tool-path-tools.md` 5 |
 | Road Runner 1.0 `HolonomicController` | Time | Target velocity plus gains on SE(2) pose error and velocity error, then kS, kV, kA feedforward divided by battery voltage | `tool-path-tools.md` 5 |
 | RAMSETE (tank) | Time | `k = 2ζ·√(ω_ref² + b·v_ref²)`; `v = v_ref·cos e_θ + k·e_x`; `ω = ω_ref + k·e_θ + b·v_ref·sinc(e_θ)·e_y`; defaults b = 2, ζ = 0.7; **deprecated in WPILib since 2025** | https://raw.githubusercontent.com/wpilibsuite/allwpilib/v2026.2.1/wpimath/src/main/java/edu/wpi/first/math/controller/RamseteController.java |
 | LTV unicycle (tank) | Time | Linearize `ẋ = v cos θ, ẏ = v sin θ, θ̇ = ω` in the robot frame at θ = 0: A has the single entry v (y row, heading column), B maps (v, ω). Solve the discrete Riccati equation for every 0.01 m/s from −9 to 9 m/s and store the LQR gain `K = (BᵀSB + R)⁻¹BᵀSA` in a lookup table; near zero speed use 1e-4 to keep it solvable. Default tolerances x 0.0625 m, y 0.125 m, heading 2 rad | https://raw.githubusercontent.com/wpilibsuite/allwpilib/v2026.2.1/wpimath/src/main/java/edu/wpi/first/math/controller/LTVUnicycleController.java ; Veness, *Controls Engineering in FRC*, section 8.9 |
@@ -354,7 +354,7 @@ the sim should **not** plan, smooth, or follow anything itself. Its motion jobs 
 7. **Pathfinding budget.** Call Kinetic's A* at the same decision points as on the robot, time it in the sim, and keep a
    JUnit cap. Replan with PathPlanner's rules (start at the robot's pose and speed, skip when near the goal).
 8. **Known-answer tests.** Trapezoid and S-curve times against the closed forms, and the Bezier-to-Pedro conversion
-   shape error (already planned in notes-kinetic). Tank followers (RAMSETE, LTV unicycle) do not apply to a mecanum
+   shape error (already planned). Tank followers (RAMSETE, LTV unicycle) do not apply to a mecanum
    robot and need no tests.
 
 ## 10. What best fits (b): Kinetic's dashboard and simulator
@@ -387,7 +387,7 @@ These are generic features (no team names or numbers in Kinetic), proposed as ga
 - No FTC team found using clothoids, TOPP-RA, IPOPT, acados, or MPC for drive paths (searches were not exhaustive)
   [UNVERIFIED].
 - Pedro 3's Foresight path-end and heading interpolation details are in `tool-path-tools.md`; the Pedro 3 heading API
-  used by the converter is still open in notes-kinetic.
+  used by the converter is still open.
 - Team Frozen Code's "Black Ice" FTC follower (centripetal, translational, heading, drive vectors in that order, per a
   search summary) could not be read; its page returned 404 [UNVERIFIED].
 - The motor-curve linearization in TOPP-RA (section 3.1) and the jerk thresholds in sections 9 and 10 are my proposals

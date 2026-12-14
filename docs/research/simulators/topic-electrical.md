@@ -335,8 +335,8 @@ The 20 A fuse, not the hubs, is the robot's real supply limit.
 
 ## 6. Worked FTC sag numbers for Queen Bee [ANALYSIS]
 
-Motors: 4 drive (5203 312 rpm), flywheel (5203 1:1), lift (13.7:1), intake (5.2:1), indexer (3.7:1); all R = 1.304 ohm
-(`../../design/notes-qb-data.md` section 12). Open-circuit `E = 13.0 V` [est]. At stall with full power, each motor
+Motors: 4 drive (5203 312 rpm), flywheel (5203 1:1), lift (13.7:1), intake (5.2:1), indexer (3.7:1); all R = 1.304 ohm.
+Open-circuit `E = 13.0 V` [est]. At stall with full power, each motor
 draws `V_bus / R`, so `V_bus = E / (1 + N * R_batt / R)` for N motors at stall.
 
 | Case | R_batt = 0.05 ohm (Kinetic default total) | 0.13 ohm (goBILDA "high power" retire line) | 0.20 ohm (worn pack plus wiring) |
@@ -406,7 +406,7 @@ Ranked. Each is small.
    current per motor, total current, predicted bus voltage. On the robot it is a **virtual current sensor**, because
    Queen Bee's rule is no per-motor current reads in match OpModes (`../../design/ARCHITECTURE.md` section 5). In the
    sim the same class, fed with the true plant state, is the plant's electrical side. One code path, so the sim
-   and the robot cannot disagree (the house rule from `notes-practice-shooting.md`).
+   and the robot cannot disagree (the house rule).
 2. **Battery plant: Rint plus one RC pair plus a linear drain, solved exactly each physics substep** (reuse Kinetic's
    Newton solve). Parameters come from a measured step test (item 9), with three seeded presets (fresh, used, tired)
    like FRS. Pick a preset per match from the match seed.
@@ -422,7 +422,7 @@ Ranked. Each is small.
 5. **Fuse stress gauge:** the I^2t accumulator from section 5, logged every loop. A JUnit match regression fails if any
    scripted match goes over, say, 80% of `H_trip` [est threshold].
 6. **Same voltage cadence as the robot:** read battery voltage on the same tick schedule (every 10th tick, 0.5 s
-   low-pass, `arch-perf-first.md` section 5) so the sim shows the same lag in voltage compensation that the robot has.
+   low-pass, `ARCHITECTURE.md` 5.5) so the sim shows the same lag in voltage compensation that the robot has.
 7. **Software current limits via the closed-form duty clamps** (section 2.3) for the lift at its hard stops, the
    intake and indexer on jams, and optionally the drive (a traction and fuse limit). Same function on robot and sim.
 8. **A power arbiter (optional, later):** before writing outputs, predict `V_bus` with `PowerModel`; if it is under a
@@ -466,7 +466,7 @@ These are written as generic requests any FTC team could use (Kinetic's team-agn
 6. **Over-current bit as a free signal:** document `setCurrentAlert` plus bulk-cached `isOverCurrent` as the
    match-safe current check, and show the bit per motor in the hub card (Kinetic already raises an over-current fault
    from current readings).
-7. **Publish the electrical plants in the sim kit** (Kinetic gap G15 in `arch-kinetic-native.md`): `MotorModel`,
+7. **Publish the electrical plants in the sim kit** (the public sim plant kit, `KINETIC-PLAN.md` 20): `MotorModel`,
    `BatteryModel` with the exact solve, the duty clamps, and the fuse accumulator, so a team's own match sim uses the
    same math as Kinetic's sim.
 8. **Recordings:** store battery ID, measured R, and resting voltage with every recording, so shot and drive results

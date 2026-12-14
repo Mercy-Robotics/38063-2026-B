@@ -9,8 +9,7 @@ game-piece pickup, recovery from failures, timing and last-seconds safety, and h
 math, ranks the approaches, and says what Queen Bee and Kinetic should add.
 
 **What it builds on (not repeated here).** `docs/design/AUTO-PLANNER.md` (the receding-horizon planner, `ParkGuard`,
-re-plan triggers, leg graph, Mode 2 routes, the Mode 1 vs Mode 2 rule), `notes-practice-autos.md` (6328's 2024
-centerline autos, Penumbra, utility AI, visibility graph), `LOCALIZATION.md` (`DriveToPose`, `OffsetFilter`),
+re-plan triggers, leg graph, Mode 2 routes, the Mode 1 vs Mode 2 rule), `LOCALIZATION.md` (`DriveToPose`, `OffsetFilter`),
 `TEST-PLAN.md` (desktop match sim, `PartnerBot`, fault matrix, FieldLab), and the six source notes in this folder
 (`source-1678.md`, `source-254.md`, `source-2910.md`, `source-4414-site.md`, `source-4414-falcon.md`,
 `source-peers.md`). Where a source note already explains an idea, this file names it in one line and links the code.
@@ -138,7 +137,7 @@ turn angle. So 2910's 2.0 m radius at a 30 deg turn cuts the corner by about 1.0
 a 90 deg turn cuts 6 in. Any keep-out near such a corner must be grown by at least `r sin(phi)` plus the follower's lag.
 
 **FTC mapping.** Pedro Pathing is Queen Bee's follower and already corrects in a path-relative way (translational,
-heading, drive, and centripetal terms; `notes-practice-autos.md` 2.1). Do not replace it. Take three things:
+heading, drive, and centripetal terms). Do not replace it. Take three things:
 
 1. Log `e_along` and `e_cross` separately for every leg (254); cross-track error is what predicts a wall hit or a bad
    shot. This is already a borrow in `source-254.md` item 12; the new point is to use `e_cross` as a **gate input** for
@@ -374,7 +373,7 @@ Queen Bee has two cameras: the turret Limelight 3A (AprilTags) and a front UVC w
 
 1. **Look.** Webcam first (no pipeline switch, no turret move). The turret Limelight scan (8393 style) only when the
    planner has no shot pending, because switching the Limelight to a color pipeline costs frames and takes the camera
-   off the tags (`notes-practice-autos.md` 3.2) [VERIFY pipeline switch time on the 3A].
+   off the tags [VERIFY pipeline switch time on the 3A].
 2. **Project with a 3D ray, not the 1-D formula.** Use the camera pose **at the frame's capture time** (turret
    angle and robot pose from the history buffers, `LOCALIZATION.md` 8.3):
    - Build the unit ray in the camera frame from `(tx, ty)`: `r_cam = normalize(1, -tan(tx), tan(ty))` (x forward,
@@ -570,7 +569,7 @@ Ordered by value. "Where" names the design doc section the change belongs in. Al
 | 15 | **Pass-through radius routes** for planner-built legs, with joins checked on the cut corner (`r sin(phi)`) | Compact live routes without a path generator | `AUTO-PLANNER.md` 10.2 `JoinCheck` | Pedro chain or `DriveToPose` sequence | Small |
 
 Not recommended: Sleipnir-style optimization on the Control Hub (6328 refuses to run it even on a roboRIO); grid AD*
-(already rejected in `notes-practice-autos.md` 2.2); trajectory followers that end on time only.
+(already rejected); trajectory followers that end on time only.
 
 ---
 

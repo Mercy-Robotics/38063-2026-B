@@ -1,7 +1,7 @@
 # Queen Bee shot physics and the real-time shot solver
 
 Status: DETAILED SPEC, 2026-12-11; reconciled 2026-12-12 with the FINAL Kinetic files, `SOLO-TESTING-SPEC.md`, the
-simulator and championship research, and the official field files (section 0). No code yet. This file details
+simulator and championship research, and the field values (game-manual values since 2026-12-14; section 0). M0 started on 2026-12-12 (decisions to 2026-12-13: `CHANGES-2026-12-13.md`). This file details
 section 9 of `ARCHITECTURE.md` (the shot solver) and follows its package names, loop order, threads, and tests. Where
 this spec needs `ARCHITECTURE.md` to change, the change is listed in section 23, not made silently.
 
@@ -22,7 +22,7 @@ has not made.
 file now follows them. `KINETIC-PLAN.md` section 0.1 holds the reconciliation: the pin, the copy and check steps
 (`INTEGRATION.md` 2.4 and 2.5), the gap-to-tag table that overrides any older tag, and the map from the old QB-BT test
 ids to Kinetic's KB ids. On 2026-12-12 every [VERIFY against INTEGRATION.md], [VERIFY against ROADMAP.md],
-[VERIFY against BETA-TESTS.md], and [VERIFY against FIELD-OFFICIAL.md] mark in this file was replaced by the fact and
+[VERIFY against BETA-TESTS.md], and field [VERIFY] mark in this file was replaced by the fact and
 its source section; none is left (a second pass on 2026-12-12 replaced the three that the first pass missed, in
 section 18 and appendix B.2). The pin is copied with `INTEGRATION.md` 2.4 and checked by its tree hash (2.4 step
 5 and 2.5), never by VERSION (every pre-release says 1.8.3), and the app's Code & Deploy "Install/Update Kinetic" is
@@ -45,22 +45,17 @@ adapter until that named Kinetic release), BUILD (Queen Bee owns it, with the re
 any more: an open gap with no planned release is BUILD, and its request stays filed in `kinetic-requests.md`. Section
 2 tags every shot capability.
 
-**Repository.** This file lives in `38063-2026-B-Queen-Bee`, which the user made a **private** GitHub repo on
-2026-12-12 (the earlier plan was public). The public-repo rules stay, because the repo may go public later
-(`BETA-TESTS.md` 1.3) and `INTEGRATION.md` 7 bars the field CAD from any repo: measured field dimensions only (never
-field CAD or a model made from it), no email address, and no local user paths. Shot videos are never committed (size,
+**Repository.** This file lives in the **public** GitHub repo `Mercy-Robotics/38063-2026-B` (public since
+2026-12-14). The public-repo rules apply (`BETA-TESTS.md` 1.3), and `INTEGRATION.md` 7 bars the field CAD from any repo: game-manual field values only (decision
+2026-12-14; never field CAD, a model made from it, or a number measured in it), no email address, and no local user paths. Shot videos are never committed (size,
 and students' faces); only the tracked point tables are (section 17).
 
-**Sources.** Queen Bee numbers: `proposal/h/spec-shooter.md` (sections 3 to 11), `docs/design/notes-qb-data.md`
-(sections 3, 4, 9, 10), `docs/design/notes-rules.md` (sections 3, 4), the official field inventory
-`proposal/h/field/field_official.json`, `FIELD-OFFICIAL.md`, and `FLOWER-OFFICIAL.md` (measured dimensions only; the
-repo, private now and kept ready to go public, never holds the field CAD or a model made from it). The 2026-12-11 fix pass reconciled sections 7.1, 7.4,
-and 7.5 against those two files: the HIVE tag-plate pose and the 30 deg bottom skins confirm the derived 60 deg
-opening plane (the lip sits 3 mm inside the tag-plate plane [calc]), and the FLOWER top ring now comes from
-`FLOWER-OFFICIAL.md`. Field numbers those files confirm carry no [VERIFY]; the ones they do not cover keep it. The
-2026-12-12 pass took the HIVE pivot, CELL boxes, tag plate poses, tag ids (TU13, as `field_official.json` records
-them per CELL), and tag heights from `field_official.json` (7.1); the second pass re-checked every one against
-`hive.cells[]` and `hive.pivot_axis` (all agree to 0.1 mm). The field files carry no materials, so the CELL's plastic
+**Sources.** Queen Bee numbers: `proposal/h/spec-shooter.md` (sections 3 to 11), the field values in
+`data/field.json` (game-manual values since 2026-12-14, with [MEASURE] items in `docs/FIELD-MEASURE.md`; the public
+repo never holds the field CAD, a model made from it, or a number measured in it). Sections 7.1, 7.4, and 7.5 use
+those values: the HIVE pivot, CELL size, and tag ids come from the manual (9.6, 9.9), the lip from FAC 1.13, the
+FLOWER top opening from 9.7, and the aim point, tag rows, opening plane, and FLOWER ring depth are [MEASURE] items.
+The manual gives no materials, so the CELL's plastic
 stays a bench question (appendix B.2). `MANUAL-TU13.md`: TU13 changes no rule. Research applied on 2026-12-12:
 `docs/research/championship/CHAMPIONSHIP-CODE.md` 9.2 (S1 to S16, by priority tag: A in the first code milestone,
 B after the first calibration, C only if data asks; each is named where it lands: S1 to S8, S10, and S16 in 5.4,
@@ -68,8 +63,8 @@ B after the first calibration, C only if data asks; each is named where it lands
 only, with the hand shot and MANUAL declined and kept still-only, 10.1) and 9.4 D1,
 and `docs/research/simulators/SIMULATORS.md` 11.2 items 1 to 8 (the truth sim in section 16, the turret
 feedforward in 9.3 step 5, the velocity source in 10.3). Practice and physics:
-`docs/design/notes-practice-shooting.md` (FRC 449's dual-wheel launch paper, FRC 5987, 5962, 1757, 3061, 254, 6328,
-Nathan's baseball aerodynamics, Kim et al. on inverse Magnus). House style: the user's FRC `AimingCalculator` (refuse
+FRC 449's dual-wheel launch paper, FRC 5987, 5962, 1757, 3061, 254, 6328, Nathan's baseball aerodynamics, and Kim
+et al. on inverse Magnus. House style: the user's FRC `AimingCalculator` (refuse
 shots outside the model's range, a launch point that moves with the yaw rate, acceleration only over the release
 delay).
 
@@ -114,7 +109,7 @@ Sources for every row (checked 2026-12-12 against the FINAL files, pin 7128e3c):
 
 | Capability | Tag | Why, and what Queen Bee writes |
 |---|---|---|
-| Ball models, flight model, launch model, release geometry | BUILD | Game- and robot-specific physics. A robot-side shot solver is NOT PLANNED in Kinetic (`ROADMAP.md` 3, "Shooter, vision, and game pieces"; `INTEGRATION.md` 5, "Physics shot solver" GAP). Kinetic's app-side trajectory estimate uses placeholder defaults (a 60 deg launch angle and a 12 in exit height, `BETA-TESTS.md` KB-58; `ROADMAP.md` 4 item 10) with no spin and no robot velocity, and is never tuned against (`notes-kinetic.md` 11). |
+| Ball models, flight model, launch model, release geometry | BUILD | Game- and robot-specific physics. A robot-side shot solver is NOT PLANNED in Kinetic (`ROADMAP.md` 3, "Shooter, vision, and game pieces"; `INTEGRATION.md` 5, "Physics shot solver" GAP). Kinetic's app-side trajectory estimate uses placeholder defaults (a 60 deg launch angle and a 12 in exit height, `BETA-TESTS.md` KB-58; `ROADMAP.md` 4 item 10) with no spin and no robot velocity, and is never tuned against. |
 | Shot surface, builder, loader, Gradle task `buildShotSurface` | BUILD | Game-specific. Kinetic's Shot table builder is PLANNED 2.1.0 (`ROADMAP.md` 3 "Later"); not waited for. |
 | Live `SHOT_TABLE` tunable (a `double[][]` of distance and speed rows edited from the Shooter page) | INTEGRATE, as a check only (`ROADMAP.md` 3 and 4 item 10, SHIPPED v1.8.x) | `QbShotCalibration` fills a `SHOT_TABLE` at INIT from the still-robot surface (lift down, one row per 0.25 m, per piece) and has a "table shot" mode that fires from it, so KB-53 and KB-58 can run on Queen Bee and the table and the solver can be compared. No match OpMode and no solver path reads it; an edit in practice is logged, never written back into the surface. |
 | Moving-shot solver, release prediction, turret feedforward | BUILD | Robot-specific (turret on a lift, off-center launcher). Kinetic's shoot-on-the-move readouts are FRC-only (`ROADMAP.md` 4 item 10). |
@@ -129,7 +124,7 @@ Sources for every row (checked 2026-12-12 against the FINAL files, pin 7128e3c):
 | Robot-published 3D shot prediction | WAIT 1.9.0 (item/r3d, W23 r3-types: game pieces drawn from a `[x, y, z, ...]` number array in inches; `ROADMAP.md` 3 "3D" and 4 item 16) | `Shot/Arc3d` (60 points, a `double[180]` in inches through `Kinetic.put(name, double[])`, which v1.8.3 has) is published now (logged only at shots, section 14); the 2D track and landing circle draw with `Kinetic.path` and `Kinetic.field(name).circle(...)` (SHIPPED). The Objects list's Trajectory type draws only a floor ribbon from a 2D path, not a flight arc (`ROADMAP.md` 4 item 16), so a robot-side 3D curve topic stays request G2. |
 | Robot 3D shooter-exit POI | INTEGRATE (pinned `KineticRobot.poi(name)`, `pois()`, `reload()`, format `kinetic.robot3d/1`; DONE on item/r3d 9d41efb, Settled, undocumented, ships 1.9.0: `INTEGRATION.md` 1.2, `ROADMAP.md` 3 "3D"); the app's 3D pages WAIT 1.9.0 | POI read from `robot3d.json`; a JUnit test checks it against `ReleaseGeometry` within 2.5 mm (0.1 in); KB-13 checks the read on the hub. The POI is fixed to the robot, so the live exit point (turret and lift) is `Shot/ExitPoint` (BUILD, request G2). |
 | Topics, marks, recordings, WPILOG viewing | INTEGRATE | Section 18 (`ROADMAP.md` 3 and 4 item 18; AdvantageScope opening of the WPILOG export is not checked yet, `INTEGRATION.md` 3 (h), so KB-29 checks it). |
-| Kinetic's own 3D shot arc (app-computed from the shooter-exit POI and the flywheel speed topic, `Shooter/VelocityTps` or the shooter's `measured` and `setpoint` roles) | Not used for decisions | It is the app's estimate, not Queen Bee's solver (`ROADMAP.md` 4 item 16), and it cannot show a turret lead or a moving launch (`notes-kinetic.md` 15); shown only beside Queen Bee's own arc. KB-59 compares it with real shots. |
+| Kinetic's own 3D shot arc (app-computed from the shooter-exit POI and the flywheel speed topic, `Shooter/VelocityTps` or the shooter's `measured` and `setpoint` roles) | Not used for decisions | It is the app's estimate, not Queen Bee's solver (`ROADMAP.md` 4 item 16), and it cannot show a turret lead or a moving launch; shown only beside Queen Bee's own arc. KB-59 compares it with real shots. |
 | Robot-side stop and confirm for shot calibration (A confirms; X, B, and BACK stop; Driver Hub prompts; a stall stop) | BUILD (request G42; Phase C covers only Kinetic's own test OpModes) | `kinetic/gaps/BetaPrompts` serves `QbShotCalibration` (with `BetaGuard` for its KB runs; section 0, `ARCHITECTURE.md` 14.1); kept at the Phase C re-pin; swapped for Kinetic's proposed public `KineticTestGuard` when a pin carries it. |
 
 ## 3. Frames, symbols, and units
@@ -139,14 +134,13 @@ degrees appear only in topics, the Driver Station, and data sheets, all converte
 `Topics`). Degrees in this file are for reading only.
 
 **Frames.**
-- **Field frame F** (`notes-rules.md` 0, the StarterBot's red frame, in meters inside the shot code): origin at the
+- **Field frame F** (`LOCALIZATION.md` 3.1, the StarterBot's red frame, in meters inside the shot code): origin at the
   inside corner of the red ALLIANCE wall and the audience wall on the tile top, +x toward the blue wall, +y away from
-  the audience, +z up. Field size 3.590 m (141.348 in between glass faces). The official CAD's center-origin frame
-  maps by x_F = x_CAD + 1.79512 m, y_F = y_CAD + 1.79512 m (`field_official.json` frame block). F has the axes and
+  the audience, +z up. Field size S = `field.size` (3.6576 m, 144 in nominal, Competition Manual TU13 9.2;
+  [MEASURE]). A center-origin frame maps by x_F = x_c + S/2, y_F = y_c + S/2. F has the axes and
   origin of Kinetic's `pedro` frame (origin at the red-wall and audience corner; `INTEGRATION.md` 4.1 gives
-  x_p = y_ftc + 72, y_p = 72 - x_ftc), so shot drawings go out in inches in that frame with the measured 141.348 in
-  field size (`KINETIC-PLAN.md`, `fieldSizeIn`).
-- **Robot frame B** (`notes-qb-data.md`): origin on the floor at the footprint center, +x forward (intake end), +y
+  x_p = y_ftc + 72, y_p = 72 - x_ftc), so shot drawings go out in inches in that frame with the field size S (`KINETIC-PLAN.md`, `fieldSizeIn`).
+- **Robot frame B** (`LOCALIZATION.md` 3.3): origin on the floor at the footprint center, +x forward (intake end), +y
   left, +z up. Robot pose (x, y, theta) in F.
 - **Turret angle psi:** 0 shoots rearward (-x of B). The shot heading in F is `theta + pi + psi`. Turret axis at
   B (-0.100, 0). Soft limits +/-190 deg, hard stops +/-200 deg.
@@ -165,8 +159,8 @@ degrees appear only in topics, the Driver Station, and data sheets, all converte
 | Cd, CL | drag and lift coefficients | section 4 |
 | S | spin ratio | r_b abs(omega_b) / abs(v) |
 | r1, r2 | main wheel and top roller radii | 0.036 m (72 mm Gecko), 0.024 m (48 mm Gecko) |
-| G | roller to main angular ratio | 1.35 (36T:40T gears, 24T:24T and 24T:16T belts) |
-| omega_m | main-shaft angular speed | from the flywheel motor encoder: 28 counts per motor turn, HTD5 16T:24T, so **42 counts per main-shaft turn** (`notes-qb-data.md` 4.1; the spec's 1:1 is STALE) |
+| G | roller to main angular ratio | **1.20 with the 18T roller pulley (S3 decision, 5.8)**; 1.35 with the 16T the CAD still shows (36T:40T gears, 24T:24T belt 1, 24T:16T belt 2). Read from `QbConfig`; the worked tables in sections 4.3, 5.2, and 9.4 are 16T values |
+| omega_m | main-shaft angular speed | from the flywheel motor encoder: 28 counts per motor turn, HTD5 16T:24T, so **42 counts per main-shaft turn** (section 5.1; the spec's 1:1 is STALE) |
 | V_m | main-wheel surface speed | omega_m r1 |
 | eta_p | launch efficiency of piece p | V_exit / V_m, fitted (section 5.3) |
 | u_g, u_s | ground-frame and shooter-frame launch velocity | section 9 |
@@ -199,7 +193,7 @@ public final class BallSpec {
 | Property | POLLEN | NECTAR | Source and mark |
 |---|---|---|---|
 | Diameter | 71.1 mm | 91.4 mm | Manual 9.8 ("about 2.8 in" and "about 3.6 in"); sizes vary [MEASURE, appendix A] |
-| Mass | 25 g | 43 g (41 to 45) | Third-party listings (`notes-rules.md` 3) [MEASURE, appendix A] |
+| Mass | 25 g | 43 g (41 to 45) | Third-party listings [MEASURE, appendix A] |
 | Material | hollow polyethylene (Gopher ResisDent) | same | Manual 9.8 |
 | Shell thickness | about 1.74 mm | about 1.79 mm | [calc] from the mass, the diameter, and polyethylene at 950 kg/m^3 [est]; cut one worn ball to check [VERIFY] |
 | Inertia factor | 0.635 | 0.641 | [calc] thick-shell formula `0.4 (1 - q^5) / (1 - q^3)`, q = inner/outer radius (a thin shell is 0.667) |
@@ -223,7 +217,8 @@ The old version of this table was the spec's 49 deg shot, labeled as the minimum
 52.1 deg column is the design shot of section 9.4 and is the one used for budgets in this file.
 
 **The pinned test shots.** Both columns fly from the same release point to the same aim point: horizontal range
-R = 3.556 m (140 in), height gain dz = 1.065 m, POLLEN, sea level, Cd 0.50, no lift, buoyancy on, h 0.5 ms. The
+R = 3.556 m (140 in), height gain dz = 1.065 m (a synthetic test geometry, not a field value: the real dz follows `hive.aimZ`
+[MEASURE], about 1.12 m at the manual-derived default), POLLEN, sea level, Cd 0.50, no lift, buoyancy on, h 0.5 ms. The
 design shot is V = 7.37 m/s at theta = 52.1 deg; the spec's shot is V = 7.40 m/s at theta = 49 deg. `FlightModelTest`
 and `MagnusTest` use exactly these four numbers per shot, so a slightly different dz can never move the optimum
 under a test.
@@ -272,12 +267,12 @@ is a refit trigger (section 17.5).
 
 | Item | Value | Source and status |
 |---|---|---|
-| Flywheel motor | goBILDA 5203 1:1 (6000 rpm free), EH motor 0, encoder 0 | `notes-qb-data.md` 4.1, FINAL |
+| Flywheel motor | goBILDA 5203 1:1 (6000 rpm free), EH motor 0, encoder 0 | `ARCHITECTURE.md` 6.2, FINAL |
 | Motor to main shaft | HTD5 16T:24T, main = 2/3 motor; main free speed about 4,000 rpm at 12 V | CAD LAYOUT; the spec's 1:1 is STALE |
 | Encoder | 42 counts per main-shaft turn; 1,718 counts/s at 2,454 rpm | [calc] |
 | Main wheels | 2 x Gecko 72 mm, 30A, at abs(w) 5 to 35 mm | LAYOUT |
 | Steel flywheel | 82 mm, on the main shaft | LAYOUT |
-| Top roller | 3 x Gecko 48 mm, 1.35 x main speed, surface ratio 0.900 (10% slower) | FINAL as designed |
+| Top roller | 3 x Gecko 48 mm; **18T pulley R (S3 decision, 5.8): 1.20 x main speed, surface ratio 0.800 (20% slower)**; the CAD's 16T gives 1.35 and 0.900 | 18T DECIDED 2026-12-12; CAD still 16T until the CAD integration pass |
 | Pinch gap | 61.0 mm at rest; float 0 to 27 mm (gap 61 to 88) on 2 springs (about 20 N preload, 0.9 N/mm) | LAYOUT; springs CHANGING |
 | Hood | alpha 45 to 80 deg on printed stops; Axon MINI MK2 through a 4:1 sector; feedback on CH analog 2 | FINAL range, LAYOUT gearing |
 | Inertia on the main shaft | about 3.05e-4 kg m^2 at 1:1; with the 16:24 belt the motor-side part reflects 2.25 times larger, about 3.3e-4 [est] | Spin-down test [MEASURE, appendix D] |
@@ -488,6 +483,92 @@ possible at the top speeds, which is one reason eta must be fitted at several sp
 (section 16) models this check so the sim can show what a weak spring does to the shot spread. The robot code does
 not model slip.
 
+### 5.8 S3 decision (2026-12-12)
+
+The user's answer to S3 (`README.md` 6.3): "calculate both and decide on one now". Both roller pulleys (pulley R on
+the top-roller shaft) were calculated by `tools/s3_pulley.py` (output `tools/s3_pulley.json`; plain Python, re-run
+with `--cad` to repeat the CAD clash check) from `spec-shooter.md` 3, 4, 6, 10, and 11, `cad/assemblies/shooter.py`
+(read only), and sections 4, 5, 7.5, and 9.4 of this file.
+Assumptions [est]: one slip factor per piece for both pulleys (eta0 = slip x the ideal exit ratio (r1 + G r2) /
+(2 r1); slip 0.842 POLLEN, 0.811 NECTAR, from 5.3), 12.0 V at the motor, the linear 5203 curve through the 16T:24T
+belt (main free 4,000 rpm, main stall 0.216 N m), 0.015 N m of drag, Iw 3.3e-4 kg m^2 with the 16T, feed 3.9 m/s,
+Cd 0.50, and for the lift rows the baseball CL(S) fit at clScale +1 (4.4). The lob rows use the spec's basis (11,
+eta 0.80 with the 16T: 1,000 to 1,224 rpm main for 3.02 to 3.69 m/s); with NECTAR's own eta0 both pulleys need 3.9%
+more.
+
+| Item | 16T (as the CAD has it) | 18T |
+|---|---|---|
+| Roller to main ratio G = (36/40)(24/24)(24/N) | 1.35 | 1.20 |
+| Surface speed ratio (roller over main) | 0.900 | 0.800 |
+| Ideal exit ratio (r1 + G r2) / (2 r1) | 0.950 | 0.900 |
+| Spin ratio S = (r1 - G r2) / (r1 + G r2) | 0.053 | 0.111 |
+| Starting eta0, POLLEN and NECTAR | 0.80 and 0.77 | 0.758 and 0.730 |
+| Main rpm, HIVE 40 to 140 in (9.4 speeds 5.12 to 7.37 m/s), POLLEN | 1,698 to 2,444 | 1,792 to 2,579 |
+| Main rpm, HIVE 40 to 140 in, NECTAR | 1,764 to 2,539 | 1,862 to 2,680 |
+| Backspin, HIVE 40 to 140 in, POLLEN and NECTAR | 7.6 to 10.9 and 5.9 to 8.5 rad/s | 16.0 to 23.0 and 12.4 to 17.9 rad/s |
+| Turns in flight, 140 in POLLEN | 1.5 | 3.2 |
+| FLOWER lob (NECTAR, 3.02 to 3.69 m/s): main rpm and backspin | 1,000 to 1,224; 3.5 to 4.3 rad/s | 1,056 to 1,292; 7.3 to 9.0 rad/s |
+| 140 in at 12.0 V, motor rpm (POLLEN and NECTAR) | 3,666 and 3,808 (61 and 63% of free) | 3,869 and 4,020 (64 and 67% of free) |
+| 140 in NECTAR at 12.0 V: volts to hold, headroom | 8.45 V, 3.55 V | 8.87 V, 3.13 V |
+| 140 in NECTAR: share of the solver ceiling (0.90 free), battery volts where it binds | 70.5%, 8.46 V | 74.4%, 8.93 V |
+| Spin-up from rest to 140 in, POLLEN and NECTAR | 0.68 and 0.73 s | 0.74 and 0.79 s |
+| Spin-up from the 1,500 rpm idle to 140 in | 0.35 and 0.40 s | 0.42 and 0.47 s |
+| Spin-up from rest to the lob | 0.20 to 0.26 s | 0.21 to 0.27 s |
+| Wheel dip per ball at 140 in, 449 model and pessimistic (KE x 2): POLLEN | 4.5% and 6.5% | 4.2% and 6.0% |
+| Same, NECTAR | 7.6% and 10.6% | 7.1% and 9.7% |
+| Recovery at full power back to within 1%: POLLEN, NECTAR (449 dip) | 41 ms, 83 ms | 43 ms, 89 ms |
+| Same, from the pessimistic dip | 63 ms, 117 ms | 65 ms, 123 ms |
+| 1% wheel-speed error: 140 in landing, no lift and baseball lift | +6.75 and +6.95 cm | +6.75 and +7.11 cm |
+| 1% wheel-speed error: lob, along the track | +8.0 to +8.8 mm | the same |
+| Spin-driven scatter at 140 in (baseball lift): 1% roller-only slip | -3.6 mm | -1.2 mm |
+| Spin-driven scatter at 140 in: 0.5 mm less main contact radius (squish, wear) | -5.5 mm | -2.2 mm |
+| Spin-sign margin: main contact radius lost before the backspin stops (r1 - G r2) | 3.6 mm | 7.2 mm |
+| Lift bias at clScale +1, fitted away by C1 or C2: 140 in, lob | +4.1 cm, -7.7 mm | +6.2 cm, -13.4 mm |
+| Encoder at the lob (42 counts per main turn): counts/s, 1 count in 100 ms | 700 to 857; 1.43 to 1.17% | 739 to 904; 1.35 to 1.11% |
+| Encoder at 140 in, 1 count in 100 ms | 0.58% (POLLEN) | 0.55% |
+| Belt 2 (J 24T to R at 64.69 mm, fixed by the float arm) | needs 230.01 mm: the 46T (230 mm) fits | needs 234.73 mm: the 46T cannot fit; a 47T (235 mm, 235-5M-9 [VERIFY stock]) sits at 64.82 mm, 0.13 mm long (slack only, no tensioner) |
+| Belt 2 tension and J torque at the spec's 0.30 N m roller torque | 23.6 N, 0.45 N m | 20.9 N, 0.40 N m |
+| Pulley R tooth OD and flange | 24.32 mm, 27.96 mm (vendor STEP) | 27.50 mm, about 31.1 mm [est, VERIFY the SKU] |
+| CAD clash, whole robot, 10 poses (stowed, hood 62.5 and 45, deployed, turret +/-200 raised and at start, float 27 at hood 80, 62.5, and 45) | nothing under 2.0 mm | no new contact. Changed clearances: pulley R to side plate R 4.61 to 3.27 mm at hood 62.5 and float 27 (its 2.0 mm y gap is unchanged), belt 2 to the hood pinion 7.98 to 7.43 mm stowed. Swept radius unchanged (122.4 mm, set by the J end); belt 2 top +1.6 mm (671.7 deployed, under the roller shroud's 688.9) |
+| Mass, pulley R plus belt 2 | 21 + 9.2 = 30.2 g | 24 + 9.4 = 33.4 g [est]: +3 g on the float |
+| Inertia on the main shaft | 3.30e-4 kg m^2 | 3.22e-4 kg m^2 (the roller reflects 1.20^2, not 1.35^2) |
+
+**Decision: the 18T roller pulley, with a 47T belt 2.**
+
+**Why.** The term that dominates the spread, exit speed, is the same for both: a 1% wheel-speed error moves the
+140 in landing by 6.75 cm with either pulley (the solver commands exit speed, so the ratio cancels), and the lob's
+8 mm per 1% is unchanged. What differs is the spin, and there the 18T is the more robust choice: it doubles the
+backspin (S 0.111 against 0.053), so the main wheel's contact radius can lose 7.2 mm to ball squish, Gecko squish,
+or wear before the spin stops, against 3.6 mm with the 16T; both pieces are squeezed about 10 mm in this pinch
+(spec 5), so the 16T's margin is the one at risk. The spin-driven part of the scatter is 2.5 to 3 times smaller with
+the 18T (2.2 against 5.5 mm per 0.5 mm of contact radius, 1.2 against 3.6 mm per 1% roller slip), and
+the ball turns about 3.2 times in flight instead of 1.5, which steadies a ball that is not perfectly round (manual
+9.8) against knuckle wobble [est]. It also moves S out of the low-spin zone where
+CL is least predictable (4.4). The costs are small and all inside the budgets: 5.6% more wheel speed (the 140 in
+NECTAR shot is 74% of the solver ceiling at 12.0 V and binds only under 8.9 V), 0.06 s more spin-up from rest
+(0.07 s from idle), a 6 ms longer NECTAR recovery, a new 18T pulley and 47T belt, and +3 g. It lowers the dip, the
+belt 2 tension, and the inertia slightly. It fits the CAD with no new contact.
+
+**The one cost to watch: the lob.** The 18T's larger spin roughly doubles the lob's lift bias (-13.4 against -7.7
+mm along the track at clScale +1). That bias is fitted away with clScale, and the lob (on by default since 2026-12-12, S11) has a budget
+that the hood dominates (about 20 mm, 7.5), but the residual clScale error after the fit counts about 1.7 times more
+at the lob. The lob bench gate (7.5, 80% over 20 shots) is unchanged and decides it.
+
+**What changes in the design (all through config, nothing hard-wired):**
+- `QbConfig` `shooter.rollerPerMain` 1.20 and `surfaceRatio` 0.800, from the CAD export once the CAD integration pass
+  fits the 18T (`CONFIG-GEN.md` row and check I4 must read 1.20 x 48 / 72 = 0.800; until then they carry 1.35 and
+  0.900 and the generator's check passes on the old CAD).
+- Starting eta0 0.758 POLLEN and 0.730 NECTAR (5.3); spinEta stays 0.842 and 0.811; Sspin0 becomes 0.111 (8.1); the
+  `ShotFit` sanity bound (5.2's fed ideal ratio) scales by 0.900 / 0.950, to about 0.87 POLLEN and 0.85 NECTAR.
+- The 140 in figure of 9.4 becomes about 2,579 rpm main (motor 3,869, 64% of free) for POLLEN; the idle speed
+  (1,500 rpm) is [TUNE] against the 0.07 s it costs.
+- `LaunchModelTest` keeps its 16T fixture (it checks the formula) and adds an 18T row from `s3_pulley.json`.
+- The worked tables in 4.3, 5.2, and 9.4 stay 16T numbers (exit speeds and landings do not depend on the pulley; the
+  rpm and spin columns do).
+
+**Spare and revert.** The 16T pulley and the 46T belt stay in the spares box. A swap back is a part swap plus a
+full refit (17.5), never a trim.
+
 ## 6. Flight model (`shot/FlightModel`)
 
 ### 6.1 Equations
@@ -559,45 +640,48 @@ event means a new committed surface. Robot Check gains a step: "Event air densit
 
 ### 7.1 The HIVE up CELL
 
-All numbers are measured dimensions. `FIELD-OFFICIAL.md` (2026-12-11) confirms the pivot, the tag plates, and the
-30 deg bottom skins; the rows it does not cover keep their own marks:
+Field numbers are game-manual values or [MEASURE] defaults from `data/field.json` (decision 2026-12-14;
+`docs/FIELD-MEASURE.md`); rows the manual does not cover keep their own marks:
 
 | Item | Value | Source |
 |---|---|---|
-| HIVE axes | red x 1.4715 m (57.932 in), blue x 2.1192 m (83.432 in); pivot plane y = 1.7951 m; pivot z 1.1163 m (43.950 in) | `field_official.json` `hive.pivot_axis` (x centers -323.66 and 324.04 mm, z 1116.322 mm); the older `notes-rules.md` 4.2 values (57.924 and 83.424 in) differ by 0.2 mm |
-| CELL box | raised CELL: z 1.1164 to 1.6769 m, outer face 0.5096 m from the pivot plane, 0.5334 m (21.0 in) wide in x; lowered CELL: z 0.7785 to 1.2845 m | `field_official.json` `hive.cells[].bbox` |
+| HIVE axes | red x 1.5147 m (59.635 in), blue x 2.1429 m (84.365 in) at the defaults (S/2 -/+ 49.46/4 in) [MEASURE `hive.redCenterX`, `hive.blueCenterX`]; pivot plane y = S/2 (1.8288 m at the default); pivot z 1.11633 m (43.95 in) | Competition Manual TU13 9.6 (pivot height; the 49.46 in frame in the center of the field) |
+| CELL | opening about 20 x 14 in, about 12 in deep; the CELLs about 18.8 in apart; the CELL boxes per tilt state [MEASURE with FieldLab] | Competition Manual TU13 9.6 |
 | Up CELL lip (opening bottom edge) | z 1.3589 m (53.5 in +/- 0.5) | FAC 1.13 |
-| Measured aim point (opening centroid) | z 1.4797 m (58.254 in), 0.4196 m (16.518 in) out from the pivot plane | team CAD measurement |
-| Opening | 0.5088 m (20.03 in) wide; 0.3556 m (14 in) at the peak, about 0.193 m (7.6 in) at the sides | manual 9.6 and CAD; side height from a third-party sim [VERIFY on a real CELL] (`field_official.json` gives the CELL boxes, plate poses, and skin tilts, not the opening outline) |
-| Opening plane | tilted 60 deg from horizontal; outward normal 30 deg above horizontal, pointing away from the pivot plane | [calc] (below), consistent with `FIELD-OFFICIAL.md` |
+| Aim point default | z 1.5367 m (60.5 in = the lip plus half the 14 in opening), 0.39116 m (15.4 in = 18.8/2 + 12/2) out from the pivot plane | `hive.aimZ`, `hive.aimOut` [MEASURE] (derived from 9.6 and FAC 1.13) |
+| Opening | 0.508 m (20 in) wide; 0.3556 m (14 in) at the peak, about 0.193 m (7.6 in) at the sides | manual 9.6; side height from a third-party sim [VERIFY on a real CELL] |
+| Opening plane | assumed 60 deg from horizontal; outward normal 30 deg above horizontal, pointing away from the pivot plane | [calc] (below); [MEASURE on a real CELL] |
 | Cup depth | about 0.305 m (12 in) | manual 9.6 |
-| Tags | 4 per CELL on one 431.8 x 126.6 mm plate on the CELL's bottom face, plate tilted 60 deg from vertical. Plate centers in F: raised CELLs at z **1.2615 m** (red audience (1.4715, 1.4676), blue rear (2.1192, 2.1227)), lowered CELLs at z **0.9052 m** (red rear (1.4715, 2.0846), blue audience (2.1192, 1.5056)). Visible normal: red plates (0, -0.5, -0.866), blue plates (0, +0.5, -0.866), as the CAD sits (red audience and blue rear raised). Ids (TU13): red rear 30 to 33, red audience 34 to 37, blue audience 38 to 41, blue rear 42 to 45. After a TIP, the same plate moves with its CELL (a raised red rear plate is at about (1.4715, 2.1227, 1.2615) with normal (0, +0.5, -0.866) [calc, the mirror of the CAD's raised blue rear CELL]) | `field_official.json` `hive.cells[].apriltag_plate` (centers, normals, `ids_tu13`) and `FIELD-OFFICIAL.md` 3. The ids are not in the geometry; the order of the 4 ids within a plate is [VERIFY on a real field] (`FIELD-OFFICIAL.md` 8) |
+| Tags | 4 per CELL (36h11, 3.25 in) on one sticker on the CELL's bottom face. Row centers out 0.39116 m from the pivot plane, z 1.2376 m on a raised CELL and 0.9468 m on a lowered one; tags at +/-63.5 and +/-190.5 mm along x (`hive.tagRowUp`, `hive.tagRowDown`, `tag.offsetAlong`, manual-derived defaults [MEASURE with FieldLab]). The tags face down, toward the raised CELL's side (angle [MEASURE]). Ids: red rear 30 to 33, red audience 34 to 37, blue audience 38 to 41, blue rear 42 to 45. After a TIP, each sticker moves with its CELL | Competition Manual TU13 9.9; `LOCALIZATION.md` 8.1. The order of the 4 ids within a sticker is [VERIFY on a real field] |
 
-**Why the plane is 60 deg from horizontal [calc].** With the opening a pentagon (flat bottom at the lip, sides 193 mm,
-peak 355.6 mm), its centroid is 141.2 mm above the lip along the plane. If the plane is 60 deg from horizontal, the
-centroid sits 122.3 mm above the lip in z, at z 1.4812 m: within 1.6 mm of the measured aim point (1.4797 m). The
-peak then sits at z 1.6669 m, inside the CAD bounding box top of the raised CELL (1.6769 m), and the lip sits 0.490 m
-out from the pivot plane, inside the CELL's outer face at 0.510 m. The 30 deg "bottom skin tilt" in the CAD is the
-cup bottom, square to the opening. This also matches the effective-aperture rule in `notes-rules.md` 4.2 (aperture =
-14 in times cos(descent - 30 deg)). **`FIELD-OFFICIAL.md` confirms it** (2026-12-11 fix pass): its tag plates have the
-normal (0, -0.5, -0.866) and its bottom skins tilt 30 deg, square to a 60 deg opening plane, and the lip at
-(y 1.305, z 1.3589) lies 3 mm inside the tag-plate plane [calc: (lip - tag) . n = (-0.1626)(-0.5) +
-(0.0974)(-0.866) = -0.003 m]. The plane angle is therefore no longer a risk (risk S1 in section 22 is mostly
-closed); only the opening's side height (193 mm) still comes from a third-party sim [VERIFY on a real CELL].
+**Why the plane is assumed 60 deg from horizontal [calc].** With the opening a pentagon (flat bottom at the lip, sides
+193 mm, peak 355.6 mm), its centroid is about 141 mm above the lip along the plane. If the plane is 60 deg from
+horizontal, the centroid sits about 122 mm above the lip in z (z about 1.48 m), lower than the `hive.aimZ` default
+(the lip plus 7 in, which assumes a vertical opening). The code aims at `hive.aimZ` (the one definition, below); the
+plane-based point is the explained alternative; both are [MEASURE] on a real CELL. A third-party simulator
+models the cup bottom tilted 30 deg, square to a 60 deg opening plane, which matches the effective-aperture rule
+(aperture = 14 in times cos(descent - 30 deg)). The manual gives no plane angle, so it stays a risk (S1 in section 22)
+until FieldLab measures a real CELL, and the opening's side height (193 mm) still comes from a third-party sim [VERIFY
+on a real CELL].
 
 **Target geometry that `HiveModel.target(...)` hands the solver** (for our alliance's up CELL in the current tilt
 state; `ShotTarget` is a preallocated object):
-- `aimPoint` C: on the opening's center line, `HIVE_AIM_H_ABOVE_LIP_M` = 0.170 m [calc, TUNE] above the lip along the
-  plane, plus `AIM_BIAS_LONG_M` (default 0.010 m into the plane [TUNE]). Why 0.170 and not the centroid (0.141): for a
-  ball path at the usual 35 to 45 deg descent, the vertical room above the centroid (215 mm) is far larger than below
-  it (141 mm), and a ball that clips the lip bounces out while a ball that grazes the top edge often drops in. 0.170 m
-  balances the projected margins for the default error budget [calc]; `ApertureCheck` recomputes the best point at
-  INIT for the current budget and logs it.
+- `aimPoint` C: the `FieldConfig` aim point, `hive.aimZ` above the tile and `hive.aimOut` out from the pivot plane
+  (60.5 in and 15.4 in at the defaults: the lip plus half the 14 in opening, taken as vertical) [MEASURE], plus
+  `AIM_BIAS_LONG_M` (default 0.010 m into the plane [TUNE]). This is the one aim-height definition: the code reads it
+  (`FieldPoints.AIM_Z_IN`, `UP_CELL_OUT_IN`), and the solver, both aim paths, and the tag-to-aim offset (7.4) use it.
+  **Alternative (explained, not used; [MEASURE]):** if FieldLab finds the opening plane tilted 60 deg from horizontal,
+  a point 0.170 m [calc] above the lip along the plane (about 0.147 m above it in z) balances the projected margins
+  better than the centroid (0.141 m): for a ball path at the usual 35 to 45 deg descent, the vertical room above the
+  centroid (215 mm) is far larger than below it (141 mm), and a ball that clips the lip bounces out while a ball that
+  grazes the top edge often drops in. A measured tilt goes into `hive.aimZ` and `hive.aimOut` in `data/field.json`
+  (`docs/FIELD-MEASURE.md`), never into a second constant. `ApertureCheck` recomputes the best point at INIT for the
+  current budget and logs it.
 - `normal` n_hat = (0, -cos 30, sin 30) for an audience-side CELL, (0, +cos 30, sin 30) for a rear-side CELL.
 - `widthAxis` = x_hat; `heightAxis` = n_hat rotated into the plane, pointing up and toward the pivot plane.
-- `polygon`: the pentagon in (width, height-above-lip) meters: (-0.2544, 0), (0.2544, 0), (0.2544, 0.193), (0, 0.3556),
-  (-0.2544, 0.193) (width and peak from the manual and the CAD; the 0.193 m side height [VERIFY on a real CELL]).
-- `obstacles`: the HIVE frame legs as capsules and the center signs as boxes from `FieldGeometry` (measured), used by
+- `polygon`: the pentagon in (width, height-above-lip) meters: (-0.254, 0), (0.254, 0), (0.254, 0.193), (0, 0.3556),
+  (-0.254, 0.193) (width and peak from manual 9.6; the 0.193 m side height [VERIFY on a real CELL]).
+- `obstacles`: the HIVE frame legs as capsules and the center signs as boxes from `FieldGeometry`, used by
   the arc check (section 9.6).
 - `approachLimitRad`: the largest allowed angle between the ball's horizontal travel and the inward normal, default
   55 deg [est, TUNE in the sim with the frame obstacles].
@@ -642,54 +726,57 @@ exactly.
 
 The solver treats `c < 0` as a miss. The truth sim (section 16) models the lip and edges as rounded rims (radius
 5 mm [est]) with the measured bounce coefficient, so a near-miss on the top edge may drop in and a near-miss on the
-lip bounces out. Those sim results set `AIM_BIAS_LONG_M` and `HIVE_AIM_H_ABOVE_LIP_M`; the real HIVE make maps
+lip bounces out. Those sim results set `AIM_BIAS_LONG_M` and check `hive.aimZ` (7.1); the real HIVE make maps
 (appendix D, P7) confirm them.
 
 ### 7.4 HIVE state the solver depends on
 
 - **Which CELL:** our alliance's up CELL only (G417). `HiveModel` gives the tilt state; after a TIP the up CELL changes
   side and the target flips with it.
-- **Mid-tip:** while our HIVE is tipping or settling (`TIP_SWING_S` plus `TIP_SETTLE_S`, `notes-rules.md` 10),
+- **Mid-tip:** while our HIVE is tipping or settling (`TIP_SWING_S` plus `TIP_SETTLE_S`),
   `ShotTarget.valid` is false and the gate refuses with `HIVE_TIPPING`.
 - **Tag-to-aim offset** for camera-relative aim (section 11.4): from the tag plate center to the aim point, in the
-  CELL's own frame. It is **derived at INIT from `HiveModel`'s live aim point** (`HIVE_AIM_H_ABOVE_LIP_M`,
+  CELL's own frame. It is **derived at INIT from `HiveModel`'s live aim point** (`hive.aimZ`, `hive.aimOut`,
   `AIM_BIAS_LONG_M`, section 7.1) minus the tag plate center, never typed in as a constant, so both aim paths always
-  point at the same spot. The old fixed value (0.0, -0.092, 0.218) m landed on the opening's centroid (y 1.3756,
-  z 1.4797), not the aim point (y about 1.390, z 1.506); with the default aim settings the derived offset is about
-  (0.0, -0.078, 0.243) m for the audience CELL in F axes [calc from `FIELD-OFFICIAL.md` and `field_official.json`]. `CameraRelativeAimTest` checks that both paths reach the same point (section 20).
+  point at the same spot. The old fixed value landed on the opening's centroid, not the aim point; the derived offset follows
+  the `FieldConfig` tag rows and aim point, so it changes with them when they are measured [calc]. `CameraRelativeAimTest` checks that both paths reach the same point (section 20).
 
-### 7.5 The FLOWER target (seated NECTAR lob only, disabled)
+### 7.5 The FLOWER target (seated NECTAR lob only; on since 2026-12-12)
 
-`ARCHITECTURE.md` 9.5 stands: only the seated NECTAR lob, behind `FLOWER_LOB_ENABLED = false` until the official Q&A
-says a launch into the top counts as placing (10.5.2, G418 say "place" and "enter through the top"; `notes-rules.md`
-2.3), and hard-locked until 60 s remain plus `FLOWER_UNLOCK_MARGIN_S` (G410).
+`ARCHITECTURE.md` 9.5 stands: only the seated NECTAR lob, behind `FLOWER_LOB_ENABLED`, which defaults true (the user,
+2026-12-12: "Yes, turn on lob"; the user settled that a launch into the top counts as placing, G418 A: entry through
+the top is what matters). It stays hard-locked until 60 s remain plus `FLOWER_UNLOCK_MARGIN_S`
+(G410), never runs near a HIVE, and runs only after the bench gate below is recorded. What to lob and when is the
+risk-aware endgame logic (decision DEC-12; the endgame FLOWER planner is kept off the public repo).
 
 | Item | Value | Source |
 |---|---|---|
-| Top ring | a short cylinder: top face z 0.54366 m (opening d 101.8 mm there), plate 539.85 to 543.66 mm, ribs down to z 0.51445 m; inner d **101.4 mm** at the ribs; so the ring is about **29.2 mm deep** | `FLOWER-OFFICIAL.md` section 2 (the spec used a thin ring, d 101.6 at z 0.546). Whether the inner face is continuous over the whole depth or only at the ribs [VERIFY on a real FLOWER]; the model takes the conservative continuous cylinder |
-| Height case | All FLOWER heights here are case A (the base plate as the CAD places it). If the plate's feet rest on the tile (case B), every height rises by 1.881 mm (`FLOWER-OFFICIAL.md` 2, "Base-plate feet: two height cases") [VERIFY on a real field]; that moves the lob's crossing by under 1 mm at an 80 deg descent [calc] | `FLOWER-OFFICIAL.md` 2 and 6 |
-| NECTAR radial room | (101.4 - 91.4) / 2 = 5.0 mm | [calc] |
-| Backstop | wall side, z 0.56906 to 0.57541 m, inner r 48.1 mm, covers 101 to 259 deg | `FLOWER-OFFICIAL.md` |
-| Lob seat | the nose-in dock pose from `DockController` (FLOWER axis about 0.40 m from the turret axis) | `spec-shooter.md` 11 pose B [VERIFY after the shovel CAD] |
+| Top ring | top opening d **101.6 mm** (4 in) at z 0.5461 m (21.5 in above the tiles; FAC 1.7: +/- 0.25 in); the ring's depth h, and whether its inner face is continuous over that depth or only at ribs, [MEASURE on a real FLOWER]; the model takes the conservative continuous cylinder | Competition Manual TU13 9.7 (`flower.topOpening`, `flower.topRingTop`) |
+| Height | A 0.25 in (6.35 mm) height error moves the lob's crossing by about 1.1 mm at an 80 deg descent (6.35 / tan 80 deg) [calc]; the base plate's seating (`flower.basePlateTop`) does not move the top ring if the FLOWER stands on the tiles [MEASURE] | FAC 1.7 |
+| NECTAR radial room | (101.6 - 91.44) / 2 = 5.08 mm | [calc] from 9.7 and 9.8 |
+| Backstop | wall side, approximately 1.25 in tall; its height, radius, and arc [MEASURE on a real FLOWER] | Competition Manual TU13 9.7 |
+| Lob seat | the nose-in dock pose from `DockController` (FLOWER axis about 0.40 m from the turret axis with the v1 dock stop) | `spec-shooter.md` 11 pose B [WAIT SHOVEL-SPEC-v2: the v2 dock stop sets this distance] |
 
 **The ring is a cylinder, not a thin edge.** `FlowerTarget` (and the truth sim's `CellContact` FLOWER case) model the
-top ring as a cylinder of inner d 101.4 mm from z 0.51445 to 0.54366 m, with rounded top and bottom edges. A sphere
+top ring as a cylinder of inner d 101.6 mm and depth h below the top face, with rounded top and bottom edges. A sphere
 can touch a cylinder wall only while its center is between the wall's top and bottom heights, so the ball center must
-stay within 5.0 mm (horizontally) of the FLOWER axis over the whole 29.2 mm depth. A ball descending at delta (below
-horizontal) moves sideways by 29.2 / tan(delta) mm while it crosses that depth, so the usable horizontal window for
-the center at mid-depth is +/-(5.0 - 14.6 / tan(delta)) mm [calc]:
+stay within 5.08 mm (horizontally) of the FLOWER axis over the whole depth h. A ball descending at delta (below
+horizontal) moves sideways by h / tan(delta) while it crosses that depth, so the usable horizontal window for the
+center at mid-depth is +/-(5.08 - (h / 2) / tan(delta)) mm, and never more than the thin-edge window
++/-(50.8 sin(delta) - 45.72) mm [calc]. The manual gives no ring depth, so the table holds the thin-edge bound (h = 0)
+and the depth that closes the window; **recompute the cylinder column once h is measured on a real FLOWER** [MEASURE]:
 
-| Descent | Thin-ring margin (old model) | Cylinder margin (this model) |
+| Descent | Thin-edge window (upper bound, h = 0) | Depth h that closes the cylinder window |
 |---|---|---|
-| 85 deg | +/-4.8 mm | +/-3.7 mm |
-| 80 deg | +/-4.2 mm | **+/-2.4 mm** |
-| 75 deg | +/-3.3 mm | +/-1.1 mm |
-| 71 deg or less | +/-2.2 mm or less | none (the ball cannot pass) |
+| 85 deg | +/-4.9 mm | 116 mm |
+| 80 deg | **+/-4.3 mm** | 58 mm |
+| 75 deg | +/-3.3 mm | 38 mm |
+| 71 deg | +/-2.3 mm | 30 mm |
 
-So the lob's descent floor is `LOB_DESCENT_MIN` = 78 deg [TUNE] (margin about +/-1.9 mm), not 70. The make test is
-`ApertureCheck` against the cylinder: a descending crossing of the top-face plane whose center path stays inside the
-shrunk cylinder down to the rib bottom, the path clear of the pipes and the backstop, and aim 5 to 10 mm long, toward
-the backstop (a long ball hits the backstop and drops in [VERIFY on the bench]).
+So the lob needs a steep descent: `LOB_DESCENT_MIN` = 78 deg [TUNE; recompute from the measured ring depth], not 70.
+The make test is `ApertureCheck` against the cylinder: a descending crossing of the top-face plane whose center path
+stays inside the shrunk cylinder down to the ring's bottom, the path clear of the pipes and the backstop, and aim 5 to
+10 mm long, toward the backstop (a long ball hits the backstop and drops in [VERIFY on the bench]).
 
 **The hood for the lob: a deliberate exception.** The lob needs hood 80 deg, but the hood's soft range is 46 to 79
 (section 3). The lob, and only the lob, drives the hood **against its 80 deg printed hard stop** at a low holding
@@ -709,16 +796,20 @@ above]:
 | Hood, sigmaHood 0.5 deg | about 20.5 mm | dR/dtheta = 2 V^2 cos(2 theta) / g = -2.35 m/rad at 3.5 m/s and 80 deg; against the hard stop this term should be far smaller [MEASURE] |
 | Exit speed, 1% | about 8.5 mm | dR/dV = 2 V sin(2 theta) / g = 0.244 m per m/s, times 0.035 m/s |
 | Turret 0.3 deg at 0.40 m, docked pose | about 2 mm (across the path) | the dock fixes the pose |
-| Combined | about 22 mm | against a window of about +/-2.4 mm |
+| Combined | about 22 mm | against a window of at most about +/-4.3 mm (thin edge at 80 deg) |
 
-Expected P(make) [est]: about 0.09 if a long ball is a miss (2 Phi(2.4 / 22) - 1); about 0.71 if the backstop
-catches every long ball and the aim is 10 mm long (then only short misses count: Phi((2.4 + 10) / 22)). **Hood
-accuracy dominates.** The bench gate (80% or better over 20 shots, `spec-shooter.md` 11) therefore needs the backstop
-catch to be real and a spread under about 14.8 mm (from (2.4 + 10) / 0.84), which means sigmaHood about 0.3 deg or
-better with exit-speed scatter inside 1%. **Without the backstop catch the lob is not possible on this robot:** the
-gate would need a total spread under about 1.9 mm (2.4 / 1.28), so exit-speed scatter under about 0.2% even with a
-perfect hood, and sigmaHood under about 0.05 deg even with a perfect wheel. The lob also needs the lift raised, the
-FIFO head own-alliance NECTAR, and S3 seeing the FLOWER top clear.
+Expected P(make) [est, at the thin-edge window w = 4.3 mm, an upper bound until the ring depth is measured]: at most
+about 0.15 if a long ball is a miss (2 Phi(w / 22) - 1); at most about 0.74 if the backstop catches every long ball
+and the aim is 10 mm long (then only short misses count: Phi((w + 10) / 22)). **Hood accuracy dominates.** The bench
+gate (80% or better over 20 shots, `spec-shooter.md` 11) therefore needs the backstop catch to be real and a spread
+under (w + 10) / 0.84, about 17 mm at most, which means sigmaHood about 0.35 deg or better with exit-speed scatter
+inside 1%. **Without the backstop catch the lob is not possible on this robot:** the gate would need a total spread
+under w / 1.28, about 3.4 mm at most, so exit-speed scatter under about 0.4% even with a perfect hood, and sigmaHood
+under about 0.08 deg even with a perfect wheel. Recompute w, these probabilities, and the spreads with the measured
+ring depth (the method above) [MEASURE]. The lob also needs the lift raised, the
+FIFO head own-alliance NECTAR, and the G14 room check of the endgame FLOWER planner (the model's room, a
+FRESH FLOWER state or a driver tag, and a launch check), which replaces the stale "S3 sees the FLOWER top clear"
+interlock.
 
 **Normal HIVE shots and FLOWERs (G410).** Before the unlock, a NECTAR shot whose arc passes within 0.15 m
 horizontally of any FLOWER axis while descending below z 0.70 m is refused (`RULE_LOCK`, sub-reason
@@ -1119,7 +1210,7 @@ The fire decision is made in a loop's decide phase and the gate command leaves i
 loop period does not add timing error; only the jitter of tau does (`SIGMA_TAU_S` = 8 ms [est], section 11; the PWM
 frame alone is about 5.8 ms of it at 50 Hz, so the rest has about 5.5 ms). At
 1 m/s, 20 ms of unmodeled delay is about 2 cm of miss; at 3 m/s it is 6 cm (1757's 15 cm at 3 m/s with no latency
-model at all, `notes-practice-shooting.md`).
+model at all).
 
 ### 10.3 Limits (hard gates) and the ladder
 
@@ -1213,7 +1304,7 @@ the path's drop by sin delta.)
 Worked example, still POLLEN at 100 in (descent about 35 deg), just after a fix [calc, est inputs]: the height
 sensitivity at 100 in is about 4.5 to 5 cm per 1% of speed (scaled from 6.75 cm per 1% at 140 in, 4.3; the code uses
 the surface's `dzdvS`), so sigmaV/V = 1.04% gives about 5 cm at fixed range [est]; the hood adds about 0.7 cm; range
-2.5 cm; with the model term, sigmaVert is about 5.5 cm. The margins around the aim point (0.170 m above the lip) are
+2.5 cm; with the model term, sigmaVert is about 5.5 cm. The margins around the aim point (worked at the plane-based alternative of 7.1, 0.170 m above the lip; recomputed at `hive.aimZ` once FieldLab measures the CELL) are
 about 13 cm below and about 14 cm above: the top margin is set by the sloped roof (32.6 deg), where the ball center must
 stay r_b / cos 32.6 = 42 mm under the edge, so it is about 143 mm at the center line, not 150. That is 2.4 and 2.6
 sigma; sigmaLat is about 4 cm against 22 cm. P(make) is about 0.97 for this still shot right after a fix [est]; it
@@ -1448,7 +1539,7 @@ line-of-sight rate, 9.3 step 5), and fire is gated on the P(make) and confidence
 | V4 | Moving ladder | Reports the highest ladder level with a make rate within 5 points of still; this is the sim's prediction for section 10.3 |
 | V5 | Four-ball volleys with the wheel dip | The gate waits for recovery; no volley ball fired outside its band; volley time reported per piece |
 | V6 | Delay error: tau off by +/-20 ms | Effect reported per speed (shows how well tau must be measured) |
-| V7 | Rim behavior | Sets `HIVE_AIM_H_ABOVE_LIP_M` and `AIM_BIAS_LONG_M` (section 7.1) |
+| V7 | Rim behavior | Sets `AIM_BIAS_LONG_M` and checks `hive.aimZ` (section 7.1) |
 | V9 | Contact and drain known answers (`SIMULATORS.md` 11.2 items 2, 4, and 6): the grip-or-slide rule against FuelSim v2's open Java on a fixed case set; a ball at 12 m/s aimed at a rib edge-on never passes through in one step; the three wheel-drain forms side by side over a 4-ball volley | Grip and slide cases match the reference within 1%; no tunneling in 10,000 seeded fast hits; drain forms reported (the 449 form stays the default unless P4b's post-shot dip data says otherwise) |
 | V10 | Velocity source for the lead (`SIMULATORS.md` 11.2 item 8, championship S11): measured velocity against commanded plus a 0.1 s low-passed residual, over the ladder speeds with acceleration and braking cases | Miss per source reported; feeds the priority B choice of 10.3 (`V_TRANSFER` and the blend weight); no gate until ladder data exists |
 | V11 | Tilt at release (data for championship S14, priority C): the robot pitched or rolled 0.5 to 3 deg at release | Miss per degree of tilt reported; it sets the logged-tilt threshold in section 22 (risk S14) |
@@ -1540,8 +1631,8 @@ Every value carries a status (MEASURED or [est]) and a date in the generator's J
 
 ### 17.5 Refit triggers
 
-New wheels or a new roller pulley (the user may bench 16T against 18T, `notes-practice-shooting.md` 3.3: pick the
-lower shot-to-shot spread), new springs or shims, a new ball lot, a trim over half its bound, a make rate 10 points
+New wheels or a new roller pulley (the 18T is the decision, 5.8; a swap back to the 16T and its 46T belt is a full
+refit, not a trim), new springs or shims, a new ball lot, a trim over half its bound, a make rate 10 points
 under the model's average P(make) over 30 shots, or a new event's air.
 
 ## 18. Kinetic: what the shot system publishes and uses
@@ -1679,7 +1770,7 @@ public final class ShotFit { static FitResult fit(List<TrackedShot> shots, FitOp
 
 `QbTuning` gains (all `@KineticTunable` with ranges and marks): `CD_POLLEN`, `CD_NECTAR`, `CL_SCALE_*`,
 `SPIN_DECAY_TAU_S`, `ETA0_*`, `ETA1_*`, `SPIN_ETA_*`, `DALPHA_*`, `DPSI`, `CMD_TO_RELEASE_*`, `EVENT_ELEVATION_M`,
-`EVENT_TEMP_C`, `EVENT_G`, `HIVE_AIM_H_ABOVE_LIP_M`, `AIM_BIAS_LONG_M`, `BETA_MIN_DEG`, `DESCENT_MIN_DEG`,
+`EVENT_TEMP_C`, `EVENT_G`, `AIM_BIAS_LONG_M`, `BETA_MIN_DEG`, `DESCENT_MIN_DEG`,
 `DESCENT_MAX_DEG`, `ARRIVE_MAX_MPS`, `APPROACH_LIMIT_DEG`, the sigma defaults of 11.2, `FIX_MAX_AGE_S`,
 `AUTO_FIRE_MIN_CONF`, `AUTO_FIRE_MIN_P`, `ASSIST_MIN_P`, `CAM_AIM_MIN_P`, `CAM_AIM_MAX_AGE_S`, `AIM_XCHECK_DEG`, the
 `SOTM_*` limits, and the trim tables. Geometry (wheel radii, ratios, release table, hood range) stays in the generated
@@ -1707,7 +1798,7 @@ public final class ShotFit { static FitResult fit(List<TrackedShot> shots, FitOp
 | `ShotCheckSplitTest` | Run A and run B (9.6): a 0.5 deg turret lag does not wind up the command; a recovering wheel does not change the command and run B predicts its speed at release; the nudge removes a spin-ratio error without overshoot | as listed in 9.6 |
 | `WheelSpeedObserverTest` | Position-only vs position plus hub velocity, with read-time jitter in the sim; error at steady speed and in the first 100 ms after a shot; the release-time prediction during recovery | reports; release prediction within 0.5% of the plant |
 | `FireGateTest` | Every `FireReason` (each built to fire alone, `TILTED` and `ROCKING` included); geometric-mean blocking; 2-loop debounce; mode thresholds; both hysteresis edges (enter at 0.80 and keep at 0.75 inside a volley; turret on target at 1.0 deg, off at 1.5 deg; championship S3) | exact |
-| `CameraRelativeAimTest` | Turret-aware tag-to-aim vector vs the fused-pose vector on a perfect pose; **both aim paths reach the same aim point** (the derived tag-to-aim offset of 7.4 against `HiveModel`'s aim point, for default and changed `HIVE_AIM_H_ABOVE_LIP_M` and `AIM_BIAS_LONG_M`); inflation on disagreement | 1 mm; 1 mm; rule |
+| `CameraRelativeAimTest` | Turret-aware tag-to-aim vector vs the fused-pose vector on a perfect pose; **both aim paths reach the same aim point** (the derived tag-to-aim offset of 7.4 against `HiveModel`'s aim point, for default and changed `hive.aimZ` and `AIM_BIAS_LONG_M`); inflation on disagreement | 1 mm; 1 mm; rule |
 | `ShotOpCountTest`, `ZeroAllocTest`, `CpuBudgetTest` | Section 14, including the UNKNOWN-cold worst loop and the lift-advice slot | exact; 0 bytes; budget |
 | `FlowerTargetTest` | The ring as a cylinder (7.5): margins against the table at 75, 80, and 85 deg; no pass at 71 deg; a brute-force sphere sweep against the cylinder | 0.1 mm |
 | `ShotDeterminismTest` | The same `ShotInputs` give a bit-identical `ShotSolution`; a replayed shot loop matches | exact |
@@ -1733,31 +1824,33 @@ C1 can run whenever the user allows StarterBot shots; C2 to C4 belong to M9.
 
 | # | Risk or open item | Handling |
 |---|---|---|
-| S1 | The HIVE opening shape and plane angle are derived, not read from the official model | Mostly closed (2026-12-11): `FIELD-OFFICIAL.md`'s tag plates and 30 deg bottom skins confirm the 60 deg plane, and the lip lies 3 mm inside the tag-plate plane (7.1). Still open: the 193 mm side height [VERIFY on a real CELL] |
+| S1 | The HIVE opening shape and plane angle are derived, not given by the manual | Open: the 60 deg plane is an assumption (7.1) and the 193 mm side height comes from a third-party sim; FieldLab measures both on a real CELL [MEASURE] |
 | S2 | CL sign unknown (inverse Magnus possible) | Signed `clScale` fitted in C1 or C2 |
 | S3 | Wheel speed resolution (42 counts per turn) | Observer (BUILD, request G32); P(make) honest about it |
-| S4 | Launch scatter larger than 1% | Bench the 16T vs 18T roller pulley and the spring preload for the lowest spread; the gate refuses doubtful shots |
+| S4 | Launch scatter larger than 1% | The pulley is decided (18T, 5.8): it does not change the exit-speed term (6.75 cm per 1% at 140 in either way) but halves the spin-driven part and doubles the spin-sign margin. What is left: bench the spring preload and shims for the lowest spread (P3, appendix C), the observer's wheel-speed error (5.4), and the gate refuses doubtful shots |
 | S5 | Air density at events | Per-event setting, committed surface, Robot Check step |
 | S6 | tau (gate to release) unmeasured | P6 LED sync; the sim's V6 shows the cost |
 | S7 | The hub is slower than estimated | RK4 check to its own verify lane (9.6, ARCH 9.1; never a worker job), step 5 ms, op-count gates |
 | S8 | Rebuild on the hub takes too long | Practice only; AIM_ASSIST stays on; desktop rebuild and commit is the normal path |
 | S9 | `StrictMath` slower on the hub | About 40 calls per loop; measured in `QbHubBenchmark` |
 | S10 | Real ball variation (mass, roundness, wear) | P1 lots and spreads; per-ball draws in the sim; refit triggers |
-| S11 | FLOWER lob legality | `FLOWER_LOB_ENABLED = false` until the Q&A answers |
-| S12 | Tag-to-aim offset and tag order on the CELL | The plate poses and ids per CELL are settled (`field_official.json` `hive.cells[].apriltag_plate`, TU13 ids); the order of the 4 ids within a plate is not in the geometry (`FIELD-OFFICIAL.md` 8) and is checked in FieldLab test 7 and Kinetic's KB-38 |
+| S11 | FLOWER lob legality and make rate | Legality settled by the user (2026-12-12: lob on; G418 A); `FLOWER_LOB_ENABLED` true, gated by the lob bench gate (7.5) and by G3's two-miss degrade (the endgame FLOWER planner) |
+| S12 | Tag-to-aim offset and tag order on the CELL | The ids per CELL are settled (Competition Manual TU13 9.9); the tag poses are [MEASURE] with FieldLab, and the order of the 4 ids within a sticker is not in the manual and is checked in FieldLab test 7 and Kinetic's KB-38 |
 | S13 | Shot surface asset fails to load | Today only MANUAL's preset shot remains; planned (priority B, championship S13): the polynomial fallback of 8.3 |
 | S14 | Robot tilted at release (a ball, a GARDEN edge, a bump) | `TILTED` and `ROCKING` refuse past their limits (12.4), and the tilt is logged at every release (11.1). Only if data asks (priority C, championship S14): tilt compensation of the turret and hood (4414's form, the release frame rotated by the measured pitch and roll), and only if the logged tilt at release is over 1 deg on more than about 1 shot in 10 [TUNE], with V11 (16.2) giving the miss per degree |
 | S15 | Phase C of Kinetic's one-person testing changes the stop and confirm buttons | `BetaPrompts` (BUILD, request G42) is re-checked against Phase C's buttons and numbers at the re-pin that carries it and nothing is removed (`KINETIC-PLAN.md` 27.2); `QbShotCalibration` keeps A and the D-pad as declared keys for results, and X, B, and BACK always stop (section 18) |
 
 Open items for the user (short):
 1. May StarterBot shots, filmed at 240 fps, count as a robot-agnostic field test for ball drag and lift (stage C1)?
-2. Shot videos stay out of the repo (size, students' faces; it is private now but may go public); only tracked point tables are committed. OK?
-3. Is the team willing to bench the 16T against the 18T roller pulley for spread (a part swap, no CAD change)?
+2. Shot videos stay out of the repo (size, students' faces; the repo is public); only tracked point tables are committed. OK?
+3. **Closed 2026-12-12** (user: "calculate both and decide on one now"): the 18T roller pulley with a 47T belt 2
+   (5.8). It is a CAD change (pulley R and belt 2), queued for the CAD integration pass; no bench comparison.
 4. Should the preset hand shot get an exception to decision 13 ("fire only with a recent Limelight fix")? The
    default is the user's decision: no fix, no shot, for the hand shot too (12.3). The question is only whether to
    relax it.
 5. May the FLOWER lob hold the hood against its 80 deg hard stop (the one exception to the 79 deg soft limit, 7.5)?
-   Default: yes, because a hard stop is the most repeatable hood angle; the lob stays disabled until the Q&A anyway.
+   Default: yes, because a hard stop is the most repeatable hood angle; with the lob on (2026-12-12) the exception is
+   live once the lob bench gate passes.
 6. `BetaGuard` clamps every output to 0.6 power, which caps beta-test shots at about 120 in (section 18). May the
    flywheel alone run above the clamp when `QbShotCalibration` runs a KB test, firing only into a net or a CELL with
    the path clear and the user present? Default: no; KB-58 and KB-59 stay inside 120 in until the user says yes. (The
@@ -1807,9 +1900,9 @@ Items 1, 2, 3, and 5 were applied in the first reconciliation pass; the fix pass
     ladder's promote and demote rules (section 10.3).
 13. **9.1 (`LaunchModel`):** "dual-wheel launch with an efficiency per piece and wheel speed" stays, and it uses the
     CAD's 16T:24T motor belt (42 counts per main-shaft turn), not the spec's 1:1 (section 5.1).
-14. **Not ARCHITECTURE, for the notes:** `notes-qb-data.md` 4.1 says the motor-side inertia reflects "(24/16)^2 less"
-    with the 16:24 belt; it reflects 2.25 times **more** to the main shaft (section 5.1). `notes-practice-shooting.md`
-    3.1 calls buoyancy negligible; at about 1% of weight it moves a long shot about 3 cm, so it is in the model.
+14. **Not ARCHITECTURE, for the record:** an earlier note said the motor-side inertia reflects "(24/16)^2 less"
+    with the 16:24 belt; it reflects 2.25 times **more** to the main shaft (section 5.1). An earlier note also called
+    buoyancy negligible; at about 1% of weight it moves a long shot about 3 cm, so it is in the model.
 15. **5.1 and 9.1 (the 2026-12-11 fix pass):** tau includes half the servo PWM frame and `SIGMA_TAU_S` its spread
     (5.6); the observer uses the hub's velocity register as a second measurement and its bench error feeds
     `sigmaWheelRel` (5.4); the UNKNOWN path and lift advice are bounded so the true worst loop fits 1.0 ms (14).
@@ -1957,9 +2050,8 @@ speeds balls hit things in a match (about 2 to 5 m/s). The truth sim uses these 
 
 **Equipment.** Phone with 240 fps slow motion on a tripod. A 2 m tape or meter sticks fixed vertically on a wall just
 behind the drop line (black and white marks help). Surfaces: (a) a field tile on a hard floor, (b) a polycarbonate or
-HIPS sheet at least 3 mm thick on the floor (similar to the CELL; the real CELL material is not in the field files:
-the official CAD carries part names and geometry only, `FIELD-OFFICIAL.md` 1 and 3, so it is [VERIFY on a real
-CELL or with the field supplier]), (c) a rigid steel or aluminum plate on the floor. A simple release: hold the ball under a flat
+HIPS sheet at least 3 mm thick on the floor (similar to the CELL; the real CELL material is not in the manual, so it
+is [VERIFY on a real CELL or with the field supplier]), (c) a rigid steel or aluminum plate on the floor. A simple release: hold the ball under a flat
 ruler at the drop height and pull the ruler out sideways (no spin, no push). Good light.
 
 **Steps.**

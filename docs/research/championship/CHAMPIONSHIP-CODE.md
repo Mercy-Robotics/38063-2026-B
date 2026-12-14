@@ -317,7 +317,7 @@ and takes acceleration as a difference of those averages divided by a **fixed** 
   Pinpoint velocity as "fresh". While the robot accelerates at 2 m/s^2, a 30 ms lag is 0.06 m/s of velocity error,
   which over about 0.8 s of drift moves the ball about 5 cm [calc], the same size as the drift-time error in
   section 4.2. The cheap fix: add `VEL_TAU_S` to the latency over which the solver already projects acceleration
-  (`notes-user-frc.md` 4.1), and divide every derivative by the measured `dt` (takeaways S16 and A1).
+  (`SHOT-PHYSICS.md` 9.3 step 2), and divide every derivative by the measured `dt` (takeaways S16 and A1).
 
 ### 3.11 A turret camera with no turret absolute encoder (4414)
 
@@ -531,7 +531,7 @@ Automated scoring is more than aiming. The top robots also stage pieces, choose 
   hood whenever the pose is inside the trench and restores the solver's angle outside it. A separate "nearing the
   trench" flag uses the look-ahead pose, a distance limit, and a check that the velocity points toward the trench
   ([Superstructure.java L202-L221 and L1068-L1071](https://github.com/frc1678/C2026-Public/blob/main/src/main/java/frc/robot/subsystems/superstructure/Superstructure.java))
-  [s1678 4.9: 1.5 m and 0.1 s ahead]. *FTC:* Queen Bee's CAD clearance map (`notes-user-frc.md` 5) should check
+  [s1678 4.9: 1.5 m and 0.1 s ahead]. *FTC:* Queen Bee's CAD clearance map (`ARCHITECTURE.md` 10.5) should check
   the pose about 0.1 s ahead in the direction of travel, so a lift or hood move starts before the robot arrives
   (takeaway O5).
 - **Stage the next piece without being asked (1678, 2910).** 1678 runs its tunnel slowly whenever the hopper sensor
@@ -637,8 +637,8 @@ share one shape [drv 7]:
 short join path straight in. The mechanism's staging starts where the remaining distance equals
 `0.7 v_max t_stage`. Until the ready gate passes, the join path is capped at 0.001 m/s, so the robot waits just
 outside the target, then drives in [s254 5.2]. *FTC:* spin the flywheel and pre-aim the turret by time-to-arrival,
-and hold at a stitch point until ready. Queen Bee already rejects grid AD* on the Control Hub
-(`notes-practice-autos.md` 2.2). **FalconLibrary's path finder** shows a trap: it collision-checks the graph but not
+and hold at a stitch point until ready. Queen Bee already rejects grid AD* on the Control Hub.
+**FalconLibrary's path finder** shows a trap: it collision-checks the graph but not
 the smoothed spline, so the spline can cut a corner the graph avoided [sfal 3.3]. Always check the final curve with
 the real footprint.
 
@@ -877,8 +877,8 @@ practice plan built from that tooling [ANALYSIS, not from a source]:
 
 Each change names the design file and section it affects. Priority A = add in the first code milestone (cheap now,
 expensive later); B = after first calibration or first floor drive; C = only if data asks for it. Every number is
-[TUNE]. Items marked "new" are not in the earlier design notes (`notes-practice-autos.md`,
-`notes-practice-shooting.md`, `notes-user-frc.md`, `LOCALIZATION.md`). Evidence pointers are in brackets.
+[TUNE]. Items marked "new" are not in the earlier design notes or
+`LOCALIZATION.md`. Evidence pointers are in brackets.
 
 ### 9.1 `LOCALIZATION.md`
 
@@ -918,7 +918,7 @@ expensive later); B = after first calibration or first floor drive; C = only if 
 | S13 | Cross-check the shot surface against a 4414-style 6-term polynomial in (range, radial speed) in JUnit, and keep the polynomial as a load-failure fallback. | 8, 20 | B | [s4414 3.1; sfal B6] |
 | S14 | Tilt compensation of turret and hood (4414), only if logged tilt at release is often over 1 deg. | 16, 22 | C | [s4414 3.2] |
 | S15 | 1678-style overrun only if feed cadence ever beats wheel recovery. | 5.4 | C | [sco 4.2] |
-| S16 | Add the velocity filter's lag (`VEL_TAU_S`, 0.03 s) to the delay table and to the latency over which the solver projects acceleration, and log raw beside filtered velocity at every release. (new) | 10.2; `notes-user-frc.md` 4.1 | A | [section 3.10; s1678 5.4] |
+| S16 | Add the velocity filter's lag (`VEL_TAU_S`, 0.03 s) to the delay table and to the latency over which the solver projects acceleration, and log raw beside filtered velocity at every release. (new) | 10.2 | A | [section 3.10; s1678 5.4] |
 
 ### 9.3 `ARCHITECTURE.md`
 
@@ -982,11 +982,11 @@ expensive later); B = after first calibration or first floor drive; C = only if 
 
 | # | Change | File and section | Pri | Evidence |
 |---|---|---|---|---|
-| O1 | Turret PIDF gets `kS tanh(k e)`; the hood Axon gets a lead by its measured lag. | `notes-user-frc.md` 4.3 | B | [sco 2.1] |
+| O1 | Turret PIDF gets `kS tanh(k e)`; the hood Axon gets a lead by its measured lag. | new (not in the design docs yet) | B | [sco 2.1] |
 | O2 | Flywheel auto-tune OpMode (not in competition builds) with 3476's Welch t-test settle detector, writing kS, kV, and kP to the generator's JSON. (new) | `CONFIG-GEN.md` 10 | B | [peers 3.4a] |
-| O3 | INIT checks `PLACED`, `PLAN_STABLE`, and `BATTERY_REST`, plus a Robot Check battery-resistance step that saves to a battery book. | `notes-practice-autos.md` 6.2; `PORT-MAP.md` 11.2 | A / B | [tools 4] |
+| O3 | INIT checks `PLACED`, `PLAN_STABLE`, and `BATTERY_REST`, plus a Robot Check battery-resistance step that saves to a battery book. | `ARCHITECTURE.md` 7.1; `PORT-MAP.md` 11.2 | A / B | [tools 4] |
 | O4 | Post-match review routine (section 7.6) in the drive team booklet. | `PORT-MAP.md` 12 | C | [tools 9.2] |
-| O5 | Clearance clamps check the pose about 0.1 s ahead in the direction of travel, and keep running during a shot, so a lift or hood move starts before the robot arrives (1678's trench duck). (new) | `notes-user-frc.md` 5 | B | [section 4.6; s1678 4.9] |
+| O5 | Clearance clamps check the pose about 0.1 s ahead in the direction of travel, and keep running during a shot, so a lift or hood move starts before the robot arrives (1678's trench duck). (new) | `ARCHITECTURE.md` 10.5 | B | [section 4.6; s1678 4.9] |
 | O6 | Stiffness before gains. Build rule for the CAD review: shimmed gear stacks, and no belt in a position path except one tensioned last stage. Software check only where a sensor sits after the play: Robot Check reverses the turret slowly and times how long the CR servos run before the Through Bore moves, converts that with the speed curve to a dead band, and warns over `TURRET_BACKLASH_DEG` [TUNE]; this sees only the play between the servos and the encoder [VERIFY where the Through Bore sits]. The lift (encoder on the motor) and the hood and shovel (Axon feedback on the servo's own shaft) cannot see their play, so they get a hand step: hold the actuator, rock the output, and note the play. 4414 credits near-zero tuning to stiffness. (new) | `PORT-MAP.md` 11.2; `LOCALIZATION.md` 8.6 | C | [section 4.6; s4414-23 2] |
 
 ### 9.8 What Queen Bee should not copy

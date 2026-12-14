@@ -3,8 +3,8 @@
 Research topic file for the Queen Bee desktop match sim and for Kinetic. Written 2026-12-11. It pulls together the ten
 per-tool files in this folder (`tool-*.md`) and adds a sweep of engines and papers that those files did not cover.
 It does not repeat ball flight aerodynamics or the flywheel launch model; those are in
-`code/docs/design/notes-practice-shooting.md` sections 3 and 4. Kinetic's existing sim is described in
-`code/docs/design/notes-kinetic.md` section 14, and Queen Bee's planned `SimWorld` is in `ARCHITECTURE.md` sections
+`code/docs/design/SHOT-PHYSICS.md` sections 5 and 6. Kinetic's existing sim is described in
+`code/docs/design/KINETIC-PLAN.md` section 20, and Queen Bee's planned `SimWorld` is in `ARCHITECTURE.md` sections
 6.2 and 19.
 
 **Marks.** [Sn] = source number in the list at the end. [calc] = computed here from stated inputs. [ANALYSIS] = my own
@@ -142,8 +142,8 @@ these rules; it relies on Rapier's damping and its 4 solver iterations to stay s
 - **Bounce thresholds and spin caps.** Jolt ignores restitution under 1 m/s [S20]. Unity caps each body's spin with
   `Rigidbody.maxAngularVelocity`. In Unity 2021.3 and later the project-wide Physics Manager setting "Default Max
   Angular Speed" is 50 rad/s [S46], and the current scripting reference also gives 50 [S47]; the 2021.3 scripting-API
-  page still shows the older default of 7 rad/s [S4]. A ball spinning at 12 rad/s (Queen Bee POLLEN,
-  notes-practice-shooting 3.3) is under 50 and is not clipped. A flywheel at 5,000 rpm (about 524 rad/s) is clipped
+  page still shows the older default of 7 rad/s [S4]. A ball spinning at 12 rad/s (Queen Bee POLLEN)
+  is under 50 and is not clipped. A flywheel at 5,000 rpm (about 524 rad/s) is clipped
   under either default unless the cap is raised on that body [calc].
 - **Small light bodies.** MoSim drops fuel-ball solver iterations to 1 and 1 for speed [S2]; small, light pieces near
   heavy robots are where PGS converges worst (mass ratio problem) [S18].
@@ -270,7 +270,7 @@ per-revolution friction ripple only if logs show it [ANALYSIS].
 
 ### 5.4 Queen Bee drive numbers [calc]
 
-Inputs: 17.7 kg robot (proposal mass plan), four 312 rpm 5203 motors, 104 mm GripForce mecanum wheels (notes-qb-data),
+Inputs: 17.7 kg robot (proposal mass plan), four 312 rpm 5203 motors, 104 mm GripForce mecanum wheels,
 12 V, μ unknown, so a range.
 
 - Free speed 1.70 m/s; stall force at the floor 183 N (four wheels); drive time constant m·v_f/F_s = 0.16 s.
@@ -301,7 +301,7 @@ Inputs: 17.7 kg robot (proposal mass plan), four 312 rpm 5203 motors, 104 mm Gri
 |---|---|---|---|
 | Elevator / lift | State-space [position, velocity] with the motor line, carriage mass, drum radius, gravity as a constant; RKDP integration; hard stops clamp position and set velocity 0 [S23][S35] | WPILib `ElevatorSim` | Queen Bee lift: 5203 13.7:1, carriage about 3.4 kg [est], stops at 0 and 150 mm. Add belt stretch only if logs show bounce. |
 | Arm | Same plus gravity α = (3/2)·(−9.8)·cos θ / L (uniform rod) and J = m·L²/3 [S35] | WPILib `SingleJointedArmSim` | For the FLOWER tool and visor: compute J and the CG from CAD instead of the rod formula. |
-| Flywheel | dω/dt = −(G²Kt/(Kv·R·J))·ω + (G·Kt/(R·J))·V [S23]; per-shot energy drain ½mv² + ½Iω² (FRS) or 449's momentum model (notes-practice-shooting 4.1) [S1] | WPILib, FRS, MoSim (fixed 8% dip) | Queen Bee flywheel with J = 3.05e-4 kg·m² [est] behind the 16T:24T belt, G = 1.5 (the same gearing as topic-control.md section 6): exact first-order time constant τ = J·R·Kv/(Kt·G²) ≈ 0.61 s, and 0 → 2454 rpm at 12 V takes about 0.55 s [calc]. topic-control gets 0.59 s from slightly different J and Kt. For comparison, the bare motor (G = 1) gives τ ≈ 1.36 s; the shortcut τ ≈ J·ω_f/T_s (1.33 s) is the no-loss approximation that ignores the free-current term. The J value assumes 1:1 and must be recomputed (topic-control.md section 6). Use the momentum model for the dip, not a fixed percentage. |
+| Flywheel | dω/dt = −(G²Kt/(Kv·R·J))·ω + (G·Kt/(R·J))·V [S23]; per-shot energy drain ½mv² + ½Iω² (FRS) or 449's momentum model (SHOT-PHYSICS 5.2) [S1] | WPILib, FRS, MoSim (fixed 8% dip) | Queen Bee flywheel with J = 3.05e-4 kg·m² [est] behind the 16T:24T belt, G = 1.5 (the same gearing as topic-control.md section 6): exact first-order time constant τ = J·R·Kv/(Kt·G²) ≈ 0.61 s, and 0 → 2454 rpm at 12 V takes about 0.55 s [calc]. topic-control gets 0.59 s from slightly different J and Kt. For comparison, the bare motor (G = 1) gives τ ≈ 1.36 s; the shortcut τ ≈ J·ω_f/T_s (1.33 s) is the no-loss approximation that ignores the free-current term. The J value assumes 1:1 and must be recomputed (topic-control.md section 6). Use the momentum model for the dip, not a fixed percentage. |
 | Turret | Motor or servo line plus inertia, backlash, cable-wrap stops | none in FIRST sims | Model servo speed curve plus backlash (section 4.4). |
 | Hard stop | Clamp position, zero velocity; the motor keeps drawing stall current while it pushes [S35][ANALYSIS] | WPILib | Queen Bee's rules use hard stops only (no switches), so stall current at a stop must show up in the sim's battery and current logs. |
 | Joint-velocity drive | PID → target joint speed in PhysX | MoSim [S2] | Avoid: it ignores torque, gravity, and current. |
@@ -314,8 +314,8 @@ accuracy; gravity and hard stops make them nonlinear, so WPILib switches to adap
 
 ## 7. Game-piece physics
 
-Ball flight (drag, Magnus, spin decay, RK4 at 2 ms) and the dual-wheel launch model are in notes-practice-shooting
-sections 3 and 4. This section adds what simulators do for the rest of a ball's life.
+Ball flight (drag, Magnus, spin decay, RK4 at 2 ms) and the dual-wheel launch model are in SHOT-PHYSICS
+sections 5 and 6. This section adds what simulators do for the rest of a ball's life.
 
 ### 7.1 How the tools model balls
 
@@ -550,7 +550,7 @@ or one constant traction value copied from FRC carpet numbers.
 ## 12. Recommendation (b): Kinetic's dashboard and simulator
 
 Kinetic's desktop sim already has plants for drive, flywheel with ball load, lift, arm, turret, battery, encoders, and a
-motor catalog (notes-kinetic section 14). The Electron app draws and estimates. Suggestions, all generic (any team):
+motor catalog. The Electron app draws and estimates. Suggestions, all generic (any team):
 
 1. **Plant kit (gap G15).** Publish the motor line, battery, and mechanism plants from the Kinetic sim as a small public
    Java package, built from the same kS, kV, kA the Mechanisms page's Measure step already fits. Then a team's own sim
@@ -564,7 +564,7 @@ motor catalog (notes-kinetic section 14). The Electron app draws and estimates. 
 4. **Fidelity knob.** A sim setting for step size and substeps that reports its CPU cost (an xRC and Unity lesson).
 5. **Keep physics out of the renderer.** The app should draw states sent by a Java sim (its own or a team's) and only
    run closed-form estimates itself (travel time, shot arc preview). Two physics implementations in two languages will
-   drift apart; the shot arc in the app already differs from Queen Bee's model (notes-kinetic section 11).
+   drift apart; the shot arc in the app already differs from Queen Bee's model (SHOT-PHYSICS section 2).
 6. **Show the truth and the estimate.** In sim sessions, draw the true pose next to the fused pose, and the true ball
    path next to the robot's predicted path (gap G2), so errors are visible at a glance.
 

@@ -400,7 +400,7 @@ From the binder and posts 62 and 75:
 1. Add three project skills under `.claude/skills/` (or the team's agent tool of choice): **build an auto** (how to
    write a planner task and its goal objects, with a checklist), **read a match log** (where Kinetic logs live,
    field names, what to plot first), **loop-time audit** (count hardware transactions per loop against the budget
-   in `notes-practice-autos.md` section 5).
+   in `ARCHITECTURE.md` 5.4).
 2. Keep **human review** for robot code even if 4414 skipped it once: require a reference test (slow math vs. fast
    math) for every optimized function, like their tilt test.
 3. Keep the code state-machine based with one file per machine and plain names; it helps people and agents.

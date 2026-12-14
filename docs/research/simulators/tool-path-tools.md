@@ -2,8 +2,8 @@
 
 Research for the Queen Bee match simulator and Kinetic. Read on 2026-12-11. Every claim has a source link. Items I
 could not confirm are marked [UNVERIFIED]. Math I derived myself (not from a source) is marked [calc]. This file adds to
-`code/docs/design/notes-kinetic.md` (Kinetic's own A* pathfinder, forward and backward profile, holonomic controller, and
-the Pedro converter, gap G3) and `notes-practice-shooting.md`; it does not repeat them.
+`code/docs/design/KINETIC-PLAN.md` (Kinetic's own A* pathfinder, forward and backward profile, holonomic controller, and
+the Pedro converter, gap G3, section 16) and `SHOT-PHYSICS.md`; it does not repeat them.
 
 Rule used for source code: I read files on github.com and raw.githubusercontent.com only. Nothing was cloned, downloaded,
 or run.
@@ -456,8 +456,8 @@ https://raw.githubusercontent.com/Pedro-Pathing/PedroPathing/main/core/src/main/
 
 ### 9.1 Panels compared with Kinetic (tuning and replay) [ANALYSIS]
 
-Kinetic's features below are from `code/docs/design/notes-kinetic.md` sections 4, 8, 9, and 13; Kinetic already has a
-`KineticPanels` adapter that Queen Bee does not use (notes-kinetic section 6).
+Kinetic's features below are from the earlier Kinetic notes; Kinetic already has a
+`KineticPanels` adapter that Queen Bee does not use.
 
 | Feature | Panels | Kinetic | Note for Kinetic |
 |---|---|---|---|
@@ -481,7 +481,7 @@ Pedro frame, graph call, and live-variable call should be as short as Panels' (g
 | 1 | Sim drivetrain plant that reproduces **coast and brake** behavior (BRAKE-mode linear drag + friction + motor curve + traction + `F = Jᵀτ/r`), calibrated so Pedro's AutoTune run **in the sim** gives the same `ForesightConfig` numbers as on the robot | Pedro 3 model, PathPlanner motor model | Queen Bee sim IO for drive and Pinpoint | Medium. This is the acceptance test for "the sim runs the real Pedro code honestly." |
 | 2 | Speed-dependent acceleration limits from a `DCMotor`-style curve with current limit and `torqueLoss` | PathPlanner | Kinetic `KineticTrajectoryGenerator` (generic option) and Queen Bee planner time estimates | Small to medium. Gap request for Kinetic. |
 | 3 | Pose fusion: copy the structure of Pedro's `FusionLocalizer` (odometry-step prediction, distance-scaled Q, timestamped replay, Joseph form, NaN masking) and **add** a Mahalanobis gate (reject if `yᵀ(P + R)⁻¹y` exceeds a chi-square threshold for the masked axes) plus wall-sensor updates as NaN-masked single-axis measurements | Pedro, WPILib | Queen Bee pose fusion (Pinpoint, IMU, Limelight, wall sensors) | Medium. Or use Pedro's class directly and wrap it with the gate. |
-| 4 | Replan without a jump: start a new path at the time of the robot's closest point and current speed | PathPlanner `PathfindingCommand` | Queen Bee adaptive planner (Mode 1 in notes-kinetic 7.3) | Small |
+| 4 | Replan without a jump: start a new path at the time of the robot's closest point and current speed | PathPlanner `PathfindingCommand` | Queen Bee adaptive planner (Mode 1, ARCHITECTURE 11.2) | Small |
 | 5 | Physics-based teleop limiter: largest fraction `s` toward the driver's command that every wheel can deliver, using live battery voltage | PathPlanner and 254 setpoint generator | Replace or back the fixed 0.328 g and 0.284 g caps with a model plus a tip limit that depends on lift height | Medium |
 | 6 | Constant-acceleration interpolation between samples (`x + v·τ + ½·a·τ²`) | ChoreoLib | Kinetic route playback, sim log viewers | Small |
 | 7 | Telemetry set: current pose, target pose, active path, actual versus commanded speed; one competition switch that stops all of it; path hot reload only while disabled | PathPlanner | Queen Bee's Kinetic publishing and R704 parity tests | Small |
@@ -494,4 +494,4 @@ Pedro frame, graph call, and live-variable call should be as short as Panels' (g
 
 **Open checks [UNVERIFIED]:** Choreo's default sample count per segment; Sleipnir's line search and linear solver; FTC
 Dashboard's default telemetry interval; the exact Pedro 3 heading interpolation API used by the Pedro converter
-(already open in notes-kinetic 7.3); whether MeepMeep 0.1.7 does anything beyond ideal playback.
+(already open); whether MeepMeep 0.1.7 does anything beyond ideal playback.

@@ -1,13 +1,22 @@
 # Queen Bee localization spec (pose estimation)
 
 Status: DESIGN SPEC, 2026-12-11; reconciled 2026-12-12 against the final Kinetic files (pin 7128e3c, tree 7eaa9c5),
-`SOLO-TESTING-SPEC.md`, the official field (`field_official.json`, TU13), and the research takeaways (championship
-L1 to L13, simulators 11.5). No code yet. This file is the detailed spec for section 8 of `ARCHITECTURE.md`
+`SOLO-TESTING-SPEC.md`, the field (game-manual values since 2026-12-14, `data/field.json`; TU13), and the research takeaways (championship
+L1 to L13, simulators 11.5). M0 started on 2026-12-12 (decisions to 2026-12-13: `CHANGES-2026-12-13.md`). This file is the detailed spec for section 8 of `ARCHITECTURE.md`
 ("Localization fusion"). It follows that file. Where this spec needs a change to `ARCHITECTURE.md`, the change is
 listed in section 20.3; the 2026-12-11 fix pass applied all of them (`ARCHITECTURE.md` 25). The 2026-12-12 pass is
 logged in section 20.5, with the `ARCHITECTURE.md` changes it needs; a second 2026-12-12 reconciliation applied them
 (`ARCHITECTURE.md` 25.9) and moved this file to the request ids G38 to G40, `Field/Odometry`, the three-argument Pedro
 adapter, the rail inset from `FieldConfig`, and `FIX_MAX_AGE_S`.
+
+**2026-12-14: auto-spin reliability pass.** The 38063 StarterBot's AUTO sometimes turns in place instead of running
+its route. The research (`research/auto-spin/AUTO-SPIN.md` in the Queen Bee project folder, verified 2026-12-14)
+ranks a Pinpoint gyro zero taken while the robot moved as the most likely cause, then a Pinpoint restart, then failed
+I2C reads used as a pose. None is proven on that robot yet. Queen Bee shares the risk (the same Pinpoint V2, Pedro
+3.0.1, mecanum on printed plates), so this spec now has a start-pose and gyro-zero protocol (new section 6.6), a
+stricter odometry guard (6.2), a two-window heading cross-check that holds the robot instead of letting it spin
+(6.4, 6.6.6), and the tests that reproduce the race (18.1, 18.2). Section 20.6 lists the edits and what is still
+unproven.
 
 **The 2026-12-11 fix pass changed who fuses.** The final `ROADMAP.md` (item 11) says INTEGRATE odometry plus vision
 with `KineticPoseEstimator` and BUILD only the distance-sensor part, and Kinetic asked its beta robot to run the
@@ -56,19 +65,16 @@ request stays open).
 `headingRad`, `sampleNs`). Millimeters appear in this file where they read better; the code uses meters. Inches
 appear only at the Pedro, Kinetic, and ported-route boundaries, through `FieldFrames`.
 
-**Sources.** `ARCHITECTURE.md`; `notes-qb-data.md` (sensor mounts from the CAD); `notes-rules.md` (field numbers);
-`notes-starterbot.md` section 13 (the StarterBot's estimator); `notes-user-frc.md` section 7 (the user's FRC vision
-fusion); `notes-practice-autos.md` section 3 (best practice); `notes-kinetic.md` section 10 (Kinetic's estimator);
-the sensor-cone study `proposal/h/sensor-shroud/SENSOR-SHROUD.md`; the official field measurements
-`proposal/h/field/field_official.json`, `FIELD-OFFICIAL.md`, and `FLOWER-OFFICIAL.md` (Queen Bee project folder,
-local only, never in this repo), with `MANUAL-TU13.md` (TU13 changes no rule); the final Kinetic files `INTEGRATION.md`,
+**Sources.** `ARCHITECTURE.md`; `KINETIC-PLAN.md` 13 (Kinetic's estimator); the sensor-cone study
+`proposal/h/sensor-shroud/SENSOR-SHROUD.md`; the field values in `data/field.json` (Competition Manual TU13, with
+[MEASURE] items in `docs/FIELD-MEASURE.md`) and `MANUAL-TU13.md` (TU13 changes no rule); the final Kinetic files `INTEGRATION.md`,
 `ROADMAP.md`, `BETA-TESTS.md`, and `SOLO-TESTING-SPEC.md`; the research `docs/research/championship/CHAMPIONSHIP-CODE.md`
 (sections 3, 9.1, and 10) and `docs/research/simulators/SIMULATORS.md` (sections 11.5 and 12); and the skeleton's
 `logic/vision`, `logic/field`, and `logic/drive/OdometryCorrection` classes, which this design keeps and adapts.
 
-**Repo.** The repo is private (the user, 2026-12-12) and kept ready to go public (`ARCHITECTURE.md` 0). This file
-holds measured field dimensions only, never the field CAD or a model made from it (`INTEGRATION.md` 7 bars field CAD
-from every repo), and no email address or local user path.
+**Repo.** The repo is public (`Mercy-Robotics/38063-2026-B`, since 2026-12-14; `ARCHITECTURE.md` 0). This file
+holds game-manual field values only (decision 2026-12-14), never the field CAD, a model made from it, or a number
+measured in it (`INTEGRATION.md` 7 bars field CAD from every repo), and no email address or local user path.
 
 ## 1. The short version
 
@@ -93,7 +99,7 @@ from every repo), and no email address or local user path.
 5. **The four wall sensors give 1-axis fixes** along the wall's normal (BUILD, `RangeLayer`): median of 3 to 5, only
    near a wall and within 10 deg of square, gated at +/-30 mm (user decision; no escape by default). The real
    perimeter is clear polycarbonate with aluminum rails, so long and short readings both have named reasons. The
-   useful range is short: about 180 mm from the lens for the front and sides [VERIFY bench W1].
+   useful range is short: `R_CLEAN` starts at 180 mm from the lens for the front and sides [est, VERIFY bench W1].
 6. **Contact re-anchors** (GARDEN corner, LOADING ZONE wall, FLOWER dock stop, start pose) are strong 1-axis or
    2-axis updates in the same `RangeLayer`, confirmed by the drive stalling against the contact.
 7. **Hub IMU** is a heading cross-check (StarterBot rule: switch if Pinpoint and IMU disagree by more than 5 deg plus
@@ -118,7 +124,7 @@ Tags follow `KINETIC-PLAN.md` 0.1. Sources: `INTEGRATION.md` (INT), `ROADMAP.md`
 |---|---|---|---|
 | Fusion of odometry and tag poses | **INTEGRATE** (pinned 7128e3c, from `main`; ships 1.9.0; RM 3 "Drive and localization": Stable, documented; RM 4 item 11) | `KineticPoseEstimator` (PIN): `addOdometry`, `visionTags`, `addVision` with per-axis std devs, `reset`, `mode(SHADOW or APPLY)`, `correctedThisLoop`, `correctionX/Y/Heading`, `lastDecision`, `count`, `maxJumpIn(in, recoverFrames)`, `maxRangeIn`, `fieldBounds`, `send`. No public read of the correction the estimator absorbed in APPLY (INT 1.3, an open library gap), so `QbLocalizer` infers it (4, `EST_FOLD_MISSED`) | `localization/QbLocalizer` drives it; SHADOW, then APPLY after the gate of 12.3 |
 | Turret-aware camera pose and tag solve | BUILD (Kinetic's camera-pose helper is HELD on a lane in no train, RM 3 and INT 3(f); its Limelight part is KB-49, BLOCKED; request G5 and L-R3). A static CAMERA point from `KineticRobot.poi` (RM 4 item 11) cannot follow a turret or a lift | Requested | `CameraChain`, `TagSolver`: their solved robot pose is what goes into `addVision` |
-| HIVE tag map per tilt state | BUILD (game-specific) | Never Kinetic | `game/TagMap`, `game/HiveModel`, from `field_official.json` (8.1) |
+| HIVE tag map per tilt state | BUILD (game-specific) | Never Kinetic | `game/TagMap`, `game/HiveModel`, from `data/field.json` and FieldLab (8.1) |
 | Wall-sensor and contact corrections | BUILD (no range-sensor fusion in any plan: RM 4 item 11; INT 5 lists `addWallRange` and `addHeading` as a GAP with no plan item; request G10 and L-R2) | Not planned. RM 4 item 11 calls walls through `addVision` "uncertain"; that path is a sim experiment (12.4), not the design, because the estimator's OUT_OF_ORDER and JUMP gates are built for camera frames | `RangeLayer` (`WallUpdate`, `ContactAnchors`) applies gated 1-axis corrections to `T` |
 | Pose uncertainty for the shot solver and trust | BUILD (the pinned estimator has no covariance readback, and no plan adds one, RM 3 and RM 4 item 11; its `Fused/stdDevs` topic holds the latest frame's vision std devs and the odometry std devs, not a pose covariance, PIN; request G38, was L-R1) | Not planned | `PoseUncertainty`: a small per-axis variance model (7.2) |
 | Fused pose shown as the fused trace | INTEGRATE (`send()` publishes `Field/Fused` with role `FUSED_POSE` and its frame, plus `Fused/decision`, `correction`, `counts`, `mode`, and `stdDevs`, PIN; INT 4.1; `kinetic/gaps/FusedPoseTopic` is dropped) | `KineticPoseEstimator.send()` | Step 15, practice only |
@@ -143,16 +149,16 @@ Tags follow `KINETIC-PLAN.md` 0.1. Sources: `INTEGRATION.md` (INT), `ROADMAP.md`
 
 Localization works in the **team field frame in meters**: origin at the inside corner of the red ALLIANCE wall and
 the audience wall, on the tile top; +x toward the blue wall; +y away from the audience; +z up; heading 0 = +x,
-counter-clockwise positive (`notes-rules.md` section 0). This has the same origin and axes as Kinetic's `pedro` frame
+counter-clockwise positive. This has the same origin and axes as Kinetic's `pedro` frame
 (origin at the red-wall and audience corner, `INTEGRATION.md` 4.1), in meters; `FieldFrames`' known-answer tests hold
 it. Blue-side elements are the half-turn image
-`(L - x, L - y, h + pi)`. The official field CAD uses the same axes with the origin at the field center:
-team = CAD + (1.79512, 1.79512) m (`FIELD-OFFICIAL.md` 2).
+`(L - x, L - y, h + pi)`. A field-center frame (local printouts only) uses the same axes with the origin at the field
+center: team = center + (S/2, S/2).
 
 **The estimator's frame.** `KineticPoseEstimator` runs in Kinetic's `ftc` frame (`frame("ftc")`,
 `visionFrame("ftc")`), inches, origin at the field center, +x toward the audience wall, +y from the red wall toward
 blue (`INTEGRATION.md` 4.1; `KineticFrames`, PIN). `FieldFrames` converts both ways with the one field size
-`S = 141.348 in` (`ARCHITECTURE.md` 12):
+`S` = `field.size` in inches (144 in nominal, Competition Manual TU13 9.2; [MEASURE]; `ARCHITECTURE.md` 12):
 
 ```
 team (m) -> ftc (in):   x_ftc = S/2 - y / 0.0254,   y_ftc = x / 0.0254 - S/2,   h_ftc = h + pi/2
@@ -161,34 +167,29 @@ ftc (in) -> team (m):   x = 0.0254 (y_ftc + S/2),   y = 0.0254 (S/2 - x_ftc),   
 
 Both the odometry and the vision pose are passed in `ftc`, so the estimator never converts frames itself. Its
 `fieldBounds` half-width also sets the field size it would use for a conversion (`2 x halfWidthIn`, PIN), so it is
-set to `S/2` = 70.674 in, never 72 (one field size; `ARCHITECTURE.md` 12, Kinetic risk R2). `INTEGRATION.md` 4 writes
+set to `S/2`, never a literal 72 (one field size; `ARCHITECTURE.md` 12, Kinetic risk R2). `INTEGRATION.md` 4 writes
 the conversion with 72 in (the nominal 144 in field); the pinned `KineticFrames.toPedro("ftc", S, ...)` uses S/2, and
 the app converts the estimator's `ftc`-frame `Field/Fused` with the project's `fieldSizeIn`, which Queen Bee's project
-sets to 141.348 (`ProjectSyncTest`), so `Field/Fused` and the `pedro` traces line up. Its bounds check runs in
-the `ftc` frame (`|x| > halfWidthIn + marginIn` is OUT_OF_FIELD, PIN), so `fieldBounds(70.674, 70.674, 2)` matches the
-glass faces with a 2 in margin.
+sets to S (`ProjectSyncTest`), so `Field/Fused` and the `pedro` traces line up. Its bounds check runs in
+the `ftc` frame (`|x| > halfWidthIn + marginIn` is OUT_OF_FIELD, PIN), so `fieldBounds(S/2, S/2, 2)` matches the
+wall faces with a 2 in margin.
 
-### 3.2 Field numbers localization uses (measured dimensions only)
+### 3.2 Field numbers localization uses (game-manual values and [MEASURE] defaults)
 
 | Item | Value | Source |
 |---|---|---|
-| Field size `L` (glass face to glass face) | 3.59024 m (141.348 in) | `FIELD-OFFICIAL.md` 3 (glass at +/-1795.12 mm, symmetric to 0.001 mm); `notes-rules.md` 4.1 |
-| Contact plane (aluminum rail inner face) | 2.26 mm inside the glass face on every wall (one value, read from `FieldConfig`, `CONFIG-GEN.md` 4.7) | `FIELD-OFFICIAL.md` 3 (rail 1792.86 mm vs glass 1795.12 mm from the center) |
-| Clear panel ("side glass", polycarbonate) | z 2.3 to 278.5 mm | `FIELD-OFFICIAL.md` 3 |
-| Top rail (opaque aluminum) | z 266.0 to 295.8 mm | `FIELD-OFFICIAL.md` 3 |
-| Wall top | **295.757 mm** (11.644 in), the top rail's top | `FIELD-OFFICIAL.md` 3. The old conflict is resolved: the 290.5 mm (11.437 in) in `notes-rules.md` is the FLOWER bracket's outer lip, not the wall (`FIELD-OFFICIAL.md` 7 item 2), and the sensor-cone study's 312 mm was an assumption. The CAD is the official field (manual 9.1). The quick-release pin rings on the red wall (field y about 527 and 661 mm) reach z 322.75 mm. [MEASURE a real perimeter panel in bench test W1, FL-LOC-6: real fields may differ from the CAD; this sets the clean range, 9.1] |
-| AprilTags | Only on the 4 HIVE CELL bottoms: 36h11, 82.55 mm (3.25 in), 4 per CELL; **red rear 30 to 33, red audience 34 to 37, blue audience 38 to 41, blue rear 42 to 45**; no perimeter tags. The full map per tilt state is in 8.1. The order inside each 4-tag plate is not in any source [VERIFY FL-LOC-5 and KB-38] | TU13 AprilTags section; `field_official.json` `ids_tu13` per plate (`am-5888-red2` rear 30 to 33, `red1` audience 34 to 37, `blue1` audience 38 to 41, `blue2` rear 42 to 45); the plates are blank 431.8 x 126.6 mm sheets in the CAD, so ids are not in the geometry (`FIELD-OFFICIAL.md` 3 and 6) |
-| HIVE pivot | Axis parallel to x at y 1.79512 m (field y 0), z **1.116322 m** (43.950 in); red HIVE center x **1.47146 m** (field -323.66 mm), blue **2.11916 m** (field +324.04 mm). Blue is not the exact half-turn of red (0.4 mm), so `TagMap` uses each HIVE's own numbers | `field_official.json` `pivot_axis` |
-| Tilt states | Each HIVE tips +/-30 deg about its pivot (the CELL bottom skins are at 30 deg in the CAD). At level both tag plates would face straight down; in a tilt state both plates of a HIVE face 60 deg below horizontal toward the raised CELL's side. Start state in the CAD: red audience CELL raised, red rear lowered; blue rear raised, blue audience lowered. Whether a real match starts that way is still open: `FIELD-OFFICIAL.md` 8 leaves it to the TU13 setup figure, and `MANUAL-TU13.md` does not cover it [VERIFY against the TU13 setup figure]. The robot does not depend on it: the INIT frames' tilt-state fit (8.7) tells `HiveModel` the real state before START | `field_official.json` (`state_in_cad`, `bottom_skin_tilt_deg_about_x`, `visible_normal`) [calc from the plate centers: both CELLs sit 358.3 mm from the pivot, 6.1 deg below its plane at level] |
-| Raised (UP) CELL plate center | z 1.261487 m, 0.327540 m out from the pivot plane on the CELL's own side; tag centers 6.1 mm farther along the plate, away from the pivot plane: **z 1.26454 m, 0.33282 m out** | Plate: `field_official.json`. The 6.1 mm offset: team `TagMap` [MEASURE FL-LOC-5]. The earlier team row (1.26469, 0.33284) agrees within 0.2 mm |
-| Lowered (DOWN) CELL plate center | z 0.905247 m, 0.289486 m out; tag centers **z 0.90220 m, 0.29477 m out** | Same (earlier team row 0.90226, 0.29492) |
-| Tag plate x center | red 1.47148 m (field -323.638 mm), blue 2.11918 m (field +324.062 mm) | `field_official.json` |
-| Tag centers along the plate | -165.1, -69.85, +69.85, +165.1 mm in ID order (toward +x on audience CELLs, -x on rear CELLs) | `TagMap` (team); the CAD plates are blank [VERIFY order and spacing, FL-LOC-5] |
-| Tag plate tilt | Plate 30 deg from horizontal; the tag faces down at 60 deg below horizontal. UP-CELL tags face away from the pivot plane (toward the side the robot shoots from); DOWN-CELL tags face toward it | `field_official.json` (visible normal red (0, -0.5, -0.866), blue (0, +0.5, -0.866) in the CAD start state) |
-| FLOWER axes (team inches) | red wall (2.634, 47.281), rear (47.281, 138.714), blue wall (138.714, 94.067), audience (94.066, 2.634); each axis 66.904 mm from the glass face | `FIELD-OFFICIAL.md` 3 (the four FLOWERs are congruent to 0.000 mm) |
-| FLOWER footprint at the wall | base plate 123.7 mm (4.871 in) deep x 151.1 mm (5.95 in) along the wall (+/-75.6 mm), its field edge 127.9 mm from the glass (60.95 mm from the axis; 60.65 at knuckle height); wall bracket +/-84.7 mm along the wall (6.67 in), reaching 42.4 mm into the field at z 290.5 to 300.7; pipes up to about 142 mm from the glass, z 108 to 540 | `FLOWER-OFFICIAL.md` 1 and 2; `FIELD-OFFICIAL.md` 4 |
-| GARDENs | red: x 0.573 to 23.265 in along the audience wall (a 2 in tape strip); blue: the half-turn image on the rear wall | `FIELD-OFFICIAL.md` 3 |
-| LOADING ZONEs | red: x 0.573 to 11.573 in, y 94.581 to 117.273 in (tape outer edges, 0.573 in from the glass); blue: the half-turn image | `FIELD-OFFICIAL.md` 3 |
+| Field size `L` (wall inside face to inside face) | `field.size`: 3.6576 m (144 in) default [MEASURE] | Competition Manual TU13 9.2 (approximately 144 in; 9.1: +/- 1 in) |
+| Contact plane (bottom rail face) | `field.railInset` inside the wall face on every wall (one value, read from `FieldConfig`, `CONFIG-GEN.md` 4.7); 0 until measured [MEASURE] | 9.2 gives one wall plane; no rail value |
+| Wall panel and wall top | `field.wallTop` 304.8 mm (12 in), a round planning value, not a manual number; the clear panel must cover the wall-sensor lens heights (z 256 and 153.5 mm) [MEASURE in FL-04 and bench test W1, FL-LOC-6: this sets the clean range, 9.1] | No manual value (`docs/FIELD-MEASURE.md`) |
+| AprilTags | Only on the 4 HIVE CELL bottoms: 36h11, 82.55 mm (3.25 in), 4 per CELL; **red rear 30 to 33, red audience 34 to 37, blue audience 38 to 41, blue rear 42 to 45**; no perimeter tags. The map per tilt state is in 8.1. The order inside each group of four is not in any source [VERIFY FL-LOC-5 and KB-38] | Competition Manual TU13 9.9 (`tag.idFirst`) |
+| HIVE pivot | Axis parallel to x at y = S/2, z **1.11633 m** (43.95 in); red HIVE center x **1.514729 m**, blue **2.142871 m** (S/2 -/+ 49.46/4 in: the 49.46 in frame centered on the field, each HIVE centered in its half) [MEASURE `hive.redCenterX`, `hive.blueCenterX`] | Competition Manual TU13 9.6 |
+| Tilt states | Each HIVE rests in one of two tilt states about its pivot; in a tilt state the tags of both CELLs face down, toward the raised CELL's side. The tilt angle and the tag faces' direction are not in the manual [MEASURE with FieldLab, FL-LOC-5]. Whether a real match starts with the audience or the rear CELL raised is [VERIFY against the TU13 setup figure]. The robot does not depend on it: the INIT frames' tilt-state fit (8.7) tells `HiveModel` the real state before START | Competition Manual TU13 9.6 and 9.9 |
+| UP and DOWN tag rows | Out from the pivot plane on the CELL's own side and height of each row's tag centers: UP `hive.tagRowUp` (0.39116 m, z 1.237615 m), DOWN `hive.tagRowDown` (0.39116 m, z 0.946785 m) [MEASURE with FieldLab] | Derived: out = `hive.aimOut` (18.8/2 + 12/2 in, 9.6); z midway between the pivot (43.95 in, 9.6) and the up CELL lip (53.5 in, FAC 1.13), and between the lowest point (30.6 in, TU01) and the pivot |
+| Tag centers along the sticker | -190.5, -63.5, +63.5, +190.5 mm in ID order (toward +x on audience CELLs, -x on rear CELLs) [MEASURE, `tag.offsetAlong`] | Derived: the 20 in CELL width in four equal slots (9.6, 9.9) [VERIFY order and spacing, FL-LOC-5] |
+| FLOWER axes (team inches) | red wall (2.0, 48.0), rear (48.0, 142.0), blue wall (142.0, 96.0), audience (96.0, 2.0) at the defaults; each axis `flower.axisFromWall` (2 in) from the wall face [MEASURE] | Derived from 9.2 and 9.7 (`flower.redWallAxis`, `flower.audienceAxis`; the blue pair by the half turn) |
+| FLOWER footprint at the wall | Base plate and wall bracket: no manual size [MEASURE on a real FLOWER]. The wall sensors skip `flower.bracketAlongWall` (8 in default: the 4 in opening plus 2 in each side, 9.7 and twice the 9.1 tolerance) about each axis | `docs/FIELD-MEASURE.md` |
+| GARDENs | red: x 0 to 23 in along the audience wall, a 2 in tape strip (`zone.gardenRed`) [MEASURE]; blue: the half-turn image on the rear wall | Competition Manual TU13 9.3; FAC 3.5 to 3.8 |
+| LOADING ZONEs | red: x 0 to 11 in, y 96.5 to 119.5 in (`zone.loadingRed`, the 23 in zone centered on TILE A5) [MEASURE]; blue: the half-turn image | Competition Manual TU13 9.3; FAC 3.4; EFG 8.3 |
 
 `emit.py` writes these into `generated/QbConfig.Field` and `game/FieldGeometry` from the committed JSON. No field CAD
 file is read by any committed tool.
@@ -314,8 +315,10 @@ reflection once per class, allocates nothing when nothing changed, and does noth
 ```mermaid
 stateDiagram-v2
   [*] --> Waiting: OpMode INIT
-  Waiting --> Calibrating: INIT confirm (the same 1 s hold that confirms the turret zero); robot still
+  Waiting --> Calibrating: INIT confirm (the same 1 s hold that confirms the turret zero), then pods and hub IMU still for 1 s (6.6.1)
   Calibrating --> Seeded: Pinpoint reset done and READY; start pose from AutoSelector seeds the offset
+  Seeded --> Calibrating: robot moved, or the drift check failed (re-zero once still, 6.6.1)
+  Seeded --> Refused: 3 zeros in a row all drift (GYRO_REFUSED; AUTO does not arm)
   Seeded --> Seeded: INIT tag check may refine the seed (8.10)
   Seeded --> Running: START
   Running --> Running: predict and updates every loop
@@ -325,13 +328,18 @@ stateDiagram-v2
   Lost --> Running: first lock (3 agreeing tag frames) or a contact anchor
 ```
 
-- **Reset once, never write.** The Pinpoint is reset (`resetPosAndIMU`, which also calibrates its gyro) at the INIT
-  confirm, when the robot has been placed and is still, not at the INIT press, when someone may still be carrying it
-  [VERIFY the reset time, about 0.25 s, and that it needs stillness]. Nothing writes the Pinpoint pose after that.
-  The start pose lives in the offset `T`. (Change from "set once at PLAY", section 20.3 item 3: no device write at
-  the moment the match starts, and the AUTO to TeleOp hand-off needs no write.)
-- **AUTO arms only when** the Pinpoint is READY, its rate is inside the band, and the seed exists
-  (`AutoSelector` refuses otherwise, `ARCHITECTURE.md` 11.1).
+- **Reset once, never write.** The Pinpoint is reset (`resetPosAndIMU`, which also calibrates its gyro) after the
+  INIT confirm, when the robot has been placed and is still, not at the INIT press, when someone may still be
+  carrying it. The reset time (about 0.25 s) and the need for stillness are confirmed by the driver's own warning
+  and the goBILDA guide (`AUTO-SPIN.md` 8.1, 2026-12-14). Changed 2026-12-14: the reset no longer fires on the
+  confirm itself but on the first second after it in which both pods and the hub IMU are still (`GyroGuard`, 6.6.1),
+  and later gyro re-zeros before START use `recalibrateIMU` only, so the position is still written exactly once.
+  Nothing writes the Pinpoint pose after that. The start pose lives in the offset `T`. (Change from "set once at
+  PLAY", section 20.3 item 3: no device write at the moment the match starts, and the AUTO to TeleOp hand-off needs
+  no write.)
+- **AUTO arms only when** the Pinpoint is READY, its rate is inside the band, the seed exists, and `GyroGuard` says
+  OK (a zero taken while still and a measured drift under `GYRO_DRIFT_MAX_DPS`, 6.6.1) (`AutoSelector` refuses
+  otherwise, `ARCHITECTURE.md` 11.1).
 - **TeleOp INIT:** if `Handoff` is fresh (under 30 s) and the Pinpoint pose read now is within 25 mm and 1 deg of the
   last AUTO odometry pose, TeleOp keeps the offset and covariance, inflated by (10 mm)^2 and (0.3 deg)^2. If the
   hand-off is fresh but the Pinpoint was reset (app restart), TeleOp re-seeds from the hand-off's fused pose with
@@ -340,7 +348,9 @@ stateDiagram-v2
 ### 6.2 Each loop
 
 1. `OdomHistory.push(sampleNs, x, y, heading)` and `MechanismHistory.push(...)`.
-2. Health:
+2. Health (the reading first passes `OdometryGuard`, 6.6.3: a NaN, infinite, or exactly (0, 0, 0) value, a
+   `FAULT_BAD_READ`, or a jump the robot cannot make is refused before anything below sees it, and counts as not
+   READY):
    - `status != READY` for one loop: skip the predict, hold the pose, grow the uncertainty by the last speed times the
      gap, and count `ODOM_NOT_READY`. **Frozen values** (the same x, y, heading, and device counter for 5 loops while
      the drive is commanded) count as not READY, as in `ARCHITECTURE.md` 7.1. This is match fault handling; it is not
@@ -357,11 +367,18 @@ stateDiagram-v2
      tag lock (8.10) or contact anchor. Paths resume only at LOCKED or COASTING. Tests: runtime loss of 0.3 s (no
      LOST, coast), 1 s, and 5 s (LOST, then return and re-seed) in `PinpointLossTest` (18.1) and the fault matrix
      (`TEST-PLAN.md` 6.7).
-   - `deviceHz` outside 900 to 2000 Hz [S16 in `notes-practice-autos.md`]: alert `PINPOINT_RATE`, process noise x4.
+   - `deviceHz` outside 900 to 2000 Hz: alert `PINPOINT_RATE`, process noise x4.
    - **Reset jump** (`ODOM_RESET`): the odometry pose moves more than `1.5 x 1.7 m/s x dt + 50 mm` in one loop, or
      falls to exactly (0, 0, 0) from elsewhere (a Pinpoint brownout). The offset absorbs the jump so the fused pose
      stays where it was; covariance += diag((50 mm)^2, (50 mm)^2, (3 deg)^2); alert. The robot never acts on a
-     reset odometry pose (the same rule as the turret and Expansion Hub encoders).
+     reset odometry pose (the same rule as the turret and Expansion Hub encoders). **Changed 2026-12-14:** a jump is
+     a reset only once it is confirmed: 3 READY readings in a row that agree with each other (within the motion
+     limit) at the new pose. A single (0, 0, 0) is a failed read, not a reset: on Pinpoint firmware 3 or newer
+     with the driver's default check, a failed REV I2C read (all zero bytes) is saved as pose (0, 0, 0) with status
+     NOT_READY (`AUTO-SPIN.md` C3, `GoBildaPinpointDriver.java:368-428`, `:560-585`), and absorbing it into `T`
+     would move the fused pose twice (once on the bad read, once on the next good one). With CRC on (6.6.2) such a
+     read shows as `FAULT_BAD_READ` instead. A confirmed reset also marks the Pinpoint heading SUSPECT (6.6.7),
+     because its power-up gyro zero may have been taken while the robot moved.
    - **Bump** (`BUMP`): the Pinpoint velocity changes faster than 8 m/s^2 [est] (2.5 times the 0.328 g cap) or the
      turn rate faster than 30 rad/s^2 [est] between loops. Changed 2026-12-12 [A] (championship L3 and 9.8): a bump
      no longer adds a fixed covariance. It starts the IMU burst (6.5), and the uncertainty grows only while the burst
@@ -386,10 +403,25 @@ stateDiagram-v2
 
 ### 6.4 IMU heading cross-check (`HeadingCheck`)
 
-The StarterBot rule, ported:
-- Each fresh IMU sample (every 25th loop, about 2 Hz), compare the heading change over the last 2 s from the
-  Pinpoint and from the IMU. If they differ by more than `5 deg + 3% x |IMU turn|` on two checks in a row, switch the
-  heading source to the IMU for the rest of the OpMode (no switching back, so it cannot flap).
+The StarterBot rule, ported, with two changes from the auto-spin research (2026-12-14, `AUTO-SPIN.md` 6.1):
+- **Window check (fast faults).** Each fresh IMU sample (every 25th loop, about 2 Hz; every 5th loop, about 10 Hz,
+  while AUTO runs, 6.6.6), compare the heading change over the last 2 s from the Pinpoint and from the IMU. If they
+  differ by more than `5 deg + 3% x |IMU turn|` on two checks in a row, the check trips.
+- **Seed check (slow drift, new).** Also compare the heading change since the seed (the INIT confirm zero, or the
+  last re-seed) from both sources. More than `HEADING_SEED_TRIP_DEG` (10 deg [est, TUNE]) for 3 checks in a row
+  trips too. A bad gyro zero of 2 deg/s gives only 4 deg in a 2 s window, under the window limit forever, but
+  60 deg over a 30 s AUTO; only the seed check sees it. (Patch 04's rule, `AUTO-SPIN.md` 4.1.)
+- **The IMU must be healthy before it is believed (new).** The BHI260AP can freeze or reset after a static shock
+  (`AUTO-SPIN.md` 6.1; Control Hub OS 1.1.4 only reduces it). An IMU sample is refused, and the cross-check is off
+  until the IMU recovers, when: the yaw is bit-identical for 10 samples while the Pinpoint turns more than 5 deg; the
+  quaternion is the identity (the SDK's "identity quaternion" fallback); the yaw is exactly 0 after being elsewhere;
+  or it jumps more than the robot's top turn rate allows between samples. Each refusal is logged
+  (`IMU_FROZEN`, `IMU_IDENTITY`, `IMU_ZERO`, `IMU_JUMP`) and the IMU is re-initialized once every 2 s in the paced
+  slot (6.6.7). An unhealthy IMU never trips the check and is never followed.
+- **What a trip does.** In TeleOp, as before: switch the heading source to the IMU for the rest of the OpMode (no
+  switching back, so it cannot flap). In AUTO, changed: `HEADING_DISAGREE` stops every path with zero drive power
+  and holds (6.6.6, README decision R-SPIN-1, default "hold"), because a spin that becomes a stop costs one AUTO,
+  and following an IMU that may itself be the faulty source can cost a foul.
 - In IMU mode: the IMU slot runs every 5th loop (about 10 Hz; about 0.16 more transactions per loop) and every fresh
   IMU sample is a heading-only update `z = yaw_imu + c_imu` with sigma 0.5 deg [est], where `c_imu` is the IMU-to-field
   offset saved at the last agreeing check. Heading process noise x4. Alert `HEADING_SOURCE_IMU`. The driver's
@@ -424,6 +456,194 @@ noise and pauses tag frames; it never scales the odometry steps (6328's swerve f
 
 The burst window is short on purpose: one tilt event lasts a few tenths of a second, and the routine 2 Hz sample is
 too slow to catch it (`CHAMPIONSHIP-CODE.md` 3.7).
+
+### 6.6 Start pose, gyro zero, and odometry guard (auto-spin research, 2026-12-14) [A]
+
+Source: `research/auto-spin/AUTO-SPIN.md` (Queen Bee project folder; sections 3, 4.1, 6.1, and 8), verified
+2026-12-14. Every rule below answers one of its ranked causes: **C1** a Pinpoint gyro zero taken while the robot
+moved (the zero takes about 0.25 s and bakes the turn rate of that moment into the gyro bias; the heading then drifts
+for the whole match while the device still says READY, and Pedro turns the real robot to cancel a drift that is not
+real), **C2** a Pinpoint restart (static, a power blip, or a loose cable: its settings are lost and it zeroes again,
+maybe while handled), **C3** failed or corrupted I2C reads used as a pose, and **C5** a NaN drive power that keeps the
+last turn. None is proven on the 38063 robot (`AUTO-SPIN.md` 8.3), so every rule logs enough to prove or clear its
+cause (6.6.8).
+
+Today's Queen Bee skeleton is weaker than the StarterBot here (`AUTO-SPIN.md` 6): the Pinpoint is configured once
+(`queenbee/subsystems/DriveSubsystem.java:51-57`), its status is never read (`:71-83`), `setPose` writes and assumes
+(`:89-96`), the AUTO loop decides before it reads the sensors (`queenbee/opmodes/auto/QueenBeeAuto.java:100-108`),
+and nothing zeroes the Pinpoint gyro, so its only zero is the power-up one, taken however the robot was handled when
+it was switched on. The M0 to M3 code replaces all of that with the classes below; the skeleton is not edited before
+then.
+
+#### 6.6.1 `GyroGuard`: the zero is taken only when the robot is still (C1)
+
+Plain Java, unit-tested, the same rules as the StarterBot patch 01 (`AUTO-SPIN.md` 4.1) plus the hub IMU as a second
+stillness witness:
+
+| Rule | Value [est, TUNE] |
+|---|---|
+| **Still** | Both pods move at most `GYRO_STILL_TICKS` (8 ticks) in a 1 s window **and** the hub IMU yaw rate stays under `GYRO_STILL_IMU_DPS` (0.5 deg/s) over the same window, read every INIT loop (INIT has no loop budget to protect). The IMU leg is new: the pods do not turn when the robot is carried in the air, so the pods alone call a carried robot "still" (`AUTO-SPIN.md` 4.1 behavior changes). With no healthy IMU, the pods alone decide and the INIT line says so |
+| **First zero** | Armed by the INIT confirm (right stick 1 s hold, `PORT-MAP.md` 6.4); fires on the first still second after it: `resetPosAndIMU()` (the one position write, F2), then `T` is seeded from the start spot once the Pinpoint is READY again |
+| **Drift check** | Over each later still second, the Pinpoint heading change must be under `GYRO_DRIFT_MAX_DPS` (0.3 deg/s), and with a healthy IMU within 0.3 deg/s of the IMU's own change |
+| **Re-zero** | After a failed drift check, or after any movement (not still) followed by a new still second: `recalibrateIMU()` (gyro only), then `T` is rebuilt so the fused pose equals the pose just before the re-zero (the robot did not move: the stillness rule says so), the same absorb as a reset jump (6.2). [VERIFY on a hub whether `recalibrateIMU` keeps the heading or sets it to 0; the absorb works either way] |
+| **Refuse** | 3 zeros in a row that all fail the drift check: `GYRO_REFUSED`, the AUTO does not arm, and the Driver Station shows `Gyro: DRIFTING 0.9 deg/s, REFUSED: hands off, then hold RS 1 s`. A new INIT confirm starts over |
+| **Never moving** | If the robot is never still, no zero is taken and the AUTO does not arm (`Gyro: waiting for still`). This differs from patch 01, which then behaves as today; Queen Bee has no "today" to fall back to, and README decision A9 (no Pinpoint, no motion) sets the same spirit |
+| **Moved after the seed** | Pods moved more than 3 in or 5 deg since the seed: the line `Robot moved after INIT confirm: re-place, hands off, hold RS 1 s` and `PLACED` fails (`ARCHITECTURE.md` 7.1) until a new confirm; the gyro still re-zeros once still |
+| **Calibrating** | While a zero runs (status CALIBRATING, about 0.25 s), the line shows `Gyro: zeroing`; START waits for it (6.6.4) |
+| **Only in INIT** | After START, `GyroGuard` zeros nothing, except the recovery of 6.6.7 (a SUSPECT heading, with the robot stopped and still) |
+
+INIT lines (always one of): `Gyro: OK, drift 0.02 deg/s`, `Gyro: waiting for still (pods 31 ticks/s, IMU 4.2 deg/s)`,
+`Gyro: zeroing`, `Gyro: DRIFTING 0.9 deg/s, zero 2 of 3`, `Gyro: DRIFTING ... REFUSED`, and `Gyro: no IMU, pods only`.
+The light (`PORT-MAP.md` 6.7) shows row 15, the alliance color ("Ready"), only when `GyroGuard` is OK; until then it
+shows row 14, orange solid ("field position unknown").
+
+**Pedro never zeroes the gyro.** Queen Bee's Pedro reads `PedroLocalizerShim` (11.3, `ARCHITECTURE.md` 6.4), not
+Pedro's own `PinpointLocalizer`, whose constructor path zeroes the gyro with a 500 ms sleep (default reset mode
+`RECALIBRATE_IMU`, `AUTO-SPIN.md` C1: `PinpointLocalizer.java:95-107`, `PinpointConfig.java:25`). If the M1 spike's
+fallback ever builds Pedro's `PinpointLocalizer`, its config sets the reset mode to none [VERIFY the 3.0.1 field name].
+`NoStrayGyroZeroTest` (18.1) holds it: `recalibrateIMU`, `resetPosAndIMU`, and `new PinpointLocalizer` appear only in
+`io/hardware/OdometryIOHardware`, called only through `GyroGuard`.
+
+#### 6.6.2 `PinpointSetup`: write, read back, CRC, and a restart watch (C2, C3)
+
+- At INIT, write the pod offsets, the resolution (`goBILDA_4_BAR_POD`), the directions, and the yaw scalar (6.4), then
+  read the offsets back (`getXOffset`, `getYOffset`); a mismatch is read a second time before it counts (a failed
+  read returns 0), then everything is written again, at most 3 tries, then `PINPOINT_CONFIG_FAILED` (WARNING; arming
+  refused, because a lost strafe direction or offset slides the robot sideways).
+- Read `getDeviceVersion()` once; when it is 3 or more, turn on the CRC check (`setErrorDetectionType(CRC)`; firmware
+  1 and 2 throw on it, `GoBildaPinpointDriver.java:617-619`). A failed CRC keeps the last pose and sets
+  `FAULT_BAD_READ`, so a dead link stays visible (`:470-478`, `:563-567`); the CRC8 of an all-zero read is 0x3A, not
+  0x00, so the check catches it (`AUTO-SPIN.md` C3, computed). The INIT screen and the log show `Pinpoint fw N, CRC on`.
+  Queen Bee's unit is a Pinpoint V2 (3110-0002-0002, `config/HardwareNames.java:83-84`); its firmware is read, not
+  assumed [VERIFY on the owned unit; whether the firmware appends the CRC byte as the driver expects was never tested
+  on hardware, `AUTO-SPIN.md` 8.3].
+- **Restart watch, INIT and runtime:** a READY to NOT_READY or CALIBRATING change that `GyroGuard` did not ask for
+  only schedules a settings read-back (it may be one failed read, `AUTO-SPIN.md` 8.2); offsets read back wrong twice
+  = `PINPOINT_RESTARTED`: write the settings again, and in INIT, re-zero once still (6.6.1); at runtime, 6.6.7.
+- The settings are never written in a match loop except after `PINPOINT_RESTARTED`, through `SlowWriteQueue`
+  (`ARCHITECTURE.md` 5.6), one setting per loop.
+
+#### 6.6.3 `OdometryGuard`: device status and NaN guards (C3, C5)
+
+Plain Java (`PoseGuard` in the research), in `QbLocalizer` step 5a, before history, health, or the estimator see the
+reading, and therefore before `PedroLocalizerShim` hands anything to Pedro:
+
+| Check | Refused as (a `RejectReason`, logged with the raw reading) |
+|---|---|
+| status is not READY | `ODOM_NOT_READY` (as before) |
+| status is `FAULT_BAD_READ` (CRC) | `ODOM_BAD_READ` |
+| any of x, y, heading, or the velocities NaN or infinite | `ODOM_NAN` |
+| exactly (0, 0, 0) while the last good pose was elsewhere | `ODOM_ZERO` (a reset only once 6.2 confirms it) |
+| moved farther than `1.5 x top speed x dt + 50 mm`, or turned faster than `ODOM_MAX_TURN_DPS` (540 deg/s [est; MEASURE the robot's top turn rate]) since the last good reading | `ODOM_JUMP` (a reset only once 6.2 confirms it) |
+| a heading change with no pod motion over 1 s while still (the Pinpoint integrates its own gyro: a real turn moves both pods on a mecanum chassis) | `ODOM_GYRO_ONLY_TURN`, logged only [B]; it is evidence for C1, not a refusal |
+
+- A refused reading holds the last good pose (the coast of 6.2); Pedro sees the held pose, never the refused one.
+- **Fault counting, two rules:** 5 refusals in a row, or `ODOM_FAULT_WINDOW` (6 of the last 20 loops [est, TUNE]),
+  stops the current path with zero power, `ODOM_UNRELIABLE`. The window rule is new (StarterBot patch 02): a link that
+  fails every 2nd or 3rd read never makes 5 in a row but gives jerky turns. Over 0.5 s of refusals is still
+  `PINPOINT_LOST` (6.2). FieldLab and practice logs set the window [MEASURE the real fault rate: the research warns
+  6 of 20 could stop a noisy robot that otherwise works].
+- **Drive output NaN guard:** `DriveOutputs` (written by `PedroDrivetrainShim` and every assist) turns a NaN or
+  infinite power into 0 and logs `DRIVE_NAN` once per OpMode with the source. Pedro's `CachedMotor` skips a NaN, so
+  without this a "stop" can become "keep the last turn" (`AUTO-SPIN.md` C5: `CachedMotor.java:22`, `Mecanum.java:49-65`).
+
+#### 6.6.4 START: read first, re-assert the pose, then move (C1, C2, C4)
+
+The skeleton writes the start pose at START and starts the route in the same pass (`QueenBeeAuto.java:88-108`). The
+new order, in `AutoProgram.start` and the first loops (`ARCHITECTURE.md` 5.1 keeps "read, decide, write"):
+
+1. **Loop 0 (START):** read every input first. Drive power stays 0. No path is built yet.
+2. **Wait for a clean reading:** if `GyroGuard` is CALIBRATING (a PLAY pressed during a zero) or the reading is not
+   READY, keep zero power and wait, at most `START_ASSERT_MAX_S` (0.5 s). (Queen Bee writes no position at START, so
+   the StarterBot's open risk, "the Pinpoint may drop a position written while it calibrates", cannot happen here;
+   only the `T` rebuild waits.)
+3. **Re-assert:** on the first READY reading that passed `OdometryGuard`, check it against the seed: within 3 in and
+   5 deg of the seeded odometry pose (the robot did not move since the INIT confirm). Then rebuild `T` once more from
+   that reading and the start spot, so the fused pose equals the chosen start pose exactly, and set Pedro's starting
+   pose from the same value. Pedro's own pose is then read back; it must match within 0.5 in and 1 deg, or step 3
+   repeats next loop.
+4. **No move on the assert loop:** the first path is built on the next loop at the earliest, and only after the
+   heading gate passes (6.6.5).
+5. **Give up:** no clean, matching reading within 0.5 s: `START_POSE_NOT_SEEN`, hold with zero drive power, and the
+   AUTO continues without motion (6.6.5 "what HOLD means").
+6. If the robot hardware does write a pose to a device at START (a fallback, for example Pedro owns the motors after
+   the M1 spike, `ARCHITECTURE.md` 6.4), the write is sent again every loop until a READY reading shows it within
+   3 in and 5 deg, with the same 0.5 s limit (the research's re-send rule, `AUTO-SPIN.md` 4.1 "worth doing later").
+
+The StarterBot's 3 in and 5 deg check (`RouteExecutor.java:440-475`, `:541-551`) is kept word for word (`PORT-MAP.md` 5
+F21).
+
+#### 6.6.5 `HeadingGate`: a heading sanity check before the first path (refuse to spin)
+
+Runs on every loop from START until the first path starts, and again before every path that starts within the
+first 3 s of AUTO. All must hold [est, TUNE]:
+
+| Condition | Value | Fail reason |
+|---|---|---|
+| Pinpoint READY and accepted by `OdometryGuard` for the last 10 loops | 10 loops | `GATE_ODOM` |
+| `GyroGuard` OK (a still zero with a passed drift check) | 6.6.1 | `GATE_GYRO` |
+| The measured turn rate while drive power is 0 | under 2 deg/s | `GATE_TURNING_AT_REST` (a robot that reads as turning while nothing drives it has a bad zero or is being pushed) |
+| The Pinpoint heading against the chosen start heading | within 5 deg | `GATE_HEADING_OFF` |
+| With a healthy IMU: the IMU's heading change since the seed against the Pinpoint's | within 3 deg | `GATE_IMU_DISAGREE` |
+| With a tag fix accepted since START (or in the last 2 s of INIT): the tag heading against the fused heading | within 4 deg | `GATE_TAG_DISAGREE` |
+
+**What HOLD means.** A failed gate never starts the path. Drive power stays exactly 0 (brake mode), the Driver
+Station shows `AUTO HOLD: <reason> (robot will not drive)`, the light shows orange solid (`PORT-MAP.md` 6.7 row 14,
+"field position unknown"), and the log has the
+reason with every value that failed. The gate is re-checked every loop for 2 s (a NOT_READY that clears in time is
+fine); after that the hold lasts for the rest of AUTO. During a hold, AUTO still does what needs no drive motion:
+it fires the pre-loads by camera-relative aim if the Limelight sees our HIVE tags (the `PINPOINT_LOST` rule of 6.2:
+shots continue by camera-relative aim), and it leaves the mechanisms in their safe AUTO-end state. It never turns in
+place to "find" a heading. The forced park and TeleOp are not affected.
+
+#### 6.6.6 In AUTO: the cross-check and the spin watchdog
+
+- **`HeadingCheck` at 10 Hz in AUTO** (6.4): the IMU slot runs every 5th loop during AUTO (about 0.16 more
+  transactions per loop, the cost of IMU heading mode, 15). Both the window check and the seed check run. A trip in
+  AUTO is `HEADING_DISAGREE`: the path stops, drive power 0, hold for the rest of AUTO as in 6.6.5 (README decision
+  R-SPIN-1, default hold; the alternative, continue on the IMU heading, needs a healthy IMU and a tag lock first).
+- **`SpinWatchdog`** (plain Java, tested): trips when the drive command asks for nearly full turn
+  (`|turn| > 0.8` of the heading controller's output) for 1.5 s while the heading error does not shrink; or when the
+  healthy IMU measures more than 90 deg/s of turn for 1 s while the commanded path turns less than 15 deg/s and the
+  robot translates under 0.1 m/s (the "turning in place" signature). Trip: `SPIN_WATCHDOG`, hold as above. It
+  catches a frozen or wrong heading that the fault rules miss.
+- **Pedro's heading-first amplifier** (`AUTO-SPIN.md` 2): with Foresight, a heading error over 11.25 deg gets heading
+  power first, and the StarterBot's kP saturates near 13 deg, so a large heading fault becomes a turn on the spot.
+  Queen Bee's Pedro tuning keeps that, but the guards above stop the robot before a fault grows that large. The
+  heading gain and Foresight settings are logged in the header [VERIFY Queen Bee's own values at drive tuning].
+
+#### 6.6.7 ESD and brownout recovery
+
+| Event | Detection | Recovery |
+|---|---|---|
+| Pinpoint restart in INIT | 6.6.2 restart watch, or `HubPowerCycle` evidence (the SDK's "regained power" message, [VERIFY the SDK call]) | Settings written again; `GyroGuard` re-zeros once still; `PLACED` must pass again; the INIT line `PINPOINT RESTARTED: settings sent again` |
+| Pinpoint restart at runtime | Not READY for 12 or more loops (power-up plus calibration), then READY with a confirmed reset (6.2) | `PINPOINT_LOST` while down; on return: settings written again (`SlowWriteQueue`), re-seed as in 6.2, and the heading is **SUSPECT**: its power-up zero may have been taken while the robot moved. While SUSPECT, paths need the heading confirmed by a healthy IMU (seed check from the re-seed) or a tag lock; otherwise the robot holds as in 6.6.5. The next time the robot is commanded still for 1.5 s and is still (6.6.1 rules), `GyroGuard` re-zeros (`recalibrateIMU`) and absorbs it into `T`; then SUSPECT clears |
+| Pinpoint reset button pressed (it resets the pose and re-zeros the gyro, goBILDA guide p. 5) | A confirmed reset (6.2) with no restart evidence | As a runtime restart. The CAD covers the button (`cad/stage2/requests-reliability.md`) |
+| Hub IMU frozen, identity quaternion, or reset after a shock | 6.4 health rules | Cross-check off, never followed; re-initialized once every 2 s in the paced slot; back on after 10 healthy samples, with a new seed reference |
+| Control Hub module reset or brownout | `CH_RESET` (`ARCHITECTURE.md` 7.2) | As there, plus: the Pinpoint is the first I2C device re-initialized, through `PinpointSetup` (settings read back), and its heading becomes SUSPECT |
+| I2C bus lock-up | `I2C_BACKOFF` (`ARCHITECTURE.md` 7.2) | As there; after 10 s of back-off, one device re-initialization per device [VERIFY the SDK call that re-inits a hub I2C device] |
+| Wi-Fi drop or Driver Hub disconnect | The SDK stops the OpMode (`AUTO-SPIN.md` ruled-out table) | Nothing to do on the robot: the hand-off is written every loop (`ARCHITECTURE.md` 11.1), and the booklet tells the drive team to re-INIT TeleOp |
+
+#### 6.6.8 What it logs (the proof for the next fault)
+
+Every input is already in the WPILOG (`ARCHITECTURE.md` 15). Added for this protocol:
+- **Events** (each with its values): `GYRO_ZERO_START`, `GYRO_ZERO_DONE` (pod ticks and IMU rate over the still
+  window), `GYRO_DRIFT` (measured deg/s), `GYRO_REFUSED`, `ROBOT_MOVED_AFTER_SEED`, `PINPOINT_RESTART_SUSPECT`,
+  `PINPOINT_RESTARTED`, `PINPOINT_CONFIG_FAILED`, `PINPOINT_FW` (version and CRC state), every `OdometryGuard` refusal
+  with the raw reading, `ODOM_RESET` (confirmed), `HEADING_SUSPECT`, `START_ASSERTED` (the reading used and the time
+  from START), `START_POSE_NOT_SEEN`, `AUTO_HOLD` (the gate reason and every value), `HEADING_DISAGREE` (both changes,
+  window and seed), `SPIN_WATCHDOG`, the IMU health refusals, and `DRIVE_NAN`.
+- **Rate:** INIT is logged at the full loop rate from the INIT confirm on (the zero window), not at 10 Hz.
+- **A short text copy in the Robot Controller log** (`robotControllerLog.txt`, tag `QB-AUTO`; at most about 15 lines
+  per match, written from the log writer thread, never from the OpMode thread): the INIT confirm and each zero with
+  its drift, the Pinpoint firmware, the arming line, START (route, alliance, `Gyro` line, IMU state), every hold,
+  disagreement, restart, or watchdog with its reason, and the AUTO end summary (fault counts, the heading change by
+  Pinpoint and by IMU over the AUTO). Reason: the SDK's own power and communication lines (`HubPowerCycle`,
+  "regained power", "battery was too low") are in that file (`AUTO-SPIN.md` 5.2), so one `grep` lines them up with
+  Queen Bee's events, and the file survives when a WPILOG was not written or its ring dropped records. It is local, so
+  R704 allows it in competition mode.
+- **Post-match review** (`PORT-MAP.md` 12): the review page adds "turned in place? read the `QB-AUTO` lines and the
+  AUTO heading change, Pinpoint against IMU".
 
 ## 7. The correction layer (`T`, `PoseUncertainty`, `RangeLayer`)
 
@@ -518,7 +738,7 @@ diagonal update with the same `R` (it never moves the pose).
    refused), OUT_OF_ORDER, SPINNING (`maxSpinDegPerSec` 90) and MOVING (`maxSpeedInPerSec` 47), both from odometry
    over 50 ms either side of the capture, LOW_AREA (off: `minArea` 0), TAG_NOT_ALLOWED (ids 30 to 45, after
    `visionTags`), HIGH_STDDEV (`maxRangeIn` set to `MAX_TAG_RANGE_M` = 118 in for a single tag, so it agrees with
-   `TOO_FAR`), OUT_OF_FIELD (`fieldBounds(70.674, 70.674, 2)`, 3.1), RATE_LIMIT (off: `minIntervalMs` 0), and last JUMP
+   `TOO_FAR`), OUT_OF_FIELD (`fieldBounds(S/2, S/2, 2)`, 3.1), RATE_LIMIT (off: `minIntervalMs` 0), and last JUMP
    (`maxJumpIn(12, 3)`: 0.30 m, position only, against the fused pose at capture time; after 3 refused frames that
    agree with each other within 12 in, the 4th agreeing frame is accepted, so a real error is fixed) [TUNE] (PIN).
    Its decision code is logged with Queen Bee's. The estimator has no heading jump gate, so Queen Bee's
@@ -549,7 +769,7 @@ diagonal update with the same `R` (it never moves the pose).
 
 At the seed (robot touching the start wall, `G304`): in wall axes, normal sigma 3 mm (touching the rail), along-wall
 sigma 25 mm [est: hand placement on a tape mark], heading sigma 1.5 deg [est], turned into field axes. Seed pose
-along the normal: `226 mm + 2.26 mm` (the rail inset from `FieldConfig`) from the glass face (the shield touches the rail) [VERIFY which part touches
+along the normal: `226 mm` plus the rail inset (`field.railInset`, from `FieldConfig`) from the wall face (the shield touches the rail) [VERIFY which part touches
 first: shields at +/-226 mm or a bumper]. `est.reset(...)` is called with the seed pose in the same step.
 
 ## 8. Limelight AprilTag updates (`TagUpdate`, `CameraChain`, `TagSolver`)
@@ -560,31 +780,31 @@ The only AprilTags on the field are the 16 on the four HIVE CELL bottoms, and th
 field map (the Limelight's MegaTag map) is wrong after the first TIP. So `game/TagMap` gives each tag's 3D center for
 each tilt state of its HIVE, and `TagUpdate` uses the state `HiveModel` believes:
 
-The map, resolved from `field_official.json` (plate centers, `ids_tu13`, `visible_normal`, and `pivot_axis`) and the
-TU13 ids, in the team frame (meters). A HIVE has two states: AUD UP (its audience CELL raised, its rear CELL lowered)
-and REAR UP. Tag centers sit 6.1 mm farther along the plate than the plate center, away from the pivot plane (team
-number, 3.2 [MEASURE FL-LOC-5]):
+The map, from `data/field.json` (`hive.redCenterX`, `hive.tagRowUp`, `hive.tagRowDown`, `tag.offsetAlong`, and
+`tag.idFirst`, Competition Manual TU13 9.9), in the team frame (meters), at the manual-derived defaults [MEASURE with
+FieldLab, FL-LOC-5]. A HIVE has two states: AUD UP (its audience CELL raised, its rear CELL lowered) and REAR UP.
 
-| CELL (plate) | IDs | Plate x | y when UP | z when UP | y when DOWN | z when DOWN | CAD start |
-|---|---|---|---|---|---|---|---|
-| Red audience (`am-5888-red1`) | 34 to 37 | 1.47148 | 1.46230 | 1.26454 | 1.50035 | 0.90220 | UP |
-| Red rear (`am-5888-red2`) | 30 to 33 | 1.47148 | 2.12794 | 1.26454 | 2.08989 | 0.90220 | DOWN |
-| Blue audience (`am-5888-blue1`) | 38 to 41 | 2.11918 | 1.46230 | 1.26454 | 1.50035 | 0.90220 | DOWN |
-| Blue rear (`am-5888-blue2`) | 42 to 45 | 2.11918 | 2.12794 | 1.26454 | 2.08989 | 0.90220 | UP |
+| CELL | IDs | Row x | y | z when UP | z when DOWN |
+|---|---|---|---|---|---|
+| Red audience | 34 to 37 | 1.514729 | 1.43764 | 1.237615 | 0.946785 |
+| Red rear | 30 to 33 | 1.514729 | 2.21996 | 1.237615 | 0.946785 |
+| Blue audience | 38 to 41 | 2.142871 | 1.43764 | 1.237615 | 0.946785 |
+| Blue rear | 42 to 45 | 2.142871 | 2.21996 | 1.237615 | 0.946785 |
 
 ```
-y when UP   = 1.79512 -/+ 0.33282 (audience -, rear +);   y when DOWN = 1.79512 -/+ 0.29477
-tag face normal, both plates of a HIVE: (0, -0.5, -0.866) in AUD UP, (0, +0.5, -0.866) in REAR UP
-tag i center x = plate x + s_i,   s_i = (-0.1651, -0.06985, +0.06985, +0.1651) m in ID order
+y = S/2 -/+ out (audience -, rear +); out = hive.tagRowUp[0] when UP, hive.tagRowDown[0] when DOWN
+   (both 0.39116 m at the defaults, so y does not change with the state until measured)
+tag i center x = row x + s_i,   s_i = (-0.1905, -0.0635, +0.0635, +0.1905) m in ID order
    (toward +x on audience CELLs, -x on rear CELLs; team rule, so the two HIVEs are half-turn images)
+tag face normal: down, toward the raised CELL's side [MEASURE the angle with FieldLab]
 a TIP swaps UP and DOWN for both CELLs of that HIVE and flips both normals' y sign
 ```
 
-- The along-plate offsets (+/-6.5 and +/-2.75 in) are the same ones Kinetic's BIOBUZZ 3D preset uses (pinned
-  `app/src/field/presets/biobuzz2026.3d.ts`, read only); that preset places tags at the plate center and orders ids
-  left to right facing each CELL's opening, so the two maps can differ in id order and by the 6.1 mm offset. Neither
-  is checked on a real field: FL-LOC-5 and KB-38 settle it, and the measured map wins.
-- Blue plates sit 0.4 mm off the exact half-turn of red (`field_official.json`), so `TagMap` keeps each HIVE's own x.
+- Kinetic's BIOBUZZ 3D preset (pinned `app/src/field/presets/biobuzz2026.3d.ts`, read only) uses its own along-plate
+  offsets, places tags at the plate center, and orders ids left to right facing each CELL's opening, so the two maps
+  can differ in id order and spacing. Neither is checked on a real field: FL-LOC-5 and KB-38 settle it, and the
+  measured map wins.
+- The blue HIVE is the half-turn image of the red one in `TagMap`; FieldLab measures each HIVE on its own.
 
 - `TagMap` is generated from these measured numbers; FieldLab's measurements of a real HIVE in each tilt state
   override them per tag when present (`data/fieldlab.json`, `ARCHITECTURE.md` 17 item 7), including how far the
@@ -600,8 +820,8 @@ a TIP swaps UP and DOWN for both CELLs of that HIVE and flips both normals' y si
 |---|---|
 | Limelight 3A image | 640 x 480, about 54.5 x 42 deg field of view [VERIFY from Limelight's docs]; portrait, so about 42 deg wide and 54.5 deg tall |
 | Vertical view | 36 deg +/- 27 deg: elevations 9 to 63 deg |
-| Height to UP-CELL tags | 840 mm at lift 0, 690 mm at lift 150 |
-| Closest horizontal distance with UP-CELL tags in view | about 0.42 m (lift 0), 0.35 m (lift 150) |
+| Height to UP-CELL tags | about 813 mm at lift 0, 663 mm at lift 150 (`hive.tagRowUp` z less the lens z) [MEASURE] |
+| Closest horizontal distance with UP-CELL tags in view | about 0.41 m (lift 0), 0.34 m (lift 150) [MEASURE] |
 | Tag size in the image | about 54 px at 1 m, 27 px at 2 m, 18 px at 3 m (before foreshortening, about x 0.7 to 0.85 at typical angles) [est] |
 | `TOO_FAR` limit | 3.0 m slant range or under 15 px across [est, TUNE from FieldLab's detection range] |
 
@@ -788,6 +1008,12 @@ measured by KB-08), and Queen Bee's loop has no use for it.
 - **INIT turret zero check:** with the robot at a known start pose (heading known to about 1 deg from the wall) and
   tags in view, the Driver Station shows `Turret zero check: +0.4 deg (OK within +/-1.5)` [est limit]. It does not
   move anything.
+- **Re-home check (decision A5, 2026-12-12; `ARCHITECTURE.md` 7.3):** while the turret zero is INVALID, tag fixes are
+  dropped (`CAMERA_POSE_UNKNOWN`), so the fused heading rests on the Pinpoint and the IMU alone. After `TurretRehome`
+  sets a new zero on the -200 deg stop, the first FULL-mode tag frames within 5 s are used only for the check: their
+  camera yaw residual against that heading must be within +/-3 deg [TUNE], else the re-home is rejected
+  (`REHOME_MISMATCH`) and runs once more. Tag frames feed the fusion again once the check passes, or after 5 s with no
+  tag in view (logged as an unverified re-home).
 - **Range cross-check [B]** (championship L13, 2910's ranged fallback): a second range to the tags from the tag's
   pixel height (its corner rows) through a table built on the practice field at the FL-LOC-4 poses. It is never fused;
   its difference from `TagSolver`'s range is a health number (`Loc/RangeCheckMm`, `DriftMeter`), and a steady gap
@@ -810,25 +1036,27 @@ measured by KB-08), and Queen Bee's loop has no use for it.
 
 ### 9.1 What the beam really hits
 
-The perimeter is a clear polycarbonate panel (z 2.3 to 278.5 mm) with an aluminum top rail (z 266.0 to 295.8 mm)
-whose inner face is 2.26 mm proud of the panel (3.2). The front and side lenses sit at z 256 mm and the rear at
+The perimeter is a clear panel with an opaque top rail; the manual gives neither band nor the wall top, so they are
+measured on our field (`field.wallTop`, `field.railInset` [MEASURE], 3.2). The front and side lenses sit at z 256 mm and the rear at
 153.5 mm, with a 25 deg cone (+/-12.5 deg).
 
 | Distance from a front or side lens (z 256) | What is in the cone |
 |---|---|
-| under about 45 mm | clear panel only (its specular reflection; a clear panel can be read through when off square) |
-| about 45 to 179 mm | clear panel plus the opaque top rail (a good return at the wall plane) |
-| over about 179 mm | the top of the cone passes over the wall top (295.8 mm): returns from beyond the wall mix in |
+| under d_rail = (rail bottom - 256 mm) / tan 12.5 deg | clear panel only (its specular reflection; a clear panel can be read through when off square) |
+| d_rail to d_top | clear panel plus the opaque top rail (a good return at the wall plane) |
+| over d_top = (wall top - 256 mm) / tan 12.5 deg | the top of the cone passes over the wall top: returns from beyond the wall mix in |
 
-So the **clean range** for the front, left, and right sensors is about **179 mm** with the official wall top, not
-the 253 mm in the sensor-cone study (which used a 312 mm wall top) [VERIFY on a real perimeter in bench test W1].
+So the **clean range** for the front, left, and right sensors is d_top: about **220 mm** (unverified) at the 304.8 mm planning wall
+top, and 253 mm with the sensor-cone study's 312 mm wall top [MEASURE the wall top in FL-04; VERIFY on a real
+perimeter in bench test W1].
 The rear sensor (z 153.5) is limited by balls on the floor: a NECTAR top enters its cone at about 280 mm (study
-number, kept); the wall top would allow about 640 mm. Starting values: `R_CLEAN` = 180 mm (front, left, right),
-280 mm (rear) [VERIFY W1, TUNE]. If W1 shows that the readings stay good farther out, `R_CLEAN` rises; if the
+number, kept); the wall top would allow about 680 mm at the 304.8 mm planning value (unverified until FL-04).
+Starting values: `R_CLEAN` = 180 mm (front, left, right; a chosen margin of about 40 mm under the 220 mm planning
+figure), 280 mm (rear) [est, VERIFY W1, TUNE]. If W1 shows that the readings stay good farther out, `R_CLEAN` rises; if the
 sensors are tilted after W1 (about 6 deg down), the beam model gains a pitch term (`WALL_PITCH_RAD`, 0 now).
 
 **What this means for the robot:** the wall sensors fix the pose only when a face is within about 160 mm of a wall
-(lens 16 to 21 mm inside the face). That is exactly where precision matters: the start, the GARDEN corner, the
+(the 180 mm starting `R_CLEAN` less the lens inset, 16 to 21 mm inside the face; [est] until W1). That is exactly where precision matters: the start, the GARDEN corner, the
 LOADING ZONE, FLOWER docks, and driving along a wall. Away from walls, the tags do the work.
 
 ### 9.2 Reading model and calibration
@@ -948,7 +1176,7 @@ robot will be, not where it was.
 | START (seed, not an update) | one face on the start wall (`G304`) | the wall normal | from the start spot, sigma 1.5 deg |
 | GARDEN_CORNER | one face on each wall at the GARDEN corner | x and y | only if already within 2 deg and the turn rate stayed under 2 deg/s for the whole stall (skeleton rule) |
 | LOADING_ZONE | a face on the alliance wall inside the zone | the wall normal | never (a corner can stall several degrees off square) |
-| FLOWER_DOCK | the frame docking stop on the FLOWER, nose in | along the FLOWER's wall normal; both axes if the stop centers on the FLOWER [VERIFY with the shovel CAD] | never |
+| FLOWER_DOCK | the frame docking stop on the FLOWER, nose in | along the FLOWER's wall normal; both axes if the stop centers on the FLOWER [WAIT SHOVEL-SPEC-v2: shovel v2 sets the dock stop] | never |
 
 ### 10.2 Detection (skeleton values, kept)
 
@@ -962,7 +1190,7 @@ sensor reads the measured dock signature `DOCK_RANGE_MM` +/-10 mm [MEASURE]. Rea
 
 The robot center's distance from the contact plane uses the actual heading (a turned robot touches with a corner):
 `c = h_n cos(t) + h_a |sin(t)|`, where `h_n` and `h_a` are the half-extents normal to and along the wall (226 mm each)
-and `t` is the angle off square. For a wall contact plane at `w_c` (glass face minus the 2.26 mm rail inset from `FieldConfig`) with outward normal
+and `t` is the angle off square. For a wall contact plane at `w_c` (wall face minus the rail inset `field.railInset` from `FieldConfig`) with outward normal
 `n`: `z = w_c - c`, `h = n . p`, `H = [n_x, n_y, 0]`, `R` = (3 mm)^2 [est]. FLOWER_DOCK uses the dock stop's point in
 the robot frame (from the CAD) and the FLOWER axis from `FieldGeometry`. Contact anchors pass only the consistency
 gate with a wide limit (their job is to fix big errors) and the source rules above.
@@ -1160,7 +1388,7 @@ motion needs the user present.
 | FL-LOC-1 Pod scale and drift | FieldLab | 5 pushes of 3 m along a wall between tape marks; 5 laps of a 1.5 m square ending in the GARDEN corner (contact = truth); 10 spins in place | scale error, drift per meter and per turn, `k_*` starting values |
 | FL-LOC-2 Still drift | FieldLab | 160 s still, logging pose and heading | `k_ht` (0 if no drift) |
 | FL-LOC-3 Camera latency by rotation | FieldLab | turn in place +/-45 deg at 30, 60, and 90 deg/s with a tag in view; fit the time shift that best lines up tag bearings with odometry heading | `LL_TIME_TRIM_MS`, a check of the capture-time formula |
-| FL-LOC-4 Tag accuracy grid | FieldLab | robot at 9 tile-seam poses (seams are at known 23.5 in spacing) x 3 headings, still, 50 frames each | sigma and bias versus range, the 8.5 table, `TOO_FAR`; the range cross-check table and the tx scale test (8.9) [B] |
+| FL-LOC-4 Tag accuracy grid | FieldLab | robot at 9 tile-seam poses (seams at the measured `field.tilePitch`, nominal 24 in) x 3 headings, still, 50 frames each | sigma and bias versus range, the 8.5 table, `TOO_FAR`; the range cross-check table and the tx scale test (8.9) [B] |
 | FL-LOC-5 HIVE tag poses per tilt state | FieldLab | `ARCHITECTURE.md` 17 item 7, plus where each tag is visible from, and the id order on each plate (photo of each plate with its ids) | `TagMap` overrides, `SIGMA_MAP`, the visibility map, the id order (8.1; the same answer KB-38 needs) |
 | FL-LOC-6 Wall sensors on a real panel (bench W1) | FieldLab bracket | board and real perimeter panel, 0/5/10/15 deg, 40 to 400 mm; a ball at the cone edge; a robot bumper | gain, offset, `WALL_BIAS_MM`, `R_CLEAN`, `WALL_SQUARE_DEG`, the `BLOCKED` and `READ_THROUGH` limits, `WALL_SIGMA_MM` |
 | FL-LOC-7 Wall latency by approach | FieldLab | drive at 0.2 and 0.4 m/s toward a wall; compare the range with odometry | `WALL_LATENCY_MS` |
@@ -1178,8 +1406,14 @@ motion needs the user present.
 | Pinpoint returns after a runtime loss | READY for 0.2 s, `PINPOINT_BACK` | re-seed (6.2): `T` rebuilt, `est.reset`, uncertainty 0.3 m and 5 deg; paths resume at LOCKED or COASTING |
 | Pinpoint reset jump | 6.2 | offset absorbs it; `est` sees no jump; covariance inflated; alert `PINPOINT_RESET` |
 | Pinpoint rate out of band | 6.2 | process noise x4; alert |
-| Pinpoint heading bad | `HeadingCheck` | IMU heading mode (6.4) |
-| IMU missing | no device | no cross-check; WARNING |
+| Pinpoint heading bad | `HeadingCheck` (window or seed check, 6.4) | TeleOp: IMU heading mode (6.4). AUTO: `HEADING_DISAGREE`, hold with zero drive power (6.6.6) |
+| Gyro zero not taken while still, or it drifts (INIT) | `GyroGuard` (6.6.1) | re-zero once still; `GYRO_REFUSED` after 3 drifting zeros; AUTO does not arm |
+| Odometry reading NaN, (0, 0, 0), a jump, or a CRC fault | `OdometryGuard` (6.6.3) | refused, last good pose held; 5 in a row or 6 of 20 stop the path (`ODOM_UNRELIABLE`) |
+| Pinpoint restart (settings lost) | `PinpointSetup` restart watch (6.6.2) | settings written again; INIT: re-zero once still; runtime: heading SUSPECT until a still re-zero (6.6.7) |
+| Heading gate fails before the first path | `HeadingGate` (6.6.5) | `AUTO_HOLD`: no path, zero drive power, camera-relative pre-load shots only |
+| Turning in place with no command for it | `SpinWatchdog` (6.6.6) | hold with zero drive power |
+| IMU frozen, identity quaternion, exactly 0, or a jump | IMU health rules (6.4) | cross-check off, IMU never followed, re-initialized every 2 s |
+| IMU missing | no device | no cross-check; WARNING; `GyroGuard` uses the pods alone |
 | Limelight missing or disconnected | `LL_DISCONNECTED` | no tag fixes; fire gate `NO_RECENT_FIX`; fusion coasts on odometry, walls, and anchors |
 | Turret zero INVALID, lift zero UNKNOWN, or `EH_LOST` | `CAMERA_POSE_UNKNOWN` | no tag fixes until fixed; `EH_LOST` also drops the right and rear wall sensors |
 | A wall sensor failed or blocked | reasons in 9.3; no change for 1 s while moving | that face is skipped; WARNING after 10 s of failures |
@@ -1206,7 +1440,8 @@ motion needs the user present.
 wall updates, at most 1 anchor update, at most 1 IMU update.
 
 **Transactions:** none beyond `ARCHITECTURE.md` 5.4 (Pinpoint 1, IMU about 0.04, the front REV 2m paced, the rest in
-the bulk reads), plus about 0.16 per loop only in IMU heading mode, and 1 per loop only during an IMU burst (6.5; a
+the bulk reads), plus about 0.16 per loop in IMU heading mode and during AUTO (the 10 Hz cross-check, 6.6.6), one
+IMU read per INIT loop for `GyroGuard` (INIT has no loop budget), and 1 per loop only during an IMU burst (6.5; a
 0.5 s burst is about 25 extra reads). FL-01 measures one hub IMU read so the burst's loop cost is known [MEASURE].
 
 **Memory:** `OdomHistory` 128 slots (1.5 s at up to 85 Hz), `MechanismHistory` 128 slots, wall rings 4 x 5, tag arrays
@@ -1231,7 +1466,7 @@ public final class QbLocalizer implements FieldPoseEstimator { /* runs 5a to 5k 
     // KineticPoseEstimator est = new KineticPoseEstimator("Fused").frame("ftc").visionFrame("ftc")
     //     .bufferSeconds(1.5).maxAgeMs(100).maxJumpIn(12, 3).maxSpinDegPerSec(90).maxSpeedInPerSec(47)
     //     .maxRangeIn(MAX_TAG_RANGE_M / 0.0254).odometryStdDevs(EST_ODO_STD_IN, EST_ODO_STD_IN, EST_ODO_STD_RAD)
-    //     .allowedTags(TAG_IDS_30_TO_45).fieldBounds(S_IN / 2, S_IN / 2, 2)      // 70.674 in, never 72 (3.1)
+    //     .allowedTags(TAG_IDS_30_TO_45).fieldBounds(S_IN / 2, S_IN / 2, 2)      // S/2, never a literal 72 (3.1)
     //     .tunable(false).mode(EST_MODE);   // pure com.kinetic math; minArea and minIntervalMs stay 0 (off)
 }
 
@@ -1286,9 +1521,34 @@ public final class WallUpdate {           // section 9
 public final class ContactAnchors {       // section 10 (skeleton class, adapted)
     void process(LocFrame in, RangeLayer r, PoseUncertainty u, AnchorOut out);
 }
-public final class HeadingCheck {         // section 6.4 (new)
+public final class HeadingCheck {         // section 6.4 (new; window and seed checks, IMU health, 2026-12-14)
     void process(LocFrame in, RangeLayer r, PoseUncertainty u, HeadingOut out);
     boolean imuMode();
+    boolean imuHealthy();                 // 6.4 health rules
+    void setSeed(double pinpointHeadingRad, double imuYawRad);   // INIT zero, re-seed, START assert
+}
+public final class GyroGuard {            // section 6.6.1 (auto-spin, 2026-12-14)
+    void initConfirm();                   // arms the first zero
+    void process(OdometryInputs odo, ImuInputs imu, LoopContext ctx, GyroOut out);  // state, drift, line text
+    boolean wantsZero(); boolean wantsFullReset();   // read by OdometryIO's write step; never true after START except 6.6.7
+    GyroState state();                    // WAITING_STILL, ZEROING, OK, DRIFTING, REFUSED, NO_IMU_PODS_ONLY
+}
+public final class PinpointSetup {        // section 6.6.2: plain Java logic over OdometryIO's write and read-back calls
+    void process(OdometryInputs odo, PinpointConfigReadback rb, LoopContext ctx, SetupOut out);  // retries, CRC, restart watch
+}
+public final class OdometryGuard {        // section 6.6.3 (PoseGuard in the research)
+    boolean accept(OdometryInputs raw, LoopContext ctx, GuardOut out);   // reason, held pose, fault window counts
+    boolean unreliable();                 // 5 in a row or ODOM_FAULT_WINDOW of 20
+}
+public final class StartAssert {          // section 6.6.4
+    void start(LoopContext ctx);
+    boolean process(OdometryInputs odo, GyroState g, PoseSeed seed, LoopContext ctx, AssertOut out);  // true once asserted
+}
+public final class HeadingGate {          // section 6.6.5
+    GateResult check(PoseState p, OdometryInputs odo, HeadingOut h, GyroState g, DriveOutputs d, LoopContext ctx);
+}
+public final class SpinWatchdog {         // section 6.6.6
+    boolean process(DriveOutputs cmd, double headingErrRad, ImuInputs imu, PoseState p, LoopContext ctx);
 }
 public final class PoseViews {            // section 11: Pedro slew and snap, driver heading, planner marks
     void update(PoseState best, Pose2 odo, LoopContext ctx, boolean pedroFollowing);
@@ -1333,6 +1593,13 @@ starting points: [est] unless marked. Each change is logged by `TuningShadow` an
 | `P_POS_FLOOR_MM`, `P_HEAD_FLOOR_DEG` | 5, 0.05 | TUNE (7.5, L5) |
 | `VEL_TAU_S`, `ACC_TAU_S`, `ACC_CLIP_MPS2` | 0.03, 0.1, 4 | TUNE |
 | `HEADING_SWITCH_DEG`, `HEADING_SWITCH_FRAC`, `HEADING_WINDOW_S` | 5, 0.03, 2 | StarterBot values |
+| `HEADING_SEED_TRIP_DEG`, `HEADING_SEED_CHECKS` | 10, 3 | TUNE (6.4 seed check; MEASURE the hub IMU drift and scale error over 30 s first, `AUTO-SPIN.md` 8.3) |
+| `GYRO_STILL_TICKS`, `GYRO_STILL_IMU_DPS`, `GYRO_STILL_S`, `GYRO_DRIFT_MAX_DPS`, `GYRO_MAX_ZEROS` | 8, 0.5, 1.0, 0.3, 3 | TUNE (6.6.1; the first, fourth, and fifth are patch 01's values) |
+| `ODOM_MAX_TURN_DPS`, `ODOM_FAULT_WINDOW` | 540, 6 of 20 | MEASURE (top turn rate), TUNE (the real fault rate) (6.6.3) |
+| `START_ASSERT_MAX_S`, `START_POSE_TOL_IN`, `START_POSE_TOL_DEG` | 0.5, 3, 5 | StarterBot values (6.6.4) |
+| `GATE_TURN_AT_REST_DPS`, `GATE_HEADING_DEG`, `GATE_IMU_DEG`, `GATE_TAG_DEG`, `GATE_RETRY_S` | 2, 5, 3, 4, 2 | TUNE (6.6.5) |
+| `SPIN_TURN_CMD`, `SPIN_NO_PROGRESS_S`, `SPIN_IMU_DPS`, `SPIN_IMU_S` | 0.8, 1.5, 90, 1.0 | TUNE (6.6.6) |
+| `AUTO_HEADING_DISAGREE_ACTION` | HOLD | README decision R-SPIN-1 (HOLD or IMU) |
 | `LL_MAX_AGE_MS`, `LL_TIME_TRIM_MS`, `LL_TIME_SOURCE` | 100, 0, HUB_STAMP | TUNE, MEASURE (FL-LOC-3, L1) |
 | `SIGMA_ANG_DEG`, `SIGMA_MAP_MM`, `SIGMA_T_MS`, `EXPOSURE_MS` | 0.10, 5, 5, 4 | MEASURE |
 | `SIGMA_PITCH_DEG`, `PITCH_PER_G_DEG` | 0.3, 1.5 | TUNE |
@@ -1380,14 +1647,22 @@ starting points: [est] unless marked. Each change is logged by `TuningShadow` an
 | `CameraChainTest` | known answers at turret 0, +90, 180, -200 deg and lift 0 and 150 mm, computed by hand in the test: lens field point and camera axes; portrait roll flag |
 | `TagSolverTest` | tags rendered from a true pose with noise: FULL and XY within the 8.5 table at 1, 2, and 3 m; mode choice by baseline; pitch unknown absorbs a 1 deg pitch error (range error under 30 mm at 2 m); exactly 3 iterations; cross-check against `TagBearingFix`; **the collinear CELL row at 3 m with a 1 deg pitch error and the loosest pitch prior** stays inside the 3 m row or falls back to XY (championship L12 [A]); the solve reads the no-crosshair angles (a crosshair offset in the fake result moves nothing, L2) |
 | `TagGateTest` | every reason in 8.6 from a built frame, including `ROBOT_TILTED`, `PITCH_SOLVE_OFF`, a capture time later than `readNs` (`STALE`), a turn-rate spike inside the exposure-plus-latency window but not at `t_cap` (`TURNING_TOO_FAST`, L4), and `HEADING_JUMP` demoting to XY with the AUTO and TeleOp limits; first lock |
-| `EstimatorWiringTest` | with the real pinned `KineticPoseEstimator`: the XY-mode heading std dev (10 rad) is accepted, not HIGH_STDDEV, and leaves heading within 0.01 deg; a 0.4 m error is refused as JUMP for 3 agreeing frames and accepted on the 4th; a 4 deg heading error alone is not refused by the estimator (so `HEADING_JUMP` is needed); `fieldBounds(70.674, 70.674, 2)` refuses a pose 3 in past the glass; the estimator is fed `T o odo`, so a Pinpoint reset jump moves nothing; a range update and a folded correction never land in the same loop |
+| `EstimatorWiringTest` | with the real pinned `KineticPoseEstimator`: the XY-mode heading std dev (10 rad) is accepted, not HIGH_STDDEV, and leaves heading within 0.01 deg; a 0.4 m error is refused as JUMP for 3 agreeing frames and accepted on the 4th; a 4 deg heading error alone is not refused by the estimator (so `HEADING_JUMP` is needed); `fieldBounds(S/2, S/2, 2)` refuses a pose 3 in past the wall; the estimator is fed `T o odo`, so a Pinpoint reset jump moves nothing; a range update and a folded correction never land in the same loop |
 | `TiltWatchTest` (L3) | a `BUMP` starts a 0.5 s burst; TILTED with hysteresis; a silent IMU in a burst is `TILT_UNKNOWN`, never LEVEL; `Q_tilt` grows with tilt and step and is zero when still; burst requests from other owners extend it |
 | `PinpointLossTest` | runtime loss of 0.3 s (coast, no LOST), 1 s and 5 s (LOST; paths stop; shots by camera or presets; mechanisms run), then return: re-seed, `est.reset`, UNCERTAIN until a fix; FATAL only for a missing device at INIT |
 | `HiveFitTest` | tags classify to the right tilt state with a 0.3 m pose error; mid-tip frames rejected |
 | `WallGeometryTest` | `dr/dtheta` is 0 square on and about 0.6 mm/deg at 10 deg for the front sensor; spot extents; corner and FLOWER zones |
 | `WallUpdateTest` | every reason in 9.3 (`SENSOR_TIMEOUT` and `STUCK` included); the innovation median is unchanged by constant-speed motion; anti-creep (a steady 25 mm bias cannot move a still robot more than one update); escape on and off; a clearance check uses `range - v_n * WALL_REACT_S` |
-| `ContactAnchorsTest` | the skeleton's tests, ported; contact plane 2.26 mm inside the glass (from `FieldConfig`); FLOWER dock with the signature check |
-| `HeadingCheckTest` | no switch on noise; switch on a simulated pod-heading fault within 2 checks; no switch back |
+| `ContactAnchorsTest` | the skeleton's tests, ported; contact plane the rail inset inside the wall face (from `FieldConfig`); FLOWER dock with the signature check |
+| `HeadingCheckTest` | no switch on noise; switch on a simulated pod-heading fault within 2 checks; no switch back; the seed check trips on a steady 2 deg/s Pinpoint drift within 6 s and never on a 0.5 deg/min IMU drift over 150 s; a frozen, identity, exactly-0, or jumping IMU turns the check off and is never followed; in AUTO a trip gives `HEADING_DISAGREE` and zero drive power the same loop (2026-12-14) |
+| `GyroGuardTest` (2026-12-14) | no zero until the INIT confirm; the first zero only after 1 s still (pods and IMU); a robot turned at 5 to 180 deg/s across the confirm is never zeroed while turning; drift over 0.3 deg/s re-zeros; 3 drifting zeros refuse; movement then stillness re-zeros with `recalibrateIMU` and `T` absorbs it (the fused pose does not move); pods still but IMU turning (carried in the air) is not still; no IMU gives pods-only and says so; nothing after START except the 6.6.7 recovery |
+| `NoStrayGyroZeroTest` (2026-12-14, `arch`) | `recalibrateIMU`, `resetPosAndIMU`, `setPosition`, and `new PinpointLocalizer` appear only in `io/hardware/OdometryIOHardware`, and are reached only through `GyroGuard` and `PinpointSetup` (source scan) |
+| `PinpointSetupTest` (2026-12-14) | offsets read back twice before a mismatch counts; 3 write tries then `PINPOINT_CONFIG_FAILED`; CRC on only for firmware 3 or newer; one READY to NOT_READY change only schedules a read-back; two wrong read-backs give `PINPOINT_RESTARTED` and a re-write |
+| `OdometryGuardTest` (2026-12-14) | each refusal alone (NaN in every field, infinity, exactly (0, 0, 0), `FAULT_BAD_READ`, a jump, a turn over 540 deg/s); the held pose is what the Pedro view gets; 5 in a row and 6 of 20 trip `ODOM_UNRELIABLE`, 5 of 20 scattered does not; a reset counts only after 3 agreeing READY readings |
+| `StartAssertTest` (2026-12-14) | inputs are read before any decision on the START loop; no path is built on the assert loop; START during CALIBRATING waits; a reading over 3 in or 5 deg from the seed holds; no clean reading in 0.5 s gives `START_POSE_NOT_SEEN` and zero power; Pedro's start pose read back matches |
+| `HeadingGateTest` (2026-12-14) | every fail reason of 6.6.5 alone; a fail keeps drive power at exactly 0 and builds no path; a NOT_READY that clears within 2 s lets the path start; a fail held 2 s holds for the rest of AUTO; camera-relative pre-load shots still allowed; never a turn command during a hold |
+| `SpinWatchdogTest` (2026-12-14) | both trip rules on recorded and synthetic traces; no trip on a planned pre-turn of 180 deg, a hard turn that makes progress, or a TeleOp spin |
+| `DriveNanGuardTest` (2026-12-14) | NaN and infinite powers from the Pedro shim and each assist become 0 with one `DRIVE_NAN` line; a finite power passes unchanged |
 | `PoseViewsTest` | the Pedro view never moves faster than the slew limits; it converges; snap only between paths; the driver heading never changes on tag, wall, or anchor updates |
 | `PoseStateTest` | `sigmaAlongCross` known answers; `POSE_UNCERTAIN` thresholds (with M4's `FireGate` tests) |
 | `EstimatorPublishTest` | the estimator's `send()` is called only in step 15 with competition mode off (counting `KineticPort` fake) |
@@ -1441,6 +1716,16 @@ Fault runs (`ARCHITECTURE.md` 18 "Faults"): Pinpoint runtime loss of 0.3, 1, and
 `EH_LOST`, turret zero loss, Limelight loss; each ends in the named mode with no crash. Every seed runs in SHADOW and
 in APPLY (`ModeCompare`, 12.3).
 
+**Auto-spin race runs (`AutoSpinSimTest`, 2026-12-14, M3; the scenarios are owned by `TEST-PLAN.md` 6.14).** The sim
+Pinpoint gains a gyro-zero model: a zero lasts 0.25 s [VERIFY on a hub] with status CALIBRATING, and its bias error
+equals the mean true turn rate during that window plus the zero's noise; a power-up zero happens on every restart;
+a restart also returns the settings to FORWARD and offset 0 (an inference, `AUTO-SPIN.md` C2, so the sim also runs a
+"settings kept" variant); a failed read returns zero bytes, which the sim driver model turns into (0, 0, 0)
+NOT_READY (firmware 3 without CRC), `FAULT_BAD_READ` (CRC on), or the old pose (firmware 1 and 2). The pass line for
+every run: **no turn in place** (true yaw rate over 90 deg/s for over 1 s while the true translation is under
+0.1 m/s and the plan asks for under 15 deg/s of turn) in any seed, and each run ends either driving its route within
+the normal error bands or holding with zero drive power and the expected named reason.
+
 ### 18.3 Replay
 
 `ReplayParityTest` covers localization through the golden logs (bit for bit). One golden log has a TIP, a JUMP recovery,
@@ -1455,6 +1740,21 @@ turn by hand; the Pinpoint yaw scalar from 10 turns in place (6.4 [B], L11); eac
 (within 5 mm [est]); the Limelight sees tags and the turret zero check is within limits; the chain check (8.9, on
 blocks or on the floor, user present). These steps name results, not Kinetic page steps, so Kinetic's one-person
 redesign of its test pages (`SOLO-TESTING-SPEC.md`) changes nothing here.
+
+Added 2026-12-14 (auto-spin; on Queen Bee at M9, with the user present, on a clear field area and no balls loaded):
+- **Race reproduction (the research's bench test A, `AUTO-SPIN.md` 5.3):** turn the robot slowly by hand across the
+  INIT confirm and for 1.5 s after it, then let go. Pass: `GyroGuard` shows `waiting for still`, then zeros once the
+  robot is still, and the drift check passes; with the guard switched off on a test build only, the same action shows
+  the drift (proves the test is real). Repeat at 3 turn rates.
+- **Pinpoint restart in INIT (bench test C, `AUTO-SPIN.md` 5.5):** unplug the Pinpoint I2C cable for 2 s after the
+  INIT confirm. Pass: `PINPOINT RESTARTED: settings sent again`, a new zero once still, and a short straight test
+  route drives straight.
+- **PLAY during a zero:** touch the robot, then press PLAY about 1.2 s later. Pass: START waits for READY and the
+  route starts within 0.5 s, or `START_POSE_NOT_SEEN` holds.
+- **Cross-check sanity:** a full 30 s practice route; the IMU and Pinpoint heading changes agree within 5 deg at the
+  end, and `loopMs` stays inside the budget with the 10 Hz IMU slot (sets `HEADING_SEED_TRIP_DEG`).
+- **Firmware and CRC:** the INIT line shows the firmware; with CRC on, unplugging the I2C cable for 0.5 s mid-route
+  (on blocks) shows `ODOM_BAD_READ`, never `ODOM_ZERO`.
 
 ## 19. Kinetic beta-test hooks
 
@@ -1498,7 +1798,7 @@ the user, like any KB test.
 1. **Wall gate escape** (9.6): accept a steady wall reading outside +/-30 mm when `P` says the pose may be that far
    off? Default: **no** (keep the user's +/-30 mm rule; the escape is built but off).
 2. **FLOWER dock stop shape:** if the shovel's docking stop centers on the FLOWER, the dock anchors both axes;
-   otherwise one. (A CAD question for the shovel front-end design.)
+   otherwise one. (A CAD question for the shovel v2 front-end design [WAIT SHOVEL-SPEC-v2].)
 3. **Pinpoint reset at the INIT confirm** (the 1 s hold) instead of setting it at PLAY (6.1).
 4. (`ARCHITECTURE.md` 24, item 7; README A7) Limelight offset. **Resolved 2026-12-11 (the user's decision 8b): a
    fixed 100 mm code constant.** The CAD's 95.0 mm (lens) is only a note. The mount calibration (8.9) checks the
@@ -1508,8 +1808,9 @@ the user, like any KB test.
 
 ### 20.2 To verify
 
-- Wall top: 295.757 mm (official measurements) vs 290.5 mm (`notes-rules.md`) vs 312 mm (sensor-cone study). It
-  sets the clean range (179 vs 253 mm). Bench test W1 on a real perimeter panel decides.
+- Wall top: no manual value; 304.8 mm (12 in) is a planning value and the sensor-cone study used 312 mm. It sets the
+  clean range (about 220 vs 253 mm). FL-04 measures it on our field and bench test W1 on a real perimeter panel
+  decides.
 - Clear-panel behavior of both sensor models (read-through, angle limit) in W1.
 - Limelight 3A FTC API: the getters exist in the SDK Javadoc (`CHAMPIONSHIP-CODE.md` 3.9); still open are the hub
   stamp's clock base and the staleness getter (FL-LOC-3), the no-crosshair sign conventions and the angle model
@@ -1542,8 +1843,8 @@ by the estimator design; item 5's escape is off by default).
    written; the start pose lives in the offset" (pending decision 20.1 item 3).
 4. **Section 8.1, process noise:** add the optional heading time term (default 0) and the `BUMP` inflation.
 5. **Section 8.1, wall sensors:** square band 10 deg instead of about 15 (the perpendicular foot must stay inside the
-   +/-12.5 deg cone); clean range for the front and sides about 179 mm with the official wall top (253 mm needs the
-   study's 312 mm wall top) [VERIFY W1]; new reasons `READ_THROUGH`, `NOT_STEADY`, `STILL_REPEAT`,
+   +/-12.5 deg cone); clean range for the front and sides set by the wall top (about 220 mm at the 12 in planning value;
+   253 mm needs the study's 312 mm wall top) [MEASURE FL-04, VERIFY W1]; new reasons `READ_THROUGH`, `NOT_STEADY`, `STILL_REPEAT`,
    `CONE_HITS_CORNER`, `CONE_HITS_FIELD_ELEMENT`, `TOO_FEW_SAMPLES`; the median runs over innovations, not raw
    ranges; the escape rule (pending decision 20.1 item 1).
 6. **Section 8.1, tag gates:** add `CAMERA_POSE_UNKNOWN`, `RESIDUAL_TOO_BIG`, `INCONSISTENT`, `UNKNOWN_TAG`,
@@ -1600,8 +1901,8 @@ G39, L-R5 is G40, and L-R6 is merged into G34. This file now cites the G ids.
 
 Inputs: the final `INTEGRATION.md`, `ROADMAP.md`, and `BETA-TESTS.md` (pin 7128e3c, tree 7eaa9c5), the pinned
 `KineticPoseEstimator`, `KineticTunable`, and `KineticVision` source, `SOLO-TESTING-SPEC.md`, `SIMULATORS.md` 11.5 and
-12, `CHAMPIONSHIP-CODE.md` 9.1 and 10, `FIELD-OFFICIAL.md`, `field_official.json`, `FLOWER-OFFICIAL.md`, and
-`MANUAL-TU13.md` (no rule change).
+12, `CHAMPIONSHIP-CODE.md` 9.1 and 10, the field measurements of that date (replaced on 2026-12-14 by game-manual
+values, `data/field.json`), and `MANUAL-TU13.md` (no rule change).
 
 **Marks.** Resolved: the tunables mark (17, from `ROADMAP.md` 3 and the pinned `KineticTunable`), the "every Kinetic
 item" mark (20.2), the XY-mode 10 rad std dev (7.3, pinned gate 6), the tx sign (8.4, `INTEGRATION.md` 4.1), and the
@@ -1609,8 +1910,8 @@ frame match with `pedro` (3.1, `INTEGRATION.md` 4.1). Kept, because no input say
 setup figure), the tag order on each plate (FL-LOC-5, KB-38), the ty sign and angle model (KB-39), and the hub stamp's
 clock base (FL-LOC-3).
 
-**Contradictions fixed.** `fieldBounds(72, 72, 2)` in 7.4 and 16 against 3.1's one field size (now 70.674 in); the 8.1
-tag map's older numbers against 3.2 (now from `field_official.json`, with ids per CELL and both tilt states); the 8.3
+**Contradictions fixed.** `fieldBounds(72, 72, 2)` in 7.4 and 16 against 3.1's one field size (now S/2); the 8.1
+tag map's older numbers against 3.2 (now from `data/field.json`, with ids per CELL and both tilt states); the 8.3
 capture time still on the staleness form against 3.4's L1 rule; a fixed bump covariance in 7.2 and 16 against 6.2's
 L3 rule; section 6.5 named in 1, 5, and 6.2 (and by `SHOT-PHYSICS.md` and `AUTO-PLANNER.md`) but missing (now
 written); the JUMP recovery count (the 4th agreeing frame is accepted, pinned source); the estimator's LOW_AREA and
@@ -1629,7 +1930,7 @@ floor drive; [C] (`TAG_INCONSISTENT`) is built and off until data asks. Simulato
    `TILT_ON_DEG`, or a request from the planner's collect legs or the armed shot; 1 transaction per loop while on).
 2. `ARCHITECTURE.md` 8.1, tag gates: add `ROBOT_TILTED`, `PITCH_SOLVE_OFF`, `HEADING_JUMP` (a demotion to XY, 4 deg
    AUTO and 10 deg TeleOp, [B]), `NOT_GOAL_TAG` [B], and the window maximum for the rate gates; note the estimator's
-   JUMP is position only and the 4th agreeing frame is accepted; `fieldBounds(70.674, 70.674, 2)`.
+   JUMP is position only and the 4th agreeing frame is accepted; `fieldBounds(S/2, S/2, 2)`.
 3. `ARCHITECTURE.md` 8.1 and 4/21 class list: add `TiltWatch` and `RangeCheck`; the "HIVE tag map" bullet can point to
    8.1 here for the resolved id table.
 4. `ARCHITECTURE.md` 7.1 or 7.2 faults: `TILT_UNKNOWN` (fails closed) and TILTED.
@@ -1638,3 +1939,39 @@ floor drive; [C] (`TAG_INCONSISTENT`) is built and off until data asks. Simulato
 6. `kinetic-requests.md`: add L-R5 and L-R6 in generic words (20.4).
 7. `TEST-PLAN.md` 6 (fusion scenarios): add `ROBOT_TILTED` to the pods-lifted row, and the NEES and accepted-but-bad
    bands of 18.2.
+
+### 20.6 The 2026-12-14 auto-spin reliability pass
+
+Input: `research/auto-spin/AUTO-SPIN.md` (Queen Bee project folder), sections 3 (ranked causes), 4.1 (the seven
+StarterBot patches, tested in a scratch clone of the team repo, never applied to it), 6.1 (what to change in Queen
+Bee), and 8 (the 2026-12-14 verification). The team repo was only read.
+
+**Edits in this file:** the status note at the top; 6.1 (the zero waits for stillness, `GyroGuard` arms AUTO, two new
+lifecycle transitions); 6.2 (every reading passes `OdometryGuard` first; a reset jump counts only once confirmed, and a
+single (0, 0, 0) is a failed read); 6.4 (seed check, IMU health rules, AUTO trip = hold); new 6.6 (the whole protocol:
+6.6.1 `GyroGuard`, 6.6.2 `PinpointSetup`, 6.6.3 `OdometryGuard` and the drive NaN guard, 6.6.4 the START order and
+re-assert, 6.6.5 `HeadingGate`, 6.6.6 the AUTO cross-check and `SpinWatchdog`, 6.6.7 ESD and brownout recovery,
+6.6.8 logging); 14 (seven fault rows); 15 (the IMU cost in AUTO and INIT); 16 (six classes, two `HeadingCheck`
+methods); 17 (eight tunable rows); 18.1 (nine tests); 18.2 (`AutoSpinSimTest`); 18.4 (five robot checks).
+
+**What changed from the StarterBot patches, and why:**
+- The hub IMU is a second stillness witness in `GyroGuard` (patch 01 used the pods alone, so a robot carried in the
+  air looked still).
+- A robot that is never still does not arm (patch 01 then behaves as today; Queen Bee has no older behavior to keep).
+- No position is written at START (Queen Bee keeps the start pose in `T`), so the StarterBot's open risk "the
+  Pinpoint may drop a pose written while it calibrates" does not apply; START still waits for a clean reading.
+- The heading cross-check has a seed check as well as the window check, and the IMU must pass health rules first.
+- A runtime Pinpoint restart marks the heading SUSPECT and re-zeros at the next still moment.
+
+**Still unproven (from `AUTO-SPIN.md` 8.3; each is [VERIFY] above):** whether `recalibrateIMU` keeps the heading;
+the zero time on a V2 unit; whether a large bad zero reads `FAULT_IMU_RUNAWAY` or READY; the owned unit's firmware and
+whether its CRC byte matches the driver; what the settings fall back to after a power cycle; the robot's top turn
+rate, its real fault rate, and the hub IMU drift and scale error over 30 s (they set `ODOM_MAX_TURN_DPS`,
+`ODOM_FAULT_WINDOW`, and `HEADING_SEED_TRIP_DEG`). The first five can be measured on any Pinpoint: FieldLab card FL-16
+(`TEST-PLAN.md` 8.4) if the user allows it under decision A10.
+
+**Changes needed in other files** (applied in the same pass; `CHANGES-2026-12-14.md` lists each edit):
+`ARCHITECTURE.md` 7.1 (the `GYRO` arming check), 7.2 (fault rows), 11.1 (START order), 15 (logging), 21 (classes),
+24 (decision 38 = R-SPIN-1), 25.13 (ledger); `AUTO-PLANNER.md` 13.4 (arming and START), 21 (`AutoSpinSimTest`);
+`PORT-MAP.md` 5 (F2, F20, F21), 6.4 (INIT lines and refusals), 12 (booklet words); `TEST-PLAN.md` 4.7, 4.11, 6.7,
+6.14, 8.4 (FL-16), 11.1, 13; `README.md` 6 and 8.

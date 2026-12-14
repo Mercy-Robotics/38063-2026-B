@@ -9,7 +9,7 @@ robot code and (b) Kinetic's dashboard and simulator.
 AprilTags and odometry. This file does not repeat their details; it compares them side by side, fills gaps (odometry
 math, current WPILib and 6328 estimator code, MegaTag 1 and 2, PnP solvers, the accuracy literature, distance sensors,
 alignment controllers, test metrics), and checks them against Queen Bee's existing design (`docs/design/ARCHITECTURE.md`
-section 8, `notes-kinetic.md` sections 10 and 14) and Kinetic's current source.
+section 8, `KINETIC-PLAN.md` sections 13 and 20) and Kinetic's current source.
 
 **Tags used.** Every claim has a source link or points to a per-tool note that has one. **[ANALYSIS]** marks my own math
 or judgment. **[UNVERIFIED]** marks something I could not confirm in a primary source. **[est]** marks an estimate. I
@@ -262,7 +262,7 @@ small jump is rejected when the filter is confident, and a large one is accepted
 | AdvantageKit template | 0.02 m and 0.06 rad × avgDist² / tagCount × camera factor; MT2 halves linear, ignores angle (`tool-advantagescope.md`) |
 | PhotonVision example | (4, 4, 8) one tag, (0.5, 0.5, 1) several, × (1 + d²/30); one tag beyond 4 m rejected (`tool-vendor-sim.md`) |
 | FRC 4206 | Vision heading std dev 99999 (gyro owns heading) (`tool-frc4206.md`) |
-| Kinetic | `multiTagScale` 0.25, `distanceScaleIn2` 46,500 in² (= 30 m², so the PhotonVision form) (`notes-kinetic.md` section 10) |
+| Kinetic | `multiTagScale` 0.25, `distanceScaleIn2` 46,500 in² (= 30 m², so the PhotonVision form) |
 | Limelight itself | Publishes a 12-number `stddevs` array (MT1 and MT2), method not documented (`tool-vendor-sim.md`) **[UNVERIFIED how computed]** |
 
 **Why d² [ANALYSIS].** A pinhole camera with focal length f pixels sees a tag of size S at depth Z as w = f·S/Z pixels.
@@ -340,7 +340,7 @@ obliqueness) and their method: fit a pose-dependent error model from data rather
 ### 4.6 A camera on a turret (Queen Bee's case)
 
 - **The problem.** Limelight's botpose uses a fixed robot-to-camera pose from its web UI. When the turret turns, that
-  pose is wrong (`notes-kinetic.md` section 9 and gap G5). The REST API lists `/update-robotorientation` (robot yaw and
+  pose is wrong (`KINETIC-PLAN.md` 14, gap G5). The REST API lists `/update-robotorientation` (robot yaw and
   rates) but **no endpoint to set the camera's robot-space pose at run time**
   ([REST API](https://docs.limelightvision.io/docs/docs-limelight/apis/rest-http-api)).
 - **The MT2 trick [ANALYSIS, needs a bench test].** Configure the Limelight's "robot space" as the turret frame (camera
@@ -363,8 +363,8 @@ obliqueness) and their method: fit a pose-dependent error model from data rather
 Limelight reports `cl` (capture latency) and `tl` (pipeline latency); the FTC `Limelight3A` driver polls HTTP on its own
 thread and stamps results when parsed, not when captured (`tool-vendor-sim.md`). Capture time is therefore
 **receive time − (cl + tl) − transfer time − half the poll period on average** [ANALYSIS]; the transfer and poll parts
-must be measured. 1757's shooter numbers (30 ms vision + 20 ms mechanism) are in `notes-practice-shooting.md` section
-7.2.
+must be measured. 1757's shooter numbers are 30 ms vision and 20 ms
+mechanism.
 
 ### 4.8 Visual-inertial alternatives
 
@@ -524,7 +524,7 @@ sensors, and any score of the estimator against truth beyond eyeballing traces.
    reason.
 5. **Sim camera fidelity levels:** keep today's fast pose-level noise as level 1; add level 2 with corner noise, a
    pure-Java IPPE (for one tag) and Gauss-Newton refine (for several), so flips and ambiguity appear; add occlusion,
-   motion blur, and rolling-shutter options. Per `notes-kinetic.md`, the `--sim-camera` presets are estimates; label
+   motion blur, and rolling-shutter options. The `--sim-camera` presets are estimates; label
    them so in the app.
 6. **Odometry error model in the sim:** replace or extend `Sim/odometryDrift` (a random walk in x and y) with pod scale,
    IMU scale and bias, and slip, so the drift has the right shape (it grows with turning and distance, not time).

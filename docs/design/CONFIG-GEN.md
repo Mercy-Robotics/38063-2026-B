@@ -1,10 +1,10 @@
 # Queen Bee CAD-fed config: the generator spec
 
-Status: DESIGN SPEC, 2026-12-11. No code yet. This file is the detailed plan for `ARCHITECTURE.md` section 13 (the
+Status: DESIGN SPEC, 2026-12-11. M0 started on 2026-12-12 (decisions to 2026-12-13: `CHANGES-2026-12-13.md`). This file is the detailed plan for `ARCHITECTURE.md` section 13 (the
 CAD-fed config and tuning). Where this file needs a change to `ARCHITECTURE.md`, it says so in section 17 instead of
 changing it quietly.
 
-Robot: Queen Bee, FTC team 38063's 2026-27 BIOBUZZ robot (concept H, gravity-ramp shovel, Limelight on shooter plate
+Robot: Queen Bee, FTC team 38063's 2026-27 BIOBUZZ robot (concept H, shovel v2 pending its spec, Limelight on shooter plate
 L, four wall sensors on the side midlines). The user's rule: **all geometry, sensor offsets, and ports come from ONE
 config generated from the CAD files; regenerate on every CAD change; hardware values stay marked unverified until the
 user approves the CAD.**
@@ -19,26 +19,25 @@ STATUS: FINAL, for the pin `lib/qb-prerelease` at 7128e3c (library tree 7eaa9c5)
 `KINETIC-PLAN.md` 0.1 holds the gap-to-tag table. The pin is copied with `INTEGRATION.md` 2.4 and checked by the
 library tree hash, never by VERSION.
 
-**Reconciliation pass (2026-12-12).** Every [VERIFY against INTEGRATION.md] and [VERIFY against FIELD-OFFICIAL.md] mark
-was checked against the final Kinetic files and the official field inventory (`proposal/h/field/FIELD-OFFICIAL.md`,
-`FLOWER-OFFICIAL.md`, `MANUAL-TU13.md`). A resolved mark is replaced by the fact and its source section. Where the
+**Reconciliation pass (2026-12-12).** Every [VERIFY against INTEGRATION.md] and field [VERIFY] mark
+was checked against the final Kinetic files and the field documents of that date (`MANUAL-TU13.md`; the field values
+are game-manual values since 2026-12-14, 5.7). A resolved mark is replaced by the fact and its source section. Where the
 Kinetic files were silent, the pinned source (read only) settled it: `Kinetic.java`, `KineticTunable.java`,
 `core/Tunables.java`, `auto/KineticRobotConfig.java`, `auto/KineticFrames.java`, `core/AutoFiles.java`,
 `KineticRobot.java`, and `app/shared/protocol.ts`; SDK device names were read from the SDK 12.0 libraries. No Kinetic
 or field [VERIFY against ...] mark is left; what the inputs do not say became a [MEASURE] or [VERIFY] with its beta
-test (the tag order inside each group of four, KB-38; the Limelight field-map axes, KB-40; the FLOWER's feet, case A
-or B). The other [VERIFY] marks are CAD, bench, hub, or user questions. Research takeaway O2 (`research/championship/CHAMPIONSHIP-CODE.md` 9.7) is applied
+test (the tag order inside each group of four, KB-38; the Limelight field-map axes, KB-40; the FLOWER heights,
+[MEASURE] on a real FLOWER). The other [VERIFY] marks are CAD, bench, hub, or user questions. Research takeaway O2 (`research/championship/CHAMPIONSHIP-CODE.md` 9.7) is applied
 in 10.5 with its priority (B = after the first calibration).
 
 **Capability tags** (same meaning as `ARCHITECTURE.md` section 0): INTEGRATE (Kinetic has it), WAIT 1.9.0 or WAIT
 1.10.0 (thin adapter until that named Kinetic release), BUILD (Queen Bee owns it, with the reason; a gap with no planned
 release is BUILD and its request stays open).
 
-**Repo.** This file lives in the **private** repo `38063-2026-B-Queen-Bee` (MIT; the user, 2026-12-12), kept ready to
-go public at any time (`ARCHITECTURE.md` 0). Paths are written relative to the Queen Bee work folder (the folder that
+**Repo.** This file lives in the **public** repo `Mercy-Robotics/38063-2026-B` (MIT; public since 2026-12-14;
+`ARCHITECTURE.md` 0). Paths are written relative to the Queen Bee work folder (the folder that
 holds `cad/`, `concepts/`, `proposal/`, and `code/`). No local user paths, no email, no official field CAD and nothing
-derived from it except named dimensions (section 5.7); `INTEGRATION.md` 7 bars field CAD from every repo, private or
-not.
+derived from it: game-manual field values only (section 5.7); `INTEGRATION.md` 7 bars field CAD from every repo.
 
 ## 1. The short version
 
@@ -62,7 +61,7 @@ not.
    fixture, and a human-readable `docs/config-report.md`.
 6. **Three frames do most of the work**: the robot frame (floor, footprint center, +x forward), the turret frame (the
    robot frame turned by the turret angle about the turret axis and raised by the lift; at turret 0 its axes match the
-   robot's), and the Queen Bee field frame (the Pedro frame in meters: red-audience corner at the glass, +x toward the
+   robot's), and the Queen Bee field frame (the Pedro frame in meters: red-audience corner at the walls' inside faces, +x toward the
    blue wall, +y away from the audience). Equations and known answers are in section 4.
 7. **Hand-tuned values never live in the generated files.** They live in `QbTuning.java` (Kinetic tunables) or, for
    one-time physical measurements, in `data/measured.json`. Tunables whose meaning depends on CAD geometry carry a
@@ -124,7 +123,7 @@ flowchart LR
 | `data/carried.json` | People | `extract.py` (witness check), `emit.py` | Yes | Values a person read from a file the evaluator cannot reach, each with a witness |
 | `data/decisions.json` | People (user decisions, with ids) | `emit.py` | Yes | Decision values, CAD variant choices, and the approval flag (only the user flips it) |
 | `data/measured.json` | People (the team's measurements) | `emit.py` | Yes | Win over the CAD; each records date, method, uncertainty, and the CAD value it was compared with |
-| `data/field.json` | People | `emit.py` | Yes | Named measured field dimensions only (section 5.7) |
+| `data/field.json` | People | `emit.py` | Yes | Game-manual field values, with [MEASURE] defaults until the team measures its field (section 5.7) |
 | `data/fieldlab.json` | FieldLab export (M2) | `emit.py`, sim | Yes | Transaction costs, CPU factor, loop histogram, Limelight latency, HIVE tag poses per tilt state |
 | `tools/qbdata/*.py`, `manifest.py`, `devices.py`, `stale.json` | People | extract, emit | Yes | The generator itself; standard library only (Python 3.11 or newer) |
 | Generated files (section 9) | `emit.py` only | Robot, sim, tests, Kinetic, booklet | Yes | Header "GENERATED ... Do not edit."; LF line endings; byte-stable |
@@ -244,7 +243,7 @@ uploaded field map [MEASURE: beta test KB-40, the `.fmap` frame axes].
 
 Each wall sensor is a ray in the robot frame: origin = lens point L, direction d (front +x, left +y, right -y, rear
 -x), full cone 25 deg (half-angle 12.5 deg). Predicted reading against a wall plane with inward normal n_w and offset c
-(n_w . p = c on the glass): `r = (c - n_w . L_F) / (n_w . d_F)`, used only when `n_w . d_F <= -cos(15 deg)` (near
+(n_w . p = c on the wall face): `r = (c - n_w . L_F) / (n_w . d_F)`, used only when `n_w . d_F <= -cos(15 deg)` (near
 square) and r is inside the clean range. Robot-face inset = 226 - 210 = 16 mm (front, rear) and 226 - 205 = 21 mm
 (sides). S3 (left pocket) is a ray from (116, 154, 40) mm along +x.
 
@@ -252,23 +251,23 @@ square) and r is inside the clean range. Robot-face inset = 226 - 210 = 16 mm (f
 
 | Frame | Origin | Axes | Units | Used by |
 |---|---|---|---|---|
-| **Queen Bee field (F)** | Red-alliance-wall and audience-wall corner at the **glass inner faces**, on the tile top | +x toward the blue alliance wall, +y away from the audience, +z up; heading psi counterclockwise from +x | m, rad | All Queen Bee logic |
-| Pedro / team / Kinetic | Same corner and axes | Same | in, rad (Pedro) | Pedro follower, ported routes, `Kinetic.setFieldFrame("pedro")`: origin at the red-alliance-wall and audience corner, +x toward blue, headings CCW with 0 = +x (`INTEGRATION.md` 4.1; pinned `Kinetic.java` `setFieldFrame` and `auto/KineticFrames.java`). Kinetic's text says "0..144 in"; Queen Bee's project file sets `fieldSizeIn` 141.348, and `FieldFrames` uses S/2 = 70.674 in, never 72 |
-| Official field CAD | Field center on the tile top | +x toward blue, +y away from the audience | mm | Local `check_field.py` only; never in the repo |
+| **Queen Bee field (F)** | Red-alliance-wall and audience-wall corner at the **walls' inside faces**, on the tile top | +x toward the blue alliance wall, +y away from the audience, +z up; heading psi counterclockwise from +x | m, rad | All Queen Bee logic |
+| Pedro / team / Kinetic | Same corner and axes | Same | in, rad (Pedro) | Pedro follower, ported routes, `Kinetic.setFieldFrame("pedro")`: origin at the red-alliance-wall and audience corner, +x toward blue, headings CCW with 0 = +x (`INTEGRATION.md` 4.1; pinned `Kinetic.java` `setFieldFrame` and `auto/KineticFrames.java`). Kinetic's text says "0..144 in"; Queen Bee's project file sets `fieldSizeIn` = S (`field.size`), and `FieldFrames` uses S/2, never a literal 72 (they agree only while S is the manual's nominal 144 in) |
+| Field center | Field center on the tile top | +x toward blue, +y away from the audience | mm | Local `check_field.py` printout only |
 | FTC SDK field frame (Kinetic `ftc`) | Field center | +x toward the audience, +y from the red wall toward blue: `x_p = y_f + S/2`, `y_p = S/2 - x_f`, `h_p = h_f - 90 deg` (`INTEGRATION.md` 4.1; pinned `KineticFrames.toPedro`) | in or m | AprilTag library outputs and Limelight poses, tagged `ftc` by the adapters and converted only in `FieldFrames`. The Limelight botpose axes follow the uploaded field map [MEASURE: KB-40] |
 
 ```
-x_F[m] = (x_cad[mm] + 1795.12) / 1000          y_F likewise;  x_pedro[in] = x_F / 0.0254
-field size L = 3590.24 mm (glass to glass) = 141.348 in;  bottom-rail faces are 2.26 mm inside the glass
-  (FIELD-OFFICIAL.md 3: rails at +/-1792.86 mm, glass at +/-1795.12 mm from the center)
+x_F[m] = (x_c[mm] + S[mm]/2) / 1000          y_F likewise (x_c from the field center);  x_pedro[in] = x_F / 0.0254
+field size L = S = field.size (wall inside face to inside face; manual 9.2 nominal 144 in, [MEASURE])
+  bottom-rail faces are field.railInset inside the walls' faces ([MEASURE]; 0 until measured)
 alliance flip (point reflection): (x, y, psi) -> (L - x, L - y, psi + pi)
   = Kinetic's allianceFlip "rotate180" (pinned KineticFrames: x' = S - x, y' = S - y, r' = r + 180)
 robot point to field: p_F = (x_r, y_r) + Rz(psi) * p_R_xy;  z_F = z_R (tile top = floor)
 ```
 
-Which wall plane: wall sensors aim at the **glass** (their beams at z 256 and 153.5 sit inside the glass band, z 2.3
-to 278.5, `FIELD-OFFICIAL.md` 3); contact anchors use the **bottom rail face** (2.26 mm inside the glass), which the
-robot touches first.
+Which wall plane: wall sensors aim at the **wall panel** (their beams at z 256 and 153.5 must hit the clear panel,
+checked when `field.wallTop` is measured, `docs/FIELD-MEASURE.md`); contact anchors use the **bottom rail face**
+(`field.railInset` inside the wall face), which the robot touches first.
 
 ### 4.8 Known answers (both Python and Java tests use these)
 
@@ -286,8 +285,8 @@ The lens rows are given at the CAD value (lateral 95.0 mm). Because the code con
 | Shot heading, robot frame | theta 0 / -200 / +180 | 180 / -20 / 0 deg (wrapped to -180..180) |
 | Release center, POLLEN, turret frame | alpha 80 / 45, lift 0 | (-6.49, 410.54) / (-24.96, 446.03) mm |
 | Front sensor lens to field | robot at (1.0, 2.0) m, psi 90 deg | (1.000, 2.210) m |
-| CAD field to F | x_cad -1728.216 mm (red-wall FLOWER axis) | 66.904 mm = 2.634 in |
-| Alliance flip | (2.634, 47.281) in, psi 0 | (138.714, 94.067) in, psi 180 deg (the blue-wall FLOWER) |
+| Field center to F (synthetic) | x_c -1700.0 mm, half size 1800.0 mm | 100.0 mm; 254.0 mm = 10.0 in |
+| Alliance flip (synthetic) | (10.0, 20.0) in, psi 0, S 100 in | (90.0, 80.0) in, psi 180 deg; in Java the `FieldConfig` red-wall FLOWER flips onto the blue-wall one |
 | Counts | turret, lift | 62.578 counts/deg; 4.806 counts/mm |
 | Drive | wheel 104 mm at 312 rpm | 1.699 m/s free (66.89 in/s) |
 | Accel caps | 0.328 g, 0.284 g | 3.2166 m/s^2 (126.6 in/s^2), 2.7851 m/s^2 (109.6 in/s^2) |
@@ -299,7 +298,7 @@ flowchart LR
   T -->|"hood alpha about S, float f about J"| S["Shooter plane: release C, exit n"]
   T -->|"lens (0.1, 95.0, 424.95) mm, pitch 36, roll 90"| C["Limelight camera"]
   R -->|"lens L, direction d, 25 deg cone"| W["Wall sensor rays"]
-  F -->|"+1795.12 mm (local check only)"| O["Official CAD field frame"]
+  F -->|"- S/2 (local printout only)"| O["Field-center frame (mm)"]
   F -->|"/0.0254"| P["Pedro and Kinetic (in)"]
 ```
 
@@ -330,10 +329,11 @@ Rules:
   `cad/LAYOUT-REPORT.md`, `cad/WIRING-PLAN.md`, `cad/CABLE-WRAP.md`, `concepts/concept-H.json`,
   `concepts/concept-H.md`, `proposal/h/*.md`, `proposal/h/flower-alt/*.md`, `proposal/h/sensor-shroud/*.md`.
 - **Blocklist** (extract refuses and exits 2): `cad/vendor/andymark/**`, `proposal/h/field/field_official.json`,
-  `proposal/h/field/tools/**`, `render/field_model.json`, `concepts/flower-H.json` (superseded by the user's FLOWER
-  measurements), any `*.step`, `*.stl`, `*.glb`, `*.npy`, `*.npz`.
-- `tools/qbdata/check_field.py` is the one exception, local only and print only: it compares `data/field.json` with
-  the official field inventory and prints differences. It writes nothing, and CI never runs it.
+  `proposal/h/field/tools/**`, `render/field_model.json`, `concepts/flower-H.json` (superseded by
+  `data/field.json`), any `*.step`, `*.stl`, `*.glb`, `*.npy`, `*.npz`.
+- `tools/qbdata/check_field.py` is local only and print only: it prints `data/field.json` in frame F, the field-center
+  frame, and Pedro inches, with MEASURE beside the unmeasured defaults, for comparing against field measurements. It
+  opens nothing outside `data/`, writes nothing, and CI never runs it.
 
 ### 5.3 Source kinds (how each record is read)
 
@@ -381,7 +381,7 @@ folder. "LR" = `cad/LAYOUT-REPORT.md`, "WP" = `cad/WIRING-PLAN.md`, "SS" = `prop
 | `size.startBox` | 452.0, 452.0, 455.2 | mm | json: clashes `size[check~"R102 start"][0]` hi - lo | LAYOUT |
 | `size.startMargins` | 2.6, 2.6, 2.0 | mm | json: same entry `margins` | LAYOUT |
 | `size.shieldFace` | 226.0 | mm | derived: half of `size.startBox` x and y (clashes `lo`/`hi`) | LAYOUT |
-| `size.playLength`, `playWidth`, `playHeight` | 602.3, 452.0, 683.7 | mm | json: clashes `size[check~"R105 in play"][0]` | CHANGING (the shovel sets a new front reach, about 536 mm [est]) |
+| `size.playLength`, `playWidth`, `playHeight` | 602.3, 452.0, 683.7 | mm | json: clashes `size[check~"R105 in play"][0]` | CHANGING (shovel v2 sets a new front reach [WAIT SHOVEL-SPEC-v2]; the v1 estimate was about 536 mm) |
 | `size.turretSweepRadius` | 130.93 | mm | json: clashes `size[check~"full turret sweep"].radius` | LAYOUT |
 | `size.turretSweepLimit` | 131.3 | mm | carried: LR section 7, witness `131\.3` | LAYOUT |
 | `size.ruleStartCube`, `ruleMaxLength`, `ruleMaxWidth`, `ruleMaxHeight` | 457.2, 609.6, 457.2, 736.6 | mm | carried: `research/01-biobuzz-rules.md` R102, R105 (18 x 24 x 29 in in play; unchanged in TU13, `MANUAL-TU13.md` 3) | FINAL |
@@ -448,7 +448,7 @@ folder. "LR" = `cad/LAYOUT-REPORT.md`, "WP" = `cad/WIRING-PLAN.md`, "SS" = `prop
 | `shooter.rollerRest` | -52.8, 420.0 | mm (x, z) | ast: `shooter.py` `ROLLER_XZ` | LAYOUT |
 | `shooter.rollerDiameter` | 48 | mm | carried: witness `3613-4008-0048` | LAYOUT |
 | `shooter.gearG1Teeth`, `gearG2Teeth` | 36, 40 | count | carried: `shooter.py` witness `36 \* 0\.8, 40 \* 0\.8` | LAYOUT |
-| `shooter.rollerPerMain`, `surfaceRatio` | 1.35, 0.900 | ratio | carried: SS section 4; check: `0.900 = 1.35 x 48 / 72` within 0.005 | FINAL as designed; spin [VERIFY on video] |
+| `shooter.rollerPerMain`, `surfaceRatio` | 1.35, 0.900 (the CAD's 16T pulley R); **1.20, 0.800 once the CAD integration pass fits the 18T** (decision S3, `SHOT-PHYSICS.md` 5.8) | ratio | carried: SS section 4, then the CAD export; check: `surfaceRatio = rollerPerMain x 48 / 72` within 0.005 | CHANGING (S3: the 18T decided 2026-12-12; the CAD still shows the 16T); spin [VERIFY on video] |
 | `shooter.inertiaMain` | 3.05e-4 | kg m^2 | carried: SS section 6 | [est] (recompute at 16:24) |
 | `shooter.restGap` | 61.04 | mm | derived (4.4) | LAYOUT |
 | `shooter.floatMax`, `floatDegAtMax` | 27.0, 24.07 | mm, deg | ast: `shooter_parts.py` `FLOAT_DEG_27`; carried 27 (`float_matrix` range) | LAYOUT |
@@ -510,18 +510,25 @@ folder. "LR" = `cad/LAYOUT-REPORT.md`, "WP" = `cad/WIRING-PLAN.md`, "SS" = `prop
 | `intake.rollerDiameter`, `rollerRpm`, `rollerSurfaceSpeed` | 96, 575, 2.89 | mm, rpm, m/s | carried 96; derived the rest | LAYOUT |
 | `intake.s3Center`, `s3LensX` | (111.5, 154.0, 40.0), 116 | mm | ast: `S3_C`; derived lens face | LAYOUT |
 | `intake.vectorWheelZ` | 38.0, 56.0 | mm | ast: `VEC_Z` | LAYOUT |
-| `intake.visorHeights` | open z 118-233, FLOWER bottom z 80, closed z 3-118 | mm | carried: `intake.py` docstring, CH 2.2 | CHANGING (visor rework with the shovel) |
+| `intake.visorHeights` | open z 118-233, FLOWER bottom z 80, closed z 3-118 | mm | carried: `intake.py` docstring, CH 2.2 | CHANGING (visor rework with shovel v2 [WAIT SHOVEL-SPEC-v2]) |
 
-#### 5.5.9 FLOWER shovel (not in the CAD yet: all carried, all CHANGING)
+#### 5.5.9 FLOWER shovel v2 (not in the CAD yet; every value [WAIT SHOVEL-SPEC-v2])
+
+The shovel is being redesigned (the user, 2026-12-13): full robot width, on front-corner pivots, FLOWER only, never a
+floor scoop (`ARCHITECTURE.md` 10.2). The keys below are the v1 gravity-ramp blade's. They stay only as placeholders,
+so the generator and its tests run, and each is replaced from `proposal/h/shovel-v2/SHOVEL-SPEC-v2.md` (and later the
+CAD export) when that spec exists; no v1 number is carried into the v2 shovel. The v2 keys are expected to cover the
+pivot axis, the STOW and FLOWER-side poses, the feedback map, the dock stop and its tolerances, the drain time, and the
+front reach; their names and values come from the spec.
 
 | Key | Value now | Unit | Source | Status |
 |---|---|---|---|---|
-| `shovel.insertUndersideZ`, `tipX` | 11.73, 310 | mm | GR "poses"; must be recomputed on the 8.993 mm base plate (case A), or 8.993 + 1.881 if the FLOWER's feet rest on the tile (case B, `FLOWER-OFFICIAL.md` 2; the blade rises by 1.881 to keep its 0.8 mm gap) | CHANGING |
-| `shovel.tiltNominal` | 10 | deg | SE section 1; chosen at the bench (`FLOWER-OFFICIAL.md` 4: about 10 deg leaves about 1.3 mm to the bracket for a wall-ward column in case A and about 0 in case B) | CHANGING |
-| `shovel.tiltMin`, `shovel.tiltMax` | 4, 16 | deg | decision (2026-12-11: tunable 4 to 16 without reprinting) | FINAL (range ceiling for `QbTuning`) |
-| `shovel.dockSlowSpeed`, `dockSlowDistance` | 0.2 to 0.25, 80 | m/s, mm | SE section 7 | CHANGING |
-| `shovel.dockLateralTol`, `dockYawTol` | 10, 2 | mm, deg | SE section 7 | CHANGING |
-| `shovel.secondsPerFlower` | 3.1 | s | SE | [est] |
+| `shovel.insertUndersideZ`, `tipX` | v1: 11.73, 310 | mm | GR "poses" (v1 blade) | CHANGING (v1 placeholder) [WAIT SHOVEL-SPEC-v2] |
+| `shovel.tiltNominal` | v1: 10 | deg | SE section 1 (v1 drain tilt) | CHANGING (v1 placeholder) [WAIT SHOVEL-SPEC-v2] |
+| `shovel.tiltMin`, `shovel.tiltMax` | v1: 4, 16 | deg | decision (2026-12-11, for the v1 blade: tunable 4 to 16 without reprinting) | v1 decision; re-confirm for v2 [WAIT SHOVEL-SPEC-v2] |
+| `shovel.dockSlowSpeed`, `dockSlowDistance` | v1: 0.2 to 0.25, 80 | m/s, mm | SE section 7 | CHANGING (v1 placeholder) [WAIT SHOVEL-SPEC-v2] |
+| `shovel.dockLateralTol`, `dockYawTol` | v1: 10, 2 | mm, deg | SE section 7 | CHANGING (v1 placeholder) [WAIT SHOVEL-SPEC-v2] |
+| `shovel.secondsPerFlower` | v1: 3.1 | s | SE | [est] (v1 placeholder) [WAIT SHOVEL-SPEC-v2] |
 
 #### 5.5.10 Wall sensors and lights
 
@@ -554,7 +561,7 @@ all literals). The hub-port end is parsed from text like `CH M0`, `EH S1`, `CH A
 | W-GATE-SRV | CH S3 | `gate` | **`ContinuousRotationServo`** | `CRServo` | The draft XML's `Servo` is wrong: the crank turns full circles |
 | W-SPM-IN4 | CH S4 | `visor` | `Servo` | `Servo` | SPM 4 |
 | W-LED | CH S5 | `led` | `Servo` | `Servo` | PWM color |
-| W-SPM-IN5 (CAD name "FLOWER swing") | EH S0 | **`shovel`** | `Servo` | `Servo` | Renamed for the shovel; `renamed_from: flowerSwing` |
+| W-SPM-IN5 (CAD name "FLOWER swing") | EH S0 | **`shovel`** | `Servo` | `Servo` | Renamed for the shovel; `renamed_from: flowerSwing` (the v2 actuator and port [WAIT SHOVEL-SPEC-v2]) |
 | W-SPM-IN6, W-BOLT-FB (CAD "FLOWER bolt") | EH S1, EH A2 | none | none | none | `retired: true` (free with the shovel): WARN until the CAD drops them |
 | W-S3, W-VISOR-FB, W-HOOD-FB, W-WALL-L | CH A0 to A3 | `s3Laser`, `visorFeedback`, `hoodFeedback`, `wallLeft` | `AnalogInput` | `AnalogInput` | Y leads |
 | W-SWING-FB, W-WALL-R, W-WALL-B | EH A0, A1, A3 | `shovelFeedback`, `wallRight`, `wallRear` | `AnalogInput` | `AnalogInput` | |
@@ -573,31 +580,40 @@ so the shovel rename does not block the build while the CAD catches up.
 
 ### 5.7 Field values and FieldLab values
 
-`data/field.json` holds **named measured dimensions only**, each with a source line: the Competition Manual TU13
-(section and table), a user measurement of the official field CAD (for example the FLOWER base plate top 8.993 mm and
-middle ring underside 99.163 mm, measured by the user on 2026-12-11), or the field workflow's inventory
-(`proposal/h/field/FIELD-OFFICIAL.md` and `FLOWER-OFFICIAL.md`, final; cited by section, never copied as geometry). No
-meshes, no polygons with more than 4 corners, no arrays over 8 numbers, at most 150 numbers
-in the file; `check_public.py` enforces this (check C17).
+**Rule (decision 2026-12-14, "Use manual values").** `data/field.json` holds **game-manual field values only**, each
+with a source line: Competition Manual TU13 (cited by section, for example "Competition Manual TU13 9.7"), a Team
+Update (TU01's correction to Figure 9-10), or an official FIRST field document (the Field Acceptance Checklist, FAC, and
+the Event Field Setup Guide, EFG). Where the manual gives no exact value, the key carries the flag `measure`, a default
+derived from manual numbers (or, where the manual gives nothing to derive from, a planning placeholder the note labels
+as such: `field.wallTop` and the FLOWER tile-seam positions), and a note that starts with `[MEASURE` and states the
+derivation; the team measures it on
+its own full field (`docs/FIELD-MEASURE.md`) and replaces the default with a dated team measurement. Until then the code
+reports it: `FieldConfig.UNMEASURED_COUNT` and `unmeasuredKey(i)` list the keys, and the health report shows one
+`field <key> [MEASURE]` placeholder for each. **Dimensions measured from the official field CAD, or from anything
+measured in it, never enter a tracked file** (data, generated code, Java, Python, tests, comments, or docs): they stay in
+the local project folder outside the repo, and `check_public.py` fails on them wherever that local inventory exists. A
+test may use a synthetic number only if it is clearly not a field dimension. No meshes, no polygons with more than 4
+corners, no arrays over 8 numbers, at most 150 numbers in the file; `check_public.py` enforces this (check C17).
 
-Every value below was checked against `FIELD-OFFICIAL.md` (section 3 unless named) on 2026-12-12; none differs except
-the rail inset (2.26, not 2.261) and the FLOWER top opening (101.4, not 101.406).
+Values in mm, frame F (4.7); S = `field.size`. M = a [MEASURE] key with a default (manual-derived, or a labeled placeholder).
 
-| Group | Keys (about 45 numbers), source |
+| Group | Keys, values, and sources |
 |---|---|
-| Perimeter | `field.size` 3590.24 mm (glass to glass, glass faces at +/-1795.12 from the center; 141.348 in), `field.railInset` 2.26 mm (rails at +/-1792.86; 141.17 in between rails), `field.wallTop` 295.76 mm (11.644 in, the top rail top; 7 item 2), `field.glassBand` 2.29 to 278.51 mm, `field.tilePitch` 596.9 mm (23.5 in) |
-| FLOWERs (4) | POLLEN axis per FLOWER in F (team in: red wall (2.634, 47.281), audience (94.066, 2.634), blue wall (138.714, 94.067), rear (47.281, 138.714)) and the wall it stands on; `flower.axisFromGlass` 66.904 mm (64.643 from the rail face); `flower.basePlateTop` 8.993 (case A, as in the CAD; case B, feet on the tile top, adds 1.881 to every FLOWER height, `FLOWER-OFFICIAL.md` 2 [MEASURE on a real FLOWER]); `flower.ringUnderside` 99.163; `flower.topOpening` 101.4; `flower.topRingTop` 543.66 (sections 3 and 4) |
-| HIVE | `hive.pivotZ` 1116.32 mm (43.950 in), pivot axis along the field's x at the center line; HIVE centers red x -323.66 and blue x 324.04 mm from the field center (F: 1471.46 and 2119.16 mm); lowest CELL point z 778.55 mm (30.652 in); cell opening center and radius per cell per tilt state from the cell measurements |
-| Zones | Team in, red, outer tape edges: LOADING ZONE x 0.573 to 11.573, y 94.581 to 117.273; GARDEN x 0.573 to 23.265, y 0.573 to 2.573 (the tape stops 0.573 in short of the glass). Blue is the half-turn copy (4.7 flip) |
-| Pieces | POLLEN 2.8 in (71.12 mm), NECTAR 3.6 in (91.44 mm) nominal (TU13 9.8, unchanged, `MANUAL-TU13.md` 4); the team's own measurements go in `measured.json` and win |
-| Tag cross-check only | Tag plate centers z 1261.49 mm on a raised CELL and 905.25 mm on a lowered one, plates tilted 60 deg from vertical, IDs red rear 30 to 33, red audience 34 to 37, blue audience 38 to 41, blue rear 42 to 45 (order within a group [VERIFY], KB-38). A WARN if FieldLab's measured tag poses differ by more than 25 mm [est] |
+| Perimeter | `field.size` 3657.6 (144 in, 9.2) M; `field.railInset` 0.0 (9.2 gives one wall plane) M; `field.wallTop` 304.8 (no manual value: a round 12 in planning bound) M; `field.tilePitch` 609.6 (24 in, 9.2) M |
+| FLOWERs (4) | `flower.axisFromWall` 50.8 (half the 4 in top opening, 9.7; a lower bound) M; `flower.redWallAxis` (50.8, 1219.2) and `flower.audienceAxis` (2438.4, 50.8) (the tile seams 2 and 4 tiles from the corner, 24 in tiles, 9.2; the seam placement is an assumption) M, the blue pair by the half turn (4.7 flip); `flower.bracketAlongWall` 8 in (the 4 in opening plus 2 in each side, 9.7 and twice the 9.1 tolerance; long on purpose) M; `flower.basePlateTop` 10.16 (lower ring 0.4 in, 9.7) M; `flower.ringUnderside` 90.17 (3.55 in from the tile, 9.7: the lower reading) M; `flower.topOpening` 101.6 (4 in, 9.7); `flower.topRingTop` 546.1 (21.5 in, 9.7; FAC 1.7) |
+| HIVE | `hive.pivotZ` 1116.33 (43.95 in, 9.6), pivot axis along the field's x at the center line; `hive.redCenterX` 1514.729 and `hive.blueCenterX` 2142.871 (S/2 -/+ 49.46/4 in: the 49.46 in frame centered, each HIVE in its half, 9.6) M; `hive.lowestCellZ` 777.24 (30.6 in, TU01); `hive.aimOut` 391.16 (15.4 in = 18.8/2 + 12/2, 9.6) M; `hive.aimZ` 1536.7 (60.5 in = the 53.5 in lip, FAC 1.13, + 14/2) M; `hive.tagRowUp` (391.16, 1237.615) and `hive.tagRowDown` (391.16, 946.785) (z midway between the pivot and the lip, and between the lowest point and the pivot) M |
+| Zones | `zone.loadingRed` (0, 279.4, 2451.1, 3035.3): x 0 to 11 in (9.3, FAC 3.4), y 96.5 to 119.5 in (the 23 in zone centered on TILE A5, EFG 8.3) M; `zone.gardenRed` (0, 584.2, 0, 50.8): 23 x 2 in in the corner (9.3, FAC 3.5 to 3.8) M. Blue is the half-turn copy |
+| Pieces | `piece.pollenDiameter` 71.12 (2.8 in), `piece.nectarDiameter` 91.44 (3.6 in), nominal (9.8); the team's own measurements go in `measured.json` and win |
+| Tags | `tag.idFirst` (30, 34, 38, 42): red rear, red audience, blue audience, blue rear, four IDs each (9.9; order within a group [VERIFY], KB-38); `tag.offsetAlong` (63.5, 190.5): the 20 in CELL width in four equal slots (9.6, 9.9) M |
 
-AprilTag poses per HIVE tilt state come from FieldLab (`data/fieldlab.json`, `ARCHITECTURE.md` 17), not from the
-field CAD; the CAD plate centers above are only a cross-check. Emit writes both into `FieldConfig.java` (section 9.5).
+AprilTag poses per HIVE tilt state come from FieldLab (`data/fieldlab.json`, `ARCHITECTURE.md` 17), measured on the
+team's field; the manual gives the IDs and the 3.25 in tag size only. Emit writes the field values into
+`FieldConfig.java` (section 9.5), marks each [MEASURE] key in its Javadoc, and adds a Measure column to
+`docs/config-report.md`.
 
 ### 5.8 The stale list
 
-`tools/qbdata/stale.json` lists every source key known to be out of date (from `notes-qb-data.md` section 14). The
+`tools/qbdata/stale.json` lists every source key known to be out of date. The
 manifest may not point at one (check C3), and the extract prints the replacement:
 
 | File and key | Why it is stale | Use instead |
@@ -609,7 +625,7 @@ manifest may not point at one (check C3), and the extract prints the replacement
 | SS section 2 and 6 (flywheel 1:1, 28 counts per main turn, spin-up) | Before the 16T:24T belt | `shooter.py` pulleys |
 | SS section 7 (S4 switch, Through Bore V1) | S4 dropped; V2 part | `turret.py`, decision 16 |
 | CH 2.2 intake drive (16T:16T belt, 24T:48T) | Miter drive, 20T:40T | `intake.py` |
-| `concepts/flower-H.json` FLOWER heights | User measured the official FLOWER | `field.json` |
+| `concepts/flower-H.json` FLOWER heights | Superseded by `data/field.json` (manual values, [MEASURE] items) | `field.json` |
 | Draft `QueenBeeConstants` (17.1 kg cap, Y pod -168) | Old | `mass.cap`, `odometry.yPodOffset` |
 
 ## 6. The data files
@@ -666,7 +682,7 @@ without a link to a personal location, and `flags` must include `verify`).
 
 ```json
 {"schema": 1,
- "approval": {"cad_approved": false, "approved_on": null},
+ "approval": {"cad_approved": false, "approved_on": null, "stage": null, "design_frozen": false},
  "variants": {"QB_LL": "plate_l", "QB_R21": "b", "QB_M09": "merged", "QB_U3": "e"},
  "decisions": {
    "U-6": {"date": "2026-12-11", "what": "TeleOp acceleration caps (ceilings)",
@@ -693,7 +709,7 @@ without a link to a personal location, and `flags` must include `verify`).
 }}
 ```
 
-- `by` holds initials or a team role, never a full name (the repo is kept ready to go public and the team has minors).
+- `by` holds initials or a team role, never a full name (the repo is public and the team has minors).
 - Directions (every motor, servo, and encoder, and both Pinpoint pods) live here, not in `QbTuning`: they are
   physical facts measured once, and a wrong direction saved live from a laptop would stay active in a match (Kinetic
   risk R3). Until measured, emit uses the conventional defaults (left drive motors REVERSE) flagged `verify`.
@@ -782,7 +798,7 @@ s.
 | `GoldenPoses.java` | `src/test/java/.../config/generated` | CAD (or posemath) points at named poses for the golden-pose test |
 | `robot-config/QueenBee.xml` | `QueenBee/robot-config/` | The Robot Controller configuration (copy to the hub's FIRST folder and activate); the header comment carries `CONFIG_HASH` |
 | `docs/ports.md` | `code/docs/` | Port tables per hub with heat-shrink cable ids (W-xxx), for the pit and the booklet |
-| `kinetic.project.json` robot block | `TeamCode/src/main/assets/kinetic/` | Section 9.7 |
+| `kinetic.project.json` project keys (written now: `fieldSizeIn` = S from `field.size`, checked by `ProjectSyncTest`) and robot block (M6) | `TeamCode/src/main/assets/kinetic/` | Section 9.7 |
 | `robot3d.json` Queen Bee POIs | `TeamCode/src/main/assets/kinetic/robot/` | Section 9.7 |
 | `docs/config-report.md` | `code/docs/` | Human-readable list, placeholders, conflicts, changes |
 
@@ -892,15 +908,15 @@ the port and the cable label ("shovel not found: EH servo 0, cable W-SPM-IN5").
 
 ### 9.5 `FieldConfig.java`
 
-Field size and wall planes (glass and rail), FLOWER positions and heights, zone rectangles, HIVE geometry, nominal
-piece sizes, and the FieldLab tag poses per HIVE tilt state, all in F (meters, radians) for the RED alliance;
+Field size and wall planes (wall face and rail), FLOWER positions and heights, zone rectangles, HIVE geometry, nominal
+piece sizes, the FieldLab tag poses per HIVE tilt state, and the [MEASURE] list (`UNMEASURED_COUNT`, `unmeasuredKey(i)`), all in F (meters, radians) for the RED alliance;
 `game/FieldGeometry` (hand-written) applies the alliance flip once.
 
 ### 9.6 `ClearanceMap.java`
 
 The grid (the 9143-A method, `ARCHITECTURE.md` 10.5): lift height 0 to 150 mm in 10 mm steps (16), turret angle -200 to
-+200 deg in 5 deg steps (81), hood angle 45 to 80 deg in 5 deg steps (8), shovel pose STOW, INSERT, DRAIN (3), visor
-OPEN, FLOWER, CLOSED (3): 93,312 cells, one bit each (11.7 KB), stored as a string literal decoded once into a
++200 deg in 5 deg steps (81), hood angle 45 to 80 deg in 5 deg steps (8), shovel pose STOW, INSERT, DRAIN (3; the v2 poses
+[WAIT SHOVEL-SPEC-v2]), visor OPEN, FLOWER, CLOSED (3): 93,312 cells, one bit each (11.7 KB), stored as a string literal decoded once into a
 `long[]` at class load. A cell is allowed when the CAD finds every pair of parts 2.0 mm or more apart (rule 22) in every
 pose inside the cell. `allowed(liftM, turretRad, hoodRad, shovel, visor)` checks the cell and its neighbors (fails
 closed between grid points).
@@ -908,8 +924,8 @@ closed between grid points).
 **Source.** Requested from the CAD workflow as `code_export.json` `clearance` (section 15.3), computed by the CAD's
 layout checker, which already poses every carrier. **Until then** emit builds the map from interim rules in
 `carried.json` `clearance_interim`: shovel not STOW requires lift at or under 2 mm; visor moves only with the shovel
-STOW; shovel deploys only with the visor CLOSED (`gravity-ramp-shovel.md` interlocks). All interim cells are status
-CHANGING.
+STOW; shovel deploys only with the visor CLOSED (`gravity-ramp-shovel.md` interlocks; v1 rules, kept until
+SHOVEL-SPEC-v2 settles the visor). All interim cells are status CHANGING.
 
 ### 9.7 Kinetic files
 
@@ -922,7 +938,7 @@ Drive Tuning write them; the Java reader keeps unknown keys as extras, so nothin
 field whose `provenance` entry is `measured` unless `measured.json` holds the same key. On the robot the file is the
 APK asset `kinetic/kinetic.project.json` or the storage copy `<storage>/autos/kinetic.project.json`; the newer copy wins
 (pinned `AutoFiles`), and under `MATCH_LOCK` only the APK copy is used. The project keys emit owns besides the robot
-block: `frame` `pedro`, `fieldSizeIn` 141.348, `allianceFlip` `rotate180` (4.7), `defaultAlliance` `red`.
+block: `frame` `pedro`, `fieldSizeIn` = S from `field.size` (never the pinned default), `allianceFlip` `rotate180` (4.7), `defaultAlliance` `red`.
 
 | Field | Value now | From |
 |---|---|---|
@@ -937,7 +953,7 @@ block: `frame` `pedro`, `fieldSizeIn` 141.348, `allianceFlip` `rotate180` (4.7),
 | `trackingOffset` | `{xIn: 0, yIn: 0}` | "the pose point (odometry center) from the frame center"; Queen Bee's pose point is the footprint center (4.2) |
 | `mechanisms[]` | `Intake mouth` (8.90, 0, 0 deg), `Turret axis` (-3.94, 0, 180 deg), `Wall front`, `Wall left`, `Wall right`, `Wall rear` | `{name, xIn, yIn, headingDeg}` from the frame center, x forward, y left. Emit keeps the `kinetic` object (the Mechanisms page's config) of any entry with the same name, and never touches an entry it did not write |
 | `provenance` | a map from field name to `measured`, `datasheet`, `typed`, or `estimated`, for example `{"massLb": "estimated", "wheelDiameterIn": "datasheet"}` | per field from the record status: LAYOUT or CHANGING gives `estimated`, vendor FINAL gives `datasheet`, MEASURED gives `measured` |
-| `envelope` | `{longAxis: "length", heightIn: 17.921, extensions: [...]}` | Always written (2). `heightIn` from `size.startBox` z (455.2 mm). Extensions: `{name: "Shovel", side: "front", mechanicalMaxIn: 5.917}` = (`size.playLength` - 452) / 25.4, CHANGING (about 3.3 in once the shovel's 536 mm reach [est] is in the CAD); `{name: "Lift and hood", side: "up", mechanicalMaxIn: 8.996}` = (`size.playHeight` 683.7 - 455.2) / 25.4. Once the Mechanisms page has a `Lift` entry with a hand-swept calibration, the up extension names it (`mechanism: "Lift"`, `inPerUnit`, `baseIn`) and the typed number is dropped, because the measured travel is then the one source of reach. `softwareMaxIn` is never written: software stops do not count for R105 (`MANUAL-TU13.md` 3). The app's check is WAIT 1.10.0 (KB-54); the robot never reads the block |
+| `envelope` | `{longAxis: "length", heightIn: 17.921, extensions: [...]}` | Always written (2). `heightIn` from `size.startBox` z (455.2 mm). Extensions: `{name: "Shovel", side: "front", mechanicalMaxIn: 5.917}` = (`size.playLength` - 452) / 25.4, CHANGING (the v2 shovel's reach [WAIT SHOVEL-SPEC-v2]; the v1 estimate was about 3.3 in); `{name: "Lift and hood", side: "up", mechanicalMaxIn: 8.996}` = (`size.playHeight` 683.7 - 455.2) / 25.4. Once the Mechanisms page has a `Lift` entry with a hand-swept calibration, the up extension names it (`mechanism: "Lift"`, `inPerUnit`, `baseIn`) and the typed number is dropped, because the measured travel is then the one source of reach. `softwareMaxIn` is never written: software stops do not count for R105 (`MANUAL-TU13.md` 3). The app's check is WAIT 1.10.0 (KB-54); the robot never reads the block |
 
 `Kinetic.setRobotExtents(front, rear, left, right)` uses `QbConfig.Size.EXTENT_FRONT_M` and so on (226 mm each now)
 converted to inches in `KineticSetup` (8.898 in each), measured from the pose point (2).
@@ -994,8 +1010,8 @@ component stay request G2.
 - **Ranges sit inside the config.** Every tunable that has a physical bound names it, and `TuningCeilingsTest` fails
   otherwise: turret soft limits and idle track limit inside `Turret.HARD_STOP_DEG`; hood soft limits inside 45 to 80
   deg; lift soft limits inside 0 to `Lift.TRAVEL_M`; the TeleOp caps at or under `Drive.ACCEL_CAP_LIFT_DOWN_G` and
-  `_UP_G`; the shovel tilt inside 4 to 16 deg; flywheel speed under the derived free speed of the main shaft.
-- **Starting values** come from the sources in `notes-qb-data.md` section 15.4 (for example exit-speed factor 0.80,
+  `_UP_G`; the shovel poses inside their ceilings (the v1 tilt range 4 to 16 deg until SHOVEL-SPEC-v2 replaces it); flywheel speed under the derived free speed of the main shaft.
+- **Starting values** come from the sources (for example exit-speed factor 0.80,
   Cd 0.5, idle 1,500 rpm, wall gate 30 mm, median window 5, Limelight fix age 100 ms) and carry TUNE.
 - `TuningShadow` keeps a primitive copy of every field and logs any change at its loop (`ARCHITECTURE.md` 13); a test
   fails if `TuningShadow` and `QbTuning` drift apart.
@@ -1006,16 +1022,18 @@ component stay request G2.
 
 | Group | Tunables |
 |---|---|
-| Turret | position loop gains, speed taper (90 deg/s within 30 deg of a limit), rehome command 0.2 and stall rule (under 30 counts in 0.15 s after 0.2 s), jump-watch threshold |
+| Turret | position loop gains, speed taper (90 deg/s within 30 deg of a limit), jump-watch threshold; re-home (decision A5, `ARCHITECTURE.md` 7.3): `REHOME_POWER_MAX` 0.2, fast 120 deg/s and slow 20 deg/s, stall rule (under 30 counts in 0.15 s after 0.2 s, held 0.15 s), predicted-stop window 15 deg, back-off to -185 deg, tag residual limit 3 deg; the stop angle -200.0 deg is a `QbConfig` value from the CAD, not a tunable |
 | Shooter | flywheel kS, kV, kA, kP; at-speed band (2% and 3%); idle speed; hood servo map (PWM to angle) and feedback map (volts to angle); hood stall release (3 deg for 0.3 s) |
 | Shot model | Cd, CL per ball; exit-speed factor per ball; spin factor; release offsets along and up; moving-shot caps (0.5 m/s and 60 deg/s to start); fire-gate thresholds |
 | Lift | PIDF, gravity feedforward, hold command, soft limits (inside 0 to 150), taper over the last 15 mm |
 | Indexer | intake and indexer speeds, gate servo rate (deg/s at command), gate crank S2 phase angle, timeouts |
 | Intake and visor | visor servo map and three positions, S3 thresholds |
-| Shovel | servo map, STOW, INSERT, DRAIN positions, tilt (inside 4 to 16 deg), dock speeds |
+| Shovel (v2, [WAIT SHOVEL-SPEC-v2]) | servo map, STOW, INSERT, DRAIN positions, dock speeds; the v1 tilt range (4 to 16 deg) is a placeholder |
 | Sensors | S1 color thresholds, S2 debounce, wall gate (30 mm), median window (3 to 5), clean-range margins, Limelight fix age |
 | Drive | TeleOp caps (at or under the ceilings), stick takeover (60% for 0.15 s), slew limits for Pedro's view (2 in/s, 5 deg/s) |
-| Pit | `DISABLE_LIFT`, `DISABLE_SHOVEL`, `DISABLE_WEBCAM`, ... |
+| Jams (`JamWatch`, decision J1) | `JAM_CURRENT_ALERT_A` per EH motor (start about 65% of the 12 V stall current [MEASURE]), encoder rule (30% for 0.25 s), over-current debounce 0.25 s, arming factor 1.25, inrush mask 0.3 s, one-source escalation 0.75 s, `OVERLOAD` 1.0 s and 70%, disagreement limit 3, stuck-bit time 1 s |
+| Assist (forced park, decision U2) | `PARK_MARGIN_TELE_S` 1.5, `PARK_CUE_LEAD_S` 3.0, `PARK_PUSH_MAX_S` 1.0, the endgame cue length 2 s, the U2a cancel hold 1 s (all `whileRunning = false`) |
+| Pit | `DISABLE_LIFT`, `DISABLE_SHOVEL`, `DISABLE_WEBCAM`, `DISABLE_FORCED_PARK`, ... |
 
 ### 10.4 Geometry stamps: `@TunedAgainst`
 
@@ -1080,7 +1098,7 @@ is a WARN until `cad_approved` is true, then an ERROR.
 | C14 | Shot surfaces and the leg library were built from the current `QbConfig`, `QbTuning` shot defaults, and robot block | JUnit `AssetHashTest` | ERROR | "shot-pollen.bin is stale: run ./gradlew buildShotSurface" |
 | C15 | Tuning ranges inside config limits and ceilings | JUnit `TuningCeilingsTest` | ERROR | "TELEOP_ACCEL_LIFT_UP_G max 0.30 is above the 0.284 g ceiling" |
 | C16 | `@TunedAgainst` stamps current | JUnit `TunedAgainstTest` | ERROR | Section 10.4 |
-| C17 | Public-repo rules: no blocklisted paths, no field CAD or meshes, `field.json` shape limits, no email address, no local user paths in `data/`, generated files, or docs | CI `check_public.py` | ERROR | The file and the line |
+| C17 | Public-repo rules: no blocklisted paths, no field CAD or meshes, no number measured in the field CAD (where the local inventory exists, 5.7), `field.json` shape limits, no email address, no local user paths in `data/`, generated files, or docs | CI `check_public.py` | ERROR | The file and the line |
 | C18 | Kinetic robot block equals the emitted values (except fields whose `provenance` entry is `measured`); the `motor` block's speed (rpm / 60 x pi x d / gearRatio) equals `maxWheelSpeedIn` within 1% until Drive Tuning measures it; the envelope's reach equals the in-play size | JUnit `KineticProjectRobotBlockTest` | ERROR | Field and both values |
 | C19 | `robot3d.json` Queen Bee POIs within 2.54 mm (0.1 in) of `QbConfig`, with the pinned `type` names | JUnit `PoiTest` | ERROR (emit writes a POIs-only file when none exists, 9.7) | POI name and miss |
 | C20 | Approval gate: with `cad_approved` true, no match-critical value is LAYOUT, CHANGING, CONFLICT, or `verify`; golden points came from the CAD (`--cad`), not posemath | emit `--approved`; CI when the flag is true | APPROVAL | The list of open keys |
@@ -1092,7 +1110,7 @@ is a WARN until `cad_approved` is true, then an ERROR.
 | I1 | Turret: idle track limit (185) < soft limit (190) < hard stop (200); zero stop = -hard stop | ERROR |
 | I2 | Hood: 45 = stop low <= soft low (46) < soft high (79) <= stop high (80) | ERROR |
 | I3 | Lift: 0 <= soft low < soft high <= travel (150) | ERROR (CONFLICT records use the interim value) |
-| I4 | Ratios equal tooth counts: turret 176/64 = 2.75; hood 78/19.5 = 4.0; intake 40/20 = 2.0; flywheel main per motor 16/24; roller surface 1.35 x 48/72 = 0.900 within 0.005 | ERROR |
+| I4 | Ratios equal tooth counts: turret 176/64 = 2.75; hood 78/19.5 = 4.0; intake 40/20 = 2.0; flywheel main per motor 16/24; roller surface `rollerPerMain` x 48/72 = `surfaceRatio` within 0.005 (1.35 and 0.900 with the CAD's 16T today; 1.20 and 0.800 with the 18T of decision S3) | ERROR |
 | I5 | Counts: turret counts per deg = encoder counts x ratio / 360; lift counts per mm = motor counts / mm per turn; flywheel main counts = 28 x 24/16 = 42 | ERROR |
 | I6 | Start box at or under 457.2 mm minus 2.0 mm (rule 22) on every axis | ERROR |
 | I7 | In-play size at or under 609.6 x 457.2 x 736.6 mm | ERROR (CHANGING while the shovel is unmodeled) |
@@ -1117,7 +1135,7 @@ The generator shows these; it never hides them (`ARCHITECTURE.md` 13).
 | `shooter.motorPulleyTeeth`, `mainPulleyTeeth` | 16:24 (CAD) vs 1:1 (SS, stale) | 16:24 | LAYOUT | Closed by the stale list; the spin-up model must be rerun |
 | `turret.encoderCountsPerRev` | 8192 (written for the V1) | 8192 | verify | The bench (V2 datasheet and a turn test) |
 | `odometry.*PodOffset` | CAD now; R19 (b) moves the pods | CAD | CHANGING | The CAD stage, then the spin test |
-| `shovel.*` | Not in the CAD | carried | CHANGING | Shovel CAD and the bench test |
+| `shovel.*` | Not in the CAD | carried (v1 placeholders) | CHANGING | SHOVEL-SPEC-v2, the shovel CAD, then the bench test |
 | S2 emitter port | CH D4-5 (CAD) vs an EH digital port (R16 a) | CH D4-5 | CHANGING | The CAD wiring update |
 
 ## 13. Tests and budgets
@@ -1175,6 +1193,13 @@ file on the hub gets a name check only, and the pit crew compares the hash by ey
 
 **CAD approval.** Only the user sets `approval.cad_approved` to true in `decisions.json`. Then CI runs
 `emit.py --approved`, and every APPROVAL check becomes an ERROR.
+
+**Design freeze (decision R1, the user, 2026-12-12: the robot model file is committed and published "only once
+approved and design is frozen").** `approval.design_frozen` is the user's second flag, also set only by the user, and
+only with `cad_approved` true and `approval.stage` naming the final stage (CG5). The public-repo guard
+(`TEST-PLAN.md` 10.2) allows the one robot model path (the GLB for Kinetic's 3D pages, `KINETIC-PLAN.md` 21) only when
+both flags are true; until then the GLB stays on the laptop, git-ignored. A later CAD change that clears
+`cad_approved` also blocks a new GLB until the user approves and freezes again.
 
 ## 15. Requests
 
@@ -1247,7 +1272,7 @@ is applied with the user's 100 mm as the code constant. Items 6 and 18 are histo
    transforms over `QbConfig`) and `config/TunedAgainst` (annotation); add the test fixture `GoldenPoses`.
    `game/FieldGeometry` reads `FieldConfig` and owns the alliance flip.
 3. **Section 13, units:** `QbConfig` is emitted in SI with the unit in every name plus `_DEG` (and `_G`) twins from the
-   same number. (`notes-qb-data.md` 15.3 proposed mm and deg; this spec follows section 4's SI rule.)
+   same number. (An earlier note proposed mm and deg; this spec follows section 4's SI rule.)
 4. **Section 13, the invariants test:** hand-written over generated data, not generated (a test generated from the
    same data could not disagree with it). Emit runs an early Python copy for fast messages.
 5. **Section 13, directions:** motor, servo, encoder, and Pinpoint pod directions move from `QbTuning` to
@@ -1259,9 +1284,9 @@ is applied with the user's 100 mm as the code constant. Items 6 and 18 are histo
    16T:24T wins (the spin-up model still needs a rerun).
 8. **Section 10.5 (clearance map):** the grid definition of section 9.6, its source (`code_export.json` from the CAD
    workflow), and the interim rules until then.
-9. **Section 12 (frames):** state the Queen Bee field frame (the Pedro corner and axes in meters), the glass plane for
-   wall sensors and the rail plane (2.26 mm inside) for contact anchors, and that the tracking point is the robot
-   origin, so the Kinetic robot block's `trackingOffset` is (0, 0) (`notes-kinetic.md` said the Pinpoint center).
+9. **Section 12 (frames):** state the Queen Bee field frame (the Pedro corner and axes in meters), the wall plane for
+   wall sensors and the rail plane (`field.railInset` inside) for contact anchors, and that the tracking point is the robot
+   origin, so the Kinetic robot block's `trackingOffset` is (0, 0) (an earlier note said the Pinpoint center).
 10. **Section 18 (CI):** add the config job (Python tests, `emit.py --check`, `check_public.py`, under 60 s); state
     that Gradle never runs Python; the public-repo guard allows `data/field.json` within the shape limits of 5.7.
 11. **Section 6.2 and the ports:** `flowerSwing` and `flowerSwingFeedback` become `shovel` and `shovelFeedback`;
@@ -1270,7 +1295,7 @@ is applied with the user's 100 mm as the code constant. Items 6 and 18 are histo
     `@TunedAgainst` stamps (BUILD until a config hash on saved tuning exists).
 
 **From the 2026-12-12 reconciliation pass.** Items 13 to 18 are applied in the second pass (`ARCHITECTURE.md` 14,
-13, 12, and 16.1; verdicts in 25.9), and `LOCALIZATION.md` now writes the rail inset as 2.26 mm from `FieldConfig`
+13, 12, and 16.1; verdicts in 25.9), and `LOCALIZATION.md` now reads the rail inset from `FieldConfig`
 everywhere:
 
 13. **Sections 3 and 14 (the envelope):** drop `kinetic_caps.json` (item 1) and the envelope flag (item 12). The
@@ -1284,7 +1309,7 @@ everywhere:
 16. **Section 16.1 or 13 (flywheel tuning):** takeaway O2 is applied as Kinetic's Mechanisms and Shooter tools with
     the gains in `QbTuning` and no Queen Bee tuning OpMode (10.5, request G32 with K16 merged).
 17. **Section 12 (frames):** Kinetic's `ftc` frame and the alliance flip `rotate180` as stated in 4.7, with the rail
-    inset 2.26 mm (`LOCALIZATION.md` wrote 2.261 in four places; fixed).
+    inset from `FieldConfig` (`LOCALIZATION.md` had written its own value in four places; fixed).
 18. **Section 13 (open conflicts), check C13:** WARNING for the Limelight 100 mm code constant against the CAD's 95.0
     until measured, as section 12 here and `ARCHITECTURE.md` 13 already say (4.5 and C13 are now in line).
 
@@ -1296,7 +1321,7 @@ For the user:
    the constant changes only if the user says so (`ARCHITECTURE.md` 24 item 7, README A7).
 2. (CG2) Lift soft limits: 2 to 148 mm (recommended) or 0 to 146 mm?
 3. (CG3) `measured.json` records who measured with initials or a team role only. Is that the right privacy level for
-   a repo kept ready to go public?
+   a public repo?
 4. (CG4) May the CAD workflow add `cad/out/code_export.json` (section 15.2)? It removes most hand-carried values and
    gives the real clearance map.
 5. (CG5) Only you set `cad_approved`. Is that the approval step you want, or should it name the CAD stage too?

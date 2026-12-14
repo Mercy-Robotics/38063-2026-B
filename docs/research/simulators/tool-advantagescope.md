@@ -6,8 +6,8 @@ trajectories and motion limits, PID tuning, current and current limits, loop tim
 AdvantageScope only *shows* data, the topics it does not compute itself (physics, odometry, vision filtering, loop
 timing) are traced into AdvantageKit and its template projects, which is where 6328 actually does that work.
 
-It adds to, and does not repeat, `docs/design/notes-kinetic.md` (Kinetic already imports an AdvantageScope robot
-folder, exports WPILOG, and opens `.wpilog` files) and `docs/design/notes-practice-shooting.md` (6328's "Aiming on the
+It adds to, and does not repeat, `docs/design/KINETIC-PLAN.md` (Kinetic already imports an AdvantageScope robot
+folder, exports WPILOG, and opens `.wpilog` files) and `docs/design/SHOT-PHYSICS.md` (6328's "Aiming on the
 Move" vector method and the plan to log every shot for replay).
 
 How I read the code: GitHub pages, the GitHub REST API (tree listings, releases), and raw.githubusercontent.com,
@@ -141,7 +141,7 @@ Sources: https://github.com/Mechanical-Advantage/AdvantageKit/blob/main/template
 and `Drive.java` in the same folder.
 
 **For Queen Bee [Inference].** This is a deliberately thin sim: good enough to test logic and replay, not good enough
-to predict pushing, wheel slip, or flywheel speed sag under a ball. Queen Bee's planned sim (notes-kinetic section 14)
+to predict pushing, wheel slip, or flywheel speed sag under a ball. Queen Bee's planned sim (ARCHITECTURE section 19)
 already goes further (flywheel with ball load, battery). Keep the 6328 habits that matter: clamp volts to the battery,
 step at the real loop period, and feed the sim's outputs through the same IO interface as the hardware.
 
@@ -476,8 +476,8 @@ From `Vision.java` and `VisionConstants.java` (read in source):
 Sources: https://github.com/Mechanical-Advantage/AdvantageKit/blob/main/template_projects/sources/vision/src/main/java/frc/robot/subsystems/vision/Vision.java ,
 https://docs.advantagekit.org/getting-started/template-projects/vision-template
 
-**Compare with Kinetic.** Kinetic's estimator uses `distanceScaleIn2` (46,500 in²) and `multiTagScale` 0.25
-(notes-kinetic section 10). 6328's rule is the same shape (distance squared, divided by tag count). [Inference: a
+**Compare with Kinetic.** Kinetic's estimator uses `distanceScaleIn2` (46,500 in²) and `multiTagScale` 0.25.
+6328's rule is the same shape (distance squared, divided by tag count). [Inference: a
 quick sanity check is that 6328's linear baseline of 2 cm at 1 m gives 2 cm x (d/1 m)² at distance d.]
 
 ### 10.3 AprilTags on the FTC field in AdvantageScope
@@ -529,7 +529,7 @@ Sources: https://github.com/Mechanical-Advantage/AdvantageScope/tree/main/src/hu
 
 **For Kinetic and Queen Bee [Inference].** For Queen Bee's sim WPILOGs to draw in AdvantageScope's 3D field with no
 setup, poses must be logged as `struct:Pose2d` / `struct:Pose3d` (meters, radians) with their schemas, not as loose
-numbers. notes-kinetic section 13 says Kinetic's WPILOG export writes poses in meters with metadata; whether it writes
+numbers. Kinetic's WPILOG export is noted to write poses in meters with metadata; whether it writes
 struct types was not checked here [VERIFY against Kinetic's exporter].
 
 ### 11.2 Sample-and-hold, never interpolate

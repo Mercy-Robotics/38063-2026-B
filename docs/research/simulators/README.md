@@ -43,7 +43,7 @@ How to read the detail files:
   read; [calc] and [ANALYSIS] mean my own math or judgment, not a source.
 - Nothing was cloned, downloaded, or run. Source code was read on github.com and raw.githubusercontent.com, and
   frc4206.com's browser scripts were read as the site serves them.
-- These files add to `code/docs/design/notes-kinetic.md` and `notes-practice-shooting.md` and do not repeat them.
+- These files add to `code/docs/design/KINETIC-PLAN.md` and `SHOT-PHYSICS.md` and do not repeat them.
 
 ---
 
@@ -117,7 +117,7 @@ Each cell names the section to read. "—" means the tool does not do it (the to
    noising tag corners and re-solving (topic-vision-odom 9a).
 4. A Rint battery with a measured resistance, and brownout that arises from load at 7 V (topic-electrical 9).
 5. A measured hub cost table (per command, per I2C byte) that charges loop time to the sim clock (topic-timing 11.1).
-6. Ball flight as RK4 with drag and Magnus (notes-practice-shooting); floor balls and bounce checked against FuelSim's
+6. Ball flight as RK4 with drag and Magnus (SHOT-PHYSICS 6); floor balls and bounce checked against FuelSim's
    open Java code (topic-physics 7.5).
 7. Known-answer tests: free speed, stall force, spin-up time, energy never rising with no input, ball conservation,
    same seed gives the same state hash (topic-physics 11 item 8).
@@ -125,7 +125,7 @@ Each cell names the section to read. "—" means the tool does not do it (the to
 **(b) Kinetic** (all generic, any team):
 
 1. Gap G1, a public desktop host, so a team's own JVM sim can drive Kinetic's Field, graphs, and Replay; until then,
-   one WPILOG per sim run (notes-kinetic 20, topic-timing 11.2).
+   one WPILOG per sim run (topic-timing 11.2).
 2. Make "Sim/Loop delay ms" act on the plant, and accept a hub cost table as a sim input (topic-timing 11.2).
 3. Re-default the sim battery resistance from 0.03 ohm to a measured value, and make brownout emergent
    (topic-electrical 10).
@@ -141,8 +141,7 @@ Each cell names the section to read. "—" means the tool does not do it (the to
 
 ## 5. Open questions for the user
 
-1. Should the sim's WPILOG files also target AdvantageScope (meters, its 3D field), or Kinetic only? (Already open in
-   notes-kinetic 22.)
+1. Should the sim's WPILOG files also target AdvantageScope (meters, its 3D field), or Kinetic only?
 2. Is a Meta Quest (QuestNav) or any other coprocessor even worth checking against the BIOBUZZ robot rules? FTC
    legality was not checked (topic-vision-odom 4.8).
 

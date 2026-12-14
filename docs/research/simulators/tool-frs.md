@@ -344,7 +344,7 @@ Each field tag also has a polycarbonate backing plate as a collider.
 
 ## 3. Most transferable ideas for Queen Bee (FTC, Java, Pedro, Kinetic sim)
 
-These are additions to `notes-kinetic.md` §14 (the sim plan) and to the shooting notes (`notes-practice-shooting.md`). They do not repeat what those notes already cover.
+These are additions to `KINETIC-PLAN.md` §20 (the sim plan) and to the shot design (`SHOT-PHYSICS.md`). They do not repeat what those files already cover.
 
 1. **Current limits by clamping duty, solved with algebra.** Use the stator band and the supply-current quadratic from 2.1
    in the sim's motor IO, so supply current is right at every duty and speed. FTC motors (REV hub with goBILDA motors) have
@@ -361,10 +361,10 @@ These are additions to `notes-kinetic.md` §14 (the sim plan) and to the shootin
    a seed. This is the "independent noise" that §14 item 3 asks for, built in a way that can be checked: fit `k_soft`,
    `k_hard`, `c_nom`, and `c_scale` from slow-motion video.
 5. **Inverse Magnus for foam balls.** FRS's `Cl(S, Re)` curve, with its negative dip near the critical spin, is a working
-   example of the effect the shooting notes warn about. Use it as a starting shape and fit it to Queen Bee's ball.
+   example of the effect `SHOT-PHYSICS.md` warns about. Use it as a starting shape and fit it to Queen Bee's ball.
 6. **An aim controller with line-of-sight-rate feedforward.** The command is
    `ω = clamp(ψ̇_LOS + Kp·err + Kd·(ψ̇_LOS − ω))`, with `ψ̇_LOS = (dy·vx − dx·vy)/d²`. For a turret, subtract the robot's
-   own turn rate as well. It is small, testable, and matches the turret feedforward in the shooting notes.
+   own turn rate as well. It is small, testable, and matches the turret feedforward in `SHOT-PHYSICS.md` 9.3.
 7. **Wheel contact with a friction circle and the motor solved inside the friction loop.** This is overkill for a first
    version. But the idea that matters is: **sim odometry must come from slipping wheels, not from the true pose.** For
    Pinpoint, simulate the two dead wheels following the chassis, with scrub and lift noise, so that pose fusion is actually

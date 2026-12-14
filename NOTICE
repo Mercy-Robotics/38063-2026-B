@@ -1,0 +1,29 @@
+Queen Bee robot code, FTC Team 38063 Mercy Bears
+https://github.com/Mercy-Robotics/38063-2026-B
+
+The team code in this repository is under the MIT License in LICENSE.
+Copyright (c) 2026 FTC Team 38063 Mercy Bears
+
+This repository also contains code from other sources. Each part keeps its own license:
+
+1. FTC SDK (Robot Controller project)
+   Paths:   QueenBee/FtcRobotController, the SDK's Gradle files in QueenBee/, and QueenBee/doc/legal
+   Source:  https://github.com/FIRST-Tech-Challenge/FtcRobotController
+   License: BSD 3-Clause Clear style license, Copyright (c) 2014-2022 FIRST. Full text: QueenBee/LICENSE.
+            QueenBee/doc/legal holds the LEGO license documents and the Blocks sound credits that ship
+            with the SDK.
+
+2. Kinetic robot library (pinned, unmodified copy)
+   Paths:   QueenBee/TeamCode/src/main/java/com/kinetic and QueenBee/TeamCode/kinetic.gradle
+   Source:  https://github.com/XrxcGH/Kinetic-Dashboard (commit in QueenBee/kinetic.pin)
+   License: MIT. Copyright notice and full text: QueenBee/KINETIC-LICENSE.md.
+
+3. Ported team code (38063 StarterBot)
+   Paths:   in QueenBee/TeamCode/src/main/java/org/firstinspires/ftc/teamcode/: auto/routes, auto/exec,
+            config/Controls.java, config/Button.java, and every other class whose @PortedFrom value names
+            the StarterBot (a path ending in @f3ea8e6)
+   Source:  https://github.com/mercyhsb-robotics/FTC_2026_2027_Team38063 (branch main, commit f3ea8e6)
+   License: team-owned; relicensed under this repository's MIT License (LICENSE).
+
+Dependencies that the build downloads (Pedro Pathing, the FTC SDK libraries, and others named in
+QueenBee/build.dependencies.gradle) are not stored in this repository and keep their own licenses.

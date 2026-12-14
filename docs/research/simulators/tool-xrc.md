@@ -3,8 +3,8 @@
 Part of the simulator survey for Queen Bee. This file covers xRC Simulator (xrcsimulator.org): what it is exactly,
 and how it handles each topic in the request (physics, 3D models and poses, trajectories and motion limits, PID
 tuning, current, loop time and slowdowns, AprilTags, and odometry). It adds to, and does not repeat,
-`docs/design/notes-kinetic.md` (Kinetic's own simulator plan, section 14) and
-`docs/design/notes-practice-shooting.md` (the shot solver and shoot-on-the-move).
+`docs/design/KINETIC-PLAN.md` (Kinetic's own simulator plan, section 20) and
+`docs/design/SHOT-PHYSICS.md` (the shot solver and shoot-on-the-move).
 
 How I read it: the official site and its public WordPress REST feed (every release note from 2018 to 2026), the
 `readme.txt` that ships inside a release build (read as text from a public GitHub mirror, nothing downloaded or run),
@@ -111,7 +111,7 @@ write its own rigid-body solver. Facts about that engine that matter here (Unity
 
 **Verdict for Queen Bee.** xRC's physics is a game physics engine tuned for fun and balance. It is not a source of
 motor, ball-flight, or drivetrain equations. Queen Bee's analytic models (flywheel, drag and Magnus flight, mecanum
-kinematics) in `notes-practice-shooting.md` and Kinetic's physics plants are already more physical.
+kinematics) and Kinetic's physics plants are already more physical.
 
 ---
 
@@ -156,7 +156,7 @@ kinematics) in `notes-practice-shooting.md` and Kinetic's physics plants are alr
   assumes a fixed lead time `t = 1.25 s`, and aims off by a lead angle:
   `d' = hypot(d + v_par·t, v_perp·t)`, `lead ≈ sin(1.4 · v_perp·t / d')` in degrees. The geometric form is
   `asin(v_perp·t / d')`; the script uses `sin` and a hand-fit factor of 1.4 instead. That is a fixed-time,
-  hand-tuned version of the vector method in `notes-practice-shooting.md` section 7.1 (which solves flight time per
+  hand-tuned version of the vector method in `SHOT-PHYSICS.md` section 10.1 (which solves flight time per
   shot). It shows what a game-feel tune looks like next to a physics solve.
 
 ---
@@ -165,7 +165,7 @@ kinematics) in `notes-practice-shooting.md` and Kinetic's physics plants are alr
 
 No evidence of any motor current model, current limit, battery voltage, or brownout in xRC. The only motor-related
 item is v4.8's "VEX motor specs added to robot customization," with no published math [UNVERIFIED]. Kinetic's sim
-already has a battery and motor catalog (notes-kinetic section 14), so there is nothing to take from xRC here.
+already has a battery and motor catalog, so there is nothing to take from xRC here.
 
 ---
 
@@ -225,7 +225,7 @@ useless for testing Queen Bee's pose fusion (Pinpoint, IMU, Limelight, wall sens
 1. **Real time versus sim clock check.** Record `(wall-clock s, match clock s)` every 10 s in every sim run and
    recording; compute `rate Δ = wall Δ − match Δ` (or `+` if the clock counts down). In real-time mode, flag a run
    where any interval drifts beyond, say, ±0.2 s per 10 s [est]. The same pair, logged on the robot, shows when loop
-   overruns are eating match time. Add to notes-kinetic section 14 item 5 (loop-time budgets).
+   overruns are eating match time. Add this to the loop-time budgets.
 2. **Split the sim tick from the publish rate.** Run physics at a fixed step (Queen Bee: match the robot loop, for
    example 5 to 10 ms [est]), publish telemetry to Kinetic at a lower fixed rate with a byte budget per burst, and
    have the app interpolate between samples for the 3D view. xRC's `FRAMERATE` / `UPDATETIME` / `MAXDATA` trio and
@@ -247,9 +247,9 @@ useless for testing Queen Bee's pose fusion (Pinpoint, IMU, Limelight, wall sens
    cap (Unity's default maxAngularVelocity is 50 rad/s in Unity 2021.3 and later, 7 in older Unity; either would clamp
    a flywheel at hundreds of rad/s), keep small pieces stable (xRC's original 2x world scale), and
    pin the engine version (xRC reverted a PhysX upgrade). Keep the flywheel and ball flight analytic, as
-   notes-practice-shooting already does.
+   SHOT-PHYSICS already does.
 8. **A line-of-sight gate.** xRC's BIOBUZZ auto-shot fires only when the HIVE is up and the path is clear. Queen
-   Bee's confidence gate (notes-practice-shooting 7.4) could add a "clear path" factor from the sim's or robot's view
+   Bee's confidence gate (SHOT-PHYSICS 12.2) could add a "clear path" factor from the sim's or robot's view
    of other robots, if a sensor can see them [idea, not tested].
 9. **Headless server conventions.** `-batchmode -nographics`, plain `KEY=value` arguments, and a per-port log file
    make xRC easy to host from Discord bots and cloud scripts. Kinetic's sim already has `--headless` and

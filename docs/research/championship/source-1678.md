@@ -4,7 +4,7 @@ Research for Queen Bee (FTC 2026-27) and the Kinetic dashboard. Read on 2026-12-
 file by file, through the GitHub API (read only; nothing cloned, downloaded, built, or run). Every claim carries a link.
 **[UNVERIFIED]** marks what I could not confirm from the code. **[ANALYSIS]** marks my own math or judgment.
 
-This file adds to `docs/design/notes-practice-shooting.md`, `notes-practice-autos.md`, `notes-user-frc.md`, and
+This file adds to `docs/design/SHOT-PHYSICS.md`, `ARCHITECTURE.md`, and
 `LOCALIZATION.md`. Those already cover the user's template solver (five-pass virtual target, release latency, low-pass
 acceleration), the named-reason vision gates, `OffsetFilter`, `TagSolver`, `DriftMeter`, the fire gate list, and 1678's
 2022 flywheel design. Nothing here repeats them; where 1678 does the same thing, this file says so in one line and
@@ -94,7 +94,7 @@ Paths are under `src/main/java/` unless noted. Link prefix: `https://github.com/
   (`Commands.sequence`, `parallel`, `waitUntil`, `either`). There is a `Superstructure.State` enum (IDLE, OUTTAKE,
   SHOOT), but nothing drives off it; the real "state machine" is the set of running commands.
   [Superstructure.java](https://github.com/frc1678/C2026-Public/blob/main/src/main/java/frc/robot/subsystems/superstructure/Superstructure.java)
-  - FTC map: Queen Bee's design already chose one explicit state machine with safe defaults (`notes-user-frc.md` 2.1),
+  - FTC map: Queen Bee's design already chose one explicit state machine with safe defaults (`ARCHITECTURE.md` 10.2),
     which is easier to log and test than a web of commands. Keep it. The lesson from 1678 is the *contents* of the
     sequences (below), not the command framework.
 - **The `Setpoint` object.** A setpoint carries its control mode (voltage, velocity, Motion Magic, position, coast,
@@ -108,7 +108,7 @@ Paths are under `src/main/java/` unless noted. Link prefix: `https://github.com/
   sensor picks real or `SimulatedSensorIO`. It is an IO seam but **not** AdvantageKit-style: there is no inputs record
   and no replay. [ShooterConstants.java](https://github.com/frc1678/C2026-Public/blob/main/src/main/java/frc/robot/subsystems/shooter/ShooterConstants.java),
   [SuperstructureConstants.java](https://github.com/frc1678/C2026-Public/blob/main/src/main/java/frc/robot/subsystems/superstructure/SuperstructureConstants.java)
-  - Queen Bee's IO-plus-replay design (`notes-user-frc.md` 2.2) is stronger; nothing to change.
+  - Queen Bee's IO-plus-replay design (`ARCHITECTURE.md` 6.1) is stronger; nothing to change.
 - **Robot variants by flag.** `RobotConstants.isEpsilon` and `isGamma` switch gains, gear ratios, and camera heights
   between the practice and competition robots in one code base; the AndyMark versus welded field is a flag too.
   [ShooterConstants.java](https://github.com/frc1678/C2026-Public/blob/main/src/main/java/frc/robot/subsystems/shooter/ShooterConstants.java),
@@ -118,7 +118,7 @@ Paths are under `src/main/java/` unless noted. Link prefix: `https://github.com/
 - **Live tuning only while disabled.** `MotorSubsystem` creates dashboard-tunable PID and feedforward numbers only when
   the robot boots disabled with tuning on, and pushes changed gains to the motor only while disabled.
   [MotorSubsystem.java](https://github.com/frc1678/C2026-Public/blob/main/src/main/java/frc/lib/bases/MotorSubsystem.java)
-  - Same rule as the user's template ("refuses ... changes while running", `notes-user-frc.md` rule 8). Confirms it.
+  - Same rule as the user's template ("refuses ... changes while running"). Confirms it.
 
 ---
 
@@ -136,7 +136,7 @@ Paths are under `src/main/java/` unless noted. Link prefix: `https://github.com/
 - **Operator pad:** flywheel trim up and down in 10 rpm steps, force-home buttons, climber and intake jogs, and two
   buttons that tell the robot whether we won auto (the field message decides hub shifts; the buttons override it).
 - Three alternate layouts (bring-up, jog, shot tuning) live in the same file, switched by commenting one line.
-- FTC map: Queen Bee already uses holds, not toggles (`notes-user-frc.md` 3.3). New and worth taking: **the jam
+- FTC map: Queen Bee already uses holds, not toggles (`ARCHITECTURE.md` 10.1). New and worth taking: **the jam
   rumble** (a deadline on "mechanism reached its target" while the button is held) and **the refuse-with-rumble** rule
   for any assist that would start far from its goal. Both are a few lines on gamepad1.
 
@@ -196,7 +196,7 @@ would shorten the lead, so the team likely experimented with a shorter lead, the
   measure the right value with moving shots on the field. Queen Bee's RK4 solver computes air time from the ball
   model; the knob catches what the model misses (velocity transfer from the robot to the ball, hood contact time).
 - The video method is good and cheap: a phone at 240 fps gives about 4 ms per frame. Queen Bee's shot-physics plan
-  already uses slow-motion video for exit speed (`notes-practice-shooting.md`); log **air time** from the same clips
+  already uses slow-motion video for exit speed (`SHOT-PHYSICS.md` appendix C); log **air time** from the same clips
   and keep the frame numbers in the data file, as 1678 did in comments.
 
 ### 4.3 The look-ahead (shoot on the move)
@@ -217,7 +217,7 @@ distance used    = |target - L|  -> flywheel rpm, hood deg, tunnel rpm from the 
 
 `exp` of a twist with zero rotation is a straight move of `(vx t, vy t)` in the robot's frame, so `L` is simply
 "where the robot will be after the ball's air time if it keeps its velocity". Aiming from `L` is the same as aiming
-from the robot at a virtual target `target - v t` (the user's template does this too, `notes-user-frc.md` 4.1). What
+from the robot at a virtual target `target - v t` (the user's template does this too). What
 1678 does **not** do:
 
 - **No iteration.** `t` comes from the current distance, not from `|target - L|`, so one pass, no convergence. Error
@@ -289,7 +289,7 @@ The "tunnel" roller (the stage before the flywheel) has its own speed per distan
 flywheel's for hub and ferry shots, and about 40 % for the far ferry shot.
 
 - Note: holding the end row silently is exactly the trap the user's template guards with `withinTableRange`
-  (`notes-user-frc.md` 4.1). 1678 had an `isInRange` check written, but it is never called
+  (`SHOT-PHYSICS.md` 8.4). 1678 had an `isInRange` check written, but it is never called
   ([ShotVerifier.java](https://github.com/frc1678/C2026-Public/blob/main/src/main/java/frc/robot/shooting/verification/ShotVerifier.java)).
   Queen Bee's "inside the validated envelope" gate stays.
 - The separate **tunnel speed per distance** is worth noting: a pre-accelerator stage whose speed scales with the shot
@@ -324,7 +324,7 @@ backward**, so no ball touches the flywheel early.
 Written but unused: a "shot blocked" test that checks whether the line from robot to target crosses any edge of the
 hub's footprint (four segment-segment intersections per hub).
 
-- Compared with Queen Bee's gate list (`notes-user-frc.md` 4.2), what is **new**: the **tilt condition** (Queen Bee
+- Compared with Queen Bee's gate list (`SHOT-PHYSICS.md` 12.4), what is **new**: the **tilt condition** (Queen Bee
   reads the hub IMU's pitch and roll for the tip check already, `LOCALIZATION.md` 2; add "level within 5 deg" to the
   gate, but fail **closed** with a named reason, not open); the **falling-edge debounce on the feed** (keep feeding
   through 40 ms dropouts; Queen Bee's gate refuses to *start* a shot, but a burst should not stutter); the **"auto
@@ -380,7 +380,7 @@ solver's angle when out. Separately, `updateIsNearingTrench()` flags when the ro
 
 - FTC map: Queen Bee's turret rides a lift; any low field structure the robot drives under is the same case. The rule
   "geometry clamps run every loop, even during a shot, and use a look-ahead pose" matches the user's clearance map
-  (`notes-user-frc.md` 5). New: **use the pose 0.1 s ahead** and the velocity's direction, so the duck starts before
+  (`ARCHITECTURE.md` 10.5). New: **use the pose 0.1 s ahead** and the velocity's direction, so the duck starts before
   the robot arrives.
 
 ---
@@ -423,7 +423,7 @@ Std devs are `base * average tag distance (m)` for x and y; heading gets about 1
 | After the bump in auto (`BUMP_STD_DEVS`), until the next `shoot()` starts | 0.02 | 0.83 | 0.71 | 0.63 |
 
 Gains are [ANALYSIS], computed with the formula above and q = 0.1^2 (the assumed odometry default). Note the model is
-**linear** in distance (`0.3 d`), while the user's template uses `1 + d^2/30` (`notes-user-frc.md` 7); at FTC ranges
+**linear** in distance (`0.3 d`), while the user's template uses `1 + d^2/30`; at FTC ranges
 (0.5 to 3 m) the two shapes differ little, but linear trusts very close tags much more.
 
 Why tighten while aiming: a hub shot within 1.3 deg needs a pose that tracks the tags closely, so 1678 lets vision pull
@@ -453,8 +453,8 @@ robot yaw to the Limelight every loop for MegaTag2 (yaw rate passed as 0).
 Missing, from what I could read [ANALYSIS]: no pose-jump gate, no maximum tag distance, no ambiguity check, no
 rotation-rate gate, and **no check that a frame is new**: each loop fetches the latest Limelight result and adds it
 again, so when the camera runs slower than the 50 Hz loop the same frame is fused more than once (each repeat shrinks
-the residual by another factor `1 - K`). Queen Bee's design (named reasons, fused once by timestamp, oldest first,
-`notes-user-frc.md` 7) already covers this; this is a confirmation that even a Championship Division winner's code base can get away
+the residual by another factor `1 - K`). Queen Bee's design (named reasons, fused once by timestamp, oldest first)
+already covers this; this is a confirmation that even a Championship Division winner's code base can get away
 without it on a stable swerve, not a reason to drop it on Queen Bee.
 
 The **"pose stable" counter**: each new estimate within 20 cm of the fused pose adds 1, any other resets to 0; 100 in
@@ -488,7 +488,7 @@ offset r is `alpha x r`, which swaps and negates the components].
   delay that grows with the window; at Queen Bee's variable loop (5 to 30 ms), filter **by time**, not by sample
   count, and use the **measured** dt for any derivative, never a fixed 0.02; (2) the delay matters for the
   look-ahead, because a 40 ms-old velocity aims 40 ms behind the robot. Queen Bee's solver already uses a one-pole
-  low-pass on acceleration (`notes-user-frc.md` 4.1); keep velocity lightly filtered (time constant TUNE, about 20 to
+  low-pass on acceleration (`SHOT-PHYSICS.md` 11.1); keep velocity lightly filtered (time constant TUNE, about 20 to
   40 ms) and log raw beside filtered.
 
 ### 5.5 Tilt as a sensor
@@ -653,7 +653,7 @@ Two mechanisms, both relevant to Queen Bee's "hard stops only" rule:
    stowed angle; past its deployed stop, to the deployed angle; the hood below its minimum, to the minimum; the climber
    below its stow, to the stow. Mechanisms are put in coast when disabled, so gravity or a hand pushes them onto a stop.
 
-- FTC map: Queen Bee's turret has no homing move in INIT (rules G304 and R103, `notes-user-frc.md` 4.3); the drive
+- FTC map: Queen Bee's turret has no homing move in INIT (rules G304 and R103, `ARCHITECTURE.md` 7.3); the drive
   team sets it on the ZERO stop by hand. 1678's **passive clamp** is legal in INIT because nothing moves: if the turret
   encoder ever reads past a hard stop while disabled, snap it to that stop and log `ZERO_CLAMPED` with the size of the
   jump. For the lift and hood (Axon with feedback), a **force home after START** (low power into the stop until speed
@@ -676,7 +676,7 @@ Two mechanisms, both relevant to Queen Bee's "hard stops only" rule:
   (`GcStatsCollector`, using the JVM's GC beans). JVM flags: fixed heap (min = max), serial GC, pre-touched memory.
   [build.gradle](https://github.com/frc1678/C2026-Public/blob/main/build.gradle)
   - FTC map: GC pauses on the Control Hub's Android runtime are a known loop-time spike source
-    (`notes-practice-autos.md`, "Garbage"). Kinetic can log GC count and time per loop with Android's
+    (`ARCHITECTURE.md` 5.2). Kinetic can log GC count and time per loop with Android's
     `Debug.getRuntimeStat("art.gc.gc-count")` and `"art.gc.gc-time"` [VERIFY these keys on the Control Hub's Android
     version], and mark loops where GC ran on the loop-time graph. That turns Queen Bee's zero-allocation goal into
     something measured.
@@ -768,7 +768,7 @@ Priority: **A** = do in the first code pass, **B** = after the first working rob
 |---|---|---|---|---|---|
 | 1 | Flywheel overrun at burst start, linear ramp to 0 | [Superstructure `shoot`](https://github.com/frc1678/C2026-Public/blob/main/src/main/java/frc/robot/subsystems/superstructure/Superstructure.java) | Command `target * (1 + p)` for `BURST_RAMP_S`; gate compares to the base target; never brake the flywheel (no negative power) | `SHOT-PHYSICS.md`, shooter IO | A |
 | 2 | Lead time has its own tune knob | [TrendLines](https://github.com/frc1678/C2026-Public/blob/main/src/main/java/frc/robot/shooting/trends/TrendLines.java) | `LEAD_SCALE` (default 1.0) multiplies the solver's air time in the virtual-target loop; tune with moving shots | shot solver | A |
-| 3 | Log air time from the same slow-motion clips; keep frame numbers in the data | [DistanceToAirTimeRegressions](https://github.com/frc1678/C2026-Public/blob/main/src/main/java/frc/robot/shooting/regressions/DistanceToAirTimeRegressions.java) | Add `airTimeS`, `frameStart`, `frameEnd` columns to the shot data file | `notes-qb-data.md`, `SHOT-PHYSICS.md` | A |
+| 3 | Log air time from the same slow-motion clips; keep frame numbers in the data | [DistanceToAirTimeRegressions](https://github.com/frc1678/C2026-Public/blob/main/src/main/java/frc/robot/shooting/regressions/DistanceToAirTimeRegressions.java) | Add `airTimeS`, `frameStart`, `frameEnd` columns to the shot data file | `SHOT-PHYSICS.md` | A |
 | 4 | Ignore the lead when nearly still or mid-spin | [MotionCompensatedShootingPlanner](https://github.com/frc1678/C2026-Public/blob/main/src/main/java/frc/robot/shooting/shootingplanner/MotionCompensatedShootingPlanner.java) | Dead zone on speed (about 3 sigma of Pinpoint rest noise, MEASURE); skip lead while turret error is large and the turret is slewing fast | shot solver | A |
 | 5 | Freeze target choice while feeding | [Targeting](https://github.com/frc1678/C2026-Public/blob/main/src/main/java/frc/robot/shooting/targeting/Targeting.java) | Solver keeps its target for the whole burst | shot solver | A |
 | 6 | Tilt in the fire gate and as a vision reject | [ShotVerifier `isTilted`](https://github.com/frc1678/C2026-Public/blob/main/src/main/java/frc/robot/shooting/verification/ShotVerifier.java), [CameraSubsystem](https://github.com/frc1678/C2026-Public/blob/main/src/main/java/frc/lib/bases/CameraSubsystem.java) | Hub IMU pitch and roll; `TILTED` reason; fail **closed** if the IMU is stale | fire gate, `TagUpdate` | A |

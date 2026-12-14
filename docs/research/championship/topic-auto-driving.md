@@ -642,7 +642,7 @@ current manual's contact rules [VERIFY].
 
 All are generic (no BIOBUZZ terms). Dashboard parts are practice-only under R704; the pure-Java helpers are robot code
 and fine in matches. Check each against Kinetic's current API before filing (it already has a holonomic controller,
-a pathfinder, Drive Tuning, controller labels, and a gamepad monitor; `notes-kinetic.md`) [VERIFY against
+a pathfinder, Drive Tuning, controller labels, and a gamepad monitor) [VERIFY against
 INTEGRATION.md].
 
 | # | Feature | From | What it does |
@@ -712,8 +712,8 @@ the same fail-open weakness noted for 1678; Queen Bee's tilt gate must fail clos
 ## Sources
 
 Source notes in this folder: `source-1678.md`, `source-254.md`, `source-2910.md`, `source-4414-site.md`,
-`source-4414-falcon.md`, `source-peers.md`. Design notes: `../../design/ARCHITECTURE.md`, `AUTO-PLANNER.md`,
-`LOCALIZATION.md`, `notes-practice-autos.md`, `notes-user-frc.md`.
+`source-4414-falcon.md`, `source-peers.md`. Design notes: `../../design/ARCHITECTURE.md`, `AUTO-PLANNER.md`, and
+`LOCALIZATION.md`.
 
 Repos: <https://github.com/Team254/FRC-2025-Public>, <https://github.com/Mechanical-Advantage/RobotCode2026Public>,
 <https://github.com/FRCTeam2910/2026CompetitionRobot-Public>, <https://github.com/frc1678/C2026-Public>,

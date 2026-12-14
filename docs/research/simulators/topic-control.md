@@ -13,8 +13,8 @@ Shorthand: **WPI** = `https://github.com/wpilibsuite/allwpilib/blob/main/`, **WP
 gains, and controller presets (`tool-vendor-sim.md` sections 6.2 to 6.4, `tool-wpilib-maple.md`); Phoenix 6 and REV
 device-layer sims and Motion Magic (`tool-vendor-sim.md`); the pose estimator gain and replay (`tool-wpilib-maple.md`,
 `tool-path-tools.md`); Pedro Foresight and Road Runner followers (`tool-path-tools.md`); Kinetic's
-`KineticMechanismControl`, Measure automatically, and Model check (`notes-kinetic.md` section 8); the shot model
-(`notes-practice-shooting.md`). This file adds the control math across all tools, compares tuning methods, checks what
+`KineticMechanismControl`, Measure automatically, and Model check (`KINETIC-PLAN.md` 11.4); the shot model
+(`SHOT-PHYSICS.md`). This file adds the control math across all tools, compares tuning methods, checks what
 Kinetic already does, and recommends what fits Queen Bee's sim and Kinetic.
 
 ---
@@ -123,7 +123,7 @@ servos), it can matter. The formula costs one `exp` per mechanism, computed once
 - FRC teams get a 1 kHz loop on the motor controller. FTC teams get either a 20 Hz hub loop or their own loop at the
   OpMode rate, which is 50 to 100 Hz with a velocity measurement that is about 25 ms old (section 6).
 - So FTC gains must be lower than FRC habits suggest.
-- Kinetic's choice of `RUN_WITHOUT_ENCODER` plus a laptop-tunable loop (`notes-kinetic.md` section 8) is right.
+- Kinetic's choice of `RUN_WITHOUT_ENCODER` plus a laptop-tunable loop is right.
 
 ---
 
@@ -195,7 +195,7 @@ From [WPI PIDController.java](https://github.com/wpilibsuite/allwpilib/blob/main
 - **Integral clamp:** the integral is clamped to [minIntegral/kI, maxIntegral/kI], so the cap is in output units.
 
 **[ANALYSIS]** On FTC the loop period varies, typically 8 to 25 ms with I2C reads. A fixed period biases D and I by
-the period ratio. Kinetic's `KineticMechanismControl` takes dt from the command clock (`notes-kinetic.md` section 8),
+the period ratio. Kinetic's `KineticMechanismControl` takes dt from the command clock (`KINETIC-PLAN.md` 5),
 which is right; any Queen Bee helper must do the same.
 
 ### 4.2 Common failure modes (WPILib's list)
@@ -377,7 +377,7 @@ error ([arXiv 1710.06537](https://arxiv.org/abs/1710.06537)).
 - goBILDA 5203 1:1 motor, 12 V: 6000 rpm free, 0.25 A free, 9.2 A stall
   ([listing](https://core-electronics.com.au/5203-series-yellow-jacket-motor-11-ratio-24mm-length-8mm-rex-shaft-6000-rpm-33-5v-encoder.html)).
 - Stall torque is not listed. I took 0.147 N·m from the 5.2:1 version's 7.9 kg·cm divided by 5.2.
-- Motor-to-main reduction G = 1.5 (16T:24T), and J_main ≈ 3.0e-4 kg·m² (`notes-qb-data.md`; that value assumes 1:1
+- Motor-to-main reduction G = 1.5 (16T:24T), and J_main ≈ 3.0e-4 kg·m² (`SHOT-PHYSICS.md` 5.2; that value assumes 1:1
   and needs recomputing).
 - Kinetic's hub velocity model: a 50 ms window and a 20 counts/s quantum, both **[UNVERIFIED]** against REV firmware
   (`Kinetic-Dashboard/robot/sim/src/com/kinetic/sim/physics/EncoderModel.java`).
@@ -535,7 +535,7 @@ Read-only check of `Kinetic-Dashboard/app/src/tuning/` and `robot/sim/`:
 6. **SysId export:** write WPILib's unit-name metadata (`Volts`, `Rotations`, `RotationsPerSecond`) for the WPILib name
    set, and test it once in the real SysId app (finding 8.2).
 7. **Gap request, generic: sim-in-the-loop tuning.**
-   - Kinetic sends a parameter vector and a test name to a team's headless sim (over G1, `notes-kinetic.md` gap list).
+   - Kinetic sends a parameter vector and a test name to a team's headless sim (over G1, `KINETIC-PLAN.md` 20).
    - The sim returns the response and the cost.
    - Kinetic runs the optimizer and shows the robustness band.
    - Example: "A team's flywheel sim runs a 3 s step and a 5-ball burst in 40 ms of wall time. Kinetic tries 200 gain

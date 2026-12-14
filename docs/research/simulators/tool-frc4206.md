@@ -2,8 +2,8 @@
 
 Part of the simulator survey for Queen Bee. This file covers frc4206.com: what it is, who makes it, and how it
 handles each topic in the request (physics, 3D CAD, mechanism poses, trajectories, motion limits, PID tuning,
-current, loop time, AprilTags, and odometry). It adds to, and does not repeat, `docs/design/notes-kinetic.md`
-(Kinetic's own sim) and `docs/design/notes-practice-shooting.md` (the shot solver).
+current, loop time, AprilTags, and odometry). It adds to, and does not repeat, `docs/design/KINETIC-PLAN.md`
+(Kinetic's own sim) and `docs/design/SHOT-PHYSICS.md` (the shot solver).
 
 **How I read it (2026-12-11).** I read the public pages and the browser-side JavaScript the site serves to every
 visitor (`/landing.js`, `/app.js`, `/core.js`, `/scene.js`, `/cad.js`, `/halsim.js`, `/deploy.js`, `/store.js`),
@@ -392,7 +392,7 @@ Ranked by value. Queen Bee is FTC; this site only reads FRC WPILib projects, so 
    in a NOTICE file [cad][notice]. Store the original bytes and re-parse on load rather than storing meshes [store].
 7. **A table-driven shot mode as a cheap fallback.** Range ∝ (speed ratio)² and flight time ∝ ratio from the team's
    own range table, scored inside a radius [core]. Useful as a "no physics model yet" practice mode and as a check
-   against the full flight model in `notes-practice-shooting.md`.
+   against the full flight model in `SHOT-PHYSICS.md`.
 8. **One coordinate-conversion function** between the field frame and the renderer, used everywhere [scene]. (Even
    here, the CAD sliders bypass it and end up with a wrong-signed "Left" axis, section 4.2: route UI offsets through
    the same function.)

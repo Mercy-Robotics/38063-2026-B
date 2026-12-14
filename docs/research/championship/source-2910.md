@@ -38,7 +38,7 @@ building on it.
    per-signal decimation, debug logging behind a switch).
 5. **Queen Bee's planned design is already ahead of this code** on estimation (the `OffsetFilter` in
    `LOCALIZATION.md`) and on shooting (the physics shot surface and vector shoot-on-the-move in
-   `notes-practice-shooting.md`). Use 2910 as proof that a simple, well-gated system wins, and as a source of
+   `SHOT-PHYSICS.md`). Use 2910 as proof that a simple, well-gated system wins, and as a source of
    fallbacks and driver features, not as a model for the solver or filter.
 
 ---
@@ -86,8 +86,8 @@ subsystem refuse a request; for example the hood stays in `HOMING` until homed, 
 **Why it works.** One place decides, and every state logs both layers (`SuperStructure/WantedState`,
 `SuperStructure/CurrentState`), so a replay shows why the robot did what it did.
 
-**FTC mapping.** Queen Bee already plans this shape (`notes-user-frc.md` section 2.1, "safe defaults first, then the
-state"). One difference to note: 2910 does **not** apply safe defaults first; each state function must set every
+**FTC mapping.** Queen Bee already plans this shape (`ARCHITECTURE.md` 10.2: safe defaults first, then the
+state). One difference to note: 2910 does **not** apply safe defaults first; each state function must set every
 subsystem itself. That is a known trap (a state forgets the hopper and it keeps running). Keep Queen Bee's
 "defaults first" rule.
 
@@ -97,7 +97,7 @@ Every sensor and motor sits behind an IO interface with an `@AutoLog` inputs cla
 `RangeIO`), so the same code runs on the robot, in sim, and in AdvantageKit replay. Logs carry the git SHA, branch,
 build date, and a dirty flag ([Robot.java L250-L277][robot-meta]).
 
-**FTC mapping.** Queen Bee already plans IO layers and an `InputLog` (`ARCHITECTURE.md`, `notes-user-frc.md` 2.2).
+**FTC mapping.** Queen Bee already plans IO layers and an `InputLog` (`ARCHITECTURE.md` 6.1).
 Add one cheap thing if it is not there yet: write the git SHA and a "dirty" flag into every log and show them on the
 Driver Station telemetry at INIT, so a log can always be matched to the code that made it [VERIFY Queen Bee
 `InputLog` header].
@@ -122,7 +122,7 @@ Driver Station telemetry at INIT, so a log can always be matched to the code tha
 bulk-read mode `MANUAL` with one `clearBulkCache()` per loop is the `refreshAll`; I2C sensors (Pinpoint, the four
 wall distance sensors, any color or range sensor) are the expensive "signals", and the decimation schedule is exactly
 what Queen Bee wants for the wall sensors (read each one every second or third loop, staggered, so no loop pays for
-all four) [VERIFY against `notes-practice-autos.md` section 5.2 budget]. The debug-logging switch maps to a Kinetic
+all four) [VERIFY against the `ARCHITECTURE.md` 5.4 budget]. The debug-logging switch maps to a Kinetic
 "verbose logging" toggle that is forced off in competition mode (R704).
 
 ### 3.4 Robot identity and config
@@ -264,7 +264,7 @@ the view catches up after the burst. This is cheaper than slewing and matches ho
 | Auto stationary score | hood and RPM at target and heading within 10 deg | `autoScoreStationary` |
 
 Two gates are effectively disabled (flywheel and pass speed) [inference: in REBUILT, volume of fuel mattered more than
-each ball's accuracy, so feeding early beat waiting]. Queen Bee's game is different: `notes-practice-shooting.md` 5
+each ball's accuracy, so feeding early beat waiting]. Queen Bee's game is different: `SHOT-PHYSICS.md` 4.3
 shows exit speed is the largest error source, so keep a **tight** wheel-speed gate.
 
 ### 5.3 The fallback ladder (driver-selectable)
@@ -281,7 +281,7 @@ Bindings in [`RobotContainer`][rc] give the single driver four levels of trust, 
 A separate `PASS_MANUAL_ROT` leaves heading to the driver and only sets the shooter.
 
 **FTC mapping.** This is the single most useful automation idea for Queen Bee's TeleOp. Full auto-score with a
-confidence gate (`notes-practice-shooting.md` 7.4) is the top level; add the lower levels as held buttons:
+confidence gate (`SHOT-PHYSICS.md` 12.2) is the top level; add the lower levels as held buttons:
 
 - Level 2: score without a recent Limelight fix (drop the "fix age" term from the confidence product).
 - Level 3: "I am at spot X" on the gamepad d-pad: snap the pose (or just the shot solver's view) to a surveyed
@@ -397,7 +397,7 @@ chain of points turns into a smooth sweeping curve without a path planner. The l
 default 6 in. This is the same idea as BLine's "intermediate handoff radius" (BLine is in the vendordeps; its example
 JSON uses 0.2 m), and as Pedro's own end constraints.
 
-**FTC mapping.** Pedro Pathing stays the drive owner for planned paths (`notes-user-frc.md` 2.1). The 2910 controller
+**FTC mapping.** Pedro Pathing stays the drive owner for planned paths. The 2910 controller
 is a good model for Queen Bee's `DriveToPose` in TeleOp (short auto-drives to a shot spot or FLOWER dock): a P-on-
 distance speed with a static-friction floor and a speed cap, heading on its own PID. For mecanum, use a larger
 friction floor (mecanum rollers need more to break away [est]) and clamp the final approach speed so the contact
@@ -435,7 +435,7 @@ known angle, turns off vision resets, starts the CTRE signal logger, runs quasis
 pauses, then restores everything ([AutoFactory L402-L480][af-sysid]).
 
 **FTC mapping.** The checklist pattern (prepare, disable estimators that would fight, log, run, restore) fits Queen
-Bee's on-robot test suites (`notes-user-frc.md` 6.2), for example a flywheel kV/kS sweep or the turret step tests.
+Bee's on-robot test suites, for example a flywheel kV/kS sweep or the turret step tests.
 
 ---
 
@@ -467,12 +467,11 @@ through the hub, so this does not carry over.
   parallel simulators run (`docs/research/simulators/`).
 - **Format and lint.** Spotless with Palantir Java Format runs before every compile; Error Prone is on; CI checks
   both ([build.gradle][gradle], [main.yml][ci]).
-- **No unit tests** in the public repo (no `src/test`). Queen Bee's plan for JUnit tests (`notes-user-frc.md` 6.3)
+- **No unit tests** in the public repo (no `src/test`). Queen Bee's plan for JUnit tests (`ARCHITECTURE.md` 18)
   is stronger.
 - **Field symmetry.** Every red waypoint is built from the blue one by point reflection
   `(L - x, W - y, heading + 180 deg)`, written out by hand per point in `FieldConstants`. A helper function would be
-  less error-prone; Queen Bee should generate mirrored poses in code [VERIFY the BIOBUZZ field symmetry in
-  `notes-rules.md`].
+  less error-prone; Queen Bee should generate mirrored poses in code [VERIFY the BIOBUZZ field symmetry].
 
 ---
 

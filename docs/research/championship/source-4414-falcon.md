@@ -7,8 +7,7 @@ Tags: **[code]** read in the source file linked; **[site]** read on the 4414 bin
 Delphi post; **[calc]** my own arithmetic; **[UNVERIFIED]** could not confirm; **[VERIFY]** check against the Kinetic or
 Queen Bee docs before relying on it.
 
-This note adds to, and does not repeat, `docs/design/notes-practice-shooting.md`, `notes-practice-autos.md`,
-`notes-user-frc.md`, `notes-kinetic.md`, `SHOT-PHYSICS.md`, and `LOCALIZATION.md`.
+This note adds to, and does not repeat, `docs/design/SHOT-PHYSICS.md`, `KINETIC-PLAN.md`, and `LOCALIZATION.md`.
 
 ---
 
@@ -199,7 +198,7 @@ My reading of the math [UNVERIFIED, not stated by 4414; `source-4414-site.md` 3.
 
 Notes for Queen Bee:
 - The split "radial into the fit, tangential into the turret" is cheaper than Queen Bee's full field-frame vector
-  subtraction (`notes-practice-shooting.md` 7.1) and slightly less exact (tangential speed also changes the needed
+  subtraction (`SHOT-PHYSICS.md` 10.1) and slightly less exact (tangential speed also changes the needed
   launch speed a little). Queen Bee's method stays; 4414's is a good second opinion for a JUnit cross-check.
 - The plot itself is the borrow: show the scoring band, the chosen point, and its tolerance box for the current range.
 
@@ -231,7 +230,7 @@ of tilt and a 50 deg launch give about 2.4 deg, roughly 0.15 m (6 in) sideways a
 
 - **AI-first:** agents draft features, humans review, logs are fed in as context when debugging. [site]
 - **State machines, no command framework,** because it is easier for an agent to reason about. [site] Queen Bee's
-  state-based Superstructure (`notes-user-frc.md` 2.1) already agrees.
+  state-based Superstructure (`ARCHITECTURE.md` 10) already agrees.
 - **Skill files** that teach agents to build autos, parse logs, and optimize loop time. [site]
 - **Fast path must equal slow path:** the tilt solver's tests compare the optimized math to the reference math. [CD]
 
@@ -273,10 +272,10 @@ for tags, 8 servo ports per hub, and R704 limits on what may run in a match [VER
 | B1 | **Actual-vs-reference trail per path**, cleared on the rising edge of "following," kept on screen after; plus the time-aligned error (along-track, cross-track, heading) as numbers | FalconDashboard `Network.kt` | Publish the follower's reference pose each loop with the same time stamp as the fused pose (Pedro's closest point already goes out as `targetPose` through the Kinetic adapter). Kinetic Drive Tuning already reports cross-track error for its own tests; the ask is the same trail and error during any AUTO, and in Replay. [VERIFY whether Kinetic already draws the trail outside Drive Tuning] | Kinetic request; Queen Bee `Auto/*` topics |
 | B2 | **Time stamps on every value; never poll and hope** | FalconDashboard weak point | Kinetic already sends values from the robot loop; keep the capture time on fused pose, reference, and shot topics so the app can align them. | Queen Bee telemetry |
 | B3 | **Footprint, not box**: draw the real outline with a nose arrow at key poses and in the live view | FalconDashboard outline, Nautilus | `Kinetic.setRobotExtents` gives a box; Queen Bee's shields and turret may stick out. Ask for a polygon footprint, or draw it with `Kinetic.field().poly()` at waypoints. [VERIFY] | Kinetic request (small) |
-| B4 | **Shot band plot**: for the current range, the scoring band in (hood angle, exit speed), the chosen point, its tolerance box, and the measured shot dots | 4414 Shot Calculator | Queen Bee's `ShotSurface` can export the band for a range on the desktop; on the robot, publish the chosen point and margins only (cheap). Fits next to request G2 (robot-published shot prediction) in `notes-kinetic.md`. | Desktop tool first; Kinetic later |
+| B4 | **Shot band plot**: for the current range, the scoring band in (hood angle, exit speed), the chosen point, its tolerance box, and the measured shot dots | 4414 Shot Calculator | Queen Bee's `ShotSurface` can export the band for a range on the desktop; on the robot, publish the chosen point and margins only (cheap). Fits next to request G2 (robot-published shot prediction). | Desktop tool first; Kinetic later |
 | B5 | **Tilt check**: compute tilt from the hub IMU's pitch and roll; if over a threshold (start at 2 deg, like 4414), correct turret and hood with the rotation in 4.4, or refuse the shot | 4414 CD post | The hub IMU (BHI260AP on newer hubs) gives pitch and roll; `LOCALIZATION.md` reads them every 25th loop, which is too slow at release: read them on the shot loop when a shot is armed. The hub may not be mounted level: calibrate the zero on a flat floor. First **log tilt at every release** and compare to misses; build the correction only if tilt is often over 1 deg [est]. JUnit: fast path equals a full 3D rotation within 1e-9. | Queen Bee `shot` package |
 | B6 | **Polynomial fallback** for hood and wheel speed over (range, radial speed), 6 terms each | 4414 shot map | A cross-check and an emergency fallback if the surface file fails to load. Microseconds on the hub. Keep the vector method as the main path. | Queen Bee JUnit and fallback |
-| B7 | **Energy and peak power per subsystem from logs** | TidePower | FTC has no PDH. `DcMotorEx.getCurrent()` costs a hub command per read (`notes-kinetic.md` section 6), so: read one motor per loop in turn (a 4-loop cycle for 4 drive motors) in practice and test OpModes only, plus hub battery volts every loop. Energy `E = sum(V * I * dt)`, reported per subsystem in Wh, peak W, mean W. Servos have no per-port current. [VERIFY which bus currents `LynxModule` exposes] | Kinetic Logs page request; Queen Bee test OpMode |
+| B7 | **Energy and peak power per subsystem from logs** | TidePower | FTC has no PDH. `DcMotorEx.getCurrent()` costs a hub command per read (`ARCHITECTURE.md` 5.3), so: read one motor per loop in turn (a 4-loop cycle for 4 drive motors) in practice and test OpModes only, plus hub battery volts every loop. Energy `E = sum(V * I * dt)`, reported per subsystem in Wh, peak W, mean W. Servos have no per-port current. [VERIFY which bus currents `LynxModule` exposes] | Kinetic Logs page request; Queen Bee test OpMode |
 | B8 | **Logs on a shared place** | TideLogs | Copy WPILOG files from the hub to a team folder after each session; Kinetic's Logs page lists them. | Team practice |
 | B9 | **Agent skill files** in the Queen Bee repo: "build an auto from the planner config," "summarize a WPILOG's shots and misses," "find the slow part of a loop from timing topics" | 4414 binder | Fits how this project is already built. Each skill lists the files, the commands, and the checks to run. | Queen Bee `.claude/skills/` [proposal] |
 | B10 | **Fast path equals slow path tests** for every optimized math routine (shot surface vs RK4, tilt vs full rotation, polynomial vs surface) | 4414 CD post | `TEST-PLAN.md` already has cross-checks for the shot; extend the pattern to tilt and any lookup table. | Queen Bee tests |

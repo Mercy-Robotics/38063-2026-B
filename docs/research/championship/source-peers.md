@@ -5,8 +5,6 @@ GitHub code (files read through the GitHub API and raw file URLs; nothing cloned
 
 This file adds to, and does not repeat, these Queen Bee notes:
 
-- `docs/design/notes-practice-shooting.md` (5987, 5962, 1757, 3061, 254 2022, FTC DECODE baseline)
-- `docs/design/notes-practice-autos.md` (6328 2024 autos, AdvantageKit IO layers, 11138 Penumbra gates)
 - `docs/design/LOCALIZATION.md` (Queen Bee's offset filter, gates, wall sensors, turret camera chain)
 - `docs/research/simulators/topic-vision-odom.md` (already covers 6328's 2025 `RobotState`, its single-tag "tx/ty"
   fix, and the close-range blend; this file only adds what changed in 2026)
@@ -420,8 +418,8 @@ Once per loop (cached, cleared next loop):
        T_eff = (1 - exp(-k * T)) / k,      k = 0.375 1/s
 
    (a ball carried at the robot's speed slows down in the air, so it drifts less than `v * T`), and set the look-ahead
-   launcher point to `launcher + v * T_eff`. The same form appears in 1757's port (`notes-practice-shooting.md` 2,
-   with c = 0.24); 6328's constant is about 1.5 times larger.
+   launcher point to `launcher + v * T_eff`. The same form appears in 1757's port
+   (with c = 0.24); 6328's constant is about 1.5 times larger.
 5. **Aim:** heading to the target from the look-ahead pose, corrected for a sideways launcher offset by
    `asin(offsetY / distance)`.
 6. **Feedforward rates:** hood rate and drive heading rate are the loop-to-loop differences of the targets, smoothed by
@@ -504,7 +502,7 @@ Source: [aiming.cc](https://github.com/frc971/971-Robot-Code/blob/main/frc971/co
   (`LOCALIZATION.md` 3.3), so at 3 rad/s that is a 0.3 m/s velocity error inside the feedforward. Add a JUnit test:
   turn in place with zero translation and check the analytic rate against a numeric derivative of the bearing.
 - Anti-wrap with a buffer matches Queen Bee's hard stops at +/-200 deg (400 deg of travel) and the user's
-  `ContinuousUnwrap` rule (`notes-user-frc.md` 4.3). 971 adds a concrete buffer size; with a servo turret, choose the
+  `ContinuousUnwrap` rule. 971 adds a concrete buffer size; with a servo turret, choose the
   buffer from how far the turret coasts after a stop command [TUNE; start at 10 deg].
 - The roller-current offset maps to Queen Bee's feeder: if the ball's seat position varies, a break-beam or the
   feeder's current could index a tiny aim offset table. Measure first; likely not needed [VERIFY].
@@ -558,7 +556,7 @@ cannot bounce between two points. Stop when the virtual hub moves less than 0.1 
 allowed only if it converged**. A Newton version on `f(d) = d / TOF(d) - |required ground velocity|` (derivative by
 central difference, epsilon 1e-4) is present but commented out. Phase delay 0.03 s.
 
-**FTC mapping.** Queen Bee's confidence gate (`notes-practice-shooting.md` 7.4) already includes convergence. Take the
+**FTC mapping.** Queen Bee's confidence gate (`SHOT-PHYSICS.md` 12.2, with the NOT_CONVERGED refusal in 9.5) already includes convergence. Take the
 damping factor: if Queen Bee's flight-time iteration ever oscillates (it can, near the edge of the envelope when the
 robot drives away from the goal), relaxation with 0.8 fixes it at almost no cost.
 
@@ -768,7 +766,7 @@ controllers rebuild only when a value changes.
 
 **FTC mapping.** Both match Queen Bee's design (per-step loop timing; nothing tunable under competition mode, R704).
 The tracer's "time since the last mark" style is the cheapest way to get the per-step budget table in
-`notes-practice-autos.md` 5.2 filled with real numbers.
+`ARCHITECTURE.md` 5.7 filled with real numbers.
 
 ---
 
@@ -799,7 +797,7 @@ in; no robot code is written until the CAD gate is passed (standing rule).
 | # | Borrow | From | Effort | Where | Notes |
 |---|---|---|---|---|---|
 | 1 | Turret velocity feedforward with lead (the 4481 form; 971's when stationary) as the main servo command, plus `tanh` static push | 971, 4481 | S | `SHOT-PHYSICS.md` turret section, `TurretIO` | The 25-4 servos are speed devices, so feedforward does most of the work |
-| 2 | Anti-wrap with a stop buffer, chosen relative to the last turret goal | 971 | S | `SHOT-PHYSICS.md` (unwrap), `notes-user-frc.md` 4.3 | Buffer from measured coast distance |
+| 2 | Anti-wrap with a stop buffer, chosen relative to the last turret goal | 971 | S | `SHOT-PHYSICS.md` (unwrap), `ARCHITECTURE.md` 10.4 | Buffer from measured coast distance |
 | 3 | Hood angle solved from the filtered **measured** exit speed every loop | FTC 8393 | M | `SHOT-PHYSICS.md` solver | Keep setpoint-based solve for the flywheel target; hood follows reality |
 | 4 | Commanded-velocity blend for lead (w = 0 TeleOp, 0.5 AUTO, fit from ladder data), plus a 30 ms push-ahead check against Queen Bee's measured latency | 6328, 3476 | S | `SHOT-PHYSICS.md` latency and lead | Log commanded and measured side by side |
 | 5 | Auto-fire speed cap by bearing-swing rate, slewed | 6328, 4481 | M | TeleOp assist layer | `omega_max` from the turret's tracking budget |

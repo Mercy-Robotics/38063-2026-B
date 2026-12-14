@@ -19,8 +19,8 @@ Shorthand used below:
 
 What is already covered elsewhere (not repeated here): Kinetic's desktop sim, motor catalog, simulated Limelight
 (pinhole model, fake REST server), `KineticPoseEstimator` gates and trust settings, and Kinetic's kS, kV, kA
-"Measure" fits (`code/docs/design/notes-kinetic.md` sections 10, 12, and 14); the delay chain, fusing vision at
-capture time, and the confidence gate (`code/docs/design/notes-practice-shooting.md` section 7). This file adds how
+"Measure" fits (`code/docs/design/KINETIC-PLAN.md` sections 11, 13, 14, and 20); the delay chain, fusing vision at
+capture time, and the confidence gate (`code/docs/design/SHOT-PHYSICS.md` sections 10 to 12). This file adds how
 the vendor and vision tools model devices, sensors, cameras, and system identification, and what Queen Bee's sim can
 copy.
 

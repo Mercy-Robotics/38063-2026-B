@@ -11,8 +11,8 @@ Where a detail is already written down, it points there instead of repeating it:
   `Limelight3A` driver's blocking `updateRobotOrientation` POST.
 - `tool-frs.md` 2.7, `tool-xrc.md` 7, `tool-mosim.md` 2.3, `tool-ftc-sims.md` 8, `tool-frc2026sim.md` 2.6: how each game
   or FTC sim handles its clock.
-- `code/docs/design/arch-perf-first.md` 5 and 6: Queen Bee's proposed fixed 20 ms tick, transaction budget, paced I2C
-  schedule, write cache, and write scheduler. `notes-practice-autos.md` 5: the FTC forum transaction figures.
+- `code/docs/design/ARCHITECTURE.md` 1 and 5: the fixed 20 ms tick an earlier proposal had, and Queen Bee's
+  transaction budget, paced I2C schedule, and write cache.
 
 Tags: [UNVERIFIED] = not confirmed in a primary source. [calc] = arithmetic I did from sourced numbers. [analysis] = my
 judgment. [inferred] = read from code but not stated by the authors. Source code was read as text on github.com,
@@ -34,7 +34,7 @@ team, the project, or any person's name.
    `update()`.
 3. **A bulk read is 34 bytes of payload:** digital inputs, 4 encoder counts, a motor status byte (at-target and
    over-current flags), 4 velocities, and 4 analog inputs (source). Battery voltage, motor current values, I2C, and
-   servos are **not** in it. That settles the `[VERIFY]` on battery voltage in `arch-perf-first.md` 6.1: it is a
+   servos are **not** in it. That settles the `[VERIFY]` on battery voltage in `ARCHITECTURE.md` 5.5: it is a
    separate command.
 4. **FRC and FTC handle a late loop differently.** WPILib's `TimedRobot` skips missed 20 ms slots and stays on its grid.
    AdvantageKit's `LoggedRobot` starts the next cycle at once and shifts its grid. The FTC SDK has no fixed period: an
@@ -77,7 +77,7 @@ Let `P` be the period, `E` the scheduled start, and `T` the time the loop actual
 | CTRE swerve odometry thread | Waits up to 2 periods for fresh CAN data, then counts a failed read | Loop rate tied to the bus. | `tool-vendor-sim.md` 4.2 |
 | FTC iterative `OpMode` | No period. Each pass: `loop()`, `telemetry.update()`, then `Thread.sleep(1)` | Rate = work + about 1 ms. A slow pass just makes that pass long. | [F1] |
 | FTC `LinearOpMode` | No period. `opModeIsActive()` calls `idle()`, which is only `Thread.yield()` | The user's `while` loop sets the rate. | [F2] |
-| Queen Bee proposal | Fixed `T` (20 ms to start), sleep to `start + T`, else start at once and count an overrun | The LoggedRobot rule. | `arch-perf-first.md` 5.2 |
+| Queen Bee proposal | Fixed `T` (20 ms to start), sleep to `start + T`, else start at once and count an overrun | The LoggedRobot rule. | `ARCHITECTURE.md` 1 |
 
 Details worth knowing:
 
@@ -247,7 +247,7 @@ From `GoBildaPinpointDriver.java` [F11]:
   take under 1 ms because nothing is re-sent [R3].
 - **Dairy Foundation CachingHardware** wraps motors and servos and skips a write when the change is under a tolerance
   (default 0.005 for motor power and 0.001 for servo position). `setPowerResult` returns whether the write was actually
-  sent [D1]. Queen Bee's proposed `WriteCache` uses the same thresholds (`arch-perf-first.md` 6.4).
+  sent [D1]. Queen Bee's proposed `WriteCache` uses the same thresholds.
 - **PhotonFTC (archived).** It replaced the per-link lock with a semaphore that lets up to 8 Lynx commands be in flight
   at once (`@Photon(maximumParallelCommands = 8)`), so commands overlap instead of waiting one by one [P1]. Its author
   archived it because it was not stable. Community notes mention motors and servos reversing unexpectedly [P2]. Not
@@ -279,7 +279,7 @@ voltage, current  = cost(command) each
 | AdvantageKit | Clones each cycle's table into a 2,000-cycle queue; a separate thread writes. Drops data on the robot and blocks in replay. A warning alert fires after the queue stays above 20% for 3 s. | every cycle | [A5] |
 | FTC Driver Station telemetry | Throttled transmit; formats strings on the calling thread when it sends | every 250 ms | [F4] |
 | FTC Dashboard | Packets queue; a "dash telemetry" thread sends the latest batch | every 100 ms (`DEFAULT_TELEMETRY_TRANSMISSION_INTERVAL`) | [D2] |
-| Kinetic | `Robot/LoopMs`, `LoopMsP95`, `LoopMsMax`, `LoopHz` once a second; recordings made on the laptop | 1 Hz for loop stats | `notes-kinetic.md` |
+| Kinetic | `Robot/LoopMs`, `LoopMsP95`, `LoopMsMax`, `LoopHz` once a second; recordings made on the laptop | 1 Hz for loop stats | `KINETIC-PLAN.md` 6.2 |
 
 Notes:
 
@@ -396,7 +396,7 @@ with status polls [inferred].
 
 1. **Wall-clock pacing.** Step, then sleep until the next frame. Simple and looks right on screen. Not deterministic,
    since thread scheduling changes results. It cannot run faster than the robot code allows, and a laptop is about 5 to
-   10 times faster than a Control Hub at CPU work [UNVERIFIED factor; `arch-perf-first.md` 6.6 uses 8], so wall-clock
+   10 times faster than a Control Hub at CPU work [UNVERIFIED factor; `TEST-PLAN.md` 3 uses 8], so wall-clock
    loop times on a laptop say little about the hub.
 2. **Fixed-step accumulator** (Glenn Fiedler's "Fix Your Timestep!") [GF1]:
    ```
@@ -486,7 +486,7 @@ wheel data are not from the same moment. rbrott's note makes the same point abou
 
 **Stale data.** The hub's velocity value, the Pinpoint's internal loop (about 1,500 Hz, "every 0.00065 seconds", per goBILDA's
 [product page](https://www.gobilda.com/pinpoint-odometry-computer-imu-sensor-fusion-for-2-wheel-odometry/); the 900 to
-2,000 Hz "healthy" range in `notes-practice-autos.md` is the team's own check, and virtual_robot's stub always reports
+2,000 Hz "healthy" range in `LOCALIZATION.md` 6.2 is the team's own check, and virtual_robot's stub always reports
 1000 Hz as a sim constant, not a hardware spec), and the Limelight's capture time each add their own age. The Limelight is already modeled in
 Kinetic; the others are not.
 
@@ -522,7 +522,7 @@ Kinetic; the others are not.
        if write: schedule actuator change at t + cost/2
        t += cost(call)          // from the hub cost table, seeded jitter
    t += cpu(stage) for each logic stage      // measured laptop time × hub factor, or a table
-   loop end = t;  next start = max(loopStart + T, t)   // the LoggedRobot rule (arch-perf-first 5.2)
+   loop end = t;  next start = max(loopStart + T, t)   // the LoggedRobot rule
    ```
    This makes every effect in section 9 appear with no special code: delay, skew, stale reads, the gain from write
    caching, and the cost of adding a new I2C read.
@@ -535,7 +535,7 @@ Kinetic; the others are not.
 5. **Model bulk-cache rules,** not just costs. In MANUAL mode, a read with no `clearBulkCache()` that loop returns last
    loop's values, exactly like the robot. A test should fail if any loop reads a hub before clearing it.
 6. **Count, do not just time.** The sim's IO layer counts Lynx commands per loop by type. JUnit budgets: commands per
-   loop for each robot state in `arch-perf-first.md` 6.2 and charged loop time p95 and p99. These catch a stray
+   loop for each robot state in `ARCHITECTURE.md` 5.4 and charged loop time p95 and p99. These catch a stray
    `getCurrent()` or velocity getter at once, even on a fast laptop.
 7. **Allocation, both places.** Keep the laptop zero-allocation test for Queen Bee classes. On the robot, log
    `art.gc.gc-count`, `art.gc.gc-time`, and the blocking counts once a second, because SDK drivers allocate (3.4).
@@ -575,7 +575,7 @@ Simulator:
 
 ## 12. Measurements to take on the real Control Hub
 
-This extends the field-test app in `arch-perf-first.md` 18. Run each case 1,000 times after 200 warm-up loops, with
+This extends FieldLab (`ARCHITECTURE.md` 17). Run each case 1,000 times after 200 warm-up loops, with
 MANUAL bulk caching, and save p50, p95, p99, and max to a JSON cost table the sim reads:
 
 | Case | Why |
@@ -603,7 +603,7 @@ MANUAL bulk caching, and save p50, p95, p99, and max to a JSON cost table the si
   gm0, a 2019 GitHub issue, and a 2023 forum thread.
 - [UNVERIFIED] The Control Hub's ART collector (CMS is inferred from Android 7.1) and its real pause times.
 - [UNVERIFIED] That the bulk-read over-current flag tracks `setCurrentAlert`.
-- [UNVERIFIED] The laptop-to-hub CPU factor (8 in `arch-perf-first.md` is an estimate).
+- [UNVERIFIED] The laptop-to-hub CPU factor (8 in `TEST-PLAN.md` 3 is an estimate).
 - [UNVERIFIED] Why AdvantageKit compiles with `-XDstringConcat=inline`.
 - [UNVERIFIED] Gazebo Classic's "0 means as fast as possible" for `real_time_update_rate` (the SDF description does not
   say it).

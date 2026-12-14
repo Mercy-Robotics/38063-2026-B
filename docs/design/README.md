@@ -1,9 +1,12 @@
 # Queen Bee code design: start here
 
-Status: design only. No new robot code is written yet; the CAD comes first. This page sums up the design for you. The
+Status: design, with M0 under way since 2026-12-12 (the code now runs alongside the CAD; hardware values stay
+[VERIFY] until the CAD approval). Decisions of 2026-12-13 are applied (`CHANGES-2026-12-13.md`), and so is the
+2026-12-14 auto-spin reliability pass (`CHANGES-2026-12-14.md`). This page sums up
+the design for you. The
 other files in this folder hold the detail. The design is checked against Kinetic's FINAL `INTEGRATION.md`,
 `ROADMAP.md`, and `BETA-TESTS.md` (pin `lib/qb-prerelease` at 7128e3c, library tree 7eaa9c5), Kinetic's one-person
-testing spec, the simulator and championship research, and the official field and TU13 manual (TU13 changes no rule).
+testing spec, the simulator and championship research, and the TU13 manual (TU13 changes no rule); field values are game-manual values since 2026-12-14.
 `ARCHITECTURE.md` 25 records every change and its verdict.
 Marks: [MEASURE] = the team measures it, [VERIFY] = not checked yet, [TUNE] = set on the robot or in the sim,
 [est] = an estimate.
@@ -11,8 +14,9 @@ Marks: [MEASURE] = the team measures it, [VERIFY] = not checked yet, [TUNE] = se
 ## 1. What Queen Bee's code will be
 
 Queen Bee is team 38063's BIOBUZZ robot: a mecanum drive, a turret shooter with a hood, a lift, an indexer with a
-timed gate, a corner intake, and a shovel for FLOWERs. The code's job is to score more than the StarterBot, safely,
-and the same way every time.
+timed gate, a corner intake, and a shovel for FLOWERs only (being redesigned as shovel v2: full robot width, on
+front-corner pivots, never a floor scoop; the code talks to it only through `ShovelIO`, `ARCHITECTURE.md` 10.2). The
+code's job is to score more than the StarterBot, safely, and the same way every time.
 
 In plain words:
 - **It knows where it is.** Odometry, a turret-mounted Limelight reading the HIVE tags, and four wall lasers are
@@ -46,8 +50,8 @@ In plain words:
   cache and fallback, and Pedro Pathing follows (`AUTO-PLANNER.md`).
 - **Faults.** A lost Pinpoint, Expansion Hub, sensor, or camera drops the robot into a named safe mode instead of
   stopping it (`ARCHITECTURE.md` 7).
-- **Repo.** Private, kept ready to go public: no field CAD, no email address in any file, no local paths. CI runs the
-  tests and a guard job; the commit-author check reports while the repo is private (`ARCHITECTURE.md` 3.1).
+- **Repo.** Public (`Mercy-Robotics/38063-2026-B`, since 2026-12-14): no field CAD, no email address in any file, no
+  local paths. CI runs the tests and a guard job; the commit-author check only reports (`ARCHITECTURE.md` 3.1).
 
 ## 3. Kinetic: what we use, what we wait for, what we build
 
@@ -123,6 +127,15 @@ told first (`BETA-TESTS.md` 1.2 rule 5).
 M0 to M8 run on the desktop (no Queen Bee app on the team hub); M2 uses a separate test app on the StarterBot if you
 allow it (A10). Each milestone ends with passing tests and a release tag (`ARCHITECTURE.md` 22, `TEST-PLAN.md` 12).
 
+**Timeline (your decision, 2026-12-13).** Queen Bee is to be built and driving within 4 weeks (about 2027-01-10),
+"but still go as far as possible with the advanced features and complex simulation/automated functions". So the
+bring-up-critical code comes first and is made solid: the M0 base, M1's IO seam and hardware parts, the M5
+superstructure, interlocks, and TeleOp MANUAL, Robot Check's static and on-blocks steps (from M8), and one Mode 2
+route that LEAVEs and PARKs (from M6), all aimed at the M9 gates D0 to D6. Then, as far as time allows: the desktop
+simulator, the Mode 1 planner, the shot physics, and auto-score. No milestone is dropped; only the order inside
+them changes (`ARCHITECTURE.md` 22). Code that needs the final CAD stays behind interfaces and [VERIFY] marks, and
+the shovel code waits for SHOVEL-SPEC-v2.
+
 | # | Milestone | Done when these pass |
 |---|---|---|
 | M0 | Re-layout and pin: template refresh, library copy, kept skeleton code, generated config and ports, CI | The kept skeleton tests; `ArchitectureTest`; `KineticManifestTest` (copy matches the pin); `MatchOpModeCompetitionTest`; `emit.py --check`; `QbConfigInvariantsTest`; the guard job |
@@ -147,7 +160,8 @@ moves runs on blocks with you present.
    probe with its cable pulled; one failed I2C read per device.
 3. **Loop and GC (FL-02):** a 10-minute loop histogram under load, GC pauses, and the first 2 s after START.
 4. **CPU speed (FL-03):** the hub-to-laptop factor (assumed 8) and the Kinetic pathfinder's time per call.
-5. **Field (FL-04):** wall top height (295.76 mm in the official model), field size, HIVE positions, and whether the
+5. **Field (FL-04):** every [MEASURE] key in `data/field.json` (`docs/FIELD-MEASURE.md`): field size (manual 9.2,
+   about 144 in), wall top height (no manual value), rail inset, HIVE positions, FLOWER positions, and whether the
    FLOWER base plate rests on the tile.
 6. **SD card (FL-15):** the longest log-write stall.
 7. **Limelight (FL-09, FL-10):** latency, frame rate, and the HIVE tag poses per tilt state.
@@ -160,8 +174,18 @@ moves runs on blocks with you present.
 
 ## 6. Open decisions for you
 
+**New 2026-12-14 (auto-spin reliability pass, `CHANGES-2026-12-14.md`).** The 38063 StarterBot's AUTO sometimes turns
+in place; the research (`research/auto-spin/AUTO-SPIN.md` in the project folder) ranks a Pinpoint gyro zero taken
+while the robot moved as the most likely cause (not yet proven on that robot). Queen Bee now takes the zero only when
+the robot is still, guards every odometry reading, re-asserts the pose at START, checks the heading before the first
+path and holds instead of spinning, and logs the proof (`LOCALIZATION.md` 6.6). Two questions for you: **R-SPIN-1**
+(6.2) and **FL-16** (6.3); **L2** (6.2) is amended. Wiring and parts: `cad/stage2/requests-reliability.md` and
+`bom/RELIABILITY-ADDS.md`; open items in `OPEN-ITEMS.md` section 7.
+
 Each has a recommended default, and the design runs on the default until you answer. IDs match the other files
-(`ARCHITECTURE.md` 24 and each spec's open list).
+(`ARCHITECTURE.md` 24 and each spec's open list). At the M0 start (2026-12-12) you accepted every default in 6.2 to
+6.4 (OPEN-ITEMS DEC-01), with A11/P1 = yes; they stay listed so you can still change any of them. U2a is new since
+then and still open.
 
 ### 6.1 Already answered by you (no action needed)
 
@@ -170,41 +194,51 @@ Tell me if you want to change any of these.
 | # | Your decision | How the design applies it |
 |---|---|---|
 | A7 | Limelight offset: a fixed 100 mm code constant (your decision 8b, 2026-12-11) | 100 mm stays. The CAD's 95.0 mm to the lens is shown only as a note, and the mount calibration fits the other mount values. If it disagrees with 100 mm, you see a warning; the constant changes only if you say so |
-| G1 | Commit author email: keep your Gmail (your decision, 2026-12-02) | Kept. The author check only reports while the repo is private. Before any public release you decide again (section 7), because a public history cannot be cleaned |
+| G1 | Commit author email: keep your Gmail (your decision, 2026-12-02; confirmed for the public repo 2026-12-14) | Kept, with no history rewrite. The author check only reports (section 7) |
 | A12, A27 | No fix, no shot (your decision 13) | Applies to the preset hand shot and to every level of the scoring fallback ladder |
 | L1 | Wall readings gated at about +/-30 mm (2026-12-11) | Kept. The escape for a steady reading outside the gate is built but off |
 | L3 | Integrate Kinetic features instead of building our own (your Kinetic roadmap rule) | Kinetic's estimator is the fusion; Queen Bee's own filter is dropped |
 | A8 | Tip-over caps in the code: 0.328 g lift down, 0.284 g lift up (2026-12-11) | AUTO uses the same caps; recheck once the mass settles, as you asked |
 | D11 | Gamepad 2 target picker on, with both exceptions (2026-12-12) | Built (`PORT-MAP.md` 6.2.6); step controls LB = previous, RB = next (2026-12-12) |
 | P5 | Mode 2 fires all 4 pre-loads first | Applied |
-| Repo | Private GitHub repo, kept ready to go public (2026-12-12) | Applied everywhere |
+| Repo | Public GitHub repo `Mercy-Robotics/38063-2026-B` (2026-12-14; private from 2026-12-12) | Applied everywhere |
+| U2 | Endgame park: an LED cue at the start of endgame, then a forced park that overrides the driver's controls to make sure of the PARK points (decided 2026-12-12) | At 1:00 left the LED cue; 3 s before the latest safe park start (p90 drive plus a 1.5 s margin, from wherever the robot is) the PARK NOW cue; at it `ForcedPark` puts the lift down and the shovel away, drives to a free LOADING ZONE spot, and holds at rest to 0:00, ignoring the sticks. Rule stops still win, a blocked spot gives the next free one, and it never pushes a robot over 1 s (`AUTO-PLANNER.md` 12.3; `PORT-MAP.md` 6.2.7). New question U2a in 6.2 |
+| A5 | Turret zero lost: wait until not shooting, then turn the turret to a hard stop and re-zero from it (decided 2026-12-12) | `TurretRehome` turns slowly to the -200 deg stop (the CAD's zero stop; the cable chain is safe at either stop), recognizes it by Through Bore speed under clamped power, re-zeros, and backs off; shots refused and amber LED meanwhile (`ARCHITECTURE.md` 7.3) |
+| J1 | Jams: use the over-current flag and the encoders as redundancy checks (decided 2026-12-12) | `JamWatch`: both = jam; one alone = suspect, logged, with a disagreement alert after 3; still no current reads in matches (`ARCHITECTURE.md` 5.3, 7.2) |
+| R1 | Robot model file: commit and publish only once the CAD is approved and the design is frozen (decided 2026-12-12) | The GLB stays on the laptop until `decisions.json` shows both; the public-repo guard enforces it (`TEST-PLAN.md` 7.3, 10.2; `CONFIG-GEN.md` 6.3) |
+| S3 | Roller pulley R: "calculate both and decide on one now" (decided 2026-12-12) | **18T**, with a 47T belt 2 (`SHOT-PHYSICS.md` 5.8, `tools/s3_pulley.py`). The same 6.75 cm per 1% wheel error at 140 in with either; the 18T doubles the backspin (S 0.111), so the spin-sign margin doubles (7.2 mm) and the spin-driven scatter is 2.5 to 3 times smaller, for 5.6% more wheel speed (74% of the solver ceiling at 12.0 V) and 0.06 s more spin-up. A CAD change (pulley R, belt 2), queued for the CAD integration pass; `QbConfig` follows the CAD export |
+| F1 (QA-01) | FLOWER pull: "FLOWER pull is legal and teams are already running similar shovel designs this season" (decided 2026-12-12, confirmed 2026-12-13) | `FLOWER_PULL_ENABLED` defaults **true**. Each pull keeps its engineering gates: the robot holds 0 balls, POLLEN only from the bottom, never forcing NECTAR out (G418), no pull from a column with opponent NECTAR (QA-04), the last-60 s pull ban (QA-05), and the shovel bench test before the first match use (`ARCHITECTURE.md` 10.4) |
+| Lob (QA-02) | FLOWER lob: "Yes, turn on lob" (decided 2026-12-12, confirmed 2026-12-13) | `FLOWER_LOB_ENABLED` defaults **true**. Gates stay: the last 60 s only, plus the margin (G410); never near a HIVE; the dock-pose interlocks; and the lob bench gate (80% or better over 20) before the first match use (`SHOT-PHYSICS.md` 7.5) |
+| QA-03 | FLOWER scoring volume, from the official figure you supplied | A ball at least partly between the top ring and the middle ring scores: a ball seated in the middle ring scores, and a top ball sticking out of the top ring scores; a ball wholly above the top ring, or below the middle ring, does not. `EMPTY_FLOWER_SCORES` stays true (the endgame FLOWER planner) |
+| DEC-12 | Endgame FLOWER policy: **risk-aware** (decided 2026-12-13) | The endgame FLOWER planner (built on the risk-aware policy; kept off the public repo) is the logic behind `EndgameAdvisor` and FLOWER_NECTAR (`AUTO-PLANNER.md` 17.4); max-points and time-first are not chosen and stay as history. The last-60 s pull ban stays until QA-05 is answered |
+| Shovel v2 | The FLOWER shovel is redesigned: full robot width, on front-corner pivots, **FLOWER only, never a floor scoop** (2026-12-13) | The code uses it only through `ShovelIO` and `ShovelMachine` (`ARCHITECTURE.md` 10.2); every v1 blade value is replaced by [WAIT SHOVEL-SPEC-v2] until that spec exists |
+| Timeline | Built and driving within 4 weeks, going as far as possible on the advanced features (2026-12-13) | Bring-up-critical code first, then the simulator, the planner, the shot physics, and auto-score (section 4; `ARCHITECTURE.md` 22) |
+| Field values | "Use manual values" (decided 2026-12-14): the public repo holds game-manual field values only | `data/field.json` cites Competition Manual TU13 (or a Team Update, FAC, or EFG) for every value. Where the manual gives no exact value the key is flagged [MEASURE] with a default derived from the manual (or a labeled planning placeholder where the manual gives none), listed by `FieldConfig.UNMEASURED_COUNT` and `FieldConfig.unmeasuredKey(i)` and shown as a `field <key> [MEASURE]` placeholder in the health report until the team measures its own field (`docs/FIELD-MEASURE.md`). Dimensions measured from the official field CAD stay in the local project folder, never in a tracked file; `check_public.py` enforces it where the local inventory exists (`CONFIG-GEN.md` 5.7) |
 
 ### 6.2 Needed before the code is written (M0 to M8)
 
 | # | Question | Default | Why |
 |---|---|---|---|
-| A1 | May ported StarterBot code be used under MIT in this repo, and published if it goes public? | Yes in the private repo; nothing ported is published until you say yes | The routes and controls are ported at your request; publishing needs the team's OK |
+| A1 | May ported StarterBot code be used under MIT in this repo, and published? | **Answered yes (2026-12-14):** the ported route and control code stays, credited to the 38063 StarterBot repo in README and NOTICE | The routes and controls are ported at your request |
 | A2 | Hold-fire button in AUTO_SCORE: LS press hold or D-pad left hold? | D-pad left hold | An LS press can happen by accident during a hard stick push |
 | A3, P3 | Choose the TeleOp mode in INIT with a 1 s hold (Y AUTO_SCORE, X AIM_ASSIST, LB MANUAL)? | Yes | Holds, not toggles; A, B, and Menu stay free |
-| A11, P1 | LT as a nearest-element assist (FLOWER, GARDEN corner, LOADING ZONE), not FLOWER only? | FLOWER only until you answer; recommended yes | One trigger does the nearest job, and the Driver Station shows the pick live |
+| A11, P1 | LT as a nearest-element assist (FLOWER, GARDEN corner, LOADING ZONE), not FLOWER only? | Yes (accepted 2026-12-12) | One trigger does the nearest job, and the Driver Station shows the pick live |
 | P2 | Switch to MANUAL in a match with an RS 1 s hold, and back? | Yes | A lost camera or Pinpoint should not need an OpMode restart |
 | P4 | MANUAL copies the StarterBot layout (RT fires, D-pad steps presets)? | Yes | The drivers already know it |
-| P6, U4 | Keep M2-32 (two tips) and the shovel tail on M2-12 in the Mode 2 list? | Yes | Both run their FLOWER part only once the FLOWER pull is enabled (F1) |
+| P6, U4 | Keep M2-32 (two tips) and the shovel tail on M2-12 in the Mode 2 list? | Yes | Both run their FLOWER part while the FLOWER pull is enabled (on by default since F1; the shovel bench test comes first) |
 | P7 | Keep a separate backup "QB Manual TeleOp" OpMode? | Yes | It costs one class |
-| P8, U3 | Partner presets P0 to P5 stay generic; partner numbers only in the printed booklet? | Yes | The repo stays generic and ready to go public |
+| P8, U3 | Partner presets P0 to P5 stay generic; partner numbers only in the printed booklet? | Yes | The repo is public and stays generic |
 | P9 | Menu stays a press toggle (field or robot-centric), an exception to holds, not toggles? | Yes | Same as the StarterBot; the picker's select press is the only other exception |
-| U1 | May the TeleOp FLOWER pull finish its drain (about 2.5 s) after LT is released, B to abort? | No: releasing LT stops the pull and holds the blade | Your holds-not-toggles rule: letting go must stop motion |
-| U2 | Park by itself at the latest park time? | No: cue the driver only | The driver stays in control |
+| U1 | May the TeleOp FLOWER pull finish its drain (about 2.5 s with the v1 shovel; [WAIT SHOVEL-SPEC-v2]) after LT is released, B to abort? | No: releasing LT stops the pull and holds the shovel | Your holds-not-toggles rule: letting go must stop motion |
+| U2a | Keep one deliberate cancel for the forced park (gamepad 2 View held 1 s, after 1:00 only)? | Yes | A safety valve for a wrong pose or a field fault the code cannot see; logged, and the PARK NOW cue stays |
 | U5 | Pause the volley after a likely HIVE tip: on in AUTO, off in TeleOp? | Yes | In AUTO a wrong count costs the plan; in TeleOp the driver sees the tip |
-| F1 | Keep the FLOWER pull off until the G418 Q&A answer and the shovel bench test both pass? | Yes (off) | A rule or bench failure then costs only the routes' FLOWER tails |
-| S4 | May the FLOWER lob hold the hood on its 80 deg hard stop (the one exception to the 79 deg soft limit)? | Yes, but the lob stays off | A hard stop is the most repeatable hood angle |
-| A5 | Re-home the turret after START when its zero is lost and cannot be repaired without motion? | Off: no turret shots, amber LED | Nothing moves unexpectedly; the no-motion repair is always on |
+| S4 | May the FLOWER lob hold the hood on its 80 deg hard stop (the one exception to the 79 deg soft limit)? | Yes; the lob is on (2026-12-12), so this exception is live once the lob bench gate passes | A hard stop is the most repeatable hood angle |
 | A9 | With no Pinpoint at INIT, should AUTO run a timed LEAVE? | No motion | A drive with no position can hit a partner |
 | A13 | Match builds turn competition mode on in INIT; AUTO's stop never turns it off; the event checklist needs the Driver Station flag file? | Yes | Required by R704, including the AUTO-to-TeleOp change |
-| L2 | Reset the Pinpoint at the INIT confirm (the 1 s hold) instead of at PLAY? | Yes [VERIFY] | The robot is placed and still then, and AUTO loses no time at PLAY |
+| L2 | Reset the Pinpoint at the INIT confirm (the 1 s hold) instead of at PLAY? **Amended 2026-12-14:** the reset waits for the first second after the confirm in which the pods and the hub IMU are still, the gyro re-zeros before START if the robot is moved or drifts, and a robot that is never still does not arm (`LOCALIZATION.md` 6.6.1) | Yes | A hand on the robot during the 0.25 s zero bakes a turn into the gyro for the whole match: the most likely cause of the StarterBot's turn-in-place AUTO |
+| R-SPIN-1 | New 2026-12-14. In AUTO, when the Pinpoint heading and a healthy hub IMU disagree (or the spin watchdog trips), hold with zero drive power for the rest of AUTO, or continue on the IMU heading? | Hold (camera-relative pre-load shots still allowed) | A spin turned into a stop costs one AUTO; following an IMU that may itself be faulty (it can freeze or reset after a static shock) can cost a foul. TeleOp keeps the IMU heading mode either way |
 | CG2 | Lift soft limits: 2 to 148 mm or 0 to 146 mm? | 2 to 148 mm | Both ends stay off the hard stops |
-| J1 | Use the hub's free over-current flag to help find jams (`ARCHITECTURE.md` 5.7)? | No: encoder speed only | No current reads in matches; revisit if the bench shows missed jams |
-| CG3 | `measured.json` names who measured by initials or team role only? | Yes | The team has minors, and the repo is kept ready to go public |
+| CG3 | `measured.json` names who measured by initials or team role only? | Yes | The team has minors, and the repo is public |
 | CG4 | May the CAD workflow write `cad/out/code_export.json`? | Yes | It removes most hand-copied values and gives the real clearance map |
 | CG5 | Only you set `cad_approved`; should it also name the CAD stage? | Yes, name the stage | A later CAD change then visibly needs a new OK |
 
@@ -215,11 +249,11 @@ Tell me if you want to change any of these.
 | A10 | You allowed robot-agnostic field tests on the StarterBot. May they run as a separate FieldLab app on its hub between events (team app reinstalled and checked after), with FieldLab's shared math counted as robot-agnostic? | Yes; never on or the day before an event | The hub and field numbers set every loop budget |
 | S1 | Count StarterBot shots filmed at 240 fps as a robot-agnostic ball test (drag and spin)? | Yes | Fits your rule for robot-agnostic tests |
 | S2 | Keep shot videos out of the repo and commit only the point tables? | Yes | Size and students' faces |
-| S3 | Bench the 16T against the 18T roller pulley for launch spread? | Yes | A part swap, no CAD change |
 | A4 | Drive both turret servos from one signal Y cable (saves a write per loop)? | No change until the wiring plan is checked | Needed only if FieldLab shows the slow hub case |
 | A6 | Gate: keep the timed crank with S2 re-phase, or a servo with feedback? | Keep the timed crank | No new part; the feedback servo is the fallback if the bench shows slips |
 | A14 | If the front REV 2m blocks the loop (FL-01), swap it for an analog laser? | Yes | A blocking read breaks the loop budget |
-| DOCK | Should the shovel's docking stop center on the FLOWER (a CAD choice)? | Yes, if it fits | Then the dock fixes both axes of the position, not one |
+| DOCK | Should the shovel's docking stop center on the FLOWER (a CAD choice)? | Yes, if it fits [WAIT SHOVEL-SPEC-v2: the v2 shovel sets the dock stop] | Then the dock fixes both axes of the position, not one |
+| FL-16 | New 2026-12-14. May FieldLab card FL-16 (`TEST-PLAN.md` 8.4) run on the StarterBot's Pinpoint, on blocks, nothing driven, to settle the Pinpoint facts the research could not (zero time, heading after `recalibrateIMU`, a pose written while calibrating, settings after a power cycle, CRC on the real firmware)? | Yes, under A10's rules (between events, team app reinstalled and checked after) | They set the sim's gyro-zero model and three thresholds; they are robot-agnostic, and Queen Bee's own hub would only answer them at M9 |
 | CH | Safe way to test a Control Hub reset on blocks | The bench log's scripted reset; cycling servo power only with you there | No live power cut without you |
 | K1 | Run tier A KB tests on Queen Bee's own hub before the robot is built? | Yes; the motion steps of KB-11 and KB-48 wait for mechanisms, on blocks with you, and are skipped on a bare hub (Kinetic fixed its tier A note, B7) | Finds Kinetic problems early with nothing moving |
 | K2 | No KB test ever runs on the StarterBot or in FieldLab? | Yes | Keeps the team robot out of beta testing |
@@ -231,21 +265,23 @@ Tell me if you want to change any of these.
 
 | # | Question | Default | Why |
 |---|---|---|---|
-| R1 | May Queen Bee's robot model file (its own CAD, no field CAD) be committed, and published if the repo goes public? | Yes, if it holds no field CAD | It drives the Kinetic 3D view |
-| R2 | May the notes and old proposals (`notes-*.md`, `arch-*.md`) be published if the repo goes public? | No until you say yes | They are history, not needed to build |
+| R2 | May the design notes and the earlier proposals be published in the public repo? | **Answered no (2026-12-14):** they were removed from the repo | They are history, not needed to build |
 | TGT | Shot and AUTO pass marks (80% still, 70% moving, and so on) are estimates. Set your own once real hit rates exist? | Use the estimates until then | Targets should come from real data |
 
-## 7. Before the repo is ever made public (the go-public checklist)
+## 7. The public repo checklist
 
-The repo is private now. These steps come first, because a public history cannot be cleaned (`ARCHITECTURE.md` 3.1):
+The repo is public (`Mercy-Robotics/38063-2026-B`, 2026-12-14). These steps hold for every push
+(`ARCHITECTURE.md` 3.1):
 
-1. **Author addresses (G1).** Your rule keeps your Gmail as the commit author. `check_authors.py` lists every commit
-   address; you decide then whether to make the repo public with them or rewrite the history first.
+1. **Author addresses (G1).** Your rule keeps your Gmail as the commit author (confirmed 2026-12-14, no history
+   rewrite). `check_authors.py --report` lists every commit address and passes.
 2. **Repo setup.** `tools/setup-repo` sets this repo's `user.email` to the address you chose and installs the pre-push
    hook.
 3. **Guards.** `check_public.py` passes in the pre-push hook and CI (no field CAD, no email address, no local paths),
-   and `check_authors.py` changes from a report to a hard gate, in CI and in the pre-push hook.
-4. **Your answers.** A1 (ported StarterBot code), R1 (robot model file), and R2 (notes and old proposals).
+   and `check_authors.py` stays a report in CI (the step "Commit authors (report only)").
+4. **Your answers (2026-12-14).** A1 yes: the ported StarterBot code stays, credited in README and NOTICE. R2 no: the
+   design notes and earlier proposals were removed. R1 is decided (2026-12-12): the robot model file goes in only
+   after the CAD approval and the design freeze, which the guard checks.
 
 ## 8. Files in this folder
 
@@ -260,4 +296,6 @@ The repo is private now. These steps come first, because a public history cannot
 | `KINETIC-PLAN.md` | How Queen Bee uses Kinetic (0.1 is the tag table) and the beta tests |
 | `TEST-PLAN.md` | Every test, budget, the sim, FieldLab, CI, and the acceptance gates |
 | `kinetic-requests.md` | Generic requests, bugs, ideas, questions, and field tests for Kinetic |
-| `notes-*.md`, `arch-*.md` | Source notes and the three earlier proposals (history) |
+| `tools/s3_pulley.py`, `tools/s3_pulley.json` | The S3 roller-pulley calculation behind `SHOT-PHYSICS.md` 5.8 |
+| `CHANGES-2026-12-13.md` | Every edit of the 2026-12-13 docs pass |
+| `CHANGES-2026-12-14.md` | Every edit of the 2026-12-14 auto-spin reliability pass |

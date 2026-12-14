@@ -1,7 +1,7 @@
 # Tool research: frc2026sim (frc2026sim.com, "frc rebuilt simulator")
 
 Researched 2026-12-11 for the Queen Bee match simulator and its Kinetic integration. This file adds to
-`docs/design/notes-kinetic.md` (section 14, the sim plan) and `docs/design/notes-practice-shooting.md`; it does not
+`docs/design/KINETIC-PLAN.md` (section 20, the sim plan) and `docs/design/SHOT-PHYSICS.md`; it does not
 repeat them.
 
 How to read the tags:
@@ -267,7 +267,7 @@ On the app side, the author debounced reruns to 100 ms and moved the flying-ball
 
 ## 3. What transfers to Queen Bee (most useful first)
 
-Queen Bee's sim runs the real robot code against simulated hardware (notes-kinetic.md §14). frc2026sim is a
+Queen Bee's sim runs the real robot code against simulated hardware (ARCHITECTURE.md §19). frc2026sim is a
 strategy-layer model. These are the ideas worth taking, translated to an FTC robot and Kinetic.
 
 1. **Game-piece conservation assert every tick.** Keep every ball in exactly one place (field region, intake, indexer,
@@ -291,7 +291,7 @@ strategy-layer model. These are the ideas worth taking, translated to an FTC rob
    and travel time, and the sim should have a regression test for it.
 7. **Intake rate depends on drive speed and ball density.** Model intake as a function of robot speed over the balls
    and of how many balls are near, not a constant. Fit the curve from practice video (same method as
-   notes-practice-shooting.md §8).
+   SHOT-PHYSICS.md appendix C).
 8. **Collision response pattern (if Queen Bee's sim adds robot contact):** bisection sweep to the last free position,
    push apart along the least-overlap axis with a per-tick cap, low-restitution impulse with sliding friction, then a
    short loss of control that ramps back. But **decay every sim-only penalty** (the sticky collision impulse is the
@@ -303,7 +303,7 @@ strategy-layer model. These are the ideas worth taking, translated to an FTC rob
     small addition.
 11. **Headless batch API instead of browser automation.** People wrapped frc2026sim in Playwright because it had no
     batch mode. Queen Bee's sim should expose a plain command line batch (config in, JSON results out) from day one;
-    Kinetic's sim already has `--headless` and `--speed max` (notes-kinetic.md §14).
+    Kinetic's sim already has `--headless` and `--speed max`.
 
 What **not** to copy: the kinematic point-robot drive (Queen Bee needs a mecanum plant with motor curves, current, and
 voltage sag), the fixed 0.5 s straight-line ball flight (Queen Bee's ball-flight model is the shared physics solver),

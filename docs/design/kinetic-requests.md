@@ -80,6 +80,7 @@ final files already answered. Ids are stable: nothing is renumbered, and closed 
 | B5 | `Kinetic.pose` allocates on every call | P3 |
 | B6 | `TunableListener` thread not documented; two Javadocs disagree | P3 |
 | B7 | The beta-test list's tier A header says "nothing moves", but two tier A tests command motors and servos | P2 |
+| B8 | The default field size is not the game manual's value (a project file without `fieldSizeIn` uses it) | P2 |
 | F1 to F16 | Patterns from FRC practice | P3 |
 | K1 to K8 | Questions (all answered in Kinetic's FINAL reply; K7 withdrawn) | |
 | T1 to T12 | Field tests the team can run for Kinetic | |
@@ -570,7 +571,7 @@ Kinetic.transactions(int countThisLoop);         // shown next to loop time
 
 - **Priority:** P2.
 - **Use case:** re-planning around a stalled partner during a match on a worker thread. `KineticPathfinder.find` builds
-  a new grid every call (about 71 by 71 cells on a 141 in field) and other work arrays, so each call allocates.
+  a new grid every call (about 72 by 72 cells on the game manual's nominal 144 in field) and other work arrays, so each call allocates.
   `buildGrid` is already public.
 - **Proposed API:**
 
@@ -940,6 +941,18 @@ KineticTestGuard g = KineticTestGuard.begin("Turret step", KineticTestGuard.Tier
   surprised by a moving motor or servo in those steps.
 - **Fix idea:** head tier A "hub-connected (nothing moves, except the on-blocks steps named in a row)", or move the
   two motion steps to tier B. Meanwhile the team runs those steps on blocks with a person at the stop.
+
+### B8. The default field size is not the game manual's value
+
+- **Priority:** P2.
+- **Read in code:** `KineticProject.DEFAULT_FIELD_SIZE_IN` is not the Competition Manual's nominal field size
+  (approximately 144 in, TU13 9.2), while `KineticPoseEstimator.DEFAULT_S` is 144. A project file without
+  `fieldSizeIn` (for example `KineticProject.parse("{}")`) flips, converts, and pathfinds about the other size, so a
+  red pose flipped for blue lands a few inches off where the estimator and a team's own field frame put it.
+- **Repro (JVM):** `KineticProject.parse("{}")` and read its field size; compare with the 144 in `KineticPoseEstimator` uses when it has no bounds.
+- **Fix idea:** make the default 144 (the manual's nominal value) or make `fieldSizeIn` required; teams that measure
+  their own field set it in the project file. Meanwhile the team writes `fieldSizeIn` (the manual's 144 in until it
+  measures its own field) into its project file and tests that Kinetic loads it.
 
 ---
 

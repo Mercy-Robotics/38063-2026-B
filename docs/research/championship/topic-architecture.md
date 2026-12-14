@@ -16,9 +16,7 @@ in my own words.
 **What this file does not repeat.** Queen Bee's chosen design already holds most of what these teams do:
 `docs/design/ARCHITECTURE.md` (IO layers with hardware, sim, replay, and fake versions; read, decide, write; goals
 plus five sub-machines with safe defaults; `PhaseGuard`; degraded modes; the input log and bit-for-bit replay),
-`TEST-PLAN.md` (exact transaction, allocation, and operation budgets; golden logs; the fault matrix; log slices),
-`notes-user-frc.md` (house style: safe defaults first, holds not toggles, one constants file with marks, named
-reasons), `notes-practice-autos.md` sections 4, 6, and 7 (IO layers, match state machine, fault table), and
+`TEST-PLAN.md` (exact transaction, allocation, and operation budgets; golden logs; the fault matrix; log slices), and
 `KINETIC-PLAN.md`. Engines, physics, and loop timing on the hub belong to the parallel run in
 `docs/research/simulators/` (`topic-timing.md` covers overrun policies, logging cost, and garbage collection). This
 file compares the teams, explains the math behind the practices, ranks them, and lists only what is **new** for
@@ -91,7 +89,7 @@ data.
 - **AdvantageKit IO (6328, 254, 2910, 3476, 4481).** Each subsystem reads hardware only through an `XxxIO`
   interface that fills an inputs object; the inputs are logged; logic reads only the inputs; replay fills the inputs
   from a log. Queen Bee already chose this shape by hand (ARCHITECTURE 6.1), because AdvantageKit and WPILib do not
-  run on the Control Hub [VERIFY, as `notes-user-frc.md` 2.2 says].
+  run on the Control Hub [VERIFY].
 - **6328 makes the loop order explicit in the base classes.** `VirtualSubsystem` has a `periodic()` that runs before
   the command scheduler and a `periodicAfterScheduler()` that runs after it, "for applying outputs"; `FullSubsystem`
   adds the same after-scheduler hook to a normal subsystem; `Robot` calls them in that order and times each part
@@ -254,7 +252,7 @@ Keep the chosen design (goals through `Requests`, five sub-machines, safe defaul
   exception in a leaf, a worker timeout fallback): within one loop of the ending, no goal is set by the old task, the
   feeder, intake, and gate outputs are at their defaults, and no latch survives. This is 3476's test, aimed at Queen
   Bee's own command layer. On FTC the STOP case matters most: AUTO can end by its 30 s timer or by a STOP press (which
-  cancels the `preselectTeleOp` hand-off, `notes-practice-autos.md` 6.1), and either way the next OpMode runs in the
+  cancels the `preselectTeleOp` hand-off), and either way the next OpMode runs in the
   same app process.
 - **R3. Latched FAULT on an impossible reading** (971 ESTOP). Each position mechanism gets a check: measured position
   outside `[stop_low - m, stop_high + m]` for 2 loops in a row latches `FAULT_RANGE` for that mechanism: power 0,
@@ -533,7 +531,7 @@ straight to `main`, with `tools/precheck` first. Add:
 Queen Bee scales every limiter and filter by the measured `dt` (ARCHITECTURE 2.2). That is right for normal jitter
 (14 to 42 ms) and wrong after a stall, because the allowed change grows with `dt`:
 
-- **Acceleration cap.** The drive cap is 0.328 g with the lift down (`notes-user-frc.md` 2.1). The allowed change in
+- **Acceleration cap.** The drive cap is 0.328 g with the lift down (`ARCHITECTURE.md` 12). The allowed change in
   commanded speed per loop is `dv = a x dt`. At `dt` = 0.020 s: 0.328 x 9.81 x 0.020 = **0.064 m/s**. At `dt` = 0.5 s
   (one SD or I2C stall): 0.328 x 9.81 x 0.5 = **1.61 m/s** [calc], about the whole speed range of a 312 rpm mecanum
   drive (312 / 60 x pi x 0.104 m = 1.70 m/s with 104 mm wheels [VERIFY the wheel size]). The cap exists to keep a
@@ -589,7 +587,7 @@ encoder whenever the flywheel is commanded above idle (a spinning wheel's count 
 | Latched emergency stop on an impossible reading | 971 (4.3) | Add (R3) |
 | Zero outputs whenever not enabled; keep estimators running | 971 (4.3) | Already: nothing moves in INIT, logic still runs |
 | Lower power cap while finding zero | 971 (4.3) | Already: the re-home is power-capped |
-| Throttle cameras and coprocessors after 5 s disabled | 6328 ([Robot.java L362-L364](https://github.com/Mechanical-Advantage/RobotCode2026Public/blob/5f53c922f3bac7607c73b57f71a4e3fa2c1c95f3/src/main/java/org/littletonrobotics/frc2026/Robot.java#L362-L364)) | Already: keep the Limelight cool (`notes-user-frc.md` 7) |
+| Throttle cameras and coprocessors after 5 s disabled | 6328 ([Robot.java L362-L364](https://github.com/Mechanical-Advantage/RobotCode2026Public/blob/5f53c922f3bac7607c73b57f71a4e3fa2c1c95f3/src/main/java/org/littletonrobotics/frc2026/Robot.java#L362-L364)) | Already: keep the Limelight cool |
 | Catch everything, set nothing | 1678 (4.2) | Do not copy; `PhaseGuard` is better |
 | Gate passes when its sensor is missing | 1678 (10.1 there) | Do not copy; R4 tests the opposite |
 
