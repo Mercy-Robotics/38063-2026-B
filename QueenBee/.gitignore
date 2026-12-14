@@ -2,17 +2,26 @@
 .gradle/
 build/
 *.apk
+*.aar
+*.ap_
 *.aab
 *.dex
 *.class
 *.hprof
-local.properties
+bin/
+gen/
+out/
 captures/
+.navigation/
+.cxx/
+.externalNativeBuild/
+local.properties
 
 # IDE files
 .idea/
 *.iml
 .vscode/
+*.code-workspace
 
 # OS and editor junk
 .DS_Store
@@ -22,6 +31,7 @@ desktop.ini
 *.orig
 *.rej
 *.swp
+*~
 
 # Signing keys: never commit a real one (the FTC debug key is public, so keep it)
 *.jks
@@ -49,6 +59,10 @@ docs/test-results/
 # CAD models and drawing sheets
 *.step
 *.stp
+*.STEP
+*.STP
+field-cad*.zip
+**/official-field*
 *.iges
 *.igs
 *.stl

@@ -25,3 +25,6 @@ CLAUDE.local.md
 *.glb
 *.gltf
 *.3mf
+
+# Git worktrees for parallel work packages (M0 and later)
+.worktrees/

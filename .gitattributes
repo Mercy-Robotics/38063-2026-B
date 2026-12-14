@@ -1,0 +1,22 @@
+# Text files are stored and checked out with LF line endings, whatever core.autocrlf says, so generated files,
+# tools/kinetic/pin.py, and tools/qbdata/emit.py --check see the same bytes on Windows and on CI.
+# QueenBee/.gitattributes (the Kinetic template's) covers the Android project the same way.
+* text=auto eol=lf
+
+# Windows scripts need CRLF
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Shell scripts need LF
+*.sh text eol=lf
+
+# Binary files: never change their bytes
+*.jar binary
+*.keystore binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.wav binary
+*.pdf binary
+*.zip binary
