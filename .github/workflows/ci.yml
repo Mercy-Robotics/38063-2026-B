@@ -1,0 +1,78 @@
+# Queen Bee CI (TEST-PLAN.md 10.1; M0-PLAN.md 5.1).
+#
+# How to read a red X (TEST-PLAN.md 10.3): open the run and find the FIRST red step.
+#   - guard:      a file must not be in the repo (email address, local user path, field CAD, a file over 5 MB), the
+#                 generated config does not match data/ (run python tools/qbdata/emit.py and commit the result), a Python
+#                 tool test failed, or the Kinetic copy no longer matches QueenBee/kinetic.pin (never edit com/kinetic).
+#   - build-test: a compile error or a failing unit test. Download the "test-reports" artifact and open
+#                 QueenBee/TeamCode/build/reports/tests/testDebugUnitTest/index.html to see which test and why.
+# Fix it with a new commit. Never fix a red X by deleting or skipping a test.
+#
+# Run the same checks before you push: sh tools/precheck
+#
+# The M1 simulator runs inside build-test (SimSquareTest, ReplayParityTest, TxBudgetTest are unit tests). Later
+# milestones add here: a desktop sim-smoke job, the FieldLab build (M2), and a separate nightly.yml (slow tests and
+# Monte Carlo runs). No secrets are used and nothing is deployed.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  guard:
+    # Fast checks first. A red X here usually means a file must not be public.
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # whole history, for the author check
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Public-repo guard (addresses, local paths, field CAD, large files)
+        run: python tools/guards/check_public.py
+      - name: Commit authors (report only)
+        run: python tools/guards/check_authors.py --report
+      - name: Config generator tests
+        run: python -m unittest discover -s tools/qbdata -p "test_*.py"
+      - name: Guard tests
+        run: python -m unittest discover -s tools/guards -p "test_*.py"
+      - name: Generated config matches data/ (run python tools/qbdata/emit.py if this fails)
+        run: python tools/qbdata/emit.py --check
+      - name: Kinetic copy matches the pin
+        run: python tools/kinetic/pin.py --check
+
+  build-test:
+    # A red X here is a compile error or a failing unit test; the test-reports artifact says which.
+    needs: guard
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      # The hosted image ships an Android SDK [VERIFY on the first run]. If the build cannot find platform 34, add
+      # android-actions/setup-android@v3 here.
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Make the Gradle wrapper runnable
+        run: chmod +x QueenBee/gradlew
+      - name: Build Queen Bee and run every unit test (timing budgets use the CI margin)
+        working-directory: QueenBee
+        run: ./gradlew --no-daemon :TeamCode:assembleDebug :TeamCode:testDebugUnitTest -Pqb.timing=ci
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: test-reports
+          path: QueenBee/TeamCode/build/reports/tests/**

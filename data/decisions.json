@@ -1,0 +1,24 @@
+{
+ "schema": 1,
+ "note": "The user's decisions (CONFIG-GEN.md 6.3). A decision value must AGREE with the winning source, or the record becomes CONFLICT (check C7). Only the user flips the approval flags.",
+ "approval": {"cad_approved": false, "approved_on": null, "stage": null, "design_frozen": false},
+ "variants": {"QB_LL": "plate_l", "QB_R21": "b", "QB_M09": "separate", "QB_U3": "e"},
+ "decisions": {
+  "U-6": {"date": "2026-12-11", "what": "TeleOp acceleration caps (ceilings)",
+          "values": {"drive.accelCapLiftDown": [0.328, "accel_g"], "drive.accelCapLiftUp": [0.284, "accel_g"]}},
+  "8b": {"date": "2026-12-11", "what": "Limelight on shooter plate L, 36 deg up, portrait, fixed 100 mm offset",
+         "values": {"limelight.pitch": [36.0, "deg"], "limelight.mount": ["plate_l", "variant"],
+                    "limelight.bodyOffsetDecision": [100.0, "mm"]}},
+  "16": {"date": "2026-12-09", "what": "Turret zeroed by hand on one hard stop; no homing in INIT",
+         "values": {"turret.zeroStop": [-200.0, "deg"]}},
+  "1": {"date": "2026-12-09", "what": "Mass cap raised", "values": {"mass.cap": [20000.0, "g"]}},
+  "shovel-tilt": {"date": "2026-12-11", "what": "Shovel tilt tunable on a real field without reprinting (a v1 blade decision; re-confirm for v2 [WAIT SHOVEL-SPEC-v2])",
+                  "values": {"shovel.tiltMin": [4.0, "deg"], "shovel.tiltMax": [16.0, "deg"]}},
+  "shovel-v2": {"date": "2026-12-13", "what": "Shovel v2: full robot width, front-corner pivots, FLOWER ONLY, never a floor scoop",
+                "values": {"shovel.flowerOnly": [true, "bool"]}}
+ },
+ "interim": {
+  "lift.softLow": {"value": 2.0, "unit": "mm", "why": "Open question CG2: 2 and 148 (both ends off the stops) until the user decides"},
+  "lift.softHigh": {"value": 148.0, "unit": "mm", "why": "Open question CG2: 2 and 148 (both ends off the stops) until the user decides"}
+ }
+}

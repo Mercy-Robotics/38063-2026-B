@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "note": "Source keys known to be out of date (CONFIG-GEN.md 5.8). The manifest and carried.json may not point at any of them (check C3); extract prints the replacement.",
+  "stale": [
+    {"file": "concepts/concept-H.json", "key": "extrinsics.wall_*", "why": "Before the midline move and the windows", "use": "chassis.py WALL_LENS, SENSOR-SHROUD"},
+    {"file": "concepts/concept-H.json", "key": "sensors text (12 mm holes, tubes, 5 deg cones)", "why": "Before the midline move and the windows", "use": "SENSOR-SHROUD"},
+    {"file": "concepts/concept-H.json", "key": "extrinsics.limelight", "why": "Body point, not the lens", "use": "shooter.ll_extrinsics()"},
+    {"file": "concepts/concept-H.json", "key": "extrinsics.s3", "why": "Moved", "use": "intake.py S3_C"},
+    {"file": "concepts/concept-H.json", "key": "actuators.FLOWER swing", "why": "Swing-rake retired", "use": "shovel records (CONFIG-GEN.md 5.5.9)"},
+    {"file": "concepts/concept-H.json", "key": "actuators.FLOWER bolt", "why": "Swing-rake retired", "use": "shovel records (CONFIG-GEN.md 5.5.9)"},
+    {"file": "concepts/concept-H.json", "key": "flower_tool", "why": "Swing-rake retired", "use": "shovel records (CONFIG-GEN.md 5.5.9)"},
+    {"file": "cad/assemblies/flower_tool.py", "key": "*", "why": "Swing-rake retired", "use": "shovel records (CONFIG-GEN.md 5.5.9)"},
+    {"file": "proposal/h/spec-shooter.md", "key": "section 2", "why": "Flywheel 1:1 and 28 counts per main turn, before the 16T:24T belt", "use": "shooter.py pulleys"},
+    {"file": "proposal/h/spec-shooter.md", "key": "section 6", "why": "Spin-up before the 16T:24T belt", "use": "shooter.py pulleys"},
+    {"file": "proposal/h/spec-shooter.md", "key": "section 7 S4 switch", "why": "S4 dropped (hard stops only)", "use": "turret.py, decision 16"},
+    {"file": "proposal/h/spec-shooter.md", "key": "section 7 Through Bore V1", "why": "V2 part", "use": "turret.py, decision 16"},
+    {"file": "concepts/concept-H.md", "key": "section 2.2 intake drive", "why": "16T:16T belt, 24T:48T replaced by the miter drive, 20T:40T", "use": "intake.py"},
+    {"file": "concepts/flower-H.json", "key": "*", "why": "Superseded by data/field.json (game-manual values and [MEASURE] items)", "use": "data/field.json"},
+    {"file": "QueenBee/TeamCode/src/main/java/org/firstinspires/ftc/teamcode/queenbee/config/QueenBeeConstants.java", "key": "MASS_CAP 17.1 kg", "why": "Old", "use": "mass.cap"},
+    {"file": "QueenBee/TeamCode/src/main/java/org/firstinspires/ftc/teamcode/queenbee/config/QueenBeeConstants.java", "key": "Y pod -168", "why": "Old", "use": "odometry.yPodOffset"}
+  ],
+  "stale_value_prefixes": ["flower_tool", "flowerTool", "flowerBolt", "flowerSwing"]
+}

@@ -1,0 +1,4628 @@
+{
+ "cad_stage": "LAYOUT",
+ "conflicts": [
+  {
+   "candidates": [
+    [
+     148.0,
+     "concept-H.json actuators Lift"
+    ],
+    [
+     146.0,
+     "concept-H.md 2.4 (the draft code)"
+    ]
+   ],
+   "key": "lift.softHigh"
+  },
+  {
+   "candidates": [
+    [
+     2.0,
+     "concept-H.json actuators Lift"
+    ],
+    [
+     0.0,
+     "concept-H.md 2.4 (the draft code)"
+    ]
+   ],
+   "key": "lift.softLow"
+  }
+ ],
+ "generator": {
+  "derive_sha256": "c822ec0997058814352ff112ef71a2d56a7d7e2b596b98b9e9dbda72d95b6b13",
+  "devices_sha256": "e1da35b40cf58c4dbade55ec928cceb4764956f35a2ec495748cf5b0af732109",
+  "extract": "1.0-m0-snapshot",
+  "manifest_sha256": "eccd787e9ca0f7790c2cc4d8c456896a568deff094f23a576986c770aaac6713",
+  "mode": "static-snapshot",
+  "posemath_sha256": "fb852975e37b9be201f9377aa914409a025c09e7f5607a43e31919a51777644e"
+ },
+ "golden": {
+  "points": [
+   {
+    "input_turret_mm": [
+     0.1,
+     95.0,
+     424.95
+    ],
+    "kind": "point",
+    "name": "limelight.lens",
+    "pose": {
+     "lift": 0.0,
+     "turret": 0.0
+    },
+    "robot_mm": [
+     -99.9,
+     95.0,
+     424.95
+    ]
+   },
+   {
+    "input_turret_mm": [
+     0.1,
+     95.0,
+     424.95
+    ],
+    "kind": "point",
+    "name": "limelight.lens",
+    "pose": {
+     "lift": 150.0,
+     "turret": 90.0
+    },
+    "robot_mm": [
+     -195.0,
+     0.1,
+     574.95
+    ]
+   },
+   {
+    "input_turret_mm": [
+     0.1,
+     95.0,
+     424.95
+    ],
+    "kind": "point",
+    "name": "limelight.lens",
+    "pose": {
+     "lift": 0.0,
+     "turret": -200.0
+    },
+    "robot_mm": [
+     -132.585882878,
+     -89.23659696,
+     424.95
+    ]
+   },
+   {
+    "input_turret_mm": [
+     0.1,
+     95.0,
+     424.95
+    ],
+    "kind": "point",
+    "name": "limelight.lens",
+    "pose": {
+     "lift": 0.0,
+     "turret": 180.0
+    },
+    "robot_mm": [
+     -100.1,
+     -95.0,
+     424.95
+    ]
+   },
+   {
+    "input_turret_mm": [
+     0.1,
+     95.0,
+     424.95
+    ],
+    "kind": "point",
+    "name": "limelight.lens",
+    "pose": {
+     "lift": 75.0,
+     "turret": -90.0
+    },
+    "robot_mm": [
+     -5.0,
+     -0.1,
+     499.95
+    ]
+   },
+   {
+    "input_turret_mm": [
+     0.1,
+     95.0,
+     424.95
+    ],
+    "kind": "point",
+    "name": "limelight.lens",
+    "pose": {
+     "lift": 30.0,
+     "turret": 45.0
+    },
+    "robot_mm": [
+     -167.104433535,
+     67.245854891,
+     454.95
+    ]
+   },
+   {
+    "input_turret_mm": [
+     0.1,
+     95.0,
+     424.95
+    ],
+    "kind": "point",
+    "name": "limelight.lens",
+    "pose": {
+     "lift": 150.0,
+     "turret": 200.0
+    },
+    "robot_mm": [
+     -67.602055646,
+     -89.305000989,
+     574.95
+    ]
+   },
+   {
+    "input_turret_mm": [
+     -24.957822657,
+     0.0,
+     446.028265268
+    ],
+    "kind": "release",
+    "name": "shot.release.pollen",
+    "pose": {
+     "ball": "POLLEN",
+     "hood": 45,
+     "lift": 0.0,
+     "turret": 0.0
+    },
+    "robot_mm": [
+     -124.957822657,
+     0.0,
+     446.028265268
+    ]
+   },
+   {
+    "input_turret_mm": [
+     -24.957822657,
+     0.0,
+     446.028265268
+    ],
+    "kind": "release",
+    "name": "shot.release.pollen",
+    "pose": {
+     "ball": "POLLEN",
+     "hood": 45,
+     "lift": 150.0,
+     "turret": 90.0
+    },
+    "robot_mm": [
+     -100.0,
+     -24.957822657,
+     596.028265268
+    ]
+   },
+   {
+    "input_turret_mm": [
+     -24.957822657,
+     0.0,
+     446.028265268
+    ],
+    "kind": "release",
+    "name": "shot.release.pollen",
+    "pose": {
+     "ball": "POLLEN",
+     "hood": 45,
+     "lift": 40.0,
+     "turret": -200.0
+    },
+    "robot_mm": [
+     -76.547318218,
+     -8.536078082,
+     486.028265268
+    ]
+   },
+   {
+    "input_turret_mm": [
+     -13.26360799,
+     0.0,
+     430.219552157
+    ],
+    "kind": "release",
+    "name": "shot.release.pollen",
+    "pose": {
+     "ball": "POLLEN",
+     "hood": 62,
+     "lift": 0.0,
+     "turret": 0.0
+    },
+    "robot_mm": [
+     -113.26360799,
+     0.0,
+     430.219552157
+    ]
+   },
+   {
+    "input_turret_mm": [
+     -13.26360799,
+     0.0,
+     430.219552157
+    ],
+    "kind": "release",
+    "name": "shot.release.pollen",
+    "pose": {
+     "ball": "POLLEN",
+     "hood": 62,
+     "lift": 150.0,
+     "turret": 90.0
+    },
+    "robot_mm": [
+     -100.0,
+     -13.26360799,
+     580.219552157
+    ]
+   },
+   {
+    "input_turret_mm": [
+     -13.26360799,
+     0.0,
+     430.219552157
+    ],
+    "kind": "release",
+    "name": "shot.release.pollen",
+    "pose": {
+     "ball": "POLLEN",
+     "hood": 62,
+     "lift": 40.0,
+     "turret": -200.0
+    },
+    "robot_mm": [
+     -87.536285447,
+     -4.536421106,
+     470.219552157
+    ]
+   },
+   {
+    "input_turret_mm": [
+     -6.490999462,
+     0.0,
+     410.541015196
+    ],
+    "kind": "release",
+    "name": "shot.release.pollen",
+    "pose": {
+     "ball": "POLLEN",
+     "hood": 80,
+     "lift": 0.0,
+     "turret": 0.0
+    },
+    "robot_mm": [
+     -106.490999462,
+     0.0,
+     410.541015196
+    ]
+   },
+   {
+    "input_turret_mm": [
+     -6.490999462,
+     0.0,
+     410.541015196
+    ],
+    "kind": "release",
+    "name": "shot.release.pollen",
+    "pose": {
+     "ball": "POLLEN",
+     "hood": 80,
+     "lift": 150.0,
+     "turret": 90.0
+    },
+    "robot_mm": [
+     -100.0,
+     -6.490999462,
+     560.541015196
+    ]
+   },
+   {
+    "input_turret_mm": [
+     -6.490999462,
+     0.0,
+     410.541015196
+    ],
+    "kind": "release",
+    "name": "shot.release.pollen",
+    "pose": {
+     "ball": "POLLEN",
+     "hood": 80,
+     "lift": 40.0,
+     "turret": -200.0
+    },
+    "robot_mm": [
+     -93.900455704,
+     -2.220052566,
+     450.541015196
+    ]
+   },
+   {
+    "input_turret_mm": [
+     -18.430658525,
+     0.0,
+     453.898083292
+    ],
+    "kind": "release",
+    "name": "shot.release.nectar",
+    "pose": {
+     "ball": "NECTAR",
+     "hood": 45,
+     "lift": 0.0,
+     "turret": 0.0
+    },
+    "robot_mm": [
+     -118.430658525,
+     0.0,
+     453.898083292
+    ]
+   },
+   {
+    "input_turret_mm": [
+     -18.430658525,
+     0.0,
+     453.898083292
+    ],
+    "kind": "release",
+    "name": "shot.release.nectar",
+    "pose": {
+     "ball": "NECTAR",
+     "hood": 45,
+     "lift": 150.0,
+     "turret": 90.0
+    },
+    "robot_mm": [
+     -100.0,
+     -18.430658525,
+     603.898083292
+    ]
+   },
+   {
+    "input_turret_mm": [
+     -18.430658525,
+     0.0,
+     453.898083292
+    ],
+    "kind": "release",
+    "name": "shot.release.nectar",
+    "pose": {
+     "ball": "NECTAR",
+     "hood": 45,
+     "lift": 40.0,
+     "turret": -200.0
+    },
+    "robot_mm": [
+     -82.680846188,
+     -6.30365647,
+     493.898083292
+    ]
+   },
+   {
+    "input_turret_mm": [
+     -4.720737776,
+     0.0,
+     435.837138458
+    ],
+    "kind": "release",
+    "name": "shot.release.nectar",
+    "pose": {
+     "ball": "NECTAR",
+     "hood": 62,
+     "lift": 0.0,
+     "turret": 0.0
+    },
+    "robot_mm": [
+     -104.720737776,
+     0.0,
+     435.837138458
+    ]
+   },
+   {
+    "input_turret_mm": [
+     -4.720737776,
+     0.0,
+     435.837138458
+    ],
+    "kind": "release",
+    "name": "shot.release.nectar",
+    "pose": {
+     "ball": "NECTAR",
+     "hood": 62,
+     "lift": 150.0,
+     "turret": 90.0
+    },
+    "robot_mm": [
+     -100.0,
+     -4.720737776,
+     585.837138458
+    ]
+   },
+   {
+    "input_turret_mm": [
+     -4.720737776,
+     0.0,
+     435.837138458
+    ],
+    "kind": "release",
+    "name": "shot.release.nectar",
+    "pose": {
+     "ball": "NECTAR",
+     "hood": 62,
+     "lift": 40.0,
+     "turret": -200.0
+    },
+    "robot_mm": [
+     -95.563957548,
+     -1.614587411,
+     475.837138458
+    ]
+   },
+   {
+    "input_turret_mm": [
+     3.369682558,
+     0.0,
+     413.243765176
+    ],
+    "kind": "release",
+    "name": "shot.release.nectar",
+    "pose": {
+     "ball": "NECTAR",
+     "hood": 80,
+     "lift": 0.0,
+     "turret": 0.0
+    },
+    "robot_mm": [
+     -96.630317442,
+     0.0,
+     413.243765176
+    ]
+   },
+   {
+    "input_turret_mm": [
+     3.369682558,
+     0.0,
+     413.243765176
+    ],
+    "kind": "release",
+    "name": "shot.release.nectar",
+    "pose": {
+     "ball": "NECTAR",
+     "hood": 80,
+     "lift": 150.0,
+     "turret": 90.0
+    },
+    "robot_mm": [
+     -100.0,
+     3.369682558,
+     563.243765176
+    ]
+   },
+   {
+    "input_turret_mm": [
+     3.369682558,
+     0.0,
+     413.243765176
+    ],
+    "kind": "release",
+    "name": "shot.release.nectar",
+    "pose": {
+     "ball": "NECTAR",
+     "hood": 80,
+     "lift": 40.0,
+     "turret": -200.0
+    },
+    "robot_mm": [
+     -103.166465834,
+     1.152499311,
+     453.243765176
+    ]
+   }
+  ],
+  "source": "posemath"
+ },
+ "inputs": {
+  "carried_sha256": "590d38becf1ee8e73e555f939710cd84ff5d7df776b04dd7d1a961b113591615",
+  "files": {
+   "cad/test/layout/clashes.json": {
+    "bytes": 6733,
+    "sha256": "a2656f2af6a30ec47cc0c766d2c632dffb6fc9eba9033044885f713ebd75fcfd"
+   },
+   "cad/test/layout/wiring/queen_bee_wiring_parts.json": {
+    "bytes": 747200,
+    "sha256": "16f66b76e513cac860a1c4df2191fa554cbacde43db8a426f64668a1500d63bb"
+   },
+   "code/docs/design/CONFIG-GEN.md": {
+    "bytes": 110773,
+    "sha256": "23f3e900a9813188d4f8522a012b32e607f6d5a43a8ba1dfcf21d3750a61c70a"
+   },
+   "review/design-review-2026-12/DESIGN-REVIEW.md": {
+    "bytes": 18079,
+    "sha256": "7cfe7458b9edc477aaeafb8679693c5fcb86e98a9bc1bbe6b57a873854e9562b"
+   },
+   "review/design-review-2026-12/onshape/queen_bee_robot_stowed_parts.json": {
+    "bytes": 1160506,
+    "sha256": "24d5f9c9162bb6a9160f7a3798db3f033384dd6a7cbd3adc9eed18b11d3f68e8"
+   }
+  }
+ },
+ "ports": [
+  {
+   "cable": "W-DRV-FL",
+   "cad_runs": [
+    "Run R-DRV-FL"
+   ],
+   "const": "FRONT_LEFT",
+   "disconnect": "frontLeft",
+   "flags": [
+    "verify"
+   ],
+   "hub": "CH",
+   "hub_port": "CH M0",
+   "internal": false,
+   "java": "DcMotorEx",
+   "job": "Drive FL",
+   "kind": "MOTOR",
+   "module": "DRIVE_LEFT",
+   "name": "frontLeft",
+   "note": "Power lead only: the encoder port carries the turret Through Bore",
+   "part": "goBILDA 5203 19.2:1 (312 rpm)",
+   "port": 0,
+   "port_hi": 0,
+   "power_only": false,
+   "renamed_from": "",
+   "retired": false,
+   "role": "",
+   "spm": null,
+   "status": "LAYOUT",
+   "xml": "goBILDA5202SeriesMotor"
+  },
+  {
+   "cable": "W-DRV-BL",
+   "cad_runs": [
+    "Run R-DRV-BL"
+   ],
+   "const": "BACK_LEFT",
+   "disconnect": "backLeft",
+   "flags": [
+    "verify"
+   ],
+   "hub": "CH",
+   "hub_port": "CH M1",
+   "internal": false,
+   "java": "DcMotorEx",
+   "job": "Drive BL",
+   "kind": "MOTOR",
+   "module": "DRIVE_LEFT",
+   "name": "backLeft",
+   "note": "Power lead only (encoder not connected)",
+   "part": "goBILDA 5203 19.2:1 (312 rpm)",
+   "port": 1,
+   "port_hi": 1,
+   "power_only": false,
+   "renamed_from": "",
+   "retired": false,
+   "role": "",
+   "spm": null,
+   "status": "LAYOUT",
+   "xml": "goBILDA5202SeriesMotor"
+  },
+  {
+   "cable": "W-DRV-FR",
+   "cad_runs": [
+    "Run R-DRV-FR"
+   ],
+   "const": "FRONT_RIGHT",
+   "disconnect": "frontRight",
+   "flags": [
+    "verify"
+   ],
+   "hub": "CH",
+   "hub_port": "CH M2",
+   "internal": false,
+   "java": "DcMotorEx",
+   "job": "Drive FR",
+   "kind": "MOTOR",
+   "module": "DRIVE_RIGHT",
+   "name": "frontRight",
+   "note": "Power lead only (encoder not connected)",
+   "part": "goBILDA 5203 19.2:1 (312 rpm)",
+   "port": 2,
+   "port_hi": 2,
+   "power_only": false,
+   "renamed_from": "",
+   "retired": false,
+   "role": "",
+   "spm": null,
+   "status": "LAYOUT",
+   "xml": "goBILDA5202SeriesMotor"
+  },
+  {
+   "cable": "W-DRV-BR",
+   "cad_runs": [
+    "Run R-DRV-BR"
+   ],
+   "const": "BACK_RIGHT",
+   "disconnect": "backRight",
+   "flags": [
+    "verify"
+   ],
+   "hub": "CH",
+   "hub_port": "CH M3",
+   "internal": false,
+   "java": "DcMotorEx",
+   "job": "Drive BR",
+   "kind": "MOTOR",
+   "module": "DRIVE_RIGHT",
+   "name": "backRight",
+   "note": "Power lead only (encoder not connected)",
+   "part": "goBILDA 5203 19.2:1 (312 rpm)",
+   "port": 3,
+   "port_hi": 3,
+   "power_only": false,
+   "renamed_from": "",
+   "retired": false,
+   "role": "",
+   "spm": null,
+   "status": "LAYOUT",
+   "xml": "goBILDA5202SeriesMotor"
+  },
+  {
+   "cable": "W-TUR-ENC",
+   "cad_runs": [
+    "Run R-LX-CHM",
+    "Run R-TUR-ENC"
+   ],
+   "const": "TURRET_ENCODER_MOTOR",
+   "disconnect": "QB-TURRET",
+   "flags": [
+    "verify"
+   ],
+   "hub": "CH",
+   "hub_port": "CH E0",
+   "internal": false,
+   "java": "DcMotorEx (encoder)",
+   "job": "Turret angle (read through frontLeft)",
+   "kind": "ENCODER",
+   "module": "TURRET",
+   "name": "frontLeft",
+   "note": "Same configuration entry as the frontLeft motor; never reset this encoder",
+   "part": "REV Through Bore V2 on a 64T gear",
+   "port": 0,
+   "port_hi": 0,
+   "power_only": false,
+   "renamed_from": "",
+   "retired": false,
+   "role": "enc: turret",
+   "spm": null,
+   "status": "LAYOUT",
+   "xml": null
+  },
+  {
+   "cable": "W-SPM-IN1",
+   "cad_runs": [
+    "Run R-SPM-CH"
+   ],
+   "const": "TURRET_A",
+   "disconnect": "QB-TURRET",
+   "flags": [
+    "verify"
+   ],
+   "hub": "CH",
+   "hub_port": "CH S0",
+   "internal": false,
+   "java": "CRServo",
+   "job": "Turret (through SPM 1)",
+   "kind": "SERVO",
+   "module": "TURRET",
+   "name": "turretA",
+   "note": "",
+   "part": "goBILDA 25-4 continuous",
+   "port": 0,
+   "port_hi": 0,
+   "power_only": false,
+   "renamed_from": "",
+   "retired": false,
+   "role": "",
+   "spm": 1,
+   "status": "LAYOUT",
+   "xml": "ContinuousRotationServo"
+  },
+  {
+   "cable": "W-SPM-IN2",
+   "cad_runs": [
+    "Run R-SPM-CH"
+   ],
+   "const": "TURRET_B",
+   "disconnect": "QB-TURRET",
+   "flags": [
+    "verify"
+   ],
+   "hub": "CH",
+   "hub_port": "CH S1",
+   "internal": false,
+   "java": "CRServo",
+   "job": "Turret (through SPM 2)",
+   "kind": "SERVO",
+   "module": "TURRET",
+   "name": "turretB",
+   "note": "",
+   "part": "goBILDA 25-4 continuous",
+   "port": 1,
+   "port_hi": 1,
+   "power_only": false,
+   "renamed_from": "",
+   "retired": false,
+   "role": "",
+   "spm": 2,
+   "status": "LAYOUT",
+   "xml": "ContinuousRotationServo"
+  },
+  {
+   "cable": "W-SPM-IN3",
+   "cad_runs": [
+    "Run R-SPM-CH"
+   ],
+   "const": "HOOD",
+   "disconnect": "QB-SHOOTER",
+   "flags": [
+    "verify"
+   ],
+   "hub": "CH",
+   "hub_port": "CH S2",
+   "internal": false,
+   "java": "Servo",
+   "job": "Hood 45 to 80 deg (through SPM 3)",
+   "kind": "SERVO",
+   "module": "SHOOTER",
+   "name": "hood",
+   "note": "",
+   "part": "Axon MINI MK2",
+   "port": 2,
+   "port_hi": 2,
+   "power_only": false,
+   "renamed_from": "",
+   "retired": false,
+   "role": "",
+   "spm": 3,
+   "status": "LAYOUT",
+   "xml": "Servo"
+  },
+  {
+   "cable": "W-GATE-SRV",
+   "cad_runs": [
+    "Run R-GATE"
+   ],
+   "const": "GATE",
+   "disconnect": "QB-INDEXER",
+   "flags": [
+    "verify"
+   ],
+   "hub": "CH",
+   "hub_port": "CH S3",
+   "internal": false,
+   "java": "CRServo",
+   "job": "Gate crank and escapement (plain 5 V port)",
+   "kind": "SERVO",
+   "module": "INDEXER",
+   "name": "gate",
+   "note": "ContinuousRotationServo: the crank turns full circles",
+   "part": "goBILDA 25-4 continuous",
+   "port": 3,
+   "port_hi": 3,
+   "power_only": false,
+   "renamed_from": "",
+   "retired": false,
+   "role": "",
+   "spm": null,
+   "status": "LAYOUT",
+   "xml": "ContinuousRotationServo"
+  },
+  {
+   "cable": "W-SPM-IN4",
+   "cad_runs": [
+    "Run R-SPM-CH"
+   ],
+   "const": "VISOR",
+   "disconnect": "QB-INTAKE",
+   "flags": [
+    "verify"
+   ],
+   "hub": "CH",
+   "hub_port": "CH S4",
+   "internal": false,
+   "java": "Servo",
+   "job": "Visor: closed, FLOWER, open (through SPM 4)",
+   "kind": "SERVO",
+   "module": "INTAKE",
+   "name": "visor",
+   "note": "",
+   "part": "Axon MINI MK2",
+   "port": 4,
+   "port_hi": 4,
+   "power_only": false,
+   "renamed_from": "",
+   "retired": false,
+   "role": "",
+   "spm": 4,
+   "status": "LAYOUT",
+   "xml": "Servo"
+  },
+  {
+   "cable": "W-LED",
+   "cad_runs": [
+    "Run R-LED"
+   ],
+   "const": "LED",
+   "disconnect": "",
+   "flags": [
+    "verify"
+   ],
+   "hub": "CH",
+   "hub_port": "CH S5",
+   "internal": false,
+   "java": "Servo",
+   "job": "Driver LED (PWM color)",
+   "kind": "SERVO",
+   "module": "ELECTRONICS",
+   "name": "led",
+   "note": "",
+   "part": "goBILDA RGB indicator",
+   "port": 5,
+   "port_hi": 5,
+   "power_only": false,
+   "renamed_from": "",
+   "retired": false,
+   "role": "",
+   "spm": null,
+   "status": "LAYOUT",
+   "xml": "Servo"
+  },
+  {
+   "cable": "W-S3",
+   "cad_runs": [
+    "Run R-S3"
+   ],
+   "const": "S3_LASER",
+   "disconnect": "QB-INTAKE",
+   "flags": [
+    "verify"
+   ],
+   "hub": "CH",
+   "hub_port": "CH A0",
+   "internal": false,
+   "java": "AnalogInput",
+   "job": "S3: FLOWER ball, visor check, wall stop",
+   "kind": "ANALOG",
+   "module": "INTAKE",
+   "name": "s3Laser",
+   "note": "Y lead with visorFeedback on CH analog 0-1",
+   "part": "goBILDA analog laser",
+   "port": 0,
+   "port_hi": 0,
+   "power_only": false,
+   "renamed_from": "",
+   "retired": false,
+   "role": "",
+   "spm": null,
+   "status": "LAYOUT",
+   "xml": "AnalogInput"
+  },
+  {
+   "cable": "W-VISOR-FB",
+   "cad_runs": [
+    "Run R-VISOR-FB"
+   ],
+   "const": "VISOR_FEEDBACK",
+   "disconnect": "QB-INTAKE",
+   "flags": [
+    "verify"
+   ],
+   "hub": "CH",
+   "hub_port": "CH A1",
+   "internal": false,
+   "java": "AnalogInput",
+   "job": "Visor angle",
+   "kind": "ANALOG",
+   "module": "INTAKE",
+   "name": "visorFeedback",
+   "note": "Y lead with s3Laser on CH analog 0-1",
+   "part": "Axon feedback",
+   "port": 1,
+   "port_hi": 1,
+   "power_only": false,
+   "renamed_from": "",
+   "retired": false,
+   "role": "",
+   "spm": null,
+   "status": "LAYOUT",
+   "xml": "AnalogInput"
+  },
+  {
+   "cable": "W-HOOD-FB",
+   "cad_runs": [
+    "Run R-HOOD",
+    "Run R-LIFTDECK",
+    "Run R-LX-CHS"
+   ],
+   "const": "HOOD_FEEDBACK",
+   "disconnect": "QB-SHOOTER",
+   "flags": [
+    "verify"
+   ],
+   "hub": "CH",
+   "hub_port": "CH A2",
+   "internal": false,
+   "java": "AnalogInput",
+   "job": "Hood angle",
+   "kind": "ANALOG",
+   "module": "SHOOTER",
+   "name": "hoodFeedback",
+   "note": "Y lead with wallLeft on CH analog 2-3",
+   "part": "Axon feedback",
+   "port": 2,
+   "port_hi": 2,
+   "power_only": false,
+   "renamed_from": "",
+   "retired": false,
+   "role": "",
+   "spm": null,
+   "status": "LAYOUT",
+   "xml": "AnalogInput"
+  },
+  {
+   "cable": "W-WALL-L",
+   "cad_runs": [
+    "Run R-WALL-L"
+   ],
+   "const": "WALL_LEFT",
+   "disconnect": "",
+   "flags": [
+    "verify"
+   ],
+   "hub": "CH",
+   "hub_port": "CH A3",
+   "internal": false,
+   "java": "AnalogInput",
+   "job": "Left wall range",
+   "kind": "ANALOG",
+   "module": "SENSING",
+   "name": "wallLeft",
+   "note": "Y lead with hoodFeedback on CH analog 2-3",
+   "part": "goBILDA laser, analog",
+   "port": 3,
+   "port_hi": 3,
+   "power_only": false,
+   "renamed_from": "",
+   "retired": false,
+   "role": "",
+   "spm": null,
+   "status": "LAYOUT",
+   "xml": "AnalogInput"
+  },
+  {
+   "cable": "W-S2-RX",
+   "cad_runs": [
+    "Run R-S2-RX"
+   ],
+   "const": "S2_BEAM",
+   "disconnect": "QB-INDEXER",
+   "flags": [
+    "verify"
+   ],
+   "hub": "CH",
+   "hub_port": "CH D3",
+   "internal": false,
+   "java": "DigitalChannel",
+   "job": "S2: ball staged, shot edges",
+   "kind": "DIGITAL",
+   "module": "INDEXER",
+   "name": "s2Beam",
+   "note": "Signal on the connector's second channel; pull-up",
+   "part": "IR break-beam receiver",
+   "port": 3,
+   "port_hi": 3,
+   "power_only": false,
+   "renamed_from": "",
+   "retired": false,
+   "role": "",
+   "spm": null,
+   "status": "LAYOUT",
+   "xml": "DigitalDevice"
+  },
+  {
+   "cable": "W-S2-TX",
+   "cad_runs": [
+    "Run R-S2-TX"
+   ],
+   "const": "",
+   "disconnect": "QB-INDEXER",
+   "flags": [
+    "verify"
+   ],
+   "hub": "CH",
+   "hub_port": "CH D4-5",
+   "internal": false,
+   "java": "",
+   "job": "S2 emitter power (3.3 V)",
+   "kind": "DIGITAL",
+   "module": "INDEXER",
+   "name": "",
+   "note": "No configuration entry (power only); CHANGING: R16 (a) moves it to an EH digital port",
+   "part": "IR break-beam emitter",
+   "port": 4,
+   "port_hi": 5,
+   "power_only": true,
+   "renamed_from": "",
+   "retired": false,
+   "role": "",
+   "spm": null,
+   "status": "CHANGING",
+   "xml": null
+  },
+  {
+   "cable": null,
+   "cad_runs": [],
+   "const": "IMU",
+   "disconnect": "",
+   "flags": [
+    "verify"
+   ],
+   "hub": "CH",
+   "hub_port": "CH I2C0",
+   "internal": true,
+   "java": "IMU",
+   "job": "Heading cross-check, tilt",
+   "kind": "I2C",
+   "module": "ELECTRONICS",
+   "name": "imu",
+   "note": "Inside the Control Hub: no lead [VERIFY the IMU chip on the hub]",
+   "part": "Control Hub IMU",
+   "port": 0,
+   "port_hi": 0,
+   "power_only": false,
+   "renamed_from": "",
+   "retired": false,
+   "role": "",
+   "spm": null,
+   "status": "LAYOUT",
+   "xml": "ControlHubImuBHI260AP"
+  },
+  {
+   "cable": "W-S1",
+   "cad_runs": [
+    "Run R-S1"
+   ],
+   "const": "S1_COLOR",
+   "disconnect": "QB-INDEXER",
+   "flags": [
+    "verify"
+   ],
+   "hub": "CH",
+   "hub_port": "CH I2C1",
+   "internal": false,
+   "java": "RevColorSensorV3",
+   "job": "S1: entry count and type",
+   "kind": "I2C",
+   "module": "INDEXER",
+   "name": "s1Color",
+   "note": "Alone on its bus",
+   "part": "REV Color Sensor V3",
+   "port": 1,
+   "port_hi": 1,
+   "power_only": false,
+   "renamed_from": "",
+   "retired": false,
+   "role": "",
+   "spm": null,
+   "status": "LAYOUT",
+   "xml": "RevColorSensorV3"
+  },
+  {
+   "cable": "W-WALL-F",
+   "cad_runs": [
+    "Run R-WALL-F"
+   ],
+   "const": "WALL_FRONT",
+   "disconnect": "",
+   "flags": [
+    "verify"
+   ],
+   "hub": "CH",
+   "hub_port": "CH I2C2",
+   "internal": false,
+   "java": "Rev2mDistanceSensor",
+   "job": "Front wall range",
+   "kind": "I2C",
+   "module": "SENSING",
+   "name": "wallFront",
+   "note": "Alone on its bus",
+   "part": "REV 2m Distance Sensor",
+   "port": 2,
+   "port_hi": 2,
+   "power_only": false,
+   "renamed_from": "",
+   "retired": false,
+   "role": "",
+   "spm": null,
+   "status": "LAYOUT",
+   "xml": "REV_VL53L0X_RANGE_SENSOR"
+  },
+  {
+   "cable": "W-PINPOINT",
+   "cad_runs": [
+    "Run R-PIN"
+   ],
+   "const": "PINPOINT",
+   "disconnect": "",
+   "flags": [
+    "verify"
+   ],
+   "hub": "CH",
+   "hub_port": "CH I2C3",
+   "internal": false,
+   "java": "GoBildaPinpointDriver",
+   "job": "Pose",
+   "kind": "I2C",
+   "module": "ELECTRONICS",
+   "name": "pinpoint",
+   "note": "On the belly; the pods plug into the Pinpoint",
+   "part": "goBILDA Pinpoint, 2 pods",
+   "port": 3,
+   "port_hi": 3,
+   "power_only": false,
+   "renamed_from": "",
+   "retired": false,
+   "role": "",
+   "spm": null,
+   "status": "LAYOUT",
+   "xml": "goBILDAPinpoint"
+  },
+  {
+   "cable": "W-CAM-USB",
+   "cad_runs": [
+    "Run R-CAM"
+   ],
+   "const": "WEBCAM",
+   "disconnect": "",
+   "flags": [
+    "verify"
+   ],
+   "hub": "CH",
+   "hub_port": "CH USB2",
+   "internal": false,
+   "java": "WebcamName",
+   "job": "Ball finding, G408 guard",
+   "kind": "USB",
+   "module": "SENSING",
+   "name": "Webcam 1",
+   "note": "Front frame; add it with Scan on the Driver Station",
+   "part": "UVC webcam",
+   "port": 2,
+   "port_hi": 2,
+   "power_only": false,
+   "renamed_from": "",
+   "retired": false,
+   "role": "",
+   "spm": null,
+   "status": "LAYOUT",
+   "xml": null
+  },
+  {
+   "cable": "W-LL-USB",
+   "cad_runs": [
+    "Run R-LIFTDECK",
+    "Run R-LL",
+    "Run R-LX-CHV"
+   ],
+   "const": "LIMELIGHT",
+   "disconnect": "QB-SHOOTER",
+   "flags": [
+    "verify"
+   ],
+   "hub": "CH",
+   "hub_port": "CH USB3",
+   "internal": false,
+   "java": "Limelight3A",
+   "job": "AprilTags: aim trim, pose fix",
+   "kind": "USB",
+   "module": "SHOOTER",
+   "name": "limelight",
+   "note": "Continuous-flex USB-C through the lift chain and the turret wrap; add it with Scan on the Driver Station",
+   "part": "Limelight 3A, portrait, 36 deg up, shooter plate L",
+   "port": 3,
+   "port_hi": 3,
+   "power_only": false,
+   "renamed_from": "",
+   "retired": false,
+   "role": "",
+   "spm": null,
+   "status": "LAYOUT",
+   "xml": null
+  },
+  {
+   "cable": "W-FLY-PWR",
+   "cad_runs": [
+    "Run R-FLY",
+    "Run R-LIFTDECK",
+    "Run R-LX-EH"
+   ],
+   "const": "FLYWHEEL",
+   "disconnect": "QB-SHOOTER",
+   "flags": [
+    "verify"
+   ],
+   "hub": "EH",
+   "hub_port": "EH M0",
+   "internal": false,
+   "java": "DcMotorEx",
+   "job": "Flywheel (main shaft 16T:24T; top roller at 0.900)",
+   "kind": "MOTOR",
+   "module": "SHOOTER",
+   "name": "flywheel",
+   "note": "",
+   "part": "goBILDA 5203-2402-0001 (1:1, 6000 rpm)",
+   "port": 0,
+   "port_hi": 0,
+   "power_only": false,
+   "renamed_from": "",
+   "retired": false,
+   "role": "",
+   "spm": null,
+   "status": "LAYOUT",
+   "xml": "goBILDA5202SeriesMotor"
+  },
+  {
+   "cable": "W-LIFT-PWR",
+   "cad_runs": [
+    "Run R-LIFT"
+   ],
+   "const": "LIFT",
+   "disconnect": "QB-LIFT",
+   "flags": [
+    "verify"
+   ],
+   "hub": "EH",
+   "hub_port": "EH M1",
+   "internal": false,
+   "java": "DcMotorEx",
+   "job": "Lift, 150 mm, starts on its lower stop",
+   "kind": "MOTOR",
+   "module": "LIFT",
+   "name": "lift",
+   "note": "",
+   "part": "goBILDA 5203-2402-0014 (13.7:1)",
+   "port": 1,
+   "port_hi": 1,
+   "power_only": false,
+   "renamed_from": "",
+   "retired": false,
+   "role": "",
+   "spm": null,
+   "status": "LAYOUT",
+   "xml": "goBILDA5202SeriesMotor"
+  },
+  {
+   "cable": "W-INT-PWR",
+   "cad_runs": [
+    "Run R-INT"
+   ],
+   "const": "INTAKE",
+   "disconnect": "QB-INTAKE",
+   "flags": [
+    "verify"
+   ],
+   "hub": "EH",
+   "hub_port": "EH M2",
+   "internal": false,
+   "java": "DcMotorEx",
+   "job": "Roller, mecanum ends, vectoring wheels",
+   "kind": "MOTOR",
+   "module": "INTAKE",
+   "name": "intake",
+   "note": "",
+   "part": "goBILDA 5203-2402-0005 (5.2:1)",
+   "port": 2,
+   "port_hi": 2,
+   "power_only": false,
+   "renamed_from": "",
+   "retired": false,
+   "role": "",
+   "spm": null,
+   "status": "LAYOUT",
+   "xml": "goBILDA5202SeriesMotor"
+  },
+  {
+   "cable": "W-IDX-PWR",
+   "cad_runs": [
+    "Run R-IDX"
+   ],
+   "const": "INDEXER",
+   "disconnect": "QB-INDEXER",
+   "flags": [
+    "verify"
+   ],
+   "hub": "EH",
+   "hub_port": "EH M3",
+   "internal": false,
+   "java": "DcMotorEx",
+   "job": "Lanes, column, pinch, kicker",
+   "kind": "MOTOR",
+   "module": "INDEXER",
+   "name": "indexer",
+   "note": "",
+   "part": "goBILDA 5203-2402-0003 (3.7:1)",
+   "port": 3,
+   "port_hi": 3,
+   "power_only": false,
+   "renamed_from": "",
+   "retired": false,
+   "role": "",
+   "spm": null,
+   "status": "LAYOUT",
+   "xml": "goBILDA5202SeriesMotor"
+  },
+  {
+   "cable": "W-FLY-ENC",
+   "cad_runs": [
+    "Run R-FLY",
+    "Run R-LIFTDECK",
+    "Run R-LX-EH"
+   ],
+   "const": "FLYWHEEL",
+   "disconnect": "QB-SHOOTER",
+   "flags": [
+    "verify"
+   ],
+   "hub": "EH",
+   "hub_port": "EH E0",
+   "internal": false,
+   "java": "DcMotorEx (encoder)",
+   "job": "Flywheel speed",
+   "kind": "ENCODER",
+   "module": "SHOOTER",
+   "name": "flywheel",
+   "note": "Same configuration entry as the motor",
+   "part": "goBILDA 5203 encoder",
+   "port": 0,
+   "port_hi": 0,
+   "power_only": false,
+   "renamed_from": "",
+   "retired": false,
+   "role": "enc",
+   "spm": null,
+   "status": "LAYOUT",
+   "xml": null
+  },
+  {
+   "cable": "W-LIFT-ENC",
+   "cad_runs": [
+    "Run R-LIFT"
+   ],
+   "const": "LIFT",
+   "disconnect": "QB-LIFT",
+   "flags": [
+    "verify"
+   ],
+   "hub": "EH",
+   "hub_port": "EH E1",
+   "internal": false,
+   "java": "DcMotorEx (encoder)",
+   "job": "Lift height",
+   "kind": "ENCODER",
+   "module": "LIFT",
+   "name": "lift",
+   "note": "Same configuration entry as the motor",
+   "part": "goBILDA 5203 encoder",
+   "port": 1,
+   "port_hi": 1,
+   "power_only": false,
+   "renamed_from": "",
+   "retired": false,
+   "role": "enc",
+   "spm": null,
+   "status": "LAYOUT",
+   "xml": null
+  },
+  {
+   "cable": "W-INT-ENC",
+   "cad_runs": [
+    "Run R-INT"
+   ],
+   "const": "INTAKE",
+   "disconnect": "QB-INTAKE",
+   "flags": [
+    "verify"
+   ],
+   "hub": "EH",
+   "hub_port": "EH E2",
+   "internal": false,
+   "java": "DcMotorEx (encoder)",
+   "job": "Roller speed (jam check)",
+   "kind": "ENCODER",
+   "module": "INTAKE",
+   "name": "intake",
+   "note": "Same configuration entry as the motor",
+   "part": "goBILDA 5203 encoder",
+   "port": 2,
+   "port_hi": 2,
+   "power_only": false,
+   "renamed_from": "",
+   "retired": false,
+   "role": "enc",
+   "spm": null,
+   "status": "LAYOUT",
+   "xml": null
+  },
+  {
+   "cable": "W-IDX-ENC",
+   "cad_runs": [
+    "Run R-IDX"
+   ],
+   "const": "INDEXER",
+   "disconnect": "QB-INDEXER",
+   "flags": [
+    "verify"
+   ],
+   "hub": "EH",
+   "hub_port": "EH E3",
+   "internal": false,
+   "java": "DcMotorEx (encoder)",
+   "job": "Indexer speed (jam check)",
+   "kind": "ENCODER",
+   "module": "INDEXER",
+   "name": "indexer",
+   "note": "Same configuration entry as the motor",
+   "part": "goBILDA 5203 encoder",
+   "port": 3,
+   "port_hi": 3,
+   "power_only": false,
+   "renamed_from": "",
+   "retired": false,
+   "role": "enc",
+   "spm": null,
+   "status": "LAYOUT",
+   "xml": null
+  },
+  {
+   "cable": "W-SPM-IN5",
+   "cad_runs": [
+    "Run R-SPM-EH"
+   ],
+   "const": "SHOVEL",
+   "disconnect": "QB-SHOVEL",
+   "flags": [
+    "verify"
+   ],
+   "hub": "EH",
+   "hub_port": "EH S0",
+   "internal": false,
+   "java": "Servo",
+   "job": "FLOWER shovel, FLOWER only (through SPM 5)",
+   "kind": "SERVO",
+   "module": "SHOVEL",
+   "name": "shovel",
+   "note": "CAD name: FLOWER swing; the v2 actuator and port [WAIT SHOVEL-SPEC-v2]",
+   "part": "Axon MINI MK2 (v1; the v2 actuator [WAIT SHOVEL-SPEC-v2])",
+   "port": 0,
+   "port_hi": 0,
+   "power_only": false,
+   "renamed_from": "flowerSwing",
+   "retired": false,
+   "role": "",
+   "spm": 5,
+   "status": "CHANGING",
+   "xml": "Servo"
+  },
+  {
+   "cable": "W-SWING-FB",
+   "cad_runs": [
+    "Run R-SWING-FB",
+    "Shovel lead 1",
+    "Shovel lead 2",
+    "Shovel lead 3",
+    "corridor_shovel_loop"
+   ],
+   "const": "SHOVEL_FEEDBACK",
+   "disconnect": "QB-SHOVEL",
+   "flags": [
+    "verify"
+   ],
+   "hub": "EH",
+   "hub_port": "EH A0",
+   "internal": false,
+   "java": "AnalogInput",
+   "job": "Shovel angle",
+   "kind": "ANALOG",
+   "module": "SHOVEL",
+   "name": "shovelFeedback",
+   "note": "Y lead with wallRight on EH analog 0-1; CAD name: FLOWER swing feedback; v2 feedback [WAIT SHOVEL-SPEC-v2]",
+   "part": "Axon feedback (v1)",
+   "port": 0,
+   "port_hi": 0,
+   "power_only": false,
+   "renamed_from": "flowerSwingFeedback",
+   "retired": false,
+   "role": "",
+   "spm": null,
+   "status": "CHANGING",
+   "xml": "AnalogInput"
+  },
+  {
+   "cable": "W-WALL-R",
+   "cad_runs": [
+    "Run R-WALL-R"
+   ],
+   "const": "WALL_RIGHT",
+   "disconnect": "",
+   "flags": [
+    "verify"
+   ],
+   "hub": "EH",
+   "hub_port": "EH A1",
+   "internal": false,
+   "java": "AnalogInput",
+   "job": "Right wall range",
+   "kind": "ANALOG",
+   "module": "SENSING",
+   "name": "wallRight",
+   "note": "Y lead with shovelFeedback on EH analog 0-1",
+   "part": "goBILDA laser, analog",
+   "port": 1,
+   "port_hi": 1,
+   "power_only": false,
+   "renamed_from": "",
+   "retired": false,
+   "role": "",
+   "spm": null,
+   "status": "LAYOUT",
+   "xml": "AnalogInput"
+  },
+  {
+   "cable": "W-WALL-B",
+   "cad_runs": [
+    "Run R-WALL-B"
+   ],
+   "const": "WALL_REAR",
+   "disconnect": "",
+   "flags": [
+    "verify"
+   ],
+   "hub": "EH",
+   "hub_port": "EH A3",
+   "internal": false,
+   "java": "AnalogInput",
+   "job": "Rear wall range",
+   "kind": "ANALOG",
+   "module": "SENSING",
+   "name": "wallRear",
+   "note": "Second channel of the EH analog 2-3 connector (channel 2 was the retired FLOWER bolt feedback)",
+   "part": "goBILDA laser, analog",
+   "port": 3,
+   "port_hi": 3,
+   "power_only": false,
+   "renamed_from": "",
+   "retired": false,
+   "role": "",
+   "spm": null,
+   "status": "LAYOUT",
+   "xml": "AnalogInput"
+  }
+ ],
+ "report": {
+  "unreachable_asked": [],
+  "warnings": [
+   "limelight.lens: shooter.ll_extrinsics not available (no cad/out/code_export.json): using the carried fallback limelight.lensCarried",
+   "snapshot mode: CAD variant switches (QB_LL, QB_R21, QB_M09, QB_U3) live in cad/assemblies and were not read; check C7 for variants runs when cad/assemblies is a stable input"
+  ]
+ },
+ "schema": 1,
+ "values": {
+  "drive.beltTeethFront": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ 72,\\ 55,\\ 1\\.0\\ \\(24T:24T\\)\\ \\|"
+   },
+   "status": "LAYOUT",
+   "unit": "count",
+   "value": 72
+  },
+  "drive.beltTeethRear": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ 72,\\ 55,\\ 1\\.0\\ \\(24T:24T\\)\\ \\|"
+   },
+   "status": "LAYOUT",
+   "unit": "count",
+   "value": 55
+  },
+  "drive.freeSpeed": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "fn": "free_speed",
+    "inputs": [
+     "drive.motorRpm",
+     "drive.wheelDiameter",
+     "drive.motorToWheel"
+    ],
+    "kind": "derived"
+   },
+   "status": "LAYOUT",
+   "unit": "m/s",
+   "value": 1.698973307061
+  },
+  "drive.frontAxle": {
+   "flags": [
+    "verify"
+   ],
+   "frame": "robot",
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ `drive\\.frontAxle`\\ \\|\\ 65\\.0,\\ 188\\.0,\\ 52\\.0\\ \\|"
+   },
+   "status": "LAYOUT",
+   "unit": "mm",
+   "value": [
+    65.0,
+    188.0,
+    52.0
+   ]
+  },
+  "drive.motorPart": {
+   "flags": [],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "312,\\ \"5203\\-2402\\-0019\""
+   },
+   "status": "FINAL",
+   "unit": "text",
+   "value": "5203-2402-0019"
+  },
+  "drive.motorRpm": {
+   "flags": [],
+   "frame": null,
+   "source": {
+    "file": "review/design-review-2026-12/DESIGN-REVIEW.md",
+    "kind": "carried",
+    "witness": "4 goBILDA 5203 19\\.2:1 motors \\(312 rpm\\)"
+   },
+   "status": "FINAL",
+   "unit": "rpm",
+   "value": 312.0
+  },
+  "drive.motorToWheel": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ 72,\\ 55,\\ 1\\.0\\ \\(24T:24T\\)\\ \\|"
+   },
+   "status": "LAYOUT",
+   "unit": "ratio",
+   "value": 1.0
+  },
+  "drive.patternCenter": {
+   "flags": [
+    "verify"
+   ],
+   "frame": "robot",
+   "source": {
+    "fn": "pattern_center",
+    "inputs": [
+     "drive.frontAxle",
+     "drive.rearAxleXz"
+    ],
+    "kind": "derived"
+   },
+   "status": "LAYOUT",
+   "unit": "mm",
+   "value": [
+    -47.5,
+    0.0
+   ]
+  },
+  "drive.rearAxleXz": {
+   "flags": [
+    "verify"
+   ],
+   "frame": "robot",
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ `drive\\.rearAxleXz`\\ \\|\\ \\-160\\.0,\\ 52\\.0\\ \\|"
+   },
+   "status": "LAYOUT",
+   "unit": "mm",
+   "value": [
+    -160.0,
+    52.0
+   ]
+  },
+  "drive.tipDeployedForward": {
+   "flags": [
+    "verify",
+    "est"
+   ],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "deployed\\ 0\\.358,\\ 0\\.716,\\ 0\\.895"
+   },
+   "status": "LAYOUT",
+   "unit": "accel_g",
+   "value": 0.358
+  },
+  "drive.tipDeployedRear": {
+   "flags": [
+    "verify",
+    "est"
+   ],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "deployed\\ 0\\.358,\\ 0\\.716,\\ 0\\.895"
+   },
+   "status": "LAYOUT",
+   "unit": "accel_g",
+   "value": 0.716
+  },
+  "drive.tipDeployedSide": {
+   "flags": [
+    "verify",
+    "est"
+   ],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "deployed\\ 0\\.358,\\ 0\\.716,\\ 0\\.895"
+   },
+   "status": "LAYOUT",
+   "unit": "accel_g",
+   "value": 0.895
+  },
+  "drive.tipStowedForward": {
+   "flags": [
+    "verify",
+    "est"
+   ],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "stowed\\ 0\\.457\\ fwd,\\ 0\\.783\\ rear,\\ 1\\.02\\ side"
+   },
+   "status": "LAYOUT",
+   "unit": "accel_g",
+   "value": 0.457
+  },
+  "drive.tipStowedRear": {
+   "flags": [
+    "verify",
+    "est"
+   ],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "stowed\\ 0\\.457\\ fwd,\\ 0\\.783\\ rear,\\ 1\\.02\\ side"
+   },
+   "status": "LAYOUT",
+   "unit": "accel_g",
+   "value": 0.783
+  },
+  "drive.tipStowedSide": {
+   "flags": [
+    "verify",
+    "est"
+   ],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "stowed\\ 0\\.457\\ fwd,\\ 0\\.783\\ rear,\\ 1\\.02\\ side"
+   },
+   "status": "LAYOUT",
+   "unit": "accel_g",
+   "value": 1.02
+  },
+  "drive.trackWidth": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "fn": "track_width",
+    "inputs": [
+     "drive.frontAxle"
+    ],
+    "kind": "derived"
+   },
+   "status": "LAYOUT",
+   "unit": "mm",
+   "value": 376.0
+  },
+  "drive.wheelBL": {
+   "flags": [
+    "verify"
+   ],
+   "frame": "robot",
+   "source": {
+    "fn": "wheel_bl",
+    "inputs": [
+     "drive.frontAxle",
+     "drive.rearAxleXz"
+    ],
+    "kind": "derived"
+   },
+   "status": "LAYOUT",
+   "unit": "mm",
+   "value": [
+    -160.0,
+    188.0
+   ]
+  },
+  "drive.wheelBR": {
+   "flags": [
+    "verify"
+   ],
+   "frame": "robot",
+   "source": {
+    "fn": "wheel_br",
+    "inputs": [
+     "drive.frontAxle",
+     "drive.rearAxleXz"
+    ],
+    "kind": "derived"
+   },
+   "status": "LAYOUT",
+   "unit": "mm",
+   "value": [
+    -160.0,
+    -188.0
+   ]
+  },
+  "drive.wheelDiameter": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "file": "review/design-review-2026-12/DESIGN-REVIEW.md",
+    "kind": "carried",
+    "witness": "4 GripForce 104 mm mecanum wheels"
+   },
+   "status": "FINAL",
+   "unit": "mm",
+   "value": 104.0
+  },
+  "drive.wheelFL": {
+   "flags": [
+    "verify"
+   ],
+   "frame": "robot",
+   "source": {
+    "fn": "wheel_fl",
+    "inputs": [
+     "drive.frontAxle",
+     "drive.rearAxleXz"
+    ],
+    "kind": "derived"
+   },
+   "status": "LAYOUT",
+   "unit": "mm",
+   "value": [
+    65.0,
+    188.0
+   ]
+  },
+  "drive.wheelFR": {
+   "flags": [
+    "verify"
+   ],
+   "frame": "robot",
+   "source": {
+    "fn": "wheel_fr",
+    "inputs": [
+     "drive.frontAxle",
+     "drive.rearAxleXz"
+    ],
+    "kind": "derived"
+   },
+   "status": "LAYOUT",
+   "unit": "mm",
+   "value": [
+    65.0,
+    -188.0
+   ]
+  },
+  "drive.wheelWidth": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ `drive\\.wheelDiameter`,\\ `wheelWidth`\\ \\|\\ 104\\.0,\\ 40\\.0\\ \\|"
+   },
+   "status": "FINAL",
+   "unit": "mm",
+   "value": 40.0
+  },
+  "drive.wheelbase": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "fn": "wheelbase",
+    "inputs": [
+     "drive.frontAxle",
+     "drive.rearAxleXz"
+    ],
+    "kind": "derived"
+   },
+   "status": "LAYOUT",
+   "unit": "mm",
+   "value": 225.0
+  },
+  "hood.pinionPitchDiameter": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ 78\\.0,\\ 39\\.0,\\ 4\\.0\\ \\|"
+   },
+   "status": "LAYOUT",
+   "unit": "mm",
+   "value": 39.0
+  },
+  "hood.ratio": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "fn": "hood_ratio",
+    "inputs": [
+     "hood.sectorPitchRadius",
+     "hood.pinionPitchDiameter"
+    ],
+    "kind": "derived"
+   },
+   "status": "LAYOUT",
+   "unit": "ratio",
+   "value": 4.0
+  },
+  "hood.sectorPitchRadius": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ 78\\.0,\\ 39\\.0,\\ 4\\.0\\ \\|"
+   },
+   "status": "LAYOUT",
+   "unit": "mm",
+   "value": 78.0
+  },
+  "hood.softHigh": {
+   "flags": [],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ `hood\\.softHigh`,\\ `hood\\.softLow`\\ \\|\\ 79\\.0,\\ 46\\.0\\ \\|"
+   },
+   "status": "FINAL",
+   "unit": "deg",
+   "value": 79.0
+  },
+  "hood.softLow": {
+   "flags": [],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ `hood\\.softHigh`,\\ `hood\\.softLow`\\ \\|\\ 79\\.0,\\ 46\\.0\\ \\|"
+   },
+   "status": "FINAL",
+   "unit": "deg",
+   "value": 46.0
+  },
+  "hood.stopHigh": {
+   "flags": [],
+   "frame": null,
+   "source": {
+    "file": "review/design-review-2026-12/DESIGN-REVIEW.md",
+    "kind": "carried",
+    "witness": "hood\\s+from 45 to 80 deg"
+   },
+   "status": "FINAL",
+   "unit": "deg",
+   "value": 80.0
+  },
+  "hood.stopLow": {
+   "flags": [],
+   "frame": null,
+   "source": {
+    "file": "review/design-review-2026-12/DESIGN-REVIEW.md",
+    "kind": "carried",
+    "witness": "hood\\s+from 45 to 80 deg"
+   },
+   "status": "FINAL",
+   "unit": "deg",
+   "value": 45.0
+  },
+  "imu.hubFlip": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ `imu\\.hubFlip`\\ \\|\\ true\\ \\|"
+   },
+   "status": "LAYOUT",
+   "unit": "bool",
+   "value": true
+  },
+  "imu.logoFacing": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ `imu\\.logoFacing`,\\ `imu\\.usbFacing`\\ \\|\\ RIGHT,\\ UP\\ \\|"
+   },
+   "status": "LAYOUT",
+   "unit": "enum",
+   "value": "RIGHT"
+  },
+  "imu.usbFacing": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ `imu\\.logoFacing`,\\ `imu\\.usbFacing`\\ \\|\\ RIGHT,\\ UP\\ \\|"
+   },
+   "status": "LAYOUT",
+   "unit": "enum",
+   "value": "UP"
+  },
+  "indexer.ballSpeed": {
+   "flags": [],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ `indexer\\.ballSpeed`\\ \\|\\ 4\\.07\\ \\|"
+   },
+   "status": "FINAL",
+   "unit": "m/s",
+   "value": 4.07
+  },
+  "indexer.cadenceNectar": {
+   "flags": [
+    "verify",
+    "est"
+   ],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ `indexer\\.cadencePollen`,\\ `cadenceNectar`\\ \\|\\ 0\\.35,\\ 0\\.5\\ \\|"
+   },
+   "status": "LAYOUT",
+   "unit": "s",
+   "value": 0.5
+  },
+  "indexer.cadencePollen": {
+   "flags": [
+    "verify",
+    "est"
+   ],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ `indexer\\.cadencePollen`,\\ `cadenceNectar`\\ \\|\\ 0\\.35,\\ 0\\.5\\ \\|"
+   },
+   "status": "LAYOUT",
+   "unit": "s",
+   "value": 0.35
+  },
+  "indexer.columnShaft": {
+   "flags": [
+    "verify"
+   ],
+   "frame": "robot",
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ \\(42,\\ 113\\),\\ \\(\\-66,\\ 60\\)\\ \\|"
+   },
+   "status": "LAYOUT",
+   "unit": "mm",
+   "value": [
+    -66.0,
+    60.0
+   ]
+  },
+  "indexer.columnTopZ": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ 222\\.5,\\ 247\\.0\\ \\|"
+   },
+   "status": "LAYOUT",
+   "unit": "mm",
+   "value": 247.0
+  },
+  "indexer.gateCrankRadius": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ `indexer\\.gateCrankRadius`,\\ `gateStroke`\\ \\|\\ 34,\\ 68\\ \\|"
+   },
+   "status": "LAYOUT",
+   "unit": "mm",
+   "value": 34.0
+  },
+  "indexer.gateFingerZ": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ `indexer\\.gateFingerZ`\\ \\|\\ 202\\.0,\\ 208\\.0\\ \\|"
+   },
+   "status": "LAYOUT",
+   "unit": "mm",
+   "value": [
+    202.0,
+    208.0
+   ]
+  },
+  "indexer.gateSpline": {
+   "flags": [
+    "verify"
+   ],
+   "frame": "robot",
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ `indexer\\.gateSpline`\\ \\|\\ \\-2\\.0,\\ \\-55\\.5,\\ 204\\.5\\ \\|"
+   },
+   "status": "LAYOUT",
+   "unit": "mm",
+   "value": [
+    -2.0,
+    -55.5,
+    204.5
+   ]
+  },
+  "indexer.gateStroke": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "fn": "twice",
+    "inputs": [
+     "indexer.gateCrankRadius"
+    ],
+    "kind": "derived"
+   },
+   "status": "LAYOUT",
+   "unit": "mm",
+   "value": 68.0
+  },
+  "indexer.kickerZ": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ 222\\.5,\\ 247\\.0\\ \\|"
+   },
+   "status": "LAYOUT",
+   "unit": "mm",
+   "value": 222.5
+  },
+  "indexer.laneShaft": {
+   "flags": [
+    "verify"
+   ],
+   "frame": "robot",
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ \\(42,\\ 113\\),\\ \\(\\-66,\\ 60\\)\\ \\|"
+   },
+   "status": "LAYOUT",
+   "unit": "mm",
+   "value": [
+    42.0,
+    113.0
+   ]
+  },
+  "indexer.motorPart": {
+   "flags": [],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ \"5203\\-2402\\-0003\",\\ 1,620\\ \\|"
+   },
+   "status": "LAYOUT",
+   "unit": "text",
+   "value": "5203-2402-0003"
+  },
+  "indexer.motorRpm": {
+   "flags": [],
+   "frame": null,
+   "source": {
+    "file": "review/design-review-2026-12/DESIGN-REVIEW.md",
+    "kind": "carried",
+    "witness": "one 5203 3\\.7:1 motor \\(1620 rpm\\)"
+   },
+   "status": "LAYOUT",
+   "unit": "rpm",
+   "value": 1620.0
+  },
+  "indexer.s2BeamHalfSpan": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ `indexer\\.s2Beam`\\ \\|\\ \\-134,\\ \\+/\\-53,\\ 150\\ \\|"
+   },
+   "status": "LAYOUT",
+   "unit": "mm",
+   "value": 53.0
+  },
+  "indexer.s2BeamX": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ `indexer\\.s2Beam`\\ \\|\\ \\-134,\\ \\+/\\-53,\\ 150\\ \\|"
+   },
+   "status": "LAYOUT",
+   "unit": "mm",
+   "value": -134.0
+  },
+  "indexer.s2BeamZ": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ `indexer\\.s2Beam`\\ \\|\\ \\-134,\\ \\+/\\-53,\\ 150\\ \\|"
+   },
+   "status": "LAYOUT",
+   "unit": "mm",
+   "value": 150.0
+  },
+  "intake.jackshaftTeeth": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ `intake\\.jackshaftToRollerTeeth`\\ \\|\\ 20,\\ 40\\ \\(belt\\ 57T\\)\\ \\|"
+   },
+   "status": "LAYOUT",
+   "unit": "count",
+   "value": 20
+  },
+  "intake.motorPart": {
+   "flags": [],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ \"5203\\-2402\\-0005\",\\ 1,150\\ \\|"
+   },
+   "status": "FINAL",
+   "unit": "text",
+   "value": "5203-2402-0005"
+  },
+  "intake.motorRpm": {
+   "flags": [],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ \"5203\\-2402\\-0005\",\\ 1,150\\ \\|"
+   },
+   "status": "FINAL",
+   "unit": "rpm",
+   "value": 1150.0
+  },
+  "intake.rollerBeltTeeth": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "file": "review/design-review-2026-12/DESIGN-REVIEW.md",
+    "kind": "carried",
+    "witness": "The\\s+roller belt is 56T"
+   },
+   "status": "LAYOUT",
+   "unit": "count",
+   "value": 56
+  },
+  "intake.rollerDiameter": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "file": "review/design-review-2026-12/DESIGN-REVIEW.md",
+    "kind": "carried",
+    "witness": "96 mm GripForce Gecko roller"
+   },
+   "status": "LAYOUT",
+   "unit": "mm",
+   "value": 96.0
+  },
+  "intake.rollerRatio": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "fn": "ratio",
+    "inputs": [
+     "intake.rollerTeeth",
+     "intake.jackshaftTeeth"
+    ],
+    "kind": "derived"
+   },
+   "status": "LAYOUT",
+   "unit": "ratio",
+   "value": 2.0
+  },
+  "intake.rollerRpm": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "fn": "roller_rpm",
+    "inputs": [
+     "intake.motorRpm",
+     "intake.rollerTeeth",
+     "intake.jackshaftTeeth"
+    ],
+    "kind": "derived"
+   },
+   "status": "LAYOUT",
+   "unit": "rpm",
+   "value": 575.0
+  },
+  "intake.rollerSurfaceSpeed": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "fn": "surface_speed",
+    "inputs": [
+     "intake.rollerRpm",
+     "intake.rollerDiameter"
+    ],
+    "kind": "derived"
+   },
+   "status": "LAYOUT",
+   "unit": "m/s",
+   "value": 2.890265241303
+  },
+  "intake.rollerTeeth": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ `intake\\.jackshaftToRollerTeeth`\\ \\|\\ 20,\\ 40\\ \\(belt\\ 57T\\)\\ \\|"
+   },
+   "status": "LAYOUT",
+   "unit": "count",
+   "value": 40
+  },
+  "intake.s3Center": {
+   "flags": [
+    "verify"
+   ],
+   "frame": "robot",
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ \\(111\\.5,\\ 154\\.0,\\ 40\\.0\\),\\ 116\\ \\|"
+   },
+   "status": "LAYOUT",
+   "unit": "mm",
+   "value": [
+    111.5,
+    154.0,
+    40.0
+   ]
+  },
+  "intake.s3LensX": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ \\(111\\.5,\\ 154\\.0,\\ 40\\.0\\),\\ 116\\ \\|"
+   },
+   "status": "LAYOUT",
+   "unit": "mm",
+   "value": 116.0
+  },
+  "intake.vectorWheelZ": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ `intake\\.vectorWheelZ`\\ \\|\\ 38\\.0,\\ 56\\.0\\ \\|"
+   },
+   "status": "LAYOUT",
+   "unit": "mm",
+   "value": [
+    38.0,
+    56.0
+   ]
+  },
+  "intake.visorClosedZ": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "open\\ z\\ 118\\-233,\\ FLOWER\\ bottom\\ z\\ 80,\\ closed\\ z\\ 3\\-118"
+   },
+   "status": "CHANGING",
+   "unit": "mm",
+   "value": [
+    3.0,
+    118.0
+   ]
+  },
+  "intake.visorFlowerBottomZ": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "open\\ z\\ 118\\-233,\\ FLOWER\\ bottom\\ z\\ 80,\\ closed\\ z\\ 3\\-118"
+   },
+   "status": "CHANGING",
+   "unit": "mm",
+   "value": 80.0
+  },
+  "intake.visorOpenZ": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "open\\ z\\ 118\\-233,\\ FLOWER\\ bottom\\ z\\ 80,\\ closed\\ z\\ 3\\-118"
+   },
+   "status": "CHANGING",
+   "unit": "mm",
+   "value": [
+    118.0,
+    233.0
+   ]
+  },
+  "lift.countsPerMm": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "fn": "counts_per_mm",
+    "inputs": [
+     "lift.motorCountsPerRev",
+     "lift.mmPerPulleyTurn"
+    ],
+    "kind": "derived"
+   },
+   "status": "LAYOUT",
+   "unit": "count/mm",
+   "value": 4.80625
+  },
+  "lift.deckZ": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ `lift\\.deckZ`\\ \\|\\ 249\\.0,\\ 255\\.0\\ \\|"
+   },
+   "status": "LAYOUT",
+   "unit": "mm",
+   "value": [
+    249.0,
+    255.0
+   ]
+  },
+  "lift.freeSpeed": {
+   "flags": [
+    "verify",
+    "est"
+   ],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ `lift\\.freeSpeed`\\ \\|\\ 580\\ \\|"
+   },
+   "status": "LAYOUT",
+   "unit": "mm/s",
+   "value": 580.0
+  },
+  "lift.mmPerPulleyTurn": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ `lift\\.mmPerPulleyTurn`\\ \\|\\ 80\\ \\|"
+   },
+   "status": "LAYOUT",
+   "unit": "mm",
+   "value": 80.0
+  },
+  "lift.motorAxis": {
+   "flags": [
+    "verify"
+   ],
+   "frame": "robot",
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ \\(50\\.0,\\ 230\\.0\\),\\ \"5203\\-2402\\-0014\"\\ \\|"
+   },
+   "status": "LAYOUT",
+   "unit": "mm",
+   "value": [
+    50.0,
+    230.0
+   ]
+  },
+  "lift.motorCountsPerRev": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ `lift\\.motorCountsPerRev`\\ \\|\\ 384\\.5\\ \\|"
+   },
+   "status": "LAYOUT",
+   "unit": "count",
+   "value": 384.5
+  },
+  "lift.motorPart": {
+   "flags": [],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ \\(50\\.0,\\ 230\\.0\\),\\ \"5203\\-2402\\-0014\"\\ \\|"
+   },
+   "status": "LAYOUT",
+   "unit": "text",
+   "value": "5203-2402-0014"
+  },
+  "lift.softHigh": {
+   "candidates": [
+    [
+     148.0,
+     "concept-H.json actuators Lift"
+    ],
+    [
+     146.0,
+     "concept-H.md 2.4 (the draft code)"
+    ]
+   ],
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ 2\\.0,\\ 148\\.0\\ \\(CJ\\)\\ vs\\ 0\\.0,\\ 146\\.0\\ \\(CH\\ 2\\.4\\)\\ \\|"
+   },
+   "status": "CONFLICT",
+   "unit": "mm",
+   "value": null
+  },
+  "lift.softLow": {
+   "candidates": [
+    [
+     2.0,
+     "concept-H.json actuators Lift"
+    ],
+    [
+     0.0,
+     "concept-H.md 2.4 (the draft code)"
+    ]
+   ],
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ 2\\.0,\\ 148\\.0\\ \\(CJ\\)\\ vs\\ 0\\.0,\\ 146\\.0\\ \\(CH\\ 2\\.4\\)\\ \\|"
+   },
+   "status": "CONFLICT",
+   "unit": "mm",
+   "value": null
+  },
+  "lift.travel": {
+   "flags": [],
+   "frame": null,
+   "source": {
+    "file": "review/design-review-2026-12/DESIGN-REVIEW.md",
+    "kind": "carried",
+    "witness": "150 mm \\(0 to 150 mm between hard stops\\)"
+   },
+   "status": "FINAL",
+   "unit": "mm",
+   "value": 150.0
+  },
+  "lights.colorPositions": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ `lights\\.colorPositions`\\ \\|\\ off\\ 0\\.0\\ \\.\\.\\.\\ white\\ 1\\.0\\ \\(11\\ values\\)\\ \\|"
+   },
+   "status": "FINAL",
+   "unit": "servo",
+   "value": [
+    0.0,
+    0.277,
+    0.333,
+    0.388,
+    0.444,
+    0.5,
+    0.555,
+    0.611,
+    0.666,
+    0.722,
+    1.0
+   ]
+  },
+  "lights.ledXy": {
+   "flags": [
+    "verify"
+   ],
+   "frame": "robot",
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ `lights\\.ledXy`\\ \\|\\ \\-34\\.0,\\ 182\\.0\\ \\|"
+   },
+   "status": "LAYOUT",
+   "unit": "mm",
+   "value": [
+    -34.0,
+    182.0
+   ]
+  },
+  "limelight.bodyCenter": {
+   "flags": [
+    "verify"
+   ],
+   "frame": "robot@turret0",
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ `limelight\\.bodyCenter`\\ \\|\\ \\-93\\.12,\\ 100\\.0,\\ 420\\.0\\ \\|"
+   },
+   "status": "LAYOUT",
+   "unit": "mm",
+   "value": [
+    -93.12,
+    100.0,
+    420.0
+   ]
+  },
+  "limelight.lens": {
+   "flags": [
+    "verify"
+   ],
+   "frame": "robot@turret0",
+   "note": "CAD lens at turret 0, lift 0 (lateral 95.0 mm). The code constant uses the user's fixed 100 mm (decision 8b): Limelight.LENS_Y_M; this CAD record is the golden-pose input and check C13's CAD side",
+   "source": {
+    "fallback_for": "cad_call shooter.ll_extrinsics",
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ `limelight\\.lens`\\ \\|\\ \\-99\\.9,\\ 95\\.0,\\ 424\\.95\\ \\(robot,\\ turret\\ 0,\\ lift\\ 0\\)\\ \\|"
+   },
+   "status": "LAYOUT",
+   "unit": "mm",
+   "value": [
+    -99.9,
+    95.0,
+    424.95
+   ]
+  },
+  "limelight.lensCarried": {
+   "flags": [
+    "verify"
+   ],
+   "frame": "robot@turret0",
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ `limelight\\.lens`\\ \\|\\ \\-99\\.9,\\ 95\\.0,\\ 424\\.95\\ \\(robot,\\ turret\\ 0,\\ lift\\ 0\\)\\ \\|"
+   },
+   "status": "LAYOUT",
+   "unit": "mm",
+   "value": [
+    -99.9,
+    95.0,
+    424.95
+   ]
+  },
+  "limelight.lensLocal": {
+   "flags": [],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ `limelight\\.lensLocal`\\ \\|\\ \\-0\\.02,\\ 5\\.0,\\ 8\\.4\\ \\|"
+   },
+   "status": "FINAL",
+   "unit": "mm",
+   "value": [
+    -0.02,
+    5.0,
+    8.4
+   ]
+  },
+  "limelight.pitch": {
+   "flags": [],
+   "frame": null,
+   "source": {
+    "file": "review/design-review-2026-12/DESIGN-REVIEW.md",
+    "kind": "carried",
+    "witness": "Limelight 3A on plate L, 36 deg up, in portrait"
+   },
+   "status": "FINAL",
+   "unit": "deg",
+   "value": 36.0
+  },
+  "limelight.roll": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ `limelight\\.yawAtTurret0`,\\ `roll`\\ \\|\\ 180\\.0,\\ 90\\.0\\ \\|"
+   },
+   "status": "FINAL",
+   "unit": "deg",
+   "value": 90.0
+  },
+  "limelight.yawAtTurret0": {
+   "flags": [],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ `limelight\\.yawAtTurret0`,\\ `roll`\\ \\|\\ 180\\.0,\\ 90\\.0\\ \\|"
+   },
+   "status": "FINAL",
+   "unit": "deg",
+   "value": 180.0
+  },
+  "mass.cgDeployed": {
+   "flags": [
+    "verify"
+   ],
+   "frame": "robot",
+   "source": {
+    "file": "cad/test/layout/clashes.json",
+    "key": "mass.deployed.cg_mm",
+    "kind": "json"
+   },
+   "status": "LAYOUT",
+   "unit": "mm",
+   "value": [
+    -15.4,
+    -0.3,
+    208.0
+   ]
+  },
+  "mass.cgStowed": {
+   "flags": [
+    "verify"
+   ],
+   "frame": "robot",
+   "source": {
+    "file": "cad/test/layout/clashes.json",
+    "key": "mass.stowed.cg_mm",
+    "kind": "json"
+   },
+   "status": "LAYOUT",
+   "unit": "mm",
+   "value": [
+    -19.7,
+    -1.1,
+    179.0
+   ]
+  },
+  "mass.liftCarried": {
+   "flags": [
+    "verify",
+    "est"
+   ],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ `mass\\.liftCarried`\\ \\|\\ 3,538\\ \\|"
+   },
+   "status": "LAYOUT",
+   "unit": "g",
+   "value": 3538.0
+  },
+  "mass.module.drive": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "file": "cad/test/layout/clashes.json",
+    "key": "mass.stowed.modules.drive.mass_g",
+    "kind": "json"
+   },
+   "status": "LAYOUT",
+   "unit": "g",
+   "value": 5980.1
+  },
+  "mass.module.flowerShovel": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "note": "v1 shovel front end in the CAD; the v2 shovel replaces it [WAIT SHOVEL-SPEC-v2]",
+   "source": {
+    "file": "cad/test/layout/clashes.json",
+    "key": "mass.stowed.modules.flower_shovel.mass_g",
+    "kind": "json"
+   },
+   "status": "CHANGING",
+   "unit": "g",
+   "value": 203.0
+  },
+  "mass.module.lift": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "file": "cad/test/layout/clashes.json",
+    "key": "mass.stowed.modules.lift.mass_g",
+    "kind": "json"
+   },
+   "status": "LAYOUT",
+   "unit": "g",
+   "value": 1828.1
+  },
+  "mass.module.shooter": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "file": "cad/test/layout/clashes.json",
+    "key": "mass.stowed.modules.shooter.mass_g",
+    "kind": "json"
+   },
+   "status": "LAYOUT",
+   "unit": "g",
+   "value": 1879.4
+  },
+  "mass.module.turret": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "file": "cad/test/layout/clashes.json",
+    "key": "mass.stowed.modules.turret.mass_g",
+    "kind": "json"
+   },
+   "status": "LAYOUT",
+   "unit": "g",
+   "value": 1394.5
+  },
+  "mass.total": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "file": "cad/test/layout/clashes.json",
+    "key": "mass.stowed.total_g",
+    "kind": "json"
+   },
+   "status": "LAYOUT",
+   "unit": "g",
+   "value": 22009.4
+  },
+  "mass.yawInertia": {
+   "flags": [
+    "verify",
+    "est"
+   ],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ `mass\\.yawInertia`\\ \\|\\ 0\\.75\\ \\|"
+   },
+   "status": "LAYOUT",
+   "unit": "kg_m2",
+   "value": 0.75
+  },
+  "odometry.pinpointCenter": {
+   "flags": [
+    "verify"
+   ],
+   "frame": "robot",
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ `odometry\\.pinpointCenter`\\ \\|\\ \\-167\\.0,\\ \\-80\\.0,\\ 15\\.0\\ \\|"
+   },
+   "status": "LAYOUT",
+   "unit": "mm",
+   "value": [
+    -167.0,
+    -80.0,
+    15.0
+   ]
+  },
+  "odometry.podForwardCenter": {
+   "flags": [
+    "verify"
+   ],
+   "frame": "robot",
+   "note": "Forward pod enclosure block center (design review snapshot); R19 (b) may move the pods",
+   "source": {
+    "file": "review/design-review-2026-12/onshape/queen_bee_robot_stowed_parts.json",
+    "key": "printed/QB-DRIVE-21.connectors[name~'center'].origin",
+    "kind": "json"
+   },
+   "status": "CHANGING",
+   "unit": "mm",
+   "value": [
+    -120.0,
+    -84.0,
+    47.0
+   ]
+  },
+  "odometry.podKind": {
+   "flags": [],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ `odometry\\.podKind`\\ \\|\\ \"goBILDA\\ 4\\-bar\\ pod\"\\ \\|"
+   },
+   "status": "FINAL",
+   "unit": "text",
+   "value": "goBILDA 4-bar pod"
+  },
+  "odometry.podStrafeCenter": {
+   "flags": [
+    "verify"
+   ],
+   "frame": "robot",
+   "note": "Strafe pod enclosure block center (design review snapshot); R19 (b) may move the pods",
+   "source": {
+    "file": "review/design-review-2026-12/onshape/queen_bee_robot_stowed_parts.json",
+    "key": "printed/QB-DRIVE-22.connectors[name~'center'].origin",
+    "kind": "json"
+   },
+   "status": "CHANGING",
+   "unit": "mm",
+   "value": [
+    -195.0,
+    -4.75,
+    47.0
+   ]
+  },
+  "odometry.xPodOffset": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "note": "goBILDA: how far LEFT of the tracking point the forward (X) pod is; [MEASURE] by the spin test",
+   "source": {
+    "fn": "second",
+    "inputs": [
+     "odometry.podForwardCenter"
+    ],
+    "kind": "derived"
+   },
+   "status": "CHANGING",
+   "unit": "mm",
+   "value": -84.0
+  },
+  "odometry.yPodOffset": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "note": "goBILDA: how far FORWARD of the tracking point the strafe (Y) pod is; [MEASURE] by the spin test",
+   "source": {
+    "fn": "first",
+    "inputs": [
+     "odometry.podStrafeCenter"
+    ],
+    "kind": "derived"
+   },
+   "status": "CHANGING",
+   "unit": "mm",
+   "value": -195.0
+  },
+  "shooter.floatDegAtMax": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ `shooter\\.floatMax`,\\ `floatDegAtMax`\\ \\|\\ 27\\.0,\\ 24\\.07\\ \\|"
+   },
+   "status": "LAYOUT",
+   "unit": "deg",
+   "value": 24.07
+  },
+  "shooter.floatMax": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "file": "review/design-review-2026-12/DESIGN-REVIEW.md",
+    "kind": "carried",
+    "witness": "top roller floats 0 to 27 mm"
+   },
+   "status": "LAYOUT",
+   "unit": "mm",
+   "value": 27.0
+  },
+  "shooter.floatNectar": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ `shooter\\.floatPollen`,\\ `floatNectar`\\ \\|\\ 0\\.0,\\ 20\\.4\\ \\|"
+   },
+   "status": "LAYOUT",
+   "unit": "mm",
+   "value": 20.4
+  },
+  "shooter.floatPollen": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ `shooter\\.floatPollen`,\\ `floatNectar`\\ \\|\\ 0\\.0,\\ 20\\.4\\ \\|"
+   },
+   "status": "LAYOUT",
+   "unit": "mm",
+   "value": 0.0
+  },
+  "shooter.flywheelDiameter": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "file": "review/design-review-2026-12/DESIGN-REVIEW.md",
+    "kind": "carried",
+    "witness": "82 mm steel flywheel"
+   },
+   "status": "LAYOUT",
+   "unit": "mm",
+   "value": 82.0
+  },
+  "shooter.flywheelY": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ `shooter\\.flywheelDiameter`,\\ `flywheelY`\\ \\|\\ 82,\\ \\-49\\.0\\ \\|"
+   },
+   "status": "LAYOUT",
+   "unit": "mm",
+   "value": -49.0
+  },
+  "shooter.gearG1Teeth": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ `shooter\\.gearG1Teeth`,\\ `gearG2Teeth`\\ \\|\\ 36,\\ 40\\ \\|"
+   },
+   "status": "LAYOUT",
+   "unit": "count",
+   "value": 36
+  },
+  "shooter.gearG2Teeth": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ `shooter\\.gearG1Teeth`,\\ `gearG2Teeth`\\ \\|\\ 36,\\ 40\\ \\|"
+   },
+   "status": "LAYOUT",
+   "unit": "count",
+   "value": 40
+  },
+  "shooter.hoodJ": {
+   "flags": [
+    "verify"
+   ],
+   "frame": "hood-local",
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ \\(30\\.4,\\ 0\\),\\ \\(150\\.4,\\ 0\\),\\ \\-14\\.66\\ \\|"
+   },
+   "status": "LAYOUT",
+   "unit": "mm",
+   "value": [
+    150.4,
+    0.0
+   ]
+  },
+  "shooter.hoodK": {
+   "flags": [
+    "verify"
+   ],
+   "frame": "hood-local",
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ \\(30\\.4,\\ 0\\),\\ \\(150\\.4,\\ 0\\),\\ \\-14\\.66\\ \\|"
+   },
+   "status": "LAYOUT",
+   "unit": "mm",
+   "value": [
+    30.4,
+    0.0
+   ]
+  },
+  "shooter.hoodPhiStow": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ \\(30\\.4,\\ 0\\),\\ \\(150\\.4,\\ 0\\),\\ \\-14\\.66\\ \\|"
+   },
+   "status": "LAYOUT",
+   "unit": "deg",
+   "value": -14.66
+  },
+  "shooter.inertiaMain": {
+   "flags": [
+    "verify",
+    "est"
+   ],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ `shooter\\.inertiaMain`\\ \\|\\ 3\\.05e\\-4\\ \\|"
+   },
+   "status": "LAYOUT",
+   "unit": "kg_m2",
+   "value": 0.000305
+  },
+  "shooter.mainCountsPerRev": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "fn": "counts_through",
+    "inputs": [
+     "shooter.motorCountsPerRev",
+     "shooter.mainPulleyTeeth",
+     "shooter.motorPulleyTeeth"
+    ],
+    "kind": "derived"
+   },
+   "status": "LAYOUT",
+   "unit": "count",
+   "value": 42
+  },
+  "shooter.mainPerMotor": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "fn": "ratio",
+    "inputs": [
+     "shooter.motorPulleyTeeth",
+     "shooter.mainPulleyTeeth"
+    ],
+    "kind": "derived"
+   },
+   "status": "LAYOUT",
+   "unit": "ratio",
+   "value": 0.666666666667
+  },
+  "shooter.mainPulleyTeeth": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ `shooter\\.motorPulleyTeeth`,\\ `mainPulleyTeeth`\\ \\|\\ 16,\\ 24\\ \\|"
+   },
+   "status": "LAYOUT",
+   "unit": "count",
+   "value": 24
+  },
+  "shooter.mainShaft": {
+   "flags": [
+    "verify"
+   ],
+   "frame": "xz@turret0",
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ `shooter\\.mainShaft`\\ \\|\\ \\-172\\.0,\\ 399\\.0\\ \\|"
+   },
+   "status": "LAYOUT",
+   "unit": "mm",
+   "value": [
+    -172.0,
+    399.0
+   ]
+  },
+  "shooter.mainWheelDiameter": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "file": "review/design-review-2026-12/DESIGN-REVIEW.md",
+    "kind": "carried",
+    "witness": "72 mm Gecko main wheels"
+   },
+   "status": "CHANGING",
+   "unit": "mm",
+   "value": 72.0
+  },
+  "shooter.motorCountsPerRev": {
+   "flags": [],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ \"5203\\-2402\\-0001\",\\ 28\\ \\|"
+   },
+   "status": "FINAL",
+   "unit": "count",
+   "value": 28
+  },
+  "shooter.motorPart": {
+   "flags": [],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ \"5203\\-2402\\-0001\",\\ 28\\ \\|"
+   },
+   "status": "FINAL",
+   "unit": "text",
+   "value": "5203-2402-0001"
+  },
+  "shooter.motorPulleyTeeth": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ `shooter\\.motorPulleyTeeth`,\\ `mainPulleyTeeth`\\ \\|\\ 16,\\ 24\\ \\|"
+   },
+   "status": "LAYOUT",
+   "unit": "count",
+   "value": 16
+  },
+  "shooter.motorRpm": {
+   "flags": [],
+   "frame": null,
+   "source": {
+    "file": "review/design-review-2026-12/DESIGN-REVIEW.md",
+    "kind": "carried",
+    "witness": "5203 1:1 motor \\(6000 rpm\\)"
+   },
+   "status": "FINAL",
+   "unit": "rpm",
+   "value": 6000.0
+  },
+  "shooter.restGap": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "fn": "rest_gap",
+    "inputs": [
+     "shooter.mainShaft",
+     "shooter.rollerRest",
+     "shooter.mainWheelDiameter",
+     "shooter.rollerDiameter"
+    ],
+    "kind": "derived"
+   },
+   "status": "CHANGING",
+   "unit": "mm",
+   "value": 61.035697213673
+  },
+  "shooter.rollerDiameter": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ `shooter\\.rollerDiameter`\\ \\|\\ 48\\ \\|"
+   },
+   "status": "LAYOUT",
+   "unit": "mm",
+   "value": 48.0
+  },
+  "shooter.rollerPerMain": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ 1\\.35,\\ 0\\.900\\ \\(the\\ CAD's\\ 16T\\ pulley\\ R\\)"
+   },
+   "status": "CHANGING",
+   "unit": "ratio",
+   "value": 1.35
+  },
+  "shooter.rollerRest": {
+   "flags": [
+    "verify"
+   ],
+   "frame": "xz@turret0",
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ `shooter\\.rollerRest`\\ \\|\\ \\-52\\.8,\\ 420\\.0\\ \\|"
+   },
+   "status": "LAYOUT",
+   "unit": "mm",
+   "value": [
+    -52.8,
+    420.0
+   ]
+  },
+  "shooter.surfaceRatio": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ 1\\.35,\\ 0\\.900\\ \\(the\\ CAD's\\ 16T\\ pulley\\ R\\)"
+   },
+   "status": "CHANGING",
+   "unit": "ratio",
+   "value": 0.9
+  },
+  "shot.releaseConceptZ": {
+   "flags": [
+    "est"
+   ],
+   "frame": null,
+   "note": "WARN-level cross-check only (4.4)",
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ `shot\\.releaseConceptZ`\\ \\|\\ 425\\ to\\ 446\\ \\|"
+   },
+   "status": "LAYOUT",
+   "unit": "mm",
+   "value": [
+    425.0,
+    446.0
+   ]
+  },
+  "shovel.dockLateralTol": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ `shovel\\.dockLateralTol`,\\ `dockYawTol`\\ \\|\\ v1:\\ 10,\\ 2\\ \\|"
+   },
+   "status": "CHANGING",
+   "unit": "mm",
+   "value": 10.0
+  },
+  "shovel.dockSlowDistance": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ `shovel\\.dockSlowSpeed`,\\ `dockSlowDistance`\\ \\|\\ v1:\\ 0\\.2\\ to\\ 0\\.25,\\ 80\\ \\|"
+   },
+   "status": "CHANGING",
+   "unit": "mm",
+   "value": 80.0
+  },
+  "shovel.dockSlowSpeed": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ `shovel\\.dockSlowSpeed`,\\ `dockSlowDistance`\\ \\|\\ v1:\\ 0\\.2\\ to\\ 0\\.25,\\ 80\\ \\|"
+   },
+   "status": "CHANGING",
+   "unit": "m/s",
+   "value": 0.2
+  },
+  "shovel.dockYawTol": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ `shovel\\.dockLateralTol`,\\ `dockYawTol`\\ \\|\\ v1:\\ 10,\\ 2\\ \\|"
+   },
+   "status": "CHANGING",
+   "unit": "deg",
+   "value": 2.0
+  },
+  "shovel.insertUndersideZ": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ `shovel\\.insertUndersideZ`,\\ `tipX`\\ \\|\\ v1:\\ 11\\.73,\\ 310\\ \\|"
+   },
+   "status": "CHANGING",
+   "unit": "mm",
+   "value": 11.73
+  },
+  "shovel.secondsPerFlower": {
+   "flags": [
+    "verify",
+    "est"
+   ],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ `shovel\\.secondsPerFlower`\\ \\|\\ v1:\\ 3\\.1\\ \\|"
+   },
+   "status": "CHANGING",
+   "unit": "s",
+   "value": 3.1
+  },
+  "shovel.tiltMax": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ `shovel\\.tiltMin`,\\ `shovel\\.tiltMax`\\ \\|\\ v1:\\ 4,\\ 16\\ \\|"
+   },
+   "status": "CHANGING",
+   "unit": "deg",
+   "value": 16.0
+  },
+  "shovel.tiltMin": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ `shovel\\.tiltMin`,\\ `shovel\\.tiltMax`\\ \\|\\ v1:\\ 4,\\ 16\\ \\|"
+   },
+   "status": "CHANGING",
+   "unit": "deg",
+   "value": 4.0
+  },
+  "shovel.tiltNominal": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ `shovel\\.tiltNominal`\\ \\|\\ v1:\\ 10\\ \\|"
+   },
+   "status": "CHANGING",
+   "unit": "deg",
+   "value": 10.0
+  },
+  "shovel.tipX": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ `shovel\\.insertUndersideZ`,\\ `tipX`\\ \\|\\ v1:\\ 11\\.73,\\ 310\\ \\|"
+   },
+   "status": "CHANGING",
+   "unit": "mm",
+   "value": 310.0
+  },
+  "size.extentFront": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "note": "From the pose point (footprint center) to the front face; Kinetic.setRobotExtents",
+   "source": {
+    "fn": "extent_front",
+    "inputs": [
+     "size.startLo",
+     "size.startHi"
+    ],
+    "kind": "derived"
+   },
+   "status": "LAYOUT",
+   "unit": "mm",
+   "value": 226.2
+  },
+  "size.extentLeft": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "fn": "extent_left",
+    "inputs": [
+     "size.startLo",
+     "size.startHi"
+    ],
+    "kind": "derived"
+   },
+   "status": "LAYOUT",
+   "unit": "mm",
+   "value": 226.0
+  },
+  "size.extentRear": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "fn": "extent_rear",
+    "inputs": [
+     "size.startLo",
+     "size.startHi"
+    ],
+    "kind": "derived"
+   },
+   "status": "LAYOUT",
+   "unit": "mm",
+   "value": 226.0
+  },
+  "size.extentRight": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "fn": "extent_right",
+    "inputs": [
+     "size.startLo",
+     "size.startHi"
+    ],
+    "kind": "derived"
+   },
+   "status": "LAYOUT",
+   "unit": "mm",
+   "value": 226.0
+  },
+  "size.playHeight": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "file": "cad/test/layout/clashes.json",
+    "key": "size[check~'R105 in play' all].height",
+    "kind": "json"
+   },
+   "status": "LAYOUT",
+   "unit": "mm",
+   "value": 683.7
+  },
+  "size.playLength": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "note": "R105 in play, the longest pose; the CAD still has the v1 shovel blade (INSERT reach); the v2 shovel sets a new front reach [WAIT SHOVEL-SPEC-v2]",
+   "source": {
+    "file": "cad/test/layout/clashes.json",
+    "key": "size[check~'R105 in play' all].length",
+    "kind": "json"
+   },
+   "status": "CHANGING",
+   "unit": "mm",
+   "value": 536.2
+  },
+  "size.playWidth": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "file": "cad/test/layout/clashes.json",
+    "key": "size[check~'R105 in play' all].width",
+    "kind": "json"
+   },
+   "status": "LAYOUT",
+   "unit": "mm",
+   "value": 452.0
+  },
+  "size.ruleClearance": {
+   "flags": [],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "Start\\ box\\ at\\ or\\ under\\ 457\\.2\\ mm\\ minus\\ 2\\.0\\ mm\\ \\(rule\\ 22\\)"
+   },
+   "status": "FINAL",
+   "unit": "mm",
+   "value": 2.0
+  },
+  "size.ruleMaxHeight": {
+   "flags": [],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "457\\.2,\\ 609\\.6,\\ 457\\.2,\\ 736\\.6"
+   },
+   "status": "FINAL",
+   "unit": "mm",
+   "value": 736.6
+  },
+  "size.ruleMaxLength": {
+   "flags": [],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "457\\.2,\\ 609\\.6,\\ 457\\.2,\\ 736\\.6"
+   },
+   "status": "FINAL",
+   "unit": "mm",
+   "value": 609.6
+  },
+  "size.ruleMaxWidth": {
+   "flags": [],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "457\\.2,\\ 609\\.6,\\ 457\\.2,\\ 736\\.6"
+   },
+   "status": "FINAL",
+   "unit": "mm",
+   "value": 457.2
+  },
+  "size.ruleStartCube": {
+   "flags": [],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "457\\.2,\\ 609\\.6,\\ 457\\.2,\\ 736\\.6"
+   },
+   "status": "FINAL",
+   "unit": "mm",
+   "value": 457.2
+  },
+  "size.startBox": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "note": "R102 start box (stowed and at the -200 deg start stop): hi - lo",
+   "source": {
+    "fn": "span",
+    "inputs": [
+     "size.startLo",
+     "size.startHi"
+    ],
+    "kind": "derived"
+   },
+   "status": "LAYOUT",
+   "unit": "mm",
+   "value": [
+    452.2,
+    452.0,
+    455.2
+   ]
+  },
+  "size.startHi": {
+   "flags": [
+    "verify"
+   ],
+   "frame": "robot",
+   "source": {
+    "file": "cad/test/layout/clashes.json",
+    "key": "size[check~'R102 start, 18 in cube (stowed)'].hi",
+    "kind": "json"
+   },
+   "status": "LAYOUT",
+   "unit": "mm",
+   "value": [
+    226.2,
+    226.0,
+    455.2
+   ]
+  },
+  "size.startLo": {
+   "flags": [
+    "verify"
+   ],
+   "frame": "robot",
+   "source": {
+    "file": "cad/test/layout/clashes.json",
+    "key": "size[check~'R102 start, 18 in cube (stowed)'].lo",
+    "kind": "json"
+   },
+   "status": "LAYOUT",
+   "unit": "mm",
+   "value": [
+    -226.0,
+    -226.0,
+    0.0
+   ]
+  },
+  "size.startMargins": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "file": "cad/test/layout/clashes.json",
+    "key": "size[check~'R102 start, 18 in cube (stowed)'].margins",
+    "kind": "json"
+   },
+   "status": "LAYOUT",
+   "unit": "mm",
+   "value": [
+    2.4,
+    2.6,
+    2.0
+   ]
+  },
+  "size.turretSweepLength": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "file": "cad/test/layout/clashes.json",
+    "key": "size[check~'R105 full turret sweep'].length",
+    "kind": "json"
+   },
+   "status": "LAYOUT",
+   "unit": "mm",
+   "value": 607.3
+  },
+  "size.turretSweepLimit": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ `size\\.turretSweepLimit`\\ \\|\\ 131\\.3\\ \\|"
+   },
+   "status": "LAYOUT",
+   "unit": "mm",
+   "value": 131.3
+  },
+  "size.turretSweepRadius": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "file": "cad/test/layout/clashes.json",
+    "key": "size[check~'R105 full turret sweep'].radius",
+    "kind": "json"
+   },
+   "status": "LAYOUT",
+   "unit": "mm",
+   "value": 130.93
+  },
+  "turret.axis": {
+   "flags": [
+    "verify"
+   ],
+   "frame": "robot",
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ `turret\\.axis`\\ \\|\\ \\-100\\.0,\\ 0\\.0\\ \\|"
+   },
+   "status": "LAYOUT",
+   "unit": "mm",
+   "value": [
+    -100.0,
+    0.0
+   ]
+  },
+  "turret.countsPerDeg": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "fn": "counts_per_deg",
+    "inputs": [
+     "turret.encoderCountsPerRev",
+     "turret.ratio"
+    ],
+    "kind": "derived"
+   },
+   "status": "LAYOUT",
+   "unit": "count/deg",
+   "value": 62.577777777778
+  },
+  "turret.encoderCountsPerRev": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ `turret\\.encoderCountsPerRev`\\ \\|\\ 8192\\ \\|"
+   },
+   "status": "LAYOUT",
+   "unit": "count",
+   "value": 8192
+  },
+  "turret.encoderGearAngle": {
+   "flags": [],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ `turret\\.encoderGearAngle`\\ \\|\\ 0\\.0\\ \\|"
+   },
+   "status": "FINAL",
+   "unit": "deg",
+   "value": 0.0
+  },
+  "turret.gearModule": {
+   "flags": [],
+   "frame": null,
+   "source": {
+    "file": "review/design-review-2026-12/DESIGN-REVIEW.md",
+    "kind": "carried",
+    "witness": "176T MOD 0\\.8 ring"
+   },
+   "status": "FINAL",
+   "unit": "mm",
+   "value": 0.8
+  },
+  "turret.hardStop": {
+   "flags": [],
+   "frame": null,
+   "source": {
+    "file": "review/design-review-2026-12/DESIGN-REVIEW.md",
+    "kind": "carried",
+    "witness": "turns -200 to\\s+\\+200 deg between hard stops"
+   },
+   "status": "FINAL",
+   "unit": "deg",
+   "value": 200.0
+  },
+  "turret.housingZ": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ `turret\\.housingZ`\\ \\|\\ 255\\.0\\ \\|"
+   },
+   "status": "LAYOUT",
+   "unit": "mm",
+   "value": 255.0
+  },
+  "turret.idleTrackLimit": {
+   "flags": [],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ `turret\\.idleTrackLimit`\\ \\|\\ 185\\.0\\ \\|"
+   },
+   "status": "FINAL",
+   "unit": "deg",
+   "value": 185.0
+  },
+  "turret.meshRadius": {
+   "flags": [],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ 70\\.4,\\ 25\\.6,\\ 96\\.0\\ \\|"
+   },
+   "status": "FINAL",
+   "unit": "mm",
+   "value": 96.0
+  },
+  "turret.pinionAngles": {
+   "flags": [],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ `turret\\.pinionAngles`\\ \\|\\ A\\ 135,\\ B\\ 225\\ \\|"
+   },
+   "status": "FINAL",
+   "unit": "deg",
+   "value": [
+    135.0,
+    225.0
+   ]
+  },
+  "turret.pinionPitchRadius": {
+   "flags": [],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ 70\\.4,\\ 25\\.6,\\ 96\\.0\\ \\|"
+   },
+   "status": "FINAL",
+   "unit": "mm",
+   "value": 25.6
+  },
+  "turret.pinionTeeth": {
+   "flags": [],
+   "frame": null,
+   "source": {
+    "fn": "teeth_from_pitch_radius",
+    "inputs": [
+     "turret.pinionPitchRadius",
+     "turret.gearModule"
+    ],
+    "kind": "derived"
+   },
+   "status": "FINAL",
+   "unit": "count",
+   "value": 64
+  },
+  "turret.ratio": {
+   "flags": [],
+   "frame": null,
+   "source": {
+    "fn": "ratio",
+    "inputs": [
+     "turret.ringTeeth",
+     "turret.pinionTeeth"
+    ],
+    "kind": "derived"
+   },
+   "status": "FINAL",
+   "unit": "ratio",
+   "value": 2.75
+  },
+  "turret.ringPitchRadius": {
+   "flags": [],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ 70\\.4,\\ 25\\.6,\\ 96\\.0\\ \\|"
+   },
+   "status": "FINAL",
+   "unit": "mm",
+   "value": 70.4
+  },
+  "turret.ringTeeth": {
+   "flags": [],
+   "frame": null,
+   "source": {
+    "fn": "teeth_from_pitch_radius",
+    "inputs": [
+     "turret.ringPitchRadius",
+     "turret.gearModule"
+    ],
+    "kind": "derived"
+   },
+   "status": "FINAL",
+   "unit": "count",
+   "value": 176
+  },
+  "turret.rotatingMass": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "fn": "add",
+    "inputs": [
+     "mass.module.turret",
+     "mass.module.shooter"
+    ],
+    "kind": "derived"
+   },
+   "status": "LAYOUT",
+   "unit": "g",
+   "value": 3273.9
+  },
+  "turret.servoTopSpeed": {
+   "flags": [
+    "verify",
+    "est"
+   ],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ `turret\\.servoTopSpeed`\\ \\|\\ 300\\ \\|"
+   },
+   "status": "LAYOUT",
+   "unit": "deg/s",
+   "value": 300.0
+  },
+  "turret.softLimit": {
+   "flags": [],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ `turret\\.softLimit`\\ \\|\\ 190\\.0\\ \\|"
+   },
+   "status": "FINAL",
+   "unit": "deg",
+   "value": 190.0
+  },
+  "turret.wrapSpareMin": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ `turret\\.wrapSpareMin`\\ \\|\\ 26\\ \\|"
+   },
+   "status": "LAYOUT",
+   "unit": "deg",
+   "value": 26.0
+  },
+  "wall.analogFullScaleMm": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ `wall\\.analogFullScaleMm`,\\ `analogFullScaleV`\\ \\|\\ 1000,\\ 3\\.3\\ \\|"
+   },
+   "status": "LAYOUT",
+   "unit": "mm",
+   "value": 1000.0
+  },
+  "wall.analogFullScaleV": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ `wall\\.analogFullScaleMm`,\\ `analogFullScaleV`\\ \\|\\ 1000,\\ 3\\.3\\ \\|"
+   },
+   "status": "LAYOUT",
+   "unit": "V",
+   "value": 3.3
+  },
+  "wall.cleanRangeRear": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ `wall\\.cleanRange`\\ \\|\\ 253\\ \\(front,\\ left,\\ right\\),\\ 280\\ \\(rear\\)\\ \\|"
+   },
+   "status": "LAYOUT",
+   "unit": "mm",
+   "value": 280.0
+  },
+  "wall.cleanRangeSides": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ `wall\\.cleanRange`\\ \\|\\ 253\\ \\(front,\\ left,\\ right\\),\\ 280\\ \\(rear\\)\\ \\|"
+   },
+   "status": "LAYOUT",
+   "unit": "mm",
+   "value": 253.0
+  },
+  "wall.coneFull": {
+   "flags": [],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ `wall\\.coneFull`\\ \\|\\ 25\\ \\|"
+   },
+   "status": "FINAL",
+   "unit": "deg",
+   "value": 25.0
+  },
+  "wall.front.direction": {
+   "flags": [
+    "verify"
+   ],
+   "frame": "robot",
+   "source": {
+    "fn": "wall_direction",
+    "inputs": [
+     "wall.front.lens"
+    ],
+    "kind": "derived"
+   },
+   "status": "LAYOUT",
+   "unit": "unit",
+   "value": [
+    1.0,
+    0.0,
+    0.0
+   ]
+  },
+  "wall.front.inset": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "fn": "wall_inset",
+    "inputs": [
+     "size.extentFront",
+     "wall.front.lens"
+    ],
+    "kind": "derived"
+   },
+   "status": "LAYOUT",
+   "unit": "mm",
+   "value": 16.2
+  },
+  "wall.front.lens": {
+   "flags": [
+    "verify"
+   ],
+   "frame": "robot",
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ \\(210,\\ 0,\\ 256\\),\\ \\(0,\\ 205,\\ 256\\),\\ \\(0,\\ \\-205,\\ 256\\),\\ \\(\\-210,\\ 0,\\ 153\\.5\\)\\ \\|"
+   },
+   "status": "LAYOUT",
+   "unit": "mm",
+   "value": [
+    210.0,
+    0.0,
+    256.0
+   ]
+  },
+  "wall.left.direction": {
+   "flags": [
+    "verify"
+   ],
+   "frame": "robot",
+   "source": {
+    "fn": "wall_direction",
+    "inputs": [
+     "wall.left.lens"
+    ],
+    "kind": "derived"
+   },
+   "status": "LAYOUT",
+   "unit": "unit",
+   "value": [
+    0.0,
+    1.0,
+    0.0
+   ]
+  },
+  "wall.left.inset": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "fn": "wall_inset",
+    "inputs": [
+     "size.extentLeft",
+     "wall.left.lens"
+    ],
+    "kind": "derived"
+   },
+   "status": "LAYOUT",
+   "unit": "mm",
+   "value": 21.0
+  },
+  "wall.left.lens": {
+   "flags": [
+    "verify"
+   ],
+   "frame": "robot",
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ \\(210,\\ 0,\\ 256\\),\\ \\(0,\\ 205,\\ 256\\),\\ \\(0,\\ \\-205,\\ 256\\),\\ \\(\\-210,\\ 0,\\ 153\\.5\\)\\ \\|"
+   },
+   "status": "LAYOUT",
+   "unit": "mm",
+   "value": [
+    0.0,
+    205.0,
+    256.0
+   ]
+  },
+  "wall.rear.direction": {
+   "flags": [
+    "verify"
+   ],
+   "frame": "robot",
+   "source": {
+    "fn": "wall_direction",
+    "inputs": [
+     "wall.rear.lens"
+    ],
+    "kind": "derived"
+   },
+   "status": "LAYOUT",
+   "unit": "unit",
+   "value": [
+    -1.0,
+    0.0,
+    0.0
+   ]
+  },
+  "wall.rear.inset": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "fn": "wall_inset",
+    "inputs": [
+     "size.extentRear",
+     "wall.rear.lens"
+    ],
+    "kind": "derived"
+   },
+   "status": "LAYOUT",
+   "unit": "mm",
+   "value": 16.0
+  },
+  "wall.rear.lens": {
+   "flags": [
+    "verify"
+   ],
+   "frame": "robot",
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ \\(210,\\ 0,\\ 256\\),\\ \\(0,\\ 205,\\ 256\\),\\ \\(0,\\ \\-205,\\ 256\\),\\ \\(\\-210,\\ 0,\\ 153\\.5\\)\\ \\|"
+   },
+   "status": "LAYOUT",
+   "unit": "mm",
+   "value": [
+    -210.0,
+    0.0,
+    153.5
+   ]
+  },
+  "wall.right.direction": {
+   "flags": [
+    "verify"
+   ],
+   "frame": "robot",
+   "source": {
+    "fn": "wall_direction",
+    "inputs": [
+     "wall.right.lens"
+    ],
+    "kind": "derived"
+   },
+   "status": "LAYOUT",
+   "unit": "unit",
+   "value": [
+    0.0,
+    -1.0,
+    0.0
+   ]
+  },
+  "wall.right.inset": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "fn": "wall_inset",
+    "inputs": [
+     "size.extentRight",
+     "wall.right.lens"
+    ],
+    "kind": "derived"
+   },
+   "status": "LAYOUT",
+   "unit": "mm",
+   "value": 21.0
+  },
+  "wall.right.lens": {
+   "flags": [
+    "verify"
+   ],
+   "frame": "robot",
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ \\(210,\\ 0,\\ 256\\),\\ \\(0,\\ 205,\\ 256\\),\\ \\(0,\\ \\-205,\\ 256\\),\\ \\(\\-210,\\ 0,\\ 153\\.5\\)\\ \\|"
+   },
+   "status": "LAYOUT",
+   "unit": "mm",
+   "value": [
+    0.0,
+    -205.0,
+    256.0
+   ]
+  },
+  "wall.windowFrontRear": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ `wall\\.window`\\ \\|\\ 15\\ \\(front,\\ rear\\),\\ 20\\ \\(sides\\)\\ \\|"
+   },
+   "status": "LAYOUT",
+   "unit": "mm",
+   "value": 15.0
+  },
+  "wall.windowSides": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ `wall\\.window`\\ \\|\\ 15\\ \\(front,\\ rear\\),\\ 20\\ \\(sides\\)\\ \\|"
+   },
+   "status": "LAYOUT",
+   "unit": "mm",
+   "value": 20.0
+  },
+  "webcam.center": {
+   "flags": [
+    "verify"
+   ],
+   "frame": "robot",
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ `webcam\\.center`,\\ `yaw`,\\ `pitch`\\ \\|\\ \\(200,\\ 0,\\ 352\\),\\ 0,\\ \\-50\\ \\|"
+   },
+   "status": "CHANGING",
+   "unit": "mm",
+   "value": [
+    200.0,
+    0.0,
+    352.0
+   ]
+  },
+  "webcam.pitch": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ `webcam\\.center`,\\ `yaw`,\\ `pitch`\\ \\|\\ \\(200,\\ 0,\\ 352\\),\\ 0,\\ \\-50\\ \\|"
+   },
+   "status": "CHANGING",
+   "unit": "deg",
+   "value": -50.0
+  },
+  "webcam.yaw": {
+   "flags": [
+    "verify"
+   ],
+   "frame": null,
+   "source": {
+    "file": "code/docs/design/CONFIG-GEN.md",
+    "kind": "carried",
+    "witness": "\\|\\ `webcam\\.center`,\\ `yaw`,\\ `pitch`\\ \\|\\ \\(200,\\ 0,\\ 352\\),\\ 0,\\ \\-50\\ \\|"
+   },
+   "status": "CHANGING",
+   "unit": "deg",
+   "value": 0.0
+  }
+ },
+ "variants": null
+}

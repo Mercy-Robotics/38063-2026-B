@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "note": "Geometry stamp groups (CONFIG-GEN.md 10.4). emit.py writes QbConfig.Meta.STAMP_<GROUP> = the first 8 hex digits of the SHA-256 of the canonical values of these keys; a tunable tuned against the group carries @TunedAgainst(stamp = \"<GROUP>\", value = \"<hash>\"), and TunedAgainstTest fails when they differ.",
+  "groups": {
+    "HOOD_MAP": ["hood.sectorPitchRadius", "hood.pinionPitchDiameter", "hood.stopHigh", "hood.stopLow"],
+    "VISOR_POSITIONS": ["intake.visorOpenZ", "intake.visorFlowerBottomZ", "intake.visorClosedZ"],
+    "SHOVEL_POSITIONS": ["shovel.insertUndersideZ", "shovel.tipX", "shovel.tiltNominal", "shovel.tiltMin", "shovel.tiltMax"],
+    "GATE_PHASE": ["indexer.gateCrankRadius", "indexer.gateSpline", "indexer.gateFingerZ"],
+    "RELEASE_OFFSETS": ["shooter.mainShaft", "shooter.rollerRest", "shooter.hoodJ", "shooter.hoodPhiStow", "shooter.floatDegAtMax", "shooter.floatMax", "shooter.mainWheelDiameter", "shooter.rollerDiameter", "shooter.floatPollen", "shooter.floatNectar", "turret.axis", "hood.stopLow", "hood.stopHigh"],
+    "TURRET_ZERO": ["turret.axis", "turret.hardStop", "turret.zeroStop", "turret.ratio", "turret.encoderCountsPerRev"]
+  }
+}

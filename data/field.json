@@ -1,0 +1,271 @@
+{
+ "schema": 1,
+ "note": "Game-manual field values only (CONFIG-GEN.md 5.7): each value cites Competition Manual TU13, a Team Update, or the official FIRST field documents (FAC, EFG). Keys flagged \"measure\" hold a default until the team measures its own full field (docs/FIELD-MEASURE.md): derived from manual numbers where the manual gives any (the note states the derivation), else a stated planning placeholder with no manual basis (field.wallTop, and the positions along the wall in flower.redWallAxis and flower.audienceAxis). No meshes, no polygons over 4 corners, no arrays over 8 numbers, at most 150 numbers (check C17). Frame F: the red-alliance-wall and audience-wall corner at the walls' inside faces, +x toward blue, +y away from the audience, mm.",
+ "values": {
+  "field.size": {
+   "value": 3657.6,
+   "unit": "mm",
+   "frame": "F",
+   "source": "Competition Manual TU13 9.2 (FIELD approximately 144 x 144 in)",
+   "flags": [
+    "measure"
+   ],
+   "note": "[MEASURE] Wall inside face to wall inside face on our field. Default: the manual's nominal 144 in (9.1: drawing values are +/- 1 in)"
+  },
+  "field.railInset": {
+   "value": 0.0,
+   "unit": "mm",
+   "frame": "F",
+   "source": "No manual value (Competition Manual TU13 9.2 gives the FIELD size only, no separate rail face)",
+   "flags": [
+    "measure"
+   ],
+   "note": "[MEASURE] How far the bottom rail face stands in from the wall's inside face. Default 0: the manual gives one wall plane. Contact anchors use the rail face"
+  },
+  "field.wallTop": {
+   "value": 304.8,
+   "unit": "mm",
+   "frame": "F",
+   "source": "No manual value (the manual sections the project records, Competition Manual TU13 9.1 to 9.9, give no perimeter wall height)",
+   "flags": [
+    "measure"
+   ],
+   "note": "[MEASURE] Tile top to the top of the perimeter wall. Default: 12 in, a round planning bound. The manual gives no number to derive a wall height from, so this default has no manual basis (as the tile-seam positions along the wall in flower.redWallAxis and flower.audienceAxis). Only the wall-sensor simulation reads it; the wall-sensor clean-range figures derived from it (ARCHITECTURE.md, LOCALIZATION.md, TEST-PLAN.md) are unverified until FL-04"
+  },
+  "field.tilePitch": {
+   "value": 609.6,
+   "unit": "mm",
+   "frame": "F",
+   "source": "Competition Manual TU13 9.2 (TILES approximately 24 x 24 in, 6 x 6)",
+   "flags": [
+    "measure"
+   ],
+   "note": "[MEASURE] Seam to seam across several TILES, divided by the count. Default: the manual's nominal 24 in"
+  },
+  "flower.axisFromWall": {
+   "value": 50.8,
+   "unit": "mm",
+   "frame": "F",
+   "source": "Derived from Competition Manual TU13 9.7 (top opening approximately 4 in across; the FLOWER attaches to the perimeter wall)",
+   "flags": [
+    "measure"
+   ],
+   "note": "[MEASURE] Wall inside face to the FLOWER's vertical axis. Default 2 in: half the 4 in top opening, a lower bound, since the opening cannot cross the wall face"
+  },
+  "flower.redWallAxis": {
+   "value": [
+    50.8,
+    1219.2
+   ],
+   "unit": "mm",
+   "frame": "F",
+   "source": "Derived from Competition Manual TU13 9.2 and 9.7 (FLOWERs on the perimeter wall; 24 in TILES)",
+   "flags": [
+    "measure"
+   ],
+   "note": "[MEASURE] The FLOWER on the red alliance wall. Default: x = flower.axisFromWall; y = 48 in, the TILE seam two TILES from the audience wall. The seam is a placeholder with no manual basis (the manual gives no FLOWER position along the wall), to replace with our field's measurement"
+  },
+  "flower.audienceAxis": {
+   "value": [
+    2438.4,
+    50.8
+   ],
+   "unit": "mm",
+   "frame": "F",
+   "source": "Derived from Competition Manual TU13 9.2 and 9.7 (FLOWERs on the perimeter wall; 24 in TILES)",
+   "flags": [
+    "measure"
+   ],
+   "note": "[MEASURE] The FLOWER on the audience wall. Default: x = 96 in, the TILE seam four TILES from the red alliance wall (a placeholder with no manual basis, as flower.redWallAxis); y = flower.axisFromWall"
+  },
+  "flower.bracketAlongWall": {
+   "value": 203.2,
+   "unit": "mm",
+   "frame": "F",
+   "source": "Derived from Competition Manual TU13 9.1 and 9.7 (4 in top opening; drawing values +/- 1 in)",
+   "flags": [
+    "measure"
+   ],
+   "note": "[MEASURE] Length along the wall of the FLOWER's wall bracket, which the wall sensors skip. Default 8 in: the 4 in opening plus 2 in on each side (twice the 1 in drawing tolerance). Chosen long on purpose: a longer skip only drops some wall readings, a shorter one lets bracket hits through as wall readings"
+  },
+  "flower.basePlateTop": {
+   "value": 10.16,
+   "unit": "mm",
+   "frame": "F",
+   "source": "Competition Manual TU13 9.7 (lower ring approximately 0.4 in tall)",
+   "flags": [
+    "measure"
+   ],
+   "note": "[MEASURE on a real FLOWER] Tile top to the top of the lower ring (base plate). Default: the manual's 0.4 in"
+  },
+  "flower.ringUnderside": {
+   "value": 90.17,
+   "unit": "mm",
+   "frame": "F",
+   "source": "Competition Manual TU13 9.7 (Retrieval Opening approximately 3.55 in tall)",
+   "flags": [
+    "measure"
+   ],
+   "note": "[MEASURE on a real FLOWER] Tile top to the underside of the middle ring. Default 3.55 in from the tile: the lower of the two readings of 9.7 (the other starts the opening at the 0.4 in lower ring top, 3.95 in), so the shovel plans with the smaller headroom"
+  },
+  "flower.topOpening": {
+   "value": 101.6,
+   "unit": "mm",
+   "frame": "F",
+   "source": "Competition Manual TU13 9.7 (top opening approximately 4 in diameter)"
+  },
+  "flower.topRingTop": {
+   "value": 546.1,
+   "unit": "mm",
+   "frame": "F",
+   "source": "Competition Manual TU13 9.7 (top opening approximately 21.5 in above the TILES; FAC 1.7: 21.5 +/- 0.25 in)"
+  },
+  "hive.pivotZ": {
+   "value": 1116.33,
+   "unit": "mm",
+   "frame": "F",
+   "source": "Competition Manual TU13 9.6 (pivot axis 43.95 in above the TILES); the pivot axis runs along x at y = S/2 (the HIVE frame centered on the FIELD)"
+  },
+  "hive.redCenterX": {
+   "value": 1514.729,
+   "unit": "mm",
+   "frame": "F",
+   "source": "Derived from Competition Manual TU13 9.6 (one frame, 49.46 in wide, in the center of the FIELD holds the red and blue HIVEs)",
+   "flags": [
+    "measure"
+   ],
+   "note": "[MEASURE] Red alliance wall to the red HIVE's center. Default: S/2 - 49.46/4 in with S = field.size (each HIVE centered in its half of the frame)"
+  },
+  "hive.blueCenterX": {
+   "value": 2142.871,
+   "unit": "mm",
+   "frame": "F",
+   "source": "Derived from Competition Manual TU13 9.6 (as hive.redCenterX)",
+   "flags": [
+    "measure"
+   ],
+   "note": "[MEASURE] Red alliance wall to the blue HIVE's center. Default: S/2 + 49.46/4 in"
+  },
+  "hive.lowestCellZ": {
+   "value": 777.24,
+   "unit": "mm",
+   "frame": "F",
+   "source": "Team Update TU01 correction to Competition Manual TU13 Figure 9-10 (lowest point of the HIVE 30.6 in)"
+  },
+  "hive.aimOut": {
+   "value": 391.16,
+   "unit": "mm",
+   "frame": "F",
+   "source": "Derived from Competition Manual TU13 9.6 (CELLs approximately 18.8 in apart; CELL opening approximately 20 x 14 x 12 in deep)",
+   "flags": [
+    "measure"
+   ],
+   "note": "[MEASURE] Pivot plane to the up CELL's aim point, along y. Default 15.4 in = 18.8/2 + 12/2 (reads 18.8 in as the gap between the CELLs; the other reading, 18.8 in center to center, gives 18.8/2 = 9.4 in)"
+  },
+  "hive.aimZ": {
+   "value": 1536.7,
+   "unit": "mm",
+   "frame": "F",
+   "source": "Derived from FAC 1.13 (bottom of the up CELL opening 53.5 +/- 0.5 in) and Competition Manual TU13 9.6 (opening approximately 14 in tall)",
+   "flags": [
+    "measure"
+   ],
+   "note": "[MEASURE] Tile top to the up CELL's aim point. Default 60.5 in = 53.5 + 14/2 (takes the 14 in opening as vertical; the manual gives no tilt for the opening, and a tilted opening puts the center lower)"
+  },
+  "hive.tagRowUp": {
+   "value": [
+    391.16,
+    1237.615
+   ],
+   "unit": "mm",
+   "frame": "F",
+   "source": "Derived from Competition Manual TU13 9.6 and 9.9 (tags on the CELL bottom; pivot 43.95 in) and FAC 1.13 (up CELL lip 53.5 in)",
+   "flags": [
+    "measure"
+   ],
+   "note": "[MEASURE with FieldLab] Out from the pivot plane and height of the up CELL's tag row centers. Default: out = hive.aimOut; z 48.725 in, midway between the pivot and the lip"
+  },
+  "hive.tagRowDown": {
+   "value": [
+    391.16,
+    946.785
+   ],
+   "unit": "mm",
+   "frame": "F",
+   "source": "Derived from Competition Manual TU13 9.6 and 9.9 (pivot 43.95 in) and TU01 (lowest point 30.6 in)",
+   "flags": [
+    "measure"
+   ],
+   "note": "[MEASURE with FieldLab] Out from the pivot plane and height of the down CELL's tag row centers. Default: out = hive.aimOut; z 37.275 in, midway between the lowest point and the pivot"
+  },
+  "zone.loadingRed": {
+   "value": [
+    0.0,
+    279.4,
+    2451.1,
+    3035.3
+   ],
+   "unit": "mm",
+   "frame": "F",
+   "source": "Competition Manual TU13 9.3 and Glossary (LOADING ZONE approximately 23 x 11 in, bounded by tape and the FIELD perimeter); FAC 3.4 (11 +/- 0.125 in from the inside of the wall to the far tape edge)",
+   "flags": [
+    "measure"
+   ],
+   "note": "[MEASURE] x min, x max, y min, y max. x: 0 to 11 in (FAC 3.4). y: the 23 in zone centered on TILE A5 (EFG 8.3; 24 in TILES, 9.2) = 96.5 to 119.5 in. Blue is the half-turn copy"
+  },
+  "zone.gardenRed": {
+   "value": [
+    0.0,
+    584.2,
+    0.0,
+    50.8
+   ],
+   "unit": "mm",
+   "frame": "F",
+   "source": "Competition Manual TU13 9.3 (GARDEN approximately 23 x 2 in, tape in the corner TILE against the audience wall); FAC 3.5 to 3.8",
+   "flags": [
+    "measure"
+   ],
+   "note": "[MEASURE] x min, x max, y min, y max: the outer tape edges from the red alliance and audience walls. Default: the manual's 23 x 2 in from the corner"
+  },
+  "piece.pollenDiameter": {
+   "value": 71.12,
+   "unit": "mm",
+   "frame": "F",
+   "source": "Competition Manual TU13 9.8 (2.8 in nominal)",
+   "note": "The team's measurements go in measured.json and win"
+  },
+  "piece.nectarDiameter": {
+   "value": 91.44,
+   "unit": "mm",
+   "frame": "F",
+   "source": "Competition Manual TU13 9.8 (3.6 in nominal)",
+   "note": "The team's measurements go in measured.json and win"
+  },
+  "tag.idFirst": {
+   "value": [
+    30,
+    34,
+    38,
+    42
+   ],
+   "unit": "count",
+   "frame": "F",
+   "source": "Competition Manual TU13 9.9 (red rear, red audience, blue audience, blue rear; four IDs each)",
+   "note": "Order within a group [VERIFY], beta test KB-38"
+  },
+  "tag.offsetAlong": {
+   "value": [
+    63.5,
+    190.5
+   ],
+   "unit": "mm",
+   "frame": "F",
+   "source": "Derived from Competition Manual TU13 9.6 and 9.9 (four 3.25 in tags on one sticker per CELL; CELL opening approximately 20 in wide)",
+   "flags": [
+    "measure"
+   ],
+   "note": "[MEASURE with FieldLab] Inner and outer tag centers from the sticker center, along x. Default 2.5 and 7.5 in: the 20 in width split into four equal slots"
+  }
+ }
+}

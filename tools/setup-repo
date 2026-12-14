@@ -1,0 +1,20 @@
+#!/bin/sh
+# Set this repo's commit address and install the pre-push guard. Holds no address: pass it as the argument.
+#   sh tools/setup-repo <commit-address>
+# The address is set for this repo only (git config --local). See TEST-PLAN.md 10.2 and ARCHITECTURE.md 3.1.
+set -e
+if [ -z "$1" ]; then
+    echo "usage: sh tools/setup-repo <commit-address>"
+    exit 2
+fi
+repo="$(git rev-parse --show-toplevel)"
+git -C "$repo" config --local user.email "$1"
+hooks="$(git -C "$repo" rev-parse --git-path hooks)"
+case "$hooks" in
+    /*|?:*) ;;
+    *) hooks="$repo/$hooks" ;;
+esac
+mkdir -p "$hooks"
+cp "$repo/tools/guards/pre-push" "$hooks/pre-push"
+chmod +x "$hooks/pre-push"
+echo "setup-repo: commit address set for this repo; pre-push guard installed in $hooks"

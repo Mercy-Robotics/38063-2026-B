@@ -4,9 +4,11 @@
 The Kinetic library is a pinned source copy in QueenBee/TeamCode/src/main/java/com/kinetic. Its record is
 QueenBee/kinetic.pin (commit=, tree=, the VERSION line, sha256=). See docs/design/KINETIC-PLAN.md 3.
 
-  python tools/kinetic/pin.py --write   add or replace the sha256= line from the copy on disk
+  python tools/kinetic/pin.py --write   add or replace the sha256= line from the copy on disk, and set the log
+                                        header's LogMetadata.KINETIC_PIN to commit=
   python tools/kinetic/pin.py --check   recompute and compare with sha256=; inside a git checkout, also compare
-                                        git rev-parse HEAD:QueenBee/TeamCode/src/main/java/com/kinetic with tree=
+                                        git rev-parse HEAD:QueenBee/TeamCode/src/main/java/com/kinetic with tree=;
+                                        and check LogMetadata.KINETIC_PIN equals commit=
 
 The digest is the one KineticManifestTest.copyMatchesPin() computes: files sorted by relative path with '/', and for
 each file the UTF-8 path, then the UTF-8 content with every carriage return removed; SHA-256; 64 lowercase hex.
@@ -28,6 +30,10 @@ COPY_REL = "TeamCode/src/main/java/com/kinetic"
 COPY = os.path.join(PROJECT, *COPY_REL.split("/"))
 PIN = os.path.join(PROJECT, "kinetic.pin")
 FIELDLAB = os.path.join(REPO, "FieldLab")
+# Every log header names the Kinetic pin it was built with (LogMetadataTest checks the constant against commit=).
+LOG_METADATA = os.path.join(PROJECT, "TeamCode", "src", "main", "java", "org", "firstinspires", "ftc", "teamcode",
+                            "logging", "LogMetadata.java")
+PIN_CONSTANT = re.compile(r'(public static final String KINETIC_PIN = ")([0-9a-f]*)(";)')
 
 HEX40 = re.compile(r"^[0-9a-f]{40}$")
 
@@ -63,6 +69,30 @@ def pin_value(lines, key):
     return None
 
 
+def log_pin():
+    """The KINETIC_PIN constant in LogMetadata.java, or None when the file or the constant is missing."""
+    if not os.path.isfile(LOG_METADATA):
+        return None
+    with open(LOG_METADATA, "r", encoding="utf-8", newline="") as handle:
+        m = PIN_CONSTANT.search(handle.read())
+    return m.group(2) if m else None
+
+
+def write_log_pin(commit):
+    """Sets LogMetadata.KINETIC_PIN to commit; returns True when the constant was found."""
+    if commit is None or not os.path.isfile(LOG_METADATA):
+        return False
+    with open(LOG_METADATA, "r", encoding="utf-8", newline="") as handle:
+        text = handle.read()
+    new, n = PIN_CONSTANT.subn(lambda m: m.group(1) + commit + m.group(3), text, count=1)
+    if n != 1:
+        return False
+    if new != text:
+        with open(LOG_METADATA, "w", encoding="utf-8", newline="") as handle:
+            handle.write(new)
+    return True
+
+
 def write(args):
     if not os.path.isdir(COPY) or not os.path.isfile(PIN):
         print("pin.py: missing %s or %s; run the INTEGRATION.md 2.4 copy steps first" % (COPY_REL, "kinetic.pin"))
@@ -73,6 +103,11 @@ def write(args):
     with open(PIN, "w", encoding="utf-8", newline="\n") as handle:
         handle.write("\n".join(lines) + "\n")
     print("pin.py: %d files, sha256=%s written to QueenBee/kinetic.pin" % (count, digest))
+    commit = pin_value(lines, "commit")
+    if write_log_pin(commit):
+        print("pin.py: LogMetadata.KINETIC_PIN set to %s" % commit)
+    else:
+        print("pin.py: LogMetadata.KINETIC_PIN not found; set it to commit= by hand")
     if os.path.isdir(FIELDLAB):
         print("pin.py: FieldLab/ exists but its copy step is not written yet (M2)")
     return 0
@@ -121,6 +156,16 @@ def check(args):
         ok = False
     else:
         print("pin.py: committed tree matches kinetic.pin")
+    commit = pin_value(lines, "commit")
+    logged = log_pin()
+    if logged is None:
+        print("pin.py: LogMetadata.KINETIC_PIN not found (log headers name the pin)")
+        ok = False
+    elif logged != commit:
+        print("pin.py: LogMetadata.KINETIC_PIN %s differs from kinetic.pin commit=%s (run --write)" % (logged, commit))
+        ok = False
+    else:
+        print("pin.py: log header pin matches")
     if os.path.isdir(FIELDLAB):
         fieldlab_pin = os.path.join(FIELDLAB, "kinetic.pin")
         if not os.path.isfile(fieldlab_pin) or read_pin(fieldlab_pin) != lines:

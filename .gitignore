@@ -4,6 +4,10 @@ build/
 *.apk
 *.aab
 local.properties
+*.hprof
+captures/
+.cxx/
+.externalNativeBuild/
 
 # IDE and OS files
 .idea/
@@ -13,6 +17,13 @@ local.properties
 Thumbs.db
 desktop.ini
 *.log
+
+# Keys and secrets (the stock FTC SDK debug key is public and stays tracked)
+*.jks
+*.keystore
+!QueenBee/libs/ftc.debug.keystore
+.env
+*.env
 
 # Personal AI-assistant settings
 .claude/
@@ -25,6 +36,32 @@ CLAUDE.local.md
 *.glb
 *.gltf
 *.3mf
+*.obj
+*.dxf
+*.iges
+*.igs
+*.f3d
+*.npz
+# Uppercase too, for case-sensitive checkouts
+*.STEP
+*.STP
+*.STL
+*.GLB
+*.GLTF
+*.3MF
+*.OBJ
+*.DXF
+*.IGES
+*.IGS
+*.F3D
+*.NPZ
 
 # Git worktrees for parallel work packages (M0 and later)
 .worktrees/
+
+# Endgame FLOWER planner: derived from the official FLOWER CAD; kept local
+docs/design/endgame-flower/
+
+# Python bytecode
+__pycache__/
+*.pyc

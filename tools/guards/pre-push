@@ -1,0 +1,27 @@
+#!/bin/sh
+# Queen Bee pre-push hook (installed by tools/setup-repo): runs the public-repo guard before every push, on the tree and
+# on every commit the push sends (a number removed from the tree can still sit in an earlier commit).
+# check_authors.py is a CI report only and stays out of this hook (TEST-PLAN.md 10.2).
+repo="$(git rev-parse --show-toplevel)" || exit 1
+PY=python
+command -v "$PY" >/dev/null 2>&1 || PY=python3
+"$PY" "$repo/tools/guards/check_public.py" </dev/null || {
+    echo "pre-push: check_public.py found files that must not be pushed (see above)."
+    exit 1
+}
+# Git gives one line per ref on stdin: <local ref> <local sha> <remote ref> <remote sha>.
+fail=0
+while read -r lref lsha rref rsha; do
+    case "$lsha" in *[!0]*) ;; *) continue ;; esac   # a branch delete sends no commits
+    case "$rsha" in
+        *[!0]*) if git cat-file -e "$rsha^{commit}" 2>/dev/null; then set -- "$rsha..$lsha"
+                else set -- "$lsha" --not --remotes; fi ;;
+        *) set -- "$lsha" --not --remotes ;;          # a new branch: the commits no remote has yet
+    esac
+    "$PY" "$repo/tools/guards/check_public.py" --commits "$@" </dev/null || fail=1
+done
+if [ "$fail" -ne 0 ]; then
+    echo "pre-push: a commit being pushed holds content that must not be public (see above)."
+    exit 1
+fi
+exit 0

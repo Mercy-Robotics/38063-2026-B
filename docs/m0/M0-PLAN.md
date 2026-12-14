@@ -20,7 +20,7 @@ logic and tests, `extract.py` and `emit.py`, generated `QbConfig` and `Ports`, C
 | Generated invariants: `QbConfigInvariantsTest`, plus `PortsTest`, `ConfigMetaTest`, `ClearanceMapTest`, `ShotGeometryTest`, `GoldenPosesTest`, `FramesKnownAnswerTest` | `testDebugUnitTest` | CONFIG |
 | `TuningCeilingsTest`, `TunedAgainstTest` (CONFIG-GEN.md 16 asks for them in M0) | `testDebugUnitTest` | INTEGRATE |
 | Python tests (`tools/qbdata`, `tools/guards`) | CI guard job | CONFIG |
-| The guard job: `check_public.py` (hard), `check_authors.py --report` (report only while private), `emit.py --check`, the Kinetic pin check | CI | CONFIG (scripts), INTEGRATE (workflow) |
+| The guard job: `check_public.py` (hard), `check_authors.py --report` (report only), `emit.py --check`, the Kinetic pin check | CI | CONFIG (scripts), INTEGRATE (workflow) |
 
 Scope choices where the design files disagree on what M0 holds: N1 (CONFIG-GEN.md's longer M0 list is taken, minus
 the Kinetic files and `--cad`), N6 (`MatchOpModeCompetitionTest` in a source-scan form), N7 (the StarterBot ports that
@@ -427,7 +427,7 @@ M0 runs **static mode only**. `--cad` (runs the CAD's own Python and CadQuery) i
 5. Guards: `check_public.py` (TEST-PLAN.md 10.2 table and CONFIG-GEN C17; scans `git ls-files`; the local-path
    pattern needs a user-name character after `Users/` so the pattern table in `TEST-PLAN.md` does not trip it, N10;
    `field.json` shape limits; files over 5 MB) and `check_authors.py` (`git log --format='%ae %ce'`; `--report`
-   prints and exits 0 while private; without it, exits 1 on any non-noreply address). Their tests build email-like
+   prints and exits 0; without it, exits 1 on any non-noreply address). Their tests build email-like
    and path-like fixtures by string concatenation, so no address or path sits in the repo.
 
 ### 4.4 `QbConfig` and the other generated Java
@@ -484,8 +484,8 @@ a `ContinuousRotationServo`. `ClearanceMap` from the interim rules, every cell C
 cancel in progress. Jobs:
 
 1. **`guard`** (ubuntu-latest, 5 min): checkout with `fetch-depth: 0`; Python 3.12;
-   `python tools/guards/check_public.py`; `python tools/guards/check_authors.py --report` (report only while the repo
-   is private: prints the addresses, passes; drop `--report` in the go-public checklist, README 7);
+   `python tools/guards/check_public.py`; `python tools/guards/check_authors.py --report` (report only, the user's
+   decision of 2026-12-14: prints the addresses, passes; README 7);
    `python -m unittest discover -s tools/qbdata -p "test_*.py"`; `python -m unittest discover -s tools/guards -p "test_*.py"`;
    `python tools/qbdata/emit.py --check`; `python tools/kinetic/pin.py --check` (sha256 and tree; no Kinetic repo
    needed).

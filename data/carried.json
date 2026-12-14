@@ -1,0 +1,1704 @@
+{
+ "schema": 1,
+ "note": "Values a person carried by hand from a file the extractor cannot read as a number (CONFIG-GEN.md 6.2). Each has a witness regex that must still match its file (check C4). Paths start at the work folder.",
+ "values": {
+  "drive.beltTeethFront": {
+   "value": 72,
+   "unit": "count",
+   "status": "LAYOUT",
+   "flags": [
+    "verify"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ 72,\\ 55,\\ 1\\.0\\ \\(24T:24T\\)\\ \\|",
+   "note": "Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "drive.beltTeethRear": {
+   "value": 55,
+   "unit": "count",
+   "status": "LAYOUT",
+   "flags": [
+    "verify"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ 72,\\ 55,\\ 1\\.0\\ \\(24T:24T\\)\\ \\|",
+   "note": "Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "drive.frontAxle": {
+   "value": [
+    65.0,
+    188.0,
+    52.0
+   ],
+   "unit": "mm",
+   "status": "LAYOUT",
+   "flags": [
+    "verify"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ `drive\\.frontAxle`\\ \\|\\ 65\\.0,\\ 188\\.0,\\ 52\\.0\\ \\|",
+   "note": "Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "drive.motorPart": {
+   "value": "5203-2402-0019",
+   "unit": "text",
+   "status": "FINAL",
+   "flags": [],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "312,\\ \"5203\\-2402\\-0019\"",
+   "note": "Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "drive.motorRpm": {
+   "value": 312.0,
+   "unit": "rpm",
+   "status": "FINAL",
+   "flags": [],
+   "file": "review/design-review-2026-12/DESIGN-REVIEW.md",
+   "witness": "4 goBILDA 5203 19\\.2:1 motors \\(312 rpm\\)",
+   "note": "Confirm after weighing; Stage-1 design review snapshot (2026-12-12)"
+  },
+  "drive.motorToWheel": {
+   "value": 1.0,
+   "unit": "ratio",
+   "status": "LAYOUT",
+   "flags": [
+    "verify"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ 72,\\ 55,\\ 1\\.0\\ \\(24T:24T\\)\\ \\|",
+   "note": "24T:24T, motor turns per wheel turn; Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "drive.rearAxleXz": {
+   "value": [
+    -160.0,
+    52.0
+   ],
+   "unit": "mm",
+   "status": "LAYOUT",
+   "flags": [
+    "verify"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ `drive\\.rearAxleXz`\\ \\|\\ \\-160\\.0,\\ 52\\.0\\ \\|",
+   "note": "Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "drive.tipDeployedForward": {
+   "value": 0.358,
+   "unit": "accel_g",
+   "status": "LAYOUT",
+   "flags": [
+    "verify",
+    "est"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "deployed\\ 0\\.358,\\ 0\\.716,\\ 0\\.895",
+   "note": "Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "drive.tipDeployedRear": {
+   "value": 0.716,
+   "unit": "accel_g",
+   "status": "LAYOUT",
+   "flags": [
+    "verify",
+    "est"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "deployed\\ 0\\.358,\\ 0\\.716,\\ 0\\.895",
+   "note": "Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "drive.tipDeployedSide": {
+   "value": 0.895,
+   "unit": "accel_g",
+   "status": "LAYOUT",
+   "flags": [
+    "verify",
+    "est"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "deployed\\ 0\\.358,\\ 0\\.716,\\ 0\\.895",
+   "note": "Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "drive.tipStowedForward": {
+   "value": 0.457,
+   "unit": "accel_g",
+   "status": "LAYOUT",
+   "flags": [
+    "verify",
+    "est"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "stowed\\ 0\\.457\\ fwd,\\ 0\\.783\\ rear,\\ 1\\.02\\ side",
+   "note": "Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "drive.tipStowedRear": {
+   "value": 0.783,
+   "unit": "accel_g",
+   "status": "LAYOUT",
+   "flags": [
+    "verify",
+    "est"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "stowed\\ 0\\.457\\ fwd,\\ 0\\.783\\ rear,\\ 1\\.02\\ side",
+   "note": "Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "drive.tipStowedSide": {
+   "value": 1.02,
+   "unit": "accel_g",
+   "status": "LAYOUT",
+   "flags": [
+    "verify",
+    "est"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "stowed\\ 0\\.457\\ fwd,\\ 0\\.783\\ rear,\\ 1\\.02\\ side",
+   "note": "Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "drive.wheelDiameter": {
+   "value": 104.0,
+   "unit": "mm",
+   "status": "FINAL",
+   "flags": [
+    "verify"
+   ],
+   "file": "review/design-review-2026-12/DESIGN-REVIEW.md",
+   "witness": "4 GripForce 104 mm mecanum wheels",
+   "note": "Part size; rolling diameter [MEASURE]; Stage-1 design review snapshot (2026-12-12)"
+  },
+  "drive.wheelWidth": {
+   "value": 40.0,
+   "unit": "mm",
+   "status": "FINAL",
+   "flags": [
+    "verify"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ `drive\\.wheelDiameter`,\\ `wheelWidth`\\ \\|\\ 104\\.0,\\ 40\\.0\\ \\|",
+   "note": "Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "hood.pinionPitchDiameter": {
+   "value": 39.0,
+   "unit": "mm",
+   "status": "LAYOUT",
+   "flags": [
+    "verify"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ 78\\.0,\\ 39\\.0,\\ 4\\.0\\ \\|",
+   "note": "Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "hood.sectorPitchRadius": {
+   "value": 78.0,
+   "unit": "mm",
+   "status": "LAYOUT",
+   "flags": [
+    "verify"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ 78\\.0,\\ 39\\.0,\\ 4\\.0\\ \\|",
+   "note": "Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "hood.softHigh": {
+   "value": 79.0,
+   "unit": "deg",
+   "status": "FINAL",
+   "flags": [],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ `hood\\.softHigh`,\\ `hood\\.softLow`\\ \\|\\ 79\\.0,\\ 46\\.0\\ \\|",
+   "note": "Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "hood.softLow": {
+   "value": 46.0,
+   "unit": "deg",
+   "status": "FINAL",
+   "flags": [],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ `hood\\.softHigh`,\\ `hood\\.softLow`\\ \\|\\ 79\\.0,\\ 46\\.0\\ \\|",
+   "note": "Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "hood.stopHigh": {
+   "value": 80.0,
+   "unit": "deg",
+   "status": "FINAL",
+   "flags": [],
+   "file": "review/design-review-2026-12/DESIGN-REVIEW.md",
+   "witness": "hood\\s+from 45 to 80 deg",
+   "note": "Stage-1 design review snapshot (2026-12-12)"
+  },
+  "hood.stopLow": {
+   "value": 45.0,
+   "unit": "deg",
+   "status": "FINAL",
+   "flags": [],
+   "file": "review/design-review-2026-12/DESIGN-REVIEW.md",
+   "witness": "hood\\s+from 45 to 80 deg",
+   "note": "Stage-1 design review snapshot (2026-12-12)"
+  },
+  "imu.hubFlip": {
+   "value": true,
+   "unit": "bool",
+   "status": "LAYOUT",
+   "flags": [
+    "verify"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ `imu\\.hubFlip`\\ \\|\\ true\\ \\|",
+   "note": "Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "imu.logoFacing": {
+   "value": "RIGHT",
+   "unit": "enum",
+   "status": "LAYOUT",
+   "flags": [
+    "verify"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ `imu\\.logoFacing`,\\ `imu\\.usbFacing`\\ \\|\\ RIGHT,\\ UP\\ \\|",
+   "note": "[VERIFY on the hub]; Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "imu.usbFacing": {
+   "value": "UP",
+   "unit": "enum",
+   "status": "LAYOUT",
+   "flags": [
+    "verify"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ `imu\\.logoFacing`,\\ `imu\\.usbFacing`\\ \\|\\ RIGHT,\\ UP\\ \\|",
+   "note": "[VERIFY on the hub]; Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "indexer.ballSpeed": {
+   "value": 4.07,
+   "unit": "m/s",
+   "status": "FINAL",
+   "flags": [],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ `indexer\\.ballSpeed`\\ \\|\\ 4\\.07\\ \\|",
+   "note": "As designed; Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "indexer.cadenceNectar": {
+   "value": 0.5,
+   "unit": "s",
+   "status": "LAYOUT",
+   "flags": [
+    "verify",
+    "est"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ `indexer\\.cadencePollen`,\\ `cadenceNectar`\\ \\|\\ 0\\.35,\\ 0\\.5\\ \\|",
+   "note": "Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "indexer.cadencePollen": {
+   "value": 0.35,
+   "unit": "s",
+   "status": "LAYOUT",
+   "flags": [
+    "verify",
+    "est"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ `indexer\\.cadencePollen`,\\ `cadenceNectar`\\ \\|\\ 0\\.35,\\ 0\\.5\\ \\|",
+   "note": "Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "indexer.columnShaft": {
+   "value": [
+    -66.0,
+    60.0
+   ],
+   "unit": "mm",
+   "status": "LAYOUT",
+   "flags": [
+    "verify"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ \\(42,\\ 113\\),\\ \\(\\-66,\\ 60\\)\\ \\|",
+   "note": "Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "indexer.columnTopZ": {
+   "value": 247.0,
+   "unit": "mm",
+   "status": "LAYOUT",
+   "flags": [
+    "verify"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ 222\\.5,\\ 247\\.0\\ \\|",
+   "note": "Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "indexer.gateCrankRadius": {
+   "value": 34.0,
+   "unit": "mm",
+   "status": "LAYOUT",
+   "flags": [
+    "verify"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ `indexer\\.gateCrankRadius`,\\ `gateStroke`\\ \\|\\ 34,\\ 68\\ \\|",
+   "note": "Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "indexer.gateFingerZ": {
+   "value": [
+    202.0,
+    208.0
+   ],
+   "unit": "mm",
+   "status": "LAYOUT",
+   "flags": [
+    "verify"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ `indexer\\.gateFingerZ`\\ \\|\\ 202\\.0,\\ 208\\.0\\ \\|",
+   "note": "Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "indexer.gateSpline": {
+   "value": [
+    -2.0,
+    -55.5,
+    204.5
+   ],
+   "unit": "mm",
+   "status": "LAYOUT",
+   "flags": [
+    "verify"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ `indexer\\.gateSpline`\\ \\|\\ \\-2\\.0,\\ \\-55\\.5,\\ 204\\.5\\ \\|",
+   "note": "Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "indexer.kickerZ": {
+   "value": 222.5,
+   "unit": "mm",
+   "status": "LAYOUT",
+   "flags": [
+    "verify"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ 222\\.5,\\ 247\\.0\\ \\|",
+   "note": "Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "indexer.laneShaft": {
+   "value": [
+    42.0,
+    113.0
+   ],
+   "unit": "mm",
+   "status": "LAYOUT",
+   "flags": [
+    "verify"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ \\(42,\\ 113\\),\\ \\(\\-66,\\ 60\\)\\ \\|",
+   "note": "Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "indexer.motorPart": {
+   "value": "5203-2402-0003",
+   "unit": "text",
+   "status": "LAYOUT",
+   "flags": [],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ \"5203\\-2402\\-0003\",\\ 1,620\\ \\|",
+   "note": "Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "indexer.motorRpm": {
+   "value": 1620.0,
+   "unit": "rpm",
+   "status": "LAYOUT",
+   "flags": [],
+   "file": "review/design-review-2026-12/DESIGN-REVIEW.md",
+   "witness": "one 5203 3\\.7:1 motor \\(1620 rpm\\)",
+   "note": "Stage-1 design review snapshot (2026-12-12)"
+  },
+  "indexer.s2BeamHalfSpan": {
+   "value": 53.0,
+   "unit": "mm",
+   "status": "LAYOUT",
+   "flags": [
+    "verify"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ `indexer\\.s2Beam`\\ \\|\\ \\-134,\\ \\+/\\-53,\\ 150\\ \\|",
+   "note": "Emitter and receiver at y +/-53; Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "indexer.s2BeamX": {
+   "value": -134.0,
+   "unit": "mm",
+   "status": "LAYOUT",
+   "flags": [
+    "verify"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ `indexer\\.s2Beam`\\ \\|\\ \\-134,\\ \\+/\\-53,\\ 150\\ \\|",
+   "note": "Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "indexer.s2BeamZ": {
+   "value": 150.0,
+   "unit": "mm",
+   "status": "LAYOUT",
+   "flags": [
+    "verify"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ `indexer\\.s2Beam`\\ \\|\\ \\-134,\\ \\+/\\-53,\\ 150\\ \\|",
+   "note": "Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "intake.jackshaftTeeth": {
+   "value": 20,
+   "unit": "count",
+   "status": "LAYOUT",
+   "flags": [
+    "verify"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ `intake\\.jackshaftToRollerTeeth`\\ \\|\\ 20,\\ 40\\ \\(belt\\ 57T\\)\\ \\|",
+   "note": "Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "intake.motorPart": {
+   "value": "5203-2402-0005",
+   "unit": "text",
+   "status": "FINAL",
+   "flags": [],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ \"5203\\-2402\\-0005\",\\ 1,150\\ \\|",
+   "note": "Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "intake.motorRpm": {
+   "value": 1150.0,
+   "unit": "rpm",
+   "status": "FINAL",
+   "flags": [],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ \"5203\\-2402\\-0005\",\\ 1,150\\ \\|",
+   "note": "Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "intake.rollerBeltTeeth": {
+   "value": 56,
+   "unit": "count",
+   "status": "LAYOUT",
+   "flags": [
+    "verify"
+   ],
+   "file": "review/design-review-2026-12/DESIGN-REVIEW.md",
+   "witness": "The\\s+roller belt is 56T",
+   "note": "DEC-03 option (f); the design record's 57T is older; goBILDA catalog [VERIFY]; Stage-1 design review snapshot (2026-12-12)"
+  },
+  "intake.rollerDiameter": {
+   "value": 96.0,
+   "unit": "mm",
+   "status": "LAYOUT",
+   "flags": [
+    "verify"
+   ],
+   "file": "review/design-review-2026-12/DESIGN-REVIEW.md",
+   "witness": "96 mm GripForce Gecko roller",
+   "note": "Stage-1 design review snapshot (2026-12-12)"
+  },
+  "intake.rollerTeeth": {
+   "value": 40,
+   "unit": "count",
+   "status": "LAYOUT",
+   "flags": [
+    "verify"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ `intake\\.jackshaftToRollerTeeth`\\ \\|\\ 20,\\ 40\\ \\(belt\\ 57T\\)\\ \\|",
+   "note": "Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "intake.s3Center": {
+   "value": [
+    111.5,
+    154.0,
+    40.0
+   ],
+   "unit": "mm",
+   "status": "LAYOUT",
+   "flags": [
+    "verify"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ \\(111\\.5,\\ 154\\.0,\\ 40\\.0\\),\\ 116\\ \\|",
+   "note": "Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "intake.s3LensX": {
+   "value": 116.0,
+   "unit": "mm",
+   "status": "LAYOUT",
+   "flags": [
+    "verify"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ \\(111\\.5,\\ 154\\.0,\\ 40\\.0\\),\\ 116\\ \\|",
+   "note": "Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "intake.vectorWheelZ": {
+   "value": [
+    38.0,
+    56.0
+   ],
+   "unit": "mm",
+   "status": "LAYOUT",
+   "flags": [
+    "verify"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ `intake\\.vectorWheelZ`\\ \\|\\ 38\\.0,\\ 56\\.0\\ \\|",
+   "note": "Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "intake.visorClosedZ": {
+   "value": [
+    3.0,
+    118.0
+   ],
+   "unit": "mm",
+   "status": "CHANGING",
+   "flags": [
+    "verify"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "open\\ z\\ 118\\-233,\\ FLOWER\\ bottom\\ z\\ 80,\\ closed\\ z\\ 3\\-118",
+   "note": "Visor rework with shovel v2 [WAIT SHOVEL-SPEC-v2]; Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "intake.visorFlowerBottomZ": {
+   "value": 80.0,
+   "unit": "mm",
+   "status": "CHANGING",
+   "flags": [
+    "verify"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "open\\ z\\ 118\\-233,\\ FLOWER\\ bottom\\ z\\ 80,\\ closed\\ z\\ 3\\-118",
+   "note": "Visor rework with shovel v2 [WAIT SHOVEL-SPEC-v2]; Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "intake.visorOpenZ": {
+   "value": [
+    118.0,
+    233.0
+   ],
+   "unit": "mm",
+   "status": "CHANGING",
+   "flags": [
+    "verify"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "open\\ z\\ 118\\-233,\\ FLOWER\\ bottom\\ z\\ 80,\\ closed\\ z\\ 3\\-118",
+   "note": "Visor rework with shovel v2 [WAIT SHOVEL-SPEC-v2]; Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "lift.deckZ": {
+   "value": [
+    249.0,
+    255.0
+   ],
+   "unit": "mm",
+   "status": "LAYOUT",
+   "flags": [
+    "verify"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ `lift\\.deckZ`\\ \\|\\ 249\\.0,\\ 255\\.0\\ \\|",
+   "note": "Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "lift.freeSpeed": {
+   "value": 580.0,
+   "unit": "mm/s",
+   "status": "LAYOUT",
+   "flags": [
+    "verify",
+    "est"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ `lift\\.freeSpeed`\\ \\|\\ 580\\ \\|",
+   "note": "Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "lift.mmPerPulleyTurn": {
+   "value": 80.0,
+   "unit": "mm",
+   "status": "LAYOUT",
+   "flags": [
+    "verify"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ `lift\\.mmPerPulleyTurn`\\ \\|\\ 80\\ \\|",
+   "note": "16T HTD5; Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "lift.motorAxis": {
+   "value": [
+    50.0,
+    230.0
+   ],
+   "unit": "mm",
+   "status": "LAYOUT",
+   "flags": [
+    "verify"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ \\(50\\.0,\\ 230\\.0\\),\\ \"5203\\-2402\\-0014\"\\ \\|",
+   "note": "Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "lift.motorCountsPerRev": {
+   "value": 384.5,
+   "unit": "count",
+   "status": "LAYOUT",
+   "flags": [
+    "verify"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ `lift\\.motorCountsPerRev`\\ \\|\\ 384\\.5\\ \\|",
+   "note": "[VERIFY goBILDA]; Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "lift.motorPart": {
+   "value": "5203-2402-0014",
+   "unit": "text",
+   "status": "LAYOUT",
+   "flags": [],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ \\(50\\.0,\\ 230\\.0\\),\\ \"5203\\-2402\\-0014\"\\ \\|",
+   "note": "Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "lift.softHigh": {
+   "value": null,
+   "unit": "mm",
+   "status": "CONFLICT",
+   "flags": [
+    "verify"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ 2\\.0,\\ 148\\.0\\ \\(CJ\\)\\ vs\\ 0\\.0,\\ 146\\.0\\ \\(CH\\ 2\\.4\\)\\ \\|",
+   "candidates": [
+    [
+     148.0,
+     "concept-H.json actuators Lift"
+    ],
+    [
+     146.0,
+     "concept-H.md 2.4 (the draft code)"
+    ]
+   ],
+   "note": "Open question CG2; interim value in decisions.json; Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "lift.softLow": {
+   "value": null,
+   "unit": "mm",
+   "status": "CONFLICT",
+   "flags": [
+    "verify"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ 2\\.0,\\ 148\\.0\\ \\(CJ\\)\\ vs\\ 0\\.0,\\ 146\\.0\\ \\(CH\\ 2\\.4\\)\\ \\|",
+   "candidates": [
+    [
+     2.0,
+     "concept-H.json actuators Lift"
+    ],
+    [
+     0.0,
+     "concept-H.md 2.4 (the draft code)"
+    ]
+   ],
+   "note": "Open question CG2; interim value in decisions.json; Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "lift.travel": {
+   "value": 150.0,
+   "unit": "mm",
+   "status": "FINAL",
+   "flags": [],
+   "file": "review/design-review-2026-12/DESIGN-REVIEW.md",
+   "witness": "150 mm \\(0 to 150 mm between hard stops\\)",
+   "note": "Stage-1 design review snapshot (2026-12-12)"
+  },
+  "lights.colorPositions": {
+   "value": [
+    0.0,
+    0.277,
+    0.333,
+    0.388,
+    0.444,
+    0.5,
+    0.555,
+    0.611,
+    0.666,
+    0.722,
+    1.0
+   ],
+   "unit": "servo",
+   "status": "FINAL",
+   "flags": [
+    "verify"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ `lights\\.colorPositions`\\ \\|\\ off\\ 0\\.0\\ \\.\\.\\.\\ white\\ 1\\.0\\ \\(11\\ values\\)\\ \\|",
+   "note": "goBILDA RGB indicator color table (the StarterBot's, vendor) [VERIFY on the Queen Bee unit: beta test KB-14]; Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "lights.ledXy": {
+   "value": [
+    -34.0,
+    182.0
+   ],
+   "unit": "mm",
+   "status": "LAYOUT",
+   "flags": [
+    "verify"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ `lights\\.ledXy`\\ \\|\\ \\-34\\.0,\\ 182\\.0\\ \\|",
+   "note": "Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "limelight.bodyCenter": {
+   "value": [
+    -93.12,
+    100.0,
+    420.0
+   ],
+   "unit": "mm",
+   "status": "LAYOUT",
+   "flags": [
+    "verify"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ `limelight\\.bodyCenter`\\ \\|\\ \\-93\\.12,\\ 100\\.0,\\ 420\\.0\\ \\|",
+   "note": "Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "limelight.lensCarried": {
+   "value": [
+    -99.9,
+    95.0,
+    424.95
+   ],
+   "unit": "mm",
+   "status": "LAYOUT",
+   "flags": [
+    "verify"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ `limelight\\.lens`\\ \\|\\ \\-99\\.9,\\ 95\\.0,\\ 424\\.95\\ \\(robot,\\ turret\\ 0,\\ lift\\ 0\\)\\ \\|",
+   "note": "Fallback for cad_call shooter.ll_extrinsics()['lens_lift0'] (no cad/out/code_export.json yet); Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "limelight.lensLocal": {
+   "value": [
+    -0.02,
+    5.0,
+    8.4
+   ],
+   "unit": "mm",
+   "status": "FINAL",
+   "flags": [],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ `limelight\\.lensLocal`\\ \\|\\ \\-0\\.02,\\ 5\\.0,\\ 8\\.4\\ \\|",
+   "note": "Vendor STEP: lens relative to the body center; Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "limelight.pitch": {
+   "value": 36.0,
+   "unit": "deg",
+   "status": "FINAL",
+   "flags": [],
+   "file": "review/design-review-2026-12/DESIGN-REVIEW.md",
+   "witness": "Limelight 3A on plate L, 36 deg up, in portrait",
+   "note": "Stage-1 design review snapshot (2026-12-12)"
+  },
+  "limelight.roll": {
+   "value": 90.0,
+   "unit": "deg",
+   "status": "FINAL",
+   "flags": [
+    "verify"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ `limelight\\.yawAtTurret0`,\\ `roll`\\ \\|\\ 180\\.0,\\ 90\\.0\\ \\|",
+   "note": "Portrait, USB-C end down [VERIFY the image rotation setting]; Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "limelight.yawAtTurret0": {
+   "value": 180.0,
+   "unit": "deg",
+   "status": "FINAL",
+   "flags": [],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ `limelight\\.yawAtTurret0`,\\ `roll`\\ \\|\\ 180\\.0,\\ 90\\.0\\ \\|",
+   "note": "Looks along the shot (theta 0 shoots -x); Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "mass.liftCarried": {
+   "value": 3538.0,
+   "unit": "g",
+   "status": "LAYOUT",
+   "flags": [
+    "verify",
+    "est"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ `mass\\.liftCarried`\\ \\|\\ 3,538\\ \\|",
+   "note": "Fallback for cad_call code_export.json carriers.lift.mass_g; Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "mass.yawInertia": {
+   "value": 0.75,
+   "unit": "kg_m2",
+   "status": "LAYOUT",
+   "flags": [
+    "verify",
+    "est"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ `mass\\.yawInertia`\\ \\|\\ 0\\.75\\ \\|",
+   "note": "Upper bound (uniform 452 mm square); fallback for cad_call code_export.json inertia.izz; Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "odometry.pinpointCenter": {
+   "value": [
+    -167.0,
+    -80.0,
+    15.0
+   ],
+   "unit": "mm",
+   "status": "LAYOUT",
+   "flags": [
+    "verify"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ `odometry\\.pinpointCenter`\\ \\|\\ \\-167\\.0,\\ \\-80\\.0,\\ 15\\.0\\ \\|",
+   "note": "Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "odometry.podKind": {
+   "value": "goBILDA 4-bar pod",
+   "unit": "text",
+   "status": "FINAL",
+   "flags": [],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ `odometry\\.podKind`\\ \\|\\ \"goBILDA\\ 4\\-bar\\ pod\"\\ \\|",
+   "note": "SDK preset GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD; Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "shooter.floatDegAtMax": {
+   "value": 24.07,
+   "unit": "deg",
+   "status": "LAYOUT",
+   "flags": [
+    "verify"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ `shooter\\.floatMax`,\\ `floatDegAtMax`\\ \\|\\ 27\\.0,\\ 24\\.07\\ \\|",
+   "note": "Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "shooter.floatMax": {
+   "value": 27.0,
+   "unit": "mm",
+   "status": "LAYOUT",
+   "flags": [
+    "verify"
+   ],
+   "file": "review/design-review-2026-12/DESIGN-REVIEW.md",
+   "witness": "top roller floats 0 to 27 mm",
+   "note": "Stage-1 design review snapshot (2026-12-12)"
+  },
+  "shooter.floatNectar": {
+   "value": 20.4,
+   "unit": "mm",
+   "status": "LAYOUT",
+   "flags": [
+    "verify"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ `shooter\\.floatPollen`,\\ `floatNectar`\\ \\|\\ 0\\.0,\\ 20\\.4\\ \\|",
+   "note": "[VERIFY: bench squeeze test]; Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "shooter.floatPollen": {
+   "value": 0.0,
+   "unit": "mm",
+   "status": "LAYOUT",
+   "flags": [
+    "verify"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ `shooter\\.floatPollen`,\\ `floatNectar`\\ \\|\\ 0\\.0,\\ 20\\.4\\ \\|",
+   "note": "[VERIFY: bench squeeze test]; Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "shooter.flywheelDiameter": {
+   "value": 82.0,
+   "unit": "mm",
+   "status": "LAYOUT",
+   "flags": [
+    "verify"
+   ],
+   "file": "review/design-review-2026-12/DESIGN-REVIEW.md",
+   "witness": "82 mm steel flywheel",
+   "note": "Stage-1 design review snapshot (2026-12-12)"
+  },
+  "shooter.flywheelY": {
+   "value": -49.0,
+   "unit": "mm",
+   "status": "LAYOUT",
+   "flags": [
+    "verify"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ `shooter\\.flywheelDiameter`,\\ `flywheelY`\\ \\|\\ 82,\\ \\-49\\.0\\ \\|",
+   "note": "Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "shooter.gearG1Teeth": {
+   "value": 36,
+   "unit": "count",
+   "status": "LAYOUT",
+   "flags": [
+    "verify"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ `shooter\\.gearG1Teeth`,\\ `gearG2Teeth`\\ \\|\\ 36,\\ 40\\ \\|",
+   "note": "Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "shooter.gearG2Teeth": {
+   "value": 40,
+   "unit": "count",
+   "status": "LAYOUT",
+   "flags": [
+    "verify"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ `shooter\\.gearG1Teeth`,\\ `gearG2Teeth`\\ \\|\\ 36,\\ 40\\ \\|",
+   "note": "Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "shooter.hoodJ": {
+   "value": [
+    150.4,
+    0.0
+   ],
+   "unit": "mm",
+   "status": "LAYOUT",
+   "flags": [
+    "verify"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ \\(30\\.4,\\ 0\\),\\ \\(150\\.4,\\ 0\\),\\ \\-14\\.66\\ \\|",
+   "note": "Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "shooter.hoodK": {
+   "value": [
+    30.4,
+    0.0
+   ],
+   "unit": "mm",
+   "status": "LAYOUT",
+   "flags": [
+    "verify"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ \\(30\\.4,\\ 0\\),\\ \\(150\\.4,\\ 0\\),\\ \\-14\\.66\\ \\|",
+   "note": "Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "shooter.hoodPhiStow": {
+   "value": -14.66,
+   "unit": "deg",
+   "status": "LAYOUT",
+   "flags": [
+    "verify"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ \\(30\\.4,\\ 0\\),\\ \\(150\\.4,\\ 0\\),\\ \\-14\\.66\\ \\|",
+   "note": "Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "shooter.inertiaMain": {
+   "value": 0.000305,
+   "unit": "kg_m2",
+   "status": "LAYOUT",
+   "flags": [
+    "verify",
+    "est"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ `shooter\\.inertiaMain`\\ \\|\\ 3\\.05e\\-4\\ \\|",
+   "note": "Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "shooter.mainPulleyTeeth": {
+   "value": 24,
+   "unit": "count",
+   "status": "LAYOUT",
+   "flags": [
+    "verify"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ `shooter\\.motorPulleyTeeth`,\\ `mainPulleyTeeth`\\ \\|\\ 16,\\ 24\\ \\|",
+   "note": "Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "shooter.mainShaft": {
+   "value": [
+    -172.0,
+    399.0
+   ],
+   "unit": "mm",
+   "status": "LAYOUT",
+   "flags": [
+    "verify"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ `shooter\\.mainShaft`\\ \\|\\ \\-172\\.0,\\ 399\\.0\\ \\|",
+   "note": "Robot x, z at turret 0, lift 0; Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "shooter.mainWheelDiameter": {
+   "value": 72.0,
+   "unit": "mm",
+   "status": "CHANGING",
+   "flags": [
+    "verify"
+   ],
+   "file": "review/design-review-2026-12/DESIGN-REVIEW.md",
+   "witness": "72 mm Gecko main wheels",
+   "note": "R21 a or b; Stage-1 design review snapshot (2026-12-12)"
+  },
+  "shooter.motorCountsPerRev": {
+   "value": 28,
+   "unit": "count",
+   "status": "FINAL",
+   "flags": [],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ \"5203\\-2402\\-0001\",\\ 28\\ \\|",
+   "note": "Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "shooter.motorPart": {
+   "value": "5203-2402-0001",
+   "unit": "text",
+   "status": "FINAL",
+   "flags": [],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ \"5203\\-2402\\-0001\",\\ 28\\ \\|",
+   "note": "Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "shooter.motorPulleyTeeth": {
+   "value": 16,
+   "unit": "count",
+   "status": "LAYOUT",
+   "flags": [
+    "verify"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ `shooter\\.motorPulleyTeeth`,\\ `mainPulleyTeeth`\\ \\|\\ 16,\\ 24\\ \\|",
+   "note": "HTD5 16T on the flywheel motor; spec-shooter's 1:1 is stale; Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "shooter.motorRpm": {
+   "value": 6000.0,
+   "unit": "rpm",
+   "status": "FINAL",
+   "flags": [],
+   "file": "review/design-review-2026-12/DESIGN-REVIEW.md",
+   "witness": "5203 1:1 motor \\(6000 rpm\\)",
+   "note": "Stage-1 design review snapshot (2026-12-12)"
+  },
+  "shooter.rollerDiameter": {
+   "value": 48.0,
+   "unit": "mm",
+   "status": "LAYOUT",
+   "flags": [
+    "verify"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ `shooter\\.rollerDiameter`\\ \\|\\ 48\\ \\|",
+   "note": "Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "shooter.rollerPerMain": {
+   "value": 1.35,
+   "unit": "ratio",
+   "status": "CHANGING",
+   "flags": [
+    "verify"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ 1\\.35,\\ 0\\.900\\ \\(the\\ CAD's\\ 16T\\ pulley\\ R\\)",
+   "note": "The CAD's 16T roller pulley; decision S3 chose the 18T (1.20) once the CAD fits it; Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "shooter.rollerRest": {
+   "value": [
+    -52.8,
+    420.0
+   ],
+   "unit": "mm",
+   "status": "LAYOUT",
+   "flags": [
+    "verify"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ `shooter\\.rollerRest`\\ \\|\\ \\-52\\.8,\\ 420\\.0\\ \\|",
+   "note": "Robot x, z at turret 0, lift 0; Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "shooter.surfaceRatio": {
+   "value": 0.9,
+   "unit": "ratio",
+   "status": "CHANGING",
+   "flags": [
+    "verify"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ 1\\.35,\\ 0\\.900\\ \\(the\\ CAD's\\ 16T\\ pulley\\ R\\)",
+   "note": "rollerPerMain x 48 / 72; decision S3 chose the 18T (0.800) once the CAD fits it; Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "shot.releaseConceptZ": {
+   "value": [
+    425.0,
+    446.0
+   ],
+   "unit": "mm",
+   "status": "LAYOUT",
+   "flags": [
+    "est"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ `shot\\.releaseConceptZ`\\ \\|\\ 425\\ to\\ 446\\ \\|",
+   "note": "Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "shovel.dockLateralTol": {
+   "value": 10.0,
+   "unit": "mm",
+   "status": "CHANGING",
+   "flags": [
+    "verify"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ `shovel\\.dockLateralTol`,\\ `dockYawTol`\\ \\|\\ v1:\\ 10,\\ 2\\ \\|",
+   "note": "[WAIT SHOVEL-SPEC-v2] v1 placeholder: the v2 shovel (full robot width, front-corner pivots, FLOWER only, never a floor scoop) replaces it; Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "shovel.dockSlowDistance": {
+   "value": 80.0,
+   "unit": "mm",
+   "status": "CHANGING",
+   "flags": [
+    "verify"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ `shovel\\.dockSlowSpeed`,\\ `dockSlowDistance`\\ \\|\\ v1:\\ 0\\.2\\ to\\ 0\\.25,\\ 80\\ \\|",
+   "note": "[WAIT SHOVEL-SPEC-v2] v1 placeholder: the v2 shovel (full robot width, front-corner pivots, FLOWER only, never a floor scoop) replaces it; Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "shovel.dockSlowSpeed": {
+   "value": 0.2,
+   "unit": "m/s",
+   "status": "CHANGING",
+   "flags": [
+    "verify"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ `shovel\\.dockSlowSpeed`,\\ `dockSlowDistance`\\ \\|\\ v1:\\ 0\\.2\\ to\\ 0\\.25,\\ 80\\ \\|",
+   "note": "[WAIT SHOVEL-SPEC-v2] v1 placeholder: the v2 shovel (full robot width, front-corner pivots, FLOWER only, never a floor scoop) replaces it (v1 range 0.2 to 0.25 m/s; the slow end); Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "shovel.dockYawTol": {
+   "value": 2.0,
+   "unit": "deg",
+   "status": "CHANGING",
+   "flags": [
+    "verify"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ `shovel\\.dockLateralTol`,\\ `dockYawTol`\\ \\|\\ v1:\\ 10,\\ 2\\ \\|",
+   "note": "[WAIT SHOVEL-SPEC-v2] v1 placeholder: the v2 shovel (full robot width, front-corner pivots, FLOWER only, never a floor scoop) replaces it; Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "shovel.insertUndersideZ": {
+   "value": 11.73,
+   "unit": "mm",
+   "status": "CHANGING",
+   "flags": [
+    "verify"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ `shovel\\.insertUndersideZ`,\\ `tipX`\\ \\|\\ v1:\\ 11\\.73,\\ 310\\ \\|",
+   "note": "[WAIT SHOVEL-SPEC-v2] v1 placeholder: the v2 shovel (full robot width, front-corner pivots, FLOWER only, never a floor scoop) replaces it; Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "shovel.secondsPerFlower": {
+   "value": 3.1,
+   "unit": "s",
+   "status": "CHANGING",
+   "flags": [
+    "verify",
+    "est"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ `shovel\\.secondsPerFlower`\\ \\|\\ v1:\\ 3\\.1\\ \\|",
+   "note": "[WAIT SHOVEL-SPEC-v2] v1 placeholder: the v2 shovel (full robot width, front-corner pivots, FLOWER only, never a floor scoop) replaces it; Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "shovel.tiltMax": {
+   "value": 16.0,
+   "unit": "deg",
+   "status": "CHANGING",
+   "flags": [
+    "verify"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ `shovel\\.tiltMin`,\\ `shovel\\.tiltMax`\\ \\|\\ v1:\\ 4,\\ 16\\ \\|",
+   "note": "[WAIT SHOVEL-SPEC-v2] v1 placeholder: the v2 shovel (full robot width, front-corner pivots, FLOWER only, never a floor scoop) replaces it; Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "shovel.tiltMin": {
+   "value": 4.0,
+   "unit": "deg",
+   "status": "CHANGING",
+   "flags": [
+    "verify"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ `shovel\\.tiltMin`,\\ `shovel\\.tiltMax`\\ \\|\\ v1:\\ 4,\\ 16\\ \\|",
+   "note": "[WAIT SHOVEL-SPEC-v2] v1 placeholder: the v2 shovel (full robot width, front-corner pivots, FLOWER only, never a floor scoop) replaces it; Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "shovel.tiltNominal": {
+   "value": 10.0,
+   "unit": "deg",
+   "status": "CHANGING",
+   "flags": [
+    "verify"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ `shovel\\.tiltNominal`\\ \\|\\ v1:\\ 10\\ \\|",
+   "note": "[WAIT SHOVEL-SPEC-v2] v1 placeholder: the v2 shovel (full robot width, front-corner pivots, FLOWER only, never a floor scoop) replaces it; Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "shovel.tipX": {
+   "value": 310.0,
+   "unit": "mm",
+   "status": "CHANGING",
+   "flags": [
+    "verify"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ `shovel\\.insertUndersideZ`,\\ `tipX`\\ \\|\\ v1:\\ 11\\.73,\\ 310\\ \\|",
+   "note": "[WAIT SHOVEL-SPEC-v2] v1 placeholder: the v2 shovel (full robot width, front-corner pivots, FLOWER only, never a floor scoop) replaces it; Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "size.ruleClearance": {
+   "value": 2.0,
+   "unit": "mm",
+   "status": "FINAL",
+   "flags": [],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "Start\\ box\\ at\\ or\\ under\\ 457\\.2\\ mm\\ minus\\ 2\\.0\\ mm\\ \\(rule\\ 22\\)",
+   "note": "Standing rule 22: 2.0 mm between parts and to the box; Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "size.ruleMaxHeight": {
+   "value": 736.6,
+   "unit": "mm",
+   "status": "FINAL",
+   "flags": [],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "457\\.2,\\ 609\\.6,\\ 457\\.2,\\ 736\\.6",
+   "note": "R105 29 in; Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "size.ruleMaxLength": {
+   "value": 609.6,
+   "unit": "mm",
+   "status": "FINAL",
+   "flags": [],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "457\\.2,\\ 609\\.6,\\ 457\\.2,\\ 736\\.6",
+   "note": "R105 24 in; Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "size.ruleMaxWidth": {
+   "value": 457.2,
+   "unit": "mm",
+   "status": "FINAL",
+   "flags": [],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "457\\.2,\\ 609\\.6,\\ 457\\.2,\\ 736\\.6",
+   "note": "R105 18 in; Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "size.ruleStartCube": {
+   "value": 457.2,
+   "unit": "mm",
+   "status": "FINAL",
+   "flags": [],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "457\\.2,\\ 609\\.6,\\ 457\\.2,\\ 736\\.6",
+   "note": "R102 18 in cube; unchanged in TU13; Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "size.turretSweepLimit": {
+   "value": 131.3,
+   "unit": "mm",
+   "status": "LAYOUT",
+   "flags": [
+    "verify"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ `size\\.turretSweepLimit`\\ \\|\\ 131\\.3\\ \\|",
+   "note": "Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "turret.axis": {
+   "value": [
+    -100.0,
+    0.0
+   ],
+   "unit": "mm",
+   "status": "LAYOUT",
+   "flags": [
+    "verify"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ `turret\\.axis`\\ \\|\\ \\-100\\.0,\\ 0\\.0\\ \\|",
+   "note": "Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "turret.encoderCountsPerRev": {
+   "value": 8192,
+   "unit": "count",
+   "status": "LAYOUT",
+   "flags": [
+    "verify"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ `turret\\.encoderCountsPerRev`\\ \\|\\ 8192\\ \\|",
+   "note": "Written for the Through Bore V1 [VERIFY for the V2 REV-11-3174]; Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "turret.encoderGearAngle": {
+   "value": 0.0,
+   "unit": "deg",
+   "status": "FINAL",
+   "flags": [],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ `turret\\.encoderGearAngle`\\ \\|\\ 0\\.0\\ \\|",
+   "note": "Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "turret.gearModule": {
+   "value": 0.8,
+   "unit": "mm",
+   "status": "FINAL",
+   "flags": [],
+   "file": "review/design-review-2026-12/DESIGN-REVIEW.md",
+   "witness": "176T MOD 0\\.8 ring",
+   "note": "Stage-1 design review snapshot (2026-12-12)"
+  },
+  "turret.hardStop": {
+   "value": 200.0,
+   "unit": "deg",
+   "status": "FINAL",
+   "flags": [],
+   "file": "review/design-review-2026-12/DESIGN-REVIEW.md",
+   "witness": "turns -200 to\\s+\\+200 deg between hard stops",
+   "note": "The -200 deg stop is the hand-set ZERO stop (decision 16); Stage-1 design review snapshot (2026-12-12)"
+  },
+  "turret.housingZ": {
+   "value": 255.0,
+   "unit": "mm",
+   "status": "LAYOUT",
+   "flags": [
+    "verify"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ `turret\\.housingZ`\\ \\|\\ 255\\.0\\ \\|",
+   "note": "Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "turret.idleTrackLimit": {
+   "value": 185.0,
+   "unit": "deg",
+   "status": "FINAL",
+   "flags": [],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ `turret\\.idleTrackLimit`\\ \\|\\ 185\\.0\\ \\|",
+   "note": "Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "turret.meshRadius": {
+   "value": 96.0,
+   "unit": "mm",
+   "status": "FINAL",
+   "flags": [],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ 70\\.4,\\ 25\\.6,\\ 96\\.0\\ \\|",
+   "note": "Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "turret.pinionAngles": {
+   "value": [
+    135.0,
+    225.0
+   ],
+   "unit": "deg",
+   "status": "FINAL",
+   "flags": [],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ `turret\\.pinionAngles`\\ \\|\\ A\\ 135,\\ B\\ 225\\ \\|",
+   "note": "Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "turret.pinionPitchRadius": {
+   "value": 25.6,
+   "unit": "mm",
+   "status": "FINAL",
+   "flags": [],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ 70\\.4,\\ 25\\.6,\\ 96\\.0\\ \\|",
+   "note": "Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "turret.ringPitchRadius": {
+   "value": 70.4,
+   "unit": "mm",
+   "status": "FINAL",
+   "flags": [],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ 70\\.4,\\ 25\\.6,\\ 96\\.0\\ \\|",
+   "note": "Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "turret.servoTopSpeed": {
+   "value": 300.0,
+   "unit": "deg/s",
+   "status": "LAYOUT",
+   "flags": [
+    "verify",
+    "est"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ `turret\\.servoTopSpeed`\\ \\|\\ 300\\ \\|",
+   "note": "Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "turret.softLimit": {
+   "value": 190.0,
+   "unit": "deg",
+   "status": "FINAL",
+   "flags": [],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ `turret\\.softLimit`\\ \\|\\ 190\\.0\\ \\|",
+   "note": "Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "turret.wrapSpareMin": {
+   "value": 26.0,
+   "unit": "deg",
+   "status": "LAYOUT",
+   "flags": [
+    "verify"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ `turret\\.wrapSpareMin`\\ \\|\\ 26\\ \\|",
+   "note": "Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "wall.analogFullScaleMm": {
+   "value": 1000.0,
+   "unit": "mm",
+   "status": "LAYOUT",
+   "flags": [
+    "verify"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ `wall\\.analogFullScaleMm`,\\ `analogFullScaleV`\\ \\|\\ 1000,\\ 3\\.3\\ \\|",
+   "note": "goBILDA 3124 analog [VERIFY on the bench]; Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "wall.analogFullScaleV": {
+   "value": 3.3,
+   "unit": "V",
+   "status": "LAYOUT",
+   "flags": [
+    "verify"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ `wall\\.analogFullScaleMm`,\\ `analogFullScaleV`\\ \\|\\ 1000,\\ 3\\.3\\ \\|",
+   "note": "goBILDA 3124 analog [VERIFY on the bench]; Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "wall.cleanRangeRear": {
+   "value": 280.0,
+   "unit": "mm",
+   "status": "LAYOUT",
+   "flags": [
+    "verify"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ `wall\\.cleanRange`\\ \\|\\ 253\\ \\(front,\\ left,\\ right\\),\\ 280\\ \\(rear\\)\\ \\|",
+   "note": "Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "wall.cleanRangeSides": {
+   "value": 253.0,
+   "unit": "mm",
+   "status": "LAYOUT",
+   "flags": [
+    "verify"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ `wall\\.cleanRange`\\ \\|\\ 253\\ \\(front,\\ left,\\ right\\),\\ 280\\ \\(rear\\)\\ \\|",
+   "note": "Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "wall.coneFull": {
+   "value": 25.0,
+   "unit": "deg",
+   "status": "FINAL",
+   "flags": [],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ `wall\\.coneFull`\\ \\|\\ 25\\ \\|",
+   "note": "Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "wall.front.lens": {
+   "value": [
+    210.0,
+    0.0,
+    256.0
+   ],
+   "unit": "mm",
+   "status": "LAYOUT",
+   "flags": [
+    "verify"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ \\(210,\\ 0,\\ 256\\),\\ \\(0,\\ 205,\\ 256\\),\\ \\(0,\\ \\-205,\\ 256\\),\\ \\(\\-210,\\ 0,\\ 153\\.5\\)\\ \\|",
+   "note": "Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "wall.left.lens": {
+   "value": [
+    0.0,
+    205.0,
+    256.0
+   ],
+   "unit": "mm",
+   "status": "LAYOUT",
+   "flags": [
+    "verify"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ \\(210,\\ 0,\\ 256\\),\\ \\(0,\\ 205,\\ 256\\),\\ \\(0,\\ \\-205,\\ 256\\),\\ \\(\\-210,\\ 0,\\ 153\\.5\\)\\ \\|",
+   "note": "Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "wall.rear.lens": {
+   "value": [
+    -210.0,
+    0.0,
+    153.5
+   ],
+   "unit": "mm",
+   "status": "LAYOUT",
+   "flags": [
+    "verify"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ \\(210,\\ 0,\\ 256\\),\\ \\(0,\\ 205,\\ 256\\),\\ \\(0,\\ \\-205,\\ 256\\),\\ \\(\\-210,\\ 0,\\ 153\\.5\\)\\ \\|",
+   "note": "Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "wall.right.lens": {
+   "value": [
+    0.0,
+    -205.0,
+    256.0
+   ],
+   "unit": "mm",
+   "status": "LAYOUT",
+   "flags": [
+    "verify"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ \\(210,\\ 0,\\ 256\\),\\ \\(0,\\ 205,\\ 256\\),\\ \\(0,\\ \\-205,\\ 256\\),\\ \\(\\-210,\\ 0,\\ 153\\.5\\)\\ \\|",
+   "note": "Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "wall.windowFrontRear": {
+   "value": 15.0,
+   "unit": "mm",
+   "status": "LAYOUT",
+   "flags": [
+    "verify"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ `wall\\.window`\\ \\|\\ 15\\ \\(front,\\ rear\\),\\ 20\\ \\(sides\\)\\ \\|",
+   "note": "Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "wall.windowSides": {
+   "value": 20.0,
+   "unit": "mm",
+   "status": "LAYOUT",
+   "flags": [
+    "verify"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ `wall\\.window`\\ \\|\\ 15\\ \\(front,\\ rear\\),\\ 20\\ \\(sides\\)\\ \\|",
+   "note": "Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "webcam.center": {
+   "value": [
+    200.0,
+    0.0,
+    352.0
+   ],
+   "unit": "mm",
+   "status": "CHANGING",
+   "flags": [
+    "verify"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ `webcam\\.center`,\\ `yaw`,\\ `pitch`\\ \\|\\ \\(200,\\ 0,\\ 352\\),\\ 0,\\ \\-50\\ \\|",
+   "note": "Body center (concept-H.json extrinsics.webcam); lens [VERIFY]; Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "webcam.pitch": {
+   "value": -50.0,
+   "unit": "deg",
+   "status": "CHANGING",
+   "flags": [
+    "verify"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ `webcam\\.center`,\\ `yaw`,\\ `pitch`\\ \\|\\ \\(200,\\ 0,\\ 352\\),\\ 0,\\ \\-50\\ \\|",
+   "note": "Pitched 50 deg down; Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  },
+  "webcam.yaw": {
+   "value": 0.0,
+   "unit": "deg",
+   "status": "CHANGING",
+   "flags": [
+    "verify"
+   ],
+   "file": "code/docs/design/CONFIG-GEN.md",
+   "witness": "\\|\\ `webcam\\.center`,\\ `yaw`,\\ `pitch`\\ \\|\\ \\(200,\\ 0,\\ 352\\),\\ 0,\\ \\-50\\ \\|",
+   "note": "Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
+  }
+ },
+ "clearance_interim": {
+  "file": "code/docs/design/CONFIG-GEN.md",
+  "witness": "shovel\\ not\\ STOW\\ requires\\ lift\\ at\\ or\\ under\\ 2\\ mm",
+  "status": "CHANGING",
+  "note": "Interim rules until cad/out/code_export.json has the CAD's clearance grid (CONFIG-GEN.md 9.6); the v1 shovel interlocks, kept until SHOVEL-SPEC-v2 settles the visor [WAIT SHOVEL-SPEC-v2]",
+  "grid": {
+   "lift_mm": [
+    0.0,
+    150.0,
+    5.0
+   ],
+   "turret_deg": [
+    -200.0,
+    200.0,
+    5.0
+   ],
+   "hood_deg": [
+    45.0,
+    80.0,
+    5.0
+   ],
+   "shovel": [
+    "STOW",
+    "INSERT",
+    "DRAIN"
+   ],
+   "visor": [
+    "OPEN",
+    "FLOWER",
+    "CLOSED"
+   ]
+  },
+  "snap": {
+   "lift_mm": 2.0,
+   "turret_deg": 0.5,
+   "hood_deg": 0.5
+  },
+  "rules": [
+   {
+    "id": "CI-1",
+    "if": {
+     "shovel": [
+      "INSERT",
+      "DRAIN"
+     ]
+    },
+    "then": {
+     "lift_max_mm": 5.0
+    },
+    "text": "shovel not STOW requires lift at or under 5 mm (interim: the design's 2 mm plus a 3 mm margin over the interim lift soft low and DOWN_MM of 2 mm [est], so one encoder count cannot flap the FLOWER shovel interlock; settles with CG2)"
+   },
+   {
+    "id": "CI-2",
+    "if": {
+     "visor": [
+      "OPEN",
+      "FLOWER"
+     ]
+    },
+    "then": {
+     "shovel": [
+      "STOW"
+     ]
+    },
+    "text": "visor moves only with the shovel STOW"
+   },
+   {
+    "id": "CI-3",
+    "if": {
+     "shovel": [
+      "INSERT",
+      "DRAIN"
+     ]
+    },
+    "then": {
+     "visor": [
+      "CLOSED"
+     ]
+    },
+    "text": "shovel deploys only with the visor CLOSED"
+   }
+  ]
+ }
+}

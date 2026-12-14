@@ -1,0 +1,44 @@
+#!/bin/sh
+# Before-push check (TEST-PLAN.md 10.3; M0-PLAN.md 5.2): the CI guard job's steps, then every unit test.
+# Commits go straight to main, so CI runs after the push; this runs the same checks before it.
+#
+# Run from anywhere in the repo:   sh tools/precheck
+# Needs Python 3 on the PATH and JAVA_HOME set to a JDK 17. Runs every step and exits 1 if any step failed.
+
+cd "$(dirname "$0")/.." || exit 1
+
+PY=python
+command -v "$PY" >/dev/null 2>&1 || PY=python3
+
+failed=""
+
+step() {
+    name="$1"
+    shift
+    echo "== $name"
+    if ! "$@"; then
+        failed="$failed
+  - $name"
+    fi
+}
+
+step "public-repo guard" "$PY" tools/guards/check_public.py
+step "commit authors (report only)" "$PY" tools/guards/check_authors.py --report
+step "config generator tests" "$PY" -m unittest discover -s tools/qbdata -p "test_*.py"
+step "guard tests" "$PY" -m unittest discover -s tools/guards -p "test_*.py"
+step "generated config matches data/" "$PY" tools/qbdata/emit.py --check
+step "Kinetic copy matches the pin" "$PY" tools/kinetic/pin.py --check
+
+if [ -z "$JAVA_HOME" ]; then
+    echo "precheck: JAVA_HOME is not set; point it at a JDK 17" >&2
+    failed="$failed
+  - unit tests (JAVA_HOME not set)"
+else
+    step "APK build and unit tests" sh -c 'cd QueenBee && sh ./gradlew --offline :TeamCode:assembleDebug :TeamCode:testDebugUnitTest -Pqb.timing=ci'
+fi
+
+if [ -n "$failed" ]; then
+    echo "precheck FAILED:$failed"
+    exit 1
+fi
+echo "precheck passed"
