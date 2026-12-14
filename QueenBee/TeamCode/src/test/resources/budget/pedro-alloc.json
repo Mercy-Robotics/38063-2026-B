@@ -1,0 +1,5 @@
+{
+  "reason": "M1 seed: Pedro 3.0.1 Foresight on the desktop JVM 17, drive-square laps in match mode; best 10,000-loop window measured 3,301 B per loop with 76 path starts (windows fall from 4,530 to 3,301 B per loop as the JIT settles). Ratchet: lower these when the test says so; raise only with a reason here.",
+  "loopBytes": 4000,
+  "pathStartBytes": 1500
+}

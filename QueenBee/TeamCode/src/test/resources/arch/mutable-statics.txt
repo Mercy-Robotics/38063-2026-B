@@ -1,0 +1,46 @@
+# Reviewed mutable statics outside config/QbTuning (MatchDefaultsTest, championship T2; TEST-PLAN.md 4.1 and 4.23).
+# FTC keeps statics alive between OpModes, so each line here is state that can carry from one OpMode into the next.
+# Format: <class after org.firstinspires.ftc.teamcode.>#<field> -- <reason>. Nested classes use $.
+# A line may be added only with a reason a reviewer accepts; MatchDefaultsTest fails on an unlisted static and on a stale line.
+
+# App-process latch: Kinetic registration runs once per app process on purpose.
+kinetic.KineticSetup#done -- once-per-process latch for Kinetic.tunables; carrying it across OpModes is the intent
+
+# Skeleton controls table (config/Controls, REPLACE by config/Bindings in M5). Written by no code; a student may edit the
+# defaults. They become static final constants of Bindings when it lands.
+config.Controls#INTAKE_BUTTON -- skeleton controls table, written by no code; replaced by Bindings in M5
+config.Controls#FIRE_BUTTON -- skeleton controls table, written by no code; replaced by Bindings in M5
+config.Controls#ASSIST_BUTTON -- skeleton controls table, written by no code; replaced by Bindings in M5
+config.Controls#SLOW_MODE_BUTTON -- skeleton controls table, written by no code; replaced by Bindings in M5
+config.Controls#UNJAM_INDEXER_BUTTON -- skeleton controls table, written by no code; replaced by Bindings in M5
+config.Controls#UNJAM_SHOOTER_BUTTON -- skeleton controls table, written by no code; replaced by Bindings in M5
+config.Controls#REVERSE_INTAKE_BUTTON -- skeleton controls table, written by no code; replaced by Bindings in M5
+config.Controls#GENTLE_REVERSE_BUTTON -- skeleton controls table, written by no code; replaced by Bindings in M5
+config.Controls#HEADING_RESET_BUTTON -- skeleton controls table, written by no code; replaced by Bindings in M5
+config.Controls#DRIVE_MODE_BUTTON -- skeleton controls table, written by no code; replaced by Bindings in M5
+config.Controls#HAND_SHOOT_BUTTON -- skeleton controls table, written by no code; replaced by Bindings in M5
+config.Controls#PARK_BUTTON -- skeleton controls table, written by no code; replaced by Bindings in M5
+config.Controls#POLLEN_MODE_BUTTON -- skeleton controls table, written by no code; replaced by Bindings in M5
+config.Controls#NECTAR_MODE_BUTTON -- skeleton controls table, written by no code; replaced by Bindings in M5
+config.Controls#FLOWER_MODE_BUTTON -- skeleton controls table, written by no code; replaced by Bindings in M5
+config.Controls#MANUAL_MODE_BUTTON -- skeleton controls table, written by no code; replaced by Bindings in M5
+config.Controls#VISION_OVERRIDE_BUTTON -- skeleton controls table, written by no code; replaced by Bindings in M5
+config.Controls#ALLIANCE_RED_BUTTON -- skeleton controls table, written by no code; replaced by Bindings in M5
+config.Controls#ALLIANCE_BLUE_BUTTON -- skeleton controls table, written by no code; replaced by Bindings in M5
+config.Controls#MENU_PREVIOUS_ROUTE_BUTTON -- skeleton controls table, written by no code; replaced by Bindings in M5
+config.Controls#MENU_NEXT_ROUTE_BUTTON -- skeleton controls table, written by no code; replaced by Bindings in M5
+config.Controls#COUNT_UP_BUTTON -- skeleton controls table, written by no code; replaced by Bindings in M5
+config.Controls#COUNT_DOWN_BUTTON -- skeleton controls table, written by no code; replaced by Bindings in M5
+config.Controls#PURGE_HOLD_SEC -- skeleton controls table, written by no code; replaced by Bindings in M5
+config.Controls#LIFT_REHOME_HOLD_SEC -- skeleton controls table, written by no code; replaced by Bindings in M5
+config.Controls#TURRET_REHOME_HOLD_SEC -- skeleton controls table, written by no code; replaced by Bindings in M5
+config.Controls#RUMBLE_BLIP_MS -- skeleton controls table, written by no code; replaced by Bindings in M5
+config.Controls#RUMBLE_LONG_MS -- skeleton controls table, written by no code; replaced by Bindings in M5
+config.Controls#RED_LED -- skeleton controls table, written by no code; replaced by Bindings in M5
+config.Controls#BLUE_LED -- skeleton controls table, written by no code; replaced by Bindings in M5
+
+# Skeleton intake flag (superstructure/IntakeLogic, adapts in M5): a behavior switch that belongs in QbTuning.
+superstructure.IntakeLogic#WEBCAM_GUARD_OVERRIDES_DRIVER -- skeleton flag written by no code; moves into QbTuning when IntakeLogic adapts (M5)
+
+# Exposed static final arrays (review m1, 2026-12-14): final, but any class can write their elements.
+game.FieldPoints#FLOWER_CENTERS_IN -- skeleton field table written by no code; becomes private with an accessor when FieldPoints adapts (M3)

@@ -1,0 +1,10 @@
+{
+  "reason": "M1 review fixes: the IMU read is two I2C transactions (quaternion and rate); no servo PWM enable slow writes in INIT",
+  "window": 150,
+  "warmUp": 150,
+  "cases": {
+    "INIT": {"BULK": 300, "WRITE": 10, "I2C_READ": 177, "I2C_STATUS_POLL": 0, "I2C_RANGE_READ": 0, "SLOW_WRITE": 0, "EH_PROBE": 0, "CURRENT_READ": 0},
+    "IDLE": {"BULK": 300, "WRITE": 24, "I2C_READ": 177, "I2C_STATUS_POLL": 0, "I2C_RANGE_READ": 0, "SLOW_WRITE": 0, "EH_PROBE": 0, "CURRENT_READ": 0},
+    "DRIVING_QUIET": {"BULK": 300, "WRITE": 423, "I2C_READ": 177, "I2C_STATUS_POLL": 0, "I2C_RANGE_READ": 0, "SLOW_WRITE": 0, "EH_PROBE": 0, "CURRENT_READ": 0}
+  }
+}

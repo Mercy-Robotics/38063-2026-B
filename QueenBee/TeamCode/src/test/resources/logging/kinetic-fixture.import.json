@@ -1,0 +1,90 @@
+{
+  "extraHeader": "{\"source\":\"queenbee\",\"format\":1,\"fixture\":\"kinetic-import\"}",
+  "topics": [
+    {
+      "name": "Field/Robot",
+      "type": "double[]",
+      "kind": "pose",
+      "meta": {
+        "role": "pose",
+        "frame": "pedro"
+      },
+      "samples": 2
+    },
+    {
+      "name": "Field/Truth",
+      "type": "double[]",
+      "kind": "pose",
+      "meta": {
+        "frame": "pedro"
+      },
+      "samples": 2
+    },
+    {
+      "name": "Loop/Index",
+      "type": "double",
+      "kind": null,
+      "meta": {
+        "group": "Loop"
+      },
+      "samples": 2
+    },
+    {
+      "name": "Loop/DtS",
+      "type": "double",
+      "kind": null,
+      "meta": {
+        "group": "Loop",
+        "units": "s"
+      },
+      "samples": 2
+    },
+    {
+      "name": "Loop/LongGap",
+      "type": "boolean",
+      "kind": null,
+      "meta": {
+        "group": "Loop"
+      },
+      "samples": 2
+    },
+    {
+      "name": "Loop/Alerts",
+      "type": "string[]",
+      "kind": null,
+      "meta": {
+        "group": "Loop"
+      },
+      "samples": 1
+    },
+    {
+      "name": "Loop/Mode",
+      "type": "string",
+      "kind": null,
+      "meta": {
+        "group": "Loop"
+      },
+      "samples": 1
+    }
+  ],
+  "marks": [
+    {
+      "kind": "robot",
+      "label": "task: leave",
+      "us": 20000
+    },
+    {
+      "kind": "shot",
+      "label": "release",
+      "us": 20000
+    },
+    {
+      "kind": "diag",
+      "label": "LONG_GAP",
+      "us": 20000
+    }
+  ],
+  "skipped": [],
+  "skippedRecords": 0,
+  "truncated": false
+}

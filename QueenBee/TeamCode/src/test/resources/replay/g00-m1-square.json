@@ -1,0 +1,12 @@
+{
+  "reason": "M1 review fixes: seed and alliance logged in MatchInputs, BRAKE always, Limelight pipeline -1 default, IMU read is two transactions",
+  "mode": "g00-m1-square",
+  "seed": 38063,
+  "timing": "CHARGED",
+  "loops": 633,
+  "bytes": 302098,
+  "sha256": "bcb18d1230f00ea703bc29ef871ca2437ea4d8e74a36084c7b95eb2b1c242bf9",
+  "squareDone": true,
+  "legEnds": ["ARRIVED", "ARRIVED", "ARRIVED", "ARRIVED"],
+  "endTruthM": [0.8995, 0.8963, 0.0005]
+}

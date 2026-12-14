@@ -32,6 +32,10 @@ android {
             systemProperty 'qb.timing', project.findProperty('qb.timing') ?: 'strict'
             // Golden files: -PupdateGolden=<name> rewrites one file. TEST-PLAN.md 4.22.
             systemProperty 'qb.updateGolden', project.findProperty('updateGolden') ?: ''
+            // The reason written next to a regenerated golden: -PgoldenReason="..." (replay/g00-m1-square.json).
+            systemProperty 'qb.goldenReason', project.findProperty('goldenReason') ?: ''
+            // Transaction golden: -PupdateTxGolden rewrites budget/tx-golden.json (TEST-PLAN.md 3.4; reason line in the file).
+            systemProperty 'qb.updateTxGolden', project.findProperty('updateTxGolden') ?: ''
         }
     }
 }
