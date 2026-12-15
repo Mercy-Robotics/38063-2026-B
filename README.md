@@ -58,7 +58,8 @@ or a failing test (the `test-reports` artifact says which). Fix it with a new co
 
 ## Documentation
 
-The design documents live in [`docs/`](docs) for now. They will move to the repo's wiki later.
+The design documents live in [`docs/`](docs) for now. They will move to the repo's wiki later. To record a sim match
+and watch it in AdvantageScope, see [`docs/SIM-VIEW.md`](docs/SIM-VIEW.md).
 
 ## Credits
 

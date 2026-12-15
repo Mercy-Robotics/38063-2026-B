@@ -57,6 +57,12 @@ CLAUDE.local.md
 *.F3D
 *.NPZ
 
+# Local sim-view assets made from the field or robot CAD (AdvantageScope folders, local sidecars; SIM-3D-DESIGN 10.6)
+Field3d_*/
+Robot_QueenBee*/
+*.local.json
+field-cad*/
+
 # Git worktrees for parallel work packages (M0 and later)
 .worktrees/
 

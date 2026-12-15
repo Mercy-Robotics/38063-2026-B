@@ -39,6 +39,19 @@ public final class BallLaunch {
     public double lastWheelAfter;
     public CellContact.Outcome lastOutcome;
 
+    /** Watches launches for the sim view ({@code sim/view/FlightTrack}); it reads only and never changes a flight. */
+    public interface Watcher {
+        /** {@code b} was launched at {@code nowNs}; {@link #sampleLast} gives its true path. */
+        void launched(Ball b, long nowNs, BallLaunch from);
+    }
+
+    /** The launch watcher (null: none, the M5 form). */
+    public Watcher watcher;
+    private final double[] release = new double[9];
+    private final TruthFlight replay = new TruthFlight();
+    private int lastScene;
+    private double lastEndS;
+
     public BallLaunch(ShotTruthWorld.Kind kind, long seed) {
         truth = new ShotTruthWorld(kind, seed, ShotRig.RobotModel.robotValues());
         for (int k = 0; k < 2; k++) {
@@ -74,7 +87,10 @@ public final class BallLaunch {
         lastExitMps = launch.exitMps;
         launches++;
         int k = hives.audUpAt(Hives.RED, nowNs) ? 0 : 1;
+        flight.save(release);
         scenes[k].flyCell(flight, cells[k], 4.0, result);
+        lastScene = k;
+        lastEndS = flight.tS;
         lastOutcome = result.outcome;
         b.landNs = nowNs + (long) (flight.tS * 1e9);
         b.landHive = Hives.RED;
@@ -90,6 +106,41 @@ public final class BallLaunch {
         b.vy = 0.0;
         b.where = Ball.Where.FLIGHT;
         lastWheelAfter = Math.max(0.0, launch.omegaAfter);
+        if (watcher != null) {
+            watcher.launched(b, nowNs, this);
+        }
         return lastWheelAfter;
+    }
+
+    /** Flight time of the last launch, release to its end (settled in the cup, on the tiles, or the 4 s limit), s. */
+    public double lastFlightS() {
+        return lastEndS;
+    }
+
+    /**
+     * The last launch's true path, flown again from its release state on its own flight copy through the same scene
+     * (the same steps and contacts, so the same path): x, y, z (frame F, m) every {@code everyS} from the release, then
+     * the end point; at most {@code max} points. Draws nothing and changes no sim state. Returns the points written.
+     */
+    public int sampleLast(double everyS, double[] xyz, int max) {
+        replay.ball(truthBall, truth.rhoKgM3, truth.gMps2);
+        replay.restore(release);
+        replay.tS = 0.0;
+        int n = 0;
+        double nextS = 0.0;
+        while (n < max) {
+            if (replay.tS >= nextS - 1e-9 || replay.tS >= lastEndS - 1e-9) {
+                xyz[3 * n] = replay.s[0];
+                xyz[3 * n + 1] = replay.s[1];
+                xyz[3 * n + 2] = replay.s[2];
+                n++;
+                nextS += everyS;
+            }
+            if (replay.tS >= lastEndS - 1e-9) {
+                break;
+            }
+            scenes[lastScene].advance(replay, TruthFlight.STEP_S);
+        }
+        return n;
     }
 }

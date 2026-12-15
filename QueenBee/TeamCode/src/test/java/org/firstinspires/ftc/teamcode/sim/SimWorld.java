@@ -602,6 +602,24 @@ public final class SimWorld {
         return balls;
     }
 
+    /** The HIVEs (tilt states, TIPs, CELL contents); the sim view reads them, robot code never does. */
+    public org.firstinspires.ftc.teamcode.sim.ball.Hives hives() {
+        return hives;
+    }
+
+    /**
+     * A forced TIP of {@code hive} ({@code Hives.RED} or {@code BLUE}) starting at {@code atNs} of sim time, as a
+     * scenario hook (SIM-3D-DESIGN 10.4); TIPs must be added in time order. Changes no CELL contents.
+     */
+    public void forceTip(int hive, long atNs) {
+        hives.tip(hive, atNs);
+    }
+
+    /** The true hood angle (rad, the hood plant's own convention) [VERIFY it is the CAD hood angle]. */
+    public double hoodRad() {
+        return hood.angleRad;
+    }
+
     // ---- M5 scenario hooks (sim/teleop): faults and truth reads; robot code never calls them
 
     /** The Expansion Hub's RS-485 cable pulled: every EH call times out until {@link #ehRestored()} (TEST-PLAN.md 6.7). */

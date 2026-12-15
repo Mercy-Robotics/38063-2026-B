@@ -102,6 +102,42 @@ final class HivePlant implements Hives {
         return ballTips[hive];
     }
 
+    @Override
+    public void cellContents(int hive, boolean audience, long tNs, int[] out) {
+        int[] c = cell[hive][audience ? 0 : 1];
+        out[0] = c[0];
+        out[1] = c[1];
+        out[2] = c[2];
+    }
+
+    /**
+     * The tip state s (SIM-3D-DESIGN 3.3): settled at +1 (AUD UP) or -1 (REAR UP); during a TIP the same smooth
+     * profile as the tags over {@link #SWING_S}; while it settles, the wobble as a bounce back from the stop by
+     * {@link #WOBBLE_DEG} over the half swing at most (|s| never passes 1).
+     */
+    @Override
+    public double tipStateAt(int hive, long tNs) {
+        int n = tipsStarted(hive, tNs);
+        boolean audUpBefore = n == 0 ? startAudUp[hive] : ((n - 1) % 2 == 0) == startAudUp[hive];
+        double from = audUpBefore ? 1.0 : -1.0;
+        if (n == 0) {
+            return from;
+        }
+        double to = -from;
+        double since = (tNs - tipNs[hive][n - 1]) * 1e-9;
+        if (since < SWING_S) {
+            double u = since / SWING_S;
+            return from + (to - from) * (u * u * (3.0 - 2.0 * u));
+        }
+        if (since < SWING_S + SETTLE_S) {
+            double w = since - SWING_S;
+            double bounce = StrictMath.toRadians(WOBBLE_DEG) * StrictMath.exp(-w / WOBBLE_TAU_S)
+                    * Math.abs(StrictMath.sin(2.0 * StrictMath.PI * w / WOBBLE_PERIOD_S)) / HALF_SWING_RAD;
+            return to - to * Math.min(1.0, bounce);
+        }
+        return to;
+    }
+
     /** Schedules a TIP of {@code hive} starting at {@code atNs} (sim clock); tips must be added in time order. */
     void tip(int hive, long atNs) {
         tipNs[hive][tips[hive]++] = atNs;

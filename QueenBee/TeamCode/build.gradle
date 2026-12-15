@@ -114,4 +114,51 @@ afterEvaluate {
         }
         outputs.upToDateWhen { false }
     }
+    // ./gradlew :TeamCode:simMatch (SIM-3D-DESIGN 7, MV-1a): one TeleOp sim match at full speed with the view recorder on;
+    // writes QueenBee/build/sim-runs/<yyyymmdd-hhmmss>-<scenario>-s<seed>.wpilog for AdvantageScope (docs/SIM-VIEW.md).
+    // -Pqb.seed=7, -Pqb.scenario=teleop-autoscore-solo|teleop-manual, -Pqb.playS=<s> (TELEOP seconds; default the
+    // whole match). Local-asset override: -Pqb.hiveHalfSwingDeg=<deg>. Never part of check.
+    tasks.register('simMatch', Test) {
+        group = 'queen bee'
+        description = 'Runs one recorded TeleOp sim match and writes its WPILOG under build/sim-runs.'
+        dependsOn unit.dependsOn
+        testClassesDirs = unit.testClassesDirs
+        classpath = unit.classpath
+        useJUnit()
+        systemProperty 'qb.simMatch', 'true'
+        systemProperty 'qb.timing', 'report'
+        systemProperty 'qb.simOut', "${rootProject.projectDir}/build/sim-runs"
+        ['qb.seed', 'qb.scenario', 'qb.playS', 'qb.hiveHalfSwingDeg'].each { k ->
+            if (project.findProperty(k) != null) {
+                systemProperty k, project.findProperty(k)
+            }
+        }
+        filter {
+            includeTestsMatching '*.SimViewTasks.simMatch'
+        }
+        testLogging.showStandardStreams = true
+        outputs.upToDateWhen { false }
+    }
+    // ./gradlew :TeamCode:ascopeConvert -Pqb.log=<in.wpilog> [-Pqb.out=<out.wpilog>] (SIM-3D-DESIGN 7): copies a log and
+    // adds AScope/Robot (and AScope/Truth) struct poses from its /Field/Robot (and /Field/Truth) entries. -Pqb.ascopeCenterM=<m>
+    // moves the frame center for a real field whose center is not at half of field.size (convert only). Never part of check.
+    tasks.register('ascopeConvert', Test) {
+        group = 'queen bee'
+        description = 'Adds AdvantageScope struct poses to a WPILOG that has only the Kinetic double[] poses.'
+        dependsOn unit.dependsOn
+        testClassesDirs = unit.testClassesDirs
+        classpath = unit.classpath
+        useJUnit()
+        systemProperty 'qb.timing', 'report'
+        ['qb.log', 'qb.out', 'qb.ascopeCenterM'].each { k ->
+            if (project.findProperty(k) != null) {
+                systemProperty k, project.findProperty(k)
+            }
+        }
+        filter {
+            includeTestsMatching '*.SimViewTasks.ascopeConvert'
+        }
+        testLogging.showStandardStreams = true
+        outputs.upToDateWhen { false }
+    }
 }
