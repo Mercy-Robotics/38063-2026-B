@@ -1,0 +1,25 @@
+# Text files are stored and checked out with LF line endings, whatever core.autocrlf says
+* text=auto eol=lf
+
+# Windows scripts need CRLF
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Shell scripts need LF
+gradlew text eol=lf
+*.sh text eol=lf
+
+# Binary files: never change their bytes
+*.jar binary
+*.aar binary
+*.keystore binary
+*.jks binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.wav binary
+*.mp3 binary
+*.pdf binary
+*.zip binary
+*.so binary

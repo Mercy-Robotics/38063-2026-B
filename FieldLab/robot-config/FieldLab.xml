@@ -1,0 +1,33 @@
+<?xml version='1.0' encoding='UTF-8' standalone='yes' ?>
+<!-- FieldLab configuration for the StarterBot's hubs (M2-PLAN.md 4.1, G24). The StarterBot's devices and ports as its
+     public README lists them, plus spare-port entries so FL-01 can time writes without moving a mechanism (G15), and
+     two optional test-bracket sensors. Push it to /sdcard/FIRST/FieldLab.xml and activate "FieldLab" on the Driver
+     Station (FIELDLAB-RUNBOOK.md 2); never edit the team's own configuration. Each item marked [VERIFY] in
+     FieldLab/README.md: the free ports, which bracket sensors are on hand, and the Limelight entry (rescan it on the
+     Driver Station if it does not connect). A missing optional device is skipped and shown present=false by FL-00. -->
+<Robot type="FirstInspires-FTC">
+    <LynxUsbDevice name="Control Hub Portal" serialNumber="(embedded)" parentModuleAddress="173">
+        <LynxModule name="Expansion Hub 2" port="2">
+            <goBILDA5202SeriesMotor name="intakeMotor" port="0" />
+            <goBILDA5202SeriesMotor name="flywheel" port="1" />
+            <goBILDA5202SeriesMotor name="flMotorEhSpare" port="2" />
+            <ContinuousRotationServo name="feeder" port="0" />
+        </LynxModule>
+        <LynxModule name="Control Hub" port="173">
+            <goBILDA5202SeriesMotor name="frontLeft" port="0" />
+            <goBILDA5202SeriesMotor name="frontRight" port="1" />
+            <goBILDA5202SeriesMotor name="backLeft" port="2" />
+            <goBILDA5202SeriesMotor name="backRight" port="3" />
+            <ContinuousRotationServo name="servoLeft" port="0" />
+            <ContinuousRotationServo name="servoRight" port="1" />
+            <Servo name="flServoSpare" port="2" />
+            <ContinuousRotationServo name="flCrServoSpare" port="3" />
+            <Servo name="gate" port="4" />
+            <ControlHubImuBHI260AP name="imu" port="0" bus="0" />
+            <RevColorSensorV3 name="flColor" port="0" bus="1" />
+            <REV_VL53L0X_RANGE_SENSOR name="flRev2m" port="0" bus="2" />
+            <goBILDAPinpoint name="pinpoint" port="0" bus="3" />
+        </LynxModule>
+    </LynxUsbDevice>
+    <EthernetDevice name="limelight" serialNumber="EthernetOverUsb:eth0:172.29.0.29" port="-1" ipAddress="172.29.0.1" />
+</Robot>

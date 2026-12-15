@@ -1,0 +1,96 @@
+# Build output (Gradle, Android Studio)
+.gradle/
+build/
+*.apk
+*.aar
+*.ap_
+*.aab
+*.dex
+*.class
+*.hprof
+bin/
+gen/
+out/
+captures/
+.navigation/
+.cxx/
+.externalNativeBuild/
+local.properties
+
+# IDE files
+.idea/
+*.iml
+.vscode/
+*.code-workspace
+
+# OS and editor junk
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+*.orig
+*.rej
+*.swp
+*~
+
+# Signing keys: never commit a real one (the FTC debug key is public, so keep it)
+*.jks
+*.keystore
+!libs/ftc.debug.keystore
+
+# Personal AI-assistant settings
+.claude/
+CLAUDE.md
+CLAUDE.local.md
+.mcp.json
+.cursor/
+AGENTS.md
+
+# Scratch Java files at the repo root
+/*.java
+
+# Test Day reports written by the Kinetic laptop app
+docs/test-results/
+
+# Backups Kinetic makes before it writes a file (controls.json, Write to code, Drive Tuning)
+*.kinetic-bak
+
+# Reference material that is NOT part of the robot code: keep it out of git.
+# CAD models and drawing sheets
+*.step
+*.stp
+*.STEP
+*.STP
+field-cad*.zip
+**/official-field*
+*.iges
+*.igs
+*.stl
+*.obj
+*.glb
+*.gltf
+*.3mf
+*.sldprt
+*.sldasm
+*.slddrw
+*.f3d
+*.f3z
+*.dwg
+*.dxf
+*.ipt
+*.iam
+*.x_t
+# Game manuals, datasheets and other downloaded documents (the SDK's licence PDF in doc/legal is kept)
+*.pdf
+!doc/legal/*.pdf
+!docs/booklet/*.pdf
+# Folders for downloaded or scratch research
+reference/
+research/
+downloads/
+scratch/
+# Python scratch files
+__pycache__/
+*.pyc
+venv/
+.venv/
