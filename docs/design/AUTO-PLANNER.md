@@ -32,6 +32,8 @@ until a public `KineticTestGuard` ships, 18.2). The planner does
 not copy them and does
 not depend on today's Drive Tuning or Mechanisms page steps (18.2). The planner's own blocked-path and stuck rules
 (9, 11) are match behavior, not test-safety guards, so they stay BUILD.
+The `BetaPrompts` and power-cap lines in this file are superseded by the de5542d re-pin; see the note at the top
+of 18.2.
 
 **Capability tags** (defined in `ARCHITECTURE.md` section 0): INTEGRATE, WAIT 1.9.0 or WAIT 1.10.0, BUILD, and the
 one WAIT without a release number, **WAIT (SOLO Phase C re-cut)**, for the one-person test guards inside Kinetic's own
@@ -1379,6 +1381,11 @@ then auto park at 0:05"); `Auto/Candidates` shows all four. The advisor never dr
 All publishing stops in competition mode (R704); the input log keeps everything (`ARCHITECTURE.md` 15).
 
 ### 18.2 Beta-test hooks
+
+**Superseded by the re-pin to de5542d (2026-12-14; `KINETIC-PLAN.md` 0.6 wins).** `BetaPrompts` is not built: Queen
+Bee's moving OpModes use the pinned public `com.kinetic.KineticTestGuard` directly, and the team-set power cap for
+Kinetic's own tests is `Kinetic.tuning.maxPower` (in the pin, not PROPOSE). Older lines in this file that call
+`BetaPrompts` BUILD or the power cap PROPOSE are kept as history.
 
 From the final `BETA-TESTS.md` (section 2 tables; ids mapped in `KINETIC-PLAN.md` 0.1): KB-55 (the auto runner
 `KineticAuto` and a `pathfindTo` on the real robot, driven by Kinetic's own holonomic controller, not Pedro, with

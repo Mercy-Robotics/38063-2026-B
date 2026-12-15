@@ -5,7 +5,9 @@ pre-release library commit 7128e3c, library tree 7eaa9c5), and again on 2026-12-
 spec (`SOLO-TESTING-SPEC.md`), Kinetic's triage of the simulator report (`SIM-TAKEAWAYS-TRIAGE.md`), and two
 research reports (simulators, championship code); G38 to G42 were added in a second 2026-12-12 pass. Kinetic's FINAL
 answers (`REQUESTS.md`, 2026-12-12) are recorded in "Kinetic's answers" below, which wins over any older status
-line in this file. For the Kinetic Dashboard session. Answers go in the Kinetic
+line in this file. On 2026-12-14 the team moved to the pre-release library commit de5542d (library tree f6947a8);
+what it delivers is in "Delivered at de5542d" below, which wins over older lines for the ids it names. For the
+Kinetic Dashboard session. Answers go in the Kinetic
 session's own reply file (`REQUESTS.md`, as `INTEGRATION.md` 6 says). The "Status" section below records what the
 final files already answered. Ids are stable: nothing is renumbered, and closed or withdrawn ids stay listed.
 
@@ -43,7 +45,7 @@ final files already answered. Ids are stable: nothing is renumbered, and closed 
 | G10 | Range sensors on the Field widget | P2 |
 | G11 | On-robot log in competition mode, listed by the Logs page afterward | P3 |
 | G12 | Planner candidates view | P3 |
-| G13 | Competition-safe auto selection (fixes B1) | P1 |
+| G13 | Competition-safe auto selection (fixes B1) | Delivered (de5542d) |
 | G14 | Docs: cite the current Team Update | P3 |
 | G15 | Public sim plant kit | P3 |
 | G16 | Read, decide, write order in the starter template | P3 |
@@ -56,7 +58,7 @@ final files already answered. Ids are stable: nothing is renumbered, and closed 
 | G23 | Tunable changes applied at a loop boundary, with a sequence number | P2 |
 | G24 | Config hash on saved tuning | P2 |
 | G25 | Public tuning override count and snapshot | P2 (Kinetic: PROPOSE for 1.10.0; its 1.10.0 settings snapshot does not cover it, so the team builds the count meanwhile) |
-| G26 | Safety guards for library OpModes that move hardware | P1 (WAIT: one-person testing Phase C, PLANNED on train-solo; the team-set power cap is PROPOSE) |
+| G26 | Safety guards for library OpModes that move hardware | Mostly delivered (de5542d: the runner guard and the team-set power cap; the stall stop waits for the procedures to report power and speed) |
 | G27 | Pure parse of `robot3d.json` for desktop tests | P3 |
 | G28 | Allocation-free pose publishing | P3 |
 | G29 | Library build id and a copy manifest | Answered |
@@ -72,8 +74,8 @@ final files already answered. Ids are stable: nothing is renumbered, and closed 
 | G39 | Tag layouts that change at run time | P3 |
 | G40 | A read of the correction the pose estimator absorbed, with a "found none" flag | P3 |
 | G41 | Several named control maps shown for one OpMode | P3 |
-| G42 | A test guard for a team's own OpModes that move hardware outside a match | P1 |
-| B1 | Choosers return defaults in competition mode, so the template's auto picks the first auto and the default alliance | P1 |
+| G42 | A test guard for a team's own OpModes that move hardware outside a match | Delivered (de5542d) |
+| B1 | Choosers return defaults in competition mode, so the template's auto picks the first auto and the default alliance | Delivered (de5542d) |
 | B2 | The version string cannot tell library copies apart | Answered (by design) |
 | B3 | Template commit message names a different commit than the copy | P3 |
 | B4 | Docs cite an older Team Update | P3 |
@@ -136,6 +138,36 @@ OpMode's `stop()` does not clear it, so the server stays off through the AUTO-to
 OpMode's `stop()` (the match is over) or a pit OpMode calls `competitionMode(false)`. That relies on the pinned
 behavior that `false` clears only the code's own request and not the Driver Station OpMode's flag file
 (the pinned `Kinetic.competitionMode` Javadoc; IG 1.1 lists only the call). Please keep that behavior, or say so in the reply if it changes.
+
+## Delivered at de5542d (2026-12-14)
+
+The requesting team re-pinned to `lib/qb-prerelease` de5542d (item/tpl's competition defaults plus the solo, r3d, and
+dg library changes) and read the library diff from 7128e3c. Every change is additive; no call site had to change.
+
+| Id | Delivered | Left open |
+|---|---|---|
+| B1, G13 | `KineticAuto.Options` `defaultAuto` and `defaultAlliance`: with no chooser choice (competition mode) the auto is the loaded one, else `defaultAuto`, else the first by name; the alliance is `setAlliance`, else `options.alliance`, else the chooser, else `defaultAlliance`. `KineticAutoOpMode`'s INIT picker in competition mode (gamepad 1 D-pad up and down for the auto, X for blue, B for red) and its `onInitLoop` and `onStop` hooks | The K11 follow-ups (start delay, "no camera" switch, a placed-at-start check) |
+| G42 | The public `com.kinetic.KineticTestGuard`: tiers READ, HAND, STAND, WALK, HOLD; `drive` and `mechanism` forms; X, B, and BACK always stop; other keys stop unless exempt; the stall and frozen-localizer stop with Phase C's numbers; a cap never above the team's; a time limit; a refusal in competition mode; allocation-free per loop | None (the signature differs from the proposal, which only suggested one) |
+| G26 | Solo runs in Kinetic's test runner get a `KineticTestGuard` (stop keys, time limit, competition-mode refusal) and rumble and light cues; `Kinetic.tuning.maxPower(x)` is the team-set power cap (0.1 to 1.0), shown at INIT ("Output cap 0.6 (Kinetic default)" with no call; the flywheel and roller Max speed test is exempt from the default only); `Kinetic.tuning.requireHold(true)` makes every powered test a hold-to-run | The power-over-cap and stall stops for drive and mechanism procedures (they do not report power and speed to the guard yet); `Kinetic.tuning.maxPower` reaching the drive procedures (see the gap below); a cap below 1 for the Device Tester's raw `power` command |
+| G5 | The role `KineticRoles.CAMERA_POSE` (`cameraPose`) | No builder sets it; its array layout and units are not fixed yet; `Poi.component` |
+
+**A behavior change teams should hear about.** With no `Kinetic.tuning.maxPower` call, the mechanism tests (Max
+speed excepted) and Burst's feeder are now capped at 0.6. A team that tunes a flywheel at match speed with Kinetic's
+tests must set its own cap, or the measured feedforward gains come from 0.6 power. Saying this in the release notes and
+on the tuning pages' INIT line (it is there: "Output cap 0.6 (Kinetic default)") would help.
+
+**A gap to report: the drive procedures ignore `Kinetic.tuning.maxPower`.** The `Kinetic.tuning.maxPower` Javadoc says
+it caps every Kinetic test, but in de5542d only `MechanismTests`, Burst's feeder, and `KineticTestGuard` read the team
+cap (`TuneLimits.powerCap`, `clampPower`, `teamMax`). The Drive Tuning procedures (`DriveTests`, `DriveRampTests`,
+`DriveCoastTests`, `DriveFollowTests`, `DriveLoopTests`) use only their own `limits.powerCap`, so the 0.6 default and a
+team's cap never reach them, while the runner's start note can still say the test runs at the team's cap. Please
+either wire the drive procedures to the team cap (keeping 1.0 reachable for top-speed and coast runs) or narrow the
+Javadoc and the start note to the tests the cap governs.
+
+**Hold to run needs an app that does not exist yet.** `Kinetic.tuning.requireHold(true)` refuses every powered test
+started by an app that sends no `params.run`, and no released app (1.8.3, main) sends it; only the unmerged item/solo
+app does. The requesting team keeps it off until such an app ships. Please say in the release notes that turning it on
+needs the matching app.
 
 ## Kinetic's answers (REQUESTS.md, FINAL, 2026-12-12)
 
@@ -492,6 +524,8 @@ Kinetic.range("Front").mount(xIn, yIn, yawDeg).cone(25).reading(rangeIn).accepte
   and the picker is PROPOSE; see "Kinetic's answers".)
 - **Temporary adapter:** the team's own gamepad picker calls `KineticAuto.load` and `setAlliance` so the app shows the
   same choice.
+- **Delivered (de5542d, 2026-12-14):** the INIT picker in `KineticAutoOpMode` and `Options.defaultAuto` and
+  `defaultAlliance`; see "Delivered at de5542d". The temporary adapter is not needed.
 
 ### G14. Docs: cite the current Team Update
 
@@ -668,6 +702,9 @@ Kinetic.addTunableListener((id, value, seq) -> ...);   // called on the OpMode t
 - **Temporary adapter:** a written checklist the team runs before each library OpMode (removed when Phase C lands,
   except a line for the power cap if Phase C has none). The guard for the team's own OpModes is a separate request,
   G42.
+- **Delivered (de5542d, 2026-12-14):** the runner guard for solo runs and `Kinetic.tuning.maxPower` and
+  `requireHold`; still open: the power-over-cap and stall stops for procedures that do not report power and speed yet,
+  and the Device Tester's raw `power`. See "Delivered at de5542d".
 
 ### G27. Pure parse of `robot3d.json`
 
@@ -872,6 +909,8 @@ KineticTestGuard g = KineticTestGuard.begin("Turret step", KineticTestGuard.Tier
   using the same prompts, numbers, speech, and rumble as Phase C, allocation-free per loop.
 - **Temporary adapter:** the team's own small guard class with Phase C's buttons and numbers, re-checked at each
   library update and removed only if this request ships.
+- **Delivered (de5542d, 2026-12-14):** the public `com.kinetic.KineticTestGuard`; see "Delivered at de5542d". The
+  team swaps its own guard class for it.
 
 ---
 
@@ -890,6 +929,8 @@ KineticTestGuard g = KineticTestGuard.begin("Turret step", KineticTestGuard.Tier
 - **Status:** the roadmap lists `KineticAuto.Options` `defaultAuto` and `defaultAlliance` as an open follow-up with
   no owner and no wave (RM 3, Paths; IG 1.3). The request stays P1. (Superseded by Kinetic's answer: BUG-CONFIRMED,
   fix in 1.10.0 on item/tpl; see "Kinetic's answers".)
+- **Delivered (de5542d, 2026-12-14):** `KineticAuto.Options` `defaultAuto` and `defaultAlliance`, and a gamepad picker
+  in competition mode; see "Delivered at de5542d".
 
 ### B2. The version string cannot tell library copies apart
 

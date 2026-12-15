@@ -61,7 +61,8 @@ Install/Update Kinetic is never used on this repo. Full table: `KINETIC-PLAN.md`
 generic) are in `kinetic-requests.md`: G1 to G42, bugs B1 to B7, ideas F1 to F16, questions K1 to K8, and field tests
 T1 to T12. Kinetic answered every one (`REQUESTS.md`, FINAL, 2026-12-12): its verdicts and what Queen Bee does
 meanwhile are in `kinetic-requests.md`, "Kinetic's answers", and what changed in the design is in `KINETIC-PLAN.md`
-0.5. The pin stays 7128e3c.
+0.5. The pin moved from 7128e3c to de5542d on 2026-12-14 (`KINETIC-PLAN.md` 0.6): B1 and G42 are delivered, and
+Kinetic's own tests run under Queen Bee's output cap (1.0) with hold to run.
 
 **INTEGRATE (use Kinetic's, available at the pin):**
 - Topics, groups, roles, status, battery, loop timing, and game counts (one launch count per piece).

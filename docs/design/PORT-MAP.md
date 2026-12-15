@@ -323,7 +323,7 @@ SHIPPED (`ROADMAP.md` Paths row); `Kinetic.controls(...).driver(...)` and `.oper
 | `pedro/Tuning` (48), `ForesightTuner` (1258), `MecanumTuner` (95), `PinpointTuner` (277), `Tests` (485) | REPLACE | Kinetic Drive Tuning, profile `pedro3`: its AutoTune bridge runs Pedro's own published tuning OpModes from the page (`INTEGRATION.md` 3(d); beta test KB-31; verified by Kinetic against SDK 12.0 and Pedro 3.0.1) | I | No copied tuner code. The bridge runs Pedro's tuners, so no Queen Bee fallback copy is needed. |
 | `subsystems/Intake` (43), `Launcher` (270) | REPLACE | `subsystems/Intake`, `Shooter`, `Indexer` | B | |
 | `subsystems/MecanumDrive` (183) | ADAPT | `drive/PedroBridge` LEGACY sticks-only fallback with `drive/MecanumMath` | B | |
-| `com/kinetic/**` (Kinetic 1.8.3 copy) | REPLACE | pinned `lib/qb-prerelease` copy (commit 7128e3c, tree 7eaa9c5, `INTEGRATION.md` 2.4 and 2.5) | I | P6. |
+| `com/kinetic/**` (Kinetic 1.8.3 copy) | REPLACE | pinned `lib/qb-prerelease` copy (commit de5542d, tree f6947a8, since 2026-12-14; 7128e3c at M0; `INTEGRATION.md` 2.4 and 2.5) | I | P6. |
 | Team OpMode groups | ADAPT | "0 Competition" (QB TeleOp, QB Auto), "1 Start here" (00 QB Robot Check, QB Port Check), "3 Backup" (QB Manual TeleOp), "QB Tuning", "QB Beta", "Kinetic" (library OpModes) | B | Same group idea as the StarterBot. |
 
 ## 4. Skeleton class map (`code/QueenBee`, package `...teamcode.queenbee`)

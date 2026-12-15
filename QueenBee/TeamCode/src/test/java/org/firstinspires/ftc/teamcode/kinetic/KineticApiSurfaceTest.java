@@ -16,6 +16,7 @@ import com.kinetic.KineticOdometry;
 import com.kinetic.KineticPoseEstimator;
 import com.kinetic.KineticRobot;
 import com.kinetic.KineticRoles;
+import com.kinetic.KineticTestGuard;
 import com.kinetic.KineticTopic;
 import com.kinetic.KineticTunable;
 import com.kinetic.KineticVision;
@@ -41,7 +42,7 @@ import org.junit.Test;
 
 /**
  * Holds a compile-time reference to every Kinetic class, method, field, and role constant of KINETIC-PLAN.md 23 that is in
- * the pin (7128e3c), so a re-pin that removes or renames one fails to compile with the name (KINETIC-PLAN.md 3.3;
+ * the pin (de5542d), so a re-pin that removes or renames one fails to compile with the name (KINETIC-PLAN.md 3.3;
  * M0-NOTES.md N12; M1-PLAN.md G17). The calls sit in {@link #surface()}, which no test runs: compiling it is the check.
  * Rows that are App-only, WAIT, or BUILD have nothing to reference. {@code com.kinetic.core} is never named here (the
  * architecture rule allows it only in the desktop sim host). {@code KineticAuto} (row 37a, beta only) is not referenced:
@@ -156,6 +157,21 @@ public class KineticApiSurfaceTest {
         boolean on = Kinetic.isCompetitionMode();
         // 49 Robot POIs
         KineticRobot.Poi poi = KineticRobot.poi("exit");
+        // 60a Test guard for Queen Bee's own OpModes that move hardware outside a match (request G42, in the pin)
+        KineticTestGuard guard = KineticTestGuard.drive(KineticTestGuard.Tier.STAND).maxPower(0.6).timeLimit(30.0)
+                .exemptKeys(KineticTestGuard.DPAD);
+        KineticTestGuard mechanismGuard = KineticTestGuard.mechanism(KineticTestGuard.Tier.STAND, 2000.0);
+        boolean confirmed = guard.confirmed(null, null);
+        boolean armed = guard.arm();
+        boolean mustStop = guard.mustStop(null, null, 0.0, 0.0);
+        double clamped = guard.clamp(0.4);
+        guard.disarm();
+        String why = guard.reason();
+        // 60b Kinetic test settings (QbTuning.KineticTests, applied by KineticSetup)
+        Kinetic.tuning.maxPower(1.0).requireHold(true);
+        double cap = Kinetic.tuning.maxPower();
+        boolean hold = Kinetic.tuning.requireHold();
+        String capLine = Kinetic.tuning.outputCapLine();
         // 65 Path trail compare roles
         String target = KineticRoles.TARGET_POSE;
         String error = KineticRoles.POSE_ERROR;

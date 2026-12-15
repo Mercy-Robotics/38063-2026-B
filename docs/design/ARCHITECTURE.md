@@ -27,6 +27,7 @@ and the map from the old QB-BT test ids to Kinetic's KB ids. The second reconcil
 files and, where they were silent, from the pinned source itself (`lib/qb-prerelease` 7128e3c, read only); **none is
 left**. A fact only a hub can settle now carries [MEASURE] with the KB or FieldLab card that measures it. APIs that
 `ROADMAP.md` 3 calls Moving (for example `Kinetic.inputs`) are re-checked at every re-pin by the pin test (section 14).
+The guard and power-cap lines below are superseded by the de5542d re-pin; see the note at the top of 14.1.
 
 **One-person testing.** Kinetic is redesigning every test and tuning page for one person (`SOLO-TESTING-SPEC.md`):
 Phase A is app-side (planned, not built yet; the spec says "Nothing is built yet"); Phase C would later add
@@ -1464,8 +1465,10 @@ Rows follow the final `INTEGRATION.md` and `ROADMAP.md` (2026-12-11) and the gap
 0.1.
 
 **Pin.** Queen Bee copies the Kinetic library into `TeamCode/src/main/java/com/kinetic` from the local branch
-`lib/qb-prerelease` at **commit 7128e3c (library tree 7eaa9c5)**: item/tpl 448b08c plus item/r3d's `KineticRobot`
-(POIs from `robot3d.json`) plus item/dg's `TesterWatch`, `KineticDeviceTester`, and `KineticCore` files. The pinned
+`lib/qb-prerelease` at **commit de5542d (library tree f6947a8)** since 2026-12-14 (`KINETIC-PLAN.md` 0.6; before
+that 7128e3c, tree 7eaa9c5): item/tpl 448b08c and its B1 competition defaults, plus item/r3d's `KineticRobot` (POIs
+from `robot3d.json`), item/dg's `TesterWatch`, `KineticDeviceTester`, and `KineticCore` files, and the solo library
+pieces (`Kinetic.tuning`, `KineticTestGuard`). The pinned
 `VERSION` still says 1.8.3, so the copy is identified by its tree hash, not its version string. The copy uses only
 `INTEGRATION.md` 2.4's command (`git archive` of the pin, a mirror with nothing added inside `com/kinetic`, never the
 app's "Install/Update Kinetic"), and the pin is recorded **outside the mirror** in `kinetic.pin` at the project root
@@ -1557,6 +1560,11 @@ is BUILD here keeps its request open, so Kinetic can adopt it later; the `kineti
 headed `KINETIC-GAP Gn`.
 
 ### 14.1 Beta-test hooks (Queen Bee is Kinetic's beta robot)
+
+**Superseded by the re-pin to de5542d (2026-12-14; `KINETIC-PLAN.md` 0.6 wins).** `BetaPrompts` is not built: Queen
+Bee's moving OpModes use the pinned public `com.kinetic.KineticTestGuard` directly, and the team-set power cap for
+Kinetic's own tests is `Kinetic.tuning.maxPower` (in the pin, not PROPOSE). Older lines in this file that call
+`BetaPrompts` BUILD or the power cap PROPOSE are kept as history.
 
 The KB-xx tests come from Kinetic's final `BETA-TESTS.md` (2026-12-11; tiers A hub only, B on blocks, C floor, D
 field). The architecture gives them a fixed home; `TEST-PLAN.md` 9 and `KINETIC-PLAN.md` 27 hold the procedure and

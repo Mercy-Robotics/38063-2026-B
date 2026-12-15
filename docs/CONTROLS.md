@@ -5,7 +5,9 @@ Generated from `QueenBee/TeamCode/src/main/java/org/firstinspires/ftc/teamcode/c
 
 Xbox names: Menu = START, View = BACK. Pad "either" = gamepad 1 or 2. Every action after PLAY is a hold, except Menu,
 the gamepad 2 target picker presses, and the MANUAL preset steps. Mode changes are 1 s holds. A, B, and Menu are never
-used in INIT.
+used in INIT. QB Auto is Queen Bee's own OpMode, not a Kinetic auto OpMode, so Kinetic's competition-mode
+INIT picker (gamepad 1 D-pad up and down for the auto, X for blue, B for red) never runs in it; its INIT rows below are
+the only INIT controls (KINETIC-PLAN.md 0.6).
 
 ## QB TeleOp
 

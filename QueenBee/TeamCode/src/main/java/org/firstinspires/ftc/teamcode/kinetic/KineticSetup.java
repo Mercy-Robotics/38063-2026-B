@@ -30,7 +30,8 @@ import java.util.List;
  * {@link QbConfig} start box (CONFIG-GEN.md 2). M1: registers {@link #LISTENER} (a dashboard edit only bumps
  * {@link TuningShadow}'s counter; the copy is taken at loop step 3, M1-PLAN.md G15), and the per-OpMode clock pair
  * {@link #forOpMode} and {@link #afterOpMode}, called from {@link KineticPortLive}. M5: {@link #controls} declares the
- * controller labels of {@code Bindings.labels(mode)} at INIT and on a mode change only.
+ * controller labels of {@code Bindings.labels(mode)} at INIT and on a mode change only. Pin de5542d: {@link #testSettings}
+ * sets the output cap and hold-to-run of Kinetic's own tests from {@link QbTuning.KineticTests} (KINETIC-PLAN.md 0.6).
  */
 @PortedFrom("skeleton:kinetic/DashboardSetup.java")
 public final class KineticSetup {
@@ -68,6 +69,7 @@ public final class KineticSetup {
         }
         done = true;
         try {
+            testSettings();
             Kinetic.tunables(QbTuning.class);
             Kinetic.addTunableListener(LISTENER);
             Kinetic.setFieldFrame("pedro");
@@ -76,6 +78,16 @@ public final class KineticSetup {
         } catch (Throwable ignored) {
             // Kinetic is optional: the robot runs the same without it
         }
+    }
+
+    /**
+     * The settings of Kinetic's test runner (Drive Tuning, Mechanism Tuning; not the Device Tester) and of
+     * {@code KineticTestGuard}: the output cap {@link QbTuning.KineticTests#MAX_POWER} and hold-to-run
+     * {@link QbTuning.KineticTests#REQUIRE_HOLD}. Runs from {@link #once()}, at event-loop creation, so they apply before
+     * any Kinetic test OpMode runs. Never throws (both calls are no-throw).
+     */
+    static void testSettings() {
+        Kinetic.tuning.maxPower(QbTuning.KineticTests.MAX_POWER).requireHold(QbTuning.KineticTests.REQUIRE_HOLD);
     }
 
     /**

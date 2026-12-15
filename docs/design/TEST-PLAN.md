@@ -413,7 +413,7 @@ override for local hunting. Numbers below come from ARCH unless marked.
 | `ArchitectureTest.ioTriplets` | Every `XxxIO` has `XxxIOHardware`, a sim IO, and replay support; every `XxxInputs` has `write` and `read` | All 16 IOs (ARCH 6.2) |
 | `InputsRoundTripTest` | Every `XxxInputs` field, set to a distinct random value, survives `write` then `read` bit for bit; a new field without a log slot fails | All fields |
 | `UpdateOrderTest` | With a recording `FakeParts` and counting `KineticPort`: all reads before any logic; all writes after logic; `recordInputs` before fusion; `Kinetic.loop()` called exactly once and last; one clock read per loop | Exact order of ARCH 5.1 |
-| `KineticManifestTest` | The `INTEGRATION.md` 2.5 pattern: `versionAcknowledged()` (VERSION "1.8.3", which every pre-release reports, so it is never the identity check) and `copyMatchesPin()` (SHA-256 over sorted relative paths and CR-stripped contents of `com/kinetic` equals `sha256=` in `kinetic.pin`); `kinetic.pin` also holds `commit=7128e3c...` and `tree=7eaa9c5...` from `INTEGRATION.md` 2.4 step 3, and `tools/precheck` runs the step 5 tree-hash drift check; FieldLab's `kinetic.pin` equals Queen Bee's | Zero differences |
+| `KineticManifestTest` | The `INTEGRATION.md` 2.5 pattern: `versionAcknowledged()` (VERSION "1.8.3", which every pre-release reports, so it is never the identity check) and `copyMatchesPin()` (SHA-256 over sorted relative paths and CR-stripped contents of `com/kinetic` equals `sha256=` in `kinetic.pin`); `kinetic.pin` also holds `commit=de5542d...` and `tree=f6947a8...` (the pin since 2026-12-14) from `INTEGRATION.md` 2.4 step 3, and `tools/precheck` runs the step 5 tree-hash drift check; FieldLab's `kinetic.pin` equals Queen Bee's | Zero differences |
 | `GapAdapterHeaderTest` | Every class in `kinetic/gaps` (including `BetaPrompts`, the one-person class that `BetaGuard` uses, 9.8, headed `KINETIC-GAP G42: remove when a pin carries a public KineticTestGuard (request G42)`, `KINETIC-PLAN.md` 25), and the one gap class outside it, KB-55's B1 step `opmodes/beta/QbBeta_55_B1Check` (headed `KINETIC-GAP B1: remove when the pin carries KineticAuto.Options defaultAuto and defaultAlliance (1.10.0)`), starts with `KINETIC-GAP <id>:` and says when it goes: a release (`remove when 1.9.0 lands`, `remove when 1.10.0 lands`), the request it waits on, or `BUILD workaround`; and it names its request in `kinetic-requests.md`. The `SOLO-C` header (`remove when the Phase C re-cut lands`, ARCH 0, request G26) is used only by the `LIBRARY-OPMODE-SAFETY` checklist, which is not a class | All |
 | `MatchDefaultsTest` (championship T2, priority A) | FTC keeps static fields alive across OpModes. At every match OpMode `init()` each static that a match reads equals its match default (`MATCH_LOCK` on, competition mode on, tuning from the committed values, no leftover beta or tuning state from an earlier OpMode); every mutable static is named in a reviewed `mutableStatics` allowlist (a source scan fails on any other). Also run by `tools/precheck` | Zero differences; zero unlisted statics |
 | `FastPathEqualsSlowPathTest` (championship A9, priority B) | Every hot-loop shortcut (shot-surface lookup vs a direct solve, cached transforms, skipped writes, rotating publish slices) gives the same decision as the slow path on 1,000 seeded cases | Same decisions |
@@ -1690,7 +1690,7 @@ A dev build reports VERSION 1.8.3 like every pre-release, so the result entry al
 ### 9.3 Procedure for one KB test
 
 1. **The user's OK** for this hub session (`BETA-TESTS.md` 1.2 rule 1).
-2. **Pin check.** The robot build carries the pinned copy named in `kinetic.pin` (commit 7128e3c, tree 7eaa9c5, or the
+2. **Pin check.** The robot build carries the pinned copy named in `kinetic.pin` (commit de5542d, tree f6947a8, or the
    newer pin); `KineticManifestTest` passed on that build and `tools/precheck`'s tree-hash check is clean
    (`INTEGRATION.md` 2.4 step 5). VERSION is never the check.
 3. **Run card.** `docs/procedures/beta/KB-xx.md` (a Test Day checklist): the KB id, the goal, the tier and
@@ -1758,7 +1758,7 @@ numbers):
 
 ```
 ### KB-07, run 1
-- Kinetic library commit: 7128e3c (tree 7eaa9c5) or the newer pin Kinetic named      - App: installed 1.8.3, or dev <commit> from <branch>
+- Kinetic library commit: de5542d (tree f6947a8) or the newer pin Kinetic named      - App: installed 1.8.3, or dev <commit> from <branch>
 - Date: YYYY-MM-DD                                    - Tier: A / B / C / D
 - Result: PASS / FAIL / BLOCKED (blocked by: ...)
 - Observations: what happened, numbers measured (units), anything surprising

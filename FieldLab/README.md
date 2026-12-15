@@ -30,6 +30,9 @@ gradlew.bat :TeamCode:installDebug
   - `python tools/kinetic/pin.py --copy-fieldlab` copies it from `QueenBee/` and writes `kinetic.pin`.
   - `python tools/kinetic/pin.py --check` checks it.
   - `FieldLabManifestTest` fails when the copy and the pin differ.
+  - FieldLab sets no `Kinetic.tuning` cap on purpose: every card power goes through `FieldLabGuard.clamp`, so Kinetic's
+    default cap (0.6) applies only to Kinetic's own test OpModes in this APK, which no card uses
+    (`docs/design/KINETIC-PLAN.md` 0.6).
 - `../shared/fieldmath` and `../shared/bench` are compiled in through `main.java.srcDirs`. They provide the file
   format (`CardFormat`, `CsvTable`), the key names (`FieldLabKeys`), the kernels, and the transaction mixes. These
   sources are the same ones the laptop tests and the analyzer use.

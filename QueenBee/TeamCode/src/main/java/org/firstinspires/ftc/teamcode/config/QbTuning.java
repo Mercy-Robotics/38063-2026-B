@@ -2319,4 +2319,37 @@ public final class QbTuning {
         @KineticTunable(label = "Disable hood", description = "Hood held at stow (shots refused). false = normal; true = off.", whileRunning = false)
         public static boolean DISABLE_HOOD = false; // TUNE
     }
+
+    /**
+     * Settings for Kinetic's own test OpModes (Drive Tuning, Mechanism Tuning) and its {@code KineticTestGuard},
+     * applied once by {@code kinetic/KineticSetup} when the event loop is created ({@code Kinetic.tuning};
+     * KINETIC-PLAN.md 0.6). Static final: Kinetic reads them only then, so a live edit would do nothing; change the
+     * value here and reinstall. The Device Tester goes through neither (it does not run in Kinetic's test runner).
+     * Queen Bee's own test programs keep their own clamps ({@code TurretTuningProgram}, {@code ShovelTuningProgram},
+     * and {@code BetaGuard}'s 0.6) and never read these.
+     */
+    public static final class KineticTests {
+        private KineticTests() {
+        }
+
+        /**
+         * {@code Kinetic.tuning.maxPower}: the team's output cap (with no call Kinetic caps at 0.6). In the pin de5542d
+         * it governs only Mechanism Tuning (the mechanism tests and Burst's feeder) and {@code KineticTestGuard}: the
+         * Drive Tuning procedures do not read it yet. 1.0 adds no ceiling, so the flywheel tests reach match shot
+         * speeds (0.6 holds the flywheel near the 120 in shot range, SHOT-PHYSICS.md 22), and Drive Tuning's top-speed
+         * and coast runs stay at full output once Kinetic wires the drive procedures to the cap. Lower outputs come
+         * from each test's own cap, which can only be lower: Kinetic's per-test default (0.4) and the {@code powerCap}
+         * set per mechanism in the app (the lift, which runs into hard stops with no limit switch). The turret and the
+         * shovel have no Kinetic test. [TUNE]
+         */
+        public static final double MAX_POWER = 1.0; // TUNE (applied when the event loop is created; reinstall to change)
+        /**
+         * {@code Kinetic.tuning.requireHold}: true makes every powered Kinetic test run only while the person holds Run
+         * in the app, and the robot refuses one started any other way, including every start from an app that sends no
+         * run mode. No released Kinetic app sends one (1.8.3 does not; only an app built from Kinetic's item/solo
+         * branch or later does), so true blocks every powered Kinetic test with the installed app. Off until the team
+         * chooses and an app with {@code hello.features.soloRun} ships (KINETIC-PLAN.md 0.6). [TUNE]
+         */
+        public static final boolean REQUIRE_HOLD = false; // TUNE (applied when the event loop is created; reinstall to change)
+    }
 }

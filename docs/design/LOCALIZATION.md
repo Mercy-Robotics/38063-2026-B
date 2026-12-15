@@ -46,7 +46,7 @@ and, where they are silent, against the pinned source itself (read only: `Kineti
 `KineticTunable.java`, `KineticInput.java`, `KineticVision.java`, and `auto/KineticFrames.java` at 7128e3c). **No
 [VERIFY against INTEGRATION.md], [VERIFY against ROADMAP.md], or [VERIFY against BETA-TESTS.md] mark is left**; a
 fact only a hub can settle carries [MEASURE] with its KB card. The library is copied with `INTEGRATION.md` 2.4
-(PIN=7128e3c) and checked by its tree hash (2.4 step 5 and 2.5), never by VERSION (every pre-release says 1.8.3); the
+(PIN=de5542d since 2026-12-14, 7128e3c before) and checked by its tree hash (2.4 step 5 and 2.5), never by VERSION (every pre-release says 1.8.3); the
 app's Code & Deploy "Install/Update Kinetic" is never used on this repo (2.2).
 
 **One-person testing.** Kinetic is redesigning every test and tuning page for one person (`SOLO-TESTING-SPEC.md`).
