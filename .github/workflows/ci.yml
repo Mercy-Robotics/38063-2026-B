@@ -5,14 +5,16 @@
 #                 generated config does not match data/ (run python tools/qbdata/emit.py and commit the result), a Python
 #                 tool test failed, or the Kinetic copy no longer matches QueenBee/kinetic.pin (never edit com/kinetic).
 #   - build-test: a compile error or a failing unit test. Download the "test-reports" artifact and open
-#                 QueenBee/TeamCode/build/reports/tests/testDebugUnitTest/index.html to see which test and why.
+#                 QueenBee/TeamCode/build/reports/tests/testDebugUnitTest/index.html (or the FieldLab one) to see which
+#                 test and why.
 # Fix it with a new commit. Never fix a red X by deleting or skipping a test.
 #
 # Run the same checks before you push: sh tools/precheck
 #
-# The M1 simulator runs inside build-test (SimSquareTest, ReplayParityTest, TxBudgetTest are unit tests). Later
-# milestones add here: a desktop sim-smoke job, the FieldLab build (M2), and a separate nightly.yml (slow tests and
-# Monte Carlo runs). No secrets are used and nothing is deployed.
+# The M1 simulator runs inside build-test (SimSquareTest, ReplayParityTest, TxBudgetTest are unit tests). M2 adds the
+# FieldLab build (FieldLab/, a separate Gradle root for the StarterBot hub app) and the tools/fieldlab tests. Later
+# milestones add a desktop sim-smoke job and a separate nightly.yml (slow tests and Monte Carlo runs). No secrets are
+# used and nothing is deployed.
 name: CI
 
 on:
@@ -47,6 +49,13 @@ jobs:
         run: python -m unittest discover -s tools/qbdata -p "test_*.py"
       - name: Guard tests
         run: python -m unittest discover -s tools/guards -p "test_*.py"
+      - name: FieldLab analysis tool tests (once tools/fieldlab exists)
+        run: |
+          if [ -d tools/fieldlab ]; then
+            python -m unittest discover -s tools/fieldlab -p "test_*.py"
+          else
+            echo "tools/fieldlab does not exist yet: skipped"
+          fi
       - name: Generated config matches data/ (run python tools/qbdata/emit.py if this fails)
         run: python tools/qbdata/emit.py --check
       - name: Kinetic copy matches the pin
@@ -66,13 +75,18 @@ jobs:
       # The hosted image ships an Android SDK [VERIFY on the first run]. If the build cannot find platform 34, add
       # android-actions/setup-android@v3 here.
       - uses: gradle/actions/setup-gradle@v4
-      - name: Make the Gradle wrapper runnable
-        run: chmod +x QueenBee/gradlew
+      - name: Make the Gradle wrappers runnable
+        run: chmod +x QueenBee/gradlew FieldLab/gradlew
       - name: Build Queen Bee and run every unit test (timing budgets use the CI margin)
         working-directory: QueenBee
         run: ./gradlew --no-daemon :TeamCode:assembleDebug :TeamCode:testDebugUnitTest -Pqb.timing=ci
+      - name: Build FieldLab (the StarterBot hub test app) and run its unit tests
+        working-directory: FieldLab
+        run: ./gradlew --no-daemon :TeamCode:assembleDebug :TeamCode:testDebugUnitTest
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
           name: test-reports
-          path: QueenBee/TeamCode/build/reports/tests/**
+          path: |
+            QueenBee/TeamCode/build/reports/tests/**
+            FieldLab/TeamCode/build/reports/tests/**
