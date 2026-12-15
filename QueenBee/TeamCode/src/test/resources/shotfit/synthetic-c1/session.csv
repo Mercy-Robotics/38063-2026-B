@@ -1,0 +1,10 @@
+key,value
+date,2026-12-20
+stage,C2
+launcher,QueenBee
+fps,240
+resolution,1920x1080
+camera_distance_m,6.5
+temp_c,20
+elevation_m,0
+notes,synthetic session for ShotFitTest (made-up values; not a real measurement)

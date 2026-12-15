@@ -7,6 +7,8 @@ import org.firstinspires.ftc.teamcode.core.LoopTimer;
 import org.firstinspires.ftc.teamcode.core.PortedFrom;
 import org.firstinspires.ftc.teamcode.core.TxCounter;
 import org.firstinspires.ftc.teamcode.io.Inputs;
+import org.firstinspires.ftc.teamcode.shot.FireReasons;
+import org.firstinspires.ftc.teamcode.shot.ShotSolution;
 
 /**
  * Step 15 (ARCHITECTURE.md 5.1, 6.1): rotating slices, one IO inputs group per loop through
@@ -14,7 +16,8 @@ import org.firstinspires.ftc.teamcode.io.Inputs;
  * not check competition mode itself: every {@code Kinetic.inputs} call is already a no-op there (Kinetic's own check),
  * so the match path allocates nothing from it. It never calls {@code Kinetic.loop()} ({@code Robot} does, once, last).
  * Replaces the skeleton's {@code SnapshotPublisher}; the subsystem and game topics come back with their classes (M3 to
- * M6).
+ * M6). M4 adds the shot step's two records every loop ({@link #publishShot}); the 3D arc topic needs an array put and
+ * is an M8 handoff (G24).
  */
 @PortedFrom("skeleton:logic/telemetry/SnapshotPublisher.java")
 public final class Publisher {
@@ -33,6 +36,15 @@ public final class Publisher {
         kinetic.inputs(Topics.inputsGroup(g), in.group(g));
         loop.fill(ctx, timer, tx);
         kinetic.inputs(Topics.LOOP, loop);
+    }
+
+    /**
+     * The shot step's solution and fire-gate record ({@code Shot/Solution}, {@code Shot/Fire}): the same objects
+     * {@code RobotState} holds, published as Kinetic inputs groups (a no-op in competition mode, Kinetic's own check).
+     */
+    public void publishShot(ShotSolution solution, FireReasons fire) {
+        kinetic.inputs(Topics.SHOT_SOLUTION, solution);
+        kinetic.inputs(Topics.SHOT_FIRE, fire);
     }
 
     /** The group the next {@link #publish} sends. */

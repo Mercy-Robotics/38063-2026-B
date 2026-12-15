@@ -1,0 +1,158 @@
+package org.firstinspires.ftc.teamcode.superstructure;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+import org.junit.Test;
+
+/**
+ * GateCrank (M5-PLAN.md 1.1 SUPER row; ARCHITECTURE.md 6.4): one open-loop turn per feed, S2 re-phases, a 1.5x
+ * timeout (longer while the phase is unknown), recovery = finish slowly, then reverse and retry once, then GATE_FAULT.
+ */
+public class GateCrankTest {
+    private static final double DT = 0.01;
+
+    /** Runs until {@code tEnd}; an S2 edge at {@code edgeAt} (NaN = none). Returns the time reached. */
+    private static double run(GateCrank g, double t0, double tEnd, double edgeAt, boolean staged) {
+        double t = t0;
+        while (t < tEnd - 1e-9) {
+            t += DT;
+            boolean edge = !Double.isNaN(edgeAt) && Math.abs(t - edgeAt) < DT / 2.0;
+            g.update(t, DT, edge, staged);
+        }
+        return t;
+    }
+
+    @Test
+    public void aNormalFeedIsOneTurnAndTheEdgeSetsThePhase() {
+        GateCrank g = new GateCrank();
+        g.rephase();
+        assertTrue(g.closed());
+        assertTrue(g.feed(0.0, false));
+        assertEquals(GateCrank.Event.FEED_STARTED, g.event());
+        assertFalse("one feed at a time", g.feed(0.0, false));
+        double turnS = 1.0 / g.rateTurnsPerS;
+        run(g, 0.0, turnS * g.releasePhase, turnS * g.releasePhase, false);
+        assertEquals(g.feedPower, g.power(), 0.0);
+        run(g, turnS * g.releasePhase, turnS + 0.05, Double.NaN, false);
+        assertTrue(g.closed());
+        assertEquals(1, g.turns());
+        assertTrue(g.takeTurnDone());
+        assertFalse(g.takeTurnDone());
+        assertFalse(g.suspect());
+        assertEquals(0.0, g.power(), 0.0);
+    }
+
+    @Test
+    public void theFirstFeedAfterARestartUsesTheLongerTimeout() {
+        GateCrank g = new GateCrank();
+        assertFalse(g.phaseKnown());
+        g.feed(0.0, false);
+        assertEquals(g.nominalPollenS * g.firstTimeoutFactor, g.timeoutS(), 1e-9);
+        run(g, 0.0, 0.1, 0.1, false);
+        assertTrue("the first S2 edge sets the phase", g.phaseKnown());
+        run(g, 0.1, 1.0, Double.NaN, false);
+        g.feed(1.0, true);
+        assertEquals(g.nominalNectarS * g.timeoutFactor, g.timeoutS(), 1e-9);
+    }
+
+    @Test
+    public void noEdgeFinishesSlowlyAndAClearGateEndsTheTurnAsSuspect() {
+        GateCrank g = new GateCrank();
+        g.rephase();
+        g.feed(0.0, false);
+        double t = run(g, 0.0, g.timeoutS(), Double.NaN, false);
+        assertEquals(GateCrank.State.FINISH_SLOW, g.state());
+        assertTrue(g.suspect());
+        assertEquals(g.slowPower, g.power(), 0.0);
+        run(g, t, t + 5.0, Double.NaN, false);
+        assertTrue(g.closed());
+        assertTrue("the suspect mark stays for the shot", g.suspect());
+    }
+
+    @Test
+    public void aStuckBallReversesAndRetriesOnceThenFaults() {
+        GateCrank g = new GateCrank();
+        g.rephase();
+        g.feed(0.0, false);
+        boolean sawReverse = false;
+        boolean sawRetry = false;
+        double t = 0.0;
+        while (t < 20.0 && !g.faulted()) {
+            t += DT;
+            g.update(t, DT, false, true);
+            if (g.state() == GateCrank.State.REVERSE) {
+                sawReverse = true;
+                assertEquals(g.reversePower, g.indexerOverride(), 0.0);
+                assertEquals(0.0, g.power(), 0.0);
+            }
+            sawRetry |= g.state() == GateCrank.State.RETRY;
+        }
+        assertTrue(sawReverse);
+        assertTrue(sawRetry);
+        assertTrue("GATE_FAULT after the one retry", g.faulted());
+        assertEquals(GateCrank.Event.GATE_FAULT, g.event());
+        assertFalse("no feeding until re-phased", g.feed(t, false));
+        g.halt();
+        assertTrue("halt keeps the fault", g.faulted());
+        g.rephase();
+        assertTrue(g.feed(t, false));
+    }
+
+    @Test
+    public void theRetrysEdgeCompletesTheTurn() {
+        GateCrank g = new GateCrank();
+        g.rephase();
+        g.feed(0.0, false);
+        double t = 0.0;
+        while (g.state() != GateCrank.State.RETRY && t < 10.0) {
+            t += DT;
+            g.update(t, DT, false, true);
+        }
+        assertEquals(GateCrank.State.RETRY, g.state());
+        t += DT;
+        g.update(t, DT, true, true);
+        assertEquals(GateCrank.Event.RELEASED, g.event());
+        run(g, t, t + 2.0, Double.NaN, false);
+        assertTrue(g.closed());
+        assertFalse(g.faulted());
+    }
+
+    @Test
+    public void everyStateEndsInBoundedTime() {
+        GateCrank g = new GateCrank();
+        g.feed(0.0, true);
+        double t = 0.0;
+        while (!g.closed() && !g.faulted()) {
+            t += DT;
+            g.update(t, DT, false, true);
+            assertTrue("a wait that never ends", t < 10.0);
+        }
+    }
+
+    @Test
+    public void aBadDtNeverMovesThePhase() {
+        GateCrank g = new GateCrank();
+        g.rephase();
+        g.feed(0.0, false);
+        g.update(0.01, Double.NaN, false, false);
+        g.update(0.02, -1.0, false, false);
+        assertEquals(0.0, g.phase(), 0.0);
+        g.update(0.03, 100.0, false, false);
+        assertTrue("the phase estimate never runs away", g.phase() <= 1.0);
+    }
+
+    @Test
+    public void forgetPhaseAndHalt() {
+        GateCrank g = new GateCrank();
+        g.rephase();
+        g.forgetPhase();
+        assertFalse(g.phaseKnown());
+        g.feed(0.0, false);
+        g.halt();
+        assertTrue(g.closed());
+        assertEquals(0.0, g.power(), 0.0);
+        assertTrue(Double.isNaN(g.indexerOverride()));
+    }
+}

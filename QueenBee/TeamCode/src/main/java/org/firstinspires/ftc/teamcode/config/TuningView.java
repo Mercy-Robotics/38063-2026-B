@@ -15,4 +15,17 @@ public interface TuningView {
 
     /** The step-3 value of a {@code double} slot. */
     double getDouble(int slot);
+
+    /**
+     * The step-3 value of an {@code int} slot. {@link TuningShadow} keeps {@code int} and {@code boolean} slots as their raw
+     * value in the {@code double}'s bits, so they decode here (M3 CORE handoff). Allocation-free.
+     */
+    default int getInt(int slot) {
+        return (int) Double.doubleToRawLongBits(getDouble(slot));
+    }
+
+    /** The step-3 value of a {@code boolean} slot (raw bits 1 or 0, as {@link #getInt}). Allocation-free. */
+    default boolean getBoolean(int slot) {
+        return Double.doubleToRawLongBits(getDouble(slot)) != 0L;
+    }
 }

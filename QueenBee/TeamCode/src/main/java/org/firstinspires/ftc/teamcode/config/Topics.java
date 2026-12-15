@@ -33,6 +33,10 @@ public final class Topics {
     public static final String MIX = "Indexer/Mix";
     public static final String SUSPECT = "Indexer/Suspect";
     public static final String SHOTS = "Shooter/Shots";
+    /** The shot step's answer each loop ({@code ShotSolution}'s scalars; M4, SHOT-PHYSICS.md 19). */
+    public static final String SHOT_SOLUTION = "Shot/Solution";
+    /** The fire gate's record each loop ({@code FireReasons}: blocking set, first reason, confidence terms; M4). */
+    public static final String SHOT_FIRE = "Shot/Fire";
 
     // ---- subsystem states ----
     public static final String MODE = "Robot/Mode";

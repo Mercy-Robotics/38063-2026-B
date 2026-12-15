@@ -6,10 +6,13 @@ import org.firstinspires.ftc.teamcode.io.WallSensorInputs;
 import org.firstinspires.ftc.teamcode.io.WallSensorOutputs;
 
 /**
- * The four wall sensors against the perimeter (TEST-PLAN.md 6.3 wall-ray row): the left (CH analog 3), right and rear
- * (EH analog 1 and 3) goBILDA lasers come free in the bulk data, in volts; the front REV 2m is read the robot's
- * non-blocking way, a status poll in its paced slot and a range read only when a new measurement is ready and at most
- * once per measurement period (ARCHITECTURE.md 5.5), in mm.
+ * The four wall sensors (TEST-PLAN.md 6.3 wall-ray row): the left (CH analog 3), right and rear (EH analog 1 and 3)
+ * goBILDA lasers come free in the bulk data, in volts; the front REV 2m is read the robot's non-blocking way, a status
+ * poll in its paced slot and a range read only when a new measurement is ready and at most once per measurement period
+ * (ARCHITECTURE.md 5.5), in mm. The ranges come from {@link WallRays}: 25 deg cones of 9 rays in 3 rows against the
+ * perimeter and, when a scenario sets them, the {@link FieldBlockers} (balls, robots, the HIVE, FLOWERs) and a
+ * clear-panel read-through (M3-PLAN.md 6). Which samples were blocked or read through is truth, kept in
+ * {@code WallRays}; the robot sees only the reading.
  */
 public final class WallSensorIOSim implements WallSensorIO {
     private final SimBus bus;

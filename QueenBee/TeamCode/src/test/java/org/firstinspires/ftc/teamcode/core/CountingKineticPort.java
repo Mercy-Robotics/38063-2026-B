@@ -1,5 +1,8 @@
 package org.firstinspires.ftc.teamcode.core;
 
+import com.kinetic.KineticMechanismControl;
+import com.kinetic.KineticPoseEstimator;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -13,12 +16,17 @@ public final class CountingKineticPort implements KineticPort {
     public int afterOpMode;
     public int loops;
     public int poses;
+    /** {@link #estimator} calls (EstimatorPublishTest: only from step 15). */
+    public int estimators;
+    public KineticPoseEstimator lastEstimator;
     public boolean competition;
     public Clock clock;
     public Object follower;
     public String lastPoseTopic;
     public String lastPoseFrame;
     public RuntimeException throwOnLoop;
+    /** {@link #mechanismControl} calls (made once at construction, never per loop). */
+    public int mechanismControls;
 
     @Override
     public void setupOnce() {
@@ -76,8 +84,23 @@ public final class CountingKineticPort implements KineticPort {
     }
 
     @Override
+    public void estimator(KineticPoseEstimator est) {
+        estimators++;
+        lastEstimator = est;
+        calls.add("estimator");
+    }
+
+    @Override
     public void pedroAdapter(Object f) {
         follower = f;
         calls.add("pedroAdapter");
+    }
+
+    /** A plain controller (the same control math as the live one, not registered with Kinetic). */
+    @Override
+    public KineticMechanismControl mechanismControl(String name, KineticMechanismControl.Type type) {
+        mechanismControls++;
+        calls.add("mechanismControl " + name);
+        return new KineticMechanismControl(name, type);
     }
 }

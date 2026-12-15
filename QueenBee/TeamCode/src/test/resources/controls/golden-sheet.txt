@@ -1,0 +1,128 @@
+QB TeleOp | AUTO_SCORE | 1 dpad_left press init RED
+QB TeleOp | AUTO_SCORE | 1 dpad_right press init BLUE
+QB TeleOp | AUTO_SCORE | 1 right_trigger press init Start pose
+QB TeleOp | AUTO_SCORE | 1 y hold init AUTO_SCORE
+QB TeleOp | AUTO_SCORE | 1 x hold init AIM_ASSIST
+QB TeleOp | AUTO_SCORE | 1 left_bumper hold init MANUAL
+QB TeleOp | AUTO_SCORE | 1 dpad_up press init Balls +1
+QB TeleOp | AUTO_SCORE | 1 dpad_down press init Balls -1
+QB TeleOp | AUTO_SCORE | 1 right_stick_button hold init Zero confirm
+QB TeleOp | AUTO_SCORE | 1 left_stick axis Drive
+QB TeleOp | AUTO_SCORE | 1 right_stick_x axis Turn
+QB TeleOp | AUTO_SCORE | 1 right_trigger hold Score spot
+QB TeleOp | AUTO_SCORE | 1 left_trigger hold FLOWER pull
+QB TeleOp | AUTO_SCORE | 1 left_bumper hold Slow drive
+QB TeleOp | AUTO_SCORE | 1 right_bumper hold Collect
+QB TeleOp | AUTO_SCORE | 1 dpad_up hold Hand shot
+QB TeleOp | AUTO_SCORE | 2 dpad_up hold Hand shot
+QB TeleOp | AUTO_SCORE | 1 dpad_down hold Park
+QB TeleOp | AUTO_SCORE | 1 dpad_left hold Hold fire
+QB TeleOp | AUTO_SCORE | 1 right_stick_button hold To MANUAL
+QB TeleOp | AUTO_SCORE | 1 y hold Indexer back
+QB TeleOp | AUTO_SCORE | 1 b hold Wheel back
+QB TeleOp | AUTO_SCORE | 2 b hold Wheel back
+QB TeleOp | AUTO_SCORE | 1 a hold Roller back
+QB TeleOp | AUTO_SCORE | 1 x hold Gentle rev
+QB TeleOp | AUTO_SCORE | 1 start press Field/robot
+QB TeleOp | AUTO_SCORE | 1 back hold Set heading
+QB TeleOp | AUTO_SCORE | 2 back hold Cancel park
+QB TeleOp | AUTO_SCORE | 2 left_bumper press Pick prev
+QB TeleOp | AUTO_SCORE | 2 right_bumper press Pick next
+QB TeleOp | AIM_ASSIST | 1 dpad_left press init RED
+QB TeleOp | AIM_ASSIST | 1 dpad_right press init BLUE
+QB TeleOp | AIM_ASSIST | 1 right_trigger press init Start pose
+QB TeleOp | AIM_ASSIST | 1 y hold init AUTO_SCORE
+QB TeleOp | AIM_ASSIST | 1 x hold init AIM_ASSIST
+QB TeleOp | AIM_ASSIST | 1 left_bumper hold init MANUAL
+QB TeleOp | AIM_ASSIST | 1 dpad_up press init Balls +1
+QB TeleOp | AIM_ASSIST | 1 dpad_down press init Balls -1
+QB TeleOp | AIM_ASSIST | 1 right_stick_button hold init Zero confirm
+QB TeleOp | AIM_ASSIST | 1 left_stick axis Drive
+QB TeleOp | AIM_ASSIST | 1 right_stick_x axis Turn
+QB TeleOp | AIM_ASSIST | 1 right_trigger hold Fire
+QB TeleOp | AIM_ASSIST | 1 left_trigger hold FLOWER pull
+QB TeleOp | AIM_ASSIST | 1 left_bumper hold Slow drive
+QB TeleOp | AIM_ASSIST | 1 right_bumper hold Collect
+QB TeleOp | AIM_ASSIST | 1 dpad_up hold Hand shot
+QB TeleOp | AIM_ASSIST | 2 dpad_up hold Hand shot
+QB TeleOp | AIM_ASSIST | 1 dpad_down hold Park
+QB TeleOp | AIM_ASSIST | 1 dpad_left hold Hold fire
+QB TeleOp | AIM_ASSIST | 1 right_stick_button hold To MANUAL
+QB TeleOp | AIM_ASSIST | 1 y hold Indexer back
+QB TeleOp | AIM_ASSIST | 1 b hold Wheel back
+QB TeleOp | AIM_ASSIST | 2 b hold Wheel back
+QB TeleOp | AIM_ASSIST | 1 a hold Roller back
+QB TeleOp | AIM_ASSIST | 1 x hold Gentle rev
+QB TeleOp | AIM_ASSIST | 1 start press Field/robot
+QB TeleOp | AIM_ASSIST | 1 back hold Set heading
+QB TeleOp | AIM_ASSIST | 2 back hold Cancel park
+QB TeleOp | AIM_ASSIST | 2 left_bumper press Pick prev
+QB TeleOp | AIM_ASSIST | 2 right_bumper press Pick next
+QB TeleOp | MANUAL | 1 dpad_left press init RED
+QB TeleOp | MANUAL | 1 dpad_right press init BLUE
+QB TeleOp | MANUAL | 1 right_trigger press init Start pose
+QB TeleOp | MANUAL | 1 y hold init AUTO_SCORE
+QB TeleOp | MANUAL | 1 x hold init AIM_ASSIST
+QB TeleOp | MANUAL | 1 left_bumper hold init MANUAL
+QB TeleOp | MANUAL | 1 dpad_up press init Balls +1
+QB TeleOp | MANUAL | 1 dpad_down press init Balls -1
+QB TeleOp | MANUAL | 1 right_stick_button hold init Zero confirm
+QB TeleOp | MANUAL | 1 left_stick axis Drive
+QB TeleOp | MANUAL | 1 right_stick_x axis Turn
+QB TeleOp | MANUAL | 1 right_trigger hold Fire preset
+QB TeleOp | MANUAL | 1 left_trigger hold Shovel
+QB TeleOp | MANUAL | 1 left_bumper hold Slow drive
+QB TeleOp | MANUAL | 1 right_bumper hold Collect
+QB TeleOp | MANUAL | 1 dpad_up press Preset far
+QB TeleOp | MANUAL | 2 dpad_up press Preset far
+QB TeleOp | MANUAL | 1 dpad_down press Preset near
+QB TeleOp | MANUAL | 2 dpad_down press Preset near
+QB TeleOp | MANUAL | 1 dpad_left press Preset 39in
+QB TeleOp | MANUAL | 2 dpad_left press Preset 39in
+QB TeleOp | MANUAL | 1 dpad_right hold Lift up
+QB TeleOp | MANUAL | 1 right_stick_button hold Back to mode
+QB TeleOp | MANUAL | 1 y hold Indexer back
+QB TeleOp | MANUAL | 1 b hold Wheel back
+QB TeleOp | MANUAL | 2 b hold Wheel back
+QB TeleOp | MANUAL | 1 a hold Roller back
+QB TeleOp | MANUAL | 1 x hold Gentle rev
+QB TeleOp | MANUAL | 1 start press Field/robot
+QB TeleOp | MANUAL | 1 back hold Set heading
+QB TeleOp | MANUAL | 2 back hold Cancel park
+QB Manual TeleOp | MANUAL | 1 dpad_left press init RED
+QB Manual TeleOp | MANUAL | 1 dpad_right press init BLUE
+QB Manual TeleOp | MANUAL | 1 right_trigger press init Start pose
+QB Manual TeleOp | MANUAL | 1 dpad_up press init Balls +1
+QB Manual TeleOp | MANUAL | 1 dpad_down press init Balls -1
+QB Manual TeleOp | MANUAL | 1 right_stick_button hold init Zero confirm
+QB Manual TeleOp | MANUAL | 1 left_stick axis Drive
+QB Manual TeleOp | MANUAL | 1 right_stick_x axis Turn
+QB Manual TeleOp | MANUAL | 1 right_trigger hold Fire preset
+QB Manual TeleOp | MANUAL | 1 left_trigger hold Shovel
+QB Manual TeleOp | MANUAL | 1 left_bumper hold Slow drive
+QB Manual TeleOp | MANUAL | 1 right_bumper hold Collect
+QB Manual TeleOp | MANUAL | 1 dpad_up press Preset far
+QB Manual TeleOp | MANUAL | 2 dpad_up press Preset far
+QB Manual TeleOp | MANUAL | 1 dpad_down press Preset near
+QB Manual TeleOp | MANUAL | 2 dpad_down press Preset near
+QB Manual TeleOp | MANUAL | 1 dpad_left press Preset 39in
+QB Manual TeleOp | MANUAL | 2 dpad_left press Preset 39in
+QB Manual TeleOp | MANUAL | 1 dpad_right hold Lift up
+QB Manual TeleOp | MANUAL | 1 y hold Indexer back
+QB Manual TeleOp | MANUAL | 1 b hold Wheel back
+QB Manual TeleOp | MANUAL | 2 b hold Wheel back
+QB Manual TeleOp | MANUAL | 1 a hold Roller back
+QB Manual TeleOp | MANUAL | 1 x hold Gentle rev
+QB Manual TeleOp | MANUAL | 1 start press Field/robot
+QB Manual TeleOp | MANUAL | 1 back hold Set heading
+QB Manual TeleOp | MANUAL | 2 back hold Cancel park
+QB Auto | - | 1 left_bumper press init Set prev
+QB Auto | - | 1 right_bumper press init Set next
+QB Auto | - | 1 dpad_up press init Route prev
+QB Auto | - | 1 dpad_down press init Route next
+QB Auto | - | 1 dpad_left press init RED
+QB Auto | - | 1 dpad_right press init BLUE
+QB Auto | - | 1 y press init Options
+QB Auto | - | 1 right_stick_button hold init Zero confirm
+QB Auto | - | 1 x hold init Route check
+QB Auto | - | 1 left_stick_button hold init Override

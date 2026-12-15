@@ -1,0 +1,325 @@
+package org.firstinspires.ftc.teamcode.localization;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
+import org.firstinspires.ftc.teamcode.game.Alliance;
+import org.firstinspires.ftc.teamcode.game.TagMap;
+import org.firstinspires.ftc.teamcode.io.MatchInputs;
+import org.junit.Test;
+
+/**
+ * LOCALIZATION.md 8.6 to 8.10 (M3-PLAN.md G18: one class for both gate lists): every tag reason alone, the order when
+ * two hold at once, STALE from a capture time after the read, TURNING_TOO_FAST from a spike inside the window,
+ * HEADING_JUMP at the AUTO and TeleOp limits, the {@code EST_} reasons, INIT refinement, and the first lock.
+ */
+public class TagUpdateGatesTest {
+    private static final double DEG = Math.PI / 180.0;
+
+    /** A seeded rig at the viewing pose with both HIVEs confirmed and the histories full: the next frame is accepted. */
+    private static LocFixtures.Rig ready() {
+        return ready(new LocFixtures.View());
+    }
+
+    private static LocFixtures.Rig ready(LocFixtures.View view) {
+        LocFixtures.Rig rig = new LocFixtures.Rig(view);
+        rig.at(LocFixtures.VIEW[0], LocFixtures.VIEW[1], LocFixtures.VIEW[2]).seedAtTruth().hivesConfirmed();
+        return rig.warm(5);
+    }
+
+    private interface Change {
+        void apply(LocFixtures.Rig rig);
+    }
+
+    /** Renders a frame, applies {@code c} to the rig's inputs, steps once, and returns the frame's reason. */
+    private static RejectReason after(LocFixtures.Rig rig, Change c) {
+        rig.frame();
+        c.apply(rig);
+        rig.step(0.02);
+        return rig.loc.tagOut().reason;
+    }
+
+    private static RejectReason one(Change c) {
+        return after(ready(), c);
+    }
+
+    @Test
+    public void aCleanFrameIsAcceptedInFullMode() {
+        LocFixtures.Rig rig = ready();
+        assertEquals(RejectReason.NONE, after(rig, r -> { }));
+        TagUpdate.Out out = rig.loc.tagOut();
+        assertTrue(out.sent);
+        assertTrue(out.accepted);
+        assertEquals(TagSolver.Mode.FULL, out.mode);
+        assertEquals(1, out.solves);
+        assertEquals(3, out.iterations);
+    }
+
+    @Test
+    public void frameGatesEachAlone() {
+        assertEquals(RejectReason.TAGS_DISABLED,
+                after(ready(new LocFixtures.View().setBool("TAGS_ENABLED", false)), r -> { }));
+        assertEquals(RejectReason.LL_DISCONNECTED, one(r -> r.ll.connected = false));
+        assertEquals(RejectReason.WRONG_PIPELINE, one(r -> r.ll.pipeline = 3));
+        assertEquals(RejectReason.NO_TAGS, one(r -> r.ll.tagCount = 0));
+        LocFixtures.Rig dup = ready();
+        after(dup, r -> { });
+        dup.step(0.02); // the same frame key again
+        assertEquals(RejectReason.DUPLICATE, dup.loc.tagOut().reason);
+        assertEquals(RejectReason.CAMERA_POSE_UNKNOWN, one(r -> r.f.turretZeroValid = false));
+        assertEquals(RejectReason.ROBOT_TILTED, one(r -> r.sig.tiltState = TiltState.TILT_UNKNOWN));
+        assertEquals(RejectReason.ROBOT_TILTED, one(r -> {
+            r.sig.tiltState = TiltState.TILTED;
+            r.sig.tiltRad = 5 * DEG;
+        }));
+        assertEquals(RejectReason.UNKNOWN_TAG, one(r -> {
+            for (int i = 0; i < r.ll.tagCount; i++) {
+                r.ll.tagId[i] = 12;
+            }
+        }));
+    }
+
+    @Test
+    public void staleWhenOldAndWhenCapturedAfterTheRead() {
+        LocFixtures.Rig old = ready();
+        old.captureLatencyMs = 120.0; // over LL_MAX_AGE_MS
+        assertEquals(RejectReason.STALE, after(old, r -> { }));
+        LocFixtures.Rig future = ready();
+        future.captureLatencyMs = -40.0; // a capture time after the read: a clock fault
+        future.targetingLatencyMs = 0.0;
+        assertEquals(RejectReason.STALE, after(future, r -> { }));
+    }
+
+    @Test
+    public void hiveGates() {
+        LocFixtures.Rig unknown = new LocFixtures.Rig();
+        unknown.at(LocFixtures.VIEW[0], LocFixtures.VIEW[1], LocFixtures.VIEW[2]).seedAtTruth().warm(5);
+        assertEquals(RejectReason.HIVE_STATE_UNKNOWN, after(unknown, r -> { }));
+        LocFixtures.Rig tip = ready();
+        tip.hiveAudUpRed = !tip.hiveAudUpRed; // the HIVEs tipped since they were confirmed
+        tip.hiveAudUpBlue = !tip.hiveAudUpBlue;
+        assertEquals(RejectReason.TAG_ON_MOVING_CELL, after(tip, r -> { }));
+        LocFixtures.Rig opp = ready(new LocFixtures.View().setBool("USE_OPPONENT_HIVE_TAGS", false));
+        opp.match.alliance = Alliance.RED;
+        RejectReason r = after(opp, x -> { });
+        int blue = 0;
+        for (int i = 0; i < opp.ll.tagCount; i++) {
+            if (TagMap.hiveOf(opp.ll.tagId[i]) == TagMap.HIVE_BLUE) {
+                blue++;
+            }
+        }
+        assertTrue(blue > 0);
+        assertTrue("red tags still used: " + r, r == RejectReason.NONE || blue == opp.ll.tagCount);
+        assertEquals(0, opp.loc.tagOut().tagMask & blueMask());
+    }
+
+    private static int blueMask() {
+        int m = 0;
+        for (int id = TagMap.ID_MIN; id < TagMap.ID_MIN + TagMap.COUNT; id++) {
+            if (TagMap.hiveOf(id) == TagMap.HIVE_BLUE) {
+                m |= TagMap.bit(id);
+            }
+        }
+        return m;
+    }
+
+    @Test
+    public void notGoalTagIsADropNotARefusal() {
+        LocFixtures.Rig rig = ready(new LocFixtures.View().setBool("PREFER_GOAL_TAGS", true));
+        rig.frame();
+        int hive = TagMap.hiveOf(rig.ll.tagId[0]);
+        int cell = TagMap.cellOf(rig.ll.tagId[0]);
+        rig.loc.setGoalCell(hive, cell);
+        rig.step(0.02);
+        TagUpdate.Out out = rig.loc.tagOut();
+        assertEquals(RejectReason.NONE, out.reason);
+        for (int id = TagMap.ID_MIN; id < TagMap.ID_MIN + TagMap.COUNT; id++) {
+            if ((out.tagMask & TagMap.bit(id)) != 0) {
+                assertEquals(hive, TagMap.hiveOf(id));
+                assertEquals(cell, TagMap.cellOf(id));
+            }
+        }
+        assertTrue(rig.loc.tagUpdate().notGoalDrops() > 0);
+    }
+
+    @Test
+    public void rateGates() {
+        // a 4 deg heading spike in the loop before the read: 200 deg/s inside [t_cap - exposure, t_read]
+        LocFixtures.Rig spin = ready();
+        spin.h += 4 * DEG;
+        assertEquals(RejectReason.TURNING_TOO_FAST, after(spin, r -> { }));
+        // the same turret spike with the robot turning back: the camera holds still, the turret does not
+        LocFixtures.Rig tur = ready();
+        tur.turretRad += 4 * DEG;
+        tur.h -= 4 * DEG;
+        tur.step(0.02);
+        assertEquals(RejectReason.TURRET_MOVING_TOO_FAST, after(tur, r -> { }));
+        // a slow turret reversal inside the backlash hold
+        LocFixtures.Rig rev = ready();
+        for (int i = 0; i < 3; i++) {
+            rev.turretRad += 0.5 * DEG;
+            rev.h -= 0.5 * DEG;
+            rev.step(0.02);
+        }
+        rev.turretRad -= 0.5 * DEG;
+        rev.h += 0.5 * DEG;
+        rev.step(0.02);
+        assertEquals(RejectReason.TURRET_MOVING_TOO_FAST, after(rev, r -> { }));
+        // 1.5 m/s along the field
+        LocFixtures.Rig fast = ready();
+        for (int i = 0; i < 4; i++) {
+            fast.y -= 0.03;
+            fast.step(0.02);
+        }
+        fast.y -= 0.03;
+        assertEquals(RejectReason.MOVING_TOO_FAST, after(fast, r -> { }));
+    }
+
+    @Test
+    public void solveGates() {
+        assertEquals(RejectReason.TOO_FAR, after(ready(new LocFixtures.View().set("MAX_TAG_RANGE_M", 0.5)), r -> { }));
+        LocFixtures.Rig noisy = ready();
+        noisy.camera.noiseRad = 2 * DEG;
+        assertEquals(RejectReason.RESIDUAL_TOO_BIG, after(noisy, r -> { }));
+        LocFixtures.Rig pitched = ready();
+        pitched.camera.pitchError = 2 * DEG; // the solve's dphi is over 3 sigma of the pitch prior
+        assertEquals(RejectReason.PITCH_SOLVE_OFF, after(pitched, r -> { }));
+        LocFixtures.Rig out = new LocFixtures.Rig();
+        out.at(FieldConfig.FIELD_SIZE_M + 0.15, LocFixtures.VIEW[1], LocFixtures.VIEW[2]).seedAtTruth()
+                .hivesConfirmed().warm(5);
+        assertEquals(RejectReason.OUT_OF_BOUNDS, after(out, r -> { }));
+    }
+
+    @Test
+    public void aCenterInsideTheHiveFrameIsOutOfBounds() {
+        TagUpdate t = new TagUpdate(new TagUpdate.Params(), CameraChain.fromConfig());
+        double mid = FieldConfig.FIELD_SIZE_M / 2.0;
+        assertTrue("under the HIVE frame (9.6)", t.outOfBounds(mid, mid, 0.0));
+        assertTrue(t.outOfBounds(mid + FieldConfig.HIVE_FRAME_WIDTH_M / 2.0 - 0.01, mid, 0.0));
+        assertFalse("beside the frame", t.outOfBounds(mid + FieldConfig.HIVE_FRAME_WIDTH_M / 2.0 + 0.30, mid, 0.0));
+        assertFalse("in front of the frame", t.outOfBounds(mid, mid - FieldConfig.HIVE_FRAME_DEPTH_M / 2.0 - 0.30, 0.0));
+    }
+
+    @Test
+    public void headingJumpAtTheAutoAndTeleopLimits() {
+        LocFixtures.View on = new LocFixtures.View().setBool("HEADING_JUMP_ENABLED", true);
+        LocFixtures.Rig tele = ready(on);
+        tele.odoErrH = 5 * DEG; // the odometry heading is 5 deg off: under the 10 deg TeleOp limit
+        tele.warm(10); // the step leaves the rate window
+        assertEquals(RejectReason.NONE, after(tele, r -> { }));
+        assertFalse(tele.loc.tagOut().demoted);
+
+        LocFixtures.Rig auto = ready(new LocFixtures.View().setBool("HEADING_JUMP_ENABLED", true));
+        auto.match.opModeKind = MatchInputs.Kind.AUTO;
+        auto.odoErrH = 5 * DEG; // over the 4 deg AUTO limit: demoted to XY, heading held
+        auto.warm(10);
+        assertEquals(RejectReason.HEADING_JUMP, after(auto, r -> { }));
+        TagUpdate.Out o = auto.loc.tagOut();
+        assertTrue(o.demoted);
+        assertTrue(o.sent);
+        assertEquals(10.0, o.sHRad, 0.0);
+
+        LocFixtures.Rig tele11 = ready(new LocFixtures.View().setBool("HEADING_JUMP_ENABLED", true));
+        tele11.odoErrH = 11 * DEG;
+        tele11.warm(10);
+        assertEquals(RejectReason.HEADING_JUMP, after(tele11, r -> { }));
+
+        LocFixtures.Rig off = ready(); // off by default until the first floor drive
+        off.match.opModeKind = MatchInputs.Kind.AUTO;
+        off.odoErrH = 5 * DEG;
+        off.warm(10);
+        assertEquals(RejectReason.NONE, after(off, r -> { }));
+    }
+
+    @Test
+    public void d2GateAndEstimatorReasons() {
+        LocFixtures.Rig d2 = ready(new LocFixtures.View().setBool("TAG_D2_GATE_ENABLED", true));
+        d2.x += 0.10;
+        d2.ox0 += 0.10;
+        assertEquals(RejectReason.TAG_INCONSISTENT, after(d2, r -> { }));
+        // the estimator's own jump gate (maxJumpIn, here 2 in): a 0.1 m (3.9 in) disagreement is EST_JUMP
+        LocFixtures.Rig jump = ready(new LocFixtures.View().set("EST_MAX_JUMP_IN", 2.0));
+        jump.x += 0.10;
+        jump.ox0 += 0.10;
+        assertEquals(RejectReason.EST_JUMP, after(jump, r -> { }));
+        assertTrue(jump.loc.tagOut().sent);
+        assertFalse(jump.loc.tagOut().accepted);
+    }
+
+    @Test
+    public void theOrderWhenTwoHold() {
+        assertEquals(RejectReason.LL_DISCONNECTED, one(r -> {
+            r.ll.connected = false;
+            r.ll.pipeline = 3;
+        }));
+        assertEquals(RejectReason.WRONG_PIPELINE, one(r -> {
+            r.ll.pipeline = 3;
+            r.ll.tagCount = 0;
+        }));
+        LocFixtures.Rig staleAndUnknown = ready();
+        staleAndUnknown.captureLatencyMs = 120.0;
+        assertEquals(RejectReason.STALE, after(staleAndUnknown, r -> r.f.turretZeroValid = false));
+        assertEquals(RejectReason.CAMERA_POSE_UNKNOWN, one(r -> {
+            r.f.turretZeroValid = false;
+            r.sig.tiltState = TiltState.TILT_UNKNOWN;
+        }));
+        assertEquals(RejectReason.ROBOT_TILTED, one(r -> {
+            r.sig.tiltState = TiltState.TILT_UNKNOWN;
+            for (int i = 0; i < r.ll.tagCount; i++) {
+                r.ll.tagId[i] = 12;
+            }
+        }));
+        LocFixtures.Rig spinFar = ready(new LocFixtures.View().set("MAX_TAG_RANGE_M", 0.5));
+        spinFar.h += 4 * DEG;
+        assertEquals(RejectReason.TURNING_TOO_FAST, after(spinFar, r -> { }));
+        LocFixtures.Rig farNoisy = ready(new LocFixtures.View().set("MAX_TAG_RANGE_M", 0.5));
+        farNoisy.camera.noiseRad = 2 * DEG;
+        assertEquals(RejectReason.TOO_FAR, after(farNoisy, r -> { }));
+        LocFixtures.Rig noisyPitched = ready();
+        noisyPitched.camera.noiseRad = 2 * DEG;
+        noisyPitched.camera.pitchError = 2 * DEG;
+        assertEquals(RejectReason.RESIDUAL_TOO_BIG, after(noisyPitched, r -> { }));
+    }
+
+    @Test
+    public void initRefinementSendsTheMeanOnce() {
+        LocFixtures.Rig rig = new LocFixtures.Rig();
+        rig.match.phase = MatchInputs.Phase.INIT;
+        rig.at(LocFixtures.VIEW[0], LocFixtures.VIEW[1], LocFixtures.VIEW[2]);
+        rig.seed.set(PoseSeed.Kind.START, rig.x + 0.04, rig.y - 0.03, rig.h, 0.003, 0.025, 1.5 * DEG, 0.0,
+                rig.ctx.nowNs); // the start pose is 50 mm off the truth: within the 100 mm refinement window
+        rig.loc.seed(rig.seed);
+        rig.hivesConfirmed().warm(5);
+        int sent = 0;
+        boolean refined = false;
+        for (int i = 0; i < 8; i++) {
+            after(rig, r -> { });
+            sent += rig.loc.tagOut().sent ? 1 : 0;
+            refined |= rig.loc.tagOut().initRefined;
+        }
+        assertTrue(refined);
+        assertEquals(1, sent);
+        assertEquals(rig.x, rig.pose.xM, 0.02);
+        assertEquals(rig.y, rig.pose.yM, 0.02);
+    }
+
+    @Test
+    public void firstLockFromLost() {
+        LocFixtures.Rig rig = new LocFixtures.Rig();
+        rig.at(LocFixtures.VIEW[0], LocFixtures.VIEW[1], LocFixtures.VIEW[2]).hivesConfirmed().warm(5); // never seeded
+        assertFalse(rig.loc.rangeLayer().seeded());
+        boolean locked = false;
+        for (int i = 0; i < 5 && !locked; i++) {
+            after(rig, r -> { });
+            locked = rig.loc.tagOut().firstLock;
+        }
+        assertTrue(locked);
+        assertTrue(rig.loc.rangeLayer().seeded());
+        rig.step(0.02);
+        assertEquals(rig.x, rig.pose.xM, 0.03);
+        assertEquals(rig.y, rig.pose.yM, 0.03);
+        assertEquals(0.0, LocFixtures.wrap(rig.pose.headingRad - rig.h), 1.0 * DEG);
+    }
+}

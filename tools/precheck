@@ -26,6 +26,10 @@ step "public-repo guard" "$PY" tools/guards/check_public.py
 step "commit authors (report only)" "$PY" tools/guards/check_authors.py --report
 step "config generator tests" "$PY" -m unittest discover -s tools/qbdata -p "test_*.py"
 step "guard tests" "$PY" -m unittest discover -s tools/guards -p "test_*.py"
+# tools/fieldlab arrives with the FieldLab analysis tools (Python 3.12 fails a discover that finds no tests).
+if [ -d tools/fieldlab ]; then
+    step "FieldLab analysis tool tests" "$PY" -m unittest discover -s tools/fieldlab -p "test_*.py"
+fi
 step "generated config matches data/" "$PY" tools/qbdata/emit.py --check
 step "Kinetic copy matches the pin" "$PY" tools/kinetic/pin.py --check
 
@@ -35,6 +39,7 @@ if [ -z "$JAVA_HOME" ]; then
   - unit tests (JAVA_HOME not set)"
 else
     step "APK build and unit tests" sh -c 'cd QueenBee && sh ./gradlew --offline :TeamCode:assembleDebug :TeamCode:testDebugUnitTest -Pqb.timing=ci'
+    step "FieldLab build and unit tests" sh -c 'cd FieldLab && sh ./gradlew --offline :TeamCode:assembleDebug :TeamCode:testDebugUnitTest'
 fi
 
 if [ -n "$failed" ]; then

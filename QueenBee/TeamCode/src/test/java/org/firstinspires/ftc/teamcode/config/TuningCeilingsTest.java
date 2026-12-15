@@ -75,7 +75,7 @@ public class TuningCeilingsTest {
 
     @Test
     public void effectiveAccelCapStaysUnderTheCeilingsForEveryAllowedTune() throws ReflectiveOperationException {
-        // AccelLimiter's power step is cap x g x dt / FULL_POWER_SPEED_MPS, so the real acceleration is
+        // AccelCaps' power step is cap x g x dt / FULL_POWER_SPEED_MPS, so the real acceleration is
         // cap x (real full-power speed / FULL_POWER_SPEED_MPS). The real speed never passes the motor free speed.
         double freeMps = QbConfig.Drive.MOTOR_FREE_RAD_PER_S * QbConfig.Drive.MOTOR_TO_WHEEL_RATIO
                 * QbConfig.Drive.WHEEL_DIAMETER_M / 2.0;
@@ -149,21 +149,6 @@ public class TuningCeilingsTest {
         }
         for (String name : new String[] {"GATE_CLOSED_POS", "GATE_OPEN_POS"}) {
             assertInside(QbTuning.Indexer.class, name, QbTuning.Indexer.GATE_MIN_POS, QbTuning.Indexer.GATE_MAX_POS);
-        }
-    }
-
-    @Test
-    public void shotTablesStayUnderTheFreeSpeedAndInsideTheHoodSoftLimits() throws ReflectiveOperationException {
-        // The skeleton's table rpm is flywheel MOTOR rpm (encoder ticks/s = rpm x 28 / 60); the tables retire in M4.
-        double free = QbConfig.Shooter.MOTOR_FREE_RPM;
-        for (String name : new String[] {"SHOT_TABLE", "SHOT_TABLE_RAISED", "SHOT_TABLE_NECTAR", "SHOT_TABLE_NECTAR_RAISED"}) {
-            KineticTunable t = tunable(QbTuning.Shooter.class, name);
-            assertTrue(name + " max " + t.max() + " is above the motor free speed " + free, t.max() <= free + EPS);
-            for (double[] row : (double[][]) QbTuning.Shooter.class.getField(name).get(null)) {
-                assertTrue(name + " rpm " + row[2], row[2] > 0 && row[2] <= free);
-                assertTrue(name + " hood " + row[1] + " leaves the soft limits",
-                        row[1] >= QbTuning.Hood.SOFT_MIN_DEG && row[1] <= QbTuning.Hood.SOFT_MAX_DEG);
-            }
         }
     }
 

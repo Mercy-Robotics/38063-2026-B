@@ -31,7 +31,7 @@ final class SourceScan {
 
     /** One Java source file of the team code (never the pinned {@code com/kinetic} copy). */
     static final class JavaFile {
-        /** Path under {@code org/firstinspires/ftc/teamcode/}, with '/', for example {@code shot/AimSolver.java}. */
+        /** Path under {@code org/firstinspires/ftc/teamcode/}, with '/', for example {@code shot/FireGate.java}. */
         final String rel;
         /** Package path under the root package, for example {@code shot} or {@code config/generated}; "" for the root. */
         final String pkg;

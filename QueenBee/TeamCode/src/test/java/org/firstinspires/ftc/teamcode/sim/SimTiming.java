@@ -17,8 +17,13 @@ import java.util.SplittableRandom;
  * <ul>
  * <li>{@link Mode#IDEAL}: every call is free and the period is a fixed 20 ms (logic tests that must not depend on
  * timing).</li>
- * <li>{@link Mode#CHARGED}: the {@link IoCostTable} cost of each call with log-normal jitter (sigma 0.2), compute with
- * +/-20% uniform jitter, and a 10 to 30 ms spike on 0.3% of loops [est] (garbage collection, system pauses).</li>
+ * <li>{@link Mode#CHARGED}: the {@link IoCostTable} cost of each call, compute with +/-20% uniform jitter, a spike
+ * process (garbage collection, system pauses), and the SDK's loop floor T. A kind with no FieldLab cost (M2: every
+ * kind while {@code data/fieldlab.json} is empty) costs its ARCHITECTURE.md 5.7 middle-case median with log-normal
+ * jitter (sigma 0.2), drawn with exactly M1's random-number use, so the estimate path repeats M1 bit for bit. A kind
+ * with FieldLab costs (FL-01) picks one of its fine kinds by the {@link IoCostTable} mixture and draws that fine kind's
+ * cost from its measured {@code Distribution}. The spike process and T are FL-02's when measured, else a 10 to 30 ms
+ * spike on 0.3% of loops and T = 0 [est].</li>
  * </ul>
  * Both are seeded or fixed, so a seed repeats bit for bit ({@code TimingModesTest}).
  */
@@ -46,11 +51,43 @@ public final class SimTiming {
     private long loops;
     private long spikes;
     private long computeNsThisLoop;
+    /** Compute per loop, ms (the table's, or an override for the FL-02 mix check). */
+    private double computeMs;
+    /** The loop floor T, ns (FL-02's when measured, else {@link #FLOOR_NS}). */
+    private final long floorNs;
+    /** A fixed per-loop overhead added to every loop's end, ns (0 except in {@code LoopPeriodSampler}). */
+    private long overheadNs;
 
     public SimTiming(Mode mode, IoCostTable costs, long seed) {
         this.mode = mode;
         this.costs = costs;
         this.noise = new SimNoise(new SplittableRandom(seed ^ 0x5DEECE66DL));
+        this.computeMs = costs.computeMs();
+        this.floorNs = costs.floorMeasured() ? (long) (costs.floorMs() * 1e6) : FLOOR_NS;
+    }
+
+    /**
+     * Overrides the main-thread compute per loop, ms ({@code LoopPeriodSampler} charges FL-02's synthetic mix with
+     * compute 0: that loop does no robot work). Call before the first loop.
+     */
+    public SimTiming computeMs(double ms) {
+        computeMs = ms;
+        return this;
+    }
+
+    /**
+     * Adds a fixed per-loop overhead, ms, to every loop's end (no random draw, so a run without it repeats bit for
+     * bit). {@code LoopPeriodSampler} charges FL-02's own loop body this way: the hub's QUIET periods hold it on top of
+     * the mix's ops, so it is additive, not a floor (M2 review M1). Call before the first loop.
+     */
+    public SimTiming overheadMs(double ms) {
+        overheadNs = (long) (ms * 1e6);
+        return this;
+    }
+
+    /** The loop floor T in use, ns. */
+    public long floorNs() {
+        return floorNs;
     }
 
     /** Starts a loop at {@code startNs} (the time the robot's clock returns this loop). */
@@ -65,7 +102,20 @@ public final class SimTiming {
     public long charge(TxKind kind) {
         long at = cursorNs;
         if (mode == Mode.CHARGED) {
-            cursorNs += jittered(costs.costMs(kind));
+            cursorNs += costNs(kind);
+        }
+        return at;
+    }
+
+    /**
+     * The time of one transaction of a fine kind ({@link IoCostTable#FINE_KEYS} index, the {@code txCostsMs} keys), and
+     * moves the cursor on by its cost: the measured draw when FieldLab measured it, else its middle-case median with
+     * log-normal jitter. {@code LoopPeriodSampler} charges FL-02's mixes this way.
+     */
+    public long chargeCost(int fineKind) {
+        long at = cursorNs;
+        if (mode == Mode.CHARGED) {
+            cursorNs += fineCostNs(fineKind);
         }
         return at;
     }
@@ -87,7 +137,7 @@ public final class SimTiming {
         inWritePhase = true;
         if (mode == Mode.CHARGED) {
             double f = 1.0 + noise.uniform(-COMPUTE_JITTER, COMPUTE_JITTER);
-            computeNsThisLoop = (long) (costs.computeMs() * f * 1e6);
+            computeNsThisLoop = (long) (computeMs * f * 1e6);
             cursorNs += computeNsThisLoop;
         } else {
             computeNsThisLoop = 0L;
@@ -105,12 +155,17 @@ public final class SimTiming {
         if (mode == Mode.IDEAL) {
             return loopStartNs + IDEAL_PERIOD_NS;
         }
-        long end = cursorNs;
-        if (noise.chance(SPIKE_RATE)) {
+        long end = cursorNs + overheadNs;
+        if (costs.spikesMeasured()) {
+            if (noise.chance(costs.spikeRate())) {
+                end += (long) (costs.spikeSizeMs(noise.uniform()) * 1e6);
+                spikes++;
+            }
+        } else if (noise.chance(SPIKE_RATE)) {
             end += (long) (noise.uniform(SPIKE_MIN_MS, SPIKE_MAX_MS) * 1e6);
             spikes++;
         }
-        return Math.max(loopStartNs + FLOOR_NS, end);
+        return Math.max(loopStartNs + floorNs, end);
     }
 
     /** Loops begun. */
@@ -126,6 +181,23 @@ public final class SimTiming {
     /** The words the run summary uses for the cost source. */
     public String costWords() {
         return mode == Mode.IDEAL ? "ideal (no costs)" : costs.source;
+    }
+
+    /** One transaction's cost, ns. An unmeasured kind takes M1's single log-normal draw (G12: same random use). */
+    private long costNs(TxKind kind) {
+        if (!costs.kindMeasured(kind)) {
+            return jittered(costs.costMs(kind));
+        }
+        int n = costs.mixSize(kind);
+        int fine = n == 1 ? costs.mixFine(kind, 0) : costs.pickFine(kind, noise.uniform());
+        return fineCostNs(fine);
+    }
+
+    private long fineCostNs(int fine) {
+        if (costs.fineMeasured(fine)) {
+            return (long) (costs.fineSampleMs(fine, noise.uniform()) * 1e6);
+        }
+        return jittered(costs.fineMiddleMs(fine));
     }
 
     private long jittered(double medianMs) {

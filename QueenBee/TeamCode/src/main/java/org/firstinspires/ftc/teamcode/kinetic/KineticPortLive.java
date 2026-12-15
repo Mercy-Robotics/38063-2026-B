@@ -1,6 +1,8 @@
 package org.firstinspires.ftc.teamcode.kinetic;
 
 import com.kinetic.Kinetic;
+import com.kinetic.KineticMechanismControl;
+import com.kinetic.KineticPoseEstimator;
 import com.kinetic.adapt.KineticAdapters;
 
 import org.firstinspires.ftc.teamcode.core.Clock;
@@ -16,6 +18,19 @@ public final class KineticPortLive implements KineticPort {
     /** Pedro's pose topic and path topic for the adapter (KINETIC-PLAN.md 12: {@code Field/Robot} stays the fused pose). */
     static final String PEDRO_POSE = "Pedro";
     static final String PEDRO_PATH = "Path";
+
+    /** False: the OpMode shell calls {@code Kinetic.loop()} itself as its last statement, so step 16 does not. */
+    private final boolean robotLoops;
+
+    /** {@code Robot}'s step 16 calls {@code Kinetic.loop()} (tests, tools). */
+    public KineticPortLive() {
+        this(true);
+    }
+
+    /** {@code robotLoops} false: a match OpMode shell calls {@code Kinetic.loop()} last in its own {@code loop()}. */
+    public KineticPortLive(boolean robotLoops) {
+        this.robotLoops = robotLoops;
+    }
 
     @Override
     public void setupOnce() {
@@ -34,6 +49,9 @@ public final class KineticPortLive implements KineticPort {
 
     @Override
     public void loop() {
+        if (!robotLoops) {
+            return;
+        }
         try {
             Kinetic.loop();
         } catch (Throwable ignored) {
@@ -75,6 +93,37 @@ public final class KineticPortLive implements KineticPort {
         } catch (Throwable t) {
             return false;
         }
+    }
+
+    @Override
+    public void estimator(KineticPoseEstimator est) {
+        if (est == null) {
+            return;
+        }
+        try {
+            if (!Kinetic.isCompetitionMode()) {
+                est.send(); // R704: nothing is published in competition mode (send() also checks, as a backstop)
+            }
+        } catch (Throwable ignored) {
+            // Kinetic is optional
+        }
+    }
+
+    /**
+     * {@code Kinetic.mechanismControl}: cached per name, so the app's mechanism and tuning pages find the controller
+     * (KINETIC-PLAN.md 11.1). If Kinetic fails, a plain controller (the same control math, not registered).
+     */
+    @Override
+    public KineticMechanismControl mechanismControl(String name, KineticMechanismControl.Type type) {
+        try {
+            KineticMechanismControl c = Kinetic.mechanismControl(name, type);
+            if (c != null) {
+                return c;
+            }
+        } catch (Throwable ignored) {
+            // Kinetic is optional
+        }
+        return new KineticMechanismControl(name, type);
     }
 
     @Override

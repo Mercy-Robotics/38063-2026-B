@@ -41,27 +41,8 @@ public class TunableReadsTest {
         // Skeleton classes Robot does not run in M1: each reads RobotState.tuning when it is wired (M4 to M6).
         ALLOWED.put("auto/routes/RouteCatalog.java", "not run by Robot yet (M6)");
         ALLOWED.put("core/SoftLimits.java", "not run by Robot yet (M5)");
-        ALLOWED.put("drive/AccelLimiter.java", "not run by Robot yet (M5)");
         ALLOWED.put("drive/GoToPose.java", "not run by Robot yet (M6)");
-        ALLOWED.put("localization/ContactAnchors.java", "not run by Robot yet (M3)");
-        ALLOWED.put("localization/LimelightGeometry.java", "not run by Robot yet (M3)");
-        ALLOWED.put("localization/LimelightTracker.java", "not run by Robot yet (M3)");
-        ALLOWED.put("localization/PoseHistory.java", "not run by Robot yet (M3)");
-        ALLOWED.put("localization/WallRanging.java", "not run by Robot yet (M3)");
-        ALLOWED.put("shot/FireControl.java", "not run by Robot yet (M4)");
-        ALLOWED.put("shot/ShotSelector.java", "not run by Robot yet (M4)");
-        ALLOWED.put("subsystems/ColorClassifier.java", "not run by Robot yet (M5)");
-        ALLOWED.put("subsystems/LedPattern.java", "not run by Robot yet (M5)");
-        ALLOWED.put("subsystems/TurretController.java", "not run by Robot yet (M5)");
         ALLOWED.put("subsystems/TurretWrap.java", "not run by Robot yet (M5)");
-        ALLOWED.put("superstructure/BallCounter.java", "not run by Robot yet (M5)");
-        ALLOWED.put("superstructure/IndexerLogic.java", "not run by Robot yet (M5)");
-        ALLOWED.put("superstructure/IntakeLogic.java", "not run by Robot yet (M5)");
-        ALLOWED.put("superstructure/LiftLogic.java", "not run by Robot yet (M5)");
-        ALLOWED.put("superstructure/PassMeter.java", "not run by Robot yet (M5)");
-        ALLOWED.put("superstructure/PurgeCheck.java", "not run by Robot yet (M5)");
-        ALLOWED.put("superstructure/TurretHoming.java", "not run by Robot yet (M5)");
-        ALLOWED.put("superstructure/TurretStallWatch.java", "not run by Robot yet (M5)");
     }
 
     static final Pattern QUALIFIED = Pattern.compile("\\bQbTuning\\s*\\.\\s*([A-Z]\\w*)\\s*\\.\\s*([A-Z_][A-Z0-9_]*)\\b");

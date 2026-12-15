@@ -8,8 +8,10 @@ import static org.junit.Assert.fail;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -56,7 +58,32 @@ public class ArchitectureTest {
      * (each entry must be free of SDK and Android types); the facade {@code com.kinetic.Kinetic} is never pure.
      */
     static final Set<String> PURE_KINETIC = new LinkedHashSet<>(Arrays.asList(
-            "com.kinetic.KineticTunable", "com.kinetic.KineticInput", "com.kinetic.KineticRoles"));
+            "com.kinetic.KineticTunable", "com.kinetic.KineticInput", "com.kinetic.KineticRoles",
+            // LOCALIZATION.md 16 (M3 G3): pure com.kinetic math with no clock and no hub calls; its send() runs only
+            // through core/KineticPort.estimator from step 15.
+            "com.kinetic.KineticPoseEstimator"));
+
+    /**
+     * File-scoped {@code com.kinetic} seams in a pure package (M5-PLAN.md G22): {@code core/KineticPort} names
+     * {@code KineticMechanismControl} as its factory's return type, so subsystems get their controller through the port
+     * (live: Kinetic's registry; tests and sim: a plain one). No other pure file may name it: its {@code update} without a
+     * time step reads Kinetic's auto clock, so pure loop code reaches it only through the {@code subsystems} seam.
+     */
+    static final Map<String, Set<String>> PURE_FILE_KINETIC = Collections.singletonMap(
+            "core/KineticPort.java", Collections.singleton("com.kinetic.KineticMechanismControl"));
+
+    /**
+     * Root-package classes a pure package may import (M5-PLAN.md 3.3, G7): {@code RobotState}, the per-loop shared state
+     * the step sources ({@code RequestSource}, {@code SuperStep}) read and fill. {@link #robotStateIsPure} keeps it pure,
+     * so purity still holds transitively.
+     */
+    static final Set<String> PURE_ROOT_IMPORTS = Collections.singleton(SourceScan.ROOT_PACKAGE + ".RobotState");
+
+    /**
+     * Names the SI rule would read as a unit but are not one (M5-PLAN.md 5.1): each a state name, with its reason.
+     * {@code SWEEP_IN} is the shovel v2 state that swings the bail back in (not inches).
+     */
+    static final Set<String> SI_NAME_EXCEPTIONS = Collections.singleton("SWEEP_IN");
 
     /** Main files that may import Pedro (M1-PLAN.md 3.7): the drive bridge and the two hardware shims. */
     static final Set<String> PEDRO_MAIN_FILES = new LinkedHashSet<>(Arrays.asList(
@@ -129,12 +156,38 @@ public class ArchitectureTest {
     static final Pattern NON_SI_NAME = Pattern.compile(
             "\\b[a-z][A-Za-z0-9]*(In|Deg)(PerSec|PerS)?\\b|\\b[A-Z][A-Z0-9_]*_(IN|DEG)(_PER_SEC)?\\b");
 
+    /**
+     * The FieldLab bench kernels and mixes (M2-PLAN.md 1.1): test and FieldLab code only; no team main-code class uses
+     * them (they are in the APK for {@code QbHubBenchmark}, M9, which revisits this rule).
+     */
+    static final String SHARED_BENCH = "org.firstinspires.ftc.shared.bench";
+    /**
+     * The laptop analyzer and the {@code fieldlab.json} writer (M2 review m12): file I/O, allocation, and
+     * {@code System.exit}; test and laptop code only (M3 reads FieldLab values through {@code FieldLabData} in tests).
+     */
+    static final String SHARED_ANALYZE = "org.firstinspires.ftc.shared.fieldmath.analyze";
+    static final String SHARED_WRITER = "org.firstinspires.ftc.shared.fieldmath.FieldLabWriter";
+    static final String[] SHARED_TEST_ONLY = {SHARED_BENCH, SHARED_ANALYZE, SHARED_WRITER};
+
     private static final Pattern PORTED_FROM_SKELETON = Pattern.compile("@PortedFrom\\s*\\((value\\s*=\\s*)?\"skeleton:");
     private static final Pattern KINETIC_INPUT = Pattern.compile(
             "\\bKinetic\\s*\\.\\s*(number|toggle|chooser|text|button)\\s*\\("
                     + "|\\bimport\\s+static\\s+com\\s*\\.\\s*kinetic\\s*\\.\\s*Kinetic\\s*\\.\\s*(number|toggle|chooser|text|button|\\*)");
 
     // ---------------------------------------------------------------------------------------------------------- rules
+
+    /**
+     * M3 G3: the pure com.kinetic list is exactly the annotations plus the pose estimator (pure math, no clock, no hub
+     * calls; its send() runs only through core/KineticPort.estimator), and localization stays pure and SI.
+     */
+    @Test
+    public void pureKineticListIsReviewed() {
+        assertEquals(new LinkedHashSet<>(Arrays.asList("com.kinetic.KineticTunable", "com.kinetic.KineticInput",
+                "com.kinetic.KineticRoles", "com.kinetic.KineticPoseEstimator")), PURE_KINETIC);
+        assertTrue(PURE.contains("localization"));
+        assertTrue(PURE.contains("game"));
+        assertTrue(SI_PACKAGES.contains("localization"));
+    }
 
     @Test
     public void knownPackagesOnly() {
@@ -165,7 +218,8 @@ public class ArchitectureTest {
             for (String imp : f.imports()) {
                 if (startsWithAny(imp, PLATFORM_PREFIXES)) {
                     bad.add(f.rel + " (pure) imports " + imp);
-                } else if (imp.startsWith("com.kinetic.") && !PURE_KINETIC.contains(imp)) {
+                } else if (imp.startsWith("com.kinetic.") && !PURE_KINETIC.contains(imp)
+                        && !PURE_FILE_KINETIC.getOrDefault(f.rel, Collections.<String>emptySet()).contains(imp)) {
                     bad.add(f.rel + " (pure) imports " + imp + " (only " + PURE_KINETIC + " allowed)");
                 }
             }
@@ -173,6 +227,47 @@ public class ArchitectureTest {
             bad.addAll(impureTeamImportsIn(f));
         }
         assertNoViolations("pureImports", bad);
+    }
+
+    /**
+     * M5: the root {@code RobotState} that pure packages may import is itself pure: no platform or impure Kinetic import,
+     * no full platform name, and only pure (or pure*) team packages, so a pure package reading it stays pure transitively.
+     */
+    @Test
+    public void robotStateIsPure() {
+        List<String> bad = new ArrayList<>();
+        boolean found = false;
+        for (JavaFile f : SourceScan.teamMainFiles()) {
+            if (!f.rel.equals("RobotState.java")) {
+                continue;
+            }
+            found = true;
+            for (String imp : f.imports()) {
+                if (startsWithAny(imp, PLATFORM_PREFIXES)) {
+                    bad.add(f.rel + " imports " + imp);
+                } else if (imp.startsWith("com.kinetic.") && !PURE_KINETIC.contains(imp)) {
+                    bad.add(f.rel + " imports " + imp + " (only " + PURE_KINETIC + " allowed)");
+                }
+            }
+            bad.addAll(fullyQualifiedPlatformUses(f));
+            bad.addAll(impureTeamImportsIn(f));
+        }
+        assertTrue("RobotState.java not found", found);
+        assertNoViolations("robotStateIsPure", bad);
+    }
+
+    /** The two M5 purity seams stay exactly as reviewed (G7, G22), and no package mark moved. */
+    @Test
+    public void m5PuritySeamsAreReviewed() {
+        assertEquals(Collections.singletonMap("core/KineticPort.java",
+                Collections.singleton("com.kinetic.KineticMechanismControl")), PURE_FILE_KINETIC);
+        assertEquals(Collections.singleton(SourceScan.ROOT_PACKAGE + ".RobotState"), PURE_ROOT_IMPORTS);
+        assertEquals(Collections.singleton("SWEEP_IN"), SI_NAME_EXCEPTIONS);
+        assertTrue(PURE.contains("superstructure"));
+        assertTrue(PURE.contains("teleop"));
+        assertTrue(PURE.contains("check"));
+        assertTrue(PURE.contains("core"));
+        assertTrue(SI_PACKAGES.contains("superstructure"));
     }
 
     @Test
@@ -358,7 +453,31 @@ public class ArchitectureTest {
         assertNoViolations("diagnosticsReaders", bad);
     }
 
+    @Test
+    public void noSharedBenchInTeamMain() {
+        List<String> bad = new ArrayList<>();
+        for (JavaFile f : SourceScan.teamMainFiles()) {
+            bad.addAll(sharedBenchUsesIn(f));
+        }
+        assertNoViolations("noSharedBenchInTeamMain", bad);
+    }
+
     // ------------------------------------------------------------------------------------- the scanners fail on bad code
+
+    @Test
+    public void sharedBenchScannerCatchesImportsAndFullNames() {
+        assertEquals(1, sharedBenchUsesIn(file("opmodes/Bad.java", "import " + SHARED_BENCH + ".TxMix;")).size());
+        assertEquals(1, sharedBenchUsesIn(file("opmodes/Bad.java", "import static " + SHARED_BENCH + ".TxMix.QUIET;"))
+                .size());
+        assertEquals(1, sharedBenchUsesIn(file("check/Bad.java", "Object k = new " + SHARED_BENCH + ".K1Rk4Flight();"))
+                .size());
+        assertEquals(0, sharedBenchUsesIn(file("check/Ok.java", "import org.firstinspires.ftc.shared.fieldmath.Stats;"))
+                .size());
+        assertEquals(0, sharedBenchUsesIn(file("check/Ok.java", "// " + SHARED_BENCH + " in a comment")).size());
+        assertEquals(1, sharedBenchUsesIn(file("opmodes/Bad.java", "import " + SHARED_ANALYZE + ".Fl02Analyzer;"))
+                .size());
+        assertEquals(1, sharedBenchUsesIn(file("check/Bad.java", "import " + SHARED_WRITER + ";")).size());
+    }
 
     @Test
     public void m1ScannersCatchPedroWallClockAndDiagnosticsReads() {
@@ -429,6 +548,9 @@ public class ArchitectureTest {
         assertEquals(1, impureTeamImportsIn(file("game/Bad.java", "import " + root + ".telemetry.Topics;")).size());
         assertEquals(1, impureTeamImportsIn(file("game/Bad.java", "import " + root + ".auto.exec.RouteRunner;")).size());
         assertEquals(0, impureTeamImportsIn(file("shot/Ok.java", "import " + root + ".subsystems.TurretWrap;")).size());
+        assertEquals(0, impureTeamImportsIn(file("superstructure/Ok.java", "import " + root + ".RobotState;")).size());
+        assertEquals("only RobotState from the root package", 1,
+                impureTeamImportsIn(file("superstructure/Bad.java", "import " + root + ".Robot;")).size());
         assertEquals(0, impureTeamImportsIn(file("shot/Ok.java", "import " + root + ".config.QbTuning.Shooter;\n"
                 + "import " + root + ".config.generated.QbConfig;\nimport " + root + ".math.Pose2;")).size());
         assertEquals(1, kineticInputsIn(file("check/Bad.java", "import static com.kinetic.Kinetic.number;")).size());
@@ -446,6 +568,9 @@ public class ArchitectureTest {
         assertEquals(1, nonSiNamesIn(file("shot/Bad.java", "double rangeIn = 3;")).size());
         assertEquals(1, nonSiNamesIn(file("shot/Bad.java", "double turretDeg = 3;")).size());
         assertEquals(1, nonSiNamesIn(file("shot/Bad.java", "static final double MAX_RANGE_IN = 3;")).size());
+        assertEquals("a reviewed state name", 0, nonSiNamesIn(file("superstructure/Ok.java",
+                "enum Shovel { STOW, SWEEP_IN }")).size());
+        assertEquals(1, nonSiNamesIn(file("superstructure/Bad.java", "enum Shovel { STOW, REACH_IN }")).size());
         assertEquals(0, nonSiNamesIn(file("shot/Ok.java", "double rangeM = 3; double turretRad = 1; int index = 0;")).size());
         assertEquals("a skeleton class is exempt until it adapts", 0, nonSiNamesIn(file("shot/Old.java",
                 "@PortedFrom(\"skeleton:logic/shooter/Old.java\")\nclass Old { double rangeIn; }")).size());
@@ -463,6 +588,25 @@ public class ArchitectureTest {
     }
 
     // ------------------------------------------------------------------------------------------------------- helpers
+
+    /** Imports and full-name uses of {@link #SHARED_BENCH} in one team main file. */
+    static List<String> sharedBenchUsesIn(JavaFile f) {
+        List<String> out = new ArrayList<>();
+        String code = f.code.replaceAll("(?m)^\\s*(import|package)\\s[^;]*;", "");
+        for (String banned : SHARED_TEST_ONLY) {
+            for (String imp : f.imports()) {
+                if (imp.equals(banned) || imp.startsWith(banned + ".")) {
+                    out.add(f.rel + " imports " + imp + " (the bench kernels, the analyzer, and the writer are for"
+                            + " FieldLab, the laptop, and tests only)");
+                }
+            }
+            Matcher m = Pattern.compile("\\b" + Pattern.quote(banned) + "\\b").matcher(code);
+            while (m.find()) {
+                out.add(f.at(m.start()) + " names " + banned + " by its full name");
+            }
+        }
+        return out;
+    }
 
     /** Pedro imports outside the seam: main code only in {@link #PEDRO_MAIN_FILES}; test code only in sim and drive. */
     static List<String> pedroImportsIn(JavaFile f, boolean test) {
@@ -546,7 +690,7 @@ public class ArchitectureTest {
                 continue;
             }
             String pkg = teamPackageOf(imp.substring(SourceScan.ROOT_PACKAGE.length() + 1));
-            if (!PURE.contains(pkg) && !PURE_STAR.contains(pkg)) {
+            if (!PURE.contains(pkg) && !PURE_STAR.contains(pkg) && !PURE_ROOT_IMPORTS.contains(imp)) {
                 out.add(f.rel + " (pure) imports " + imp + " from the impure team package '" + pkg + "'");
             }
         }
@@ -597,6 +741,9 @@ public class ArchitectureTest {
         }
         Matcher m = NON_SI_NAME.matcher(f.code);
         while (m.find()) {
+            if (SI_NAME_EXCEPTIONS.contains(m.group())) {
+                continue;
+            }
             out.add(f.at(m.start()) + " uses the non-SI name '" + m.group() + "' (PORT-MAP.md P2: SI inside, unit in the name)");
         }
         return out;

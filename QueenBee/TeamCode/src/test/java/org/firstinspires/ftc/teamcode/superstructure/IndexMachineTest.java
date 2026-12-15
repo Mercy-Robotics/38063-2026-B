@@ -1,0 +1,276 @@
+package org.firstinspires.ftc.teamcode.superstructure;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+import org.firstinspires.ftc.teamcode.game.BallType;
+import org.junit.Before;
+import org.junit.Test;
+
+/**
+ * IndexMachine (M5-PLAN.md 1.1 SUPER row; ARCHITECTURE.md 6.3, 10.2): S2 counts, S1 types (vote at pass end, a second
+ * sample at P1), double passes count 2, a reverse pass takes one back, opponent NECTAR is rejected, 4 held asks the
+ * shovel for GATE, the purge is the only way an unknown count becomes known by itself. Moves the BallCounterTest,
+ * CountSafetyTest, IndexerLogicTest, and IntakeLogicTest cases that still apply.
+ */
+public class IndexMachineTest {
+    private IndexMachine m;
+    private SuperState s;
+    private IndexMachine.In in;
+    private double t;
+    private double ticks;
+
+    @Before
+    public void setUp() {
+        m = new IndexMachine();
+        s = new SuperState();
+        in = new IndexMachine.In();
+        m.reset(s);
+        t = 0.0;
+        ticks = 0.0;
+    }
+
+    private void step() {
+        in.tS = t;
+        in.rollerTicks = ticks;
+        m.update(in, s);
+        in.s1PassStart = false;
+        in.s1PassEnd = false;
+        in.s2Rising = false;
+        in.s2Falling = false;
+        in.freshSample = false;
+        in.countEntry = -1;
+        t += 0.02;
+    }
+
+    private void known(int n) {
+        in.countEntry = n;
+        step();
+    }
+
+    private void pass(BallType vote, double lengthTicks) {
+        in.s1PassStart = true;
+        step();
+        ticks += lengthTicks;
+        in.vote = vote;
+        in.s1PassEnd = true;
+        step();
+    }
+
+    @Test
+    public void theCountEntryMakesTheCountKnown() {
+        assertFalse(s.countKnown);
+        assertEquals(4, s.limitCount());
+        known(2);
+        assertTrue(s.countKnown);
+        assertEquals(2, s.heldCount);
+        assertEquals(BallType.UNKNOWN, s.queue.head());
+    }
+
+    @Test
+    public void s1CountsAtTheStartAndTypesAtTheEnd() {
+        known(0);
+        in.collect = true;
+        in.s1PassStart = true;
+        step();
+        assertTrue(m.ballEntered());
+        assertEquals(1, s.heldCount);
+        assertEquals(SuperState.Index.TYPING, m.state());
+        assertEquals(m.indexerForwardPower * m.typeSpeedFrac, m.indexerPower(), 1e-9);
+        ticks += m.pass.passLenPollenTicks;
+        in.vote = BallType.POLLEN;
+        in.s1PassEnd = true;
+        step();
+        assertEquals(1, s.heldCount);
+        assertEquals(BallType.POLLEN, s.queue.type(0));
+    }
+
+    @Test
+    public void aLongPassAddsOneMore() {
+        known(0);
+        in.collect = true;
+        pass(BallType.POLLEN, 2.0 * m.pass.passLenPollenTicks);
+        assertEquals(2, s.heldCount);
+        assertEquals(BallType.POLLEN, s.queue.type(1));
+    }
+
+    @Test
+    public void aSecondSampleAtP1TypesAnUnknownBall() {
+        known(0);
+        in.collect = true;
+        pass(BallType.UNKNOWN, m.pass.passLenPollenTicks);
+        assertEquals(BallType.UNKNOWN, s.queue.type(0));
+        in.s1Present = true;
+        in.freshSample = true;
+        in.sampleType = BallType.OWN_NECTAR;
+        step();
+        assertEquals(BallType.OWN_NECTAR, s.queue.type(0));
+    }
+
+    @Test
+    public void opponentNectarIsRejectedForTheFullRejectTime() {
+        known(1);
+        in.collect = true;
+        pass(BallType.OPPONENT_NECTAR, m.pass.passLenNectarTicks);
+        assertEquals("the rejected ball is not held", 1, s.heldCount);
+        assertEquals(SuperState.Index.REJECT, m.state());
+        assertEquals(m.rejectReversePower, m.intakePower(), 0.0);
+        double start = t;
+        while (t < start + m.rejectS - 0.05) {
+            step();
+            assertEquals(SuperState.Index.REJECT, m.state());
+        }
+        t = start + m.rejectS + 0.05;
+        step();
+        assertTrue(m.state() != SuperState.Index.REJECT);
+    }
+
+    @Test
+    public void aReversePassTakesTheBallBackOut() {
+        known(2);
+        in.reverseRoller = true;
+        pass(BallType.POLLEN, m.pass.passLenPollenTicks);
+        assertEquals(1, s.heldCount);
+        assertEquals(m.intakeReversePower, m.intakePower(), 0.0);
+        in.reverseRoller = false;
+    }
+
+    @Test
+    public void s2FallingWhileFeedingPopsTheHead() {
+        known(0);
+        in.collect = true;
+        pass(BallType.OWN_NECTAR, m.pass.passLenNectarTicks);
+        pass(BallType.POLLEN, m.pass.passLenPollenTicks);
+        in.feeding = true;
+        in.s2Falling = true;
+        step();
+        assertTrue(m.ballOut());
+        assertEquals(BallType.OWN_NECTAR, m.outType());
+        assertEquals(1, s.heldCount);
+        assertEquals(m.indexerForwardPower, m.indexerPower(), 0.0);
+    }
+
+    @Test
+    public void heldNeverGoesBelowZero() {
+        known(0);
+        in.feeding = true;
+        for (int k = 0; k < 3; k++) {
+            in.s2Falling = true;
+            step();
+        }
+        assertEquals(0, s.heldCount);
+    }
+
+    @Test
+    public void aStagedBallWithAnEmptyCountGoesUpToOneOnly() {
+        known(0);
+        in.s2Rising = true;
+        step();
+        assertTrue(m.missedS1());
+        assertEquals(1, s.heldCount);
+        in.s2Rising = true;
+        step();
+        assertEquals("only an empty count re-anchors", 1, s.heldCount);
+    }
+
+    @Test
+    public void fourHeldAsksForGateAndStopsTheIntake() {
+        known(4);
+        in.collect = true;
+        in.s2Blocked = true;
+        step();
+        assertTrue(m.askGate());
+        assertEquals(0.0, m.intakePower(), 0.0);
+        assertEquals(SuperState.Index.HOLDING, m.state());
+    }
+
+    @Test
+    public void theCountCapLowersTheLimit() {
+        known(3);
+        in.collect = true;
+        in.s2Blocked = true;
+        in.countCap = 3;
+        step();
+        assertTrue(m.askGate());
+        assertEquals(0.0, m.intakePower(), 0.0);
+        in.s1PassStart = true;
+        step();
+        assertEquals("no fourth ball counted at a cap of 3", 3, s.heldCount);
+    }
+
+    @Test
+    public void stagingRunsTheIndexerUntilS2OrTheTimeout() {
+        known(1);
+        step();
+        assertEquals(SuperState.Index.STAGING, m.state());
+        assertEquals(m.indexerForwardPower, m.indexerPower(), 0.0);
+        t += m.stageTimeoutS;
+        step();
+        assertTrue(m.stageTimedOut());
+        assertEquals(0.0, m.indexerPower(), 0.0);
+        in.s2Blocked = true;
+        step();
+        assertEquals(SuperState.Index.HOLDING, m.state());
+        assertTrue(s.ballStaged);
+    }
+
+    @Test
+    public void aQuietPurgeMakesAnUnknownCountZero() {
+        in.collect = true;
+        step();
+        assertTrue(m.purging());
+        assertEquals(SuperState.Index.COLLECTING, m.state());
+        t += m.purgeS;
+        step();
+        assertTrue(s.countKnown);
+        assertEquals(0, s.heldCount);
+    }
+
+    @Test
+    public void aDirtyPurgeKeepsTheCountUnknown() {
+        in.collect = true;
+        step();
+        in.s2Blocked = true;
+        step();
+        in.s2Blocked = false;
+        t += m.purgeS;
+        step();
+        assertFalse(s.countKnown);
+        assertEquals(4, s.limitCount());
+    }
+
+    @Test
+    public void overCurrentInsideTheSkipWindowIsInrushNotABall() {
+        in.collect = true;
+        step();
+        in.overCurrent = true;
+        step();
+        in.overCurrent = false;
+        t += m.purgeS;
+        step();
+        assertTrue(s.countKnown);
+    }
+
+    @Test
+    public void aDeviceNotOkGetsNoPower() {
+        known(0);
+        in.collect = true;
+        in.intakeOk = false;
+        step();
+        assertEquals(0.0, m.intakePower(), 0.0);
+        in.intakeOk = true;
+        in.indexerOk = false;
+        step();
+        assertEquals(0.0, m.indexerPower(), 0.0);
+    }
+
+    @Test
+    public void jamClearingTakesTheState() {
+        known(2);
+        in.jamClearing = true;
+        step();
+        assertEquals(SuperState.Index.JAM_CLEAR, m.state());
+        assertEquals(SuperState.Index.JAM_CLEAR, s.index);
+    }
+}

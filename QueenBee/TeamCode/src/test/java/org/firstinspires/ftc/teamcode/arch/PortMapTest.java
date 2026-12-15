@@ -40,6 +40,17 @@ public class PortMapTest {
                 "its rules 15 and 21 moved into the tools/qbdata/emit.py rule check (M0-PLAN.md 3.2 and 4.6)");
     }
 
+    /**
+     * Skeleton classes with fate ADAPT that M5 merged into another adapted class (whose own {@code @PortedFrom} names a
+     * different row, and the annotation is not repeatable): the row's path to the class it lives in now.
+     */
+    static final Map<String, String> MERGED_IN_M5 = new LinkedHashMap<>();
+
+    static {
+        MERGED_IN_M5.put("logic/indexer/PurgeCheck", "superstructure.IndexMachine");
+        MERGED_IN_M5.put("logic/turret/TurretStallWatch", "superstructure.TurretZero");
+    }
+
     private static final Pattern PORTED_FROM = Pattern.compile("@PortedFrom\\s*\\(");
     private static final Pattern TICKED = Pattern.compile("`([^`]+)`");
 
@@ -92,9 +103,20 @@ public class PortMapTest {
         List<String> bad = new ArrayList<>();
         for (Row row : rows.values()) {
             boolean kept = row.fate.equals("AS IS") || row.fate.equals("ADAPT");
-            if (kept && !annotated.contains(row.path) && !DELETED_IN_M0.containsKey(row.path)) {
+            if (kept && !annotated.contains(row.path) && !DELETED_IN_M0.containsKey(row.path)
+                    && !MERGED_IN_M5.containsKey(row.path)) {
                 bad.add("PORT-MAP.md line " + row.line + ": " + row.path + " (" + row.fate
                         + ") has no class with @PortedFrom(\"skeleton:" + row.path + ".java\")");
+            }
+        }
+        for (Map.Entry<String, String> m : MERGED_IN_M5.entrySet()) {
+            try {
+                Class.forName(SourceScan.ROOT_PACKAGE + "." + m.getValue());
+            } catch (ClassNotFoundException e) {
+                bad.add(m.getKey() + " is listed as merged into " + m.getValue() + ", which does not exist");
+            }
+            if (annotated.contains(m.getKey())) {
+                bad.add(m.getKey() + " is listed as merged in M5 but a class still says it was ported from it");
             }
         }
         for (String path : DELETED_IN_M0.keySet()) {

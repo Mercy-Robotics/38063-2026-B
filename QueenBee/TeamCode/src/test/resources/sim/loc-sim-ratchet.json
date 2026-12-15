@@ -1,0 +1,11 @@
+{
+  "reason": "M3 review (rules M2, spec 5): the 18.2 bands and the 12.3 APPLY gate are not met in the uncalibrated sim, so they print; this ratchet asserts that nothing gets worse. Measured after the M3 review fixes, PR seed set: LocSimTest fresh-fix p95 46.0 mm, match p95 80.9 mm, heading p95 2.47 deg, NEES mean 21.4, accepted-but-bad tag frames 13.2%; FusionTruthScoreTest NEES mean 13.7; ModeCompareTest 40 s worst seed 1824.6 mm and 5.65 deg. Ceilings are those plus about 15%. Lower them when a fix improves the sim; raise one only with a reason here.",
+  "freshP95M": 0.053,
+  "matchP95M": 0.093,
+  "headingP95Deg": 2.85,
+  "neesMean": 25.0,
+  "acceptedBadTag": 0.152,
+  "truthScoreNeesMean": 16.0,
+  "modeCompareMaxPosM": 2.10,
+  "modeCompareMaxHeadDeg": 6.5
+}

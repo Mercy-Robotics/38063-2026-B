@@ -76,6 +76,8 @@ final class SimBus {
     boolean frontArmed;
     boolean docking;
     boolean imuBurst;
+    /** The last {@code ImuOutputs.fastHeading} (set by the IMU sim IO; the IMU slot every 5th loop). */
+    boolean imuFast;
     boolean s1Enabled;
 
     /** A sim EH call that failed this loop (THROWING or TIMEOUT link), for the link watch. */

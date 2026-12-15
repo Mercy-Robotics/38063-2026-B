@@ -3,7 +3,7 @@ package org.firstinspires.ftc.teamcode.config;
 import org.firstinspires.ftc.teamcode.core.PortedFrom;
 
 /**
- * Gamepad buttons the controls can use (see {@code Controls}), named like the Xbox labels.
+ * Gamepad buttons the controls can use (see {@code Bindings}), named like the Xbox labels.
  * PlayStation: cross = A, circle = B, square = X, triangle = Y, options = Menu, share = View.
  */
 @PortedFrom("skeleton:config/Button.java")

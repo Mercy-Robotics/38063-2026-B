@@ -5,7 +5,9 @@ import org.firstinspires.ftc.teamcode.RobotHooks;
 import org.firstinspires.ftc.teamcode.config.Topics;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.firstinspires.ftc.teamcode.core.KineticPort;
+import org.firstinspires.ftc.teamcode.core.NanoSource;
 import org.firstinspires.ftc.teamcode.io.MatchInputs;
+import org.firstinspires.ftc.teamcode.shot.ShotSurfaceSource;
 
 /**
  * One sim run (TEST-PLAN.md 6.2): a {@link SimWorld}, a {@link SimTiming} plan, {@link SimParts}, and the real
@@ -18,7 +20,10 @@ import org.firstinspires.ftc.teamcode.io.MatchInputs;
  * read's time, and each write lands at its own time;</li>
  * <li>the next loop starts at {@code max(start + T, end + spike)} (CHARGED) or 20 ms later (IDEAL).</li>
  * </ol>
- * No wall clock anywhere: a seed and a timing mode repeat bit for bit.
+ * No wall clock anywhere: a seed and a timing mode repeat bit for bit. The cost table is
+ * {@link SimWorld.Options#costTable} ({@link IoCostTable#load()} by default); when FieldLab measured the EH timeout
+ * (FL-01), the {@link HubLinkPlant} uses it (M2-PLAN.md G23). The {@code LoopTimer} reads the transaction cursor
+ * unless the options name another source ({@code BudgetHarness}: the real clock, diagnostics only).
  */
 public final class MatchRunner {
     /** The truth topic (ARCHITECTURE.md 19). */
@@ -42,10 +47,23 @@ public final class MatchRunner {
 
     public MatchRunner(SimWorld.Options options, SimTiming.Mode mode, KineticPort kinetic, RobotHooks hooks) {
         world = new SimWorld(options);
-        timing = new SimTiming(mode, IoCostTable.load(), options.seed);
+        IoCostTable costs = options.costTable != null ? options.costTable : IoCostTable.load();
+        timing = new SimTiming(mode, costs, options.seed);
+        if (costs.ehTimeoutMeasured()) {
+            world.hubLink.ehTimeoutMs = costs.ehTimeoutMs();
+        }
         parts = new SimParts(world, timing);
         this.kinetic = kinetic != null ? kinetic : KineticPort.NONE;
-        robot = new Robot(parts, () -> loopStartNs, timing::cursorNs, this.kinetic, hooks);
+        NanoSource loopTimerNanos = options.loopTimerNanos != null ? options.loopTimerNanos : timing::cursorNs;
+        applyEstMode(options.estMode);
+        RobotHooks h = hooks != null ? hooks : new RobotHooks();
+        if (h.shotSurfaces == ShotSurfaceSource.NONE) {
+            h = h.withShotSurfaces(SimShotSurfaces.COMMITTED); // the sim flies the committed surfaces (M4)
+        }
+        if (h.worker == null) {
+            h = h.withInlineRebuild(true); // the sim runs practice rebuilds inline, one row per INIT loop
+        }
+        robot = new Robot(parts, () -> loopStartNs, loopTimerNanos, this.kinetic, h);
         robot.seedPose(options.startXM, options.startYM, options.startHeadingRad);
         loopStartNs = world.nowNs();
     }
@@ -67,6 +85,7 @@ public final class MatchRunner {
 
     /** One robot loop. */
     public void loop() {
+        applyEstMode(world.options.estMode);
         timing.beginLoop(loopStartNs);
         world.advanceToNs(loopStartNs);
         SimChassis c = world.chassis;
@@ -100,8 +119,41 @@ public final class MatchRunner {
     public String summary(String follower) {
         return "SIM code=" + codeVersion() + " config=" + QbConfig.Meta.CONFIG_HASH + " seed=" + world.options.seed
                 + " timing=" + timing.mode + " costs=" + timing.costWords() + " drive=" + world.options.drive
-                + " follower=" + follower + " loops=" + loops + " spikes=" + timing.spikes()
+                + " follower=" + follower + (world.options.estMode >= 0 ? " est=" + world.options.estMode : "")
+                + " loops=" + loops + " spikes=" + timing.spikes()
                 + " simS=" + Math.round(world.nowS() * 1000.0) / 1000.0;
+    }
+
+    // ---- M3 options (M3-PLAN.md 6, G17, G19)
+
+    /** {@code QbTuning.Loc.EST_MODE} codes (KineticPoseEstimator SHADOW and APPLY). */
+    public static final int EST_SHADOW = 0;
+    public static final int EST_APPLY = 1;
+    /** True when this tree has {@code QbTuning.Loc.EST_MODE} (always, since M3). */
+    public static boolean hasEstMode() {
+        return true;
+    }
+
+    /** Sets {@code QbTuning.Loc.EST_MODE} (a mode under 0 leaves it). */
+    static void applyEstMode(int mode) {
+        if (mode >= 0) {
+            org.firstinspires.ftc.teamcode.config.QbTuning.Loc.EST_MODE = mode;
+        }
+    }
+
+    /** {@code QbTuning.Loc.EST_MODE} now. */
+    public static int estMode() {
+        return org.firstinspires.ftc.teamcode.config.QbTuning.Loc.EST_MODE;
+    }
+
+    /** The seed set ({@code -Pqb.simSet=nightly} or the PR set, G17): "nightly" or "pr". */
+    public static String simSet() {
+        return LocTruth.nightly() ? "nightly" : "pr";
+    }
+
+    /** {@code pr} seeds in the PR set, {@code nightly} in the nightly set. */
+    public static int seeds(int pr, int nightly) {
+        return LocTruth.nightly() ? nightly : pr;
     }
 
     private static String codeVersion() {

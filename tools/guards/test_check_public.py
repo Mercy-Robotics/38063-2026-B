@@ -222,6 +222,56 @@ class FieldNumberTest(unittest.TestCase):
         self.assertTrue(warnings[0].startswith(kin + ":1:"))
         self.assertIn("a Kinetic upstream item", warnings[0])
 
+    def write(self, repo, rel, text):
+        os.makedirs(os.path.dirname(os.path.join(repo, rel)), exist_ok=True)
+        with open(os.path.join(repo, rel), "w", encoding="utf-8", newline="\n") as f:
+            f.write(text)
+
+    def test_fieldlab_kinetic_copy_is_skipped_while_byte_equal(self):
+        # M2 G13: FieldLab's copy is checked through its QueenBee twin, so the one warning is not doubled.
+        repo = os.path.join(self.tmp, "repo")
+        kin = "QueenBee/TeamCode/src/main/java/com/kinetic/auto/A.java"
+        lab = "FieldLab/TeamCode/src/main/java/com/kinetic/auto/A.java"
+        self.assertEqual(cp.kinetic_twin(lab), kin)
+        self.assertIsNone(cp.kinetic_twin(kin))
+        self.assertIsNone(cp.kinetic_twin("FieldLab/TeamCode/src/main/java/org/firstinspires/ftc/fieldlab/A.java"))
+        for rel in (kin, lab):
+            self.write(repo, rel, "double S = 9876.543;\n")
+        warnings = []
+        self.assertEqual(cp.scan(repo, [kin, lab], self.forms, warnings), [])
+        self.assertEqual(len(warnings), 1)
+        self.assertTrue(warnings[0].startswith(kin + ":1:"))
+
+    def test_fieldlab_kinetic_copy_that_differs_is_warned_never_failed(self):
+        repo = os.path.join(self.tmp, "repo")
+        kin = "QueenBee/TeamCode/src/main/java/com/kinetic/B.java"
+        lab = "FieldLab/TeamCode/src/main/java/com/kinetic/B.java"
+        self.write(repo, kin, "double S = 1.0;\n")
+        self.write(repo, lab, "double S = 9876.543;\n")
+        warnings = []
+        self.assertEqual(cp.scan(repo, [kin, lab], self.forms, warnings), [])
+        self.assertEqual(len(warnings), 2)
+        self.assertIn("FieldLab Kinetic copy differs from " + kin, warnings[0])
+        self.assertTrue(warnings[1].startswith(lab + ":1: number 9876.543"))
+        # A FieldLab file with no QueenBee twin is warned too, and the address and path checks still fail it.
+        orphan = "FieldLab/TeamCode/src/main/java/com/kinetic/C.java"
+        self.write(repo, orphan, "// someone" + AT + "example" + ".com\n")
+        warnings = []
+        out = cp.scan(repo, [orphan], None, warnings)
+        self.assertEqual(out, [orphan + ":1: email address"])
+        self.assertEqual(len(warnings), 1)
+        self.assertIn("differs from", warnings[0])
+
+    def test_other_fieldlab_files_are_checked_like_any_file(self):
+        repo = os.path.join(self.tmp, "repo")
+        lab = "FieldLab/TeamCode/src/main/java/org/firstinspires/ftc/fieldlab/D.java"
+        self.write(repo, lab, "double S = 9876.543;\n")
+        warnings = []
+        out = cp.scan(repo, [lab], self.forms, warnings)
+        self.assertEqual(len(out), 1)
+        self.assertTrue(out[0].startswith(lab + ":1: number 9876.543"))
+        self.assertEqual(warnings, [])
+
 
 class AllowlistTest(unittest.TestCase):
     """The allowlists publish no inventory numbers: manual values are the manual's, the rest are hashed."""
@@ -311,6 +361,29 @@ class CommitScanTest(unittest.TestCase):
         self.assertEqual(count, 2)
         self.assertEqual(found, [bad[:7] + " a.md:1: email address"])
         self.assertEqual(cp.scan_commits(self.tmp, ["HEAD", "--not", "HEAD"]), ([], 0))
+
+    def test_a_committed_fieldlab_kinetic_copy_is_compared_with_the_commits_twin(self):
+        self.git("init", "-q")
+        kin = "QueenBee/TeamCode/src/main/java/com/kinetic/A.java"
+        lab = "FieldLab/TeamCode/src/main/java/com/kinetic/A.java"
+        for rel, text in ((kin, "a\n"), (lab, "a\n")):
+            os.makedirs(os.path.dirname(os.path.join(self.tmp, rel)), exist_ok=True)
+            with open(os.path.join(self.tmp, rel), "w", encoding="utf-8", newline="\n") as f:
+                f.write(text)
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "x")
+        warnings = []
+        self.assertEqual(cp.scan_commits(self.tmp, ["HEAD"], None, warnings), ([], 1))
+        self.assertEqual(warnings, [])
+        with open(os.path.join(self.tmp, lab), "w", encoding="utf-8", newline="\n") as f:
+            f.write("b\n")
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "y")
+        warnings = []
+        found, count = cp.scan_commits(self.tmp, ["HEAD~1..HEAD"], None, warnings)
+        self.assertEqual((found, count), ([], 1))
+        self.assertEqual(len(warnings), 1)
+        self.assertIn(lab + ": FieldLab Kinetic copy differs", warnings[0])
 
 
 if __name__ == "__main__":

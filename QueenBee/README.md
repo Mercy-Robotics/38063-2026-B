@@ -18,31 +18,45 @@ installed on the team's StarterBot hub.
 All team code is under `TeamCode/src/main/java/org/firstinspires/ftc/teamcode/` (ARCHITECTURE.md 4). Unit tests mirror
 the main packages under `TeamCode/src/test/java/org/firstinspires/ftc/teamcode/`.
 
-| Package | Mark | What is in it now (M1) |
+| Package | Mark | What is in it now (M5) |
 |---|---|---|
-| (root) | - | `Robot` (the 17-step loop, ARCHITECTURE.md 5.1), `RobotState`, `RobotHooks` |
-| `config/` | pure | `QbTuning` (the one home for hand-tuned values, `@KineticTunable`), `TuningShadow` (logged tuning changes), `TunedAgainst` (geometry stamps), `MatchLock`, `Topics`, `Controls`, `ControlSheet`, `Button`, `RobotGeometry` (frame math over the config); `generated/` (the CAD-fed `QbConfig`, `Ports`, `ClearanceMap`, `FieldConfig`, written by `tools/qbdata/emit.py`; never edit by hand) |
-| `core/` | pure | `Clock`, `MonotonicClock`, `LoopContext`, `DtGuard`, `LoopTimer`, `TxCounter`, `PhaseGuard`, `Alerts`, `Faults`, `HealthReport`, `KineticPort`, `IntentSource`, `PortedFrom` (provenance), `EdgeButton`, `SoftLimits` |
+| (root) | - | `Robot` (the 17-step loop, ARCHITECTURE.md 5.1), `RobotState`, `RobotHooks`, `RobotFactory` (the production TeleOp wiring, M5) |
+| `config/` | pure | `QbTuning` (the one home for hand-tuned values, `@KineticTunable`), `TuningShadow` (logged tuning changes), `TunedAgainst` (geometry stamps), `MatchLock`, `Topics`, `Bindings` (the one controls table and gamepad reader, M5), `Button`, `RobotGeometry` (frame math over the config); `generated/` (the CAD-fed `QbConfig`, `Ports`, `ClearanceMap`, `FieldConfig`, written by `tools/qbdata/emit.py`; never edit by hand) |
+| `core/` | pure | `Clock`, `MonotonicClock`, `LoopContext`, `DtGuard`, `LoopTimer`, `TxCounter`, `PhaseGuard`, `Alerts`, `Faults`, `HealthReport`, `KineticPort`, `PortedFrom` (provenance), `EdgeButton`, `SoftLimits`, `Mailbox` and `ComputeWorker` (the rebuild worker, M4) |
 | `math/` | pure | `Angles`, `Point2`, `Pose2`, `Median`, `HysteresisEdge` |
 | `io/` | pure | The 16 IO interfaces with their Inputs and Outputs, `Inputs`, `Outputs`, `Parts`, the shared policies `OutputCache`, `I2cSchedule`, `LinkWatch`, `SlowWriteQueue`, `TagObservation`; `io/hardware/` (SDK): `HardwareParts`, `HubIOHardware` (bulk reads, EH link watch), `CachedMotor`, `CachedServo`, `CachedCrServo`, the 16 `XxxIOHardware`, the Pedro shims; `io/replay/` (pure): `ReplayParts`, `ReplayLog`, the 16 `XxxIOReplay` |
-| `subsystems/` | pure* | `TurretWrap`, `TurretController`, `FlywheelSpeed`, `ColorClassifier`, `VisorHeight`, `LedPattern` |
+| `subsystems/` | pure* | The mechanism controllers (M5): `Turret`, `Shooter`, `Lift`, `Indexer`, `Intake`, `Shovel` (the only shovel writer), `Leds`; `TurretWrap`, `FlywheelSpeed`, `ColorClassifier`, `VisorHeight`, `LedPattern`, `Vision`, `WallSensors` |
 | `localization/` | pure | `OdometryOnlyPose` (M1 pose, replaced by fusion in M3), Limelight geometry and tracker, pose history, tag bearing fix, wall ranging, contact anchors, odometry correction, pose drift |
-| `shot/` | pure | `FireControl`, and the skeleton's `AimSolver`, `ShotSelector`, `ShotTable` (replaced by the physics solver in M4) |
-| `game/` | pure | `Alliance`, `BallType`, `MatchClock`, `FieldPoints`, `TagMap`, `FieldFrames` (field frame conversions) |
-| `superstructure/` | pure | Ball counter, indexer, intake, lift, dip detector, turret homing, stall watch, and zero logic |
-| `drive/` | pure* | `DriveStep`, `SticksDrive`, `PedroBridge` (the one Pedro follower owner), `LegEnd`, `AccelLimiter`, `GoToPose`, `MecanumMath` |
+| `shot/` | pure | The physics shot (M4): `ShotStep` (loop step 8), `FlightModel`, `LaunchModel`, the shot surfaces (`ShotSurface`, `ShotSurfaceBuilder`, `ShotSurfaceLoader`, `ShotSurfaceRebuild`), `MovingShotSolver`, `ShotUncertainty`, `FireGate` (adapts the skeleton's `FireControl`), `ShotRules`, `ShotTrim`, `CameraRelativeAim`, `FlowerTarget` |
+| `game/` | pure | `Alliance`, `BallType`, `MatchClock`, `FieldPoints`, `TagMap`, `FieldFrames` (field frame conversions), `HiveModel`, `BallQueue`, `RuleGuards` (G402 to G418), `ParkSpots` |
+| `superstructure/` | pure | The M5 superstructure: `Requests` (the priority table), `RequestSource`, `SuperStep`, `Superstructure`, `SuperState`, `Goal`, `Refusal`, the machines (`IndexMachine`, `GateCrank`, `FireMachine`, `AimMachine`, `LiftMachine`, `ShovelMachine`, `TurretZero`, `TurretRehome`), `Interlocks`, `ClearanceClamp`, `JamWatch`, `RangeLatch`, `EhLossGuard`, `S2Health`, `DegradedModes`, `Mechanisms` (step 11) |
+| `drive/` | pure* | `DriveStep`, `SticksDrive`, `PedroBridge` (the one Pedro follower owner), `LegEnd`, `GoToPose`, `MecanumMath`; M5: `TeleOpDriveMixer`, `SpeedBudget`, `AccelCaps`, `DriveToPose`, `DockController` |
 | `logging/` | pure | `InputLog`, `LogRecord`, `LogSchema`, `LogMetadata`, `WpilogWriter`, `WpilogReader`, `ByteRing`, `LogWriterThread` (the only file I/O) |
 | `auto/routes/`, `auto/exec/` | pure, - | The skeleton's route data, catalog, picker, and runner (rebuilt in M6) |
-| `teleop/` | pure | The skeleton's `Mode` and `ModeSelector` (replaced in M5) |
-| `telemetry/` | - | `Publisher` (one Inputs group per loop to Kinetic), `LoopStats` |
+| `teleop/` | pure | M5: `TeleOpProgram` (what the shells run), `DriverIntent` (the request source), `TeleOpDrive`, `ModePicker`, `TeleOpMode`, `StartChoice`, `TargetPicker`, `ShotSpots`, `Assists`, `ForcedPark`, `ParkTimer`, `ParkSpotChooser`, `Feedback` |
+| `telemetry/` | - | `Publisher` (one Inputs group per loop to Kinetic), `LoopStats`, `DsScreen` (the Driver Station text, M5) |
 | `kinetic/` | - | `KineticSetup`: once per app process, registers `QbTuning` (and the tuning listener) with Kinetic and sets the Pedro field frame and the robot extents from `QbConfig`; `KineticPortLive` (the real `KineticPort`) |
-| `opmodes/` | SDK | `QbTeleOp`, `QbAuto` (M0 shells) |
+| `check/` | pure | The tuning programs behind the pit shells (M5): `GateTuningProgram`, `TurretTuningProgram`, `ShovelTuningProgram` |
+| `opmodes/` | SDK | `QbTeleOp` and `QbManualTeleOp` (M5 shells over `TeleOpRunner`), `QbAuto` (M0 shell) |
 
 `pure` = no FTC SDK, Android, or Pedro import; `pure*` = pure except one named seam. `arch/ArchitectureTest` checks
 the rules. Every class moved from the skeleton carries `@PortedFrom("skeleton:<old path>")`, and `arch/PortMapTest`
 keeps those in step with `docs/design/PORT-MAP.md` section 4. A class whose fate is REPLACE but that a kept class or test
 still uses names the milestone that removes it (`retireIn`). The skeleton's deleted classes stay readable at commit
 `dbced1d`.
+
+Two plain-Java folders outside `QueenBee/` are compiled in through `TeamCode/build.gradle`'s `srcDirs` (M2), and their
+tests run with `testDebugUnitTest`:
+
+| Folder | Package | What is in it |
+|---|---|---|
+| `../shared/fieldmath/` | `org.firstinspires.ftc.shared.fieldmath` | The `data/fieldlab.json` model (`FieldLabKeys`, `FieldLabJson`, `FieldLabData`, `FieldLabWriter`), `Stats`, `Distribution`, the card file format (`CsvTable`, `CardFormat`); `analyze/` is the laptop analyzer `FieldLabAnalyze` (run by `tools/fieldlab/analyze.py`) |
+| `../shared/bench/` | `org.firstinspires.ftc.shared.bench` | The CPU kernels K1 to K7 (`Kernels`, `BenchRunner`) and the FL-02 transaction mixes (`TxMix`, `MixOp`); team main code never imports it (`ArchitectureTest`) |
+
+`arch/SharedPurityTest` keeps both pure (`java.*` only, plus `com.kinetic.auto` in `PathfinderKernel`). The same
+folders build into `../FieldLab/`, the separate StarterBot measurement app (`FieldLab/README.md`,
+`docs/m2/FIELDLAB-RUNBOOK.md`), whose results land in `data/fieldlab.json` and feed the sim's cost table
+(`sim/IoCostTable`), the CPU budget (`budget/CpuBudgetTest`), and the loop-period checks.
 
 `TeamCode/src/main/java/com/kinetic/` is the pinned Kinetic copy (`kinetic.pin`). Never edit it, and never use the
 Kinetic app's Install/Update Kinetic on this project; `arch/KineticManifestTest` and `tools/kinetic/pin.py --check`
@@ -62,8 +76,9 @@ In Git Bash: `./gradlew --offline :TeamCode:assembleDebug :TeamCode:testDebugUni
 reports a missing artifact. `local.properties` (not committed) points Gradle at your Android SDK. The APK is
 `TeamCode/build/outputs/apk/debug/TeamCode-debug.apk`; test results are in `TeamCode/build/test-results/`.
 
-Test options: `-Pqb.timing=strict|ci|report` sets the timing budgets (TEST-PLAN.md 2.3), and `-PupdateGolden=<name>`
-rewrites one golden file (TEST-PLAN.md 4.22).
+Test options: `-Pqb.timing=strict|ci|report` sets the timing budgets (TEST-PLAN.md 2.3), `-Pqb.bench=full` runs 20
+kernel runs in `BenchKernelsTest` (3 by default), and `-PupdateGolden=<name>` rewrites one golden file (TEST-PLAN.md
+4.22; `full-fixture` and `fieldlab` rewrite the M2 FieldLab fixtures).
 
 ## Tuning
 

@@ -18,6 +18,21 @@ import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
  *
  * <p>M1 code writes no settings (PinpointSetup is M3), so the M1 scenarios start the device {@link #preconfigured}:
  * the settings already match {@code QbConfig}. A position write does not exist (LOCALIZATION.md 6.1).
+ *
+ * <p>M3 faults and disturbances (LOCALIZATION.md 18.2 item 1, TEST-PLAN.md 6.3 and 6.7; all off unless a scenario
+ * sets them, so the M1 and M2 runs read the same bits):
+ * <ul>
+ * <li>{@link #scaleError}: an extra pod scale error on both pods (LocSimTest: 1%).</li>
+ * <li>{@link #injectSlip}: a slip event, a step in the device pose the floor never made.</li>
+ * <li>{@link #podsLifted}: a pod off the tiles on a bump or while carried reads nothing (the gyro still turns).</li>
+ * <li>{@link #injectLoss}: a runtime loss: the link fails for a time (reads NOT_READY with frozen values, the device
+ * keeps counting), or the device loses power and restarts on return (settings lost or kept, pose 0, the power-up zero
+ * whose bias is the mean true turn rate while it runs).</li>
+ * <li>{@link #injectRestart(boolean)}: a restart now, settings lost or kept.</li>
+ * <li>{@link #headingFaultRadPerS} and {@link #injectHeadingStep}: a pod-heading fault (the device heading drifts or
+ * steps while the pods are fine).</li>
+ * </ul>
+ * Failed reads (zero bytes, mapped per firmware and CRC state) are the IO's: {@code OdometryIOSim}.
  */
 final class PinpointPlant {
     /** Device status (the SDK's {@code DeviceStatus}, reduced). */
@@ -70,8 +85,21 @@ final class PinpointPlant {
     double omegaRadPerS;
 
     private final SimNoise noise;
-    private final double podScaleX;
-    private final double podScaleY;
+    private double podScaleX;
+    private double podScaleY;
+
+    // M3 faults (off by default).
+    /** A pod off the tiles: its count does not change (set by the world during a bump or a carry). */
+    boolean podsLifted;
+    /** A pod-heading fault: an extra device turn rate (rad/s) while READY. */
+    double headingFaultRadPerS;
+    /** The link is down (reads fail as NOT_READY with frozen values) for this long, s. */
+    double linkDownLeftS;
+    /** The device is off for this long, s; it restarts when power returns. */
+    double powerOffLeftS;
+    private boolean powerKeepsSettings;
+    /** Restarts so far (power-up zeros after the first), truth for the tests. */
+    int restarts;
 
     PinpointPlant(SimNoise noise, boolean spread, boolean preconfigured) {
         this.noise = noise;
@@ -111,6 +139,61 @@ final class PinpointPlant {
         settingsLost = true;
     }
 
+    /** Adds {@code e} (0.01 = 1%) to both pods' scale, on top of the per-seed spread. */
+    void scaleError(double e) {
+        podScaleX *= 1.0 + e;
+        podScaleY *= 1.0 + e;
+    }
+
+    /** A slip: the device pose steps by (dx, dy) mm in the device frame and {@code dTheta} rad, the floor does not. */
+    void injectSlip(double dxMm, double dyMm, double dThetaRad) {
+        xMm += dxMm;
+        yMm += dyMm;
+        headingRad = wrap(headingRad + dThetaRad);
+    }
+
+    /** A pod-heading fault step: the device heading jumps by {@code dThetaRad}. */
+    void injectHeadingStep(double dThetaRad) {
+        headingRad = wrap(headingRad + dThetaRad);
+    }
+
+    /** A link loss of {@code seconds}: reads fail as NOT_READY with frozen values; the device keeps counting. */
+    void injectLoss(double seconds) {
+        linkDownLeftS = seconds;
+    }
+
+    /**
+     * A runtime loss of {@code seconds} with return. {@code restart}: the device loses power (NOT_READY, nothing
+     * counted) and restarts on return, its settings {@code keepSettings} or back to the defaults, its pose 0, and its
+     * power-up zero taken however the robot moves then. Otherwise a link loss ({@link #injectLoss(double)}).
+     */
+    void injectLoss(double seconds, boolean restart, boolean keepSettings) {
+        if (!restart) {
+            injectLoss(seconds);
+            return;
+        }
+        powerOffLeftS = seconds;
+        powerKeepsSettings = keepSettings;
+        status = Status.NOT_READY;
+    }
+
+    /** The link is down or the device is off: a read fails. */
+    boolean unreachable() {
+        return linkDownLeftS > 0.0 || powerOffLeftS > 0.0;
+    }
+
+    /** A restart now (brownout, static, a loose cable): settings lost or kept, pose 0, power-up calibration. */
+    void injectRestart(boolean keepSettings) {
+        if (!keepSettings) {
+            loseSettings();
+        }
+        xMm = 0.0;
+        yMm = 0.0;
+        headingRad = 0.0;
+        restarts++;
+        startCalibration(true);
+    }
+
     /** {@code resetPosAndIMU}: CALIBRATING for 0.25 s, then position and heading 0, bias from the mean turn rate. */
     void requestReset() {
         startCalibration(true);
@@ -123,11 +206,7 @@ final class PinpointPlant {
 
     /** An injected restart (brownout, static): settings lost, pose zeroed, power-up calibration. */
     void injectRestart() {
-        loseSettings();
-        xMm = 0.0;
-        yMm = 0.0;
-        headingRad = 0.0;
-        startCalibration(true);
+        injectRestart(false);
     }
 
     private void startCalibration(boolean zeroPosition) {
@@ -144,8 +223,10 @@ final class PinpointPlant {
      */
     void step(double dxR, double dyR, double dPsi, double trueOmega, double h) {
         // True pod travel: a pod at (px, py) moves dx - dPsi * py forward and dy + dPsi * px sideways.
-        podXMm += (dxR - dPsi * xPodY) * 1000.0 * podScaleX;
-        podYMm += (dyR + dPsi * yPodX) * 1000.0 * podScaleY;
+        if (!podsLifted) {
+            podXMm += (dxR - dPsi * xPodY) * 1000.0 * podScaleX;
+            podYMm += (dyR + dPsi * yPodX) * 1000.0 * podScaleY;
+        }
         xTicks = (long) StrictMath.floor(podXMm * COUNTS_PER_MM);
         yTicks = (long) StrictMath.floor(podYMm * COUNTS_PER_MM);
         long dxTicks = xTicks - lastXTicks;
@@ -155,6 +236,19 @@ final class PinpointPlant {
 
         biasWalkRadPerS += noise.gaussian(walkSigma * StrictMath.sqrt(h));
         double gyroRate = trueOmega * (1.0 + gyroScale) - gyroBiasRadPerS + biasWalkRadPerS;
+
+        if (linkDownLeftS > 0.0) {
+            linkDownLeftS -= h;
+        }
+        if (powerOffLeftS > 0.0) {
+            powerOffLeftS -= h;
+            if (powerOffLeftS > 1e-12) {
+                return;                                   // off: nothing counted, nothing integrated
+            }
+            powerOffLeftS = 0.0;
+            injectRestart(powerKeepsSettings);
+            return;
+        }
 
         if (status == Status.CALIBRATING) {
             calibrateTurnSum += trueOmega * h;
@@ -176,6 +270,9 @@ final class PinpointPlant {
         }
 
         double dTheta = (gyroRate * h + noise.gaussian(whiteSigma * StrictMath.sqrt(h))) * yawScalar;
+        if (headingFaultRadPerS != 0.0) {
+            dTheta += headingFaultRadPerS * h;
+        }
         double dxPod = dirX * dxTicks / countsPerMm;
         double dyPod = dirY * dyTicks / countsPerMm;
         // Offset correction: the X pod sits xOffset to the left, the Y pod yOffset forward of the tracking center.

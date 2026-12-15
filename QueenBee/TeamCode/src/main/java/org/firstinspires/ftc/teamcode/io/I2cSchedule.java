@@ -8,8 +8,9 @@ import org.firstinspires.ftc.teamcode.config.QbTuning;
  *   <li>front REV 2m status poll: loop mod 3 = 0 (docking: mod 2), only while armed; a range read follows only when the
  *       status says a new measurement is ready, at most once per measurement period (about 33 ms [VERIFY]); never every
  *       loop;</li>
- *   <li>battery: due on loop mod 10 = 1; hub IMU: due on loop mod 25 = 2; the EH probe: due when {@code LinkWatch} asks
- *       (every 0.5 s while quarantined);</li>
+ *   <li>battery: due on loop mod 10 = 1; hub IMU: due on loop mod 25 = 2, or on loop mod 5 = 2 while the fast heading
+ *       slot is on ({@code ImuOutputs.fastHeading}: AUTO running or IMU heading mode, LOCALIZATION.md 6.4 and 6.6.6;
+ *       M3 G2); the EH probe: due when {@code LinkWatch} asks (every 0.5 s while quarantined);</li>
  *   <li>no two paced reads in one loop: the front poll keeps its own loops, and a due battery, IMU, or probe read waits
  *       for the next free loop (probe, then IMU, then battery), which also moves them to odd loops while docking;</li>
  *   <li>the IMU burst is outside the rule: read every loop while on, and the routine IMU slot is skipped meanwhile.</li>
@@ -24,6 +25,8 @@ public final class I2cSchedule {
     public static final int BATTERY_SLOT = QbTuning.Io.BATTERY_SLOT;
     public static final int IMU_MOD = QbTuning.Io.IMU_MOD;
     public static final int IMU_SLOT = QbTuning.Io.IMU_SLOT;
+    /** The fast heading slot: the IMU is due on loops where index mod this equals {@code IMU_SLOT % IMU_FAST_MOD}. */
+    public static final int IMU_FAST_MOD = QbTuning.Io.IMU_FAST_MOD;
     /** Front REV 2m measurement period (s) [VERIFY in FL-01]. */
     public static final double FRONT_PERIOD_S = QbTuning.Io.FRONT_PERIOD_S;
 
@@ -55,8 +58,18 @@ public final class I2cSchedule {
         frontPoll = battery = imu = imuBurst = ehProbe = false;
     }
 
-    /** Decides this loop's paced reads. */
+    /** Decides this loop's paced reads with the fast heading slot off (the M1 and M2 form). */
     public void plan(long loopIndex, boolean frontArmed, boolean docking, boolean burst, boolean ehProbeWanted) {
+        plan(loopIndex, frontArmed, docking, burst, false, ehProbeWanted);
+    }
+
+    /**
+     * Decides this loop's paced reads. {@code fastHeading} (last loop's {@code ImuOutputs.fastHeading}) makes the IMU due
+     * every {@link #IMU_FAST_MOD}th loop instead of every {@link #IMU_MOD}th; it still waits for a free loop like any
+     * paced read, and a burst replaces it.
+     */
+    public void plan(long loopIndex, boolean frontArmed, boolean docking, boolean burst, boolean fastHeading,
+                     boolean ehProbeWanted) {
         frontPoll = false;
         battery = false;
         imu = false;
@@ -65,7 +78,7 @@ public final class I2cSchedule {
         if (loopIndex % BATTERY_MOD == BATTERY_SLOT) {
             batteryDue = true;
         }
-        if (loopIndex % IMU_MOD == IMU_SLOT) {
+        if (loopIndex % IMU_MOD == IMU_SLOT || (fastHeading && loopIndex % IMU_FAST_MOD == IMU_SLOT % IMU_FAST_MOD)) {
             imuDue = true;
         }
         if (burst) {

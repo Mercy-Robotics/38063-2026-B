@@ -1,5 +1,8 @@
 package org.firstinspires.ftc.teamcode.core;
 
+import org.firstinspires.ftc.teamcode.config.TuningView;
+import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -18,16 +21,18 @@ public final class HealthReport {
         public final Level level;
         public final String what;
         public final String fix;
+        private final String line;
 
         Finding(Level level, String what, String fix) {
             this.level = level;
             this.what = what;
             this.fix = fix;
+            this.line = fix.isEmpty() ? what : what + ": " + fix;
         }
 
-        /** The Driver Station line: what, then the fix. */
+        /** The Driver Station line: what, then the fix (built once). */
         public String line() {
-            return fix.isEmpty() ? what : what + ": " + fix;
+            return line;
         }
     }
 
@@ -87,5 +92,65 @@ public final class HealthReport {
     /** A FATAL finding means drive-only safe mode (ARCHITECTURE.md 7.1). */
     public boolean hasFatal() {
         return count(Level.FATAL) > 0;
+    }
+
+    /** START is refused while a FATAL finding stands (M5-PLAN.md 4.1; the OpMode shell asks this). */
+    public boolean startAllowed() {
+        return !hasFatal();
+    }
+
+    /** The {@code DISABLE_} pit switches (ARCHITECTURE.md 7.1): each one that is on is a WARNING with its fix. */
+    private static final String[] PIT_SWITCHES = {
+            "DISABLE_LIFT", "DISABLE_SHOVEL", "DISABLE_WEBCAM", "DISABLE_FORCED_PARK", "DISABLE_INTAKE",
+            "DISABLE_INDEXER", "DISABLE_SHOOTER", "DISABLE_TURRET", "DISABLE_HOOD"};
+
+    /** How many pit switches there are. */
+    public static int pitSwitchCount() {
+        return PIT_SWITCHES.length;
+    }
+
+    /** Pit switch {@code i}'s name (without the {@code Pit.} prefix). */
+    public static String pitSwitch(int i) {
+        return PIT_SWITCHES[i];
+    }
+
+    /** What each pit switch turns off, in {@link #PIT_SWITCHES} order. */
+    private static final String[] PIT_WHAT = {
+            "Lift disabled", "Shovel disabled (limp at STOW, every FLOWER pull refused)", "Webcam disabled",
+            "Forced park disabled", "Intake disabled", "Indexer disabled", "Shooter disabled", "Turret disabled",
+            "Hood disabled"};
+
+    /**
+     * Adds one WARNING per pit switch that is on in {@code view} (read through the view, {@code Pit.*}): "Lift disabled:
+     * DISABLE_LIFT is true; set it false in QbTuning.Pit before a match". Returns how many were on.
+     */
+    public int addPitSwitches(TuningView view) {
+        int n = 0;
+        for (int i = 0; i < PIT_SWITCHES.length; i++) {
+            int slot = view == null ? -1 : view.slotOf("Pit." + PIT_SWITCHES[i], 0);
+            if (slot >= 0 && view.getBoolean(slot)) {
+                add(Level.WARNING, PIT_WHAT[i], PIT_SWITCHES[i] + " is true; set it false in QbTuning.Pit before a match");
+                n++;
+            }
+        }
+        return n;
+    }
+
+    /** The shovel v2 line (M5-PLAN.md G31): every shovel value is provisional until the spec is approved. */
+    public Finding addShovelV2Placeholder() {
+        return add(Level.PLACEHOLDER, "Shovel v2 values provisional",
+                "SHOVEL-SPEC-v2 is not approved; every QbTuning.Shovel value is [VERIFY SHOVEL-v2]");
+    }
+
+    /** The field line (M5-PLAN.md G31): the game-manual field values still to measure ({@code docs/FIELD-MEASURE.md}). */
+    public Finding addFieldMeasurePlaceholder() {
+        return add(Level.PLACEHOLDER, FieldConfig.UNMEASURED_COUNT + " field values not measured",
+                "measure them on the practice field (docs/FIELD-MEASURE.md)");
+    }
+
+    /** G35: the shovel bench test is not recorded: a WARNING in practice (a match build refuses the pull). */
+    public Finding addPullBenchWarning(boolean benchPassed) {
+        return benchPassed ? null : add(Level.WARNING, "Shovel bench test not recorded",
+                "run the F1 drop-load bench test, then set Shovel.PULL_BENCH_PASSED");
     }
 }

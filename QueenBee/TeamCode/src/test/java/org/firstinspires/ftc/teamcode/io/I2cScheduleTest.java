@@ -122,4 +122,70 @@ public class I2cScheduleTest {
         s.plan(4, true, true, false, false);
         assertTrue(s.allowRangeRead(true, 1.040));
     }
+
+    @Test
+    public void fastHeadingReadsTheImuEveryFifthLoop() {
+        // M3 G2: while ImuOutputs.fastHeading is set the IMU is due every IMU_FAST_MOD loops (slot IMU_SLOT mod 5).
+        assertEquals(5, I2cSchedule.IMU_FAST_MOD);
+        I2cSchedule s = new I2cSchedule();
+        int imu = 0;
+        int battery = 0;
+        for (long loop = 0; loop < 1000; loop++) {
+            s.plan(loop, false, false, false, true, false);
+            assertTrue(s.pacedThisLoop() <= 1);
+            if (s.imu) {
+                imu++;
+                assertEquals("on its slot (nothing else armed)", I2cSchedule.IMU_SLOT % 5, loop % 5);
+            }
+            if (s.battery) {
+                battery++;
+            }
+        }
+        assertEquals(200, imu);
+        assertEquals("the battery still gets every slot", 100, battery);
+    }
+
+    @Test
+    public void fastHeadingNeverSharesALoopAndNothingIsLost() {
+        I2cSchedule s = new I2cSchedule();
+        SplittableRandom rnd = new SplittableRandom(6);
+        int imu = 0;
+        long lastImu = -1;
+        long maxGap = 0;
+        for (long loop = 0; loop < 10_000; loop++) {
+            boolean armed = (loop / 400) % 2 == 0;
+            boolean docking = armed && (loop / 200) % 2 == 1;
+            s.plan(loop, armed, docking, false, true, rnd.nextInt(50) == 0);
+            assertTrue("loop " + loop, s.pacedThisLoop() <= 1);
+            if (s.imu) {
+                imu++;
+                if (lastImu >= 0) {
+                    maxGap = Math.max(maxGap, loop - lastImu);
+                }
+                lastImu = loop;
+            }
+        }
+        assertTrue("about every fifth loop: " + imu, imu > 1700 && imu <= 2000);
+        assertTrue("a clash defers the read a few loops at most: " + maxGap, maxGap <= 10);
+    }
+
+    @Test
+    public void theFiveArgumentPlanIsTheSixWithFastHeadingOff() {
+        I2cSchedule a = new I2cSchedule();
+        I2cSchedule b = new I2cSchedule();
+        SplittableRandom rnd = new SplittableRandom(38063);
+        for (long loop = 0; loop < 5000; loop++) {
+            boolean armed = rnd.nextInt(3) != 0;
+            boolean docking = armed && rnd.nextBoolean();
+            boolean burst = rnd.nextInt(10) == 0;
+            boolean probe = rnd.nextInt(20) == 0;
+            a.plan(loop, armed, docking, burst, probe);
+            b.plan(loop, armed, docking, burst, false, probe);
+            assertEquals(a.frontPoll, b.frontPoll);
+            assertEquals(a.battery, b.battery);
+            assertEquals(a.imu, b.imu);
+            assertEquals(a.ehProbe, b.ehProbe);
+            assertEquals(a.imuBurst, b.imuBurst);
+        }
+    }
 }

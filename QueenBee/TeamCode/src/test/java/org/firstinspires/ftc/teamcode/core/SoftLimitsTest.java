@@ -6,10 +6,8 @@ import static org.junit.Assert.assertTrue;
 import org.firstinspires.ftc.teamcode.config.QbTuning.Flower;
 import org.firstinspires.ftc.teamcode.config.QbTuning.Hood;
 import org.firstinspires.ftc.teamcode.config.QbTuning.Indexer;
-import org.firstinspires.ftc.teamcode.config.QbTuning.Shooter;
 import org.firstinspires.ftc.teamcode.config.QbTuning.Visor;
-import org.firstinspires.ftc.teamcode.game.BallType;
-import org.firstinspires.ftc.teamcode.shot.ShotSelector;
+import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.junit.Test;
 
 /** Rule 20: soft limits on the hood, visor, FLOWER swing, FLOWER bolt, and gate. A bad tune can never reach a hard stop. */
@@ -28,15 +26,18 @@ public class SoftLimitsTest {
         assertEquals(Hood.SOFT_MIN_DEG, SoftLimits.hoodCommandDeg(30.0), 1e-9);
     }
 
+    /**
+     * The physics solver (M4) works inside the same hood soft limits: its hood range is {@code QbConfig.Hood.SOFT_*_RAD},
+     * the tuning's {@code SOFT_MIN_DEG}/{@code SOFT_MAX_DEG} alias those, so every hood command it gives passes
+     * {@link SoftLimits#hoodShotDeg} unchanged. {@code shot/MovingShotFeasibilityTest} checks that a shot needing a hood
+     * past either limit is refused ({@code HOOD_LIMIT_LOW}/{@code HOOD_LIMIT_HIGH}) rather than clamped.
+     */
     @Test
-    public void shotSelectorUsesTheHoodSoftLimits() {
-        double[][] saved = Shooter.SHOT_TABLE;
-        try {
-            Shooter.SHOT_TABLE = new double[][]{{40, 90, 1700}, {140, 30, 2400}};
-            assertEquals(Hood.SOFT_MAX_DEG, ShotSelector.select(BallType.POLLEN, false, 40).hoodDeg, 1e-9);
-            assertEquals(Hood.SOFT_MIN_DEG, ShotSelector.select(BallType.POLLEN, false, 140).hoodDeg, 1e-9);
-        } finally {
-            Shooter.SHOT_TABLE = saved;
+    public void shotSolverUsesTheHoodSoftLimits() {
+        assertEquals(Math.toRadians(Hood.SOFT_MIN_DEG), QbConfig.Hood.SOFT_LOW_RAD, 1e-9);
+        assertEquals(Math.toRadians(Hood.SOFT_MAX_DEG), QbConfig.Hood.SOFT_HIGH_RAD, 1e-9);
+        for (double deg = Hood.SOFT_MIN_DEG; deg <= Hood.SOFT_MAX_DEG; deg += 0.5) {
+            assertEquals(deg, SoftLimits.hoodShotDeg(deg), 1e-9);
         }
     }
 

@@ -27,7 +27,8 @@ import org.firstinspires.ftc.teamcode.io.SlowWriteQueue;
  *       {@link SlowWriteQueue}, one write per loop: the settings (offsets, resolution, directions, yaw scalar: four
  *       loops, one setting each), the read-back of the two offsets (reported as read; {@code PinpointSetup}, M3, owns the
  *       compare and the retry), CRC (only at firmware {@link #CRC_MIN_FIRMWARE} or newer: the driver throws on 1 and 2),
- *       {@code resetPosAndIMU}, and {@code recalibrateIMU}.</li>
+ *       {@code resetPosAndIMU}, and {@code recalibrateIMU}. Each reset or recalibrate call that returns without a throw
+ *       counts in the logged {@code resetCount} (M3 G4), reported from the next {@code updateInputs}.</li>
  *   <li><b>No position write exists</b> ("reset once, never write", LOCALIZATION.md 6.1): the adapter has no setter for
  *       the pose, and {@code resetPosAndIMU} and {@code recalibrateIMU} are called only here, only as request handlers
  *       ({@code NoStrayGyroZeroTest}, {@code OdometryWrittenOnceTest}). Pedro's {@code PinpointLocalizer} is never built
@@ -74,6 +75,8 @@ public final class OdometryIOHardware implements OdometryIO, SlowTarget {
 
     private int resets;
     private int recalibrations;
+    /** Reset and recalibrate writes that returned without a throw (the logged {@code OdometryInputs.resetCount}). */
+    private int resetCount;
 
     OdometryIOHardware(Dev.Pinpoint dev, HardwareLoop loop, TxCounter tx, Faults faults, SlowWriteQueue slow) {
         this.dev = dev;
@@ -99,6 +102,7 @@ public final class OdometryIOHardware implements OdometryIO, SlowTarget {
         in.readbackValid = readbackValid;
         in.readbackXOffsetMm = readbackX;
         in.readbackYOffsetMm = readbackY;
+        in.resetCount = resetCount;
         if (dev == null) {
             in.connected = false;
             in.status = OdometryInputs.Status.NOT_READY;
@@ -207,10 +211,12 @@ public final class OdometryIOHardware implements OdometryIO, SlowTarget {
                 case PINPOINT_RESET_POS_AND_IMU:
                     resets++;
                     dev.resetPosAndImu();
+                    resetCount++; // landed: the call returned without a throw
                     break;
                 case PINPOINT_RECALIBRATE_IMU:
                     recalibrations++;
                     dev.recalibrateImu();
+                    resetCount++;
                     break;
                 default:
                     break;

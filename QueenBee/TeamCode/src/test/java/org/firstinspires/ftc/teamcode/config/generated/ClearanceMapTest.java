@@ -9,7 +9,10 @@ import org.firstinspires.ftc.teamcode.config.generated.ClearanceMap.Shovel;
 import org.firstinspires.ftc.teamcode.config.generated.ClearanceMap.Visor;
 import org.junit.Test;
 
-/** ClearanceMap: bit decoding, fail-closed neighbors and inputs, and the three interim rules (CI-1 to CI-3). */
+/**
+ * ClearanceMap: bit decoding, fail-closed neighbors and inputs, and the interim rule CI-1 on the shovel v2 poses
+ * (M5-PLAN.md G3 and G4: the GATE pose replaced the visor, so the visor rules CI-2 and CI-3 are gone) [VERIFY SHOVEL-v2].
+ */
 public class ClearanceMapTest {
     private static final double HOOD_60 = Math.toRadians(60.0);
     /** Interim CI-1 threshold (data/carried.json clearance_interim): the lift soft low 2 mm plus a 3 mm margin. */
@@ -34,9 +37,8 @@ public class ClearanceMapTest {
                 for (int h = 0; h < ClearanceMap.HOOD_STEPS; h++) {
                     for (Shovel s : Shovel.values()) {
                         for (Visor v : Visor.values()) {
-                            boolean deployed = s != Shovel.STOW;
-                            boolean expect = !(deployed && liftMm > CI1_LIFT_MAX_MM + 1e-9)
-                                    && !(v != Visor.CLOSED && deployed);
+                            boolean out = s == Shovel.SWEEP || s == Shovel.INSERT || s == Shovel.DRAIN;
+                            boolean expect = !(out && liftMm > CI1_LIFT_MAX_MM + 1e-9);
                             boolean got = ClearanceMap.cellAllowed(l, t, h, s.ordinal(), v.ordinal());
                             assertEquals(l + " " + t + " " + h + " " + s + " " + v, expect, got);
                             if (got) {
@@ -90,11 +92,30 @@ public class ClearanceMapTest {
     }
 
     @Test
-    public void ci2AndCi3VisorMovesOnlyWithTheShovelStowed() {
-        assertTrue(ClearanceMap.allowed(0.0, 0.0, HOOD_60, Shovel.STOW, Visor.OPEN));
-        assertTrue(ClearanceMap.allowed(0.0, 0.0, HOOD_60, Shovel.STOW, Visor.FLOWER));
-        assertFalse(ClearanceMap.allowed(0.0, 0.0, HOOD_60, Shovel.INSERT, Visor.OPEN));
-        assertFalse(ClearanceMap.allowed(0.0, 0.0, HOOD_60, Shovel.DRAIN, Visor.FLOWER));
+    public void ci1CoversTheSweepButNotGate() {
+        assertTrue(ClearanceMap.allowed(0.0, 0.0, HOOD_60, Shovel.SWEEP, Visor.CLOSED));
+        assertFalse("the swing needs the lift down", ClearanceMap.allowed(0.150, 0.0, HOOD_60, Shovel.SWEEP, Visor.CLOSED));
+        assertTrue("GATE at any lift height", ClearanceMap.allowed(0.150, 0.0, HOOD_60, Shovel.GATE, Visor.CLOSED));
+        assertTrue(ClearanceMap.allowed(0.075, Math.toRadians(-200.0), HOOD_60, Shovel.GATE, Visor.CLOSED));
+    }
+
+    @Test
+    public void theVisorAxisHasNoRuleLeft() {
+        // The v2 GATE pose is the ball gate (M5-PLAN.md G3): no visor value refuses a cell.
+        for (Visor v : Visor.values()) {
+            assertTrue(v.name(), ClearanceMap.allowed(0.0, 0.0, HOOD_60, Shovel.INSERT, v));
+            assertTrue(v.name(), ClearanceMap.allowed(0.150, 0.0, HOOD_60, Shovel.STOW, v));
+        }
+    }
+
+    @Test
+    public void everyTurretAngleIsAllowedAtEveryShovelPoseWithTheLiftDown() {
+        // M5-PLAN.md 5.3 "Turret: aim" [VERIFY SHOVEL-v2 against the CAD clearance grid, CG4].
+        for (Shovel s : Shovel.values()) {
+            for (int t = 0; t < ClearanceMap.TURRET_STEPS; t++) {
+                assertTrue(s + " " + t, ClearanceMap.cellAllowed(0, t, 0, s.ordinal(), Visor.CLOSED.ordinal()));
+            }
+        }
     }
 
     @Test
@@ -113,7 +134,8 @@ public class ClearanceMapTest {
     public void thereIsNoFloorPose() {
         // The shovel is for FLOWERs only, never a floor scoop (the user, 2026-12-13).
         for (Shovel s : Shovel.values()) {
-            assertFalse(s.name(), s.name().contains("FLOOR") || s.name().contains("SCOOP"));
+            assertFalse(s.name(), s.name().contains("FLOOR") || s.name().contains("SCOOP") || s.name().contains("GROUND")
+                    || s.name().contains("PICK"));
         }
     }
 }

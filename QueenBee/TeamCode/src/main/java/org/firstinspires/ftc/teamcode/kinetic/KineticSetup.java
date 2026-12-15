@@ -3,6 +3,7 @@ package org.firstinspires.ftc.teamcode.kinetic;
 import android.content.Context;
 
 import com.kinetic.Kinetic;
+import com.kinetic.KineticControls;
 import com.kinetic.TunableListener;
 import com.kinetic.auto.KineticClock;
 import com.kinetic.auto.KineticCommands;
@@ -10,11 +11,14 @@ import com.kinetic.auto.KineticNamedCommands;
 import com.qualcomm.ftccommon.FtcEventLoop;
 
 import org.firstinspires.ftc.ftccommon.external.OnCreateEventLoop;
+import org.firstinspires.ftc.teamcode.config.Bindings;
 import org.firstinspires.ftc.teamcode.config.QbTuning;
 import org.firstinspires.ftc.teamcode.config.TuningShadow;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.firstinspires.ftc.teamcode.core.Clock;
 import org.firstinspires.ftc.teamcode.core.PortedFrom;
+
+import java.util.List;
 
 /**
  * Kinetic setup once per app process (KINETIC-PLAN.md 5). Calls the public {@code com.kinetic} API directly (no reflection;
@@ -25,8 +29,8 @@ import org.firstinspires.ftc.teamcode.core.PortedFrom;
  * reads them; sets the Pedro field frame and the robot extents (front, rear, left, right, in) from the generated
  * {@link QbConfig} start box (CONFIG-GEN.md 2). M1: registers {@link #LISTENER} (a dashboard edit only bumps
  * {@link TuningShadow}'s counter; the copy is taken at loop step 3, M1-PLAN.md G15), and the per-OpMode clock pair
- * {@link #forOpMode} and {@link #afterOpMode}, called from {@link KineticPortLive}. Controller labels wait for
- * {@code Bindings} (M5).
+ * {@link #forOpMode} and {@link #afterOpMode}, called from {@link KineticPortLive}. M5: {@link #controls} declares the
+ * controller labels of {@code Bindings.labels(mode)} at INIT and on a mode change only.
  */
 @PortedFrom("skeleton:kinetic/DashboardSetup.java")
 public final class KineticSetup {
@@ -91,6 +95,27 @@ public final class KineticSetup {
         try {
             KineticCommands.setClock(null);
             KineticNamedCommands.clear();
+        } catch (Throwable ignored) {
+            // Kinetic is optional
+        }
+    }
+
+    /**
+     * The Controllers page labels of the current TeleOp mode ({@code Bindings.labels}; M5-PLAN.md 7 step 4): replaces
+     * the default map's bindings. Called at INIT and on a mode change only (it allocates). Null does nothing. Never throws.
+     */
+    public static void controls(String opModeName, List<Bindings.Label> labels) {
+        if (labels == null) {
+            return;
+        }
+        try {
+            KineticControls c = Kinetic.controls().clear().opMode(opModeName);
+            for (Bindings.Label l : labels) {
+                c.bind(l.gamepad, l.control, l.action).mode(l.kind);
+                if (l.initOnly) {
+                    c.initOnly();
+                }
+            }
         } catch (Throwable ignored) {
             // Kinetic is optional
         }

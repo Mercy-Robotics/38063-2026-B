@@ -6,6 +6,8 @@ import org.firstinspires.ftc.teamcode.core.LoopTimer;
 import org.firstinspires.ftc.teamcode.io.Inputs;
 import org.firstinspires.ftc.teamcode.io.Outputs;
 import org.firstinspires.ftc.teamcode.io.SlowWriteQueue;
+import org.firstinspires.ftc.teamcode.shot.FireReasons;
+import org.firstinspires.ftc.teamcode.shot.ShotSolution;
 
 /**
  * The input log (ARCHITECTURE.md 15, M1-PLAN.md 6.1): {@code Robot} calls it at step 4 with every input and at step 14
@@ -65,6 +67,9 @@ public final class InputLog implements InputRecorder {
     private final int[] prevOutLen;
     private final byte[][] prevCtx;
     private final int[] prevCtxLen = {-1};
+    /** The shot step's two records ({@code /Shot/Solution}, {@code /Shot/Fire}), compressed like a group. */
+    private final byte[][] prevShot;
+    private final int[] prevShotLen = {-1, -1};
     private final byte[] enc;
 
     private final String[] markKind = new String[MARK_QUEUE];
@@ -137,6 +142,8 @@ public final class InputLog implements InputRecorder {
             largest = Math.max(largest, schema.inputGroupMaxBytes(g));
         }
         prevCtx = new byte[][] {new byte[schema.loopContextBytes()]};
+        prevShot = new byte[][] {new byte[schema.shotSolutionBytes()], new byte[schema.shotFireBytes()]};
+        largest = Math.max(largest, Math.max(schema.shotSolutionBytes(), schema.shotFireBytes()));
         enc = new byte[RecordDelta.maxEncoded(largest)];
     }
 
@@ -280,7 +287,33 @@ public final class InputLog implements InputRecorder {
         commit();
     }
 
+    /**
+     * Step 14, before {@link #recordOutputs}: the shot step's solution and fire-gate record of this loop (M4), each
+     * written when it changed (always in a key frame).
+     */
+    @Override
+    public void recordShot(ShotSolution solution, FireReasons fire) {
+        if (off || !frameOpen) {
+            return;
+        }
+        boolean key = outputKey;
+        rec.clear();
+        solution.write(rec);
+        emit(LogSchema.ID_SHOT_SOLUTION, prevShot, prevShotLen, 0, key, false);
+        rec.clear();
+        fire.write(rec);
+        emit(LogSchema.ID_SHOT_FIRE, prevShot, prevShotLen, 1, key, false);
+    }
+
     // ------------------------------------------------------------------------------------------------ extras
+
+    /** Queues a QB-AUTO line on the writer thread's text channel (dropped and counted there when full; none without one). */
+    @Override
+    public void qbAuto(String line) {
+        if (writer != null) {
+            writer.qbAuto(line);
+        }
+    }
 
     /** The fused field pose of this loop (meters, radians, Pedro frame), written as {@code /Field/Robot}. */
     public void recordPose(double xM, double yM, double headingRad) {

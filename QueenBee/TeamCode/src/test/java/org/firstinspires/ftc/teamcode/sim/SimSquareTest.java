@@ -90,8 +90,9 @@ public class SimSquareTest {
     private static void square(SimTiming.Mode mode, DrivePlant.Model model, long seed) {
         SimKineticPort kinetic = new SimKineticPort();
         LegEnd.State[] legs = new LegEnd.State[4];
-        Scenarios.PedroRun run = Scenarios.driveSquare(new SimWorld.Options().seed(seed).drive(model), mode, kinetic,
-                legs);
+        // Pinned to the middle case (M2 G12): the "estimated costs" check below stays true once fieldlab.json fills.
+        Scenarios.PedroRun run = Scenarios.driveSquare(new SimWorld.Options().seed(seed).drive(model)
+                .costTable(IoCostTable.middleCase()), mode, kinetic, legs);
         SimChassis c = run.runner.world.chassis;
         double err = Math.sqrt(sq(c.xM - Scenarios.SQUARE_X0) + sq(c.yM - Scenarios.SQUARE_Y0));
         double hErr = StrictMath.toDegrees(Math.abs(Angles.normalize(c.headingRad)));

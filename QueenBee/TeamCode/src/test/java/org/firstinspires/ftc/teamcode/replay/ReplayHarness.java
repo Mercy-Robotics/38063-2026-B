@@ -22,7 +22,9 @@ import org.firstinspires.ftc.teamcode.io.replay.ReplayParts;
 import org.firstinspires.ftc.teamcode.logging.LogMetadata;
 import org.firstinspires.ftc.teamcode.logging.LogRecord;
 import org.firstinspires.ftc.teamcode.logging.LogSchema;
+import org.firstinspires.ftc.teamcode.shot.ShotSurfaceSource;
 import org.firstinspires.ftc.teamcode.sim.GoldenRuns;
+import org.firstinspires.ftc.teamcode.sim.SimShotSurfaces;
 
 /**
  * Replays a Queen Bee log through the real {@link Robot} on {@link ReplayParts} and compares every output bit for bit
@@ -35,6 +37,10 @@ import org.firstinspires.ftc.teamcode.sim.GoldenRuns;
  * {@link GoldenRuns#hooks}. The start-pose seed and the alliance are logged inputs ({@code MatchInputs}), so no setup
  * hook is needed (a {@code Robot.seedPose} call during a replay is ignored). A CLI entry ({@link #main}) replays a file
  * the same way.
+ * <p>
+ * M4: the robot flies the committed shot surfaces ({@link SimShotSurfaces}); a logged surface swap is rebuilt from the
+ * logged tuning by the shot step's replay path, and a swap it cannot match bit for bit is reported as
+ * "surface not bit-identical" (SHOT-PHYSICS.md 13).
  */
 public final class ReplayHarness {
     private ReplayHarness() {
@@ -91,7 +97,11 @@ public final class ReplayHarness {
         LogSchema schema = LogSchema.standard(world);
         ReplayLog log = ReplayLog.parse(wpilog, schema);
         ReplayParts parts = new ReplayParts(log);
-        Robot robot = new Robot(parts, parts.clock(), KineticPort.NONE, hooks);
+        RobotHooks h = hooks != null ? hooks : new RobotHooks();
+        if (h.shotSurfaces == ShotSurfaceSource.NONE) {
+            h = h.withShotSurfaces(SimShotSurfaces.COMMITTED); // the committed surfaces, as the live run had (M4)
+        }
+        Robot robot = new Robot(parts, parts.clock(), KineticPort.NONE, h);
         if (setup != null) {
             setup.accept(robot);
         }
@@ -146,6 +156,12 @@ public final class ReplayHarness {
             }
         } finally {
             robot.stop();
+        }
+        long misses = robot.shotStep().rebuild().swapMisses();
+        if (res.difference.isEmpty() && misses > 0) {
+            // SHOT-PHYSICS.md 13: a logged surface swap that replay could not rebuild bit for bit
+            res.difference = "surface not bit-identical: " + misses + " logged shot-surface swap(s) had no matching"
+                    + " rebuilt surface";
         }
         res.outputHash = hex(md.digest());
         return res;

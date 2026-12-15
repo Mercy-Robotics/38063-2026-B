@@ -8,13 +8,20 @@ QueenBee/kinetic.pin (commit=, tree=, the VERSION line, sha256=). See docs/desig
                                         header's LogMetadata.KINETIC_PIN to commit=
   python tools/kinetic/pin.py --check   recompute and compare with sha256=; inside a git checkout, also compare
                                         git rev-parse HEAD:QueenBee/TeamCode/src/main/java/com/kinetic with tree=;
-                                        and check LogMetadata.KINETIC_PIN equals commit=
+                                        and check LogMetadata.KINETIC_PIN equals commit=; when FieldLab/ exists, also
+                                        check FieldLab/kinetic.pin equals QueenBee/kinetic.pin and FieldLab's copy
+                                        digest equals sha256=
+  python tools/kinetic/pin.py --copy-fieldlab
+                                        mirror the QueenBee copy into FieldLab/TeamCode/src/main/java/com/kinetic
+                                        (removing only files inside that FieldLab folder that the source lacks) and
+                                        write FieldLab/kinetic.pin equal to QueenBee/kinetic.pin (M2-PLAN.md 4.4)
 
 The digest is the one KineticManifestTest.copyMatchesPin() computes: files sorted by relative path with '/', and for
 each file the UTF-8 path, then the UTF-8 content with every carriage return removed; SHA-256; 64 lowercase hex.
 
 Exit codes: 0 equal (or written), 1 different, 2 usage or missing files.
-FieldLab (M2) gets the same copy and an equal kinetic.pin; until FieldLab/ exists that step does nothing.
+FieldLab (M2, a separate Gradle root) gets the same copy and an equal kinetic.pin through --copy-fieldlab; the re-pin
+procedure (KINETIC-PLAN.md 3) runs it after --write. Until FieldLab/ exists the FieldLab steps do nothing.
 """
 
 import argparse
@@ -30,6 +37,8 @@ COPY_REL = "TeamCode/src/main/java/com/kinetic"
 COPY = os.path.join(PROJECT, *COPY_REL.split("/"))
 PIN = os.path.join(PROJECT, "kinetic.pin")
 FIELDLAB = os.path.join(REPO, "FieldLab")
+FIELDLAB_COPY = os.path.join(FIELDLAB, *COPY_REL.split("/"))
+FIELDLAB_PIN = os.path.join(FIELDLAB, "kinetic.pin")
 # Every log header names the Kinetic pin it was built with (LogMetadataTest checks the constant against commit=).
 LOG_METADATA = os.path.join(PROJECT, "TeamCode", "src", "main", "java", "org", "firstinspires", "ftc", "teamcode",
                             "logging", "LogMetadata.java")
@@ -109,8 +118,90 @@ def write(args):
     else:
         print("pin.py: LogMetadata.KINETIC_PIN not found; set it to commit= by hand")
     if os.path.isdir(FIELDLAB):
-        print("pin.py: FieldLab/ exists but its copy step is not written yet (M2)")
+        print("pin.py: FieldLab/ exists: run python tools/kinetic/pin.py --copy-fieldlab to refresh its copy and pin")
     return 0
+
+
+def _files(root):
+    """Relative paths ('/' separated) of every file under root."""
+    out = set()
+    for dirpath, _dirs, names in os.walk(root):
+        for name in names:
+            out.add(os.path.relpath(os.path.join(dirpath, name), root).replace(os.sep, "/"))
+    return out
+
+
+def copy_fieldlab(args, source=None, target=None, pin=None, target_pin=None):
+    """Mirrors the QueenBee copy into FieldLab's: copies every source file byte for byte, removes only files inside the
+    FieldLab copy folder that the source lacks (and folders left empty there), and writes FieldLab/kinetic.pin equal to
+    QueenBee/kinetic.pin."""
+    source = source or COPY
+    target = target or FIELDLAB_COPY
+    pin = pin or PIN
+    target_pin = target_pin or FIELDLAB_PIN
+    fieldlab = os.path.dirname(target_pin)
+    if not os.path.isdir(source) or not os.path.isfile(pin):
+        print("pin.py: missing %s or QueenBee/kinetic.pin" % COPY_REL)
+        return 2
+    if not os.path.isdir(fieldlab):
+        print("pin.py: FieldLab/ does not exist; nothing to copy")
+        return 2
+    wanted = _files(source)
+    have = _files(target) if os.path.isdir(target) else set()
+    removed = 0
+    for rel in sorted(have - wanted):
+        os.remove(os.path.join(target, *rel.split("/")))
+        removed += 1
+    for dirpath, dirs, names in os.walk(target, topdown=False):
+        if dirpath != target and not os.listdir(dirpath):
+            os.rmdir(dirpath)
+    written = 0
+    for rel in sorted(wanted):
+        src = os.path.join(source, *rel.split("/"))
+        dst = os.path.join(target, *rel.split("/"))
+        with open(src, "rb") as handle:
+            data = handle.read()
+        if os.path.isfile(dst):
+            with open(dst, "rb") as handle:
+                if handle.read() == data:
+                    continue
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        with open(dst, "wb") as handle:
+            handle.write(data)
+        written += 1
+    with open(pin, "rb") as handle:
+        pin_bytes = handle.read()
+    with open(target_pin, "wb") as handle:
+        handle.write(pin_bytes)
+    digest, count = copy_digest(target)
+    print("pin.py: FieldLab copy refreshed (%d files, %d written, %d removed), sha256=%s; FieldLab/kinetic.pin written"
+          % (count, written, removed, digest))
+    return 0
+
+
+def check_fieldlab(lines, fieldlab=None):
+    """FieldLab's pin equals QueenBee's and its copy digest equals sha256=; True when both hold (or no FieldLab/)."""
+    fieldlab = fieldlab or FIELDLAB
+    if not os.path.isdir(fieldlab):
+        return True
+    ok = True
+    fieldlab_pin = os.path.join(fieldlab, "kinetic.pin")
+    if not os.path.isfile(fieldlab_pin) or read_pin(fieldlab_pin) != lines:
+        print("pin.py: FieldLab/kinetic.pin is missing or differs from QueenBee/kinetic.pin (run --copy-fieldlab)")
+        ok = False
+    copy = os.path.join(fieldlab, *COPY_REL.split("/"))
+    expected = pin_value(lines, "sha256")
+    if not os.path.isdir(copy):
+        print("pin.py: FieldLab/%s is missing (run --copy-fieldlab)" % COPY_REL)
+        return False
+    digest, count = copy_digest(copy)
+    if digest != expected:
+        print("pin.py: FieldLab's Kinetic copy DIFFERS from the pin: sha256 %s, kinetic.pin says %s (%d files); never "
+              "edit it, run --copy-fieldlab" % (digest, expected, count))
+        ok = False
+    else:
+        print("pin.py: FieldLab copy sha256 matches (%d files)" % count)
+    return ok
 
 
 def git_tree():
@@ -166,11 +257,8 @@ def check(args):
         ok = False
     else:
         print("pin.py: log header pin matches")
-    if os.path.isdir(FIELDLAB):
-        fieldlab_pin = os.path.join(FIELDLAB, "kinetic.pin")
-        if not os.path.isfile(fieldlab_pin) or read_pin(fieldlab_pin) != lines:
-            print("pin.py: FieldLab/kinetic.pin is missing or differs from QueenBee/kinetic.pin")
-            ok = False
+    if not check_fieldlab(lines):
+        ok = False
     return 0 if ok else 1
 
 
@@ -179,8 +267,14 @@ def main(argv=None):
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--write", action="store_true", help="add or replace sha256= in QueenBee/kinetic.pin")
     mode.add_argument("--check", action="store_true", help="compare the copy with kinetic.pin (CI guard)")
+    mode.add_argument("--copy-fieldlab", action="store_true",
+                      help="mirror the QueenBee copy and kinetic.pin into FieldLab/ (M2)")
     args = parser.parse_args(argv)
-    return write(args) if args.write else check(args)
+    if args.write:
+        return write(args)
+    if args.copy_fieldlab:
+        return copy_fieldlab(args)
+    return check(args)
 
 
 if __name__ == "__main__":

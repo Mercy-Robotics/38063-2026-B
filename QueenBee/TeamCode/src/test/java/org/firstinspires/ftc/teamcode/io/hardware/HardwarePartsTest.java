@@ -192,7 +192,9 @@ public class HardwarePartsTest {
         assertEquals(1, src.imu.inits);
         assertEquals(6.0, src.motors.get(Ports.FLYWHEEL).alertA, 0.0);
         assertTrue("no current alert on a CH motor", Double.isNaN(src.motors.get(Ports.FRONT_LEFT).alertA));
-        assertTrue(src.pinpoint.writes.isEmpty());
+        // M3: PinpointSetup writes the settings in INIT (LOCALIZATION.md 6.6.2); nothing zeros without the INIT confirm
+        assertFalse(src.pinpoint.writes.toString(), src.pinpoint.writes.contains("reset"));
+        assertFalse(src.pinpoint.writes.toString(), src.pinpoint.writes.contains("recalibrate"));
         for (Map.Entry<String, Fakes.Servo> e : src.servos.entrySet()) {
             assertEquals(e.getKey() + ": no PWM enable in INIT", 0, e.getValue().pwmEnables);
         }

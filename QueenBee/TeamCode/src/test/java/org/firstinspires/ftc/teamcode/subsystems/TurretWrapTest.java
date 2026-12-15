@@ -84,21 +84,23 @@ public class TurretWrapTest {
         }
     }
 
+    /** The M5 turret ({@code subsystems/Turret}, which retired the skeleton TurretController) cuts outward power at the soft limit. */
     @Test
-    public void controllerCutsOutwardPowerAtTheSoftLimit() {
+    public void turretCutsOutwardPowerAtTheSoftLimit() {
+        org.firstinspires.ftc.teamcode.subsystems.Turret t = new org.firstinspires.ftc.teamcode.subsystems.Turret(null);
+        double tw = 0.040;
         double l = TurretWrap.softLimit();
-        assertEquals(0.0, TurretController.limit(0.5, l), 1e-9);
-        assertEquals(-0.5, TurretController.limit(-0.5, l), 1e-9);
-        assertEquals(0.0, TurretController.limit(-0.5, -l), 1e-9);
-        assertEquals(0.5, TurretController.limit(0.5, -l), 1e-9);
-        assertEquals(0.3, TurretController.limit(0.3, 0.0), 1e-9);
+        assertEquals(0.0, t.taper(0.5, l, 0.0, tw), 1e-9);
+        assertTrue(t.taper(-0.5, l, 0.0, tw) < 0.0);
+        assertEquals(0.0, t.taper(-0.5, -l, 0.0, tw), 1e-9);
+        assertTrue(t.taper(0.5, -l, 0.0, tw) > 0.0);
+        assertEquals(0.3, t.taper(0.3, 0.0, 0.0, tw), 1e-9);
+        assertEquals("an unknown angle gets no power", 0.0, t.taper(0.3, Double.NaN, 0.0, tw), 1e-9);
         double soft = Turret.SOFT_LIMIT_DEG;
         try {
             Turret.SOFT_LIMIT_DEG = 250.0;
-            assertEquals(0.0, TurretController.limit(0.5, 195.0), 1e-9);
-            // The closed loop asked for a target past the stop never pushes outward at the limit.
-            TurretController c = new TurretController();
-            assertEquals(0.0, c.power(260.0, Turret.HARD_LIMIT_DEG - Turret.SOFT_MARGIN_DEG, 0.0), 1e-9);
+            // the limit is clamped inside the hard stop, so a raised soft limit still cuts at the clamped limit
+            assertEquals(0.0, t.taper(0.5, 195.0, 0.0, tw), 1e-9);
         } finally {
             Turret.SOFT_LIMIT_DEG = soft;
         }

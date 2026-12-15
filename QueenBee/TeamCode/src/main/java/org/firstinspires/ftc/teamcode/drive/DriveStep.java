@@ -13,4 +13,22 @@ import org.firstinspires.ftc.teamcode.io.Inputs;
  */
 public interface DriveStep {
     void step(Inputs in, RobotState state, LoopContext ctx, DriveOutputs out);
+
+    /**
+     * A path was being followed on the last {@link #step} (the localizer's Pedro view does not snap then, and the AUTO
+     * heading gate knows a first path started). Default: never.
+     */
+    default boolean following() {
+        return false;
+    }
+
+    /** The heading error of the path being followed on the last step (rad; 0 when idle): SpinWatchdog rule 1. */
+    default double headingErrorRad() {
+        return 0.0;
+    }
+
+    /** The turn rate the path asked for on the last step (rad/s; 0 when idle): SpinWatchdog rule 2. */
+    default double pathTurnRadPerS() {
+        return 0.0;
+    }
 }

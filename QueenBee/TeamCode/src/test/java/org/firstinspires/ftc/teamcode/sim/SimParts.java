@@ -25,7 +25,8 @@ import org.firstinspires.ftc.teamcode.io.WebcamIO;
 /**
  * The sim world's {@link Parts} (ARCHITECTURE.md 6.3, M1-PLAN.md 5.3): the 16 sim IOs over one {@link SimWorld} and
  * one {@link SimTiming} plan, sharing the robot's policies through {@link SimBus}. Robot code sees only the
- * {@code io} interfaces; the truth stays in the world.
+ * {@code io} interfaces; the truth stays in the world. With the M5 ball world on ({@code SimWorld.Options.balls}) the
+ * indexer, intake, and shooter IOs read it, and the health report lists its estimates.
  */
 public final class SimParts implements Parts {
     final SimBus bus;
@@ -65,9 +66,14 @@ public final class SimParts implements Parts {
         webcam = new WebcamIOSim();
         led = new LedIOSim(bus);
         gamepads = new GamepadIOSim();
+        gamepads.world = world;
         match = new MatchIOSim();
         bus.slowEffects = this::executeSlow;
         health.placeholder("sim shovel range, rate, and channel count [WAIT SHOVEL-SPEC-v2]");
+        if (world.balls != null) {
+            // M5 ball world: every capture, S1, gate, and drain value is an estimate until the M9 bench tests.
+            health.placeholder("sim ball world: capture, S1 window, gate crank, FLOWER drain [est, M9 bench]");
+        }
     }
 
     private void executeSlow(SlowWriteQueue.Kind kind, int device, int arg, double value) {

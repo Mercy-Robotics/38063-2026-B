@@ -12,12 +12,13 @@ import org.firstinspires.ftc.teamcode.math.Angles;
  *
  * <p>A leg has ARRIVED once the pose has stayed within the position and heading windows, slower than the speed and
  * turn-rate windows, for {@code QbTuning.DrivePath.LEG_SETTLE_S} on the loop clock. It has TIMED_OUT once the loop
- * clock passes the leg's time budget, and ABORTED when the caller stopped it (the pose was not trusted for too long); the
- * caller's fallback decides what happens next. Frame F, SI units. Pure; no allocation on the loop path.
+ * clock passes the leg's time budget, ABORTED when the caller stopped it (the pose was not trusted for too long), and
+ * HELD when the AUTO hold that lasts for the rest of AUTO stopped it (LOCALIZATION.md 6.6.5); the caller's fallback
+ * decides what happens next. Frame F, SI units. Pure; no allocation on the loop path.
  */
 public final class LegEnd {
     /** Where a leg stands. */
-    public enum State { IDLE, RUNNING, ARRIVED, TIMED_OUT, ABORTED }
+    public enum State { IDLE, RUNNING, ARRIVED, TIMED_OUT, ABORTED, HELD }
 
     // The windows and the settle time are QbTuning.DrivePath.LEG_* [TUNE], read every loop from the step-3 tuning view
     // (RobotState.tuning), never from the live statics: a Kinetic edit reaches a leg on the loop that logs it, so replay
@@ -65,6 +66,14 @@ public final class LegEnd {
     public void abort() {
         if (state == State.RUNNING) {
             state = State.ABORTED;
+        }
+        insideSinceS = Double.NaN;
+    }
+
+    /** Ends a running leg as HELD (a latched AUTO hold stopped the path); latches until the next {@link #start}. */
+    public void held() {
+        if (state == State.RUNNING) {
+            state = State.HELD;
         }
         insideSinceS = Double.NaN;
     }

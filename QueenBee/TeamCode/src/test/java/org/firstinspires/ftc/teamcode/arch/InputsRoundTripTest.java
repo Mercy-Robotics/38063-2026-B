@@ -65,6 +65,78 @@ public class InputsRoundTripTest {
         }
     }
 
+    /** M3 G2 and G4 by name: the fast heading request and the Pinpoint reset counter are logged. */
+    @Test
+    public void theM3FieldsAreLogged() {
+        org.firstinspires.ftc.teamcode.io.OdometryInputs o = new org.firstinspires.ftc.teamcode.io.OdometryInputs();
+        o.resetCount = 7;
+        LogRecord r = new LogRecord();
+        o.write(r);
+        r.flip();
+        org.firstinspires.ftc.teamcode.io.OdometryInputs o2 = new org.firstinspires.ftc.teamcode.io.OdometryInputs();
+        o2.read(r);
+        assertEquals(7, o2.resetCount);
+        org.firstinspires.ftc.teamcode.io.ImuOutputs i = new org.firstinspires.ftc.teamcode.io.ImuOutputs();
+        i.fastHeading = true;
+        r.clear();
+        i.write(r);
+        r.flip();
+        org.firstinspires.ftc.teamcode.io.ImuOutputs i2 = new org.firstinspires.ftc.teamcode.io.ImuOutputs();
+        i2.read(r);
+        assertTrue(i2.fastHeading);
+        i2.safe();
+        assertFalse("fastHeading is a per-loop request", i2.fastHeading);
+    }
+
+    /** M4-PLAN.md 3.4: the worker's shot-surface rebuild state is logged (a replay rebuilds the surface on a swap). */
+    @Test
+    public void theM4SurfaceFieldsAreLogged() {
+        org.firstinspires.ftc.teamcode.io.WorkerInputs w = new org.firstinspires.ftc.teamcode.io.WorkerInputs();
+        assertEquals(-1, w.surfacePiece);
+        w.surfaceJobSeq = 12345678901L;
+        w.surfacePiece = 1;
+        w.surfaceInputHash = 0x0123456789abcdefL;
+        w.surfaceContentCrc = 0x89abcdef;
+        w.surfaceSwapped = true;
+        w.surfaceRowsDone = 71;
+        LogRecord r = new LogRecord();
+        w.write(r);
+        r.flip();
+        org.firstinspires.ftc.teamcode.io.WorkerInputs w2 = new org.firstinspires.ftc.teamcode.io.WorkerInputs();
+        w2.read(r);
+        assertEquals(12345678901L, w2.surfaceJobSeq);
+        assertEquals(1, w2.surfacePiece);
+        assertEquals(0x0123456789abcdefL, w2.surfaceInputHash);
+        assertEquals(0x89abcdef, w2.surfaceContentCrc);
+        assertTrue(w2.surfaceSwapped);
+        assertEquals(71, w2.surfaceRowsDone);
+    }
+
+    /**
+     * M5-PLAN.md 3.3 (G19): the shovel's limp output is logged, defaults to a powered servo, and {@code safe()} never
+     * turns a servo limp or back on by itself (the shovel owner decides both).
+     */
+    @Test
+    public void theM5ShovelLimpFieldIsLogged() throws Exception {
+        org.firstinspires.ftc.teamcode.io.ShovelOutputs s = new org.firstinspires.ftc.teamcode.io.ShovelOutputs();
+        assertTrue("powered by default", s.pwmEnabled);
+        s.commanded = true;
+        s.positionCmd = 0.25;
+        s.pwmEnabled = false;
+        LogRecord r = new LogRecord();
+        s.write(r);
+        r.flip();
+        org.firstinspires.ftc.teamcode.io.ShovelOutputs s2 = new org.firstinspires.ftc.teamcode.io.ShovelOutputs();
+        s2.read(r);
+        assertFalse(s2.pwmEnabled);
+        assertTrue(s2.commanded);
+        assertEquals(0.25, s2.positionCmd, 0.0);
+        assertEquals(null, roundTrip(org.firstinspires.ftc.teamcode.io.ShovelOutputs.class));
+        s2.safe();
+        assertFalse(s2.commanded);
+        assertTrue("the safe default is no limp request (a limp shovel stays limp until commanded)", s2.pwmEnabled);
+    }
+
     @Test
     public void theRoundTripCatchesAMissingField() throws Exception {
         assertNotEquals(null, roundTrip(Lossy.class));

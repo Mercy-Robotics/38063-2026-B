@@ -1,0 +1,424 @@
+package org.firstinspires.ftc.teamcode.superstructure;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assert.assertTrue;
+
+import org.firstinspires.ftc.teamcode.io.ShovelInputs;
+import org.firstinspires.ftc.teamcode.io.ShovelOutputs;
+import org.firstinspires.ftc.teamcode.subsystems.Shovel;
+import org.junit.Before;
+import org.junit.Test;
+
+/**
+ * ShovelMachine v2 (M5-PLAN.md 1.1 and 5.1 SUPER rows; SHOVEL-SPEC-v2, PROVISIONAL [VERIFY SHOVEL-v2]): STOW seats then
+ * goes limp, GATE holds alpha 29 and is never docked; the FLOWER pull runs SWEEP_OUT, DOCK, SEAT (the INSERT
+ * reference), the staged DRAIN, HOLD, BACK_OFF, SWEEP_IN; the pocket interlock (a); every wait timed out; FLOWER only.
+ * Runs on a small servo model with an analog feedback.
+ */
+public class ShovelMachineTest {
+    private static final double DT = 0.02;
+    private static final double SERVO_DEG_PER_S = 300.0;
+    private static final double V_STOW = 0.5;
+    private static final double V_INSERT = 2.5;
+
+    private Shovel shovel;
+    private ShovelMachine m;
+    private ShovelMachine.In in;
+    private final ShovelInputs sin = new ShovelInputs();
+    private final ShovelOutputs sout = new ShovelOutputs();
+    /** The model's servo angle from the STOW contact (deg). */
+    private double servoDeg;
+    private double t;
+    private boolean feedbackDead;
+
+    @Before
+    public void setUp() {
+        shovel = new Shovel();
+        shovel.fbVAtStow = V_STOW;
+        shovel.fbVAtInsert = V_INSERT;
+        m = new ShovelMachine(shovel);
+        m.benchPassed = true;
+        m.matchLock = false;
+        in = new ShovelMachine.In();
+        in.started = true;
+        in.liftDown = true;
+        in.atFlowerTarget = true;
+        in.beyondDockM = m.deployStandoffM + m.frontSensorTolM + 0.05;
+        in.sweepClear = true;
+        in.pocketsKnownEmpty = true;
+        in.lateralOffsetM = 0.0;
+        in.yawErrRad = 0.0;
+        sin.connected = true;
+        m.reset(0.0);
+        servoDeg = 0.0;
+        t = 0.0;
+    }
+
+    private void step() {
+        t += DT;
+        in.tS = t;
+        double ins = shovel.insertServoDeg();
+        sin.feedbackV[0] = feedbackDead ? Double.NaN : V_STOW + servoDeg / ins * (V_INSERT - V_STOW);
+        shovel.read(sin, DT);
+        m.update(in);
+        sout.safe();
+        shovel.apply(sout);
+        if (sout.commanded && sout.pwmEnabled) {
+            double want = (sout.positionCmd - shovel.stowServoPos) * shovel.servoDegPerUnit / shovel.servoSign;
+            double d = want - servoDeg;
+            double max = SERVO_DEG_PER_S * DT;
+            servoDeg += Math.abs(d) <= max ? d : Math.signum(d) * max;
+        }
+    }
+
+    private void runUntil(SuperState.Shovel s, double maxS) {
+        double end = t + maxS;
+        while (m.state() != s && t < end) {
+            step();
+        }
+        assertEquals(s, m.state());
+    }
+
+    private void seatStow() {
+        runUntil(SuperState.Shovel.STOW, 0.1);
+        for (int k = 0; k < 50 && !m.stowSeated(); k++) {
+            step();
+        }
+        assertTrue(m.stowSeated());
+    }
+
+    @Test
+    public void initMovesNothing() {
+        in.started = false;
+        for (int k = 0; k < 20; k++) {
+            step();
+            assertEquals(Shovel.Drive.NONE, shovel.drive());
+        }
+    }
+
+    @Test
+    public void stowSeatsThenGoesLimp() {
+        seatStow();
+        step();
+        assertEquals(Shovel.Drive.LIMP, shovel.drive());
+        assertFalse(sout.pwmEnabled);
+        assertEquals(ShovelPose.STOW, m.pose());
+        assertTrue(m.clearForShots());
+        assertFalse(m.docked());
+    }
+
+    @Test
+    public void fourHeldGoesToGateAndHoldsIt() {
+        seatStow();
+        in.held = 4;
+        in.ballsAboard = true;
+        runUntil(SuperState.Shovel.GATE, 3.0);
+        assertEquals(ShovelPose.GATE, m.pose());
+        assertEquals(m.gateAlphaRad, shovel.alphaRad(), m.arriveBandRad);
+        step();
+        assertEquals("GATE is held, never limp", Shovel.Drive.HOLD_POSITION, shovel.drive());
+        assertTrue(m.clearForShots());
+        assertFalse("GATE is never docked", m.docked());
+        in.held = 0;
+        in.ballsAboard = false;
+        in.collectAsked = true;
+        step();
+        assertEquals(SuperState.Shovel.STOW, m.state());
+    }
+
+    @Test
+    public void aFullPullRunsEveryDeployState() {
+        seatStow();
+        in.pullAsked = true;
+        step();
+        assertEquals(SuperState.Shovel.SWEEP_OUT, m.state());
+        assertFalse(m.clearForShots());
+        runUntil(SuperState.Shovel.DOCK, 3.0);
+        step();
+        assertTrue(m.wantsDock());
+        assertTrue(m.docked());
+        in.docked = true;
+        runUntil(SuperState.Shovel.SEAT, 0.5);
+        runUntil(SuperState.Shovel.DRAIN, 2.0);
+        assertFalse(Double.isNaN(shovel.insertReferenceServoDeg()));
+        assertEquals(m.storedDrainRad(), m.drainAlphaRad(), 1e-12);
+        in.intakeForward = true;
+        step();
+        assertEquals(ShovelPose.DRAIN, m.targetPose());
+        double cmdDeg = shovel.commandServoDeg();
+        assertEquals(shovel.insertReferenceServoDeg() - Math.toDegrees(m.drainAlphaRad()) / shovel.shaftPerServo,
+                cmdDeg, 1e-9);
+        // a stack of balls rolls in, then stops
+        for (int k = 0; k < 10; k++) {
+            in.ballAtRoller = true;
+            step();
+            in.ballAtRoller = false;
+            step();
+        }
+        assertFalse(Double.isNaN(m.stackStartAlphaRad()));
+        runUntil(SuperState.Shovel.HOLD, 2.0);
+        runUntil(SuperState.Shovel.BACK_OFF, 2.0);
+        step();
+        assertTrue(m.wantsBackOff());
+        in.docked = false;
+        in.held = 3;
+        in.ballsAboard = true;
+        step();
+        assertEquals(ShovelMachine.RETURN_SWEEP, m.state());
+        runUntil(SuperState.Shovel.GATE, 3.0);
+        assertFalse(m.faulted());
+    }
+
+    @Test
+    public void gateIsNeverTheTargetWhileDocked() {
+        seatStow();
+        in.pullAsked = true;
+        in.intakeForward = true;
+        boolean sawBackOff = false;
+        for (int k = 0; k < 2000; k++) {
+            SuperState.Shovel st = m.state();
+            in.docked = st == SuperState.Shovel.DOCK || st == SuperState.Shovel.SEAT || st == SuperState.Shovel.DRAIN
+                    || st == SuperState.Shovel.HOLD;
+            step();
+            sawBackOff |= m.state() == SuperState.Shovel.BACK_OFF;
+            if (m.docked()) {
+                assertNotEquals(ShovelPose.GATE, m.targetPose());
+                assertFalse(m.clearForShots());
+            }
+            if (sawBackOff && m.state() == SuperState.Shovel.STOW) {
+                break;
+            }
+        }
+        assertTrue(sawBackOff);
+        assertEquals(SuperState.Shovel.STOW, m.state());
+    }
+
+    @Test
+    public void pullRefusalsAreNamedInOrder() {
+        seatStow();
+        in.disabled = true;
+        assertEquals(Refusal.PIT_DISABLED, m.pullRefusal(in));
+        in.disabled = false;
+        m.pullEnabled = false;
+        assertEquals(Refusal.FLOWER_PULL_OFF, m.pullRefusal(in));
+        m.pullEnabled = true;
+        m.matchLock = true;
+        m.benchPassed = false;
+        assertEquals("PULL_BENCH_PASSED under MATCH_LOCK", Refusal.FLOWER_BENCH_NOT_PASSED, m.pullRefusal(in));
+        m.matchLock = false;
+        assertEquals("off the match build the bench flag is not needed", Refusal.NONE, m.pullRefusal(in));
+        in.forcedPark = true;
+        assertEquals(Refusal.SHOVEL_FORCED_PARK, m.pullRefusal(in));
+        in.forcedPark = false;
+        in.atFlowerTarget = false;
+        assertEquals(Refusal.FLOWER_NOT_TARGET, m.pullRefusal(in));
+        in.atFlowerTarget = true;
+        in.held = 1;
+        assertEquals(Refusal.FLOWER_NOT_EMPTY, m.pullRefusal(in));
+        in.held = 0;
+        in.flowerNectarSeen = true;
+        assertEquals(Refusal.FLOWER_NECTAR_SEEN, m.pullRefusal(in));
+        in.flowerNectarSeen = false;
+        in.opponentNectarOnColumn = true;
+        assertEquals(Refusal.FLOWER_OPPONENT_NECTAR, m.pullRefusal(in));
+        in.opponentNectarOnColumn = false;
+        in.s2Fault = true;
+        assertEquals(Refusal.S2_FAULT, m.pullRefusal(in));
+        in.s2Fault = false;
+        in.liftDown = false;
+        assertEquals(Refusal.LIFT_NOT_DOWN, m.pullRefusal(in));
+        in.liftDown = true;
+        in.beyondDockM = 0.0;
+        assertEquals(Refusal.SHOVEL_DEPLOY_STANDOFF, m.pullRefusal(in));
+        in.beyondDockM = Double.NaN;
+        assertEquals("no standoff reading fails closed", Refusal.SHOVEL_DEPLOY_STANDOFF, m.pullRefusal(in));
+        in.beyondDockM = 1.0;
+        in.pocketBall = true;
+        assertEquals(Refusal.SHOVEL_POCKET, m.pullRefusal(in));
+    }
+
+    @Test
+    public void thePocketInterlockStopsTheSeat() {
+        seatStow();
+        in.pullAsked = true;
+        runUntil(SuperState.Shovel.DOCK, 3.0);
+        in.docked = true;
+        in.pocketsKnownEmpty = false;
+        for (int k = 0; k < 20; k++) {
+            step();
+            assertEquals(SuperState.Shovel.DOCK, m.state());
+            assertEquals(Refusal.SHOVEL_POCKET, m.refusal());
+        }
+    }
+
+    @Test
+    public void aMisalignedDockIsRefused() {
+        seatStow();
+        in.pullAsked = true;
+        runUntil(SuperState.Shovel.DOCK, 3.0);
+        in.docked = true;
+        in.yawErrRad = 2.0 * m.dockYawTolRad;
+        step();
+        assertEquals(Refusal.SHOVEL_DOCK_GATE, m.refusal());
+        assertEquals(SuperState.Shovel.DOCK, m.state());
+    }
+
+    @Test
+    public void theStagedDrainStepsToTheCapThenToTheCeiling() {
+        double a = m.storedDrainRad();
+        a = m.nextStage(a);
+        assertEquals(m.drainCap(), a, 1e-12);
+        double prev = a;
+        for (int k = 0; k < 10; k++) {
+            a = m.nextStage(a);
+            assertTrue(a <= ShovelMachine.STAGE_MAX_RAD + 1e-12);
+            assertTrue(a >= prev);
+            prev = a;
+        }
+        assertEquals(ShovelMachine.STAGE_MAX_RAD, a, 1e-12);
+    }
+
+    @Test
+    public void aDrainThatGetsNothingStopsAtTheCeilingAndBacksOff() {
+        seatStow();
+        in.pullAsked = true;
+        runUntil(SuperState.Shovel.DOCK, 3.0);
+        in.docked = true;
+        runUntil(SuperState.Shovel.DRAIN, 2.0);
+        in.intakeForward = true;
+        double max = 0.0;
+        while (m.state() == SuperState.Shovel.DRAIN && t < 30.0) {
+            step();
+            max = Math.max(max, m.drainAlphaRad());
+        }
+        assertTrue(max <= ShovelMachine.STAGE_MAX_RAD + 1e-12);
+        assertEquals(SuperState.Shovel.HOLD, m.state());
+    }
+
+    @Test
+    public void theRollerComesFirst() {
+        seatStow();
+        in.pullAsked = true;
+        runUntil(SuperState.Shovel.DOCK, 3.0);
+        in.docked = true;
+        runUntil(SuperState.Shovel.DRAIN, 2.0);
+        in.intakeForward = false;
+        step();
+        assertEquals(Refusal.SHOVEL_ROLLER_OFF, m.refusal());
+        assertEquals(Shovel.Drive.LIMP, shovel.drive());
+    }
+
+    @Test
+    public void storedDrainIsClampedToTheActiveSet() {
+        m.drainRad = Math.toRadians(20.0);
+        assertEquals(m.drainHighRad, m.storedDrainRad(), 1e-12);
+        m.drainRad = Math.toRadians(1.0);
+        assertEquals(m.drainLowRad, m.storedDrainRad(), 1e-12);
+        m.ridingSet = true;
+        m.ridingDrainRad = Math.toRadians(20.0);
+        assertEquals(m.ridingDrainHighRad, m.storedDrainRad(), 1e-12);
+        assertEquals(m.ridingDrainCapRad, m.drainCap(), 0.0);
+    }
+
+    @Test
+    public void aDockThatNeverComesTimesOut() {
+        seatStow();
+        in.pullAsked = true;
+        runUntil(SuperState.Shovel.DOCK, 3.0);
+        boolean timedOut = false;
+        double end = t + m.flowerTimeoutS + 1.0;
+        while (t < end && !timedOut) {
+            step();
+            timedOut = m.refusal() == Refusal.DOCK_TIMEOUT;
+        }
+        assertTrue(timedOut);
+        assertEquals(SuperState.Shovel.HOLD, m.state());
+    }
+
+    @Test
+    public void aBackOffThatNeverClearsFaults() {
+        seatStow();
+        in.pullAsked = true;
+        runUntil(SuperState.Shovel.DOCK, 3.0);
+        in.docked = true;
+        in.pullAsked = false;
+        runUntil(SuperState.Shovel.BACK_OFF, 3.0);
+        runUntil(SuperState.Shovel.FAULT, m.flowerTimeoutS + 1.0);
+        assertTrue(m.faulted());
+        step();
+        assertEquals(Shovel.Drive.LIMP, shovel.drive());
+        assertEquals(Refusal.SHOVEL_FAULT, m.pullRefusal(in));
+    }
+
+    @Test
+    public void cancellingBeforeTheSeatGoesBackTheWayItCame() {
+        seatStow();
+        in.pullAsked = true;
+        step();
+        step();
+        in.pullAsked = false;
+        step();
+        assertEquals(ShovelMachine.RETURN_SWEEP, m.state());
+        runUntil(SuperState.Shovel.STOW, 3.0);
+    }
+
+    @Test
+    public void lostFeedbackOutOfStowFaults() {
+        seatStow();
+        in.pullAsked = true;
+        step();
+        assertEquals(SuperState.Shovel.SWEEP_OUT, m.state());
+        feedbackDead = true;
+        step();
+        assertEquals(SuperState.Shovel.FAULT, m.state());
+        assertEquals(Shovel.Drive.LIMP, shovel.drive());
+    }
+
+    @Test
+    public void withoutFeedbackStowAndGateRunByTimeAndPullsAreRefused() {
+        feedbackDead = true;
+        step();
+        double end = t + m.moveTimeoutS + 0.1;
+        while (t < end) {
+            step();
+        }
+        assertTrue(m.stowSeated());
+        in.pullAsked = true;
+        step();
+        assertEquals(Refusal.SHOVEL_FAULT, m.refusal());
+        in.pullAsked = false;
+        in.held = 4;
+        in.ballsAboard = true;
+        runUntil(SuperState.Shovel.GATE, m.moveTimeoutS + 0.5);
+        assertEquals(ShovelPose.GATE, m.pose());
+    }
+
+    @Test
+    public void thePitSwitchLimpsAndRefuses() {
+        in.disabled = true;
+        in.pullAsked = true;
+        step();
+        assertEquals(Shovel.Drive.LIMP, shovel.drive());
+        assertEquals(Refusal.PIT_DISABLED, m.refusal());
+        assertEquals(SuperState.Shovel.STOW, m.state());
+    }
+
+    @Test
+    public void aSlippedHubAtTheStowReferenceFaults() {
+        servoDeg = 30.0;
+        shovel.fbVAtStow = V_STOW;
+        // the model reads 30 deg off while the servo holds the STOW command: a slipped hub
+        double end = t + 3.0;
+        while (t < end && !m.faulted()) {
+            t += DT;
+            in.tS = t;
+            sin.feedbackV[0] = V_STOW + servoDeg / shovel.insertServoDeg() * (V_INSERT - V_STOW);
+            shovel.read(sin, DT);
+            m.update(in);
+            shovel.apply(sout);
+        }
+        assertTrue(m.faulted());
+    }
+}

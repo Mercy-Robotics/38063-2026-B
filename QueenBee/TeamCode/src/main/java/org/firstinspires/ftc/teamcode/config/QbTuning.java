@@ -90,7 +90,7 @@ public final class QbTuning {
     /**
      * TeleOp acceleration and braking cap (decision 11, old-biobuzz-review M4): the commanded chassis velocity is slew-limited
      * so neither speeding up nor braking asks for more than the cap, which is the tip limit divided by 1.25 (0.56 g lift down,
-     * 0.45 g lift up [calc]). The cap is interpolated linearly with the lift height ({@code drive.AccelLimiter}).
+     * 0.45 g lift up [calc]). The cap is interpolated linearly with the lift height ({@code drive.AccelCaps}).
      */
     public static final class DriveAccel {
         private DriveAccel() {
@@ -175,6 +175,11 @@ public final class QbTuning {
         public static double JAM_OVERCURRENT_SEC = 0.15; // TUNE
         @KineticTunable(label = "Jam reverse time", units = "s", min = 0.05, max = 1, step = 0.05, description = "Reverse time after a jam. Higher = a longer reverse.")
         public static double JAM_REVERSE_SEC = 0.25; // TUNE
+        /** S3, the left corner pocket's ball band (V): a reading inside it is a held ball (M5-PLAN.md G18) [MEASURE]. */
+        @KineticTunable(label = "S3 ball band low", units = "V", min = 0, max = 3.3, step = 0.01, description = "S3 volts at or over this (and under the high value) read as a ball. Higher = a stricter check.", whileRunning = false)
+        public static double S3_BALL_LOW_V = 0.2; // MEASURE
+        @KineticTunable(label = "S3 ball band high", units = "V", min = 0, max = 3.3, step = 0.01, description = "S3 volts under this (and at or over the low value) read as a ball. Higher = a looser check.", whileRunning = false)
+        public static double S3_BALL_HIGH_V = 1.2; // MEASURE
     }
 
     /** Visor: one rigid frame on an Axon MINI MK2 with feedback (ports: the generated config/generated/Ports). */
@@ -333,7 +338,7 @@ public final class QbTuning {
         @KineticTunable(label = "Ticks per mm", units = "ticks/mm", min = 1, max = 20, step = 0.01, description = "Lift encoder ticks per mm of travel. Higher = fewer mm per tick.", whileRunning = false)
         public static double TICKS_PER_MM = 4.8; // VERIFY
         /** Travel between the printed hard stops (R105). */
-        public static final double TRAVEL_MM = QbConfig.Lift.TRAVEL_M * 1000.0; // FINAL ALIAS of QbConfig.Lift.TRAVEL_M; LiftLogic adapts to SI in M5
+        public static final double TRAVEL_MM = QbConfig.Lift.TRAVEL_M * 1000.0; // FINAL ALIAS of QbConfig.Lift.TRAVEL_M; LiftMachine reads the SI value
         /**
          * Soft limits (rule 20): every target is clamped to SOFT_MIN_MM to SOFT_MAX_MM, and no upward power is given at or above
          * the top one. CONFLICT (README CG2): the interim 2 and 148 mm stand until the user answers; the skeleton had 0 and 146.
@@ -360,7 +365,7 @@ public final class QbTuning {
         /**
          * Hard-stop homing (rule 20, no switches): drive down slowly; once {@link #HOME_SPINUP_SEC} has passed, an encoder speed
          * under {@link #HOME_STALL_TICKS_PER_SEC} held for {@link #HOME_STALL_SEC} is the lower stop, and the zero is set there.
-         * No stall within {@link #HOME_TIMEOUT_SEC} is a FAULT. After START only, never in INIT (LiftLogic adapts in M5).
+         * No stall within {@link #HOME_TIMEOUT_SEC} is a FAULT. After START only, never in INIT (LiftMachine).
          */
         @KineticTunable(label = "Home power", units = "power", min = -0.5, max = 0, step = 0.01, description = "Power that drives the lift down onto its stop. Lower (more negative) = a faster, harder seat.")
         public static double HOME_POWER = -0.2; // TUNE
@@ -386,6 +391,45 @@ public final class QbTuning {
         /** Wait this long after a lift move before spinning up the flywheel (brownout stagger). */
         @KineticTunable(label = "Spin-up stagger", units = "s", min = 0, max = 1, step = 0.05, description = "Wait after a lift move before the flywheel spins up. Higher = waits longer.")
         public static double SPINUP_STAGGER_SEC = 0.2; // TUNE
+
+        /* M5 (M5-PLAN.md 3.2; ARCHITECTURE.md 7.2, 7.3, 10.2): LiftMachine reads these through the tuning view. */
+        /** G11: the lift never rises on its own for a shot; only a MANUAL hold or an AUTO step raises it (off until drivers try it). */
+        @KineticTunable(label = "Auto raise", description = "Lift rises on its own when the shot asks for it. false = only MANUAL or an AUTO step raises it (default); true = automatic.", whileRunning = false)
+        public static boolean AUTO_RAISE = false; // TUNE
+        /** End-of-travel power cap zone (ARCHITECTURE.md 7.2): within this of either end the power is capped by the worst-loop rule. */
+        @KineticTunable(label = "End cap zone", units = "m", min = 0.005, max = 0.05, step = 0.001, description = "Within this of either end the lift power is capped. Higher = slows down earlier.", whileRunning = false)
+        public static double END_CAP_ZONE_M = 0.020; // TUNE
+        /** The end cap keeps speed x (T_WORST + the EH watchdog) under the remaining travel minus this margin. */
+        @KineticTunable(label = "End cap margin", units = "m", min = 0, max = 0.01, step = 0.0005, description = "Travel kept in reserve by the end cap. Higher = a more careful end cap.", whileRunning = false)
+        public static double END_CAP_MARGIN_M = 0.002; // TUNE
+        /** The Expansion Hub's own watchdog time used by the end cap (s) [VERIFY on the bench]. */
+        @KineticTunable(label = "EH watchdog time", units = "s", min = 0.05, max = 3, step = 0.05, description = "Time an EH motor holds its last power after the loop stops. Higher = a more careful end cap.", whileRunning = false)
+        public static double EH_WATCHDOG_S = 2.5; // VERIFY
+        /** Profile cruise speed (m/s) for the lift's Kinetic mechanism controller. */
+        @KineticTunable(label = "Profile speed", units = "m/s", min = 0.05, max = 1.5, step = 0.01, description = "Lift motion-profile cruise speed. Higher = a faster move.")
+        public static double PROFILE_MAX_MPS = 0.5; // TUNE
+        /** Profile acceleration (m/s^2). */
+        @KineticTunable(label = "Profile accel", units = "m/s^2", min = 0.1, max = 10, step = 0.1, description = "Lift motion-profile acceleration. Higher = a harder start and stop.")
+        public static double PROFILE_ACCEL_MPS2 = 2.0; // TUNE
+        /** MANUAL: the D-pad right lift hold works only while the chassis is under this speed (PORT-MAP.md 6.2). */
+        @KineticTunable(label = "MANUAL lift still speed", units = "m/s", min = 0.05, max = 1, step = 0.05, description = "MANUAL lift-up hold only below this chassis speed. Higher = lifts while moving faster.", whileRunning = false)
+        public static double MANUAL_STILL_MPS = 0.3; // TUNE
+        /** REZERO after START: the downward seat power (never in INIT). */
+        @KineticTunable(label = "Re-zero power", units = "power", min = -0.5, max = 0, step = 0.01, description = "Power that seats the lift on its lower stop to re-zero after START. Lower (more negative) = a faster, harder seat.")
+        public static double REZERO_POWER = -0.2; // TUNE
+        /** FAULT_RANGE latch: a lift read under this (m, below the lower stop) latches the range fault. */
+        @KineticTunable(label = "Range latch low", units = "m", min = -0.02, max = 0, step = 0.001, description = "A lift reading under this latches the range fault. Lower = a looser check.", whileRunning = false)
+        public static double RANGE_LATCH_LOW_M = -0.005; // TUNE
+        /** FAULT_RANGE latch: a lift read over this (m, above the upper stop) latches the range fault. */
+        @KineticTunable(label = "Range latch high", units = "m", min = 0.15, max = 0.17, step = 0.001, description = "A lift reading over this latches the range fault. Higher = a looser check.", whileRunning = false)
+        public static double RANGE_LATCH_HIGH_M = 0.155; // TUNE
+        /** Kinetic LIFT feedforward (KB-50 lift goals): static volts, volts per m/s, volts per m/s^2 (0 = feedback only). */
+        @KineticTunable(label = "kS", units = "V", min = 0, max = 3, step = 0.01, description = "Lift static feedforward. Higher = more push to start moving.")
+        public static double KS_V = 0.0; // TUNE
+        @KineticTunable(label = "kV", units = "V/(m/s)", min = 0, max = 60, step = 0.1, description = "Lift velocity feedforward. Higher = more power per speed.")
+        public static double KV_V_PER_MPS = 0.0; // TUNE
+        @KineticTunable(label = "kA", units = "V/(m/s^2)", min = 0, max = 10, step = 0.01, description = "Lift acceleration feedforward. Higher = more power per acceleration.")
+        public static double KA_V_PER_MPS2 = 0.0; // TUNE
     }
 
     /** Turret: goBILDA gear-driven turret, two 25-4 continuous servos, REV Through Bore on a 64T gear. */
@@ -434,7 +478,7 @@ public final class QbTuning {
          * (TurretZero.setByHandAtStop). The pre-match checklist line PREMATCH_CHECK says so on the Driver Station. The stall
          * homing below runs only after START (decision A5, ARCHITECTURE.md 7.3), never in INIT.
          *
-         * Stall homing (rule 20: no zero switch). superstructure.TurretHoming: a short probe proves the Through Bore moves, then
+         * Stall homing (rule 20: no zero switch). superstructure.TurretRehome (was the skeleton TurretHoming): a short probe proves the Through Bore moves, then
          * the turret drives slowly into its negative stop ring; a stall seen on the Through Bore is the stop, the zero is set to
          * HOME_STOP_DEG there, and the turret backs off to HOME_STOP_DEG + HOME_BACKOFF_DEG (inside the soft limit).
          */
@@ -500,6 +544,72 @@ public final class QbTuning {
         /** Encoder direction (+1 or -1) [VERIFY]. */
         @KineticTunable(label = "Encoder sign", min = -1, max = 1, step = 2, description = "Through Bore direction, +1 or -1. Flip it when the bench shows the turret counting the wrong way.", whileRunning = false)
         public static int ENCODER_SIGN = 1; // VERIFY
+
+        /*
+         * M5 re-home with motion (ARCHITECTURE.md 7.3, decision A5): TurretRehome reads these through the tuning view. The
+         * HOME_* stall-homing values above stay from the retired skeleton TurretHoming (TurretRehome uses REHOME_*).
+         */
+        /** Power clamp while seeking the -200 deg stop. */
+        @KineticTunable(label = "Re-home power max", units = "power", min = 0.05, max = 0.4, step = 0.01, description = "Largest turret power while re-homing. Higher = a faster, harder seat.", whileRunning = false)
+        public static double REHOME_POWER_MAX = 0.2; // TUNE
+        /** Fast seek speed (rad/s, about 120 deg/s) while the last angle is trusted to {@link #REHOME_TRUST_RAD}. */
+        @KineticTunable(label = "Re-home fast speed", units = "rad/s", min = 0.3, max = 3.5, step = 0.05, description = "Seek speed far from the stop when the last angle is trusted. Higher = a faster re-home.")
+        public static double REHOME_FAST_RAD_PER_S = 2.094; // TUNE
+        /** Slow seek speed (rad/s, about 20 deg/s): near the stop, or all the way when no angle is known. */
+        @KineticTunable(label = "Re-home slow speed", units = "rad/s", min = 0.05, max = 1, step = 0.01, description = "Seek speed near the stop or with no known angle. Higher = a harder seat.")
+        public static double REHOME_SLOW_RAD_PER_S = 0.349; // TUNE
+        /** Fast until this far (rad, about 20 deg) from the predicted stop. */
+        @KineticTunable(label = "Re-home slow zone", units = "rad", min = 0.09, max = 1, step = 0.01, description = "Slow down this far before the predicted stop. Higher = slows earlier.")
+        public static double REHOME_SLOW_ZONE_RAD = 0.349; // TUNE
+        /** The last angle counts as trusted within this (rad, about 10 deg). */
+        @KineticTunable(label = "Re-home trust", units = "rad", min = 0.02, max = 0.5, step = 0.01, description = "The last known angle is trusted within this. Higher = uses the fast seek more often.", whileRunning = false)
+        public static double REHOME_TRUST_RAD = 0.175; // TUNE
+        /** DETECT: the stop is under this many Through Bore counts of travel in {@link #REHOME_DETECT_WINDOW_S}. */
+        @KineticTunable(label = "Re-home stop counts", units = "counts", min = 5, max = 200, step = 1, description = "Travel under this in the detect window is the stop. Higher = the stop is called sooner.")
+        public static double REHOME_DETECT_COUNTS = 30.0; // TUNE
+        @KineticTunable(label = "Re-home detect window", units = "s", min = 0.05, max = 0.5, step = 0.01, description = "Window for the stop's travel check. Higher = a slower, surer stop.")
+        public static double REHOME_DETECT_WINDOW_S = 0.15; // TUNE
+        /** No stop is called in the first part of the motion. */
+        @KineticTunable(label = "Re-home spin-up", units = "s", min = 0, max = 1, step = 0.01, description = "No stop is called this soon after the seek starts. Higher = a longer grace.")
+        public static double REHOME_SPINUP_S = 0.2; // TUNE
+        /** The stop must hold this long (it never presses longer than this plus one loop). */
+        @KineticTunable(label = "Re-home debounce", units = "s", min = 0.05, max = 0.5, step = 0.01, description = "The stop must hold this long. Higher = a surer stop, a longer press.")
+        public static double REHOME_DEBOUNCE_S = 0.15; // TUNE
+        /** With a trusted angle the stop must come within this (rad, about 15 deg) of the prediction, else REHOME_SUSPECT. */
+        @KineticTunable(label = "Re-home predict window", units = "rad", min = 0.05, max = 0.6, step = 0.01, description = "The stop must come this close to the prediction. Higher = a looser check.", whileRunning = false)
+        public static double REHOME_PREDICT_WINDOW_RAD = 0.262; // TUNE
+        /** REHOME_SUSPECT back-off before the second try (rad, about 15 deg). */
+        @KineticTunable(label = "Re-home suspect back-off", units = "rad", min = 0.05, max = 0.6, step = 0.01, description = "Back-off before the retry after a suspect stop. Higher = backs off farther.")
+        public static double REHOME_SUSPECT_BACKOFF_RAD = 0.262; // TUNE
+        /** BACK_OFF target after the zero (rad, -185 deg: 5 deg inside the -190 deg soft limit). */
+        @KineticTunable(label = "Re-home back-off target", units = "rad", min = -3.316, max = -2.967, step = 0.005, description = "Turret angle reached after the re-home. Higher (less negative) = ends farther from the stop.", whileRunning = false)
+        public static double REHOME_BACKOFF_TARGET_RAD = -3.229; // TUNE
+        /** VERIFY: the camera yaw residual must agree within this (rad, about 3 deg) if the tags show within {@link #REHOME_VERIFY_WINDOW_S}. */
+        @KineticTunable(label = "Re-home tag residual", units = "rad", min = 0.01, max = 0.2, step = 0.005, description = "Tag yaw residual allowed after a re-home. Higher = a looser check.", whileRunning = false)
+        public static double REHOME_TAG_RESIDUAL_RAD = 0.052; // TUNE
+        @KineticTunable(label = "Re-home verify window", units = "s", min = 1, max = 20, step = 0.5, description = "Time after a re-home in which the tags check it. Higher = checks for longer.", whileRunning = false)
+        public static double REHOME_VERIFY_WINDOW_S = 5.0; // TUNE
+        /** Failed tries before REHOME_FAULT (INVALID for the rest of the OpMode). */
+        @KineticTunable(label = "Re-home tries", min = 1, max = 5, step = 1, description = "Failed re-home tries before the fault. Higher = more tries.", whileRunning = false)
+        public static int REHOME_MAX_TRIES = 2; // TUNE
+        /** Timeout margin over the TimingModel sweep time (s). */
+        @KineticTunable(label = "Re-home timeout margin", units = "s", min = 0.2, max = 5, step = 0.1, description = "Extra time over the expected sweep before a re-home times out. Higher = waits longer.", whileRunning = false)
+        public static double REHOME_TIMEOUT_MARGIN_S = 1.0; // TUNE
+        /**
+         * Hand-off (ARCHITECTURE.md 11.1): at TeleOp INIT a raw count within this of 0 when the stored count was not is a
+         * counter reset (the zero is dropped). No time expiry while the count is continuous.
+         */
+        @KineticTunable(label = "Hand-off reset band", units = "counts", min = 5, max = 500, step = 5, description = "A raw count this close to 0 (stored count not) is a counter reset. Higher = calls a reset more often.", whileRunning = false)
+        public static double HANDOFF_RAW_TOL = 50.0; // TUNE
+        /** A jump from the stored count larger than the travel can explain is a counter reset (counts). */
+        @KineticTunable(label = "Hand-off jump max", units = "counts", min = 10000, max = 50000, step = 500, description = "A jump from the stored count over this is a counter reset. Lower = calls a reset more often.", whileRunning = false)
+        public static double HANDOFF_JUMP_MAX = 25000.0; // TUNE
+        /** FAULT_RANGE latch: an angle past this (rad, about 203 deg either way) latches the range fault. */
+        @KineticTunable(label = "Range latch", units = "rad", min = 3.49, max = 3.70, step = 0.005, description = "A turret reading past this either way latches the range fault. Higher = a looser check.", whileRunning = false)
+        public static double RANGE_LATCH_RAD = 3.543; // TUNE
+        /** The field-lock feedforward (V per deg/s of the goal's rate; 0 = the turret tracks on feedback only). */
+        @KineticTunable(label = "Field-lock kV", units = "V/(deg/s)", min = 0, max = 0.2, step = 0.001, description = "Turret volts per deg/s of the field-lock rate. Higher = leads the chassis turn more.")
+        public static double KV_V_PER_DEG_S = 0.0; // TUNE
     }
 
     /** Hood: Axon MINI MK2 on a 4:1 sector, 45 to 80 deg between printed stops. */
@@ -518,6 +628,23 @@ public final class QbTuning {
         /** Fire gate: hood within this (deg). */
         @KineticTunable(label = "Tolerance", units = "deg", min = 0.25, max = 5, step = 0.25, description = "Fire gate: hood within this of the target. Higher = a looser hood check.")
         public static double TOLERANCE_DEG = 1.0; // TUNE
+        /**
+         * Feedback map (M5-PLAN.md G10): the hood's analog volts at the low and high stops, from the servo range check
+         * (KB-24). 0 = not measured: the hood feedback is invalid until both are set, so AUTO_SCORE and AIM_ASSIST refuse
+         * and MANUAL and the hand shot run on the hood command as their gate list allows.
+         */
+        @KineticTunable(label = "Feedback volts at low stop", units = "V", min = 0, max = 3.3, step = 0.001, description = "Hood feedback volts on the low stop (0 = not measured). Higher = maps a higher reading to the low stop.", whileRunning = false)
+        public static double FB_V_AT_MIN = 0.0; // MEASURE
+        @KineticTunable(label = "Feedback volts at high stop", units = "V", min = 0, max = 3.3, step = 0.001, description = "Hood feedback volts on the high stop (0 = not measured). Higher = maps a higher reading to the high stop.", whileRunning = false)
+        public static double FB_V_AT_MAX = 0.0; // MEASURE
+        /** The two map points must differ by at least this (V), or the map is invalid. */
+        @KineticTunable(label = "Feedback map min span", units = "V", min = 0.05, max = 2, step = 0.01, description = "The two map points must differ by this. Higher = a stricter map check.", whileRunning = false)
+        public static double FB_MIN_SPAN_V = 0.3; // TUNE
+        /** The servo position on the low and high stops (the two-point command map) [MEASURE: KB-24 servo range check]. */
+        @KineticTunable(label = "Servo at low stop", min = 0, max = 1, step = 0.005, description = "Hood servo position on the low stop. Higher = the map starts higher.", whileRunning = false)
+        public static double SERVO_AT_LOW_STOP = 0.30; // MEASURE
+        @KineticTunable(label = "Servo at high stop", min = 0, max = 1, step = 0.005, description = "Hood servo position on the high stop. Higher = the map ends higher.", whileRunning = false)
+        public static double SERVO_AT_HIGH_STOP = 0.30 + QbConfig.Hood.RATIO * (QbConfig.Hood.STOP_HIGH_RAD - QbConfig.Hood.STOP_LOW_RAD) / Math.toRadians(355.0); // MEASURE
     }
 
     /**
@@ -545,60 +672,397 @@ public final class QbTuning {
         /** Fire gate: the robot under this speed (m/s). [TUNE] */
         @KineticTunable(label = "Fire max speed", units = "m/s", min = 0, max = 1.5, step = 0.05, description = "Fire gate: chassis under this speed. Higher = fires while moving faster.")
         public static double FIRE_MAX_SPEED_MPS = 0.5; // TUNE
+        /** Kinetic FLYWHEEL gains (KB-40 flywheel goals): feedback and feedforward in volts per rad/s of the main shaft. */
+        @KineticTunable(label = "kP", units = "V/(rad/s)", min = 0, max = 1, step = 0.001, description = "Flywheel speed feedback. Higher = a firmer speed hold.")
+        public static double KP = 0.0; // TUNE
+        @KineticTunable(label = "kI", units = "V/rad", min = 0, max = 1, step = 0.001, description = "Flywheel integral gain. Higher = removes steady error faster.")
+        public static double KI = 0.0; // TUNE
+        @KineticTunable(label = "kS", units = "V", min = 0, max = 3, step = 0.01, description = "Flywheel static feedforward. Higher = more push to start spinning.")
+        public static double KS = 0.0; // TUNE
+        @KineticTunable(label = "kV", units = "V/(rad/s)", min = 0, max = 0.2, step = 0.0005, description = "Flywheel velocity feedforward. Higher = more power per speed.")
+        public static double KV = 12.0 / (QbConfig.Shooter.MOTOR_FREE_RAD_PER_S * QbConfig.Shooter.MAIN_PER_MOTOR_RATIO); // TUNE
+        @KineticTunable(label = "kA", units = "V/(rad/s^2)", min = 0, max = 0.1, step = 0.0005, description = "Flywheel acceleration feedforward. Higher = more power per acceleration.")
+        public static double KA = 0.0; // TUNE
+        /** Bang-bang below the band (full power up to the band, then the feedforward scaled by {@link #BANG_FF_SCALE}). */
+        @KineticTunable(label = "Bang-bang", description = "true = full power below the ready band; false = the PIDF only.", whileRunning = false)
+        public static boolean BANG_BANG = false; // TUNE
+        @KineticTunable(label = "Bang-bang feedforward scale", min = 0.5, max = 1.5, step = 0.01, description = "Feedforward scale inside the band with bang-bang on. Higher = more power in the band.")
+        public static double BANG_FF_SCALE = 1.0; // TUNE
+    }
 
-        /*
-         * Shot tables (model numbers from spec-shooter.md section 10; design estimates, not measurements). Rows: {range in,
-         * hood deg, rpm}. The rpm is flywheel MOTOR rpm: encoder ticks/s = rpm x 28 / 60. The estimates were sized for the
-         * skeleton's 1:1 flywheel; with the CAD's 16T:24T belt the same motor rpm spins the main wheel at 2/3 the speed, so
-         * every rpm here is low until re-tuned [VERIFY]. Read only by shot.ShotSelector, which the physics shot solver
-         * replaces in M4 (SHOT-PHYSICS.md); these tables go with it. Not changed while running (Kinetic writes from its own
-         * thread and there is no TuningShadow yet, review m10). The 0 to 6000 range applies to every element, the hood
-         * column included; TuningCeilingsTest checks the default rows against the hood soft limits.
+    /**
+     * The shot model, solver, check, and fire gate (SHOT-PHYSICS.md 4 to 15 and 19; M4-PLAN.md 3.3). Every gain of
+     * SHOT-PHYSICS.md 19 with its start value, range, and mark, plus the M4 switches. Loop code reads these only through
+     * {@code shot/ShotParams}, which {@code ShotStep} fills from the step-3 tuning view each loop (G14); the surface
+     * inputs (Cd, clScale, spin decay, spin eta, mass, event air) post a practice rebuild when changed (8.1). Values are
+     * the design estimates [est] until the measurement procedures replace them; they move to a {@code measured.json}
+     * shot block when the first P1 data exist (G1). Lob items that depend on the shovel v2 dock seat carry
+     * [VERIFY SHOVEL-v2] (provisional spec). The geometry (wheel radii, roller ratio, release tables, hood range) stays in
+     * {@code QbConfig}.
+     */
+    public static final class Shot {
+        private Shot() {
+        }
+
+        /** {@link #CAL_STAGE} codes (SHOT-PHYSICS.md 17.1): C0 to C4. AUTO_SCORE and AUTO fire from C2. */
+        public static final int STAGE_C0 = 0; // FINAL
+        public static final int STAGE_C1 = 1; // FINAL
+        public static final int STAGE_C2 = 2; // FINAL
+        public static final int STAGE_C3 = 3; // FINAL
+        public static final int STAGE_C4 = 4; // FINAL
+        /** Trim range bins: 0.5 m wide from 0.6 m, 8 bins (SHOT-PHYSICS.md 15). */
+        public static final int TRIM_BINS = 8; // FINAL
+        public static final double TRIM_BIN_START_M = 0.6; // FINAL
+        public static final double TRIM_BIN_WIDTH_M = 0.5; // FINAL
+
+        /* M4 switches (M4-PLAN.md 3.3). */
+        /** The FLOWER NECTAR lob (user decision: lob ON); still refused until the ring depth and the bench gate are recorded (G8). */
+        @KineticTunable(label = "FLOWER lob on", description = "The seated NECTAR lob. true = on (refused until the ring depth is measured and the bench gate passed); false = off.", whileRunning = false)
+        public static boolean FLOWER_LOB_ENABLED = true; // TUNE
+        /** The F2 lob bench gate (20 lobs at the dock pose on a real FLOWER, 80% or more, backstop catch checked) is recorded [VERIFY SHOVEL-v2]. */
+        @KineticTunable(label = "Lob bench gate passed", description = "Set true only after the F2 lob bench gate passes (20 lobs, 80% or more). false = the lob is refused (UNCALIBRATED).", whileRunning = false)
+        public static boolean LOB_BENCH_PASSED = false; // MEASURE
+        /** Calibration stage reached (G2): 0 = C0. AUTO_SCORE and AUTO refuse with UNCALIBRATED under C2. */
+        @KineticTunable(label = "Calibration stage", min = 0, max = 4, step = 1, description = "Shot calibration stage reached, 0 (C0) to 4 (C4). AUTO_SCORE and AUTO fire from 2 (C2).", whileRunning = false)
+        public static int CAL_STAGE = 0; // MEASURE
+        /** README A12 default: no fix, no shot, the hand shot included (G15). true clears only NO_RECENT_FIX for the hand shot. */
+        @KineticTunable(label = "Hand shot ignores fix", description = "Preset hand shot without a recent Limelight fix. false = refused (no fix, no shot); true = clears only NO_RECENT_FIX.", whileRunning = false)
+        public static boolean HAND_SHOT_IGNORES_FIX = false; // TUNE
+        /** Practice surface rebuilds on a surface-input change (8.2). Ignored under MATCH_LOCK (never a rebuild in a match). */
+        @KineticTunable(label = "Surface rebuild on", description = "Rebuild the shot surface in practice when a surface input changes. true = on; false = keep the committed surface.", whileRunning = false)
+        public static boolean SURFACE_REBUILD_ENABLED = true; // TUNE
+        /**
+         * The newest mechanism reading the fire gate accepts (s; the M4 handoff, was {@code FireGate.MECH_MAX_AGE_S}).
+         * CORE phase B moves the read into {@code ShotParams}.
          */
-        /** POLLEN, lift down (release z 425 to 446). The Kinetic Shot table widget picks SHOT_TABLE first. */
+        @KineticTunable(label = "Mechanism max age", units = "s", min = 0.01, max = 0.2, step = 0.005, description = "Oldest turret, hood, wheel, or lift reading the fire gate accepts. Higher = fires on older readings.", whileRunning = false)
+        public static double MECH_MAX_AGE_S = 0.040; // TUNE
+
+        /* Ball (SHOT-PHYSICS.md 4.2). Diameters come from FieldConfig.PIECE_* (manual 9.8) until P1 measures them. */
+        @KineticTunable(label = "Cd, POLLEN", min = 0.2, max = 1.0, step = 0.01, description = "POLLEN drag coefficient (surface input: posts a rebuild). Higher = more drag, shorter shots.")
+        public static double CD_POLLEN = 0.50; // MEASURE
+        @KineticTunable(label = "Cd, NECTAR", min = 0.2, max = 1.0, step = 0.01, description = "NECTAR drag coefficient (surface input: posts a rebuild). Higher = more drag, shorter shots.")
+        public static double CD_NECTAR = 0.50; // MEASURE
+        /** Ships at 0 until C1 or C2 fits it (4.4). */
+        @KineticTunable(label = "Lift scale, POLLEN", min = -1.5, max = 2.0, step = 0.05, description = "POLLEN Magnus lift scale on the CL(S) curve (surface input). Higher = more lift from backspin.")
+        public static double CL_SCALE_POLLEN = 0.0; // MEASURE
+        @KineticTunable(label = "Lift scale, NECTAR", min = -1.5, max = 2.0, step = 0.05, description = "NECTAR Magnus lift scale on the CL(S) curve (surface input). Higher = more lift from backspin.")
+        public static double CL_SCALE_NECTAR = 0.0; // MEASURE
+        @KineticTunable(label = "Spin decay time", units = "s", min = 0, max = 60, step = 0.5, description = "Spin decay time constant; 0 = no decay (surface input). Higher = the spin lasts longer.")
+        public static double SPIN_DECAY_TAU_S = 0.0; // MEASURE
+        /** [est] third-party listings until P1 (appendix A). */
+        @KineticTunable(label = "Mass, POLLEN", units = "kg", min = 0.015, max = 0.04, step = 0.0005, description = "POLLEN mass (surface input). Higher = a heavier ball.")
+        public static double MASS_POLLEN_KG = 0.025; // MEASURE
+        @KineticTunable(label = "Mass, NECTAR", units = "kg", min = 0.03, max = 0.06, step = 0.0005, description = "NECTAR mass (surface input). Higher = a heavier ball.")
+        public static double MASS_NECTAR_KG = 0.043; // MEASURE
+        @KineticTunable(label = "Mass spread, POLLEN", units = "kg", min = 0, max = 0.005, step = 0.0001, description = "POLLEN mass standard deviation. Higher = more launch scatter in the error budget.")
+        public static double MASS_SD_POLLEN_KG = 0.001; // MEASURE
+        @KineticTunable(label = "Mass spread, NECTAR", units = "kg", min = 0, max = 0.005, step = 0.0001, description = "NECTAR mass standard deviation. Higher = more launch scatter in the error budget.")
+        public static double MASS_SD_NECTAR_KG = 0.001; // MEASURE
+        @KineticTunable(label = "Diameter spread, POLLEN", units = "m", min = 0, max = 0.003, step = 0.0001, description = "POLLEN diameter standard deviation. Higher = more scatter in the error budget.")
+        public static double DIAMETER_SD_POLLEN_M = 0.0005; // MEASURE
+        @KineticTunable(label = "Diameter spread, NECTAR", units = "m", min = 0, max = 0.003, step = 0.0001, description = "NECTAR diameter standard deviation. Higher = more scatter in the error budget.")
+        public static double DIAMETER_SD_NECTAR_M = 0.0005; // MEASURE
+        /** I = factor x m r^2; [calc] thick-shell formula (4.2). */
+        @KineticTunable(label = "Inertia factor, POLLEN", min = 0.4, max = 0.7, step = 0.001, description = "POLLEN moment of inertia over m r^2 (a thin shell is 0.667). Higher = more of the launch energy goes into spin.")
+        public static double INERTIA_FACTOR_POLLEN = 0.635; // VERIFY
+        @KineticTunable(label = "Inertia factor, NECTAR", min = 0.4, max = 0.7, step = 0.001, description = "NECTAR moment of inertia over m r^2 (a thin shell is 0.667). Higher = more of the launch energy goes into spin.")
+        public static double INERTIA_FACTOR_NECTAR = 0.641; // VERIFY
+
+        /* Event air (6.4): set before each event and written to code; a change means a new committed surface. */
+        @KineticTunable(label = "Event elevation", units = "m", min = -100, max = 3000, step = 1, description = "Event site elevation above sea level (surface input). Higher = thinner air, longer shots.", whileRunning = false)
+        public static double EVENT_ELEVATION_M = 0.0; // MEASURE
+        @KineticTunable(label = "Event temperature", units = "C", min = -10, max = 45, step = 0.5, description = "Event air temperature (surface input). Higher = thinner air, longer shots.", whileRunning = false)
+        public static double EVENT_TEMP_C = 20.0; // MEASURE
+        @KineticTunable(label = "Event gravity", units = "m/s^2", min = 9.77, max = 9.84, step = 0.0001, description = "Local gravity (surface input; standard 9.80665). Higher = shorter shots.", whileRunning = false)
+        public static double EVENT_G = 9.80665; // MEASURE
+
+        /* Launch (5.3): 18T roller pulley starting values (S3, 5.8); the CAD's ratio in QbConfig is still the 16T [VERIFY CAD]. */
+        @KineticTunable(label = "eta0, POLLEN", min = 0.5, max = 1.0, step = 0.001, description = "POLLEN exit speed over main-wheel surface speed at 7 m/s and 3.9 m/s feed. Higher = a faster ball from the same wheel.")
+        public static double ETA0_POLLEN = 0.758; // MEASURE
+        @KineticTunable(label = "eta0, NECTAR", min = 0.5, max = 1.0, step = 0.001, description = "NECTAR exit speed over main-wheel surface speed at 7 m/s and 3.9 m/s feed. Higher = a faster ball from the same wheel.")
+        public static double ETA0_NECTAR = 0.730; // MEASURE
+        @KineticTunable(label = "eta1, POLLEN", units = "1/(m/s)", min = -0.1, max = 0.1, step = 0.0005, description = "POLLEN eta slope with wheel surface speed. Higher = relatively faster shots at high wheel speed.")
+        public static double ETA1_POLLEN = 0.0; // MEASURE
+        @KineticTunable(label = "eta1, NECTAR", units = "1/(m/s)", min = -0.1, max = 0.1, step = 0.0005, description = "NECTAR eta slope with wheel surface speed. Higher = relatively faster shots at high wheel speed.")
+        public static double ETA1_NECTAR = 0.0; // MEASURE
+        @KineticTunable(label = "eta2, POLLEN", units = "1/(m/s)", min = -0.1, max = 0.1, step = 0.0005, description = "POLLEN eta slope with feed speed (lift down against raised). Higher = a faster feed adds more exit speed.")
+        public static double ETA2_POLLEN = 0.012; // MEASURE
+        @KineticTunable(label = "eta2, NECTAR", units = "1/(m/s)", min = -0.1, max = 0.1, step = 0.0005, description = "NECTAR eta slope with feed speed (lift down against raised). Higher = a faster feed adds more exit speed.")
+        public static double ETA2_NECTAR = 0.019; // MEASURE
+        @KineticTunable(label = "eta3, POLLEN", units = "1/(m/s)^2", min = -0.05, max = 0.05, step = 0.0001, description = "POLLEN eta curvature in wheel surface speed (fit only if V8 asks). Higher = more curvature.")
+        public static double ETA3_POLLEN = 0.0; // MEASURE
+        @KineticTunable(label = "eta3, NECTAR", units = "1/(m/s)^2", min = -0.05, max = 0.05, step = 0.0001, description = "NECTAR eta curvature in wheel surface speed (fit only if V8 asks). Higher = more curvature.")
+        public static double ETA3_NECTAR = 0.0; // MEASURE
+        @KineticTunable(label = "eta4, POLLEN", units = "1/(m/s)^2", min = -0.05, max = 0.05, step = 0.0001, description = "POLLEN eta cross term of wheel and feed speed (fit only if V8 asks). Higher = more cross effect.")
+        public static double ETA4_POLLEN = 0.0; // MEASURE
+        @KineticTunable(label = "eta4, NECTAR", units = "1/(m/s)^2", min = -0.05, max = 0.05, step = 0.0001, description = "NECTAR eta cross term of wheel and feed speed (fit only if V8 asks). Higher = more cross effect.")
+        public static double ETA4_NECTAR = 0.0; // MEASURE
+        /** spinEta = eta0 / 0.95 at the 16T start (5.3); the P3 stripe counts fit it (surface input through Sspin0). */
+        @KineticTunable(label = "Spin eta, POLLEN", min = 0.3, max = 1.2, step = 0.001, description = "POLLEN backspin over the no-slip value (surface input through the spin ratio). Higher = more backspin.")
+        public static double SPIN_ETA_POLLEN = 0.842; // MEASURE
+        @KineticTunable(label = "Spin eta, NECTAR", min = 0.3, max = 1.2, step = 0.001, description = "NECTAR backspin over the no-slip value (surface input through the spin ratio). Higher = more backspin.")
+        public static double SPIN_ETA_NECTAR = 0.811; // MEASURE
+        /**
+         * Launch-angle offset per piece: alpha_launch = alpha_hood + dAlpha (5.3), where alpha_hood is the CAD table's
+         * geometric launch elevation at the hood angle ({@code ReleaseGeometry.elevationRad}; the solver, ShotFit, and the
+         * truth sim all use it); first item of the C2 bring-up order (17.1).
+         */
         @TunedAgainst(stamp = "RELEASE_OFFSETS", value = "e3e99a4a")
-        @KineticTunable(label = "Shot table, POLLEN", min = 0, max = 6000, description = "Rows {range in, hood deg, rpm}, POLLEN, lift down. Higher rpm = a faster shot.", whileRunning = false)
-        public static double[][] SHOT_TABLE = { // TUNE
-                {40, 70, 1717},
-                {60, 63, 1845},
-                {80, 59, 1993},
-                {100, 55, 2143},
-                {120, 52, 2297},
-                {140, 49, 2454},
-        };
-        /** POLLEN, lift raised (release z 577 to 597). */
+        @KineticTunable(label = "Launch angle offset, POLLEN", units = "deg", min = -5, max = 5, step = 0.05, description = "POLLEN launch angle minus the hood's geometric angle. Higher = the ball leaves steeper.")
+        public static double DALPHA_POLLEN_DEG = 0.0; // MEASURE
         @TunedAgainst(stamp = "RELEASE_OFFSETS", value = "e3e99a4a")
-        @KineticTunable(label = "Shot table, POLLEN raised", min = 0, max = 6000, description = "Rows {range in, hood deg, rpm}, POLLEN, lift raised. Higher rpm = a faster shot.", whileRunning = false)
-        public static double[][] SHOT_TABLE_RAISED = { // TUNE
-                {40, 67, 1615},
-                {60, 61, 1765},
-                {80, 56, 1921},
-                {100, 53, 2081},
-                {120, 50, 2241},
-                {140, 47, 2405},
-        };
-        /** NECTAR, lift down. */
-        @TunedAgainst(stamp = "RELEASE_OFFSETS", value = "e3e99a4a")
-        @KineticTunable(label = "Shot table, NECTAR", min = 0, max = 6000, description = "Rows {range in, hood deg, rpm}, NECTAR, lift down. Higher rpm = a faster shot.", whileRunning = false)
-        public static double[][] SHOT_TABLE_NECTAR = { // TUNE
-                {40, 70, 1713},
-                {60, 63, 1840},
-                {80, 59, 1987},
-                {100, 55, 2136},
-                {120, 52, 2288},
-                {140, 49, 2444},
-        };
-        /** NECTAR, lift raised. */
-        @TunedAgainst(stamp = "RELEASE_OFFSETS", value = "e3e99a4a")
-        @KineticTunable(label = "Shot table, NECTAR raised", min = 0, max = 6000, description = "Rows {range in, hood deg, rpm}, NECTAR, lift raised. Higher rpm = a faster shot.", whileRunning = false)
-        public static double[][] SHOT_TABLE_NECTAR_RAISED = { // TUNE
-                {40, 67, 1611},
-                {60, 61, 1760},
-                {80, 56, 1915},
-                {100, 53, 2074},
-                {120, 50, 2233},
-                {140, 47, 2395},
-        };
+        @KineticTunable(label = "Launch angle offset, NECTAR", units = "deg", min = -5, max = 5, step = 0.05, description = "NECTAR launch angle minus the hood's geometric angle. Higher = the ball leaves steeper.")
+        public static double DALPHA_NECTAR_DEG = 0.0; // MEASURE
+        @KineticTunable(label = "Turret azimuth offset", units = "deg", min = -5, max = 5, step = 0.05, description = "Launch heading minus the turret's measured heading. Higher = shots go more counter-clockwise.")
+        public static double DPSI_DEG = 0.0; // MEASURE
+        /** Main-wheel-side compression at release, c_p (5.5): the release formula's cross-check only (the table is the CAD's). */
+        @KineticTunable(label = "Release compression", units = "m", min = 0, max = 0.01, step = 0.0005, description = "Main-wheel-side ball compression at release (formula cross-check only). Higher = the formula's release point sits nearer the wheel.")
+        public static double RELEASE_COMPRESSION_M = 0.003; // MEASURE
+        /** Kicker feed speed into the pinch (5.1, KickerFeed): lift down and raised. */
+        @KineticTunable(label = "Feed speed, lift down", units = "m/s", min = 2, max = 6, step = 0.05, description = "Ball speed into the pinch with the lift down. Higher = a faster feed (a slightly faster exit).")
+        public static double FEED_DOWN_MPS = 3.9; // MEASURE
+        @KineticTunable(label = "Feed speed, lift raised", units = "m/s", min = 2, max = 6, step = 0.05, description = "Ball speed into the pinch with the lift raised. Higher = a faster feed (a slightly faster exit).")
+        public static double FEED_RAISED_MPS = 3.5; // MEASURE
+        /** Gate command to ball release, per piece (5.6): gate phase to release angle, rise, pinch. */
+        @KineticTunable(label = "Command to release, POLLEN", units = "s", min = 0.02, max = 0.4, step = 0.005, description = "POLLEN time from the gate command to release. Higher = more lead for motion.")
+        public static double CMD_TO_RELEASE_POLLEN_S = 0.12; // MEASURE
+        @KineticTunable(label = "Command to release, NECTAR", units = "s", min = 0.02, max = 0.4, step = 0.005, description = "NECTAR time from the gate command to release. Higher = more lead for motion.")
+        public static double CMD_TO_RELEASE_NECTAR_S = 0.12; // MEASURE
+        @KineticTunable(label = "Servo frame", units = "s", min = 0.002, max = 0.03, step = 0.001, description = "Servo PWM frame period (half of it is in the release delay). Higher = a longer, more spread delay.", whileRunning = false)
+        public static double SERVO_FRAME_S = 0.020; // VERIFY
+
+        /* Flywheel model and observer (5.4). The inertia is QbConfig.Shooter.INERTIA_MAIN_KG_M2. */
+        @KineticTunable(label = "Motor stall torque", units = "N m", min = 0.05, max = 0.3, step = 0.001, description = "Flywheel motor stall torque at 12 V (observer model). Higher = predicts a faster spin-up.")
+        public static double MOTOR_STALL_NM = 0.144; // VERIFY
+        @KineticTunable(label = "Flywheel drag", units = "N m", min = 0, max = 0.1, step = 0.001, description = "Main-shaft drag torque (observer model). Higher = predicts a slower wheel.")
+        public static double FLYWHEEL_DRAG_NM = 0.015; // MEASURE
+        @KineticTunable(label = "Read time spread", units = "s", min = 0, max = 0.01, step = 0.0001, description = "Spread of the bulk read time stamp (observer measurement noise). Higher = trusts the encoder less.")
+        public static double OBS_READ_TIME_SD_S = 0.001; // MEASURE
+        @KineticTunable(label = "Hub velocity noise", units = "counts/s", min = 1, max = 200, step = 1, description = "Noise of the hub's velocity register (KB-25). Higher = trusts the hub velocity less.")
+        public static double OBS_HUB_VEL_SD_CPS = 20.0; // MEASURE
+        @KineticTunable(label = "Observer speed noise", units = "rad/s^2", min = 0.1, max = 500, step = 0.1, description = "Observer process noise on the wheel speed. Higher = follows the measurements faster.")
+        public static double OBS_SPEED_Q = 20.0; // TUNE
+        @KineticTunable(label = "Observer load noise", units = "N m/s", min = 0.001, max = 10, step = 0.001, description = "Observer process noise on the load torque. Higher = tracks a ball's load faster.")
+        public static double OBS_LOAD_Q = 0.5; // TUNE
+        @KineticTunable(label = "Wheel ceiling", min = 0.5, max = 1.0, step = 0.01, description = "Solver wheel ceiling as a share of the free speed at the battery volts. Higher = allows faster wheel targets.")
+        public static double WHEEL_MAX_FRAC = 0.90; // TUNE
+        @KineticTunable(label = "Wheel at speed", min = 0.005, max = 0.1, step = 0.005, description = "WHEEL_NOT_AT_SPEED band around the target (observer speed). Higher = a looser speed check.")
+        public static double WHEEL_AT_SPEED_REL = 0.02; // TUNE
+
+        /* Target and make check (7.1, 7.2, 7.5). */
+        @KineticTunable(label = "Aim bias long", units = "m", min = -0.05, max = 0.1, step = 0.001, description = "Aim point moved this far into the CELL plane. Higher = aims deeper.")
+        public static double AIM_BIAS_LONG_M = 0.010; // TUNE
+        @KineticTunable(label = "Entry angle min", units = "deg", min = 10, max = 80, step = 0.5, description = "Smallest angle between the path and the opening plane that counts. Higher = refuses grazing entries.")
+        public static double BETA_MIN_DEG = 35.0; // TUNE
+        @KineticTunable(label = "Descent min", units = "deg", min = 0, max = 60, step = 0.5, description = "Shallowest descent at the CELL that counts. Higher = needs steeper shots.")
+        public static double DESCENT_MIN_DEG = 20.0; // TUNE
+        @KineticTunable(label = "Descent max", units = "deg", min = 30, max = 89, step = 0.5, description = "Steepest descent at the CELL that counts. Higher = allows steeper shots into the CELL.")
+        public static double DESCENT_MAX_DEG = 65.0; // TUNE
+        @KineticTunable(label = "Arrival speed max", units = "m/s", min = 2, max = 10, step = 0.1, description = "Fastest arrival at the CELL that counts (a fast ball bounces out). Higher = allows faster arrivals.")
+        public static double ARRIVE_MAX_MPS = 5.5; // TUNE
+        @KineticTunable(label = "Approach limit", units = "deg", min = 10, max = 85, step = 1, description = "Largest angle between the ball's horizontal travel and the CELL's inward normal. Higher = allows shots from further off the CELL's axis.")
+        public static double APPROACH_LIMIT_DEG = 55.0; // TUNE
+        /** The lob's steep-descent floor (7.5): recompute from the measured ring depth. */
+        @KineticTunable(label = "Lob descent min", units = "deg", min = 60, max = 89, step = 0.5, description = "Shallowest lob descent into the FLOWER top that counts. Higher = needs a steeper lob.")
+        public static double LOB_DESCENT_MIN_DEG = 78.0; // TUNE
+        /** Aim 5 to 10 mm long, toward the backstop (7.5) [VERIFY on the bench] [VERIFY SHOVEL-v2: the dock seat sets the approach]. */
+        @KineticTunable(label = "Lob aim long", units = "m", min = 0, max = 0.03, step = 0.0005, description = "Lob aim moved toward the backstop. Higher = aims longer.")
+        public static double LOB_AIM_LONG_M = 0.0075; // VERIFY
+        /** Dock seat repeatability across the lob path (7.5 budget, "the dock fixes the pose") [VERIFY SHOVEL-v2]. */
+        @KineticTunable(label = "Lob seat spread", units = "m", min = 0, max = 0.02, step = 0.0005, description = "Spread of the docked turret position across the lob path. Higher = a lower lob P(make).")
+        public static double LOB_SEAT_SD_M = 0.002; // VERIFY
+        /** G410: the FLOWER rules lock until 60 s remain plus this margin (AUTO-PLANNER.md 13). */
+        @KineticTunable(label = "FLOWER unlock margin", units = "s", min = 0, max = 5, step = 0.1, description = "Margin on the 60 s FLOWER rules. Higher = unlocks later.")
+        public static double FLOWER_UNLOCK_MARGIN_S = 1.0; // TUNE
+        /** G410 path check before the unlock: a NECTAR arc this close to a FLOWER axis below the height is refused (7.5). */
+        @KineticTunable(label = "FLOWER path radius", units = "m", min = 0.05, max = 0.5, step = 0.01, description = "A NECTAR arc this close to a FLOWER axis (below the height) is refused before the unlock. Higher = a wider keep-out.")
+        public static double FLOWER_PATH_RADIUS_M = 0.15; // TUNE
+        @KineticTunable(label = "FLOWER path height", units = "m", min = 0.3, max = 1.5, step = 0.01, description = "The FLOWER keep-out applies below this height. Higher = a taller keep-out.")
+        public static double FLOWER_PATH_Z_M = 0.70; // TUNE
+
+        /* Error budget defaults (11.2), one sigma, [est] until calibration. */
+        @KineticTunable(label = "Pose sigma after fix", units = "m", min = 0.001, max = 0.2, step = 0.001, description = "Position spread right after a fix. Higher = a lower P(make).")
+        public static double SIGMA_POS_FIX_M = 0.025; // TUNE
+        @KineticTunable(label = "Pose sigma per m driven", min = 0, max = 0.1, step = 0.001, description = "Position spread added per meter driven since the fix. Higher = P(make) falls faster after a fix.")
+        public static double SIGMA_POS_PER_M = 0.01; // TUNE
+        @KineticTunable(label = "Heading sigma", units = "deg", min = 0.05, max = 5, step = 0.05, description = "Heading spread. Higher = a lower P(make).")
+        public static double SIGMA_HEADING_DEG = 0.5; // TUNE
+        @KineticTunable(label = "Velocity sigma", units = "m/s", min = 0, max = 0.2, step = 0.005, description = "Velocity spread floor. Higher = a lower P(make) on the move.")
+        public static double SIGMA_VEL_MPS = 0.02; // TUNE
+        @KineticTunable(label = "Velocity sigma share", min = 0, max = 0.2, step = 0.005, description = "Velocity spread as a share of speed. Higher = a lower P(make) at speed.")
+        public static double SIGMA_VEL_REL = 0.03; // TUNE
+        @KineticTunable(label = "Accel sigma", units = "m/s^2", min = 0, max = 2, step = 0.05, description = "Acceleration spread floor. Higher = a lower P(make) while accelerating.")
+        public static double SIGMA_ACC_MPS2 = 0.3; // TUNE
+        @KineticTunable(label = "Accel sigma share", min = 0, max = 0.5, step = 0.01, description = "Acceleration spread as a share of the acceleration. Higher = a lower P(make) while accelerating.")
+        public static double SIGMA_ACC_REL = 0.10; // TUNE
+        @KineticTunable(label = "Release delay sigma", units = "s", min = 0, max = 0.05, step = 0.001, description = "Spread of the command-to-release delay. Higher = a lower P(make) on the move.")
+        public static double SIGMA_TAU_S = 0.008; // MEASURE
+        @KineticTunable(label = "Turret sigma", units = "deg", min = 0, max = 3, step = 0.05, description = "Turret aim spread (backlash and flex). Higher = a lower P(make).")
+        public static double SIGMA_TURRET_DEG = 0.3; // MEASURE
+        @KineticTunable(label = "Hood sigma", units = "deg", min = 0, max = 3, step = 0.05, description = "Hood angle spread. Higher = a lower P(make).")
+        public static double SIGMA_HOOD_DEG = 0.5; // MEASURE
+        /** 1.0% until C2 records the observer's bench error; never the 0.3% design target (5.4). */
+        @KineticTunable(label = "Wheel speed sigma", min = 0, max = 0.05, step = 0.0005, description = "Wheel speed spread as a share of speed. Higher = a lower P(make).")
+        public static double SIGMA_WHEEL_REL = 0.01; // MEASURE
+        @KineticTunable(label = "Launch scatter, POLLEN", min = 0, max = 0.05, step = 0.0005, description = "POLLEN ball-to-ball exit speed spread. Higher = a lower P(make).")
+        public static double SIGMA_ETA_REL_POLLEN = 0.01; // MEASURE
+        @KineticTunable(label = "Launch scatter, NECTAR", min = 0, max = 0.05, step = 0.0005, description = "NECTAR ball-to-ball exit speed spread. Higher = a lower P(make).")
+        public static double SIGMA_ETA_REL_NECTAR = 0.01; // MEASURE
+        @KineticTunable(label = "Model sigma, lateral", units = "m", min = 0, max = 0.2, step = 0.001, description = "Leftover lateral model error. Higher = a lower P(make).")
+        public static double SIGMA_MODEL_LAT_M = 0.020; // MEASURE
+        @KineticTunable(label = "Model sigma, vertical", units = "m", min = 0, max = 0.2, step = 0.001, description = "Leftover vertical model error. Higher = a lower P(make).")
+        public static double SIGMA_MODEL_VERT_M = 0.030; // MEASURE
+        /** Camera-relative aim: the tag solve's spread [est 30 mm at 2.5 m] (11.4). */
+        @KineticTunable(label = "Camera aim sigma", units = "m", min = 0.001, max = 0.2, step = 0.001, description = "Position spread of the camera-relative aim. Higher = a lower P(make) on camera aim.")
+        public static double SIGMA_CAM_POS_M = 0.030; // MEASURE
+
+        /* Fire gate (12.2 to 12.4). */
+        @KineticTunable(label = "Fix max age", units = "s", min = 0.2, max = 5, step = 0.05, description = "NO_RECENT_FIX past this fix age (confidence reaches 0 here). Higher = fires on an older fix.")
+        public static double FIX_MAX_AGE_S = 1.5; // TUNE
+        @KineticTunable(label = "Fix full age", units = "s", min = 0, max = 2, step = 0.05, description = "The fix term of the confidence is 1 up to this age. Higher = keeps full confidence longer.")
+        public static double FIX_FULL_AGE_S = 0.5; // TUNE
+        @KineticTunable(label = "Pose term, degraded", min = 0, max = 1, step = 0.05, description = "Confidence pose term when trust is not LOCKED or the aim cross-check fails. Higher = less penalty.")
+        public static double Q_POSE_DEGRADED = 0.7; // TUNE
+        @KineticTunable(label = "Auto-fire min confidence", min = 0, max = 100, step = 1, description = "AUTO_SCORE fires at or above this confidence. Higher = fires less often, surer.")
+        public static double AUTO_FIRE_MIN_CONF = 85.0; // TUNE
+        @KineticTunable(label = "Auto-fire min P", min = 0, max = 1, step = 0.01, description = "AUTO_SCORE fires at or above this P(make). Higher = fires less often, surer.")
+        public static double AUTO_FIRE_MIN_P = 0.80; // TUNE
+        @KineticTunable(label = "Auto-fire keep P", min = 0, max = 1, step = 0.01, description = "Inside a volley the next ball fires at or above this P(make). Higher = volleys stop sooner.")
+        public static double AUTO_FIRE_KEEP_P = 0.75; // TUNE
+        @KineticTunable(label = "Auto-fire loops", min = 1, max = 10, step = 1, description = "AUTO_SCORE thresholds must hold this many loops in a row. Higher = waits longer.")
+        public static int AUTO_FIRE_LOOPS = 2; // TUNE
+        @KineticTunable(label = "Assist min P", min = 0, max = 1, step = 0.01, description = "AIM_ASSIST fires at or above this P(make). Higher = refuses more shots.")
+        public static double ASSIST_MIN_P = 0.50; // TUNE
+        @KineticTunable(label = "AUTO min P", min = 0, max = 1, step = 0.01, description = "AUTO's default minimum P(make) (the planner may lower it). Higher = refuses more shots.")
+        public static double AUTO_MIN_P = 0.75; // TUNE
+        @KineticTunable(label = "AUTO volley drop", min = 0, max = 0.3, step = 0.01, description = "Inside an AUTO volley the keep threshold is the task minimum minus this. Higher = volleys stop later.")
+        public static double AUTO_KEEP_DROP = 0.05; // TUNE
+        @KineticTunable(label = "Camera aim min P", min = 0, max = 1, step = 0.01, description = "Camera-relative aim fires at or above this P(make). Higher = refuses more camera shots.")
+        public static double CAM_AIM_MIN_P = 0.90; // TUNE
+        @KineticTunable(label = "Camera aim max age", units = "s", min = 0.02, max = 1, step = 0.01, description = "Camera-relative aim needs tags seen within this. Higher = uses older tag sightings.")
+        public static double CAM_AIM_MAX_AGE_S = 0.15; // TUNE
+        @KineticTunable(label = "Aim cross-check angle", units = "deg", min = 0.1, max = 10, step = 0.1, description = "Camera against fused bearing disagreement that inflates the error budget. Higher = tolerates more disagreement.")
+        public static double AIM_XCHECK_DEG = 1.5; // TUNE
+        @KineticTunable(label = "Aim cross-check range", units = "m", min = 0.01, max = 0.5, step = 0.01, description = "Camera against fused range disagreement that inflates the error budget. Higher = tolerates more disagreement.")
+        public static double AIM_XCHECK_RANGE_M = 0.10; // TUNE
+        @KineticTunable(label = "Turret on target (enter)", units = "deg", min = 0.1, max = 5, step = 0.1, description = "Turret error that enters on-target. Higher = a looser turret check.")
+        public static double TURRET_ON_ENTER_DEG = 1.0; // TUNE
+        @KineticTunable(label = "Turret on target (stay)", units = "deg", min = 0.1, max = 5, step = 0.1, description = "Turret error that stays on-target once entered. Higher = a looser turret check.")
+        public static double TURRET_ON_STAY_DEG = 1.5; // TUNE
+        @KineticTunable(label = "Turret clamp margin", units = "deg", min = 0, max = 10, step = 0.5, description = "TURRET_CLAMPED when the solution is this close to a soft limit. Higher = refuses further from the limit.")
+        public static double TURRET_CLAMP_MARGIN_DEG = 2.0; // TUNE
+        @KineticTunable(label = "Hood on target", units = "deg", min = 0.1, max = 5, step = 0.1, description = "Hood feedback within this of the target. Higher = a looser hood check.")
+        public static double HOOD_ON_DEG = 0.8; // TUNE
+        @KineticTunable(label = "Volley gap", units = "s", min = 0.1, max = 2, step = 0.05, description = "Balls fired with no gap over this are one volley. Higher = longer volleys.")
+        public static double VOLLEY_GAP_S = 0.5; // TUNE
+        @KineticTunable(label = "Tilt limit", units = "deg", min = 0.5, max = 20, step = 0.5, description = "TILTED over this pitch or roll. Higher = fires while tilted more.")
+        public static double TILT_FIRE_MAX_DEG = 5.0; // TUNE
+        @KineticTunable(label = "Rocking limit", units = "rad/s", min = 0.05, max = 2, step = 0.05, description = "ROCKING over this pitch or roll rate. Higher = fires while rocking more.")
+        public static double ROCKING_MAX_RAD_PER_S = 0.3; // TUNE
+        @KineticTunable(label = "Rocking window", units = "s", min = 0.05, max = 1, step = 0.05, description = "Window of the ROCKING rate check. Higher = a longer look back.")
+        public static double ROCKING_WINDOW_S = 0.3; // TUNE
+        @KineticTunable(label = "IMU stale factor", min = 1, max = 5, step = 0.1, description = "TILTED when the IMU sample is older than this many read periods. Higher = accepts older samples.")
+        public static double IMU_STALE_FACTOR = 1.5; // TUNE
+        @KineticTunable(label = "Lift moving speed", units = "m/s", min = 0.001, max = 0.05, step = 0.001, description = "LIFT_MOVING over this lift speed. Higher = fires while the lift creeps faster.")
+        public static double LIFT_MOVING_MPS = 0.005; // TUNE
+        @KineticTunable(label = "Low battery for shots", units = "V", min = 8, max = 12, step = 0.1, description = "LOW_BATTERY under this filtered voltage. Higher = refuses shots sooner.")
+        public static double LOW_BATTERY_V = 10.5; // TUNE
+        @KineticTunable(label = "Verify result max age", units = "s", min = 0.01, max = 0.2, step = 0.005, description = "VERIFY_STALE past this result age (verify lane only). Higher = uses older checks.")
+        public static double VERIFY_MAX_AGE_S = 0.060; // TUNE
+
+        /* Shoot on the move (10.3): the starting caps of the ladder. */
+        @KineticTunable(label = "SOTM max speed", units = "m/s", min = 0, max = 2, step = 0.05, description = "TOO_FAST over this chassis speed. Higher = shoots while driving faster.")
+        public static double SOTM_MAX_SPEED_MPS = 0.50; // TUNE
+        @KineticTunable(label = "SOTM max radial speed", units = "m/s", min = 0, max = 1.5, step = 0.05, description = "TOO_FAST over this speed toward or away from the HIVE. Higher = shoots while closing faster.")
+        public static double SOTM_MAX_RADIAL_MPS = 0.30; // TUNE
+        @KineticTunable(label = "SOTM max yaw rate", units = "deg/s", min = 0, max = 180, step = 5, description = "TURNING_TOO_FAST over this turn rate. Higher = shoots while turning faster.")
+        public static double SOTM_MAX_YAW_DEG_PER_S = 60.0; // TUNE
+        @KineticTunable(label = "SOTM max accel", units = "m/s^2", min = 0, max = 3.2, step = 0.05, description = "ACCEL_TOO_HIGH over this acceleration. Higher = shoots while accelerating harder.")
+        public static double SOTM_MAX_ACCEL_MPS2 = 1.0; // TUNE
+        @KineticTunable(label = "SOTM max turret rate", min = 0, max = 0.8, step = 0.05, description = "TURRET_OFF_TARGET when the needed turret rate is over this share of its top speed. Higher = allows faster tracking.")
+        public static double SOTM_MAX_TURRET_RATE_FRAC = 0.6; // TUNE
+        /** Lead dead zone (S4): 3 sigma of Pinpoint's resting noise, from the FL-LOC-2 still log [MEASURE]. */
+        @KineticTunable(label = "Lead dead zone speed", units = "m/s", min = 0, max = 0.1, step = 0.001, description = "Under this speed the lead uses zero velocity. Higher = a still robot dithers less.")
+        public static double SOTM_LEAD_DEADBAND_MPS = 0.02; // MEASURE
+        @KineticTunable(label = "Lead dead zone turn rate", units = "rad/s", min = 0, max = 0.2, step = 0.001, description = "Under this turn rate the lead uses zero turn. Higher = a still robot dithers less.")
+        public static double SOTM_LEAD_DEADBAND_RAD_PER_S = 0.02; // MEASURE
+        /** The velocity low-pass lag carried into the projection (LOCALIZATION.md 6.3, championship S16). */
+        @KineticTunable(label = "Velocity filter lag", units = "s", min = 0, max = 0.2, step = 0.005, description = "Lag of the low-passed velocity, added to the lead time. Higher = more lead.")
+        public static double VEL_TAU_S = 0.03; // TUNE
+
+        /* Solver (9.3 to 9.9). */
+        @KineticTunable(label = "Elevation hysteresis", min = 0, max = 1, step = 0.01, description = "A new elevation must score this much better to replace the last. Higher = less hood dither.")
+        public static double HYSTERESIS_SCORE = 0.10; // TUNE
+        @KineticTunable(label = "Score tie", min = 0, max = 0.2, step = 0.005, description = "Scores within this tie (then the lower speed wins). Higher = prefers slower shots more.")
+        public static double TIE_SCORE = 0.02; // TUNE
+        @KineticTunable(label = "Hood snap", units = "deg", min = 0, max = 1, step = 0.05, description = "Hood targets snap to this step. Higher = fewer hood moves.")
+        public static double SNAP_HOOD_DEG = 0.2; // TUNE
+        @KineticTunable(label = "Wheel snap", min = 0, max = 0.01, step = 0.0005, description = "Wheel targets snap to this share of speed. Higher = fewer wheel target changes.")
+        public static double SNAP_WHEEL_REL = 0.002; // TUNE
+        @KineticTunable(label = "Warm span", units = "deg", min = 0.5, max = 5, step = 0.5, description = "Warm start tries the last elevation plus or minus this. Higher = a wider warm search.")
+        public static double WARM_SPAN_DEG = 1.5; // TUNE
+        @KineticTunable(label = "Warm step", units = "deg", min = 0.1, max = 2, step = 0.1, description = "Warm start candidate spacing. Higher = fewer, coarser candidates.")
+        public static double WARM_STEP_DEG = 0.5; // TUNE
+        @KineticTunable(label = "Cold candidates", min = 4, max = 32, step = 1, description = "Cold start candidates from 15 to 85 deg. Higher = a finer, slower cold search.", whileRunning = false)
+        public static int COLD_COUNT = 16; // TUNE
+        @KineticTunable(label = "Cold start pose jump", units = "m", min = 0.01, max = 1, step = 0.01, description = "A pose jump over this forces a cold start. Higher = more warm starts.")
+        public static double POSE_JUMP_COLD_M = 0.10; // TUNE
+        @KineticTunable(label = "Release fixed point tolerance", units = "m", min = 0.0001, max = 0.01, step = 0.0001, description = "The release-point iteration stops under this move. Higher = fewer passes, less accurate.")
+        public static double RELEASE_TOL_M = 0.001; // TUNE
+        @KineticTunable(label = "Nudge time constant", units = "s", min = 0.02, max = 2, step = 0.01, description = "Low-pass of the run A model nudge. Higher = a slower nudge.")
+        public static double NUDGE_TAU_S = 0.15; // TUNE
+        @KineticTunable(label = "Nudge rate, speed", min = 0, max = 0.01, step = 0.0001, description = "Largest speed nudge change per loop. Higher = a faster nudge.")
+        public static double NUDGE_RATE_V_REL = 0.001; // TUNE
+        @KineticTunable(label = "Nudge rate, azimuth", units = "deg", min = 0, max = 0.5, step = 0.01, description = "Largest azimuth nudge change per loop. Higher = a faster nudge.")
+        public static double NUDGE_RATE_PSI_DEG = 0.05; // TUNE
+        @KineticTunable(label = "Nudge limit, speed", min = 0, max = 0.05, step = 0.001, description = "Speed nudge clamp (beyond it the surface is wrong: rebuild). Higher = a larger correction allowed.")
+        public static double NUDGE_MAX_V_REL = 0.015; // TUNE
+        @KineticTunable(label = "Nudge limit, azimuth", units = "deg", min = 0, max = 2, step = 0.05, description = "Azimuth nudge clamp. Higher = a larger correction allowed.")
+        public static double NUDGE_MAX_PSI_DEG = 0.5; // TUNE
+        @KineticTunable(label = "Lift advice period", units = "loops", min = 1, max = 50, step = 1, description = "Lift advice runs every this many loops. Higher = less often.", whileRunning = false)
+        public static int LIFT_ADVICE_PERIOD = 8; // TUNE
+
+        /* Trims (15): per piece, lift state, and 0.5 m range bin; applied exactly once; frozen under MATCH_LOCK. */
+        @KineticTunable(label = "Trim limit, speed", min = 0, max = 0.1, step = 0.005, description = "Largest speed trim (at the limit: refit). Higher = a larger correction allowed.")
+        public static double TRIM_V_MAX_REL = 0.03; // TUNE
+        @KineticTunable(label = "Trim limit, azimuth", units = "deg", min = 0, max = 5, step = 0.1, description = "Largest azimuth trim (at the limit: refit). Higher = a larger correction allowed.")
+        public static double TRIM_PSI_MAX_DEG = 1.5; // TUNE
+        @KineticTunable(label = "Trim rate, speed", min = 0, max = 0.02, step = 0.0005, description = "Largest speed trim change per 10 shots. Higher = learns faster.")
+        public static double TRIM_RATE_V_REL = 0.005; // TUNE
+        @KineticTunable(label = "Trim rate, azimuth", units = "deg", min = 0, max = 1, step = 0.05, description = "Largest azimuth trim change per 10 shots. Higher = learns faster.")
+        public static double TRIM_RATE_PSI_DEG = 0.2; // TUNE
+        @KineticTunable(label = "Trim robust limit", units = "sigma", min = 0.5, max = 5, step = 0.1, description = "Huber limit of the trim mean. Higher = outliers count more.")
+        public static double TRIM_HUBER_SIGMA = 2.0; // TUNE
+        @KineticTunable(label = "Trim speed, POLLEN down", min = -0.03, max = 0.03, step = 0.0005, description = "POLLEN, lift down: real exit speed over the model, minus 1, per 0.5 m bin from 0.6 m. Higher = commands a slower wheel.")
+        public static double[] TRIM_V_POLLEN_DOWN = {0, 0, 0, 0, 0, 0, 0, 0}; // TUNE
+        @KineticTunable(label = "Trim speed, POLLEN raised", min = -0.03, max = 0.03, step = 0.0005, description = "POLLEN, lift raised: as above. Higher = commands a slower wheel.")
+        public static double[] TRIM_V_POLLEN_RAISED = {0, 0, 0, 0, 0, 0, 0, 0}; // TUNE
+        @KineticTunable(label = "Trim speed, NECTAR down", min = -0.03, max = 0.03, step = 0.0005, description = "NECTAR, lift down: as above. Higher = commands a slower wheel.")
+        public static double[] TRIM_V_NECTAR_DOWN = {0, 0, 0, 0, 0, 0, 0, 0}; // TUNE
+        @KineticTunable(label = "Trim speed, NECTAR raised", min = -0.03, max = 0.03, step = 0.0005, description = "NECTAR, lift raised: as above. Higher = commands a slower wheel.")
+        public static double[] TRIM_V_NECTAR_RAISED = {0, 0, 0, 0, 0, 0, 0, 0}; // TUNE
+        @KineticTunable(label = "Trim azimuth, POLLEN down", units = "deg", min = -1.5, max = 1.5, step = 0.05, description = "POLLEN, lift down: real launch azimuth minus the model, per 0.5 m bin. Higher = commands the turret more clockwise.")
+        public static double[] TRIM_PSI_POLLEN_DOWN_DEG = {0, 0, 0, 0, 0, 0, 0, 0}; // TUNE
+        @KineticTunable(label = "Trim azimuth, POLLEN raised", units = "deg", min = -1.5, max = 1.5, step = 0.05, description = "POLLEN, lift raised: as above. Higher = commands the turret more clockwise.")
+        public static double[] TRIM_PSI_POLLEN_RAISED_DEG = {0, 0, 0, 0, 0, 0, 0, 0}; // TUNE
+        @KineticTunable(label = "Trim azimuth, NECTAR down", units = "deg", min = -1.5, max = 1.5, step = 0.05, description = "NECTAR, lift down: as above. Higher = commands the turret more clockwise.")
+        public static double[] TRIM_PSI_NECTAR_DOWN_DEG = {0, 0, 0, 0, 0, 0, 0, 0}; // TUNE
+        @KineticTunable(label = "Trim azimuth, NECTAR raised", units = "deg", min = -1.5, max = 1.5, step = 0.05, description = "NECTAR, lift raised: as above. Higher = commands the turret more clockwise.")
+        public static double[] TRIM_PSI_NECTAR_RAISED_DEG = {0, 0, 0, 0, 0, 0, 0, 0}; // TUNE
+
+        /* The preset hand shot (12.3; MANUAL's preset before calibration, G16): lift down, still robot. */
+        @KineticTunable(label = "Preset wheel, POLLEN", units = "rad/s", min = 50, max = 400, step = 1, description = "Hand-shot main-shaft speed for POLLEN. Higher = a longer shot.")
+        public static double PRESET_POLLEN_WHEEL_RAD_PER_S = 237.0; // TUNE
+        @KineticTunable(label = "Preset hood, POLLEN", units = "deg", min = 46, max = 79, step = 0.5, description = "Hand-shot hood angle for POLLEN. Higher = a steeper shot.")
+        public static double PRESET_POLLEN_HOOD_DEG = 55.0; // TUNE
+        @KineticTunable(label = "Preset wheel, NECTAR", units = "rad/s", min = 50, max = 400, step = 1, description = "Hand-shot main-shaft speed for NECTAR. Higher = a longer shot.")
+        public static double PRESET_NECTAR_WHEEL_RAD_PER_S = 246.0; // TUNE
+        @KineticTunable(label = "Preset hood, NECTAR", units = "deg", min = 46, max = 79, step = 0.5, description = "Hand-shot hood angle for NECTAR. Higher = a steeper shot.")
+        public static double PRESET_NECTAR_HOOD_DEG = 55.0; // TUNE
+        /** MANUAL: each D-pad preset step changes the wheel speed by this fraction ({@code AimMachine}, up to 3 steps either way) [est]. */
+        @KineticTunable(label = "Preset step", min = 0.005, max = 0.1, step = 0.005, description = "Wheel speed change per MANUAL preset step. Higher = bigger steps.")
+        public static double PRESET_STEP_FRAC = 0.03; // TUNE
     }
 
     /**
@@ -650,122 +1114,27 @@ public final class QbTuning {
         public static double AXON_VOLTS_FULL = 3.3; // VERIFY
     }
 
-    /** Vision: Limelight 3A (AprilTags) on the turret. */
+    /**
+     * Vision entries the shot and AUTO code (M4 to M6) will read: the fire permit, the turret-zero suspect limit, and the
+     * tip settle time. The skeleton Limelight mount, latency, tag-check, pose-fit, and aim-trim entries were removed in M3
+     * phase B with the skeleton classes that read them (localization uses {@code QbTuning.Loc} and
+     * {@code QbConfig.Limelight}). The skeleton {@code Wall} class went too: the wall update reads the {@code Loc} wall
+     * tunables (M3-PLAN.md 7 item 4).
+     */
     public static final class Vision {
         private Vision() {
         }
 
-        /*
-         * Limelight 3A mount: option B, ON THE TURRET (decision 12). It turns with the turret and rides the lift, so its pose in
-         * the robot frame is a function of the turret angle and the lift height (localization.LimelightGeometry). Lens about
-         * 100 mm lateral from the shot line (the user's fixed code value, decision 8b; the CAD shows 95.0 mm), near the turret
-         * axis along it, z about 425 lowered and 575 raised, portrait, pitched 35 to 37 deg up. [VERIFY all on the bench]
-         */
-        /** Lens position at turret 0 relative to the turret axis, robot frame (mm): along x (the shot points -x at turret 0). */
-        @KineticTunable(label = "Camera x at turret 0", units = "mm", min = -200, max = 200, step = 1, description = "Lens offset along x from the turret axis at turret 0. Higher = lens farther forward.", whileRunning = false)
-        public static double CAMERA_AT_TURRET0_X_MM = 0.0; // VERIFY
-        /** Lens position at turret 0 relative to the turret axis, robot frame (mm): along y (side plate L is at +y). [VERIFY] */
-        @KineticTunable(label = "Camera y at turret 0", units = "mm", min = -200, max = 200, step = 1, description = "Lens offset along y from the turret axis at turret 0. Higher = lens farther left.", whileRunning = false)
-        public static double CAMERA_AT_TURRET0_Y_MM = 100.0; // VERIFY
-        /** Lens height with the lift on its lower stop (mm); the lift height is added. [VERIFY] */
-        @KineticTunable(label = "Camera height, lift down", units = "mm", min = 200, max = 600, step = 1, description = "Lens height with the lift down. Higher = a higher lens.", whileRunning = false)
-        public static double CAMERA_Z_LOWERED_MM = 425.0; // VERIFY
-        /** Camera yaw at turret 0 in the robot frame (deg): it looks along the shot, which leaves rearward at turret 0. */
-        @KineticTunable(label = "Camera yaw at turret 0", units = "deg", min = -180, max = 180, step = 0.5, description = "Lens yaw in the robot frame at turret 0. Higher = turns the view left.", whileRunning = false)
-        public static double CAMERA_YAW_AT_TURRET0_DEG = 180.0; // VERIFY
-        /** Camera pitch up from horizontal (deg); decision 13: 35 to 37. [VERIFY] */
-        @KineticTunable(label = "Camera pitch", units = "deg", min = 20, max = 50, step = 0.1, description = "Lens pitch up from level. Higher = looks higher.", whileRunning = false)
-        public static double CAMERA_PITCH_DEG = 36.0; // VERIFY
-        /**
-         * Roll (deg) the code must undo on the reported tx and ty: 0 when the Limelight OS image-orientation setting already turns
-         * the portrait image upright, +90 or -90 when it does not (eval bench test 9). [VERIFY]
-         */
-        @KineticTunable(label = "Raw tx/ty roll", units = "deg", min = -90, max = 90, step = 90, description = "Roll undone on tx and ty: 0, +90, or -90. Higher = rotates the readings counterclockwise.", whileRunning = false)
-        public static double RAW_TXTY_ROLL_DEG = 0.0; // VERIFY
-        /** Limelight tx is positive when the target is right of the crosshair (+1). Flip if the bench shows the other sign [VERIFY]. */
-        @KineticTunable(label = "tx sign", min = -1, max = 1, step = 2, description = "Limelight tx sign, +1 or -1. Flip it when the bench shows the other sign.", whileRunning = false)
-        public static double TX_SIGN = 1.0; // VERIFY
-
-        /* Latency (decision 15): a frame was captured (staleness + capture latency + targeting latency) ago. */
-        /** Pose, turret, and lift history kept for the capture-time lookup (s). */
-        @KineticTunable(label = "History length", units = "s", min = 0.2, max = 2, step = 0.05, description = "History kept for the capture-time lookup. Higher = older frames can be used.", whileRunning = false)
-        public static double HISTORY_SEC = 0.6; // TUNE
-        /** Frames older than this at processing are dropped (s). */
-        @KineticTunable(label = "Max frame age", units = "s", min = 0.05, max = 1, step = 0.01, description = "Frames older than this are dropped. Higher = accepts older frames.")
-        public static double MAX_FRAME_AGE_SEC = 0.25; // TUNE
-        /** Frames are dropped while the camera turns faster than this in the field (deg/s; chassis plus turret). [TUNE] */
-        @KineticTunable(label = "Max camera yaw rate", units = "deg/s", min = 10, max = 360, step = 5, description = "Frames are dropped while the camera turns faster. Higher = accepts frames while turning faster.")
-        public static double MAX_CAMERA_YAW_RATE_DEG_PER_SEC = 60.0; // TUNE
-        /** Frames captured within this long after a lift move are dropped (s). */
-        @KineticTunable(label = "Lift move reject", units = "s", min = 0, max = 2, step = 0.05, description = "Frames this soon after a lift move are dropped. Higher = waits longer.")
-        public static double LIFT_MOVE_REJECT_SEC = 0.5; // TUNE
-
-        /* Tag checks (decision 15). */
-        /**
-         * HIVE state from relative evidence: each own tag's measured elevation is compared with BOTH HIVE states (its CELL up or
-         * down; about 6 to 14 deg apart at 120 to 40 in). The tag votes for the nearer state if it wins by HIVE_STATE_MARGIN_DEG.
-         * A tag farther than ELEVATION_GATE_DEG from both states is a bad detection and is dropped. This loose gate does not decide
-         * the state, so a few inches of odometry range error or a degree of pitch error does not lock the fix out.
-         */
-        @KineticTunable(label = "Elevation gate", units = "deg", min = 1, max = 20, step = 0.5, description = "A tag this far from both HIVE states is dropped. Higher = a looser gate.")
-        public static double ELEVATION_GATE_DEG = 8.0; // TUNE
-        @KineticTunable(label = "HIVE state margin", units = "deg", min = 0.5, max = 6, step = 0.25, description = "A tag votes for the nearer HIVE state by at least this. Higher = fewer votes.")
-        public static double HIVE_STATE_MARGIN_DEG = 2.0; // TUNE
-        /** Consecutive frames whose tags all vote for the other HIVE state before the tracker reports a tip (hysteresis). */
-        @KineticTunable(label = "HIVE flip frames", min = 1, max = 10, step = 1, description = "Frames voting the other way before a tip is reported. Higher = slower, surer tips.")
-        public static int HIVE_FLIP_FRAMES = 3; // TUNE
-        /** Own UP-CELL tags in one frame whose bearing errors spread more than this (deg) reject the frame. */
-        @KineticTunable(label = "Bearing spread max", units = "deg", min = 0.5, max = 10, step = 0.25, description = "Bearing errors spread more than this reject the frame. Higher = a looser check.")
-        public static double BEARING_SPREAD_MAX_DEG = 3.0; // TUNE
-
-        /* Aim trim: the measured, pitch-corrected tag bearing minus the bearing the pose and turret predict, at capture time. */
-        /** Low-pass time constant (s): the trim moves 1 - exp(-dt/tau) of the way per frame, dt = time since the last frame. [TUNE] */
-        @KineticTunable(label = "Aim trim tau", units = "s", min = 0.02, max = 2, step = 0.01, description = "Aim trim filter time constant. Higher = a slower, smoother trim.")
-        public static double AIM_TRIM_TAU_SEC = 0.3; // TUNE
-        /** Sanity clamp on the trim (deg). [TUNE] */
-        @KineticTunable(label = "Max aim trim", units = "deg", min = 0.5, max = 15, step = 0.25, description = "Largest aim trim. Higher = allows a bigger trim.")
-        public static double MAX_AIM_TRIM_DEG = 5.0; // TUNE
         /**
          * A mean UP CELL bearing error above this (deg) gives NO fix and latches "turret zero suspect" (a turret not on its stop at
-         * INIT, or on the wrong stop): auto-fire is blocked until a re-home or a frame back inside the limit. Never below
-         * MAX_AIM_TRIM_DEG in effect.
+         * INIT, or on the wrong stop): auto-fire is blocked until a re-home or a frame back inside the limit.
          */
         @KineticTunable(label = "Zero suspect", units = "deg", min = 1, max = 20, step = 0.25, description = "Mean bearing error above this flags the turret zero as suspect. Higher = flags less often.")
         public static double ZERO_SUSPECT_DEG = 5.0; // TUNE
-        /** A frame within this (deg) counts as a passed zero check (INIT screen; clears "zero unverified" in TeleOp). */
-        @KineticTunable(label = "Zero check OK", units = "deg", min = 0.25, max = 10, step = 0.25, description = "A frame within this passes the zero check. Higher = a looser check.")
-        public static double ZERO_CHECK_OK_DEG = 2.0; // TUNE
-        /** The trim is dropped after a pose correction larger than this (in): its position part was measured on the old pose. */
-        @KineticTunable(label = "Trim drop correction", units = "in", min = 0.1, max = 6, step = 0.1, description = "A pose correction larger than this drops the trim. Higher = keeps the trim more often.")
-        public static double AIM_TRIM_DROP_CORRECTION_IN = 1.0; // TUNE
-        /** The trim is applied only while the robot is within this (in) of where the last fix was taken. [TUNE] */
-        @KineticTunable(label = "Trim max move", units = "in", min = 1, max = 48, step = 1, description = "The trim applies within this of the last fix. Higher = uses the trim farther away.")
-        public static double AIM_TRIM_MAX_MOVE_IN = 12.0; // TUNE
-
         /*
-         * Pose from the tags: the camera position where the tag bearing lines cross (known camera yaw from the odometry heading and
-         * the turret angle at capture time), so the range comes from the angular spacing of the tags and not from their elevation
-         * (insensitive to CAMERA_PITCH_DEG). Not the built-in botpose.
+         * Fire permit (decision 13): the fix rule is the fire gate's NO_RECENT_FIX with Shot.FIX_MAX_AGE_S and
+         * Shot.HAND_SHOT_IGNORES_FIX (the skeleton's REQUIRE_FIX_TO_FIRE and FIX_WINDOW_SEC went with FireControl, G16).
          */
-        /** The tag bearings must spread at least this much (deg) for the crossing to give a range. */
-        @KineticTunable(label = "Min bearing spread", units = "deg", min = 0.5, max = 20, step = 0.5, description = "Tag bearings must spread at least this for a range. Higher = fewer, surer fits.")
-        public static double MIN_BEARING_SPREAD_FOR_POSE_DEG = 3.0; // TUNE
-        /** Tags needed for a pose fit. */
-        @KineticTunable(label = "Min tags for pose", min = 2, max = 6, step = 1, description = "Tags needed for a pose fit. Higher = fewer, surer fits.")
-        public static int MIN_TAGS_FOR_POSE = 2; // TUNE
-        /** Fit residual (RMS, in) above which the fit is rejected. [TUNE] */
-        @KineticTunable(label = "Max fit residual", units = "in", min = 0.25, max = 10, step = 0.25, description = "Fits with a larger RMS residual are rejected. Higher = a looser fit check.")
-        public static double MAX_FIT_RESIDUAL_IN = 2.0; // TUNE
-        /** A fit this far (in) from the pose is rejected as a bad fit, not drift. */
-        @KineticTunable(label = "Max pose jump", units = "in", min = 1, max = 48, step = 1, description = "A fit this far from the pose is rejected. Higher = accepts bigger jumps.")
-        public static double MAX_POSE_JUMP_IN = 12.0; // TUNE
-
-        /* Fire permit (decision 13): fire only with a recent Limelight fix (an accepted frame with own UP-CELL tags). */
-        @KineticTunable(label = "Require fix to fire", description = "true = fire only with a recent Limelight fix (decision 13); false = fire without one.", whileRunning = false)
-        public static boolean REQUIRE_FIX_TO_FIRE = true; // TUNE
-        /** The fix must have been captured within this long (s). [TUNE] */
-        @KineticTunable(label = "Fix window", units = "s", min = 0.5, max = 10, step = 0.1, description = "The fix must be this recent. Higher = accepts older fixes.")
-        public static double FIX_WINDOW_SEC = 3.0; // TUNE
         /**
          * PROPOSAL (needs the user's OK; off = decision 13 as written): in TeleOp a driver override lets aimed shots fire without
          * a recent fix.
@@ -775,79 +1144,6 @@ public final class QbTuning {
         /** AUTO tip model: after a tip volley the fire permit waits this long (s) for the CELL to swing and settle ("not mid-tip"). */
         @KineticTunable(label = "Tip settle time", units = "s", min = 0.5, max = 5, step = 0.1, description = "Wait after a tip volley for the CELL to settle. Higher = waits longer.")
         public static double TIP_SETTLE_SEC = 2.1; // TUNE
-    }
-
-    /**
-     * Wall distance sensors on all four sides (decision 14) and the wall relocalization ({@code localization.WallRanging}).
-     * Positions are the sensor faces in the robot frame (mm) [VERIFY all in CAD]; they move to the generated config with the
-     * wall update (M3).
-     */
-    public static final class Wall {
-        private Wall() {
-        }
-
-        @KineticTunable(label = "Front sensor x", units = "mm", min = -300, max = 300, step = 1, description = "Front sensor face x in the robot frame. Higher = farther forward.", whileRunning = false)
-        public static double FRONT_X_MM = 210.0; // VERIFY
-        @KineticTunable(label = "Front sensor y", units = "mm", min = -300, max = 300, step = 1, description = "Front sensor face y in the robot frame. Higher = farther left.", whileRunning = false)
-        public static double FRONT_Y_MM = -130.0; // VERIFY
-        @KineticTunable(label = "Left sensor x", units = "mm", min = -300, max = 300, step = 1, description = "Left sensor face x in the robot frame. Higher = farther forward.", whileRunning = false)
-        public static double LEFT_X_MM = 85.0; // VERIFY
-        @KineticTunable(label = "Left sensor y", units = "mm", min = -300, max = 300, step = 1, description = "Left sensor face y in the robot frame. Higher = farther left.", whileRunning = false)
-        public static double LEFT_Y_MM = 205.0; // VERIFY
-        @KineticTunable(label = "Right sensor x", units = "mm", min = -300, max = 300, step = 1, description = "Right sensor face x in the robot frame. Higher = farther forward.", whileRunning = false)
-        public static double RIGHT_X_MM = 85.0; // VERIFY
-        @KineticTunable(label = "Right sensor y", units = "mm", min = -300, max = 300, step = 1, description = "Right sensor face y in the robot frame. Higher = farther left.", whileRunning = false)
-        public static double RIGHT_Y_MM = -205.0; // VERIFY
-        @KineticTunable(label = "Rear sensor x", units = "mm", min = -300, max = 300, step = 1, description = "Rear sensor face x in the robot frame. Higher = farther forward.", whileRunning = false)
-        public static double REAR_X_MM = -210.0; // VERIFY
-        @KineticTunable(label = "Rear sensor y", units = "mm", min = -300, max = 300, step = 1, description = "Rear sensor face y in the robot frame. Higher = farther left.", whileRunning = false)
-        public static double REAR_Y_MM = -120.0; // VERIFY
-        /** Readings outside this band are ignored (mm). The +/-5 deg tube keeps the beam above balls from 50 to 950 mm. */
-        @KineticTunable(label = "Min range", units = "mm", min = 0, max = 300, step = 5, description = "Readings under this are ignored. Higher = ignores more close readings.")
-        public static double MIN_MM = 50.0; // TUNE
-        @KineticTunable(label = "Max range", units = "mm", min = 200, max = 1000, step = 10, description = "Readings over this are ignored. Higher = uses farther readings.")
-        public static double MAX_MM = 900.0; // TUNE
-        /** A face counts as square to a wall within this heading band (deg). [TUNE: eval bench gate is +/-10] */
-        @KineticTunable(label = "Square band", units = "deg", min = 1, max = 15, step = 0.5, description = "A face counts as square to a wall within this. Higher = uses the wall at bigger angles.")
-        public static double SQUARE_BAND_DEG = 8.0; // TUNE
-        /** Only below this chassis speed (m/s) and turn rate (deg/s): at 0.1 m/s the median's 2-loop lag is under about 3 mm. */
-        @KineticTunable(label = "Max speed", units = "m/s", min = 0, max = 1, step = 0.01, description = "Wall fixes only under this speed. Higher = fixes while moving faster.")
-        public static double MAX_SPEED_MPS = 0.1; // TUNE
-        @KineticTunable(label = "Max turn rate", units = "deg/s", min = 0, max = 180, step = 5, description = "Wall fixes only under this turn rate. Higher = fixes while turning faster.")
-        public static double MAX_TURN_DEG_PER_SEC = 30.0; // TUNE
-        /**
-         * A reading this far (mm) from what the pose predicts is rejected (beam through a clear panel, a robot, a ball). Narrow on
-         * purpose: anything steady inside the gate would otherwise pull the pose onto it. [TUNE after the bench]
-         */
-        @KineticTunable(label = "Gate", units = "mm", min = 5, max = 200, step = 5, description = "Readings this far from the prediction are rejected. Higher = a looser gate.")
-        public static double GATE_MM = 50.0; // TUNE
-        /** Two consecutive medians must agree within this (mm) before a fix (a steady reading). */
-        @KineticTunable(label = "Agree", units = "mm", min = 1, max = 30, step = 1, description = "Consecutive medians must agree within this. Higher = a looser steadiness check.")
-        public static double AGREE_MM = 5.0; // TUNE
-        /** Largest correction per fix (mm) and in total from one face while the robot stays still (mm, reset when it moves). */
-        @KineticTunable(label = "Max step", units = "mm", min = 1, max = 50, step = 1, description = "Largest correction per fix. Higher = bigger corrections.")
-        public static double MAX_STEP_MM = 10.0; // TUNE
-        @KineticTunable(label = "Max per still", units = "mm", min = 5, max = 150, step = 5, description = "Largest total correction from one face while still. Higher = bigger total corrections.")
-        public static double MAX_PER_STILL_MM = 30.0; // TUNE
-        /** Median of this many readings per face. */
-        @KineticTunable(label = "Median window", min = 1, max = 9, step = 1, description = "Readings in each face's median. Higher = smoother and slower.", whileRunning = false)
-        public static int MEDIAN_N = 3; // TUNE
-        /** Fraction of the axis error taken per fix (0 to 1). [TUNE] */
-        @KineticTunable(label = "Fix gain", min = 0, max = 1, step = 0.05, description = "Fraction of the error taken per fix. Higher = faster corrections.")
-        public static double FIX_GAIN = 0.5; // TUNE
-        /** At most one fix per face per this long (s). */
-        @KineticTunable(label = "Fix period", units = "s", min = 0.02, max = 1, step = 0.01, description = "At most one fix per face per this long. Higher = fewer fixes.")
-        public static double FIX_PERIOD_SEC = 0.1; // TUNE
-        /** Extra margin (in) around each reject zone along the wall. */
-        @KineticTunable(label = "Zone margin", units = "in", min = 0, max = 12, step = 0.5, description = "Extra margin around each reject zone. Higher = rejects more of the wall.")
-        public static double ZONE_MARGIN_IN = 2.0; // TUNE
-        /**
-         * Clear-panel stretches where a bench test shows the beam reading through the perimeter (field frame: wall code 0 red
-         * x=0, 1 blue x=SIZE, 2 audience y=0, 3 rear y=SIZE; then from and to along the wall, in). Empty until eval bench test 2
-         * on a real perimeter. The gate above already rejects a read-through that lands far from the wall. [VERIFY]
-         */
-        @KineticTunable(label = "Transparent zones", units = "in", min = 0, max = 145, description = "Rows {wall code, from in, to in} where the beam reads through. More rows = more of the wall ignored.", whileRunning = false)
-        public static double[][] TRANSPARENT_ZONES_IN = {}; // VERIFY
     }
 
     /** Contact re-anchors (decision 15): a stall against a wall at a known station sets the pose axes that contact fixes. */
@@ -965,6 +1261,11 @@ public final class QbTuning {
         /** The hub IMU is read on loops where index mod this equals {@link #IMU_SLOT} (bursts aside). */
         public static final int IMU_MOD = 25; // VERIFY
         public static final int IMU_SLOT = 2; // VERIFY
+        /**
+         * While {@code ImuOutputs.fastHeading} is set (AUTO running, IMU heading mode; LOCALIZATION.md 6.4 and 6.6.6), the
+         * IMU is due on loops where index mod this equals {@code IMU_SLOT % IMU_FAST_MOD} (about 10 Hz; M3 G2).
+         */
+        public static final int IMU_FAST_MOD = 5; // VERIFY
         /** Every EH value bit-identical for this many loops while an EH motor is commanded means the link is lost. */
         public static final int EH_FROZEN_LOOPS = 5; // VERIFY
         /** An EH motor counts as commanded above this power (for the frozen-value check). */
@@ -975,6 +1276,503 @@ public final class QbTuning {
         public static final int EH_PROBE_MAX_MS = 25; // VERIFY
         /** The EH motor current alert sent at INIT (A) [est]; JamWatch owns the jam rule in M5. */
         public static final double JAM_CURRENT_ALERT_A = 6.0; // MEASURE
+    }
+
+    /**
+     * Localization (LOCALIZATION.md 17; M3). Every row of section 17 with its range and mark, plus the M3 switches and the
+     * Limelight timing values (M3-PLAN.md G14: they live here, not in data/fieldlab.json). Loop code reads them through the
+     * step-3 tuning view (TuningShadow), never these fields directly (TunableReadsTest). Three choices are int codes with
+     * named constants, not enums, because the tuning shadow holds primitives only: {@link #EST_MODE},
+     * {@link #AUTO_HEADING_DISAGREE_ACTION}, and {@link #LL_TIME_SOURCE}. Section 17 names that are derived or live
+     * elsewhere: {@code EST_MAX_RANGE_IN} is {@link #MAX_TAG_RANGE_M} / 0.0254 (computed where it is pushed, never tuned on
+     * its own) and {@code FIX_MAX_AGE_S} lives with the shot constants (SHOT-PHYSICS.md 12.4). Values are the design
+     * estimates of section 17 [est] until FieldLab (FL-LOC-1 to FL-LOC-8) measures them. The skeleton's {@link Vision},
+     * {@link Wall}, and {@link Anchor} classes stay until M3 phase B deletes the skeleton classes that read them.
+     */
+    public static final class Loc {
+        private Loc() {
+        }
+
+        /** {@link #EST_MODE} codes: the values of {@code KineticPoseEstimator.SHADOW} and {@code APPLY}. */
+        public static final int EST_SHADOW = 0; // FINAL
+        public static final int EST_APPLY = 1; // FINAL
+        /** {@link #AUTO_HEADING_DISAGREE_ACTION} codes (README R-SPIN-1). */
+        public static final int ACTION_HOLD = 0; // FINAL
+        public static final int ACTION_IMU = 1; // FINAL
+        /** {@link #LL_TIME_SOURCE} codes (8.3, championship L1). */
+        public static final int LL_SOURCE_HUB_STAMP = 0; // FINAL
+        public static final int LL_SOURCE_STALENESS = 1; // FINAL
+
+        /* M3 switches. With every fusion source off the robot runs on the odometry backbone plus the guards (M3-PLAN.md, the 4-week build). */
+        /** Limelight tag fixes feed the estimator (M3). Off: every frame is refused as TAGS_DISABLED. */
+        @KineticTunable(label = "Tags on", description = "Limelight tag fixes. true = on; false = off (TAGS_DISABLED).", whileRunning = false)
+        public static boolean TAGS_ENABLED = true; // TUNE
+        /** Wall sensor fixes (pit switch, 9.3 WALLS_DISABLED). */
+        @KineticTunable(label = "Walls on", description = "Wall sensor fixes. true = on (pit switch); false = off (WALLS_DISABLED).", whileRunning = false)
+        public static boolean WALL_ENABLED = true; // TUNE
+        /** Contact anchors (10). Off: ANCHORS_DISABLED. */
+        @KineticTunable(label = "Anchors on", description = "Contact anchors. true = on; false = off (ANCHORS_DISABLED).", whileRunning = false)
+        public static boolean ANCHORS_ENABLED = true; // TUNE
+        /** The FLOWER dock anchor (10.1) [WAIT SHOVEL-SPEC-v2]: off until the shovel v2 spec is approved and sets the dock stop (M3 G8); refused as ANCHORS_DISABLED. */
+        @KineticTunable(label = "FLOWER dock anchor", description = "The FLOWER dock anchor. true = on; false = off until SHOVEL-SPEC-v2 is approved.", whileRunning = false)
+        public static boolean FLOWER_DOCK_ENABLED = false; // VERIFY
+        /** TEST BUILDS ONLY (auto-spin sim R4 shows the spin with the guard forced off). A DISABLE_ flag: the pre-match check lists it in red; MatchDefaultsTest keeps the committed value false. */
+        @KineticTunable(label = "DISABLE gyro guard", description = "TEST BUILDS ONLY: true turns the gyro guard off (auto-spin sim R4). Never true on the robot.", whileRunning = false)
+        public static boolean DISABLE_GYRO_GUARD = false; // TUNE
+
+        /* Process noise and the odometry predict (7.2, 6.3). Robot axes, per sqrt of the distance or angle moved. */
+        /** Along-track position random walk (FL-LOC-1, NIS). */
+        @KineticTunable(label = "Along-track noise", units = "m/sqrt(m)", min = 0, max = 0.1, step = 0.001, description = "Along-track position random walk. Higher = the pose uncertainty grows faster with distance.")
+        public static double K_ALONG = 0.015; // TUNE
+        @KineticTunable(label = "Cross-track noise", units = "m/sqrt(m)", min = 0, max = 0.1, step = 0.001, description = "Cross-track position random walk. Higher = the pose uncertainty grows faster with distance.")
+        public static double K_CROSS = 0.01; // TUNE
+        /** Heading growth per angle turned (FL-LOC-2). */
+        @KineticTunable(label = "Heading noise per turn", units = "rad/sqrt(rad)", min = 0, max = 0.05, step = 0.0005, description = "Heading growth per angle turned. Higher = the heading uncertainty grows faster with turning.")
+        public static double K_TURN = 0.003; // TUNE
+        @KineticTunable(label = "Heading noise per distance", units = "rad/sqrt(m)", min = 0, max = 0.02, step = 0.0005, description = "Heading growth per distance. Higher = the heading uncertainty grows faster with distance.")
+        public static double K_HEAD_DIST = 0.001; // TUNE
+        /** 0 until FieldLab's still-drift test shows a need (FL-LOC-2). */
+        @KineticTunable(label = "Heading noise per second", units = "rad/sqrt(s)", min = 0, max = 0.02, step = 0.0005, description = "Heading growth per second while moving. Higher = the heading uncertainty grows faster with time.")
+        public static double K_HEAD_TIME = 0.0; // MEASURE
+        @KineticTunable(label = "Velocity filter", units = "s", min = 0, max = 0.5, step = 0.005, description = "Velocity low-pass time constant. Higher = smoother, slower velocity.")
+        public static double VEL_TAU_S = 0.03; // TUNE
+        @KineticTunable(label = "Acceleration filter", units = "s", min = 0.01, max = 1, step = 0.01, description = "Acceleration low-pass time constant. Higher = smoother, slower acceleration.")
+        public static double ACC_TAU_S = 0.1; // TUNE
+        @KineticTunable(label = "Acceleration clip", units = "m/s^2", min = 0.5, max = 20, step = 0.5, description = "Largest acceleration reported. Higher = allows bigger values.")
+        public static double ACC_CLIP_MPS2 = 4.0; // TUNE
+        /** Covariance floors (7.5, championship L5). */
+        @KineticTunable(label = "Position sigma floor", units = "mm", min = 0.5, max = 50, step = 0.5, description = "Smallest position sigma the covariance may claim. Higher = looser gates.")
+        public static double P_POS_FLOOR_MM = 5.0; // TUNE
+        @KineticTunable(label = "Heading sigma floor", units = "deg", min = 0.005, max = 1, step = 0.005, description = "Smallest heading sigma the covariance may claim. Higher = looser gates.")
+        public static double P_HEAD_FLOOR_DEG = 0.05; // TUNE
+
+        /* Bump, tilt, and the IMU burst (6.2, 6.5; championship L3). A bump starts a burst; only a measured tilt adds odometry noise. */
+        @KineticTunable(label = "Bump acceleration", units = "m/s^2", min = 2, max = 30, step = 0.5, description = "A velocity change faster than this starts the IMU burst. Higher = fewer bursts.")
+        public static double BUMP_ACCEL_MPS2 = 8.0; // TUNE
+        @KineticTunable(label = "Bump turn acceleration", units = "rad/s^2", min = 5, max = 100, step = 1, description = "A turn-rate change faster than this starts the IMU burst. Higher = fewer bursts.")
+        public static double BUMP_ALPHA_RADPS2 = 30.0; // TUNE
+        @KineticTunable(label = "IMU burst length", units = "s", min = 0.1, max = 2, step = 0.05, description = "IMU read every loop this long after a bump. Higher = longer bursts.")
+        public static double IMU_BURST_S = 0.5; // TUNE
+        @KineticTunable(label = "Tilt on", units = "deg", min = 0.5, max = 10, step = 0.1, description = "Tilt over this is TILTED. Higher = needs a bigger tilt.")
+        public static double TILT_ON_DEG = 2.0; // TUNE
+        @KineticTunable(label = "Tilt off", units = "deg", min = 0.2, max = 10, step = 0.1, description = "Tilt under this (for the hold time) is LEVEL again. Higher = LEVEL sooner.")
+        public static double TILT_OFF_DEG = 1.2; // TUNE
+        @KineticTunable(label = "Tilt off hold", units = "s", min = 0, max = 1, step = 0.05, description = "Tilt must stay under the off limit this long. Higher = LEVEL later.")
+        public static double TILT_OFF_HOLD_S = 0.2; // TUNE
+        @KineticTunable(label = "Tilt for full noise", units = "deg", min = 1, max = 15, step = 0.5, description = "Tilt where the odometry noise reaches its full step (about where a pod leaves the tile). Higher = less noise per degree.")
+        public static double TILT_FULL_DEG = 4.0; // TUNE
+        @KineticTunable(label = "Tilt limit for tags", units = "deg", min = 0.5, max = 10, step = 0.5, description = "Tag frames and wall readings are refused over this tilt. Higher = uses them at bigger tilts.")
+        public static double TILT_TAG_MAX_DEG = 3.0; // TUNE
+        @KineticTunable(label = "Tilt heading noise", units = "rad/m", min = 0, max = 0.2, step = 0.005, description = "Heading noise per meter while tilted. Higher = the heading uncertainty grows faster while tilted.")
+        public static double K_TILT_HEADING = 0.02; // TUNE
+
+        /* Pinpoint health, reset jumps, and runtime loss (6.2, 6.4, 6.6.2, 6.6.3, 6.6.7). */
+        /** Set only if Robot Check's 10 turns show over 0.3 deg per turn (championship L11 [B]); written at INIT. */
+        @KineticTunable(label = "Pinpoint yaw scalar", min = 0.9, max = 1.1, step = 0.0001, description = "Pinpoint heading scale (setYawScalar). Higher = the Pinpoint reads more turn.", whileRunning = false)
+        public static double PINPOINT_YAW_SCALAR = 1.0; // MEASURE
+        @KineticTunable(label = "Pinpoint rate min", units = "Hz", min = 100, max = 2000, step = 10, description = "Pinpoint update rate under this raises PINPOINT_RATE. Higher = alerts sooner.", whileRunning = false)
+        public static double PINPOINT_RATE_MIN_HZ = 900.0; // TUNE
+        @KineticTunable(label = "Pinpoint rate max", units = "Hz", min = 1000, max = 5000, step = 10, description = "Pinpoint update rate over this raises PINPOINT_RATE. Higher = alerts later.", whileRunning = false)
+        public static double PINPOINT_RATE_MAX_HZ = 2000.0; // TUNE
+        @KineticTunable(label = "Pinpoint lost after", units = "s", min = 0.1, max = 3, step = 0.05, description = "Not READY this long is PINPOINT_LOST. Higher = coasts longer first.", whileRunning = false)
+        public static double PINPOINT_LOST_S = 0.5; // TUNE
+        @KineticTunable(label = "Pinpoint back after", units = "s", min = 0.05, max = 2, step = 0.05, description = "READY this long after a loss is PINPOINT_BACK (re-seed). Higher = waits longer.", whileRunning = false)
+        public static double PINPOINT_BACK_S = 0.2; // TUNE
+        /** 6.6.7: power-up plus calibration. */
+        @KineticTunable(label = "Restart loops", min = 2, max = 100, step = 1, description = "Not READY for this many loops, then a confirmed reset, is a runtime restart. Higher = needs a longer outage.", whileRunning = false)
+        public static int PINPOINT_RESTART_LOOPS = 12; // TUNE
+        /** 6.6.2. */
+        @KineticTunable(label = "Pinpoint config tries", min = 1, max = 10, step = 1, description = "Settings write and read-back tries before PINPOINT_CONFIG_FAILED. Higher = more tries.", whileRunning = false)
+        public static int PINPOINT_CONFIG_TRIES = 3; // TUNE
+        /** PINPOINT_BACK re-seed (6.2). */
+        @KineticTunable(label = "Re-seed position sigma", units = "m", min = 0.01, max = 2, step = 0.01, description = "Position sigma after a Pinpoint loss and return. Higher = trusts the re-seed less.")
+        public static double RESEED_POS_SIGMA_M = 0.3; // TUNE
+        @KineticTunable(label = "Re-seed heading sigma", units = "deg", min = 0.5, max = 45, step = 0.5, description = "Heading sigma after a Pinpoint loss and return. Higher = trusts the re-seed less.")
+        public static double RESEED_HEAD_SIGMA_DEG = 5.0; // TUNE
+        /** 6.2 and 6.6.3: a jump is over ODOM_JUMP_SPEED_K x top speed x dt + ODOM_JUMP_MARGIN_M. */
+        @KineticTunable(label = "Jump speed factor", min = 1, max = 5, step = 0.1, description = "A move over this times top speed times dt (plus the margin) is a jump. Higher = a looser jump test.", whileRunning = false)
+        public static double ODOM_JUMP_SPEED_K = 1.5; // TUNE
+        @KineticTunable(label = "Jump margin", units = "m", min = 0, max = 0.5, step = 0.005, description = "Fixed part of the jump test. Higher = a looser jump test.", whileRunning = false)
+        public static double ODOM_JUMP_MARGIN_M = 0.05; // TUNE
+        /** The robot's top turn rate (6.6.3). */
+        @KineticTunable(label = "Max odometry turn rate", units = "deg/s", min = 90, max = 2000, step = 10, description = "Turns faster than this are ODOM_JUMP. Higher = a looser test.", whileRunning = false)
+        public static double ODOM_MAX_TURN_DPS = 540.0; // MEASURE
+        /** StarterBot patch 02: 6 of the last 20 loops [MEASURE the real fault rate]. */
+        @KineticTunable(label = "Fault window count", min = 1, max = 20, step = 1, description = "Refusals in the last ODOM_FAULT_WINDOW_LOOPS loops that trip ODOM_UNRELIABLE. Higher = tolerates more faults.", whileRunning = false)
+        public static int ODOM_FAULT_WINDOW = 6; // TUNE
+        @KineticTunable(label = "Fault window loops", min = 5, max = 100, step = 1, description = "Loops in the fault window. Higher = a longer memory.", whileRunning = false)
+        public static int ODOM_FAULT_WINDOW_LOOPS = 20; // TUNE
+        @KineticTunable(label = "Fault run", min = 1, max = 50, step = 1, description = "Refusals in a row that trip ODOM_UNRELIABLE. Higher = tolerates longer runs.", whileRunning = false)
+        public static int ODOM_FAULT_RUN = 5; // TUNE
+        /** 6.2 (changed 2026-12-14). */
+        @KineticTunable(label = "Reset confirm readings", min = 1, max = 10, step = 1, description = "Agreeing READY readings at a new pose before a jump counts as a reset. Higher = slower, surer resets.", whileRunning = false)
+        public static int ODOM_RESET_CONFIRM = 3; // TUNE
+
+        /* IMU heading cross-check (HeadingCheck, 6.4; AUTO-SPIN patch 04) and IMU heading mode. */
+        /** StarterBot value: the window check trips over HEADING_SWITCH_DEG + HEADING_SWITCH_FRAC x |IMU turn| on two checks in a row. */
+        @KineticTunable(label = "Window trip base", units = "deg", min = 1, max = 30, step = 0.5, description = "Window check trips over this plus the fraction of the IMU turn. Higher = a looser check.")
+        public static double HEADING_SWITCH_DEG = 5.0; // TUNE
+        @KineticTunable(label = "Window trip fraction", min = 0, max = 0.2, step = 0.005, description = "Part of the IMU turn added to the window limit. Higher = a looser check while turning.")
+        public static double HEADING_SWITCH_FRAC = 0.03; // TUNE
+        @KineticTunable(label = "Window length", units = "s", min = 0.5, max = 10, step = 0.25, description = "Heading changes compared over this window. Higher = a longer window.")
+        public static double HEADING_WINDOW_S = 2.0; // TUNE
+        /** MEASURE the hub IMU drift and scale over 30 s first (AUTO-SPIN.md 8.3). */
+        @KineticTunable(label = "Seed check trip", units = "deg", min = 1, max = 45, step = 0.5, description = "Heading change since the seed, Pinpoint against IMU, that trips. Higher = a looser check.")
+        public static double HEADING_SEED_TRIP_DEG = 10.0; // TUNE
+        @KineticTunable(label = "Seed checks in a row", min = 1, max = 10, step = 1, description = "Seed checks over the limit in a row that trip. Higher = slower, surer trips.")
+        public static int HEADING_SEED_CHECKS = 3; // TUNE
+        /** IMU health (6.4). */
+        @KineticTunable(label = "IMU frozen samples", min = 2, max = 50, step = 1, description = "Bit-identical yaw samples (while the Pinpoint turns) that mean IMU_FROZEN. Higher = slower to call frozen.")
+        public static int IMU_FROZEN_SAMPLES = 10; // TUNE
+        @KineticTunable(label = "IMU frozen turn", units = "deg", min = 1, max = 45, step = 0.5, description = "Pinpoint turn needed during those samples. Higher = needs a bigger turn.")
+        public static double IMU_FROZEN_TURN_DEG = 5.0; // TUNE
+        /** 6.6.7. */
+        @KineticTunable(label = "IMU healthy samples", min = 1, max = 50, step = 1, description = "Healthy samples before the check is on again. Higher = slower recovery.")
+        public static int IMU_HEALTHY_SAMPLES = 10; // TUNE
+        @KineticTunable(label = "IMU re-init period", units = "s", min = 0.5, max = 10, step = 0.5, description = "An unhealthy IMU is re-initialized at most this often. Higher = fewer re-inits.", whileRunning = false)
+        public static double IMU_REINIT_PERIOD_S = 2.0; // TUNE
+        @KineticTunable(label = "IMU heading sigma", units = "deg", min = 0.05, max = 5, step = 0.05, description = "Sigma of an IMU heading update in IMU mode. Higher = trusts the IMU less.")
+        public static double IMU_HEADING_SIGMA_DEG = 0.5; // TUNE
+        @KineticTunable(label = "IMU mode heading noise", min = 1, max = 20, step = 0.5, description = "Heading process noise factor in IMU mode. Higher = the heading uncertainty grows faster.")
+        public static double IMU_MODE_HEADING_NOISE_K = 4.0; // TUNE
+        /** README decision R-SPIN-1: {@link #ACTION_HOLD} (the default) or {@link #ACTION_IMU}. An int code, not an enum: the tuning shadow holds primitives only. */
+        @KineticTunable(label = "AUTO heading trip action", min = 0, max = 1, step = 1, description = "0 = HOLD (zero drive power, README R-SPIN-1); 1 = IMU (continue on the IMU heading).", whileRunning = false)
+        public static int AUTO_HEADING_DISAGREE_ACTION = 0; // TUNE
+
+        /* Gyro zero only when still (GyroGuard, 6.6.1; AUTO-SPIN patch 01 plus the hub IMU as a second witness). */
+        @KineticTunable(label = "Still pod ticks", min = 0, max = 100, step = 1, description = "Pods may move at most this in the still window. Higher = a looser still test.")
+        public static int GYRO_STILL_TICKS = 8; // TUNE
+        @KineticTunable(label = "Still IMU rate", units = "deg/s", min = 0.05, max = 5, step = 0.05, description = "Hub IMU yaw rate under this counts as still. Higher = a looser still test.")
+        public static double GYRO_STILL_IMU_DPS = 0.5; // TUNE
+        @KineticTunable(label = "Still window", units = "s", min = 0.25, max = 5, step = 0.05, description = "Still this long before a zero. Higher = waits longer.")
+        public static double GYRO_STILL_S = 1.0; // TUNE
+        @KineticTunable(label = "Drift limit", units = "deg/s", min = 0.01, max = 5, step = 0.01, description = "Heading drift over a still second above this fails the drift check. Higher = a looser check.")
+        public static double GYRO_DRIFT_MAX_DPS = 0.3; // TUNE
+        @KineticTunable(label = "Zeros before refuse", min = 1, max = 10, step = 1, description = "Drifting zeros in a row before GYRO_REFUSED. Higher = more tries.")
+        public static int GYRO_MAX_ZEROS = 3; // TUNE
+        /** 6.6.1: 3 in or 5 deg. */
+        @KineticTunable(label = "Moved after seed", units = "m", min = 0.01, max = 0.5, step = 0.005, description = "Pod motion since the seed over this is ROBOT_MOVED_AFTER_SEED. Higher = a looser test.")
+        public static double SEED_MOVED_M = 0.0762; // TUNE
+        @KineticTunable(label = "Turned after seed", units = "deg", min = 0.5, max = 45, step = 0.5, description = "Heading change since the seed over this is ROBOT_MOVED_AFTER_SEED. Higher = a looser test.")
+        public static double SEED_MOVED_DEG = 5.0; // TUNE
+        /** 6.6.7. */
+        @KineticTunable(label = "Recovery still time", units = "s", min = 0.5, max = 5, step = 0.1, description = "After START, a SUSPECT heading re-zeros only after this long commanded still and still. Higher = waits longer.")
+        public static double GYRO_RECOVERY_STILL_S = 1.5; // TUNE
+
+        /* START re-assert (StartAssert, 6.6.4; the StarterBot's 3 in and 5 deg check, PORT-MAP.md F21). */
+        @KineticTunable(label = "Start assert limit", units = "s", min = 0.1, max = 3, step = 0.05, description = "No clean, matching reading this long after START is START_POSE_NOT_SEEN. Higher = waits longer.", whileRunning = false)
+        public static double START_ASSERT_MAX_S = 0.5; // TUNE
+        @KineticTunable(label = "Start position tolerance", units = "in", min = 0.5, max = 12, step = 0.25, description = "A START reading this close to the seed passes. Higher = a looser check.", whileRunning = false)
+        public static double START_POSE_TOL_IN = 3.0; // TUNE
+        @KineticTunable(label = "Start heading tolerance", units = "deg", min = 0.5, max = 30, step = 0.5, description = "A START heading this close to the seed passes. Higher = a looser check.", whileRunning = false)
+        public static double START_POSE_TOL_DEG = 5.0; // TUNE
+        /** 6.6.4 step 3. */
+        @KineticTunable(label = "Pedro start tolerance", units = "in", min = 0.05, max = 6, step = 0.05, description = "Pedro's pose read back after the start pose is set must match this close. Higher = a looser check.", whileRunning = false)
+        public static double PEDRO_START_TOL_IN = 0.5; // TUNE
+        @KineticTunable(label = "Pedro start heading tolerance", units = "deg", min = 0.1, max = 10, step = 0.1, description = "Pedro's heading read back must match this close. Higher = a looser check.", whileRunning = false)
+        public static double PEDRO_START_TOL_DEG = 1.0; // TUNE
+
+        /* Heading gate before the first path (HeadingGate, 6.6.5) and the spin watchdog (SpinWatchdog, 6.6.6). */
+        @KineticTunable(label = "Gate odometry loops", min = 1, max = 100, step = 1, description = "Pinpoint READY and accepted this many loops before a path. Higher = waits longer.", whileRunning = false)
+        public static int GATE_ODOM_LOOPS = 10; // TUNE
+        @KineticTunable(label = "Gate turn at rest", units = "deg/s", min = 0.2, max = 20, step = 0.1, description = "Measured turn rate with zero drive power over this fails the gate. Higher = a looser gate.", whileRunning = false)
+        public static double GATE_TURN_AT_REST_DPS = 2.0; // TUNE
+        @KineticTunable(label = "Gate heading", units = "deg", min = 0.5, max = 30, step = 0.5, description = "Pinpoint heading against the start heading. Higher = a looser gate.", whileRunning = false)
+        public static double GATE_HEADING_DEG = 5.0; // TUNE
+        @KineticTunable(label = "Gate IMU", units = "deg", min = 0.5, max = 30, step = 0.5, description = "IMU heading change against the Pinpoint since the seed. Higher = a looser gate.", whileRunning = false)
+        public static double GATE_IMU_DEG = 3.0; // TUNE
+        @KineticTunable(label = "Gate tag", units = "deg", min = 0.5, max = 30, step = 0.5, description = "Tag heading against the fused heading. Higher = a looser gate.", whileRunning = false)
+        public static double GATE_TAG_DEG = 4.0; // TUNE
+        @KineticTunable(label = "Gate retry time", units = "s", min = 0, max = 10, step = 0.1, description = "A failed gate is re-checked this long, then holds for the rest of AUTO. Higher = waits longer.", whileRunning = false)
+        public static double GATE_RETRY_S = 2.0; // TUNE
+        @KineticTunable(label = "Gate early paths", units = "s", min = 0, max = 15, step = 0.5, description = "Paths that start within this of START are gated too. Higher = gates more paths.", whileRunning = false)
+        public static double GATE_EARLY_S = 3.0; // TUNE
+        @KineticTunable(label = "Spin turn command", min = 0.1, max = 1, step = 0.05, description = "Turn command over this (of the heading output) for the no-progress time trips. Higher = a looser watchdog.", whileRunning = false)
+        public static double SPIN_TURN_CMD = 0.8; // TUNE
+        @KineticTunable(label = "Spin no progress", units = "s", min = 0.2, max = 5, step = 0.1, description = "Time at full turn with no heading progress that trips. Higher = a looser watchdog.", whileRunning = false)
+        public static double SPIN_NO_PROGRESS_S = 1.5; // TUNE
+        @KineticTunable(label = "Spin IMU rate", units = "deg/s", min = 20, max = 720, step = 5, description = "IMU turn rate over this while the path turns slowly trips. Higher = a looser watchdog.", whileRunning = false)
+        public static double SPIN_IMU_DPS = 90.0; // TUNE
+        @KineticTunable(label = "Spin IMU time", units = "s", min = 0.2, max = 5, step = 0.1, description = "Time over that rate that trips. Higher = a looser watchdog.", whileRunning = false)
+        public static double SPIN_IMU_S = 1.0; // TUNE
+        @KineticTunable(label = "Spin path turn", units = "deg/s", min = 1, max = 180, step = 1, description = "The commanded path turns less than this in the turning-in-place test. Higher = a looser watchdog.", whileRunning = false)
+        public static double SPIN_PATH_TURN_DPS = 15.0; // TUNE
+        @KineticTunable(label = "Spin translation", units = "m/s", min = 0.01, max = 1, step = 0.01, description = "The robot translates less than this in the turning-in-place test. Higher = a looser watchdog.", whileRunning = false)
+        public static double SPIN_TRANSLATE_MPS = 0.1; // TUNE
+
+        /* Limelight timing (8.3; championship L1). M3 G14: these live here, not in data/fieldlab.json [est until FL-LOC-3]. */
+        @KineticTunable(label = "Max frame age", units = "ms", min = 20, max = 500, step = 5, description = "Frames captured longer ago than this are STALE. Higher = accepts older frames.")
+        public static double LL_MAX_AGE_MS = 100.0; // MEASURE
+        @KineticTunable(label = "Capture time trim", units = "ms", min = -50, max = 50, step = 0.5, description = "Added to every capture time. Higher = frames count as captured later.")
+        public static double LL_TIME_TRIM_MS = 0.0; // MEASURE
+        /** {@link #LL_SOURCE_HUB_STAMP} (the default) or {@link #LL_SOURCE_STALENESS}; FL-LOC-3 picks one. */
+        @KineticTunable(label = "Capture time source", min = 0, max = 1, step = 1, description = "0 = hub stamp (default, L1); 1 = staleness form.", whileRunning = false)
+        public static int LL_TIME_SOURCE = 0; // MEASURE
+
+        /* Tag solve noise and gates (8.4 to 8.7, 8.10). */
+        @KineticTunable(label = "Tag angle sigma", units = "deg", min = 0.01, max = 2, step = 0.01, description = "Per-tag image angle noise. Higher = trusts tag angles less.")
+        public static double SIGMA_ANG_DEG = 0.1; // MEASURE
+        @KineticTunable(label = "Tag map sigma", units = "mm", min = 0.5, max = 50, step = 0.5, description = "Uncertainty of each tag center in the map. Higher = trusts the map less.")
+        public static double SIGMA_MAP_MM = 5.0; // MEASURE
+        @KineticTunable(label = "Capture time sigma", units = "ms", min = 0, max = 50, step = 0.5, description = "Capture time uncertainty. Higher = trusts frames less while moving.")
+        public static double SIGMA_T_MS = 5.0; // MEASURE
+        @KineticTunable(label = "Exposure", units = "ms", min = 0.5, max = 30, step = 0.5, description = "Limelight exposure time (blur window). Higher = trusts frames less while turning.")
+        public static double EXPOSURE_MS = 4.0; // MEASURE
+        @KineticTunable(label = "Pitch prior", units = "deg", min = 0.05, max = 5, step = 0.05, description = "Camera pitch prior in the solve. Higher = lets the solve move pitch more.")
+        public static double SIGMA_PITCH_DEG = 0.3; // TUNE
+        @KineticTunable(label = "Pitch per g", units = "deg/g", min = 0, max = 10, step = 0.1, description = "Pitch prior added per g of acceleration. Higher = more pitch freedom while braking.")
+        public static double PITCH_PER_G_DEG = 1.5; // TUNE
+        @KineticTunable(label = "Tag position floor", units = "mm", min = 1, max = 100, step = 1, description = "Smallest position sigma sent with a tag fix. Higher = smaller corrections.")
+        public static double TAG_POS_FLOOR_MM = 15.0; // TUNE
+        @KineticTunable(label = "Tag heading floor", units = "deg", min = 0.05, max = 5, step = 0.05, description = "Smallest heading sigma sent with a tag fix. Higher = smaller heading corrections.")
+        public static double TAG_HEAD_FLOOR_DEG = 0.5; // TUNE
+        @KineticTunable(label = "Turret backlash", units = "deg", min = 0, max = 5, step = 0.1, description = "Turret backlash (the bench value). Higher = trusts the camera yaw less.")
+        public static double TURRET_BACKLASH_DEG = 0.8; // MEASURE
+        @KineticTunable(label = "FULL mode baseline", units = "m", min = 0.05, max = 0.6, step = 0.005, description = "Tags this far apart give FULL mode (heading measured). Higher = fewer FULL fixes.", whileRunning = false)
+        public static double FULL_BASELINE_M = 0.2286; // TUNE
+        @KineticTunable(label = "Min tag size", units = "px", min = 5, max = 100, step = 1, description = "Tags smaller than this are too far. Higher = refuses more small tags.")
+        public static double MIN_TAG_PX = 15.0; // TUNE
+        /** The estimator's maxRangeIn is derived from it (MAX_TAG_RANGE_M / 0.0254, 118 in; LOCALIZATION.md 17 EST_MAX_RANGE_IN), never tuned on its own. */
+        @KineticTunable(label = "Max tag range", units = "m", min = 0.5, max = 6, step = 0.1, description = "Tags beyond this slant range are too far (the estimator's max range follows it). Higher = uses farther tags.")
+        public static double MAX_TAG_RANGE_M = 3.0; // TUNE
+        @KineticTunable(label = "Max residual", units = "deg", min = 0.05, max = 5, step = 0.05, description = "Solves with a larger rms residual are refused. Higher = a looser check.")
+        public static double MAX_RESID_DEG = 0.5; // TUNE
+        @KineticTunable(label = "Max camera yaw rate", units = "deg/s", min = 10, max = 720, step = 5, description = "Frames are refused while the camera turns faster (window maximum, L4). Higher = uses frames while turning faster.")
+        public static double MAX_CAM_YAW_RATE_DPS = 90.0; // TUNE
+        @KineticTunable(label = "Max turret rate", units = "deg/s", min = 10, max = 720, step = 5, description = "Frames are refused while the turret turns faster. Higher = uses frames while the turret turns faster.")
+        public static double MAX_TURRET_RATE_DPS = 120.0; // TUNE
+        @KineticTunable(label = "Reversal hold", units = "s", min = 0, max = 1, step = 0.01, description = "Frames are refused this long after a turret reversal (backlash). Higher = waits longer.")
+        public static double REVERSAL_HOLD_S = 0.1; // TUNE
+        @KineticTunable(label = "Max speed for tags", units = "m/s", min = 0.1, max = 3, step = 0.05, description = "Frames are refused above this robot speed. Higher = uses frames at higher speed.")
+        public static double MAX_SPEED_MPS = 1.2; // TUNE
+        @KineticTunable(label = "Pitch solve limit", min = 1, max = 10, step = 0.5, description = "A solved pitch error over this many priors is refused. Higher = a looser check.")
+        public static double PITCH_SOLVE_OFF_K = 3.0; // TUNE
+        /** 8.6 [B]: off until the first floor drive. */
+        @KineticTunable(label = "Heading jump gate", description = "The FULL-mode heading jump demotion. true = on; false = off until the first floor drive.", whileRunning = false)
+        public static boolean HEADING_JUMP_ENABLED = false; // TUNE
+        @KineticTunable(label = "Heading jump (AUTO)", units = "deg", min = 0.5, max = 45, step = 0.5, description = "FULL-mode heading off odometry by more than this is demoted in AUTO. Higher = a looser gate.")
+        public static double HEADING_JUMP_AUTO_DEG = 4.0; // TUNE
+        @KineticTunable(label = "Heading jump (TeleOp)", units = "deg", min = 0.5, max = 45, step = 0.5, description = "The same in TeleOp. Higher = a looser gate.")
+        public static double HEADING_JUMP_TELEOP_DEG = 10.0; // TUNE
+        /** 8.6 [B]: off until the first calibration. */
+        @KineticTunable(label = "Prefer goal tags", description = "While a shot is armed, solve with the target CELL's tags only. true = on; false = off.", whileRunning = false)
+        public static boolean PREFER_GOAL_TAGS = false; // TUNE
+        /** 8.6 [C]: only if data asks. */
+        @KineticTunable(label = "Tag consistency gate", description = "Refuse tags over the chi-square limit. true = on; false = logged only.", whileRunning = false)
+        public static boolean TAG_D2_GATE_ENABLED = false; // TUNE
+        @KineticTunable(label = "Use opponent HIVE tags", description = "Use the other HIVE's tags when its state is confirmed. true = on; false = own HIVE only.", whileRunning = false)
+        public static boolean USE_OPPONENT_HIVE_TAGS = true; // TUNE
+        /** 8.7 (the StarterBot HiveTracker rule: 3 frames over 0.15 s). */
+        @KineticTunable(label = "HIVE confirm frames", min = 1, max = 10, step = 1, description = "Frames that fit a tilt state before HiveModel confirms it. Higher = slower, surer states.")
+        public static int HIVE_CONFIRM_FRAMES = 3; // TUNE
+        @KineticTunable(label = "HIVE confirm time", units = "s", min = 0, max = 2, step = 0.01, description = "Those frames must span at least this. Higher = slower, surer states.")
+        public static double HIVE_CONFIRM_S = 0.15; // TUNE
+        /** 8.6: swing about 0.6 s plus settle about 1.5 s [VERIFY]. */
+        @KineticTunable(label = "HIVE mid-tip window", units = "s", min = 0.2, max = 6, step = 0.1, description = "Tags of a tipping HIVE are refused this long (swing plus settle). Higher = waits longer.")
+        public static double HIVE_TIP_WINDOW_S = 2.1; // VERIFY
+        /** StarterBot values (8.10). */
+        @KineticTunable(label = "First lock frames", min = 1, max = 10, step = 1, description = "Agreeing tag frames for a first lock with no seed. Higher = slower, surer locks.")
+        public static int FIRSTLOCK_FRAMES = 3; // TUNE
+        @KineticTunable(label = "First lock agreement", units = "m", min = 0.01, max = 1, step = 0.01, description = "Those frames agree within this. Higher = a looser lock.")
+        public static double FIRSTLOCK_AGREE_M = 0.1; // TUNE
+        @KineticTunable(label = "First lock heading agreement", units = "deg", min = 0.5, max = 45, step = 0.5, description = "And within this heading. Higher = a looser lock.")
+        public static double FIRSTLOCK_AGREE_DEG = 6.0; // TUNE
+        @KineticTunable(label = "First lock window", units = "s", min = 0.1, max = 3, step = 0.05, description = "The first-lock frames must fall inside this. Higher = a slower, looser lock.")
+        public static double FIRSTLOCK_WINDOW_S = 0.5; // TUNE
+
+        /* FUSION's TagUpdate constants (docs/m3: [est], no LOCALIZATION 17 name; tunable so FieldLab can move them). */
+        @KineticTunable(label = "AprilTag pipeline", min = 0, max = 9, step = 1, description = "The Limelight pipeline index of the AprilTag pipeline; frames from another pipeline are refused.", whileRunning = false)
+        public static int LL_APRILTAG_PIPELINE = 0; // VERIFY
+        @KineticTunable(label = "FULL max heading sigma", units = "deg", min = 0.1, max = 10, step = 0.1, description = "A FULL tag solve with a heading sigma above this is used as XY (heading held). Higher = more FULL fixes.")
+        public static double TAG_FULL_MAX_HEAD_SIGMA_DEG = 1.0; // TUNE
+        @KineticTunable(label = "HIVE single-CELL fit sigma", units = "mm", min = 10, max = 500, step = 5, description = "With one CELL in view the HIVE tilt fit is reported only while the position sigma is under this. Higher = fits sooner, less sure.")
+        public static double HIVE_SINGLE_CELL_SIGMA_MM = 100.0; // TUNE
+        @KineticTunable(label = "HIVE fit share", min = 0.05, max = 0.49, step = 0.01, description = "A tilt state fits when its residual is under this share of the gap between the states. Higher = fits more easily.")
+        public static double HIVE_FIT_SHARE = 0.3; // TUNE
+        @KineticTunable(label = "INIT refine frames", min = 1, max = 30, step = 1, description = "Tag frames averaged in INIT before the start pose is refined. Higher = slower, surer.")
+        public static int INIT_REFINE_FRAMES = 5; // TUNE
+        @KineticTunable(label = "INIT agreement", units = "mm", min = 1, max = 200, step = 1, description = "Those INIT frames must agree within this. Higher = looser.")
+        public static double INIT_AGREE_MM = 20.0; // TUNE
+        @KineticTunable(label = "INIT heading agreement", units = "deg", min = 0.1, max = 10, step = 0.1, description = "And within this heading. Higher = looser.")
+        public static double INIT_AGREE_DEG = 1.0; // TUNE
+        @KineticTunable(label = "INIT seed distance", units = "mm", min = 10, max = 500, step = 5, description = "The INIT refinement is used only within this of the picked start pose. Higher = trusts the tags further.")
+        public static double INIT_SEED_MM = 100.0; // TUNE
+        @KineticTunable(label = "Bounds margin", units = "mm", min = 0, max = 300, step = 5, description = "A tag solve whose footprint is more than this outside the field is refused. Higher = looser.")
+        public static double BOUNDS_MARGIN_MM = 50.0; // TUNE
+        @KineticTunable(label = "Camera residual filter", units = "s", min = 0.5, max = 60, step = 0.5, description = "Time constant of the camera yaw residual low-pass (the mount check). Higher = slower, smoother.")
+        public static double CAM_RESID_TAU_S = 5.0; // TUNE
+        @KineticTunable(label = "Single-CELL creep limit", units = "mm", min = 20, max = 500, step = 5, description = "Net correction single-CELL tag frames of one HIVE may make (leaky, see the creep time) before the HIVE counts as moving: its mid-tip window opens and its tags are refused for HIVE_TIP_WINDOW_S. Higher = looser.")
+        public static double TAG_CREEP_MM = 50.0; // TUNE [est] (M3 integration: a swinging CELL drags the pose)
+        @KineticTunable(label = "Single-CELL creep time", units = "s", min = 0.1, max = 10, step = 0.1, description = "Leak time constant of the single-CELL creep sum. Higher = slow drift corrections add up sooner.")
+        public static double TAG_CREEP_TAU_S = 1.0; // TUNE [est]
+
+        /* Kinetic's pose estimator (7.4, 12.3, 16): pushed to its setters on a logged change (tunable(false)). */
+        /** {@link #EST_SHADOW} (KineticPoseEstimator.SHADOW) or {@link #EST_APPLY}; SHADOW until the LOCALIZATION.md 12.3 gate passes (MatchDefaultsTest). */
+        @KineticTunable(label = "Estimator mode", min = 0, max = 1, step = 1, description = "0 = SHADOW (default until the 12.3 gate); 1 = APPLY.", whileRunning = false)
+        public static int EST_MODE = 0; // TUNE
+        @KineticTunable(label = "Estimator max jump", units = "in", min = 1, max = 48, step = 0.5, description = "Tag poses farther than this from the fused pose are JUMP. Higher = a looser gate.")
+        public static double EST_MAX_JUMP_IN = 12.0; // TUNE
+        @KineticTunable(label = "Estimator recover frames", min = 1, max = 10, step = 1, description = "Refused agreeing frames before the next one is accepted. Higher = slower recovery.")
+        public static int EST_RECOVER_FRAMES = 3; // TUNE
+        @KineticTunable(label = "Estimator max age", units = "ms", min = 20, max = 500, step = 5, description = "Captures older than this are STALE in the estimator. Higher = accepts older frames.")
+        public static double EST_MAX_AGE_MS = 100.0; // TUNE
+        @KineticTunable(label = "Estimator max spin", units = "deg/s", min = 10, max = 720, step = 5, description = "Frames while turning faster are SPINNING. Higher = accepts frames while turning faster.")
+        public static double EST_MAX_SPIN_DPS = 90.0; // TUNE
+        @KineticTunable(label = "Estimator max speed", units = "in/s", min = 5, max = 150, step = 1, description = "Frames while moving faster are MOVING. Higher = accepts frames at higher speed.")
+        public static double EST_MAX_SPEED_IPS = 47.0; // TUNE
+        /** From K_ALONG and K_CROSS at 1 m (about 0.6 in). */
+        @KineticTunable(label = "Estimator odometry std", units = "in", min = 0.01, max = 10, step = 0.01, description = "Odometry std dev the estimator uses (at a 1 m move). Higher = tag fixes pull harder.")
+        public static double EST_ODO_STD_IN = 0.59; // TUNE
+        @KineticTunable(label = "Estimator odometry heading std", units = "rad", min = 0.0001, max = 0.1, step = 0.0001, description = "Odometry heading std dev the estimator uses. Higher = tag fixes turn the heading harder.")
+        public static double EST_ODO_STD_RAD = 0.003; // TUNE
+        /** Settled: accepted by the pinned estimator (7.3); EstimatorWiringTest re-checks it on each re-pin. */
+        @KineticTunable(label = "XY mode heading std", units = "rad", min = 1, max = 100, step = 1, description = "Heading std dev sent with an XY-mode fix (heading held). Higher = holds the heading harder.")
+        public static double XY_MODE_HEADING_STD_RAD = 10.0; // TUNE
+        /** LOCALIZATION.md 14. */
+        @KineticTunable(label = "Estimator starved", units = "s", min = 1, max = 30, step = 0.5, description = "Every frame refused this long with tags in view raises EST_STARVED. Higher = warns later.")
+        public static double EST_STARVED_S = 5.0; // TUNE
+
+        /* Walls (9.1 to 9.8). Arrays by WallSensorInputs face: front, left, right, rear. */
+        /** The front REV 2m reads mm (gain 1); the analog lasers 1000/3.3 mm per V (Robot Check, FL-LOC-6). */
+        @KineticTunable(label = "Wall gain", units = "mm/V (front mm/mm)", min = 0, max = 2000, step = 0.0001, description = "Reading scale per face. Higher = longer ranges for the same reading.", whileRunning = false)
+        public static double[] WALL_GAIN = {1.0, 303.0303, 303.0303, 303.0303}; // MEASURE
+        @KineticTunable(label = "Wall offset", units = "mm", min = -100, max = 100, step = 0.1, description = "Range offset per face. Higher = longer ranges.", whileRunning = false)
+        public static double[] WALL_OFFSET_MM = {0.0, 0.0, 0.0, 0.0}; // MEASURE
+        /** FL-LOC-7. */
+        @KineticTunable(label = "Wall bias", units = "mm", min = -20, max = 20, step = 0.1, description = "Bias added to every wall range. Higher = longer ranges.")
+        public static double WALL_BIAS_MM = 1.1; // MEASURE
+        @KineticTunable(label = "Wall latency", units = "ms", min = 0, max = 100, step = 1, description = "Sensor latency subtracted from the read stamp. Higher = samples count as older.")
+        public static double WALL_LATENCY_MS = 30.0; // MEASURE
+        /** VERIFY W1 (M3 G13: the LOCALIZATION.md 17 values; TEST-PLAN.md 4.7 says 253, 253, 253, 280). */
+        @KineticTunable(label = "Clean range", units = "mm", min = 50, max = 1000, step = 5, description = "Farthest range per face that still sees the wall panel. Higher = uses farther readings.", whileRunning = false)
+        public static double[] R_CLEAN_MM = {180.0, 180.0, 180.0, 280.0}; // VERIFY
+        /** 9.3 NOT_NEAR_WALL (the skeleton's 50 mm). */
+        @KineticTunable(label = "Wall min range", units = "mm", min = 0, max = 300, step = 5, description = "Predicted ranges under this plus 10 mm are NOT_NEAR_WALL. Higher = refuses more close readings.")
+        public static double WALL_MIN_MM = 50.0; // TUNE
+        @KineticTunable(label = "Wall square band", units = "deg", min = 1, max = 12.5, step = 0.5, description = "A beam more than this off the wall normal is NOT_SQUARE. Higher = uses the wall at bigger angles.")
+        public static double WALL_SQUARE_DEG = 10.0; // TUNE
+        /** The user's +/-30 mm (README L1). */
+        @KineticTunable(label = "Wall gate", units = "mm", min = 5, max = 200, step = 1, description = "Median innovation beyond this is OUTSIDE_GATE (the user's gate). Higher = a looser gate.")
+        public static double WALL_GATE_MM = 30.0; // TUNE
+        @KineticTunable(label = "Wall blocked", units = "mm", min = 10, max = 500, step = 5, description = "Median innovation under minus this is BLOCKED. Higher = a looser test.")
+        public static double WALL_BLOCKED_MM = 60.0; // TUNE
+        @KineticTunable(label = "Wall read-through", units = "mm", min = 10, max = 500, step = 5, description = "Median innovation over this is READ_THROUGH. Higher = a looser test.")
+        public static double WALL_READTHROUGH_MM = 60.0; // TUNE
+        /** 9.3 CONE_HITS_CORNER and CONE_HITS_FIELD_ELEMENT. */
+        @KineticTunable(label = "Wall spot margin", units = "mm", min = 0, max = 200, step = 5, description = "Margin around the beam spot for the corner and field-element tests. Higher = refuses more of the wall.")
+        public static double WALL_SPOT_MARGIN_MM = 30.0; // TUNE
+        @KineticTunable(label = "FLOWER reject half-width", units = "mm", min = 0, max = 500, step = 5, description = "Wall stretch refused about each FLOWER axis. Higher = refuses more of the wall.")
+        public static double WALL_FLOWER_REJECT_MM = 160.0; // TUNE
+        /** The user's 3 to 5 samples. */
+        @KineticTunable(label = "Wall median min", min = 1, max = 9, step = 1, description = "Fewest fresh samples for a wall update. Higher = slower, surer updates.")
+        public static int WALL_MEDIAN_MIN = 3; // TUNE
+        @KineticTunable(label = "Wall median max", min = 1, max = 9, step = 1, description = "Most samples in a wall median. Higher = smoother, slower.", whileRunning = false)
+        public static int WALL_MEDIAN_MAX = 5; // TUNE
+        @KineticTunable(label = "Wall window", units = "ms", min = 20, max = 1000, step = 10, description = "Sample window for the analog lasers. Higher = older samples count.")
+        public static double WALL_WINDOW_MS = 150.0; // TUNE
+        @KineticTunable(label = "Front wall window", units = "ms", min = 20, max = 1000, step = 10, description = "Sample window for the front REV 2m. Higher = older samples count.")
+        public static double WALL_WINDOW_FRONT_MS = 250.0; // TUNE
+        @KineticTunable(label = "Wall steady", units = "mm", min = 1, max = 100, step = 1, description = "Samples spread more than this are NOT_STEADY. Higher = a looser test.")
+        public static double WALL_STEADY_MM = 20.0; // TUNE
+        @KineticTunable(label = "Wall max speed", units = "m/s", min = 0.01, max = 2, step = 0.01, description = "Speed toward or away from the wall over this refuses the face. Higher = updates while moving faster.")
+        public static double WALL_MAX_NORMAL_SPEED_MPS = 0.4; // TUNE
+        @KineticTunable(label = "Wall max turn rate", units = "deg/s", min = 5, max = 360, step = 5, description = "Turn rate over this refuses the faces. Higher = updates while turning faster.")
+        public static double WALL_MAX_TURN_DPS = 60.0; // TUNE
+        @KineticTunable(label = "Wall sigma", units = "mm", min = 0.5, max = 50, step = 0.5, description = "Wall reading sigma. Higher = smaller corrections.")
+        public static double WALL_SIGMA_MM = 6.0; // MEASURE
+        @KineticTunable(label = "Wall stuck time", units = "s", min = 0.1, max = 5, step = 0.05, description = "The same raw value this long while the range should change is STUCK. Higher = slower to call stuck.")
+        public static double WALL_STUCK_S = 0.5; // TUNE
+        @KineticTunable(label = "Wall stuck move", units = "mm", min = 1, max = 200, step = 1, description = "Predicted range change that makes a frozen value STUCK. Higher = a looser test.")
+        public static double WALL_STUCK_MOVE_MM = 20.0; // TUNE
+        @KineticTunable(label = "Wall react time", units = "s", min = 0, max = 2, step = 0.05, description = "Range alignment reaction time (9.8). Higher = slower reactions.")
+        public static double WALL_REACT_S = 0.2; // TUNE
+        /** User question (LOCALIZATION.md 20.1 item 1, README L1): off. */
+        @KineticTunable(label = "Wall gate escape", description = "The wall gate escape. true = on; false = off (keeps the user's +/-30 mm rule).", whileRunning = false)
+        public static boolean WALL_ESCAPE_ENABLED = false; // TUNE
+        /** 9.7 anti-creep. */
+        @KineticTunable(label = "Still move", units = "m", min = 0.001, max = 0.5, step = 0.001, description = "Moves under this count as still for the repeat test. Higher = a looser still test.")
+        public static double STILL_MOVE_M = 0.03; // TUNE
+        @KineticTunable(label = "Still turn", units = "deg", min = 0.1, max = 30, step = 0.1, description = "Turns under this count as still. Higher = a looser still test.")
+        public static double STILL_TURN_DEG = 2.0; // TUNE
+
+        /* Contact anchors (10.2, 10.3; the skeleton values, in SI). FieldLab FL-LOC-8 tunes them. */
+        /** Was Anchor.STALL_SEC 0.3. */
+        @KineticTunable(label = "Anchor stall time", units = "s", min = 0.05, max = 2, step = 0.05, description = "Stall held this long anchors. Higher = waits longer.")
+        public static double ANCHOR_STALL_S = 0.3; // TUNE
+        @KineticTunable(label = "Anchor stall speed", units = "m/s", min = 0.01, max = 0.3, step = 0.01, description = "Chassis speed under this counts as stalled. Higher = a stall is called sooner.")
+        public static double ANCHOR_STALL_SPEED_MPS = 0.05; // TUNE
+        @KineticTunable(label = "Anchor push", units = "power", min = 0, max = 0.5, step = 0.01, description = "Drive push into each contact face needed. Higher = needs a harder push.")
+        public static double ANCHOR_PUSH_MIN = 0.08; // TUNE
+        /** Was Anchor.WINDOW_IN 4 in. */
+        @KineticTunable(label = "Anchor window", units = "m", min = 0.01, max = 0.3, step = 0.005, description = "The pose must be this close to the station on each fixed axis. Higher = anchors from farther off.")
+        public static double ANCHOR_WINDOW_M = 0.1016; // TUNE
+        @KineticTunable(label = "Anchor heading window", units = "deg", min = 1, max = 30, step = 0.5, description = "The heading must be within this of the station. Higher = anchors at bigger angles.")
+        public static double ANCHOR_HEADING_DEG = 10.0; // TUNE
+        @KineticTunable(label = "Anchor heading fix", units = "deg", min = 0.25, max = 10, step = 0.25, description = "GARDEN corner heading fix only within this. Higher = fixes bigger heading errors.")
+        public static double ANCHOR_HEADING_FIX_MAX_DEG = 2.0; // TUNE
+        @KineticTunable(label = "Anchor heading still", units = "deg/s", min = 0.25, max = 10, step = 0.25, description = "Turn rate under this for the whole stall allows the heading fix. Higher = a looser test.")
+        public static double ANCHOR_HEADING_STILL_DPS = 2.0; // TUNE
+        /** Was Anchor.LZ_MARGIN_IN 2 in. */
+        @KineticTunable(label = "LOADING ZONE margin", units = "m", min = 0, max = 0.2, step = 0.005, description = "The LOADING ZONE anchor applies this far inside the zone ends. Higher = a shorter anchor stretch.")
+        public static double ANCHOR_LZ_MARGIN_M = 0.0508; // TUNE
+        @KineticTunable(label = "Anchor sigma", units = "mm", min = 0.5, max = 20, step = 0.5, description = "Contact anchor sigma on its fixed axis. Higher = smaller corrections.")
+        public static double ANCHOR_SIGMA_MM = 3.0; // TUNE
+        @KineticTunable(label = "Anchor heading sigma", units = "deg", min = 0.1, max = 10, step = 0.1, description = "GARDEN corner heading sigma. Higher = smaller heading corrections.")
+        public static double ANCHOR_HEADING_SIGMA_DEG = 1.0; // TUNE
+
+        /* Seeds, hand-off, and trust (6.1, 7.5, 7.6, 11.7). */
+        /** 7.6: touching the rail. */
+        @KineticTunable(label = "Seed normal sigma", units = "mm", min = 0.5, max = 50, step = 0.5, description = "Start seed sigma normal to the start wall. Higher = trusts the start less.")
+        public static double SEED_NORMAL_SIGMA_MM = 3.0; // TUNE
+        /** 7.6: hand placement on a tape mark. */
+        @KineticTunable(label = "Seed along sigma", units = "mm", min = 1, max = 200, step = 1, description = "Start seed sigma along the start wall. Higher = trusts the start less.")
+        public static double SEED_ALONG_SIGMA_MM = 25.0; // TUNE
+        @KineticTunable(label = "Seed heading sigma", units = "deg", min = 0.1, max = 10, step = 0.1, description = "Start seed heading sigma. Higher = trusts the start heading less.")
+        public static double SEED_HEADING_SIGMA_DEG = 1.5; // TUNE
+        /** 6.1 TeleOp INIT. */
+        @KineticTunable(label = "Hand-off expiry", units = "s", min = 5, max = 120, step = 1, description = "An AUTO hand-off older than this is not used. Higher = uses older hand-offs.", whileRunning = false)
+        public static double HANDOFF_MAX_S = 30.0; // TUNE
+        @KineticTunable(label = "Hand-off position tolerance", units = "mm", min = 1, max = 200, step = 1, description = "The Pinpoint pose must be this close to the last AUTO pose to keep the offset. Higher = a looser check.", whileRunning = false)
+        public static double HANDOFF_POS_TOL_MM = 25.0; // TUNE
+        @KineticTunable(label = "Hand-off heading tolerance", units = "deg", min = 0.1, max = 10, step = 0.1, description = "And this close in heading. Higher = a looser check.", whileRunning = false)
+        public static double HANDOFF_HEAD_TOL_DEG = 1.0; // TUNE
+        /** 7.5 trust states. */
+        @KineticTunable(label = "LOCKED position sigma", units = "mm", min = 5, max = 300, step = 1, description = "Position sigma at or under this can be LOCKED. Higher = LOCKED more often.")
+        public static double TRUST_LOCKED_POS_MM = 50.0; // TUNE
+        @KineticTunable(label = "LOCKED heading sigma", units = "deg", min = 0.1, max = 10, step = 0.1, description = "Heading sigma at or under this can be LOCKED. Higher = LOCKED more often.")
+        public static double TRUST_LOCKED_HEAD_DEG = 1.5; // TUNE
+        @KineticTunable(label = "LOCKED fix window", units = "s", min = 0.5, max = 30, step = 0.5, description = "A tag or anchor fix this recent keeps LOCKED (else COASTING). Higher = LOCKED longer.")
+        public static double TRUST_FIX_WINDOW_S = 5.0; // TUNE
+        @KineticTunable(label = "LOST position sigma", units = "mm", min = 50, max = 2000, step = 10, description = "Position sigma over this is LOST. Higher = LOST later.")
+        public static double TRUST_LOST_POS_MM = 300.0; // TUNE
+
+        /* Drift meter (13.2, championship L9) and the views (11.2, 11.3; ARCHITECTURE.md 8.1 and 11.2). */
+        @KineticTunable(label = "Drift on", units = "m/s", min = 0.001, max = 0.5, step = 0.001, description = "Drift rate over this is DRIFTING. Higher = flags less often.")
+        public static double DRIFT_ON_MPS = 0.025; // TUNE
+        @KineticTunable(label = "Drift off", units = "m/s", min = 0.001, max = 0.5, step = 0.001, description = "Drift rate under this clears DRIFTING. Higher = clears sooner.")
+        public static double DRIFT_OFF_MPS = 0.015; // TUNE
+        @KineticTunable(label = "Drift step", units = "m", min = 0.005, max = 0.5, step = 0.005, description = "One correction this large counts as a drift step. Higher = flags less often.")
+        public static double DRIFT_STEP_M = 0.05; // TUNE
+        @KineticTunable(label = "Aim sigma limit", units = "mm", min = 5, max = 200, step = 1, description = "Position sigma across the shot line the fire gate allows. Higher = fires with a looser pose.")
+        public static double POSE_AIM_SIGMA_MM = 35.0; // TUNE
+        @KineticTunable(label = "Range sigma limit", units = "mm", min = 5, max = 200, step = 1, description = "Position sigma along the shot line the fire gate allows. Higher = fires with a looser pose.")
+        public static double POSE_RANGE_SIGMA_MM = 40.0; // TUNE
+        @KineticTunable(label = "Pedro slew", units = "m/s", min = 0.005, max = 0.5, step = 0.001, description = "Fastest the Pedro view follows a correction. Higher = Pedro sees corrections sooner.")
+        public static double PEDRO_SLEW_MPS = 0.0508; // TUNE
+        @KineticTunable(label = "Pedro heading slew", units = "deg/s", min = 0.5, max = 45, step = 0.5, description = "Fastest the Pedro view turns with a correction. Higher = Pedro sees heading corrections sooner.")
+        public static double PEDRO_SLEW_DPS = 5.0; // TUNE
+        @KineticTunable(label = "Pedro snap", units = "m", min = 0.01, max = 1, step = 0.01, description = "Between paths, a correction over this snaps the Pedro view. Higher = snaps less often.")
+        public static double PEDRO_SNAP_M = 0.15; // TUNE
+        @KineticTunable(label = "Pedro heading snap", units = "deg", min = 0.5, max = 45, step = 0.5, description = "Between paths, a heading correction over this snaps. Higher = snaps less often.")
+        public static double PEDRO_SNAP_DEG = 5.0; // TUNE
+        /** ARCHITECTURE.md 11.2. */
+        @KineticTunable(label = "Replan jump", units = "m", min = 0.01, max = 0.5, step = 0.001, description = "A correction over this re-plans the path. Higher = re-plans less often.")
+        public static double REPLAN_JUMP_M = 0.076; // TUNE
+        /** ARCHITECTURE.md 8.1. */
+        @KineticTunable(label = "Shadow alert distance", units = "m", min = 0.01, max = 0.5, step = 0.001, description = "SHADOW pose against the applied pose over this (for the time below) alerts. Higher = alerts less often.")
+        public static double SHADOW_ALERT_M = 0.076; // TUNE
+        @KineticTunable(label = "Shadow alert time", units = "s", min = 0.1, max = 10, step = 0.1, description = "For this long. Higher = alerts later.")
+        public static double SHADOW_ALERT_S = 1.0; // TUNE
     }
 
     /**
@@ -1044,5 +1842,481 @@ public final class QbTuning {
         /** Inside every window for this long (s) before the leg counts as arrived. */
         @KineticTunable(label = "Leg settle time", units = "s", min = 0, max = 1, step = 0.01, description = "Time inside every window before a drive leg counts as arrived. Higher = a calmer stop, a slower leg.")
         public static double LEG_SETTLE_S = 0.10; // TUNE
+    }
+
+    /**
+     * Superstructure goal timing (M5-PLAN.md 3.2; ARCHITECTURE.md 10.1): every wait has a timeout. {@code Superstructure}
+     * reads these through the step-3 tuning view.
+     */
+    public static final class Super {
+        private Super() {
+        }
+
+        /** A SCORE goal with no ball fired in this long ends refused (WAIT_TIMEOUT). */
+        @KineticTunable(label = "Score timeout", units = "s", min = 1, max = 15, step = 0.5, description = "SCORE gives up after this long with no shot. Higher = waits longer.")
+        public static double SCORE_TIMEOUT_S = 5.0; // TUNE
+        /** The whole FLOWER pull (sweep out to sweep in) must end within this. */
+        @KineticTunable(label = "FLOWER pull timeout", units = "s", min = 2, max = 20, step = 0.5, description = "A FLOWER pull aborts (HOLD, BACK_OFF, SWEEP_IN) after this long. Higher = waits longer.")
+        public static double FLOWER_TIMEOUT_S = 8.0; // TUNE
+        /** PARK: lift down and shovel stowed within this, else refused. */
+        @KineticTunable(label = "Park prepare timeout", units = "s", min = 0.5, max = 5, step = 0.1, description = "Time for the lift and shovel to stow before a park. Higher = waits longer.")
+        public static double PARK_PREP_TIMEOUT_S = 1.5; // TUNE
+        /** A reverse hold runs at most this long per press (a hold, so this is a safety cap). */
+        @KineticTunable(label = "Eject cap", units = "s", min = 1, max = 20, step = 0.5, description = "Longest a reverse hold runs per press. Higher = runs longer.")
+        public static double EJECT_MAX_S = 5.0; // TUNE
+        /** Staggered enables at START (ARCHITECTURE.md 7.2): loops between drive and turret, servos, flywheel and intake. */
+        @KineticTunable(label = "Start stagger loops", units = "loops", min = 1, max = 10, step = 1, description = "Loops between the staggered START enables. Higher = a gentler start.", whileRunning = false)
+        public static int START_STAGGER_LOOPS = 1; // TUNE
+    }
+
+    /** {@code IndexMachine} and the ball sensors (ARCHITECTURE.md 7.2 and 10.2; M5-PLAN.md 3.2). */
+    public static final class Index {
+        private Index() {
+        }
+
+        /** TYPING: the indexer slows to this power while a ball crosses S1, so S1 gets enough samples. */
+        @KineticTunable(label = "Typing speed", units = "power", min = 0.1, max = 1, step = 0.05, description = "Indexer power while a ball crosses S1. Higher = faster, fewer color samples.")
+        public static double TYPE_SPEED = 0.4; // TUNE
+        /** S2 debounce, rising (beam broken) [MEASURE on the bench from the pulse widths]. */
+        @KineticTunable(label = "S2 rise debounce", units = "s", min = 0, max = 0.05, step = 0.001, description = "S2 must stay broken this long to count. Higher = ignores shorter pulses.")
+        public static double S2_RISE_S = 0.004; // MEASURE
+        /** S2 debounce, falling (beam clear). */
+        @KineticTunable(label = "S2 fall debounce", units = "s", min = 0, max = 0.05, step = 0.001, description = "S2 must stay clear this long to end a ball. Higher = ignores shorter gaps.")
+        public static double S2_FALL_S = 0.006; // MEASURE
+        /** S1 debounce (the pass meter's sample gate). */
+        @KineticTunable(label = "S1 debounce", units = "s", min = 0, max = 0.05, step = 0.001, description = "S1 must see a ball this long to start a pass. Higher = ignores shorter blips.")
+        public static double S1_DEBOUNCE_S = 0.002; // MEASURE
+        /** The second S1 sample at P1: the ball must sit still this long. */
+        @KineticTunable(label = "P1 settle", units = "s", min = 0, max = 0.5, step = 0.01, description = "A staged ball sits this long before the second color sample. Higher = a calmer sample.")
+        public static double P1_SETTLE_S = 0.08; // TUNE
+        /** S2 health (ARCHITECTURE.md 7.2): no S2 edge within this after an S1 pass, twice in a row, is stuck clear [est]. */
+        @KineticTunable(label = "S2 stuck-clear time", units = "s", min = 0.5, max = 5, step = 0.1, description = "No S2 edge this long after an S1 pass counts toward stuck clear. Higher = slower to fault.")
+        public static double S2_CLEAR_FAULT_S = 1.5; // TUNE
+        @KineticTunable(label = "S2 stuck-clear count", min = 1, max = 5, step = 1, description = "Misses in a row before S2 stuck clear. Higher = slower to fault.", whileRunning = false)
+        public static int S2_CLEAR_FAULT_COUNT = 2; // TUNE
+        /** Blocked longer than this while the gate turned at least once is stuck blocked [est]. */
+        @KineticTunable(label = "S2 stuck-blocked time", units = "s", min = 1, max = 10, step = 0.1, description = "S2 blocked this long (gate turned) is stuck blocked. Higher = slower to fault.")
+        public static double S2_BLOCKED_FAULT_S = 3.0; // TUNE
+        /** The purge check (an unknown count after START): the indexer and roller run backward this long. */
+        @KineticTunable(label = "Purge time", units = "s", min = 0.2, max = 3, step = 0.1, description = "Length of the unknown-count purge. Higher = a surer purge.")
+        public static double PURGE_CHECK_S = 1.0; // TUNE
+        /** Indexer agitation while HOLDING (priority B): off until the bench shows it frees stuck balls without miscounting. */
+        @KineticTunable(label = "Agitate while holding", description = "Slow counter-rotation while holding. false = off (default); true = on.", whileRunning = false)
+        public static boolean AGITATE = false; // TUNE
+        /** S1 sees a ball nearer than this (mm, the color sensor's distance channel) [TUNE on the bench]. */
+        @KineticTunable(label = "S1 ball present", units = "mm", min = 10, max = 100, step = 1, description = "S1 reads a ball nearer than this. Higher = sees balls farther away.", whileRunning = false)
+        public static double S1_PRESENT_MM = 40.0; // TUNE
+        /** HOLDING: the indexer packs the held balls forward this long after each new ball. */
+        @KineticTunable(label = "Pack time", units = "s", min = 0, max = 2, step = 0.05, description = "Indexer runs this long to pack a new ball. Higher = a firmer pack.")
+        public static double PACK_S = 0.3; // TUNE
+        /** STAGING: a ball that does not reach P1 (S2) within this ends the stage (every wait has a timeout). */
+        @KineticTunable(label = "Stage timeout", units = "s", min = 0.3, max = 5, step = 0.1, description = "Staging gives up after this long. Higher = waits longer.")
+        public static double STAGE_TIMEOUT_S = 1.5; // TUNE
+    }
+
+    /** {@code GateCrank}: the open-loop 25-4 crank, one turn per ball (ARCHITECTURE.md 10.3). */
+    public static final class Gate {
+        private Gate() {
+        }
+
+        /** Crank speed at the feed command (rad/s), measured in QB Gate Tuning and logged. */
+        @KineticTunable(label = "Servo rate", units = "rad/s", min = 3, max = 40, step = 0.1, description = "Calibrated crank speed at the feed command. Higher = the phase estimate runs faster.", whileRunning = false)
+        public static double SERVO_RATE_RAD_PER_S = 17.95; // MEASURE
+        /** The feed command (CR servo power, 0 to 1). */
+        @KineticTunable(label = "Feed power", units = "power", min = 0.1, max = 1, step = 0.05, description = "Gate servo power for a feed. Higher = a faster turn.")
+        public static double FEED_POWER = 1.0; // TUNE
+        /** Nominal turn time per POLLEN [est]. */
+        @KineticTunable(label = "Turn time POLLEN", units = "s", min = 0.1, max = 1.5, step = 0.01, description = "Nominal crank turn time with a POLLEN. Higher = waits longer for the S2 edge.")
+        public static double TURN_POLLEN_S = 0.35; // VERIFY
+        /** Nominal turn time per NECTAR [est]. */
+        @KineticTunable(label = "Turn time NECTAR", units = "s", min = 0.1, max = 1.5, step = 0.01, description = "Nominal crank turn time with a NECTAR. Higher = waits longer for the S2 edge.")
+        public static double TURN_NECTAR_S = 0.5; // VERIFY
+        /** Timeout = this x the nominal turn time. */
+        @KineticTunable(label = "Timeout factor", min = 1.1, max = 3, step = 0.05, description = "Timeout as a multiple of the nominal turn. Higher = waits longer before recovery.")
+        public static double TIMEOUT_FACTOR = 1.5; // TUNE
+        /** After an app restart the first feed's timeout is this x the normal one (its S2 edge sets the phase). */
+        @KineticTunable(label = "First-feed factor", min = 1, max = 4, step = 0.1, description = "First feed after a restart waits this many times longer. Higher = waits longer.")
+        public static double FIRST_FEED_FACTOR = 2.0; // TUNE
+        /** Recovery 1: finish the estimated turn at this power. */
+        @KineticTunable(label = "Slow finish power", units = "power", min = 0.05, max = 1, step = 0.05, description = "Gate power for the slow finish. Higher = a faster finish.")
+        public static double SLOW_FINISH_POWER = 0.3; // TUNE
+        /** Recovery 2: reverse the indexer for this long, then retry one feed. */
+        @KineticTunable(label = "Recovery reverse", units = "s", min = 0.05, max = 1, step = 0.01, description = "Indexer reverse time before the retry. Higher = a longer reverse.")
+        public static double RECOVER_REVERSE_S = 0.15; // TUNE
+        /** The crank angle at which the ball breaks S2 (the re-phase point) [MEASURE on the bench]. */
+        @KineticTunable(label = "Release phase", units = "rad", min = 0, max = 6.283, step = 0.01, description = "Crank angle when the ball breaks S2. Higher = a later phase.", whileRunning = false)
+        public static double RELEASE_PHASE_RAD = 3.14; // MEASURE
+    }
+
+    /** {@code FireMachine} (ARCHITECTURE.md 10.2): the S2 edge plus the wheel dip mark a shot. */
+    public static final class Fire {
+        private Fire() {
+        }
+
+        /** The S2 edge and the wheel dip must come within this window to count a shot. */
+        @KineticTunable(label = "Dip window", units = "s", min = 0.01, max = 0.3, step = 0.005, description = "An S2 edge and a wheel dip inside this count a shot. Higher = a looser match.")
+        public static double DIP_WINDOW_S = 0.08; // TUNE
+        /** A dip is a speed drop of at least this fraction of the target. */
+        @KineticTunable(label = "Dip size", min = 0.005, max = 0.3, step = 0.005, description = "Wheel speed drop (fraction) that counts as a dip. Higher = only big dips count.")
+        public static double DIP_FRAC = 0.04; // TUNE
+        /** RECOVER: back inside this band of the target before the next feed. */
+        @KineticTunable(label = "Recover band", min = 0.005, max = 0.1, step = 0.005, description = "Wheel back within this fraction of the target before the next feed. Higher = a quicker next shot.")
+        public static double RECOVER_BAND = 0.03; // TUNE
+        /** RECOVER timeout (ABORT after this). */
+        @KineticTunable(label = "Recover timeout", units = "s", min = 0.2, max = 3, step = 0.05, description = "ABORT if the wheel is not back in band after this. Higher = waits longer.")
+        public static double RECOVER_TIMEOUT_S = 1.0; // TUNE
+    }
+
+    /** {@code AimMachine} bands (ARCHITECTURE.md 10.2): READY when every part is inside its band. */
+    public static final class Aim {
+        private Aim() {
+        }
+
+        /** READY needs the lift within this of its target (m). */
+        @KineticTunable(label = "Lift band", units = "m", min = 0.001, max = 0.02, step = 0.0005, description = "Lift within this of its target for READY. Higher = a looser check.")
+        public static double LIFT_BAND_M = 0.004; // TUNE
+        /** READY holds for this long before FireMachine may feed (a one-loop noise filter). */
+        @KineticTunable(label = "Ready hold", units = "s", min = 0, max = 0.5, step = 0.01, description = "All bands held this long before READY. Higher = a calmer READY.")
+        public static double READY_HOLD_S = 0.04; // TUNE
+        /** STOWED again this long after the last ball leaves (no ball, no SCORE). */
+        @KineticTunable(label = "Stow delay", units = "s", min = 0, max = 5, step = 0.1, description = "Aim stows this long after the robot empties. Higher = keeps tracking longer.")
+        public static double STOW_DELAY_S = 0.5; // TUNE
+    }
+
+    /** {@code JamWatch} per Expansion Hub motor (ARCHITECTURE.md 7.2, decision J1). */
+    public static final class Jam {
+        private Jam() {
+        }
+
+        /** Encoder rule: speed under this fraction of the command for {@link #ENC_SEC} is a suspect. */
+        @KineticTunable(label = "Encoder speed fraction", min = 0.05, max = 0.9, step = 0.05, description = "Speed under this fraction of the command is an encoder suspect. Higher = calls a jam sooner.")
+        public static double ENC_FRAC = 0.3; // TUNE
+        @KineticTunable(label = "Encoder time", units = "s", min = 0.05, max = 2, step = 0.05, description = "The low speed must last this long. Higher = slower to call.")
+        public static double ENC_SEC = 0.25; // TUNE
+        /** Over-current debounce. */
+        @KineticTunable(label = "Current time", units = "s", min = 0.05, max = 2, step = 0.05, description = "Over-current must last this long. Higher = slower to call.")
+        public static double CUR_SEC = 0.25; // TUNE
+        /** The current rule arms at this x the alert level. */
+        @KineticTunable(label = "Current arm factor", min = 1, max = 3, step = 0.05, description = "Current must pass this multiple of the alert to arm. Higher = ignores more current.")
+        public static double CUR_ARM_FACTOR = 1.25; // TUNE
+        /** Inrush mask after a command change (the current rule and the encoder rule both wait). */
+        @KineticTunable(label = "Inrush mask", units = "s", min = 0, max = 1, step = 0.05, description = "Current and speed ignored this long after a command change. Higher = ignores more inrush.")
+        public static double INRUSH_MASK_S = 0.3; // TUNE
+        /**
+         * The encoder rule waits at most this long while a flywheel spins up (under 90% of its target); after it the
+         * encoder rule applies again, so a wheel that never moves is still caught (M5 review fix).
+         */
+        @KineticTunable(label = "Spin-up mask", units = "s", min = 0.2, max = 4, step = 0.1, description = "Speed rule ignored this long while the flywheel spins up. Higher = more time to reach speed.")
+        public static double SPIN_UP_MASK_S = 1.5; // TUNE
+        /** One source alone escalates SUSPECT to JAM after this. */
+        @KineticTunable(label = "One-source escalate", units = "s", min = 0.2, max = 3, step = 0.05, description = "A suspect from one source alone becomes a jam after this. Higher = slower to call.")
+        public static double ONE_SOURCE_S = 0.75; // TUNE
+        /** OVERLOAD: a jam lasting this long caps the power at {@link #OVERLOAD_CAP} for {@link #OVERLOAD_HOLD_S}. */
+        @KineticTunable(label = "Overload time", units = "s", min = 0.2, max = 5, step = 0.1, description = "A jam this long is an overload. Higher = slower to cap.")
+        public static double OVERLOAD_S = 1.0; // TUNE
+        @KineticTunable(label = "Overload cap", units = "power", min = 0.1, max = 1, step = 0.05, description = "Power cap during an overload. Higher = more power while overloaded.")
+        public static double OVERLOAD_CAP = 0.7; // TUNE
+        @KineticTunable(label = "Overload hold", units = "s", min = 0.2, max = 5, step = 0.1, description = "How long the overload cap holds. Higher = a longer cap.")
+        public static double OVERLOAD_HOLD_S = 1.0; // TUNE
+        /** JAM_SENSOR_DISAGREE after this many suspect episodes with no second source. */
+        @KineticTunable(label = "Disagree limit", min = 1, max = 10, step = 1, description = "Suspects without agreement before the disagree flag. Higher = slower to flag.", whileRunning = false)
+        public static int DISAGREE_LIMIT = 3; // TUNE
+        /** The over-current bit set at command 0 this long is stuck (ignored until INIT). */
+        @KineticTunable(label = "Stuck-bit time", units = "s", min = 0.2, max = 5, step = 0.1, description = "Over-current bit at zero command this long is stuck. Higher = slower to ignore it.")
+        public static double STUCK_BIT_S = 1.0; // TUNE
+        /** Reverse-and-retry tries before the fault. */
+        @KineticTunable(label = "Unjam tries", min = 1, max = 6, step = 1, description = "Reverse-and-retry tries before the jam fault. Higher = more tries.", whileRunning = false)
+        public static int UNJAM_TRIES = 3; // TUNE
+        /** Reverse burst length. */
+        @KineticTunable(label = "Unjam reverse", units = "s", min = 0.05, max = 1, step = 0.05, description = "Length of each unjam reverse. Higher = a longer reverse.")
+        public static double UNJAM_REVERSE_S = 0.25; // TUNE
+        /** The largest unjam power (a rule, not a tune). */
+        public static final double UNJAM_MAX_POWER = 0.5; // FINAL
+        /** The goBILDA 5203 stall current at 12 V (A, the motor's data sheet); arms every JamWatch current check [VERIFY]. */
+        public static final double STALL_12V_A = 9.2; // VERIFY
+    }
+
+    /**
+     * TeleOp drive shaping (PORT-MAP.md 6.1 and 8.1; ARCHITECTURE.md 12): stick shaping, skew compensation, the
+     * {@code SpeedBudget} named limits, and the robot-frame {@code AccelCaps} box. Box values stay at or under the user's
+     * ceilings (0.328 g lift down, 0.284 g lift up; {@code TuningCeilingsTest}).
+     */
+    public static final class TeleOp {
+        private TeleOp() {
+        }
+
+        /** Radial deadband on the left stick (the magnitude, not each axis). */
+        @KineticTunable(label = "Stick deadband", min = 0, max = 0.3, step = 0.01, description = "Left-stick radial deadband. Higher = a bigger dead zone.")
+        public static double STICK_DEADBAND = 0.05; // TUNE
+        /** Turn = sign x squared x this. */
+        @KineticTunable(label = "Turn scale", min = 0.1, max = 1, step = 0.05, description = "Scale on the shaped turn stick. Higher = a faster turn.")
+        public static double TURN_SCALE = 0.9; // TUNE
+        /** Turn scale factor while COLLECT is held. */
+        @KineticTunable(label = "Collect turn factor", min = 0.1, max = 1, step = 0.05, description = "Turn multiplier while collecting. Higher = turns faster while collecting.")
+        public static double COLLECT_TURN_FACTOR = 0.5; // TUNE
+        /** Skew compensation time (s): the drive vector turns by minus (turn rate x this). */
+        @KineticTunable(label = "Skew tau", units = "s", min = 0, max = 0.15, step = 0.005, description = "Skew compensation time. Higher = more compensation.")
+        public static double SKEW_TAU_S = 0.03; // TUNE
+        /** A hard push (stick over this for {@link #HARD_PUSH_S}) cancels any assist but the forced park. */
+        @KineticTunable(label = "Hard push", min = 0.2, max = 1, step = 0.05, description = "Stick magnitude that takes over from an assist. Higher = needs a harder push.")
+        public static double HARD_PUSH = 0.6; // TUNE
+        @KineticTunable(label = "Hard push time", units = "s", min = 0, max = 1, step = 0.05, description = "The hard push must last this long. Higher = a slower takeover.")
+        public static double HARD_PUSH_S = 0.15; // TUNE
+        /** Mode switch and INIT mode pick: hold time. */
+        @KineticTunable(label = "Mode hold", units = "s", min = 0.3, max = 3, step = 0.1, description = "Hold time for a mode switch. Higher = a longer hold.", whileRunning = false)
+        public static double MODE_HOLD_S = 1.0; // TUNE
+        /** Gamepad 2 View held this long cancels the forced park (after 1:00 only). */
+        @KineticTunable(label = "Park cancel hold", units = "s", min = 0.3, max = 3, step = 0.1, description = "Hold time that cancels the forced park. Higher = a longer hold.", whileRunning = false)
+        public static double PARK_CANCEL_HOLD_S = 1.0; // TUNE
+        /** The INIT confirm (RS) hold time. */
+        @KineticTunable(label = "INIT confirm hold", units = "s", min = 0.3, max = 3, step = 0.1, description = "Hold time for the INIT confirm. Higher = a longer hold.", whileRunning = false)
+        public static double INIT_CONFIRM_HOLD_S = 1.0; // TUNE
+
+        /* SpeedBudget named limits (fractions of full speed; 1 = no limit). */
+        /** Shot armed: off (1) by default until the drivers try it. */
+        @KineticTunable(label = "Speed: shot armed", min = 0.1, max = 1, step = 0.05, description = "Speed limit while a shot is armed (1 = off). Higher = faster while armed.")
+        public static double SPEED_SHOT_ARMED = 1.0; // TUNE
+        /** Lift up (the raised band). */
+        @KineticTunable(label = "Speed: lift up", min = 0.1, max = 1, step = 0.05, description = "Speed limit with the lift raised. Higher = faster with the lift up.")
+        public static double SPEED_LIFT_UP = 0.6; // TUNE
+        /** Slow hold. */
+        @KineticTunable(label = "Speed: slow hold", min = 0.1, max = 1, step = 0.05, description = "Speed limit while slow is held. Higher = faster in slow mode.")
+        public static double SPEED_SLOW_HOLD = 0.4; // TUNE
+        /** Wall near (front range under {@link #WALL_NEAR_M}). */
+        @KineticTunable(label = "Speed: wall near", min = 0.1, max = 1, step = 0.05, description = "Speed limit near a wall. Higher = faster near walls.")
+        public static double SPEED_WALL_NEAR = 0.5; // TUNE
+        @KineticTunable(label = "Wall near range", units = "m", min = 0.05, max = 1, step = 0.01, description = "A wall closer than this limits the speed. Higher = slows earlier.")
+        public static double WALL_NEAR_M = 0.25; // TUNE
+        /** Assist running. */
+        @KineticTunable(label = "Speed: assist", min = 0.1, max = 1, step = 0.05, description = "Speed limit while an assist drives. Higher = faster assists.")
+        public static double SPEED_ASSIST = 0.8; // TUNE
+        /** SpeedBudget slew (fraction of full speed per second, up and down). */
+        @KineticTunable(label = "Speed limit slew", units = "1/s", min = 0.5, max = 20, step = 0.5, description = "How fast the speed limit changes. Higher = a sharper change.")
+        public static double SPEED_SLEW_PER_S = 4.0; // TUNE
+
+        /*
+         * AccelCaps robot-frame box (g), per lift band: front, rear, left, right. Start values are the user's ceilings
+         * [VERIFY against the CAD CG per band]; the traction cap is MU (g) from a push test.
+         */
+        @KineticTunable(label = "Box front, lift down", units = "g", min = 0.05, max = 0.328, step = 0.002, description = "Forward accel cap with the lift down. Higher = a harder start forward.", whileRunning = false)
+        public static double BOX_FRONT_DOWN_G = 0.328; // VERIFY
+        @KineticTunable(label = "Box rear, lift down", units = "g", min = 0.05, max = 0.328, step = 0.002, description = "Rearward accel cap with the lift down. Higher = a harder start rearward.", whileRunning = false)
+        public static double BOX_REAR_DOWN_G = 0.328; // VERIFY
+        @KineticTunable(label = "Box left, lift down", units = "g", min = 0.05, max = 0.328, step = 0.002, description = "Leftward accel cap with the lift down. Higher = a harder start left.", whileRunning = false)
+        public static double BOX_LEFT_DOWN_G = 0.328; // VERIFY
+        @KineticTunable(label = "Box right, lift down", units = "g", min = 0.05, max = 0.328, step = 0.002, description = "Rightward accel cap with the lift down. Higher = a harder start right.", whileRunning = false)
+        public static double BOX_RIGHT_DOWN_G = 0.328; // VERIFY
+        @KineticTunable(label = "Box front, lift up", units = "g", min = 0.05, max = 0.284, step = 0.002, description = "Forward accel cap with the lift up. Higher = a harder start forward.", whileRunning = false)
+        public static double BOX_FRONT_UP_G = 0.284; // VERIFY
+        @KineticTunable(label = "Box rear, lift up", units = "g", min = 0.05, max = 0.284, step = 0.002, description = "Rearward accel cap with the lift up. Higher = a harder start rearward.", whileRunning = false)
+        public static double BOX_REAR_UP_G = 0.284; // VERIFY
+        @KineticTunable(label = "Box left, lift up", units = "g", min = 0.05, max = 0.284, step = 0.002, description = "Leftward accel cap with the lift up. Higher = a harder start left.", whileRunning = false)
+        public static double BOX_LEFT_UP_G = 0.284; // VERIFY
+        @KineticTunable(label = "Box right, lift up", units = "g", min = 0.05, max = 0.284, step = 0.002, description = "Rightward accel cap with the lift up. Higher = a harder start right.", whileRunning = false)
+        public static double BOX_RIGHT_UP_G = 0.284; // VERIFY
+        /** Traction cap (g): mu from a push test. */
+        @KineticTunable(label = "Traction mu", units = "g", min = 0.1, max = 1.5, step = 0.01, description = "Wheel traction limit from the push test. Higher = trusts more grip.", whileRunning = false)
+        public static double MU = 0.8; // MEASURE
+    }
+
+    /** TeleOp assists, the target picker, and the endgame park (AUTO-PLANNER.md 12.3; PORT-MAP.md 6.2 and 8.5). */
+    public static final class Assist {
+        private Assist() {
+        }
+
+        /** The latest safe park start keeps this margin in TeleOp. */
+        @KineticTunable(label = "Park margin", units = "s", min = 0.5, max = 5, step = 0.1, description = "Margin before the latest safe park start. Higher = parks earlier.", whileRunning = false)
+        public static double PARK_MARGIN_TELE_S = 1.5; // TUNE
+        /** PARK NOW cue this long before the takeover. */
+        @KineticTunable(label = "Park cue lead", units = "s", min = 1, max = 10, step = 0.5, description = "PARK NOW cue this long before the takeover. Higher = an earlier cue.", whileRunning = false)
+        public static double PARK_CUE_LEAD_S = 3.0; // TUNE
+        /** Never push another robot longer than this on the way to a spot. */
+        @KineticTunable(label = "Park push max", units = "s", min = 0.2, max = 3, step = 0.1, description = "Longest push allowed on the way to a park spot. Higher = pushes longer.", whileRunning = false)
+        public static double PARK_PUSH_MAX_S = 1.0; // TUNE
+        /** The park-time estimate uses the p90 time: the planner's time x this. */
+        @KineticTunable(label = "Park time factor", min = 1, max = 2, step = 0.05, description = "Park-time estimate multiplier (p90). Higher = parks earlier.", whileRunning = false)
+        public static double TIME_P90_FACTOR = 1.15; // TUNE
+        /** At rest this long on the spot counts as parked. */
+        @KineticTunable(label = "Park settle", units = "s", min = 0, max = 2, step = 0.05, description = "At rest this long counts as parked. Higher = a surer parked call.", whileRunning = false)
+        public static double PARK_SETTLE_S = 0.3; // TUNE
+        /** The endgame cue (white flash at 1:00) length. */
+        @KineticTunable(label = "Endgame cue length", units = "s", min = 0.5, max = 5, step = 0.5, description = "Length of the 1:00 white flash. Higher = a longer flash.", whileRunning = false)
+        public static double ENDGAME_CUE_S = 2.0; // TUNE
+        /** Score spots: this far from our up CELL's aim point (m; PORT-MAP.md 8.5 R_pref, 39 in; 1.5 m puts every audience-CELL spot off the field). */
+        @KineticTunable(label = "Score spot range", units = "m", min = 0.5, max = 3.5, step = 0.05, description = "Distance of the score spots from the aim point. Higher = farther spots.", whileRunning = false)
+        public static double SCORE_SPOT_RANGE_M = 0.99; // TUNE
+        /** Score spot bearing from the aim point (rad, toward our side; 0 = straight out): the middle spot. */
+        @KineticTunable(label = "Score spot center bearing", units = "rad", min = -3.1416, max = 3.1416, step = 0.01, description = "Bearing of the middle score spot. Higher = turns the spot left.", whileRunning = false)
+        public static double SCORE_SPOT_BEARING_RAD = 0.0; // TUNE
+        /** The two side spots sit this far either side of the middle bearing. */
+        @KineticTunable(label = "Score spot spread", units = "rad", min = 0, max = 1.5, step = 0.01, description = "Angle between the middle spot and each side spot. Higher = wider spots.", whileRunning = false)
+        public static double SCORE_SPOT_SPREAD_RAD = 0.5; // TUNE
+        /** The gamepad 2 pick clears after this long with no action. */
+        @KineticTunable(label = "Pick clear time", units = "s", min = 2, max = 30, step = 1, description = "A target pick clears after this long. Higher = keeps the pick longer.", whileRunning = false)
+        public static double PICK_CLEAR_S = 10.0; // TUNE
+        /** Intake seek (priority B): an INIT setting, off until the drivers try it. */
+        @KineticTunable(label = "Intake seek", description = "Drive toward a seen ball while COLLECT is held. false = off (default); true = on.", whileRunning = false)
+        public static boolean INTAKE_SEEK = false; // TUNE
+    }
+
+    /**
+     * The FLOWER shovel v2 (M5-PLAN.md 5.4; SHOVEL-SPEC-v2 sections 1, 5, 7, 8, and 16). FLOWER only, never a floor
+     * scoop. The spec is PROVISIONAL: every value here is [VERIFY SHOVEL-v2] until the user approves it and the CAD
+     * approval moves the geometry into {@code data/}. Bail angles alpha are from level (180 = STOW on its pads,
+     * 0 = INSERT on its shoes); the servo map turns them into servo degrees from the STOW contact (shaft = 1.1 x servo).
+     * No number here comes from an official FLOWER file: the dock depth and the deploy standoff are measured on our own
+     * FLOWER. {@code ShovelMachine} reads these through the tuning view; the v1 {@code QbConfig.Shovel} placeholders stay
+     * generated and unread.
+     */
+    public static final class Shovel {
+        private Shovel() {
+        }
+
+        /* Poses (alpha, deg from level). [VERIFY SHOVEL-v2] */
+        @KineticTunable(label = "STOW alpha", units = "deg", min = 170, max = 190, step = 0.25, description = "Bail angle at the STOW pads. Higher = the stow command sits farther over.", whileRunning = false)
+        public static double STOW_ALPHA_DEG = 180.0; // VERIFY SHOVEL-v2
+        @KineticTunable(label = "GATE alpha", units = "deg", min = 15, max = 60, step = 0.25, description = "Bail angle at GATE (the ball gate). Higher = the gate sits higher.", whileRunning = false)
+        public static double GATE_ALPHA_DEG = 29.0; // VERIFY SHOVEL-v2
+        @KineticTunable(label = "INSERT alpha", units = "deg", min = -3, max = 3, step = 0.25, description = "Bail angle at INSERT on the shoes. Higher = the insert sits higher.", whileRunning = false)
+        public static double INSERT_ALPHA_DEG = 0.0; // VERIFY SHOVEL-v2
+
+        /* Servo map. [VERIFY SHOVEL-v2] */
+        /** Shaft degrees per servo degree (the 22T-20T-20T train). */
+        @KineticTunable(label = "Shaft per servo", min = 0.5, max = 2, step = 0.01, description = "Shaft turn per servo turn. Higher = more bail per servo degree.", whileRunning = false)
+        public static double SHAFT_PER_SERVO = 1.1; // VERIFY SHOVEL-v2
+        /** Servo degrees per position unit (the Axon's programmed range) [VERIFY the Axon range covers the servo travel]. */
+        @KineticTunable(label = "Servo deg per unit", units = "deg", min = 90, max = 360, step = 1, description = "Servo degrees per 0-to-1 position. Higher = less position per degree.", whileRunning = false)
+        public static double SERVO_DEG_PER_UNIT = 355.0; // VERIFY SHOVEL-v2
+        /** Servo position at the STOW contact [MEASURE on the robot]. */
+        @KineticTunable(label = "STOW servo position", min = 0, max = 1, step = 0.001, description = "Servo position at the STOW contact. Higher = shifts every pose toward higher positions.", whileRunning = false)
+        public static double STOW_SERVO_POS = 0.95; // MEASURE VERIFY SHOVEL-v2
+        /** Servo position direction from STOW toward INSERT (+1 or -1) [VERIFY on the robot]. */
+        @KineticTunable(label = "Servo sign", min = -1, max = 1, step = 2, description = "Servo direction from STOW toward INSERT, +1 or -1. Flip it when the bench shows the bail moving the wrong way.", whileRunning = false)
+        public static int SERVO_SIGN = -1; // VERIFY SHOVEL-v2
+
+        /* DRAIN, the default set: stored as alpha, commanded from the INSERT reference read on that dock. [VERIFY SHOVEL-v2] */
+        @KineticTunable(label = "DRAIN low", units = "deg", min = 4, max = 13, step = 0.25, description = "Lowest DRAIN the tuning page allows. Higher = a steeper lowest drain.", whileRunning = false)
+        public static double DRAIN_LOW_DEG = 8.5; // VERIFY SHOVEL-v2
+        /** The DRAIN setpoint, tuned on the field in {@link #TUNE_STEP_DEG} steps (QB Shovel Tuning). */
+        @KineticTunable(label = "DRAIN", units = "deg", min = 4, max = 13, step = 0.25, description = "DRAIN tilt from INSERT. Higher = a steeper tilt, balls roll sooner.")
+        public static double DRAIN_DEG = 9.0; // TUNE VERIFY SHOVEL-v2
+        @KineticTunable(label = "DRAIN high", units = "deg", min = 4, max = 13, step = 0.25, description = "Highest DRAIN the tuning page stores. Higher = allows a steeper stored drain.", whileRunning = false)
+        public static double DRAIN_HIGH_DEG = 9.3; // VERIFY SHOVEL-v2
+        @KineticTunable(label = "DRAIN cap", units = "deg", min = 4, max = 13, step = 0.25, description = "The staged drain reaches the cap before going past it. Higher = a steeper first stage.", whileRunning = false)
+        public static double DRAIN_CAP_DEG = 10.0; // VERIFY SHOVEL-v2
+        /**
+         * The spec's riding-bracket set (case B: the wall bracket rides up with the FLOWER) instead of the default set
+         * [MEASURE on our FLOWER]. The riding values start equal to the default set, so turning this on changes nothing
+         * until the team measures them on its own FLOWER (spec 17.1); the spec's riding-set angles come from the
+         * official FLOWER geometry and are not written here.
+         */
+        @KineticTunable(label = "Riding-bracket set", description = "Use the riding-bracket DRAIN set. false = the default set; true = the riding set (only if our FLOWER needs it).", whileRunning = false)
+        public static boolean RIDING_BRACKET_SET = false; // MEASURE
+        @KineticTunable(label = "Riding DRAIN", units = "deg", min = 4, max = 13, step = 0.25, description = "DRAIN with the riding-bracket set. Higher = a steeper tilt.")
+        public static double RIDING_DRAIN_DEG = 9.0; // MEASURE VERIFY SHOVEL-v2
+        @KineticTunable(label = "Riding DRAIN high", units = "deg", min = 4, max = 13, step = 0.25, description = "Highest stored DRAIN with the riding set. Higher = allows a steeper stored drain.", whileRunning = false)
+        public static double RIDING_DRAIN_HIGH_DEG = 9.3; // MEASURE VERIFY SHOVEL-v2
+        @KineticTunable(label = "Riding DRAIN cap", units = "deg", min = 4, max = 13, step = 0.25, description = "DRAIN cap with the riding set. Higher = a steeper first stage.", whileRunning = false)
+        public static double RIDING_DRAIN_CAP_DEG = 10.0; // MEASURE VERIFY SHOVEL-v2
+        /** Staged drain: step up this much with no ball at the roller in {@link #DRAIN_STAGE_WAIT_S}. */
+        @KineticTunable(label = "Drain stage step", units = "deg", min = 0.25, max = 2, step = 0.25, description = "Tilt added per stage. Higher = bigger stages.")
+        public static double DRAIN_STAGE_STEP_DEG = 1.0; // VERIFY SHOVEL-v2
+        @KineticTunable(label = "Drain stage wait", units = "s", min = 0.1, max = 2, step = 0.05, description = "Wait for a ball before the next stage. Higher = waits longer per stage.")
+        public static double DRAIN_STAGE_WAIT_S = 0.4; // VERIFY SHOVEL-v2
+        /** The staged drain's ceiling: a code constant, never tuned (spec 8.3 item 5) [VERIFY SHOVEL-v2]. */
+        public static final double DRAIN_STAGE_MAX_DEG = 13.0; // FINAL
+
+        /* Seat: the INSERT and STOW references (spec F2 and F6). [VERIFY SHOVEL-v2] */
+        /** Seat at low torque: this fraction of the servo's available torque (the spec's low-power seat). */
+        @KineticTunable(label = "Seat torque fraction", min = 0.1, max = 1, step = 0.05, description = "Fraction of the servo torque used to seat. Higher = a firmer seat.", whileRunning = false)
+        public static double SEAT_POWER_FRAC = 0.5; // VERIFY SHOVEL-v2
+        /** The feedback still this long is seated (then read the reference and go limp). */
+        @KineticTunable(label = "Seat still time", units = "s", min = 0.05, max = 1, step = 0.01, description = "Feedback still this long counts as seated. Higher = a surer seat, slower.")
+        public static double SEAT_STILL_S = 0.15; // VERIFY SHOVEL-v2
+        /** "Still" means the feedback moves less than this (servo deg) over the still time. */
+        @KineticTunable(label = "Seat still band", units = "deg", min = 0.05, max = 3, step = 0.05, description = "Feedback change under this counts as still. Higher = seats sooner.")
+        public static double SEAT_STILL_BAND_DEG = 0.3; // TUNE VERIFY SHOVEL-v2
+        /** A seat that is not still within this is a FAULT. */
+        @KineticTunable(label = "Seat timeout", units = "s", min = 0.3, max = 3, step = 0.05, description = "A seat that takes longer is a fault. Higher = waits longer.")
+        public static double SEAT_TIMEOUT_S = 1.0; // TUNE VERIFY SHOVEL-v2
+        /** Field tuning: the D-pad step on the DRAIN setpoint. */
+        @KineticTunable(label = "Tune step", units = "deg", min = 0.05, max = 1, step = 0.05, description = "DRAIN change per D-pad press in tuning. Higher = bigger steps.", whileRunning = false)
+        public static double TUNE_STEP_DEG = 0.25; // VERIFY SHOVEL-v2
+
+        /* Dock and deploy gates. [VERIFY SHOVEL-v2] */
+        /** SEAT only within this lateral offset (spec F8). */
+        @KineticTunable(label = "Dock lateral tolerance", units = "m", min = 0.005, max = 0.1, step = 0.005, description = "Largest sideways offset that may seat. Higher = seats more often, less centered.", whileRunning = false)
+        public static double DOCK_LATERAL_TOL_M = 0.050; // VERIFY SHOVEL-v2
+        /** SEAT only within this yaw (spec F8). */
+        @KineticTunable(label = "Dock yaw tolerance", units = "deg", min = 0.5, max = 10, step = 0.5, description = "Largest yaw error that may seat. Higher = seats more often, less square.", whileRunning = false)
+        public static double DOCK_YAW_TOL_DEG = 2.0; // VERIFY SHOVEL-v2
+        /**
+         * Swing only with the FLOWER at least this much farther out than docked (plus {@link #FRONT_SENSOR_TOL_M}). A
+         * conservative placeholder until measured on our own FLOWER: farther is always safe (a longer back-off).
+         */
+        @KineticTunable(label = "Deploy standoff", units = "m", min = 0.05, max = 0.4, step = 0.005, description = "Extra distance from docked before the bail may swing. Higher = backs off farther first.", whileRunning = false)
+        public static double DEPLOY_STANDOFF_M = 0.20; // MEASURE VERIFY SHOVEL-v2
+        /** The front range sensor's tolerance added to the standoff. */
+        @KineticTunable(label = "Front sensor tolerance", units = "m", min = 0, max = 0.1, step = 0.005, description = "Front range tolerance added to the standoff. Higher = backs off farther first.", whileRunning = false)
+        public static double FRONT_SENSOR_TOL_M = 0.02; // MEASURE
+        /**
+         * Dock target: the FieldConfig FLOWER axis less this (M5-PLAN.md G16). 0 = not measured: the dock ends on contact
+         * (front range plus drive stall) only.
+         */
+        @KineticTunable(label = "Dock axis offset", units = "m", min = 0, max = 0.6, step = 0.001, description = "Robot-center distance from the FLOWER axis when docked (0 = not measured). Higher = docks farther out.", whileRunning = false)
+        public static double DOCK_AXIS_OFFSET_M = 0.0; // MEASURE VERIFY SHOVEL-v2
+
+        /* Moves and feedback. [VERIFY SHOVEL-v2] */
+        /** A STOW, GATE, or sweep move that has not arrived in this is a FAULT (the spec's stow or deploy time [est] plus margin). */
+        @KineticTunable(label = "Move timeout", units = "s", min = 0.3, max = 3, step = 0.05, description = "A pose move that takes longer is a fault. Higher = waits longer.")
+        public static double MOVE_TIMEOUT_S = 1.0; // VERIFY SHOVEL-v2
+        /** Arrived within this of the target (servo deg). */
+        @KineticTunable(label = "Arrive band", units = "deg", min = 0.25, max = 10, step = 0.25, description = "Feedback within this of the target counts as arrived. Higher = a looser check.")
+        public static double ARRIVE_BAND_DEG = 2.0; // TUNE VERIFY SHOVEL-v2
+        /** Feedback volts at the STOW contact (re-read at each STOW seat; 0 = not measured: feedback invalid). */
+        @KineticTunable(label = "Feedback volts at STOW", units = "V", min = 0, max = 3.3, step = 0.001, description = "Feedback volts at the STOW contact (0 = not measured). Higher = maps a higher reading to STOW.", whileRunning = false)
+        public static double FB_V_AT_STOW = 0.0; // MEASURE VERIFY SHOVEL-v2
+        /** Feedback volts at INSERT (re-read at each seat; 0 = not measured: feedback invalid). */
+        @KineticTunable(label = "Feedback volts at INSERT", units = "V", min = 0, max = 3.3, step = 0.001, description = "Feedback volts at INSERT (0 = not measured). Higher = maps a higher reading to INSERT.", whileRunning = false)
+        public static double FB_V_AT_INSERT = 0.0; // MEASURE
+        /** Feedback this far from the command after a move, or a new reference this far from the stored one (a slipped hub), is a FAULT (servo deg). */
+        @KineticTunable(label = "Feedback fault band", units = "deg", min = 1, max = 20, step = 0.5, description = "Feedback this far off is a fault. Higher = a looser check.", whileRunning = false)
+        public static double FB_FAULT_BAND_DEG = 5.0; // TUNE VERIFY SHOVEL-v2
+
+        /** G35: the recorded shovel bench test (spec F1 drop-load) has passed; under MATCH_LOCK a pull waits for it. */
+        @KineticTunable(label = "Pull bench passed", description = "Set true only after the shovel bench test passes. false = FLOWER pulls refused under match lock.", whileRunning = false)
+        public static boolean PULL_BENCH_PASSED = false; // MEASURE VERIFY SHOVEL-v2
+        /** The FLOWER pull (user decision 2026-12-12: ON; F1). Each pull still passes every engineering gate. */
+        @KineticTunable(label = "FLOWER pull enabled", description = "true = FLOWER pulls allowed (default); false = every pull refused.", whileRunning = false)
+        public static boolean FLOWER_PULL_ENABLED = true; // VERIFY SHOVEL-v2
+    }
+
+    /**
+     * Pit switches (M5-PLAN.md 3.2; ARCHITECTURE.md 9): each one turns a mechanism off for a match with a broken part.
+     * All false in the committed file ({@code MatchDefaultsTest}); the pre-match check and the INIT report list any one
+     * that is on in red.
+     */
+    public static final class Pit {
+        private Pit() {
+        }
+
+        @KineticTunable(label = "Disable lift", description = "Lift off (held down, no power). false = normal; true = off.", whileRunning = false)
+        public static boolean DISABLE_LIFT = false; // TUNE
+        @KineticTunable(label = "Disable shovel", description = "Shovel limp at STOW, every FLOWER pull refused. false = normal; true = off.", whileRunning = false)
+        public static boolean DISABLE_SHOVEL = false; // TUNE
+        @KineticTunable(label = "Disable webcam", description = "Webcam checks off (the NECTAR guards refuse instead). false = normal; true = off.", whileRunning = false)
+        public static boolean DISABLE_WEBCAM = false; // TUNE
+        @KineticTunable(label = "Disable forced park", description = "Endgame cue only, no takeover. false = normal; true = cue only.", whileRunning = false)
+        public static boolean DISABLE_FORCED_PARK = false; // TUNE
+        @KineticTunable(label = "Disable intake", description = "Intake roller off. false = normal; true = off.", whileRunning = false)
+        public static boolean DISABLE_INTAKE = false; // TUNE
+        @KineticTunable(label = "Disable indexer", description = "Indexer and gate off (no feeding). false = normal; true = off.", whileRunning = false)
+        public static boolean DISABLE_INDEXER = false; // TUNE
+        @KineticTunable(label = "Disable shooter", description = "Flywheel off (no shots). false = normal; true = off.", whileRunning = false)
+        public static boolean DISABLE_SHOOTER = false; // TUNE
+        @KineticTunable(label = "Disable turret", description = "Turret at zero power (shots refused). false = normal; true = off.", whileRunning = false)
+        public static boolean DISABLE_TURRET = false; // TUNE
+        @KineticTunable(label = "Disable hood", description = "Hood held at stow (shots refused). false = normal; true = off.", whileRunning = false)
+        public static boolean DISABLE_HOOD = false; // TUNE
     }
 }

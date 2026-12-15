@@ -7,14 +7,21 @@ import org.firstinspires.ftc.teamcode.logging.LogRecord;
 
 /**
  * Pinpoint odometry (LOCALIZATION.md 5), plus the auto-spin fields (AUTO-SPIN.md 6.1 and 8; G8): pod ticks for the
- * still check, firmware version and CRC state, the settings read-back, and the measured read time. One read per loop
+ * still check, firmware version and CRC state, the settings read-back, the measured read time, and the count of landed
+ * reset and recalibrate writes (M3 G4). One read per loop
  * (position, velocity, status, pods). Raw values in the Pinpoint frame; the subsystem converts.
  */
 public final class OdometryInputs {
     /** Pinpoint device status, in the SDK driver's order [VERIFY against SDK 12.0 {@code DeviceStatus}]. */
     public enum Status {
         NOT_READY, READY, CALIBRATING, FAULT_X_POD_NOT_DETECTED, FAULT_Y_POD_NOT_DETECTED, FAULT_NO_PODS_DETECTED,
-        FAULT_IMU_RUNAWAY, FAULT_BAD_READ
+        FAULT_IMU_RUNAWAY, FAULT_BAD_READ;
+
+        /** A device fault (a pod or the IMU), not a failed read: {@code PINPOINT_LOST} at once (LOCALIZATION.md 6.2). */
+        public boolean isPodFault() {
+            return this == FAULT_X_POD_NOT_DETECTED || this == FAULT_Y_POD_NOT_DETECTED || this == FAULT_NO_PODS_DETECTED
+                    || this == FAULT_IMU_RUNAWAY;
+        }
     }
 
     private static final Status[] STATUS_VALUES = Status.values();
@@ -55,6 +62,12 @@ public final class OdometryInputs {
     public double readbackYOffsetMm;
     /** Measured duration of this loop's read (ns; G13, {@code I2C_SLOW_MS}). */
     public long readNs;
+    /**
+     * Reset and recalibrate writes that landed this OpMode ({@code resetPosAndIMU} plus {@code recalibrateIMU} calls that
+     * returned without a throw; M1 R9, M3 G4). A change tells {@code StartAssert} and {@code QbLocalizer} that the
+     * Pinpoint pose or heading was re-zeroed, even when a moving robot hides the jump.
+     */
+    public int resetCount;
 
     /** Writes every field in the fixed order. */
     public void write(LogRecord r) {
@@ -76,6 +89,7 @@ public final class OdometryInputs {
         r.putDouble(readbackXOffsetMm);
         r.putDouble(readbackYOffsetMm);
         r.putLong(readNs);
+        r.putInt(resetCount);
     }
 
     /** Reads every field in the order {@link #write} wrote them. */
@@ -98,6 +112,7 @@ public final class OdometryInputs {
         readbackXOffsetMm = r.getDouble();
         readbackYOffsetMm = r.getDouble();
         readNs = r.getLong();
+        resetCount = r.getInt();
     }
 
     private static <E> E orDefault(E v, E d) {

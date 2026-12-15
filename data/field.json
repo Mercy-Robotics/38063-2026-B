@@ -120,6 +120,22 @@
    "frame": "F",
    "source": "Competition Manual TU13 9.7 (top opening approximately 21.5 in above the TILES; FAC 1.7: 21.5 +/- 0.25 in)"
   },
+  "flower.topRingDepth": {
+   "value": 0.0,
+   "unit": "mm",
+   "frame": "F",
+   "source": "No manual basis (Competition Manual TU13 9.7 gives the top opening and its height, not the ring's depth)",
+   "flags": [
+    "measure"
+   ],
+   "note": "[MEASURE on a real FLOWER] Depth of the top ring's inner wall below its top face, the cylinder the seated NECTAR lob must clear. Placeholder 0 = a thin edge (the widest window, an upper bound), so the lob stays refused until it is measured (docs/m4 G8)"
+  },
+  "flower.backstopHeight": {
+   "value": 31.75,
+   "unit": "mm",
+   "frame": "F",
+   "source": "Competition Manual TU13 9.7 (backstop approximately 1.25 in)"
+  },
   "hive.pivotZ": {
    "value": 1116.33,
    "unit": "mm",
@@ -145,6 +161,28 @@
     "measure"
    ],
    "note": "[MEASURE] Red alliance wall to the blue HIVE's center. Default: S/2 + 49.46/4 in"
+  },
+  "hive.frameWidth": {
+   "value": 1256.284,
+   "unit": "mm",
+   "frame": "F",
+   "source": "Competition Manual TU13 9.6 (one frame, 49.46 in wide at the base, holds the red and blue HIVEs, centered on the FIELD)"
+  },
+  "hive.frameDepth": {
+   "value": 989.33,
+   "unit": "mm",
+   "frame": "F",
+   "source": "Competition Manual TU13 9.6 (the frame is 38.95 in deep at the base, along y, centered on the FIELD)"
+  },
+  "hive.legSize": {
+   "value": 50.8,
+   "unit": "mm",
+   "frame": "F",
+   "source": "No manual value (Competition Manual TU13 9.6 gives the frame's outside size only)",
+   "flags": [
+    "measure"
+   ],
+   "note": "[MEASURE] Side of one HIVE frame leg (square), at a frame corner. Default 2 in: a planning placeholder with no manual basis, used by the simulated field's wall and camera blockers only"
   },
   "hive.lowestCellZ": {
    "value": 777.24,
@@ -172,6 +210,50 @@
    ],
    "note": "[MEASURE] Tile top to the up CELL's aim point. Default 60.5 in = 53.5 + 14/2 (takes the 14 in opening as vertical; the manual gives no tilt for the opening, and a tilted opening puts the center lower)"
   },
+  "hive.cellLipZ": {
+   "value": 1358.9,
+   "unit": "mm",
+   "frame": "F",
+   "source": "FAC 1.13 (bottom of the up CELL opening 53.5 +/- 0.5 in)"
+  },
+  "hive.cellOpeningWidth": {
+   "value": 508.0,
+   "unit": "mm",
+   "frame": "F",
+   "source": "Competition Manual TU13 9.6 (CELL opening approximately 20 in wide)"
+  },
+  "hive.cellOpeningPeak": {
+   "value": 355.6,
+   "unit": "mm",
+   "frame": "F",
+   "source": "Competition Manual TU13 9.6 (CELL opening approximately 14 in tall at its peak)"
+  },
+  "hive.cellDepth": {
+   "value": 304.8,
+   "unit": "mm",
+   "frame": "F",
+   "source": "Competition Manual TU13 9.6 (CELL approximately 12 in deep)"
+  },
+  "hive.cellOpeningSide": {
+   "value": 209.0,
+   "unit": "mm",
+   "frame": "F",
+   "source": "Derived from Competition Manual TU13 9.6 (CELL opening approximately 20 in wide and 14 in tall at its peak): the peak less the roof's rise, assuming the two roof edges rise 30 deg from the shoulders to the peak",
+   "flags": [
+    "measure"
+   ],
+   "note": "[MEASURE on a real CELL] Height of the opening's side edges above the lip (the pentagon's shoulders). Default: 14 in less 10 in x tan(30 deg) (half the 20 in width, a 30 deg roof), about 209 mm; the roof pitch is an assumption until measured. Measure first: the moving-shot make rate is sensitive to it"
+  },
+  "hive.cellOpeningTilt": {
+   "value": 60.0,
+   "unit": "deg",
+   "frame": "F",
+   "source": "No manual basis (Competition Manual TU13 9.6 gives no plane angle for the CELL opening)",
+   "flags": [
+    "measure"
+   ],
+   "note": "[MEASURE on a real CELL] Angle of the up CELL's opening plane from horizontal. Placeholder 60 deg, the planning assumption of the shot design (outward normal 30 deg above horizontal), no manual basis"
+  },
   "hive.tagRowUp": {
    "value": [
     391.16,
@@ -197,6 +279,16 @@
     "measure"
    ],
    "note": "[MEASURE with FieldLab] Out from the pivot plane and height of the down CELL's tag row centers. Default: out = hive.aimOut; z 37.275 in, midway between the lowest point and the pivot"
+  },
+  "hive.tagFaceTilt": {
+   "value": 0.0,
+   "unit": "deg",
+   "frame": "F",
+   "source": "No manual value (Competition Manual TU13 9.6 and 9.9 put the tags on the CELL bottoms and give no tilt angle or face direction)",
+   "flags": [
+    "measure"
+   ],
+   "note": "[MEASURE with FieldLab, FL-LOC-5] Angle of the tag faces from straight down, in each tilt state, toward the raised CELL's side (the same angle for both CELLs of a HIVE; a TIP flips its side). Default 0: facing straight down, a planning placeholder with no manual basis. The tag solve uses tag centers only, so until it is measured the default changes only the simulated camera's edge-on visibility"
   },
   "zone.loadingRed": {
    "value": [

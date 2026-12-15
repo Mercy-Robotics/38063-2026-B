@@ -1,0 +1,183 @@
+package org.firstinspires.ftc.teamcode.superstructure;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+import org.firstinspires.ftc.teamcode.game.BallType;
+import org.firstinspires.ftc.teamcode.shot.ShotSolution;
+import org.junit.Before;
+import org.junit.Test;
+
+/**
+ * AimMachine (M5-PLAN.md 1.1 SUPER row; ARCHITECTURE.md 10.2, SHOT-PHYSICS.md): the led track psiC - psiDotFF*tau,
+ * READY only with the turret, hood, wheel, and lift all inside their bands for the hold time; BLOCKED without a valid
+ * zero or while the re-home owns the turret; MANUAL presets with the +/-3 wheel steps.
+ */
+public class AimMachineTest {
+    private AimMachine a;
+    private AimMachine.In in;
+    private ShotSolution sol;
+
+    @Before
+    public void setUp() {
+        a = new AimMachine();
+        in = new AimMachine.In();
+        sol = new ShotSolution();
+        sol.feasible = true;
+        sol.turretRad = 0.3;
+        sol.turretRateRadPerS = 0.5;
+        sol.releaseTimeS = 0.1;
+        sol.hoodRad = 1.0;
+        sol.wheelRadPerS = 250.0;
+        sol.piece = BallType.POLLEN;
+        in.sol = sol;
+        in.zeroValid = true;
+        in.held = true;
+        in.piece = BallType.POLLEN;
+        in.hoodFeedbackValid = true;
+    }
+
+    private void onTarget() {
+        in.turretRad = a.turretCmdRad();
+        in.hoodRad = a.hoodCmdRad();
+        in.wheelRadPerS = a.wheelCmdRadPerS();
+    }
+
+    @Test
+    public void theLedTrackLeadsByTheRateTimesTau() {
+        assertEquals(0.3 - 0.5 * 0.1, AimMachine.ledTrack(0.3, 0.5, 0.1), 1e-12);
+        in.tS = 0.0;
+        a.update(in);
+        assertTrue(a.hasSetpoints());
+        assertEquals(0.25, a.turretCmdRad(), 1e-12);
+        assertEquals(0.5, a.turretRateRadPerS(), 0.0);
+        assertEquals(1.0, a.hoodCmdRad(), 0.0);
+        assertEquals(250.0, a.wheelCmdRadPerS(), 0.0);
+    }
+
+    @Test
+    public void tauIsClampedAndANaNRateIsZero() {
+        sol.releaseTimeS = 10.0;
+        a.update(in);
+        assertEquals(0.3 - 0.5 * a.maxTauS, a.turretCmdRad(), 1e-12);
+        sol.turretRateRadPerS = Double.NaN;
+        a.update(in);
+        assertEquals(0.3, a.turretCmdRad(), 1e-12);
+    }
+
+    @Test
+    public void readyNeedsEveryBandForTheHoldTime() {
+        in.tS = 0.0;
+        a.update(in);
+        onTarget();
+        a.update(in);
+        assertEquals("in band, not held long enough", SuperState.Aim.TRACKING, a.state());
+        in.tS = a.readyHoldS;
+        a.update(in);
+        assertEquals(SuperState.Aim.READY, a.state());
+        assertTrue(a.ready());
+        in.wheelRadPerS = a.wheelCmdRadPerS() * (1.0 - 2.0 * a.readyBandPollen);
+        in.tS += 0.02;
+        a.update(in);
+        assertFalse(a.wheelInBand());
+        assertEquals(SuperState.Aim.TRACKING, a.state());
+    }
+
+    @Test
+    public void nectarUsesTheWiderWheelBand() {
+        in.piece = BallType.OWN_NECTAR;
+        a.update(in);
+        assertTrue(a.nectarBand());
+        onTarget();
+        in.wheelRadPerS = a.wheelCmdRadPerS() * (1.0 - 0.5 * (a.readyBandPollen + a.readyBandNectar));
+        a.update(in);
+        assertTrue(a.wheelInBand());
+    }
+
+    @Test
+    public void eachBandIsChecked() {
+        a.update(in);
+        onTarget();
+        in.turretRad += 2.0 * a.aimTolRad;
+        a.update(in);
+        assertFalse(a.turretInBand());
+        onTarget();
+        in.hoodRad += 2.0 * a.hoodTolRad;
+        a.update(in);
+        assertFalse(a.hoodInBand());
+        onTarget();
+        in.hoodFeedbackValid = false;
+        a.update(in);
+        assertFalse("no hood feedback: a solved shot is never READY", a.hoodInBand());
+        in.preset = true;
+        a.update(in);
+        assertTrue("a preset trusts the hood command", a.hoodInBand());
+    }
+
+    @Test
+    public void blockedWithoutAZeroOrDuringARehome() {
+        in.zeroValid = false;
+        a.update(in);
+        assertEquals(SuperState.Aim.BLOCKED, a.state());
+        assertFalse(a.hasSetpoints());
+        in.zeroValid = true;
+        in.rehomeOwnsTurret = true;
+        a.update(in);
+        assertEquals(SuperState.Aim.BLOCKED, a.state());
+    }
+
+    @Test
+    public void anInfeasibleOrNaNSolutionBlocks() {
+        sol.feasible = false;
+        a.update(in);
+        assertEquals(SuperState.Aim.BLOCKED, a.state());
+        sol.feasible = true;
+        sol.hoodRad = Double.NaN;
+        a.update(in);
+        assertEquals(SuperState.Aim.BLOCKED, a.state());
+        in.sol = null;
+        a.update(in);
+        assertEquals(SuperState.Aim.BLOCKED, a.state());
+    }
+
+    @Test
+    public void presetsStepTheWheelAndClampAtThree() {
+        in.preset = true;
+        a.update(in);
+        assertEquals(0.0, a.turretCmdRad(), 0.0);
+        assertEquals(a.presetPollenWheel, a.wheelCmdRadPerS(), 1e-9);
+        assertEquals(a.presetPollenHoodRad, a.hoodCmdRad(), 1e-12);
+        for (int k = 0; k < 5; k++) {
+            in.presetStep = 1;
+            a.update(in);
+        }
+        in.presetStep = 0;
+        assertEquals(AimMachine.PRESET_STEPS, a.presetIndex());
+        assertEquals(a.presetPollenWheel * (1.0 + a.presetStepFrac * 3), a.wheelCmdRadPerS(), 1e-9);
+        in.presetReset = true;
+        a.update(in);
+        assertEquals(0, a.presetIndex());
+        in.presetReset = false;
+        in.piece = BallType.OWN_NECTAR;
+        a.update(in);
+        assertEquals(a.presetNectarWheel, a.wheelCmdRadPerS(), 1e-9);
+    }
+
+    @Test
+    public void stowsAfterTheStowDelay() {
+        in.tS = 0.0;
+        a.update(in);
+        in.held = false;
+        in.tS = a.stowDelayS * 0.5;
+        a.update(in);
+        assertEquals(SuperState.Aim.TRACKING, a.state());
+        assertTrue("the last setpoints stay inside the delay", a.hasSetpoints());
+        in.tS = a.stowDelayS;
+        a.update(in);
+        assertEquals(SuperState.Aim.STOWED, a.state());
+        assertFalse(a.hasSetpoints());
+        a.reset();
+        assertEquals(SuperState.Aim.STOWED, a.state());
+    }
+}

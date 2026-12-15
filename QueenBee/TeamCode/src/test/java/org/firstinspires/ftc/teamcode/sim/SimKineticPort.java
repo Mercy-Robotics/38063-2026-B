@@ -1,5 +1,8 @@
 package org.firstinspires.ftc.teamcode.sim;
 
+import com.kinetic.KineticMechanismControl;
+import com.kinetic.KineticPoseEstimator;
+
 import org.firstinspires.ftc.teamcode.core.Clock;
 import org.firstinspires.ftc.teamcode.core.KineticPort;
 
@@ -14,6 +17,10 @@ public final class SimKineticPort implements KineticPort {
     public long poseCalls;
     public long truthPoses;
     public long pedroAdapterCalls;
+    /** Estimator publish calls (step 15; never sent in a batch sim). */
+    public long estimatorCalls;
+    /** Mechanism controllers made (once each at construction, never per loop). */
+    public long mechanismControlCalls;
     public String lastPoseTopic = "";
     public String lastPoseFrame = "";
     public double lastTruthX;
@@ -67,7 +74,19 @@ public final class SimKineticPort implements KineticPort {
     }
 
     @Override
+    public void estimator(KineticPoseEstimator est) {
+        estimatorCalls++;
+    }
+
+    @Override
     public void pedroAdapter(Object follower) {
         pedroAdapterCalls++;
+    }
+
+    /** A plain controller (the same control math as the live one, not registered with Kinetic). */
+    @Override
+    public KineticMechanismControl mechanismControl(String name, KineticMechanismControl.Type type) {
+        mechanismControlCalls++;
+        return new KineticMechanismControl(name, type);
     }
 }

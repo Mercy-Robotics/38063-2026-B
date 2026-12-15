@@ -27,7 +27,8 @@ import org.firstinspires.ftc.teamcode.logging.PoseSource;
  * Replay rebuilds the same robot with {@link #hooks}: the route object is the only thing not in the log (it is code).
  * The start pose ({@code MatchRunner} seeds it) is a logged input ({@code MatchInputs.seed*}), so replay needs no setup
  * hook. No wall clock anywhere, so the same code makes the same bytes ({@code DeterminismTest}). {@code QbTuning} is
- * restored after the run.
+ * restored after the run. The run pins {@link IoCostTable#middleCase()} (M2-PLAN.md G12), so filling
+ * {@code data/fieldlab.json} never changes {@code g00}.
  */
 public final class GoldenRuns {
     /** The golden's seed (the team number). */
@@ -75,7 +76,8 @@ public final class GoldenRuns {
 
     /** The world options of {@code g00}. */
     public static SimWorld.Options options() {
-        return new SimWorld.Options().seed(G00_SEED).start(Scenarios.SQUARE_X0, Scenarios.SQUARE_Y0, 0.0);
+        return new SimWorld.Options().seed(G00_SEED).start(Scenarios.SQUARE_X0, Scenarios.SQUARE_Y0, 0.0)
+                .costTable(IoCostTable.middleCase());
     }
 
     /** The log header of {@code g00} (no build hash, so the bytes do not depend on the commit). */
@@ -150,6 +152,98 @@ public final class GoldenRuns {
         for (int k = 0; k < 4; k++) {
             out.legEnds[k] = String.valueOf(route.end(k));
         }
+        out.framesDropped = log.framesDropped();
+        out.summary = r.summary("pedro");
+        return out;
+    }
+
+    // =================================================================== M3: the localization golden
+
+    /**
+     * The M3 localization golden ({@code g01-m3-loc}; M3-PLAN.md 6): the L route in AUTO with tags and field blockers on,
+     * CHARGED timing, and four events: a red HIVE TIP 1 s after START (frames mid-swing are TAG_ON_MOVING_CELL), a
+     * 0.4 m Pinpoint slip at 3 s (tag frames refused as JUMP, then the recovery frames), the L's second leg toward the
+     * red wall (wall readings gated by distance and squareness), and a stop with the front at the wall (a contact
+     * anchor). CORE records it in phase B once the localizer is wired; until then nothing checks its bytes.
+     */
+    public static final String LOC_MODE = "g01-m3-loc";
+    public static final long LOC_SEED = 38064L;
+    /** AUTO seconds after START. */
+    public static final double LOC_RUN_S = 14.0;
+    /** The slip (mm) that makes the tag poses disagree by more than the estimator's jump gate. */
+    public static final double LOC_JUMP_MM = 400.0;
+
+    /** The route: the straight leg, then toward the red wall until the front bumper meets it (the anchor). */
+    public static double[][] locRoute() {
+        double[][] p = Scenarios.lShape();
+        p[2][1] = FieldBlockers.ROBOT_SIDE_M / 2.0 + 0.005;
+        return p;
+    }
+
+    /** The world options of {@code g01} (the start pose comes from the route). */
+    public static SimWorld.Options locOptions() {
+        return new SimWorld.Options().seed(LOC_SEED).costTable(IoCostTable.middleCase());
+    }
+
+    /** The log header of {@code g01}. */
+    public static LogMetadata locMetadata() {
+        return LogMetadata.builder().buildHash("golden").world(LogMetadata.World.SIM).mode(LOC_MODE)
+                .timing("CHARGED").seed(LOC_SEED).build();
+    }
+
+    /** Makes {@code g01} and returns its bytes ({@code QbTuning} restored after). */
+    public static Run loc() {
+        TuningSnapshot saved = TuningSnapshot.take();
+        try {
+            return makeLoc();
+        } finally {
+            saved.restore();
+        }
+    }
+
+    private static Run makeLoc() {
+        LogSchema schema = LogSchema.standard(LogMetadata.World.SIM);
+        ByteArrayOutputStream file = new ByteArrayOutputStream();
+        ByteRing ring = new ByteRing(schema.ringBytes());
+        LogWriterThread writer = new LogWriterThread(ring, new MemorySink(file), null, () -> 0L,
+                LogWriterThread.DEFAULT_SYNC_PERIOD_S);
+        InputLog log = new InputLog(schema, locMetadata(), ring, writer, null);
+        log.open();
+
+        SimKineticPort kinetic = new SimKineticPort();
+        Scenarios.LocRun run = Scenarios.locRoute(locOptions(), locRoute(), false, kinetic, SimTiming.Mode.CHARGED,
+                log);
+        MatchRunner r = run.runner;
+        SimWorld w = r.world;
+        log.attachAlerts(r.robot.alerts());
+        log.setPoseSource(poseOf(r.robot.state()));
+        r.truthSink((nowNs, x, y, h, vx, vy, om) -> log.recordTruth(x, y, h));
+
+        for (int i = 0; i < Scenarios.INIT_LOOPS; i++) {
+            loop(r, writer, NONE);
+        }
+        double start = w.nowS();
+        w.hives.tip(HivePlant.RED, (long) ((start + 1.0) * 1e9));
+        w.at(start + 3.0, () -> w.pinpoint.injectSlip(LOC_JUMP_MM, 0.0, 0.0));
+        r.phase(MatchInputs.Phase.RUNNING);
+        while (w.nowS() < start + LOC_RUN_S) {
+            loop(r, writer, NONE);
+        }
+        r.phase(MatchInputs.Phase.STOPPED);
+        for (int i = 0; i < STOP_LOOPS; i++) {
+            loop(r, writer, NONE);
+        }
+        r.robot.stop();
+        log.stop();
+        writer.pump();
+
+        Run out = new Run();
+        out.wpilog = file.toByteArray();
+        out.loops = r.loopCount();
+        out.squareDone = run.route.done();
+        out.endTruth[0] = w.chassis.xM;
+        out.endTruth[1] = w.chassis.yM;
+        out.endTruth[2] = w.chassis.headingRad;
         out.framesDropped = log.framesDropped();
         out.summary = r.summary("pedro");
         return out;

@@ -22,16 +22,18 @@ import org.junit.Test;
  *   <li>{@code QbAuto.init()} and {@code QbTeleOp.init()} call {@code Kinetic.competitionMode(true)} inside
  *       {@code if (MatchLock.MATCH_LOCK)}, before anything else in {@code init()} talks to Kinetic.</li>
  *   <li>{@code QbAuto} never calls {@code competitionMode(false)}: the AUTO-to-TeleOp transition is part of the match.</li>
- *   <li>In all team main code, {@code competitionMode(false)} appears only in {@code QbTeleOp.stop()} (later also the pit
+ *   <li>In all team main code, {@code competitionMode(false)} appears only in {@code QbTeleOp.stop()} and
+ *       {@code QbManualTeleOp.stop()} (M5, P7: the second TeleOp; later also the pit
  *       OpMode {@code QbPitUnlock} and KB-55's {@code QbBeta_55_B1Check}, added to {@link #MAY_CLEAR} with them).</li>
  *   <li>Each match OpMode's {@code loop()} calls {@code Kinetic.loop()} as its last statement.</li>
  * </ul>
  */
 public class MatchOpModeCompetitionTest {
-    static final List<String> MATCH_OPMODES = Arrays.asList("opmodes/QbAuto.java", "opmodes/QbTeleOp.java");
+    static final List<String> MATCH_OPMODES = Arrays.asList("opmodes/QbAuto.java", "opmodes/QbTeleOp.java",
+            "opmodes/QbManualTeleOp.java");
 
     /** "file#method" places that may call competitionMode(false). */
-    static final List<String> MAY_CLEAR = Arrays.asList("opmodes/QbTeleOp.java#stop");
+    static final List<String> MAY_CLEAR = Arrays.asList("opmodes/QbTeleOp.java#stop", "opmodes/QbManualTeleOp.java#stop");
 
     private static final Pattern COMPETITION_ON = Pattern.compile("\\bKinetic\\s*\\.\\s*competitionMode\\s*\\(\\s*true\\s*\\)");
     private static final Pattern COMPETITION_OFF = Pattern.compile("\\bcompetitionMode\\s*\\(\\s*false\\s*\\)");
@@ -78,10 +80,12 @@ public class MatchOpModeCompetitionTest {
         if (!bad.isEmpty()) {
             fail(String.join("\n", bad));
         }
-        String stop = methodBody(matchOpMode("opmodes/QbTeleOp.java"), "stop");
-        assertNotNull("QbTeleOp.stop() is missing", stop);
-        assertTrue("QbTeleOp.stop() clears competition mode only under MATCH_LOCK",
-                Pattern.compile("MatchLock\\s*\\.\\s*MATCH_LOCK").matcher(stop).find());
+        for (String rel : new String[]{"opmodes/QbTeleOp.java", "opmodes/QbManualTeleOp.java"}) {
+            String stop = methodBody(matchOpMode(rel), "stop");
+            assertNotNull(rel + ": stop() is missing", stop);
+            assertTrue(rel + ": stop() clears competition mode only under MATCH_LOCK",
+                    Pattern.compile("MatchLock\\s*\\.\\s*MATCH_LOCK").matcher(stop).find());
+        }
     }
 
     @Test

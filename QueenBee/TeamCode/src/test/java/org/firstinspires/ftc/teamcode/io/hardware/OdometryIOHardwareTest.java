@@ -237,4 +237,61 @@ public class OdometryIOHardwareTest {
         assertFalse(in.connected);
         assertEquals(0, slow.pending());
     }
+
+    @Test
+    public void resetCountCountsLandedResetsAndRecalibrations() {
+        // M3 G4: OdometryInputs.resetCount counts reset and recalibrate writes that returned, reported from the next read.
+        step();
+        assertEquals(0, in.resetCount);
+        out.requestResetPosAndImu = true;
+        step();
+        step(); // the write lands in the slow queue of the loop it was requested in, or the next
+        step();
+        assertEquals(1, dev.resets);
+        assertEquals(1, in.resetCount);
+        out.requestRecalibrateImu = true;
+        step();
+        step();
+        step();
+        assertEquals(1, dev.recalibrations);
+        assertEquals(2, in.resetCount);
+        for (int i = 0; i < 5; i++) {
+            step();
+        }
+        assertEquals("only landed writes count", 2, in.resetCount);
+    }
+
+    @Test
+    public void aThrownResetIsNotCounted() {
+        final Fakes.Pinpoint real = dev;
+        Dev.Pinpoint throwing = (Dev.Pinpoint) java.lang.reflect.Proxy.newProxyInstance(
+                Dev.Pinpoint.class.getClassLoader(), new Class<?>[]{Dev.Pinpoint.class}, (proxy, m, args) -> {
+                    if (m.getName().equals("resetPosAndImu") || m.getName().equals("recalibrateImu")) {
+                        throw new RuntimeException("i2c failed");
+                    }
+                    try {
+                        return m.invoke(real, args);
+                    } catch (java.lang.reflect.InvocationTargetException e) {
+                        throw e.getCause();
+                    }
+                });
+        final OdometryIOHardware[] holder = new OdometryIOHardware[1];
+        SlowWriteQueue q2 = new SlowWriteQueue(tx, (k, d, a, v) -> holder[0].slowWrite(k, a, v));
+        OdometryIOHardware odo3 = new OdometryIOHardware(throwing, loop, tx, faults, q2);
+        holder[0] = odo3;
+        OdometryInputs in3 = new OdometryInputs();
+        for (int i = 0; i < 6; i++) {
+            tx.beginLoop();
+            loop.loopIndex++;
+            clock.nowNs += 10_000_000L;
+            odo3.updateInputs(in3);
+            q2.beginLoop();
+            out.requestResetPosAndImu = i == 1;
+            out.requestRecalibrateImu = i == 2;
+            odo3.applyOutputs(out);
+            q2.runOne();
+        }
+        assertEquals(0, in3.resetCount);
+        assertTrue("the thrown writes are faults", faults.count(odo3.id()) >= 2);
+    }
 }

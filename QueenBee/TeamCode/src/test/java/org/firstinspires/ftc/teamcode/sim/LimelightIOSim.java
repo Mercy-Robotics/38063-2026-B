@@ -5,8 +5,10 @@ import org.firstinspires.ftc.teamcode.io.LimelightInputs;
 import org.firstinspires.ftc.teamcode.io.LimelightOutputs;
 
 /**
- * The Limelight 3A in M1: connected, a new frame every 20 ms [est], no tags (tag projection comes in M3). USB, so no hub
- * transaction.
+ * The Limelight 3A (USB, so no hub transaction). With {@link SimWorld.Options#tags} off (the M1 and M2 runs, so their
+ * logs keep every bit): connected, a new frame every 20 ms [est], no tags. With it on (M3): the newest result of the
+ * world's {@link TagCamera} (projected corners, no-crosshair angles, latencies, hub stamp, frame key, dropouts and
+ * reboots); the camera never solves a pose.
  */
 public final class LimelightIOSim implements LimelightIO {
     static final long FRAME_NS = 20_000_000L;
@@ -21,6 +23,10 @@ public final class LimelightIOSim implements LimelightIO {
     @Override
     public void updateInputs(LimelightInputs in) {
         long now = bus.world.nowNs();
+        if (bus.world.tagCamera != null) {
+            bus.world.tagCamera.read(now, pipeline, in);
+            return;
+        }
         in.connected = true;
         in.valid = false;
         in.frameKey = now / FRAME_NS;

@@ -87,6 +87,43 @@ public class ShovelContractTest {
         assertEquals(0.4375, outBack.positionCmd, 0.0);
     }
 
+    /** M5-PLAN.md 3.3 and G19 (SHOVEL-SPEC-v2 8.1, F6; R203) [VERIFY SHOVEL-v2]: limp sends no position on any channel. */
+    @Test
+    public void limpSendsNoPosition() {
+        ShovelOutputs out = new ShovelOutputs();
+        out.commanded = true;
+        out.positionCmd = 0.5;
+        assertFalse(out.limp());
+        assertEquals(2, out.channelsToSend(2));
+        out.pwmEnabled = false;
+        assertTrue(out.limp());
+        assertEquals("a limp shovel gets no position (that would turn its signal back on)", 0, out.channelsToSend(2));
+        assertEquals(0, out.channelsToSend(1));
+        out.pwmEnabled = true;
+        out.commanded = false;
+        assertEquals("not commanded and not limp: still nothing", 0, out.channelsToSend(2));
+        out.commanded = true;
+        out.positionCmd = Double.NaN;
+        assertEquals("a non-finite command is never sent", 0, out.channelsToSend(2));
+    }
+
+    @Test
+    public void limpRoundTrips() {
+        ShovelOutputs out = new ShovelOutputs();
+        out.commanded = false;
+        out.positionCmd = 0.125;
+        out.pwmEnabled = false;
+        LogRecord r = new LogRecord();
+        out.write(r);
+        r.flip();
+        ShovelOutputs back = new ShovelOutputs();
+        back.read(r);
+        assertFalse(back.pwmEnabled);
+        assertFalse(back.commanded);
+        assertEquals(0.125, back.positionCmd, 0.0);
+        assertEquals("one byte more than M1's record", 1 + 8 + 1, r.length());
+    }
+
     @Test
     public void thePlaceholderChannelCountIsOneOrTwo() {
         assertTrue(ShovelIO.CHANNELS >= 1 && ShovelIO.CHANNELS <= ShovelInputs.MAX_CHANNELS);

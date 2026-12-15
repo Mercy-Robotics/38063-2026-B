@@ -1,8 +1,10 @@
 package org.firstinspires.ftc.teamcode;
 
+import org.firstinspires.ftc.teamcode.config.MatchLock;
 import org.firstinspires.ftc.teamcode.config.TuningShadow;
 import org.firstinspires.ftc.teamcode.core.Alerts;
 import org.firstinspires.ftc.teamcode.core.Clock;
+import org.firstinspires.ftc.teamcode.core.ComputeWorker;
 import org.firstinspires.ftc.teamcode.core.DtGuard;
 import org.firstinspires.ftc.teamcode.core.KineticPort;
 import org.firstinspires.ftc.teamcode.core.LoopContext;
@@ -12,6 +14,7 @@ import org.firstinspires.ftc.teamcode.core.MonotonicClock;
 import org.firstinspires.ftc.teamcode.core.NanoSource;
 import org.firstinspires.ftc.teamcode.core.PhaseGuard;
 import org.firstinspires.ftc.teamcode.core.TxCounter;
+import org.firstinspires.ftc.teamcode.drive.DriveStep;
 import org.firstinspires.ftc.teamcode.drive.SticksDrive;
 import org.firstinspires.ftc.teamcode.io.DriveOutputs;
 import org.firstinspires.ftc.teamcode.io.Inputs;
@@ -19,8 +22,22 @@ import org.firstinspires.ftc.teamcode.io.MatchInputs;
 import org.firstinspires.ftc.teamcode.io.Outputs;
 import org.firstinspires.ftc.teamcode.io.Parts;
 import org.firstinspires.ftc.teamcode.io.SlowWriteQueue;
-import org.firstinspires.ftc.teamcode.localization.OdometryOnlyPose;
+import org.firstinspires.ftc.teamcode.localization.GyroState;
+import org.firstinspires.ftc.teamcode.localization.LocSignals;
+import org.firstinspires.ftc.teamcode.localization.LocalizationStep;
+import org.firstinspires.ftc.teamcode.localization.PoseState;
+import org.firstinspires.ftc.teamcode.localization.PoseViews;
+import org.firstinspires.ftc.teamcode.localization.QbLocalizer;
+import org.firstinspires.ftc.teamcode.shot.MechSources;
+import org.firstinspires.ftc.teamcode.shot.ShotParams;
+import org.firstinspires.ftc.teamcode.shot.ShotStep;
+import org.firstinspires.ftc.teamcode.superstructure.Requests;
+import org.firstinspires.ftc.teamcode.superstructure.SuperState;
+import org.firstinspires.ftc.teamcode.superstructure.SuperStep;
+import org.firstinspires.ftc.teamcode.superstructure.Superstructure;
 import org.firstinspires.ftc.teamcode.telemetry.Publisher;
+import org.firstinspires.ftc.teamcode.teleop.StartChoice;
+import org.firstinspires.ftc.teamcode.teleop.TeleOpProgram;
 
 /**
  * One robot, any world (ARCHITECTURE.md 5.1, 6.3; the template's name, Queen Bee's contents). {@link #update()} runs the
@@ -30,25 +47,45 @@ import org.firstinspires.ftc.teamcode.telemetry.Publisher;
  *   <li>{@code HubIO.beginLoop} (bulk clears, G12);</li>
  *   <li>the read phase in a fixed order, then timing, the tuning diff, and the worker copy into {@link Inputs};</li>
  *   <li>{@code InputRecorder.recordInputs};</li>
- *   <li>{@link OdometryOnlyPose} (G14; {@code QbLocalizer} in M3);</li>
+ *   <li>{@link LocalizationStep}: the auto-spin guards, {@code QbLocalizer}, and the AUTO gates (M3), filling
+ *       {@code RobotState.loc} and its M1 mirror fields;</li>
  *   <li>match phase and the loops since START (the game model grows in M3 to M6);</li>
- *   <li>{@code IntentSource};</li>
- *   <li>(shot solve, M4);</li>
- *   <li>safe defaults for every output;</li>
+ *   <li>the {@code RequestSource} ({@code RobotHooks.requests}) into a cleared {@code RobotState.requests}; a TeleOp
+ *       INIT confirm seeds the START PLACE pose ({@link #seedPose}) or, with no start pose, arms the still-only gyro
+ *       zero ({@code LocalizationStep.initConfirm}; M5-PLAN.md G24);</li>
+ *   <li>{@link ShotStep}: the shot solve, its check, and the fire gate, filling {@code RobotState.shot} and
+ *       {@code RobotState.fire}; the M4 "unknown" sources, the fire mode, and last loop's fire events come from the
+ *       superstructure ({@link MechSources}, M5 G8, G9) when one runs;</li>
+ *   <li>safe defaults for every output, the localization requests, the TeleOp dock facts, then the {@code SuperStep}
+ *       ({@code RobotHooks.superstructure}: goals to sub-machines and setpoints, filling {@code RobotState.sup}); then
+ *       the TeleOp rumble and LED ({@code TeleOpProgram.outputs}) and the mechanism zeros for step 5;</li>
  *   <li>{@code DriveStep} ({@link SticksDrive} after a drive-step exception);</li>
- *   <li>(mechanism controllers, M5);</li>
- *   <li>(worker posts, M7);</li>
+ *   <li>the mechanism controllers ({@code SuperStep.mechanisms}, measured uncapped {@code dt}); a throw leaves every
+ *       mechanism at its safe output;</li>
+ *   <li>worker: an inline {@link ComputeWorker} runs one practice-rebuild chunk while no match OpMode runs, only when
+ *       the hooks ask for it ({@code RobotHooks.inlineRebuild}: the sim); the robot's threaded worker runs on its own,
+ *       and with no worker there is no practice rebuild; replay never runs it; the planner's posts come in M7;</li>
  *   <li>the write phase in a fixed order, then at most one slow write;</li>
  *   <li>{@code InputRecorder.recordOutputs};</li>
  *   <li>{@link Publisher};</li>
- *   <li>{@code KineticPort.loop()}, once, last;</li>
+ *   <li>{@code KineticPort.estimator} (the pinned estimator's {@code send()}, practice only) and
+ *       {@code KineticPort.loop()}, once, last;</li>
  *   <li>{@link LoopTimer} end of loop.</li>
  * </ol>
  * <b>Nothing moves in INIT</b> (5.1, G18): while the match phase is INIT, step 13 sends only zero drive power, the LED,
- * and the non-actuator requests (odometry and IMU requests, wall pacing, pipeline choices, rumble); no mechanism IO is
+ * and the non-actuator requests (the GyroGuard and PinpointSetup odometry requests, the IMU burst, re-init, and fast
+ * heading requests, wall pacing, pipeline choices, rumble); no mechanism IO is
  * written. <b>Staggered enables at START</b> (7.2): the first RUNNING loop sends drive and turret; the second adds the
  * servos (hood, gate, visor, shovel) with the flywheel, intake, and indexer motors held at 0; the third adds the
  * flywheel, intake, indexer, and lift powers. After STOP every IO is sent its safe output.
+ * <p>
+ * <b>The AUTO drive hold</b> (LOCALIZATION.md 6.6.5, 6.6.6; M3 G11): while {@code RobotState.loc.driveHold} is set the
+ * drive step's output is replaced by exactly 0 on all four wheels (BRAKE). The 6.6.8 localization events go to
+ * {@link Alerts} (as conditions) and to the recorder's {@code QB-AUTO} text channel (one short line each).
+ * <p>
+ * <b>The shot step (M4)</b> reads the logged inputs, the localization output, and the step-3 tuning view only; a
+ * surface swap is a logged {@code WorkerInputs} value (collected at step 3, applied at step 8), so replay swaps on the
+ * same loop. The solution and the gate record are logged every loop at step 14.
  * <p>
  * Only {@code Robot}, {@code telemetry}, and {@code logging} read {@link LoopTimer} and {@link TxCounter} (G24); a
  * timing value a decision needs reaches it through the logged {@code TimingInputs}. The loop allocates nothing.
@@ -76,10 +113,29 @@ public final class Robot {
     private final SlowWriteQueue slowWrites;
     private final TuningShadow tuning;
     private final Publisher publisher;
-    private final OdometryOnlyPose pose = new OdometryOnlyPose();
+    private final LocalizationStep loc;
     private final SticksDrive sticks = new SticksDrive();
+    private final ComputeWorker worker;
+    private final ShotStep shot;
+    private final SuperStep sup;
+    /** The superstructure behind {@link #sup} when it is the production one (its dock facts and zeros), else null. */
+    private final Superstructure superstructure;
+    private final TeleOpProgram teleop;
+    private final double[] seedPose = new double[3];
+    /** The flywheel power the write phase applied last loop (the wheel observer's model input). */
+    private double appliedWheelPower;
 
     private final int driveNanAlert;
+    private final int workerStopAlert;
+    private final int holdAlert;
+    private final int odomUnreliableAlert;
+    private final int gyroRefusedAlert;
+    private final int headingSuspectAlert;
+    private final int pinpointLostAlert;
+    private final int headingImuAlert;
+    private final int pinpointConfigAlert;
+    /** The QB-AUTO line of each 6.6.8 event bit (built once; null for the frequent ones that stay out of the text log). */
+    private final String[] eventLines = new String[LocSignals.EVENT_COUNT];
     private final int longGapAlert;
     private final int loopOverrunAlert;
 
@@ -96,8 +152,7 @@ public final class Robot {
     private double seedRequestXM;
     private double seedRequestYM;
     private double seedRequestHeadingRad;
-    /** The seed request number step 5 last applied. */
-    private int seedAppliedSeq;
+    private long seededLoop = -1;
 
     private final Runnable[] steps = new Runnable[SECTIONS.length];
 
@@ -116,14 +171,41 @@ public final class Robot {
         this.timer = new LoopTimer(loopTimerSource);
         this.tx = parts.tx();
         this.slowWrites = parts.slowWrites();
-        this.tuning = new TuningShadow();
+        this.tuning = this.hooks.tuning != null ? this.hooks.tuning : new TuningShadow();
+        this.sup = this.hooks.superstructure;
+        this.superstructure = sup instanceof Superstructure ? (Superstructure) sup : null;
+        this.teleop = this.hooks.teleop;
         this.publisher = new Publisher(this.kinetic);
         driveNanAlert = alerts.register("DRIVE_NAN", Alerts.Level.ERROR);
         longGapAlert = alerts.register("LONG_GAP", Alerts.Level.WARNING);
         loopOverrunAlert = alerts.register("LOOP_OVERRUN", Alerts.Level.WARNING);
+        holdAlert = alerts.register("LOC_AUTO_HOLD", Alerts.Level.ERROR);
+        odomUnreliableAlert = alerts.register("LOC_ODOM_UNRELIABLE", Alerts.Level.ERROR);
+        gyroRefusedAlert = alerts.register("LOC_GYRO_REFUSED", Alerts.Level.WARNING);
+        headingSuspectAlert = alerts.register("LOC_HEADING_SUSPECT", Alerts.Level.WARNING);
+        pinpointLostAlert = alerts.register("LOC_PINPOINT_LOST", Alerts.Level.ERROR);
+        headingImuAlert = alerts.register("LOC_HEADING_SOURCE_IMU", Alerts.Level.WARNING);
+        pinpointConfigAlert = alerts.register("LOC_PINPOINT_CONFIG_FAILED", Alerts.Level.WARNING);
+        for (int b = 0; b < LocSignals.EVENT_COUNT; b++) {
+            long bit = 1L << b;
+            boolean frequent = bit == LocSignals.EVT_ODOM_REFUSED || bit == LocSignals.EVT_IMU_REFUSED
+                    || bit == LocSignals.EVT_GYRO_ZERO_START || bit == LocSignals.EVT_PINPOINT_FW;
+            eventLines[b] = frequent ? null : "LOC " + LocSignals.eventName(b);
+        }
         outputs.safeDefaults();
         outputs.drive.resetOpMode();
         state.tuning = tuning;
+        loc = new LocalizationStep(tuning, state.loc);
+        // M4 review: never a surface row on the loop thread of the robot; an inline worker only for the sim (the hooks
+        // say so) and for replay (it never runs there; the policy must post as the recorded run did)
+        worker = this.hooks.worker != null ? this.hooks.worker
+                : this.hooks.inlineRebuild || parts.replaysExtras() ? ComputeWorker.inline(MonotonicClock.INSTANCE)
+                : null;
+        workerStopAlert = alerts.register("SHOT_WORKER_STOP_SLOW", Alerts.Level.WARNING);
+        shot = new ShotStep(new ShotParams(), tuning, alerts, worker, MatchLock.MATCH_LOCK, this.hooks.shotCarry,
+                this.hooks.shotSurfaces);
+        shot.setReplay(parts.replaysExtras());
+        loc.hives().setShotParams(shot.params()); // G14: the HIVE model's target reads the tuning view's values
 
         steps[LoopSection.CLOCK.ordinal()] = this::stepClock;
         steps[LoopSection.BULK_CLEAR.ordinal()] = this::stepBulkClear;
@@ -132,11 +214,11 @@ public final class Robot {
         steps[LoopSection.FUSION.ordinal()] = this::stepFusion;
         steps[LoopSection.GAME_MODEL.ordinal()] = this::stepGameModel;
         steps[LoopSection.INTENT.ordinal()] = this::stepIntent;
-        steps[LoopSection.SHOT.ordinal()] = this::stepNothing;
+        steps[LoopSection.SHOT.ordinal()] = this::stepShot;
         steps[LoopSection.SUPERSTRUCTURE.ordinal()] = this::stepSuperstructure;
         steps[LoopSection.DRIVE.ordinal()] = this::stepDrive;
-        steps[LoopSection.MECHANISMS.ordinal()] = this::stepNothing;
-        steps[LoopSection.WORKER_POST.ordinal()] = this::stepNothing;
+        steps[LoopSection.MECHANISMS.ordinal()] = this::stepMechanisms;
+        steps[LoopSection.WORKER_POST.ordinal()] = this::stepWorker;
         steps[LoopSection.WRITE.ordinal()] = this::stepWrite;
         steps[LoopSection.RECORD_OUTPUTS.ordinal()] = this::stepRecordOutputs;
         steps[LoopSection.PUBLISH.ordinal()] = this::stepPublish;
@@ -158,9 +240,22 @@ public final class Robot {
         }
     }
 
-    /** The OpMode stopped: Kinetic's command clock is released. */
+    /**
+     * The OpMode stopped: Kinetic's command clock is released, and a threaded rebuild worker is stopped (it finishes its
+     * chunk; the carry keeps the finished rows for the next INIT). A stop that does not end within its wait raises
+     * {@code SHOT_WORKER_STOP_SLOW}; the worker's next start waits for the old thread, so two never share a job.
+     */
     public void stop() {
         kinetic.afterOpMode();
+        if (worker != null && worker.isThreaded()) {
+            try {
+                if (!worker.stop(100L)) {
+                    alerts.raise(workerStopAlert, "The shot rebuild worker was still in a chunk at stop");
+                }
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }
     }
 
     /**
@@ -207,6 +302,26 @@ public final class Robot {
 
     public TuningShadow tuningShadow() {
         return tuning;
+    }
+
+    /** The shot step (solver, gate, surfaces, rebuild rule): tests and telemetry read it. */
+    public ShotStep shotStep() {
+        return shot;
+    }
+
+    /** The step 9 and 11 superstructure ({@link SuperStep#NONE} when none is wired). */
+    public SuperStep superStep() {
+        return sup;
+    }
+
+    /** The TeleOp program, or null. */
+    public TeleOpProgram teleop() {
+        return teleop;
+    }
+
+    /** The rebuild worker: the hooks', an inline one (sim, replay), or null (no practice rebuild). */
+    public ComputeWorker worker() {
+        return worker;
     }
 
     /** The step running now (null between steps): tests tag recorded calls with it. */
@@ -267,9 +382,6 @@ public final class Robot {
         }
     }
 
-    private void stepNothing() {
-    }
-
     private void stepClock() {
         safeAllThisLoop = false;
         safeMechanismsThisLoop = false;
@@ -316,6 +428,7 @@ public final class Robot {
             inputs.worker.seq = 0;
             inputs.worker.jobKind = 0;
             inputs.worker.payloadCount = 0;
+            shot.collect(inputs.worker); // the surface fields: cleared, then the newest rebuild result (a logged input)
         }
     }
 
@@ -326,27 +439,70 @@ public final class Robot {
     }
 
     private void stepFusion() {
-        MatchInputs m = inputs.match;
-        if (m.seedSeq != seedAppliedSeq) {
-            seedAppliedSeq = m.seedSeq;
-            if (m.seedSeq != 0) {
-                pose.requestSeed(m.seedXM, m.seedYM, m.seedHeadingRad);
-            }
+        DriveStep d = hooks.drive;
+        boolean pedro = !guard.sticksOnly();
+        loc.update(inputs, outputs.drive, pedro && d.following(), pedro ? d.headingErrorRad() : 0.0,
+                pedro ? d.pathTurnRadPerS() : 0.0, ctx);
+        PoseState p = state.loc;
+        QbLocalizer q = loc.localizer();
+        LocSignals sig = loc.signals();
+        state.xM = p.xM;
+        state.yM = p.yM;
+        state.headingRad = p.headingRad;
+        state.vxMPerS = p.vxMps;
+        state.vyMPerS = p.vyMps;
+        state.omegaRadPerS = p.omegaRadps;
+        state.poseValid = q.seeded();
+        state.poseUsedThisLoop = sig.odomAccepted;
+        state.poseSeededThisLoop = q.seededThisLoop();
+        if (state.poseSeededThisLoop) {
+            seededLoop = ctx.loopIndex;
         }
-        pose.update(inputs.odometry, ctx);
-        state.xM = pose.xM();
-        state.yM = pose.yM();
-        state.headingRad = pose.headingRad();
-        state.vxMPerS = pose.vxMPerS();
-        state.vyMPerS = pose.vyMPerS();
-        state.omegaRadPerS = pose.omegaRadPerS();
-        state.poseValid = pose.valid();
-        state.poseUsedThisLoop = pose.usedThisLoop();
-        state.poseSeededThisLoop = pose.seededThisLoop();
-        state.poseSeededLoop = pose.seededLoop();
+        state.poseSeededLoop = seededLoop;
         // Trusted only on a loop whose reading was used: a held pose (not READY, a bad read, a dropout) is never
         // followed (AUTO-SPIN 6.1 "Pedro must never act on a bad read"; LOCALIZATION.md 6.6.3).
-        state.poseTrusted = pose.valid() && pose.usedThisLoop();
+        state.poseTrusted = state.poseValid && state.poseUsedThisLoop;
+        PoseViews v = q.views();
+        state.pedroXM = v.pedroXM();
+        state.pedroYM = v.pedroYM();
+        state.pedroHeadingRad = v.pedroHeadingRad();
+        state.driverHeadingRad = state.poseValid ? v.driverHeadingRad() : Double.NaN;
+        state.pathStartAllowed = loc.pathStartAllowed();
+        localizationEvents(sig, p, q);
+    }
+
+    /** The 6.6.8 events: conditions to {@link Alerts} (edge-triggered), one-shot events to the QB-AUTO text channel. */
+    private void localizationEvents(LocSignals sig, PoseState p, QbLocalizer q) {
+        alerts.set(holdAlert, p.driveHold && (sig.hold || p.pathBlocked));
+        alerts.set(odomUnreliableAlert, sig.odomUnreliable);
+        alerts.set(gyroRefusedAlert, sig.gyroState == GyroState.REFUSED);
+        alerts.set(headingSuspectAlert, p.headingSuspect);
+        alerts.set(pinpointLostAlert, q.pinpointLost());
+        alerts.set(headingImuAlert, p.headingSource == PoseState.HeadingSource.IMU);
+        alerts.set(pinpointConfigAlert, loc.pinpointSetup().configFailed());
+        long events = sig.events;
+        if (events != 0L && recorderOn) {
+            for (int b = 0; b < LocSignals.EVENT_COUNT; b++) {
+                if ((events & (1L << b)) != 0L && eventLines[b] != null) {
+                    hooks.recorder.qbAuto(eventLines[b]);
+                }
+            }
+        }
+    }
+
+    /**
+     * The INIT screen's localization lines (G12): the gyro status, a moved-after-seed warning, the Pinpoint firmware and
+     * CRC, the IMU health, the tilt, and the start-assert state. The OpModes print them when they run {@code Robot}
+     * (M5, M6). Allocation: only what the caller's {@code sb} grows by.
+     */
+    public void initLines(StringBuilder sb) {
+        loc.initLines(inputs.odometry, sb);
+        shot.initLine(sb);
+    }
+
+    /** The localization step (guards, localizer, gates): tests and telemetry read it. */
+    public LocalizationStep localization() {
+        return loc;
     }
 
     private void stepGameModel() {
@@ -364,12 +520,103 @@ public final class Robot {
         state.sticksOnly = guard.sticksOnly();
     }
 
+    /** Step 7: this loop's requests (cleared first; the source sets the mode's default every loop). */
     private void stepIntent() {
-        hooks.intent.update(inputs, ctx);
+        Requests req = state.requests;
+        req.clear();
+        hooks.requests.update(inputs, state, ctx, req);
+        if (req.initConfirm && inputs.match.phase == MatchInputs.Phase.INIT) {
+            // AUTO-SPIN (G24): the confirm seeds the START PLACE pose (which arms the gyro zero too), or arms the
+            // still-only gyro zero alone; both act at the next step 3 and 5, from this loop's logged inputs
+            if (teleop != null && teleop.intent().startChoice().seeds()) {
+                StartChoice.startPlace(teleop.intent().alliance(), seedPose);
+                seedPose(seedPose[0], seedPose[1], seedPose[2]);
+            } else {
+                loc.initConfirm();
+            }
+        }
+    }
+
+    /** Before step 8: the superstructure's last-loop state and this loop's requests as the shot step's sources. */
+    private void shotSources() {
+        MechSources m = shot.sources();
+        if (sup == SuperStep.NONE) {
+            m.wired = false;
+            return;
+        }
+        SuperState s = state.sup;
+        Requests r = state.requests;
+        m.wired = true;
+        m.ballStaged = s.ballStaged;
+        m.piece = s.queue.head();
+        m.gateKnown = s.gateKnown;
+        m.gatePhaseRad = s.gatePhaseRad;
+        m.gateRateRadPerS = s.gateRateRadPerS;
+        m.gateFault = s.gateFault;
+        m.liftKnown = s.liftKnown;
+        m.liftM = s.liftM;
+        m.liftSpeedMps = s.liftSpeedMps;
+        m.liftMoving = s.lift == SuperState.Lift.MOVING || s.lift == SuperState.Lift.REZERO;
+        m.turretZeroValid = s.turretZeroValid;
+        m.turretZeroRad = s.turretZeroRad;
+        m.hoodFeedbackValid = s.hoodFeedbackValid;
+        m.hoodRad = s.hoodRad;
+        m.hoodRateRadPerS = s.hoodRateRadPerS;
+        m.holdFire = r.holdFire;
+        m.fireMode = r.fireMode;
+        m.feedWindowOpen = s.feedWindowOpen;
+        m.ballFired = s.ballFired;
+        m.firedPiece = s.firedPiece;
+        m.firedTimeS = s.firedTimeS;
+    }
+
+    /** Step 8: the shot step, compute-only (G4). */
+    private void stepShot() {
+        shotSources();
+        QbLocalizer q = loc.localizer();
+        // the last loop's period is this loop's measured dt (lastLoopS is the last loop's time stamp, not a period: read
+        // as a period it blocked every shot after 40 ms of OpMode time; M5 review fix); the logged context, never the timer
+        boolean overrun = ctx.dtS * 1e9 > LoopTimer.HARD_OVERRUN_NS;
+        double volts = appliedWheelPower * inputs.hub.batteryV;
+        shot.update(inputs, state.loc, state.poseValid, state.poseTrusted, q.pinpointLost(), loc.hives(), ctx, overrun,
+                volts, state.shot, state.fire);
+        // G22: the armed target's tags are preferred; set every loop (two int writes), so a localizer reset never
+        // leaves a stale goal
+        q.setGoalCell(shot.goalHive(), shot.goalCell());
+    }
+
+    /**
+     * Step 12: an inline worker (sim, {@code RobotHooks.inlineRebuild}) runs one rebuild chunk while no match OpMode is RUNNING; the result is collected at
+     * the next step 3. Replay never runs the worker (the swap comes from the log).
+     */
+    private void stepWorker() {
+        if (worker != null && !worker.isThreaded() && !parts.replaysExtras()
+                && inputs.match.phase != MatchInputs.Phase.RUNNING) {
+            worker.runInline(1);
+        }
     }
 
     private void stepSuperstructure() {
         outputs.safeDefaults();
+        // step 5's localization requests (sent in INIT too: they move nothing)
+        outputs.odometry.copyFrom(loc.odometryRequests());
+        outputs.imu.copyFrom(loc.imuRequests());
+        if (superstructure != null && teleop != null) {
+            teleop.fillDock(state, ctx.tS, superstructure.dock);
+        }
+        sup.update(inputs, state, state.requests, ctx, outputs);
+        if (teleop != null) {
+            teleop.outputs(inputs, state, ctx, outputs.gamepad, outputs.led);
+        }
+        if (sup != SuperStep.NONE) {
+            SuperState s = state.sup;
+            loc.setMechanismZeros(s.turretZeroValid, s.turretZeroRad, s.liftZeroValid, s.liftZeroCounts);
+        }
+    }
+
+    /** Step 11: the mechanism controllers into the outputs (a throw: {@code PhaseGuard} sends the safe mechanisms). */
+    private void stepMechanisms() {
+        sup.mechanisms(inputs, state, ctx, outputs);
     }
 
     private void stepDrive() {
@@ -377,6 +624,10 @@ public final class Robot {
             sticks.step(inputs, state, ctx, outputs.drive);
         } else {
             hooks.drive.step(inputs, state, ctx, outputs.drive);
+        }
+        if (state.loc.driveHold) {
+            outputs.drive.setAll(0.0, 0.0, 0.0, 0.0, DriveOutputs.Source.POSE_HOLD); // G11: exactly 0, BRAKE
+            outputs.drive.brake = true;
         }
     }
 
@@ -393,6 +644,7 @@ public final class Robot {
             alerts.raise(driveNanAlert, drive.nanSource().name());
         }
         MatchInputs.Phase phase = inputs.match.phase;
+        appliedWheelPower = 0.0;
         if (phase == MatchInputs.Phase.RUNNING) {
             long k = state.loopsSinceStart;
             parts.drive().applyOutputs(drive);
@@ -404,6 +656,7 @@ public final class Robot {
                     outputs.indexer.rollerPower = 0.0;
                 }
                 parts.shooter().applyOutputs(outputs.shooter);
+                appliedWheelPower = outputs.shooter.wheelPower;
                 parts.indexer().applyOutputs(outputs.indexer);
                 parts.intake().applyOutputs(outputs.intake);
                 parts.shovel().applyOutputs(outputs.shovel);
@@ -437,6 +690,7 @@ public final class Robot {
     private void stepRecordOutputs() {
         if (recorderOn) {
             hooks.recorder.recordDiagnostics(timerOn ? timer : null, slowWrites);
+            hooks.recorder.recordShot(state.shot, state.fire);
             hooks.recorder.recordOutputs(ctx, outputs);
         }
     }
@@ -444,11 +698,13 @@ public final class Robot {
     private void stepPublish() {
         if (publishOn) {
             publisher.publish(inputs, ctx, timer, tx);
+            publisher.publishShot(state.shot, state.fire);
         }
     }
 
     private void stepKinetic() {
         if (kineticOn) {
+            kinetic.estimator(loc.localizer().estimator()); // send() only here, never in competition mode (12.1)
             kinetic.loop();
         }
     }

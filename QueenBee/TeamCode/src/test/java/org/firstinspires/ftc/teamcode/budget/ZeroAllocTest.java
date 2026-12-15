@@ -10,11 +10,17 @@ import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import com.kinetic.KineticPoseEstimator;
+
 import org.firstinspires.ftc.teamcode.RobotHooks;
+import org.firstinspires.ftc.teamcode.config.TuningShadow;
+import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 import org.firstinspires.ftc.teamcode.core.KineticPort;
+import org.firstinspires.ftc.teamcode.game.TagMap;
 import org.firstinspires.ftc.teamcode.io.Inputs;
 import org.firstinspires.ftc.teamcode.io.MatchInputs;
 import org.firstinspires.ftc.teamcode.kinetic.KineticPortLive;
+import org.firstinspires.ftc.teamcode.localization.QbLocalizer;
 import org.firstinspires.ftc.teamcode.logging.AllocMeter;
 import org.firstinspires.ftc.teamcode.logging.ByteRing;
 import org.firstinspires.ftc.teamcode.logging.InputLog;
@@ -123,6 +129,31 @@ public class ZeroAllocTest {
                 + ")", 0, best);
     }
 
+    /**
+     * M4: the shot step solving and gating every loop (the {@code shotStill} spot, our HIVE's state known, so the target
+     * is armed) allocates nothing either, with the committed surfaces and the solution and gate records logged.
+     */
+    @Test
+    public void shotSolveInMatchModeAllocatesNothing() {
+        AllocMeter meter = AllocMeter.create();
+        assumeTrue("this JVM cannot report per-thread allocation", meter != null);
+        SimKineticPort kinetic = new SimKineticPort();
+        double x = FieldConfig.HIVE_RED_CENTER_X_M;
+        double y = 0.5 * FieldConfig.FIELD_SIZE_M - FieldConfig.HIVE_AIM_OUT_M - BudgetHarness.SHOT_RANGE_M;
+        Rig rig = new Rig(new RobotHooks(), kinetic, new SimWorld.Options().seed(12).start(x, y, 0.5 * Math.PI));
+        rig.runner.robot.localization().hives().assume(TagMap.HIVE_RED, true);
+        rig.loops(20);
+        rig.runner.phase(MatchInputs.Phase.RUNNING);
+        rig.loops(WARM_UP);
+        assertTrue("the target is armed", rig.runner.robot.shotStep().inputs().target.valid);
+        long[] windows = new long[MAX_WINDOWS];
+        long best = meter.steadyState(() -> rig.loops(WINDOW), MAX_WINDOWS, windows);
+        System.out.println("ZERO-ALLOC shot: windows " + Arrays.toString(windows) + " bytes per " + WINDOW + " loops");
+        assertEquals("the log recorded every loop", 0, rig.log.framesDropped());
+        assertEquals("Queen Bee bytes per " + WINDOW + " shot loops in match mode (windows " + Arrays.toString(windows)
+                + ")", 0, best);
+    }
+
     @Test
     public void driveSquareStaysInsideThePedroAllowance() throws Exception {
         AllocMeter meter = AllocMeter.create();
@@ -176,10 +207,13 @@ public class ZeroAllocTest {
         k.competitionMode(true);
         try {
             Inputs in = new Inputs();
+            // step 15's estimator publish too (M3 review m5): in competition mode the live port sends nothing (R704)
+            KineticPoseEstimator est = new QbLocalizer(new TuningShadow()).estimator();
             Runnable calls = () -> {
                 for (int i = 0; i < WINDOW; i++) {
                     k.inputs("Inputs/Drive", in.drive);
                     k.pose("Robot", 1.0, 2.0, 0.5, "pedro");
+                    k.estimator(est);
                     k.loop();
                 }
             };

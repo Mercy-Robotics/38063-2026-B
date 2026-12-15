@@ -1,0 +1,173 @@
+package org.firstinspires.ftc.teamcode.drive;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertTrue;
+
+import java.util.Random;
+
+import org.firstinspires.ftc.teamcode.config.TuningView;
+import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
+import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
+import org.firstinspires.ftc.teamcode.game.Alliance;
+import org.firstinspires.ftc.teamcode.teleop.Assists;
+import org.firstinspires.ftc.teamcode.teleop.TestView;
+import org.junit.Test;
+
+/**
+ * M5-PLAN.md G16 and PORT-MAP.md 8.2: the FLOWER dock on the test plant. 100 seeded docks from random line-up errors
+ * all end on contact inside the spec's lateral and yaw gates; a measured offset ends at its depth; an off-center contact
+ * backs off and lines up once, then refuses; the shovel's back-off asks clear the FLOWER by the standoff.
+ */
+public class DockControllerTest {
+    private static final double DT = DriveToPoseTest.DT;
+
+    private static double vFull(TuningView v) {
+        return v.getDouble(v.slotOf("DriveAccel.FULL_POWER_SPEED_MPS", 0));
+    }
+
+    /** A dock run: the shovel sweeps out 0.3 s into WAIT_SWEEP; returns the plant. */
+    private static DriveToPoseTest.Plant dock(DockController d, double[] axis, double trueDepth, double startAlong,
+                                              double startLateral, double startYaw, TuningView view, double maxS,
+                                              boolean backOffAfterContact) {
+        return dock(d, axis, trueDepth, startAlong, startLateral, startYaw, view, maxS, backOffAfterContact, 0.0);
+    }
+
+    /** As above; {@code kickM}: the FLOWER shoves the robot this far sideways on every contact. */
+    private static DriveToPoseTest.Plant dock(DockController d, double[] axis, double trueDepth, double startAlong,
+                                              double startLateral, double startYaw, TuningView view, double maxS,
+                                              boolean backOffAfterContact, double kickM) {
+        double[] n = new double[2];
+        DockController.wallNormal(axis[0], axis[1], n);
+        double nose = Math.atan2(n[1], n[0]);
+        double x = axis[0] - n[0] * startAlong - n[1] * startLateral;
+        double y = axis[1] - n[1] * startAlong + n[0] * startLateral;
+        DriveToPoseTest.Plant p = new DriveToPoseTest.Plant(vFull(view), x, y, nose + startYaw);
+        p.nx = n[0];
+        p.ny = n[1];
+        p.limit = axis[0] * n[0] + axis[1] * n[1] - trueDepth;
+        AccelCaps caps = new AccelCaps(view);
+        d.start(axis[0], axis[1]);
+        double sweepS = 0;
+        double contactS = 0;
+        DockController.State last = d.state();
+        for (double t = 0; t < maxS; t += DT) {
+            boolean swept = false;
+            if (d.state() == DockController.State.WAIT_SWEEP) {
+                sweepS += DT;
+            }
+            swept = sweepS >= 0.3;
+            if (d.state() == DockController.State.CONTACT) {
+                contactS += DT;
+            }
+            boolean backOff = backOffAfterContact && contactS >= 0.5;
+            double range = p.touching ? 0.01 : Double.NaN;
+            d.step(p.x, p.y, p.h, p.vx, p.vy, 0.0, DT, range, swept, backOff, caps.alongRobot(0.0, 1.0, 0.0));
+            boolean justContacted = d.state() == DockController.State.CONTACT && last != DockController.State.CONTACT;
+            last = d.state();
+            if (justContacted && kickM > 0) {
+                // the FLOWER shoves the robot sideways as it lands
+                p.x += -n[1] * kickM;
+                p.y += n[0] * kickM;
+                p.step(d.forward(), d.left(), d.turn(), DT);
+                continue;
+            }
+            if (!d.active() || (!backOffAfterContact && d.docked())) {
+                break;
+            }
+            p.step(d.forward(), d.left(), d.turn(), DT);
+        }
+        return p;
+    }
+
+    @Test
+    public void oneHundredSeededDocksEndOnContactInsideTheGates() {
+        TestView view = new TestView();
+        double[] axis = new double[2];
+        Random rnd = new Random(38063);
+        int ok = 0;
+        double worstLat = 0;
+        double worstYaw = 0;
+        for (int i = 0; i < 100; i++) {
+            Assists.flowerAxis(i % 2 == 0 ? Alliance.RED : Alliance.BLUE, (i / 2) % 2, axis);
+            DockController d = new DockController(new DriveToPose(new AccelCaps(view), view), view);
+            double trueDepth = DockController.ESTIMATE_DEPTH_M + (rnd.nextDouble() - 0.5) * 0.06;
+            double along = DockController.ESTIMATE_DEPTH_M + d.standoffM() + 0.2 + rnd.nextDouble() * 0.5;
+            double lateral = (rnd.nextDouble() - 0.5) * 0.3;
+            double yaw = Math.toRadians((rnd.nextDouble() - 0.5) * 30);
+            DriveToPoseTest.Plant p = dock(d, axis, trueDepth, along, lateral, yaw, view, 15.0, false);
+            if (d.docked()) {
+                ok++;
+            }
+            worstLat = Math.max(worstLat, Math.abs(d.lateralM()));
+            worstYaw = Math.max(worstYaw, Math.abs(d.yawRad()));
+            assertTrue("dock " + i + " ended " + d.state() + " " + d.refuse(), d.docked());
+            assertTrue("dock " + i + " touches the FLOWER", p.touching || d.alongM() <= DockController.MIN_DEPTH_M);
+        }
+        assertEquals(100, ok);
+        assertTrue(worstLat <= 0.050);
+        assertTrue(worstYaw <= Math.toRadians(2.0));
+    }
+
+    @Test
+    public void theUnmeasuredDepthIsTheManualEstimate() {
+        assertEquals(QbConfig.Size.EXTENT_FRONT_M + 0.5 * FieldConfig.FLOWER_TOP_OPENING_M,
+                DockController.ESTIMATE_DEPTH_M, 1e-12);
+        TestView view = new TestView();
+        DockController d = new DockController(new DriveToPose(new AccelCaps(view), view), view);
+        d.start(FieldConfig.FLOWER_RED_WALL_AXIS_X_M, FieldConfig.FLOWER_RED_WALL_AXIS_Y_M);
+        assertFalse(d.depthMeasured());
+        assertEquals(DockController.ESTIMATE_DEPTH_M, d.depthM(), 0);
+    }
+
+    @Test
+    public void aMeasuredOffsetEndsAtItsDepthWithoutAWall() {
+        TestView view = new TestView().set("Shovel.DOCK_AXIS_OFFSET_M", 0.30);
+        DockController d = new DockController(new DriveToPose(new AccelCaps(view), view), view);
+        double[] axis = new double[2];
+        Assists.flowerAxis(Alliance.RED, 0, axis);
+        dock(d, axis, 0.0, 1.0, 0.05, 0.05, view, 15.0, false);
+        assertTrue(d.depthMeasured());
+        assertTrue(d.state() + "", d.docked());
+        assertEquals(0.30, d.alongM(), 0.02);
+    }
+
+    @Test
+    public void anOffCenterContactRetriesOnceThenRefuses() {
+        TestView view = new TestView();
+        DockController d = new DockController(new DriveToPose(new AccelCaps(view), view), view);
+        double[] axis = new double[2];
+        Assists.flowerAxis(Alliance.RED, 0, axis);
+        dock(d, axis, DockController.ESTIMATE_DEPTH_M, 1.0, 0.0, 0.1, view, 40.0, false, 0.08);
+        assertSame(DockController.State.REFUSED, d.state());
+        assertSame(DockController.Refuse.OFF_CENTER, d.refuse());
+        assertEquals(0.0, d.forward(), 0);
+    }
+
+    @Test
+    public void theShovelsBackOffClearsTheStandoff() {
+        TestView view = new TestView();
+        DockController d = new DockController(new DriveToPose(new AccelCaps(view), view), view);
+        double[] axis = new double[2];
+        Assists.flowerAxis(Alliance.RED, 1, axis);
+        DriveToPoseTest.Plant p = dock(d, axis, DockController.ESTIMATE_DEPTH_M, 1.0, 0.02, 0.0, view, 20.0, true);
+        assertSame(DockController.State.CLEAR, d.state());
+        double[] n = new double[2];
+        DockController.wallNormal(axis[0], axis[1], n);
+        double along = -((p.x - axis[0]) * n[0] + (p.y - axis[1]) * n[1]);
+        assertTrue(along >= DockController.ESTIMATE_DEPTH_M + d.standoffM() - 0.03);
+    }
+
+    @Test
+    public void aLostPoseRefusesWithZeroPower() {
+        TestView view = new TestView();
+        DockController d = new DockController(new DriveToPose(new AccelCaps(view), view), view);
+        d.start(FieldConfig.FLOWER_REAR_AXIS_X_M, FieldConfig.FLOWER_REAR_AXIS_Y_M);
+        d.step(Double.NaN, 1, 0, 0, 0, 0, DT, Double.NaN, false, false, 2.0);
+        assertSame(DockController.Refuse.NO_POSE, d.refuse());
+        assertEquals(0.0, d.forward(), 0);
+        d.cancel();
+        assertSame(DockController.State.IDLE, d.state());
+    }
+}

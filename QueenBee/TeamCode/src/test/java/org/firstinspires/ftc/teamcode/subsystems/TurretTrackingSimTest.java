@@ -1,0 +1,74 @@
+package org.firstinspires.ftc.teamcode.subsystems;
+
+import static org.junit.Assert.assertTrue;
+
+import org.junit.Test;
+
+/**
+ * TurretTrackingSimTest (M5-PLAN.md 1.1 SUPER row; TEST-PLAN.md section 4, KINETIC-PLAN.md 11.2): the turret on a sim
+ * plant (two CR servos: a deadband, a top speed, a first-order lag) with the field-lock feedforward tracks a fixed
+ * target while the robot drives and turns at each moving-shot ladder level (SHOT-PHYSICS.md 10.3: L0 still, L1 0.5 m/s
+ * and 60 deg/s, then +0.25 m/s and +30 deg/s a level). The tracking error stays within 1.0 deg at every level.
+ */
+public class TurretTrackingSimTest {
+    private static final double DT = 0.02;
+    private static final double LAG_S = 0.03;
+    private static final double DEADBAND = 0.06;
+    private static final double TARGET_RANGE_M = 3.0;
+    private static final double SETTLE_S = 0.4;
+    private static final int LEVELS = 6;
+
+    /** The worst tracking error (deg) after the settle time at one ladder level. */
+    static double worstErrorDeg(double speedMps, double yawDegPerS) {
+        Turret t = new Turret(null);
+        t.kV = 12.0 * (1.0 - DEADBAND) / Turret.TOP_DEG_PER_S;
+        t.kS = 12.0 * DEADBAND;
+        double yaw = Math.toRadians(yawDegPerS);
+        // the turret sweeps from +150 deg downward (the robot turns left), inside the soft limits
+        double startHeading = 0.0;
+        double x = 0.0;
+        double y = 0.0;
+        // the turret shoots rearward at zero (turret = bearing - 180), so a target at bearing -30 starts it at +150
+        double tx = TARGET_RANGE_M * Math.cos(Math.toRadians(-30.0));
+        double ty = TARGET_RANGE_M * Math.sin(Math.toRadians(-30.0));
+        double run = yawDegPerS > 0.0 ? Math.min(2.5, 280.0 / yawDegPerS) : 2.5;
+        double theta = 150.0;
+        double speed = 0.0;
+        double worst = 0.0;
+        for (double time = 0.0; time < run; time += DT) {
+            double heading = startHeading + yaw * time;
+            double bearing = Math.atan2(ty - y, tx - x);
+            // the bearing rate from the robot's motion (the robot drives along +y)
+            double dx = tx - x;
+            double dy = ty - y;
+            double r2 = dx * dx + dy * dy;
+            double bearingRate = (dy * 0.0 - dx * speedMps) / r2;
+            double wantDeg = Turret.fieldLockDeg(bearing, heading);
+            if (time >= SETTLE_S) {
+                // the error the loop sees: the goal and the angle at the same instant
+                double goal = Turret.chooseDeg(wantDeg, theta, 190.0);
+                worst = Math.max(worst, Math.abs(goal - theta));
+            }
+            t.track(Math.toRadians(wantDeg), bearingRate, yaw);
+            double p = t.update(Math.round(theta * Turret.COUNTS_PER_DEG), 0.0, speed * Turret.COUNTS_PER_DEG, true,
+                    12.0, DT);
+            // the plant: deadband, top speed, a first-order lag
+            double target = Math.abs(p) <= DEADBAND ? 0.0
+                    : Math.signum(p) * (Math.abs(p) - DEADBAND) / (1.0 - DEADBAND) * Turret.TOP_DEG_PER_S;
+            speed += (target - speed) * Math.min(1.0, DT / LAG_S);
+            theta += speed * DT;
+            y += speedMps * DT;
+        }
+        return worst;
+    }
+
+    @Test
+    public void withinOneDegreeAtEveryLadderLevel() {
+        for (int level = 0; level < LEVELS; level++) {
+            double v = level == 0 ? 0.0 : 0.5 + 0.25 * (level - 1);
+            double w = level == 0 ? 0.0 : 60.0 + 30.0 * (level - 1);
+            double e = worstErrorDeg(v, w);
+            assertTrue("L" + level + " (" + v + " m/s, " + w + " deg/s): " + e + " deg", e <= 1.0);
+        }
+    }
+}

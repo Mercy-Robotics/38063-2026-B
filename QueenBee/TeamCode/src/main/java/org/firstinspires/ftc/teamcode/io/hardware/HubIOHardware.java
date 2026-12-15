@@ -80,7 +80,7 @@ public final class HubIOHardware implements HubIO {
         eh.clear();
         cache.beginLoop(loopIndex);
         boolean probe = eh.present() && link.probeWanted(loop.tS);
-        loop.schedule.plan(loopIndex, loop.frontArmed, loop.docking, loop.imuBurst, probe);
+        loop.schedule.plan(loopIndex, loop.frontArmed, loop.docking, loop.imuBurst, loop.imuFast, probe);
     }
 
     @Override

@@ -1,0 +1,87 @@
+package org.firstinspires.ftc.teamcode.superstructure;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+import org.junit.Test;
+
+/**
+ * S2Health (M5-PLAN.md 1.1 SUPER row; ARCHITECTURE.md 6.3): S2 stuck clear (S1 passes with no S2 edge, twice), S2 stuck
+ * blocked (blocked across a gate turn for the blocked time), and a wheel dip with no S2 edge raise S2_FAULT, which caps
+ * the count at 3 until INIT.
+ */
+public class S2HealthTest {
+    @Test
+    public void twoS1PassesWithoutAnEdgeFault() {
+        S2Health h = new S2Health();
+        h.update(0.0, true, false, false, true, false, false);
+        h.update(h.passToEdgeS, false, false, false, true, false, false);
+        assertFalse("one miss is not a fault", h.faulted());
+        h.update(2.0, true, false, false, true, false, false);
+        h.update(2.0 + h.passToEdgeS, false, false, false, true, false, false);
+        assertTrue(h.faulted());
+        assertTrue(h.raisedThisLoop());
+        assertEquals(S2Health.Why.STUCK_CLEAR, h.why());
+        assertEquals(3, h.cap(4));
+    }
+
+    @Test
+    public void anEdgeClearsTheMisses() {
+        S2Health h = new S2Health();
+        h.update(0.0, true, false, false, true, false, false);
+        h.update(h.passToEdgeS, false, false, false, true, false, false);
+        h.update(2.0, false, true, false, true, false, false);
+        h.update(3.0, true, false, false, true, false, false);
+        h.update(3.0 + h.passToEdgeS, false, false, false, true, false, false);
+        assertFalse(h.faulted());
+    }
+
+    @Test
+    public void theWaitOnlyRunsWhileTheIndexerRuns() {
+        S2Health h = new S2Health();
+        for (int k = 0; k < 4; k++) {
+            double t = 2.0 * k;
+            h.update(t, true, false, false, true, false, false);
+            h.update(t + 0.1, false, false, false, false, false, false);
+            h.update(t + h.passToEdgeS + 0.1, false, false, false, false, false, false);
+        }
+        assertFalse(h.faulted());
+    }
+
+    @Test
+    public void blockedAcrossAGateTurnFaults() {
+        S2Health h = new S2Health();
+        h.update(0.0, false, false, true, true, true, false);
+        h.update(h.stuckBlockedS - 0.01, false, false, true, true, false, false);
+        assertFalse(h.faulted());
+        h.update(h.stuckBlockedS, false, false, true, true, false, false);
+        assertTrue(h.faulted());
+        assertEquals(S2Health.Why.STUCK_BLOCKED, h.why());
+    }
+
+    @Test
+    public void blockedWithNoGateTurnIsAStagedBallNotAFault() {
+        S2Health h = new S2Health();
+        for (double t = 0.0; t < 20.0; t += 0.5) {
+            h.update(t, false, false, true, false, false, false);
+        }
+        assertFalse(h.faulted());
+        assertEquals(4, h.cap(4));
+    }
+
+    @Test
+    public void aDipWithoutAnEdgeFaultsAndInitClears() {
+        S2Health h = new S2Health();
+        h.update(0.0, false, false, false, true, false, true);
+        assertTrue(h.faulted());
+        assertEquals(S2Health.Why.DIP_WITHOUT_EDGE, h.why());
+        h.update(1.0, false, false, false, true, false, false);
+        assertFalse("raised once", h.raisedThisLoop());
+        assertTrue("latched until INIT", h.faulted());
+        h.resetForInit();
+        assertFalse(h.faulted());
+        assertEquals(S2Health.Why.NONE, h.why());
+        assertEquals(2, h.cap(2));
+    }
+}

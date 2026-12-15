@@ -733,6 +733,10 @@ def _port_text(p):
     return str(p["port"])
 
 
+# Hex chars per ClearanceMap string part: a multiple of 16 and under javac's 65,535-byte constant cap.
+HEX_PART = 49152
+
+
 def clearance_bits(cl):
     g = cl["grid"]
     lifts = _grid(*g["lift_mm"])
@@ -780,7 +784,9 @@ def write_clearance(cl, chash, inputs_line):
                 x |= 1 << b
         words.append(x)
     hexs = "".join("%016x" % x for x in words)
-    chunks = [hexs[i:i + 96] for i in range(0, len(hexs), 96)]
+    # javac caps one string constant at 65,535 bytes: split the hex into parts of at most HEX_PART chars (a multiple
+    # of 16, so no word straddles two parts), each written as 96-char lines.
+    parts = [hexs[i:i + HEX_PART] for i in range(0, len(hexs), HEX_PART)]
     g = cl["grid"]
     snap = cl["snap"]
     out = [header("java", inputs_line, chash), "package %s;\n\n" % PKG]
@@ -789,7 +795,8 @@ def write_clearance(cl, chash, inputs_line):
                "exports its clearance grid\n * (cad/out/code_export.json). Interim rules:\n" % cl["status"])
     for r in cl["rules"]:
         out.append(" * <br>%s: %s\n" % (r["id"], doc_escape(r["text"])))
-    out.append(" * <p>The shovel poses are the v1 names [WAIT SHOVEL-SPEC-v2]; the shovel is FLOWER ONLY (no floor pose).\n"
+    out.append(" * <p>The shovel poses are the shovel v2 poses (SHOVEL-SPEC-v2, provisional [VERIFY SHOVEL-v2]); the shovel is\n"
+               " * FLOWER ONLY (no floor pose).\n"
                " * {@link #allowed} fails closed: a value between grid points needs every neighboring grid point "
                "allowed;\n * a value within the snap distance of a grid point counts as on it. No allocation after "
                "class load.\n */\n")
@@ -809,20 +816,32 @@ def write_clearance(cl, chash, inputs_line):
     out.append("    public static final double HOOD_STEP_DEG = %s;\n" % jlit(float(g["hood_deg"][2])))
     out.append("    public static final double HOOD_SNAP_DEG = %s;\n" % jlit(float(snap["hood_deg"])))
     out.append("    public static final int CELLS = %d;\n\n" % len(bits))
-    out.append("    /** Shovel poses (v1 names, [WAIT SHOVEL-SPEC-v2]); FLOWER only, so there is no floor pose. */\n")
+    out.append("    /** Shovel poses (the v2 poses, [VERIFY SHOVEL-v2]); FLOWER only, so there is no floor pose. */\n")
     out.append("    public enum Shovel { %s }\n\n" % ", ".join(shovels))
     out.append("    /** Visor positions. */\n    public enum Visor { %s }\n\n" % ", ".join(visors))
-    out.append("    private static final String HEX =\n%s;\n\n" % "\n".join(
-        "            %s%s" % ('"' + c + '"', " +" if i < len(chunks) - 1 else "") for i, c in enumerate(chunks)))
+    part_lits = []
+    for part in parts:
+        chunks = [part[i:i + 96] for i in range(0, len(part), 96)]
+        part_lits.append("\n".join(
+            "            %s%s" % ('"' + c + '"', " +" if i < len(chunks) - 1 else "") for i, c in enumerate(chunks)))
+    out.append("    /** The cell bits as hex, in parts (javac caps one string constant at 65,535 bytes). */\n")
+    out.append("    private static final String[] HEX = {\n%s\n    };\n\n" % ",\n".join(part_lits))
     out.append("    private static final long[] BITS = decode(HEX);\n\n")
-    out.append('''    private static long[] decode(String hex) {
-        long[] out = new long[hex.length() / 16];
-        for (int w = 0; w < out.length; w++) {
-            long x = 0L;
-            for (int c = 0; c < 16; c++) {
-                x = (x << 4) | Character.digit(hex.charAt(w * 16 + c), 16);
+    out.append('''    private static long[] decode(String[] parts) {
+        int n = 0;
+        for (String p : parts) {
+            n += p.length() / 16;
+        }
+        long[] out = new long[n];
+        int w = 0;
+        for (String hex : parts) {
+            for (int k = 0; k < hex.length() / 16; k++, w++) {
+                long x = 0L;
+                for (int c = 0; c < 16; c++) {
+                    x = (x << 4) | Character.digit(hex.charAt(k * 16 + c), 16);
+                }
+                out[w] = x;
             }
-            out[w] = x;
         }
         return out;
     }
@@ -950,6 +969,49 @@ def write_field(field, chash, inputs_line):
                "    private static final String[] UNMEASURED = {};\n")
     out.append("}\n")
     return "".join(out)
+
+
+# FieldLab FL-10's row fit (M2-PLAN.md 5.2, G9): hiveTags.rowFit key -> the field.json key it measures.
+FIELDLAB_ROW_KEYS = (("tagRowUp", "hive.tagRowUp"), ("tagRowDown", "hive.tagRowDown"),
+                     ("offsetAlong", "tag.offsetAlong"))
+
+
+def fieldlab_rows(field, fieldlab):
+    """field.json values with FieldLab FL-10's measured HIVE tag rows in place of their [MEASURE] defaults.
+
+    Only hiveTags.rowFit is read (nothing else in fieldlab.json is emitted in M2). Each of its three values replaces
+    the field.json default while that key still carries the measure flag; the replaced record drops the flag (so
+    UNMEASURED_COUNT drops) and its source cites "FieldLab FL-10 <date>". A key measured in both files (no measure
+    flag in field.json and a rowFit value) is a problem naming both. Returns (field, problems); with no rowFit the
+    same field object comes back, so the generated files do not change.
+    """
+    sec = fieldlab.get("values", {}).get("hiveTags") or {}
+    fit = sec.get("rowFit")
+    if not fit:
+        return field, []
+    meta = sec.get("meta") or {}
+    cite = "FieldLab FL-10 %s" % meta.get("date", "?")
+    out = dict(field)
+    problems = []
+    for fit_key, key in FIELDLAB_ROW_KEYS:
+        if fit_key not in fit:
+            continue
+        rec = field.get(key)
+        if rec is None:
+            problems.append("FieldLab: data/fieldlab.json hiveTags.rowFit.%s has no data/field.json key %s"
+                            % (fit_key, key))
+            continue
+        if "measure" not in rec.get("flags", []):
+            problems.append("FieldLab: %s is measured in both data/field.json (no measure flag) and data/fieldlab.json "
+                            "hiveTags.rowFit.%s (%s): keep one" % (key, fit_key, cite))
+            continue
+        new = {k: v for k, v in rec.items() if k != "note"}
+        new["value"] = [float(x) for x in fit[fit_key]]
+        new["flags"] = [f for f in rec.get("flags", []) if f != "measure"]
+        new["source"] = "%s (data/fieldlab.json hiveTags.rowFit.%s, method %s)" % (cite, fit_key,
+                                                                               meta.get("method", "?"))
+        out[key] = new
+    return out, problems
 
 
 def field_unmeasured(field):
@@ -1197,7 +1259,8 @@ def build(repo=common.REPO, approved=False):
     values, p2, warnings = merge(docs)
     problems += p2
     ports = docs["queen-bee.json"]["ports"]
-    field = docs["field.json"]["values"]
+    field, p3 = fieldlab_rows(docs["field.json"]["values"], docs["fieldlab.json"])
+    problems += p3
     clearance = docs["carried.json"]["clearance_interim"]
     inv, appr = invariants(values, ports, field)
     problems += inv

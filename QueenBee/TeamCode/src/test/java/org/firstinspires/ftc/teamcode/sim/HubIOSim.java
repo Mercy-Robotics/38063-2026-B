@@ -26,7 +26,7 @@ public final class HubIOSim implements HubIO {
         bus.ehCleared = true;
         bus.cache.beginLoop(loopIndex);
         bus.slow.beginLoop();
-        bus.schedule.plan(loopIndex, bus.frontArmed, bus.docking, bus.imuBurst, bus.link.probeWanted(tS));
+        bus.schedule.plan(loopIndex, bus.frontArmed, bus.docking, bus.imuBurst, bus.imuFast, bus.link.probeWanted(tS));
     }
 
     @Override

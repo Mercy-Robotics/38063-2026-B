@@ -7,7 +7,7 @@ import org.firstinspires.ftc.teamcode.io.MatchInputs;
 /**
  * The per-loop state the hardware IOs of one {@link HardwareParts} share: the loop index and the hardware's own loop time
  * (set by {@link HubIOHardware#beginLoop} at step 2), this loop's paced I2C plan, and the pacing requests the last write
- * phase left (front REV 2m armed and docking, IMU burst). Read only by the hardware IOs; nothing here is a logged input
+ * phase left (front REV 2m armed and docking, IMU burst, IMU fast heading). Read only by the hardware IOs; nothing here is a logged input
  * (each decision it drives shows up in the Inputs: {@code fresh}, {@code ehProbeThisLoop}, {@code batteryFresh}).
  */
 final class HardwareLoop {
@@ -34,6 +34,8 @@ final class HardwareLoop {
     boolean docking;
     /** The last {@code ImuOutputs.burstRequested} sent. */
     boolean imuBurst;
+    /** The last {@code ImuOutputs.fastHeading} sent (the IMU slot every 5th loop, LOCALIZATION.md 6.4 and 6.6.6). */
+    boolean imuFast;
     /**
      * This loop's match phase (set by {@link MatchIOHardware} at step 3): the IOs whose calls block (the Limelight
      * pipeline switch, the IMU re-initialization) run them only outside RUNNING.

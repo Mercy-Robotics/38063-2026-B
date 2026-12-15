@@ -29,7 +29,10 @@ docs/research/ (third-party notes) every rule but the 3-digit ones applies. With
 whose staged copy differs from the working copy is scanned in both. With --commits, every file each listed commit adds or changes is scanned as that commit holds it, so a
 number already removed from the tree is still caught before it is pushed. The pinned Kinetic copy is reported as a
 warning: a Kinetic upstream item, filed in docs/design/kinetic-requests.md; never edit the copy, re-pin once Kinetic
-fixes it.
+fixes it. FieldLab's Kinetic copy (FieldLab/TeamCode/src/main/java/com/kinetic, made by tools/kinetic/pin.py
+--copy-fieldlab; M2-PLAN.md G13) is a pinned copy of that copy: each file byte-equal to the QueenBee file of the same
+relative path skips the number check (the QueenBee file is checked once), and a file that differs is warned, never
+failed (pin.py --check fails it instead).
 """
 
 import bisect
@@ -191,6 +194,15 @@ ALLOWED_IN_CONTEXT = {
 FIELD_NUMBER_SKIP_PREFIXES = ("docs/research/",)
 # The pinned Kinetic copy: reported, not failed (the fix is upstream in Kinetic, then a re-pin).
 WARN_ONLY_PREFIXES = ("QueenBee/TeamCode/src/main/java/com/kinetic/",)
+# FieldLab's byte copy of the pinned Kinetic copy (M2 G13): checked through its QueenBee twin.
+FIELDLAB_KINETIC = "FieldLab/TeamCode/src/main/java/com/kinetic/"
+
+
+def kinetic_twin(path):
+    """The QueenBee Kinetic path a FieldLab Kinetic copy path mirrors, or None for any other path."""
+    if path.startswith(FIELDLAB_KINETIC):
+        return WARN_ONLY_PREFIXES[0] + path[len(FIELDLAB_KINETIC):]
+    return None
 
 
 def tracked_files(repo):
@@ -570,10 +582,21 @@ def _text(data):
     return data.decode("utf-8", errors="replace").replace("\r\n", "\n")
 
 
-def _scan_text(path, text, inventory, warnings):
+def _scan_text(path, text, inventory, warnings, twin_equal=None):
+    """Findings in one file's text. twin_equal applies to FieldLab's Kinetic copy only: True skips the number check
+    (the byte-equal QueenBee file is checked), False turns its numbers into warnings and adds one warning."""
     found = check_text(path, text)
     if path == "data/field.json":
         found += check_field_json(text)
+    twin = kinetic_twin(path)
+    if twin is not None:
+        if not twin_equal and warnings is not None:
+            warnings.append("%s: FieldLab Kinetic copy differs from %s (never edit it; run python tools/kinetic/pin.py "
+                            "--copy-fieldlab)" % (path, twin))
+            if inventory:
+                warnings += ["%s:%d: %s (FieldLab Kinetic copy that differs from QueenBee's)" % (path, line, msg)
+                             for line, msg in check_field_numbers(text, inventory, path)]
+        return found
     if inventory:
         numbers = check_field_numbers(text, inventory, path)
         if numbers and path.startswith(WARN_ONLY_PREFIXES) and warnings is not None:
@@ -597,6 +620,14 @@ def staged_bytes(repo, path):
         return None
 
 
+def _read(full):
+    try:
+        with open(full, "rb") as f:
+            return f.read()
+    except OSError:
+        return None
+
+
 def scan(repo, paths, inventory=None, warnings=None, staged=()):
     """All findings as 'path:line: message' strings. With an inventory, also the field-number check; findings in the
     pinned Kinetic copy go to warnings (a list) instead. Paths in staged are also scanned as staged (the index), so a
@@ -607,21 +638,24 @@ def scan(repo, paths, inventory=None, warnings=None, staged=()):
         full = os.path.join(repo, *path.split("/"))
         found = []
         textual = not path.lower().endswith(BINARY_EXTENSIONS + MODEL_EXTENSIONS)
+        twin = kinetic_twin(path)
         if os.path.isfile(full):
             found += check_path(path, os.path.getsize(full), frozen)
             # Text files over the size limit are still scanned for addresses and paths (M0 review m9).
             if textual:
-                with open(full, "rb") as f:
-                    text = _text(f.read())
+                data = _read(full)
+                text = _text(data)
                 if text is not None:
-                    found += _scan_text(path, text, inventory, warnings)
+                    equal = twin is not None and data == _read(os.path.join(repo, *twin.split("/")))
+                    found += _scan_text(path, text, inventory, warnings, equal)
         if path in staged:
             data = staged_bytes(repo, path)
             if data is not None:
                 more = check_path(path, len(data), frozen)
                 text = _text(data) if textual else None
                 if text is not None:
-                    more += _scan_text(path, text, inventory, warnings)
+                    equal = twin is not None and data == staged_bytes(repo, twin)
+                    more += _scan_text(path, text, inventory, warnings, equal)
                 found += [(line, msg + " (staged copy)") for line, msg in more if (line, msg) not in found]
         for line, msg in found:
             out.append("%s:%d: %s" % (path, line, msg) if line else "%s: %s" % (path, msg))
@@ -659,7 +693,14 @@ def scan_commits(repo, revs, inventory=None, warnings=None):
             text = None if path.lower().endswith(BINARY_EXTENSIONS + MODEL_EXTENSIONS) else _text(data)
             kept = []
             if text is not None:
-                found += _scan_text(path, text, inventory, kept)
+                twin = kinetic_twin(path)
+                equal = False
+                if twin is not None:
+                    try:
+                        equal = data == _git(repo, "cat-file", "blob", "%s:%s" % (commit, twin))
+                    except subprocess.CalledProcessError:
+                        equal = False
+                found += _scan_text(path, text, inventory, kept, equal)
             if warnings is not None:
                 warnings += ["%s %s" % (short, w) for w in kept]
             for line, msg in found:

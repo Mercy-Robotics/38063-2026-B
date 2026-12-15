@@ -21,12 +21,26 @@ final class TurretPlant {
     double angleRad;
     double rateRadPerS;
     private double encoderAngleRad;
+    /**
+     * A lost turret zero (M3 fault matrix, {@code SimWorld.turretZeroLoss}): added to the encoder angle before the counts,
+     * so the robot's turret angle is off by this much while the real turret is where the plant says.
+     */
+    double zeroLossRad;
     long rawCounts;
     double rawCountsPerS;
     boolean atStop;
 
     TurretPlant(SimNoise noise, boolean spread) {
         wMaxRadPerS = QbConfig.Turret.SERVO_TOP_SPEED_RAD_PER_S * (spread ? 1.0 + noise.uniform(-0.1, 0.1) : 1.0);
+    }
+
+    /** The pit crew sets the turret by hand (at rest) at {@code rad}, for example on the ZERO stop before INIT confirm. */
+    void placeAt(double rad) {
+        angleRad = rad;
+        encoderAngleRad = rad;
+        rateRadPerS = 0.0;
+        rawCounts = (long) StrictMath.floor((encoderAngleRad + zeroLossRad) * QbConfig.Turret.COUNTS_PER_RAD);
+        rawCountsPerS = 0.0;
     }
 
     void step(double h) {
@@ -53,7 +67,7 @@ final class TurretPlant {
         } else if (encoderAngleRad - angleRad > BACKLASH_RAD / 2.0) {
             encoderAngleRad = angleRad + BACKLASH_RAD / 2.0;
         }
-        rawCounts = (long) StrictMath.floor(encoderAngleRad * QbConfig.Turret.COUNTS_PER_RAD);
+        rawCounts = (long) StrictMath.floor((encoderAngleRad + zeroLossRad) * QbConfig.Turret.COUNTS_PER_RAD);
         rawCountsPerS = rateRadPerS * QbConfig.Turret.COUNTS_PER_RAD;
     }
 }

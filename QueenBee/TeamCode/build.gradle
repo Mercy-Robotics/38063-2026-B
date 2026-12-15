@@ -24,18 +24,41 @@ android {
         jniLibs.useLegacyPackaging true
     }
 
+    // Shared pure-Java folders (M2-PLAN.md 3): field math and the bench kernels go into the APK (QbHubBenchmark times
+    // the kernels on Queen Bee's hub, M9); their tests run with testDebugUnitTest.
+    sourceSets {
+        main.java.srcDirs += ['../../shared/fieldmath/src/main/java', '../../shared/bench/src/main/java']
+        test.java.srcDirs += ['../../shared/fieldmath/src/test/java', '../../shared/bench/src/test/java']
+        test.resources.srcDirs += ['../../shared/fieldmath/src/test/resources']
+    }
+
     testOptions {
         // Unit tests run on the laptop, where Android calls return defaults instead of throwing.
         unitTests.returnDefaultValues = true
         unitTests.all {
-            // Timing budgets: strict (laptop), ci (3x margin), report (never fails). TEST-PLAN.md 2.3.
-            systemProperty 'qb.timing', project.findProperty('qb.timing') ?: 'strict'
+            // Timing budgets: strict (laptop), ci (3x margin), report (never fails). TEST-PLAN.md 2.3. The unit gate
+            // defaults to report: a wall-clock budget on a shared laptop fails under another build's load (M5 review
+            // m4 and 15). CI passes -Pqb.timing=ci; the strict check is the serial timingBudgets task below.
+            systemProperty 'qb.timing', project.findProperty('qb.timing') ?: 'report'
+            // Bench kernels: short (3 runs) or full (20 runs, as FL-03): -Pqb.bench=full. TEST-PLAN.md 4.20, M2-PLAN.md G21.
+            systemProperty 'qb.bench', project.findProperty('qb.bench') ?: 'short'
             // Golden files: -PupdateGolden=<name> rewrites one file. TEST-PLAN.md 4.22.
             systemProperty 'qb.updateGolden', project.findProperty('updateGolden') ?: ''
             // The reason written next to a regenerated golden: -PgoldenReason="..." (replay/g00-m1-square.json).
             systemProperty 'qb.goldenReason', project.findProperty('goldenReason') ?: ''
             // Transaction golden: -PupdateTxGolden rewrites budget/tx-golden.json (TEST-PLAN.md 3.4; reason line in the file).
             systemProperty 'qb.updateTxGolden', project.findProperty('updateTxGolden') ?: ''
+            // Localization sim seed sets (M3 G17): pr (default: auto-spin R1, R5, R8 at 10 seeds, LocSimTest at 20 seeds) or
+            // nightly (every auto-spin scenario at 50 seeds): -Pqb.simSet=nightly. TEST-PLAN.md 6.14, LOCALIZATION.md 18.2.
+            systemProperty 'qb.simSet', project.findProperty('qb.simSet') ?: 'pr'
+            // Shot surfaces (M4 G12): -Pqb.writeShotSurface=true lets ShotSurfaceWriter rewrite assets/queenbee/shot-*.bin
+            // (SHOT-PHYSICS.md 8.3); the buildShotSurface task below sets it.
+            systemProperty 'qb.writeShotSurface', project.findProperty('qb.writeShotSurface') ?: 'false'
+            // ShotFit input folder of tracked shots (M4 G13, SHOT-PHYSICS.md 17.2): -Pqb.shotFitDir=<folder>.
+            systemProperty 'qb.shotFitDir', project.findProperty('qb.shotFitDir') ?: ''
+            // Controls sheet (M5 G26): -Pqb.writeControls=true lets the Bindings test rewrite docs/CONTROLS.md and the golden
+            // controls sheet from config/Bindings (PORT-MAP.md 6.1); off by default, so a test run never rewrites them.
+            systemProperty 'qb.writeControls', project.findProperty('qb.writeControls') ?: 'false'
         }
     }
 }
@@ -51,3 +74,44 @@ dependencies {
 
 // Kinetic dashboard: packs the source code and git commit into the app (see kinetic.gradle).
 apply from: 'kinetic.gradle'
+
+// ./gradlew :TeamCode:buildShotSurface (M4 G12, SHOT-PHYSICS.md 8.2 and 8.3): runs ShotSurfaceWriter on the unit-test
+// classpath with qb.writeShotSurface=true, which rebuilds and writes the committed shot surfaces. No matching test is not
+// a failure until the writer lands (SURFACE package). Never part of check.
+afterEvaluate {
+    def unit = tasks.named('testDebugUnitTest').get()
+    tasks.register('buildShotSurface', Test) {
+        group = 'queen bee'
+        description = 'Rebuilds the committed shot surfaces (assets/queenbee/shot-*.bin) through ShotSurfaceWriter.'
+        dependsOn unit.dependsOn
+        testClassesDirs = unit.testClassesDirs
+        classpath = unit.classpath
+        useJUnit()
+        systemProperty 'qb.writeShotSurface', 'true'
+        systemProperty 'qb.timing', 'report'
+        filter {
+            includeTestsMatching '*ShotSurfaceWriter'
+            failOnNoMatchingTests = false
+        }
+        outputs.upToDateWhen { false }
+    }
+    // ./gradlew :TeamCode:timingBudgets (M5 review m4 and 15): the wall-clock budgets alone, one fork, strict by default
+    // (-Pqb.timing=ci for a 3x margin). Run it on a quiet machine; never part of check.
+    tasks.register('timingBudgets', Test) {
+        group = 'queen bee'
+        description = 'Runs the wall-clock CPU budgets (CpuBudget, LocCpuBudget, ShotSolveTiming) serially.'
+        dependsOn unit.dependsOn
+        testClassesDirs = unit.testClassesDirs
+        classpath = unit.classpath
+        useJUnit()
+        maxParallelForks = 1
+        systemProperty 'qb.timing', project.findProperty('qb.timing') ?: 'strict'
+        systemProperty 'qb.bench', 'short'
+        filter {
+            includeTestsMatching '*.CpuBudgetTest'
+            includeTestsMatching '*.LocCpuBudgetTest'
+            includeTestsMatching '*.ShotSolveTimingTest'
+        }
+        outputs.upToDateWhen { false }
+    }
+}

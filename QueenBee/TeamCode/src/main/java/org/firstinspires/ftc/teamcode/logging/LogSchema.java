@@ -4,6 +4,8 @@ import org.firstinspires.ftc.teamcode.core.Alerts;
 import org.firstinspires.ftc.teamcode.core.LoopContext;
 import org.firstinspires.ftc.teamcode.io.Inputs;
 import org.firstinspires.ftc.teamcode.io.Outputs;
+import org.firstinspires.ftc.teamcode.shot.FireReasons;
+import org.firstinspires.ftc.teamcode.shot.ShotSolution;
 
 /**
  * Every entry of a Queen Bee log, its id, type, and metadata, the group order, and the sizes the ring and the frame
@@ -39,6 +41,13 @@ public final class LogSchema {
      * then for a hard overrun up to {@link #OVERRUN_TX_MAX} pairs {@code kind ordinal, device} of that loop's list.
      */
     public static final String LOOP_OVERRUN = "/Loop/Overrun";
+    /**
+     * The shot step's answer of this loop (M4, SHOT-PHYSICS.md 19): the {@code ShotSolution} record, raw and compressed
+     * like a group. Replay recomputes it from the logged inputs; the log copy is for review (Kinetic skips raw entries).
+     */
+    public static final String SHOT_SOLUTION = "/Shot/Solution";
+    /** The fire gate's record of this loop ({@code FireReasons}: blocking reasons, sub-reasons, confidence terms). */
+    public static final String SHOT_FIRE = "/Shot/Fire";
     /** Transaction pairs kept in one overrun record. */
     public static final int OVERRUN_TX_MAX = 32;
 
@@ -52,6 +61,8 @@ public final class LogSchema {
     public static final int ID_FIELD_TRUTH = 8;
     public static final int ID_LOOP_SLOW_WRITE = 9;
     public static final int ID_LOOP_OVERRUN = 10;
+    public static final int ID_SHOT_SOLUTION = 11;
+    public static final int ID_SHOT_FIRE = 12;
     /** The first raw group id (inputs, then outputs). */
     public static final int FIRST_GROUP_ID = 16;
 
@@ -81,6 +92,8 @@ public final class LogSchema {
     private final int[] inputMax = new int[INPUT_GROUPS.length];
     private final int[] outputMax = new int[OUTPUT_GROUPS.length];
     private final int loopContextBytes;
+    private final int shotSolutionBytes;
+    private final int shotFireBytes;
     private final int frameBytes;
     private final int worstFrameBytes;
 
@@ -106,13 +119,21 @@ public final class LogSchema {
         r.clear();
         new LoopContext().write(r);
         loopContextBytes = r.length();
+        r.clear();
+        new ShotSolution().write(r);
+        shotSolutionBytes = r.length();
+        r.clear();
+        new FireReasons().write(r);
+        shotFireBytes = r.length();
         int fixed = (8 + RECORD_OVERHEAD) // loop index
                 + RecordDelta.maxEncoded(loopContextBytes) + RECORD_OVERHEAD
                 + (8 + RECORD_OVERHEAD) // dt
                 + (8 + RECORD_OVERHEAD) // dropped
                 + 2 * (24 + RECORD_OVERHEAD) // robot and truth poses
                 + (3 * 8 + RECORD_OVERHEAD) // slow write
-                + ((5 + 2 * OVERRUN_TX_MAX) * 8 + RECORD_OVERHEAD); // overrun record
+                + ((5 + 2 * OVERRUN_TX_MAX) * 8 + RECORD_OVERHEAD) // overrun record
+                + RecordDelta.maxEncoded(shotSolutionBytes) + RECORD_OVERHEAD // shot solution
+                + RecordDelta.maxEncoded(shotFireBytes) + RECORD_OVERHEAD; // fire-gate record
         // Worst case: every group written in full, and every alert edge plus a full mark queue in one loop.
         worstFrameBytes = fixed + groups + (InputLog.MARK_QUEUE + Alerts.EVENT_CAPACITY) * (MARK_BUDGET + RECORD_OVERHEAD);
         frameBytes = worstFrameBytes;
@@ -195,6 +216,16 @@ public final class LogSchema {
 
     public int loopContextBytes() {
         return loopContextBytes;
+    }
+
+    /** The {@code ShotSolution} record's size (bytes, before compression). */
+    public int shotSolutionBytes() {
+        return shotSolutionBytes;
+    }
+
+    /** The {@code FireReasons} record's size (bytes, before compression). */
+    public int shotFireBytes() {
+        return shotFireBytes;
     }
 
     /** The frame buffer size: the worst-case loop. */
@@ -337,6 +368,8 @@ public final class LogSchema {
         w.start(ID_LOOP_SLOW_WRITE, LOOP_SLOW_WRITE, WpilogWriter.TYPE_DOUBLE_ARRAY,
                 LogMetadataJson.value(null, "Loop", null), 0);
         w.start(ID_LOOP_OVERRUN, LOOP_OVERRUN, WpilogWriter.TYPE_DOUBLE_ARRAY, LogMetadataJson.value(null, "Loop", null), 0);
+        w.start(ID_SHOT_SOLUTION, SHOT_SOLUTION, WpilogWriter.TYPE_RAW, LogMetadataJson.raw("Shot"), 0);
+        w.start(ID_SHOT_FIRE, SHOT_FIRE, WpilogWriter.TYPE_RAW, LogMetadataJson.raw("Shot"), 0);
         if (truth) {
             // The sim's true pose (ARCHITECTURE.md 19): a pose kind, frame pedro, no role.
             w.start(ID_FIELD_TRUTH, FIELD_TRUTH, WpilogWriter.TYPE_DOUBLE_ARRAY, LogMetadataJson.pose(null, "pedro"), 0);

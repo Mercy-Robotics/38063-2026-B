@@ -55,7 +55,7 @@ public class ShovelOwnerTest {
                 bad.addAll(floorNamesIn(f));
             }
         }
-        assertEquals("the sim shovel plant and IO are scanned", 2, simShovelFiles);
+        assertEquals("the sim shovel plant, its v2 test, and the IO are scanned", 3, simShovelFiles);
         assertNoViolations("noFloorOrScoopInTheShovelCode", bad);
     }
 

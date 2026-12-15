@@ -6,7 +6,8 @@ import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
  * The flywheel (TEST-PLAN.md 6.3, first-order inertia in M1):
  * {@code J dw/dt = tau_stall (V u / V_nom - w / w_free) - b w - c sign(w)} on the motor shaft, with the main-shaft
  * inertia reflected through the 16T:24T belt ({@code QbConfig.Shooter}); the encoder counts 28 per motor turn. Ball
- * loads come with the balls (M5). Motor values from goBILDA's 6000 rpm sheet [VERIFY].
+ * loads come with the balls (M5): {@link #ballLeft} sets the main shaft to the speed {@code TruthLaunch} leaves after a
+ * ball (the wheel dip), and the motor recovers from there. Motor values from goBILDA's 6000 rpm sheet [VERIFY].
  */
 final class FlywheelPlant {
     static final double STALL_TORQUE_NM = 0.1442;
@@ -25,6 +26,8 @@ final class FlywheelPlant {
     double countsPerS;
     double currentA;
     boolean overCurrent;
+    /** Balls launched (M5 ball world). */
+    int ballsLaunched;
 
     FlywheelPlant(SimNoise noise, boolean spread) {
         double r = QbConfig.Shooter.MAIN_PER_MOTOR_RATIO;
@@ -48,5 +51,19 @@ final class FlywheelPlant {
         currentA = u == 0.0 ? 0.0
                 : Math.abs(u) * Math.abs(STALL_CURRENT_A * (u * batteryV / DrivePlant.V_NOMINAL - motorRadPerS / freeRadPerS));
         overCurrent = currentA > OVER_CURRENT_A;
+    }
+
+    /** The main shaft speed right now (rad/s). */
+    double mainRadPerS() {
+        return motorRadPerS * QbConfig.Shooter.MAIN_PER_MOTOR_RATIO;
+    }
+
+    /** A ball left the wheels: the main shaft drops to {@code mainRadPerS} (never speeds up). */
+    void ballLeft(double mainRadPerS) {
+        double motor = mainRadPerS / QbConfig.Shooter.MAIN_PER_MOTOR_RATIO;
+        if (Math.abs(motor) < Math.abs(motorRadPerS)) {
+            motorRadPerS = motor;
+        }
+        ballsLaunched++;
     }
 }

@@ -62,6 +62,24 @@ public final class OdometryOutputs {
         requestRecalibrateImu = r.getBool();
     }
 
+    /**
+     * Copies every field from {@code o} (step 9 puts step 5's requests back after the safe defaults; the guards stay the
+     * only owners that raise a flag).
+     */
+    public void copyFrom(OdometryOutputs o) {
+        requestWriteSettings = o.requestWriteSettings;
+        settingsXOffsetMm = o.settingsXOffsetMm;
+        settingsYOffsetMm = o.settingsYOffsetMm;
+        settingsTicksPerMm = o.settingsTicksPerMm;
+        settingsXReversed = o.settingsXReversed;
+        settingsYReversed = o.settingsYReversed;
+        settingsYawScalar = o.settingsYawScalar;
+        requestReadback = o.requestReadback;
+        requestCrc = o.requestCrc;
+        requestResetPosAndImu = o.requestResetPosAndImu;
+        requestRecalibrateImu = o.requestRecalibrateImu;
+    }
+
     /** The safe default: nothing moves, nothing is sent that could move anything. */
     public void safe() {
         requestWriteSettings = false;

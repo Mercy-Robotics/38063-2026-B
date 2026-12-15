@@ -9,7 +9,8 @@ import org.firstinspires.ftc.teamcode.io.SlowWriteQueue;
 /**
  * The hub IMU (LOCALIZATION.md 6.4, 6.5): read in its paced slot (every 25th loop) or every loop during a burst
  * (outside the paced rule), two I2C reads each (the quaternion, then the angular velocity), as the hardware counts. {@code fresh} is true only on a loop with a read. Frozen and
- * identity-quaternion faults come from the plant.
+ * identity-quaternion faults come from the plant. {@code ImuOutputs.fastHeading} sets {@code SimBus.imuFast}, which the
+ * I2C schedule reads for the every-5th-loop slot (M3 G2).
  */
 public final class ImuIOSim implements ImuIO {
     private final SimBus bus;
@@ -45,6 +46,7 @@ public final class ImuIOSim implements ImuIO {
     @Override
     public void applyOutputs(ImuOutputs out) {
         bus.imuBurst = out.burstRequested;
+        bus.imuFast = out.fastHeading;
         if (out.requestReinit) {
             bus.slow.offer(SlowWriteQueue.Kind.IMU_REINIT, bus.devImu, 0, 0.0);
         }

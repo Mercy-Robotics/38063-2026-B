@@ -94,4 +94,19 @@ public final class SquareRoute implements DriveStep {
     public LegEnd.State end(int k) {
         return ends[k];
     }
+
+    @Override
+    public boolean following() {
+        return bridge.following();
+    }
+
+    @Override
+    public double headingErrorRad() {
+        return bridge.headingErrorRad();
+    }
+
+    @Override
+    public double pathTurnRadPerS() {
+        return bridge.pathTurnRadPerS();
+    }
 }

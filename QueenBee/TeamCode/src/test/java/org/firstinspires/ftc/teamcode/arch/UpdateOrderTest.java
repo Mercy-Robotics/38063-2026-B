@@ -10,7 +10,6 @@ import org.firstinspires.ftc.teamcode.Robot;
 import org.firstinspires.ftc.teamcode.RobotHooks;
 import org.firstinspires.ftc.teamcode.RobotState;
 import org.firstinspires.ftc.teamcode.core.Clock;
-import org.firstinspires.ftc.teamcode.core.IntentSource;
 import org.firstinspires.ftc.teamcode.core.KineticPort;
 import org.firstinspires.ftc.teamcode.core.LoopContext;
 import org.firstinspires.ftc.teamcode.core.LoopSection;
@@ -21,6 +20,8 @@ import org.firstinspires.ftc.teamcode.io.FakeParts;
 import org.firstinspires.ftc.teamcode.io.Inputs;
 import org.firstinspires.ftc.teamcode.io.Outputs;
 import org.firstinspires.ftc.teamcode.logging.InputRecorder;
+import org.firstinspires.ftc.teamcode.superstructure.RequestSource;
+import org.firstinspires.ftc.teamcode.superstructure.Requests;
 import org.junit.Test;
 
 /**
@@ -78,9 +79,9 @@ public class UpdateOrderTest {
             public void pedroAdapter(Object f) {
             }
         };
-        RobotHooks hooks = new RobotHooks(new IntentSource() {
+        RobotHooks hooks = new RobotHooks(new RequestSource() {
             @Override
-            public void update(Inputs in, LoopContext ctx) {
+            public void update(Inputs in, RobotState s, LoopContext ctx, Requests out) {
                 parts.record("intent");
             }
         }, new DriveStep() {
@@ -123,6 +124,8 @@ public class UpdateOrderTest {
         expected.add("RECORD_OUTPUTS recordOutputs");
         expected.add("PUBLISH kinetic:inputs");
         expected.add("PUBLISH kinetic:inputs");
+        expected.add("PUBLISH kinetic:inputs"); // M4: Shot/Solution
+        expected.add("PUBLISH kinetic:inputs"); // M4: Shot/Fire
         expected.add("KINETIC_LOOP kinetic:loop");
         assertEquals(expected, e);
 
