@@ -2,6 +2,7 @@ package org.firstinspires.ftc.teamcode.sim.view;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import org.firstinspires.ftc.teamcode.core.KineticPort;
@@ -15,17 +16,19 @@ import org.junit.BeforeClass;
 import org.junit.Test;
 
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
 /**
- * {@code SimRecordingSmokeTest} (SIM-3D-DESIGN 10.4, AdvantageScope part): a short recorded TeleOp run (INIT, then
+ * {@code SimRecordingSmokeTest} (SIM-3D-DESIGN 10.4, the viewer contract G47): a short recorded TeleOp run (INIT, then
  * TELEOP with AUTO_SCORE and one forced TIP of the red HIVE) gives a WPILOG that an independent reader parses, with
- * every {@code AScope/*} entry and its schemas, rising timestamps, 45 to 55 frames per second, struct payloads of whole
- * structs, the AdvantageScope poses equal to the frame-P truth through the frame A transform, the HIVE pose following
- * the tip state, the unit rules (pose entries in m with pose metadata, {@code Sim/*} in inches with no pose kind), the
- * {@code practice} phase marks, a size that extrapolates to 40 MB or less per match, and the same world state hash with
- * the recorder on or off.
+ * every contract entry ({@link AScopeContract}) under its name and type, its role and frame metadata, and its schemas,
+ * no other {@code AScope/*} entry, rising timestamps, 45 to 55 frames per second, struct payloads of whole structs, the
+ * contract poses equal to the frame-P truth through the frame transform, the HIVE angles starting at the match start
+ * (red -0.5236 rad, blue +0.5236) and following the tip state to the other stop, the phase strings, the unit rules (pose
+ * entries in m with pose metadata, {@code Sim/*} in inches with no pose kind), the {@code practice} phase marks, a size
+ * that extrapolates to 40 MB or less per match, and the same world state hash with the recorder on or off.
  */
 public class SimRecordingSmokeTest {
     static final long SEED = 7L;
@@ -43,7 +46,8 @@ public class SimRecordingSmokeTest {
         SimCalibration.apply();
         try {
             TeleOpRun run = Scenarios.teleopAutoScoreSolo(SEED, KineticPort.NONE);
-            recorder = new SimRecorder(run.runner, "smoke");
+            // the manual view, not HiveView.fromSystem: a local -Pqb.hiveHalfSwingDeg must not fail the contract checks
+            recorder = new SimRecorder(run.runner, "smoke", AScopeFrame.manual(), HiveView.manual());
             run.perLoop(recorder::tick);
             long t0 = run.world.nowNs();
             playShort(run);
@@ -77,11 +81,12 @@ public class SimRecordingSmokeTest {
             assertNotNull("schema " + name, log.schemas.get(name));
         }
         String[][] want = {
-                {SimRecorder.ASCOPE_TRUTH, "struct:Pose2d"}, {SimRecorder.ASCOPE_ROBOT, "struct:Pose2d"},
-                {"AScope/Pieces/Pollen", "struct:Pose3d[]"}, {"AScope/Pieces/NectarRed", "struct:Pose3d[]"},
-                {"AScope/Pieces/NectarBlue", "struct:Pose3d[]"}, {SimRecorder.ASCOPE_HIVE_RED, "struct:Pose3d"},
-                {SimRecorder.ASCOPE_HIVE_BLUE, "struct:Pose3d"}, {SimRecorder.ASCOPE_TRUE_ARC, "struct:Translation3d[]"},
-                {SimRecorder.ASCOPE_ARC, "struct:Translation3d[]"}, {"/Field/Truth", "double[]"},
+                {"AScope/Field/Truth", "struct:Pose2d"}, {"AScope/Field/Robot", "struct:Pose2d"},
+                {"AScope/Field/Pieces/pollen", "struct:Pose3d[]"}, {"AScope/Field/Pieces/nectar/Red", "struct:Pose3d[]"},
+                {"AScope/Field/Pieces/nectar/Blue", "struct:Pose3d[]"}, {"AScope/Field/Elements/hiveRed", "double"},
+                {"AScope/Field/Elements/hiveBlue", "double"}, {"AScope/Field/Shots/TrueArc", "struct:Translation3d[]"},
+                {"AScope/Field/Shots/Predicted", "struct:Translation3d[]"}, {"AScope/Match/Phase", "string"},
+                {"/Field/Truth", "double[]"},
                 {"/Field/Robot", "double[]"}, {"Sim/Hive/Red/Tip", "double"}, {"Sim/Hive/Blue/Tip", "double"},
                 {"Sim/Hive/Red/Moving", "boolean"}, {"Sim/Hive/Red/UpCount", "double[]"},
                 {"Sim/Pieces/Pollen", "double[]"}, {"Sim/Pieces/PollenIds", "double[]"},
@@ -97,6 +102,42 @@ public class SimRecordingSmokeTest {
         String meta = new String(log.entry("Sim/Meta").payloads.get(0), StandardCharsets.UTF_8);
         assertTrue(meta, meta.contains("\"fieldModel\":\"manual\""));
         assertTrue(meta, meta.contains("\"robotModel\":\"\""));
+        int ascope = 0;
+        for (String name : log.byName.keySet()) {
+            ascope += name.startsWith(AScopeContract.ROOT) ? 1 : 0;
+        }
+        assertEquals("only the contract's AScope entries", 10, ascope);
+        assertNull("the old names are gone", log.entry("AScope/Truth"));
+        assertNull(log.entry("AScope/Field/HiveRed"));
+        assertNull(log.entry(AScopeContract.COMPONENTS));
+    }
+
+    @Test
+    public void everyContractEntryCarriesItsRoleAndFrame() {
+        IndependentWpilog log = new IndependentWpilog(bytes);
+        String[][] want = {
+                {"AScope/Field/Truth", "{\"role\":\"truthPose\",\"frame\":\"ftc\"}"},
+                {"AScope/Field/Robot", "{\"role\":\"estimatedPose\",\"frame\":\"ftc\"}"},
+                {"AScope/Field/Pieces/pollen", "{\"role\":\"gamePieces\",\"element\":\"pollen\",\"frame\":\"ftc\"}"},
+                {"AScope/Field/Pieces/nectar/Red",
+                        "{\"role\":\"gamePieces\",\"element\":\"nectar\",\"alliance\":\"red\",\"frame\":\"ftc\"}"},
+                {"AScope/Field/Pieces/nectar/Blue",
+                        "{\"role\":\"gamePieces\",\"element\":\"nectar\",\"alliance\":\"blue\",\"frame\":\"ftc\"}"},
+                {"AScope/Field/Elements/hiveRed",
+                        "{\"role\":\"fieldComponent\",\"component\":\"hiveRed\",\"frame\":\"ftc\"}"},
+                {"AScope/Field/Elements/hiveBlue",
+                        "{\"role\":\"fieldComponent\",\"component\":\"hiveBlue\",\"frame\":\"ftc\"}"},
+                {"AScope/Field/Shots/TrueArc", "{\"role\":\"shotPath\",\"frame\":\"ftc\"}"},
+                {"AScope/Field/Shots/Predicted", "{\"role\":\"shotPath\",\"frame\":\"ftc\"}"},
+                {"AScope/Match/Phase", "{\"role\":\"matchPhase\"}"}};
+        for (String[] w : want) {
+            assertEquals(w[0], w[1], log.entry(w[0]).metadata);
+        }
+        for (IndependentWpilog.Entry e : log.byName.values()) {
+            if (e.name.startsWith(AScopeContract.ROOT)) {
+                assertTrue(e.name + " has a role: " + e.metadata, e.metadata.startsWith("{\"role\":\""));
+            }
+        }
     }
 
     @Test
@@ -117,13 +158,13 @@ public class SimRecordingSmokeTest {
                 }
             }
         }
-        IndependentWpilog.Entry truth = log.entry(SimRecorder.ASCOPE_TRUTH);
+        IndependentWpilog.Entry truth = log.entry(AScopeContract.TRUTH);
         int n = truth.times.size();
         double spanS = (truth.times.get(n - 1) - truth.times.get(0)) * 1e-6;
         double hz = (n - 1) / spanS;
         assertTrue("frame rate " + hz, hz >= 45.0 && hz <= 55.0);
         assertEquals(recorder.frames, n);
-        for (byte[] p : log.entry("AScope/Pieces/Pollen").payloads) {
+        for (byte[] p : log.entry("AScope/Field/Pieces/pollen").payloads) {
             assertEquals(0, p.length % WpiStruct.POSE3D_BYTES);
         }
     }
@@ -132,9 +173,9 @@ public class SimRecordingSmokeTest {
     public void ascopePosesAreTheTruthInFrameA() {
         IndependentWpilog log = new IndependentWpilog(bytes);
         AScopeFrame f = AScopeFrame.manual();
-        IndependentWpilog.Entry a = log.entry(SimRecorder.ASCOPE_TRUTH);
+        IndependentWpilog.Entry a = log.entry(AScopeContract.TRUTH);
         IndependentWpilog.Entry p = log.entry("/Field/Truth");
-        IndependentWpilog.Entry ab = log.entry(SimRecorder.ASCOPE_ROBOT);
+        IndependentWpilog.Entry ab = log.entry(AScopeContract.ROBOT);
         IndependentWpilog.Entry pb = log.entry("/Field/Robot");
         assertEquals(a.times, p.times);
         assertEquals(ab.times, pb.times);
@@ -159,32 +200,68 @@ public class SimRecordingSmokeTest {
     }
 
     @Test
-    public void theHiveFollowsItsTipState() {
+    public void theHiveAnglesStartAtTheMatchStartAndFollowTheTipState() {
         IndependentWpilog log = new IndependentWpilog(bytes);
+        double stop = StrictMath.toRadians(30.0);
+        IndependentWpilog.Entry red = log.entry(AScopeContract.HIVE_RED);
+        IndependentWpilog.Entry blue = log.entry(AScopeContract.HIVE_BLUE);
+        // match start (manual 10.3, EFG 11.1): red audience CELL up, blue rear (scoring) CELL up
+        assertEquals(-stop, log.doubles(red.payloads.get(0))[0], 1e-12);
+        assertEquals(-0.5236, log.doubles(red.payloads.get(0))[0], 1e-4);
+        assertEquals(1.0, log.doubles(log.entry("Sim/Hive/Red/Tip").payloads.get(0))[0], 0.0);
+        assertEquals(1, blue.payloads.size());
+        assertEquals("the blue HIVE never moved", +stop, log.doubles(blue.payloads.get(0))[0], 1e-12);
+        assertEquals(-1.0, log.doubles(log.entry("Sim/Hive/Blue/Tip").payloads.get(0))[0], 0.0);
+        // the forced TIP takes red to the other stop (rear CELL up, positive), and every angle is s times the stop
         IndependentWpilog.Entry tip = log.entry("Sim/Hive/Red/Tip");
-        double min = 1.0;
-        for (byte[] p : tip.payloads) {
-            min = Math.min(min, log.doubles(p)[0]);
-        }
-        assertTrue("the forced TIP reaches the other stop: " + min, min <= -0.99);
-        IndependentWpilog.Entry pose = log.entry(SimRecorder.ASCOPE_HIVE_RED);
-        assertEquals("one HIVE pose per tip-state change", tip.payloads.size(), pose.payloads.size());
-        HiveView v = HiveView.manual();
-        double[] want = new double[7];
-        for (int i = 0; i < pose.payloads.size(); i++) {
+        assertEquals("one angle per tip-state change", tip.payloads.size(), red.payloads.size());
+        double max = -1.0;
+        for (int i = 0; i < red.payloads.size(); i++) {
             double s = log.doubles(tip.payloads.get(i))[0];
-            assertEquals(tip.times.get(i), pose.times.get(i));
-            v.poseA(Hives.RED, s, want);
-            Map<String, Double> got = log.decodeAll(pose.type, pose.payloads.get(i)).get(0);
-            assertEquals(want[0], got.get("translation.x"), 1e-12);
-            assertEquals(want[1], got.get("translation.y"), 1e-12);
-            assertEquals(want[2], got.get("translation.z"), 1e-12);
-            assertEquals(want[3], got.get("rotation.q.w"), 1e-12);
-            assertEquals(want[4], got.get("rotation.q.x"), 1e-12);
-            assertEquals(want[5], got.get("rotation.q.y"), 1e-12);
-            assertEquals(want[6], got.get("rotation.q.z"), 1e-12);
+            double a = log.doubles(red.payloads.get(i))[0];
+            assertEquals(tip.times.get(i), red.times.get(i));
+            assertEquals(-s * stop, a, 1e-12);
+            assertTrue("within the stops: " + a, Math.abs(a) <= stop + 1e-12);
+            max = Math.max(max, a);
         }
-        assertEquals("the blue HIVE never moved", 1, log.entry(SimRecorder.ASCOPE_HIVE_BLUE).payloads.size());
+        assertEquals("the forced TIP reaches the rear-up stop", stop, max, 1e-12);
+    }
+
+    @Test
+    public void phaseStringsFollowTheMatch() {
+        IndependentWpilog log = new IndependentWpilog(bytes);
+        List<byte[]> p = log.entry(AScopeContract.PHASE).payloads;
+        assertEquals(2, p.size());
+        assertEquals("transition", new String(p.get(0), StandardCharsets.UTF_8));
+        assertEquals("teleop", new String(p.get(1), StandardCharsets.UTF_8));
+        assertEquals((long) log.entry(AScopeContract.PHASE).times.get(1), firstTime(log, "Sim/Match/Phase", "TELEOP"));
+        // the practice marks give the same timeline (string and time) as the contract entry
+        IndependentWpilog.Entry marks = log.entry("Kinetic/Marks");
+        List<String> markPhases = new ArrayList<>();
+        List<Long> markTimes = new ArrayList<>();
+        for (int i = 0; i < marks.payloads.size(); i++) {
+            String ph = AScopeLogConvert.practicePhase(new String(marks.payloads.get(i), StandardCharsets.UTF_8));
+            if (ph != null) {
+                markPhases.add(ph);
+                markTimes.add(marks.times.get(i));
+            }
+        }
+        List<String> entryPhases = new ArrayList<>();
+        for (byte[] b : p) {
+            entryPhases.add(new String(b, StandardCharsets.UTF_8));
+        }
+        assertEquals(entryPhases, markPhases);
+        assertEquals(log.entry(AScopeContract.PHASE).times, markTimes);
+    }
+
+    private static long firstTime(IndependentWpilog log, String entry, String value) {
+        IndependentWpilog.Entry e = log.entry(entry);
+        for (int i = 0; i < e.payloads.size(); i++) {
+            if (value.equals(new String(e.payloads.get(i), StandardCharsets.UTF_8))) {
+                return e.times.get(i);
+            }
+        }
+        return -1L;
     }
 
     @Test
@@ -231,7 +308,7 @@ public class SimRecordingSmokeTest {
         assertEquals((int) launches[0], shotMarks);
         if (launches[0] > 0) {
             boolean arc = false;
-            for (byte[] p : log.entry(SimRecorder.ASCOPE_TRUE_ARC).payloads) {
+            for (byte[] p : log.entry(AScopeContract.TRUE_ARC).payloads) {
                 arc |= p.length >= 3 * WpiStruct.TRANSLATION3D_BYTES;
             }
             assertTrue("a true arc was drawn", arc);
@@ -269,6 +346,24 @@ public class SimRecordingSmokeTest {
         } finally {
             SimCalibration.restore();
         }
+    }
+
+    @Test
+    public void thePartnerIsRecordedOnlyWhenThereIsOne() {
+        TeleOpRun run = Scenarios.teleopAutoScoreSolo(SEED, KineticPort.NONE);
+        double[] out = new double[3];
+        assertTrue("no partner in the solo run", !run.world.partnerPose(out));
+        assertTrue(new IndependentWpilog(bytes).entry(SimRecorder.PARTNER).payloads.isEmpty());
+        run.world.partnerRobot(1.0, 0.5, 0.5 * StrictMath.PI);
+        SimRecorder rec = new SimRecorder(run.runner, "partner");
+        rec.frame(run.world.nowNs());
+        rec.frame(run.world.nowNs() + SimRecorder.FRAME_NS);
+        IndependentWpilog.Entry e = new IndependentWpilog(rec.bytes()).entry(SimRecorder.PARTNER);
+        assertEquals("written once while it stands still", 1, e.payloads.size());
+        double[] v = new IndependentWpilog(rec.bytes()).doubles(e.payloads.get(0));
+        assertEquals(1.0 * SimRecorder.M_TO_IN, v[0], 1e-9);
+        assertEquals(0.5 * SimRecorder.M_TO_IN, v[1], 1e-9);
+        assertEquals(90.0, v[2], 1e-9);
     }
 
     private static byte[] last(List<byte[]> l) {

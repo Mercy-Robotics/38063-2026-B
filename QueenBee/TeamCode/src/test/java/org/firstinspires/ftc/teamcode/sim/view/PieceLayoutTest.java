@@ -167,6 +167,27 @@ public class PieceLayoutTest {
     }
 
     @Test
+    public void atTheMatchStartTheBlueCellBallsAreTheHalfTurnOfTheRed() {
+        // the manual start: red AUD UP, blue REAR UP; the blue HIVE's NECTAR is the half-turn image of the red one's
+        RobotTruth.Simple r = new RobotTruth.Simple();
+        BallWorld w = new BallWorld(42L, r, SimWorld.hivesForTest(true, false), Alliance.RED,
+                ShotTruthWorld.Kind.NOMINAL, false);
+        PieceLayout layout = new PieceLayout(HiveView.manual());
+        layout.layout(w, w.hives(), chassisAt(r), null, w.nowNs());
+        assertEquals(3, layout.n[PieceLayout.NECTAR_RED]);
+        assertEquals(3, layout.n[PieceLayout.NECTAR_BLUE]);
+        double c = FieldConfig.FIELD_SIZE_M / 2.0;
+        double[] red = layout.pos[PieceLayout.NECTAR_RED];
+        double[] blue = layout.pos[PieceLayout.NECTAR_BLUE];
+        for (int j = 0; j < 3; j++) {
+            assertEquals(PieceLayout.CELL, layout.state[PieceLayout.NECTAR_BLUE][j]);
+            assertEquals(c - red[3 * j], blue[3 * j] - c, 1e-9);
+            assertEquals(c - red[3 * j + 1], blue[3 * j + 1] - c, 1e-9);
+            assertEquals(red[3 * j + 2], blue[3 * j + 2], 1e-9);
+        }
+    }
+
+    @Test
     public void cellBallsRideTheTipAndFloorBallsRoll() {
         SimWorld world = new SimWorld(new SimWorld.Options().seed(9L).balls(true));
         BallWorld w = world.balls();

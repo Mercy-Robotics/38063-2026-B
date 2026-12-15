@@ -254,6 +254,16 @@
    ],
    "note": "[MEASURE on a real CELL] Angle of the up CELL's opening plane from horizontal. Placeholder 60 deg, the planning assumption of the shot design (outward normal 30 deg above horizontal), no manual basis"
   },
+  "hive.halfSwing": {
+   "value": 30.0,
+   "unit": "deg",
+   "frame": "F",
+   "source": "No manual value (Competition Manual TU13 9.6 and 10.5.1 describe two stable states, each ended by a damper touching the frame, and give no swing angle)",
+   "flags": [
+    "measure"
+   ],
+   "note": "[MEASURE on a real HIVE, FL-11] Angle about the pivot axis from level to either stop. Default 30 deg: the stop of Kinetic's BIOBUZZ field preset and of the Kinetic viewer contract (G47, +/-0.5236 rad), a planning placeholder with no manual basis. Only the sim view reads it (the sim's tip state s times this angle)"
+  },
   "hive.tagRowUp": {
    "value": [
     391.16,

@@ -12,13 +12,16 @@ import org.firstinspires.ftc.teamcode.logging.WpilogReader;
 import org.firstinspires.ftc.teamcode.logging.WpilogWriter;
 import org.junit.Test;
 
+import java.nio.charset.StandardCharsets;
 import java.util.Map;
 
 /**
- * {@code AScopeLogConvertTest} (SIM-3D-DESIGN 7, fallback replay): a log with only Kinetic's {@code /Field/Robot} and
- * {@code /Field/Truth} poses gains {@code AScope/Robot} and {@code AScope/Truth} Pose2d records at the same times, in
- * frame A, with the schemas; every original entry and record is kept; converting again adds nothing. Finished entries
- * stay finished, each missing schema is added by name, a reused entry id is refused, and unreadable records are counted.
+ * {@code AScopeLogConvertTest} (SIM-3D-DESIGN 7, fallback replay; the viewer contract G47): a log with only Kinetic's
+ * {@code /Field/Robot} and {@code /Field/Truth} poses gains {@code AScope/Field/Robot} and {@code AScope/Field/Truth}
+ * Pose2d records at the same times, in the FTC center frame, with the contract's metadata and the schemas, and its
+ * {@code practice} phase marks give {@code AScope/Match/Phase}; every original entry and record is kept; converting
+ * again adds nothing. Finished entries stay finished, each missing schema is added by name, a reused entry id is
+ * refused, and unreadable records are counted.
  */
 public class AScopeLogConvertTest {
     @Test
@@ -28,6 +31,11 @@ public class AScopeLogConvertTest {
         w.start(1, "/Field/Robot", WpilogWriter.TYPE_DOUBLE_ARRAY, LogMetadataJson.pose(null, "pedro"), 0);
         w.start(2, "/Field/Truth", WpilogWriter.TYPE_DOUBLE_ARRAY, LogMetadataJson.pose(null, "pedro"), 0);
         w.start(3, "/Loop/Index", WpilogWriter.TYPE_DOUBLE, "", 0);
+        w.start(4, "Kinetic/Marks", WpilogWriter.TYPE_STRING, LogMetadataJson.MARKS, 0);
+        w.appendMark(4, 0L, "practice", "TRANSITION", "{\"phase\":\"transition\"}");
+        w.appendMark(4, 10_000L, "shot", "Launch 1", null);
+        w.appendMark(4, 20_000L, "practice", "TELEOP", "{\"phase\":\"teleop\"}");
+        w.appendMark(4, 30_000L, "practice", "odd", "{\"phase\":\"warmup\"}");
         for (int i = 0; i < 3; i++) {
             long us = 20_000L * i;
             w.appendPose(1, us, 0.5 + 0.1 * i, 1.0, 0.25 * i);
@@ -39,11 +47,20 @@ public class AScopeLogConvertTest {
         assertEquals("{\"x\":1}", log.extraHeader);
         assertEquals(3, log.entry("/Loop/Index").payloads.size());
         assertEquals(3, log.entry("/Field/Robot").payloads.size());
-        IndependentWpilog.Entry robot = log.entry(SimRecorder.ASCOPE_ROBOT);
-        IndependentWpilog.Entry truth = log.entry(SimRecorder.ASCOPE_TRUTH);
+        IndependentWpilog.Entry robot = log.entry(AScopeContract.ROBOT);
+        IndependentWpilog.Entry truth = log.entry(AScopeContract.TRUTH);
         assertNotNull(robot);
         assertNotNull(truth);
         assertEquals(WpiStruct.POSE2D, robot.type);
+        assertEquals("{\"role\":\"estimatedPose\",\"frame\":\"ftc\"}", robot.metadata);
+        assertEquals("{\"role\":\"truthPose\",\"frame\":\"ftc\"}", truth.metadata);
+        IndependentWpilog.Entry phase = log.entry(AScopeContract.PHASE);
+        assertEquals("{\"role\":\"matchPhase\"}", phase.metadata);
+        assertEquals(2, phase.payloads.size());
+        assertEquals("transition", new String(phase.payloads.get(0), StandardCharsets.UTF_8));
+        assertEquals("teleop", new String(phase.payloads.get(1), StandardCharsets.UTF_8));
+        assertEquals(Long.valueOf(20_000L), phase.times.get(1));
+        assertEquals(4, log.entry("Kinetic/Marks").payloads.size());
         assertEquals(log.entry("/Field/Robot").times, robot.times);
         AScopeFrame f = AScopeFrame.manual();
         for (int i = 0; i < 3; i++) {
@@ -55,7 +72,8 @@ public class AScopeLogConvertTest {
         // a second pass finds the struct poses already there and adds no second copy
         IndependentWpilog twice = new IndependentWpilog(AScopeLogConvert.convert(out, AScopeFrame.manual()));
         assertEquals(log.byName.keySet(), twice.byName.keySet());
-        assertEquals(3, twice.entry(SimRecorder.ASCOPE_ROBOT).payloads.size());
+        assertEquals(3, twice.entry(AScopeContract.ROBOT).payloads.size());
+        assertEquals(2, twice.entry(AScopeContract.PHASE).payloads.size());
     }
 
     @Test
@@ -65,9 +83,24 @@ public class AScopeLogConvertTest {
         w.start(7, "/Field/Robot", WpilogWriter.TYPE_DOUBLE_ARRAY, LogMetadataJson.pose(null, "pedro"), 0);
         w.appendPose(7, 5L, 1.0, 1.0, 0.0);
         IndependentWpilog log = new IndependentWpilog(AScopeLogConvert.convert(w.toBytes(), AScopeFrame.manual()));
-        assertNotNull(log.entry(SimRecorder.ASCOPE_ROBOT));
-        assertNull(log.entry(SimRecorder.ASCOPE_TRUTH));
+        assertNotNull(log.entry(AScopeContract.ROBOT));
+        assertNull(log.entry(AScopeContract.TRUTH));
+        assertNull("no marks, no phase", log.entry(AScopeContract.PHASE));
         assertNotNull(log.schemas.get("Pose2d"));
+    }
+
+    @Test
+    public void marksWithNoContractPhaseGiveNoPhaseEntry() throws Exception {
+        WpilogWriter w = WpilogWriter.growable();
+        w.header("");
+        w.start(1, "/Field/Robot", WpilogWriter.TYPE_DOUBLE_ARRAY, "", 0);
+        w.start(2, "Kinetic/Marks", WpilogWriter.TYPE_STRING, LogMetadataJson.MARKS, 0);
+        w.appendMark(2, 0L, "diag", "start", null);
+        w.appendMark(2, 5L, "practice", "odd", "{\"phase\":\"warmup\"}");
+        w.appendPose(1, 5L, 1.0, 1.0, 0.0);
+        IndependentWpilog log = new IndependentWpilog(AScopeLogConvert.convert(w.toBytes(), AScopeFrame.manual()));
+        assertNull("no phase mark, no always-empty phase track", log.entry(AScopeContract.PHASE));
+        assertEquals(2, log.entry("Kinetic/Marks").payloads.size());
     }
 
     @Test
@@ -95,7 +128,7 @@ public class AScopeLogConvertTest {
             }
             assertEquals(name, 1, n);
         }
-        assertEquals(1, out.entry(SimRecorder.ASCOPE_ROBOT).records.size());
+        assertEquals(1, out.entry(AScopeContract.ROBOT).records.size());
     }
 
     @Test
@@ -119,6 +152,17 @@ public class AScopeLogConvertTest {
         bad.appendPose(1, 2L, 1.0, 1.0, 0.0);
         AScopeLogConvert.Result r = AScopeLogConvert.run(bad.toBytes(), AScopeFrame.manual());
         assertEquals(1, r.badRecords);
-        assertEquals(1, WpilogReader.read(r.bytes).entry(SimRecorder.ASCOPE_ROBOT).records.size());
+        assertEquals(1, WpilogReader.read(r.bytes).entry(AScopeContract.ROBOT).records.size());
+    }
+
+    @Test
+    public void onlyPracticeMarksWithAContractPhaseCount() {
+        assertEquals("ended", AScopeLogConvert.practicePhase(
+                "{\"kind\":\"practice\",\"label\":\"END\",\"data\":{\"phase\":\"ended\"}}"));
+        assertEquals("auto", AScopeLogConvert.practicePhase("{\"kind\": \"practice\", \"data\": {\"phase\": \"auto\"}}"));
+        assertNull(AScopeLogConvert.practicePhase("{\"kind\":\"shot\",\"label\":\"Launch 1\"}"));
+        assertNull(AScopeLogConvert.practicePhase("{\"kind\":\"practice\",\"label\":\"x\"}"));
+        assertNull(AScopeLogConvert.practicePhase("{\"kind\":\"practice\",\"data\":{\"phase\":\"INIT\"}}"));
+        assertNull(AScopeLogConvert.practicePhase(null));
     }
 }

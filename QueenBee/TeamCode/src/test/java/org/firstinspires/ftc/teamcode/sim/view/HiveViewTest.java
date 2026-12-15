@@ -9,25 +9,63 @@ import org.firstinspires.ftc.teamcode.sim.ball.Hives;
 import org.junit.Test;
 
 /**
- * {@code HiveViewTest} (SIM-3D-DESIGN 3.4, 5.3, 10.3): each HIVE's {@code AScope/Field/Hive*} pose at both stops and
- * level: the translation is the manual pivot in frame A, the rotation is {@code Rotation3d(phi, 0, PI / 2)} with
- * {@code phi = -s * halfSwing}, and at s = +1 the audience-side CELL is the raised one (at s = -1 the rear one). The
- * half swing comes from data/field.json ({@link Hives#HALF_SWING_RAD}) unless the local override names another.
+ * {@code HiveViewTest} (SIM-3D-DESIGN 3.4, 5.3, 10.3; the viewer contract G47): each HIVE's angle
+ * ({@code AScope/Field/Elements/hive*}) at both stops and level is {@code phi = -s * halfSwing}, a right-hand rotation
+ * about the axis from the red HIVE's pivot toward the blue one's, so -0.5236 rad raises the audience-side CELL and
+ * +0.5236 the rear one; a HIVE model's pose (for a custom viewer asset) is the manual pivot in frame A and
+ * {@code Rotation3d(phi, 0, PI / 2)}. The half swing is {@code hive.halfSwing} from data/field.json
+ * ({@link Hives#HALF_SWING_RAD}, 30 deg) unless the local override names another.
  */
 public class HiveViewTest {
     private static final double EPS = 1e-12;
 
     @Test
-    public void halfSwingComesFromTheFieldTagRows() {
-        double up = StrictMath.atan2(FieldConfig.HIVE_TAG_ROW_UP_Z_M - FieldConfig.HIVE_PIVOT_Z_M,
-                FieldConfig.HIVE_TAG_ROW_UP_OUT_M);
-        double down = StrictMath.atan2(FieldConfig.HIVE_TAG_ROW_DOWN_Z_M - FieldConfig.HIVE_PIVOT_Z_M,
-                FieldConfig.HIVE_TAG_ROW_DOWN_OUT_M);
-        assertEquals(0.5 * (up - down), Hives.HALF_SWING_RAD, EPS);
-        assertTrue(Hives.HALF_SWING_RAD > StrictMath.toRadians(5.0));
-        assertTrue(Hives.HALF_SWING_RAD < StrictMath.toRadians(45.0));
+    public void halfSwingIsTheFieldValueAndTheContractStop() {
+        assertEquals(FieldConfig.HIVE_HALF_SWING_RAD, Hives.HALF_SWING_RAD, 0.0);
+        assertEquals(StrictMath.toRadians(30.0), Hives.HALF_SWING_RAD, EPS);
+        assertEquals("the G47 stop", 0.5236, Hives.HALF_SWING_RAD, 1e-4);
         assertTrue(HiveView.manual().isManual());
         assertFalse(new HiveView(AScopeFrame.manual(), StrictMath.toRadians(10.0)).isManual());
+    }
+
+    @Test
+    public void contractAnglesAtBothStopsFollowTheRightHandRule() {
+        HiveView v = HiveView.manual();
+        double stop = StrictMath.toRadians(30.0);
+        assertEquals("AUD UP", -stop, v.angle(1.0), EPS);
+        assertEquals("REAR UP", stop, v.angle(-1.0), EPS);
+        assertEquals("level is +0.0", 0L, Double.doubleToRawLongBits(v.angle(0.0)));
+        // the axis from the red pivot toward the blue pivot, in frame P
+        double[] red = new double[3];
+        double[] blue = new double[3];
+        HiveView.pivotP(Hives.RED, red);
+        HiveView.pivotP(Hives.BLUE, blue);
+        double[] axis = {blue[0] - red[0], blue[1] - red[1], blue[2] - red[2]};
+        double len = StrictMath.sqrt(axis[0] * axis[0] + axis[1] * axis[1] + axis[2] * axis[2]);
+        for (int i = 0; i < 3; i++) {
+            axis[i] /= len;
+        }
+        double[] audience = {0.0, -0.4, 0.0}; // from the pivot toward the audience wall (-y_P)
+        double[] rear = {0.0, 0.4, 0.0};
+        // at the AUD UP stop (-0.5236) the audience-side CELL is up and the rear one down; at +0.5236 the other way
+        assertTrue(rodrigues(axis, v.angle(1.0), audience)[2] > 0.0);
+        assertTrue(rodrigues(axis, v.angle(1.0), rear)[2] < 0.0);
+        assertTrue(rodrigues(axis, v.angle(-1.0), rear)[2] > 0.0);
+        assertTrue(rodrigues(axis, v.angle(-1.0), audience)[2] < 0.0);
+        assertEquals(0.4 * StrictMath.sin(stop), rodrigues(axis, -stop, audience)[2], EPS);
+    }
+
+    /** {@code v} turned by {@code angle} about the unit {@code axis}, right-hand rule. */
+    private static double[] rodrigues(double[] k, double angle, double[] v) {
+        double c = StrictMath.cos(angle);
+        double sn = StrictMath.sin(angle);
+        double dot = k[0] * v[0] + k[1] * v[1] + k[2] * v[2];
+        double[] cross = {k[1] * v[2] - k[2] * v[1], k[2] * v[0] - k[0] * v[2], k[0] * v[1] - k[1] * v[0]};
+        double[] out = new double[3];
+        for (int i = 0; i < 3; i++) {
+            out[i] = v[i] * c + cross[i] * sn + k[i] * dot * (1.0 - c);
+        }
+        return out;
     }
 
     @Test

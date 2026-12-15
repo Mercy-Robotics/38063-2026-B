@@ -13,18 +13,14 @@ public interface Hives {
     int BLUE = 1;
 
     /**
-     * The HIVE's half swing, level to either stop (rad) [MEASURE on a real HIVE, FL-11]: derived from data/field.json
-     * alone, as half the angle about the pivot between the up and the down tag rows ({@code hive.tagRowUp},
-     * {@code hive.tagRowDown}, {@code hive.pivotZ}); a rigid HIVE turns one row into the other's place in a TIP. Only
-     * the sim view reads it (SIM-3D-DESIGN 3.3: the viewer maps the tip state s to an angle with its own half swing).
-     * <p>
-     * Interim value: the two field.json tag rows sit at different radii from the pivot, so they are not one rigid point
-     * and this half swing averages two different angles. It changes once the rigid tag-row fix lands
-     * ({@code HivePlant.tagPose} turning one rigid tag row, SIM-3D-DESIGN 5.3, MV-1a part 2).
+     * The HIVE's half swing, level to either stop (rad): {@code hive.halfSwing} in data/field.json, 30 deg [MEASURE on a
+     * real HIVE, FL-11], the stop of Kinetic's viewer contract (G47: +/-0.5236 rad) with no manual basis (the manual
+     * gives two stable states and no angle). Only the sim view reads it (SIM-3D-DESIGN 3.3: the view draws a HIVE at
+     * the tip state s times this angle). It replaced an interim value derived from the two field.json tag rows, which
+     * sit at different radii from the pivot and so are not one rigid point (the rigid tag-row fix, MV-1a part 2, is
+     * still open; the simulated camera's tags still follow the two rows).
      */
-    double HALF_SWING_RAD = 0.5 * (StrictMath.atan2(FieldConfig.HIVE_TAG_ROW_UP_Z_M - FieldConfig.HIVE_PIVOT_Z_M,
-            FieldConfig.HIVE_TAG_ROW_UP_OUT_M) - StrictMath.atan2(FieldConfig.HIVE_TAG_ROW_DOWN_Z_M
-            - FieldConfig.HIVE_PIVOT_Z_M, FieldConfig.HIVE_TAG_ROW_DOWN_OUT_M));
+    double HALF_SWING_RAD = FieldConfig.HIVE_HALF_SWING_RAD;
 
     /** True when {@code hive}'s audience-side CELL is up at {@code tNs} (a state counts once its swing ends). */
     boolean audUpAt(int hive, long tNs);

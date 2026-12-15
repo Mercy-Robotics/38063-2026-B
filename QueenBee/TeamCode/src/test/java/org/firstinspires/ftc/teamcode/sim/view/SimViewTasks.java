@@ -13,7 +13,8 @@ import java.nio.file.Files;
  * gradlew :TeamCode:ascopeConvert -Pqb.log=&lt;in.wpilog&gt; [-Pqb.out=&lt;out.wpilog&gt;]
  * </pre>
  * {@code simMatch} writes {@code QueenBee/build/sim-runs/<yyyymmdd-hhmmss>-<scenario>-s<seed>.wpilog} (and its
- * {@code .summary.txt}); {@code ascopeConvert} adds the AdvantageScope poses to a log that has only Kinetic's poses.
+ * {@code .summary.txt}); {@code ascopeConvert} adds the viewer-contract poses (Kinetic G47) to a log that has only
+ * Kinetic's poses.
  */
 public class SimViewTasks {
     @Test

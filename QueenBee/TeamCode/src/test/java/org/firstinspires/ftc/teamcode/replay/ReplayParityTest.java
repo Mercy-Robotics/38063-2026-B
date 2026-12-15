@@ -12,6 +12,7 @@ import java.nio.file.Files;
 import java.security.MessageDigest;
 import java.util.Locale;
 
+import org.firstinspires.ftc.teamcode.logging.LogTestFiles;
 import org.firstinspires.ftc.teamcode.sim.GoldenRuns;
 import org.firstinspires.ftc.teamcode.sim.SimFiles;
 import org.junit.Test;
@@ -41,7 +42,7 @@ public class ReplayParityTest {
 
     private static byte[] loadOrMake() throws Exception {
         File f = new File(SimFiles.testResources(), GOLDEN);
-        if ("replay".equals(System.getProperty("qb.updateGolden", ""))) {
+        if (LogTestFiles.updateGolden("replay")) {
             String reason = System.getProperty("qb.goldenReason", "");
             if (reason.isEmpty()) {
                 fail("regenerating " + GOLDEN + " needs a reason: -PgoldenReason=\"why\"");

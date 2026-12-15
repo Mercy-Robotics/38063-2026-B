@@ -11,6 +11,7 @@ import org.firstinspires.ftc.shared.fieldmath.FieldLabData;
 import org.firstinspires.ftc.shared.fieldmath.FieldLabJson;
 import org.firstinspires.ftc.shared.fieldmath.FieldLabKeys;
 import org.firstinspires.ftc.teamcode.core.TxKind;
+import org.firstinspires.ftc.teamcode.logging.LogTestFiles;
 import org.junit.Test;
 
 import java.io.File;
@@ -170,7 +171,7 @@ public class IoCostTableTest {
 
     @Test
     public void fixturesAreDerivedFromTheSharedFullFixture() throws IOException {
-        boolean update = "fieldlab".equals(System.getProperty("qb.updateGolden", ""));
+        boolean update = LogTestFiles.updateGolden("fieldlab");
         StringBuilder stale = new StringBuilder();
         for (String name : Fixtures.ALL) {
             String want = Fixtures.derive(name);

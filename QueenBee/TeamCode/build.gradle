@@ -46,6 +46,13 @@ android {
             systemProperty 'qb.updateGolden', project.findProperty('updateGolden') ?: ''
             // The reason written next to a regenerated golden: -PgoldenReason="..." (replay/g00-m1-square.json).
             systemProperty 'qb.goldenReason', project.findProperty('goldenReason') ?: ''
+            // Local field or model overrides reach the tests only when given, so -PupdateGolden can refuse them
+            // (LogTestFiles.updateGolden, SIM-3D-DESIGN 10.6).
+            ['qb.fieldCad', 'qb.robotModel', 'qb.hiveHalfSwingDeg', 'qb.ascopeCenterM'].each { k ->
+                if (project.findProperty(k) != null) {
+                    systemProperty k, project.findProperty(k)
+                }
+            }
             // Transaction golden: -PupdateTxGolden rewrites budget/tx-golden.json (TEST-PLAN.md 3.4; reason line in the file).
             systemProperty 'qb.updateTxGolden', project.findProperty('updateTxGolden') ?: ''
             // Localization sim seed sets (M3 G17): pr (default: auto-spin R1, R5, R8 at 10 seeds, LocSimTest at 20 seeds) or
@@ -115,7 +122,8 @@ afterEvaluate {
         outputs.upToDateWhen { false }
     }
     // ./gradlew :TeamCode:simMatch (SIM-3D-DESIGN 7, MV-1a): one TeleOp sim match at full speed with the view recorder on;
-    // writes QueenBee/build/sim-runs/<yyyymmdd-hhmmss>-<scenario>-s<seed>.wpilog for AdvantageScope (docs/SIM-VIEW.md).
+    // writes QueenBee/build/sim-runs/<yyyymmdd-hhmmss>-<scenario>-s<seed>.wpilog for Kinetic or AdvantageScope
+    // (docs/SIM-VIEW.md).
     // -Pqb.seed=7, -Pqb.scenario=teleop-autoscore-solo|teleop-manual, -Pqb.playS=<s> (TELEOP seconds; default the
     // whole match). Local-asset override: -Pqb.hiveHalfSwingDeg=<deg>. Never part of check.
     tasks.register('simMatch', Test) {
@@ -140,11 +148,12 @@ afterEvaluate {
         outputs.upToDateWhen { false }
     }
     // ./gradlew :TeamCode:ascopeConvert -Pqb.log=<in.wpilog> [-Pqb.out=<out.wpilog>] (SIM-3D-DESIGN 7): copies a log and
-    // adds AScope/Robot (and AScope/Truth) struct poses from its /Field/Robot (and /Field/Truth) entries. -Pqb.ascopeCenterM=<m>
+    // adds AScope/Field/Robot (and AScope/Field/Truth) struct poses from its /Field/Robot (and /Field/Truth) entries, and
+    // AScope/Match/Phase from its practice marks (the Kinetic viewer contract, G47). -Pqb.ascopeCenterM=<m>
     // moves the frame center for a real field whose center is not at half of field.size (convert only). Never part of check.
     tasks.register('ascopeConvert', Test) {
         group = 'queen bee'
-        description = 'Adds AdvantageScope struct poses to a WPILOG that has only the Kinetic double[] poses.'
+        description = 'Adds the viewer-contract struct poses to a WPILOG that has only the Kinetic double[] poses.'
         dependsOn unit.dependsOn
         testClassesDirs = unit.testClassesDirs
         classpath = unit.classpath

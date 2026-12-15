@@ -2,6 +2,7 @@ package org.firstinspires.ftc.teamcode.sim.view;
 
 import org.firstinspires.ftc.teamcode.RobotState;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
+import org.firstinspires.ftc.teamcode.io.MatchInputs;
 import org.firstinspires.ftc.teamcode.logging.LogMetadataJson;
 import org.firstinspires.ftc.teamcode.logging.WpilogWriter;
 import org.firstinspires.ftc.teamcode.shot.ShotArc;
@@ -20,23 +21,27 @@ import java.nio.file.Files;
 import java.util.Locale;
 
 /**
- * The sim run's view recorder (SIM-3D-DESIGN 3.3, 3.4, 7; MV-1a): one WPILOG per run that AdvantageScope opens as is,
- * with the sim's truth on a 20 ms grid of sim time. It reads the world and the robot's belief and writes nothing back,
- * so a run's state hash is the same with it on or off.
+ * The sim run's view recorder (SIM-3D-DESIGN 3.3, 3.4, 7; MV-1a): one WPILOG per run that Kinetic and AdvantageScope
+ * open, with the sim's truth on a 20 ms grid of sim time. It reads the world and the robot's belief and writes nothing
+ * back, so a run's state hash is the same with it on or off.
  * <p>
  * Each frame (the first robot loop at or after each grid point; WPILOG time = sim time since the recorder started, us):
  * <ul>
- * <li>AdvantageScope struct copies in frame A ({@link AScopeFrame}): {@code AScope/Truth} and {@code AScope/Robot}
- * ({@code struct:Pose2d}: the true chassis for the robot model, the belief as a ghost), {@code AScope/Pieces/Pollen},
- * {@code NectarRed}, {@code NectarBlue} ({@code struct:Pose3d[]}, with the roll), {@code AScope/Field/HiveRed} and
- * {@code HiveBlue} ({@code struct:Pose3d} at the pivot, turned by the tip state), {@code AScope/Shot/TrueArc} and
- * {@code AScope/Shot/Arc3d} ({@code struct:Translation3d[]}: the true and the predicted arc);</li>
+ * <li>the Kinetic viewer contract ({@link AScopeContract}, G47) in the FTC center frame ({@link AScopeFrame}), each
+ * entry with its role metadata: {@code AScope/Field/Truth} and {@code AScope/Field/Robot} ({@code struct:Pose2d}: the
+ * true chassis for the robot model, the belief as a ghost), {@code AScope/Field/Pieces/pollen},
+ * {@code nectar/Red}, {@code nectar/Blue} ({@code struct:Pose3d[]}, with the roll),
+ * {@code AScope/Field/Elements/hiveRed} and {@code hiveBlue} ({@code double}: the angle about the pivot axis, rad,
+ * the tip state times the half swing), {@code AScope/Field/Shots/TrueArc} and {@code Predicted}
+ * ({@code struct:Translation3d[]}: the true and the predicted arc), and {@code AScope/Match/Phase} (on change);</li>
  * <li>Kinetic-style plain entries in frame P: {@code /Field/Truth} and {@code /Field/Robot} ({@code double[3]}, m, pose
  * metadata), {@code Sim/Pieces/<Kind>} ({@code double[3N]}, in), {@code <Kind>Ids} and {@code <Kind>State},
  * {@code Sim/Hive/<Red|Blue>/Tip}, {@code Moving}, {@code UpCount}, {@code Sim/Shot/TrueArc}, {@code Landing},
- * {@code Shot/Arc3d} (in, 10 Hz while shown), {@code Sim/Truth/*} joints, {@code Sim/Match/Phase}, {@code TimeS}, {@code LeftS},
+ * {@code Shot/Arc3d} (in, 10 Hz while shown), {@code Sim/Truth/*} joints, {@code Sim/Partner/Pose} (x, y in, heading
+ * deg; only with a partner), {@code Sim/Match/Phase}, {@code TimeS}, {@code LeftS},
  * {@code Sim/Referee/Score}, {@code Sim/Shot/Launches}, {@code Made}, {@code Fired}, {@code Kinetic/Marks}
- * ({@code practice} phase marks, {@code shot} marks), and {@code Sim/Meta} once.</li>
+ * ({@code practice} phase marks, each the {@code AScope/Match/Phase} string at the same time; {@code shot} marks), and
+ * {@code Sim/Meta} once.</li>
  * </ul>
  * Poses and the match clock are written every frame; everything else only when it changes (WPILOG keeps the last value),
  * so balls at rest cost nothing. Units: struct entries m and rad; pose entries m; {@code Sim/*} in and deg as named.
@@ -48,17 +53,11 @@ public final class SimRecorder {
     /** The predicted arc's rate while it is shown (10 Hz, SIM-3D-DESIGN 3.2). */
     public static final long ARC_PERIOD_US = 100_000L;
 
-    public static final String ASCOPE_TRUTH = "AScope/Truth";
-    public static final String ASCOPE_ROBOT = "AScope/Robot";
-    public static final String ASCOPE_PIECES = "AScope/Pieces/";
-    public static final String ASCOPE_HIVE_RED = "AScope/Field/HiveRed";
-    public static final String ASCOPE_HIVE_BLUE = "AScope/Field/HiveBlue";
-    public static final String ASCOPE_TRUE_ARC = "AScope/Shot/TrueArc";
-    public static final String ASCOPE_ARC = "AScope/Shot/Arc3d";
     public static final String FIELD_TRUTH = "/Field/Truth";
     public static final String FIELD_ROBOT = "/Field/Robot";
     public static final String MARKS = "Kinetic/Marks";
     public static final String META = "Sim/Meta";
+    public static final String PARTNER = "Sim/Partner/Pose";
     public static final String[] HIVE_NAMES = {"Red", "Blue"};
 
     private final MatchRunner runner;
@@ -84,7 +83,7 @@ public final class SimRecorder {
     private final int[] idPieces = new int[PieceLayout.KINDS];
     private final int[] idPieceIds = new int[PieceLayout.KINDS];
     private final int[] idPieceState = new int[PieceLayout.KINDS];
-    private final int[] idHive3d = new int[2];
+    private final int[] idHiveAngle = new int[2];
     private final int[] idHiveTip = new int[2];
     private final int[] idHiveMoving = new int[2];
     private final int[] idHiveUp = new int[2];
@@ -98,6 +97,8 @@ public final class SimRecorder {
     private final int idHood;
     private final int idShovel;
     private final int idFlywheel;
+    private final int idPartner;
+    private final int idPhaseA;
     private final int idPhase;
     private final int idTimeS;
     private final int idLeftS;
@@ -113,7 +114,7 @@ public final class SimRecorder {
     private final Last[] lastPieces = new Last[PieceLayout.KINDS];
     private final Last[] lastPieceIds = new Last[PieceLayout.KINDS];
     private final Last[] lastPieceState = new Last[PieceLayout.KINDS];
-    private final Last[] lastHive = new Last[2];
+    private final Last[] lastHiveAngle = new Last[2];
     private final Last[] lastHiveTip = new Last[2];
     private final Last[] lastHiveUp = new Last[2];
     private final boolean[] lastHiveMoving = new boolean[2];
@@ -121,10 +122,12 @@ public final class SimRecorder {
     private final Last lastLanding = new Last(3);
     private final Last lastArc = new Last(3 * ShotArc.POINTS);
     private final Last lastJoints = new Last(5);
+    private final Last lastPartner = new Last(3);
     private final Last lastScore = new Last(2);
     private final Last lastShots = new Last(2);
     private long lastArcUs;
     private String lastPhase = "";
+    private String lastPhaseA;
     private boolean lastFired;
     private boolean started;
     private int launchesSeen;
@@ -134,7 +137,6 @@ public final class SimRecorder {
             FlightTrack.MAX_POINTS * WpiStruct.TRANSLATION3D_BYTES)];
     private final double[] d = new double[Math.max(4 * PieceLayout.CAPACITY, 3 * FlightTrack.MAX_POINTS)];
     private final double[] q = new double[4];
-    private final double[] pose7 = new double[7];
     private final int[] cell3 = new int[3];
 
     /**
@@ -171,7 +173,7 @@ public final class SimRecorder {
             lastPieceState[k] = new Last(PieceLayout.CAPACITY);
         }
         for (int h = 0; h < 2; h++) {
-            lastHive[h] = new Last(7);
+            lastHiveAngle[h] = new Last(1);
             lastHiveTip[h] = new Last(1);
             lastHiveUp[h] = new Last(2);
         }
@@ -179,13 +181,13 @@ public final class SimRecorder {
         w.header("{\"source\":\"queenbee\",\"format\":\"simview\",\"design\":\"SIM-3D-DESIGN 3.3 and 3.4\"}");
         nextId = WpiStruct.writeSchemas(w, 1);
         String in = "in";
-        idTruth2d = start(ASCOPE_TRUTH, WpiStruct.POSE2D, "");
-        idRobot2d = start(ASCOPE_ROBOT, WpiStruct.POSE2D, "");
+        idTruth2d = start(AScopeContract.TRUTH, WpiStruct.POSE2D, AScopeContract.META_TRUTH);
+        idRobot2d = start(AScopeContract.ROBOT, WpiStruct.POSE2D, AScopeContract.META_ROBOT);
         idFieldTruth = start(FIELD_TRUTH, WpilogWriter.TYPE_DOUBLE_ARRAY, LogMetadataJson.pose(null, "pedro"));
         idFieldRobot = start(FIELD_ROBOT, WpilogWriter.TYPE_DOUBLE_ARRAY, LogMetadataJson.pose(null, "pedro"));
         for (int k = 0; k < PieceLayout.KINDS; k++) {
             String kn = PieceLayout.KIND_NAMES[k];
-            idPieces3d[k] = start(ASCOPE_PIECES + kn, WpiStruct.POSE3D_ARRAY, "");
+            idPieces3d[k] = start(AScopeContract.PIECE_NAMES[k], WpiStruct.POSE3D_ARRAY, AScopeContract.META_PIECES[k]);
             idPieces[k] = start("Sim/Pieces/" + kn, WpilogWriter.TYPE_DOUBLE_ARRAY,
                     LogMetadataJson.value(null, "Sim", in));
             idPieceIds[k] = start("Sim/Pieces/" + kn + "Ids", WpilogWriter.TYPE_DOUBLE_ARRAY,
@@ -193,18 +195,19 @@ public final class SimRecorder {
             idPieceState[k] = start("Sim/Pieces/" + kn + "State", WpilogWriter.TYPE_DOUBLE_ARRAY,
                     LogMetadataJson.value(null, "Sim", null));
         }
-        idHive3d[0] = start(ASCOPE_HIVE_RED, WpiStruct.POSE3D, "");
-        idHive3d[1] = start(ASCOPE_HIVE_BLUE, WpiStruct.POSE3D, "");
+        for (int h = 0; h < 2; h++) {
+            idHiveAngle[h] = start(AScopeContract.HIVE_NAMES[h], WpilogWriter.TYPE_DOUBLE, AScopeContract.META_HIVES[h]);
+        }
         for (int h = 0; h < 2; h++) {
             String p = "Sim/Hive/" + HIVE_NAMES[h] + "/";
             idHiveTip[h] = start(p + "Tip", WpilogWriter.TYPE_DOUBLE, LogMetadataJson.value(null, "Sim", null));
             idHiveMoving[h] = start(p + "Moving", WpilogWriter.TYPE_BOOLEAN, LogMetadataJson.value(null, "Sim", null));
             idHiveUp[h] = start(p + "UpCount", WpilogWriter.TYPE_DOUBLE_ARRAY, LogMetadataJson.value(null, "Sim", null));
         }
-        idTrueArc3d = start(ASCOPE_TRUE_ARC, WpiStruct.TRANSLATION3D_ARRAY, "");
+        idTrueArc3d = start(AScopeContract.TRUE_ARC, WpiStruct.TRANSLATION3D_ARRAY, AScopeContract.META_SHOT);
         idTrueArc = start("Sim/Shot/TrueArc", WpilogWriter.TYPE_DOUBLE_ARRAY, LogMetadataJson.value(null, "Sim", in));
         idLanding = start("Sim/Shot/Landing", WpilogWriter.TYPE_DOUBLE_ARRAY, LogMetadataJson.value(null, "Sim", in));
-        idArc3d = start(ASCOPE_ARC, WpiStruct.TRANSLATION3D_ARRAY, "");
+        idArc3d = start(AScopeContract.PREDICTED_ARC, WpiStruct.TRANSLATION3D_ARRAY, AScopeContract.META_SHOT);
         idArc = start("Shot/Arc3d", WpilogWriter.TYPE_DOUBLE_ARRAY, LogMetadataJson.value(null, "Shot", in));
         idLift = start("Sim/Truth/Lift", WpilogWriter.TYPE_DOUBLE, LogMetadataJson.value(null, "Sim", in));
         idTurret = start("Sim/Truth/Turret", WpilogWriter.TYPE_DOUBLE, LogMetadataJson.value(null, "Sim", "deg"));
@@ -212,6 +215,8 @@ public final class SimRecorder {
         idShovel = start("Sim/Truth/Shovel", WpilogWriter.TYPE_DOUBLE, LogMetadataJson.value(null, "Sim", "deg"));
         idFlywheel = start("Sim/Truth/FlywheelRadPerS", WpilogWriter.TYPE_DOUBLE,
                 LogMetadataJson.value(null, "Sim", "rad/s"));
+        idPartner = start(PARTNER, WpilogWriter.TYPE_DOUBLE_ARRAY, LogMetadataJson.value(null, "Sim", null));
+        idPhaseA = start(AScopeContract.PHASE, WpilogWriter.TYPE_STRING, AScopeContract.META_PHASE);
         idPhase = start("Sim/Match/Phase", WpilogWriter.TYPE_STRING, LogMetadataJson.value(null, "Sim", null));
         idTimeS = start("Sim/Match/TimeS", WpilogWriter.TYPE_DOUBLE, LogMetadataJson.value(null, "Sim", "s"));
         idLeftS = start("Sim/Match/LeftS", WpilogWriter.TYPE_DOUBLE, LogMetadataJson.value(null, "Sim", "s"));
@@ -282,10 +287,9 @@ public final class SimRecorder {
         Hives hives = world.hives();
         for (int h = 0; h < 2; h++) {
             double s = hives.tipStateAt(h, now);
-            hiveView.poseA(h, s, pose7);
-            if (lastHive[h].changed(pose7, 7)) {
-                o = WpiStruct.putPose3d(bytes, 0, pose7[0], pose7[1], pose7[2], pose7[3], pose7[4], pose7[5], pose7[6]);
-                w.appendRaw(idHive3d[h], us, bytes, 0, o);
+            d[0] = hiveView.angle(s);
+            if (lastHiveAngle[h].changed(d, 1)) {
+                w.appendDouble(idHiveAngle[h], us, d[0]);
             }
             d[0] = s;
             if (lastHiveTip[h].changed(d, 1)) {
@@ -328,6 +332,16 @@ public final class SimRecorder {
             w.appendDouble(idHood, us, d[2]);
             w.appendDouble(idShovel, us, d[3]);
             w.appendDouble(idFlywheel, us, d[4]);
+        }
+
+        // partner (static in today's scenarios)
+        if (world.partnerPose(d)) {
+            d[0] *= M_TO_IN;
+            d[1] *= M_TO_IN;
+            d[2] = StrictMath.toDegrees(d[2]);
+            if (lastPartner.changed(d, 3)) {
+                w.appendDoubles(idPartner, us, d, 3);
+            }
         }
 
         // match, score, shots
@@ -443,12 +457,14 @@ public final class SimRecorder {
         double t = (now - startNs) * 1e-9;
         w.appendDouble(idTimeS, us, t);
         String phase;
+        String phaseA;
         double left;
         if (balls != null) {
             MatchTimeline clock = balls.clock;
             left = clock.leftS(now);
             phase = clock.ended(now) ? "END" : clock.inTeleop(now) ? "TELEOP" : clock.inTransition(now) ? "TRANSITION"
                     : "INIT";
+            phaseA = AScopeContract.phase(false, clock.inTransition(now), clock.inTeleop(now), left, clock.ended(now));
         } else {
             left = MatchTimeline.TELEOP_S;
             switch (runner.robot.state().matchPhase) {
@@ -462,15 +478,22 @@ public final class SimRecorder {
                     phase = "INIT";
                     break;
             }
+            // no match clock: a running robot is in AUTO or TELEOP by its OpMode kind (these runs have no endgame)
+            boolean running = "RUNNING".equals(phase);
+            boolean auto = runner.kind() == MatchInputs.Kind.AUTO;
+            phaseA = AScopeContract.phase(running && auto, false, running && !auto, MatchTimeline.TELEOP_S,
+                    "END".equals(phase));
         }
         w.appendDouble(idLeftS, us, left);
+        if (phaseA != null && !phaseA.equals(lastPhaseA)) {
+            w.appendString(idPhaseA, us, phaseA);
+            // the practice mark is the contract phase itself (same string, same time), so the two timelines agree
+            w.appendMark(idMarks, us, "practice", phaseA.toUpperCase(Locale.ROOT),
+                    "{\"phase\":\"" + phaseA + "\"}");
+            lastPhaseA = phaseA;
+        }
         if (!phase.equals(lastPhase)) {
             w.appendString(idPhase, us, phase);
-            String mark = "TRANSITION".equals(phase) ? "transition" : "TELEOP".equals(phase) ? "teleop"
-                    : "END".equals(phase) ? "ended" : "RUNNING".equals(phase) ? "teleop" : null;
-            if (mark != null) {
-                w.appendMark(idMarks, us, "practice", phase, "{\"phase\":\"" + mark + "\"}");
-            }
             lastPhase = phase;
         }
         Hives hives = world.hives();

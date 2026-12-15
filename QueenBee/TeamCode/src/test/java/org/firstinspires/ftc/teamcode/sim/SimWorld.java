@@ -93,9 +93,13 @@ public final class SimWorld {
         // M3 (all off by default).
         /** Serve AprilTag frames from a {@link TagCamera} (off: the M1 Limelight with no tags). */
         public boolean tags;
-        /** Each HIVE's start state: true for AUD UP [VERIFY the TU13 setup figure]. */
+        /**
+         * Each HIVE's start state, true for AUD UP: the match start (Competition Manual TU13 10.3: the down CELL is the
+         * one that points at a FLOWER; Event Field Setup Guide 11.1: the red HIVE's up CELL on the audience side, the
+         * blue HIVE's on the rear, scoring, side), so red AUD UP and blue REAR UP.
+         */
         public boolean redHiveAudUp = true;
-        public boolean blueHiveAudUp = true;
+        public boolean blueHiveAudUp = false;
         /** Put the HIVE legs and the FLOWERs in the wall cones and the camera's view. */
         public boolean fieldBlockers;
         /** The Pinpoint's firmware version (1, 2, or 3), which decides what a failed read looks like. */
@@ -324,6 +328,11 @@ public final class SimWorld {
     private void pinpointScaleErrorApply(double e) {
         pinpoint.scaleError(e);
     }
+
+    private boolean partner;
+    private double partnerXM;
+    private double partnerYM;
+    private double partnerHeadingRad;
 
     /** The blockers, created on first use (a scenario adds a ball or a partner robot). */
     FieldBlockers blockers() {
@@ -645,6 +654,24 @@ public final class SimWorld {
     /** A partner robot standing at (x, y, heading): it blocks the wall cones and the camera (not the chassis). */
     public void partnerRobot(double xM, double yM, double headingRad) {
         blockers().addRobot(xM, yM, headingRad);
+        partner = true;
+        partnerXM = xM;
+        partnerYM = yM;
+        partnerHeadingRad = headingRad;
+    }
+
+    /**
+     * The partner robot's pose (x, y m, heading rad, frame F) into {@code out}; false (and {@code out} untouched) when
+     * the run has no partner. A scenario's partner stands still today (SIM-3D-DESIGN 3.3, {@code Sim/Partner/Pose}).
+     */
+    public boolean partnerPose(double[] out) {
+        if (!partner) {
+            return false;
+        }
+        out[0] = partnerXM;
+        out[1] = partnerYM;
+        out[2] = partnerHeadingRad;
+        return true;
     }
 
     /** The commanded powers the plants hold now (-1 to 1). */

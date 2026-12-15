@@ -45,8 +45,35 @@ public final class LogTestFiles {
         return new String(readBytes(f), StandardCharsets.UTF_8);
     }
 
-    /** True when the run asked to rewrite this golden file ({@code -PupdateGolden=<name>}, TEST-PLAN.md 4.22). */
+    /**
+     * True when the run asked to rewrite this golden file ({@code -PupdateGolden=<name>}, TEST-PLAN.md 4.22). Refused
+     * (an {@link IllegalStateException}) while a local field or model override is set ({@link #localOverride}), so a
+     * committed golden is always made from the public, manual-value field (SIM-3D-DESIGN 10.6).
+     */
     public static boolean updateGolden(String name) {
-        return name.equals(System.getProperty("qb.updateGolden", ""));
+        if (!name.equals(System.getProperty("qb.updateGolden", ""))) {
+            return false;
+        }
+        String local = localOverride();
+        if (local != null) {
+            throw new IllegalStateException("-PupdateGolden=" + name + " refused: the local override " + local
+                    + " is set, and a committed golden must use the public field values only; rerun without it");
+        }
+        return true;
+    }
+
+    /** The local field or model overrides a committed artifact must not be made with (SIM-3D-DESIGN 10.6). */
+    public static final String[] LOCAL_OVERRIDE_PROPERTIES = {"qb.fieldCad", "qb.robotModel", "qb.hiveHalfSwingDeg",
+            "qb.ascopeCenterM"};
+
+    /** The first local override that is set ({@code -D<property>} or the {@code QB_FIELD_CAD} variable), or null. */
+    public static String localOverride() {
+        for (String p : LOCAL_OVERRIDE_PROPERTIES) {
+            if (!System.getProperty(p, "").trim().isEmpty()) {
+                return "-D" + p;
+            }
+        }
+        String env = System.getenv("QB_FIELD_CAD");
+        return env != null && !env.trim().isEmpty() ? "QB_FIELD_CAD" : null;
     }
 }

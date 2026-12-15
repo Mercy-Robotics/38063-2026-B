@@ -11,9 +11,13 @@ import org.firstinspires.ftc.teamcode.sim.ball.Hives;
  * rotation {@code Rz(+90 deg) Rx(phi)}, which is WPILib's {@code new Rotation3d(phi, 0, PI / 2)}; a HIVE model authored
  * in the P axes and loaded with no extra rotation then sits right.
  * <p>
- * The half swing is the sim's own ({@link Hives#HALF_SWING_RAD}, derived from data/field.json [MEASURE]) unless a local
- * field asset needs its own: {@code -Dqb.hiveHalfSwingDeg=<deg>} (local runs only; {@code Sim/Meta} then names the
- * field model as not {@code manual}).
+ * The Kinetic viewer contract (G47, {@link AScopeContract}) carries only the angle: {@link #angle} is phi, the
+ * right-hand rotation about the axis from the red HIVE's pivot toward the blue one's (+x_P), 0 level, negative with the
+ * audience-side CELL up.
+ * <p>
+ * The half swing is the sim's own ({@link Hives#HALF_SWING_RAD}: {@code hive.halfSwing} in data/field.json, 30 deg
+ * [MEASURE]) unless a local field asset needs its own: {@code -Dqb.hiveHalfSwingDeg=<deg>} (local runs only;
+ * {@code Sim/Meta} then names the field model as not {@code manual}).
  */
 public final class HiveView {
     /** System property for a local field asset's half swing (deg). */
@@ -55,6 +59,14 @@ public final class HiveView {
     /** The tilt about +x_P for tip state {@code s} (rad). */
     public double phi(double s) {
         return -s * halfSwingRad;
+    }
+
+    /**
+     * The HIVE angle of the viewer contract ({@code AScope/Field/Elements/hive*}, rad) for tip state {@code s}: phi.
+     * With the 30 deg half swing, AUD UP (s = +1) is -0.5236 and REAR UP (s = -1) is +0.5236.
+     */
+    public double angle(double s) {
+        return phi(s) + 0.0; // level is +0.0, not -0.0
     }
 
     /**

@@ -2,14 +2,14 @@
 
 `data/field.json` holds game-manual field values only (decision 2026-12-14): each value cites Competition Manual TU13, a
 Team Update, or an official FIRST field document (the Field Acceptance Checklist, FAC, or the Event Field Setup Guide,
-EFG). Where the manual gives no exact value, the key carries the flag `measure` and a default derived from manual numbers;
-its note starts with `[MEASURE` and states the derivation. Seven defaults have no manual basis at all and are stated
-planning placeholders: `field.wallTop` (12 in), the positions along the wall in `flower.redWallAxis` and
-`flower.audienceAxis` (tile seams), `hive.tagFaceTilt` (0 deg, tags facing straight down), `hive.legSize` (2 in),
-and two of the three shot keys added in M4: `hive.cellOpeningTilt` (60 deg) and `flower.topRingDepth` (0, a thin
-edge). The third, `hive.cellOpeningSide` (209 mm), is derived from the 9.6 width and peak with a stated assumption (a
-30 deg roof). Measure those first. This page says how to measure each of those keys on our own
-full field and how to enter the result.
+EFG). Where the manual gives no exact value, the key carries the flag `measure` and a default derived from manual
+numbers; its note starts with `[MEASURE` and states the derivation. Eight defaults have no manual basis at all and are
+stated planning placeholders: `field.wallTop` (12 in), the positions along the wall in `flower.redWallAxis` and
+`flower.audienceAxis` (tile seams), `hive.tagFaceTilt` (0 deg, tags facing straight down), `hive.legSize` (2 in), two of
+the three shot keys added in M4: `hive.cellOpeningTilt` (60 deg) and `flower.topRingDepth` (0, a thin edge), and the sim
+view's `hive.halfSwing` (30 deg, the stop of Kinetic's viewer contract). The third M4 shot key, `hive.cellOpeningSide`
+(209 mm), is derived from the 9.6 width and peak with a stated assumption (a 30 deg roof). Measure those first. This
+page says how to measure each of those keys on our own full field and how to enter the result.
 
 Never copy a number from the official field CAD or from anything measured in it. Those numbers stay out of this repo, and
 `tools/guards/check_public.py` fails on them wherever the local field inventory is present.
@@ -21,8 +21,8 @@ Until a key is measured, the code uses its default and reports it: `FieldConfig.
 
 - Frame F: the origin is the corner where the red alliance wall meets the audience wall, at the inside faces of the
   walls, on the tile top. +x runs toward the blue alliance wall, +y away from the audience, +z up.
-- Units: millimeters in `data/field.json` (1 in = 25.4 mm). Write each value to 0.1 mm. The two angles,
-  `hive.tagFaceTilt` and `hive.cellOpeningTilt`, are in degrees (to 0.1 deg).
+- Units: millimeters in `data/field.json` (1 in = 25.4 mm). Write each value to 0.1 mm. The three angles,
+  `hive.tagFaceTilt`, `hive.cellOpeningTilt`, and `hive.halfSwing`, are in degrees (to 0.1 deg).
 - Every RED value has a BLUE copy by the half turn about the field center, `(x, y) -> (S - x, S - y)` with
   S = `field.size`. The generator computes the blue FLOWERs, so measure the red ones. Then check one blue one against the
   half turn, and write down any difference over 0.5 in.
@@ -58,6 +58,7 @@ down the spread in the note.
 | `hive.tagFaceTilt` | 0 (degrees, not mm): the tag faces point straight down. A planning placeholder with no manual basis (9.6 and 9.9 put the tags on the CELL bottoms and give no angle). The tag solve uses tag centers only, so until this is measured it changes only the simulated camera's edge-on visibility | FieldLab FL-LOC-5. By hand: with the HIVE at rest in one tilt state, set a digital angle gauge flat on a tag plate of each CELL and read the plate's angle from horizontal; the face tilts that far from straight down, toward the raised CELL's side. Tip the HIVE and repeat. Enter the mean in degrees; if the two states or the two CELLs differ by more than 1 deg, write each reading in the note. |
 | `hive.cellOpeningSide` | 209.0: the 9.6 peak (14 in) less the roof's rise over half the 9.6 width (10 in), assuming the roof edges rise 30 deg (9.6 gives only the width and the peak). The robot's aperture check and the sim's CELL both use it, and the sim's moving-shot make rate is sensitive to it, so measure it first. The height of the opening's side edges (the pentagon's shoulders) above the lip | With the HIVE at rest and the CELL up, measure along the opening's plane from the lip (the bottom edge) to each upper corner of the side edges, at both sides. Use the mean. |
 | `hive.cellOpeningTilt` | 60 (degrees, not mm): the shot design's planning assumption (the outward normal 30 deg above horizontal), no manual basis (9.6 gives no plane angle) | With the HIVE at rest and the CELL up, hold the straightedge across the opening from the lip to the peak, in the plane of the opening. Measure its angle from horizontal with a level and a protractor (or the rise and run, angle = atan(rise / run)). Repeat with the CELL up after a TIP. |
+| `hive.halfSwing` | 30 (degrees, not mm): the stop of Kinetic's BIOBUZZ field preset and of the Kinetic viewer contract (G47, +/-0.5236 rad), a planning placeholder with no manual basis (9.6 and 10.5.1 give two stable states with dampers, no angle). Only the sim view reads it: a HIVE's drawn angle is the sim's tip state times this angle | FL-11. With the HIVE at rest at one stop, set a digital angle gauge on a flat, level-when-centered part of the HIVE (a CELL side plate) and read its angle from horizontal; tip the HIVE and read the other stop. Enter half the difference of the two readings in degrees; if the two stops differ from level by more than 1 deg, write both in the note. |
 | `tag.offsetAlong` | (63.5, 190.5): the 20 in CELL width (9.6) in four equal slots for the four tags (9.9) | Along the sticker (along x), from the sticker center to the centers of the inner and outer tags. FieldLab (M2) checks it. |
 | `zone.loadingRed` | (0, 279.4, 2451.1, 3035.3): x 0 to 11 in (FAC 3.4: 11 +/- 0.125 in from the inside of the wall to the far tape edge); y = the 23 in zone (9.3) centered on tile A5 (EFG 8.3) = 96.5 to 119.5 in | x max: red wall inside face to the far edge of the LOADING ZONE tape. y min and y max: from the audience wall's inside face to the near and far outer tape edges. x min stays 0 (the wall bounds the zone). |
 | `zone.gardenRed` | (0, 584.2, 0, 50.8): the manual's 23 x 2 in GARDEN in the corner tile (9.3; FAC 3.5 to 3.8) | x max: red wall inside face to the far end of the GARDEN tape. y max: audience wall inside face to the tape's outer edge. If the tape stops short of a wall, x min or y min is that gap. |

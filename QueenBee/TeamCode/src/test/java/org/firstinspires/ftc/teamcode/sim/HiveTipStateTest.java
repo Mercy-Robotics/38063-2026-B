@@ -85,7 +85,8 @@ public class HiveTipStateTest {
         SimWorld w = new SimWorld(new SimWorld.Options().seed(4L));
         w.forceTip(Hives.BLUE, S / 2);
         w.advanceToNs(3 * S);
-        assertEquals(-1.0, w.hives().tipStateAt(Hives.BLUE, w.nowNs()), 1e-9);
+        // the match start: red AUD UP (+1), blue REAR UP (-1); the forced TIP takes blue to AUD UP
+        assertEquals(1.0, w.hives().tipStateAt(Hives.BLUE, w.nowNs()), 1e-9);
         assertEquals(1.0, w.hives().tipStateAt(Hives.RED, w.nowNs()), 0.0);
     }
 }

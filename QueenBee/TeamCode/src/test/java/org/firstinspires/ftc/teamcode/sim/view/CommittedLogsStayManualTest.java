@@ -19,7 +19,8 @@ import java.util.stream.Stream;
 /**
  * {@code CommittedLogsStayManualTest} (SIM-3D-DESIGN 10.6): every WPILOG in the test resources (the logs this repo
  * commits) that has a {@code Sim/Meta} was recorded with the manual field model and no robot model, and none holds an
- * {@code AScope/Components} entry (robot-CAD joint poses stay local until R1).
+ * {@code AScope/Field/Robot/Components} entry (nor the older {@code AScope/Components}: robot-CAD joint poses stay local
+ * until R1).
  */
 public class CommittedLogsStayManualTest {
     @Test
@@ -32,6 +33,7 @@ public class CommittedLogsStayManualTest {
         for (File f : logs) {
             IndependentWpilog log = new IndependentWpilog(Files.readAllBytes(f.toPath()));
             assertNull(f.getName(), log.entry("AScope/Components"));
+            assertNull(f.getName(), log.entry(AScopeContract.COMPONENTS));
             IndependentWpilog.Entry meta = log.entry(SimRecorder.META);
             if (meta != null) {
                 for (byte[] p : meta.payloads) {

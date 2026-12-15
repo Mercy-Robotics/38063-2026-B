@@ -283,7 +283,8 @@ public final class PieceLayout {
     /**
      * The {@code j}-th rest spot in a CELL at tip state {@code s}: rows of {@link #CELL_ROW} along x across the CELL,
      * centered on the HIVE, resting on the CELL bottom (the up tag row's height, {@code hive.tagRowUp}) when that CELL
-     * is up, layers stacked by one NECTAR diameter; then turned with the HIVE from its up stop to {@code s}.
+     * is up, layers stacked by one NECTAR diameter; then turned with the HIVE from its up stop to {@code s}. The blue
+     * HIVE's spots are the half-turn image of the red one's (a row fills from the other end), as the field is.
      */
     void cellPoint(int hive, boolean audience, int j, double r, double s, double[] out) {
         double[] pivot = tmpPivot;
@@ -291,7 +292,7 @@ public final class PieceLayout {
         double d = FieldConfig.PIECE_NECTAR_DIAMETER_M;
         int row = j / CELL_ROW;
         int col = j % CELL_ROW;
-        double x = pivot[0] + (col - 0.5 * (CELL_ROW - 1)) * d;
+        double x = pivot[0] + (hive == Hives.BLUE ? -1.0 : 1.0) * (col - 0.5 * (CELL_ROW - 1)) * d;
         double y = pivot[1] + (audience ? -1.0 : 1.0) * FieldConfig.HIVE_TAG_ROW_UP_OUT_M;
         double z = FieldConfig.HIVE_TAG_ROW_UP_Z_M + r + row * d;
         hiveView.ride(hive, audience ? 1.0 : -1.0, s, x, y, z, out, 0);

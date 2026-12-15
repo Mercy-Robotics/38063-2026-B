@@ -1107,9 +1107,11 @@ with 1 seed, and the fault matrix with 1 seed each: about 100 matches [est], abo
   Kinetic's own WPILOG export opening in AdvantageScope "is not checked yet" (`INTEGRATION.md` 3(h)), so the same
   card opens one Kinetic export there too and records the answer for Kinetic.
 - **Opening it in AdvantageScope:** AdvantageScope draws poses only from typed struct entries in meters and radians
-  (`SIMULATORS.md` 3, "Data formats"; Kinetic takeaway 32 in its section 12). So the sim WPILOG also writes
-  `AScope/Robot` and `AScope/Truth` as `struct:Pose2d` and the shot arcs as `struct:Pose3d[]`, with their schemas.
-  Robot logs do not carry them (log size); `LogTools ascope` adds them to a copy on the laptop.
+  (`SIMULATORS.md` 3, "Data formats"; Kinetic takeaway 32 in its section 12). So the sim WPILOG also writes the
+  viewer contract agreed with Kinetic (G47, `docs/SIM-VIEW.md` 4): `AScope/Field/Robot` and `AScope/Field/Truth` as
+  `struct:Pose2d` and the shot arcs as `struct:Translation3d[]` under `AScope/Field/Shots/`, with their schemas.
+  Robot logs do not carry them yet (the hub writer is planned in `docs/SIM-VIEW.md` 6); `ascopeConvert` adds them to
+  a copy on the laptop.
 - **Run summary line** (`SIMULATORS.md` 11.1 item 7), first line of `score.md` and a header entry in the WPILOG: code
   version, sim version, config hash, Kinetic pin, seed, field model version (manual defaults, the [MEASURE] variant, or the FL-04
   as-built variant), timing mode (6.2), score breakdown, and a (wall s, match s) pair every 10 s. `SimRegressionTest` and
@@ -1297,10 +1299,10 @@ Tags follow `KINETIC-PLAN.md` 0.1.
 | Release marks | `Kinetic.mark("Shot n POLLEN")` | At each release |
 
 The same entries are in the input log, so the sim's WPILOG and the robot's log carry every arc. AdvantageScope draws a
-3D trajectory only from a `struct:Pose3d[]` entry in meters and radians with its schema in the log
-(`SIMULATORS.md` 3, "Data formats"), not from Kinetic's inch array, so the sim WPILOG adds `AScope/Shot/Arc3d` in that
-form and `LogTools ascope` adds it to a copy of a robot log (6.9). Kinetic's 3D page draws the inch array
-`[x, y, z, ...]` once its game-piece type lands (`ROADMAP.md` 4 item 16, W23 r3-types, 1.9.0).
+3D trajectory only from a `struct:Pose3d[]` entry in meters and radians with its schema in the log (`SIMULATORS.md` 3,
+"Data formats"), not from Kinetic's inch array, so the sim WPILOG adds `AScope/Field/Shots/Predicted`
+(`struct:Translation3d[]`, the G47 contract) in that form (6.9). Kinetic's 3D page draws the inch array `[x, y, z, ...]`
+once its game-piece type lands (`ROADMAP.md` 4 item 16, W23 r3-types, 1.9.0).
 
 ### 7.3 Robot 3D model and POIs
 

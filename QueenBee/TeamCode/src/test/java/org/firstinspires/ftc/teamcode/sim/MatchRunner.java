@@ -83,6 +83,11 @@ public final class MatchRunner {
         parts.match.kind = kind;
     }
 
+    /** The OpMode kind the loops read. */
+    public MatchInputs.Kind kind() {
+        return parts.match.kind;
+    }
+
     /** One robot loop. */
     public void loop() {
         applyEstMode(world.options.estMode);
