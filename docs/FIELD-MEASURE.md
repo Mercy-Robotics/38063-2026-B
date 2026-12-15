@@ -3,9 +3,12 @@
 `data/field.json` holds game-manual field values only (decision 2026-12-14): each value cites Competition Manual TU13, a
 Team Update, or an official FIRST field document (the Field Acceptance Checklist, FAC, or the Event Field Setup Guide,
 EFG). Where the manual gives no exact value, the key carries the flag `measure` and a default derived from manual numbers;
-its note starts with `[MEASURE` and states the derivation. Three defaults have no manual basis at all and are stated
-planning placeholders: `field.wallTop` (12 in), and the positions along the wall in `flower.redWallAxis` and
-`flower.audienceAxis` (tile seams). Measure those first. This page says how to measure each of those keys on our own
+its note starts with `[MEASURE` and states the derivation. Seven defaults have no manual basis at all and are stated
+planning placeholders: `field.wallTop` (12 in), the positions along the wall in `flower.redWallAxis` and
+`flower.audienceAxis` (tile seams), `hive.tagFaceTilt` (0 deg, tags facing straight down), `hive.legSize` (2 in),
+and two of the three shot keys added in M4: `hive.cellOpeningTilt` (60 deg) and `flower.topRingDepth` (0, a thin
+edge). The third, `hive.cellOpeningSide` (209 mm), is derived from the 9.6 width and peak with a stated assumption (a
+30 deg roof). Measure those first. This page says how to measure each of those keys on our own
 full field and how to enter the result.
 
 Never copy a number from the official field CAD or from anything measured in it. Those numbers stay out of this repo, and
@@ -18,7 +21,8 @@ Until a key is measured, the code uses its default and reports it: `FieldConfig.
 
 - Frame F: the origin is the corner where the red alliance wall meets the audience wall, at the inside faces of the
   walls, on the tile top. +x runs toward the blue alliance wall, +y away from the audience, +z up.
-- Units: millimeters in `data/field.json` (1 in = 25.4 mm). Write each value to 0.1 mm.
+- Units: millimeters in `data/field.json` (1 in = 25.4 mm). Write each value to 0.1 mm. The two angles,
+  `hive.tagFaceTilt` and `hive.cellOpeningTilt`, are in degrees (to 0.1 deg).
 - Every RED value has a BLUE copy by the half turn about the field center, `(x, y) -> (S - x, S - y)` with
   S = `field.size`. The generator computes the blue FLOWERs, so measure the red ones. Then check one blue one against the
   half turn, and write down any difference over 0.5 in.
@@ -43,12 +47,17 @@ down the spread in the note.
 | `flower.bracketAlongWall` | 203.2: the 4 in opening (9.7) plus 2 in on each side (twice the 1 in drawing tolerance, 9.1). Long on purpose: a longer skip only drops some wall readings, a shorter one lets bracket hits through | Along the wall, at the wall-sensor lens heights, the length of everything the FLOWER puts between the wall and the field (the wall bracket and the FLOWER body), end to end. |
 | `flower.basePlateTop` | 10.16: the manual's lower ring, about 0.4 in tall (9.7) | With the calipers' depth rod, from the tile top to the top of the lower ring (base plate), at three places around the ring. |
 | `flower.ringUnderside` | 90.17: the 3.55 in Retrieval Opening (9.7) from the tile, the lower of the two readings (the other starts it at the 0.4 in lower ring top, 3.95 in), so the shovel plans with the smaller headroom | From the tile top to the underside of the middle ring, inside the Retrieval Opening, at three places. |
+| `flower.topRingDepth` | 0: a thin edge. A planning placeholder with no manual basis (9.7 gives the top opening's size and height, not the ring's depth). 0 is the widest lob window (an upper bound), so the seated NECTAR lob stays refused (`UNCALIBRATED`, `RING_DEPTH`) until this is measured | With the calipers' depth rod, from the top face of the top ring down its inner wall to where the wall ends (or flares out), at four places around the ring. Also note the inner diameter at the top and at that depth; if the wall is not vertical, write both in the note. |
 | `hive.redCenterX` | 1514.729: S/2 - 49.46/4 in (the frame is 49.46 in wide in the center of the field, 9.6; each HIVE centered in its half) | Square up from the floor at both side faces of the red HIVE's CELLs (along x). Measure from the red wall's inside face to each mark; the center is the mean. |
 | `hive.blueCenterX` | 2142.871: S/2 + 49.46/4 in | As `hive.redCenterX`, for the blue HIVE (still measured from the red wall). |
+| `hive.legSize` | 50.8: 2 in, a planning placeholder with no manual basis (9.6 gives only the frame's outside size, 49.46 x 38.95 in). Used only by the simulated field (the HIVE legs that block wall sensors and the camera) | With the calipers or a tape, measure the side of each of the four frame legs at tile height; enter the mean. If a leg is not square, write both sides in the note. |
 | `hive.aimOut` | 391.16: 15.4 in = 18.8/2 + 12/2 (the CELLs about 18.8 in apart and 12 in deep, 9.6; reads 18.8 as the gap; the other reading, center to center, gives 18.8/2 = 9.4 in) | With the HIVE at rest, hang the plumb bob from the center of the up CELL's opening. Measure from the audience wall to the plumb point (y_a). Then aimOut = S/2 - y_a for the audience-side CELL (y_a - S/2 for the rear-side CELL). Do both tilt states. |
 | `hive.aimZ` | 1536.7: 60.5 in = the 53.5 in lip (FAC 1.13) plus half the 14 in opening (9.6), taking the opening as vertical (the manual gives no tilt; a tilted opening puts the center lower) | From the tile top to the center of the up CELL's opening: the midpoint of the lip and the top edge of the opening. Do both tilt states. |
 | `hive.tagRowUp` | (391.16, 1237.615): out = `hive.aimOut`; z = 48.725 in, midway between the 43.95 in pivot (9.6) and the 53.5 in lip (FAC 1.13) | FieldLab (M2) measures the tag poses. By tape: the up CELL's tag sticker center, its height above the tile, and its plumb distance from the center line (y = S/2). |
 | `hive.tagRowDown` | (391.16, 946.785): out = `hive.aimOut`; z = 37.275 in, midway between the 30.6 in lowest point (TU01) and the pivot | As `hive.tagRowUp`, for the down CELL. |
+| `hive.tagFaceTilt` | 0 (degrees, not mm): the tag faces point straight down. A planning placeholder with no manual basis (9.6 and 9.9 put the tags on the CELL bottoms and give no angle). The tag solve uses tag centers only, so until this is measured it changes only the simulated camera's edge-on visibility | FieldLab FL-LOC-5. By hand: with the HIVE at rest in one tilt state, set a digital angle gauge flat on a tag plate of each CELL and read the plate's angle from horizontal; the face tilts that far from straight down, toward the raised CELL's side. Tip the HIVE and repeat. Enter the mean in degrees; if the two states or the two CELLs differ by more than 1 deg, write each reading in the note. |
+| `hive.cellOpeningSide` | 209.0: the 9.6 peak (14 in) less the roof's rise over half the 9.6 width (10 in), assuming the roof edges rise 30 deg (9.6 gives only the width and the peak). The robot's aperture check and the sim's CELL both use it, and the sim's moving-shot make rate is sensitive to it, so measure it first. The height of the opening's side edges (the pentagon's shoulders) above the lip | With the HIVE at rest and the CELL up, measure along the opening's plane from the lip (the bottom edge) to each upper corner of the side edges, at both sides. Use the mean. |
+| `hive.cellOpeningTilt` | 60 (degrees, not mm): the shot design's planning assumption (the outward normal 30 deg above horizontal), no manual basis (9.6 gives no plane angle) | With the HIVE at rest and the CELL up, hold the straightedge across the opening from the lip to the peak, in the plane of the opening. Measure its angle from horizontal with a level and a protractor (or the rise and run, angle = atan(rise / run)). Repeat with the CELL up after a TIP. |
 | `tag.offsetAlong` | (63.5, 190.5): the 20 in CELL width (9.6) in four equal slots for the four tags (9.9) | Along the sticker (along x), from the sticker center to the centers of the inner and outer tags. FieldLab (M2) checks it. |
 | `zone.loadingRed` | (0, 279.4, 2451.1, 3035.3): x 0 to 11 in (FAC 3.4: 11 +/- 0.125 in from the inside of the wall to the far tape edge); y = the 23 in zone (9.3) centered on tile A5 (EFG 8.3) = 96.5 to 119.5 in | x max: red wall inside face to the far edge of the LOADING ZONE tape. y min and y max: from the audience wall's inside face to the near and far outer tape edges. x min stays 0 (the wall bounds the zone). |
 | `zone.gardenRed` | (0, 584.2, 0, 50.8): the manual's 23 x 2 in GARDEN in the corner tile (9.3; FAC 3.5 to 3.8) | x max: red wall inside face to the far end of the GARDEN tape. y max: audience wall inside face to the tape's outer edge. If the tape stops short of a wall, x min or y min is that gap. |
@@ -58,7 +67,9 @@ Some defaults depend on other keys. `hive.redCenterX` and `hive.blueCenterX` use
 on them, recompute those defaults with the measured value and say so in their notes.
 
 These keys are manual values, not [MEASURE] items: `flower.topOpening` (9.7), `flower.topRingTop` (9.7, FAC 1.7),
-`hive.pivotZ` (9.6), `hive.lowestCellZ` (TU01), and `tag.idFirst` (9.9). Check them on our field, and change one only if it
+`flower.backstopHeight` (9.7, 1.25 in), `hive.pivotZ` (9.6), `hive.lowestCellZ` (TU01), `hive.cellLipZ` (FAC 1.13,
+53.5 in), `hive.cellOpeningWidth` (9.6, 20 in), `hive.cellOpeningPeak` (9.6, 14 in), `hive.cellDepth` (9.6, 12 in),
+and `tag.idFirst` (9.9). Check them on our field, and change one only if it
 is outside the manual's tolerance. If you do, cite the measurement as below. The ball diameters (`piece.*`) are measured
 into `data/measured.json`, not here.
 
