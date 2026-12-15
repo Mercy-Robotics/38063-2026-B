@@ -1,0 +1,16 @@
+pose,hive,hiveState,dxMm,dyMm,headingDeg
+1,red,audUp,-600,-1500,70
+2,red,audUp,0,-1500,90
+3,red,audUp,600,-1500,110
+4,red,audUp,-600,-2000,70
+5,red,audUp,0,-2000,90
+6,red,audUp,600,-2000,110
+7,red,audUp,-600,1500,250
+8,red,audUp,0,1500,270
+9,red,audUp,600,1500,290
+1,red,rearUp,-600,1500,250
+2,red,rearUp,0,1500,270
+3,red,rearUp,600,1500,290
+4,red,rearUp,-600,2000,250
+5,red,rearUp,0,2000,270
+6,red,rearUp,600,2000,290

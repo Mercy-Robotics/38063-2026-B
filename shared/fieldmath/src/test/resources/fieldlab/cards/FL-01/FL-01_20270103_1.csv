@@ -1,0 +1,24 @@
+# card=FL-01
+# method=FL-01/1
+# fieldlab=0000000
+# sdk=12.0
+# hub=1.8.2
+# run=1
+# start=2027-01-03T10:00:00
+# mode=blocks
+section,kind,i,ns,note
+cost,bulkCH,0,2000000,
+cost,bulkCH,1,2000000,
+cost,bulkCH,2,2000000,
+cost,bulkCH,3,4000000,
+cost,writeServo,0,500000,
+cost,writeServo,1,500000,
+rev2mGap,back2back,0,3000000,
+rev2mGap,gap50,0,1000000,
+ehTimeout,bulk,0,250000000,
+ehTimeout,setPower,0,250000000,
+ehTimeout,reconnect,0,1500000000,
+ehTimeout,sideThreadStallsCH,0,0,false
+i2cFail,pinpoint,0,50000000,exception
+flag,overCurrentBitInBulk,0,0,true
+flag,rev2mNote,0,0,synthetic note

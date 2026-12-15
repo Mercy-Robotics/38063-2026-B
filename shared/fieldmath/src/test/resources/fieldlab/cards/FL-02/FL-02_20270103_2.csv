@@ -1,0 +1,18 @@
+# card=FL-02
+# method=FL-02/1
+# fieldlab=0000000
+# sdk=12.0
+# hub=1.8.2
+# run=2
+# start=2027-01-03T11:30:00
+# mode=blocks
+# mainCgroup=/top-app
+# workerCgroup=/background
+# mainPriority=-10
+# workerPriority=0
+mix,variant,loop,tNs,periodNs,gcCountDelta,gcBlockMsDelta,workerNs,pathNs
+BUSY,competition,0,0,12000000,0,0,3000000,0
+BUSY,competition,1,12000000,12000000,1,4,0,7000000
+BUSY,competition,2,24000000,45000000,0,0,0,0
+FIRST2S,warm,0,0,15000000,0,0,0,0
+FIRST2S,cold,0,0,30000000,0,0,0,0

@@ -1,0 +1,24 @@
+# card=FL-16
+# method=FL-16/1
+# fieldlab=0000000
+# sdk=12.0
+# hub=1.8.2
+# run=1
+# start=2027-01-03T16:00:00
+# mode=read
+step,trial,key,value
+1,0,firmware,3
+1,0,crcOn,true
+2,0,resetMs,100
+2,1,resetMs,120
+2,0,recalibrateMs,300
+3,0,headingAfterRecalibrate,kept
+3,1,headingAfterRecalibrate,kept
+3,2,headingAfterRecalibrate,zeroed
+4,0,writeDuringCalibrating,dropped
+5,0,afterPowerCycle,settingsLost
+6,0,turnDuringZeroDegPerDeg,0.02
+6,1,turnDuringZeroDegPerDeg,0.04
+7,0,unplugWithCrc,badReadFault
+8,0,s30,0.1
+8,0,s150,0.5
