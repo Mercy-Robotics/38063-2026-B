@@ -656,23 +656,44 @@ describes the code.
   taken spots and, in the AUTONOMOUS mode only, holds a stall already partly in the zone. `RuleAvoider` treats UNKNOWN
   tracks as opponents with `Avoid.UNKNOWN_PAD_M` more keep-out (section 8's table); `RobotTracks` keeps a lost camera
   track for `World.ROBOT_HOLD_S` and drops one predicted into a wall; `WallEvidence` turns short wall-laser readings
-  into 0.5 s UNKNOWN tracks. In AUTO, lane A added `THREE_TIP_GARDEN_FIRST` and `THREE_TIP_PARTNER_FIRST` (second and
-  third in the INIT menu), the AW script stand, `SpillFallZone` (not yet used by the planner or the drive step), and
-  the director's mid-tip reflex fix. `Autonomy.ENABLED` stays off; the avoider still runs only in the AUTONOMOUS mode.
+  into 0.5 s tracks (off by default, see the review fixes below). In AUTO, lane A added `THREE_TIP_GARDEN_FIRST` and
+  `THREE_TIP_PARTNER_FIRST` (second and third in the INIT menu), the AW script stand, `SpillFallZone`, and the
+  director's mid-tip reflex fix. `Autonomy.ENABLED` stays off. **Where the avoider runs:** in TeleOp only in the
+  AUTONOMOUS mode; in AUTO always (`AutoDriveStep`, since round 1), so the round-2 avoider and world changes (UNKNOWN
+  tracks as padded opponents, the track keep-alive) change the competition AUTO on the robot loop too. The task-level
+  AUTO sim (`AutoMatchSim`) has no world model and no robot tracks, so "Mode 1 is unchanged" there says nothing about
+  them; `AutoWallEvidenceLoopTest` runs the AUTO on the robot loop with the production world model.
 - **What it bought (sim):** the production TeleOp stack alone makes 10.0 balls and 45.2 points a match (3.0 and 27.5
-  before) and parks every seed; among agents it starts 18 contacts and takes 1 pin in 6 matches (56 and 19 before) at
-  34.8 points, but parks 1 of 6. In AUTO with the G409 keep-out honored and the 2.5 s pull, both re-orders keep 3 TIPs
-  (76 points) on every oracle seed while the record shape and Mode 1 drop to 72; honoring the keep-out costs about
-  3.9 s per 3-TIP AUTO, and at 3.1 s no route keeps 3 TIPs.
+  before) and parks every seed; among agents it starts 21 contacts and takes 1 pin in 6 matches (56 and 19 before) at
+  41.3 points, but parks 0 of 6 (after the review fixes below). In the task-level AUTO sim with its G409 waits on and
+  the 2.5 s pull, both re-orders keep 3 TIPs (76 points) on every oracle seed while the record shape and Mode 1 drop
+  to 72; the waits cost about 3.9 s per 3-TIP AUTO, and at 3.1 s no route keeps 3 TIPs. Those waits are the sim's, timed from the landing; the
+  robot's own hold (`AutoDriveStep`, review fixes) starts at the tip the world sees and is not in that sim. G409 is a
+  verbal warning (a yellow card if strategic), not points, so the points columns need no penalty taken off.
 - **Integration decisions:** the AutonomySim harness sets the sim plant's laser gain for both the autonomy and the
   baseline (the tuning default reads 0.3 of the true range in the sim; the robot value stays [MEASURE]), and no longer
   overrides the shovel map. `AutonomousTeleOpSimTest`'s "autonomy scores at least as much as the drive team" check is
   ignored with its reason (the sim driver collects since the plant fixes; the oracle-world autonomy does not yet); its
   HIVE-contact check stays live.
-- **Open after round 2** (`AUTONOMY-BENCHMARK.md` 5): the autonomy's collecting on the oracle world; a static left
-  changed between TeleOp sim tests (results differ between a class run alone and the full suite; run alone, the drive
-  team's SCORE_SPOT assist touches a HIVE leg once in 20 seeds); parking among agents; 8 TeleOp sim tests ignored on
-  the sim driver's hands model; the AUTO planner and drive step do not plan or hold the G409 waits yet.
+- **Review fixes (round 2):**
+  - Wall-beam robot evidence is **off by default** (`World.WALL_ROBOT_RANGE_M` = 0, [MEASURE]) until the wall sensors'
+    calibration is measured (FL-LOC-6 gain and offset, FL-08 laser scale): with the shipped gain against a laser at the
+    sim's scale every beam reads short. When on, each face must first pass a static-wall check (its reading agrees with
+    the ray-cast wall at 0.5 to 0.9 m on 2 samples in a row), and in AUTO a beam track gets the half prior (G402: the
+    partner on our half, an opponent on theirs), as the webcam's tracks do. The INIT health report shows a PLACEHOLDER
+    line while the laser gain, the S1 pass lengths, or the shovel servo map hold their shipped placeholders.
+  - `AutoDriveStep` holds still for the G409 fall keep-out: for `SpillFallZone.FALL_S` after the world sees our HIVE
+    tip, a leg whose footprint is in the tipping CELL's keep-out, or would enter it within 0.4 s, holds with BRAKE.
+  - The test-isolation leak was `QbTuning.Loc.EST_MODE`: a localization run in APPLY left it set, and every later sim
+    run in the JVM ran APPLY. A `MatchRunner` that names no mode now sets the shipping default (SHADOW).
+  - The drive team's SCORE_SPOT leg contact (seed 5117, shipping SHADOW mode): `Detour`'s inside-start shortcut checked
+    the straight line with the footprint's half side while `DriveToPose` turned, so a corner clipped a leg; it now
+    checks the half diagonal.
+  - A blocked PARK in the AUTONOMOUS mode marks its own task's spot (`targetId`), not the rule planner's current one.
+- **Open after round 2** (`AUTONOMY-BENCHMARK.md` 5): the autonomy's collecting on the oracle world; parking among
+  agents; three default-TeleOp forced-park bugs (a late park rolls at 0:00, a lift that stops 8 mm above down holds
+  the park in TAKEOVER, a partner on the spot is driven into); the other TeleOp sim tests ignored on the sim driver's
+  hands model; the AUTO planner does not plan the G409 waits yet (the drive step only holds).
 
 ## 19. Optional rear Limelight 3A (co-processor option)
 

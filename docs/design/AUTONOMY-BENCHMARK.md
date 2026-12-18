@@ -9,8 +9,8 @@ world-record match is used by its route and score only (`AUTONOMY.md` 12.1).
 **How to run it:** `gradlew :TeamCode:testDebugUnitTest --tests '*AutonomyBenchmarkTest'` (about 3 minutes). The test
 prints the tables below and writes them to `QueenBee/TeamCode/build/reports/autonomy-benchmark.txt`. The route-order
 rows of section 1.1 come from `--tests '*RouteOrderBenchmarkTest'` (`build/reports/auto-route-orders.txt`). The tables
-below come from those two tests run alone; inside the full suite the TeleOp rows come out a little different (section
-5, test isolation). The loop budgets
+below come from those two tests run alone; since the review fix of the `EST_MODE` leak (section 5) a run inside the
+full suite gives the same TeleOp results. The loop budgets
 come from the budget tests named in section 3 (part of the full unit suite; strict wall-clock checks in
 `gradlew :TeamCode:timingBudgets`).
 
@@ -37,7 +37,8 @@ same start and seeds. Points are alliance AUTO points (both robots' LEAVE and PA
   time, its leg times (with 5 % noise), its pick chances, and its tip ramp. The model-mismatch table below makes the
   truth differ.
 - **The partner follows its preset exactly**, and no robot track enters the task-level sim (the AUTO drive step's
-  avoider is checked on the robot loop instead: `AutoRobotLoopTest`, a partner track parked in the planned lane).
+  avoider is checked on the robot loop instead: `AutoRobotLoopTest`, a partner track parked in the planned lane, and
+  `AutoWallEvidenceLoopTest`, the production world model with the wall lasers on and a partner beside the route).
 
 | Pull (s) | Hit rate | Points, script | Points, Mode 1 | 3 TIPs, script | 3 TIPs, Mode 1 | Mean park (s), script / Mode 1 | Latest park, Mode 1 (s) | Volley to volley (s), script / Mode 1 |
 |---|---|---|---|---|---|---|---|---|
@@ -53,7 +54,8 @@ same start and seeds. Points are alliance AUTO points (both robots' LEAVE and PA
   robot's 2.2 s post-TIP dead time.
 - At 0.95 the planner is worth 9 to 10 points over the script, because it re-plans after a miss (the script keeps its
   fixed order and its fixed volley sizes). At 0.85 neither reaches a third TIP, and they score within a point.
-- Round 2: Mode 1 is unchanged. The script moved by up to 1 point and its volley-to-volley time by about 1 s with
+- Round 2: Mode 1 is unchanged in this task-level sim, which has no world model and no robot tracks; the round-2
+  avoider and world changes reach the competition AUTO only on the robot loop (section 2, item 6). The script moved by up to 1 point and its volley-to-volley time by about 1 s with
   lane A's mid-tip reflex fix (`AUTO-ROUTES.md` 5: a SHOOT retargeted during a TIP now goes to the CELL that is up
   once the TIP completes). This table keeps the keep-out off; section 1.1 has it on.
 - Mode 1's volley-to-volley time (4.2 to 6.0 s) is at or under the record robot's (about 6.2 s per 4-ball cycle,
@@ -86,7 +88,11 @@ from the tip start, StarterBot placeholders [VERIFY]) modeled in the task-level 
 the route study recommends (GARDEN, rear FLOWER, partner row, red-wall FLOWER); **PR > FR > FW > G** is the user's
 order (partner row first, GARDEN last). Same sim, start, partner, and seeds as above (`RouteOrderBenchmarkTest`, 20
 seeds, alliance AUTO points). With the keep-out on, a move into the keep-out during the window waits where the robot
-stands; the referee counts a G409 for a move inside it either way.
+stands; the referee counts a G409 for a move inside it either way. **The keep-out-on rows are the task-level sim's
+waits** (timed from the tipping ball's landing); the robot's own hold (`AutoDriveStep`, a review fix) starts at the tip
+the world sees, a tag latency later, and is not modeled here. G409 is a verbal warning (a yellow card if strategic),
+not a points foul, so no row has points to take off; driving through every fall window, as the off rows do, is what
+could draw the card.
 
 **FLOWER pull 2.5 s:**
 
@@ -150,19 +156,20 @@ every stack twice on one seed among the agents and compares points, balls, TIPs,
 (The first table in this file came from a wall-clock worker and could not be reproduced.)
 
 **Round 2, merged** (`autonomy/r2`: lane plants' intake fixes, the TeleOp lane's blocked-task exit, alternate park
-spot, UNKNOWN tracks as opponents, track keep-alive, and wall-sensor robot evidence, and the harness's sim laser gain),
-same seeds:
+spot, UNKNOWN tracks as opponents, track keep-alive, and wall-sensor robot evidence, and the harness's sim laser gain;
+regenerated after the review fixes: the wall-beam static check, the `Detour` corner fix, and the shipping estimator
+mode), same seeds:
 
 | Arena / stack | Points | Balls we scored | TIPs | Volleys | Parked | HIVE contacts (ours) | Robot contacts started by us | Pins on us | All contacts | G417 / G420 / G421 | Steps 7+10 p95 (laptop) | Planner fallbacks |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| NONE / RULES_TRUTH | 30.0 | 4.0 | 1.0 | 1.0 | 6 of 6 | 0 | 0 | 0 | 0 | 27 / 0 / 0 | 25.7 us | 0 |
-| NONE / PLANNER_TRUTH | 19.7 | 1.7 | 0.3 | 0.8 | 6 of 6 | 0 | 0 | 0 | 0 | 20 / 0 / 0 | 27.6 us | 6 |
-| NONE / PLANNER_WEBCAM | 21.2 | 2.3 | 0.3 | 1.5 | 6 of 6 | 0 | 0 | 0 | 0 | 14 / 0 / 0 | 31.2 us | 6 |
-| **NONE / RULES_WEBCAM** | **45.2** | **10.0** | 1.5 | 5.0 | 6 of 6 | 0 | 0 | 0 | 0 | 41 / 0 / 0 | 24.6 us | 0 |
-| AGENTS / RULES_TRUTH | 20.5 | 0.0 | 0.8 | 0.0 | 0 of 6 | 0 | 1 | 0 | 45 | 0 / 0 / 1 | 39.0 us | 0 |
-| AGENTS / PLANNER_TRUTH | 36.2 | 1.5 | 1.3 | 0.7 | 1 of 6 | 0 | 0 | 0 | 70 | 0 / 0 / 0 | 30.9 us | 6 |
-| AGENTS / PLANNER_WEBCAM | 31.5 | 0.8 | 1.3 | 0.3 | 2 of 6 | 3 | 11 | 4 | 204 | 5 / 1 / 8 | 55.1 us | 6 |
-| **AGENTS / RULES_WEBCAM** | 34.8 | 3.0 | 1.5 | 1.5 | 1 of 6 | 1 | **18** | **1** | 99 | 1 / 2 / 3 | 39.9 us | 0 |
+| NONE / RULES_TRUTH | 30.0 | 4.0 | 1.0 | 1.0 | 6 of 6 | 0 | 0 | 0 | 0 | 27 / 0 / 0 | 19.4 us | 0 |
+| NONE / PLANNER_TRUTH | 19.7 | 1.7 | 0.3 | 0.8 | 6 of 6 | 0 | 0 | 0 | 0 | 20 / 0 / 0 | 17.5 us | 6 |
+| NONE / PLANNER_WEBCAM | 21.2 | 2.3 | 0.3 | 1.5 | 6 of 6 | 0 | 0 | 0 | 0 | 14 / 0 / 0 | 19.1 us | 6 |
+| **NONE / RULES_WEBCAM** | **45.2** | **10.0** | 1.5 | 5.0 | 6 of 6 | 0 | 0 | 0 | 0 | 41 / 0 / 0 | 15.4 us | 0 |
+| AGENTS / RULES_TRUTH | 20.5 | 0.0 | 0.8 | 0.0 | 0 of 6 | 0 | 1 | 0 | 45 | 0 / 0 / 1 | 21.8 us | 0 |
+| AGENTS / PLANNER_TRUTH | 36.2 | 1.5 | 1.3 | 0.7 | 1 of 6 | 0 | 0 | 0 | 70 | 0 / 0 / 0 | 17.1 us | 6 |
+| AGENTS / PLANNER_WEBCAM | 30.0 | 1.3 | 1.0 | 0.8 | 4 of 6 | 0 | 15 | 3 | 256 | 0 / 0 / 4 | 18.9 us | 6 |
+| **AGENTS / RULES_WEBCAM** | 41.3 | 3.5 | 1.8 | 2.0 | 0 of 6 | 0 | **21** | **1** | 117 | 1 / 3 / 3 | 23.2 us | 0 |
 
 Per-match means, except the contact and foul columns (totals over the 6 seeds). Points are the alliance's TeleOp
 points from the sim referee (in AGENTS they include the partner agent's TIPs). Contacts are judged on the true HIVE
@@ -193,14 +200,14 @@ and 19 pins to 13 and 1, at 26.0 points and 1 of 6 parks; its report is `AUTONOM
    production row alone makes 10.0 balls and 45.2 points a match (was 3.0 and 27.5), parks every seed, and touches
    nothing. The oracle-world rows still make about 4 balls: `TruthWorld` stacks, not the intake, limit them now.
 2. **The autonomy alone no longer beats the sim driver.** The lane C acceptance check (`AutonomousTeleOpSimTest`, 20
-   seeds, oracle world) has the autonomy at 29.4 points a match against the drive team's 30.6: the drive team's
+   seeds, oracle world) has the autonomy at 29.4 points a match against the drive team's 30.3: the drive team's
    baseline collects since the plant fixes, and the oracle-world autonomy still makes about 4 balls. The check is
    split out and ignored with that reason (section 5); the HIVE-contact check beside it stays live.
-3. **Among agents, contacts and pins stay down and points come back.** The production row among agents starts 18
-   contacts (56 before round 2) and takes 1 pin (19), at 34.8 points (41.0 before, 26.0 with the TeleOp lane alone)
-   and 3.0 balls. Parking among agents is still the weak point (1 of 6): the blocked-task exit drops a PARK that a
-   robot blocks, and the alternate spot is often taken or late. It still touches the HIVE once in 6 matches (seed
-   5104, with the autonomy driving) and draws G417 / G420 / G421 = 1 / 2 / 3.
+3. **Among agents, contacts and pins stay down and points come back.** The production row among agents starts 21
+   contacts (56 before round 2) and takes 1 pin (19), at 41.3 points (41.0 before, 26.0 with the TeleOp lane alone)
+   and 3.5 balls. Parking among agents is still the weak point (0 of 6 after the review fixes, 1 of 6 before them):
+   the blocked-task exit drops a PARK that a robot blocks, and the alternate spot is often taken or late. It no
+   longer touches the HIVE (1 in 6 before the `Detour` corner fix) and draws G417 / G420 / G421 = 1 / 3 / 3.
 4. **Alone, every stack is safe:** no HIVE contact and no robot contact on any seed, and every seed parks. The NONE
    rows' G417 calls are the sim referee's leg positions, which sit away from the true frame corners (lane D's open
    item); the true-frame judge sees no HIVE contact. More scoring means more trips past the legs, so the referee's
@@ -209,9 +216,11 @@ and 19 pins to 13 and 1, at 26.0 points and 1 of 6 parks; its report is `AUTONOM
    never fires from, one fallback to the rule planner in every match (`PLANNER_STALE_S`). The production TeleOp wiring
    stays on lane C's rule planner; lane A's planner stays wired for AUTO.
 6. **The shipped stack is still not safe enough among robots to run outside the AUTONOMOUS mode.** The webcam world's
-   robot tracks come late or as UNKNOWN (`PERCEPTION-WORLD.md` 7); the round-2 rules cut what that costs, but 18
-   contacts started by us in 6 matches is not zero (the oracle world: 1). `Autonomy.ENABLED` stays off and the avoider
-   runs only in the AUTONOMOUS mode (`AUTONOMY.md` 18).
+   robot tracks come late or as UNKNOWN (`PERCEPTION-WORLD.md` 7); the round-2 rules cut what that costs, but the
+   contacts we start among agents are not zero (the oracle world: 1). `Autonomy.ENABLED` stays off; in TeleOp the
+   avoider runs only in the AUTONOMOUS mode, but in AUTO it always runs (`AutoDriveStep`), so the round-2 rules (UNKNOWN
+   tracks as padded opponents, the keep-alive) apply to the competition AUTO too (`AUTONOMY.md` 18). The wall-beam
+   evidence ships off until its calibration is measured; the harness turns it on at the sim's gain.
 7. **Loop time is not the limit.** Steps 7 plus 10 stay at 25 to 55 us p95 on the laptop in this run, which shared the
    machine with other builds (6 to 16 us in a quiet run); `AutonomyLoopBudgetTest` (section 3) is the gate.
 
@@ -271,33 +280,43 @@ Round 2 (`autonomy/r2`: `autonomy/r2-plants`, `autonomy/r2-teleop`, `autonomy/r2
   drive team" check is its own test, ignored with the open item's reason (section 2, item 2).
 - No other file needed a hand merge: the TeleOp lane's `QbTuning` fields sit in its own groups, lane A's AUTO files do
   not overlap the TeleOp lanes, and the docs merged cleanly.
-- Full unit suite on the merged tree: see `AUTONOMY.md` 18 (round 2).
+- Full unit suite on the merged tree: see `AUTONOMY.md` 18 (round 2). After the review fixes: 2,033 tests, 0 failures,
+  20 skipped; `AutonomousTeleOpSimTest` alone: 5 tests, 0 failures, 1 skipped.
 
 ## 5. Open items
 
 - Autonomy collecting (round 2): alone on the oracle world the autonomy makes about 4 balls a match and now scores
-  under the sim driver's baseline (29.4 against 30.6 a match over 20 seeds); `AutonomousTeleOpSimTest`'s comparison
+  under the sim driver's baseline (29.4 against 30.3 a match over 20 seeds); `AutonomousTeleOpSimTest`'s comparison
   is ignored until the autonomy lane improves its collecting or rescopes the check. The webcam-world production row
   collects (10 balls alone), so the oracle world's ball tracks are the first place to look.
-- Test isolation (round 2): the TeleOp sim results depend on what ran before them in the same test JVM. The benchmark
-  rows and `AutonomousTeleOpSimTest`'s seeds differ between a run of the class alone and the full suite (for example
-  the drive team's seed 5101: 34 points alone, 25 in the suite), so some static state (a tuning field or a cache) is
-  left changed by an earlier test. `AutonomySimDeterminismTest` compares two runs in one JVM and cannot see it. Run
-  alone, the drive team's seed 5117 has one HIVE leg contact under the SCORE_SPOT assist (the robot's square corner at
-  about 0:55), which fails `driveTeamAssistsStartNoHiveContact`; in the full suite that seed runs clean. Both need an
-  owner: find the leaking static, then fix or explain the assist's leg contact.
+- Test isolation (round 2): **fixed.** The leaking static was `QbTuning.Loc.EST_MODE`: a localization sim run in APPLY
+  left it set, and every later `MatchRunner` that named no mode ran APPLY (the drive team's seed 5101: 34 points in
+  the shipping SHADOW mode, 25 in APPLY). A runner that names no mode now sets the shipping default. A static dump at
+  the start and the end of the full suite found no other tuning field left changed.
+- Default-TeleOp SCORE_SPOT leg contact (seed 5117, shipping mode): **fixed.** The assist started inside the grown
+  HIVE frame beside the audience-side leg; `Detour` took the straight line because it kept the footprint's half side
+  off the frame, but `DriveToPose` turned the robot about 40 deg on the way and a corner clipped the leg. The check now
+  uses the half diagonal; `driveTeamAssistsStartNoHiveContact` passes alone and in the suite.
+- Default-TeleOp forced park (robot code, found by tracing `ForcedParkSimTest` past the takeover): a park that arrives
+  late is still under power 0.3 s before 0:00 and rolls at 0:00 (G404; it needs a braking margin); with the lift up,
+  the park waits in TAKEOVER for a DOWN the lift never reports (it holds MOVING 8 mm above its goal at -0.005 power,
+  and a move down never times out); with a partner on the spot, nothing in the default TeleOp reports the spot taken
+  and the park drives within a robot side of it. The sim's part: the driver's push carries the robot off the field
+  before the takeover (no walls), and the FLOWER case's pull stops short under the dead zone.
 - Autonomy: the blocked-task exit and the alternate park spot are built; parking among agents still fails often (1
   of 6 on the production row: the forced park starts late when the drive was held, and the avoider stops its last
   turn beside the partner). The forced park's start time could count the avoider's holds (teleop lane).
-- Sim driver (lane plants): 8 TeleOp sim tests stay ignored with sim-driver reasons (`AUTONOMY-LANE-C.md` 7 item 5);
-  the sim driver's hands model (dead-zone crawl, `driveTo` stopping short) needs an owner. The MANUAL preset run
+- Sim driver (lane plants): 4 TeleOp sim tests stay ignored with sim-driver reasons and 4 with the forced-park bugs
+  above (`AUTONOMY-LANE-C.md` 7 item 5); the sim driver's hands model (dead-zone crawl, `driveTo` stopping short, no
+  walls) needs an owner. The MANUAL preset run
   (`TeleOpMatchSimTest`) fires no shot into the CELL; not diagnosed past the plant fixes.
 - Sim calibration: the analog lasers' gain and the S1 pass length are set to the sim plant's values in the harnesses
-  (`AutonomySim`, `SimCalibration`); the robot's `Loc.WALL_GAIN` and `Count.PASS_LEN_*_TICKS` stay [MEASURE]. The sim
+  (`AutonomySim`, `SimCalibration`); the robot's `Loc.WALL_GAIN` and `Count.PASS_LEN_*_TICKS` stay [MEASURE], and the
+  INIT health report shows a PLACEHOLDER line for each (and for the shovel servo map) until they change. The sim
   roller plants' gearbox fix is worth a check against the jam watch's free counts once the motors are measured.
-- AUTO (lane A round 2, `AUTO-ROUTES.md` 6): the planner does not plan the G409 waits, the robot does not hold a leg
-  in the fall keep-out yet, AW stays out of the planner's menu, and the keep-out's size and window are placeholders
-  [VERIFY].
+- AUTO (lane A round 2, `AUTO-ROUTES.md` 6): the planner does not plan the G409 waits; the drive step holds a leg in
+  the fall keep-out from the tip the world sees (a tag latency late; no hold from the release yet); AW stays out of the
+  planner's menu, and the keep-out's size and window are placeholders [VERIFY].
 - Rules: the G421 back-off check in `AUTONOMY-LANE-C.md` 9.1 is [VERIFY] against the manual text.
 - Lane A planner in TeleOp: shot spots and "shoot from here" must agree with the TeleOp fire gate, and a failed spot
   must be remembered (as the rule planner's skip list does); lane A's executor must run TeleOp SHOOT tasks.

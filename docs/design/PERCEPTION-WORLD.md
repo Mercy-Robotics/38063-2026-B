@@ -183,8 +183,10 @@ the real numbers.
 - Wall-beam evidence for robot tracks is built (`world/WallEvidence`, `AUTONOMY-LANE-C.md` 9): a wall-sensor reading
   shorter than the static field's ray cast (walls, HIVE legs and foot bars, FLOWERs) inside `World.WALL_ROBOT_RANGE_M`
   adds a short-lived UNKNOWN track on the beam (`World.WALL_ROBOT_LIFE_S`), or refreshes the camera track it falls on.
-  The calibration is the localization's (`Loc.WALL_GAIN`, `Loc.WALL_OFFSET_MM`), so FL-LOC-6 must be measured before
-  the evidence is trusted on the robot. Camera tracks the webcam loses keep publishing for `World.ROBOT_HOLD_S`, and a
+  The calibration is the localization's (`Loc.WALL_GAIN`, `Loc.WALL_OFFSET_MM`), so the evidence ships off
+  (`World.WALL_ROBOT_RANGE_M` = 0) until FL-LOC-6 and FL-08 are measured; when on, each face must pass a static-wall
+  check first (its reading agrees with the ray-cast wall at 0.5 to 0.9 m), and in AUTO a beam track takes the half
+  prior (the partner on our half). The rear lens's ball case stays [VERIFY]. Camera tracks the webcam loses keep publishing for `World.ROBOT_HOLD_S`, and a
   prediction that runs into a wall is dropped.
 - At the 25 deg mount, signs on far robots are above the view, so far robots stay UNKNOWN and avoidance must treat
   UNKNOWN as an opponent. A sign-height measurement on real robots, or the P1 pitch decision, would change this.

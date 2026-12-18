@@ -151,11 +151,12 @@ These scores are low because of two sim issues outside lane C (section 7), not b
    - `SimCalibration`: the S1 pass length (`Count.PASS_LEN_*_TICKS`, [MEASURE]) is the sim's own bench value (two loops
      of lane travel at the forward power). The default 43 ticks read every single ball as a double.
 5. **The ignored TeleOp sim tests.** `JamSimTest` 2 and `GateFaultSimTest` now run and pass. The jam scenario's ball
-   now sits in the capture zone, because the idle driver never drives to it. The other 8 stay ignored with new reasons,
-   all in the sim driver, not a plant:
+   now sits in the capture zone, because the idle driver never drives to it. The other 8 stay ignored. Review: the
+   four `ForcedParkSimTest` cases were traced past the takeover and are default-TeleOp forced-park bugs in robot code
+   (`AUTONOMY-BENCHMARK.md` 5), with the sim driver's part named in each reason. The rest are in the sim driver:
    - `driveTo`'s proportional push squares under the drive's 0.06 dead zone, so the robot stops short (`FlowerPullSimTest`,
-     the forced park's FLOWER case).
-   - G417 episodes near the HIVE legs (`TeleOpMatchSimTest` 2, `ForcedParkSimTest`); see item 6.
+     the forced park's FLOWER case before its takeover).
+   - G417 episodes near the HIVE legs (`TeleOpMatchSimTest` 2); see item 6.
    - `EhLossSimTest`'s sticks crawl at 0.025 m/s during the loss. The robot commands no EH power there; the test now
      reads the robot's outputs, because the plants keep the last power that landed.
 6. **Referee leg positions.** `Referee.onHiveLeg` counts legs away from the true frame corners (lane D). Lane C judges
@@ -210,13 +211,18 @@ Built in the round-2 TeleOp lane against `AUTONOMY-BENCHMARK.md` 2 items 3 and 5
   (0.6 m) and shorter than the expected range by `World.WALL_ROBOT_MARGIN_M` (10 cm) on 2 fresh samples puts a robot
   center half a robot deep behind the return: it refreshes the camera track it falls on, or adds a beam-only UNKNOWN
   track that lives `World.WALL_ROBOT_LIFE_S` (0.5 s). The legs, the foot bars, and the FLOWERs never look like robots.
-  A dropout (0 V) is no sample, and a lost pose gives no evidence.
+  A dropout (0 V) is no sample, and a lost pose gives no evidence. **Review fix:** the evidence ships off
+  (`World.WALL_ROBOT_RANGE_M` = 0 until FL-LOC-6 and FL-08 are measured; 0.6 m is the sim's value, which the harness
+  sets). When on, a face counts only after a static-wall check (2 readings in a row that agree with the ray-cast wall
+  at 0.5 to 0.9 m, so a wrong gain never passes), and in AUTO a beam track takes the half prior (G402: the partner on
+  our half). The avoider runs in AUTO too, so these tracks reach the competition AUTO when the evidence is on.
 - **Results.** On the production row (AGENTS / RULES_WEBCAM, 6 seeds) contacts started by us fall from 56 to 13 and
   pins from 19 to 1, with fewer points (41.0 to 26.0) and parks (3 to 1); `AUTONOMY-BENCHMARK.md` 2 has both tables
   and a 12-seed comparison.
-- **Sim harness.** `AutonomySim` sets the analog lasers' gain to the sim plant's (1 V per m) for both its runs. The
-  tuning default (0 to 1 m over 3.3 V, FL-LOC-6 [MEASURE]) reads 0.3 of the true range in the sim, so the localization
-  refused the lasers and the wall evidence saw a robot in every beam. The fix belongs to the sim or the tuning owner.
+- **Sim harness.** `AutonomySim` sets the analog lasers' gain to the sim plant's (1 V per m) and the wall-beam range to
+  0.6 m for both its runs. The tuning default (0 to 1 m over 3.3 V, FL-LOC-6 [MEASURE]) reads 0.3 of the true range in
+  the sim, so the localization refused the lasers and the wall evidence saw a robot in every beam; the static-wall
+  check now refuses such a face on the robot. The real gain is a bench measurement (the INIT health report flags it).
 
 ### 9.1 Rules check: the pin back-off (G421) [VERIFY against the manual text]
 

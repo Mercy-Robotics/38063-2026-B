@@ -137,9 +137,13 @@ The reflex now uses the CELL that is up once the TIP completes (`AutoDirector.up
 - **The planner does not plan the fall waits.** `TimingModel` and `TaskScorer` should add the wait to a leg that
   starts inside a planned TIP's window and crosses `SpillFallZone`; until then Mode 1 under-plans by about 1.4 s per
   TIP when the keep-out is honored.
-- **The robot does not hold legs yet.** `TaskExecutor` and `AutoDriveStep` should hold a leg that enters
-  `SpillFallZone` while `midTip` is set, and, because the robot sees a TIP only a tag latency after the ball lands,
-  also for that latency after every release that could tip the CELL.
+- **The robot holds legs (review fix), late by the tag latency.** `AutoDriveStep` holds still with BRAKE for
+  `SpillFallZone.FALL_S` after the world's `midTip` rises when the footprint is in the tipping CELL's keep-out (the CELL
+  up before the TIP) or would enter it within 0.4 s; a running dock is left alone (`AutoDriveFallHoldTest`). The
+  robot sees a TIP only a tag latency after the ball lands, so its window starts and ends that much later than the
+  sim's; a hold from every release that could tip the CELL is still open. The section 4 rows with the keep-out on are
+  the task-level sim's waits, not this hold. G409 itself is a verbal warning (a yellow card if strategic), so the
+  points columns carry no penalty either way.
 - **AW joins the planner's menu** (`PLANNER_SPOTS`) only after a benchmark shows a gain.
 - **[VERIFY] the keep-out:** the 40 in reach, the 6 in margin, and the 1.0 s window are StarterBot placeholders. Film a
   first tip; a smaller measured zone shortens every wait.
