@@ -1168,6 +1168,58 @@ public final class QbTuning {
         /** Farthest ground range a detection may choose a target from. */
         @KineticTunable(label = "Max target range", units = "m", min = 0.5, max = 3.5, step = 0.1, description = "Farthest range a seen ball may be targeted from. Higher = longer reach, more range error.")
         public static double MAX_TARGET_RANGE_M = 2.3; // TUNE
+        /** C270 intrinsics at 320 x 240 from the nominal 45 x 35 deg field of view [VERIFY FL-VIS-1]. */
+        @KineticTunable(label = "Webcam fx", units = "px", min = 200, max = 600, step = 0.5, description = "Focal length along x at 320 x 240. Higher = narrower view.", whileRunning = false)
+        public static double FX_PX = 386.3; // VERIFY
+        @KineticTunable(label = "Webcam fy", units = "px", min = 200, max = 600, step = 0.5, description = "Focal length along y at 320 x 240. Higher = narrower view.", whileRunning = false)
+        public static double FY_PX = 380.6; // VERIFY
+        @KineticTunable(label = "Webcam cx", units = "px", min = 100, max = 220, step = 0.5, description = "Principal point x at 320 x 240. Higher = optical axis further right.", whileRunning = false)
+        public static double CX_PX = 160.0; // VERIFY
+        @KineticTunable(label = "Webcam cy", units = "px", min = 80, max = 160, step = 0.5, description = "Principal point y at 320 x 240. Higher = optical axis lower in the image.", whileRunning = false)
+        public static double CY_PX = 120.0; // VERIFY
+        /** A residual added to the configured mount pitch (positive = looks further down) [MEASURE FL-VIS-7]. */
+        @KineticTunable(label = "Webcam pitch trim", units = "deg", min = -5, max = 5, step = 0.05, description = "Residual added to the mount pitch. Higher = the camera is taken to look further down.", whileRunning = false)
+        public static double PITCH_TRIM_DEG = 0.0; // MEASURE
+        /** YCrCb bounds (Y, Cr, Cb; OpenCV 8-bit) of POLLEN yellow [TUNE FL-VIS-3, FL-VIS-4]. */
+        @KineticTunable(label = "POLLEN YCrCb low", min = 0, max = 255, step = 1, description = "Lower Y, Cr, Cb bound of POLLEN. Higher = fewer pixels pass.", whileRunning = false)
+        public static double[] POLLEN_YCRCB_LO = {90, 135, 0}; // TUNE
+        @KineticTunable(label = "POLLEN YCrCb high", min = 0, max = 255, step = 1, description = "Upper Y, Cr, Cb bound of POLLEN. Higher = more pixels pass.", whileRunning = false)
+        public static double[] POLLEN_YCRCB_HI = {255, 190, 95}; // TUNE
+        @KineticTunable(label = "Red YCrCb low", min = 0, max = 255, step = 1, description = "Lower Y, Cr, Cb bound of red NECTAR and red signs. Higher = fewer pixels pass.", whileRunning = false)
+        public static double[] RED_YCRCB_LO = {30, 165, 60}; // TUNE
+        @KineticTunable(label = "Red YCrCb high", min = 0, max = 255, step = 1, description = "Upper Y, Cr, Cb bound of red NECTAR and red signs. Higher = more pixels pass.", whileRunning = false)
+        public static double[] RED_YCRCB_HI = {210, 255, 135}; // TUNE
+        @KineticTunable(label = "Blue YCrCb low", min = 0, max = 255, step = 1, description = "Lower Y, Cr, Cb bound of blue NECTAR and blue signs. Higher = fewer pixels pass.", whileRunning = false)
+        public static double[] BLUE_YCRCB_LO = {20, 50, 150}; // TUNE
+        @KineticTunable(label = "Blue YCrCb high", min = 0, max = 255, step = 1, description = "Upper Y, Cr, Cb bound of blue NECTAR and blue signs. Higher = more pixels pass.", whileRunning = false)
+        public static double[] BLUE_YCRCB_HI = {210, 125, 255}; // TUNE
+        /** Floor (gray tile) band: half widths around the color learned from the patch ahead, at least these. */
+        @KineticTunable(label = "Floor band", min = 2, max = 80, step = 1, description = "Minimum Y, Cr, Cb half width of the learned floor color. Higher = more pixels count as floor.", whileRunning = false)
+        public static double[] FLOOR_BAND = {40, 12, 12}; // TUNE
+        /** A ball blob fills at least this share of its box (a disc fills 0.785). */
+        @KineticTunable(label = "Ball min fill", min = 0.2, max = 1, step = 0.01, description = "Least share of the box a ball blob fills. Higher = rejects more ragged blobs.", whileRunning = false)
+        public static double BALL_MIN_FILL = 0.5; // TUNE
+        /** A ball blob is within this fraction of the size a ball has at its image row. */
+        @KineticTunable(label = "Ball size tolerance", min = 0.1, max = 1, step = 0.01, description = "Allowed size error versus the expected size at that row. Higher = accepts more sizes.", whileRunning = false)
+        public static double BALL_SIZE_TOL = 0.45; // TUNE
+        /** ROBOT SIGN boxes: width over height between these (R401 gives at least 6.5 x 2.5 in, 2.6). */
+        @KineticTunable(label = "Sign min aspect", min = 1, max = 4, step = 0.05, description = "Least width over height of a ROBOT SIGN box. Higher = fewer signs.", whileRunning = false)
+        public static double SIGN_MIN_ASPECT = 1.7; // TUNE
+        @KineticTunable(label = "Sign max aspect", min = 2, max = 8, step = 0.05, description = "Most width over height of a ROBOT SIGN box. Higher = more signs.", whileRunning = false)
+        public static double SIGN_MAX_ASPECT = 4.5; // TUNE
+        /** A floor point this far beyond a wall still counts as in the field (detection noise). */
+        @KineticTunable(label = "In-field slack", units = "m", min = 0, max = 0.3, step = 0.01, description = "How far beyond a wall a detection may project and still count. Higher = keeps more near-wall balls and more people behind the wall.", whileRunning = false)
+        public static double FIELD_SLACK_M = 0.08; // TUNE
+        /** Share of a staged POLLEN the FLOWER pipes leave visible [MEASURE FL-VIS-9]. */
+        @KineticTunable(label = "FLOWER visible share", min = 0.1, max = 1, step = 0.01, description = "Share of each staged POLLEN the pipes leave visible. Higher = fewer POLLEN counted for the same pixels.", whileRunning = false)
+        public static double FLOWER_VISIBLE_SHARE = 0.6; // MEASURE
+        /** C270 locks [VERIFY each control on the C270, FL-VIS-3]. */
+        @KineticTunable(label = "Webcam exposure", units = "ms", min = 1, max = 40, step = 1, description = "Locked exposure. Higher = brighter, more blur.", whileRunning = false)
+        public static int EXPOSURE_MS = 10; // VERIFY
+        @KineticTunable(label = "Webcam gain", min = 0, max = 255, step = 1, description = "Locked gain. Higher = brighter, more noise.", whileRunning = false)
+        public static int GAIN = 60; // VERIFY
+        @KineticTunable(label = "Webcam white balance", units = "K", min = 2000, max = 7500, step = 50, description = "Locked white balance. Higher = bluer light assumed (image warmer).", whileRunning = false)
+        public static int WHITE_BALANCE_K = 4600; // VERIFY
     }
 
     /** The world model (AUTONOMY.md 4): ball map, robot tracks, grid, and beliefs. */
@@ -1196,6 +1248,45 @@ public final class QbTuning {
         /** The INIT partner preset (0 = P0 unknown ... 6 = P6 donor; world/PartnerPreset). */
         @KineticTunable(label = "Partner preset", min = 0, max = 6, step = 1, description = "Partner preset P0 to P6 (0 = unknown, the safe default).", whileRunning = false)
         public static int PARTNER_PRESET = 0; // TUNE
+        /** A ball track below this confidence is dropped. */
+        @KineticTunable(label = "Ball drop confidence", min = 0.01, max = 0.5, step = 0.01, description = "Ball tracks below this confidence are dropped. Higher = forgets sooner.")
+        public static double BALL_DROP_CONF = 0.08; // TUNE
+        /** Robot track association gate (plus 2 sigma). */
+        @KineticTunable(label = "Robot gate", units = "m", min = 0.1, max = 1.5, step = 0.05, description = "Observation-to-robot-track gate. Higher = merges more.")
+        public static double ROBOT_GATE_M = 0.6; // TUNE
+        /** A robot track unseen this long is dropped. */
+        @KineticTunable(label = "Robot lost after", units = "s", min = 0.5, max = 20, step = 0.5, description = "An unseen robot track is dropped after this. Higher = remembers robots longer.")
+        public static double ROBOT_LOST_S = 4.0; // TUNE
+        /** Hit chance of one of our volley balls in the fill belief [est] (the shot step's own chance comes later). */
+        @KineticTunable(label = "Volley hit chance", min = 0.3, max = 1, step = 0.01, description = "Chance one of our fired balls lands in the up CELL. Higher = the fill belief rises faster.")
+        public static double VOLLEY_HIT_P = 0.9; // TUNE
+        /** No TIP this long after our last release conditions the fill table on "no tip" (AUTO-PLANNER.md 4.2). */
+        @KineticTunable(label = "TIP confirm window", units = "s", min = 0.5, max = 4, step = 0.1, description = "Wait after our last release before 'no tip' is believed. Higher = waits longer.")
+        public static double TIP_CONFIRM_S = 1.6; // TUNE
+        /** TeleOp: partner POLLEN-equivalents per second into our up CELL between TIPs [est]. */
+        @KineticTunable(label = "Partner fill rate", units = "eq/s", min = 0, max = 2, step = 0.05, description = "Partner POLLEN-equivalents per second into our up CELL in TeleOp. Higher = the fill belief spreads faster.")
+        public static double PARTNER_EQ_PER_S = 0.5; // TUNE
+        /** A robot at a FLOWER's retrieval side this long raises P(released). */
+        @KineticTunable(label = "FLOWER dwell", units = "s", min = 0.5, max = 6, step = 0.1, description = "A robot at a FLOWER this long is taken to pull it. Higher = needs a longer stay.")
+        public static double FLOWER_DWELL_S = 2.0; // TUNE
+        /** TeleOp: a FLOWER unchecked this long becomes UNKNOWN. */
+        @KineticTunable(label = "FLOWER stale after", units = "s", min = 5, max = 120, step = 1, description = "Time without a check before a FLOWER's state is unknown in TeleOp. Higher = trusts old beliefs longer.")
+        public static double FLOWER_STALE_S = 30.0; // TUNE
+        /** A spill is ready this long after its TIP (fall plus settle) [VERIFY: film a first tip]. */
+        @KineticTunable(label = "Spill ready after", units = "s", min = 0.5, max = 6, step = 0.1, description = "Time from a TIP until its spill prior appears. Higher = waits longer.")
+        public static double SPILL_READY_S = 2.5; // TUNE
+        /** P6 donor: the first staged pre-load (field frame, red; blue by the half turn) and the row heading [est]. */
+        @KineticTunable(label = "P6 drop x", units = "m", min = 0, max = 3.66, step = 0.01, description = "Red-frame x of the partner's first staged pre-load. Higher = toward the blue wall.", whileRunning = false)
+        public static double P6_DROP_X_M = 0.04; // TUNE
+        @KineticTunable(label = "P6 drop y", units = "m", min = 0, max = 3.66, step = 0.01, description = "Red-frame y of the partner's first staged pre-load. Higher = away from the audience.", whileRunning = false)
+        public static double P6_DROP_Y_M = 0.70; // TUNE
+        @KineticTunable(label = "P6 row heading", units = "deg", min = -180, max = 180, step = 1, description = "Red-frame direction of the staged row from the first ball. 90 = along the alliance wall away from the audience.", whileRunning = false)
+        public static double P6_DROP_HEADING_DEG = 90.0; // TUNE
+        /** Availability of a source the partner claims (P5: our GARDEN), and of our FLOWERs with an unknown partner. */
+        @KineticTunable(label = "Claimed source availability", min = 0, max = 1, step = 0.05, description = "Chance a source the partner claims is still there. Higher = trusts the partner less.", whileRunning = false)
+        public static double CLAIM_AVAIL = 0.1; // TUNE
+        @KineticTunable(label = "Unknown partner availability", min = 0, max = 1, step = 0.05, description = "P0: share of our FLOWERs' POLLEN believed left for us. Higher = trusts an unknown partner more.", whileRunning = false)
+        public static double P0_AVAIL = 0.7; // TUNE
     }
 
     /** Contact re-anchors (decision 15): a stall against a wall at a known station sets the pose axes that contact fixes. */
