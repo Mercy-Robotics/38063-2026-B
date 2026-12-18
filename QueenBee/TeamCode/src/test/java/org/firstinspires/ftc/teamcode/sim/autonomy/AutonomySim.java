@@ -237,23 +237,32 @@ public final class AutonomySim {
      * tuning default (1000 / 3.3 mm per V: 0 to 1 m, [MEASURE] FL-LOC-6) does not match the plant, so in every match sim
      * the three lasers read 0.3 of the true range: localization refuses them and the wall-beam robot evidence would see
      * a robot in every beam (reported to the integrator). Both the autonomous run and the baseline get the same gain.
+     * With the gain matched, the wall-beam robot evidence is turned on at {@link #SIM_WALL_ROBOT_RANGE_M} (the robot's
+     * default is off until FL-LOC-6 and FL-08 are measured), so the benchmark measures it as it would run calibrated.
      */
     static void matchWallSensorPlant() {
         for (int f = 1; f < QbTuning.Loc.WALL_GAIN.length; f++) {
             QbTuning.Loc.WALL_GAIN[f] = SIM_LASER_MM_PER_V;
         }
+        QbTuning.World.WALL_ROBOT_RANGE_M = SIM_WALL_ROBOT_RANGE_M;
     }
+
+    /** The wall-beam robot range the harness runs at (m; the round-2 TeleOp lane's value). */
+    static final double SIM_WALL_ROBOT_RANGE_M = 0.6;
+    /** The tuning default of the wall-beam robot range (off). */
+    static final double DEFAULT_WALL_ROBOT_RANGE_M = 0.0;
 
     /** The sim plant's analog laser scale (mm per V): {@code SimBus.WallVolts.V_PER_M} = 1 V per m. */
     static final double SIM_LASER_MM_PER_V = 1000.0;
     /** The tuning default of the analog lasers' gain (mm per V). */
     static final double DEFAULT_LASER_MM_PER_V = 303.0303;
 
-    /** {@code Autonomy.ENABLED} and the laser gain back to their defaults. */
+    /** {@code Autonomy.ENABLED}, the laser gain, and the wall-beam robot range back to their defaults. */
     public static void restore() {
         for (int f = 1; f < QbTuning.Loc.WALL_GAIN.length; f++) {
             QbTuning.Loc.WALL_GAIN[f] = DEFAULT_LASER_MM_PER_V;
         }
+        QbTuning.World.WALL_ROBOT_RANGE_M = DEFAULT_WALL_ROBOT_RANGE_M;
         QbTuning.Autonomy.ENABLED = false;
     }
 

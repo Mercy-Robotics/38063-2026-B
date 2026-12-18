@@ -26,7 +26,15 @@ import org.firstinspires.ftc.teamcode.perception.StaticMap;
  *   the cone's width at that range ({@link RobotTracks#observeBeam}: a short-lived UNKNOWN track unless the camera
  *   already tracks that robot).</li>
  * </ol>
- * No evidence while the pose is not valid or trust is LOST (the expected range needs the pose), none from a face
+ * <b>Off by default</b> ({@code World.WALL_ROBOT_RANGE_M} = 0) until the wall sensors' calibration is measured (FL-LOC-6
+ * gain and offset, FL-08 laser scale): with a wrong gain every beam reads short and every loop would add a robot. When
+ * it is on, each face must first pass a <b>static-wall check</b>: {@link #CONFIRM} fresh samples in a row whose
+ * expected range lies between {@link #VERIFY_MIN_M} and {@link #VERIFY_MAX_M} and whose reading agrees with it within
+ * {@code World.WALL_ROBOT_MARGIN_M}. A face that never agrees with the static field (a wrong gain reads a wall at a
+ * fraction of its range) never gives evidence. The check restarts at each new match ({@link #clear}).
+ * <p>In AUTO the caller passes the half prior: a beam robot on our half is the partner and one on theirs an opponent
+ * (G402), as the webcam's observations are; otherwise beam-only tracks are UNKNOWN.
+ * <p>No evidence while the pose is not valid or trust is LOST (the expected range needs the pose), none from a face
  * whose reading is out of its range (the REV 2m reports far past 2 m), and a reading of zero is a dropout (the analog
  * lasers read 0 V on one): it neither counts nor breaks a face's run of qualifying samples. Only the logged inputs and this loop's pose are
  * read, so replay recomputes it bit for bit. A ball in a cone's lower edge can read short too [VERIFY on the robot: the
@@ -42,8 +50,12 @@ public final class WallEvidence {
     public static final double BOX_PAD_M = 0.03;
     /** Fresh qualifying samples in a row before a face's reading counts as a robot. */
     public static final int CONFIRM = 2;
-    /** Defaults when the view lacks a tunable (the {@code QbTuning} defaults). */
-    static final double D_RANGE = 0.6;
+    /** The static-wall check uses expected ranges from this (m): a gain error shows in meters only at some range. */
+    public static final double VERIFY_MIN_M = 0.5;
+    /** ... up to this (m): inside every face's range at the default calibration (the lasers' 0 to 1 m). */
+    public static final double VERIFY_MAX_M = 0.9;
+    /** Defaults when the view lacks a tunable (the {@code QbTuning} defaults: off). */
+    static final double D_RANGE = 0.0;
     static final double D_MARGIN = 0.10;
     /** The calibration gain when the view lacks {@code Loc.WALL_GAIN} (QbLocalizer's default: front mm/mm, lasers mm/V). */
     static double defaultGain(int face) {
@@ -108,6 +120,8 @@ public final class WallEvidence {
     private final double[] lastRangeM = new double[FACES];
     private final double[] lastExpectedM = new double[FACES];
     private final boolean[] lastRobot = new boolean[FACES];
+    private final boolean[] verified = new boolean[FACES];
+    private final int[] agree = new int[FACES];
     private long observations;
 
     /** Slots on {@code view} (setup only). */
@@ -126,6 +140,8 @@ public final class WallEvidence {
             lastRangeM[f] = Double.NaN;
             lastExpectedM[f] = Double.NaN;
             lastRobot[f] = false;
+            verified[f] = false;
+            agree[f] = 0;
         }
     }
 
@@ -134,6 +150,15 @@ public final class WallEvidence {
      * {@code robots}. {@code v}: this loop's tuning view (the one the slots were resolved on, or a copy of it).
      */
     public void update(WallSensorInputs in, RobotState s, TuningView v, RobotTracks robots, double nowS) {
+        update(in, s, v, robots, false, true, nowS);
+    }
+
+    /**
+     * As {@link #update(WallSensorInputs, RobotState, TuningView, RobotTracks, double)}; with {@code autoHalfPrior} (AUTO
+     * after the start) each robot observation carries the half prior for alliance {@code red} (G402).
+     */
+    public void update(WallSensorInputs in, RobotState s, TuningView v, RobotTracks robots, boolean autoHalfPrior,
+                       boolean red, double nowS) {
         if (in == null) {
             return;
         }
@@ -165,6 +190,16 @@ public final class WallEvidence {
             double axis = s.headingRad + DIR_RAD[f];
             double expected = expectedRangeM(lx, ly, axis);
             lastExpectedM[f] = expected;
+            if (!verified[f]) {
+                // the static-wall check: the face must read a wall where the static field puts it first
+                if (expected >= VERIFY_MIN_M && expected <= VERIFY_MAX_M && Math.abs(r - expected) <= margin) {
+                    verified[f] = ++agree[f] >= CONFIRM;
+                } else {
+                    agree[f] = 0;
+                }
+                confirmed[f] = 0;
+                continue;
+            }
             if (!(r >= 0.0) || r > cap || !(r < expected - margin)) {
                 confirmed[f] = 0;
                 continue;
@@ -177,7 +212,13 @@ public final class WallEvidence {
             double uy = StrictMath.sin(axis);
             double d = r + FreeSpace.ROBOT_HALF_DEPTH_M;
             double sigma = 0.05 + r * TAN_HALF_CONE;
-            robots.observeBeam(lx + ux * d, ly + uy * d, sigma, nowS);
+            double ox = lx + ux * d;
+            double prior = 0.0;
+            if (autoHalfPrior) {
+                boolean ourHalf = red ? ox < StaticMap.MID_M : ox > StaticMap.MID_M;
+                prior = ourHalf ? 0.5 : -0.5;
+            }
+            robots.observeBeam(ox, ly + uy * d, sigma, prior, nowS);
             lastRobot[f] = true;
             observations++;
         }
@@ -266,6 +307,11 @@ public final class WallEvidence {
     /** The newest expected static range of a face (m). */
     public double expectedM(int face) {
         return lastExpectedM[face];
+    }
+
+    /** The face passed the static-wall check this match (its readings may count as robot evidence). */
+    public boolean verified(int face) {
+        return verified[face];
     }
 
     /** The face's newest fresh sample was robot evidence. */

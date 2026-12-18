@@ -148,6 +148,57 @@ public final class HealthReport {
                 "measure them on the practice field (docs/FIELD-MEASURE.md)");
     }
 
+    /** The shipped placeholders of the bench calibrations the sim cannot check (QbTuning, [MEASURE]). */
+    public static final double PLACEHOLDER_PASS_LEN_POLLEN_TICKS = 43.0;
+    public static final double PLACEHOLDER_PASS_LEN_NECTAR_TICKS = 55.0;
+    public static final double PLACEHOLDER_LASER_GAIN_MM_PER_V = 303.0303;
+    public static final double PLACEHOLDER_SHOVEL_STOW_SERVO_POS = 0.95;
+    public static final int PLACEHOLDER_SHOVEL_SERVO_SIGN = -1;
+    public static final double PLACEHOLDER_SHOVEL_SERVO_DEG_PER_UNIT = 355.0;
+
+    /**
+     * One PLACEHOLDER line per bench calibration that still holds its shipped placeholder in {@code view} (the sim plants
+     * use their own values, so no sim run can say whether these are right): the S1 pass lengths
+     * ({@code Count.PASS_LEN_*_TICKS}: too short a length counts every ball as two), the analog wall lasers' gain
+     * ({@code Loc.WALL_GAIN}, FL-LOC-6 and FL-08: the wall-beam robot evidence stays off until it is measured), and the
+     * shovel servo map ({@code Shovel.STOW_SERVO_POS}, {@code SERVO_SIGN}, {@code SERVO_DEG_PER_UNIT}). Returns how
+     * many were added.
+     */
+    public int addBenchCalibrationPlaceholders(TuningView view) {
+        int n = 0;
+        if (is(view, "Count.PASS_LEN_POLLEN_TICKS", 0, PLACEHOLDER_PASS_LEN_POLLEN_TICKS)
+                || is(view, "Count.PASS_LEN_NECTAR_TICKS", 0, PLACEHOLDER_PASS_LEN_NECTAR_TICKS)) {
+            add(Level.PLACEHOLDER, "S1 pass length not measured",
+                    "measure one POLLEN and one NECTAR pass on the bench, then set Count.PASS_LEN_*_TICKS");
+            n++;
+        }
+        if (is(view, "Loc.WALL_GAIN", 1, PLACEHOLDER_LASER_GAIN_MM_PER_V)
+                || is(view, "Loc.WALL_GAIN", 2, PLACEHOLDER_LASER_GAIN_MM_PER_V)
+                || is(view, "Loc.WALL_GAIN", 3, PLACEHOLDER_LASER_GAIN_MM_PER_V)) {
+            add(Level.PLACEHOLDER, "Wall laser gain not measured",
+                    "run FL-LOC-6 and FL-08, then set Loc.WALL_GAIN (wall-beam robot evidence stays off until then)");
+            n++;
+        }
+        if (is(view, "Shovel.STOW_SERVO_POS", 0, PLACEHOLDER_SHOVEL_STOW_SERVO_POS)
+                && isInt(view, "Shovel.SERVO_SIGN", PLACEHOLDER_SHOVEL_SERVO_SIGN)
+                && is(view, "Shovel.SERVO_DEG_PER_UNIT", 0, PLACEHOLDER_SHOVEL_SERVO_DEG_PER_UNIT)) {
+            add(Level.PLACEHOLDER, "Shovel servo map not measured",
+                    "measure the stow position, sign, and degrees per unit on the bench (QbTuning.Shovel)");
+            n++;
+        }
+        return n;
+    }
+
+    private static boolean is(TuningView view, String name, int element, double placeholder) {
+        int slot = view == null ? -1 : view.slotOf(name, element);
+        return slot >= 0 && view.getDouble(slot) == placeholder;
+    }
+
+    private static boolean isInt(TuningView view, String name, int placeholder) {
+        int slot = view == null ? -1 : view.slotOf(name, 0);
+        return slot >= 0 && view.getInt(slot) == placeholder;
+    }
+
     /** G35: the shovel bench test is not recorded: a WARNING in practice (a match build refuses the pull). */
     public Finding addPullBenchWarning(boolean benchPassed) {
         return benchPassed ? null : add(Level.WARNING, "Shovel bench test not recorded",

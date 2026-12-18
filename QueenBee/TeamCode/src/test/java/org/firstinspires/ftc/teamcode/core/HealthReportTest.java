@@ -118,4 +118,40 @@ public class HealthReportTest {
         assertFalse(r.startAllowed());
         assertEquals(HealthReport.Level.FATAL, r.get(0).level);
     }
+
+    /** Bench calibrations measured (a tuning root of its own: none holds its shipped placeholder). */
+    public static final class Measured {
+        public static final class Count {
+            public static double PASS_LEN_POLLEN_TICKS = 98.0;
+            public static double PASS_LEN_NECTAR_TICKS = 121.0;
+        }
+
+        public static final class Loc {
+            public static double[] WALL_GAIN = {1.0, 1000.0, 1000.0, 1000.0};
+        }
+
+        public static final class Shovel {
+            public static double STOW_SERVO_POS = 0.93;
+            public static int SERVO_SIGN = -1;
+            public static double SERVO_DEG_PER_UNIT = 355.0;
+        }
+    }
+
+    @Test
+    public void theBenchCalibrationsShowWhileTheyHoldTheirPlaceholders() {
+        // the shipped tuning: the S1 pass lengths, the laser gain, and the shovel servo map are placeholders
+        assertEquals("the shipped pass length", HealthReport.PLACEHOLDER_PASS_LEN_POLLEN_TICKS,
+                org.firstinspires.ftc.teamcode.config.QbTuning.Count.PASS_LEN_POLLEN_TICKS, 0.0);
+        HealthReport r = new HealthReport();
+        assertEquals(3, r.addBenchCalibrationPlaceholders(new org.firstinspires.ftc.teamcode.config.TuningShadow()));
+        assertEquals(3, r.count(HealthReport.Level.PLACEHOLDER));
+        assertTrue(r.get(0).fix.contains("PASS_LEN"));
+        assertTrue(r.get(1).fix.contains("FL-LOC-6"));
+        assertTrue(r.startAllowed());
+        // measured: no line
+        HealthReport m = new HealthReport();
+        assertEquals(0, m.addBenchCalibrationPlaceholders(new org.firstinspires.ftc.teamcode.config.TuningShadow(
+                Measured.class)));
+        assertEquals(0, new HealthReport().addBenchCalibrationPlaceholders(null));
+    }
 }

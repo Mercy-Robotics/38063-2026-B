@@ -52,6 +52,7 @@ public final class AutoWiring {
             HealthReport h = parts.health();
             h.addPitSwitches(shadow);
             h.addShovelV2Placeholder();
+            h.addBenchCalibrationPlaceholders(shadow);
             int bench = shadow.slotOf("Shovel.PULL_BENCH_PASSED", 0);
             h.addPullBenchWarning(bench >= 0 && shadow.getBoolean(bench));
             sup.degraded.setFatal(h.hasFatal());

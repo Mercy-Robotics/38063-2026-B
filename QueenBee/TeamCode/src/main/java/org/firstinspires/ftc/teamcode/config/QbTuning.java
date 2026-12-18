@@ -1260,9 +1260,12 @@ public final class QbTuning {
         /** A robot track seen this recently stays published when the webcam loses it (in-view misses, merges). */
         @KineticTunable(label = "Robot keep-alive", units = "s", min = 0, max = 3, step = 0.1, description = "A robot track stays published this long after its last sighting. Higher = holds lost robots longer.")
         public static double ROBOT_HOLD_S = 1.0; // TUNE
-        /** Wall-beam robot evidence: readings up to this range only (m; 0 = off) [est]. */
-        @KineticTunable(label = "Wall-beam robot range", units = "m", min = 0, max = 1.5, step = 0.05, description = "A wall sensor reading up to this range can be a robot. 0 = off. Higher = sees robots farther out.")
-        public static double WALL_ROBOT_RANGE_M = 0.6; // TUNE
+        /**
+         * Wall-beam robot evidence: readings up to this range only (m; 0 = off). Off until the wall sensors' gain and
+         * offset (FL-LOC-6) and the laser scale (FL-08) are measured; 0.6 is the sim's value [est].
+         */
+        @KineticTunable(label = "Wall-beam robot range", units = "m", min = 0, max = 1.5, step = 0.05, description = "A wall sensor reading up to this range can be a robot. 0 = off (until FL-LOC-6 and FL-08). Higher = sees robots farther out.")
+        public static double WALL_ROBOT_RANGE_M = 0.0; // MEASURE
         /** Wall-beam robot evidence: the reading must be this much shorter than the static field explains (m) [est]. */
         @KineticTunable(label = "Wall-beam robot margin", units = "m", min = 0.02, max = 0.5, step = 0.01, description = "A reading this much shorter than the wall, HIVE leg, or FLOWER is a robot. Higher = fewer false robots.")
         public static double WALL_ROBOT_MARGIN_M = 0.10; // TUNE

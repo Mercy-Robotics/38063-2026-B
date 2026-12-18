@@ -321,7 +321,7 @@ public final class WorldModel implements WorldStep {
 
         // ---- robots, FLOWERs, priors, grid
         robots.predict(dt, ctx.tS);
-        beams.update(in.walls, state, v, robots, ctx.tS);
+        beams.update(in.walls, state, v, robots, started && autoMode, red, ctx.tS);
         robots.publish(out, ctx.tS);
         if (started) {
             flowers.tick(matchS, dt, auto, out, d(v, sDwell, 2.0), d(v, sStale, 30.0), d(v, sClaim, 0.1));

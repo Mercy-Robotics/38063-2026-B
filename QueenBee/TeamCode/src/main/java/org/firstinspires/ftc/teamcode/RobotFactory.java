@@ -64,6 +64,7 @@ public final class RobotFactory {
             HealthReport h = parts.health();
             h.addPitSwitches(view);
             h.addShovelV2Placeholder();
+            h.addBenchCalibrationPlaceholders(view);
             int bench = view.slotOf("Shovel.PULL_BENCH_PASSED", 0);
             h.addPullBenchWarning(bench >= 0 && view.getBoolean(bench));
             sup.degraded.setFatal(h.hasFatal());

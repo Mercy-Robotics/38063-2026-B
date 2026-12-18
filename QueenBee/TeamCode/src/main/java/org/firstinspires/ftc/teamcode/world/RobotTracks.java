@@ -12,7 +12,8 @@ import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
  *   <li><b>Keep-alive:</b> a track seen within {@code World.ROBOT_HOLD_S} stays published even when frames that should
  *   have seen it did not (a robot close beside us drops out of the 25 deg view, or is lost in a merge); only after the
  *   hold do in-view misses remove it.</li>
- *   <li><b>Beam tracks:</b> a track that only the wall beams have seen is UNKNOWN and short-lived: it is dropped
+ *   <li><b>Beam tracks:</b> a track that only the wall beams have seen is UNKNOWN (in AUTO, the half prior decides it:
+ *   the partner on our half, an opponent on theirs) and short-lived: it is dropped
  *   {@code World.WALL_ROBOT_LIFE_S} after its last beam reading. A camera observation that matches it makes it a normal
  *   track.</li>
  *   <li><b>Field bounds:</b> a track's center stays at least {@link #FIELD_CLAMP_M} inside the walls and its speed under
@@ -227,6 +228,15 @@ public final class RobotTracks {
      * track seen within the hold).
      */
     public int observeBeam(double ox, double oy, double sigmaM, double nowS) {
+        return observeBeam(ox, oy, sigmaM, 0.0, nowS);
+    }
+
+    /**
+     * As {@link #observeBeam(double, double, double, double)} with the AUTO half prior {@code priorVote} (+ partner,
+     * - opponent, 0 none; the camera's {@link #observe} prior): it adds to a matched track's vote, and a new beam-only
+     * track starts decided by its sign (G402: in AUTO a robot on our half is the partner, one on theirs an opponent).
+     */
+    public int observeBeam(double ox, double oy, double sigmaM, double priorVote, double nowS) {
         int best = -1;
         double bestD2 = Double.POSITIVE_INFINITY;
         for (int i = 0; i < n; i++) {
@@ -243,6 +253,7 @@ public final class RobotTracks {
         double r = sigmaM * sigmaM;
         if (best >= 0) {
             fold(best, ox, oy, r);
+            vote[best] = Math.max(-5.0, Math.min(5.0, vote[best] + priorVote));
             conf[best] = Math.max(conf[best], CONF_PUBLISH);
             hits[best] = Math.max(hits[best], 2);
             lastSeenS[best] = nowS;
@@ -268,7 +279,7 @@ public final class RobotTracks {
         pyv[best] = 0.0;
         pww[best] = 1.0;
         conf[best] = CONF_PUBLISH;
-        vote[best] = 0.0;
+        vote[best] = Math.signum(priorVote) * KIND_DECIDE;
         stillS[best] = 0.0;
         hits[best] = 2;
         lastSeenS[best] = nowS;
