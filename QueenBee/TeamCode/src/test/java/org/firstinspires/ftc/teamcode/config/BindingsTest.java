@@ -38,7 +38,9 @@ import java.util.TreeSet;
 public class BindingsTest {
     /** The listed exceptions to "holds, not toggles" (P9 Menu, 6.2.6 picker, P4 MANUAL presets). */
     static final Set<Job> PRESS_EXCEPTIONS = EnumSet.of(Job.DRIVE_FRAME, Job.PICK_PREVIOUS, Job.PICK_NEXT,
-            Job.PRESET_FARTHER, Job.PRESET_NEARER, Job.PRESET_RESET);
+            Job.PRESET_FARTHER, Job.PRESET_NEARER, Job.PRESET_RESET,
+            // AUTONOMY.md 9, decision AU-2: gamepad 2's intent hints are taps (they never drive anything)
+            Job.HINT_PARTNER_FLOWER, Job.HINT_PARTNER_FACE, Job.HINT_DEFENDER, Job.HINT_FLOWER_TAKEN);
 
     @Test
     public void noControlHasTwoJobsInOneOpModePhaseAndMode() {
@@ -142,7 +144,8 @@ public class BindingsTest {
     @Test
     public void gamepadTwoHasOnlyThePickerTheCancelBAndDpadUp() {
         Set<Job> allowed = EnumSet.of(Job.PICK_PREVIOUS, Job.PICK_NEXT, Job.CANCEL_FORCED_PARK, Job.FLYWHEEL_BACK,
-                Job.HAND_SHOT, Job.PRESET_FARTHER, Job.PRESET_NEARER, Job.PRESET_RESET);
+                Job.HAND_SHOT, Job.PRESET_FARTHER, Job.PRESET_NEARER, Job.PRESET_RESET, Job.HINT_PARTNER_FLOWER,
+                Job.HINT_PARTNER_FACE, Job.HINT_DEFENDER, Job.HINT_FLOWER_TAKEN);
         for (Row r : Bindings.rows()) {
             if (r.pad != Pad.ONE) {
                 assertTrue(r.toString(), allowed.contains(r.job));

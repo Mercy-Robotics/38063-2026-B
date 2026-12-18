@@ -4,6 +4,7 @@ QB TeleOp | AUTO_SCORE | 1 right_trigger press init Start pose
 QB TeleOp | AUTO_SCORE | 1 y hold init AUTO_SCORE
 QB TeleOp | AUTO_SCORE | 1 x hold init AIM_ASSIST
 QB TeleOp | AUTO_SCORE | 1 left_bumper hold init MANUAL
+QB TeleOp | AUTO_SCORE | 1 right_bumper hold init AUTONOMOUS
 QB TeleOp | AUTO_SCORE | 1 dpad_up press init Balls +1
 QB TeleOp | AUTO_SCORE | 1 dpad_down press init Balls -1
 QB TeleOp | AUTO_SCORE | 1 right_stick_button hold init Zero confirm
@@ -34,6 +35,7 @@ QB TeleOp | AIM_ASSIST | 1 right_trigger press init Start pose
 QB TeleOp | AIM_ASSIST | 1 y hold init AUTO_SCORE
 QB TeleOp | AIM_ASSIST | 1 x hold init AIM_ASSIST
 QB TeleOp | AIM_ASSIST | 1 left_bumper hold init MANUAL
+QB TeleOp | AIM_ASSIST | 1 right_bumper hold init AUTONOMOUS
 QB TeleOp | AIM_ASSIST | 1 dpad_up press init Balls +1
 QB TeleOp | AIM_ASSIST | 1 dpad_down press init Balls -1
 QB TeleOp | AIM_ASSIST | 1 right_stick_button hold init Zero confirm
@@ -64,6 +66,7 @@ QB TeleOp | MANUAL | 1 right_trigger press init Start pose
 QB TeleOp | MANUAL | 1 y hold init AUTO_SCORE
 QB TeleOp | MANUAL | 1 x hold init AIM_ASSIST
 QB TeleOp | MANUAL | 1 left_bumper hold init MANUAL
+QB TeleOp | MANUAL | 1 right_bumper hold init AUTONOMOUS
 QB TeleOp | MANUAL | 1 dpad_up press init Balls +1
 QB TeleOp | MANUAL | 1 dpad_down press init Balls -1
 QB TeleOp | MANUAL | 1 right_stick_button hold init Zero confirm
@@ -89,6 +92,41 @@ QB TeleOp | MANUAL | 1 x hold Gentle rev
 QB TeleOp | MANUAL | 1 start press Field/robot
 QB TeleOp | MANUAL | 1 back hold Set heading
 QB TeleOp | MANUAL | 2 back hold Cancel park
+QB TeleOp | AUTONOMOUS | 1 dpad_left press init RED
+QB TeleOp | AUTONOMOUS | 1 dpad_right press init BLUE
+QB TeleOp | AUTONOMOUS | 1 right_trigger press init Start pose
+QB TeleOp | AUTONOMOUS | 1 y hold init AUTO_SCORE
+QB TeleOp | AUTONOMOUS | 1 x hold init AIM_ASSIST
+QB TeleOp | AUTONOMOUS | 1 left_bumper hold init MANUAL
+QB TeleOp | AUTONOMOUS | 1 right_bumper hold init AUTONOMOUS
+QB TeleOp | AUTONOMOUS | 1 dpad_up press init Balls +1
+QB TeleOp | AUTONOMOUS | 1 dpad_down press init Balls -1
+QB TeleOp | AUTONOMOUS | 1 right_stick_button hold init Zero confirm
+QB TeleOp | AUTONOMOUS | 1 left_stick axis Drive
+QB TeleOp | AUTONOMOUS | 1 right_stick_x axis Turn
+QB TeleOp | AUTONOMOUS | 1 right_trigger hold Score spot
+QB TeleOp | AUTONOMOUS | 1 left_trigger hold FLOWER pull
+QB TeleOp | AUTONOMOUS | 1 left_bumper hold Slow drive
+QB TeleOp | AUTONOMOUS | 1 right_bumper hold Collect
+QB TeleOp | AUTONOMOUS | 1 dpad_up hold Hand shot
+QB TeleOp | AUTONOMOUS | 2 dpad_up hold Hand shot
+QB TeleOp | AUTONOMOUS | 1 dpad_down hold Park
+QB TeleOp | AUTONOMOUS | 1 dpad_left hold Hold fire
+QB TeleOp | AUTONOMOUS | 1 right_stick_button hold To MANUAL
+QB TeleOp | AUTONOMOUS | 1 y hold Indexer back
+QB TeleOp | AUTONOMOUS | 1 b hold Wheel back
+QB TeleOp | AUTONOMOUS | 2 b hold Wheel back
+QB TeleOp | AUTONOMOUS | 1 a hold Roller back
+QB TeleOp | AUTONOMOUS | 1 x hold Gentle rev
+QB TeleOp | AUTONOMOUS | 1 start press Field/robot
+QB TeleOp | AUTONOMOUS | 1 back hold Set heading
+QB TeleOp | AUTONOMOUS | 2 back hold Cancel park
+QB TeleOp | AUTONOMOUS | 2 left_bumper press Pick prev
+QB TeleOp | AUTONOMOUS | 2 right_bumper press Pick next
+QB TeleOp | AUTONOMOUS | 2 dpad_left press Partner FLWR
+QB TeleOp | AUTONOMOUS | 2 dpad_right press Partner face
+QB TeleOp | AUTONOMOUS | 2 dpad_down press Defender
+QB TeleOp | AUTONOMOUS | 2 y press FLOWER taken
 QB Manual TeleOp | MANUAL | 1 dpad_left press init RED
 QB Manual TeleOp | MANUAL | 1 dpad_right press init BLUE
 QB Manual TeleOp | MANUAL | 1 right_trigger press init Start pose

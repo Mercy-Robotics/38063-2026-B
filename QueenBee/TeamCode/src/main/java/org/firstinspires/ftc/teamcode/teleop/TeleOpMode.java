@@ -3,7 +3,7 @@ package org.firstinspires.ftc.teamcode.teleop;
 import org.firstinspires.ftc.teamcode.shot.FireMode;
 
 /**
- * The three TeleOp modes (ARCHITECTURE.md 12; PORT-MAP.md 6.2): picked in INIT by a 1 s hold (default
+ * The TeleOp modes (ARCHITECTURE.md 12; PORT-MAP.md 6.2; AUTONOMY.md 9): picked in INIT by a 1 s hold (default
  * {@link #AUTO_SCORE}), and the right stick press held 1 s switches to {@link #MANUAL} and back (P2). Code order is the
  * log order: append only.
  */
@@ -13,7 +13,13 @@ public enum TeleOpMode {
     /** Same tracking; the driver fires with RT (fallback). */
     AIM_ASSIST,
     /** Presets, the StarterBot Manual TeleOp layout, interlocks on (backup). */
-    MANUAL;
+    MANUAL,
+    /**
+     * The robot drives, collects, scores, and parks on its own (AUTONOMY.md 9; decision AU-1): picked in INIT only when
+     * {@code Autonomy.ENABLED}; a hard stick push takes the drive at once and sticks idle for
+     * {@code Autonomy.RESUME_IDLE_S} hand it back; every assist hold, the forced park, and the rule stops win over it.
+     */
+    AUTONOMOUS;
 
     private static final TeleOpMode[] VALUES = values();
 

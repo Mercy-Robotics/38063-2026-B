@@ -13,7 +13,10 @@ import org.firstinspires.ftc.teamcode.io.DriveOutputs;
 import org.firstinspires.ftc.teamcode.io.Inputs;
 import org.firstinspires.ftc.teamcode.io.MatchInputs;
 import org.firstinspires.ftc.teamcode.io.WallSensorInputs;
+import org.firstinspires.ftc.teamcode.nav.avoid.AvoidResult;
+import org.firstinspires.ftc.teamcode.nav.avoid.LocalAvoider;
 import org.firstinspires.ftc.teamcode.superstructure.SuperState;
+import org.firstinspires.ftc.teamcode.world.WorldStep;
 
 /**
  * The TeleOp {@link DriveStep} (step 10; PORT-MAP.md 6.6, 7; M5-PLAN.md 6 TELEOP): one command, in this order,
@@ -31,8 +34,30 @@ import org.firstinspires.ftc.teamcode.superstructure.SuperState;
  * only before the seed. The offset starts at the INIT alliance's driver wall: 0 for RED, pi for BLUE (the half-turn flip,
  * {@code FieldFrames.flip}; PORT-MAP.md F19; M6's AUTO hand-off sets it from AUTO). Every decision is made in step 7
  * ({@link DriverIntent}); this step only applies it. Allocation-free after construction.
+ * <p>
+ * AUTONOMY.md 8 and 9: an {@link External} command (the AUTONOMOUS mode's navigation drive step) ranks after the forced
+ * park and the assists and before the sticks, and drives only while it is active; the driver's hard push and every
+ * assist hold win over it (the autonomy clears it then). Every machine-made command (the forced park, an assist, the
+ * external one) then passes the {@link LocalAvoider} ({@link #setAvoidance}; default {@link LocalAvoider#PASS}): the
+ * robot-frame powers become a field velocity, the filter slows, stops, slides along the HIVE frame, or backs off, and
+ * the result goes back to powers. The sticks are never filtered: the driver drives.
  */
 public final class TeleOpDrive implements DriveStep {
+    /** A machine-made drive command (robot-frame powers before the caps), read at step 10 (AUTONOMY.md 9). */
+    public interface External {
+        /** The command drives this loop. */
+        boolean active();
+
+        double forward();
+
+        double left();
+
+        double turn();
+
+        /** Speed cap (fraction of full, 0 to 1). */
+        double speedCap();
+    }
+
     private final DriverIntent intent;
     private final TeleOpDriveMixer mixer;
     private final SpeedBudget budget = new SpeedBudget();
@@ -46,6 +71,12 @@ public final class TeleOpDrive implements DriveStep {
     private final int slotWallM;
     private final int slotAssist;
     private final int slotSlew;
+    private final int slotFullSpeed;
+    private final AvoidResult avoid = new AvoidResult();
+    private LocalAvoider avoider = LocalAvoider.PASS;
+    private WorldStep world = WorldStep.NONE;
+    private External external;
+    private boolean externalDrove;
     private double frameOffsetRad;
     private boolean frameSet;
     private DriveOutputs.Source lastSource = DriveOutputs.Source.NONE;
@@ -62,6 +93,31 @@ public final class TeleOpDrive implements DriveStep {
         slotWallM = view.slotOf("TeleOp.WALL_NEAR_M", 0);
         slotAssist = view.slotOf("TeleOp.SPEED_ASSIST", 0);
         slotSlew = view.slotOf("TeleOp.SPEED_SLEW_PER_S", 0);
+        slotFullSpeed = view.slotOf("DriveAccel.FULL_POWER_SPEED_MPS", 0);
+    }
+
+    /**
+     * The avoidance filter for machine-made commands and the world it reads (null: {@link LocalAvoider#PASS}, an empty
+     * world). Setup only.
+     */
+    public void setAvoidance(LocalAvoider a, WorldStep w) {
+        avoider = a != null ? a : LocalAvoider.PASS;
+        world = w != null ? w : WorldStep.NONE;
+    }
+
+    /** The AUTONOMOUS mode's command (null: none). Setup only. */
+    public void setExternal(External e) {
+        external = e;
+    }
+
+    /** The avoidance result of the last machine-made command (cleared on a sticks loop). */
+    public AvoidResult avoid() {
+        return avoid;
+    }
+
+    /** The external command drove on the last step. */
+    public boolean externalDrove() {
+        return externalDrove;
     }
 
     private double tuned(int s, double fallback) {
@@ -105,7 +161,7 @@ public final class TeleOpDrive implements DriveStep {
         if (sup.lift != SuperState.Lift.DOWN) {
             budget.ask(SpeedBudget.Limit.LIFT_BAND, tuned(slotLiftUp, 0.6));
         }
-        if (s.requests.fireAsked && intent.mode() == TeleOpMode.AUTO_SCORE) {
+        if (s.requests.fireAsked && (intent.mode() == TeleOpMode.AUTO_SCORE || intent.mode() == TeleOpMode.AUTONOMOUS)) {
             budget.ask(SpeedBudget.Limit.SHOT_ARMED, tuned(slotShot, 1.0));
         }
         if (wallNear(in)) {
@@ -116,6 +172,8 @@ public final class TeleOpDrive implements DriveStep {
         double l;
         double t;
         DriveOutputs.Source src;
+        externalDrove = false;
+        boolean machine = true;
         if (park.active()) {
             f = park.forward();
             l = park.left();
@@ -133,7 +191,16 @@ public final class TeleOpDrive implements DriveStep {
             l = a.left() * k;
             t = a.turn() * k;
             src = DriveOutputs.Source.ASSIST;
+        } else if (external != null && external.active() && !a.takenOver()) {
+            budget.ask(SpeedBudget.Limit.ASSIST, Math.max(0.0, Math.min(1.0, external.speedCap())));
+            double k = budget.update(ctx.dtS, tuned(slotSlew, 4.0));
+            f = external.forward() * k;
+            l = external.left() * k;
+            t = external.turn() * k;
+            src = DriveOutputs.Source.ASSIST;
+            externalDrove = true;
         } else {
+            machine = false;
             double k = budget.update(ctx.dtS, tuned(slotSlew, 4.0));
             boolean field = intent.fieldCentric() && !a.takenOver();
             mixer.mix(intent.reader().driveForward(), intent.reader().driveLeft(), intent.reader().turnCcw(),
@@ -142,6 +209,24 @@ public final class TeleOpDrive implements DriveStep {
             l = mixer.left();
             t = mixer.turn();
             src = DriveOutputs.Source.STICKS;
+        }
+        if (machine && avoider != LocalAvoider.PASS) {
+            // AUTONOMY.md 8: robot-frame powers -> field velocity -> the filter -> powers
+            double vFull = tuned(slotFullSpeed, 1.0);
+            double c = StrictMath.cos(heading);
+            double sn = StrictMath.sin(heading);
+            double fz = zeroNaN(f);
+            double lz = zeroNaN(l);
+            double vx = (c * fz - sn * lz) * vFull;
+            double vy = (sn * fz + c * lz) * vFull;
+            avoider.filter(s, world.view(), tS, vx, vy, zeroNaN(t), avoid);
+            double ax = avoid.vxMps / vFull;
+            double ay = avoid.vyMps / vFull;
+            f = c * ax + sn * ay;
+            l = -sn * ax + c * ay;
+            t = avoid.omegaRadPerS;
+        } else {
+            avoid.clear();
         }
         caps.limit(zeroNaN(f), zeroNaN(l), zeroNaN(t), key, heading, ctx.dtS);
         MecanumMath.wheels(caps.forward(), caps.left(), caps.turn(), w);
@@ -155,6 +240,8 @@ public final class TeleOpDrive implements DriveStep {
     }
 
     private void stop(DriveOutputs out, double heading) {
+        externalDrove = false;
+        avoid.clear();
         out.setAll(0.0, 0.0, 0.0, 0.0, DriveOutputs.Source.NONE);
         caps.reset(0.0, 0.0, 0.0, heading);
         budget.reset();

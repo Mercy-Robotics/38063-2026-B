@@ -5,7 +5,8 @@ package org.firstinspires.ftc.teamcode.teleop;
  * {@code ModeSelector}): picked in INIT by a 1 s hold (Y AUTO_SCORE, X AIM_ASSIST, LB MANUAL), default AUTO_SCORE; after
  * PLAY, right stick press held 1 s switches to MANUAL, and in MANUAL the same hold goes back to the INIT mode (AUTO_SCORE
  * when the INIT mode was MANUAL). The QB Manual TeleOp builds it MANUAL-only. A change is reported once
- * ({@link #takeChanged}) for the rumble: 1 blip AUTO_SCORE, 2 blips AIM_ASSIST, 1 long MANUAL. Pure, allocation-free.
+ * ({@link #takeChanged}) for the rumble: 1 blip AUTO_SCORE, 2 blips AIM_ASSIST, 1 long MANUAL, 3 blips AUTONOMOUS (picked
+ * in INIT only when {@code Autonomy.ENABLED}, AUTONOMY.md 9). Pure, allocation-free.
  */
 public final class ModePicker {
     private final boolean manualOnly;
@@ -76,13 +77,15 @@ public final class ModePicker {
         return c;
     }
 
-    /** The mode-change rumble: blips (1 AUTO_SCORE, 2 AIM_ASSIST), or 0 for MANUAL's one long rumble. */
+    /** The mode-change rumble: blips (1 AUTO_SCORE, 2 AIM_ASSIST, 3 AUTONOMOUS), or 0 for MANUAL's one long rumble. */
     public static int blips(TeleOpMode m) {
         switch (m) {
             case AIM_ASSIST:
                 return 2;
             case MANUAL:
                 return 0;
+            case AUTONOMOUS:
+                return 3;
             default:
                 return 1;
         }

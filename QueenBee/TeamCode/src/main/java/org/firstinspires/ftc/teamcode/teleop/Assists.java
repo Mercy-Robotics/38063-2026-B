@@ -15,10 +15,11 @@ import org.firstinspires.ftc.teamcode.localization.Trust;
 import org.firstinspires.ftc.teamcode.superstructure.SuperState;
 
 /**
- * The TeleOp drive assists (PORT-MAP.md 6.2, 8.2, 8.3; AUTO-PLANNER.md 17; M5-PLAN.md G14, G15, G24), AUTO_SCORE and
- * AIM_ASSIST only, each running while its button is held (holds, not toggles):
+ * The TeleOp drive assists (PORT-MAP.md 6.2, 8.2, 8.3; AUTO-PLANNER.md 17; M5-PLAN.md G14, G15, G24), AUTO_SCORE,
+ * AIM_ASSIST, and AUTONOMOUS (where a held assist wins over the autonomy, AUTONOMY.md 9), each running while its button
+ * is held (holds, not toggles):
  * <ul>
- *   <li><b>RT, AUTO_SCORE: score spot</b> ({@link ShotSpots}, G14): {@link DriveToPose} to the picked or nearest
+ *   <li><b>RT, AUTO_SCORE and AUTONOMOUS: score spot</b> ({@link ShotSpots}, G14): {@link DriveToPose} to the picked or nearest
  *   usable spot and hold there; the robot keeps firing on its own.</li>
  *   <li><b>LT: element assist, the FLOWER row only</b> (G15; P1's GARDEN corner and LOADING ZONE catch come with M7):
  *   one of our two FLOWERs within {@link #FLOWER_RANGE_M} (36 in) with the nose within {@link #FLOWER_CONE_RAD}
@@ -283,7 +284,8 @@ public final class Assists {
         ltFlower = block == PoseBlock.NONE ? nearFlower(in.alliance, s.xM, s.yM, s.headingRad) : -1;
 
         boolean autoMode = in.mode != TeleOpMode.MANUAL;
-        boolean held = autoMode && (in.rtHeld && in.mode == TeleOpMode.AUTO_SCORE || in.ltHeld || in.parkHeld);
+        boolean scoreMode = in.mode == TeleOpMode.AUTO_SCORE || in.mode == TeleOpMode.AUTONOMOUS;
+        boolean held = autoMode && (in.rtHeld && scoreMode || in.ltHeld || in.parkHeld);
         // the forced park owns the drive: nothing runs, no takeover counted
         if (in.forcedPark || !autoMode) {
             if (kind != Kind.NONE) {
@@ -298,7 +300,7 @@ public final class Assists {
         }
         // the button wanted (SCORE beats PARK beats FLOWER, PORT-MAP.md 6.6 row 3)
         Kind want = Kind.NONE;
-        if (in.rtHeld && in.mode == TeleOpMode.AUTO_SCORE) {
+        if (in.rtHeld && scoreMode) {
             want = Kind.SCORE_SPOT;
         } else if (in.parkHeld) {
             want = Kind.PARK;

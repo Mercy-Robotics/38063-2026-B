@@ -156,7 +156,9 @@ public final class Bindings {
         ALLIANCE_RED, ALLIANCE_BLUE, START_POSE_NEXT, MODE_AUTO_SCORE, MODE_AIM_ASSIST, MODE_MANUAL, COUNT_UP,
         COUNT_DOWN, INIT_CONFIRM,
         // INIT (AUTO, AutoSelector, M6)
-        SET_PREVIOUS, SET_NEXT, ROUTE_PREVIOUS, ROUTE_NEXT, OPTIONS_PAGE, CHECKER_LINES, PLACED_OVERRIDE
+        SET_PREVIOUS, SET_NEXT, ROUTE_PREVIOUS, ROUTE_NEXT, OPTIONS_PAGE, CHECKER_LINES, PLACED_OVERRIDE,
+        // AUTONOMY.md 9 (appended): the AUTONOMOUS mode's INIT pick and the gamepad 2 intent hints (decision AU-2)
+        MODE_AUTONOMOUS, HINT_PARTNER_FLOWER, HINT_PARTNER_FACE, HINT_DEFENDER, HINT_FLOWER_TAKEN
     }
 
     /** One row of the table. */
@@ -237,8 +239,12 @@ public final class Bindings {
     static final int AS = 1 << TeleOpMode.AUTO_SCORE.ordinal();
     static final int AA = 1 << TeleOpMode.AIM_ASSIST.ordinal();
     static final int MN = 1 << TeleOpMode.MANUAL.ordinal();
-    static final int ALL = AS | AA | MN;
-    static final int AUTO_MODES = AS | AA;
+    static final int AU = 1 << TeleOpMode.AUTONOMOUS.ordinal();
+    static final int ALL = AS | AA | MN | AU;
+    /** The aiming modes: the assists, the hand shot, HOLD FIRE, and the picker work here (AUTONOMOUS too, AUTONOMY.md 9). */
+    static final int AUTO_MODES = AS | AA | AU;
+    /** RT is the score spot assist (the robot fires on its own). */
+    static final int SCORE_MODES = AS | AU;
 
     static String modeText(int modes) {
         if (modes == ALL) {
@@ -289,7 +295,7 @@ public final class Bindings {
         add(t, o, p, all, Control.RIGHT_STICK_X, Pad.ONE, Kind.AXIS, Job.TURN, "Turn",
                 "Turn (right = clockwise). The turret keeps aiming while the robot turns.", "Turn (right = clockwise)", "");
         if (full) {
-            add(t, o, p, AS, Control.RIGHT_TRIGGER, Pad.ONE, Kind.HOLD, Job.SCORE_ASSIST, "Score spot",
+            add(t, o, p, SCORE_MODES, Control.RIGHT_TRIGGER, Pad.ONE, Kind.HOLD, Job.SCORE_ASSIST, "Score spot",
                     "Score assist: drive to the best score spot; the robot keeps firing on its own. Let go: you drive.",
                     "Auto-score: drive, aim, shoot until you let go", "");
             add(t, o, p, AA, Control.RIGHT_TRIGGER, Pad.ONE, Kind.HOLD, Job.FIRE, "Fire",
@@ -369,6 +375,21 @@ public final class Bindings {
                     "Target picker: next target; clears after 10 s unused or when its action ends.", "",
                     "gamepad 2 RB is free once intake is gamepad 1 only (user decision 2026-12-12)");
         }
+        if (full) {
+            // AUTONOMY.md 9, decision AU-2: gamepad 2 tells the AUTONOMOUS robot what the drive team sees (TeleOp only)
+            add(t, o, p, AU, Control.DPAD_LEFT, Pad.TWO, Kind.PRESS, Job.HINT_PARTNER_FLOWER, "Partner FLWR",
+                    "AUTONOMOUS hint: the partner is going to the FLOWER nearest it; the robot leaves that FLOWER and"
+                            + " its lane alone for a while.", "", "new (AUTONOMY.md 9, decision AU-2)");
+            add(t, o, p, AU, Control.DPAD_RIGHT, Pad.TWO, Kind.PRESS, Job.HINT_PARTNER_FACE, "Partner face",
+                    "AUTONOMOUS hint: the partner is shooting at our up CELL's face; the robot scores from the other"
+                            + " spots for a while.", "", "new (AUTONOMY.md 9, decision AU-2)");
+            add(t, o, p, AU, Control.DPAD_DOWN, Pad.TWO, Kind.PRESS, Job.HINT_DEFENDER, "Defender",
+                    "AUTONOMOUS hint: a defender is on us; the robot treats the nearest opponent as a hard keep-out"
+                            + " for a while.", "", "new (AUTONOMY.md 9, decision AU-2)");
+            add(t, o, p, AU, Control.Y, Pad.TWO, Kind.PRESS, Job.HINT_FLOWER_TAKEN, "FLOWER taken",
+                    "AUTONOMOUS hint: the FLOWER nearest the robot has been pulled; it is skipped for a while.", "",
+                    "new (AUTONOMY.md 9, decision AU-2)");
+        }
         // INIT (gamepad 1, PORT-MAP.md 6.3); A, B, and Menu are never used in INIT
         Phase i = Phase.INIT;
         add(t, o, i, ALL, Control.DPAD_LEFT, Pad.ONE, Kind.PRESS, Job.ALLIANCE_RED, "RED",
@@ -386,6 +407,9 @@ public final class Bindings {
                     "Hold 1 s: mode AIM_ASSIST (2 blips).", "", SB_HOLD_MODE);
             add(t, o, i, ALL, Control.LEFT_BUMPER, Pad.ONE, Kind.HOLD_1S, Job.MODE_MANUAL, "MANUAL",
                     "Hold 1 s: mode MANUAL (1 long rumble).", "", SB_HOLD_MODE);
+            add(t, o, i, ALL, Control.RIGHT_BUMPER, Pad.ONE, Kind.HOLD_1S, Job.MODE_AUTONOMOUS, "AUTONOMOUS",
+                    "Hold 1 s: mode AUTONOMOUS (only when Autonomy.ENABLED): the robot drives, collects, scores, and"
+                            + " parks; a hard stick push takes over, sticks idle hands it back.", "", SB_HOLD_MODE);
         }
         add(t, o, i, ALL, Control.DPAD_UP, Pad.ONE, Kind.PRESS, Job.COUNT_UP, "Balls +1",
                 "Ball count +1 (only when no fresh AUTO hand-off).", "", "skeleton INIT count entry (PORT-MAP.md 6.3)");

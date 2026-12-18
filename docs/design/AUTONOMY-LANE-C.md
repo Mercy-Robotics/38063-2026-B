@@ -1,0 +1,167 @@
+# Lane C: the autonomous TeleOp, live paths, and avoidance
+
+Status: IMPLEMENTED on the lane branch, 2026-12-18. This file is lane C's part of `AUTONOMY.md`: sections 3, 6.2 to 6.5,
+7, 8, 9, 10, and 12 (the TeleOp benchmarks), with `AUTO-PLANNER.md` 9 (paths) and 12.3 (the forced park). Where this file
+and `AUTONOMY.md` disagree on a class this file names, this file describes what the code does and the integrator
+decides which one changes.
+
+**Public repo.** Game-manual field values only (through `FieldConfig` and `FieldFrames`), no CAD number, no local path.
+
+## 1. What runs where
+
+| Loop step | Class | Work per loop |
+|---|---|---|
+| 7 (intent) | `autonomy/AutonomousTeleOp` (the TeleOp `RequestSource` when `AutonomyWiring` attached it) | `DriverIntent` first (every binding and assist as before), then the driver override, the hints, the park timing, and the task runner's `DriveGoal` |
+| 10 (drive) | `teleop/TeleOpDrive` | the sticks, an assist, the forced park, or the external `nav/NavDriveStep`; machine-made commands then go through `nav/avoid/RuleAvoider` before the mixer and the acceleration caps |
+| 12 (worker) | `nav/PathService` jobs on `ComputeWorker.Priority.PATH` | Kinetic's `KineticPathfinder.find`, the conversion, and the sweep; never on the loop thread while RUNNING |
+
+The sticks are never filtered: the avoider acts only on what a machine drives (the autonomy, the RT, LT, and D-pad down
+assists, and the forced park). A hard stick push hands the drive to the driver in the loop that reads it.
+
+Compute: Control Hub only. The planner, the path jobs, and the avoider need no co-processor. Nothing streams over the
+network (R704).
+
+## 2. Paths (`nav/`)
+
+- **`PathService`** (implements `PathPlanner`): `request` copies the `PathRequest` into one of three job slots and
+  posts it at PATH; the job publishes through a `Mailbox`. No answer after `Nav.PATH_TIMEOUT_MS` of match time: the
+  cached leg answers (`FROM_CACHE`) and a good live path still follows as `LATE`. No worker bound: the cached leg at
+  once. The Kinetic project is the HIVE frame (a rectangle with `Avoid.HIVE_MARGIN_M`), the AUTO center strip, and one
+  circle per open obstacle window. A circle that holds the start or the goal shrinks to just exclude it (a robot beside
+  us is no wall around us). Every live path is swept with our footprint against the grown frame and the walls
+  (`KineticToPedro.sweepClear`) and checked against the circles. A failed check falls back to the cached leg.
+- **The cached leg** is `nav/avoid/Detour`: straight, or one, two, or three padded HIVE corners around one side. It
+  prefers a route that clears every robot circle, then the shortest. It is refused (`NO_PATH`) only when every route
+  crosses a circle. Under the frame (a driver took us there) the exit is clamped toward the middle of the face, between
+  the legs.
+- **`KineticToPedro`**: Kinetic waypoints (inches) to Pedro-free cubic control points in meters. Over
+  `PathResult.MAX_SEGMENTS` it falls back to a Catmull-Rom approximation that keeps the ends. It also provides the
+  velocity-seeded first handle and the footprint sweep.
+- **`LegLibrary` and `LegGraph`** (implements `LegTimes`): 16 named nodes (six score spots, the GARDEN and LOADING
+  fronts, two FLOWER fronts, four HIVE corners, two centers), mirrored for BLUE, built at INIT or decoded from the
+  `legs.bin` image.
+  - `legTimeS`: the Detour route timed by `LegGraph.Profile`, the same trapezoid `DriveToPose` drives. It adds a cost
+    per HIVE corner, the settle time, and the turn's share of the drive power.
+  - `route`: a time-dependent Dijkstra over `BlockMap` blocks and soft windows.
+  - No allocation per query.
+- **`BlockMap` and `JoinCheck`**: blocked edges and nodes with expiry, soft time windows, and the join check from a
+  free pose onto the graph (circles, walls, and the AUTO center margin).
+- **`NavDriveStep`** (the `TeleOpDrive.External`): runs a `DriveGoal` and is the drive the avoider filters.
+  - PATH: requests a path with the robot tracks as time-windowed circles. Each radius is the track's radius plus our
+    half side plus `Nav.OBSTACLE_SIGMA_K` times the track's sigma.
+  - It follows the newest answer with a carrot on the sampled curve, under the acceleration profile.
+  - It re-paths when a track's circle crosses the path within `Nav.REPATH_LOOKAHEAD_S`, when the avoider asks, or when
+    the goal moves. It re-paths at most once per 0.5 s.
+  - POSE: `DriveToPose` with the HIVE detour.
+  - HOLD: zero.
+- **`StaticKeepOuts`**: the HIVE frame grown by our half diagonal plus `Avoid.HIVE_MARGIN_M`, the leg centers, the
+  walls, the FLOWER brackets, and the AUTO center margin.
+
+## 3. Avoidance (`nav/avoid/RuleAvoider`, AUTONOMY.md 8)
+
+Pure, bounded (3 tracks plus one frame), zero allocation; one instance per robot. In order, the strongest rule names
+the reason:
+
+| Rule | Behavior | Tunable |
+|---|---|---|
+| Back-off | after a push limit or a pin: straight away at 0.3 m/s for 4 in, no turn | - |
+| Lost trust | speed capped at a fraction of the command | `Avoid.LOST_TRUST_SPEED` |
+| Slow | tracks ahead only; full speed at the slow distance, linear to 0 at the stop distance (edge to edge: their radius plus our footprint's reach at our heading) | `Avoid.SLOW_DIST_M`, `Avoid.STOP_DIST_M` |
+| Time to contact | relative closing speed; under the limit: stop | `Avoid.TTC_STOP_S` |
+| Yield and wait | stopped by the partner or an unknown track for the yield time, or by an opponent for the wait time: ask a re-path, keep waiting | `Avoid.YIELD_WAIT_S`, `Avoid.OPPONENT_WAIT_S` |
+| Stationary defender | a non-partner still for `World.STATIONARY_S` is a hard keep-out: the part of the command toward it is removed, re-path | `World.STATIONARY_S` |
+| Push limit | in contact and commanding into it for the limit: back off, re-path | `Avoid.PUSH_MAX_S` |
+| Pin (G421) | in contact, our robot still, for the limit (far inside 3 s): back off, re-path | `Avoid.PIN_BACKOFF_S` |
+| HIVE frame | the part of the command that enters the grown frame within 0.3 s is removed (slide); inside it, a push back out; under the frame, each leg kept a half diagonal off | `Avoid.HIVE_MARGIN_M` |
+| Reach | within a robot's radius plus our reach: only the move straight away is kept | - |
+| Turns | scaled from full to none between our half diagonal plus 6 cm and our half diagonal from the frame, a leg, or a robot's radius: no turn swings a corner into them | - |
+
+## 4. The autonomous TeleOp (`autonomy/`)
+
+- **Mode.** `TeleOpMode.AUTONOMOUS` (appended) is picked in INIT by a 1 s hold of gamepad 1 RB, and only when
+  `Autonomy.ENABLED` (default off). In the mode, RT is the score assist as in AUTO_SCORE, and every assist hold wins
+  over the autonomy.
+- **States** (`AutonomousTeleOp.State`): OFF, DRIVER, ASSIST, FORCED_PARK, STOPPED, HOLD_LOST_TRUST, PLANNING, RUNNING.
+  - The forced park keeps its authority: while it is active the autonomy only idles.
+  - A lost pose holds still.
+  - A stop request, or outputs cut at 0:00, idles.
+- **Driver override** (`DriverOverride`): a stick push at `TeleOp.HARD_PUSH` takes the drive in that loop; a lighter
+  push held `TeleOp.HARD_PUSH_S` takes it too. Sticks idle for `Autonomy.RESUME_IDLE_S` hand it back. The rule stops
+  win over the driver's drive only when a machine drives.
+- **Hints** (gamepad 2, TeleOp only, decision AU-2): partner to its FLOWER (D-pad left), partner on our face (D-pad
+  right), defender on us (D-pad down), FLOWER taken (Y). Each lives `Autonomy.HINT_LIFE_S` in `IntentHints` and steers
+  the rule planner.
+- **Planner and runner.** The interface is lane A's `TaskPlanner` and `TaskExecution`, passed to
+  `AutonomyWiring.attach(hooks, view, world, planner, exec)`. Until lane A lands, `RulePlanner` and
+  `BasicTaskExecution` stand in.
+  - `RulePlanner`: collect the nearest reachable loose ball, shoot when holding one or when the shot deadline nears,
+    then park in time.
+  - Score spots inside the grown frame are skipped, and busy spots cost time.
+  - After a failed task with a ball held, it shoots first.
+  - `BasicTaskExecution`: COLLECT, SHOOT, and PARK. PARK goes along a path to a staging point, then a POSE to the spot.
+    SCAN, YIELD, WAIT_FOR_TIP, and HIDE hold briefly.
+- **Park timing.** The park comes due at `max(12 s, leg time to the staging point + 6 s)` before the end. A running
+  task gives way to it. The forced park still backs it up at its own time.
+
+## 5. Results (sim, 20 seeds from 5101, JDK 17)
+
+| Check | Result |
+|---|---|
+| Autonomous alone: true-frame HIVE leg contacts | 0 on every seed; every seed parked |
+| Autonomous among robots (a parked partner, a patrolling defender; static boxes until lane D) | 0 HIVE contacts, 0 robot contacts started by us, 0 pins; 20 of 20 parked |
+| Points: autonomous vs the `teleopAutoScoreSolo` drive team at the same seeds | 560 vs 521 (28.0 vs 26.05 a match) |
+| Drive team's assists and forced park | 0 HIVE contacts started by a machine (every contact in those runs is the scripted sim driver's own) |
+| Hard push | the sticks own the drive in the loop that reads the push |
+| Steps 7 + 10, added p95 | about 4 to 14 us on the laptop, 0.03 to 0.11 ms on the hub (F = 8 [est]), under 0.3 ms |
+| Steps 7 + 10, allocation | 0 B after warm-up, except one window at most (JIT) |
+| PATH job | p95 about 1.5 ms laptop, about 12 ms on the hub [est], under 30 ms |
+| Leg times vs the drive sim | within 7 % on seven legs (gate 15 %) |
+
+These scores are low because of two sim issues outside lane C (section 7), not because of the autonomy itself.
+
+## 6. Tests
+
+- `nav/avoid/AvoidRuleTableTest`: one case per row of section 3.
+- `nav/avoid/AvoidZeroAllocTest`, `nav/avoid/AvoidContractsTest`, `nav/avoid/DetourTest`.
+- `nav/PathServiceTest`, `nav/PathBudgetTest`, `nav/KineticToPedroTest`, `nav/LegGraphTest`.
+- `autonomy/DriverOverrideTest`.
+- In `sim/autonomy`: `AutonomousTeleOpSimTest` and `AutonomyLoopBudgetTest`, with the harness `AutonomySim`,
+  `TruthWorld` (an oracle `WorldStep`), `StaticBoxes`, `ContactJudge` (true-frame legs and oriented squares), and
+  `StepMeter`.
+
+## 7. Open items for the integrator
+
+1. **Worker binding.** `AutonomyWiring.build` binds `hooks.worker` to the `PathService`. When the hooks carry no worker,
+   every path is the cached leg. The robot's threaded worker reaches it through `RobotFactory.robotBase`, but
+   `Robot`'s own inline fallback worker does not.
+2. **Topics.** `Autonomy/*`, `Avoid/*`, and `Nav/*` exist in `Topics`, and the values are readable from the parts
+   (`AutonomousTeleOp.state()`, `TeleOpDrive.avoid()`, `NavDriveStep.repaths()`). Their publication in the telemetry
+   and log layer is integrator-owned.
+3. **Sim: shovel servo map.** `ShovelPlant`'s map (0 at STOW, +1, 180 degrees per unit) does not match the tuning
+   defaults (0.95, -1, 355). After any GATE then STOW, the bail sits on INSERT and no ball is captured. The lane C
+   harness sets the plant's map for both its runs; the fix belongs to the sim or the tuning owner.
+4. **Sim: indexer held count.** The s2 fault and jam loop during FEED_ONE can leave the indexer's held count high after
+   the shots. The count cap then stops the intake, which keeps captures low (2 to 4 a match) in every TeleOp sim.
+5. **The 9 ignored TeleOp sim tests** (`ForcedParkSimTest` 4, `TeleOpMatchSimTest` 2, `JamSimTest` 2, `GateFaultSimTest`,
+   `EhLossSimTest`, `FlowerPullSimTest`) still fail with the lane C changes, for the sim causes in items 3 and 4. Lane C
+   did not edit them.
+6. **Referee leg positions.** `Referee.onHiveLeg` counts legs away from the true frame corners (lane D). Lane C judges
+   leg contacts itself (`ContactJudge`).
+7. **Files outside the lane's paths**, changed for the new mode's buttons: `test/config/BindingsTest.java`,
+   `test/resources/controls/golden-sheet.txt`, and `docs/CONTROLS.md` (regenerated).
+8. **Stand-ins.** `RulePlanner` and `BasicTaskExecution` stand in until lane A's planner and executor are passed to
+   `attach`. FLOWER pulls are not autonomous yet (the LT assist still pulls).
+9. **Perception.** The sims use the oracle `TruthWorld`; the lane B world step replaces it through the same `WorldStep`.
+10. **HIVE model.** The HIVE is planned as a solid box, which is conservative: the robot may legally pass under the
+    frame between the legs. The avoider still handles a robot already under the frame.
+11. **Follower.** The PATH follower is a carrot follower on the converted curve, not `PedroBridge.follow`. It runs
+    inside `TeleOpDrive`'s budget and caps.
+
+## 8. Kinetic requests (for `kinetic-requests.md`)
+
+- A pathfinder entry that reuses its grid and open set across calls (zero allocation per find), so the PATH job's
+  garbage stays off the worker.
+- A start or goal inside an inflated keep-out: plan out of it along the shortest exit instead of failing (Queen Bee
+  shrinks the circle today).
+- Time-windowed circle keep-outs (active from t0 to t1 along the path's own timing), so a moving robot need not be
+  approximated by a static circle.
