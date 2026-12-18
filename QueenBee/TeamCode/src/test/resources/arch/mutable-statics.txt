@@ -17,3 +17,20 @@ logging.AScopeContract#META_PIECES -- constant metadata table (Kinetic G47); wri
 logging.AScopeContract#META_HIVES -- constant metadata table (Kinetic G47); written by no code
 logging.WpiStruct#NAMES -- WPILib struct names for the schema entries; written by no code
 logging.WpiStruct#SCHEMAS -- WPILib struct schema texts for the schema entries; written by no code
+
+# Planner field tables (lane A, auto/plan/PlanField): package-private static final arrays filled once in the static
+# initializer from FieldPoints (game-manual values); no code writes an element after class init.
+auto.plan.PlanField#SPOT_X -- planner spot table filled in the static initializer; written by no code after class init
+auto.plan.PlanField#SPOT_Y -- planner spot table filled in the static initializer; written by no code after class init
+auto.plan.PlanField#SPOT_H -- planner spot table filled in the static initializer; written by no code after class init
+auto.plan.PlanField#SPOT_AUD -- planner spot table filled in the static initializer; written by no code after class init
+auto.plan.PlanField#DOCK_X -- planner FLOWER dock table filled in the static initializer; written by no code after class init
+auto.plan.PlanField#DOCK_Y -- planner FLOWER dock table filled in the static initializer; written by no code after class init
+auto.plan.PlanField#DOCK_H -- planner FLOWER dock table filled in the static initializer; written by no code after class init
+auto.plan.PlanField#PRE_X -- planner FLOWER pre-dock table filled in the static initializer; written by no code after class init
+auto.plan.PlanField#PRE_Y -- planner FLOWER pre-dock table filled in the static initializer; written by no code after class init
+auto.plan.PlanField#FLOWER_AXIS_X -- constant FLOWER axis table from FieldConfig; written by no code
+auto.plan.PlanField#FLOWER_AXIS_Y -- constant FLOWER axis table from FieldConfig; written by no code
+auto.plan.PlanField#PARK_X -- planner park table filled in the static initializer; written by no code after class init
+auto.plan.PlanField#PARK_Y -- planner park table filled in the static initializer; written by no code after class init
+auto.plan.PlanField#PARK_H -- planner park table filled in the static initializer; written by no code after class init

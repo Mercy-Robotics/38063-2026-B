@@ -110,13 +110,12 @@ public class QbAuto extends OpMode {
             RobotHooks base = RobotFactory.robotBase(recorder,
                     asset -> op.hardwareMap.appContext.getAssets().open(ShotSurfaceFile.ASSET_DIR + "/" + asset), worker,
                     SHOT_CARRY);
-            // RobotFactory.auto is new Robot(.., autoHooks(..)); the hooks are kept here for the INIT picks
             KineticPortLive kinetic = new KineticPortLive(false);
-            RobotHooks hooks = RobotFactory.autoHooks(parts, kinetic, base);
-            source = (AutoRequestSource) hooks.requests;
-            robot = new Robot(parts, MonotonicClock.INSTANCE, kinetic, hooks);
+            robot = RobotFactory.auto(parts, MonotonicClock.INSTANCE, kinetic, base);
+            source = (AutoRequestSource) robot.hooks().requests; // the INIT picks
             if (log != null) {
                 log.attachAlerts(robot.alerts());
+                log.view().setWorld(robot.hooks().world.view()); // AScope/Field/Tracks (AUTONOMY.md 14)
             }
             worker.start();
             show();

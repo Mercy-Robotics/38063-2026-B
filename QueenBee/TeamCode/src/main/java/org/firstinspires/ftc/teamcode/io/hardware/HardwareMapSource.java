@@ -155,6 +155,15 @@ final class HardwareMapSource implements DeviceSource {
     }
 
     @Override
+    public WebcamName webcamName(String name) {
+        try {
+            return map.tryGet(WebcamName.class, name);
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    @Override
     public Dev.Pad pad(int index) {
         Gamepad g = index == 0 ? g1 : g2;
         return g == null ? null : new SdkDev.PadImpl(g);

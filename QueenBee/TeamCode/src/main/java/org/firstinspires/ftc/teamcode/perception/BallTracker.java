@@ -24,6 +24,9 @@ import org.firstinspires.ftc.teamcode.world.WorldView;
  * </ul>
  */
 public final class BallTracker {
+    /** ln 2: half-life decays use exp(-LN2 t / T), which allocates nothing on any JVM (StrictMath.pow does). */
+    private static final double LN2 = 0.6931471805599453;
+
     public static final int MAX_TRACKS = WorldView.MAX_BALLS;
     public static final int MAX_SUB = 24;
     /** Confidence of a new track, a confirmed one, and the cap beyond the target range (a hint to re-look). */
@@ -154,7 +157,7 @@ public final class BallTracker {
         double dtFrame = Double.isNaN(lastFrameS) ? 0.0 : Math.min(0.25, Math.max(0.0, nowS - lastFrameS));
         lastFrameS = nowS;
         camera.lensCs(rx, ry, cosH, sinH, lens);
-        double keep = StrictMath.pow(0.5, dtFrame / inViewHalfLifeS);
+        double keep = StrictMath.exp(-LN2 * (dtFrame / inViewHalfLifeS));
         int i = 0;
         while (i < n) {
             inView[i] = visible(i, rx, ry, cosH, sinH, robots);
@@ -181,7 +184,7 @@ public final class BallTracker {
         if (dtS <= 0.0) {
             return;
         }
-        double keep = StrictMath.pow(0.5, dtS / outHalfLifeS);
+        double keep = StrictMath.exp(-LN2 * (dtS / outHalfLifeS));
         int i = 0;
         while (i < n) {
             boolean viewed = cameraActive && inView[i];

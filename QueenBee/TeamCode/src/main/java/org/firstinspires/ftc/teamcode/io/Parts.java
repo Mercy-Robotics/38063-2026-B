@@ -67,4 +67,8 @@ public interface Parts {
     /** Fills the logged timing, tuning, and worker inputs of this loop (only when {@link #replaysExtras}). */
     default void readExtras(TimingInputs timing, TuningInputs tuning, WorkerInputs worker) {
     }
+
+    /** OpMode stop: frees what the world holds open (the webcam's vision portal). Never throws. Default: nothing. */
+    default void close() {
+    }
 }

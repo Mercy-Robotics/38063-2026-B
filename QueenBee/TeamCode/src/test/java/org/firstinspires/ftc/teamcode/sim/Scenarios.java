@@ -834,12 +834,14 @@ public final class Scenarios {
     /**
      * The TeleOp wiring the sim runs, for {@code QB TeleOp} ({@code manualOpMode} false) or {@code QB Manual TeleOp}: the
      * production wiring ({@code RobotFactory.teleopHooks}: {@code DriverIntent} with {@code ForcedPark} at step 7, the
-     * superstructure at steps 9 and 11, {@code TeleOpDrive} at step 10, the rumble and LED after step 9).
+     * superstructure at steps 9 and 11, {@code TeleOpDrive} at step 10, the rumble and LED after step 9), on one inline
+     * worker that the path service and the practice rebuild share ({@code Robot} steps it at step 12).
      */
     public static RobotHooks teleopHooks(KineticPort kinetic, boolean manualOpMode) {
         return org.firstinspires.ftc.teamcode.RobotFactory.teleopHooks(null, kinetic,
                 manualOpMode ? org.firstinspires.ftc.teamcode.config.Bindings.OpMode.QB_MANUAL_TELEOP
-                        : org.firstinspires.ftc.teamcode.config.Bindings.OpMode.QB_TELEOP, null);
+                        : org.firstinspires.ftc.teamcode.config.Bindings.OpMode.QB_TELEOP,
+                new RobotHooks().withInlineRebuild(true));
     }
 
     /** The TeleOp options: the ball world on (RED), tags, field blockers, per-seed spreads, the drawn shot truth. */

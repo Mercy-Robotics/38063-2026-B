@@ -8,6 +8,7 @@ import org.firstinspires.ftc.teamcode.core.Clock;
 import org.firstinspires.ftc.teamcode.core.ComputeWorker;
 import org.firstinspires.ftc.teamcode.core.HealthReport;
 import org.firstinspires.ftc.teamcode.core.KineticPort;
+import org.firstinspires.ftc.teamcode.core.MonotonicClock;
 import org.firstinspires.ftc.teamcode.io.Parts;
 import org.firstinspires.ftc.teamcode.logging.InputRecorder;
 import org.firstinspires.ftc.teamcode.shot.ShotSurfaceRebuild;
@@ -67,9 +68,18 @@ public final class RobotFactory {
             h.addPullBenchWarning(bench >= 0 && view.getBoolean(bench));
             sup.degraded.setFatal(h.hasFatal());
         }
-        RobotHooks b = base != null ? base : new RobotHooks();
+        RobotHooks b = withSharedInlineWorker(base != null ? base : new RobotHooks());
         WorldStep world = WorldWiring.create(view);
         return AutonomyWiring.attach(b.withTeleOp(program, view).withSuperstructure(sup), view, world);
+    }
+
+    /**
+     * The sim's inline worker made here instead of inside {@code Robot} (lane C open item 1), so the planner and the path
+     * service post to the same worker {@code Robot} steps at step 12. Unchanged when {@code b} has a worker or does not
+     * ask for an inline one.
+     */
+    private static RobotHooks withSharedInlineWorker(RobotHooks b) {
+        return b.worker == null && b.inlineRebuild ? b.withWorker(ComputeWorker.inline(MonotonicClock.INSTANCE)) : b;
     }
 
     /** An AUTO robot ({@code QbAuto}) on {@code parts} (AUTONOMY.md 3; lane A wires the shell to it). */
@@ -83,7 +93,7 @@ public final class RobotFactory {
      */
     public static RobotHooks autoHooks(Parts parts, KineticPort kinetic, RobotHooks base) {
         TuningShadow view = new TuningShadow();
-        RobotHooks b = (base != null ? base : new RobotHooks()).withTuning(view);
+        RobotHooks b = withSharedInlineWorker(base != null ? base : new RobotHooks()).withTuning(view);
         return AutoWiring.hooks(parts, kinetic != null ? kinetic : KineticPort.NONE, b, WorldWiring.create(view));
     }
 }

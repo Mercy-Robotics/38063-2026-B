@@ -10,6 +10,9 @@ import org.firstinspires.ftc.teamcode.perception.StaticMap;
  * (time-sliced). Cells inside the HIVE frame or on a FLOWER base are static and never marked. Pure, allocation-free.
  */
 public final class OccupancyGrid {
+    /** ln 2: half-life decays use exp(-LN2 t / T), which allocates nothing on any JVM (StrictMath.pow does). */
+    private static final double LN2 = 0.6931471805599453;
+
     public static final int N = WorldView.GRID_N;
     public static final double CELL_M = StaticMap.SIZE_M / N;
     /** A hit moves a cell this share of the way to 1. */
@@ -142,7 +145,7 @@ public final class OccupancyGrid {
         if (dt <= 0.0) {
             return;
         }
-        double keep = StrictMath.pow(0.5, dt / halfLifeS);
+        double keep = StrictMath.exp(-LN2 * (dt / halfLifeS));
         int base = r * N;
         for (int ix = 0; ix < N; ix++) {
             cells[base + ix] *= keep;

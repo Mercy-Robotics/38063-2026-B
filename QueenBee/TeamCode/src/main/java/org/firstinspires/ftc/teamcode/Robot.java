@@ -208,6 +208,7 @@ public final class Robot {
                 this.hooks.shotSurfaces);
         shot.setReplay(parts.replaysExtras());
         loc.hives().setShotParams(shot.params()); // G14: the HIVE model's target reads the tuning view's values
+        this.hooks.world.attachHives(loc.hives()); // AUTONOMY.md 3: the world's HIVE belief reads TIPs and the up side
 
         steps[LoopSection.CLOCK.ordinal()] = this::stepClock;
         steps[LoopSection.BULK_CLEAR.ordinal()] = this::stepBulkClear;
@@ -258,6 +259,7 @@ public final class Robot {
                 Thread.currentThread().interrupt();
             }
         }
+        parts.close(); // the webcam portal and its native memory
     }
 
     /**
@@ -319,6 +321,11 @@ public final class Robot {
     /** The TeleOp program, or null. */
     public TeleOpProgram teleop() {
         return teleop;
+    }
+
+    /** The hooks this robot runs (the AUTO shell reads its request source from them). */
+    public RobotHooks hooks() {
+        return hooks;
     }
 
     /** The rebuild worker: the hooks', an inline one (sim, replay), or null (no practice rebuild). */
@@ -696,6 +703,7 @@ public final class Robot {
         parts.imu().applyOutputs(outputs.imu);
         parts.walls().applyOutputs(outputs.walls);
         parts.limelight().applyOutputs(outputs.limelight);
+        hooks.world.webcamRequest(inputs, state, outputs.webcam); // AUTONOMY.md 5.3: mode, fps cap, FLOWER box
         parts.webcam().applyOutputs(outputs.webcam);
         parts.led().applyOutputs(outputs.led);
         parts.gamepads().applyOutputs(outputs.gamepad);

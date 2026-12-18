@@ -7,6 +7,9 @@ package org.firstinspires.ftc.teamcode.world;
  * the partner and one on theirs an opponent (G402 keeps opponents off our half). Pure, allocation-free.
  */
 public final class RobotTracks {
+    /** ln 2: half-life decays use exp(-LN2 t / T), which allocates nothing on any JVM (StrictMath.pow does). */
+    private static final double LN2 = 0.6931471805599453;
+
     public static final int MAX = WorldView.MAX_ROBOTS;
     /** The manual's largest robot is 18 in square: half its diagonal (m). */
     public static final double ROBOT_RADIUS_M = 18.0 * 0.0254 / 2.0 * Math.sqrt(2.0);
@@ -69,7 +72,7 @@ public final class RobotTracks {
                 y[i] += vy[i] * dtS;
                 double unseen = nowS - lastSeenS[i];
                 if (unseen > 0.5) {
-                    double fade = StrictMath.pow(0.5, dtS / 1.0);
+                    double fade = StrictMath.exp(-LN2 * (dtS / 1.0));
                     vx[i] *= fade;
                     vy[i] *= fade;
                 }

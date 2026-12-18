@@ -3,6 +3,7 @@ package org.firstinspires.ftc.teamcode.io.hardware;
 import com.qualcomm.robotcore.hardware.Gamepad;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
+import org.firstinspires.ftc.robotcore.external.hardware.camera.WebcamName;
 import org.firstinspires.ftc.teamcode.config.QbTuning;
 import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 import org.firstinspires.ftc.teamcode.config.generated.Ports;
@@ -199,7 +200,8 @@ public final class HardwareParts implements Parts {
         if (!cam) {
             missing(warn, Ports.WEBCAM, Ports.Kind.USB);
         }
-        webcam = new WebcamIOHardware(cam);
+        WebcamName camName = cam ? src.webcamName(Ports.WEBCAM) : null;
+        webcam = camName != null ? new WebcamIOHardware(camName) : new WebcamIOHardware(cam);
 
         // Driver feedback and Driver Station.
         led = new LedIOHardware(servo(Ports.LED, "FORWARD", warn), loop);
@@ -391,6 +393,11 @@ public final class HardwareParts implements Parts {
     @Override
     public WebcamIO webcam() {
         return webcam;
+    }
+
+    @Override
+    public void close() {
+        webcam.close();
     }
 
     @Override

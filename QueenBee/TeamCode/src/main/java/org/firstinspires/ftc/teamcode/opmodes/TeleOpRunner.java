@@ -6,6 +6,7 @@ import org.firstinspires.ftc.teamcode.Robot;
 import org.firstinspires.ftc.teamcode.RobotFactory;
 import org.firstinspires.ftc.teamcode.RobotState;
 import org.firstinspires.ftc.teamcode.RobotHooks;
+import org.firstinspires.ftc.teamcode.autonomy.AutonomousTeleOp;
 import org.firstinspires.ftc.teamcode.config.Bindings;
 import org.firstinspires.ftc.teamcode.core.Alerts;
 import org.firstinspires.ftc.teamcode.core.ComputeWorker;
@@ -18,10 +19,12 @@ import org.firstinspires.ftc.teamcode.io.hardware.HubLogFiles;
 import org.firstinspires.ftc.teamcode.io.hardware.MatchSource;
 import org.firstinspires.ftc.teamcode.kinetic.KineticPortLive;
 import org.firstinspires.ftc.teamcode.kinetic.KineticSetup;
+import org.firstinspires.ftc.teamcode.logging.AScopeView;
 import org.firstinspires.ftc.teamcode.logging.InputLog;
 import org.firstinspires.ftc.teamcode.logging.InputRecorder;
 import org.firstinspires.ftc.teamcode.logging.LogWriterThread;
 import org.firstinspires.ftc.teamcode.logging.PoseSource;
+import org.firstinspires.ftc.teamcode.nav.PathResult;
 import org.firstinspires.ftc.teamcode.shot.ShotSurfaceFile;
 import org.firstinspires.ftc.teamcode.shot.ShotSurfaceRebuild;
 import org.firstinspires.ftc.teamcode.telemetry.DsScreen;
@@ -84,6 +87,10 @@ final class TeleOpRunner implements MatchSource {
             log.attachAlerts(robot.alerts());
             log.setPoseSource(poseOf(robot.state())); // /Field/Robot and AScope/Field/Robot
             log.setPredictedArc(robot.shotStep().solver().arc); // AScope/Field/Shots/Predicted
+            log.view().setWorld(robot.hooks().world.view()); // AScope/Field/Tracks (AUTONOMY.md 14)
+            if (robot.hooks().requests instanceof AutonomousTeleOp) { // AScope/Field/Path/Active
+                log.view().setPath(pathOf(((AutonomousTeleOp) robot.hooks().requests).nav().path()));
+            }
         }
         worker.start();
         program = robot.teleop();
@@ -166,6 +173,36 @@ final class TeleOpRunner implements MatchSource {
             @Override
             public double poseHeadingRad() {
                 return s.headingRad;
+            }
+        };
+    }
+
+    /** The autonomy's active path as the view's source ({@code logging} cannot import {@code nav}). Live reads. */
+    private static AScopeView.PathSource pathOf(PathResult p) {
+        return new AScopeView.PathSource() {
+            @Override
+            public boolean pathValid() {
+                return p.valid;
+            }
+
+            @Override
+            public long pathSeq() {
+                return p.seq;
+            }
+
+            @Override
+            public int pathSegments() {
+                return p.segmentCount;
+            }
+
+            @Override
+            public double pathX(int i) {
+                return p.pointX[i];
+            }
+
+            @Override
+            public double pathY(int i) {
+                return p.pointY[i];
             }
         };
     }
