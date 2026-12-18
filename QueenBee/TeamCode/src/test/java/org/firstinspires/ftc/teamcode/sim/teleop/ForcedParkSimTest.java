@@ -60,25 +60,25 @@ public class ForcedParkSimTest {
         return run;
     }
 
-    @Ignore("M5 known failure (docs/m5/M5-REPORT.md, Review fixes): moving or powered after 0:00; not yet diagnosed")
+    @Ignore("Sim driver, not a plant (AUTONOMY-LANE-C.md 7): G417 on the drive past the HIVE legs, then moving or powered after 0:00 (G404); the intake and count faults it hid are fixed")
     @Test
     public void fromTheFarSpot() throws IOException {
         park(Scenarios.ParkFrom.FAR_SPOT);
     }
 
-    @Ignore("M5 known failure (docs/m5/M5-REPORT.md, Review fixes): not parked at 0:00; not yet diagnosed")
+    @Ignore("Sim driver, not a plant (AUTONOMY-LANE-C.md 7): G417 on the drive past the HIVE legs and not parked at 0:00; the intake and count faults it hid are fixed")
     @Test
     public void withTheLiftUp() throws IOException {
         park(Scenarios.ParkFrom.LIFT_UP);
     }
 
-    @Ignore("M5 known failure (docs/m5/M5-REPORT.md, Review fixes): the forced park drives into the partner on the spot; not yet diagnosed")
+    @Ignore("Sim driver, not a plant (AUTONOMY-LANE-C.md 7): the forced park drives into the partner on the spot; the intake and count faults it hid are fixed")
     @Test
     public void withAPartnerOnTheChosenSpot() throws IOException {
         park(Scenarios.ParkFrom.PARTNER_ON_SPOT);
     }
 
-    @Ignore("M5 known failure (docs/m5/M5-REPORT.md, Review fixes): the pull never reaches the FLOWER; not yet diagnosed")
+    @Ignore("Sim driver, not a plant (AUTONOMY-LANE-C.md 7): the pull never reaches the FLOWER (the robot stops short of the standoff under the drive dead zone), then G404 and G417")
     @Test
     public void withAFlowerPullMidDrain() throws IOException {
         TeleOpRun run = park(Scenarios.ParkFrom.PULL_MID_DRAIN);

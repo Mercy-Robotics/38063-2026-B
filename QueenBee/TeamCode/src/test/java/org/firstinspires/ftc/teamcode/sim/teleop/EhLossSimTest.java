@@ -4,6 +4,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
 import org.firstinspires.ftc.teamcode.core.KineticPort;
+import org.firstinspires.ftc.teamcode.io.Outputs;
 import org.firstinspires.ftc.teamcode.sim.Scenarios;
 import org.junit.After;
 import org.junit.Assume;
@@ -35,7 +36,7 @@ public class EhLossSimTest {
         SimCalibration.restore();
     }
 
-    @Ignore("M5 known failure (docs/m5/M5-REPORT.md, Review fixes): an EH motor power of 0.9 is seen while the cable is out; not yet diagnosed whether the sim hub keeps the last command (no hub watchdog model) or the code writes it")
+    @Ignore("Sim driver, not a plant (AUTONOMY-LANE-C.md 7): the robot now commands no EH power while the cable is out, but the test's 0.35/0.2/0.3 sticks shape to wheel powers of about 0.17 or less and the robot crawls at 0.025 m/s (the check wants over 0.1)")
     @Test
     public void noActionOnZeroedEncodersAndAResumeAfterward() {
         TeleOpRun run = Scenarios.teleopEhLoss(SEED, DOWN_S, KineticPort.NONE);
@@ -76,9 +77,12 @@ public class EhLossSimTest {
             if (lost) {
                 lostLoops[0]++;
                 if (lostLoops[0] >= 2) {
-                    maxEhPower[0] = Math.max(maxEhPower[0], Math.max(Math.max(Math.abs(run.world.liftPower()),
-                            Math.abs(run.world.flywheelPower())), Math.max(Math.abs(run.world.intakePower()),
-                            Math.abs(run.world.indexerPower()))));
+                    // what the robot commands: with the cable out no EH write lands, so the EH motors' plants hold
+                    // the last power that did (the indexer mid-feed at the pull), which is not the robot acting
+                    Outputs out = run.runner.robot.outputs();
+                    maxEhPower[0] = Math.max(maxEhPower[0], Math.max(Math.max(Math.abs(out.lift.power),
+                            Math.abs(out.shooter.wheelPower)), Math.max(Math.abs(out.intake.rollerPower),
+                            Math.abs(out.indexer.rollerPower))));
                     liftUnknown[0] &= "ZERO_UNKNOWN".equals(run.probe.name("lift"));
                 }
                 maxTurretPower[0] = Math.max(maxTurretPower[0], Math.abs(run.world.turretPower()));

@@ -63,7 +63,7 @@ public class ShovelPlantV2Test {
     @Test
     public void theStowPadsAreAHardStopAgainstAnyPush() {
         ShovelPlant p = plant();
-        p.command(0.0);
+        p.command(ShovelPlant.unitsFor(ShovelPlant.STOW_ALPHA_DEG));
         run(p, 0.5);
         p.hit(+3.0, 0.2);                               // a hard push toward the pads
         run(p, 0.5);
@@ -79,7 +79,7 @@ public class ShovelPlantV2Test {
         assertEquals(ShovelPlant.INSERT_ALPHA_DEG, p.alphaDeg(), 0.0);
         assertTrue("the hub slipped", p.slipDeg() > 1.0);
         // back to STOW, then to GATE: the pose is off by the slip left over, the feedback is not
-        p.command(0.0);
+        p.command(ShovelPlant.unitsFor(ShovelPlant.STOW_ALPHA_DEG));
         run(p, 1.0);
         p.command(ShovelPlant.unitsFor(ShovelPlant.GATE_ALPHA_DEG));
         run(p, 1.0);
@@ -129,7 +129,7 @@ public class ShovelPlantV2Test {
         ShovelPlant stowed = plant();
         run(stowed, 2.0);                               // never commanded: limp
         assertEquals(ShovelPlant.STOW_ALPHA_DEG, stowed.alphaDeg(), 0.0);
-        stowed.command(0.0);
+        stowed.command(ShovelPlant.unitsFor(ShovelPlant.STOW_ALPHA_DEG));
         run(stowed, 0.5);
         stowed.pwm(false);
         run(stowed, 2.0);

@@ -10,7 +10,8 @@ import org.firstinspires.ftc.teamcode.config.TuningView;
  *       {@link #passToEdgeS} (1.5 s) while the indexer runs, {@link #stuckClearCount} (2) times in a row; or a shot's
  *       wheel dip with no S2 edge;</li>
  *   <li><b>stuck blocked</b>: S2 blocked for over {@link #stuckBlockedS} (3 s [est, TUNE]) while the gate turned at least
- *       once.</li>
+ *       once, timed from the first gate turn of the blocked spell (a staged ball may wait any time for its shot; the
+ *       turn should take it off the beam).</li>
  * </ul>
  * Either raises {@code S2_FAULT}, latched until the next INIT ({@link #resetForInit}): the count falls back to S1 passes
  * and wheel dips with the cap {@link #FAULT_CAP} (the intake stops at 3 held, not 4, G407), and FLOWER pulls are refused
@@ -33,8 +34,8 @@ public final class S2Health {
     private int[] slots;
     private double passAtS = Double.NaN;
     private int misses;
-    private double blockedSinceS = Double.NaN;
-    private boolean turnedWhileBlocked;
+    /** The first gate turn of this blocked spell (s), NaN when S2 is clear or the gate has not turned in it. */
+    private double turnBlockedSinceS = Double.NaN;
     private boolean faulted;
     private boolean raisedThisLoop;
     private Why why = Why.NONE;
@@ -96,17 +97,14 @@ public final class S2Health {
         }
         // stuck blocked
         if (s2Blocked) {
-            if (Double.isNaN(blockedSinceS)) {
-                blockedSinceS = tS;
-                turnedWhileBlocked = false;
+            if (gateTurned && Double.isNaN(turnBlockedSinceS)) {
+                turnBlockedSinceS = tS;
             }
-            turnedWhileBlocked |= gateTurned;
-            if (turnedWhileBlocked && tS - blockedSinceS >= stuckBlockedS - 1e-9) {
+            if (!Double.isNaN(turnBlockedSinceS) && tS - turnBlockedSinceS >= stuckBlockedS - 1e-9) {
                 raise(Why.STUCK_BLOCKED);
             }
         } else {
-            blockedSinceS = Double.NaN;
-            turnedWhileBlocked = false;
+            turnBlockedSinceS = Double.NaN;
         }
     }
 
@@ -123,8 +121,7 @@ public final class S2Health {
         why = Why.NONE;
         passAtS = Double.NaN;
         misses = 0;
-        blockedSinceS = Double.NaN;
-        turnedWhileBlocked = false;
+        turnBlockedSinceS = Double.NaN;
     }
 
     public boolean faulted() {

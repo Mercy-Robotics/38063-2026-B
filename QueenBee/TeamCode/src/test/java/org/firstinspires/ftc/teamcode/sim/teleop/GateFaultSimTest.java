@@ -8,7 +8,6 @@ import org.firstinspires.ftc.teamcode.sim.Scenarios;
 import org.junit.After;
 import org.junit.Assume;
 import org.junit.Before;
-import org.junit.Ignore;
 import org.junit.Test;
 
 /**
@@ -31,7 +30,6 @@ public class GateFaultSimTest {
         SimCalibration.restore();
     }
 
-    @Ignore("M5 known failure (docs/m5/M5-REPORT.md, Review fixes): no GATE_FAULT with the crank stuck; not yet diagnosed")
     @Test
     public void aStuckCrankWalksTheRecoveryStepsThenFaults() {
         TeleOpRun run = Scenarios.teleopGateStuck(SEED, KineticPort.NONE);

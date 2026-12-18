@@ -302,9 +302,11 @@ public final class SimWorld {
         hood = new ServoPlant(new SimNoise(root.split()), QbConfig.Hood.STOP_LOW_RAD, QbConfig.Hood.STOP_HIGH_RAD,
                 StrictMath.toRadians(140.0), 0.04, 0.0, spread ? 0.005 : 0.0);
         lift = new LiftPlant(new SimNoise(root.split()), spread);
-        indexer = new RollerPlant(QbConfig.Indexer.MOTOR_FREE_RAD_PER_S / 3.7, 103.8, 0.05, 9.2);
+        // the gearmotors' rated speeds are at their gearbox output, where the encoder counts 103.8 (3.7:1) and 145.1
+        // (5.2:1) per turn: the same free counts per second the robot's jam watch expects (Indexer and Intake)
+        indexer = new RollerPlant(QbConfig.Indexer.MOTOR_FREE_RAD_PER_S, 103.8, 0.05, 9.2);
         gate = new RollerPlant(StrictMath.toRadians(300.0), 0.0, 0.03, 0.0);
-        intake = new RollerPlant(QbConfig.Intake.MOTOR_FREE_RAD_PER_S / 5.2, 145.1, 0.05, 9.2);
+        intake = new RollerPlant(QbConfig.Intake.MOTOR_FREE_RAD_PER_S, 145.1, 0.05, 9.2);
         visor = new ServoPlant(new SimNoise(root.split()), 0.0, StrictMath.toRadians(120.0),
                 StrictMath.toRadians(300.0), 0.04, 0.0, spread ? 0.005 : 0.0);
         shovel = new ShovelPlant(new SimNoise(root.split()), options.shovelChannels);
