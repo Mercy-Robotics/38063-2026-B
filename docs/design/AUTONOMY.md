@@ -642,3 +642,59 @@ describes the code.
   mid-tip window plus a tag latency (`PlannerConfig.tipDeadS`), the window the fire gate holds `HIVE_TIPPING` for.
 - Kinetic needs from the lanes are in `kinetic-requests.md` (G43, plus G21 and G31 re-confirmed).
 
+## 19. Optional rear Limelight 3A (co-processor option)
+
+Status: DESIGN ONLY, no code. Decisions CP-2 and CP-3 approved 2026-12-18. It is built only after the shop bench
+tests below pass, and it stays behind a flag that is off by default.
+
+- **Why it is legal.** R702 allows no programmable vision co-processor except those natively supported by the SDK,
+  and its Table 12-9 lists only the Limelight 3A. R707.A and R708.B let it connect over USB. Q&A Q65 says no rule
+  limits the number of webcams or optical vision sensors under R708, and that team code which brings up a second
+  USB-Ethernet interface and route to reach a second Limelight 3A does not appear to violate R706 (the LRI decides at
+  the event; a printout of Q65 goes to inspection). So **a second Limelight 3A is the one legal co-processor**.
+  Everything else (a Raspberry Pi or other single-board computer, a Jetson, a Coral or other accelerator, an OAK
+  camera, a Limelight 4 or 3G) stays CO-PROC and is not built. Where sections 0, 1, 2, and 5.4 say R702 allows no
+  co-processor, read "none but another Limelight 3A".
+- **What it is.** A second Limelight 3A on a fixed mount (no turret), facing the rear, pitched **5 deg up** (CP-3), so
+  it sees balls from about 1 m out and the HIVE tags when the robot's back faces the HIVE. It reports to the Control
+  Hub over USB only and drives no actuator (R701); no web UI and no video stream in matches (R704.D). The mount is a
+  CAD item; no mount coordinates are in this file or the code until the generated config carries them.
+- **Two pipelines, switched automatically (CP-2).** P0 is a Python color pipeline on the camera (balls, ROBOT SIGNs,
+  and the FLOWER box, mirroring the webcam processor's steps in 5.3, results packed into the Python output array). P1
+  is the AprilTag pipeline. `perception/RearCamScheduler` (lane B, pure, at the tail of loop step 7) picks P0 or P1
+  every loop from the pose uncertainty, the age of the last accepted tag fix, whether the turret Limelight is covering,
+  a forecast of the tags in the rear view along the active leg, and the running task's ball value. It keeps minimum
+  dwell times and hysteresis, starvation timers both ways, forced tag bursts (PARK, a bump, a long shot, a turret
+  re-home), a forced P0 window as the robot leaves a FLOWER, and a cap of 2 switches per second with 100 ms of dead
+  time planned per switch. A switch counts as done only when a frame reports the new pipeline index; repeated switch
+  failures lock P0 for the rest of the match. In AUTO the planner marks the legs on which rear tags are useful; P1
+  never runs on COLLECT or SCAN legs except for a burst.
+- **The switch call blocks.** In SDK 12.0, `Limelight3A.pipelineSwitch()` is a synchronous HTTP request: the camera
+  changes pipeline in milliseconds, but the caller waits for the reply. The rear IO therefore issues every switch from
+  its own single-thread worker, never from the loop thread, and the scheduler waits for the confirming frame.
+- **Pose fixes use the same gated path.** Each P1 frame goes through the turret Limelight's tag-fix path
+  (`LOCALIZATION.md` 8) as its own vision source with a fixed-mount camera chain: the capture time from the hub stamp
+  and the latencies, the odometry history, the tag solver in XY mode by default (heading held at the Pinpoint yaw at
+  the frame's capture time), FULL mode only for first lock, a re-seed, and the turret zero checks, and the same source
+  gates and innovation check (logged, not gating, under the same flag as the turret Limelight). At most one fix per
+  camera per loop, oldest capture first. Rear fixes carry a larger sigma until the bench measures them.
+- **World model.** P0 detections reach the ball tracker, the robot tracks, and the FLOWER belief through a second
+  camera model. While P1 runs, rear ball and robot tracks are unobserved (they decay and are never cleared), and rear
+  robot keep-outs grow with the time spent in P1.
+- **Flag and fail-safe.** A `CoProc` tuning flag, off by default, AND a CAD-fed "mounted" flag AND the configured
+  device. If any is false the IO is a null object: no thread, no route, the input group logs as absent, and the robot
+  behaves exactly as without it. If the camera goes stale (more than 250 ms [TUNE]) or disconnects in a match, its
+  evidence drops out, which is the same as the flag off, plus a fault and an alert.
+- **Build gate.** Nothing is bought or built until the shop bench tests pass with the StarterBot's Limelight 3A: two
+  Limelight 3As on one Control Hub through the Q65 route for 10 minutes with nothing persistent; the packed Python
+  pipeline's frame rate, latency, and range; the power budget under load; the switch latency (pass: p95 from request
+  to the first frame of the new pipeline at 150 ms or less [est], no link drop); and rear tag accuracy (pass: XY sigma
+  30 mm or less at 2 m slant [est]). Then the sim gate: the TeleOp benchmarks (12.2) and the record route (12.1) with
+  the flag off and on over the same seeds; it is built only if points rise or contacts fall by the margin the user
+  sets.
+
+| # | Question | Status |
+|---|---|---|
+| CP-1 | Reserve the rear mount now and build only after the bench tests and the sim gate pass | Open (recommended: yes) |
+| CP-2 | The rear Limelight switches pipelines automatically (P0 balls, signs, FLOWER; P1 AprilTags) under `RearCamScheduler` | **Approved** 2026-12-18, still gated on the bench tests |
+| CP-3 | Rear Limelight pitch: 15 deg down (balls only) or 5 deg up (balls from about 1 m, plus tags) | **Approved: 5 deg up** 2026-12-18 |
