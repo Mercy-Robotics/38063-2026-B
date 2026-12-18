@@ -7,8 +7,10 @@ import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
  * (m from the mouth) along mouth, lane, elbow, column, P1 under the gate, kicker, and wheels. Balls move at the driven
  * surface speed while driven (the intake roller under the mouth, the indexer's lane, elbow, pinch, and kicker after
  * it), never overlap (centers at least the sum of their radii apart), and stop at the gate finger unless the crank has it
- * clear. The gate's rocker escapement lets one ball by per opening. A ball reaching the wheels is launched; a ball
- * pushed back out past the mouth is ejected to the tiles.
+ * clear. The gate's rocker escapement lets one ball by per opening: once a ball is through, the escapement holds the
+ * balls behind it one ball pitch under P1 ({@link #escapementHold}) until the finger closes, so S2 clears between
+ * two balls fed back to back. A ball reaching the wheels is launched; a ball pushed back out past the mouth is ejected to
+ * the tiles.
  *
  * <p>Geometry: the lane length and the S1 station are [est]; the column heights are the CAD's ({@code QbConfig.Indexer}:
  * column shaft, gate finger, S2 beam, column top), unverified until the CAD approval. A ball rests at P1 with its top
@@ -45,6 +47,14 @@ public final class IndexerPath {
     /** The P1 rest position of a ball of radius {@code r} (top of the ball under the finger). */
     public static double p1(double r) {
         return LANE_END_S + (QbConfig.Indexer.GATE_FINGER_Z_LOW_M - r - QbConfig.Indexer.COLUMN_SHAFT_Z_M);
+    }
+
+    /**
+     * Where the escapement holds a ball of radius {@code r} behind the one it let through, while the finger is open: one
+     * ball pitch under P1 (the rest position behind a staged ball).
+     */
+    public static double escapementHold(double r) {
+        return p1(r) - 2.0 * r;
     }
 
     /** Balls on the path, front (nearest the wheels) first. */
@@ -179,6 +189,13 @@ public final class IndexerPath {
             double old = b.s;
             double want = old + b.vx * h;
             double p1 = p1(r);
+            double hold = escapementHold(r);
+            if (open && passedThisOpening >= 0 && passedThisOpening != b.id && want > Math.max(hold, old)) {
+                if (b.vx > 0.0) {
+                    indexerLoad += LOAD_HELD;
+                }
+                want = Math.max(hold, old);              // the escapement holds the next ball while the finger is open
+            }
             if (want > p1 && old <= p1 + 1e-9) {
                 boolean free = open && passedThisOpening < 0;
                 if (!free) {

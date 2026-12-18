@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.sim;
 
+import org.firstinspires.ftc.teamcode.config.QbTuning;
+
 /**
  * The v2 FLOWER shovel: a full-width bail on front-corner pivots, used only at a FLOWER (the user's decision of
  * 2026-12-13; ARCHITECTURE.md 10.2; M5-PLAN.md 5). It never takes loose balls, so this plant names only the stowed
@@ -11,8 +13,10 @@ package org.firstinspires.ftc.teamcode.sim;
  * <li><b>Bail angle alpha</b> (deg): 0 = INSERT on its shoes, 180 = STOW on its pads. The INSERT shoes and the STOW pads
  * are hard stops: alpha never leaves [0, 180], and a servo pushing past a stop stalls there.</li>
  * <li><b>Servo</b> (one Axon on one shaft, {@code SHAFT_PER_SERVO} = 1.1): the position command in servo units [0, 1]
- * maps to {@code SERVO_DEG_PER_UNIT} servo degrees from the STOW contact; the servo output follows at a rate limit with
- * a first-order lag. The shaft wants {@code alpha = STOW - 1.1 x (servo - slip)}.</li>
+ * maps to servo degrees from the STOW contact by the robot's own servo map ({@code QbTuning.Shovel.STOW_SERVO_POS},
+ * {@code SERVO_SIGN}, {@code SERVO_DEG_PER_UNIT}, read when the plant is built: the servo as installed and calibrated),
+ * so the code's STOW position puts the bail on its pads; the servo output follows at a rate limit with a first-order
+ * lag. The shaft wants {@code alpha = STOW - 1.1 x (servo - slip)}.</li>
  * <li><b>Slip hub</b> between the servo and the shaft: the servo's shaft torque is its position-loop stiffness times the
  * error, capped at {@link #TAU_MAX_NM}; past a stop, or against an outside torque ({@link #hit}), torque above the hub's
  * slip torque (drawn per seed in 1.25 to 1.45 N m) slips the hub and moves {@link #slipDeg}. The feedback is read before
@@ -21,8 +25,8 @@ package org.firstinspires.ftc.teamcode.sim;
  * below it and toward the pads above it (about 0.04 N m at either stop, 0.26 N m at most).</li>
  * <li><b>Limp</b> ({@link #pwmOn} false, or never commanded): no servo torque; the bail moves only when gravity or an
  * outside torque beats the back-drive friction, and the servo is back-driven with it.</li>
- * <li><b>Feedback</b>: volts proportional to the servo angle from the STOW contact, with 0.01 V noise each step (one draw
- * per step, as in M1, so an unmoved shovel reads the same bits as the M1 plant).</li>
+ * <li><b>Feedback</b>: volts proportional to the servo's absolute position over its command range (0 V at position 0,
+ * {@link #FEEDBACK_FULL_V} at 1), with 0.01 V noise each step (one draw per step, as in M1).</li>
  * </ul>
  * The ball drain off the bed is {@code sim/ball/FlowerDrain}'s; this plant moves only the bail.
  */
@@ -36,8 +40,6 @@ public final class ShovelPlant {
     public static final double INSERT_ALPHA_DEG = 0.0;
     /** Shaft degrees per servo degree (22T-20T-20T). [VERIFY SHOVEL-v2] */
     public static final double SHAFT_PER_SERVO = 1.1;
-    /** Servo degrees per servo unit [VERIFY SHOVEL-v2 against the Axon's programmed range]. */
-    public static final double SERVO_DEG_PER_UNIT = 180.0;
     // ---- servo [est, VERIFY SHOVEL-v2]
     /** Servo output rate, deg/s (a full stow or deploy in about 0.45 s) [est]. */
     public static final double SERVO_RATE_DEG_PER_S = 400.0;
@@ -68,6 +70,10 @@ public final class ShovelPlant {
     public static final double SECOND_PIVOT_SKEW_V = 0.01;
 
     final int channels;
+    /** The servo map as installed (the tuning's at build time): position at the STOW contact, direction, deg per unit. */
+    final double stowServoPos;
+    final double servoSign;
+    final double servoDegPerUnit;
     /** The position command (servo units), landing at its write time. */
     final SimCommand position = new SimCommand(0.0);
     /** A command was ever sent (an unpowered servo stays where it is). */
@@ -106,6 +112,21 @@ public final class ShovelPlant {
         this.noise = noise;
         this.channels = Math.max(1, Math.min(2, channels));
         this.slipNm = slipNm;
+        this.stowServoPos = mapStowPos();
+        this.servoSign = mapSign();
+        this.servoDegPerUnit = mapDegPerUnit();
+    }
+
+    private static double mapStowPos() {
+        return QbTuning.Shovel.STOW_SERVO_POS;
+    }
+
+    private static double mapSign() {
+        return QbTuning.Shovel.SERVO_SIGN < 0 ? -1.0 : 1.0;
+    }
+
+    private static double mapDegPerUnit() {
+        return QbTuning.Shovel.SERVO_DEG_PER_UNIT;
     }
 
     /** A free-standing plant for tests outside this package (seeded noise, one channel, a given slip torque). */
@@ -162,14 +183,19 @@ public final class ShovelPlant {
         hitLeftS = seconds;
     }
 
-    /** The servo command (units) that puts the bail at {@code alphaDeg} with no slip (the plant's own map). */
+    /** The servo command (units) that puts the bail at {@code alphaDeg} with no slip (the tuning's servo map now). */
     public static double unitsFor(double alphaDeg) {
-        return (STOW_ALPHA_DEG - alphaDeg) / SHAFT_PER_SERVO / SERVO_DEG_PER_UNIT;
+        return mapStowPos() + mapSign() * (STOW_ALPHA_DEG - alphaDeg) / SHAFT_PER_SERVO / mapDegPerUnit();
     }
 
-    /** Feedback volts at a servo angle (deg from the STOW contact). */
+    /** Feedback volts at a servo angle (deg from the STOW contact), by the tuning's servo map now. */
     public static double voltsAtServo(double servoDeg) {
-        return FEEDBACK_FULL_V * servoDeg / SERVO_DEG_PER_UNIT;
+        return FEEDBACK_FULL_V * (mapStowPos() + mapSign() * servoDeg / mapDegPerUnit());
+    }
+
+    /** Servo degrees from the STOW contact at a position (units), by this plant's map. */
+    private double servoDegAt(double units) {
+        return (units - stowServoPos) * servoSign * servoDegPerUnit;
     }
 
     /** Gravity torque at {@code alpha}, N m (+ toward STOW). */
@@ -189,12 +215,13 @@ public final class ShovelPlant {
         } else {
             stepLimp(h, tauLoad);
         }
-        feedbackV[0] = voltsAtServo(servoDeg) + noise.gaussian(FEEDBACK_NOISE_V);
+        feedbackV[0] = FEEDBACK_FULL_V * (stowServoPos + servoSign * servoDeg / servoDegPerUnit)
+                + noise.gaussian(FEEDBACK_NOISE_V);
         feedbackV[1] = channels == 2 ? feedbackV[0] + SECOND_PIVOT_SKEW_V : 0.0;
     }
 
     private void stepPowered(double h, double tauLoad) {
-        double target = Math.max(0.0, Math.min(1.0, position.value)) * SERVO_DEG_PER_UNIT;
+        double target = servoDegAt(Math.max(0.0, Math.min(1.0, position.value)));
         laggedDeg += (target - laggedDeg) * h / (SERVO_LAG_S + h);
         double maxStep = SERVO_RATE_DEG_PER_S * h;
         servoDeg += Math.max(-maxStep, Math.min(maxStep, laggedDeg - servoDeg));

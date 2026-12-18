@@ -148,7 +148,6 @@ public final class AutonomySim {
     /** As above with the decision and perception {@code stack} chosen (the integration benchmark). */
     public static Run autonomous(long seed, Arena arena, KineticPort kinetic, StepMeter meter, boolean enabled,
                                  Stack stack) {
-        matchShovelPlant();
         QbTuning.Autonomy.ENABLED = enabled;
         TuningShadow view = new TuningShadow();
         TeleOpProgram program = new TeleOpProgram(Bindings.OpMode.QB_TELEOP, view);
@@ -221,7 +220,6 @@ public final class AutonomySim {
 
     /** The {@code Scenarios.teleopAutoScoreSolo} baseline (the sim driver's collectThenScore and the 0:20 park). */
     public static Run baseline(long seed, Arena arena, KineticPort kinetic) {
-        matchShovelPlant();
         TeleOpRun run = Scenarios.teleopAutoScoreSolo(seed, kinetic);
         if (arena == Arena.PARTNER_AND_DEFENDER) {
             StaticBoxes boxes = new StaticBoxes();
@@ -232,23 +230,8 @@ public final class AutonomySim {
         return new Run(run, null);
     }
 
-    /**
-     * The shovel's servo map set to the sim plant's own ({@code ShovelPlant.unitsFor}: 0 at STOW, +1, 180 deg per
-     * unit). The tuning defaults (0.95, -1, 355, [MEASURE]) do not match the plant, so in every match sim a GATE then
-     * STOW drives the bail onto its INSERT shoes and no ball is captured after it (reported to the integrator). Both
-     * the autonomous run and the baseline get the same map, so the comparison stays fair.
-     */
-    static void matchShovelPlant() {
-        QbTuning.Shovel.STOW_SERVO_POS = 0.0;
-        QbTuning.Shovel.SERVO_SIGN = 1;
-        QbTuning.Shovel.SERVO_DEG_PER_UNIT = org.firstinspires.ftc.teamcode.sim.ShovelPlant.SERVO_DEG_PER_UNIT;
-    }
-
-    /** {@code Autonomy.ENABLED} and the shovel map back to their defaults. */
+    /** {@code Autonomy.ENABLED} back to its default. */
     public static void restore() {
-        QbTuning.Shovel.STOW_SERVO_POS = 0.95;
-        QbTuning.Shovel.SERVO_SIGN = -1;
-        QbTuning.Shovel.SERVO_DEG_PER_UNIT = 355.0;
         QbTuning.Autonomy.ENABLED = false;
     }
 
