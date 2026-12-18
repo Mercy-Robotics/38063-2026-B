@@ -22,7 +22,8 @@ import org.firstinspires.ftc.teamcode.logging.PoseSource;
  * The M1 golden log {@code g00-m1-square.wpilog} (M1-PLAN.md 6.2, G1), made by {@link MatchRunner} with a fixed seed in
  * CHARGED timing: {@value #INIT_LOOPS} loops of INIT (2 s), START, the 1.2 m square driven by {@link SquareRoute}, one
  * tuning change mid-run (the leg settle time, at loop {@value #TUNING_LOOP}), then {@value #STOP_LOOPS} loops of STOPPED.
- * The log is a SIM log, so it carries {@code /Field/Truth} (the sim's true pose, from {@link MatchRunner#truthSink}).
+ * The log is a SIM log, so it carries {@code /Field/Truth} (the sim's true pose, from {@link MatchRunner#truthSink}),
+ * and, like every input log, the viewer entries ({@code AScopeView}, docs/SIM-VIEW.md 6), wired as on the robot.
  * <p>
  * Replay rebuilds the same robot with {@link #hooks}: the route object is the only thing not in the log (it is code).
  * The start pose ({@code MatchRunner} seeds it) is a logged input ({@code MatchInputs.seed*}), so replay needs no setup
@@ -117,6 +118,7 @@ public final class GoldenRuns {
         MatchRunner r = new MatchRunner(options(), SimTiming.Mode.CHARGED, kinetic, hooks);
         log.attachAlerts(r.robot.alerts());
         log.setPoseSource(poseOf(r.robot.state()));
+        log.setPredictedArc(r.robot.shotStep().solver().arc); // as the robot's wiring (TeleOpRunner)
         r.truthSink((nowNs, x, y, h, vx, vy, w) -> log.recordTruth(x, y, h));
         r.kind(MatchInputs.Kind.AUTO);
         r.phase(MatchInputs.Phase.INIT);
@@ -217,6 +219,7 @@ public final class GoldenRuns {
         SimWorld w = r.world;
         log.attachAlerts(r.robot.alerts());
         log.setPoseSource(poseOf(r.robot.state()));
+        log.setPredictedArc(r.robot.shotStep().solver().arc);
         r.truthSink((nowNs, x, y, h, vx, vy, om) -> log.recordTruth(x, y, h));
 
         for (int i = 0; i < Scenarios.INIT_LOOPS; i++) {

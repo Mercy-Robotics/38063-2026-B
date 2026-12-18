@@ -4,6 +4,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
 import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
+import org.firstinspires.ftc.teamcode.logging.AScopeFrame;
 import org.junit.Test;
 
 import java.util.SplittableRandom;

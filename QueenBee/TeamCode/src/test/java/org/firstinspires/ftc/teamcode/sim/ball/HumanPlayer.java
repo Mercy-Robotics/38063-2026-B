@@ -42,7 +42,7 @@ public final class HumanPlayer {
             }
         }
         if (!batchDone && clock.teleopNs != MatchTimeline.UNSET
-                && clock.leftS(nowNs) <= MatchTimeline.ENDGAME_LEFT_S && !clock.ended(nowNs)) {
+                && clock.leftS(nowNs) <= MatchTimeline.FLOWER_OPENS_LEFT_S && !clock.ended(nowNs)) {
             batchDone = true;
             for (int a = 0; a < 2; a++) {
                 while (owed[a] < inArea[a]) {

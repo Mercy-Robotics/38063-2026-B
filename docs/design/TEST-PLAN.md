@@ -1110,8 +1110,9 @@ with 1 seed, and the fault matrix with 1 seed each: about 100 matches [est], abo
   (`SIMULATORS.md` 3, "Data formats"; Kinetic takeaway 32 in its section 12). So the sim WPILOG also writes the
   viewer contract agreed with Kinetic (G47, `docs/SIM-VIEW.md` 4): `AScope/Field/Robot` and `AScope/Field/Truth` as
   `struct:Pose2d` and the shot arcs as `struct:Translation3d[]` under `AScope/Field/Shots/`, with their schemas.
-  Robot logs do not carry them yet (the hub writer is planned in `docs/SIM-VIEW.md` 6); `ascopeConvert` adds them to
-  a copy on the laptop.
+  Robot logs carry the robot's part of them (the hub writer, `docs/SIM-VIEW.md` 6: `AScope/Field/Robot`, the
+  predicted arc, `AScope/Match/Phase`, and AdvantageScope's `/DriverStation/Enabled` and `/Autonomous`;
+  `HubViewLogTest`, `HubViewBudgetTest`); `ascopeConvert` adds them to a copy of an older log on the laptop.
 - **Run summary line** (`SIMULATORS.md` 11.1 item 7), first line of `score.md` and a header entry in the WPILOG: code
   version, sim version, config hash, Kinetic pin, seed, field model version (manual defaults, the [MEASURE] variant, or the FL-04
   as-built variant), timing mode (6.2), score breakdown, and a (wall s, match s) pair every 10 s. `SimRegressionTest` and

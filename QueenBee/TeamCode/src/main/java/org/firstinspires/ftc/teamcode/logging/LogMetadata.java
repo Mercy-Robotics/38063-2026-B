@@ -7,15 +7,18 @@ import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 
 /**
  * The log header (ARCHITECTURE.md 15, TEST-PLAN.md 4.18 {@code LogMetadataTest}): build hash, Kinetic pin, config hash,
- * surface hashes, route hashes, alliance, world, mode, timing mode, and seed. Written once as a flat JSON object in the
+ * surface hashes, route hashes, alliance, world, mode, OpMode kind, timing mode, and seed. Written once as a flat JSON object in the
  * WPILOG extra header, so any tool can read it without knowing the entries. Surface hashes are empty until M4 and route
  * hashes until M6.
  * <p>
  * Built once per OpMode in INIT (it allocates); immutable after {@link #toJson()}'s first use.
  */
 public final class LogMetadata {
-    /** Bumped whenever the frame layout of {@link InputLog} or any entry of {@link LogSchema} changes. */
-    public static final int FORMAT_VERSION = 1;
+    /**
+     * Bumped whenever the frame layout of {@link InputLog} or any entry of {@link LogSchema} changes. 2: the viewer
+     * entries after the output groups ({@link AScopeView}, docs/SIM-VIEW.md 6).
+     */
+    public static final int FORMAT_VERSION = 2;
 
     /**
      * The Kinetic library pin copied into {@code com/kinetic} ({@code QueenBee/kinetic.pin} {@code commit=}).
@@ -34,6 +37,12 @@ public final class LogMetadata {
     public final String alliance;
     public final World world;
     public final String mode;
+    /**
+     * The OpMode kind of a hub log ({@code auto}, {@code teleop}, {@code pit}, {@code tuning}, as in its file name,
+     * {@link HubLogName}), so a reader can pair the AUTO and TELEOP files of one match from the header; empty in sim
+     * and replay logs.
+     */
+    public final String kind;
     public final String timing;
     public final long seed;
 
@@ -46,6 +55,7 @@ public final class LogMetadata {
         this.alliance = b.alliance;
         this.world = b.world;
         this.mode = b.mode;
+        this.kind = b.kind;
         this.timing = b.timing;
         this.seed = b.seed;
     }
@@ -64,6 +74,7 @@ public final class LogMetadata {
         private String alliance = "";
         private World world = World.ROBOT;
         private String mode = "";
+        private String kind = "";
         private String timing = "";
         private long seed;
 
@@ -107,6 +118,12 @@ public final class LogMetadata {
             return this;
         }
 
+        /** The OpMode kind token of a hub log ({@link HubLogName#kind}); empty elsewhere. */
+        public Builder kind(String v) {
+            kind = nn(v);
+            return this;
+        }
+
         /** The sim timing mode ({@code IDEAL}, {@code CHARGED}); empty on the robot. */
         public Builder timing(String v) {
             timing = nn(v);
@@ -130,7 +147,7 @@ public final class LogMetadata {
     /** The header keys in write order (every one is always written, empty or not). */
     private static final String[] KEYS = {
             "source", "format", "build", "kineticPin", "configHash", "surfaceHashes", "routeHashes", "alliance",
-            "world", "mode", "timing", "seed"};
+            "world", "mode", "kind", "timing", "seed"};
 
     /** How many header keys there are. */
     public static int keyCount() {
@@ -156,6 +173,7 @@ public final class LogMetadata {
         str(sb, "alliance", alliance).append(',');
         str(sb, "world", world.name()).append(',');
         str(sb, "mode", mode).append(',');
+        str(sb, "kind", kind).append(',');
         str(sb, "timing", timing).append(',');
         str(sb, "seed", Long.toString(seed));
         return sb.append('}').toString();
@@ -175,7 +193,7 @@ public final class LogMetadata {
             b.configHash(m.get("configHash"));
         }
         b.surfaceHashes(m.get("surfaceHashes")).routeHashes(m.get("routeHashes")).alliance(m.get("alliance"))
-                .mode(m.get("mode")).timing(m.get("timing"));
+                .mode(m.get("mode")).kind(m.get("kind")).timing(m.get("timing"));
         String world = m.get("world");
         if (world != null) {
             for (World w : World.values()) {

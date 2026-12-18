@@ -4,6 +4,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import org.firstinspires.ftc.teamcode.logging.AScopeContract;
 import org.firstinspires.ftc.teamcode.sim.SimFiles;
 import org.junit.Test;
 

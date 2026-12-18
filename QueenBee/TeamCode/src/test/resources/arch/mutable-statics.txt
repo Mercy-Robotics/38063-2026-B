@@ -8,3 +8,12 @@ kinetic.KineticSetup#done -- once-per-process latch for Kinetic.tunables; carryi
 
 # Exposed static final arrays (review m1, 2026-12-14): final, but any class can write their elements.
 game.FieldPoints#FLOWER_CENTERS_IN -- skeleton field table written by no code; becomes private with an accessor when FieldPoints adapts (M3)
+
+# Viewer-contract name tables (docs/SIM-VIEW.md 6): moved from the sim view into main code for the hub writer. Read
+# only to write log headers; no code writes an element. Private with accessors if a writer ever needs to change one.
+logging.AScopeContract#PIECE_NAMES -- constant entry-name table (Kinetic G47); written by no code
+logging.AScopeContract#HIVE_NAMES -- constant entry-name table (Kinetic G47); written by no code
+logging.AScopeContract#META_PIECES -- constant metadata table (Kinetic G47); written by no code
+logging.AScopeContract#META_HIVES -- constant metadata table (Kinetic G47); written by no code
+logging.WpiStruct#NAMES -- WPILib struct names for the schema entries; written by no code
+logging.WpiStruct#SCHEMAS -- WPILib struct schema texts for the schema entries; written by no code

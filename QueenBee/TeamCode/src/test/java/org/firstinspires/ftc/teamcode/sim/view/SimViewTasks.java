@@ -41,7 +41,8 @@ public class SimViewTasks {
         String outName = System.getProperty("qb.out", "").trim();
         File out = outName.isEmpty() ? new File(src.getParentFile(), src.getName().replaceAll("\\.wpilog$", "")
                 + "-ascope.wpilog") : new File(outName);
-        AScopeLogConvert.Result r = AScopeLogConvert.run(Files.readAllBytes(src.toPath()), AScopeFrame.fromSystem());
+        AScopeLogConvert.Result r = AScopeLogConvert.run(Files.readAllBytes(src.toPath()),
+                AScopeLogConvert.frameFromSystem());
         Files.write(out.toPath(), r.bytes);
         System.out.println("ascopeConvert: wrote " + out.getAbsolutePath());
         if (r.badRecords > 0) {

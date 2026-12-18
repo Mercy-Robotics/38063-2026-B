@@ -1,5 +1,8 @@
 package org.firstinspires.ftc.teamcode.sim.view;
 
+import org.firstinspires.ftc.teamcode.logging.AScopeContract;
+import org.firstinspires.ftc.teamcode.logging.AScopeFrame;
+import org.firstinspires.ftc.teamcode.logging.WpiStruct;
 import org.firstinspires.ftc.teamcode.logging.WpilogReader;
 import org.firstinspires.ftc.teamcode.logging.WpilogWriter;
 
@@ -41,6 +44,18 @@ public final class AScopeLogConvert {
             this.badRecords = badRecords;
             this.truncated = truncated;
         }
+    }
+
+    /** System property for a real field's center offset (m), read by {@code ascopeConvert} only. */
+    public static final String CENTER_PROPERTY = "qb.ascopeCenterM";
+
+    /**
+     * The manual frame unless {@link #CENTER_PROPERTY} is set (a local override, for real-robot logs only; the sim and
+     * the robot's own writer never take it, {@link AScopeFrame}).
+     */
+    public static AScopeFrame frameFromSystem() {
+        String v = System.getProperty(CENTER_PROPERTY, "").trim();
+        return v.isEmpty() ? AScopeFrame.manual() : new AScopeFrame(Double.parseDouble(v));
     }
 
     /** The converted log's bytes. */

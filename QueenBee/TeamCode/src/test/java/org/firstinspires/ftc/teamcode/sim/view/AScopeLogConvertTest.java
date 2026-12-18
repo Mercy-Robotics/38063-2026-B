@@ -7,7 +7,10 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
+import org.firstinspires.ftc.teamcode.logging.AScopeContract;
+import org.firstinspires.ftc.teamcode.logging.AScopeFrame;
 import org.firstinspires.ftc.teamcode.logging.LogMetadataJson;
+import org.firstinspires.ftc.teamcode.logging.WpiStruct;
 import org.firstinspires.ftc.teamcode.logging.WpilogReader;
 import org.firstinspires.ftc.teamcode.logging.WpilogWriter;
 import org.junit.Test;

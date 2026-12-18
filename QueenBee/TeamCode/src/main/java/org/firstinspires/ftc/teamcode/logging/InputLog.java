@@ -7,6 +7,7 @@ import org.firstinspires.ftc.teamcode.io.Inputs;
 import org.firstinspires.ftc.teamcode.io.Outputs;
 import org.firstinspires.ftc.teamcode.io.SlowWriteQueue;
 import org.firstinspires.ftc.teamcode.shot.FireReasons;
+import org.firstinspires.ftc.teamcode.shot.ShotArc;
 import org.firstinspires.ftc.teamcode.shot.ShotSolution;
 
 /**
@@ -26,7 +27,10 @@ import org.firstinspires.ftc.teamcode.shot.ShotSolution;
  *   <li>readable entries for people and Kinetic: {@code /Loop/DtS}, {@code /Loop/SlowWrite} on a loop that ran a slow
  *       write, {@code /Loop/Overrun} when the loop timer made a new overrun record, {@code /Field/Robot} when a pose
  *       was given, {@code /Field/Truth} in the sim, {@code /Loop/Dropped} after a drop, and {@code Kinetic/Marks}
- *       records (alert edges as {@code diag}, plus queued marks).</li>
+ *       records (alert edges as {@code diag}, plus queued marks);</li>
+ *   <li>the viewer entries when the schema has them ({@link AScopeView}, docs/SIM-VIEW.md 6: {@code AScope/Field/Robot}
+ *       beside {@code /Field/Robot}, the predicted arc at 10 Hz, {@code AScope/Match/Phase} and the two
+ *       {@code /DriverStation/*} booleans on change), so Kinetic and AdvantageScope play a hub log as written.</li>
  * </ol>
  * <b>Never stalls the loop:</b> a frame that does not fit in the ring (an SD stall) is dropped whole and counted, so its
  * loop index is missing from the file and replay stops there ("replay not valid after loop N"). A frame larger than the
@@ -60,6 +64,8 @@ public final class InputLog implements InputRecorder {
     private PoseSource truthSource;
 
     private final WpilogWriter frame;
+    /** The viewer entries (null when the schema has none). */
+    private final AScopeView view;
     private final LogRecord rec = new LogRecord();
     private final byte[][] prevIn;
     private final int[] prevInLen;
@@ -122,6 +128,7 @@ public final class InputLog implements InputRecorder {
         this.writer = writer;
         attachAlerts(alerts);
         this.frame = new WpilogWriter(schema.frameBytes(), false);
+        this.view = schema.hasView() ? new AScopeView(schema.hasTruth()) : null;
         int ni = schema.inputGroups();
         int no = schema.outputGroups();
         prevIn = new byte[ni][];
@@ -170,6 +177,21 @@ public final class InputLog implements InputRecorder {
     /** Reads {@code /Field/Truth} from {@code s} at the end of every loop (sim only; robot code never reads it). */
     public void setTruthSource(PoseSource s) {
         truthSource = s;
+    }
+
+    /**
+     * Reads {@code AScope/Field/Shots/Predicted} from the shot solver's arc {@code a} at the end of every loop (INIT;
+     * null: none). Ignored when the schema has no viewer entries.
+     */
+    public void setPredictedArc(ShotArc a) {
+        if (view != null) {
+            view.setArc(a);
+        }
+    }
+
+    /** The viewer entries' writer (null when the schema has none); tests read its phase. */
+    public AScopeView view() {
+        return view;
     }
 
     /**
@@ -231,6 +253,12 @@ public final class InputLog implements InputRecorder {
             emit(schema.inputEntryId(g), prevIn, prevInLen, g, key, false);
         }
         frame.appendDouble(LogSchema.ID_LOOP_DT, frameUs, ctx.dtS);
+        if (view != null) {
+            view.match(in.match, frameUs);
+            if (view.flowerOpens()) {
+                mark(AScopeContract.MARK_KIND, AScopeContract.FLOWER_LABEL, AScopeContract.FLOWER_DATA); // 1:00 left
+            }
+        }
         if (key) {
             outputKey = true;
         }
@@ -385,6 +413,10 @@ public final class InputLog implements InputRecorder {
         if (truthSet && schema.hasTruth()) {
             frame.appendPose(LogSchema.ID_FIELD_TRUTH, frameUs, truthX, truthY, truthH);
         }
+        if (view != null) {
+            view.write(frame, frameUs, poseSet, poseX, poseY, poseH, truthSet && schema.hasTruth(), truthX, truthY,
+                    truthH);
+        }
         if (framesDropped != droppedReported) {
             frame.appendDouble(LogSchema.ID_LOOP_DROPPED, frameUs, framesDropped);
         }
@@ -431,6 +463,9 @@ public final class InputLog implements InputRecorder {
     private void drop() {
         framesDropped++;
         forceKey = true; // the next written frame carries every group again
+        if (view != null) {
+            view.resend(); // and the viewer's on-change values
+        }
         if (alerts != null) {
             alerts.raise(alertDrop);
         }

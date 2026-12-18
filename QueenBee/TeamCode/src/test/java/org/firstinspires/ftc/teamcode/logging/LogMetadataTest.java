@@ -11,13 +11,15 @@ import org.junit.Test;
 
 /**
  * TEST-PLAN.md 4.18 {@code LogMetadataTest}: the header holds build hash, Kinetic pin, config hash, surface hashes, route
- * hashes, alliance, mode, and seed (plus world, timing mode, and the format version), and reads back unchanged.
+ * hashes, alliance, mode, and seed (plus world, OpMode kind, timing mode, and the format version), and reads back
+ * unchanged.
  */
 public class LogMetadataTest {
     @Test
     public void everyHeaderKeyIsPresentAndReadsBack() {
         LogMetadata m = LogMetadata.builder().buildHash("abc123").alliance("RED").world(LogMetadata.World.SIM)
-                .mode("drive-square").timing("CHARGED").seed(-42L).surfaceHashes("").routeHashes("").build();
+                .mode("drive-square").kind("teleop").timing("CHARGED").seed(-42L).surfaceHashes("").routeHashes("")
+                .build();
         String json = m.toJson();
         Map<String, String> flat = LogMetadata.parseFlat(json);
         for (int k = 0; k < LogMetadata.keyCount(); k++) {
@@ -35,6 +37,7 @@ public class LogMetadataTest {
         assertEquals("RED", back.alliance);
         assertEquals(LogMetadata.World.SIM, back.world);
         assertEquals("drive-square", back.mode);
+        assertEquals("teleop", back.kind);
         assertEquals("CHARGED", back.timing);
         assertEquals(-42L, back.seed);
     }

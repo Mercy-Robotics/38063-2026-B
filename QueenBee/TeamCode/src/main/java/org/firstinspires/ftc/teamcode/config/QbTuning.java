@@ -1192,6 +1192,27 @@ public final class QbTuning {
         public static final double TELEOP_SEC = 120.0; // FINAL
     }
 
+    /**
+     * The match log on the hub (docs/SIM-VIEW.md 6 and 7): one file per OpMode under {@code /sdcard/FIRST/queenbee/logs},
+     * read once at INIT when the log opens. The viewer entries are file-only (no network, R704) and inside the loop
+     * budget, so they stay on in competition mode too.
+     */
+    public static final class Log {
+        private Log() {
+        }
+
+        @KineticTunable(label = "Log viewer entries", description = "Writes the Kinetic and AdvantageScope entries (robot pose, predicted arc, match phase) into the match log. true = on; false = off (only if a loop overruns).", whileRunning = false)
+        public static boolean ASCOPE_VIEW = true; // TUNE
+        @KineticTunable(label = "Log folder cap", units = "MB", min = 64, max = 4096, step = 64, description = "Oldest match logs are deleted at INIT past this total. Higher = more logs kept.", whileRunning = false)
+        public static int DISK_CAP_MB = 512; // TUNE
+        @KineticTunable(label = "Log files kept", min = 20, max = 2000, step = 10, description = "Oldest match logs are deleted at INIT past this count. Higher = more logs kept.", whileRunning = false)
+        public static int MAX_FILES = 400; // TUNE
+        @KineticTunable(label = "Log file cap", units = "MB", min = 16, max = 1024, step = 16, description = "One match log stops growing past this size (LOG_OFF alert). Higher = longer runs logged whole.", whileRunning = false)
+        public static int FILE_CAP_MB = 64; // TUNE
+        @KineticTunable(label = "Log free-space margin", units = "MB", min = 8, max = 1024, step = 8, description = "The match log stops writing when the card has less free space than this (LOG_OFF alert). Higher = more room left for the system.", whileRunning = false)
+        public static int MIN_FREE_MB = 64; // TUNE
+    }
+
     /** Driver LED (goBILDA RGB indicator): positions per color [VERIFY on the indicator's chart]. */
     public static final class Led {
         private Led() {

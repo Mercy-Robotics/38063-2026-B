@@ -21,6 +21,15 @@ import java.util.function.LongSupplier;
  * <p>
  * Time comes from an injected source (diagnostics only: the sync period), never from a wall clock call in this package.
  * {@link #pump()} runs one pass on the caller's thread, for the sim, golden-log generation, and tests.
+ * <p>
+ * {@link #housekeeping(Runnable)} runs once on this thread before the first write: the hub log folder's disk cap
+ * ({@link LogFolder}), so deleting old logs never costs the OpMode thread anything.
+ * <p>
+ * <b>In-run bound</b> ({@link #limit}): a file stops growing at its byte cap, or when the storage's usable space falls
+ * under a margin (checked on this thread before the first write and at every sync period). Past either, the bytes
+ * written so far are synced, nothing more is written, the rest is drained and counted ({@link #bytesDropped()}), and
+ * {@link #failed()} turns true with the reason, so {@link InputLog} raises its one {@code LOG_OFF} alert. The file stays
+ * readable: it ends at a whole drained span, at worst inside one frame, like a power cut.
  */
 public final class LogWriterThread {
     /** Flush and fsync period [TUNE 0.25 to 0.5 s] (ARCHITECTURE.md 15). */
@@ -103,6 +112,15 @@ public final class LogWriterThread {
     private long lastSyncNs;
     private boolean dirty;
     private Thread thread;
+    private volatile Runnable housekeeping;
+    private volatile boolean housekeepingFailed;
+    private long capBytes = Long.MAX_VALUE;
+    private LongSupplier usableBytes;
+    private long minFreeBytes;
+    private boolean spaceChecked;
+    private long lastSpaceCheckNs;
+    private volatile boolean capped;
+    private volatile long bytesDropped;
 
     /**
      * @param ring the ring the OpMode thread fills
@@ -118,6 +136,41 @@ public final class LogWriterThread {
         this.nanos = nanos;
         this.syncPeriodNs = (long) (syncPeriodS * 1e9);
         this.lastSyncNs = nanos.getAsLong();
+    }
+
+    /**
+     * A task run once on the writer thread at the start of its first pass, before any byte is written (INIT, before
+     * {@link #start()}): the folder's disk cap. A task that throws is counted ({@link #housekeepingFailed()}) and never
+     * stops the log.
+     */
+    public void housekeeping(Runnable task) {
+        housekeeping = task;
+    }
+
+    /**
+     * The in-run bound (INIT, before {@link #start()}): at most {@code capBytes} in this file, and no write while
+     * {@code usableBytes} (the storage's usable space, read on this thread; null: never checked) is under
+     * {@code minFreeBytes}.
+     */
+    public void limit(long capBytes, LongSupplier usableBytes, long minFreeBytes) {
+        this.capBytes = capBytes;
+        this.usableBytes = usableBytes;
+        this.minFreeBytes = minFreeBytes;
+    }
+
+    /** True when the byte cap or the free-space margin stopped this file (then {@link #failed()} is true too). */
+    public boolean capped() {
+        return capped;
+    }
+
+    /** Bytes drained without being written since the log stopped writing (a failure or the in-run bound). */
+    public long bytesDropped() {
+        return bytesDropped;
+    }
+
+    /** True when the housekeeping task threw. */
+    public boolean housekeepingFailed() {
+        return housekeepingFailed;
     }
 
     /** Starts the background thread (daemon, one step below normal priority, never a background group). */
@@ -174,24 +227,59 @@ public final class LogWriterThread {
     }
 
     private int pass(boolean finalPass) {
+        Runnable task = housekeeping;
+        if (task != null) {
+            housekeeping = null;
+            try {
+                task.run();
+            } catch (RuntimeException e) {
+                housekeepingFailed = true; // the cap is housekeeping: a failure never stops the log
+            }
+        }
         int written = 0;
+        long dropped = 0;
+        if (!failed && usableBytes != null) {
+            long t = nanos.getAsLong();
+            if (!spaceChecked || t - lastSpaceCheckNs >= syncPeriodNs) {
+                spaceChecked = true;
+                lastSpaceCheckNs = t;
+                long free;
+                try {
+                    free = usableBytes.getAsLong();
+                } catch (RuntimeException e) {
+                    free = Long.MAX_VALUE; // an unreadable free space is not a full card
+                }
+                if (free < minFreeBytes) {
+                    stopWriting("free space under " + (minFreeBytes >> 20) + " MB");
+                }
+            }
+        }
         while (true) {
             int span = ring.readableSpan();
             if (span <= 0) {
                 break;
             }
-            if (!failed) {
+            if (!failed && bytesWritten + written + span > capBytes) {
+                stopWriting("file cap " + (capBytes >> 20) + " MB reached");
+            }
+            if (failed) {
+                dropped += span;
+            } else {
                 try {
                     sink.write(ring.array(), ring.readIndex(), span);
                     dirty = true;
                     written += span;
                 } catch (IOException | RuntimeException e) {
                     fail("write", e);
+                    dropped += span;
                 }
             }
             ring.advance(span);
         }
         bytesWritten = bytesWritten + written;
+        if (dropped > 0) {
+            bytesDropped = bytesDropped + dropped;
+        }
         while (textRead < textWrite) {
             int at = (int) (textRead % TEXT_QUEUE);
             String line = textQueue[at];
@@ -246,13 +334,33 @@ public final class LogWriterThread {
         }
     }
 
+    /** The in-run bound: sync what was written, then write nothing more (the one alert says why). */
+    private void stopWriting(String why) {
+        if (dirty) {
+            try {
+                sink.sync();
+                syncs = syncs + 1;
+                dirty = false;
+            } catch (IOException | RuntimeException e) {
+                fail("sync", e);
+                return;
+            }
+        }
+        capped = true;
+        failure = why;
+        failed = true;
+    }
+
     private void fail(String what, Exception e) {
         failed = true;
         failure = what + " failed: " + e.getClass().getSimpleName()
                 + (e.getMessage() == null ? "" : " (" + e.getMessage() + ")");
     }
 
-    /** True once a write, sync, or close threw; the log is then off for the rest of the OpMode. */
+    /**
+     * True once a write, sync, or close threw, or the in-run bound stopped the file ({@link #capped()}); the log is then
+     * off for the rest of the OpMode.
+     */
     public boolean failed() {
         return failed;
     }

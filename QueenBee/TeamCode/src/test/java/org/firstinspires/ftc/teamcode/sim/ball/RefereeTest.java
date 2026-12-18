@@ -166,7 +166,7 @@ public class RefereeTest {
         RobotTruth.Simple r = new RobotTruth.Simple();
         BallWorld w = BallWorldTest.world(r);
         w.clock.teleop(0L);
-        BallWorldTest.run(w, MatchTimeline.TELEOP_S - MatchTimeline.ENDGAME_LEFT_S + HumanPlayer.REACTION_S
+        BallWorldTest.run(w, MatchTimeline.TELEOP_S - MatchTimeline.FLOWER_OPENS_LEFT_S + HumanPlayer.REACTION_S
                 + HumanPlayer.BATCH_GAP_S * (HumanPlayer.AREA_NECTAR - 1) + 0.5);
         assertEquals(HumanPlayer.AREA_NECTAR, w.human().entered[0]);
         assertEquals(HumanPlayer.AREA_NECTAR, w.human().entered[1]);

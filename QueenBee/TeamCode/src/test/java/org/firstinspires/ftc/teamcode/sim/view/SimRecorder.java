@@ -3,7 +3,10 @@ package org.firstinspires.ftc.teamcode.sim.view;
 import org.firstinspires.ftc.teamcode.RobotState;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.firstinspires.ftc.teamcode.io.MatchInputs;
+import org.firstinspires.ftc.teamcode.logging.AScopeContract;
+import org.firstinspires.ftc.teamcode.logging.AScopeFrame;
 import org.firstinspires.ftc.teamcode.logging.LogMetadataJson;
+import org.firstinspires.ftc.teamcode.logging.WpiStruct;
 import org.firstinspires.ftc.teamcode.logging.WpilogWriter;
 import org.firstinspires.ftc.teamcode.shot.ShotArc;
 import org.firstinspires.ftc.teamcode.shot.ShotStep;
@@ -34,6 +37,9 @@ import java.util.Locale;
  * {@code AScope/Field/Elements/hiveRed} and {@code hiveBlue} ({@code double}: the angle about the pivot axis, rad,
  * the tip state times the half swing), {@code AScope/Field/Shots/TrueArc} and {@code Predicted}
  * ({@code struct:Translation3d[]}: the true and the predicted arc), and {@code AScope/Match/Phase} (on change);</li>
+ * <li>AdvantageScope's timeline booleans {@code /DriverStation/Enabled} and {@code /DriverStation/Autonomous} (leading
+ * slash), from the contract phase ({@link AScopeContract#enabled}, {@link AScopeContract#autonomous}), at the first
+ * frame and on change, so the auto and teleop bands match {@code AScope/Match/Phase};</li>
  * <li>Kinetic-style plain entries in frame P: {@code /Field/Truth} and {@code /Field/Robot} ({@code double[3]}, m, pose
  * metadata), {@code Sim/Pieces/<Kind>} ({@code double[3N]}, in), {@code <Kind>Ids} and {@code <Kind>State},
  * {@code Sim/Hive/<Red|Blue>/Tip}, {@code Moving}, {@code UpCount}, {@code Sim/Shot/TrueArc}, {@code Landing},
@@ -99,6 +105,8 @@ public final class SimRecorder {
     private final int idFlywheel;
     private final int idPartner;
     private final int idPhaseA;
+    private final int idDsEnabled;
+    private final int idDsAuto;
     private final int idPhase;
     private final int idTimeS;
     private final int idLeftS;
@@ -128,6 +136,10 @@ public final class SimRecorder {
     private long lastArcUs;
     private String lastPhase = "";
     private String lastPhaseA;
+    /** TELEOP seconds left at the previous frame (the FLOWER-opens mark fires once, as the clock crosses 1:00). */
+    private double prevLeftS = Double.POSITIVE_INFINITY;
+    private boolean lastDsEnabled;
+    private boolean lastDsAuto;
     private boolean lastFired;
     private boolean started;
     private int launchesSeen;
@@ -217,6 +229,8 @@ public final class SimRecorder {
                 LogMetadataJson.value(null, "Sim", "rad/s"));
         idPartner = start(PARTNER, WpilogWriter.TYPE_DOUBLE_ARRAY, LogMetadataJson.value(null, "Sim", null));
         idPhaseA = start(AScopeContract.PHASE, WpilogWriter.TYPE_STRING, AScopeContract.META_PHASE);
+        idDsEnabled = start(AScopeContract.DS_ENABLED, WpilogWriter.TYPE_BOOLEAN, AScopeContract.META_DS);
+        idDsAuto = start(AScopeContract.DS_AUTONOMOUS, WpilogWriter.TYPE_BOOLEAN, AScopeContract.META_DS);
         idPhase = start("Sim/Match/Phase", WpilogWriter.TYPE_STRING, LogMetadataJson.value(null, "Sim", null));
         idTimeS = start("Sim/Match/TimeS", WpilogWriter.TYPE_DOUBLE, LogMetadataJson.value(null, "Sim", "s"));
         idLeftS = start("Sim/Match/LeftS", WpilogWriter.TYPE_DOUBLE, LogMetadataJson.value(null, "Sim", "s"));
@@ -485,12 +499,28 @@ public final class SimRecorder {
                     "END".equals(phase));
         }
         w.appendDouble(idLeftS, us, left);
+        boolean teleopNow = balls != null && balls.clock.inTeleop(now);
+        if (AScopeContract.flowerOpens(teleopNow, prevLeftS, left)) {
+            // FLOWER scoring opens at 1:00 left: a mark, not a phase (the phase changes to endgame at 0:20)
+            w.appendMark(idMarks, us, AScopeContract.MARK_KIND, AScopeContract.FLOWER_LABEL, AScopeContract.FLOWER_DATA);
+        }
+        if (teleopNow) {
+            prevLeftS = left;
+        }
         if (phaseA != null && !phaseA.equals(lastPhaseA)) {
             w.appendString(idPhaseA, us, phaseA);
             // the practice mark is the contract phase itself (same string, same time), so the two timelines agree
             w.appendMark(idMarks, us, "practice", phaseA.toUpperCase(Locale.ROOT),
                     "{\"phase\":\"" + phaseA + "\"}");
             lastPhaseA = phaseA;
+        }
+        boolean en = AScopeContract.enabled(phaseA);
+        boolean au = AScopeContract.autonomous(phaseA);
+        if (!started || en != lastDsEnabled || au != lastDsAuto) {
+            w.appendBoolean(idDsEnabled, us, en);
+            w.appendBoolean(idDsAuto, us, au);
+            lastDsEnabled = en;
+            lastDsAuto = au;
         }
         if (!phase.equals(lastPhase)) {
             w.appendString(idPhase, us, phase);

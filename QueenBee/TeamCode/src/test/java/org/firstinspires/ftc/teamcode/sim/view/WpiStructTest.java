@@ -3,6 +3,7 @@ package org.firstinspires.ftc.teamcode.sim.view;
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 
+import org.firstinspires.ftc.teamcode.logging.WpiStruct;
 import org.firstinspires.ftc.teamcode.logging.WpilogWriter;
 import org.junit.Test;
 

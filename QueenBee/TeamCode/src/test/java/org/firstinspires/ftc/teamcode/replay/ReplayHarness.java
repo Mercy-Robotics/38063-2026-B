@@ -30,7 +30,8 @@ import org.firstinspires.ftc.teamcode.sim.SimShotSurfaces;
  * Replays a Queen Bee log through the real {@link Robot} on {@link ReplayParts} and compares every output bit for bit
  * (ARCHITECTURE.md 15, TEST-PLAN.md 5.2, M1-PLAN.md 6.2). Each loop: the logged inputs (and the logged timing, tuning,
  * and worker inputs, applied by {@code Robot} through {@code Parts.readExtras}) go in, one {@code Robot.update()} runs, and
- * the robot's {@link Outputs} and {@link LoopContext} must equal the logged records byte for byte. On the first
+ * the robot's {@link Outputs} and {@link LoopContext}, and the shot step's {@code /Shot/Solution} and {@code /Shot/Fire}
+ * records, must equal the logged records byte for byte. On the first
  * difference it stops and reports the loop, the output field, both values, and the last 5 input groups that changed.
  * <p>
  * The code the log does not hold (the robot hooks) is passed in; for the golden {@code g00} that is
@@ -50,6 +51,9 @@ public final class ReplayHarness {
     public interface Pacer {
         void between(int loop);
     }
+
+    /** The shot step's records compared after the outputs (not in {@link Result#outputHash}). */
+    static final String[] SHOT_NAMES = {LogSchema.SHOT_SOLUTION, LogSchema.SHOT_FIRE};
 
     /** No pacing. */
     public static final Pacer NONE = loop -> {
@@ -146,6 +150,26 @@ public final class ReplayHarness {
                     if (!Arrays.equals(mine, logged)) {
                         res.difference = "loop " + log.loopIndex(i) + ": Outputs/" + schema.outputGroupName(g) + " "
                                 + fieldDifference(schema, g, robot.outputs(), logged) + lastChanges(changed);
+                        break;
+                    }
+                }
+                if (!res.difference.isEmpty()) {
+                    break;
+                }
+                for (int k = 0; k < SHOT_NAMES.length; k++) {
+                    byte[] logged = log.shot(i, k);
+                    if (logged == null) {
+                        continue; // a log from before the shot step logged it
+                    }
+                    rec.clear();
+                    if (k == 0) {
+                        robot.state().shot.write(rec);
+                    } else {
+                        robot.state().fire.write(rec);
+                    }
+                    if (!Arrays.equals(Arrays.copyOf(rec.bytes(), rec.length()), logged)) {
+                        res.difference = "loop " + log.loopIndex(i) + ": " + SHOT_NAMES[k]
+                                + " differs from the logged record" + lastChanges(changed);
                         break;
                     }
                 }

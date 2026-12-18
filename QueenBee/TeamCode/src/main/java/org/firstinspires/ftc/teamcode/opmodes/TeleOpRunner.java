@@ -4,6 +4,7 @@ import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 
 import org.firstinspires.ftc.teamcode.Robot;
 import org.firstinspires.ftc.teamcode.RobotFactory;
+import org.firstinspires.ftc.teamcode.RobotState;
 import org.firstinspires.ftc.teamcode.RobotHooks;
 import org.firstinspires.ftc.teamcode.config.Bindings;
 import org.firstinspires.ftc.teamcode.core.Alerts;
@@ -13,22 +14,18 @@ import org.firstinspires.ftc.teamcode.core.MonotonicClock;
 import org.firstinspires.ftc.teamcode.game.Alliance;
 import org.firstinspires.ftc.teamcode.io.MatchInputs;
 import org.firstinspires.ftc.teamcode.io.hardware.HardwareParts;
+import org.firstinspires.ftc.teamcode.io.hardware.HubLogFiles;
 import org.firstinspires.ftc.teamcode.io.hardware.MatchSource;
 import org.firstinspires.ftc.teamcode.kinetic.KineticPortLive;
 import org.firstinspires.ftc.teamcode.kinetic.KineticSetup;
-import org.firstinspires.ftc.teamcode.logging.ByteRing;
 import org.firstinspires.ftc.teamcode.logging.InputLog;
 import org.firstinspires.ftc.teamcode.logging.InputRecorder;
-import org.firstinspires.ftc.teamcode.logging.LogMetadata;
-import org.firstinspires.ftc.teamcode.logging.LogSchema;
 import org.firstinspires.ftc.teamcode.logging.LogWriterThread;
+import org.firstinspires.ftc.teamcode.logging.PoseSource;
 import org.firstinspires.ftc.teamcode.shot.ShotSurfaceFile;
 import org.firstinspires.ftc.teamcode.shot.ShotSurfaceRebuild;
 import org.firstinspires.ftc.teamcode.telemetry.DsScreen;
 import org.firstinspires.ftc.teamcode.teleop.TeleOpProgram;
-
-import java.io.File;
-import java.io.IOException;
 
 /**
  * What the TeleOp shells ({@code QbTeleOp}, {@code QbManualTeleOp}) delegate to (M5-PLAN.md 7 step 3): builds the
@@ -40,7 +37,8 @@ import java.io.IOException;
  * where {@code arch/MatchOpModeCompetitionTest} reads them.
  * <p>
  * M5 review fixes: the robot runs on {@link RobotFactory#robotBase}: the match log ({@link InputLog} on its writer thread,
- * one file per OpMode under {@link LogWriterThread#ROBOT_LOG_DIR}; no SD card means no log, never a crash), the committed
+ * one file per OpMode under {@link LogWriterThread#ROBOT_LOG_DIR}, opened by {@link HubLogFiles} with the viewer
+ * entries, the pose belief, and the predicted arc (docs/SIM-VIEW.md 6); no SD card means no log, never a crash), the committed
  * shot surfaces from {@code assets/queenbee/}, the threaded practice-rebuild worker (started at INIT, stopped by
  * {@code Robot.stop}), and the process-wide rebuild carry. The INIT screen adds {@code Robot.initLines} (the Pinpoint,
  * IMU, tilt, start-assert, and shot-surface lines), and line 6 shows the most severe active robot alert.
@@ -84,6 +82,8 @@ final class TeleOpRunner implements MatchSource {
         robot = RobotFactory.teleop(parts, MonotonicClock.INSTANCE, new KineticPortLive(false), kind, base);
         if (log != null) {
             log.attachAlerts(robot.alerts());
+            log.setPoseSource(poseOf(robot.state())); // /Field/Robot and AScope/Field/Robot
+            log.setPredictedArc(robot.shotStep().solver().arc); // AScope/Field/Shots/Predicted
         }
         worker.start();
         program = robot.teleop();
@@ -129,34 +129,45 @@ final class TeleOpRunner implements MatchSource {
         }
     }
 
-    /** The match log for this OpMode, or {@link InputRecorder#NONE} when the file cannot be made (no SD card). */
+    /**
+     * The match log for this OpMode ({@code qb-<date>-<time>-teleop.wpilog}, {@link HubLogFiles}), or
+     * {@link InputRecorder#NONE} when the file cannot be made (no SD card).
+     */
     private InputRecorder openLog() {
-        try {
-            File dir = new File(LogWriterThread.ROBOT_LOG_DIR);
-            if (!dir.isDirectory() && !dir.mkdirs()) {
-                return InputRecorder.NONE;
-            }
-            // the next free number (no wall-clock read: ARCHITECTURE.md 15)
-            String stem = "qb-" + kind.name().toLowerCase(java.util.Locale.ROOT) + "-";
-            File file;
-            int n = 1;
-            do {
-                file = new File(dir, stem + String.format(java.util.Locale.ROOT, "%04d", n++) + ".wpilog");
-            } while (file.exists() && n < 10_000);
-            LogSchema schema = LogSchema.standard(LogMetadata.World.ROBOT);
-            LogMetadata meta = LogMetadata.builder().world(LogMetadata.World.ROBOT).mode(name).build();
-            ByteRing ring = new ByteRing(schema.ringBytes());
-            logWriter = new LogWriterThread(ring, new LogWriterThread.FileSink(file), null, System::nanoTime,
-                    LogWriterThread.DEFAULT_SYNC_PERIOD_S);
-            log = new InputLog(schema, meta, ring, logWriter, null);
-            log.open();
-            logWriter.start();
-            return log;
-        } catch (IOException | RuntimeException e) {
+        HubLogFiles.Opened o = HubLogFiles.open(MatchInputs.Kind.TELEOP, name);
+        if (o == null) {
             log = null;
             logWriter = null;
             return InputRecorder.NONE;
         }
+        log = o.log;
+        logWriter = o.writer;
+        return log;
+    }
+
+    /** {@code /Field/Robot} from the robot's state (the wiring's adapter; {@code logging} cannot import RobotState). */
+    private static PoseSource poseOf(RobotState s) {
+        return new PoseSource() {
+            @Override
+            public boolean poseValid() {
+                return s.poseValid;
+            }
+
+            @Override
+            public double poseXM() {
+                return s.xM;
+            }
+
+            @Override
+            public double poseYM() {
+                return s.yM;
+            }
+
+            @Override
+            public double poseHeadingRad() {
+                return s.headingRad;
+            }
+        };
     }
 
     /** Line 6: the most severe active robot alert (reused builder; no allocation). */

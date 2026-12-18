@@ -1,6 +1,4 @@
-package org.firstinspires.ftc.teamcode.sim.view;
-
-import org.firstinspires.ftc.teamcode.logging.WpilogWriter;
+package org.firstinspires.ftc.teamcode.logging;
 
 /**
  * WPILib struct entries for AdvantageScope (SIM-3D-DESIGN 3.4): the schema records and the little-endian encoders for
@@ -11,6 +9,9 @@ import org.firstinspires.ftc.teamcode.logging.WpilogWriter;
  * each struct type, and every type nested in it, needs one {@code /.schema/struct:<Name>} entry of type
  * {@code structschema} whose single record is the schema text. The schema texts are WPILib's own (wpimath
  * {@code geometry/struct}), so AdvantageScope and WPILib's readers decode them with no custom setup.
+ * <p>
+ * Main code since the hub writer (docs/SIM-VIEW.md 6): the sim view and the robot's input log share this one copy. The
+ * encoders write into a caller's array and allocate nothing.
  */
 public final class WpiStruct {
     private WpiStruct() {
@@ -31,6 +32,12 @@ public final class WpiStruct {
             "double w;double x;double y;double z",
             "Quaternion q",
             "Translation3d translation;Rotation3d rotation"};
+
+    /**
+     * The first this many of {@link #NAMES} (Translation2d, Rotation2d, Pose2d, Translation3d): every schema a
+     * {@code struct:Pose2d} and a {@code struct:Translation3d[]} entry need (the robot log writes only those).
+     */
+    public static final int POSE2D_AND_TRANSLATION3D_SCHEMAS = 4;
 
     /** Encoded sizes, bytes. */
     public static final int POSE2D_BYTES = 24;
@@ -57,8 +64,13 @@ public final class WpiStruct {
      * record at time 0. Returns the next free id.
      */
     public static int writeSchemas(WpilogWriter w, int firstId) {
+        return writeSchemas(w, firstId, NAMES.length);
+    }
+
+    /** As {@link #writeSchemas(WpilogWriter, int)} for the first {@code count} of {@link #NAMES} only. */
+    public static int writeSchemas(WpilogWriter w, int firstId, int count) {
         int id = firstId;
-        for (int i = 0; i < NAMES.length; i++) {
+        for (int i = 0; i < count; i++) {
             w.start(id, SCHEMA_PREFIX + NAMES[i], TYPE_SCHEMA, "", 0);
             w.appendString(id, 0, SCHEMAS[i]);
             id++;

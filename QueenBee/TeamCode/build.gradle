@@ -106,7 +106,7 @@ afterEvaluate {
     // (-Pqb.timing=ci for a 3x margin). Run it on a quiet machine; never part of check.
     tasks.register('timingBudgets', Test) {
         group = 'queen bee'
-        description = 'Runs the wall-clock CPU budgets (CpuBudget, LocCpuBudget, ShotSolveTiming) serially.'
+        description = 'Runs the wall-clock CPU budgets (CpuBudget, LocCpuBudget, ShotSolveTiming, HubViewBudget) serially.'
         dependsOn unit.dependsOn
         testClassesDirs = unit.testClassesDirs
         classpath = unit.classpath
@@ -118,6 +118,7 @@ afterEvaluate {
             includeTestsMatching '*.CpuBudgetTest'
             includeTestsMatching '*.LocCpuBudgetTest'
             includeTestsMatching '*.ShotSolveTimingTest'
+            includeTestsMatching '*.HubViewBudgetTest'
         }
         outputs.upToDateWhen { false }
     }

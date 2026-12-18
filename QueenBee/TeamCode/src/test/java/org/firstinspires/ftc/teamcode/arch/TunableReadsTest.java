@@ -38,6 +38,7 @@ public class TunableReadsTest {
     static {
         ALLOWED.put("drive/PedroBridge.java", "applyTuning: read once when the follower is built (setup, whileRunning = false)");
         ALLOWED.put("io/hardware/AxonFeedback.java", "volts-to-degrees conversion before the input is logged");
+        ALLOWED.put("io/hardware/HubLogFiles.java", "QbTuning.Log read once at INIT when the match log opens (whileRunning = false)");
         // Skeleton classes Robot does not run in M1: each reads RobotState.tuning when it is wired (M4 to M6).
         ALLOWED.put("auto/routes/RouteCatalog.java", "not run by Robot yet (M6)");
         ALLOWED.put("core/SoftLimits.java", "not run by Robot yet (M5)");

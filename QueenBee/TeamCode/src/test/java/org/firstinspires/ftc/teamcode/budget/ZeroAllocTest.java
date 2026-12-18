@@ -44,8 +44,9 @@ import org.junit.Test;
  * during the first windows; LOG-G6).
  * <ul>
  *   <li><b>Queen Bee code: 0 bytes.</b> The {@code idle} scenario in match mode: competition mode on (the
- *       {@code MATCH_LOCK} semantics of README A13), the input log recording every loop into its ring (the writer pumped
- *       on the same thread, sink discarding), the publisher, sticks drive, and the whole 17-step loop on the sim's
+ *       {@code MATCH_LOCK} semantics of README A13), the input log recording every loop into its ring with its viewer
+ *       entries (pose, predicted arc, phase, Driver Station booleans; the writer pumped on the same thread, sink
+ *       discarding), the publisher, sticks drive, and the whole 17-step loop on the sim's
  *       parts.</li>
  *   <li><b>Pedro: its allowance.</b> Pedro 3.0.1 allocates on every {@code update(dt)} and every path start
  *       (docs/m1/PEDRO-SPIKE.md), so the {@code drive-square} scenario (laps of the square, the M1 form of
@@ -95,6 +96,7 @@ public class ZeroAllocTest {
             runner = new MatchRunner(o, SimTiming.Mode.CHARGED, kinetic, hooks.withRecorder(log));
             log.attachAlerts(runner.robot.alerts());
             log.setPoseSource(GoldenRuns.poseOf(runner.robot.state()));
+            log.setPredictedArc(runner.robot.shotStep().solver().arc); // the viewer entries, as on the robot
             runner.kind(MatchInputs.Kind.TELEOP);
         }
 

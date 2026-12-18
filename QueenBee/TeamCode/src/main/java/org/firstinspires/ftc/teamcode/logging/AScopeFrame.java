@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode.sim.view;
+package org.firstinspires.ftc.teamcode.logging;
 
 import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 
@@ -12,18 +12,19 @@ import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
  * with c the field center's offset from the corner along each axis. By default c is half of {@code field.size}
  * (data/field.json, the manual's nominal FIELD), so every number here is a game-manual value.
  * <p>
- * {@code -Dqb.ascopeCenterM=<m>} overrides c for {@code ascopeConvert} only: a real-robot log's P origin is the real
- * wall faces, so a real field whose center is not at half of {@code field.size} needs its own c. The sim never takes
- * it: the sim world (the HIVE pivot at y = field.size / 2, the HIVEs' x) is built on {@code field.size}, so moving c
- * alone would move every sim object off center. Lining a sim run up with a local field asset waits for the local
- * field model ({@code -Dqb.fieldCad}, SIM-3D-DESIGN 5.3). [VERIFY the axis map on the install, 13]
+ * {@code -Dqb.ascopeCenterM=<m>} (read by the test-side {@code ascopeConvert} only, {@code AScopeLogConvert}) overrides
+ * c: a real-robot log's P origin is the real wall faces, so a real field whose center is not at half of
+ * {@code field.size} needs its own c. The sim and the robot's input log never take it: the sim world (the HIVE pivot at
+ * y = field.size / 2, the HIVEs' x) is built on {@code field.size}, so moving c alone would move every sim object off
+ * center. Lining a sim run up with a local field asset waits for the local field model ({@code -Dqb.fieldCad},
+ * SIM-3D-DESIGN 5.3). [VERIFY the axis map on the install, 13]
+ * <p>
+ * Main code since the hub writer (docs/SIM-VIEW.md 6): the robot's input log and the sim view share this one frame.
+ * Allocation-free.
  */
 public final class AScopeFrame {
     /** The center's offset from the P corner (m). */
     public final double centerM;
-
-    /** System property for a real field's center offset (m), read by {@code ascopeConvert} only. */
-    public static final String CENTER_PROPERTY = "qb.ascopeCenterM";
 
     public AScopeFrame(double centerM) {
         this.centerM = centerM;
@@ -32,12 +33,6 @@ public final class AScopeFrame {
     /** The manual-value frame: c = field.size / 2. */
     public static AScopeFrame manual() {
         return new AScopeFrame(FieldConfig.FIELD_SIZE_M / 2.0);
-    }
-
-    /** The manual frame unless {@link #CENTER_PROPERTY} is set (a local override, for real-robot logs only). */
-    public static AScopeFrame fromSystem() {
-        String v = System.getProperty(CENTER_PROPERTY, "").trim();
-        return v.isEmpty() ? manual() : new AScopeFrame(Double.parseDouble(v));
     }
 
     /** True when this frame uses the manual center. */

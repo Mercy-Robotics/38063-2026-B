@@ -29,6 +29,8 @@ public final class ReplayLog {
     private final byte[][] loopContext;
     private final byte[][][] inputs;
     private final byte[][][] outputs;
+    /** Per loop: {@code /Shot/Solution} and {@code /Shot/Fire} as of that loop (null when never written). */
+    private final byte[][][] shots;
     private final double[][] truth;
     private final int validLoops;
     private final String validity;
@@ -48,7 +50,7 @@ public final class ReplayLog {
         }
         int[] inputOf = new int[maxId + 1];
         int[] outputOf = new int[maxId + 1];
-        int[] role = new int[maxId + 1]; // 1 index, 2 loop context, 3 input, 4 output, 5 truth
+        int[] role = new int[maxId + 1]; // 1 index, 2 loop context, 3 input, 4 output, 5 truth, 6 end, 7 and 8 shot
         for (WpilogReader.Entry e : log.entries) {
             inputOf[e.id] = -1;
             outputOf[e.id] = -1;
@@ -60,6 +62,10 @@ public final class ReplayLog {
                 role[e.id] = 5;
             } else if (e.name.equals(LogSchema.LOOP_END)) {
                 role[e.id] = 6;
+            } else if (e.name.equals(LogSchema.SHOT_SOLUTION)) {
+                role[e.id] = 7;
+            } else if (e.name.equals(LogSchema.SHOT_FIRE)) {
+                role[e.id] = 8;
             } else {
                 for (int g = 0; g < ni; g++) {
                     if (e.name.equals(schema.inputEntryName(g))) {
@@ -80,9 +86,11 @@ public final class ReplayLog {
         List<byte[]> ctx = new ArrayList<>();
         List<byte[][]> in = new ArrayList<>();
         List<byte[][]> out = new ArrayList<>();
+        List<byte[][]> sh = new ArrayList<>();
         List<double[]> tr = new ArrayList<>();
         byte[][] curIn = new byte[ni][];
         byte[][] curOut = new byte[no][];
+        byte[][] curShot = new byte[2][];
         boolean open = false;
         boolean ended = false;
         byte[] lastCtx = null;
@@ -93,11 +101,13 @@ public final class ReplayLog {
                     if (open) {
                         in.set(in.size() - 1, curIn.clone());
                         out.set(out.size() - 1, curOut.clone());
+                        sh.set(sh.size() - 1, curShot.clone());
                     }
                     idx.add((long) r.asDouble());
                     ctx.add(null);
                     in.add(null);
                     out.add(null);
+                    sh.add(null);
                     tr.add(null);
                     open = true;
                     break;
@@ -125,6 +135,13 @@ public final class ReplayLog {
                 case 6:
                     ended = true;
                     break;
+                case 7:
+                case 8:
+                    if (open) {
+                        int k = role[id] - 7;
+                        curShot[k] = decode(curShot[k], r.payload);
+                    }
+                    break;
                 default:
                     break;
             }
@@ -132,12 +149,14 @@ public final class ReplayLog {
         if (open) {
             in.set(in.size() - 1, curIn.clone());
             out.set(out.size() - 1, curOut.clone());
+            sh.set(sh.size() - 1, curShot.clone());
         }
         loops = idx.size();
         loopIndex = new long[loops];
         loopContext = new byte[loops][];
         inputs = new byte[loops][][];
         outputs = new byte[loops][][];
+        shots = new byte[loops][][];
         truth = new double[loops][];
         int valid = loops;
         String why = "";
@@ -146,6 +165,7 @@ public final class ReplayLog {
             loopContext[i] = ctx.get(i);
             inputs[i] = in.get(i);
             outputs[i] = out.get(i);
+            shots[i] = sh.get(i);
             truth[i] = tr.get(i);
             if (valid == loops && i > 0 && loopIndex[i] != loopIndex[i - 1] + 1) {
                 valid = i;
@@ -231,6 +251,14 @@ public final class ReplayLog {
     /** Output group {@code g}'s record as of loop {@code i} (null if the log never wrote it). */
     public byte[] output(int i, int g) {
         return outputs[i][g];
+    }
+
+    /**
+     * The shot step's record as of loop {@code i}: {@code k} 0 for {@code /Shot/Solution}, 1 for {@code /Shot/Fire}
+     * (null if the log never wrote it).
+     */
+    public byte[] shot(int i, int k) {
+        return shots[i][k];
     }
 
     /** The sim's true pose {@code [x, y, headingRad]} written in loop {@code i}, or null. */

@@ -1647,7 +1647,8 @@ bare hub, `TEST-PLAN.md` 9.4; Kinetic fixed its tier A header to say so, B7).
 ## 15. Logging and replay (BUILD)
 
 - **Input log:** one WPILOG file per OpMode run on the SD card (for example
-  `/sdcard/FIRST/queenbee/logs/<date>_<match>_auto.wpilog`). Local files, not wireless streaming: R704.D bars
+  `/sdcard/FIRST/queenbee/logs/qb-20261215-143205-auto.wpilog`; the name and the AUTO and TELEOP pairing rule are in
+  `docs/SIM-VIEW.md` 6). Local files, not wireless streaming: R704.D bars
   third-party dashboard streaming and continuous video during matches, and TU13 left it unchanged (`MANUAL-TU13.md` 3).
   Re-read R704 at each new Team Update.
 - **Each loop:** every `XxxInputs` (worker results and tuning changes included), the `LoopContext`, every output, the

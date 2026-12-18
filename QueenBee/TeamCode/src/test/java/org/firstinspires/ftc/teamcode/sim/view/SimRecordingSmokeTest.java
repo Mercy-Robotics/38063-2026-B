@@ -6,6 +6,9 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import org.firstinspires.ftc.teamcode.core.KineticPort;
+import org.firstinspires.ftc.teamcode.logging.AScopeContract;
+import org.firstinspires.ftc.teamcode.logging.AScopeFrame;
+import org.firstinspires.ftc.teamcode.logging.WpiStruct;
 import org.firstinspires.ftc.teamcode.logging.WpilogReader;
 import org.firstinspires.ftc.teamcode.sim.Scenarios;
 import org.firstinspires.ftc.teamcode.sim.ball.Hives;
@@ -73,6 +76,35 @@ public class SimRecordingSmokeTest {
         run.play(PLAY_S);
     }
 
+    /**
+     * AdvantageScope's timeline booleans (leading slash) agree with {@code AScope/Match/Phase} at every record, are
+     * written at the first frame, and change exactly where the phase changes what they say.
+     */
+    @Test
+    public void driverStationBooleansFollowThePhase() {
+        IndependentWpilog log = new IndependentWpilog(bytes);
+        IndependentWpilog.Entry phase = log.entry(AScopeContract.PHASE);
+        IndependentWpilog.Entry en = log.entry(AScopeContract.DS_ENABLED);
+        IndependentWpilog.Entry au = log.entry(AScopeContract.DS_AUTONOMOUS);
+        assertEquals(en.times, au.times);
+        assertEquals("at the first frame", log.entry(AScopeContract.TRUTH).times.get(0), en.times.get(0));
+        boolean sawEnabled = false;
+        for (int k = 0; k < en.times.size(); k++) {
+            String p = null;
+            for (int j = 0; j < phase.times.size() && phase.times.get(j) <= en.times.get(k); j++) {
+                p = new String(phase.payloads.get(j), StandardCharsets.UTF_8);
+            }
+            assertEquals("Enabled at " + en.times.get(k), AScopeContract.enabled(p), en.payloads.get(k)[0] != 0);
+            assertEquals("Autonomous at " + en.times.get(k), AScopeContract.autonomous(p), au.payloads.get(k)[0] != 0);
+            sawEnabled |= en.payloads.get(k)[0] != 0;
+        }
+        assertTrue("TELEOP is enabled", sawEnabled);
+        for (int k = 1; k < en.times.size(); k++) {
+            assertTrue("written on change only", en.payloads.get(k)[0] != en.payloads.get(k - 1)[0]
+                    || au.payloads.get(k)[0] != au.payloads.get(k - 1)[0]);
+        }
+    }
+
     @Test
     public void everyAScopeEntryIsThereWithItsSchemas() {
         IndependentWpilog log = new IndependentWpilog(bytes);
@@ -86,6 +118,7 @@ public class SimRecordingSmokeTest {
                 {"AScope/Field/Pieces/nectar/Blue", "struct:Pose3d[]"}, {"AScope/Field/Elements/hiveRed", "double"},
                 {"AScope/Field/Elements/hiveBlue", "double"}, {"AScope/Field/Shots/TrueArc", "struct:Translation3d[]"},
                 {"AScope/Field/Shots/Predicted", "struct:Translation3d[]"}, {"AScope/Match/Phase", "string"},
+                {"/DriverStation/Enabled", "boolean"}, {"/DriverStation/Autonomous", "boolean"},
                 {"/Field/Truth", "double[]"},
                 {"/Field/Robot", "double[]"}, {"Sim/Hive/Red/Tip", "double"}, {"Sim/Hive/Blue/Tip", "double"},
                 {"Sim/Hive/Red/Moving", "boolean"}, {"Sim/Hive/Red/UpCount", "double[]"},

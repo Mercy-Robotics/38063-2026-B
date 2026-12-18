@@ -1,6 +1,8 @@
 package org.firstinspires.ftc.teamcode.sim.view;
 
 import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
+import org.firstinspires.ftc.teamcode.logging.AScopeContract;
+import org.firstinspires.ftc.teamcode.logging.AScopeFrame;
 import org.firstinspires.ftc.teamcode.sim.ball.Hives;
 
 /**

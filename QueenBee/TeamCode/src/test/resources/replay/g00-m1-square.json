@@ -1,11 +1,11 @@
 {
-  "reason": "M5 CORE phase A: ShovelOutputs gained the limp field pwmEnabled (one more byte in each logged Shovel outputs record); the superstructure is not wired yet, so every decision and output value is unchanged",
+  "reason": "Hub writer (docs/SIM-VIEW.md 6): the input log gained the viewer entries after the output groups (4 struct schemas, AScope/Field/Robot, AScope/Field/Shots/Predicted, AScope/Match/Phase, /DriverStation/Enabled and /DriverStation/Autonomous, and AScope/Field/Truth in sim logs), FORMAT_VERSION 2, and the header key kind (empty in a sim log). The regeneration also absorbs two changes from the commits after the last regeneration at 4fc630b, which replay did not compare then: the logged /Shot/Fire record no longer sets the fire-gate ACCEL_TOO_HIGH bit (blocking mask 0x23067 to 0x22067 in every loop), and the header kineticPin is now de5542d (was 7128e3c). Every replayed output is unchanged (replay outputs sha256 d1df7f99 before and after); replay now also compares /Shot/Solution and /Shot/Fire.",
   "mode": "g00-m1-square",
   "seed": 38063,
   "timing": "CHARGED",
   "loops": 606,
-  "bytes": 354879,
-  "sha256": "5308ecf264356ba8868e412dbf3fe76322f6f1b57fa04d3138b1b39474a399d3",
+  "bytes": 386765,
+  "sha256": "e78fb7de6271e67b5cafb72ab07743de8494efc28ea0f9c8a4499d2ff0de1574",
   "squareDone": true,
   "legEnds": ["ARRIVED", "ARRIVED", "ARRIVED", "ARRIVED"],
   "endTruthM": [0.9002, 0.8968, 0.0011]

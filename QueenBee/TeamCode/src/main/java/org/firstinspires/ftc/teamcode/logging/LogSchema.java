@@ -13,7 +13,11 @@ import org.firstinspires.ftc.teamcode.shot.ShotSolution;
  * adding an Inputs or Outputs class adds one line to each switch below (and {@code InputsRoundTripTest} checks its
  * fields).
  * <p>
- * <b>Entries.</b> Fixed ids 1 to 15, then the raw input groups from {@link #FIRST_GROUP_ID}, then the raw output groups.
+ * <b>Entries.</b> Fixed ids 1 to 15 (13 to 15 free), then the raw input groups from {@link #FIRST_GROUP_ID}, then the
+ * raw output groups, then (when the schema has the view, the default) the viewer entries from {@link #FIRST_VIEW_ID}
+ * ({@link AScopeView}: four struct schemas, {@code AScope/Field/Robot}, {@code AScope/Field/Shots/Predicted},
+ * {@code AScope/Match/Phase}, {@code /DriverStation/Enabled} and {@code /Autonomous}, and in a sim log
+ * {@code AScope/Field/Truth}). Readers find entries by name, so the ids may move when a group is added.
  * Names follow KINETIC-PLAN.md 22: {@code "/" + topic}, except {@code Kinetic/Marks}. Raw entries ({@code /Inputs/<group>},
  * {@code /Outputs/<group>}, {@code /Inputs/Loop}) hold one {@link LogRecord} each, compressed by {@link RecordDelta};
  * Kinetic skips the {@code raw} type on import, replay reads it. Readable entries ({@code /Loop/*}, {@code /Field/*},
@@ -22,7 +26,7 @@ import org.firstinspires.ftc.teamcode.shot.ShotSolution;
  * <b>Sizes.</b> {@link #inputGroupMaxBytes} and {@link #outputGroupMaxBytes} come from writing a worst-case Inputs and
  * Outputs ({@link #fillWorstCase}: 16 tags, 16 detections, a full tuning batch, two shovel channels) once at construction.
  * {@link #frameBytes()} bounds one loop; {@link #ringBytes()} holds {@link #RING_SECONDS} of worst-case loops at
- * {@link #DESIGN_LOOP_HZ}.
+ * {@link #DESIGN_LOOP_HZ}; the view adds {@link AScopeView#worstFrameBytes()} to the worst case.
  */
 public final class LogSchema {
     /** The marks entry (no leading '/', KINETIC-PLAN.md 22). */
@@ -76,6 +80,19 @@ public final class LogSchema {
             "Drive", "Odometry", "Imu", "Turret", "Shooter", "Lift", "Indexer", "Intake", "Shovel", "WallSensor",
             "Limelight", "Webcam", "Led", "Gamepad"};
 
+    /**
+     * The first viewer id, right after the raw output groups (docs/SIM-VIEW.md 6): the four struct schemas
+     * ({@link WpiStruct#POSE2D_AND_TRANSLATION3D_SCHEMAS}) take this id and the next three.
+     */
+    public static final int FIRST_VIEW_ID = FIRST_GROUP_ID + INPUT_GROUPS.length + OUTPUT_GROUPS.length;
+    public static final int ID_ASCOPE_ROBOT = FIRST_VIEW_ID + WpiStruct.POSE2D_AND_TRANSLATION3D_SCHEMAS;
+    public static final int ID_ASCOPE_PREDICTED = ID_ASCOPE_ROBOT + 1;
+    public static final int ID_ASCOPE_PHASE = ID_ASCOPE_ROBOT + 2;
+    public static final int ID_DS_ENABLED = ID_ASCOPE_ROBOT + 3;
+    public static final int ID_DS_AUTONOMOUS = ID_ASCOPE_ROBOT + 4;
+    /** Sim logs only. */
+    public static final int ID_ASCOPE_TRUTH = ID_ASCOPE_ROBOT + 5;
+
     /** Seconds of worst-case loops the ring holds (ARCHITECTURE.md 15: 1 to 2 s). */
     public static final double RING_SECONDS = 1.5;
 
@@ -89,6 +106,7 @@ public final class LogSchema {
     public static final int MARK_BUDGET = 128;
 
     private final boolean truth;
+    private final boolean view;
     private final int[] inputMax = new int[INPUT_GROUPS.length];
     private final int[] outputMax = new int[OUTPUT_GROUPS.length];
     private final int loopContextBytes;
@@ -97,8 +115,9 @@ public final class LogSchema {
     private final int frameBytes;
     private final int worstFrameBytes;
 
-    private LogSchema(boolean truth) {
+    private LogSchema(boolean truth, boolean view) {
         this.truth = truth;
+        this.view = view;
         Inputs in = new Inputs();
         Outputs out = new Outputs();
         fillWorstCase(in, out);
@@ -133,20 +152,34 @@ public final class LogSchema {
                 + (3 * 8 + RECORD_OVERHEAD) // slow write
                 + ((5 + 2 * OVERRUN_TX_MAX) * 8 + RECORD_OVERHEAD) // overrun record
                 + RecordDelta.maxEncoded(shotSolutionBytes) + RECORD_OVERHEAD // shot solution
-                + RecordDelta.maxEncoded(shotFireBytes) + RECORD_OVERHEAD; // fire-gate record
+                + RecordDelta.maxEncoded(shotFireBytes) + RECORD_OVERHEAD // fire-gate record
+                + (view ? AScopeView.worstFrameBytes() : 0); // the viewer entries
         // Worst case: every group written in full, and every alert edge plus a full mark queue in one loop.
         worstFrameBytes = fixed + groups + (InputLog.MARK_QUEUE + Alerts.EVENT_CAPACITY) * (MARK_BUDGET + RECORD_OVERHEAD);
         frameBytes = worstFrameBytes;
     }
 
-    /** The schema of a robot log ({@code ROBOT}) or a sim log ({@code SIM}, which adds {@code /Field/Truth}). */
+    /**
+     * The schema of a robot log ({@code ROBOT}) or a sim log ({@code SIM}, which adds {@code /Field/Truth}), with the
+     * viewer entries (the committed default of {@code QbTuning.Log.ASCOPE_VIEW}).
+     */
     public static LogSchema standard(LogMetadata.World world) {
-        return new LogSchema(world == LogMetadata.World.SIM);
+        return standard(world, true);
+    }
+
+    /** As {@link #standard(LogMetadata.World)}; {@code view} false leaves out the viewer entries ({@link AScopeView}). */
+    public static LogSchema standard(LogMetadata.World world, boolean view) {
+        return new LogSchema(world == LogMetadata.World.SIM, view);
     }
 
     /** True when the log has the sim's {@code /Field/Truth} entry. */
     public boolean hasTruth() {
         return truth;
+    }
+
+    /** True when the log has the viewer entries ({@link AScopeView}, docs/SIM-VIEW.md 6). */
+    public boolean hasView() {
+        return view;
     }
 
     // ------------------------------------------------------------------------------------------------ groups
@@ -379,6 +412,9 @@ public final class LogSchema {
         }
         for (int g = 0; g < OUTPUT_GROUPS.length; g++) {
             w.start(outputEntryId(g), outputEntryName(g), WpilogWriter.TYPE_RAW, LogMetadataJson.raw(OUTPUT_GROUPS[g]), 0);
+        }
+        if (view) {
+            AScopeView.writeHeader(w, truth);
         }
     }
 }

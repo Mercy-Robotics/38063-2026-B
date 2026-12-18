@@ -20,7 +20,8 @@ import org.junit.Test;
 /**
  * The M1 replay gate (TEST-PLAN.md 5.2, M1-PLAN.md 1 and 6.2, G1): the golden log {@code replay/g00-m1-square.wpilog},
  * replayed through today's {@code Robot} on {@code ReplayParts}, gives every output bit for bit
- * ({@code doubleToRawLongBits}-equal) and the same {@code LoopContext} in every loop. A difference means the code's
+ * ({@code doubleToRawLongBits}-equal), the same {@code LoopContext}, and the same {@code /Shot/Solution} and
+ * {@code /Shot/Fire} records in every loop. A difference means the code's
  * behavior changed: either a bug, or an intended change that regenerates the golden with
  * {@code -PupdateGolden=replay -PgoldenReason="why"} (the reason, size, loops, and hash go in
  * {@code replay/g00-m1-square.json}). The file stays 2 MB or less.
@@ -115,6 +116,28 @@ public class ReplayParityTest {
                 side.contains("\"sha256\": \"" + sha256(g) + "\""));
         assertTrue(SIDECAR + " carries a reason", side.matches("(?s).*\"reason\": \"[^\"]+\".*"));
         assertTrue("the golden drove the whole square", side.contains("\"squareDone\": true"));
+    }
+
+    @Test
+    public void theShotRecordsAreCompared() throws Exception {
+        byte[] g = golden();
+        org.firstinspires.ftc.teamcode.io.replay.ReplayLog log = org.firstinspires.ftc.teamcode.io.replay.ReplayLog
+                .parse(g, org.firstinspires.ftc.teamcode.logging.LogSchema.standard(
+                        org.firstinspires.ftc.teamcode.logging.LogMetadata.World.SIM));
+        int last = log.loops() - 1;
+        assertTrue("the golden logs /Shot/Solution", log.shot(last, 0) != null);
+        assertTrue("the golden logs /Shot/Fire", log.shot(last, 1) != null);
+        // The fire-gate record changed after the shot step (an unused high bit, so no output moves): replay names it.
+        org.firstinspires.ftc.teamcode.drive.DriveStep square =
+                GoldenRuns.hooks(org.firstinspires.ftc.teamcode.core.KineticPort.NONE, null).drive;
+        org.firstinspires.ftc.teamcode.drive.DriveStep changed = (in, state, ctx, out) -> {
+            square.step(in, state, ctx, out);
+            state.fire.blocking ^= 1L << 62;
+        };
+        ReplayHarness.Result r = ReplayHarness.replay(g, org.firstinspires.ftc.teamcode.logging.LogMetadata.World.SIM,
+                new org.firstinspires.ftc.teamcode.RobotHooks().withDrive(changed), null, ReplayHarness.NONE);
+        assertFalse("a changed fire-gate record must be reported", r.matched());
+        assertTrue(r.difference, r.difference.contains("/Shot/Fire"));
     }
 
     @Test
