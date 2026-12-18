@@ -1,11 +1,11 @@
 {
-  "reason": "AUTONOMY skeleton: WebcamInputs gains count estimates, ROBOT SIGN boxes, free-space bins, FLOWER column counts, and processor time; WebcamOutputs gains mode, fps cap, and the FLOWER box",
+  "reason": "round-2 TeleOp lane: new World, Autonomy, and Avoid tunables shift the tuning slot order",
   "mode": "g00-m1-square",
   "seed": 38063,
   "timing": "CHARGED",
   "loops": 606,
   "bytes": 392979,
-  "sha256": "893e7b26191499d3e3001935a94d1329a1eab338537e728212860dfc46e55b65",
+  "sha256": "9ab2f92639feffa731cafb003e6e96106b358d44984a5e553058e6a601a0c1d3",
   "squareDone": true,
   "legEnds": ["ARRIVED", "ARRIVED", "ARRIVED", "ARRIVED"],
   "endTruthM": [0.9002, 0.8968, 0.0011]

@@ -200,14 +200,61 @@ public class AvoidRuleTableTest {
         hold(2.0 * RuleAvoider.D_PIN, 0.0, 0.0, 0.0);
         assertFalse(a.backingOff());
         assertEquals(0L, a.backoffs());
-        // a partner or an unknown track in contact, our command into it, our robot still: no back-off either
-        for (TrackKind k : new TrackKind[] {TrackKind.PARTNER, TrackKind.UNKNOWN}) {
-            setUp();
-            a = new RuleAvoider(new org.firstinspires.ftc.teamcode.teleop.TestView().set("Avoid.PUSH_MAX_S", 5.0));
-            ahead(0, 0.03, k, 0.0);
-            hold(2.0 * RuleAvoider.D_PIN, 0.2, 0.0, 0.0);
-            assertEquals(k + ": no pin back-off", 0L, a.backoffs());
-        }
+        // the partner in contact, our command into it, our robot still: no back-off either
+        setUp();
+        a = new RuleAvoider(new org.firstinspires.ftc.teamcode.teleop.TestView().set("Avoid.PUSH_MAX_S", 5.0));
+        ahead(0, 0.03, TrackKind.PARTNER, 0.0);
+        hold(2.0 * RuleAvoider.D_PIN, 0.2, 0.0, 0.0);
+        assertEquals("partner: no pin back-off", 0L, a.backoffs());
+    }
+
+    @Test
+    public void anUnknownTrackCountsAsAnOpponentForThePin() {
+        // an unclassified robot may be an opponent (G421): our still push into it backs off at the pin time
+        a = new RuleAvoider(new org.firstinspires.ftc.teamcode.teleop.TestView().set("Avoid.PUSH_MAX_S", 5.0));
+        ahead(0, 0.03, TrackKind.UNKNOWN, 0.0);
+        s.vxMPerS = 0.0;
+        hold(RuleAvoider.D_PIN - 0.1, 0.2, 0.0, 0.0);
+        assertFalse(a.backingOff());
+        hold(0.2, 0.2, 0.0, 0.0);
+        assertTrue(a.backingOff());
+        assertEquals(AvoidResult.PIN_BACKOFF, r.reason);
+        // a hold against it still never starts one
+        setUp();
+        ahead(0, 0.03, TrackKind.UNKNOWN, 0.0);
+        hold(2.0 * RuleAvoider.D_PIN, 0.0, 0.0, 0.0);
+        assertEquals(0L, a.backoffs());
+    }
+
+    @Test
+    public void anUnknownTrackGetsTheOpponentWaitAndAWiderKeepOut() {
+        // the opponent wait, not the partner's yield
+        ahead(0, 0.1, TrackKind.UNKNOWN, 0.0);
+        hold(RuleAvoider.D_OPP - 0.1, 0.1, 0.0, 0.0);
+        assertFalse(r.repath);
+        assertTrue(r.reason != AvoidResult.YIELD);
+        hold(0.2, 0.1, 0.0, 0.0);
+        assertTrue("a re-path after the opponent wait", r.repath);
+        // the pad: the same edge slows us more than for a known opponent
+        setUp();
+        ahead(0, 0.5, TrackKind.UNKNOWN, 0.0);
+        filter(0.3, 0.0, 0.0);
+        double expect = (0.5 - RuleAvoider.D_UNKNOWN_PAD - RuleAvoider.D_STOP)
+                / (RuleAvoider.D_SLOW - RuleAvoider.D_STOP);
+        assertEquals(AvoidResult.SLOW_NEAR_ROBOT, r.reason);
+        assertEquals(expect, r.scale, 1e-9);
+        // a stationary unknown robot is a hard keep-out, as an opponent is
+        setUp();
+        track(0, X0 + R + StaticKeepOuts.HALF_SIDE_M + 0.5, Y0, TrackKind.UNKNOWN, 0.0, 5.0);
+        filter(0.3, 0.3, 0.0);
+        assertEquals(0.0, r.vxMps, 1e-9);
+        assertTrue(r.repath);
+        // the pad never starts a contact timer: at an edge inside the pad but out of contact, no push limit
+        setUp();
+        ahead(0, 0.06, TrackKind.UNKNOWN, 0.0);
+        s.vxMPerS = 0.3;
+        hold(2.0 * RuleAvoider.D_PUSH, 0.3, 0.0, 0.0);
+        assertEquals(0L, a.backoffs());
     }
 
     @Test

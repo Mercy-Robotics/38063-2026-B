@@ -1,10 +1,24 @@
 package org.firstinspires.ftc.teamcode.world;
 
+import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
+
 /**
  * Up to {@link #MAX} other robots (partner and two opponents; AUTONOMY.md 4.2), each a constant-velocity filter per axis
  * (position and velocity, a 2 x 2 covariance per axis) with a kind vote, a confidence, the time last seen, and the time
- * it has been still. Observations come from the webcam's free-space clusters and signs. In AUTO a track on our half is
- * the partner and one on theirs an opponent (G402 keeps opponents off our half). Pure, allocation-free.
+ * it has been still. Observations come from the webcam's free-space clusters and signs, and from the wall beams
+ * ({@link #observeBeam}: a reading shorter than the static field explains, {@code WallEvidence}). In AUTO a track on our
+ * half is the partner and one on theirs an opponent (G402 keeps opponents off our half).
+ * <ul>
+ *   <li><b>Keep-alive:</b> a track seen within {@code World.ROBOT_HOLD_S} stays published even when frames that should
+ *   have seen it did not (a robot close beside us drops out of the 25 deg view, or is lost in a merge); only after the
+ *   hold do in-view misses remove it.</li>
+ *   <li><b>Beam tracks:</b> a track that only the wall beams have seen is UNKNOWN and short-lived: it is dropped
+ *   {@code World.WALL_ROBOT_LIFE_S} after its last beam reading. A camera observation that matches it makes it a normal
+ *   track.</li>
+ *   <li><b>Field bounds:</b> a track's center stays at least {@link #FIELD_CLAMP_M} inside the walls and its speed under
+ *   {@link #MAX_SPEED_MPS}, so a lost track never runs off the field and holds a slot there.</li>
+ * </ul>
+ * Pure, allocation-free.
  */
 public final class RobotTracks {
     /** ln 2: half-life decays use exp(-LN2 t / T), which allocates nothing on any JVM (StrictMath.pow does). */
@@ -23,6 +37,15 @@ public final class RobotTracks {
     public static final double IN_VIEW_MISS_KEEP = 0.75;
     /** A kind vote this strong decides the kind. */
     public static final double KIND_DECIDE = 1.5;
+    /** A track's center stays this far inside the walls (m): no robot center can be closer. */
+    public static final double FIELD_CLAMP_M = 0.15;
+    /**
+     * A track unseen this long (s) whose prediction runs past {@link #FIELD_CLAMP_M} is dropped, not clamped: the
+     * constant-velocity guess has run into the wall, and a robot held there would block the wall lane for nothing.
+     */
+    public static final double DRIFT_DROP_S = 0.25;
+    /** A track's speed is capped here (m/s): no FTC robot drives faster. */
+    public static final double MAX_SPEED_MPS = 2.5;
 
     private int n;
     private final double[] x = new double[MAX];
@@ -42,13 +65,27 @@ public final class RobotTracks {
     private final double[] stillS = new double[MAX];
     private final int[] hits = new int[MAX];
     private final boolean[] seenThisFrame = new boolean[MAX];
+    /** Seen by the wall beams only (never matched a camera observation). */
+    private final boolean[] beamOnly = new boolean[MAX];
 
     private double gateM = 0.6;
     private double lostS = 4.0;
+    private double holdS = 1.0;
+    private double beamLifeS = 0.5;
+    private long beamTracks;
 
     public void setParams(double gateM, double lostS) {
         this.gateM = gateM;
         this.lostS = Math.max(0.1, lostS);
+    }
+
+    /**
+     * The keep-alive hold ({@code World.ROBOT_HOLD_S}) and the life of a beam-only track
+     * ({@code World.WALL_ROBOT_LIFE_S}), seconds.
+     */
+    public void setHold(double holdS, double beamLifeS) {
+        this.holdS = Math.max(0.0, holdS);
+        this.beamLifeS = Math.max(0.05, beamLifeS);
     }
 
     public void clear() {
@@ -76,6 +113,13 @@ public final class RobotTracks {
                     vx[i] *= fade;
                     vy[i] *= fade;
                 }
+                if (outside(i)) {
+                    if (unseen > DRIFT_DROP_S) {
+                        lastSeenS[i] = Double.NEGATIVE_INFINITY;   // a prediction run into the wall: dropped below
+                    }
+                    clampPosition(i);                      // the velocity is kept: a drift that goes on is dropped
+                }
+                capSpeed(i);
                 double a = pxx[i] + 2.0 * dtS * pxv[i] + dt2 * pvv[i] + q * dt4 / 4.0;
                 double b = pxv[i] + dtS * pvv[i] + q * dt3 / 2.0;
                 double c = pvv[i] + q * dt2;
@@ -94,7 +138,8 @@ public final class RobotTracks {
         }
         int i = 0;
         while (i < n) {
-            if (nowS - lastSeenS[i] > lostS || conf[i] < 0.1) {
+            double unseen = nowS - lastSeenS[i];
+            if (unseen > lostS || conf[i] < 0.1 && unseen > holdS || beamOnly[i] && unseen > beamLifeS) {
                 remove(i);
             } else {
                 i++;
@@ -154,32 +199,10 @@ public final class RobotTracks {
             vote[best] = 0.0;
             stillS[best] = 0.0;
             hits[best] = 1;
+            beamOnly[best] = false;
         } else {
-            // Position measurement per axis: K = P H' / (H P H' + R), H = [1 0].
-            double sx = pxx[best] + r;
-            double kp = pxx[best] / sx;
-            double kv = pxv[best] / sx;
-            double ix = ox - x[best];
-            x[best] += kp * ix;
-            vx[best] += kv * ix;
-            double npp = (1.0 - kp) * pxx[best];
-            double npv = (1.0 - kp) * pxv[best];
-            double nvv = pvv[best] - kv * pxv[best];
-            pxx[best] = npp;
-            pxv[best] = npv;
-            pvv[best] = nvv;
-            double sy = pyy[best] + r;
-            kp = pyy[best] / sy;
-            kv = pyv[best] / sy;
-            double iy = oy - y[best];
-            y[best] += kp * iy;
-            vy[best] += kv * iy;
-            npp = (1.0 - kp) * pyy[best];
-            npv = (1.0 - kp) * pyv[best];
-            nvv = pww[best] - kv * pyv[best];
-            pyy[best] = npp;
-            pyv[best] = npv;
-            pww[best] = nvv;
+            beamOnly[best] = false;
+            fold(best, ox, oy, r);
             conf[best] += 0.3 * (1.0 - conf[best]);
             hits[best]++;
         }
@@ -192,7 +215,158 @@ public final class RobotTracks {
         vote[best] = Math.max(-5.0, Math.min(5.0, vote[best]));
         lastSeenS[best] = nowS;
         seenThisFrame[best] = true;
+        bound(best);
         return best;
+    }
+
+    /**
+     * One wall-beam observation of a robot center at (x, y) with sigma {@code sigmaM} ({@code WallEvidence}): it
+     * updates the nearest track within the gate (a beam never votes on the kind), or starts a beam-only UNKNOWN track
+     * that is published at once (the evidence was already confirmed on two samples) and dropped
+     * {@code World.WALL_ROBOT_LIFE_S} after its last beam reading. Returns the track index, or -1 (every slot holds a
+     * track seen within the hold).
+     */
+    public int observeBeam(double ox, double oy, double sigmaM, double nowS) {
+        int best = -1;
+        double bestD2 = Double.POSITIVE_INFINITY;
+        for (int i = 0; i < n; i++) {
+            double ex = ox - x[i];
+            double ey = oy - y[i];
+            double d2 = ex * ex + ey * ey;
+            double s = Math.sqrt(0.5 * (pxx[i] + pyy[i]));
+            double gate = gateM + 2.0 * s;
+            if (d2 <= gate * gate && d2 < bestD2) {
+                bestD2 = d2;
+                best = i;
+            }
+        }
+        double r = sigmaM * sigmaM;
+        if (best >= 0) {
+            fold(best, ox, oy, r);
+            conf[best] = Math.max(conf[best], CONF_PUBLISH);
+            hits[best] = Math.max(hits[best], 2);
+            lastSeenS[best] = nowS;
+            bound(best);
+            return best;
+        }
+        if (n < MAX) {
+            best = n++;
+        } else {
+            best = replaceable(nowS);
+            if (best < 0) {
+                return -1;
+            }
+        }
+        x[best] = ox;
+        y[best] = oy;
+        vx[best] = 0.0;
+        vy[best] = 0.0;
+        pxx[best] = r;
+        pxv[best] = 0.0;
+        pvv[best] = 1.0;
+        pyy[best] = r;
+        pyv[best] = 0.0;
+        pww[best] = 1.0;
+        conf[best] = CONF_PUBLISH;
+        vote[best] = 0.0;
+        stillS[best] = 0.0;
+        hits[best] = 2;
+        lastSeenS[best] = nowS;
+        seenThisFrame[best] = false;
+        beamOnly[best] = true;
+        bound(best);
+        beamTracks++;
+        return best;
+    }
+
+    /** A slot a beam track may take when all are full: the weakest track, else the longest unseen past the hold. */
+    private int replaceable(double nowS) {
+        int w = weakest();
+        if (w >= 0) {
+            return w;
+        }
+        double oldest = holdS;
+        for (int i = 0; i < n; i++) {
+            if (nowS - lastSeenS[i] > oldest) {
+                oldest = nowS - lastSeenS[i];
+                w = i;
+            }
+        }
+        return w;
+    }
+
+    /** Keeps track {@code i} inside the field (and its outward velocity off) and under the speed cap. */
+    private boolean outside(int i) {
+        double lo = FIELD_CLAMP_M;
+        double hi = FieldConfig.FIELD_SIZE_M - FIELD_CLAMP_M;
+        return x[i] < lo || x[i] > hi || y[i] < lo || y[i] > hi;
+    }
+
+    private void clampPosition(int i) {
+        double lo = FIELD_CLAMP_M;
+        double hi = FieldConfig.FIELD_SIZE_M - FIELD_CLAMP_M;
+        x[i] = Math.max(lo, Math.min(hi, x[i]));
+        y[i] = Math.max(lo, Math.min(hi, y[i]));
+    }
+
+    private void capSpeed(int i) {
+        double sp = Math.sqrt(vx[i] * vx[i] + vy[i] * vy[i]);
+        if (sp > MAX_SPEED_MPS) {
+            double k = MAX_SPEED_MPS / sp;
+            vx[i] *= k;
+            vy[i] *= k;
+        }
+    }
+
+    /** A measured track: inside the clamp, no velocity out through a wall, and the speed cap. */
+    private void bound(int i) {
+        double lo = FIELD_CLAMP_M;
+        double hi = FieldConfig.FIELD_SIZE_M - FIELD_CLAMP_M;
+        if (x[i] < lo) {
+            x[i] = lo;
+            vx[i] = Math.max(0.0, vx[i]);
+        } else if (x[i] > hi) {
+            x[i] = hi;
+            vx[i] = Math.min(0.0, vx[i]);
+        }
+        if (y[i] < lo) {
+            y[i] = lo;
+            vy[i] = Math.max(0.0, vy[i]);
+        } else if (y[i] > hi) {
+            y[i] = hi;
+            vy[i] = Math.min(0.0, vy[i]);
+        }
+        capSpeed(i);
+    }
+
+    /** The position fold of one measurement (variance {@code r}) into track {@code best}, per axis. */
+    private void fold(int best, double ox, double oy, double r) {
+        // Position measurement per axis: K = P H' / (H P H' + R), H = [1 0].
+        double sx = pxx[best] + r;
+        double kp = pxx[best] / sx;
+        double kv = pxv[best] / sx;
+        double ix = ox - x[best];
+        x[best] += kp * ix;
+        vx[best] += kv * ix;
+        double npp = (1.0 - kp) * pxx[best];
+        double npv = (1.0 - kp) * pxv[best];
+        double nvv = pvv[best] - kv * pxv[best];
+        pxx[best] = npp;
+        pxv[best] = npv;
+        pvv[best] = nvv;
+        double sy = pyy[best] + r;
+        kp = pyy[best] / sy;
+        kv = pyv[best] / sy;
+        double iy = oy - y[best];
+        y[best] += kp * iy;
+        vy[best] += kv * iy;
+        npp = (1.0 - kp) * pyy[best];
+        npv = (1.0 - kp) * pyv[best];
+        nvv = pww[best] - kv * pyv[best];
+        pyy[best] = npp;
+        pyv[best] = npv;
+        pww[best] = nvv;
+        bound(best);
     }
 
     /** A track in view that no observation matched this frame loses confidence. */
@@ -233,6 +407,7 @@ public final class RobotTracks {
             stillS[i] = stillS[l];
             hits[i] = hits[l];
             seenThisFrame[i] = seenThisFrame[l];
+            beamOnly[i] = beamOnly[l];
         }
         n = l;
     }
@@ -247,11 +422,16 @@ public final class RobotTracks {
         return TrackKind.UNKNOWN;
     }
 
-    /** Copies the confident tracks into {@code out}. */
+    /** Copies the confident tracks into {@code out} (as of {@code Double.NEGATIVE_INFINITY}: no keep-alive). */
     public void publish(WorldTable out) {
+        publish(out, Double.NEGATIVE_INFINITY);
+    }
+
+    /** Copies the confident tracks, and those seen within the keep-alive hold before {@code nowS}, into {@code out}. */
+    public void publish(WorldTable out, double nowS) {
         int k = 0;
         for (int i = 0; i < n; i++) {
-            if (conf[i] < CONF_PUBLISH || hits[i] < 2) {
+            if (hits[i] < 2 || conf[i] < CONF_PUBLISH && !(nowS - lastSeenS[i] <= holdS)) {
                 continue;
             }
             out.robotX[k] = x[i];
@@ -286,5 +466,15 @@ public final class RobotTracks {
 
     public double lastSeenS(int i) {
         return lastSeenS[i];
+    }
+
+    /** Track {@code i} has been seen by the wall beams only. */
+    public boolean beamOnly(int i) {
+        return beamOnly[i];
+    }
+
+    /** Beam-only tracks started since construction (logs, tests). */
+    public long beamTracks() {
+        return beamTracks;
     }
 }

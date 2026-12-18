@@ -377,9 +377,10 @@ after the drive step computes its command (pure, zero allocation, about 0.05 ms)
 | Speed near tracks | Scale speed by distance to the nearest track's edge along the travel direction: full at 0.9 m, linear to 0 at 0.15 m; tracks behind count only through their beams | 0.9 m, 0.15 m |
 | Time to contact | Stop if the time to contact with a track (relative velocity) is under 0.4 s | 0.4 s |
 | Yield (partner) | Right of way: the robot already in a shared lane keeps it; at a tie, the robot heading toward its own LOADING ZONE yields; ours yields by default in TeleOp when the partner track's intent is unknown | yield wait 1.5 s, then re-path |
-| Yield (opponent) | Never wait more than 1.0 s for an opponent; re-path around it | 1.0 s |
+| Yield (opponent) | Never wait more than 1.0 s for an opponent (or an UNKNOWN track); re-path around it | 1.0 s |
+| Unknown tracks | An UNKNOWN track counts as an opponent (wait, pin) and gets a wider keep-out for slow, stop, reach, and turns until it is classified; contact and push timing use its true size | 0.10 m |
 | Push limit | Contact (block detector or IMU jerk) while commanding into a track: at most 1.0 s of push (the forced park's `PARK_PUSH_MAX_S` rule), then back off 4 in and re-path | 1.0 s |
-| Pin (G421) | Never hold an opponent against a wall or element: if contact with an opponent lasts 1.5 s with the robot still while our command pushes into it, back off at once (far inside the 3 s limit). A hold (zero command) or a partner or unknown track never starts a back-off | 1.5 s |
+| Pin (G421) | Never hold an opponent against a wall or element: if contact with an opponent lasts 1.5 s with the robot still while our command pushes into it, back off at once (far inside the 3 s limit). A hold (zero command) or a partner track never starts a back-off; an UNKNOWN track does (`AUTONOMY-LANE-C.md` 9 has the rules check) | 1.5 s |
 | Tip and entangle (G420) | No wedge moves: avoidance never drives into a robot at an angle under 30 deg to its face while it is turning | n/a |
 | Stationary defender | A track still for 3 s becomes a hard keep-out for paths and removes its shot spots and sources from the menu | 3 s |
 | Lost pose trust | Speed capped at 0.3 of full and no new path until trust returns (`ARCHITECTURE.md` 8) | 0.3 |

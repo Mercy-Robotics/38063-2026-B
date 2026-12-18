@@ -27,6 +27,10 @@ import org.firstinspires.ftc.teamcode.world.TrackKind;
  *   robot while the defender hint is on, costs more);</li>
  *   <li>else in the endgame <b>PARK</b> (the forced park drives; the task only holds); else <b>SCAN</b> (hold and look).</li>
  * </ol>
+ * <b>The park spot</b> is Pmid, or when a robot track stands on or right beside it ({@link #PARK_CLEAR_M}) or a
+ * blocked PARK marked it ({@link #blockPark}, {@link #PARK_BLOCK_S}), the free one of Plow and Phigh with the shorter
+ * drive: all three are legal spots in our LOADING ZONE ({@code ParkSpots}). The chosen spot is kept while it stays free;
+ * with none free, the spot whose block ends first.
  * FLOWER pulls are left to the driver's LT assist (the shovel sim is not trusted yet, SURVEY.md 7). The plan runs inside
  * {@link #post} on the caller's thread: bounded (at most 64 balls by 3 spots), allocation-free. One instance per robot.
  */
@@ -66,6 +70,13 @@ public final class RulePlanner implements TaskPlanner {
     public static final double PARK_MIN_LEFT_S = 12.0;
     /** The time the park's straight-in and settle take after the staging point (s) [est]. */
     public static final double PARK_FINISH_S = 2.0;
+    /** A park spot a blocked PARK left stays out of the choice this long (s) [est]. */
+    public static final double PARK_BLOCK_S = 6.0;
+    /**
+     * A robot square closer than this to our footprint on a park spot takes it (m) [est]: a robot right beside the spot
+     * keeps the avoider from driving in, so the spot is no use to us.
+     */
+    public static final double PARK_CLEAR_M = 0.05;
 
     private final LegTimes legs;
     private final ShotSpots spots;
@@ -84,6 +95,9 @@ public final class RulePlanner implements TaskPlanner {
     static final double SPOT_HIVE_PAD_M = 0.05;
     private double hiveGrow = StaticKeepOuts.hiveGrowM(StaticKeepOuts.DEFAULT_HIVE_MARGIN_M);
     private final double[] parkPose = new double[3];
+    private final double[] spotPose = new double[3];
+    private final double[] parkBlockedUntil = new double[ParkSpots.COUNT];
+    private int parkSpot = ParkSpots.MID;
     private double failedAtS = Double.NEGATIVE_INFINITY;
 
     /** {@code legs}: the drive-time model ({@code nav/LegGraph}); {@code spots}: the score spots. Setup only. */
@@ -103,9 +117,14 @@ public final class RulePlanner implements TaskPlanner {
 
     /** Skips targets near (x, y) for {@link #SKIP_S} (a failed pickup or a blocked spot). */
     public void skip(double x, double y, double tS) {
+        skip(x, y, tS, SKIP_S);
+    }
+
+    /** Skips targets near (x, y) for {@code durS} (a blocked task: the robot that blocked it may stay). */
+    public void skip(double x, double y, double tS, double durS) {
         skipX[skipNext] = x;
         skipY[skipNext] = y;
-        skipUntil[skipNext] = tS + SKIP_S;
+        skipUntil[skipNext] = tS + durS;
         skipNext = (skipNext + 1) % MAX_SKIPS;
         failedAtS = tS;
     }
@@ -166,11 +185,12 @@ public final class RulePlanner implements TaskPlanner {
             t.kind = TaskKind.PARK;                        // the park beats every other task once it is due
         }
         if (t.kind == TaskKind.PARK) {
-            parkPose(alliance, parkPose);
+            choosePark(w);
+            parkPose(parkPose);
             t.xM = parkPose[0];
             t.yM = parkPose[1];
             t.headingRad = parkPose[2];
-            t.targetId = ParkSpots.MID;
+            t.targetId = parkSpot;
             t.durationS = parkTimeS(w.xM, w.yM, w.headingRad);
             t.expectedPts = 0.0;
         }
@@ -182,20 +202,108 @@ public final class RulePlanner implements TaskPlanner {
     }
 
     /**
-     * The autonomy's park pose (F): Pmid facing the wall (the straight-in leg of AUTO-PLANNER.md 12.3), into
-     * {@code out[0..2]}. The forced park re-chooses its own spot at its takeover and finishes from here.
+     * A park spot's pose (F) for an alliance, facing the wall (the straight-in leg of AUTO-PLANNER.md 12.3), into
+     * {@code out[0..2]}. The forced park re-chooses its own spot at its takeover and finishes from there.
      */
-    public static void parkPose(Alliance a, double[] out) {
-        ParkSpots.pose(a, ParkSpots.MID, 1, out);
+    public static void parkPose(Alliance a, int spot, double[] out) {
+        ParkSpots.pose(a, spot, 1, out);
     }
 
-    /** The drive time from (x, y, h) to the park staging point plus the straight-in and settle (s). */
+    /** The autonomy's park pose: the chosen spot ({@link #parkSpot}) facing the wall, into {@code out[0..2]}. */
+    public void parkPose(double[] out) {
+        parkPose(alliance, parkSpot, out);
+    }
+
+    /** The park spot the autonomy drives to ({@code ParkSpots.LOW}, MID, or HIGH). */
+    public int parkSpot() {
+        return parkSpot;
+    }
+
+    /** Marks a park spot blocked for {@link #PARK_BLOCK_S} (a PARK that could not reach it). */
+    public void blockPark(int spot, double tS) {
+        if (spot >= 0 && spot < ParkSpots.COUNT) {
+            parkBlockedUntil[spot] = tS + PARK_BLOCK_S;
+        }
+    }
+
+    /**
+     * Picks the park spot from the snapshot: the current spot while it stays free, else Pmid if free, else the free one
+     * of Plow and Phigh with the shorter drive; with none free, the spot whose block ends first (Pmid on a tie). Free:
+     * not blocked and no robot track on it. {@link #reset} starts on Pmid.
+     */
+    void choosePark(WorldSnapshot w) {
+        if (w.tS >= parkBlockedUntil[parkSpot] && !spotTaken(w, parkSpot)) {
+            return;                                        // kept while free: no switching back and forth
+        }
+        int pick = -1;
+        double best = Double.POSITIVE_INFINITY;
+        for (int k = 0; k < ParkSpots.COUNT; k++) {
+            int spot = k == 0 ? ParkSpots.MID : k == 1 ? ParkSpots.LOW : ParkSpots.HIGH;
+            if (w.tS < parkBlockedUntil[spot] || spotTaken(w, spot)) {
+                continue;
+            }
+            if (spot == ParkSpots.MID) {
+                pick = spot;
+                break;
+            }
+            double time = parkTimeS(w.xM, w.yM, w.headingRad, spot);
+            if (time < best) {
+                best = time;
+                pick = spot;
+            }
+        }
+        if (pick < 0) {
+            pick = ParkSpots.MID;
+            for (int spot = 0; spot < ParkSpots.COUNT; spot++) {
+                if (parkBlockedUntil[spot] < parkBlockedUntil[pick]) {
+                    pick = spot;
+                }
+            }
+        }
+        parkSpot = pick;
+    }
+
+    /** A robot track in the snapshot overlaps our footprint on park spot {@code spot}. */
+    boolean spotTaken(WorldSnapshot w, int spot) {
+        parkPose(alliance, spot, spotPose);
+        for (int r = 0; r < w.robotCount; r++) {
+            if (overlapsSpot(w.robotX[r], w.robotY[r], w.robotR[r])) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** A robot track in the world view overlaps our footprint on park spot {@code spot} (the running PARK's check). */
+    public boolean spotTaken(org.firstinspires.ftc.teamcode.world.WorldView w, int spot) {
+        parkPose(alliance, spot, spotPose);
+        int n = Math.min(w.robotCount(), org.firstinspires.ftc.teamcode.world.WorldView.MAX_ROBOTS);
+        for (int r = 0; r < n; r++) {
+            if (overlapsSpot(w.robotXM(r), w.robotYM(r), w.robotRadiusM(r))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** A robot square (its circle's inscribed square) at (x, y) within {@link #PARK_CLEAR_M} of ours on the spot. */
+    private boolean overlapsSpot(double x, double y, double radius) {
+        double reach = radius / StrictMath.sqrt(2.0) + StaticKeepOuts.HALF_SIDE_M + PARK_CLEAR_M;
+        return Math.abs(x - spotPose[0]) < reach && Math.abs(y - spotPose[1]) < reach;
+    }
+
+    /** The drive time from (x, y, h) to the chosen park spot's staging point plus the straight-in and settle (s). */
     public double parkTimeS(double x, double y, double h) {
-        parkPose(alliance, parkPose);
+        return parkTimeS(x, y, h, parkSpot);
+    }
+
+    /** The drive time from (x, y, h) to park spot {@code spot}'s staging point plus the straight-in and settle (s). */
+    double parkTimeS(double x, double y, double h, int spot) {
+        parkPose(alliance, spot, spotPose);
         double ap = ParkSpots.approachRad(alliance);
-        double sx = parkPose[0] - PARK_STAGE_M * StrictMath.cos(ap);
-        double sy = parkPose[1] - PARK_STAGE_M * StrictMath.sin(ap);
-        return legs.legTimeS(x, y, h, sx, sy, parkPose[2], false) + PARK_FINISH_S;
+        double sx = spotPose[0] - PARK_STAGE_M * StrictMath.cos(ap);
+        double sy = spotPose[1] - PARK_STAGE_M * StrictMath.sin(ap);
+        return legs.legTimeS(x, y, h, sx, sy, spotPose[2], false) + PARK_FINISH_S;
     }
 
     /** The park is due: time left at most the park time plus {@link #PARK_LEAD_S}, or {@link #PARK_MIN_LEFT_S}. */
@@ -391,5 +499,9 @@ public final class RulePlanner implements TaskPlanner {
             skipUntil[i] = Double.NEGATIVE_INFINITY;
         }
         failedAtS = Double.NEGATIVE_INFINITY;
+        for (int i = 0; i < ParkSpots.COUNT; i++) {
+            parkBlockedUntil[i] = Double.NEGATIVE_INFINITY;
+        }
+        parkSpot = ParkSpots.MID;
     }
 }

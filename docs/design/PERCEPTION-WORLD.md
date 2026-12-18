@@ -180,7 +180,12 @@ the real numbers.
 - The integrator wires `WorldWiring.attachHives`, calls `webcamRequest` into `outputs.webcam`, switches
   `HardwareParts` to `WebcamIOHardware(WebcamName)` with `close()`, publishes the `Vision/Webcam/*` and `World/*`
   topics, and adds `*.WorldBudgetTest` to the `timingBudgets` filter.
-- Wall-beam (REV 2m) evidence for robot tracks is not built. Robots are tracked from the webcam only.
+- Wall-beam evidence for robot tracks is built (`world/WallEvidence`, `AUTONOMY-LANE-C.md` 9): a wall-sensor reading
+  shorter than the static field's ray cast (walls, HIVE legs and foot bars, FLOWERs) inside `World.WALL_ROBOT_RANGE_M`
+  adds a short-lived UNKNOWN track on the beam (`World.WALL_ROBOT_LIFE_S`), or refreshes the camera track it falls on.
+  The calibration is the localization's (`Loc.WALL_GAIN`, `Loc.WALL_OFFSET_MM`), so FL-LOC-6 must be measured before
+  the evidence is trusted on the robot. Camera tracks the webcam loses keep publishing for `World.ROBOT_HOLD_S`, and a
+  prediction that runs into a wall is dropped.
 - At the 25 deg mount, signs on far robots are above the view, so far robots stay UNKNOWN and avoidance must treat
   UNKNOWN as an opponent. A sign-height measurement on real robots, or the P1 pitch decision, would change this.
 - [HW-TUNE] items: the YCrCb thresholds, `FLOOR_BAND`, the exposure, gain, and white balance, the intrinsics, the pitch

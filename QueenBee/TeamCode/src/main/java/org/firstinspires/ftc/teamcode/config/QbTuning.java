@@ -1257,6 +1257,18 @@ public final class QbTuning {
         /** A robot track unseen this long is dropped. */
         @KineticTunable(label = "Robot lost after", units = "s", min = 0.5, max = 20, step = 0.5, description = "An unseen robot track is dropped after this. Higher = remembers robots longer.")
         public static double ROBOT_LOST_S = 4.0; // TUNE
+        /** A robot track seen this recently stays published when the webcam loses it (in-view misses, merges). */
+        @KineticTunable(label = "Robot keep-alive", units = "s", min = 0, max = 3, step = 0.1, description = "A robot track stays published this long after its last sighting. Higher = holds lost robots longer.")
+        public static double ROBOT_HOLD_S = 1.0; // TUNE
+        /** Wall-beam robot evidence: readings up to this range only (m; 0 = off) [est]. */
+        @KineticTunable(label = "Wall-beam robot range", units = "m", min = 0, max = 1.5, step = 0.05, description = "A wall sensor reading up to this range can be a robot. 0 = off. Higher = sees robots farther out.")
+        public static double WALL_ROBOT_RANGE_M = 0.6; // TUNE
+        /** Wall-beam robot evidence: the reading must be this much shorter than the static field explains (m) [est]. */
+        @KineticTunable(label = "Wall-beam robot margin", units = "m", min = 0.02, max = 0.5, step = 0.01, description = "A reading this much shorter than the wall, HIVE leg, or FLOWER is a robot. Higher = fewer false robots.")
+        public static double WALL_ROBOT_MARGIN_M = 0.10; // TUNE
+        /** A robot track seen only by the wall beams is dropped this long after its last beam reading (s). */
+        @KineticTunable(label = "Wall-beam robot life", units = "s", min = 0.1, max = 3, step = 0.1, description = "Life of a robot track seen only by a wall sensor. Higher = remembers it longer.")
+        public static double WALL_ROBOT_LIFE_S = 0.5; // TUNE
         /** Hit chance of one of our volley balls in the fill belief [est] (the shot step's own chance comes later). */
         @KineticTunable(label = "Volley hit chance", min = 0.3, max = 1, step = 0.01, description = "Chance one of our fired balls lands in the up CELL. Higher = the fill belief rises faster.")
         public static double VOLLEY_HIT_P = 0.9; // TUNE
@@ -2458,6 +2470,9 @@ public final class QbTuning {
         /** How long a gamepad 2 intent hint stays in the world model. */
         @KineticTunable(label = "Intent hint life", units = "s", min = 1, max = 30, step = 1, description = "Lifetime of a driver intent hint. Higher = remembered longer.")
         public static double HINT_LIFE_S = 8.0; // TUNE
+        /** A task whose robot stays in contact, or whose drive is held or makes no progress, this long is re-planned. */
+        @KineticTunable(label = "Blocked task exit", units = "s", min = 0.5, max = 10, step = 0.1, description = "A task blocked by a robot this long is dropped and re-planned elsewhere. Higher = waits longer.")
+        public static double BLOCKED_S = 2.0; // TUNE
     }
 
     /** Local avoidance (AUTONOMY.md 8). */
@@ -2483,6 +2498,9 @@ public final class QbTuning {
         public static double HIVE_MARGIN_M = 0.05; // TUNE
         @KineticTunable(label = "Lost-trust speed", min = 0, max = 1, step = 0.05, description = "Speed cap while the pose is not trusted. Higher = faster when lost.")
         public static double LOST_TRUST_SPEED = 0.3; // TUNE
+        /** An UNKNOWN robot track counts as an opponent with this much more keep-out (m). */
+        @KineticTunable(label = "Unknown robot pad", units = "m", min = 0, max = 0.4, step = 0.01, description = "Extra keep-out around a robot not yet known as partner or opponent. Higher = wider berth.")
+        public static double UNKNOWN_PAD_M = 0.10; // TUNE
     }
 
     /** Live paths (AUTONOMY.md 7). */
