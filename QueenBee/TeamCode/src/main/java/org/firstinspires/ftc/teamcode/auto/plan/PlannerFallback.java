@@ -140,7 +140,7 @@ public final class PlannerFallback {
         double bestEnd = Double.MAX_VALUE;
         boolean found = false;
         double endTmp = 0.0;
-        for (int s = -1; s < PlanField.SPOT_COUNT; s++) {
+        for (int s = -1; s < PlanField.PLANNER_SPOTS; s++) {
             if (s >= 0 && PlanField.spotAudience(s) != n.upAudience) {
                 continue;
             }

@@ -153,4 +153,22 @@ public final class FieldPoints {
     /** The audience-wall spill row (AUTONOMY.md 6.1 item 3): where spill-1 balls rolled on the red half (x range, in). */
     public static final double SPILL_ROW_X_MIN_IN = RED_GARDEN_X_MAX_IN + 1.0;
     public static final double SPILL_ROW_X_MAX_IN = 58.0;
+    /** Gap kept between the robot's side and a row of balls lying against a wall (in) [TUNE]. */
+    public static final double SPILL_ROW_GAP_IN = 3.0;
+    /** How far off the audience CELL's outward axis the AW stand sits (deg; inside the 30 deg team cone) [TUNE]. */
+    public static final double AW_OFF_AXIS_DEG = 25.0;
+    /**
+     * AW (AUTO-ROUTES.md): an audience CELL stand off the audience wall, for a volley after TIP 1, when spill balls lie
+     * along that wall. Its side stays one POLLEN row plus {@link #SPILL_ROW_GAP_IN} off the wall, it sits
+     * {@link #AW_OFF_AXIS_DEG} off the audience CELL's outward axis on the red-wall side, and it faces the red wall, so
+     * the leg to the red-wall FLOWER's pre-dock needs no turn. Game-manual field values (HIVE axis and aim point) only.
+     */
+    public static final Pose2 AW;
+
+    static {
+        double y = CONTACT_IN + POLLEN_DIAMETER_IN + SPILL_ROW_GAP_IN;
+        double aimY = CENTER_IN - UP_CELL_OUT_IN;
+        double x = RED_HIVE_AXIS_X_IN - (aimY - y) * StrictMath.tan(StrictMath.toRadians(AW_OFF_AXIS_DEG));
+        AW = Pose2.ofDegrees(x, y, 180.0);
+    }
 }

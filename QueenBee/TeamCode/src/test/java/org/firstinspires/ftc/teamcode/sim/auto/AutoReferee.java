@@ -1,6 +1,7 @@
 package org.firstinspires.ftc.teamcode.sim.auto;
 
 import org.firstinspires.ftc.teamcode.auto.plan.PlanField;
+import org.firstinspires.ftc.teamcode.auto.plan.SpillFallZone;
 import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 
@@ -9,8 +10,10 @@ import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
  * the end of AUTO), AUTO PARK (partly inside the own LOADING ZONE), AUTO TIPs including the ones that complete in the
  * transition (the late credit: the tipping ball left by the late-release time), and the AUTO fouls the sim can see:
  * G402 (the robot's edge past the center line), G407 (more than 4 controlled), G417 (the robot body on the HIVE frame,
- * or a ball launched at a CELL that is not up). RED frame, meters, seconds. The partner's own LEAVE and PARK are the
- * P6 donor's 8 points, added to the alliance total when the partner parks. Desktop only.
+ * or a ball launched at a CELL that is not up), and G409 as the planner's spill fall keep-out sees it
+ * ({@link SpillFallZone}: the robot moves while its footprint is inside the tipping CELL's keep-out during the fall
+ * window; standing where it was when the window opened is allowed). RED frame, meters, seconds. The partner's own
+ * LEAVE and PARK are the P6 donor's 8 points, added to the alliance total when the partner parks. Desktop only.
  */
 public final class AutoReferee {
     public static final double AUTO_END_S = 30.0;
@@ -35,6 +38,17 @@ public final class AutoReferee {
     private int g402;
     private int g407;
     private int g417;
+    private int g409;
+    /** Movement allowed inside a fall window before it counts (m, rad): pose noise, not a move. */
+    public static final double FALL_MOVE_M = 0.02;
+    public static final double FALL_TURN_RAD = StrictMath.toRadians(5.0);
+    private double fallW0 = Double.NaN;
+    private double fallW1 = Double.NaN;
+    private boolean fallAud;
+    private boolean fallFlagged;
+    private double anchorX = Double.NaN;
+    private double anchorY;
+    private double anchorH;
     private boolean overCenter;
     private boolean onFrame;
     private boolean partnerParks;
@@ -62,6 +76,39 @@ public final class AutoReferee {
             g417++;
         }
         onFrame = frame;
+    }
+
+    /** A TIP's fall window (s of AUTO, from the tipping ball's landing) and the tipping CELL. */
+    public void fallWindow(double w0, double w1, boolean audienceCell) {
+        fallW0 = w0;
+        fallW1 = w1;
+        fallAud = audienceCell;
+        fallFlagged = false;
+    }
+
+    /**
+     * A timed pose during AUTO (the sim calls it every step): {@link #pose(double, double)} plus G409. The pose at or
+     * before a fall window's start is the anchor; inside the window, a footprint inside the keep-out that has moved
+     * from the anchor by more than {@link #FALL_MOVE_M} or turned more than {@link #FALL_TURN_RAD} is one G409 (at most
+     * one per window).
+     */
+    public void pose(double tS, double x, double y, double h) {
+        pose(x, y);
+        if (Double.isNaN(fallW0) || tS <= fallW0 + 1e-9) {
+            anchorX = x;
+            anchorY = y;
+            anchorH = h;
+            return;
+        }
+        if (tS >= fallW1 - 1e-9 || fallFlagged || Double.isNaN(anchorX)) {
+            return;
+        }
+        double moved = StrictMath.hypot(x - anchorX, y - anchorY);
+        double turned = Math.abs(StrictMath.IEEEremainder(h - anchorH, 2.0 * StrictMath.PI));
+        if ((moved > FALL_MOVE_M || turned > FALL_TURN_RAD) && SpillFallZone.footprintInside(fallAud, x, y, h)) {
+            g409++;
+            fallFlagged = true;
+        }
     }
 
     /** The controlled count after a pickup. */
@@ -152,6 +199,10 @@ public final class AutoReferee {
 
     public int g417() {
         return g417;
+    }
+
+    public int g409() {
+        return g409;
     }
 
     /** Our AUTO points. */

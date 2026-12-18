@@ -7,6 +7,8 @@ import org.firstinspires.ftc.teamcode.auto.plan.TaskKind;
 import org.firstinspires.ftc.teamcode.auto.plan.TaskScript;
 import org.firstinspires.ftc.teamcode.game.FieldFrames;
 import org.firstinspires.ftc.teamcode.game.FieldPoints;
+import org.firstinspires.ftc.teamcode.game.ParkSpots;
+import org.firstinspires.ftc.teamcode.game.RuleGuards;
 import org.firstinspires.ftc.teamcode.math.Pose2;
 
 import java.util.ArrayList;
@@ -16,20 +18,31 @@ import java.util.List;
 /**
  * The Mode 2 routes as task scripts (AUTONOMY.md 12.1; AUTO-PLANNER.md 2): the fallback the drive team can pick in
  * INIT when Mode 1 is not wanted. First the scripted Queen Bee version of the three-TIP record shape (a generic name;
- * no team named), then every {@link RouteCatalog} route converted step by step. Written for RED; the director and
- * the executor turn them for BLUE. Built once at class load; {@link TaskScript#step} allocates nothing.
+ * no team named) and its two re-orders (AUTO-ROUTES.md), then every {@link RouteCatalog} route converted step by
+ * step. Written for RED; the director and the executor turn them for BLUE. Built once at class load;
+ * {@link TaskScript#step} allocates nothing.
  */
 public final class TaskScripts {
     /** The record shape: pre-loads, GARDEN wall sweep, rear CELL twice around the rear FLOWER pull, the alliance-wall
      *  FLOWER pull, the audience CELL, the partner's staged row, the audience CELL, PARK. */
     public static final String THREE_TIP_WALL_SWEEP = "three_tip_wall_sweep";
+    /** The re-ordered record shape the route study recommends (AUTO-ROUTES.md 2): pre-loads in place, GARDEN sweep,
+     *  rear CELL from the rear FLOWER's pre-dock, rear FLOWER pull, rear CELL from its dock (TIP 2), the partner's
+     *  staged row, the audience CELL from AW, the red-wall FLOWER pull, the audience CELL from A2 (TIP 3), PARK. Every
+     *  volley stops to shoot and fires every ball held (no pause rule), the 4 pre-loads included. */
+    public static final String THREE_TIP_GARDEN_FIRST = "three_tip_garden_first";
+    /** The user's proposed order (AUTO-ROUTES.md 2): pre-loads in place, the partner's row, rear CELL from the rear
+     *  FLOWER's pre-dock, rear FLOWER pull, rear CELL from its dock (TIP 2), red-wall FLOWER pull, the audience CELL
+     *  from AW, GARDEN sweep, the audience CELL from A2 (TIP 3), PARK. Volleys as in
+     *  {@link #THREE_TIP_GARDEN_FIRST}. */
+    public static final String THREE_TIP_PARTNER_FIRST = "three_tip_partner_first";
 
     private static final List<TaskScript> ALL = Collections.unmodifiableList(build());
 
     private TaskScripts() {
     }
 
-    /** All scripts in INIT menu order (the record shape first). */
+    /** All scripts in INIT menu order (the record shape and its re-orders first). */
     public static List<TaskScript> all() {
         return ALL;
     }
@@ -46,8 +59,8 @@ public final class TaskScripts {
 
     /**
      * The RED start pose (inches, Pedro frame) for a script, or for Mode 1 when {@code script} is null: the record
-     * shape and the planner start at the GARDEN-side wall start {@link FieldPoints#GL_START}; a converted catalog route
-     * at its own START pose.
+     * shape, its re-orders, and the planner start at the GARDEN-side wall start {@link FieldPoints#GL_START}; a
+     * converted catalog route at its own START pose.
      */
     public static Pose2 startPoseIn(TaskScript script) {
         if (script != null) {
@@ -73,6 +86,32 @@ public final class TaskScripts {
         r.shoot(PlanField.SPOT_A2);
         r.add(TaskKind.PARK, 1, PlanField.parkX(1), PlanField.parkY(1), PlanField.parkH(1));
         out.add(r);
+        Script g = new Script(THREE_TIP_GARDEN_FIRST,
+                "Three TIPs: GARDEN, rear FLOWER, partner row, wall FLOWER, PARK");
+        g.shootAll(PlanField.SPOT_GL);
+        g.garden();
+        g.shootAll(PlanField.SPOT_FR_PRE);
+        g.pull(1);
+        g.shootAll(PlanField.SPOT_FR_DOCK);
+        g.partnerRow();
+        g.shootAll(PlanField.SPOT_AW);
+        g.pull(0);
+        g.shootAll(PlanField.SPOT_A2);
+        g.park(ParkSpots.LOW);
+        out.add(g);
+        Script p = new Script(THREE_TIP_PARTNER_FIRST,
+                "Three TIPs: partner row, rear FLOWER, wall FLOWER, GARDEN, PARK");
+        p.shootAll(PlanField.SPOT_GL);
+        p.partnerRow();
+        p.shootAll(PlanField.SPOT_FR_PRE);
+        p.pull(1);
+        p.shootAll(PlanField.SPOT_FR_DOCK);
+        p.pull(0);
+        p.shootAll(PlanField.SPOT_AW);
+        p.garden();
+        p.shootAll(PlanField.SPOT_A2);
+        p.park(ParkSpots.LOW);
+        out.add(p);
         for (AutoRoute route : RouteCatalog.all()) {
             out.add(fromRoute(route));
         }
@@ -189,6 +228,29 @@ public final class TaskScripts {
         void shoot(int spot) {
             add(TaskKind.SHOOT, spot, PlanField.spotX(spot), PlanField.spotY(spot), PlanField.spotH(spot));
             last().onTheMove = PlanField.spotOnTheMove(spot);
+        }
+
+        /** A stop-and-shoot volley that fires every ball held (no pause rule: the study's "fire 4"). */
+        void shootAll(int spot) {
+            shoot(spot);
+            last().count = RuleGuards.MAX_CONTROL;
+        }
+
+        void garden() {
+            add(TaskKind.COLLECT_GARDEN, Lanes.GARDEN, PlanField.GARDEN_END_X, PlanField.GARDEN_END_Y,
+                    PlanField.GARDEN_H);
+        }
+
+        void partnerRow() {
+            add(TaskKind.COLLECT_LANE, Lanes.PARTNER_DROP, Double.NaN, Double.NaN, Double.NaN);
+        }
+
+        void pull(int flower) {
+            add(TaskKind.FLOWER_PULL, flower, PlanField.preX(flower), PlanField.preY(flower), PlanField.dockH(flower));
+        }
+
+        void park(int spot) {
+            add(TaskKind.PARK, spot, PlanField.parkX(spot), PlanField.parkY(spot), PlanField.parkH(spot));
         }
 
         void add(TaskKind kind, int target, double x, double y, double h) {

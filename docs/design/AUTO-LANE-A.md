@@ -3,7 +3,8 @@
 This is lane A's part of [AUTONOMY.md](AUTONOMY.md) (sections 6, 10, and 12.1). It describes what is built in
 `auto/plan`, `auto/exec`, `auto/routes`, and `opmodes/QbAuto`, how it is tested, and what the sim numbers mean. The
 planner design it follows is [AUTO-PLANNER.md](AUTO-PLANNER.md); this file only records where the code differs or adds
-to it. Values marked [est] are estimates for the sim until FieldLab measures them on the robot.
+to it. Values marked [est] are estimates for the sim until FieldLab measures them on the robot. Round 2 (two re-orders
+of the record shape, the G409 fall keep-out in the AUTO sim, and their benchmark) is in [AUTO-ROUTES.md](AUTO-ROUTES.md).
 
 ## 1. The pieces
 
@@ -74,7 +75,8 @@ to it. Values marked [est] are estimates for the sim until FieldLab measures the
 
 ## 6. Mode choice (INIT)
 
-D-pad up and down cycle Mode 1 (the planner) and every Mode 2 script (the record-shape script, then the catalog routes).
+D-pad up and down cycle Mode 1 (the planner) and every Mode 2 script (the record-shape script, its two re-orders from
+AUTO-ROUTES.md, then the catalog routes).
 X picks BLUE, B picks RED. The start pose is seeded from the chosen script's start, or the GL start. START is refused
 while the health report has a fatal line.
 
@@ -99,10 +101,10 @@ Latest run (alliance AUTO points, mean of 50 seeds; P3 is the share of seeds wit
 
 | Hit rate | Script | Mode 1 | P3 script | P3 Mode 1 | Latest park | Fallbacks |
 |---|---|---|---|---|---|---|
-| 0.85 | 56.0 | 56.0 | 0.02 | 0.02 | 28.3 s | 0 |
-| 0.95 | 59.2 | 64.4 | 0.18 | 0.42 | 28.4 s | 0 |
-| 0.98 | 63.2 | 67.6 | 0.38 | 0.58 | 28.4 s | 0 |
-| oracle | 76.0 | 76.0 | 1.00 | 1.00 | 28.3 s | 0 |
+| 0.85 | 56.0 | 57.2 | 0.02 | 0.06 | 28.4 s | 0 |
+| 0.95 | 59.2 | 64.8 | 0.18 | 0.44 | 28.4 s | 0 |
+| 0.98 | 63.2 | 67.2 | 0.38 | 0.56 | 28.4 s | 0 |
+| oracle | 76.0 | 76.0 | 1.00 | 1.00 | 27.5 s | 0 |
 
 The gates: Mode 1 at least the script minus 1 at each hit rate, parked by 30.0 s on every seed, no fouls, and 3 TIPs on
 every oracle seed. Three TIPs need 19 hits from 20 POLLEN, so the margin is zero: one miss costs a TIP, which is why the
@@ -124,9 +126,12 @@ are sim numbers, not robot numbers.
 | `auto/plan/PlannerBudgetTest` | p95 search at depth 3 and 6 candidates times `HubFactor` (PLANNER) at most 150 ms. |
 | `auto/plan/PlannerDeterminismTest` | Same snapshot, same plan, 3 runs, chunked and straight, on all horizons; the fallback answers within `PLAN_TIMEOUT_MS`. |
 | `auto/exec/TaskExecutorTest` | Each task kind's goals, drive goals, firing, and end; BLUE; abort; no allocation in `tick`. |
-| `sim/auto/AutoRefereeTest` | LEAVE, PARK, TIPs with the late credit, partner points, G402, G407, G417. |
+| `sim/auto/AutoRefereeTest` | LEAVE, PARK, TIPs with the late credit, partner points, G402, G407, G417, G409 (the fall keep-out). |
 | `sim/auto/AutoRobotLoopTest` | The AUTO hooks on the whole robot loop in the sim: plans at START, tasks run, the robot moves, everything stops after AUTO; Mode 2 selectable; lane A's steps allocate nothing in the loop. |
 | `sim/auto/RecordRouteBenchmarkTest` | Section 8. |
+| `auto/plan/SpillFallZoneTest` | The G409 fall keep-out's geometry: radius, window, centers, footprint distance, paths (AUTO-ROUTES.md 3). |
+| `auto/routes/TaskScriptsTest` | The two re-orders' steps, menu order, start, fire-all stop-and-shoot volleys, and the AW node. |
+| `sim/auto/RouteOrderBenchmarkTest` | The record shape, both re-orders, and Mode 1 with the keep-out off and on (AUTO-ROUTES.md 4). |
 
 ## 10. Open items
 
