@@ -149,6 +149,7 @@ public final class AutonomySim {
     public static Run autonomous(long seed, Arena arena, KineticPort kinetic, StepMeter meter, boolean enabled,
                                  Stack stack) {
         matchShovelPlant();
+        matchWallSensorPlant();
         QbTuning.Autonomy.ENABLED = enabled;
         TuningShadow view = new TuningShadow();
         TeleOpProgram program = new TeleOpProgram(Bindings.OpMode.QB_TELEOP, view);
@@ -222,6 +223,7 @@ public final class AutonomySim {
     /** The {@code Scenarios.teleopAutoScoreSolo} baseline (the sim driver's collectThenScore and the 0:20 park). */
     public static Run baseline(long seed, Arena arena, KineticPort kinetic) {
         matchShovelPlant();
+        matchWallSensorPlant();
         TeleOpRun run = Scenarios.teleopAutoScoreSolo(seed, kinetic);
         if (arena == Arena.PARTNER_AND_DEFENDER) {
             StaticBoxes boxes = new StaticBoxes();
@@ -244,11 +246,31 @@ public final class AutonomySim {
         QbTuning.Shovel.SERVO_DEG_PER_UNIT = org.firstinspires.ftc.teamcode.sim.ShovelPlant.SERVO_DEG_PER_UNIT;
     }
 
-    /** {@code Autonomy.ENABLED} and the shovel map back to their defaults. */
+    /**
+     * The analog wall lasers' gain set to the sim plant's own ({@code SimBus.WallVolts}: 1 V per m, 0 to 3.3 m). The
+     * tuning default (1000 / 3.3 mm per V: 0 to 1 m, [MEASURE] FL-LOC-6) does not match the plant, so in every match sim
+     * the three lasers read 0.3 of the true range: localization refuses them and the wall-beam robot evidence would see
+     * a robot in every beam (reported to the integrator). Both the autonomous run and the baseline get the same gain.
+     */
+    static void matchWallSensorPlant() {
+        for (int f = 1; f < QbTuning.Loc.WALL_GAIN.length; f++) {
+            QbTuning.Loc.WALL_GAIN[f] = SIM_LASER_MM_PER_V;
+        }
+    }
+
+    /** The sim plant's analog laser scale (mm per V): {@code SimBus.WallVolts.V_PER_M} = 1 V per m. */
+    static final double SIM_LASER_MM_PER_V = 1000.0;
+    /** The tuning default of the analog lasers' gain (mm per V). */
+    static final double DEFAULT_LASER_MM_PER_V = 303.0303;
+
+    /** {@code Autonomy.ENABLED}, the shovel map, and the laser gain back to their defaults. */
     public static void restore() {
         QbTuning.Shovel.STOW_SERVO_POS = 0.95;
         QbTuning.Shovel.SERVO_SIGN = -1;
         QbTuning.Shovel.SERVO_DEG_PER_UNIT = 355.0;
+        for (int f = 1; f < QbTuning.Loc.WALL_GAIN.length; f++) {
+            QbTuning.Loc.WALL_GAIN[f] = DEFAULT_LASER_MM_PER_V;
+        }
         QbTuning.Autonomy.ENABLED = false;
     }
 

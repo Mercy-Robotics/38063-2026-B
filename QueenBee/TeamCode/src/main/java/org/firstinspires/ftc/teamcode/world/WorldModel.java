@@ -64,6 +64,7 @@ public final class WorldModel implements WorldStep {
     private final FreeSpace free;
     private final SignTracker signs;
     private final RobotTracks robots = new RobotTracks();
+    private final WallEvidence beams;
     private final OccupancyGrid grid;
     private final HiveBelief hive = new HiveBelief();
     private final FlowerBelief flowers = new FlowerBelief();
@@ -81,6 +82,8 @@ public final class WorldModel implements WorldStep {
     private final int sDrop;
     private final int sRobotGate;
     private final int sRobotLost;
+    private final int sRobotHold;
+    private final int sBeamLife;
     private final int sHitP;
     private final int sTipConfirm;
     private final int sPartnerEq;
@@ -163,6 +166,9 @@ public final class WorldModel implements WorldStep {
         sDrop = v.slotOf("World.BALL_DROP_CONF", 0);
         sRobotGate = v.slotOf("World.ROBOT_GATE_M", 0);
         sRobotLost = v.slotOf("World.ROBOT_LOST_S", 0);
+        sRobotHold = v.slotOf("World.ROBOT_HOLD_S", 0);
+        sBeamLife = v.slotOf("World.WALL_ROBOT_LIFE_S", 0);
+        beams = new WallEvidence(v);
         sHitP = v.slotOf("World.VOLLEY_HIT_P", 0);
         sTipConfirm = v.slotOf("World.TIP_CONFIRM_S", 0);
         sPartnerEq = v.slotOf("World.PARTNER_EQ_PER_S", 0);
@@ -229,6 +235,7 @@ public final class WorldModel implements WorldStep {
         balls.setParams(d(v, sGate, 0.10), d(v, sInView, 0.3), d(v, sOutView, 8.0), d(v, sSigmaGrowth, 0.05),
                 d(v, sDrop, 0.08), d(v, sMaxRange, 2.3), d(v, sSizeTol, 0.45), d(v, sSlack, 0.08));
         robots.setParams(d(v, sRobotGate, 0.6), d(v, sRobotLost, 4.0));
+        robots.setHold(d(v, sRobotHold, 1.0), d(v, sBeamLife, 0.5));
         grid.setHalfLife(d(v, sGridHalfLife, 2.0));
 
         if (state.poseValid) {
@@ -314,7 +321,8 @@ public final class WorldModel implements WorldStep {
 
         // ---- robots, FLOWERs, priors, grid
         robots.predict(dt, ctx.tS);
-        robots.publish(out);
+        beams.update(in.walls, state, v, robots, ctx.tS);
+        robots.publish(out, ctx.tS);
         if (started) {
             flowers.tick(matchS, dt, auto, out, d(v, sDwell, 2.0), d(v, sStale, 30.0), d(v, sClaim, 0.1));
             priors.tick(matchS, auto, teleopTips);
@@ -331,6 +339,7 @@ public final class WorldModel implements WorldStep {
         preset = p;
         balls.clear();
         robots.clear();
+        beams.clear();
         grid.clear(tS);
         poses.clear();
         // Red starts with its up CELL on the audience side (manual); blue's is the rear one.
@@ -628,6 +637,11 @@ public final class WorldModel implements WorldStep {
 
     public BallTracker balls() {
         return balls;
+    }
+
+    /** The wall-beam robot evidence (logs, tests). */
+    public WallEvidence beams() {
+        return beams;
     }
 
     public RobotTracks robots() {
