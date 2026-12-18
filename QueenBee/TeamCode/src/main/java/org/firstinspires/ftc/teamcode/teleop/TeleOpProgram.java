@@ -73,9 +73,10 @@ public final class TeleOpProgram {
         spots = new ShotSpots(view);
         timer = new ParkTimer(view, caps);
         chooser = new ParkSpotChooser(timer);
-        assists = new Assists(view, caps, new DriveToPose(caps, view), new DockController(new DriveToPose(caps, view),
-                view), spots, chooser, picker);
-        park = new ForcedPark(view, timer, new ParkSpotChooser(timer), new DriveToPose(caps, view));
+        // AUTONOMY.md 7: every assist drive and the forced park route around the HIVE frame (G417)
+        assists = new Assists(view, caps, new DriveToPose(caps, view).useDetour(true),
+                new DockController(new DriveToPose(caps, view).useDetour(true), view), spots, chooser, picker);
+        park = new ForcedPark(view, timer, new ParkSpotChooser(timer), new DriveToPose(caps, view).useDetour(true));
         leds = new Leds(view);
         intent = new DriverIntent(new Bindings.Reader(opMode, view),
                 new ModePicker(opMode == Bindings.OpMode.QB_MANUAL_TELEOP), new StartChoice(), picker, assists, park,

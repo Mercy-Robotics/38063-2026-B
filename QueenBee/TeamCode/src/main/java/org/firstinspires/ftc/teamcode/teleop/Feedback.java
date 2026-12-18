@@ -71,7 +71,9 @@ public final class Feedback {
         /** A ball fired: 1 blip. */
         FIRED(false, BLIP_MS),
         /** The forced park is parked and at rest: 2 blips. */
-        PARKED(true, BLIP_MS, BLIP_MS);
+        PARKED(true, BLIP_MS, BLIP_MS),
+        /** Mode AUTONOMOUS (AUTONOMY.md 9): 3 blips. */
+        MODE_AUTONOMOUS(false, BLIP_MS, BLIP_MS, BLIP_MS);
 
         /** A pulse later cues never cut. */
         public final boolean sticky;
@@ -99,6 +101,8 @@ public final class Feedback {
                 return Cue.MODE_AIM_ASSIST;
             case MANUAL:
                 return Cue.MODE_MANUAL;
+            case AUTONOMOUS:
+                return Cue.MODE_AUTONOMOUS;
             default:
                 return Cue.MODE_AUTO_SCORE;
         }

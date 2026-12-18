@@ -30,6 +30,11 @@ import org.firstinspires.ftc.teamcode.superstructure.SuperState;
  *   the park assist, D-pad left HOLD FIRE, RS 1 s to MANUAL, gamepad 2 LB and RB the target picker.</li>
  *   <li><b>MANUAL</b>: RT the preset shot, LT the shovel by hand (FLOWER only, G17 sweep check by the driver), D-pad
  *   presets, D-pad right lift up, RS 1 s back. Default goal MANUAL.</li>
+ *   <li><b>AUTONOMOUS</b> (AUTONOMY.md 9; offered in INIT by RB held 1 s only when {@code Autonomy.ENABLED}): this source
+ *   keeps the INIT jobs, the rule stops, the forced park, the jam holds, COLLECT, and the assist holds (RT the score
+ *   spot with its fire, LT, D-pad down, HOLD FIRE, the hand shot); the autonomy ({@code autonomy/AutonomousTeleOp})
+ *   adds its own asks after it and decides when to fire. Gamepad 2's four intent taps are reported as
+ *   {@link #hintEvents()}.</li>
  *   <li><b>The forced park</b> ({@link ForcedPark}): from its takeover it asks PARK from FORCED_PARK, and the sticks,
  *   RT, LT, D-pad down, and the picker are ignored; the rule stops, the jam and reverse holds, and HOLD FIRE still act.
  *   From 0:00.6 no COLLECT and no indexer or roller reverse, fire held; from 0:00.3 an IDLE rule stop.</li>
@@ -41,6 +46,11 @@ public final class DriverIntent implements RequestSource {
     public static final double HANDS_OFF_STICK = 0.1;
     /** The INIT count entry's range. */
     public static final int COUNT_MAX = 4;
+    /** {@link #hintEvents()} bits (AUTONOMY.md 9, decision AU-2). */
+    public static final int HINT_PARTNER_FLOWER = 1;
+    public static final int HINT_PARTNER_FACE = 2;
+    public static final int HINT_DEFENDER = 4;
+    public static final int HINT_FLOWER_TAKEN = 8;
 
     private final Bindings.Reader reader;
     private final ModePicker modes;
@@ -53,7 +63,9 @@ public final class DriverIntent implements RequestSource {
     private final int slotModeHold;
     private final int slotCancelHold;
     private final int slotConfirmHold;
+    private final int slotAutonomy;
     private final Assists.In assistIn = new Assists.In();
+    private int hintEvents;
 
     private Alliance alliance = Alliance.RED;
     private boolean allianceSet;
@@ -82,6 +94,7 @@ public final class DriverIntent implements RequestSource {
         slotModeHold = view.slotOf("TeleOp.MODE_HOLD_S", 0);
         slotCancelHold = view.slotOf("TeleOp.PARK_CANCEL_HOLD_S", 0);
         slotConfirmHold = view.slotOf("TeleOp.INIT_CONFIRM_HOLD_S", 0);
+        slotAutonomy = view.slotOf("Autonomy.ENABLED", 0);
     }
 
     private double tuned(int s, double fallback) {
@@ -105,6 +118,7 @@ public final class DriverIntent implements RequestSource {
         headingResetEvent = false;
         initConfirmEvent = false;
         startEvent = false;
+        hintEvents = 0;
         lastFullRumbleS = Double.NEGATIVE_INFINITY;
     }
 
@@ -113,6 +127,7 @@ public final class DriverIntent implements RequestSource {
         headingResetEvent = false;
         initConfirmEvent = false;
         startEvent = false;
+        hintEvents = 0;
         double tS = ctx.tS;
         MatchInputs m = in.match;
         if (!allianceSet) {
@@ -165,6 +180,9 @@ public final class DriverIntent implements RequestSource {
         }
         if (reader.fired(Bindings.Job.MODE_MANUAL, hold)) {
             modes.pickInInit(TeleOpMode.MANUAL);
+        }
+        if (reader.fired(Bindings.Job.MODE_AUTONOMOUS, hold) && autonomyEnabled()) {
+            modes.pickInInit(TeleOpMode.AUTONOMOUS);
         }
         if (modes.mode() != before) {
             feedback.cue(Feedback.modeCue(modes.mode()), Feedback.PAD1, tS);
@@ -321,6 +339,15 @@ public final class DriverIntent implements RequestSource {
             manual(sup, out);
             return;
         }
+        // AUTONOMOUS: RT is the score spot with its fire; the autonomy decides every other shot
+        if (mode == TeleOpMode.AUTONOMOUS) {
+            hints();
+            if (reader.down(Bindings.Job.SCORE_ASSIST)) {
+                out.fireAsked = true;
+                out.fireMode = FireMode.AUTO_SCORE;
+                out.ask(Goal.SCORE, Requests.Source.ASSIST);
+            }
+        }
         // AUTO_SCORE and AIM_ASSIST
         if (mode == TeleOpMode.AUTO_SCORE) {
             out.fireAsked = true;
@@ -328,7 +355,7 @@ public final class DriverIntent implements RequestSource {
             if (reader.down(Bindings.Job.SCORE_ASSIST)) {
                 out.ask(Goal.SCORE, Requests.Source.ASSIST);
             }
-        } else if (reader.down(Bindings.Job.FIRE)) {
+        } else if (mode == TeleOpMode.AIM_ASSIST && reader.down(Bindings.Job.FIRE)) {
             out.fireAsked = true;
             out.fireMode = FireMode.AIM_ASSIST;
             out.ask(Goal.SCORE, Requests.Source.DRIVER);
@@ -368,6 +395,35 @@ public final class DriverIntent implements RequestSource {
             out.sweepClearByDriver = true;
             out.ask(Goal.FLOWER, Requests.Source.DRIVER);
         }
+    }
+
+    /** The gamepad 2 intent taps of this loop (AUTONOMOUS only). */
+    private void hints() {
+        if (reader.pressed(Bindings.Job.HINT_PARTNER_FLOWER)) {
+            hintEvents |= HINT_PARTNER_FLOWER;
+        }
+        if (reader.pressed(Bindings.Job.HINT_PARTNER_FACE)) {
+            hintEvents |= HINT_PARTNER_FACE;
+        }
+        if (reader.pressed(Bindings.Job.HINT_DEFENDER)) {
+            hintEvents |= HINT_DEFENDER;
+        }
+        if (reader.pressed(Bindings.Job.HINT_FLOWER_TAKEN)) {
+            hintEvents |= HINT_FLOWER_TAKEN;
+        }
+        if (hintEvents != 0) {
+            feedback.cue(Feedback.Cue.PICK, Feedback.PAD2, assistIn.tS);
+        }
+    }
+
+    /** The AUTONOMOUS mode is offered in INIT ({@code Autonomy.ENABLED}, off by default). */
+    public boolean autonomyEnabled() {
+        return slotAutonomy >= 0 && view.getBoolean(slotAutonomy);
+    }
+
+    /** The gamepad 2 intent taps of this loop, {@code HINT_*} bits (0 outside AUTONOMOUS). */
+    public int hintEvents() {
+        return hintEvents;
     }
 
     /** G407: COLLECT held while full gives one long rumble a second. */

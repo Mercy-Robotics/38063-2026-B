@@ -2,6 +2,8 @@ package org.firstinspires.ftc.teamcode.drive;
 
 import org.firstinspires.ftc.teamcode.config.TuningView;
 import org.firstinspires.ftc.teamcode.game.FieldFrames;
+import org.firstinspires.ftc.teamcode.nav.avoid.Detour;
+import org.firstinspires.ftc.teamcode.nav.avoid.StaticKeepOuts;
 
 /**
  * Drive to a field pose (PORT-MAP.md 8.2 "DriveToPose", the five-team recipe, championship D3; LOCALIZATION.md 11.4),
@@ -19,6 +21,10 @@ import org.firstinspires.ftc.teamcode.game.FieldFrames;
  * Plus the approach: with an approach heading, the robot first goes to an entry point {@code straightInRadius} behind
  * the goal on that heading's line, then straight in (the dock and the park spot). Field frame F, SI units; outputs are
  * robot-frame powers ({@link #forward()}, {@link #left()}, {@link #turn()}) before the caps. Pure, allocation-free.
+ * <p>
+ * AUTONOMY.md 7: with {@link #useDetour} on, the point it drives at is the first waypoint of a {@link Detour} around the
+ * HIVE frame grown by our half diagonal plus {@code Avoid.HIVE_MARGIN_M} (the straight assist drives crossed a HIVE
+ * leg, G417); the profile then runs on the whole route's length. Off (the default) it drives straight, as before.
  */
 public final class DriveToPose {
     /** The feedforward fades over this last distance (3 in) [TUNE]. */
@@ -39,6 +45,10 @@ public final class DriveToPose {
     private final AccelCaps caps;
     private final TuningView view;
     private final int slotFullSpeed;
+    private final int slotHiveMargin;
+    private final Detour detour = new Detour();
+    private boolean detourOn;
+    private boolean detouring;
 
     // goal
     private double gx;
@@ -73,6 +83,28 @@ public final class DriveToPose {
             throw new IllegalStateException("DriveToPose: DriveAccel.FULL_POWER_SPEED_MPS is missing from the view");
         }
         slotFullSpeed = s;
+        slotHiveMargin = view.slotOf("Avoid.HIVE_MARGIN_M", 0);
+    }
+
+    /** Routes every goal around the HIVE frame (AUTONOMY.md 7); false (the default) drives straight. Setup only. */
+    public DriveToPose useDetour(boolean on) {
+        detourOn = on;
+        return this;
+    }
+
+    /** The HIVE detour is on. */
+    public boolean detourOn() {
+        return detourOn;
+    }
+
+    /** The last step drove at a detour waypoint, not at the target itself. */
+    public boolean detouring() {
+        return detouring;
+    }
+
+    /** The detour of the last step (its waypoints; meaningful while {@link #detouring()}). */
+    public Detour detour() {
+        return detour;
     }
 
     /**
@@ -111,6 +143,7 @@ public final class DriveToPose {
     /** Stops: no goal, zero output. */
     public void cancel() {
         active = false;
+        detouring = false;
         fwd = 0.0;
         left = 0.0;
         turn = 0.0;
@@ -149,6 +182,19 @@ public final class DriveToPose {
                 tx = gx - radius * ux;
                 ty = gy - radius * uy;
                 extra = radius;
+            }
+        }
+        detouring = false;
+        if (detourOn) {
+            double margin = slotHiveMargin >= 0 ? view.getDouble(slotHiveMargin) : StaticKeepOuts.DEFAULT_HIVE_MARGIN_M;
+            detour.plan(x, y, tx, ty, StaticKeepOuts.hiveGrowM(margin));
+            if (!detour.direct()) {
+                double nx = detour.nextX();
+                double ny = detour.nextY();
+                extra += Math.max(0.0, detour.length() - StrictMath.hypot(nx - x, ny - y));
+                tx = nx;
+                ty = ny;
+                detouring = true;
             }
         }
         double ex = tx - x;
