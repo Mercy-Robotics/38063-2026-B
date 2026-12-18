@@ -695,60 +695,122 @@ describes the code.
   the park in TAKEOVER, a partner on the spot is driven into); the other TeleOp sim tests ignored on the sim driver's
   hands model; the AUTO planner does not plan the G409 waits yet (the drive step only holds).
 
-## 19. Optional rear Limelight 3A (co-processor option)
+## 19. Optional rear webcam
 
-Status: **DROPPED 2026-12-18.** The REV Control Hub cannot support more than one Limelight 3A, so this option will not
-be built. CP-2 and CP-3 below no longer apply. Queen Bee keeps one Limelight 3A (turret) and the front webcam. A second
-UVC webcam might work on the Control Hub but is untested. The original design is kept below as history.
+Status: **DESIGN ONLY**, gated on the shop bench test (cards FL-RW-1 to FL-RW-7 below), flag **off by default**.
+Nothing is bought or built until the bench passes. History: the rear Limelight 3A option was dropped on 2026-12-18
+because the REV Control Hub supports one Limelight 3A. This section replaces it with a second UVC webcam, which the
+Control Hub's own vision code runs (VisionPortal). Two webcams on one Control Hub are untested, so the bench decides.
 
-- **Why it is legal.** R702 allows no programmable vision co-processor except those natively supported by the SDK,
-  and its Table 12-9 lists only the Limelight 3A. R707.A and R708.B let it connect over USB. Q&A Q65 says no rule
-  limits the number of webcams or optical vision sensors under R708, and that team code which brings up a second
-  USB-Ethernet interface and route to reach a second Limelight 3A does not appear to violate R706 (the LRI decides at
-  the event; a printout of Q65 goes to inspection). So **a second Limelight 3A is the one legal co-processor**.
-  Everything else (a Raspberry Pi or other single-board computer, a Jetson, a Coral or other accelerator, an OAK
-  camera, a Limelight 4 or 3G) stays CO-PROC and is not built. Where sections 0, 1, 2, and 5.4 say R702 allows no
-  co-processor, read "none but another Limelight 3A".
-- **What it is.** A second Limelight 3A on a fixed mount (no turret), facing the rear, pitched **5 deg up** (CP-3), so
-  it sees balls from about 1 m out and the HIVE tags when the robot's back faces the HIVE. It reports to the Control
-  Hub over USB only and drives no actuator (R701); no web UI and no video stream in matches (R704.D). The mount is a
-  CAD item; no mount coordinates are in this file or the code until the generated config carries them.
-- **Two pipelines, switched automatically (CP-2).** P0 is a Python color pipeline on the camera (balls, ROBOT SIGNs,
-  and the FLOWER box, mirroring the webcam processor's steps in 5.3, results packed into the Python output array). P1
-  is the AprilTag pipeline. `perception/RearCamScheduler` (lane B, pure, at the tail of loop step 7) picks P0 or P1
-  every loop from the pose uncertainty, the age of the last accepted tag fix, whether the turret Limelight is covering,
-  a forecast of the tags in the rear view along the active leg, and the running task's ball value. It keeps minimum
-  dwell times and hysteresis, starvation timers both ways, forced tag bursts (PARK, a bump, a long shot, a turret
-  re-home), a forced P0 window as the robot leaves a FLOWER, and a cap of 2 switches per second with 100 ms of dead
-  time planned per switch. A switch counts as done only when a frame reports the new pipeline index; repeated switch
-  failures lock P0 for the rest of the match. In AUTO the planner marks the legs on which rear tags are useful; P1
-  never runs on COLLECT or SCAN legs except for a burst.
-- **The switch call blocks.** In SDK 12.0, `Limelight3A.pipelineSwitch()` is a synchronous HTTP request: the camera
-  changes pipeline in milliseconds, but the caller waits for the reply. The rear IO therefore issues every switch from
-  its own single-thread worker, never from the loop thread, and the scheduler waits for the confirming frame.
-- **Pose fixes use the same gated path.** Each P1 frame goes through the turret Limelight's tag-fix path
-  (`LOCALIZATION.md` 8) as its own vision source with a fixed-mount camera chain: the capture time from the hub stamp
-  and the latencies, the odometry history, the tag solver in XY mode by default (heading held at the Pinpoint yaw at
-  the frame's capture time), FULL mode only for first lock, a re-seed, and the turret zero checks, and the same source
-  gates and innovation check (logged, not gating, under the same flag as the turret Limelight). At most one fix per
-  camera per loop, oldest capture first. Rear fixes carry a larger sigma until the bench measures them.
-- **World model.** P0 detections reach the ball tracker, the robot tracks, and the FLOWER belief through a second
-  camera model. While P1 runs, rear ball and robot tracks are unobserved (they decay and are never cleared), and rear
-  robot keep-outs grow with the time spent in P1.
-- **Flag and fail-safe.** A `CoProc` tuning flag, off by default, AND a CAD-fed "mounted" flag AND the configured
-  device. If any is false the IO is a null object: no thread, no route, the input group logs as absent, and the robot
-  behaves exactly as without it. If the camera goes stale (more than 250 ms [TUNE]) or disconnects in a match, its
-  evidence drops out, which is the same as the flag off, plus a fault and an alert.
-- **Build gate.** Nothing is bought or built until the shop bench tests pass with the StarterBot's Limelight 3A: two
-  Limelight 3As on one Control Hub through the Q65 route for 10 minutes with nothing persistent; the packed Python
-  pipeline's frame rate, latency, and range; the power budget under load; the switch latency (pass: p95 from request
-  to the first frame of the new pipeline at 150 ms or less [est], no link drop); and rear tag accuracy (pass: XY sigma
-  30 mm or less at 2 m slant [est]). Then the sim gate: the TeleOp benchmarks (12.2) and the record route (12.1) with
-  the flag off and on over the same seeds; it is built only if points rise or contacts fall by the margin the user
-  sets.
+- **What it is.** A second Logitech C270 at the robot's top rear corner, facing rearward. It is mounted **portrait**
+  (about 32.5 deg wide, 42.5 deg tall, from the SDK's built-in 640 x 480 calibration) and pitched **8 deg up** (RW-3) as a fixed printed angle (hard stops only). At that
+  pitch it sees:
+  - the floor from about 1.7 m behind the robot, with balls usable as targets to about 3 m and as hints to about 4 m;
+  - ROBOT SIGNs to about 4 m;
+  - HIVE tags to about 2.6 m slant when the robot turns its back to the HIVE.
+  It is a tag backup the robot turns toward, not a camera that always sees tags. Landscape does not fit the mount zone,
+  and at the tag pitch it would lose the near floor. The 5 deg up chosen for the rear Limelight is too low for the
+  C270's shorter view: tags facing almost straight down would never enter it. The mount is a CAD item; no mount pose is
+  in this file or the code until the generated config carries it.
+- **Why it is legal.** R708.A allows UVC webcams. Q65 says no rule limits their number, and R707.B allows a USB hub.
+  R611.B allows a powered hub fed from a REV hub's 5V auxiliary port, and Q1 says webcams on a powered hub are fine
+  however the hub is legally powered. No trigger or sync wiring between the cameras (Q51). No video stream in matches
+  (R704.D). The IO drives no actuator (R701).
+- **USB and power (RW-2).** The Control Hub has two USB-A host ports, and both are in use, so a third device needs a
+  hub. **Layout A (proposed):** one powered 4-port hub on the Control Hub's USB 3.0 port carries the Limelight 3A and
+  both webcams. This follows the FTC docs' advice for two webcams and keeps cameras off the USB 2.0 bus, which shares
+  the Wi-Fi radio (this also settles P3). **Layout B (fallback):** the front webcam stays on USB 2.0, and the hub
+  carries the Limelight and the rear webcam. The hub's power input is fed from the Control Hub's +5V port through COTS
+  USB leads (no crimping, soldering, or splicing). Worst-case load is 1.9 A of the port pair's 2 A in layout A and
+  1.4 A in layout B [est, MEASURE FL-RW-3], close to the 2 A pair limit and the leads' ratings. The rear camera adds
+  about 1 W and the hub about 0.5 W, about 10 mAh per match at most.
+- **Streams (RW-7).** The front stays at 320 x 240 MJPEG. The rear runs 640 x 480 MJPEG: MJPEG keeps the shared bus
+  light, MJPEG below about 432 x 240 can block AprilTag detection, and 640 x 480 is the C270's calibrated mode in the
+  SDK. The FTC docs also warn that higher MJPEG resolutions may stop the RC app, so two streams at these settings are
+  a bench question (FL-RW-2, FL-RW-7). Resolution is fixed for the match, because restarting a stream takes about 1 s.
+- **Code.** `io/RearWebcamIO` follows the existing IO pattern:
+  - **Inputs:** `RearWebcamInputs` holds a nested `WebcamInputs` for balls (same layout as the front, so `PixelRules`
+    and the trackers are shared), count-prefixed tag arrays (ids, center pixels, corners, decision margins, capture
+    time), the active mode, and `fps`.
+  - **Outputs:** `RearWebcamOutputs` holds only the mode, frame-rate caps, decimation, and the FLOWER box (R701 test).
+  - **Hardware:** `RearWebcamIOHardware` builds its own VisionPortal with live view off, holding a rear
+    `BallColorProcessor` (portrait camera model, floor band only) and `RearTagProcessor`. `RearTagProcessor` is a thin
+    wrapper over the SDK `AprilTagProcessor`: 36h11, 82.55 mm, decimation 2 (3 when every forecast tag is within
+    1.5 m), capped at 15 fps.
+  - **Others:** a replay IO, a sim IO (`GeometricWebcam` and the tag corner model with the rear camera spec, honoring
+    the mode), and a null IO in `FakeParts`. `Inputs` grows from 19 to 20 groups, with a log format version bump.
+  - **Build order:** the rear portal is built first, inside a guard. If it does not stream, or the front's frame rate
+    falls under 20 fps while it streams, the rear portal is closed with a fault and the front is untouched.
+- **Automatic switching (RW-4, approved).** `perception/RearCamScheduler` (pure, tail of loop step 7) picks BALLS or
+  TAGS every loop from:
+  - pose sigma and fix age, discounted while the turret Limelight covers;
+  - the forecast of rear-visible tags along the active leg;
+  - the running task's ball value.
+  It keeps dwell times and hysteresis, starvation timers both ways, forced tag bursts (PARK, bump, long shot, turret
+  re-home), and a forced BALLS window as the robot leaves a FLOWER. In AUTO the planner marks the legs where rear tags
+  are useful.
+  - **How a switch is made:** the IO enables and disables the two processors with `setProcessorEnabled` at the write
+    step (a lock-free flag write in the SDK source, timed in FL-RW-6), with no stream restart and no worker thread. A switch counts as done when the newly enabled processor
+    publishes its first record: about two frames are planned, with at most 4 switches per second. Three timeouts lock
+    BALLS for the match.
+  - **BOTH mode (RW-5):** both processors run on the same frames (balls 10 fps, tags 7.5 fps). It stays off until the
+    bench shows the CPU headroom.
+- **Pose fusion.** Each rear tag frame goes through `TagUpdate` as camera `REAR`. This builds LOCALIZATION.md 8.4's
+  deferred second tag camera:
+  - a fixed-mount `CameraChain` from the generated config;
+  - angles from the tag center pixels through the C270 intrinsics;
+  - `TagSolver` in XY mode by default (heading held at the Pinpoint yaw at capture), FULL only for first lock, a
+    re-seed, and the turret zero checks;
+  - the 8.6 gates with a rear `TOO_FAR` of 2.6 m slant or 15 px;
+  - a rear sigma scale of 1.3 until the bench measures it, and d2 logged, not gating (the same flag as the turret
+    Limelight);
+  - at most one `addVision` per camera per loop, oldest capture first.
+  When both cameras give FULL frames within 0.2 s, the heading difference measures the turret zero error.
+- **World model and planner (4.1, 4.2, 4.4, 6.3).**
+  - **Balls and robots:** rear BALLS frames refresh ball tracks and robot tracks behind the robot without a SCAN turn.
+    While TAGS runs, rear tracks are unobserved (they decay, never cleared), rear robot keep-outs grow, and
+    `rearBallAgeS` raises the rear SCAN value.
+  - **Distance sensors:** the rear and side wall beams give "occupied, unknown kind" when a beam reads short. A rear
+    ROBOT SIGN or robot-sized free-space cluster on that bearing makes it a robot keep-out, and ball blobs make it a
+    ball row.
+  - **FLOWERs:** the FLOWER belief gets a second look as the robot backs away from a FLOWER: the column counts confirm
+    RELEASED or still FULL and stamp FRESH.
+  - **Recovery:** a LOST pose gains a "turn the back to the HIVE" recovery look.
+- **CPU and loop time [est, MEASURE FL-RW-4].**
+  - **Vision on the hub's four cores:** about 0.5 core today (front only, collecting). With the rear on BALLS, about
+    1.0 core; on TAGS, about 1.4 cores. The rear camera's decoding at 30 fps costs about 12 to 21 % of a core even with
+    its processors off.
+  - **Loop thread:** about 0.3 ms p95 and 0 bytes added (mailbox copy 0.03, world 0.08, rear tag solve 0.15 on tag
+    frames, scheduler 0.03).
+  - **Loop period:** an expected rise of 0.5 to 2 ms p95 from shared memory and GC. The ARCHITECTURE.md 5.7 gates must
+    still hold, with a p95 rise of 2 ms or less over front-only.
+- **Flag and fail-safe.** `QbTuning.RearCam.ENABLED` (false by default) AND the CAD-fed `QbConfig.RearCam.MOUNTED` AND
+  a configured `Webcam 2`. If any is false the IO is a null object: no portal, no thread, the inputs log as absent, and
+  the robot behaves exactly as without it. If the camera goes stale (more than 250 ms [TUNE]) or disconnects in a
+  match, its evidence drops out, which is the same as the flag off, plus a fault and an alert. `MATCH_LOCK` freezes the
+  flag at START; the switching stays live.
+- **Bench gate (shop, before buying; Queen Bee's own Control Hub, the team's Limelight 3A and webcams, any powered
+  hub):**
+
+| Card | Test | Pass |
+|---|---|---|
+| FL-RW-1 | Enumeration of two webcams and the Limelight through the hub, 10 cold power cycles | All three found every time; each C270 has its own serial and keeps its name |
+| FL-RW-2 | Both streams at the planned settings with the Limelight running, 2 min, layout A then B | Both streaming within 3 s, 28 fps or more each, no stream stop, Limelight rate within 10 % of alone |
+| FL-RW-3 | Power on the +5V feed, everything streaming, gate servo stalled | Pair current 1.6 A or less sustained, 4.5 V or more at every device |
+| FL-RW-4 | Loop time and CPU: front only, plus rear BALLS, TAGS, BOTH | Loop p50 20 ms or less, p95 28 ms or less, p95 rise 2 ms or less; front fps at least 90 % of front-only; rear tags 10 fps or more |
+| FL-RW-5 | AprilTag at 1 to 3 m slant, frontal and 45 deg off, decimation 2 and 3, static and driving | Decimation 2: 95 % of frames to 2.5 m frontal and 2.0 m at 45 deg; XY sigma 30 mm or less at 2 m; 80 % of frames at 0.5 m/s |
+| FL-RW-6 | 100 BALLS and TAGS toggles at 2 Hz | `setProcessorEnabled` p99 1 ms or less on the loop thread; first record after a switch p95 100 ms or less |
+| FL-RW-7 | 10 min soak, everything on, Driver Station on Wi-Fi | No USB drop, stream stop, RC restart, or DS link drop; loop p95 at minute 10 within 1 ms of minute 1 |
+
+  Then the sim gate: the TeleOp benchmarks (12.2) and the record route (12.1) with the flag off and on over the same
+  seeds. It is built only if points rise or contacts fall by the margin the user sets.
 
 | # | Question | Status |
 |---|---|---|
-| CP-1 | Reserve the rear mount now and build only after the bench tests and the sim gate pass | Open (recommended: yes) |
-| CP-2 | The rear Limelight switches pipelines automatically (P0 balls, signs, FLOWER; P1 AprilTags) under `RearCamScheduler` | Dropped 2026-12-18 (one Limelight per Control Hub) |
-| CP-3 | Rear Limelight pitch: 15 deg down (balls only) or 5 deg up (balls from about 1 m, plus tags) | Dropped 2026-12-18 (one Limelight per Control Hub) |
+| RW-1 | Reserve the rear mount now (a queued CAD item); build only after the bench and sim gates pass | Proposed (recommended: yes) |
+| RW-2 | USB layout: all USB devices on one powered hub on the Control Hub's USB 3.0 port (A), or the front webcam stays on USB 2.0 (B) | Proposed (recommended: A, with B as the bench fallback; also settles P3) |
+| RW-3 | Rear webcam mount: portrait, 8 deg up (5 deg up only if the tag face tilt measures 20 deg or more) | Proposed |
+| RW-4 | The rear camera switches automatically between ball finding and AprilTag fixes (processor enable and disable under `RearCamScheduler`) | **Approved 2026-12-18** (carried over from the rear Limelight plan; still gated on the bench) |
+| RW-5 | BOTH mode (balls and tags on the same frames) | Proposed: off until FL-RW-4 shows headroom |
+| RW-6 | Rear camera model: a second Logitech C270 (a global-shutter UVC camera only if moving tag tests fail) | Proposed |
+| RW-7 | Rear stream: 640 x 480 MJPEG, decimation 2 (3 within 1.5 m), tags 15 fps, balls 10 fps | Proposed |
