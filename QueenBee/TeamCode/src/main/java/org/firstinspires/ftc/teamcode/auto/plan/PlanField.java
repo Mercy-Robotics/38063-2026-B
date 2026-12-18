@@ -62,11 +62,15 @@ public final class PlanField {
     public static final int SPOT_FR_DOCK = 4;
     public static final int SPOT_FR_PRE = 5;
     public static final int SPOT_R2 = 6;
-    public static final int SPOT_COUNT = 7;
+    /** AW: the audience CELL off the audience wall (a Mode 2 script node; not in the planner's menu yet). */
+    public static final int SPOT_AW = 7;
+    public static final int SPOT_COUNT = 8;
+    /** The spots the planner's menus offer: the first {@code PLANNER_SPOTS} ids (AW is for scripts only). */
+    public static final int PLANNER_SPOTS = 7;
     /** "Shoot from where the robot is" (no move): the spot id a SHOOT task carries for it. */
     public static final int SPOT_HERE = -1;
 
-    private static final String[] SPOT_NAMES = {"GL", "S1", "A2", "LA", "FRdock", "FRpre", "R2"};
+    private static final String[] SPOT_NAMES = {"GL", "S1", "A2", "LA", "FRdock", "FRpre", "R2", "AW"};
     static final double[] SPOT_X = new double[SPOT_COUNT];
     static final double[] SPOT_Y = new double[SPOT_COUNT];
     static final double[] SPOT_H = new double[SPOT_COUNT];
@@ -109,6 +113,7 @@ public final class PlanField {
         setSpot(SPOT_FR_DOCK, FieldPoints.FR_DOCK, false);
         setSpot(SPOT_FR_PRE, FieldPoints.FR_PRE, false);
         setSpot(SPOT_R2, FieldPoints.R2, false);
+        setSpot(SPOT_AW, FieldPoints.AW, true);
         LA0_X = FieldPoints.LA0.x * M_PER_IN;
         LA0_Y = FieldPoints.LA0.y * M_PER_IN;
         setDock(0, FieldPoints.FW_DOCK, FieldPoints.FW_PRE);

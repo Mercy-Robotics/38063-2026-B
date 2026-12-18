@@ -436,8 +436,10 @@ public final class AutoDirector {
                     continue;
                 }
                 int s = out.targetId;
-                if (s >= 0 && PlanField.spotAudience(s) != snap.ourUpIsAudience) {
+                if (s >= 0 && PlanField.spotAudience(s) != upAfterTip(snap)) {
+                    int count = out.count; // a fire-all step stays fire-all
                     nearestShot(snap, out); // the reflex: the actual up CELL
+                    out.count = count;
                 }
             }
             if (out.kind == TaskKind.PARK) {
@@ -470,12 +472,22 @@ public final class AutoDirector {
         lastFallback = false;
     }
 
-    /** The SHOOT spot of the actual up CELL whose leg is shortest (into {@code out}). */
+    /**
+     * The CELL a shot can score in next: the up CELL, or while a TIP is under way ({@code midTip}) the other one, which
+     * is up once the TIP completes (as {@code PlanNode} sees it). Without this a script step ending in a TIP's swing
+     * would be sent to the old CELL and refused there.
+     */
+    private static boolean upAfterTip(WorldSnapshot snap) {
+        return snap.midTip ? !snap.ourUpIsAudience : snap.ourUpIsAudience;
+    }
+
+    /** The SHOOT spot of the actual up CELL (after a TIP under way) whose leg is shortest (into {@code out}). */
     private boolean nearestShot(WorldSnapshot snap, Task out) {
         int best = -1;
         double bestT = Double.MAX_VALUE;
-        for (int s = 0; s < PlanField.SPOT_COUNT; s++) {
-            if (PlanField.spotAudience(s) != snap.ourUpIsAudience || PlanField.spotOnTheMove(s)) {
+        boolean up = upAfterTip(snap);
+        for (int s = 0; s < PlanField.PLANNER_SPOTS; s++) {
+            if (PlanField.spotAudience(s) != up || PlanField.spotOnTheMove(s)) {
                 continue;
             }
             double t = timing.leg(snap.xM, snap.yM, snap.headingRad, PlanField.spotX(s), PlanField.spotY(s),

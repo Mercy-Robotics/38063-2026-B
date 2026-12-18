@@ -43,7 +43,7 @@ public final class TaskMenu {
             double r1 = -Double.MAX_VALUE;
             double r2 = -Double.MAX_VALUE;
             int first = n;
-            for (int s = 0; s < PlanField.SPOT_COUNT; s++) {
+            for (int s = 0; s < PlanField.PLANNER_SPOTS; s++) {
                 if (PlanField.spotAudience(s) != node.upAudience) {
                     continue;
                 }
