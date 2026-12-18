@@ -11,7 +11,6 @@ import org.firstinspires.ftc.teamcode.sim.ball.IndexerPath;
 import org.junit.After;
 import org.junit.Assume;
 import org.junit.Before;
-import org.junit.Ignore;
 import org.junit.Test;
 
 /**
@@ -53,7 +52,6 @@ public class JamSimTest {
         return bursts;
     }
 
-    @Ignore("M5 known failure (docs/m5/M5-REPORT.md, Review fixes): the wedged ball never reaches the lane in the sim (the sim driver captures no ball)")
     @Test
     public void aWedgeThatNeverFreesFaultsAfterThreeTries() {
         TeleOpRun run = Scenarios.teleopJam(SEED, 0, KineticPort.NONE);
@@ -65,7 +63,6 @@ public class JamSimTest {
         assertEquals("the indexer is stopped after the fault", 0.0, run.world.indexerPower(), 0.0);
     }
 
-    @Ignore("M5 known failure (docs/m5/M5-REPORT.md, Review fixes): the ball never reaches the lane in the sim (the sim driver captures no ball)")
     @Test
     public void aWedgeThatFreesLetsTheBallOnWithNoFault() {
         TeleOpRun run = Scenarios.teleopJam(SEED + 1, 1, KineticPort.NONE);

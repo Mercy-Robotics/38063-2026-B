@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.sim.teleop;
 
+import org.firstinspires.ftc.teamcode.config.QbTuning;
 import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 import org.firstinspires.ftc.teamcode.game.Alliance;
 import org.firstinspires.ftc.teamcode.io.MatchInputs;
@@ -233,7 +234,13 @@ public final class TeleOpRun {
         return Math.hypot(tx - x(), ty - y());
     }
 
-    /** Faces the point (x, y) and drives at it, forward only once facing it; returns the distance (m). */
+    /**
+     * Faces the point (x, y) and drives at it, forward only once facing it; returns the distance (m). With COLLECT held
+     * the driver pushes the turn harder by the square root of the robot's collect turn factor ({@code TeleOpDriveMixer}
+     * squares the turn stick and scales it by {@code TeleOp.COLLECT_TURN_FACTOR} while COLLECT is held), so the robot
+     * turns as it does with COLLECT let go (without it, a 0.4 push turns the robot about 3 deg/s through the drive's
+     * dead zone).
+     */
     public double driveAt(double tx, double ty, double maxPush) {
         double[] wp = Nav.waypoint(x(), y(), tx, ty);
         double bearing = StrictMath.atan2(wp[1] - y(), wp[0] - x());
@@ -241,6 +248,10 @@ public final class TeleOpRun {
         double d = Math.hypot(wp[0] - x(), wp[1] - y());
         double fwd = Math.abs(err) < StrictMath.toRadians(30.0) ? Math.min(maxPush, Nav.K_POS * d + 0.25) : 0.0;
         double turn = Math.max(-Nav.MAX_TURN, Math.min(Nav.MAX_TURN, Nav.K_HEADING * err));
+        double collectTurn = QbTuning.TeleOp.COLLECT_TURN_FACTOR;
+        if (driver.holding("COLLECT") && collectTurn > 0.0 && collectTurn < 1.0) {
+            turn /= StrictMath.sqrt(collectTurn);
+        }
         driver.sticks(fwd * StrictMath.cos(err), 0.0, turn);
         return Math.hypot(tx - x(), ty - y());
     }

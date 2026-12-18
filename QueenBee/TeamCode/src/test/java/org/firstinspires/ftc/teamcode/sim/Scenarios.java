@@ -1009,7 +1009,9 @@ public final class Scenarios {
         SimWorld.Options o = teleopOptions(seed);
         org.firstinspires.ftc.teamcode.sim.teleop.TeleOpRun run = teleop(TELEOP_JAM + "-" + seed, seed, o,
                 org.firstinspires.ftc.teamcode.sim.teleop.DriverPolicy.idle("AUTO_SCORE", 0), false, 0, k);
-        double ahead = org.firstinspires.ftc.teamcode.sim.ball.IntakeCapture.HALF_LENGTH_M + 0.15;
+        // touching the front face, in the capture zone: the driver only holds COLLECT, the robot never drives to it
+        double ahead = org.firstinspires.ftc.teamcode.sim.ball.IntakeCapture.HALF_LENGTH_M
+                + FieldConfig.PIECE_POLLEN_DIAMETER_M / 2.0;
         run.balls.spawn(org.firstinspires.ftc.teamcode.sim.ball.Ball.POLLEN,
                 org.firstinspires.ftc.teamcode.game.Alliance.RED, o.startXM + ahead, o.startYM);
         run.balls.path().wedged = true;

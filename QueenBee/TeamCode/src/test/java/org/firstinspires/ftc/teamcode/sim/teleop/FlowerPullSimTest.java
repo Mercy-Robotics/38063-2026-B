@@ -39,7 +39,7 @@ public class FlowerPullSimTest {
         SimCalibration.restore();
     }
 
-    @Ignore("M5 known failure (docs/m5/M5-REPORT.md, Review fixes): the shovel never sweeps out; not yet diagnosed")
+    @Ignore("Sim driver, not a plant (AUTONOMY-LANE-C.md 7): driveTo's proportional push squares under the drive's 0.06 power dead zone, so the robot stops about 0.2 m short of the FLOWER standoff and never holds LT")
     @Test
     public void anEmptyRobotPullsAStackInOrder() {
         TeleOpRun run = Scenarios.teleopFlowerPull(SEED, 0, true, KineticPort.NONE);

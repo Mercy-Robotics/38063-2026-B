@@ -56,7 +56,7 @@ public class TeleOpMatchSimTest {
         }
     }
 
-    @Ignore("M5 known failure (docs/m5/M5-REPORT.md, Review fixes): AUTO_SCORE now fires and makes both preloads, but the sim driver captures no ball (0 captures), so 2 made against 4, and G417 episodes on the drive to the spot")
+    @Ignore("Sim driver, not a plant (AUTONOMY-LANE-C.md 7): the intake now captures and counts right (seeds 5101-5105 make 3 to 8, every shot fired lands) but the driver's turns near the HIVE legs give G417 episodes")
     @Test
     public void autoScoreSoloScoresEverySeedWithoutAFoul() throws IOException {
         for (int i = 0; i < SEEDS; i++) {
@@ -69,7 +69,7 @@ public class TeleOpMatchSimTest {
         }
     }
 
-    @Ignore("M5 known failure (docs/m5/M5-REPORT.md, Review fixes): the MANUAL preset run fires no shot and has G417 episodes; not yet diagnosed past the review fixes")
+    @Ignore("Sim driver, not a plant (AUTONOMY-LANE-C.md 7): the MANUAL preset run fires no shot into the CELL and has G417 episodes near the HIVE legs; not yet diagnosed past the plant fixes")
     @Test
     public void manualPresetsScoreEverySeed() throws IOException {
         for (int i = 0; i < SEEDS; i++) {
