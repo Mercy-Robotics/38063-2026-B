@@ -111,6 +111,32 @@ public final class Topics {
      */
     public static final String LOOP = "Loop";
 
+    // ---- autonomy (AUTONOMY.md 17): one block per lane; a lane asks the integrator for a new name ----
+    // lane A: the planner and the AUTO executor
+    /** The chosen next task, its expected points, and the plan's node count and compute time. */
+    public static final String PLAN_NEXT = "Auto/Plan/Next";
+    public static final String PLAN_NODES = "Auto/Plan/Nodes";
+    public static final String PLAN_COMPUTE_MS = "Auto/Plan/ComputeMs";
+    public static final String PLAN_FALLBACK = "Auto/Plan/Fallback";
+    public static final String PLAN_HORIZON = "Auto/Plan/Horizon";
+    public static final String TASK_STATUS = "Auto/Task/Status";
+    // lane B: perception and the world model
+    public static final String WEBCAM_DETECTIONS = "Vision/Webcam/Detections";
+    public static final String WEBCAM_FRAME_AGE = "Vision/Webcam/FrameAgeSec";
+    public static final String WEBCAM_PROC_MS = "Vision/Webcam/ProcMs";
+    public static final String WORLD_BALLS = "World/Balls";
+    public static final String WORLD_ROBOTS = "World/Robots";
+    public static final String WORLD_FLOWERS = "World/Flowers";
+    public static final String WORLD_FILL_MEAN = "World/FillMeanEq";
+    public static final String WORLD_VERSION = "World/Version";
+    // lane C: autonomy, paths, avoidance
+    public static final String AUTONOMY_STATE = "Autonomy/State";
+    public static final String AUTONOMY_OVERRIDE = "Autonomy/DriverOverride";
+    public static final String AVOID_SCALE = "Avoid/Scale";
+    public static final String AVOID_REASON = "Avoid/Reason";
+    public static final String NAV_PATH_STATE = "Nav/PathState";
+    public static final String NAV_REPATHS = "Nav/Repaths";
+
     /** The sim's true pose (ARCHITECTURE.md 19): a pose topic in the Pedro frame with no role; robot code never reads it. */
     public static final String FIELD_TRUTH = "Field/Truth";
     /** Pedro's field frame name for pose topics. */

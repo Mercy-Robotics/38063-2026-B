@@ -8,8 +8,9 @@ import java.util.concurrent.locks.LockSupport;
 
 /**
  * The compute worker (ARCHITECTURE.md 5.2; M4 plan G3, the minimal version M6 extends for the planner): one thread, one
- * job at a time, chosen by priority between chunks. Two priorities: {@link Priority#PLAN} (reserved for the M6 planner,
- * the highest) and {@link Priority#REBUILD} (the practice shot-surface rebuild, the lowest). A job runs in chunks (one
+ * job at a time, chosen by priority between chunks. Three priorities: {@link Priority#PLAN} (reserved for the M6 planner,
+ * the highest), {@link Priority#PATH} (live path re-plans, AUTONOMY.md 7), and {@link Priority#REBUILD} (the practice
+ * shot-surface rebuild, the lowest). A job runs in chunks (one
  * elevation row for a rebuild); between chunks the worker checks the cancel flag, the time limit, and whether a
  * higher-priority job is waiting, so a rebuild never delays a plan by more than one chunk.
  * <p>
@@ -34,6 +35,8 @@ public final class ComputeWorker {
     public enum Priority {
         /** Reserved for the M6 planner (Mode 1 plans, TeleOp spot and park jobs). */
         PLAN,
+        /** A live path re-plan (AUTONOMY.md 3 and 7: {@code nav/PathService}), below a plan, above a rebuild. */
+        PATH,
         /** The practice shot-surface rebuild: the lowest priority (ARCHITECTURE.md 9.3). */
         REBUILD
     }

@@ -1,0 +1,604 @@
+# Queen Bee autonomy: element-aware AUTO and a fully autonomous TeleOp
+
+Status: DESIGN SPEC with an interface skeleton, 2026-12-18. This file extends `AUTO-PLANNER.md` (the Mode 1 planner,
+which stays the source for every AUTO rule it already covers) to the stretch goal: an AUTO that sees the game pieces
+and re-paths on the fly, and a TeleOp mode in which the robot drives, collects, scores in the HIVE and the FLOWERs, and
+parks on its own while it avoids the partner, the opponents, and the HIVE frame. It also fixes the sim, benchmark, and
+3D-view plan for that work. Where this file and an older design file disagree, this file wins for the classes it
+names and lists the change in section 16.
+
+Marks: [VERIFY] not checked yet, [est] an estimate, [TUNE] set on the robot or in the sim, [MEASURE] the team
+measures it, [DECIDE] a user decision (section 15). Lengths in code are meters and angles radians with a unit suffix;
+tables below use the units of the source (the manual uses inches).
+
+**Public repo.** This file is public. It holds game-manual field values only, no number derived from the official
+field CAD or the robot CAD (camera mount poses, lens heights, and mount angles stay in the local data file and reach
+the code only through the generated config), no local path, no team name or number other than 38063, and no link into
+the local endgame FLOWER folder. The world-record match it uses as a benchmark is described by its route and its
+score only.
+
+## 0. Capability tags used here
+
+Every feature carries one of four tags. They answer the user's question "what can be built now".
+
+| Tag | Meaning |
+|---|---|
+| **NOW** | Buildable and testable today on the desktop (JUnit plus the sim); no robot needed. |
+| **HW-TUNE** | The code is NOW, but its numbers (thresholds, rates, latencies, gains) need the built robot or the shop field. Ships with [TUNE]/[MEASURE] defaults. |
+| **CO-PROC** | Would need a co-processor besides the Limelight 3A. R702 allows none, so it is **not built**; a legal substitute is named. |
+| **DECIDE** | Waits for a user decision (section 15); the code is built behind a switch with the recommended default. |
+
+## 1. The short version
+
+1. **One world model for both periods.** `world/WorldModel` (pure, fixed size, zero allocation per loop) holds every
+   ball the robot knows about (type, alliance, position, confidence that decays with time), up to 3 robot tracks
+   (partner, two opponents) plus a coarse occupancy grid, the HIVE fill belief (`AUTO-PLANNER.md` 4.2, extended),
+   each FLOWER's full / partial / released belief, the GARDEN and spill sources, and the partner preset (P0 to P6). It
+   runs at loop step 6 and is read through `world/WorldView` by the planner and the autonomous TeleOp.
+2. **Perception is legal and cheap.** One allocation-free color processor on the Control Hub reads the C270 webcam
+   (POLLEN, red and blue NECTAR, ROBOT SIGN rectangles, a free-space scan, a FLOWER column check). The Limelight 3A
+   keeps its job: HIVE tags (which CELL is up, every TIP, pose fixes). The four wall beams, the drive's block
+   detector, and the IMU add short-range robot evidence. A full-field neural detector or a 360 deg robot tracker would
+   need a co-processor (**CO-PROC**, not built).
+3. **The webcam angle decides the range.** As built, the webcam looks steeply down and sees only the floor right in
+   front of the mouth. Re-pitched to about 25 deg down it sees balls out to about 2.3 m and robot bodies and FLOWER
+   stacks in a 45 deg cone. This is a CAD decision ([DECIDE] P1); everything below works with either angle, with less
+   range and more reliance on belief at the steep angle.
+4. **The planner is `AUTO-PLANNER.md`'s, with three extensions:** a TeleOp horizon (a rolling 10 to 15 s look-ahead
+   scored in points per second), the risk-aware endgame policy (decision DEC-12) as the last-30 s value function, and
+   the world-record lessons (a TIP that completes in the transition counts; a "donor" partner preset; spill rows along
+   the walls; the last volley shot on the move into PARK).
+5. **Paths are planned live and checked against obstacles.** Pedro follows; a leg library built at desktop time is
+   the cache and gives times; `nav/PathService` re-plans on the worker with Kinetic's pathfinder and dynamic
+   keep-out circles for every robot track; `nav/avoid` scales speed, yields, and stops between plans.
+6. **Avoidance rules are explicit:** never enter the inflated HIVE frame, never push a robot for more than 1 s, never
+   pin (G421), slow down near any track, yield to the partner by a fixed right-of-way rule, back off on contact.
+7. **The driver keeps control.** Autonomous TeleOp is a TeleOp mode picked in INIT; a hard stick push takes over the
+   drive at once (the existing rule); gamepad 2 gives the robot intent hints (partner going where, defender on us).
+   The forced park (decision U2), the rule stops, and every interlock stay above the autonomy.
+8. **Loop safety is unchanged in kind:** heavy work (plans, live paths, the vision pixels) is off the loop thread; the
+   loop adds at most about 0.45 ms p95 on the hub for the world step, the executor, and the avoidance filter
+   (section 10). Budget tests pin every number.
+9. **The world-record route is a scripted benchmark in the sim.** The planner must match or beat the scripted Queen
+   Bee version of it on the same seeds (section 12).
+10. **The 3D view stays AdvantageScope first, Kinetic 3D when it ships;** opponents, partner, tracks, and the robot's
+    moving parts are logged under the existing G47 names plus a few new ones; the CAD robot model stays local until
+    the CAD is approved and frozen (decision R1).
+
+## 2. What can be built now (summary)
+
+| Feature | Tag | Why / what is still needed |
+|---|---|---|
+| World model: ball map, robot tracks, occupancy grid, HIVE fill belief, FLOWER belief, sources, partner presets | NOW | Pure logic; sim feeds it |
+| Webcam color processor (POLLEN, NECTAR, signs, free space, FLOWER column) | NOW (code), HW-TUNE (thresholds, exposure lock, intrinsics, latency, hub CPU) | FieldLab cards in section 13 |
+| Ball positions out to about 2.3 m ahead | HW-TUNE + DECIDE P1 | Needs the 25 deg mount; at the steep mount about 0.5 m |
+| Whole-field ball picture at once | CO-PROC (not built) | Legal substitute: belief (spill model, GARDEN, partner drops, history) plus the forward cone, and "look" as a planner action |
+| Robot avoidance ahead | NOW (code), HW-TUNE | Webcam free space plus signs plus the front beam |
+| Robot awareness beside and behind | HW-TUNE, weak by physics | One beam per side; track memory; contact rules |
+| 360 deg robot tracker, opponent identity, defense prediction | CO-PROC (not built) | Legal substitute: 3 tracks, grid, priors, driver hints |
+| HIVE keep-out and HIVE state | NOW | Static frame map; tags already built |
+| Up-CELL fill seen by a camera | HW-TUNE (experiment only) | One FieldLab test of a Limelight "peek" between volleys; belief otherwise |
+| FLOWER full vs released | NOW (belief), HW-TUNE (camera confirm) | Camera confirm at range needs P1 |
+| FLOWER ownership (top NECTAR) at range | not feasible with either camera | Belief from our own placements only |
+| Element-aware AUTO planner, live re-path, AUTO OpMode | NOW | Times [est] until the robot runs |
+| Autonomous TeleOp (drive, collect, HIVE, FLOWER, park) | NOW (sim), HW-TUNE | After the M5 `@Ignore`d TeleOp sims pass |
+| Sim: robot-robot, robot-wall, robot-HIVE, robot-ball contact; rolling balls; moving partner and opponents | NOW | Hand-written 2D solver (decision AU-3 recommends no new library) |
+| 3D view of sims and logs | NOW (AdvantageScope), Kinetic 3D when it ships | Robot model local until R1 |
+
+## 3. Where the pieces sit in the loop
+
+The loop order of `ARCHITECTURE.md` 5.1 does not change. Four steps gain work, and the worker gains one priority.
+
+```mermaid
+flowchart LR
+  subgraph Main["OpMode loop (main thread)"]
+    R3["Step 3 read: WebcamInputs (copied from the processor's seqlock buffer), Mailbox copies (logged)"]
+    R6["Step 6 game model + WorldStep: perception -> ball tracks, robot tracks, grid, HIVE and FLOWER beliefs"]
+    R7["Step 7 RequestSource: AUTO TaskExecutor or AutonomousTeleOp (tasks -> Requests)"]
+    R10["Step 10 DriveStep: Pedro chain / DriveToPose, then the avoidance filter"]
+    R12["Step 12 worker post: PLAN job (WorldSnapshot), PATH job (PathRequest)"]
+    R3 --> R6 --> R7 --> R10 --> R12
+  end
+  P["Vision thread (VisionPortal): BallColorProcessor, 320x240"] --> R3
+  R12 --> W["ComputeWorker: PLAN = HorizonSearch; PATH = Kinetic pathfinder + keep-out circles"]
+  W --> R3
+```
+
+- **Step 3.** `WebcamIOHardware` copies at most 16 detections, 4 sign boxes, the 32-bin free-space scan, and the
+  FLOWER column counts from the processor's double buffer into `WebcamInputs` (fixed arrays, logged). Replay reads the
+  same record, so every perception decision replays bit for bit.
+- **Step 6.** `world/WorldStep.update` (the hook `RobotHooks.world`, default `NONE`) runs after the existing game
+  model. Lane B's `WorldModel` projects pixels to the field with the pose at the frame's capture time, updates the
+  trackers, decays the grid one row per loop, and applies HIVE and FLOWER events.
+- **Step 7.** In AUTO the request source is lane A's `TaskExecutor` (`auto/exec/TaskExecution`). In TeleOp's
+  AUTONOMOUS mode it is lane C's `AutonomousTeleOp`, which runs the same executor and the same task trees.
+- **Step 10.** The drive step follows the active leg (Pedro through `drive/PedroBridge`, or `DriveToPose` for short
+  finishing moves), then `nav/avoid/LocalAvoider.filter` scales or stops the command (section 8).
+- **Step 12.** Jobs are posted with immutable inputs (`WorldSnapshot` plus `PlannerConfig`; `PathRequest` plus a
+  keep-out copy). The worker's priorities become **PLAN, PATH, REBUILD** (PATH added by this skeleton). In the sim
+  and in replay the PLAN and PATH jobs run inline at step 12 while RUNNING, so the run is deterministic
+  (`Robot.stepWorker`).
+
+**Replay rule (unchanged in kind).** A worker result is used at a loop the log names (`WorkerInputs.seq` and
+`jobKind`): replay recomputes the job inline from the logged snapshot and uses its result on the same loop. A job is a
+pure function of its posted inputs, so the bytes match (`ReplayParityTest` with AUTO and autonomy goldens, lane A and
+lane C).
+
+## 4. World model (`world/`, lane B)
+
+`WorldModel implements WorldView, WorldStep`. Everything is a preallocated array of primitives; nothing allocates
+after INIT. Times are match seconds from `MatchClock`; positions are in the field frame (meters). The planner never
+reads `WorldModel` directly: step 12 copies what it needs into its own `WorldSnapshot`.
+
+### 4.1 Balls (`BallMap`, `BallTracker`)
+
+| Field | Size | Meaning |
+|---|---|---|
+| `x`, `y` | 48 tracks | Field position (m) |
+| `kind` | 48 | `BallKind`: POLLEN, NECTAR_RED, NECTAR_BLUE, UNKNOWN |
+| `conf` | 48 | 0 to 1, the chance the ball is still there |
+| `sigma` | 48 | Position sigma (m); grows with time since last seen |
+| `source` | 48 | SEEN, PRIOR_GARDEN, PRIOR_SPILL, PRIOR_PARTNER_DROP, PRIOR_WALL_ROW, PRIOR_LOADING_ZONE |
+| `lastSeenS` | 48 | Last time a detection was associated |
+| `group` | 48 | Group id: lane (a line along a wall), cluster, or single (`AUTO-PLANNER.md` 4.3) |
+
+- **Association:** nearest neighbor within a gate of 0.10 m plus 2 sigma, same color class; at most 16 detections x 48
+  tracks per frame. A detection with no match opens a track at confidence 0.5; a second frame confirms it (0.8).
+- **Decay:** a track in view but not detected loses confidence fast (half-life 0.3 s [TUNE]); out of view it decays
+  slowly (half-life 8 s in TeleOp, none in AUTO for priors on our half, because G402 keeps opponents off it) and its
+  sigma grows at 0.05 m/s [TUNE]. A pickup counted by S2 removes the nearest track in the mouth.
+- **Priors** seed tracks at known places with their own confidence: the GARDEN line (4 POLLEN against the audience
+  wall, manual 10.3.1), the partner's staged pre-loads (preset P6), the spill clusters predicted from the HIVE belief
+  at each TIP (`AUTO-PLANNER.md` 4.3 geometry), the LOADING ZONE NECTAR count, and wall rows: spilled balls roll to the
+  walls (the world-record video shows rows along the audience and rear walls).
+- **Opponent NECTAR** is tracked too, never a target (G408): it feeds the visor guard and adds path cost.
+- **Across the field:** the map holds the whole field, but only the forward camera cone refreshes it. In TeleOp the
+  planner treats "look" as an action (section 6.3).
+
+### 4.2 Robots (`RobotTracks`, `OccupancyGrid`)
+
+- **Grid:** 24 x 24 cells of 6 in (the manual's 144 in field), one byte each, log-odds with decay (half-life 2 s,
+  faster for cells just seen empty). Static elements (walls, HIVE legs and foot bars, FLOWER bases, GARDEN tape) are
+  masked from the static map so they never read as robots. Decay is time-sliced: one row per loop.
+- **Tracks:** at most 3 (partner, two opponents), each a constant-velocity filter (x, y, vx, vy, covariance 4 x 4),
+  with `kind` (PARTNER, OPPONENT, UNKNOWN), `conf`, `lastSeenS`, and `stationaryS` (time still, which makes a parked
+  defender a keep-out that removes shot spots and sources, as the record match showed).
+- **Evidence:** webcam free-space clusters (a robot-sized obstacle above the floor), ROBOT SIGN rectangles (R401/R402
+  guarantee a red or blue patch at least 6.5 x 2.5 in on two faces) for partner versus opponent, a wall beam much
+  shorter than the ray cast of the static map (balls beyond about 0.75 m can cause this, so a beam alone gives
+  "occupied, unknown kind"), the block detector and IMU contact (`AUTO-PLANNER.md` 9), and priors (partner lanes and
+  park from the preset; opponents on their half in AUTO).
+- **Output to paths:** each confident track becomes a keep-out circle of radius (robot half-diagonal + ours + 2 sigma)
+  valid for a time window (`nav/PathRequest.obstacles`, the G31 path of `AUTO-PLANNER.md` 10.4).
+
+### 4.3 HIVE fill belief (`HiveBelief`)
+
+The 31-bin fill table of `AUTO-PLANNER.md` 4.2, kept per HIVE face (ours and the opponent's, for spill prediction),
+with these extensions:
+
+- **TeleOp:** the partner's shots are unknown, so between TIPs the table spreads by a cadence model (the record
+  alliance tipped every 8.0 s on average in TeleOp, which is about 1 POLLEN-equivalent per second across both robots)
+  and collapses at every TIP seen on the tags. Used for the "finish a TIP" value, shown as a range.
+- **Transition TIPs count as AUTO** (manual 10.5.B): a TIP that completes before TELEOP starts scores as an AUTO TIP.
+  The belief credits a volley released by 29.4 s with its TIP value even when the TIP is seen after 30 s.
+- **Mid-tip** blocks shots and spill-zone legs (G409), as before.
+
+### 4.4 FLOWER belief (`FlowerBelief`)
+
+Per FLOWER: `pollenMean` (0 to 4), `state` (`FlowerState`: FULL, PARTIAL, RELEASED, UNKNOWN), `freshness` (FRESH,
+STALE, UNKNOWN), `ourNectarOnTop`, `lastCheckS`.
+
+- Start: all four FULL with 4 POLLEN.
+- Our pulls: exact, from S2 counts.
+- Partner: from the preset's claims; P0 counts 0.7 availability.
+- AUTO: our two FLOWERs cannot be touched by opponents (G402), so the belief is deterministic except for the partner.
+- TeleOp: a robot track (or occupied grid cells) at a FLOWER's retrieval side for about 2 s raises P(released); time
+  since the last check decays toward UNKNOWN.
+- Camera confirm: the FLOWER column box projected into the image with the pose at capture time; yellow, red, and blue
+  pixel and blob counts inside it (`WebcamInputs.flower*`) give 4, 3, 2, 1, or 0 and stamp FRESH. At the 25 deg mount
+  this works from about 0.5 to 2 m; at the steep mount only the bottom ball within about 0.4 m (a go/no-go at
+  pre-dock).
+- Ownership (the top NECTAR near the top ring) is never seen at range; it is a belief from our own placements.
+
+### 4.5 Sources and partner presets
+
+`AUTO-PLANNER.md` 4.3 and 4.4, with one new preset and two new source kinds:
+
+| Preset | What the partner does | New fields |
+|---|---|---|
+| P0 to P5 | As in `AUTO-PLANNER.md` 4.4 | none |
+| **P6 Donor** (new) | Stages its 4 pre-loads on the tiles touching it (G304.G) at a spot declared in INIT, holds still until a declared time, then leaves and parks | `dropX`, `dropY`, `dropHeading` (the row), `holdUntilS`, `parkSpot` |
+
+New sources: **PARTNER_DROP** (a 4-ball lane at the P6 spot, ready at 0 s) and **WALL_ROW** (balls that rolled to a
+wall after a spill, refreshed by the camera; a lane pickup). The partner's identity is never in code or data.
+
+## 5. Perception (`perception/`, `io/hardware/BallColorProcessor`, lane B)
+
+### 5.1 Sensors and what each can see
+
+| Sensor | Sees | Does not see |
+|---|---|---|
+| Limelight 3A (turret, pitched up for the HIVE tags) | HIVE tags (up CELL, TIPs, fixes), the HIVE, tall robots close by | The floor (its lowest ray rises above horizontal) |
+| C270 webcam (front, fixed) | The floor ahead in a 45 x 35 deg [VERIFY intrinsics] cone: balls, lower robot bodies, FLOWER stacks (range per mount, 5.2) | Behind and beside; the last 0.3 m before the mouth at the 25 deg mount |
+| Four wall beams | One range each (front, left, right, rear) | Kind of object |
+| S1 color, S2 beam, S3 laser | Held balls | The field |
+| Pinpoint, IMU | Pose history (gives each frame its capture pose), tilt, contact jerk | Obstacles |
+
+### 5.2 Webcam mount ([DECIDE] P1)
+
+| Pitch down | Floor seen ahead of the front face | Use |
+|---|---|---|
+| As built (steep, local CAD value) | about 0.1 to 0.5 m, narrower than the robot | Mouth camera only: G408 guard, final nose-in |
+| 30 deg | about 0.27 to 1.4 m | Compromise |
+| **25 deg (recommended)** | **about 0.32 to 2.3 m, 0.4 to 2.0 m wide** | Spill rows, GARDEN, partner drops, robots ahead, FLOWER stacks |
+
+Range error grows with the square of range: about 3 cm at 1 m and 11 cm at 2 m per 0.5 deg of pitch error, so the
+usable range for choosing a target is 2 to 2.5 m. Farther balls are low-confidence hints the planner re-looks before
+committing. A movable two-position mount is not allowed by the hard-stop rule, so one angle is picked.
+
+### 5.3 Pipeline
+
+1. **VisionPortal** at 320 x 240 MJPEG, up to 30 fps, live view off in competition builds, exposure, gain, and white
+   balance locked [VERIFY each C270 control]. Streaming is never stopped mid-match (about 1 s to resume); work is
+   switched with `setProcessorEnabled` and a frame-rate cap (10 to 15 fps when not collecting).
+2. **One custom `BallColorProcessor`** (not the SDK blob processor, which allocates per frame): one YCrCb conversion,
+   three `inRange` masks (yellow, red, blue), one morphological open, `connectedComponentsWithStats` into
+   preallocated Mats; no `findContours`, no per-frame Java objects. Region of interest below the projected horizon.
+3. **Per-blob filters**, in order: roundness and fill; size versus range (a blob must be the size a POLLEN or NECTAR
+   would be at the floor point it projects to: rejects tape, trim, signs, and robot parts); in-field check (the floor
+   point lies inside the field minus a wall margin and outside the HIVE footprint: rejects people in yellow vests and
+   red or blue clothing behind the clear walls, seen in the record video); two-frame persistence in the tracker.
+4. **Touching balls** merge into one blob: count estimate from area over single-ball area at that range, and the group
+   shape (lane if elongated along a wall).
+5. **Free-space scan:** per column bin (32 bins), the lowest pixel row that is neither floor (gray tile, learned in
+   INIT from the patch ahead) nor a ball blob; static elements are masked by projecting the known map.
+6. **ROBOT SIGN boxes:** red or blue rectangles of aspect near 2.6 above the floor, up to 4 per frame.
+7. **FLOWER column check:** the loop sends the projected box of the FLOWER of interest in `WebcamOutputs`; the
+   processor counts colored pixels and blobs inside it.
+8. **Hand-off:** the processor thread writes a seqlock double buffer of primitives; the loop copies it at step 3 into
+   `WebcamInputs`. All geometry (pixel to floor, track association) runs on the loop thread from logged inputs, so it
+   replays.
+
+**Budget [est, MEASURE on the hub]:** 8 to 15 ms per frame on one hub core, so 25 to 45 % of one core at 30 fps. The
+loop runs on another core but shares memory bandwidth and GC, so the loop period is measured with the processor on
+and off (FieldLab card FL-VIS-2). Latency about 60 to 90 ms capture to use; every detection uses the pose at its
+capture time, and detections are dropped while the camera yaw rate is over a limit (motion blur).
+
+**Practice display:** boxes through `Kinetic.vision("Front")`, no image stream (R704). Field markers for ball and robot
+tracks and a coarse grid heat map are requests to Kinetic (`kinetic-requests.md`, filed by lane B), never edits to the
+pinned copy.
+
+### 5.4 What perception cannot do, and the legal substitute
+
+| Wanted | Why not | Substitute |
+|---|---|---|
+| See every ball on the field at once | One forward camera; a second UVC camera is legal but doubles hub vision CPU; any extra processor is illegal (R702) | Belief from priors and history; "look" actions; a second webcam only if FieldLab shows headroom ([DECIDE] P2) |
+| Neural ball or robot detection | No legal accelerator; CPU-only on the hub is too slow | Color blobs, signs, free space |
+| Robot-to-robot or scoreboard link | R704 | INIT presets, driver hints in TeleOp |
+| LiDAR, depth, or stereo cameras | R707/R708 | Wall beams, free space |
+| Multizone ToF sensor | Needs a Q&A ruling (firmware upload, R702) and is slow on hub I2C | Not planned |
+
+## 6. Task planner (`auto/plan/`, lane A)
+
+Reuse `AUTO-PLANNER.md` 3 to 12 as written: `WorldSnapshot`, `Task`/`TaskKind`/`TaskMenu`, `TaskScorer`,
+`VolleyModel`, `RatesTable`, `RiskModel`, `HorizonSearch` (depth 3, 6 candidates, 600-node pool, one chance split),
+`PartnerModel`, `TimingModel`, `PlanJob`/`PlanResult`, `PlannerFallback`, `ParkGuard`, `ReplanTriggers`. The planner
+reads `WorldView` only through `WorldSnapshot.copyFrom` at post time.
+
+### 6.1 Extensions for AUTO (from the world-record analysis)
+
+1. **Late TIP credit:** a volley whose last ball is released by 29.4 s (the existing no-new-gate-turn time) scores its
+   TIP value even if the TIP is seen after 30 s (manual 10.5.B).
+2. **P6 donor preset and the PARTNER_DROP source** (4.5).
+3. **WALL_ROW source** for spill balls along our half's walls, with own NECTAR worth 5/3 (the route to a 4th AUTO TIP
+   needs at least 7 equivalents from spills).
+4. **Shoot on the move into PARK:** a SHOOT task variant on a lane leg whose end is the park spot, so the last volley
+   costs no stop.
+5. **Faster GARDEN entry:** the GARDEN pickup is a wall-lane sweep at speed (the record route takes 2.0 s including the
+   back-out), with the 6.3 corner routine as the fallback when the camera or the count says balls are out of line.
+6. **Two FLOWER pulls in AUTO** are allowed when the timing model says they fit; the shovel v2 pull time decides
+   (a pull of 2.5 s or less from pre-dock is what makes the record shape fit; `TimingModel` keeps the v1 placeholder
+   until SHOVEL-SPEC-v2 times land).
+7. **Element awareness:** a source the camera sees missing (GARDEN slot empty, partner row gone) drops its probability
+   at once and triggers a re-plan; a source seen that was not expected (a spill row) joins the menu.
+8. **New shot spots** for the AUTO node table (`AUTO-PLANNER.md` 5.1): the rear CELL from the field side of the rear
+   FLOWER and from its dock pose (the dock pose is already a rear-CELL spot, so no move after the pull), and the
+   audience CELL from the GARDEN side of the red-wall FLOWER or the audience lane (the red-wall FLOWER's dock pose is
+   about 79 deg off the audience CELL's axis, past the 70 deg turret limit [est]).
+
+### 6.2 TeleOp horizon (`Horizon.TELEOP`)
+
+- **Value:** points per second over a rolling 10 to 15 s window (3 tasks at most), plus a terminal value of held
+  balls and the fill belief. The AUTO terminal rule (always parked by 29.0 s) is replaced by the endgame rule (6.4).
+- **Menu additions:** COLLECT_SEEN over the whole field (TeleOp allows the opponent half; opponent NECTAR never),
+  COLLECT_LOADING_ZONE (own NECTAR), COLLECT_WALL_ROW, SCAN (turn to sweep the camera over a region whose ball
+  confidence is low and whose expected value is high: active perception), YIELD (wait at a safe spot while a track
+  clears a lane), and FLOWER_PULL / FLOWER_NECTAR under their existing gates (FLOWER_NECTAR only in the last 60 s,
+  G410, and the lob bench gate).
+- **Shot spot choice** uses the robot tracks: a spot within a track's keep-out, or behind a stationary defender, is
+  dropped (the record alliance kept its 8 s cadence from rear and wall-side spots while a defender sat in front of
+  the audience face).
+- **The target flips every TIP:** the planner plans the hold-through-TIP and move-to-the-other-face pattern
+  explicitly (the up side is part of the node state).
+- **Re-plan triggers:** the AUTO list (`AUTO-PLANNER.md` 9) plus: a new confident ball group, a robot track entering
+  the active leg's corridor, a FLOWER belief change, the driver's intent buttons, and every 2.0 s as insurance.
+- **Budget:** the same node pool and the same 100 ms p95 hub budget per plan; posted predictively at task start.
+
+### 6.3 Active perception (the SCAN task)
+
+The value of a SCAN is the expected gain in reachable points from turning the camera over a region: (prior
+probability of balls there) x (value of collecting them) x (chance the camera sees them) minus the time cost. The
+robot's heading on legs is also a choice: when the planner can choose, legs lead with the camera (mecanum can strafe,
+but strafing blind into traffic is the main contact risk).
+
+### 6.4 Risk-aware endgame (decision DEC-12)
+
+From 0:30 left the TeleOp value function is the risk-aware endgame policy the user chose: TIP first, then bank shots,
+then the FLOWER NECTAR lob when its gates pass, with the park budget always reserved. The policy's FLOWER details stay
+in the local endgame folder; the public code carries only its gates as named checks. `ForcedPark` (decision U2) still
+owns the final drive: the planner drops every option that cannot finish before the forced park's start, and never
+overrides it.
+
+### 6.5 Interfaces lane A implements
+
+- `auto/plan/TaskPlanner`: `post(WorldSnapshot, Horizon)`, `poll(PlanResult)`; the worker job lives behind it.
+- `auto/plan/LegTimes` (lane C implements it from `nav`): leg time between two poses, lift up or down.
+- `auto/exec/TaskExecution`: start a `Task`, tick it each loop into `Requests` and a drive goal, report its status.
+  Lane C's autonomous TeleOp drives tasks only through this interface.
+
+## 7. On-the-fly paths (`nav/`, lane C)
+
+Unchanged from `AUTO-PLANNER.md` 10 in principle: **Kinetic plans, Queen Bee picks, Pedro follows.** This design moves
+the live path code into `nav/` (used by AUTO and TeleOp alike) and adds dynamic obstacles.
+
+| Class | Job |
+|---|---|
+| `nav/PathPlanner` (contract) | `plan(PathRequest, PathResult)`: a path from a pose to a goal around static keep-outs and the request's obstacle circles |
+| `nav/PathService` | The worker job (priority PATH): Kinetic `KineticPathfinder.find` on a copied `KineticProject` with one `KineticKeepOut.circle` per obstacle; INIT on the main thread, the worker while RUNNING; a failed or late call falls back to the cached leg |
+| `nav/LegLibrary`, `nav/LegGraph`, `nav/BlockMap`, `nav/JoinCheck` | `AUTO-PLANNER.md` 10.1 and 10.2: desktop-built legs between key nodes (`legs.bin`), time-dependent Dijkstra, live blocks, straight-join check; `LegGraph` also implements `auto/plan/LegTimes` |
+| `nav/KineticToPedro` | Kinetic cubic segments to Pedro-free control points (0.25 in shape check, footprint sweep against keep-outs); `drive/PedroBridge` (the only Pedro owner) builds the chain from them |
+| `nav/StaticKeepOuts` | The HIVE frame base (49.46 x 38.95 in, manual 9.6) inflated by half the robot plus a margin, FLOWER bases, the walls, and the AUTO center-line margin (G402); one table used by paths, avoidance, ray casts, and the camera's static mask |
+
+- **Live re-path triggers:** a track's keep-out crosses the active path within the next 1.5 s of travel, a block, a
+  bump, or a goal change. Re-plans start from the pose one planner deadline ahead with the velocity-seeded first
+  handle (`AUTO-PLANNER.md` 9). No new path inside `NO_REPLAN_IN` of the goal except for a block or a contact.
+- **Every finishing move gets keep-outs too:** `DriveToPose` assists today drive straight, which is why the sim flags
+  G417 (a HIVE leg) on TeleOp score-spot drives. All assist drives move to a `JoinCheck`ed join or a `LegGraph` leg.
+
+## 8. Local avoidance (`nav/avoid/`, lane C)
+
+The path planner handles obstacles seconds ahead; `nav/avoid/LocalAvoider` handles the next half second, every loop,
+after the drive step computes its command (pure, zero allocation, about 0.05 ms).
+
+| Rule | Behavior | Default [TUNE] |
+|---|---|---|
+| HIVE frame | Never enter the inflated frame base. A command whose next 0.3 s would cross it is projected onto the boundary (slide along it) | inflation = half-diagonal + 2 in |
+| Speed near tracks | Scale speed by distance to the nearest track's edge along the travel direction: full at 0.9 m, linear to 0 at 0.15 m; tracks behind count only through their beams | 0.9 m, 0.15 m |
+| Time to contact | Stop if the time to contact with a track (relative velocity) is under 0.4 s | 0.4 s |
+| Yield (partner) | Right of way: the robot already in a shared lane keeps it; at a tie, the robot heading toward its own LOADING ZONE yields; ours yields by default in TeleOp when the partner track's intent is unknown | yield wait 1.5 s, then re-path |
+| Yield (opponent) | Never wait more than 1.0 s for an opponent; re-path around it | 1.0 s |
+| Push limit | Contact (block detector or IMU jerk) while commanding into a track: at most 1.0 s of push (the forced park's `PARK_PUSH_MAX_S` rule), then back off 4 in and re-path | 1.0 s |
+| Pin (G421) | Never hold an opponent against a wall or element: if contact lasts 1.5 s with the robot still, back off at once (far inside the 3 s limit) | 1.5 s |
+| Tip and entangle (G420) | No wedge moves: avoidance never drives into a robot at an angle under 30 deg to its face while it is turning | n/a |
+| Stationary defender | A track still for 3 s becomes a hard keep-out for paths and removes its shot spots and sources from the menu | 3 s |
+| Lost pose trust | Speed capped at 0.3 of full and no new path until trust returns (`ARCHITECTURE.md` 8) | 0.3 |
+
+**Contact rules in AUTO:** never cross the center-line margin (G402); a robot on our half in AUTO can only be the
+partner, so the partner preset's lanes are time-windowed costs, and an unexpected track is treated as the partner.
+
+## 9. Driver override and safety (`autonomy/`, lane C)
+
+- **The mode:** `AUTONOMOUS` is a new `TeleOpMode` (append-only enum), picked in INIT like the other modes. Gamepad 1
+  keeps its rule stops; the robot drives, collects, shoots, pulls, and parks on its own. ([DECIDE] AU-1: this is the
+  recommended form; the alternatives are a hold-to-run deadman or a gamepad 2 toggle, both weaker for the driver.)
+- **Take over:** a hard stick push (`QbTuning.TeleOp.HARD_PUSH` for `HARD_PUSH_S`, the existing rule) hands the drive
+  to the driver at once; the autonomy keeps the mechanisms safe (no new shot starts while the driver drives) and
+  resumes after `Autonomy.RESUME_IDLE_S` of no stick input. RT held still fires through the fire gate; any assist hold
+  wins over the autonomy while held. This keeps holds-not-toggles: the only toggle is the INIT mode pick, already an
+  approved exception.
+- **Driver intent buttons** on gamepad 2 (P4, legal in TeleOp): taps for "partner going to the rear FLOWER", "partner
+  shooting the audience face", "defender on us", "FLOWER taken". They are logged inputs that set world model hints
+  (claims and keep-outs with a time window). ([DECIDE] AU-2.)
+- **Authority order (top wins):** rule stops and interlocks (G407 count, G408 visor, G409 mid-tip, clearance), the
+  forced park (U2), the driver's hard push, assist holds, the autonomy.
+- **Safe states:** pose trust LOST gives HOLD (no drive, mechanisms safe) with an alert; a worker failure or two late
+  plans in a row gives the rule-based fallback (`PlannerFallback`); a perception fault drops perception-only tasks
+  (COLLECT_SEEN, SCAN) and keeps belief-driven ones; `Autonomy.ENABLED` false (whileRunning = false) removes the mode
+  from the INIT picker.
+- **Never in AUTO:** gamepad input is ignored in AUTO (G401); intent buttons work only in TeleOp.
+
+## 10. Loop-time budget
+
+Main thread, hub p95 [est], added to `ARCHITECTURE.md` 5.7 (total compute target 4 ms p95):
+
+| Section | Work | Budget | Test |
+|---|---|---|---|
+| Step 3 | Copy the webcam buffer (fixed arrays) | 0.02 ms | `ZeroAllocTest` (extended) |
+| Step 6 `WorldStep` | 16 detections x 48 tracks association; 3 robot tracks; one grid row decay; HIVE and FLOWER events; priors on events only | 0.15 ms, 0 bytes | `WorldZeroAllocTest`, `WorldCpuBudgetTest` (lane B) |
+| Step 7 executor | `TaskExecutor.tick`, `ParkGuard`, `ReplanTriggers` (unchanged from `AUTO-PLANNER.md` 20) | 0.2 ms, 0 bytes | `CommandTickAllocTest` (lane A) |
+| Step 7 autonomy | Mode logic, override, intent hints | 0.03 ms, 0 bytes | `AutonomyZeroAllocTest` (lane C) |
+| Step 10 avoidance | `LocalAvoider.filter` over 3 tracks and the static keep-outs | 0.05 ms, 0 bytes | `AvoidZeroAllocTest` (lane C) |
+| Step 12 post | `WorldSnapshot` copy (about 2 KB with the TeleOp fields) or a `PathRequest` | 0.05 ms, 0 bytes | `PlannerAllocTest` (lane A) |
+| **Added** | | **about 0.45 ms** | |
+
+Off the loop thread: one plan, 600 nodes, 0 bytes, 100 ms p95 hub, late over 150 ms; one live path, one call per
+request, 30 ms p95 hub [est] inside the pathfinder's ratcheted allocation allowance; the vision processor 8 to 15 ms
+per frame on its own thread. Laptop limits are hub limits divided by `HubFactor` F (8 until FieldLab measures it).
+
+## 11. Simulator (`sim/`, lanes D, B, A)
+
+### 11.1 Physics (lane D, `sim/world/`)
+
+- **Contact:** a hand-written 2D solver (decision AU-3: no new library, so `--offline` builds and the public repo stay
+  simple): oriented box versus oriented box (robots), box versus segment (walls, HIVE legs and foot bars, FLOWER
+  bases), circle versus box (balls versus robots and elements), circle versus circle (ball-ball). Sequential impulses
+  with friction and restitution, fixed 2 ms steps, seeded `SplittableRandom`, no wall clock, `SimStateHashTest` holds.
+- **Balls roll:** rolling resistance and wall restitution (the existing `BallWorld` slide becomes the default of a
+  physical mode; `ModeCompare` keeps RULE mode as the reference).
+- **Robots:** our chassis gets contact forces into `DrivePlant` (a push slows and turns it; wheels slip beyond
+  mu N); partner and opponents are `SimAgent`s with the same box and a simple drive model.
+- **Agents and policies:** `AgentPolicy` implementations: STATIONARY (today's box), DONOR (P6: staged pre-loads, hold,
+  then park), SCRIPTED (waypoints with times, for the record route's partner), CYCLER (collect nearest own-color
+  balls, shoot from a spot, park late; for TeleOp traffic), DEFENDER (drive to a face of our HIVE and sit, or shadow
+  our robot within G421 limits). Each agent is drawn in the 3D view and blocks wall beams and the camera (it registers
+  with `FieldBlockers`).
+- **HIVE hinge physics** (gravity, ball torques, dampers, stops) is MV-P in `SIM-3D-DESIGN`; lane D builds it only
+  after the contact solver passes its tests.
+
+### 11.2 Sensors (lane B, `sim/perception/`)
+
+`GeometricWebcam implements SimWebcamModel`: projects true balls, agents' sign faces and lower bodies, and FLOWER
+contents through the same pinhole model as `perception/CameraModel`, with pixel noise, pitch noise, a size-dependent
+miss rate, occlusion by agents (ray test), merging of touching balls, false positives at a set rate, latency, and a
+frame rate; fills `WebcamInputs` exactly as the hardware would. Rendering real frames for threshold tuning is a later
+desktop-only tool, never in CI.
+
+### 11.3 Referees
+
+The TeleOp referee stays in `sim/ball/Referee` (lane D owns it). Lane A adds `sim/auto/AutoReferee`: LEAVE, AUTO
+PARK, AUTO TIPs including TIPs that complete in the transition, AUTO fouls (G402, G403, G407, G409).
+
+## 12. Benchmarks
+
+### 12.1 The world-record AUTO route as a scripted benchmark (lane A, `sim/auto/`)
+
+The route (red, all on red's half; times are AUTO seconds read from the match video, +/- 0.5 s):
+
+| # | Leg | Record time |
+|---|---|---|
+| 1 | Shoot 4 pre-loads at the audience CELL from the start against the audience wall, beside the GARDEN (TIP 1 at 3.9 s) | 0.4 to 3.9 |
+| 2 | Sweep the GARDEN along the audience wall | 3.9 to 6.0 |
+| 3 | Drive up the alliance-wall side to the rear wall | 6.0 to 7.7 |
+| 4 | Shoot 4 at the rear CELL from the LOADING ZONE side of the rear FLOWER | 7.7 to 9.9 |
+| 5 | Pull the rear FLOWER (the intake noses in; no separate tool) | 10.1 to 13.6 |
+| 6 | Shoot 4 from the same spot (TIP 2 at 17.4 s) | 14.1 to 16.1 |
+| 7 to 8 | Drive to the alliance-wall FLOWER and pull it | 16.6 to 20.2 |
+| 9 | Shoot 4 at the audience CELL from the GARDEN side of that FLOWER | 20.7 to 23.2 |
+| 10 | Sweep the partner's 4 staged pre-loads | 23.7 to 25.1 |
+| 11 | Shoot them at the audience CELL | 25.7 to 28.2 |
+| 12 | Park in the LOADING ZONE | 28.6 to 29.6 |
+| - | TIP 3 completes in the transition and counts as AUTO | 30.9 to 32.2 |
+
+76 points = LEAVE 2 x 3 + AUTO PARK 2 x 5 + 3 TIPs x 20. 20 POLLEN feed 3 TIPs, which is every POLLEN AUTO can reach on
+one half without spills, so 76 is the ceiling of a spill-free AUTO; a 4th TIP (96) needs spill balls and two scoring
+robots.
+
+**Benchmark harness:**
+
+1. `RecordRouteBenchmark` runs a **scripted Queen Bee version** of the route as a Mode 2 route (`auto/routes`, a
+   generic name, no team named) with the partner as a P6 DONOR agent: start at GL (side on the audience wall), rear
+   CELL from FRpre then FRdock, audience CELL from A2 or the audience lane.
+2. The same harness runs **Mode 1** (the planner) with preset P6 on the same start and seeds.
+3. Both are scored by `AutoReferee` over 50 seeds at shot hit rates 0.85, 0.95, and 0.98 (the sim's shot truth set to
+   that rate), and with oracle shots.
+4. The report prints a leg-by-leg timeline next to the record times, the park time, P(3 TIPs), and mean AUTO points.
+
+**Pass lines (hard, `AutoSimRegressionTest` and the nightly table):** Mode 1 mean AUTO points at least the scripted
+route's on every hit rate, minus 1 point of seed noise; Mode 1 parks by 30.0 s in every seed; with oracle shots and a
+shovel pull time of 2.5 s or less, both reach 3 TIPs. The expected numbers from the hit-or-miss enumeration are 57,
+65, and 70 points at hit rates 0.85, 0.95, and 0.98 for the record shape, and 59, 67, and 72 when the last volley is
+swapped for own NECTAR from the first spill [est]. Hit rate is the lever: each 0.05 is worth about 5 AUTO points.
+
+**Timing reality [est, `TimingModel` today]:** the scripted version parks at about 29.5 s, 1 to 2 s past the park
+guard. It fits with a shovel pull of 2.5 s or less, a GARDEN wall sweep instead of the slow corner creep, and the last
+volley shot on the move into PARK. The benchmark prints which of these it used.
+
+### 12.2 TeleOp benchmarks (lane C, `sim/autonomy/`)
+
+- Solo autonomous TeleOp, no opponents: TIPs per minute and points; the record alliance's cadence was one TIP every
+  8.0 s for two robots.
+- With a CYCLER partner and two CYCLER opponents: no G417 flag, no pin over 1.5 s, contact time per minute under a band.
+- With a DEFENDER parked at the audience face from 1:20: the cadence drops by at most 25 % (the record alliance kept
+  its cadence from other spots).
+- Endgame: parked at 0:00 in at least 99 % of 200 seeds; the forced park never overridden.
+
+## 13. FieldLab and hardware tuning list (HW-TUNE)
+
+FL-VIS-1 C270 intrinsics at 320 x 240 (checkerboard or the SDK calibration); FL-VIS-2 hub CPU and loop period with the
+processor on and off at 10, 15, and 30 fps; FL-VIS-3 exposure, gain, and white-balance lock; FL-VIS-4 detection range
+for POLLEN and NECTAR on gray tiles under event-like light; FL-VIS-5 false positives with bright clothing behind the
+walls; FL-VIS-6 capture-to-use latency (turn in place with a ball in view); FL-VIS-7 pitch residual under
+acceleration; FL-VIS-8 Driver Station link quality with the webcam on USB 2.0 versus a powered hub on USB 3.0
+([DECIDE] P3); FL-VIS-9 FLOWER column check at 0.5, 1, and 2 m with 4, 2, and 0 POLLEN; FL-VIS-10 wall beam against a
+robot versus a ball at 0.5 to 1.5 m; FL-VIS-11 the Limelight peek at a loaded up CELL (experiment). Plus the planner's
+rates and times (`data/measured.json`), the avoidance gains, and the block detector thresholds.
+
+## 14. 3D view
+
+- **Now: AdvantageScope** with the built-in 2026-2027 field and the G47 log names (`SIM-VIEW.md`). New entries
+  (written by the sim recorder and the hub writer, lane D): `AScope/Field/Partner` and `AScope/Field/Opponents`
+  (Pose3d), `AScope/Field/Tracks/Robots` (Pose3d[] of the belief tracks), `AScope/Field/Tracks/Balls/<kind>`
+  (Translation3d[] of the belief ball map, so belief and truth can be compared), `AScope/Field/Path/Active`
+  (Translation3d[]), and `AScope/Robot/Components` (Pose3d[] in the order of the robot model's components: turret,
+  hood, lift, shovel, intake).
+- **Robot model:** AdvantageScope's custom robot format is a folder with a config file and one glTF per moving
+  component. A **local** tool outside the repo converts the robot STEP to that folder (one glTF per component,
+  component origins from the CAD), runs under the CAD memory guard, and is first proven on one small module. The model
+  and its config stay local until `data/decisions.json` shows `cad_approved` and `design_frozen` (decision R1);
+  `check_public.py` and `CommittedLogsStayManualTest` guard it. The repo carries only a template config with no CAD
+  numbers.
+- **Later: Kinetic 3D** (G47 playback, live sim through `KineticSimHost`) when Kinetic ships it; the same names are
+  kept, so nothing changes on the Queen Bee side. Live streaming stays desktop-only (R704), checked by an `arch/`
+  source scan.
+
+## 15. Decisions for the user
+
+| # | Question | Recommendation |
+|---|---|---|
+| P1 | Webcam pitch (a CAD change) | 25 deg down; 30 deg if some mouth view is wanted |
+| P2 | Second webcam | Not now; only if FieldLab shows hub headroom |
+| P3 | Webcam USB port | FieldLab test first (USB 2.0 shares the Wi-Fi radio) |
+| AU-1 | How the driver keeps control of the autonomous TeleOp | INIT-picked mode, hard stick push takes over, resume after idle (section 9) |
+| AU-2 | Driver intent buttons on gamepad 2 | Yes, four taps (section 9) |
+| AU-3 | Rigid-body library for the sim, or hand-written | Hand-written 2D solver |
+| AU-4 | Could the full-width intake pull a FLOWER stack without the shovel (the record robot does) | A bench question for the shovel v2 work; the planner supports both through `TimingModel` |
+| AU-5 | One FieldLab test of a Limelight "peek" at the up CELL fill | Yes, as an experiment only |
+
+## 16. Changes to other design files
+
+- `ARCHITECTURE.md` 4: new packages `world/` (pure), `perception/` (pure), `nav/` (live paths; uses Kinetic's
+  pathfinder), `nav/avoid/` (pure), `autonomy/`; `ComputeWorker` gains the PATH priority; `RobotHooks` gains the
+  step 6 `world` hook. `auto/paths/` stays reserved; its classes live in `nav/` because TeleOp uses them too.
+- `AUTO-PLANNER.md` 3.2: `SourceModel` and `FlowerModel` become `world/` classes (`WorldModel`, `FlowerBelief`);
+  `HiveBelief` lives in `world/` and reads `game/HiveModel`'s tilt state and TIP events; `PartnerModel` stays in
+  `auto/plan` and reads `world/PartnerPreset` (P6 added). Section 4.4 gains P6; section 7 gains the late TIP credit.
+- `io/WebcamInputs` and `WebcamOutputs` gain the fields of 5.3 (count estimates, signs, free space, FLOWER column;
+  the processor mode and the FLOWER box); the replay golden was regenerated for the new record layout.
+
+## 17. Lanes and file ownership
+
+Four lanes work in parallel on local branches cut from `autonomy/base`. Each lane owns its files alone; a lane that
+needs a change in a file it does not own writes the request in its report, and the integrator makes it.
+
+| Lane | Owns (main) | Owns (test) |
+|---|---|---|
+| A planner and AUTO | `auto/plan/**`, `auto/exec/**`, `auto/routes/**`, `opmodes/QbAuto.java`, `game/FieldPoints.java` (new nodes only) | `auto/**`, `sim/auto/**` |
+| B perception and world | `perception/**`, `world/**` (except the contract files below), `io/hardware/WebcamIOHardware.java`, new `io/hardware/BallColorProcessor.java` | `perception/**`, `world/**`, `sim/perception/**` (except the contract) |
+| C autonomy and paths | `nav/**`, `autonomy/**`, `teleop/**`, `drive/**`, `config/Bindings.java` | `nav/**`, `autonomy/**`, `teleop/**`, `drive/**`, `sim/autonomy/**` |
+| D sim physics and 3D view | `logging/AScopeContract.java`, `logging/AScopeFrame.java`, `logging/AScopeView.java` (the new view entries of section 14), plus the view-entry block of `logging/LogSchema.java` only | `sim/world/**` (except the contract), `sim/ball/**`, `sim/view/**`, `sim/DrivePlant.java`, `sim/FieldBlockers.java`; outside the repo, the local glTF tool |
+
+**Contract files (created by this skeleton; only the integrator changes them):** `world/WorldView.java`,
+`world/WorldStep.java`, `world/BallKind.java`, `world/TrackKind.java`, `world/FlowerState.java`,
+`world/PartnerPreset.java`, `world/WorldTable.java`, `nav/DriveGoal.java`, `auto/plan/TaskPlanner.java`, `auto/plan/Horizon.java`, `auto/plan/TaskKind.java`,
+`auto/plan/Task.java`, `auto/plan/PlanResult.java`, `auto/plan/LegTimes.java`, `auto/exec/TaskExecution.java`,
+`nav/PathPlanner.java`, `nav/PathRequest.java`, `nav/PathResult.java`, `nav/avoid/LocalAvoider.java`,
+`nav/avoid/AvoidResult.java`, test `sim/world/SimArena.java`, `sim/world/SimAgent.java`,
+`sim/world/AgentPolicy.java`, `sim/perception/SimWebcamModel.java`.
+
+**Lane wiring files (each lane's own, the only way it reaches the hooks):** `world/WorldWiring.java` (B),
+`auto/exec/AutoWiring.java` (A), `autonomy/AutonomyWiring.java` (C). `RobotFactory.teleopHooks` and
+`RobotFactory.autoHooks` call them; the lanes never edit `RobotFactory`.
+
+**Shared files (integrator only):** `Robot.java`, `RobotHooks.java`, `RobotFactory.java`, `RobotState.java`,
+`config/Topics.java`, `config/QbTuning.java` (each lane edits only inside its own marked group; see below),
+`config/TuningShadow.java`, `core/**`, `io/*.java` (Inputs and Outputs layouts), `logging/LogSchema.java`,
+`io/replay/**`, test `sim/SimWorld.java`, `sim/SimParts.java`, `sim/WebcamIOSim.java`, `sim/MatchRunner.java`,
+`arch/**`, `budget/BudgetHarness.java`, `budget/HubFactor.java`, the replay goldens, `docs/design/*.md` other than a
+lane's own report, `docs/design/kinetic-requests.md` (lanes send requests in their reports).
+
+**QbTuning groups:** `Planner` (lane A), `Perception` and `World` (lane B), `Autonomy`, `Avoid`, and `Nav` (lane C).
+A lane adds fields only inside its own groups (they sit apart in the file, so merges stay clean); a lane never adds a
+new group.
+
+**Topics:** the skeleton adds one block per lane (`Auto/Plan/*`, `World/*`, `Vision/Webcam/*`, `Autonomy/*`,
+`Avoid/*`, `Nav/*`). A lane needing a new name asks the integrator.

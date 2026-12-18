@@ -236,7 +236,14 @@ QueenBee/TeamCode/
                                 PlanJob, PlannerFallback
     auto/routes/       pure     Step, StepKind, Route, RouteLibrary, RouteFlip, RouteValidator, RouteAnalysis
     auto/exec/                  TaskExecutor, QbCommands, AutoSelector, Handoff
-    auto/paths/                 LegLibrary, PathService, KineticToPedro, RoutePublisher
+    auto/paths/                 (reserved; the live-path classes live in nav/, AUTONOMY.md 7)
+    world/             pure     WorldView, WorldTable, WorldStep, WorldModel, BallKind, TrackKind, FlowerState,
+                                PartnerPreset, HiveBelief, FlowerBelief (AUTONOMY.md 4)
+    perception/        pure     CameraModel, BallTracker, FreeSpace, SignTracker (AUTONOMY.md 5)
+    nav/                        DriveGoal, PathRequest, PathResult, PathPlanner, PathService, LegLibrary, LegGraph,
+                                BlockMap, JoinCheck, KineticToPedro, RoutePublisher (AUTONOMY.md 7)
+    nav/avoid/         pure     LocalAvoider, AvoidResult (AUTONOMY.md 8)
+    autonomy/                   AutonomyWiring, AutonomousTeleOp, DriverOverride (AUTONOMY.md 9)
     teleop/            pure     TeleOpMode, DriverIntent, ModePicker, Assists, ForcedPark
     telemetry/                  Publisher, DsScreen, ShotView, FieldDraw, Signals
     kinetic/                    KineticSetup; gaps/ (one thin adapter per open gap); beta/ (BetaGuard, BetaLog)

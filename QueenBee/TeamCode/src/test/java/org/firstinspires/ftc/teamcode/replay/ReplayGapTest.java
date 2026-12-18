@@ -43,8 +43,9 @@ public class ReplayGapTest {
     public void replayStopsAtTheFirstMissingLoopIndex() throws Exception {
         // A ring that holds the header plus the first key frame, and about 6 busy loops (6,500 B since the M1 header
         // gained /Loop/SlowWrite and /Loop/Overrun; at 6,000 the first frame no longer fit beside the header; 7,200 B
-        // since the header gained the viewer entries, docs/SIM-VIEW.md 6).
-        LogFixtures.MemoryLog m = new LogFixtures.MemoryLog(LogMetadata.World.ROBOT, 7_200);
+        // since the header gained the viewer entries, docs/SIM-VIEW.md 6; 8,000 B since the webcam records gained the
+        // AUTONOMY.md 5.3 fields).
+        LogFixtures.MemoryLog m = new LogFixtures.MemoryLog(LogMetadata.World.ROBOT, 8_000);
         byte[] file = logWithDrop(m);
         assertTrue("loops were dropped", m.log.framesDropped() > 0);
         ReplayLog log = ReplayLog.parse(file, m.schema);

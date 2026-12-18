@@ -241,6 +241,17 @@ public final class SimWorld {
     final SimNoise pinpointReads;
     /** The ball world (null: balls off, the M1 to M4 form). */
     final BallWorld balls;
+    /**
+     * AUTONOMY.md 11: the contact and agent layer (lane D), stepped after the ball world; {@code SimArena.NONE} (the
+     * default) changes nothing. Its seed comes from a stream split after every older one ({@link #arenaSeed}).
+     */
+    public org.firstinspires.ftc.teamcode.sim.world.SimArena arena =
+            org.firstinspires.ftc.teamcode.sim.world.SimArena.NONE;
+    /** AUTONOMY.md 11: the webcam model (lane B); {@code SimWebcamModel.NONE} (the default) reports no frames. */
+    public org.firstinspires.ftc.teamcode.sim.perception.SimWebcamModel webcamModel =
+            org.firstinspires.ftc.teamcode.sim.perception.SimWebcamModel.NONE;
+    /** The seed for the arena and the webcam model (split after the M5 ball stream, so older runs draw the same). */
+    public final long arenaSeed;
 
     // Truth history ring (sim time ns and the HISTORY_FIELDS values).
     private final long[] histNs = new long[HISTORY];
@@ -312,6 +323,8 @@ public final class SimWorld {
         long ballSeed = root.split().nextLong();
         balls = options.balls ? new BallWorld(ballSeed, new BallRobot(), hives, options.alliance, options.ballTruth,
                 spread) : null;
+        // AUTONOMY stream, split after every M1 to M5 one.
+        arenaSeed = root.split().nextLong();
         if (options.pinpointScaleError != 0.0) {
             pinpointScaleErrorApply(options.pinpointScaleError);
         }
@@ -499,6 +512,7 @@ public final class SimWorld {
             if (balls != null) {
                 balls.step(h, next);
             }
+            arena.step(this, h, next);
             tNs = next;
             steps++;
             record();

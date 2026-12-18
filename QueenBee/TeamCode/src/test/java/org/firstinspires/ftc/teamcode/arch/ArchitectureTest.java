@@ -35,12 +35,16 @@ public class ArchitectureTest {
             "", "config", "config/generated", "core", "math", "io", "io/hardware", "io/replay", "subsystems",
             "localization", "shot", "game", "superstructure", "drive", "auto/plan", "auto/routes", "auto/exec",
             "auto/paths", "teleop", "telemetry", "kinetic", "kinetic/gaps", "kinetic/beta", "logging", "check",
-            "opmodes", "opmodes/tuning", "opmodes/beta"));
+            "opmodes", "opmodes/tuning", "opmodes/beta",
+            // AUTONOMY.md 17
+            "world", "perception", "nav", "nav/avoid", "autonomy"));
 
     /** Pure packages (ARCHITECTURE.md 4 marks {@code pure}). */
     static final Set<String> PURE = new LinkedHashSet<>(Arrays.asList(
             "config", "config/generated", "core", "math", "io", "io/replay", "localization", "shot", "game",
-            "superstructure", "auto/plan", "auto/routes", "teleop", "logging", "check"));
+            "superstructure", "auto/plan", "auto/routes", "teleop", "logging", "check",
+            // AUTONOMY.md 17
+            "world", "perception", "nav/avoid"));
 
     /** Pure-with-one-seam packages (ARCHITECTURE.md 4 marks {@code pure*}). */
     static final Set<String> PURE_STAR = new LinkedHashSet<>(Arrays.asList("subsystems", "drive"));

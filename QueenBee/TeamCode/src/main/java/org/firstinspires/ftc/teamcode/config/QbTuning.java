@@ -1146,6 +1146,58 @@ public final class QbTuning {
         public static double TIP_SETTLE_SEC = 2.1; // TUNE
     }
 
+    // ---- AUTONOMY lane B (perception and world model) owns the Perception and World groups (AUTONOMY.md 17) ----
+
+    /** The webcam color pipeline (AUTONOMY.md 5.3). Read through the tuning view; the processor gets them at INIT. */
+    public static final class Perception {
+        private Perception() {
+        }
+
+        /** Run the webcam ball pipeline at all. */
+        @KineticTunable(label = "Webcam pipeline", description = "true = run the webcam ball pipeline; false = off (belief only).", whileRunning = false)
+        public static boolean ENABLED = true; // TUNE
+        /** Frame-rate cap while collecting or scanning. */
+        @KineticTunable(label = "Webcam fps collecting", min = 5, max = 30, step = 1, description = "Frame-rate cap while collecting. Higher = fresher detections, more hub CPU.")
+        public static int FPS_COLLECT = 30; // TUNE
+        /** Frame-rate cap otherwise. */
+        @KineticTunable(label = "Webcam fps idle", min = 1, max = 30, step = 1, description = "Frame-rate cap when not collecting. Higher = more hub CPU.")
+        public static int FPS_IDLE = 12; // TUNE
+        /** Detections are dropped while the robot turns faster than this (motion blur). */
+        @KineticTunable(label = "Max turn for vision", units = "deg/s", min = 30, max = 360, step = 10, description = "Detections dropped above this turn rate. Higher = keeps blurrier frames.")
+        public static double MAX_TURN_DEG_PER_S = 120.0; // TUNE
+        /** Farthest ground range a detection may choose a target from. */
+        @KineticTunable(label = "Max target range", units = "m", min = 0.5, max = 3.5, step = 0.1, description = "Farthest range a seen ball may be targeted from. Higher = longer reach, more range error.")
+        public static double MAX_TARGET_RANGE_M = 2.3; // TUNE
+    }
+
+    /** The world model (AUTONOMY.md 4): ball map, robot tracks, grid, and beliefs. */
+    public static final class World {
+        private World() {
+        }
+
+        /** Ball association gate (plus 2 sigma). */
+        @KineticTunable(label = "Ball gate", units = "m", min = 0.02, max = 0.4, step = 0.01, description = "Detection-to-track gate. Higher = merges more.")
+        public static double BALL_GATE_M = 0.10; // TUNE
+        /** Half-life of a ball track that is in view but not detected. */
+        @KineticTunable(label = "Ball unseen-in-view half-life", units = "s", min = 0.05, max = 3, step = 0.05, description = "Confidence half-life when in view and not seen. Higher = forgets slower.")
+        public static double BALL_IN_VIEW_HALF_LIFE_S = 0.3; // TUNE
+        /** Half-life of a ball track out of view (TeleOp). */
+        @KineticTunable(label = "Ball out-of-view half-life", units = "s", min = 1, max = 60, step = 1, description = "Confidence half-life out of view in TeleOp. Higher = remembers longer.")
+        public static double BALL_OUT_OF_VIEW_HALF_LIFE_S = 8.0; // TUNE
+        /** Position sigma growth of an unseen ball track. */
+        @KineticTunable(label = "Ball sigma growth", units = "m/s", min = 0, max = 0.5, step = 0.01, description = "Position uncertainty growth when unseen. Higher = less trust in old tracks.")
+        public static double BALL_SIGMA_GROWTH_MPS = 0.05; // TUNE
+        /** Occupancy grid half-life. */
+        @KineticTunable(label = "Grid half-life", units = "s", min = 0.2, max = 10, step = 0.1, description = "Occupancy grid decay half-life. Higher = remembers robots longer.")
+        public static double GRID_HALF_LIFE_S = 2.0; // TUNE
+        /** A robot track still this long is a stationary keep-out (a parked defender). */
+        @KineticTunable(label = "Stationary robot", units = "s", min = 0.5, max = 10, step = 0.5, description = "A robot still this long becomes a hard keep-out. Higher = waits longer.")
+        public static double STATIONARY_S = 3.0; // TUNE
+        /** The INIT partner preset (0 = P0 unknown ... 6 = P6 donor; world/PartnerPreset). */
+        @KineticTunable(label = "Partner preset", min = 0, max = 6, step = 1, description = "Partner preset P0 to P6 (0 = unknown, the safe default).", whileRunning = false)
+        public static int PARTNER_PRESET = 0; // TUNE
+    }
+
     /** Contact re-anchors (decision 15): a stall against a wall at a known station sets the pose axes that contact fixes. */
     public static final class Anchor {
         private Anchor() {
@@ -1190,6 +1242,37 @@ public final class QbTuning {
 
         public static final double AUTO_SEC = 30.0; // FINAL
         public static final double TELEOP_SEC = 120.0; // FINAL
+    }
+
+    // ---- AUTONOMY lane A (planner and AUTO) owns the Planner group (AUTONOMY.md 17; AUTO-PLANNER.md 19) ----
+
+    /** The Mode 1 planner (AUTO-PLANNER.md 8 and 19; AUTONOMY.md 6). The worker reads these only inside a PlannerConfig. */
+    public static final class Planner {
+        private Planner() {
+        }
+
+        @KineticTunable(label = "Plan depth", min = 1, max = 4, step = 1, description = "Tasks per planned sequence. Higher = looks further, costs more.", whileRunning = false)
+        public static int MAX_DEPTH = 3; // TUNE
+        @KineticTunable(label = "Plan candidates", min = 2, max = 8, step = 1, description = "Tasks per search node (8 only after the hub check).", whileRunning = false)
+        public static int MAX_CANDIDATES = 6; // TUNE
+        @KineticTunable(label = "Chance splits", min = 0, max = 2, step = 1, description = "Tip-branch splits per sequence (2 only after the hub check).", whileRunning = false)
+        public static int MAX_CHANCE_SPLITS = 1; // TUNE
+        /** Node pool size (a fixed cap; 2,500 only with the wider search, AUTO-PLANNER.md 8.3). */
+        public static final int MAX_NODES = 600; // FINAL
+        @KineticTunable(label = "Free second value", units = "pts/s", min = 0, max = 5, step = 0.1, description = "Value of a free AUTO second. Higher = prefers fast plans.")
+        public static double RHO_PTS_PER_S = 1.0; // TUNE
+        @KineticTunable(label = "Commit bonus", units = "pts", min = 0, max = 5, step = 0.1, description = "Bonus for the predicted next task (anti flip-flop). Higher = sticks to its plan.")
+        public static double COMMIT_BONUS_PTS = 0.5; // TUNE
+        @KineticTunable(label = "Plan timeout", units = "ms", min = 50, max = 500, step = 10, description = "Wait for a plan before the rule fallback. Higher = waits longer.")
+        public static double PLAN_TIMEOUT_MS = 150.0; // TUNE
+        @KineticTunable(label = "Replan interval", units = "s", min = 0.05, max = 2, step = 0.05, description = "Minimum time between triggered re-plans. Higher = fewer re-plans.")
+        public static double REPLAN_MIN_INTERVAL_S = 0.25; // TUNE
+        /** A volley whose last ball leaves by this AUTO time earns its TIP even if the TIP lands in the transition (manual 10.5.B). */
+        @KineticTunable(label = "Late TIP release", units = "s", min = 28, max = 30, step = 0.1, description = "Last release time that still credits an AUTO TIP. Higher = later volleys count.", whileRunning = false)
+        public static double LATE_TIP_RELEASE_S = 29.4; // VERIFY
+        /** The TeleOp rolling horizon (AUTONOMY.md 6.2). */
+        @KineticTunable(label = "TeleOp horizon", units = "s", min = 4, max = 30, step = 1, description = "TeleOp look-ahead window. Higher = longer plans.")
+        public static double TELEOP_HORIZON_S = 12.0; // TUNE
     }
 
     /**
@@ -2178,6 +2261,62 @@ public final class QbTuning {
         /** Intake seek (priority B): an INIT setting, off until the drivers try it. */
         @KineticTunable(label = "Intake seek", description = "Drive toward a seen ball while COLLECT is held. false = off (default); true = on.", whileRunning = false)
         public static boolean INTAKE_SEEK = false; // TUNE
+    }
+
+    // ---- AUTONOMY lane C (autonomy, paths, avoidance) owns the Autonomy, Avoid, and Nav groups (AUTONOMY.md 17) ----
+
+    /** The autonomous TeleOp mode (AUTONOMY.md 9). */
+    public static final class Autonomy {
+        private Autonomy() {
+        }
+
+        /** Offer the AUTONOMOUS TeleOp mode in the INIT picker (off until its sims pass). */
+        @KineticTunable(label = "Autonomous TeleOp", description = "true = the AUTONOMOUS mode is offered in INIT; false = hidden.", whileRunning = false)
+        public static boolean ENABLED = false; // TUNE
+        /** After a hard-push takeover, the autonomy resumes after this long with no stick input. */
+        @KineticTunable(label = "Resume after idle", units = "s", min = 0.3, max = 5, step = 0.1, description = "Sticks idle this long hands the drive back. Higher = waits longer.")
+        public static double RESUME_IDLE_S = 1.0; // TUNE
+        /** How long a gamepad 2 intent hint stays in the world model. */
+        @KineticTunable(label = "Intent hint life", units = "s", min = 1, max = 30, step = 1, description = "Lifetime of a driver intent hint. Higher = remembered longer.")
+        public static double HINT_LIFE_S = 8.0; // TUNE
+    }
+
+    /** Local avoidance (AUTONOMY.md 8). */
+    public static final class Avoid {
+        private Avoid() {
+        }
+
+        @KineticTunable(label = "Slow distance", units = "m", min = 0.2, max = 2, step = 0.05, description = "Start slowing this far from a robot. Higher = more cautious.")
+        public static double SLOW_DIST_M = 0.9; // TUNE
+        @KineticTunable(label = "Stop distance", units = "m", min = 0.02, max = 0.6, step = 0.01, description = "Speed reaches 0 this far from a robot. Higher = stops earlier.")
+        public static double STOP_DIST_M = 0.15; // TUNE
+        @KineticTunable(label = "Time-to-contact stop", units = "s", min = 0.1, max = 1.5, step = 0.05, description = "Stop if contact is closer than this in time. Higher = more cautious.")
+        public static double TTC_STOP_S = 0.4; // TUNE
+        @KineticTunable(label = "Push limit", units = "s", min = 0.2, max = 3, step = 0.1, description = "Longest push into a robot before backing off. Higher = pushes longer.")
+        public static double PUSH_MAX_S = 1.0; // TUNE
+        @KineticTunable(label = "Pin back-off", units = "s", min = 0.5, max = 2.5, step = 0.1, description = "Back off after this long in still contact (G421 allows 3 s). Higher = closer to the limit.")
+        public static double PIN_BACKOFF_S = 1.5; // TUNE
+        @KineticTunable(label = "Partner yield wait", units = "s", min = 0, max = 5, step = 0.1, description = "Longest wait for the partner before a re-path. Higher = more patient.")
+        public static double YIELD_WAIT_S = 1.5; // TUNE
+        @KineticTunable(label = "Opponent wait", units = "s", min = 0, max = 3, step = 0.1, description = "Longest wait for an opponent before a re-path. Higher = more patient.")
+        public static double OPPONENT_WAIT_S = 1.0; // TUNE
+        @KineticTunable(label = "HIVE margin", units = "m", min = 0, max = 0.2, step = 0.01, description = "Extra margin around the inflated HIVE frame. Higher = stays farther away.")
+        public static double HIVE_MARGIN_M = 0.05; // TUNE
+        @KineticTunable(label = "Lost-trust speed", min = 0, max = 1, step = 0.05, description = "Speed cap while the pose is not trusted. Higher = faster when lost.")
+        public static double LOST_TRUST_SPEED = 0.3; // TUNE
+    }
+
+    /** Live paths (AUTONOMY.md 7). */
+    public static final class Nav {
+        private Nav() {
+        }
+
+        @KineticTunable(label = "Re-path look-ahead", units = "s", min = 0.3, max = 4, step = 0.1, description = "Re-path when an obstacle crosses the path within this time. Higher = re-paths earlier.")
+        public static double REPATH_LOOKAHEAD_S = 1.5; // TUNE
+        @KineticTunable(label = "Path timeout", units = "ms", min = 10, max = 300, step = 5, description = "Wait for a live path before the cached leg. Higher = waits longer.")
+        public static double PATH_TIMEOUT_MS = 60.0; // TUNE
+        @KineticTunable(label = "Obstacle sigma factor", min = 0, max = 4, step = 0.25, description = "Keep-out radius adds this many position sigmas. Higher = wider berth.")
+        public static double OBSTACLE_SIGMA_K = 2.0; // TUNE
     }
 
     /**

@@ -292,6 +292,7 @@ The repo is public (`Mercy-Robotics/38063-2026-B`, 2026-12-14). These steps hold
 | `SHOT-PHYSICS.md` | Ball flight, launch model, lookup table, real-time solver, fire gate, trims, calibration |
 | `LOCALIZATION.md` | Odometry, the Kinetic estimator, tags, wall lasers, contacts, faults |
 | `AUTO-PLANNER.md` | Mode 1 planner, Mode 2 routes, partner model, live path planning |
+| `AUTONOMY.md` | Element-aware AUTO and the fully autonomous TeleOp: world model, perception, planner horizons, live paths, avoidance, driver override, budgets, sim benchmarks, the 3D view, and the four code lanes |
 | `PORT-MAP.md` | What happens to each StarterBot class; controls and bindings |
 | `CONFIG-GEN.md` | How robot numbers flow from the CAD to `QbConfig` |
 | `KINETIC-PLAN.md` | How Queen Bee uses Kinetic (0.1 is the tag table) and the beta tests |

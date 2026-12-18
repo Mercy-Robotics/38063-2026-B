@@ -63,7 +63,7 @@ public final class SimParts implements Parts {
         shovel = new ShovelIOSim(bus);
         walls = new WallSensorIOSim(bus);
         limelight = new LimelightIOSim(bus);
-        webcam = new WebcamIOSim();
+        webcam = new WebcamIOSim(world);
         led = new LedIOSim(bus);
         gamepads = new GamepadIOSim();
         gamepads.world = world;

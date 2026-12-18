@@ -92,6 +92,8 @@ import org.firstinspires.ftc.teamcode.teleop.TeleOpProgram;
  */
 public final class Robot {
     private static final LoopSection[] SECTIONS = LoopSection.values();
+    /** Plan and path chunks an inline worker runs per loop while RUNNING (AUTONOMY.md 3). */
+    private static final int INLINE_PLAN_CHUNKS = 8;
 
     private final Parts parts;
     private final Clock clock;
@@ -518,6 +520,8 @@ public final class Robot {
             state.loopsSinceStart = 0;
         }
         state.sticksOnly = guard.sticksOnly();
+        // AUTONOMY.md 3: the world model, after the game model, every loop (INIT too)
+        hooks.world.update(inputs, state, ctx);
     }
 
     /** Step 7: this loop's requests (cleared first; the source sets the mode's default every loop). */
@@ -587,11 +591,22 @@ public final class Robot {
 
     /**
      * Step 12: an inline worker (sim, {@code RobotHooks.inlineRebuild}) runs one rebuild chunk while no match OpMode is RUNNING; the result is collected at
-     * the next step 3. Replay never runs the worker (the swap comes from the log).
+     * the next step 3. Replay never runs the worker (the swap comes from the log). AUTONOMY.md 3: while RUNNING it runs
+     * plan and path chunks only (up to {@link #INLINE_PLAN_CHUNKS}), so the sim's planner answers in the same loop order
+     * every run.
      */
     private void stepWorker() {
-        if (worker != null && !worker.isThreaded() && !parts.replaysExtras()
-                && inputs.match.phase != MatchInputs.Phase.RUNNING) {
+        if (worker == null || worker.isThreaded() || parts.replaysExtras()) {
+            return;
+        }
+        if (inputs.match.phase != MatchInputs.Phase.RUNNING) {
+            worker.runInline(1);
+            return;
+        }
+        for (int i = 0; i < INLINE_PLAN_CHUNKS; i++) {
+            if (!worker.pending(ComputeWorker.Priority.PLAN) && !worker.pending(ComputeWorker.Priority.PATH)) {
+                break;
+            }
             worker.runInline(1);
         }
     }
