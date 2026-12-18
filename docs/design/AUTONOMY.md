@@ -547,16 +547,19 @@ rates and times (`data/measured.json`), the avoidance gains, and the block detec
 
 ## 15. Decisions for the user
 
+Decided 2026-12-18: P1 is 25 deg down (applied in the CAD), and AU-1 to AU-5 are approved as recommended. P2 and P3
+stay open until FieldLab.
+
 | # | Question | Recommendation |
 |---|---|---|
-| P1 | Webcam pitch (a CAD change) | 25 deg down; 30 deg if some mouth view is wanted |
+| P1 | Webcam pitch (a CAD change) | **Decided: 25 deg down** |
 | P2 | Second webcam | Not now; only if FieldLab shows hub headroom |
 | P3 | Webcam USB port | FieldLab test first (USB 2.0 shares the Wi-Fi radio) |
-| AU-1 | How the driver keeps control of the autonomous TeleOp | INIT-picked mode, hard stick push takes over, resume after idle (section 9) |
-| AU-2 | Driver intent buttons on gamepad 2 | Yes, four taps (section 9) |
-| AU-3 | Rigid-body library for the sim, or hand-written | Hand-written 2D solver |
-| AU-4 | Could the full-width intake pull a FLOWER stack without the shovel (the record robot does) | A bench question for the shovel v2 work; the planner supports both through `TimingModel` |
-| AU-5 | One FieldLab test of a Limelight "peek" at the up CELL fill | Yes, as an experiment only |
+| AU-1 | How the driver keeps control of the autonomous TeleOp | INIT-picked mode, hard stick push takes over, resume after idle (section 9) **Approved.** |
+| AU-2 | Driver intent buttons on gamepad 2 | Yes, four taps (section 9) **Approved.** |
+| AU-3 | Rigid-body library for the sim, or hand-written | Hand-written 2D solver **Approved.** |
+| AU-4 | Could the full-width intake pull a FLOWER stack without the shovel (the record robot does) | A bench question for the shovel v2 work; the planner supports both through `TimingModel` **Approved.** |
+| AU-5 | One FieldLab test of a Limelight "peek" at the up CELL fill | Yes, as an experiment only **Approved.** |
 
 ## 16. Changes to other design files
 
