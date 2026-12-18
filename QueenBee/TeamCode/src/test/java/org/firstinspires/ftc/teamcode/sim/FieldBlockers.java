@@ -21,10 +21,16 @@ import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
  * <li>Balls: spheres of the manual diameters ({@code PIECE_POLLEN_DIAMETER_M}, {@code PIECE_NECTAR_DIAMETER_M}) resting
  * on the tiles.</li>
  * </ul>
+ *
+ * <p>AUTONOMY.md 11.1 (lane D): the sim arena's agents register here as moving robot boxes ({@link #of},
+ * {@link #addRobot}, {@link #moveBox}), so a driving partner or opponent blocks the wall cones and the camera; and the
+ * arena's contact solver takes its static HIVE geometry from {@link #hiveContactBoxes} and {@link #flowerPipes}, the same
+ * game-manual numbers as the ray blockers. The HIVE base adds a foot bar between the audience and rear legs on each side
+ * (TU13 9.6 shows the bars; their width here is the leg size [MEASURE placeholder, FL-04]).
  */
-final class FieldBlockers {
+public final class FieldBlockers {
     /** What a blocker is (the truth label a ray reports). */
-    enum Kind { NONE, BALL, ROBOT, HIVE, FLOWER }
+    public enum Kind { NONE, BALL, ROBOT, HIVE, FLOWER }
 
     static final int MAX_BOXES = 32;
     static final int MAX_SPHERES = 64;
@@ -69,7 +75,92 @@ final class FieldBlockers {
     private int cylinders;
 
     /** The kind of the nearest blocker the last {@link #hit} found ({@link Kind#NONE} for none). */
-    Kind lastKind = Kind.NONE;
+    public Kind lastKind = Kind.NONE;
+
+    /** The world's blockers, created and wired to the wall rays on first use (the arena registers its agents here). */
+    public static FieldBlockers of(SimWorld world) {
+        return world.blockers();
+    }
+
+    /** Boxes in use. */
+    public int boxCount() {
+        return boxes;
+    }
+
+    /** The kind of box {@code i}. */
+    public Kind boxKind(int i) {
+        return bkind[i];
+    }
+
+    /** True when box {@code i} blocks rays now. */
+    public boolean boxIsOn(int i) {
+        return bon[i];
+    }
+
+    /** Box {@code i}'s center (x, y, m) into {@code out[0..1]}. */
+    public void boxCenter(int i, double[] out) {
+        out[0] = bx[i];
+        out[1] = by[i];
+    }
+
+    /**
+     * Turns off every robot box registered so far (a scenario's static partner box, {@code SimWorld.partnerRobot}):
+     * the arena replaces it with a driving agent. Returns how many it turned off.
+     */
+    public int robotsOff() {
+        int n = 0;
+        for (int i = 0; i < boxes; i++) {
+            if (bkind[i] == Kind.ROBOT && bon[i]) {
+                bon[i] = false;
+                n++;
+            }
+        }
+        return n;
+    }
+
+    /**
+     * The HIVE base as static contact boxes (center x, y, half x, half y; 4 doubles each) into {@code out}: the four legs
+     * and the two foot bars (along y, between the audience and the rear leg on each side). Returns the box count (6).
+     */
+    public static int hiveContactBoxes(double[] out) {
+        double mid = FieldConfig.FIELD_SIZE_M / 2.0;
+        double hx = HIVE_FRAME_HALF_X_M - HIVE_LEG_M / 2.0;
+        double hy = HIVE_FRAME_DEPTH_M / 2.0 - HIVE_LEG_M / 2.0;
+        double leg = HIVE_LEG_M / 2.0;
+        int n = 0;
+        for (int sxSign = -1; sxSign <= 1; sxSign += 2) {
+            for (int sySign = -1; sySign <= 1; sySign += 2) {
+                n = putBox(out, n, mid + sxSign * hx, mid + sySign * hy, leg, leg);
+            }
+        }
+        for (int sxSign = -1; sxSign <= 1; sxSign += 2) {
+            n = putBox(out, n, mid + sxSign * hx, mid, leg, hy - leg);
+        }
+        return n;
+    }
+
+    /** The four FLOWER pipes as static contact circles (x, y, r; 3 doubles each) into {@code out}; returns 4. */
+    public static int flowerPipes(double[] out) {
+        double r = FieldConfig.FLOWER_TOP_OPENING_M / 2.0;
+        double[] xy = {FieldConfig.FLOWER_RED_WALL_AXIS_X_M, FieldConfig.FLOWER_RED_WALL_AXIS_Y_M,
+                FieldConfig.FLOWER_REAR_AXIS_X_M, FieldConfig.FLOWER_REAR_AXIS_Y_M,
+                FieldConfig.FLOWER_BLUE_WALL_AXIS_X_M, FieldConfig.FLOWER_BLUE_WALL_AXIS_Y_M,
+                FieldConfig.FLOWER_AUDIENCE_AXIS_X_M, FieldConfig.FLOWER_AUDIENCE_AXIS_Y_M};
+        for (int i = 0; i < 4; i++) {
+            out[3 * i] = xy[2 * i];
+            out[3 * i + 1] = xy[2 * i + 1];
+            out[3 * i + 2] = r;
+        }
+        return 4;
+    }
+
+    private static int putBox(double[] out, int n, double x, double y, double hx, double hy) {
+        out[4 * n] = x;
+        out[4 * n + 1] = y;
+        out[4 * n + 2] = hx;
+        out[4 * n + 3] = hy;
+        return n + 1;
+    }
 
     /** Adds an upright oriented box; returns its id. */
     int addBox(double x, double y, double halfX, double halfY, double headingRad, double zLo, double zHi, Kind kind) {
@@ -85,7 +176,7 @@ final class FieldBlockers {
     }
 
     /** Moves box {@code i} (a partner robot driving). */
-    void moveBox(int i, double x, double y, double headingRad) {
+    public void moveBox(int i, double x, double y, double headingRad) {
         bx[i] = x;
         by[i] = y;
         bcos[i] = StrictMath.cos(headingRad);
@@ -93,7 +184,7 @@ final class FieldBlockers {
     }
 
     /** Turns box {@code i} on or off. */
-    void boxOn(int i, boolean on) {
+    public void boxOn(int i, boolean on) {
         bon[i] = on;
     }
 
@@ -129,9 +220,14 @@ final class FieldBlockers {
     }
 
     /** A partner robot box (18 in, R102) centered at (x, y) facing {@code headingRad}; returns its box id. */
-    int addRobot(double x, double y, double headingRad) {
+    public int addRobot(double x, double y, double headingRad) {
         double h = ROBOT_SIDE_M / 2.0;
         return addBox(x, y, h, h, headingRad, 0.0, ROBOT_SIDE_M, Kind.ROBOT);
+    }
+
+    /** A robot box of half side {@code halfSideM} (an arena agent; at most the 18 in start size); returns its box id. */
+    public int addRobot(double x, double y, double headingRad, double halfSideM) {
+        return addBox(x, y, halfSideM, halfSideM, headingRad, 0.0, ROBOT_SIDE_M, Kind.ROBOT);
     }
 
     /** The fixed field elements: the two HIVEs' legs and the four FLOWERs. */
@@ -169,7 +265,7 @@ final class FieldBlockers {
      * The nearest blocker along the ray from (ox, oy, oz) in the unit direction (dx, dy, dz), up to {@code maxT}
      * meters; returns the distance or {@code +inf}, and sets {@link #lastKind}.
      */
-    double hit(double ox, double oy, double oz, double dx, double dy, double dz, double maxT) {
+    public double hit(double ox, double oy, double oz, double dx, double dy, double dz, double maxT) {
         double best = maxT;
         Kind kind = Kind.NONE;
         for (int i = 0; i < boxes; i++) {
@@ -207,7 +303,7 @@ final class FieldBlockers {
     }
 
     /** True when the segment from (ox, oy, oz) to (px, py, pz) is blocked before it reaches the point. */
-    boolean blocks(double ox, double oy, double oz, double px, double py, double pz) {
+    public boolean blocks(double ox, double oy, double oz, double px, double py, double pz) {
         double dx = px - ox;
         double dy = py - oy;
         double dz = pz - oz;

@@ -11,6 +11,12 @@ public final class Ball {
     /** Piece codes (the same numbers as {@code sim/shot/ShotTruthWorld}). */
     public static final int POLLEN = 0;
     public static final int NECTAR = 1;
+    /**
+     * Ball masses for ball-ball contact in the arena's physical mode (kg) [est, MEASURE: the manual gives sizes, not
+     * masses]; only their ratio matters there (robots treat balls as massless).
+     */
+    public static final double POLLEN_MASS_KG = 0.03;
+    public static final double NECTAR_MASS_KG = 0.06;
 
     /** Where a ball is. */
     public enum Where {
@@ -62,6 +68,11 @@ public final class Ball {
     /** Ball radius (m), from the manual sizes in {@code FieldConfig} (manual 9.8). */
     public double radius() {
         return 0.5 * (piece == POLLEN ? FieldConfig.PIECE_POLLEN_DIAMETER_M : FieldConfig.PIECE_NECTAR_DIAMETER_M);
+    }
+
+    /** Ball mass (kg) [est], {@link #POLLEN_MASS_KG} or {@link #NECTAR_MASS_KG}. */
+    public double massKg() {
+        return piece == POLLEN ? POLLEN_MASS_KG : NECTAR_MASS_KG;
     }
 
     /** True for a NECTAR of the given alliance's color. */

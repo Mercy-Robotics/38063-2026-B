@@ -16,7 +16,13 @@ import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
  * </ul>
  *
  * Not modeled in M1 (G19, full fidelity in M2 to M5): rotor inertia, wheel load transfer from the center of mass,
- * slip as kinetic friction along the slip direction, collisions with the walls, and the simple plant's 3-loop-old pose.
+ * slip as kinetic friction along the slip direction, and the simple plant's 3-loop-old pose.
+ *
+ * <p>Contact (AUTONOMY.md 11.1, lane D): the sim arena ({@code sim/world/Arena}) solves robot, wall, and HIVE contact
+ * after each step and leaves the change on the chassis ({@link SimChassis#addContact}); the next step applies it here as
+ * an extra acceleration (so the IMU's acceleration sees the push) and a displacement inside the step (so the Pinpoint's
+ * pods see it). The wheels then fight the push with the same traction cap as always, so a push stronger than
+ * {@code mu N} slides the robot. Without an arena nothing is pending and every step is bit-for-bit the M1 one.
  */
 public final class DrivePlant {
     /** Which drive model a run uses. */
@@ -186,8 +192,12 @@ public final class DrivePlant {
         currentA = 2.0 * (Math.abs(fl) + Math.abs(fr) + Math.abs(rl) + Math.abs(rr));   // [est] for the battery
     }
 
-    /** Semi-implicit Euler (TEST-PLAN.md 6.2: plants step semi-implicitly). */
+    /** Semi-implicit Euler (TEST-PLAN.md 6.2: plants step semi-implicitly), plus a pending arena contact change. */
     private static void integrate(SimChassis c, double ax, double ay, double alpha, double h) {
+        if (c.contactPending) {
+            integrateWithContact(c, ax, ay, alpha, h);
+            return;
+        }
         c.axMps2 = ax;
         c.ayMps2 = ay;
         c.vxMps += ax * h;
@@ -196,5 +206,23 @@ public final class DrivePlant {
         c.xM += c.vxMps * h;
         c.yM += c.vyMps * h;
         c.headingRad += c.omegaRadPerS * h;
+    }
+
+    /** As {@link #integrate} with the arena's velocity change as acceleration and its correction as displacement. */
+    private static void integrateWithContact(SimChassis c, double ax, double ay, double alpha, double h) {
+        double inv = h > 0.0 ? 1.0 / h : 0.0;
+        ax += c.contactDvx * inv;
+        ay += c.contactDvy * inv;
+        alpha += c.contactDomega * inv;
+        c.axMps2 = ax;
+        c.ayMps2 = ay;
+        c.vxMps += ax * h;
+        c.vyMps += ay * h;
+        c.omegaRadPerS += alpha * h;
+        c.xM += c.vxMps * h + c.contactDx;
+        c.yM += c.vyMps * h + c.contactDy;
+        c.headingRad += c.omegaRadPerS * h + c.contactDheading;
+        c.contactApplied++;
+        c.clearContact();
     }
 }
