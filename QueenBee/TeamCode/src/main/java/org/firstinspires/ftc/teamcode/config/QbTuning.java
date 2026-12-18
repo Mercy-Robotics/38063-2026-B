@@ -1273,6 +1273,94 @@ public final class QbTuning {
         /** The TeleOp rolling horizon (AUTONOMY.md 6.2). */
         @KineticTunable(label = "TeleOp horizon", units = "s", min = 4, max = 30, step = 1, description = "TeleOp look-ahead window. Higher = longer plans.")
         public static double TELEOP_HORIZON_S = 12.0; // TUNE
+        @KineticTunable(label = "Bank value", min = 0, max = 1, step = 0.05, description = "Later value of one banked POLLEN-equivalent (share of 2.5 pts). Higher = banks more.")
+        public static double KAPPA_BANK = 0.85; // TUNE
+        @KineticTunable(label = "Held value", min = 0, max = 1, step = 0.05, description = "Later value of one held ball (share of 2.5 pts). Higher = carries more.")
+        public static double KAPPA_HOLD = 0.70; // TUNE
+        @KineticTunable(label = "Swarm insurance", units = "pts", min = 0, max = 10, step = 0.5, description = "Extra AUTO PARK value when the partner has no AUTO PARK. Higher = parks surer.")
+        public static double SWARM_INSURANCE_PTS = 3.0; // TUNE
+        @KineticTunable(label = "Tip threshold", units = "eq", min = 5, max = 12, step = 0.1, description = "Fill (POLLEN-equivalents) at which a CELL surely tips. Higher = needs more balls.")
+        public static double TIP_THRESHOLD_EQ = 8.0; // VERIFY
+        @KineticTunable(label = "Tip ramp low", units = "eq", min = 4, max = 12, step = 0.1, description = "Fill below which a CELL never tips. Higher = a sharper ramp.")
+        public static double TIP_RAMP_LOW_EQ = 7.0; // VERIFY
+        @KineticTunable(label = "NECTAR weight", units = "eq", min = 1, max = 3, step = 0.01, description = "One NECTAR in POLLEN-equivalents. Higher = NECTAR counts more.")
+        public static double NECTAR_EQ = 1.6667; // VERIFY
+        @KineticTunable(label = "Tip confirm", units = "s", min = 0.5, max = 4, step = 0.1, description = "Time from the tipping ball's release to a seen TIP. Higher = waits longer.")
+        public static double TIP_CONFIRM_S = 1.6; // MEASURE
+        @KineticTunable(label = "Volley pause chance", min = 0.5, max = 1, step = 0.05, description = "Pause the volley once the CELL is this likely tipping. Higher = pauses less.")
+        public static double TIP_PAUSE_P = 0.8; // TUNE
+        @KineticTunable(label = "p90 factor", min = 1, max = 2, step = 0.01, description = "p90 time over mean time for deadlines. Higher = more margin.")
+        public static double TIME_P90_FACTOR = 1.15; // MEASURE
+        @KineticTunable(label = "Park margin", units = "s", min = 0, max = 3, step = 0.1, description = "AUTO park deadline margin. Higher = parks earlier.", whileRunning = false)
+        public static double PARK_MARGIN_S = 1.0; // TUNE
+        @KineticTunable(label = "End stop margin", units = "s", min = 0, max = 1, step = 0.05, description = "Everything still this long before 30 s. Higher = stops earlier.", whileRunning = false)
+        public static double END_STOP_MARGIN_S = 0.3; // TUNE
+        @KineticTunable(label = "Guard lead", units = "s", min = 0, max = 1, step = 0.05, description = "Park guard fires this early. Higher = preempts sooner.", whileRunning = false)
+        public static double GUARD_LEAD_S = 0.1; // TUNE
+        @KineticTunable(label = "Park settle", units = "s", min = 0, max = 1, step = 0.05, description = "Still time at the park spot. Higher = more margin.", whileRunning = false)
+        public static double PARK_SETTLE_S = 0.3; // TUNE
+        @KineticTunable(label = "LEAVE clearance", units = "m", min = 0, max = 0.2, step = 0.005, description = "End pose clearance from every wall. Higher = farther off the walls.", whileRunning = false)
+        public static double LEAVE_CLEAR_M = 0.0508; // TUNE
+        @KineticTunable(label = "Stale pose", units = "m", min = 0.01, max = 0.5, step = 0.01, description = "A plan is used only within this of the pose it planned from. Higher = re-plans less.")
+        public static double STALE_POSE_M = 0.1016; // TUNE
+        @KineticTunable(label = "Pose jump", units = "m", min = 0.01, max = 0.5, step = 0.01, description = "A pose jump this big re-plans. Higher = re-plans less.")
+        public static double POSE_JUMP_M = 0.0762; // TUNE
+        @KineticTunable(label = "Arrive hold", units = "s", min = 0, max = 1, step = 0.02, description = "Inside the tolerance this long counts as arrived. Higher = surer, slower.")
+        public static double ARRIVE_HOLD_S = 0.10; // TUNE
+        @KineticTunable(label = "No re-plan distance", units = "m", min = 0, max = 1.5, step = 0.02, description = "No new plan this close to a leg's goal. Higher = commits sooner.")
+        public static double NO_REPLAN_M = 0.508; // TUNE
+        @KineticTunable(label = "Shot refused", units = "s", min = 0.2, max = 5, step = 0.1, description = "A shot refused this long ends the SHOOT task. Higher = waits longer.")
+        public static double SHOT_REFUSE_S = 1.0; // TUNE
+        @KineticTunable(label = "Claimed source", min = 0, max = 1, step = 0.05, description = "Availability of a source the partner claimed. Higher = trusts claims less.")
+        public static double PARTNER_CLAIM_AVAIL = 0.1; // TUNE
+        @KineticTunable(label = "AUTO spill x max", units = "m", min = 0.5, max = 1.8, step = 0.01, description = "Spill pickups in AUTO only with the robot center at or below this x (G402 margin). Higher = closer to the center line.", whileRunning = false)
+        public static double AUTO_SPILL_X_MAX_M = 1.5494; // TUNE
+        @KineticTunable(label = "FLOWER unlock margin", units = "s", min = 0, max = 5, step = 0.1, description = "Margin on the 60 s FLOWER rules. Higher = stops pulls earlier.")
+        public static double FLOWER_UNLOCK_MARGIN_S = 1.0; // TUNE
+        @KineticTunable(label = "POLLEN hit", min = 0.05, max = 1, step = 0.01, description = "Standing POLLEN hit chance (measured.json until emitted). Higher = trusts shots more.")
+        public static double POLLEN_HIT = 0.85; // MEASURE
+        @KineticTunable(label = "NECTAR hit", min = 0.05, max = 1, step = 0.01, description = "Standing NECTAR hit chance. Higher = trusts NECTAR shots more.")
+        public static double NECTAR_HIT = 0.80; // MEASURE
+        @KineticTunable(label = "On-the-move hit factor", min = 0.3, max = 1, step = 0.01, description = "Hit chance on the move over standing. Higher = shoots on the move more.")
+        public static double ON_MOVE_HIT_FACTOR = 0.90; // MEASURE
+        @KineticTunable(label = "FLOWER pull time", units = "s", min = 1, max = 6, step = 0.1, description = "FLOWER pull from the pre-dock (v1 placeholder until SHOVEL-SPEC-v2). Higher = pulls cost more.")
+        public static double FLOWER_PULL_S = 3.1; // VERIFY SHOVEL-v2
+        @KineticTunable(label = "AUTO pulls", min = 0, max = 2, step = 1, description = "FLOWER pulls allowed in one AUTO (2 only when the timing fits). Higher = more pulls.", whileRunning = false)
+        public static int PULLS_MAX_AUTO = 2; // TUNE
+        @KineticTunable(label = "GARDEN sweep time", units = "s", min = 1, max = 5, step = 0.1, description = "GARDEN wall sweep at speed, with the back-out. Higher = a slower entry.")
+        public static double GARDEN_SWEEP_S = 2.0; // TUNE
+        @KineticTunable(label = "GARDEN corner time", units = "s", min = 1, max = 6, step = 0.1, description = "The slow corner routine (fallback when the row is out of line). Higher = slower.")
+        public static double GARDEN_CORNER_S = 2.9; // TUNE
+        @KineticTunable(label = "Lane sweep speed", units = "m/s", min = 0.1, max = 1.5, step = 0.05, description = "Drive speed through a ball lane with the intake on. Higher = faster, more misses.")
+        public static double LANE_SWEEP_MPS = 0.6; // TUNE
+        @KineticTunable(label = "Cadence POLLEN", units = "s", min = 0.1, max = 1.5, step = 0.01, description = "Time per POLLEN in a volley. Higher = a slower volley.")
+        public static double CADENCE_POLLEN_S = 0.35; // MEASURE
+        @KineticTunable(label = "Cadence NECTAR", units = "s", min = 0.1, max = 1.5, step = 0.01, description = "Time per NECTAR in a volley. Higher = a slower volley.")
+        public static double CADENCE_NECTAR_S = 0.50; // MEASURE
+        @KineticTunable(label = "Spin-up", units = "s", min = 0, max = 2, step = 0.05, description = "Flywheel spin-up when not pre-spun. Higher = a slower first volley.")
+        public static double SPINUP_S = 0.5; // VERIFY
+        @KineticTunable(label = "Spot settle", units = "s", min = 0, max = 1, step = 0.01, description = "Settle at a shot spot. Higher = steadier, slower.")
+        public static double SETTLE_S = 0.15; // TUNE
+        @KineticTunable(label = "Ball flight", units = "s", min = 0.1, max = 1.5, step = 0.01, description = "Ball flight to the CELL. Higher = later landings.")
+        public static double FLIGHT_S = 0.45; // MEASURE
+        @KineticTunable(label = "P6 row x", units = "m", min = 0, max = 1.8, step = 0.005, description = "Donor partner's first staged ball, x from the alliance wall (RED frame). Higher = farther from the wall.", whileRunning = false)
+        public static double P6_ROW_X_M = 0.0356; // TUNE
+        @KineticTunable(label = "P6 row y", units = "m", min = 0, max = 3.6, step = 0.005, description = "Donor partner's first staged ball, y from the audience wall (RED frame). Higher = toward the rear.", whileRunning = false)
+        public static double P6_ROW_Y_M = 1.93; // TUNE
+        @KineticTunable(label = "P6 row heading", units = "rad", min = -3.15, max = 3.15, step = 0.01, description = "Direction the donor's row runs from its first ball (RED frame; 0 = away from the alliance wall).", whileRunning = false)
+        public static double P6_ROW_HEADING_RAD = 0.0; // TUNE
+        @KineticTunable(label = "P6 hold until", units = "s", min = 0, max = 30, step = 0.5, description = "The donor partner stays still until this AUTO time, then parks. Higher = it waits longer.", whileRunning = false)
+        public static double P6_HOLD_UNTIL_S = 26.0; // TUNE
+        @KineticTunable(label = "P6 park spot", min = 0, max = 2, step = 1, description = "The donor partner's park spot (0 = low, 1 = middle, 2 = high).", whileRunning = false)
+        public static int P6_PARK_SPOT = 2; // TUNE
+        @KineticTunable(label = "Endgame window", units = "s", min = 10, max = 60, step = 1, description = "TeleOp time left at which the risk-aware endgame horizon starts (DEC-12). Higher = starts sooner.")
+        public static double ENDGAME_S = 30.0; // TUNE
+        @KineticTunable(label = "Yield wait", units = "s", min = 0.2, max = 3, step = 0.1, description = "Wait at a safe spot while a robot clears a lane. Higher = waits longer.")
+        public static double YIELD_S = 1.0; // TUNE
+        @KineticTunable(label = "Scan time", units = "s", min = 0.2, max = 3, step = 0.1, description = "Time for a camera sweep over a region. Higher = a slower scan.")
+        public static double SCAN_S = 0.8; // TUNE
+        @KineticTunable(label = "FLOWER NECTAR lob", description = "Allows the endgame FLOWER NECTAR task (its bench gate must pass first).", whileRunning = false)
+        public static boolean FLOWER_LOB_ENABLED = false; // GATE
     }
 
     /**
