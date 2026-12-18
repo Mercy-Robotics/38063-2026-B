@@ -61,6 +61,31 @@ public class S2HealthTest {
     }
 
     @Test
+    public void aBallStagedLongThenFedCleanlyIsNotAFault() {
+        S2Health h = new S2Health();
+        for (double t = 0.0; t < 10.0; t += 0.5) {
+            h.update(t, false, false, true, false, false, false);   // staged, waiting for its shot
+        }
+        h.update(10.0, false, false, true, true, true, false);      // the feed turn starts
+        h.update(10.3, false, false, false, true, true, false);     // the ball leaves the beam
+        assertFalse("the blocked time runs from the turn, not from the staging", h.faulted());
+    }
+
+    @Test
+    public void aBallStagedLongThatStaysThroughATurnFaults() {
+        S2Health h = new S2Health();
+        for (double t = 0.0; t < 10.0; t += 0.5) {
+            h.update(t, false, false, true, false, false, false);
+        }
+        h.update(10.0, false, false, true, true, true, false);
+        h.update(10.0 + h.stuckBlockedS - 0.01, false, false, true, true, false, false);
+        assertFalse(h.faulted());
+        h.update(10.0 + h.stuckBlockedS, false, false, true, true, false, false);
+        assertTrue(h.faulted());
+        assertEquals(S2Health.Why.STUCK_BLOCKED, h.why());
+    }
+
+    @Test
     public void blockedWithNoGateTurnIsAStagedBallNotAFault() {
         S2Health h = new S2Health();
         for (double t = 0.0; t < 20.0; t += 0.5) {
