@@ -5,9 +5,11 @@ import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.firstinspires.ftc.teamcode.io.MatchInputs;
 import org.firstinspires.ftc.teamcode.logging.AScopeContract;
 import org.firstinspires.ftc.teamcode.logging.AScopeFrame;
+import org.firstinspires.ftc.teamcode.logging.AScopeView;
 import org.firstinspires.ftc.teamcode.logging.LogMetadataJson;
 import org.firstinspires.ftc.teamcode.logging.WpiStruct;
 import org.firstinspires.ftc.teamcode.logging.WpilogWriter;
+import org.firstinspires.ftc.teamcode.nav.PathResult;
 import org.firstinspires.ftc.teamcode.shot.ShotArc;
 import org.firstinspires.ftc.teamcode.shot.ShotStep;
 import org.firstinspires.ftc.teamcode.sim.MatchRunner;
@@ -17,6 +19,9 @@ import org.firstinspires.ftc.teamcode.sim.ball.BallWorld;
 import org.firstinspires.ftc.teamcode.sim.ball.Hives;
 import org.firstinspires.ftc.teamcode.sim.ball.MatchTimeline;
 import org.firstinspires.ftc.teamcode.sim.ball.Referee;
+import org.firstinspires.ftc.teamcode.sim.world.SimAgent;
+import org.firstinspires.ftc.teamcode.sim.world.SimArena;
+import org.firstinspires.ftc.teamcode.world.WorldView;
 
 import java.io.File;
 import java.io.IOException;
@@ -48,8 +53,16 @@ import java.util.Locale;
  * {@code Sim/Referee/Score}, {@code Sim/Shot/Launches}, {@code Made}, {@code Fired}, {@code Kinetic/Marks}
  * ({@code practice} phase marks, each the {@code AScope/Match/Phase} string at the same time; {@code shot} marks), and
  * {@code Sim/Meta} once.</li>
+ * <li>with the sim arena's agents (AUTONOMY.md 11 and 14): {@code AScope/Field/Partner} ({@code struct:Pose3d}, the
+ * partner agent's true pose) and {@code AScope/Field/Opponents} ({@code struct:Pose3d[]}), on change, each started in
+ * the first frame that has agents; {@code Sim/Partner/Pose} then follows the partner agent;</li>
+ * <li>the autonomy belief entries through {@link AScopeView.Autonomy} (the hub writer's code, on this log's ids):
+ * {@code AScope/Field/Tracks/Robots} and {@code Tracks/Balls/<kind>} once {@link #setWorld} is given the robot's
+ * world model, {@code AScope/Field/Path/Active} once {@link #setPath} is, and {@code AScope/Field/Robot/Components}
+ * from the true joints only when a local component rig is installed ({@link #setRig}; R1).</li>
  * </ul>
- * Poses and the match clock are written every frame; everything else only when it changes (WPILOG keeps the last value),
+ * A run with none of these sources writes the older log byte for byte. Poses and the match clock are written every
+ * frame; everything else only when it changes (WPILOG keeps the last value),
  * so balls at rest cost nothing. Units: struct entries m and rad; pose entries m; {@code Sim/*} in and deg as named.
  */
 public final class SimRecorder {
@@ -116,6 +129,11 @@ public final class SimRecorder {
     private final int idFired;
     private final int idMarks;
     private final int idMeta;
+    private final int idPartner3d;
+    private final int idOpponents;
+    private boolean agentsStarted;
+    /** The autonomy entries (tracks, ball map, path, components) on this log's ids. */
+    public final AScopeView.Autonomy autonomy;
 
     // last written values (on-change entries)
     private final Last[] lastPieces3d = new Last[PieceLayout.KINDS];
@@ -131,6 +149,8 @@ public final class SimRecorder {
     private final Last lastArc = new Last(3 * ShotArc.POINTS);
     private final Last lastJoints = new Last(5);
     private final Last lastPartner = new Last(3);
+    private final Last lastPartner3d = new Last(3);
+    private final Last lastOpponents = new Last(3 * 4);
     private final Last lastScore = new Last(2);
     private final Last lastShots = new Last(2);
     private long lastArcUs;
@@ -241,6 +261,25 @@ public final class SimRecorder {
         idMarks = start(MARKS, WpilogWriter.TYPE_STRING, LogMetadataJson.MARKS);
         idMeta = start(META, WpilogWriter.TYPE_STRING, LogMetadataJson.value(null, "Sim", null));
         w.appendString(idMeta, 0, meta(scenario));
+        idPartner3d = nextId++; // started with the first agents
+        idOpponents = nextId++;
+        autonomy = new AScopeView.Autonomy(nextId, true, frame); // the header has every struct schema
+        nextId += AScopeView.Autonomy.IDS;
+    }
+
+    /** The robot's world model for the tracks and the ball map (null: none). */
+    public void setWorld(WorldView view) {
+        autonomy.setWorld(view);
+    }
+
+    /** The robot's active path (null: none). */
+    public void setPath(PathResult path) {
+        autonomy.setPath(path == null ? null : new PathResultSource(path));
+    }
+
+    /** A local component rig for {@code AScope/Field/Robot/Components} from the true joints (null: none; R1). */
+    public void setRig(AScopeView.Rig rig) {
+        autonomy.setRig(rig);
     }
 
     private int start(String name, String type, String metadata) {
@@ -348,8 +387,9 @@ public final class SimRecorder {
             w.appendDouble(idFlywheel, us, d[4]);
         }
 
-        // partner (static in today's scenarios)
-        if (world.partnerPose(d)) {
+        // arena agents (truth), and the partner: the arena's partner agent, else the static partner box
+        boolean agentPartner = writeAgents(us);
+        if (agentPartner || world.partnerPose(d)) {
             d[0] *= M_TO_IN;
             d[1] *= M_TO_IN;
             d[2] = StrictMath.toDegrees(d[2]);
@@ -358,9 +398,69 @@ public final class SimRecorder {
             }
         }
 
+        // autonomy belief entries and the components (at most one group per frame)
+        autonomy.joints(world.turretRad(), world.hoodRad(), world.liftM(), StrictMath.toRadians(world.shovelAlphaDeg()),
+                0.0);
+        autonomy.write(w, us);
+
         // match, score, shots
         writeMatch(now, us);
         started = true;
+    }
+
+    /**
+     * Writes {@code AScope/Field/Partner} and {@code Opponents} from the arena's agents (started in the first frame with
+     * agents); returns true with the partner agent's pose (x, y m, heading rad) in {@code d[0..2]} when there is one.
+     */
+    private boolean writeAgents(long us) {
+        SimArena arena = world.arena;
+        int n = arena.agentCount();
+        if (n == 0) {
+            return false;
+        }
+        if (!agentsStarted) {
+            w.start(idPartner3d, AScopeContract.PARTNER, WpiStruct.POSE3D, AScopeContract.META_PARTNER, us);
+            w.start(idOpponents, AScopeContract.OPPONENTS, WpiStruct.POSE3D_ARRAY, AScopeContract.META_OPPONENTS, us);
+            agentsStarted = true;
+        }
+        SimAgent partner = null;
+        int m = 0;
+        for (int i = 0; i < n; i++) {
+            SimAgent a = arena.agent(i);
+            if (a.partner && partner == null) {
+                partner = a;
+            } else if (m < 4) {
+                d[3 * m] = a.xM;
+                d[3 * m + 1] = a.yM;
+                d[3 * m + 2] = a.headingRad;
+                m++;
+            }
+        }
+        if (lastOpponents.changed(d, 3 * m)) {
+            int o = 0;
+            for (int j = 0; j < m; j++) {
+                o = pose3d(o, d[3 * j], d[3 * j + 1], d[3 * j + 2]);
+            }
+            w.appendRaw(idOpponents, us, bytes, 0, o);
+        }
+        if (partner == null) {
+            return false;
+        }
+        d[0] = partner.xM;
+        d[1] = partner.yM;
+        d[2] = partner.headingRad;
+        if (lastPartner3d.changed(d, 3)) {
+            int o = pose3d(0, d[0], d[1], d[2]);
+            w.appendRaw(idPartner3d, us, bytes, 0, o);
+        }
+        return true;
+    }
+
+    /** A robot's Pose3d (frame P pose to the FTC center frame, on the floor) into {@code bytes} at {@code o}. */
+    private int pose3d(int o, double x, double y, double headingRad) {
+        double h = AScopeFrame.heading(headingRad);
+        return WpiStruct.putPose3d(bytes, o, frame.x(x, y), frame.y(x, y), 0.0, StrictMath.cos(h / 2.0), 0.0, 0.0,
+                StrictMath.sin(h / 2.0));
     }
 
     private void writePieces(int k, long us) {

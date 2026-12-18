@@ -92,6 +92,17 @@ public final class LogSchema {
     public static final int ID_DS_AUTONOMOUS = ID_ASCOPE_ROBOT + 4;
     /** Sim logs only. */
     public static final int ID_ASCOPE_TRUTH = ID_ASCOPE_ROBOT + 5;
+    /**
+     * The autonomy view entries (AUTONOMY.md 14, {@link AScopeView}): started late, in the frame where their source is
+     * first set, so a log without them is byte for byte the older form. The three 3D struct schemas (Quaternion,
+     * Rotation3d, Pose3d) take this id and the next two.
+     */
+    public static final int ID_SCHEMA_POSE3D = ID_ASCOPE_TRUTH + 1;
+    public static final int ID_ASCOPE_TRACK_ROBOTS = ID_SCHEMA_POSE3D + 3;
+    /** Four ids, in {@code world.BallKind} order ({@link AScopeContract#trackBallName}). */
+    public static final int ID_ASCOPE_TRACK_BALLS = ID_ASCOPE_TRACK_ROBOTS + 1;
+    public static final int ID_ASCOPE_PATH = ID_ASCOPE_TRACK_BALLS + 4;
+    public static final int ID_ASCOPE_COMPONENTS = ID_ASCOPE_PATH + 1;
 
     /** Seconds of worst-case loops the ring holds (ARCHITECTURE.md 15: 1 to 2 s). */
     public static final double RING_SECONDS = 1.5;

@@ -15,6 +15,14 @@ package org.firstinspires.ftc.teamcode.logging;
  * AScope/Match/Phase                    string                 auto, transition, teleop, endgame, ended
  * /DriverStation/Enabled                boolean                AdvantageScope's timeline: true in auto, teleop, endgame
  * /DriverStation/Autonomous             boolean                AdvantageScope's timeline: true in auto
+ * AScope/Field/Partner                  struct:Pose3d          the partner robot's true pose (sim logs only)
+ * AScope/Field/Opponents                struct:Pose3d[]        the opponent robots' true poses (sim logs only)
+ * AScope/Field/Tracks/Robots            struct:Pose3d[]        the world model's robot tracks (belief)
+ * AScope/Field/Tracks/Balls/&lt;kind&gt;      struct:Translation3d[] the world model's balls by kind: pollen, nectar/Red,
+ *                                                              nectar/Blue, unknown (belief, beside the true Pieces)
+ * AScope/Field/Path/Active              struct:Translation3d[] the active drive path, sampled along its curves
+ * AScope/Field/Robot/Components         struct:Pose3d[]        robot-relative moving parts: turret, hood, lift, shovel,
+ *                                                              intake (the robot model's component order)
  * </pre>
  * The two {@code /DriverStation/*} booleans are AdvantageScope's own names (leading slash): it shades the timeline green
  * where both are true (auto) and blue where only {@code Enabled} is (teleop). They follow {@link #PHASE} exactly
@@ -25,8 +33,14 @@ package org.firstinspires.ftc.teamcode.logging;
  * CELL up) and the blue HIVE at +0.5236 (its rear, scoring, CELL up).
  * <p>
  * Every contract entry carries JSON metadata with its role (and {@code "frame":"ftc"} on every spatial entry); the
- * {@code /DriverStation/*} booleans carry none, as WPILib's own. Later: {@code AScope/Field/Robot/Components}
- * ({@code Pose3d[]}, robot-relative) for the moving parts (MV-2).
+ * {@code /DriverStation/*} booleans carry none, as WPILib's own.
+ * <p>
+ * The autonomy entries (AUTONOMY.md 14, lane D): the partner and opponents are sim truth; the tracks, the ball map, and
+ * the path are the robot's belief, so truth and belief can be compared in one view. {@link #COMPONENTS} keeps the G47
+ * name agreed with Kinetic (AUTONOMY.md 14 shortens it to {@code AScope/Robot/Components}); it is written only when a
+ * component rig is installed ({@code AScopeView.Rig}), which no committed log has: robot-CAD joint poses stay local
+ * until decision R1 ({@code CommittedLogsStayManualTest}). AdvantageScope reads the poses with the custom robot model's
+ * config (a public template with placeholder names in {@code tools/ascope/}; the real model stays local).
  * <p>
  * Main code since the hub writer (docs/SIM-VIEW.md 6): the robot's input log ({@link AScopeView}) and the sim's view
  * recorder share these names. The robot writes only {@link #ROBOT}, {@link #PREDICTED_ARC}, {@link #PHASE}, and the two
@@ -47,8 +61,32 @@ public final class AScopeContract {
     public static final String TRUE_ARC = SHOTS + "TrueArc";
     public static final String PREDICTED_ARC = SHOTS + "Predicted";
     public static final String PHASE = "AScope/Match/Phase";
-    /** Robot-relative moving parts (MV-2, not written yet; robot-CAD joint poses stay local until R1). */
+    /**
+     * Robot-relative moving parts (MV-2), in {@link #COMPONENT_NAMES} order; written only with a component rig
+     * installed (robot-CAD joint poses stay local until R1).
+     */
     public static final String COMPONENTS = ROBOT + "/Components";
+    /** The partner's true pose (sim logs only). */
+    public static final String PARTNER = "AScope/Field/Partner";
+    /** The opponents' true poses (sim logs only). */
+    public static final String OPPONENTS = "AScope/Field/Opponents";
+    public static final String TRACKS = "AScope/Field/Tracks/";
+    /** The world model's robot tracks. */
+    public static final String TRACK_ROBOTS = TRACKS + "Robots";
+    /** The world model's ball kinds ({@code world.BallKind}: POLLEN, NECTAR_RED, NECTAR_BLUE, UNKNOWN). */
+    public static final int TRACK_BALL_KINDS = 4;
+    private static final String[] TRACK_BALL_NAMES = {TRACKS + "Balls/pollen", TRACKS + "Balls/nectar/Red",
+            TRACKS + "Balls/nectar/Blue", TRACKS + "Balls/unknown"};
+    /** The active drive path. */
+    public static final String PATH_ACTIVE = "AScope/Field/Path/Active";
+    /** The robot model's components in {@link #COMPONENTS} order (the custom robot config lists them so). */
+    public static final int COMPONENT_COUNT = 5;
+    private static final String[] COMPONENT_NAMES = {"turret", "hood", "lift", "shovel", "intake"};
+    public static final int COMPONENT_TURRET = 0;
+    public static final int COMPONENT_HOOD = 1;
+    public static final int COMPONENT_LIFT = 2;
+    public static final int COMPONENT_SHOVEL = 3;
+    public static final int COMPONENT_INTAKE = 4;
 
     /** The piece entries, in the sim's {@code PieceLayout.KIND_NAMES} order (POLLEN, red NECTAR, blue NECTAR). */
     public static final String[] PIECE_NAMES = {PIECES + "pollen", PIECES + "nectar/Red", PIECES + "nectar/Blue"};
@@ -65,6 +103,31 @@ public final class AScopeContract {
     public static final String[] META_HIVES = {meta("fieldComponent", "component", "hiveRed", null),
             meta("fieldComponent", "component", "hiveBlue", null)};
     public static final String META_SHOT = meta("shotPath", null, null, null);
+    public static final String META_PARTNER = meta("partnerPose", null, null, null);
+    public static final String META_OPPONENTS = meta("opponentPoses", null, null, null);
+    public static final String META_TRACK_ROBOTS = meta("trackedRobots", null, null, null);
+    private static final String[] META_TRACK_BALLS = {meta("trackedPieces", "element", "pollen", null),
+            meta("trackedPieces", "element", "nectar", "red"), meta("trackedPieces", "element", "nectar", "blue"),
+            meta("trackedPieces", "element", "unknown", null)};
+    public static final String META_PATH = meta("activePath", null, null, null);
+    /** The ball map entry of a {@code world.BallKind} ordinal (0 to {@link #TRACK_BALL_KINDS} - 1). */
+    public static String trackBallName(int kind) {
+        return TRACK_BALL_NAMES[kind];
+    }
+
+    /** The ball map entry's metadata of a {@code world.BallKind} ordinal. */
+    public static String trackBallMeta(int kind) {
+        return META_TRACK_BALLS[kind];
+    }
+
+    /** The model component name at {@code i} ({@link #COMPONENT_TURRET} and so on). */
+    public static String componentName(int i) {
+        return COMPONENT_NAMES[i];
+    }
+
+    /** Robot-relative, so {@code "frame":"robot"}; the order names the model's components. */
+    public static final String META_COMPONENTS =
+            "{\"role\":\"robotComponents\",\"order\":\"turret,hood,lift,shovel,intake\",\"frame\":\"robot\"}";
     /** The phase entry's role (not spatial, so no frame); the contract lists no role for it, so this one is ours. */
     public static final String META_PHASE = "{\"role\":\"matchPhase\"}";
 
