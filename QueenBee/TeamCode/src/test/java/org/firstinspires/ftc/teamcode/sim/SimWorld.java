@@ -125,7 +125,8 @@ public final class SimWorld {
         /**
          * {@code QbTuning.Loc.EST_MODE} for this run (0 SHADOW, 1 APPLY; M3 G19), set by {@link MatchRunner} before the
          * robot is built and before each of its loops, so two runners can run side by side ({@link ModeCompare}); -1
-         * leaves the tunable alone (the default, every M1 and M2 run).
+         * (the default, every M1 and M2 run) sets the shipping default ({@code MatchRunner.EST_DEFAULT}, SHADOW) when the
+         * runner is built and leaves the tunable alone in its loops, so an APPLY run never leaks into a later test.
          */
         public int estMode = -1;
 

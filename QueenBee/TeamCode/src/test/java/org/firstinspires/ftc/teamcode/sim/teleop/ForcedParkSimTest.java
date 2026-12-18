@@ -60,25 +60,25 @@ public class ForcedParkSimTest {
         return run;
     }
 
-    @Ignore("Sim driver, not a plant (AUTONOMY-LANE-C.md 7): G417 on the drive past the HIVE legs, then moving or powered after 0:00 (G404); the intake and count faults it hid are fixed")
+    @Ignore("Default-TeleOp forced-park bug, diagnosed (AUTONOMY-BENCHMARK.md 5): the sim driver pushes the robot off the field before the takeover (no walls in the sim), so the forced park arrives late; it hunts about the spot and is still under power 0.3 s before 0:00, and the end cut leaves it rolling at 0:00 (G404): a late park has no braking margin (robot code)")
     @Test
     public void fromTheFarSpot() throws IOException {
         park(Scenarios.ParkFrom.FAR_SPOT);
     }
 
-    @Ignore("Sim driver, not a plant (AUTONOMY-LANE-C.md 7): G417 on the drive past the HIVE legs and not parked at 0:00; the intake and count faults it hid are fixed")
+    @Ignore("Default-TeleOp forced-park bug, diagnosed (AUTONOMY-BENCHMARK.md 5): after the takeover the forced park waits in TAKEOVER for the lift to read DOWN, but the lift holds MOVING 8 mm above its down goal at -0.005 power (a move down never times out), so the robot never drives and is not parked at 0:00. Before the takeover the sim driver pushes the robot off the field (no walls in the sim)")
     @Test
     public void withTheLiftUp() throws IOException {
         park(Scenarios.ParkFrom.LIFT_UP);
     }
 
-    @Ignore("Sim driver, not a plant (AUTONOMY-LANE-C.md 7): the forced park drives into the partner on the spot; the intake and count faults it hid are fixed")
+    @Ignore("Default-TeleOp forced-park bug, diagnosed (AUTONOMY-BENCHMARK.md 5): after the takeover the forced park drives within a robot side of the partner on its spot (2 s and 1 s before 0:00): in the default TeleOp nothing reports a taken spot (ForcedPark.spotTaken comes only from the AUTONOMOUS mode)")
     @Test
     public void withAPartnerOnTheChosenSpot() throws IOException {
         park(Scenarios.ParkFrom.PARTNER_ON_SPOT);
     }
 
-    @Ignore("Sim driver, not a plant (AUTONOMY-LANE-C.md 7): the pull never reaches the FLOWER (the robot stops short of the standoff under the drive dead zone), then G404 and G417")
+    @Ignore("Sim driver, then a default-TeleOp forced-park bug (AUTONOMY-BENCHMARK.md 5): the pull never reaches the FLOWER (the robot stops short of the standoff under the drive dead zone); after the takeover the forced park is still under power 0.3 s before 0:00 and rolls at 0:00 (G404), as fromTheFarSpot")
     @Test
     public void withAFlowerPullMidDrain() throws IOException {
         TeleOpRun run = park(Scenarios.ParkFrom.PULL_MID_DRAIN);

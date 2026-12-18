@@ -141,9 +141,9 @@ public class AutonomousTeleOpSimTest {
         assertEquals("HIVE leg contacts started under an assist or the forced park", 0, baseMachineLegs);
     }
 
-    @Ignore("Open (AUTONOMY-BENCHMARK.md 5): with the round-2 plant fixes the sim driver's baseline collects (30.4 a"
-            + " match over the 20 seeds) and the autonomy, which still makes about 4 balls a seed alone, scores 29.6;"
-            + " the autonomy's collecting is the autonomy lane's item")
+    @Ignore("Open (AUTONOMY-BENCHMARK.md 5): with the round-2 plant fixes the sim driver's baseline collects (30.3 a"
+            + " match over the 20 seeds, alone and in the full suite) and the autonomy, which still makes about 4 balls"
+            + " a seed alone, scores 29.4; the autonomy's collecting is the autonomy lane's item")
     @Test
     public void autonomyScoresAtLeastAsMuchAsTheDriveTeam() {
         runAlone();

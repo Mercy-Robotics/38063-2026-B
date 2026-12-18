@@ -55,7 +55,8 @@ public final class MatchRunner {
         parts = new SimParts(world, timing);
         this.kinetic = kinetic != null ? kinetic : KineticPort.NONE;
         NanoSource loopTimerNanos = options.loopTimerNanos != null ? options.loopTimerNanos : timing::cursorNs;
-        applyEstMode(options.estMode);
+        // a run that names no mode gets the shipping default, never the mode an earlier run in this JVM left behind
+        applyEstMode(options.estMode >= 0 ? options.estMode : EST_DEFAULT);
         RobotHooks h = hooks != null ? hooks : new RobotHooks();
         if (h.shotSurfaces == ShotSurfaceSource.NONE) {
             h = h.withShotSurfaces(SimShotSurfaces.COMMITTED); // the sim flies the committed surfaces (M4)
@@ -134,6 +135,8 @@ public final class MatchRunner {
     /** {@code QbTuning.Loc.EST_MODE} codes (KineticPoseEstimator SHADOW and APPLY). */
     public static final int EST_SHADOW = 0;
     public static final int EST_APPLY = 1;
+    /** The shipping default ({@code MatchDefaultsTest}): what a run that names no mode gets at construction. */
+    public static final int EST_DEFAULT = EST_SHADOW;
     /** True when this tree has {@code QbTuning.Loc.EST_MODE} (always, since M3). */
     public static boolean hasEstMode() {
         return true;
