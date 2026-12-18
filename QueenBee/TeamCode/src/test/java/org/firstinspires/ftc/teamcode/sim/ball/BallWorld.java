@@ -35,6 +35,25 @@ public final class BallWorld {
     /** Ejected balls leave the mouth at this speed (m/s) [est]. */
     public static final double EJECT_MPS = 0.6;
 
+    // AUTONOMY.md 11.1 physical mode (lane D; off by default, so every older run is unchanged)
+    /** Rolling resistance coefficient on the tiles (a share of g) [est, MEASURE: roll-out on foam tiles]. */
+    public static final double ROLL_CRR = 0.05;
+    /** Speed-proportional rolling loss (1/s) [est]: the tile foam's damping. */
+    public static final double ROLL_VISCOUS_PER_S = 0.15;
+    /** A ball's restitution off a robot's side [est]. */
+    public static final double ROBOT_COR = 0.3;
+    /** Share of a ball's speed along a wall kept after a wall bounce [est]. */
+    public static final double WALL_TANGENT_KEEP = 0.9;
+    static final double G = 9.80665;
+
+    /**
+     * The physical mode (AUTONOMY.md 11.1, set by the sim arena): floor balls lose speed by rolling resistance plus a
+     * speed-proportional loss instead of the fixed slide, and our robot's sides bounce them with {@link #ROBOT_COR}
+     * instead of carrying them at the surface speed. Capture, the path, launches, the drain, the human players, and the
+     * referee are the same in both modes. The arena adds ball-ball, ball-agent, and ball-HIVE contact on top.
+     */
+    public boolean physical;
+
     private final Ball[] balls = new Ball[CAPACITY];
     private final RobotTruth robot;
     private final Hives hives;
@@ -228,13 +247,18 @@ public final class BallWorld {
             // roll
             double v = Math.hypot(b.vx, b.vy);
             if (v > 0.0) {
-                double nv = Math.max(0.0, v - ROLL_DECEL * h);
+                double decel = physical ? ROLL_CRR * G + ROLL_VISCOUS_PER_S * v : ROLL_DECEL;
+                double nv = Math.max(0.0, v - decel * h);
                 b.vx *= nv / v;
                 b.vy *= nv / v;
                 b.x += b.vx * h;
                 b.y += b.vy * h;
             }
-            keepInField(b);
+            if (physical) {
+                keepInFieldPhysical(b);
+            } else {
+                keepInField(b);
+            }
             // the intake mouth
             boolean inZone = IntakeCapture.inZone(b, robot);
             if (inZone) {
@@ -253,21 +277,100 @@ public final class BallWorld {
             if (Math.abs(fx) < lim && Math.abs(fy) < lim) {
                 double px = lim - Math.abs(fx);
                 double py = lim - Math.abs(fy);
+                double nlx = 0.0;
+                double nly = 0.0;
                 if (px < py) {
-                    fx = Math.signum(fx == 0.0 ? 1.0 : fx) * lim;
+                    nlx = Math.signum(fx == 0.0 ? 1.0 : fx);
+                    fx = nlx * lim;
                 } else {
-                    fy = Math.signum(fy == 0.0 ? 1.0 : fy) * lim;
+                    nly = Math.signum(fy == 0.0 ? 1.0 : fy);
+                    fy = nly * lim;
                 }
                 b.x = robot.xM() + c * fx - s * fy;
                 b.y = robot.yM() + s * fx + c * fy;
-                // the ball takes the robot's surface velocity at the contact
                 double rx = b.x - robot.xM();
                 double ry = b.y - robot.yM();
-                b.vx = robot.vxMps() - robot.omegaRadPerS() * ry;
-                b.vy = robot.vyMps() + robot.omegaRadPerS() * rx;
-                keepInField(b);
+                double sx = robot.vxMps() - robot.omegaRadPerS() * ry;
+                double sy = robot.vyMps() + robot.omegaRadPerS() * rx;
+                if (physical) {
+                    // a bounce off the robot's side: the ball leaves at the surface speed plus ROBOT_COR of the approach
+                    bounce(b, c * nlx - s * nly, s * nlx + c * nly, sx, sy, ROBOT_COR);
+                    keepInFieldPhysical(b);
+                } else {
+                    // the ball takes the robot's surface velocity at the contact
+                    b.vx = sx;
+                    b.vy = sy;
+                    keepInField(b);
+                }
             }
         }
+    }
+
+    /**
+     * A ball bouncing off a moving surface with outward unit normal (nx, ny) and surface velocity (sx, sy): the
+     * approach part of the relative velocity is reversed with restitution {@code cor}; the slide along it is kept.
+     */
+    public static void bounce(Ball b, double nx, double ny, double sx, double sy, double cor) {
+        double rvx = b.vx - sx;
+        double rvy = b.vy - sy;
+        double vn = rvx * nx + rvy * ny;
+        if (vn < 0.0) {
+            b.vx -= (1.0 + cor) * vn * nx;
+            b.vy -= (1.0 + cor) * vn * ny;
+        }
+    }
+
+    /** The physical mode's wall bounce: {@link #WALL_COR} across the wall, {@link #WALL_TANGENT_KEEP} along it. */
+    public static void keepInFieldPhysical(Ball b) {
+        double r = b.radius();
+        double size = FieldConfig.FIELD_SIZE_M;
+        if (b.x < r) {
+            b.x = r;
+            if (b.vx < 0.0) {
+                b.vx = -b.vx * WALL_COR;
+                b.vy *= WALL_TANGENT_KEEP;
+            }
+        } else if (b.x > size - r) {
+            b.x = size - r;
+            if (b.vx > 0.0) {
+                b.vx = -b.vx * WALL_COR;
+                b.vy *= WALL_TANGENT_KEEP;
+            }
+        }
+        if (b.y < r) {
+            b.y = r;
+            if (b.vy < 0.0) {
+                b.vy = -b.vy * WALL_COR;
+                b.vx *= WALL_TANGENT_KEEP;
+            }
+        } else if (b.y > size - r) {
+            b.y = size - r;
+            if (b.vy > 0.0) {
+                b.vy = -b.vy * WALL_COR;
+                b.vx *= WALL_TANGENT_KEEP;
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------- agents (AUTONOMY.md 11.1, the sim arena)
+
+    /** An arena agent took {@code b} off the floor (its intake): the slot is freed. Returns false when not on the floor. */
+    public boolean agentCapture(Ball b) {
+        if (b.where != Ball.Where.FLOOR) {
+            return false;
+        }
+        b.where = Ball.Where.NONE;
+        b.vx = 0.0;
+        b.vy = 0.0;
+        return true;
+    }
+
+    /**
+     * An arena agent's shot landed in {@code hive}'s up CELL at {@code tNs}: the HIVE counts it and may tip (a tip spills
+     * the old up CELL the same way our shots do). Returns true when it tipped.
+     */
+    public boolean agentShotInCell(int hive, int piece, Alliance color, long tNs) {
+        return hives.addToUpCell(hive, piece, color, tNs, spill);
     }
 
     private static void keepInField(Ball b) {

@@ -9,12 +9,14 @@ import static org.junit.Assert.assertTrue;
 import org.firstinspires.ftc.teamcode.logging.AScopeContract;
 import org.firstinspires.ftc.teamcode.sim.SimWorld;
 import org.firstinspires.ftc.teamcode.sim.ball.MatchTimeline;
+import org.firstinspires.ftc.teamcode.world.BallKind;
 import org.junit.Test;
 
 /**
  * {@code AScopeContractTest} (the Kinetic viewer contract G47): the entry names, the five phase strings and when each
  * holds on a match clock, the AdvantageScope Driver Station booleans from the phase, the endgame boundary shared with
- * the sim's match clock, and the sim's HIVE start state (the match start: red AUD UP, blue REAR UP).
+ * the sim's match clock, the sim's HIVE start state (the match start: red AUD UP, blue REAR UP), and the autonomy
+ * entries of AUTONOMY.md 14 (partner, opponents, tracks, ball map by world kind, path, component order).
  */
 public class AScopeContractTest {
     @Test
@@ -31,6 +33,40 @@ public class AScopeContractTest {
         assertEquals("AScope/Field/Robot/Components", AScopeContract.COMPONENTS);
         assertEquals(PieceLayout.KINDS, AScopeContract.PIECE_NAMES.length);
         assertEquals(PieceLayout.KINDS, AScopeContract.META_PIECES.length);
+    }
+
+    @Test
+    public void autonomyNamesAreAutonomy14s() {
+        assertEquals("AScope/Field/Partner", AScopeContract.PARTNER);
+        assertEquals("AScope/Field/Opponents", AScopeContract.OPPONENTS);
+        assertEquals("AScope/Field/Tracks/Robots", AScopeContract.TRACK_ROBOTS);
+        String[] balls = {"AScope/Field/Tracks/Balls/pollen", "AScope/Field/Tracks/Balls/nectar/Red",
+                "AScope/Field/Tracks/Balls/nectar/Blue", "AScope/Field/Tracks/Balls/unknown"};
+        assertEquals("one ball entry per world BallKind, in its order", BallKind.values().length,
+                AScopeContract.TRACK_BALL_KINDS);
+        for (int k = 0; k < AScopeContract.TRACK_BALL_KINDS; k++) {
+            assertEquals(balls[k], AScopeContract.trackBallName(k));
+        }
+        assertTrue(AScopeContract.trackBallName(BallKind.NECTAR_RED.ordinal()).endsWith("nectar/Red"));
+        assertTrue(AScopeContract.trackBallName(BallKind.UNKNOWN.ordinal()).endsWith("unknown"));
+        assertTrue(AScopeContract.trackBallMeta(BallKind.NECTAR_BLUE.ordinal()).contains("\"alliance\":\"blue\""));
+        assertEquals("AScope/Field/Path/Active", AScopeContract.PATH_ACTIVE);
+        String[] parts = {"turret", "hood", "lift", "shovel", "intake"};
+        assertEquals("the robot model's component order (AUTONOMY.md 14)", parts.length, AScopeContract.COMPONENT_COUNT);
+        for (int i = 0; i < parts.length; i++) {
+            assertEquals(parts[i], AScopeContract.componentName(i));
+        }
+        assertEquals("turret", AScopeContract.componentName(AScopeContract.COMPONENT_TURRET));
+        assertEquals("hood", AScopeContract.componentName(AScopeContract.COMPONENT_HOOD));
+        assertEquals("lift", AScopeContract.componentName(AScopeContract.COMPONENT_LIFT));
+        assertEquals("shovel", AScopeContract.componentName(AScopeContract.COMPONENT_SHOVEL));
+        assertEquals("intake", AScopeContract.componentName(AScopeContract.COMPONENT_INTAKE));
+        for (String m : new String[]{AScopeContract.META_PARTNER, AScopeContract.META_OPPONENTS,
+                AScopeContract.META_TRACK_ROBOTS, AScopeContract.META_PATH, AScopeContract.trackBallMeta(0)}) {
+            assertTrue(m, m.contains("\"frame\":\"ftc\""));
+        }
+        assertTrue("components are robot-relative", AScopeContract.META_COMPONENTS.contains("\"frame\":\"robot\""));
+        assertTrue(AScopeContract.META_COMPONENTS.contains("turret,hood,lift,shovel,intake"));
     }
 
     @Test

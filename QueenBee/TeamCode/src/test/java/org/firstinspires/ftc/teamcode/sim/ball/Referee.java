@@ -24,8 +24,15 @@ import java.nio.file.Files;
  * <li><b>G407</b>: more than 4 balls CONTROLLED: the path plus the shovel bed (a lifted FLOWER stack counts in full,
  * transitive CONTROL);</li>
  * <li><b>G408</b>: an opponent NECTAR in the path or on the bed;</li>
- * <li><b>G417</b>: the robot's footprint on a HIVE leg (only a launch into the up CELL may move a HIVE).</li>
+ * <li><b>G417</b>: the robot's footprint on a HIVE leg (only a launch into the up CELL may move a HIVE), or, with the
+ * sim arena on, instead the robot in contact with the HIVE base (legs or foot bars) as the contact solver reports it;</li>
+ * <li><b>G420</b> (arena only): a ram into an opponent at {@code RAM_MPS} or more, the sim's stand-in for a tipping or
+ * entangling hit (2D physics cannot tip a robot);</li>
+ * <li><b>G421</b> (arena only): a PIN of an opponent held longer than 3 s (the arena's {@code PinWatch} times it with the
+ * manual's release rules); one episode per pin, and {@link #pinMajors} counts the MAJOR every 3 s.</li>
  * </ul>
+ * The arena reports its robot contact once per physics step through {@link #contact}; without an arena G420 and G421
+ * stay 0 and G417 is the footprint check alone; with one, G417 is the arena's HIVE contact alone.
  */
 public final class Referee {
     /** Table 10-2 values (manual). */
@@ -40,7 +47,7 @@ public final class Referee {
     public static final double MOVING_RAD_PER_S = 0.05;
 
     /** Foul rules flagged. */
-    public enum Rule { G403, G404, G407, G408, G417 }
+    public enum Rule { G403, G404, G407, G408, G417, G420, G421 }
 
     private static final Rule[] RULES = Rule.values();
 
@@ -50,6 +57,17 @@ public final class Referee {
     private final boolean[] active = new boolean[RULES.length];
     /** Most balls CONTROLLED at once. */
     public int maxControlled;
+    /** The arena saw our robot touching the HIVE base in its last step (read by the next {@link #step}). */
+    private boolean hiveContact;
+    /**
+     * An arena reports contact: G417 then comes from its solver alone (the true frame legs and foot bars), not from the
+     * footprint check, whose legs sit at each HIVE's CELL center rather than the shared frame's corners.
+     */
+    private boolean arena;
+    /** Steps (arena) with our robot touching the HIVE base. */
+    public long hiveContactSteps;
+    /** MAJOR fouls from PINs over the limit: one per 3 s past it (manual G421). */
+    public int pinMajors;
 
     // End-of-match assessment (filled by assessEnd).
     public boolean assessed;
@@ -74,7 +92,23 @@ public final class Referee {
         flag(Rule.G404, clock.ended(nowNs) && (powered || moving), nowNs);
         flag(Rule.G407, controlled > MAX_CONTROLLED, nowNs);
         flag(Rule.G408, opponentNectar > 0, nowNs);
-        flag(Rule.G417, onHiveLeg(r), nowNs);
+        flag(Rule.G417, arena ? hiveContact : onHiveLeg(r), nowNs);
+    }
+
+    /**
+     * The sim arena's robot contact for its physics step ending at {@code nowNs}: our robot touches the HIVE base
+     * ({@code hive}, checked as G417 from the next step on), rams an opponent ({@code ram}, G420), and holds a PIN past the
+     * limit ({@code pinOver}, G421); {@code majors} is the PIN watch's MAJOR count so far.
+     */
+    public void contact(long nowNs, boolean hive, boolean ram, boolean pinOver, int majors) {
+        arena = true;
+        hiveContact = hive;
+        if (hive) {
+            hiveContactSteps++;
+        }
+        flag(Rule.G420, ram, nowNs);
+        flag(Rule.G421, pinOver, nowNs);
+        pinMajors = Math.max(pinMajors, majors);
     }
 
     private void flag(Rule rule, boolean on, long nowNs) {
@@ -107,6 +141,8 @@ public final class Referee {
         return n;
     }
 
+    private static final double[] LEG_CENTERS_X = {FieldConfig.HIVE_RED_CENTER_X_M, FieldConfig.HIVE_BLUE_CENTER_X_M};
+
     /** True when the robot's footprint touches a HIVE leg (either HIVE). */
     public static boolean onHiveLeg(RobotTruth r) {
         double c = StrictMath.cos(r.headingRad());
@@ -116,8 +152,7 @@ public final class Referee {
         double mid = FieldConfig.FIELD_SIZE_M / 2.0;
         double hx = FieldConfig.HIVE_FRAME_WIDTH_M / 2.0 - leg / 2.0;
         double hy = FieldConfig.HIVE_FRAME_DEPTH_M / 2.0 - leg / 2.0;
-        double[] centers = {FieldConfig.HIVE_RED_CENTER_X_M, FieldConfig.HIVE_BLUE_CENTER_X_M};
-        for (double cx : centers) {
+        for (double cx : LEG_CENTERS_X) {
             for (int sx = -1; sx <= 1; sx += 2) {
                 for (int sy = -1; sy <= 1; sy += 2) {
                     double dx = cx + sx * hx - r.xM();

@@ -1,0 +1,147 @@
+package org.firstinspires.ftc.teamcode.sim.ball;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
+
+import org.firstinspires.ftc.teamcode.game.Alliance;
+import org.firstinspires.ftc.teamcode.sim.SimWorld;
+import org.firstinspires.ftc.teamcode.sim.shot.ShotTruthWorld;
+import org.firstinspires.ftc.teamcode.sim.world.Arena;
+import org.junit.Test;
+
+/**
+ * {@code BallRollTest} (AUTONOMY.md 11.1): the ball world's physical mode. A rolling ball stops within the distance the
+ * rolling resistance and the speed loss give in closed form; a ball bounces off a wall with the wall restitution and
+ * keeps most of its slide; two balls in the arena exchange momentum (the struck one leaves faster, momentum kept); a
+ * ball meets a HIVE leg and bounces back. With the physical mode off the old fixed slide is unchanged.
+ */
+public class BallRollTest {
+    static final double H = 0.002;
+
+    static BallWorld physical() {
+        RobotTruth.Simple r = new RobotTruth.Simple();
+        r.x = 3.2;     // far from every test ball
+        r.y = 3.2;
+        BallWorld w = new BallWorld(5L, r, SimWorld.hivesForTest(true, false), Alliance.RED,
+                ShotTruthWorld.Kind.NOMINAL, false);
+        w.physical = true;
+        return w;
+    }
+
+    static void run(BallWorld w, double seconds) {
+        long t = 0;
+        int n = (int) Math.round(seconds / H);
+        for (int i = 0; i < n; i++) {
+            t += 2_000_000L;
+            w.step(H, t);
+        }
+    }
+
+    /** Closed form: dv/dt = -(a + c v) from v0 to rest. */
+    static double stopDistance(double v0) {
+        double a = BallWorld.ROLL_CRR * BallWorld.G;
+        double c = BallWorld.ROLL_VISCOUS_PER_S;
+        return v0 / c - a / (c * c) * Math.log(1.0 + c * v0 / a);
+    }
+
+    @Test
+    public void aRollingBallStopsWhereRollingResistanceSays() {
+        BallWorld w = physical();
+        Ball b = w.spawn(Ball.POLLEN, Alliance.RED, 0.5, 1.0);
+        b.vx = 1.5;
+        run(w, 6.0);
+        double want = stopDistance(1.5);
+        assertEquals("at rest", 0.0, Math.hypot(b.vx, b.vy), 0.0);
+        assertEquals("stop distance " + want, want, b.x - 0.5, 0.02 * want);
+        assertEquals("straight", 1.0, b.y, 1e-12);
+    }
+
+    @Test
+    public void theOldSlideIsUnchangedWithThePhysicalModeOff() {
+        BallWorld w = physical();
+        w.physical = false;
+        Ball b = w.spawn(Ball.POLLEN, Alliance.RED, 0.5, 1.0);
+        b.vx = 1.2;
+        run(w, 4.0);
+        double want = 1.2 * 1.2 / (2.0 * BallWorld.ROLL_DECEL);
+        assertEquals(want, b.x - 0.5, 0.01);
+    }
+
+    @Test
+    public void aBallBouncesOffTheWall() {
+        BallWorld w = physical();
+        Ball b = w.spawn(Ball.NECTAR, Alliance.BLUE, 0.3, 1.5);
+        b.vx = -1.0;
+        b.vy = 0.5;
+        boolean bounced = false;
+        double vxAfter = 0.0;
+        double vyBefore = 0.0;
+        long t = 0;
+        for (int i = 0; i < 400 && !bounced; i++) {
+            double vyPrev = b.vy;
+            t += 2_000_000L;
+            w.step(H, t);
+            if (b.vx > 0.0) {
+                bounced = true;
+                vxAfter = b.vx;
+                vyBefore = vyPrev;
+            }
+        }
+        assertTrue("it bounced", bounced);
+        assertTrue("it stays in the field", b.x >= b.radius() - 1e-12);
+        double speedIn = 1.0;   // about: the roll loss before the wall is small
+        assertTrue("the wall restitution: " + vxAfter, vxAfter < BallWorld.WALL_COR * speedIn
+                && vxAfter > BallWorld.WALL_COR * speedIn * 0.7);
+        assertEquals("most of the slide kept", BallWorld.WALL_TANGENT_KEEP * vyBefore, b.vy, 0.02);
+    }
+
+    @Test
+    public void twoBallsExchangeMomentum() {
+        SimWorld world = new SimWorld(new SimWorld.Options().seed(3).spread(false).balls(true)
+                .start(3.2, 3.2, 0.0));
+        Arena.attach(world);
+        BallWorld w = world.balls();
+        Ball a = w.spawn(Ball.POLLEN, Alliance.RED, 0.6, 2.8);
+        Ball b = w.spawn(Ball.POLLEN, Alliance.RED, 0.9, 2.8);
+        a.vx = 1.2;
+        double p0 = a.massKg() * a.vx;
+        long t = world.nowNs();
+        boolean hit = false;
+        double pAfter = 0.0;
+        for (int i = 0; i < 300; i++) {
+            t += 2_000_000L;
+            world.advanceToNs(t);
+            if (!hit && b.vx > 0.0) {
+                hit = true;
+                pAfter = a.massKg() * a.vx + b.massKg() * b.vx;
+            }
+        }
+        assertTrue("they met", hit);
+        assertTrue("the struck ball leaves faster than the striker: " + a.vx + " " + b.vx, b.vx > a.vx);
+        // momentum right after the hit: what reached the hit (the roll loss before it) is shared, none made
+        assertTrue("momentum kept: " + pAfter + " of " + p0, pAfter <= p0 && pAfter > 0.85 * p0);
+        assertEquals("no sideways kick on a straight hit", 0.0, a.vy + b.vy, 1e-9);
+    }
+
+    @Test
+    public void aBallBouncesOffAHiveLeg() {
+        SimWorld world = new SimWorld(new SimWorld.Options().seed(3).spread(false).balls(true)
+                .start(3.2, 3.2, 0.0));
+        Arena.attach(world);
+        BallWorld w = world.balls();
+        double mid = 3.6576 / 2.0;
+        double legX = mid - (1.256284 / 2.0 - 0.0508 / 2.0);
+        double legY = mid - (0.98933 / 2.0 - 0.0508 / 2.0);
+        Ball b = w.spawn(Ball.POLLEN, Alliance.RED, legX - 0.4, legY);
+        b.vx = 1.0;
+        long t = world.nowNs();
+        double minGap = Double.POSITIVE_INFINITY;
+        for (int i = 0; i < 600; i++) {
+            t += 2_000_000L;
+            world.advanceToNs(t);
+            minGap = Math.min(minGap, (legX - 0.0254) - (b.x + b.radius()));
+        }
+        assertTrue("it came back off the leg", b.vx < 0.0 || b.x < legX - 0.0254 - b.radius() - 0.01);
+        assertTrue("it never went into the leg: " + minGap, minGap > -0.005);
+    }
+}
