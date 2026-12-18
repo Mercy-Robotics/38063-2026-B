@@ -379,7 +379,7 @@ after the drive step computes its command (pure, zero allocation, about 0.05 ms)
 | Yield (partner) | Right of way: the robot already in a shared lane keeps it; at a tie, the robot heading toward its own LOADING ZONE yields; ours yields by default in TeleOp when the partner track's intent is unknown | yield wait 1.5 s, then re-path |
 | Yield (opponent) | Never wait more than 1.0 s for an opponent; re-path around it | 1.0 s |
 | Push limit | Contact (block detector or IMU jerk) while commanding into a track: at most 1.0 s of push (the forced park's `PARK_PUSH_MAX_S` rule), then back off 4 in and re-path | 1.0 s |
-| Pin (G421) | Never hold an opponent against a wall or element: if contact lasts 1.5 s with the robot still, back off at once (far inside the 3 s limit) | 1.5 s |
+| Pin (G421) | Never hold an opponent against a wall or element: if contact with an opponent lasts 1.5 s with the robot still while our command pushes into it, back off at once (far inside the 3 s limit). A hold (zero command) or a partner or unknown track never starts a back-off | 1.5 s |
 | Tip and entangle (G420) | No wedge moves: avoidance never drives into a robot at an angle under 30 deg to its face while it is turning | n/a |
 | Stationary defender | A track still for 3 s becomes a hard keep-out for paths and removes its shot spots and sources from the menu | 3 s |
 | Lost pose trust | Speed capped at 0.3 of full and no new path until trust returns (`ARCHITECTURE.md` 8) | 0.3 |
@@ -628,5 +628,14 @@ describes the code.
   frame-rate cap, and FLOWER box each loop. The webcam pipeline runs on the Control Hub (no co-processor) and closes
   at OpMode stop.
 - The hub log's autonomy view gets the world and, in TeleOp, the active path (file only, R704).
+- Avoidance in TeleOp: `TeleOpDrive` runs the rule avoider in the AUTONOMOUS mode only (the forced park, the assists,
+  and the autonomy), never on the forced park's PARKED hold and never on the sticks. The default competition TeleOp
+  (AUTO_SCORE) and the other modes run unfiltered until the webcam robot tracks are validated on the robot
+  (`AUTONOMY-BENCHMARK.md` 2).
+- Avoidance in AUTO: `AutoDriveStep` runs the same rule avoider on the world model's robot tracks (section 8: the
+  partner and an unknown track slow, stop, and yield; the HIVE slide; the back-offs), and holds still with BRAKE while
+  pose trust is LOST or no pose is seeded (section 9's HOLD), so section 3's step 10 holds in AUTO too.
+- One post-TIP dead time: the planner's CELL-ready time and the AUTO sim's TIP completion both use the robot's HIVE
+  mid-tip window plus a tag latency (`PlannerConfig.tipDeadS`), the window the fire gate holds `HIVE_TIPPING` for.
 - Kinetic needs from the lanes are in `kinetic-requests.md` (G43, plus G21 and G31 re-confirmed).
 

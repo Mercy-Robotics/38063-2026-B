@@ -82,10 +82,12 @@ public class AvoidContractsTest {
         w.robotY[0] = 0.5;
         w.robotRadius[0] = 0.3;
         w.robotConf[0] = 1.0;
+        w.robotKind[0] = org.firstinspires.ftc.teamcode.world.TrackKind.OPPONENT;
         RuleAvoider a = new RuleAvoider(null);
         AvoidResult r = new AvoidResult();
-        for (double t = 0.0; t < RuleAvoider.D_PIN + 0.1; t += 0.02) {
-            a.filter(s, w, t, 0.0, 0.0, 0.0, r);
+        // our command pushes into the opponent: the push limit backs off
+        for (double t = 0.0; t < RuleAvoider.D_PUSH + 0.1 && !a.backingOff(); t += 0.02) {
+            a.filter(s, w, t, 0.2, 0.0, 0.0, r);
         }
         assertTrue(a.backingOff());
         a.reset();

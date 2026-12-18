@@ -37,10 +37,13 @@ import org.firstinspires.ftc.teamcode.world.WorldStep;
  * <p>
  * AUTONOMY.md 8 and 9: an {@link External} command (the AUTONOMOUS mode's navigation drive step) ranks after the forced
  * park and the assists and before the sticks, and drives only while it is active; the driver's hard push and every
- * assist hold win over it (the autonomy clears it then). Every machine-made command (the forced park, an assist, the
- * external one) then passes the {@link LocalAvoider} ({@link #setAvoidance}; default {@link LocalAvoider#PASS}): the
- * robot-frame powers become a field velocity, the filter slows, stops, slides along the HIVE frame, or backs off, and
- * the result goes back to powers. The sticks are never filtered: the driver drives.
+ * assist hold win over it (the autonomy clears it then). In the AUTONOMOUS mode only, every machine-made command (the
+ * forced park until it is PARKED, an assist, the external one) then passes the {@link LocalAvoider}
+ * ({@link #setAvoidance}; default {@link LocalAvoider#PASS}): the robot-frame powers become a field velocity, the filter
+ * slows, stops, slides along the HIVE frame, or backs off, and the result goes back to powers. The other modes (the
+ * default competition TeleOp included) keep their commands unfiltered until the webcam robot tracks are validated on
+ * the robot, and a PARKED hold is never filtered (a partner parked against us must not move us off the spot). The
+ * sticks are never filtered: the driver drives.
  */
 public final class TeleOpDrive implements DriveStep {
     /** A machine-made drive command (robot-frame powers before the caps), read at step 10 (AUTONOMY.md 9). */
@@ -210,7 +213,7 @@ public final class TeleOpDrive implements DriveStep {
             t = mixer.turn();
             src = DriveOutputs.Source.STICKS;
         }
-        if (machine && avoider != LocalAvoider.PASS) {
+        if (machine && avoider != LocalAvoider.PASS && intent.mode() == TeleOpMode.AUTONOMOUS && !park.parked()) {
             // AUTONOMY.md 8: robot-frame powers -> field velocity -> the filter -> powers
             double vFull = tuned(slotFullSpeed, 1.0);
             double c = StrictMath.cos(heading);

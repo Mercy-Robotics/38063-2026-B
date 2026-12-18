@@ -21,8 +21,13 @@ import org.firstinspires.ftc.teamcode.sim.MatchRunner;
 import org.firstinspires.ftc.teamcode.sim.SimKineticPort;
 import org.firstinspires.ftc.teamcode.sim.SimTiming;
 import org.firstinspires.ftc.teamcode.sim.SimWorld;
+import org.firstinspires.ftc.teamcode.nav.avoid.AvoidResult;
+import org.firstinspires.ftc.teamcode.nav.avoid.StaticKeepOuts;
 import org.firstinspires.ftc.teamcode.superstructure.RequestSource;
+import org.firstinspires.ftc.teamcode.world.TrackKind;
 import org.firstinspires.ftc.teamcode.world.WorldStep;
+import org.firstinspires.ftc.teamcode.world.WorldTable;
+import org.firstinspires.ftc.teamcode.world.WorldView;
 import org.junit.Test;
 
 /**
@@ -62,6 +67,94 @@ public class AutoRobotLoopTest {
         assertTrue("tasks ran: " + src.tasksStarted(), src.tasksStarted() >= 2);
         assertTrue("the robot left its start: " + maxMove, maxMove > 0.3);
         assertTrue("every wheel is stopped after the AUTO", r.robot.outputs().drive.isZero());
+    }
+
+    /** A world with one fixed robot track (the partner parked where it should not be). */
+    static final class ParkedTrack implements WorldStep {
+        final WorldTable table = new WorldTable();
+
+        ParkedTrack(double x, double y, double radius, TrackKind kind) {
+            table.robotCount = 1;
+            table.robotX[0] = x;
+            table.robotY[0] = y;
+            table.robotRadius[0] = radius;
+            table.robotKind[0] = kind;
+            table.robotConf[0] = 1.0;
+            table.robotStationaryS[0] = 10.0;
+        }
+
+        @Override
+        public void update(Inputs in, RobotState state, LoopContext ctx) {
+        }
+
+        @Override
+        public WorldView view() {
+            return table;
+        }
+    }
+
+    /**
+     * AUTONOMY.md 8 in AUTO: a partner track parked in the lane the plan drives (found from the same seed's run with an
+     * empty world, 1 m along it) stops the robot short of it, with no contact, at any point of the AUTO. The partner is
+     * a track only (no body in the sim), so only the avoider keeps the robot off it.
+     */
+    @Test
+    public void aPartnerParkedInThePlannedLaneStopsTheRobotShort() {
+        double[] lane = null;
+        {
+            SimKineticPort kinetic = new SimKineticPort();
+            RobotHooks hooks = AutoWiring.hooks(null, kinetic, new RobotHooks().withTuning(new TuningShadow()),
+                    WorldStep.NONE);
+            AutoRequestSource src = (AutoRequestSource) hooks.requests;
+            SimWorld.Options o = new SimWorld.Options().seed(3).start(PlanField.START_X, PlanField.START_Y,
+                    PlanField.START_H);
+            MatchRunner r = new MatchRunner(o, SimTiming.Mode.CHARGED, kinetic, hooks);
+            r.kind(MatchInputs.Kind.AUTO);
+            r.loops(100);
+            r.phase(MatchInputs.Phase.RUNNING);
+            RobotState s = r.robot.state();
+            while (src.matchTimeS() < 30.0 && r.loopCount() < 20000 && lane == null) {
+                r.loop();
+                double dx = s.xM - PlanField.START_X;
+                double dy = s.yM - PlanField.START_Y;
+                if (Math.sqrt(dx * dx + dy * dy) >= 1.0) {
+                    lane = new double[] {s.xM, s.yM};
+                }
+            }
+        }
+        assertTrue("the plan drives 1 m off its start", lane != null);
+        double radius = 0.3;
+        ParkedTrack world = new ParkedTrack(lane[0], lane[1], radius, TrackKind.PARTNER);
+        SimKineticPort kinetic = new SimKineticPort();
+        RobotHooks hooks = AutoWiring.hooks(null, kinetic, new RobotHooks().withTuning(new TuningShadow()), world);
+        AutoRequestSource src = (AutoRequestSource) hooks.requests;
+        org.firstinspires.ftc.teamcode.auto.exec.AutoDriveStep drive =
+                (org.firstinspires.ftc.teamcode.auto.exec.AutoDriveStep) hooks.drive;
+        SimWorld.Options o = new SimWorld.Options().seed(3).start(PlanField.START_X, PlanField.START_Y,
+                PlanField.START_H);
+        MatchRunner r = new MatchRunner(o, SimTiming.Mode.CHARGED, kinetic, hooks);
+        r.kind(MatchInputs.Kind.AUTO);
+        r.loops(100);
+        r.phase(MatchInputs.Phase.RUNNING);
+        RobotState s = r.robot.state();
+        double minEdge = Double.POSITIVE_INFINITY;
+        int yields = 0;
+        while (src.matchTimeS() < 30.0 && r.loopCount() < 20000) {
+            r.loop();
+            // the truth pose against the track, our corner reach (half diagonal) counted: conservative
+            double d = Math.hypot(r.world.chassis.xM - lane[0], r.world.chassis.yM - lane[1]);
+            minEdge = Math.min(minEdge, d - radius - StaticKeepOuts.HALF_DIAGONAL_M);
+            int why = drive.avoid().reason;
+            if (why == AvoidResult.YIELD || why == AvoidResult.SLOW_NEAR_ROBOT
+                    || why == AvoidResult.STOP_TIME_TO_CONTACT) {
+                yields++;
+            }
+        }
+        System.out.println("AUTO partner in the lane at (" + lane[0] + ", " + lane[1] + "): closest edge " + minEdge
+                + " m (corner reach), " + yields + " loops slowed or stopped, tasks " + src.tasksStarted()
+                + ", end (" + s.xM + ", " + s.yM + ")");
+        assertTrue("the avoider acted on the partner track", yields > 0);
+        assertTrue("no contact with the partner: closest edge " + minEdge, minEdge > 0.0);
     }
 
     @Test

@@ -22,8 +22,9 @@ import org.firstinspires.ftc.teamcode.world.WorldStep;
  * The autonomous TeleOp's wiring (AUTONOMY.md 9): {@code RobotFactory.teleopHooks} calls it last. It attaches the world
  * step and, for a TeleOp program:
  * <ul>
- *   <li>the {@link RuleAvoider} on {@code TeleOpDrive}'s machine-made commands (the forced park, the assists, the
- *   autonomy; never the sticks), reading the world step's robot tracks;</li>
+ *   <li>the {@link RuleAvoider} on {@code TeleOpDrive}'s machine-made commands (the forced park until PARKED, the
+ *   assists, the autonomy; never the sticks), reading the world step's robot tracks; {@code TeleOpDrive} applies it in
+ *   the AUTONOMOUS mode only;</li>
  *   <li>the {@link PathService} on the hooks' compute worker (the robot's threaded worker; with none, every path
  *   answers with the cached leg until the integrator binds one: {@code PathService.bindWorker});</li>
  *   <li>the {@link NavDriveStep} as {@code TeleOpDrive}'s external command;</li>

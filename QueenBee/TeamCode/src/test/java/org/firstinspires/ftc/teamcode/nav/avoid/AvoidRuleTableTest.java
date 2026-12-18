@@ -179,15 +179,51 @@ public class AvoidRuleTableTest {
 
     @Test
     public void aPinBacksOffWellInsideTheG421Limit() {
+        // the push limit set past the pin time, so the pin rule is the one that acts on a stalled push
+        a = new RuleAvoider(new org.firstinspires.ftc.teamcode.teleop.TestView().set("Avoid.PUSH_MAX_S", 5.0));
         ahead(0, 0.03, TrackKind.OPPONENT, 0.0);
         s.vxMPerS = 0.0;
-        hold(RuleAvoider.D_PIN - 0.1, 0.0, 0.0, 0.0);
+        hold(RuleAvoider.D_PIN - 0.1, 0.2, 0.0, 0.0);
         assertFalse(a.backingOff());
-        hold(0.2, 0.0, 0.0, 0.0);
+        hold(0.2, 0.2, 0.0, 0.0);
         assertTrue(a.backingOff());
         assertEquals(AvoidResult.PIN_BACKOFF, r.reason);
         assertEquals(-RuleAvoider.BACKOFF_MPS, r.vxMps, 1e-9);
         assertTrue("the pin back-off starts far inside 3 s", RuleAvoider.D_PIN < 3.0);
+    }
+
+    @Test
+    public void aHoldOrAPartnerNeverStartsAPinBackOff() {
+        // a zero command (a hold, the forced park parked) against an opponent: no back-off
+        ahead(0, 0.03, TrackKind.OPPONENT, 0.0);
+        s.vxMPerS = 0.0;
+        hold(2.0 * RuleAvoider.D_PIN, 0.0, 0.0, 0.0);
+        assertFalse(a.backingOff());
+        assertEquals(0L, a.backoffs());
+        // a partner or an unknown track in contact, our command into it, our robot still: no back-off either
+        for (TrackKind k : new TrackKind[] {TrackKind.PARTNER, TrackKind.UNKNOWN}) {
+            setUp();
+            a = new RuleAvoider(new org.firstinspires.ftc.teamcode.teleop.TestView().set("Avoid.PUSH_MAX_S", 5.0));
+            ahead(0, 0.03, k, 0.0);
+            hold(2.0 * RuleAvoider.D_PIN, 0.2, 0.0, 0.0);
+            assertEquals(k + ": no pin back-off", 0L, a.backoffs());
+        }
+    }
+
+    @Test
+    public void aBackOffDoesNotOutliveAGapInTheCalls() {
+        ahead(0, 0.03, TrackKind.OPPONENT, 0.0);
+        s.vxMPerS = 0.3;
+        hold(RuleAvoider.D_PUSH + 0.1, 0.3, 0.0, 0.0);
+        assertTrue(a.backingOff());
+        // the drive step stops calling the filter (the sticks drive) for a while; the next machine command elsewhere
+        t += 2.0;
+        w.robotCount = 0;
+        filter(0.0, 0.4, 0.0);
+        assertFalse("the old back-off is dropped", a.backingOff());
+        assertEquals(AvoidResult.CLEAR, r.reason);
+        assertEquals(0.4, r.vyMps, 1e-9);
+        assertEquals(0.0, r.vxMps, 1e-9);
     }
 
     @Test

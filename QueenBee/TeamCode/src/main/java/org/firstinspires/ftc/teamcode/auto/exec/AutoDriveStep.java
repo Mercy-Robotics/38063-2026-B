@@ -15,17 +15,27 @@ import org.firstinspires.ftc.teamcode.io.DriveOutputs;
 import org.firstinspires.ftc.teamcode.io.Inputs;
 import org.firstinspires.ftc.teamcode.io.MatchInputs;
 import org.firstinspires.ftc.teamcode.io.WallSensorInputs;
+import org.firstinspires.ftc.teamcode.localization.Trust;
 import org.firstinspires.ftc.teamcode.nav.DriveGoal;
+import org.firstinspires.ftc.teamcode.nav.avoid.AvoidResult;
+import org.firstinspires.ftc.teamcode.nav.avoid.LocalAvoider;
 import org.firstinspires.ftc.teamcode.superstructure.SuperState;
+import org.firstinspires.ftc.teamcode.world.WorldStep;
 
 /**
  * The AUTO drive step (step 10; AUTONOMY.md 3): follows the shared {@link DriveGoal} the executor wrote at step 7.
  * {@code MODE_POSE} and {@code MODE_PATH} drive with {@link DriveToPose} to the goal (the executor walks the HIVE detour
  * corners as successive goals); a {@code MODE_POSE} goal tagged FLOWER_PULL within {@link #DOCK_MATCH_M} of a FLOWER
  * axis is the dock, run by {@link DockController} (LINE_UP, the shovel's sweep, the straight-in approach, contact, the
- * back-off); {@code MODE_HOLD} and {@code MODE_NONE} stop with BRAKE. The outputs go through {@link AccelCaps} and the
- * mecanum mix. Pedro path following for the long legs is lane C's (it needs a PedroBridge entry that takes a
- * field-meter polyline; see the lane report); until then the legs are point-to-point. Allocation-free.
+ * back-off); {@code MODE_HOLD} and {@code MODE_NONE} stop with BRAKE. AUTONOMY.md 3 and 8: every command then passes
+ * the {@link LocalAvoider} ({@link #setAvoidance}; default {@link LocalAvoider#PASS}; {@code AutoWiring} wires the rule
+ * avoider on the world step's robot tracks): the robot-frame powers become a field velocity, the filter slows, stops,
+ * yields to the partner or an unknown track, slides along the HIVE frame, or backs off, and the result goes back to
+ * powers. With no seeded pose or pose trust LOST the step holds still with BRAKE (AUTONOMY.md 9, the TeleOp autonomy's
+ * HOLD_LOST_TRUST) until trust returns; the executor's own leg timeouts end the task. The outputs go through
+ * {@link AccelCaps} and the mecanum mix. Pedro path following for the long legs is lane C's (it needs a PedroBridge
+ * entry that takes a field-meter polyline; see the lane report); until then the legs are point-to-point.
+ * Allocation-free.
  */
 public final class AutoDriveStep implements DriveStep {
     /** A dock goal lies this close to a FLOWER axis (m): the pre-dock is farther, the dock nearer. */
@@ -39,6 +49,12 @@ public final class AutoDriveStep implements DriveStep {
     private final DriveToPose dockPose;
     private final DockController dock;
     private final double[] w = new double[DriveOutputs.WHEELS];
+    private final TuningView view;
+    private final int slotFullSpeed;
+    private final AvoidResult avoid = new AvoidResult();
+    private LocalAvoider avoider = LocalAvoider.PASS;
+    private WorldStep world = WorldStep.NONE;
+    private boolean holdLostTrust;
     private boolean haveGoal;
     private double gx;
     private double gy;
@@ -55,6 +71,26 @@ public final class AutoDriveStep implements DriveStep {
         this.toPose = new DriveToPose(caps, view);
         this.dockPose = new DriveToPose(caps, view);
         this.dock = new DockController(dockPose, view);
+        this.view = view;
+        this.slotFullSpeed = view == null ? -1 : view.slotOf("DriveAccel.FULL_POWER_SPEED_MPS", 0);
+    }
+
+    /**
+     * The avoidance filter and the world it reads (null: {@link LocalAvoider#PASS}, an empty world). Setup only.
+     */
+    public void setAvoidance(LocalAvoider a, WorldStep w) {
+        avoider = a != null ? a : LocalAvoider.PASS;
+        world = w != null ? w : WorldStep.NONE;
+    }
+
+    /** The avoidance result of the last loop (cleared while stopped). */
+    public AvoidResult avoid() {
+        return avoid;
+    }
+
+    /** The last loop held still for lost pose trust. */
+    public boolean holdingLostTrust() {
+        return holdLostTrust;
     }
 
     /** The dock controller (the request source fills the shovel's dock facts from it). */
@@ -72,8 +108,15 @@ public final class AutoDriveStep implements DriveStep {
         double h = finite(s.headingRad) ? s.headingRad : 0.0;
         following = false;
         headingErr = 0.0;
+        holdLostTrust = false;
         if (in.match.phase != MatchInputs.Phase.RUNNING || goal.mode == DriveGoal.MODE_NONE
                 || goal.mode == DriveGoal.MODE_HOLD) {
+            stop(out, h);
+            return;
+        }
+        if (!s.poseValid || s.loc.trust == Trust.LOST) {
+            // no pose-relative leg on a pose we do not trust: hold still until trust returns
+            holdLostTrust = true;
             stop(out, h);
             return;
         }
@@ -122,6 +165,23 @@ public final class AutoDriveStep implements DriveStep {
             following = toPose.active() && !toPose.done();
             headingErr = FieldFrames.wrapRad(gh - h);
         }
+        if (avoider != LocalAvoider.PASS) {
+            // AUTONOMY.md 8: robot-frame powers -> field velocity -> the filter -> powers
+            double vFull = slotFullSpeed >= 0 ? view.getDouble(slotFullSpeed) : 1.0;
+            double c = StrictMath.cos(h);
+            double sn = StrictMath.sin(h);
+            double fz = zeroNaN(f);
+            double lz = zeroNaN(l);
+            avoider.filter(s, world.view(), ctx.tS, (c * fz - sn * lz) * vFull, (sn * fz + c * lz) * vFull, zeroNaN(t),
+                    avoid);
+            double ax = avoid.vxMps / vFull;
+            double ay = avoid.vyMps / vFull;
+            f = c * ax + sn * ay;
+            l = -sn * ax + c * ay;
+            t = avoid.omegaRadPerS;
+        } else {
+            avoid.clear();
+        }
         caps.limit(zeroNaN(f), zeroNaN(l), zeroNaN(t), key, h, dt);
         MecanumMath.wheels(caps.forward(), caps.left(), caps.turn(), w);
         out.setAll(zeroNaN(w[0]), zeroNaN(w[1]), zeroNaN(w[2]), zeroNaN(w[3]), DriveOutputs.Source.ASSIST);
@@ -133,6 +193,7 @@ public final class AutoDriveStep implements DriveStep {
     }
 
     private void stop(DriveOutputs out, double h) {
+        avoid.clear();
         out.setAll(0.0, 0.0, 0.0, 0.0, DriveOutputs.Source.NONE);
         out.brake = true;
         caps.reset(0.0, 0.0, 0.0, h);

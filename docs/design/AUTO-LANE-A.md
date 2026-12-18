@@ -109,8 +109,9 @@ every oracle seed. Three TIPs need 19 hits from 20 POLLEN, so the margin is zero
 means sit well below 76 at real hit rates. Mode 1 gains at 0.95 and 0.98 by re-planning after misses instead of
 following the fixed order.
 
-Sim assumptions [est]: leg times from `LegTimes.STRAIGHT` with the HIVE detour and noise; TIP completion 1.3 s after the
-tipping ball lands; misses spill to the audience-wall row; the partner's staged pre-loads are where P6 says. These
+Sim assumptions [est]: leg times from `LegTimes.STRAIGHT` with the HIVE detour and noise; the post-TIP
+dead time is the robot's own (`PlannerConfig.tipDeadS`: a 0.1 s tag latency plus the HIVE mid-tip window
+`Loc.HIVE_TIP_WINDOW_S`, 2.1 s, after the tipping ball lands; the planner's `cellReadyS` uses the same); misses spill to the audience-wall row; the partner's staged pre-loads are where P6 says. These
 are sim numbers, not robot numbers.
 
 ## 9. Tests

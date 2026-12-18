@@ -71,7 +71,7 @@ the reason:
 | Yield and wait | stopped by the partner or an unknown track for the yield time, or by an opponent for the wait time: ask a re-path, keep waiting | `Avoid.YIELD_WAIT_S`, `Avoid.OPPONENT_WAIT_S` |
 | Stationary defender | a non-partner still for `World.STATIONARY_S` is a hard keep-out: the part of the command toward it is removed, re-path | `World.STATIONARY_S` |
 | Push limit | in contact and commanding into it for the limit: back off, re-path | `Avoid.PUSH_MAX_S` |
-| Pin (G421) | in contact, our robot still, for the limit (far inside 3 s): back off, re-path | `Avoid.PIN_BACKOFF_S` |
+| Pin (G421) | in contact with an OPPONENT track, our robot still, our command into it, for the limit (far inside 3 s): back off, re-path; a hold (zero command) or a partner or unknown track never starts one | `Avoid.PIN_BACKOFF_S` |
 | HIVE frame | the part of the command that enters the grown frame within 0.3 s is removed (slide); inside it, a push back out; under the frame, each leg kept a half diagonal off | `Avoid.HIVE_MARGIN_M` |
 | Reach | within a robot's radius plus our reach: only the move straight away is kept | - |
 | Turns | scaled from full to none between our half diagonal plus 6 cm and our half diagonal from the frame, a leg, or a robot's radius: no turn swings a corner into them | - |

@@ -14,6 +14,7 @@ import org.firstinspires.ftc.teamcode.core.KineticPort;
 import org.firstinspires.ftc.teamcode.core.MonotonicClock;
 import org.firstinspires.ftc.teamcode.io.Parts;
 import org.firstinspires.ftc.teamcode.nav.DriveGoal;
+import org.firstinspires.ftc.teamcode.nav.avoid.RuleAvoider;
 import org.firstinspires.ftc.teamcode.superstructure.Superstructure;
 import org.firstinspires.ftc.teamcode.world.WorldStep;
 
@@ -21,8 +22,10 @@ import org.firstinspires.ftc.teamcode.world.WorldStep;
  * The element-aware AUTO's wiring (AUTONOMY.md 3; lane A owns this file): the superstructure (with the same INIT
  * health lines as TeleOp), the planner service on the PLAN priority of the base's worker (a fresh inline worker when
  * the base has none, which {@code Robot} steps at step 12: the sim and the tests), the {@link AutoDirector}, the
- * {@link TaskExecutor}, the {@link AutoRequestSource} at step 7, the {@link AutoDriveStep} at step 10, and the world
- * step at step 6. Leg times: the HIVE detour over {@link LegTimes#STRAIGHT} until lane C's leg graph lands. Setup only
+ * {@link TaskExecutor}, the {@link AutoRequestSource} at step 7, the {@link AutoDriveStep} at step 10 with lane C's
+ * {@link RuleAvoider} on the world step's robot tracks (AUTONOMY.md 8), and the world step at step 6. The planner's
+ * clock is the worker's own ({@code ComputeWorker.nanos}: the wall clock on the robot, the sim's clock once
+ * {@code Robot} binds an inline worker to it), so a sim run plans the same way every time. Leg times: the HIVE detour over {@link LegTimes#STRAIGHT} until lane C's leg graph lands. Setup only
  * (allocates).
  */
 public final class AutoWiring {
@@ -59,11 +62,12 @@ public final class AutoWiring {
             b = b.withWorker(worker);
         }
         PlannerConfig cfg = PlannerConfig.from(view);
-        PlannerService planner = new PlannerService(worker, MonotonicClock.INSTANCE, cfg, legs);
+        PlannerService planner = new PlannerService(worker, worker::nanos, cfg, legs);
         AutoDirector director = new AutoDirector(planner, legs, cfg);
         TaskExecutor exec = new TaskExecutor(cfg);
         DriveGoal goal = new DriveGoal();
         AutoDriveStep drive = new AutoDriveStep(goal, view);
+        drive.setAvoidance(new RuleAvoider(view), world);
         AutoRequestSource source = new AutoRequestSource(world, director, exec, goal, sup, drive, k, view);
         return b.withSuperstructure(sup).withRequests(source).withDrive(drive).withWorld(world);
     }

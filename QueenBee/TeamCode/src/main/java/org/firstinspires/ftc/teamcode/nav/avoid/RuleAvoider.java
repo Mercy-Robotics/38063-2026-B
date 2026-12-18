@@ -22,8 +22,10 @@ import org.firstinspires.ftc.teamcode.world.WorldView;
  *   <li><b>Stationary defender</b>: a non-partner track still for {@code World.STATIONARY_S} is a hard keep-out: the
  *   command's part toward it is removed (slide past it) and a re-path is asked;</li>
  *   <li><b>Push limit</b>: in contact while commanding into the track for {@code Avoid.PUSH_MAX_S}: back off, re-path;</li>
- *   <li><b>Pin (G421)</b>: in contact with our robot still for {@code Avoid.PIN_BACKOFF_S} (far inside the 3 s limit):
- *   back off at once, re-path;</li>
+ *   <li><b>Pin (G421)</b>: in contact with an OPPONENT track while our robot is still and the command pushes into it, for
+ *   {@code Avoid.PIN_BACKOFF_S} (far inside the 3 s limit): back off at once, re-path. A hold (a zero command) and a
+ *   partner or unknown track never start a pin back-off: a partner parked against us is not a G421 pin, and a noisy
+ *   track must not move a parked robot;</li>
  *   <li><b>HIVE frame</b>: a command whose next {@link #HIVE_LOOKAHEAD_S} would enter the frame grown by our half
  *   diagonal plus {@code Avoid.HIVE_MARGIN_M} loses its part into the frame (slides along it); inside it, a push back
  *   out; under the frame (a driver took us there), each leg is kept {@link #LEG_KEEP_M} off.</li>
@@ -35,8 +37,10 @@ import org.firstinspires.ftc.teamcode.world.WorldView;
  * </ol>
  * G420 (no wedge moves): the slow and stop rules keep our footprint off any robot ahead, so avoidance never drives a
  * corner into a robot's side. Edge to edge is the track's radius plus our footprint's reach toward it at our heading;
- * contact is that edge at most {@link #CONTACT_M}. Pure, bounded (3 tracks plus one box), zero allocation; one instance
- * per robot (it keeps timers).
+ * contact is that edge at most {@link #CONTACT_M}. A gap of more than {@link #STALE_GAP_S} since the last call (the
+ * drive step did not filter: the sticks drove, or no machine command ran) clears every timer and any back-off in
+ * progress, so an old back-off never resumes later in a stale direction. Pure, bounded (3 tracks plus one box), zero
+ * allocation; one instance per robot (it keeps timers).
  */
 public final class RuleAvoider implements LocalAvoider {
     /** Tracks below this confidence are ignored. */
@@ -48,6 +52,8 @@ public final class RuleAvoider implements LocalAvoider {
     public static final double BACKOFF_MPS = 0.3;
     /** Our robot counts as still below this speed (m/s). */
     public static final double STILL_MPS = 0.05;
+    /** A gap between calls longer than this (s) means the filter was not in use: timers and back-off are cleared. */
+    public static final double STALE_GAP_S = 0.15;
     /** Commanding into a track: the command's speed toward it over this (m/s). */
     public static final double INTO_MPS = 0.05;
     /** The HIVE look-ahead (s, AUTONOMY.md 8: the next 0.3 s). */
@@ -140,10 +146,15 @@ public final class RuleAvoider implements LocalAvoider {
     public void filter(RobotState state, WorldView world, double nowS, double vxMps, double vyMps,
                        double omegaRadPerS, AvoidResult out) {
         out.clear();
+        if (!Double.isNaN(lastNowS) && finite(nowS) && nowS - lastNowS > STALE_GAP_S) {
+            reset(); // not called for a while: nothing it timed still holds
+        }
         double dt = Double.isNaN(lastNowS) || !finite(nowS) ? 0.0 : Math.max(0.0, Math.min(0.1, nowS - lastNowS));
         lastNowS = nowS;
         double vx = finite(vxMps) ? vxMps : 0.0;
         double vy = finite(vyMps) ? vyMps : 0.0;
+        double vxCmd = vx;
+        double vyCmd = vy;
         double w = finite(omegaRadPerS) ? omegaRadPerS : 0.0;
         double x = state.xM;
         double y = state.yM;
@@ -232,7 +243,8 @@ public final class RuleAvoider implements LocalAvoider {
                 } else {
                     pushS[i] = 0.0;
                 }
-                if (still) {
+                // G421 is about pinning an opponent: only an opponent, only while our command pushes into it
+                if (still && kind == TrackKind.OPPONENT && vxCmd * ux + vyCmd * uy > INTO_MPS) {
                     pinS[i] += dt;
                 } else {
                     pinS[i] = 0.0;
