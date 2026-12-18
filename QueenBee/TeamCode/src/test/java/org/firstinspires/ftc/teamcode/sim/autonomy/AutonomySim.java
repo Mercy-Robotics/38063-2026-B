@@ -1,17 +1,26 @@
 package org.firstinspires.ftc.teamcode.sim.autonomy;
 
 import org.firstinspires.ftc.teamcode.RobotHooks;
+import org.firstinspires.ftc.teamcode.auto.exec.TaskExecution;
+import org.firstinspires.ftc.teamcode.auto.exec.TaskExecutor;
+import org.firstinspires.ftc.teamcode.auto.plan.DetourLegTimes;
+import org.firstinspires.ftc.teamcode.auto.plan.LegTimes;
+import org.firstinspires.ftc.teamcode.auto.plan.PlannerConfig;
+import org.firstinspires.ftc.teamcode.auto.plan.PlannerService;
+import org.firstinspires.ftc.teamcode.auto.plan.TaskPlanner;
 import org.firstinspires.ftc.teamcode.autonomy.AutonomousTeleOp;
 import org.firstinspires.ftc.teamcode.autonomy.AutonomyWiring;
 import org.firstinspires.ftc.teamcode.config.Bindings;
 import org.firstinspires.ftc.teamcode.config.QbTuning;
 import org.firstinspires.ftc.teamcode.config.TuningShadow;
+import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 import org.firstinspires.ftc.teamcode.core.ComputeWorker;
 import org.firstinspires.ftc.teamcode.core.KineticPort;
 import org.firstinspires.ftc.teamcode.core.MonotonicClock;
 import org.firstinspires.ftc.teamcode.game.Alliance;
 import org.firstinspires.ftc.teamcode.game.TagMap;
 import org.firstinspires.ftc.teamcode.io.MatchInputs;
+import org.firstinspires.ftc.teamcode.perception.CameraModel;
 import org.firstinspires.ftc.teamcode.sim.MatchRunner;
 import org.firstinspires.ftc.teamcode.sim.Scenarios;
 import org.firstinspires.ftc.teamcode.sim.SimTiming;
@@ -19,13 +28,19 @@ import org.firstinspires.ftc.teamcode.sim.SimWorld;
 import org.firstinspires.ftc.teamcode.sim.ball.Ball;
 import org.firstinspires.ftc.teamcode.sim.ball.BallWorld;
 import org.firstinspires.ftc.teamcode.sim.ball.FieldBalls;
+import org.firstinspires.ftc.teamcode.sim.perception.GeometricWebcam;
 import org.firstinspires.ftc.teamcode.sim.teleop.DriverPolicy;
 import org.firstinspires.ftc.teamcode.sim.teleop.SimBindings;
 import org.firstinspires.ftc.teamcode.sim.teleop.SimDriver;
 import org.firstinspires.ftc.teamcode.sim.teleop.TeleOpRun;
+import org.firstinspires.ftc.teamcode.sim.world.Cycler;
+import org.firstinspires.ftc.teamcode.sim.world.Defender;
 import org.firstinspires.ftc.teamcode.superstructure.Superstructure;
 import org.firstinspires.ftc.teamcode.teleop.Assists;
 import org.firstinspires.ftc.teamcode.teleop.TeleOpProgram;
+import org.firstinspires.ftc.teamcode.world.PartnerPreset;
+import org.firstinspires.ftc.teamcode.world.WorldModel;
+import org.firstinspires.ftc.teamcode.world.WorldStep;
 
 /**
  * The autonomy sim runs (AUTONOMY.md 12.2): the TeleOp field of {@code Scenarios.teleopAutoScoreSolo} (both GARDENs,
@@ -39,8 +54,27 @@ public final class AutonomySim {
     private AutonomySim() {
     }
 
-    /** Where the arena robots stand: none, or a parked partner plus a patrolling defender on our half. */
-    public enum Arena { NONE, PARTNER_AND_DEFENDER }
+    /**
+     * Where the arena robots stand: none, a parked partner plus a patrolling defender on our half (static boxes), or
+     * lane D's driving agents (a partner CYCLER on our half, an opponent CYCLER, and an opponent DEFENDER that parks at
+     * our HIVE's audience face 40 s into TELEOP) with contact physics.
+     */
+    public enum Arena { NONE, PARTNER_AND_DEFENDER, AGENTS }
+
+    /**
+     * What decides and what it sees: lane C's rule planner on the oracle world, lane A's planner and executor on the
+     * oracle world, or lane A's planner and executor on lane B's world model fed by the sim webcam (25 deg mount).
+     */
+    public enum Stack { RULES_TRUTH, PLANNER_TRUTH, PLANNER_WEBCAM }
+
+    /**
+     * The planner stacks' task runner: lane A's {@code TaskExecutor} (true) or lane C's {@code BasicTaskExecution}
+     * (false, the default: lane A's executor fails every TeleOp SHOOT, see AUTONOMY-BENCHMARK.md).
+     */
+    public static boolean EXECUTOR_LANE_A = false;
+
+    /** The webcam mount pitch the full-stack runs use (deg down; the P1 decision). */
+    public static final double WEBCAM_PITCH_DEG = 25.0;
 
     /** A run and its autonomy. */
     public static final class Run {
@@ -96,15 +130,34 @@ public final class AutonomySim {
      * idle; the loop-budget baseline).
      */
     public static Run autonomous(long seed, Arena arena, KineticPort kinetic, StepMeter meter, boolean enabled) {
+        return autonomous(seed, arena, kinetic, meter, enabled, Stack.RULES_TRUTH);
+    }
+
+    /** As above with the decision and perception {@code stack} chosen (the integration benchmark). */
+    public static Run autonomous(long seed, Arena arena, KineticPort kinetic, StepMeter meter, boolean enabled,
+                                 Stack stack) {
         matchShovelPlant();
         QbTuning.Autonomy.ENABLED = enabled;
         TuningShadow view = new TuningShadow();
         TeleOpProgram program = new TeleOpProgram(Bindings.OpMode.QB_TELEOP, view);
         Superstructure sup = new Superstructure(kinetic);
         TruthWorld truth = new TruthWorld();
+        CameraModel camera = null;
+        WorldStep world = truth;
+        if (stack == Stack.PLANNER_WEBCAM) {
+            camera = CameraModel.fromConfigAtPitch(view, Math.toRadians(WEBCAM_PITCH_DEG));
+            world = new WorldModel(view, camera, PartnerPreset.P1_LEAVE_PARK);
+        }
         ComputeWorker worker = ComputeWorker.inline(MonotonicClock.INSTANCE);
+        TaskPlanner primary = null;
+        TaskExecution exec = null;
+        if (stack != Stack.RULES_TRUTH) {
+            PlannerConfig cfg = PlannerConfig.from(view);
+            primary = new PlannerService(worker, () -> 0L, cfg, new DetourLegTimes(LegTimes.STRAIGHT));
+            exec = EXECUTOR_LANE_A ? new TaskExecutor(cfg) : null;
+        }
         RobotHooks hooks = AutonomyWiring.attach(new RobotHooks().withWorker(worker).withTeleOp(program, view)
-                .withSuperstructure(sup), view, truth);
+                .withSuperstructure(sup), view, world, primary, exec);
         AutonomousTeleOp autonomy = (AutonomousTeleOp) hooks.requests;
         if (meter != null) {
             hooks = hooks.withRequests(meter.requests(hooks.requests)).withDrive(meter.drive(hooks.drive));
@@ -114,6 +167,12 @@ public final class AutonomySim {
         TeleOpRun run = build("teleop-autonomous-" + arena.name().toLowerCase(java.util.Locale.ROOT) + "-" + seed,
                 seed, o, hooks, policy, 2, kinetic);
         truth.bind(run.world, Alliance.RED, o.redHiveAudUp);
+        if (camera != null) {
+            GeometricWebcam.on(run.world, camera, new GeometricWebcam.Options());
+        }
+        if (arena == Arena.AGENTS) {
+            agents(run.world);
+        }
         if (arena == Arena.PARTNER_AND_DEFENDER) {
             StaticBoxes boxes = new StaticBoxes();
             // the partner parked by the audience wall next to our GARDEN; a defender patrolling the lane between it and
@@ -125,6 +184,25 @@ public final class AutonomySim {
         Run out = new Run(run, autonomy);
         out.policy = policy;
         return out;
+    }
+
+    /**
+     * Lane D's agents on {@code w} for a TELEOP-only run (match time 38 s now): a red partner CYCLER that shoots from
+     * our audience side and parks at the rear end of our LOADING ZONE (partly in it, as the record partner did) 6 s
+     * before the end, leaving the rest of the zone to us, the standard opponent CYCLER,
+     * and the standard opponent DEFENDER (shadows our audience face from 40 s into TELEOP).
+     */
+    static org.firstinspires.ftc.teamcode.sim.world.Arena agents(SimWorld w) {
+        org.firstinspires.ftc.teamcode.sim.world.Arena a = org.firstinspires.ftc.teamcode.sim.world.Arena.attach(w);
+        a.teleopStartsNow();
+        double s = FieldConfig.FIELD_SIZE_M;
+        double end = org.firstinspires.ftc.teamcode.sim.world.Arena.MATCH_END_S;
+        double start = org.firstinspires.ftc.teamcode.sim.world.Arena.TELEOP_START_S;
+        a.add(true, true, 0.45, 3.2, 0.0, new Cycler(1.0, 1.0, 0.0, 0.25, 3.2, 0.0, start, end - 6.0));
+        a.add(false, false, s - 0.6, s - 0.4, -0.5 * StrictMath.PI, new Cycler(s - 1.0, s - 1.0, StrictMath.PI,
+                s - 0.25, s - 2.75, StrictMath.PI, start, end - 6.0));
+        a.add(false, false, s - 1.4, s - 0.24, -0.5 * StrictMath.PI, Defender.audienceFace(true, start + 40.0));
+        return a;
     }
 
     /** The {@code Scenarios.teleopAutoScoreSolo} baseline (the sim driver's collectThenScore and the 0:20 park). */

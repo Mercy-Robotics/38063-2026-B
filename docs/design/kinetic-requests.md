@@ -75,6 +75,7 @@ final files already answered. Ids are stable: nothing is renumbered, and closed 
 | G40 | A read of the correction the pose estimator absorbed, with a "found none" flag | P3 |
 | G41 | Several named control maps shown for one OpMode | P3 |
 | G42 | A test guard for a team's own OpModes that move hardware outside a match | Delivered (de5542d) |
+| G43 | A pathfinder start or goal inside an inflated keep-out: plan out along the shortest exit | P2 |
 | B1 | Choosers return defaults in competition mode, so the template's auto picks the first auto and the default alliance | Delivered (de5542d) |
 | B2 | The version string cannot tell library copies apart | Answered (by design) |
 | B3 | Template commit message names a different commit than the copy | P3 |
@@ -911,6 +912,20 @@ KineticTestGuard g = KineticTestGuard.begin("Turret step", KineticTestGuard.Tier
   library update and removed only if this request ships.
 - **Delivered (de5542d, 2026-12-14):** the public `com.kinetic.KineticTestGuard`; see "Delivered at de5542d". The
   team swaps its own guard class for it.
+
+### G43. A pathfinder start or goal inside an inflated keep-out
+
+- **Priority:** P2.
+- **Use case:** the autonomous TeleOp re-plans on a worker thread with one inflated circle per robot it sees. When our
+  robot is already inside a circle (a robot beside us), or the goal is (a score spot next to a parked partner),
+  `KineticPathfinder.find` fails, though the right answer is "leave along the shortest way out, then plan as usual".
+- **Proposed API:** an option on `find` (for example `exitKeepOuts(true)`) that starts the search from the nearest free
+  cell on the shortest exit from any keep-out that holds the start (and ends at the nearest free cell for a goal),
+  and reports that it did so in the result.
+- **Temporary adapter:** the team shrinks a circle that holds the start or the goal until it just excludes it
+  (`nav/PathService`), and falls back to its cached HIVE-corner leg when the live path fails its sweep.
+- **Related:** the same lane re-confirms G21 (a reusable grid, so the PATH job allocates nothing per find) and G31
+  (time-windowed circle keep-outs, so a moving robot need not be a static circle).
 
 ---
 

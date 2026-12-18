@@ -1,6 +1,7 @@
 # Queen Bee autonomy: element-aware AUTO and a fully autonomous TeleOp
 
-Status: DESIGN SPEC with an interface skeleton, 2026-12-18. This file extends `AUTO-PLANNER.md` (the Mode 1 planner,
+Status: DESIGN SPEC, built by four lanes and merged on 2026-12-18 (section 18 links what each lane built and the
+benchmark of the merged code). This file extends `AUTO-PLANNER.md` (the Mode 1 planner,
 which stays the source for every AUTO rule it already covers) to the stretch goal: an AUTO that sees the game pieces
 and re-paths on the fly, and a TeleOp mode in which the robot drives, collects, scores in the HIVE and the FLOWERs, and
 parks on its own while it avoids the partner, the opponents, and the HIVE frame. It also fixes the sim, benchmark, and
@@ -503,6 +504,9 @@ swapped for own NECTAR from the first spill [est]. Hit rate is the lever: each 0
 guard. It fits with a shovel pull of 2.5 s or less, a GARDEN wall sweep instead of the slow corner creep, and the last
 volley shot on the move into PARK. The benchmark prints which of these it used.
 
+The merged run of this benchmark (20 seeds, two pull times) and of the TeleOp runs below is in
+`AUTONOMY-BENCHMARK.md`.
+
 ### 12.2 TeleOp benchmarks (lane C, `sim/autonomy/`)
 
 - Solo autonomous TeleOp, no opponents: TIPs per minute and points; the record alliance's cadence was one TIP every
@@ -602,3 +606,27 @@ new group.
 
 **Topics:** the skeleton adds one block per lane (`Auto/Plan/*`, `World/*`, `Vision/Webcam/*`, `Autonomy/*`,
 `Avoid/*`, `Nav/*`). A lane needing a new name asks the integrator.
+
+## 18. As built (2026-12-18)
+
+Each lane's report says what its code does where it differs from this file; where they disagree, the report
+describes the code.
+
+| Lane | Report | What it built |
+|---|---|---|
+| A planner and AUTO | `AUTO-LANE-A.md` | The element-aware planner (`auto/plan`), the task executor (`auto/exec`), `QbAuto` Mode 1, and the record-shape scripts |
+| B perception and world | `PERCEPTION-WORLD.md` | The webcam color processor, the camera model, the ball, sign, and free-space trackers, and the world model (`world/`) |
+| C autonomy and paths | `AUTONOMY-LANE-C.md` | The autonomous TeleOp mode, live paths on the PATH worker, the rule avoider, the leg graph, and the driver override |
+| D sim and 3D view | `SIM-ARENA.md` | The sim arena (2D contact physics, agent robots, contact fouls) and the autonomy view entries in the hub log and the sim recorder |
+| Integration | `AUTONOMY-BENCHMARK.md` | The merge's wiring changes, the record AUTO route scripted against the planner, the autonomous TeleOp among agents, and the loop budgets |
+
+**Integration decisions:**
+
+- AUTO runs lane A's planner and executor (`RobotFactory.auto`). The TeleOp autonomy runs lane C's rule planner and
+  task runner: lane A's planner is not TeleOp-ready yet (`AUTONOMY-BENCHMARK.md` 2, item 4).
+- The world model runs in every match robot; it gets the HIVE model at construction and sets the webcam's mode,
+  frame-rate cap, and FLOWER box each loop. The webcam pipeline runs on the Control Hub (no co-processor) and closes
+  at OpMode stop.
+- The hub log's autonomy view gets the world and, in TeleOp, the active path (file only, R704).
+- Kinetic needs from the lanes are in `kinetic-requests.md` (G43, plus G21 and G31 re-confirmed).
+
