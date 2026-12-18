@@ -137,14 +137,26 @@ These scores are low because of two sim issues outside lane C (section 7), not b
 2. **Topics.** `Autonomy/*`, `Avoid/*`, and `Nav/*` exist in `Topics`, and the values are readable from the parts
    (`AutonomousTeleOp.state()`, `TeleOpDrive.avoid()`, `NavDriveStep.repaths()`). Their publication in the telemetry
    and log layer is integrator-owned.
-3. **Sim: shovel servo map.** `ShovelPlant`'s map (0 at STOW, +1, 180 degrees per unit) does not match the tuning
-   defaults (0.95, -1, 355). After any GATE then STOW, the bail sits on INSERT and no ball is captured. The lane C
-   harness sets the plant's map for both its runs; the fix belongs to the sim or the tuning owner.
-4. **Sim: indexer held count.** The s2 fault and jam loop during FEED_ONE can leave the indexer's held count high after
-   the shots. The count cap then stops the intake, which keeps captures low (2 to 4 a match) in every TeleOp sim.
-5. **The 9 ignored TeleOp sim tests** (`ForcedParkSimTest` 4, `TeleOpMatchSimTest` 2, `JamSimTest` 2, `GateFaultSimTest`,
-   `EhLossSimTest`, `FlowerPullSimTest`) still fail with the lane C changes, for the sim causes in items 3 and 4. Lane C
-   did not edit them.
+3. **Sim: shovel servo map.** Fixed (lane plants): `ShovelPlant` reads `QbTuning.Shovel` (`STOW_SERVO_POS`,
+   `SERVO_SIGN`, `SERVO_DEG_PER_UNIT`) at construction, the same map `Shovel` writes, and its feedback volts follow the
+   absolute command. The lane C harness no longer sets the plant's map.
+4. **Sim: indexer held count.** Fixed (lane plants). Four causes, one in the robot code:
+   - `S2Health` (robot code): the stuck-blocked timer ran from the start of the blocked spell, so a ball staged longer
+     than 3 s faulted S2 on the first feed turn. It now times from the first gate turn of the spell.
+   - `IndexerPath`: no escapement, so a second ball followed the first through one opening and S2 never cleared between
+     them. The rocker now holds the next ball while the finger is open.
+   - `SimWorld`: the roller plants divided the gearmotor's output speed by its gearbox a second time, so the encoder ran
+     3.7 (indexer) and 5.2 (intake) times slower than the jam watch expects, and every feed ran SUSPECT_ENC to JAM.
+   - `SimCalibration`: the S1 pass length (`Count.PASS_LEN_*_TICKS`, [MEASURE]) is the sim's own bench value (two loops
+     of lane travel at the forward power). The default 43 ticks read every single ball as a double.
+5. **The ignored TeleOp sim tests.** `JamSimTest` 2 and `GateFaultSimTest` now run and pass. The jam scenario's ball
+   now sits in the capture zone, because the idle driver never drives to it. The other 8 stay ignored with new reasons,
+   all in the sim driver, not a plant:
+   - `driveTo`'s proportional push squares under the drive's 0.06 dead zone, so the robot stops short (`FlowerPullSimTest`,
+     the forced park's FLOWER case).
+   - G417 episodes near the HIVE legs (`TeleOpMatchSimTest` 2, `ForcedParkSimTest`); see item 6.
+   - `EhLossSimTest`'s sticks crawl at 0.025 m/s during the loss. The robot commands no EH power there; the test now
+     reads the robot's outputs, because the plants keep the last power that landed.
 6. **Referee leg positions.** `Referee.onHiveLeg` counts legs away from the true frame corners (lane D). Lane C judges
    leg contacts itself (`ContactJudge`).
 7. **Files outside the lane's paths**, changed for the new mode's buttons: `test/config/BindingsTest.java`,

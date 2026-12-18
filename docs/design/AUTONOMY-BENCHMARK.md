@@ -118,7 +118,9 @@ time needs two volleys in a match, which almost no run reached, so it is not rep
    autonomy: lane C found that the sim shovel's servo map does not match the tuning defaults and that the indexer's
    held count stays high after a jam loop, so the intake stops after 2 to 4 captures (`AUTONOMY-LANE-C.md` 7, items 3
    to 5; the same cause keeps 9 TeleOp sim tests ignored). TeleOp points are not a fair measure of the autonomy until
-   those two plant bugs are fixed.
+   those two plant bugs are fixed. Update: the plant bugs are fixed (lane plants, `AUTONOMY-LANE-C.md` 7 item 4).
+   After the fix, NONE/RULES_TRUTH makes 4.0 balls a match (was 3.8) and AGENTS/RULES_TRUTH 0.0 (was 0.0). The sim
+   driver's baseline now makes 3 to 8, so the limit in these two rows is the stack's collecting, not the intake.
 2. **Alone, every stack is safe:** no HIVE contact and no robot contact on any seed, and every seed parks. The NONE
    rows' G417 calls are the sim referee's leg positions, which sit away from the true frame corners (lane D's open
    item); the true-frame judge sees no HIVE contact.
