@@ -242,7 +242,7 @@ public final class AutonomousTeleOp implements RequestSource {
             blockedExits++;
             lastBlockedWhy = why;
             if (cur.kind == TaskKind.PARK) {
-                rules.blockPark(rules.parkSpot(), tS);
+                rules.blockPark(parkSpotOf(cur, rules.parkSpot()), tS);
             } else {
                 rules.skip(cur.xM, cur.yM, tS, BLOCKED_SKIP_S);
                 if (isCollect(cur.kind)) {
@@ -315,6 +315,14 @@ public final class AutonomousTeleOp implements RequestSource {
     }
 
     /**
+     * The park spot a PARK task drives to: its own {@code targetId} when that is a {@link ParkSpots} index (the rule
+     * planner's and lane A's PARK both carry one), else {@code fallback} (the rule planner's current spot).
+     */
+    static int parkSpotOf(Task t, int fallback) {
+        return t.targetId >= 0 && t.targetId < ParkSpots.COUNT ? t.targetId : fallback;
+    }
+
+    /**
      * The blocked-task check for the running task, on last loop's drive goal and avoidance result: the cause once it
      * fires ({@link #BLOCKED_NONE} otherwise). See the class comment.
      */
@@ -348,7 +356,7 @@ public final class AutonomousTeleOp implements RequestSource {
         int cause = BLOCKED_NONE;
         boolean onTheWay = driving && !atGoal;
         boolean still = !(StrictMath.hypot(s.vxMPerS, s.vyMPerS) >= RuleAvoider.STILL_MPS);
-        if (cur.kind == TaskKind.PARK && rules.spotTaken(w, rules.parkSpot())) {
+        if (cur.kind == TaskKind.PARK && rules.spotTaken(w, parkSpotOf(cur, rules.parkSpot()))) {
             cause = BLOCKED_SPOT_TAKEN;                    // a robot stands on the spot we drive to
         } else if (contact(s, w)) {
             cause = BLOCKED_CONTACT;

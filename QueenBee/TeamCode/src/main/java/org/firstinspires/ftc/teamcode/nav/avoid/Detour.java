@@ -8,7 +8,8 @@ package org.firstinspires.ftc.teamcode.nav.avoid;
  * that crossed a HIVE leg, G417), and the length behind {@code nav/LegGraph}'s leg times.
  * <ul>
  *   <li>A start inside the grown frame first leaves it straight out through the nearest face (unless the straight
- *   line to the goal keeps the footprint's half side off the frame);</li>
+ *   line to the goal keeps the footprint's half diagonal off the frame: {@code DriveToPose} turns while it drives, so a
+ *   corner sweeps the half diagonal, and a half-side check let a turning corner clip a leg);</li>
  *   <li>a goal inside the grown frame is reached straight in from the nearest face, after the route to that face;</li>
  *   <li>otherwise the shortest of: straight, via one corner, or via two or three corners around one side, preferring
  *   the routes that keep off the robot circles given ({@link #useCircles}).</li>
@@ -67,7 +68,7 @@ public final class Detour {
         }
         double sx = x;
         double sy = y;
-        double hard = StaticKeepOuts.HALF_SIDE_M;
+        double hard = StaticKeepOuts.HALF_DIAGONAL_M;
         boolean startIn = StaticKeepOuts.insideHive(sx, sy, grow);
         boolean goalIn = StaticKeepOuts.insideHive(gx, gy, grow);
         if (startIn) {

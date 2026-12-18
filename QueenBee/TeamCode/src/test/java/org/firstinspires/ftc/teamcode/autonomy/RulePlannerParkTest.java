@@ -95,4 +95,24 @@ public class RulePlannerParkTest {
             assertFalse(rules.spotTaken(w, spot));
         }
     }
+
+    @Test
+    public void aBlockedParkMarksTheTasksOwnSpot() {
+        // the spot a PARK task drives to is its own target (lane A's PARK, or one posted before choosePark moved)
+        org.firstinspires.ftc.teamcode.auto.plan.Task t = new org.firstinspires.ftc.teamcode.auto.plan.Task();
+        t.kind = org.firstinspires.ftc.teamcode.auto.plan.TaskKind.PARK;
+        t.targetId = ParkSpots.HIGH;
+        assertEquals(ParkSpots.HIGH, AutonomousTeleOp.parkSpotOf(t, ParkSpots.MID));
+        t.targetId = -1;
+        assertEquals("no spot index: the rule planner's spot", ParkSpots.MID, AutonomousTeleOp.parkSpotOf(t,
+                ParkSpots.MID));
+        t.targetId = ParkSpots.COUNT;
+        assertEquals(ParkSpots.LOW, AutonomousTeleOp.parkSpotOf(t, ParkSpots.LOW));
+        // a PARK posted to Pmid: blocking its own spot keeps choosePark off it
+        t.targetId = ParkSpots.MID;
+        assertEquals(ParkSpots.MID, rules.parkSpot());
+        rules.blockPark(AutonomousTeleOp.parkSpotOf(t, ParkSpots.HIGH), w.tS);
+        rules.choosePark(w);
+        assertTrue("the blocked spot is not picked again at once", rules.parkSpot() != ParkSpots.MID);
+    }
 }

@@ -106,6 +106,30 @@ public class DetourTest {
         assertTrue(d.direct());
     }
 
+    /**
+     * A start inside the grown frame beside a leg whose straight line out keeps the half side off the frame but not the
+     * half diagonal (the drive-team SCORE_SPOT assist that clipped a leg while it turned, AUTONOMY-BENCHMARK.md 5):
+     * it leaves through the nearest face first.
+     */
+    @Test
+    public void aStartBesideALegLeavesThroughTheFaceWhenATurningCornerCouldReachIt() {
+        double grow = StaticKeepOuts.hiveGrowM(StaticKeepOuts.DEFAULT_HIVE_MARGIN_M);
+        double sx = 0.912;
+        double sy = 1.541;
+        double gx = 1.040;
+        double gy = 0.569;
+        assertTrue("the start is inside the grown frame", StaticKeepOuts.insideHive(sx, sy, grow));
+        assertFalse("a half-side check would go straight", StaticKeepOuts.segmentHitsHive(sx, sy, gx, gy,
+                StaticKeepOuts.HALF_SIDE_M));
+        Detour d = new Detour();
+        assertTrue("it leaves through the face first", d.plan(sx, sy, gx, gy, grow) >= 2);
+        assertFalse(d.direct());
+        // a start whose straight line keeps the half diagonal off still goes straight
+        double far = StaticKeepOuts.HIVE_CX_M - StaticKeepOuts.HIVE_HALF_X_M - StaticKeepOuts.HALF_DIAGONAL_M - 0.01;
+        assertTrue(StaticKeepOuts.insideHive(far, StaticKeepOuts.HIVE_CY_M, grow));
+        assertEquals(1, d.plan(far, StaticKeepOuts.HIVE_CY_M, far - 0.5, 0.4, grow));
+    }
+
     @Test
     public void boundedPoints() {
         Detour d = new Detour();
