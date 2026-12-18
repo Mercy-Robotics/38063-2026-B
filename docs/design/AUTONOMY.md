@@ -623,6 +623,9 @@ describes the code.
 | C autonomy and paths | `AUTONOMY-LANE-C.md` | The autonomous TeleOp mode, live paths on the PATH worker, the rule avoider, the leg graph, and the driver override |
 | D sim and 3D view | `SIM-ARENA.md` | The sim arena (2D contact physics, agent robots, contact fouls) and the autonomy view entries in the hub log and the sim recorder |
 | Integration | `AUTONOMY-BENCHMARK.md` | The merge's wiring changes, the record AUTO route scripted against the planner, the autonomous TeleOp among agents, and the loop budgets |
+| Round 2: plants | `AUTONOMY-LANE-C.md` 7 | The sim intake fixed (shovel map, indexer escapement, roller encoder rates, S1 pass length) and the `S2Health` stuck-blocked timer |
+| Round 2: TeleOp | `AUTONOMY-LANE-C.md` 9 | The blocked-task exit, the alternate park spot, UNKNOWN tracks as opponents, track keep-alive, and wall-sensor robot evidence (`world/WallEvidence`) |
+| Round 2: AUTO | `AUTO-ROUTES.md` | Two re-ordered record routes as Mode 2 scripts, the G409 fall keep-out in the AUTO sim and referee (`SpillFallZone`), and the mid-tip reflex fix |
 
 **Integration decisions:**
 
@@ -642,6 +645,34 @@ describes the code.
 - One post-TIP dead time: the planner's CELL-ready time and the AUTO sim's TIP completion both use the robot's HIVE
   mid-tip window plus a tag latency (`PlannerConfig.tipDeadS`), the window the fire gate holds `HIVE_TIPPING` for.
 - Kinetic needs from the lanes are in `kinetic-requests.md` (G43, plus G21 and G31 re-confirmed).
+
+**Round 2 (`autonomy/r2`, 2026-12-18):** the plants, TeleOp, and AUTO lanes merged on main; the numbers are in
+`AUTONOMY-BENCHMARK.md` 1.1 and 2.
+
+- **Robot code changed in round 2:** `S2Health` times stuck-blocked from the first gate turn of a blocked spell (a ball
+  staged over 3 s no longer faults S2 on its first feed). In TeleOp, `RulePlanner` and `AutonomousTeleOp` drop a
+  SHOOT, COLLECT, or PARK that stays blocked for `Autonomy.BLOCKED_S` (2 s; at once on a pin or push back-off) and skip
+  the target for 8 s; the park goes to Pmid, else the free and quicker of Plow and Phigh; `ForcedPark` takes the
+  taken spots and, in the AUTONOMOUS mode only, holds a stall already partly in the zone. `RuleAvoider` treats UNKNOWN
+  tracks as opponents with `Avoid.UNKNOWN_PAD_M` more keep-out (section 8's table); `RobotTracks` keeps a lost camera
+  track for `World.ROBOT_HOLD_S` and drops one predicted into a wall; `WallEvidence` turns short wall-laser readings
+  into 0.5 s UNKNOWN tracks. In AUTO, lane A added `THREE_TIP_GARDEN_FIRST` and `THREE_TIP_PARTNER_FIRST` (second and
+  third in the INIT menu), the AW script stand, `SpillFallZone` (not yet used by the planner or the drive step), and
+  the director's mid-tip reflex fix. `Autonomy.ENABLED` stays off; the avoider still runs only in the AUTONOMOUS mode.
+- **What it bought (sim):** the production TeleOp stack alone makes 10.0 balls and 45.2 points a match (3.0 and 27.5
+  before) and parks every seed; among agents it starts 18 contacts and takes 1 pin in 6 matches (56 and 19 before) at
+  34.8 points, but parks 1 of 6. In AUTO with the G409 keep-out honored and the 2.5 s pull, both re-orders keep 3 TIPs
+  (76 points) on every oracle seed while the record shape and Mode 1 drop to 72; honoring the keep-out costs about
+  3.9 s per 3-TIP AUTO, and at 3.1 s no route keeps 3 TIPs.
+- **Integration decisions:** the AutonomySim harness sets the sim plant's laser gain for both the autonomy and the
+  baseline (the tuning default reads 0.3 of the true range in the sim; the robot value stays [MEASURE]), and no longer
+  overrides the shovel map. `AutonomousTeleOpSimTest`'s "autonomy scores at least as much as the drive team" check is
+  ignored with its reason (the sim driver collects since the plant fixes; the oracle-world autonomy does not yet); its
+  HIVE-contact check stays live.
+- **Open after round 2** (`AUTONOMY-BENCHMARK.md` 5): the autonomy's collecting on the oracle world; a static left
+  changed between TeleOp sim tests (results differ between a class run alone and the full suite; run alone, the drive
+  team's SCORE_SPOT assist touches a HIVE leg once in 20 seeds); parking among agents; 8 TeleOp sim tests ignored on
+  the sim driver's hands model; the AUTO planner and drive step do not plan or hold the G409 waits yet.
 
 ## 19. Optional rear Limelight 3A (co-processor option)
 
