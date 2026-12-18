@@ -697,8 +697,9 @@ describes the code.
 
 ## 19. Optional rear Limelight 3A (co-processor option)
 
-Status: DESIGN ONLY, no code. Decisions CP-2 and CP-3 approved 2026-12-18. It is built only after the shop bench
-tests below pass, and it stays behind a flag that is off by default.
+Status: **DROPPED 2026-12-18.** The REV Control Hub cannot support more than one Limelight 3A, so this option will not
+be built. CP-2 and CP-3 below no longer apply. Queen Bee keeps one Limelight 3A (turret) and the front webcam. A second
+UVC webcam might work on the Control Hub but is untested. The original design is kept below as history.
 
 - **Why it is legal.** R702 allows no programmable vision co-processor except those natively supported by the SDK,
   and its Table 12-9 lists only the Limelight 3A. R707.A and R708.B let it connect over USB. Q&A Q65 says no rule
@@ -749,5 +750,5 @@ tests below pass, and it stays behind a flag that is off by default.
 | # | Question | Status |
 |---|---|---|
 | CP-1 | Reserve the rear mount now and build only after the bench tests and the sim gate pass | Open (recommended: yes) |
-| CP-2 | The rear Limelight switches pipelines automatically (P0 balls, signs, FLOWER; P1 AprilTags) under `RearCamScheduler` | **Approved** 2026-12-18, still gated on the bench tests |
-| CP-3 | Rear Limelight pitch: 15 deg down (balls only) or 5 deg up (balls from about 1 m, plus tags) | **Approved: 5 deg up** 2026-12-18 |
+| CP-2 | The rear Limelight switches pipelines automatically (P0 balls, signs, FLOWER; P1 AprilTags) under `RearCamScheduler` | Dropped 2026-12-18 (one Limelight per Control Hub) |
+| CP-3 | Rear Limelight pitch: 15 deg down (balls only) or 5 deg up (balls from about 1 m, plus tags) | Dropped 2026-12-18 (one Limelight per Control Hub) |
