@@ -63,6 +63,10 @@ public final class ForcedPark {
     public static final double BACK_OFF_M = 0.1016;
     /** RETARGET back-off time limit (s) [TUNE]. */
     public static final double BACK_OFF_S = 1.0;
+    /** A spot reported taken re-targets a drive only from farther out than this (m): close in, the park finishes. */
+    public static final double TAKEN_RETARGET_M = 0.3;
+    /** {@link #avoiderOn} counts this long (s): the call comes after this loop's update, so it is last loop's. */
+    public static final double AVOIDER_FRESH_S = 0.1;
     /** The drive to the spot: power cap, straight-in radius (m), and time limit (s) [TUNE]. */
     public static final double MAX_POWER = 0.8;
     public static final double STRAIGHT_IN_M = 0.30;
@@ -107,6 +111,7 @@ public final class ForcedPark {
     private boolean parkedEvent;
     private boolean cancelEvent;
     private boolean retargetEvent;
+    private double avoiderOnS = Double.NEGATIVE_INFINITY;
 
     public ForcedPark(TuningView view, ParkTimer timer, ParkSpotChooser chooser, DriveToPose toPose) {
         this.view = view;
@@ -154,6 +159,7 @@ public final class ForcedPark {
         parkNowCued = false;
         spot = ParkSpotChooser.NONE;
         chooser.reset();
+        avoiderOnS = Double.NEGATIVE_INFINITY;
         toPose.cancel();
         zero();
         clearEvents();
@@ -327,7 +333,7 @@ public final class ForcedPark {
             }
             case DRIVING:
                 stepDrive(s, key, dt);
-                if (state == State.DRIVING && stalled(s, dt)) {
+                if (state == State.DRIVING && stalled(s, dt) && !heldBeside(s, alliance, tS)) {
                     chooser.markBlocked(spot, tS);
                     retargetEvent = true;
                     enter(State.RETARGET);
@@ -483,6 +489,35 @@ public final class ForcedPark {
             line.append('0');
         }
         GyroGuard.appendFixed(line, sec, 1);
+    }
+
+    /**
+     * A robot stands on park spot {@code spot} ({@link ParkSpots#LOW}, MID, HIGH), from the autonomous TeleOp's world
+     * tracks (AUTONOMY-BENCHMARK.md 2 item 3): the spot is marked blocked, so the chooser picks another spot in our
+     * LOADING ZONE, and a drive to it farther than {@link #TAKEN_RETARGET_M} out re-targets the stall's way.
+     */
+    public void spotTaken(int spot, RobotState s, double tS) {
+        chooser.markBlocked(spot, tS);
+        if (state == State.DRIVING && spot == this.spot
+                && StrictMath.hypot(s.xM - goalX, s.yM - goalY) > TAKEN_RETARGET_M) {
+            retargetEvent = true;
+            enter(State.RETARGET);
+            backOffGoal(s);
+        }
+    }
+
+    /**
+     * The autonomous TeleOp drives this loop with the rule avoider on (AUTONOMOUS mode only; TeleOpDrive's gating).
+     * While it is on, a stall close to the spot with the robot already partly in our LOADING ZONE is the avoider
+     * holding us beside a robot: the park stays there (still in the zone) instead of backing out to re-target.
+     */
+    public void avoiderOn(double tS) {
+        avoiderOnS = tS;
+    }
+
+    private boolean heldBeside(RobotState s, Alliance alliance, double tS) {
+        return tS - avoiderOnS <= AVOIDER_FRESH_S && ParkSpots.partlyInZone(alliance, s.xM, s.yM)
+                && StrictMath.hypot(s.xM - goalX, s.yM - goalY) <= TAKEN_RETARGET_M;
     }
 
     /** The forced park owns the drive, the lift, and the shovel this loop (it asks PARK from FORCED_PARK). */

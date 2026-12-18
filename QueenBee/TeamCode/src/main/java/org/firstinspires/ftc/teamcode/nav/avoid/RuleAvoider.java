@@ -17,15 +17,16 @@ import org.firstinspires.ftc.teamcode.world.WorldView;
  *   <li><b>Speed near tracks</b> (only tracks ahead in the travel direction; behind is the wall beams' job): full speed
  *   at {@code Avoid.SLOW_DIST_M} edge to edge, linear to 0 at {@code Avoid.STOP_DIST_M};</li>
  *   <li><b>Time to contact</b> (relative velocity) under {@code Avoid.TTC_STOP_S}: stop;</li>
- *   <li><b>Yield</b>: stopped by the partner (or an unknown track, treated as the partner) for
- *   {@code Avoid.YIELD_WAIT_S}, or by an opponent for {@code Avoid.OPPONENT_WAIT_S}: ask a re-path (keep waiting);</li>
+ *   <li><b>Yield</b>: stopped by the partner for {@code Avoid.YIELD_WAIT_S}, or by an opponent or an UNKNOWN track for
+ *   {@code Avoid.OPPONENT_WAIT_S}: ask a re-path (keep waiting);</li>
  *   <li><b>Stationary defender</b>: a non-partner track still for {@code World.STATIONARY_S} is a hard keep-out: the
  *   command's part toward it is removed (slide past it) and a re-path is asked;</li>
  *   <li><b>Push limit</b>: in contact while commanding into the track for {@code Avoid.PUSH_MAX_S}: back off, re-path;</li>
- *   <li><b>Pin (G421)</b>: in contact with an OPPONENT track while our robot is still and the command pushes into it, for
- *   {@code Avoid.PIN_BACKOFF_S} (far inside the 3 s limit): back off at once, re-path. A hold (a zero command) and a
- *   partner or unknown track never start a pin back-off: a partner parked against us is not a G421 pin, and a noisy
- *   track must not move a parked robot;</li>
+ *   <li><b>Pin (G421)</b>: in contact with an OPPONENT or UNKNOWN track while our robot is still and the command pushes
+ *   into it, for {@code Avoid.PIN_BACKOFF_S} (far inside the 3 s limit): back off at once, re-path. A hold (a zero
+ *   command) and the partner never start a pin back-off: a partner parked against us is not a G421 pin, and a noisy
+ *   track must not move a robot that is holding still. An UNKNOWN track may be an opponent, so it counts as one
+ *   (AUTONOMY-LANE-C.md 9, the G421 note);</li>
  *   <li><b>HIVE frame</b>: a command whose next {@link #HIVE_LOOKAHEAD_S} would enter the frame grown by our half
  *   diagonal plus {@code Avoid.HIVE_MARGIN_M} loses its part into the frame (slides along it); inside it, a push back
  *   out; under the frame (a driver took us there), each leg is kept {@link #LEG_KEEP_M} off.</li>
@@ -35,6 +36,9 @@ import org.firstinspires.ftc.teamcode.world.WorldView;
  *   a leg) and from each robot's radius: a turning square sweeps its half diagonal, so no turn swings a corner into
  *   the frame or a robot.</li>
  * </ol>
+ * <b>UNKNOWN tracks</b> (not yet classified by a sign) are opponents here, with {@code Avoid.UNKNOWN_PAD_M} added to their
+ * radius for the slow, stop, reach, and turn rules (a wider keep-out until classified); the contact rules (push limit,
+ * pin) use the true radius, so the pad never starts a contact timer early.
  * G420 (no wedge moves): the slow and stop rules keep our footprint off any robot ahead, so avoidance never drives a
  * corner into a robot's side. Edge to edge is the track's radius plus our footprint's reach toward it at our heading;
  * contact is that edge at most {@link #CONTACT_M}. A gap of more than {@link #STALE_GAP_S} since the last call (the
@@ -81,6 +85,7 @@ public final class RuleAvoider implements LocalAvoider {
     static final double D_OPP = 1.0;
     static final double D_LOST = 0.3;
     static final double D_STATIONARY = 3.0;
+    static final double D_UNKNOWN_PAD = 0.10;
 
     private final TuningView view;
     private final int slotSlow;
@@ -93,6 +98,7 @@ public final class RuleAvoider implements LocalAvoider {
     private final int slotHive;
     private final int slotLost;
     private final int slotStationary;
+    private final int slotUnknownPad;
     private final double[] waitS = new double[WorldView.MAX_ROBOTS];
     private final double[] pushS = new double[WorldView.MAX_ROBOTS];
     private final double[] pinS = new double[WorldView.MAX_ROBOTS];
@@ -119,6 +125,7 @@ public final class RuleAvoider implements LocalAvoider {
         slotHive = slot(view, "Avoid.HIVE_MARGIN_M");
         slotLost = slot(view, "Avoid.LOST_TRUST_SPEED");
         slotStationary = slot(view, "World.STATIONARY_S");
+        slotUnknownPad = slot(view, "Avoid.UNKNOWN_PAD_M");
     }
 
     private static int slot(TuningView v, String name) {
@@ -201,6 +208,7 @@ public final class RuleAvoider implements LocalAvoider {
         double stop = Math.min(tuned(slotStop, D_STOP), slow - 1e-3);
         double ttcStop = tuned(slotTtc, D_TTC);
         double stationaryS = tuned(slotStationary, D_STATIONARY);
+        double unknownPad = Math.max(0.0, tuned(slotUnknownPad, D_UNKNOWN_PAD));
         double ourSpeed = StrictMath.hypot(state.vxMPerS, state.vyMPerS);
         boolean still = !(ourSpeed >= STILL_MPS);
         int count = Math.min(world.robotCount(), WorldView.MAX_ROBOTS);
@@ -230,21 +238,25 @@ public final class RuleAvoider implements LocalAvoider {
             double rel = StrictMath.atan2(uy, ux) - h;
             double ourExt = Math.min(StaticKeepOuts.HALF_DIAGONAL_M,
                     StaticKeepOuts.HALF_SIDE_M * (Math.abs(StrictMath.cos(rel)) + Math.abs(StrictMath.sin(rel))));
-            double edge = dist - world.robotRadiusM(i) - ourExt;
-            // a turn swings our corners out to the half diagonal: none that would reach the other robot
-            turn = Math.min(turn, clamp01((dist - world.robotRadiusM(i) - TURN_STOP_M) / (TURN_FREE_M - TURN_STOP_M)));
-            double into = vx * ux + vy * uy;
             TrackKind kind = world.robotKind(i);
-            boolean partnerLike = kind != TrackKind.OPPONENT;
-            // contact rules: push limit and pin
-            if (edge <= CONTACT_M) {
+            boolean partner = kind == TrackKind.PARTNER;
+            // an unknown robot may be an opponent: a wider keep-out until a sign classifies it
+            double radius = world.robotRadiusM(i) + (kind == TrackKind.UNKNOWN ? unknownPad : 0.0);
+            double contactEdge = dist - world.robotRadiusM(i) - ourExt;
+            double edge = dist - radius - ourExt;
+            // a turn swings our corners out to the half diagonal: none that would reach the other robot
+            turn = Math.min(turn, clamp01((dist - radius - TURN_STOP_M) / (TURN_FREE_M - TURN_STOP_M)));
+            double into = vx * ux + vy * uy;
+            // contact rules: push limit and pin (on the true radius)
+            if (contactEdge <= CONTACT_M) {
                 if (into > INTO_MPS) {
                     pushS[i] += dt;
                 } else {
                     pushS[i] = 0.0;
                 }
-                // G421 is about pinning an opponent: only an opponent, only while our command pushes into it
-                if (still && kind == TrackKind.OPPONENT && vxCmd * ux + vyCmd * uy > INTO_MPS) {
+                // G421 is about pinning an opponent: an opponent or an unknown robot, only while our command pushes
+                // into it
+                if (still && !partner && vxCmd * ux + vyCmd * uy > INTO_MPS) {
                     pinS[i] += dt;
                 } else {
                     pinS[i] = 0.0;
@@ -273,18 +285,27 @@ public final class RuleAvoider implements LocalAvoider {
             // within reach (their radius plus our reach at this heading, turns held off by the turn scale): only a
             // move straight away from them is safe (it never closes the gap between two convex footprints); a slide
             // past could
+            boolean held = false;
             if (edge < REACH_PAD_M) {
                 double away = Math.min(0.0, vx * ux + vy * uy);
                 if (StrictMath.hypot(vx - away * ux, vy - away * uy) > 1e-9 && reason == AvoidResult.CLEAR) {
                     reason = AvoidResult.SLOW_NEAR_ROBOT;
                 }
+                held = into > INTO_MPS;
                 vx = away * ux;
                 vy = away * uy;
                 into = away;
             }
-            // only tracks ahead in the travel direction count
+            // only tracks ahead in the travel direction count; one that holds us in the reach band times its wait
             if (!(speedIn > 1e-6) || into <= 0.0) {
-                waitS[i] = 0.0;
+                if (held) {
+                    waitS[i] += dt;
+                    if (waitS[i] >= (partner ? tuned(slotYield, D_YIELD) : tuned(slotOpp, D_OPP))) {
+                        repath = true;
+                    }
+                } else {
+                    waitS[i] = 0.0;
+                }
                 continue;
             }
             double s = clamp01((edge - stop) / (slow - stop));
@@ -295,7 +316,7 @@ public final class RuleAvoider implements LocalAvoider {
                 s = 0.0;
                 why = AvoidResult.STOP_TIME_TO_CONTACT;
             }
-            boolean stationary = kind != TrackKind.PARTNER && world.robotStationaryS(i) >= stationaryS;
+            boolean stationary = !partner && world.robotStationaryS(i) >= stationaryS;
             if (stationary && edge < slow) {
                 // a parked defender: a hard keep-out; keep the part of the command past it, ask a re-path
                 vx -= into * ux;
@@ -313,8 +334,8 @@ public final class RuleAvoider implements LocalAvoider {
             }
             if (s <= 0.0) {
                 waitS[i] += dt;
-                double limit = partnerLike ? tuned(slotYield, D_YIELD) : tuned(slotOpp, D_OPP);
-                if (partnerLike) {
+                double limit = partner ? tuned(slotYield, D_YIELD) : tuned(slotOpp, D_OPP);
+                if (partner) {
                     why = AvoidResult.YIELD;
                 }
                 if (waitS[i] >= limit) {

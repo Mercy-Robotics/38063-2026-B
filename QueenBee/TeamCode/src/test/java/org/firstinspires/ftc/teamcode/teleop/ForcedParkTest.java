@@ -6,6 +6,7 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import org.firstinspires.ftc.teamcode.config.Bindings;
+import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 import org.firstinspires.ftc.teamcode.drive.AccelCaps;
 import org.firstinspires.ftc.teamcode.game.Alliance;
 import org.firstinspires.ftc.teamcode.game.ParkSpots;
@@ -225,6 +226,40 @@ public class ForcedParkTest {
         TeleOpRig r = endgame(new TeleOpRig(Bindings.OpMode.QB_TELEOP, v), 12.0);
         assertTrue(until(r, ForcedPark.State.DRIVING, 12.0));
         assertTrue(pushUntilRetarget(r) <= 0.1 + TeleOpRig.DT);
+    }
+
+    @Test
+    public void aSpotTakenFarOutRetargetsToAnotherSpot() {
+        TeleOpRig r = endgame(new TeleOpRig(), 12.0);
+        assertTrue(until(r, ForcedPark.State.DRIVING, 12.0));
+        int spot = fp(r).spot();
+        fp(r).spotTaken(spot, r.s, r.ctx.tS);
+        assertSame(ForcedPark.State.RETARGET, fp(r).state());
+        assertTrue(until(r, ForcedPark.State.DRIVING, 2.0));
+        assertTrue("another spot in the zone", fp(r).spot() != spot && fp(r).spot() != ParkSpotChooser.NONE);
+        // another spot reported taken is only marked: the drive goes on
+        int other = fp(r).spot() == ParkSpots.LOW ? ParkSpots.HIGH : ParkSpots.LOW;
+        fp(r).spotTaken(other, r.s, r.ctx.tS);
+        assertSame(ForcedPark.State.DRIVING, fp(r).state());
+    }
+
+    @Test
+    public void withTheAvoiderOnAStallBesideTheSpotInTheZoneHolds() {
+        TeleOpRig r = endgame(new TeleOpRig(), 12.0);
+        assertTrue(until(r, ForcedPark.State.DRIVING, 12.0));
+        ForcedPark f = fp(r);
+        // partly in the zone, short of the spot, and not moving (the avoider holds us beside a robot)
+        double mid = 0.5 * (FieldConfig.ZONE_LOADING_RED_Y_MIN_M + FieldConfig.ZONE_LOADING_RED_Y_MAX_M);
+        double y = f.goalY() + (f.goalY() < mid ? 0.15 : -0.15);   // along the wall, toward the zone's middle
+        r.pose(f.goalX(), y, f.goalHeading());
+        assertTrue(ParkSpots.partlyInZone(Alliance.RED, f.goalX(), y));
+        for (int i = 0; i < 50; i++) {
+            f.avoiderOn(r.ctx.tS);
+            r.step();
+            assertSame("held, not backed out of the zone", ForcedPark.State.DRIVING, f.state());
+        }
+        // the avoider off (any other mode): the stall re-targets as before
+        assertTrue(until(r, ForcedPark.State.RETARGET, 1.0));
     }
 
     /** Steps a stalled robot until RETARGET; returns how long it pushed (commanded at least STALL_POWER). */
