@@ -82,6 +82,12 @@ public class AutonomyBenchmarkTest {
     }
 
     static AutoStats auto(int mode, TaskScript script, double rate, boolean oracle, double pullS) {
+        return auto(mode, script, rate, oracle, pullS, null);
+    }
+
+    /** As above with the truth changed by {@code truth} (null: the planner's own model is the truth). */
+    static AutoStats auto(int mode, TaskScript script, double rate, boolean oracle, double pullS,
+                          java.util.function.Consumer<AutoMatchSim.Options> truth) {
         AutoStats st = new AutoStats();
         int parked = 0;
         for (int seed = 1; seed <= AUTO_SEEDS; seed++) {
@@ -93,6 +99,9 @@ public class AutonomyBenchmarkTest {
             o.script = script;
             o.pullS = pullS;
             o.timeline = true;
+            if (truth != null) {
+                truth.accept(o);
+            }
             AutoMatchSim.Result r = new AutoMatchSim(o).run();
             st.pts += r.alliancePts;
             st.p3 += r.autoTips >= 3 ? 1 : 0;
@@ -150,6 +159,46 @@ public class AutonomyBenchmarkTest {
             }
         }
         out("(cyc = mean volley-to-volley time in s; fb = planner fallbacks used; flt = G402/G407/G417)");
+    }
+
+    /**
+     * The same benchmark with the truth off the planner's model (AUTONOMY-BENCHMARK.md 1): the planner believes hit
+     * 0.95, pull 2.5 s, its own leg times, and the default HIVE mid-tip window; the truth differs in one of them, or
+     * in all. Report only (no pass line): it shows how much of Mode 1's margin is calibration.
+     */
+    @Test
+    public void autoPlannerAgainstScriptWithModelMismatch() {
+        TaskScript script = TaskScripts.byId(TaskScripts.THREE_TIP_WALL_SWEEP);
+        out("AUTO model mismatch: the planner believes hit 0.95, pull 2.5 s, its leg times, and its tip window; the "
+                + "truth differs; " + AUTO_SEEDS + " seeds; alliance AUTO points");
+        out(String.format(Locale.ROOT, "%-28s | %7s %7s | %5s %5s | %6s %6s | %8s | %3s", "truth", "pts S", "pts M1",
+                "3T S", "3T M1", "park M", "max M1", "unparked", "flt"));
+        String[] names = {"as believed", "hit 0.85", "pull 3.1 s", "legs x1.15", "tip window +0.6 s", "all four"};
+        for (int k = 0; k < names.length; k++) {
+            final int c = k;
+            java.util.function.Consumer<AutoMatchSim.Options> truth = o -> {
+                if (c == 1 || c == 5) {
+                    o.truthHit = 0.85;
+                }
+                if (c == 2 || c == 5) {
+                    o.truthPullS = 3.1;
+                }
+                if (c == 3 || c == 5) {
+                    o.legScale = 1.15;
+                }
+                if (c == 4 || c == 5) {
+                    o.truthTipWindowS = org.firstinspires.ftc.teamcode.auto.plan.PlannerConfig.defaults().hiveTipWindowS
+                            + 0.6;
+                }
+            };
+            AutoStats s = auto(AutoDirector.MODE_SCRIPT, script, 0.95, false, 2.5, truth);
+            AutoStats m = auto(AutoDirector.MODE_PLANNER, null, 0.95, false, 2.5, truth);
+            out(String.format(Locale.ROOT, "%-28s | %7.1f %7.1f | %5.2f %5.2f | %6.1f %6.1f | %3d / %-2d | %3d",
+                    names[k], s.pts, m.pts, s.p3, m.p3, m.meanPark, m.maxPark, s.unparked, m.unparked,
+                    s.fouls + m.fouls));
+            assertTrue("a broken run", !Double.isNaN(s.pts) && !Double.isNaN(m.pts));
+        }
+        out("(unparked = seeds not parked by 30.0 s, script / Mode 1; flt = G402/G407/G417)");
     }
 
     // ------------------------------------------------------------------------------------------------------ TELEOP

@@ -13,10 +13,11 @@ public final class Ball {
     public static final int NECTAR = 1;
     /**
      * Ball masses for ball-ball contact in the arena's physical mode (kg) [est, MEASURE: the manual gives sizes, not
-     * masses]; only their ratio matters there (robots treat balls as massless).
+     * masses; about 25 g and 41 g are the best third-party figures in the rules research notes]; only their ratio
+     * matters there (robots treat balls as massless).
      */
-    public static final double POLLEN_MASS_KG = 0.03;
-    public static final double NECTAR_MASS_KG = 0.06;
+    public static final double POLLEN_MASS_KG = 0.025;
+    public static final double NECTAR_MASS_KG = 0.041;
 
     /** Where a ball is. */
     public enum Where {

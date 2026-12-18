@@ -62,10 +62,22 @@ public final class AutonomySim {
     public enum Arena { NONE, PARTNER_AND_DEFENDER, AGENTS }
 
     /**
-     * What decides and what it sees: lane C's rule planner on the oracle world, lane A's planner and executor on the
-     * oracle world, or lane A's planner and executor on lane B's world model fed by the sim webcam (25 deg mount).
+     * What decides and what it sees: lane C's rule planner on the oracle world (oracle perception: an upper bound),
+     * lane A's planner and executor on the oracle world, lane A's planner and executor on lane B's world model fed by
+     * the sim webcam (25 deg mount), or lane C's rule planner on that webcam world model: the stack
+     * {@code RobotFactory.teleopHooks} ships ({@code AutonomyWiring.attach} on {@code WorldWiring.create}).
      */
-    public enum Stack { RULES_TRUTH, PLANNER_TRUTH, PLANNER_WEBCAM }
+    public enum Stack { RULES_TRUTH, PLANNER_TRUTH, PLANNER_WEBCAM, RULES_WEBCAM }
+
+    /** The stack perceives through the sim webcam and lane B's world model (not the oracle). */
+    public static boolean webcam(Stack s) {
+        return s == Stack.PLANNER_WEBCAM || s == Stack.RULES_WEBCAM;
+    }
+
+    /** The stack decides with lane A's planner (not lane C's rule planner alone). */
+    public static boolean planner(Stack s) {
+        return s == Stack.PLANNER_TRUTH || s == Stack.PLANNER_WEBCAM;
+    }
 
     /**
      * The planner stacks' task runner: lane A's {@code TaskExecutor} (true) or lane C's {@code BasicTaskExecution}
@@ -144,14 +156,16 @@ public final class AutonomySim {
         TruthWorld truth = new TruthWorld();
         CameraModel camera = null;
         WorldStep world = truth;
-        if (stack == Stack.PLANNER_WEBCAM) {
+        if (webcam(stack)) {
             camera = CameraModel.fromConfigAtPitch(view, Math.toRadians(WEBCAM_PITCH_DEG));
             world = new WorldModel(view, camera, PartnerPreset.P1_LEAVE_PARK);
         }
+        // Robot binds an inline worker to the sim's loop clock (never the host's wall clock), so the path and plan jobs'
+        // time limits, and so the run, are the same for a seed every time
         ComputeWorker worker = ComputeWorker.inline(MonotonicClock.INSTANCE);
         TaskPlanner primary = null;
         TaskExecution exec = null;
-        if (stack != Stack.RULES_TRUTH) {
+        if (planner(stack)) {
             PlannerConfig cfg = PlannerConfig.from(view);
             primary = new PlannerService(worker, () -> 0L, cfg, new DetourLegTimes(LegTimes.STRAIGHT));
             exec = EXECUTOR_LANE_A ? new TaskExecutor(cfg) : null;

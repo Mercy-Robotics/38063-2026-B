@@ -7,10 +7,13 @@ package org.firstinspires.ftc.teamcode.world;
  *   <li>Start: our starting up CELL holds the 3 staged NECTAR (bin 15).</li>
  *   <li>Each of our fired balls convolves the table with "adds w thirds with chance p".</li>
  *   <li>No TIP within the confirm window after our last release conditions the table on "no tip" ({@link #pTip}: 0
- *       below 7 eq, linear to 1 at 8 eq).</li>
+ *       below 7 eq, linear to 1 at 8 eq), but never while the HIVE is mid-tip (a TIP still in progress) and, in AUTO,
+ *       only while the tags watch the HIVE (its state is confident).</li>
  *   <li>A TIP (from {@code HiveModel}) flips the up side, records the spill (the tipped CELL's expected POLLEN and
- *       NECTAR), resets the table to empty, and counts the TIP; a TIP in TeleOp of a volley released by 29.4 s AUTO is
- *       the late AUTO credit (manual 10.5.B) that {@link #pendingTipP} lets the planner value before it is seen.</li>
+ *       NECTAR), resets the table to empty, and counts the TIP. A TIP seen after AUTO counts as AUTO (the late AUTO
+ *       credit, manual 10.5.B) only when it is the TIP of our last AUTO volley: released by
+ *       {@link #LATE_TIP_RELEASE_S}, still awaited (its confirm window has not closed on "no tip"), and seen by the end
+ *       of the transition ({@link #TRANSITION_END_S}).</li>
  *   <li>Partner shots: in AUTO from the preset (scheduled fill events); in TeleOp a cadence spread between TIPs,
  *       conditioned on "no tip yet" while the tags see none.</li>
  * </ul>
@@ -26,6 +29,8 @@ public final class HiveBelief {
     public static final double TIP_THRESHOLD_EQ = 8.0;
     /** Last release time in AUTO whose TIP still counts as AUTO when it completes in the transition [est]. */
     public static final double LATE_TIP_RELEASE_S = 29.4;
+    /** The end of the AUTO-to-TeleOp transition (s of match time): a later TIP is never an AUTO TIP. */
+    public static final double TRANSITION_END_S = 38.0;
     /** TeleOp spread step (s). */
     public static final double SPREAD_STEP_S = 0.5;
     /** Staged NECTAR in each HIVE's starting up CELL. */
@@ -192,7 +197,7 @@ public final class HiveBelief {
         spillPollen = pollenIn;
         spillNectar = nectarIn;
         allianceTips++;
-        if (auto || releasedInAutoWindow) {
+        if (auto || releasedInAutoWindow && awaitingTip && tS <= TRANSITION_END_S) {
             autoTips++;
         }
         ourUpIsAudience = !upWasAudience;
@@ -213,8 +218,11 @@ public final class HiveBelief {
      */
     public void tick(double tS, double dtS, boolean auto, double tipConfirmS, double partnerEqPerS,
                      boolean tagsWatching) {
-        if (awaitingTip && !Double.isNaN(lastReleaseS) && tS - lastReleaseS >= tipConfirmS) {
+        // a TIP still in progress (mid-tip) is not "no tip"; in AUTO the tags must be watching to say so
+        if (awaitingTip && !Double.isNaN(lastReleaseS) && tS - lastReleaseS >= tipConfirmS && !midTip
+                && (tagsWatching || !auto)) {
             awaitingTip = false;
+            releasedInAutoWindow = false; // that volley did not tip: no late AUTO credit for a later TIP
             conditionNoTip();
         }
         if (auto) {
@@ -256,23 +264,6 @@ public final class HiveBelief {
             s += pmf[b] * b;
         }
         return s / 3.0;
-    }
-
-    /** P(the last released volley tips) while its TIP is still pending: the planner's "finish a TIP" value. */
-    public double pendingTipP() {
-        if (!awaitingTip) {
-            return 0.0;
-        }
-        double s = 0.0;
-        for (int b = 0; b < BINS; b++) {
-            s += pmf[b] * pTip(b);
-        }
-        return s;
-    }
-
-    /** True while a pending TIP would still count as AUTO (released by {@link #LATE_TIP_RELEASE_S}). */
-    public boolean pendingCountsAsAuto() {
-        return awaitingTip && releasedInAutoWindow;
     }
 
     public double pmf(int b) {

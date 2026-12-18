@@ -293,7 +293,8 @@ public final class TaskScorer {
         double eq = VolleyModel.meanEq(n.pmf) + 1.0;
         n.upAudience = !n.upAudience;
         VolleyModel.delta(n.pmf, 0);
-        n.cellReadyS = Math.max(n.cellReadyS, releaseS + cfg.tipConfirmS);
+        // the robot's fire gate holds for its mid-tip window after the tipping ball lands (one source with the sim)
+        n.cellReadyS = Math.max(n.cellReadyS, releaseS + cfg.cellReadyAfterReleaseS());
         if (wasAudience) {
             double pollen = Math.max(0.0, eq - (n.tips < 1.0 ? START_NECTAR_EQ : 0.0));
             double spill = SPILL_SHARE * pollen;

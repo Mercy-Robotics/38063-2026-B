@@ -65,7 +65,8 @@ public final class PlanNode {
             heldPollen += extra;
         }
         upAudience = s.ourUpIsAudience;
-        cellReadyS = s.midTip ? s.tS + c.tipConfirmS : s.tS;
+        // mid-tip now: the window may have just opened, so the rest of it is at most the whole window
+        cellReadyS = s.midTip ? s.tS + c.hiveTipWindowS : s.tS;
         double sum = 0.0;
         for (int i = 0; i < VolleyModel.BINS; i++) {
             pmf[i] = s.fillPmf[i];

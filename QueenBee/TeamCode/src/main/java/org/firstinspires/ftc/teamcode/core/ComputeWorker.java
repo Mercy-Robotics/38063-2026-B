@@ -55,7 +55,8 @@ public final class ComputeWorker {
     private static final Outcome[] OUTCOMES = Outcome.values();
 
     private final boolean threadedMode;
-    private final NanoSource nanos;
+    /** The time limits' clock; an inline worker's can be bound to the sim's clock ({@link #bindNanos}). */
+    private volatile NanoSource nanos;
     private final AtomicReferenceArray<Job> posted = new AtomicReferenceArray<>(N);
     /** Per-priority generation: a post or a cancel bumps it, so the worker sees a cancel even after a re-post. */
     private final AtomicIntegerArray cancelGen = new AtomicIntegerArray(N);
@@ -92,6 +93,22 @@ public final class ComputeWorker {
 
     public boolean isThreaded() {
         return threadedMode;
+    }
+
+    /**
+     * An inline worker's clock from now on (setup only, before any post; ignored by a threaded worker and for null).
+     * {@code Robot} binds the sim's inline worker to the sim's clock, so the time limits (and a planner that reads
+     * {@link #nanos}) count sim time and a run gives the same result every time, however fast the host runs.
+     */
+    public void bindNanos(NanoSource n) {
+        if (!threadedMode && n != null) {
+            nanos = n;
+        }
+    }
+
+    /** The worker's clock (ns): the time limits' base. No allocation; either thread. */
+    public long nanos() {
+        return nanos.nanos();
     }
 
     /**

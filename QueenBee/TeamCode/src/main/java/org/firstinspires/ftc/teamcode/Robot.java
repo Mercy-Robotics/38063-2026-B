@@ -203,6 +203,11 @@ public final class Robot {
         worker = this.hooks.worker != null ? this.hooks.worker
                 : this.hooks.inlineRebuild || parts.replaysExtras() ? ComputeWorker.inline(MonotonicClock.INSTANCE)
                 : null;
+        if (worker != null && !worker.isThreaded()) {
+            // an inline worker's time limits (and the planner's clock) count the robot's loop clock, not the host's
+            // wall clock: the sim's clock in the sim, so a seed gives the same run however fast the host runs
+            worker.bindNanos(clock::nowNs);
+        }
         workerStopAlert = alerts.register("SHOT_WORKER_STOP_SLOW", Alerts.Level.WARNING);
         shot = new ShotStep(new ShotParams(), tuning, alerts, worker, MatchLock.MATCH_LOCK, this.hooks.shotCarry,
                 this.hooks.shotSurfaces);

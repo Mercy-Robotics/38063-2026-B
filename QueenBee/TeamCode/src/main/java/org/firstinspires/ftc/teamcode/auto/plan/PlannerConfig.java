@@ -31,6 +31,12 @@ public final class PlannerConfig {
     public final double tipRampLowEq;
     public final double nectarEq;
     public final double tipConfirmS;
+    /**
+     * The robot's HIVE mid-tip window ({@code Loc.HIVE_TIP_WINDOW_S}, swing plus settle): the fire gate holds
+     * {@code HIVE_TIPPING} this long after the window opens. With {@link #TIP_SEEN_LATENCY_S} it is the one post-TIP
+     * dead time the planner and the AUTO sim use ({@link #tipDeadS}).
+     */
+    public final double hiveTipWindowS;
     public final double tipPauseP;
     public final double lateTipReleaseS;
     // ---- deadlines
@@ -110,6 +116,7 @@ public final class PlannerConfig {
         tipRampLowEq = Math.min(b.tipRampLowEq, b.tipThresholdEq);
         nectarEq = b.nectarEq;
         tipConfirmS = b.tipConfirmS;
+        hiveTipWindowS = Math.max(0.0, b.hiveTipWindowS);
         tipPauseP = b.tipPauseP;
         lateTipReleaseS = b.lateTipReleaseS;
         timeP90Factor = Math.max(1.0, b.timeP90Factor);
@@ -160,6 +167,22 @@ public final class PlannerConfig {
         scanS = b.scanS;
     }
 
+    /**
+     * From the tipping ball's landing to the first tag frame that opens the robot's mid-tip window (s) [est]: the tags
+     * see the CELL move within a frame or two of the swing's start.
+     */
+    public static final double TIP_SEEN_LATENCY_S = 0.1;
+
+    /** The post-TIP dead time from the tipping ball's landing to the fire gate opening again (s). */
+    public double tipDeadS() {
+        return TIP_SEEN_LATENCY_S + hiveTipWindowS;
+    }
+
+    /** From the tipping ball's release to the new up CELL being ready to shoot at (s): flight plus dead time. */
+    public double cellReadyAfterReleaseS() {
+        return flightS + tipDeadS();
+    }
+
     /** The tip ramp's low end and threshold in thirds of a POLLEN (the fill table's bins). */
     public double rampLowThirds() {
         return tipRampLowEq * 3.0;
@@ -206,6 +229,10 @@ public final class PlannerConfig {
         b.tipRampLowEq = d(v, "TIP_RAMP_LOW_EQ", b.tipRampLowEq);
         b.nectarEq = d(v, "NECTAR_EQ", b.nectarEq);
         b.tipConfirmS = d(v, "TIP_CONFIRM_S", b.tipConfirmS);
+        int tw = v.slotOf("Loc.HIVE_TIP_WINDOW_S", 0);
+        if (tw >= 0 && !Double.isNaN(v.getDouble(tw))) {
+            b.hiveTipWindowS = v.getDouble(tw);
+        }
         b.tipPauseP = d(v, "TIP_PAUSE_P", b.tipPauseP);
         b.timeP90Factor = d(v, "TIME_P90_FACTOR", b.timeP90Factor);
         b.parkMarginS = d(v, "PARK_MARGIN_S", b.parkMarginS);
@@ -292,6 +319,8 @@ public final class PlannerConfig {
         double tipRampLowEq = 7.0;
         double nectarEq = 1.6667;
         double tipConfirmS = 1.6;
+        /** {@code QbTuning.Loc.HIVE_TIP_WINDOW_S}'s start value. */
+        double hiveTipWindowS = 2.1;
         double tipPauseP = 0.8;
         double lateTipReleaseS = 29.4;
         double timeP90Factor = 1.15;
@@ -390,6 +419,12 @@ public final class PlannerConfig {
         public Builder hitRate(double pollen) {
             pollenHit = pollen;
             nectarHit = Math.max(0.0, pollen - 0.05);
+            return this;
+        }
+
+        /** The robot's HIVE mid-tip window (s; the benchmark's model-mismatch rows). */
+        public Builder hiveTipWindowS(double v) {
+            hiveTipWindowS = v;
             return this;
         }
 

@@ -26,17 +26,24 @@ import java.util.Random;
  * The task-level AUTO sim (AUTONOMY.md 11 and 12.1; lane A): the robot's own {@link AutoDirector} (Mode 1 with the
  * planner on an inline {@link ComputeWorker}, or a Mode 2 {@link TaskScript}) decides; this class plays the truth.
  * <ul>
- *   <li>Drive legs take the planner's {@link DetourLegTimes} time times a seeded factor (mean 1, sd
- *   {@link #LEG_NOISE_SD}, at least 0.9); the pose moves along the detour corners.</li>
- *   <li>Each ball hits at the sim's rate times the spot quality (times the on-the-move factor while driving); oracle
- *   shots always hit a good spot. The up CELL tips when its fill reaches its seeded threshold in the ramp; the tipping
- *   ball lands after the flight, the CELL swings and completes {@link #TIP_COMPLETE_S} later, balls that land in the
- *   swing are lost, the fire gate holds until it completes, then the other CELL is up and empty. An audience TIP spills
- *   {@link TaskScorer#SPILL_SHARE} of its POLLEN to the audience-wall row, ready {@link TaskScorer#SPILL_READY_S} later.</li>
+ *   <li>Drive legs take the planner's {@link DetourLegTimes} time times {@link Options#legScale} times a seeded factor
+ *   (mean 1, sd {@link #LEG_NOISE_SD}, at least 0.9); the pose moves along the detour corners.</li>
+ *   <li>Each ball hits at the truth's rate ({@link Options#truthHit}, by default the planner's) times the spot quality
+ *   (times the on-the-move factor while driving); oracle shots always hit a good spot. The up CELL tips when its fill
+ *   reaches its seeded threshold in the ramp; the tipping ball lands after the flight, and the robot's fire gate holds
+ *   for the post-TIP dead time ({@link #tipDeadS}: the tag latency plus the robot's HIVE mid-tip window,
+ *   {@code PlannerConfig.tipDeadS}, the one source the planner uses too); balls that land in it are lost, then the
+ *   other CELL is up and empty. An audience TIP spills {@link TaskScorer#SPILL_SHARE} of its POLLEN to the
+ *   audience-wall row, ready {@link TaskScorer#SPILL_READY_S} later.</li>
  *   <li>Sources: our GARDEN (4), the P6 donor's staged row (4), our two FLOWERs (4 each, pulled in the seeded pull
- *   time), the spill row. Pick chances are the planner's rates.</li>
- *   <li>The world the director sees is perfect perception of those sources (the camera stand-in) plus a fill belief
- *   updated per ball with the planner's hit rate and reset at each seen TIP.</li>
+ *   time, {@link Options#truthPullS}), the spill row. Pick chances are the planner's rates.</li>
+ *   <li>The world the director sees is perfect perception of those sources (the camera stand-in), the HIVE as the
+ *   robot sees it (mid-tip from the tag latency after the tipping ball lands, the new up side only when the mid-tip
+ *   window closes), and a fill belief updated per ball with the planner's hit rate and reset at each seen TIP (a
+ *   stand-in for the robot's {@code HiveBelief}, not that class).</li>
+ *   <li>Model mismatch: by default the truth is the planner's own model (hit rate, pull time, leg times, tip window);
+ *   {@link Options#truthHit}, {@link Options#truthPullS}, {@link Options#legScale}, and {@link Options#truthTipWindowS}
+ *   make the truth differ from what the planner believes.</li>
  *   <li>The end of AUTO: no release after the late-release time; the robot stops at 30.0 s.</li>
  * </ul>
  * {@link AutoReferee} scores. Deterministic per seed (a fixed clock for the worker). Desktop only.
@@ -45,8 +52,6 @@ public final class AutoMatchSim {
     public static final double DT = 0.05;
     public static final double LEG_NOISE_SD = 0.05;
     public static final double PULL_NOISE_SD = 0.04;
-    /** The tipping ball lands, then the CELL swings and settles this long after it lands (s). */
-    public static final double TIP_COMPLETE_S = 1.3;
     /** The executor's arrive hold at each leg end (s). */
     public static final double ARRIVE_HOLD_S = 0.10;
 
@@ -60,8 +65,16 @@ public final class AutoMatchSim {
         /** Mode 1 (planner) or Mode 2 (script). */
         public int mode = AutoDirector.MODE_PLANNER;
         public TaskScript script;
-        /** The true pull time from the pre-dock (s); the planner's value is the same. */
+        /** The planner's pull time from the pre-dock (s); also the truth's unless {@link #truthPullS} is set. */
         public double pullS = 2.5;
+        /** The truth's shot rate when it differs from the planner's {@link #hit} (NaN: the same). */
+        public double truthHit = Double.NaN;
+        /** The truth's pull time when it differs from the planner's {@link #pullS} (NaN: the same). */
+        public double truthPullS = Double.NaN;
+        /** The truth's drive legs and sweeps over the planner's times (1: the planner's model). */
+        public double legScale = 1.0;
+        /** The truth's HIVE mid-tip window (s) when it differs from the planner's (NaN: the same). */
+        public double truthTipWindowS = Double.NaN;
         /** Keep a timeline of the run (allocates; the report). */
         public boolean timeline;
         /** Planner overrides (null: defaults with the hit rate and pull time above). */
@@ -145,6 +158,19 @@ public final class AutoMatchSim {
 
     public PlannerConfig config() {
         return cfg;
+    }
+
+    /** The truth's post-TIP dead time: from the tipping ball's landing until the robot's fire gate opens (s). */
+    public double tipDeadS() {
+        return Double.isNaN(o.truthTipWindowS) ? cfg.tipDeadS() : PlannerConfig.TIP_SEEN_LATENCY_S + o.truthTipWindowS;
+    }
+
+    private double truthHit() {
+        return Double.isNaN(o.truthHit) ? o.hit : o.truthHit;
+    }
+
+    private double truthPullS() {
+        return Double.isNaN(o.truthPullS) ? o.pullS : o.truthPullS;
     }
 
     /** Runs the AUTO and the transition; returns the scored result. */
@@ -258,7 +284,8 @@ public final class AutoMatchSim {
         snap.countKnown = true;
         snap.spun = spun;
         snap.ourUpIsAudience = beliefUpAud;
-        snap.midTip = !Double.isNaN(tipLandS) && t >= tipLandS && t < tipCompleteS;
+        // the robot's view: the mid-tip window opens a tag latency after the tipping ball lands
+        snap.midTip = !Double.isNaN(tipLandS) && t >= tipLandS + PlannerConfig.TIP_SEEN_LATENCY_S && t < tipCompleteS;
         System.arraycopy(belief, 0, snap.fillPmf, 0, VolleyModel.BINS);
         snap.partnerPreset = PartnerPreset.P6_DONOR.ordinal();
         for (int f = 0; f < 2; f++) {
@@ -324,7 +351,8 @@ public final class AutoMatchSim {
         spun = true;
         double land = r + cfg.flightS;
         double q = PlanField.shotQuality(px, py, ph, beliefUpAud);
-        double p = o.oracle ? (q >= TaskScorer.MIN_QUALITY ? 1.0 : 0.0) : o.hit * q * (onMove ? cfg.onMoveHitFactor : 1.0);
+        double p = o.oracle ? (q >= TaskScorer.MIN_QUALITY ? 1.0 : 0.0)
+                : truthHit() * q * (onMove ? cfg.onMoveHitFactor : 1.0);
         boolean hit = rng.nextDouble() < p;
         // the believed fill: one ball at the planner's rate, no TIP seen
         vm.volley(belief, 1, 0, 1, cfg.pollenHit * q * (onMove ? cfg.onMoveHitFactor : 1.0), cfg.nectarHit, cfg, false,
@@ -349,7 +377,7 @@ public final class AutoMatchSim {
         run.hits++;
         if (cellFill[up] >= thr[up] && Double.isNaN(tipLandS)) {
             tipLandS = land;
-            tipCompleteS = land + TIP_COMPLETE_S;
+            tipCompleteS = land + tipDeadS();
             ref.tip(r, tipCompleteS);
             log(String.format("%5.1f       TIP %d: tipping ball released (%s CELL)", r, ref.tips(),
                     upAud ? "audience" : "rear"));
@@ -434,7 +462,7 @@ public final class AutoMatchSim {
                     ref.held(held + flowerLeft[f]); // a pull with balls aboard breaks G407
                 }
                 double a = r.leg(t, PlanField.preX(f), PlanField.preY(f), PlanField.dockH(f), noise()) + ARRIVE_HOLD_S;
-                double pull = o.pullS * Math.max(0.95, 1.0 + PULL_NOISE_SD * rng.nextGaussian());
+                double pull = truthPullS() * Math.max(0.95, 1.0 + PULL_NOISE_SD * rng.nextGaussian());
                 r.addPoint(a + pull, PlanField.dockX(f), PlanField.dockY(f), PlanField.dockH(f));
                 r.flower = f;
                 r.endT = a + pull;
@@ -468,7 +496,7 @@ public final class AutoMatchSim {
     }
 
     private double noise() {
-        return Math.max(0.9, 1.0 + LEG_NOISE_SD * rng.nextGaussian());
+        return o.legScale * Math.max(0.9, 1.0 + LEG_NOISE_SD * rng.nextGaussian());
     }
 
     /** Advances the truth and the running task to {@code tn}. */
