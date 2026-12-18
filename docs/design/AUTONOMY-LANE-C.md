@@ -68,10 +68,11 @@ the reason:
 | Lost trust | speed capped at a fraction of the command | `Avoid.LOST_TRUST_SPEED` |
 | Slow | tracks ahead only; full speed at the slow distance, linear to 0 at the stop distance (edge to edge: their radius plus our footprint's reach at our heading) | `Avoid.SLOW_DIST_M`, `Avoid.STOP_DIST_M` |
 | Time to contact | relative closing speed; under the limit: stop | `Avoid.TTC_STOP_S` |
-| Yield and wait | stopped by the partner or an unknown track for the yield time, or by an opponent for the wait time: ask a re-path, keep waiting | `Avoid.YIELD_WAIT_S`, `Avoid.OPPONENT_WAIT_S` |
+| Yield and wait | stopped by the partner for the yield time, or by an opponent or an UNKNOWN track for the wait time (in the slow band or within reach): ask a re-path, keep waiting | `Avoid.YIELD_WAIT_S`, `Avoid.OPPONENT_WAIT_S` |
+| Unknown tracks | an UNKNOWN track counts as an opponent and its radius grows by the pad for slow, stop, reach, and turns; contact, push, and pin timing use its true radius | `Avoid.UNKNOWN_PAD_M` |
 | Stationary defender | a non-partner still for `World.STATIONARY_S` is a hard keep-out: the part of the command toward it is removed, re-path | `World.STATIONARY_S` |
 | Push limit | in contact and commanding into it for the limit: back off, re-path | `Avoid.PUSH_MAX_S` |
-| Pin (G421) | in contact with an OPPONENT track, our robot still, our command into it, for the limit (far inside 3 s): back off, re-path; a hold (zero command) or a partner or unknown track never starts one | `Avoid.PIN_BACKOFF_S` |
+| Pin (G421) | in contact with an OPPONENT or UNKNOWN track, our robot still, our command into it, for the limit (far inside 3 s): back off, re-path; a hold (zero command) or a partner track never starts one (rules check: section 9) | `Avoid.PIN_BACKOFF_S` |
 | HIVE frame | the part of the command that enters the grown frame within 0.3 s is removed (slide); inside it, a push back out; under the frame, each leg kept a half diagonal off | `Avoid.HIVE_MARGIN_M` |
 | Reach | within a robot's radius plus our reach: only the move straight away is kept | - |
 | Turns | scaled from full to none between our half diagonal plus 6 cm and our half diagonal from the frame, a leg, or a robot's radius: no turn swings a corner into them | - |
@@ -165,3 +166,64 @@ These scores are low because of two sim issues outside lane C (section 7), not b
   shrinks the circle today).
 - Time-windowed circle keep-outs (active from t0 to t1 along the path's own timing), so a moving robot need not be
   approximated by a static circle.
+
+## 9. Round 2: the autonomous TeleOp among robots
+
+Built in the round-2 TeleOp lane against `AUTONOMY-BENCHMARK.md` 2 items 3 and 5. The avoider's gating is unchanged
+(TeleOpDrive applies it only in the AUTONOMOUS mode, and `Autonomy.ENABLED` stays off).
+
+- **Blocked-task exit** (`AutonomousTeleOp`). A SHOOT, COLLECT, or PARK task exits when its robot stays blocked for
+  `Autonomy.BLOCKED_S` (2 s): a robot track touches our footprint, or the avoider holds us still short of the goal
+  (time to contact, yield, or a slow scale under 0.25), or the drive makes no progress (10 cm) toward its goal, or a
+  robot stands on the park spot a PARK drives to. It exits at once when the avoider starts a push-limit or pin
+  back-off. The target (and, for a collect, the ball) is skipped for 8 s, so the planner re-plans away from that
+  robot; a PARK blocks its spot. A PARK within its staging distance of the spot never exits.
+- **Alternate park spot** (`RulePlanner`). The PARK takes Pmid while it is free, else the free one of Plow and Phigh
+  with the shorter drive, all three in our LOADING ZONE; a spot is not free when it was blocked in the last 6 s or
+  when a robot track's square comes within 5 cm of our footprint on it (a robot right beside a spot keeps the
+  avoider from driving in). The spot is kept while it stays free. While the forced park is active, the autonomous
+  TeleOp reports every taken spot to it (`ForcedPark.spotTaken`): the chooser marks it blocked, and a drive to it from
+  farther than 30 cm re-targets. In this mode a stall close to the spot with the robot already partly in the zone
+  holds there instead of backing out (`ForcedPark.avoiderOn`); in every other mode the forced park is unchanged.
+- **UNKNOWN tracks** (`RuleAvoider`). An UNKNOWN track counts as an opponent (the opponent wait, the pin rule) and
+  gets `Avoid.UNKNOWN_PAD_M` (10 cm) more radius for slow, stop, reach, and turns until the webcam classifies it.
+- **Track keep-alive** (`RobotTracks`). A confirmed camera track whose confidence fell under the publish level keeps
+  publishing for `World.ROBOT_HOLD_S` (1 s) after it was last seen. Track centers stay 15 cm inside the walls, and a
+  track unseen for 0.25 s whose prediction runs past that is dropped, not parked on the wall (such phantoms held the
+  robot at the wall in early runs).
+- **Wall sensors as robot evidence** (`world/WallEvidence`, step 6). Each fresh reading of the four wall sensors
+  (front REV 2m, left, right, and rear lasers) is converted with the localization's calibration and compared with the
+  range the static field gives at this loop's pose: 9 rays across the 25 deg cone against the wall faces, the four
+  HIVE legs and the two foot bars, and the four FLOWERs, each grown 3 cm. A reading inside `World.WALL_ROBOT_RANGE_M`
+  (0.6 m) and shorter than the expected range by `World.WALL_ROBOT_MARGIN_M` (10 cm) on 2 fresh samples puts a robot
+  center half a robot deep behind the return: it refreshes the camera track it falls on, or adds a beam-only UNKNOWN
+  track that lives `World.WALL_ROBOT_LIFE_S` (0.5 s). The legs, the foot bars, and the FLOWERs never look like robots.
+  A dropout (0 V) is no sample, and a lost pose gives no evidence.
+- **Results.** On the production row (AGENTS / RULES_WEBCAM, 6 seeds) contacts started by us fall from 56 to 13 and
+  pins from 19 to 1, with fewer points (41.0 to 26.0) and parks (3 to 1); `AUTONOMY-BENCHMARK.md` 2 has both tables
+  and a 12-seed comparison.
+- **Sim harness.** `AutonomySim` sets the analog lasers' gain to the sim plant's (1 V per m) for both its runs. The
+  tuning default (0 to 1 m over 3.3 V, FL-LOC-6 [MEASURE]) reads 0.3 of the true range in the sim, so the localization
+  refused the lasers and the wall evidence saw a robot in every beam. The fix belongs to the sim or the tuning owner.
+
+### 9.1 Rules check: the pin back-off (G421) [VERIFY against the manual text]
+
+The manual text is not in this repository; this note checks the change against the PIN rule as the sim models it
+(lane D's `PinWatch`) and must be read against the game manual before the avoider runs on the robot.
+
+- **What changed.** The pin back-off now also starts against an UNKNOWN track, so a robot the webcam has not
+  classified is never held: before, an unclassified opponent pinned against a wall or element got no back-off. A
+  partner track still never starts one, and neither does a hold (zero command), so we never back away from our own
+  partner into traffic. The back-off itself is unchanged: straight away at 0.3 m/s for 4 in, no turn.
+- **Where the change could be short of the rule.** `PinWatch` ends a PIN only when the pinning robot has moved 2 ft
+  away and stayed off for 3 s. A 4 in back-off alone does not end a PIN by that model, and a task that came straight
+  back would start the count again. The blocked-task exit closes that gap: a back-off exits the task at once and skips
+  its target for 8 s, so the planner drives somewhere else rather than back into the robot. Whether the manual counts
+  a PIN from first contact or from when the pinned robot is held still, and how far and how long the pinner must back
+  off, decides whether `Avoid.PIN_BACKOFF_S` (1.5 s) and the 4 in back-off are enough on their own: [VERIFY].
+- **Partner contact.** The sim's judge counts long contacts we start with any robot, the partner included; the
+  manual's PIN rule is about opponents. The avoider still yields to the partner and never pushes it, and the blocked
+  exit re-plans away from a partner that stays in contact.
+- **No new risk found.** Treating UNKNOWN as an opponent only adds back-offs, waits, and keep-out; nothing in the
+  change drives toward a robot.
+

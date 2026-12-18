@@ -112,6 +112,30 @@ points from the sim referee (in AGENTS they include the partner agent's TIPs). C
 frame and the true footprints (`ContactJudge`); G417, G420, and G421 are the sim referee's calls. A volley-to-volley
 time needs two volleys in a match, which almost no run reached, so it is not reported.
 
+**After the round-2 TeleOp lane** (`AUTONOMY-LANE-C.md` 9: a blocked-task exit, an alternate park spot, UNKNOWN
+tracks as opponents with a wider keep-out, track keep-alive, and the wall sensors as short-range robot evidence), same
+seeds and columns:
+
+| Arena / stack | Points | Balls we scored | TIPs | Volleys | Parked | HIVE contacts (ours) | Robot contacts started by us | Pins on us | All contacts | G417 / G420 / G421 | Steps 7+10 p95 (laptop) | Planner fallbacks |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| NONE / RULES_TRUTH | 29.0 | 3.8 | 1.0 | 1.0 | 6 of 6 | 0 | 0 | 0 | 0 | 19 / 0 / 0 | 25.6 us | 0 |
+| NONE / PLANNER_TRUTH | 19.0 | 1.5 | 0.3 | 0.5 | 6 of 6 | 0 | 0 | 0 | 0 | 19 / 0 / 0 | 17.4 us | 6 |
+| NONE / PLANNER_WEBCAM | 18.5 | 1.7 | 0.0 | 0.8 | 6 of 6 | 0 | 0 | 0 | 0 | 13 / 0 / 0 | 20.5 us | 6 |
+| **NONE / RULES_WEBCAM** | 27.5 | 3.2 | 0.8 | 1.0 | 6 of 6 | 0 | 0 | 0 | 0 | 16 / 0 / 0 | 17.1 us | 0 |
+| AGENTS / RULES_TRUTH | 22.0 | 0.0 | 0.8 | 0.0 | 1 of 6 | 0 | 1 | 0 | 36 | 0 / 0 / 1 | 25.8 us | 0 |
+| AGENTS / PLANNER_TRUTH | 32.5 | 0.5 | 1.2 | 0.2 | 1 of 6 | 0 | 2 | 0 | 83 | 0 / 0 / 1 | 25.4 us | 6 |
+| AGENTS / PLANNER_WEBCAM | 34.0 | 1.0 | 1.3 | 0.3 | 2 of 6 | 3 | 11 | 3 | 206 | 5 / 2 / 5 | 27.0 us | 6 |
+| **AGENTS / RULES_WEBCAM** | 26.0 | 1.3 | 1.0 | 0.5 | 1 of 6 | 1 | 13 | 1 | 79 | 1 / 2 / 3 | 23.0 us | 0 |
+
+On the production row, contacts started by us fall from 56 to 13 and pins from 19 to 1, at a cost in points (41.0 to
+26.0) and parks (3 to 1 of 6) on these six seeds. Seeds 5101 to 5106 are the hard ones: over 12 seeds (5101 to 5112)
+the same code scores 36.3 points a match and parks 5 of 12, against 42.5 to 45 points and 4 to 6 parks with the new
+rules switched off (contacts started by us 107 to 120, pins 23 to 28). The points lost are mostly shots not taken
+beside a robot (a SHOOT that is blocked re-plans away instead of pushing through); the intake fix in the plants lane
+(item 1) should raise every row. The AutonomySim harness now sets the analog lasers' gain to the sim plant's
+(the tuning default reads 0.3 of the true range in the sim, so localization refused the lasers and the wall evidence
+would see a robot in every beam; reported to the integrator), which changes the NONE rows slightly.
+
 **What the numbers say:**
 
 1. **Our robot barely scores in any TeleOp sim (0 to 3.8 balls a match).** This is the sim's intake, not the
@@ -122,7 +146,8 @@ time needs two volleys in a match, which almost no run reached, so it is not rep
 2. **Alone, every stack is safe:** no HIVE contact and no robot contact on any seed, and every seed parks. The NONE
    rows' G417 calls are the sim referee's leg positions, which sit away from the true frame corners (lane D's open
    item); the true-frame judge sees no HIVE contact.
-3. **Among driving agents, it parks too rarely (0 to 3 of 6).** In the RULES_TRUTH runs the partner agent drives into
+3. **Among driving agents, it parks too rarely (0 to 3 of 6).** [Round 2: the blocked-task exit and the alternate
+   park spot are built (`AUTONOMY-LANE-C.md` 9); parking among agents is still the weak point, see 5.] In the RULES_TRUTH runs the partner agent drives into
    our robot at the audience wall and holds it there (in 5 of 6 seeds one contact lasts 57 to 107 s), while our SHOOT
    task waits on its spot until the park comes due; the park then fails behind the partner. The rule avoider yields
    and never pushes back, and the task has no "blocked" exit. A real partner would not do this, but an opponent
@@ -138,7 +163,8 @@ time needs two volleys in a match, which almost no run reached, so it is not rep
    in 6 matches, takes 19 pins, touches the HIVE once, and draws G417 / G420 / G421 = 5 / 3 / 6, against 0 contacts
    started by us and no HIVE contact on the oracle world. This is why `Autonomy.ENABLED` stays off and why the
    avoider runs only in the AUTONOMOUS mode (`AUTONOMY.md` 18). Treating UNKNOWN tracks as opponents with a wider
-   keep-out, and the REV 2 m wall beams as short-range robot evidence (not built yet), are the next steps.
+   keep-out, and the REV 2 m wall beams as short-range robot evidence, are the next steps. [Round 2: both are built
+   (`AUTONOMY-LANE-C.md` 9); the after table above shows the production row's contacts started by us and pins.]
 6. **Loop time is not the limit.** Steps 7 plus 10 stay at 20 to 33 us p95 on the laptop with any stack in this run,
    which shared the machine with other builds (6 to 16 us in a quiet run); `AutonomyLoopBudgetTest` (section 3) is
    the gate, at about 0.08 ms on the hub against lane C's 0.3 ms added budget.
@@ -192,7 +218,9 @@ Review fixes (after the first run):
 ## 5. Open items
 
 - Sim plants (blocks the TeleOp numbers): the shovel servo map and the indexer held count (`AUTONOMY-LANE-C.md` 7).
-- Autonomy: a blocked-task exit and an alternate park spot among robots (section 2, item 3).
+- Autonomy: the blocked-task exit and the alternate park spot are built; parking among agents still fails often (the
+  forced park starts late when the drive was held, and the avoider stops its last turn beside the partner). The
+  forced park's start time could count the avoider's holds (teleop lane).
 - Lane A planner in TeleOp: shot spots and "shoot from here" must agree with the TeleOp fire gate, and a failed spot
   must be remembered (as the rule planner's skip list does); lane A's executor must run TeleOp SHOOT tasks.
 - Lane A: plan results are not in the replay log yet, so a threaded AUTO cannot replay its plan timing.
