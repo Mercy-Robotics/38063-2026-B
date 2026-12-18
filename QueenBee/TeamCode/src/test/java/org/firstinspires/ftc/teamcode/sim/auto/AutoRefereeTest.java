@@ -5,6 +5,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import org.firstinspires.ftc.teamcode.auto.plan.PlanField;
+import org.firstinspires.ftc.teamcode.auto.plan.SpillFallZone;
 import org.junit.Test;
 
 /** The AUTO referee's rules (manual 10.5; AUTONOMY.md 11.3), case by case. */
@@ -95,5 +96,39 @@ public class AutoRefereeTest {
         AutoReferee strict = new AutoReferee(0.0);
         strict.tip(28.9, 30.6);
         assertEquals(0, strict.autoTips());
+    }
+
+    @Test
+    public void g409FlagsAMoveInsideTheFallKeepOutDuringTheWindow() {
+        double cx = SpillFallZone.centerX();
+        // inside the audience keep-out, outside the HIVE frame (below it)
+        double y = PlanField.FRAME_Y_MIN - AutoReferee.HALF_Y - 0.10;
+        double x = cx - 0.20;
+        assertTrue(SpillFallZone.footprintInside(true, x, y, 0.0));
+        AutoReferee r = new AutoReferee(LATE);
+        r.fallWindow(5.0, 6.0, true);
+        r.pose(4.9, x, y, 0.0);
+        r.pose(5.2, x, y, 0.0); // standing where it shot: allowed
+        r.pose(5.5, x, y, 0.0);
+        assertEquals(0, r.g409());
+        r.pose(5.7, x - 0.10, y, 0.0); // moves inside the keep-out during the window
+        r.pose(5.8, x - 0.20, y, 0.0);
+        assertEquals("one per window", 1, r.g409());
+        r.pose(6.2, x - 0.40, y, 0.0); // after the window
+        assertEquals(1, r.g409());
+        // the rear CELL's keep-out does not reach the audience wall side
+        double y2 = 0.6;
+        assertTrue(SpillFallZone.footprintInside(true, x, y2, 0.0));
+        assertFalse(SpillFallZone.footprintInside(false, x, y2, 0.0));
+        r.fallWindow(10.0, 11.0, false);
+        r.pose(9.9, x, y2, 0.0);
+        r.pose(10.5, x - 0.3, y2, 0.0);
+        assertEquals(1, r.g409());
+        // a move far from the keep-out during a window is fine
+        r.fallWindow(20.0, 21.0, true);
+        assertFalse(SpillFallZone.footprintInside(true, 0.4, 0.3, 0.0));
+        r.pose(19.9, 0.4, 0.3, 0.0);
+        r.pose(20.5, 0.3, 0.3, 0.0);
+        assertEquals(1, r.g409());
     }
 }

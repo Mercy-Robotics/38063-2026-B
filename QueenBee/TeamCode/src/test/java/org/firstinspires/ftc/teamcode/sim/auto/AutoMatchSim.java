@@ -7,6 +7,7 @@ import org.firstinspires.ftc.teamcode.auto.plan.LegTimes;
 import org.firstinspires.ftc.teamcode.auto.plan.PlanField;
 import org.firstinspires.ftc.teamcode.auto.plan.PlannerConfig;
 import org.firstinspires.ftc.teamcode.auto.plan.PlannerService;
+import org.firstinspires.ftc.teamcode.auto.plan.SpillFallZone;
 import org.firstinspires.ftc.teamcode.auto.plan.Task;
 import org.firstinspires.ftc.teamcode.auto.plan.TaskKind;
 import org.firstinspires.ftc.teamcode.auto.plan.TaskScorer;
@@ -44,6 +45,11 @@ import java.util.Random;
  *   <li>Model mismatch: by default the truth is the planner's own model (hit rate, pull time, leg times, tip window);
  *   {@link Options#truthHit}, {@link Options#truthPullS}, {@link Options#legScale}, and {@link Options#truthTipWindowS}
  *   make the truth differ from what the planner believes.</li>
+ *   <li>The G409 spill fall keep-out ({@link SpillFallZone}, AUTO-ROUTES.md 3): each TIP opens a fall window at the
+ *   tipping ball's landing. With {@link Options#spillKeepOut} on, a move (leg, sweep, pull, lane) that would put the
+ *   footprint inside the tipping CELL's keep-out during the window waits where the robot stands until the window ends
+ *   (the sim knows the window from the tipping ball's release, as a planned TIP). Off, the robot drives through, as
+ *   the record robot did. {@link AutoReferee} flags G409 either way.</li>
  *   <li>The end of AUTO: no release after the late-release time; the robot stops at 30.0 s.</li>
  * </ul>
  * {@link AutoReferee} scores. Deterministic per seed (a fixed clock for the worker). Desktop only.
@@ -79,6 +85,9 @@ public final class AutoMatchSim {
         public boolean timeline;
         /** Planner overrides (null: defaults with the hit rate and pull time above). */
         public PlannerConfig cfg;
+        /** Honor the planner's G409 spill fall keep-out: moves into it wait out the fall window (off: drive
+         *  through). */
+        public boolean spillKeepOut;
     }
 
     /** One run's outcome. */
@@ -95,6 +104,11 @@ public final class AutoMatchSim {
         public int g402;
         public int g407;
         public int g417;
+        /** G409: moves inside a tipping CELL's fall keep-out during its fall window (the referee's count). */
+        public int g409;
+        /** Moves held for a fall window, and the time they waited (s). */
+        public int fallHolds;
+        public double fallWaitS;
         public int plansUsed;
         public int fallbacksUsed;
         public int tasks;
@@ -132,6 +146,10 @@ public final class AutoMatchSim {
     private boolean firstTipDone;
     private double tipLandS = Double.NaN;
     private double tipCompleteS = Double.NaN;
+    /** The last TIP's fall window (s) and its CELL. */
+    private double fallW0 = Double.NaN;
+    private double fallW1 = Double.NaN;
+    private boolean fallAud;
     private int gardenLeft = 4;
     private int dropLeft = 4;
     private final int[] flowerLeft = {4, 4};
@@ -154,6 +172,7 @@ public final class AutoMatchSim {
         PlannerService planner = new PlannerService(worker, fixed, cfg, legs);
         this.director = new AutoDirector(planner, legs, cfg);
         this.ref = new AutoReferee(cfg.lateTipReleaseS);
+        this.run.sim = this;
     }
 
     public PlannerConfig config() {
@@ -199,7 +218,12 @@ public final class AutoMatchSim {
                 tn = run.endT;
             }
             advance(tn);
-            ref.pose(x, y);
+            int g409 = ref.g409();
+            ref.pose(t, x, y, h);
+            if (ref.g409() > g409) {
+                log(String.format("%5.1f       G409: moved inside the %s CELL's fall keep-out at (%.2f, %.2f)", t,
+                        fallAud ? "audience" : "rear", x, y));
+            }
             if (running && run.done) {
                 running = false;
                 director.taskEnded(run.task, run.ok);
@@ -222,6 +246,7 @@ public final class AutoMatchSim {
         res.g402 = ref.g402();
         res.g407 = ref.g407();
         res.g417 = ref.g417();
+        res.g409 = ref.g409();
         res.plansUsed = director.plansUsed;
         res.fallbacksUsed = director.fallbacksUsed;
         return res;
@@ -378,6 +403,10 @@ public final class AutoMatchSim {
         if (cellFill[up] >= thr[up] && Double.isNaN(tipLandS)) {
             tipLandS = land;
             tipCompleteS = land + tipDeadS();
+            fallW0 = land;
+            fallW1 = land + SpillFallZone.FALL_S;
+            fallAud = upAud;
+            ref.fallWindow(fallW0, fallW1, fallAud);
             ref.tip(r, tipCompleteS);
             log(String.format("%5.1f       TIP %d: tipping ball released (%s CELL)", r, ref.tips(),
                     upAud ? "audience" : "rear"));
@@ -414,6 +443,7 @@ public final class AutoMatchSim {
                     double a0 = r.leg(t, PlanField.LA0_X, PlanField.LA0_Y, PlanField.spotH(spot), noise());
                     double len = PlanField.spotX(spot) - PlanField.LA0_X;
                     double laneT = Math.abs(len) / cfg.laneSweepMps;
+                    a0 = fallHold(r, a0, laneT, PlanField.spotX(spot), PlanField.spotY(spot), PlanField.spotH(spot));
                     r.addPoint(a0 + laneT, PlanField.spotX(spot), PlanField.spotY(spot), PlanField.spotH(spot));
                     r.fireFrom = Math.max(a0, spin);
                     r.fireUntil = a0 + laneT;
@@ -446,6 +476,7 @@ public final class AutoMatchSim {
                     a = Math.max(a, wallRowReadyS);
                 }
                 double sweep = (id == Lanes.GARDEN ? cfg.gardenSweepS : lane[Lanes.LEN] / cfg.laneSweepMps) * noise();
+                a = fallHold(r, a, sweep, lane[Lanes.EX], lane[Lanes.EY], lane[Lanes.H]);
                 r.addPoint(a + sweep, lane[Lanes.EX], lane[Lanes.EY], lane[Lanes.H]);
                 r.source = id;
                 int n = id == Lanes.GARDEN ? gardenLeft : id == Lanes.PARTNER_DROP ? dropLeft : wallRow;
@@ -463,6 +494,7 @@ public final class AutoMatchSim {
                 }
                 double a = r.leg(t, PlanField.preX(f), PlanField.preY(f), PlanField.dockH(f), noise()) + ARRIVE_HOLD_S;
                 double pull = truthPullS() * Math.max(0.95, 1.0 + PULL_NOISE_SD * rng.nextGaussian());
+                a = fallHold(r, a, pull, PlanField.dockX(f), PlanField.dockY(f), PlanField.dockH(f));
                 r.addPoint(a + pull, PlanField.dockX(f), PlanField.dockY(f), PlanField.dockH(f));
                 r.flower = f;
                 r.endT = a + pull;
@@ -493,6 +525,43 @@ public final class AutoMatchSim {
         if (task.kind == TaskKind.SHOOT && Double.isNaN(r.endT)) {
             r.endT = Double.POSITIVE_INFINITY;
         }
+    }
+
+    /**
+     * The G409 keep-out on a straight move from the run's last point to (ex, ey, eh) that would start at {@code tStart}
+     * and take {@code durS}: with {@link Options#spillKeepOut} on, a move that overlaps the last fall window in time
+     * and puts the footprint inside that CELL's keep-out waits where the robot stands until the window ends. Returns
+     * the move's start time (a hold point is added when it waits).
+     */
+    double fallHold(Run r, double tStart, double durS, double ex, double ey, double eh) {
+        return fallHoldPath(r, tStart, durS, 0, null, ex, ey, eh);
+    }
+
+    /** {@link #fallHold} through {@code nCorners} corners ({@code cs}: x, y pairs) before the end point. */
+    double fallHoldPath(Run r, double tStart, double durS, int nCorners, double[] cs, double ex, double ey, double eh) {
+        if (!o.spillKeepOut || Double.isNaN(fallW0) || tStart >= fallW1 - 1e-9 || tStart + durS <= fallW0 + 1e-9) {
+            return tStart;
+        }
+        double ax = r.px[r.n - 1];
+        double ay = r.py[r.n - 1];
+        boolean enters = false;
+        for (int i = 0; i <= nCorners && !enters; i++) {
+            double bx = i < nCorners ? cs[2 * i] : ex;
+            double by = i < nCorners ? cs[2 * i + 1] : ey;
+            enters = SpillFallZone.pathEnters(fallAud, ax, ay, bx, by, eh);
+            ax = bx;
+            ay = by;
+        }
+        if (!enters) {
+            return tStart;
+        }
+        double wait = fallW1 - tStart;
+        r.addPoint(fallW1, r.px[r.n - 1], r.py[r.n - 1], r.ph[r.n - 1]);
+        res.fallHolds++;
+        res.fallWaitS += wait;
+        log(String.format("%5.1f       G409 hold %.2f s (the %s CELL's fall window)", tStart, wait,
+                fallAud ? "audience" : "rear"));
+        return fallW1;
     }
 
     private double noise() {
@@ -552,7 +621,8 @@ public final class AutoMatchSim {
 
     /** The running task's truth timeline (one per sim; reset per task). */
     static final class Run {
-        static final int MAX_PTS = 8;
+        static final int MAX_PTS = 10;
+        AutoMatchSim sim;
         final Task task = new Task();
         double t0;
         final double[] pt = new double[MAX_PTS];
@@ -641,6 +711,9 @@ public final class AutoMatchSim {
             LegTimes legs = new DetourLegTimes(LegTimes.STRAIGHT);
             double total = legs.legTimeS(fx, fy, fh, x, y, hh, false) * factor;
             int c = DetourLegTimes.route(fx, fy, x, y, corners);
+            if (sim != null) {
+                tStart = sim.fallHoldPath(this, tStart, total, c, corners, x, y, hh);
+            }
             double len = 0.0;
             double ax = fx;
             double ay = fy;
