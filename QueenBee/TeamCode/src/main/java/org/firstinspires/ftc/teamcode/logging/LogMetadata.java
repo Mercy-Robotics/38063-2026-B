@@ -24,7 +24,7 @@ public final class LogMetadata {
      * The Kinetic library pin copied into {@code com/kinetic} ({@code QueenBee/kinetic.pin} {@code commit=}).
      * {@code LogMetadataTest} fails when the pin file names another commit, so a re-pin updates this line too.
      */
-    public static final String KINETIC_PIN = "c42dc65a5ba1d711119b05c9282746ab1b5631bd";
+    public static final String KINETIC_PIN = "34b7796c4d90c5aa637bf395dc3127cb33456040";
 
     /** Which world wrote the log. */
     public enum World { ROBOT, SIM, REPLAY }
