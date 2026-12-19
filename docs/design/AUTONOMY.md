@@ -644,7 +644,7 @@ describes the code.
   pose trust is LOST or no pose is seeded (section 9's HOLD), so section 3's step 10 holds in AUTO too.
 - One post-TIP dead time: the planner's CELL-ready time and the AUTO sim's TIP completion both use the robot's HIVE
   mid-tip window plus a tag latency (`PlannerConfig.tipDeadS`), the window the fire gate holds `HIVE_TIPPING` for.
-- Kinetic needs from the lanes are in `kinetic-requests.md` (G43, plus G21 and G31 re-confirmed).
+- Kinetic needs from the lanes are in `kinetic-requests.md` (G48, plus G21 and G31 re-confirmed).
 
 **Round 2 (`autonomy/r2`, 2026-12-18):** the plants, TeleOp, and AUTO lanes merged on main; the numbers are in
 `AUTONOMY-BENCHMARK.md` 1.1 and 2.

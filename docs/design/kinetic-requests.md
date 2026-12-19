@@ -75,7 +75,7 @@ final files already answered. Ids are stable: nothing is renumbered, and closed 
 | G40 | A read of the correction the pose estimator absorbed, with a "found none" flag | P3 |
 | G41 | Several named control maps shown for one OpMode | P3 |
 | G42 | A test guard for a team's own OpModes that move hardware outside a match | Delivered (de5542d) |
-| G43 | A pathfinder start or goal inside an inflated keep-out: plan out along the shortest exit | P2 |
+| G48 | A pathfinder start or goal inside an inflated keep-out: plan out along the shortest exit | P2 |
 | B1 | Choosers return defaults in competition mode, so the template's auto picks the first auto and the default alliance | Delivered (de5542d) |
 | B2 | The version string cannot tell library copies apart | Answered (by design) |
 | B3 | Template commit message names a different commit than the copy | P3 |
@@ -913,7 +913,9 @@ KineticTestGuard g = KineticTestGuard.begin("Turret step", KineticTestGuard.Tier
 - **Delivered (de5542d, 2026-12-14):** the public `com.kinetic.KineticTestGuard`; see "Delivered at de5542d". The
   team swaps its own guard class for it.
 
-### G43. A pathfinder start or goal inside an inflated keep-out
+### G48. A pathfinder start or goal inside an inflated keep-out
+
+- **Number:** filed as G43; Kinetic renumbered it G48 (2026-12-19) because Kinetic's own G43 is the local GLB field import.
 
 - **Priority:** P2.
 - **Use case:** the autonomous TeleOp re-plans on a worker thread with one inflated circle per robot it sees. When our
