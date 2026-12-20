@@ -4,38 +4,19 @@
 library (the [Kinetic-Dashboard](https://github.com/XrxcGH/Kinetic-Dashboard) repository, branch `lib/qb-prerelease`,
 at the commit named in `kinetic.pin`).
 
-- **License:** MIT. The copyright and permission notice below is copied word for word from the `LICENSE` file of the
-  Kinetic-Dashboard repository at the pinned commit. That file is the same as the `LICENSE` on the repository's public
-  `main` branch (same git blob, `5d02dd2`). The pinned commit is public on branch `lib/qb-prerelease`, so the
-  `LICENSE` there can be checked directly.
+- **License:** Apache License, Version 2.0 (from Kinetic 1.9.9; earlier pins were MIT). The library ships its own
+  `LICENSE` (the full Apache 2.0 text) and `NOTICE` inside `com/kinetic`, and each source file carries an
+  `SPDX-License-Identifier: Apache-2.0` header. Both files are part of the pinned tree and are kept unchanged in the
+  copy, as the license's redistribution terms (section 4) require.
 - **Never edit the copy.** Re-pin it instead (`docs/design/KINETIC-PLAN.md` 3.2): `KineticManifestTest` and
   `tools/kinetic/pin.py --check` fail on any change, added file, or missing file under `com/kinetic`.
 - Nothing is added inside `com/kinetic` (this note and `kinetic.pin` live outside it), so the copy's git tree hash
   equals the pin's `tree=`.
-- When the pin moves, check that the notice below still matches the `LICENSE` at the new commit.
+- When the pin moves, check that `com/kinetic/LICENSE` and `NOTICE` still name Apache 2.0, and update this note if
+  the license changes.
 
-## License text (from Kinetic-Dashboard `LICENSE`)
+## NOTICE (from `com/kinetic/NOTICE` at the pinned commit, summarized)
 
-```text
-MIT License
-
-Copyright (c) 2026 Eric Dean
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-```
+Kinetic, copyright 2026 Eric Dean, is licensed under the Apache License, Version 2.0; the full text is
+`com/kinetic/LICENSE`. FIRST field CAD and FTC match audio bundled with the Kinetic app are FIRST's and are not
+covered by that license; none of them is in this copy.

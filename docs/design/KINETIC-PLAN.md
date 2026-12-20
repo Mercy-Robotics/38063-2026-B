@@ -550,7 +550,7 @@ VERSION = "1.8.3"
 sha256=<SHA-256 over sorted relative paths and CR-stripped contents, as copyMatchesPin() computes it>
 ```
 
-There is no `KINETIC_VERSION.md`, `MANIFEST.sha256`, or license file inside `com/kinetic`: anything added there would
+There is no `KINETIC_VERSION.md` or `MANIFEST.sha256` inside `com/kinetic`, and Queen Bee adds no license file there (from 1.9.9 the pinned tree carries its own `LICENSE` and `NOTICE`, which the mirror copies like any other file): anything added there would
 make the folder differ from the pin's tree and break the tree compare.
 
 ### 3.2 The copy procedure (one person, one commit)
