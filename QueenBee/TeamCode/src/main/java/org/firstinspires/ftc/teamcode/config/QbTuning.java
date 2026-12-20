@@ -2561,9 +2561,9 @@ public final class QbTuning {
         @KineticTunable(label = "DRAIN", units = "deg", min = 4, max = 13, step = 0.25, description = "DRAIN tilt from INSERT. Higher = a steeper tilt, balls roll sooner.")
         public static double DRAIN_DEG = 9.0; // TUNE VERIFY SHOVEL-v2
         @KineticTunable(label = "DRAIN high", units = "deg", min = 4, max = 13, step = 0.25, description = "Highest DRAIN the tuning page stores. Higher = allows a steeper stored drain.", whileRunning = false)
-        public static double DRAIN_HIGH_DEG = 9.3; // VERIFY SHOVEL-v2
+        public static double DRAIN_HIGH_DEG = 9.2; // VERIFY SHOVEL-v2 (spec 2.7: cap - 0.68 RSS)
         @KineticTunable(label = "DRAIN cap", units = "deg", min = 4, max = 13, step = 0.25, description = "The staged drain reaches the cap before going past it. Higher = a steeper first stage.", whileRunning = false)
-        public static double DRAIN_CAP_DEG = 10.0; // VERIFY SHOVEL-v2
+        public static double DRAIN_CAP_DEG = 9.9; // VERIFY SHOVEL-v2 (spec 2.7: wall bracket 2 mm line 9.91)
         /**
          * The spec's riding-bracket set (case B: the wall bracket rides up with the FLOWER) instead of the default set
          * [MEASURE on our FLOWER]. The riding values start equal to the default set, so turning this on changes nothing
@@ -2575,9 +2575,9 @@ public final class QbTuning {
         @KineticTunable(label = "Riding DRAIN", units = "deg", min = 4, max = 13, step = 0.25, description = "DRAIN with the riding-bracket set. Higher = a steeper tilt.")
         public static double RIDING_DRAIN_DEG = 9.0; // MEASURE VERIFY SHOVEL-v2
         @KineticTunable(label = "Riding DRAIN high", units = "deg", min = 4, max = 13, step = 0.25, description = "Highest stored DRAIN with the riding set. Higher = allows a steeper stored drain.", whileRunning = false)
-        public static double RIDING_DRAIN_HIGH_DEG = 9.3; // MEASURE VERIFY SHOVEL-v2
+        public static double RIDING_DRAIN_HIGH_DEG = 9.2; // MEASURE VERIFY SHOVEL-v2
         @KineticTunable(label = "Riding DRAIN cap", units = "deg", min = 4, max = 13, step = 0.25, description = "DRAIN cap with the riding set. Higher = a steeper first stage.", whileRunning = false)
-        public static double RIDING_DRAIN_CAP_DEG = 10.0; // MEASURE VERIFY SHOVEL-v2
+        public static double RIDING_DRAIN_CAP_DEG = 9.9; // MEASURE VERIFY SHOVEL-v2
         /** Staged drain: step up this much with no ball at the roller in {@link #DRAIN_STAGE_WAIT_S}. */
         @KineticTunable(label = "Drain stage step", units = "deg", min = 0.25, max = 2, step = 0.25, description = "Tilt added per stage. Higher = bigger stages.")
         public static double DRAIN_STAGE_STEP_DEG = 1.0; // VERIFY SHOVEL-v2

@@ -93,9 +93,10 @@ public class ShovelTuningProgramTest {
         p = make();
         assertEquals(0.25, QbTuning.Shovel.TUNE_STEP_DEG, 0.0);
         double start = p.drainAlphaDeg();
-        loop(GamepadInputs.DPAD_UP);
+        // one step down from the default (spec 2.7: the high setpoint 9.2 is under a full step above the default 9.0)
+        loop(GamepadInputs.DPAD_DOWN);
         loop(0);
-        assertEquals(start + 0.25, p.drainAlphaDeg(), 1e-12);
+        assertEquals(start - 0.25, p.drainAlphaDeg(), 1e-12);
         for (int k = 0; k < 40; k++) {
             loop(GamepadInputs.DPAD_UP);
             loop(0);

@@ -79,12 +79,12 @@ public final class ShovelMachine {
     public double insertAlphaRad = 0.0;
     public double drainLowRad = Math.toRadians(8.5);
     public double drainRad = Math.toRadians(9.0);
-    public double drainHighRad = Math.toRadians(9.3);
-    public double drainCapRad = Math.toRadians(10.0);
+    public double drainHighRad = Math.toRadians(9.2);
+    public double drainCapRad = Math.toRadians(9.9);
     public boolean ridingSet;
     public double ridingDrainRad = Math.toRadians(9.0);
-    public double ridingDrainHighRad = Math.toRadians(9.3);
-    public double ridingDrainCapRad = Math.toRadians(10.0);
+    public double ridingDrainHighRad = Math.toRadians(9.2);
+    public double ridingDrainCapRad = Math.toRadians(9.9);
     public double stageStepRad = Math.toRadians(1.0);
     public double stageWaitS = 0.4;
     public double seatStillS = 0.15;
