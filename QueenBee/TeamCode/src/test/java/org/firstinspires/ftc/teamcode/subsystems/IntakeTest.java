@@ -1,7 +1,6 @@
 package org.firstinspires.ftc.teamcode.subsystems;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
 
 import com.kinetic.KineticMechanismControl;
 
@@ -12,8 +11,8 @@ import org.junit.Test;
 
 /**
  * Intake (M5-PLAN.md 1.1 SUPER row; moves the IntakeLogicTest sensor cases): a Kinetic ROLLER, the S3 corner-pocket
- * band (UNKNOWN on a bad read, which the shovel's pocket interlock treats as not empty), no visor command (the shovel's
- * GATE pose is the ball gate now).
+ * band (UNKNOWN on a bad read, which the shovel's pocket interlock treats as not empty), and the roller power (the
+ * shovel's GATE pose is the ball gate; the intake has no servo since the visor retired).
  */
 public class IntakeTest {
     @Test
@@ -49,13 +48,12 @@ public class IntakeTest {
     }
 
     @Test
-    public void theRollerPassesPowerAndNeverTheVisor() {
+    public void theRollerPassesPower() {
         Intake i = new Intake(null);
         IntakeInputs in = new IntakeInputs();
         IntakeOutputs out = new IntakeOutputs();
         i.apply(in, -0.4, 12.0, 0.02, out);
         assertEquals(-0.4, out.rollerPower, 1e-12);
-        assertFalse(out.visorCommanded);
         i.apply(in, Double.NaN, 12.0, 0.02, out);
         assertEquals(0.0, out.rollerPower, 0.0);
     }

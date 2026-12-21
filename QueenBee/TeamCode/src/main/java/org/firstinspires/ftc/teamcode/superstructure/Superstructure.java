@@ -25,8 +25,8 @@ import org.firstinspires.ftc.teamcode.subsystems.Shooter;
  *       rule blocks it; a rule stop (G403, G404) stops every output;</li>
  *   <li>{@link TurretZero} (the INIT confirm in INIT only; the jump watch), {@link TurretRehome}, the four
  *       {@link JamWatch}es, the {@link RangeLatch}es, {@link S2Health};</li>
- *   <li>the machines: {@link IndexMachine}, {@link AimMachine}, {@link FireMachine} with its {@link GateCrank},
- *       {@link LiftMachine}, {@link ShovelMachine}; the {@link Interlocks} name each refusal;</li>
+ *   <li>the machines: {@link IndexMachine}, {@link AimMachine}, {@link FireMachine} with its {@link GateCrank} and
+ *       {@link Escapement}, {@link LiftMachine}, {@link ShovelMachine}; the {@link Interlocks} name each refusal;</li>
  *   <li>the two {@link ClearanceClamp} passes over the setpoints (clamp A the lift, then clamp B the turret, hood, and
  *       shovel against the lift's measured height and clamped command); then the setpoints go to {@link Mechanisms},
  *       and {@code state.sup} is published.</li>
@@ -109,7 +109,8 @@ public final class Superstructure implements SuperStep {
     public final TurretRehome rehome = new TurretRehome();
     public final IndexMachine index = new IndexMachine();
     public final GateCrank gate = new GateCrank();
-    public final FireMachine fire = new FireMachine(gate);
+    public final Escapement escapement = new Escapement();
+    public final FireMachine fire = new FireMachine(gate, escapement);
     public final AimMachine aim = new AimMachine();
     public final LiftMachine lift = new LiftMachine();
     public final ShovelMachine shovel;
@@ -225,6 +226,7 @@ public final class Superstructure implements SuperStep {
         SuperState s = state.sup;
         s.clear();
         index.reset(s);
+        escapement.reset();
         aim.reset();
         lift.reset();
         shovel.reset(tS);
@@ -939,6 +941,7 @@ public final class Superstructure implements SuperStep {
         mech.intakePower = ehOk ? ip : 0.0;
         mech.indexerPower = ehOk ? xp : 0.0;
         mech.gatePower = gp;
+        mech.escapementRad = escapement.commandRad();
     }
 
     private void publishFlags(SuperState s, Goal g, int limit) {

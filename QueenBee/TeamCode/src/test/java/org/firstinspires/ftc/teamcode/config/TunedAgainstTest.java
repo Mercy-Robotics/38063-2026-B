@@ -21,9 +21,9 @@ import org.junit.Test;
  * names the fields to re-tune.
  */
 public class TunedAgainstTest {
-    /** The M0 stamp groups (tools/qbdata/stamps.json). */
+    /** The stamp groups (tools/qbdata/stamps.json; VISOR_POSITIONS went with the retired visor). */
     private static final String[] GROUPS = {
-            "HOOD_MAP", "VISOR_POSITIONS", "SHOVEL_POSITIONS", "GATE_PHASE", "RELEASE_OFFSETS", "TURRET_ZERO"};
+            "HOOD_MAP", "SHOVEL_POSITIONS", "GATE_PHASE", "RELEASE_OFFSETS", "TURRET_ZERO"};
 
     /**
      * Groups with no QbTuning field yet: the hood servo map comes with Hood (M4); the shovel positions come with ShovelIO

@@ -510,7 +510,7 @@ folder. "LR" = `cad/LAYOUT-REPORT.md`, "WP" = `cad/WIRING-PLAN.md`, "SS" = `prop
 | `intake.rollerDiameter`, `rollerRpm`, `rollerSurfaceSpeed` | 96, 575, 2.89 | mm, rpm, m/s | carried 96; derived the rest | LAYOUT |
 | `intake.s3Center`, `s3LensX` | (111.5, 154.0, 40.0), 116 | mm | ast: `S3_C`; derived lens face | LAYOUT |
 | `intake.vectorWheelZ` | 38.0, 56.0 | mm | ast: `VEC_Z` | LAYOUT |
-| `intake.visorHeights` | open z 118-233, FLOWER bottom z 80, closed z 3-118 | mm | carried: `intake.py` docstring, CH 2.2 | CHANGING (visor rework with shovel v2 [WAIT SHOVEL-SPEC-v2]) |
+| `intake.visorHeights` | none (dropped) | mm | was carried from `intake.py` docstring, CH 2.2 | RETIRED: the visor retired with shovel v2; its servo port drives the escapement |
 
 #### 5.5.9 FLOWER shovel v2 (not in the CAD yet; every value [WAIT SHOVEL-SPEC-v2])
 
@@ -559,11 +559,11 @@ all literals). The hub-port end is parsed from text like `CH M0`, `EH S1`, `CH A
 | W-SPM-IN1, IN2 | CH S0, S1 | `turretA`, `turretB` | `ContinuousRotationServo` | `CRServo` | Through SPM 1, 2 |
 | W-SPM-IN3 | CH S2 | `hood` | `Servo` | `Servo` | SPM 3 |
 | W-GATE-SRV | CH S3 | `gate` | **`ContinuousRotationServo`** | `CRServo` | The draft XML's `Servo` is wrong: the crank turns full circles |
-| W-SPM-IN4 | CH S4 | `visor` | `Servo` | `Servo` | SPM 4 |
+| W-SPM-IN4 | CH S4 | **`escapement`** | `Servo` | `Servo` | SPM 4 to the indexer's escapement Axon (W-ESC-SRV, J-IDX-ESC); `renamed_from: visor` |
 | W-LED | CH S5 | `led` | `Servo` | `Servo` | PWM color |
 | W-SPM-IN5 (CAD name "FLOWER swing") | EH S0 | **`shovel`** | `Servo` | `Servo` | Renamed for the shovel; `renamed_from: flowerSwing` (the v2 actuator and port [WAIT SHOVEL-SPEC-v2]) |
 | W-SPM-IN6, W-BOLT-FB (CAD "FLOWER bolt") | EH S1, EH A2 | none | none | none | `retired: true` (free with the shovel): WARN until the CAD drops them |
-| W-S3, W-VISOR-FB, W-HOOD-FB, W-WALL-L | CH A0 to A3 | `s3Laser`, `visorFeedback`, `hoodFeedback`, `wallLeft` | `AnalogInput` | `AnalogInput` | Y leads |
+| W-S3, W-HOOD-FB, W-WALL-L | CH A0, A2, A3 | `s3Laser`, `hoodFeedback`, `wallLeft` | `AnalogInput` | `AnalogInput` | CH A1 is free (the visor feedback W-VISOR-FB retired with the visor) |
 | W-SWING-FB, W-WALL-R, W-WALL-B | EH A0, A1, A3 | `shovelFeedback`, `wallRight`, `wallRear` | `AnalogInput` | `AnalogInput` | |
 | W-S2-RX | CH D3 | `s2Beam` | `DigitalDevice` | `DigitalChannel` | |
 | W-S2-TX | CH D4-5 | none (power only) | none | none | CHANGING: R16 (a) moves it to an EH digital port |
@@ -793,7 +793,7 @@ s.
 |---|---|---|
 | `QbConfig.java` | `org.firstinspires.ftc.teamcode.config.generated` | Every robot value, nested by subsystem (9.2), plus `ShotGeometry` tables and `Meta` |
 | `Ports.java` | same | Config names, hub, port kind, port number, XML type, cable id, and the `ALL` table for `PortCheck` |
-| `ClearanceMap.java` | same | Allowed (lift, turret, hood, shovel, visor) cells as a bitset (9.6) |
+| `ClearanceMap.java` | same | Allowed (lift, turret, hood, shovel) cells as a bitset (9.6) |
 | `FieldConfig.java` | same | Field dimensions in F (m), FLOWER and zone geometry, HIVE geometry, FieldLab tag poses per tilt state |
 | `GoldenPoses.java` | `src/test/java/.../config/generated` | CAD (or posemath) points at named poses for the golden-pose test |
 | `robot-config/QueenBee.xml` | `QueenBee/robot-config/` | The Robot Controller configuration (copy to the hub's FIRST folder and activate); the header comment carries `CONFIG_HASH` |
@@ -916,16 +916,15 @@ piece sizes, the FieldLab tag poses per HIVE tilt state, and the [MEASURE] list 
 
 The grid (the 9143-A method, `ARCHITECTURE.md` 10.5): lift height 0 to 150 mm in 10 mm steps (16), turret angle -200 to
 +200 deg in 5 deg steps (81), hood angle 45 to 80 deg in 5 deg steps (8), shovel pose STOW, INSERT, DRAIN (3; the v2 poses
-[WAIT SHOVEL-SPEC-v2]), visor OPEN, FLOWER, CLOSED (3): 93,312 cells, one bit each (11.7 KB), stored as a string literal decoded once into a
+[WAIT SHOVEL-SPEC-v2]; the visor axis went with the visor): one bit per cell, stored as a string literal decoded once into a
 `long[]` at class load. A cell is allowed when the CAD finds every pair of parts 2.0 mm or more apart (rule 22) in every
-pose inside the cell. `allowed(liftM, turretRad, hoodRad, shovel, visor)` checks the cell and its neighbors (fails
+pose inside the cell. `allowed(liftM, turretRad, hoodRad, shovel)` checks the cell and its neighbors (fails
 closed between grid points).
 
 **Source.** Requested from the CAD workflow as `code_export.json` `clearance` (section 15.3), computed by the CAD's
 layout checker, which already poses every carrier. **Until then** emit builds the map from interim rules in
-`carried.json` `clearance_interim`: shovel not STOW requires lift at or under 2 mm; visor moves only with the shovel
-STOW; shovel deploys only with the visor CLOSED (`gravity-ramp-shovel.md` interlocks; v1 rules, kept until
-SHOVEL-SPEC-v2 settles the visor). All interim cells are status CHANGING.
+`carried.json` `clearance_interim`: shovel not STOW requires lift at or under 2 mm (the v1 visor rules went with the visor, retired with shovel
+v2). All interim cells are status CHANGING.
 
 ### 9.7 Kinetic files
 
@@ -1027,7 +1026,7 @@ component stay request G2.
 | Shot model | Cd, CL per ball; exit-speed factor per ball; spin factor; release offsets along and up; moving-shot caps (0.5 m/s and 60 deg/s to start); fire-gate thresholds |
 | Lift | PIDF, gravity feedforward, hold command, soft limits (inside 0 to 150), taper over the last 15 mm |
 | Indexer | intake and indexer speeds, gate servo rate (deg/s at command), gate crank S2 phase angle, timeouts |
-| Intake and visor | visor servo map and three positions, S3 thresholds |
+| Intake and escapement | S3 thresholds; escapement open and clamped angles, servo map, clamp settle and release delay |
 | Shovel (v2, [WAIT SHOVEL-SPEC-v2]) | servo map, STOW, INSERT, DRAIN positions, dock speeds; the v1 tilt range (4 to 16 deg) is a placeholder |
 | Sensors | S1 color thresholds, S2 debounce, wall gate (30 mm), median window (3 to 5), clean-range margins, Limelight fix age |
 | Drive | TeleOp caps (at or under the ceilings), stick takeover (60% for 0.15 s), slew limits for Pedro's view (2 in/s, 5 deg/s) |
@@ -1038,7 +1037,7 @@ component stay request G2.
 ### 10.4 Geometry stamps: `@TunedAgainst`
 
 Some tunables only make sense for a given geometry: the hood servo map depends on the sector and pinion radii; the
-shovel positions on the linkage; the visor positions on the visor linkage; the release offsets on the release table;
+shovel positions on the linkage; the release offsets on the release table;
 the gate phase angle on the crank and finger. If the CAD changes under them, the old tuning is silently wrong.
 
 - `tools/qbdata/stamps.json` names each stamp group and the config keys it depends on, for example `HOOD_MAP`:
@@ -1048,7 +1047,7 @@ the gate phase angle on the crank and finger. If the CAD changes under them, the
 - `TunedAgainstTest` fails when the two differ: "Hood geometry changed in the CAD since HOOD_SERVO_MAP was tuned:
   re-run the hood step of QbShotCalibration, then set @TunedAgainst value to 7be0d113."
 
-Stamp groups at M0: `HOOD_MAP`, `VISOR_POSITIONS`, `SHOVEL_POSITIONS`, `GATE_PHASE`, `RELEASE_OFFSETS`, `TURRET_ZERO`
+Stamp groups at M0: `HOOD_MAP`, `VISOR_POSITIONS` (since dropped with the visor), `SHOVEL_POSITIONS`, `GATE_PHASE`, `RELEASE_OFFSETS`, `TURRET_ZERO`
 (axis, stops, ratio, counts). This is BUILD until Kinetic offers a config hash on saved tuning (section 2).
 
 ### 10.5 Flywheel gains: Kinetic's tools first (research takeaway O2, priority B)

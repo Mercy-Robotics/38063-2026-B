@@ -21,8 +21,7 @@ import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
  * The first failing step stops the walk there.
  * <p>
  * <b>Fails closed:</b> a NaN or infinite measured position, or a target, returns NaN, which the caller turns into a
- * hold (no motion); a position off the map's grid is refused by the map. The visor axis has no rule since shovel v2
- * (the GATE pose is the ball gate) and is always checked at {@link #VISOR}. A move between STOW and GATE is the TO_GATE
+ * hold (no motion); a position off the map's grid is refused by the map. A move between STOW and GATE is the TO_GATE
  * swing above the front face and is checked at both ends; a move to or from SWEEP, INSERT, or DRAIN also checks the
  * SWEEP cell (the swing over the front face) [VERIFY SHOVEL-v2 against the CAD clearance grid, CG4].
  * <p>
@@ -30,8 +29,6 @@ import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
  * windows keep a loop at {@link #MAX_CHECKS_PER_LOOP} or fewer (TEST-PLAN.md 6, 64 [est]). Allocation-free.
  */
 public final class ClearanceClamp {
-    /** The visor axis value every look-up uses (no visor rule since shovel v2). */
-    public static final ClearanceMap.Visor VISOR = ClearanceMap.Visor.CLOSED;
     /** Lift grid steps walked per loop (each at up to two shovel poses). */
     public static final int LIFT_WINDOW = 8;
     /** Turret grid steps walked per loop (each at up to two lift heights). */
@@ -71,7 +68,7 @@ public final class ClearanceClamp {
 
     private boolean ok(double liftM, double turretRad, double hoodRad, ShovelPose shovel) {
         checks++;
-        return shovel != null && ClearanceMap.allowed(liftM, turretRad, hoodRad, shovel.clearance(), VISOR);
+        return shovel != null && ClearanceMap.allowed(liftM, turretRad, hoodRad, shovel.clearance());
     }
 
     private static boolean finite(double x) {

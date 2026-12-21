@@ -25,10 +25,10 @@ import org.junit.Test;
  */
 public class TunableNamesTest {
     private static final Class<?>[] CLASSES = {
-            AimMachine.class, DegradedModes.class, FireMachine.class, GateCrank.class, IndexMachine.class,
-            JamWatch.class, LiftMachine.class, PassMeter.class, S2Health.class, ShovelMachine.class,
-            Superstructure.class, TurretRehome.class, TurretZero.class, ColorClassifier.class, Indexer.class,
-            Intake.class, Lift.class, Shooter.class, Shovel.class, Turret.class};
+            AimMachine.class, DegradedModes.class, Escapement.class, FireMachine.class, GateCrank.class,
+            IndexMachine.class, JamWatch.class, LiftMachine.class, PassMeter.class, S2Health.class,
+            ShovelMachine.class, Superstructure.class, TurretRehome.class, TurretZero.class, ColorClassifier.class,
+            Indexer.class, Intake.class, Lift.class, Shooter.class, Shovel.class, Turret.class};
 
     /** Waiting on CORE's QbTuning (handoffs-m5-super.md): all added at M5 INTEGRATE. */
     static final List<String> PENDING = Arrays.asList();

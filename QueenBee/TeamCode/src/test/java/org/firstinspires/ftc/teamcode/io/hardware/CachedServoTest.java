@@ -88,7 +88,7 @@ public class CachedServoTest {
 
     @Test
     public void aMissingServoIsANoOp() {
-        CachedServo none = new CachedServo(null, "visor", OutputCache.HUB_CH, false, cache, new Faults(), slow);
+        CachedServo none = new CachedServo(null, "escapement", OutputCache.HUB_CH, false, cache, new Faults(), slow);
         none.setPosition(0.4);
         none.queueSetup();
         assertEquals(0, slow.pending());

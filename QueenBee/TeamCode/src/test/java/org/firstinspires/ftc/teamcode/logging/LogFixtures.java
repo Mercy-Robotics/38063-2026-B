@@ -96,7 +96,6 @@ public final class LogFixtures {
         in.intake.connected = true;
         in.intake.rollerCounts += 90;
         in.intake.rollerCountsPerS = 4500 + 20 * rng.nextDouble();
-        in.intake.visorFeedbackV = 2.1 + 0.002 * rng.nextDouble();
         in.intake.s3V = 0.4 + 0.01 * rng.nextDouble();
         in.intake.sampleNs = ns;
         in.shovel.connected = true;

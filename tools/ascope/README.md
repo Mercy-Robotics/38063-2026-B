@@ -16,7 +16,7 @@ repository and stays local until `data/decisions.json` shows both `cad_approved`
   model_1.glb      hood
   model_2.glb      lift
   model_3.glb      shovel
-  model_4.glb      intake (visor)
+  model_4.glb      intake (no moving joint since the visor retired)
 ```
 
 The component order is the order of `AScope/Field/Robot/Components` (`AScopeContract.componentName`): turret, hood,

@@ -30,9 +30,9 @@
  ],
  "generator": {
   "derive_sha256": "c822ec0997058814352ff112ef71a2d56a7d7e2b596b98b9e9dbda72d95b6b13",
-  "devices_sha256": "e1da35b40cf58c4dbade55ec928cceb4764956f35a2ec495748cf5b0af732109",
+  "devices_sha256": "69ea4011b8a4ed30c4569a5d4c21602f4ad4a26d7a6098932b7c9bb59db9eca6",
   "extract": "1.0-m0-snapshot",
-  "manifest_sha256": "eccd787e9ca0f7790c2cc4d8c456896a568deff094f23a576986c770aaac6713",
+  "manifest_sha256": "fea9f2ea708710ffdc4072fb9e53def4c76ebe248af01d78da3cb704fb5d4932",
   "mode": "static-snapshot",
   "posemath_sha256": "fb852975e37b9be201f9377aa914409a025c09e7f5607a43e31919a51777644e"
  },
@@ -528,7 +528,7 @@
   "source": "posemath"
  },
  "inputs": {
-  "carried_sha256": "09d90507130e9a8f35e85907137a45dce6b0b773fdb4d15ac7276e0264fb4f34",
+  "carried_sha256": "fdbaf859feb24b5d7e92047dd4470e7d98b2cf4d1c95086619df260f465aa952",
   "files": {
    "cad/test/layout/clashes.json": {
     "bytes": 6733,
@@ -808,7 +808,7 @@
    "hub_port": "CH S3",
    "internal": false,
    "java": "CRServo",
-   "job": "Gate crank and escapement (plain 5 V port)",
+   "job": "Gate crank",
    "kind": "SERVO",
    "module": "INDEXER",
    "name": "gate",
@@ -827,10 +827,11 @@
   {
    "cable": "W-SPM-IN4",
    "cad_runs": [
+    "Run R-ESC",
     "Run R-SPM-CH"
    ],
-   "const": "VISOR",
-   "disconnect": "QB-INTAKE",
+   "const": "ESCAPEMENT",
+   "disconnect": "QB-INDEXER",
    "flags": [
     "verify"
    ],
@@ -838,16 +839,16 @@
    "hub_port": "CH S4",
    "internal": false,
    "java": "Servo",
-   "job": "Visor: closed, FLOWER, open (through SPM 4)",
+   "job": "Escapement pads (through SPM 4): open 0 deg, clamped 12.81 deg",
    "kind": "SERVO",
-   "module": "INTAKE",
-   "name": "visor",
-   "note": "",
-   "part": "Axon MINI MK2",
+   "module": "INDEXER",
+   "name": "escapement",
+   "note": "SPM out 4 to the indexer joint J-IDX-ESC (W-ESC-SRV); program the Axon's power limit under 3 A",
+   "part": "Axon MINI MK2 2004-0025-0001",
    "port": 4,
    "port_hi": 4,
    "power_only": false,
-   "renamed_from": "",
+   "renamed_from": "visor",
    "retired": false,
    "role": "",
    "spm": 4,
@@ -898,44 +899,14 @@
    "hub_port": "CH A0",
    "internal": false,
    "java": "AnalogInput",
-   "job": "S3: FLOWER ball, visor check, wall stop",
+   "job": "S3: FLOWER ball, wall stop",
    "kind": "ANALOG",
    "module": "INTAKE",
    "name": "s3Laser",
-   "note": "Y lead with visorFeedback on CH analog 0-1",
+   "note": "First channel of the CH analog 0-1 connector (channel 1 was the retired visor feedback)",
    "part": "goBILDA analog laser",
    "port": 0,
    "port_hi": 0,
-   "power_only": false,
-   "renamed_from": "",
-   "retired": false,
-   "role": "",
-   "spm": null,
-   "status": "LAYOUT",
-   "xml": "AnalogInput"
-  },
-  {
-   "cable": "W-VISOR-FB",
-   "cad_runs": [
-    "Run R-VISOR-FB"
-   ],
-   "const": "VISOR_FEEDBACK",
-   "disconnect": "QB-INTAKE",
-   "flags": [
-    "verify"
-   ],
-   "hub": "CH",
-   "hub_port": "CH A1",
-   "internal": false,
-   "java": "AnalogInput",
-   "job": "Visor angle",
-   "kind": "ANALOG",
-   "module": "INTAKE",
-   "name": "visorFeedback",
-   "note": "Y lead with s3Laser on CH analog 0-1",
-   "part": "Axon feedback",
-   "port": 1,
-   "port_hi": 1,
    "power_only": false,
    "renamed_from": "",
    "retired": false,
@@ -2543,54 +2514,6 @@
    "value": [
     38.0,
     56.0
-   ]
-  },
-  "intake.visorClosedZ": {
-   "flags": [
-    "verify"
-   ],
-   "frame": null,
-   "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
-    "kind": "carried",
-    "witness": "open\\ z\\ 118\\-233,\\ FLOWER\\ bottom\\ z\\ 80,\\ closed\\ z\\ 3\\-118"
-   },
-   "status": "CHANGING",
-   "unit": "mm",
-   "value": [
-    3.0,
-    118.0
-   ]
-  },
-  "intake.visorFlowerBottomZ": {
-   "flags": [
-    "verify"
-   ],
-   "frame": null,
-   "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
-    "kind": "carried",
-    "witness": "open\\ z\\ 118\\-233,\\ FLOWER\\ bottom\\ z\\ 80,\\ closed\\ z\\ 3\\-118"
-   },
-   "status": "CHANGING",
-   "unit": "mm",
-   "value": 80.0
-  },
-  "intake.visorOpenZ": {
-   "flags": [
-    "verify"
-   ],
-   "frame": null,
-   "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
-    "kind": "carried",
-    "witness": "open\\ z\\ 118\\-233,\\ FLOWER\\ bottom\\ z\\ 80,\\ closed\\ z\\ 3\\-118"
-   },
-   "status": "CHANGING",
-   "unit": "mm",
-   "value": [
-    118.0,
-    233.0
    ]
   },
   "lift.countsPerMm": {

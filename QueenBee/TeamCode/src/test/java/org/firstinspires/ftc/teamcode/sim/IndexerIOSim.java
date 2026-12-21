@@ -8,8 +8,10 @@ import org.firstinspires.ftc.teamcode.sim.ball.BallWorld;
 import org.firstinspires.ftc.teamcode.sim.ball.S1Model;
 
 /**
- * The indexer roller (EH motor), the gate crank (CH CR servo), the S2 break-beam (CH digital, bulk), and the S1 Color
- * V3 (one I2C read every loop only while {@code s1Enabled}; with balls off it reads an empty chute).
+ * The indexer roller (EH motor), the gate crank (CH CR servo), the escapement Axon (CH servo through SPM 4; sent only
+ * while {@code escapementCommanded}), the S2 break-beam (CH digital, bulk), and the S1 Color V3 (one I2C read every loop
+ * only while {@code s1Enabled}; with balls off it reads an empty chute). The ball path keeps its own escapement model
+ * ({@code IndexerPath}: the balls behind are held while the gate is open).
  *
  * <p>M5 ball world on ({@code SimWorld.Options.balls}): S2 is the path's beam state at the CH snapshot time (exact to
  * the physics step), S1 is the {@code S1Model} reading at the read's own time (typed only after half an integration
@@ -68,6 +70,13 @@ public final class IndexerIOSim implements IndexerIO {
         long g = bus.write(bus.chGate, out.gatePower);
         if (g >= 0) {
             bus.world.gate.power.schedule(out.gatePower, g);
+        }
+        if (out.escapementCommanded) {
+            long e = bus.write(bus.chEscapement, out.escapementPos);
+            if (e >= 0) {
+                bus.world.escapement.commanded = true;
+                bus.world.escapement.position.schedule(out.escapementPos, e);
+            }
         }
         bus.s1Enabled = out.s1Enabled;
     }

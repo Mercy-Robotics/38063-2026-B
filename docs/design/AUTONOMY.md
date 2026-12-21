@@ -152,7 +152,7 @@ reads `WorldModel` directly: step 12 copies what it needs into its own `WorldSna
   wall, manual 10.3.1), the partner's staged pre-loads (preset P6), the spill clusters predicted from the HIVE belief
   at each TIP (`AUTO-PLANNER.md` 4.3 geometry), the LOADING ZONE NECTAR count, and wall rows: spilled balls roll to the
   walls (the world-record video shows rows along the audience and rear walls).
-- **Opponent NECTAR** is tracked too, never a target (G408): it feeds the visor guard and adds path cost.
+- **Opponent NECTAR** is tracked too, never a target (G408): it feeds the mouth guard (REJECT) and adds path cost.
 - **Across the field:** the map holds the whole field, but only the forward camera cone refreshes it. In TeleOp the
   planner treats "look" as an action (section 6.3).
 
@@ -401,7 +401,7 @@ partner, so the partner preset's lanes are time-windowed costs, and an unexpecte
 - **Driver intent buttons** on gamepad 2 (P4, legal in TeleOp): taps for "partner going to the rear FLOWER", "partner
   shooting the audience face", "defender on us", "FLOWER taken". They are logged inputs that set world model hints
   (claims and keep-outs with a time window). ([DECIDE] AU-2.)
-- **Authority order (top wins):** rule stops and interlocks (G407 count, G408 visor, G409 mid-tip, clearance), the
+- **Authority order (top wins):** rule stops and interlocks (G407 count, G408 opponent NECTAR, G409 mid-tip, clearance), the
   forced park (U2), the driver's hard push, assist holds, the autonomy.
 - **Safe states:** pose trust LOST gives HOLD (no drive, mechanisms safe) with an alert; a worker failure or two late
   plans in a row gives the rule-based fallback (`PlannerFallback`); a perception fault drops perception-only tasks

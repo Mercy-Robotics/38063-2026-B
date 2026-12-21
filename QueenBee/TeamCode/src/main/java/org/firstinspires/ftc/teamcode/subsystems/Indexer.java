@@ -14,7 +14,8 @@ import org.firstinspires.ftc.teamcode.superstructure.Superstructure;
 /**
  * The indexer (KINETIC-PLAN.md 11.1; ARCHITECTURE.md 6.2 and 10.2): the lane roller (EH motor 3, a Kinetic
  * {@code ROLLER} in power mode, its encoder velocity published for {@code JamWatch}), the gate crank servo (CH servo 3,
- * driven by {@code GateCrank}), and the two ball sensors:
+ * driven by {@code GateCrank}), the escapement Axon (CH servo 4 through SPM 4, driven by {@code Escapement}), and the two
+ * ball sensors:
  * <ul>
  *   <li><b>S1</b> (Color V3 on I2C 1) gives the <b>type only</b> (POLLEN, own or opponent NECTAR, or UNKNOWN), by a
  *       majority vote over the fresh samples taken while a ball is close ({@link #s1PresentMm});</li>
@@ -35,6 +36,13 @@ public final class Indexer {
     public double s2FallS = 0.010;
     /** The roller's free speed at full power (counts/s) for the jam watch's expected speed [VERIFY]. */
     public double freeCountsPerS = 1620.0 / 60.0 * 103.8;
+    // ------------------------------------------------------------------------------------------- tunables (Escapement.*)
+    /** Escapement servo degrees per position unit (the Axon's programmed range) [VERIFY]. */
+    public double escServoDegPerUnit = 355.0;
+    /** Escapement servo position with the pads on the open stop [MEASURE]. */
+    public double escOpenStopServoPos = 0.5;
+    /** +1 or -1: the escapement servo position direction from open toward clamped [VERIFY]. */
+    public double escServoSign = 1.0;
 
     private int[] slots;
     private final KineticMechanismControl ctl;
@@ -69,7 +77,8 @@ public final class Indexer {
     }
 
     /** {@code Index.S1_PRESENT_MM} is a CORE handoff (start value until it lands). */
-    private static final String[] NAMES = {"Index.S2_RISE_S", "Index.S2_FALL_S", "Index.S1_PRESENT_MM"};
+    private static final String[] NAMES = {"Index.S2_RISE_S", "Index.S2_FALL_S", "Index.S1_PRESENT_MM",
+            "Escapement.SERVO_DEG_PER_UNIT", "Escapement.OPEN_STOP_SERVO_POS", "Escapement.SERVO_SIGN"};
 
     public void bind(TuningView v) {
         slots = Superstructure.slots(v, NAMES);
@@ -83,6 +92,10 @@ public final class Indexer {
         s2RiseS = Superstructure.read(v, slots[0], s2RiseS);
         s2FallS = Superstructure.read(v, slots[1], s2FallS);
         s1PresentMm = Superstructure.read(v, slots[2], s1PresentMm);
+        double dpu = Superstructure.read(v, slots[3], escServoDegPerUnit);
+        escServoDegPerUnit = dpu > 1.0 ? dpu : escServoDegPerUnit;
+        escOpenStopServoPos = Superstructure.read(v, slots[4], escOpenStopServoPos);
+        escServoSign = Superstructure.readInt(v, slots[5], (int) escServoSign) < 0 ? -1.0 : 1.0;
         colors.fill(v);
     }
 
@@ -174,6 +187,25 @@ public final class Indexer {
         out.rollerPower = ctl.update(in.rollerCounts, in.rollerCountsPerS, batteryV, dtS);
         out.gatePower = Double.isNaN(gatePower) ? 0.0 : Math.max(-1.0, Math.min(1.0, gatePower));
         out.s1Enabled = true;
+    }
+
+    /**
+     * Step 11: the escapement pad angle ({@code Escapement.commandRad}, rad from the open stop) as a servo position into
+     * {@code out}; a non-finite angle sends nothing (the pads keep their last pulse).
+     */
+    public void applyEscapement(double padRad, IndexerOutputs out) {
+        boolean ok = !Double.isNaN(padRad) && !Double.isInfinite(padRad);
+        out.escapementCommanded = ok;
+        out.escapementPos = ok ? escapementServoPos(Math.toDegrees(padRad)) : out.escapementPos;
+    }
+
+    /**
+     * A pad angle (deg from the open stop) as a servo position, the shovel's Axon convention:
+     * {@code pos = OPEN_STOP_SERVO_POS + SERVO_SIGN x deg / SERVO_DEG_PER_UNIT}, clamped to 0..1 [VERIFY on the robot].
+     */
+    public double escapementServoPos(double padDeg) {
+        double p = escOpenStopServoPos + escServoSign * padDeg / escServoDegPerUnit;
+        return Math.max(0.0, Math.min(1.0, p));
     }
 
     /** The expected roller speed at a power (counts/s, magnitude) for {@code JamWatch}. */

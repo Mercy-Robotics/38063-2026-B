@@ -76,7 +76,7 @@ import org.firstinspires.ftc.teamcode.teleop.TeleOpProgram;
  * and the non-actuator requests (the GyroGuard and PinpointSetup odometry requests, the IMU burst, re-init, and fast
  * heading requests, wall pacing, pipeline choices, rumble); no mechanism IO is
  * written. <b>Staggered enables at START</b> (7.2): the first RUNNING loop sends drive and turret; the second adds the
- * servos (hood, gate, visor, shovel) with the flywheel, intake, and indexer motors held at 0; the third adds the
+ * servos (hood, gate, escapement, shovel) with the flywheel, intake, and indexer motors held at 0; the third adds the
  * flywheel, intake, indexer, and lift powers. After STOP every IO is sent its safe output.
  * <p>
  * <b>The AUTO drive hold</b> (LOCALIZATION.md 6.6.5, 6.6.6; M3 G11): while {@code RobotState.loc.driveHold} is set the

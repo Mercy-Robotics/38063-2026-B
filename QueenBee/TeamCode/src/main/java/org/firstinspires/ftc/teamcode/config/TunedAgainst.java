@@ -8,7 +8,7 @@ import java.lang.annotation.Target;
 
 /**
  * Geometry stamp on a {@link QbTuning} field (CONFIG-GEN.md 10.4): the value was tuned for one CAD geometry. {@code stamp}
- * names a group in {@code tools/qbdata/stamps.json} (for example {@code "VISOR_POSITIONS"}); {@code value} is the
+ * names a group in {@code tools/qbdata/stamps.json} (for example {@code "HOOD_MAP"}); {@code value} is the
  * {@code QbConfig.Meta.STAMP_<group>} hash the field was tuned against. When the CAD changes a value in the group, emit
  * writes a new hash and {@code config/TunedAgainstTest} fails until the field is re-tuned and the stamp updated.
  * <p>

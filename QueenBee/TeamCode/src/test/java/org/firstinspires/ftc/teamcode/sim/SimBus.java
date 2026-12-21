@@ -34,7 +34,7 @@ final class SimBus {
     final int chTurretB;
     final int chHood;
     final int chGate;
-    final int chVisor;
+    final int chEscapement;
     final int chLed;
     final int chFlywheel;
     final int chLift;
@@ -103,7 +103,8 @@ final class SimBus {
         chTurretB = cache.register(OutputCache.HUB_CH, OutputCache.MOTOR_THRESHOLD, faults.register(Ports.TURRET_B));
         chHood = cache.register(OutputCache.HUB_CH, OutputCache.SERVO_THRESHOLD, faults.register(Ports.HOOD));
         chGate = cache.register(OutputCache.HUB_CH, OutputCache.MOTOR_THRESHOLD, faults.register(Ports.GATE));
-        chVisor = cache.register(OutputCache.HUB_CH, OutputCache.SERVO_THRESHOLD, faults.register(Ports.VISOR));
+        chEscapement = cache.register(OutputCache.HUB_CH, OutputCache.SERVO_THRESHOLD,
+                faults.register(Ports.ESCAPEMENT));
         chLed = cache.register(OutputCache.HUB_CH, OutputCache.SERVO_THRESHOLD, faults.register(Ports.LED));
         chFlywheel = cache.register(OutputCache.HUB_EH, OutputCache.MOTOR_THRESHOLD, faults.register(Ports.FLYWHEEL));
         chLift = cache.register(OutputCache.HUB_EH, OutputCache.MOTOR_THRESHOLD, faults.register(Ports.LIFT));
@@ -223,7 +224,6 @@ final class SimBus {
         long turretCounts;
         double turretCountsPerS;
         double hoodV;
-        double visorV;
         double s3V;
         double wallLeftV;
         boolean s2Blocked;
@@ -233,7 +233,6 @@ final class SimBus {
             turretCounts = w.turret.rawCounts;
             turretCountsPerS = w.turret.rawCountsPerS;
             hoodV = w.hood.feedbackV;
-            visorV = w.visor.feedbackV;
             s3V = 0.0;                          // no balls until M5
             wallLeftV = WallVolts.of(w.walls.reportedM[WallRays.LEFT]);
             s2Blocked = false;

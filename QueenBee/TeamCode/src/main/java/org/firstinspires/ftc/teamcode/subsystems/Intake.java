@@ -12,8 +12,8 @@ import org.firstinspires.ftc.teamcode.superstructure.Superstructure;
 /**
  * The intake (KINETIC-PLAN.md 11.1; ARCHITECTURE.md 6.2): the roller (a Kinetic {@code ROLLER} in power mode, encoder
  * velocity published for {@code JamWatch}) and the left corner-pocket laser S3. The roller's power comes from
- * {@code IndexMachine}; the shovel's GATE pose is the ball gate now (M5-PLAN.md G3), so <b>no code commands the visor</b>
- * ({@code visorCommanded} stays false; the visor IO stays until the CAD drops the part). S3 reads a ball in the left
+ * {@code IndexMachine}; the shovel's GATE pose is the ball gate (M5-PLAN.md G3; the visor was retired with shovel v2,
+ * and its servo port went to the indexer's escapement). S3 reads a ball in the left
  * pocket when its voltage is inside {@link #s3BallLowV} to {@link #s3BallHighV} [TUNE on the bench]; a non-finite or
  * missing reading leaves the pocket unknown (G18: unknown refuses SEAT and DRAIN). Allocation-free apart from the
  * Kinetic {@code update} allowance.
@@ -69,11 +69,10 @@ public final class Intake {
         }
     }
 
-    /** Step 11: the roller through its control (power mode, the measured uncapped {@code dt}); never the visor. */
+    /** Step 11: the roller through its control (power mode, the measured uncapped {@code dt}). */
     public void apply(IntakeInputs in, double rollerPower, double batteryV, double dtS, IntakeOutputs out) {
         ctl.power(Double.isNaN(rollerPower) ? 0.0 : rollerPower);
         out.rollerPower = ctl.update(in.rollerCounts, in.rollerCountsPerS, batteryV, dtS);
-        out.visorCommanded = false;
     }
 
     /** The expected roller speed at a power (counts/s, magnitude). */

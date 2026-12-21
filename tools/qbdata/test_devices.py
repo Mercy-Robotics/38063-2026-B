@@ -48,8 +48,8 @@ class JoinTest(unittest.TestCase):
         rows = devices.join(full_cad())[0]
         bad = copy.deepcopy(rows)
         hood = [r for r in bad if r["name"] == "hood"][0]
-        visor = [r for r in bad if r["name"] == "visor"][0]
-        visor["port"] = visor["port_hi"] = hood["port"]
+        escapement = [r for r in bad if r["name"] == "escapement"][0]
+        escapement["port"] = escapement["port_hi"] = hood["port"]
         self.assertTrue(any("used twice" in e for e in devices.check_rows(bad)[0]))
 
     def test_a_switch_is_refused(self):

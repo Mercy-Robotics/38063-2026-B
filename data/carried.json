@@ -543,45 +543,6 @@
    "witness": "\\|\\ `intake\\.vectorWheelZ`\\ \\|\\ 38\\.0,\\ 56\\.0\\ \\|",
    "note": "Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
   },
-  "intake.visorClosedZ": {
-   "value": [
-    3.0,
-    118.0
-   ],
-   "unit": "mm",
-   "status": "CHANGING",
-   "flags": [
-    "verify"
-   ],
-   "file": "code/docs/design/CONFIG-GEN.md",
-   "witness": "open\\ z\\ 118\\-233,\\ FLOWER\\ bottom\\ z\\ 80,\\ closed\\ z\\ 3\\-118",
-   "note": "Visor rework with shovel v2 [WAIT SHOVEL-SPEC-v2]; Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
-  },
-  "intake.visorFlowerBottomZ": {
-   "value": 80.0,
-   "unit": "mm",
-   "status": "CHANGING",
-   "flags": [
-    "verify"
-   ],
-   "file": "code/docs/design/CONFIG-GEN.md",
-   "witness": "open\\ z\\ 118\\-233,\\ FLOWER\\ bottom\\ z\\ 80,\\ closed\\ z\\ 3\\-118",
-   "note": "Visor rework with shovel v2 [WAIT SHOVEL-SPEC-v2]; Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
-  },
-  "intake.visorOpenZ": {
-   "value": [
-    118.0,
-    233.0
-   ],
-   "unit": "mm",
-   "status": "CHANGING",
-   "flags": [
-    "verify"
-   ],
-   "file": "code/docs/design/CONFIG-GEN.md",
-   "witness": "open\\ z\\ 118\\-233,\\ FLOWER\\ bottom\\ z\\ 80,\\ closed\\ z\\ 3\\-118",
-   "note": "Visor rework with shovel v2 [WAIT SHOVEL-SPEC-v2]; Design record of the CAD (CONFIG-GEN.md 5.5, read 2026-12-11/12); not a number in a stable CAD snapshot"
-  },
   "lift.deckZ": {
    "value": [
     249.0,
@@ -1622,7 +1583,7 @@
   "file": "code/docs/design/CONFIG-GEN.md",
   "witness": "shovel\\ not\\ STOW\\ requires\\ lift\\ at\\ or\\ under\\ 2\\ mm",
   "status": "CHANGING",
-  "note": "Interim rules until cad/out/code_export.json has the CAD's clearance grid (CONFIG-GEN.md 9.6). The shovel axis holds the shovel v2 poses (SHOVEL-SPEC-v2 section 5, provisional [VERIFY SHOVEL-v2]; M5-PLAN.md G4): STOW, GATE, SWEEP (any angle on the swing between STOW or GATE and INSERT), INSERT, and DRAIN. The v2 GATE pose replaces the visor as the ball gate, so the visor rules CI-2 and CI-3 are gone (M5-PLAN.md G3); the visor axis stays, with no rule, until emit.py drops it. No turret rule: the spec's sweep keeps clear of the turret group with the lift down [VERIFY SHOVEL-v2 against the CAD clearance grid, CG4]",
+  "note": "Interim rules until cad/out/code_export.json has the CAD's clearance grid (CONFIG-GEN.md 9.6). The shovel axis holds the shovel v2 poses (SHOVEL-SPEC-v2 section 5, provisional [VERIFY SHOVEL-v2]; M5-PLAN.md G4): STOW, GATE, SWEEP (any angle on the swing between STOW or GATE and INSERT), INSERT, and DRAIN. The v2 GATE pose replaced the visor as the ball gate, so the visor rules CI-2 and CI-3 are gone (M5-PLAN.md G3), and the visor axis went with the visor (retired with shovel v2; the escapement servo took its port). No turret rule: the spec's sweep keeps clear of the turret group with the lift down [VERIFY SHOVEL-v2 against the CAD clearance grid, CG4]",
   "grid": {
    "lift_mm": [
     0.0,
@@ -1645,11 +1606,6 @@
     "SWEEP",
     "INSERT",
     "DRAIN"
-   ],
-   "visor": [
-    "OPEN",
-    "FLOWER",
-    "CLOSED"
    ]
   },
   "snap": {

@@ -6,7 +6,6 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import org.firstinspires.ftc.teamcode.config.generated.ClearanceMap.Shovel;
-import org.firstinspires.ftc.teamcode.config.generated.ClearanceMap.Visor;
 import org.firstinspires.ftc.teamcode.superstructure.ShovelPose;
 import org.junit.Test;
 
@@ -32,18 +31,14 @@ public class ClearanceMapClosedTest {
     @Test
     public void offTheGridIsRefused() {
         int s = Shovel.STOW.ordinal();
-        int v = Visor.CLOSED.ordinal();
-        assertFalse(ClearanceMap.cellAllowed(-1, 0, 0, s, v));
-        assertFalse(ClearanceMap.cellAllowed(ClearanceMap.LIFT_STEPS, 0, 0, s, v));
-        assertFalse(ClearanceMap.cellAllowed(0, ClearanceMap.TURRET_STEPS, 0, s, v));
-        assertFalse(ClearanceMap.cellAllowed(0, 0, ClearanceMap.HOOD_STEPS, s, v));
-        assertFalse(ClearanceMap.cellAllowed(0, 0, 0, Shovel.values().length, v));
-        assertFalse(ClearanceMap.cellAllowed(0, 0, 0, s, Visor.values().length));
+        assertFalse(ClearanceMap.cellAllowed(-1, 0, 0, s));
+        assertFalse(ClearanceMap.cellAllowed(ClearanceMap.LIFT_STEPS, 0, 0, s));
+        assertFalse(ClearanceMap.cellAllowed(0, ClearanceMap.TURRET_STEPS, 0, s));
+        assertFalse(ClearanceMap.cellAllowed(0, 0, ClearanceMap.HOOD_STEPS, s));
+        assertFalse(ClearanceMap.cellAllowed(0, 0, 0, Shovel.values().length));
         double liftTop = ClearanceMap.LIFT_MIN_M + (ClearanceMap.LIFT_STEPS - 1) * ClearanceMap.LIFT_STEP_M;
-        assertFalse("past the top lift grid point", ClearanceMap.allowed(liftTop + 0.01, 0.0, HOOD_60, Shovel.STOW,
-                Visor.CLOSED));
-        assertFalse("under the bottom", ClearanceMap.allowed(ClearanceMap.LIFT_MIN_M - 0.01, 0.0, HOOD_60, Shovel.STOW,
-                Visor.CLOSED));
+        assertFalse("past the top lift grid point", ClearanceMap.allowed(liftTop + 0.01, 0.0, HOOD_60, Shovel.STOW));
+        assertFalse("under the bottom", ClearanceMap.allowed(ClearanceMap.LIFT_MIN_M - 0.01, 0.0, HOOD_60, Shovel.STOW));
     }
 
     @Test
@@ -53,11 +48,11 @@ public class ClearanceMapClosedTest {
             for (int t = 0; t < ClearanceMap.TURRET_STEPS; t += 8) {
                 double turret = Math.toRadians(ClearanceMap.TURRET_MIN_DEG + t * ClearanceMap.TURRET_STEP_DEG);
                 for (int l = 0; l + 1 < ClearanceMap.LIFT_STEPS; l++) {
-                    boolean a = ClearanceMap.cellAllowed(l, t, 2, s.ordinal(), Visor.CLOSED.ordinal());
-                    boolean b = ClearanceMap.cellAllowed(l + 1, t, 2, s.ordinal(), Visor.CLOSED.ordinal());
+                    boolean a = ClearanceMap.cellAllowed(l, t, 2, s.ordinal());
+                    boolean b = ClearanceMap.cellAllowed(l + 1, t, 2, s.ordinal());
                     double mid = ClearanceMap.LIFT_MIN_M + (l + 0.5) * ClearanceMap.LIFT_STEP_M;
                     double hood = Math.toRadians(ClearanceMap.HOOD_MIN_DEG + 2 * ClearanceMap.HOOD_STEP_DEG);
-                    boolean got = ClearanceMap.allowed(mid, turret, hood, s, Visor.CLOSED);
+                    boolean got = ClearanceMap.allowed(mid, turret, hood, s);
                     assertEquals(s + " lift " + l + "-" + (l + 1) + " turret " + t, a && b, got);
                     if (a != b) {
                         boundaries++;
@@ -71,17 +66,14 @@ public class ClearanceMapClosedTest {
     @Test
     public void ci1IsTheOnlyRuleAndCoversExactlyTheOutPoses() {
         // With the lift at its top grid point only the poses out of STOW and GATE are refused, at every turret and
-        // hood grid point and every visor value (no visor rule is left, G3; no turret rule, G4).
+        // hood grid point (no turret rule, G4; the visor rules and axis went with the visor, G3).
         int top = ClearanceMap.LIFT_STEPS - 1;
         for (Shovel s : Shovel.values()) {
             boolean out = ShovelPose.values()[s.ordinal()].isOut();
             for (int t = 0; t < ClearanceMap.TURRET_STEPS; t++) {
                 for (int h = 0; h < ClearanceMap.HOOD_STEPS; h++) {
-                    for (Visor v : Visor.values()) {
-                        assertEquals(s + " " + t + " " + h + " " + v, !out,
-                                ClearanceMap.cellAllowed(top, t, h, s.ordinal(), v.ordinal()));
-                        assertTrue(ClearanceMap.cellAllowed(0, t, h, s.ordinal(), v.ordinal()));
-                    }
+                    assertEquals(s + " " + t + " " + h, !out, ClearanceMap.cellAllowed(top, t, h, s.ordinal()));
+                    assertTrue(ClearanceMap.cellAllowed(0, t, h, s.ordinal()));
                 }
             }
         }

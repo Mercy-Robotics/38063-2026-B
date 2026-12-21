@@ -91,10 +91,10 @@ public final class AScopeView {
 
     /**
      * This loop's joints for the components entry (call before {@link #write}): turret and hood (rad, the subsystems'
-     * measured angles), lift (m above its low stop), shovel tilt (rad), intake visor (m above its closed stop).
+     * measured angles), lift (m above its low stop), shovel tilt (rad), intake (m; 0, no moving joint since the visor retired).
      */
-    public void joints(double turretRad, double hoodRad, double liftM, double shovelRad, double visorM) {
-        autonomy.joints(turretRad, hoodRad, liftM, shovelRad, visorM);
+    public void joints(double turretRad, double hoodRad, double liftM, double shovelRad, double intakeM) {
+        autonomy.joints(turretRad, hoodRad, liftM, shovelRad, intakeM);
     }
 
     /** The autonomy entries' writer (tests). */
@@ -342,12 +342,12 @@ public final class AScopeView {
         }
 
         /** As {@link AScopeView#joints}. */
-        public void joints(double turretRad, double hoodRad, double liftM, double shovelRad, double visorM) {
+        public void joints(double turretRad, double hoodRad, double liftM, double shovelRad, double intakeM) {
             joint[AScopeContract.COMPONENT_TURRET] = turretRad;
             joint[AScopeContract.COMPONENT_HOOD] = hoodRad;
             joint[AScopeContract.COMPONENT_LIFT] = liftM;
             joint[AScopeContract.COMPONENT_SHOVEL] = shovelRad;
-            joint[AScopeContract.COMPONENT_INTAKE] = visorM;
+            joint[AScopeContract.COMPONENT_INTAKE] = intakeM;
             jointsSet = true;
         }
 

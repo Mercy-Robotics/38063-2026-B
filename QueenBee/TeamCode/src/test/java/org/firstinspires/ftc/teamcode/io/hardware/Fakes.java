@@ -618,13 +618,13 @@ final class Fakes {
                 motor.port = i < 0 ? 0 : Ports.port(i);
                 motors.put(m, motor);
             }
-            for (String s : new String[] {Ports.HOOD, Ports.VISOR, Ports.LED, Ports.SHOVEL}) {
+            for (String s : new String[] {Ports.HOOD, Ports.ESCAPEMENT, Ports.LED, Ports.SHOVEL}) {
                 servos.put(s, new Servo());
             }
             for (String s : new String[] {Ports.TURRET_A, Ports.TURRET_B, Ports.GATE}) {
                 crServos.put(s, new CrServo());
             }
-            for (String a : new String[] {Ports.S3_LASER, Ports.VISOR_FEEDBACK, Ports.HOOD_FEEDBACK, Ports.WALL_LEFT,
+            for (String a : new String[] {Ports.S3_LASER, Ports.HOOD_FEEDBACK, Ports.WALL_LEFT,
                     Ports.SHOVEL_FEEDBACK, Ports.WALL_RIGHT, Ports.WALL_REAR}) {
                 analogs.put(a, new Analog());
             }

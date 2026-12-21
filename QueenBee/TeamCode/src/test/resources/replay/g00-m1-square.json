@@ -1,11 +1,11 @@
 {
-  "reason": "round-2 TeleOp lane: new World, Autonomy, and Avoid tunables shift the tuning slot order",
+  "reason": "Escapement servo on CH servo 4 (approved CAD 2026-12-20): IndexerOutputs gains the escapement fields, the visor IO fields are gone",
   "mode": "g00-m1-square",
   "seed": 38063,
   "timing": "CHARGED",
   "loops": 606,
-  "bytes": 392979,
-  "sha256": "9ab2f92639feffa731cafb003e6e96106b358d44984a5e553058e6a601a0c1d3",
+  "bytes": 386482,
+  "sha256": "e1ea8e9dad145186dedba245d47a3305e88200b08c2723e03b67493071098d1b",
   "squareDone": true,
   "legEnds": ["ARRIVED", "ARRIVED", "ARRIVED", "ARRIVED"],
   "endTruthM": [0.9002, 0.8968, 0.0011]

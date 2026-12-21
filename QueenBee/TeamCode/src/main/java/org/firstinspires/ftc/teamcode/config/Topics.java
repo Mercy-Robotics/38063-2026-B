@@ -41,7 +41,7 @@ public final class Topics {
     // ---- subsystem states ----
     public static final String MODE = "Robot/Mode";
     public static final String INTAKE_STATE = "Intake/State";
-    public static final String VISOR = "Intake/Visor";
+    public static final String ESCAPEMENT = "Indexer/Escapement";
     public static final String INDEXER_STATE = "Indexer/State";
     public static final String FLOWER_STATE = "Flower/State";
     public static final String FLOWER_REASON = "Flower/Reason";

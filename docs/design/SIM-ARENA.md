@@ -163,9 +163,9 @@ proven on one small module. The folder stays local until `data/decisions.json` s
 
 ## 11. Open items
 
-- `SimWorld` has no public visor accessor, so the recorder's intake component is 0 (needs `visorM()` or similar).
-- `data/queen-bee.json` has no shovel pivot, visor travel origin, or hood pivot record: `Rig.standard()` uses
-  placeholders for those (`shovel.pivot`, `intake.visorPivot`, `hood.pivot`).
+- The recorder's intake component is 0: the intake has no moving joint since the visor retired with shovel v2.
+- `data/queen-bee.json` has no shovel pivot or hood pivot record: `Rig.standard()` uses
+  placeholders for those (`shovel.pivot`, `hood.pivot`).
 - The integrator may mix `Arena.hash()` into `SimWorld.stateHash()` and wire the view's sources in `InputLog`'s
   owner.
 - The footprint G417 check's leg positions (section 7).

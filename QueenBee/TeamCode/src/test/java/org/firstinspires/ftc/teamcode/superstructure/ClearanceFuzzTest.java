@@ -62,7 +62,7 @@ public class ClearanceFuzzTest {
     }
 
     static boolean legal(double lift, double turret, double hood, ShovelPose p) {
-        return ClearanceMap.allowed(lift, turret, hood, p.clearance(), ClearanceClamp.VISOR);
+        return ClearanceMap.allowed(lift, turret, hood, p.clearance());
     }
 
     private static double toward(double now, double set, double maxStep) {

@@ -7,9 +7,10 @@ import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
  * (m from the mouth) along mouth, lane, elbow, column, P1 under the gate, kicker, and wheels. Balls move at the driven
  * surface speed while driven (the intake roller under the mouth, the indexer's lane, elbow, pinch, and kicker after
  * it), never overlap (centers at least the sum of their radii apart), and stop at the gate finger unless the crank has it
- * clear. The gate's rocker escapement lets one ball by per opening: once a ball is through, the escapement holds the
- * balls behind it one ball pitch under P1 ({@link #escapementHold}) until the finger closes, so S2 clears between
- * two balls fed back to back. A ball reaching the wheels is launched; a ball pushed back out past the mouth is ejected to
+ * clear. The escapement lets one ball by per opening: once a ball is through, the pads hold the balls behind it one
+ * ball pitch under P1 ({@link #escapementHold}) until the finger closes, so S2 clears between two balls fed back to
+ * back. The pads have their own servo now (the code clamps them before each gate turn and releases them after it); this
+ * path models their effect from the gate's opening, not from the escapement servo's command. A ball reaching the wheels is launched; a ball pushed back out past the mouth is ejected to
  * the tiles.
  *
  * <p>Geometry: the lane length and the S1 station are [est]; the column heights are the CAD's ({@code QbConfig.Indexer}:

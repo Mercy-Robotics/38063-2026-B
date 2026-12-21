@@ -387,7 +387,7 @@ replay reproduces it.
 
 | Hub | In the bulk read (no extra cost) | Not in the bulk read (each costs its own transaction) |
 |---|---|---|
-| Control Hub | Turret Through Bore (via `frontLeft`'s encoder port), hood feedback (analog 2), visor feedback (analog 1), S3 laser (analog 0), left wall laser (analog 3), S2 break-beam (digital 3) | Pinpoint (I2C 3), S1 Color V3 (I2C 1), front REV 2m (I2C 2), hub IMU, battery voltage [VERIFY], motor currents |
+| Control Hub | Turret Through Bore (via `frontLeft`'s encoder port), hood feedback (analog 2), S3 laser (analog 0), left wall laser (analog 3), S2 break-beam (digital 3) | Pinpoint (I2C 3), S1 Color V3 (I2C 1), front REV 2m (I2C 2), hub IMU, battery voltage [VERIFY], motor currents |
 | Expansion Hub | Flywheel, lift, intake, and indexer encoders and velocities; each motor's over-current status bit (`isOverCurrent` from the bulk data [VERIFY at SDK 12.0; FL-01 confirms it with `TxCounter`]); shovel feedback (analog 0); right (analog 1) and rear (analog 3) wall lasers | Motor currents |
 
 Rules that follow: **jam and stall detection use encoder velocity against the command, checked against each EH
@@ -412,7 +412,7 @@ only the front REV 2m costs I2C time.
 | Drive motor writes | 4 | 4 | Threshold 0.005 [est]; exact 0 always sent |
 | Turret servo writes | 2 | 2 | 1 with the Y-signal lever |
 | Flywheel and hood writes | about 0.5 | 2 | Targets snapped to small steps (hood 0.2 deg, wheel 0.2% [est]) |
-| Intake, indexer, gate, lift, visor, shovel writes | about 0 | about 1.8 | Only on change |
+| Intake, indexer, gate, escapement, lift, shovel writes | about 0 | about 1.8 | Only on change |
 | Keep-alive resend | 0.2 | 0.2 | One output every 5th loop, round robin (each output about every 1.5 s) |
 | LED | rare | rare | Pattern change only, 5 Hz at most |
 | **Total** | **about 10** | **about 14.5** (about 15.5 with an IMU burst on) | |
@@ -585,8 +585,8 @@ Rules:
 | `TurretIO` | 2 continuous 25-4 servos (CH servo 0 and 1); Through Bore through `frontLeft`'s encoder port | Servo speed curve (about 300 deg/s [est]), backlash, hard stops at -200 and +200 deg, encoder reset on demand |
 | `ShooterIO` | Flywheel 5203 1:1 (EH motor 0, encoder 0), HTD5 16T:24T to the main shaft per CAD [VERIFY: spec says 1:1]; hood Axon (CH servo 2) with feedback (CH analog 2) | Flywheel inertia, ball-load dip; hood servo lag |
 | `LiftIO` | 5203 13.7:1 (EH motor 1, encoder 1), 4.81 counts per mm [VERIFY] | Carriage mass about 3.4 kg [est], belt, stops at 0 and 150 mm |
-| `IndexerIO` | 5203 3.7:1 (EH motor 3); gate 25-4 continuous crank (CH servo 3, plain 5 V port, no phase sensor); S1 Color V3 (CH I2C 1); S2 break-beam (CH digital 3) | Ball positions on the path, crank phase, S1 colors, S2 edges, jams |
-| `IntakeIO` | 5203 5.2:1 (EH motor 2); visor Axon (CH servo 4) with feedback (CH analog 1); S3 laser (CH analog 0) | Capture zone, roller float, visor height |
+| `IndexerIO` | 5203 3.7:1 (EH motor 3); gate 25-4 continuous crank (CH servo 3, plain 5 V port, no phase sensor); escapement pads on an Axon MINI MK2 (CH servo 4 through SPM 4, no feedback wire); S1 Color V3 (CH I2C 1); S2 break-beam (CH digital 3) | Ball positions on the path, crank phase, pad clamp, S1 colors, S2 edges, jams |
+| `IntakeIO` | 5203 5.2:1 (EH motor 2); S3 laser (CH analog 0) | Capture zone, roller float |
 | `ShovelIO` | Shovel v2 actuator with position feedback [WAIT SHOVEL-SPEC-v2]; the v1 ports (EH servo 0, feedback EH analog 0) stay reserved for it until the spec names them | Shovel pose about the corner pivots, ball drain down to the roller [WAIT SHOVEL-SPEC-v2] (10.2) |
 | `WallSensorIO` | Front REV 2m (CH I2C 2); left (CH analog 3), right (EH analog 1), rear (EH analog 3) goBILDA 3124, all on side midlines, 25 deg cones | Ray cast in the cone against walls, robots, balls; nearest hit; dropouts |
 | `LimelightIO` | Limelight 3A (CH USB 3.0) on shooter plate L, 36 deg up, portrait | Tag visibility from the camera pose on the turret and lift, latency, frame rate, noise |
@@ -763,7 +763,7 @@ robot on blocks) [VERIFY; start 25 ms est]:
 
 **Staggered enables at START.** START is the likeliest brownout moment (drive, flywheel spin-up, and servos all draw
 at once). So at START the outputs come on in order over 3 loops [TUNE]: loop 1 drive and turret; loop 2 the servos
-(hood, gate, visor); loop 3 the flywheel ramp (spin-up current limited by its acceleration cap) and the intake.
+(hood, gate, escapement, shovel); loop 3 the flywheel ramp (spin-up current limited by its acceleration cap) and the intake.
 Nothing is lost: AUTO's first leg needs only the drive and the flywheel pre-spin on the way.
 
 ### 7.3 Re-homing after START (never in INIT)
@@ -1094,7 +1094,7 @@ happen on measured state, never on timers alone; every wait has a timeout.
 |---|---|---|
 | `IndexMachine` | EMPTY, COLLECTING, TYPING, STAGING, HOLDING(n), REJECT, JAM_CLEAR | **S2 is the count authority** (balls stop at the gate); S1 gives only the type. S1 sees a fast POLLEN for only about 10 ms at 2.89 m/s surface speed [est], so about half the balls could stay UNKNOWN. **Typing recovery:** the indexer slows to `TYPE_SPEED` [TUNE] while a ball crosses S1 (TYPING), and a second S1 sample is taken when the ball stops at the gate position P1; a ball still UNKNOWN is fired only when both piece checks pass (`SHOT-PHYSICS.md` 9.9). REJECT on opponent NECTAR at the mouth (G408); JAM_CLEAR on encoder velocity against command |
 | `AimMachine` | STOWED, TRACKING, READY, BLOCKED | TRACKING while the turret zero is valid and a ball is held (or SCORE is asked); READY when turret, hood, wheel, and lift are inside their bands |
-| `FireMachine` | IDLE, FEED_ONE, RECOVER, DONE, ABORT | FEED_ONE runs one gate crank turn (10.3); the S2 edge plus the wheel dip mark the shot; RECOVER waits for the wheel band; ABORT the moment the gate fails |
+| `FireMachine` | IDLE, FEED_ONE, RECOVER, DONE, ABORT | FEED_ONE runs one gate crank turn (10.3), after `Escapement` has clamped the pads (they release once the gate is shut again); the S2 edge plus the wheel dip mark the shot; RECOVER waits for the wheel band; ABORT the moment the gate fails |
 | `ShovelMachine` | STOW, DEPLOY, DOCK, INSERT, DRAIN, RETRACT, FAULT (the v1 names, kept as the code contract until SHOVEL-SPEC-v2 confirms or renames them) | **Shovel v2, FLOWER only** (below the table). DOCK hands `DockController` a dock target at the FLOWER; INSERT and DRAIN move the shovel through poses read from `QbConfig` [WAIT SHOVEL-SPEC-v2] and wait for S2 counts; refuses unless the robot holds 0 balls (TU13 CONTROL is transitive, so all 4 FLOWER POLLEN count toward G407, `MANUAL-TU13.md` 2 item 3) and unless the target is a FLOWER (no task, assist, or mode uses the shovel as a floor intake). The v1 blade values (the 80 mm dock creep at 0.2 to 0.25 m/s, INSERT level on a hard stop, the 4 to 16 deg drain tilt, and `DRAIN_TILT_MAX_DEG` from the wall-bracket contact) are retired with the v1 blade |
 | `LiftMachine` | DOWN, MOVING, UP, ZERO_UNKNOWN, REZERO | Moves only with the shovel stowed and no ball between S2 and the wheels |
 
@@ -1112,7 +1112,7 @@ against an interface, not the mechanism:
   (10.5), all [WAIT SHOVEL-SPEC-v2].
 - Until the spec lands, `ShovelMachineTest` and the sim plant run on placeholder poses marked as such, the shovel keeps
   the interim clearance rules (`CONFIG-GEN.md` 9.6), and `DISABLE_SHOVEL` is the pit switch. Interlocks tied to the v1
-  front end (the visor CLOSED before a deploy, the 92 mm mouse hole) wait for the spec's answer on the visor.
+  front end (the visor CLOSED before a deploy, the 92 mm mouse hole) went with the visor, retired with shovel v2.
 
 **Ball sensing details (championship A5, A4).** The wheel dip is a second ball sensor: a shot counts when an S2 edge
 and a dip arrive within a window [TUNE], and a dip with no S2 edge feeds `S2Health` (7.2). S2 is debounced with
@@ -1148,8 +1148,17 @@ The gate is a continuous 25-4 servo on CH servo 3 (a plain port), turning a 34 m
   Re-phase in Robot Check". The Robot Check step lets the pit crew turn the crank by hand to its marked closed
   position and confirm.
 - **Unknown phase after an app restart:** the first feed runs with a longer timeout and its S2 edge sets the phase.
-- A sensed crank (an Axon with analog feedback in place of the 25-4, like the hood and visor) would remove all of
+- A sensed crank (an Axon with analog feedback in place of the 25-4, like the hood) would remove all of
   this; that is a hardware choice for the user [VERIFY with the user].
+
+**The escapement (approved CAD, 2026-12-20, option B).** The crank no longer moves the escapement pads: they have
+their own Axon MINI MK2 on CH servo 4 through SPM out 4 (no feedback wire). Seen from in front of the robot (looking
+-x) the pads rest open on the 0 deg stop and clamp on the 12.81 deg stop, clockwise; every command stays 0.5 deg inside
+a stop (open 0.5 deg, clamped 12.3 deg), converted to a servo position through the Axon's programmed range. Program the
+Axon's power limit under 3 A. `Escapement` (driven by `FireMachine`) clamps the pads before the gate opens: a feed
+starts only after the clamp command has held its settle time [TUNE]. The pads stay clamped while the gate is not shut
+(a turn, the slow finish, the reverse and retry, a gate fault) and release a short delay [TUNE] after the gate shuts.
+INIT and a stop send nothing; the first command after START is the open one.
 
 ### 10.4 Interlocks (one class, each refusal named and logged)
 
@@ -1174,8 +1183,8 @@ The gate is a continuous 25-4 servo on CH servo 3 (a plain port), turning a 34 m
 
 ### 10.5 Clearance map (from the CAD)
 
-The 9143-A method: the CAD checker generates a table of allowed (lift height, turret angle, hood angle, shovel pose,
-visor pose) cells with a margin, emitted as `generated/ClearanceMap`. Two clamps run every loop, each reading the
+The 9143-A method: the CAD checker generates a table of allowed (lift height, turret angle, hood angle, shovel pose)
+cells with a margin, emitted as `generated/ClearanceMap`. Two clamps run every loop, each reading the
 other mechanism's measured position; table walks fail closed. Tests: every legal move pair, mid-move interrupts on a
 stepped clock, and a fuzz test that no output ever enters a forbidden cell. BUILD (robot-specific). **Look-ahead
 (championship O5, priority B, after the first drive):** the clamps also check the pose about 0.1 s ahead along the
@@ -1498,7 +1507,7 @@ tree hash, never by `VERSION` (every pre-release says 1.8.3, `INTEGRATION.md` 2.
 | Controls labels and printed sheet | INTEGRATE | `Kinetic.controls` | Generated from `Bindings` |
 | Game-count roles, BIOBUZZ pack, Practice Match clock | INTEGRATE | `heldCount`, `launchCount`, `scoreCount` | Fed from `IndexMachine`, `FireMachine`, `HiveModel` |
 | Mechanism control and Mechanisms page | INTEGRATE | `KineticMechanismControl` LIFT, TURRET, FLYWHEEL, ROLLER; `KineticMechanismView` | Turret, shooter (group `Shooter`), lift, rollers; drawings of lift, turret, hood, shovel; motors in RUN_WITHOUT_ENCODER |
-| Hood readouts (`ROADMAP.md` 4 item 5) and one-servo tools (item 9: shovel, visor, gate) | INTEGRATE | `Kinetic.mechanism(name)` for setpoint, measured, and at-target; `Kinetic.motor(name, servo)` | The hood and shovel are position servos with analog feedback (no `ARM` control loop); the gate is the continuous crank of 10.3 |
+| Hood readouts (`ROADMAP.md` 4 item 5) and one-servo tools (item 9: shovel, escapement, gate) | INTEGRATE | `Kinetic.mechanism(name)` for setpoint, measured, and at-target; `Kinetic.motor(name, servo)` | The hood and shovel are position servos with analog feedback (no `ARM` control loop); the gate is the continuous crank of 10.3 |
 | Gravity offset in gains | INTEGRATE (pinned) | `KineticGains.gravityAngleOffset` | Not needed by the current mechanisms (the lift uses STATIC gravity); available if the hood or shovel ever needs it |
 | Turret control | INTEGRATE | `KineticMechanismControl` TURRET, **not `continuous()`**, `softLimits(-190, 190)`, setpoints unwrapped by `TurretWrap` (10.4) | Queen Bee splits the one output into the two CR servos and feeds the Through Bore position from `frontLeft`'s port |
 | Page tuning for a CR-servo turret whose encoder is on another device's port | BUILD (request G7) | Not planned; analog-servo wrist type is WAIT 1.10.0 (m3-wrist) | `opmodes/tuning/QbTurretTuning` drives the same `KineticMechanismControl` and records with Kinetic's graphs |
@@ -1529,7 +1538,7 @@ tree hash, never by `VERSION` (every pre-release says 1.8.3, `INTEGRATION.md` 2.
 | Test Day checklists | INTEGRATE | Test Day Markdown | `docs/ROBOT-CHECK.md` and `PRE-MATCH.md`, one script, two runners (section 16) |
 | Pre-match self-check | WAIT 1.9.0 (item/dg; IN PROGRESS, `ROADMAP.md` 3) | Planned; it needs no team-code call, only the "Kinetic Device Tester" OpMode in the build | Keep that OpMode in the build; thin adapter `kinetic/gaps/SelfCheckFlags`: Robot Check publishes its pass and fail flags for an Indicator grid until the self-check lands (KB-04 to KB-06) |
 | Device Tester sensor watch | INTEGRATE (pinned, item/dg) with **no Queen Bee call**: the "Kinetic Device Tester" OpMode publishes `Tester/Sensor/<name>/<field>` through `core.TesterWatch`, which is Internal (`ROADMAP.md` 3). The pinned watch reads only four kinds: IMU, I2C distance, switch (digital), and color | Pinned | The watch covers the hub IMU, the front REV 2m, S2, and S1. `PortCheck` (BUILD) stays for what it cannot read: the Pinpoint, the analog lasers, the Axon feedback, and the Through Bore on a motor port; KB-05 records which kinds report. `ArchitectureTest` still forbids `com.kinetic.core` in Queen Bee's own classes |
-| Robot 3D: robot model, components, POIs | INTEGRATE (pinned `KineticRobot.poi`); app 3D pages WAIT 1.9.0 (item/r3d) | `robot3d.json` | Queen Bee's own model (team-owned, never field CAD; the model file is committed, and so published in the public repo, only once the CAD is approved and the design is frozen, decision R1, 2026-12-12; until then it stays on the laptop and the app imports it locally) bound to `Turret/Measured` (deg), `Lift/Measured` (in), `Hood/Measured`, `Shovel/Measured`, and `Visor/Measured` (deg), the topics `KINETIC-PLAN.md` 6.2 and 21 publish; POIs-only `robot3d.json` from `emit.py` (13); POI at the shooter exit; the 3D field stays Kinetic's local import, never in our repo |
+| Robot 3D: robot model, components, POIs | INTEGRATE (pinned `KineticRobot.poi`); app 3D pages WAIT 1.9.0 (item/r3d) | `robot3d.json` | Queen Bee's own model (team-owned, never field CAD; the model file is committed, and so published in the public repo, only once the CAD is approved and the design is frozen, decision R1, 2026-12-12; until then it stays on the laptop and the app imports it locally) bound to `Turret/Measured` (deg), `Lift/Measured` (in), `Hood/Measured`, and `Shovel/Measured` (deg), the topics `KINETIC-PLAN.md` 6.2 and 21 publish; POIs-only `robot3d.json` from `emit.py` (13); POI at the shooter exit; the 3D field stays Kinetic's local import, never in our repo |
 | Robot-published 3D shot prediction | INTEGRATE the data now, WAIT 1.9.0 to see it in 3D (`ROADMAP.md` 4 item 16: item/r3d, W23 r3-types draws a game-piece `[x, y, z, ...]` array in inches); a robot-side 3D curve topic stays request G2 | `Kinetic.put(name, double[])` (v1.8.3) now; 3D Field page in 1.9.0 | `Shot/*` topics, 2D track and landing circle with `Kinetic.field`, and `Shot/Arc3d` (60 points, converted to inches by `FieldFrames`) published now; KB-59 compares Kinetic's own estimated arc with real shots |
 | Recordings, Replay, WPILOG import | INTEGRATE (viewing) | Laptop side | Opens Queen Bee's WPILOG files |
 | On-robot input log | BUILD (an on-robot WPILOG logger is not planned, `INTEGRATION.md` 3(h); request G11) | Not planned | `InputLog` (section 15) |
@@ -1968,7 +1977,7 @@ the user's request.
 | `logic/game` (`BallType`, `MatchClock`) | KEEP | Into `game`. |
 | `logic/geometry` (`Angles`, `Point2`, `Pose2`) | KEEP | Into `math`. |
 | `logic/indexer` (`BallCounter`, `IndexerLogic`, `PassMeter`, `PurgeCheck`) | ADAPT | Into `BallQueue` and `IndexMachine` with S2 as the count authority; `GateCrank` is new. |
-| `logic/intake`, `logic/lift` | KEEP and ADAPT | Into `IndexMachine`, visor positions, and `LiftMachine`. |
+| `logic/intake`, `logic/lift` | KEEP and ADAPT | Into `IndexMachine` and `LiftMachine` (`VisorHeight` dropped: the visor retired with shovel v2). |
 | `logic/sensing` (`ColorClassifier`, `HysteresisEdge`, `Median`) | KEEP | `HysteresisEdge` and `Median` into `math`; `ColorClassifier` into `subsystems/ColorClassifier`. |
 | `logic/shooter` (`AimSolver`, `DipDetector`, `FireControl`, `FlywheelController`, `FlywheelSpeed`, `ShotSelector`, `ShotTable`) | REPLACE, keep pieces | Physics solver replaces `ShotTable` and `AimSolver` (a measured check table stays as a test fixture); `DipDetector` ideas move into `FireMachine` and `FireControl` into `shot/FireGate`; `FlywheelController` gives way to Kinetic FLYWHEEL control. |
 | `logic/telemetry` (`ControlSheet`, `RobotSnapshot`, `SnapshotPublisher`, `TelemetrySink`, `Topics`) | ADAPT and REPLACE | `Topics` keeps its role; `ControlSheet` feeds the booklet; `RobotSnapshot` and `TelemetrySink` are REPLACE; publishing moves to `Publisher` and `DsScreen`. |
@@ -1987,7 +1996,7 @@ Top level
 config
 - `generated/QbConfig`: CAD geometry, ratios, offsets, limits, and status marks (generated, `static final`).
 - `generated/Ports`: device names and ports (generated).
-- `generated/ClearanceMap`: allowed lift, turret, hood, shovel, and visor cells (generated).
+- `generated/ClearanceMap`: allowed lift, turret, hood, and shovel cells (generated).
 - `QbTuning`: every hand value as a Kinetic tunable with ranges, marks, and `DISABLE_` flags.
 - `TuningShadow`: primitive copy of `QbTuning`, diffed each loop to log tuning changes.
 - `Bindings`: the one controls table (button, hold or press, job, mode, booklet text).
@@ -2047,8 +2056,8 @@ subsystems
 - `TurretWrap`: unwraps every setpoint into -190 to +190 deg so the turret never crosses the hard-stop side.
 - `Shooter`: Kinetic FLYWHEEL control (group `Shooter`) and the hood map from feedback.
 - `Lift`: Kinetic LIFT control with a trapezoid profile and gravity feedforward.
-- `Indexer`: indexer roller and gate crank outputs, S1 type, S2 edges.
-- `Intake`: roller power and visor positions; S3 reading.
+- `Indexer`: indexer roller, gate crank, and escapement outputs, S1 type, S2 edges.
+- `Intake`: roller power; S3 reading.
 - `Shovel`: the shovel v2 poses through `ShovelIO`, with feedback checks (poses [WAIT SHOVEL-SPEC-v2], 10.2).
 - `WallSensors`: per-sensor medians, sample times, and blocked flags.
 - `Vision`: Limelight frames with capture times; webcam ball detections.
@@ -2387,7 +2396,7 @@ For the user:
     repo. Still open from it: QA-05 (until it is answered, the full last-60 s pull ban stays) and the planner's Q4 and
     Q7.
 36. (Shovel v2) **Decided 2026-12-13:** a full-robot-width shovel on front-corner pivots, FLOWER only, never a floor
-    scoop (10.2). Open until `SHOVEL-SPEC-v2.md` exists: every shovel value, the dock stop (item 28), and the visor.
+    scoop (10.2). Open until `SHOVEL-SPEC-v2.md` exists: every shovel value, the dock stop (item 28), and the visor (since retired with shovel v2).
 37. (Timeline) **Decided 2026-12-13:** built and driving within 4 weeks, as far as possible on the advanced features;
     bring-up-critical code first (22).
 38. (R-SPIN-1, new 2026-12-14) In AUTO, when the Pinpoint heading and a healthy hub IMU disagree (or the spin

@@ -3,14 +3,14 @@ package org.firstinspires.ftc.teamcode.core;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
+import org.firstinspires.ftc.teamcode.config.QbTuning.Escapement;
 import org.firstinspires.ftc.teamcode.config.QbTuning.Flower;
 import org.firstinspires.ftc.teamcode.config.QbTuning.Hood;
 import org.firstinspires.ftc.teamcode.config.QbTuning.Indexer;
-import org.firstinspires.ftc.teamcode.config.QbTuning.Visor;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.junit.Test;
 
-/** Rule 20: soft limits on the hood, visor, FLOWER swing, FLOWER bolt, and gate. A bad tune can never reach a hard stop. */
+/** Rule 20: soft limits on the hood, escapement, FLOWER swing, FLOWER bolt, and gate. A bad tune can never reach a hard stop. */
 public class SoftLimitsTest {
     @Test
     public void hoodShotsStayInsideTheStops() {
@@ -42,14 +42,15 @@ public class SoftLimitsTest {
     }
 
     @Test
-    public void visorPositionsAreClamped() {
-        assertEquals(Visor.VISOR_MAX_POS, SoftLimits.visorPos(1.0), 1e-9);
-        assertEquals(Visor.VISOR_MIN_POS, SoftLimits.visorPos(0.0), 1e-9);
-        assertEquals(Visor.CLOSED_POS, SoftLimits.visorPos(Double.NaN), 1e-9);
-        // The design positions sit inside the limits, so the clamp leaves them alone.
-        assertEquals(Visor.CLOSED_POS, SoftLimits.visorPos(Visor.CLOSED_POS), 1e-9);
-        assertEquals(Visor.FLOWER_POS, SoftLimits.visorPos(Visor.FLOWER_POS), 1e-9);
-        assertEquals(Visor.OPEN_POS, SoftLimits.visorPos(Visor.OPEN_POS), 1e-9);
+    public void escapementAnglesStayHalfADegreeInsideTheStops() {
+        assertEquals(0.5, SoftLimits.escapementDeg(-3.0), 1e-9);
+        assertEquals(12.31, SoftLimits.escapementDeg(20.0), 1e-9);
+        assertEquals("NaN opens (the rest), never a stop", 0.5, SoftLimits.escapementDeg(Double.NaN), 1e-9);
+        assertEquals(0.0, Escapement.OPEN_STOP_DEG, 0.0);
+        assertEquals(12.81, Escapement.CLAMPED_STOP_DEG, 0.0);
+        // The CAD commands (0.5 deg inside each stop) pass the clamp unchanged.
+        assertEquals(0.5, SoftLimits.escapementDeg(Escapement.OPEN_DEG), 1e-9);
+        assertEquals(12.3, SoftLimits.escapementDeg(Escapement.CLAMPED_DEG), 1e-9);
     }
 
     @Test

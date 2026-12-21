@@ -15,6 +15,9 @@ import org.firstinspires.ftc.teamcode.shot.DriftLead;
  *       shovel out of STOW and GATE (G21).</li>
  *   <li><b>One turn per ball</b>: {@link GateCrank#feed}; the turn finishes on its own clock (a started turn is never
  *       cut, the finger must close).</li>
+ *   <li><b>The escapement</b> ({@link Escapement}, its own servo since the approved CAD of 2026-12-20): a shot asked
+ *       with a ball staged clamps the pads ({@link #clampWanted}), and the crank starts only once they are clamped; the
+ *       pads stay clamped until the gate is shut again, then release so the next ball drops to the gate.</li>
  *   <li><b>Fired</b> = the S2 falling edge during the turn, cross-checked by the wheel dip (from the skeleton's
  *       {@code DipDetector}): speed under {@code (1 - k)} of the pre-feed speed for two samples. A dip with no edge in
  *       a turn is still a shot (counted by the dip, flagged for {@link S2Health}); an edge without a dip is a shot with
@@ -75,6 +78,8 @@ public final class FireMachine {
     public double recoverBand = 0.03;
 
     public final GateCrank gate;
+    /** The escapement pads: clamped before the gate opens, released after it shuts. */
+    public final Escapement escapement;
     private int[] slots;
 
     private SuperState.Fire state = SuperState.Fire.IDLE;
@@ -99,16 +104,23 @@ public final class FireMachine {
             "Fire.RECOVER_TIMEOUT_S", "Fire.RECOVER_BAND"};
 
     public FireMachine(GateCrank gate) {
+        this(gate, null);
+    }
+
+    public FireMachine(GateCrank gate, Escapement escapement) {
         this.gate = gate != null ? gate : new GateCrank();
+        this.escapement = escapement != null ? escapement : new Escapement();
     }
 
     public void bind(TuningView v) {
         slots = Superstructure.slots(v, NAMES);
         gate.bind(v);
+        escapement.bind(v);
     }
 
     public void fill(TuningView v) {
         gate.fill(v);
+        escapement.fill(v);
         if (slots == null || v == null) {
             return;
         }
@@ -135,13 +147,17 @@ public final class FireMachine {
         if (gate.faulted()) {
             s.gateFault = true;
         }
+        // the escapement clamps before the gate opens (already while the fire gate is still closing, so the clamp adds
+        // no wait once it passes) and releases after the gate shuts
+        escapement.update(t, clampWanted(in), gate.closed());
 
         switch (state) {
             case IDLE:
             case DONE:
                 if (in.fireAsked) {
                     refusal = why(in);
-                    if (refusal == Refusal.NONE && gate.feed(t, in.headType != BallType.POLLEN)) {
+                    if (refusal == Refusal.NONE && escapement.clamped()
+                            && gate.feed(t, in.headType != BallType.POLLEN)) {
                         startFeed(in, t);
                     }
                 }
@@ -206,6 +222,14 @@ public final class FireMachine {
         s.gateKnown = gate.phaseKnown();
         s.gatePhaseRad = gate.phase() * 2.0 * Math.PI;
         s.gateRateRadPerS = gate.power() != 0.0 ? gate.rateTurnsPerS * gate.power() / Math.max(1e-6, gate.feedPower) * 2.0 * Math.PI : 0.0;
+    }
+
+    /**
+     * The escapement should clamp: a shot is asked with a ball staged at the gate, and nothing but the fire gate's own
+     * permit (or a preset shot's stillness) holds it back. Hold fire, the shovel out, and a gate fault leave the pads open.
+     */
+    boolean clampWanted(In in) {
+        return in.fireAsked && in.ballStaged && !in.holdFire && in.shovelClear && in.gateOk && !gate.faulted();
     }
 
     /** Why a feed is refused now ({@link Refusal#NONE} when it may start). */

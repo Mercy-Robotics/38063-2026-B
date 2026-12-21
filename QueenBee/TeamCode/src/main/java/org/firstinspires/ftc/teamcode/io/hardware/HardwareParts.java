@@ -149,9 +149,10 @@ public final class HardwareParts implements Parts {
         CachedMotor liftMotor = motor(Ports.LIFT, QbConfig.Directions.LIFT, true, warn);
         lift = new LiftIOHardware(liftMotor, reversed(QbConfig.Directions.LIFT_ENCODER), ehDev, loop);
 
-        // Indexer (EH motor 3, CH servo 3, CH I2C 1, CH digital 3).
+        // Indexer (EH motor 3, CH servo 3, CH servo 4 through SPM 4, CH I2C 1, CH digital 3).
         CachedMotor indexerMotor = motor(Ports.INDEXER, QbConfig.Directions.INDEXER, true, warn);
         CachedCrServo gate = crServo(Ports.GATE, QbConfig.Directions.GATE, warn);
+        CachedServo escapement = servo(Ports.ESCAPEMENT, QbConfig.Directions.ESCAPEMENT, warn);
         Dev.Color s1 = src.color(Ports.S1_COLOR);
         if (s1 == null) {
             missing(warn, Ports.S1_COLOR, Ports.Kind.I2C);
@@ -160,14 +161,12 @@ public final class HardwareParts implements Parts {
         if (s2 == null) {
             missing(warn, Ports.S2_BEAM, Ports.Kind.DIGITAL);
         }
-        indexer = new IndexerIOHardware(indexerMotor, gate, s1, s2, ehDev, loop, tx, faults);
+        indexer = new IndexerIOHardware(indexerMotor, gate, escapement, s1, s2, ehDev, loop, tx, faults);
 
-        // Intake (EH motor 2, CH servo 4, CH analog 1 and 0).
+        // Intake (EH motor 2, CH analog 0).
         CachedMotor intakeMotor = motor(Ports.INTAKE, QbConfig.Directions.INTAKE, false, warn);
-        CachedServo visor = servo(Ports.VISOR, QbConfig.Directions.VISOR, warn);
-        Dev.Analog visorFb = analog(Ports.VISOR_FEEDBACK, warn);
         Dev.Analog s3 = analog(Ports.S3_LASER, warn);
-        intake = new IntakeIOHardware(intakeMotor, visor, visorFb, s3, ehDev, loop);
+        intake = new IntakeIOHardware(intakeMotor, s3, ehDev, loop);
 
         // FLOWER shovel v2 (FLOWER only, never a floor scoop): channel 0 on the reserved v1 ports; channel 1's ports
         // are [WAIT SHOVEL-SPEC-v2], so it is built missing and never sent (ShovelIO.CHANNELS = 1).

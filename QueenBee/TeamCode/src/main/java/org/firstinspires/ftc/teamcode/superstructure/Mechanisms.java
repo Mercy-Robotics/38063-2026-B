@@ -37,6 +37,8 @@ public final class Mechanisms {
     public double intakePower;
     public double indexerPower;
     public double gatePower;
+    /** The escapement pad angle ({@link Escapement#commandRad}, rad from the open stop); NaN sends nothing. */
+    public double escapementRad = Double.NaN;
     public boolean turretZeroValid;
     public double turretOffsetCounts;
     public boolean liftZeroValid;
@@ -86,6 +88,7 @@ public final class Mechanisms {
             out.intake.rollerPower = 0.0;
             out.indexer.rollerPower = 0.0;
             out.indexer.gatePower = clamp1(gatePower);
+            indexer.applyEscapement(escapementRad, out.indexer);
             out.indexer.s1Enabled = true;
             shooter.apply(in.shooter, v, dt, out.shooter);
             out.shooter.wheelPower = 0.0;
@@ -94,6 +97,7 @@ public final class Mechanisms {
             out.lift.power = lift.update(in.lift.rawCounts, liftZeroCounts, in.lift.rawCountsPerS, liftZeroValid, v,
                     dt);
             indexer.apply(in.indexer, indexerPower, gatePower, v, dt, out.indexer);
+            indexer.applyEscapement(escapementRad, out.indexer);
             intake.apply(in.intake, intakePower, v, dt, out.intake);
         }
         shovel.apply(out.shovel);

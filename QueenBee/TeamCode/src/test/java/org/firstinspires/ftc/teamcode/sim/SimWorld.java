@@ -16,7 +16,7 @@ import java.util.SplittableRandom;
  * boundary is exact.
  *
  * <p>Plants (simple forms, G19): drive (full or simple check), Pinpoint at tick level, hub IMU, turret, flywheel, hood,
- * lift, indexer roller, gate crank, intake roller and visor, the FLOWER shovel, wall rays against the perimeter,
+ * lift, indexer roller, gate crank, escapement servo, intake roller, the FLOWER shovel, wall rays against the perimeter,
  * battery, Expansion Hub link. The Limelight (connected, no tags), webcam (empty), and LED (records) need no plant.
  *
  * <p>M3 (M3-PLAN.md 6; LOCALIZATION.md 18.2): the {@link HivePlant} (tilt states and TIPs), {@link FieldBlockers}
@@ -227,7 +227,8 @@ public final class SimWorld {
     final RollerPlant indexer;
     final RollerPlant gate;
     final RollerPlant intake;
-    final ServoPlant visor;
+    /** The escapement pads' Axon (no feedback wire; the plant keeps the old visor plant's noise stream). */
+    final ServoPlant escapement;
     final ShovelPlant shovel;
     final WallRays walls;
     final BatteryPlant battery;
@@ -308,7 +309,7 @@ public final class SimWorld {
         indexer = new RollerPlant(QbConfig.Indexer.MOTOR_FREE_RAD_PER_S, 103.8, 0.05, 9.2);
         gate = new RollerPlant(StrictMath.toRadians(300.0), 0.0, 0.03, 0.0);
         intake = new RollerPlant(QbConfig.Intake.MOTOR_FREE_RAD_PER_S, 145.1, 0.05, 9.2);
-        visor = new ServoPlant(new SimNoise(root.split()), 0.0, StrictMath.toRadians(120.0),
+        escapement = new ServoPlant(new SimNoise(root.split()), 0.0, StrictMath.toRadians(355.0),
                 StrictMath.toRadians(300.0), 0.04, 0.0, spread ? 0.005 : 0.0);
         shovel = new ShovelPlant(new SimNoise(root.split()), options.shovelChannels);
         walls = new WallRays(new SimNoise(root.split()), spread);
@@ -334,7 +335,7 @@ public final class SimWorld {
         imu.scaleError = options.imuScaleError;
         commands = new SimCommand[]{drive.power[0], drive.power[1], drive.power[2], drive.power[3], drive.brake,
                 turret.power, flywheel.power, hood.position, lift.power, indexer.power, gate.power, intake.power,
-                visor.position, shovel.position};
+                escapement.position, shovel.position};
         chassis.place(options.startXM, options.startYM, options.startHeadingRad);
         imu.powerUp(options.startHeadingRad);
         walls.step(chassis, 0.0);
@@ -611,7 +612,7 @@ public final class SimWorld {
         indexer.step(v, h);
         gate.step(v, h);
         intake.step(v, h);
-        visor.step(h);
+        escapement.step(h);
         shovel.step(h);
         walls.step(chassis, h);
         battery.step(nowS() + h, drive.currentA + flywheel.currentA + lift.currentA + indexer.currentA

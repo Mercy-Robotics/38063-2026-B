@@ -102,7 +102,7 @@ CLASS_DOCS = {
     "Webcam": "Front UVC webcam. Robot frame. Read by the webcam pipeline.",
     "Lift": "Lift: 150 mm between hard stops. Read by Lift, ClearanceClamp, TuningCeilingsTest.",
     "Indexer": "Indexer: lane, column, gate crank, S2 beam. Robot frame. Read by IndexMachine, the sim.",
-    "Intake": "Intake roller, S3, visor heights. Robot frame. Read by Intake, the sim.",
+    "Intake": "Intake roller, S3. Robot frame. Read by Intake, the sim.",
     "Shovel": "FLOWER shovel v2: full robot width, front-corner pivots, FLOWER ONLY, never a floor scoop (the user, "
               "2026-12-13). Every value is a v1 placeholder [WAIT SHOVEL-SPEC-v2]. Read through ShovelIO by Shovel "
               "and ShovelMachine.",
@@ -742,29 +742,24 @@ def clearance_bits(cl):
     lifts = _grid(*g["lift_mm"])
     turrets = _grid(*g["turret_deg"])
     hoods = _grid(*g["hood_deg"])
-    shovels, visors = g["shovel"], g["visor"]
+    shovels = g["shovel"]
     bits = []
     for lift in lifts:
         for _t in turrets:
             for _h in hoods:
                 for s in shovels:
-                    for vz in visors:
-                        ok = True
-                        for rule in cl["rules"]:
-                            cond = rule["if"]
-                            if "shovel" in cond and s not in cond["shovel"]:
-                                continue
-                            if "visor" in cond and vz not in cond["visor"]:
-                                continue
-                            then = rule["then"]
-                            if "lift_max_mm" in then and lift > then["lift_max_mm"]:
-                                ok = False
-                            if "shovel" in then and s not in then["shovel"]:
-                                ok = False
-                            if "visor" in then and vz not in then["visor"]:
-                                ok = False
-                        bits.append(1 if ok else 0)
-    return lifts, turrets, hoods, shovels, visors, bits
+                    ok = True
+                    for rule in cl["rules"]:
+                        cond = rule["if"]
+                        if "shovel" in cond and s not in cond["shovel"]:
+                            continue
+                        then = rule["then"]
+                        if "lift_max_mm" in then and lift > then["lift_max_mm"]:
+                            ok = False
+                        if "shovel" in then and s not in then["shovel"]:
+                            ok = False
+                    bits.append(1 if ok else 0)
+    return lifts, turrets, hoods, shovels, bits
 
 
 def _grid(lo, hi, step):
@@ -773,7 +768,7 @@ def _grid(lo, hi, step):
 
 
 def write_clearance(cl, chash, inputs_line):
-    lifts, turrets, hoods, shovels, visors, bits = clearance_bits(cl)
+    lifts, turrets, hoods, shovels, bits = clearance_bits(cl)
     nwords = (len(bits) + 63) // 64
     words = []
     for w in range(nwords):
@@ -790,7 +785,7 @@ def write_clearance(cl, chash, inputs_line):
     g = cl["grid"]
     snap = cl["snap"]
     out = [header("java", inputs_line, chash), "package %s;\n\n" % PKG]
-    out.append("/**\n * Allowed mechanism cells (CONFIG-GEN.md 9.6): lift x turret x hood x shovel x visor, one bit each. "
+    out.append("/**\n * Allowed mechanism cells (CONFIG-GEN.md 9.6): lift x turret x hood x shovel, one bit each. "
                "Status %s:\n * built from the interim rules in data/carried.json clearance_interim until the CAD "
                "exports its clearance grid\n * (cad/out/code_export.json). Interim rules:\n" % cl["status"])
     for r in cl["rules"]:
@@ -818,7 +813,6 @@ def write_clearance(cl, chash, inputs_line):
     out.append("    public static final int CELLS = %d;\n\n" % len(bits))
     out.append("    /** Shovel poses (the v2 poses, [VERIFY SHOVEL-v2]); FLOWER only, so there is no floor pose. */\n")
     out.append("    public enum Shovel { %s }\n\n" % ", ".join(shovels))
-    out.append("    /** Visor positions. */\n    public enum Visor { %s }\n\n" % ", ".join(visors))
     part_lits = []
     for part in parts:
         chunks = [part[i:i + 96] for i in range(0, len(part), 96)]
@@ -847,20 +841,19 @@ def write_clearance(cl, chash, inputs_line):
     }
 
     private static final int SHOVEL_COUNT = Shovel.values().length;
-    private static final int VISOR_COUNT = Visor.values().length;
 
     /** The bit index of a grid cell. No allocation. */
-    public static int cellIndex(int lift, int turret, int hood, int shovel, int visor) {
-        return (((lift * TURRET_STEPS + turret) * HOOD_STEPS + hood) * SHOVEL_COUNT + shovel) * VISOR_COUNT + visor;
+    public static int cellIndex(int lift, int turret, int hood, int shovel) {
+        return ((lift * TURRET_STEPS + turret) * HOOD_STEPS + hood) * SHOVEL_COUNT + shovel;
     }
 
     /** True when the grid cell is allowed; false for any index off the grid. */
-    public static boolean cellAllowed(int lift, int turret, int hood, int shovel, int visor) {
+    public static boolean cellAllowed(int lift, int turret, int hood, int shovel) {
         if (lift < 0 || lift >= LIFT_STEPS || turret < 0 || turret >= TURRET_STEPS || hood < 0 || hood >= HOOD_STEPS
-                || shovel < 0 || shovel >= SHOVEL_COUNT || visor < 0 || visor >= VISOR_COUNT) {
+                || shovel < 0 || shovel >= SHOVEL_COUNT) {
             return false;
         }
-        int i = cellIndex(lift, turret, hood, shovel, visor);
+        int i = cellIndex(lift, turret, hood, shovel);
         return ((BITS[i >>> 6] >>> (i & 63)) & 1L) != 0L;
     }
 
@@ -869,8 +862,8 @@ def write_clearance(cl, chash, inputs_line):
      * allowed. Values off the grid are refused, and so are NaN, infinite, and null inputs (fails closed: a NaN
      * would otherwise round to grid index 0, the lift's lower stop). No allocation.
      */
-    public static boolean allowed(double liftM, double turretRad, double hoodRad, Shovel shovel, Visor visor) {
-        if (shovel == null || visor == null || !finite(liftM) || !finite(turretRad) || !finite(hoodRad)) {
+    public static boolean allowed(double liftM, double turretRad, double hoodRad, Shovel shovel) {
+        if (shovel == null || !finite(liftM) || !finite(turretRad) || !finite(hoodRad)) {
             return false;
         }
         double li = (liftM - LIFT_MIN_M) / LIFT_STEP_M;
@@ -885,7 +878,7 @@ def write_clearance(cl, chash, inputs_line):
         for (int l = l0; l <= l1; l++) {
             for (int t = t0; t <= t1; t++) {
                 for (int h = h0; h <= h1; h++) {
-                    if (!cellAllowed(l, t, h, shovel.ordinal(), visor.ordinal())) {
+                    if (!cellAllowed(l, t, h, shovel.ordinal())) {
                         return false;
                     }
                 }

@@ -302,9 +302,6 @@ RECORDS = [
     C("intake.s3Center", "mm", "Intake.S3_CENTER", shape=XYZ, frame="robot"),
     C("intake.s3LensX", "mm", "Intake.S3_LENS_X"),
     C("intake.vectorWheelZ", "mm", "Intake.VECTOR_WHEEL_Z", shape=("LOW", "HIGH")),
-    C("intake.visorOpenZ", "mm", "Intake.VISOR_OPEN_Z", shape=("LOW", "HIGH")),
-    C("intake.visorFlowerBottomZ", "mm", "Intake.VISOR_FLOWER_BOTTOM_Z"),
-    C("intake.visorClosedZ", "mm", "Intake.VISOR_CLOSED_Z", shape=("LOW", "HIGH")),
 
     # ------------------------------------------------------------------------------------------------ shovel v2
     # FLOWER ONLY, never a floor scoop (the user, 2026-12-13). Every value below is a v1 placeholder
@@ -363,7 +360,7 @@ DIRECTION_DEFAULTS = {
     "directions.flywheel": "FORWARD", "directions.lift": "FORWARD", "directions.intake": "FORWARD",
     "directions.indexer": "FORWARD",
     "directions.turretA": "FORWARD", "directions.turretB": "FORWARD", "directions.hood": "FORWARD",
-    "directions.gate": "FORWARD", "directions.visor": "FORWARD", "directions.shovel": "FORWARD",
+    "directions.gate": "FORWARD", "directions.escapement": "FORWARD", "directions.shovel": "FORWARD",
     "directions.turretEncoder": "FORWARD", "directions.liftEncoder": "FORWARD",
     "directions.podX": "FORWARD", "directions.podY": "FORWARD",
 }

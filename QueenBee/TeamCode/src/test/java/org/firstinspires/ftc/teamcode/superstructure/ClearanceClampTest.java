@@ -48,7 +48,7 @@ public class ClearanceClampTest {
             double got = c.clampLift(0.1, LOW, 0.0, HOOD, p, p);
             if (p.isOut()) {
                 assertTrue(p + " holds the lift inside CI-1", got <= 0.005 + ClearanceMap.LIFT_SNAP_M + 1e-9);
-                assertTrue(p.name(), ClearanceMap.allowed(got, 0.0, HOOD, p.clearance(), ClearanceClamp.VISOR));
+                assertTrue(p.name(), ClearanceMap.allowed(got, 0.0, HOOD, p.clearance()));
             } else {
                 assertTrue(p.name(), got > 0.01);
             }
@@ -59,7 +59,7 @@ public class ClearanceClampTest {
     public void aShovelOnItsWayOutHoldsTheLiftDown() {
         double got = c.clampLift(0.1, LOW, 0.0, HOOD, ShovelPose.STOW, ShovelPose.DRAIN);
         assertTrue(got <= 0.005 + ClearanceMap.LIFT_SNAP_M + 1e-9);
-        assertTrue(ClearanceMap.allowed(got, 0.0, HOOD, ClearanceMap.Shovel.DRAIN, ClearanceClamp.VISOR));
+        assertTrue(ClearanceMap.allowed(got, 0.0, HOOD, ClearanceMap.Shovel.DRAIN));
     }
 
     @Test

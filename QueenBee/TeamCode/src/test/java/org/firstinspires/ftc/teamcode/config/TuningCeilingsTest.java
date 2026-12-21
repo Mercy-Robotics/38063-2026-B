@@ -144,8 +144,10 @@ public class TuningCeilingsTest {
 
     @Test
     public void servoPositionRangesStayInsideTheirSoftLimits() throws ReflectiveOperationException {
-        for (String name : new String[] {"CLOSED_POS", "FLOWER_POS", "OPEN_POS"}) {
-            assertInside(QbTuning.Visor.class, name, QbTuning.Visor.VISOR_MIN_POS, QbTuning.Visor.VISOR_MAX_POS);
+        for (String name : new String[] {"OPEN_DEG", "CLAMPED_DEG"}) {
+            assertInside(QbTuning.Escapement.class, name,
+                    QbTuning.Escapement.OPEN_STOP_DEG + QbTuning.Escapement.STOP_MARGIN_DEG,
+                    QbTuning.Escapement.CLAMPED_STOP_DEG - QbTuning.Escapement.STOP_MARGIN_DEG);
         }
         for (String name : new String[] {"GATE_CLOSED_POS", "GATE_OPEN_POS"}) {
             assertInside(QbTuning.Indexer.class, name, QbTuning.Indexer.GATE_MIN_POS, QbTuning.Indexer.GATE_MAX_POS);

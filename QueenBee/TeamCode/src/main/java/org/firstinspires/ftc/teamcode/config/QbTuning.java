@@ -157,7 +157,7 @@ public final class QbTuning {
         /** Reject ends on this timeout (never on "S1 clears"). */
         @KineticTunable(label = "Reject time", units = "s", min = 0.1, max = 2, step = 0.05, description = "How long a reject runs. Higher = a longer reject.")
         public static double REJECT_SEC = 0.5; // TUNE
-        /** FULL: intake-only reverse pulse with the visor open (skipped for NNNN and NNNP). */
+        /** FULL: intake-only reverse pulse (skipped for NNNN and NNNP). */
         @KineticTunable(label = "Full pulse time", units = "s", min = 0, max = 1, step = 0.05, description = "Reverse pulse length when the robot is full. Higher = a longer pulse.")
         public static double FULL_PULSE_SEC = 0.2; // TUNE
         @KineticTunable(label = "Full pulse power", units = "power", min = -1, max = 0, step = 0.05, description = "Reverse pulse power when the robot is full. Lower (more negative) = a stronger pulse.")
@@ -182,34 +182,48 @@ public final class QbTuning {
         public static double S3_BALL_HIGH_V = 1.2; // MEASURE
     }
 
-    /** Visor: one rigid frame on an Axon MINI MK2 with feedback (ports: the generated config/generated/Ports). */
-    public static final class Visor {
-        private Visor() {
+    /**
+     * Escapement: the indexer's pads on their own Axon MINI MK2 (2004-0025-0001), through SPM out 4 on CH servo 4 (the
+     * approved CAD of 2026-12-20, option B; ports: the generated config/generated/Ports). Hard stops seen from in front of
+     * the robot (looking -x): open (the rest) at 0 deg, clamped at 12.81 deg clockwise (counterclockwise on the spline
+     * face). Every command stays 0.5 deg inside a stop (rule 20; {@code core.SoftLimits}). Servo degrees to position, the
+     * shovel's Axon convention: {@code pos = OPEN_STOP_SERVO_POS + SERVO_SIGN x deg / SERVO_DEG_PER_UNIT}. Program the
+     * Axon's power limit under 3 A, as for the other Axons. {@code superstructure.Escapement} clamps before the gate
+     * opens and releases after the gate shuts.
+     */
+    public static final class Escapement {
+        private Escapement() {
         }
 
-        /**
-         * Servo positions for the three heights [VERIFY with the linkage]. Bottom edge z 3 / 80 / 118 mm. Every write is clamped to
-         * {@link #VISOR_MIN_POS} to {@link #VISOR_MAX_POS} ({@code core.SoftLimits}). The visor is reworked with shovel v2
-         * [WAIT SHOVEL-SPEC-v2].
-         */
-        @TunedAgainst(stamp = "VISOR_POSITIONS", value = "2561e008")
-        @KineticTunable(label = "Closed position", units = "servo", min = 0.12, max = 0.88, step = 0.01, description = "Visor servo position, closed. Higher = a higher servo position.", whileRunning = false)
-        public static double CLOSED_POS = 0.15; // VERIFY
-        @TunedAgainst(stamp = "VISOR_POSITIONS", value = "2561e008")
-        @KineticTunable(label = "FLOWER position", units = "servo", min = 0.12, max = 0.88, step = 0.01, description = "Visor servo position at the FLOWER height. Higher = a higher servo position.", whileRunning = false)
-        public static double FLOWER_POS = 0.50; // VERIFY
-        @TunedAgainst(stamp = "VISOR_POSITIONS", value = "2561e008")
-        @KineticTunable(label = "Open position", units = "servo", min = 0.12, max = 0.88, step = 0.01, description = "Visor servo position, open. Higher = a higher servo position.", whileRunning = false)
-        public static double OPEN_POS = 0.85; // VERIFY
-        /** Soft limits (rule 20): servo positions just inside the linkage's printed stops [VERIFY on the linkage]. Not tunable. */
-        public static final double VISOR_MIN_POS = 0.12; // VERIFY
-        public static final double VISOR_MAX_POS = 0.88; // VERIFY
-        /** Judged moved after this long even without feedback (fallback only). */
-        @KineticTunable(label = "Move time", units = "s", min = 0.05, max = 1, step = 0.05, description = "Visor counts as moved after this long without feedback. Higher = waits longer.")
-        public static double MOVE_SEC = 0.15; // TUNE
+        /** The CAD hard stops (deg from the open stop, clockwise seen from in front). */
+        public static final double OPEN_STOP_DEG = 0.0; // FINAL
+        public static final double CLAMPED_STOP_DEG = 12.81; // FINAL
+        /** Soft limits (rule 20): every command stays this far inside each stop, so the Axon never stalls on one. */
+        public static final double STOP_MARGIN_DEG = 0.5; // FINAL
+        /** Pads open (the rest): 0.5 deg inside the open stop. */
+        @KineticTunable(label = "Open angle", units = "deg", min = 0.5, max = 6, step = 0.1, description = "Pad angle when open, from the open stop. Higher = the pads open less.", whileRunning = false)
+        public static double OPEN_DEG = 0.5; // VERIFY
+        /** Pads clamped: 0.5 deg inside the 12.81 deg clamped stop. */
+        @KineticTunable(label = "Clamped angle", units = "deg", min = 6, max = 12.3, step = 0.1, description = "Pad angle when clamped, from the open stop. Higher = a firmer clamp.", whileRunning = false)
+        public static double CLAMPED_DEG = 12.3; // VERIFY
+        /** Servo degrees per position unit (the Axon's programmed range) [VERIFY the Axon range covers the servo travel]. */
+        @KineticTunable(label = "Servo deg per unit", units = "deg", min = 90, max = 360, step = 1, description = "Servo degrees per 0-to-1 position. Higher = less position per degree.", whileRunning = false)
+        public static double SERVO_DEG_PER_UNIT = 355.0; // VERIFY
+        /** Servo position with the pads on the open stop [MEASURE on the robot]. */
+        @KineticTunable(label = "Open stop servo position", min = 0, max = 1, step = 0.001, description = "Servo position with the pads on the open stop. Higher = shifts both angles toward higher positions.", whileRunning = false)
+        public static double OPEN_STOP_SERVO_POS = 0.5; // MEASURE
+        /** Servo position direction from open toward clamped (+1 or -1) [VERIFY on the robot]. */
+        @KineticTunable(label = "Servo sign", min = -1, max = 1, step = 2, description = "Servo direction from open toward clamped, +1 or -1. Flip it when the bench shows the pads moving the wrong way.", whileRunning = false)
+        public static int SERVO_SIGN = 1; // VERIFY
+        /** The clamp command holds this long before the gate may open (the pads' travel) [TUNE]. */
+        @KineticTunable(label = "Clamp settle time", units = "s", min = 0.02, max = 0.5, step = 0.01, description = "Time from the clamp command to the gate opening. Higher = a surer clamp, a slower feed.")
+        public static double CLAMP_SETTLE_S = 0.06; // TUNE
+        /** The pads release this long after the gate shuts [TUNE]. */
+        @KineticTunable(label = "Release delay", units = "s", min = 0, max = 0.5, step = 0.01, description = "Time from the gate shutting to the pads opening. Higher = a later release, a slower restage.")
+        public static double RELEASE_DELAY_S = 0.03; // TUNE
     }
 
-    /** Indexer: one 5203 3.7:1 (5203-2402-0003, 1,620 rpm; L1, L2, E, pinch C, kicker), gate 25-4 servo with the rocker escapement. */
+    /** Indexer: one 5203 3.7:1 (5203-2402-0003, 1,620 rpm; L1, L2, E, pinch C, kicker), gate 25-4 crank; the escapement pads on their own Axon ({@link Escapement}). */
     public static final class Indexer {
         private Indexer() {
         }

@@ -702,7 +702,7 @@ public final class KineticSetup {
 | Walls | `Walls/<Front, Left, Right, Rear>/RangeMm`, `/Accepted`, `/Reason`, `/ResidualMm`; rays (G10 adapter) | Slice; rays 5 Hz | Off |
 | Limelight | `Kinetic.vision("Limelight")` (section 14) | Each new frame, at most 20 Hz | Off |
 | Turret, Shooter, Lift, Intake, Indexer | Published by each `KineticMechanismControl` on `update` (`Setpoint`, `Goal`, `Measured`, `Output`, `AtTarget`, `Error`, `Velocity`, `AppliedVolts`) | Every loop | Off (math still runs) |
-| Hood, Shovel, Visor, Gate | `<Group>/Measured` (measured), `/Setpoint` (setpoint), `/AtTarget` (atTarget) in degrees; `Gate/PhaseDeg`, `Gate/State` | Every loop | Off |
+| Hood, Shovel, Gate | `<Group>/Measured` (measured), `/Setpoint` (setpoint), `/AtTarget` (atTarget) in degrees; `Gate/PhaseDeg`, `Gate/State` | Every loop | Off |
 | IO (raw inputs) | `Kinetic.inputs("IO/<Group>", inputs)` (section 7) | Rotating slice | Off (does nothing) |
 | Super | `Super/Goal`, `Super/Index`, `Super/Aim`, `Super/Fire`, `Super/Shovel`, `Super/Lift` (enum names), `Super/Refusal` (last interlock refusal text) | Every loop | Off |
 | Shot | `Shot/Permit` (first failing `FireReason` or `OK`), `Shot/Confidence`, `Shot/Reasons` (String[], on change), `Shot/Piece`, `Shot/RangeIn`, `Shot/ExitSpeedIps`, `Shot/HoodDeg`, `Shot/TurretLeadDeg`, `Shot/TimeOfFlightS`, `Shot/ApexIn`, `Shot/EntryAngleDeg`, `Shot/PredictedMissIn`, `Shot/SolveMs`, `Shot/ExitPoint` (double[3], in), `Shot/Arc3d` (double[180]: 60 points x, y, z in inches) | Permit every loop; numbers in slice; Arc3d 5 Hz and at each release | Off |
@@ -900,7 +900,7 @@ All numbers [VERIFY] until CAD approval; gains start at zero and are [TUNE].
 | Intake | `ROLLER`, `Intake` | `ticks` | `power(p)` mode | Velocity published for jam detection (encoder velocity, checked against the hub's over-current bit from the bulk data, decision J1, `ARCHITECTURE.md` 7.2; never a current read) | Intake motor |
 | Indexer | `ROLLER`, `Indexer` | `ticks` | `power(p)` mode | Same | Indexer motor |
 
-Servos with feedback (hood, shovel, visor) are not `KineticMechanismControl` types: Queen Bee publishes
+Servos with feedback (hood, shovel) are not `KineticMechanismControl` types: Queen Bee publishes
 `<Group>/Measured`, `/Setpoint`, `/AtTarget` with roles, and the Mechanisms page's servo type (`INTEGRATION.md` 5:
 "wizard servo type"; KB-24 checks its range finder) is used to find their positions in practice (values written into
 `QbTuning` by hand or by Write to code). The gate crank is a
@@ -941,7 +941,7 @@ turret's page tests run with tracking off.
 ### 11.3 Mechanism drawings
 
 Tag: INTEGRATE. Two `KineticMechanismView` drawings made once: `Kinetic.mechanismView("QB Side", 18, 18)` (lift
-carriage, hood ligament, shovel pose, visor) and `Kinetic.mechanismView("QB Top", 18, 18)` (turret angle and the
+carriage, hood ligament, shovel pose) and `Kinetic.mechanismView("QB Top", 18, 18)` (turret angle and the
 current aim line). Width and height are the canvas size in inches unless `KineticMechanismView.units(...)` says
 otherwise, with the origin at the bottom left (pinned `Kinetic.mechanismView` Javadoc, 7128e3c), so 18 by 18 is the
 robot's 18 in box. Updated in the slice schedule; static parts sent once.
@@ -953,7 +953,7 @@ robot's 18 in box. Updated in the slice schedule; static parts sent once.
 | Flywheel | Goals: kS, kV, kA from a measured run; spin-up, spin-down, and burst dip and recovery; a suggested at-speed band; model check on recordings | INTEGRATE | Beta KB-26 and KB-53 (old QB-BT-09). Queen Bee builds no flywheel auto-tune OpMode of its own (CHAMPIONSHIP-CODE 9.7 O2 suggested one): `ROADMAP.md` 4 item 6 says INTEGRATE Kinetic's flywheel tools, and O2's statistical settle test went to Kinetic inside request G32 |
 | Lift | Goals: calibrated travel, kS, kG, kV, kA fits (Kinetic's "measure automatically" runs three runs as one bounded sequence in the one-person design, SOLO-TESTING-SPEC 2.2), soft limits 3% inside the stops | INTEGRATE | Beta KB-50 and KB-24 (old QB-BT-10); hard stops only, no switches (the user's rule), so no limit-switch blocks |
 | Intake, indexer | Roller type | INTEGRATE | |
-| Hood, shovel, visor | Goal: stored positions from a servo range check | INTEGRATE | Beta KB-24 and KB-50 (old QB-BT-11) |
+| Hood, shovel, escapement | Goal: stored positions from a servo range check | INTEGRATE | Beta KB-24 and KB-50 (old QB-BT-11) |
 | Turret control | TURRET control, not `continuous()`, `softLimits(-190, 190)`, setpoints unwrapped by `TurretWrap` | INTEGRATE | Queen Bee splits the output to the two CR servos |
 | Turret page tuning | Not possible: the page expects the encoder on the mechanism's own motor and has no CR-servo position type | BUILD (request G7) | `opmodes/tuning/QbTurretTuning` (section 25); KB-50 covers the library turret |
 | Indexer as one unit (sensors, staged pieces, feed) | None | BUILD (request G8, low priority) | ROLLER plus servo positions |
@@ -1384,8 +1384,8 @@ and is the first thing checked at a re-pin. It switches to Kinetic's public host
 
 | Piece | Tag | How |
 |---|---|---|
-| Robot model import, components, POIs, 3D Field page | WAIT 1.9.0 (item/r3d) for the app pages; `KineticRobot.poi` INTEGRATE (in the 7128e3c pin) | Queen Bee's own CAD (team-owned, never field CAD) exported as STEP with parts named `Turret`, `Hood`, `Lift`, `Shovel`, `Visor`, `Intake`; saved by the app as GLB plus `robot3d.json` (format `kinetic.robot3d/1`) in `assets/kinetic/robot/`. **The GLB is committed, and so published in the public repo, only once the CAD is approved and the design is frozen** (decision R1, 2026-12-12; the `decisions.json` gate of `CONFIG-GEN.md` 6.3); until then it stays on the laptop, git-ignored, and the app imports it locally |
-| Components bound to topics | WAIT 1.9.0 | `Turret` rotates about +Z bound to `Turret/Measured` (deg); `Lift` slides +Z bound to `Lift/Measured` (in); `Hood` to `Hood/Measured`; `Shovel` to `Shovel/Measured`; `Visor` to `Visor/Measured` |
+| Robot model import, components, POIs, 3D Field page | WAIT 1.9.0 (item/r3d) for the app pages; `KineticRobot.poi` INTEGRATE (in the 7128e3c pin) | Queen Bee's own CAD (team-owned, never field CAD) exported as STEP with parts named `Turret`, `Hood`, `Lift`, `Shovel`, `Intake`; saved by the app as GLB plus `robot3d.json` (format `kinetic.robot3d/1`) in `assets/kinetic/robot/`. **The GLB is committed, and so published in the public repo, only once the CAD is approved and the design is frozen** (decision R1, 2026-12-12; the `decisions.json` gate of `CONFIG-GEN.md` 6.3); until then it stays on the laptop, git-ignored, and the app imports it locally |
+| Components bound to topics | WAIT 1.9.0 | `Turret` rotates about +Z bound to `Turret/Measured` (deg); `Lift` slides +Z bound to `Lift/Measured` (in); `Hood` to `Hood/Measured`; `Shovel` to `Shovel/Measured` (the visor retired with shovel v2) |
 | POIs | WAIT 1.9.0 | `ShooterExit` (shooterExit, at turret 0 and lift 0), `Limelight` (camera, with field of view), `WallFront`, `WallLeft`, `WallRight`, `WallRear` (sensor), `IntakeMouth` (intake), `COM` (centerOfMass) |
 | POI check | BUILD test | `RobotPointsTest` compares every POI with `QbConfig` within 0.1 in and 1 deg [est]. `KineticRobot.poi` reads files only after Kinetic has started, so the desktop test parses `robot3d.json` with a small JSON reader until request G27 adds a pure parse |
 | POI that moves with the turret and lift | BUILD (request G2) | Queen Bee computes the live exit point (`ShotInputs`) and publishes `Shot/ExitPoint` |

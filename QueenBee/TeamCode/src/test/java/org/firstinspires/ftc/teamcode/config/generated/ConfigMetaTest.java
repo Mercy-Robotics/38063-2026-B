@@ -20,7 +20,7 @@ public class ConfigMetaTest {
     public void stampsAreEightHexDigits() {
         for (String s : new String[] {QbConfig.Meta.STAMP_GATE_PHASE, QbConfig.Meta.STAMP_HOOD_MAP,
                 QbConfig.Meta.STAMP_RELEASE_OFFSETS, QbConfig.Meta.STAMP_SHOVEL_POSITIONS,
-                QbConfig.Meta.STAMP_TURRET_ZERO, QbConfig.Meta.STAMP_VISOR_POSITIONS}) {
+                QbConfig.Meta.STAMP_TURRET_ZERO}) {
             assertTrue(s, s.matches("[0-9a-f]{8}"));
         }
     }

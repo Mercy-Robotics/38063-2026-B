@@ -1,9 +1,9 @@
 package org.firstinspires.ftc.teamcode.core;
 
+import org.firstinspires.ftc.teamcode.config.QbTuning.Escapement;
 import org.firstinspires.ftc.teamcode.config.QbTuning.Flower;
 import org.firstinspires.ftc.teamcode.config.QbTuning.Hood;
 import org.firstinspires.ftc.teamcode.config.QbTuning.Indexer;
-import org.firstinspires.ftc.teamcode.config.QbTuning.Visor;
 
 /**
  * Software soft limits for the servo mechanisms (rule 20). The limits are final constants, so a Kinetic tune of a position can
@@ -37,9 +37,19 @@ public final class SoftLimits {
         return hoodShotDeg(deg);
     }
 
-    /** A visor servo position, inside the linkage stops. */
-    public static double visorPos(double pos) {
-        return clamp(pos, Visor.VISOR_MIN_POS, Visor.VISOR_MAX_POS, Visor.CLOSED_POS);
+    /**
+     * An escapement pad angle (deg from the open stop), {@link Escapement#STOP_MARGIN_DEG} inside both stops; a NaN
+     * command becomes the open command (the rest), never a stop.
+     */
+    public static double escapementDeg(double deg) {
+        double lo = Escapement.OPEN_STOP_DEG + Escapement.STOP_MARGIN_DEG;
+        double hi = Escapement.CLAMPED_STOP_DEG - Escapement.STOP_MARGIN_DEG;
+        return clamp(deg, lo, hi, lo);
+    }
+
+    /** {@link #escapementDeg} in radians (the superstructure is SI). */
+    public static double escapementRad(double rad) {
+        return Math.toRadians(escapementDeg(Math.toDegrees(rad)));
     }
 
     /** A FLOWER swing angle b (deg): from the far stop less the largest preload, up to the stow stop. */

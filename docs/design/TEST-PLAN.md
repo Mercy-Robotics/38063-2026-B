@@ -486,7 +486,7 @@ call and can throw on demand (no mocking library).
 | `ShooterTest` | Hood map from feedback; flywheel speed from the solver, not a table; `atSpeedBand` behavior | Known answers |
 | `LiftTest` | Trapezoid profile; STATIC gravity feedforward; stops at soft limits | Known answers |
 | `IndexerTest` | S1 type, S2 edges, gate outputs | Scripted cases |
-| `IntakeTest`, `ShovelTest` | The visor and shovel interlocks: the v1 rules (the visor moves only with the shovel STOWED; the shovel only with the visor CLOSED) until SHOVEL-SPEC-v2 settles the visor [WAIT SHOVEL-SPEC-v2]; the shovel is never commanded as a floor intake | Both interlocks |
+| `IntakeTest`, `ShovelTest` | The shovel interlocks (the v1 visor rules went with the visor, retired with shovel v2); the intake commands no servo; the shovel is never commanded as a floor intake | The interlocks |
 | `WallSensorsTest` (from `WallRangingTest`) | Median of 3 to 5; sample times kept; `BLOCKED` flag | Known answers |
 | `VisionTest` (from `LimelightTrackerTest`) | Frames carry capture times; a duplicate frame is not used twice | Exact |
 | `LedsTest` | Priority order; pattern change at most 5 Hz (R202) | Exact |
@@ -942,7 +942,7 @@ Rules from the simulator research (`SIMULATORS.md` 11.1 and 11.3):
 | S1 color | **Integration period:** a reading types a ball only if the ball was inside the 30 mm window [est] for at least half of the sensor's integration period (`S1_INTEGRATION_MS`, about 24 ms [VERIFY the Color V3 setting]) ending at the read time; type correct with probability 0.98 [est] when seen; a second sample when the ball stops at P1 (typing recovery) | Read every loop while intaking; the indexer at `TYPE_SPEED` [TUNE] while a ball crosses | A fast POLLEN (2.89 m/s) is inside the window about 10 ms, so at full speed it is often missed; at `TYPE_SPEED` it is seen | S1 bench test (M9): UNKNOWN rate at full speed and at `TYPE_SPEED` |
 | S2 break-beam | Blocked while a ball center is within one radius of the beam height | In the bulk read | Edge time exact to the physics step | None needed |
 | S3 laser | Ray to the left-pocket ball or wall | Analog | As wall lasers | FL-08 |
-| Intake | A ball whose center enters the capture zone with the visor open and relative speed under 1.5 m/s [est] is captured with probability 0.9 [est] | Roller 2.89 m/s surface | Per-ball draw | Intake bench test (M9) |
+| Intake | A ball whose center enters the capture zone with the mouth open (shovel at STOW) and relative speed under 1.5 m/s [est] is captured with probability 0.9 [est] | Roller 2.89 m/s surface | Per-ball draw | Intake bench test (M9) |
 | Shovel | Pose with feedback; drain down the shovel to the roller [WAIT SHOVEL-SPEC-v2] (v1 placeholder: balls roll out one every 0.35 s [est] once drained) | v2 poses [WAIT SHOVEL-SPEC-v2] | Drain time +/-20% [est] | Shovel field test (M9) |
 | Wall rays | Cone cast: 9 rays across +/-12.5 deg horizontally times 3 rows vertically from the lens; nearest hit among the perimeter wall panel (inner face at +/-S/2 from the field center, up to `field.wallTop`), the bottom rail face (`field.railInset` nearer), HIVE feet and legs, FLOWER base plates and pipes, robots (boxes), and balls (spheres); `FieldConfig` values, [MEASURE] defaults until FL-04 | Lens positions from `QbConfig` (front and sides z 256 mm, rear z 153.5 mm) | Bias per sensor N(0, 5 mm); noise sigma = 3 mm + 1% of range; dropout 0.5% of samples; new value every 20 ms (goBILDA) and 33 ms (REV 2m) [est, VERIFY] | FL-08 |
 | Limelight | **Outputs what a 3A outputs** (`SIMULATORS.md` 11.5 item 2): per-tag corners, `tx`, `ty`, the capture and targeting latencies (`cl`, `tl`), and a frame key, on a modeled poll thread, so Queen Bee's own `TagSolver` does the work (the sim never reuses Queen Bee's solver). Corners are projected through a pinhole camera at the capture-time camera pose (robot + turret angle + lift height from history + lens offset 95.0 mm, config), 36 deg pitch, portrait; a tag is dropped when occluded (ray cast against the HIVE, robots, and balls), edge-on beyond 65 deg [est], too small beyond 3.5 m [est], or partly out of frame; tag poses per tilt state from `TagMap`, moving during a tip | 640 x 480, field of view about 54.5 x 42 deg (portrait swaps them) [VERIFY from Limelight's docs]; frame rate 50 fps [est] | Corner noise sigma 0.5 px [est], scaled so the solved position noise is about 5 mm + 0.6% x (range in m)^2 [est]; motion blur smears corners and rolling shutter skews them when the camera turns; capture-to-result latency N(25 ms, 5 ms) [est]; frame drop 2% [est]; detection lost when the camera turns faster than 180 deg/s [est] | FL-09, FL-10; calibrated once from a still robot log (6.13) |
@@ -1308,8 +1308,8 @@ once its game-piece type lands (`ROADMAP.md` 4 item 16, W23 r3-types, 1.9.0).
 ### 7.3 Robot 3D model and POIs
 
 - Queen Bee's own robot CAD (team-owned; never the field CAD) is exported as the robot model for Kinetic's 3D pages when
-  item/r3d lands, with components bound to `Turret/Measured`, `Lift/Measured`, `Hood/Measured`, `Shovel/Measured`,
-  and `Visor/Measured` (degrees and inches, the `<name>/Measured` topics of each `KineticMechanismControl`; ARCH 14,
+  item/r3d lands, with components bound to `Turret/Measured`, `Lift/Measured`, `Hood/Measured`, and `Shovel/Measured`
+  (degrees and inches, the `<name>/Measured` topics of each `KineticMechanismControl`; ARCH 14,
   `KINETIC-PLAN.md` 21), and POIs: `shooterExit`, `limelight`, `wallFront`, `wallLeft`, `wallRight`, `wallRear`, `intakeMouth`,
   `pinpoint`.
 - **The model file (GLB) is committed, and so published in the public repo, only once the CAD is approved and the

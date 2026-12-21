@@ -349,7 +349,7 @@ REPLACE = a different class does the job; REBUILD = REPLACE (rebuilt on the IO p
 | `logic/game` | KEEP | `BallType` AS IS; `MatchClock` ADAPT | Yes |
 | `logic/geometry` | KEEP | ADAPT (merged with the StarterBot copies, mutable, SI) | Yes (KEEP = logic kept); section 20 could say "merged, mutable, SI" |
 | `logic/indexer` | ADAPT | all ADAPT | Yes |
-| `logic/intake`, `logic/lift` | KEEP and ADAPT | `VisorHeight` AS IS; the rest ADAPT | Yes |
+| `logic/intake`, `logic/lift` | KEEP and ADAPT | `VisorHeight` dropped (the visor retired with shovel v2); the rest ADAPT | Yes |
 | `logic/sensing` | KEEP | all AS IS | Yes; `ColorClassifier`'s home is `subsystems/ColorClassifier`, not `subsystems/Indexer` |
 | `logic/shooter` | REPLACE, keep pieces | `AimSolver`, `FlywheelController`, `ShotSelector`, `ShotTable` REPLACE; `DipDetector`, `FireControl`, `FlywheelSpeed` ADAPT | Yes; `FireControl` goes to `shot/FireGate` (section 20: into `FireMachine`) and `FlywheelSpeed` is kept |
 | `logic/telemetry` | ADAPT | `ControlSheet`, `SnapshotPublisher`, `Topics` ADAPT; `RobotSnapshot`, `TelemetrySink` REPLACE | **No**: ADAPT and REPLACE (C12) |
@@ -398,7 +398,7 @@ REPLACE = a different class does the job; REBUILD = REPLACE (rebuilt on the IO p
 | `logic/indexer/PassMeter` | ADAPT | **`superstructure/PassMeter`** | Two touching balls make one long S1 pass: count 2 [TUNE pass length on the bench]. |
 | `logic/indexer/PurgeCheck` | ADAPT | `IndexMachine` count re-anchor | Used when TeleOp starts with an unknown count (section 6.3). |
 | `logic/intake/IntakeLogic` | ADAPT | `IndexMachine` (intake part), `subsystems/Intake` | |
-| `logic/intake/VisorHeight` | AS IS | `subsystems/Intake` enum | Positions [VERIFY] until the visor and shovel v2 rework is in CAD [WAIT SHOVEL-SPEC-v2]. |
+| `logic/intake/VisorHeight` | DROP | none | The visor retired with shovel v2 (the GATE pose is the ball gate); its CH servo 4 and SPM 4 drive the indexer's escapement pads (`superstructure/Escapement`). |
 | `logic/lift/LiftLogic` | ADAPT | `superstructure/LiftMachine` | No move in INIT; re-zero after START only. |
 | `logic/sensing/ColorClassifier` | AS IS | **`subsystems/ColorClassifier`** | Thresholds [TUNE] on the bench. |
 | `logic/sensing/HysteresisEdge`, `Median` | AS IS | `math/HysteresisEdge`, `math/Median` | |
@@ -511,8 +511,8 @@ driver fires), **MANUAL** (backup, presets, the StarterBot Manual TeleOp layout)
 | Right stick press | 1 | hold 1 s | Unused | **Switch to MANUAL** (one long rumble) | Switch to MANUAL | **Back to the INIT mode** (hold 1 s) |
 | Y | 1 | hold | Feeder backward (jam); cancels auto-score | **Indexer backward** (jam); beats shooting; holds fire | Same | Same |
 | B | either | hold | Flywheel backward (jam); cancels auto-score | **Flywheel backward** (jam, both rollers through the belt); brakes on release; holds fire | Same | Same |
-| A | 1 | hold | Intake roller backward | **Roller backward** (ball out of the mouth; the visor opens for it) | Same | Same |
-| X | 1 | hold | Corner servos backward | **Gentle reverse:** roller and vectoring wheels backward at 0.3 with the visor open (pushes a pocket ball out; the vectoring wheels share the intake motor) | Same | Same |
+| A | 1 | hold | Intake roller backward | **Roller backward** (ball out of the mouth) | Same | Same |
+| X | 1 | hold | Corner servos backward | **Gentle reverse:** roller and vectoring wheels backward at 0.3 (pushes a pocket ball out; the vectoring wheels share the intake motor) | Same | Same |
 | Menu | 1 | press | Field / robot-centric (1 buzz / 2 blips) | Same | Same | Same |
 | View | 1 | hold 0.5 s | Set field heading (front away from you) | Same; only when no assist runs | Same | Same |
 | View | 2 | hold 1 s | Unused (gamepad 1 only) | **Cancel the forced park** for this match, after 1:00 only (6.2.7; decision U2a [VERIFY with the user]) | Same | Same |
@@ -987,8 +987,8 @@ tests.
 Refusals (plain words, ported list plus Queen Bee): NO_POSE, TOO_FAR (over 36 in), NOT_EMPTY (G407), LIFT_UP,
 WRONG_HALF (AUTO, G402), NECTAR_SEEN (webcam, G418), DOCK_TIMEOUT. Tests: **`DockControllerSimTest`** (realistic drive,
 200 seeds: seated within the dock window in 95% [est]; the window is [WAIT SHOVEL-SPEC-v2]), **`ShovelMachineTest`**
-(refuses with any ball held; refuses any target that is not a FLOWER; the visor interlocks of the v1 shovel, visor
-CLOSED before a deploy and STOWED before the visor moves, wait for SHOVEL-SPEC-v2).
+(refuses with any ball held; refuses any target that is not a FLOWER; the v1 shovel's visor interlocks went with the
+visor, retired with shovel v2).
 
 ### 8.3 Park (`Assists` PARK, `ParkSpotSearch`, `RoadPlanner` from `ParkAssist`, `PathPlanner`)
 
@@ -1161,7 +1161,7 @@ Every reason has one line of driver advice, shown on the Driver Station and prin
 | 8.2 | Flywheel | spin to 2,000 rpm main [est] | in the at-speed band within 2.0 s; coasts down | under 50 ticks/s: "motor or belt" |
 | 9.1 | Lift | on its bottom stop: zero; up 20 mm at 0.3 cap and back (shovel stowed) | 96 +/- 15 counts | |
 | 10.1 | Intake | roller 0.4 for 1.5 s | encoder moves; person sees balls-in direction | |
-| 10.2 | Visor | OPEN, FLOWER height, CLOSED | feedback within 3 deg each | |
+| 10.2 | Escapement | pads open (0.5 deg), clamped (12.3 deg), open again; then 20 clamp cycles holding a ball | person sees the pads clamp and open, the ball held while clamped (no feedback wire) | no motion: "SPM out 4, W-ESC-SRV at J-IDX-ESC" |
 | 11.1 | Indexer | 0.3 forward 1.0 s, reverse 0.5 s | over 50 ticks/s both ways | |
 | 11.2 | Gate re-phase | person turns the crank by hand to its marked closed position (A), then one slow turn | person sees the finger open and close once | |
 | 12.1 | S1 color | hold POLLEN, red NECTAR, blue NECTAR at the window | each classified right | |

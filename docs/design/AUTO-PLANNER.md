@@ -187,7 +187,7 @@ reads only its own copy.
 | Time | `matchPhase`, `tS` (AUTO or TeleOp elapsed), `autoEndS` 30.0, `teleEndS` 120.0, `loopIndex` | `MatchClock` (one clock read per loop) | The planner never reads a clock. |
 | Alliance and start | `alliance`, `startSpot`, `mode`, task off-switches | `AutoSelector` | |
 | Pose | `xM`, `yM`, `headingRad`, `vxMps`, `vyMps`, `omegaRadps`, `poseSigmaM`, `fixAgeS`, `poseTrusted` | `PoseViews` planner view (best estimate at decision points) | `poseTrusted` = covariance and fix rules of `ARCHITECTURE.md` 8. |
-| Mechanisms | `liftMm`, `liftZeroed`, `turretZeroValid`, `turretRad`, `flywheelReady`, `shovelState`, `visorState` | sub-machines | Lift height picks the acceleration-cap leg table. |
+| Mechanisms | `liftMm`, `liftZeroed`, `turretZeroValid`, `turretRad`, `flywheelReady`, `shovelState` | sub-machines | Lift height picks the acceleration-cap leg table. |
 | Balls held | `heldCount`, `heldType[4]` in physical order (POLLEN, NECTAR, UNKNOWN), `heldSource[4]` | `BallQueue` | S2 is the count authority. |
 | HIVE | `upSide` (AUDIENCE or REAR), `fillPmf[31]`, `midTip`, `tipStartS`, `ourTips`, `allianceTips`, `unmodeledShooters` | `HiveModel` | See 4.2. |
 | Sources | `gardenSlotP[4]`, `flowerState[2]` with `flowerP[2]`, `spill[2]` (count mean, own NECTAR mean, center, radius, readyS), `seen[4]` (x, y, type, shape, ageS) | `SourceModel`, `FlowerModel` | See 4.3. AUTO keeps only our half. |
@@ -409,7 +409,7 @@ every wall by `LEAVE_CLEAR_IN`, on our half) instead of ending against a wall; 1
 From GL the robot drives -x along the audience wall with its left side on the wall, intake on, the last 12 in at
 0.15 m/s, until the drive stalls in the corner (under 2 in/s for 0.2 s, StarterBot rule); the full-width mouth and
 the left corner pocket sweep the row of 4 [VERIFY on the bench: all 4 including the corner ball]. Dwell 0.5 s, then
-back out 6 in straight (never sideways across the row). The intake stops at 4 held (G407) and the visor closes; the
+back out 6 in straight (never sideways across the row). The intake stops at 4 held (G407); the
 task counts by S2. Duration about 2.9 s from GL [est].
 
 ### 6.4 FLOWER_PULL details (shovel v2, pending SHOVEL-SPEC-v2)

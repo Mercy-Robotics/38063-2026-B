@@ -4,8 +4,8 @@ import org.firstinspires.ftc.teamcode.config.QbTuning;
 import org.firstinspires.ftc.teamcode.core.PortedFrom;
 
 /**
- * Axon servo feedback (the hood, the visor, and the FLOWER shovel): the analog wire's volts as an angle, and the
- * two-point calibration map. The IOs log raw volts ({@code hoodFeedbackV}, {@code visorFeedbackV}, {@code feedbackV});
+ * Axon servo feedback (the hood and the FLOWER shovel): the analog wire's volts as an angle, and the
+ * two-point calibration map. The IOs log raw volts ({@code hoodFeedbackV}, {@code feedbackV});
  * logic converts with these. The write side of the skeleton's {@code AxonServo} is {@link CachedServo} now.
  */
 @PortedFrom("skeleton:hardware/AxonServo.java")

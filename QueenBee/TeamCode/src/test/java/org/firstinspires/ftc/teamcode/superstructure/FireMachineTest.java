@@ -12,7 +12,8 @@ import org.junit.Test;
  * FireMachine (M5-PLAN.md 1.1 SUPER row; ARCHITECTURE.md 6.4, 10.2): one gate turn per ball, counted by the S2 edge
  * and confirmed by the wheel dip, fed only on RobotState.fire's permit, never with the shovel out of STOW and GATE;
  * publishes the feed window and the fired event. Moves the IndexerLogicTest shot cases (dip confirm, late dip, edge
- * without dip).
+ * without dip). The escapement (its own servo since the approved CAD of 2026-12-20) clamps before the gate opens and
+ * releases only after the gate shuts.
  */
 public class FireMachineTest {
     private static final double DT = 0.01;
@@ -48,6 +49,16 @@ public class FireMachineTest {
         in.s2Falling = false;
     }
 
+    /** Asks for a shot until the gate turn starts (the escapement clamps first). */
+    private void feed() {
+        in.fireAsked = true;
+        int guard = 0;
+        while (f.state() != SuperState.Fire.FEED_ONE && guard++ < 100) {
+            step();
+        }
+        assertEquals(SuperState.Fire.FEED_ONE, f.state());
+    }
+
     private void dip() {
         in.wheelRadPerS = W * (1.0 - 2.0 * f.dipFracPollen);
         step();
@@ -57,9 +68,7 @@ public class FireMachineTest {
 
     @Test
     public void aNormalShotIsCountedByS2AndConfirmedByTheDip() {
-        in.fireAsked = true;
-        step();
-        assertEquals(SuperState.Fire.FEED_ONE, f.state());
+        feed();
         assertTrue(s.feedWindowOpen);
         assertEquals(SuperState.Gate.TURNING, s.gate);
         in.fireAsked = false;
@@ -86,8 +95,7 @@ public class FireMachineTest {
 
     @Test
     public void anEdgeWithoutADipStaysUnconfirmed() {
-        in.fireAsked = true;
-        step();
+        feed();
         in.fireAsked = false;
         in.s2Falling = true;
         step();
@@ -103,8 +111,7 @@ public class FireMachineTest {
 
     @Test
     public void aDipWithoutAnEdgeCountsAndFlagsS2() {
-        in.fireAsked = true;
-        step();
+        feed();
         in.fireAsked = false;
         dip();
         boolean dipOnly = false;
@@ -120,8 +127,7 @@ public class FireMachineTest {
 
     @Test
     public void theEdgeCountsOnceEvenIfS2Chatters() {
-        in.fireAsked = true;
-        step();
+        feed();
         in.fireAsked = false;
         for (int k = 0; k < 3; k++) {
             in.s2Falling = true;
@@ -181,8 +187,7 @@ public class FireMachineTest {
 
     @Test
     public void recoverWaitsForTheWheelBandUntilItsTimeout() {
-        in.fireAsked = true;
-        step();
+        feed();
         in.fireAsked = false;
         dip();
         in.s2Falling = true;
@@ -203,8 +208,7 @@ public class FireMachineTest {
 
     @Test
     public void theLastBallEndsInDone() {
-        in.fireAsked = true;
-        step();
+        feed();
         in.fireAsked = false;
         in.held = 0;
         in.s2Falling = true;
@@ -218,8 +222,7 @@ public class FireMachineTest {
 
     @Test
     public void aGateFaultAbortsTheShot() {
-        in.fireAsked = true;
-        step();
+        feed();
         in.fireAsked = false;
         int guard = 0;
         while (f.state() != SuperState.Fire.ABORT && guard++ < 3000) {
@@ -231,12 +234,12 @@ public class FireMachineTest {
         in.fireAsked = true;
         step();
         assertEquals(Refusal.GATE_FAULT, f.why(in));
+        assertFalse("a faulted gate is not shut: the pads stay clamped", f.escapement.open());
     }
 
     @Test
     public void abortHaltsTheGate() {
-        in.fireAsked = true;
-        step();
+        feed();
         f.abort(t);
         assertEquals(SuperState.Fire.ABORT, f.state());
         assertEquals(0.0, f.gate.power(), 0.0);
@@ -245,5 +248,107 @@ public class FireMachineTest {
             step();
         }
         assertEquals(SuperState.Fire.IDLE, f.state());
+    }
+
+    @Test
+    public void theEscapementClampsBeforeTheGateOpens() {
+        assertTrue("open at rest", f.escapement.open());
+        in.fireAsked = true;
+        step();
+        double clampAskedS = t;
+        assertEquals(Escapement.State.CLAMPING, f.escapement.state());
+        assertEquals("the gate waits for the clamp", GateCrank.State.IDLE, f.gate.state());
+        assertEquals(0.0, f.gate.power(), 0.0);
+        assertEquals(SuperState.Fire.IDLE, f.state());
+        assertFalse(s.feedWindowOpen);
+        int guard = 0;
+        while (f.state() != SuperState.Fire.FEED_ONE && guard++ < 100) {
+            assertEquals(GateCrank.State.IDLE, f.gate.state());
+            step();
+        }
+        assertEquals(SuperState.Fire.FEED_ONE, f.state());
+        assertEquals(GateCrank.State.TURNING, f.gate.state());
+        assertTrue(f.escapement.clamped());
+        assertTrue("the clamp held its settle time first", t - clampAskedS >= f.escapement.clampSettleS - 1e-9);
+        assertEquals(f.escapement.clampedRad, f.escapement.commandRad(), 1e-12);
+    }
+
+    @Test
+    public void theEscapementReleasesOnlyAfterTheGateShuts() {
+        feed();
+        in.fireAsked = false;
+        in.s2Falling = true;
+        double shutS = Double.NaN;
+        int guard = 0;
+        while (!f.escapement.open() && guard++ < 1000) {
+            step();
+            if (!f.gate.closed()) {
+                assertFalse("never open while the gate is open", f.escapement.open());
+                assertEquals(f.escapement.clampedRad, f.escapement.commandRad(), 1e-12);
+            } else if (Double.isNaN(shutS)) {
+                shutS = t;
+            }
+        }
+        assertTrue(f.escapement.open());
+        assertTrue(f.gate.closed());
+        assertTrue("released after the gate shut", t - shutS >= f.escapement.releaseDelayS - 1e-9);
+        assertEquals(f.escapement.openRad, f.escapement.commandRad(), 1e-12);
+    }
+
+    @Test
+    public void aDroppedAskBeforeTheClampReleasesWithoutATurn() {
+        in.fireAsked = true;
+        step();
+        in.fireAsked = false;
+        for (int k = 0; k < 20; k++) {
+            step();
+        }
+        assertTrue(f.escapement.open());
+        assertEquals(GateCrank.State.IDLE, f.gate.state());
+        assertEquals(0, f.gate.turns());
+    }
+
+    @Test
+    public void aHaltedTurnKeepsThePadsClamped() {
+        feed();
+        step();
+        f.abort(t);
+        assertFalse("halted part way: the gate is not shut", f.gate.closed());
+        in.fireAsked = false;
+        for (int k = 0; k < 100; k++) {
+            step();
+            assertFalse(f.escapement.open());
+        }
+    }
+
+    @Test
+    public void theClampSettlesWhileTheFireGateIsClosedSoThePermitFeedsAtOnce() {
+        in.permit = false;
+        in.fireAsked = true;
+        for (int k = 0; k < 20; k++) {
+            step();
+        }
+        assertTrue("clamped while waiting for the permit", f.escapement.clamped());
+        assertEquals(SuperState.Fire.IDLE, f.state());
+        in.permit = true;
+        step();
+        assertEquals("no clamp wait once the permit passes", SuperState.Fire.FEED_ONE, f.state());
+    }
+
+    @Test
+    public void holdFireNoBallAndTheShovelOutLeaveThePadsOpen() {
+        in.fireAsked = true;
+        in.holdFire = true;
+        step();
+        assertTrue(f.escapement.open());
+        in.holdFire = false;
+        in.ballStaged = false;
+        step();
+        assertTrue(f.escapement.open());
+        in.ballStaged = true;
+        in.shovelClear = false;
+        step();
+        assertTrue(f.escapement.open());
+        assertEquals(0, f.gate.turns());
     }
 }

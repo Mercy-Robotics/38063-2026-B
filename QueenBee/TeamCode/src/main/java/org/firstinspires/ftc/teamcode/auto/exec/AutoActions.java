@@ -20,7 +20,7 @@ public interface AutoActions {
 
     void stopDrive();
 
-    /** Intake on or off (a routine: visor opens only for its own-ball spot, G408 still guarded). */
+    /** Intake on or off (a routine: G408 still guarded). */
     void setIntake(IntakeSource source, boolean on);
 
     /** Run the FLOWER tool (true while the step runs; false = release, it stows). */
