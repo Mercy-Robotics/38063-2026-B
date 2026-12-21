@@ -30,7 +30,7 @@ import org.junit.Test;
  */
 public class KineticManifestTest {
     /** Raise only after reading the Kinetic change notes for the new pin. */
-    static final String ACKNOWLEDGED_KINETIC_VERSION = "1.9.9";
+    static final String ACKNOWLEDGED_KINETIC_VERSION = "1.9.10";
 
     private static final String COPY = "TeamCode/src/main/java/com/kinetic";
     private static final String HEX40 = "[0-9a-f]{40}";
