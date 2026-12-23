@@ -1,6 +1,6 @@
 # Kinetic on Queen Bee
 
-Pinned library: Kinetic 1.9.17 (`QueenBee/kinetic.pin`). The folder `com/kinetic` is a copy of the pinned commit: never
+Pinned library: Kinetic 1.9.20 (`QueenBee/kinetic.pin`). The folder `com/kinetic` is a copy of the pinned commit: never
 edit it. Kinetic is optional (no call can stop the loop), and competition mode publishes nothing (rule R704). The match
 shells turn competition mode on first thing in INIT.
 
@@ -39,7 +39,7 @@ robot on blocks. The Driver Station shows their keys.
 | `Kinetic.motor` | It adds hub reads; the mechanism topics already show the same data. |
 | FTCLib, NextFTC, and Panels adapters | The robot does not use those libraries. |
 | `KineticTestGuard` in FieldLab | FieldLab's guard also needs countdowns, place prompts, and a latched stop. |
-| Kinetic replacements for the wheel speed filter, the tag statistical gate, and loop-boundary tunables | Kinetic 1.9.17 has none, so ours stay. |
+| Kinetic replacements for the wheel speed filter, the tag statistical gate, and loop-boundary tunables | Kinetic 1.9.20 has none, so ours stay. |
 
 ## Re-pin to a newer release
 

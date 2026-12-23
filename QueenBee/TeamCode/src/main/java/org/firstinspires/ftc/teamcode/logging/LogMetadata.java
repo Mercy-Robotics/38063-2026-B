@@ -14,7 +14,7 @@ public final class LogMetadata {
     public static final int FORMAT_VERSION = 2;
 
     /** The {@code commit=} of {@code QueenBee/kinetic.pin}. */
-    public static final String KINETIC_PIN = "46edf4f8f648fbe7ca469dea16b73a09ecd2b4c8";
+    public static final String KINETIC_PIN = "82f6cd786e14b1a49f7d3dac9d26f7dab371343d";
 
     /** Which world wrote the log. */
     public enum World { ROBOT, SIM, REPLAY }
