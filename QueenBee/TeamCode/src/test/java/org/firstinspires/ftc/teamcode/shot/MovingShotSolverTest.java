@@ -258,7 +258,7 @@ public class MovingShotSolverTest {
         r.solver.setFeedWindow(true);
         r.loop();
         // a CELL flip and a vision jump inside the window
-        r.hive.reportTip(TagMap.HIVE_RED, 0L);
+        r.hive.assume(TagMap.HIVE_RED, false);
         r.hive.target(Alliance.RED, Long.MAX_VALUE / 2, r.in.target);
         r.in.xM += 0.20;
         r.loop();

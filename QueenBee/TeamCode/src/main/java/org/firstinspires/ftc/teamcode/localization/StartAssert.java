@@ -14,9 +14,9 @@ public final class StartAssert {
     /** No clean, matching reading this long after START is START_POSE_NOT_SEEN. */
     private static final double START_ASSERT_MAX_S = 0.5;
     /** A START reading this close to the seed passes. */
-    private static final double START_POSE_TOL_M = 3.0 * QbLocalizer.INCH_M;
+    static final double START_POSE_TOL_M = 3.0 * QbLocalizer.INCH_M;
     /** A START heading this close to the seed passes. */
-    private static final double START_POSE_TOL_RAD = Math.toRadians(5.0);
+    static final double START_POSE_TOL_RAD = Math.toRadians(5.0);
 
     /** One loop's result, filled in place. */
     public static final class Out {

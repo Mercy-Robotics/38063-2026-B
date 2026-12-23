@@ -95,6 +95,8 @@ public final class Superstructure implements SuperStep {
     private double lastTurretCmd;
     private int lastHeld;
     private double wheelOverride = Double.NaN;
+    private final TurretZero.Carry carry = new TurretZero.Carry();
+    private boolean carryTried;
     /** A shot counted by the wheel dip alone: the index machine removes the head next loop. */
     private boolean dipShotPending;
     /** A rule stop (G403, G404) or a stop ask. */
@@ -135,6 +137,7 @@ public final class Superstructure implements SuperStep {
         lastGoal = Goal.IDLE;
         goalSinceS = tS;
         dipShotPending = false;
+        carryTried = false;
         wheelOverride = Double.NaN;
     }
 
@@ -200,6 +203,14 @@ public final class Superstructure implements SuperStep {
 
         long raw = in.turret.rawCounts;
         boolean rawValid = in.turret.connected;
+        if (init && rawValid && !carryTried && m.turretCarryValid) {
+            carryTried = true;
+            carry.valid = true;
+            carry.offsetCounts = m.turretCarryOffsetCounts;
+            carry.lastRaw = m.turretCarryRaw;
+            carry.writtenNs = m.turretCarryNs;
+            zero.acceptHandoff(carry, raw, ctx.nowNs);
+        }
         if (init && req.initConfirm && rawValid) {
             zero.confirmAtStop(raw);
             for (RangeLatch r : ranges) {

@@ -26,7 +26,7 @@ public class HiveModelTest {
         }
         // Bad HIVE indices are ignored.
         m.reportFit(5, HiveModel.FIT_AUD_UP, 0L);
-        m.reportTip(-1, 0L);
+        m.reportFit(-1, HiveModel.FIT_AUD_UP, 0L);
         m.assume(2, true);
         assertEquals(HiveModel.UNKNOWN, m.confidence(5), 0.0);
     }
@@ -105,26 +105,27 @@ public class HiveModelTest {
     }
 
     @Test
-    public void reportTipFlipsToAssumedAndOpensTheWindow() {
+    public void aTipIsCountedOnceWhenFramesConfirmTheOtherState() {
         HiveModel m = confirmed(BLUE, true);
+        assertEquals("the first confirmation is no TIP", 0L, m.tips(BLUE));
         long t = 30_000 * MS;
-        m.reportTip(BLUE, t);
+        m.reportFit(BLUE, HiveModel.FIT_NEITHER, t);
+        m.reportFit(BLUE, HiveModel.FIT_REAR_UP, t + 100 * MS);
+        assertEquals("one frame is no TIP", 0L, m.tips(BLUE));
+        tip(m, BLUE, false, t + 200 * MS);
         assertEquals(1L, m.tips(BLUE));
-        assertTrue(m.midTip(BLUE, t + 1000 * MS));
-        assertFalse(m.audUp(BLUE));
-        assertEquals(HiveModel.ASSUMED, m.confidence(BLUE), 0.0);
-        assertFalse(m.confident(BLUE));
-        assertFalse(m.midTip(RED, t));
-        // A TIP of an UNKNOWN HIVE opens the window but invents no state.
-        m.reportTip(RED, t);
-        assertEquals(HiveModel.UNKNOWN, m.confidence(RED), 0.0);
-        assertTrue(m.midTip(RED, t));
-        // Frames confirm the believed state again.
-        for (int i = 0; i < 3; i++) {
-            m.reportFit(BLUE, HiveModel.FIT_REAR_UP, t + (2200 + 100 * i) * MS);
-        }
         assertTrue(m.confident(BLUE));
         assertFalse(m.audUp(BLUE));
+        tip(m, BLUE, false, t + 5000 * MS); // more frames of the same state
+        assertEquals(1L, m.tips(BLUE));
+        tip(m, BLUE, true, t + 9000 * MS);
+        assertEquals(2L, m.tips(BLUE));
+        assertEquals(0L, m.tips(RED));
+        // An assumed start the frames overrule is not a TIP.
+        m.assume(RED, true);
+        tip(m, RED, false, t);
+        assertTrue(m.confident(RED));
+        assertEquals(0L, m.tips(RED));
     }
 
     @Test
@@ -133,7 +134,7 @@ public class HiveModelTest {
         m.setLimits(1, 0.0, 0.5);
         m.reportFit(RED, HiveModel.FIT_AUD_UP, 0L);
         assertTrue(m.confident(RED));
-        m.reportTip(RED, 0L);
+        m.reportFit(RED, HiveModel.FIT_REAR_UP, 0L);
         assertTrue(m.midTip(RED, 499 * MS));
         assertFalse(m.midTip(RED, 500 * MS));
         // Bad limits clamp.
@@ -174,7 +175,7 @@ public class HiveModelTest {
         HiveModel m = confirmed(BLUE, true);
         ShotTarget before = new ShotTarget();
         assertTrue(m.target(Alliance.BLUE, 500 * MS, before));
-        m.reportTip(BLUE, 1000 * MS);
+        tip(m, BLUE, false, 1000 * MS);
         ShotTarget mid = new ShotTarget();
         // mid-tip: the geometry is filled but the target is not valid (HIVE_TIPPING)
         assertFalse(m.target(Alliance.BLUE, 1500 * MS, mid));
@@ -214,11 +215,6 @@ public class HiveModelTest {
         double dy = u.aim.y - t.aim.y;
         double dz = u.aim.z - t.aim.z;
         assertEquals(0.0, dy * t.normal.z - dz * t.normal.y, TOL);
-        // a changed aim height (FieldLab) moves the aim
-        m.setAim(FieldConfig.HIVE_AIM_Z_M + 0.02, FieldConfig.HIVE_AIM_OUT_M);
-        ShotTarget w = new ShotTarget();
-        m.target(Alliance.RED, 500 * MS, w);
-        assertEquals(u.aim.z + 0.02, w.aim.z, TOL);
     }
 
     @Test
@@ -277,8 +273,8 @@ public class HiveModelTest {
             m.target(Alliance.BLUE, 0L, t);
             assertEquals(BLUE, t.id / 2);
             assertEquals(FieldConfig.HIVE_BLUE_CENTER_X_M, t.aim.x, TOL);
-            m.reportTip(RED, 0L);
-            m.reportTip(BLUE, 0L);
+            m.assume(RED, false);
+            m.assume(BLUE, true);
         }
     }
 
@@ -297,11 +293,13 @@ public class HiveModelTest {
         assertTrue(m.tagToAimField(Alliance.RED, f));
         assertEquals(t.aim.y - tagY, f.y, TOL);
         assertEquals(t.aim.z - FieldConfig.HIVE_TAG_ROW_UP_Z_M, f.z, TOL);
-        // it follows a changed aim height
-        m.setAim(FieldConfig.HIVE_AIM_Z_M + 0.03, FieldConfig.HIVE_AIM_OUT_M);
-        Vec3 g = new Vec3();
-        m.tagToAim(Alliance.RED, g);
-        assertEquals(o.z + 0.03, g.z, TOL);
+    }
+
+    /** Three frames 100 ms apart that show {@code audUp}. */
+    private static void tip(HiveModel m, int hive, boolean audUp, long t) {
+        for (int i = 0; i < 3; i++) {
+            m.reportFit(hive, audUp ? HiveModel.FIT_AUD_UP : HiveModel.FIT_REAR_UP, t + i * 100 * MS);
+        }
     }
 
     private static HiveModel confirmed(int hive, boolean audUp) {

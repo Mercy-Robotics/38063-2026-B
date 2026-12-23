@@ -41,12 +41,11 @@ public class CameraRelativeAimTest {
         truth.cellTagsVisible = true;
     }
 
-    private static void sameAimPoint(double aimZ, double bias, boolean aud) {
+    private static void sameAimPoint(double bias, boolean aud) {
         ShotParams p = ShotFixtures.freshParams();
         p.aimBiasLongM = bias;
         HiveModel hive = new HiveModel();
         hive.setShotParams(p);
-        hive.setAim(aimZ, FieldConfig.HIVE_AIM_OUT_M);
         hive.assume(TagMap.HIVE_RED, aud);
         ShotInputs in = new ShotInputs();
         hive.target(Alliance.RED, 0L, in.target);
@@ -77,11 +76,10 @@ public class CameraRelativeAimTest {
 
     @Test
     public void sameAimPointAsTheFieldModel() {
-        sameAimPoint(FieldConfig.HIVE_AIM_Z_M, ShotParams.defaults().aimBiasLongM, true);
-        sameAimPoint(FieldConfig.HIVE_AIM_Z_M, ShotParams.defaults().aimBiasLongM, false);
-        sameAimPoint(FieldConfig.HIVE_AIM_Z_M + 0.04, ShotParams.defaults().aimBiasLongM, true);
-        sameAimPoint(FieldConfig.HIVE_AIM_Z_M, 0.03, true);
-        sameAimPoint(FieldConfig.HIVE_AIM_Z_M - 0.02, 0.0, false);
+        sameAimPoint(ShotParams.defaults().aimBiasLongM, true);
+        sameAimPoint(ShotParams.defaults().aimBiasLongM, false);
+        sameAimPoint(0.03, true);
+        sameAimPoint(0.0, false);
     }
 
     @Test

@@ -92,7 +92,7 @@ public class TurretZeroTest {
     }
 
     @Test
-    public void aResetEncoderAtTheHandoffIsRepairedArithmetically() {
+    public void aResetEncoderAtTheHandoffIsRejected() {
         TurretZero a = new TurretZero();
         a.confirmAtStop(700);
         a.update(1000, true, 0.0, 0.0, 0.02);
@@ -100,9 +100,8 @@ public class TurretZeroTest {
         a.writeCarry(c, 10 * NS);
         TurretZero b = new TurretZero();
         b.acceptHandoff(c, 0, 11 * NS);
-        assertTrue(b.valid());
-        assertEquals(TurretZero.Event.ZERO_REPAIRED, b.event());
-        assertEquals(a.angleRad(1000), b.angleRad(0), 1e-9);
+        assertFalse(b.valid());
+        assertEquals(TurretZero.Event.HANDOFF_REJECTED, b.event());
     }
 
     @Test

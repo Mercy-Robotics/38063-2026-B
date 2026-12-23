@@ -100,12 +100,15 @@ public class LogWriterThreadTest {
     public void aFailingWriteTurnsTheLogOffAndStillDrainsTheRing() {
         ByteRing ring = new ByteRing(16);
         MemorySink sink = new MemorySink();
-        LogWriterThread w = new LogWriterThread(ring, sink, null, () -> 0L, 0.25);
+        List<String> lines = new ArrayList<>();
+        LogWriterThread w = new LogWriterThread(ring, sink, (tag, text) -> lines.add(tag + " " + text), () -> 0L, 0.25);
         sink.failWrites = true;
         ring.offer(new byte[8], 0, 8);
         w.pump();
         assertTrue(w.failed());
         assertTrue(w.failure().contains("ENOSPC"));
+        assertEquals("told once", 1, lines.size());
+        assertTrue(lines.get(0), lines.get(0).startsWith("QB-LOG match log off: write failed"));
         assertEquals("the ring is drained so the producer never stalls", 0, ring.used());
         sink.failWrites = false;
         ring.offer(new byte[8], 0, 8);

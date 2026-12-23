@@ -53,6 +53,10 @@ public final class QbLocalizer {
     private static final double RESET_INFLATE_POS_M = 0.050;
     private static final double RESET_INFLATE_HEAD_RAD = 3.0 * DEG;
 
+    /** An INIT gyro zero that steps the odometry over this undid a real move; under it, only drift. */
+    private static final double ZERO_STEP_M = 0.010;
+    private static final double ZERO_STEP_RAD = 1.0 * DEG;
+
     // Pinpoint loss
     /** No accepted reading for this long is PINPOINT_LOST; accepted readings for this long bring it back. */
     private static final double PINPOINT_LOST_S = 0.5;
@@ -153,6 +157,11 @@ public final class QbLocalizer {
 
     private final PoseSeed pendingSeed = new PoseSeed();
     private boolean seedPending;
+    /** The IMU yaw when a seed began to wait for an accepted reading, else NaN. */
+    private double seedWaitImuYaw = Double.NaN;
+    /** The heading and the IMU yaw when the last seed was applied (yaw NaN: no IMU then). */
+    private double seedH;
+    private double seedImuYaw = Double.NaN;
     private int seedSeq;
     private boolean everSeeded;
 
@@ -175,6 +184,8 @@ public final class QbLocalizer {
     private double lastOdoH;
     private long lastAcceptedNs = NEVER;
     private int lastResetCount = Integer.MIN_VALUE;
+    /** A reset is waiting for the first accepted reading in the new odometry frame. */
+    private boolean resetPending;
 
     private boolean pinpointLost;
     private long readySinceNs = NEVER;
@@ -298,6 +309,7 @@ public final class QbLocalizer {
         if (s.valid()) {
             pendingSeed.copyFrom(s);
             seedPending = true;
+            seedWaitImuYaw = Double.NaN;
         }
     }
 
@@ -413,6 +425,9 @@ public final class QbLocalizer {
     /** A new OpMode: no seed, empty histories. */
     public void reset() {
         seedPending = false;
+        seedWaitImuYaw = Double.NaN;
+        seedImuYaw = Double.NaN;
+        resetPending = false;
         everSeeded = false;
         seededNow = false;
         range.clear();
@@ -471,9 +486,11 @@ public final class QbLocalizer {
         pushMechanisms(in);
         boolean back = pinpointHealth(odo, in.imu, sig);
         range.beginLoop(ox, oy, oh);
-        absorbJumps(back, odo, sig);
+        absorbJumps(back, odo, in.match.phase, sig);
         if (seedPending && accepted) {
             applySeed();
+        } else if (seedPending && !finite(seedWaitImuYaw)) {
+            seedWaitImuYaw = lastImuYaw;
         }
         predict(odo, sig);
         imuHeadingUpdate(sig);
@@ -573,11 +590,18 @@ public final class QbLocalizer {
     }
 
     /** Re-takes {@code T} when the odometry frame moved without the robot: a Pinpoint return or a confirmed reset. */
-    private void absorbJumps(boolean pinpointBack, OdometryInputs odo, LocSignals sig) {
+    private void absorbJumps(boolean pinpointBack, OdometryInputs odo, MatchInputs.Phase phase, LocSignals sig) {
         boolean resetJump = sig.resetSeen;
         if (odo.resetCount != lastResetCount) {
             resetJump |= lastResetCount != Integer.MIN_VALUE;
+            resetPending = resetJump;
             lastResetCount = odo.resetCount;
+        }
+        // an INIT zero refuses some readings; the first accepted one is in the new frame, often too near for a jump
+        boolean newFrame = resetPending && accepted && phase == MatchInputs.Phase.INIT
+                && (dox * dox + doy * doy > ZERO_STEP_M * ZERO_STEP_M || Math.abs(dth) > ZERO_STEP_RAD);
+        if (accepted) {
+            resetPending = false;
         }
         if (pinpointBack) {
             // hold the position, and apply the turn the IMU saw during the loss
@@ -590,9 +614,14 @@ public final class QbLocalizer {
             walls.clear();
             sig.raise(LocSignals.EVT_PINPOINT_BACK);
             records[REC_FOLD].source = UpdateRecord.SOURCE_RESEED;
-        } else if (resetJump && range.seeded() && accepted && prevBestValid) {
-            range.seed(tPoseX, tPoseY, tPoseH);
-            unc.inflate(RESET_INFLATE_POS_M, RESET_INFLATE_POS_M, RESET_INFLATE_HEAD_RAD);
+        } else if ((resetJump || newFrame) && range.seeded() && accepted && prevBestValid) {
+            // in INIT the IMU tells a real turn from the Pinpoint's drift before its zero
+            boolean byImu = newFrame && sig.imuHealthy && finite(seedImuYaw) && finite(lastImuYaw);
+            range.seed(tPoseX, tPoseY,
+                    byImu ? Angles.normalize(seedH + Angles.normalize(lastImuYaw - seedImuYaw)) : tPoseH);
+            if (resetJump) {
+                unc.inflate(RESET_INFLATE_POS_M, RESET_INFLATE_POS_M, RESET_INFLATE_HEAD_RAD);
+            }
         } else {
             return;
         }
@@ -601,7 +630,14 @@ public final class QbLocalizer {
     }
 
     private void applySeed() {
-        range.seed(pendingSeed.xM, pendingSeed.yM, pendingSeed.headingRad);
+        // a seed that waited out a Pinpoint dropout: add the turn the IMU saw meanwhile
+        double h = finite(seedWaitImuYaw) && finite(lastImuYaw)
+                ? Angles.normalize(pendingSeed.headingRad + Angles.normalize(lastImuYaw - seedWaitImuYaw))
+                : pendingSeed.headingRad;
+        seedWaitImuYaw = Double.NaN;
+        seedH = h;
+        seedImuYaw = lastImuYaw;
+        range.seed(pendingSeed.xM, pendingSeed.yM, h);
         unc.reset(pendingSeed.sigmaNormalM, pendingSeed.sigmaAlongM, pendingSeed.sigmaHeadingRad,
                 pendingSeed.wallNormalRad);
         resetEstimator(range.bestX(), range.bestY(), range.bestH());

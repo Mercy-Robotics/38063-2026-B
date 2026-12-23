@@ -25,7 +25,7 @@ public final class SuperState {
         REVERSE,
         /** Recovery 2: the one retry feed. */
         RETRY,
-        /** No feeding until re-phased. */
+        /** No more feeding in this OpMode. */
         FAULT
     }
 

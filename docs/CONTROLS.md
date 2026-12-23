@@ -56,10 +56,8 @@ only INIT controls.
 | View | 2 | hold 1 s | all modes | Cancel park | Hold 1 s after 1:00: cancel the forced park for this match; the PARK NOW cue still fires. |
 | LB | 2 | press | AUTO_SCORE, AIM_ASSIST, AUTONOMOUS | Pick prev | Target picker: previous target (shown on line 5); RT, LT, or D-pad down runs it. |
 | RB | 2 | press | AUTO_SCORE, AIM_ASSIST, AUTONOMOUS | Pick next | Target picker: next target; clears after 10 s unused or when its action ends. |
-| D-pad left | 2 | press | AUTONOMOUS | Partner FLWR | AUTONOMOUS hint: the partner is going to the FLOWER nearest it; the robot leaves that FLOWER and its lane alone for a while. |
 | D-pad right | 2 | press | AUTONOMOUS | Partner face | AUTONOMOUS hint: the partner is shooting at our up CELL's face; the robot scores from the other spots for a while. |
 | D-pad down | 2 | press | AUTONOMOUS | Defender | AUTONOMOUS hint: a defender is on us; the robot treats the nearest opponent as a hard keep-out for a while. |
-| Y | 2 | press | AUTONOMOUS | FLOWER taken | AUTONOMOUS hint: the FLOWER nearest the robot has been pulled; it is skipped for a while. |
 
 ## QB Manual TeleOp
 

@@ -24,6 +24,8 @@ public final class LogWriterThread {
     public static final int TEXT_QUEUE = 64;
 
     public static final String QB_AUTO_TAG = "QB-AUTO";
+    /** This writer's own errors. */
+    public static final String LOG_TAG = "QB-LOG";
 
     /** Where the bytes go: a file on the robot, memory in tests. */
     public interface Sink {
@@ -100,7 +102,7 @@ public final class LogWriterThread {
     private volatile long bytesDropped;
 
     /**
-     * @param text where QB-AUTO lines go (null: dropped)
+     * @param text where QB-AUTO lines and this writer's own errors go (null: dropped)
      * @param nanos a monotonic nanosecond source
      */
     public LogWriterThread(ByteRing ring, Sink sink, TextChannel text, LongSupplier nanos, double syncPeriodS) {
@@ -223,6 +225,7 @@ public final class LogWriterThread {
             task.run();
         } catch (RuntimeException e) {
             housekeepingFailed = true;
+            say(LOG_TAG, "pruning old logs failed: " + e);
         }
     }
 
@@ -280,13 +283,20 @@ public final class LogWriterThread {
             String line = textQueue[at];
             textQueue[at] = null;
             textRead = textRead + 1;
-            if (text != null && line != null) {
-                try {
-                    text.line(QB_AUTO_TAG, line);
-                } catch (RuntimeException e) {
-                    // The text channel is a copy for people; a failure there never stops the log.
-                }
+            if (line != null) {
+                say(QB_AUTO_TAG, line);
             }
+        }
+    }
+
+    private void say(String tag, String line) {
+        if (text == null) {
+            return;
+        }
+        try {
+            text.line(tag, line);
+        } catch (RuntimeException e) {
+            // The text channel is a copy for people; a failure there never stops the log.
         }
     }
 
@@ -322,12 +332,14 @@ public final class LogWriterThread {
         capped = true;
         failure = why;
         failed = true;
+        say(LOG_TAG, "match log stopped: " + why);
     }
 
     private void fail(String what, Exception e) {
         failed = true;
         failure = what + " failed: " + e.getClass().getSimpleName()
                 + (e.getMessage() == null ? "" : " (" + e.getMessage() + ")");
+        say(LOG_TAG, "match log off: " + failure);
     }
 
     /** True once a write, sync, or close threw, or the file reached a bound; the log is then off. */

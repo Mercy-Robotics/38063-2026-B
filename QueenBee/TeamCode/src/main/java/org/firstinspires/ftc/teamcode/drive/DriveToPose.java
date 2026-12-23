@@ -129,7 +129,8 @@ public final class DriveToPose {
             // the speed across the line must die inside it, or the robot swings past and hunts back
             double across = Double.isFinite(vx) && Double.isFinite(vy) ? Math.abs(-vx * uy + vy * ux) : 0.0;
             double swing = across * LAG_S + across * across / (2.0 * caps.userCap(s));
-            if (behind > 0 && swing <= lateral + LINE_SLOPE * behind + tolPos && (lateral <= LINE_SLOPE * behind + tolPos || behind <= radius && lateral <= tolPos * 2)) {
+            boolean onLine = lateral <= LINE_SLOPE * behind + tolPos || behind <= radius && lateral <= tolPos * 2;
+            if (behind > 0 && onLine && swing <= lateral + LINE_SLOPE * behind + tolPos) {
                 straightIn = true;
             } else {
                 tx = gx - radius * ux;

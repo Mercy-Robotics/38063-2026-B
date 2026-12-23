@@ -30,10 +30,8 @@ public final class DriverIntent implements RequestSource {
     public static final double HANDS_OFF_STICK = 0.1;
     public static final int COUNT_MAX = 4;
     /** {@link #hintEvents()} bits. */
-    public static final int HINT_PARTNER_FLOWER = 1;
-    public static final int HINT_PARTNER_FACE = 2;
-    public static final int HINT_DEFENDER = 4;
-    public static final int HINT_FLOWER_TAKEN = 8;
+    public static final int HINT_PARTNER_FACE = 1;
+    public static final int HINT_DEFENDER = 2;
 
     private final Bindings.Reader reader;
     private final ModePicker modes;
@@ -361,10 +359,8 @@ public final class DriverIntent implements RequestSource {
     }
 
     private void hints() {
-        hintEvents = hint(Bindings.Job.HINT_PARTNER_FLOWER, HINT_PARTNER_FLOWER)
-                | hint(Bindings.Job.HINT_PARTNER_FACE, HINT_PARTNER_FACE)
-                | hint(Bindings.Job.HINT_DEFENDER, HINT_DEFENDER)
-                | hint(Bindings.Job.HINT_FLOWER_TAKEN, HINT_FLOWER_TAKEN);
+        hintEvents = hint(Bindings.Job.HINT_PARTNER_FACE, HINT_PARTNER_FACE)
+                | hint(Bindings.Job.HINT_DEFENDER, HINT_DEFENDER);
         if (hintEvents != 0) {
             feedback.cue(Feedback.Cue.PICK, Feedback.PAD2, assistIn.tS);
         }

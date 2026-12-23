@@ -8,10 +8,13 @@ import com.pedropathing.paths.Path;
 
 import org.firstinspires.ftc.teamcode.RobotHooks;
 import org.firstinspires.ftc.teamcode.RobotState;
+import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 import org.firstinspires.ftc.teamcode.core.LoopContext;
 import org.firstinspires.ftc.teamcode.drive.DriveStep;
 import org.firstinspires.ftc.teamcode.drive.LegEnd;
 import org.firstinspires.ftc.teamcode.drive.PedroBridge;
+import org.firstinspires.ftc.teamcode.game.HiveModel;
+import org.firstinspires.ftc.teamcode.game.TagMap;
 import org.firstinspires.ftc.teamcode.io.DriveOutputs;
 import org.firstinspires.ftc.teamcode.io.Inputs;
 import org.firstinspires.ftc.teamcode.io.MatchInputs;
@@ -86,6 +89,37 @@ public class RobotLocWiringTest {
         assertTrue("PinpointSetup's settings write reaches the outputs (copied after step 9)", settings);
         assertTrue("GyroGuard's INIT zero reaches the outputs (copied after step 9)", zero);
         assertTrue("fast heading is asked for while AUTO runs", g.r.robot.outputs().imu.fastHeading);
+    }
+
+    /** The Pinpoint powered up while the robot was carried, so its heading drifts until the first gyro zero. */
+    @Test
+    public void aDriftBeforeTheGyroZeroIsNotATurn() {
+        for (double dps : new double[] {1.5, 2.0, 3.5}) {
+            LocScenarios.LocRun run = LocScenarios.race(LocScenarios.Race.R5, 1L, new SimKineticPort());
+            run.loops(LocScenarios.CONFIRM_LOOP);
+            run.world().pinpoint.gyroBiasRadPerS = Math.toRadians(dps);
+            run.loops(LocScenarios.INIT_LOOPS - LocScenarios.CONFIRM_LOOP - 10);
+            assertEquals(dps + " deg/s", run.world().options.startHeadingRad,
+                    run.runner.robot.state().headingRad, Math.toRadians(0.5));
+        }
+    }
+
+    @Test
+    public void aHiveTipSeenByTheTagsIsCountedOnce() {
+        double x = FieldConfig.HIVE_RED_CENTER_X_M; // the camera in front of the red HIVE's audience tags
+        LocScenarios.LocRun run = LocScenarios.locRoute(new SimWorld.Options().seed(1L),
+                new double[][] {{x, LocScenarios.ROUTE_Y}, {x + 0.3, LocScenarios.ROUTE_Y}}, false,
+                new SimKineticPort());
+        HiveModel hives = run.runner.robot.localization().hives();
+        run.loops(100);
+        assertTrue("the audience tags confirm the start state", hives.confident(TagMap.HIVE_RED));
+        assertTrue(hives.audUp(TagMap.HIVE_RED));
+        assertEquals("the start state is no TIP", 0L, hives.tips(TagMap.HIVE_RED));
+        run.world().hives.tip(HivePlant.RED, run.world().nowNs());
+        run.loops(300);
+        assertFalse(hives.audUp(TagMap.HIVE_RED));
+        assertEquals(1L, hives.tips(TagMap.HIVE_RED));
+        assertEquals(0L, hives.tips(TagMap.HIVE_BLUE));
     }
 
     @Test

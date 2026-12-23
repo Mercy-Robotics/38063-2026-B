@@ -4,6 +4,8 @@ import java.io.File;
 import java.io.IOException;
 import java.util.TimeZone;
 
+import com.qualcomm.robotcore.util.RobotLog;
+
 import org.firstinspires.ftc.teamcode.io.MatchInputs;
 import org.firstinspires.ftc.teamcode.logging.ByteRing;
 import org.firstinspires.ftc.teamcode.logging.HubLogName;
@@ -56,15 +58,18 @@ public final class HubLogFiles {
      */
     public static Opened open(MatchInputs.Kind kind, String opModeName) {
         long now = System.currentTimeMillis(); // the file name only
-        return open(new File(LogWriterThread.ROBOT_LOG_DIR), now, TimeZone.getDefault(), kind, opModeName);
+        return open(new File(LogWriterThread.ROBOT_LOG_DIR), now, TimeZone.getDefault(), kind, opModeName,
+                RobotLog::ii);
     }
 
     /** {@link #open(MatchInputs.Kind, String)} in {@code dir} at {@code nowMs} in {@code tz} (tests). */
-    static Opened open(File dir, long nowMs, TimeZone tz, MatchInputs.Kind kind, String opModeName) {
+    static Opened open(File dir, long nowMs, TimeZone tz, MatchInputs.Kind kind, String opModeName,
+                       LogWriterThread.TextChannel text) {
         File file = null;
         LogWriterThread.FileSink sink = null;
         try {
             if (!dir.isDirectory() && !dir.mkdirs()) {
+                text.line(LogWriterThread.LOG_TAG, "no match log: cannot make " + dir);
                 return null;
             }
             file = freeName(dir, nowMs, tz, kind);
@@ -76,7 +81,7 @@ public final class HubLogFiles {
                     .kind(HubLogName.kind(kind)).build();
             ByteRing ring = new ByteRing(schema.ringBytes());
             sink = new LogWriterThread.FileSink(file);
-            LogWriterThread writer = new LogWriterThread(ring, sink, null, System::nanoTime,
+            LogWriterThread writer = new LogWriterThread(ring, sink, text, System::nanoTime,
                     LogWriterThread.DEFAULT_SYNC_PERIOD_S);
             String keep = file.getName();
             writer.housekeeping(() -> LogFolder.prune(dir, keep, DISK_CAP_BYTES, MAX_FILES, tz));
@@ -94,6 +99,7 @@ public final class HubLogFiles {
                 }
                 file.delete(); // the empty file of a log that never started
             }
+            text.line(LogWriterThread.LOG_TAG, "no match log: " + e);
             return null;
         }
     }

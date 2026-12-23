@@ -19,6 +19,19 @@ public class InitStatusTest {
     }
 
     @Test
+    public void aRobotTurnedAfterTheSeedSaysSoUntilItIsSeededAgain() {
+        LocScenarios.LocRun run = LocScenarios.race(LocScenarios.Race.R3, 1L, new SimKineticPort());
+        MatchRunner r = run.runner;
+        run.loops(LocScenarios.CONFIRM_LOOP);
+        assertFalse(lines(r), lines(r).contains("Robot moved"));
+        run.loops(LocScenarios.INIT_LOOPS - LocScenarios.CONFIRM_LOOP);
+        assertTrue(lines(r), lines(r).contains("Robot moved off its start spot"));
+        r.robot.seedPose(r.world.options.startXM, r.world.options.startYM, r.world.options.startHeadingRad);
+        run.loops(100);
+        assertFalse(lines(r), lines(r).contains("Robot moved"));
+    }
+
+    @Test
     public void theInitScreenShowsTheGyroPinpointImuTiltAndStartLines() {
         SimKineticPort kinetic = new SimKineticPort();
         MatchRunner r = new MatchRunner(GoldenRuns.options(), SimTiming.Mode.CHARGED, kinetic,

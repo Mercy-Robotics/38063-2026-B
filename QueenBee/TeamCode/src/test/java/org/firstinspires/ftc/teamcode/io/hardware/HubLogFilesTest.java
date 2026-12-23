@@ -9,6 +9,9 @@ import static org.junit.Assert.assertTrue;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.TimeZone;
 
 import org.junit.Rule;
@@ -41,14 +44,32 @@ public class HubLogFilesTest {
         }
         assertNull("every name taken: none", HubLogFiles.freeName(dir, NOW, UTC, MatchInputs.Kind.TELEOP));
         assertNull("so no log, rather than an overwrite",
-                HubLogFiles.open(dir, NOW, UTC, MatchInputs.Kind.TELEOP, "test"));
+                HubLogFiles.open(dir, NOW, UTC, MatchInputs.Kind.TELEOP, "test", (tag, line) -> { }));
         assertArrayEquals("the old log is untouched", new byte[] {7}, Files.readAllBytes(first.toPath()));
+    }
+
+    @Test
+    public void aLogThatStopsSaysWhyOnTheRobotLog() throws Exception {
+        File full = new File(tmp.newFolder("full").getPath()) {
+            @Override
+            public long getUsableSpace() {
+                return 0L;
+            }
+        };
+        List<String> lines = Collections.synchronizedList(new ArrayList<>());
+        HubLogFiles.Opened o = HubLogFiles.open(full, NOW, UTC, MatchInputs.Kind.AUTO, "QB Auto",
+                (tag, line) -> lines.add(tag + " " + line));
+        o.log.stop();
+        assertTrue(o.writer.awaitStop(5000L));
+        assertTrue(o.writer.failed());
+        assertEquals(Collections.singletonList("QB-LOG match log stopped: free space under 64 MB"), lines);
     }
 
     @Test
     public void anOpenedLogCarriesItsKindInTheHeader() throws Exception {
         File dir = tmp.newFolder("logs");
-        HubLogFiles.Opened o = HubLogFiles.open(dir, NOW, UTC, MatchInputs.Kind.AUTO, "QB Auto");
+        HubLogFiles.Opened o = HubLogFiles.open(dir, NOW, UTC, MatchInputs.Kind.AUTO, "QB Auto",
+                (tag, line) -> { });
         assertNotNull(o);
         assertEquals("qb-20261215-143205-auto.wpilog", o.file.getName());
         o.log.stop();

@@ -64,7 +64,6 @@ public final class DegradedModes {
 
     private final Tunables tunables = new Tunables(NAMES);
     private int mask;
-    private int initMask;
     private boolean fatal;
     private int blocked;
 
@@ -82,20 +81,13 @@ public final class DegradedModes {
         disableWebcam = tunables.getBoolean(7, disableWebcam);
     }
 
-    /** A device missing at INIT stays off for the OpMode. */
-    public void setInitMissing(Device d, boolean missing) {
-        int bit = 1 << d.ordinal();
-        initMask = missing ? initMask | bit : initMask & ~bit;
-    }
-
     /** The drive-only safe mode. */
     public void setFatal(boolean f) {
         fatal = f;
     }
 
     public void update(Inputs in, boolean ehLost) {
-        int m = initMask;
-        m |= bit(Device.HUB, ehLost);
+        int m = bit(Device.HUB, ehLost);
         m |= bit(Device.DRIVE, !in.drive.connected);
         m |= bit(Device.ODOMETRY, !in.odometry.connected);
         m |= bit(Device.IMU, !in.imu.connected);

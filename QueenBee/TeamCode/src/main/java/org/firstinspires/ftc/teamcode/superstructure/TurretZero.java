@@ -89,7 +89,10 @@ public final class TurretZero {
         state = State.INVALID;
     }
 
-    /** TeleOp INIT: accepts a fresh carry when the raw count is continuous with it or can be repaired. */
+    /**
+     * TeleOp INIT: accepts a fresh carry when the raw count is continuous with it. A count that moved or reset may hide a
+     * turret move, so it is refused and the turret re-homes.
+     */
     public void acceptHandoff(Carry c, long rawNow, long nowNs) {
         state = State.INVALID;
         source = Source.NONE;
@@ -107,11 +110,6 @@ public final class TurretZero {
             state = State.VALID;
             source = Source.HANDOFF;
             event = Event.HANDOFF_ACCEPTED;
-        } else if (Math.abs(rawNow) <= zeroRawTolCounts) {
-            offsetCounts = c.offsetCounts - c.lastRaw;
-            state = State.VALID;
-            source = Source.REPAIRED;
-            event = Event.ZERO_REPAIRED;
         }
         lastRaw = rawNow;
         haveLastRaw = true;

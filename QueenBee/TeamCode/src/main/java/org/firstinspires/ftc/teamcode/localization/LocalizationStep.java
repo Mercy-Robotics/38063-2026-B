@@ -12,6 +12,7 @@ import org.firstinspires.ftc.teamcode.io.Inputs;
 import org.firstinspires.ftc.teamcode.io.MatchInputs;
 import org.firstinspires.ftc.teamcode.io.OdometryInputs;
 import org.firstinspires.ftc.teamcode.io.OdometryOutputs;
+import org.firstinspires.ftc.teamcode.math.Angles;
 
 /**
  * Step 5 as {@code Robot} runs it: the auto-spin guards, then {@link QbLocalizer}, then the path block and the AUTO gates.
@@ -402,11 +403,22 @@ public final class LocalizationStep {
         return pathStartAllowed;
     }
 
+    /** The robot is over 3 in or 5 deg from the start pose it was seeded at. */
+    public boolean offStartSpot() {
+        double dx = pose.xM - initSeed.xM;
+        double dy = pose.yM - initSeed.yM;
+        return initSeed.valid() && loc.seeded() && (dx * dx + dy * dy > StartAssert.START_POSE_TOL_M
+                * StartAssert.START_POSE_TOL_M
+                || Angles.distance(pose.headingRad, initSeed.headingRad) > StartAssert.START_POSE_TOL_RAD);
+    }
+
     /** The INIT screen lines. */
     public void initLines(OdometryInputs odo, StringBuilder sb) {
         gyro.statusLine(sb);
         sb.append('\n');
-        if (gyro.out().movedAfterSeed) {
+        if (auto && (offStartSpot() || gyro.out().movedAfterSeed)) {
+            sb.append("Robot moved off its start spot: put it back, then press X or B\n");
+        } else if (gyro.out().movedAfterSeed) {
             gyro.movedLine(sb);
             sb.append('\n');
         }

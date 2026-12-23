@@ -20,7 +20,6 @@ public class FireMachineTest {
     @Before
     public void setUp() {
         f = new FireMachine(new GateCrank(), new Escapement());
-        f.gate.rephase();
         s = new SuperState();
         in = new FireMachine.In();
         in.permit = true;

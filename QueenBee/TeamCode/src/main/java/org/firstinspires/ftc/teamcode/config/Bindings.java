@@ -120,7 +120,7 @@ public final class Bindings {
         ALLIANCE_RED, ALLIANCE_BLUE, START_POSE_NEXT, MODE_AUTO_SCORE, MODE_AIM_ASSIST, MODE_MANUAL, COUNT_UP,
         COUNT_DOWN, INIT_CONFIRM,
         SET_PREVIOUS, SET_NEXT, ROUTE_PREVIOUS, ROUTE_NEXT, OPTIONS_PAGE, CHECKER_LINES, PLACED_OVERRIDE,
-        MODE_AUTONOMOUS, HINT_PARTNER_FLOWER, HINT_PARTNER_FACE, HINT_DEFENDER, HINT_FLOWER_TAKEN
+        MODE_AUTONOMOUS, HINT_PARTNER_FACE, HINT_DEFENDER
     }
 
     public static final class Row {
@@ -301,17 +301,12 @@ public final class Bindings {
                     "Target picker: previous target (shown on line 5); RT, LT, or D-pad down runs it.");
             add(t, o, p, AUTO_MODES, Control.RIGHT_BUMPER, Pad.TWO, Kind.PRESS, Job.PICK_NEXT, "Pick next",
                     "Target picker: next target; clears after 10 s unused or when its action ends.");
-            add(t, o, p, AU, Control.DPAD_LEFT, Pad.TWO, Kind.PRESS, Job.HINT_PARTNER_FLOWER, "Partner FLWR",
-                    "AUTONOMOUS hint: the partner is going to the FLOWER nearest it; the robot leaves that FLOWER"
-                            + " and its lane alone for a while.");
             add(t, o, p, AU, Control.DPAD_RIGHT, Pad.TWO, Kind.PRESS, Job.HINT_PARTNER_FACE, "Partner face",
                     "AUTONOMOUS hint: the partner is shooting at our up CELL's face; the robot scores from the other"
                             + " spots for a while.");
             add(t, o, p, AU, Control.DPAD_DOWN, Pad.TWO, Kind.PRESS, Job.HINT_DEFENDER, "Defender",
                     "AUTONOMOUS hint: a defender is on us; the robot treats the nearest opponent as a hard keep-out"
                             + " for a while.");
-            add(t, o, p, AU, Control.Y, Pad.TWO, Kind.PRESS, Job.HINT_FLOWER_TAKEN, "FLOWER taken",
-                    "AUTONOMOUS hint: the FLOWER nearest the robot has been pulled; it is skipped for a while.");
         }
         Phase i = Phase.INIT;
         add(t, o, i, ALL, Control.DPAD_LEFT, Pad.ONE, Kind.PRESS, Job.ALLIANCE_RED, "RED",

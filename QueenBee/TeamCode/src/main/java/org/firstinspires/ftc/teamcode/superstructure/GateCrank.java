@@ -7,14 +7,14 @@ import org.firstinspires.ftc.teamcode.config.TuningView;
  * The gate crank: a continuous servo that turns one full turn per ball. Nothing senses its phase, so the phase is
  * estimated from the command and set again on each S2 edge.
  * With no S2 edge in time, recovery runs in order: finish the turn slowly (a full turn always closes the finger); if S2
- * still shows a ball, reverse the indexer briefly and retry once; then GATE_FAULT, which stays until {@link #rephase}.
+ * still shows a ball, reverse the indexer briefly and retry once; then GATE_FAULT, which stays for the OpMode.
  */
 public final class GateCrank {
     private static final double TWO_PI = 2.0 * Math.PI;
 
     public enum State { IDLE, TURNING, FINISH_SLOW, REVERSE, RETRY, FAULT }
 
-    public enum Event { NONE, FEED_STARTED, RELEASED, TURN_DONE, SUSPECT, RETRYING, GATE_FAULT, REPHASED }
+    public enum Event { NONE, FEED_STARTED, RELEASED, TURN_DONE, SUSPECT, RETRYING, GATE_FAULT }
 
     /** Crank rate at {@link #feedPower} (turns/s). MEASURE */
     public double rateTurnsPerS = 17.95 / TWO_PI;
@@ -196,16 +196,6 @@ public final class GateCrank {
     private void enter(State s, double tS) {
         state = s;
         stateSinceS = tS;
-    }
-
-    /** The pit crew turned the crank by hand to its marked closed position. */
-    public void rephase() {
-        state = State.IDLE;
-        phase = 0.0;
-        phaseKnown = true;
-        power = 0.0;
-        suspect = false;
-        event = Event.REPHASED;
     }
 
     /** Stops a turn in progress and keeps its phase, so {@link #closed} stays false until the next feed finishes it. */

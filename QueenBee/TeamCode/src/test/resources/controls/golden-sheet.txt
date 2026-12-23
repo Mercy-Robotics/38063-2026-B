@@ -123,10 +123,8 @@ QB TeleOp | AUTONOMOUS | 1 back hold Set heading
 QB TeleOp | AUTONOMOUS | 2 back hold Cancel park
 QB TeleOp | AUTONOMOUS | 2 left_bumper press Pick prev
 QB TeleOp | AUTONOMOUS | 2 right_bumper press Pick next
-QB TeleOp | AUTONOMOUS | 2 dpad_left press Partner FLWR
 QB TeleOp | AUTONOMOUS | 2 dpad_right press Partner face
 QB TeleOp | AUTONOMOUS | 2 dpad_down press Defender
-QB TeleOp | AUTONOMOUS | 2 y press FLOWER taken
 QB Manual TeleOp | MANUAL | 1 dpad_left press init RED
 QB Manual TeleOp | MANUAL | 1 dpad_right press init BLUE
 QB Manual TeleOp | MANUAL | 1 right_trigger press init Start pose

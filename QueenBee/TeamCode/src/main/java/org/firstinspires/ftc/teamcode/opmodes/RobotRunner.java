@@ -18,6 +18,7 @@ import org.firstinspires.ftc.teamcode.logging.InputLog;
 import org.firstinspires.ftc.teamcode.logging.LogWriterThread;
 import org.firstinspires.ftc.teamcode.shot.ShotSurfaceFile;
 import org.firstinspires.ftc.teamcode.shot.ShotSurfaceRebuild;
+import org.firstinspires.ftc.teamcode.superstructure.TurretZero;
 
 /**
  * What the match OpModes share: the hardware, the robot, the match log, the phase, and the Driver Station lines. START
@@ -25,6 +26,8 @@ import org.firstinspires.ftc.teamcode.shot.ShotSurfaceRebuild;
  * OpModes, where a test reads them.
  */
 abstract class RobotRunner implements MatchSource {
+    /** AUTO's turret zero, kept for the TeleOp that follows in the same app process. */
+    private static final TurretZero.Carry TURRET_CARRY = new TurretZero.Carry();
     private final MatchInputs.Kind kind;
     final String name;
     private final ShotSurfaceRebuild.Carry shotCarry;
@@ -63,6 +66,7 @@ abstract class RobotRunner implements MatchSource {
         robot = build(RobotFactory.robotBase(log != null ? log : InputRecorder.NONE,
                 asset -> op.hardwareMap.appContext.getAssets().open(ShotSurfaceFile.ASSET_DIR + "/" + asset), worker,
                 shotCarry));
+        robot.turretCarry(TURRET_CARRY);
         if (log != null) {
             log.attachAlerts(robot.alerts());
             log.view().setWorld(robot.hooks().world.view());

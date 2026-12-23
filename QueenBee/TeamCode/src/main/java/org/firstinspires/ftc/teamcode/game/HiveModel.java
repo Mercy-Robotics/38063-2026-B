@@ -7,9 +7,9 @@ import org.firstinspires.ftc.teamcode.shot.ShotTarget;
 
 /**
  * The believed tilt state of each HIVE (AUD UP or REAR UP), with a confidence: tags feed the pose only once frames have
- * CONFIRMED the state. A disagreement or a TIP report opens the mid-tip window, which refuses that HIVE's tags and
- * shots until it has settled. {@link #target} hands the solver our own up CELL (never the opponent's, G417). Times are
- * loop-clock ns. The limits come from the caller, not from the tunables.
+ * CONFIRMED the state. A disagreement opens the mid-tip window, which refuses that HIVE's tags and shots until it has
+ * settled; frames that then confirm the other state count as a TIP. {@link #target} hands the solver our own up CELL
+ * (never the opponent's, G417). Times are loop-clock ns. The limits come from the caller, not from the tunables.
  */
 public final class HiveModel {
     public static final double UNKNOWN = 0.0;
@@ -44,8 +44,6 @@ public final class HiveModel {
     public static final double LEG_TOP_Z_M = FieldConfig.HIVE_PIVOT_Z_M;
 
     private ShotParams shot;
-    private double aimZM = FieldConfig.HIVE_AIM_Z_M;
-    private double aimOutM = FieldConfig.HIVE_AIM_OUT_M;
     private long latestNs = Long.MIN_VALUE;
 
     private int confirmFrames = DEFAULT_CONFIRM_FRAMES;
@@ -113,27 +111,14 @@ public final class HiveModel {
         }
         candidateFrames[hive]++;
         if (candidateFrames[hive] >= confirmFrames && nowNs - candidateFirstNs[hive] >= confirmNs) {
+            if (confidence[hive] >= CONFIRMED) {
+                tipCount[hive]++;
+            }
             audUp[hive] = fitsAudUp;
             confidence[hive] = CONFIRMED;
             candidate[hive] = -1;
             candidateFrames[hive] = 0;
         }
-    }
-
-    /** A TIP: opens the mid-tip window and believes the other state, ASSUMED until frames confirm it. */
-    public void reportTip(int hive, long nowNs) {
-        noteTime(nowNs);
-        if (!validHive(hive)) {
-            return;
-        }
-        tipCount[hive]++;
-        openWindow(hive, nowNs);
-        if (confidence[hive] > UNKNOWN) {
-            audUp[hive] = !audUp[hive];
-            confidence[hive] = ASSUMED;
-        }
-        candidate[hive] = -1;
-        candidateFrames[hive] = 0;
     }
 
     public boolean audUp(int hive) {
@@ -153,7 +138,7 @@ public final class HiveModel {
         return validHive(hive) && windowOpen[hive] && nowNs < windowEndNs[hive];
     }
 
-    /** TIP reports received. */
+    /** TIPs seen: frames confirmed the other state. */
     public long tips(int hive) {
         return validHive(hive) ? tipCount[hive] : 0L;
     }
@@ -161,12 +146,6 @@ public final class HiveModel {
     /** The loop's shot values, so a Kinetic edit reaches the target on the loop it lands. Defaults when unset. */
     public void setShotParams(ShotParams params) {
         this.shot = params;
-    }
-
-    /** Overrides the aim point's height and distance out from the pivot plane (m). */
-    public void setAim(double aimZM, double aimOutM) {
-        this.aimZM = aimZM;
-        this.aimOutM = aimOutM;
     }
 
     /** At the latest time this model has seen. */
@@ -206,11 +185,11 @@ public final class HiveModel {
         // up the opening plane: the normal turned 90 deg about the width axis
         out.heightAxis.set(0.0, -sign * se, ce);
         // moved AIM_BIAS_LONG_M into the opening along the normal
-        double ay = pivotY + sign * aimOutM;
-        out.aim.set(hx, ay, aimZM);
+        double ay = pivotY + sign * FieldConfig.HIVE_AIM_OUT_M;
+        out.aim.set(hx, ay, FieldConfig.HIVE_AIM_Z_M);
         out.aim.addScaled(out.normal, -p.aimBiasLongM);
         // the opening's bottom edge, in the plane through the unbiased aim point
-        double up = (aimZM - FieldConfig.HIVE_CELL_LIP_Z_M) / out.heightAxis.z;
+        double up = (FieldConfig.HIVE_AIM_Z_M - FieldConfig.HIVE_CELL_LIP_Z_M) / out.heightAxis.z;
         out.origin.set(hx, ay - up * out.heightAxis.y, FieldConfig.HIVE_CELL_LIP_Z_M);
         double hw = 0.5 * FieldConfig.HIVE_CELL_OPENING_WIDTH_M;
         out.addPolyPoint(-hw, 0.0);
@@ -251,8 +230,8 @@ public final class HiveModel {
         double tilt = FieldConfig.HIVE_CELL_OPENING_TILT_RAD;
         double elev = 0.5 * Math.PI - tilt;
         double bias = params().aimBiasLongM;
-        double out0 = aimOutM - bias * StrictMath.cos(elev) - FieldConfig.HIVE_TAG_ROW_UP_OUT_M;
-        double up = aimZM - bias * StrictMath.sin(elev) - FieldConfig.HIVE_TAG_ROW_UP_Z_M;
+        double out0 = FieldConfig.HIVE_AIM_OUT_M - bias * StrictMath.cos(elev) - FieldConfig.HIVE_TAG_ROW_UP_OUT_M;
+        double up = FieldConfig.HIVE_AIM_Z_M - bias * StrictMath.sin(elev) - FieldConfig.HIVE_TAG_ROW_UP_Z_M;
         out.set(out0, 0.0, up);
         return true;
     }

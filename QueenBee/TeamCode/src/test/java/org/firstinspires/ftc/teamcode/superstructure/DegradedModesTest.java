@@ -27,10 +27,11 @@ public class DegradedModesTest {
     public void eachMissingDeviceBlocksOnlyItsGoalsWithANamedRefusal() {
         for (DegradedModes.Device d : DegradedModes.Device.values()) {
             DegradedModes m = new DegradedModes();
-            Inputs in = connected();
-            m.setInitMissing(d, true);
-            m.update(in, false);
-            assertTrue(d.name(), m.off(d));
+            SuperRig rig = new SuperRig();
+            disconnect(rig, d);
+            m.update(rig.in, d == DegradedModes.Device.HUB);
+            // MATCH has no device to lose
+            assertEquals(d.name(), d != DegradedModes.Device.MATCH, m.off(d));
             assertTrue(d + ": IDLE is always allowed", m.allowed(Goal.IDLE));
             for (Goal g : GOALS) {
                 boolean blocked = (DegradedModes.blocks(d) & (1 << g.ordinal())) != 0;
@@ -42,8 +43,7 @@ public class DegradedModesTest {
                     assertEquals(Refusal.NONE, r);
                 }
             }
-            m.setInitMissing(d, false);
-            m.update(in, false);
+            m.update(connected(), false);
             assertEquals(d.name(), 0, m.mask());
         }
     }
@@ -168,7 +168,6 @@ public class DegradedModesTest {
                 in.gamepad.connected[0] = false;
                 break;
             default:
-                r.sup.degraded.setInitMissing(d, true);
                 break;
         }
     }

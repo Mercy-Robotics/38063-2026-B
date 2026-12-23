@@ -23,7 +23,7 @@ import org.firstinspires.ftc.teamcode.telemetry.AutoDisplay;
 
 /**
  * Queen Bee AUTO. In INIT, gamepad 1 X picks BLUE and B picks RED, and D-pad up and down pick the planner (the default)
- * or a script; each pick's start pose seeds the localizer.
+ * or a script; each pick's start pose seeds the localizer, and X or B again re-seeds it after the robot moved.
  */
 @Autonomous(name = "QB Auto", group = "Queen Bee", preselectTeleOp = "QB TeleOp")
 public class QbAuto extends OpMode {
@@ -71,6 +71,7 @@ public class QbAuto extends OpMode {
         private final AutoDisplay display = new AutoDisplay();
         private int seededChoice = -1;
         private Alliance seededAlliance;
+        private boolean lastPressed;
         private int loops;
         private final StringBuilder runText = new StringBuilder(160);
 
@@ -98,10 +99,12 @@ public class QbAuto extends OpMode {
                 } else if (op.gamepad1.b) {
                     alliance = Alliance.RED;
                 }
-                // on a change only: a seed every loop would block the gyro zero
-                if (seededChoice != source.choice() || seededAlliance != alliance) {
+                // on a press or a change only: a seed every loop would block the gyro zero
+                boolean pressed = op.gamepad1.x || op.gamepad1.b;
+                if (seededChoice != source.choice() || seededAlliance != alliance || pressed && !lastPressed) {
                     seed();
                 }
+                lastPressed = pressed;
             }
             robot.update();
             display.update(source);
@@ -131,6 +134,10 @@ public class QbAuto extends OpMode {
                         .append(' ').append(source.executor().status().name())
                         .append("\nplans ").append(source.director().plansUsed)
                         .append("  fallbacks ").append(source.director().fallbacksUsed);
+                if (robot.state().loc.driveHold) {
+                    runText.append("\nAUTO HOLD: ").append(robot.state().loc.holdReason.name())
+                            .append(" (robot will not drive)");
+                }
                 String alert = topAlert();
                 if (alert != null) {
                     runText.append('\n').append(alert);

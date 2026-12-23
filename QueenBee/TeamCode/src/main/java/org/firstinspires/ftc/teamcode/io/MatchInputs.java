@@ -5,9 +5,9 @@ import org.firstinspires.ftc.teamcode.logging.LogFields;
 import org.firstinspires.ftc.teamcode.logging.LogRecord;
 
 /**
- * OpMode phase, kind, and alliance, plus the start-pose seed request. Nothing moves in INIT. {@code Robot} copies the last
- * {@code seedPose} request in before logging and applies it once when {@code seedSeq} changes, so a robot log replays with
- * no setup.
+ * OpMode phase, kind, and alliance, plus the start-pose seed request and AUTO's turret zero. Nothing moves in INIT.
+ * {@code Robot} copies the last {@code seedPose} request in before logging and applies it once when {@code seedSeq}
+ * changes, so a robot log replays with no setup.
  */
 public final class MatchInputs implements LogFields {
     public enum Phase { INIT, RUNNING, STOPPED }
@@ -28,6 +28,11 @@ public final class MatchInputs implements LogFields {
     public double seedXM;
     public double seedYM;
     public double seedHeadingRad;
+    /** AUTO's turret zero, handed to TeleOp in INIT ({@code TurretZero.Carry}). */
+    public boolean turretCarryValid;
+    public double turretCarryOffsetCounts;
+    public long turretCarryRaw;
+    public long turretCarryNs;
 
     @Override
     public void write(LogRecord r) {
@@ -40,6 +45,10 @@ public final class MatchInputs implements LogFields {
         r.putDouble(seedXM);
         r.putDouble(seedYM);
         r.putDouble(seedHeadingRad);
+        r.putBool(turretCarryValid);
+        r.putDouble(turretCarryOffsetCounts);
+        r.putLong(turretCarryRaw);
+        r.putLong(turretCarryNs);
     }
 
     @Override
@@ -53,5 +62,9 @@ public final class MatchInputs implements LogFields {
         seedXM = r.getDouble();
         seedYM = r.getDouble();
         seedHeadingRad = r.getDouble();
+        turretCarryValid = r.getBool();
+        turretCarryOffsetCounts = r.getDouble();
+        turretCarryRaw = r.getLong();
+        turretCarryNs = r.getLong();
     }
 }

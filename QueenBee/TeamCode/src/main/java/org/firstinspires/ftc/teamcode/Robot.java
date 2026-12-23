@@ -35,6 +35,7 @@ import org.firstinspires.ftc.teamcode.superstructure.Requests;
 import org.firstinspires.ftc.teamcode.superstructure.SuperState;
 import org.firstinspires.ftc.teamcode.superstructure.SuperStep;
 import org.firstinspires.ftc.teamcode.superstructure.Superstructure;
+import org.firstinspires.ftc.teamcode.superstructure.TurretZero;
 import org.firstinspires.ftc.teamcode.telemetry.Dashboard;
 import org.firstinspires.ftc.teamcode.telemetry.Publisher;
 import org.firstinspires.ftc.teamcode.teleop.StartChoice;
@@ -117,6 +118,7 @@ public final class Robot {
     private double seedRequestYM;
     private double seedRequestHeadingRad;
     private long seededLoop = -1;
+    private TurretZero.Carry turretCarry;
 
     // In LoopSection order.
     private final Runnable[] steps = {this::stepClock, this::stepBulkClear, this::stepRead, this::stepRecordInputs,
@@ -221,6 +223,14 @@ public final class Robot {
         seedRequestXM = xM;
         seedRequestYM = yM;
         seedRequestHeadingRad = headingRad;
+    }
+
+    /**
+     * AUTO keeps its turret zero in {@code c} every loop, and TeleOp's INIT reads it as a logged input, so TeleOp need not
+     * re-home. Call it after construction; a replay ignores it.
+     */
+    public void turretCarry(TurretZero.Carry c) {
+        turretCarry = c;
     }
 
     public Inputs inputs() {
@@ -369,6 +379,7 @@ public final class Robot {
             inputs.match.seedXM = seedRequestXM;
             inputs.match.seedYM = seedRequestYM;
             inputs.match.seedHeadingRad = seedRequestHeadingRad;
+            readTurretCarry(inputs.match);
         }
         if (parts.replaysExtras()) {
             parts.readExtras(inputs.timing, inputs.tuning, inputs.worker);
@@ -548,6 +559,20 @@ public final class Robot {
         }
     }
 
+    private void readTurretCarry(MatchInputs m) {
+        if (turretCarry == null || m.opModeKind != MatchInputs.Kind.TELEOP) {
+            return;
+        }
+        if (m.phase != MatchInputs.Phase.INIT) {
+            turretCarry.clear(); // used up: a later OpMode homes
+            return;
+        }
+        m.turretCarryValid = turretCarry.valid;
+        m.turretCarryOffsetCounts = turretCarry.offsetCounts;
+        m.turretCarryRaw = turretCarry.lastRaw;
+        m.turretCarryNs = turretCarry.writtenNs;
+    }
+
     private void stepSuperstructure() {
         outputs.safeDefaults();
         // Sent in INIT too: they move nothing.
@@ -557,6 +582,9 @@ public final class Robot {
             teleop.fillDock(state, ctx.tS, superstructure.dock);
         }
         sup.update(inputs, state, state.requests, ctx, outputs);
+        if (turretCarry != null && superstructure != null && inputs.match.opModeKind == MatchInputs.Kind.AUTO) {
+            superstructure.zero.writeCarry(turretCarry, ctx.nowNs);
+        }
         if (teleop != null) {
             teleop.outputs(inputs, state, ctx, outputs.gamepad, outputs.led);
         }

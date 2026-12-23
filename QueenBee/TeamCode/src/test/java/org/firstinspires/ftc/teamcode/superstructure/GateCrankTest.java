@@ -23,7 +23,6 @@ public class GateCrankTest {
     @Test
     public void aNormalFeedIsOneTurnAndTheEdgeSetsThePhase() {
         GateCrank g = new GateCrank();
-        g.rephase();
         assertTrue(g.closed());
         assertTrue(g.feed(0.0, false));
         assertEquals(GateCrank.Event.FEED_STARTED, g.event());
@@ -55,7 +54,6 @@ public class GateCrankTest {
     @Test
     public void noEdgeFinishesSlowlyAndAClearGateEndsTheTurnAsSuspect() {
         GateCrank g = new GateCrank();
-        g.rephase();
         g.feed(0.0, false);
         double t = run(g, 0.0, g.timeoutS(), Double.NaN, false);
         assertEquals(GateCrank.State.FINISH_SLOW, g.state());
@@ -69,7 +67,6 @@ public class GateCrankTest {
     @Test
     public void aStuckBallReversesAndRetriesOnceThenFaults() {
         GateCrank g = new GateCrank();
-        g.rephase();
         g.feed(0.0, false);
         boolean sawReverse = false;
         boolean sawRetry = false;
@@ -88,17 +85,14 @@ public class GateCrankTest {
         assertTrue(sawRetry);
         assertTrue("GATE_FAULT after the one retry", g.faulted());
         assertEquals(GateCrank.Event.GATE_FAULT, g.event());
-        assertFalse("no feeding until re-phased", g.feed(t, false));
+        assertFalse("no feeding after a fault", g.feed(t, false));
         g.halt();
         assertTrue("halt keeps the fault", g.faulted());
-        g.rephase();
-        assertTrue(g.feed(t, false));
     }
 
     @Test
     public void theRetrysEdgeCompletesTheTurn() {
         GateCrank g = new GateCrank();
-        g.rephase();
         g.feed(0.0, false);
         double t = 0.0;
         while (g.state() != GateCrank.State.RETRY && t < 10.0) {
@@ -129,7 +123,6 @@ public class GateCrankTest {
     @Test
     public void aBadDtNeverMovesThePhase() {
         GateCrank g = new GateCrank();
-        g.rephase();
         g.feed(0.0, false);
         g.update(0.01, Double.NaN, false, false);
         g.update(0.02, -1.0, false, false);
@@ -141,7 +134,6 @@ public class GateCrankTest {
     @Test
     public void aHaltedTurnIsNotClosed() {
         GateCrank g = new GateCrank();
-        g.rephase();
         assertTrue(g.feed(0.0, false));
         run(g, 0.0, 0.05, Double.NaN, true);
         assertEquals(GateCrank.State.TURNING, g.state());
@@ -153,7 +145,6 @@ public class GateCrankTest {
     @Test
     public void haltStopsTheFeed() {
         GateCrank g = new GateCrank();
-        g.rephase();
         g.feed(0.0, false);
         g.halt();
         assertTrue(g.closed());

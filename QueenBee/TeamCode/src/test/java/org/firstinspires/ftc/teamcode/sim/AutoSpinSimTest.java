@@ -40,9 +40,9 @@ public class AutoSpinSimTest {
                     && run.truth.posErr.quantile(0.95) <= 0.080;
             boolean held = run.probe.driveHold && run.drivePowerZero
                     && Arrays.asList(r.holds).contains(run.probe.holdReason);
-            if (LocScenarios.mustDrive(r, seed)) {
+            if (LocScenarios.mustDrive(r, seed, run.turnAtStartRad)) {
                 assertTrue(what + ": drives its route in bands", drove);
-            } else if (LocScenarios.mustHold(r, seed)) {
+            } else if (LocScenarios.mustHold(r, seed, run.turnAtStartRad)) {
                 assertTrue(what + ": holds with 0 power and a named reason (" + run.probe.holdReason + ")", held);
             } else {
                 assertTrue(what + ": drives or holds (" + run.probe.holdReason + ")", drove || held);
@@ -62,8 +62,6 @@ public class AutoSpinSimTest {
         race(LocScenarios.Race.R2);
     }
 
-    @Ignore("drives 0.86 m off (seed 1): the START re-assert rebuilds T at the start heading after an INIT"
-            + " zero, and nothing holds a robot turned while carried; needs PLACED")
     @Test
     public void r3CarriedInTheAir() {
         race(LocScenarios.Race.R3);
@@ -74,8 +72,6 @@ public class AutoSpinSimTest {
         race(LocScenarios.Race.R5);
     }
 
-    @Ignore("drives 3 m off (seed 1): turned by hand while the Pinpoint is down, then seeded on the"
-            + " restarted reading; needs PLACED or an IMU moved-after-seed hold")
     @Test
     public void r6RestartInInit() {
         race(LocScenarios.Race.R6);

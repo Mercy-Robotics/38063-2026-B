@@ -169,6 +169,8 @@ public final class LocScenarios {
         public boolean drivePowerZero;
         /** R9: the pod heading drift injected from START (rad/s; 0 in the other races). */
         public double headingDriftRadPerS;
+        /** The true turn from the start heading at START (rad). */
+        public double turnAtStartRad;
         /** Loops since START with drive power exactly 0 while the localizer held the drive. */
         public long holdLoops;
         /** Accepted tag updates made with the wrong tilt state (a CELL nearer the other rest row). */
@@ -511,13 +513,13 @@ public final class LocScenarios {
         /** Bumped after the zero: a 10 deg nudge 3 s after it. */
         R2(),
         /** Carried in the air: pods still, the gyro turning 20 deg/s, then set down. */
-        R3(),
+        R3("GATE_HEADING_OFF"),
         /** R1 with the gyro guard forced off (DISABLE_GYRO_GUARD): the spin must appear. */
         R4(),
         /** PLAY during a zero: START inside CALIBRATING. */
         R5("ODOM_NOT_READY", "START_POSE_NOT_SEEN", "GATE_GYRO", "GATE_ODOM"),
         /** Restart in INIT: a 2 s unplug while handled; settings lost (even seeds) or kept (odd seeds). */
-        R6(),
+        R6("GATE_HEADING_OFF"),
         /** Restart mid-AUTO: a 0.3 s power loss 2 s after START, settings lost. */
         R7("PINPOINT_LOST", "POSE_UNTRUSTED", "HEADING_SUSPECT", "HEADING_DISAGREE"),
         /** Scattered bad reads at 1 in 10, 1 in 3, or 1 in 2 (seed mod 3): the last two hold. */
@@ -536,7 +538,7 @@ public final class LocScenarios {
 
         /** The PR set; R9 is in it so a missed hold shows in every PR. */
         public boolean inPrSet() {
-            return this == R1 || this == R5 || this == R8 || this == R9;
+            return this == R1 || this == R3 || this == R5 || this == R6 || this == R8 || this == R9;
         }
     }
 
@@ -547,17 +549,18 @@ public final class LocScenarios {
     }
 
     /**
-     * True when the race must drive its route for {@code seed}: R1, R2, R3, R6, R10, and R8 at 1 in 10. R5 and R7 may
-     * drive or hold; R4 is the control run.
+     * True when the race must drive its route for {@code seed}: R1, R2, R10, R8 at 1 in 10, and R3 and R6 left within
+     * 4 deg of the start heading. R5 and R7 may drive or hold; R4 is the control run.
      */
-    public static boolean mustDrive(Race r, long seed) {
+    public static boolean mustDrive(Race r, long seed, double turnAtStartRad) {
         switch (r) {
             case R1:
             case R2:
-            case R3:
-            case R6:
             case R10:
                 return true;
+            case R3:
+            case R6:
+                return Math.abs(turnAtStartRad) < StrictMath.toRadians(4.0);
             case R8:
                 return r8FailP(seed) < 0.2;
             default:
@@ -565,8 +568,14 @@ public final class LocScenarios {
         }
     }
 
-    /** True when the race must end holding with one of {@link Race#holds}: R8 at 1 in 3 and 1 in 2, and R9. */
-    public static boolean mustHold(Race r, long seed) {
+    /**
+     * True when the race must end holding with one of {@link Race#holds}: R8 at 1 in 3 and 1 in 2, R9, and R3 and R6 left
+     * over 6 deg from the start heading (the gate's limit is 5 deg).
+     */
+    public static boolean mustHold(Race r, long seed, double turnAtStartRad) {
+        if (r == Race.R3 || r == Race.R6) {
+            return Math.abs(turnAtStartRad) > StrictMath.toRadians(6.0);
+        }
         return r == Race.R8 ? r8FailP(seed) > 0.2 : r == Race.R9;
     }
 
@@ -637,6 +646,8 @@ public final class LocScenarios {
     /** Runs the INIT of a localization run to START, then {@code seconds} of AUTO. */
     public static void runAuto(LocRun run, double seconds) {
         run.loops(INIT_LOOPS);
+        run.turnAtStartRad = StrictMath.IEEEremainder(
+                run.world().chassis.headingRad - run.world().options.startHeadingRad, 2.0 * StrictMath.PI);
         run.start();
         run.runToS(LocRun.startS(INIT_LOOPS) + seconds);
     }
