@@ -1,13 +1,11 @@
 package org.firstinspires.ftc.teamcode.io.hardware;
 
-import org.firstinspires.ftc.teamcode.core.PortedFrom;
 
 /**
  * Axon servo feedback (the hood and the FLOWER shovel): the analog wire's volts as an angle, and the
  * two-point calibration map. The IOs log raw volts ({@code hoodFeedbackV}, {@code feedbackV});
  * logic converts with these. The write side of the skeleton's {@code AxonServo} is {@link CachedServo} now.
  */
-@PortedFrom("skeleton:hardware/AxonServo.java")
 public final class AxonFeedback {
     /** Axon feedback voltage at 360 deg. */
     private static final double AXON_VOLTS_FULL = 3.3; // VERIFY

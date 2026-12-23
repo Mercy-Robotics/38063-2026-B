@@ -1,7 +1,7 @@
 package org.firstinspires.ftc.teamcode.world;
 
 /**
- * A plain, settable {@link WorldView}: preallocated arrays and scalars with public fields (AUTONOMY.md 4). The world
+ * A plain, settable {@link WorldView}: preallocated arrays and scalars with public fields. The world
  * model writes its output here; tests and the other lanes build worlds by hand with it. No logic beyond bounds and
  * {@link #clear}. Contract file: only the integrator changes it.
  */

@@ -13,7 +13,7 @@ import org.firstinspires.ftc.teamcode.sim.ball.Hives;
  * rotation {@code Rz(+90 deg) Rx(phi)}, which is WPILib's {@code new Rotation3d(phi, 0, PI / 2)}; a HIVE model authored
  * in the P axes and loaded with no extra rotation then sits right.
  * <p>
- * The Kinetic viewer contract (G47, {@link AScopeContract}) carries only the angle: {@link #angle} is phi, the
+ * The Kinetic viewer contract carries only the angle: {@link #angle} is phi, the
  * right-hand rotation about the axis from the red HIVE's pivot toward the blue one's (+x_P), 0 level, negative with the
  * audience-side CELL up.
  * <p>

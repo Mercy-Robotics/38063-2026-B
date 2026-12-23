@@ -3,7 +3,7 @@ package org.firstinspires.ftc.teamcode.shot;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 
 /**
- * The main-shaft speed every wheel gate reads (SHOT-PHYSICS.md 5.4; never the setpoint): a 2-state Kalman filter on
+ * The main-shaft speed every wheel gate reads (never the setpoint): a 2-state Kalman filter on
  * (omega_m, load torque) driven by the commanded motor volts,
  * <pre>
  * J omega_dot = N (Kt/R) (V - Ke N omega) - drag - tau_load,     tau_load a random walk
@@ -16,8 +16,10 @@ import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
  * <p>
  * {@link #predictAtRelease} runs the model forward over tau with the commanded volts and the load estimate. It uses the
  * model's exact solution for constant volts (one {@code StrictMath.exp}), not 5.4's single Euler step: with the motor's
- * 0.6 s time constant one Euler step over 0.12 s is off by about 1% of the gap to the end speed (a deviation noted in
- * docs/m4/handoffs-m4-core.md).
+ * 0.6 s time constant one Euler step over 0.12 s is off by about 1% of the gap to the end speed.
+ * <p>
+ * KINETIC-GAP G32: replace with Kinetic's flywheel observer when a pin ships it (Kinetic's final answers plan it for
+ * 2.x); until then this is the team's observer, and its speed and variance are logged with the shot inputs.
  */
 public final class WheelSpeedObserver {
     /** Encoder counts per main-shaft turn. */

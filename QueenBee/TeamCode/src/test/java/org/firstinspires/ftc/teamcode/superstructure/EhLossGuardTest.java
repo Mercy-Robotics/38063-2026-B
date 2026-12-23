@@ -8,7 +8,7 @@ import org.firstinspires.ftc.teamcode.io.HubInputs;
 import org.junit.Test;
 
 /**
- * EhLossGuard (M5-PLAN.md 1.1 SUPER row; ARCHITECTURE.md 7.4): an EH loss is stale data, never data: no decision is
+ * EhLossGuard: an EH loss is stale data, never data: no decision is
  * made on zeroed encoders, the EH outputs are zero while lost and for the settle loop after, and on resume the lift
  * re-zeros (REZERO) because its encoder restarted at 0. The turret (CH servos, a CH encoder) keeps its zero.
  */

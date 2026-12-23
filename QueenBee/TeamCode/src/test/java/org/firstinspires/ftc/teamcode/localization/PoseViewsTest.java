@@ -9,7 +9,7 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 /**
- * LOCALIZATION.md 11 (the slew test): the Pedro view never moves faster than 0.0508 m/s and 5 deg/s times {@code dt}
+ * (the slew test): the Pedro view never moves faster than 0.0508 m/s and 5 deg/s times {@code dt}
  * beyond the odometry's own motion at any loop period from 10 to 60 ms; it converges; it snaps only between paths;
  * the solver view (the best pose) is unslewed; the driver heading never changes on tag, wall, or anchor updates.
  */

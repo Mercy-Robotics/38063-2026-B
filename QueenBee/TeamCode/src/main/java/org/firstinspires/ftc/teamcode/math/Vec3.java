@@ -1,7 +1,7 @@
 package org.firstinspires.ftc.teamcode.math;
 
 /**
- * A plain mutable 3-vector (SHOT-PHYSICS.md 9 and 19): preallocated once, filled in place, so the shot loop allocates
+ * A plain mutable 3-vector: preallocated once, filled in place, so the shot loop allocates
  * nothing. Units are the caller's (SI in the shot code). Every method writes {@code this} and returns it for chaining;
  * an argument may be {@code this}.
  */

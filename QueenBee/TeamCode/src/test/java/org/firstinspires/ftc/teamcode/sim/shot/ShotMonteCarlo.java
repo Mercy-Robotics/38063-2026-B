@@ -11,10 +11,10 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Monte Carlo tables over shot records (SHOT-PHYSICS.md 16.1): the reliability table (make rate, fired share, refusal
- * share per piece and range bin), the P(make) calibration table (0.1 bins, TEST-PLAN.md 6.10 V2), and a make map
+ * Monte Carlo tables over shot records: the reliability table (make rate, fired share, refusal
+ * share per piece and range bin), the P(make) calibration table, and a make map
  * (range by bearing cells) written as CSV and Markdown under {@code TeamCode/build/reports/shot-sim/}. No WPILOG (the
- * sim has no log writer for shot records yet; docs/m4/handoffs-m4-sim.md).
+ * sim has no log writer for shot records yet).
  */
 public final class ShotMonteCarlo {
     public static final String REPORT_DIR = "build/reports/shot-sim";
@@ -98,7 +98,7 @@ public final class ShotMonteCarlo {
         return n;
     }
 
-    /** Makes over fired shots (refusals are not misses; TEST-PLAN.md 6.10). NaN when nothing fired. */
+    /** Makes over fired shots (refusals are not misses). NaN when nothing fired. */
     public double makeRateOfFired() {
         int f = fired();
         return f == 0 ? Double.NaN : made() / (double) f;

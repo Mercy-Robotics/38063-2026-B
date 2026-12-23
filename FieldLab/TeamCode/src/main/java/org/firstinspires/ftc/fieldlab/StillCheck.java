@@ -1,7 +1,7 @@
 package org.firstinspires.ftc.fieldlab;
 
 /**
- * Re-zero the Pinpoint only when the robot has been still (AUTO-SPIN lesson, M2-PLAN.md G18; README L2 amended): still
+ * Re-zero the Pinpoint only when the robot has been still (README L2 amended): still
  * means both pod counts stayed within {@link #STILL_TICKS} of where they were for {@link #STILL_S} (1 s). Any change
  * beyond that, or an invalid read, restarts the second. Pure logic: time and counts are passed in.
  * <p>

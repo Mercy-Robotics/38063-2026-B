@@ -17,7 +17,7 @@ import org.firstinspires.ftc.teamcode.logging.LogMetadata;
 import org.junit.Test;
 
 /**
- * TEST-PLAN.md 4.18 and 5.2 {@code ReplayGapTest}: a log with a dropped loop stops at the first missing loop index and says
+ * {@code ReplayGapTest}: a log with a dropped loop stops at the first missing loop index and says
  * "replay not valid after loop N", never a false mismatch; a cut-off file stops before its last loop.
  */
 public class ReplayGapTest {
@@ -41,10 +41,10 @@ public class ReplayGapTest {
 
     @Test
     public void replayStopsAtTheFirstMissingLoopIndex() throws Exception {
-        // A ring that holds the header plus the first key frame, and about 6 busy loops (6,500 B since the M1 header
+        // A ring that holds the header plus the first key frame, and about 6 busy loops (6,500 B since the header
         // gained /Loop/SlowWrite and /Loop/Overrun; at 6,000 the first frame no longer fit beside the header; 7,200 B
-        // since the header gained the viewer entries, docs/SIM-VIEW.md 6; 8,000 B since the webcam records gained the
-        // AUTONOMY.md 5.3 fields).
+        // since the header gained the viewer entries; 8,000 B since the webcam records gained the
+        // fields).
         LogFixtures.MemoryLog m = new LogFixtures.MemoryLog(LogMetadata.World.ROBOT, 8_000);
         byte[] file = logWithDrop(m);
         assertTrue("loops were dropped", m.log.framesDropped() > 0);

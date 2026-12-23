@@ -6,7 +6,7 @@ import org.firstinspires.ftc.teamcode.world.TrackKind;
 import org.firstinspires.ftc.teamcode.world.WorldView;
 
 /**
- * The avoidance rule table of AUTONOMY.md 8 as a {@link LocalAvoider}: each loop, after the drive step computed its
+ * The avoidance rule table of as a {@link LocalAvoider}: each loop, after the drive step computed its
  * field velocity command, the rules below act in this order and the strongest wins the {@link AvoidResult#reason}:
  * <ol>
  *   <li><b>Back-off in progress</b> (after a push limit or a pin): drive straight away from the track at
@@ -24,8 +24,7 @@ import org.firstinspires.ftc.teamcode.world.WorldView;
  *   <li><b>Pin (G421)</b>: in contact with an OPPONENT or UNKNOWN track while our robot is still and the command pushes
  *   into it, for {@code PIN_BACKOFF_S} (far inside the 3 s limit): back off at once, re-path. A hold (a zero
  *   command) and the partner never start a pin back-off: a partner parked against us is not a G421 pin, and a noisy
- *   track must not move a robot that is holding still. An UNKNOWN track may be an opponent, so it counts as one
- *   (AUTONOMY-LANE-C.md 9, the G421 note);</li>
+ *   track must not move a robot that is holding still. An UNKNOWN track may be an opponent, so it counts as one;</li>
  *   <li><b>HIVE frame</b>: a command whose next {@link #HIVE_LOOKAHEAD_S} would enter the frame grown by our half
  *   diagonal plus {@code HIVE_MARGIN_M} loses its part into the frame (slides along it); inside it, a push back
  *   out; under the frame (a driver took us there), each leg is kept {@link #LEG_KEEP_M} off.</li>
@@ -72,7 +71,7 @@ public final class RuleAvoider implements LocalAvoider {
     public static final double MIN_TRACK_CONF = 0.3;
     /** Edge-to-edge distance that counts as contact (m) [TUNE]. */
     public static final double CONTACT_M = 0.04;
-    /** Back-off distance (4 in, AUTONOMY.md 8) and speed. */
+    /** Back-off distance and speed. */
     public static final double BACKOFF_M = 0.1016;
     public static final double BACKOFF_MPS = 0.3;
     /** Our robot counts as still below this speed (m/s). */
@@ -81,7 +80,7 @@ public final class RuleAvoider implements LocalAvoider {
     public static final double STALE_GAP_S = 0.15;
     /** Commanding into a track: the command's speed toward it over this (m/s). */
     public static final double INTO_MPS = 0.05;
-    /** The HIVE look-ahead (s, AUTONOMY.md 8: the next 0.3 s). */
+    /** The HIVE look-ahead. */
     public static final double HIVE_LOOKAHEAD_S = 0.3;
     /** Inside the grown frame: the push back out, m/s per meter of depth, and its cap (m/s). */
     public static final double HIVE_PUSH_OUT_GAIN = 2.0;

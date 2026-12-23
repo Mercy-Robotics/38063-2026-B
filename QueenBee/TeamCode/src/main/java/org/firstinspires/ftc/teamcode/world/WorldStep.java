@@ -7,7 +7,7 @@ import org.firstinspires.ftc.teamcode.io.Inputs;
 import org.firstinspires.ftc.teamcode.io.WebcamOutputs;
 
 /**
- * Loop step 6, after the game model (AUTONOMY.md 3): perception to the world model. It reads only the logged inputs,
+ * Loop step 6, after the game model: perception to the world model. It reads only the logged inputs,
  * this loop's {@link RobotState} (pose from step 5), and the loop context, and updates its own state; it never commands
  * anything. Bounded work, zero allocation per loop ({@code WorldZeroAllocTest}). {@code Robot} calls it through
  * {@code RobotHooks.world}. Contract file: only the integrator changes it.
@@ -19,7 +19,7 @@ public interface WorldStep {
     WorldView view();
 
     /**
-     * The webcam outputs this world wants this loop (AUTONOMY.md 5.3), written into {@code outCam} after the safe
+     * The webcam outputs this world wants this loop, written into {@code outCam} after the safe
      * defaults and before the webcam's outputs are applied. Changes no world state. Default: leaves the outputs as they
      * are. Allocation-free.
      */

@@ -27,7 +27,7 @@ import org.firstinspires.ftc.teamcode.sim.SimWorld;
 import org.junit.Test;
 
 /**
- * SHOT-PHYSICS.md 13 and M4-PLAN.md 7 step 4: a practice rebuild in INIT swaps a new surface through the logged
+ * and: a practice rebuild in INIT swaps a new surface through the logged
  * {@code WorkerInputs}, and replay of that log rebuilds the same surface from the logged tuning and swaps it on the same
  * loop, bit for bit (no "surface not bit-identical"). A POLLEN eta0 change through the tuning channel at INIT loop 5 is
  * the trigger; the sim's inline worker runs one row per INIT loop.

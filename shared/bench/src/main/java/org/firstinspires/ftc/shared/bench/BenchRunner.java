@@ -3,7 +3,7 @@ package org.firstinspires.ftc.shared.bench;
 import java.util.Arrays;
 
 /**
- * Times a {@link Kernel} (M2-PLAN.md 3.2): {@code setup()}, the warm-up calls, then {@code runs} runs of
+ * Times a {@link Kernel}: {@code setup()}, the warm-up calls, then {@code runs} runs of
  * {@code callsPerRun()} calls each, nanoseconds per run. The one {@code System.nanoTime} user in {@code shared/}. The
  * timed loop allocates nothing: every result array is made before the first run. Bytes per run come from an optional
  * {@link AllocMeter} the caller supplies (the laptop's ThreadMXBean, the hub's own counter), because

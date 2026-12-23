@@ -26,13 +26,13 @@ import org.junit.Assume;
 import org.junit.Test;
 
 /**
- * The truth sim's validation gates (SHOT-PHYSICS.md 16.2; TEST-PLAN.md 6.10; M4-PLAN.md 6): V1 the robot's composed
+ * The truth sim's validation gates: V1 the robot's composed
  * models against the truth, V2 P(make) calibration, V3 recovery from a wrong model, V8 the reduced launch model against
  * FRC 449's, V9 the contact law, tunneling, and the drain forms. Small sets on every build; {@code -Pqb.simSet=nightly}
  * runs the full sizes. V2 and V3 need the robot's solver and P(make), so they wait for {@code ShotSimGate.WIRED}.
  */
 public class ShotSimValidationTest {
-    /** Sea-level air at 20 C (SHOT-PHYSICS.md 6.4), from the robot's own formula. */
+    /** Sea-level air at 20 C, from the robot's own formula. */
     private static final double RHO = org.firstinspires.ftc.teamcode.shot.AirSpec.seaLevel().rhoKgM3;
 
     private static final boolean NIGHTLY = ShotScenarios.nightly();
@@ -159,8 +159,8 @@ public class ShotSimValidationTest {
     /**
      * V2: P(make) calibration. In the drawn world, the robot's own P(make) at the fire decision against the truth
      * outcome. The spec gate (per 0.1 bin, within 5 points wherever a bin has 200 or more shots) needs the nightly set;
-     * it FAILS there today (P(make) is conservative: docs/m4/M4-REPORT.md 5.2), so V2 is "measured, not passed". The PR
-     * set asserts what it can (M4 review: it asserted nothing before): the policy fired at least 80% of the attempts,
+     * it FAILS there today, so V2 is "measured, not passed". The PR
+     * set asserts what it can (review: it asserted nothing before): the policy fired at least 80% of the attempts,
      * and pooled over every fired shot P(make) is never over-confident (observed at least mean predicted minus 5
      * points), the unsafe direction. Waits for {@code ShotSimGate.WIRED}.
      */
@@ -195,7 +195,7 @@ public class ShotSimValidationTest {
     /**
      * V3: a wrong model (Cd x1.2, clScale flipped, eta -3%, air density -10%). After at most 30 calibration shots the
      * policy's own trims and refits must make at least 80% of what it fires, and refuse rather than guess (a refusal
-     * is not a miss), while still firing at least 80% of the attempts (M4 review: refusing everything passed before).
+     * is not a miss), while still firing at least 80% of the attempts (review: refusing everything passed before).
      * Waits for {@code ShotSimGate.WIRED}.
      */
     @Test
@@ -387,7 +387,7 @@ public class ShotSimValidationTest {
 
     /**
      * V9 part 1: the contact law's grip and slide known answers within 1% (closed forms of the impulse law for a sphere
-     * with inertia factor k; the FuelSim v2 reference code is not vendored, docs/m4/handoffs-m4-sim.md), over random
+     * with inertia factor k; the FuelSim v2 reference code is not vendored), over random
      * incoming states with spin.
      */
     @Test

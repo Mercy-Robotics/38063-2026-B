@@ -10,12 +10,12 @@ import org.firstinspires.ftc.teamcode.shot.LaunchModel;
 import org.junit.Test;
 
 /**
- * The truth launch (M4-PLAN.md 6; SHOT-PHYSICS.md 5.2 fixture table): with the slip limit off it is FRC 449's model and
+ * The truth launch: with the slip limit off it is FRC 449's model and
  * gives the fixture's speeds and drops; each ball's mass, diameter, and grip are drawn once per ball; the slip limit and
  * the drain forms behave; the launch velocity carries the chassis and turret motion.
  */
 public class TruthLaunchTest {
-    /** Sea-level air at 20 C (SHOT-PHYSICS.md 6.4), from the robot's own formula. */
+    /** Sea-level air at 20 C, from the robot's own formula. */
     private static final double RHO = org.firstinspires.ftc.teamcode.shot.AirSpec.seaLevel().rhoKgM3;
 
     private static final double RPM_2454 = 2454.0 * 2.0 * Math.PI / 60.0;
@@ -28,7 +28,7 @@ public class TruthLaunchTest {
     private static final double NECTAR_M = 0.043;
     private static final double NECTAR_D = 0.09144;
 
-    /** SHOT-PHYSICS.md 5.2 table rows at 2,454 rpm, Iw 3.05e-4, G 1.35: speed within 0.01 m/s, drop within 0.1 point. */
+    /** table rows at 2,454 rpm, Iw 3.05e-4, G 1.35: speed within 0.01 m/s, drop within 0.1 point. */
     @Test
     public void ideal449MatchesFixtureTable() {
         double[] o = new double[3];
@@ -167,7 +167,7 @@ public class TruthLaunchTest {
         assertEquals(rv.eta(ShotTruthWorld.POLLEN, 7.0, 3.9) * 7.0, tl.exitMps, 1e-9);
     }
 
-    /** The launch velocity adds the chassis velocity and the turn levers (SHOT-PHYSICS.md 9.3 b). */
+    /** The launch velocity adds the chassis velocity and the turn levers. */
     @Test
     public void launchVelocityCarriesChassisAndTurret() {
         ShotTruthWorld.RobotValues rv = fixtureValues();

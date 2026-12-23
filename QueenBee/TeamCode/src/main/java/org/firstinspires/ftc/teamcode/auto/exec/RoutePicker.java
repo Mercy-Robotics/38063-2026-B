@@ -1,7 +1,6 @@
 package org.firstinspires.ftc.teamcode.auto.exec;
 
 import org.firstinspires.ftc.teamcode.auto.routes.AutoRoute;
-import org.firstinspires.ftc.teamcode.core.PortedFrom;
 import org.firstinspires.ftc.teamcode.game.Alliance;
 
 import java.util.List;
@@ -10,7 +9,6 @@ import java.util.List;
  * Driver Station AUTO picker for INIT (works with Kinetic's competition mode on): D-pad up and down step through the routes,
  * D-pad left and right pick RED or BLUE, as in the team's Auto Route Picker. Pure Java.
  */
-@PortedFrom("skeleton:logic/auto/RoutePicker.java")
 public final class RoutePicker {
     private final List<AutoRoute> routes;
     private int index;

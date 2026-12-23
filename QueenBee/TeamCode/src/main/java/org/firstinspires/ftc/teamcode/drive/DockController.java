@@ -5,13 +5,13 @@ import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.firstinspires.ftc.teamcode.game.FieldFrames;
 
 /**
- * The FLOWER dock for the shovel v2 pull (M5-PLAN.md G16 and 5.1; PORT-MAP.md 8.2 states, with the v2 numbers
+ * The FLOWER dock for the shovel v2 pull (states, with the v2 numbers
  * [VERIFY SHOVEL-v2]): nose-in to a FLOWER on the perimeter, square to its wall, centered on its axis.
  * <ul>
  *   <li><b>Target</b>: the {@code FieldConfig} FLOWER axis less {@code DOCK_AXIS_OFFSET_M} along the wall normal
  *   (the robot center's distance from the axis when docked, [MEASURE on our FLOWER]). With the offset unmeasured (0) the
  *   depth is only an estimate ({@link #ESTIMATE_DEPTH_M}: the front extent plus half the FLOWER's top opening,
- *   AUTO-PLANNER.md 5.1's method with game-manual values) and the dock <b>ends on contact</b> (the drive stall, with the
+ *   's method with game-manual values) and the dock <b>ends on contact</b> (the drive stall, with the
  *   front range kept for the back-off). No field-CAD number is used.</li>
  *   <li><b>LINE_UP</b>: {@link DriveToPose} to the pre-dock pose, the dock pose moved out by
  *   {@code Shovel.DEPLOY_STANDOFF_M + Shovel.FRONT_SENSOR_TOL_M} (the shovel's deploy gate) plus {@link #PRE_EXTRA_M}.
@@ -42,7 +42,7 @@ public final class DockController {
     /** Dock states. Code order is the log order: append only. */
     public enum State { IDLE, LINE_UP, WAIT_SWEEP, APPROACH, CONTACT, BACK_OFF, CLEAR, REFUSED }
 
-    /** Why the dock stopped (PORT-MAP.md 8.2 refusals in plain words). Code order is the log order: append only. */
+    /** Why the dock stopped. Code order is the log order: append only. */
     public enum Refuse { NONE, NO_POSE, TIMEOUT, OFF_CENTER }
 
     /** Straight-in speed (m/s): the v1 0.20 to 0.25 m/s [VERIFY SHOVEL-v2]. */
@@ -59,13 +59,13 @@ public final class DockController {
     public static final double KP_YAW = 1.5;
     /** Largest yaw correction power [TUNE]. */
     public static final double MAX_TURN = 0.3;
-    /** Stalled: slower than this toward the FLOWER (0.5 in/s, PORT-MAP.md 8.2) ... */
+    /** Stalled: slower than this toward the FLOWER ... */
     public static final double STALL_MPS = 0.0127;
     /** ... for this long (s). */
     public static final double STALL_S = 0.2;
     /** The stall is not judged before this much approach time (s): the robot must first get moving. */
     public static final double STALL_ARM_S = 0.3;
-    /** Hold push at contact (power, PORT-MAP.md 8.2 HOLD) [TUNE]. */
+    /** Hold push at contact [TUNE]. */
     public static final double HOLD_POWER = 0.05;
     /** LINE_UP, WAIT_SWEEP, and APPROACH time limits (s) [TUNE]. */
     public static final double LINE_UP_TIMEOUT_S = 4.0;
@@ -80,7 +80,7 @@ public final class DockController {
     public static final int MAX_RETRIES = 1;
     /**
      * The dock depth estimate while {@code DOCK_AXIS_OFFSET_M} is unmeasured (m): the front extent plus half the FLOWER's
-     * top opening (Competition Manual TU13 9.7, the AUTO-PLANNER.md 5.1 default).
+     * top opening (Competition Manual TU13 9.7, the  default).
      */
     public static final double ESTIMATE_DEPTH_M = QbConfig.Size.EXTENT_FRONT_M + 0.5 * FieldConfig.FLOWER_TOP_OPENING_M;
     /** The deepest the center may go (m from the axis): the front face at the axis. Past it the dock is a stall. */

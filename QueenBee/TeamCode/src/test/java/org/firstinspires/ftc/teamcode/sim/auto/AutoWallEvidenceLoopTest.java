@@ -25,7 +25,7 @@ import org.junit.After;
 import org.junit.Test;
 
 /**
- * The competition AUTO on the whole robot loop with the production world model (AUTONOMY.md 8, finding on round 2):
+ * The competition AUTO on the whole robot loop with the production world model:
  * the wall lasers' robot evidence on (the sim plant's laser gain and the sim's 0.6 m range, as a calibrated robot would
  * run it) and a partner standing beside the planned route on our half. Under G402 the only robot on our half in AUTO is
  * the partner: every beam-only track there must be the PARTNER (never an UNKNOWN the avoider pads as an opponent), the

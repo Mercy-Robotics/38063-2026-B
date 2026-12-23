@@ -31,10 +31,10 @@ interface DeviceSource {
 
     Dev.Color color(String name);
 
-    /** The webcam is configured (M1 reads nothing from it). */
+    /** The webcam is configured. */
     boolean webcam(String name);
 
-    /** The webcam's SDK name for the vision portal (AUTONOMY.md 5.3), or null (missing, or a test source). */
+    /** The webcam's SDK name for the vision portal, or null (missing, or a test source). */
     default WebcamName webcamName(String name) {
         return null;
     }

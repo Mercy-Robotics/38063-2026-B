@@ -28,7 +28,7 @@ import org.firstinspires.ftc.teamcode.sim.SimWorld;
 import org.junit.Test;
 
 /**
- * The leg graph (AUTO-PLANNER.md 10.2, AUTONOMY.md 7): {@link LegGraph#legTimeS} within 15 % of the drive sim (the
+ * The leg graph: {@link LegGraph#legTimeS} within 15 % of the drive sim (the
  * production {@link DriveToPose} with its HIVE detour, at the profile's power scale, on the sim drivetrain), the
  * time-dependent route over blocks and windows, the {@code legs.bin} image round trip, both alliances mirrored, and the
  * queries allocation-free.

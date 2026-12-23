@@ -3,7 +3,7 @@ package org.firstinspires.ftc.teamcode.io.replay;
 import org.firstinspires.ftc.teamcode.logging.LogRecord;
 
 /**
- * The shared part of every log-backed IO (ARCHITECTURE.md 6.3, M1-PLAN.md 6.1): inputs come from the current replay loop's
+ * The shared part of every log-backed IO: inputs come from the current replay loop's
  * logged record for the IO's group; outputs are recorded, never sent, so {@code ReplayHarness} can compare them with the
  * logged outputs bit for bit. Each subclass is named for its IO ({@code TurretIOReplay} for {@code TurretIO}).
  * No allocation per loop.

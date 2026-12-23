@@ -1,10 +1,10 @@
-"""The list of config records (CONFIG-GEN.md 5.5): every value, where it comes from, and its Java name.
+"""The list of config records: every value, where it comes from, and its Java name.
 
 Standard library only. extract.py produces one record per entry; emit.py writes the Java names.
 
 Fields of a record:
   key       JSON key, "group.name"
-  kind      json | carried | derived | decision | ast | cad_call (CONFIG-GEN.md 5.3)
+  kind      json | carried | derived | decision | ast | cad_call
   unit      data unit (CAD units: mm, deg, g, s, count, ratio, rpm, ...); see UNITS in emit.py
   java      "Class.NAME" in QbConfig (the unit suffix is added by emit), or None for report-only records
   shape     None for a scalar, or a tuple of part labels for a short list (points: ("X", "Y", "Z"))
@@ -16,18 +16,17 @@ Fields of a record:
             ast (file, name, path); cad_call (call, field, fallback carried key)
 
 M0 SNAPSHOT MODE (2026-12-14): the CAD modules under cad/assemblies are being edited by other runs, so extract reads
-only the stable snapshots (cad/test/layout/**.json, cad/layout_plan.json, cad/LAYOUT-PLAN.md, and
+only the stable snapshots (cad/test/layout/**.json, cad/layout_plan.json, cad/, and
 review/design-review-2026-12/). Values the snapshots do not hold as numbers are `carried` with a witness, either in a
-snapshot text or in the design's own record of the CAD (code/docs/design/CONFIG-GEN.md 5.5), and flagged verify.
-When the CAD is stable again, the carried geometry turns back into `ast` records (handoff item in
-docs/m0/handoffs-m0-config.md).
+snapshot text or in the design's own record of the CAD, and flagged verify.
+When the CAD is stable again, the carried geometry turns back into `ast` records.
 """
 
 CLASSES = ["Frame", "Size", "Mass", "Drive", "Odometry", "Imu", "Turret", "Shooter", "Hood", "ShotGeometry",
            "Limelight", "Webcam", "Lift", "Indexer", "Intake", "Shovel", "WallSensors", "Lights", "Directions",
            "Meta"]
 
-# Classes whose points are in the TURRET frame (CONFIG-GEN.md 9.2). Records drawn at turret 0 (frame robot@turret0 or
+# Classes whose points are in the TURRET frame. Records drawn at turret 0 (frame robot@turret0 or
 # xz@turret0) are moved into the turret frame by emit (subtract the turret axis in x and y).
 TURRET_CLASSES = {"Turret", "Shooter", "Hood", "ShotGeometry", "Limelight"}
 # The few robot-frame points allowed in a turret class (the axis itself is where the turret frame starts).
@@ -305,7 +304,7 @@ RECORDS = [
 
     # ------------------------------------------------------------------------------------------------ shovel v2
     # FLOWER ONLY, never a floor scoop (the user, 2026-12-13). Every value below is a v1 placeholder
-    # [WAIT SHOVEL-SPEC-v2]: proposal/h/shovel-v2/SHOVEL-SPEC-v2.md did not exist when this was written.
+    # [WAIT SHOVEL-SPEC-v2]: proposal/h/shovel-v2/did not exist when this was written.
     Dec("shovel.flowerOnly", "bool", "Shovel.FLOWER_ONLY", "shovel-v2", critical=True,
         note="The shovel is used at a FLOWER only and is never a floor scoop (the user, 2026-12-13)"),
     C("shovel.insertUndersideZ", "mm", "Shovel.INSERT_UNDERSIDE_Z", critical=True),
@@ -352,7 +351,7 @@ RECORDS = [
 
 BY_KEY = {r["key"]: r for r in RECORDS}
 
-# Directions (CONFIG-GEN.md 6.4): measured once, in data/measured.json; until then the conventional defaults below,
+# Directions: measured once, in data/measured.json; until then the conventional defaults below,
 # flagged verify. Key -> default.
 DIRECTION_DEFAULTS = {
     "directions.frontLeft": "REVERSE", "directions.backLeft": "REVERSE",

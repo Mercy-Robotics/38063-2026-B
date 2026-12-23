@@ -10,9 +10,9 @@ import java.io.File;
 import java.util.Locale;
 
 /**
- * FL-15 SD Stall (Read, nothing moves; TEST-PLAN.md 8.4 FL-15, M2-PLAN.md 4.3, FIELDLAB-RUNBOOK.md 3.4): 600-byte and
+ * FL-15 SD Stall (Read, nothing moves): 600-byte and
  * then 2,000-byte records at 50 Hz for 10 minutes each through {@link SdWriterCopy} (the log writer's write and
- * {@code fsync} pattern, G8), {@code fsync} every 1 s, to {@code /sdcard} (the Control Hub's internal storage, where
+ * {@code fsync} pattern), {@code fsync} every 1 s, to {@code /sdcard} (the Control Hub's internal storage, where
  * Queen Bee logs: the {@code good} case; it has no card slot, so the {@code slow} case runs only if the team ever logs
  * to other storage). One FL-15 file per record size (mode {@code good/600}, {@code good/2000}); each row is one writer
  * pass: {@code card} = the storage case, {@code tNs} from the phase start, the bytes written, the write and the

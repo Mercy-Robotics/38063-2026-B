@@ -13,7 +13,7 @@ import org.firstinspires.ftc.teamcode.io.Inputs;
 import org.firstinspires.ftc.teamcode.io.MatchInputs;
 
 /**
- * The M1 square as a drive step (M1-PLAN.md 6.2, the golden log {@code g00}): the four legs of
+ * The square as a drive step (the golden log {@code g00}): the four legs of
  * {@link Scenarios#driveSquare} sequenced <em>inside</em> the loop, so every decision (when a leg starts, when it ended)
  * comes from what the robot read that loop and replay repeats it from the log alone. A leg starts on the
  * {@link #START_LOOP}th RUNNING loop (after the staggered enables); each next leg starts on the first loop that finds

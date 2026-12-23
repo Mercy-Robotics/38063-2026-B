@@ -7,7 +7,7 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 /**
- * S2Health (M5-PLAN.md 1.1 SUPER row; ARCHITECTURE.md 6.3): S2 stuck clear (S1 passes with no S2 edge, twice), S2 stuck
+ * S2Health: S2 stuck clear (S1 passes with no S2 edge, twice), S2 stuck
  * blocked (blocked across a gate turn for the blocked time), and a wheel dip with no S2 edge raise S2_FAULT, which caps
  * the count at 3 until INIT.
  */

@@ -5,7 +5,7 @@ import org.firstinspires.ftc.teamcode.core.Mailbox;
 import org.firstinspires.ftc.teamcode.core.NanoSource;
 
 /**
- * The {@link TaskPlanner} over {@link HorizonSearch} on the compute worker (AUTONOMY.md 6.5): {@link #post} copies the
+ * The {@link TaskPlanner} over {@link HorizonSearch} on the compute worker: {@link #post} copies the
  * snapshot into an input mailbox and posts the one {@link PlanJob} at {@link ComputeWorker.Priority#PLAN}; the job
  * publishes into an output mailbox; {@link #poll} copies the newest result. Each mailbox has one writer and one reader
  * (main to worker, worker to main), so nothing is shared unsafely and nothing blocks. The config is an immutable object

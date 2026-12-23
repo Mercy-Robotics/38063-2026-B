@@ -2,13 +2,13 @@ package org.firstinspires.ftc.teamcode.core;
 
 
 /**
- * Loop health (ARCHITECTURE.md 5.7, {@code SIMULATORS.md} 11.4 item 6): per-section times from an injected
+ * Loop health: per-section times from an injected
  * {@link NanoSource}, a 1 ms-bin histogram of the loop period (p50, p95, p99, max), soft overruns (period over 20 ms)
  * and hard overruns (over 40 ms, the {@code LOOP_OVERRUN} line), each with the slowest section, and the last overrun
  * record with that loop's transaction list.
  * <p>
  * Diagnostics only: never read by a decision. A value a decision needs (the read-to-write median, the loop period) is
- * copied by {@code Robot} into {@code io/TimingInputs} at step 3, logged, and replayed (ARCHITECTURE.md 15, G24).
+ * copied by {@code Robot} into {@code io/TimingInputs} at step 3, logged, and replayed.
  * Allocation-free after construction.
  */
 public final class LoopTimer {

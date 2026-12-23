@@ -18,7 +18,7 @@ import org.firstinspires.ftc.teamcode.sim.SimFiles;
 import org.junit.Test;
 
 /**
- * The M1 replay gate (TEST-PLAN.md 5.2, M1-PLAN.md 1 and 6.2, G1): the golden log {@code replay/g00-m1-square.wpilog},
+ * The replay gate: the golden log {@code replay/g00-m1-square.wpilog},
  * replayed through today's {@code Robot} on {@code ReplayParts}, gives every output bit for bit
  * ({@code doubleToRawLongBits}-equal), the same {@code LoopContext}, and the same {@code /Shot/Solution} and
  * {@code /Shot/Fire} records in every loop. A difference means the code's

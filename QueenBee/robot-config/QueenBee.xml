@@ -4,7 +4,7 @@
      Copy to the Control Hub's /sdcard/FIRST/ and activate it on the Driver Station; Robot Check compares this
      hash with the code. The USB cameras (Webcam 1 on CH USB 2, limelight on CH USB 3) carry per-unit serial
      numbers: add them with Scan on the Driver Station. Expansion Hub address 2 [VERIFY]. Hub ports are carried
-     in M0 [VERIFY against the CAD wiring]. -->
+     [VERIFY against the CAD wiring]. -->
 <Robot type="FirstInspires-FTC">
     <LynxUsbDevice name="Control Hub Portal" serialNumber="(embedded)" parentModuleAddress="173">
         <LynxModule name="Expansion Hub 2" port="2">

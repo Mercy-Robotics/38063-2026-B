@@ -17,7 +17,7 @@ import org.firstinspires.ftc.teamcode.io.SlowWriteQueue;
 import org.junit.Test;
 
 /**
- * The step-14 diagnostics in the log (ARCHITECTURE.md 5.6, 5.7; M1 SEAM handoff): a loop that ran a slow write carries
+ * The step-14 diagnostics in the log: a loop that ran a slow write carries
  * {@code /Loop/SlowWrite} {@code [kind, device, writes]}; a new {@code LoopTimer} overrun record is written once as
  * {@code /Loop/Overrun} {@code [loop, periodMs, slowest, transactions, hard, (kind, device)...]}.
  */

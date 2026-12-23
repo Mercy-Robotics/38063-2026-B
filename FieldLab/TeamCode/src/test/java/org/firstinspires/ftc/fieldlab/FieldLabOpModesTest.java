@@ -20,9 +20,9 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Source scan of the FieldLab OpModes (M2-PLAN.md 4.2, 4.4): every OpMode is an {@code @TeleOp} named
+ * Source scan of the FieldLab OpModes: every OpMode is an {@code @TeleOp} named
  * {@code FL-xx <Name>} in group {@code FieldLab}, runs through {@link FieldLabOpMode} (the guard and the screen), never
- * imports team code, never declares tunables or saves them, and the names are the runbook's (FIELDLAB-RUNBOOK.md).
+ * imports team code, never declares tunables or saves them, and the names are the runbook's.
  */
 public class FieldLabOpModesTest {
     /** The OpMode names the runbook uses, one per card run kind. */
@@ -131,13 +131,13 @@ public class FieldLabOpModesTest {
 
     @Test
     public void theRunbookNamesEveryOpMode() throws Exception {
-        File runbook = new File(FieldLabManifestTest.projectRoot().getParentFile(), "docs/m2/FIELDLAB-RUNBOOK.md");
+        File runbook = new File(FieldLabManifestTest.projectRoot().getParentFile(), "docs/FIELD-RUNBOOK.md");
         if (!runbook.isFile()) {
             return; // FieldLab built on its own
         }
         String text = read(runbook);
         for (String name : NAMES) {
-            assertTrue("FIELDLAB-RUNBOOK.md does not name " + name + " exactly", text.contains(name));
+            assertTrue("FIELD-RUNBOOK.md does not name " + name + " exactly", text.contains(name));
         }
     }
 
@@ -154,7 +154,7 @@ public class FieldLabOpModesTest {
 
     /**
      * The row words the analyzer reads come from {@link CardFormat} and {@code FieldLabKeys}, never retyped as literals
-     * in a card (M2 integration: a retyped word that drifts is a row the analyzer silently drops).
+     * in a card (integration: a retyped word that drifts is a row the analyzer silently drops).
      */
     @Test
     public void rowWordsComeFromTheSharedConstants() throws Exception {
@@ -178,7 +178,7 @@ public class FieldLabOpModesTest {
     }
 
     /**
-     * FieldLab's only OpModes are its FL-xx cards (M2 review M6; decision K2): every {@code @TeleOp} or
+     * FieldLab's only OpModes are its FL-xx cards: every {@code @TeleOp} or
      * {@code @Autonomous} anywhere in FieldLab's sources (the pinned Kinetic copy included) is a FieldLab card or a file
      * {@code TeamCode/build.gradle} leaves out of the compile, and the compiled classes, when present, leave those out.
      */

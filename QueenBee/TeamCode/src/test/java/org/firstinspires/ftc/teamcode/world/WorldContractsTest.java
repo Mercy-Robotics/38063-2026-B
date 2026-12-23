@@ -19,7 +19,7 @@ import org.firstinspires.ftc.teamcode.superstructure.SuperState;
 import org.junit.Test;
 
 /**
- * The world contracts as lane B fills them (AUTONOMY.md 4): a fresh world is the start of a match with the start priors
+ * The world contracts as lane B fills them: a fresh world is the start of a match with the start priors
  * (the GARDEN line, P6's drop row), INIT re-seeds on an alliance or preset change, the wiring reads the preset tunable
  * through the view, {@code worldVersion} bumps only on a planner-visible change, S2 pickups remove tracks and FLOWER
  * pulls lower the FLOWER, volleys move the fill pmf, and the webcam request asks for a FLOWER check in range.

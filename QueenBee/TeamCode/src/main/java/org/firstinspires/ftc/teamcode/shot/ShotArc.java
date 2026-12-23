@@ -1,7 +1,7 @@
 package org.firstinspires.ftc.teamcode.shot;
 
 /**
- * The predicted arc of run B (SHOT-PHYSICS.md 9.6, 18): {@link #POINTS} positions equally spaced in time from the
+ * The predicted arc of run B: {@link #POINTS} positions equally spaced in time from the
  * release to the target plane (or the floor), as x, y, z floats in frame F (m), from the flight model's stored steps.
  * Used by the display ({@code Shot/Arc3d}), the obstacle check, and the G410 path check; logged only at each shot.
  * Preallocated; {@link #fill} is allocation-free.

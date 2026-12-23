@@ -17,7 +17,7 @@ import org.firstinspires.ftc.teamcode.sim.SquareRoute;
 import org.junit.Test;
 
 /**
- * TEST-PLAN.md 4.1 {@code DeterminismTest} (M1-PLAN.md 6.2, G20): the same seed gives the same log bytes twice in one
+ * {@code DeterminismTest}: the same seed gives the same log bytes twice in one
  * JVM and once in a freshly started JVM, and replaying {@code g00} with the real pacing changed (test-only wall-clock
  * sleeps between loops, 10x and 0.1x wall speed) gives the same decisions. The 0.1x pass covers the 30 loops around
  * the first path start (where Pedro's own timers start), so it costs 6 s instead of the whole log's 2 minutes.

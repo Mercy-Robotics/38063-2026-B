@@ -1,7 +1,7 @@
 package org.firstinspires.ftc.teamcode.shot;
 
 /**
- * The event air and gravity (SHOT-PHYSICS.md 6.4): density from the site elevation and temperature, and local gravity.
+ * The event air and gravity: density from the site elevation and temperature, and local gravity.
  * Immutable; a surface input (a change means a new surface).
  */
 public final class AirSpec {
@@ -40,7 +40,7 @@ public final class AirSpec {
         return fromEvent(p.eventElevationM, p.eventTempC, p.eventG);
     }
 
-    /** Sea level, 20 C, standard gravity (the worked tables of SHOT-PHYSICS.md). */
+    /** Sea level, 20 C, standard gravity. */
     public static AirSpec seaLevel() {
         return fromEvent(0.0, 20.0, G_STANDARD);
     }

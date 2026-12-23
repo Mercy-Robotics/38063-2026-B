@@ -2,25 +2,23 @@ package org.firstinspires.ftc.teamcode.superstructure;
 
 import org.firstinspires.ftc.teamcode.config.TuningView;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
-import org.firstinspires.ftc.teamcode.core.PortedFrom;
 
 /**
- * The lift's states (ARCHITECTURE.md 10.2 and 7.3; M5-PLAN.md G11), adapted from the skeleton's {@code LiftLogic}:
+ * The lift's states, adapted from the skeleton's {@code LiftLogic}:
  * ZERO_UNKNOWN, DOWN, MOVING, UP, REZERO.
  * <ul>
  *   <li><b>Zero</b>: an offset in counts, never an encoder write. The INIT confirm takes it with the lift resting on its
  *       bottom stop (the setup rule); otherwise REZERO runs after START only (never in INIT: no motion before START):
  *       a low downward power until the speed is still for {@link #rezeroStillS}, with a timeout.</li>
- *   <li><b>Moves only with the shovel STOW or GATE</b> (M5-PLAN.md 5.3; clearance rule CI-1); otherwise it holds where
+ *   <li><b>Moves only with the shovel STOW or GATE</b> (clearance rule CI-1); otherwise it holds where
  *       it is.</li>
- *   <li><b>{@code AUTO_RAISE} off</b> (G11): the lift stays down except the MANUAL D-pad right hold, which raises it
+ *   <li><b>{@code AUTO_RAISE} off</b>: the lift stays down except the MANUAL D-pad right hold, which raises it
  *       only under {@link #manualStillMps}; released = down.</li>
  *   <li>Every move has a timeout ({@link #moveTimeoutS}); a timed-out move goes back down and refuses with
  *       {@link Refusal#WAIT_TIMEOUT}.</li>
  * </ul>
  * Heights in meters (SI). Pure, preallocated.
  */
-@PortedFrom("skeleton:logic/lift/LiftLogic.java")
 public final class LiftMachine {
     public static final double SOFT_LOW_M = QbConfig.Lift.SOFT_LOW_M;
     public static final double SOFT_HIGH_M = QbConfig.Lift.SOFT_HIGH_M;

@@ -8,7 +8,7 @@ import org.firstinspires.ftc.teamcode.nav.DriveGoal;
 import org.firstinspires.ftc.teamcode.superstructure.Requests;
 
 /**
- * Runs one task at a time (AUTO-PLANNER.md 13; AUTONOMY.md 6.5): its command tree turns the task into this loop's
+ * Runs one task at a time: its command tree turns the task into this loop's
  * {@link Requests} and {@link DriveGoal}. Lane A implements it ({@code TaskExecutor}); the AUTO request source and lane
  * C's autonomous TeleOp both drive tasks only through it. Main thread; {@link #tick} allocates nothing. Contract file:
  * only the integrator changes it.

@@ -6,7 +6,7 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 /**
- * LOCALIZATION.md 8.3 (M3-PLAN.md 1.1): a fix 60 ms old, taken while the robot turns at 180 deg/s and the turret at
+ * A fix 60 ms old, taken while the robot turns at 180 deg/s and the turret at
  * 300 deg/s, is solved at its capture time from the odometry and mechanism histories (100 Hz samples, interpolated)
  * within 2 mm and 0.1 deg of the truth at capture.
  */

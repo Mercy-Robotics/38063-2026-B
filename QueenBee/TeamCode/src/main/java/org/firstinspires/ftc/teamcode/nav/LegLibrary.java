@@ -10,7 +10,7 @@ import org.firstinspires.ftc.teamcode.nav.avoid.Detour;
 import org.firstinspires.ftc.teamcode.nav.avoid.StaticKeepOuts;
 
 /**
- * The leg library (AUTO-PLANNER.md 10.1; AUTONOMY.md 7): named key nodes for one alliance and one stored leg per
+ * The leg library: named key nodes for one alliance and one stored leg per
  * ordered node pair (route length around the HIVE frame, HIVE corners turned, and the drive times with the lift down and
  * up). Built at INIT from the game manual's field numbers ({@link #build}) or loaded from a {@code legs.bin} image
  * ({@link #decode}; {@link #encode} writes it). The leg shape is the {@link Detour} route; live paths (Kinetic) replace

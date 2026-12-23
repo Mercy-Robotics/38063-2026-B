@@ -9,7 +9,7 @@ import org.firstinspires.ftc.teamcode.subsystems.Shovel;
 import org.junit.Test;
 
 /**
- * ShovelV2ValuesTest (M5-PLAN.md 1.1 SUPER row): every shovel number comes from QbTuning.Shovel (SHOVEL-SPEC-v2,
+ * ShovelV2ValuesTest: every shovel number comes from QbTuning.Shovel (SHOVEL-SPEC-v2,
  * PROVISIONAL [VERIFY SHOVEL-v2]); the machine's and the subsystem's start values equal QbTuning's, the view fills
  * them from their own slots, and the spec's geometry holds (servo degrees from STOW = (STOW_ALPHA - alpha) / 1.1).
  */

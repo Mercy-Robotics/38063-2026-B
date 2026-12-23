@@ -1,7 +1,7 @@
 package org.firstinspires.ftc.teamcode.nav.avoid;
 
 /**
- * The cheap route around the HIVE frame (AUTONOMY.md 7: "every finishing move gets keep-outs too"): a visibility route
+ * The cheap route around the HIVE frame ("every finishing move gets keep-outs too"): a visibility route
  * from a start point to a goal point around the frame grown by our half diagonal plus a margin
  * ({@link StaticKeepOuts#hiveGrowM}), through at most two of the grown frame's corners. It is the cached leg shape of
  * the live paths, the shape {@code drive/DriveToPose} follows on the assists and the forced park (the straight drives

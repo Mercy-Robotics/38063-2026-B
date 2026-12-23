@@ -8,7 +8,7 @@ import org.firstinspires.ftc.teamcode.nav.avoid.Detour;
 import org.firstinspires.ftc.teamcode.nav.avoid.StaticKeepOuts;
 
 /**
- * The leg graph (AUTO-PLANNER.md 10.2; AUTONOMY.md 7): the {@link LegLibrary}'s nodes and stored legs as a graph, with
+ * The leg graph: the {@link LegLibrary}'s nodes and stored legs as a graph, with
  * a time-dependent Dijkstra over the {@link BlockMap}'s blocks and soft windows ({@link #route}), and the planner's
  * {@link LegTimes}: the drive time from any pose to any pose is the {@link Detour} route around the HIVE frame timed by
  * the {@link Profile} (the same profile {@code drive/DriveToPose} drives, so the times match the drive sim within 15 %,

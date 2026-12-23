@@ -7,7 +7,7 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
-/** The shot's plain mutable vector (M4-PLAN.md 3.2): every operation in place, chained, allocation-free. */
+/** The shot's plain mutable vector: every operation in place, chained, allocation-free. */
 public class Vec3Test {
     private static final double EPS = 1e-15;
 

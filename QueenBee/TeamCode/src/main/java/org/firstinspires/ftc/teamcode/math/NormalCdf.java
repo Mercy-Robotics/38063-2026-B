@@ -1,7 +1,7 @@
 package org.firstinspires.ftc.teamcode.math;
 
 /**
- * The standard normal distribution for P(make) (SHOT-PHYSICS.md 12.1): {@link #cdf} by the Abramowitz and Stegun 26.2.17
+ * The standard normal distribution for P(make): {@link #cdf} by the Abramowitz and Stegun 26.2.17
  * rational form (absolute error under 7.5e-8), {@link #pdf} with one {@code StrictMath.exp}. No allocation, deterministic.
  */
 public final class NormalCdf {
@@ -41,7 +41,7 @@ public final class NormalCdf {
         return z >= 0.0 ? 1.0 - upper : upper;
     }
 
-    /** {@link #cdf} under the spec's name (SHOT-PHYSICS.md 19). */
+    /** {@link #cdf} under the spec's name. */
     public static double phi(double z) {
         return cdf(z);
     }

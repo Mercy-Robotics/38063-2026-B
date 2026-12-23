@@ -3,8 +3,8 @@ package org.firstinspires.ftc.teamcode.io;
 import org.firstinspires.ftc.teamcode.logging.LogRecord;
 
 /**
- * The compute worker's result copied at step 3 (ARCHITECTURE.md 5.2): sequence number and job kind; the payload stays
- * empty until M7. M4 adds the shot-surface rebuild state (SHOT-PHYSICS.md 8.2, 13): which job and piece, the new
+ * The compute worker's result copied at step 3: sequence number and job kind; the payload stays
+ * empty until. M4 adds the shot-surface rebuild state: which job and piece, the new
  * surface's identity (input-hash prefix and content CRC), whether it was swapped in at this loop boundary, and the rows
  * done, so replay rebuilds the same surface from the logged input block and swaps it on the same loop.
  */
@@ -13,7 +13,7 @@ public final class WorkerInputs {
     public long seq;
     /** Job kind id (0 = none). */
     public int jobKind;
-    /** Payload entries (always 0 until M7). */
+    /** Payload entries. */
     public int payloadCount;
     /** Shot-surface rebuild job sequence number (0 = none). */
     public long surfaceJobSeq;

@@ -6,8 +6,8 @@ import org.firstinspires.ftc.teamcode.config.QbTuning;
 import java.util.SplittableRandom;
 
 /**
- * The intake mouth (TEST-PLAN.md 6.3 intake row): a floor ball whose center enters the capture zone in front of the
- * robot, with the mouth open (the shovel at STOW: GATE closes it since the visor retired, M5-PLAN.md G3), the roller
+ * The intake mouth: a floor ball whose center enters the capture zone in front of the
+ * robot, with the mouth open (the shovel at STOW: GATE closes it since the visor retired), the roller
  * pulling in, and a relative speed under 1.5 m/s, is captured with probability 0.9 [est]: one draw per contact, so a
  * missed ball is pushed aside until it leaves the zone and comes back. A captured ball enters the path at the mouth when
  * the path has room.
@@ -16,7 +16,7 @@ import java.util.SplittableRandom;
  * the mouth's half width.
  */
 public final class IntakeCapture {
-    /** Capture probability per contact [est, intake bench test M9]. */
+    /** Capture probability per contact [est, intake bench test]. */
     public static final double P_CAPTURE = 0.9;
     /** Largest ball speed relative to the mouth for a capture (m/s) [est]. */
     public static final double MAX_REL_MPS = 1.5;
@@ -33,7 +33,7 @@ public final class IntakeCapture {
     /** Captures and failed draws so far. */
     public int captured;
     public int missed;
-    /** Capture probability (a fault sets 0, TEST-PLAN.md 6.7 "Missed pickup"). */
+    /** Capture probability (a fault sets 0,  "Missed pickup"). */
     public double pCapture = P_CAPTURE;
 
     public IntakeCapture(long seed) {

@@ -20,10 +20,10 @@ import org.firstinspires.ftc.teamcode.localization.RejectReason;
 import org.junit.Test;
 
 /**
- * M3 phase B (M3-PLAN G11, G13, G14): {@code Robot} runs {@code LocalizationStep} in step 5. The AUTO hold gives
+ * Phase B: {@code Robot} runs {@code LocalizationStep} in step 5. The AUTO hold gives
  * exactly 0 drive power with {@code POSE_HOLD} and makes PedroBridge refuse a path with {@code HOLD}; the localization
  * step's Pinpoint and IMU requests survive step 9's safe defaults; step 15 publishes the estimator every loop. Runs the
- * {@code g00} square in AUTO on the sim. M3 review: a planned turn in place never trips {@code SpinWatchdog} (the bridge
+ * {@code g00} square in AUTO on the sim. review: a planned turn in place never trips {@code SpinWatchdog} (the bridge
  * reports the turn the path asks for; a control with that turn hidden does trip), and a latched hold that lands mid-leg
  * stops the path and ends the leg HELD.
  */
@@ -105,8 +105,8 @@ public class RobotLocWiringTest {
 
     /**
      * Turns in place on the spot: legs of a 1 cm path whose heading goes 0 to {@link #TURN_RAD} and back, so the robot
-     * turns fast while it hardly translates (SpinWatchdog rule 2's signature). {@code hideTurn} reports no path turn
-     * (the M3 bug), the control that proves the turn is long and fast enough to trip.
+     * turns fast while it hardly translates (SpinWatchdog rule 2's signature). {@code hideTurn} reports no path turn,
+     * the control that proves the turn is long and fast enough to trip.
      */
     private static final class TurnRoute implements DriveStep {
         static final double TURN_RAD = 3.0;

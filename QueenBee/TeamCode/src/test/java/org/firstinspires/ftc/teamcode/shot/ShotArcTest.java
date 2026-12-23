@@ -6,7 +6,7 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 /**
- * ShotArc (SHOT-PHYSICS.md 9.6, 18; M4-PLAN.md 1.1): 60 points (a float[180]) equally spaced in time from the release to
+ * ShotArc: 60 points (a float[180]) equally spaced in time from the release to
  * the plane crossing, each within 1 mm of the flight model run with a fine step to the same time.
  */
 public class ShotArcTest {

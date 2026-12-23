@@ -6,7 +6,7 @@ import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 
 /**
- * The AUTO referee of the task-level sim (AUTONOMY.md 11.3; manual 10.5): LEAVE (no longer touching the perimeter at
+ * The AUTO referee of the task-level sim (manual 10.5): LEAVE (no longer touching the perimeter at
  * the end of AUTO), AUTO PARK (partly inside the own LOADING ZONE), AUTO TIPs including the ones that complete in the
  * transition (the late credit: the tipping ball left by the late-release time), and the AUTO fouls the sim can see:
  * G402 (the robot's edge past the center line), G407 (more than 4 controlled), G417 (the robot body on the HIVE frame,

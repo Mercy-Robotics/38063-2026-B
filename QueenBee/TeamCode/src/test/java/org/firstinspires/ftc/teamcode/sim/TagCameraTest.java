@@ -14,7 +14,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The sim Limelight's camera (M3-PLAN.md 1.2 "Plants"; LOCALIZATION.md 18.2 item 2): projected corners and
+ * The sim Limelight's camera: projected corners and
  * no-crosshair angles match a camera built here by hand (basis vectors, not the plant's rotation matrices), at the
  * capture-time pose; the latency fields, hub stamp, and frame key line up; dropouts, reboots, latency spikes,
  * occlusion, range, and a TIP behave; and no sim file calls the robot's tag solver or camera chain.

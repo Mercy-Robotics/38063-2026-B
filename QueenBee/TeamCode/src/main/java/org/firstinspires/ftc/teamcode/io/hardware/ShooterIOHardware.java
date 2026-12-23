@@ -5,7 +5,7 @@ import org.firstinspires.ftc.teamcode.io.ShooterInputs;
 import org.firstinspires.ftc.teamcode.io.ShooterOutputs;
 
 /**
- * The shooter (ARCHITECTURE.md 6.2, 5.3): the flywheel 5203 (EH motor 0; counts, velocity, and the over-current bit from
+ * The shooter: the flywheel 5203 (EH motor 0; counts, velocity, and the over-current bit from
  * the EH bulk data) and the hood Axon (CH servo 2) with its feedback (CH analog 2, CH bulk data). The hood is sent only
  * while {@code hoodCommanded}. EH readings are skipped while the EH bulk data is bad (quarantine: no EH transaction), and
  * keep their last values with {@code connected} false. Never throws.

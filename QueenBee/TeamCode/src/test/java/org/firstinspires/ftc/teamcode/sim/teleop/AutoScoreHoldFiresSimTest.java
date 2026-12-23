@@ -10,7 +10,7 @@ import org.junit.Before;
 import org.junit.Test;
 
 /**
- * M5 review blocker 2 at the Robot level: in AUTO_SCORE (the default mode) the robot fires by itself under the default
+ * review blocker 2 at the Robot level: in AUTO_SCORE (the default mode) the robot fires by itself under the default
  * HOLD goal, with no fire button held, once the fire gate passes. The sim TeleOp (CHARGED timing, the real Bindings,
  * the sim driver, {@link SimCalibration}) must launch at least one ball while the goal is HOLD.
  */

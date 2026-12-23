@@ -8,7 +8,7 @@ import org.firstinspires.ftc.teamcode.io.GamepadInputs;
 import org.firstinspires.ftc.teamcode.teleop.TeleOpMode;
 
 /**
- * Which control does a job, for {@link SimDriver} (M5-PLAN.md 8 SIM: "presses buttons and sticks only via
+ * Which control does a job, for {@link SimDriver} (SIM: "presses buttons and sticks only via
  * {@code GamepadIOSim} with the real Bindings"). The answers come from the robot's own table,
  * {@code config/Bindings.rowFor(OpMode, Phase, TeleOpMode, Job)} (TELEOP), so the sim driver presses exactly what a
  * driver would. {@code SimDriverTest} checks that every job the policies use resolves in the table.

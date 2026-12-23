@@ -13,7 +13,7 @@ import org.junit.Test;
 import java.lang.reflect.Method;
 
 /**
- * The Pedro-on-JVM spike (ARCHITECTURE.md 6.4, M1-PLAN.md 5.1; verdict in {@code docs/m1/PEDRO-SPIKE.md}):
+ * The Pedro-on-JVM spike:
  * <ol>
  * <li>Pedro core 3.0.1's follower runs on the desktop JVM through {@code PedroLocalizerShim} and
  * {@code PedroDrivetrainShim}, with no hardware map, and drives a 1.2 m square on both drive plants.</li>
@@ -70,7 +70,7 @@ public class PedroSpikeTest {
         assertTrue("loops", loops > 0);
     }
 
-    /** Pedro's allocation per update(dt) while following, and per path start (printed for PEDRO-SPIKE.md). */
+    /** Pedro's allocation per update(dt) while following, and per path start. */
     @Test
     public void pedroAllocationIsMeasured() throws Exception {
         Method bytes = allocatedBytesMethod();

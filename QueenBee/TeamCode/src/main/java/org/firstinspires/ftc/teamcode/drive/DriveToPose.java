@@ -5,8 +5,8 @@ import org.firstinspires.ftc.teamcode.nav.avoid.Detour;
 import org.firstinspires.ftc.teamcode.nav.avoid.StaticKeepOuts;
 
 /**
- * Drive to a field pose (PORT-MAP.md 8.2 "DriveToPose", the five-team recipe, championship D3; LOCALIZATION.md 11.4),
- * used by the TeleOp assists, the dock's LINE_UP, and the park. {@code GoToPose} stays for the AUTO skeleton (M6).
+ * Drive to a field pose ("DriveToPose", the five-team recipe),
+ * used by the TeleOp assists, the dock's LINE_UP, and the park. {@code GoToPose} stays for the AUTO skeleton.
  * <ol>
  *   <li>Distance profile: speed = min(v_max, sqrt(2 a d)) on the remaining distance d, a from the {@link AccelCaps}
  *   box along the direction of travel.</li>
@@ -21,8 +21,8 @@ import org.firstinspires.ftc.teamcode.nav.avoid.StaticKeepOuts;
  * the goal on that heading's line, then straight in (the dock and the park spot). Field frame F, SI units; outputs are
  * robot-frame powers ({@link #forward()}, {@link #left()}, {@link #turn()}) before the caps. Pure, allocation-free.
  * <p>
- * AUTONOMY.md 7: with {@link #useDetour} on, the point it drives at is the first waypoint of a {@link Detour} around the
- * HIVE frame grown by our half diagonal plus {@code HIVE_MARGIN_M} (the straight assist drives crossed a HIVE
+ * With {@link #useDetour} on, the point it drives at is the first waypoint of a {@link Detour} around the
+ * HIVE frame grown by our half diagonal plus {@code Avoid.HIVE_MARGIN_M} (the straight assist drives crossed a HIVE
  * leg, G417); the profile then runs on the whole route's length. Off (the default) it drives straight, as before.
  */
 public final class DriveToPose {
@@ -76,7 +76,7 @@ public final class DriveToPose {
         this.caps = caps;
     }
 
-    /** Routes every goal around the HIVE frame (AUTONOMY.md 7); false (the default) drives straight. Setup only. */
+    /** Routes every goal around the HIVE frame; false (the default) drives straight. Setup only. */
     public DriveToPose useDetour(boolean on) {
         detourOn = on;
         return this;

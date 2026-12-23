@@ -9,7 +9,7 @@ import org.junit.Test;
 import java.io.File;
 
 /**
- * {@link LegEnd} (ARCHITECTURE.md 6.4, M1-PLAN.md 5.2): a leg ends on Queen Bee conditions from logged inputs, never on
+ * {@link LegEnd}: a leg ends on Queen Bee conditions from logged inputs, never on
  * Pedro's {@code isBusy()} or a Pedro timeout.
  */
 public class LegEndTest {

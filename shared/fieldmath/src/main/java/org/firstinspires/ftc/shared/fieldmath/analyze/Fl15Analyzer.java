@@ -9,14 +9,14 @@ import org.firstinspires.ftc.shared.fieldmath.FieldLabKeys;
 import org.firstinspires.ftc.shared.fieldmath.FieldLabKeys.Sd;
 
 /**
- * FL-15 SD Stall to {@code sdStall} (M2-PLAN.md 3.3, 3.4; TEST-PLAN.md 8.4 FL-15). Card rows
+ * FL-15 SD Stall to {@code sdStall}. Card rows
  * {@code card,i,tNs,bytes,writeNs,fsyncNs}: {@code card} is the storage case ({@code good} or {@code slow}), one row per
  * record write ({@code fsyncNs} 0 or empty unless that write was followed by the 1 s {@code fsync}). Both record sizes
  * are pooled per case. Per case: {@code writeMs} and {@code fsyncMs} Dists (1 ms bins), {@code longestMs} (the longest
  * write or fsync), and {@code stallsPerMin} (writes or fsyncs over {@link #STALL_MS} per minute of run time).
  */
 public final class Fl15Analyzer extends CardAnalyzer {
-    /** A stall is a write or fsync over this (TEST-PLAN.md 8.4 FL-15). */
+    /** A stall is a write or fsync over this. */
     public static final double STALL_MS = 20.0;
 
     @Override

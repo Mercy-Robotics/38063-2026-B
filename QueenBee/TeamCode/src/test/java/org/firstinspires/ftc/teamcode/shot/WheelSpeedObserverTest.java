@@ -10,7 +10,7 @@ import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.junit.Test;
 
 /**
- * M4-PLAN.md 1.1, SHOT-PHYSICS.md 5.4: the 2-state filter on synthetic 42-count positions (with read-time jitter)
+ *: the 2-state filter on synthetic 42-count positions (with read-time jitter)
  * settles inside the at-speed band; the hub velocity register sharpens it; it tracks a ball's load step;
  * {@code predictAtRelease} matches the plant over tau; an input older than one loop is refused (fails closed).
  */
@@ -114,7 +114,7 @@ public class WheelSpeedObserverTest {
         assertTrue(predicted > start);
         assertEquals(plant.omega, predicted, 0.005 * plant.omega);
         assertEquals(start, obs.predictAtRelease(11.0, 0.0), 0.0);
-        // the model's time constant is about 0.6 s (SHOT-PHYSICS.md 5.8: 0.62 to 0.64 s)
+        // the model's time constant is about 0.6 s
         assertEquals(0.6, 1.0 / obs.decayRatePerS(), 0.06);
     }
 

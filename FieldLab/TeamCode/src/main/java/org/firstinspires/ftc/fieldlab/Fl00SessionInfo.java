@@ -12,7 +12,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * FL-00 Session Info (Read; M2-PLAN.md 4.3, FIELDLAB-RUNBOOK.md 2 step 6): the SDK version, both hubs' firmware, every
+ * FL-00 Session Info (Read): the SDK version, both hubs' firmware, every
  * device of the FieldLab configuration present or not, the Pinpoint's firmware and status, the IMU status, and the hub
  * clock. Writes the FL-00 file at START. Nothing moves.
  */

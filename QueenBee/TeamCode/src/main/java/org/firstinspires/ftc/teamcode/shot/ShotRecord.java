@@ -3,8 +3,8 @@ package org.firstinspires.ftc.teamcode.shot;
 import org.firstinspires.ftc.teamcode.logging.LogRecord;
 
 /**
- * One practice shot with a known result (SHOT-PHYSICS.md 15): the full {@link ShotInputs}, the solution with the
- * check's prediction, the operator's result and miss direction, and the ball lot and age (championship S9), so an eta
+ * One practice shot with a known result: the full {@link ShotInputs}, the solution with the
+ * check's prediction, the operator's result and miss direction, and the ball lot and age, so an eta
  * drift from worn balls shows in the log instead of hiding in the trims. Preallocated; {@link #write} and {@link #read}
  * round-trip through a {@link LogRecord}. Only {@link ShotTrim} learns from it, and only outside {@code MATCH_LOCK}.
  */

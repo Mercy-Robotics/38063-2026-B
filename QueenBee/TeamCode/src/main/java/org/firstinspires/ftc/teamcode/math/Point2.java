@@ -1,13 +1,11 @@
 package org.firstinspires.ftc.teamcode.math;
 
-import org.firstinspires.ftc.teamcode.core.PortedFrom;
 import org.firstinspires.ftc.teamcode.game.Alliance;
 
 import java.util.Locale;
 import java.util.Objects;
 
 /** An immutable field point in inches (Pedro frame, see {@code Pose2}). Used for via points, targets and aim points. */
-@PortedFrom("skeleton:logic/geometry/Point2.java")
 public final class Point2 {
     public final double x;
     public final double y;

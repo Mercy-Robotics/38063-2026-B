@@ -3,8 +3,8 @@ package org.firstinspires.ftc.teamcode.game;
 import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 
 /**
- * Field frames (CONFIG-GEN.md 4.7). One field size everywhere: {@link #SIZE_M} from field.size (data/field.json: the
- * manual's nominal 144 in, 9.2, until the team measures its own field, docs/FIELD-MEASURE.md).
+ * Field frames. One field size everywhere: {@link #SIZE_M} from field.size (data/field.json: the
+ * manual's nominal 144 in, 9.2, until the team measures its own field).
  *
  * <ul>
  * <li>F (Queen Bee): the red-alliance-wall and audience-wall corner at the walls' inside faces, on the tile top; +x

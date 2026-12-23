@@ -1,18 +1,17 @@
 package org.firstinspires.ftc.teamcode.superstructure;
 
 import org.firstinspires.ftc.teamcode.config.TuningView;
-import org.firstinspires.ftc.teamcode.core.PortedFrom;
 import org.firstinspires.ftc.teamcode.game.BallType;
 import org.firstinspires.ftc.teamcode.shot.DriftLead;
 
 /**
- * One ball per gate turn (ARCHITECTURE.md 10.2; SHOT-PHYSICS.md 12; M5-PLAN.md G8, G21): IDLE, FEED_ONE, RECOVER, DONE,
+ * One ball per gate turn: IDLE, FEED_ONE, RECOVER, DONE,
  * ABORT.
  * <ul>
  *   <li><b>Feeds only on the permit</b>: a shot asked this loop and {@code RobotState.fire.permit} true (the shot step's
  *       gate list for the asked {@code FireMode}: MANUAL presets and the hand shot have their own short lists, so they
  *       work before the moving-shot surfaces exist); never with hold-fire, a gate fault, a ball not staged, or the
- *       shovel out of STOW and GATE (G21).</li>
+ *       shovel out of STOW and GATE.</li>
  *   <li><b>One turn per ball</b>: {@link GateCrank#feed}; the turn finishes on its own clock (a started turn is never
  *       cut, the finger must close).</li>
  *   <li><b>The escapement</b> ({@link Escapement}, its own servo since the approved CAD of 2026-12-20): a shot asked
@@ -22,14 +21,13 @@ import org.firstinspires.ftc.teamcode.shot.DriftLead;
  *       {@code DipDetector}): speed under {@code (1 - k)} of the pre-feed speed for two samples. A dip with no edge in
  *       a turn is still a shot (counted by the dip, flagged for {@link S2Health}); an edge without a dip is a shot with
  *       {@link #confirmed()} false.</li>
- *   <li><b>Events for the shot step</b> (G8): {@code SuperState.feedWindowOpen} while FEED_ONE runs, and
+ *   <li><b>Events for the shot step</b>: {@code SuperState.feedWindowOpen} while FEED_ONE runs, and
  *       {@code ballFired}, {@code firedPiece}, {@code firedTimeS}, and {@code launchCount} on the fired loop; the shot step
  *       applies them on the next loop.</li>
  *   <li>RECOVER waits for the gate closed and the piece's recovery time, with a timeout; DONE is the empty robot.</li>
  * </ul>
  * Pure, preallocated.
  */
-@PortedFrom("skeleton:logic/shooter/DipDetector.java")
 public final class FireMachine {
     /** One loop's inputs (preallocated; {@link Superstructure} fills them). */
     public static final class In {
@@ -39,7 +37,7 @@ public final class FireMachine {
         /** {@code RobotState.fire.permit}. */
         public boolean permit;
         public boolean holdFire;
-        /** The shovel at STOW or GATE (G21). */
+        /** The shovel at STOW or GATE. */
         public boolean shovelClear = true;
         public boolean ballStaged;
         /** S2 is faulted: no S2 edge will come, so the gate is never told a ball still sits there (no retry fault). */

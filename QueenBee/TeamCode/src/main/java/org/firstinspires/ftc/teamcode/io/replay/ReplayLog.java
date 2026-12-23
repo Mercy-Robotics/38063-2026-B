@@ -9,14 +9,14 @@ import org.firstinspires.ftc.teamcode.logging.RecordDelta;
 import org.firstinspires.ftc.teamcode.logging.WpilogReader;
 
 /**
- * A Queen Bee WPILOG cut into loops for replay (ARCHITECTURE.md 15, M1-PLAN.md 6.1). A loop starts at its
+ * A Queen Bee WPILOG cut into loops for replay. A loop starts at its
  * {@code /Loop/Index} record; every raw {@code /Inputs/<group>} and {@code /Outputs/<group>} record after it belongs to that
  * loop. A group not written in a loop holds its last value (the input log writes a group only when it changed), so each
  * loop here has every group's bytes. Groups are matched by entry name, so a log stays readable after a group is added.
  * <p>
  * <b>Gaps:</b> the loop indices must run 0, 1, 2, ... (or start anywhere and step by 1). At the first missing index the
  * log is valid only up to the loop before it: {@link #validLoops()} counts those loops and {@link #validity()} says
- * "replay not valid after loop N" (ARCHITECTURE.md 15, TEST-PLAN.md 5.2 {@code ReplayGapTest}). A file without the
+ * "replay not valid after loop N". A file without the
  * {@code /Loop/End} record {@code InputLog.stop()} writes (a power cut, a crash) is valid up to the loop before its last.
  * <p>
  * Laptop only (it allocates while parsing); the per-loop accessors return references and allocate nothing.

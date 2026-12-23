@@ -13,7 +13,7 @@ import org.junit.Before;
 import org.junit.Test;
 
 /**
- * AUTONOMY.md 4.1: a ball track is published after two frames, decays in view (0.3 s half-life) and out of view (8 s,
+ * A ball track is published after two frames, decays in view (0.3 s half-life) and out of view (8 s,
  * none in AUTO on our half), merges touching balls into one detection split by its count, and associates 16 detections
  * against 48 tracks without a wrong pairing.
  */

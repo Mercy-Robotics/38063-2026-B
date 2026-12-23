@@ -1,7 +1,7 @@
 package org.firstinspires.ftc.teamcode.auto.plan;
 
 /**
- * Mean times of the planner's actions (AUTO-PLANNER.md 8.6): the leg times come from a {@link LegTimes} (lane C's
+ * Mean times of the planner's actions: the leg times come from a {@link LegTimes} (lane C's
  * {@code LegGraph} once it lands, {@link DetourLegTimes} over {@link LegTimes#STRAIGHT} until then); the mechanism times
  * from {@link PlannerConfig} (measured values once {@code data/measured.json} feeds them). The p90 of a time is the mean
  * times {@code PlannerConfig.timeP90Factor}. Pure, allocation-free.

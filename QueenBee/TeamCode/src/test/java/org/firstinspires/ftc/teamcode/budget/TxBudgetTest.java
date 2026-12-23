@@ -25,14 +25,14 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Exact transactions per state (TEST-PLAN.md 3.4, ARCHITECTURE.md 5.4; M1 cases INIT, IDLE, DRIVING_QUIET). Each case
+ * Exact transactions per state (cases INIT, IDLE, DRIVING_QUIET). Each case
  * runs the real {@code Robot} on {@code SimParts} (the robot's own {@code OutputCache}, {@code I2cSchedule},
  * {@code LinkWatch}, and {@code SlowWriteQueue}), 150 warm-up loops, then counts one 150-loop window (the paced reads
  * repeat every 150 loops) per {@link TxKind}. The counts must equal {@code budget/tx-golden.json} exactly, and the
  * average per loop must stay under the case's ceiling. Updating the golden file needs {@code -PupdateTxGolden="reason"}
  * (passed to the test JVM as {@code qb.updateTxGolden}); the reason is written into the file.
  *
- * <p>M1 note: no turret or flywheel controller exists yet (M5), so DRIVING_QUIET is Pedro driving with every
+ * <p>M1 note: no turret or flywheel controller exists yet, so DRIVING_QUIET is Pedro driving with every
  * mechanism at its safe output.
  */
 public class TxBudgetTest {

@@ -17,7 +17,7 @@ import java.io.File;
 import java.io.IOException;
 
 /**
- * One TeleOp sim match (M5-PLAN.md 1.2; TEST-PLAN.md 6.6): a {@link MatchRunner} with the ball world on, a
+ * One TeleOp sim match: a {@link MatchRunner} with the ball world on, a
  * {@link SimDriver} on its gamepads, and a {@link DriverPolicy}. Each loop: the policy looks at the field (truth, as a
  * driver's eyes do) and decides, the driver's hands catch up after the reaction time, then the robot runs one loop. The
  * ball world's match clock follows the run: the TeleOp INIT is the transition (nothing may move, G403), START starts the
@@ -27,7 +27,7 @@ import java.io.IOException;
  * was down), and the longest non-probe loop.
  */
 public final class TeleOpRun {
-    /** Reports go next to the M4 shot reports. */
+    /** Reports go next to the shot reports. */
     public static final String REPORT_DIR = "build/reports/teleop-sim";
 
     public final String name;

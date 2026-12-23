@@ -9,7 +9,7 @@ import org.firstinspires.ftc.teamcode.game.Alliance;
 import org.firstinspires.ftc.teamcode.io.LedOutputs;
 import org.junit.Test;
 
-/** PORT-MAP.md 6.7: the priority table (first match wins), the flash rates, and at most 4 changes a second. */
+/** The priority table (first match wins), the flash rates, and at most 4 changes a second. */
 public class LedPatternTest {
     @Test
     public void thePriorityOrder() {

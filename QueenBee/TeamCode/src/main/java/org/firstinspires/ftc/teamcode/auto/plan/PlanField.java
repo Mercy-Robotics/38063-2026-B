@@ -9,7 +9,7 @@ import org.firstinspires.ftc.teamcode.game.ParkSpots;
 import org.firstinspires.ftc.teamcode.math.Pose2;
 
 /**
- * The planner's node table (AUTO-PLANNER.md 5.1, AUTONOMY.md 6.1 item 8), in the RED field frame F, meters and radians.
+ * The planner's node table, in the RED field frame F, meters and radians.
  * The planner works in RED only: {@link WorldSnapshot#fill} turns a BLUE world half a turn first. Every number comes from
  * {@link FieldPoints} and {@link ParkSpots} (game-manual field values and team spot choices) or {@code FieldConfig}.
  * Tables are built once at class load; every query is pure and allocation-free.
@@ -33,10 +33,10 @@ public final class PlanField {
     public static final double AIM_X_M = FieldConfig.HIVE_RED_CENTER_X_M;
     public static final double AIM_AUD_Y_M = HALF_M - FieldConfig.HIVE_AIM_OUT_M;
     public static final double AIM_REAR_Y_M = HALF_M + FieldConfig.HIVE_AIM_OUT_M;
-    /** Shot range from the turret axis to the aim point (AUTO-PLANNER.md 5.1: 30 to 72 in) [est, shot table]. */
+    /** Shot range from the turret axis to the aim point [est, shot table]. */
     public static final double SHOT_MIN_M = 30.0 * M_PER_IN;
     public static final double SHOT_MAX_M = 72.0 * M_PER_IN;
-    /** The team cone about the CELL's outward axis, and the turret's hard limit (AUTO-PLANNER.md 5.1). */
+    /** The team cone about the CELL's outward axis, and the turret's hard limit. */
     public static final double TEAM_CONE_RAD = StrictMath.toRadians(30.0);
     public static final double HARD_CONE_RAD = StrictMath.toRadians(70.0);
     /** Margin kept around the HIVE frame on top of the robot's half diagonal (m) [TUNE]. */
@@ -90,7 +90,7 @@ public final class PlanField {
     static final double[] PRE_Y = new double[OUR_FLOWERS];
     public static final double[] FLOWER_AXIS_X = {FieldConfig.FLOWER_RED_WALL_AXIS_X_M, FieldConfig.FLOWER_REAR_AXIS_X_M};
     public static final double[] FLOWER_AXIS_Y = {FieldConfig.FLOWER_RED_WALL_AXIS_Y_M, FieldConfig.FLOWER_REAR_AXIS_Y_M};
-    /** The GARDEN wall sweep: from the GL start pose to the corner (AUTONOMY.md 6.1 item 5). */
+    /** The GARDEN wall sweep: from the GL start pose to the corner. */
     public static final double GARDEN_START_X;
     public static final double GARDEN_START_Y;
     public static final double GARDEN_END_X;

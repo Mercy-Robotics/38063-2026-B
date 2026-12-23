@@ -9,7 +9,7 @@ import org.firstinspires.ftc.teamcode.io.WallSensorInputs;
 import org.junit.Test;
 
 /**
- * LOCALIZATION.md 9.1 and 9.4: which wall each face sees, the predicted reading (lens on the robot, bias), the outward
+ * Which wall each face sees, the predicted reading (lens on the robot, bias), the outward
  * normals, and the reading's heading sensitivity (the measurement row the update uses).
  */
 public class WallGeometryTest {

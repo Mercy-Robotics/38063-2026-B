@@ -5,7 +5,7 @@ import org.firstinspires.ftc.teamcode.io.OutputCache;
 import org.firstinspires.ftc.teamcode.io.SlowWriteQueue;
 
 /**
- * One DC motor behind the write cache (ARCHITECTURE.md 5.6; TEST-PLAN.md 4.5 {@code CachedMotorTest}): a power within
+ * One DC motor behind the write cache: a power within
  * {@link OutputCache#MOTOR_THRESHOLD} of the last sent value is skipped; an exact 0 is sent the same loop; the cache's
  * round-robin keep-alive resends; while the motor's hub is quarantined nothing is sent and each skip is counted.
  * <p>

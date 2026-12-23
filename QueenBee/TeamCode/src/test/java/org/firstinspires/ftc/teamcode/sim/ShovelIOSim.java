@@ -6,12 +6,12 @@ import org.firstinspires.ftc.teamcode.io.ShovelOutputs;
 
 
 /**
- * The v2 shovel, FLOWER use only (never takes loose balls; the user's decision of 2026-12-13, M1-PLAN.md 3.3): one
+ * The v2 shovel, FLOWER use only (never takes loose balls): one
  * corner-pivot Axon on the EH (an options-only second channel reads the same pose with a skew) and its feedback volts
  * from the EH bulk data. {@code commanded = false} sends nothing; one position per loop, sent on change, to every
  * channel. Range and channel count [VERIFY SHOVEL-v2].
  *
- * <p><b>Limp</b> (M5-PLAN.md G19, spec 8.1 and F6, R203): {@code ShovelOutputs.pwmEnabled} false turns the servo's PWM
+ * <p><b>Limp</b>: {@code ShovelOutputs.pwmEnabled} false turns the servo's PWM
  * off (the hardware does it through {@code SlowWriteQueue}; here it lands at the write phase), and the plant goes limp
  * until it is true again; while limp no position is sent ({@code out.channelsToSend}, 0 while limp).
  */

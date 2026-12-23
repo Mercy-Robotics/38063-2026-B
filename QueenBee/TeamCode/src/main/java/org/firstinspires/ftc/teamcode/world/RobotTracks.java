@@ -3,7 +3,7 @@ package org.firstinspires.ftc.teamcode.world;
 import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 
 /**
- * Up to {@link #MAX} other robots (partner and two opponents; AUTONOMY.md 4.2), each a constant-velocity filter per axis
+ * Up to {@link #MAX} other robots (partner and two opponents), each a constant-velocity filter per axis
  * (position and velocity, a 2 x 2 covariance per axis) with a kind vote, a confidence, the time last seen, and the time
  * it has been still. Observations come from the webcam's free-space clusters and signs, and from the wall beams
  * ({@link #observeBeam}: a reading shorter than the static field explains, {@code WallEvidence}). In AUTO a track on our

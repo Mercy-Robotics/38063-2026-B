@@ -1,5 +1,5 @@
 #!/bin/sh
-# Before-push check (TEST-PLAN.md 10.3; M0-PLAN.md 5.2): the CI guard job's steps, then every unit test.
+# Before-push check: the CI guard job's steps, then every unit test.
 # Commits go straight to main, so CI runs after the push; this runs the same checks before it.
 #
 # Run from anywhere in the repo:   sh tools/precheck

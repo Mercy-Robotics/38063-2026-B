@@ -1,12 +1,10 @@
 package org.firstinspires.ftc.teamcode.game;
 
-import org.firstinspires.ftc.teamcode.core.PortedFrom;
 
 /**
  * Match time left, from the OpMode's own start time (the SDK gives no field timer). AUTO is 30 s; TELEOP is 120 s.
  * Pure Java: the caller passes the time.
  */
-@PortedFrom("skeleton:logic/game/MatchClock.java")
 public final class MatchClock {
     public static final double AUTO_SEC = 30.0;
     public static final double TELEOP_SEC = 120.0;

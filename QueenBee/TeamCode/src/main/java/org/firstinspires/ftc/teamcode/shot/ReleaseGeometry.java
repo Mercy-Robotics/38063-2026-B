@@ -4,7 +4,7 @@ import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.firstinspires.ftc.teamcode.math.Vec3;
 
 /**
- * Where the ball leaves the wheels (SHOT-PHYSICS.md 5.5). The release point per piece and hood angle comes from the
+ * Where the ball leaves the wheels. The release point per piece and hood angle comes from the
  * CAD's tables ({@code QbConfig.ShotGeometry}: hood 45 to 80 deg by 1 deg, turret frame at lift 0), read linearly
  * between rows; the lift adds its height; the turret turns it about its axis; the robot pose puts it in the field.
  * <p>

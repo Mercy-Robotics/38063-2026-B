@@ -10,7 +10,7 @@ import org.junit.BeforeClass;
 import org.junit.Test;
 
 /**
- * The autonomy sim is a function of its seed (AUTONOMY-BENCHMARK.md 2): every stack, among lane D's agents, run twice
+ * The autonomy sim is a function of its seed: every stack, among lane D's agents, run twice
  * on the same seed, gives the same points, balls, TIPs, contacts, fouls, and end pose. The inline worker counts the
  * sim's loop clock, never the host's wall clock, so how fast the host runs (GC, parallel builds) cannot change which
  * path and plan jobs finish.

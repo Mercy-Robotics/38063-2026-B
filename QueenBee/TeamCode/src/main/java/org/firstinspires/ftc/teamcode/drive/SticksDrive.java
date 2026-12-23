@@ -8,7 +8,7 @@ import org.firstinspires.ftc.teamcode.io.Inputs;
 import org.firstinspires.ftc.teamcode.io.MatchInputs;
 
 /**
- * Robot-centric sticks on gamepad 1 (ARCHITECTURE.md 7.2): the M1 default {@link DriveStep} and the LEGACY fallback
+ * Robot-centric sticks on gamepad 1: the default {@link DriveStep} and the LEGACY fallback
  * after a drive-step exception. Left stick drives (up = forward, left = left), right stick x turns (left =
  * counter-clockwise). The wheel mix is {@link MecanumMath#wheels(double, double, double, double[])} into a reused array, so the loop
  * allocates nothing. It

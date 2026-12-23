@@ -6,7 +6,7 @@ import org.firstinspires.ftc.teamcode.io.ShovelOutputs;
 import org.firstinspires.ftc.teamcode.superstructure.Superstructure;
 
 /**
- * The FLOWER shovel v2 actuator (SHOVEL-SPEC-v2 8 and 16, PROVISIONAL [VERIFY SHOVEL-v2]; M5-PLAN.md 5): the
+ * The FLOWER shovel v2 actuator (SHOVEL-SPEC-v2 8 and 16, PROVISIONAL [VERIFY SHOVEL-v2]): the
  * full-width bed on the front-corner pivots, turned by one Axon, the shaft at {@code SHAFT_PER_SERVO} x the servo.
  * FLOWER only, never a floor scoop. This class is the <b>only writer of {@link ShovelOutputs}</b>
  * ({@code ShovelOwnerTest}); {@code ShovelMachine} decides, this class maps and writes. Every number comes from
@@ -249,7 +249,7 @@ public final class Shovel {
     }
 
     // ------------------------------------------------------------------------------------------- the SI view
-    // The superstructure is an SI package (PORT-MAP.md P2): it reads and commands the bed angle in radians.
+    // The superstructure is an SI package: it reads and commands the bed angle in radians.
 
     /** Measured bed angle (rad), NaN when unknown. */
     public double alphaRad() {

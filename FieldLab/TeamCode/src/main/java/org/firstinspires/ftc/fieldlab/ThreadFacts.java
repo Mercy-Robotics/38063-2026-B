@@ -5,7 +5,7 @@ import java.io.FileReader;
 import java.io.IOException;
 
 /**
- * Thread and runtime facts for FL-02 (TEST-PLAN.md 8.4): a thread's CPU group ({@code /proc/self/task/<tid>/cgroup}),
+ * Thread and runtime facts for FL-02: a thread's CPU group ({@code /proc/self/task/<tid>/cgroup}),
  * its Linux priority, and the ART GC counters ({@code art.gc.*}). Every call is safe off the hub: a missing file or
  * counter gives "?" or -1.
  */

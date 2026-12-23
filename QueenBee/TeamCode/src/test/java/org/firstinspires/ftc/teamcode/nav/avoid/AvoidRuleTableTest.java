@@ -12,7 +12,7 @@ import org.junit.Before;
 import org.junit.Test;
 
 /**
- * The avoidance rule table (AUTONOMY.md 8), one case per row of {@link RuleAvoider}: clear, slow band, stop band, time
+ * The avoidance rule table, one case per row of {@link RuleAvoider}: clear, slow band, stop band, time
  * to contact, tracks behind, partner yield, opponent wait, stationary defender, push limit, pin (G421), HIVE slide,
  * HIVE push-out, legs under the frame, lost trust, reach, turn limits, low-confidence tracks, and non-finite input. The
  * defaults are the {@code QbTuning} defaults (a null view). Our robot faces +x, so the edge to a track straight ahead

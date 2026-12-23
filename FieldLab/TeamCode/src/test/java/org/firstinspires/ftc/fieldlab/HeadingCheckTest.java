@@ -8,7 +8,7 @@ import org.junit.Test;
 
 /**
  * Pinpoint heading against the hub IMU: over the limit the check trips, and the card's guard stops every motor at
- * zero power (AUTO-SPIN lesson; README R-SPIN-1: hold).
+ * zero power (AUTO-SPIN lesson; hold).
  */
 public class HeadingCheckTest {
     private static double rad(double deg) {

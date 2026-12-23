@@ -19,8 +19,7 @@ import org.firstinspires.ftc.teamcode.arch.SourceScan.JavaFile;
 import org.junit.Test;
 
 /**
- * Tunables reach loop logic only through the step-3 snapshot (KINETIC-PLAN.md 3 rule 3; ARCHITECTURE.md 25.2 item 3;
- * review R3 and finding 2, 2026-12-14). Kinetic writes the non-final {@code QbTuning} statics on its own thread at any
+ * Tunables reach loop logic only through the step-3 snapshot. Kinetic writes the non-final {@code QbTuning} statics on its own thread at any
  * moment, so a loop that reads one directly can use an edit on loop N that the log records at loop N+1, and replay then
  * differs. Loop code reads {@code RobotState.tuning} ({@code config/TuningView}) instead.
  * <p>

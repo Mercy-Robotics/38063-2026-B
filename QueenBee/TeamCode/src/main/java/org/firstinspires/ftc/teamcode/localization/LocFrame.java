@@ -13,7 +13,7 @@ import org.firstinspires.ftc.teamcode.io.TurretInputs;
 import org.firstinspires.ftc.teamcode.io.WallSensorInputs;
 
 /**
- * Everything step 5 reads (LOCALIZATION.md 16, {@code FieldPoseEstimator.update}; M3-PLAN.md 3.1): references to this
+ * Everything step 5 reads: references to this
  * loop's logged inputs, the turret and lift zero flags, {@code HiveModel} (its state from the previous loop: step 6 runs
  * after step 5, section 4), last loop's {@code DriveOutputs} (contact anchors, the slip test, the spin watchdog), the
  * guards' {@link LocSignals}, the loop time, and the step-3 tuning view. {@code Robot} wires the references once; the
@@ -38,7 +38,7 @@ public final class LocFrame {
     public HiveModel hives;
     /** Last loop's drive command (anchors push test, DRIVE_BLOCKED and PUSHED, SpinWatchdog). */
     public DriveOutputs drive;
-    /** The guards' outputs this loop (G1). */
+    /** The guards' outputs this loop. */
     public LocSignals signals;
     /** The loop time (never a clock). */
     public LoopContext ctx;

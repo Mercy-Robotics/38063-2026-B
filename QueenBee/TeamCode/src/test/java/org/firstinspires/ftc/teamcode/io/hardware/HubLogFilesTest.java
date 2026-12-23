@@ -20,7 +20,7 @@ import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 
 /**
- * {@code HubLogFilesTest} (docs/SIM-VIEW.md 6): the opener numbers a taken name ({@code -2}, ...) and never overwrites a
+ * {@code HubLogFilesTest}: the opener numbers a taken name ({@code -2}, ...) and never overwrites a
  * log: with every name of that second taken it opens nothing. An opened log carries its OpMode kind in the header.
  */
 public class HubLogFilesTest {

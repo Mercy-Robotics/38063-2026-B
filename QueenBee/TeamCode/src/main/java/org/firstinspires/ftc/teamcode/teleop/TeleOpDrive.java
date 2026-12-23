@@ -19,7 +19,7 @@ import org.firstinspires.ftc.teamcode.superstructure.SuperState;
 import org.firstinspires.ftc.teamcode.world.WorldStep;
 
 /**
- * The TeleOp {@link DriveStep} (step 10; PORT-MAP.md 6.6, 7; M5-PLAN.md 6 TELEOP): one command, in this order,
+ * The TeleOp {@link DriveStep} (step 10): one command, in this order,
  * <ol>
  *   <li>the end of TeleOp (0:00.3, G404) and a phase other than RUNNING: zero;</li>
  *   <li>the forced park's command ({@link ForcedPark}, no takeover by the sticks);</li>
@@ -30,12 +30,12 @@ import org.firstinspires.ftc.teamcode.world.WorldStep;
  * then {@link SpeedBudget} (named limits, lowest wins, slewed) and {@link AccelCaps} (the robot-frame box at the lift
  * key), the wheel mix, and NaN powers to 0. The driver's frame is the driver's heading view less the offset the View
  * hold stores (it never zeroes the gyro). The driver's heading view is {@code RobotState.driverHeadingRad}
- * (LOCALIZATION.md 8.8: vision never rotates the sticks; the IMU heading on {@code HEADING_DISAGREE}), the fused heading
+ * (vision never rotates the sticks; the IMU heading on {@code HEADING_DISAGREE}), the fused heading
  * only before the seed. The offset starts at the INIT alliance's driver wall: 0 for RED, pi for BLUE (the half-turn flip,
- * {@code FieldFrames.flip}; PORT-MAP.md F19; M6's AUTO hand-off sets it from AUTO). Every decision is made in step 7
+ * {@code FieldFrames.flip}; AUTO hand-off sets it from AUTO). Every decision is made in step 7
  * ({@link DriverIntent}); this step only applies it. Allocation-free after construction.
  * <p>
- * AUTONOMY.md 8 and 9: an {@link External} command (the AUTONOMOUS mode's navigation drive step) ranks after the forced
+ * An {@link External} command (the AUTONOMOUS mode's navigation drive step) ranks after the forced
  * park and the assists and before the sticks, and drives only while it is active; the driver's hard push and every
  * assist hold win over it (the autonomy clears it then). In the AUTONOMOUS mode only, every machine-made command (the
  * forced park until it is PARKED, an assist, the external one) then passes the {@link LocalAvoider}

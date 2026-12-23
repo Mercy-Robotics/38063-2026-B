@@ -3,7 +3,7 @@ package org.firstinspires.ftc.teamcode.sim;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 
 /**
- * The lift (TEST-PLAN.md 6.3, M1 first order): a 5203 13.7:1 motor on an 80 mm-per-turn belt pulley lifts the
+ * The lift: a 5203 13.7:1 motor on an 80 mm-per-turn belt pulley lifts the
  * carriage (3.4 kg [est]) against a net load of 3.2 N after the constant-force springs [est]; hard stops at 0 and
  * 150 mm clamp the position and keep drawing stall current; 4.81 counts per mm ({@code QbConfig.Lift}) [VERIFY].
  */

@@ -18,10 +18,10 @@ import org.junit.Assume;
 import org.junit.Test;
 
 /**
- * TEST-PLAN.md 4.3 and M4 plan 1.1 (`ComputeWorkerTest`): the priority order (a plan runs before a rebuild, between the
+ * and M4 plan 1.1 (`ComputeWorkerTest`): the priority order (a plan runs before a rebuild, between the
  * rebuild's chunks); the cancel flag is checked between chunks and a re-posted job resumes where it stopped; a job over
  * its time limit is abandoned and reported; a thrown job reports the throw; the inline mode (sim and replay) gives the
- * same bytes as the thread; the loop-side calls allocate nothing. M4 review: a stop whose join times out followed by a
+ * same bytes as the thread; the loop-side calls allocate nothing. review: a stop whose join times out followed by a
  * start never runs two threads on one job, and a chunk that throws an {@code Error} ends its job as THREW.
  */
 public class ComputeWorkerTest {

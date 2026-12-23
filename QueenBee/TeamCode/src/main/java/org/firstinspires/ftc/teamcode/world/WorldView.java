@@ -1,7 +1,7 @@
 package org.firstinspires.ftc.teamcode.world;
 
 /**
- * The read-only face of the world model (AUTONOMY.md 4): balls by kind with confidence, robot tracks, the occupancy
+ * The read-only face of the world model: balls by kind with confidence, robot tracks, the occupancy
  * grid, the HIVE fill belief of our up CELL, the FLOWER beliefs, and the partner preset. The planner copies what it
  * needs into its own {@code WorldSnapshot} at post time (never reads a view from the worker); the autonomy and the
  * avoidance read it on the loop thread. Positions are field meters, times match seconds. Every accessor is
@@ -16,7 +16,7 @@ public interface WorldView {
     int FLOWERS = 4;
     /** Occupancy grid cells per side (6 in cells on the manual's 144 in field). */
     int GRID_N = 24;
-    /** Fill table bins: 0 to 10 POLLEN-equivalents in thirds (AUTO-PLANNER.md 4.2). */
+    /** Fill table bins: 0 to 10 POLLEN-equivalents in thirds. */
     int FILL_BINS = 31;
 
     /** FLOWER indices, relative to our alliance. */
@@ -33,7 +33,7 @@ public interface WorldView {
     int SOURCE_PRIOR_WALL_ROW = 4;
     int SOURCE_PRIOR_LOADING_ZONE = 5;
 
-    /** Group shape ids ({@link #ballGroupShape}; AUTO-PLANNER.md 4.3). */
+    /** Group shape ids ({@link #ballGroupShape}). */
     int GROUP_SINGLE = 0;
     int GROUP_LANE = 1;
     int GROUP_CLUSTER = 2;

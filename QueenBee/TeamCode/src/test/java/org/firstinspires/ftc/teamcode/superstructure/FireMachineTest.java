@@ -9,7 +9,7 @@ import org.junit.Before;
 import org.junit.Test;
 
 /**
- * FireMachine (M5-PLAN.md 1.1 SUPER row; ARCHITECTURE.md 6.4, 10.2): one gate turn per ball, counted by the S2 edge
+ * FireMachine: one gate turn per ball, counted by the S2 edge
  * and confirmed by the wheel dip, fed only on RobotState.fire's permit, never with the shovel out of STOW and GATE;
  * publishes the feed window and the fired event. Moves the IndexerLogicTest shot cases (dip confirm, late dip, edge
  * without dip). The escapement (its own servo since the approved CAD of 2026-12-20) clamps before the gate opens and

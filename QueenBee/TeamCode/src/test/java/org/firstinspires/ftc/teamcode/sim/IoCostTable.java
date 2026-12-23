@@ -8,19 +8,18 @@ import org.firstinspires.ftc.teamcode.core.TxKind;
 import java.io.File;
 
 /**
- * The hub cost table (ARCHITECTURE.md 19.1 item 5): per-transaction costs and the main-thread compute time that
- * {@link SimTiming} charges in CHARGED mode, read from {@code data/fieldlab.json} (FieldLab FL-01 and FL-02, M2-PLAN.md
- * 3.3 and 6).
+ * The hub cost table: per-transaction costs and the main-thread compute time that
+ * {@link SimTiming} charges in CHARGED mode, read from {@code data/fieldlab.json}.
  *
  * <p><b>Fine kinds</b> are the {@code txCostsMs} keys ({@link #FINE_KEYS}). The sim charges by {@link TxKind}, so each
- * kind is a fixed mixture of fine kinds (M2-PLAN.md G4) [est]: BULK = {@code bulkCH} and {@code bulkEH} half and half;
+ * kind is a fixed mixture of fine kinds [est]: BULK = {@code bulkCH} and {@code bulkEH} half and half;
  * WRITE = {@code writeMotorCH}, {@code writeMotorEH}, {@code writeServo}, {@code writeCrServo} equal weights;
  * I2C_READ = {@code i2cPinpoint}, {@code i2cImu}, {@code i2cColorV3}, {@code batteryRead} equal weights;
  * I2C_STATUS_POLL = {@code i2cRev2mStatus}; I2C_RANGE_READ = {@code i2cRev2mRange}; SLOW_WRITE = {@code modeChange};
  * EH_PROBE = {@code bulkEH}; CURRENT_READ = {@code currentRead}. A fine kind with no measured distribution keeps its
  * middle-case value.
  *
- * <p>While {@code values} is empty (M2-desktop) the ARCHITECTURE.md 5.7 <b>middle case</b> is used (bulk 2.5 ms, I2C
+ * <p>While {@code values} is empty the <b>middle case</b> is used (bulk 2.5 ms, I2C
  * 3.0 ms, write 1.0 ms) and every run summary says "estimated costs". {@link #source} says "partly measured costs (k of
  * 8 kinds)" when only some kinds have every fine cost measured, and "measured costs (FieldLab FL-01 date)" when all do.
  * The loop floor T and the spike process come from {@code loopPeriodMs} when it is present (FL-02). The QUIET and EMPTY
@@ -28,12 +27,12 @@ import java.io.File;
  * ran it, else {@code laptop}), the same one the analyzer takes the floor and the spikes from.
  */
 public final class IoCostTable {
-    /** Middle case, ms (ARCHITECTURE.md 5.7) [est, MEASURE in FieldLab FL-01]. */
+    /** Middle case, ms [est, MEASURE in FieldLab FL-01]. */
     static final double BULK_MS = 2.5;
     static final double I2C_MS = 3.0;
     static final double WRITE_MS = 1.0;
-    static final double SLOW_WRITE_MS = 6.0;     // mode, PIDF, direction: 4 to 8 ms (ARCHITECTURE.md 5.6)
-    /** Compute on the main thread, match build (ARCHITECTURE.md 5.7 total) [est]. */
+    static final double SLOW_WRITE_MS = 6.0;     // mode, PIDF, direction: 4 to 8 ms
+    /** Compute on the main thread, match build [est]. */
     static final double COMPUTE_MS = 3.6;
     /** The EH call timeout before FL-01 measures it, ms [est] (the {@link HubLinkPlant} default). */
     static final double EH_TIMEOUT_MS = 100.0;
@@ -61,7 +60,7 @@ public final class IoCostTable {
     public static final int CURRENT_READ = 13;
     public static final int FINE_COUNT = FINE_KEYS.length;
 
-    /** The fixed mixture per {@link TxKind} (M2-PLAN.md G4), equal weights inside a kind [est]. */
+    /** The fixed mixture per {@link TxKind}, equal weights inside a kind [est]. */
     private static final int[][] MIX = new int[TxKind.values().length][];
 
     static {
@@ -180,7 +179,7 @@ public final class IoCostTable {
         }
         floorMeasured = floor >= 0;
         floorMs = floorMeasured ? floor : 0.0;
-        // A clean run (no spikes at all) is measured too: rate 0 needs no size (M2 review m1).
+        // A clean run (no spikes at all) is measured too: rate 0 needs no size.
         spikesMeasured = rate >= 0 && rate <= 1 && (rate == 0 || size != null || sizeConst >= 0);
         spikeRate = spikesMeasured ? rate : SimTiming.SPIKE_RATE;
         spikeSize = spikesMeasured ? size : null;
@@ -314,7 +313,7 @@ public final class IoCostTable {
         return fine[f];
     }
 
-    /** The middle-case median of a fine kind, ms (its {@link TxKind}'s ARCHITECTURE.md 5.7 value). */
+    /** The middle-case median of a fine kind, ms (its {@link TxKind}'s  value). */
     public double fineMiddleMs(int f) {
         switch (f) {
             case BULK_CH:
@@ -344,7 +343,7 @@ public final class IoCostTable {
 
     // ------------------------------------------------------------------------------------------------ loop (FL-02)
 
-    /** The EH call timeout, ms: {@code txCostsMs.ehTimeout.bulk} p50 when measured (M2-PLAN.md G23), else 100 [est]. */
+    /** The EH call timeout, ms: {@code txCostsMs.ehTimeout.bulk} p50 when measured, else 100 [est]. */
     public double ehTimeoutMs() {
         return ehTimeoutMs;
     }
@@ -403,7 +402,7 @@ public final class IoCostTable {
     /**
      * The per-loop overhead of FL-02's own loop, ms: the EMPTY p50 of the QUIET histogram's variant (the SDK's loop plus
      * FieldLab's loop body: the guard, the GC-stat reads, the 5 Hz screen, {@code Kinetic.loop()}), charged on top of
-     * the mix's ops by {@code LoopPeriodSampler} (M2 review M1); the measured floor T when that variant has no EMPTY
+     * the mix's ops by {@code LoopPeriodSampler}; the measured floor T when that variant has no EMPTY
      * run; 0 with neither.
      */
     public double loopOverheadMs() {

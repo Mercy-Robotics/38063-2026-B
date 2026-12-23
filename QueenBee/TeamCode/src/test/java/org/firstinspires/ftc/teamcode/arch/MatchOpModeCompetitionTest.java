@@ -16,15 +16,15 @@ import org.firstinspires.ftc.teamcode.arch.SourceScan.JavaFile;
 import org.junit.Test;
 
 /**
- * Kinetic competition mode in the match OpModes (R704; README A13; ARCHITECTURE.md 14 and 23 risk A20; TEST-PLAN.md 4.1).
- * M0 source-scan form (M0-NOTES.md N6), replaced in M1 by the counting-{@code KineticPort} form:
+ * Kinetic competition mode in the match OpModes (R704; ).
+ * Source-scan form, replaced by the counting-{@code KineticPort} form:
  * <ul>
  *   <li>{@code QbAuto.init()} and {@code QbTeleOp.init()} call {@code Kinetic.competitionMode(true)} inside
  *       {@code if (MatchLock.MATCH_LOCK)}, before anything else in {@code init()} talks to Kinetic.</li>
  *   <li>{@code QbAuto} never calls {@code competitionMode(false)}: the AUTO-to-TeleOp transition is part of the match.</li>
  *   <li>In all team main code, {@code competitionMode(false)} appears only in {@code QbTeleOp.stop()} and
- *       {@code QbManualTeleOp.stop()} (M5, P7: the second TeleOp; later also the pit
- *       OpMode {@code QbPitUnlock} and KB-55's {@code QbBeta_55_B1Check}, added to {@link #MAY_CLEAR} with them).</li>
+ *       {@code QbManualTeleOp.stop()} (later also the pit
+ *       OpMode {@code QbPitUnlock} and  {@code QbBeta_55_B1Check}, added to {@link #MAY_CLEAR} with them).</li>
  *   <li>Each match OpMode's {@code loop()} calls {@code Kinetic.loop()} as its last statement.</li>
  * </ul>
  */

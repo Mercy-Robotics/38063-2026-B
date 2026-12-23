@@ -9,7 +9,7 @@ import org.firstinspires.ftc.teamcode.io.LinkWatch;
 import org.firstinspires.ftc.teamcode.io.OutputCache;
 
 /**
- * Both hubs on the robot (ARCHITECTURE.md 5.3 to 5.6, 7.2; M1-PLAN.md section 4, G12, G13):
+ * Both hubs on the robot:
  * <ul>
  *   <li>{@link #beginLoop} (step 2): the hardware loop time, one {@link HubBulk#clear()} per hub, the write cache's
  *       keep-alive pick, and this loop's paced I2C plan ({@code I2cSchedule});</li>

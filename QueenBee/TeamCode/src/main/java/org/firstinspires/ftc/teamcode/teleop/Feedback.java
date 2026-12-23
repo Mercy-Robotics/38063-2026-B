@@ -3,7 +3,7 @@ package org.firstinspires.ftc.teamcode.teleop;
 import org.firstinspires.ftc.teamcode.io.GamepadOutputs;
 
 /**
- * The rumble table (PORT-MAP.md 6.7; StarterBot values kept, research takeaway D8 added): each {@link Cue} is a short
+ * The rumble table (StarterBot values kept, research takeaway D8 added): each {@link Cue} is a short
  * pattern of pulses, queued per gamepad and sent one pulse at a time as {@link GamepadOutputs#rumbleMs} (the IO starts a
  * rumble of that length when the value is above 0). A cue on a pad replaces the pulses still waiting there, except that
  * a cue never cuts a fault or a forced-park pulse that is still queued (the ones that matter most). Pure, allocation-free
@@ -18,11 +18,11 @@ public final class Feedback {
     public static final int LONG_MS = 400;
     /** The fault rumble (ms, StarterBot). */
     public static final int FAULT_MS = 500;
-    /** The forced-park takeover rumble (ms, PORT-MAP.md 6.7). */
+    /** The forced-park takeover rumble. */
     public static final int TAKEOVER_MS = 300;
     /** Gap between the pulses of one cue (ms) [TUNE]. */
     public static final int GAP_MS = 120;
-    /** "Requested but not arrived" fires after this long (s, PORT-MAP.md 6.7) [TUNE]. */
+    /** "Requested but not arrived" fires after this long [TUNE]. */
     public static final double NOT_ARRIVED_S = 0.7;
 
     /** Gamepad masks. */
@@ -72,7 +72,7 @@ public final class Feedback {
         FIRED(false, BLIP_MS),
         /** The forced park is parked and at rest: 2 blips. */
         PARKED(true, BLIP_MS, BLIP_MS),
-        /** Mode AUTONOMOUS (AUTONOMY.md 9): 3 blips. */
+        /** Mode AUTONOMOUS: 3 blips. */
         MODE_AUTONOMOUS(false, BLIP_MS, BLIP_MS, BLIP_MS);
 
         /** A pulse later cues never cut. */
@@ -94,7 +94,7 @@ public final class Feedback {
         }
     }
 
-    /** The cue for a mode change (PORT-MAP.md 6.3). */
+    /** The cue for a mode change. */
     public static Cue modeCue(TeleOpMode m) {
         switch (m) {
             case AIM_ASSIST:

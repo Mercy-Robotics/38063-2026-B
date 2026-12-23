@@ -9,7 +9,7 @@ import org.firstinspires.ftc.teamcode.math.Kalman3;
 import org.junit.Test;
 
 /**
- * LOCALIZATION.md 7.1, 7.3, 12.3, and 18.1: {@code T} (the seed arithmetic of M1's {@code OdometryOnlyPose}),
+ * {@code T} (the seed arithmetic of  {@code OdometryOnlyPose}),
  * corrections turn about the robot, an APPLY fold moves {@code T} by exactly the estimator's correction and blocks the
  * next loop's range updates, a reset jump keeps the best pose, and nothing applies before a seed.
  */

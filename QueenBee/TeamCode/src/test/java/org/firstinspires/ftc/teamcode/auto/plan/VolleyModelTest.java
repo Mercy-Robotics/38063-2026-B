@@ -5,7 +5,7 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
-/** The hit-or-miss enumeration's known answers (AUTO-PLANNER.md 7.1, 7.2; POLLEN 0.85, NECTAR 0.80). */
+/** The hit-or-miss enumeration's known answers (POLLEN 0.85, NECTAR 0.80). */
 public class VolleyModelTest {
     final PlannerConfig cfg = PlannerConfig.defaults();
     final VolleyModel v = new VolleyModel();

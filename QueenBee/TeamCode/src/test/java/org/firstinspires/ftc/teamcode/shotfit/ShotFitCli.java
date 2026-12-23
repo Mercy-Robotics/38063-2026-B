@@ -7,7 +7,7 @@ import org.junit.Assume;
 import org.junit.Test;
 
 /**
- * Runs {@link ShotFit} on a session folder of tracked shots (SHOT-PHYSICS.md 17.2; M4-PLAN.md G13; data/shotfit/README.md):
+ * Runs {@link ShotFit} on a session folder of tracked shots (data/shotfit/README.md):
  * <pre>
  * .\gradlew.bat --offline :TeamCode:testDebugUnitTest --tests "*ShotFitCli" -Pqb.shotFitDir=data/shotfit/2026-12-20-c1
  * </pre>

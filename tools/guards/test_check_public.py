@@ -51,7 +51,7 @@ class TextTest(unittest.TestCase):
         self.assertTrue(cp.check_text("README.md", line))
 
     def test_annotations_and_packages_are_not_emails(self):
-        self.assertEqual(cp.check_text("A.java", "@Test\n@TunedAgainst(\"x\")\n'@types/node'"), [])
+        self.assertEqual(cp.check_text("A.java", "@Test\n@Deprecated(\"x\")\n'@types/node'"), [])
 
     def test_local_user_paths(self):
         for p in ("C:\\" + USERS + "\\someone\\x", "c:/" + USERS + "/someone/x", "/" + USERS + "/someone/x",
@@ -59,7 +59,7 @@ class TextTest(unittest.TestCase):
             self.assertEqual(cp.check_text("notes.md", "path " + p), [(1, "local user path")], p)
 
     def test_the_pattern_table_itself_passes(self):
-        # N10: the design's pattern table names the folders without a user name after them.
+        # The design's pattern table names the folders without a user name after them.
         table = "| A local user path | `C:\\" + USERS + "\\`, `C:/" + USERS + "/`, `/" + USERS + "/<name>`, `/ho" \
                 + "me/<name>` |"
         self.assertEqual(cp.check_text("docs/design/TEST-PLAN.md", table), [])
@@ -170,10 +170,9 @@ class FieldNumberTest(unittest.TestCase):
         # Named dimensions that are not whole numbers, rounded to the nearest unit: 613.7 mm, 123.6 in, 9876.543 mm.
         for text in ("arm 614 mm", "614mm", "rod 124 in.", "rod 124 in)", "988 cm", "x = 124 in"):
             self.assertEqual(len(self.found(text)), 1, text)
-        # No unit, a preposition, another unit, a round named dimension (400.1 mm), and research notes pass.
+        # No unit, a preposition, another unit, and a round named dimension (400.1 mm) pass.
         for text in ("614", "614 parts", "614 in 2026", "124 in FTC", "124 in the", "614 ms", "400 mm", "615 mm"):
             self.assertEqual(self.found(text), [], text)
-        self.assertEqual(self.found("614 mm", "docs/research/x.md"), [])
 
     def test_scientific_notation(self):
         for text in ("9.876543e3", "x = 9.876543E+03;", "-9.87654e3 mm", "4.321987e3"):
@@ -188,7 +187,6 @@ class FieldNumberTest(unittest.TestCase):
             self.assertEqual(len(self.found(text)), 1, text)
         for text in ("12.3 parts", "12.3 m", "7.25", "7.25 in"):
             self.assertEqual(self.found(text), [], text)
-        self.assertEqual(self.found("12.3 in", "docs/research/x.md"), [])
 
     def test_allowed_numbers_are_scoped_to_their_file_and_context(self):
         saved = dict(cp.ALLOWED_IN_CONTEXT)
@@ -203,11 +201,7 @@ class FieldNumberTest(unittest.TestCase):
             cp.ALLOWED_IN_CONTEXT.clear()
             cp.ALLOWED_IN_CONTEXT.update(saved)
 
-    def test_research_notes_and_pinned_kinetic_warns(self):
-        # Research notes: every rule but the 3-digit one.
-        for text in ("9876.5", "9445.387", "31.55 in", "5123", "9876.543", "388.84 in"):
-            self.assertEqual(len(self.found(text, "docs/research/x.md")), 1, text)
-        self.assertEqual(self.found("4322 and 12.3 in", "docs/research/x.md"), [])
+    def test_pinned_kinetic_warns(self):
         repo = os.path.join(self.tmp, "repo")
         kin = "QueenBee/TeamCode/src/main/java/com/kinetic/A.java"
         for rel in ("a.md", kin):
@@ -228,7 +222,7 @@ class FieldNumberTest(unittest.TestCase):
             f.write(text)
 
     def test_fieldlab_kinetic_copy_is_skipped_while_byte_equal(self):
-        # M2 G13: FieldLab's copy is checked through its QueenBee twin, so the one warning is not doubled.
+        # FieldLab's copy is checked through its QueenBee twin, so the one warning is not doubled.
         repo = os.path.join(self.tmp, "repo")
         kin = "QueenBee/TeamCode/src/main/java/com/kinetic/auto/A.java"
         lab = "FieldLab/TeamCode/src/main/java/com/kinetic/auto/A.java"

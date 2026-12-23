@@ -12,9 +12,8 @@ import org.junit.Test;
 import java.util.SplittableRandom;
 
 /**
- * The Pinpoint plant's M3 faults (M3-PLAN.md 1.2 "Plants", 6; LOCALIZATION.md 18.2 item 1 and the auto-spin runs;
- * TEST-PLAN.md 6.7): slip, lifted pods, runtime loss and return, restart with settings lost or kept, failed reads per
- * firmware and CRC state, the reset count, the pod-heading fault, the scale error, and the M1 gyro-zero model kept.
+ * The Pinpoint plant's M3 faults (and the auto-spin runs): slip, lifted pods, runtime loss and return, restart with settings lost or kept, failed reads per
+ * firmware and CRC state, the reset count, the pod-heading fault, the scale error, and the gyro-zero model kept.
  * Plants only: no localization code runs.
  */
 public class PinpointFaultPlantTest {

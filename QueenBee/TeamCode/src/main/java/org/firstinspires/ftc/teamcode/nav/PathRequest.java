@@ -1,7 +1,7 @@
 package org.firstinspires.ftc.teamcode.nav;
 
 /**
- * One path question (AUTONOMY.md 7): from a pose to a goal around the static keep-outs and up to
+ * One path question: from a pose to a goal around the static keep-outs and up to
  * {@link #MAX_OBSTACLES} time-windowed obstacle circles (robot tracks). Preallocated, copied by value into a worker
  * job. Field meters, radians, match seconds. Contract file: only the integrator changes it.
  */
@@ -12,7 +12,7 @@ public final class PathRequest {
     public double startXM;
     public double startYM;
     public double startHeadingRad;
-    /** Measured start velocity (the velocity-seeded first handle, AUTO-PLANNER.md 9). */
+    /** Measured start velocity (the velocity-seeded first handle). */
     public double startVxMps;
     public double startVyMps;
     public double goalXM;

@@ -42,7 +42,7 @@ class PathRulesTest(unittest.TestCase):
         self.assertEqual(self.code("cad/assemblies/turret.py"), 2)
 
     def test_dot_dot_and_absolute_paths_are_refused(self):
-        # M0 review m8: fnmatch's * matches '/' and '..', so a walk out of the allowlist must be refused first.
+        #: fnmatch's * matches '/' and '..', so a walk out of the allowlist must be refused first.
         for path in ("cad/test/layout/../../proposal/h/field/field_official.json", "/etc/a.json", "C:/a.json",
                      "cad/test/layout/x/../../../render/field_model.json"):
             with self.assertRaises(extract.ExtractError) as cm:

@@ -1,15 +1,14 @@
 package org.firstinspires.ftc.teamcode.superstructure;
 
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
-import org.firstinspires.ftc.teamcode.core.PortedFrom;
 
 /**
- * The turret's encoder zero (ARCHITECTURE.md 7.3 and 10.4; adapted from the skeleton's {@code TurretZero} and the jump
+ * The turret's encoder zero (adapted from the skeleton's {@code TurretZero} and the jump
  * idea of {@code TurretStallWatch}). There is no zero switch and no potentiometer: the zero is an <b>offset</b> in Through
  * Bore counts, {@code angle = (raw - offset) / COUNTS_PER_RAD}, stored here and <b>never written to the encoder</b>.
  * <ul>
  *   <li><b>INIT confirm</b> ({@link #confirmAtStop}): the team set the turret by hand on the -200 deg ZERO stop and held
- *       the right stick 1 s (PORT-MAP.md 6.3 and 6.4): {@code offset = raw - stop x COUNTS_PER_RAD}. No motion.</li>
+ *       the right stick 1 s: {@code offset = raw - stop x COUNTS_PER_RAD}. No motion.</li>
  *   <li><b>Jump watch</b> ({@link #update}): a raw count that moves farther in one loop than the turret can turn is a
  *       jump. A jump to about 0 while the turret is still (by command and by the last velocity), with the last raw count
  *       known, is the Control Hub reset's signature: the turret has not moved, so the <b>arithmetic repair</b>
@@ -21,9 +20,8 @@ import org.firstinspires.ftc.teamcode.core.PortedFrom;
  *       {@link #handoffMaxAgeS}; a new raw count of about 0 is repaired as above; anything else is INVALID.</li>
  *   <li><b>Re-home</b> ({@link #setFromRehome}): {@code TurretRehome} found the stop after START.</li>
  * </ul>
- * A non-finite raw count is missing (G24): no jump check, no angle. Pure, SI, allocation-free per loop.
+ * A non-finite raw count is missing: no jump check, no angle. Pure, SI, allocation-free per loop.
  */
-@PortedFrom(value = "skeleton:logic/turret/TurretZero.java")
 public final class TurretZero {
     /** VALID: shots and aim allowed; INVALID: no turret power and no shots (amber LED, {@code ZERO_INVALID}). */
     public enum State { INVALID, VALID }

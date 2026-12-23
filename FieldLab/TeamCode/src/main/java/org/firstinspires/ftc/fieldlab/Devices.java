@@ -23,12 +23,12 @@ import java.util.Locale;
 
 /**
  * Every device of {@code robot-config/FieldLab.xml}, looked up optionally (a missing device is null and never throws),
- * plus the hubs in MANUAL bulk caching and their firmware strings (M2-PLAN.md 4.2).
+ * plus the hubs in MANUAL bulk caching and their firmware strings.
  * <p>
  * <b>What FieldLab may command.</b> Only the four drive motors (on blocks, or on the floor where a card says so), the
- * spare ports ({@link #motorEhSpare}, {@link #servoSpare}, {@link #crServoSpare}; nothing attached, G15), and the
+ * spare ports ({@link #motorEhSpare}, {@link #servoSpare}, {@link #crServoSpare}), and the
  * Pinpoint's own settings. The StarterBot's mechanisms (intake, flywheel, feeder, corner servos, gate) are looked up
- * for FL-00's presence list only and never written (ARCHITECTURE.md 17). {@link #zeroAll()} zeroes what FieldLab
+ * for FL-00's presence list only and never written. {@link #zeroAll()} zeroes what FieldLab
  * commands.
  * <p>
  * The drive motors keep the SDK's default FORWARD direction: turning in place is then the same raw power on all four

@@ -1,7 +1,7 @@
 package org.firstinspires.ftc.teamcode.auto.plan;
 
 /**
- * One task with its parameters (AUTO-PLANNER.md 6; AUTONOMY.md 6): mutable, preallocated, copied by value. Field meters,
+ * One task with its parameters: mutable, preallocated, copied by value. Field meters,
  * radians, match seconds. Contract file: only the integrator changes it.
  */
 public final class Task {
@@ -14,7 +14,7 @@ public final class Task {
     public double headingRad;
     /** Balls to fire (SHOOT) or expected to collect (COLLECT_*). */
     public int count;
-    /** SHOOT on the move along the leg to the goal (the last volley into PARK, AUTONOMY.md 6.1 item 4). */
+    /** SHOOT on the move along the leg to the goal (the last volley into PARK). */
     public boolean onTheMove;
     /** Latest end time the task may run to (its time box; s). */
     public double deadlineS;

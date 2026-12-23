@@ -1,7 +1,7 @@
 package org.firstinspires.ftc.teamcode.shot;
 
 /**
- * A shot-surface grid (SHOT-PHYSICS.md 8.1, 7.5): horizontal range R, height gain dz (aim minus release), and ground
+ * A shot-surface grid: horizontal range R, height gain dz (aim minus release), and ground
  * elevation thetaG, each a start, a step, and a count; plus the launch-speed sweep the builder flies (8.2). Immutable;
  * part of the surface's input block. {@link #hive()} is the one HIVE grid of the design; {@link #lob()} the FLOWER lob.
  */
@@ -53,7 +53,7 @@ public final class SurfaceGrid {
     /**
      * The FLOWER lob grid (7.5): thetaG 73 to 82 deg by 1 (10), R 0.25 to 0.60 m by 0.025 (15), height -0.10 to +0.20 m
      * by 0.10 (4); the same speed sweep. 600 cells, about 14 KB: the design's 8 KB (R by 0.05) misses the 2 mm surface
-     * gate at the steep lob (p99 2.1 mm), so R is halved (docs/m4/handoffs-m4-core.md). [VERIFY SHOVEL-v2]: the range
+     * gate at the steep lob (p99 2.1 mm), so R is halved. [VERIFY SHOVEL-v2]: the range
      * span depends on where the provisional shovel's dock stop puts the robot against a FLOWER.
      */
     public static SurfaceGrid lob() {

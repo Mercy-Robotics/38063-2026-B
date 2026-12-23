@@ -5,7 +5,7 @@ import static org.junit.Assert.assertEquals;
 import org.firstinspires.ftc.teamcode.config.TuningShadow;
 import org.junit.Test;
 
-/** PORT-MAP.md 6.1: field- and robot-centric, the turn halved while collecting, skew compensation, the speed scale. */
+/** Field- and robot-centric, the turn halved while collecting, skew compensation, the speed scale. */
 public class TeleOpDriveMixerTest {
     private static final double EPS = 1e-9;
 

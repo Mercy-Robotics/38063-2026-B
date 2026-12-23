@@ -5,25 +5,25 @@ import org.firstinspires.ftc.teamcode.game.Alliance;
 import java.util.SplittableRandom;
 
 /**
- * S1, the REV Color Sensor V3 in the lane (TEST-PLAN.md 6.3 S1 row): a reading types a ball only if the ball was inside
+ * S1, the REV Color Sensor V3 in the lane: a reading types a ball only if the ball was inside
  * the 30 mm window for at least half of the sensor's integration period ending at the read time; then the color is
  * right with probability 0.98 [est]; otherwise the reading is washed out (low saturation, so the robot's
  * {@code ColorClassifier} says UNKNOWN). A fast POLLEN at full indexer speed is in the window about 10 ms, so it is often
  * missed; at {@code TYPE_SPEED} it is seen.
  *
  * <p>Raw values: a hue per color (POLLEN yellow, NECTAR red or blue) at saturation 0.65, scaled to Color V3 counts
- * [est]; proximity 12 mm with a ball at the window, {@link #EMPTY_DIST_MM} with none (the M1 value).
+ * [est]; proximity 12 mm with a ball at the window, {@link #EMPTY_DIST_MM} with none.
  */
 public final class S1Model {
     /** Integration period (s): about 24 ms [VERIFY the Color V3 setting]. */
     public static final double INTEGRATION_S = 0.024;
     /** Right color when seen [est]. */
     public static final double P_CORRECT = 0.98;
-    /** What S1 reports with nothing in front of it (the M1 value) [est]. */
+    /** What S1 reports with nothing in front of it [est]. */
     public static final double EMPTY_DIST_MM = 200.0;
     /** Proximity with a ball at the window (mm) [est]. */
     public static final double BALL_DIST_MM = 12.0;
-    /** Hues (deg) of the pieces under S1's light [est, S1 bench test M9]. */
+    /** Hues (deg) of the pieces under S1's light [est, S1 bench test]. */
     public static final double HUE_POLLEN = 62.0;
     public static final double HUE_RED = 5.0;
     public static final double HUE_BLUE = 220.0;

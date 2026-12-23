@@ -1,14 +1,14 @@
 package org.firstinspires.ftc.teamcode.io;
 
 /**
- * The FLOWER shovel v2 (ARCHITECTURE.md 6.2, 10.2; M1-PLAN.md 3.3, G10): a full-robot-width shovel on front-corner pivots.
+ * The FLOWER shovel v2: a full-robot-width shovel on front-corner pivots.
  * <p>
  * <b>FLOWER only, never a floor scoop</b> (the user's decision, 2026-12-13). No floor pose exists in this interface, its
  * Inputs and Outputs, the sim plant, or {@code ShovelMachine}: they name only STOW and FLOWER-side poses
  * ({@code ShovelOwnerTest} fails on a floor, scoop, ground, or pick identifier in any shovel class, main or sim).
  * <p>
- * <b>One writer.</b> Only the shovel owner sets {@link ShovelOutputs}: nobody in M1 ({@code Robot}'s safe default is
- * {@code commanded = false}, so nothing is sent and nothing moves); from M5 only {@code subsystems/Shovel}.
+ * <b>One writer.</b> Only the shovel owner sets {@link ShovelOutputs}: nobody ({@code Robot}'s safe default is
+ * {@code commanded = false}, so nothing is sent and nothing moves); only {@code subsystems/Shovel}.
  * <p>
  * <b>Shape.</b> SHOVEL-SPEC-v2 (proposal, 2026-12-14) drives both corner pivots from one shaft with one servo: one
  * channel, EH servo 0, feedback EH analog 0 (the v1 ports). Its setpoints, the feedback-to-pose map, the pose range, the

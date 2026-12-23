@@ -15,7 +15,7 @@ import org.firstinspires.ftc.shared.fieldmath.FieldLabKeys.Limelight;
 import org.firstinspires.ftc.shared.fieldmath.Stats;
 
 /**
- * FL-09 Limelight Latency to {@code limelight} (M2-PLAN.md 3.3, 3.4, 5.1; LOCALIZATION.md 8.3). Card rows
+ * FL-09 Limelight Latency to {@code limelight}. Card rows
  * {@code part,turnDps,i,readNs,hubStampNs,captureMs,targetingMs,stalenessMs,frameKey,nTags,id,txDeg,tyDeg,valid,
  * measuredDps,offDeg}: one
  * row per tag per read (a read with no tag has one row with {@code valid} 0, or an {@code id} that is empty or

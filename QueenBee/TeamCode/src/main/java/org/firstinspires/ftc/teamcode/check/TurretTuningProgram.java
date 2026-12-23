@@ -3,7 +3,7 @@ package org.firstinspires.ftc.teamcode.check;
 import org.firstinspires.ftc.teamcode.io.GamepadInputs;
 
 /**
- * QB Turret Tuning, the pure program behind the thin SDK shell (PORT-MAP.md 6.5, Kinetic request G7 adapter; robot on
+ * QB Turret Tuning, the pure program behind the thin SDK shell (robot on
  * blocks). Declared keys: D-pad right and left queue a step of +30 or -30 deg; Y queues the sweep -170 to +170 deg; A
  * confirms each queued move. The power is clamped to {@link #POWER_CLAMP}. The turret needs a valid zero (the INIT
  * confirm on the -200 deg stop): without one nothing moves. <b>The one button rule</b>: X, B, BACK, or any undeclared

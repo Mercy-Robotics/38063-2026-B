@@ -34,7 +34,7 @@ final class HardwareLoop {
     boolean docking;
     /** The last {@code ImuOutputs.burstRequested} sent. */
     boolean imuBurst;
-    /** The last {@code ImuOutputs.fastHeading} sent (the IMU slot every 5th loop, LOCALIZATION.md 6.4 and 6.6.6). */
+    /** The last {@code ImuOutputs.fastHeading} sent (the IMU slot every 5th loop). */
     boolean imuFast;
     /**
      * This loop's match phase (set by {@link MatchIOHardware} at step 3): the IOs whose calls block (the Limelight

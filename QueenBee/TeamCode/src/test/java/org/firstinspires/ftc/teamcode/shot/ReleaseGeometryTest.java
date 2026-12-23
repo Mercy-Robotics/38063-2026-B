@@ -10,7 +10,7 @@ import org.firstinspires.ftc.teamcode.math.Vec3;
 import org.junit.Test;
 
 /**
- * M4-PLAN.md 1.1, SHOT-PHYSICS.md 5.5: the release point from the {@code QbConfig.ShotGeometry} tables at hood 45 to
+ *: the release point from the {@code QbConfig.ShotGeometry} tables at hood 45 to
  * 80 deg, lift down and raised, turret -190 to +190 deg; the line-of-centers formula as a 2 mm cross-check; the lever
  * from the turret axis.
  * <p>
@@ -18,7 +18,6 @@ import org.junit.Test;
  * by the roller's float). The formula's point sits about 2.0 mm from the CAD table along the line of centers at
  * c_p = 3 mm (the CAD takes the gap midpoint; worst 2.01 mm on one axis, 2.04 mm in all): each axis and the distance
  * within 2.5 mm
- * (docs/m4/handoffs-m4-core.md).
  */
 public class ReleaseGeometryTest {
     private static final double DEG = Math.PI / 180;

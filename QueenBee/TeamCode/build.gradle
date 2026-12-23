@@ -24,8 +24,8 @@ android {
         jniLibs.useLegacyPackaging true
     }
 
-    // Shared pure-Java folders (M2-PLAN.md 3): field math and the bench kernels go into the APK (QbHubBenchmark times
-    // the kernels on Queen Bee's hub, M9); their tests run with testDebugUnitTest.
+    // Shared pure-Java folders: field math and the bench kernels go into the APK (QbHubBenchmark times
+    // the kernels on Queen Bee's hub); their tests run with testDebugUnitTest.
     sourceSets {
         main.java.srcDirs += ['../../shared/fieldmath/src/main/java', '../../shared/bench/src/main/java']
         test.java.srcDirs += ['../../shared/fieldmath/src/test/java', '../../shared/bench/src/test/java']
@@ -36,35 +36,34 @@ android {
         // Unit tests run on the laptop, where Android calls return defaults instead of throwing.
         unitTests.returnDefaultValues = true
         unitTests.all {
-            // Timing budgets: strict (laptop), ci (3x margin), report (never fails). TEST-PLAN.md 2.3. The unit gate
-            // defaults to report: a wall-clock budget on a shared laptop fails under another build's load (M5 review
-            // m4 and 15). CI passes -Pqb.timing=ci; the strict check is the serial timingBudgets task below.
+            maxParallelForks = 3
+            // Timing budgets: strict (laptop), ci (3x margin), report (never fails). The unit gate
+            // defaults to report: a wall-clock budget on a shared laptop fails under another build's load. CI passes -Pqb.timing=ci; the strict check is the serial timingBudgets task below.
             systemProperty 'qb.timing', project.findProperty('qb.timing') ?: 'report'
-            // Bench kernels: short (3 runs) or full (20 runs, as FL-03): -Pqb.bench=full. TEST-PLAN.md 4.20, M2-PLAN.md G21.
+            // Bench kernels: short (3 runs) or full (20 runs, as FL-03): -Pqb.bench=full..
             systemProperty 'qb.bench', project.findProperty('qb.bench') ?: 'short'
-            // Golden files: -PupdateGolden=<name> rewrites one file. TEST-PLAN.md 4.22.
+            // Golden files: -PupdateGolden=<name> rewrites one file..
             systemProperty 'qb.updateGolden', project.findProperty('updateGolden') ?: ''
             // The reason written next to a regenerated golden: -PgoldenReason="..." (replay/g00-m1-square.json).
             systemProperty 'qb.goldenReason', project.findProperty('goldenReason') ?: ''
-            // Local field or model overrides reach the tests only when given, so -PupdateGolden can refuse them
-            // (LogTestFiles.updateGolden, SIM-3D-DESIGN 10.6).
+            // Local field or model overrides reach the tests only when given, so -PupdateGolden can refuse them.
             ['qb.fieldCad', 'qb.robotModel', 'qb.hiveHalfSwingDeg', 'qb.ascopeCenterM'].each { k ->
                 if (project.findProperty(k) != null) {
                     systemProperty k, project.findProperty(k)
                 }
             }
-            // Transaction golden: -PupdateTxGolden rewrites budget/tx-golden.json (TEST-PLAN.md 3.4; reason line in the file).
+            // Transaction golden: -PupdateTxGolden rewrites budget/tx-golden.json (reason line in the file).
             systemProperty 'qb.updateTxGolden', project.findProperty('updateTxGolden') ?: ''
-            // Localization sim seed sets (M3 G17): pr (default: auto-spin R1, R5, R8 at 10 seeds, LocSimTest at 20 seeds) or
-            // nightly (every auto-spin scenario at 50 seeds): -Pqb.simSet=nightly. TEST-PLAN.md 6.14, LOCALIZATION.md 18.2.
+            // Localization sim seed sets: pr (default: auto-spin R1, R5, R8 at 10 seeds, LocSimTest at 20 seeds) or
+            // nightly (every auto-spin scenario at 50 seeds): -Pqb.simSet=nightly..
             systemProperty 'qb.simSet', project.findProperty('qb.simSet') ?: 'pr'
-            // Shot surfaces (M4 G12): -Pqb.writeShotSurface=true lets ShotSurfaceWriter rewrite assets/queenbee/shot-*.bin
-            // (SHOT-PHYSICS.md 8.3); the buildShotSurface task below sets it.
+            // Shot surfaces: -Pqb.writeShotSurface=true lets ShotSurfaceWriter rewrite assets/queenbee/shot-*.bin
+            //; the buildShotSurface task below sets it.
             systemProperty 'qb.writeShotSurface', project.findProperty('qb.writeShotSurface') ?: 'false'
-            // ShotFit input folder of tracked shots (M4 G13, SHOT-PHYSICS.md 17.2): -Pqb.shotFitDir=<folder>.
+            // ShotFit input folder of tracked shots: -Pqb.shotFitDir=<folder>.
             systemProperty 'qb.shotFitDir', project.findProperty('qb.shotFitDir') ?: ''
-            // Controls sheet (M5 G26): -Pqb.writeControls=true lets the Bindings test rewrite docs/CONTROLS.md and the golden
-            // controls sheet from config/Bindings (PORT-MAP.md 6.1); off by default, so a test run never rewrites them.
+            // Controls sheet: -Pqb.writeControls=true lets the Bindings test rewrite docs/CONTROLS.md and the golden
+            // controls sheet from config/Bindings; off by default, so a test run never rewrites them.
             systemProperty 'qb.writeControls', project.findProperty('qb.writeControls') ?: 'false'
         }
     }
@@ -82,7 +81,7 @@ dependencies {
 // Kinetic dashboard: packs the source code and git commit into the app (see kinetic.gradle).
 apply from: 'kinetic.gradle'
 
-// ./gradlew :TeamCode:buildShotSurface (M4 G12, SHOT-PHYSICS.md 8.2 and 8.3): runs ShotSurfaceWriter on the unit-test
+// ./gradlew :TeamCode:buildShotSurface: runs ShotSurfaceWriter on the unit-test
 // classpath with qb.writeShotSurface=true, which rebuilds and writes the committed shot surfaces. No matching test is not
 // a failure until the writer lands (SURFACE package). Never part of check.
 afterEvaluate {
@@ -102,7 +101,7 @@ afterEvaluate {
         }
         outputs.upToDateWhen { false }
     }
-    // ./gradlew :TeamCode:timingBudgets (M5 review m4 and 15): the wall-clock budgets alone, one fork, strict by default
+    // ./gradlew :TeamCode:timingBudgets: the wall-clock budgets alone, one fork, strict by default
     // (-Pqb.timing=ci for a 3x margin). Run it on a quiet machine; never part of check.
     tasks.register('timingBudgets', Test) {
         group = 'queen bee'
@@ -125,9 +124,8 @@ afterEvaluate {
         }
         outputs.upToDateWhen { false }
     }
-    // ./gradlew :TeamCode:simMatch (SIM-3D-DESIGN 7, MV-1a): one TeleOp sim match at full speed with the view recorder on;
+    // ./gradlew :TeamCode:simMatch: one TeleOp sim match at full speed with the view recorder on;
     // writes QueenBee/build/sim-runs/<yyyymmdd-hhmmss>-<scenario>-s<seed>.wpilog for Kinetic or AdvantageScope
-    // (docs/SIM-VIEW.md).
     // -Pqb.seed=7, -Pqb.scenario=teleop-autoscore-solo|teleop-manual, -Pqb.playS=<s> (TELEOP seconds; default the
     // whole match). Local-asset override: -Pqb.hiveHalfSwingDeg=<deg>. Never part of check.
     tasks.register('simMatch', Test) {
@@ -151,9 +149,9 @@ afterEvaluate {
         testLogging.showStandardStreams = true
         outputs.upToDateWhen { false }
     }
-    // ./gradlew :TeamCode:ascopeConvert -Pqb.log=<in.wpilog> [-Pqb.out=<out.wpilog>] (SIM-3D-DESIGN 7): copies a log and
+    // ./gradlew :TeamCode:ascopeConvert -Pqb.log=<in.wpilog> [-Pqb.out=<out.wpilog>]: copies a log and
     // adds AScope/Field/Robot (and AScope/Field/Truth) struct poses from its /Field/Robot (and /Field/Truth) entries, and
-    // AScope/Match/Phase from its practice marks (the Kinetic viewer contract, G47). -Pqb.ascopeCenterM=<m>
+    // AScope/Match/Phase from its practice marks (the Kinetic viewer contract). -Pqb.ascopeCenterM=<m>
     // moves the frame center for a real field whose center is not at half of field.size (convert only). Never part of check.
     tasks.register('ascopeConvert', Test) {
         group = 'queen bee'

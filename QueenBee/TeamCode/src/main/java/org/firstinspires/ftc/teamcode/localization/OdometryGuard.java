@@ -7,7 +7,7 @@ import org.firstinspires.ftc.teamcode.io.OdometryInputs;
 import org.firstinspires.ftc.teamcode.math.Angles;
 
 /**
- * The odometry guard (LOCALIZATION.md 6.6.3, {@code PoseGuard} in AUTO-SPIN.md 4.1 patch 03; causes C3 and C5): every
+ * The odometry guard (causes C3 and C5): every
  * Pinpoint reading passes here before history, health, the estimator, or the Pedro view see it. A refused reading holds the
  * last good pose (the coast of 6.2), so Pedro sees the held pose, never the refused one.
  * <p>
@@ -23,14 +23,14 @@ import org.firstinspires.ftc.teamcode.math.Angles;
  * reset only when {@code ODOM_RESET_CONFIRM} (3) READY readings in a row agree with each other (within the motion limit)
  * at the new pose; those readings are refused while they count, and the last is accepted with {@link Out#resetConfirmed}
  * set and the pose before and after, so {@code QbLocalizer} absorbs the jump into {@code T}. A change of
- * {@code OdometryInputs.resetCount} (a reset or recalibrate write landed, M1 R9, G4) marks a reset as expected
+ * {@code OdometryInputs.resetCount} (a reset or recalibrate write landed,  R9) marks a reset as expected
  * ({@link Out#resetExpected}); a jump still needs the agreeing readings (a single (0, 0, 0) is a failed read), and a landed
  * write with no jump is confirmed after the same number of clean readings, so the offset is always re-taken.
  * <p>
  * <b>Fault counting (two rules).</b> {@code ODOM_FAULT_RUN} (5) refusals in a row, or {@code ODOM_FAULT_WINDOW} (6)
  * refusals in the last {@code ODOM_FAULT_WINDOW_LOOPS} (20) loops (StarterBot patch 02), make {@link #unreliable()}
  * true: {@link RejectReason#ODOM_UNRELIABLE}, and
- * AUTO holds with zero drive power (CORE phase B wires the hold, G11). {@link Out#refusedForS} feeds the 0.5 s
+ * AUTO holds with zero drive power (CORE phase B wires the hold). {@link Out#refusedForS} feeds the 0.5 s
  * {@code PINPOINT_LOST} rule of 6.2 (FUSION).
  * <p>
  * <b>Gyro-only turn</b> ({@link RejectReason#ODOM_GYRO_ONLY_TURN}, [B]): a heading change over {@code STILL_TURN_RAD}
@@ -216,7 +216,7 @@ public final class OdometryGuard {
         boolean ok = r == RejectReason.NONE;
         if (ok && resetExpected && !out.resetConfirmed && candidateReads == 0) {
             // A landed write with no jump (a recalibrate that kept the heading, or a reset at the old pose): it still
-            // counts once ODOM_RESET_CONFIRM clean readings agree, so the offset is re-taken (M1 R9, G4).
+            // counts once ODOM_RESET_CONFIRM clean readings agree, so the offset is re-taken.
             expectedReads++;
             if (expectedReads >= confirmReads()) {
                 out.resetConfirmed = true;

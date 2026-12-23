@@ -5,18 +5,17 @@ import org.firstinspires.ftc.teamcode.io.OdometryInputs;
 import org.firstinspires.ftc.teamcode.math.Angles;
 
 /**
- * The M1 step 5 (G14), kept in the test tree as the reference model: {@code QbLocalizerTest} checks that
- * {@code QbLocalizer} with every fusion source off equals it bit for bit (M3-PLAN.md 1.1). {@code Robot} runs
- * {@code QbLocalizer} since M3 phase B. The field pose from the Pinpoint and a seed offset. Field frame = Pedro's, in
+ * The step 5, kept in the test tree as the reference model: {@code QbLocalizerTest} checks that
+ * {@code QbLocalizer} with every fusion source off equals it bit for bit. {@code Robot} runs
+ * {@code QbLocalizer} phase B. The field pose from the Pinpoint and a seed offset. Field frame = Pedro's, in
  * meters and radians.
  * <p>
- * Auto-spin rules applied here (AUTO-SPIN.md 6.1 and 8; LOCALIZATION.md 6.1): <b>the start pose lives in the offset,
- * never in a device write</b> (nothing here or in M1 writes the Pinpoint); a seed is taken only from a READY, finite
+ * Auto-spin rules applied here: <b>the start pose lives in the offset,
+ * never in a device write</b> (nothing here or in  writes the Pinpoint); a seed is taken only from a READY, finite
  * reading, and the loop it lands on is marked ({@link #seededThisLoop()}) so no path starts on the loop the pose was
  * seeded; a reading that is not READY, not connected, or not finite is never used: the last pose is held, the held
  * velocity is zeroed (nothing may act on a stale speed), and {@link #usedThisLoop()} is false, so {@code Robot} marks the
  * pose not trusted and {@code PedroBridge} holds zero power. The full odometry guard, start assert, and heading gate are
- * M3.
  */
 public final class OdometryOnlyPose {
     private static final double M_PER_MM = 0.001;

@@ -7,7 +7,7 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 /**
- * The HIVE detour (AUTONOMY.md 7): straight when clear, around the padded frame corners otherwise, every leg clear of
+ * The HIVE detour: straight when clear, around the padded frame corners otherwise, every leg clear of
  * the grown frame; around robot circles when a route clears them, the shortest frame-clear route (flagged) when none
  * does; a circle holding the start counts only out to just inside it; bounded points.
  */
@@ -108,7 +108,7 @@ public class DetourTest {
 
     /**
      * A start inside the grown frame beside a leg whose straight line out keeps the half side off the frame but not the
-     * half diagonal (the drive-team SCORE_SPOT assist that clipped a leg while it turned, AUTONOMY-BENCHMARK.md 5):
+     * half diagonal (the drive-team SCORE_SPOT assist that clipped a leg while it turned):
      * it leaves through the nearest face first.
      */
     @Test

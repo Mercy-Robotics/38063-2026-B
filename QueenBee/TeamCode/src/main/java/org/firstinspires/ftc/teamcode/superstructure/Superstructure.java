@@ -15,7 +15,7 @@ import org.firstinspires.ftc.teamcode.subsystems.Intake;
 import org.firstinspires.ftc.teamcode.subsystems.Shooter;
 
 /**
- * The superstructure step (ARCHITECTURE.md 10 and 5.1 step 9; M5-PLAN.md 4.1): implements {@link SuperStep}. Each
+ * The superstructure step: implements {@link SuperStep}. Each
  * loop, from safe defaults (step 9 already reset the outputs; every machine overrides only what its state names):
  * <ol>
  *   <li>the tunables (bound once per view, read each loop); {@link EhLossGuard} (stale, never data); the sensor
@@ -30,16 +30,16 @@ import org.firstinspires.ftc.teamcode.subsystems.Shooter;
  *       shovel against the lift's measured height and clamped command); then the setpoints go to {@link Mechanisms},
  *       and {@code state.sup} is published.</li>
  * </ol>
- * INIT moves nothing (user decision 16): {@link Mechanisms#enabled} is false until START. Every wait has a timeout
+ * INIT moves nothing: {@link Mechanisms#enabled} is false until START. Every wait has a timeout
  * ({@code WaitsHaveTimeoutsTest}). The dock facts that TELEOP and AUTO own (at a FLOWER target, the range beyond the
  * dock, contact, alignment, the webcam checks) arrive in {@link #dock} each loop; until something fills them they
  * fail closed (no pull). Allocation-free per loop after the first.
  * <p>
- * M5 review fixes: a stop ask in {@link Requests} (a RULE or FAULT source: the TeleOp 0:00.3 cut, STOP) stops every
+ * review fixes: a stop ask in {@link Requests} (a RULE or FAULT source: the TeleOp 0:00.3 cut, STOP) stops every
  * mechanism the same as a rule stop (G404); AUTO_SCORE's standing fire ask feeds under HOLD (and from a reached park
- * spot) without a SCORE ask, so the robot fires on its own (ARCHITECTURE.md 10.1); a shot counted by the wheel dip alone
+ * spot) without a SCORE ask, so the robot fires on its own; a shot counted by the wheel dip alone
  * leaves the queue on the next loop; the right corner pocket is EMPTY only from an INIT entry of 0 and UNKNOWN from the
- * first intake-forward loop after START (G18 fails closed); an unknown turret angle fails the hood and shovel clearance
+ * first intake-forward loop after START; an unknown turret angle fails the hood and shovel clearance
  * checks closed; the four {@link JamWatch} results all act (the lift pauses at 0 power and refuses its goals on a fault,
  * the flywheel takes the burst and the overload cap), a jam fault stops only its own motor, and the driver's reverse hold
  * on that motor clears it.
@@ -90,7 +90,7 @@ public final class Superstructure implements SuperStep {
         public boolean flowerNectarSeen;
         public boolean opponentNectarOnColumn;
         public boolean webcamAbort;
-        /** The forced park's drain fits before its start (AUTO-PLANNER.md 12.3). */
+        /** The forced park's drain fits before its start. */
         public boolean drainFitsBeforePark;
         /** Balls in the FLOWER stack being touched (G407 transitive). */
         public int flowerStack;
@@ -248,7 +248,7 @@ public final class Superstructure implements SuperStep {
         mech.shovel.read(in.shovel, dt);
         s.pocketLeft = pocketOf(mech.intake.pocket());
         if (init && req.countEntry >= 0) {
-            // the right pocket has no sensor (G18, fails closed): only an INIT entry of 0 (or the AUTO hand-off) states
+            // the right pocket has no sensor: only an INIT entry of 0 (or the AUTO hand-off) states
             // it empty, latched at START; any other entry leaves it unknown
             s.pocketRight = req.countEntry == 0 ? SuperState.Pocket.EMPTY : SuperState.Pocket.UNKNOWN;
         }
@@ -309,7 +309,7 @@ public final class Superstructure implements SuperStep {
         }
         publishZero(s);
 
-        // the driver's reverse hold is the jam tool: it clears that motor's jam fault (M5 review fix)
+        // the driver's reverse hold is the jam tool: it clears that motor's jam fault
         if (g == Goal.EJECT_ROLLER || g == Goal.GENTLE_REVERSE) {
             jams[SuperState.JamMotor.INTAKE.ordinal()].clearFaultByDriver();
         }
@@ -332,7 +332,7 @@ public final class Superstructure implements SuperStep {
         int limit = s.limitCount();
         boolean ehOk = !eh.lost();
         ShovelPose pose = shovel.pose();
-        // facts for the interlocks: this loop's dock facts first (M5 review: never last loop's)
+        // facts for the interlocks: this loop's dock facts first (review: never last loop's)
         fillDockArgs(req);
         fillFacts(s, pose, liftNow);
         facts.forcedPark = req.forcedParkActive();
@@ -382,7 +382,7 @@ public final class Superstructure implements SuperStep {
 
         // ---- 5: setpoints through the clamps
         mech.enabled = started && !stopAll && !degraded.fatal();
-        // EH lost or stale: no shots (ARCHITECTURE.md 7.2); the gate is on the CH, so a turn in progress would still
+        // EH lost or stale: no shots; the gate is on the CH, so a turn in progress would still
         // push a ball into a wheel that is coasting down: halt it too
         if (!mech.enabled || mech.ehStale) {
             fire.gate.halt();
@@ -485,7 +485,7 @@ public final class Superstructure implements SuperStep {
         r.angleRad = turretNow;
         r.shotPending = fire.state() != SuperState.Fire.IDLE && fire.state() != SuperState.Fire.DONE
                 || !gate.closed() || fire.feeding();
-        // G20: STOW or GATE [VERIFY SHOVEL-v2]
+        // STOW or GATE [VERIFY SHOVEL-v2]
         r.shovelSafe = (shovel.pose() == ShovelPose.STOW || shovel.pose() == ShovelPose.GATE) && !shovel.docked();
         r.liftInSweepBand = lift.zeroValid() && lift.down();
         r.g403 = rules.g403();
@@ -634,7 +634,7 @@ public final class Superstructure implements SuperStep {
         x.gentleReverse = g == Goal.GENTLE_REVERSE;
         x.reverseIndexer = g == Goal.EJECT_INDEXER;
         x.jamClearing = jamClearing;
-        // the INIT entry only (M5 review blocker 1): an entry re-sent after START would undo every counted ball
+        // the INIT entry only: an entry re-sent after START would undo every counted ball
         x.countEntry = in.match.phase == MatchInputs.Phase.INIT && !in.match.started ? req.countEntry
                 : Requests.NO_COUNT_ENTRY;
         x.countCap = s2.cap(RuleGuards.MAX_CONTROL);
@@ -644,8 +644,8 @@ public final class Superstructure implements SuperStep {
     }
 
     /**
-     * AUTO_SCORE's standing fire ask (ARCHITECTURE.md, the SCORE goal row: "automatic in AUTO_SCORE"): under HOLD, or
-     * at a reached park spot (PORT-MAP.md 6.6), the robot fires on its own when the fire gate passes. COLLECT, FLOWER,
+     * AUTO_SCORE's standing fire ask (the SCORE goal row: "automatic in AUTO_SCORE"): under HOLD, or
+     * at a reached park spot, the robot fires on its own when the fire gate passes. COLLECT, FLOWER,
      * the holds, and the stops keep their priority (no shot there).
      */
     private static boolean autoShot(Requests req, Goal g) {
@@ -854,7 +854,7 @@ public final class Superstructure implements SuperStep {
         }
         double hoodNow = hoodNowRad(hoodValid);
         if (aim.hasSetpoints() && !degraded.disableHood && !s.rangeLatch[SuperState.Mech.HOOD.ordinal()]) {
-            // an unknown turret angle stays NaN: the clamp fails closed and the hood holds (ARCHITECTURE.md 10.5)
+            // an unknown turret angle stays NaN: the clamp fails closed and the hood holds
             double c = clamp.clampHood(aim.hoodCmdRad(), hoodNow, liftNow, liftCmd, turretNow, shovel.pose());
             if (!Double.isNaN(c)) {
                 mech.shooter.hood(c);
@@ -884,7 +884,7 @@ public final class Superstructure implements SuperStep {
         if (target == now && !now.isOut()) {
             return;
         }
-        // an unknown turret angle stays NaN: the check fails closed (ARCHITECTURE.md 10.5)
+        // an unknown turret angle stays NaN: the check fails closed
         if (!clamp.shovelAllowed(target, now, liftNow, liftCmd, turretNow, hoodNowRad(hoodValid))) {
             // fails closed: nothing new is sent; the last pulse (or limp) stays
             mech.shovel.none();

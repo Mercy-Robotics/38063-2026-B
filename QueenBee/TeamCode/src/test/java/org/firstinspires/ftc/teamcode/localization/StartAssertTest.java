@@ -9,8 +9,7 @@ import org.junit.Before;
 import org.junit.Test;
 
 /**
- * LOCALIZATION.md 6.6.4 and 18.1, TEST-PLAN.md 4.7 ({@code StartAssertTest}, M3-PLAN.md 1.1; AUTO-SPIN.md 6.1, causes
- * C1, C2, C4; M1 R9): read first, re-send until a clean READY reading is within 3 in and 5 deg, never on the path-start
+ *: read first, re-send until a clean READY reading is within 3 in and 5 deg, never on the path-start
  * loop, 0.5 s then START_POSE_NOT_SEEN and the hold, and a reset seen through resetCount re-takes the offset.
  */
 public class StartAssertTest {

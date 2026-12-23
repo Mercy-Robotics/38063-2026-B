@@ -17,11 +17,11 @@ import org.firstinspires.ftc.teamcode.shot.SurfaceGrid;
 import org.junit.Test;
 
 /**
- * TEST-PLAN.md 3.7 (the shot-surface rebuild row): the practice rebuild of both HIVE pieces and the lob is measured and
+ * (the shot-surface rebuild row): the practice rebuild of both HIVE pieces and the lob is measured and
  * reported, never gated (15 to 30 s on the hub [est]; FieldLab measures it). It runs the way the robot runs it: on a
  * {@link ComputeWorker} (inline here), one elevation row per chunk, so the report also gives the longest chunk, which is
  * how long a cancel (START) or a plan job can wait. The hub estimate multiplies by {@link HubFactor} (SHOT family) at the
- * desktop step and halves for the hub's 4 ms step (SHOT-PHYSICS.md 8.2). The only assertions are that the chunked build
+ * desktop step and halves for the hub's 4 ms step. The only assertions are that the chunked build
  * finishes and gives the same bytes as a straight build.
  */
 public class WorkerBudgetTest {

@@ -5,7 +5,7 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 /**
- * The field-frame vector method (SHOT-PHYSICS.md 9.2, 9.3; M4-PLAN.md 1.1): 200 cases (range 1.0 to 3.5 m, launcher
+ * The field-frame vector method: 200 cases (range 1.0 to 3.5 m, launcher
  * speed 0 to 1.5 m/s in 8 directions, yaw -90 to +90 deg/s) solved with {@code u_s = u_g - v_L} and flown by the check
  * (run B: the full flight model with the launcher's velocity added, the mechanisms at the command) cross the CELL plane
  * within 10 mm of the aim point.

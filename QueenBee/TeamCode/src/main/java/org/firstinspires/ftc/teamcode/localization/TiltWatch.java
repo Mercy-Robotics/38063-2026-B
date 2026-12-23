@@ -5,7 +5,7 @@ import org.firstinspires.ftc.teamcode.io.ImuInputs;
 import org.firstinspires.ftc.teamcode.io.OdometryInputs;
 
 /**
- * The tilt watch and the IMU burst (LOCALIZATION.md 6.5 [A]; championship L3 and 9.8). The Pinpoint pods are unpowered
+ * The tilt watch and the IMU burst. The Pinpoint pods are unpowered
  * dead wheels: a bump or a ball under a wheel lifts a pod, which then under-counts. So a tilt raises the odometry's process
  * noise and pauses tag frames; it never scales the odometry steps.
  * <ul>

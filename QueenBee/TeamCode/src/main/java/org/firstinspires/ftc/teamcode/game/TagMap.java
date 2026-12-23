@@ -1,20 +1,19 @@
 package org.firstinspires.ftc.teamcode.game;
 
 import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
-import org.firstinspires.ftc.teamcode.core.PortedFrom;
 
 /**
- * The 16 HIVE AprilTags in each tilt state (LOCALIZATION.md 8.1; M3-PLAN.md G5). Tags are only on the CELL bottoms
+ * The 16 HIVE AprilTags in each tilt state. Tags are only on the CELL bottoms
  * (36h11, 4 per CELL, IDs 30 to 45, Competition Manual TU13 9.9) and ride the HIVE, so a TIP moves every tag of that HIVE:
  * each HIVE rests either AUD UP (its audience CELL raised, its rear CELL lowered) or REAR UP. The Limelight's own field
  * map cannot follow that, so the tag solve uses this map with the state {@code HiveModel} believes.
  * <p>
  * Every number comes from {@link FieldConfig} (data/field.json: game-manual values and [MEASURE] defaults; FieldLab's
- * row fit replaces the defaults when it exists, M2 G9). Team field frame F, meters: origin at the red alliance wall and
+ * row fit replaces the defaults when it exists). Team field frame F, meters: origin at the red alliance wall and
  * audience wall corner, +x toward blue, +y away from the audience, +z up from the tile top.
  * <ul>
  *   <li>Numbering ({@code tag.idFirst}): red rear 30 to 33, red audience 34 to 37, blue audience 38 to 41, blue rear 42
- *       to 45. The order inside a group is not in any source [VERIFY FL-LOC-5, KB-38].</li>
+ *       to 45. The order inside a group is not in any source [VERIFY FL-LOC-5].</li>
  *   <li>A CELL's tag row: x = its HIVE's center x ({@code hive.redCenterX}, {@code hive.blueCenterX}) plus the offset
  *       along the sticker in ID order (-outer, -inner, +inner, +outer; {@code tag.offsetAlong}), toward +x on audience
  *       CELLs and -x on rear CELLs; y = S/2 minus (audience) or plus (rear) the row's distance out from the pivot plane;
@@ -26,10 +25,9 @@ import org.firstinspires.ftc.teamcode.core.PortedFrom;
  *   <li>With the defaults the BLUE HIVE is the half-turn image of the RED one: blue audience tag 38 + i is the image of
  *       red rear tag 30 + i, and a blue HIVE AUD UP is the image of the red HIVE REAR UP.</li>
  * </ul>
- * Per-tag FieldLab overrides wait for FL-LOC-5 data (G7). Pure Java; every lookup is allocation-free (the tables are
+ * Per-tag FieldLab overrides wait for FL-LOC-5 data. Pure Java; every lookup is allocation-free (the tables are
  * built once at class load). There is no inch API.
  */
-@PortedFrom("skeleton:logic/vision/TagMap.java")
 public final class TagMap {
     private TagMap() {
     }
@@ -172,8 +170,8 @@ public final class TagMap {
     }
 
     /**
-     * The map uncertainty of a tag center (m, LOCALIZATION.md 8.1 {@code SIGMA_MAP}): the tuned value for every HIVE tag
-     * until FieldLab measures tags one by one (G7, then the per-tag value goes here); NaN for an unknown ID.
+     * The map uncertainty of a tag center: the tuned value for every HIVE tag
+     * until FieldLab measures tags one by one (then the per-tag value goes here); NaN for an unknown ID.
      *
      * @param tunedSigmaMapM {@code SIGMA_MAP_MM} / 1000, read by the caller from the tuning view
      */

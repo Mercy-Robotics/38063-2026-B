@@ -2,7 +2,6 @@ package org.firstinspires.ftc.teamcode.subsystems;
 
 import com.kinetic.KineticMechanismControl;
 
-import org.firstinspires.ftc.teamcode.core.PortedFrom;
 import org.firstinspires.ftc.teamcode.config.TuningView;
 import org.firstinspires.ftc.teamcode.core.KineticPort;
 import org.firstinspires.ftc.teamcode.game.Alliance;
@@ -12,7 +11,7 @@ import org.firstinspires.ftc.teamcode.io.IndexerOutputs;
 import org.firstinspires.ftc.teamcode.superstructure.Superstructure;
 
 /**
- * The indexer (KINETIC-PLAN.md 11.1; ARCHITECTURE.md 6.2 and 10.2): the lane roller (EH motor 3, a Kinetic
+ * The indexer: the lane roller (EH motor 3, a Kinetic
  * {@code ROLLER} in power mode, its encoder velocity published for {@code JamWatch}), the gate crank servo (CH servo 3,
  * driven by {@code GateCrank}), the escapement Axon (CH servo 4 through SPM 4, driven by {@code Escapement}), and the two
  * ball sensors:
@@ -23,9 +22,8 @@ import org.firstinspires.ftc.teamcode.superstructure.Superstructure;
  *       and falling times sized from measured pulses ({@link #s2RiseS}, {@link #s2FallS}) [MEASURE on the bench].</li>
  * </ul>
  * {@link #read} turns the logged inputs into debounced edges and votes; {@link #apply} writes the outputs. A
- * non-finite reading is missing (G24). Allocation-free per loop apart from the Kinetic {@code update} allowance.
+ * non-finite reading is missing. Allocation-free per loop apart from the Kinetic {@code update} allowance.
  */
-@PortedFrom("skeleton:logic/indexer/IndexerLogic.java")
 public final class Indexer {
     // ------------------------------------------------------------------------------------------- tunables (Index.*)
     /** S1 sees a ball closer than this (mm) [TUNE]. */

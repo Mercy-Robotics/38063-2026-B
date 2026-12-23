@@ -6,7 +6,7 @@ import org.firstinspires.ftc.teamcode.io.TurretOutputs;
 
 /**
  * The turret: the Through Bore count from the CH bulk data (through {@code frontLeft}'s encoder port), and one power
- * written to both CR servos (2 writes, decision A4 default).
+ * written to both CR servos.
  */
 public final class TurretIOSim implements TurretIO {
     private final SimBus bus;

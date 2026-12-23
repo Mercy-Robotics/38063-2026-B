@@ -6,7 +6,7 @@ import org.firstinspires.ftc.teamcode.sim.GamepadIOSim;
 import java.util.SplittableRandom;
 
 /**
- * The sim's human driver (M5-PLAN.md 8 SIM; TEST-PLAN.md 6.6): a {@link DriverPolicy} decides what the driver wants,
+ * The sim's human driver: a {@link DriverPolicy} decides what the driver wants,
  * and this class turns it into button presses and stick pushes on {@link GamepadIOSim}'s scripted pads, and nothing
  * else: no robot state is ever written. Which control does a job comes from the robot's own table
  * ({@link SimBindings}), looked up for the current TeleOp mode and phase.
@@ -19,7 +19,7 @@ import java.util.SplittableRandom;
  * <p>Fixed storage, no allocation per loop after the first lookups of each job.
  */
 public final class SimDriver {
-    /** Reaction time (s) and its seeded spread [est, TEST-PLAN.md 6.6]. */
+    /** Reaction time (s) and its seeded spread [est]. */
     public static final double REACTION_S = 0.25;
     public static final double REACTION_JITTER_S = 0.05;
     /** Stick noise sigma, as a share of full scale [est]. */

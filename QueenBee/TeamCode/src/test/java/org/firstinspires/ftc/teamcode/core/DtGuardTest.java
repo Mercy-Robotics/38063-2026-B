@@ -7,9 +7,9 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 /**
- * TEST-PLAN.md 4.3, the M1 part: one reading gives t, the measured dt, the capped dt (0.05 s), the loop index; a gap
+ * One reading gives t, the measured dt, the capped dt (0.05 s), the loop index; a gap
  * over 0.15 s raises LONG_GAP and re-seeds; the first loop re-seeds; loop periods of 8 to 60 ms integrate to the same
- * time. The Kinetic explicit-step checks wait for the mechanisms (M5).
+ * time. The Kinetic explicit-step checks wait for the mechanisms.
  */
 public class DtGuardTest {
     private static final long MS = 1_000_000L;

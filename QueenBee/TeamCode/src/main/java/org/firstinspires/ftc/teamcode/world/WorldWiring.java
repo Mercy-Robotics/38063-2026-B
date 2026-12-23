@@ -4,7 +4,7 @@ import org.firstinspires.ftc.teamcode.config.TuningView;
 import org.firstinspires.ftc.teamcode.game.HiveModel;
 
 /**
- * Builds the world step for a robot (AUTONOMY.md 3; lane B owns this file). {@code RobotFactory} calls it once at setup
+ * Builds the world step for a robot (lane B owns this file). {@code RobotFactory} calls it once at setup
  * and hands the same {@link WorldStep} to {@code RobotHooks.world}, the AUTO wiring, and the autonomy wiring. Setup only
  * (allocates).
  */

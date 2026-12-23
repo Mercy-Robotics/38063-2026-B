@@ -4,9 +4,7 @@ import org.firstinspires.ftc.teamcode.game.Alliance;
 import org.firstinspires.ftc.teamcode.logging.LogRecord;
 
 /**
- * OpMode phase, kind, and alliance (ARCHITECTURE.md 6.2), plus the start-pose seed request (ARCHITECTURE.md 2 rule 5,
- * 15: everything a decision uses enters as a logged input). Nothing moves while {@code phase} is INIT
- * (ARCHITECTURE.md 5.1).
+ * OpMode phase, kind, and alliance, plus the start-pose seed request (* 15: everything a decision uses enters as a logged input). Nothing moves while {@code phase} is INIT
  * <p>
  * The seed fields are not read from a device: {@code Robot} copies the last {@code Robot.seedPose} request into them at
  * step 3 (after {@code MatchIO}), step 4 logs them, and step 5 applies a request once, when {@code seedSeq} changes. A

@@ -20,7 +20,7 @@ import org.firstinspires.ftc.teamcode.sim.perception.ScriptedArena;
 import org.junit.Test;
 
 /**
- * AUTONOMY.md 3 rule 4 with the webcam pipeline on: the world is a function of logged inputs. A live run (the sim
+ * with the webcam pipeline on: the world is a function of logged inputs. A live run (the sim
  * webcam with its errors, balls, robots, FLOWER checks, pickups and volleys) logs the world's inputs each loop through
  * their {@code write}/{@code read} records ({@code WebcamInputs}, {@code MatchInputs}, {@code SuperState},
  * {@code LoopContext}, and the step-5 pose); a fresh world fed only those records gives the same {@link WorldView} bit for

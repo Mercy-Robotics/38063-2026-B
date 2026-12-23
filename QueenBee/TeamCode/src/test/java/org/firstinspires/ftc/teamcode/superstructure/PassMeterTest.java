@@ -7,7 +7,7 @@ import static org.junit.Assert.assertTrue;
 import org.firstinspires.ftc.teamcode.game.BallType;
 import org.junit.Test;
 
-/** PassMeter (M5-PLAN.md 1.1 SUPER row): two touching balls make one long S1 pass, which counts 2 (PORT-MAP.md 4). */
+/** PassMeter: two touching balls make one long S1 pass, which counts 2. */
 public class PassMeterTest {
     @Test
     public void aSingleBallPassIsOne() {

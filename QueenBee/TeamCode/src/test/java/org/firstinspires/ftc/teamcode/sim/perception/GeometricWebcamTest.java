@@ -17,7 +17,7 @@ import org.firstinspires.ftc.teamcode.world.WorldView;
 import org.junit.Test;
 
 /**
- * The sim webcam (AUTONOMY.md 11.2): a ball's detection lands back on the ball through the same camera model, touching
+ * The sim webcam: a ball's detection lands back on the ball through the same camera model, touching
  * balls merge into one blob with their count, frames arrive at the frame rate (capped by the loop) after the latency,
  * robots hide what is behind them and show their signs, and the same seed draws the same frames.
  */

@@ -15,7 +15,7 @@ import org.firstinspires.ftc.shared.fieldmath.FieldLabKeys;
 import org.firstinspires.ftc.shared.fieldmath.FieldLabKeys.Hive;
 
 /**
- * FL-10 HIVE Tags to {@code hiveTags} (M2-PLAN.md 3.3, 3.4, 5.1, G9), through {@link TagSolve}. Reads the card rows
+ * FL-10 HIVE Tags to {@code hiveTags}, through {@link TagSolve}. Reads the card rows
  * {@code pose,hive,hiveState,frame,readNs,frameKey,id,camX,camY,camZ,camRoll,camPitch,camYaw} and the three laptop
  * files typed from the tape sheet: {@link #POSES} {@code pose,hive,hiveState,dxMm,dyMm,headingDeg}, {@link #CAMERA}
  * {@code forwardMm,leftMm,upMm,pitchDeg,rollDeg,yawDeg}, {@link #TAPE} {@code hive,hiveState,id,dxMm,dyMm,zMm}.
@@ -35,7 +35,7 @@ public final class Fl10Analyzer extends CardAnalyzer {
     public static final String POSES = "FL-10_poses.csv";
     public static final String CAMERA = "FL-10_camera.csv";
     public static final String TAPE = "FL-10_tape.csv";
-    /** A tag more than this from its tape check is a warning (TEST-PLAN.md 8.4, M2-PLAN.md 1.2) [est]. */
+    /** A tag more than this from its tape check is a warning [est]. */
     public static final double TAPE_LIMIT_MM = 10.0;
 
     @Override

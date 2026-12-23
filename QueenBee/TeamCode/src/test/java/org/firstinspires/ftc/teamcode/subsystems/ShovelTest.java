@@ -9,7 +9,7 @@ import org.firstinspires.ftc.teamcode.io.ShovelOutputs;
 import org.junit.Test;
 
 /**
- * Shovel (M5-PLAN.md 1.1 SUPER row; shovel v2 spec, PROVISIONAL [VERIFY SHOVEL-v2]): the only ShovelOutputs writer;
+ * Shovel (shovel v2 spec, PROVISIONAL [VERIFY SHOVEL-v2]): the only ShovelOutputs writer;
  * limp clears pwmEnabled; the bed angle to servo map; the feedback map invalid until both points are set; the STOW
  * reference and the INSERT reference that every DRAIN angle is measured from.
  */

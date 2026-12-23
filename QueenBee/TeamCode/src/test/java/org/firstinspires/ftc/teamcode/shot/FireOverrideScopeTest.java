@@ -8,7 +8,7 @@ import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.junit.Test;
 
 /**
- * Override scope (SHOT-PHYSICS.md 12.3, S6; M4-PLAN.md 1.1, G15): each override clears exactly one named reason;
+ * Override scope: each override clears exactly one named reason;
  * {@code HAND_SHOT_IGNORES_FIX} clears only {@code NO_RECENT_FIX}; nothing clears {@code HOLD_FIRE} or
  * {@code RULE_LOCK}.
  */

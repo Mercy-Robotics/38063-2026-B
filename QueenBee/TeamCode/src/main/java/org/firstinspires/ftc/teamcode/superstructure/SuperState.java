@@ -6,10 +6,10 @@ import org.firstinspires.ftc.teamcode.logging.LogRecord;
 import org.firstinspires.ftc.teamcode.teleop.TeleOpMode;
 
 /**
- * The superstructure's state after step 9 (ARCHITECTURE.md 10; M5-PLAN.md 3.1), held in {@code RobotState.sup}: the
+ * The superstructure's state after step 9, held in {@code RobotState.sup}: the
  * state of each sub-machine, one {@link Jam} record per Expansion Hub motor, the ball count and {@link BallQueue}, the
  * corner pockets, the fault flags, the newest {@link Refusal} per goal, the LED and rumble asks the machines raise, the
- * fire events the shot step applies one loop later (G8), the mechanism readings the shot step needs, and the turret and
+ * fire events the shot step applies one loop later, the mechanism readings the shot step needs, and the turret and
  * lift zeros for localization. SUPER writes it; TELEOP, the shot step, localization, telemetry, and the log read it.
  * <p>
  * Pure, SI (meters, radians, seconds), preallocated. {@link #write} and {@link #read} give a fixed-size record; every
@@ -17,10 +17,10 @@ import org.firstinspires.ftc.teamcode.teleop.TeleOpMode;
  * (never a floor scoop).
  */
 public final class SuperState {
-    /** {@code IndexMachine} (ARCHITECTURE.md 10.2); the HOLDING count is {@link #heldCount}. */
+    /** {@code IndexMachine}; the HOLDING count is {@link #heldCount}. */
     public enum Index { EMPTY, COLLECTING, TYPING, STAGING, HOLDING, REJECT, JAM_CLEAR }
 
-    /** {@code GateCrank} (ARCHITECTURE.md 10.3): the open-loop crank and its recovery steps. */
+    /** {@code GateCrank}: the open-loop crank and its recovery steps. */
     public enum Gate {
         /** After a restart: the first feed runs with the longer timeout, and its S2 edge sets the phase. */
         UNKNOWN_PHASE,
@@ -38,19 +38,19 @@ public final class SuperState {
         FAULT
     }
 
-    /** {@code FireMachine} (ARCHITECTURE.md 10.2). */
+    /** {@code FireMachine}. */
     public enum Fire { IDLE, FEED_ONE, RECOVER, DONE, ABORT }
 
-    /** {@code AimMachine} (ARCHITECTURE.md 10.2). */
+    /** {@code AimMachine}. */
     public enum Aim { STOWED, TRACKING, READY, BLOCKED }
 
-    /** {@code LiftMachine} (ARCHITECTURE.md 10.2, 7.3). */
+    /** {@code LiftMachine}. */
     public enum Lift { ZERO_UNKNOWN, DOWN, MOVING, UP, REZERO }
 
-    /** {@code ShovelMachine} v2 (M5-PLAN.md 5.1): STOW, GATE, DEPLOY's sub-states, FAULT, TUNE [VERIFY SHOVEL-v2]. */
+    /** {@code ShovelMachine} v2: STOW, GATE, DEPLOY's sub-states, FAULT, TUNE [VERIFY SHOVEL-v2]. */
     public enum Shovel { STOW, TO_GATE, GATE, SWEEP_OUT, DOCK, SEAT, DRAIN, HOLD, BACK_OFF, SWEEP_IN, FAULT, TUNE }
 
-    /** {@code TurretZero} (ARCHITECTURE.md 7.3). */
+    /** {@code TurretZero}. */
     public enum Zero {
         /** INIT before the confirm on the -200 deg stop (no valid hand-off). */
         UNCONFIRMED,
@@ -61,22 +61,22 @@ public final class SuperState {
         FAULT
     }
 
-    /** {@code TurretRehome} (ARCHITECTURE.md 7.3, decision A5). */
+    /** {@code TurretRehome}. */
     public enum Rehome { IDLE, WAIT_SAFE, SEEK, DETECT, SET, BACK_OFF, VERIFY, FAULT }
 
-    /** The Expansion Hub motors each with a {@code JamWatch} (decision J1). */
+    /** The Expansion Hub motors each with a {@code JamWatch}. */
     public enum JamMotor { INTAKE, INDEXER, LIFT, FLYWHEEL }
 
-    /** One {@code JamWatch} result (ARCHITECTURE.md 7.2 J1 table). */
+    /** One {@code JamWatch} result. */
     public enum JamState { NORMAL, SUSPECT_ENC, SUSPECT_CUR, JAM, REVERSE, OVERLOAD, FAULT }
 
-    /** A corner pocket (G18): unknown refuses SEAT and DRAIN. */
+    /** A corner pocket: unknown refuses SEAT and DRAIN. */
     public enum Pocket { UNKNOWN, EMPTY, HELD }
 
-    /** Mechanisms with a {@code FAULT_RANGE} latch (ARCHITECTURE.md 7.2). */
+    /** Mechanisms with a {@code FAULT_RANGE} latch. */
     public enum Mech { LIFT, TURRET, HOOD, SHOVEL }
 
-    /** One Expansion Hub motor's jam watch (decision J1). */
+    /** One Expansion Hub motor's jam watch. */
     public static final class Jam {
         public JamState state = JamState.NORMAL;
         /** Reverse-and-retry tries in this episode (fault after 3). */
@@ -133,7 +133,7 @@ public final class SuperState {
         }
     }
 
-    // ---- LED and rumble asks (bits; TELEOP's Leds and Feedback turn them into the PORT-MAP.md 6.7 tables)
+    // ---- LED and rumble asks (bits; TELEOP's Leds and Feedback turn them into the  tables)
     /** A loop error, sticks only, a FATAL, or a latched fault: red fast. */
     public static final int LED_FAULT = 1;
     /** The Expansion Hub is lost: red and orange. */
@@ -226,7 +226,7 @@ public final class SuperState {
     /** {@code RUMBLE_*} bits raised this loop. */
     public int rumbleFlags;
 
-    // ---- fire events (G8: the shot step applies them on the next loop)
+    // ---- fire events (the shot step applies them on the next loop)
     /** The gate crank's feed window is open (the solver's volley latch). */
     public boolean feedWindowOpen;
     /** A ball left this loop (S2 edge plus the wheel dip). */
@@ -236,14 +236,14 @@ public final class SuperState {
     /** Loop time of the fired ball (s since the OpMode's first loop). */
     public double firedTimeS;
 
-    // ---- the shot step's mechanism sources (M4's "unknown" sources)
+    // ---- the shot step's mechanism sources
     /** A ball sits at the gate (S2). */
     public boolean ballStaged;
     /** The gate crank's phase and rate are known. */
     public boolean gateKnown;
     public double gatePhaseRad;
     public double gateRateRadPerS;
-    /** The hood two-point feedback map is set and the reading is fresh (G10). */
+    /** The hood two-point feedback map is set and the reading is fresh. */
     public boolean hoodFeedbackValid;
     public double hoodRad;
     public double hoodRateRadPerS;
@@ -349,14 +349,14 @@ public final class SuperState {
     }
 
     /**
-     * G407's count: UNKNOWN acts as 4 (PORT-MAP.md 6.3), and the count never reads below the queue. Every possession
+     * G407's count: UNKNOWN acts as 4, and the count never reads below the queue. Every possession
      * decision uses this, so doubt keeps it high.
      */
     public int limitCount() {
         return countKnown ? Math.max(heldCount, queue.size()) : BallQueue.CAPACITY;
     }
 
-    /** The re-home is turning the turret (PORT-MAP.md 6.6 row 4: it owns only the turret, never the goal). */
+    /** The re-home is turning the turret (it owns only the turret, never the goal). */
     public boolean rehomeOwnsTurret() {
         return rehome == Rehome.SEEK || rehome == Rehome.DETECT || rehome == Rehome.SET || rehome == Rehome.BACK_OFF;
     }

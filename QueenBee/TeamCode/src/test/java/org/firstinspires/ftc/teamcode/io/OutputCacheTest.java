@@ -8,7 +8,7 @@ import org.firstinspires.ftc.teamcode.core.TxCounter;
 import org.firstinspires.ftc.teamcode.core.TxKind;
 import org.junit.Test;
 
-/** ARCHITECTURE.md 5.6 (G3): threshold skip, exact 0 always sent, keep-alive round robin, dirty marks, quarantine skip. */
+/** Threshold skip, exact 0 always sent, keep-alive round robin, dirty marks, quarantine skip. */
 public class OutputCacheTest {
     private final TxCounter tx = new TxCounter();
     private final OutputCache cache = new OutputCache(tx, 8);

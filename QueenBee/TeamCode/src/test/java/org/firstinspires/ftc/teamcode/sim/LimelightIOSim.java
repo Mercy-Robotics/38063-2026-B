@@ -5,8 +5,8 @@ import org.firstinspires.ftc.teamcode.io.LimelightInputs;
 import org.firstinspires.ftc.teamcode.io.LimelightOutputs;
 
 /**
- * The Limelight 3A (USB, so no hub transaction). With {@link SimWorld.Options#tags} off (the M1 and M2 runs, so their
- * logs keep every bit): connected, a new frame every 20 ms [est], no tags. With it on (M3): the newest result of the
+ * The Limelight 3A (USB, so no hub transaction). With {@link SimWorld.Options#tags} off (the  and  runs, so their
+ * logs keep every bit): connected, a new frame every 20 ms [est], no tags. With it on: the newest result of the
  * world's {@link TagCamera} (projected corners, no-crosshair angles, latencies, hub stamp, frame key, dropouts and
  * reboots); the camera never solves a pose.
  */

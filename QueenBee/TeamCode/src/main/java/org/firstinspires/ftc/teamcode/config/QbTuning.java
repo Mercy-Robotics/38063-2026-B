@@ -1,6 +1,5 @@
 package org.firstinspires.ftc.teamcode.config;
 
-import org.firstinspires.ftc.teamcode.core.PortedFrom;
 import com.kinetic.KineticTunable;
 
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
@@ -10,7 +9,6 @@ import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
  * code that uses it. After tuning, copy the value here. Loop code reads these through {@link TuningView}, never directly.
  * MEASURE = measure it on the robot; VERIFY = check it on the robot.
  */
-@PortedFrom("skeleton:config/QueenBeeConstants.java")
 public final class QbTuning {
     private QbTuning() {
     }

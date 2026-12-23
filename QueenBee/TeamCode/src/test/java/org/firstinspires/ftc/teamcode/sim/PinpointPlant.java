@@ -3,24 +3,24 @@ package org.firstinspires.ftc.teamcode.sim;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 
 /**
- * The goBILDA Pinpoint at tick level (TEST-PLAN.md 6.3, {@code SIMULATORS.md} 11.5 item 1; M1-PLAN.md 5.3).
+ * The goBILDA Pinpoint at tick level.
  *
  * <p>Pod counts are rebuilt from the true chassis motion at the pod positions ({@code QbConfig.Odometry}) and quantized
  * to the pod's counts (goBILDA 4-bar pod, 19.894 counts per mm). A Pinpoint-like integrator runs in the world's 2 ms
  * sub-steps with the device's own settings (offsets, resolution, directions, yaw scalar) and its own gyro (scale
  * error, random-walk bias, white noise scaled by sqrt(dt)), and reports READY or not.
  *
- * <p>The gyro zero (TEST-PLAN.md 13 item 14 [est until FL-16]): a reset or a recalibrate takes 0.25 s
+ * <p>The gyro zero: a reset or a recalibrate takes 0.25 s
  * (CALIBRATING), and the mean true turn rate during it becomes the gyro bias, because the device assumes it is still.
  * Power-up does the same at time 0. While CALIBRATING the outputs hold. A reset zeroes the position and the heading;
  * a recalibrate keeps the position and zeroes the heading [MEASURE: FL-16, whether it keeps the heading]. An injected
  * restart loses the settings (offsets 0, directions forward, yaw scalar 1 [est]) and zeroes the pose, then calibrates.
  *
- * <p>M1 code writes no settings (PinpointSetup is M3), so the M1 scenarios start the device {@link #preconfigured}:
- * the settings already match {@code QbConfig}. A position write does not exist (LOCALIZATION.md 6.1).
+ * <p>M1 code writes no settings, so the scenarios start the device {@link #preconfigured}:
+ * the settings already match {@code QbConfig}. A position write does not exist.
  *
- * <p>M3 faults and disturbances (LOCALIZATION.md 18.2 item 1, TEST-PLAN.md 6.3 and 6.7; all off unless a scenario
- * sets them, so the M1 and M2 runs read the same bits):
+ * <p>M3 faults and disturbances (all off unless a scenario
+ * sets them, so the  and  runs read the same bits):
  * <ul>
  * <li>{@link #scaleError}: an extra pod scale error on both pods (LocSimTest: 1%).</li>
  * <li>{@link #injectSlip}: a slip event, a step in the device pose the floor never made.</li>
@@ -88,7 +88,7 @@ final class PinpointPlant {
     private double podScaleX;
     private double podScaleY;
 
-    // M3 faults (off by default).
+    // Faults (off by default).
     /** A pod off the tiles: its count does not change (set by the world during a bump or a carry). */
     boolean podsLifted;
     /** A pod-heading fault: an extra device turn rate (rad/s) while READY. */

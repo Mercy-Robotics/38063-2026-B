@@ -5,7 +5,7 @@ import org.firstinspires.ftc.teamcode.config.TuningView;
 import org.firstinspires.ftc.teamcode.subsystems.Shovel;
 
 /**
- * The FLOWER shovel v2 sub-machine (M5-PLAN.md 5; SHOVEL-SPEC-v2 8 and 16, PROVISIONAL: every number
+ * The FLOWER shovel v2 sub-machine (SHOVEL-SPEC-v2 8 and 16, PROVISIONAL: every number
  * [VERIFY SHOVEL-v2], read from {@code QbTuning.Shovel} through the tuning view). FLOWER only: it never takes a ball
  * from anywhere but a FLOWER column, and no state, name, or request uses it any other way.
  * <ul>
@@ -23,8 +23,8 @@ import org.firstinspires.ftc.teamcode.subsystems.Shovel;
  *       the next reference.</li>
  *   <li><b>TUNE</b>: only from {@code ShovelTuningProgram}, never in a match OpMode.</li>
  * </ul>
- * The pull's rule checks (M5-PLAN.md 5.2) and the shovel interlock rows (5.3) refuse with their named
- * {@link Refusal}; {@code PULL_BENCH_PASSED} is required under {@link MatchLock#MATCH_LOCK} (G35). Every wait has a
+ * The pull's rule checks and the shovel interlock rows (5.3) refuse with their named
+ * {@link Refusal}; {@code PULL_BENCH_PASSED} is required under {@link MatchLock#MATCH_LOCK}. Every wait has a
  * timeout. Pure, allocation-free; it decides, {@link Shovel} writes.
  */
 public final class ShovelMachine {
@@ -56,7 +56,7 @@ public final class ShovelMachine {
         public boolean s2Fault;
         /** Distance beyond the docked range (m) from the front sensor, NaN when unknown. */
         public double beyondDockM = Double.NaN;
-        /** No loose ball in the sweep (the webcam, or the LT hold in TeleOp, G17). */
+        /** No loose ball in the sweep (the webcam, or the LT hold in TeleOp). */
         public boolean sweepClear;
         /** The drive reports contact with the FLOWER (DockController). */
         public boolean docked;
@@ -101,8 +101,8 @@ public final class ShovelMachine {
     /** The whole pull, DOCK to SWEEP_IN, times out after this ({@code FLOWER_TIMEOUT_S}). */
     public double flowerTimeoutS = 8.0;
     /** {@code FLOWER_PULL_ENABLED} (the rule flag, default on; a CORE handoff names the tunable). */
-    public boolean pullEnabled = true; // VERIFY
-    /** The match-build switch (G35); a field so tests can set it. */
+    public boolean pullEnabled = true;
+    /** The match-build switch; a field so tests can set it. */
     public boolean matchLock = MatchLock.MATCH_LOCK;
 
     /** The staged drain's ceiling, a code constant (spec 8.3 step 5; {@code DRAIN_STAGE_MAX_DEG}, 13 deg; ShovelV2ValuesTest checks it). */

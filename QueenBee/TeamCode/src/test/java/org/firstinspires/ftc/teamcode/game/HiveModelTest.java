@@ -11,8 +11,8 @@ import org.firstinspires.ftc.teamcode.shot.ShotTarget;
 import org.junit.Test;
 
 /**
- * HiveModel (M3-PLAN.md G9; LOCALIZATION.md 8.6, 8.7): state, confidence, confirmation, mid-tip window, TIP hook. M4
- * (SHOT-PHYSICS.md 7.1, 7.4; M4-PLAN.md G7, G27): our up CELL per tilt state, the flip after a TIP, the aim point from
+ * HiveModel: state, confidence, confirmation, mid-tip window, TIP hook.
+ *: our up CELL per tilt state, the flip after a TIP, the aim point from
  * FieldConfig plus AIM_BIAS_LONG_M, the pentagon, the 30 deg normal, the frame legs as obstacles, the tag-to-aim offset,
  * and never the opponent's CELL (G417).
  */

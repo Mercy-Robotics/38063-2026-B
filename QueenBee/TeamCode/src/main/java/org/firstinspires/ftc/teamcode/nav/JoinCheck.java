@@ -4,7 +4,7 @@ import org.firstinspires.ftc.teamcode.game.FieldFrames;
 import org.firstinspires.ftc.teamcode.nav.avoid.StaticKeepOuts;
 
 /**
- * The straight-join check (AUTO-PLANNER.md 10.2; AUTONOMY.md 7): is the straight segment from a live pose to a point
+ * The straight-join check: is the straight segment from a live pose to a point
  * clear of the inflated keep-outs (the HIVE frame grown by our half diagonal plus a margin, the field walls by our half
  * diagonal, the AUTO center-line margin G402, and up to {@link #MAX_CIRCLES} robot circles)? The nearest clear node of a
  * {@link LegLibrary} within {@link #JOIN_MAX_M} is the join. Fixed arrays, no allocation; one instance per user.
@@ -12,7 +12,7 @@ import org.firstinspires.ftc.teamcode.nav.avoid.StaticKeepOuts;
 public final class JoinCheck {
     /** Circles held at most (the robot tracks). */
     public static final int MAX_CIRCLES = 4;
-    /** A join farther than this (30 in) fails the task with NO_PATH (AUTO-PLANNER.md 10.2). */
+    /** A join farther than this (30 in) fails the task with NO_PATH. */
     public static final double JOIN_MAX_M = 0.762;
     /** The AUTO center-line margin (0.5 in, G402). */
     public static final double CENTER_MARGIN_M = 0.0127;

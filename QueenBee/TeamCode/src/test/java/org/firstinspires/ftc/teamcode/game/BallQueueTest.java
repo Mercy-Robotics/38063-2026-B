@@ -13,7 +13,7 @@ import org.firstinspires.ftc.teamcode.logging.LogRecord;
 import org.junit.Test;
 
 /**
- * M5-PLAN.md 1.1 {@code BallQueueTest}: up to 4 typed balls in physical order (head = at the gate, fired next), each with
+ * {@code BallQueueTest}: up to 4 typed balls in physical order (head = at the gate, fired next), each with
  * its entry time and source; UNKNOWN kept as a ball; never a 5th (G407); the fixed-size log record round-trips.
  */
 public class BallQueueTest {

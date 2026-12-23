@@ -1,7 +1,7 @@
 package org.firstinspires.ftc.teamcode.world;
 
 /**
- * The fill belief of our HIVE's up CELL (AUTO-PLANNER.md 4.2, AUTONOMY.md 4.3): a table over 0 to 10
+ * The fill belief of our HIVE's up CELL: a table over 0 to 10
  * POLLEN-equivalents in thirds ({@link WorldView#FILL_BINS} bins; a POLLEN adds 3 thirds, a NECTAR 5).
  * <ul>
  *   <li>Start: our starting up CELL holds the 3 staged NECTAR (bin 15).</li>
@@ -89,7 +89,7 @@ public final class HiveBelief {
         theirFirstTipDone = false;
     }
 
-    /** The partner preset's scheduled fill events in AUTO (AUTO-PLANNER.md 4.4) [est]. */
+    /** The partner preset's scheduled fill events in AUTO [est]. */
     public void setPartner(PartnerPreset p) {
         eventCount = 0;
         switch (p) {

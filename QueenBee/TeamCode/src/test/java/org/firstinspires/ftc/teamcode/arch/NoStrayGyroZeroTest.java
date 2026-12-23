@@ -14,10 +14,10 @@ import org.firstinspires.ftc.teamcode.arch.SourceScan.JavaFile;
 import org.junit.Test;
 
 /**
- * LOCALIZATION.md 6.6.1 and 18.1, AUTO-SPIN.md 6.1 and 8, M1-PLAN.md G8, M3-PLAN.md 1.1 and G24: the gyro and position
+ * the gyro and position
  * zeros ({@code resetPosAndIMU}, {@code recalibrateIMU}) and the Pinpoint driver itself appear only in
  * {@code io/hardware/OdometryIOHardware}, which calls each zero exactly once (behind the request edge); no file names
- * Pedro's {@code PinpointLocalizer} (its INIT zero and sleep, AUTO-SPIN.md C1; so no {@code new PinpointLocalizer}) or
+ * Pedro's {@code PinpointLocalizer} (its INIT zero and sleep; so no {@code new PinpointLocalizer}) or
  * its builder; no file writes a Pinpoint position ({@code setPosX}, {@code setPosY}, a pose-shaped {@code setPosition}
  * anywhere, and nothing in the one driver file calls {@code setPosition} or {@code setHeading}); and each request flag is
  * set only by its owner: the zero flags by {@code GyroGuard}, the settings, read-back, and CRC flags by

@@ -9,7 +9,7 @@ import org.firstinspires.ftc.teamcode.game.TagMap;
 import org.junit.Test;
 
 /**
- * LOCALIZATION.md 8.7 (M3-PLAN.md 1.1): with the believed pose up to 0.3 m off the truth in any direction the tilt-state
+ * With the believed pose up to 0.3 m off the truth in any direction the tilt-state
  * fit never confuses the two states with both CELLs of a HIVE in view; one CELL alone (a single row) is classified only
  * while the position is known to {@code hiveSingleCellMaxSigmaM} and is never wrong within 0.1 m (right within 50 mm); CORE's {@link HiveModel}
  * confirms both HIVEs from frames 50 mm off, and a tip after confirmation refuses the frame as TAG_ON_MOVING_CELL.

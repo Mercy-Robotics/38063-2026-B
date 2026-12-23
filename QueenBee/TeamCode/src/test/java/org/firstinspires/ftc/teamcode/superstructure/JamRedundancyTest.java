@@ -7,7 +7,7 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 /**
- * JamWatch (M5-PLAN.md 1.1 SUPER row; ARCHITECTURE.md 7.2 J1): the encoder (E) and current (C) redundancy table, for
+ * JamWatch: the encoder (E) and current (C) redundancy table, for
  * every EH motor (intake, indexer, lift, flywheel). E and C agree: JAM, reverse burst. E alone at a power too low to
  * trip C: JAM. E alone otherwise: SUSPECT, then JAM after the one-source time. C alone: SUSPECT, then OVERLOAD (power
  * capped, no reverse). Both stale: nothing decided. Lone episodes count as disagreements.

@@ -1,6 +1,5 @@
 package org.firstinspires.ftc.teamcode.drive;
 
-import org.firstinspires.ftc.teamcode.core.PortedFrom;
 import org.firstinspires.ftc.teamcode.math.Angles;
 import org.firstinspires.ftc.teamcode.math.Pose2;
 
@@ -9,7 +8,6 @@ import org.firstinspires.ftc.teamcode.math.Pose2;
  * Pathing once the drive is tuned (the Pedro libraries are already in build.dependencies.gradle). Pure Java.
  * Returns robot-frame {forward, left, turnCcw} powers.
  */
-@PortedFrom("skeleton:logic/drive/GoToPose.java")
 public final class GoToPose {
     /** Go-to-pose position gain. */
     private static final double GOTO_KP_PER_IN = 0.06;

@@ -16,12 +16,22 @@ import org.firstinspires.ftc.teamcode.config.QbTuning;
 import org.firstinspires.ftc.teamcode.config.TuningShadow;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.firstinspires.ftc.teamcode.core.Clock;
-import org.firstinspires.ftc.teamcode.core.PortedFrom;
 
 import java.util.List;
 
-/** Registers Queen Bee with Kinetic: once per app process, then per OpMode. Never throws. */
-@PortedFrom("skeleton:kinetic/DashboardSetup.java")
+/**
+ * Kinetic setup once per app process (KINETIC-PLAN.md 5). Calls the public {@code com.kinetic} API directly (no reflection;
+ * the skeleton's {@code KineticBridge} is gone). Kinetic's own SDK hooks start its server; this class only registers Queen
+ * Bee's pieces. Never throws into the app: every Kinetic call is already no-throw, and this class adds a catch-all.
+ * <p>
+ * M0: registers {@link QbTuning} as the one tunables class (CONFIG-GEN.md 10.2), so saved values apply before any OpMode
+ * reads them; sets the Pedro field frame and the robot extents (front, rear, left, right, in) from the generated
+ * {@link QbConfig} start box (CONFIG-GEN.md 2). M1: registers {@link #LISTENER} (a dashboard edit only bumps
+ * {@link TuningShadow}'s counter; the copy is taken at loop step 3, M1-PLAN.md G15), and the per-OpMode clock pair
+ * {@link #forOpMode} and {@link #afterOpMode}, called from {@link KineticPortLive}. M5: {@link #controls} declares the
+ * controller labels of {@code Bindings.labels(mode)} at INIT and on a mode change only. Pin de5542d: {@link #testSettings}
+ * sets the output cap and hold-to-run of Kinetic's own tests from {@link QbTuning.KineticTests} (KINETIC-PLAN.md 0.6).
+ */
 public final class KineticSetup {
     /** Static on purpose: one registration per app process. */
     private static boolean done;

@@ -4,7 +4,7 @@ import org.firstinspires.ftc.teamcode.logging.LogRecord;
 
 /**
  * Limelight pipeline selection. The SDK's switch is a blocking HTTP call (up to a 15 s read timeout), so it is sent only
- * when asked for, only in INIT, paced and capped ({@code LimelightIOHardware}); the M7 worker owns any switch while
+ * when asked for, only in INIT, paced and capped ({@code LimelightIOHardware}); the worker owns any switch while
  * RUNNING.
  */
 public final class LimelightOutputs {

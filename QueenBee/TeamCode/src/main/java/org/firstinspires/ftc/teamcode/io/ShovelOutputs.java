@@ -3,9 +3,9 @@ package org.firstinspires.ftc.teamcode.io;
 import org.firstinspires.ftc.teamcode.logging.LogRecord;
 
 /**
- * FLOWER shovel v2 command (M1-PLAN.md 3.3; M5-PLAN.md 3.3 and G19): one position per loop, sent on change.
+ * FLOWER shovel v2 command: one position per loop, sent on change.
  * {@code commanded} false (the safe default) sends nothing, so nothing moves. Only the shovel owner sets these fields
- * ({@code ShovelOwnerTest}): from M5 only {@code subsystems/Shovel}, driven by {@code ShovelMachine}, whose FLOWER-target
+ * ({@code ShovelOwnerTest}): only {@code subsystems/Shovel}, driven by {@code ShovelMachine}, whose FLOWER-target
  * and empty-robot checks then cannot be bypassed. FLOWER only, never a floor scoop.
  * <p>
  * <b>Limp</b> ({@link #pwmEnabled} false; SHOVEL-SPEC-v2 8.1 and F6, R203, provisional [VERIFY SHOVEL-v2]): the servo

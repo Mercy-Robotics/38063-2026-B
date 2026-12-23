@@ -1,8 +1,13 @@
 package org.firstinspires.ftc.teamcode.config;
 
 /**
- * The loop's read-only view of the tunables: the values {@link TuningShadow} took at step 3. Kinetic can write the
- * {@link QbTuning} statics at any time, so loop code reads this instead. Look a slot up once at setup, then read it.
+ * The loop's read-only view of the tunables: the values
+ * {@link TuningShadow} took at step 3 (or, in replay, wrote from the log at step 3). Kinetic writes the {@link QbTuning}
+ * statics on its own thread at any time, so loop logic never reads a non-final {@code QbTuning} field directly; it reads
+ * this view, which changes only at step 3, on the same loop the change is logged. Setup code (a constructor, a builder run
+ * once at INIT) may still read {@code QbTuning} ({@code ArchitectureTest.loopLogicReadsTunablesOnlyThroughTheView}).
+ * <p>
+ * Look a slot up once ({@link #slotOf}, setup only), then read it every loop ({@link #getDouble}, allocation-free).
  */
 public interface TuningView {
     /** The slot of {@code "Nested.FIELD"} plus an array element offset; -1 if absent. Not for the loop path. */
@@ -13,7 +18,7 @@ public interface TuningView {
 
     /**
      * The step-3 value of an {@code int} slot. {@link TuningShadow} keeps {@code int} and {@code boolean} slots as their raw
-     * value in the {@code double}'s bits, so they decode here (M3 CORE handoff). Allocation-free.
+     * value in the {@code double}'s bits, so they decode here. Allocation-free.
      */
     default int getInt(int slot) {
         return (int) Double.doubleToRawLongBits(getDouble(slot));

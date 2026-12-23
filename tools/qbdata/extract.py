@@ -1,4 +1,4 @@
-"""Read the CAD snapshot and write data/queen-bee.json (CONFIG-GEN.md 7). LOCAL ONLY: needs the CAD tree.
+"""Read the CAD snapshot and write data/queen-bee.json. LOCAL ONLY: needs the CAD tree.
 
     python tools/qbdata/extract.py              # static snapshot mode: writes data/queen-bee.json
     python tools/qbdata/extract.py --verify     # compares with the committed data/queen-bee.json; writes nothing
@@ -8,8 +8,7 @@ Exit codes: 0 ok; 1 a check failed (or --verify found a difference); 2 a source 
 the allowlist; 3 a stale key was asked for; 4 a witness is missing; 5 a name is UNREACHABLE.
 
 M0 snapshot mode (2026-12-14): the CAD modules under cad/assemblies are being edited by other runs, so this reads only
-the stable snapshots below and the design's own record of the CAD (code/docs/design/CONFIG-GEN.md, witness texts
-only). It never imports or runs CAD code. `--cad` (the CAD's own Python, CONFIG-GEN.md 14) is not built in M0.
+the stable snapshots below and the design's own record of the CAD. It never imports or runs CAD code. `--cad` (the CAD's own Python) is not built in.
 """
 
 import argparse
@@ -39,9 +38,9 @@ ALLOWLIST = [
     "review/design-review-2026-12/*.md",
     "review/design-review-2026-12/*.json",
     "review/design-review-2026-12/onshape/*.json",
-    "code/docs/design/CONFIG-GEN.md",
+    "code/data/cad-record.md",
 ]
-# Blocklist (CONFIG-GEN.md 5.2): field CAD and models, and meshes. Refused even if a manifest asks (exit 2).
+# Blocklist: field CAD and models, and meshes. Refused even if a manifest asks (exit 2).
 BLOCKLIST = [
     "cad/vendor/andymark/*",
     "proposal/h/field/field_official.json",
@@ -51,7 +50,7 @@ BLOCKLIST = [
     "concepts/flower-H.json",
     "*.step", "*.stp", "*.stl", "*.glb", "*.gltf", "*.npy", "*.npz", "*.3mf", "*.obj",
 ]
-# Not a stable snapshot in M0 (other runs edit it): refused with its own message.
+# Not a stable snapshot (other runs edit it): refused with its own message.
 UNSTABLE = ["cad/assemblies/*"]
 
 CODE_EXPORT = "cad/out/code_export.json"

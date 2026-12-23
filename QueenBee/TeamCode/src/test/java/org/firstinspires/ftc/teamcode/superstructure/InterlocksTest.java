@@ -8,7 +8,7 @@ import org.junit.Before;
 import org.junit.Test;
 
 /**
- * Interlocks (M5-PLAN.md 1.1 SUPER row): the ARCHITECTURE.md 10.4 rows plus the M5-PLAN.md 5.3 shovel rows
+ * Interlocks: the rows plus the shovel rows
  * [VERIFY SHOVEL-v2], each refusal named, the first blocker in the table's order wins, and the refusal rumbles once
  * per episode.
  */

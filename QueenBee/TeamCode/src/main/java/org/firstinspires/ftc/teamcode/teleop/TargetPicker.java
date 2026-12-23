@@ -2,7 +2,7 @@ package org.firstinspires.ftc.teamcode.teleop;
 
 
 /**
- * The gamepad 2 target picker (PORT-MAP.md 6.2.6, on by the user's decision 2026-12-12): LB steps to the previous
+ * The gamepad 2 target picker: LB steps to the previous
  * target, RB to the next (both wrap; the first press from nothing picks the first or the last). The list is the three
  * score spots of {@link ShotSpots}, our two FLOWERs, and the three park spots of {@code game/ParkSpots}. RT, LT, or
  * D-pad down then runs that button's job for the picked target when the kinds match, and its normal job otherwise; the

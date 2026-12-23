@@ -10,10 +10,9 @@ import org.junit.Test;
 import java.util.Map;
 
 /**
- * TEST-PLAN.md 6.13 "Fusion" (LOCALIZATION.md 18.2 item 6): each scenario at 5 seeds on the L route, the disturbance
+ * "Fusion": each scenario at 5 seeds on the L route, the disturbance
  * {@link Scenarios#FUSION_AT_AFTER_START_S} after START, its expected reject reasons seen, and its error bound [est];
  * over every scenario together the 18.2 NEES, NIS, and accepted-but-bad bands. Gated until CORE phase B
- * ({@code LocSimGate.WIRED}, G15).
  */
 public class FusionScenarioTest {
     static final int SEEDS = 5;
@@ -40,7 +39,6 @@ public class FusionScenarioTest {
                 // A floor ball never reaches a near-wall cone: the sensors sit 0.15 to 0.26 m up (QbConfig.WallSensors)
                 // and a 12.5 deg half-cone dips to a ball's top only 0.28 to 0.75 m out, past R_CLEAN, so the face is
                 // NOT_NEAR_WALL first (9.3 order). BLOCKED itself is WallUpdateTest's; here zero bad accepts is checked
-                // (docs/m3/M3-REPORT.md, gaps).
                 continue;
             }
             assertTrue(what + ": expected " + reason + " in " + r.reasonsSeen, r.reasonsSeen.contains(reason));
@@ -92,7 +90,7 @@ public class FusionScenarioTest {
             Scenarios.LocRun r = run(Scenarios.Fusion.HIVE_TIP, s);
             assertEquals("tip seed " + s, 0L, r.wrongStateTagUpdates);
             // Early-swing frames the fit cannot yet tell from noise may feed a fix (the single-CELL creep guard,
-            // Loc.TAG_CREEP_MM, stops the drag); the 18.2 band bounds the damage (docs/m3/M3-REPORT.md, gaps).
+            // Loc.TAG_CREEP_MM, stops the drag); the 18.2 band bounds the damage.
             LocSimGate.band("tip seed " + s + ": p95 " + r.truth.posErr.quantile(0.95) + " (moving-CELL accepts "
                     + r.movingCellTagUpdates + ", up to " + r.maxAcceptedOffStateM + " m off the row)",
                     r.truth.posErr.quantile(0.95) <= 0.080);

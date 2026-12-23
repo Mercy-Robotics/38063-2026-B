@@ -12,7 +12,7 @@ import org.firstinspires.ftc.teamcode.superstructure.Goal;
 import org.firstinspires.ftc.teamcode.superstructure.Requests;
 
 /**
- * The AUTONOMOUS mode's task runner (AUTONOMY.md 6.5 and 9): a small {@link TaskExecution} for the TeleOp tasks until
+ * The AUTONOMOUS mode's task runner: a small {@link TaskExecution} for the TeleOp tasks until
  * lane A's {@code TaskExecutor} (the AUTO command trees) is wired in its place. One task at a time; each loop it writes
  * this loop's {@link Requests} asks (source ASSIST) and the {@link DriveGoal}.
  * <ul>
@@ -144,7 +144,7 @@ public final class BasicTaskExecution implements TaskExecution {
     /**
      * PARK: a live path to the staging point {@link RulePlanner#PARK_STAGE_M} out on the straight-in line, then the
      * straight-in pose move at {@link #PARK_CAP} and a hold on the spot; never ends by itself (the forced park takes
-     * over at its time and finishes from the spot, AUTO-PLANNER.md 12.3).
+     * over at its time and finishes from the spot).
      */
     private void park(RobotState s, Requests req, DriveGoal goal) {
         req.ask(Goal.PARK, Requests.Source.ASSIST);

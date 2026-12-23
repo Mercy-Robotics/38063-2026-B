@@ -6,7 +6,7 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
-/** Percentiles, histograms, the least-squares line, and the first-order fit on known data (TEST-PLAN.md 4.20). */
+/** Percentiles, histograms, the least-squares line, and the first-order fit on known data. */
 public class StatsTest {
     private static final double EPS = 1e-12;
 

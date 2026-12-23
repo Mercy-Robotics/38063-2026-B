@@ -6,7 +6,7 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 /**
- * M4-PLAN.md 1.1, SHOT-PHYSICS.md 6: with no air (Cd = CL = 0, no buoyancy) the RK4 flight matches the parabola
+ *: with no air (Cd = CL = 0, no buoyancy) the RK4 flight matches the parabola
  * {@code z(x) = x tan a - g x^2 / (2 v^2 cos^2 a)} within 0.01 mm over 4 m, at the check's 5 ms step, through the Hermite
  * plane crossing.
  */
@@ -47,7 +47,7 @@ public class FlightModelNoAirTest {
         AirSpec air = AirSpec.seaLevel();
         FlightModel f = new FlightModel(b, air, 0.005);
         assertEquals(G * (1 - air.rhoKgM3 * b.volumeM3 / b.massKg), f.gEff(), 1e-12);
-        // buoyancy is about 0.91% of POLLEN's weight (SHOT-PHYSICS.md 4.2)
+        // buoyancy is about 0.91% of POLLEN's weight
         assertEquals(0.0091, 1 - f.gEff() / G, 0.0002);
         f.setBuoyancy(false);
         assertEquals(G, f.gEff(), 0.0);

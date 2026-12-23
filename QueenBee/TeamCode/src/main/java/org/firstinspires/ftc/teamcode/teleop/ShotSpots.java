@@ -6,16 +6,16 @@ import org.firstinspires.ftc.teamcode.game.Alliance;
 import org.firstinspires.ftc.teamcode.game.FieldFrames;
 
 /**
- * The TeleOp score spots (M5-PLAN.md G14; PORT-MAP.md 8.5 until the M7 {@code ShotSpotPlanner}): a short list of
- * {@link #COUNT} spots at {@code SCORE_SPOT_RANGE_M} from our up CELL's aim point, at the middle bearing
- * {@code SCORE_SPOT_BEARING_RAD} and that bearing plus and minus {@code SCORE_SPOT_SPREAD_RAD} [TUNE].
+ * The TeleOp score spots (until the  {@code ShotSpotPlanner}): a short list of
+ * {@link #COUNT} spots at {@code Assist.SCORE_SPOT_RANGE_M} from our up CELL's aim point, at the middle bearing
+ * {@code Assist.SCORE_SPOT_BEARING_RAD} and that bearing plus and minus {@code Assist.SCORE_SPOT_SPREAD_RAD} [TUNE].
  * Bearing 0 points straight out of the CELL (along the field y axis, away from the HIVE); a positive bearing turns
  * toward our alliance wall. Each spot faces away from the aim point, so the turret (0 deg = out the back) needs the
  * least travel. A spot is usable only with the whole footprint (its half diagonal) inside the field, off the HIVE frame
  * keep-out, and off every FLOWER keep-out ({@link #isClear}).
  * <p>
- * The aim point comes from the {@code FieldConfig} HIVE keys (Competition Manual TU13 9.6; [MEASURE] items in
- * docs/FIELD-MEASURE.md): our HIVE's center x, and the field center y plus or minus {@code hive.aimOut} for the CELL
+ * The aim point comes from the {@code FieldConfig} HIVE keys (Competition Manual TU13 9.6; [MEASURE] items):
+ * our HIVE's center x, and the field center y plus or minus {@code hive.aimOut} for the CELL
  * that is up ({@link #setAudienceUp}; which one is up comes from the HIVE tracker, CORE phase B). Written for RED and
  * turned half a turn for BLUE. Field frame F, meters, radians. Pure, allocation-free after construction.
  */
@@ -31,11 +31,10 @@ public final class ShotSpots {
     public static final int COUNT = 3;
     /** Keep-out margin added to the half diagonal off the HIVE frame (1.5 in, PORT-MAP.md 8.5). */
     public static final double HIVE_MARGIN_M = 0.0381;
-    /** Keep-out margin off walls and FLOWERs (0.25 in, PORT-MAP.md 8.5). */
+    /** Keep-out margin off walls and FLOWERs. */
     public static final double WALL_MARGIN_M = 0.00635;
     /**
-     * The FLOWER keep-out radius about each axis: half the {@code flower.bracketAlongWall} default (AUTO-PLANNER.md 5.2,
-     * [MEASURE] on a real FLOWER).
+     * The FLOWER keep-out radius about each axis: half the {@code flower.bracketAlongWall} default (* [MEASURE] on a real FLOWER).
      */
     public static final double FLOWER_KEEP_OUT_M = FieldConfig.FLOWER_BRACKET_ALONG_WALL_M / 2.0;
     /** The robot's half diagonal (m): the swept radius of the footprint. */

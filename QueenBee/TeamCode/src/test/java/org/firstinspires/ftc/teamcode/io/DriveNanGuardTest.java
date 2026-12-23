@@ -7,7 +7,7 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 /**
- * TEST-PLAN.md 4.7 (2026-12-14, LOCALIZATION.md 6.6.3, AUTO-SPIN C5): a NaN or infinite power from the Pedro shim or any
+ * A NaN or infinite power from the Pedro shim or any
  * assist is written as 0 with one DRIVE_NAN event, latched once per OpMode with its source.
  */
 public class DriveNanGuardTest {

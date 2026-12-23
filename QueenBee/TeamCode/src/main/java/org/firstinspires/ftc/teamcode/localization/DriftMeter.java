@@ -1,16 +1,14 @@
 package org.firstinspires.ftc.teamcode.localization;
 
-import org.firstinspires.ftc.teamcode.core.PortedFrom;
 
 /**
- * The live drift and error meter (LOCALIZATION.md 13.2; the skeleton's {@code PoseDrift} becomes this). Every loop it
+ * The live drift and error meter (the skeleton's {@code PoseDrift} becomes this). Every loop it
  * adds the odometry distance and turn, the correction totals, and the gap between the best pose and the raw odometry
  * through the start offset; every update record adds its innovation, NIS, and reason count. The drift-rate flag
- * {@link #drifting()} (championship L9) is the slope of that gap over a 1 s window sampled at 20 Hz (at least 8 samples
+ * {@link #drifting()} is the slope of that gap over a 1 s window sampled at 20 Hz (at least 8 samples
  * over 0.4 s): on above {@code onMps}, off below {@code offMps}; one sample stepping more than {@code stepM} is a
  * relocalization, not drift, and restarts the window. Counters only; no allocation after construction. Pure Java.
  */
-@PortedFrom("skeleton:logic/field/PoseDrift.java")
 public final class DriftMeter {
     /** Sources tracked for innovation and NIS (matches {@link UpdateRecord} source codes 1 to 4). */
     public static final int SOURCES = 5;

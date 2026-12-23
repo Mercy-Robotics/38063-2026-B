@@ -3,7 +3,7 @@ package org.firstinspires.ftc.teamcode.auto.plan;
 import org.firstinspires.ftc.teamcode.game.ParkSpots;
 
 /**
- * The candidate tasks of a node (AUTO-PLANNER.md 8.1; AUTONOMY.md 6.1 and 6.2), in generation order: SHOOT (the best two
+ * The candidate tasks of a node, in generation order: SHOOT (the best two
  * spots for the up side, from here, on the move into PARK), FLOWER_PULL, COLLECT_GARDEN, COLLECT_LANE (the partner row,
  * the wall row), COLLECT_SEEN (the nearest seen singles), COLLECT_LOADING_ZONE, WAIT_FOR_TIP, RELOCALIZE, SCAN, YIELD,
  * FLOWER_NECTAR, PARK. Each is tried once through the {@link TaskScorer} (infeasible ones drop) and ranked by its
@@ -61,7 +61,7 @@ public final class TaskMenu {
                     }
                 }
             }
-            // keep only the best two spots (AUTO-PLANNER.md 8.1)
+            // keep only the best two spots
             int keep = first;
             for (int i = first; i < n; i++) {
                 if (i == b1 || i == b2) {

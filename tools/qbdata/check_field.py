@@ -3,8 +3,8 @@
     python tools/qbdata/check_field.py
 
 For each named dimension: the value in frame F (mm), in the field-center frame (center origin, mm), and in Pedro inches,
-with MEASURE beside the manual-derived defaults the team has not measured yet (docs/FIELD-MEASURE.md). It opens nothing
-outside data/ and writes nothing: the official field CAD never enters the repo (CONFIG-GEN.md 5.7).
+with MEASURE beside the manual-derived defaults the team has not measured yet (). It opens nothing
+outside data/ and writes nothing: the official field CAD never enters the repo.
 """
 
 import os

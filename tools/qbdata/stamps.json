@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "note": "Geometry stamp groups (CONFIG-GEN.md 10.4). emit.py writes QbConfig.Meta.STAMP_<GROUP> = the first 8 hex digits of the SHA-256 of the canonical values of these keys; a tunable tuned against the group carries @TunedAgainst(stamp = \"<GROUP>\", value = \"<hash>\"), and TunedAgainstTest fails when they differ.",
+  "note": "Geometry stamp groups. emit.py writes QbConfig.Meta.STAMP_<GROUP> = the first 8 hex digits of the SHA-256 of the canonical values of these keys.",
   "groups": {
     "HOOD_MAP": ["hood.sectorPitchRadius", "hood.pinionPitchDiameter", "hood.stopHigh", "hood.stopLow"],
     "SHOVEL_POSITIONS": ["shovel.insertUndersideZ", "shovel.tipX", "shovel.tiltNominal", "shovel.tiltMin", "shovel.tiltMax"],

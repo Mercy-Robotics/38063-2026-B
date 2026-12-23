@@ -1,7 +1,7 @@
 package org.firstinspires.ftc.shared.bench;
 
 /**
- * One benchmark kernel (TEST-PLAN.md 8.4 FL-03, M2-PLAN.md 3.2): the same code timed on the hub (FL-03) and on the
+ * One benchmark kernel: the same code timed on the hub (FL-03) and on the
  * laptop ({@code BenchKernelsTest}), so the hub factor F = hub ns / laptop ns compares the same work.
  * <p>
  * Contract: {@link #setup()} allocates everything once; {@link #call(int)} is a pure function of {@code i} given the
@@ -20,7 +20,7 @@ public interface Kernel {
     /** One unit of work; a pure function of {@code i}. */
     long call(int i);
 
-    /** Calls per timed run, sized for about 100 ms on the laptop [est] (G3); the hub uses the same count. */
+    /** Calls per timed run, sized for about 100 ms on the laptop [est]; the hub uses the same count. */
     int callsPerRun();
 
     /** Calls before the timed runs (JIT warm-up). */

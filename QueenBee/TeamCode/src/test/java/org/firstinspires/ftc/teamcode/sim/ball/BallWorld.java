@@ -7,7 +7,7 @@ import org.firstinspires.ftc.teamcode.sim.shot.ShotTruthWorld;
 import java.util.SplittableRandom;
 
 /**
- * The match sim's balls (TEST-PLAN.md 6.3 to 6.5; M5-PLAN.md 8): every POLLEN and NECTAR on the floor, in our robot's
+ * The match sim's balls: every POLLEN and NECTAR on the floor, in our robot's
  * path, on the shovel bed, in flight, and in the HIVE CELLs, stepped with the physics step by {@code SimWorld} when its
  * ball-world option is on. Truth only: robot code sees the balls through S1, S2, the roller currents, and the wheel
  * dip.
@@ -28,14 +28,14 @@ public final class BallWorld {
     public static final double ROLL_DECEL = 0.6;
     /** Wall and robot bounce restitution [est]. */
     public static final double WALL_COR = 0.4;
-    /** How far a tipped CELL's balls land from the HIVE's side, up to (m): 40 in [est, TEST-PLAN.md 6.5]. */
+    /** How far a tipped CELL's balls land from the HIVE's side, up to (m): 40 in [est]. */
     public static final double SPILL_REACH_M = 40.0 * 0.0254;
     /** The end-of-match assessment waits this long after 0:00 for the field to come to rest (s) [est]. */
     public static final double REST_S = 1.0;
     /** Ejected balls leave the mouth at this speed (m/s) [est]. */
     public static final double EJECT_MPS = 0.6;
 
-    // AUTONOMY.md 11.1 physical mode (lane D; off by default, so every older run is unchanged)
+    // physical mode (lane D; off by default, so every older run is unchanged)
     /** Rolling resistance coefficient on the tiles (a share of g) [est, MEASURE: roll-out on foam tiles]. */
     public static final double ROLL_CRR = 0.05;
     /** Speed-proportional rolling loss (1/s) [est]: the tile foam's damping. */
@@ -47,7 +47,7 @@ public final class BallWorld {
     static final double G = 9.80665;
 
     /**
-     * The physical mode (AUTONOMY.md 11.1, set by the sim arena): floor balls lose speed by rolling resistance plus a
+     * The physical mode (set by the sim arena): floor balls lose speed by rolling resistance plus a
      * speed-proportional loss instead of the fixed slide, and our robot's sides bounce them with {@link #ROBOT_COR}
      * instead of carrying them at the surface speed. Capture, the path, launches, the drain, the human players, and the
      * referee are the same in both modes. The arena adds ball-ball, ball-agent, and ball-HIVE contact on top.
@@ -352,7 +352,7 @@ public final class BallWorld {
         }
     }
 
-    // ---------------------------------------------------------------- agents (AUTONOMY.md 11.1, the sim arena)
+    // ---------------------------------------------------------------- agents
 
     /** An arena agent took {@code b} off the floor (its intake): the slot is freed. Returns false when not on the floor. */
     public boolean agentCapture(Ball b) {

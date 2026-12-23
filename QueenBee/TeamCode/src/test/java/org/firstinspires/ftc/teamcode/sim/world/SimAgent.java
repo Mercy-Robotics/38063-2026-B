@@ -1,7 +1,7 @@
 package org.firstinspires.ftc.teamcode.sim.world;
 
 /**
- * One other robot on the sim field (AUTONOMY.md 11; lane D): a partner or an opponent with a pose, a velocity, a size,
+ * One other robot on the sim field (lane D): a partner or an opponent with a pose, a velocity, a size,
  * and a policy that drives it. Truth only: robot code never sees an agent, only the sensors' view of it. Contract file:
  * only the integrator changes it.
  */

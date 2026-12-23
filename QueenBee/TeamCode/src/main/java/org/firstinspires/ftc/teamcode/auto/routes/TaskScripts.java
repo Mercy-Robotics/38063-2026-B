@@ -16,9 +16,9 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * The Mode 2 routes as task scripts (AUTONOMY.md 12.1; AUTO-PLANNER.md 2): the fallback the drive team can pick in
+ * The Mode 2 routes as task scripts: the fallback the drive team can pick in
  * INIT when Mode 1 is not wanted. First the scripted Queen Bee version of the three-TIP record shape (a generic name;
- * no team named) and its two re-orders (AUTO-ROUTES.md), then every {@link RouteCatalog} route converted step by
+ * no team named) and its two re-orders, then every {@link RouteCatalog} route converted step by
  * step. Written for RED; the director and the executor turn them for BLUE. Built once at class load;
  * {@link TaskScript#step} allocates nothing.
  */
@@ -26,12 +26,12 @@ public final class TaskScripts {
     /** The record shape: pre-loads, GARDEN wall sweep, rear CELL twice around the rear FLOWER pull, the alliance-wall
      *  FLOWER pull, the audience CELL, the partner's staged row, the audience CELL, PARK. */
     public static final String THREE_TIP_WALL_SWEEP = "three_tip_wall_sweep";
-    /** The re-ordered record shape the route study recommends (AUTO-ROUTES.md 2): pre-loads in place, GARDEN sweep,
+    /** The re-ordered record shape the route study recommends: pre-loads in place, GARDEN sweep,
      *  rear CELL from the rear FLOWER's pre-dock, rear FLOWER pull, rear CELL from its dock (TIP 2), the partner's
      *  staged row, the audience CELL from AW, the red-wall FLOWER pull, the audience CELL from A2 (TIP 3), PARK. Every
      *  volley stops to shoot and fires every ball held (no pause rule), the 4 pre-loads included. */
     public static final String THREE_TIP_GARDEN_FIRST = "three_tip_garden_first";
-    /** The user's proposed order (AUTO-ROUTES.md 2): pre-loads in place, the partner's row, rear CELL from the rear
+    /** The user's proposed order: pre-loads in place, the partner's row, rear CELL from the rear
      *  FLOWER's pre-dock, rear FLOWER pull, rear CELL from its dock (TIP 2), red-wall FLOWER pull, the audience CELL
      *  from AW, GARDEN sweep, the audience CELL from A2 (TIP 3), PARK. Volleys as in
      *  {@link #THREE_TIP_GARDEN_FIRST}. */

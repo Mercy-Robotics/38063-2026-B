@@ -13,7 +13,7 @@ import java.io.FileWriter;
 import java.io.IOException;
 
 /**
- * The record shape against its two re-orders and Mode 1 (AUTO-ROUTES.md 4), with the planner's G409 spill fall
+ * The record shape against its two re-orders and Mode 1, with the planner's G409 spill fall
  * keep-out off (drive through, as the record robot did) and on (moves into it wait out the fall window). Same start
  * (GL), partner P6, the same seeds per row. Report-first: it prints the table and writes it to
  * {@code build/reports/auto-route-orders.txt}. Hard lines: no G402, G407, or G417 anywhere; with the keep-out on, no

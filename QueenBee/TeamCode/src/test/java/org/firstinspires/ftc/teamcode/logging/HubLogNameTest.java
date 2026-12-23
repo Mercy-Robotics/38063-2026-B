@@ -17,7 +17,7 @@ import java.util.Locale;
 import java.util.TimeZone;
 
 /**
- * {@code HubLogNameTest} (docs/SIM-VIEW.md 6 and 7): the hub log's name ({@code qb-<yyyyMMdd>-<HHmmss>-<kind>[-n].wpilog},
+ * {@code HubLogNameTest}: the hub log's name ({@code qb-<yyyyMMdd>-<HHmmss>-<kind>[-n].wpilog},
  * in the hub's default time zone), its parse, time order, and Queen Bee's pairing rule: each AUTO file pairs with the
  * last TELEOP file before the next AUTO within {@link HubLogName#PAIR_WINDOW_S}, skipping pit and tuning files.
  */

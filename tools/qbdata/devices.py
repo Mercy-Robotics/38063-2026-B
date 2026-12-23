@@ -1,4 +1,4 @@
-"""Configuration names and hub ports for the CAD's cables (CONFIG-GEN.md 5.6). Standard library only.
+"""Configuration names and hub ports for the CAD's cables. Standard library only.
 
 The configuration NAME of each device is a code decision, so it lives here, keyed by the CAD cable id (W-xxx, the
 heat-shrink label). extract.py joins these rows with the cables in the CAD's wiring snapshot (check C5) and writes the
@@ -6,8 +6,8 @@ joined rows into data/queen-bee.json; emit.py writes Ports.java, robot-config/Qu
 them.
 
 M0 SNAPSHOT MODE: the stable wiring snapshot (cad/test/layout/wiring/queen_bee_wiring_parts.json) lists every cable
-id and its run, but not the hub-port end text ("CH M0") that cad/assemblies/wiring.py CABLES holds. Until that file
-is stable, each row carries its hub port (`hub_port`, from CONFIG-GEN.md 5.6 and the 2026-12-09 port plan), flagged
+id and its run, but not the hub-port end text that cad/assemblies/wiring.py CABLES holds. Until that file
+is stable, each row carries its hub port (`hub_port`, from  and the 2026-12-09 port plan), flagged
 verify, and the join checks the cable ids both ways.
 
 Each row: cable id, config name, Java constant, XML element (None: not in the XML body), Java type, module and
@@ -23,7 +23,7 @@ import re
 HUB_PORT = re.compile(r"^(CH|EH) (M|E|S|A|D|I2C|USB)(\d+)(?:-(\d+))?$")
 KIND_OF = {"M": "MOTOR", "E": "ENCODER", "S": "SERVO", "A": "ANALOG", "D": "DIGITAL", "I2C": "I2C", "USB": "USB"}
 
-# Per-hub limits (CONFIG-GEN.md 5.6, check C5).
+# Per-hub limits.
 HUB_LIMITS = {"MOTOR": 4, "ENCODER": 4, "SERVO": 6, "ANALOG": 4, "DIGITAL": 8, "I2C": 4, "USB": 3}
 SPM_CHANNELS = 6
 
@@ -51,7 +51,7 @@ ANALOG = "AnalogInput"
 DIGITAL = "DigitalDevice"
 
 
-# Hub port per cable (CONFIG-GEN.md 5.6; the 2026-12-09 port plan). Carried until wiring.py is a stable input.
+# Hub port per cable (the 2026-12-09 port plan). Carried until wiring.py is a stable input.
 HUB_PORTS = {
     "W-DRV-FL": "CH M0", "W-DRV-BL": "CH M1", "W-DRV-FR": "CH M2", "W-DRV-BR": "CH M3", "W-TUR-ENC": "CH E0",
     "W-FLY-PWR": "EH M0", "W-FLY-ENC": "EH E0", "W-LIFT-PWR": "EH M1", "W-LIFT-ENC": "EH E1",

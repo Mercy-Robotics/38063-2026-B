@@ -1,7 +1,7 @@
 package org.firstinspires.ftc.shared.bench;
 
 /**
- * K5: a worst-case planner search on a synthetic task table (TEST-PLAN.md 8.4 FL-03): a full depth-first search with
+ * K5: a worst-case planner search on a synthetic task table: a full depth-first search with
  * branching 6, 3, 8, 3, so 6 + 18 + 144 + 432 = 600 nodes and 432 complete sequences, each node charged travel time
  * (a square root) and task time against a time budget, the best sequence by points minus a small time cost. The task
  * table (24 tasks on a synthetic 3 by 3 square, durations, points) is filled once in setup.

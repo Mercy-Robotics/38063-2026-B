@@ -7,7 +7,7 @@ import org.firstinspires.ftc.teamcode.math.Vec3;
 import org.junit.Test;
 
 /**
- * M4-PLAN.md 1.1, SHOT-PHYSICS.md 4.4 and 6.1: the lift is along {@code w_hat x v}; backspin raises the path; clScale 0
+ *: the lift is along {@code w_hat x v}; backspin raises the path; clScale 0
  * (the shipped value) gives drag only; the CL(S) curve; spin decay and buoyancy signs.
  */
 public class MagnusTest {

@@ -6,7 +6,7 @@ import org.firstinspires.ftc.teamcode.sim.ball.Ball;
 import org.firstinspires.ftc.teamcode.sim.ball.BallWorld;
 
 /**
- * CYCLER (AUTONOMY.md 11.1, TeleOp traffic): collects the nearest floor balls it may take (POLLEN and its own NECTAR,
+ * CYCLER: collects the nearest floor balls it may take (POLLEN and its own NECTAR,
  * never an opponent NECTAR: G408), up to 4 (G407), drives around the HIVE frame to its shooting spot, shoots one ball
  * every {@link #shotPeriodS} at its alliance's up CELL (in with {@link #hitRate}, drawn from the arena's seeded stream;
  * a miss drops near the HIVE base), and parks at {@link #parkAtS}. A ball it cannot reach in {@link #giveUpS} is skipped

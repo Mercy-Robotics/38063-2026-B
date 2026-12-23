@@ -4,14 +4,14 @@ import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 
 /**
- * The three TeleOp park spots Plow, Pmid, and Phigh (AUTO-PLANNER.md 5.1; M5-PLAN.md G13), each with two headings:
+ * The three TeleOp park spots Plow, Pmid, and Phigh, each with two headings:
  * derived from the {@code FieldConfig} LOADING ZONE keys ({@code zone.loadingRed}, Competition Manual TU13 9.3 and
  * EFG 8.3 [MEASURE]), the rail inset ({@code field.railInset} [MEASURE]), and the robot's extents
  * ({@code QbConfig.Size}), written for RED and turned half a turn for BLUE ({@link FieldFrames#flip}). No new field key.
  * <p>
  * Along the wall: Plow and Phigh put the robot's edge {@link #INTO_ZONE_M} past each end of the zone, Pmid is centered.
  * Across: the wall-side face stands {@link #WALL_GAP_M} off the rail face, which keeps the 2.50 in park clearance of
- * AUTO-PLANNER.md 12.2 and leaves more than 7 in of the footprint inside the 11 in deep zone. Heading 0 faces away from
+ * and leaves more than 7 in of the footprint inside the 11 in deep zone. Heading 0 faces away from
  * the alliance wall (the rear on the wall side); heading pi faces the wall (the front on the wall side). Field frame F,
  * meters and radians. Pure, allocation-free (results go into caller arrays).
  */
@@ -27,9 +27,9 @@ public final class ParkSpots {
     /** Headings per spot: 0 (away from the wall) and pi (facing it). */
     public static final int HEADINGS = 2;
 
-    /** How far the robot's edge reaches past each end of the zone at Plow and Phigh (6.5 in; AUTO-PLANNER.md 5.1) [TUNE]. */
+    /** How far the robot's edge reaches past each end of the zone at Plow and Phigh (6.5 in) [TUNE]. */
     public static final double INTO_ZONE_M = 0.1651;
-    /** The wall-side face's gap to the rail face (3.8 in; AUTO-PLANNER.md 5.1) [TUNE]. */
+    /** The wall-side face's gap to the rail face (3.8 in) [TUNE]. */
     public static final double WALL_GAP_M = 0.09652;
 
     private static final String[] NAMES = {"Plow", "Pmid", "Phigh"};
@@ -98,7 +98,7 @@ public final class ParkSpots {
     public static final double FALLBACK_OVERLAP_M = 0.10;
 
     /**
-     * The pose when every spot is blocked (AUTO-PLANNER.md 12.3 RETARGET "no free spot left"; the M7
+     * The pose when every spot is blocked (RETARGET "no free spot left"; the
      * {@code ParkSpotSearch} replaces it): the zone's middle along the wall, heading 0, with only
      * {@link #FALLBACK_OVERLAP_M} of the footprint's rear inside the zone, so the robot stops at the zone's open edge
      * rather than pushing into a robot that holds the spots.

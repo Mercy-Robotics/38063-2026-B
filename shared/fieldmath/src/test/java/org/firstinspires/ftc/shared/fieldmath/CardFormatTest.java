@@ -13,7 +13,7 @@ import java.util.Map;
 
 import org.junit.Test;
 
-/** The card files of M2-PLAN.md 3.4: names, header keys, and the exact column lists. */
+/** The card files: names, header keys, and the exact column lists. */
 public class CardFormatTest {
     @Test
     public void columnsAreThePlanLists() {

@@ -10,7 +10,7 @@ import org.firstinspires.ftc.shared.fieldmath.FieldLabKeys;
 import org.firstinspires.ftc.shared.fieldmath.FieldLabKeys.Pinpoint;
 
 /**
- * FL-16 Pinpoint Facts to {@code pinpointFacts} (M2-PLAN.md 3.3, 3.4; TEST-PLAN.md 8.4 FL-16). Card rows
+ * FL-16 Pinpoint Facts to {@code pinpointFacts}. Card rows
  * {@code step,trial,key,value}, one answer per row; {@code key} is the section key it feeds:
  * <ul>
  *   <li>{@code firmware} (text) and {@code crcOn} (true or false): step 1.</li>

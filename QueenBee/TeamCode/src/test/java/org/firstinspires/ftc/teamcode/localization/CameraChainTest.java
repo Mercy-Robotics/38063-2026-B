@@ -9,7 +9,7 @@ import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.junit.Test;
 
 /**
- * LOCALIZATION.md 8.4: the lens rides the turret and the lift. Known answers at turret 0, +90, 180, and -200 deg and
+ * The lens rides the turret and the lift. Known answers at turret 0, +90, 180, and -200 deg and
  * lift 0 and 150 mm; the fixed 100 mm lateral offset (decision 8b); the portrait roll; the angles against the test-only
  * projector of {@link LocFixtures}; the analytic Jacobian against a numeric one.
  */

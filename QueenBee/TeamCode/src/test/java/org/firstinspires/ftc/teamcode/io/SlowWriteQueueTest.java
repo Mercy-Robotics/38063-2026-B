@@ -11,7 +11,7 @@ import org.firstinspires.ftc.teamcode.core.TxCounter;
 import org.firstinspires.ftc.teamcode.core.TxKind;
 import org.junit.Test;
 
-/** TEST-PLAN.md 4.4: at most one slow write per loop; logged; a stop never waits in the queue. */
+/** At most one slow write per loop; logged; a stop never waits in the queue. */
 public class SlowWriteQueueTest {
     private final TxCounter tx = new TxCounter();
     private final List<String> done = new ArrayList<>();

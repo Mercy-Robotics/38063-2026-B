@@ -11,7 +11,7 @@ import org.firstinspires.ftc.teamcode.game.FieldFrames;
 import org.firstinspires.ftc.teamcode.io.GamepadInputs;
 import org.junit.Test;
 
-/** PORT-MAP.md 6.3 RT in INIT; M5-PLAN.md G25: NONE and START PLACE (AUTO waits for the M6 hand-off). */
+/** RT in INIT;: NONE and START PLACE (AUTO waits for the  hand-off). */
 public class StartChoiceTest {
     private static final double EPS = 1e-9;
 

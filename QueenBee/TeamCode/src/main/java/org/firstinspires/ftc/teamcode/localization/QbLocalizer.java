@@ -21,7 +21,7 @@ import org.firstinspires.ftc.teamcode.subsystems.Vision;
 import org.firstinspires.ftc.teamcode.subsystems.WallSensors;
 
 /**
- * Queen Bee's localizer (LOCALIZATION.md 4, 12, 16): runs steps 5a to 5k in order each loop, owns the correction offset
+ * Queen Bee's localizer: runs steps 5a to 5k in order each loop, owns the correction offset
  * {@code T} ({@link RangeLayer}) and the pinned {@link KineticPoseEstimator} ("Fused").
  * <ol type="a">
  *   <li>histories: odometry (the guard's accepted or held pose, {@link LocSignals}) and the turret and lift;</li>
@@ -30,19 +30,19 @@ import org.firstinspires.ftc.teamcode.subsystems.WallSensors;
  *       applied, 0.3 m and 5 deg, {@code est.reset}, heading SUSPECT), a confirmed reset jump absorbed into {@code T},
  *       the rate band (process noise x4);</li>
  *   <li>predict ({@link PoseUncertainty});</li>
- *   <li>the IMU heading update in IMU mode (the guards decide the mode, G1);</li>
+ *   <li>the IMU heading update in IMU mode (the guards decide the mode);</li>
  *   <li>the range layer: contact anchors (at most 1), then walls FRONT, LEFT, REAR, RIGHT (at most 4);</li>
  *   <li>{@code est.addOdometry(T o odo)} in FTC-frame inches at the Pinpoint's sample time (the loop clock's base);</li>
  *   <li>{@link TagUpdate}: at most one {@code addVision};</li>
  *   <li>APPLY only: the estimator's correction folded into {@code T}; the next loop takes no range update, and
- *       {@code EST_FOLD_MISSED} is inferred when the fold was not absorbed (G20);</li>
+ *       {@code EST_FOLD_MISSED} is inferred when the fold was not absorbed;</li>
  *   <li>{@link PoseState}: best pose = {@code T o odo} plus the estimator's offset, velocity and acceleration,
  *       covariance, ages, trust;</li>
  *   <li>{@link PoseViews};</li>
  *   <li>{@link DriftMeter} and the update records.</li>
  * </ol>
  * Every source is behind its {@code QbTuning.Loc} switch ({@code TAGS_ENABLED}, {@code WALL_ENABLED},
- * {@code ANCHORS_ENABLED}); with all of them off the best pose equals the M1 {@code OdometryOnlyPose} bit for bit
+ * {@code ANCHORS_ENABLED}); with all of them off the best pose equals the {@code OdometryOnlyPose} bit for bit
  * (the same arithmetic in the same order, and an estimator offset of exactly 0). Tunables are read only through the
  * step-3 {@link TuningView}; a changed {@code EST_*} value is pushed to the estimator's setters. The estimator's
  * {@code send()} is never called here (step 15 through {@code KineticPort.estimator}). No allocation after
@@ -205,7 +205,7 @@ public final class QbLocalizer implements FieldPoseEstimator {
     private double lastVy;
     private boolean velInit;
 
-    // fold inference (G20)
+    // fold inference
     private boolean foldPending;
     private double foldFtcX;
     private double foldFtcY;
@@ -230,7 +230,7 @@ public final class QbLocalizer implements FieldPoseEstimator {
     private boolean prevBestValid;
     private PoseState.HeadingSource lastHeadingMode = PoseState.HeadingSource.PINPOINT;
 
-    // mechanism zeros (M5 TurretZero and LiftMachine own them; settable until LocFrame carries the angles)
+    // mechanism zeros (TurretZero and LiftMachine own them; settable until LocFrame carries the angles)
     private double turretZeroRad;
     private long liftZeroCounts;
 
@@ -300,8 +300,8 @@ public final class QbLocalizer implements FieldPoseEstimator {
     }
 
     /**
-     * The turret zero (rad at raw count 0) and the lift zero (counts at the lower stop) [VERIFY M5: TurretZero and
-     * LiftMachine own them; LocFrame carries only their valid flags in M3].
+     * The turret zero (rad at raw count 0) and the lift zero (counts at the lower stop) [VERIFY: TurretZero and
+     * LiftMachine own them; LocFrame carries only their valid flags in].
      */
     public void setMechanismZeros(double turretZeroRad, long liftZeroCounts) {
         this.turretZeroRad = turretZeroRad;
@@ -367,7 +367,7 @@ public final class QbLocalizer implements FieldPoseEstimator {
         return range.seeded();
     }
 
-    /** A seed landed on this loop (no path may start on it, the M1 start rule). */
+    /** A seed landed on this loop (no path may start on it, the  start rule). */
     public boolean seededThisLoop() {
         return seededThisLoop;
     }
@@ -564,7 +564,7 @@ public final class QbLocalizer implements FieldPoseEstimator {
             dth = 0;
         }
 
-        // the seed lands on the first accepted reading (the M1 rule)
+        // the seed lands on the first accepted reading
         boolean seededNow = false;
         if (seedPending && accepted) {
             applySeed(nowNs);
@@ -654,8 +654,8 @@ public final class QbLocalizer implements FieldPoseEstimator {
             est.addOdometry(ftcPassedX, ftcPassedY, ftcPassedH, odo.sampleNs);
             estFed = true;
         }
-        // the fold check (G20): the loop after a fold, the estimator's offset must have dropped by the fold.
-        // Request G40 (KINETIC-PLAN.md gap table): remove this inference when a pin exposes the absorbed correction.
+        // the fold check: the loop after a fold, the estimator's offset must have dropped by the fold.
+        // Request: remove this inference when a pin exposes the absorbed correction.
         if (foldPending && estFed && accepted) {
             foldPending = false;
             double offX = est.x() - ftcPassedX;
@@ -865,7 +865,7 @@ public final class QbLocalizer implements FieldPoseEstimator {
             }
         }
         out.lastReject = lastReject;
-        // the NIS of this loop's last accepted update, and the mode-compare flags (M3 SIM handoff)
+        // the NIS of this loop's last accepted update, and the mode-compare flags
         out.lastUpdateD2 = Double.NaN;
         out.lastUpdateDof = 0;
         out.lastUpdateKind = "";

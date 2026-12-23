@@ -5,7 +5,7 @@ import org.firstinspires.ftc.teamcode.io.MatchIO;
 import org.firstinspires.ftc.teamcode.io.MatchInputs;
 
 /**
- * The OpMode phase, kind, and alliance on the robot (ARCHITECTURE.md 6.2), read once at step 3 from the shell's
+ * The OpMode phase, kind, and alliance on the robot, read once at step 3 from the shell's
  * {@link MatchSource}. A missing source reads as {@link MatchInputs.Phase#INIT} (the safe phase). A source that throws
  * keeps the last good reading (INIT before the first one): a failed read in the middle of a match must not drop a
  * running robot back to INIT for a loop (that would stop the mechanism writes and restagger START). The failed reads are

@@ -11,7 +11,7 @@ import org.firstinspires.ftc.shared.fieldmath.FieldLabKeys.Loop;
 import java.io.File;
 
 /**
- * FL-02 First Two Seconds (Read; TEST-PLAN.md 8.4 FL-02, M2-PLAN.md 4.3, FIELDLAB-RUNBOOK.md 3.5 step 3): the loop
+ * FL-02 First Two Seconds (Read): the loop
  * periods of the first 2 s after START, over 20 runs that alternate by themselves between a kernel warm-up in INIT
  * ({@code warm}: K1 to K5's warm-up calls) and none ({@code cold}). The loop runs the QUIET mix with every write on the
  * spare ports (spares-only: the CH motor writes go to the CH spare CR servo), so nothing moves and no countdown delays

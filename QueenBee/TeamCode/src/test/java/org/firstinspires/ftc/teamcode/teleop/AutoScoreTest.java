@@ -11,7 +11,7 @@ import org.firstinspires.ftc.teamcode.superstructure.Requests;
 import org.junit.Test;
 
 /**
- * TEST-PLAN.md 4.15 {@code AutoScoreTest} (the TeleOp side; {@code FireGate} itself is SHOT's): in AUTO_SCORE the robot
+ * {@code AutoScoreTest} (the TeleOp side; {@code FireGate} itself is SHOT's): in AUTO_SCORE the robot
  * asks to fire every loop in {@link FireMode#AUTO_SCORE}, so it fires only when the gate passes; HOLD FIRE (D-pad left)
  * vetoes; FLOWER, park, and eject holds also veto (their goals hold fire).
  */

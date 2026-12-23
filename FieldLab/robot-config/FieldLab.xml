@@ -1,8 +1,8 @@
 <?xml version='1.0' encoding='UTF-8' standalone='yes' ?>
-<!-- FieldLab configuration for the StarterBot's hubs (M2-PLAN.md 4.1, G24). The StarterBot's devices and ports as its
+<!-- FieldLab configuration for the StarterBot's hubs. The StarterBot's devices and ports as its
      public README lists them, plus spare-port entries so FL-01 can time writes without moving a mechanism (G15), and
      two optional test-bracket sensors. Push it to /sdcard/FIRST/FieldLab.xml and activate "FieldLab" on the Driver
-     Station (FIELDLAB-RUNBOOK.md 2); never edit the team's own configuration. Each item marked [VERIFY] in
+     Station (docs/FIELD-RUNBOOK.md); never edit the team's own configuration. Each item marked [VERIFY] in
      FieldLab/README.md: the free ports, which bracket sensors are on hand, and the Limelight entry (rescan it on the
      Driver Station if it does not connect). A missing optional device is skipped and shown present=false by FL-00. -->
 <Robot type="FirstInspires-FTC">

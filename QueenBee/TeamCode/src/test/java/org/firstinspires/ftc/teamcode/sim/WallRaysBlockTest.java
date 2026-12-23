@@ -11,7 +11,7 @@ import org.junit.Test;
 import java.util.SplittableRandom;
 
 /**
- * The wall cones (M3-PLAN.md 1.2 "Plants"; TEST-PLAN.md 6.3 wall-ray row; LOCALIZATION.md 9.1): 9 rays by 3 rows
+ * The wall cones: 9 rays by 3 rows
  * across 25 deg, blocked by balls, a partner robot, the HIVE, and FLOWERs, with a clear-panel read-through. Noise off,
  * so each reading is the geometric nearest return. Plants only.
  */

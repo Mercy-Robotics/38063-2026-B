@@ -5,7 +5,7 @@ import org.firstinspires.ftc.teamcode.game.Alliance;
 
 /**
  * The HIVEs as the ball world sees them ({@code sim/HivePlant} implements it): which CELL is up, whether a HIVE is
- * swinging, and the up CELL's contents with the tip rule (TEST-PLAN.md 6.5: 8 POLLEN-equivalents, NECTAR 5/3, the
+ * swinging, and the up CELL's contents with the tip rule (8 POLLEN-equivalents, NECTAR 5/3, the
  * starting up CELL holds 3 NECTAR of its HIVE's color [VERIFY on a real HIVE, FL-11]).
  */
 public interface Hives {
@@ -14,7 +14,7 @@ public interface Hives {
 
     /**
      * The HIVE's half swing, level to either stop (rad): {@code hive.halfSwing} in data/field.json, 30 deg [MEASURE on a
-     * real HIVE, FL-11], the stop of Kinetic's viewer contract (G47: +/-0.5236 rad) with no manual basis (the manual
+     * real HIVE, FL-11], the stop of Kinetic's viewer contract with no manual basis (the manual
      * gives two stable states and no angle). Only the sim view reads it (SIM-3D-DESIGN 3.3: the view draws a HIVE at
      * the tip state s times this angle). It replaced an interim value derived from the two field.json tag rows, which
      * sit at different radii from the pivot and so are not one rigid point (the rigid tag-row fix, MV-1a part 2, is

@@ -18,7 +18,7 @@ import org.junit.Ignore;
 import org.junit.Test;
 
 /**
- * The lane C acceptance runs (AUTONOMY.md 12.2): the autonomous TeleOp over the full 120 s TeleOp at 20 seeds, alone and
+ * The lane C acceptance runs: the autonomous TeleOp over the full 120 s TeleOp at 20 seeds, alone and
  * with the static-box robots (a parked partner and a patrolling defender, until lane D's agents land), against the
  * {@code Scenarios.teleopAutoScoreSolo} drive team at the same seeds. Contacts by the true HIVE frame and our true
  * footprint ({@link ContactJudge}).

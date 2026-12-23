@@ -17,7 +17,7 @@ import org.firstinspires.ftc.teamcode.sim.SimFiles;
 import org.junit.Test;
 
 /**
- * FL-02's mixes pace their I2C reads exactly as Queen Bee does (M2-PLAN.md 1.1, 3.2; ARCHITECTURE.md 5.5): the
+ * FL-02's mixes pace their I2C reads exactly as Queen Bee does: the
  * {@code TxMix} slots equal {@code QbTuning.Io} (front period, battery period and slot, IMU period and slot), the
  * paced reads of every loop equal {@code I2cSchedule}'s with the front armed (not docking, no burst, no probe), and a
  * paced IMU read is as many transactions as {@code ImuIOHardware} counts. A change on either side fails here, so the
@@ -52,9 +52,9 @@ public class TxMixSyncTest {
     }
 
     /**
-     * M3 G2: the fast heading slot (AUTO and IMU heading mode) adds IMU reads only. The front poll still matches every mix
+     * The fast heading slot (AUTO and IMU heading mode) adds IMU reads only. The front poll still matches every mix
      * loop for loop, the battery is still served once per slot, and no loop holds two paced reads. The FL-02 mixes model
-     * the routine slot; a fast-heading mix is a handoff to the bench owner (docs/m3/handoffs-m3-core.md).
+     * the routine slot; a fast-heading mix is a handoff to the bench owner.
      */
     @Test
     public void fastHeadingOnlyAddsImuReads() {

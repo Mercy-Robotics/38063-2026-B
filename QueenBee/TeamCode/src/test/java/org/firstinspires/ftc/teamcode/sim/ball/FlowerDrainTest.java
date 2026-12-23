@@ -6,7 +6,7 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 /**
- * {@code FlowerDrainTest} (M5-PLAN.md 1.1 SIM; TEST-PLAN.md 6.3 shovel row; SHOVEL-SPEC-v2 16, provisional): a docked
+ * {@code FlowerDrainTest} (SHOVEL-SPEC-v2 16, provisional): a docked
  * bail at INSERT lifts the whole stack (transitive CONTROL counts all of it), and balls leave the bed only while the bail
  * is tilted into the drain band with the intake roller pulling in, one at a time; backing off leaves the stack in its
  * FLOWER. FLOWER only: the shovel never takes a loose ball. Every number [VERIFY SHOVEL-v2] or [est].

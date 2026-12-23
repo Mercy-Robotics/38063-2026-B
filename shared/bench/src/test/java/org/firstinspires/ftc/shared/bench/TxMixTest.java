@@ -8,7 +8,7 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 /**
- * FL-02's mixes (TEST-PLAN.md 8.4, M2-PLAN.md 3.2): the ops per loop, the paced rule of ARCHITECTURE.md 5.5 (no two
+ * FL-02's mixes: the ops per loop, the paced rule of (no two
  * paced reads in one loop; every due battery and IMU read happens within 2 loops), against a stateful reference copy of
  * the schedule, and no allocation. {@code TxMixSyncTest} (QueenBee) checks the slots against {@code QbTuning.Io} and
  * {@code I2cSchedule}.

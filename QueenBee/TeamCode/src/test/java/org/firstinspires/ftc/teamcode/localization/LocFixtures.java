@@ -26,10 +26,10 @@ import java.util.function.Consumer;
 import org.firstinspires.ftc.teamcode.subsystems.WallSensors;
 
 /**
- * Shared fixtures of the FUSION tests (M3-PLAN.md 5): a tuning view with overrides, a loop rig around
+ * Shared fixtures of the FUSION tests: a tuning view with overrides, a loop rig around
  * {@link QbLocalizer} (truth pose in, odometry and the guards' signals out, the way {@code Robot} feeds step 5), a
  * synthetic Limelight that renders tags with its <b>own</b> projector (never {@link TagSolver} or {@link CameraChain}),
- * and the one place any Kinetic estimator setup lives (G23).
+ * and the one place any Kinetic estimator setup lives.
  */
 public final class LocFixtures {
     private LocFixtures() {
@@ -41,7 +41,7 @@ public final class LocFixtures {
     static final double FOCAL_PX = 600.0;
     static final double HALF_FOV_X_RAD = 21.0 * DEG;
     static final double HALF_FOV_Y_RAD = 27.0 * DEG;
-    /** Tag size in the image: about 54 px at 1 m (LOCALIZATION.md 8.2). */
+    /** Tag size in the image: about 54 px at 1 m. */
     static final double PX_AT_1M = 54.0;
 
     // ------------------------------------------------------------------------------------------------ tuning
@@ -103,7 +103,7 @@ public final class LocFixtures {
         }
     }
 
-    // ------------------------------------------------------------------------------------------------ Kinetic (G23)
+    // ------------------------------------------------------------------------------------------------ Kinetic
 
     /** The estimator exactly as {@link QbLocalizer} builds it, with the defaults pushed. */
     static KineticPoseEstimator estimator() {

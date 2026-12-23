@@ -7,12 +7,12 @@ import java.util.regex.Pattern;
 import org.junit.Assert;
 
 /**
- * The switch for the localization sim scenarios (M3-PLAN.md 1.2, G15): {@code LocSimTest}, {@code FusionScenarioTest},
+ * The switch for the localization sim scenarios: {@code LocSimTest}, {@code FusionScenarioTest},
  * {@code FusionTruthScoreTest}, {@code LocFaultMatrixTest}, {@code AutoSpinSimTest}, and {@code ModeCompareTest} call
  * {@code Assume.assumeTrue(LocSimGate.WIRED)}, so they are skipped until {@code Robot} runs the guards and
  * {@code QbLocalizer} (CORE phase B sets {@link #WIRED} to true). The plant tests do not use it.
  * <p>
- * The seed set comes from the {@code qb.simSet} system property ({@code -Pqb.simSet=nightly}; default {@code pr}, G17).
+ * The seed set comes from the {@code qb.simSet} system property ({@code -Pqb.simSet=nightly}).
  */
 public final class LocSimGate {
     private LocSimGate() {
@@ -25,9 +25,9 @@ public final class LocSimGate {
      * False until the sim's noise is calibrated against a still-robot log (TEST-PLAN 6.13, FL-09 and FL-10) and the
      * fusion is tuned against it. Until then the 18.2 accuracy and consistency bands (fresh-fix p95 30 mm, match p95
      * 80 mm, heading p95 1 deg, NEES mean 2 to 4, NIS mean 0.5 to 2 per source, accepted-but-bad tag frames under 1%,
-     * and the HIVE_TIP run's 80 mm) are measured and printed but not asserted. The M3 integration measured tag NIS
+     * and the HIVE_TIP run's 80 mm) are measured and printed but not asserted. The integration measured tag NIS
      * about 0.002, NEES about 1 outside the TIP, and a slow heading drift (1 to 5 deg) that biases XY-mode fixes in 3 of
-     * 6 match seeds (docs/m3/M3-REPORT.md). Asserted always: wired, no turn in place, zero wrong-state tag updates,
+     * 6 match seeds. Asserted always: wired, no turn in place, zero wrong-state tag updates,
      * zero blocked or read-through wall accepts, and every scenario's own reasons and bounds.
      */
     public static final boolean CALIBRATED = false;
@@ -44,8 +44,8 @@ public final class LocSimGate {
     /**
      * False while the LOCALIZATION 12.3 APPLY gate item 1 (SHADOW and APPLY best poses within 1 mm and 0.05 deg every
      * loop) fails in the sim; the robot then stays in SHADOW (EST_MODE, the shipping default, MatchDefaultsTest), and
-     * {@code ModeCompareTest} prints the divergence instead of failing. The M3 integration measured 0.74 m on seed 1
-     * from loop 375 (docs/m3/M3-REPORT.md). Set true once ModeCompare agrees; then the gate is asserted.
+     * {@code ModeCompareTest} prints the divergence instead of failing. The integration measured 0.74 m on seed 1
+     * from loop 375. Set true once ModeCompare agrees; then the gate is asserted.
      */
     public static final boolean APPLY_GATE_PASSES = false;
 
@@ -58,7 +58,7 @@ public final class LocSimGate {
         }
     }
 
-    /** The regression ratchet for the bands above (M3 review): measured values plus a margin, always asserted. */
+    /** The regression ratchet for the bands above: measured values plus a margin, always asserted. */
     public static final String RATCHET_FILE = "sim/loc-sim-ratchet.json";
 
     /**

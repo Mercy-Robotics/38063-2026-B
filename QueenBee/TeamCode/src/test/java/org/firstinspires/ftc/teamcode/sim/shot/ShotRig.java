@@ -10,9 +10,9 @@ import org.firstinspires.ftc.teamcode.io.MatchInputs;
 import org.firstinspires.ftc.teamcode.shot.ShotInputs;
 
 /**
- * The shot rig (M4-PLAN.md 6, G17): scripted robot kinematics, sensor noise, and the truth launch, flight, and contact
+ * The shot rig: scripted robot kinematics, sensor noise, and the truth launch, flight, and contact
  * of {@link TruthLaunch}, {@link TruthFlight}, and {@link CellContact}, around one {@link ShotPolicy}. It runs the shot
- * sim gates of TEST-PLAN.md 6.10 now, before M5's {@code FireMachine} brings shots into the match sim.
+ * sim gates of now, before M5's {@code FireMachine} brings shots into the match sim.
  * <p>
  * One shot ({@link #shoot}): the robot is put at a spot (range and bearing from the aim point, a heading, and for a
  * moving shot a constant field velocity and yaw rate); a new ball is drawn from the world; the wheel starts at its idle
@@ -24,12 +24,12 @@ import org.firstinspires.ftc.teamcode.shot.ShotInputs;
  * <p>
  * Plants [est]: the turret servoes its encoder reading to the command (first order 0.04 s, 300 deg/s) plus the
  * feedforward rate; the hood servoes its feedback (0.05 s, 200 deg/s); the wheel (0.08 s, at most 250 rad/s^2 of
- * spin-up). Sensor noise [est, matching the SHOT-PHYSICS.md 11.2 defaults]: pose 25 mm and heading 0.5 deg per shot
+ * spin-up). Sensor noise [est, matching the defaults]: pose 25 mm and heading 0.5 deg per shot
  * (as if just after a fix), velocity 0.02 m/s + 3%, the wheel observer 0.5% per shot plus 0.3% per loop. The shot's own
  * scatter (exit speed, angle, yaw, spin, release, gate jitter) is the world's ({@link ShotTruthWorld}).
  * <p>
  * The rig is not the field: it places the robot by range and bearing from the CELL and ignores the walls (the grid's
- * 3.5 m spots do not fit in front of a CELL on the real field; docs/m4/handoffs-m4-sim.md).
+ * 3.5 m spots do not fit in front of a CELL on the real field).
  */
 public final class ShotRig {
     private static final ShotParams SHIPPED = new ShotParams();
@@ -46,7 +46,7 @@ public final class ShotRig {
     public static final double WHEEL_TAU_S = 0.08;
     public static final double WHEEL_ACCEL_MAX = 250.0;
     public static final double WHEEL_IDLE_RAD_PER_S = 1500.0 * 2.0 * StrictMath.PI / 60.0;
-    // ---- sensor noise [est, SHOT-PHYSICS.md 11.2]
+    // ---- sensor noise [est]
     public double sigmaPosM = 0.025;
     public double sigmaHeadingRad = StrictMath.toRadians(0.5);
     public double sigmaVelMps = 0.02;
@@ -109,7 +109,7 @@ public final class ShotRig {
     /**
      * The red HIVE's up CELL from {@code FieldConfig} (audience-side CELL up for {@code FIT_AUD_UP}). The opening plane
      * passes through the aim point ({@code hive.aimOut}, {@code hive.aimZ}) with the lip where that plane meets
-     * {@code hive.cellLipZ}, the same anchor as the robot's {@code HiveModel.target} (M4 INTEGRATE: the SIM handoff's
+     * {@code hive.cellLipZ}, the same anchor as the robot's {@code HiveModel.target} (INTEGRATE: the SIM handoff's
      * "the CELL anchor must match", else every grid shot carries a fixed vertical bias of about 90 mm along the normal).
      * Both are [MEASURE] defaults until a real CELL is measured.
      */
@@ -536,7 +536,7 @@ public final class ShotRig {
             return v;
         }
 
-        /** SHOT-PHYSICS.md 6.4, computed here on its own (not through the robot's AirSpec). */
+        /** Computed here on its own (not through the robot's AirSpec). */
         public static double airDensity(double elevationM, double tempC) {
             double p = 101325.0 * StrictMath.pow(1.0 - 2.25577e-5 * elevationM, 5.25588);
             return p / (287.05 * (tempC + 273.15));
@@ -547,7 +547,7 @@ public final class ShotRig {
                     : QbTuning.Shot.CMD_TO_RELEASE_NECTAR_S;
         }
 
-        /** Feed speed by lift state: down below 1 cm, else raised (SHOT-PHYSICS.md 5.1). */
+        /** Feed speed by lift state: down below 1 cm, else raised. */
         public static double feedMps(double liftM) {
             return liftM < 0.01 ? SHIPPED.feedDownMps : SHIPPED.feedRaisedMps;
         }

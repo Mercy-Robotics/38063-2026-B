@@ -4,7 +4,7 @@ import org.firstinspires.ftc.teamcode.core.TxCounter;
 import org.firstinspires.ftc.teamcode.core.TxKind;
 
 /**
- * The write rules shared by the hardware and sim IOs (ARCHITECTURE.md 5.6; G3), so the sim counts writes exactly as the
+ * The write rules shared by the hardware and sim IOs, so the sim counts writes exactly as the
  * robot sends them. One cache per world holds every output channel (motor, servo, CR servo, LED):
  * <ul>
  *   <li>skip a value within the channel's threshold of the last sent value (motor 0.005, servo 0.001 [est]);</li>
@@ -103,7 +103,7 @@ public final class OutputCache {
         dirty[ch] = true;
     }
 
-    /** Every channel of a hub is dirty (after an EH recovery or a CH reset, ARCHITECTURE.md 7.2). */
+    /** Every channel of a hub is dirty. */
     public void markHubDirty(int hubId) {
         for (int i = 0; i < size; i++) {
             if (hub[i] == hubId) {

@@ -3,7 +3,7 @@ package org.firstinspires.ftc.teamcode.sim;
 import java.util.function.Function;
 
 /**
- * SHADOW against APPLY, side by side, loop by loop (LOCALIZATION.md 12.2 and 12.3 item 1; M3-PLAN.md 6, G19): two
+ * SHADOW against APPLY, side by side, loop by loop: two
  * runs built from the same scenario and seed, one with {@code QbTuning.Loc.EST_MODE} = SHADOW and one with APPLY
  * ({@link SimWorld.Options#estMode}; {@link MatchRunner} sets the tunable before each runner's loop, so they
  * interleave). The best pose is the same in both modes by design, so after every loop the two fused poses must agree

@@ -12,7 +12,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Adds the viewer-contract entries ({@link AScopeContract}, Kinetic G47) to a WPILOG that has only Kinetic's
+ * Adds the viewer-contract entries to a WPILOG that has only Kinetic's
  * {@code double[3]} poses: a robot's input log, a replay's output, or an older sim log (SIM-3D-DESIGN 3.4, 7 "fallback
  * replay"). Every entry and record is copied as is; then each {@code /Field/Robot} record (x, y m, heading rad, frame P)
  * gets an {@code AScope/Field/Robot} {@code struct:Pose2d} record at the same time, and each {@code /Field/Truth} record

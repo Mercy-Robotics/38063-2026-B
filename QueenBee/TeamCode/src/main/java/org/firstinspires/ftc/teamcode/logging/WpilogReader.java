@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.TreeMap;
 
 /**
- * Pure WPILOG 1.0 reader (KINETIC-PLAN.md 22, G5), the inverse of {@link WpilogWriter}: reads a whole file into entries
+ * Pure WPILOG 1.0 reader, the inverse of {@link WpilogWriter}: reads a whole file into entries
  * and records, in file order. A file cut off inside a record (a power loss) is read up to the last whole record and marked
  * {@link Log#truncated}; a record that does not fit its entry is counted in {@link Log#badRecords}, never thrown.
  * <p>

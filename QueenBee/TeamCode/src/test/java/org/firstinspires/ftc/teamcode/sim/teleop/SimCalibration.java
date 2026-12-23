@@ -9,13 +9,13 @@ import org.firstinspires.ftc.teamcode.sim.SimTiming;
 import org.firstinspires.ftc.teamcode.subsystems.Indexer;
 
 /**
- * The bench calibration the robot gets before its first match, set for the sim plants (the gated M5 match tests): the
+ * The bench calibration the robot gets before its first match, set for the sim plants (the gated  match tests): the
  * robot's defaults leave these [MEASURE] or untuned on purpose, so an uncalibrated robot refuses AUTO_SCORE
  * ({@code UNCALIBRATED}), has no hood feedback ({@code HOOD_OFF_TARGET}), and holds the flywheel a few percent under its
  * band ({@code WHEEL_NOT_AT_SPEED}, no kP or kS). {@link #apply} sets the sim's values and {@link #restore} puts the
  * defaults back (the tunables are statics shared by every test in the JVM).
  * <ul>
- *   <li>Calibration stage C2: AUTO_SCORE may fire (SHOT-PHYSICS.md 17.1).</li>
+ *   <li>Calibration stage C2: AUTO_SCORE may fire.</li>
  *   <li>Hood: the sim's {@code ServoPlant} maps servo 0 to 1 onto the two stops and reads 0 to 3.3 V across them; the
  *       feedback map needs both volts positive, so the low point is a microvolt.</li>
  *   <li>Flywheel: kS covers the sim plant's friction (about 0.17 V), kP a firm hold.</li>

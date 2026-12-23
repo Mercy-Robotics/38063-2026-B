@@ -12,10 +12,10 @@ import java.io.File;
 import java.util.Map;
 
 /**
- * Truth scoring (LOCALIZATION.md 18.2 item 5; TEST-PLAN.md 4.7 and 6.13): ATE, NEES, and the per-reason confusion
+ * Truth scoring: ATE, NEES, and the per-reason confusion
  * matrix over three 60 s stretches of the match, written to {@code build/reports/loc-truth.md}. The matrix is what
  * decides {@code TAG_D2_GATE_ENABLED} (8.6 [C]). The scorer's own arithmetic is checked first on known answers (always
- * runs); the robot part is gated until CORE phase B ({@code LocSimGate.WIRED}, G15).
+ * runs); the robot part is gated until CORE phase B.
  */
 public class FusionTruthScoreTest {
     @Test

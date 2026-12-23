@@ -38,18 +38,18 @@ import org.firstinspires.ftc.teamcode.sim.SquareRoute;
 import org.junit.Test;
 
 /**
- * TEST-PLAN.md 3.6 {@code ZeroAllocTest} in match mode (M1-PLAN.md 1 and 6.2): the loop allocates nothing on the OpMode
+ * {@code ZeroAllocTest} in match mode: the loop allocates nothing on the OpMode
  * thread, measured the template's way (ThreadMXBean by reflection, {@link AllocMeter}): 2,000 warm-up loops, then
  * 10,000-loop windows, the first window that allocates nothing counts (the desktop JIT can allocate while it compiles
- * during the first windows; LOG-G6).
+ * during the first windows).
  * <ul>
  *   <li><b>Queen Bee code: 0 bytes.</b> The {@code idle} scenario in match mode: competition mode on (the
- *       {@code MATCH_LOCK} semantics of README A13), the input log recording every loop into its ring with its viewer
+ *       {@code MATCH_LOCK} semantics of ), the input log recording every loop into its ring with its viewer
  *       entries (pose, predicted arc, phase, Driver Station booleans; the writer pumped on the same thread, sink
  *       discarding), the publisher, sticks drive, and the whole 17-step loop on the sim's
  *       parts.</li>
- *   <li><b>Pedro: its allowance.</b> Pedro 3.0.1 allocates on every {@code update(dt)} and every path start
- *       (docs/m1/PEDRO-SPIKE.md), so the {@code drive-square} scenario (laps of the square, the M1 form of
+ *   <li><b>Pedro: its allowance.</b> Pedro 3.0.1 allocates on every {@code update(dt)} and every path start,
+ * so the {@code drive-square} scenario (laps of the square, the form of
  *       {@code auto-path-follow}) is held to {@code budget/pedro-alloc.json}: bytes per driving loop and bytes per path
  *       start. The file is a ratchet: a run above it fails; a run well below it prints the lower numbers to write in.
  *       The Queen Bee lines inside the drive step ({@code PedroBridge}, {@code LegEnd}, the shims) sit inside this
@@ -132,7 +132,7 @@ public class ZeroAllocTest {
     }
 
     /**
-     * M4: the shot step solving and gating every loop (the {@code shotStill} spot, our HIVE's state known, so the target
+     * The shot step solving and gating every loop (the {@code shotStill} spot, our HIVE's state known, so the target
      * is armed) allocates nothing either, with the committed surfaces and the solution and gate records logged.
      */
     @Test
@@ -209,7 +209,7 @@ public class ZeroAllocTest {
         k.competitionMode(true);
         try {
             Inputs in = new Inputs();
-            // step 15's estimator publish too (M3 review m5): in competition mode the live port sends nothing (R704)
+            // step 15's estimator publish too: in competition mode the live port sends nothing (R704)
             KineticPoseEstimator est = new QbLocalizer(new TuningShadow()).estimator();
             Runnable calls = () -> {
                 for (int i = 0; i < WINDOW; i++) {

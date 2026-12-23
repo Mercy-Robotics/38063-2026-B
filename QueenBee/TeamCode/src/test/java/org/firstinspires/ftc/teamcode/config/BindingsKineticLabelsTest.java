@@ -14,7 +14,7 @@ import java.util.Set;
 import java.util.TreeSet;
 
 /**
- * The {@code Kinetic.controls} labels equal the table (PORT-MAP.md 6.8, ported {@code ControlLabelsTest}): one label per
+ * The {@code Kinetic.controls} labels equal the table: one label per
  * gamepad of every row in the OpMode, phase, and mode; Kinetic control ids as {@code KineticControls.normalize} keeps
  * them; at most 64 per map; no control labeled twice on one gamepad in one phase.
  */

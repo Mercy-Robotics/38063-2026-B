@@ -1,15 +1,15 @@
 package org.firstinspires.ftc.teamcode.superstructure;
 
 /**
- * The one interlock table (ARCHITECTURE.md 10.4 plus the shovel v2 rows of M5-PLAN.md 5.3): every check returns the
+ * The one interlock table (plus the shovel v2 rows): every check returns the
  * {@link Refusal} that names it, or {@link Refusal#NONE}. The superstructure records the newest refusal per goal in
  * {@code SuperState.refusal} and raises the refusal rumble once per episode ({@link #episode}). Pure, allocation-free:
  * every method is a short boolean chain over the loop's facts in {@link Facts}.
  * <p>
  * Shovel rows [VERIFY SHOVEL-v2]: the deploy standoff, docked moves only DRAIN to INSERT, GATE never docked, the dock
- * gate (lateral and yaw), both corner pockets known empty for SEAT and DRAIN (G18), COLLECT needs STOW, DRAIN needs the
+ * gate (lateral and yaw), both corner pockets known empty for SEAT and DRAIN, COLLECT needs STOW, DRAIN needs the
  * roller on first, the lift down whenever the shovel is out (CI-1), the lift moves only at STOW or GATE, the re-home
- * waits for STOW or GATE (G20), no feed with the shovel out (G21), the lob docks at STOW only, the pit switch.
+ * waits for STOW or GATE, no feed with the shovel out, the lob docks at STOW only, the pit switch.
  */
 public final class Interlocks {
     /** The loop's facts the table reads (preallocated; {@link Superstructure} fills it). */
@@ -22,7 +22,7 @@ public final class Interlocks {
         public boolean docked;
         /** The FLOWER is at least the deploy standoff plus the sensor tolerance farther out than docked. */
         public boolean deployStandoff;
-        /** The LT hold (TeleOp) or the webcam detector (AUTO) clears the sweep (G17). */
+        /** The LT hold (TeleOp) or the webcam detector (AUTO) clears the sweep. */
         public boolean sweepClear;
         /** Lateral offset and yaw inside the dock gate (F8). */
         public boolean dockAligned;
@@ -107,7 +107,7 @@ public final class Interlocks {
         return Refusal.NONE;
     }
 
-    /** The turret re-home may start (G20). */
+    /** The turret re-home may start. */
     public Refusal rehome(Facts f) {
         if (f.disableTurret) {
             return Refusal.PIT_DISABLED;
@@ -152,7 +152,7 @@ public final class Interlocks {
         return Refusal.NONE;
     }
 
-    /** SEAT: aligned, both pockets known empty (G18). */
+    /** SEAT: aligned, both pockets known empty. */
     public Refusal seat(Facts f) {
         if (!f.dockAligned) {
             return Refusal.SHOVEL_DOCK_GATE;

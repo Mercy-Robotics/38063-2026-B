@@ -7,7 +7,7 @@ import org.firstinspires.ftc.teamcode.sim.world.SimAgent;
 import org.firstinspires.ftc.teamcode.sim.world.SimArena;
 
 /**
- * The autonomy sims' contact judge (AUTONOMY.md 12.2): per loop, our true footprint (a square of half side
+ * The autonomy sims' contact judge: per loop, our true footprint (a square of half side
  * {@code IntakeCapture.HALF_LENGTH_M}, turned with the heading) against
  * <ul>
  *   <li>the four legs of the one HIVE frame (49.46 x 38.95 in, centered, manual 9.6; 2 in legs): <b>G417</b> episodes on

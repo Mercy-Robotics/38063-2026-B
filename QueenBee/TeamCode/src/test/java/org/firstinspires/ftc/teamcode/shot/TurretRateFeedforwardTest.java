@@ -7,7 +7,7 @@ import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.junit.Test;
 
 /**
- * The turret feedforward (SHOT-PHYSICS.md 9.3 step 5, S7; M4-PLAN.md 1.1): the commanded turret rate is the turret
+ * The turret feedforward: the commanded turret rate is the turret
  * point's line-of-sight rate to the aim minus the chassis yaw rate, within 1% of a numeric derivative of the turret
  * point's bearing at release.
  */

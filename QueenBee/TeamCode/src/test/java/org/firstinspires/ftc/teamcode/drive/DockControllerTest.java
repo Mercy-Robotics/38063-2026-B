@@ -16,7 +16,7 @@ import org.firstinspires.ftc.teamcode.teleop.TestView;
 import org.junit.Test;
 
 /**
- * M5-PLAN.md G16 and PORT-MAP.md 8.2: the FLOWER dock on the test plant. 100 seeded docks from random line-up errors
+ * and: the FLOWER dock on the test plant. 100 seeded docks from random line-up errors
  * all end on contact inside the spec's lateral and yaw gates; a measured offset ends at its depth; an off-center contact
  * backs off and lines up once, then refuses; the shovel's back-off asks clear the FLOWER by the standoff.
  */

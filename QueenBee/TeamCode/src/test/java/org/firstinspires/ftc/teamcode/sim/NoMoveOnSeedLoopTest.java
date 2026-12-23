@@ -10,7 +10,7 @@ import org.firstinspires.ftc.teamcode.io.OdometryInputs;
 import org.junit.Test;
 
 /**
- * The AUTO-SPIN start rule in the full loop (AUTO-SPIN.md 6.1 and 8, M1-PLAN.md 5.2): with a path requested from the
+ * The AUTO-SPIN start rule in the full loop: with a path requested from the
  * very first loop, {@code PedroBridge} starts nothing while the Pinpoint is CALIBRATING after power-up (0.25 s), nothing
  * on the loop the start pose is seeded into the {@code OdometryOnlyPose} offset, and starts on the next loop; the robot
  * does not move before that. A recalibration mid-run (status not READY) holds the next start the same way. The

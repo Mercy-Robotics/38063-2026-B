@@ -5,7 +5,7 @@ import org.firstinspires.ftc.teamcode.io.DriveOutputs;
 import org.firstinspires.ftc.teamcode.io.ImuInputs;
 
 /**
- * The spin watchdog (LOCALIZATION.md 6.6.6; AUTO-SPIN.md 6.1): it catches a frozen or wrong heading that the fault rules
+ * The spin watchdog: it catches a frozen or wrong heading that the fault rules
  * miss, and only in AUTO (a TeleOp spin is the driver's). Two trip rules:
  * <ol>
  *   <li><b>No progress</b>: the drive asks for nearly full turn ({@code |turn| > Loc.SPIN_TURN_CMD} of the heading

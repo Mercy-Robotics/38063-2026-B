@@ -9,7 +9,7 @@ import org.firstinspires.ftc.teamcode.sim.shot.CellContact;
 import org.firstinspires.ftc.teamcode.sim.shot.ShotRig;
 
 /**
- * What the sim driver wants, loop by loop (M5-PLAN.md 8 SIM; TEST-PLAN.md 6.6): a policy looks at the field through
+ * What the sim driver wants, loop by loop: a policy looks at the field through
  * {@link TeleOpRun} (the truth a driver sees) and asks {@link SimDriver} for presses and stick pushes. It never writes
  * robot state. The four named policies of the plan:
  * <ul>
@@ -65,7 +65,7 @@ public interface DriverPolicy {
 
     /**
      * From {@code leftS} seconds left the driver keeps pushing the sticks hard (and holds COLLECT), whatever the robot
-     * does: the forced park must ignore it (TEST-PLAN.md 4.15).
+     * does: the forced park must ignore it.
      */
     static DriverPolicy keepPushing(DriverPolicy base, double leftS) {
         return new KeepPushing(base, leftS, null);
@@ -92,7 +92,7 @@ public interface DriverPolicy {
     // ---------------------------------------------------------------- INIT
 
     /**
-     * The INIT routine (PORT-MAP.md 6.3), by time since INIT began: 0.2 s alliance RED; 0.6 s the mode hold (not for
+     * The INIT routine, by time since INIT began: 0.2 s alliance RED; 0.6 s the mode hold (not for
      * AUTO_SCORE, the default); 2.0 s the ball count, one press per ball (0.3 s apart; for 0 balls up then down, so the
      * count is entered, not UNKNOWN); 4.0 s the INIT confirm held 1 s, hands off, the turret on its ZERO stop.
      */
@@ -258,7 +258,7 @@ public interface DriverPolicy {
         void score(TeleOpRun run) {
             SimDriver d = run.driver;
             if (!atScoreSpot) {
-                // a driver first goes where the turret camera sees our HIVE's tags (decision 13: no fix, no shot); with
+                // a driver first goes where the turret camera sees our HIVE's tags; with
                 // the tag faces' planning default (straight down, [MEASURE FL-LOC-5]) the camera cannot see them from
                 // close under the HIVE
                 double[] spot = ManualPresets.presetSpot(run);

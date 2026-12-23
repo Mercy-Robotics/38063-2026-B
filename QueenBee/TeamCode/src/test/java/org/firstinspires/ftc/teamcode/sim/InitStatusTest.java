@@ -8,7 +8,7 @@ import org.firstinspires.ftc.teamcode.localization.RejectReason;
 import org.junit.Test;
 
 /**
- * M3 G12 and the AUTO-SPIN lessons: {@code Robot.initLines} shows the gyro status (waiting, zeroing, OK), the Pinpoint
+ * G12 and the AUTO-SPIN lessons: {@code Robot.initLines} shows the gyro status (waiting, zeroing, OK), the Pinpoint
  * firmware and CRC, the IMU, the tilt, and the start-assert state, and a hold names its reason.
  */
 public class InitStatusTest {
@@ -41,7 +41,7 @@ public class InitStatusTest {
         String run = lines(r);
         assertTrue("a START hold names its reason:\n" + run,
                 !r.robot.state().loc.driveHold || run.contains("HOLD " + r.robot.state().loc.holdReason.name()));
-        // the START wait is named as such, never as an odometry gate fail (M3 review finding 11)
+        // the START wait is named as such, never as an odometry gate fail
         if (run.contains("Start: WAITING") && r.robot.state().loc.driveHold) {
             assertTrue(run, run.contains("HOLD START_WAITING") || run.contains("HOLD GATE_"));
         }

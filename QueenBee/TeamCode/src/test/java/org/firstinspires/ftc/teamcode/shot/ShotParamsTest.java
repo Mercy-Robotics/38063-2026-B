@@ -15,7 +15,7 @@ import org.firstinspires.ftc.teamcode.config.TuningView;
 import org.junit.Test;
 
 /**
- * M4-PLAN.md 3.1 (G14): {@link ShotParams} reads every {@code QbTuning.Shot} tunable, each into the field named after it
+ * {@link ShotParams} reads every {@code QbTuning.Shot} tunable, each into the field named after it
  * ({@code CD_POLLEN} to {@code cdPollen}; a {@code _DEG} tunable to a {@code ...Rad} field in radians,
  * {@code _DEG_PER_S} to {@code ...RadPerS}), from tuning-view slots, so loop code never reads a tunable.
  */

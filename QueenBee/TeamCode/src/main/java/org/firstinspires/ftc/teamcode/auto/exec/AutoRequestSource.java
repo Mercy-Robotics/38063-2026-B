@@ -31,7 +31,7 @@ import org.firstinspires.ftc.teamcode.world.WorldStep;
 import java.util.List;
 
 /**
- * The AUTO request source (step 7; AUTONOMY.md 3, 6.5): every loop it snapshots the world (RED frame), lets the
+ * The AUTO request source (step 7): every loop it snapshots the world (RED frame), lets the
  * {@link AutoDirector} pick the task (Mode 1 planner or a Mode 2 {@link TaskScript}), ticks the {@link TaskExecutor}
  * (which writes the {@link Requests} and the shared {@link DriveGoal}), and fills the shovel's dock facts for the
  * superstructure (Robot fills them only in TeleOp). INIT: gamepad 1 D-pad up and down pick Mode 1 or one of the Mode 2

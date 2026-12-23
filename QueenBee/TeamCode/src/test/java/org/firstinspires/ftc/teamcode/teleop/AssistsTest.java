@@ -19,10 +19,11 @@ import org.firstinspires.ftc.teamcode.superstructure.SuperState;
 import org.junit.Test;
 
 /**
- * TEST-PLAN.md 4.15 {@code AssistsTest} (PORT-MAP.md 6.2, 8.2, 8.3; M5-PLAN.md G14, G15, G24): the RT score spot, the
+ * {@code AssistsTest}: the RT score spot, the
  * LT FLOWER pull, the D-pad park, and the AUTO-SPIN refusals (zero assist power, the sticks still drive).
  */
 public class AssistsTest {
+    /** A spot range that fits the field. */
     private static TestView view() {
         return new TestView();
     }

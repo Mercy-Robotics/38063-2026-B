@@ -13,7 +13,7 @@ import org.firstinspires.ftc.teamcode.subsystems.Shovel;
 import org.firstinspires.ftc.teamcode.subsystems.Turret;
 
 /**
- * The mechanism controllers and step 11 (KINETIC-PLAN.md 11.1; M5-PLAN.md 4.1): each controller comes from
+ * The mechanism controllers and step 11: each controller comes from
  * {@link KineticPort#mechanismControl} (the live port registers it with Kinetic so the app's mechanism and tuning
  * pages find it; tests and the sim get a plain controller), and {@link #run} calls each one's
  * {@code update(pos, vel, batteryV, dt)} with the loop's <b>measured, uncapped</b> {@code dt} ({@link LoopContext#dtS}),

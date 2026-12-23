@@ -10,7 +10,7 @@ import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.junit.Test;
 
 /**
- * TEST-PLAN.md 4.18 {@code LogMetadataTest}: the header holds build hash, Kinetic pin, config hash, surface hashes, route
+ * {@code LogMetadataTest}: the header holds build hash, Kinetic pin, config hash, surface hashes, route
  * hashes, alliance, mode, and seed (plus world, OpMode kind, timing mode, and the format version), and reads back
  * unchanged.
  */

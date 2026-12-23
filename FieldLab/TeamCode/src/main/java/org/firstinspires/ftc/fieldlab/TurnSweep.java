@@ -6,8 +6,7 @@ import java.util.Locale;
  * FL-09 part d's turn (pure logic, so its failure handling is tested): a heading-rate loop on the hub IMU that sweeps
  * back and forth {@link #SWEEP_DEG} each side of the start heading at a nominal rate.
  * <ul>
- *   <li>The sweep stays inside the Limelight's view: the design's camera model is about 54.5 deg wide (TEST-PLAN.md,
- *       the Limelight row of the sim table), about 27 deg each side, and the tags spread along the CELL, so the sweep
+ *   <li>The sweep stays inside the Limelight's view: the design's camera model is about 54.5 deg wide (*       the Limelight row of the sim table), about 27 deg each side, and the tags spread along the CELL, so the sweep
  *       is 15 deg each side and a frame counts toward the detection rate only within {@link #IN_VIEW_DEG} (the
  *       overshoot at a reversal) [est].</li>
  *   <li>A non-finite IMU offset or rate, or a non-finite power, gives {@link Double#NaN}: the card halts (zero power)

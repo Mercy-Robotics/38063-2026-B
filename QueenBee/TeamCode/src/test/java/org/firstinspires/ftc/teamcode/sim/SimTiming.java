@@ -5,7 +5,7 @@ import org.firstinspires.ftc.teamcode.core.TxKind;
 import java.util.SplittableRandom;
 
 /**
- * The robot loop's time in the sim (ARCHITECTURE.md 19.1, TEST-PLAN.md 6.2; G16: IDEAL and CHARGED in M1, TRACE and
+ * The robot loop's time in the sim (IDEAL and CHARGED in , TRACE and
  * STRESS later).
  *
  * <p>Lockstep by program order: the sim IOs call {@link #charge} for each transaction as the real code makes it. The
@@ -18,8 +18,8 @@ import java.util.SplittableRandom;
  * <li>{@link Mode#IDEAL}: every call is free and the period is a fixed 20 ms (logic tests that must not depend on
  * timing).</li>
  * <li>{@link Mode#CHARGED}: the {@link IoCostTable} cost of each call, compute with +/-20% uniform jitter, a spike
- * process (garbage collection, system pauses), and the SDK's loop floor T. A kind with no FieldLab cost (M2: every
- * kind while {@code data/fieldlab.json} is empty) costs its ARCHITECTURE.md 5.7 middle-case median with log-normal
+ * process (garbage collection, system pauses), and the SDK's loop floor T. A kind with no FieldLab cost (every
+ * kind while {@code data/fieldlab.json} is empty) costs its middle-case median with log-normal
  * jitter (sigma 0.2), drawn with exactly M1's random-number use, so the estimate path repeats M1 bit for bit. A kind
  * with FieldLab costs (FL-01) picks one of its fine kinds by the {@link IoCostTable} mixture and draws that fine kind's
  * cost from its measured {@code Distribution}. The spike process and T are FL-02's when measured, else a 10 to 30 ms
@@ -28,7 +28,7 @@ import java.util.SplittableRandom;
  * Both are seeded or fixed, so a seed repeats bit for bit ({@code TimingModesTest}).
  */
 public final class SimTiming {
-    /** Timing modes built in M1. */
+    /** Timing modes built in. */
     public enum Mode { IDEAL, CHARGED }
 
     /** IDEAL period, ns. */
@@ -78,7 +78,7 @@ public final class SimTiming {
     /**
      * Adds a fixed per-loop overhead, ms, to every loop's end (no random draw, so a run without it repeats bit for
      * bit). {@code LoopPeriodSampler} charges FL-02's own loop body this way: the hub's QUIET periods hold it on top of
-     * the mix's ops, so it is additive, not a floor (M2 review M1). Call before the first loop.
+     * the mix's ops, so it is additive, not a floor. Call before the first loop.
      */
     public SimTiming overheadMs(double ms) {
         overheadNs = (long) (ms * 1e6);
@@ -183,7 +183,7 @@ public final class SimTiming {
         return mode == Mode.IDEAL ? "ideal (no costs)" : costs.source;
     }
 
-    /** One transaction's cost, ns. An unmeasured kind takes M1's single log-normal draw (G12: same random use). */
+    /** One transaction's cost, ns. An unmeasured kind takes M1's single log-normal draw. */
     private long costNs(TxKind kind) {
         if (!costs.kindMeasured(kind)) {
             return jittered(costs.costMs(kind));

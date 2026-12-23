@@ -4,13 +4,13 @@ import org.firstinspires.ftc.teamcode.io.GamepadInputs;
 import org.firstinspires.ftc.teamcode.io.OdometryInputs;
 
 /**
- * Thin device adapters (M1-PLAN.md section 4): package-private interfaces around the SDK devices, so the hardware IOs are
+ * Thin device adapters: package-private interfaces around the SDK devices, so the hardware IOs are
  * tested with plain fakes and no mocking library. The live versions are in {@link SdkDev}; each adapter method is one SDK
  * call (one transaction where the SDK makes one), so a test that counts adapter calls counts transactions. Every method
- * may throw whatever the SDK throws; the IOs catch it (ARCHITECTURE.md 6.1).
+ * may throw whatever the SDK throws; the IOs catch it.
  * <p>
  * Units are what the SDK gives (counts, volts, mm, rad); the IOs pass them through as raw readings and the subsystems
- * convert (ARCHITECTURE.md 6.1).
+ * convert.
  */
 final class Dev {
     private Dev() {
@@ -30,7 +30,7 @@ final class Dev {
         /** The over-current bit of a motor port from the last bulk read [VERIFY FL-01 that it is in the bulk data]. */
         boolean overCurrent(int motorPort);
 
-        /** {@code getInputVoltage(VOLTS)}: its own transaction (paced, ARCHITECTURE.md 5.5). */
+        /** {@code getInputVoltage(VOLTS)}: its own transaction. */
         double inputVolts();
 
         /** {@code isNotResponding()} (a flag the SDK keeps; no transaction). */
@@ -53,7 +53,7 @@ final class Dev {
         /** The hub port of the motor (for the over-current bit of the bulk data). */
         int port();
 
-        // Slow writes (SlowWriteQueue only, ARCHITECTURE.md 5.6).
+        // Slow writes.
         void setReversed(boolean reverse);
 
         void setBrake(boolean brake);
@@ -140,10 +140,10 @@ final class Dev {
         /** {@code getYOffset(MM)}: one register read. */
         double readYOffsetMm();
 
-        /** The one position write (LOCALIZATION.md 6.1): it also zeroes the gyro. Only as a request handler. */
+        /** The one position write: it also zeroes the gyro. Only as a request handler. */
         void resetPosAndImu();
 
-        /** Gyro-only zero (LOCALIZATION.md 6.6.1). Only as a request handler. */
+        /** Gyro-only zero. Only as a request handler. */
         void recalibrateImu();
     }
 
@@ -205,7 +205,7 @@ final class Dev {
         boolean pipelineSwitch(int index);
     }
 
-    /** REV 2m distance sensor (VL53L0X), register level, so no call blocks (ARCHITECTURE.md 5.5). */
+    /** REV 2m distance sensor (VL53L0X), register level, so no call blocks. */
     interface Range {
         /** {@code RESULT_INTERRUPT_STATUS & 0x07}: non-zero when a new measurement is ready. One I2C read. */
         int interruptStatus();

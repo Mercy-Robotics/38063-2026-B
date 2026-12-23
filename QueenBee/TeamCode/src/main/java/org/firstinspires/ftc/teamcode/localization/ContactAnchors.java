@@ -2,12 +2,11 @@ package org.firstinspires.ftc.teamcode.localization;
 
 import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
-import org.firstinspires.ftc.teamcode.core.PortedFrom;
 import org.firstinspires.ftc.teamcode.game.Alliance;
 import org.firstinspires.ftc.teamcode.math.Angles;
 
 /**
- * Contact anchors (LOCALIZATION.md 10; decision 15; the skeleton class adapted in place, SI): a flat face stalled
+ * Contact anchors (the skeleton class adapted in place, SI): a flat face stalled
  * against a wall at a known station fixes the axes the contact sets, through {@link RangeLayer}.
  * <ul>
  *   <li><b>START</b>: one face on the start wall. A seed, not an update: {@link #startSigmas} gives the 7.6 covariance in
@@ -17,7 +16,7 @@ import org.firstinspires.ftc.teamcode.math.Angles;
  *       {@link Params#headingFixMaxRad} and the turn rate stayed under {@link Params#stillTurnRadPerS} for the whole
  *       stall.</li>
  *   <li><b>LOADING_ZONE</b>: front on the alliance wall inside the zone. Fixes the wall normal only, never heading.</li>
- *   <li><b>FLOWER_DOCK</b>: refused as {@code ANCHORS_DISABLED} while {@code FLOWER_DOCK_ENABLED} is false (M3-PLAN G8:
+ *   <li><b>FLOWER_DOCK</b>: refused as {@code ANCHORS_DISABLED} while {@code FLOWER_DOCK_ENABLED} is false (-PLAN :
  *       SHOVEL-SPEC-v2 is provisional and the dock stop has no manual value). No shovel or FLOWER contact number is used
  *       here.</li>
  * </ul>
@@ -27,7 +26,6 @@ import org.firstinspires.ftc.teamcode.math.Angles;
  * stall speed, the drive command pushing into every contact face, the pose within the window on each fixed axis and the
  * heading within the heading window. One anchor per contact; it re-arms when the robot leaves. No allocation. Pure Java.
  */
-@PortedFrom("skeleton:logic/field/ContactAnchors.java")
 public final class ContactAnchors {
     /** The contact stations (10.1). */
     public enum Station { START, GARDEN_CORNER, LOADING_ZONE, FLOWER_DOCK }
@@ -136,7 +134,7 @@ public final class ContactAnchors {
      * @param speedMps         chassis speed (field, from the odometry)
      * @param fwdCmd           last loop's robot-frame forward command (power, from {@code DriveOutputs})
      * @param leftCmd          last loop's robot-frame left command (power)
-     * @param flowerDockWanted the drive is docking at a FLOWER (ShovelMachine DOCK; false until M5 wires it)
+     * @param flowerDockWanted the drive is docking at a FLOWER (ShovelMachine DOCK)
      * @return true when an anchor update was applied
      */
     public boolean process(long nowNs, Alliance alliance, double speedMps, double omegaRadPerS, double fwdCmd,
@@ -162,7 +160,7 @@ public final class ContactAnchors {
             if (!params.flowerDockEnabled || !params.enabled) {
                 return refuse(RejectReason.ANCHORS_DISABLED, Station.FLOWER_DOCK, rec);
             }
-            // a FLOWER dock anchor needs the dock stop of SHOVEL-SPEC-v2 [VERIFY SHOVEL-v2]: not built in M3
+            // a FLOWER dock anchor needs the dock stop of SHOVEL-SPEC-v2 [VERIFY SHOVEL-v2]: not built in
             return refuse(RejectReason.ANCHORS_DISABLED, Station.FLOWER_DOCK, rec);
         }
         double contactX = inset + FRONT_M;

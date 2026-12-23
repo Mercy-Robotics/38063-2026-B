@@ -6,7 +6,7 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
-/** LOCALIZATION.md 8.3 and 16: the 128-slot odometry ring (interpolation, heading wrap, overwrite, window maxima). */
+/** The 128-slot odometry ring (interpolation, heading wrap, overwrite, window maxima). */
 public class OdomHistoryTest {
     private static final long MS = 1_000_000L;
 

@@ -18,29 +18,29 @@ import org.firstinspires.ftc.teamcode.localization.PoseState;
 import org.firstinspires.ftc.teamcode.localization.TiltState;
 
 /**
- * Step 8 of the loop (ARCHITECTURE.md 5.1; SHOT-PHYSICS.md 9 to 13; M4-PLAN.md 7 step 1): the shot solve and the fire
- * gate, <b>compute-only</b> in M4 (G4): nothing here writes a gate command; {@code FireMachine} (M5) turns a permit into
+ * Step 8 of the loop: the shot solve and the fire
+ * gate, <b>compute-only</b> in: nothing here writes a gate command; {@code FireMachine} turns a permit into
  * one gate turn.
  * <p>
  * Each loop ({@link #update}):
  * <ol>
- *   <li>{@link ShotParams} from the step-3 tuning view (G14: the solver, check, gate, and aperture read only it);</li>
+ *   <li>{@link ShotParams} from the step-3 tuning view (the solver, check, gate, and aperture read only it);</li>
  *   <li>the surface rebuild rule ({@link ShotSurfaceRebuild}): the logged swap applied at this loop boundary, then the
  *       live trigger values compared, and a practice rebuild posted, resumed, or cancelled; a swapped surface goes to
  *       the solver here, on the loop thread;</li>
  *   <li>{@link ShotInputs} built once from the logged inputs and the localization output, then
  *       {@link ShotInputs#validate validated} (no NaN reaches the solver). An untrusted pose (heading SUSPECT, the
  *       HEADING_DISAGREE hold, Pinpoint lost, or a trust state paths may not run on) is passed as untrusted, so the gate
- *       allows only camera-relative aim (G23). The M5 sources (ball staged and typed, gate crank, lift state, turret and
+ *       allows only camera-relative aim. The sources (ball staged and typed, gate crank, lift state, turret and
  *       lift zeros, the hood map, hold fire, the fire mode, and last loop's fire events) come from {@link MechSources},
  *       which {@code Robot} fills from the superstructure; with none wired they stay unknown and fail closed;</li>
  *   <li>{@link WheelSpeedObserver} on the flywheel encoder (the wheel gates read it, never the setpoint);</li>
  *   <li>the target ({@code HiveModel.target}: our up CELL, with this loop's {@link ShotParams} bound to the HIVE model
- *       so its aim bias and arc limits follow the tuning view, G14), and the goal cell {@code Robot} hands the localizer
- *       every loop (G22);</li>
+ *       so its aim bias and arc limits follow the tuning view), and the goal cell {@code Robot} hands the localizer
+ *       every loop;</li>
  *   <li>{@link #solveAndGate}: the solver and its check, the rule locks, and the gate in the mode the OpMode kind gives
  *       (AUTO in AUTO, AUTO_SCORE otherwise, the user's preferred TeleOp mode);</li>
- *   <li>the shot alerts of SHOT-PHYSICS.md 9.6, 11.3, and 15: the nudge at its clamp ("Rebuild the shot surface"), the
+ *   <li>the shot alerts: the nudge at its clamp ("Rebuild the shot surface"), the
  *       live aim cross-check disagreeing, and a trim past half its bound ("Refit the shot model").</li>
  * </ol>
  * {@code Robot} keeps one; the shot sim's {@code SolverPolicy} drives {@link #solveAndGate} directly on its own inputs.
@@ -48,9 +48,8 @@ import org.firstinspires.ftc.teamcode.localization.TiltState;
  */
 public final class ShotStep {
     /**
-     * The practice rebuild's RK4 step (s). SHOT-PHYSICS.md 8.2 allows 4 ms on the hub, but only 2 ms surfaces have passed
-     * {@code ShotSurfaceAccuracyTest}, so the hub rebuilds at 2 ms too (about 9 s for all three surfaces at F = 8 [est];
-     * docs/m4/handoffs-m4-surface.md) [MEASURE FieldLab].
+     * The practice rebuild's RK4 step (s). allows 4 ms on the hub, but only 2 ms surfaces have passed
+     * {@code ShotSurfaceAccuracyTest}, so the hub rebuilds at 2 ms too (about 9 s for all three surfaces at F = 8 [est]) [MEASURE FieldLab].
      */
     public static final double PRACTICE_STEP_S = 0.002;
 
@@ -77,7 +76,7 @@ public final class ShotStep {
     private final int crossCheckAlert;
     private final int refitAlert;
 
-    /** The shot alerts (SHOT-PHYSICS.md 9.6, 11.3, 15) and their texts. */
+    /** The shot alerts and their texts. */
     public static final String NUDGE_AT_CLAMP = "SHOT_NUDGE_AT_CLAMP";
     public static final String NUDGE_AT_CLAMP_TEXT = "Rebuild the shot surface";
     public static final String CROSS_CHECK = "SHOT_AIM_CROSS_CHECK";
@@ -94,7 +93,7 @@ public final class ShotStep {
     private int goalCell = -1;
     private boolean goalChanged;
     private FireMode mode = FireMode.AUTO_SCORE;
-    /** The superstructure's sources (M5; unknown until {@code Robot} wires them). */
+    /** The superstructure's sources (unknown until {@code Robot} wires them). */
     private final MechSources src = new MechSources();
     private long lastImuSampleNs;
     private double imuPeriodS;
@@ -186,7 +185,7 @@ public final class ShotStep {
 
     /**
      * Replay (the worker never runs): a logged swap is matched by rebuilding the surface here from the logged tuning, at
-     * the loop of the swap (SHOT-PHYSICS.md 13). The job was built from the same values (a job whose target moved is
+     * the loop of the swap. The job was built from the same values (a job whose target moved is
      * dropped before it can swap), so the rebuilt surface has the logged hash and CRC; when it does not,
      * {@code rebuild().swapMisses()} counts it ("surface not bit-identical").
      */
@@ -200,7 +199,7 @@ public final class ShotStep {
     }
 
     /** The mode the gate was asked in this loop. */
-    /** The superstructure's sources: {@code Robot} fills them before each step 8 once a superstructure runs (M5). */
+    /** The superstructure's sources: {@code Robot} fills them before each step 8 once a superstructure runs. */
     public MechSources sources() {
         return src;
     }
@@ -239,7 +238,7 @@ public final class ShotStep {
         return rebuild.notApplied() ? SurfaceState.STALE : SurfaceState.OK;
     }
 
-    /** The INIT screen's shot line (M4-PLAN.md 7 step 1). Allocation: only what {@code sb} grows by. */
+    /** The INIT screen's shot line. Allocation: only what {@code sb} grows by. */
     public void initLine(StringBuilder sb) {
         sb.append("Shot surface: ");
         switch (surfaceState()) {
@@ -307,7 +306,7 @@ public final class ShotStep {
 
         fillInputs(io, pose, poseValid, poseTrusted, pinpointLost, hives, ctx, lastLoopOverrun, wheelVolts);
 
-        // the target and the localizer's goal cell (G22); the HIVE model reads this loop's parameters (G14)
+        // the target and the localizer's goal cell; the HIVE model reads this loop's parameters
         Alliance alliance = m.alliance;
         hives.setShotParams(params);
         hives.target(alliance, ctx.nowNs, in.target);
@@ -324,7 +323,7 @@ public final class ShotStep {
         mode = m.opModeKind == MatchInputs.Kind.AUTO ? FireMode.AUTO
                 : src.wired ? src.fireMode : FireMode.AUTO_SCORE;
         if (src.wired) {
-            // G8: last loop's FireMachine events, one loop later (step 8 runs before step 9)
+            // Last loop's FireMachine events, one loop later (step 8 runs before step 9)
             solver.setFeedWindow(src.feedWindowOpen);
             if (src.ballFired) {
                 gate.noteFired(src.firedTimeS, in.target, src.firedPiece);
@@ -410,7 +409,7 @@ public final class ShotStep {
         double t = ctx.tS;
         in.tNowS = t;
 
-        // pose and motion (LOCALIZATION.md 11.1): the best pose, unslewed
+        // pose and motion: the best pose, unslewed
         in.poseValid = poseValid;
         in.xM = pose.xM;
         in.yM = pose.yM;
@@ -433,7 +432,7 @@ public final class ShotStep {
         in.poseTrusted = poseValid && poseTrusted && pose.trust.pathsAllowed() && !in.headingSuspect && !pinpointLost;
         in.fixAgeS = pose.fixAgeS;
 
-        // turret: the Through Bore counts; the zero is TurretZero's (M5), so the angle is not trusted yet
+        // turret: the Through Bore counts; the zero is TurretZero's, so the angle is not trusted yet
         in.turretValid = io.turret.connected;
         in.turretRad = io.turret.rawCounts / QbConfig.Turret.COUNTS_PER_RAD + (src.wired ? src.turretZeroRad : 0.0);
         in.turretRateRadPerS = io.turret.rawCountsPerS / QbConfig.Turret.COUNTS_PER_RAD;
@@ -441,7 +440,7 @@ public final class ShotStep {
         in.turretLimitRoomRad = QbConfig.Turret.SOFT_LIMIT_RAD - Math.abs(in.turretRad);
         in.turretAgeS = ageS(ctx.nowNs, io.turret.sampleNs, io.turret.connected);
 
-        // hood: the Axon volts need the HOOD_MAP stamp group (no field yet; M5): feedback not valid
+        // hood: the Axon volts need the HOOD_MAP stamp group (no field yet): feedback not valid
         in.hoodFeedbackValid = src.wired && src.hoodFeedbackValid;
         if (in.hoodFeedbackValid) {
             // last loop's mapped reading (step 9 maps the volts): one loop older than this loop's bulk stamp
@@ -466,14 +465,14 @@ public final class ShotStep {
         // clamped at 0 like every other input age (ageS): a bulk read stamped after the loop start is fresh, not invalid
         in.wheelAgeS = Math.max(0.0, observer.inputAgeS(t));
 
-        // lift: LiftMachine (M5) owns the zero and the state: unknown refuses (G4)
+        // lift: LiftMachine owns the zero and the state: unknown refuses
         in.liftKnown = src.wired && src.liftKnown;
         if (in.liftKnown) {
             in.liftM = src.liftM;
             in.liftSpeedMps = src.liftSpeedMps;
             in.liftMoving = src.liftMoving;
         }
-        // the ball and the gate crank (IndexMachine, GateCrank; M5)
+        // the ball and the gate crank (IndexMachine, GateCrank)
         if (src.wired) {
             in.ballStaged = src.ballStaged;
             in.piece = src.piece != null ? src.piece : BallType.UNKNOWN;
@@ -483,14 +482,14 @@ public final class ShotStep {
             in.gateFault = src.gateFault;
         }
 
-        // HIVE (HiveModel, M3)
+        // HIVE
         int hive = io.match.alliance == Alliance.BLUE ? TagMap.HIVE_BLUE : TagMap.HIVE_RED;
         // logged whenever the target can be armed (ASSUMED or CONFIRMED), as HiveModel.target arms it
         in.hiveTiltCode = hives.confidence(hive) > HiveModel.UNKNOWN
                 ? (hives.audUp(hive) ? HiveModel.FIT_AUD_UP : HiveModel.FIT_REAR_UP) : -1;
         in.hiveMidTip = hives.midTip(hive, ctx.nowNs);
 
-        // IMU tilt (TiltWatch, LOCALIZATION.md 6.5); the tilt magnitude stands for both pitch and roll checks
+        // IMU tilt; the tilt magnitude stands for both pitch and roll checks
         boolean imuSeen = io.imu.connected && io.imu.sampleNs != 0L;
         if (io.imu.fresh && io.imu.sampleNs != 0L) {
             if (lastImuSampleNs != 0L && io.imu.sampleNs > lastImuSampleNs) {
@@ -525,7 +524,7 @@ public final class ShotStep {
         in.wheelAtReleaseRadPerS = in.wheelValid ? observer.predictAtRelease(wheelVolts, tauS + age) : 0.0;
 
         // driver and match
-        in.holdFire = src.wired && src.holdFire; // the D-pad-left hold (Requests, M5)
+        in.holdFire = src.wired && src.holdFire; // the D-pad-left hold
         MatchInputs m = io.match;
         in.matchPhaseCode = m.phase.ordinal();
         in.opModeKindCode = m.opModeKind.ordinal();

@@ -4,7 +4,7 @@ import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.firstinspires.ftc.teamcode.io.LimelightInputs;
 
 /**
- * The Limelight 3A as a camera (LOCALIZATION.md 18.2 item 2; TEST-PLAN.md 6.3 Limelight row; M3-PLAN.md 6): it outputs
+ * The Limelight 3A as a camera: it outputs
  * what a 3A outputs (per-tag corners, tx, ty, the no-crosshair angles, area, the capture and targeting latencies, the
  * hub stamp, and the frame key) and never solves a pose: the sim never calls {@code TagSolver} or {@code CameraChain},
  * so the solver is tested, not copied ({@code TagCameraTest} scans for it).
@@ -17,7 +17,7 @@ import org.firstinspires.ftc.teamcode.io.LimelightInputs;
  * <p><b>Projection.</b> The camera pose at {@code t_k} comes from the world's own truth history (chassis pose, turret
  * angle, lift height), never from the robot: lens in the robot frame {@code a + Rz(psi) l0 + (0, 0, z0 + h)} with the
  * turret axis {@code a} ({@code QbConfig.Turret}), the lens offset {@code l0} (default the CAD's
- * {@code QbConfig.Limelight.LENS_CAD_*}, the robot as built, TEST-PLAN.md 6.3; the code's fixed 100 mm is decision 8b),
+ * {@code QbConfig.Limelight.LENS_CAD_*}, the robot as built; the code's fixed 100 mm is decision 8b),
  * and camera axes {@code Rz(theta + yaw0 + psi) Ry(-pitch) Rx(roll)} ({@code QbConfig.Limelight}). A point's camera
  * coordinates {@code v} give the pinhole angles {@code tx = atan(-v_y / v_x)} (right positive) and
  * {@code ty = atan(v_z / v_x)} (up positive) and pixels {@code px = W/2 + f tan(tx)}, {@code py = H/2 - f tan(ty)} on a
@@ -68,7 +68,7 @@ final class TagCamera {
     double mountPitchRad;
     final double f = (W / 2.0) / StrictMath.tan(StrictMath.toRadians(54.5) / 2.0);
     /**
-     * The Limelight UI turns the portrait image upright (LOCALIZATION.md 8.4: rho = 0, as {@code CameraChain.fromConfig}
+     * The Limelight UI turns the portrait image upright (rho = 0, as {@code CameraChain.fromConfig}
      * assumes) [VERIFY in the Limelight UI]: the reported angles are those of a camera with no roll, and the image is
      * portrait ({@link #H} wide, {@link #W} tall) when the mount roll is +/-90 deg. False: the raw rolled image.
      */

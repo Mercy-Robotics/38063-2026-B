@@ -9,7 +9,7 @@ import org.firstinspires.ftc.teamcode.io.GamepadInputs;
 import org.junit.Test;
 
 /**
- * TEST-PLAN.md 4.15 {@code ModePickerTest} (from {@code ModeSelectorTest}; PORT-MAP.md 6.3, decisions A3, P2, P3): a 1 s
+ * {@code ModePickerTest} (from {@code ModeSelectorTest}): a 1 s
  * hold in INIT picks the mode (default AUTO_SCORE), the rumble names it, and after PLAY the RS 1 s hold goes to MANUAL
  * and back to the INIT mode.
  */

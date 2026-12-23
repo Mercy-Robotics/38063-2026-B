@@ -4,7 +4,7 @@ import static org.junit.Assert.assertEquals;
 
 import org.junit.Test;
 
-/** TEST-PLAN.md 4.3: exact counts by kind, reset per loop, the ordered list, and the cumulative totals. */
+/** Exact counts by kind, reset per loop, the ordered list, and the cumulative totals. */
 public class TxCounterTest {
     @Test
     public void countsByKindAndResetsEachLoop() {

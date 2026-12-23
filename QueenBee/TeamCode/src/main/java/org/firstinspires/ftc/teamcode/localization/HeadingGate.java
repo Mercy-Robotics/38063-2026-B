@@ -4,7 +4,7 @@ import org.firstinspires.ftc.teamcode.core.LoopContext;
 import org.firstinspires.ftc.teamcode.math.Angles;
 
 /**
- * The heading sanity check before the first path: refuse to spin (LOCALIZATION.md 6.6.5; README A9 and R-SPIN-1). It runs
+ * The heading sanity check before the first path: refuse to spin (and R-SPIN-1). It runs
  * on every AUTO loop from START until the first path starts, and again before every path that starts within the first 3 s
  * of AUTO. All six must hold; the first that fails is the reason:
  * <ol>
@@ -111,8 +111,8 @@ public final class HeadingGate {
 
     /**
      * True when the gate must pass before a path starts: before the first path, and before every path that starts within
-     * {@code GATE_EARLY_S} (3 s) of AUTO (6.6.5), and always once the hold latched. Not called yet: M3 deviation 1
-     * runs the gate only before the first path, pending the user's decision (docs/m3/M3-REPORT.md, review finding 17).
+     * {@code Loc.GATE_EARLY_S} (3 s) of AUTO (6.6.5), and always once the hold latched. Not called yet: M3 deviation 1
+     * runs the gate only before the first path, pending the user's decision.
      *
      * @param autoElapsedS     seconds since START
      * @param firstPathStarted a path already started this AUTO

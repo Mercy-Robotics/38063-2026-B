@@ -6,7 +6,7 @@ import com.kinetic.KineticRoles;
 import org.firstinspires.ftc.teamcode.logging.LogRecord;
 
 /**
- * Lift encoder and over-current bit (EH bulk read) (ARCHITECTURE.md 6.2). Raw counts; the zero is {@code LiftMachine}'s.
+ * Lift encoder and over-current bit (EH bulk read). Raw counts; the zero is {@code LiftMachine}'s.
  */
 public final class LiftInputs {
     /** Raw encoder counts. */

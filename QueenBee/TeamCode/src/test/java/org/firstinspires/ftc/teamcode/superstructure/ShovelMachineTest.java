@@ -12,7 +12,7 @@ import org.junit.Before;
 import org.junit.Test;
 
 /**
- * ShovelMachine v2 (M5-PLAN.md 1.1 and 5.1 SUPER rows; SHOVEL-SPEC-v2, PROVISIONAL [VERIFY SHOVEL-v2]): STOW seats then
+ * ShovelMachine v2 (SHOVEL-SPEC-v2, PROVISIONAL [VERIFY SHOVEL-v2]): STOW seats then
  * goes limp, GATE holds alpha 29 and is never docked; the FLOWER pull runs SWEEP_OUT, DOCK, SEAT (the INSERT
  * reference), the staged DRAIN, HOLD, BACK_OFF, SWEEP_IN; the pocket interlock (a); every wait timed out; FLOWER only.
  * Runs on a small servo model with an analog feedback.

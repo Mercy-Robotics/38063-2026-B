@@ -7,7 +7,7 @@ import static org.junit.Assert.assertTrue;
 import org.firstinspires.ftc.teamcode.io.WallSensorInputs;
 import org.junit.Test;
 
-/** LOCALIZATION.md 9.2 and 9.5: conversion, stamps (latency removed), rings, the band, the median, the stuck clock. */
+/** Conversion, stamps (latency removed), rings, the band, the median, the stuck clock. */
 public class WallSensorsTest {
     private static final long MS = 1_000_000L;
 

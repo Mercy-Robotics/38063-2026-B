@@ -3,7 +3,7 @@ package org.firstinspires.ftc.teamcode.io;
 import org.firstinspires.ftc.teamcode.logging.LogRecord;
 
 /**
- * Every output of one loop (ARCHITECTURE.md 6.1): what the logic asked for. Reset to safe defaults at step 9, set by
+ * Every output of one loop: what the logic asked for. Reset to safe defaults at step 9, set by
  * the logic in steps 9 to 11, sent at step 13 (each IO's cache decides what goes out), logged whole at step 14.
  */
 public final class Outputs {

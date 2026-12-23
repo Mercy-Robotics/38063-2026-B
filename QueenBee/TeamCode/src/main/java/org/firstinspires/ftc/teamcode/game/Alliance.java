@@ -1,6 +1,5 @@
 package org.firstinspires.ftc.teamcode.game;
 
-import org.firstinspires.ftc.teamcode.core.PortedFrom;
 import org.firstinspires.ftc.teamcode.math.Angles;
 import org.firstinspires.ftc.teamcode.math.Pose2;
 
@@ -8,7 +7,6 @@ import org.firstinspires.ftc.teamcode.math.Pose2;
  * The two alliances. The field is rotated half a turn (not mirrored): data is written for RED, and {@link #fromRed} converts it for BLUE
  * as {@code (size - x, size - y, heading + 180 deg)}. Route poses are written for RED and go through it for BLUE.
  */
-@PortedFrom("skeleton:logic/field/Alliance.java")
 public enum Alliance {
     RED,
     BLUE;

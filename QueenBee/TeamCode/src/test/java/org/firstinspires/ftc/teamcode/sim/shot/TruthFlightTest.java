@@ -13,11 +13,11 @@ import org.junit.Test;
 /**
  * The truth flight is its own integrator (it carries the spin as state and keeps flying through contacts), so it is
  * pinned to the robot's {@link FlightModel}: with the same coefficients and the same 0.5 ms step, the two agree within
- * 0.1 mm along a whole flight and at the plane crossing (M4-PLAN.md 6). Never the robot's fitted values in the sim: the
+ * 0.1 mm along a whole flight and at the plane crossing. Never the robot's fitted values in the sim: the
  * comparison is the only place the two share a ball.
  */
 public class TruthFlightTest {
-    /** Sea-level air at 20 C (SHOT-PHYSICS.md 6.4), from the robot's own formula. */
+    /** Sea-level air at 20 C, from the robot's own formula. */
     private static final double RHO = org.firstinspires.ftc.teamcode.shot.AirSpec.seaLevel().rhoKgM3;
 
     private static final double TOL_M = 1.0e-4;
@@ -93,7 +93,7 @@ public class TruthFlightTest {
         }
     }
 
-    /** The lift curve is SHOT-PHYSICS.md 4.4's (the same as {@code BallSpec.clCurve}). */
+    /** The lift curve is 's (the same as {@code BallSpec.clCurve}). */
     @Test
     public void liftCurveMatches() {
         for (double s = 0.0; s < 0.5; s += 0.013) {

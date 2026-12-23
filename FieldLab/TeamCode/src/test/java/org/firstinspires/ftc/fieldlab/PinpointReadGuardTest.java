@@ -6,7 +6,7 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
-/** NaN, infinite, and exactly (0, 0, 0) Pinpoint reads are rejected and counted (AUTO-SPIN lesson; M2-PLAN.md G18). */
+/** NaN, infinite, and exactly (0, 0, 0) Pinpoint reads are rejected and counted (AUTO-SPIN lesson). */
 public class PinpointReadGuardTest {
     @Test
     public void goodReadsPass() {

@@ -24,7 +24,7 @@ import java.util.List;
 import java.util.Random;
 
 /**
- * The task-level AUTO sim (AUTONOMY.md 11 and 12.1; lane A): the robot's own {@link AutoDirector} (Mode 1 with the
+ * The task-level AUTO sim (lane A): the robot's own {@link AutoDirector} (Mode 1 with the
  * planner on an inline {@link ComputeWorker}, or a Mode 2 {@link TaskScript}) decides; this class plays the truth.
  * <ul>
  *   <li>Drive legs take the planner's {@link DetourLegTimes} time times {@link Options#legScale} times a seeded factor
@@ -45,7 +45,7 @@ import java.util.Random;
  *   <li>Model mismatch: by default the truth is the planner's own model (hit rate, pull time, leg times, tip window);
  *   {@link Options#truthHit}, {@link Options#truthPullS}, {@link Options#legScale}, and {@link Options#truthTipWindowS}
  *   make the truth differ from what the planner believes.</li>
- *   <li>The G409 spill fall keep-out ({@link SpillFallZone}, AUTO-ROUTES.md 3): each TIP opens a fall window at the
+ *   <li>The G409 spill fall keep-out: each TIP opens a fall window at the
  *   tipping ball's landing. With {@link Options#spillKeepOut} on, a move (leg, sweep, pull, lane) that would put the
  *   footprint inside the tipping CELL's keep-out during the window waits where the robot stands until the window ends
  *   (the sim knows the window from the tipping ball's release, as a planned TIP). Off, the robot drives through, as

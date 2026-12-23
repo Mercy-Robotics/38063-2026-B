@@ -10,7 +10,7 @@ import org.firstinspires.ftc.teamcode.world.WorldView;
 import org.junit.Test;
 
 /**
- * The same snapshot gives the same plan (AUTO-PLANNER.md 15): three runs on fresh planners, chunked and straight, per
+ * The same snapshot gives the same plan: three runs on fresh planners, chunked and straight, per
  * state. Plus the director's rule fallback: with a planner that never answers, the director holds and then starts a
  * fallback task once {@code planTimeoutMs} of match time has passed.
  */

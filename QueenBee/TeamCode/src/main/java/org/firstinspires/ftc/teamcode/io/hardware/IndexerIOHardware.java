@@ -8,8 +8,8 @@ import org.firstinspires.ftc.teamcode.io.IndexerInputs;
 import org.firstinspires.ftc.teamcode.io.IndexerOutputs;
 
 /**
- * The indexer (ARCHITECTURE.md 6.2, 10.3): the roller 5203 (EH motor 3; counts, velocity, over-current bit from the EH
- * bulk data), the gate crank (CH servo 3, a CR power, no phase sensor: decision A6 default), the escapement Axon (CH
+ * The indexer: the roller 5203 (EH motor 3; counts, velocity, over-current bit from the EH
+ * bulk data), the gate crank (CH servo 3, a CR power, no phase sensor:  default), the escapement Axon (CH
  * servo 4 through SPM 4, sent only while {@code escapementCommanded}), the S1 Color V3 (CH I2C 1,
  * read every loop only while {@code s1Enabled} was last sent true, one I2C read each, timed into {@code s1ReadNs}), and
  * the S2 break-beam (CH digital 3, bulk data; blocked = the receiver pulled low [VERIFY the receiver's polarity]).

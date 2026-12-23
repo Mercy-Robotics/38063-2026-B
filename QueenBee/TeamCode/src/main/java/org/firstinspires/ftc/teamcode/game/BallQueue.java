@@ -3,7 +3,7 @@ package org.firstinspires.ftc.teamcode.game;
 import org.firstinspires.ftc.teamcode.logging.LogRecord;
 
 /**
- * The balls in the robot in physical order (ARCHITECTURE.md 10.2; the queue part of the skeleton {@code BallCounter}):
+ * The balls in the robot in physical order (the queue part of the skeleton {@code BallCounter}):
  * index 0 is the head (at the gate, fired next), the last index is nearest the mouth. Up to {@link #CAPACITY} typed balls
  * (G407), each with its type, entry time, and source; UNKNOWN is kept as a ball (it counts and fires on both piece
  * checks). Preallocated, no allocation per loop; {@link #write} and {@link #read} give a fixed-size log record.
@@ -174,7 +174,7 @@ public final class BallQueue {
     }
 
     /**
-     * The Driver Station line 2 letters in physical order, head first, one per slot (PORT-MAP.md 6.7: {@code P N ? .}):
+     * The Driver Station line 2 letters in physical order, head first, one per slot:
      * the type's letter for a ball, {@code '.'} for an empty slot. No allocation.
      */
     public void appendLetters(StringBuilder sb) {

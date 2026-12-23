@@ -6,7 +6,7 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 /**
- * Moving-camera geometry (M3-PLAN.md 1.1): turret -190 to +190 deg in 10 deg steps and lift 0, 75, and 150 mm; with
+ * Moving-camera geometry: turret -190 to +190 deg in 10 deg steps and lift 0, 75, and 150 mm; with
  * exact inputs the solve recovers a known pose within 1 mm and 0.05 deg. The robot turns against the turret so the
  * camera keeps the HIVEs in view; the frames come from the test-only projector (the lens 100 mm off the turret axis,
  * decision 8b).

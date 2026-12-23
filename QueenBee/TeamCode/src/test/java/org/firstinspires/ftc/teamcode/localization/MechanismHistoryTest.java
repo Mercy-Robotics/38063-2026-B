@@ -6,7 +6,7 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
-/** LOCALIZATION.md 8.3: the turret and lift ring (interpolation, validity, the reversal stamp, window maxima). */
+/** The turret and lift ring (interpolation, validity, the reversal stamp, window maxima). */
 public class MechanismHistoryTest {
     private static final long MS = 1_000_000L;
 

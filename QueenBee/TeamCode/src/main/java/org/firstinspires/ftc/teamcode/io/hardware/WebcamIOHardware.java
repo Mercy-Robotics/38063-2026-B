@@ -17,14 +17,14 @@ import org.firstinspires.ftc.teamcode.perception.PixelRules;
 import org.firstinspires.ftc.vision.VisionPortal;
 
 /**
- * The front webcam (CH USB; ARCHITECTURE.md 6.2, AUTONOMY.md 5.3; lane B). With a {@link WebcamName} it builds one
+ * The front webcam (CH USB; lane B). With a {@link WebcamName} it builds one
  * VisionPortal at 320 x 240 MJPEG with live view off (R704: no stream in competition) and the {@link BallColorProcessor};
  * step 3 copies the newest published frame (detections, signs, free-space scan, FLOWER counts, {@code captureNs},
  * {@code frameKey}, {@code procNs}) from the processor's {@link Mailbox} into {@link WebcamInputs}, and leaves the last
  * frame in place when none is new (the world sees a new frame by its key). {@link #applyOutputs} sets the processor's
  * mode, frame-rate cap, and FLOWER box, switches the processor on and off with {@code setProcessorEnabled} (streaming is
  * never stopped mid-match: about 1 s to resume), and locks exposure, gain, and white balance once the camera streams
- * [VERIFY each C270 control, FL-VIS-3]. Without a camera it reports connected-only (the M1 form). Never throws.
+ * [VERIFY each C270 control, FL-VIS-3]. Without a camera it reports connected-only. Never throws.
  */
 public final class WebcamIOHardware implements WebcamIO {
     private final boolean present;
@@ -37,7 +37,7 @@ public final class WebcamIOHardware implements WebcamIO {
     private boolean controlsLocked;
     private int lockTries;
 
-    /** Connected-only (no pipeline): the M1 form, and the fallback when the portal cannot be built. */
+    /** Connected-only (no pipeline): the form, and the fallback when the portal cannot be built. */
     WebcamIOHardware(boolean present) {
         this.present = present;
         this.processor = null;

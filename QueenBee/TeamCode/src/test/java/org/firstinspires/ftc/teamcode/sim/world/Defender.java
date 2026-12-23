@@ -5,7 +5,7 @@ import org.firstinspires.ftc.teamcode.sim.SimChassis;
 import org.firstinspires.ftc.teamcode.sim.SimWorld;
 
 /**
- * DEFENDER (AUTONOMY.md 11.1 and 12.2): from {@link #shadowFromS} (TELEOP's start by default) it shadows our robot,
+ * DEFENDER: from {@link #shadowFromS} (TELEOP's start by default) it shadows our robot,
  * staying between us and the field center (where our shots go) a hand's width off our side; from {@link #laneFromS} it
  * drives to a lane spot (a face of our HIVE) and sits there. It keeps the PIN rule (G421): when its PIN clock on us
  * reaches {@link #backOffAtPinS} it backs off 1 m for {@link #backOffS}. Holds still before {@link #shadowFromS} (AUTO,
@@ -33,7 +33,7 @@ public final class Defender implements AgentPolicy {
 
     /**
      * A defender that parks from {@code fromS} at the audience face of the HIVE on {@code ourRed}'s half (the 1:20
-     * benchmark of AUTONOMY.md 12.2: from match time 38 + 40 = 78 s) [est spot].
+     * benchmark of : from match time 38 + 40 = 78 s) [est spot].
      */
     public static Defender audienceFace(boolean ourRed, double fromS) {
         Defender d = new Defender();

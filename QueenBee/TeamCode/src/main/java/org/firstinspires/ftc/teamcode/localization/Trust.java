@@ -1,7 +1,7 @@
 package org.firstinspires.ftc.teamcode.localization;
 
 /**
- * How far the best pose can be trusted (LOCALIZATION.md 7.5), from the covariance at the robot's current position, the
+ * How far the best pose can be trusted, from the covariance at the robot's current position, the
  * age of the last tag or anchor fix, and the Pinpoint state. The thresholds are {@code QbTuning.Loc.TRUST_*} [est, TUNE];
  * {@link #classify} is the one rule, so every reader agrees.
  */
@@ -15,13 +15,13 @@ public enum Trust {
     /** Position sigma over the LOST limit, the Pinpoint lost, or no seed. */
     LOST;
 
-    /** True for LOCKED and COASTING: paths may run (LOCALIZATION.md 6.2 "paths resume only at LOCKED or COASTING"). */
+    /** True for LOCKED and COASTING: paths may run ("paths resume only at LOCKED or COASTING"). */
     public boolean pathsAllowed() {
         return this == LOCKED || this == COASTING;
     }
 
     /**
-     * The LOCALIZATION.md 7.5 rule.
+     * The rule.
      *
      * @param posSigmaM     position sigma along the worst axis (m), from the 2 x 2 position covariance
      * @param headSigmaRad  heading sigma (rad)

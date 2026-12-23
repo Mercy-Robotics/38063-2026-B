@@ -32,7 +32,7 @@ import org.firstinspires.ftc.teamcode.logging.LogRecord;
 import org.firstinspires.ftc.teamcode.logging.LogSchema;
 
 /**
- * The replay world (ARCHITECTURE.md 6.3 and 15, M1-PLAN.md 6.1): one log-backed IO per interface, each named for its IO
+ * The replay world: one log-backed IO per interface, each named for its IO
  * ({@code TurretIOReplay} for {@code TurretIO}), all reading the current loop of one {@link ReplayLog}; outputs are
  * recorded, never sent; the replay {@link #clock()} returns the logged clock reading of the current loop, so
  * {@code DtGuard} rebuilds the same {@code LoopContext}.
@@ -304,7 +304,7 @@ public final class ReplayParts implements Parts {
         return match;
     }
 
-    /** Replay takes timing, tuning, and worker inputs from the log (ARCHITECTURE.md 15): {@code Robot} reads them here. */
+    /** Replay takes timing, tuning, and worker inputs from the log: {@code Robot} reads them here. */
     @Override
     public boolean replaysExtras() {
         return true;

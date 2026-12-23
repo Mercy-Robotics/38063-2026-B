@@ -25,7 +25,7 @@ import org.firstinspires.ftc.teamcode.superstructure.Requests;
 import org.junit.Test;
 
 /**
- * TEST-PLAN.md 4.1 (G13): every recorded call of one loop happens in its ARCHITECTURE.md 5.1 step and in step order;
+ * Every recorded call of one loop happens in its step and in step order;
  * the reads and the writes keep their fixed order; the clock is read once; {@code Kinetic.loop()} is called once, last
  * but the timer; a section supplier tags each call.
  */
@@ -124,8 +124,8 @@ public class UpdateOrderTest {
         expected.add("RECORD_OUTPUTS recordOutputs");
         expected.add("PUBLISH kinetic:inputs");
         expected.add("PUBLISH kinetic:inputs");
-        expected.add("PUBLISH kinetic:inputs"); // M4: Shot/Solution
-        expected.add("PUBLISH kinetic:inputs"); // M4: Shot/Fire
+        expected.add("PUBLISH kinetic:inputs"); // Shot/Solution
+        expected.add("PUBLISH kinetic:inputs"); // Shot/Fire
         expected.add("KINETIC_LOOP kinetic:loop");
         assertEquals(expected, e);
 

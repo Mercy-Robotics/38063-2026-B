@@ -8,7 +8,7 @@ import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 import org.junit.Test;
 
 /**
- * The HIVE plant (M3-PLAN.md 1.2 "Plants"; LOCALIZATION.md 8.1 and 18.2 item 3): the 16 tags sit where the
+ * The HIVE plant: the 16 tags sit where the
  * {@code FieldConfig} rows put them for each tilt state, the blue HIVE is the half-turn image of the red one, and a
  * TIP moves the tags smoothly through its swing and settle window, after which they sit in the other state.
  */
@@ -25,7 +25,7 @@ public class HivePlantTest {
                 : slot == 2 ? FieldConfig.TAG_OFFSET_ALONG_INNER_M : FieldConfig.TAG_OFFSET_ALONG_OUTER_M;
     }
 
-    /** The red HIVE by the LOCALIZATION.md 8.1 table, written out here on its own. */
+    /** The red HIVE by the table, written out here on its own. */
     private static double[] redExpected(int id, boolean audUp) {
         boolean aud = id >= FieldConfig.TAG_ID_FIRST_RED_AUDIENCE;
         int slot = aud ? id - FieldConfig.TAG_ID_FIRST_RED_AUDIENCE : id - FieldConfig.TAG_ID_FIRST_RED_REAR;

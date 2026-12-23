@@ -1,7 +1,7 @@
 package org.firstinspires.ftc.teamcode.shot;
 
 /**
- * Where a flight crosses a target plane (SHOT-PHYSICS.md 6.2): time, point, and velocity there, from the cubic Hermite
+ * Where a flight crosses a target plane: time, point, and velocity there, from the cubic Hermite
  * curve between the two RK4 states that bracket the crossing. Preallocated; {@link FlightModel#runToPlane} fills it.
  */
 public final class Crossing {

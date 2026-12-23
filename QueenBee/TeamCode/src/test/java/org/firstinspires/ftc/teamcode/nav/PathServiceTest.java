@@ -15,7 +15,7 @@ import org.firstinspires.ftc.teamcode.nav.avoid.StaticKeepOuts;
 import org.junit.Test;
 
 /**
- * The live path service (AUTONOMY.md 7): around the HIVE, around a robot circle, the deadline then the cached leg (and
+ * The live path service: around the HIVE, around a robot circle, the deadline then the cached leg (and
  * the late live answer after it), the cached leg at once with no worker, a superseded request ignored, the cached leg
  * refused when every route crosses a circle, and the loop-thread calls allocation-free.
  */

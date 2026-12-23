@@ -6,7 +6,7 @@ import com.kinetic.KineticRoles;
 import org.firstinspires.ftc.teamcode.logging.LogRecord;
 
 /**
- * Intake roller (EH bulk read) and the S3 laser (CH analog 0) (ARCHITECTURE.md 6.2).
+ * Intake roller (EH bulk read) and the S3 laser (CH analog 0).
  */
 public final class IntakeInputs {
     /** Roller encoder counts. */

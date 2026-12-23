@@ -10,7 +10,7 @@ import org.firstinspires.ftc.teamcode.io.MatchInputs;
 import org.firstinspires.ftc.teamcode.shot.ShotSurfaceSource;
 
 /**
- * One sim run (TEST-PLAN.md 6.2): a {@link SimWorld}, a {@link SimTiming} plan, {@link SimParts}, and the real
+ * One sim run: a {@link SimWorld}, a {@link SimTiming} plan, {@link SimParts}, and the real
  * {@link Robot}. Each {@link #loop}:
  * <ol>
  * <li>the timing plan starts the loop at the robot clock's reading; the physics advances to it;</li>
@@ -22,11 +22,11 @@ import org.firstinspires.ftc.teamcode.shot.ShotSurfaceSource;
  * </ol>
  * No wall clock anywhere: a seed and a timing mode repeat bit for bit. The cost table is
  * {@link SimWorld.Options#costTable} ({@link IoCostTable#load()} by default); when FieldLab measured the EH timeout
- * (FL-01), the {@link HubLinkPlant} uses it (M2-PLAN.md G23). The {@code LoopTimer} reads the transaction cursor
+ * (FL-01), the {@link HubLinkPlant} uses it. The {@code LoopTimer} reads the transaction cursor
  * unless the options name another source ({@code BudgetHarness}: the real clock, diagnostics only).
  */
 public final class MatchRunner {
-    /** The truth topic (ARCHITECTURE.md 19). */
+    /** The truth topic. */
     public static final String TRUTH_TOPIC = Topics.FIELD_TRUTH;
     /** Pedro's frame name in Kinetic. */
     public static final String TRUTH_FRAME = Topics.FRAME_PEDRO;
@@ -57,7 +57,7 @@ public final class MatchRunner {
         NanoSource loopTimerNanos = options.loopTimerNanos != null ? options.loopTimerNanos : timing::cursorNs;
         RobotHooks h = hooks != null ? hooks : new RobotHooks();
         if (h.shotSurfaces == ShotSurfaceSource.NONE) {
-            h = h.withShotSurfaces(SimShotSurfaces.COMMITTED); // the sim flies the committed surfaces (M4)
+            h = h.withShotSurfaces(SimShotSurfaces.COMMITTED); // the sim flies the committed surfaces
         }
         if (h.worker == null) {
             h = h.withInlineRebuild(true); // the sim runs practice rebuilds inline, one row per INIT loop
@@ -121,7 +121,7 @@ public final class MatchRunner {
         return loopStartNs;
     }
 
-    /** The run summary line (TEST-PLAN.md 6.2): code version, config hash, seed, timing mode and cost source. */
+    /** The run summary line: code version, config hash, seed, timing mode and cost source. */
     public String summary(String follower) {
         return "SIM code=" + codeVersion() + " config=" + QbConfig.Meta.CONFIG_HASH + " seed=" + world.options.seed
                 + " timing=" + timing.mode + " costs=" + timing.costWords() + " drive=" + world.options.drive
@@ -130,7 +130,7 @@ public final class MatchRunner {
                 + " simS=" + Math.round(world.nowS() * 1000.0) / 1000.0;
     }
 
-    // ---- M3 options (M3-PLAN.md 6, G17, G19)
+    // ---- M3 options
 
     /** {@code QbLocalizer.setEstimatorMode} codes (KineticPoseEstimator SHADOW and APPLY). */
     public static final int EST_SHADOW = 0;

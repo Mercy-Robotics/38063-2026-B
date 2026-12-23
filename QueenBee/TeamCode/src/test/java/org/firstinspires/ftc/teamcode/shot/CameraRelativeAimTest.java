@@ -12,7 +12,7 @@ import org.firstinspires.ftc.teamcode.math.Vec3;
 import org.junit.Test;
 
 /**
- * CameraRelativeAim (SHOT-PHYSICS.md 7.4, 11.3, 11.4; M4-PLAN.md G23, G27): the camera vector names the same aim point
+ * CameraRelativeAim: the camera vector names the same aim point
  * as the field model within 1 mm (default and changed {@code hive.aimZ} and AIM_BIAS_LONG_M, with motion since capture);
  * with the pose untrusted the solver's turret lands within 0.5 deg of the trusted solution; CAM_AIM_MIN_P 0.90; mid-tip
  * blocks; the cross-check flags 1.5 deg / 0.10 m.

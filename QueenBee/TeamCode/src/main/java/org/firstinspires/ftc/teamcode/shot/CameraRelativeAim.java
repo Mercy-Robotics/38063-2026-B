@@ -4,7 +4,7 @@ import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.firstinspires.ftc.teamcode.math.Vec3;
 
 /**
- * Camera-relative aim and the live Limelight cross-check (SHOT-PHYSICS.md 11.3, 11.4; M4-PLAN.md G23, G27).
+ * Camera-relative aim and the live Limelight cross-check.
  * <p>
  * <b>Aim (11.4).</b> When the fused pose is untrusted but our up CELL's tags were solved within
  * {@code CAM_AIM_MAX_AGE_S} (0.15 s), the solver replaces {@code C - P} with the camera's vector. Localization hands it
@@ -121,7 +121,7 @@ public final class CameraRelativeAim {
 
     /**
      * The camera-to-aim vector localization hands over: the lens-to-tag-plate vector (frame F, from the tag solve) plus
-     * {@code HiveModel.tagToAimField} (G27).
+     * {@code HiveModel.tagToAimField}.
      */
     public static void camAimFromTag(Vec3 lensToTagPlate, Vec3 tagToAimField, Vec3 out) {
         out.add(lensToTagPlate, tagToAimField);

@@ -1,7 +1,7 @@
 package org.firstinspires.ftc.teamcode.shot;
 
 /**
- * Why the solver found no shot (SHOT-PHYSICS.md 9.7): 14 bits in {@code ShotSolution.noShotBits}, each set when it
+ * Why the solver found no shot: 14 bits in {@code ShotSolution.noShotBits}, each set when it
  * blocked every candidate. The fire gate shows {@code NO_SOLUTION} with {@link #first} as its sub-reason. Out of range
  * is refused, never clamped.
  */

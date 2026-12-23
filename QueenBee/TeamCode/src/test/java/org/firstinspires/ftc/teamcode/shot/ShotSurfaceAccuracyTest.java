@@ -8,7 +8,7 @@ import java.util.Random;
 import org.junit.Test;
 
 /**
- * M4-PLAN.md 1.1, SHOT-PHYSICS.md 8.4 (the one surface gate): on 1,000 seeded (R, dz, thetaG) points inside the grid and
+ * (the one surface gate): on 1,000 seeded (R, dz, thetaG) points inside the grid and
  * inside the descent window (DESCENT_MIN to DESCENT_MAX), a direct RK4 run at the check's 5 ms step, flown at the
  * looked-up speed with the surface's spin, passes the aim range within 2 mm vertically at p99 and 5 mm at the worst
  * point. The lob grid separately, inside the lob's descent floor.

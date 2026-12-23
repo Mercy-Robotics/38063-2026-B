@@ -17,7 +17,7 @@ import org.firstinspires.ftc.teamcode.nav.avoid.StaticKeepOuts;
 import org.junit.Test;
 
 /**
- * Kinetic waypoints to the Pedro-free control points of a {@link PathResult} (AUTO-PLANNER.md 10.2): anchors and
+ * Kinetic waypoints to the Pedro-free control points of a {@link PathResult}: anchors and
  * handles in meters, a live Kinetic path kept within {@link KineticToPedro#SHAPE_TOL_M}, too many anchors approximated
  * to {@link PathResult#MAX_SEGMENTS} with the ends kept, the cached leg as straight cubics, the velocity seed, and the
  * footprint sweep against the grown frame and the walls.

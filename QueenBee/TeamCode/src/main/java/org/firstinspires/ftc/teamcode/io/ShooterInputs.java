@@ -6,14 +6,14 @@ import com.kinetic.KineticRoles;
 import org.firstinspires.ftc.teamcode.logging.LogRecord;
 
 /**
- * Flywheel encoder and over-current bit (EH bulk read) and hood feedback (CH analog 2) (ARCHITECTURE.md 6.2, 5.3).
+ * Flywheel encoder and over-current bit (EH bulk read) and hood feedback (CH analog 2).
  */
 public final class ShooterInputs {
     /** Flywheel encoder counts. */
     @KineticInput(role = KineticRoles.POSITION, units = "counts") public long wheelCounts;
     /** Flywheel velocity (counts/s). */
     @KineticInput(role = KineticRoles.VELOCITY, units = "counts/s") public double wheelCountsPerS;
-    /** The motor's over-current bit from the bulk data (decision J1). */
+    /** The motor's over-current bit from the bulk data. */
     public boolean wheelOverCurrent;
     /** Hood Axon feedback (V). */
     @KineticInput(units = "V") public double hoodFeedbackV;

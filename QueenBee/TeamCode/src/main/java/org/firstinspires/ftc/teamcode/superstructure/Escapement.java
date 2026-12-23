@@ -18,7 +18,7 @@ import org.firstinspires.ftc.teamcode.core.SoftLimits;
  *       to OPEN, so the next ball drops to the gate before the next clamp); an ask dropped before a turn opens them at
  *       once.</li>
  * </ol>
- * {@link #reset} (INIT) leaves it OPEN; INIT and a stop send nothing ({@code IndexerOutputs.safe}, decision 16), so the
+ * {@link #reset} (INIT) leaves it OPEN; INIT and a stop send nothing, so the
  * first command after START is the open one unless a shot is already asked. {@code subsystems.Indexer} turns the pad
  * angle into the servo position through the Axon's programmed range. The start values below match
  * {@code QbTuning.Escapement} ({@code EscapementTest}); the loop reads them through the tuning view (degrees there,

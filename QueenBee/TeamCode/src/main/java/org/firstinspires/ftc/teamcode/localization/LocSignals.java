@@ -1,10 +1,10 @@
 package org.firstinspires.ftc.teamcode.localization;
 
 /**
- * What the auto-spin guards tell {@code QbLocalizer} and the gates each loop (M3-PLAN.md G1). {@code Robot}'s step 5 runs
+ * What the auto-spin guards tell {@code QbLocalizer} and the gates each loop. {@code Robot}'s step 5 runs
  * {@code OdometryGuard}, {@code TiltWatch}, {@code GyroGuard}, {@code PinpointSetup}, and {@code HeadingCheck} into this
  * object, then {@code QbLocalizer.update}, then {@code StartAssert}, {@code HeadingGate}, and {@code SpinWatchdog}
- * (LOCALIZATION.md 4 order: the guards read only inputs and their own state). Plain fields, no allocation;
+ * (order: the guards read only inputs and their own state). Plain fields, no allocation;
  * {@link #beginLoop} clears the per-loop ones, and the state fields ({@link #gyroState}, {@link #tiltState},
  * {@link #headingMode}, {@link #startState}) keep their value until their owner writes them. Frame F and the Pinpoint
  * frame as named, SI units.

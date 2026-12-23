@@ -5,7 +5,7 @@ import org.firstinspires.ftc.teamcode.io.IntakeInputs;
 import org.firstinspires.ftc.teamcode.io.IntakeOutputs;
 
 /**
- * The intake (ARCHITECTURE.md 6.2): the roller 5203 (EH motor 2; counts, velocity, over-current bit from the EH bulk
+ * The intake: the roller 5203 (EH motor 2; counts, velocity, over-current bit from the EH bulk
  * data) and the S3 laser (CH analog 0). The analog read comes from the CH bulk data. Never throws.
  */
 public final class IntakeIOHardware implements IntakeIO {

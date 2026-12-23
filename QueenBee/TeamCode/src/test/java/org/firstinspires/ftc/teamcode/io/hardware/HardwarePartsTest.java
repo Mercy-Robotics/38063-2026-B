@@ -20,7 +20,7 @@ import org.firstinspires.ftc.teamcode.io.MatchInputs;
 import org.junit.Test;
 
 /**
- * M1-PLAN.md section 4 {@code HardwarePartsTest}; ARCHITECTURE.md 7.1: every one of the 16 IOs is built and runs with
+ * {@code HardwarePartsTest};: every one of the 16 IOs is built and runs with
  * its device missing (one at a time): INIT never throws, the IO reads disconnected, and the health report names the
  * device and its port. A full robot builds with no finding but the shovel's [WAIT SHOVEL-SPEC-v2] placeholder.
  */
@@ -192,7 +192,7 @@ public class HardwarePartsTest {
         assertEquals(1, src.imu.inits);
         assertEquals(6.0, src.motors.get(Ports.FLYWHEEL).alertA, 0.0);
         assertTrue("no current alert on a CH motor", Double.isNaN(src.motors.get(Ports.FRONT_LEFT).alertA));
-        // M3: PinpointSetup writes the settings in INIT (LOCALIZATION.md 6.6.2); nothing zeros without the INIT confirm
+        // PinpointSetup writes the settings in INIT; nothing zeros without the INIT confirm
         assertFalse(src.pinpoint.writes.toString(), src.pinpoint.writes.contains("reset"));
         assertFalse(src.pinpoint.writes.toString(), src.pinpoint.writes.contains("recalibrate"));
         for (Map.Entry<String, Fakes.Servo> e : src.servos.entrySet()) {

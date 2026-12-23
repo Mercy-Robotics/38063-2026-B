@@ -5,7 +5,7 @@ import com.kinetic.KineticInput;
 import org.firstinspires.ftc.teamcode.logging.LogRecord;
 
 /**
- * FLOWER shovel v2 feedback (ARCHITECTURE.md 6.2, 10.2; M1-PLAN.md 3.3): one or two channels (the front-corner pivots),
+ * FLOWER shovel v2 feedback: one or two channels (the front-corner pivots),
  * feedback volts per channel. FLOWER only, never a floor scoop. The channel count, the feedback-to-pose map, the pose
  * range, and the stop band are [WAIT SHOVEL-SPEC-v2].
  */

@@ -7,7 +7,7 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 /**
- * TurretZero (M5-PLAN.md 1.1 SUPER row; ARCHITECTURE.md 7.3): an offset zero, the TeleOp INIT confirm on the -200 deg
+ * TurretZero: an offset zero, the TeleOp INIT confirm on the -200 deg
  * stop, the jump watch (a jump while moving loses the zero), the arithmetic repair of an encoder reset while still,
  * and the static hand-off with its expiry. Moves the TurretHomingTest zero-holder cases.
  */

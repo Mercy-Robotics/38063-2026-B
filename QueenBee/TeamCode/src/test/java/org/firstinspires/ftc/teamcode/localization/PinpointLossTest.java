@@ -8,7 +8,7 @@ import org.firstinspires.ftc.teamcode.io.OdometryInputs;
 import org.junit.Test;
 
 /**
- * LOCALIZATION.md 6.2 and 12.6 (G1, AUTO-SPIN lessons): a 0.3 s gap in accepted Pinpoint readings coasts without
+ * A 0.3 s gap in accepted Pinpoint readings coasts without
  * PINPOINT_LOST; 1 s and 5 s gaps raise it; a pod fault raises it at once; on return the pose is re-seeded at the last
  * best pose plus the IMU's turn, at 0.3 m and 5 deg, the estimator is reset, the heading is SUSPECT, and the trust stays
  * below LOCKED until a fix.

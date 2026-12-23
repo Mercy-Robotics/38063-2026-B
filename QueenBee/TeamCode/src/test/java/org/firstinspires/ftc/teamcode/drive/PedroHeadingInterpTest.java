@@ -9,7 +9,7 @@ import com.pedropathing.paths.Path;
 import org.junit.Test;
 
 /**
- * Pedro's linear heading on the pinned 3.0.1 (AUTO-SPIN.md 6.1 and 8, the M1/M3 item; M1-PLAN.md 5.1 point 5): a path
+ * Pedro's linear heading on the pinned 3.0.1: a path
  * with {@code linear(0, 90 deg)} faces 0 deg at its start and 90 deg at its end. A probe reported piecewise-heading
  * fixes in 3.0.2, so this must pass again before any move past 3.0.1.
  */

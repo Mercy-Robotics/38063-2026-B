@@ -15,7 +15,7 @@ import org.firstinspires.ftc.teamcode.core.CountingKineticPort;
 import org.junit.Test;
 
 /**
- * LOCALIZATION.md 12.4 (ARCHITECTURE.md 21): the estimator is published only by step 15 through
+ * The estimator is published only by step 15 through
  * {@code KineticPort.estimator}; no FUSION class calls the pinned estimator's {@code send()} or holds a port. The
  * localizer builds exactly one estimator and keeps it for the OpMode (a re-seed resets it in place).
  */

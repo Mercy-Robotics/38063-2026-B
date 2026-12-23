@@ -14,8 +14,7 @@ import java.io.File;
 import java.util.Locale;
 
 /**
- * FL-16 Pinpoint Facts (Read, robot on blocks, nothing driven; Hand steps; TEST-PLAN.md 8.4 FL-16 steps 1 to 8,
- * M2-PLAN.md 4.3, FIELDLAB-RUNBOOK.md 3.3; under decision A10's rules):
+ * FL-16 Pinpoint Facts (Read, robot on blocks, nothing driven; Hand steps):
  * <ol>
  *   <li>the firmware ({@code getDeviceVersion}), and CRC turned on if 3 or newer;</li>
  *   <li>20 {@code resetPosAndIMU} and 20 {@code recalibrateIMU}: command to READY, ms;</li>

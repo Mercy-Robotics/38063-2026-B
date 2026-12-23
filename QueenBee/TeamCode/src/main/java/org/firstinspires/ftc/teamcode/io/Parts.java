@@ -5,7 +5,7 @@ import org.firstinspires.ftc.teamcode.core.HealthReport;
 import org.firstinspires.ftc.teamcode.core.TxCounter;
 
 /**
- * One robot's IOs for one world (ARCHITECTURE.md 6.3): {@code HardwareParts} (real IOs from the generated
+ * One robot's IOs for one world: {@code HardwareParts} (real IOs from the generated
  * {@code Ports}), {@code SimParts} (sim IOs over one {@code SimWorld}), {@code ReplayParts} (IOs filled from a log), and
  * {@code FakeParts} (scripted IOs for unit tests). {@code Robot} never knows which world it runs in. Every IO of a
  * world counts its transactions into {@link #tx()}, its faults into {@link #faults()}, and its slow writes go through

@@ -1,7 +1,7 @@
 package org.firstinspires.ftc.teamcode.shot;
 
 /**
- * One surface read (SHOT-PHYSICS.md 8.1, 8.4) and its prepared R and dz weights. {@link ShotSurface#prepare} fills the
+ * One surface read and its prepared R and dz weights. {@link ShotSurface#prepare} fills the
  * cursor part once per solve pass; {@link ShotSurface#lookup(SurfaceSample, double)} fills the values for each
  * elevation candidate. Preallocated; allocation-free.
  */

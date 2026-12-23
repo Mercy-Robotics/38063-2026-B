@@ -3,7 +3,7 @@ package org.firstinspires.ftc.teamcode.io;
 import org.firstinspires.ftc.teamcode.logging.LogRecord;
 
 /**
- * Front REV 2m pacing (ARCHITECTURE.md 5.5): armed only near a wall or FLOWER; docking moves it to every 2nd loop.
+ * Front REV 2m pacing: armed only near a wall or FLOWER; docking moves it to every 2nd loop.
  */
 public final class WallSensorOutputs {
     /** Poll the front REV 2m in its slot. */

@@ -11,10 +11,10 @@ import org.junit.Test;
 import java.util.Map;
 
 /**
- * LOCALIZATION.md 18.2: 20 fixed seeds of the 160 s match ({@link Scenarios#locMatch}: Pinpoint scale error 1% and
+ * 20 fixed seeds of the 160 s match ({@link Scenarios#locMatch}: Pinpoint scale error 1% and
  * slips, the camera noise and latency model, a HIVE TIP at 40 s, Limelight dropouts, a partner robot by a wall sensor,
  * a clear-panel read-through, a bump that lifts the pods, and a pod-heading fault in seed 7), scored against the
- * truth with the 18.2 pass bands [est]. Gated until CORE phase B wires the localizer ({@code LocSimGate.WIRED}, G15).
+ * truth with the 18.2 pass bands [est]. Gated until CORE phase B wires the localizer.
  */
 public class LocSimTest {
     /** LocSimGate.LOC_SIM_SEEDS (both seed sets). */
@@ -56,7 +56,7 @@ public class LocSimTest {
         }
         LocSimGate.band("accepted-but-bad tag frames " + all.acceptedBadFraction("tag"),
                 all.acceptedBadFraction("tag") < 0.01);
-        // the bands above print until the sim is calibrated; the ratchet keeps them from getting worse (M3 review)
+        // the bands above print until the sim is calibrated; the ratchet keeps them from getting worse
         LocSimGate.ratchet("fresh-fix p95", "freshP95M", all.posErrFresh.quantile(0.95));
         LocSimGate.ratchet("match p95", "matchP95M", all.posErr.quantile(0.95));
         LocSimGate.ratchet("heading p95 (deg)", "headingP95Deg", StrictMath.toDegrees(all.headErr.quantile(0.95)));

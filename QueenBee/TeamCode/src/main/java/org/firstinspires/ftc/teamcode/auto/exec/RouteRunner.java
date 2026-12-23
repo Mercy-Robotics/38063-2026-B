@@ -4,14 +4,12 @@ import org.firstinspires.ftc.teamcode.auto.routes.AutoRoute;
 import org.firstinspires.ftc.teamcode.auto.routes.IntakeSource;
 import org.firstinspires.ftc.teamcode.auto.routes.Step;
 import org.firstinspires.ftc.teamcode.config.QbTuning.Count;
-import org.firstinspires.ftc.teamcode.core.PortedFrom;
 
 /**
  * Runs an {@link AutoRoute} step by step through {@link AutoActions} (the team route library's RouteExecutor, cut down for the
  * Queen Bee skeleton). Each step ends on its own condition or its time limit; a step that cannot run safely is skipped with a
  * note. Pure Java: call {@link #update} once per loop.
  */
-@PortedFrom(value = "skeleton:logic/auto/RouteRunner.java", retireIn = "M6")
 public final class RouteRunner {
     private static final int MAX_BALLS = 4;
 

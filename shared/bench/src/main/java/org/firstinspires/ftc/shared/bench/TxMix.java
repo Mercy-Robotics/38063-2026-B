@@ -1,12 +1,12 @@
 package org.firstinspires.ftc.shared.bench;
 
 /**
- * FL-02's synthetic loops (TEST-PLAN.md 8.4, M2-PLAN.md 3.2): the hub card runs them, and the sim's
+ * FL-02's synthetic loops: the hub card runs them, and the sim's
  * {@code LoopPeriodSampler} charges the same ops at the measured costs. Every mix starts each loop with its reads and
  * ends with its writes:
  * <ul>
  *   <li><b>EMPTY</b>: no hardware call (the SDK loop floor);</li>
- *   <li><b>QUIET</b>: CH and EH bulk reads, the Pinpoint, the paced I2C slots of ARCHITECTURE.md 5.5 with the front
+ *   <li><b>QUIET</b>: CH and EH bulk reads, the Pinpoint, the paced I2C slots of with the front
  *       REV 2m armed (status poll on loop mod 3 = 0; battery due on loop mod 10 = 1; IMU due on loop mod 25 = 2, two
  *       transactions; no two paced reads in one loop: a due read waits for the next free loop, the IMU before the
  *       battery), and 6 writes (4 CH motors, 1 EH motor, 1 servo [est]);</li>
@@ -19,7 +19,7 @@ package org.firstinspires.ftc.shared.bench;
  * allocation-free.
  */
 public final class TxMix {
-    /** ARCHITECTURE.md 5.5 slots (equal to {@code QbTuning.Io}; checked by {@code TxMixSyncTest}). */
+    /** slots (equal to {@code QbTuning.Io}; checked by {@code TxMixSyncTest}). */
     public static final int FRONT_MOD = 3;
     public static final int BATTERY_MOD = 10;
     public static final int BATTERY_SLOT = 1;

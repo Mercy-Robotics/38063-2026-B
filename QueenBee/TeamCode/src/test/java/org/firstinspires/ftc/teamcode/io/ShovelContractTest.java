@@ -8,7 +8,7 @@ import org.firstinspires.ftc.teamcode.logging.LogRecord;
 import org.junit.Test;
 
 /**
- * M1-PLAN.md 3.3: the FLOWER shovel v2 contract. {@code commanded = false} (the safe default) sends nothing; the Inputs
+ * The FLOWER shovel v2 contract. {@code commanded = false} (the safe default) sends nothing; the Inputs
  * round-trip; a second channel is ignored when {@code channels} is 1. FLOWER only, never a floor scoop.
  */
 public class ShovelContractTest {
@@ -87,7 +87,7 @@ public class ShovelContractTest {
         assertEquals(0.4375, outBack.positionCmd, 0.0);
     }
 
-    /** M5-PLAN.md 3.3 and G19 (SHOVEL-SPEC-v2 8.1, F6; R203) [VERIFY SHOVEL-v2]: limp sends no position on any channel. */
+    /** (SHOVEL-SPEC-v2 8.1, F6; R203) [VERIFY SHOVEL-v2]: limp sends no position on any channel. */
     @Test
     public void limpSendsNoPosition() {
         ShovelOutputs out = new ShovelOutputs();

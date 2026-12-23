@@ -1,7 +1,7 @@
 package org.firstinspires.ftc.teamcode.world;
 
 /**
- * What a robot track is (AUTONOMY.md 4.2): ROBOT SIGN color, priors, and the partner preset decide it. Contract file:
+ * What a robot track is: ROBOT SIGN color, priors, and the partner preset decide it. Contract file:
  * only the integrator changes it. Code order is the log order: append only.
  */
 public enum TrackKind {

@@ -7,7 +7,7 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
-/** The one button rule, the place prompts, the countdowns, and the power clamp (TEST-PLAN.md 8.2; M2-PLAN.md 1.1). */
+/** The one button rule, the place prompts, the countdowns, and the power clamp. */
 public class FieldLabGuardTest {
     private static final long S = 1_000_000_000L;
 

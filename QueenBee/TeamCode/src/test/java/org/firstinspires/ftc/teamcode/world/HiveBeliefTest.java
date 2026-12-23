@@ -7,7 +7,7 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 /**
- * AUTONOMY.md 4.3 and AUTO-PLANNER.md 4.2: the fill pmf of our up CELL starts at 5 POLLEN-equivalents (3 staged NECTAR),
+ * and: the fill pmf of our up CELL starts at 5 POLLEN-equivalents (3 staged NECTAR),
  * moves by our volleys (POLLEN 1 eq, NECTAR 5/3 eq, each a hit with chance p), is conditioned on "no TIP" once the tags
  * would have seen one, resets on our TIP (the other side goes up), counts AUTO TIPs, and adds the partner's AUTO volley.
  */

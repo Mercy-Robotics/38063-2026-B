@@ -9,7 +9,7 @@ import org.firstinspires.ftc.teamcode.config.generated.ClearanceMap;
 import org.junit.Test;
 
 /**
- * ClearanceFuzzTest (M5-PLAN.md 1.1 SUPER row; ARCHITECTURE.md 10.5): 10,000 seeded sequences of 500 loops each, the
+ * ClearanceFuzzTest: 10,000 seeded sequences of 500 loops each, the
  * lift, turret, hood, and shovel driven through the clamps the way step 9 drives them, with mid-move interrupts (new
  * targets at random) and a stepped clock (random loop times). The robot never stands in a forbidden cell, and the
  * last legal target of every sequence, held to its end, is reached: every legal move pair completes.

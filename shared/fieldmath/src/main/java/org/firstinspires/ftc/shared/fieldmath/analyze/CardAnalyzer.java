@@ -10,7 +10,7 @@ import java.util.Map;
 import org.firstinspires.ftc.shared.fieldmath.Distribution;
 
 /**
- * One card's analysis (M2-PLAN.md 5.1): card files in, one {@code fieldlab.json} section's values out (without
+ * One card's analysis: card files in, one {@code fieldlab.json} section's values out (without
  * {@code meta}, which {@link FieldLabAnalyze} adds). Pure Java.
  */
 public abstract class CardAnalyzer {

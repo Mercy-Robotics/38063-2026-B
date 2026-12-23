@@ -8,7 +8,7 @@ import org.junit.Before;
 import org.junit.Test;
 
 /**
- * Robot tracks kept alive briefly when the webcam loses them, and kept honest (AUTONOMY-BENCHMARK.md 2 item 5): a
+ * Robot tracks kept alive briefly when the webcam loses them, and kept honest: a
  * confirmed track whose confidence fell under the publish level still publishes for the hold; a beam sample on a
  * camera track refreshes it without a new track; a beam-only track lives only its short life; a prediction run into
  * the wall is dropped, not parked on the wall.

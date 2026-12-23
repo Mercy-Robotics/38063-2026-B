@@ -13,7 +13,7 @@ import org.firstinspires.ftc.teamcode.world.WorldTable;
 import org.junit.Test;
 
 /**
- * The navigation contracts as lane C codes against them (AUTONOMY.md 7, 8): {@link LocalAvoider#PASS} and the
+ * The navigation contracts as lane C codes against them: {@link LocalAvoider#PASS} and the
  * {@link PathPlanner.Straight} stand-in behave as written, and the {@link RuleAvoider} keeps the contract's promises
  * (every field of the result written each call, a clear result with no tracks and no HIVE, the reset clears its timers).
  * The rule table itself is {@code AvoidRuleTableTest}; the path service is {@code nav/PathServiceTest}; the override is

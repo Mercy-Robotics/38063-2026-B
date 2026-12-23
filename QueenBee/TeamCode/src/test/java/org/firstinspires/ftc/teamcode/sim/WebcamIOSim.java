@@ -6,8 +6,7 @@ import org.firstinspires.ftc.teamcode.io.WebcamOutputs;
 import org.firstinspires.ftc.teamcode.sim.perception.SimWebcamModel;
 
 /**
- * The webcam: connected, no detections (G23), unless the world has a webcam model ({@code SimWorld.webcamModel},
- * AUTONOMY.md 11) and the pipeline is enabled, when the model fills the frame. USB, so no hub transaction.
+ * The webcam: connected, no detections, unless the world has a webcam model and the pipeline is enabled, when the model fills the frame. USB, so no hub transaction.
  */
 public final class WebcamIOSim implements WebcamIO {
     private final SimWorld world;

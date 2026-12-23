@@ -12,7 +12,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * The hub log's file name and the rule that pairs the AUTO and TELEOP files of one match (docs/SIM-VIEW.md 6 and 7):
+ * The hub log's file name and the rule that pairs the AUTO and TELEOP files of one match:
  * <pre>
  * qb-&lt;yyyyMMdd&gt;-&lt;HHmmss&gt;-&lt;kind&gt;[-&lt;n&gt;].wpilog      e.g. qb-20261215-143205-auto.wpilog
  * </pre>
@@ -26,7 +26,7 @@ import java.util.regex.Pattern;
  * {@code pit} and {@code tuning} files in between are skipped. At an event the AUTO OpMode is INIT'd on the field, runs
  * 30 s, and the TELEOP OpMode is INIT'd in the transition, so the two are a few minutes apart; a TELEOP INIT'd again
  * after a stop replaces the aborted one, and a practice TELEOP with no AUTO before it stands alone. The name format and
- * this rule are Queen Bee's; Kinetic's support for pairing hub logs is pending (docs/SIM-VIEW.md 6).
+ * this rule are Queen Bee's; Kinetic's support for pairing hub logs is pending.
  * <p>
  * Pure: the caller reads the clock (once, at INIT) and passes it in. Allocates (INIT and laptop tools only).
  */

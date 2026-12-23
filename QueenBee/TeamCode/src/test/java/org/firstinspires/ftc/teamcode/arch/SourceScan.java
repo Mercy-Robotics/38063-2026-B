@@ -93,11 +93,11 @@ final class SourceScan {
         return d;
     }
 
-    /** The git repo root ({@code code/}), the folder that holds {@code docs/design/}. */
+    /** The git repo root ({@code code/}), the folder that holds {@code docs/}. */
     static File repoRoot() {
         File r = projectRoot().getParentFile();
-        assertTrue("repo root with docs/design not found above " + projectRoot(),
-                r != null && new File(r, "docs/design").isDirectory());
+        assertTrue("repo root with docs/ not found above " + projectRoot(),
+                r != null && new File(r, "docs").isDirectory());
         return r;
     }
 

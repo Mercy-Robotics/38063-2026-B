@@ -1,7 +1,7 @@
 package org.firstinspires.ftc.teamcode.auto.plan;
 
 /**
- * Task kinds (AUTO-PLANNER.md 6; AUTONOMY.md 6.1 and 6.2). LEAVE is a hard end rule, not a task. Contract file: only
+ * Task kinds. LEAVE is a hard end rule, not a task. Contract file: only
  * the integrator changes it. Code order is the log order: append only.
  */
 public enum TaskKind {

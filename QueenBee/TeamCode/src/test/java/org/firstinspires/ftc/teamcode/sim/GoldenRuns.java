@@ -19,16 +19,16 @@ import org.firstinspires.ftc.teamcode.logging.LogWriterThread;
 import org.firstinspires.ftc.teamcode.logging.PoseSource;
 
 /**
- * The M1 golden log {@code g00-m1-square.wpilog} (M1-PLAN.md 6.2, G1), made by {@link MatchRunner} with a fixed seed in
+ * The golden log {@code g00-m1-square.wpilog}, made by {@link MatchRunner} with a fixed seed in
  * CHARGED timing: {@value #INIT_LOOPS} loops of INIT (2 s), START, the 1.2 m square driven by {@link SquareRoute}, one
  * tuning change mid-run (the leg settle time, at loop {@value #TUNING_LOOP}), then {@value #STOP_LOOPS} loops of STOPPED.
  * The log is a SIM log, so it carries {@code /Field/Truth} (the sim's true pose, from {@link MatchRunner#truthSink}),
- * and, like every input log, the viewer entries ({@code AScopeView}, docs/SIM-VIEW.md 6), wired as on the robot.
+ * and, like every input log, the viewer entries, wired as on the robot.
  * <p>
  * Replay rebuilds the same robot with {@link #hooks}: the route object is the only thing not in the log (it is code).
  * The start pose ({@code MatchRunner} seeds it) is a logged input ({@code MatchInputs.seed*}), so replay needs no setup
  * hook. No wall clock anywhere, so the same code makes the same bytes ({@code DeterminismTest}). {@code QbTuning} is
- * restored after the run. The run pins {@link IoCostTable#middleCase()} (M2-PLAN.md G12), so filling
+ * restored after the run. The run pins {@link IoCostTable#middleCase()}, so filling
  * {@code data/fieldlab.json} never changes {@code g00}.
  */
 public final class GoldenRuns {
@@ -159,10 +159,10 @@ public final class GoldenRuns {
         return out;
     }
 
-    // =================================================================== M3: the localization golden
+    // =================================================================== The localization golden
 
     /**
-     * The M3 localization golden ({@code g01-m3-loc}; M3-PLAN.md 6): the L route in AUTO with tags and field blockers on,
+     * The localization golden ({@code g01-m3-loc}): the L route in AUTO with tags and field blockers on,
      * CHARGED timing, and four events: a red HIVE TIP 1 s after START (frames mid-swing are TAG_ON_MOVING_CELL), a
      * 0.4 m Pinpoint slip at 3 s (tag frames refused as JUMP, then the recovery frames), the L's second leg toward the
      * red wall (wall readings gated by distance and squareness), and a stop with the front at the wall (a contact

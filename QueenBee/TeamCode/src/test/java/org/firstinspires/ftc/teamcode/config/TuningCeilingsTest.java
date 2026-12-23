@@ -18,7 +18,14 @@ import java.util.List;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.junit.Test;
 
-/** Every tunable has a range that holds its default, and no range reaches past a physical limit or a safety ceiling. */
+/**
+ * C15: every {@link QbTuning} scalar range sits inside the config's physical limits and the
+ * user's ceilings, and the TeleOp acceleration cap stays under the ceilings for every allowed tune of the values it is
+ * computed from. The robot enforces the {@code @KineticTunable} range; this test keeps the range itself honest. The aliased
+ * finals are checked against the stops they must sit inside. Limits of this check: a
+ * {@code double[][]} range applies to every element, so for the shot tables only the default rows are checked per column,
+ * and the {@code DISABLE_} flags are left to the pre-match check, which lists them in red.
+ */
 public class TuningCeilingsTest {
     private static final double EPS = 1e-9;
 
@@ -87,7 +94,7 @@ public class TuningCeilingsTest {
 
     @Test
     public void shotHeadingAtTurretZeroMatchesRobotGeometry() {
-        // Two homes for one fact until SHOT_FORWARD_AT_ZERO_DEG leaves QbTuning (M3/M4): they must agree (review m4).
+        // Two homes for one fact until SHOT_FORWARD_AT_ZERO_DEG leaves QbTuning: they must agree.
         double geometryDeg = Math.toDegrees(RobotGeometry.shotHeadingRobotRad(0.0));
         double diff = Math.IEEEremainder(TurretWrap.SHOT_FORWARD_AT_ZERO_DEG - geometryDeg, 360.0);
         assertEquals(0.0, diff, 1e-9);

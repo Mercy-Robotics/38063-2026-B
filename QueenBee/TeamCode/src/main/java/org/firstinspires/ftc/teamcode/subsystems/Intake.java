@@ -2,22 +2,20 @@ package org.firstinspires.ftc.teamcode.subsystems;
 
 import com.kinetic.KineticMechanismControl;
 
-import org.firstinspires.ftc.teamcode.core.PortedFrom;
 import org.firstinspires.ftc.teamcode.core.KineticPort;
 import org.firstinspires.ftc.teamcode.io.IntakeInputs;
 import org.firstinspires.ftc.teamcode.io.IntakeOutputs;
 import org.firstinspires.ftc.teamcode.superstructure.Superstructure;
 
 /**
- * The intake (KINETIC-PLAN.md 11.1; ARCHITECTURE.md 6.2): the roller (a Kinetic {@code ROLLER} in power mode, encoder
+ * The intake: the roller (a Kinetic {@code ROLLER} in power mode, encoder
  * velocity published for {@code JamWatch}) and the left corner-pocket laser S3. The roller's power comes from
- * {@code IndexMachine}; the shovel's GATE pose is the ball gate (M5-PLAN.md G3; the visor was retired with shovel v2,
+ * {@code IndexMachine}; the shovel's GATE pose is the ball gate (the visor was retired with shovel v2,
  * and its servo port went to the indexer's escapement). S3 reads a ball in the left
  * pocket when its voltage is inside {@link #s3BallLowV} to {@link #s3BallHighV} [TUNE on the bench]; a non-finite or
- * missing reading leaves the pocket unknown (G18: unknown refuses SEAT and DRAIN). Allocation-free apart from the
+ * missing reading leaves the pocket unknown (unknown refuses SEAT and DRAIN). Allocation-free apart from the
  * Kinetic {@code update} allowance.
  */
-@PortedFrom("skeleton:logic/intake/IntakeLogic.java")
 public final class Intake {
     /** The left pocket from S3. */
     public enum Pocket { UNKNOWN, EMPTY, HELD }

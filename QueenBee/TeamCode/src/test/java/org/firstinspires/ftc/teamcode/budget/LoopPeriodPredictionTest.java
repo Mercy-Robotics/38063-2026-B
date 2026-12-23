@@ -21,15 +21,15 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * The sim prediction of TEST-PLAN.md 3.8 (M2-PLAN.md G20): for each case of {@code budget/tx-golden.json}, the
+ * The sim prediction: for each case of {@code budget/tx-golden.json}, the
  * predicted loop period is the golden transaction counts per loop times the cost table's per-kind p50 costs plus the
- * hub compute p50 (ARCHITECTURE.md 5.7: 3.6 ms), and the same with p95 costs plus the compute p95 gate (4.0 ms); never
- * below the loop floor T. It must meet ARCHITECTURE.md 5.7's gate targets: <b>p50 20 ms or less, p95 28 ms or less</b>.
- * A failing case names the ARCHITECTURE.md 5.7 levers that would close the gap (each lever's saving in transactions is
+ * hub compute p50, and the same with p95 costs plus the compute p95 gate (4.0 ms); never
+ * below the loop floor T. It must meet 's gate targets: <b>p50 20 ms or less, p95 28 ms or less</b>.
+ * A failing case names the levers that would close the gap (each lever's saving in transactions is
  * a fixed number here [est]).
  *
  * <p>Report only while the table is estimated (the empty {@code data/fieldlab.json}). <b>Hard</b> once every
- * transaction kind the golden cases use has at least one measured fine cost (M2 review M2): an optional bracket sensor
+ * transaction kind the golden cases use has at least one measured fine cost: an optional bracket sensor
  * that FL-01 could not time (the Color V3, the REV 2m) keeps its middle-case value inside its kind's mixture, and the
  * report names it, but it no longer keeps the gate soft. When FL-01 data exists and a used kind has no measured cost
  * at all, the test fails and names the kind, so the gate never stays soft without a word. The hard path is proven on
@@ -39,10 +39,10 @@ import java.util.Map;
 public class LoopPeriodPredictionTest {
     static final double GATE_P50_MS = 20.0;
     static final double GATE_P95_MS = 28.0;
-    /** Whole compute p95 gate, ms (ARCHITECTURE.md 5.7, TEST-PLAN.md 3.3). */
+    /** Whole compute p95 gate, ms. */
     static final double COMPUTE_P95_MS = 4.0;
 
-    /** ARCHITECTURE.md 5.7 levers, in order, with their saving per loop [est]. */
+    /** levers, in order, with their saving per loop [est]. */
     static final String[] LEVERS = {
             "1 one signal for both turret servos (1 write per loop)",
             "2 raise the drive write threshold while Pedro follows (2 writes per loop) [est]",
@@ -192,7 +192,7 @@ public class LoopPeriodPredictionTest {
 
     @Test
     public void theEstimatedMiddleCaseMatchesArchitecture57() {
-        // ARCHITECTURE.md 5.7: a quiet loop of about 10 transactions is about 19 ms in the middle case. The M1 golden
+        // A quiet loop of about 10 transactions is about 19 ms in the middle case. The golden
         // driving case has about 6 per loop (no turret, flywheel, or paced front sensor yet), so it is lower.
         IoCostTable t = IoCostTable.middleCase();
         Prediction q = byName(predictAll(t), "DRIVING_QUIET");

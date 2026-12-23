@@ -1,7 +1,7 @@
 package org.firstinspires.ftc.teamcode.math;
 
 /**
- * Fixed-size filter math for the localization correction layer (LOCALIZATION.md 7.1 to 7.3): 3 x 3 covariances in
+ * Fixed-size filter math for the localization correction layer: 3 x 3 covariances in
  * row-major {@code double[9]}, 1-row and 2-row Kalman updates in Joseph form, and small symmetric positive solves (3 x 3
  * and 4 x 4 Cholesky) for the tag solve. Every method works in caller-owned arrays and this instance's scratch, so
  * nothing is allocated after construction. One instance per owner (the scratch is not shared between threads).

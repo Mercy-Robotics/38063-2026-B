@@ -3,7 +3,7 @@ package org.firstinspires.ftc.teamcode.sim.world;
 import org.firstinspires.ftc.teamcode.sim.SimWorld;
 
 /**
- * SCRIPTED (AUTONOMY.md 11.1): time-stamped waypoints in match seconds (x, y m, heading rad, frame F); the agent tracks
+ * SCRIPTED: time-stamped waypoints in match seconds (x, y m, heading rad, frame F); the agent tracks
  * the pose interpolated at the match time (feed-forward along the segment plus a proportional correction), holds the
  * first pose before the first time and the last pose after the last. Used for the world-record partner's route (with
  * {@link Donor}) and any hand-written traffic. Deterministic; no allocation per step.

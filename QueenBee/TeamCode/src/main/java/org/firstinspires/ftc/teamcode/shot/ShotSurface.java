@@ -5,7 +5,7 @@ import java.security.NoSuchAlgorithmException;
 import java.util.zip.CRC32;
 
 /**
- * One piece's precomputed shot surface (SHOT-PHYSICS.md 8): for each ground elevation, height gain, and range, the 6
+ * One piece's precomputed shot surface: for each ground elevation, height gain, and range, the 6
  * float32 values of 8.1 for a ball passing down through the aim point, in one {@code float[]} in the order
  * [thetaG][dz][R][field]. Immutable once built; read by the solver every loop, allocation-free.
  * <p>

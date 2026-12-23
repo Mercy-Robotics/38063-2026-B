@@ -3,7 +3,7 @@ package org.firstinspires.ftc.teamcode.io;
 import org.firstinspires.ftc.teamcode.logging.LogRecord;
 
 /**
- * Both Driver Station gamepads (PORT-MAP.md 15): per pad, 4 stick axes, 2 triggers, a button bit mask, and connected.
+ * Both Driver Station gamepads: per pad, 4 stick axes, 2 triggers, a button bit mask, and connected.
  * Index 0 is gamepad 1. Sticks as the SDK gives them (up is negative y).
  */
 public final class GamepadInputs {

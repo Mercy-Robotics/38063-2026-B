@@ -9,7 +9,7 @@ import org.junit.Before;
 import org.junit.Test;
 
 /**
- * LOCALIZATION.md 6.6.6 and 18.1, TEST-PLAN.md 4.7 ({@code SpinWatchdogTest}, M3-PLAN.md 1.1; AUTO-SPIN.md 6.1): both
+ *: both
  * trip rules on synthetic traces, and no trip on a planned 180 deg pre-turn, a hard turn that makes progress, or a TeleOp
  * spin.
  */

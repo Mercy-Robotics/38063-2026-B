@@ -1,13 +1,13 @@
 package org.firstinspires.ftc.teamcode.sim;
 
 /**
- * A roller or crank (TEST-PLAN.md 6.3, roller speeds only in M1; balls come in M5): the output speed follows
+ * A roller or crank: the output speed follows
  * {@code power x free speed} with a first-order lag, and the encoder (if any) counts at the motor's counts per output
- * turn. Used for the indexer, the intake, and the gate crank (a CR servo with no encoder, decision A6).
+ * turn. Used for the indexer, the intake, and the gate crank.
  *
- * <p>M5 ball load (set by the ball world each step; 0 and false with balls off, so the M1 to M4 runs are unchanged):
+ * <p>M5 ball load (set by the ball world each step; 0 and false with balls off, so the  to  runs are unchanged):
  * {@link #loadFrac} takes that share off the target speed (balls in the roller's drive) and adds it to the current;
- * {@link #jammed} holds the roller at 10% of its command (a wedged ball, TEST-PLAN.md 6.7 jam) with near-stall current,
+ * {@link #jammed} holds the roller at 10% of its command with near-stall current,
  * and {@link #overCurrent} is the hub's current alert ({@link #OVER_CURRENT_A}).
  */
 final class RollerPlant {

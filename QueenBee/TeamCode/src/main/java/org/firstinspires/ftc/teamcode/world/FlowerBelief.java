@@ -3,7 +3,7 @@ package org.firstinspires.ftc.teamcode.world;
 import org.firstinspires.ftc.teamcode.perception.StaticMap;
 
 /**
- * Each FLOWER's POLLEN belief (AUTONOMY.md 4.4): the expected POLLEN left ({@code pollenMean}, 0 to 4), a state (FULL,
+ * Each FLOWER's POLLEN belief: the expected POLLEN left ({@code pollenMean}, 0 to 4), a state (FULL,
  * PARTIAL, RELEASED, UNKNOWN), whether a camera check is fresh, and when it was last checked. Indices are relative to our
  * alliance ({@link WorldView#FLOWER_OUR_WALL} and so on); {@link #fieldIndex} maps one to the static map's index.
  * <ul>

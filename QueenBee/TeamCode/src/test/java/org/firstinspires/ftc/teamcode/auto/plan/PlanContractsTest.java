@@ -14,7 +14,7 @@ import org.firstinspires.ftc.teamcode.world.WorldView;
 import org.junit.Test;
 
 /**
- * The planner's contracts as lane A uses them (AUTO-PLANNER.md 4, 15): the snapshot copies the world and the state
+ * The planner's contracts as lane A uses them: the snapshot copies the world and the state
  * (and turns BLUE into the RED frame), its source summaries, the plan result copy, the leg times, the node table's
  * geometry, and the config's ranges.
  */

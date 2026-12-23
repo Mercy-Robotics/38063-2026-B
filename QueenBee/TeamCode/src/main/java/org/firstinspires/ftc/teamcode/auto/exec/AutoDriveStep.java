@@ -26,11 +26,11 @@ import org.firstinspires.ftc.teamcode.superstructure.SuperState;
 import org.firstinspires.ftc.teamcode.world.WorldStep;
 
 /**
- * The AUTO drive step (step 10; AUTONOMY.md 3): follows the shared {@link DriveGoal} the executor wrote at step 7.
+ * The AUTO drive step (step 10): follows the shared {@link DriveGoal} the executor wrote at step 7.
  * {@code MODE_POSE} and {@code MODE_PATH} drive with {@link DriveToPose} to the goal (the executor walks the HIVE detour
  * corners as successive goals); a {@code MODE_POSE} goal tagged FLOWER_PULL within {@link #DOCK_MATCH_M} of a FLOWER
  * axis is the dock, run by {@link DockController} (LINE_UP, the shovel's sweep, the straight-in approach, contact, the
- * back-off); {@code MODE_HOLD} and {@code MODE_NONE} stop with BRAKE. AUTONOMY.md 3 and 8: every command then passes
+ * back-off); {@code MODE_HOLD} and {@code MODE_NONE} stop with BRAKE. Every command then passes
  * the {@link LocalAvoider} ({@link #setAvoidance}; default {@link LocalAvoider#PASS}; {@code AutoWiring} wires the rule
  * avoider on the world step's robot tracks): the robot-frame powers become a field velocity, the filter slows, stops,
  * yields to the partner or an unknown track, slides along the HIVE frame, or backs off, and the result goes back to
@@ -40,7 +40,7 @@ import org.firstinspires.ftc.teamcode.world.WorldStep;
  * {@link #FALL_LOOKAHEAD_S} at the commanded speed, so no leg moves through the falling balls; a dock already running
  * is left alone. The window starts at the tip the world sees (a tag latency after the ball lands), so it runs a little
  * later than the sim's window from the landing. The keep-out's size and window are placeholders [VERIFY: film a first
- * tip]. With no seeded pose or pose trust LOST the step holds still with BRAKE (AUTONOMY.md 9, the TeleOp autonomy's
+ * tip]. With no seeded pose or pose trust LOST the step holds still with BRAKE (the TeleOp autonomy's
  * HOLD_LOST_TRUST) until trust returns; the executor's own leg timeouts end the task. The outputs go through
  * {@link AccelCaps} and the mecanum mix. Pedro path following for the long legs is lane C's (it needs a PedroBridge
  * entry that takes a field-meter polyline; see the lane report); until then the legs are point-to-point.

@@ -8,8 +8,8 @@ import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.junit.Test;
 
 /**
- * M4-PLAN.md 1.1, SHOT-PHYSICS.md 5.2, 5.3, 5.8: FRC 449's ideal launch against the 5.2 fixture (G 1.35, the 16T
- * pulley, Iw 3.05e-4) within 1%; the 18T row (G 1.20) of docs/design/tools/s3_pulley.json; the reduced model's inverse
+ *: FRC 449's ideal launch against the 5.2 fixture (G 1.35, the 16T
+ * pulley, Iw 3.05e-4) within 1%; the 18T row (G 1.20); the reduced model's inverse
  * (quadratic plus 2 Newton steps) round trip; the spin; the kicker feed speed.
  */
 public class LaunchModelTest {
@@ -34,7 +34,7 @@ public class LaunchModelTest {
 
     @Test
     public void the449FixtureOf52() {
-        assertEquals(1.35, QbConfig.Shooter.ROLLER_PER_MAIN_RATIO, 0.0); // the 16T CAD ratio (G10) [VERIFY CAD]
+        assertEquals(1.35, QbConfig.Shooter.ROLLER_PER_MAIN_RATIO, 0.0); // the 16T CAD ratio [VERIFY CAD]
         assertEquals(IW_16T, QbConfig.Shooter.INERTIA_MAIN_KG_M2, 0.0);
         BallSpec p = ShotFixtures.pollen();
         BallSpec n = ShotFixtures.nectar();
@@ -79,7 +79,7 @@ public class LaunchModelTest {
         assertEquals(0.1111, lm18.spinRatio0(ShotParams.NECTAR), 0.0005);
         pct("POLLEN backspin", 23.0, lm18.spinRadPerS(ShotParams.POLLEN, wp), 0.01);
         pct("NECTAR backspin", 17.9, lm18.spinRadPerS(ShotParams.NECTAR, wn), 0.01);
-        // the robot's model (16T CAD ratio) gives S about 0.053 until the CAD carries the 18T ratio (G10)
+        // the robot's model (16T CAD ratio) gives S about 0.053 until the CAD carries the 18T ratio
         assertEquals(0.0555, ShotFixtures.launch().spinRatio0(ShotParams.POLLEN), 0.001);
     }
 

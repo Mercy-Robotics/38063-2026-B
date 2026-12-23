@@ -9,7 +9,7 @@ import java.util.Locale;
 import org.junit.Test;
 
 /**
- * Proves the shot rig (M4-PLAN.md 1.2; TEST-PLAN.md 6.10): the perfect-knowledge {@link OraclePolicy} makes at least
+ * Proves the shot rig: the perfect-knowledge {@link OraclePolicy} makes at least
  * 98% of the still grid in the nominal world (the world's own shot-to-shot noise is all that is left). If the oracle
  * cannot, the rig, the truth, or the scoring is wrong, and no solver result on this rig means anything. Also checks
  * that the rig is deterministic per seed and that a noise-free world gives every oracle shot.

@@ -5,15 +5,15 @@ import org.firstinspires.ftc.teamcode.config.TuningView;
 import org.firstinspires.ftc.teamcode.math.Angles;
 
 /**
- * When a drive leg is over (ARCHITECTURE.md 6.4, M1-PLAN.md 5.2): every leg ends on a Queen Bee condition computed
+ * When a drive leg is over: every leg ends on a Queen Bee condition computed
  * from logged inputs (the distance to the leg's end, the logged velocity, the loop clock), <b>never</b> on Pedro's
- * {@code isBusy()} or a Pedro timeout. Pedro's path-end flag rests on its own wall-clock {@code Timer}
- * ({@code docs/m1/PEDRO-SPIKE.md}), so a decision on it would not replay; this class reads only what the log holds.
+ * {@code isBusy()} or a Pedro timeout. Pedro's path-end flag rests on its own wall-clock {@code Timer},
+ * so a decision on it would not replay; this class reads only what the log holds.
  *
  * <p>A leg has ARRIVED once the pose has stayed within the position and heading windows, slower than the speed and
  * turn-rate windows, for {@code QbTuning.DrivePath.LEG_SETTLE_S} on the loop clock. It has TIMED_OUT once the loop
  * clock passes the leg's time budget, ABORTED when the caller stopped it (the pose was not trusted for too long), and
- * HELD when the AUTO hold that lasts for the rest of AUTO stopped it (LOCALIZATION.md 6.6.5); the caller's fallback
+ * HELD when the AUTO hold that lasts for the rest of AUTO stopped it; the caller's fallback
  * decides what happens next. Frame F, SI units. Pure; no allocation on the loop path.
  */
 public final class LegEnd {
@@ -29,7 +29,9 @@ public final class LegEnd {
     /** Where a leg stands. */
     public enum State { IDLE, RUNNING, ARRIVED, TIMED_OUT, ABORTED, HELD }
 
-    // The settle time comes from the step-3 view, so a live edit applies on the loop that logs it.
+    // The windows and the settle time are QbTuning.DrivePath.LEG_* [TUNE], read every loop from the step-3 tuning view
+    // (RobotState.tuning), never from the live statics: a Kinetic edit reaches a leg on the loop that logs it, so replay
+    // sees the same values at the same loops.
     private TuningView view;
     private int slotSettle = -1;
 

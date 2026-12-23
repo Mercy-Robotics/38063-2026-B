@@ -3,21 +3,21 @@ package org.firstinspires.ftc.teamcode.localization;
 import org.firstinspires.ftc.teamcode.io.WallSensorInputs;
 
 /**
- * The localization output (LOCALIZATION.md 11.1), filled in place once per loop by {@code QbLocalizer} (step 5) and
- * read by the shot solver, the Pedro view, the planner, and the drive step ({@code RobotState.loc}, CORE phase B, G10).
+ * The localization output, filled in place once per loop by {@code QbLocalizer} (step 5) and
+ * read by the shot solver, the Pedro view, the planner, and the drive step ({@code RobotState.loc}, CORE phase B).
  * Frame F (team field frame), SI units. Plain fields; nothing here allocates after construction.
  * <p>
- * Besides the 11.1 fields it carries the drive hold of the auto-spin guards (G11): while {@link #driveHold} is set in AUTO,
+ * Besides the 11.1 fields it carries the drive hold of the auto-spin guards: while {@link #driveHold} is set in AUTO,
  * the drive step writes exactly 0 to the four drive powers and PedroBridge refuses to follow, for the reason in
  * {@link #holdReason}.
  */
 public final class PoseState {
-    /** Where the heading comes from (LOCALIZATION.md 6.4): the Pinpoint, or the hub IMU after a TeleOp trip. */
+    /** Where the heading comes from: the Pinpoint, or the hub IMU after a TeleOp trip. */
     public enum HeadingSource { PINPOINT, IMU }
 
     /**
      * Wall faces, in {@link #wallFixAgeS} order: the {@code WallSensorInputs} slots (and the {@code QbTuning.Loc} wall
-     * arrays). WallUpdate processes them FRONT, LEFT, REAR, RIGHT (LOCALIZATION.md 4); the slots are not that order.
+     * arrays). WallUpdate processes them FRONT, LEFT, REAR, RIGHT; the slots are not that order.
      */
     public static final int FACE_FRONT = WallSensorInputs.FRONT;
     public static final int FACE_LEFT = WallSensorInputs.LEFT;
@@ -65,7 +65,7 @@ public final class PoseState {
     public double tiltRateRadPerS;
     /** The IMU is read every loop now (a burst, 6.5). */
     public boolean imuBurst;
-    /** Which tag ids (30 to 45, bit id - 30) fed the last accepted tag update (championship L8). */
+    /** Which tag ids (30 to 45, bit id - 30) fed the last accepted tag update. */
     public int fixTagMask;
     /** FULL-mode heading residual, low-passed over 5 s (turret zero check, aim-trim hint). */
     public double camYawResidRad;
@@ -77,7 +77,7 @@ public final class PoseState {
     public boolean relocalizedThisLoop;
     /** The last refusal of any source (NONE until one), for the INIT screen and the log. */
     public RejectReason lastReject = RejectReason.NONE;
-    /** AUTO must hold: exactly 0 drive power, no path (G11; 6.6.5 and 6.6.6). */
+    /** AUTO must hold: exactly 0 drive power, no path (6.6.5 and 6.6.6). */
     public boolean driveHold;
     /** Why {@link #driveHold} is set (a {@link RejectReason.Kind#HOLD} reason), NONE otherwise. */
     public RejectReason holdReason = RejectReason.NONE;
@@ -94,7 +94,7 @@ public final class PoseState {
     /**
      * The innovation of the last accepted update this loop ({@code d2 = nu^T S^-1 nu}; NaN when none), its degrees of
      * freedom, and its source ({@code "TAG"}, {@code "WALL"}, {@code "ANCHOR"}, {@code "IMU_HEADING"}, or {@code ""}): the
-     * NIS per source of LOCALIZATION.md 18.2 (the sim's truth scorer reads them; M3 SIM handoff).
+     * NIS per source of (the sim's truth scorer reads them).
      */
     public double lastUpdateD2 = Double.NaN;
     public int lastUpdateDof;

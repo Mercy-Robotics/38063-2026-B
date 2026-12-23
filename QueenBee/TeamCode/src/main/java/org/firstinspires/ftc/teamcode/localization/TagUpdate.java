@@ -4,7 +4,6 @@ import com.kinetic.KineticPoseEstimator;
 
 import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
-import org.firstinspires.ftc.teamcode.core.PortedFrom;
 import org.firstinspires.ftc.teamcode.game.Alliance;
 import org.firstinspires.ftc.teamcode.game.FieldFrames;
 import org.firstinspires.ftc.teamcode.game.HiveModel;
@@ -16,7 +15,7 @@ import org.firstinspires.ftc.teamcode.math.Kalman3;
 import org.firstinspires.ftc.teamcode.subsystems.Vision;
 
 /**
- * The tag update (LOCALIZATION.md 8.6 to 8.10): the newest Limelight frame through Queen Bee's gates in the 8.6 order,
+ * The tag update: the newest Limelight frame through Queen Bee's gates in the 8.6 order,
  * the HIVE tilt-state fit reported to {@code HiveModel} (8.7), the tag solve ({@link TagSolver}, 8.5), and then either
  * the pinned estimator ({@code est.visionTags} and the 10-argument {@code est.addVision}, at most one per loop), the
  * INIT seed refinement (once, the mean of 5 agreeing FULL frames), or the first lock (3 agreeing FULL frames while
@@ -25,7 +24,6 @@ import org.firstinspires.ftc.teamcode.subsystems.Vision;
  * the HIVE shows two or more tags (the spread does not depend on the state), so a 0.3 m pose error cannot confuse the
  * states. Frame F, SI; the estimator takes FTC-frame inches at the boundary. No allocation after construction.
  */
-@PortedFrom("skeleton:logic/vision/LimelightTracker.java")
 public final class TagUpdate {
     /** The tag tunables (SI), filled from {@code QbTuning.Loc} through the tuning view by {@link QbLocalizer}. */
     public static final class Params {
@@ -75,7 +73,7 @@ public final class TagUpdate {
         /** 8.7 fit: a state fits when its mean elevation residual is under this share of the state gap. */
         public double hiveFitShare = 0.3;
         /**
-         * Single-CELL creep guard (M3 integration, docs/m3/M3-REPORT.md) [est]: the leaky net correction single-CELL
+         * Single-CELL creep guard [est]: the leaky net correction single-CELL
          * frames of one HIVE may make before the HIVE's mid-tip window opens, and the leak time constant.
          */
         public double creepLimitM = 0.050;
@@ -909,7 +907,7 @@ public final class TagUpdate {
 
     /*
      * Single-CELL creep guard. A CELL that starts to swing moves its tags a few mm per frame; with only that CELL in view
-     * the fit is made against a pose the same tags keep pulling along, so it never fails (HIVE_TIP sim, M3 integration).
+     * the fit is made against a pose the same tags keep pulling along, so it never fails (HIVE_TIP sim,  integration).
      * The net correction such frames make is summed per HIVE with a leak; over the limit, the HIVE is reported as fitting
      * neither state, which opens HiveModel's mid-tip window (its tags are TAG_ON_MOVING_CELL for the window), and the
      * sum restarts. Both CELLs in view (the fit is then strong) or a new tip count clear the sum.

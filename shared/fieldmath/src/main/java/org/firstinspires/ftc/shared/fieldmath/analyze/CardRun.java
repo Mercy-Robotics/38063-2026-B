@@ -11,7 +11,7 @@ import java.util.Locale;
 import org.firstinspires.ftc.shared.fieldmath.CardFormat;
 import org.firstinspires.ftc.shared.fieldmath.CsvTable;
 
-/** One raw file FieldLabAnalyze reads: its bare name, its SHA-256 (for {@code meta.raw}, G14), and its table. */
+/** One raw file FieldLabAnalyze reads: its bare name, its SHA-256 (for {@code meta.raw}), and its table. */
 public final class CardRun {
     private static final Charset UTF8 = Charset.forName("UTF-8");
 

@@ -8,12 +8,12 @@ import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 import org.junit.Test;
 
 /**
- * The truth contacts (M4-PLAN.md 6; SHOT-PHYSICS.md 7.3, 7.5): the impulse law's grip and slide answers, resting
+ * The truth contacts: the impulse law's grip and slide answers, resting
  * contacts, the CELL scene (a ball dropped into the cup stays, a ball on the lip rim bounces off it, a ball short of the
  * opening lands on the tiles), the swept test on fast hits, and the FLOWER ring and backstop for the lob.
  */
 public class CellContactTest {
-    /** Sea-level air at 20 C (SHOT-PHYSICS.md 6.4), from the robot's own formula. */
+    /** Sea-level air at 20 C, from the robot's own formula. */
     private static final double RHO = org.firstinspires.ftc.teamcode.shot.AirSpec.seaLevel().rhoKgM3;
 
     private static final double RB = 0.0356;

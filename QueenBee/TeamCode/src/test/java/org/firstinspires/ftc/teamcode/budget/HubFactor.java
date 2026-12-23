@@ -15,12 +15,12 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * The hub factor F of TEST-PLAN.md 3.2 (M2-PLAN.md G2): F = hub ns / laptop ns for the same {@code shared/bench}
+ * The hub factor F: F = hub ns / laptop ns for the same {@code shared/bench}
  * kernel. FieldLab FL-03 stores the <b>hub</b> ns per call in {@code cpuFactor.hubNsPerCall}; the laptop ns are timed
  * here, in the same run, by {@link BenchRunner}, because F depends on the laptop that runs the test. Each budget
  * section uses its closest kernel: shot = K1 and K3 (their summed hub ns over their summed laptop ns), fusion = K2,
  * planner = K5, everything else = the median F over the measured kernels. Until FL-03 runs, <b>F = 8 [est]</b> for
- * every section (the sources give 5 to 10), and no kernel is timed (G21).
+ * every section (the sources give 5 to 10), and no kernel is timed.
  */
 public final class HubFactor {
     /** F before FL-03 [est]. */
@@ -28,7 +28,7 @@ public final class HubFactor {
     /** Timed runs per kernel on the laptop (BenchKernelsTest's short default). */
     public static final int LAPTOP_RUNS = 3;
 
-    /** The kernel families of TEST-PLAN.md 3.2. */
+    /** The kernel families. */
     public enum Family {
         SHOT("K1", "K3"), FUSION("K2"), PLANNER("K5"), OTHER;
 

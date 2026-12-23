@@ -10,7 +10,7 @@ import org.junit.Before;
 import org.junit.Test;
 
 /**
- * AimMachine (M5-PLAN.md 1.1 SUPER row; ARCHITECTURE.md 10.2, SHOT-PHYSICS.md): the led track psiC - psiDotFF*tau,
+ * AimMachine: the led track psiC - psiDotFF*tau,
  * READY only with the turret, hood, wheel, and lift all inside their bands for the hold time; BLOCKED without a valid
  * zero or while the re-home owns the turret; MANUAL presets with the +/-3 wheel steps.
  */

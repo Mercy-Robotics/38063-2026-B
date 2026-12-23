@@ -17,7 +17,7 @@ import java.util.List;
 import java.util.TimeZone;
 
 /**
- * {@code LogFolderTest} (docs/SIM-VIEW.md 6, the disk cap): the oldest Queen Bee logs go first until the folder is under
+ * {@code LogFolderTest}: the oldest Queen Bee logs go first until the folder is under
  * its byte cap and its file count; the file being written and every other file in the folder are never touched; and the
  * cap runs once on the writer thread before the first write, where a failure never stops the log.
  */

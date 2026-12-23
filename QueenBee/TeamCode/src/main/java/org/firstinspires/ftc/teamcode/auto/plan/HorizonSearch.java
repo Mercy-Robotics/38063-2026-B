@@ -2,7 +2,7 @@ package org.firstinspires.ftc.teamcode.auto.plan;
 
 
 /**
- * The receding-horizon search (AUTO-PLANNER.md 8.2 to 8.5; AUTONOMY.md 6): depth-first over the {@link TaskMenu} to
+ * The receding-horizon search: depth-first over the {@link TaskMenu} to
  * {@code maxDepth} tasks with at most {@code maxCandidates} per node and {@code maxChanceSplits} chance splits per path,
  * the leaves valued by a {@link PlannerFallback} rollout to the end of the horizon plus the {@link TaskScorer#terminal}
  * value. A path's value is its expected points; the first task also gets the commitment bonus when it is the running

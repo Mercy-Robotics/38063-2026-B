@@ -10,7 +10,7 @@ import java.util.Map;
 import org.junit.Test;
 
 /**
- * TEST-PLAN.md 4.18 {@code WpilogRoundTripTest} (M1-PLAN.md 6.1): a written WPILOG reads back with every entry, type, and
+ * {@code WpilogRoundTripTest}: a written WPILOG reads back with every entry, type, and
  * metadata JSON; and the writer's bytes equal a fixture that Kinetic's own writer made ({@code logging/kinetic-fixture
  * .wpilog}, from {@code make-kinetic-fixture.mjs} over the app's {@code wpilog.ts} and {@code wpilogMap.ts}): entry names
  * with a leading '/', the types, pose metadata, and {@code Kinetic/Marks} with the kinds robot, shot, and diag. The app's

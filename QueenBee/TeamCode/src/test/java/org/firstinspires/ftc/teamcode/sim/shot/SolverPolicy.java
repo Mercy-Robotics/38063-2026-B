@@ -20,7 +20,7 @@ import org.firstinspires.ftc.teamcode.shot.ShotTrim;
 import org.firstinspires.ftc.teamcode.sim.SimShotSurfaces;
 
 /**
- * The robot's shot code as a {@link ShotPolicy} (M4-PLAN.md 7 step 3, G17): the same {@link ShotStep} the robot runs at
+ * The robot's shot code as a {@link ShotPolicy}: the same {@link ShotStep} the robot runs at
  * step 8 ({@code MovingShotSolver} on the committed surfaces, its check, {@code ShotRules}, and {@code FireGate}), fed
  * the rig's noisy {@link ShotInputs} and only what {@link ShotRig.Known} says (never the rig's truth fields).
  * <ul>
@@ -28,17 +28,15 @@ import org.firstinspires.ftc.teamcode.sim.SimShotSurfaces;
  *       asked for our up CELL each loop, as the robot asks its localizer's HIVE model.</li>
  *   <li>The gate runs in AUTO_SCORE (the TeleOp default). The parameters are the committed ones with the calibration
  *       stage at C2: in the drawn and nominal worlds the robot's model values are the world's nominal values, which is
- *       what C2 certifies on the real robot (G2). Under the committed C0 the gate refuses {@code UNCALIBRATED} for every
+ *       what C2 certifies on the real robot. Under the committed C0 the gate refuses {@code UNCALIBRATED} for every
  *       auto-fire mode, as it must.</li>
  *   <li>It fires on the gate's permit and tells the gate ({@code noteFired}, the volley hysteresis). The decision
  *       carries the solver's P(make), the first blocking reason, and run B's predicted crossing.</li>
- *   <li>It learns from each fired shot ({@code onResult}) the way the practice trims do (SHOT-PHYSICS.md 17.3,
- *       {@code ShotTrim.addRecord}): the seen offset of the crossing from run B's predicted crossing, on the opening's
+ *   <li>It learns from each fired shot ({@code onResult}) the way the practice trims do: the seen offset of the crossing from run B's predicted crossing, on the opening's
  *       right and up axes, with run B's vertical sensitivity. The rig measures the crossing exactly; on the robot the
- *       offset comes from tracked video or a marked board. This is what follows the drawn world's efficiency drift
- *       (-1% per 20 shots, TEST-PLAN.md 6.4).</li>
- *   <li>When a trim passes half its bound ({@code ShotTrim.refitNeeded}, the "Refit the shot model" alert of
- *       SHOT-PHYSICS.md 17.5) it stands in for the team's refit: like {@code ShotFit} on the shots since the last refit,
+ *       offset comes from tracked video or a marked board. This is what follows the drawn world's efficiency drift.</li>
+ *   <li>When a trim passes half its bound ({@code ShotTrim.refitNeeded}, the "Refit the shot model" alert)
+ * it stands in for the team's refit: like {@code ShotFit} on the shots since the last refit,
  *       the piece's efficiency terms (eta0 to eta4 and spinEta, so the spin ratio and the surface stay) are scaled by
  *       the trim at the bin that tripped times the mean speed residual left over those shots (up to
  *       {@link #REFIT_WINDOW}), and that piece's trims are re-seeded around it. V3's "trims plus refit" calibration is the same step. Without it a 200-shot set in the

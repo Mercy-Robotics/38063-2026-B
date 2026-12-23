@@ -15,7 +15,7 @@ import org.firstinspires.ftc.teamcode.world.WorldTable;
 import org.firstinspires.ftc.teamcode.world.WorldView;
 
 /**
- * Oracle perception for the autonomy sims (AUTONOMY.md 12.2, until lane B's world model and sim cameras land): the
+ * Oracle perception for the autonomy sims (until lane B's world model and sim cameras land): the
  * world step reads the sim's truth (floor balls, the arena's robots) instead of the cameras. Every ball on the floor is
  * seen with confidence 1, every robot with its true pose and velocity. The scores this gives are an upper bound on what
  * real perception gives; the report says so. Bound to its sim after the runner is built ({@link #bind}).

@@ -3,7 +3,7 @@ package org.firstinspires.ftc.teamcode.io;
 import org.firstinspires.ftc.teamcode.logging.LogRecord;
 
 /**
- * Drive motors (ARCHITECTURE.md 6.2): power only. The drive encoders are not wired (a drive port carries the turret
+ * Drive motors: power only. The drive encoders are not wired (a drive port carries the turret
  * Through Bore), so there is nothing to read but health.
  */
 public final class DriveInputs {

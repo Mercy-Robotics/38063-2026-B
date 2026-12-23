@@ -12,7 +12,7 @@ import org.firstinspires.ftc.teamcode.io.SlowWriteQueue;
 import org.junit.Before;
 import org.junit.Test;
 
-/** TEST-PLAN.md 4.5 {@code CachedMotorTest}; ARCHITECTURE.md 5.6. */
+/** {@code CachedMotorTest}. */
 public class CachedMotorTest {
     private TxCounter tx;
     private Faults faults;

@@ -4,7 +4,7 @@ import org.firstinspires.ftc.teamcode.io.WebcamInputs;
 import org.firstinspires.ftc.teamcode.world.WorldView;
 
 /**
- * The webcam processor's pixel rules (AUTONOMY.md 5.3 steps 3 to 7), kept pure so they are tested on the desktop: blob
+ * The webcam processor's pixel rules, kept pure so they are tested on the desktop: blob
  * classification from connected-component stats (shape, fill, size versus image row, above the horizon), merged-ball
  * count estimates and group shapes, ROBOT SIGN boxes, the free-space column scan, box pixel counts, and the floor color
  * learned from the patch ahead. No field geometry: the size-versus-row tables come from {@link CameraModel} at INIT.

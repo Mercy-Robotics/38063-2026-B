@@ -1,4 +1,4 @@
-"""Turn FieldLab card files into a data/fieldlab.json section (M2-PLAN.md 5.2, G22; FIELDLAB-RUNBOOK.md 7).
+"""Turn FieldLab card files into a data/fieldlab.json section.
 Standard library only.
 
     python tools/fieldlab/analyze.py --card FL-01 --runs fieldlab-runs/<date>/cards --date <date> --by <initials> \\
@@ -115,7 +115,7 @@ def main(argv=None, out=None):
         return 0 if args else 1
     jdk = find_jdk()
     if jdk is None:
-        out.write("error: no JDK %d found (set JAVA_HOME, as in FIELDLAB-RUNBOOK.md 1)\n" % JDK_MAJOR)
+        out.write("error: no JDK %d found (set JAVA_HOME, as in docs/FIELD-RUNBOOK.md)\n" % JDK_MAJOR)
         return 1
     javac, java = jdk
     try:

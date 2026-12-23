@@ -1,7 +1,7 @@
 package org.firstinspires.ftc.teamcode.localization;
 
 /**
- * One update attempt for the log and {@link DriftMeter} (LOCALIZATION.md 13.1): the source and face, accepted or the
+ * One update attempt for the log and {@link DriftMeter}: the source and face, accepted or the
  * {@link RejectReason}, the mode, {@code z}, {@code nu}, {@code d2}, the diagonal of {@code R}, the correction, and the
  * diagonal of {@code P} before and after. Tag records add the id mask, the solved pitch error, and both capture-time
  * forms. Plain fields, filled in place; {@link #clear} before each attempt. SI.

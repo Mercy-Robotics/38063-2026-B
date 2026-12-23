@@ -6,7 +6,7 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
-/** The G409 spill fall keep-out's geometry (AUTO-PLANNER.md 5.2, AUTO-ROUTES.md 3). */
+/** The G409 spill fall keep-out's geometry. */
 public class SpillFallZoneTest {
     @Test
     public void theKeepOutIsFortySixInchesAboutTheTippingCellForOneSecond() {

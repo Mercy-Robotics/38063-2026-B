@@ -5,15 +5,15 @@ import org.firstinspires.ftc.teamcode.io.TurretInputs;
 import org.firstinspires.ftc.teamcode.io.TurretOutputs;
 
 /**
- * The turret (ARCHITECTURE.md 6.2, 6.5; M0-NOTES.md N30; decision A4 default): two continuous 25-4 servos (CH servo 0
+ * The turret: two continuous 25-4 servos (CH servo 0
  * and 1, through the Servo Power Module), both written every loop the power changes (two writes, no Y-signal), and the
  * Through Bore read through {@code frontLeft}'s encoder port from the CH bulk data.
  * <p>
- * <b>The encoder sign (N30).</b> The SDK's {@code setDirection(REVERSE)} on {@code frontLeft} also negates
+ * <b>The encoder sign.</b> The SDK's {@code setDirection(REVERSE)} on {@code frontLeft} also negates
  * {@code getCurrentPosition()} and {@code getVelocity()}, and the drive direction may change (a config edit, or Pedro
  * setting directions). So the count is first made raw by undoing the motor object's <em>current</em> direction, then the
  * turret's own sign ({@code QbConfig.Directions.TURRET_ENCODER}) is applied: flipping {@code FRONT_LEFT} never flips the
- * turret ({@code TurretIOHardwareTest}). The count is passed as read; the zero offset is {@code TurretZero}'s (M5),
+ * turret ({@code TurretIOHardwareTest}). The count is passed as read; the zero offset is {@code TurretZero}'s,
  * never a write to the encoder.
  */
 public final class TurretIOHardware implements TurretIO {

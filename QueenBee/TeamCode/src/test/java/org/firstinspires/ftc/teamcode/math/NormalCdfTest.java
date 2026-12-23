@@ -5,7 +5,7 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
-/** SHOT-PHYSICS.md 12.1, 19: the A&S 26.2.17 normal CDF (absolute error under 7.5e-8) and its density. */
+/** The A&S 26.2.17 normal CDF (absolute error under 7.5e-8) and its density. */
 public class NormalCdfTest {
     @Test
     public void knownValuesWithinTheFormulasError() {

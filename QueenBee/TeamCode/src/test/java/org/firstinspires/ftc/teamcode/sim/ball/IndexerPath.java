@@ -3,7 +3,7 @@ package org.firstinspires.ftc.teamcode.sim.ball;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 
 /**
- * The robot's ball path as one dimension (TEST-PLAN.md 6.3 indexer-and-gate row): each ball is a position {@code s}
+ * The robot's ball path as one dimension (indexer-and-gate row): each ball is a position {@code s}
  * (m from the mouth) along mouth, lane, elbow, column, P1 under the gate, kicker, and wheels. Balls move at the driven
  * surface speed while driven (the intake roller under the mouth, the indexer's lane, elbow, pinch, and kicker after
  * it), never overlap (centers at least the sum of their radii apart), and stop at the gate finger unless the crank has it
@@ -26,7 +26,7 @@ public final class IndexerPath {
     public static final double LANE_END_S = 0.20;
     /** The intake roller drives a ball below this (m) [est]. */
     public static final double MOUTH_DRIVE_END_S = 0.06;
-    /** S1's window center (m) and half width (a 30 mm window, TEST-PLAN.md 6.3 [est]). */
+    /** S1's window center (m) and half width (a 30 mm window,  [est]). */
     public static final double S1_S = 0.05;
     public static final double S1_HALF_WINDOW_M = 0.015;
     /** S2's beam on the path (the CAD beam height up the column). */
@@ -77,7 +77,7 @@ public final class IndexerPath {
     public int launched;
     public int ejected;
 
-    // A wedged ball (TEST-PLAN.md 6.7 jam): the ball at index 0 of the back half stops, and the indexer is held.
+    // A wedged ball: the ball at index 0 of the back half stops, and the indexer is held.
     /** A wedge is in the lane: the rearmost ball in the indexer's drive cannot move forward. */
     public boolean wedged;
     /** Reverse bursts that free the wedge (0 = never). */

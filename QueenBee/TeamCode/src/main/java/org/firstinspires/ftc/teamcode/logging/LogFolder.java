@@ -7,14 +7,14 @@ import java.util.List;
 import java.util.TimeZone;
 
 /**
- * The hub log folder's disk cap (docs/SIM-VIEW.md 6): before a new log grows, the oldest Queen Bee logs are deleted
+ * The hub log folder's disk cap: before a new log grows, the oldest Queen Bee logs are deleted
  * until the folder holds at most {@code capBytes} and {@code maxFiles} of them. Only files named like a Queen Bee log
  * ({@link HubLogName#PREFIX} ... {@link HubLogName#EXT}, the older {@code qb-<kind>-<nnnn>.wpilog} names included) are
  * counted or deleted, never the file being written, and never anything else in the folder. Oldest means the earliest
  * date-time in the name ({@link HubLogName#parse}, read in the hub's zone), which copying or touching a file never
  * changes; a name without one (the older numbered names) uses its modification time; ties go by name. Both times come
  * from the hub clock, so a run INIT'd while the hub clock was wrong (in the past) looks old and goes early [VERIFY the
- * hub clock, docs/SIM-VIEW.md 6].
+ * hub clock].
  * <p>
  * Runs once on the writer thread before its first write ({@link LogWriterThread#housekeeping}), never on the loop
  * thread. The folder can pass the cap by at most the run being written.

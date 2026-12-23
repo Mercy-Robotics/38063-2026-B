@@ -9,7 +9,7 @@ import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 import org.junit.Test;
 
 /**
- * AUTONOMY.md 5.3 and the perception research: the pinhole model round-trips, has its horizon where the pitch says, and
+ * and the perception research: the pinhole model round-trips, has its horizon where the pitch says, and
  * its range error for a 0.5 deg pitch error matches the research table (1 m: 3 cm, 2 m: 11 cm, 3 m: 25 cm) within 20 %.
  * The mount comes from the generated config; the pitch is the sim's 25 deg down.
  */

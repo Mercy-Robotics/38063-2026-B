@@ -4,7 +4,7 @@ import static org.junit.Assert.assertEquals;
 
 import org.junit.Test;
 
-/** ARCHITECTURE.md 12 (D1): the lowest named limit wins, slewed, and its name is Drive/LimitReason. */
+/** (D1): the lowest named limit wins, slewed, and its name is Drive/LimitReason. */
 public class SpeedBudgetTest {
     private static final double EPS = 1e-9;
 

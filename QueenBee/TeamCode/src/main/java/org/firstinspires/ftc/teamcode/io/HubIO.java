@@ -1,8 +1,8 @@
 package org.firstinspires.ftc.teamcode.io;
 
 /**
- * Both hubs (ARCHITECTURE.md 6.2): MANUAL bulk caching, battery voltage, link health. {@link #beginLoop} clears both
- * bulk caches at step 2 (G12), before any read; a read with no clear that loop returns last loop's values (the sim models
+ * Both hubs: MANUAL bulk caching, battery voltage, link health. {@link #beginLoop} clears both
+ * bulk caches at step 2, before any read; a read with no clear that loop returns last loop's values (the sim models
  * that exactly). The EH link watch runs through the shared {@code LinkWatch} policy.
  */
 public interface HubIO {

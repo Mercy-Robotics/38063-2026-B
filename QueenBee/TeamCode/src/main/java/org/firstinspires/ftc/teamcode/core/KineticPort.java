@@ -4,8 +4,10 @@ import com.kinetic.KineticMechanismControl;
 import com.kinetic.KineticPoseEstimator;
 
 /**
- * The only door from {@code Robot} to {@code com.kinetic}. The live one is {@code kinetic/KineticPortLive}; tests and the
- * sim use fakes. No call throws, and in competition mode nothing is published (R704).
+ * The only door from {@code Robot} to {@code com.kinetic} (it was named {@code KineticHooks} in
+ * earlier drafts). Pure: the real one is {@code kinetic/KineticPortLive} (HARDWARE), tests use a counting fake
+ * ({@code core/CountingKineticPort}), and batch sims count what would have been published. Every call must be no-throw
+ * and, in competition mode, a no-op apart from {@link #competitionMode} and {@link #loop} (Kinetic's own check).
  */
 public interface KineticPort {
     /** A port that does nothing (no Kinetic). */
@@ -57,8 +59,10 @@ public interface KineticPort {
     }
 
     /**
-     * A mechanism controller, made once at construction. The live port registers it so the app's pages find it; this
-     * default returns a plain one with the same control math. Never null.
+     * A mechanism controller for a subsystem, made once at construction, never
+     * per loop. The live port returns {@code Kinetic.mechanismControl(name, type)}, cached per name in Kinetic's registry
+     * so the app's mechanism and tuning pages find it; this default (tests, replay, and the batch sim) returns a plain,
+     * uncached {@code new KineticMechanismControl(name, type)}, whose control math is the same. Never null.
      */
     default KineticMechanismControl mechanismControl(String name, KineticMechanismControl.Type type) {
         return new KineticMechanismControl(name, type);

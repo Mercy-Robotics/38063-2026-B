@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The record every FieldLab timing value uses (M2-PLAN.md 3.1, 3.3): {@code n}, {@code p50}, {@code p95}, {@code p99},
+ * The record every FieldLab timing value uses: {@code n}, {@code p50}, {@code p95}, {@code p99},
  * {@code max}, {@code mean}, {@code binWidth}, and {@code bins} (counts in fixed bins from 0; a value below 0 counts in bin
  * 0 and the last bin also holds every longer value, the {@code LoopTimer} rule). Percentiles are exact nearest-rank
  * values of the samples ({@link Stats#nearestRankSorted}). Units are the key's (ms for timings, mm for {@code tapeCheckMm}).
@@ -129,7 +129,7 @@ public final class Distribution {
 
     /**
      * The JSON object (insertion order {@code n, p50, p95, p99, max, mean, binWidth, bins}); values rounded by
-     * {@link FieldLabJson#ms} (3 significant digits, G17), the bin width written exactly.
+     * {@link FieldLabJson#ms}, the bin width written exactly.
      */
     public Map<String, Object> toJson() {
         Map<String, Object> o = new LinkedHashMap<String, Object>();

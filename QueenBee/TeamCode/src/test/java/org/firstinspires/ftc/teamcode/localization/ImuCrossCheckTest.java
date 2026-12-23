@@ -8,7 +8,7 @@ import org.junit.Before;
 import org.junit.Test;
 
 /**
- * LOCALIZATION.md 6.4, 6.6.7, and 18.1, TEST-PLAN.md 4.7 ({@code ImuCrossCheckTest}, M3-PLAN.md 1.1): the hub IMU health
+ *: the hub IMU health
  * rules. A frozen, identity, exactly-0, or jumping IMU ({@code IMU_FROZEN}, {@code IMU_IDENTITY}, {@code IMU_ZERO},
  * {@code IMU_JUMP}) turns the cross-check off, never trips it, and is never followed; it is re-initialized at most once
  * every 2 s, and believed again after 10 healthy samples with a new seed.

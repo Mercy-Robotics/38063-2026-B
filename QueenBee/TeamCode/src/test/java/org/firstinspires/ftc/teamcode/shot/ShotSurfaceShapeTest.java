@@ -10,7 +10,7 @@ import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.junit.Test;
 
 /**
- * M4-PLAN.md 1.1, SHOT-PHYSICS.md 8.1, 8.2, 8.4: the one grid; the needed speed rises with range; feasible cells cover
+ *: the one grid; the needed speed rises with range; feasible cells cover
  * 1.0 to 3.5 m with the lift down and raised for both pieces; NaN outside the descending branch and no extrapolation;
  * a deterministic build, and a chunked build cancelled between rows gives the same {@code contentCrc}.
  */

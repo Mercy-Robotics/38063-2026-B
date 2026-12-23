@@ -17,7 +17,7 @@ import org.firstinspires.ftc.robotcore.external.hardware.camera.WebcamName;
 
 /**
  * The robot's {@link DeviceSource}: {@code HardwareMap.tryGet} for every device (null when the name is missing or of
- * another type), each lookup in its own catch so INIT never throws (ARCHITECTURE.md 7.1). The Control Hub is the
+ * another type), each lookup in its own catch so INIT never throws. The Control Hub is the
  * {@link LynxModule} that is the parent (USB or embedded), the Expansion Hub the one that is not [VERIFY FL-01 on the
  * robot].
  */

@@ -2,7 +2,7 @@
 """Kinetic pin helper for Queen Bee (standard library only).
 
 The Kinetic library is a pinned source copy in QueenBee/TeamCode/src/main/java/com/kinetic. Its record is
-QueenBee/kinetic.pin (commit=, tree=, the VERSION line, sha256=). See docs/design/KINETIC-PLAN.md 3.
+QueenBee/kinetic.pin (commit=, tree=, the VERSION line, sha256=).
 
   python tools/kinetic/pin.py --write   add or replace the sha256= line from the copy on disk, and set the log
                                         header's LogMetadata.KINETIC_PIN to commit=
@@ -14,14 +14,14 @@ QueenBee/kinetic.pin (commit=, tree=, the VERSION line, sha256=). See docs/desig
   python tools/kinetic/pin.py --copy-fieldlab
                                         mirror the QueenBee copy into FieldLab/TeamCode/src/main/java/com/kinetic
                                         (removing only files inside that FieldLab folder that the source lacks) and
-                                        write FieldLab/kinetic.pin equal to QueenBee/kinetic.pin (M2-PLAN.md 4.4)
+                                        write FieldLab/kinetic.pin equal to QueenBee/kinetic.pin
 
 The digest is the one KineticManifestTest.copyMatchesPin() computes: files sorted by relative path with '/', and for
 each file the UTF-8 path, then the UTF-8 content with every carriage return removed; SHA-256; 64 lowercase hex.
 
 Exit codes: 0 equal (or written), 1 different, 2 usage or missing files.
-FieldLab (M2, a separate Gradle root) gets the same copy and an equal kinetic.pin through --copy-fieldlab; the re-pin
-procedure (KINETIC-PLAN.md 3) runs it after --write. Until FieldLab/ exists the FieldLab steps do nothing.
+FieldLab gets the same copy and an equal kinetic.pin through --copy-fieldlab; the re-pin
+procedure runs it after --write. Until FieldLab/ exists the FieldLab steps do nothing.
 """
 
 import argparse

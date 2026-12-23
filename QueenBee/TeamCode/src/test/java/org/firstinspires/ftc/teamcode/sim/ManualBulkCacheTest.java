@@ -12,7 +12,7 @@ import org.firstinspires.ftc.teamcode.io.WallSensorInputs;
 import org.junit.Test;
 
 /**
- * The MANUAL bulk cache, exactly (ARCHITECTURE.md 5.4; SIMULATORS.md 11.4 item 4): one clear per hub per loop
+ * The MANUAL bulk cache, exactly: one clear per hub per loop
  * ({@code HubIO.beginLoop}); the first bulk-backed read after it makes one bulk read for that hub and every later read
  * that loop returns the same snapshot; a read with no clear returns last loop's values and costs nothing, so a missed
  * clear shows up as stale data in the sim too.

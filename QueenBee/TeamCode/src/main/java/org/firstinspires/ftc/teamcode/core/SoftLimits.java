@@ -1,7 +1,6 @@
 package org.firstinspires.ftc.teamcode.core;
 
 /** The escapement's software limits: a tuned angle can never drive the pads into a stop. */
-@PortedFrom("skeleton:logic/control/SoftLimits.java")
 public final class SoftLimits {
     /** Pad angles at the open and clamped hard stops, and the gap kept from each (deg). */
     public static final double ESCAPEMENT_OPEN_STOP_DEG = 0.0;

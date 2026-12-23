@@ -29,7 +29,7 @@ import org.junit.Test;
 
 /**
  * FieldLabAnalyze on the synthetic card fixtures in {@code shared/fieldmath/src/test/resources/fieldlab/cards/}
- * (M2-PLAN.md 1.1, 5.3): each card gives known numbers. The fixture numbers are synthetic and round, never field
+ *: each card gives known numbers. The fixture numbers are synthetic and round, never field
  * dimensions or team measurements. FL-10's card file is made here from {@link TagSolve#cameraSpace} (its camera-space
  * numbers are long decimals, which the public-repo guard would read as possible field numbers); its tape-sheet files
  * are committed.

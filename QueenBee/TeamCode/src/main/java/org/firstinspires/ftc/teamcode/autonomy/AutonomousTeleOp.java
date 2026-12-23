@@ -31,11 +31,11 @@ import org.firstinspires.ftc.teamcode.world.WorldStep;
 import org.firstinspires.ftc.teamcode.world.WorldView;
 
 /**
- * The AUTONOMOUS TeleOp mode's request source (AUTONOMY.md 9; decision AU-1): loop step 7 in place of
+ * The AUTONOMOUS TeleOp mode's request source: loop step 7 in place of
  * {@link DriverIntent}, which it runs first, so INIT, the rule stops, the forced park, the jam holds, COLLECT, and the
  * assist holds behave exactly as in AUTO_SCORE. Then, in the AUTONOMOUS mode only:
  * <ol>
- *   <li><b>Authority</b> (AUTONOMY.md 9): rule stops and interlocks, then the forced park, then the driver's hard push
+ *   <li><b>Authority</b>: rule stops and interlocks, then the forced park, then the driver's hard push
  *   ({@link DriverOverride}), then the assist holds, then the autonomy. While any of them has the drive the autonomy
  *   gives no drive goal (its task is aborted and re-planned when control comes back).</li>
  *   <li><b>Safe states:</b> pose trust LOST (or no seeded pose) holds still; a planner that has not answered for
@@ -46,9 +46,9 @@ import org.firstinspires.ftc.teamcode.world.WorldView;
  *   <li><b>Act:</b> the executor writes this loop's asks (source ASSIST) and the {@link DriveGoal}; the
  *   {@link NavDriveStep} turns the goal into powers that {@link TeleOpDrive} applies at step 10 through the avoidance
  *   filter.</li>
- *   <li><b>Hints:</b> gamepad 2's intent taps go to {@link IntentHints} for {@code HINT_LIFE_S}.</li>
- *   <li><b>Blocked-task exit</b> (AUTONOMY-BENCHMARK.md 2, item 3): a running task is dropped and re-planned away when,
- *   for {@code BLOCKED_S}, a robot track stays in contact with us, the avoider holds us (stop, yield, or crawl
+ *   <li><b>Hints:</b> gamepad 2's intent taps go to {@link IntentHints} for {@code Autonomy.HINT_LIFE_S}.</li>
+ *   <li><b>Blocked-task exit</b>: a running task is dropped and re-planned away when,
+ *   for {@code Autonomy.BLOCKED_S}, a robot track stays in contact with us, the avoider holds us (stop, yield, or crawl
  *   under {@link #HELD_SCALE} with our robot still, short of the goal), a robot stands on the park spot a PARK drives
  *   to, or the drive makes no progress ({@link #STUCK_M} in that time short of its goal); at once when the avoider
  *   starts a push-limit or pin back-off (G421: never come straight back). The target is skipped for
@@ -69,7 +69,7 @@ public final class AutonomousTeleOp implements RequestSource {
     /** What the autonomy is doing (logs, {@code Autonomy/State}). Code order is the log order: append only. */
     public enum State { OFF, DRIVER, ASSIST, FORCED_PARK, STOPPED, HOLD_LOST_TRUST, PLANNING, RUNNING }
 
-    /** The endgame horizon starts this long before the end of TeleOp (s; AUTONOMY.md 6.4). */
+    /** The endgame horizon starts this long before the end of TeleOp (s). */
     public static final double ENDGAME_LEFT_S = 30.0;
     /** No new pickups this long before the end: shoot what is held, then hold for the forced park (s) [est]. */
     public static final double SHOOT_BY_LEFT_S = 14.0;
@@ -172,7 +172,7 @@ public final class AutonomousTeleOp implements RequestSource {
             return;
         }
         if (park.active()) {
-            // AUTONOMY-BENCHMARK.md 2 item 3: a robot on a park spot sends the forced park to another one in the zone,
+            // A robot on a park spot sends the forced park to another one in the zone,
             // and a stall beside a robot in the zone (the avoider is on in this mode) holds there
             park.avoiderOn(tS);
             WorldView pw = world.view();

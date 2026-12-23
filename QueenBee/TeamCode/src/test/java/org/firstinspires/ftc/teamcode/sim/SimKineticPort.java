@@ -7,7 +7,7 @@ import org.firstinspires.ftc.teamcode.core.Clock;
 import org.firstinspires.ftc.teamcode.core.KineticPort;
 
 /**
- * A {@link KineticPort} for batch sim runs (ARCHITECTURE.md 19): counts every call and keeps the last pose, so tests can
+ * A {@link KineticPort} for batch sim runs: counts every call and keeps the last pose, so tests can
  * check {@code Field/Truth} and the Pedro adapter rate without a Kinetic server. Unlike {@code core/CountingKineticPort}
  * (which records every call in lists), it allocates nothing per loop, so long runs stay flat.
  */

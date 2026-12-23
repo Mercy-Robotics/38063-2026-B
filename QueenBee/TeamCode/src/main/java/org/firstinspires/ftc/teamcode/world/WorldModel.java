@@ -22,7 +22,7 @@ import org.firstinspires.ftc.teamcode.perception.StaticMap;
 import org.firstinspires.ftc.teamcode.superstructure.SuperState;
 
 /**
- * The world model (AUTONOMY.md 4; lane B): ball tracks with priors, robot tracks and the occupancy grid, the HIVE fill
+ * The world model (lane B): ball tracks with priors, robot tracks and the occupancy grid, the HIVE fill
  * belief, the FLOWER beliefs, and the partner preset, all from the logged inputs and this loop's {@link RobotState}, so
  * replay recomputes it bit for bit. Runs at loop step 6 every loop (INIT too).
  * <p>
@@ -102,7 +102,7 @@ public final class WorldModel implements WorldStep {
     /** A pickup with the mouth this close to a FLOWER axis is a FLOWER pull (m); farther with the shovel docked. */
     public static final double PULL_RADIUS_M = 0.40;
     public static final double PULL_RADIUS_SHOVEL_M = 0.65;
-    /** FLOWER checks between these ranges from the lens (m; AUTONOMY.md 4.4 at the 25 deg mount). */
+    /** FLOWER checks between these ranges from the lens (m). */
     public static final double CHECK_MIN_M = 0.5;
     public static final double CHECK_MAX_M = 2.0;
     /**
@@ -503,7 +503,7 @@ public final class WorldModel implements WorldStep {
     }
 
     /**
-     * The webcam outputs this world wants (AUTONOMY.md 5.3): the pipeline on (unless {@code ENABLED} is off
+     * The webcam outputs this world wants: the pipeline on (unless {@code Perception.ENABLED} is off
      * or the OpMode stopped), the frame-rate cap (collecting or idle), and the FLOWER column box of the FLOWER in check
      * range whose last check is oldest. The integrator calls it before the webcam's outputs are applied. It changes no
      * world state (the world stays a function of the logged inputs). Allocation-free.

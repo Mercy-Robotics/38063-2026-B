@@ -11,13 +11,13 @@ import org.junit.Before;
 import org.junit.Test;
 
 /**
- * The shot grid gates (TEST-PLAN.md 6.10; M4-PLAN.md 1.2): the robot's solver and fire gate ({@code SolverPolicy}) on
+ * The shot grid gates: the robot's solver and fire gate ({@code SolverPolicy}) on
  * the rig in the drawn world, scored over ATTEMPTS as the plan words them ("90% or more score", "80% or more score"), so a
- * policy that refuses most shots fails (M4 review). Still grid (the field-reachable spots, 1.0 to 2.0 m;
+ * policy that refuses most shots fails. Still grid (the field-reachable spots, 1.0 to 2.0 m;
  * {@link ShotScenarios#FIELD_SPOTS}): at least 90% of attempts made. Moving grid (inside the starting caps,
  * {@link ShotScenarios#CAP_SHARE}): at least 80% of attempts made [est]. Both also hold the make rate of the fired shots
  * (90% and 80%). PR: 36 still and 24 moving spots per piece; nightly: 200 of each. The policy's stand-in refit is part
- * of what is measured (SolverPolicy; docs/m4/M4-REPORT.md).
+ * of what is measured (SolverPolicy).
  */
 public class ShotSimGridTest {
     @Before

@@ -1,7 +1,7 @@
 package org.firstinspires.ftc.teamcode.auto.plan;
 
 /**
- * Drive time between two poses (AUTO-PLANNER.md 8.6; AUTONOMY.md 6.5). Lane C implements it from the leg library and
+ * Drive time between two poses. Lane C implements it from the leg library and
  * the live paths ({@code nav/LegGraph}); {@link #STRAIGHT} is the stand-in until then. Pure, allocation-free. Contract
  * file: only the integrator changes it.
  */
@@ -11,8 +11,8 @@ public interface LegTimes {
                     boolean liftUp);
 
     /**
-     * Straight-line trapezoid: cruise 1.4 m/s, acceleration 0.328 g lift down or 0.284 g lift up (decision U-6), turn at
-     * 180 deg/s in parallel; ignores keep-outs (AUTO-PLANNER.md 8.6 starting values [est]).
+     * Straight-line trapezoid: cruise 1.4 m/s, acceleration 0.328 g lift down or 0.284 g lift up, turn at
+     * 180 deg/s in parallel; ignores keep-outs (starting values [est]).
      */
     LegTimes STRAIGHT = new LegTimes() {
         private static final double CRUISE_MPS = 1.4;

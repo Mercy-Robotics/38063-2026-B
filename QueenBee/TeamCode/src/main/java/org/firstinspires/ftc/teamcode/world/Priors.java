@@ -5,7 +5,7 @@ import org.firstinspires.ftc.teamcode.perception.BallTracker;
 import org.firstinspires.ftc.teamcode.perception.StaticMap;
 
 /**
- * Ball priors (AUTONOMY.md 4.1, 4.5; AUTO-PLANNER.md 4.3): tracks seeded where balls are known to be before the camera
+ * Ball priors: tracks seeded where balls are known to be before the camera
  * sees them. Positions are game-manual values for red and the half turn for blue.
  * <ul>
  *   <li><b>GARDEN</b>: our 4 POLLEN in a line against the audience wall from the GARDEN corner (manual 10.3.1), a lane;
@@ -23,7 +23,7 @@ public final class Priors {
     public static final int GROUP_PARTNER_DROP = 2;
     public static final int GROUP_LOADING_ZONE = 3;
     public static final int GROUP_SPILL_BASE = 10;
-    /** Spill center: out from the pivot plane (y = S/2) toward the tipped side [est, AUTO-PLANNER.md 4.3]. */
+    /** Spill center: out from the pivot plane (y = S/2) toward the tipped side [est]. */
     public static final double SPILL_OUT_M = 30.5 * 0.0254;
     /** Spill cluster radius (m) and the sigma and confidence of each spill prior [est]. */
     public static final double SPILL_RADIUS_M = 0.30;

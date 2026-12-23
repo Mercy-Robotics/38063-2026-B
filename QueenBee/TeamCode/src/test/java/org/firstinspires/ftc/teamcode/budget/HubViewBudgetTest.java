@@ -19,7 +19,7 @@ import org.firstinspires.ftc.teamcode.shot.ShotArc;
 import org.junit.Test;
 
 /**
- * The hub writer's loop budget (docs/SIM-VIEW.md 6; the pattern of {@link LocCpuBudgetTest}): the viewer entries cost
+ * The hub writer's loop budget (the pattern of {@link LocCpuBudgetTest}): the viewer entries cost
  * under {@link #HUB_US} us per loop on the hub [est], so the laptop limit is that over {@link HubFactor} (family OTHER;
  * F = 8 [est] until FL-03). The timed call is everything this change adds to the robot's loop, worst case every call:
  * the {@link PoseSource} read (the wiring's adapter over {@code RobotState}, new on the robot) and its
@@ -30,7 +30,7 @@ import org.junit.Test;
  * {@link #PASSES} passes.
  */
 public class HubViewBudgetTest {
-    /** The hub writer's share of a loop on the hub [est] (docs/SIM-VIEW.md 6). */
+    /** The hub writer's share of a loop on the hub [est]. */
     static final double HUB_US = 20.0;
     private static final int WARM_UP = 20_000;
     private static final int LOOPS = 5_000;

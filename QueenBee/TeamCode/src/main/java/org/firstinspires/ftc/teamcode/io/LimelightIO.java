@@ -1,7 +1,7 @@
 package org.firstinspires.ftc.teamcode.io;
 
 /**
- * Limelight 3A on CH USB 3.0, on the turret (ARCHITECTURE.md 6.2). The SDK poller thread fills the result; step 3
+ * Limelight 3A on CH USB 3.0, on the turret. The SDK poller thread fills the result; step 3
  * copies primitives into {@link LimelightInputs} (the copy is the logged input).
  */
 public interface LimelightIO {

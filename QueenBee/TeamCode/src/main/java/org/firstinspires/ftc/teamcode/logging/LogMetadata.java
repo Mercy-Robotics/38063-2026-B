@@ -6,17 +6,17 @@ import java.util.Map;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 
 /**
- * The log header (ARCHITECTURE.md 15, TEST-PLAN.md 4.18 {@code LogMetadataTest}): build hash, Kinetic pin, config hash,
+ * The log header: build hash, Kinetic pin, config hash,
  * surface hashes, route hashes, alliance, world, mode, OpMode kind, timing mode, and seed. Written once as a flat JSON object in the
- * WPILOG extra header, so any tool can read it without knowing the entries. Surface hashes are empty until M4 and route
- * hashes until M6.
+ * WPILOG extra header, so any tool can read it without knowing the entries. Surface hashes are empty and route
+ * hashes until.
  * <p>
  * Built once per OpMode in INIT (it allocates); immutable after {@link #toJson()}'s first use.
  */
 public final class LogMetadata {
     /**
      * Bumped whenever the frame layout of {@link InputLog} or any entry of {@link LogSchema} changes. 2: the viewer
-     * entries after the output groups ({@link AScopeView}, docs/SIM-VIEW.md 6).
+     * entries after the output groups.
      */
     public static final int FORMAT_VERSION = 2;
 

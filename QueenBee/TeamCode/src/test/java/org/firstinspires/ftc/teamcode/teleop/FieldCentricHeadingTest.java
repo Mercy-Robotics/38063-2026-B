@@ -9,7 +9,7 @@ import org.firstinspires.ftc.teamcode.superstructure.Requests;
 import org.junit.Test;
 
 /**
- * PORT-MAP.md F19 {@code FieldCentricHeadingTest} (M5 review major 8): field-centric sticks start in the alliance's
+ * {@code FieldCentricHeadingTest}: field-centric sticks start in the alliance's
  * driver frame (stick forward drives away from our driver wall on both alliances), they turn with the driver's heading
  * view ({@code RobotState.driverHeadingRad}), and a vision correction of the fused heading never rotates them. Also the
  * review's blocker 1 at the source: the INIT count entry never goes out after START.

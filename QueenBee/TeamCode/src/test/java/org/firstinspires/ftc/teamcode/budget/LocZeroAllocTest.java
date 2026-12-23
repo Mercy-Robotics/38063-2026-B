@@ -10,7 +10,7 @@ import org.firstinspires.ftc.teamcode.logging.AllocMeter;
 import org.junit.Test;
 
 /**
- * LOCALIZATION.md 15 (M3-PLAN.md 1.1): after construction step 5 allocates nothing, with every source on and a frame
+ * After construction step 5 allocates nothing, with every source on and a frame
  * every loop (tag solve, {@code addVision}, folds, walls, IMU heading, views, drift meter). Measured the
  * {@code ZeroAllocTest} way: warm up, then windows, the first window that allocates nothing counts.
  */

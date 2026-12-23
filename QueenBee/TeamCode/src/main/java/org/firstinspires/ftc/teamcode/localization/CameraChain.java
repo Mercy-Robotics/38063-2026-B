@@ -1,10 +1,9 @@
 package org.firstinspires.ftc.teamcode.localization;
 
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
-import org.firstinspires.ftc.teamcode.core.PortedFrom;
 
 /**
- * The camera chain (LOCALIZATION.md 8.4): the Limelight lens rides the turret and the lift, so its pose in the field is
+ * The camera chain: the Limelight lens rides the turret and the lift, so its pose in the field is
  * built for each frame from the robot pose, the turret angle, and the lift height at the capture time.
  *
  * <pre>
@@ -23,7 +22,6 @@ import org.firstinspires.ftc.teamcode.core.PortedFrom;
  * {@code QbConfig.Limelight.ROLL_RAD}. {@link #predictWithJacobian} gives the analytic Jacobian the tag solve uses
  * (unknowns x, y, theta, dphi). SI; no allocation. Pure Java.
  */
-@PortedFrom("skeleton:logic/vision/LimelightGeometry.java")
 public final class CameraChain {
     /** One camera pose in the field: the lens point and the camera axes (columns of R_fc: forward, left, up). */
     public static final class CamPose {

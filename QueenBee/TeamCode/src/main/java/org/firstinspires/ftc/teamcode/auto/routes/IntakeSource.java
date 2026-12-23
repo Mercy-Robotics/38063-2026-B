@@ -1,9 +1,7 @@
 package org.firstinspires.ftc.teamcode.auto.routes;
 
-import org.firstinspires.ftc.teamcode.core.PortedFrom;
 
 /** Where an INTAKE step takes balls from. */
-@PortedFrom("skeleton:logic/auto/IntakeSource.java")
 public enum IntakeSource {
     /** The own GARDEN strip, corner POLLEN included (corner routine: side on the side wall, drive in to a stall). */
     GARDEN,

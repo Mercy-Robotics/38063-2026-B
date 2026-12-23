@@ -11,7 +11,7 @@ import org.firstinspires.ftc.teamcode.core.CountingKineticPort;
 import org.junit.Test;
 
 /**
- * Turret (M5-PLAN.md 1.1 SUPER row; KINETIC-PLAN.md 11.2): the Kinetic TURRET control, not continuous, soft limits
+ * Turret: the Kinetic TURRET control, not continuous, soft limits
  * -190..190, TurretWrap's choice, the field-lock feedforward (clamped at SOTM_MAX_TURRET_RATE_FRAC plus 0.1), the
  * T_WORST taper (longer while the EH is lost), never past +/-190 deg, no power without a valid zero except the
  * re-home's POWER. Replaces TurretController. Moves the TurretHomingTest taper case.

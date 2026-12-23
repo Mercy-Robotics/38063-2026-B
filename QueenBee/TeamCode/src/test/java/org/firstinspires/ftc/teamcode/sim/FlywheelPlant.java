@@ -3,10 +3,10 @@ package org.firstinspires.ftc.teamcode.sim;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 
 /**
- * The flywheel (TEST-PLAN.md 6.3, first-order inertia in M1):
+ * The flywheel:
  * {@code J dw/dt = tau_stall (V u / V_nom - w / w_free) - b w - c sign(w)} on the motor shaft, with the main-shaft
  * inertia reflected through the 16T:24T belt ({@code QbConfig.Shooter}); the encoder counts 28 per motor turn. Ball
- * loads come with the balls (M5): {@link #ballLeft} sets the main shaft to the speed {@code TruthLaunch} leaves after a
+ * loads come with the balls: {@link #ballLeft} sets the main shaft to the speed {@code TruthLaunch} leaves after a
  * ball (the wheel dip), and the motor recovers from there. Motor values from goBILDA's 6000 rpm sheet [VERIFY].
  */
 final class FlywheelPlant {
@@ -26,7 +26,7 @@ final class FlywheelPlant {
     double countsPerS;
     double currentA;
     boolean overCurrent;
-    /** Balls launched (M5 ball world). */
+    /** Balls launched. */
     int ballsLaunched;
 
     FlywheelPlant(SimNoise noise, boolean spread) {

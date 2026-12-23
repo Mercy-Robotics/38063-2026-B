@@ -1,7 +1,7 @@
 package org.firstinspires.ftc.teamcode.auto.plan;
 
 /**
- * The element-aware AUTO's decisions (AUTO-PLANNER.md 2, 8.7, 9, 12.2; AUTONOMY.md 6): which task runs next, in Mode 1
+ * The element-aware AUTO's decisions: which task runs next, in Mode 1
  * (the planner) or Mode 2 (a {@link TaskScript}). The robot's AUTO request source and the desktop task sim both drive
  * it, so the benchmark runs the same decision code as the robot. Main thread only; bounded work per call; zero
  * allocation after construction.

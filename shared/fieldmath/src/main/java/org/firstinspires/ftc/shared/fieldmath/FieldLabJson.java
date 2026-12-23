@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * A minimal JSON model for {@code data/fieldlab.json} and the FieldLab reports (M2-PLAN.md 3.1, G17). Values are plain
+ * A minimal JSON model for {@code data/fieldlab.json} and the FieldLab reports. Values are plain
  * Java objects: an object is a {@code LinkedHashMap<String, Object>} (insertion order kept), an array a
  * {@code List<Object>}, a number a {@link BigDecimal} (exactly as written), a string, a {@code Boolean}, or {@code null}.
  * <p>
@@ -17,7 +17,7 @@ import java.util.Map;
  * caller adds the file's own). An array whose items are all scalars is written on one line ({@code [1, 2, 3]}); an empty
  * object or array is {@code {}} or {@code []}. Numbers are written with {@link BigDecimal#toPlainString()}, so a text the
  * writer made parses and writes back byte for byte. A {@code double} is never written directly: round it first with
- * {@link #ms}, {@link #ratio}, {@link #mm}, or {@link #exact}, so every stored number has a stated precision (G17).
+ * {@link #ms}, {@link #ratio}, {@link #mm}, or {@link #exact}, so every stored number has a stated precision.
  */
 public final class FieldLabJson {
     private static final MathContext THREE = new MathContext(3, RoundingMode.HALF_EVEN);
@@ -27,17 +27,17 @@ public final class FieldLabJson {
 
     // ------------------------------------------------------------------------------------------------------ rounding
 
-    /** Milliseconds at 3 significant digits (G17): 2.004 to 2, 0.012345 to 0.0123, 1234.5 to 1230. */
+    /** Milliseconds at 3 significant digits: 2.004 to 2, 0.012345 to 0.0123, 1234.5 to 1230. */
     public static BigDecimal ms(double x) {
         return sig3(x);
     }
 
-    /** A ratio, rate, or other unitless value at 3 significant digits (G17). */
+    /** A ratio, rate, or other unitless value at 3 significant digits. */
     public static BigDecimal ratio(double x) {
         return sig3(x);
     }
 
-    /** Millimeters to a whole mm (G17: tag poses are tape-checked to about 2 mm). */
+    /** Millimeters to a whole mm (tag poses are tape-checked to about 2 mm). */
     public static BigDecimal mm(double x) {
         requireFinite(x);
         BigDecimal b = new BigDecimal(x).setScale(0, RoundingMode.HALF_EVEN);

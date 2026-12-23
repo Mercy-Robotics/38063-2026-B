@@ -1,12 +1,12 @@
 package org.firstinspires.ftc.teamcode.teleop;
 
 /**
- * The TeleOp mode (PORT-MAP.md 6.2 and 6.3; decisions A3, P3, P2; replaces the skeleton's {@code Mode} and
+ * The TeleOp mode (replaces the skeleton's {@code Mode} and
  * {@code ModeSelector}): picked in INIT by a 1 s hold (Y AUTO_SCORE, X AIM_ASSIST, LB MANUAL), default AUTO_SCORE; after
  * PLAY, right stick press held 1 s switches to MANUAL, and in MANUAL the same hold goes back to the INIT mode (AUTO_SCORE
  * when the INIT mode was MANUAL). The QB Manual TeleOp builds it MANUAL-only. A change is reported once
  * ({@link #takeChanged}) for the rumble: 1 blip AUTO_SCORE, 2 blips AIM_ASSIST, 1 long MANUAL, 3 blips AUTONOMOUS (picked
- * in INIT only when {@code Autonomy.ENABLED}, AUTONOMY.md 9). Pure, allocation-free.
+ * in INIT only when {@code Autonomy.ENABLED}). Pure, allocation-free.
  */
 public final class ModePicker {
     private final boolean manualOnly;

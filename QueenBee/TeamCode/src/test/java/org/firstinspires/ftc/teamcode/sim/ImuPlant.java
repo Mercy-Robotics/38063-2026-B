@@ -1,9 +1,9 @@
 package org.firstinspires.ftc.teamcode.sim;
 
 /**
- * The Control Hub IMU (TEST-PLAN.md 6.3): the true heading since power-up times (1 + a scale error), plus a
+ * The Control Hub IMU: the true heading since power-up times (1 + a scale error), plus a
  * random-walk bias (0.1 deg/min) and white noise (0.05 deg) [est until FL-07], the tilt a bump sets (flat field
- * otherwise), and the matching quaternion. Faults (AUTO-SPIN 6.1, LOCALIZATION.md 6.4 and 6.6.7, M3-PLAN.md 6):
+ * otherwise), and the matching quaternion. Faults:
  * <ul>
  * <li>{@link Fault#FROZEN}: holds the last values, bit for bit;</li>
  * <li>{@link Fault#IDENTITY}: the SDK's identity-quaternion fallback (yaw 0, quaternion 1, 0, 0, 0) after a static
@@ -14,7 +14,7 @@ package org.firstinspires.ftc.teamcode.sim;
  * </ul>
  * A re-initialize ({@code IMU_REINIT}) clears the fault label; the new zero of {@code ZERO} and the step of
  * {@code JUMP} stay (the chip does not know the old heading). Scale error and tilt are 0 unless a scenario sets them,
- * so the M1 and M2 runs read the same bits.
+ * so the and runs read the same bits.
  */
 final class ImuPlant {
     /** Injectable faults. */

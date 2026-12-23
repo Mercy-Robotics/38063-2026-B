@@ -9,7 +9,7 @@ import java.util.SplittableRandom;
 import org.junit.Test;
 
 /**
- * TEST-PLAN.md 4.4: 10,000 loops of the ARCHITECTURE.md 5.5 pacing. No two paced reads share a loop (the burst excluded);
+ * 10,000 loops of the pacing. No two paced reads share a loop (the burst excluded);
  * a burst loop holds the burst plus at most one paced read and skips the routine IMU slot; the front poll runs only on
  * its slot (mod 3, mod 2 while docking) and only while armed; a range read follows only a ready status, at most once per
  * measurement period, never every loop; nothing due is lost.
@@ -125,7 +125,7 @@ public class I2cScheduleTest {
 
     @Test
     public void fastHeadingReadsTheImuEveryFifthLoop() {
-        // M3 G2: while ImuOutputs.fastHeading is set the IMU is due every IMU_FAST_MOD loops (slot IMU_SLOT mod 5).
+        // While ImuOutputs.fastHeading is set the IMU is due every IMU_FAST_MOD loops (slot IMU_SLOT mod 5).
         assertEquals(5, I2cSchedule.IMU_FAST_MOD);
         I2cSchedule s = new I2cSchedule();
         int imu = 0;

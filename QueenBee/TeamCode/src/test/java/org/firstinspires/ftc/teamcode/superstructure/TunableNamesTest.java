@@ -17,7 +17,11 @@ import org.firstinspires.ftc.teamcode.subsystems.Shovel;
 import org.firstinspires.ftc.teamcode.subsystems.Turret;
 import org.junit.Test;
 
-/** Every tunable name a mechanism class reads is a QbTuning field, so a typo fails here. */
+/**
+ * Every tunable name a SUPER class reads resolves to a QbTuning field, so a typo is a test
+ * failure, not a silent start value. PENDING names are read with their start value until CORE adds the QbTuning field;
+ * a PENDING name that now resolves fails too, so the list only shrinks.
+ */
 public class TunableNamesTest {
     private static final Class<?>[] CLASSES = {
             AimMachine.class, DegradedModes.class, Escapement.class, GateCrank.class, IndexMachine.class,

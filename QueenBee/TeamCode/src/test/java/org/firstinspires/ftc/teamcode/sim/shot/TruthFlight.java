@@ -1,7 +1,7 @@
 package org.firstinspires.ftc.teamcode.sim.shot;
 
 /**
- * The truth sim's ball flight (SHOT-PHYSICS.md 6.1 and 16.1, TEST-PLAN.md 6.4; M4-PLAN.md 6): RK4 at 0.5 ms on a
+ * The truth sim's ball flight: RK4 at 0.5 ms on a
  * 9-number state (position, velocity, spin vector in the field frame F, SI), with drag, Magnus lift along
  * {@code w_hat x v}, buoyancy, and spin decay:
  * <pre>
@@ -19,7 +19,7 @@ package org.firstinspires.ftc.teamcode.sim.shot;
  * everywhere. Nothing allocates after construction.
  */
 public final class TruthFlight {
-    /** The truth step (SHOT-PHYSICS.md 6.2: truth sim and ShotFit at 0.5 ms). */
+    /** The truth step (truth sim and ShotFit at 0.5 ms). */
     public static final double STEP_S = 0.0005;
 
     /** The step {@link #flyToHeightDescending} and {@link #flyToPlane} use (the truth step unless a caller changes it). */
@@ -48,7 +48,7 @@ public final class TruthFlight {
     /**
      * Sets the ball and the air.
      *
-     * @param inertiaFactor I / (m r^2) (thick shell, SHOT-PHYSICS.md 4.2); used by the contact law only
+     * @param inertiaFactor I / (m r^2); used by the contact law only
      * @param spinDecayTauS 0 or less means no spin decay
      */
     public TruthFlight ball(double massKg, double diameterM, double cd, double clScale, double spinDecayTauS,
@@ -139,7 +139,7 @@ public final class TruthFlight {
         tS += h;
     }
 
-    /** The lift curve f(S) of SHOT-PHYSICS.md 4.4 (the baseball fit, scaled by clScale). */
+    /** The lift curve f(S) of (the baseball fit, scaled by clScale). */
     public static double liftCurve(double spinRatio) {
         return spinRatio < 0.1 ? 1.5 * spinRatio : 0.09 + 0.6 * spinRatio;
     }
@@ -178,7 +178,7 @@ public final class TruthFlight {
     /**
      * Flies in plain steps of {@link #stepS} until the ball passes down through height {@code zPlane} (descending) or
      * {@code maxS} passes, and returns the crossing (x, y, t, vx, vy, vz) found by a cubic Hermite through the last
-     * step's ends with 3 secant iterations (the same crossing rule as SHOT-PHYSICS.md 6.2). No contacts. Returns false
+     * step's ends with 3 secant iterations (the same crossing rule as). No contacts. Returns false
      * if the ball never crossed.
      */
     public boolean flyToHeightDescending(double zPlane, double maxS, double[] out6) {

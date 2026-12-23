@@ -4,7 +4,7 @@ import org.firstinspires.ftc.teamcode.io.HubIO;
 import org.firstinspires.ftc.teamcode.io.HubInputs;
 import org.firstinspires.ftc.teamcode.logging.LogRecord;
 
-/** The log-backed {@code HubIO} (ARCHITECTURE.md 6.3): inputs from the logged {@code /Inputs/Hub} record; no outputs. */
+/** The log-backed {@code HubIO}: inputs from the logged {@code /Inputs/Hub} record; no outputs. */
 public final class HubIOReplay extends LogBackedIO implements HubIO {
     public HubIOReplay(ReplayParts parts) {
         super(parts, "Hub", null);

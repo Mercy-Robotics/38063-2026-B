@@ -12,7 +12,7 @@ import org.firstinspires.ftc.teamcode.math.Vec3;
 import org.junit.Test;
 
 /**
- * Zero allocation (SHOT-PHYSICS.md 14; M4-PLAN.md 1.1): after construction the solve-and-check, the gate, the rules,
+ * Zero allocation: after construction the solve-and-check, the gate, the rules,
  * and the camera aim allocate nothing, over scripted loops that include cold starts, the UNKNOWN head, the feed window,
  * the lift advice, camera aim, and the cross-check. Measured as {@code LocZeroAllocTest}: warm up, then windows; the
  * first window that allocates nothing counts.

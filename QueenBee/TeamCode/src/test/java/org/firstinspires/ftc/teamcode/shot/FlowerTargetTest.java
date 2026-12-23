@@ -12,7 +12,7 @@ import org.firstinspires.ftc.teamcode.game.TagMap;
 import org.junit.Test;
 
 /**
- * FlowerTarget (SHOT-PHYSICS.md 7.5, 7.6; M4-PLAN.md G8, G9): the lob cylinder from FieldConfig keys only; the G410
+ * FlowerTarget: the lob cylinder from FieldConfig keys only; the G410
  * path conflict for NECTAR arcs near a FLOWER axis below the path height before the unlock; the lob refused while the
  * ring depth is unmeasured or the bench gate is unrecorded.
  */

@@ -11,7 +11,7 @@ import org.firstinspires.ftc.teamcode.game.FieldFrames;
 import org.junit.Test;
 
 /**
- * AUTO-PLANNER.md 12.3 {@code T_park_p90}: TIME_P90_FACTOR x the trapezoid at the AccelCaps limits (straight or around
+ * {@code T_park_p90}: TIME_P90_FACTOR x the trapezoid at the AccelCaps limits (straight or around
  * one HIVE corner), plus lift-down, shovel retract, FLOWER exit, and settle.
  */
 public class ParkTimerTest {

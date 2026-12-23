@@ -19,7 +19,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * The StarterBot layout is kept (PORT-MAP.md 6.1, 6.8; M5-PLAN.md G27). A frozen copy of the StarterBot table
+ * The StarterBot layout is kept. A frozen copy of the StarterBot table
  * ({@code controls/starterbot-controls-f3ea8e6.json}, transcribed once from the read-only team repo) is checked against
  * {@link Bindings}: every StarterBot control has a row with the same place and kind of job (or a reason); a new job uses
  * only D-pad left, D-pad right, the stick presses, or a gamepad 2 control the StarterBot leaves free (or carries a reason);

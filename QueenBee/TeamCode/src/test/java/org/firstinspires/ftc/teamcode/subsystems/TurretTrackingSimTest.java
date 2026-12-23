@@ -5,9 +5,9 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 /**
- * TurretTrackingSimTest (M5-PLAN.md 1.1 SUPER row; TEST-PLAN.md section 4, KINETIC-PLAN.md 11.2): the turret on a sim
+ * TurretTrackingSimTest: the turret on a sim
  * plant (two CR servos: a deadband, a top speed, a first-order lag) with the field-lock feedforward tracks a fixed
- * target while the robot drives and turns at each moving-shot ladder level (SHOT-PHYSICS.md 10.3: L0 still, L1 0.5 m/s
+ * target while the robot drives and turns at each moving-shot ladder level (L0 still, L1 0.5 m/s
  * and 60 deg/s, then +0.25 m/s and +30 deg/s a level). The tracking error stays within 1.0 deg at every level.
  */
 public class TurretTrackingSimTest {

@@ -16,7 +16,7 @@ import org.firstinspires.ftc.teamcode.io.SlowWriteQueue;
 import org.junit.Test;
 
 /**
- * The hardware-IO fixes of the M1 reviews (docs/m1/review-spec.md, review-rules.md): the Limelight pipeline switch is a
+ * The hardware-IO fixes of the reviews: the Limelight pipeline switch is a
  * blocking call that runs only in INIT, paced and capped (R1); a failed match read keeps the last phase (R17); the IMU
  * read counts its two transactions and refuses a blocking re-initialization while RUNNING (finding 8, R7); a NaN power
  * on a motor or CR servo is sent as an exact 0 (finding 9).

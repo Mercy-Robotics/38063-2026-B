@@ -7,7 +7,7 @@ import org.firstinspires.ftc.teamcode.sim.ball.Ball;
 import org.firstinspires.ftc.teamcode.sim.ball.BallWorld;
 
 /**
- * DONOR (AUTONOMY.md 11.1, partner preset P6): stages its 4 pre-loads on the tiles touching it (manual G304.G: the robot
+ * DONOR: stages its 4 pre-loads on the tiles touching it (manual G304.G: the robot
  * touches exactly 4 pre-loads), holds still while our robot takes them, then leaves and parks along a {@link Scripted}
  * route. The staged row runs along one face of the robot, from the corner nearest the wall outward, each ball touching
  * that face, the first one touching the wall too (the world-record partner's row along its audience-side face).

@@ -7,9 +7,9 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 /**
- * {@code GateCrankTruthTest} (M5-PLAN.md 1.1 SIM; ARCHITECTURE.md 10.3; TEST-PLAN.md 6.3 and 6.7): the continuous
+ * {@code GateCrankTruthTest}: the continuous
  * crank's true angle, one opening per turn, the dead zone, the per-seed and per-turn spreads, the stuck-crank fault, and
- * an out-of-phase start. The rates are estimates until the gate bench test (M9) [est].
+ * an out-of-phase start. The rates are estimates until the gate bench test [est].
  */
 public class GateCrankTruthTest {
     private static final double H = 0.002;

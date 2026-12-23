@@ -9,7 +9,7 @@ import org.firstinspires.ftc.teamcode.world.BallKind;
 import org.firstinspires.ftc.teamcode.world.WorldView;
 
 /**
- * The hub writer (docs/SIM-VIEW.md 6): the viewer-contract entries ({@link AScopeContract}, Kinetic G47) that
+ * The hub writer: the viewer-contract entries that
  * {@link InputLog} adds to every frame, so Kinetic and AdvantageScope play a real match log with no conversion. Kinetic
  * writes no log on the hub, so the robot's own input log carries them.
  * <p>
@@ -33,7 +33,7 @@ import org.firstinspires.ftc.teamcode.world.WorldView;
  *       timeline bands, from the phase ({@link AScopeContract#enabled}, {@link AScopeContract#autonomous}): written at
  *       the first frame and on change.</li>
  * </ul>
- * The autonomy entries (AUTONOMY.md 14; {@link Autonomy}): once a source is set, {@code AScope/Field/Tracks/Robots}
+ * The autonomy entries ({@link Autonomy}): once a source is set, {@code AScope/Field/Tracks/Robots}
  * and {@code Tracks/Balls/<kind>} from the world model ({@link #setWorld}), {@code AScope/Field/Path/Active} from the
  * active path ({@link #setPath}), and {@code AScope/Field/Robot/Components} from the joints ({@link #joints}) through an
  * installed component rig ({@link #setRig}; none by default, as robot-CAD joint poses stay local until R1). Each entry
@@ -249,7 +249,7 @@ public final class AScopeView {
     }
 
     /**
-     * The autonomy view entries (AUTONOMY.md 14) for one WPILOG writer: the hub's input log ({@link AScopeView}) and the
+     * The autonomy view entries for one WPILOG writer: the hub's input log ({@link AScopeView}) and the
      * sim's view recorder each hold one, on their own ids ({@code idBase}: the three 3D struct schemas, then the robot
      * tracks, the four ball kinds, the path, and the components; {@link #IDS} in all).
      * <p>
@@ -645,7 +645,7 @@ public final class AScopeView {
     // ------------------------------------------------------------------------------------------------ component rig
 
     /**
-     * The robot model's joints for {@code AScope/Field/Robot/Components} (AUTONOMY.md 14): one robot-relative pose per
+     * The robot model's joints for {@code AScope/Field/Robot/Components}: one robot-relative pose per
      * component (robot frame: +x forward, +y left, +z up, m), in {@link AScopeContract#componentName} order. Each
      * component turns or slides about its own pivot by (joint - zero) x sign and rides on its parent: the turret on the
      * lift, the hood on the turret. The model's component origins are the robot origin (AdvantageScope's zeroed
@@ -653,7 +653,7 @@ public final class AScopeView {
      * <p>
      * {@link #standard()} takes the pivots that the generated config already has (the turret axis, the hood about the
      * shooter's main shaft [VERIFY]); the shovel pivot and every zero are placeholders until the local robot model's
-     * config sets them ({@link #pivot}, {@link #zero}). No rig is installed by default (decision R1).
+     * config sets them ({@link #pivot}, {@link #zero}). No rig is installed by default.
      */
     public static final class Rig {
         public static final int COMPONENTS = 5;

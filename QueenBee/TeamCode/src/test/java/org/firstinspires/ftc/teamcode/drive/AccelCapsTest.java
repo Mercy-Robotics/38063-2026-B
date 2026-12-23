@@ -11,7 +11,7 @@ import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.junit.Test;
 
 /**
- * PORT-MAP.md 8.1 (ported from the skeleton's AccelLimiterTest and LegLimitsTest): the robot-frame box per lift band
+ * (ported from the skeleton's AccelLimiterTest and LegLimitsTest): the robot-frame box per lift band
  * under the user's 0.328 g and 0.284 g ceilings, harmonic in the lift key, keyed to the more careful lift height, as a
  * field-frame slew that keeps the direction.
  */

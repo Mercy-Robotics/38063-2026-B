@@ -3,7 +3,7 @@ package org.firstinspires.ftc.teamcode.io;
 import org.firstinspires.ftc.teamcode.logging.LogRecord;
 
 /**
- * Every logged input of one loop (ARCHITECTURE.md 6.1, 15): the 16 IO inputs, then timing, tuning, and worker. Filled in
+ * Every logged input of one loop: the 16 IO inputs, then timing, tuning, and worker. Filled in
  * place at step 3 in the fixed read order, logged whole at step 4, replayed whole. {@link #group} gives the objects in
  * the same order as {@code config/Topics.inputsGroup} for the publisher's rotating slices.
  */

@@ -14,7 +14,7 @@ import org.firstinspires.ftc.teamcode.logging.LogRecord;
 import org.junit.Test;
 
 /**
- * M4-PLAN.md 1.1 and 3.1: the shot solution and the fire-gate record round-trip through {@link LogRecord} (the solution
+ * The shot solution and the fire-gate record round-trip through {@link LogRecord} (the solution
  * in about 150 bytes, float32 values); the shot inputs round-trip exactly and {@code validate()} turns every non-finite
  * sensor value into "missing"; the reason codes are fixed and complete.
  */

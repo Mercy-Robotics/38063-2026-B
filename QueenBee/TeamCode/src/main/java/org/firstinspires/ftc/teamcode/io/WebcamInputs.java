@@ -3,10 +3,9 @@ package org.firstinspires.ftc.teamcode.io;
 import org.firstinspires.ftc.teamcode.logging.LogRecord;
 
 /**
- * Front UVC webcam ball detections, up to 16, each with its group shape (ARCHITECTURE.md 6.2; AUTO-PLANNER.md 4.1,
- * 4.3). A later milestone: in M1 the hardware IO only reports {@code connected} (G23). Count-prefixed in the log.
+ * Front UVC webcam ball detections, up to 16, each with its group shape. A later milestone: the hardware IO only reports {@code connected}. Count-prefixed in the log.
  * <p>
- * AUTONOMY.md 5.3 adds, all raw pixels or counts from the processor (geometry runs on the loop thread from these, so it
+ * adds, all raw pixels or counts from the processor (geometry runs on the loop thread from these, so it
  * replays): a count estimate per detection (touching balls merge into one blob), up to {@link #MAX_SIGNS} ROBOT SIGN
  * boxes, the {@link #FREE_BINS}-column free-space scan (the lowest non-floor pixel row per column bin), the FLOWER
  * column counts for the box the loop asked for, and the processor's time per frame. The sign and free-space arrays are

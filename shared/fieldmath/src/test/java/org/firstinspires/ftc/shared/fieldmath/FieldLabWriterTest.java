@@ -14,7 +14,7 @@ import java.util.Map;
 import org.junit.Test;
 
 /**
- * The section writer (M2-PLAN.md 3.1): only the section's bytes change, {@code values} stays an object, a new section is
+ * The section writer: only the section's bytes change, {@code values} stays an object, a new section is
  * inserted after the others, and the per-key changes against the old section are listed (the FL-01 two-day check).
  */
 public class FieldLabWriterTest {

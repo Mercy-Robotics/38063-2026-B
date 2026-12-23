@@ -13,7 +13,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The typed read view of {@code data/fieldlab.json} (M2-PLAN.md 3.1, 3.3): {@code {"schema": 1, "note": ..., "values":
+ * The typed read view of {@code data/fieldlab.json}: {@code {"schema": 1, "note": ..., "values":
  * {section: {...}}}}. An absent section reads as null and an absent number as NaN, so every consumer can fall back to
  * its [est] default and say so. Immutable after parse.
  */
@@ -104,7 +104,7 @@ public final class FieldLabData {
         return n instanceof String ? (String) n : null;
     }
 
-    /** True when {@code values} holds no section (the M2-desktop state). */
+    /** True when {@code values} holds no section. */
     public boolean isEmpty() {
         return values.isEmpty();
     }

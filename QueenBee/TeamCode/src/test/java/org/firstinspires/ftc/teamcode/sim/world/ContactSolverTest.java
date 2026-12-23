@@ -8,7 +8,7 @@ import java.util.SplittableRandom;
 import org.junit.Test;
 
 /**
- * {@code ContactSolverTest} (AUTONOMY.md 11.1): the 2D solver on its own. Head-on and glancing box collisions keep
+ * {@code ContactSolverTest}: the 2D solver on its own. Head-on and glancing box collisions keep
  * momentum and never gain energy; a box driven into a wall stops at the wall with the overlap held under a few mm and
  * no energy pumped in; a box meets a static HIVE leg and a static pipe; a crowd of boxes bouncing in the field for 10 s
  * with full restitution and no friction never gains energy, never tunnels, and stays finite.

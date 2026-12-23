@@ -21,24 +21,24 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Per-section compute budgets (TEST-PLAN.md 3.3, M2-PLAN.md 6, G16): {@link BudgetHarness} times the M1 scenarios
+ * Per-section compute budgets: {@link BudgetHarness} times the scenarios
  * ({@code idle}, {@code driveQuiet}, {@code driveSquare}) with real nanoseconds; each row's laptop limit is its hub p95
- * budget (ARCHITECTURE.md 5.7, match column) over the row's {@link HubFactor} (F = 8 [est] until FL-03). A row whose
+ * budget over the row's {@link HubFactor} (F = 8 [est] until FL-03). A row whose
  * laptop limit is under 50 us joins the one "small sections" group (one {@code System.nanoTime} pair costs 20 to 30 ns
  * and the laptop clock jitters by microseconds), timed as the sum of its members per loop. Rows whose steps are not
  * built yet ({@code Robot} binds them to {@code stepNothing}) are listed "not built".
  *
- * <p>Modes from {@code qb.timing} (TEST-PLAN.md 2.3): {@code strict} (the laptop limit), {@code ci} (3x),
+ * <p>Modes from {@code qb.timing}: {@code strict} (the laptop limit), {@code ci} (3x),
  * {@code report} (never fails). Every run writes {@code build/reports/budget.md} naming F's source.
  *
  * <p>Step 15 holds both the Driver Station text and Kinetic publishing, so their two match budgets (0.1 ms each) form
  * one row; step 3 on the sim includes the sim IOs' own bookkeeping, so its row is an upper bound on the robot's.
  */
 public class CpuBudgetTest {
-    /** Under this laptop limit a row is timed in the "small sections" group (TEST-PLAN.md 3.2), ns. */
+    /** Under this laptop limit a row is timed in the "small sections" group, ns. */
     static final double SMALL_NS = 50_000.0;
 
-    /** One budget row of TEST-PLAN.md 3.3. */
+    /** One budget row. */
     static final class Row {
         final String name;
         final LoopSection[] sections;
@@ -53,7 +53,7 @@ public class CpuBudgetTest {
         }
     }
 
-    /** The rows (hub p95, match; ARCHITECTURE.md 5.7, TEST-PLAN.md 3.3). */
+    /** The rows (hub p95, match). */
     static final Row[] ROWS = {
             new Row("Inputs bookkeeping, tuning diff, log record (3, 4)", 0.3, HubFactor.Family.OTHER,
                     LoopSection.READ, LoopSection.RECORD_INPUTS),
@@ -68,7 +68,7 @@ public class CpuBudgetTest {
                     HubFactor.Family.OTHER, LoopSection.PUBLISH, LoopSection.KINETIC_LOOP),
     };
 
-    /** The whole-compute gate (steps 5 to 12 and 15): 4.0 ms on the hub (ARCHITECTURE.md 5.7). */
+    /** The whole-compute gate (steps 5 to 12 and 15): 4.0 ms on the hub. */
     static final Row WHOLE = new Row("Whole compute (5 to 12 and 15)", 4.0, HubFactor.Family.OTHER,
             LoopSection.FUSION, LoopSection.GAME_MODEL, LoopSection.INTENT, LoopSection.SHOT,
             LoopSection.SUPERSTRUCTURE, LoopSection.DRIVE, LoopSection.MECHANISMS, LoopSection.WORKER_POST,

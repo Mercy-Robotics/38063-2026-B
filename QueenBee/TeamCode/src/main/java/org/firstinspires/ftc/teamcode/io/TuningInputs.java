@@ -3,7 +3,7 @@ package org.firstinspires.ftc.teamcode.io;
 import org.firstinspires.ftc.teamcode.logging.LogRecord;
 
 /**
- * The {@code TuningShadow} changes this loop (ARCHITECTURE.md 13, 15): count, slot index, new value as raw bits. Replay
+ * The {@code TuningShadow} changes this loop: count, slot index, new value as raw bits. Replay
  * applies them at their logged loop. More than {@link #CAPACITY} changes in one loop carry over to the next ({@code pending}).
  */
 public final class TuningInputs {

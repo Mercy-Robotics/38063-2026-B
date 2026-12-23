@@ -1,7 +1,7 @@
 package org.firstinspires.ftc.teamcode.core;
 
 /**
- * Wraps each of the 17 loop steps (ARCHITECTURE.md 5.1, 7.2): an exception in a step never leaves the loop. The step's
+ * Wraps each of the 17 loop steps: an exception in a step never leaves the loop. The step's
  * subsystem drops to its safe output ({@link #safeFor}), the fault is counted, and the first fault of a step logs one
  * line through one alert ({@code PHASE_<STEP>}, ERROR). A drive-step exception switches the drive to sticks-only
  * ({@code drive/SticksDrive}, the StarterBot's LEGACY loop guard) for the rest of the OpMode.

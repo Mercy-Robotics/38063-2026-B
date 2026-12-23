@@ -1,11 +1,11 @@
 package org.firstinspires.ftc.teamcode.superstructure;
 
 /**
- * What the drivers or an AUTO task ask the superstructure for, one per loop (ARCHITECTURE.md 10.1): goals, not buttons.
- * The button for each goal lives only in {@code config/Bindings} (PORT-MAP.md 6.2). Holds, not toggles: a released
+ * What the drivers or an AUTO task ask the superstructure for, one per loop: goals, not buttons.
+ * The button for each goal lives only in {@code config/Bindings}. Holds, not toggles: a released
  * hold falls back to the mode's default goal the same loop ({@link Requests#setDefault}).
  * <p>
- * {@link #rank} is the fixed goal order of PORT-MAP.md 6.6 row 3 (the StarterBot rule): the jam holds beat SCORE,
+ * {@link #rank} is the fixed goal order of (the StarterBot rule): the jam holds beat SCORE,
  * SCORE beats PARK, PARK beats FLOWER, FLOWER beats COLLECT. The reverse holds (A, X) work any time (row 5), so they
  * rank with the jam holds. The source tiers above the goal order (rule and fault stops, then the forced park) are
  * {@link Requests}'s. Code order is the log order: append only.
@@ -36,9 +36,9 @@ public enum Goal {
     /** Robot Check: one step at a time, power clamped (never in a match OpMode). */
     CHECK(15, false);
 
-    /** The goal order of PORT-MAP.md 6.6 row 3: a higher rank wins inside one source tier. */
+    /** The goal order: a higher rank wins inside one source tier. */
     public final int rank;
-    /** The goal holds fire (PORT-MAP.md 6.6 row 7: FLOWER, PARK while driving, and every EJECT). */
+    /** The goal holds fire (FLOWER, PARK while driving, and every EJECT). */
     public final boolean holdsFire;
 
     Goal(int rank, boolean holdsFire) {

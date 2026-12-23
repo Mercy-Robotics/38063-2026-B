@@ -12,7 +12,7 @@ import org.firstinspires.ftc.teamcode.io.Outputs;
 import org.junit.Test;
 
 /**
- * TEST-PLAN.md 4.18 {@code SdFullTest}: a failing write (a full SD card) turns the log off with exactly one alert; the
+ * {@code SdFullTest}: a failing write (a full SD card) turns the log off with exactly one alert; the
  * loop is unaffected (it keeps running, recording returns at once, nothing throws).
  */
 public class SdFullTest {

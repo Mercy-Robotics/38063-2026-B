@@ -16,7 +16,7 @@ import org.junit.Before;
 import org.junit.Test;
 
 /**
- * LOCALIZATION.md 6.6.3 and 18.1, TEST-PLAN.md 4.7 ({@code OdometryGuardTest}, M3-PLAN.md 1.1): every refusal alone, the
+ *: every refusal alone, the
  * held pose, both fault-count rules, and the reset confirmation. Also the two checks every SPIN guard shares: the
  * fixture's tunables match {@code QbTuning.Loc} (name, type, default), and a loop of all eight guards allocates nothing.
  */
@@ -278,7 +278,7 @@ public class OdometryGuardTest {
     @Test
     public void aLandedWriteSeenThroughResetCountIsConfirmedAfterThreeCleanReadings() {
         warm();
-        t.odo.resetCount++; // a recalibrate landed with no visible jump (M1 R9)
+        t.odo.resetCount++; // a recalibrate landed with no visible jump
         t.step();
         t.odo.resetCount = 1;
         assertTrue(g.accept(t.odo, t.ctx, t.sig));

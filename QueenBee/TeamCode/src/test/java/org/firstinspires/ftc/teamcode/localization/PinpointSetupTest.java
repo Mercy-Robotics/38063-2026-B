@@ -10,7 +10,7 @@ import org.junit.Before;
 import org.junit.Test;
 
 /**
- * LOCALIZATION.md 6.6.2 and 18.1, TEST-PLAN.md 4.7 ({@code PinpointSetupTest}, M3-PLAN.md 1.1; AUTO-SPIN.md patches 01
+ * (patches 01
  * and 03, causes C2 and C3): the read-back twice, three tries, CRC at firmware 3 or newer, and the restart watch.
  */
 public class PinpointSetupTest {

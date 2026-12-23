@@ -7,7 +7,7 @@ import org.firstinspires.ftc.teamcode.game.BallType;
 import org.junit.Test;
 
 /**
- * Operation caps of one solve-and-check (SHOT-PHYSICS.md 9.9, 14; M4-PLAN.md 1.1): at most 72 surface lookups (the
+ * Operation caps of one solve-and-check: at most 72 surface lookups (the
  * worst case is 63: a cold UNKNOWN head, 3 cold passes of 16 + 2 plus one warm pass of the second piece), 500 RK4 steps,
  * 2000 derivative calls, 120 transcendental calls outside the integrals plus 96 per integral, and 2 integrals; over warm
  * and cold moving shots, the UNKNOWN head cold and warm, the lift-advice loop, camera aim, and the cross-check.

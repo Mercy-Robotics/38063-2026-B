@@ -7,7 +7,7 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 /**
- * GateCrank (M5-PLAN.md 1.1 SUPER row; ARCHITECTURE.md 6.4): one open-loop turn per feed, S2 re-phases, a 1.5x
+ * GateCrank: one open-loop turn per feed, S2 re-phases, a 1.5x
  * timeout (longer while the phase is unknown), recovery = finish slowly, then reverse and retry once, then GATE_FAULT.
  */
 public class GateCrankTest {

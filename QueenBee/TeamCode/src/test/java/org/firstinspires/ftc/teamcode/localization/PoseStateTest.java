@@ -15,8 +15,8 @@ import java.util.HashSet;
 import java.util.Set;
 
 /**
- * The shared localization types (M3-PLAN.md section 3, G1): PoseState's sigma helpers and copy, the Trust rule of
- * LOCALIZATION.md 7.5, the RejectReason codes against the pinned KineticPoseEstimator, LocSignals' per-loop clear and hold
+ * The shared localization types: PoseState's sigma helpers and copy, the Trust rule of
+ * The RejectReason codes against the pinned KineticPoseEstimator, LocSignals' per-loop clear and hold
  * latch, and PoseSeed.
  */
 public class PoseStateTest {

@@ -1,6 +1,6 @@
 package org.firstinspires.ftc.teamcode.core;
 
-/** The 17 steps of one loop, in order (ARCHITECTURE.md 5.1). {@code UpdateOrderTest} holds the order. */
+/** The 17 steps of one loop, in order. {@code UpdateOrderTest} holds the order. */
 public enum LoopSection {
     /** 1 Clock read once: t, dt, loop index, last loop time ({@link DtGuard}). */
     CLOCK,
@@ -10,7 +10,7 @@ public enum LoopSection {
     READ,
     /** 4 {@code InputRecorder.recordInputs}. */
     RECORD_INPUTS,
-    /** 5 Fusion: pose state and pose views (M1: odometry only). */
+    /** 5 Fusion: pose state and pose views. */
     FUSION,
     /** 6 Game model: phase, HIVE, FLOWERs, rule guards, health. */
     GAME_MODEL,

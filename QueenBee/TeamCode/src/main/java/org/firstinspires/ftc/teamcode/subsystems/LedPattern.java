@@ -1,21 +1,19 @@
 package org.firstinspires.ftc.teamcode.subsystems;
 
-import org.firstinspires.ftc.teamcode.core.PortedFrom;
 import org.firstinspires.ftc.teamcode.game.Alliance;
 
 /**
- * The driver light (PORT-MAP.md 6.7; goBILDA RGB indicator): the priority table, first match wins, and a change limiter
+ * The driver light (goBILDA RGB indicator): the priority table, first match wins, and a change limiter
  * of at most {@link #MAX_CHANGES_PER_S} output changes in any 1 s window (under the R202 5 Hz line). Merged with the
  * StarterBot {@code LightPattern} (the "fast" flash is the limiter's top rate: 4 changes per second, so a 2 Hz blink;
  * "slow" is 1 Hz).
  * <p>
  * The colors are indicator positions from the goBILDA chart: white, green, orange, and violet (purple) are the step-3
  * view of {@code QbTuning.Led}; red, yellow, sage, azure, and blue are {@link #RED} and the others below until
- * {@code QbTuning.Led} gains them (docs/m5/handoffs-teleop.md) [VERIFY on the indicator's chart].
+ * {@code QbTuning.Led} gains them [VERIFY on the indicator's chart].
  * <p>
  * Pure Java, allocation-free after construction. {@link #update} runs once per loop.
  */
-@PortedFrom("skeleton:logic/control/LedPattern.java")
 public final class LedPattern {
     /** Indicator position for off. */
     private static final double OFF = 0.0; // VERIFY
@@ -34,7 +32,7 @@ public final class LedPattern {
     public static final double FAST_HALF_PERIOD_S = 0.25;
     /** Slow flash: 1 Hz. */
     public static final double SLOW_HALF_PERIOD_S = 0.5;
-    /** The endgame cue lasts this long after 1:00 left (PORT-MAP.md 6.7 row 3). */
+    /** The endgame cue lasts this long after 1:00 left. */
     public static final double ENDGAME_CUE_S = 2.0;
 
     // goBILDA RGB indicator chart positions for colors QbTuning.Led does not hold yet [VERIFY on the chart]
@@ -47,7 +45,7 @@ public final class LedPattern {
     /** How a light shows. */
     public enum Flash { SOLID, SLOW, FAST, ALTERNATE }
 
-    /** The PORT-MAP.md 6.7 rows, in priority order (first match wins). Code order is the log order: append only. */
+    /** The rows, in priority order (first match wins). Code order is the log order: append only. */
     public enum Light {
         /** 1: red fast: loop error, sticks only, or FATAL. */
         LOOP_ERROR(Flash.FAST),

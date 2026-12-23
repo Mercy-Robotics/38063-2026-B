@@ -9,8 +9,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 
 /**
- * The match sim's referee (TEST-PLAN.md 6.5) for the TeleOp scenarios: a subset of Table 10-2 and the foul flags the
- * M5 gates name. Truth only.
+ * The match sim's referee for the TeleOp scenarios: a subset of Table 10-2 and the foul flags the
+ * Gates name. Truth only.
  *
  * <p>Points (manual Table 10-2): HIVE TIP 20 (each TIP of the alliance's HIVE caused by a ball, all match), 2 for each
  * POLLEN or NECTAR in the alliance HIVE's up CELL at 0:00, TELEOP PARK 5 (the robot at least partly in its own LOADING

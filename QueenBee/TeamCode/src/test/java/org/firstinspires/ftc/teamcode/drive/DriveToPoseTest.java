@@ -9,7 +9,7 @@ import org.firstinspires.ftc.teamcode.config.TuningView;
 import org.firstinspires.ftc.teamcode.game.FieldFrames;
 import org.junit.Test;
 
-/** PORT-MAP.md 8.2 DriveToPose: profile, seed, fade, friction floor, settle window, timeout, and the straight-in approach. */
+/** DriveToPose: profile, seed, fade, friction floor, settle window, timeout, and the straight-in approach. */
 public class DriveToPoseTest {
     /** A kinematic test plant: robot-frame powers times the full-power speed, an optional wall it cannot pass. */
     static final class Plant {

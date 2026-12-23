@@ -11,7 +11,7 @@ import org.firstinspires.ftc.teamcode.config.MatchLock;
  * Queen Bee TeleOp (M5): a shell over {@link TeleOpRunner} (the production {@code Robot} with the TeleOp program and
  * the superstructure; mode picked in INIT, AUTO_SCORE by default). It follows the match rules that
  * {@code arch/MatchOpModeCompetitionTest} locks: in a {@link MatchLock#MATCH_LOCK} build, {@code init()} turns on Kinetic
- * competition mode first (R704, README A13), and this TeleOp's {@code stop()} may turn it off again. {@code loop()} calls
+ * competition mode first (R704, ), and this TeleOp's {@code stop()} may turn it off again. {@code loop()} calls
  * {@code Kinetic.loop()} last.
  */
 @TeleOp(name = "QB TeleOp", group = "Queen Bee")

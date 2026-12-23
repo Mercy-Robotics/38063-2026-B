@@ -3,7 +3,7 @@ package org.firstinspires.ftc.teamcode.config;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 
 /**
- * Robot geometry from the generated config (CONFIG-GEN.md 4): the turret frame, the Limelight lens, the shot heading,
+ * Robot geometry from the generated config: the turret frame, the Limelight lens, the shot heading,
  * the release center, and the wall-sensor rays. Pure static functions on primitives; results go into caller-owned
  * arrays, so nothing allocates (safe in the loop).
  *

@@ -16,7 +16,7 @@ import org.junit.Assume;
 import org.junit.Test;
 
 /**
- * TEST-PLAN.md 4.18 {@code InputLogTest} (M1-PLAN.md 6.1): the ring is sized for 1 to 2 s of worst-case loops; on an SD
+ * {@code InputLogTest}: the ring is sized for 1 to 2 s of worst-case loops; on an SD
  * stall it fills, drops whole loops, and counts, never stalling the loop; every loop's records carry its loop index, so a
  * drop leaves a visible gap; records are fixed layout and read back bit for bit; no allocation per loop.
  */

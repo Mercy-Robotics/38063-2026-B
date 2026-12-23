@@ -8,7 +8,7 @@ import org.firstinspires.ftc.teamcode.math.Kalman3;
 import org.junit.Test;
 
 /**
- * LOCALIZATION.md 18.1: with odometry noise drawn from the same model the filter assumes (7.2) and position and heading
+ * With odometry noise drawn from the same model the filter assumes (7.2) and position and heading
  * measurements with the R the filter is given, the mean NIS over 2000 updates is 0.8 to 1.2 times the measurement's
  * degrees of freedom.
  */

@@ -17,7 +17,7 @@ import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 
 /**
- * The ring and the writer thread (ARCHITECTURE.md 15, M1-PLAN.md 6.1): whole records or nothing, wrap-around, the sync
+ * The ring and the writer thread: whole records or nothing, wrap-around, the sync
  * cadence (every period, and once at stop), the QB-AUTO channel, and a failing sink that turns the log off.
  */
 public class LogWriterThreadTest {

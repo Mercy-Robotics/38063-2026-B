@@ -1,4 +1,4 @@
-"""CONFIG-GEN.md 4.8 known answers (no CAD needed)."""
+"""known answers (no CAD needed)."""
 
 import os
 import sys

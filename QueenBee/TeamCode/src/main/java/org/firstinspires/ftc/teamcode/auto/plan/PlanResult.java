@@ -1,8 +1,8 @@
 package org.firstinspires.ftc.teamcode.auto.plan;
 
 /**
- * One finished plan (AUTO-PLANNER.md 8.2): the chosen first task, the best sequence (for the preview), the top
- * candidates, and the bookkeeping that decides whether the result is still usable (AUTO-PLANNER.md 8.5). Preallocated;
+ * One finished plan: the chosen first task, the best sequence (for the preview), the top
+ * candidates, and the bookkeeping that decides whether the result is still usable. Preallocated;
  * the worker fills a Mailbox slot, the loop copies it. Contract file: only the integrator changes it.
  */
 public final class PlanResult {

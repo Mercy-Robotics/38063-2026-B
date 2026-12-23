@@ -9,7 +9,7 @@ import org.junit.Before;
 import org.junit.Test;
 
 /**
- * TurretRehome (M5-PLAN.md 1.1 SUPER row; ARCHITECTURE.md 7.3, decision A5): after START only, while safe (the shovel
+ * TurretRehome: after START only, while safe (the shovel
  * STOW or GATE [VERIFY SHOVEL-v2], the lift in its sweep band, no shot, not G403, not after the end); a slow powered
  * move to the -200 deg stop, the stop recognized by encoder speed, re-zero, back off to -185 deg, verify; one SUSPECT
  * retry; FAULT after the tries. Moves the TurretHomingTest cases that still apply. Runs on a small turret model.

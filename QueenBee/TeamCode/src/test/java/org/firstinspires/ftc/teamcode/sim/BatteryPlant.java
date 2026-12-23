@@ -1,9 +1,9 @@
 package org.firstinspires.ftc.teamcode.sim;
 
 /**
- * The battery (TEST-PLAN.md 6.3, G21): {@code V = V_oc - I R}, with {@code V_oc} falling from its start value by
+ * The battery: {@code V = V_oc - I R}, with {@code V_oc} falling from its start value by
  * 0.7 V over a match and R 0.045 ohm [est]. The start {@code V_oc} is 13.0 V, or uniform 12.6 to 13.3 V with spread.
- * {@code PowerModel} (with its RC pair and brownout) replaces this in M5.
+ * {@code PowerModel} (with its RC pair and brownout) replaces this in.
  */
 final class BatteryPlant {
     static final double R_OHM = 0.045;

@@ -19,7 +19,7 @@ import org.firstinspires.ftc.teamcode.superstructure.Requests;
 import org.firstinspires.ftc.teamcode.superstructure.SuperState;
 
 /**
- * Runs one task at a time (AUTO-PLANNER.md 13; AUTONOMY.md 6.5): a small command tree per {@link TaskKind}, written as a
+ * Runs one task at a time: a small command tree per {@link TaskKind}, written as a
  * phase machine (a leg, then the action), that fills this loop's {@link Requests} (as {@link Requests.Source#AUTO})
  * and the shared {@link DriveGoal}. Tasks arrive in the planner's RED frame; for BLUE every pose is turned half a turn
  * on the way out and the robot's pose on the way in. A leg that would cross the HIVE keep-out walks the

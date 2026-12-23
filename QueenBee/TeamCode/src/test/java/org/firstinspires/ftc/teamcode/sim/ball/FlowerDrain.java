@@ -5,7 +5,7 @@ import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 import java.util.SplittableRandom;
 
 /**
- * The FLOWERs' POLLEN stacks and the shovel drain (TEST-PLAN.md 6.3 shovel row; M5-PLAN.md 5; SHOVEL-SPEC-v2 16, every
+ * The FLOWERs' POLLEN stacks and the shovel drain (SHOVEL-SPEC-v2 16, every
  * number [VERIFY SHOVEL-v2]). FLOWER only: the shovel never takes a loose ball.
  *
  * <ul>
@@ -15,7 +15,7 @@ import java.util.SplittableRandom;
  * CONTROL, G407 counts all of it).</li>
  * <li><b>Drain:</b> a ball leaves the bed only while the bail is tilted to at least the stack's start slope (drawn per
  * seed) and below the docked limit, with the intake roller pulling in, and the path has room at the mouth; the first
- * after {@link #FIRST_S}, then one every {@link #INTERVAL_S} (+/-20% per seed, TEST-PLAN.md 6.3) [est].</li>
+ * after {@link #FIRST_S}, then one every {@link #INTERVAL_S} [est].</li>
  * <li><b>Undock:</b> backing off with balls still on the bed leaves them in the FLOWER (the bed slides out from under).</li>
  * </ul>
  * The dock reach and the start slope are estimates, not field-CAD numbers: they are measured on the team's own FLOWER.
@@ -36,7 +36,7 @@ public final class FlowerDrain {
     /** The stack starts to roll at a slope drawn per seed in this range (deg) [est, the bench start slope]. */
     public static final double START_SLOPE_MIN_DEG = 7.5;
     public static final double START_SLOPE_MAX_DEG = 10.5;
-    /** First ball and the interval between balls (s) [est; TEST-PLAN.md 6.3: one every 0.35 s, +/-20%]. */
+    /** First ball and the interval between balls (s) [est;: one every 0.35 s, +/-20%]. */
     public static final double FIRST_S = 0.40;
     public static final double INTERVAL_S = 0.35;
     /** Smallest inward roller speed for the hand-off (m/s) [est]. */

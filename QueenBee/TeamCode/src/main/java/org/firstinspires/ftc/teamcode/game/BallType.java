@@ -1,9 +1,7 @@
 package org.firstinspires.ftc.teamcode.game;
 
-import org.firstinspires.ftc.teamcode.core.PortedFrom;
 
 /** What S1 (or the webcam) says a ball is. POLLEN is yellow; NECTAR is red or blue (one per alliance). */
-@PortedFrom("skeleton:logic/game/BallType.java")
 public enum BallType {
     /** Yellow, 71.1 mm. */
     POLLEN,

@@ -6,7 +6,7 @@ import org.firstinspires.ftc.teamcode.io.OdometryInputs;
 import org.firstinspires.ftc.teamcode.io.OdometryOutputs;
 
 /**
- * Pinpoint settings, read-back, CRC, and the restart watch (LOCALIZATION.md 6.6.2; AUTO-SPIN.md 4.1 patches 01 and 03,
+ * Pinpoint settings, read-back, CRC, and the restart watch (patches 01 and 03,
  * causes C2 and C3). Plain logic over {@link OdometryOutputs} requests and the {@link OdometryInputs} read-back; the device
  * calls live only in {@code io/hardware/OdometryIOHardware} ({@code NoStrayGyroZeroTest}), which sends each request on its
  * rising edge through the {@code SlowWriteQueue}, one write per loop. So every request here is a one-loop pulse.
@@ -14,8 +14,8 @@ import org.firstinspires.ftc.teamcode.io.OdometryOutputs;
  *   <li><b>Write</b> the settings (pod offsets, resolution, directions, yaw scalar), then wait {@link #WRITE_SETTLE_LOOPS}
  *       loops for the four queued writes to land.</li>
  *   <li><b>Read back</b> the two offsets. A mismatch is read a second time before it counts (a failed REV I2C read returns
- *       0, AUTO-SPIN.md 8.1); two wrong read-backs in a row are one failed try, and the settings are written again. After
- *       {@code PINPOINT_CONFIG_TRIES} (3) failed tries: {@link Out#configFailed} ({@code PINPOINT_CONFIG_FAILED}, WARNING; arming refused,
+ *       0); two wrong read-backs in a row are one failed try, and the settings are written again. After
+ *       {@code Loc.PINPOINT_CONFIG_TRIES} (3) failed tries: {@link Out#configFailed} ({@code PINPOINT_CONFIG_FAILED}, WARNING; arming refused,
  *       because a lost strafe direction or offset slides the robot sideways). A read-back that does not come within
  *       {@link #READBACK_TIMEOUT_LOOPS} counts as a wrong one.</li>
  *   <li><b>CRC</b>: once {@code deviceVersion} reads 3 or newer, ask for CRC error detection (firmware 1 and 2 throw on it;
@@ -23,7 +23,7 @@ import org.firstinspires.ftc.teamcode.io.OdometryOutputs;
  *       CRC then shows as {@code FAULT_BAD_READ}, which {@link OdometryGuard} refuses.</li>
  *   <li><b>Restart watch</b> (INIT and runtime, once configured): a READY to NOT_READY or CALIBRATING change that the gyro
  *       zero did not explain ({@code zeroExpected}) only schedules a read-back ({@link Out#restartSuspectEvent}: it may be
- *       one failed read, AUTO-SPIN.md 8.2). Two wrong read-backs in a row are a restart ({@link Out#restartedEvent},
+ *       one failed read). Two wrong read-backs in a row are a restart ({@link Out#restartedEvent},
  *       {@code PINPOINT_RESTARTED}): the settings are written again; in INIT {@code GyroGuard} re-zeros once still
  *       ({@link GyroGuard#pinpointRestarted}); at runtime the heading is SUSPECT (6.6.7, FUSION).</li>
  * </ol>
@@ -69,7 +69,7 @@ public final class PinpointSetup {
         public final double ticksPerMm;
         public final boolean xReversed;
         public final boolean yReversed;
-        /** Yaw scalar (1.0 = none; LOCALIZATION.md 6.4 [B]). */
+        /** Yaw scalar (1.0 = none). */
         public final double yawScalar;
 
         public Settings(double xOffsetMm, double yOffsetMm, double ticksPerMm, boolean xReversed, boolean yReversed,

@@ -16,7 +16,7 @@ import org.firstinspires.ftc.teamcode.arch.SourceScan.JavaFile;
 import org.junit.Test;
 
 /**
- * The shared folders stay plain Java (M2-PLAN.md 3, 3.5): {@code shared/fieldmath} and {@code shared/bench} main code
+ * The shared folders stay plain Java: {@code shared/fieldmath} and {@code shared/bench} main code
  * compiles into the Queen Bee APK, the FieldLab APK, and the laptop analyzer, so it imports only {@code java.*} and
  * {@code org.firstinspires.ftc.shared.*}, plus {@code com.kinetic.auto.*} in {@code bench/PathfinderKernel} alone (K7).
  * {@code bench/BenchRunner} is the one {@code System.nanoTime} reader; the other bans of the pure packages

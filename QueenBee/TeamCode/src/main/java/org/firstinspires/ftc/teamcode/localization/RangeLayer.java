@@ -1,24 +1,22 @@
 package org.firstinspires.ftc.teamcode.localization;
 
-import org.firstinspires.ftc.teamcode.core.PortedFrom;
 import org.firstinspires.ftc.teamcode.math.Angles;
 import org.firstinspires.ftc.teamcode.math.Kalman3;
 
 /**
- * The range layer (LOCALIZATION.md 7.1, 7.3, 7.4): it owns the correction offset {@code T} that turns the odometry pose
+ * The range layer: it owns the correction offset {@code T} that turns the odometry pose
  * into the field ({@code best = T o odo}) and moves it with the updates the pinned estimator cannot take (walls, contact
  * anchors, the IMU heading in IMU mode), each a 1- or 2-row Kalman update in Joseph form on {@link PoseUncertainty}'s
  * covariance. It also takes the start seed, a re-seed, a Pinpoint reset jump, and the APPLY fold of the estimator's
  * correction.
  * <p>
- * {@code T} is (offX, offY, offH) with cached {@code StrictMath} cos and sin, and the pose arithmetic is the M1
- * {@code OdometryOnlyPose} arithmetic operation for operation, so with no update the best pose equals the M1 pose bit
+ * {@code T} is (offX, offY, offH) with cached {@code StrictMath} cos and sin, and the pose arithmetic is the
+ * {@code OdometryOnlyPose} arithmetic operation for operation, so with no update the best pose equals the pose bit
  * for bit. A correction {@code delta} moves the best pose at the robot's current position by exactly {@code delta}
  * (the heading part turns about the robot, not about the odometry origin). After an APPLY fold the next loop takes no
  * range update ({@link #blockedThisLoop()}), so the estimator absorbs the fold cleanly (12.3 item 1). No allocation
  * after construction. Pure Java.
  */
-@PortedFrom("skeleton:logic/drive/OdometryCorrection.java")
 public final class RangeLayer {
     /** A gate: an absolute innovation limit and a chi-square limit, each with its reason. */
     public static final class Gate {
@@ -102,7 +100,7 @@ public final class RangeLayer {
         loopDh = 0.0;
     }
 
-    /** Sets {@code T} so the best pose at this loop's odometry pose is (x, y, h): the M1 seed arithmetic. */
+    /** Sets {@code T} so the best pose at this loop's odometry pose is (x, y, h): the seed arithmetic. */
     public void seed(double xM, double yM, double hRad) {
         offH = Angles.normalize(hRad - oh);
         offCos = StrictMath.cos(offH);

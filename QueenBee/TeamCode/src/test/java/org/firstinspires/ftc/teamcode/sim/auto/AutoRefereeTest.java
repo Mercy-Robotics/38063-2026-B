@@ -8,7 +8,7 @@ import org.firstinspires.ftc.teamcode.auto.plan.PlanField;
 import org.firstinspires.ftc.teamcode.auto.plan.SpillFallZone;
 import org.junit.Test;
 
-/** The AUTO referee's rules (manual 10.5; AUTONOMY.md 11.3), case by case. */
+/** The AUTO referee's rules (manual 10.5), case by case. */
 public class AutoRefereeTest {
     static final double LATE = 29.4;
 

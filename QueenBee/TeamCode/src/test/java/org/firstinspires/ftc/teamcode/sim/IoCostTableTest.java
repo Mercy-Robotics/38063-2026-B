@@ -22,8 +22,8 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * {@link IoCostTable} on the real {@code data/fieldlab.json} and on SIM's fixtures (M2-PLAN.md 1.1 and 6): the empty
- * file gives the ARCHITECTURE.md 5.7 middle case and "estimated costs"; a filled fixture gives the measured cost per
+ * {@link IoCostTable} on the real {@code data/fieldlab.json} and on SIM's fixtures: the empty
+ * file gives the middle case and "estimated costs"; a filled fixture gives the measured cost per
  * kind through the G4 mixtures; a partial fixture gives "partly measured costs (k of 8 kinds)"; the real file's state
  * and the table's flag agree.
  *
@@ -119,7 +119,7 @@ public class IoCostTableTest {
             p50[f] = tx.dist(IoCostTable.FINE_KEYS[f]).p50;
             assertEquals(p50[f], t.fineMedianMs(f), 0.0);
         }
-        // G4: the fixed mixtures.
+        // The fixed mixtures.
         assertEquals((p50[IoCostTable.BULK_CH] + p50[IoCostTable.BULK_EH]) / 2, t.costMs(TxKind.BULK), 1e-12);
         assertEquals((p50[IoCostTable.WRITE_MOTOR_CH] + p50[IoCostTable.WRITE_MOTOR_EH] + p50[IoCostTable.WRITE_SERVO]
                 + p50[IoCostTable.WRITE_CR_SERVO]) / 4, t.costMs(TxKind.WRITE), 1e-12);
@@ -130,7 +130,7 @@ public class IoCostTableTest {
         assertEquals(p50[IoCostTable.MODE_CHANGE], t.costMs(TxKind.SLOW_WRITE), 0.0);
         assertEquals(p50[IoCostTable.BULK_EH], t.costMs(TxKind.EH_PROBE), 0.0);
         assertEquals(p50[IoCostTable.CURRENT_READ], t.costMs(TxKind.CURRENT_READ), 0.0);
-        // G23: the EH timeout; FL-02: the floor and the spike process.
+        // The EH timeout; FL-02: the floor and the spike process.
         FieldLabData.Section eh = tx.child(FieldLabKeys.Tx.EH_TIMEOUT);
         if (eh != null && (eh.dist(FieldLabKeys.Tx.EH_BULK) != null
                 || !Double.isNaN(eh.number(FieldLabKeys.Tx.EH_BULK)))) {
@@ -192,7 +192,7 @@ public class IoCostTableTest {
     }
 
     /**
-     * SIM's fixtures (M2-PLAN.md 6), derived from SHARED's {@code full-fixture.json}: synthetic numbers only, never a
+     * SIM's fixtures, derived from SHARED's {@code full-fixture.json}: synthetic numbers only, never a
      * team measurement. Each derived file keeps the full fixture's {@code schema}, a note of its own, and only the
      * sections SIM reads.
      */

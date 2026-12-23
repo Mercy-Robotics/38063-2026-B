@@ -3,8 +3,8 @@ package org.firstinspires.ftc.teamcode.shot;
 import org.firstinspires.ftc.teamcode.game.BallType;
 
 /**
- * Shared shot fixtures (M4-PLAN.md 3.5): the committed tunables, both balls, the event air, the launch model, and the
- * surfaces, each built once per test JVM. The full HIVE grid (SHOT-PHYSICS.md 8.1, 2 ms) is for the accuracy and shape
+ * Shared shot fixtures: the committed tunables, both balls, the event air, the launch model, and the
+ * surfaces, each built once per test JVM. The full HIVE grid is for the accuracy and shape
  * gates; the coarse grid (R by 0.20 m, dz by 0.25 m, elevation by 5 deg, speed by 0.05 m/s) is for fast tests.
  */
 public final class ShotFixtures {

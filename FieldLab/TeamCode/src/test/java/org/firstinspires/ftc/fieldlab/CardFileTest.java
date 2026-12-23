@@ -15,7 +15,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.Map;
 
-/** Card files carry CardFormat's header keys and columns, under the FL-xx_yyyymmdd_run.csv name (M2-PLAN.md 3.4). */
+/** Card files carry CardFormat's header keys and columns, under the FL-xx_yyyymmdd_run.csv name. */
 public class CardFileTest {
     @Rule
     public TemporaryFolder tmp = new TemporaryFolder();

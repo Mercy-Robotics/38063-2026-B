@@ -14,7 +14,7 @@ import org.firstinspires.ftc.teamcode.io.Outputs;
 import org.junit.Test;
 
 /**
- * {@code InRunCapTest} (docs/SIM-VIEW.md 6, the disk bound inside one run): a log stops growing at its byte cap, or
+ * {@code InRunCapTest} (the disk bound inside one run): a log stops growing at its byte cap, or
  * when the card's usable space falls under the margin (checked on the writer thread at each sync period). Past either, what
  * was written is synced, nothing more is written, the drained bytes are counted, the log turns off with exactly one
  * {@code LOG_OFF} alert that says why, the loop runs on, and the file still reads.

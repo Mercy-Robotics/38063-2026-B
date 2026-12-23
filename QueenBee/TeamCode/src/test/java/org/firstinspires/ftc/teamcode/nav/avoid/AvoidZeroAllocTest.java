@@ -13,7 +13,7 @@ import org.firstinspires.ftc.teamcode.world.WorldTable;
 import org.junit.Test;
 
 /**
- * The rule avoider allocates nothing per loop (AUTONOMY.md 8; ARCHITECTURE.md 5.7), over every rule: three tracks that
+ * The rule avoider allocates nothing per loop, over every rule: three tracks that
  * close in, touch, and pin us, a stationary defender, the HIVE slide, push-out and legs, lost trust, and the back-off.
  * Measured the {@code ZeroAllocTest} way: warm up, then windows; the first window that allocates nothing counts.
  */

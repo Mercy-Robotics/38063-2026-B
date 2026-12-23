@@ -1,8 +1,8 @@
 package org.firstinspires.ftc.teamcode.io;
 
 /**
- * Control Hub IMU (ARCHITECTURE.md 6.2): heading cross-check and tilt. Never followed after a disagreement unless the
- * frozen and identity-quaternion readings are rejected first (AUTO-SPIN.md 6.1).
+ * Control Hub IMU: heading cross-check and tilt. Never followed after a disagreement unless the
+ * frozen and identity-quaternion readings are rejected first.
  */
 public interface ImuIO {
     /** Fills {@code in} from hardware, a sim plant, or a log record. Never throws. */

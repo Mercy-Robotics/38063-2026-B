@@ -11,7 +11,7 @@ import org.junit.Before;
 import org.junit.Test;
 
 /**
- * LOCALIZATION.md 6.6.5 and 18.1, TEST-PLAN.md 4.7 ({@code HeadingGateTest}, M3-PLAN.md 1.1; README A9, R-SPIN-1):
+ * (R-SPIN-1):
  * every fail reason alone, the hold while failing, the 2 s retry, the latch for the rest of AUTO, and never a turn.
  */
 public class HeadingGateTest {

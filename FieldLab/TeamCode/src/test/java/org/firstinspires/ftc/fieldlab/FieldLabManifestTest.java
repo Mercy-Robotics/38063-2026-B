@@ -21,7 +21,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
- * FieldLab's Kinetic copy is the pinned copy, byte for byte (M2-PLAN.md 4.1): its digest equals {@code sha256=} in
+ * FieldLab's Kinetic copy is the pinned copy, byte for byte: its digest equals {@code sha256=} in
  * {@code FieldLab/kinetic.pin}, and that file equals {@code QueenBee/kinetic.pin} when both are present. Fix a failure
  * with {@code python tools/kinetic/pin.py --copy-fieldlab}, never by hand.
  */

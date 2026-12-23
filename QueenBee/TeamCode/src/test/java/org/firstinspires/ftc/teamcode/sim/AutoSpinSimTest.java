@@ -12,15 +12,15 @@ import org.junit.Test;
 import java.util.Arrays;
 
 /**
- * The auto-spin races (TEST-PLAN.md 6.14; LOCALIZATION.md 6.6; M3-PLAN.md G17): each race on the straight route in
+ * The auto-spin races: each race on the straight route in
  * AUTO, seeds per set ({@code -Pqb.simSet=nightly}: every R at 50 seeds; the PR set: R1, R5, R8, and R9 at 10). Pass:
  * no turn in place in any seed (the {@link LocTruth} detector); every run ends driving its route inside the bands or
  * holding with exactly 0 drive power and one of the race's named reasons; R4 (the gyro guard forced off with
- * {@code DISABLE_GYRO_GUARD}) shows the spin. Gated until CORE phase B ({@code LocSimGate.WIRED}, G15).
+ * {@code DISABLE_GYRO_GUARD}) shows the spin. Gated until CORE phase B.
  * <p>
  * R9: a drift too slow to reach {@code HEADING_SEED_TRIP_DEG} inside the run is under the seed check's limit by design
- * (6.4), so such a seed must only not spin. R2, R3, R4, and R6 are {@code @Ignore}d with their reasons (M3 review:
- * listed as ignored, not silently skipped); they wait for SPIN and SIM decisions in {@code docs/m3/M3-REPORT.md} 5.1.
+ * (6.4), so such a seed must only not spin. R2, R3, R4, and R6 are {@code @Ignore}d with their reasons (review:
+ * listed as ignored, not silently skipped); they wait for SPIN and SIM decisions in {@code.md} 5.1.
  */
 public class AutoSpinSimTest {
     /** AUTO seconds after START: the straight route takes about 3 s; the rest shows a late spin. */

@@ -38,7 +38,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * {@code HubViewLogTest} (docs/SIM-VIEW.md 6, the hub writer): a robot input log read back by the independent reader
+ * {@code HubViewLogTest}: a robot input log read back by the independent reader
  * ({@link IndependentWpilog}, from the format spec, struct values decoded from the file's own schemas) carries the
  * viewer entries with their contract types and metadata: the belief as {@code AScope/Field/Robot} in the FTC center
  * frame at the same times as {@code /Field/Robot}, the predicted arc at 10 Hz and cleared when it ends, the phase

@@ -7,7 +7,7 @@ import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.junit.Test;
 
-/** AUTO-PLANNER.md 5.1, M5-PLAN.md G13: Plow, Pmid, Phigh from the zone keys, inside the field, partly in the zone, mirrored for BLUE. */
+/**: Plow, Pmid, Phigh from the zone keys, inside the field, partly in the zone, mirrored for BLUE. */
 public class ParkSpotsTest {
     private static final double EPS = 1e-9;
 

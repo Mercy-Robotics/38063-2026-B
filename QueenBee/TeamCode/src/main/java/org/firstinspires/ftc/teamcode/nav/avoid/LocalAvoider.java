@@ -4,7 +4,7 @@ import org.firstinspires.ftc.teamcode.RobotState;
 import org.firstinspires.ftc.teamcode.world.WorldView;
 
 /**
- * The last half second (AUTONOMY.md 8): each loop, after the drive step computes its field velocity command, the
+ * The last half second: each loop, after the drive step computes its field velocity command, the
  * filter slows, stops, slides along the HIVE frame, yields, or backs off. Pure, bounded (3 tracks plus the static
  * keep-outs), zero allocation. Lane C implements it. Contract file: only the integrator changes it.
  */

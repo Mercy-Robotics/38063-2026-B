@@ -1,6 +1,5 @@
 package org.firstinspires.ftc.teamcode.auto.routes;
 
-import org.firstinspires.ftc.teamcode.core.PortedFrom;
 import org.firstinspires.ftc.teamcode.game.Alliance;
 import org.firstinspires.ftc.teamcode.math.Pose2;
 
@@ -12,7 +11,6 @@ import java.util.List;
  * One AUTO route: an id, a title, a description, and its steps, authored in the RED frame (same structure as the team 38063
  * route library's AutoRoute: builder, forAlliance half turn, menu id). Pure Java.
  */
-@PortedFrom("skeleton:logic/auto/AutoRoute.java")
 public final class AutoRoute {
     private final String id;
     private final String title;

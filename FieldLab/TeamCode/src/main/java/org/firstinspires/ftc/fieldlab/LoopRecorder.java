@@ -3,7 +3,7 @@ package org.firstinspires.ftc.fieldlab;
 import org.firstinspires.ftc.shared.fieldmath.CsvTable;
 
 /**
- * FL-02's per-loop row (M2-PLAN.md 3.4): {@code mix,variant,loop,tNs,periodNs,gcCountDelta,gcBlockMsDelta,workerNs,
+ * FL-02's per-loop row: {@code mix,variant,loop,tNs,periodNs,gcCountDelta,gcBlockMsDelta,workerNs,
  * pathNs}. One call per loop, at the loop's start; allocation-free except the two ART counter reads (the same in every
  * mix, so the mixes compare). {@code tNs} is from the first recorded loop; {@code periodNs} is from the previous loop's
  * start (0 on the first).

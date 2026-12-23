@@ -2,14 +2,13 @@ package org.firstinspires.ftc.teamcode.localization;
 
 import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
-import org.firstinspires.ftc.teamcode.core.PortedFrom;
 import org.firstinspires.ftc.teamcode.io.WallSensorInputs;
 import org.firstinspires.ftc.teamcode.math.Angles;
 import org.firstinspires.ftc.teamcode.math.Kalman3;
 import org.firstinspires.ftc.teamcode.subsystems.WallSensors;
 
 /**
- * Wall range updates (LOCALIZATION.md 9): for each face in the fixed order FRONT, LEFT, REAR, RIGHT, the facing wall,
+ * Wall range updates: for each face in the fixed order FRONT, LEFT, REAR, RIGHT, the facing wall,
  * the 9.3 gates in order (the first that fails is the face's reason), the innovation median (9.5), and a one-row
  * update through {@link RangeLayer} (9.4).
  *
@@ -25,9 +24,8 @@ import org.firstinspires.ftc.teamcode.subsystems.WallSensors;
  * ({@code STILL_REPEAT}, 9.7). Field geometry comes from {@link FieldConfig} (game-manual values and [MEASURE]
  * defaults); sensor geometry from {@code QbConfig.WallSensors}. No allocation after construction. Pure Java.
  */
-@PortedFrom("skeleton:logic/field/WallRanging.java")
 public final class WallUpdate {
-    /** Faces in {@link WallSensorInputs} order, processed in the LOCALIZATION.md 4 order (FRONT, LEFT, REAR, RIGHT). */
+    /** Faces in {@link WallSensorInputs} order, processed in the order (FRONT, LEFT, REAR, RIGHT). */
     private static final int[] ORDER = {WallSensorInputs.FRONT, WallSensorInputs.LEFT, WallSensorInputs.REAR,
             WallSensorInputs.RIGHT};
     /** Wall indices. */
@@ -70,7 +68,7 @@ public final class WallUpdate {
         public double stillTurnRadPerS = StrictMath.toRadians(2.0);
         public double stillMoveM = 0.03;
         public double stillTurnRad = StrictMath.toRadians(2.0);
-        /** Half-width of the FLOWER reject zone along its wall (LOCALIZATION.md 9.3: axis +/-160 mm [est]). */
+        /** Half-width of the FLOWER reject zone along its wall (axis +/-160 mm [est]). */
         public double flowerZoneHalfM = 0.16;
         /** The margin added to the cone's spot (9.3: 30 mm). */
         public double spotMarginM = 0.030;

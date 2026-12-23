@@ -3,7 +3,7 @@ package org.firstinspires.ftc.teamcode.sim;
 import java.util.SplittableRandom;
 
 /**
- * Seeded noise for the sim (ARCHITECTURE.md 19: {@code SplittableRandom} only, no wall clock). Each plant gets its own
+ * Seeded noise for the sim ({@code SplittableRandom} only, no wall clock). Each plant gets its own
  * stream split from the world's root at construction, so adding a draw in one plant never shifts another plant's
  * numbers. Gaussians by Box-Muller with {@code StrictMath}, so a seed gives the same numbers on every JVM.
  */

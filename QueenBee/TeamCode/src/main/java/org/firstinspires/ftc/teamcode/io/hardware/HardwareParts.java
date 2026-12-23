@@ -11,7 +11,6 @@ import org.firstinspires.ftc.teamcode.core.Clock;
 import org.firstinspires.ftc.teamcode.core.Faults;
 import org.firstinspires.ftc.teamcode.core.HealthReport;
 import org.firstinspires.ftc.teamcode.core.MonotonicClock;
-import org.firstinspires.ftc.teamcode.core.PortedFrom;
 import org.firstinspires.ftc.teamcode.core.TxCounter;
 import org.firstinspires.ftc.teamcode.io.DriveIO;
 import org.firstinspires.ftc.teamcode.io.GamepadIO;
@@ -37,20 +36,19 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The robot's {@link Parts} (ARCHITECTURE.md 6.3, 7.1; M1-PLAN.md section 4): every real IO, built once from the
+ * The robot's {@link Parts}: every real IO, built once from the
  * generated {@link Ports} names. <b>INIT never throws</b>: a missing device (a wrong name, a wrong type, or a lookup that
  * threw) builds the same IO with no device (a no-op that reads disconnected and sends nothing) and one
  * {@link HealthReport} finding, for example "pinpoint not found: check CH I2C 3 cable and config name". The drive motors,
  * the Pinpoint, and the Control Hub are FATAL (the robot cannot drive or localize without them); the shovel ports and
- * each unmeasured field key ({@code FieldConfig.UNMEASURED_COUNT}, [MEASURE]) are PLACEHOLDER ([WAIT SHOVEL-SPEC-v2],
- * docs/FIELD-MEASURE.md); everything else is a WARNING.
+ * each unmeasured field key ({@code FieldConfig.UNMEASURED_COUNT}, [MEASURE]) are PLACEHOLDER ([WAIT SHOVEL-SPEC-v2]);
+ * everything else is a WARNING.
  * <p>
- * At build time it also queues the INIT slow writes (one per loop through {@link SlowWriteQueue}, ARCHITECTURE.md 5.6):
+ * At build time it also queues the INIT slow writes (one per loop through {@link SlowWriteQueue}):
  * each motor's zero-power behavior and run mode, the over-current alert on each EH motor, and the IMU initialization.
  * No servo PWM enable is queued (an enable with no position can move a servo in INIT; the first position write enables
  * it). The Pinpoint gets nothing until {@code PinpointSetup} asks (no position write ever).
  */
-@PortedFrom("skeleton:hardware/Devices.java")
 public final class HardwareParts implements Parts {
     /** The over-current alert written on each EH motor at INIT (A): about 65% of a 5203's 12 V stall current [est,
      *  MEASURE at the bench, owned by JamWatch in M5]. */
@@ -175,7 +173,7 @@ public final class HardwareParts implements Parts {
                 false, cache, faults, slow);
         shovel = new ShovelIOHardware(shovel0, shovel1, shovelFb0, null, ShovelIO.CHANNELS, loop);
         health.placeholder("FLOWER shovel v2 channels and ports [WAIT SHOVEL-SPEC-v2]");
-        // Field values still at a manual-derived default until the team measures its own field (docs/FIELD-MEASURE.md).
+        // Field values still at a manual-derived default until the team measures its own field ().
         for (int i = 0; i < FieldConfig.UNMEASURED_COUNT; i++) {
             health.placeholder("field " + FieldConfig.unmeasuredKey(i) + " [MEASURE]");
         }

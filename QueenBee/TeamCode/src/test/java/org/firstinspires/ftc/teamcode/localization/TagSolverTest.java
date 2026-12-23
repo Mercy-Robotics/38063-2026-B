@@ -11,7 +11,7 @@ import org.firstinspires.ftc.teamcode.game.TagMap;
 import org.junit.Test;
 
 /**
- * LOCALIZATION.md 8.5: FULL and XY accuracy against the table at 1, 2, and 3 m (four UP-CELL tags, lift 0, 0.1 deg
+ * FULL and XY accuracy against the table at 1, 2, and 3 m (four UP-CELL tags, lift 0, 0.1 deg
  * angle noise); the mode by the 0.2286 m baseline; the pitch unknown absorbing a 1 deg pitch error; exactly 3
  * Gauss-Newton steps; the TagBearingFix cross-check; no-crosshair angles only.
  */

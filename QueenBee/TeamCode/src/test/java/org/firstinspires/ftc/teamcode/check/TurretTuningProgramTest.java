@@ -8,7 +8,7 @@ import org.firstinspires.ftc.teamcode.io.GamepadInputs;
 import org.junit.Test;
 
 /**
- * QB Turret Tuning (M5-PLAN.md 1.1 SUPER row; BRINGUP-TUNING.md step 6): D-pad right and left queue a 30 deg step, Y
+ * QB Turret Tuning: D-pad right and left queue a 30 deg step, Y
  * queues the -170 to +170 sweep, A starts what is queued; nothing moves without a zero; inside the soft limits; every
  * move times out; the one-button stop.
  */

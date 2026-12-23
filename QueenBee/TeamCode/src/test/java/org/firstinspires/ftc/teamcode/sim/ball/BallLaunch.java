@@ -9,7 +9,7 @@ import org.firstinspires.ftc.teamcode.sim.shot.TruthFlight;
 import org.firstinspires.ftc.teamcode.sim.shot.TruthLaunch;
 
 /**
- * A ball leaving the wheels in the match sim (TEST-PLAN.md 6.4): the M4 truth pieces, unchanged. {@link TruthLaunch}
+ * A ball leaving the wheels in the match sim: the truth pieces, unchanged. {@link TruthLaunch}
  * turns the true wheel speed, hood, turret, lift, and chassis motion at release into the ball's state (with the
  * world's shot-to-shot noise) and the wheel's speed after the ball (the dip); {@link TruthFlight} and
  * {@link CellContact} fly it against the red HIVE's up CELL with the tiles under it. A ball that settles in the cup is
@@ -45,7 +45,7 @@ public final class BallLaunch {
         void launched(Ball b, long nowNs, BallLaunch from);
     }
 
-    /** The launch watcher (null: none, the M5 form). */
+    /** The launch watcher (null: none, the  form). */
     public Watcher watcher;
     private final double[] release = new double[9];
     private final TruthFlight replay = new TruthFlight();

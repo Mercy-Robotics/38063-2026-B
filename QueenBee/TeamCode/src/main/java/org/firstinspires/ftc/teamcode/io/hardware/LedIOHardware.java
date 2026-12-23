@@ -5,9 +5,9 @@ import org.firstinspires.ftc.teamcode.io.LedInputs;
 import org.firstinspires.ftc.teamcode.io.LedOutputs;
 
 /**
- * The driver LED, a goBILDA RGB indicator on a PWM port (CH servo 5; ARCHITECTURE.md 5.4, 6.2; PORT-MAP.md 15 M1 row):
+ * The driver LED, a goBILDA RGB indicator on a PWM port (CH servo 5):
  * the color is a servo position, sent on change only and at most {@link #MAX_HZ} times a second (the write cache adds its
- * keep-alive). The pattern logic is {@code Leds} (M5). Never throws.
+ * keep-alive). The pattern logic is {@code Leds}. Never throws.
  */
 public final class LedIOHardware implements LedIO {
     /** Color changes per second at most (ARCHITECTURE.md 5.4). */

@@ -23,7 +23,7 @@ import org.firstinspires.ftc.teamcode.io.hardware.PedroLocalizerShim;
 import org.firstinspires.ftc.teamcode.math.Angles;
 
 /**
- * The Pedro drive step (ARCHITECTURE.md 6.4, M1-PLAN.md 5.2): the single owner of Pedro's follower, and the only
+ * The Pedro drive step: the single owner of Pedro's follower, and the only
  * {@code drive} class that imports Pedro.
  *
  * <ul>
@@ -33,27 +33,27 @@ import org.firstinspires.ftc.teamcode.math.Angles;
  * setter is the NaN guard. Source {@code PEDRO} while a path runs; zero power when idle. The zero-power behavior stays
  * BRAKE always: Pedro's FLOAT request on every {@code drive()} is recorded by the shim but never copied, so no path start
  * or stop costs a mode write and every later zero brakes.</li>
- * <li><b>A held pose is never followed</b> (AUTO-SPIN 6.1, LOCALIZATION.md 6.6.3): while a path is active and
+ * <li><b>A held pose is never followed</b>: while a path is active and
  * {@code RobotState.poseTrusted} is false (the odometry reading was refused this loop), the follower and the leg are not
  * updated and the output is zero power (source {@code POSE_HOLD}, logged); the path resumes on the next trusted loop.
  * After {@link #UNTRUSTED_STOP_LOOPS} untrusted loops in a row the path stops and the leg ends ABORTED.</li>
  * <li>A path is started only through {@link #follow}. The start waits (the request is kept, not dropped) on the loop
  * the start pose was seeded, while the Pinpoint status is not READY, while the pose is not seeded, and outside
  * RUNNING (the AUTO-SPIN start rule), and with {@link Refusal#HOLD} while the localizer holds the drive or the AUTO
- * START assert and heading gate have not passed ({@code RobotState.loc.driveHold}, {@code RobotState.pathStartAllowed},
- * M3 G11). See {@link Refusal}.</li>
- * <li><b>The drive hold</b> (LOCALIZATION.md 6.6.5, 6.6.6): while {@code loc.driveHold} or {@code loc.pathBlocked} is
+ * START assert and heading gate have not passed ({@code RobotState.loc.driveHold}, {@code RobotState.pathStartAllowed}).
+ * See {@link Refusal}.</li>
+ * <li><b>The drive hold</b>: while {@code loc.driveHold} or {@code loc.pathBlocked} is
  * set an active path is not updated and the output is exactly 0 on all four wheels (source {@code POSE_HOLD});
  * {@code Robot} also writes the zeros after this step in AUTO. A hold that lasts for the rest of AUTO
  * ({@code loc.holdLatched}) stops the follower and ends the leg {@code HELD}; a hold that clears (the path block: an
  * unreliable or lost Pinpoint, trust not back, an unconfirmed SUSPECT heading) only freezes the path, which resumes
- * when it clears. The follower is fed the Pedro view ({@code RobotState.pedro*}, slewed, LOCALIZATION.md 11.3).</li>
+ * when it clears. The follower is fed the Pedro view ({@code RobotState.pedro*}, slewed).</li>
  * <li><b>For {@code SpinWatchdog}</b> (6.6.6): {@link #headingErrorRad()} is Foresight's own heading error (the
  * closest point's target heading minus the heading), and {@link #pathTurnRadPerS()} the turn the path asks for: the
  * rate of the closest point's target heading plus the heading error over {@link #PATH_TURN_TAU_S}, so a planned turn
  * in place (a large heading error being closed) is never read as an unasked turn.</li>
  * <li>Each leg ends on {@link LegEnd} (logged pose, velocity, loop clock), never on {@code isBusy()} or a Pedro
- * timeout ({@code docs/m1/PEDRO-SPIKE.md}).</li>
+ * timeout.</li>
  * <li>A Pedro exception stops the follower for the rest of the OpMode and is rethrown once, so the caller's
  * {@code PhaseGuard} raises {@code PHASE_DRIVE} (logged) and switches the drive to sticks-only; a failure caught in
  * {@link #stop()} is rethrown by the next {@link #step}.</li>
@@ -103,7 +103,7 @@ public final class PedroBridge implements DriveStep {
     /** The Kinetic Pedro adapter period on the loop clock, s (10 Hz). */
     public static final double ADAPTER_PERIOD_S = 0.1;
 
-    /** Untrusted-pose loops in a row that stop an active path (LOCALIZATION.md 6.6.3: 5 refusals in a row) [TUNE]. */
+    /** Untrusted-pose loops in a row that stop an active path [TUNE]. */
     public static final int UNTRUSTED_STOP_LOOPS = 5;
 
     /**
@@ -171,7 +171,7 @@ public final class PedroBridge implements DriveStep {
 
     /**
      * Fills a Foresight configuration from {@code QbTuning.DrivePath} (read once, when the follower is built). Placeholders
-     * [TUNE on Queen Bee with Pedro's tuners, M9]: the StarterBot's Foresight Tuner result (2026-11-30) as the start, plus
+     * [TUNE on Queen Bee with Pedro's tuners]: the StarterBot's Foresight Tuner result (2026-11-30) as the start, plus
      * a static push of 0.055 power on both translational axes (just under the 0.06 dead zone, so a hold can close the last
      * centimeters) and a braking power cap of 0.5 for the heavier robot; both checked against the sim's drive plants by
      * {@code SimSquareTest}. Proportional, static, and feedforward controllers only: a {@code Controller.pid},
@@ -260,7 +260,7 @@ public final class PedroBridge implements DriveStep {
             boolean hold = false;
             boolean updated = false;
             if (active && state.loc.driveHold && state.loc.holdLatched) {
-                // A hold for the rest of AUTO (G11, 6.6.5): stop the follower and end the leg HELD; exactly 0 power.
+                // A hold for the rest of AUTO: stop the follower and end the leg HELD; exactly 0 power.
                 follower.stop();
                 active = false;
                 leg.held();
@@ -340,7 +340,7 @@ public final class PedroBridge implements DriveStep {
             return Refusal.NOT_READY; // READY, but this loop's reading was refused (not finite): the pose is held
         }
         if (state.loc.driveHold || !state.pathStartAllowed) {
-            return Refusal.HOLD; // the AUTO hold, the START assert, or the heading gate (G11)
+            return Refusal.HOLD; // the AUTO hold, the START assert, or the heading gate
         }
         if (state.loc.pathBlocked) {
             return Refusal.UNTRUSTED; // 6.2, 6.6.7: the Pinpoint is unreliable or lost, trust is not back, or SUSPECT

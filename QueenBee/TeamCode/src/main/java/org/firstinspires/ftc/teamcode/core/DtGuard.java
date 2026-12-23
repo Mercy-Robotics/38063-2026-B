@@ -2,13 +2,13 @@ package org.firstinspires.ftc.teamcode.core;
 
 
 /**
- * Step 1 of the loop (ARCHITECTURE.md 5.1, championship A1): one clock reading becomes {@code t}, the measured
+ * Step 1 of the loop: one clock reading becomes {@code t}, the measured
  * {@code dt}, the capped {@code dt}, and the loop index. The cap is 0.05 s [TUNE]; a gap over 0.15 s [TUNE] is
  * {@code LONG_GAP}: every derivative and filter re-seeds ({@link LoopContext#reseed}) and the capped {@code dt} is 0
  * for that loop. An EH probe loop (up to about 65 ms) is therefore capped, not a gap. Pure; no clock of its own.
  * <p>
  * The Kinetic explicit-step checks of {@code DtGuardTest} (measured, uncapped {@code dt} into mechanism control) wait
- * for the mechanisms (M5).
+ * for the mechanisms.
  */
 public final class DtGuard {
     /** The largest {@code dt} limiters and integrators see (s) [TUNE]. */

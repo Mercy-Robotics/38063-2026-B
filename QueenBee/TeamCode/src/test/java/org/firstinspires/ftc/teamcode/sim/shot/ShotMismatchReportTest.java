@@ -13,7 +13,7 @@ import java.util.Locale;
 import org.junit.Test;
 
 /**
- * The nightly mismatch report (TEST-PLAN.md 6.10 {@code shots-mismatch}; M4-PLAN.md 6): no gate. The still grid in the
+ * The nightly mismatch report: no gate. The still grid in the
  * {@link ShotTruthWorld.Kind#MISMATCH} world (Cd 0.60, CL -0.05, eta -3%, mass +4%, air +3%, with drift), with the
  * oracle (what perfect knowledge can do there) and, once {@code ShotSimGate.WIRED}, the robot's solver (what the robot
  * does with its wrong model: its make rate, refusals, and P(make) calibration), plus the CELL restitution sweep (the

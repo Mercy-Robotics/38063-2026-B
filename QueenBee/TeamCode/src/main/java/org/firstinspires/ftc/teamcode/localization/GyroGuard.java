@@ -8,7 +8,7 @@ import org.firstinspires.ftc.teamcode.io.OdometryOutputs;
 import org.firstinspires.ftc.teamcode.math.Angles;
 
 /**
- * The Pinpoint gyro zero, taken only when the robot is still (LOCALIZATION.md 6.6.1; AUTO-SPIN.md 4.1 patch 01 plus the hub
+ * The Pinpoint gyro zero, taken only when the robot is still (patch 01 plus the hub
  * IMU as a second stillness witness, cause C1). The zero bakes the turn rate of its moment into the gyro bias, so a zero
  * taken while the robot moved drifts for the whole match while the device still says READY.
  * <ul>
@@ -17,7 +17,7 @@ import org.firstinspires.ftc.teamcode.math.Angles;
  *       IMU turned slower than {@code GYRO_STILL_IMU_DPS} over the same window (rate and yaw change). A carried robot has
  *       still pods but a turning IMU: not still. With no healthy IMU the pods alone decide (pods-only mode, said on the INIT
  *       line and as {@link GyroState#NO_IMU_PODS_ONLY}).</li>
- *   <li><b>The zero</b>: the first is {@code requestResetPosAndImu} (the one position write, PORT-MAP.md F2); every later one
+ *   <li><b>The zero</b>: the first is {@code requestResetPosAndImu} (the one position write); every later one
  *       is {@code requestRecalibrateImu} (gyro only). Each request is a one-loop pulse (the IO acts on its rising edge). The
  *       zero has landed when the status is READY again at least {@link #ZERO_MIN_S} after the request and the IO counted
  *       the write ({@code resetCount}) or the status went through CALIBRATING or NOT_READY; after
@@ -573,7 +573,7 @@ public final class GyroGuard {
         if (started && state == GyroState.ZEROING && driftStreak == 0) {
             // An INIT zero that lands after START (START pressed while it was in flight; StartAssert re-takes the
             // offset): no still window is left for the drift check, so it counts as OK unchecked rather than holding
-            // AUTO on GATE_GYRO for the whole period (M3 integration, docs/m3/M3-REPORT.md).
+            // AUTO on GATE_GYRO for the whole period.
             state = GyroState.OK;
         }
     }

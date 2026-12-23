@@ -4,7 +4,7 @@ import org.firstinspires.ftc.teamcode.core.TxCounter;
 import org.firstinspires.ftc.teamcode.core.TxKind;
 
 /**
- * Slow writes (ARCHITECTURE.md 5.6; G3): mode, PIDF, direction, current-alert, servo PWM-enable, and Pinpoint
+ * Slow writes: mode, PIDF, direction, current-alert, servo PWM-enable, and Pinpoint
  * setting writes, each about 4 to 8 ms. At most one per loop, run by {@code Robot} at the end of step 13 through the
  * world's {@link Executor}; each is counted as one {@link TxKind#SLOW_WRITE} and kept as the last write for the log.
  * <b>A stop never waits here</b>: there is no power or position kind; a stop is a plain power-0 write through

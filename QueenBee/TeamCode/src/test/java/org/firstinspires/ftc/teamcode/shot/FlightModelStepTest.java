@@ -8,7 +8,7 @@ import java.util.Random;
 import org.junit.Test;
 
 /**
- * M4-PLAN.md 1.1, SHOT-PHYSICS.md 6.2: the check's 5 ms step against the 0.5 ms reference at a CELL-like plane, 50 shots
+ *: the check's 5 ms step against the 0.5 ms reference at a CELL-like plane, 50 shots
  * across the surface, within 0.5 mm; the plane crossing is the cubic Hermite curve with 3 secant steps.
  */
 public class FlightModelStepTest {

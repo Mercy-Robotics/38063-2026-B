@@ -6,18 +6,17 @@ import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.firstinspires.ftc.teamcode.game.HiveModel;
 
 /**
- * The shot sim scenarios (TEST-PLAN.md 6.10; M4-PLAN.md 6): spots and counts for the still grid, the moving grid, and
+ * The shot sim scenarios: spots and counts for the still grid, the moving grid, and
  * the nightly mismatch run, with a small PR set and the full nightly set chosen by {@code qb.simSet}.
  * <ul>
  * <li>{@code shots-still-grid}: the field-reachable spots ({@link #FIELD_SPOTS}): ranges 1.0 to 2.0 m in 0.25 m steps
  * and bearings -45 to +45 deg in 15 deg steps off the CELL's axis, kept only where the turret axis sits on the field
  * (half the robot's width from every wall), the turret need spread over -60..+60 deg, both pieces; nightly 200 shots
- * per piece (TEST-PLAN.md 6.10), PR 36.</li>
- * <li>{@code shots-moving-grid}: the same spots moving at {@link #CAP_SHARE} of the starting caps (TEST-PLAN.md 6.10:
- * 0.5 m/s and 60 deg/s): across the line of sight at 0.9 x {@code SOTM_MAX_SPEED_MPS}, along it at 0.9 x
+ * per piece, PR 36.</li>
+ * <li>{@code shots-moving-grid}: the same spots moving at {@link #CAP_SHARE} of the starting caps: across the line of sight at 0.9 x {@code SOTM_MAX_SPEED_MPS}, along it at 0.9 x
  * {@code SOTM_MAX_RADIAL_MPS}, and turning at 0.9 x {@code SOTM_MAX_YAW_DEG_PER_S}. Exactly at a cap the sensor noise
  * refuses about half the shots ({@code TOO_FAST}, {@code TURNING_TOO_FAST}), and along the line 0.5 m/s is over the
- * radial cap, so it could never fire (M4 review); nightly 200 per piece, PR 24.</li>
+ * radial cap, so it could never fire; nightly 200 per piece, PR 24.</li>
  * <li>{@code shots-mismatch}: the still grid in the {@link ShotTruthWorld.Kind#MISMATCH} world (nightly report).</li>
  * </ul>
  */
@@ -27,11 +26,11 @@ public final class ShotScenarios {
     }
 
     /**
-     * The designed grid (TEST-PLAN.md 6.10: 1.0 to 3.5 m, bearings -30, 0, +30 deg). M4 INTEGRATE found most of it off
+     * The designed grid. M4 INTEGRATE found most of it off
      * the field: our up CELL faces a wall about 1.4 m away (the HIVE pivot at mid-field, {@code HIVE_AIM_OUT_M} out), so
      * every release point past about 1.2 m straight out is outside the field and the gate refuses it
      * ({@code OUTSIDE_ENVELOPE}, correctly). The still and moving grids use {@link #FIELD_SPOTS} instead; these arrays stay
-     * for the reports that sweep range without the field (docs/m4/M4-REPORT.md).
+     * for the reports that sweep range without the field.
      */
     public static final double[] RANGES_M = {1.0, 1.5, 2.0, 2.5, 3.0, 3.5};
     public static final double[] BEARINGS_DEG = {-30.0, 0.0, 30.0};
@@ -150,7 +149,7 @@ public final class ShotScenarios {
 
     /**
      * The robot's solver policy (CORE phase B adds {@code sim.shot.SolverPolicy} with a public constructor taking the
-     * rig; G17). Reached by name so this package compiles before it exists; returns null when absent.
+     * rig). Reached by name so this package compiles before it exists; returns null when absent.
      */
     public static ShotPolicy solverPolicy(ShotRig rig) {
         try {

@@ -1,12 +1,10 @@
 package org.firstinspires.ftc.teamcode.drive;
 
-import org.firstinspires.ftc.teamcode.core.PortedFrom;
 
 /**
  * Mecanum wheel powers and field-centric conversion. Forward and left are robot-frame (+x forward, +y left), turn is
  * counter-clockwise positive. Returns {fl, bl, fr, br} scaled so none exceeds 1. Pure Java.
  */
-@PortedFrom("skeleton:logic/drive/MecanumMath.java")
 public final class MecanumMath {
     private MecanumMath() {
     }

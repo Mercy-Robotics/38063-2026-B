@@ -1,7 +1,7 @@
 package org.firstinspires.ftc.shared.bench;
 
 /**
- * K2: one 3-state filter predict and update (x, y, heading; TEST-PLAN.md 8.4 FL-03): a unicycle predict with its
+ * K2: one 3-state filter predict and update (x, y, heading): a unicycle predict with its
  * Jacobian, {@code P = F P F^T + Q}, then a full-state measurement update with a 3 x 3 inverse. Synthetic noise values.
  */
 public final class K2Filter3 implements Kernel {

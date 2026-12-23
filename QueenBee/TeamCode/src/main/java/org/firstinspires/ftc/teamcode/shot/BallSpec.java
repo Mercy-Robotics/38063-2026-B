@@ -4,7 +4,7 @@ import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 import org.firstinspires.ftc.teamcode.game.BallType;
 
 /**
- * One piece's flight model inputs (SHOT-PHYSICS.md 4.1, 4.2): diameter, mass, inertia factor, drag coefficient, Magnus
+ * One piece's flight model inputs: diameter, mass, inertia factor, drag coefficient, Magnus
  * lift scale (ships at 0), spin decay, and the spreads. Immutable. The diameters are the manual's (9.8) through
  * {@code FieldConfig.PIECE_*_DIAMETER_M} until P1 measures them; the masses are [est] third-party listings until P1. The
  * squeeze table and the bounce coefficients of 4.1 belong to the truth sim (SIM) and are not here.

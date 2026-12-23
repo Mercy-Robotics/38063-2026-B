@@ -16,7 +16,7 @@ import org.junit.Before;
 import org.junit.Test;
 
 /**
- * M5-PLAN.md 3.3 and G19 (SHOVEL-SPEC-v2 8.1, F6; R203) [VERIFY SHOVEL-v2]: the shovel's limp output on the robot. The
+ * (SHOVEL-SPEC-v2 8.1, F6; R203) [VERIFY SHOVEL-v2]: the shovel's limp output on the robot. The
  * first limp loop turns each servo's PWM off once through the slow-write queue and sends no position; a limp shovel stays
  * limp on the safe default; the next commanded position goes out at once and turns the PWM on again (an enable replaces a
  * disable still waiting). FLOWER only, never a floor scoop.

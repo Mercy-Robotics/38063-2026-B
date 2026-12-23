@@ -12,7 +12,7 @@ import org.firstinspires.ftc.teamcode.nav.avoid.StaticKeepOuts;
 import org.junit.Test;
 
 /**
- * The live path job's time (AUTONOMY.md 7, in the {@code WorkerBudgetTest} style): the PATH job runs the way the robot
+ * The live path job's time (in the {@code WorkerBudgetTest} style): the PATH job runs the way the robot
  * runs it, one {@link PathService} request per chunk on a {@link ComputeWorker} (inline here), over a mix of TeleOp
  * requests (around the HIVE, along the walls, with zero to three robot circles). The hub estimate is the laptop p95
  * times {@link HubFactor} (family PLANNER); the gate is 30 ms (the TeleOp re-path deadline is

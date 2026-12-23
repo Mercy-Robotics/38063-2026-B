@@ -1,7 +1,7 @@
 package org.firstinspires.ftc.teamcode.logging;
 
 /**
- * The preallocated byte ring between the OpMode thread and {@link LogWriterThread} (ARCHITECTURE.md 15). One producer (the
+ * The preallocated byte ring between the OpMode thread and {@link LogWriterThread}. One producer (the
  * OpMode thread) and one consumer (the writer thread), no lock: each side writes only its own position, published through
  * a {@code volatile} field. {@link #offer} copies a whole record or nothing, so a full ring drops whole records (one loop
  * each) and never blocks the producer. No allocation after construction.

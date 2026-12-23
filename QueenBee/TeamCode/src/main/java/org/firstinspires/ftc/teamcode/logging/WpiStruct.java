@@ -10,7 +10,7 @@ package org.firstinspires.ftc.teamcode.logging;
  * {@code structschema} whose single record is the schema text. The schema texts are WPILib's own (wpimath
  * {@code geometry/struct}), so AdvantageScope and WPILib's readers decode them with no custom setup.
  * <p>
- * Main code since the hub writer (docs/SIM-VIEW.md 6): the sim view and the robot's input log share this one copy. The
+ * Main code since the hub writer: the sim view and the robot's input log share this one copy. The
  * encoders write into a caller's array and allocate nothing.
  */
 public final class WpiStruct {

@@ -5,11 +5,11 @@ import org.firstinspires.ftc.teamcode.config.QbTuning;
 
 /**
  * The v2 FLOWER shovel: a full-width bail on front-corner pivots, used only at a FLOWER (the user's decision of
- * 2026-12-13; ARCHITECTURE.md 10.2; M5-PLAN.md 5). It never takes loose balls, so this plant names only the stowed
+ * 2026-12-13). It never takes loose balls, so this plant names only the stowed
  * pose and the FLOWER-side poses. Every number here is from the provisional SHOVEL-SPEC-v2 or an estimate, and every one
  * is [VERIFY SHOVEL-v2] until the user approves the spec and the CAD.
  *
- * <p>Model (TEST-PLAN.md 6.3 shovel row, M5 SIM):
+ * <p>Model:
  * <ul>
  * <li><b>Bail angle alpha</b> (deg): 0 = INSERT on its shoes, 180 = STOW on its pads. The INSERT shoes and the STOW pads
  * are hard stops: alpha never leaves [0, 180], and a servo pushing past a stop stalls there.</li>
@@ -27,7 +27,7 @@ import org.firstinspires.ftc.teamcode.config.QbTuning;
  * <li><b>Limp</b> ({@link #pwmOn} false, or never commanded): no servo torque; the bail moves only when gravity or an
  * outside torque beats the back-drive friction, and the servo is back-driven with it.</li>
  * <li><b>Feedback</b>: volts proportional to the servo's absolute position over its command range (0 V at position 0,
- * {@link #FEEDBACK_FULL_V} at 1), with 0.01 V noise each step (one draw per step, as in M1).</li>
+ * {@link #FEEDBACK_FULL_V} at 1), with 0.01 V noise each step (one draw per step).</li>
  * </ul>
  * The ball drain off the bed is {@code sim/ball/FlowerDrain}'s; this plant moves only the bail.
  */
@@ -103,7 +103,7 @@ public final class ShovelPlant {
     private double hitLeftS;
     final double[] feedbackV = new double[2];
 
-    /** The nominal plant (slip at {@link #SLIP_NOMINAL_NM}; no extra draws, so the M1 feedback bits stay the same). */
+    /** The nominal plant (slip at {@link #SLIP_NOMINAL_NM}; no extra draws, so the  feedback bits stay the same). */
     ShovelPlant(SimNoise noise, int channels) {
         this(noise, channels, SLIP_NOMINAL_NM);
     }
@@ -279,7 +279,7 @@ public final class ShovelPlant {
         onStop = alphaDeg <= INSERT_ALPHA_DEG ? -1 : alphaDeg >= STOW_ALPHA_DEG ? 1 : 0;
     }
 
-    /** Folded state for {@code SimWorld.stateHash}: the servo angle in radians (0 at STOW, as the M1 pivot angle). */
+    /** Folded state for {@code SimWorld.stateHash}: the servo angle in radians (0 at STOW, as the  pivot angle). */
     double hashAngleRad() {
         return StrictMath.toRadians(servoDeg);
     }

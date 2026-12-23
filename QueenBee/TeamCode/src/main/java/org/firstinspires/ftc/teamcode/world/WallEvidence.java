@@ -11,7 +11,7 @@ import org.firstinspires.ftc.teamcode.perception.FreeSpace;
 import org.firstinspires.ftc.teamcode.perception.StaticMap;
 
 /**
- * The four wall-distance sensors as short-range robot evidence (AUTONOMY-BENCHMARK.md 2, item 5): the front REV 2m and
+ * The four wall-distance sensors as short-range robot evidence: the front REV 2m and
  * the left, right, and rear lasers see what is beside and behind us, where the 25 deg webcam does not look. Each loop,
  * for each face with a fresh sample:
  * <ol>

@@ -3,7 +3,7 @@ package org.firstinspires.ftc.teamcode.superstructure;
 import org.firstinspires.ftc.teamcode.config.TuningView;
 
 /**
- * The gate crank (ARCHITECTURE.md 10.3; decision A6, timed crank with S2 re-phase): a continuous 25-4 servo on CH servo
+ * The gate crank (timed crank with S2 re-phase): a continuous 25-4 servo on CH servo
  * 3 turning a Scotch-yoke crank <b>one full turn per ball</b>. Nothing senses the crank phase, so this class:
  * <ul>
  *   <li><b>estimates the phase</b> (turns, 0 = closed) open-loop from the command and the calibrated rate
@@ -41,9 +41,9 @@ public final class GateCrank {
     public double nominalPollenS = 0.35;
     /** Nominal turn time per NECTAR (s) [est]. */
     public double nominalNectarS = 0.5;
-    /** Timeout factor on the nominal time (ARCHITECTURE.md 10.3: 1.5). */
+    /** Timeout factor on the nominal time. */
     public double timeoutFactor = 1.5;
-    /** The first feed's factor when the phase is unknown after a restart (TEST-PLAN.md 4.10: 2 x [est]). */
+    /** The first feed's factor when the phase is unknown after a restart (2 x [est]). */
     public double firstTimeoutFactor = 2.0;
     /** The brief indexer reverse of recovery step 2 (s) [TUNE]. */
     public double reverseS = 0.15;
@@ -309,7 +309,7 @@ public final class GateCrank {
 
     /**
      * IDLE with the finger closed (its last S2 re-phase or the slow finish): the re-home may start. A turn halted part
-     * way (the phase kept past 0) is not closed (M5 review fix).
+     * way (the phase kept past 0) is not closed.
      */
     public boolean closed() {
         return state == State.IDLE && phase <= 1e-6;

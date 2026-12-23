@@ -41,22 +41,22 @@ import org.firstinspires.ftc.teamcode.teleop.StartChoice;
 import org.firstinspires.ftc.teamcode.teleop.TeleOpProgram;
 
 /**
- * One robot, any world (ARCHITECTURE.md 5.1, 6.3; the template's name, Queen Bee's contents). {@link #update()} runs the
+ * One robot, any world (the template's name, Queen Bee's contents). {@link #update()} runs the
  * 17 steps of 5.1 in order, each inside {@link PhaseGuard} and timed by {@link LoopTimer}:
  * <ol>
  *   <li>clock read once and {@link DtGuard};</li>
- *   <li>{@code HubIO.beginLoop} (bulk clears, G12);</li>
+ *   <li>{@code HubIO.beginLoop};</li>
  *   <li>the read phase in a fixed order, then timing, the tuning diff, and the worker copy into {@link Inputs};</li>
  *   <li>{@code InputRecorder.recordInputs};</li>
- *   <li>{@link LocalizationStep}: the auto-spin guards, {@code QbLocalizer}, and the AUTO gates (M3), filling
- *       {@code RobotState.loc} and its M1 mirror fields;</li>
- *   <li>match phase and the loops since START (the game model grows in M3 to M6);</li>
+ *   <li>{@link LocalizationStep}: the auto-spin guards, {@code QbLocalizer}, and the AUTO gates, filling
+ *       {@code RobotState.loc} and its mirror fields;</li>
+ *   <li>match phase and the loops since START (the game model grows in  to);</li>
  *   <li>the {@code RequestSource} ({@code RobotHooks.requests}) into a cleared {@code RobotState.requests}; a TeleOp
  *       INIT confirm seeds the START PLACE pose ({@link #seedPose}) or, with no start pose, arms the still-only gyro
- *       zero ({@code LocalizationStep.initConfirm}; M5-PLAN.md G24);</li>
+ *       zero ({@code LocalizationStep.initConfirm});</li>
  *   <li>{@link ShotStep}: the shot solve, its check, and the fire gate, filling {@code RobotState.shot} and
  *       {@code RobotState.fire}; the M4 "unknown" sources, the fire mode, and last loop's fire events come from the
- *       superstructure ({@link MechSources}, M5 G8, G9) when one runs;</li>
+ *       superstructure when one runs;</li>
  *   <li>safe defaults for every output, the localization requests, the TeleOp dock facts, then the {@code SuperStep}
  *       ({@code RobotHooks.superstructure}: goals to sub-machines and setpoints, filling {@code RobotState.sup}); then
  *       the TeleOp rumble and LED ({@code TeleOpProgram.outputs}) and the mechanism zeros for step 5;</li>
@@ -65,7 +65,7 @@ import org.firstinspires.ftc.teamcode.teleop.TeleOpProgram;
  *       mechanism at its safe output;</li>
  *   <li>worker: an inline {@link ComputeWorker} runs one practice-rebuild chunk while no match OpMode runs, only when
  *       the hooks ask for it ({@code RobotHooks.inlineRebuild}: the sim); the robot's threaded worker runs on its own,
- *       and with no worker there is no practice rebuild; replay never runs it; the planner's posts come in M7;</li>
+ *       and with no worker there is no practice rebuild; replay never runs it; the planner's posts come in;</li>
  *   <li>the write phase in a fixed order, then at most one slow write;</li>
  *   <li>{@code InputRecorder.recordOutputs};</li>
  *   <li>{@link Publisher};</li>
@@ -73,27 +73,27 @@ import org.firstinspires.ftc.teamcode.teleop.TeleOpProgram;
  *       {@code KineticPort.loop()}, once, last;</li>
  *   <li>{@link LoopTimer} end of loop.</li>
  * </ol>
- * <b>Nothing moves in INIT</b> (5.1, G18): while the match phase is INIT, step 13 sends only zero drive power, the LED,
+ * <b>Nothing moves in INIT</b>: while the match phase is INIT, step 13 sends only zero drive power, the LED,
  * and the non-actuator requests (the GyroGuard and PinpointSetup odometry requests, the IMU burst, re-init, and fast
  * heading requests, wall pacing, pipeline choices, rumble); no mechanism IO is
  * written. <b>Staggered enables at START</b> (7.2): the first RUNNING loop sends drive and turret; the second adds the
  * servos (hood, gate, escapement, shovel) with the flywheel, intake, and indexer motors held at 0; the third adds the
  * flywheel, intake, indexer, and lift powers. After STOP every IO is sent its safe output.
  * <p>
- * <b>The AUTO drive hold</b> (LOCALIZATION.md 6.6.5, 6.6.6; M3 G11): while {@code RobotState.loc.driveHold} is set the
+ * <b>The AUTO drive hold</b>: while {@code RobotState.loc.driveHold} is set the
  * drive step's output is replaced by exactly 0 on all four wheels (BRAKE). The 6.6.8 localization events go to
  * {@link Alerts} (as conditions) and to the recorder's {@code QB-AUTO} text channel (one short line each).
  * <p>
- * <b>The shot step (M4)</b> reads the logged inputs, the localization output, and the step-3 tuning view only; a
+ * <b>The shot step</b> reads the logged inputs, the localization output, and the step-3 tuning view only; a
  * surface swap is a logged {@code WorkerInputs} value (collected at step 3, applied at step 8), so replay swaps on the
  * same loop. The solution and the gate record are logged every loop at step 14.
  * <p>
- * Only {@code Robot}, {@code telemetry}, and {@code logging} read {@link LoopTimer} and {@link TxCounter} (G24); a
+ * Only {@code Robot}, {@code telemetry}, and {@code logging} read {@link LoopTimer} and {@link TxCounter}; a
  * timing value a decision needs reaches it through the logged {@code TimingInputs}. The loop allocates nothing.
  */
 public final class Robot {
     private static final LoopSection[] SECTIONS = LoopSection.values();
-    /** Plan and path chunks an inline worker runs per loop while RUNNING (AUTONOMY.md 3). */
+    /** Plan and path chunks an inline worker runs per loop while RUNNING. */
     private static final int INLINE_PLAN_CHUNKS = 8;
 
     private final Parts parts;
@@ -105,7 +105,7 @@ public final class Robot {
     private final Outputs outputs = new Outputs();
     private final RobotState state = new RobotState();
     private final LoopContext ctx = new LoopContext();
-    /** Kinetic's command clock: this loop's one clock reading (step 1), never a second live read (ARCHITECTURE.md 15). */
+    /** Kinetic's command clock: this loop's one clock reading (step 1), never a second live read. */
     private final Clock loopClock = () -> ctx.nowNs;
 
     private final DtGuard dtGuard = new DtGuard();
@@ -201,7 +201,7 @@ public final class Robot {
         outputs.drive.resetOpMode();
         state.tuning = tuning;
         loc = new LocalizationStep(tuning, state.loc);
-        // M4 review: never a surface row on the loop thread of the robot; an inline worker only for the sim (the hooks
+        // review: never a surface row on the loop thread of the robot; an inline worker only for the sim (the hooks
         // say so) and for replay (it never runs there; the policy must post as the recorded run did)
         worker = this.hooks.worker != null ? this.hooks.worker
                 : this.hooks.inlineRebuild || parts.replaysExtras() ? ComputeWorker.inline(MonotonicClock.INSTANCE)
@@ -215,8 +215,8 @@ public final class Robot {
         shot = new ShotStep(new ShotParams(), tuning, alerts, worker, MatchLock.MATCH_LOCK, this.hooks.shotCarry,
                 this.hooks.shotSurfaces);
         shot.setReplay(parts.replaysExtras());
-        loc.hives().setShotParams(shot.params()); // G14: the HIVE model's target reads the tuning view's values
-        this.hooks.world.attachHives(loc.hives()); // AUTONOMY.md 3: the world's HIVE belief reads TIPs and the up side
+        loc.hives().setShotParams(shot.params()); // The HIVE model's target reads the tuning view's values
+        this.hooks.world.attachHives(loc.hives()); // The world's HIVE belief reads TIPs and the up side
 
         steps[LoopSection.CLOCK.ordinal()] = this::stepClock;
         steps[LoopSection.BULK_CLEAR.ordinal()] = this::stepBulkClear;
@@ -477,7 +477,7 @@ public final class Robot {
         }
         state.poseSeededLoop = seededLoop;
         // Trusted only on a loop whose reading was used: a held pose (not READY, a bad read, a dropout) is never
-        // followed (AUTO-SPIN 6.1 "Pedro must never act on a bad read"; LOCALIZATION.md 6.6.3).
+        // followed ("Pedro must never act on a bad read").
         state.poseTrusted = state.poseValid && state.poseUsedThisLoop;
         PoseViews v = q.views();
         state.pedroXM = v.pedroXM();
@@ -508,9 +508,9 @@ public final class Robot {
     }
 
     /**
-     * The INIT screen's localization lines (G12): the gyro status, a moved-after-seed warning, the Pinpoint firmware and
-     * CRC, the IMU health, the tilt, and the start-assert state. The OpModes print them when they run {@code Robot}
-     * (M5, M6). Allocation: only what the caller's {@code sb} grows by.
+     * The INIT screen's localization lines: the gyro status, a moved-after-seed warning, the Pinpoint firmware and
+     * CRC, the IMU health, the tilt, and the start-assert state. The OpModes print them when they run {@code Robot}.
+     * Allocation: only what the caller's {@code sb} grows by.
      */
     public void initLines(StringBuilder sb) {
         loc.initLines(inputs.odometry, sb);
@@ -535,7 +535,7 @@ public final class Robot {
             state.loopsSinceStart = 0;
         }
         state.sticksOnly = guard.sticksOnly();
-        // AUTONOMY.md 3: the world model, after the game model, every loop (INIT too)
+        // The world model, after the game model, every loop (INIT too)
         hooks.world.update(inputs, state, ctx);
     }
 
@@ -545,7 +545,7 @@ public final class Robot {
         req.clear();
         hooks.requests.update(inputs, state, ctx, req);
         if (req.initConfirm && inputs.match.phase == MatchInputs.Phase.INIT) {
-            // AUTO-SPIN (G24): the confirm seeds the START PLACE pose (which arms the gyro zero too), or arms the
+            // AUTO-SPIN: the confirm seeds the START PLACE pose (which arms the gyro zero too), or arms the
             // still-only gyro zero alone; both act at the next step 3 and 5, from this loop's logged inputs
             if (teleop != null && teleop.intent().startChoice().seeds()) {
                 StartChoice.startPlace(teleop.intent().alliance(), seedPose);
@@ -589,24 +589,24 @@ public final class Robot {
         m.firedTimeS = s.firedTimeS;
     }
 
-    /** Step 8: the shot step, compute-only (G4). */
+    /** Step 8: the shot step, compute-only. */
     private void stepShot() {
         shotSources();
         QbLocalizer q = loc.localizer();
         // the last loop's period is this loop's measured dt (lastLoopS is the last loop's time stamp, not a period: read
-        // as a period it blocked every shot after 40 ms of OpMode time; M5 review fix); the logged context, never the timer
+        // as a period it blocked every shot after 40 ms of OpMode time); the logged context, never the timer
         boolean overrun = ctx.dtS * 1e9 > LoopTimer.HARD_OVERRUN_NS;
         double volts = appliedWheelPower * inputs.hub.batteryV;
         shot.update(inputs, state.loc, state.poseValid, state.poseTrusted, q.pinpointLost(), loc.hives(), ctx, overrun,
                 volts, state.shot, state.fire);
-        // G22: the armed target's tags are preferred; set every loop (two int writes), so a localizer reset never
+        // The armed target's tags are preferred; set every loop (two int writes), so a localizer reset never
         // leaves a stale goal
         q.setGoalCell(shot.goalHive(), shot.goalCell());
     }
 
     /**
      * Step 12: an inline worker (sim, {@code RobotHooks.inlineRebuild}) runs one rebuild chunk while no match OpMode is RUNNING; the result is collected at
-     * the next step 3. Replay never runs the worker (the swap comes from the log). AUTONOMY.md 3: while RUNNING it runs
+     * the next step 3. Replay never runs the worker (the swap comes from the log). While RUNNING it runs
      * plan and path chunks only (up to {@link #INLINE_PLAN_CHUNKS}), so the sim's planner answers in the same loop order
      * every run.
      */
@@ -656,7 +656,7 @@ public final class Robot {
             hooks.drive.step(inputs, state, ctx, outputs.drive);
         }
         if (state.loc.driveHold) {
-            outputs.drive.setAll(0.0, 0.0, 0.0, 0.0, DriveOutputs.Source.POSE_HOLD); // G11: exactly 0, BRAKE
+            outputs.drive.setAll(0.0, 0.0, 0.0, 0.0, DriveOutputs.Source.POSE_HOLD); // Exactly 0, BRAKE
             outputs.drive.brake = true;
         }
     }
@@ -711,7 +711,7 @@ public final class Robot {
         parts.imu().applyOutputs(outputs.imu);
         parts.walls().applyOutputs(outputs.walls);
         parts.limelight().applyOutputs(outputs.limelight);
-        hooks.world.webcamRequest(inputs, state, outputs.webcam); // AUTONOMY.md 5.3: mode, fps cap, FLOWER box
+        hooks.world.webcamRequest(inputs, state, outputs.webcam); // Mode, fps cap, FLOWER box
         parts.webcam().applyOutputs(outputs.webcam);
         parts.led().applyOutputs(outputs.led);
         parts.gamepads().applyOutputs(outputs.gamepad);

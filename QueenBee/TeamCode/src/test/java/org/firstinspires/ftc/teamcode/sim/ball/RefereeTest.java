@@ -9,8 +9,8 @@ import org.firstinspires.ftc.teamcode.game.Alliance;
 import org.junit.Test;
 
 /**
- * {@code RefereeTest} (M5-PLAN.md 1.1 SIM; TEST-PLAN.md 6.5): the Table 10-2 subset (TIP 20, 2 per ball in the up CELL
- * at 0:00, TELEOP PARK 5, GARDEN 1 each; the values of TEST-PLAN.md 4.9 {@code ScoreModelTest}) and the foul flags
+ * {@code RefereeTest}: the Table 10-2 subset (TIP 20, 2 per ball in the up CELL
+ * at 0:00, TELEOP PARK 5, GARDEN 1 each; the values of  {@code ScoreModelTest}) and the foul flags
  * G403, G404, G407, G408, and G417, each counted once per episode.
  */
 public class RefereeTest {

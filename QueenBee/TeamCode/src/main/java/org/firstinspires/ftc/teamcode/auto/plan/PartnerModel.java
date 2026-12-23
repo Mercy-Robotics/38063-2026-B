@@ -3,18 +3,18 @@ package org.firstinspires.ftc.teamcode.auto.plan;
 import org.firstinspires.ftc.teamcode.world.PartnerPreset;
 
 /**
- * What the planner assumes the partner does in AUTO, from the INIT preset (AUTO-PLANNER.md 4.4; AUTONOMY.md 4.5). There
+ * What the planner assumes the partner does in AUTO, from the INIT preset. There
  * is no radio link (R704): the preset is the only coordination. The model gives
  * <ul>
  *   <li>the availability factor of each of our sources (a source the partner claims is worth
  *   {@code PlannerConfig.partnerClaimAvail} of its balls),</li>
  *   <li>the partner's volley into our up CELL, as a time and a ball count the search applies when a node's time passes
  *   it (P2, P3, P4),</li>
- *   <li>whether the partner earns its own AUTO PARK (the SWARM insurance on our park, AUTO-PLANNER.md 7.4), and the park
+ *   <li>whether the partner earns its own AUTO PARK (the SWARM insurance on our park), and the park
  *   spot it takes (ours must differ),</li>
  *   <li>for P6 DONOR: the staged row (a PARTNER_DROP lane at the declared spot, ready at 0 s) and the hold time.</li>
  * </ul>
- * Times are AUTO seconds [est from AUTO-PLANNER.md 4.4]. No team is named. Pure, allocation-free.
+ * Times are AUTO seconds [est from ]. No team is named. Pure, allocation-free.
  */
 public final class PartnerModel {
     /** P2's volley time, P3's tip volley time, and P4's late volley time (s) [est]. */

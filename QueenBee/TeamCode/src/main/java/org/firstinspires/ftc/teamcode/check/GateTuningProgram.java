@@ -3,7 +3,7 @@ package org.firstinspires.ftc.teamcode.check;
 import org.firstinspires.ftc.teamcode.io.GamepadInputs;
 
 /**
- * QB Gate Tuning, the pure program behind the thin SDK shell (PORT-MAP.md 6.5; M5-PLAN.md G30). Declared keys: A one
+ * QB Gate Tuning, the pure program behind the thin SDK shell. Declared keys: A one
  * crank turn at the tuned rate; Y a slow quarter turn (to mark the phase); D-pad right three timed turns (the servo
  * rate from the S2 edges with balls aboard); LB a short indexer reverse; D-pad up and down the rate by
  * {@link #RATE_STEP_TURNS} turns/s. <b>The one button rule</b>: X, B, and BACK on either gamepad, and any undeclared

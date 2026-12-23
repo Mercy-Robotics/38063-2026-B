@@ -43,7 +43,7 @@ import org.firstinspires.ftc.teamcode.world.WorldModel;
 import org.firstinspires.ftc.teamcode.world.WorldStep;
 
 /**
- * The autonomy sim runs (AUTONOMY.md 12.2): the TeleOp field of {@code Scenarios.teleopAutoScoreSolo} (both GARDENs,
+ * The autonomy sim runs: the TeleOp field of {@code Scenarios.teleopAutoScoreSolo} (both GARDENs,
  * the loose POLLEN, 2 preloaded, RED), the production TeleOp program with {@link AutonomyWiring}, the oracle
  * {@link TruthWorld}, an inline compute worker (the path jobs run at step 12), and optionally the {@link StaticBoxes}
  * robots. The AUTONOMOUS mode is picked in INIT by its 1 s hold with {@code Autonomy.ENABLED} on for the run.
@@ -81,7 +81,7 @@ public final class AutonomySim {
 
     /**
      * The planner stacks' task runner: lane A's {@code TaskExecutor} (true) or lane C's {@code BasicTaskExecution}
-     * (false, the default: lane A's executor fails every TeleOp SHOOT, see AUTONOMY-BENCHMARK.md).
+     * (false, the default: lane A's executor fails every TeleOp SHOOT).
      */
     public static boolean EXECUTOR_LANE_A = false;
 

@@ -15,7 +15,7 @@ import org.firstinspires.ftc.teamcode.config.QbTuning;
 import org.junit.Test;
 
 /**
- * The hub writer in competition mode (docs/SIM-VIEW.md 6; R704): it is file-only, so it stays on in a match. The
+ * The hub writer in competition mode (R704): it is file-only, so it stays on in a match. The
  * committed switch is on; the writer's classes never stream (no socket, no URL, no Kinetic, no network import) and never
  * ask whether competition mode is on, so the same entries reach the file in practice and in a match. The behavior with
  * competition mode on is {@code HubViewLogTest.competitionModeStillWritesTheViewerEntries}.

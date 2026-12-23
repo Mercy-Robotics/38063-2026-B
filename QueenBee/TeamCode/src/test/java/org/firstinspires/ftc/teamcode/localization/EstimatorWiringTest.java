@@ -10,7 +10,7 @@ import org.firstinspires.ftc.teamcode.game.FieldFrames;
 import org.junit.Test;
 
 /**
- * LOCALIZATION.md 12 against the real pinned estimator (M3-PLAN.md G23: every Kinetic setup comes from
+ * against the real pinned estimator (every Kinetic setup comes from
  * {@link LocFixtures#estimator()}, built exactly as {@link QbLocalizer} builds it): XY mode's 10 rad heading std keeps
  * the heading; a 0.4 m error is refused as JUMP for {@code EST_RECOVER_FRAMES} frames and accepted after; a 4 deg heading
  * error alone is not refused; the field bounds refuse a pose 3 in past the wall; and through the localizer, a reset

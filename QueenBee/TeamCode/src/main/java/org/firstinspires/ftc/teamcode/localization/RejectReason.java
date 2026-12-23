@@ -1,8 +1,7 @@
 package org.firstinspires.ftc.teamcode.localization;
 
 /**
- * Every reason a localization source is refused, demoted, or a drive hold is raised (LOCALIZATION.md 6.4, 6.6.3, 6.6.5,
- * 6.6.6, 8.6, 9.3, 10.2, and 7.4 for the estimator's own gates). Each name has a fixed {@link #code} for the log: codes
+ * Every reason a localization source is refused, demoted, or a drive hold is raised (* 6.6.6, 8.6, 9.3, 10.2, and 7.4 for the estimator's own gates). Each name has a fixed {@link #code} for the log: codes
  * never change once released (a new name gets a new code), so an old log still reads. {@link #fromCode} and
  * {@link #fromEstimator} allocate nothing.
  * <p>
@@ -42,7 +41,7 @@ public enum RejectReason {
     IMU_JUMP(154, Kind.IMU, null),
 
     // --- Tags (8.6), in gate order; the first that fails is logged.
-    /** {@code TAGS_ENABLED} is false (the M3 switch). */
+    /** {@code QbTuning.Loc.TAGS_ENABLED} is false. */
     TAGS_DISABLED(200, Kind.TAG, null),
     LL_DISCONNECTED(201, Kind.TAG, null),
     WRONG_PIPELINE(202, Kind.TAG, null),
@@ -106,7 +105,7 @@ public enum RejectReason {
     NOT_AT_STATION(402, Kind.ANCHOR, null),
     HEADING_OFF(403, Kind.ANCHOR, null),
     ALREADY_FIRED(404, Kind.ANCHOR, null),
-    /** Anchors off, or the FLOWER dock while SHOVEL-SPEC-v2 is unapproved (FLOWER_DOCK_ENABLED false, G8). */
+    /** Anchors off, or the FLOWER dock while SHOVEL-SPEC-v2 is unapproved (FLOWER_DOCK_ENABLED false). */
     ANCHORS_DISABLED(405, Kind.ANCHOR, null),
 
     // --- The pinned estimator's gates (7.4): 500 plus KineticPoseEstimator's decision code; the name is its reasonName.
@@ -124,7 +123,7 @@ public enum RejectReason {
     EST_RATE_LIMIT(512, Kind.ESTIMATOR, "rateLimit"),
     EST_DISABLED(513, Kind.ESTIMATOR, "disabled"),
 
-    // --- Trips and drive holds (6.2, 6.6.3 to 6.6.7): AUTO holds with exactly 0 drive power (G11).
+    // --- Trips and drive holds (6.2, 6.6.3 to 6.6.7): AUTO holds with exactly 0 drive power.
     /** 5 refusals in a row, or ODOM_FAULT_WINDOW of the last 20 loops (6.6.3). */
     ODOM_UNRELIABLE(601, Kind.HOLD, null),
     /** Not READY for over 0.5 s, or a pod fault (6.2). */

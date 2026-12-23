@@ -1,7 +1,7 @@
 package org.firstinspires.ftc.teamcode.auto.plan;
 
 /**
- * When to re-plan while a task runs (AUTO-PLANNER.md 9; AUTONOMY.md 6.1 item 7 and 6.2): a pose jump, the held count
+ * When to re-plan while a task runs: a pose jump, the held count
  * or the up side changing, a source seen missing or a new one seen, the AUTO time marks (20 s and 25 s), and in TeleOp
  * a robot track appearing and the 2 s insurance. Rate-limited to {@code replanMinIntervalS} and quiet within
  * {@code noReplanM} of the running leg's goal; the park deadline is never limited (the director handles it before

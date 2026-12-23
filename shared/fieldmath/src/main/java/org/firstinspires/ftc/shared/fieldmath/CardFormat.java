@@ -7,7 +7,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * The card files (M2-PLAN.md 3.4): where they live, how they are named, the header keys every hub file carries, and the
+ * The card files: where they live, how they are named, the header keys every hub file carries, and the
  * exact columns of each card. FIELDLAB writes them through {@link CsvTable.Writer} (with {@link #types}); ANALYZE reads
  * them with {@link CsvTable#parse} and checks them with {@link #missingHeader} and {@link #columnsMatch}. Times are ns
  * unless the column name says otherwise.

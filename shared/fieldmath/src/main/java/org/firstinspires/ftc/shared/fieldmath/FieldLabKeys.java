@@ -1,7 +1,7 @@
 package org.firstinspires.ftc.shared.fieldmath;
 
 /**
- * Every section and key name of {@code data/fieldlab.json} (M2-PLAN.md 3.3, G1) and the fixed-bin rules of its
+ * Every section and key name of {@code data/fieldlab.json} and the fixed-bin rules of its
  * distributions. The file keeps {@code {"schema": 1, "note": ..., "values": {...}}}; sections sit under {@code values}.
  * Each section has a {@link Meta} object. "Dist" below means a {@link Distribution} object; "number", "text", "bool",
  * and "list" are plain JSON values. FIELDLAB writes the card files, ANALYZE turns them into these sections, and the
@@ -15,7 +15,7 @@ public final class FieldLabKeys {
     public static final String SCHEMA = "schema";
     public static final String NOTE = "note";
     public static final String VALUES = "values";
-    /** The schema number this code reads and writes (G1). */
+    /** The schema number this code reads and writes. */
     public static final int SCHEMA_VERSION = 1;
     /** The file, relative to the repo root ({@code code/}). */
     public static final String FILE = "data/fieldlab.json";
@@ -34,7 +34,7 @@ public final class FieldLabKeys {
     public static final String[] M2_SECTIONS = {TX_COSTS, LOOP_PERIOD, CPU_FACTOR, LIMELIGHT, HIVE_TAGS, SD_STALL,
             PINPOINT_FACTS};
 
-    /** Names reserved for later cards (TEST-PLAN.md 8.3), never written in M2. */
+    /** Names reserved for later cards, never written in. */
     public static final String[] RESERVED_SECTIONS = {"fieldCheck", "pinpoint", "drive", "impact", "wallSensors",
             "hiveTip", "balls", "videoSync", "kineticCost"};
 
@@ -82,7 +82,7 @@ public final class FieldLabKeys {
         public static final String FIELDLAB = "fieldlab";
         /** Samples behind the section (a number). */
         public static final String SAMPLES = "samples";
-        /** A list of {@code {file, sha256}} for the raw card files (kept outside the repo, G14). */
+        /** A list of {@code {file, sha256}} for the raw card files (kept outside the repo). */
         public static final String RAW = "raw";
         public static final String RAW_FILE = "file";
         public static final String RAW_SHA256 = "sha256";
@@ -213,7 +213,7 @@ public final class FieldLabKeys {
 
     // ----------------------------------------------------------------------------------------------- FL-03 cpuFactor
 
-    /** {@code cpuFactor} (FL-03, G2): hub ns per call; F = hub ns / laptop ns is computed by the test that uses it. */
+    /** {@code cpuFactor}: hub ns per call; F = hub ns / laptop ns is computed by the test that uses it. */
     public static final class Cpu {
         private Cpu() {
         }
@@ -250,7 +250,7 @@ public final class FieldLabKeys {
         public static final String TOTAL = "total";
         public static final String[] LATENCY_PARTS = {CAPTURE, TARGETING, STALENESS, TOTAL};
 
-        /** Dist: the absolute gap between the two capture-time forms (LOCALIZATION.md 8.3). */
+        /** Dist: the absolute gap between the two capture-time forms. */
         public static final String CAPTURE_FORM_GAP_MS = "captureFormGapMs";
 
         /** Object: frames per second (numbers) with 1, 2, and 4 tags in view. */
@@ -269,7 +269,7 @@ public final class FieldLabKeys {
     // ------------------------------------------------------------------------------------------------ FL-10 hiveTags
 
     /**
-     * {@code hiveTags} (FL-10), all HIVE-local (M2-PLAN.md 5.1): {@code <hive>.<state>.<tag id>} holds one tag's pose
+     * {@code hiveTags} (FL-10), all HIVE-local: {@code <hive>.<state>.<tag id>} holds one tag's pose
      * (numbers; mm and deg).
      */
     public static final class Hive {
@@ -312,7 +312,7 @@ public final class FieldLabKeys {
         /** Dist (mm bins): |solved - tape| per tag center. */
         public static final String TAPE_CHECK_MM = "tapeCheckMm";
 
-        /** Object: the camera mount; yaw and forward, left solved, the rest taped (G9). Numbers. */
+        /** Object: the camera mount; yaw and forward, left solved, the rest taped. Numbers. */
         public static final String MOUNT = "mount";
         public static final String MOUNT_YAW_DEG = "yawDeg";
         public static final String MOUNT_FORWARD_MM = "forwardMm";

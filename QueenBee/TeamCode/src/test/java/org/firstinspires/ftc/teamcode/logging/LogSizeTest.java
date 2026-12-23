@@ -13,15 +13,15 @@ import org.firstinspires.ftc.teamcode.shot.ShotArc;
 import org.junit.Test;
 
 /**
- * TEST-PLAN.md 4.18 {@code LogSizeTest} for the M1 fields (M1-PLAN.md 6.1): the worst-case loop from {@link LogSchema}
+ * {@code LogSizeTest} for the fields: the worst-case loop from {@link LogSchema}
  * (16 tags in view, 16 detections, a full tuning batch, every alert edge, a full mark queue) fits the frame buffer and the
  * ring holds at least 1 s of it; the typical busy loop is under 800 bytes. Shot loops ({@code Shot/Arc3d}) and plan
- * results join the worst case when they exist (M4, M7). The viewer entries (docs/SIM-VIEW.md 6) are in both: the worst
+ * results join the worst case when they exist. The viewer entries are in both: the worst
  * case adds the truth, a full predicted arc, and a phase change; the typical loop adds the {@code AScope/Field/Robot}
  * pose every loop.
  */
 public class LogSizeTest {
-    /** The typical busy loop gate (TEST-PLAN.md 4.18). */
+    /** The typical busy loop gate. */
     static final int TYPICAL_GATE_BYTES = 800;
 
     @Test

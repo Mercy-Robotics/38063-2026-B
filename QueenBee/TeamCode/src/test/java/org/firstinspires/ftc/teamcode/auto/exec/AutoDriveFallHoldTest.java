@@ -20,7 +20,7 @@ import org.junit.Before;
 import org.junit.Test;
 
 /**
- * The AUTO drive step's G409 fall hold (AUTO-ROUTES.md 3, SpillFallZone): when the world sees our HIVE start a TIP, for
+ * The AUTO drive step's G409 fall hold: when the world sees our HIVE start a TIP, for
  * {@link SpillFallZone#FALL_S} a leg whose footprint is in the tipping CELL's keep-out, or would enter it, holds still;
  * the CELL is the one that was up before the TIP; outside the window, or away from that CELL, the leg drives.
  */

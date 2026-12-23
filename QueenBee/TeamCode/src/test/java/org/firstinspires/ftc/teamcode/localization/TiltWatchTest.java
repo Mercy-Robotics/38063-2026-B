@@ -9,7 +9,7 @@ import org.junit.Before;
 import org.junit.Test;
 
 /**
- * LOCALIZATION.md 6.5 and 18.1, TEST-PLAN.md 4.7 ({@code TiltWatchTest}, M3-PLAN.md 1.1): a bump starts a 0.5 s burst,
+ *: a bump starts a 0.5 s burst,
  * TILTED with hysteresis, a silent IMU in a burst is TILT_UNKNOWN (never LEVEL), the tilt factor, and burst requests from
  * other owners.
  */

@@ -1,7 +1,7 @@
 package org.firstinspires.ftc.teamcode.nav;
 
 /**
- * The path planner (AUTONOMY.md 7; lane C implements it as {@code nav/PathService} over Kinetic's pathfinder). Two
+ * The path planner (lane C implements it as {@code nav/PathService} over Kinetic's pathfinder). Two
  * faces: {@link #request} and {@link #poll} on the loop thread (non-blocking, no allocation; the work runs on the
  * compute worker's PATH priority, or inline in the sim and replay), and {@link #planNow} for INIT and tests. Contract
  * file: only the integrator changes it.

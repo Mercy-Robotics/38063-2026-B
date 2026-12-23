@@ -9,7 +9,7 @@ import org.firstinspires.ftc.teamcode.game.Alliance;
 import org.junit.Test;
 
 /**
- * Feasibility (SHOT-PHYSICS.md 9.4, 10; M4-PLAN.md 1.1): the hood outside its range, the wheel out of range, the turret
+ * Feasibility: the hood outside its range, the wheel out of range, the turret
  * past its soft limit, and a low entry angle each alone give NO_SOLUTION with its NoShotReason bit (the low entry angle
  * is OFF_AXIS, docs/m4 handoffs); a solution inside every limit is feasible.
  */

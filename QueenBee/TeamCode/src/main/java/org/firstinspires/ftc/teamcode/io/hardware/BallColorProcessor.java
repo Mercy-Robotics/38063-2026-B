@@ -18,10 +18,10 @@ import org.opencv.core.Size;
 import org.opencv.imgproc.Imgproc;
 
 /**
- * The webcam color processor (AUTONOMY.md 5.3; lane B): one VisionPortal processor at 320 x 240 that finds POLLEN, red
+ * The webcam color processor (lane B): one VisionPortal processor at 320 x 240 that finds POLLEN, red
  * NECTAR, and blue NECTAR blobs, ROBOT SIGN boxes, the 32-bin free-space scan, and the FLOWER column counts for the box
  * the loop asked for, and hands the raw pixels to the loop through a {@link Mailbox} (the lock-free triple buffer: the
- * seqlock hand-off of AUTONOMY.md 5.3 in the repo's wait-free form; every frame carries its sequence number as
+ * seqlock hand-off of  in the repo's wait-free form; every frame carries its sequence number as
  * {@code frameKey}). No field geometry here: the loop places every pixel with the pose at the frame's capture time, so
  * replay sees exactly what the robot saw.
  * <p>
@@ -117,7 +117,7 @@ public final class BallColorProcessor implements VisionProcessor {
         return mailbox;
     }
 
-    /** Loop thread: the mode, the frame-rate cap, and the FLOWER box (AUTONOMY.md 5.3 step 7). */
+    /** Loop thread: the mode, the frame-rate cap, and the FLOWER box. */
     public void configure(int mode, int fpsCap, int key, double x, double y, double w, double h) {
         this.fpsCap = fpsCap;
         this.boxX = x;

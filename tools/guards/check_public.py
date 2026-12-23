@@ -1,4 +1,4 @@
-"""The public-repo guard (TEST-PLAN.md 10.2, CONFIG-GEN.md check C17). Standard library only.
+"""The public-repo guard (check C17). Standard library only.
 
     python tools/guards/check_public.py            # scans every file git tracks (git ls-files)
     python tools/guards/check_public.py FILE ...   # scans only these files (paths relative to the repo)
@@ -24,13 +24,11 @@ inventory's field size is matched as an integer (millimeters, or inches when "in
 Markdown files, unit-aware, plus their corner-frame forms). 3-digit integers followed by "mm", "cm", "m", or "in" (a
 unit, not a preposition: no word or number after it) are matched, to the nearest unit, against the named dimensions
 themselves that are not whole numbers in that unit (a round 100 mm says nothing about its source). Other 3-digit
-roundings (in feet, or integers with no unit) are not checked: too many robot numbers equal one by chance. In
-docs/research/ (third-party notes) every rule but the 3-digit ones applies. With no file arguments, a tracked file
+roundings (in feet, or integers with no unit) are not checked: too many robot numbers equal one by chance. With no file arguments, a tracked file
 whose staged copy differs from the working copy is scanned in both. With --commits, every file each listed commit adds or changes is scanned as that commit holds it, so a
 number already removed from the tree is still caught before it is pushed. The pinned Kinetic copy is reported as a
-warning: a Kinetic upstream item, filed in docs/design/kinetic-requests.md; never edit the copy, re-pin once Kinetic
-fixes it. FieldLab's Kinetic copy (FieldLab/TeamCode/src/main/java/com/kinetic, made by tools/kinetic/pin.py
---copy-fieldlab; M2-PLAN.md G13) is a pinned copy of that copy: each file byte-equal to the QueenBee file of the same
+warning: a Kinetic upstream item; never edit the copy, re-pin once Kinetic fixes it. FieldLab's Kinetic copy (FieldLab/TeamCode/src/main/java/com/kinetic, made by tools/kinetic/pin.py
+--copy-fieldlab) is a pinned copy of that copy: each file byte-equal to the QueenBee file of the same
 relative path skips the number check (the QueenBee file is checked once), and a file that differs is warned, never
 failed (pin.py --check fails it instead).
 """
@@ -55,12 +53,12 @@ FIELD_MAX_ARRAY = 8
 FIELD_CAD_PATHS = ["cad/vendor/andymark/*", "*/cad/vendor/andymark/*"]
 FIELD_CAD_NAMES = ["field_official*", "field_model.json", "flower_model.json", "*_rays.json"]
 MODEL_EXTENSIONS = (".step", ".stp", ".stl", ".obj", ".3mf", ".glb", ".gltf")
-# The one robot model path (KINETIC-PLAN.md 21, decision R1): allowed only once the CAD is approved and frozen.
+# The one robot model path: allowed only once the CAD is approved and frozen.
 ROBOT_MODEL = "*assets/kinetic/robot/*.glb"
 
 EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 NOREPLY = re.compile(r"^[A-Za-z0-9._%+-]+@users\.noreply\.github\.com$")
-# N10: a user-name character must follow the Users or home folder, so the pattern table itself does not match.
+# A user-name character must follow the Users or home folder, so the pattern table itself does not match.
 LOCAL_PATH = re.compile(r"[Cc]:[\\/]+Users[\\/]+[A-Za-z0-9._-]|/Users/[A-Za-z]|/home/[a-z]")
 KINETIC_REQUESTS = "docs/design/kinetic-requests.md"
 TEAM_WORDS = re.compile(r"38063|queen\s*bee", re.IGNORECASE)
@@ -137,61 +135,23 @@ MANUAL_VALUES_IN = {
 # context regex, so the same digits elsewhere in the file are still checked.
 CONTEXT_LINES = 12
 ALLOWED_IN_CONTEXT = {
-    "fa5b8f34e3e73b62": [(("data/queen-bee.json", "data/carried.json", "*/config/generated/QbConfig.java",
-                           "docs/config-report.md", "docs/design/CONFIG-GEN.md"),
+    "fa5b8f34e3e73b62": [(("data/queen-bee.json", "data/carried.json", "*/config/generated/QbConfig.java", "docs/config-report.md", "data/cad-record.md"),
                           r"floatDegAtMax|FLOAT_AT_MAX|float_matrix", "shooter.floatDegAtMax, a robot angle in degrees")],
-    "abd961d36499067f": [(("docs/design/CONFIG-GEN.md",), r"release center C",
-                          "the shooter release center, a robot coordinate")],
-    "33c54ac64dfe9853": [(("*/game/FieldPoints.java",), r"seat|SEAT_FORWARD",
-                          "the shovel seat's forward offset, robot geometry")],
-    "dccc7cd1fa31e0da": [(("*/config/generated/FramesKnownAnswerTest.java", "docs/design/CONFIG-GEN.md",
-                           "docs/design/PORT-MAP.md", "docs/design/TEST-PLAN.md"), r"in/s\^2|ACCEL_CAP",
-                          "a drive acceleration cap in in/s^2")],
-    "7c0cb0832e3b1c1d": [(("docs/design/SHOT-PHYSICS.md", "docs/design/TEST-PLAN.md", "docs/design/tools/s3_pulley.*"),
-                          r"kg/m\^3|rho|RHO|densityKgM3|[Aa]ir density", "sea-level air density in kg/m^3")],
-    "ef80179fdea00945": [(("docs/design/SHOT-PHYSICS.md", "docs/design/tools/s3_pulley.py"), r"synthetic|pinned design shot",
-                          "the synthetic height gain of the pinned flight-model test shot (SHOT-PHYSICS.md 4.3)")],
-    "13ab611754797ad7": [(("docs/design/ARCHITECTURE.md", "docs/design/CHANGES-2026-12-14.md",
-                           "docs/design/LOCALIZATION.md"), r"(?m)^### \S+ Auto-spin|\*\*New \S+:\*\* the ledger|\S+ \(ledger\)",
-                          "a section number (ARCHITECTURE.md, the auto-spin ledger)")],
-    "038c616c58034ec5": [(("docs/design/PORT-MAP.md",), r"section \S+ in one Test Day",
-                          "a section number (TEST-PLAN.md, Robot Check)")],
-    "dc7cbdf6d44c8907": [(("docs/design/tools/s3_pulley.json",), r"POLLEN", "a calculated pulley-study result (s3_pulley.py)")],
-    "d0f5e94685307ba7": [(("docs/design/tools/s3_pulley.json",), r"stored_J", "a calculated spin-up energy in J (s3_pulley.py)")],
-    "d67807dfd7e91fd5": [(("*/config/generated/QbConfig.java", "data/queen-bee.json", "data/carried.json",
-                           "docs/config-report.md", "docs/design/CONFIG-GEN.md", "docs/design/TEST-PLAN.md"),
+    "abd961d36499067f": [(("data/cad-record.md",),
+                          r"release center C", "the shooter release center, a robot coordinate")],
+    "33c54ac64dfe9853": [(("*/game/FieldPoints.java",),
+                          r"seat|SEAT_FORWARD", "the shovel seat's forward offset, robot geometry")],
+    "dccc7cd1fa31e0da": [(("*/config/generated/FramesKnownAnswerTest.java", "data/cad-record.md"),
+                          r"in/s\^2|ACCEL_CAP", "a drive acceleration cap in in/s^2")],
+    "d67807dfd7e91fd5": [(("*/config/generated/QbConfig.java", "data/queen-bee.json", "data/carried.json", "docs/config-report.md", "data/cad-record.md"),
                           r"turretSweepLimit|[Tt]urret sweep", "size.turretSweepLimit, a robot clearance in mm")],
-    "c1ce024cfbdc4953": [(("*/config/generated/QbConfig.java",), r"TURRET_SWEEP_LIMIT",
-                          "the same turret sweep limit in meters")],
-    "dc763efc8d305c11": [(("docs/design/SHOT-PHYSICS.md", "docs/design/tools/s3_pulley.json"), r"tooth",
-                          "a pulley's tooth outside diameter in mm (robot part)")],
-    "660a575afc9ac1e2": [(("data/queen-bee.json", "docs/config-report.md"), r"mass\.module\.shooter|mass_g",
-                          "mass.module.shooter, a robot mass in grams")],
-    "b6b99d5f7c211880": [(("docs/design/SHOT-PHYSICS.md",), r"Lift bias at clScale", "a modeled shot miss in mm")],
-    "30457533aa77f658": [(("docs/design/SHOT-PHYSICS.md",), r"Cd 0\.50 to 0\.40", "a modeled shot miss in cm")],
-    "8b23043b44c705bd": [(("docs/design/SHOT-PHYSICS.md",), r"baseball lift", "a modeled shot miss in cm")],
-    "6978e2340a850359": [(("docs/m0/handoffs-m0-config.md",), r"concept says 425 mm", "a robot release-height difference")],
-    "8215a15eb585f7f6": [(("docs/research/simulators/tool-frc2026sim.md",), r"stops after \S+ s",
-                          "a third-party simulator's run time")],
-    "fe2d99fd74205c06": [(("docs/research/championship/source-2910.md",), r"camera is mounted|in, 0\)",
-                          "another team's camera offset")],
-    "8e2dc3250aa927a6": [(("docs/research/simulators/tool-ftc-sims.md",), r"kg/m\^2", "a third-party chassis density")],
-    "c75faa3326cf14f1": [(("docs/research/simulators/tool-ftc-sims.md",), r"Neverest40", "a third-party motor constant")],
-    "51ac36052c5a989a": [(("docs/research/simulators/tool-vendor-sim.md",), r"LIFECAM", "a third-party camera intrinsic")],
-    "505ac9fa0c809318": [(("docs/research/simulators/tool-vendor-sim.md",), r"LL2_640_480", "a third-party camera intrinsic")],
-    "2c7d5490e6050836": [(("docs/research/simulators/topic-motion.md",), r"in FTC field", "a third-party note's rounded field")],
-    "99cc75eaa09f001b": [(("docs/research/simulators/topic-physics.md",), r"Ball\.\*\* Diameter", "an FRC ball diameter")],
-    "5ef6fdf32513aa7c": [(("*/config/QbTuning.java", "*/config/TuningCeilingsTest.java", "data/carried.json",
-                           "data/queen-bee.json", "docs/design/CONFIG-GEN.md", "docs/m0/M0-NOTES.md"),
+    "c1ce024cfbdc4953": [(("*/config/generated/QbConfig.java",),
+                          r"TURRET_SWEEP_LIMIT", "the same turret sweep limit in meters")],
+    "660a575afc9ac1e2": [(("data/queen-bee.json", "docs/config-report.md"),
+                          r"mass\.module\.shooter|mass_g", "mass.module.shooter, a robot mass in grams")],
+    "5ef6fdf32513aa7c": [(("*/config/QbTuning.java", "*/config/TuningCeilingsTest.java", "data/carried.json", "data/queen-bee.json", "data/cad-record.md"),
                           r"GripForce|wheel|FULL_POWER_SPEED", "the drive wheel diameter in mm (a vendor part)")],
-    "734d0759cdb4e0d0": [(("docs/design/LOCALIZATION.md",), r"camera yaw|sideways at", "a calculated camera-yaw blur in mm"),
-                         (("docs/design/TEST-PLAN.md",), r"hard stop|encoder jumps", "a synthetic over-range lift reading")],
-    "3346f2bbf6c34bd2": [(("docs/design/LOCALIZATION.md",), r"vertical window", "a calculated ball-center margin in mm"),
-                         (("docs/design/PORT-MAP.md",), r"ball-center margin", "a calculated ball-center margin in mm")],
-    "0a2d643bfd24a028": [(("docs/design/SHOT-PHYSICS.md",), r"47T|Belt 2", "a timing-belt length in mm (a vendor part)")],
 }
-# Third-party research notes (other teams' and FRC values, not Queen Bee values): every rule but the 3-digit ones.
-FIELD_NUMBER_SKIP_PREFIXES = ("docs/research/",)
 # The pinned Kinetic copy: reported, not failed (the fix is upstream in Kinetic, then a re-pin).
 WARN_ONLY_PREFIXES = ("QueenBee/TeamCode/src/main/java/com/kinetic/",)
 # FieldLab's byte copy of the pinned Kinetic copy (M2 G13): checked through its QueenBee twin.
@@ -266,7 +226,7 @@ def check_text(path, text):
 
 
 def check_field_json(text):
-    """data/field.json shape limits (CONFIG-GEN.md 5.7): at most 150 numbers, arrays of at most 8, no nesting."""
+    """data/field.json shape limits : at most 150 numbers, arrays of at most 8, no nesting."""
     found = []
     try:
         doc = json.loads(text)
@@ -471,7 +431,7 @@ def _unit(line, end):
     return UNIT_NAMES.get(u, u)
 
 
-def _match(token, inventory, research, unit=None):
+def _match(token, inventory, unit=None):
     """The reason a decimal token (sign and separators removed) is an inventory number, or None. unit: the length unit
     written after the token, if any (a unit lets 4 significant digits match in the corner frame, cm and ft forms, and
     3-digit roundings of the named dimensions)."""
@@ -488,7 +448,7 @@ def _match(token, inventory, research, unit=None):
         return "in the corner frame"
     if sig >= 3 and any(_near(s, x, half) for s in (inventory.size_mm, inventory.size_in, inventory.size_m)):
         return "the field size"
-    if sig == 3 and not research and _near_key(inventory, unit, x, half):
+    if sig == 3 and _near_key(inventory, unit, x, half):
         return "a 3-digit rounding of a named dimension"
     return None
 
@@ -518,14 +478,14 @@ def _near_key(inventory, unit, x, half):
     return unit == "in" and _near(inventory.key_in, x, half)
 
 
-def _match_integer(token, line, end, inventory, research=False):
+def _match_integer(token, line, end, inventory):
     """The reason an integer token is an inventory number, or None: the field size, 4+ digits with a unit, or 3 digits
     with a unit that round a named dimension."""
     x = float(token)
     unit = _unit(line, end)
     if _near(inventory.size_mm, x, 0.5) or (unit == "in" and _near(inventory.size_in, x, 0.5)):
         return "the field size"
-    if len(token) == 3 and not research and not _near(MANUAL_FORMS, x, 0.5):
+    if len(token) == 3 and not _near(MANUAL_FORMS, x, 0.5):
         u = unit if unit in ("mm", "cm", "m") else ("in" if INCH_UNIT_3.match(line, end) else None)
         if u and _near_plain_key(inventory, u, x):
             return "a 3-digit integer rounding of a named dimension"
@@ -546,7 +506,6 @@ def check_field_numbers(text, inventory, path=""):
     """Lines holding an inventory number (module docstring: the forms and precisions checked) that is not a manual
     value or a scoped coincidence. One finding per line."""
     found = []
-    research = path.startswith(FIELD_NUMBER_SKIP_PREFIXES)
     csv = path.lower().endswith((".csv", ".tsv"))
     lines = text.split("\n")
     for n, line in enumerate(lines, 1):
@@ -557,7 +516,7 @@ def check_field_numbers(text, inventory, path=""):
             token = m.group(0).lstrip("-").replace(",", "")
             if _allowed_in_context(path, token, lines, n):
                 continue
-            why = _match(_plain(token), inventory, research, _unit(line, m.end()))
+            why = _match(_plain(token), inventory, _unit(line, m.end()))
             if why:
                 hit = (token, why)
                 break
@@ -565,13 +524,13 @@ def check_field_numbers(text, inventory, path=""):
             for m in INTEGER.finditer(line):
                 if _allowed_in_context(path, m.group(0), lines, n):
                     continue
-                why = _match_integer(m.group(0), line, m.end(), inventory, research)
+                why = _match_integer(m.group(0), line, m.end(), inventory)
                 if why:
                     hit = (m.group(0), why)
                     break
         if hit:
             found.append((n, "number %s matches the local field CAD inventory (%s; game-manual values only; "
-                             "docs/FIELD-MEASURE.md)" % hit))
+                             "docs/FIELD-RUNBOOK.md)" % hit))
     return found
 
 
@@ -600,8 +559,8 @@ def _scan_text(path, text, inventory, warnings, twin_equal=None):
     if inventory:
         numbers = check_field_numbers(text, inventory, path)
         if numbers and path.startswith(WARN_ONLY_PREFIXES) and warnings is not None:
-            warnings += ["%s:%d: %s (pinned Kinetic copy: a Kinetic upstream item, filed in %s; never edit the copy, "
-                         "re-pin once Kinetic fixes it)" % (path, line, msg, KINETIC_REQUESTS) for line, msg in numbers]
+            warnings += ["%s:%d: %s (pinned Kinetic copy: a Kinetic upstream item; never edit the copy, "
+                         "re-pin once Kinetic fixes it)" % (path, line, msg) for line, msg in numbers]
         else:
             found += numbers
     return found

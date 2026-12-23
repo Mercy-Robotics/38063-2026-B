@@ -7,7 +7,7 @@ import org.firstinspires.ftc.teamcode.math.Vec3;
 import org.junit.Test;
 
 /**
- * The drift-time lead (SHOT-PHYSICS.md 10.1; M4-PLAN.md 1.1): a fixed-elevation table shot aimed at the led point
+ * The drift-time lead: a fixed-elevation table shot aimed at the led point
  * {@code C - v_L T}, flown with the launcher's 0.5 m/s sideways velocity added, crosses the CELL plane within 1 cm of
  * the aim point C; without the lead it misses by about {@code v_L T}. The preset shots stay still-only.
  */

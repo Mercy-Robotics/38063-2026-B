@@ -1,7 +1,7 @@
 #!/bin/sh
 # Queen Bee pre-push hook (installed by tools/setup-repo): runs the public-repo guard before every push, on the tree and
 # on every commit the push sends (a number removed from the tree can still sit in an earlier commit).
-# check_authors.py is a CI report only and stays out of this hook (TEST-PLAN.md 10.2).
+# check_authors.py is a CI report only and stays out of this hook.
 repo="$(git rev-parse --show-toplevel)" || exit 1
 PY=python
 command -v "$PY" >/dev/null 2>&1 || PY=python3

@@ -4,18 +4,17 @@ import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 import org.firstinspires.ftc.teamcode.game.BallType;
 
 /**
- * The FLOWER top ring as a lob target and the FLOWER path check for HIVE shots (SHOT-PHYSICS.md 7.5; M4-PLAN.md G8,
- * G9).
+ * The FLOWER top ring as a lob target and the FLOWER path check for HIVE shots.
  * <ul>
  *   <li><b>Lob target</b> ({@link #target}): the top ring as a cylinder of inner diameter {@code flower.topOpening}, its
  *       top face at {@code flower.topRingTop}, depth {@code flower.topRingDepth} ([MEASURE]; 0 = the thin-edge upper
  *       bound until measured), with the wall-side backstop ({@code flower.backstopHeight}). The axes come from
  *       {@code FieldConfig}. The aim point sits {@code LOB_AIM_LONG_M} from the axis toward the backstop (a long ball
  *       meets the backstop and drops in [VERIFY on the bench]). The lob seat (the dock pose that puts this ring in
- *       front of the turret) comes from {@code DockController} (M5); the shovel body is not an arc obstacle in M4
+ *       front of the turret) comes from {@code DockController}; the shovel body is not an arc obstacle in
  *       [VERIFY SHOVEL-v2]. The pipes and the backstop are not modeled as obstacles until their size is measured.</li>
  *   <li><b>Lob readiness</b> ({@link #lobBlockSub}): the lob stays refused ({@code UNCALIBRATED}) while the ring depth
- *       is unmeasured ({@code RING_DEPTH}) or the bench gate is unrecorded ({@code LOB_BENCH}) (G8).</li>
+ *       is unmeasured ({@code RING_DEPTH}) or the bench gate is unrecorded ({@code LOB_BENCH}).</li>
  *   <li><b>FLOWER path conflict</b> ({@link #pathConflict}): before the G410 unlock, a NECTAR (or untyped) shot whose
  *       arc passes within {@code FLOWER_PATH_RADIUS_M} (0.15 m) horizontally of any FLOWER axis while descending below
  *       {@code FLOWER_PATH_Z_M} (0.70 m) is refused ({@code RULE_LOCK} / {@code FLOWER_PATH_CONFLICT}).</li>
@@ -96,7 +95,7 @@ public final class FlowerTarget {
 
     /**
      * The lob's readiness sub-reason ({@link FireReasons#SUB_RING_DEPTH}, then {@link FireReasons#SUB_LOB_BENCH}), or
-     * {@link FireReasons#SUB_NONE} when both are done (G8).
+     * {@link FireReasons#SUB_NONE} when both are done.
      */
     public static int lobBlockSub(ShotParams p, boolean ringDepthMeasured) {
         if (!ringDepthMeasured) {

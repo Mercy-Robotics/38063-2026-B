@@ -14,7 +14,7 @@ import org.firstinspires.ftc.teamcode.shot.ShotSurfaceWriter;
 import org.junit.Test;
 
 /**
- * CONFIG-GEN.md C14 (M4 plan 1.1, {@code AssetHashTest}): each committed {@code assets/queenbee/shot-*.bin} was built from
+ * Each committed {@code assets/queenbee/shot-*.bin} was built from
  * the current inputs (the committed {@code QbTuning.Shot} values, the event air, the robot's spin ratio from
  * {@code QbConfig}, the desktop step, and the grid). The header hash must equal the hash of the current input block,
  * and the data must be what the current builder makes from it (the CRC of a fresh build), else the test fails with

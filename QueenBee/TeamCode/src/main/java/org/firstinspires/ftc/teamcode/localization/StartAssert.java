@@ -5,7 +5,7 @@ import org.firstinspires.ftc.teamcode.io.OdometryInputs;
 import org.firstinspires.ftc.teamcode.math.Angles;
 
 /**
- * START: read first, re-assert the pose, then move (LOCALIZATION.md 6.6.4; AUTO-SPIN.md 6.1, causes C1, C2, C4; M1 R9).
+ * START: read first, re-assert the pose, then move.
  * {@code Robot} reads every input before step 5, so this class only ever decides from this loop's logged readings.
  * <ol>
  *   <li><b>INIT</b>: on each new {@link PoseSeed} (its {@code seq}) the odometry pose that {@link OdometryGuard} passed is
@@ -18,7 +18,7 @@ import org.firstinspires.ftc.teamcode.math.Angles;
  *   <li><b>Assert</b> on the first accepted reading within {@code Loc.START_POSE_TOL_M} and {@code START_POSE_TOL_RAD}
  *       of the seeded odometry pose (the StarterBot's 3 in and 5 deg check, word for word); a reading farther off is
  *       re-sent, not used. If {@code OdometryInputs.resetCount} moved since START (a reset or recalibrate landed), the
- *       first accepted reading after it re-takes the offset instead (M1 R9, G4). The assert loop sets
+ *       first accepted reading after it re-takes the offset instead. The assert loop sets
  *       {@link Out#assertedEvent} with the reading for the {@code T} rebuild; a path may start from the <b>next</b> loop
  *       ({@link Out#pathAllowed}), and only after {@link HeadingGate} passes.</li>
  *   <li><b>Give up</b> after {@code START_ASSERT_MAX_S}: {@link RejectReason#START_POSE_NOT_SEEN} and the hold.</li>
@@ -42,7 +42,7 @@ public final class StartAssert {
         public final PoseSeed request = new PoseSeed();
         /** This loop: the pose was asserted ({@code START_ASSERTED}); rebuild {@code T} from {@link #odoXM} and the seed. */
         public boolean assertedEvent;
-        /** The assert re-took the offset after a landed reset (M1 R9). */
+        /** The assert re-took the offset after a landed reset. */
         public boolean retaken;
         /** The accepted odometry reading used (Pinpoint frame, m and rad). */
         public double odoXM;

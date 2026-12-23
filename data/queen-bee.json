@@ -29,12 +29,12 @@
   }
  ],
  "generator": {
-  "derive_sha256": "c822ec0997058814352ff112ef71a2d56a7d7e2b596b98b9e9dbda72d95b6b13",
-  "devices_sha256": "69ea4011b8a4ed30c4569a5d4c21602f4ad4a26d7a6098932b7c9bb59db9eca6",
+  "derive_sha256": "66fc67ed94cc9c557a0d011b9372497b5e58843f1952cf6b44f2825d8753a65a",
+  "devices_sha256": "9b438ce56b11e4b73c94303a6a00aa1ca743256bf50e8d9bc2806de4381cf1b9",
   "extract": "1.0-m0-snapshot",
-  "manifest_sha256": "fea9f2ea708710ffdc4072fb9e53def4c76ebe248af01d78da3cb704fb5d4932",
+  "manifest_sha256": "04f58c01411562d9e7d13a6deb61996b4d8d1591490d1a9a98ac3b348dca8e30",
   "mode": "static-snapshot",
-  "posemath_sha256": "fb852975e37b9be201f9377aa914409a025c09e7f5607a43e31919a51777644e"
+  "posemath_sha256": "b963edb51052c7743fc35d91f8211e3cc2547fdb0e55aa4f0d4c8dd60c639db4"
  },
  "golden": {
   "points": [
@@ -528,7 +528,7 @@
   "source": "posemath"
  },
  "inputs": {
-  "carried_sha256": "fdbaf859feb24b5d7e92047dd4470e7d98b2cf4d1c95086619df260f465aa952",
+  "carried_sha256": "170afa8d1b4d1a3051884f9ff1cf33a14c3cdaa20b43de98546501437522de98",
   "files": {
    "cad/test/layout/clashes.json": {
     "bytes": 6733,
@@ -538,9 +538,9 @@
     "bytes": 747200,
     "sha256": "16f66b76e513cac860a1c4df2191fa554cbacde43db8a426f64668a1500d63bb"
    },
-   "code/docs/design/CONFIG-GEN.md": {
-    "bytes": 110773,
-    "sha256": "23f3e900a9813188d4f8522a012b32e607f6d5a43a8ba1dfcf21d3750a61c70a"
+   "code/data/cad-record.md": {
+    "bytes": 9718,
+    "sha256": "d6dc66b80b967ffb22cf19fe7600073bd7fa74345276357daaf362312aa19ed5"
    },
    "review/design-review-2026-12/DESIGN-REVIEW.md": {
     "bytes": 18079,
@@ -1601,7 +1601,7 @@
    ],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ 72,\\ 55,\\ 1\\.0\\ \\(24T:24T\\)\\ \\|"
    },
@@ -1615,7 +1615,7 @@
    ],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ 72,\\ 55,\\ 1\\.0\\ \\(24T:24T\\)\\ \\|"
    },
@@ -1647,7 +1647,7 @@
    ],
    "frame": "robot",
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ `drive\\.frontAxle`\\ \\|\\ 65\\.0,\\ 188\\.0,\\ 52\\.0\\ \\|"
    },
@@ -1663,7 +1663,7 @@
    "flags": [],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "312,\\ \"5203\\-2402\\-0019\""
    },
@@ -1689,7 +1689,7 @@
    ],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ 72,\\ 55,\\ 1\\.0\\ \\(24T:24T\\)\\ \\|"
    },
@@ -1723,7 +1723,7 @@
    ],
    "frame": "robot",
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ `drive\\.rearAxleXz`\\ \\|\\ \\-160\\.0,\\ 52\\.0\\ \\|"
    },
@@ -1741,7 +1741,7 @@
    ],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "deployed\\ 0\\.358,\\ 0\\.716,\\ 0\\.895"
    },
@@ -1756,7 +1756,7 @@
    ],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "deployed\\ 0\\.358,\\ 0\\.716,\\ 0\\.895"
    },
@@ -1771,7 +1771,7 @@
    ],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "deployed\\ 0\\.358,\\ 0\\.716,\\ 0\\.895"
    },
@@ -1786,7 +1786,7 @@
    ],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "stowed\\ 0\\.457\\ fwd,\\ 0\\.783\\ rear,\\ 1\\.02\\ side"
    },
@@ -1801,7 +1801,7 @@
    ],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "stowed\\ 0\\.457\\ fwd,\\ 0\\.783\\ rear,\\ 1\\.02\\ side"
    },
@@ -1816,7 +1816,7 @@
    ],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "stowed\\ 0\\.457\\ fwd,\\ 0\\.783\\ rear,\\ 1\\.02\\ side"
    },
@@ -1940,7 +1940,7 @@
    ],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ `drive\\.wheelDiameter`,\\ `wheelWidth`\\ \\|\\ 104\\.0,\\ 40\\.0\\ \\|"
    },
@@ -1971,7 +1971,7 @@
    ],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ 78\\.0,\\ 39\\.0,\\ 4\\.0\\ \\|"
    },
@@ -2002,7 +2002,7 @@
    ],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ 78\\.0,\\ 39\\.0,\\ 4\\.0\\ \\|"
    },
@@ -2014,7 +2014,7 @@
    "flags": [],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ `hood\\.softHigh`,\\ `hood\\.softLow`\\ \\|\\ 79\\.0,\\ 46\\.0\\ \\|"
    },
@@ -2026,7 +2026,7 @@
    "flags": [],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ `hood\\.softHigh`,\\ `hood\\.softLow`\\ \\|\\ 79\\.0,\\ 46\\.0\\ \\|"
    },
@@ -2064,7 +2064,7 @@
    ],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ `imu\\.hubFlip`\\ \\|\\ true\\ \\|"
    },
@@ -2078,7 +2078,7 @@
    ],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ `imu\\.logoFacing`,\\ `imu\\.usbFacing`\\ \\|\\ RIGHT,\\ UP\\ \\|"
    },
@@ -2092,7 +2092,7 @@
    ],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ `imu\\.logoFacing`,\\ `imu\\.usbFacing`\\ \\|\\ RIGHT,\\ UP\\ \\|"
    },
@@ -2104,7 +2104,7 @@
    "flags": [],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ `indexer\\.ballSpeed`\\ \\|\\ 4\\.07\\ \\|"
    },
@@ -2119,7 +2119,7 @@
    ],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ `indexer\\.cadencePollen`,\\ `cadenceNectar`\\ \\|\\ 0\\.35,\\ 0\\.5\\ \\|"
    },
@@ -2134,7 +2134,7 @@
    ],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ `indexer\\.cadencePollen`,\\ `cadenceNectar`\\ \\|\\ 0\\.35,\\ 0\\.5\\ \\|"
    },
@@ -2148,7 +2148,7 @@
    ],
    "frame": "robot",
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ \\(42,\\ 113\\),\\ \\(\\-66,\\ 60\\)\\ \\|"
    },
@@ -2165,7 +2165,7 @@
    ],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ 222\\.5,\\ 247\\.0\\ \\|"
    },
@@ -2179,7 +2179,7 @@
    ],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ `indexer\\.gateCrankRadius`,\\ `gateStroke`\\ \\|\\ 34,\\ 68\\ \\|"
    },
@@ -2193,7 +2193,7 @@
    ],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ `indexer\\.gateFingerZ`\\ \\|\\ 202\\.0,\\ 208\\.0\\ \\|"
    },
@@ -2210,7 +2210,7 @@
    ],
    "frame": "robot",
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ `indexer\\.gateSpline`\\ \\|\\ \\-2\\.0,\\ \\-55\\.5,\\ 204\\.5\\ \\|"
    },
@@ -2244,7 +2244,7 @@
    ],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ 222\\.5,\\ 247\\.0\\ \\|"
    },
@@ -2258,7 +2258,7 @@
    ],
    "frame": "robot",
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ \\(42,\\ 113\\),\\ \\(\\-66,\\ 60\\)\\ \\|"
    },
@@ -2273,7 +2273,7 @@
    "flags": [],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ \"5203\\-2402\\-0003\",\\ 1,620\\ \\|"
    },
@@ -2299,7 +2299,7 @@
    ],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ `indexer\\.s2Beam`\\ \\|\\ \\-134,\\ \\+/\\-53,\\ 150\\ \\|"
    },
@@ -2313,7 +2313,7 @@
    ],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ `indexer\\.s2Beam`\\ \\|\\ \\-134,\\ \\+/\\-53,\\ 150\\ \\|"
    },
@@ -2327,7 +2327,7 @@
    ],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ `indexer\\.s2Beam`\\ \\|\\ \\-134,\\ \\+/\\-53,\\ 150\\ \\|"
    },
@@ -2341,7 +2341,7 @@
    ],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ `intake\\.jackshaftToRollerTeeth`\\ \\|\\ 20,\\ 40\\ \\(belt\\ 57T\\)\\ \\|"
    },
@@ -2353,7 +2353,7 @@
    "flags": [],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ \"5203\\-2402\\-0005\",\\ 1,150\\ \\|"
    },
@@ -2365,7 +2365,7 @@
    "flags": [],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ \"5203\\-2402\\-0005\",\\ 1,150\\ \\|"
    },
@@ -2459,7 +2459,7 @@
    ],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ `intake\\.jackshaftToRollerTeeth`\\ \\|\\ 20,\\ 40\\ \\(belt\\ 57T\\)\\ \\|"
    },
@@ -2473,7 +2473,7 @@
    ],
    "frame": "robot",
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ \\(111\\.5,\\ 154\\.0,\\ 40\\.0\\),\\ 116\\ \\|"
    },
@@ -2491,7 +2491,7 @@
    ],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ \\(111\\.5,\\ 154\\.0,\\ 40\\.0\\),\\ 116\\ \\|"
    },
@@ -2505,7 +2505,7 @@
    ],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ `intake\\.vectorWheelZ`\\ \\|\\ 38\\.0,\\ 56\\.0\\ \\|"
    },
@@ -2539,7 +2539,7 @@
    ],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ `lift\\.deckZ`\\ \\|\\ 249\\.0,\\ 255\\.0\\ \\|"
    },
@@ -2557,7 +2557,7 @@
    ],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ `lift\\.freeSpeed`\\ \\|\\ 580\\ \\|"
    },
@@ -2571,7 +2571,7 @@
    ],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ `lift\\.mmPerPulleyTurn`\\ \\|\\ 80\\ \\|"
    },
@@ -2585,7 +2585,7 @@
    ],
    "frame": "robot",
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ \\(50\\.0,\\ 230\\.0\\),\\ \"5203\\-2402\\-0014\"\\ \\|"
    },
@@ -2602,7 +2602,7 @@
    ],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ `lift\\.motorCountsPerRev`\\ \\|\\ 384\\.5\\ \\|"
    },
@@ -2614,7 +2614,7 @@
    "flags": [],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ \\(50\\.0,\\ 230\\.0\\),\\ \"5203\\-2402\\-0014\"\\ \\|"
    },
@@ -2638,7 +2638,7 @@
    ],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ 2\\.0,\\ 148\\.0\\ \\(CJ\\)\\ vs\\ 0\\.0,\\ 146\\.0\\ \\(CH\\ 2\\.4\\)\\ \\|"
    },
@@ -2662,7 +2662,7 @@
    ],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ 2\\.0,\\ 148\\.0\\ \\(CJ\\)\\ vs\\ 0\\.0,\\ 146\\.0\\ \\(CH\\ 2\\.4\\)\\ \\|"
    },
@@ -2688,7 +2688,7 @@
    ],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ `lights\\.colorPositions`\\ \\|\\ off\\ 0\\.0\\ \\.\\.\\.\\ white\\ 1\\.0\\ \\(11\\ values\\)\\ \\|"
    },
@@ -2714,7 +2714,7 @@
    ],
    "frame": "robot",
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ `lights\\.ledXy`\\ \\|\\ \\-34\\.0,\\ 182\\.0\\ \\|"
    },
@@ -2731,7 +2731,7 @@
    ],
    "frame": "robot@turret0",
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ `limelight\\.bodyCenter`\\ \\|\\ \\-93\\.12,\\ 100\\.0,\\ 420\\.0\\ \\|"
    },
@@ -2751,7 +2751,7 @@
    "note": "CAD lens at turret 0, lift 0 (lateral 95.0 mm). The code constant uses the user's fixed 100 mm (decision 8b): Limelight.LENS_Y_M; this CAD record is the golden-pose input and check C13's CAD side",
    "source": {
     "fallback_for": "cad_call shooter.ll_extrinsics",
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ `limelight\\.lens`\\ \\|\\ \\-99\\.9,\\ 95\\.0,\\ 424\\.95\\ \\(robot,\\ turret\\ 0,\\ lift\\ 0\\)\\ \\|"
    },
@@ -2769,7 +2769,7 @@
    ],
    "frame": "robot@turret0",
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ `limelight\\.lens`\\ \\|\\ \\-99\\.9,\\ 95\\.0,\\ 424\\.95\\ \\(robot,\\ turret\\ 0,\\ lift\\ 0\\)\\ \\|"
    },
@@ -2785,7 +2785,7 @@
    "flags": [],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ `limelight\\.lensLocal`\\ \\|\\ \\-0\\.02,\\ 5\\.0,\\ 8\\.4\\ \\|"
    },
@@ -2815,7 +2815,7 @@
    ],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ `limelight\\.yawAtTurret0`,\\ `roll`\\ \\|\\ 180\\.0,\\ 90\\.0\\ \\|"
    },
@@ -2827,7 +2827,7 @@
    "flags": [],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ `limelight\\.yawAtTurret0`,\\ `roll`\\ \\|\\ 180\\.0,\\ 90\\.0\\ \\|"
    },
@@ -2878,7 +2878,7 @@
    ],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ `mass\\.liftCarried`\\ \\|\\ 3,538\\ \\|"
    },
@@ -2978,7 +2978,7 @@
    ],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ `mass\\.yawInertia`\\ \\|\\ 0\\.75\\ \\|"
    },
@@ -2992,7 +2992,7 @@
    ],
    "frame": "robot",
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ `odometry\\.pinpointCenter`\\ \\|\\ \\-167\\.0,\\ \\-80\\.0,\\ 15\\.0\\ \\|"
    },
@@ -3027,7 +3027,7 @@
    "flags": [],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ `odometry\\.podKind`\\ \\|\\ \"goBILDA\\ 4\\-bar\\ pod\"\\ \\|"
    },
@@ -3094,7 +3094,7 @@
    ],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ `shooter\\.floatMax`,\\ `floatDegAtMax`\\ \\|\\ 27\\.0,\\ 24\\.07\\ \\|"
    },
@@ -3122,7 +3122,7 @@
    ],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ `shooter\\.floatPollen`,\\ `floatNectar`\\ \\|\\ 0\\.0,\\ 20\\.4\\ \\|"
    },
@@ -3136,7 +3136,7 @@
    ],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ `shooter\\.floatPollen`,\\ `floatNectar`\\ \\|\\ 0\\.0,\\ 20\\.4\\ \\|"
    },
@@ -3164,7 +3164,7 @@
    ],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ `shooter\\.flywheelDiameter`,\\ `flywheelY`\\ \\|\\ 82,\\ \\-49\\.0\\ \\|"
    },
@@ -3178,7 +3178,7 @@
    ],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ `shooter\\.gearG1Teeth`,\\ `gearG2Teeth`\\ \\|\\ 36,\\ 40\\ \\|"
    },
@@ -3192,7 +3192,7 @@
    ],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ `shooter\\.gearG1Teeth`,\\ `gearG2Teeth`\\ \\|\\ 36,\\ 40\\ \\|"
    },
@@ -3206,7 +3206,7 @@
    ],
    "frame": "hood-local",
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ \\(30\\.4,\\ 0\\),\\ \\(150\\.4,\\ 0\\),\\ \\-14\\.66\\ \\|"
    },
@@ -3223,7 +3223,7 @@
    ],
    "frame": "hood-local",
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ \\(30\\.4,\\ 0\\),\\ \\(150\\.4,\\ 0\\),\\ \\-14\\.66\\ \\|"
    },
@@ -3240,7 +3240,7 @@
    ],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ \\(30\\.4,\\ 0\\),\\ \\(150\\.4,\\ 0\\),\\ \\-14\\.66\\ \\|"
    },
@@ -3255,7 +3255,7 @@
    ],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ `shooter\\.inertiaMain`\\ \\|\\ 3\\.05e\\-4\\ \\|"
    },
@@ -3304,7 +3304,7 @@
    ],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ `shooter\\.motorPulleyTeeth`,\\ `mainPulleyTeeth`\\ \\|\\ 16,\\ 24\\ \\|"
    },
@@ -3318,7 +3318,7 @@
    ],
    "frame": "xz@turret0",
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ `shooter\\.mainShaft`\\ \\|\\ \\-172\\.0,\\ 399\\.0\\ \\|"
    },
@@ -3347,7 +3347,7 @@
    "flags": [],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ \"5203\\-2402\\-0001\",\\ 28\\ \\|"
    },
@@ -3359,7 +3359,7 @@
    "flags": [],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ \"5203\\-2402\\-0001\",\\ 28\\ \\|"
    },
@@ -3373,7 +3373,7 @@
    ],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ `shooter\\.motorPulleyTeeth`,\\ `mainPulleyTeeth`\\ \\|\\ 16,\\ 24\\ \\|"
    },
@@ -3418,7 +3418,7 @@
    ],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ `shooter\\.rollerDiameter`\\ \\|\\ 48\\ \\|"
    },
@@ -3432,7 +3432,7 @@
    ],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ 1\\.35,\\ 0\\.900\\ \\(the\\ CAD's\\ 16T\\ pulley\\ R\\)"
    },
@@ -3446,7 +3446,7 @@
    ],
    "frame": "xz@turret0",
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ `shooter\\.rollerRest`\\ \\|\\ \\-52\\.8,\\ 420\\.0\\ \\|"
    },
@@ -3463,7 +3463,7 @@
    ],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ 1\\.35,\\ 0\\.900\\ \\(the\\ CAD's\\ 16T\\ pulley\\ R\\)"
    },
@@ -3478,7 +3478,7 @@
    "frame": null,
    "note": "WARN-level cross-check only (4.4)",
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ `shot\\.releaseConceptZ`\\ \\|\\ 425\\ to\\ 446\\ \\|"
    },
@@ -3495,7 +3495,7 @@
    ],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ `shovel\\.dockLateralTol`,\\ `dockYawTol`\\ \\|\\ v1:\\ 10,\\ 2\\ \\|"
    },
@@ -3509,7 +3509,7 @@
    ],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ `shovel\\.dockSlowSpeed`,\\ `dockSlowDistance`\\ \\|\\ v1:\\ 0\\.2\\ to\\ 0\\.25,\\ 80\\ \\|"
    },
@@ -3523,7 +3523,7 @@
    ],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ `shovel\\.dockSlowSpeed`,\\ `dockSlowDistance`\\ \\|\\ v1:\\ 0\\.2\\ to\\ 0\\.25,\\ 80\\ \\|"
    },
@@ -3537,7 +3537,7 @@
    ],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ `shovel\\.dockLateralTol`,\\ `dockYawTol`\\ \\|\\ v1:\\ 10,\\ 2\\ \\|"
    },
@@ -3551,7 +3551,7 @@
    ],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ `shovel\\.insertUndersideZ`,\\ `tipX`\\ \\|\\ v1:\\ 11\\.73,\\ 310\\ \\|"
    },
@@ -3566,7 +3566,7 @@
    ],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ `shovel\\.secondsPerFlower`\\ \\|\\ v1:\\ 3\\.1\\ \\|"
    },
@@ -3580,7 +3580,7 @@
    ],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ `shovel\\.tiltMin`,\\ `shovel\\.tiltMax`\\ \\|\\ v1:\\ 4,\\ 16\\ \\|"
    },
@@ -3594,7 +3594,7 @@
    ],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ `shovel\\.tiltMin`,\\ `shovel\\.tiltMax`\\ \\|\\ v1:\\ 4,\\ 16\\ \\|"
    },
@@ -3608,7 +3608,7 @@
    ],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ `shovel\\.tiltNominal`\\ \\|\\ v1:\\ 10\\ \\|"
    },
@@ -3622,7 +3622,7 @@
    ],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ `shovel\\.insertUndersideZ`,\\ `tipX`\\ \\|\\ v1:\\ 11\\.73,\\ 310\\ \\|"
    },
@@ -3746,7 +3746,7 @@
    "flags": [],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "Start\\ box\\ at\\ or\\ under\\ 457\\.2\\ mm\\ minus\\ 2\\.0\\ mm\\ \\(rule\\ 22\\)"
    },
@@ -3758,7 +3758,7 @@
    "flags": [],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "457\\.2,\\ 609\\.6,\\ 457\\.2,\\ 736\\.6"
    },
@@ -3770,7 +3770,7 @@
    "flags": [],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "457\\.2,\\ 609\\.6,\\ 457\\.2,\\ 736\\.6"
    },
@@ -3782,7 +3782,7 @@
    "flags": [],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "457\\.2,\\ 609\\.6,\\ 457\\.2,\\ 736\\.6"
    },
@@ -3794,7 +3794,7 @@
    "flags": [],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "457\\.2,\\ 609\\.6,\\ 457\\.2,\\ 736\\.6"
    },
@@ -3898,7 +3898,7 @@
    ],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ `size\\.turretSweepLimit`\\ \\|\\ 131\\.3\\ \\|"
    },
@@ -3926,7 +3926,7 @@
    ],
    "frame": "robot",
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ `turret\\.axis`\\ \\|\\ \\-100\\.0,\\ 0\\.0\\ \\|"
    },
@@ -3960,7 +3960,7 @@
    ],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ `turret\\.encoderCountsPerRev`\\ \\|\\ 8192\\ \\|"
    },
@@ -3972,7 +3972,7 @@
    "flags": [],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ `turret\\.encoderGearAngle`\\ \\|\\ 0\\.0\\ \\|"
    },
@@ -4010,7 +4010,7 @@
    ],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ `turret\\.housingZ`\\ \\|\\ 255\\.0\\ \\|"
    },
@@ -4022,7 +4022,7 @@
    "flags": [],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ `turret\\.idleTrackLimit`\\ \\|\\ 185\\.0\\ \\|"
    },
@@ -4034,7 +4034,7 @@
    "flags": [],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ 70\\.4,\\ 25\\.6,\\ 96\\.0\\ \\|"
    },
@@ -4046,7 +4046,7 @@
    "flags": [],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ `turret\\.pinionAngles`\\ \\|\\ A\\ 135,\\ B\\ 225\\ \\|"
    },
@@ -4061,7 +4061,7 @@
    "flags": [],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ 70\\.4,\\ 25\\.6,\\ 96\\.0\\ \\|"
    },
@@ -4103,7 +4103,7 @@
    "flags": [],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ 70\\.4,\\ 25\\.6,\\ 96\\.0\\ \\|"
    },
@@ -4150,7 +4150,7 @@
    ],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ `turret\\.servoTopSpeed`\\ \\|\\ 300\\ \\|"
    },
@@ -4162,7 +4162,7 @@
    "flags": [],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ `turret\\.softLimit`\\ \\|\\ 190\\.0\\ \\|"
    },
@@ -4176,7 +4176,7 @@
    ],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ `turret\\.wrapSpareMin`\\ \\|\\ 26\\ \\|"
    },
@@ -4190,7 +4190,7 @@
    ],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ `wall\\.analogFullScaleMm`,\\ `analogFullScaleV`\\ \\|\\ 1000,\\ 3\\.3\\ \\|"
    },
@@ -4204,7 +4204,7 @@
    ],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ `wall\\.analogFullScaleMm`,\\ `analogFullScaleV`\\ \\|\\ 1000,\\ 3\\.3\\ \\|"
    },
@@ -4218,7 +4218,7 @@
    ],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ `wall\\.cleanRange`\\ \\|\\ 253\\ \\(front,\\ left,\\ right\\),\\ 280\\ \\(rear\\)\\ \\|"
    },
@@ -4232,7 +4232,7 @@
    ],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ `wall\\.cleanRange`\\ \\|\\ 253\\ \\(front,\\ left,\\ right\\),\\ 280\\ \\(rear\\)\\ \\|"
    },
@@ -4244,7 +4244,7 @@
    "flags": [],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ `wall\\.coneFull`\\ \\|\\ 25\\ \\|"
    },
@@ -4295,7 +4295,7 @@
    ],
    "frame": "robot",
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ \\(210,\\ 0,\\ 256\\),\\ \\(0,\\ 205,\\ 256\\),\\ \\(0,\\ \\-205,\\ 256\\),\\ \\(\\-210,\\ 0,\\ 153\\.5\\)\\ \\|"
    },
@@ -4350,7 +4350,7 @@
    ],
    "frame": "robot",
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ \\(210,\\ 0,\\ 256\\),\\ \\(0,\\ 205,\\ 256\\),\\ \\(0,\\ \\-205,\\ 256\\),\\ \\(\\-210,\\ 0,\\ 153\\.5\\)\\ \\|"
    },
@@ -4405,7 +4405,7 @@
    ],
    "frame": "robot",
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ \\(210,\\ 0,\\ 256\\),\\ \\(0,\\ 205,\\ 256\\),\\ \\(0,\\ \\-205,\\ 256\\),\\ \\(\\-210,\\ 0,\\ 153\\.5\\)\\ \\|"
    },
@@ -4460,7 +4460,7 @@
    ],
    "frame": "robot",
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ \\(210,\\ 0,\\ 256\\),\\ \\(0,\\ 205,\\ 256\\),\\ \\(0,\\ \\-205,\\ 256\\),\\ \\(\\-210,\\ 0,\\ 153\\.5\\)\\ \\|"
    },
@@ -4478,7 +4478,7 @@
    ],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ `wall\\.window`\\ \\|\\ 15\\ \\(front,\\ rear\\),\\ 20\\ \\(sides\\)\\ \\|"
    },
@@ -4492,7 +4492,7 @@
    ],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ `wall\\.window`\\ \\|\\ 15\\ \\(front,\\ rear\\),\\ 20\\ \\(sides\\)\\ \\|"
    },
@@ -4506,7 +4506,7 @@
    ],
    "frame": "robot",
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ `webcam\\.center`,\\ `yaw`,\\ `pitch`\\ \\|\\ \\(200,\\ 0,\\ 352\\),\\ 0,\\ \\-50\\ \\|"
    },
@@ -4524,7 +4524,7 @@
    ],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ `webcam\\.center`,\\ `yaw`,\\ `pitch`\\ \\|\\ \\(200,\\ 0,\\ 352\\),\\ 0,\\ \\-50\\ \\|"
    },
@@ -4538,7 +4538,7 @@
    ],
    "frame": null,
    "source": {
-    "file": "code/docs/design/CONFIG-GEN.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
     "witness": "\\|\\ `webcam\\.center`,\\ `yaw`,\\ `pitch`\\ \\|\\ \\(200,\\ 0,\\ 352\\),\\ 0,\\ \\-50\\ \\|"
    },

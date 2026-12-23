@@ -23,16 +23,16 @@ import org.firstinspires.ftc.teamcode.superstructure.SuperState;
 import org.firstinspires.ftc.teamcode.superstructure.Superstructure;
 
 /**
- * The pure TeleOp program behind the {@code QbTeleOp} and {@code QbManualTeleOp} shells (M5-PLAN.md 6 TELEOP, step 7):
+ * The pure TeleOp program behind the {@code QbTeleOp} and {@code QbManualTeleOp} shells:
  * it builds and owns the TeleOp parts, so a shell (or a test) only wires them into {@code Robot}:
  * <ul>
  *   <li>{@link #requestSource()}: step 7, {@link DriverIntent} (with {@link Assists}, {@link ForcedPark}, the pickers);</li>
  *   <li>{@link #driveStep()}: step 10, {@link TeleOpDrive};</li>
  *   <li>{@link #outputs}: after step 9, the rumble ({@link Feedback}) and the LED ({@link Leds}); both allowed in INIT;</li>
  *   <li>the Driver Station text: {@code telemetry/DsScreen} reads this program (5 Hz);</li>
- *   <li>{@link #startAllowed}: START is refused on a FATAL Robot Check finding (ARCHITECTURE.md 12);</li>
+ *   <li>{@link #startAllowed}: START is refused on a FATAL Robot Check finding;</li>
  *   <li>{@link #labels()}: the Kinetic controls overlay of the current mode ({@link Bindings#labels});</li>
- *   <li>{@link #fillDock}: before step 9, the FLOWER dock facts the shovel machine reads (M5 INTEGRATE).</li>
+ *   <li>{@link #fillDock}: before step 9, the FLOWER dock facts the shovel machine reads.</li>
  * </ul>
  * No hardware, no SDK class: it runs the same on the robot, in SIM, and in a unit test. Allocation-free after
  * construction except {@link #labels()} (called on a mode change only).
@@ -42,11 +42,10 @@ public final class TeleOpProgram {
     private static final double ENDGAME_CUE_S = 2.0;
 
     /**
-     * The FLOWER drain must end at least this long before the forced park's start to run at the takeover (s; AUTO-PLANNER.md
-     * 12.3: after SEAT the drain finishes only if it fits) [est: two stage waits plus the sweep in].
+     * The FLOWER drain must end at least this long before the forced park's start to run at the takeover (s; * 12.3: after SEAT the drain finishes only if it fits) [est: two stage waits plus the sweep in].
      */
     public static final double DRAIN_FIT_S = 2.0;
-    /** The last 20 s "go park" LED runs this long (s, PORT-MAP.md 6.7). */
+    /** The last 20 s "go park" LED runs this long. */
     public static final double GO_PARK_S = 5.0;
     /** "Go park" starts with this much TeleOp left (s). */
     public static final double GO_PARK_LEFT_S = 20.0;
@@ -119,7 +118,7 @@ public final class TeleOpProgram {
         return opMode;
     }
 
-    /** START is allowed unless Robot Check found a FATAL problem (ARCHITECTURE.md 12). */
+    /** START is allowed unless Robot Check found a FATAL problem. */
     public boolean startAllowed(HealthReport report) {
         fatal = report != null && report.hasFatal();
         return !fatal;
@@ -149,7 +148,7 @@ public final class TeleOpProgram {
             feedback.cue(Feedback.Cue.FIRED, Feedback.PAD1, tS);
         }
         feedback.update(tS, pads);
-        // the LED (PORT-MAP.md 6.7)
+        // the LED
         LedPattern.In li = leds.in();
         li.clear();
         li.alliance = intent.alliance();
@@ -181,7 +180,7 @@ public final class TeleOpProgram {
     /**
      * Before step 9: what the LT dock knows about the FLOWER this loop, for the shovel machine's gates (deploy standoff,
      * dock lateral and yaw gates, the forced park's drain fit). The webcam facts (FLOWER stack, NECTAR on the column, the
-     * sweep check, the abort) stay at their fail-closed defaults until the webcam detector exists (M5-PLAN.md G17).
+     * sweep check, the abort) stay at their fail-closed defaults until the webcam detector exists.
      */
     public void fillDock(RobotState s, double tS, Superstructure.DockFacts f) {
         Assists a = intent.assists();

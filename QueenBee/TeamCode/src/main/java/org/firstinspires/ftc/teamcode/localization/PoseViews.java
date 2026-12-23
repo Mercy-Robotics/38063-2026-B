@@ -3,7 +3,7 @@ package org.firstinspires.ftc.teamcode.localization;
 import org.firstinspires.ftc.teamcode.math.Angles;
 
 /**
- * The pose views consumers read (LOCALIZATION.md 11): the Pedro view (11.3) and the driver's field-centric heading
+ * The pose views consumers read: the Pedro view (11.3) and the driver's field-centric heading
  * (11.6). The solver view is the best pose itself, unslewed ({@code PoseState}).
  *
  * <pre>

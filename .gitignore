@@ -63,13 +63,13 @@ Robot_QueenBee*/
 *.local.json
 field-cad*/
 
-# Git worktrees for parallel work packages (M0 and later)
+# Git worktrees for parallel work packages
 .worktrees/
 
 # Endgame FLOWER planner: derived from the official FLOWER CAD; kept local
 docs/design/endgame-flower/
 
-# FieldLab raw card files (CSV) pulled from the hub: only the analyzed numbers go into data/fieldlab.json (M2 G14)
+# FieldLab raw card files (CSV) pulled from the hub: only the analyzed numbers go into data/fieldlab.json
 fieldlab-runs/
 
 # Python bytecode

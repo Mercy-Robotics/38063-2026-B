@@ -19,15 +19,15 @@ import org.firstinspires.ftc.teamcode.world.WorldStep;
 import org.firstinspires.ftc.teamcode.world.WorldWiring;
 
 /**
- * The production wiring ({@code Robot.create}, M5-PLAN.md 7 step 1): one {@link TuningShadow} shared by {@code Robot}
+ * The production wiring: one {@link TuningShadow} shared by {@code Robot}
  * (step 3 diffs it), the {@link TeleOpProgram} (step 7 {@code DriverIntent} with {@code ForcedPark}, step 10
  * {@code TeleOpDrive}, the rumble and LED after step 9), and the {@link Superstructure} (steps 9 and 11, its mechanism
- * controllers made through {@link KineticPort#mechanismControl}). The INIT health lines of ARCHITECTURE.md 7.1 and G31
+ * controllers made through {@link KineticPort#mechanismControl}). The INIT health lines
  * (the pit switches, the shovel v2 placeholder, the pull bench warning) go into {@link Parts#health()}, and a FATAL
  * finding puts the superstructure in its drive-only safe mode. The OpMode shells, the sim, and the tests use the same
  * wiring. Setup only (allocates).
  * <p>
- * AUTONOMY.md 3 and 17: the world model ({@link WorldWiring}, lane B) goes into every match robot; the element-aware
+ * The world model ({@link WorldWiring}, lane B) goes into every match robot; the element-aware
  * AUTO ({@link AutoWiring}, lane A) and the autonomous TeleOp ({@link AutonomyWiring}, lane C) attach through their own
  * wiring classes, so the lanes never edit this file.
  */
@@ -36,7 +36,7 @@ public final class RobotFactory {
     }
 
     /**
-     * The robot's base hooks (M5 review M1): the match log ({@code recorder}, the shell's {@code InputLog}; null: none),
+     * The robot's base hooks: the match log ({@code recorder}, the shell's {@code InputLog}; null: none),
      * the committed shot surfaces read through {@code assets} ({@code assets/queenbee/} in the app; null: none, so
      * AUTO_SCORE and AIM_ASSIST refuse every shot), the threaded practice-rebuild {@code worker} (null: none), and the
      * process-wide rebuild {@code carry} (null: a fresh one). Pure; {@code RobotBaseTest} checks it.
@@ -83,7 +83,7 @@ public final class RobotFactory {
         return b.worker == null && b.inlineRebuild ? b.withWorker(ComputeWorker.inline(MonotonicClock.INSTANCE)) : b;
     }
 
-    /** An AUTO robot ({@code QbAuto}) on {@code parts} (AUTONOMY.md 3; lane A wires the shell to it). */
+    /** An AUTO robot ({@code QbAuto}) on {@code parts} (lane A wires the shell to it). */
     public static Robot auto(Parts parts, Clock clock, KineticPort kinetic, RobotHooks base) {
         return new Robot(parts, clock, kinetic, autoHooks(parts, kinetic, base));
     }

@@ -6,7 +6,7 @@ import org.firstinspires.ftc.teamcode.io.IntakeOutputs;
 
 /**
  * The intake roller (EH motor) and the S3 laser (CH analog 0). With the
- * M5 ball world on, the roller carries the balls' load (slower counts, more current) and its over-current alert comes
+ * Ball world on, the roller carries the balls' load (slower counts, more current) and its over-current alert comes
  * from the plant (the EH bulk snapshot has no such bit yet [handoff: SimBus]); S3's pocket ball is not modeled.
  */
 public final class IntakeIOSim implements IntakeIO {

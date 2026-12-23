@@ -8,7 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The Driver Station screen of every FieldLab card (M2-PLAN.md 4.2; TEST-PLAN.md 8.1): the first line is always
+ * The Driver Station screen of every FieldLab card: the first line is always
  * {@link #BANNER}, then the card, the guard's line, the step, the progress, the file being written, and the card's own
  * lines. The same card, step, progress, and file go to the Kinetic topics {@code FieldLab/*} (cheap value writes; a
  * Kinetic recording gets a mark on each step change). Pure line building; {@link #render(Telemetry)} is the thin adapter.

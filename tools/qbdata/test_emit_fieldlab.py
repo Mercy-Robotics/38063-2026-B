@@ -1,4 +1,4 @@
-"""emit.py and data/fieldlab.json (M2-PLAN.md 5.2, G9): only FL-10's row fit is emitted, into the three HIVE tag
+"""emit.py and data/fieldlab.json: only FL-10's row fit is emitted, into the three HIVE tag
 row keys of FieldConfig, and only while field.json still flags them measure.
 
 The fixture numbers are synthetic round values (400 mm rows), never field dimensions.

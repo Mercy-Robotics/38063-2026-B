@@ -12,7 +12,7 @@ import org.junit.Assume;
 import org.junit.Test;
 
 /**
- * TEST-PLAN.md 4.3 (`MailboxStressTest`, fast version) and M4 plan 1.1 (`MailboxTest`): the sequence-number publish is
+ * (`MailboxStressTest`, fast version) and M4 plan 1.1 (`MailboxTest`): the sequence-number publish is
  * never torn, the newest result is never lost, and the reader's sequence never goes backward; one thread or two.
  */
 public class MailboxTest {

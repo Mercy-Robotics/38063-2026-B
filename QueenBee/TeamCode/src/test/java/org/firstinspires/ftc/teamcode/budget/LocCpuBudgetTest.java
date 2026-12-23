@@ -9,11 +9,11 @@ import org.firstinspires.ftc.teamcode.localization.LocFixtures;
 import org.junit.Test;
 
 /**
- * ARCHITECTURE.md 5.7 and TEST-PLAN.md 3.3 for step 5 alone: the fusion budget is 0.3 ms p95 on the hub, so the laptop
+ * and for step 5 alone: the fusion budget is 0.3 ms p95 on the hub, so the laptop
  * limit is 0.3 ms over {@link HubFactor} (family FUSION; F = 8 [est] until FL-03). The scenario is the worst case (a
  * frame every loop, every source on). {@code qb.timing}: {@code strict} (the limit), {@code ci} (3x), {@code report}
  * (never fails), as {@link CpuBudgetTest}. The figure is the best of {@link #PASSES} timed passes, so a machine busy with
- * another build during one pass does not fail the gate (M3 review finding 10); a real regression is slow in every pass.
+ * another build during one pass does not fail the gate; a real regression is slow in every pass.
  */
 public class LocCpuBudgetTest {
     private static final double HUB_MS = 0.3;

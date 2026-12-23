@@ -16,7 +16,7 @@ import org.firstinspires.ftc.teamcode.world.BallKind;
 import org.firstinspires.ftc.teamcode.world.TrackKind;
 
 /**
- * The rule-based TeleOp planner (AUTONOMY.md 6.2 and 9, "worker failure: rule-based fallback"): the AUTONOMOUS mode's
+ * The rule-based TeleOp planner ("worker failure: rule-based fallback"): the AUTONOMOUS mode's
  * {@link TaskPlanner} until lane A's {@code HorizonSearch} lands, and its fallback after. One task per post, on the
  * {@link Horizon#TELEOP} and {@link Horizon#ENDGAME} horizons, chosen by {@link LegTimes}:
  * <ol>
@@ -31,7 +31,7 @@ import org.firstinspires.ftc.teamcode.world.TrackKind;
  * blocked PARK marked it ({@link #blockPark}, {@link #PARK_BLOCK_S}), the free one of Plow and Phigh with the shorter
  * drive: all three are legal spots in our LOADING ZONE ({@code ParkSpots}). The chosen spot is kept while it stays free;
  * with none free, the spot whose block ends first.
- * FLOWER pulls are left to the driver's LT assist (the shovel sim is not trusted yet, SURVEY.md 7). The plan runs inside
+ * FLOWER pulls are left to the driver's LT assist (the shovel sim is not trusted yet). The plan runs inside
  * {@link #post} on the caller's thread: bounded (at most 64 balls by 3 spots), allocation-free. One instance per robot.
  */
 public final class RulePlanner implements TaskPlanner {
@@ -202,7 +202,7 @@ public final class RulePlanner implements TaskPlanner {
     }
 
     /**
-     * A park spot's pose (F) for an alliance, facing the wall (the straight-in leg of AUTO-PLANNER.md 12.3), into
+     * A park spot's pose (F) for an alliance, facing the wall, into
      * {@code out[0..2]}. The forced park re-chooses its own spot at its takeover and finishes from there.
      */
     public static void parkPose(Alliance a, int spot, double[] out) {

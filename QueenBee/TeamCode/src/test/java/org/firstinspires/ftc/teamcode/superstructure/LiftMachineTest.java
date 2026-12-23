@@ -8,7 +8,7 @@ import org.junit.Before;
 import org.junit.Test;
 
 /**
- * LiftMachine (M5-PLAN.md 1.1 SUPER row; ARCHITECTURE.md 7.3, 10.2): no move in INIT, re-zero after START only, moves
+ * LiftMachine: no move in INIT, re-zero after START only, moves
  * only with the shovel STOW or GATE, AUTO_RAISE off, a raise only while still, every move timed out. Moves the
  * LiftLogicTest and LiftHomingTest cases that still apply.
  */

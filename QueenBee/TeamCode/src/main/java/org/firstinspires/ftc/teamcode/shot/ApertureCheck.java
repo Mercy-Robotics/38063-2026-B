@@ -3,7 +3,7 @@ package org.firstinspires.ftc.teamcode.shot;
 import org.firstinspires.ftc.teamcode.math.Vec3;
 
 /**
- * What counts as a make (SHOT-PHYSICS.md 7.2 for a CELL, 7.5 for the FLOWER top ring), at the crossing of the target
+ * What counts as a make (for a CELL, 7.5 for the FLOWER top ring), at the crossing of the target
  * plane, with the ball center p* and the path direction d = v / |v| there:
  * <ol>
  *   <li><b>Entering:</b> {@code d . n < 0}.</li>

@@ -14,7 +14,7 @@ import java.io.IOException;
 import java.util.TimeZone;
 
 /**
- * Opens one OpMode's match log on the hub (docs/SIM-VIEW.md 6 and 7), at INIT: the file
+ * Opens one OpMode's match log on the hub, at INIT: the file
  * {@code /sdcard/FIRST/queenbee/logs/qb-<yyyyMMdd>-<HHmmss>-<kind>.wpilog} ({@link HubLogName}: the hub clock's date
  * and time in the hub's default time zone (which may be UTC), read once here, plus the OpMode kind, also written as
  * the header's {@code kind}, so a reader can pair the AUTO and TELEOP files of one match), the
@@ -24,7 +24,7 @@ import java.util.TimeZone;
  * {@code MIN_FREE_MB} ({@link LogWriterThread#limit}). File-only: nothing here streams, so competition mode (R704)
  * changes nothing.
  * <p>
- * The wall-clock read lives here because {@code logging} is pure and reads no clock (ARCHITECTURE.md 15); it names the
+ * The wall-clock read lives here because {@code logging} is pure and reads no clock; it names the
  * file only and never reaches a decision or the log's timestamps.
  */
 public final class HubLogFiles {

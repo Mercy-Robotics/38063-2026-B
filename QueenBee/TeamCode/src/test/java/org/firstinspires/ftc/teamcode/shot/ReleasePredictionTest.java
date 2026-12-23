@@ -7,7 +7,7 @@ import org.firstinspires.ftc.teamcode.math.Vec3;
 import org.junit.Test;
 
 /**
- * Release prediction (SHOT-PHYSICS.md 9.3 steps 1 and 2, 10.2; M4-PLAN.md 1.1): tau = the logged readToWriteS plus
+ * Release prediction: tau = the logged readToWriteS plus
  * CMD_TO_RELEASE plus half a PWM frame; the robot at release from the velocity and acceleration over tau matches a
  * finely integrated truth (constant body-frame drive and yaw, so the field acceleration is the turn's) within 1 mm; the
  * release point is the release geometry at that pose and the command within 1 mm.

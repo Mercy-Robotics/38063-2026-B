@@ -27,7 +27,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The hub writer's autonomy entries (AUTONOMY.md 14; {@link AScopeView.Autonomy}): with no source set a view writes
+ * The hub writer's autonomy entries ({@link AScopeView.Autonomy}): with no source set a view writes
  * exactly what it wrote before; each entry is started in the frame where its source first appears (the Pose3d schemas
  * with the first Pose3d entry); one group per frame in turn; the tracks, the ball map by world kind, the sampled path,
  * and the component poses decode to what the sources hold through the frame transform; a frame stays within

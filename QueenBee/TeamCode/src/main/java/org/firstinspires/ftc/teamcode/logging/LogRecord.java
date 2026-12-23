@@ -1,7 +1,7 @@
 package org.firstinspires.ftc.teamcode.logging;
 
 /**
- * The fixed-layout record buffer every Inputs and Outputs class writes to and reads from (ARCHITECTURE.md 6.1, 15):
+ * The fixed-layout record buffer every Inputs and Outputs class writes to and reads from:
  * preallocated bytes, primitives only, big-endian, doubles as raw bits (so a replayed value is bit-identical). Each class
  * writes its fields in one fixed order and reads them back in the same order; there is no reflection and no allocation
  * per loop. A count-prefixed array (Limelight tags, webcam detections, tuning changes) writes its count, then only the

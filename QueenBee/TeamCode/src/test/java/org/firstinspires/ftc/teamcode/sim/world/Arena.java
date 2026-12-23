@@ -13,7 +13,7 @@ import org.firstinspires.ftc.teamcode.sim.ball.BallWorld;
 import java.util.SplittableRandom;
 
 /**
- * The sim arena (AUTONOMY.md 11.1, lane D): other robots and their policies, and the contact physics between our robot,
+ * The sim arena: other robots and their policies, and the contact physics between our robot,
  * the agents, the perimeter walls, the HIVE base (legs and foot bars), the FLOWER pipes, and the balls.
  * {@code SimWorld.advanceToNs} steps it after the plants and the ball world on every physics step.
  *

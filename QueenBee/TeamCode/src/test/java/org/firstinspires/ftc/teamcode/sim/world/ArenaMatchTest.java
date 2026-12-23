@@ -12,7 +12,7 @@ import org.firstinspires.ftc.teamcode.sim.ball.BallWorld;
 import org.junit.Test;
 
 /**
- * The arena's acceptance run (AUTONOMY.md 11.1, lane D): the world-record DONOR partner, a CYCLER opponent, and a
+ * The arena's acceptance run: the world-record DONOR partner, a CYCLER opponent, and a
  * DEFENDER opponent run a full 150 s match slice with 40 balls over 20 seeds: no NaN anywhere, no robot or ball through a
  * wall, no robot through the HIVE base or another robot (overlap never past 3 cm), every ball accounted for, the
  * contact table never full, and the DONOR's pre-loads staged.

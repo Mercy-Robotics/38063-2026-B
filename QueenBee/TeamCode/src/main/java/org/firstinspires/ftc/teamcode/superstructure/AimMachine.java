@@ -5,7 +5,7 @@ import org.firstinspires.ftc.teamcode.game.BallType;
 import org.firstinspires.ftc.teamcode.shot.ShotSolution;
 
 /**
- * Aim: tracking and readiness (ARCHITECTURE.md 10.2 row AimMachine; M5-PLAN.md 4.1; SHOT-PHYSICS.md 9.3 step 5).
+ * Aim: tracking and readiness.
  * <ul>
  *   <li><b>STOWED</b>: no ball held and no SCORE asked (after {@code STOW_DELAY_S}); the turret holds where it is,
  *       the hood stows, the wheel idles.</li>
@@ -19,10 +19,10 @@ import org.firstinspires.ftc.teamcode.shot.ShotSolution;
  *   <li><b>BLOCKED</b>: a ball held or SCORE asked but the zero is invalid, the re-home owns the turret, or the solver
  *       has no feasible solution.</li>
  * </ul>
- * <b>MANUAL and the hand shot</b> come first (M5-PLAN.md 4.1): the presets {@code Shot.PRESET_*} with the turret at
+ * <b>MANUAL and the hand shot</b> come first: the presets {@code Shot.PRESET_*} with the turret at
  * 0 deg; the MANUAL D-pad steps the wheel speed by {@link #presetStepFrac} per step, up to {@link #PRESET_STEPS} either
- * way [est; the {@code PRESET_STEP_FRAC} tunable]. A preset needs no hood feedback: with the map
- * unset the hood band counts as met on the command (G10). Pure, allocation-free.
+ * way [est; the {@code Shot.PRESET_STEP_FRAC} tunable]. A preset needs no hood feedback: with the map
+ * unset the hood band counts as met on the command. Pure, allocation-free.
  */
 public final class AimMachine {
     /** The MANUAL preset ladder: this many steps either way. */

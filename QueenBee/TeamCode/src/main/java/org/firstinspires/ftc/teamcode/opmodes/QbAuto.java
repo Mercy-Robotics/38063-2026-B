@@ -38,7 +38,7 @@ import org.firstinspires.ftc.teamcode.telemetry.AutoDisplay;
  * default) or one of the Mode 2 task scripts (the fallback routes); the start pose of the pick seeds the localizer on
  * every change. START is refused on a FATAL health finding. The match rules {@code arch/MatchOpModeCompetitionTest}
  * locks stay here: in a {@link MatchLock#MATCH_LOCK} build {@code init()} turns on Kinetic competition mode first
- * (R704, README A13), and {@code stop()} never turns it off, because the AUTO-to-TeleOp transition is part of the match.
+ * (R704, ), and {@code stop()} never turns it off, because the AUTO-to-TeleOp transition is part of the match.
  * {@code loop()} calls {@code Kinetic.loop()} last.
  */
 @Autonomous(name = "QB Auto", group = "Queen Bee", preselectTeleOp = "QB TeleOp")

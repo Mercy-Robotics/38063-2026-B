@@ -1,4 +1,4 @@
-"""tools/fieldlab/analyze.py end to end (M2-PLAN.md 1.1, 5.3): javac shared/fieldmath, run one card on its synthetic
+"""tools/fieldlab/analyze.py end to end: javac shared/fieldmath, run one card on its synthetic
 fixture folder, and check the result with schema.py. Skipped when no JDK 17 is found."""
 
 import io

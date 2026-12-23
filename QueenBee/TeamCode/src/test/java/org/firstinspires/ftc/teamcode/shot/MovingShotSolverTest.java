@@ -13,7 +13,7 @@ import org.firstinspires.ftc.teamcode.game.TagMap;
 import org.junit.Test;
 
 /**
- * MovingShotSolver (SHOT-PHYSICS.md 9.3 to 9.9; M4-PLAN.md 1.1): 7 warm and 16 cold candidates plus 2 golden-section
+ * MovingShotSolver: 7 warm and 16 cold candidates plus 2 golden-section
  * steps; the 3-pass release fixed point; hysteresis 0.10; snaps; the feed-window latch; the lead dead zone; the run-A
  * nudge (NUDGE_TAU 0.15 s, clamps); the UNKNOWN path; lift advice every 8th loop and never on a cold or UNKNOWN loop;
  * the surface swap at a loop boundary. {@link Rig} is the shared solver fixture of the SOLVE tests.
@@ -139,7 +139,7 @@ public class MovingShotSolverTest {
     }
 
     /**
-     * One launch-angle definition (M4 review): the solver's hood command is the hood whose CAD-table elevation plus
+     * One launch-angle definition: the solver's hood command is the hood whose CAD-table elevation plus
      * dAlpha is the launch angle it solved for, as ShotFit and the truth sim define dAlpha. For NECTAR the table sits
      * about 0.7 deg under the hood angle, so "hood + dAlpha" would be a different (wrong) launch angle.
      */

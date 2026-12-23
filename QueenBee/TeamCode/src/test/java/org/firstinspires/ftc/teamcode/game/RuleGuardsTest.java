@@ -9,7 +9,7 @@ import org.firstinspires.ftc.teamcode.shot.ShotRules;
 import org.junit.Test;
 
 /**
- * RuleGuards (M5-PLAN.md 1.1 SUPER row; ARCHITECTURE.md 11; game manual section 11): G402 (AUTO: never past the
+ * RuleGuards (game manual section 11): G402 (AUTO: never past the
  * center line, with a margin and a look-ahead), G403 (no gate turn in AUTO's last {@link RuleGuards#AUTO_LAST_GATE_S}),
  * G404 (at rest by the end), G407 (4 held; a FLOWER touch counts the stack), G408 (opponent NECTAR rejected), G409
  * (no shot while a HIVE falls, no intake near it), G410 (FLOWERs unlock at 1:00 left plus the margin), G418 (no pull

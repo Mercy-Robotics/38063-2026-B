@@ -15,7 +15,7 @@ import org.firstinspires.ftc.teamcode.logging.LogRecord;
 import org.junit.Test;
 
 /**
- * M4 plan 1.1 ({@code ShotSurfaceRebuildTest}; ARCHITECTURE.md 9.3, SHOT-PHYSICS.md 8.2 and 13, TEST-PLAN.md 3.7): every
+ * Plan 1.1 ({@code ShotSurfaceRebuildTest}): every
  * trigger (Cd, clScale, spin decay, spinEta, mass, diameter, event air, a spin-ratio change over 0.003) posts one
  * rebuild, and the non-triggers (eta0 and small spin changes) post none; never while AUTO or TeleOp is RUNNING; START
  * cancels and keeps the old surface; the next INIT resumes from the first unfinished row; {@code SURFACE_REBUILDING}
@@ -433,7 +433,7 @@ public class ShotSurfaceRebuildTest {
         assertSame(committed()[POLLEN], nan.rebuild.surface(POLLEN));
     }
 
-    /** No worker (the robot until M5 starts the threaded one): a stale surface warns and nothing runs on the loop. */
+    /** No worker (the robot until  starts the threaded one): a stale surface warns and nothing runs on the loop. */
     @Test
     public void noWorkerWarnsAndNeverRebuildsOnTheLoopThread() {
         Alerts alerts = new Alerts();

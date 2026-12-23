@@ -3,7 +3,7 @@ package org.firstinspires.ftc.teamcode.superstructure;
 import org.firstinspires.ftc.teamcode.io.HubIO;
 
 /**
- * Jam redundancy for one Expansion Hub motor (ARCHITECTURE.md 7.2, decision J1, 2026-12-12: "use jams and encoders for
+ * Jam redundancy for one Expansion Hub motor (-12-12: "use jams and encoders for
  * redundancy checks"). One per EH motor: intake, indexer, lift, flywheel. Two sources each loop, both from the EH bulk
  * data:
  * <ul>
@@ -14,7 +14,7 @@ import org.firstinspires.ftc.teamcode.io.HubIO;
  *       {@link #armRatio} x {@link #alertA}. C is ignored for {@link #ignoreAfterStepS} after a command step or reversal and
  *       while a flywheel spins up.</li>
  * </ul>
- * The masks ignore a source; they never promote the other one (M5 review fix). E waits out the same
+ * The masks ignore a source; they never promote the other one. E waits out the same
  * {@link #ignoreAfterStepS} after a step (a roller starting from rest, the retry after a burst), and at most
  * {@link #spinUpMaskS} while a flywheel spins up (after that E applies again, so a wheel that never turns is still caught).
  * <b>Low power</b> is its own test: the stall current at the command and battery under {@link #armRatio} x
@@ -346,7 +346,7 @@ public final class JamWatch {
         return Math.max(-cap, Math.min(cap, command));
     }
 
-    /** A new INIT: the fault, the counts, and the stuck-bit flag clear (ARCHITECTURE.md 7.2). */
+    /** A new INIT: the fault, the counts, and the stuck-bit flag clear. */
     public void resetForInit() {
         result = Result.NORMAL;
         clear = Clear.NONE;
@@ -373,7 +373,7 @@ public final class JamWatch {
     }
 
     /**
-     * The driver held the reverse for this motor (Y, A, or X; M5 review fix): a {@code JAM_FAULT} clears so the hold
+     * The driver held the reverse for this motor (Y, A, or X): a {@code JAM_FAULT} clears so the hold
      * runs (the driver is the jam tool), and the tries start again. A burst in progress is left to finish.
      */
     public void clearFaultByDriver() {

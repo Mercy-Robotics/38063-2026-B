@@ -4,7 +4,7 @@ import static org.junit.Assert.assertEquals;
 
 import org.junit.Test;
 
-/** PORT-MAP.md 6.1 known answers: radial deadband, rescale, square; turn sign x squared x 0.9. */
+/** known answers: radial deadband, rescale, square; turn sign x squared x 0.9. */
 public class StickShapingTest {
     private static final double EPS = 1e-9;
 

@@ -14,7 +14,7 @@ import org.junit.Before;
 import org.junit.Test;
 
 /**
- * The alternate park spot (AUTONOMY-BENCHMARK.md 2 item 3): Pmid while it is free; a robot on it (or right beside it)
+ * The alternate park spot: Pmid while it is free; a robot on it (or right beside it)
  * sends the PARK to the free one of Plow and Phigh; a spot a blocked PARK left stays out for
  * {@link RulePlanner#PARK_BLOCK_S}; the chosen spot is kept while it stays free.
  */

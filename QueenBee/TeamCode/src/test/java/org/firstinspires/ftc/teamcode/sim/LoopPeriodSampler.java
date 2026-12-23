@@ -8,7 +8,7 @@ import org.firstinspires.ftc.shared.fieldmath.FieldLabKeys;
 import java.util.Locale;
 
 /**
- * The loop-period check of ARCHITECTURE.md 19.1 and TEST-PLAN.md 6.2, in its M2 form (M2-PLAN.md G5): it produces
+ * The loop-period check of and , in its form: it produces
  * nothing; it charges FL-02's own synthetic mix ({@link TxMix}, the loop the hub ran) through {@link SimTiming} in
  * CHARGED mode (fine kinds at their {@link IoCostTable} costs, compute 0, FL-02's own loop body as a fixed additive
  * overhead per loop ({@link IoCostTable#loopOverheadMs()}: the EMPTY p50 of the same variant as the QUIET histogram),

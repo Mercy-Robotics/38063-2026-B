@@ -4,8 +4,11 @@ import org.firstinspires.ftc.teamcode.config.TuningShadow;
 import org.firstinspires.ftc.teamcode.config.TuningView;
 
 /**
- * Every value the shot model, solver, fire gate, and trims read, in SI (angles in radians). Most are constants set right
- * here; {@link #fill} copies the few live {@code QbTuning.Shot} values from the step-3 view each loop.
+ * Every tunable value the shot model, solver, check, aperture, fire gate, and trims read, in SI: the {@code Shot.*} tunables of the tuning view, one field each, degrees turned to radians (a
+ * {@code _DEG} tunable becomes a {@code ...Rad} field, {@code _DEG_PER_S} becomes {@code ...RadPerS}). Loop code reads
+ * these fields and never a tunable: {@code ShotStep} calls {@link #bind} once per tuning view (setup) and {@link #fill}
+ * every loop after step 3 (allocation-free). {@link #defaults} is a snapshot of the committed values for tests and the
+ * surface builder. Field names follow the tunable names; {@code ShotParamsTest} checks the mapping one by one.
  */
 public final class ShotParams {
     public static final int STAGE_C2 = 2;

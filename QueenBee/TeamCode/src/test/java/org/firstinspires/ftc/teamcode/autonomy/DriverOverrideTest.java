@@ -7,7 +7,7 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 /**
- * The driver override (AUTONOMY.md 9): a hard push hands the drive over in the same update (one loop), a lighter push
+ * The driver override: a hard push hands the drive over in the same update (one loop), a lighter push
  * held for the hold time does too, a shorter nudge does not; idle sticks (noise under {@link DriverOverride#IDLE_STICK}
  * included) for the resume time hand it back; a non-finite stick counts as idle. The sim-level check (the drive source
  * in the loop of the push) is {@code AutonomousTeleOpSimTest.hardPushHandsTheDriveOverInOneLoop}.

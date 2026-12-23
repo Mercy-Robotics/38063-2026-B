@@ -4,7 +4,7 @@ import org.firstinspires.ftc.teamcode.math.Angles;
 import org.firstinspires.ftc.teamcode.math.Kalman3;
 
 /**
- * The tag solve (LOCALIZATION.md 8.5): a small least-squares fit of the robot pose to the tags' no-crosshair image
+ * The tag solve: a small least-squares fit of the robot pose to the tags' no-crosshair image
  * angles, through {@link CameraChain} at the capture-time turret angle and lift height.
  *
  * <pre>

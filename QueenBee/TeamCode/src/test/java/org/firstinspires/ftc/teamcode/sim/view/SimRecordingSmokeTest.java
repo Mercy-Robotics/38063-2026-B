@@ -24,7 +24,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * {@code SimRecordingSmokeTest} (SIM-3D-DESIGN 10.4, the viewer contract G47): a short recorded TeleOp run (INIT, then
+ * {@code SimRecordingSmokeTest} (SIM-3D-DESIGN 10.4, the viewer contract): a short recorded TeleOp run (INIT, then
  * TELEOP with AUTO_SCORE and one forced TIP of the red HIVE) gives a WPILOG that an independent reader parses, with
  * every contract entry ({@link AScopeContract}) under its name and type, its role and frame metadata, and its schemas,
  * no other {@code AScope/*} entry, rising timestamps, 45 to 55 frames per second, struct payloads of whole structs, the

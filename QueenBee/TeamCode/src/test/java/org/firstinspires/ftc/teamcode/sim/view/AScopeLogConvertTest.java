@@ -19,7 +19,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Map;
 
 /**
- * {@code AScopeLogConvertTest} (SIM-3D-DESIGN 7, fallback replay; the viewer contract G47): a log with only Kinetic's
+ * {@code AScopeLogConvertTest} (SIM-3D-DESIGN 7, fallback replay): a log with only Kinetic's
  * {@code /Field/Robot} and {@code /Field/Truth} poses gains {@code AScope/Field/Robot} and {@code AScope/Field/Truth}
  * Pose2d records at the same times, in the FTC center frame, with the contract's metadata and the schemas, and its
  * {@code practice} phase marks give {@code AScope/Match/Phase}; every original entry and record is kept; converting

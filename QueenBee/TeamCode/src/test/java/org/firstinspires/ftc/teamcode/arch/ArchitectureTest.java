@@ -6,6 +6,7 @@ import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
 import java.io.File;
+import java.util.HashSet;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -20,36 +21,34 @@ import org.firstinspires.ftc.teamcode.arch.SourceScan.JavaFile;
 import org.junit.Test;
 
 /**
- * Whole-project rules (ARCHITECTURE.md 4, TEST-PLAN.md 4.1), M0 rule set (M0-PLAN.md 5.3). A source scan over the team main
+ * Whole-project rules, M0 rule set. A source scan over the team main
  * code under {@code org/firstinspires/ftc/teamcode/**}; the pinned {@code com/kinetic} copy is never scanned. Comments and
  * string literals are blanked before a scan, so a rule word in a comment never fails a build. Each failure names the file
  * and line.
  * <p>
- * Package marks (ARCHITECTURE.md 4): {@code pure} = no FTC SDK, Android, or Pedro import ({@code com.kinetic} annotations
+ * Package marks: {@code pure} = no FTC SDK, Android, or Pedro import ({@code com.kinetic} annotations
  * allowed); {@code pure*} = pure except one named seam ({@code subsystems}: the public Kinetic API; {@code drive}: Pedro
  * only in {@code drive/PedroBridge}). The clock, random, hash-iteration, and transcendental-math bans apply to both.
  */
 public class ArchitectureTest {
-    /** Every package of the ARCHITECTURE.md 4 tree ("" is the root package). */
+    /** Every package of the tree ("" is the root package). */
     static final Set<String> KNOWN_PACKAGES = new LinkedHashSet<>(Arrays.asList(
             "", "config", "config/generated", "core", "math", "io", "io/hardware", "io/replay", "subsystems",
             "localization", "shot", "game", "superstructure", "drive", "auto/plan", "auto/routes", "auto/exec",
             "auto/paths", "teleop", "telemetry", "kinetic", "kinetic/gaps", "kinetic/beta", "logging", "check",
             "opmodes", "opmodes/tuning", "opmodes/beta",
-            // AUTONOMY.md 17
             "world", "perception", "nav", "nav/avoid", "autonomy"));
 
-    /** Pure packages (ARCHITECTURE.md 4 marks {@code pure}). */
+    /** Pure packages. */
     static final Set<String> PURE = new LinkedHashSet<>(Arrays.asList(
             "config", "config/generated", "core", "math", "io", "io/replay", "localization", "shot", "game",
             "superstructure", "auto/plan", "auto/routes", "teleop", "logging", "check",
-            // AUTONOMY.md 17
             "world", "perception", "nav/avoid"));
 
-    /** Pure-with-one-seam packages (ARCHITECTURE.md 4 marks {@code pure*}). */
+    /** Pure-with-one-seam packages. */
     static final Set<String> PURE_STAR = new LinkedHashSet<>(Arrays.asList("subsystems", "drive"));
 
-    /** The one class allowed to import Pedro in {@code drive} (none in M0). */
+    /** The one class allowed to import Pedro in {@code drive}. */
     static final String PEDRO_BRIDGE = "drive/PedroBridge.java";
 
     /** Import prefixes no pure package may use. */
@@ -63,12 +62,12 @@ public class ArchitectureTest {
      */
     static final Set<String> PURE_KINETIC = new LinkedHashSet<>(Arrays.asList(
             "com.kinetic.KineticTunable", "com.kinetic.KineticInput", "com.kinetic.KineticRoles",
-            // LOCALIZATION.md 16 (M3 G3): pure com.kinetic math with no clock and no hub calls; its send() runs only
+            // Pure com.kinetic math with no clock and no hub calls; its send() runs only
             // through core/KineticPort.estimator from step 15.
             "com.kinetic.KineticPoseEstimator"));
 
     /**
-     * File-scoped {@code com.kinetic} seams in a pure package (M5-PLAN.md G22): {@code core/KineticPort} names
+     * File-scoped {@code com.kinetic} seams in a pure package: {@code core/KineticPort} names
      * {@code KineticMechanismControl} as its factory's return type, so subsystems get their controller through the port
      * (live: Kinetic's registry; tests and sim: a plain one). No other pure file may name it: its {@code update} without a
      * time step reads Kinetic's auto clock, so pure loop code reaches it only through the {@code subsystems} seam.
@@ -77,24 +76,24 @@ public class ArchitectureTest {
             "core/KineticPort.java", Collections.singleton("com.kinetic.KineticMechanismControl"));
 
     /**
-     * Root-package classes a pure package may import (M5-PLAN.md 3.3, G7): {@code RobotState}, the per-loop shared state
+     * Root-package classes a pure package may import: {@code RobotState}, the per-loop shared state
      * the step sources ({@code RequestSource}, {@code SuperStep}) read and fill. {@link #robotStateIsPure} keeps it pure,
      * so purity still holds transitively.
      */
     static final Set<String> PURE_ROOT_IMPORTS = Collections.singleton(SourceScan.ROOT_PACKAGE + ".RobotState");
 
     /**
-     * Names the SI rule would read as a unit but are not one (M5-PLAN.md 5.1): each a state name, with its reason.
+     * Names the SI rule would read as a unit but are not one: each a state name, with its reason.
      * {@code SWEEP_IN} is the shovel v2 state that swings the bail back in (not inches).
      */
     static final Set<String> SI_NAME_EXCEPTIONS = Collections.singleton("SWEEP_IN");
 
-    /** Main files that may import Pedro (M1-PLAN.md 3.7): the drive bridge and the two hardware shims. */
+    /** Main files that may import Pedro: the drive bridge and the two hardware shims. */
     static final Set<String> PEDRO_MAIN_FILES = new LinkedHashSet<>(Arrays.asList(
             PEDRO_BRIDGE, "io/hardware/PedroLocalizerShim.java", "io/hardware/PedroDrivetrainShim.java"));
 
     /**
-     * The team imports a {@code pure*} package may take from an impure team package (M1-PLAN.md 3.7; review R14): the
+     * The team imports a {@code pure*} package may take from an impure team package: the
      * two Pedro shims ({@code drive/PedroBridge} owns them) and the root {@code RobotState} view every drive step reads.
      */
     static final Set<String> PURE_STAR_TEAM_IMPORTS = new LinkedHashSet<>(Arrays.asList(
@@ -108,7 +107,7 @@ public class ArchitectureTest {
     /** The one core class that reads the system clock (it implements core/Clock and core/NanoSource). */
     static final String MONOTONIC_CLOCK = "core/MonotonicClock.java";
 
-    /** Wall-clock reads (ARCHITECTURE.md 15): only the monotonic clock, the hardware IOs, and the log writer thread. */
+    /** Wall-clock reads: only the monotonic clock, the hardware IOs, and the log writer thread. */
     static final Pattern WALL_CLOCK = Pattern.compile(
             "\\bSystem\\s*\\.\\s*(nanoTime|currentTimeMillis)\\b|\\bElapsedTime\\b|\\bSystemClock\\b");
 
@@ -117,7 +116,7 @@ public class ArchitectureTest {
             MONOTONIC_CLOCK, "io/hardware/", "logging/LogWriterThread.java");
 
     /**
-     * Diagnostics readers (G24): {@code LoopTimer} and the {@code TxCounter} reader methods only in {@code Robot},
+     * Diagnostics readers: {@code LoopTimer} and the {@code TxCounter} reader methods only in {@code Robot},
      * {@code telemetry}, {@code logging}, and the two classes themselves; a decision that needs a timing value reads the
      * logged {@code TimingInputs}.
      */
@@ -135,12 +134,12 @@ public class ArchitectureTest {
     /** Packages where Kinetic dashboard inputs may be read (never in a match path). */
     static final Set<String> KINETIC_INPUT_PACKAGES = new LinkedHashSet<>(Arrays.asList("opmodes/tuning", "opmodes/beta"));
 
-    /** Packages under the SI unit-name rule (PORT-MAP.md P2). */
+    /** Packages under the SI unit-name rule. */
     static final Set<String> SI_PACKAGES = new LinkedHashSet<>(Arrays.asList("localization", "shot", "superstructure"));
 
     /**
-     * Banned calls in pure and pure* packages (TEST-PLAN.md 4.1 and 5.3: StrictMath, a test clock, seeded random, no hash
-     * iteration order). A full {@code java.util.} or {@code java.lang.} name is caught too (review m8 / m2, 2026-12-14).
+     * Banned calls in pure and pure* packages (StrictMath, a test clock, seeded random, no hash
+     * iteration order). A full {@code java.util.} or {@code java.lang.} name is caught too.
      */
     static final Pattern BANNED = Pattern.compile(
             "\\bSystem\\s*\\.\\s*(nanoTime|currentTimeMillis)\\b"
@@ -161,19 +160,74 @@ public class ArchitectureTest {
             "\\b[a-z][A-Za-z0-9]*(In|Deg)(PerSec|PerS)?\\b|\\b[A-Z][A-Z0-9_]*_(IN|DEG)(_PER_SEC)?\\b");
 
     /**
-     * The FieldLab bench kernels and mixes (M2-PLAN.md 1.1): test and FieldLab code only; no team main-code class uses
-     * them (they are in the APK for {@code QbHubBenchmark}, M9, which revisits this rule).
+     * The FieldLab bench kernels and mixes: test and FieldLab code only; no team main-code class uses
+     * them (they are in the APK for {@code QbHubBenchmark}, , which revisits this rule).
      */
     static final String SHARED_BENCH = "org.firstinspires.ftc.shared.bench";
     /**
-     * The laptop analyzer and the {@code fieldlab.json} writer (M2 review m12): file I/O, allocation, and
-     * {@code System.exit}; test and laptop code only (M3 reads FieldLab values through {@code FieldLabData} in tests).
+     * The laptop analyzer and the {@code fieldlab.json} writer: file I/O, allocation, and
+     * {@code System.exit}; test and laptop code only (reads FieldLab values through {@code FieldLabData} in tests).
      */
     static final String SHARED_ANALYZE = "org.firstinspires.ftc.shared.fieldmath.analyze";
     static final String SHARED_WRITER = "org.firstinspires.ftc.shared.fieldmath.FieldLabWriter";
     static final String[] SHARED_TEST_ONLY = {SHARED_BENCH, SHARED_ANALYZE, SHARED_WRITER};
 
-    private static final Pattern PORTED_FROM_SKELETON = Pattern.compile("@PortedFrom\\s*\\((value\\s*=\\s*)?\"skeleton:");
+    /** Classes that keep their inch and degree names (not yet adapted to SI). */
+    private static final Set<String> NON_SI_FILES = new HashSet<>(Arrays.asList(
+            "auto/exec/AutoActions.java",
+            "auto/exec/RoutePicker.java",
+            "auto/exec/RouteRunner.java",
+            "auto/routes/AutoRoute.java",
+            "auto/routes/IntakeSource.java",
+            "auto/routes/RouteCatalog.java",
+            "auto/routes/Step.java",
+            "auto/routes/StepKind.java",
+            "config/Bindings.java",
+            "config/Button.java",
+            "config/QbTuning.java",
+            "config/Topics.java",
+            "core/EdgeButton.java",
+            "core/SoftLimits.java",
+            "drive/AccelCaps.java",
+            "drive/GoToPose.java",
+            "drive/MecanumMath.java",
+            "game/Alliance.java",
+            "game/BallType.java",
+            "game/FieldPoints.java",
+            "game/MatchClock.java",
+            "game/TagMap.java",
+            "io/TagObservation.java",
+            "io/hardware/AxonFeedback.java",
+            "io/hardware/GamepadIOHardware.java",
+            "io/hardware/HardwareParts.java",
+            "kinetic/KineticSetup.java",
+            "localization/CameraChain.java",
+            "localization/ContactAnchors.java",
+            "localization/DriftMeter.java",
+            "localization/OdomHistory.java",
+            "localization/RangeLayer.java",
+            "localization/TagBearingFix.java",
+            "localization/TagUpdate.java",
+            "localization/WallUpdate.java",
+            "math/Angles.java",
+            "math/HysteresisEdge.java",
+            "math/Median.java",
+            "math/Point2.java",
+            "math/Pose2.java",
+            "shot/FireGate.java",
+            "subsystems/ColorClassifier.java",
+            "subsystems/FlywheelSpeed.java",
+            "subsystems/Indexer.java",
+            "subsystems/Intake.java",
+            "subsystems/LedPattern.java",
+            "subsystems/TurretWrap.java",
+            "superstructure/FireMachine.java",
+            "superstructure/IndexMachine.java",
+            "superstructure/LiftMachine.java",
+            "superstructure/PassMeter.java",
+            "superstructure/TurretRehome.java",
+            "superstructure/TurretZero.java",
+            "telemetry/Publisher.java"));
     private static final Pattern KINETIC_INPUT = Pattern.compile(
             "\\bKinetic\\s*\\.\\s*(number|toggle|chooser|text|button)\\s*\\("
                     + "|\\bimport\\s+static\\s+com\\s*\\.\\s*kinetic\\s*\\.\\s*Kinetic\\s*\\.\\s*(number|toggle|chooser|text|button|\\*)");
@@ -181,7 +235,7 @@ public class ArchitectureTest {
     // ---------------------------------------------------------------------------------------------------------- rules
 
     /**
-     * M3 G3: the pure com.kinetic list is exactly the annotations plus the pose estimator (pure math, no clock, no hub
+     * The pure com.kinetic list is exactly the annotations plus the pose estimator (pure math, no clock, no hub
      * calls; its send() runs only through core/KineticPort.estimator), and localization stays pure and SI.
      */
     @Test
@@ -234,7 +288,7 @@ public class ArchitectureTest {
     }
 
     /**
-     * M5: the root {@code RobotState} that pure packages may import is itself pure: no platform or impure Kinetic import,
+     * The root {@code RobotState} that pure packages may import is itself pure: no platform or impure Kinetic import,
      * no full platform name, and only pure (or pure*) team packages, so a pure package reading it stays pure transitively.
      */
     @Test
@@ -260,7 +314,7 @@ public class ArchitectureTest {
         assertNoViolations("robotStateIsPure", bad);
     }
 
-    /** The two M5 purity seams stay exactly as reviewed (G7, G22), and no package mark moved. */
+    /** The two M5 purity seams stay exactly as reviewed, and no package mark moved. */
     @Test
     public void m5PuritySeamsAreReviewed() {
         assertEquals(Collections.singletonMap("core/KineticPort.java",
@@ -382,7 +436,7 @@ public class ArchitectureTest {
         for (JavaFile f : SourceScan.teamMainFiles()) {
             if (PURE.contains(f.pkg) || PURE_STAR.contains(f.pkg)) {
                 for (String v : bannedCallsIn(f)) {
-                    // core/MonotonicClock is the one clock source in core (ARCHITECTURE.md 15, M1-PLAN.md 3.1)
+                    // core/MonotonicClock is the one clock source in core
                     if (!(f.rel.equals(MONOTONIC_CLOCK) && v.contains("'System.nanoTime'"))) {
                         bad.add(v);
                     }
@@ -576,8 +630,8 @@ public class ArchitectureTest {
                 "enum Shovel { STOW, SWEEP_IN }")).size());
         assertEquals(1, nonSiNamesIn(file("superstructure/Bad.java", "enum Shovel { STOW, REACH_IN }")).size());
         assertEquals(0, nonSiNamesIn(file("shot/Ok.java", "double rangeM = 3; double turretRad = 1; int index = 0;")).size());
-        assertEquals("a skeleton class is exempt until it adapts", 0, nonSiNamesIn(file("shot/Old.java",
-                "@PortedFrom(\"skeleton:logic/shooter/Old.java\")\nclass Old { double rangeIn; }")).size());
+        assertEquals("a listed file is exempt", 0, nonSiNamesIn(file("auto/exec/AutoActions.java",
+                "class Old { double rangeIn; }")).size());
     }
 
     @Test
@@ -682,7 +736,7 @@ public class ArchitectureTest {
     }
 
     /**
-     * A pure package imports only pure or pure* team packages, so purity holds transitively (review m8): never
+     * A pure package imports only pure or pure* team packages, so purity holds transitively: never
      * {@code io/hardware}, {@code opmodes}, {@code kinetic}, {@code telemetry}, {@code auto/exec}, or any other impure package.
      * The pure* packages are allowed because {@link #pureStarSeams} keeps them free of every platform import but their one
      * named seam.
@@ -740,8 +794,8 @@ public class ArchitectureTest {
 
     static List<String> nonSiNamesIn(JavaFile f) {
         List<String> out = new ArrayList<>();
-        if (PORTED_FROM_SKELETON.matcher(f.text).find()) {
-            return out; // N9: skeleton classes keep their inch and degree names until their milestone adapts them to SI
+        if (NON_SI_FILES.contains(f.rel)) {
+            return out; // listed above
         }
         Matcher m = NON_SI_NAME.matcher(f.code);
         while (m.find()) {

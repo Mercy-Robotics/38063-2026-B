@@ -9,7 +9,7 @@ import org.firstinspires.ftc.teamcode.logging.AllocMeter;
 import org.junit.Test;
 
 /**
- * Steps 9 and 11 allocate nothing after construction (M5-PLAN.md 1.1 SUPER row; ARCHITECTURE.md 6): the whole
+ * Steps 9 and 11 allocate nothing after construction: the whole
  * superstructure on the rig, cycling every goal, the fire ask, the FLOWER pull, S2 edges, and an EH loss and resume.
  * Measured the {@code ZeroAllocTest} way: warm up, then windows; the first window that allocates nothing counts.
  */

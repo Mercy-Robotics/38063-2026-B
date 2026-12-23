@@ -9,7 +9,7 @@ import java.util.function.Consumer;
 import org.junit.Test;
 
 /**
- * FireGate source loss (SHOT-PHYSICS.md 12.4, S6; M4-PLAN.md 1.1, G23): each sensor-fed term (fix age, pose trust, wheel
+ * FireGate source loss: each sensor-fed term (fix age, pose trust, wheel
  * observer, turret, hood feedback, lift, IMU tilt and rate, S2, gate, battery, velocity) refuses when its source is
  * stale, missing, faulted, or non-finite (NaN and infinity, cleared by {@link ShotInputs#validate}); TILTED and ROCKING
  * fail closed.

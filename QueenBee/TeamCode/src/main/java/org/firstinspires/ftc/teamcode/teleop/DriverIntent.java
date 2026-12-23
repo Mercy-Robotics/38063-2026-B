@@ -15,12 +15,12 @@ import org.firstinspires.ftc.teamcode.superstructure.Requests;
 import org.firstinspires.ftc.teamcode.superstructure.SuperState;
 
 /**
- * The TeleOp {@link RequestSource} (step 7; PORT-MAP.md 6.2, 6.3, 6.6): {@link Bindings.Reader} rows to
+ * The TeleOp {@link RequestSource} (step 7): {@link Bindings.Reader} rows to
  * {@link Requests}, holds not toggles (a released hold is simply not asked again).
  * <ul>
- *   <li><b>INIT</b> (PORT-MAP.md 6.3): alliance (D-pad left and right), the start choice (RT), the mode
- *   ({@code MODE_HOLD_S} holds: Y, X, LB), the ball count (D-pad up and down), and the INIT confirm (RS held
- *   {@code INIT_CONFIRM_HOLD_S} with hands off: the turret zero and the still-only gyro zero, AUTO-SPIN; the
+ *   <li><b>INIT</b>: alliance (D-pad left and right), the start choice (RT), the mode
+ *   ({@code TeleOp.MODE_HOLD_S} holds: Y, X, LB), the ball count (D-pad up and down), and the INIT confirm (RS held
+ *   {@code TeleOp.INIT_CONFIRM_HOLD_S} with hands off: the turret zero and the still-only gyro zero, AUTO-SPIN; the
  *   gyro guard itself waits for a still second). The goal is IDLE.</li>
  *   <li><b>PLAY, every mode</b>: RB COLLECT; Y, B, A, X the jam and reverse holds (they never drive, so they work even
  *   under the forced park); LB slow drive and Menu field/robot (read by {@link TeleOpDrive}); View 0.5 s the heading
@@ -28,9 +28,9 @@ import org.firstinspires.ftc.teamcode.superstructure.SuperState;
  *   <li><b>AUTO_SCORE</b>: the robot fires on its own ({@code fireAsked} every loop, {@link FireMode#AUTO_SCORE}); RT is
  *   the score spot assist. <b>AIM_ASSIST</b>: RT fires. Both: LT the FLOWER pull, D-pad up the hand shot, D-pad down
  *   the park assist, D-pad left HOLD FIRE, RS 1 s to MANUAL, gamepad 2 LB and RB the target picker.</li>
- *   <li><b>MANUAL</b>: RT the preset shot, LT the shovel by hand (FLOWER only, G17 sweep check by the driver), D-pad
+ *   <li><b>MANUAL</b>: RT the preset shot, LT the shovel by hand (FLOWER only,  sweep check by the driver), D-pad
  *   presets, D-pad right lift up, RS 1 s back. Default goal MANUAL.</li>
- *   <li><b>AUTONOMOUS</b> (AUTONOMY.md 9; offered in INIT by RB held 1 s only when {@code Autonomy.ENABLED}): this source
+ *   <li><b>AUTONOMOUS</b> (offered in INIT by RB held 1 s only when {@code Autonomy.ENABLED}): this source
  *   keeps the INIT jobs, the rule stops, the forced park, the jam holds, COLLECT, and the assist holds (RT the score
  *   spot with its fire, LT, D-pad down, HOLD FIRE, the hand shot); the autonomy ({@code autonomy/AutonomousTeleOp})
  *   adds its own asks after it and decides when to fire. Gamepad 2's four intent taps are reported as
@@ -53,7 +53,7 @@ public final class DriverIntent implements RequestSource {
     public static final double HANDS_OFF_STICK = 0.1;
     /** The INIT count entry's range. */
     public static final int COUNT_MAX = 4;
-    /** {@link #hintEvents()} bits (AUTONOMY.md 9, decision AU-2). */
+    /** {@link #hintEvents()} bits. */
     public static final int HINT_PARTNER_FLOWER = 1;
     public static final int HINT_PARTNER_FACE = 2;
     public static final int HINT_DEFENDER = 4;
@@ -135,7 +135,7 @@ public final class DriverIntent implements RequestSource {
         reader.update(in.gamepad, phase, modes.mode(), tS);
         out.mode = modes.mode();
         out.fireMode = modes.mode().fireMode();
-        // the count entry goes out in INIT only (init() below): after START the machines own the count (M5 review fix)
+        // the count entry goes out in INIT only (init() below): after START the machines own the count
         if (m.phase == MatchInputs.Phase.STOPPED) {
             stopped = true;
             out.setDefault(Goal.IDLE);

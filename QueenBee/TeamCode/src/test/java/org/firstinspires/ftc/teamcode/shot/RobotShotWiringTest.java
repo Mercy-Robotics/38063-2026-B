@@ -32,13 +32,13 @@ import org.firstinspires.ftc.teamcode.sim.SimWorld;
 import org.junit.Test;
 
 /**
- * M4-PLAN.md 7 step 1 ({@code RobotShotWiringTest}): {@code Robot} step 8 runs {@link ShotStep} after localization on
+ * ({@code RobotShotWiringTest}): {@code Robot} step 8 runs {@link ShotStep} after localization on
  * the sim robot. It builds the shot inputs once per loop, writes {@code RobotState.shot} and {@code RobotState.fire}
- * every loop and hands both to the recorder, never writes a gate command (G4), refuses field aim on an untrusted pose
- * with the {@code POSE_UNTRUSTED} sub-reason for each cause, and not on a trusted one (G23), sets the localizer's goal cell
- * from the armed target (G22), binds the tuning view's values to the HIVE target (G14), predicts run B's wheel speed at
+ * every loop and hands both to the recorder, never writes a gate command, refuses field aim on an untrusted pose
+ * with the {@code POSE_UNTRUSTED} sub-reason for each cause, and not on a trusted one, sets the localizer's goal cell
+ * from the armed target, binds the tuning view's values to the HIVE target, predicts run B's wheel speed at
  * release from the observer, and shows the surface state on the INIT screen. The camera-relative half of G23 waits for
- * localization to fill the camera fields of {@code ShotInputs} (docs/m4/M4-REPORT.md, review fixes).
+ * localization to fill the camera fields of {@code ShotInputs}.
  */
 public class RobotShotWiringTest {
     /** Loops recorded and the last records seen by the recorder. */
@@ -90,11 +90,11 @@ public class RobotShotWiringTest {
         // the state carries this loop's answer and the gate's record (the same objects the recorder was handed)
         assertEquals(FireMode.AUTO_SCORE.ordinal(), r.robot.state().fire.modeCode);
         assertEquals(rec.lastFeasible, r.robot.state().shot.feasible);
-        // compute-only (G4): the gate is shut, and the committed C0 stage refuses auto-fire
+        // compute-only: the gate is shut, and the committed C0 stage refuses auto-fire
         assertFalse(r.robot.state().fire.permit);
         assertTrue(r.robot.state().fire.isBlocked(FireReason.UNCALIBRATED));
         assertEquals(0.0, r.robot.outputs().indexer.gatePower, 0.0);
-        // the M5 sources fail closed
+        // the sources fail closed
         assertFalse(in.liftKnown);
         assertFalse(in.turretZeroValid);
         assertFalse(in.ballStaged);
@@ -109,7 +109,7 @@ public class RobotShotWiringTest {
         ShotStep shot = r.robot.shotStep();
         assertEquals(TagMap.HIVE_RED, shot.goalHive());
         assertEquals(shot.inputs().target.id, HiveModel.cellTargetId(shot.goalHive(), shot.goalCell()));
-        // the localizer itself holds the goal (G22), not only the shot step
+        // the localizer itself holds the goal, not only the shot step
         TagUpdate tags = r.robot.localization().localizer().tagUpdate();
         assertEquals(shot.goalHive(), tags.goalHive());
         assertEquals(shot.goalCell(), tags.goalCell());

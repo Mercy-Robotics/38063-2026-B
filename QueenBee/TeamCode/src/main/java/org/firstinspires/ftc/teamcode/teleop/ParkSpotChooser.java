@@ -4,16 +4,16 @@ import org.firstinspires.ftc.teamcode.game.Alliance;
 import org.firstinspires.ftc.teamcode.game.ParkSpots;
 
 /**
- * Picks the TeleOp park spot (AUTO-PLANNER.md 12.3 "How the spot is picked"; M5-PLAN.md G12 and G13): one of
+ * Picks the TeleOp park spot ("How the spot is picked"): one of
  * {@link ParkSpots}' Plow, Pmid, and Phigh with two headings each.
  * <ol>
  *   <li>A spot picked on gamepad 2 ({@code TargetPicker}), if it is free.</li>
  *   <li>Otherwise the free spot and heading with the lowest {@link ParkTimer} time from the predicted pose, switching
  *   from the current choice only for a {@link #SWITCH_GAIN} better time. Not free: the partner's declared park spot
- *   ({@link #setPartnerSpot}, empty in TeleOp until M6 passes it on), a spot marked blocked in the last
+ *   ({@link #setPartnerSpot}, empty in TeleOp until  passes it on), a spot marked blocked in the last
  *   {@link #BLOCK_HOLD_S} ({@link #markBlocked}: a stall or a short wall reading near it), and a spot with balls on it
  *   ({@link #setBallsOn}, G411; the webcam detector is a later milestone).</li>
- *   <li>None free (the M7 {@code ParkSpotSearch} goes here): the nearest of the three that is not blocked; all blocked:
+ *   <li>None free (the  {@code ParkSpotSearch} goes here): the nearest of the three that is not blocked; all blocked:
  *   {@link #NONE}, and the forced park drives to {@link ParkSpots#fallback}.</li>
  * </ol>
  * Pure, allocation-free after construction. Field frame F, SI.
@@ -21,9 +21,9 @@ import org.firstinspires.ftc.teamcode.game.ParkSpots;
 public final class ParkSpotChooser {
     /** No spot. */
     public static final int NONE = -1;
-    /** A blocked mark lasts this long (s, AUTO-PLANNER.md 12.3). */
+    /** A blocked mark lasts this long. */
     public static final double BLOCK_HOLD_S = 3.0;
-    /** Switch only for a choice this much better (5%, AUTO-PLANNER.md 17.1). */
+    /** Switch only for a choice this much better. */
     public static final double SWITCH_GAIN = 0.05;
 
     private final ParkTimer timer;

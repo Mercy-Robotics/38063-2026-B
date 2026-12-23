@@ -14,7 +14,7 @@ import java.io.File;
 import java.util.Locale;
 
 /**
- * FL-09 Limelight Latency (TEST-PLAN.md 8.4 FL-09, M2-PLAN.md 4.3, FIELDLAB-RUNBOOK.md 5.1). Part picked in INIT with
+ * FL-09 Limelight Latency. Part picked in INIT with
  * D-pad left and right, the pipeline index with D-pad up and down (default 0):
  * <ul>
  *   <li><b>a</b> (Read, on blocks): 60 s of frames: capture, targeting, and staleness latencies and the hub stamp
@@ -30,7 +30,7 @@ import java.util.Locale;
  *       0.75 s while turning under 5 deg/s) stops the wheels at zero power. The Pinpoint is referenced only after
  *       1 s still.</li>
  * </ul>
- * Part (b), light to detection, waits for a light setup (G10). Rows: one per tag per new frame (a frame with no tag
+ * Part (b), light to detection, waits for a light setup. Rows: one per tag per new frame (a frame with no tag
  * gives one row with {@code id} -1); {@code turnDps} is the part-d nominal rate (0 otherwise), {@code measuredDps} and
  * {@code offDeg} the IMU rate and heading offset at the read (part d only).
  */
@@ -238,7 +238,7 @@ public class Fl09LimelightLatency extends FieldLabOpMode {
         double y = dev.pinpoint.getPosY(DistanceUnit.MM);
         pinpointHeading = dev.pinpoint.getHeading(AngleUnit.RADIANS);
         boolean ok = reads.accept(x, y, pinpointHeading, ready);
-        // A never-moved Pinpoint reads exactly (0, 0, 0): its counts still feed the still check (m3 of the M2 review),
+        // A never-moved Pinpoint reads exactly (0, 0, 0): its counts still feed the still check,
         // and (0, 0, 0) is a fault only once a non-zero read was seen.
         boolean zeroOnly = reads.last() == PinpointReadGuard.Reject.ZERO;
         sawNonZero |= ok;

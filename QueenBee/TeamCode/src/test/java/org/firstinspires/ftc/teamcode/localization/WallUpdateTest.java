@@ -8,7 +8,7 @@ import org.firstinspires.ftc.teamcode.io.WallSensorInputs;
 import org.junit.Test;
 
 /**
- * LOCALIZATION.md 9.3 to 9.7: every wall reason alone (SENSOR_TIMEOUT and STUCK included), an accepted update, the
+ * Every wall reason alone (SENSOR_TIMEOUT and STUCK included), an accepted update, the
  * innovation median under constant-speed motion, anti-creep, and the +/-30 mm gate with the escape off (L1) and on.
  * The robot faces the red wall (heading pi) with its front sensor 140 mm from it.
  */

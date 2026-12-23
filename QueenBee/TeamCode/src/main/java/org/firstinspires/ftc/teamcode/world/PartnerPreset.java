@@ -1,7 +1,7 @@
 package org.firstinspires.ftc.teamcode.world;
 
 /**
- * The partner's pre-match plan entered in INIT (AUTO-PLANNER.md 4.4; AUTONOMY.md 4.5). There is no radio link (R704), so
+ * The partner's pre-match plan entered in INIT. There is no radio link (R704), so
  * this is the only coordination in AUTO. No team is named anywhere. Contract file: only the integrator changes it. Code
  * order is the log order and the {@code QbTuning.World.PARTNER_PRESET} index: append only.
  */

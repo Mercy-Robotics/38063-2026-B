@@ -10,7 +10,7 @@ import org.firstinspires.ftc.shared.fieldmath.FieldLabKeys;
 import org.firstinspires.ftc.shared.fieldmath.FieldLabKeys.Tx;
 
 /**
- * FL-01 Hub Costs to {@code txCostsMs} (M2-PLAN.md 3.3, 3.4, 5.1). Card rows {@code section,kind,i,ns,note}:
+ * FL-01 Hub Costs to {@code txCostsMs}. Card rows {@code section,kind,i,ns,note}:
  * <ul>
  *   <li>{@code cost}: {@code kind} is a {@link Tx#KINDS} key, {@code ns} one timed call: a Dist per kind (cost bins).</li>
  *   <li>{@code rev2mGap}: {@code kind} is {@code back2back}, {@code gap20}, {@code gap33}, or {@code gap50}: the SDK
@@ -33,7 +33,7 @@ import org.firstinspires.ftc.shared.fieldmath.FieldLabKeys.Tx;
  * repeat).
  */
 public final class Fl01Analyzer extends CardAnalyzer {
-    /** The two-day repeat limit on a kind's p50 (TEST-PLAN.md 8.4 FL-01 accept) [est]. */
+    /** The two-day repeat limit on a kind's p50 [est]. */
     public static final double REPEAT_LIMIT_PCT = 20.0;
 
     @Override

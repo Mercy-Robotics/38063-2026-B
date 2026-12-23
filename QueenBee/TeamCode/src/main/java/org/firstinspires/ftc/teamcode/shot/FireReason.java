@@ -1,7 +1,7 @@
 package org.firstinspires.ftc.teamcode.shot;
 
 /**
- * Every reason the fire gate refuses (SHOT-PHYSICS.md 12.4; ARCHITECTURE.md 9.4 plus VERIFY_STALE and UNCALIBRATED): 26
+ * Every reason the fire gate refuses (plus VERIFY_STALE and UNCALIBRATED): 26
  * names, each with a fixed {@code int} code (its bit in {@link FireReasons}) that never changes once logged. Look a
  * code up with {@link #of} (no {@code values()} clone, so no allocation).
  */
@@ -46,7 +46,7 @@ public enum FireReason {
     SURFACE_REBUILDING(18),
     /** The Expansion Hub link is lost. */
     EH_LOST(19),
-    /** The gate crank faulted, or its state is unknown (fails closed until M5). */
+    /** The gate crank faulted, or its state is unknown. */
     GATE_FAULT(20),
     /** Battery under the shot floor. */
     LOW_BATTERY(21),

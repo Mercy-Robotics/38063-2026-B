@@ -3,7 +3,7 @@ package org.firstinspires.ftc.teamcode.shot;
 import org.firstinspires.ftc.teamcode.logging.LogRecord;
 
 /**
- * The fire gate's record for one loop (SHOT-PHYSICS.md 12.2 to 12.4; written by {@code FireGate}, logged every loop):
+ * The fire gate's record for one loop (written by {@code FireGate}, logged every loop):
  * the set of blocking {@link FireReason}s as a bit set, each reason's sub-reason, the first reason (the one the Driver
  * Station shows), the mode, and the confidence terms. Preallocated; {@link #clear} and {@link #block} allocate nothing.
  * <p>
@@ -19,7 +19,7 @@ public final class FireReasons {
     public static final int SUB_LOB_BENCH = 2;
     /** UNCALIBRATED: the FLOWER ring depth is unmeasured. */
     public static final int SUB_RING_DEPTH = 3;
-    /** NO_RECENT_FIX: only an untrusted pose and no camera-relative aim (G23). */
+    /** NO_RECENT_FIX: only an untrusted pose and no camera-relative aim. */
     public static final int SUB_POSE_UNTRUSTED = 4;
     /** NO_BALL_STAGED: an untyped ball whose two piece checks do not both pass. */
     public static final int SUB_TYPE_UNKNOWN = 5;
@@ -43,13 +43,13 @@ public final class FireReasons {
     public static final int SUB_STALL_RELEASE = 14;
     /** TURRET_OFF_TARGET: the needed turret rate is over its limit. */
     public static final int SUB_TURRET_RATE = 15;
-    /** TILTED: LOCALIZATION.md's TILT_UNKNOWN. */
+    /** TILTED: TILT_UNKNOWN. */
     public static final int SUB_TILT_UNKNOWN = 16;
     /** ROCKING: an empty or short rate history while the IMU is read every loop. */
     public static final int SUB_SHORT_HISTORY = 17;
     /** TOO_FAST: the radial speed limit. */
     public static final int SUB_RADIAL = 18;
-    /** A gate or lift state not yet supplied (M5 sources, G4). */
+    /** A gate or lift state not yet supplied. */
     public static final int SUB_UNKNOWN_STATE = 19;
     /** OUTSIDE_ENVELOPE: the release point is outside the field. */
     public static final int SUB_RELEASE_OUTSIDE = 20;
@@ -113,7 +113,7 @@ public final class FireReasons {
         block(r, SUB_NONE);
     }
 
-    /** Clears exactly one reason (an override names the one reason it clears; SHOT-PHYSICS.md 12.3). */
+    /** Clears exactly one reason (an override names the one reason it clears). */
     public void clearReason(FireReason r) {
         if ((blocking & r.bit()) == 0L) {
             return;

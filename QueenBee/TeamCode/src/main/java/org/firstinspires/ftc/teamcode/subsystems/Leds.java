@@ -3,9 +3,9 @@ package org.firstinspires.ftc.teamcode.subsystems;
 import org.firstinspires.ftc.teamcode.io.LedOutputs;
 
 /**
- * The goBILDA RGB indicator (CH servo 5; PORT-MAP.md 6.7): the only writer of {@link LedOutputs}. It runs
+ * The goBILDA RGB indicator (CH servo 5): the only writer of {@link LedOutputs}. It runs
  * {@link LedPattern} on this loop's conditions and writes the position and the pattern id (the {@link LedPattern.Light}
- * ordinal shown). The LED is one of the outputs allowed in INIT (ARCHITECTURE.md 5.1). Allocation-free.
+ * ordinal shown). The LED is one of the outputs allowed in INIT. Allocation-free.
  */
 public final class Leds {
     private final LedPattern pattern;

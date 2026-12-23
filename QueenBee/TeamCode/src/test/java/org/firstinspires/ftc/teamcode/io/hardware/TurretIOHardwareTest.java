@@ -14,7 +14,7 @@ import org.junit.Before;
 import org.junit.Test;
 
 /**
- * M1-PLAN.md section 4 {@code TurretIOHardwareTest}; M0-NOTES.md N30: the Through Bore is read through frontLeft's
+ * {@code TurretIOHardwareTest};: the Through Bore is read through frontLeft's
  * encoder port, so frontLeft's motor direction is undone before the turret's own sign; flipping {@code FRONT_LEFT}
  * never flips the turret. Two CR servo writes per change (A4 default).
  */

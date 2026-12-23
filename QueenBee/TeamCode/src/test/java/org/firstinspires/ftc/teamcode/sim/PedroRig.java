@@ -12,7 +12,7 @@ import org.firstinspires.ftc.teamcode.io.hardware.PedroDrivetrainShim;
 import org.firstinspires.ftc.teamcode.io.hardware.PedroLocalizerShim;
 
 /**
- * The Pedro spike rig (M1-PLAN.md 5.1): the real Pedro 3.0.1 follower through {@link PedroLocalizerShim} and
+ * The Pedro spike rig: the real Pedro 3.0.1 follower through {@link PedroLocalizerShim} and
  * {@link PedroDrivetrainShim} on a {@link SimWorld}, with no hardware map and without the rest of {@code Robot}, so
  * the spike answers its questions about Pedro alone. The localizer is fed from the sim Pinpoint (device frame turned
  * into F by the start pose, as {@code OdometryOnlyPose} does); the four wheel powers land 5 ms into each 20 ms loop.

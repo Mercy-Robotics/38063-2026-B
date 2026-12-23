@@ -6,7 +6,7 @@ import static org.junit.Assert.assertNotEquals;
 import org.junit.Test;
 
 /**
- * Determinism (ARCHITECTURE.md 19, TEST-PLAN.md 6.2): the same seed gives the same world state hash at 1x (each loop
+ * Determinism: the same seed gives the same world state hash at 1x (each loop
  * paced to real time with a sleep) and at maximum speed, in CHARGED timing, through a driven run; another seed gives
  * another hash. The sim reads no wall clock, so pacing cannot reach it.
  */

@@ -3,8 +3,8 @@ package org.firstinspires.ftc.teamcode.io;
 import org.firstinspires.ftc.teamcode.logging.LogRecord;
 
 /**
- * Wall range sensors (LOCALIZATION.md 5, 9), one slot per face: the front REV 2m (CH I2C 2, paced and non-blocking,
- * ARCHITECTURE.md 5.5) and the left, right, and rear goBILDA analog lasers (free in the bulk reads). {@code raw} is volts for
+ * Wall range sensors, one slot per face: the front REV 2m (CH I2C 2, paced and non-blocking)
+ * and the left, right, and rear goBILDA analog lasers (free in the bulk reads). {@code raw} is volts for
  * the analog lasers and mm for the REV 2m.
  */
 public final class WallSensorInputs {
@@ -24,7 +24,7 @@ public final class WallSensorInputs {
     public final boolean[] timedOut = new boolean[4];
     /** Per face: read stamp (ns; latency is subtracted later). */
     public final long[] sampleNs = new long[4];
-    /** Measured duration of this loop's front status poll and range read (ns; G13). */
+    /** Measured duration of this loop's front status poll and range read (ns). */
     public long frontReadNs;
 
     /** Writes every field in the fixed order. */

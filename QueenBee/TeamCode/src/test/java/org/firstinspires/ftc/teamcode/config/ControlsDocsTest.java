@@ -6,8 +6,7 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 /**
- * {@code docs/CONTROLS.md} equals the text {@link Bindings#controlsMarkdown()} generates (PORT-MAP.md 6.8, ported
- * {@code ControlsDocsTest}). With {@code -Pqb.writeControls=true} it writes the file first (M5-PLAN.md G26).
+ * {@code docs/CONTROLS.md} equals the text {@link Bindings#controlsMarkdown()} generates. With {@code -Pqb.writeControls=true} it writes the file first.
  */
 public class ControlsDocsTest {
     @Test

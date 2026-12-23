@@ -6,7 +6,7 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
-/** LOCALIZATION.md 13.2: distance and turn, the drift flag with hysteresis, a step as a relocalization, records. */
+/** Distance and turn, the drift flag with hysteresis, a step as a relocalization, records. */
 public class DriftMeterTest {
     private static final long MS = 1_000_000L;
 

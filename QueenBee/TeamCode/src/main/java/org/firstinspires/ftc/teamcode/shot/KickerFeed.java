@@ -3,7 +3,7 @@ package org.firstinspires.ftc.teamcode.shot;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 
 /**
- * The ball's speed into the pinch (SHOT-PHYSICS.md 5.1, 5.3): about 3.9 m/s with the lift down and 3.5 m/s raised
+ * The ball's speed into the pinch: about 3.9 m/s with the lift down and 3.5 m/s raised
  * [MEASURE]. It is known before the solve (it depends only on the lift state), so the launch model's feed term is a
  * plain lookup. If the bench shows the kicker speed changes with the gate rate, this gets a measured table.
  */

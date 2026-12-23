@@ -3,7 +3,7 @@ package org.firstinspires.ftc.teamcode.shot;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 
 /**
- * From wheel speed to ball speed and spin (SHOT-PHYSICS.md 5.2, 5.3, 5.8).
+ * From wheel speed to ball speed and spin.
  * <p>
  * The robot uses the reduced model, per piece p, with V_m = omega_m r1 the main-wheel surface speed:
  * <pre>
@@ -13,7 +13,7 @@ import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
  * </pre>
  * {@link #wheelFor} is the inverse the solver uses (one quadratic, then 2 Newton steps when eta3 is not 0).
  * {@link #idealExit449} is FRC 449's no-slip dual-wheel model, used only by the fixture tests, the truth sim, and the
- * fit's sanity bound. G, r1, and r2 come from {@code QbConfig.Shooter} (G10: still the 16T CAD ratio until the CAD
+ * fit's sanity bound. G, r1, and r2 come from {@code QbConfig.Shooter} (still the 16T CAD ratio until the CAD
  * approval; the 18T starting etas are in the tunables) [VERIFY CAD].
  */
 public final class LaunchModel {
@@ -112,8 +112,8 @@ public final class LaunchModel {
     }
 
     /**
-     * The surface's nominal spin ratio against the exit speed, {@code Sspin0 = spinEta (r1 - G r2) / (2 eta0 r1)}
-     * (SHOT-PHYSICS.md 8.1); a change over 0.003 posts a rebuild.
+     * The surface's nominal spin ratio against the exit speed, {@code Sspin0 = spinEta (r1 - G r2) / (2 eta0 r1)};
+     * a change over 0.003 posts a rebuild.
      */
     public double spinRatio0(int piece) {
         return params.spinEta(piece) * (r1 - gRatio * r2) / (2.0 * params.eta0(piece) * r1);

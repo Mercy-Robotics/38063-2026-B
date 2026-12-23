@@ -1,12 +1,10 @@
 package org.firstinspires.ftc.teamcode.math;
 
-import org.firstinspires.ftc.teamcode.core.PortedFrom;
 
 /**
  * A present / absent flag from a distance with hysteresis and a debounce time: on below {@code onBelow}, off above
  * {@code offAbove}, and the change must hold for {@code debounceSec}. Reports rising and falling edges once.
  */
-@PortedFrom("skeleton:logic/sensing/HysteresisEdge.java")
 public final class HysteresisEdge {
     private final double onBelow;
     private final double offAbove;

@@ -1,6 +1,5 @@
 package org.firstinspires.ftc.teamcode.auto.routes;
 
-import org.firstinspires.ftc.teamcode.core.PortedFrom;
 import org.firstinspires.ftc.teamcode.game.Alliance;
 import org.firstinspires.ftc.teamcode.game.FieldPoints;
 import org.firstinspires.ftc.teamcode.math.Pose2;
@@ -11,7 +10,6 @@ import java.util.Locale;
  * One immutable AUTO step, written in the RED frame; {@link AutoRoute#forAlliance} makes BLUE by a half turn
  * ({@link Alliance#fromRed}), as in the team route library. Pure Java (no FTC or Pedro imports).
  */
-@PortedFrom("skeleton:logic/auto/Step.java")
 public final class Step {
     private final StepKind kind;
     private final Pose2 pose;

@@ -1,7 +1,7 @@
 package org.firstinspires.ftc.teamcode.sim.world;
 
 /**
- * The sim's hand-written 2D rigid-body contact solver (AUTONOMY.md 11.1, decision AU-3: no new library): oriented boxes
+ * The sim's hand-written 2D rigid-body contact solver: oriented boxes
  * (robots, HIVE legs and foot bars) and circles (FLOWER pipes), the four perimeter walls as half-planes, sequential
  * impulses with Coulomb friction and restitution, then a non-energetic position projection that removes the overlap.
  * Static bodies have zero inverse mass. Preallocated: a solve allocates nothing; no randomness, no wall clock.

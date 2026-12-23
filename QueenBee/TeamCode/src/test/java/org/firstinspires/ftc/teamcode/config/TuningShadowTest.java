@@ -11,7 +11,7 @@ import org.firstinspires.ftc.teamcode.io.TuningInputs;
 import org.junit.Test;
 
 /**
- * M1-PLAN.md 3.6 (G15): the tuning shadow diffs only when the counter moved, logs each change as (slot, bits), and
+ * The tuning shadow diffs only when the counter moved, logs each change as (slot, bits), and
  * {@code apply} puts logged changes back so replay sees the same values. QbTuning: one shadowed field per public static
  * non-final field, none unsupported. Every QbTuning value this test changes is restored.
  */

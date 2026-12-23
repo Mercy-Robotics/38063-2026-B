@@ -3,11 +3,11 @@ package org.firstinspires.ftc.teamcode.auto.plan;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 
 /**
- * The planner's G409 spill fall keep-out (AUTO-PLANNER.md 5.2): while a CELL tips, its balls fall and roll out from
+ * The planner's G409 spill fall keep-out: while a CELL tips, its balls fall and roll out from
  * under it, and G409 bans catching or deflecting them. The keep-out is a circle of {@link #REACH_M} plus
  * {@link #MARGIN_M} about the floor point under the tipping CELL's aim point, from the tip start (the tipping ball
  * lands) for {@link #FALL_S}. A drive leg must not move the robot's footprint inside it during that window; a robot
- * that is standing where it just shot may stay (AUTO-ROUTES.md 3). RED frame, meters. Pure and allocation-free.
+ * that is standing where it just shot may stay. RED frame, meters. Pure and allocation-free.
  */
 public final class SpillFallZone {
     /** How far the falling balls reach from under the CELL (40 in, StarterBot value) [VERIFY: film a first tip]. */

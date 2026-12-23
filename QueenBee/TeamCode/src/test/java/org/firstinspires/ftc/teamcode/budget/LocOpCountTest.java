@@ -9,7 +9,7 @@ import org.firstinspires.ftc.teamcode.localization.TagUpdate;
 import org.junit.Test;
 
 /**
- * LOCALIZATION.md 15 (M3-PLAN.md 1.1): per loop at most one tag solve of exactly 3 Gauss-Newton iterations over at most
+ * Per loop at most one tag solve of exactly 3 Gauss-Newton iterations over at most
  * 8 tags, at most one {@code addVision}, at most one anchor, and at most 4 wall updates.
  */
 public class LocOpCountTest {

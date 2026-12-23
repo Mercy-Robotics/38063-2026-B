@@ -7,7 +7,7 @@ import java.util.Random;
 import org.junit.Test;
 
 /**
- * ClearanceOpCountTest (M5-PLAN.md 1.1 SUPER row; ARCHITECTURE.md 10.5): at most 64 ClearanceMap checks per loop, in
+ * ClearanceOpCountTest: at most 64 ClearanceMap checks per loop, in
  * the worst case of every clamp and in 2,000 loops of the whole superstructure with random goals.
  */
 public class ClearanceOpCountTest {

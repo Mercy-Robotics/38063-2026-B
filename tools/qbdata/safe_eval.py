@@ -1,4 +1,4 @@
-"""Safe evaluator for CAD module constants (CONFIG-GEN.md 5.4). Standard library only.
+"""Safe evaluator for CAD module constants. Standard library only.
 
 The CAD modules in cad/assemblies/*.py are read as TEXT and never imported. This walks each module's top-level
 Assign and AnnAssign statements in file order and keeps a table of the names it could evaluate.

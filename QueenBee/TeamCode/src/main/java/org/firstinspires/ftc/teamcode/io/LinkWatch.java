@@ -2,7 +2,7 @@ package org.firstinspires.ftc.teamcode.io;
 
 
 /**
- * The Expansion Hub link watch (ARCHITECTURE.md 7.2; G3), shared by the hardware and sim hub IOs:
+ * The Expansion Hub link watch, shared by the hardware and sim hub IOs:
  * <ul>
  *   <li>{@code EH_LOST} when an EH transaction throws or times out, or every EH value is bit-identical for
  *       {@link #FROZEN_LOOPS} loops [TUNE] while an EH motor is commanded (no false alarm with nothing commanded);</li>
@@ -13,8 +13,7 @@ package org.firstinspires.ftc.teamcode.io;
  *   <li>one probe longer than {@code EH_PROBE_MAX_MS} ({@link #PROBE_MAX_NS} [VERIFY in FL-01]) is {@code LOST_FINAL}:
  *       probing stops for the rest of the OpMode.</li>
  * </ul>
- * Inputs are the loop time, logged flags, a fingerprint of the EH values, and the measured probe time (a logged input,
- * G13), so replay repeats every decision. Allocation-free.
+ * Inputs are the loop time, logged flags, a fingerprint of the EH values, and the measured probe time, so replay repeats every decision. Allocation-free.
  */
 public final class LinkWatch {
     public static final int PROBE_MAX_MS = 25; // VERIFY

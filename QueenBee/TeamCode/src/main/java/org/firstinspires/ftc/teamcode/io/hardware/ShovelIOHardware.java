@@ -6,17 +6,17 @@ import org.firstinspires.ftc.teamcode.io.ShovelOutputs;
 import org.firstinspires.ftc.teamcode.io.SlowWriteQueue;
 
 /**
- * The FLOWER shovel v2 on the robot (ARCHITECTURE.md 6.2, 10.2; M1-PLAN.md 3.3, G10): a full-robot-width shovel on
+ * The FLOWER shovel v2 on the robot: a full-robot-width shovel on
  * front-corner pivots, <b>used at a FLOWER only, never a floor scoop</b> (the user's decision, 2026-12-13). This class
  * knows no pose at all: it sends the one position command the shovel owner gives and reads the feedback volts back.
  * <ul>
- *   <li>{@code commanded = false} sends nothing ({@link ShovelIO#channelsToSend}); in M1 nobody commands it.</li>
+ *   <li>{@code commanded = false} sends nothing ({@link ShovelIO#channelsToSend}); nobody commands it.</li>
  *   <li>Channels: {@link ShovelIO#CHANNELS} (1, [WAIT SHOVEL-SPEC-v2]). Channel 0 is the reserved v1 port pair
  *       ({@code Ports.SHOVEL}, EH servo 0, and {@code Ports.SHOVEL_FEEDBACK}, EH analog 0). A second corner-pivot servo
  *       gets the same command (a mirrored mount is a servo direction in the generated config, not a different number);
  *       its ports are [WAIT SHOVEL-SPEC-v2], so it is built missing until the spec names them.</li>
  *   <li>Feedback comes from the EH bulk data; channels past {@code channels} read NaN.</li>
- *   <li>Limp ({@link ShovelOutputs#pwmEnabled} false, M5-PLAN.md G19; SHOVEL-SPEC-v2 8.1 and F6, provisional
+ *   <li>Limp ({@link ShovelOutputs#pwmEnabled} false; SHOVEL-SPEC-v2 8.1 and F6, provisional
  *       [VERIFY SHOVEL-v2]): on the first limp loop each present channel's PWM is turned off through the
  *       {@link SlowWriteQueue} (one slow write per channel, never a stop: the servo just loses its signal), and no
  *       position is sent while limp. The next commanded position ends it: the channel is marked dirty so the position

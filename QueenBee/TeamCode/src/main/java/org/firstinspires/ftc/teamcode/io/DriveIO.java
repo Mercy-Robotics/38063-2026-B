@@ -1,7 +1,7 @@
 package org.firstinspires.ftc.teamcode.io;
 
 /**
- * Four goBILDA 5203 drive motors, CH motors 0 to 3 (ARCHITECTURE.md 6.2). Outputs are what the logic asked for, after
+ * Four goBILDA 5203 drive motors, CH motors 0 to 3. Outputs are what the logic asked for, after
  * the {@link DriveOutputs} NaN guard; the IO's {@code OutputCache} decides what is sent.
  */
 public interface DriveIO {

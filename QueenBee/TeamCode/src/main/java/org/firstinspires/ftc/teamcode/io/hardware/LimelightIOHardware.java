@@ -7,7 +7,7 @@ import org.firstinspires.ftc.teamcode.io.LimelightOutputs;
 import org.firstinspires.ftc.teamcode.io.MatchInputs;
 
 /**
- * The Limelight 3A (CH USB 3.0; LOCALIZATION.md 5, 8.3; PORT-MAP.md 15 M1 row). The SDK's poller thread holds the latest
+ * The Limelight 3A (CH USB 3.0). The SDK's poller thread holds the latest
  * result; step 3 copies its primitives into the preallocated arrays of {@link LimelightInputs} (at most
  * {@link LimelightInputs#MAX_TAGS} tags, 4 corners each) [MEASURE in FL-01 that the SDK getters do not allocate on the
  * loop thread]. No hub transaction (USB). The frame key is the result's {@code getTimestamp()}, kept bit-exact (only
@@ -15,7 +15,7 @@ import org.firstinspires.ftc.teamcode.io.MatchInputs;
  * <p>
  * <b>Pipeline switch.</b> The SDK's {@code pipelineSwitch} is a blocking HTTP POST on the calling thread (a 100 ms connect
  * timeout and a 15 s read timeout), so it runs only when a pipeline is asked for ({@code pipeline >= 0}), only in INIT
- * (refused while RUNNING and after STOP: the M7 worker owns a switch in a match), at most once per
+ * (refused while RUNNING and after STOP: the  worker owns a switch in a match), at most once per
  * {@link #SWITCH_PERIOD_S} on the loop clock, and at most {@link #SWITCH_MAX_TRIES} times per requested pipeline; a
  * failed or thrown try counts a fault.
  */

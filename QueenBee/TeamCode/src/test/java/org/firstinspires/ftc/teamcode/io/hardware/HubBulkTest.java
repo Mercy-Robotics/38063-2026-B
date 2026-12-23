@@ -14,7 +14,7 @@ import org.junit.Before;
 import org.junit.Test;
 
 /**
- * TEST-PLAN.md 4.5 {@code HubBulkTest}; ARCHITECTURE.md 5.3, 7.2: MANUAL mode at build, one clear per hub per loop (at
+ * {@code HubBulkTest}, 7.2: MANUAL mode at build, one clear per hub per loop (at
  * step 2, before any read), one counted bulk read per hub per loop, the paced battery read, and the CH_RESET evidence.
  */
 public class HubBulkTest {

@@ -46,7 +46,7 @@ public final class LogTestFiles {
     }
 
     /**
-     * True when the run asked to rewrite this golden file ({@code -PupdateGolden=<name>}, TEST-PLAN.md 4.22). Refused
+     * True when the run asked to rewrite this golden file. Refused
      * (an {@link IllegalStateException}) while a local field or model override is set ({@link #localOverride}), so a
      * committed golden is always made from the public, manual-value field (SIM-3D-DESIGN 10.6).
      */

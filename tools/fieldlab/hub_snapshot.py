@@ -5,7 +5,7 @@
     python tools/fieldlab/hub_snapshot.py restore --from fieldlab-runs/<date>/before [--cards <folder>] [--discard-cards]
     python tools/fieldlab/hub_snapshot.py check --against fieldlab-runs/<date>/before
 
-M2-PLAN.md 5.2, FIELDLAB-RUNBOOK.md sections 2, 4, and 6, TEST-PLAN.md 8.2 FL-00, and Kinetic's K8 rules: the files
+, and Kinetic's K8 rules: the files
 are the robot configurations (/sdcard/FIRST/*.xml), Kinetic's storage folder (/sdcard/FIRST/kinetic/), and the
 competition flag file (/sdcard/FIRST/kinetic.competition, which may be absent: deleting it turns competition mode off,
 so it is restored exactly, present or absent). Kinetic's tunables.json and server.json are never written except as the

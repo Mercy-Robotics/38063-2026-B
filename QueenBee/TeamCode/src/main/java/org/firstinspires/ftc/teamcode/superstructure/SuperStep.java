@@ -6,7 +6,7 @@ import org.firstinspires.ftc.teamcode.io.Inputs;
 import org.firstinspires.ftc.teamcode.io.Outputs;
 
 /**
- * The superstructure's two loop steps (ARCHITECTURE.md 5.1; M5-PLAN.md 3.1): {@link #update} at step 9, after the safe
+ * The superstructure's two loop steps: {@link #update} at step 9, after the safe
  * defaults and the localization requests, reads {@link Requests} and the inputs, runs the rule guards, the degraded
  * modes, the sub-machines, the interlocks, and the clearance clamps, and writes {@link RobotState#sup} and the mechanism
  * setpoints; {@link #mechanisms} at step 11 runs the mechanism controllers into {@code out} with the measured,

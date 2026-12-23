@@ -3,7 +3,7 @@ package org.firstinspires.ftc.teamcode.sim.shot;
 import org.firstinspires.ftc.teamcode.shot.ShotInputs;
 
 /**
- * What the shot rig asks each loop (M4-PLAN.md 6, G17): given what the robot knows ({@link ShotRig.Known}) and this
+ * What the shot rig asks each loop: given what the robot knows ({@link ShotRig.Known}) and this
  * loop's noisy {@link ShotInputs} (filled and validated by the rig; the target is the policy's to fill), decide where to
  * aim the turret, the hood and wheel targets, and whether to fire now.
  * <p>

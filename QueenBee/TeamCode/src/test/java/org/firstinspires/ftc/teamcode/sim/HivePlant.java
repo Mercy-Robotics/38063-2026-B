@@ -5,8 +5,7 @@ import org.firstinspires.ftc.teamcode.game.Alliance;
 import org.firstinspires.ftc.teamcode.sim.ball.Hives;
 
 /**
- * The two HIVEs' tilt states and where their 16 AprilTags are (LOCALIZATION.md 8.1 and 18.2 item 3; TEST-PLAN.md 6.5;
- * M3-PLAN.md 6). Built from the same {@code FieldConfig} rows {@code game/TagMap} reads, but computed here on its own,
+ * The two HIVEs' tilt states and where their 16 AprilTags are. Built from the same {@code FieldConfig} rows {@code game/TagMap} reads, but computed here on its own,
  * so a {@code TagMap} mistake shows up as a disagreement instead of being copied:
  * <pre>
  * HIVE 0 red (x = HIVE_RED_CENTER_X_M), HIVE 1 blue (x = HIVE_BLUE_CENTER_X_M); pivot axis along x at y = S/2,
@@ -25,9 +24,9 @@ import org.firstinspires.ftc.teamcode.sim.ball.Hives;
  *
  * <p>M5 ball world ({@link Hives}): each CELL keeps its contents (POLLEN, red NECTAR, blue NECTAR). The starting up CELL
  * of each HIVE holds 3 NECTAR of its HIVE's color (manual 10.3.1). A ball resting in the up CELL adds to it; at 8
- * POLLEN-equivalents (NECTAR 5/3, TEST-PLAN.md 6.5 [VERIFY on a real HIVE, FL-11]) the HIVE tips at that time, the old
+ * POLLEN-equivalents (NECTAR 5/3,  [VERIFY on a real HIVE, FL-11]) the HIVE tips at that time, the old
  * up CELL's contents spill, and it empties. Only the ball world calls {@link #addToUpCell}; with balls off the contents
- * are never read, so the M1 to M4 runs are unchanged.
+ * are never read, so the runs are unchanged.
  */
 final class HivePlant implements Hives {
     static final int RED = 0;

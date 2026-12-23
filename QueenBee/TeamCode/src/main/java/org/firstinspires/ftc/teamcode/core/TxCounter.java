@@ -1,13 +1,13 @@
 package org.firstinspires.ftc.teamcode.core;
 
 /**
- * Exact hub transactions per loop, by kind (ARCHITECTURE.md 5.4). Every hardware and sim IO, and the shared IO policies
+ * Exact hub transactions per loop, by kind. Every hardware and sim IO, and the shared IO policies
  * ({@code io/OutputCache}, {@code io/SlowWriteQueue}), call {@link #add} once per transaction, so the robot and the sim
  * count by the same rules ({@code TxBudgetTest}). It also keeps this loop's ordered list (kind and device id) for the
  * overrun record and the sim's timing plan.
  * <p>
  * Diagnostics only: the readers ({@code tx...} methods) are used only by {@code Robot}, {@code telemetry},
- * {@code logging}, {@link LoopTimer}, and tests (ArchitectureTest {@code diagnosticsReaders}, G24). Allocation-free.
+ * {@code logging}, {@link LoopTimer}, and tests. Allocation-free.
  */
 public final class TxCounter {
     /** Transactions kept in this loop's ordered list; later ones are counted but not listed. */

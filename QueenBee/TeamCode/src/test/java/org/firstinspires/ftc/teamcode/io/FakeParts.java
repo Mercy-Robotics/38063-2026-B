@@ -10,7 +10,7 @@ import org.firstinspires.ftc.teamcode.core.TxCounter;
 import org.firstinspires.ftc.teamcode.logging.LogRecord;
 
 /**
- * Scripted IOs for unit tests (ARCHITECTURE.md 6.3): every call is recorded in {@link #events} ({@code "read:<io>"},
+ * Scripted IOs for unit tests: every call is recorded in {@link #events} ({@code "read:<io>"},
  * {@code "write:<io>"}, {@code "bulkClear"}, {@code "slow:<kind>"}), tagged with the loop step when a
  * {@link #sectionSource} is set ({@code "READ read:hub"}). Each IO's {@code updateInputs} copies the matching object of
  * {@link #script} (through the log record, so every field is copied); each {@code applyOutputs} copies what it was given

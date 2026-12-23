@@ -9,7 +9,7 @@ import org.firstinspires.ftc.teamcode.logging.AllocMeter;
 import org.junit.Test;
 
 /**
- * AUTONOMY.md 3 rule 1 for the world step: after construction {@code WorldModel.update} (and the webcam request)
+ * for the world step: after construction {@code WorldModel.update} (and the webcam request)
  * allocate nothing, on a busy tape (frames with balls, robots, signs, free space, FLOWER checks, pickups, volleys).
  * Measured the {@code ZeroAllocTest} way: warm up, then windows of 1,000 loops; the first window that allocates nothing
  * counts. The warm-up and the window count are long because, after the class-scanning arch tests in the same JVM, the

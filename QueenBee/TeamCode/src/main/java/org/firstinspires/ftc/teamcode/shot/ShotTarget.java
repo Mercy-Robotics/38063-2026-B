@@ -3,7 +3,7 @@ package org.firstinspires.ftc.teamcode.shot;
 import org.firstinspires.ftc.teamcode.math.Vec3;
 
 /**
- * What the shot aims at (SHOT-PHYSICS.md 7.1, 7.5, 19), filled in place by {@code HiveModel.target} or
+ * What the shot aims at, filled in place by {@code HiveModel.target} or
  * {@code FlowerTarget}: the aim point and the opening's plane axes, then either the CELL opening polygon (at most
  * {@link #MAX_POLY} points, in (width, height above the lip) meters of the plane) or the FLOWER cylinder (radius, top z,
  * depth), the obstacles as capsules (at most {@link #MAX_OBSTACLES}), and the limits the make check reads. Preallocated;
@@ -15,10 +15,10 @@ public final class ShotTarget {
     public static final int KIND_FLOWER_TOP = 2;
     /** Opening polygon points (the CELL pentagon). */
     public static final int MAX_POLY = 5;
-    /** Obstacle capsules (the HIVE frame legs; G7). */
+    /** Obstacle capsules (the HIVE frame legs). */
     public static final int MAX_OBSTACLES = 8;
 
-    /** False when there is no target (none armed, mid-tip: SHOT-PHYSICS.md 7.4). */
+    /** False when there is no target (none armed, mid-tip). */
     public boolean valid;
     /** {@link #KIND_HIVE_CELL} or {@link #KIND_FLOWER_TOP}. */
     public int kind;

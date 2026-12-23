@@ -16,10 +16,10 @@ import java.io.File;
 import java.io.IOException;
 
 /**
- * The M5 TeleOp scenarios build, INIT, and run under the sim driver with the production TeleOp wiring
+ * The TeleOp scenarios build, INIT, and run under the sim driver with the production TeleOp wiring
  * ({@code RobotFactory.teleopHooks}: the request source, the superstructure, and the TeleOp drive): no exception, the
  * clock runs to the referee's assessment, the report is written, two runs of one seed hash the same, and the wiring
- * itself is checked (M5 INTEGRATE). Ungated.
+ * itself is checked. Ungated.
  */
 public class TeleOpScenarioSmokeTest {
     @Test

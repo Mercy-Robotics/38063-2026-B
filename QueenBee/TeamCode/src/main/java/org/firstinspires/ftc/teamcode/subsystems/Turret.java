@@ -9,7 +9,7 @@ import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.firstinspires.ftc.teamcode.superstructure.Superstructure;
 
 /**
- * The turret controller (KINETIC-PLAN.md 11.1 and 11.2; ARCHITECTURE.md 10.4 "Turret travel"; replaces the skeleton's
+ * The turret controller (replaces the skeleton's
  * {@code TurretController}): a Kinetic {@code TURRET} control in degrees, <b>not</b> {@code continuous()}, with
  * {@code softLimits(-190, 190)}, every setpoint unwrapped by {@link TurretWrap} into that range first (so a target across
  * +/-180 deg never takes the short way into a hard stop or through the cable wrap), then the Queen Bee field-lock
@@ -22,8 +22,8 @@ import org.firstinspires.ftc.teamcode.superstructure.Superstructure;
  * and the <b>{@code T_WORST} taper</b>: toward a soft limit the speed may be at most
  * {@code min(sqrt(2 brake d_soft), (d_hard - 2 deg) / T_WORST)}, and 90 deg/s inside 30 deg of a soft limit; a turret
  * already faster than that gets no power toward the limit, and none at or past the soft limit. {@code T_WORST} is 40 ms,
- * or 40 ms plus {@code EH_PROBE_MAX_MS} while EH_LOST (the CR servos hold their last command meanwhile, ARCHITECTURE.md
- * 7.2). The one power goes to <b>both</b> CR servos (decision A4: two signals, no Y cable; {@code TurretIOHardware}
+ * or 40 ms plus {@code EH_PROBE_MAX_MS} while EH_LOST (the CR servos hold their last command meanwhile,
+ * 7.2). The one power goes to <b>both</b> CR servos ({@code TurretIOHardware}
  * writes it to each). Every gain is a {@code QbTuning.Turret} tunable read through the view [TUNE]; geometry is CAD
  * [VERIFY]. Allocation-free per loop apart from the Kinetic {@code update} allowance.
  */
@@ -92,7 +92,7 @@ public final class Turret {
         // lag a moving one; the CR servos' top speed limits a slew.
         this.ctl.units("deg").ticksPerUnit(COUNTS_PER_DEG).softLimits(-TurretWrap.softLimit(), TurretWrap.softLimit())
                 .maxPower(maxPower).tolerance(toleranceDeg).profile(0.0, 0.0);
-        // the live port hands back Kinetic's cached control: forget the last OpMode's position and integral (M5 review)
+        // the live port hands back Kinetic's cached control: forget the last OpMode's position and integral
         this.ctl.stop();
     }
 
@@ -173,13 +173,13 @@ public final class Turret {
     }
 
     /**
-     * Step 11: the controller with the measured, uncapped {@code dt} (KINETIC-PLAN.md 11.1), then the feedforward and
+     * Step 11: the controller with the measured, uncapped {@code dt}, then the feedforward and
      * the taper. Returns the power for both servos.
      *
      * @param rawCounts     the raw Through Bore count
      * @param offsetCounts  {@code TurretZero}'s offset (angle = (raw - offset) / counts per degree)
      * @param countsPerS    the raw count rate
-     * @param zeroValid     false: no turret power at all (ARCHITECTURE.md 10.4), except an open-loop re-home seek
+     * @param zeroValid     false: no turret power at all, except an open-loop re-home seek
      * @param batteryV      the battery voltage
      * @param dtS           the measured loop {@code dt}, uncapped
      */
@@ -187,7 +187,7 @@ public final class Turret {
                          double dtS) {
         if (Double.compare(offsetCounts, lastOffsetCounts) != 0 || zeroValid != lastZeroValid) {
             // a new zero (the INIT confirm, a re-home) jumps the position: Kinetic asks for stop() before a re-zero so
-            // its velocity unwrap never reads the jump as motion (M5 review m1)
+            // its velocity unwrap never reads the jump as motion
             ctl.stop();
             lastOffsetCounts = offsetCounts;
             lastZeroValid = zeroValid;
@@ -207,7 +207,7 @@ public final class Turret {
             lastCtl = ctl.update(posCounts, countsPerS, v, dtS);
             // The field-lock feedforward: the goal's rate (the bearing rate minus the yaw rate). kV drives it, and kD
             // times it turns Kinetic's damping on the measured speed into damping on the error's rate. Its clamp is
-            // tied to SOTM_MAX_TURRET_RATE_FRAC plus 0.1 (KINETIC-PLAN.md 11.2).
+            // tied to SOTM_MAX_TURRET_RATE_FRAC plus 0.1.
             double rate = aimRateDegPerS - yawRateDegPerS;
             double kff = Math.abs(kV) + Math.abs(kD);
             double err = goalDeg - angleDeg;

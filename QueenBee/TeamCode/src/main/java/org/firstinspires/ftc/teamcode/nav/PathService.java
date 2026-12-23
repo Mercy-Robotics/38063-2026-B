@@ -17,7 +17,7 @@ import org.firstinspires.ftc.teamcode.nav.avoid.Detour;
 import org.firstinspires.ftc.teamcode.nav.avoid.StaticKeepOuts;
 
 /**
- * The live path service (AUTONOMY.md 7; AUTO-PLANNER.md 10.2): {@link PathPlanner} over Kinetic's
+ * The live path service: {@link PathPlanner} over Kinetic's
  * {@code KineticPathfinder.find} on a copy of the static project (the HIVE frame as a rectangle keep-out with
  * {@code HIVE_MARGIN_M}, the AUTO center line as an auto-only keep-out) plus one {@code KineticKeepOut.circle}
  * per request obstacle whose window is open. Kinetic plans, Queen Bee picks, Pedro (or the TeleOp follower) follows.
@@ -36,7 +36,7 @@ import org.firstinspires.ftc.teamcode.nav.avoid.StaticKeepOuts;
  *   ({@link KineticToPedro#sweepClear}); a failed sweep falls back to the cached leg.</li>
  * </ul>
  * The loop-thread calls ({@link #request}, {@link #poll}, {@link #setNow}) allocate nothing; the job allocates inside
- * the pathfinder's allowance (Kinetic's grid, request G21), on the worker. One instance per robot.
+ * the pathfinder's allowance, on the worker. One instance per robot.
  */
 public final class PathService implements PathPlanner {
 

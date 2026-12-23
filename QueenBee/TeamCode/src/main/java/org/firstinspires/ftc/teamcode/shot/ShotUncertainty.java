@@ -3,7 +3,7 @@ package org.firstinspires.ftc.teamcode.shot;
 import org.firstinspires.ftc.teamcode.math.NormalCdf;
 
 /**
- * The error budget and P(make) (SHOT-PHYSICS.md 11.2 and 12.1).
+ * The error budget and P(make).
  * <p>
  * <b>Budget (11.2).</b> One standard deviation each, from {@link ShotParams} defaults or the live sources: the pose
  * sigma along and across the shot (fusion covariance when present, else 25 mm after a fix plus 1% of the distance

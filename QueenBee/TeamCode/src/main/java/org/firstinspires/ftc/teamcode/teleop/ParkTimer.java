@@ -6,7 +6,7 @@ import org.firstinspires.ftc.teamcode.drive.AccelCaps;
 import org.firstinspires.ftc.teamcode.game.FieldFrames;
 
 /**
- * The TeleOp park-time estimate {@code T_park_p90} (AUTO-PLANNER.md 12.3; M5-PLAN.md G12, until the M7 {@code LegGraph}
+ * The TeleOp park-time estimate {@code T_park_p90} (until the  {@code LegGraph}
  * and {@code RoadPlanner}):
  * <pre>
  * T_park_p90 = TIME_P90_FACTOR x drive(route from p + 0.8 s x v to the spot)

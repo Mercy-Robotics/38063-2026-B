@@ -10,7 +10,7 @@ import org.firstinspires.ftc.teamcode.sim.world.Arena;
 import org.junit.Test;
 
 /**
- * {@code BallRollTest} (AUTONOMY.md 11.1): the ball world's physical mode. A rolling ball stops within the distance the
+ * {@code BallRollTest}: the ball world's physical mode. A rolling ball stops within the distance the
  * rolling resistance and the speed loss give in closed form; a ball bounces off a wall with the wall restitution and
  * keeps most of its slide; two balls in the arena exchange momentum (the struck one leaves faster, momentum kept); a
  * ball meets a HIVE leg and bounces back. With the physical mode off the old fixed slide is unchanged.

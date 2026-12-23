@@ -14,7 +14,7 @@ import org.firstinspires.ftc.teamcode.io.IndexerOutputs;
 import org.junit.Test;
 
 /**
- * Indexer (M5-PLAN.md 1.1 SUPER row; moves the IndexerLogicTest sensor cases): a Kinetic ROLLER, the S2 debounce
+ * Indexer (moves the IndexerLogicTest sensor cases): a Kinetic ROLLER, the S2 debounce
  * (rise and fall times, one edge each), the S1 pass with its type vote (an opponent sample wins ties), the gate crank
  * power passed through clamped.
  */

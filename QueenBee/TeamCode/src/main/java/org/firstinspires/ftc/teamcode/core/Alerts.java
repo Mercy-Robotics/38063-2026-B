@@ -1,7 +1,7 @@
 package org.firstinspires.ftc.teamcode.core;
 
 /**
- * Named, leveled, edge-triggered alerts (ARCHITECTURE.md 7.2). An alert is registered once (at construction, never in
+ * Named, leveled, edge-triggered alerts. An alert is registered once (at construction, never in
  * the loop) and then raised or cleared by its id; only an edge writes an event (one line on raise, one on clear), so a
  * condition that stays true for a whole match costs one line. The event ring keeps the last {@link #EVENT_CAPACITY}
  * events with their loop index for the log and the Driver Station. Allocation-free after registration (a raise with a

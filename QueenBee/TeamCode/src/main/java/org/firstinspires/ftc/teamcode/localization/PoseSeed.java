@@ -1,7 +1,7 @@
 package org.firstinspires.ftc.teamcode.localization;
 
 /**
- * A seed for the best pose (LOCALIZATION.md 6.1, 6.2, 7.6, 8.10, 11.7; {@code FieldPoseEstimator.seed}): where the robot
+ * A seed for the best pose ({@code FieldPoseEstimator.seed}): where the robot
  * is, how sure that is, and why. Frame F (team field frame), meters and radians. Filled in place; {@link #seq} counts each
  * new seed so a reader sees a change without comparing doubles. {@code StartAssert} writes its start-pose request as one
  * of these (6.6.4) and re-sends it each loop until a READY reading matches.

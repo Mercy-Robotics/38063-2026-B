@@ -11,9 +11,9 @@ import org.firstinspires.ftc.teamcode.game.TagMap;
 import org.junit.Test;
 
 /**
- * ShotRules (SHOT-PHYSICS.md 12.4 RULE_LOCK; M4-PLAN.md 1.1): G417 (never the opponent's CELL), G403 (AUTO end), G404
+ * ShotRules: G417 (never the opponent's CELL), G403 (AUTO end), G404
  * (TeleOp end), G410 (FLOWERs locked until 1:00 left plus FLOWER_UNLOCK_MARGIN_S; the lob and the NECTAR path), and
- * the lob's piece (7.5: only our own NECTAR; M4 review).
+ * the lob's piece (7.5: only our own NECTAR).
  */
 public class ShotRulesTest {
     private static ShotInputs tele(double left) {

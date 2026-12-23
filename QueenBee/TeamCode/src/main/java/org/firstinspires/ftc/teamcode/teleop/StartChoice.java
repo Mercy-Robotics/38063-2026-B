@@ -6,9 +6,9 @@ import org.firstinspires.ftc.teamcode.game.Alliance;
 import org.firstinspires.ftc.teamcode.game.FieldFrames;
 
 /**
- * The TeleOp start pose (PORT-MAP.md 6.3 RT in INIT; StarterBot {@code StartChoice}; M5-PLAN.md G25): NONE, AUTO, or
- * START PLACE, stepped by RT presses. AUTO (the AUTO hand-off) is M6, so it is skipped while
- * {@link #setAutoAvailable} is false (always in M5). A driver's press keeps the choice through an alliance change.
+ * The TeleOp start pose (StarterBot {@code StartChoice}): NONE, AUTO, or
+ * START PLACE, stepped by RT presses. AUTO (the AUTO hand-off) is, so it is skipped while
+ * {@link #setAutoAvailable} is false. A driver's press keeps the choice through an alliance change.
  * <p>
  * START PLACE is the hand placement the drivers can repeat without a jig: the robot's back against the alliance wall
  * rail, centered on the LOADING ZONE, facing away from the wall (from the {@code FieldConfig} zone and rail keys and the
@@ -23,7 +23,7 @@ public final class StartChoice {
     private boolean driverChose;
     private boolean autoAvailable;
 
-    /** Whether a fresh AUTO hand-off exists (M6); with one and no driver press, AUTO is the default. */
+    /** Whether a fresh AUTO hand-off exists; with one and no driver press, AUTO is the default. */
     public void setAutoAvailable(boolean available) {
         autoAvailable = available;
         if (!driverChose) {
@@ -74,7 +74,7 @@ public final class StartChoice {
         }
     }
 
-    /** True when the choice seeds a pose (START PLACE; AUTO in M6). */
+    /** True when the choice seeds a pose (START PLACE). */
     public boolean seeds() {
         return option == Option.START_PLACE;
     }

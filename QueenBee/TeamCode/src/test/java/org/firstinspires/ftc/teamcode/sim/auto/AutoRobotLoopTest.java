@@ -31,7 +31,7 @@ import org.firstinspires.ftc.teamcode.world.WorldView;
 import org.junit.Test;
 
 /**
- * The element-aware AUTO on the whole 17-step robot loop in the sim (AUTONOMY.md 3): {@link AutoWiring} hooks (the
+ * The element-aware AUTO on the whole 17-step robot loop in the sim: {@link AutoWiring} hooks (the
  * request source, the AUTO drive step, the superstructure, the planner on the inline worker that step 12 runs) from
  * the GARDEN-side wall start. Checks that the robot plans in INIT, starts tasks, moves off its start, ends the AUTO
  * with everything stopped, and that the AUTO loop (the planner chunks included) allocates nothing once warm. The world
@@ -94,7 +94,7 @@ public class AutoRobotLoopTest {
     }
 
     /**
-     * AUTONOMY.md 8 in AUTO: a partner track parked in the lane the plan drives (found from the same seed's run with an
+     * in AUTO: a partner track parked in the lane the plan drives (found from the same seed's run with an
      * empty world, 1 m along it) stops the robot short of it, with no contact, at any point of the AUTO. The partner is
      * a track only (no body in the sim), so only the avoider keeps the robot off it.
      */

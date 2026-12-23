@@ -6,11 +6,11 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 /**
- * The check split (SHOT-PHYSICS.md 9.6; M4-PLAN.md 1.1): run A flies the command (the model's own error, which the
+ * The check split: run A flies the command (the model's own error, which the
  * nudge absorbs) and run B flies the measured mechanisms (P(make) and the gate, never the nudge). A steady 0.5 deg turret
  * lag leaves the nudge under 0.05 deg after 200 loops; a wheel 6% low leaves the command unchanged; an Sspin0 mismatch
  * (the check's spin against the surface's) is nudged out within 20 loops with under 10% overshoot. On a still robot
- * (where run B may stand in for run A) a low wheel or a turret off its command never moves the nudge either (M4 review:
+ * (where run B may stand in for run A) a low wheel or a turret off its command never moves the nudge either (review:
  * only a settled robot, every mechanism on its command, skips run A).
  */
 public class ShotCheckSplitTest {

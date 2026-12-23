@@ -18,7 +18,7 @@ import org.firstinspires.ftc.teamcode.io.WorkerInputs;
 import org.junit.Test;
 
 /**
- * M4 plan 1.1 ({@code ShotSurfaceHashTest}; SHOT-PHYSICS.md 8.3, ARCHITECTURE.md 9.3): the header stores every input
+ * Plan 1.1 ({@code ShotSurfaceHashTest}): the header stores every input
  * value and their SHA-256 {@code inputHash}; the solver uses the stored values, not the live ones; a mismatch at INIT
  * posts a rebuild in practice and, under {@code MATCH_LOCK}, raises the WARNING "Saved shot tuning not applied: write it
  * to code or clear it", uses the committed surface, and leaves scoring on (never FATAL).

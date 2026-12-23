@@ -1,12 +1,10 @@
 package org.firstinspires.ftc.teamcode.math;
 
-import org.firstinspires.ftc.teamcode.core.PortedFrom;
 
 /**
  * Immutable field pose: x, y in inches, heading in radians (0 = +x, counter-clockwise positive). +x toward blue, +y away from the audience.
  * Robot frame (forward, left): +forward = intake end, +left = 90 deg counter-clockwise; origin = rotation center.
  */
-@PortedFrom("skeleton:logic/geometry/Pose2.java")
 public final class Pose2 {
     /** Field x in inches (0 at the red wall, grows toward blue). */
     public final double x;

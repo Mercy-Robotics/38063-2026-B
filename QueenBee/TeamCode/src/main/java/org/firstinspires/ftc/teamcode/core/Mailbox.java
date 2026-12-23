@@ -3,8 +3,7 @@ package org.firstinspires.ftc.teamcode.core;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * A lock-free triple buffer from one writer thread to one reader thread (ARCHITECTURE.md 5.2, SHOT-PHYSICS.md 13; M4
- * plan G3). The three slots are made once by the factory; the writer fills {@link #writeSlot()} and publishes it with a
+ * A lock-free triple buffer from one writer thread to one reader thread. The three slots are made once by the factory; the writer fills {@link #writeSlot()} and publishes it with a
  * new sequence number, the reader takes the newest published slot with {@link #poll()} and keeps it until its next
  * poll. Each side owns its slot alone, so a read is never torn; the newest result is never lost (an older unread one is
  * overwritten, which is the point: the loop wants the newest); the reader's sequence never goes backward.

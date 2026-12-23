@@ -5,8 +5,8 @@ import org.firstinspires.ftc.teamcode.io.ImuInputs;
 import org.firstinspires.ftc.teamcode.math.Angles;
 
 /**
- * The Pinpoint heading against the hub IMU (LOCALIZATION.md 6.4 and 6.6.6; AUTO-SPIN.md 4.1 patch 04, cause C1). This is
- * patch 04's rule with the IMU health rules, <b>not</b> FieldLab's one-loop rule (M3 G22): a trip needs agreeing checks in
+ * The Pinpoint heading against the hub IMU. This is
+ * patch 04's rule with the IMU health rules, <b>not</b> FieldLab's one-loop rule: a trip needs agreeing checks in
  * a row, and an unhealthy IMU never trips and is never followed. It runs on each fresh IMU sample while the OpMode runs.
  * <ul>
  *   <li><b>Window check</b> (fast faults): the heading change over the last {@code HEADING_WINDOW_S} from both sources;
@@ -23,7 +23,7 @@ import org.firstinspires.ftc.teamcode.math.Angles;
  *       A sample whose yaw is bit-identical to the last one is never checked (it may be the start of a freeze).
  *       While unhealthy, a re-initialize is asked at most once every {@code IMU_REINIT_PERIOD_S} (6.6.7).</li>
  *   <li><b>A trip in AUTO</b>: {@link RejectReason#HEADING_DISAGREE} and the hold, on the same loop, for the rest of AUTO
- *       (README R-SPIN-1, HOLD). Continuing on the IMU heading instead would need a
+ *       (HOLD). {@code Loc.AUTO_HEADING_DISAGREE_ACTION} = IMU (continue on the IMU heading) needs a
  *       healthy IMU and a tag lock first, which only {@code QbLocalizer} knows; it is not built, so a trip always holds.</li>
  *   <li><b>A trip in TeleOp</b>: IMU heading mode for the rest of the OpMode (no switching back): every fresh healthy
  *       sample is a heading measurement {@code z = imuYawRad + imuOffsetRad} in {@code LocSignals}, where the offset

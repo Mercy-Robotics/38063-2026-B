@@ -20,7 +20,7 @@ import org.firstinspires.ftc.shared.fieldmath.FieldLabKeys.Sd;
 import org.firstinspires.ftc.shared.fieldmath.FieldLabKeys.Tx;
 
 /**
- * The generator of {@code fieldlab/full-fixture.json} (M2-PLAN.md 3.5): every M2 section filled with clearly synthetic
+ * The generator of {@code fieldlab/full-fixture.json}: every M2 section filled with clearly synthetic
  * numbers (round costs such as 2 ms, tag rows such as 400 mm; never a measurement or a field dimension). Each
  * distribution is built from samples placed so its p50, p95, p99, and max are exactly the round values given, so the
  * bins agree with the percentiles. {@code FullFixtureTest} keeps the resource equal to this output; regenerate with

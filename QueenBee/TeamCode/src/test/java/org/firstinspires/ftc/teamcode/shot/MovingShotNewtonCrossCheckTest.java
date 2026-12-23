@@ -6,7 +6,7 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 /**
- * Cross-check of the surface-based vector method against an independent Newton solve (M4-PLAN.md 1.1): for the
+ * Cross-check of the surface-based vector method against an independent Newton solve: for the
  * solver's release point, ground elevation, and spin, {@link NewtonFlightTimeSolver} finds the ground launch velocity
  * that hits the aim with a fine RK4 step; the solver's ground launch velocity, flown the same way, crosses the plane
  * within 1 cm of the aim, and its flight time agrees.

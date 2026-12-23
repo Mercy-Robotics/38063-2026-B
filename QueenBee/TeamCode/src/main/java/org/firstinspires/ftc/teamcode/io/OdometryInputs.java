@@ -5,9 +5,9 @@ import com.kinetic.KineticInput;
 import org.firstinspires.ftc.teamcode.logging.LogRecord;
 
 /**
- * Pinpoint odometry (LOCALIZATION.md 5), plus the auto-spin fields (AUTO-SPIN.md 6.1 and 8; G8): pod ticks for the
+ * Pinpoint odometry, plus the auto-spin fields: pod ticks for the
  * still check, firmware version and CRC state, the settings read-back, the measured read time, and the count of landed
- * reset and recalibrate writes (M3 G4). One read per loop
+ * reset and recalibrate writes. One read per loop
  * (position, velocity, status, pods). Raw values in the Pinpoint frame; the subsystem converts.
  */
 public final class OdometryInputs {
@@ -16,7 +16,7 @@ public final class OdometryInputs {
         NOT_READY, READY, CALIBRATING, FAULT_X_POD_NOT_DETECTED, FAULT_Y_POD_NOT_DETECTED, FAULT_NO_PODS_DETECTED,
         FAULT_IMU_RUNAWAY, FAULT_BAD_READ;
 
-        /** A device fault (a pod or the IMU), not a failed read: {@code PINPOINT_LOST} at once (LOCALIZATION.md 6.2). */
+        /** A device fault (a pod or the IMU), not a failed read: {@code PINPOINT_LOST} at once. */
         public boolean isPodFault() {
             return this == FAULT_X_POD_NOT_DETECTED || this == FAULT_Y_POD_NOT_DETECTED || this == FAULT_NO_PODS_DETECTED
                     || this == FAULT_IMU_RUNAWAY;
@@ -27,7 +27,7 @@ public final class OdometryInputs {
 
     /** The last read did not throw. */
     public boolean connected;
-    /** Device status as read; a NaN or zero read is still passed on as read (OdometryGuard, M3, judges it). */
+    /** Device status as read; a NaN or zero read is still passed on as read. */
     public Status status = Status.NOT_READY;
     /** The Pinpoint's own update rate (Hz). */
     public double deviceHz;
@@ -45,7 +45,7 @@ public final class OdometryInputs {
     @KineticInput(units = "rad/s") public double omegaRadPerS;
     /** Stamp right after the read (ns). */
     public long sampleNs;
-    /** Raw x pod encoder ticks (GyroGuard still check, AUTO-SPIN 6.1). */
+    /** Raw x pod encoder ticks. */
     public int xPodTicks;
     /** Raw y pod encoder ticks. */
     public int yPodTicks;
@@ -59,11 +59,11 @@ public final class OdometryInputs {
     public double readbackXOffsetMm;
     /** Read-back y pod offset (mm). */
     public double readbackYOffsetMm;
-    /** Measured duration of this loop's read (ns; G13, {@code I2C_SLOW_MS}). */
+    /** Measured duration of this loop's read (ns). */
     public long readNs;
     /**
      * Reset and recalibrate writes that landed this OpMode ({@code resetPosAndIMU} plus {@code recalibrateIMU} calls that
-     * returned without a throw; M1 R9, M3 G4). A change tells {@code StartAssert} and {@code QbLocalizer} that the
+     * returned without a throw). A change tells {@code StartAssert} and {@code QbLocalizer} that the
      * Pinpoint pose or heading was re-zeroed, even when a moving robot hides the jump.
      */
     public int resetCount;

@@ -11,12 +11,12 @@ import java.util.Random;
 import org.junit.Test;
 
 /**
- * FL-10's tag solve on synthetic views (M2-PLAN.md 1.1 and 5.3): known tags and a known mount, the views built with the
+ * FL-10's tag solve on synthetic views: known tags and a known mount, the views built with the
  * inverse model. Every number is synthetic and round (tag rows at 400 mm out, 1200 and 900 mm up), never a field
  * dimension.
  */
 public class TagSolveTest {
-    /** The true mount; the taped one is off in yaw, forward, and left. Height and pitch are taped correctly (G9). */
+    /** The true mount; the taped one is off in yaw, forward, and left. Height and pitch are taped correctly. */
     static final TagSolve.Mount TRUE_MOUNT = new TagSolve.Mount(150, -30, 250, 15, 0, 2.0);
     static final TagSolve.Mount TAPED = new TagSolve.Mount(140, -20, 250, 15, 0, 0.0);
 

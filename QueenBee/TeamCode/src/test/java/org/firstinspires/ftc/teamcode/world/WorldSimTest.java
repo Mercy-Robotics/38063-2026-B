@@ -20,7 +20,7 @@ import org.firstinspires.ftc.teamcode.sim.world.SimAgent;
 import org.junit.Test;
 
 /**
- * Lane B acceptance in the sim (AUTONOMY.md 15 P1 to P3), the camera re-pitched to 25 deg down, the sim webcam with its
+ * Lane B acceptance in the sim, the camera re-pitched to 25 deg down, the sim webcam with its
  * default errors (pixel noise, pitch jitter, misses, seeded false blobs, 70 ms latency, 30 fps): the GARDEN line and a
  * spill cluster are found at 0.5 to 2.3 m; balls within 2.3 m and in view are tracked with at least 90 % recall and at
  * most 1 false track per 10 s; position error at about 2 m is at most 0.11 m; robot tracks stay within 0.2 m while in

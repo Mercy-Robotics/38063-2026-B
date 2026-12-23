@@ -5,8 +5,8 @@ import static org.junit.Assert.assertEquals;
 import org.junit.Test;
 
 /**
- * M4-PLAN.md 1.1: a drop with drag reaches the closed-form terminal speed {@code sqrt(2 m g_eff / (rho Cd A))} within 0.5%
- * after 10 s; 14.3 m/s for the planning POLLEN (SHOT-PHYSICS.md 4.2, buoyancy included in g).
+ * A drop with drag reaches the closed-form terminal speed {@code sqrt(2 m g_eff / (rho Cd A))} within 0.5%
+ * after 10 s; 14.3 m/s for the planning POLLEN.
  */
 public class FlightModelTerminalTest {
     @Test

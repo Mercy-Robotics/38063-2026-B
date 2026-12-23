@@ -10,7 +10,7 @@ import org.firstinspires.ftc.teamcode.sim.ball.Hives;
 import org.junit.Test;
 
 /**
- * {@code HiveViewTest} (SIM-3D-DESIGN 3.4, 5.3, 10.3; the viewer contract G47): each HIVE's angle
+ * {@code HiveViewTest} (SIM-3D-DESIGN 3.4, 5.3, 10.3): each HIVE's angle
  * ({@code AScope/Field/Elements/hive*}) at both stops and level is {@code phi = -s * halfSwing}, a right-hand rotation
  * about the axis from the red HIVE's pivot toward the blue one's, so -0.5236 rad raises the audience-side CELL and
  * +0.5236 the rear one; a HIVE model's pose (for a custom viewer asset) is the manual pivot in frame A and

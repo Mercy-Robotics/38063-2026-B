@@ -7,7 +7,7 @@ import org.firstinspires.ftc.teamcode.core.Mailbox;
 import org.firstinspires.ftc.teamcode.io.WorkerInputs;
 
 /**
- * The one rebuild rule (ARCHITECTURE.md 9.3, SHOT-PHYSICS.md 8.2 and 13, TEST-PLAN.md 3.7), for the three surfaces
+ * The one rebuild rule, for the three surfaces
  * (POLLEN and NECTAR into the HIVE, the NECTAR lob into the FLOWER):
  * <ul>
  *   <li>The committed surface always loads and is used until a rebuilt one is swapped in; a rebuild is never a required
@@ -40,7 +40,7 @@ public final class ShotSurfaceRebuild {
     public static final int SLOT_LOB = 2;
     public static final int SLOTS = 3;
 
-    /** The WARNING of ARCHITECTURE.md 9.3 and its text. */
+    /** The WARNING of and its text. */
     public static final String NOT_APPLIED = "SHOT_TUNING_NOT_APPLIED";
     public static final String NOT_APPLIED_TEXT = "Saved shot tuning not applied: write it to code or clear it";
     /** INFO while a practice rebuild runs (post to swap). */
@@ -281,7 +281,7 @@ public final class ShotSurfaceRebuild {
     /**
      * @param matchLock {@code QbConfig.MATCH_LOCK}, injected so both branches are tested
      * @param worker    the rebuild worker, or null for none (no practice rebuild; the WARNING shows on a mismatch)
-     * @param stepS     the practice rebuild's RK4 step (SHOT-PHYSICS.md 8.2 allows 4 ms on the hub; ShotStep uses 2 ms on
+     * @param stepS     the practice rebuild's RK4 step (ShotStep uses 2 ms on
      *                  both, the only step that has passed the accuracy gate)
      * @param carry     the process-wide carry (null = a fresh one, no resume across OpModes)
      */
@@ -439,7 +439,7 @@ public final class ShotSurfaceRebuild {
             lastTriggers[s] = 0;
             ShotSurface c = current[s];
             if (c == null) {
-                continue; // a failed load stays failed (G20): no surface, no rebuild
+                continue; // a failed load stays failed: no surface, no rebuild
             }
             liveValues.values(slotPiece(s), live);
             if (!allFinite(live)) {

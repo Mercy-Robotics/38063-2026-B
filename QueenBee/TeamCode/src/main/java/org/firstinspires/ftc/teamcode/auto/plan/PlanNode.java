@@ -3,7 +3,7 @@ package org.firstinspires.ftc.teamcode.auto.plan;
 import org.firstinspires.ftc.teamcode.world.WorldView;
 
 /**
- * One state of the search (AUTO-PLANNER.md 8.2): time, pose, what is held, the up CELL's side and fill belief, what
+ * One state of the search: time, pose, what is held, the up CELL's side and fill belief, what
  * the sources still hold, and the points earned so far on this branch. Preallocated in the {@link HorizonSearch}
  * pool; {@link #copyFrom} and {@link #fromSnapshot} never allocate. RED frame, meters, seconds.
  */
@@ -36,7 +36,7 @@ public final class PlanNode {
     public boolean leftStart;
     public boolean spun;
     public boolean poseTrusted;
-    /** TeleOp: the wall row has been scanned on this branch (AUTONOMY.md 6.3). */
+    /** TeleOp: the wall row has been scanned on this branch. */
     public boolean scanned;
     /** The partner's volley into our CELL has been applied on this branch. */
     public boolean partnerVolleyDone;

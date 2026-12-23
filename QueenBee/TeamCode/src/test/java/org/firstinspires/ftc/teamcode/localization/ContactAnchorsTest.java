@@ -11,9 +11,9 @@ import org.firstinspires.ftc.teamcode.math.Kalman3;
 import org.junit.Test;
 
 /**
- * Decision 15 and LOCALIZATION.md 10 (ported from the skeleton test, SI): contact anchors at the GARDEN corner and the
- * LOADING ZONE through the range layer; each anchor reason; FLOWER_DOCK refused while SHOVEL-SPEC-v2 is unapproved (G8).
- * The skeleton's drift record ({@code PoseDrift}) was removed in M3 phase B; {@code DriftMeterTest} covers drift.
+ * Decision 15 and (ported from the skeleton test, SI): contact anchors at the GARDEN corner and the
+ * LOADING ZONE through the range layer; each anchor reason; FLOWER_DOCK refused while SHOVEL-SPEC-v2 is unapproved.
+ * The skeleton's drift record ({@code PoseDrift}) was removed phase B; {@code DriftMeterTest} covers drift.
  */
 public class ContactAnchorsTest {
     private static final double DEG = Math.PI / 180.0;
@@ -67,7 +67,7 @@ public class ContactAnchorsTest {
         assertEquals(corner[1], b.rl.bestY(), 0.001);
         // heading: a 1 deg anchor row against a 3 deg prior takes 90 % of the 1.5 deg error
         assertEquals(Math.PI, Math.abs(b.rl.bestH()), 0.2 * DEG);
-        // the contact plane is the rail inset inside the wall face (FieldConfig, CONFIG-GEN.md 4.7)
+        // the contact plane is the rail inset inside the wall face
         assertEquals(FRONT + FieldConfig.FIELD_RAIL_INSET_M, corner[0], 1e-12);
         assertEquals(HALF_W + FieldConfig.FIELD_RAIL_INSET_M, corner[1], 1e-12);
         // once per contact

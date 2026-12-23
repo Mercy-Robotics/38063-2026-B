@@ -7,7 +7,7 @@ import org.firstinspires.ftc.teamcode.world.WorldTable;
 import org.firstinspires.ftc.teamcode.world.WorldView;
 
 /**
- * Webcam detections to ball tracks (AUTONOMY.md 4.1; lane B). At most {@link #MAX_TRACKS} tracks and
+ * Webcam detections to ball tracks (lane B). At most {@link #MAX_TRACKS} tracks and
  * {@link #MAX_SUB} sub-detections per frame (a merged blob of n touching balls becomes n sub-detections along its long
  * axis). Pure, zero allocation after construction.
  * <ul>

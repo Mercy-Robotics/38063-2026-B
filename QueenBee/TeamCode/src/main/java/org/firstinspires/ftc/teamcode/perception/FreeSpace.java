@@ -3,7 +3,7 @@ package org.firstinspires.ftc.teamcode.perception;
 import org.firstinspires.ftc.teamcode.io.WebcamInputs;
 
 /**
- * The webcam's free-space scan as rays on the floor (AUTONOMY.md 4.2, 5.3 step 5): per column bin, the lowest non-floor,
+ * The webcam's free-space scan as rays on the floor: per column bin, the lowest non-floor,
  * non-ball pixel row ({@code WebcamInputs.freeRowPx}) projected to the floor with the pose at capture time. A bin is a
  * ray from the lens to its end point; the end is an obstacle ({@link #hit}) unless the static map explains it (a wall,
  * the HIVE frame, a FLOWER, tape) or it lies beyond {@link #MAX_RANGE_M}. Adjacent hit bins at about the same range form

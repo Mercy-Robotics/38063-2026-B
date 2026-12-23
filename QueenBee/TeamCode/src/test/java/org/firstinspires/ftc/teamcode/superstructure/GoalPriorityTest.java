@@ -10,7 +10,7 @@ import org.firstinspires.ftc.teamcode.superstructure.Requests.Source;
 import org.junit.Test;
 
 /**
- * M5-PLAN.md 1.1 {@code GoalPriorityTest}: the one priority table of PORT-MAP.md 6.6 in {@link Requests}. Rule and fault
+ * {@code GoalPriorityTest}: the one priority table of in {@link Requests}. Rule and fault
  * stops beat the forced park, which beats every driver goal and assist (the reverse holds still work under it); jam beats
  * SCORE beats PARK beats FLOWER beats COLLECT; the turret re-home takes only the turret, never the goal; a released hold
  * falls back to the mode's default goal the same loop. The order of the asks inside a loop never changes the answer,
@@ -102,7 +102,7 @@ public class GoalPriorityTest {
 
     @Test
     public void theReverseHoldsStillWorkUnderTheForcedPark() {
-        // PORT-MAP.md 6.6 rows 2 and 5: the four reverse holds never drive, so they act during the takeover.
+        // The four reverse holds never drive, so they act during the takeover.
         Goal[] ejects = {Goal.EJECT_INDEXER, Goal.EJECT_FLYWHEEL, Goal.EJECT_ROLLER, Goal.GENTLE_REVERSE};
         for (Goal e : ejects) {
             assertTrue(e.isEject());
@@ -122,7 +122,7 @@ public class GoalPriorityTest {
 
     @Test
     public void theTurretRehomeIsNotAGoal() {
-        // PORT-MAP.md 6.6 row 4: the re-home owns only the turret; it never changes the goal or holds the other machines.
+        // The re-home owns only the turret; it never changes the goal or holds the other machines.
         SuperState sup = new SuperState();
         r.ask(Goal.SCORE, Source.DRIVER);
         for (SuperState.Rehome h : SuperState.Rehome.values()) {

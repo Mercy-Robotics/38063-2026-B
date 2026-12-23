@@ -3,7 +3,7 @@ package org.firstinspires.ftc.teamcode.logging;
 import java.lang.reflect.Method;
 
 /**
- * Bytes allocated by the current thread (TEST-PLAN.md 3.6: the template's ThreadMXBean method, read by reflection
+ * Bytes allocated by the current thread (the template's ThreadMXBean method, read by reflection
  * because the Android compile classpath lacks {@code java.lang.management}). The reflective read itself allocates about
  * 1.6 KB, so {@link #measure} subtracts the calibrated cost of an empty measurement.
  */

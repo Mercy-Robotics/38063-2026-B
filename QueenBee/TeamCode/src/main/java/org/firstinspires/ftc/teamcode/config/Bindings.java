@@ -1,9 +1,8 @@
-// STUDENTS: the one controls table (PORT-MAP.md 6). Change a row here; BindingsTest, ControlsCarryOverTest, and
+// STUDENTS: the one controls table. Change a row here; BindingsTest, ControlsCarryOverTest, and
 // ControlsDocsTest then say what else moved (run the docs writer: -Pqb.writeControls=true).
 package org.firstinspires.ftc.teamcode.config;
 
 import org.firstinspires.ftc.teamcode.core.EdgeButton;
-import org.firstinspires.ftc.teamcode.core.PortedFrom;
 import org.firstinspires.ftc.teamcode.io.GamepadInputs;
 import org.firstinspires.ftc.teamcode.teleop.TeleOpMode;
 
@@ -12,7 +11,7 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * The one controls table (PORT-MAP.md 6.1 to 6.5; M5-PLAN.md G26): one {@link Row} per (OpMode, phase, mode, control)
+ * The one controls table: one {@link Row} per (OpMode, phase, mode, control)
  * with the pad, the kind (hold, press, 1 s hold, axis), the job, a label of 12 characters or fewer, the booklet text,
  * and the StarterBot job it replaces. Everything about the controls comes from here: the TeleOp mapping
  * ({@link Reader}, the only class that reads gamepads), the {@code Kinetic.controls} labels ({@link #labels}), and
@@ -20,15 +19,14 @@ import java.util.List;
  * {@code ControlsDocsTest} under {@code -Pqb.writeControls=true}). It replaces the skeleton's {@code Controls} and
  * {@code ControlSheet}.
  * <p>
- * Rules (PORT-MAP.md 6.1, BindingsTest): the StarterBot layout is kept; new jobs only on D-pad left, D-pad right, the
+ * Rules: the StarterBot layout is kept; new jobs only on D-pad left, D-pad right, the
  * stick presses, and the free gamepad 2 controls (the target picker and the forced-park cancel); every action after PLAY
  * is a hold, except Menu (field or robot centric, P9), the two picker presses (6.2.6), and the three MANUAL preset steps
  * (the StarterBot Manual layout, P4); mode changes are 1 s holds; A, B, and Menu are never used in INIT; intake and
- * indexer jobs are gamepad 1 only (user decision 2026-12-12).
+ * indexer jobs are gamepad 1 only.
  * <p>
  * Pure Java. The table is built once (class init); the {@link Reader} allocates nothing per loop.
  */
-@PortedFrom("skeleton:logic/telemetry/ControlSheet.java")
 public final class Bindings {
     /** Trigger travel that counts as a press. */
     private static final double TRIGGER_THRESHOLD = 0.3;
@@ -36,8 +34,8 @@ public final class Bindings {
     private Bindings() {
     }
 
-    /** A 1 s hold (mode changes, the INIT confirm, the forced-park cancel; PORT-MAP.md 6.1). */
-    public static final double LONG_HOLD_S = 1.0; // FINAL (design: 1 s, PORT-MAP.md 6.1)
+    /** A 1 s hold (mode changes, the INIT confirm, the forced-park cancel). */
+    public static final double LONG_HOLD_S = 1.0; // FINAL
     /** The heading reset hold (View, gamepad 1; StarterBot Driving.HEADING_RESET_HOLD_SEC). */
     public static final double HEADING_HOLD_S = 0.5; // FINAL (StarterBot value)
     /** Labels on the Controllers page and the Driver Station help line: at most this many characters. */
@@ -158,9 +156,9 @@ public final class Bindings {
         // INIT (TeleOp)
         ALLIANCE_RED, ALLIANCE_BLUE, START_POSE_NEXT, MODE_AUTO_SCORE, MODE_AIM_ASSIST, MODE_MANUAL, COUNT_UP,
         COUNT_DOWN, INIT_CONFIRM,
-        // INIT (AUTO, AutoSelector, M6)
+        // INIT
         SET_PREVIOUS, SET_NEXT, ROUTE_PREVIOUS, ROUTE_NEXT, OPTIONS_PAGE, CHECKER_LINES, PLACED_OVERRIDE,
-        // AUTONOMY.md 9 (appended): the AUTONOMOUS mode's INIT pick and the gamepad 2 intent hints (decision AU-2)
+        // (appended): the AUTONOMOUS mode's INIT pick and the gamepad 2 intent hints
         MODE_AUTONOMOUS, HINT_PARTNER_FLOWER, HINT_PARTNER_FACE, HINT_DEFENDER, HINT_FLOWER_TAKEN
     }
 
@@ -244,7 +242,7 @@ public final class Bindings {
     static final int MN = 1 << TeleOpMode.MANUAL.ordinal();
     static final int AU = 1 << TeleOpMode.AUTONOMOUS.ordinal();
     static final int ALL = AS | AA | MN | AU;
-    /** The aiming modes: the assists, the hand shot, HOLD FIRE, and the picker work here (AUTONOMOUS too, AUTONOMY.md 9). */
+    /** The aiming modes: the assists, the hand shot, HOLD FIRE, and the picker work here. */
     static final int AUTO_MODES = AS | AA | AU;
     /** RT is the score spot assist (the robot fires on its own). */
     static final int SCORE_MODES = AS | AU;
@@ -284,13 +282,13 @@ public final class Bindings {
         t.add(new Row(o, ph, modes, c, p, k, j, label, booklet, sb, reason));
     }
 
-    /** The PLAY and INIT rows of a TeleOp (PORT-MAP.md 6.2, 6.3); the MANUAL TeleOp (P7) runs MANUAL only. */
+    /** The PLAY and INIT rows of a TeleOp; the MANUAL TeleOp (P7) runs MANUAL only. */
     private static void teleOp(List<Row> t, OpMode o) {
         boolean full = o == OpMode.QB_TELEOP;
         int all = full ? ALL : MN;
         Phase p = Phase.PLAY;
         // StarterBot jobs: the competition TeleOp (BioBuzzRobot) for AUTO_SCORE and AIM_ASSIST rows, the Manual TeleOp
-        // for MANUAL rows (PORT-MAP.md 6.2 column 4)
+        // for MANUAL rows
         add(t, o, p, all, Control.LEFT_STICK, Pad.ONE, Kind.AXIS, Job.DRIVE, "Drive",
                 "Drive, field-centric by default. A hard push (over 0.6 for 0.15 s) takes over from any assist except the"
                         + " forced park; you then drive robot-centric until you let go of the assist button.",
@@ -379,7 +377,7 @@ public final class Bindings {
                     "gamepad 2 RB is free once intake is gamepad 1 only (user decision 2026-12-12)");
         }
         if (full) {
-            // AUTONOMY.md 9, decision AU-2: gamepad 2 tells the AUTONOMOUS robot what the drive team sees (TeleOp only)
+            // Gamepad 2 tells the AUTONOMOUS robot what the drive team sees (TeleOp only)
             add(t, o, p, AU, Control.DPAD_LEFT, Pad.TWO, Kind.PRESS, Job.HINT_PARTNER_FLOWER, "Partner FLWR",
                     "AUTONOMOUS hint: the partner is going to the FLOWER nearest it; the robot leaves that FLOWER and"
                             + " its lane alone for a while.", "", "new (AUTONOMY.md 9, decision AU-2)");
@@ -393,7 +391,7 @@ public final class Bindings {
                     "AUTONOMOUS hint: the FLOWER nearest the robot has been pulled; it is skipped for a while.", "",
                     "new (AUTONOMY.md 9, decision AU-2)");
         }
-        // INIT (gamepad 1, PORT-MAP.md 6.3); A, B, and Menu are never used in INIT
+        // INIT; A, B, and Menu are never used in INIT
         Phase i = Phase.INIT;
         add(t, o, i, ALL, Control.DPAD_LEFT, Pad.ONE, Kind.PRESS, Job.ALLIANCE_RED, "RED",
                 "Alliance RED (the gamepad light shows it).", full ? "Alliance RED" : "", full ? "" : "new in the MANUAL TeleOp");
@@ -424,7 +422,7 @@ public final class Bindings {
                 "", "the INIT confirm (TurretZero, GyroGuard; AUTO-SPIN)");
     }
 
-    /** The AUTO INIT rows (PORT-MAP.md 6.4; AutoSelector reads them in M6). */
+    /** The AUTO INIT rows. */
     private static void auto(List<Row> t) {
         OpMode o = OpMode.QB_AUTO;
         Phase i = Phase.INIT;
@@ -517,7 +515,7 @@ public final class Bindings {
                 .append(" Mode changes are 1 s holds. A, B, and Menu are never\nused in INIT.")
                 .append(" QB Auto is Queen Bee's own OpMode, not a Kinetic auto OpMode, so Kinetic's competition-mode\n")
                 .append("INIT picker (gamepad 1 D-pad up and down for the auto, X for blue, B for red) never runs in it;")
-                .append(" its INIT rows below are\nthe only INIT controls (KINETIC-PLAN.md 0.6).\n");
+                .append(" its INIT rows below are\nthe only INIT controls.\n");
         for (OpMode o : OpMode.values()) {
             sb.append("\n## ").append(o.driverStationName).append("\n");
             for (Phase ph : Phase.values()) {
@@ -526,8 +524,8 @@ public final class Bindings {
                     continue;
                 }
                 sb.append("\n### ").append(ph == Phase.INIT ? "INIT" : "After PLAY").append("\n\n");
-                sb.append("| Control | Pad | Kind | Modes | Label | What it does | StarterBot job |\n");
-                sb.append("|---|---|---|---|---|---|---|\n");
+                sb.append("| Control | Pad | Kind | Modes | Label | What it does |\n");
+                sb.append("|---|---|---|---|---|---|\n");
                 for (Row r : rs) {
                     sb.append("| ").append(r.control.shortName)
                             .append(" | ").append(r.pad.text)
@@ -535,8 +533,6 @@ public final class Bindings {
                             .append(" | ").append(o == OpMode.QB_AUTO || ph == Phase.INIT ? "" : modeText(r.modes))
                             .append(" | ").append(r.label)
                             .append(" | ").append(r.booklet)
-                            .append(" | ").append(r.starterBot.isEmpty() ? "(free)" : r.starterBot)
-                            .append(r.reason.isEmpty() ? "" : "; changed: " + r.reason)
                             .append(" |\n");
                 }
             }
@@ -567,7 +563,7 @@ public final class Bindings {
     // ------------------------------------------------------------------------------------------------ the reader
 
     /**
-     * The only gamepad reader (PORT-MAP.md 6.1). Each loop {@link #update} reads both pads once; the getters answer for
+     * The only gamepad reader. Each loop {@link #update} reads both pads once; the getters answer for
      * a {@link Job} by its row in the current OpMode, phase, and mode (a job with no row there is never down). A button
      * held when the OpMode starts needs a release first ({@link EdgeButton}). Triggers count as pressed past
      * {@code TRIGGER_THRESHOLD} (the step-3 tuning view). A disconnected pad reads as released and centered.

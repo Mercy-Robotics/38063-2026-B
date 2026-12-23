@@ -14,12 +14,12 @@ import org.firstinspires.ftc.teamcode.io.OdometryInputs;
 import org.firstinspires.ftc.teamcode.io.OdometryOutputs;
 
 /**
- * Step 5 as {@code Robot} runs it (LOCALIZATION.md 4 and 6.6; M3-PLAN.md 7 item 1, G1, G11): the auto-spin guards, then
+ * Step 5 as {@code Robot} runs it: the auto-spin guards, then
  * {@link QbLocalizer}, then the AUTO gates, all reading only this loop's logged inputs, last loop's drive command, the
  * loop time, and the step-3 tuning view, so a replay repeats it bit for bit.
  * <ol>
  *   <li>The seed request ({@code MatchInputs.seedSeq}, from {@code Robot.seedPose}) is the INIT confirm until
- *       AutoSelector (M6) owns the right-stick hold: it seeds {@code QbLocalizer} (7.6 sigmas), arms {@link GyroGuard},
+ *       AutoSelector owns the right-stick hold: it seeds {@code QbLocalizer} (7.6 sigmas), arms {@link GyroGuard},
  *       takes the tilt level reference, and re-seeds {@link HeadingCheck}'s seed check.</li>
  *   <li>Guards, in the SPIN order: {@link OdometryGuard}, {@link PinpointSetup}, {@link GyroGuard}, {@link TiltWatch},
  *       {@link HeadingCheck}, {@link StartAssert} (a re-taken START seed is passed to the localizer on the same loop).</li>
@@ -57,14 +57,14 @@ public final class LocalizationStep {
     private final ImuOutputs imuReq = new ImuOutputs();
     private final PoseSeed initSeed = new PoseSeed();
 
-    /** No other owner asks TiltWatch for a burst yet (collect legs, spill sweeps, an armed shot come in M5 and M6). */
+    /** No other owner asks TiltWatch for a burst yet (collect legs, spill sweeps, an armed shot come in  and). */
     private static final int NO_BURST_REQUESTS = 0;
     /** How long before START an accepted FULL tag fix still counts for the 6.6.5 tag rule (s). */
     private static final double GATE_TAG_INIT_WINDOW_S = 2.0;
 
     private int seedSeqApplied;
     private boolean started;
-    /** The zeros come from the superstructure (M5). */
+    /** The zeros come from the superstructure. */
     private boolean zerosOwned;
     private boolean ownTurretZeroValid;
     private double ownTurretZeroRad;
@@ -182,7 +182,7 @@ public final class LocalizationStep {
                 heading.setSeed();
             }
         }
-        // the TeleOp INIT confirm with no start pose (M5-PLAN.md G24): arms the still-only gyro zero, seeds nothing
+        // the TeleOp INIT confirm with no start pose: arms the still-only gyro zero, seeds nothing
         if (confirmPending) {
             confirmPending = false;
             if (!running) {
@@ -205,7 +205,7 @@ public final class LocalizationStep {
         odom.accept(o, ctx, sig);
         setup.process(o, gyro, ctx, odoReq, sig);
         gyro.process(o, imu, heading.imuHealthy(), lastDrive == null || lastDrive.isZero(), ctx, odoReq, sig);
-        // the tilt level reference waits for the same still window as the gyro zero (M5 review m8); a confirm that
+        // the tilt level reference waits for the same still window as the gyro zero; a confirm that
         // never saw a still window before START takes it at START (the robot stands on its start tile)
         if (tiltRefPending && imu.connected && (gyro.stillNow() || startLoop)) {
             tilt.setLevelReference(imu.pitchRad, imu.rollRad);
@@ -230,7 +230,7 @@ public final class LocalizationStep {
                 loc.seed(sa.request); // a reset landed since the seed: rebuild T from the START seed (6.6.4)
             }
         }
-        // G11, 6.6.3: ODOM_UNRELIABLE stops the path with zero power while the refusals go on, and the path resumes once
+        // 6.6.3: ODOM_UNRELIABLE stops the path with zero power while the refusals go on, and the path resumes once
         // the guard counts the link reliable again (6.2: a 0.3 s loss is a coast, not the end of AUTO). It starts only on
         // a refused reading (the window of a zero that just ended is not a fault), and not while START waits for its
         // clean reading (6.6.4 owns that wait and its 0.5 s give-up: a PLAY during a zero is CALIBRATING).
@@ -318,7 +318,7 @@ public final class LocalizationStep {
             // From START until the first path starts (and while a failed gate stands latched). The 6.6.5 re-check before
             // a later path inside the first 3 s is not run: between legs the start-heading and turning-at-rest rules do
             // not hold (the robot turns to the next leg and slows with zero power); HeadingCheck and SpinWatchdog cover
-            // those paths (docs/m3/M3-REPORT.md).
+            // those paths.
             if (!firstPathStarted || gate.out().latched) {
                 HeadingGate.In g = gate.in();
                 HeadingCheck.Out hc = heading.out();
@@ -345,7 +345,7 @@ public final class LocalizationStep {
             spin.process(lastDrive, headingErrRad, pathTurnRadPerS, speed, imu, heading.imuHealthy(), true, ctx, sig);
         }
 
-        // --- the hold (G11) and the path-start permit
+        // --- the hold and the path-start permit
         boolean waiting = auto && running && sig.startState == LocSignals.StartState.WAITING;
         boolean blocked = auto && pose.pathBlocked;
         boolean hold = auto && running && (sig.hold || waiting || gateHold || blocked);
@@ -412,7 +412,7 @@ public final class LocalizationStep {
     }
 
     /**
-     * The superstructure's turret and lift zeros (M5; {@code SuperState}'s "zeros for localization", closes M3 S13). Robot
+     * The superstructure's turret and lift zeros ({@code SuperState}'s "zeros for localization", closes  S13). Robot
      * calls it after step 9, so step 5 uses last loop's zeros. Once called, the zero flags come from here, never from
      * the M1 "started on the stops" stand-in.
      */
@@ -426,7 +426,7 @@ public final class LocalizationStep {
     }
 
     /**
-     * The TeleOp INIT confirm with no start pose to seed (the right stick 1 s hands-off hold, M5-PLAN.md G24): the next
+     * The TeleOp INIT confirm with no start pose to seed (the right stick 1 s hands-off hold): the next
      * step 5 arms {@link GyroGuard} (zero only on a still second) and takes the tilt level reference; nothing is seeded.
      * Ignored after START. A confirm with a start pose goes through {@code Robot.seedPose} instead (it arms the gyro too).
      * Robot calls it from step 7's requests, which come from logged inputs, so replay arms on the same loop.
@@ -494,7 +494,7 @@ public final class LocalizationStep {
     }
 
     /**
-     * The INIT screen lines (G12; the AUTO-SPIN lessons: the gyro status, moved-after-seed, the Pinpoint firmware and
+     * The INIT screen lines (the AUTO-SPIN lessons: the gyro status, moved-after-seed, the Pinpoint firmware and
      * CRC, the IMU health, the tilt, and the start-assert state), one per line. The caller owns {@code sb}.
      */
     public void initLines(OdometryInputs odo, StringBuilder sb) {

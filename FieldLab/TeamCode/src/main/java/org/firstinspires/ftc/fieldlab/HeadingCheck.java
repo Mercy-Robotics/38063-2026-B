@@ -3,14 +3,14 @@ package org.firstinspires.ftc.fieldlab;
 import java.util.Locale;
 
 /**
- * Cross-checks the Pinpoint heading against the hub IMU (AUTO-SPIN lesson, M2-PLAN.md G18; README R-SPIN-1: hold).
+ * Cross-checks the Pinpoint heading against the hub IMU (hold).
  * Each sensor's heading change since {@link #reference(double, double)} is compared; when they disagree by more than
  * {@link #LIMIT_DEG} (10 deg [est]) the check trips and stays tripped until {@link #reset()}, and the card stops every
  * motor at zero power ({@link FieldLabGuard#stop(String)}). While the robot moves, losing either heading counts as a
  * disagreement ({@link #updateWhileMoving}): a check that cannot run is not a pass. Pure logic: headings are passed in,
  * in radians.
  * <p>
- * Deviation from AUTO-SPIN patch 04 (recorded in docs/m2/M2-REPORT.md "Review fixes"; M3 must not copy this class): it
+ * Deviation from AUTO-SPIN patch 04 (must not copy this class): it
  * trips on one loop over the limit, not after 3 loops, and has no rule that turns the check off on an IMU fault (an IMU
  * that jumps, reads exactly 0, or freezes). Both differences fail toward a stop, which suits a test card.
  */

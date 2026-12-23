@@ -1,7 +1,7 @@
 package org.firstinspires.ftc.teamcode.logging;
 
 /**
- * The viewer contract agreed with Kinetic (request G47, 2026-12-15): the entry names, types, and metadata that Kinetic's
+ * The viewer contract agreed with Kinetic: the entry names, types, and metadata that Kinetic's
  * 3D page and AdvantageScope both read from one WPILOG. One root, {@code AScope/}; WPILib structs; meters and radians in
  * the FTC field-center frame ({@link AScopeFrame}, the one place the frame conversion lives).
  * <pre>
@@ -35,14 +35,14 @@ package org.firstinspires.ftc.teamcode.logging;
  * Every contract entry carries JSON metadata with its role (and {@code "frame":"ftc"} on every spatial entry); the
  * {@code /DriverStation/*} booleans carry none, as WPILib's own.
  * <p>
- * The autonomy entries (AUTONOMY.md 14, lane D): the partner and opponents are sim truth; the tracks, the ball map, and
- * the path are the robot's belief, so truth and belief can be compared in one view. {@link #COMPONENTS} keeps the G47
- * name agreed with Kinetic (AUTONOMY.md 14 shortens it to {@code AScope/Robot/Components}); it is written only when a
+ * The autonomy entries: the partner and opponents are sim truth; the tracks, the ball map, and
+ * the path are the robot's belief, so truth and belief can be compared in one view. {@link #COMPONENTS} keeps the
+ * name agreed with Kinetic (shortens it to {@code AScope/Robot/Components}); it is written only when a
  * component rig is installed ({@code AScopeView.Rig}), which no committed log has: robot-CAD joint poses stay local
  * until decision R1 ({@code CommittedLogsStayManualTest}). AdvantageScope reads the poses with the custom robot model's
  * config (a public template with placeholder names in {@code tools/ascope/}; the real model stays local).
  * <p>
- * Main code since the hub writer (docs/SIM-VIEW.md 6): the robot's input log ({@link AScopeView}) and the sim's view
+ * Main code since the hub writer: the robot's input log ({@link AScopeView}) and the sim's view
  * recorder share these names. The robot writes only {@link #ROBOT}, {@link #PREDICTED_ARC}, {@link #PHASE}, and the two
  * booleans; pieces and HIVEs are unknown on the robot, so their entries are absent (Kinetic keeps its staged pieces and
  * the start tilt). Both writers are adapters until Kinetic's {@code KineticView} API (1.10.0) writes these entries.

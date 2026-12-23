@@ -1,11 +1,9 @@
 package org.firstinspires.ftc.teamcode.math;
 
-import org.firstinspires.ftc.teamcode.core.PortedFrom;
 
 import java.util.Arrays;
 
 /** Median of the last N readings (S3 seat: median of 5). */
-@PortedFrom("skeleton:logic/sensing/Median.java")
 public final class Median {
     private final double[] buf;
     private int count;

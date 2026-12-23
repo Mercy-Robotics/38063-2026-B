@@ -23,7 +23,7 @@ import org.firstinspires.ftc.shared.fieldmath.FieldLabKeys.Meta;
 import org.firstinspires.ftc.shared.fieldmath.FieldLabWriter;
 
 /**
- * The FieldLab analysis command (M2-PLAN.md 5.1, G22; FIELDLAB-RUNBOOK.md 7), run by {@code tools/fieldlab/analyze.py}:
+ * The FieldLab analysis command, run by {@code tools/fieldlab/analyze.py}:
  *
  * <pre>
  * FieldLabAnalyze --card FL-xx --runs &lt;folder&gt; [--runs &lt;folder&gt; ...] --date &lt;yyyy-mm-dd&gt; --by &lt;initials&gt;
@@ -32,7 +32,7 @@ import org.firstinspires.ftc.shared.fieldmath.FieldLabWriter;
  *
  * Reads every {@code FL-xx_<yyyymmdd>_<run>.csv} of the card in the folders (and the card's laptop files), runs the
  * card's analyzer, builds the section with its {@code meta} (the raw files' names and SHA-256; the files stay outside the
- * repo, G14), and puts it into {@code data/fieldlab.json} through {@link FieldLabWriter}, which keeps every other byte.
+ * repo), and puts it into {@code data/fieldlab.json} through {@link FieldLabWriter}, which keeps every other byte.
  * {@code --dry-run} prints the section and writes nothing to the data file; {@code --preview} also writes the would-be
  * file elsewhere (analyze.py checks it with schema.py). Exit 0 on success, 1 on a bad argument or input.
  */

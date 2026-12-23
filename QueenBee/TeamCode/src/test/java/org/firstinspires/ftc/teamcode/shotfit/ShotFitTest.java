@@ -21,7 +21,7 @@ import org.firstinspires.ftc.teamcode.shot.ShotParams;
 import org.junit.Test;
 
 /**
- * The shot fit's self-test (SHOT-PHYSICS.md 17.2): synthetic tracked points from known values with pixel noise; the
+ * The shot fit's self-test: synthetic tracked points from known values with pixel noise; the
  * fit recovers Cd within 0.02, clScale within 0.2, and eta within 1%, and passes its own acceptance checks. The
  * committed fixture {@code src/test/resources/shotfit/synthetic-c1/} (the README's format example) is read and fitted
  * the same way. It was written by {@link ShotFit#write} from {@code synthetic(1L)}; then each number the public-repo

@@ -1,7 +1,7 @@
 package org.firstinspires.ftc.teamcode.world;
 
 /**
- * A ball's kind as the world model sees it (AUTONOMY.md 4.1). Contract file: only the integrator changes it. Code order
+ * A ball's kind as the world model sees it. Contract file: only the integrator changes it. Code order
  * is the log order: append only.
  */
 public enum BallKind {

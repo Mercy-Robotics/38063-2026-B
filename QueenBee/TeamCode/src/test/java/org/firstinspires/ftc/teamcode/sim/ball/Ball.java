@@ -4,7 +4,7 @@ import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 import org.firstinspires.ftc.teamcode.game.Alliance;
 
 /**
- * One game piece in the sim's true world (TEST-PLAN.md 6.3 to 6.5): POLLEN (yellow) or NECTAR (red or blue), and where
+ * One game piece in the sim's true world: POLLEN (yellow) or NECTAR (red or blue), and where
  * it is. Plain fields, preallocated by {@link BallWorld}; robot code never sees a {@code Ball}.
  */
 public final class Ball {

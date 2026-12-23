@@ -7,10 +7,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Build findings sorted by level (ARCHITECTURE.md 7.1): FATAL, WARNING, PLACEHOLDER, each with the device or value it
+ * Build findings sorted by level: FATAL, WARNING, PLACEHOLDER, each with the device or value it
  * names and the fix text the Driver Station shows. M1 builds the structure that {@code HardwareParts} fills (a missing
- * device builds a no-op IO and a finding; INIT never throws); the INIT report and the Driver Station lines are M5
- * (G22). Built in INIT only, so it may allocate.
+ * device builds a no-op IO and a finding; INIT never throws).
+ * Built in INIT only, so it may allocate.
  */
 public final class HealthReport {
     /** Finding levels, most severe first. */
@@ -53,7 +53,7 @@ public final class HealthReport {
     }
 
     /**
-     * A missing device: "Pinpoint not found: check I2C 3 cable and config name" (ARCHITECTURE.md 7.1). {@code where} is
+     * A missing device: "Pinpoint not found: check I2C 3 cable and config name". {@code where} is
      * the port as people say it ("I2C 3", "EH motor 1").
      */
     public Finding missingDevice(Level level, String device, String where) {
@@ -89,17 +89,17 @@ public final class HealthReport {
         return findings.isEmpty() ? null : findings.get(0).level;
     }
 
-    /** A FATAL finding means drive-only safe mode (ARCHITECTURE.md 7.1). */
+    /** A FATAL finding means drive-only safe mode. */
     public boolean hasFatal() {
         return count(Level.FATAL) > 0;
     }
 
-    /** START is refused while a FATAL finding stands (M5-PLAN.md 4.1; the OpMode shell asks this). */
+    /** START is refused while a FATAL finding stands (the OpMode shell asks this). */
     public boolean startAllowed() {
         return !hasFatal();
     }
 
-    /** The {@code DISABLE_} pit switches (ARCHITECTURE.md 7.1): each one that is on is a WARNING with its fix. */
+    /** The {@code DISABLE_} pit switches: each one that is on is a WARNING with its fix. */
     private static final String[] PIT_SWITCHES = {
             "DISABLE_LIFT", "DISABLE_SHOVEL", "DISABLE_WEBCAM", "DISABLE_FORCED_PARK", "DISABLE_INTAKE",
             "DISABLE_INDEXER", "DISABLE_SHOOTER", "DISABLE_TURRET", "DISABLE_HOOD"};
@@ -136,16 +136,16 @@ public final class HealthReport {
         return n;
     }
 
-    /** The shovel v2 line (M5-PLAN.md G31): every shovel value is provisional until the spec is approved. */
+    /** The shovel v2 line: every shovel value is provisional until the spec is approved. */
     public Finding addShovelV2Placeholder() {
         return add(Level.PLACEHOLDER, "Shovel v2 values provisional",
                 "SHOVEL-SPEC-v2 is not approved; every shovel value is [VERIFY SHOVEL-v2]");
     }
 
-    /** The field line (M5-PLAN.md G31): the game-manual field values still to measure ({@code docs/FIELD-MEASURE.md}). */
+    /** The field line: the game-manual field values still to measure. */
     public Finding addFieldMeasurePlaceholder() {
         return add(Level.PLACEHOLDER, FieldConfig.UNMEASURED_COUNT + " field values not measured",
-                "measure them on the practice field (docs/FIELD-MEASURE.md)");
+                "measure them on the practice field (docs/FIELD-RUNBOOK.md)");
     }
 
     /** The shipped placeholders of the bench calibrations the sim cannot check (QbTuning, [MEASURE]). */
@@ -190,7 +190,7 @@ public final class HealthReport {
         return slot >= 0 && view.getDouble(slot) == placeholder;
     }
 
-    /** G35: the shovel bench test is not recorded: a WARNING in practice (a match build refuses the pull). */
+    /** The shovel bench test is not recorded: a WARNING in practice (a match build refuses the pull). */
     public Finding addPullBenchWarning(boolean benchPassed) {
         return benchPassed ? null : add(Level.WARNING, "Shovel bench test not recorded",
                 "run the F1 drop-load bench test, then set Shovel.PULL_BENCH_PASSED");

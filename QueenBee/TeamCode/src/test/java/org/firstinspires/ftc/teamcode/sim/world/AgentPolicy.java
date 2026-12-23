@@ -3,7 +3,7 @@ package org.firstinspires.ftc.teamcode.sim.world;
 import org.firstinspires.ftc.teamcode.sim.SimWorld;
 
 /**
- * How a sim agent drives (AUTONOMY.md 11: STATIONARY, DONOR, SCRIPTED, CYCLER, DEFENDER; lane D builds them). Each
+ * How a sim agent drives (STATIONARY, DONOR, SCRIPTED, CYCLER, DEFENDER; lane D builds them). Each
  * physics step it writes the agent's commanded field velocity; the arena applies limits and contact. Deterministic:
  * any randomness comes from the arena's seeded stream. Contract file: only the integrator changes it.
  */

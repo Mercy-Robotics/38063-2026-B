@@ -16,7 +16,7 @@ import org.junit.Test;
 import java.io.IOException;
 
 /**
- * {@code TeleOpMatchSimTest} (M5-PLAN.md 1.2; TEST-PLAN.md 6.6): a whole TeleOp match driven by {@link SimDriver}
+ * {@code TeleOpMatchSimTest}: a whole TeleOp match driven by {@link SimDriver}
  * through the gamepads only. {@code teleop-autoscore-solo} with {@code collectThenScore} (and the 0:20 park): every seed
  * puts at least 4 balls in our CELL [est], with no G403, G404, G407, G408, or G417 foul and no exception;
  * {@code teleop-manual} (MANUAL presets) at least 1 per seed [est]. The referee report of each run is written under
@@ -26,7 +26,7 @@ public class TeleOpMatchSimTest {
     /** Seeds: 5 in the PR set, 20 nightly. */
     static final int SEEDS = MatchRunner.seeds(5, 20);
     static final long SEED0 = 5101L;
-    /** The pass marks [est, M5-PLAN.md 1.2]. */
+    /** The pass marks [est]. */
     static final int AUTOSCORE_MIN_MADE = 4;
     static final int MANUAL_MIN_MADE = 1;
 

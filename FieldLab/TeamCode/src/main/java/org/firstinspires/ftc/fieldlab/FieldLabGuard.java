@@ -3,14 +3,19 @@ package org.firstinspires.ftc.fieldlab;
 import com.qualcomm.robotcore.hardware.Gamepad;
 
 /**
- * The one prompt and stop rule of every FieldLab card. Kinetic's KineticTestGuard has no countdown, place prompt, or
- * latched stop, so this one stays.
+ * The one prompt and stop rule of every FieldLab card (the beta-prompt rule; a
+ * FieldLab-local guard with the same rule until Queen Bee's beta prompts exist).
+ * <p>
+ * KINETIC-GAP G42: remove when a pin carries a public KineticTestGuard (FieldLab then follows Queen Bee's
+ * {@code BetaPrompts} swap). Deviation from the proposed signature, recorded.md "Review
+ * fixes": the two gamepads are merged by {@link #buttons(Gamepad, Gamepad)} before {@link #update(long, int)}, and the
+ * stall check is {@link #mustStop(long, double, double, double)} with the measured speed passed in.
  * <ul>
  *   <li><b>Start kinds</b>: {@link Kind#READ} (nothing moves, one press starts it), {@link Kind#HAND}
  *       (robot unpowered, the person moves it), {@link Kind#STAND_BACK} (powered, a 3 s countdown after A, stand clear),
  *       {@link Kind#WALK_UP} (powered, hands on the robot, a 10 s countdown, the Driver Hub in hand as the stop).</li>
  *   <li><b>Place prompts:</b> "Robot on blocks? (A to confirm)" or "Floor test, user present? (A to confirm)".</li>
- *   <li><b>Buttons:</b> the two gamepads act as one ({@link #buttons(Gamepad, Gamepad)}, ARCHITECTURE.md 14.1: X, B,
+ *   <li><b>Buttons:</b> the two gamepads act as one ({@link #buttons(Gamepad, Gamepad)}, : X, B,
  *       and BACK on either gamepad always stop). A confirms; X, B, and BACK always stop; any other button stops unless
  *       the card declares it as a key. Buttons held when the card starts are ignored until every button has been
  *       released once (so a gamepad bind press never counts), except X, B, and BACK, which stop at once.</li>
@@ -26,13 +31,13 @@ import com.qualcomm.robotcore.hardware.Gamepad;
  * {@link #buttons(Gamepad)}.
  */
 public final class FieldLabGuard {
-    /** The default power clamp of a moving card (TEST-PLAN.md 8.2). */
+    /** The default power clamp of a moving card. */
     public static final double DEFAULT_CLAMP = 0.6;
-    /** FL-09's turning part (M2-PLAN.md 4.3). */
+    /** FL-09's turning part. */
     public static final double TURN_CLAMP = 0.4;
-    /** The stall stop's power (ARCHITECTURE.md 14.1, Phase C's numbers). */
+    /** The stall stop's power. */
     public static final double STALL_POWER = 0.3;
-    /** The stall stop's time (ARCHITECTURE.md 14.1, Phase C's numbers). */
+    /** The stall stop's time. */
     public static final double STALL_S = 0.75;
 
     public static final String PROMPT_BLOCKS = "Robot on blocks? (A to confirm)";
@@ -62,7 +67,7 @@ public final class FieldLabGuard {
     public static final int DPAD = DPAD_UP | DPAD_DOWN | DPAD_LEFT | DPAD_RIGHT;
     public static final double TRIGGER_PRESSED = 0.5;
 
-    /** The start kind of a card or a step (Kinetic's one-person words, TEST-PLAN.md 8.4). */
+    /** The start kind of a card or a step (Kinetic's one-person words). */
     public enum Kind {
         READ(0.0, "Read"),
         HAND(0.0, "Hand"),
@@ -260,7 +265,7 @@ public final class FieldLabGuard {
     }
 
     /**
-     * The floor-run stall and frozen-localizer stop (ARCHITECTURE.md 14.1 and KINETIC-PLAN.md G42, Phase C's numbers):
+     * The floor-run stall and frozen-localizer stop:
      * when the commanded power is at least {@link #STALL_POWER} and the measured speed stays under {@code minSpeed} (or
      * is not finite: a frozen or failed sensor) for {@link #STALL_S}, the guard stops with zero power. Call it every
      * running loop of a floor run with the power just commanded and the speed just measured (any unit, the same as
@@ -389,7 +394,7 @@ public final class FieldLabGuard {
     }
 
     /**
-     * Both gamepads as one set of buttons (ARCHITECTURE.md 14.1: X, B, and BACK on either gamepad always stop; the other
+     * Both gamepads as one set of buttons (X, B, and BACK on either gamepad always stop; the other
      * buttons act the same from either pad, so a second person's pad never starts anything the first pad could not).
      */
     public static int buttons(Gamepad g1, Gamepad g2) {

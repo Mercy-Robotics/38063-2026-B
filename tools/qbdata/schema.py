@@ -1,4 +1,4 @@
-"""Shape checks for the data files (CONFIG-GEN.md 6). Standard library only.
+"""Shape checks for the data files. Standard library only.
 
 validate_all(docs) returns a list of plain messages (empty when every file is well formed). emit.py refuses to run
 on a malformed file, so a typo in a hand file fails with a message that names the file and the key.
@@ -9,7 +9,7 @@ import re
 
 STATUSES = {"FINAL", "LAYOUT", "CHANGING", "MEASURED", "CONFLICT"}
 FLAGS = {"verify", "est"}
-# field.json only: "measure" marks a manual-derived default still to be measured (docs/FIELD-MEASURE.md).
+# field.json only: "measure" marks a manual-derived default still to be measured ().
 FIELD_FLAGS = FLAGS | {"measure"}
 FIELD_MAX_NUMBERS = 150
 FIELD_MAX_ARRAY = 8
@@ -147,8 +147,8 @@ def validate_field(doc, errors):
         errors.append("%s: %d numbers (limit %d, check C17)" % (n, total, FIELD_MAX_NUMBERS))
 
 
-# fieldlab.json (M2-PLAN.md 3.3, G1): {"schema": 1, "note": ..., "values": {section: {...}}}. The sections FieldLab
-# writes in M2, with their top-level keys; later cards' names are reserved and must stay empty until their card exists.
+# fieldlab.json: {"schema": 1, "note": ..., "values": {section: {...}}}. The sections FieldLab
+# writes in, with their top-level keys; later cards' names are reserved and must stay empty until their card exists.
 FIELDLAB_SECTIONS = {
     "txCostsMs": {"bulkCH", "bulkEH", "i2cPinpoint", "i2cImu", "i2cColorV3", "i2cRev2mStatus", "i2cRev2mRange",
                   "writeMotorCH", "writeMotorEH", "writeServo", "writeCrServo", "modeChange", "batteryRead",

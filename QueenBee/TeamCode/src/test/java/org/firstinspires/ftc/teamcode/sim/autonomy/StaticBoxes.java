@@ -9,7 +9,7 @@ import org.firstinspires.ftc.teamcode.sim.world.SimAgent;
 import org.firstinspires.ftc.teamcode.sim.world.SimArena;
 
 /**
- * Other robots for the autonomy sims until lane D's arena lands (AUTONOMY.md 12.2: "until then use static boxes"):
+ * Other robots for the autonomy sims until lane D's arena lands ("until then use static boxes"):
  * agents that move kinematically by their {@link AgentPolicy} (a parked partner, a defender that patrols a line) and
  * never push anything: a box whose next step would bring it closer and within {@link #BLOCK_GAP_M} of our footprint
  * waits instead (a patrol turns back after {@link #BLOCK_TURN_S}). Contact is judged by {@link ContactJudge}, not

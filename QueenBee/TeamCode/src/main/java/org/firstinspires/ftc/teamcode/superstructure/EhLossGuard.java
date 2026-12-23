@@ -3,7 +3,7 @@ package org.firstinspires.ftc.teamcode.superstructure;
 import org.firstinspires.ftc.teamcode.io.HubInputs;
 
 /**
- * The Expansion Hub loss rules (ARCHITECTURE.md 7.2 "Expansion Hub lost"; M5-PLAN.md G29): M1's {@code HubBulk} sets
+ * The Expansion Hub loss rules: M1's {@code HubBulk} sets
  * {@link HubInputs#ehLink} (QUARANTINE or LOST_FINAL) and {@code ehBulkOk}; this guard turns them into the one
  * superstructure rule, <b>stale, never data</b>:
  * <ul>
@@ -13,7 +13,7 @@ import org.firstinspires.ftc.teamcode.io.HubInputs;
  *       the drive and the turret (both on the Control Hub) keep working.</li>
  *   <li>On the loss the lift zero becomes UNKNOWN ({@link #liftZeroLost}, one loop).</li>
  *   <li>On the return (fresh EH data again), the flywheel resumes on its own (its target was never dropped) and the lift
- *       re-zeros after START ({@link #rezeroLift}, one loop). The dirty outputs are re-sent by {@code HubBulk} (M1),
+ *       re-zeros after START ({@link #rezeroLift}, one loop). The dirty outputs are re-sent by {@code HubBulk},
  *       not here. The first loop of fresh data is still treated as stale ({@link #settleLoops}), so a reading taken
  *       across the return is never used.</li>
  * </ul>

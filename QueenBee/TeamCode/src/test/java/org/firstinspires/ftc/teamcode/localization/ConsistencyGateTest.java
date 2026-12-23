@@ -8,7 +8,7 @@ import org.firstinspires.ftc.teamcode.math.Kalman3;
 import org.junit.Test;
 
 /**
- * LOCALIZATION.md 7.4: the chi-square limits 9.0 (one value) and 11.8 (two values) at 99.7 %, applied by the range
+ * The chi-square limits 9.0 (one value) and 11.8 (two values) at 99.7 %, applied by the range
  * layer; and a tag's {@code d2} is logged but never rejects while {@code TAG_D2_GATE_ENABLED} is false.
  */
 public class ConsistencyGateTest {

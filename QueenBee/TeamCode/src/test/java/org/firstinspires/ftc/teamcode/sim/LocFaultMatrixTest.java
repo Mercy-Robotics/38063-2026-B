@@ -10,12 +10,12 @@ import org.junit.Before;
 import org.junit.Test;
 
 /**
- * The localization fault runs (LOCALIZATION.md 18.2 "Fault runs", ARCHITECTURE.md 18 "Faults"; M3-PLAN.md 6): Pinpoint
+ * The localization fault runs: Pinpoint
  * runtime loss of 0.3, 1, and 5 s with return, a reset jump, a Limelight loss, and a turret zero loss, each on the L
  * route driven back and forth with tags in view, 3 seeds. Pass [est]: never a turn in place; the robot either holds
  * with exactly 0 drive power and a named reason or keeps the error inside the match band (80 mm p95) and back under
- * 30 mm p95 within 3 s of the fault's end; a reset jump moves the fused pose by under 0.5 in. Gated until CORE phase B
- * ({@code LocSimGate.WIRED}, G15). M3 review finding 3: a 0.3 s loss is a coast (6.2), so it must end with no hold and
+ * 30 mm p95 within 3 s of the fault's end; a reset jump moves the fused pose by under 0.5 in. Gated until CORE phase B.
+ * review finding 3: a 0.3 s loss is a coast (6.2), so it must end with no hold and
  * the route driven on after it; a longer loss may end held only for a loss reason (PINPOINT_LOST, POSE_UNTRUSTED,
  * ODOM_UNRELIABLE, HEADING_SUSPECT), never for the rest of AUTO by a latch.
  */

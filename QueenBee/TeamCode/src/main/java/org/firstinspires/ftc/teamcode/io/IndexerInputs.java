@@ -6,8 +6,8 @@ import com.kinetic.KineticRoles;
 import org.firstinspires.ftc.teamcode.logging.LogRecord;
 
 /**
- * Indexer roller (EH bulk read), S1 Color V3 (CH I2C 1, read only while enabled), and S2 break-beam (CH digital 3)
- * (ARCHITECTURE.md 6.2, 10.3). The gate crank has no phase sensor (decision A6).
+ * Indexer roller (EH bulk read), S1 Color V3 (CH I2C 1, read only while enabled), and S2 break-beam (CH digital 3).
+ * The gate crank has no phase sensor.
  */
 public final class IndexerInputs {
     /** Roller encoder counts. */
@@ -28,7 +28,7 @@ public final class IndexerInputs {
     public int s1Alpha;
     /** S1 proximity distance (mm). */
     @KineticInput(units = "mm") public double s1DistMm;
-    /** Measured duration of this loop's S1 read (ns; G13). */
+    /** Measured duration of this loop's S1 read (ns). */
     public long s1ReadNs;
     /** S2 beam broken (a ball staged). */
     public boolean s2Blocked;

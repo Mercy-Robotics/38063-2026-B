@@ -9,7 +9,7 @@ import org.junit.Assume;
 import org.junit.Test;
 
 /**
- * {@code ArenaBudgetTest} (AUTONOMY.md 10 and 11.1): the arena keeps the sim fast and allocation-free. A 150 s match
+ * {@code ArenaBudgetTest}: the arena keeps the sim fast and allocation-free. A 150 s match
  * slice with 3 agents and 40 balls (75,000 physics steps) runs the arena within {@link #ARENA_STEP_BUDGET_US} per step
  * on average and the whole world (plants, balls, arena) within {@link #MATCH_BUDGET_S} of wall time, so a TeleOp
  * benchmark of 200 seeds stays a desktop job; and a steady-state second of arena steps allocates nothing. Wall-clock

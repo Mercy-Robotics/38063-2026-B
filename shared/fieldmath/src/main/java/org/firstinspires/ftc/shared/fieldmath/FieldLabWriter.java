@@ -9,7 +9,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Replaces one section of a {@code fieldlab.json} text and keeps every other byte (M2-PLAN.md 3.1): only the bytes of
+ * Replaces one section of a {@code fieldlab.json} text and keeps every other byte: only the bytes of
  * that section's value change (or, for a new section, the bytes inserted into {@code values}). {@code values} must be an
  * object and stays one. The new section is written by {@link FieldLabJson#write(Object, int)} at the indent of its key's
  * line. {@link #replace} also lists every changed key against the old section, which is the FL-01 two-day repeat check.

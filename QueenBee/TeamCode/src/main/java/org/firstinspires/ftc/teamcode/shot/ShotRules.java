@@ -6,8 +6,8 @@ import org.firstinspires.ftc.teamcode.game.RuleGuards;
 import org.firstinspires.ftc.teamcode.game.TagMap;
 
 /**
- * The shot's rule locks (SHOT-PHYSICS.md 7.5 and 12.4; M4-PLAN.md G5); the match-rule margins are read from
- * {@link RuleGuards} (M5-PLAN.md G6). Each
+ * The shot's rule locks; the match-rule margins are read from
+ * {@link RuleGuards}. Each
  * answer is a {@code RULE_LOCK} sub-reason ({@link FireReasons}), {@code SUB_NONE} when the shot is allowed:
  * <ul>
  *   <li><b>G417</b>: never a shot at the opponent's CELL ({@code SUB_G417}).</li>
@@ -17,8 +17,7 @@ import org.firstinspires.ftc.teamcode.game.TagMap;
  *       running TeleOp with at most {@code 60 s - FLOWER_UNLOCK_MARGIN_S} left (the margin covers the robot clock's lag
  *       [VERIFY]). Before it, the lob is refused ({@code SUB_G410_LOB}) and a NECTAR arc near a FLOWER axis too
  *       ({@code SUB_FLOWER_PATH_CONFLICT}, {@link FlowerTarget#pathConflict}).</li>
- *   <li><b>G403</b>: no gate turn in the transition: in AUTO, none in the last {@link #AUTO_LAST_GATE_S} (AUTO-PLANNER.md
- *       12.2: no new gate turn after 29.4 s), or once AUTO has stopped ({@code SUB_G403}).</li>
+ *   <li><b>G403</b>: no gate turn in the transition: in AUTO, none in the last {@link #AUTO_LAST_GATE_S} (*       12.2: no new gate turn after 29.4 s), or once AUTO has stopped ({@code SUB_G403}).</li>
  *   <li><b>G404</b>: everything at rest by 0:00: in TeleOp, none in the last {@link #END_STOP_MARGIN_S}, or once TeleOp
  *       has stopped ({@code SUB_G404}).</li>
  * </ul>
@@ -37,7 +36,7 @@ public final class ShotRules {
      * time left reads high by the lag and these margins fire late, the unsafe side [VERIFY: measure the START lag on the
      * field and size the margins to cover it].
      */
-    /** G403: AUTO's last gate turn starts by 29.4 s of 30; the margin lives in {@link RuleGuards} (M5-PLAN.md G6). */
+    /** G403: AUTO's last gate turn starts by 29.4 s of 30; the margin lives in {@link RuleGuards}. */
     public static final double AUTO_LAST_GATE_S = RuleGuards.AUTO_LAST_GATE_S;
     /** G404: TeleOp's end stop margin, everything still by 0:00; the margin lives in {@link RuleGuards}. */
     public static final double END_STOP_MARGIN_S = RuleGuards.END_STOP_MARGIN_S;

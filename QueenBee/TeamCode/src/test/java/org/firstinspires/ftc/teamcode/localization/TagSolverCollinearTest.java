@@ -5,7 +5,7 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 /**
- * The hard case of LOCALIZATION.md 8.5 (championship L12): the four tags of a CELL in one row at 3 m, a 1 deg pitch
+ * The hard case: the four tags of a CELL in one row at 3 m, a 1 deg pitch
  * error, and the loosest pitch prior. The solve stays inside the table's 3 m row (40 mm, 0.8 deg) or reports XY mode.
  */
 public class TagSolverCollinearTest {

@@ -24,7 +24,7 @@ import org.firstinspires.ftc.teamcode.shot.ReleaseGeometry;
 import org.firstinspires.ftc.teamcode.shot.ShotParams;
 
 /**
- * The shot fit (SHOT-PHYSICS.md 17.2; M4-PLAN.md G13): tracked ball points from 240 fps video in, the flight and launch
+ * The shot fit: tracked ball points from 240 fps video in, the flight and launch
  * coefficients out, with 95% intervals and the acceptance checks.
  * <p>
  * <b>Joint fit.</b> Levenberg-Marquardt over every usable shot of a session (at least 20): per shot, the launch state

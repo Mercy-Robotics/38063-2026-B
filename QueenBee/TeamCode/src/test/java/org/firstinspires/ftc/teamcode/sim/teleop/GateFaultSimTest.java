@@ -11,7 +11,7 @@ import org.junit.Before;
 import org.junit.Test;
 
 /**
- * {@code GateFaultSimTest} (M5-PLAN.md 1.2; ARCHITECTURE.md 10.3; TEST-PLAN.md 6.7 "Stuck gate"): {@code teleop-gate-stuck}
+ * {@code GateFaultSimTest}: {@code teleop-gate-stuck}
  * holds the score job with 4 aboard and the crank stuck. The robot tries a turn, finishes it slowly, reverses the
  * indexer briefly and retries once, then raises {@code GATE_FAULT}: no ball leaves and the gate gets no feed command
  * after the fault (no feeding until re-phased). Skipped until CORE phase B.

@@ -11,7 +11,7 @@ import org.firstinspires.ftc.teamcode.io.MatchInputs;
 import org.junit.Test;
 
 /**
- * LOCALIZATION.md 8.6 to 8.10 (M3-PLAN.md G18: one class for both gate lists): every tag reason alone, the order when
+ * (one class for both gate lists): every tag reason alone, the order when
  * two hold at once, STALE from a capture time after the read, TURNING_TOO_FAST from a spike inside the window,
  * HEADING_JUMP at the AUTO and TeleOp limits, the {@code EST_} reasons, INIT refinement, and the first lock.
  */

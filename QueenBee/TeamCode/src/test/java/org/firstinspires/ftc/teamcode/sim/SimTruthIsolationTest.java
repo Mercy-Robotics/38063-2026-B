@@ -10,7 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The truth stays apart (ARCHITECTURE.md 19, M1-PLAN.md 5.3): no team main class names the {@code sim} package or the
+ * The truth stays apart: no team main class names the {@code sim} package or the
  * truth topic, and the sim publishes the true pose every loop as {@code Field/Truth} (frame {@code pedro}, no role)
  * and hands it to the optional truth sink.
  */
@@ -27,7 +27,7 @@ public class SimTruthIsolationTest {
             }
             String path = f.getPath().replace('\\', '/');
             boolean topics = path.endsWith("config/Topics.java");
-            // The log is the truth's only sink (MatchRunner.truthSink -> InputLog, M1-PLAN.md 5.3, 6.2) and replay
+            // The log is the truth's only sink and replay
             // parses it back for FieldTruthEntryTest; neither feeds a decision.
             boolean logChannel = path.contains("/teamcode/logging/") || path.contains("/teamcode/io/replay/");
             if (!topics && !logChannel &&(code.contains("\"Field/Truth\"") || code.contains("FIELD_TRUTH"))) {

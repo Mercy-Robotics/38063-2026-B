@@ -1,7 +1,7 @@
 package org.firstinspires.ftc.teamcode.shot;
 
 /**
- * A test-only reference for the moving shot (M4-PLAN.md 1.1): for a release point, a fixed ground elevation, and a
+ * A test-only reference for the moving shot: for a release point, a fixed ground elevation, and a
  * fixed spin vector, Newton's method on the ground launch speed and azimuth (finite-difference Jacobian, a fine RK4
  * step) until the flight crosses the target plane at the aim point. Independent of the shot surface and the solver's
  * candidate search; returns the ground launch velocity and the flight time.

@@ -1,7 +1,7 @@
 package org.firstinspires.ftc.teamcode.sim;
 
 /**
- * The chassis truth (ARCHITECTURE.md 19: truth kept apart from the sensors). Frame F: meters, radians, the heading
+ * The chassis truth (truth kept apart from the sensors). Frame F: meters, radians, the heading
  * counterclockwise from +x; velocities in the field frame. Only plants and the truth sink read it; robot code never
  * does ({@code SimTruthIsolationTest}).
  */
@@ -23,7 +23,7 @@ public final class SimChassis {
     /** See {@link #axMps2}. */
     public double ayMps2;
 
-    // AUTONOMY.md 11.1 (lane D): contact from the sim arena, applied by the drive plant on its next step so the push
+    // (lane D): contact from the sim arena, applied by the drive plant on its next step so the push
     // moves the chassis through the same integration the Pinpoint and the IMU read. Zero and unflagged without an arena.
     /** True while a contact change waits for the drive plant. */
     public boolean contactPending;

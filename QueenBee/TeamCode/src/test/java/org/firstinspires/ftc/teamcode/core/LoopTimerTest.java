@@ -6,7 +6,7 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
-/** TEST-PLAN.md 4.3: p50, p95, p99, max on known series; overruns; the overrun record keeps the transaction list. */
+/** P50, p95, p99, max on known series; overruns; the overrun record keeps the transaction list. */
 public class LoopTimerTest {
     private static final long MS = 1_000_000L;
 

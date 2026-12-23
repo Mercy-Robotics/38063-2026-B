@@ -16,7 +16,7 @@ import org.junit.Test;
 import java.io.IOException;
 
 /**
- * {@code ForcedParkSimTest} (M5-PLAN.md 1.2; TEST-PLAN.md 4.15 in the sim): {@code teleop-endgame-park-<from>} from the
+ * {@code ForcedParkSimTest}: {@code teleop-endgame-park-<from>} from the
  * far spot, with the lift up, with a partner on the chosen spot, and with a FLOWER pull mid-drain at the takeover. The
  * driver never parks and keeps pushing the sticks from 0:15. Each run ends parked in our LOADING ZONE and at rest by
  * 0:00 (no G404), with the lift down and the shovel stowed, never overlapping the partner. Skipped until CORE phase B.

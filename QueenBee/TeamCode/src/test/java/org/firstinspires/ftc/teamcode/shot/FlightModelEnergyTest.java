@@ -6,7 +6,7 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 /**
- * M4-PLAN.md 1.1: with drag, the mechanical energy (0.5 |v|^2 + g_eff z per kg) falls on every step (Magnus does no
+ * With drag, the mechanical energy (0.5 |v|^2 + g_eff z per kg) falls on every step (Magnus does no
  * work); a spinning ball with CL = 0 flies exactly the drag-only path (to 1e-12).
  */
 public class FlightModelEnergyTest {

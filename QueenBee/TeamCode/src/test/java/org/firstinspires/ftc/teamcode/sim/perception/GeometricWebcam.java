@@ -16,7 +16,7 @@ import org.firstinspires.ftc.teamcode.sim.world.SimAgent;
 import org.firstinspires.ftc.teamcode.world.WorldView;
 
 /**
- * The sim webcam (AUTONOMY.md 11.2; lane B): projects the true floor balls ({@code SimWorld.balls()}), the other robots
+ * The sim webcam (lane B): projects the true floor balls ({@code SimWorld.balls()}), the other robots
  * ({@code SimWorld.arena} agents and the scenario partner), and the FLOWER stacks through the same {@link CameraModel}
  * the world model uses, and fills {@link WebcamInputs} the way {@code BallColorProcessor} would: blob boxes with touching
  * balls merged (count estimate and group shape), ROBOT SIGN boxes on two faces of each robot, the free-space scan (the

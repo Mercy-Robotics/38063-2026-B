@@ -25,7 +25,7 @@ import org.junit.Before;
 import org.junit.Test;
 
 /**
- * The task executor's command trees, one test per task kind (AUTO-PLANNER.md 13): the goal it asks, the drive goal it
+ * The task executor's command trees, one test per task kind: the goal it asks, the drive goal it
  * writes, when it fires, and how it ends; the BLUE turn of every goal; and no allocation in {@code tick}. The robot is
  * moved to the goal by hand (a perfect drive) so each test reads the tree alone.
  */

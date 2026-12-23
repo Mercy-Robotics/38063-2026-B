@@ -12,7 +12,7 @@ import org.firstinspires.ftc.teamcode.subsystems.Shovel;
 import org.junit.Test;
 
 /**
- * QB Shovel Tuning (M5-PLAN.md 1.1 SUPER row; shovel v2 spec 8.3, PROVISIONAL [VERIFY SHOVEL-v2]): A toggles STOW and
+ * QB Shovel Tuning (shovel v2 spec 8.3, PROVISIONAL [VERIFY SHOVEL-v2]): A toggles STOW and
  * INSERT (seat, reference, then limp), Y drains at the tuned angle measured from the INSERT reference, D-pad up and down
  * step the drain angle in TUNE_STEP_DEG (0.25 deg) clamped to DRAIN_LOW_DEG and DRAIN_HIGH_DEG; every move times out
  * into FAULT (limp); the one-button stop limps the shovel.

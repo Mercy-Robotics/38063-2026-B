@@ -3,7 +3,7 @@ package org.firstinspires.ftc.teamcode.shot;
 import org.firstinspires.ftc.teamcode.logging.LogRecord;
 
 /**
- * Trims (SHOT-PHYSICS.md 15): per piece, per lift state (down or raised, the feed speed differs, 5.3), and per range bin
+ * Trims: per piece, per lift state (down or raised, the feed speed differs, 5.3), and per range bin
  * (0.5 m bins from 0.6 m, 8 bins), a speed trim {@code trimV} (the real exit speed's fractional excess over the model:
  * real = (1 + trimV) x model) and an azimuth trim {@code trimPsi} (rad, the real launch azimuth's excess).
  * <ul>

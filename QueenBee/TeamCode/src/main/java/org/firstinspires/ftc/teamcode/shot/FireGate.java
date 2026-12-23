@@ -2,12 +2,11 @@ package org.firstinspires.ftc.teamcode.shot;
 
 import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
-import org.firstinspires.ftc.teamcode.core.PortedFrom;
 import org.firstinspires.ftc.teamcode.game.BallType;
 
 /**
- * The fire gate (SHOT-PHYSICS.md 12; ARCHITECTURE.md 9.4; M4-PLAN.md 5): one loop's permit for one ball, with every
- * refusal named. It adapts the skeleton's {@code FireControl} (G16; the skeleton class was removed in M4):
+ * The fire gate: one loop's permit for one ball, with every
+ * refusal named. It adapts the skeleton's {@code FireControl} (the skeleton class was removed):
  * the same "first blocking reason is the one the driver sees" idea, now with the full 12.4 list, the geometric-mean
  * confidence of 12.2, and the mode thresholds and hysteresis of 12.3.
  * <ul>
@@ -21,34 +20,33 @@ import org.firstinspires.ftc.teamcode.game.BallType;
  *       {@code minP} (or {@code autoMinP}), minus {@code autoKeepDrop} inside a volley. AUTO_SCORE and AUTO refuse with
  *       {@code UNCALIBRATED} / {@code STAGE} under calibration stage C2.</li>
  *   <li><b>The preset hand shot</b> (MANUAL and HAND_SHOT): only {@code RULE_LOCK}, {@code HIVE_TIPPING},
- *       {@code EH_LOST}, {@code GATE_FAULT}, {@code ZERO_INVALID}, and {@code NO_RECENT_FIX} (README A12: no fix, no
+ *       {@code EH_LOST}, {@code GATE_FAULT}, {@code ZERO_INVALID}, and {@code NO_RECENT_FIX} (no fix, no
  *       shot; {@code handShotIgnoresFix} clears only that one reason), plus {@code HOLD_FIRE}, which always wins.</li>
  *   <li><b>Camera-relative aim (11.4).</b> When the fused pose is untrusted, only camera-relative aim may fire, at
  *       P(make) {@code camAimMinP} or more; with neither a trusted pose nor camera aim the gate refuses
- *       {@code NO_RECENT_FIX} / {@code POSE_UNTRUSTED} (G23).</li>
+ *       {@code NO_RECENT_FIX} / {@code POSE_UNTRUSTED}.</li>
  *   <li><b>The lob (7.5).</b> Only our own NECTAR at the head ({@code RULE_LOCK} / {@code SUB_LOB_PIECE} otherwise,
  *       POLLEN, an opponent NECTAR, or untyped, in every mode). The one hood exception: aimed at a FLOWER top, the hood is held against its high hard stop
  *       with the stall-release flag set, so the flag does not refuse and the hood is checked against the stop. The lob
  *       refuses {@code UNCALIBRATED} until the ring depth is measured ({@code RING_DEPTH}) and the bench gate is
- *       recorded ({@code LOB_BENCH}) (G8).</li>
+ *       recorded ({@code LOB_BENCH}).</li>
  *   <li><b>Overrides clear exactly one reason (12.3, S6)</b> ({@link Context#override}); never {@code HOLD_FIRE} or
  *       {@code RULE_LOCK}.</li>
  * </ul>
- * Compute-only in M4: nothing here writes a gate command (G4); {@code FireMachine} (M5) turns a permit into one gate
+ * Compute-only in: nothing here writes a gate command; {@code FireMachine} turns a permit into one gate
  * turn and calls {@link #noteFired}. The turret term compares the turret pushed to release by the solver's feedforward
- * rate (the led track M5's {@code AimMachine} commands, {@code psiC - psiDotFF tau}) with the release-time command; run
- * B flies the measured rate. Pure Java, allocation-free; reads only {@link ShotParams} (G14) and generated
+ * rate (the led track  {@code AimMachine} commands, {@code psiC - psiDotFF tau}) with the release-time command; run
+ * B flies the measured rate. Pure Java, allocation-free; reads only {@link ShotParams} and generated
  * constants. One instance per thread.
  */
-@PortedFrom("skeleton:logic/shooter/FireControl.java")
 public final class FireGate {
     /**
      * The oldest a mechanism sample (turret, hood, wheel observer) may be: one loop at the hard loop limit of
-     * ARCHITECTURE.md 5.7 (40 ms), so "older than one loop" refuses [TUNE; handoff: a ShotParams value].
+     * (40 ms), so "older than one loop" refuses [TUNE; handoff: a ShotParams value].
      */
     public static final double MECH_MAX_AGE_S = 0.040;
 
-    /** {@code MECH_MAX_AGE_S} from the tuning view (M4 handoff), or {@link #MECH_MAX_AGE_S} when unset. */
+    /** {@code Shot.MECH_MAX_AGE_S} from the tuning view, or {@link #MECH_MAX_AGE_S} when unset. */
     private double mechMaxAgeS() {
         return p.mechMaxAgeS > 0.0 ? p.mechMaxAgeS : MECH_MAX_AGE_S;
     }
@@ -63,7 +61,7 @@ public final class FireGate {
         public boolean aimCrossCheckOk = true;
         /** One practice override: the one reason it clears (null for none). */
         public FireReason override;
-        /** A verify lane is in use (G18; off on the main-thread check). */
+        /** A verify lane is in use (off on the main-thread check). */
         public boolean verifyLaneOn;
         /** The lane result's age and whether it matches the current solution after the turret push-forward (9.6). */
         public double verifyAgeS;
@@ -114,7 +112,7 @@ public final class FireGate {
         ctx.clear();
     }
 
-    /** {@code FireMachine} (M5) reports a gate command: it opens or extends a volley (12.3). */
+    /** {@code FireMachine} reports a gate command: it opens or extends a volley (12.3). */
     public void noteFired(double tNowS, ShotTarget target, BallType piece) {
         fired = true;
         lastFireS = tNowS;
@@ -166,10 +164,10 @@ public final class FireGate {
         if (in.gateFault) {
             out.block(FireReason.GATE_FAULT, FireReasons.SUB_FAULT);
         } else if ((in.missingBits & ShotInputs.MISS_GATE) != 0) {
-            out.block(FireReason.GATE_FAULT, FireReasons.SUB_UNKNOWN_STATE); // non-finite gate data: fail closed (G24)
+            out.block(FireReason.GATE_FAULT, FireReasons.SUB_UNKNOWN_STATE); // non-finite gate data: fail closed
         }
         // an unknown crank phase (an app restart) is no block: the first feed runs with the longer first timeout and
-        // its S2 edge sets the phase (ARCHITECTURE.md 10.3; M5 review fix, docs/m5/M5-REPORT.md "Review fixes")
+        // its S2 edge sets the phase (review fix,  "Review fixes")
         if (!in.turretValid) {
             out.block(FireReason.ZERO_INVALID, FireReasons.SUB_MISSING);
         } else if (!in.turretZeroValid) {
@@ -260,7 +258,7 @@ public final class FireGate {
         return conf;
     }
 
-    /** NO_RECENT_FIX (user decision 13, A12) and its POSE_UNTRUSTED sub-reason (G23). */
+    /** NO_RECENT_FIX and its POSE_UNTRUSTED sub-reason. */
     private void fixTerm(ShotInputs in, boolean preset, FireReasons out) {
         boolean camFresh = ctx.cameraAim && in.cellTagsVisible && in.camAgeS <= p.camAimMaxAgeS;
         if (!preset && ctx.cameraAim && !camFresh) {
@@ -328,7 +326,7 @@ public final class FireGate {
             turretOn = false; // nothing to be on (NO_SOLUTION says why)
         } else {
             // The solver's command is the angle needed AT RELEASE; the measured turret is pushed forward to release by
-            // its rate over tau, as run B flies it (9.6; M4 review fix: comparing the turret now refused every turning
+            // its rate over tau, as run B flies it (9.6; review fix: comparing the turret now refused every turning
             // shot whose turret was on its led track). M5's AimMachine commands psiC - psiDotFF * tau, so a turret on
             // its track reaches psiC at release. NaN (a missing release time or rate) refuses.
             double tau = s.releaseTimeS - in.tNowS;
@@ -398,7 +396,7 @@ public final class FireGate {
             }
         }
 
-        // lift: LiftMachine (M5) and the encoder; unknown refuses (G4)
+        // lift: LiftMachine and the encoder; unknown refuses
         if (!in.liftKnown) {
             out.block(FireReason.LIFT_MOVING, FireReasons.SUB_UNKNOWN_STATE);
         } else if (in.liftMoving || !(Math.abs(in.liftSpeedMps) <= p.liftMovingMps)) {
@@ -431,7 +429,7 @@ public final class FireGate {
             out.block(FireReason.SURFACE_REBUILDING);
         }
 
-        // verify lane (G18): only a stale or mismatched lane result refuses
+        // verify lane: only a stale or mismatched lane result refuses
         if (ctx.verifyLaneOn && (!(ctx.verifyAgeS <= p.verifyMaxAgeS) || !ctx.verifyMatches)) {
             out.block(FireReason.VERIFY_STALE, ctx.verifyMatches ? FireReasons.SUB_STALE : FireReasons.SUB_NONE);
         }

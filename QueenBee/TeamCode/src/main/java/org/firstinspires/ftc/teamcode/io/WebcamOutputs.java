@@ -3,7 +3,7 @@ package org.firstinspires.ftc.teamcode.io;
 import org.firstinspires.ftc.teamcode.logging.LogRecord;
 
 /**
- * Webcam pipeline enable, and (AUTONOMY.md 5.3) the processor mode, its frame-rate cap, and the FLOWER column box the
+ * Webcam pipeline enable, and the processor mode, its frame-rate cap, and the FLOWER column box the
  * loop projected for the FLOWER check.
  */
 public final class WebcamOutputs {

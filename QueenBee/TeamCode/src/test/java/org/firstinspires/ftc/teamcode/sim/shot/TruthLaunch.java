@@ -3,7 +3,7 @@ package org.firstinspires.ftc.teamcode.sim.shot;
 import org.firstinspires.ftc.teamcode.shot.ReleaseGeometry;
 
 /**
- * The truth sim's launch (SHOT-PHYSICS.md 5.2, 5.7, 16.1; SIMULATORS.md 11.2 items 1 to 3; M4-PLAN.md 6).
+ * The truth sim's launch.
  * <p>
  * <b>FRC 449's dual-wheel model</b> with the feed speed and the wheel inertia (no slip at the end of contact):
  * <pre>
@@ -37,7 +37,7 @@ public final class TruthLaunch {
     public enum Drain { MOMENTUM_449, ENERGY_FRS, LOAD_MOSIM }
 
     // ---- pinch [est, VERIFY with P2 and the shooter bench] ----
-    /** Float spring preload, N (SHOT-PHYSICS.md 5.1: about 20 N on 2 springs). */
+    /** Float spring preload, N. */
     public double springPreloadN = 20.0;
     /** Float spring rate, N/m (0.9 N/mm). */
     public double springRateNPerM = 900.0;
@@ -58,7 +58,7 @@ public final class TruthLaunch {
     /** The drain the wheel really sees (the default is the 449 momentum exchange). */
     public Drain drain = Drain.MOMENTUM_449;
 
-    // ---- geometry (robot frame B and turret frame, SHOT-PHYSICS.md 3 and 5.5) ----
+    // ---- geometry (robot frame B and turret frame) ----
     private final double turretAxisXM;
     private final double shaftUM;
     private final double shaftZM;

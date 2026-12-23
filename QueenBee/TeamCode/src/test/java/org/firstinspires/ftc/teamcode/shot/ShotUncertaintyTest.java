@@ -13,7 +13,7 @@ import org.firstinspires.ftc.teamcode.math.Vec3;
 import org.junit.Test;
 
 /**
- * ShotUncertainty (SHOT-PHYSICS.md 11.2 to 11.4; M4-PLAN.md 1.1): P(make) by 8-point Gauss-Legendre over at most 4
+ * ShotUncertainty: P(make) by 8-point Gauss-Legendre over at most 4
  * pieces agrees with a 200,000-sample Monte Carlo within 0.01 over CELL pentagons (several descents, offsets, and
  * spreads) and the FLOWER window; the sigma budget adds its terms in quadrature.
  */

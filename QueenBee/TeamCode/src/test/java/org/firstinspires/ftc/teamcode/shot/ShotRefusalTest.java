@@ -9,7 +9,7 @@ import org.firstinspires.ftc.teamcode.game.Alliance;
 import org.junit.Test;
 
 /**
- * Refusals (SHOT-PHYSICS.md 9.4, 10; M4-PLAN.md 1.1): out of range is refused, never clamped; the wrong side of the
+ * Refusals: out of range is refused, never clamped; the wrong side of the
  * CELL, the descent and arrival windows, no target, and non-finite inputs each refuse with their bit; a refusal writes
  * no command and keeps no warm start.
  */

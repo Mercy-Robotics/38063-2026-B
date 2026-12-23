@@ -15,7 +15,7 @@ import org.junit.Ignore;
 import org.junit.Test;
 
 /**
- * {@code FlowerPullSimTest} (M5-PLAN.md 1.2 and 5; SHOVEL-SPEC-v2, provisional [VERIFY SHOVEL-v2]):
+ * {@code FlowerPullSimTest} (SHOVEL-SPEC-v2, provisional [VERIFY SHOVEL-v2]):
  * {@code teleop-flower-pull} holds LT at a FLOWER with an empty robot: the shovel sweeps out, the robot docks, the bail
  * seats at INSERT, the staged drain hands the stack in, 4 are counted with the transitive stack never over 4 (G407),
  * the robot backs off, and the shovel ends at GATE (balls aboard). Refused (the bail never passes GATE, no stack taken)

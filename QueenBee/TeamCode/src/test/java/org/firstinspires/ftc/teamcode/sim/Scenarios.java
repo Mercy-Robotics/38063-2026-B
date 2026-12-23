@@ -18,13 +18,12 @@ import org.firstinspires.ftc.teamcode.io.MatchInputs;
 import java.util.SplittableRandom;
 
 /**
- * The M1 scenarios (M1-PLAN.md 5.3): {@code init-still}, {@code idle}, {@code drive-quiet}, and {@code drive-square}.
+ * The scenarios: {@code init-still}, {@code idle}, {@code drive-quiet}, and {@code drive-square}.
  * Each builds a {@link MatchRunner} with the real {@code Robot}; the driving ones plug {@link PedroBridge} in as the
- * drive step (the M1 default is {@code SticksDrive}).
+ * drive step (the  default is {@code SticksDrive}).
  * <p>
- * M3 (M3-PLAN.md 6): a straight and an L-shaped test route that PedroBridge follows inside the loop ({@link Route}; the
- * AUTO program is M6), the TEST-PLAN.md 6.13 fusion scenarios ({@link Fusion}), the 6.14 auto-spin races
- * ({@link Race}), and the LOCALIZATION.md 18.2 160 s match ({@link #locMatch}). Each returns a {@link LocRun} that
+ * A straight and an L-shaped test route that PedroBridge follows inside the loop ({@link Route}), the fusion scenarios ({@link Fusion}), the 6.14 auto-spin races
+ * ({@link Race}), and the s match ({@link #locMatch}). Each returns a {@link LocRun} that
  * scores every loop against the truth ({@link LocTruth}). Disturbance times are sim seconds; the seed picks the random
  * parts. Every number here is a scenario setting [est], not a robot value.
  */
@@ -99,7 +98,7 @@ public final class Scenarios {
 
     /**
      * {@code drive-quiet}: RUNNING, a smooth serpentine under Pedro (four 2.4 m rows 0.6 m apart, x 0.6 to 3.0 m, y 0.6
-     * to 2.4 m, facing along the path), about 11 m of continuous driving; no mechanisms (M1). The rows never cross, so
+     * to 2.4 m, facing along the path), about 11 m of continuous driving; no mechanisms. The rows never cross, so
      * Pedro's closest-point search cannot jump ahead.
      */
     public static PedroRun driveQuiet(SimWorld.Options o, SimTiming.Mode mode, SimKineticPort kinetic) {
@@ -137,7 +136,7 @@ public final class Scenarios {
         return run;
     }
 
-    // =================================================================== M3: localization scenarios
+    // =================================================================== Localization scenarios
 
     /** The route heading: the camera (turret at 0 looks backward) faces the red audience CELL's tags. */
     public static final double ROUTE_HEADING = -StrictMath.PI / 2.0;
@@ -546,7 +545,7 @@ public final class Scenarios {
         return new LocRun(r, route);
     }
 
-    /** The TEST-PLAN.md 6.13 fusion scenarios (LOCALIZATION.md 18.2 item 6), each with its expected reject reasons. */
+    /** The fusion scenarios, each with its expected reject reasons. */
     public enum Fusion {
         /** A side shove mid-path (0.3 m/s sideways for 0.3 s): no new reasons; p95 30 mm or less within 1 s. */
         SHOVE(),
@@ -632,7 +631,7 @@ public final class Scenarios {
         return run;
     }
 
-    /** The TEST-PLAN.md 6.14 auto-spin races, with the hold reasons each may end in (empty: it must drive the route). */
+    /** The auto-spin races, with the hold reasons each may end in (empty: it must drive the route). */
     public enum Race {
         /** Hands on at the confirm: turning 5 to 180 deg/s and back to its spot, stopping 0 to 1.5 s after it. */
         R1(),
@@ -662,7 +661,7 @@ public final class Scenarios {
             this.holds = holds;
         }
 
-        /** The PR set (6.14: R1, R5, R8; R9 added by the M3 review, a missed hold must show in every PR). */
+        /** The PR set (6.14: R1, R5, R8; R9 added by the  review, a missed hold must show in every PR). */
         public boolean inPrSet() {
             return this == R1 || this == R5 || this == R8 || this == R9;
         }
@@ -701,7 +700,7 @@ public final class Scenarios {
     /**
      * A 6.14 race on the straight route in AUTO; returned in INIT with its events scheduled. The robot is placed (seeded) at
      * loop 0 and the INIT confirm lands at {@link #CONFIRM_LOOP} ({@code Robot.seedPose} again, the confirm until
-     * AutoSelector owns it, M6); the handling starts there and its length inside the first 1.5 s is random per seed.
+     * AutoSelector owns it); the handling starts there and its length inside the first 1.5 s is random per seed.
      */
     public static LocRun race(Race race, long seed, SimKineticPort kinetic) {
         SplittableRandom rnd = new SplittableRandom(seed * 1_000_003L + race.ordinal());
@@ -729,7 +728,7 @@ public final class Scenarios {
                     w.at(0.0, () -> w.imu.inject(ImuPlant.Fault.FROZEN));
                 }
                 // The driver's hands jostle the robot across the confirm and leave it on its spot (6.6.1: the zero waits
-                // for still; a robot left off its spot is the moved-after-seed rule, PLACED, M6).
+                // for still; a robot left off its spot is the moved-after-seed rule, PLACED).
                 w.at(confirm, () -> w.handAndBack(0.0, 0.0, rate, offset));
                 break;
             case R2:
@@ -773,13 +772,13 @@ public final class Scenarios {
         run.runToS(LocRun.startS(INIT_LOOPS) + seconds);
     }
 
-    /** The 160 s match of {@code LocSimTest} (LOCALIZATION.md 18.2). */
+    /** The 160 s match of {@code LocSimTest}. */
     public static final double LOC_MATCH_S = 160.0;
     /** The seed (of 20) that also gets the pod-heading fault. */
     public static final long LOC_MATCH_HEADING_FAULT_SEED = 7L;
 
     /**
-     * The LOCALIZATION.md 18.2 match: the L route back and forth for 160 s with Pinpoint scale error 1% and slip events,
+     * The match: the L route back and forth for 160 s with Pinpoint scale error 1% and slip events,
      * the camera noise and latency model, a HIVE TIP at 40 s, Limelight dropouts, a partner robot by a wall sensor, a
      * clear-panel read-through, a bump that lifts the pods, and (seed 7) a pod-heading fault. Returned in INIT.
      */
@@ -814,9 +813,9 @@ public final class Scenarios {
         return run;
     }
 
-    // =================================================================== M5: TeleOp match scenarios (sim/teleop)
+    // =================================================================== TeleOp match scenarios (sim/teleop)
 
-    /** The M5 TeleOp scenario names (M5-PLAN.md 1.2 and 8). */
+    /** The TeleOp scenario names. */
     public static final String TELEOP_AUTOSCORE_SOLO = "teleop-autoscore-solo";
     public static final String TELEOP_MANUAL = "teleop-manual";
     public static final String TELEOP_ENDGAME_PARK = "teleop-endgame-park-";
@@ -1002,7 +1001,7 @@ public final class Scenarios {
 
     /**
      * {@code teleop-jam}: an empty robot with one POLLEN on the tile ahead of its mouth and a wedge in the lane that frees
-     * after {@code freesAfter} reverse bursts (0: never; TEST-PLAN.md 6.7 jam).
+     * after {@code freesAfter} reverse bursts (0: never).
      */
     public static org.firstinspires.ftc.teamcode.sim.teleop.TeleOpRun teleopJam(long seed, int freesAfter,
                                                                               KineticPort k) {

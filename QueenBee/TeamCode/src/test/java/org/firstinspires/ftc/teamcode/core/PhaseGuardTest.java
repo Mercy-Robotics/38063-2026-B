@@ -9,7 +9,7 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 /**
- * TEST-PLAN.md 4.3: an exception in each of the 17 steps is caught, drops only that step's subsystem to its safe action,
+ * An exception in each of the 17 steps is caught, drops only that step's subsystem to its safe action,
  * logs once, and raises one alert; a drive exception switches to sticks-only for the rest of the OpMode. The Robot-level
  * half (the safe action applied, SticksDrive taking over) is in {@code RobotLoopTest}.
  */

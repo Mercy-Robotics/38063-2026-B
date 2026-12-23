@@ -8,7 +8,7 @@ import org.firstinspires.ftc.teamcode.io.GamepadInputs;
 import org.junit.Test;
 
 /**
- * QB Gate Tuning (M5-PLAN.md 1.1 SUPER row; BRINGUP-TUNING.md step 3): A one turn, Y a slow quarter, D-pad right a
+ * QB Gate Tuning: A one turn, Y a slow quarter, D-pad right a
  * timed run that measures the rate from S2 edges, left bumper a short reverse, D-pad up and down step the rate. Any
  * undeclared button stops everything (the one-button stop); every action ends in a bounded time.
  */

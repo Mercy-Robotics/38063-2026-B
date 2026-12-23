@@ -5,7 +5,7 @@ import org.firstinspires.ftc.teamcode.game.ParkSpots;
 import org.firstinspires.ftc.teamcode.world.TrackKind;
 
 /**
- * Applies one task to a search node (AUTO-PLANNER.md 7 and 8.3): the leg, the action's time, its expected points, and
+ * Applies one task to a search node: the leg, the action's time, its expected points, and
  * the state after it, under the horizon's rules.
  * <ul>
  *   <li><b>AUTO</b> (6.1): TIPs are worth 20 when the tipping ball leaves by {@code lateTipReleaseS} (29.4 s; the TIP may
@@ -18,7 +18,7 @@ import org.firstinspires.ftc.teamcode.world.TrackKind;
  *   <li><b>ENDGAME</b> (6.4, DEC-12): p90 times, every task done before the forced park's start, the elements left in
  *   the up CELL worth 2 each at the end, the FLOWER NECTAR only through its gate.</li>
  * </ul>
- * Robot tracks near a leg cost time and a risk penalty (AUTO-PLANNER.md 7.5). A SHOOT whose TIP chance is uncertain may
+ * Robot tracks near a leg cost time and a risk penalty. A SHOOT whose TIP chance is uncertain may
  * split into a tipped and an untipped child (one chance split per path); otherwise the child follows the likelier
  * outcome and the points are the expectation. Main thread or worker; one instance per thread; zero allocation.
  */
@@ -42,7 +42,7 @@ public final class TaskScorer {
     public static final double RELOCALIZE_S = 0.5;
     public static final double LOADING_PICKUP_S = 0.8;
     public static final double FLOWER_NECTAR_S = 3.0;
-    /** Risk near a robot track: points and time (AUTO-PLANNER.md 7.5) [est], and the clearance kept (m). */
+    /** Risk near a robot track: points and time [est], and the clearance kept (m). */
     public static final double RISK_PTS = 2.0;
     public static final double RISK_TIME_S = 0.5;
     public static final double TRACK_CLEAR_M = 0.15;
@@ -661,7 +661,7 @@ public final class TaskScorer {
 
     private boolean park(Task task, PlanNode n) {
         if (!auto()) {
-            return false; // TeleOp: ForcedPark owns the final drive (decision U2)
+            return false; // TeleOp: ForcedPark owns the final drive
         }
         int k = task.targetId;
         if (k < 0 || k >= ParkSpots.COUNT || k == PartnerModel.partnerParkSpot(root.partnerPreset, cfg)) {
@@ -696,7 +696,7 @@ public final class TaskScorer {
             return false;
         }
         n.t += dur(cfg.scanS);
-        n.scanned = true; // a scan turns the wall row's priors into sightings (AUTONOMY.md 6.3)
+        n.scanned = true; // a scan turns the wall row's priors into sightings
         return n.t <= windowEnd();
     }
 
@@ -711,7 +711,7 @@ public final class TaskScorer {
     // ------------------------------------------------------------------------------------------------ value
 
     /**
-     * The terminal value of a node (AUTO-PLANNER.md 8.4): the resources it carries into the next phase. AUTO: the fill
+     * The terminal value of a node: the resources it carries into the next phase. AUTO: the fill
      * banked in the up CELL and the held balls at their TeleOp value, LEAVE when not parked but off the walls. TELEOP: the
      * same plus the free time in the window. ENDGAME: the elements left in the up CELL at the end (2 each).
      */
@@ -751,7 +751,7 @@ public final class TaskScorer {
         return x > m && y > m && x < PlanField.SIZE_M - m && y < PlanField.SIZE_M - m;
     }
 
-    /** The commitment bonus for a first task equal to the running one (AUTO-PLANNER.md 8.4). */
+    /** The commitment bonus for a first task equal to the running one. */
     public double commitBonus(Task first) {
         return first.kind.ordinal() == root.commitKind && first.targetId == root.commitTarget ? cfg.commitBonusPts : 0.0;
     }

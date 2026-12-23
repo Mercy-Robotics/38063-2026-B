@@ -13,7 +13,7 @@ import org.firstinspires.ftc.teamcode.arch.SourceScan.JavaFile;
 import org.junit.Test;
 
 /**
- * M1-PLAN.md 3.3 (the user, 2026-12-13: the shovel is for FLOWERs only, never a floor scoop): one writer of the shovel
+ * (the user, 2026-12-13: the shovel is for FLOWERs only, never a floor scoop): one writer of the shovel
  * command ({@code subsystems/Shovel}; the io shovel classes hold the fields), and no Floor, Scoop, Ground, or Pick
  * identifier anywhere in the shovel code, main and the sim shovel plant and IO alike (the same words
  * {@code QbConfigInvariantsTest} bans in the generated config). A source scan; comments and strings are blanked first.

@@ -7,7 +7,7 @@ import org.firstinspires.ftc.teamcode.io.OdometryInputs;
 import org.firstinspires.ftc.teamcode.io.OdometryOutputs;
 
 /**
- * The shared trace builder of the SPIN tests (M3-PLAN.md 4): its own tunables root (the {@code QbTuning.Loc} names and
+ * The shared trace builder of the SPIN tests: its own tunables root (the {@code QbTuning.Loc} names and
  * defaults the guards read, so the tests do not depend on a live static), and a {@link Trace}: a loop clock, the logged
  * Pinpoint and IMU inputs, the request outputs, the guards' signals, and a small Pinpoint device model that answers the
  * request pulses the way {@code OdometryIOHardware} and the device do (rising edge; a zero calibrates for 0.25 s, then
@@ -198,7 +198,7 @@ public final class SpinFixtures {
                 }
                 odo.resetCount++;
                 calibrating = calibrateLoops;
-                // the zero takes the turn rate of this moment as the gyro bias (AUTO-SPIN.md C1)
+                // the zero takes the turn rate of this moment as the gyro bias
                 pinpointBiasRadPerS = Double.isNaN(biasAfterZero) ? -turnRadPerS : biasAfterZero;
             }
             if (write) {

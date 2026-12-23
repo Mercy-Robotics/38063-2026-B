@@ -13,10 +13,10 @@ import org.firstinspires.ftc.teamcode.world.BallKind;
 import org.junit.Test;
 
 /**
- * {@code AScopeContractTest} (the Kinetic viewer contract G47): the entry names, the five phase strings and when each
+ * {@code AScopeContractTest} (the Kinetic viewer contract): the entry names, the five phase strings and when each
  * holds on a match clock, the AdvantageScope Driver Station booleans from the phase, the endgame boundary shared with
  * the sim's match clock, the sim's HIVE start state (the match start: red AUD UP, blue REAR UP), and the autonomy
- * entries of AUTONOMY.md 14 (partner, opponents, tracks, ball map by world kind, path, component order).
+ * entries of (partner, opponents, tracks, ball map by world kind, path, component order).
  */
 public class AScopeContractTest {
     @Test

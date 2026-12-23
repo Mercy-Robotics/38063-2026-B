@@ -7,7 +7,7 @@ import org.firstinspires.ftc.teamcode.math.Kalman3;
 import org.junit.Test;
 
 /**
- * LOCALIZATION.md 7.2 and 18.1: no growth when still; growth with distance and turn only; {@code F} against a numeric
+ * No growth when still; growth with distance and turn only; {@code F} against a numeric
  * Jacobian; the floors (5 mm, 0.05 deg); the start covariance in wall axes; the tag accept; the reset inflation.
  */
 public class PoseUncertaintyTest {

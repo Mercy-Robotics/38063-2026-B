@@ -4,7 +4,7 @@ import org.firstinspires.ftc.teamcode.config.generated.ClearanceMap;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 
 /**
- * The two-way clamps over the generated {@link ClearanceMap} (ARCHITECTURE.md 10.5; M5-PLAN.md 4.1). Every loop, after
+ * The two-way clamps over the generated {@link ClearanceMap}. Every loop, after
  * the machines and {@link Interlocks}, the superstructure passes each mechanism's wanted setpoint through a clamp that
  * reads the <b>other</b> mechanisms' measured positions:
  * <ul>
@@ -26,7 +26,7 @@ import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
  * SWEEP cell (the swing over the front face) [VERIFY SHOVEL-v2 against the CAD clearance grid, CG4].
  * <p>
  * Cell-check budget ({@code ClearanceOpCountTest}): {@link #checks} counts the look-ups since {@link #beginLoop}; the
- * windows keep a loop at {@link #MAX_CHECKS_PER_LOOP} or fewer (TEST-PLAN.md 6, 64 [est]). Allocation-free.
+ * windows keep a loop at {@link #MAX_CHECKS_PER_LOOP} or fewer ([est]). Allocation-free.
  */
 public final class ClearanceClamp {
     /** Lift grid steps walked per loop (each at up to two shovel poses). */
@@ -37,7 +37,7 @@ public final class ClearanceClamp {
     public static final int HOOD_WINDOW = 4;
     /** Lift heights sampled for a shovel move (the measured height to the lift's clamped command). */
     public static final int SHOVEL_LIFT_SAMPLES = 4;
-    /** The per-loop budget (TEST-PLAN.md 6: 64 cell checks or fewer [est]). */
+    /** The per-loop budget (64 cell checks or fewer [est]). */
     public static final int MAX_CHECKS_PER_LOOP = 64;
 
     private static final double LIFT_STEP_M = ClearanceMap.LIFT_STEP_M;

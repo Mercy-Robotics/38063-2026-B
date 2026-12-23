@@ -3,9 +3,9 @@ package org.firstinspires.ftc.teamcode.io;
 import org.firstinspires.ftc.teamcode.logging.LogRecord;
 
 /**
- * The four drive powers the logic asked for (ARCHITECTURE.md 6.2), in {@code Ports} motor order (CH motors 0 to 3: FL,
+ * The four drive powers the logic asked for, in {@code Ports} motor order (CH motors 0 to 3: FL,
  * BL, FR, BR; the order of {@code drive/MecanumMath}). The only way in is a setter, and the setter is the NaN guard
- * (ARCHITECTURE.md 7.2, AUTO-SPIN C5): a NaN or infinite power is written as 0 and {@code DRIVE_NAN} latches once per
+ *: a NaN or infinite power is written as 0 and {@code DRIVE_NAN} latches once per
  * OpMode with the source that sent it (Pedro's own {@code CachedMotor} would keep the last power).
  */
 public final class DriveOutputs {
@@ -23,7 +23,7 @@ public final class DriveOutputs {
     private final double[] power = new double[WHEELS];
     /**
      * Zero-power behavior BRAKE (true) or FLOAT. BRAKE is the drive's behavior: no Queen Bee code sets FLOAT (a change is
-     * a slow mode write, and a coasting robot after a stop or a fault is unsafe; ARCHITECTURE.md 5.6, 7.2).
+     * a slow mode write, and a coasting robot after a stop or a fault is unsafe).
      */
     public boolean brake = true;
     /** Who set the powers this loop. */

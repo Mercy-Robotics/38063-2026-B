@@ -2,14 +2,13 @@ package org.firstinspires.ftc.teamcode.io;
 
 
 /**
- * The paced I2C slots (ARCHITECTURE.md 5.5; G3), shared by the hardware and sim IOs so both read on the same loops:
+ * The paced I2C slots, shared by the hardware and sim IOs so both read on the same loops:
  * <ul>
  *   <li>front REV 2m status poll: loop mod 3 = 0 (docking: mod 2), only while armed; a range read follows only when the
  *       status says a new measurement is ready, at most once per measurement period (about 33 ms [VERIFY]); never every
  *       loop;</li>
  *   <li>battery: due on loop mod 10 = 1; hub IMU: due on loop mod 25 = 2, or on loop mod 5 = 2 while the fast heading
- *       slot is on ({@code ImuOutputs.fastHeading}: AUTO running or IMU heading mode, LOCALIZATION.md 6.4 and 6.6.6;
- *       M3 G2); the EH probe: due when {@code LinkWatch} asks (every 0.5 s while quarantined);</li>
+ *       slot is on ({@code ImuOutputs.fastHeading}: AUTO running or IMU heading mode); the EH probe: due when {@code LinkWatch} asks (every 0.5 s while quarantined);</li>
  *   <li>no two paced reads in one loop: the front poll keeps its own loops, and a due battery, IMU, or probe read waits
  *       for the next free loop (probe, then IMU, then battery), which also moves them to odd loops while docking;</li>
  *   <li>the IMU burst is outside the rule: read every loop while on, and the routine IMU slot is skipped meanwhile.</li>
@@ -57,7 +56,7 @@ public final class I2cSchedule {
         frontPoll = battery = imu = imuBurst = ehProbe = false;
     }
 
-    /** Decides this loop's paced reads with the fast heading slot off (the M1 and M2 form). */
+    /** Decides this loop's paced reads with the fast heading slot off. */
     public void plan(long loopIndex, boolean frontArmed, boolean docking, boolean burst, boolean ehProbeWanted) {
         plan(loopIndex, frontArmed, docking, burst, false, ehProbeWanted);
     }

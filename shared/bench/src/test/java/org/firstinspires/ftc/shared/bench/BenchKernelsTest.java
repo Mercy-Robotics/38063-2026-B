@@ -21,7 +21,7 @@ import org.firstinspires.ftc.shared.fieldmath.FieldLabKeys;
 import org.junit.Test;
 
 /**
- * The laptop side of FL-03 (TEST-PLAN.md 4.20, M2-PLAN.md 3.2, G3, G21). Report only for the times: every kernel runs
+ * The laptop side of FL-03. Report only for the times: every kernel runs
  * through {@link BenchRunner} (3 runs, or 20 with {@code -Pqb.bench=full}) and the result goes to
  * {@code build/reports/bench-laptop.json}. Hard checks: each kernel's checksum is the pinned one (so the hub and the
  * laptop run the same work), each call is a pure function of its index, K1 to K6 allocate 0 bytes per call after setup

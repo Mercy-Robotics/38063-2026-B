@@ -3,7 +3,7 @@ package org.firstinspires.ftc.teamcode.core;
 import org.firstinspires.ftc.teamcode.logging.LogRecord;
 
 /**
- * The loop's time, filled in place once per loop at step 1 by {@link DtGuard} (ARCHITECTURE.md 5.1). Every limiter,
+ * The loop's time, filled in place once per loop at step 1 by {@link DtGuard}. Every limiter,
  * integrator, and time-out in the loop reads its time from here, never from a clock.
  */
 public final class LoopContext {

@@ -13,7 +13,7 @@ import org.firstinspires.ftc.teamcode.logging.WpilogWriter;
 import org.junit.Test;
 
 /**
- * The sim's true pose in the golden log (ARCHITECTURE.md 19, M1-PLAN.md 5.3 and 6.2): {@code /Field/Truth} is a Kinetic
+ * The sim's true pose in the golden log: {@code /Field/Truth} is a Kinetic
  * pose entry ({@code double[] [x, y, headingRad]} in meters, kind {@code pose}, frame {@code pedro}, <b>no role</b>, so
  * Kinetic draws it beside the fused {@code /Field/Robot} and no tuner widget mistakes it for a robot value), written in
  * every loop of a SIM log and absent from a robot log's schema.

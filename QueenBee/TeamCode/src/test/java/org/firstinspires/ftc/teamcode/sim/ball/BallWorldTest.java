@@ -12,7 +12,7 @@ import org.firstinspires.ftc.teamcode.sim.shot.ShotTruthWorld;
 import org.junit.Test;
 
 /**
- * {@code BallWorldTest} (M5-PLAN.md 1.1 SIM; TEST-PLAN.md 6.3): the intake capture, the 1-D path with the gate's one
+ * {@code BallWorldTest}: the intake capture, the 1-D path with the gate's one
  * ball per opening, S1's integration-period typing, and S2 edges exact to the physics step. Every number checked here
  * is the sim's own estimate [est], not a robot value.
  */

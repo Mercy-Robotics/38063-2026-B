@@ -24,19 +24,19 @@ import java.util.Arrays;
 import java.util.Locale;
 
 /**
- * The timing harness of TEST-PLAN.md 3.2: runs {@code Robot.update()} on {@code SimParts} in a fixed scenario with the
+ * The timing harness: runs {@code Robot.update()} on {@code SimParts} in a fixed scenario with the
  * real clock in {@link LoopTimer} ({@link SimWorld.Options#loopTimerNanos}, the robot's {@link MonotonicClock}),
  * {@value #WARM_UP} warm-up loops, then {@value #TIMED} timed loops, and keeps each loop's per-section nanoseconds.
  * The sim's own timing is IDEAL, so every transaction is free and the plants are advanced before {@code update()}: the
  * sections hold the robot's compute plus the sim IOs' bookkeeping, never physics sub-steps.
  *
- * <p>Scenarios (M2-PLAN.md G16, the M1 ones): {@code idle} (TeleOp RUNNING, still), {@code driveQuiet} (the Pedro
+ * <p>Scenarios: {@code idle} (TeleOp RUNNING, still), {@code driveQuiet} (the Pedro
  * serpentine, started again whenever it ends), and {@code driveSquare} (laps of the 1.2 m square). Kinetic runs in
- * competition mode (the match column of TEST-PLAN.md 3.3). M4 adds two shot scenarios: {@code shotStill} (TeleOp
+ * competition mode. M4 adds two shot scenarios: {@code shotStill} (TeleOp
  * RUNNING, still, 1.1 m in front of our up CELL with the HIVE state known, so step 8 solves and gates every loop) and
  * {@code shotMoving} (the square laps with the HIVE state known: the solver tracks a moving robot, warm and cold, in and
- * out of range). The other busy scenarios of TEST-PLAN.md 3.2 need M5 and M6.
- * Times are diagnostics: nothing here is a decision input (TEST-PLAN.md 14 item 5).
+ * out of range). The other busy scenarios of need M5 and.
+ * Times are diagnostics: nothing here is a decision input.
  */
 public final class BudgetHarness {
     /** Warm-up loops (JIT) before timing. */
@@ -45,7 +45,7 @@ public final class BudgetHarness {
     public static final int TIMED = 10000;
     /** The report file, under {@code TeamCode/}. */
     public static final String REPORT = "build/reports/budget.md";
-    /** The scenarios that exist in M1 and M2 (G16). */
+    /** The scenarios that exist and. */
     public static final String[] SCENARIOS = {"idle", "driveQuiet", "driveSquare", "shotStill", "shotMoving"};
     /** The shot scenarios' range in front of the CELL (m) [est]. */
     static final double SHOT_RANGE_M = 1.1;

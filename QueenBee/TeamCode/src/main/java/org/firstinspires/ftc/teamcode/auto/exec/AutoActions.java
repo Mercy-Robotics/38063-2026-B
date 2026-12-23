@@ -1,14 +1,12 @@
 package org.firstinspires.ftc.teamcode.auto.exec;
 
 import org.firstinspires.ftc.teamcode.auto.routes.IntakeSource;
-import org.firstinspires.ftc.teamcode.core.PortedFrom;
 import org.firstinspires.ftc.teamcode.math.Pose2;
 
 /**
- * What the route runner asks of the robot. The skeleton robot ({@code robot.QueenBee}, deleted in M0, readable at dbced1d) implemented it; tests use a fake.
+ * What the route runner asks of the robot. The skeleton robot ({@code robot.QueenBee}, deleted in , readable at dbced1d) implemented it; tests use a fake.
  * Every call is non-blocking: set a request, then poll its "done" check on later loops.
  */
-@PortedFrom(value = "skeleton:logic/auto/AutoActions.java", retireIn = "M6")
 public interface AutoActions {
     /** Current field pose (in, rad), Pedro frame. */
     Pose2 pose();

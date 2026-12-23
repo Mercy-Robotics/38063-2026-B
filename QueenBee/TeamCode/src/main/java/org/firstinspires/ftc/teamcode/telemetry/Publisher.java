@@ -4,7 +4,6 @@ import org.firstinspires.ftc.teamcode.config.Topics;
 import org.firstinspires.ftc.teamcode.core.KineticPort;
 import org.firstinspires.ftc.teamcode.core.LoopContext;
 import org.firstinspires.ftc.teamcode.core.LoopTimer;
-import org.firstinspires.ftc.teamcode.core.PortedFrom;
 import org.firstinspires.ftc.teamcode.core.TxCounter;
 import org.firstinspires.ftc.teamcode.io.Inputs;
 import org.firstinspires.ftc.teamcode.shot.FireReasons;
@@ -19,7 +18,6 @@ import org.firstinspires.ftc.teamcode.shot.ShotSolution;
  * M6). M4 adds the shot step's two records every loop ({@link #publishShot}); the 3D arc topic needs an array put and
  * is an M8 handoff (G24).
  */
-@PortedFrom("skeleton:logic/telemetry/SnapshotPublisher.java")
 public final class Publisher {
     private final KineticPort kinetic;
     private final LoopStats loop = new LoopStats();

@@ -1,7 +1,7 @@
 package org.firstinspires.ftc.teamcode.nav.avoid;
 
 /**
- * The avoidance filter's answer for one loop (AUTONOMY.md 8): the filtered field velocity command, the speed scale it
+ * The avoidance filter's answer for one loop: the filtered field velocity command, the speed scale it
  * applied, and why. Preallocated. Contract file: only the integrator changes it.
  */
 public final class AvoidResult {

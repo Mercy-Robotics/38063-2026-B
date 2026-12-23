@@ -2,7 +2,7 @@ package org.firstinspires.ftc.teamcode.perception;
 
 /**
  * The localization output of the last {@link #CAPACITY} loops (loop-clock ns, x, y, heading, turn rate), so every
- * webcam frame is placed with the pose at its capture time (AUTONOMY.md 5.3: latency about 60 to 90 ms [est], 7 to
+ * webcam frame is placed with the pose at its capture time (latency about 60 to 90 ms [est], 7 to
  * 11 cm at 1.2 m/s). Filled from {@code RobotState} at step 6, so it replays from the logged inputs. Preallocated ring,
  * allocation-free.
  */

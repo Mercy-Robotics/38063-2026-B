@@ -13,7 +13,7 @@ import org.firstinspires.ftc.teamcode.superstructure.Requests;
 import org.junit.Test;
 
 /**
- * PORT-MAP.md 6.6 through {@link DriverIntent} (ported from {@code ManualRulesTest} and {@code UnjamControlsTest}): holds,
+ * through {@link DriverIntent} (ported from {@code ManualRulesTest} and {@code UnjamControlsTest}): holds,
  * not toggles; a jam beats SCORE beats PARK beats FLOWER beats COLLECT; the reverse holds work in every mode; the
  * default goal; the INIT jobs.
  */

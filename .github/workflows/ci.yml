@@ -1,6 +1,6 @@
-# Queen Bee CI (TEST-PLAN.md 10.1; M0-PLAN.md 5.1).
+# Queen Bee CI.
 #
-# How to read a red X (TEST-PLAN.md 10.3): open the run and find the FIRST red step.
+# How to read a red X: open the run and find the FIRST red step.
 #   - guard:      a file must not be in the repo (email address, local user path, field CAD, a file over 5 MB), the
 #                 generated config does not match data/ (run python tools/qbdata/emit.py and commit the result), a Python
 #                 tool test failed, or the Kinetic copy no longer matches QueenBee/kinetic.pin (never edit com/kinetic).
@@ -11,10 +11,7 @@
 #
 # Run the same checks before you push: sh tools/precheck
 #
-# The M1 simulator runs inside build-test (SimSquareTest, ReplayParityTest, TxBudgetTest are unit tests). M2 adds the
-# FieldLab build (FieldLab/, a separate Gradle root for the StarterBot hub app) and the tools/fieldlab tests. Later
-# milestones add a desktop sim-smoke job and a separate nightly.yml (slow tests and Monte Carlo runs). No secrets are
-# used and nothing is deployed.
+# The simulator tests run inside build-test. No secrets are used and nothing is deployed.
 name: CI
 
 on:
@@ -49,13 +46,8 @@ jobs:
         run: python -m unittest discover -s tools/qbdata -p "test_*.py"
       - name: Guard tests
         run: python -m unittest discover -s tools/guards -p "test_*.py"
-      - name: FieldLab analysis tool tests (once tools/fieldlab exists)
-        run: |
-          if [ -d tools/fieldlab ]; then
-            python -m unittest discover -s tools/fieldlab -p "test_*.py"
-          else
-            echo "tools/fieldlab does not exist yet: skipped"
-          fi
+      - name: FieldLab analysis tool tests
+        run: python -m unittest discover -s tools/fieldlab -p "test_*.py"
       - name: Generated config matches data/ (run python tools/qbdata/emit.py if this fails)
         run: python tools/qbdata/emit.py --check
       - name: Kinetic copy matches the pin

@@ -3,7 +3,7 @@ package org.firstinspires.ftc.teamcode.perception;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 
 /**
- * The webcam's pinhole model and mount (AUTONOMY.md 5; lane B): pixel to a horizontal field plane and back, with the
+ * The webcam's pinhole model and mount (lane B): pixel to a horizontal field plane and back, with the
  * robot pose at the frame's capture time. The mount pose comes from the generated config ({@link #fromConfig}; CAD values
  * never appear in this file); intrinsics are [VERIFY] until FieldLab FL-VIS-1. Pure, allocation-free after construction.
  * <p>

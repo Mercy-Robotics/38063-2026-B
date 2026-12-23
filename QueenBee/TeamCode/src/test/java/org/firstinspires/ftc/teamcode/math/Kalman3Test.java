@@ -8,7 +8,7 @@ import java.util.Random;
 
 import org.junit.Test;
 
-/** LOCALIZATION.md 7 and 18.1: the 3-state helpers (Joseph form symmetric and positive, solves, floors). */
+/** The 3-state helpers (Joseph form symmetric and positive, solves, floors). */
 public class Kalman3Test {
     private final Kalman3 k = new Kalman3();
 

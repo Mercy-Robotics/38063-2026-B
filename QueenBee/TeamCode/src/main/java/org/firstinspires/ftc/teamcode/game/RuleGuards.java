@@ -4,7 +4,7 @@ import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 
 /**
- * The match-rule checks (ARCHITECTURE.md 21 and the "Rule stops" of section 10; M5-PLAN.md G6 and 4.1; Competition
+ * The match-rule checks (and the "Rule stops" of section 10; Competition
  * Manual TU13 section 11). One home per rule: {@code ShotRules} keeps the arc checks and reads {@link #AUTO_LAST_GATE_S} and
  * {@link #END_STOP_MARGIN_S} from here. Each check answers for one loop from {@link In}:
  * <ul>
@@ -27,17 +27,17 @@ import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
  * apply in AUTO and TeleOp only. Pure Java; allocation-free.
  */
 public final class RuleGuards {
-    /** G403: AUTO's last gate turn starts by 29.4 s of 30 (AUTO-PLANNER.md 12.2) [VERIFY: the START lag]. */
+    /** G403: AUTO's last gate turn starts by 29.4 s of 30 [VERIFY: the START lag]. */
     public static final double AUTO_LAST_GATE_S = 0.6;
-    /** G404: TeleOp's end stop margin, everything still by 0:00 (AUTO-PLANNER.md 12.3) [VERIFY: the START lag]. */
+    /** G404: TeleOp's end stop margin, everything still by 0:00 [VERIFY: the START lag]. */
     public static final double END_STOP_MARGIN_S = 0.3;
     /** G410: the FLOWERs unlock with 1:00 of TeleOp left (Competition Manual TU13 G410). */
     public static final double FLOWER_UNLOCK_LEFT_S = 60.0;
     /** G407: never CONTROL more than 4 balls (Competition Manual TU13 G407). */
     public static final int MAX_CONTROL = 4;
-    /** G402: the team margin from the center line (AUTO-PLANNER.md 7: 0.5 in). */
+    /** G402: the team margin from the center line. */
     public static final double G402_MARGIN_M = 0.5 * 0.0254;
-    /** G402: the footprint is checked this far ahead (KINETIC-PLAN.md 16.5) [est]. */
+    /** G402: the footprint is checked this far ahead [est]. */
     public static final double G402_LOOKAHEAD_S = 0.3;
     /** The center line x = S/2 (Competition Manual TU13 field; {@code FieldConfig}). */
     public static final double CENTER_X_M = FieldConfig.FIELD_SIZE_M / 2.0;

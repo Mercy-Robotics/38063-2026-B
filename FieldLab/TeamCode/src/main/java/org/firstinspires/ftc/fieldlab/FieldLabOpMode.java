@@ -4,25 +4,25 @@ import com.kinetic.Kinetic;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 
 /**
- * The base of every FieldLab card: an iterative {@code OpMode} like Queen Bee's TeleOp (M2-PLAN.md G19), so the SDK's
+ * The base of every FieldLab card: an iterative {@code OpMode} like Queen Bee's TeleOp, so the SDK's
  * per-loop floor is the one Queen Bee sees. It owns the {@link FieldLabGuard} (every card goes through it), the
  * {@link FieldLabScreen} (every screen starts with "FIELDLAB, NOT FOR MATCHES"), and the {@link Devices}; it reads
  * both gamepads into the guard in INIT and in every loop, zeroes every output when the guard stops and when the OpMode stops,
  * refreshes the screen at {@link #SCREEN_PERIOD_S} (5 Hz), and calls {@code Kinetic.loop()} last. No tunables: FieldLab
- * registers none and never saves any (TEST-PLAN.md 8.1, Kinetic K8).
+ * registers none and never saves any.
  * <p>
  * A card fills {@link #card()}, {@link #kind()}, {@link #place()}, {@link #keys()}, and the hooks; it never writes a
  * power without {@link FieldLabGuard#clamp(double)}.
  */
 public abstract class FieldLabOpMode extends OpMode {
-    /** Driver Station refresh period (5 Hz, TEST-PLAN.md 8.4 FL-02). */
+    /** Driver Station refresh period. */
     public static final double SCREEN_PERIOD_S = 0.2;
     /**
      * The SDK's stuck-in-{@code stop()} limit for a FieldLab card, ms (the SDK default is 900 ms). A card stopped from
      * the Driver Station writes its file inside {@code stop()} (FL-02 up to 200,000 rows after joining its two side
      * threads; FL-15 after its writer's last fsync), which can take longer than 900 ms on the hub. FieldLab is a
      * measuring app, not match code, so it raises the limit instead of following Queen Bee's non-blocking
-     * {@code stop()} rule (ARCHITECTURE.md 11.1); deviation recorded in docs/m2/M2-REPORT.md "Review fixes". Every
+     * {@code stop()} rule; deviation recorded.md "Review fixes". Every
      * join in a card's stop path stays well under it [VERIFY the FL-02 write time at the first session].
      */
     public static final int STOP_LIMIT_MS = 15_000;

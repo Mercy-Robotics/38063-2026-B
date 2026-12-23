@@ -7,17 +7,17 @@ import java.util.concurrent.locks.LockSupport;
 import java.util.function.LongSupplier;
 
 /**
- * The only file I/O of the input log (ARCHITECTURE.md 5.2 and 15, M1-PLAN.md 6.1). It drains the {@link ByteRing} the
+ * The only file I/O of the input log. It drains the {@link ByteRing} the
  * OpMode thread fills, writes the bytes to the {@link Sink}, and flushes plus {@code fsync}s every
- * {@link #DEFAULT_SYNC_PERIOD_S} and once more after {@link #requestStop()} (championship A7), so a power cut loses at most
+ * {@link #DEFAULT_SYNC_PERIOD_S} and once more after {@link #requestStop()}, so a power cut loses at most
  * that much. The OpMode thread never writes, flushes, or syncs a file.
  * <p>
  * A write or sync that throws disables the log: {@link #failed()} turns true, nothing more is written, and the ring is
  * still drained (and discarded) so the producer never sees a full ring forever. {@link InputLog} raises the one alert.
  * <p>
- * The {@code QB-AUTO} text channel (ARCHITECTURE.md 15, LOCALIZATION.md 6.6.8): short lines queued by the OpMode thread
+ * The {@code QB-AUTO} text channel: short lines queued by the OpMode thread
  * with {@link #qbAuto(String)} and handed to a {@link TextChannel} from this thread (the Robot Controller log on the
- * robot, through an adapter outside this pure package). M1 provides the channel; its events come in M3.
+ * robot, through an adapter outside this pure package). M1 provides the channel; its events come in.
  * <p>
  * Time comes from an injected source (diagnostics only: the sync period), never from a wall clock call in this package.
  * {@link #pump()} runs one pass on the caller's thread, for the sim, golden-log generation, and tests.
@@ -32,7 +32,7 @@ import java.util.function.LongSupplier;
  * readable: it ends at a whole drained span, at worst inside one frame, like a power cut.
  */
 public final class LogWriterThread {
-    /** Flush and fsync period [TUNE 0.25 to 0.5 s] (ARCHITECTURE.md 15). */
+    /** Flush and fsync period [TUNE 0.25 to 0.5 s]. */
     public static final double DEFAULT_SYNC_PERIOD_S = 0.25;
 
     /** Idle wait between passes when the ring is empty [est]. */
@@ -88,7 +88,7 @@ public final class LogWriterThread {
         }
     }
 
-    /** The robot's log folder (ARCHITECTURE.md 15). */
+    /** The robot's log folder. */
     public static final String ROBOT_LOG_DIR = "/sdcard/FIRST/queenbee/logs";
 
     private final ByteRing ring;

@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The FieldLab card file format (M2-PLAN.md 3.1, 3.4): {@code # key=value} header lines, one column header line, then
+ * The FieldLab card file format: {@code # key=value} header lines, one column header line, then
  * comma rows, {@code \n} line ends. No quoting: a text cell never holds a comma or a line break (the writer turns a comma
  * into ';' and a line break into a space). A {@link Writer} on the hub buffers rows in preallocated primitive columns, so
  * a card times its work and writes the file after the timed part; the laptop reads a file with {@link #parse}.

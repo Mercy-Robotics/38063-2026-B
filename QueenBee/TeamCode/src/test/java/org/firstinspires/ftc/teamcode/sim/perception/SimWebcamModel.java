@@ -5,7 +5,7 @@ import org.firstinspires.ftc.teamcode.io.WebcamOutputs;
 import org.firstinspires.ftc.teamcode.sim.SimWorld;
 
 /**
- * The sim webcam's eyes (AUTONOMY.md 11; lane B builds {@code GeometricWebcam}): projects the true balls, agents, and
+ * The sim webcam's eyes (lane B builds {@code GeometricWebcam}): projects the true balls, agents, and
  * FLOWER stacks through the camera model with the mount pitch, frame rate, latency, noise, occlusion, and the false
  * positives the research lists, and fills one frame. {@code WebcamIOSim} calls it while the pipeline is enabled.
  * {@link #NONE} (the default) reports no frame, so every existing run is unchanged. Contract file: only the integrator

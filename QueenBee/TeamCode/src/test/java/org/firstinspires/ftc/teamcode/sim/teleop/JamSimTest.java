@@ -14,7 +14,7 @@ import org.junit.Before;
 import org.junit.Test;
 
 /**
- * {@code JamSimTest} (M5-PLAN.md 1.2; ARCHITECTURE.md 7.2 J1; TEST-PLAN.md 6.7 jam): {@code teleop-jam} collects one
+ * {@code JamSimTest}: {@code teleop-jam} collects one
  * ball into a lane with a wedged ball. Both jam sources (the encoder and the over-current bit) see it, the indexer runs
  * a reverse burst and retries; a wedge that never frees faults after 3 tries; one that frees after a burst lets the ball
  * on to P1 with no fault. Skipped until CORE phase B.

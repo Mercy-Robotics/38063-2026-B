@@ -5,12 +5,12 @@ import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.firstinspires.ftc.teamcode.game.FieldFrames;
 
 /**
- * The static keep-outs (AUTONOMY.md 7 and 8): one table used by the live paths, the assist detours, the avoidance
+ * The static keep-outs: one table used by the live paths, the assist detours, the avoidance
  * filter, and (lane B) the camera's static mask. Game-manual values only, through the generated {@code FieldConfig}:
  * <ul>
  *   <li>the HIVE frame base: one frame, 49.46 x 38.95 in, centered on the FIELD (manual 9.6), grown by our half
  *   diagonal plus a margin (the robot center keeps that far off the frame, so no footprint corner reaches a leg);</li>
- *   <li>the four FLOWER bases: circles about each axis of half the bracket length (AUTO-PLANNER.md 5.2);</li>
+ *   <li>the four FLOWER bases: circles about each axis of half the bracket length;</li>
  *   <li>the walls (the field square less the rail inset);</li>
  *   <li>the AUTO center line (G402): our footprint stays on our half.</li>
  * </ul>

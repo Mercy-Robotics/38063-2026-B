@@ -9,7 +9,7 @@ import java.util.Arrays;
 import java.util.Locale;
 
 /**
- * AUTO-PLANNER.md 15 and AUTONOMY.md 10, in the style of {@code WorkerBudgetTest}: one search at the default depth 3 and
+ * and , in the style of {@code WorkerBudgetTest}: one search at the default depth 3 and
  * 6 candidates, over a set of AUTO, TELEOP, and ENDGAME states, timed on the laptop and scaled by {@link HubFactor}
  * (PLANNER family). The gate: the hub estimate of the p95 search is at most 150 ms (a fresh plan inside the time the
  * robot takes to finish a short leg; the worker runs it off the loop thread or in 8-chunk slices).

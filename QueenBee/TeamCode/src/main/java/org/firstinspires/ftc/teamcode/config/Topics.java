@@ -1,9 +1,10 @@
 package org.firstinspires.ftc.teamcode.config;
 
-import org.firstinspires.ftc.teamcode.core.PortedFrom;
 
-/** Topic names shared by more than one class. Keep them stable: app layouts and recordings use them. */
-@PortedFrom("skeleton:logic/telemetry/Topics.java")
+/**
+ * Topic names and roles Queen Bee publishes, from research/05-kinetic-contract.md (Kinetic 1.8.1). Roles are what the Kinetic app
+ * matches; the names follow its "usual names" so the default tabs fill in. Keep these stable: layouts and recordings use them.
+ */
 public final class Topics {
     private Topics() {
     }
@@ -15,6 +16,7 @@ public final class Topics {
     /** Loop health. Kinetic's own Robot/LoopMs topics stay Kinetic's. */
     public static final String LOOP = "Loop";
     public static final String SHOT_SOLUTION = "Shot/Solution";
+    /** The fire gate's record each loop ({@code FireReasons}: blocking set, first reason, confidence terms). */
     public static final String SHOT_FIRE = "Shot/Fire";
     public static final String PLAN_NEXT = "Auto/Plan/Next";
     public static final String TASK_STATUS = "Auto/Task/Status";

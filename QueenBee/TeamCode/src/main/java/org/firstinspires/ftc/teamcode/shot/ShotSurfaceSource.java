@@ -4,11 +4,11 @@ import java.io.IOException;
 import java.io.InputStream;
 
 /**
- * Where {@code Robot} gets the committed shot surfaces at construction (SHOT-PHYSICS.md 8.3; M4-PLAN.md 7 step 1): one
+ * Where {@code Robot} gets the committed shot surfaces at construction: one
  * call per slot, setup only, never in the loop. The robot opens {@code assets/queenbee/} plus
  * {@link ShotSurfaceFile#assetName} through the OpMode's asset manager ({@link #fromStreams}); the sim and the tests
  * may hand back surfaces they already hold. A source that cannot give a surface returns null after the loader raised its
- * {@code SHOT_SURFACE_LOAD_FAILED} alert (G20: MANUAL preset only).
+ * {@code SHOT_SURFACE_LOAD_FAILED} alert.
  */
 public interface ShotSurfaceSource {
     /**

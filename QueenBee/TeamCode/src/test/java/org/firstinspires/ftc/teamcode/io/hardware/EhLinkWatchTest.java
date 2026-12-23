@@ -14,7 +14,7 @@ import org.junit.Before;
 import org.junit.Test;
 
 /**
- * TEST-PLAN.md 4.5 {@code EhLinkWatchTest}; ARCHITECTURE.md 7.2; M1-PLAN.md G12, G13: the hardware side of the shared
+ * {@code EhLinkWatchTest},: the hardware side of the shared
  * {@code LinkWatch}. A failed EH read or 5 frozen loops while commanded quarantines the EH (no EH write, each skip
  * counted); the 2 Hz probe runs in its paced slot, timed, with the time logged as {@code ehProbeNs}; a good probe marks
  * every EH output dirty, re-queues every EH setup, and ends the quarantine; a probe slower than 25 ms is LOST_FINAL.

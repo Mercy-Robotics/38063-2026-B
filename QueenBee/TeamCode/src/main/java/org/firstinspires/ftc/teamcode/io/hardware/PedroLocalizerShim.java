@@ -8,18 +8,18 @@ import com.pedropathing.math.Velocity;
 import org.firstinspires.ftc.teamcode.game.FieldFrames;
 
 /**
- * Pedro's localizer, fed from Queen Bee's own pose (ARCHITECTURE.md 6.4, M1-PLAN.md 5.2). It reads no hardware: each
+ * Pedro's localizer, fed from Queen Bee's own pose. It reads no hardware: each
  * loop, before {@code follower.update(dt)}, {@code drive/PedroBridge} copies the pose view of {@code RobotState} (frame
  * F, meters, radians, field-frame velocity) in with {@link #set}; Pedro then reads it back in inches (frame "pedro",
  * {@link FieldFrames}).
  *
  * <p>The start pose lives in the odometry offset of {@code localization/OdometryOnlyPose}, never in a device write
- * ("reset once, never write", LOCALIZATION.md 6.1). So {@link #setPose} and {@link #reset} touch no device: they only
+ * ("reset once, never write"). So {@link #setPose} and {@link #reset} touch no device: they only
  * record the request ({@link #poseRequests}, {@link #resetRequests}) so a test and the log can see that Pedro asked.
  * Pedro's own {@code PinpointLocalizer} (its INIT zero and 500 ms sleep, AUTO-SPIN C1) is never built.
  *
  * <p>Allocation: one {@link MotionState} (with its pose and velocity) per {@link #update}, inside Pedro's allowance
- * ({@code pedro-alloc.json}, TEST-PLAN.md 3.6), and only when the pose changed.
+ * ({@code pedro-alloc.json}), and only when the pose changed.
  */
 public final class PedroLocalizerShim implements Localizer {
     private double xM;

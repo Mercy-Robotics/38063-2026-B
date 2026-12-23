@@ -1,4 +1,4 @@
-"""Commit-metadata guard (TEST-PLAN.md 10.2). Standard library only.
+"""Commit-metadata guard. Standard library only.
 
     python tools/guards/check_authors.py --report         # prints the author and committer addresses; exit 0
     python tools/guards/check_authors.py                  # exit 1 if any address is not a GitHub noreply address
@@ -40,7 +40,7 @@ def bad_addresses(counts):
 
 
 def masked(addr):
-    """A non-noreply address printed as its domain only, so CI logs never hold it (M0 review m7)."""
+    """A non-noreply address printed as its domain only, so CI logs never hold it."""
     at = addr.rfind("@")
     return "***" + (addr[at:] if at >= 0 else "")
 

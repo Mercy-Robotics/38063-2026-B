@@ -6,7 +6,7 @@ import static org.junit.Assert.assertSame;
 import org.firstinspires.ftc.teamcode.io.GamepadOutputs;
 import org.junit.Test;
 
-/** PORT-MAP.md 6.7 rumble table: the pulses of each cue, one at a time, on the pads asked; sticky pulses are not cut. */
+/** rumble table: the pulses of each cue, one at a time, on the pads asked; sticky pulses are not cut. */
 public class FeedbackTest {
     /** Runs the scheduler from {@code t0} for {@code s} at 10 ms and counts the pulses on {@code pad}. */
     private static int pulses(Feedback f, int pad, double t0, double s, int[] lengths) {

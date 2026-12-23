@@ -7,9 +7,9 @@ import java.util.concurrent.atomic.AtomicReferenceArray;
 import java.util.concurrent.locks.LockSupport;
 
 /**
- * The compute worker (ARCHITECTURE.md 5.2; M4 plan G3, the minimal version M6 extends for the planner): one thread, one
- * job at a time, chosen by priority between chunks. Three priorities: {@link Priority#PLAN} (reserved for the M6 planner,
- * the highest), {@link Priority#PATH} (live path re-plans, AUTONOMY.md 7), and {@link Priority#REBUILD} (the practice
+ * The compute worker (plan , the minimal version  extends for the planner): one thread, one
+ * job at a time, chosen by priority between chunks. Three priorities: {@link Priority#PLAN} (reserved for the  planner,
+ * the highest), {@link Priority#PATH}, and {@link Priority#REBUILD} (the practice
  * shot-surface rebuild, the lowest). A job runs in chunks (one
  * elevation row for a rebuild); between chunks the worker checks the cancel flag, the time limit, and whether a
  * higher-priority job is waiting, so a rebuild never delays a plan by more than one chunk.
@@ -23,7 +23,7 @@ import java.util.concurrent.locks.LockSupport;
  * caller's thread, so the bytes are the same and the run is deterministic). The loop-side calls ({@link #post},
  * {@link #cancel}, {@link #pending}, the counters) neither allocate nor block.
  * <p>
- * <b>Stop and restart (M4 review fix).</b> Each thread runs under its own run generation: {@link #stop} ends the
+ * <b>Stop and restart.</b> Each thread runs under its own run generation: {@link #stop} ends the
  * generation, so the old thread leaves after its current chunk even when a new {@link #start} follows at once, and a new
  * thread first waits for any old thread still finishing its chunk, so two threads never run chunks of one job at the
  * same time (a job's builders are not thread-safe). {@link #stop} reports a join that timed out
@@ -33,11 +33,11 @@ import java.util.concurrent.locks.LockSupport;
 public final class ComputeWorker {
     /** Job priorities, highest first. */
     public enum Priority {
-        /** Reserved for the M6 planner (Mode 1 plans, TeleOp spot and park jobs). */
+        /** Reserved for the planner (Mode 1 plans, TeleOp spot and park jobs). */
         PLAN,
-        /** A live path re-plan (AUTONOMY.md 3 and 7: {@code nav/PathService}), below a plan, above a rebuild. */
+        /** A live path re-plan, below a plan, above a rebuild. */
         PATH,
-        /** The practice shot-surface rebuild: the lowest priority (ARCHITECTURE.md 9.3). */
+        /** The practice shot-surface rebuild: the lowest priority. */
         REBUILD
     }
 
@@ -124,7 +124,7 @@ public final class ComputeWorker {
         previous = prev;
         thread = new Thread(() -> threadMain(gen, prev), "QbComputeWorker");
         thread.setDaemon(true);
-        // ARCHITECTURE.md 5.2: the normal priority, never Android's background group [VERIFY on SDK 12.0, FieldLab FL-02].
+        // The normal priority, never Android's background group [VERIFY on SDK 12.0, FieldLab FL-02].
         thread.setPriority(Thread.NORM_PRIORITY);
         thread.start();
     }

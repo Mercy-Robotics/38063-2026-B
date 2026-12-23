@@ -10,7 +10,7 @@ import org.firstinspires.ftc.teamcode.telemetry.DsScreen;
 import org.junit.Test;
 
 /**
- * TEST-PLAN.md 3.6 for the TeleOp program: steps 7 and 10, the rumble, the LED, and the Driver Station screen allocate
+ * for the TeleOp program: steps 7 and 10, the rumble, the LED, and the Driver Station screen allocate
  * nothing after warm-up, through the assists, the dock, and the forced park.
  */
 public class TeleOpZeroAllocTest {

@@ -4,7 +4,7 @@ import org.firstinspires.ftc.teamcode.io.WebcamInputs;
 import org.firstinspires.ftc.teamcode.world.TrackKind;
 
 /**
- * ROBOT SIGN boxes to robot evidence (AUTONOMY.md 4.2; R401 to R403 guarantee a red or blue rectangle at least
+ * ROBOT SIGN boxes to robot evidence (R401 to R403 guarantee a red or blue rectangle at least
  * 6.5 x 2.5 in on two faces). A sign's color against our alliance makes it PARTNER or OPPONENT. A sign over a free-space
  * obstacle cluster names that cluster's kind; a sign with no cluster under it becomes a rough observation of its own,
  * ranged from its width (signs are at least 6.5 in wide; a nominal width is assumed [est]). Pure, allocation-free.

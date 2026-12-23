@@ -5,7 +5,7 @@ import org.firstinspires.ftc.teamcode.game.BallType;
 import org.firstinspires.ftc.teamcode.math.Vec3;
 
 /**
- * The real-time shot solver (SHOT-PHYSICS.md 9 and 10): the field-frame vector method on the shot surface, then the
+ * The real-time shot solver: the field-frame vector method on the shot surface, then the
  * per-loop check (runs A and B).
  * <p>
  * <b>Solve ({@link #solve}, 9.3 to 9.5, 9.7).</b>
@@ -47,7 +47,7 @@ public final class MovingShotSolver {
     public static final int SLOT_LOB = 2;
     /** The longest flight the solver accepts (s): the check's 250 steps at 5 ms cover 1.25 s. */
     public static final double TOF_MAX_S = 1.2;
-    /** The check's RK4 step (s, SHOT-PHYSICS.md 6.2: 5 ms, at most 250 steps a run). */
+    /** The check's RK4 step. */
     public static final double CHECK_STEP_S = 0.005;
     /** The check's flight cap (s). */
     static final double RUN_MAX_TIME_S = 1.25;
@@ -581,7 +581,7 @@ public final class MovingShotSolver {
         double lift = in.liftKnown ? in.liftM : 0.0;
         double dAlpha = p.dalphaRad(pieceIdx);
         double hoodHi = slot == SLOT_LOB ? QbConfig.Hood.STOP_HIGH_RAD : QbConfig.Hood.SOFT_HIGH_RAD;
-        // launch elevation = the CAD table's elevation at the hood angle + dAlpha (5.3, 5.5; M4 review fix: the same
+        // launch elevation = the CAD table's elevation at the hood angle + dAlpha (5.3, 5.5; review fix: the same
         // definition as ShotFit and the truth sim, so a fitted dAlpha means one thing)
         sinHoodLo = StrictMath.sin(ReleaseGeometry.elevationRad(pieceIdx, QbConfig.Hood.SOFT_LOW_RAD) + dAlpha);
         sinHoodHi = StrictMath.sin(ReleaseGeometry.elevationRad(pieceIdx, hoodHi) + dAlpha);
@@ -988,7 +988,7 @@ public final class MovingShotSolver {
      * Run A may be skipped only when run B flies the same state as the command (9.6: "the two runs fly the same state
      * apart from the nudge"): the turret and hood not moving and on their commands, the hood feedback valid, and the
      * observed wheel within its at-speed band of the command. Otherwise run B's bias is tracking error, which must never
-     * move the nudge (M4 review fix). NaN fails every comparison, so a missing reading is "not settled".
+     * move the nudge. NaN fails every comparison, so a missing reading is "not settled".
      */
     private boolean settled(ShotInputs in, ShotSolution cmd) {
         if (!(Math.abs(in.turretRateRadPerS) < SETTLED_RATE_RAD_PER_S)

@@ -1,12 +1,10 @@
 package org.firstinspires.ftc.teamcode.auto.routes;
 
-import org.firstinspires.ftc.teamcode.core.PortedFrom;
 
 /**
  * The kinds of step a Queen Bee AUTO route is made of. Ported from the team 38063 route library (logic/routes/StepKind) and
  * extended for Queen Bee's mechanisms (FLOWER tool, lift).
  */
-@PortedFrom("skeleton:logic/auto/StepKind.java")
 public enum StepKind {
     /** Where the robot is placed before the match (G304). Exactly one, always first. */
     START,

@@ -4,18 +4,18 @@ import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 
 /**
- * The four wall sensors (TEST-PLAN.md 6.3 wall-ray row; LOCALIZATION.md 9.1; M3-PLAN.md 6). Each lens
+ * The four wall sensors. Each lens
  * ({@code QbConfig.WallSensors}) casts a 25 deg cone of 9 columns by 3 rows of rays (elevation -, 0, + half cone).
  * A ray returns from the nearest of:
  * <ul>
  * <li>the clear wall panel (inner faces at 0 and {@code FIELD_SIZE_M}), only below {@code FIELD_WALL_TOP_M}: a ray that
  * passes over the wall top returns nothing from the perimeter;</li>
  * <li>the opaque top rail band ({@link #RAIL_BAND_M} below the wall top), {@code FIELD_RAIL_INSET_M} nearer, once the
- * cone's upper edge reaches it ({@link #railFrom}, the M1 rule);</li>
+ * cone's upper edge reaches it ({@link #railFrom}, the  rule);</li>
  * <li>a {@link FieldBlockers} element (balls, robots, HIVE legs, FLOWERs), when blockers are set.</li>
  * </ul>
- * The floor returns nothing [est]. With no blockers, the middle row gives exactly the M1 planar reading (the upper
- * and lower rows are slant and never nearer on the perimeter), so every M1 and M2 run reads the same bits.
+ * The floor returns nothing [est]. With no blockers, the middle row gives exactly the planar reading (the upper
+ * and lower rows are slant and never nearer on the perimeter), so every M1 and run reads the same bits.
  *
  * <p>Clear-panel read-through ({@link #readThrough}): for a scripted window a face reads through the clear panel (the
  * beam passes and returns from beyond the wall), reporting the panel range plus a far distance. Per sensor bias
@@ -56,7 +56,7 @@ final class WallRays {
     private final SimNoise noise;
     private final boolean spread;
 
-    /** Blockers in the cones (null: the perimeter only, the M1 form). */
+    /** Blockers in the cones (null: the perimeter only, the  form). */
     FieldBlockers blockers;
     private final double[] readThroughFromS = {-1, -1, -1, -1};
     private final double[] readThroughToS = {-1, -1, -1, -1};
@@ -110,7 +110,7 @@ final class WallRays {
 
     /**
      * Range (m) from which a lens at height {@code z} sees the top rail: where its cone's upper edge reaches the rail
-     * band's bottom, (wall top - band - z) / tan(half cone) (TEST-PLAN.md 6.3), 0 for a lens at or above it. Only
+     * band's bottom, (wall top - band - z) / tan(half cone), 0 for a lens at or above it. Only
      * {@code field.wallTop} [MEASURE], the band placeholder, and the robot's lens height and cone set it.
      */
     static double railFrom(double z) {
@@ -165,14 +165,14 @@ final class WallRays {
             double a = c.headingRad + dirRad[face] - half + 2.0 * half * k / (RAYS - 1);
             double dx = StrictMath.cos(a);
             double dy = StrictMath.sin(a);
-            // Horizontal distances to the panel and the rail plane along this column (the M1 numbers).
+            // Horizontal distances to the panel and the rail plane along this column.
             double panel = hit(ox, oy, dx, dy, 0.0);
             double rail = hit(ox, oy, dx, dy, FieldConfig.FIELD_RAIL_INSET_M);
             for (int r = 0; r < ROWS; r++) {
                 double wall = Double.POSITIVE_INFINITY;
                 boolean viaPanel = false;
                 if (r == 1) {
-                    // The middle row: exactly the M1 planar rule.
+                    // The middle row: exactly the planar rule.
                     wall = panel;
                     viaPanel = true;
                     if (rail >= railFromM[face] && rail < wall) {

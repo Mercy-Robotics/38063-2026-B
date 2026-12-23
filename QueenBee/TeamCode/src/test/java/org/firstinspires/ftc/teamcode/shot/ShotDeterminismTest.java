@@ -9,7 +9,7 @@ import org.firstinspires.ftc.teamcode.game.BallType;
 import org.junit.Test;
 
 /**
- * Determinism (TEST-PLAN.md 4.8; M4-PLAN.md 1.1): two solvers fed the same 500 scripted loops (driving, turning, a
+ * Determinism: two solvers fed the same 500 scripted loops (driving, turning, a
  * piece change, a pose jump, the feed window) give bit-identical solutions, nudges, and arcs.
  */
 public class ShotDeterminismTest {

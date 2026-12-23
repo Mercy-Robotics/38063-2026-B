@@ -1,7 +1,7 @@
 package org.firstinspires.ftc.teamcode.auto.plan;
 
 /**
- * The planner as the executors see it (AUTONOMY.md 6.5; lane A implements it over {@code HorizonSearch} on the compute
+ * The planner as the executors see it (lane A implements it over {@code HorizonSearch} on the compute
  * worker's PLAN priority). Main-thread calls only; none allocates or blocks. Contract file: only the integrator changes
  * it.
  */

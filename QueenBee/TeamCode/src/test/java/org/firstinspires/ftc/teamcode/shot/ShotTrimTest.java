@@ -9,7 +9,7 @@ import org.firstinspires.ftc.teamcode.logging.LogRecord;
 import org.junit.Test;
 
 /**
- * ShotTrim (SHOT-PHYSICS.md 15; M4-PLAN.md 1.1): keyed by piece, lift state, and range bin; bounded and rate-limited;
+ * ShotTrim: keyed by piece, lift state, and range bin; bounded and rate-limited;
  * applied exactly once (the command divides by 1 + trimV and subtracts trimPsi, the check multiplies and adds back, so
  * the trimmed check equals the truth crossing within 1 mm); frozen under MATCH_LOCK; logged.
  */

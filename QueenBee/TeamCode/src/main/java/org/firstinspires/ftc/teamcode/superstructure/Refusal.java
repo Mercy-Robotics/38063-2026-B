@@ -1,8 +1,8 @@
 package org.firstinspires.ftc.teamcode.superstructure;
 
 /**
- * Every interlock and rule refusal by name (ARCHITECTURE.md 10.4; M5-PLAN.md 5.3 for the shovel v2 rows; the
- * {@code RuleGuards} match rules; PORT-MAP.md 8.2 for the dock refusals). One code per refusal: {@link #code} is the
+ * Every interlock and rule refusal by name (for the shovel v2 rows; the
+ * {@code RuleGuards} match rules; for the dock refusals). One code per refusal: {@link #code} is the
  * stable number written to the log and shown with the Driver Station line, so a code is never reused or renumbered
  * (append new ones at the end with the next free code). {@code Interlocks} logs each one once per episode and keeps the
  * newest per goal in {@link SuperState#refusal}. The shovel is FLOWER only (never a floor scoop); its rows carry
@@ -12,7 +12,7 @@ public enum Refusal {
     /** Nothing refused. */
     NONE(0, "ok"),
 
-    // ---- ARCHITECTURE.md 10.4 rows
+    // ---- rows
     /** No turret aim power and no shot without a valid zero (amber LED). */
     ZERO_INVALID(1, "turret zero invalid"),
     /** A turret setpoint outside the unwrapped -190 to +190 deg travel. */
@@ -33,7 +33,7 @@ public enum Refusal {
     FLOWER_OPPONENT_NECTAR(9, "opponent NECTAR on the column"),
     /** QA-05: no pull in the last 60 s plus the margin. */
     FLOWER_LAST_60S(10, "no FLOWER pull in the last 60 s"),
-    /** G35: under MATCH_LOCK the pull waits for the recorded shovel bench test. */
+    /** Under MATCH_LOCK the pull waits for the recorded shovel bench test. */
     FLOWER_BENCH_NOT_PASSED(11, "shovel bench test not recorded"),
     /** The FLOWER lob: last 60 s plus the margin only, docked pose, bench gate (9.5). */
     LOB_NOT_ALLOWED(12, "lob not allowed now"),
@@ -74,14 +74,14 @@ public enum Refusal {
     /** HOLD FIRE is held, or the goal holds fire. */
     HOLD_FIRE(30, "hold fire"),
 
-    // ---- shovel v2 rows (M5-PLAN.md 5.3) [VERIFY SHOVEL-v2]
+    // ---- shovel v2 rows [VERIFY SHOVEL-v2]
     /** SWEEP only with the FLOWER at least the deploy standoff farther out than docked, plus the sensor tolerance. */
     SHOVEL_DEPLOY_STANDOFF(40, "FLOWER too close to swing"),
     /** While docked the only bail move is DRAIN to INSERT; GATE never while docked. */
     SHOVEL_DOCKED_MOVE(41, "docked: only DRAIN to INSERT"),
     /** SEAT only within the lateral offset and yaw gates (spec F8). */
     SHOVEL_DOCK_GATE(42, "not lined up to seat"),
-    /** No SEAT or DRAIN unless both corner pockets are known empty (spec decision 18.4 (a)). */
+    /** No SEAT or DRAIN unless both corner pockets are known empty. */
     SHOVEL_POCKET(43, "corner pocket not known empty"),
     /** COLLECT needs the shovel at STOW (the mouth open). */
     SHOVEL_MOUTH_CLOSED(44, "shovel not stowed"),
@@ -89,9 +89,9 @@ public enum Refusal {
     SHOVEL_ROLLER_OFF(45, "roller not running"),
     /** The lift moves only with the shovel at STOW or GATE. */
     LIFT_SHOVEL_OUT(46, "shovel out: lift held"),
-    /** The turret re-home waits unless the shovel is at STOW or GATE (G20). */
+    /** The turret re-home waits unless the shovel is at STOW or GATE. */
     REHOME_SHOVEL_OUT(47, "shovel out: re-home waits"),
-    /** No feed while the shovel is SWEEP, INSERT, or DRAIN, or docked for a pull (G21). */
+    /** No feed while the shovel is SWEEP, INSERT, or DRAIN, or docked for a pull. */
     SHOT_SHOVEL_OUT(48, "shovel out: no shot"),
     /** The FLOWER lob docks with the shovel at STOW only. */
     LOB_SHOVEL_NOT_STOWED(49, "lob needs the shovel stowed"),
@@ -100,7 +100,7 @@ public enum Refusal {
     /** The shovel feedback is missing or out of its band, a seat or move timed out, or the hub slipped. */
     SHOVEL_FAULT(51, "shovel fault"),
 
-    // ---- dock and assist refusals (PORT-MAP.md 8.2; G24)
+    // ---- dock and assist refusals
     /** No usable pose (trust LOST, heading SUSPECT, HEADING_DISAGREE, or ODOM_UNRELIABLE): zero assist power. */
     NO_POSE(60, "position unknown"),
     /** The element is out of the assist's reach. */

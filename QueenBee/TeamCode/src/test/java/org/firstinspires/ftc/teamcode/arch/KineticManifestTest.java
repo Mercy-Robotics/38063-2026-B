@@ -22,8 +22,7 @@ import java.util.stream.Stream;
 import org.junit.Test;
 
 /**
- * Guards the pinned Kinetic library copy in {@code TeamCode/src/main/java/com/kinetic} (KINETIC-PLAN.md 3.3, the
- * INTEGRATION.md 2.5 pattern). The copy is never edited; a re-pin re-runs INTEGRATION.md 2.4 steps 1 to 3 and
+ * Guards the pinned Kinetic library copy in {@code TeamCode/src/main/java/com/kinetic}. The copy is never edited; a re-pin re-runs steps 1 to 3 and
  * {@code python tools/kinetic/pin.py --write}, then raises {@link #ACKNOWLEDGED_KINETIC_VERSION} only after reading
  * Kinetic's change notes. Every pre-release says the same VERSION, so the digest in {@code kinetic.pin}, not VERSION,
  * is the pin's identity.

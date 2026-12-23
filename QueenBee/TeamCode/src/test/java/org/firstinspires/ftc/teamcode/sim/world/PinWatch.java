@@ -1,7 +1,7 @@
 package org.firstinspires.ftc.teamcode.sim.world;
 
 /**
- * One robot pair's PIN clock (manual G421; AUTONOMY.md 8 and 11.3): a PIN starts when the pinner holds the other robot
+ * One robot pair's PIN clock (manual G421): a PIN starts when the pinner holds the other robot
  * against the field (a wall, the HIVE, a FLOWER, or a third robot); it lasts until a release holds for 3 s, where a
  * release is the robots 2 ft apart, either robot 2 ft from where the PIN started, or the pinner itself pinned. Time is
  * counted only while no release holds. Past 3 s it is a MAJOR, and another every 3 s. Truth only; no allocation.

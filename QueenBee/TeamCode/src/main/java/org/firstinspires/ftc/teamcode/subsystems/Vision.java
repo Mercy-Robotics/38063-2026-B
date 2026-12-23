@@ -5,7 +5,7 @@ import com.kinetic.KineticPoseEstimator;
 import org.firstinspires.ftc.teamcode.io.LimelightInputs;
 
 /**
- * Limelight frame bookkeeping (LOCALIZATION.md 8.3; ARCHITECTURE.md 21): which result is new ({@code frameKey}), both
+ * Limelight frame bookkeeping: which result is new ({@code frameKey}), both
  * capture-time forms, the frame's age, per-tag image size from the corners, and the counts the log shows (new frames,
  * duplicates, frames the loop missed). It never solves a pose; {@code TagUpdate} does.
  *
@@ -190,7 +190,7 @@ public final class Vision {
     }
 
     /**
-     * Builds the fused-pose estimator (LOCALIZATION.md 16): "Fused", frame and vision frame "ftc", a 1.5 s buffer, the
+     * Builds the fused-pose estimator: "Fused", frame and vision frame "ftc", a 1.5 s buffer, the
      * allowed tags, the field bounds (half the field size each way plus a 2 in margin, S from {@code FieldConfig}, never a
      * literal), and {@code tunable(false)}: every gate value comes from {@link #configure}. {@code minArea} and
      * {@code minIntervalMs} stay 0 (off). Setup only (it allocates).
@@ -206,7 +206,7 @@ public final class Vision {
     }
 
     /**
-     * Pushes the estimator's gate values (each change of a shadowed {@code EST_*} tunable; LOCALIZATION.md 4, 17).
+     * Pushes the estimator's gate values (each change of a shadowed {@code EST_*} tunable).
      *
      * @param mode {@code KineticPoseEstimator.SHADOW} or {@code APPLY}
      */

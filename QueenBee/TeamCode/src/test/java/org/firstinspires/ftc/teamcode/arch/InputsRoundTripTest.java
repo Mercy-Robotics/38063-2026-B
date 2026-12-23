@@ -21,7 +21,7 @@ import org.firstinspires.ftc.teamcode.logging.LogRecord;
 import org.junit.Test;
 
 /**
- * TEST-PLAN.md 4.1, M1-PLAN.md 3.2 (G10): every io {@code XxxInputs} and {@code XxxOutputs} (and the {@code Inputs} and
+ *: every io {@code XxxInputs} and {@code XxxOutputs} (and the {@code Inputs} and
  * {@code Outputs} aggregates) writes and reads every declared instance field: each field is set to a value unlike its
  * default (counts at their maximum, so no array tail is dropped), written to a {@link LogRecord}, read into a fresh
  * object, and compared bit for bit. A field added without its write/read line fails here. Reflection is used by the test
@@ -65,7 +65,7 @@ public class InputsRoundTripTest {
         }
     }
 
-    /** M3 G2 and G4 by name: the fast heading request and the Pinpoint reset counter are logged. */
+    /** G2 and G4 by name: the fast heading request and the Pinpoint reset counter are logged. */
     @Test
     public void theM3FieldsAreLogged() {
         org.firstinspires.ftc.teamcode.io.OdometryInputs o = new org.firstinspires.ftc.teamcode.io.OdometryInputs();
@@ -88,7 +88,7 @@ public class InputsRoundTripTest {
         assertFalse("fastHeading is a per-loop request", i2.fastHeading);
     }
 
-    /** M4-PLAN.md 3.4: the worker's shot-surface rebuild state is logged (a replay rebuilds the surface on a swap). */
+    /** The worker's shot-surface rebuild state is logged (a replay rebuilds the surface on a swap). */
     @Test
     public void theM4SurfaceFieldsAreLogged() {
         org.firstinspires.ftc.teamcode.io.WorkerInputs w = new org.firstinspires.ftc.teamcode.io.WorkerInputs();
@@ -113,7 +113,7 @@ public class InputsRoundTripTest {
     }
 
     /**
-     * M5-PLAN.md 3.3 (G19): the shovel's limp output is logged, defaults to a powered servo, and {@code safe()} never
+     * The shovel's limp output is logged, defaults to a powered servo, and {@code safe()} never
      * turns a servo limp or back on by itself (the shovel owner decides both).
      */
     @Test

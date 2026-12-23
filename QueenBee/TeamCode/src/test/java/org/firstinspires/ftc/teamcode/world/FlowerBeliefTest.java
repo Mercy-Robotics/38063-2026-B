@@ -7,7 +7,7 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 /**
- * AUTONOMY.md 4.4: FLOWER beliefs from our S2 pulls (exact), the partner preset (P0 discounts our two, P3 claims our wall
+ * FLOWER beliefs from our S2 pulls (exact), the partner preset (P0 discounts our two, P3 claims our wall
  * FLOWER at 14 s), robot dwell at a retrieval side in TeleOp (halves the mean), staleness, and camera checks (override).
  * Relative indices map to the static map by alliance (a half turn).
  */

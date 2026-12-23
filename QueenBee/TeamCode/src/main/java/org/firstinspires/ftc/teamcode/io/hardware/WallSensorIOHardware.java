@@ -8,14 +8,14 @@ import org.firstinspires.ftc.teamcode.io.WallSensorInputs;
 import org.firstinspires.ftc.teamcode.io.WallSensorOutputs;
 
 /**
- * The four wall sensors (LOCALIZATION.md 5, 9; ARCHITECTURE.md 5.5; decision A14 default):
+ * The four wall sensors:
  * <ul>
  *   <li><b>Front REV 2m</b> (CH I2C 2), non-blocking: in its paced slot ({@code I2cSchedule.frontPoll}, only while
  *       {@code frontArmed} was last sent true) one result-ready status poll ({@link TxKind#I2C_STATUS_POLL}); only when it
  *       says a measurement is ready and the schedule allows one per measurement period, one range read with the
  *       interrupt clear ({@link TxKind#I2C_RANGE_READ}). The driver's blocking {@code getDistance} is never called. Raw
  *       value in mm; {@code timedOut} when the sensor reports its out-of-range code ({@link #RANGE_INVALID_MM} or more)
- *       [VERIFY FL-01]. Both calls are timed into {@code frontReadNs} (G13).</li>
+ *       [VERIFY FL-01]. Both calls are timed into {@code frontReadNs}.</li>
  *   <li><b>Left</b> (CH analog 3), <b>right</b> (EH analog 1), <b>rear</b> (EH analog 3) goBILDA lasers: volts from the bulk
  *       data every loop, fresh when that hub's bulk data is good.</li>
  * </ul>

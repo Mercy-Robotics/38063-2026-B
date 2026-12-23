@@ -8,7 +8,7 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 /**
- * The M5 review fixes at the machine and superstructure level (docs/m5/M5-REPORT.md, Review fixes): the INIT count
+ * The review fixes at the machine and superstructure level: the INIT count
  * entry is applied in INIT only; a slow spin-up is no jam while a stuck motor still is; a dip-only shot takes the head
  * off the queue; an S2 fault stages from the count; the right pocket is EMPTY only for an INIT entry of 0 and UNKNOWN
  * once the intake runs; a halted gate crank is not closed; the driver's hold clears a jam fault.

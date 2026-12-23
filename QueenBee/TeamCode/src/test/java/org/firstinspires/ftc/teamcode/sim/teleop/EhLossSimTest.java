@@ -13,7 +13,7 @@ import org.junit.Ignore;
 import org.junit.Test;
 
 /**
- * {@code EhLossSimTest} (M5-PLAN.md 1.2, G29; ARCHITECTURE.md 7.2 "no action on zeroed encoders"): {@code teleop-eh-loss}
+ * {@code EhLossSimTest}: {@code teleop-eh-loss}
  * pulls the EH's RS-485 cable at the first launch (mid volley) for 5 s through the existing {@code HubLinkPlant}. While
  * it is out: no shot, the EH mechanisms (lift, flywheel, intake, indexer) held at zero power from the second loop of the
  * loss, the lift zero UNKNOWN, and the drive and the turret (Control Hub) keep working under the driver's sticks; every

@@ -1,7 +1,7 @@
 package org.firstinspires.ftc.shared.bench;
 
 /**
- * K4: a median of 5 plus a slew limit (TEST-PLAN.md 8.4 FL-03), the per-sensor filter shape. Inputs come from a
+ * K4: a median of 5 plus a slew limit, the per-sensor filter shape. Inputs come from a
  * synthetic table filled once in setup by a fixed linear congruential sequence.
  */
 public final class K4MedianSlew implements Kernel {

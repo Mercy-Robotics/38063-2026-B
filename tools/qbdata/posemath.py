@@ -1,11 +1,11 @@
-"""Pose math for the Queen Bee config (CONFIG-GEN.md 4). Pure Python, standard library only.
+"""Pose math for the Queen Bee config. Pure Python, standard library only.
 
 A small copy of the CAD's own pose functions (cad/assemblies/shooter_parts.py turret_matrix, hood_matrix,
 float_matrix, carrier_matrix), so extract and the tests run without CadQuery or numpy. Inputs and outputs are in the
 CAD's units (mm, deg) unless a name says otherwise. The `--cad` cross-check (C8a) compares these with the CAD's
 functions at stage ends.
 
-Frames (CONFIG-GEN.md 4.2 to 4.7):
+Frames:
   robot R   floor, footprint center, +x forward (intake), +y left, +z up
   turret T  R turned by theta about the turret axis and raised by the lift h; p_R = (AX, h) + Rz(theta) p_T
   field F   red-audience glass corner, +x toward blue, +y away from the audience, meters; Pedro = F / 0.0254
@@ -45,7 +45,7 @@ def wrap_deg(a):
 
 
 def turret_to_robot(p_t, theta_deg, lift_mm, axis_xy):
-    """p_R = (AX_x, AX_y, h) + Rz(theta) p_T (CONFIG-GEN.md 4.3)."""
+    """p_R = (AX_x, AX_y, h) + Rz(theta) p_T."""
     x, y = rz(theta_deg, p_t[0], p_t[1])
     return (axis_xy[0] + x, axis_xy[1] + y, p_t[2] + lift_mm)
 
@@ -88,7 +88,7 @@ def roller_axle(alpha_deg, float_mm, g):
 
 
 def release(alpha_deg, float_mm, g):
-    """The release model of CONFIG-GEN.md 4.4 [est]. Returns dict: center_xz (robot frame at turret 0, lift 0),
+    """The release model of [est]. Returns dict: center_xz (robot frame at turret 0, lift 0),
     gap, elev_deg (alpha_geom), u."""
     sx, sz = g["shaft"]
     rx, rz_ = roller_axle(alpha_deg, float_mm, g)

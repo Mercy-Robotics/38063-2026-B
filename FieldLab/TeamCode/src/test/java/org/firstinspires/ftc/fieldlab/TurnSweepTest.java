@@ -9,7 +9,7 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 /**
- * FL-09 part d's sweep (M2 review M3 and M4): it stays inside the camera's view, a failed IMU read or a bad probe gain
+ * FL-09 part d's sweep: it stays inside the camera's view, a failed IMU read or a bad probe gain
  * halts instead of turning one way, and a step that never reaches its rate says so.
  */
 public class TurnSweepTest {

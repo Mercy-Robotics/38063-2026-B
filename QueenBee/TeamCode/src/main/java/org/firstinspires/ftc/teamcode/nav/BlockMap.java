@@ -1,7 +1,7 @@
 package org.firstinspires.ftc.teamcode.nav;
 
 /**
- * Live blocks on the leg graph (AUTO-PLANNER.md 10.2 and 10.4; AUTONOMY.md 7): a leg (ordered node pair, both
+ * Live blocks on the leg graph: a leg (ordered node pair, both
  * directions) or a node marked blocked until a match time, plus time-windowed soft costs (a partner lane busy from
  * {@code fromS} to {@code toS}). A stall or a short wall reading blocks the edge for 3 s; a partner preset adds lane
  * windows at INIT; an intent hint adds a node block. Fixed arrays, no allocation; one instance per robot.
@@ -9,7 +9,7 @@ package org.firstinspires.ftc.teamcode.nav;
 public final class BlockMap {
     /** Soft windows held at most. */
     public static final int MAX_WINDOWS = 16;
-    /** A blocked edge from a stall or a short wall reading (s, AUTO-PLANNER.md 10.4). */
+    /** A blocked edge from a stall or a short wall reading. */
     public static final double STALL_BLOCK_S = 3.0;
 
     private final int nodes;

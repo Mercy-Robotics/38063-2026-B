@@ -12,7 +12,7 @@ import org.firstinspires.ftc.teamcode.sim.ball.Referee;
 import org.junit.Test;
 
 /**
- * {@code AgentPolicyTest} (AUTONOMY.md 11.1): one test per policy. STATIONARY stays put; SCRIPTED meets its waypoints on
+ * {@code AgentPolicyTest}: one test per policy. STATIONARY stays put; SCRIPTED meets its waypoints on
  * time; DONOR stages 4 POLLEN touching its face (G304.G), holds, then leaves and parks in the LOADING ZONE; CYCLER
  * collects (never an opponent NECTAR, never more than 4), shoots at its CELL, and parks; DEFENDER holds still in AUTO,
  * shadows our robot in TELEOP without a PIN past the limit, and parks at our HIVE's audience face.

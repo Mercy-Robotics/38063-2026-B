@@ -1,6 +1,5 @@
 package org.firstinspires.ftc.teamcode.auto.routes;
 
-import org.firstinspires.ftc.teamcode.core.PortedFrom;
 import org.firstinspires.ftc.teamcode.game.FieldPoints;
 import org.firstinspires.ftc.teamcode.math.Pose2;
 
@@ -16,7 +15,6 @@ import java.util.List;
  * clearing (corner POLLEN included), FLOWER depollinating, LEAVE, and PARK.
  * To add one: write it below and add it to {@link #build()} in menu order.
  */
-@PortedFrom(value = "skeleton:logic/auto/RouteCatalog.java", retireIn = "M6")
 public final class RouteCatalog {
     /** AUTO GARDEN aims this far into both walls. */
     private static final double GARDEN_PUSH_IN = 3.0;
@@ -33,7 +31,7 @@ public final class RouteCatalog {
     /** Start: front on the audience wall at x 35 (R1), facing the audience; volley 1 from here. */
     static final Pose2 AUDIENCE_START = Pose2.ofDegrees(35.0, ON_WALL_IN, -90.0);
     /**
-     * GARDEN corner (proposal/autos-draft.json R1, decision 15): H's square-on approach, left side on the audience wall, front on
+     * GARDEN corner (proposal/autos-draft.json R1): H's square-on approach, left side on the audience wall, front on
      * the red wall, facing the red wall (heading 180). The contact re-anchor ({@code localization.ContactAnchors}) sets x, y, and
      * heading here.
      */

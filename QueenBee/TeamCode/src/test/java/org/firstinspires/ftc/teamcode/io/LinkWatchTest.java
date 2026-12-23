@@ -8,7 +8,7 @@ import org.firstinspires.ftc.teamcode.core.TxCounter;
 import org.junit.Test;
 
 /**
- * TEST-PLAN.md 4.4 (the policy half of {@code EhLinkWatchTest}): EH_LOST on a throw or on 5 bit-identical commanded
+ * (the policy half of {@code EhLinkWatchTest}): EH_LOST on a throw or on 5 bit-identical commanded
  * loops; no false alarm with nothing commanded; QUARANTINE with one probe every 0.5 s; recovery only after the EH outputs
  * are dirty-marked and the setup is re-queued; LOST_FINAL after one probe over EH_PROBE_MAX_MS.
  */

@@ -31,7 +31,7 @@ import java.util.Set;
 import java.util.TreeSet;
 
 /**
- * The controls table (PORT-MAP.md 6.8, TEST-PLAN.md 4.2; ported {@code ControlSheetTest}): no control with two jobs in
+ * The controls table (ported {@code ControlSheetTest}): no control with two jobs in
  * one OpMode, phase, and mode; every action after PLAY a hold except Menu, the two picker presses, and the MANUAL preset
  * steps; A, B, and Menu unused in INIT; labels of 12 characters or fewer; the golden sheet equal; plus the reader.
  */
@@ -39,7 +39,7 @@ public class BindingsTest {
     /** The listed exceptions to "holds, not toggles" (P9 Menu, 6.2.6 picker, P4 MANUAL presets). */
     static final Set<Job> PRESS_EXCEPTIONS = EnumSet.of(Job.DRIVE_FRAME, Job.PICK_PREVIOUS, Job.PICK_NEXT,
             Job.PRESET_FARTHER, Job.PRESET_NEARER, Job.PRESET_RESET,
-            // AUTONOMY.md 9, decision AU-2: gamepad 2's intent hints are taps (they never drive anything)
+            // Gamepad 2's intent hints are taps (they never drive anything)
             Job.HINT_PARTNER_FLOWER, Job.HINT_PARTNER_FACE, Job.HINT_DEFENDER, Job.HINT_FLOWER_TAKEN);
 
     @Test
@@ -303,7 +303,7 @@ public class BindingsTest {
         assertTrue(Arrays.asList(OpMode.values()).contains(r.opMode()));
     }
 
-    /** Paths and the writer switch of the controls docs (M5-PLAN.md G26: {@code -Pqb.writeControls=true}). */
+    /** Paths and the writer switch of the controls docs ({@code -Pqb.writeControls=true}). */
     static final class ControlsFiles {
         private ControlsFiles() {
         }

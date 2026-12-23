@@ -16,7 +16,7 @@ import org.junit.Before;
 import org.junit.Test;
 
 /**
- * M1-PLAN.md section 4 {@code OdometryIOHardwareTest}; LOCALIZATION.md 6.1, 6.6; AUTO-SPIN.md 6.1: one read per loop,
+ * {@code OdometryIOHardwareTest};: one read per loop,
  * the version read once, every request through the slow queue one write per loop, CRC only at firmware 3 or newer, a
  * thrown read sets {@code connected} false and never throws.
  */
@@ -108,7 +108,7 @@ public class OdometryIOHardwareTest {
 
     @Test
     public void aZeroVersionIsNoAnswerSoCrcIsNotLockedOut() {
-        dev.version = 0; // a Pinpoint still booting: the failed REV I2C read returns zeros, no throw (AUTO-SPIN 8.1)
+        dev.version = 0; // a Pinpoint still booting: the failed REV I2C read returns zeros, no throw
         for (int i = 0; i < 3 * OdometryIOHardware.VERSION_RETRY_LOOPS; i++) {
             step();
         }
@@ -240,7 +240,7 @@ public class OdometryIOHardwareTest {
 
     @Test
     public void resetCountCountsLandedResetsAndRecalibrations() {
-        // M3 G4: OdometryInputs.resetCount counts reset and recalibrate writes that returned, reported from the next read.
+        // OdometryInputs.resetCount counts reset and recalibrate writes that returned, reported from the next read.
         step();
         assertEquals(0, in.resetCount);
         out.requestResetPosAndImu = true;

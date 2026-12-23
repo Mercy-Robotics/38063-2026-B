@@ -11,7 +11,7 @@ import org.firstinspires.ftc.teamcode.shot.ShotArc;
 import org.firstinspires.ftc.teamcode.shot.ShotSolution;
 
 /**
- * The input log (ARCHITECTURE.md 15, M1-PLAN.md 6.1): {@code Robot} calls it at step 4 with every input and at step 14
+ * The input log: {@code Robot} calls it at step 4 with every input and at step 14
  * with every output. It encodes one WPILOG <em>frame</em> per loop into a fixed buffer on the OpMode thread and copies the
  * whole frame into the preallocated {@link ByteRing}; {@link LogWriterThread} does the file I/O. No allocation per loop.
  * <p>
@@ -28,7 +28,7 @@ import org.firstinspires.ftc.teamcode.shot.ShotSolution;
  *       write, {@code /Loop/Overrun} when the loop timer made a new overrun record, {@code /Field/Robot} when a pose
  *       was given, {@code /Field/Truth} in the sim, {@code /Loop/Dropped} after a drop, and {@code Kinetic/Marks}
  *       records (alert edges as {@code diag}, plus queued marks);</li>
- *   <li>the viewer entries when the schema has them ({@link AScopeView}, docs/SIM-VIEW.md 6: {@code AScope/Field/Robot}
+ *   <li>the viewer entries when the schema has them ({@link AScopeView}, : {@code AScope/Field/Robot}
  *       beside {@code /Field/Robot}, the predicted arc at 10 Hz, {@code AScope/Match/Phase} and the two
  *       {@code /DriverStation/*} booleans on change), so Kinetic and AdvantageScope play a hub log as written.</li>
  * </ol>
@@ -316,7 +316,7 @@ public final class InputLog implements InputRecorder {
     }
 
     /**
-     * Step 14, before {@link #recordOutputs}: the shot step's solution and fire-gate record of this loop (M4), each
+     * Step 14, before {@link #recordOutputs}: the shot step's solution and fire-gate record of this loop, each
      * written when it changed (always in a key frame).
      */
     @Override
@@ -360,8 +360,8 @@ public final class InputLog implements InputRecorder {
     }
 
     /**
-     * Queues a {@code Kinetic/Marks} record for this loop: {@code kind} one of {@code robot}, {@code shot}, {@code diag}
-     * (KINETIC-PLAN.md 22), {@code label} the text, {@code dataJson} a JSON object or null. Keeps the references (pass
+     * Queues a {@code Kinetic/Marks} record for this loop: {@code kind} one of {@code robot}, {@code shot}, {@code diag},
+     * {@code label} the text, {@code dataJson} a JSON object or null. Keeps the references (pass
      * constants on the loop path). Dropped and counted past {@link #MARK_QUEUE} per loop.
      */
     public void mark(String kind, String label, String dataJson) {

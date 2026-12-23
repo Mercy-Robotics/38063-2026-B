@@ -3,7 +3,7 @@ package org.firstinspires.ftc.teamcode.subsystems;
 import org.firstinspires.ftc.teamcode.io.WallSensorInputs;
 
 /**
- * The four wall range sensors as ranges (LOCALIZATION.md 9.2, 9.5, 9.8): converts each fresh raw reading to meters
+ * The four wall range sensors as ranges: converts each fresh raw reading to meters
  * ({@code r = gain * raw + offset}; volts for the analog lasers, mm for the REV 2m), stamps it at the read time less
  * the latency, and keeps a short ring of ranges per face for the docking servo ({@link #rangeM}, the median of the
  * newest samples) and the stuck check ({@link #sameRawForNs}). Faces use the {@link WallSensorInputs} order (FRONT,

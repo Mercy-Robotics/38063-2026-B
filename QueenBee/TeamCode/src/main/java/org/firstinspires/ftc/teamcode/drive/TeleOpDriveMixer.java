@@ -3,7 +3,7 @@ package org.firstinspires.ftc.teamcode.drive;
 import org.firstinspires.ftc.teamcode.config.TuningView;
 
 /**
- * TeleOp stick shaping and frame (PORT-MAP.md 6.1; ARCHITECTURE.md 12; championship D4), the same in every mode:
+ * TeleOp stick shaping and frame, the same in every mode:
  * <ul>
  *   <li>translation: a radial deadband ({@link #DEADBAND}, on the magnitude, not each axis), rescaled to 0..1 past it,
  *   then squared with the direction kept, so a full diagonal has magnitude 1;</li>
@@ -14,7 +14,7 @@ import org.firstinspires.ftc.teamcode.config.TuningView;
  * </ul>
  * {@code TeleOp.STICK_DEADBAND} and {@code TURN_SCALE} are live (step-3 view); the class defaults below stand in when a view lacks them (a bare test). Results are read with
  * {@link #forward()}, {@link #left()}, {@link #turn()} (robot frame, power units). {@link HardPush} is the stick
- * takeover of PORT-MAP.md 6.6 row 6. Pure, allocation-free.
+ * takeover. Pure, allocation-free.
  */
 public final class TeleOpDriveMixer {
     /** Stick magnitude that takes over from an assist. */
@@ -130,7 +130,7 @@ public final class TeleOpDriveMixer {
     }
 
     /**
-     * The stick takeover (PORT-MAP.md 6.2 and 6.6 row 6; StarterBot rule): a left-stick push over {@code HARD_PUSH} (0.6)
+     * The stick takeover (StarterBot rule): a left-stick push over {@code HARD_PUSH} (0.6)
      * for {@code HARD_PUSH_S} (0.15 s) takes the drive back from any assist but the forced park; the driver then drives
      * robot-centric until the assist's button is released. {@link #update} each loop with the raw stick magnitude and
      * whether an assist button is held; {@link #takenOver} stays true until that button is released. Pure, allocation-free.

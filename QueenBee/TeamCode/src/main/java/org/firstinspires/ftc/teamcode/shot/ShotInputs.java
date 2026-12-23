@@ -4,14 +4,14 @@ import org.firstinspires.ftc.teamcode.game.BallType;
 import org.firstinspires.ftc.teamcode.logging.LogRecord;
 
 /**
- * Everything the shot solver, check, and fire gate read in one loop (SHOT-PHYSICS.md 9.2, 11.1; M4-PLAN.md 3.1): built
+ * Everything the shot solver, check, and fire gate read in one loop: built
  * once per loop by {@code ShotStep} in step 8, filled in place, SI units, field frame F. Each sensor-fed group carries
  * its own validity flag and sample age, so every gate term can fail closed (12.4, S6). {@link #validate} turns any
  * non-finite sensor value into "missing" (its flag false, its value 0, its age {@link #MISSING_AGE_S}), so no NaN or
  * infinity ever reaches the solver (the AUTO-SPIN lesson: reject invalid Pinpoint reads).
  * <p>
- * The M5 sources (ball staged and typed, gate phase and fault, lift state) start as unknown, which the gate refuses
- * (G4): {@link #reset} leaves them that way.
+ * The sources (ball staged and typed, gate phase and fault, lift state) start as unknown, which the gate refuses
+ *: {@link #reset} leaves them that way.
  */
 public final class ShotInputs {
     /** The age given to a missing sample (s): older than any limit. */
@@ -33,7 +33,7 @@ public final class ShotInputs {
     public static final int MISS_CAMERA = 1 << 12;
     public static final int MISS_MATCH = 1 << 13;
 
-    // ---- pose and motion (the localizer's best estimate, unslewed; LOCALIZATION.md 11.1)
+    // ---- pose and motion (the localizer's best estimate, unslewed)
     /** The pose fields are present and finite. */
     public boolean poseValid;
     public double xM;
@@ -55,9 +55,9 @@ public final class ShotInputs {
     /** Velocity and turn-rate spreads (1 sigma). */
     public double velSdMps;
     public double omegaSdRadPerS;
-    /** The fused pose is trusted (LOCKED trust, not held, heading not suspect; G23). */
+    /** The fused pose is trusted (LOCKED trust, not held, heading not suspect). */
     public boolean poseTrusted;
-    /** The heading is SUSPECT, or a HEADING_DISAGREE hold is active (LOCALIZATION.md 6.6). */
+    /** The heading is SUSPECT, or a HEADING_DISAGREE hold is active. */
     public boolean headingSuspect;
     /** Age of the last accepted vision fix (s). */
     public double fixAgeS = MISSING_AGE_S;
@@ -90,15 +90,15 @@ public final class ShotInputs {
     /** Age of the observer's last encoder input (s); older than one loop refuses. */
     public double wheelAgeS = MISSING_AGE_S;
 
-    // ---- lift (encoder; LiftMachine is M5)
-    /** The lift height is known (zeroed and read). Unknown refuses (G4). */
+    // ---- lift (encoder)
+    /** The lift height is known (zeroed and read). Unknown refuses. */
     public boolean liftKnown;
     public double liftM;
     public double liftSpeedMps;
     /** LiftMachine says MOVING. */
     public boolean liftMoving;
 
-    // ---- ball and gate (IndexMachine and GateCrank are M5: unknown until then, which refuses)
+    // ---- ball and gate (IndexMachine and GateCrank are : unknown until then, which refuses)
     /** The head ball's type; UNKNOWN when untyped. */
     public BallType piece = BallType.UNKNOWN;
     /** A ball sits at the gate (S2). */
@@ -125,7 +125,7 @@ public final class ShotInputs {
     public boolean tiltRateWindowFull;
     /** The IMU is read every loop now (the post-BUMP tilt watch or the armed burst). */
     public boolean imuFast;
-    /** LOCALIZATION.md's TILT_UNKNOWN. */
+    /** TILT_UNKNOWN. */
     public boolean tiltUnknown;
     public double imuAgeS = MISSING_AGE_S;
     /** The IMU's real read period now (s). */
@@ -154,7 +154,7 @@ public final class ShotInputs {
     /** A practice surface rebuild runs (SURFACE_REBUILDING). */
     public boolean surfaceRebuilding;
 
-    // ---- camera-relative aim (11.4; G27): the latest own-CELL tag vector
+    // ---- camera-relative aim (11.4): the latest own-CELL tag vector
     /** Our up CELL's tags were solved in the latest frame used. */
     public boolean cellTagsVisible;
     /** Camera-to-aim vector in the field frame at capture (m). */
@@ -172,7 +172,7 @@ public final class ShotInputs {
     /** What {@link #validate} found missing this loop ({@code MISS_*} bits). */
     public int missingBits;
 
-    /** Every field to its "nothing known" state: every source missing, the M5 sources unknown. */
+    /** Every field to its "nothing known" state: every source missing, the sources unknown. */
     public void reset() {
         poseValid = false;
         xM = 0.0;

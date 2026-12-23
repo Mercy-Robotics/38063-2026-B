@@ -22,7 +22,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * {@link PedroBridge} (M1-PLAN.md 5.2, TEST-PLAN.md 4.11, AUTO-SPIN.md 8): the start refusals, the Pedro exception
+ * {@link PedroBridge}: the start refusals, the Pedro exception
  * (rethrown once for {@code PhaseGuard}, then {@link SticksDrive}), the Kinetic adapter at 10 Hz and never in competition
  * mode, the NaN guard, BRAKE through a path, the untrusted-pose hold and stop, the logged dt, and the single follower
  * owner. Driven with hand-filled inputs (no sim world).

@@ -11,7 +11,7 @@ import org.firstinspires.ftc.teamcode.core.CountingKineticPort;
 import org.junit.Test;
 
 /**
- * Lift (M5-PLAN.md 1.1 SUPER row; moves the LiftLogicTest and LiftHomingTest cases that are the subsystem's): the
+ * Lift (moves the LiftLogicTest and LiftHomingTest cases that are the subsystem's): the
  * Kinetic LIFT control with a profile plus STATIC gravity, no position move without a zero, the run-on end cap (longer
  * while the EH is lost).
  */

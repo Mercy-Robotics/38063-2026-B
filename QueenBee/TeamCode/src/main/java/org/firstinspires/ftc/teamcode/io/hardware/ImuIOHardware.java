@@ -10,9 +10,9 @@ import org.firstinspires.ftc.teamcode.io.MatchInputs;
 import org.firstinspires.ftc.teamcode.io.SlowWriteQueue;
 
 /**
- * The Control Hub IMU (LOCALIZATION.md 5, 6.4, 6.5; AUTO-SPIN.md 6.1): read in its paced slot (loop mod 25 = 2; loop mod 5 = 2
+ * The Control Hub IMU: read in its paced slot (loop mod 25 = 2; loop mod 5 = 2
  * while {@code ImuOutputs.fastHeading} is set) or every loop during a burst ({@code I2cSchedule}); each read is two I2C transactions, counted as two: the quaternion (the
- * frozen and identity-quaternion checks of M3 need it; yaw, pitch, and roll are computed from it, so they share its
+ * frozen and identity-quaternion checks of  need it; yaw, pitch, and roll are computed from it, so they share its
  * sample) and the yaw rate. Timed into {@code readNs}. Initialization at INIT and every {@code requestReinit} go through
  * the slow-write queue; {@code IMU.initialize} blocks far longer than a slow write [VERIFY FL-01], so a
  * {@code requestReinit} while RUNNING is refused and counted ({@link #reinitRefusals()}). Never throws; a thrown read

@@ -23,16 +23,16 @@ import java.util.Locale;
 
 /**
  * FL-01 Hub Costs (Stand-back, robot on blocks: the Costs step creeps the wheels, so a 3 s countdown follows A and
- * START; TEST-PLAN.md 8.4 FL-01, M2-PLAN.md 4.3, FIELDLAB-RUNBOOK.md 3.1). Steps picked
+ * START). Steps picked
  * with the D-pad (in INIT, or after a step ends, then A):
  * <ol>
  *   <li><b>Costs</b>: per kind, 200 warm-up and 2,000 timed calls in MANUAL bulk mode: the CH and EH bulk reads (the
  *       first read after a cache clear), the Pinpoint, the hub IMU, the Color V3, CH motor writes on the four drive
  *       motors alternating 0.05 and 0.06 (the wheels creep on blocks), EH motor, servo, and CR servo writes on the spare
- *       ports (nothing attached, G15), a mode change, the battery voltage, and a motor current read;</li>
+ *       ports, a mode change, the battery voltage, and a motor current read;</li>
  *   <li><b>REV 2m</b> (bracket sensor): the SDK {@code getDistance} back to back and 20, 33, and 50 ms apart, then the
  *       register path through {@code I2cDeviceSynch} (the result-ready status poll alone; the range read plus the
- *       interrupt clear), or a note that the SDK path cannot read the status register (decision A14);</li>
+ *       interrupt clear), or a note that the SDK path cannot read the status register;</li>
  *   <li><b>EH timeout</b>: outputs at zero; the person pulls the RS-485 cable at the prompt; the first failing EH bulk
  *       reads, one EH {@code setPower}, whether a probe on a side thread stalls CH bulk reads, then the reconnect;</li>
  *   <li><b>I2C fail</b>: the person unplugs the Pinpoint, then the Color V3, then the REV 2m at the prompts; how each
@@ -99,7 +99,7 @@ public class Fl01HubCosts extends FieldLabOpMode {
 
     @Override
     protected FieldLabGuard.Kind kind() {
-        return FieldLabGuard.Kind.STAND_BACK; // the Costs step turns the drive motors (TEST-PLAN.md 8.4 start kinds)
+        return FieldLabGuard.Kind.STAND_BACK; // the Costs step turns the drive motors
     }
 
     @Override

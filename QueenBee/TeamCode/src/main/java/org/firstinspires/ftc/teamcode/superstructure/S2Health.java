@@ -1,7 +1,7 @@
 package org.firstinspires.ftc.teamcode.superstructure;
 
 /**
- * The S2 break-beam's health (ARCHITECTURE.md 7.2 "S2 break-beam fault"; M5-PLAN.md G5: pure, in the superstructure, so
+ * The S2 break-beam's health (pure, in the superstructure, so
  * it runs in the sim and in replay on logged inputs only):
  * <ul>
  *   <li><b>stuck clear</b>: an S1 pass while the gate was empty, followed by no S2 rising edge within

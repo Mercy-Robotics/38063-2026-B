@@ -3,7 +3,7 @@ package org.firstinspires.ftc.teamcode.io;
 import org.firstinspires.ftc.teamcode.logging.LogRecord;
 
 /**
- * Turret drive: one CR power; the hardware writes both CR servos (2 writes, decision A4 default).
+ * Turret drive: one CR power; the hardware writes both CR servos.
  */
 public final class TurretOutputs {
     /** CR servo power, -1 to 1. */

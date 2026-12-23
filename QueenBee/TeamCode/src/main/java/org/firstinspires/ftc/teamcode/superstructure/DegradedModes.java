@@ -5,8 +5,7 @@ import org.firstinspires.ftc.teamcode.io.Inputs;
 import org.firstinspires.ftc.teamcode.io.WallSensorInputs;
 
 /**
- * Which goals each missing or faulted device blocks (ARCHITECTURE.md 7.1, 7.2, and 10.4 "Missing or faulted device";
- * AUTO-PLANNER.md 5 {@code degradedMask}). One bit per IO group of {@link Inputs} (the 16 IOs), set when the device is
+ * Which goals each missing or faulted device blocks. One bit per IO group of {@link Inputs} (the 16 IOs), set when the device is
  * missing at INIT, disconnected now, or switched off by its {@code DISABLE_} pit switch; the Expansion Hub bit is
  * {@link EhLossGuard}'s EH_LOST. {@link #allowed} answers per goal from the fixed {@link #blocks} table:
  * <ul>
@@ -20,7 +19,7 @@ import org.firstinspires.ftc.teamcode.io.WallSensorInputs;
  *   <li>Odometry lost at runtime: the pose-driven goals PARK and FLOWER (the dock); intake, feed, turret, hood, and
  *       wheel keep running (7.2 "Pinpoint lost at runtime").</li>
  *   <li>IMU, Limelight, webcam, LED, gamepad, match: no goal is blocked here (their consumers degrade on their own:
- *       the fire gate's tilt and fix terms, the TeleOp LT hold standing for the webcam, G17).</li>
+ *       the fire gate's tilt and fix terms, the TeleOp LT hold standing for the webcam).</li>
  * </ul>
  * IDLE, HOLD, MANUAL, and CHECK are never blocked except by a FATAL; inside MANUAL each mechanism's own refusal still
  * applies. Pure, allocation-free.

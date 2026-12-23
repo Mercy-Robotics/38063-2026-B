@@ -9,7 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * K7: {@code com.kinetic.auto.KineticPathfinder} on a field-size grid (TEST-PLAN.md 8.4 FL-03). No field dimensions: the
+ * K7: {@code com.kinetic.auto.KineticPathfinder} on a field-size grid. No field dimensions: the
  * grid is a round 3.6 m square, the keep-outs are synthetic rectangles, and one circle stands for a partner robot; the
  * robot is Kinetic's default footprint. Two parts, timed and reported separately: {@link #find()} ({@code K7}, one
  * whole {@code KineticPathfinder.find}, which builds its own grid) and {@link #gridBuild()} ({@code K7grid}, the grid

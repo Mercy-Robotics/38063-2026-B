@@ -10,7 +10,7 @@ import org.firstinspires.ftc.teamcode.io.OutputCache;
 import org.firstinspires.ftc.teamcode.io.SlowWriteQueue;
 
 /**
- * What every sim IO shares (ARCHITECTURE.md 5.3 to 5.6, M1-PLAN.md 3.4 and 5.3): the {@link SimWorld}, the
+ * What every sim IO shares: the {@link SimWorld}, the
  * {@link SimTiming} plan, and the world's {@link TxCounter}, plus the robot's own pure policies ({@link OutputCache},
  * {@link I2cSchedule}, {@link LinkWatch}, {@link SlowWriteQueue}), so the sim counts transactions by exactly the robot's
  * rules.
@@ -120,7 +120,7 @@ final class SimBus {
         requeueEhSetup();                       // INIT: the 4 current alerts and the EH modes, one per loop
     }
 
-    /** The EH setup writes (re-queued on an EH return, ARCHITECTURE.md 7.2): modes and the 4 current alerts. */
+    /** The EH setup writes: modes and the 4 current alerts. */
     void requeueEhSetup() {
         int[] motors = {chFlywheel, chLift, chIntake, chIndexer};
         for (int m : motors) {
@@ -219,7 +219,7 @@ final class SimBus {
         return eh;
     }
 
-    /** Control Hub bulk values (ARCHITECTURE.md 5.3 table). */
+    /** Control Hub bulk values. */
     static final class ChSnapshot {
         long turretCounts;
         double turretCountsPerS;
@@ -233,14 +233,14 @@ final class SimBus {
             turretCounts = w.turret.rawCounts;
             turretCountsPerS = w.turret.rawCountsPerS;
             hoodV = w.hood.feedbackV;
-            s3V = 0.0;                          // no balls until M5
+            s3V = 0.0;                          // no balls until
             wallLeftV = WallVolts.of(w.walls.reportedM[WallRays.LEFT]);
             s2Blocked = false;
             sampleNs = w.nowNs();
         }
     }
 
-    /** Expansion Hub bulk values (ARCHITECTURE.md 5.3 table). */
+    /** Expansion Hub bulk values. */
     static final class EhSnapshot {
         boolean ok = true;
         long flywheelCounts;

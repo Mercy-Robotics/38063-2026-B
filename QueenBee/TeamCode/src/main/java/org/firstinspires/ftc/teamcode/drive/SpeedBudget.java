@@ -1,7 +1,7 @@
 package org.firstinspires.ftc.teamcode.drive;
 
 /**
- * The TeleOp speed limit (ARCHITECTURE.md 12, championship takeaway D1): the lowest of the named limits asked this loop
+ * The TeleOp speed limit: the lowest of the named limits asked this loop
  * wins, slewed up and down at a fixed rate so a limit never snaps the robot, and applied to the shaped stick before the
  * mixer. The winning name is {@link #reason()} (published as {@code Drive/LimitReason}). Each loop: {@link #begin},
  * {@link #ask} each limit that applies, then {@link #update}. Pure, allocation-free.

@@ -9,7 +9,7 @@ import org.junit.Before;
 import org.junit.Test;
 
 /**
- * IndexMachine (M5-PLAN.md 1.1 SUPER row; ARCHITECTURE.md 6.3, 10.2): S2 counts, S1 types (vote at pass end, a second
+ * IndexMachine: S2 counts, S1 types (vote at pass end, a second
  * sample at P1), double passes count 2, a reverse pass takes one back, opponent NECTAR is rejected, 4 held asks the
  * shovel for GATE, the purge is the only way an unknown count becomes known by itself. Moves the BallCounterTest,
  * CountSafetyTest, IndexerLogicTest, and IntakeLogicTest cases that still apply.

@@ -56,7 +56,7 @@ public class TurretWrapTest {
         assertEquals(TurretWrap.SOFT_LIMIT_DEG, TurretWrap.clampSoft(500.0), 1e-9);
     }
 
-    /** The M5 turret ({@code subsystems/Turret}, which retired the skeleton TurretController) cuts outward power at the soft limit. */
+    /** The turret ({@code subsystems/Turret}, which retired the skeleton TurretController) cuts outward power at the soft limit. */
     @Test
     public void turretCutsOutwardPowerAtTheSoftLimit() {
         org.firstinspires.ftc.teamcode.subsystems.Turret t = new org.firstinspires.ftc.teamcode.subsystems.Turret(null);

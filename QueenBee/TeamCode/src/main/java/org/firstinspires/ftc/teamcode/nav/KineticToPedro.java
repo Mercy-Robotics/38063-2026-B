@@ -9,7 +9,7 @@ import org.firstinspires.ftc.teamcode.nav.avoid.Detour;
 import org.firstinspires.ftc.teamcode.nav.avoid.StaticKeepOuts;
 
 /**
- * Kinetic's cubic path to Pedro-free control points (AUTO-PLANNER.md 10.3; AUTONOMY.md 7): segment i to i+1 of a
+ * Kinetic's cubic path to Pedro-free control points: segment i to i+1 of a
  * {@link KineticPath} is {@code Bezier(anchor_i, next_i, prev_{i+1}, anchor_{i+1})} (a null handle is the anchor
  * itself), in the project's {@code pedro} frame (inches from the same corner and axes as F), written to a
  * {@link PathResult} in meters. A path with more than {@link PathResult#MAX_SEGMENTS} segments keeps evenly spaced
@@ -21,11 +21,11 @@ import org.firstinspires.ftc.teamcode.nav.avoid.StaticKeepOuts;
 public final class KineticToPedro {
     /** Meters per inch. */
     public static final double M_PER_IN = FieldFrames.M_PER_IN;
-    /** The converted shape stays within this of the Kinetic path (0.25 in, AUTO-PLANNER.md 10.3). */
+    /** The converted shape stays within this of the Kinetic path. */
     public static final double SHAPE_TOL_M = 0.25 * M_PER_IN;
     /** Evaluation samples per segment for length and sweeps. */
     public static final int SAMPLES = 16;
-    /** Velocity seeding below this speed aims the first handle at the goal (AUTO-PLANNER.md 10.2). */
+    /** Velocity seeding below this speed aims the first handle at the goal. */
     public static final double SEED_MIN_MPS = 0.3;
 
     private boolean approximated;
@@ -132,7 +132,7 @@ public final class KineticToPedro {
     }
 
     /**
-     * The velocity-seeded first handle (AUTO-PLANNER.md 10.2): {@code P1 = P0 + v T / 3}, capped at a third of the first
+     * The velocity-seeded first handle: {@code P1 = P0 + v T / 3}, capped at a third of the first
      * segment's chord; below {@link #SEED_MIN_MPS} it is left aimed along the segment. Allocation-free.
      */
     public static void seedStart(PathResult r, double vx, double vy, double durationS) {
@@ -184,7 +184,7 @@ public final class KineticToPedro {
     }
 
     /**
-     * The footprint sweep (AUTO-PLANNER.md 10.2 final-curve check): every sample stays out of the HIVE frame grown by
+     * The footprint sweep: every sample stays out of the HIVE frame grown by
      * {@code hiveGrowM} and at least {@code wallM} inside the walls, skipping the first {@code skipStartM} (a start
      * inside the inflated set may still leave it). True when clear.
      */

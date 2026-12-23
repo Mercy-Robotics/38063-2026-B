@@ -15,13 +15,13 @@ import org.firstinspires.ftc.teamcode.localization.Trust;
 import org.firstinspires.ftc.teamcode.superstructure.SuperState;
 
 /**
- * The TeleOp drive assists (PORT-MAP.md 6.2, 8.2, 8.3; AUTO-PLANNER.md 17; M5-PLAN.md G14, G15, G24), AUTO_SCORE,
- * AIM_ASSIST, and AUTONOMOUS (where a held assist wins over the autonomy, AUTONOMY.md 9), each running while its button
+ * The TeleOp drive assists, AUTO_SCORE,
+ * AIM_ASSIST, and AUTONOMOUS (where a held assist wins over the autonomy), each running while its button
  * is held (holds, not toggles):
  * <ul>
- *   <li><b>RT, AUTO_SCORE and AUTONOMOUS: score spot</b> ({@link ShotSpots}, G14): {@link DriveToPose} to the picked or nearest
+ *   <li><b>RT, AUTO_SCORE and AUTONOMOUS: score spot</b>: {@link DriveToPose} to the picked or nearest
  *   usable spot and hold there; the robot keeps firing on its own.</li>
- *   <li><b>LT: element assist, the FLOWER row only</b> (G15; P1's GARDEN corner and LOADING ZONE catch come with M7):
+ *   <li><b>LT: element assist, the FLOWER row only</b> (P1's GARDEN corner and LOADING ZONE catch come with):
  *   one of our two FLOWERs within {@link #FLOWER_RANGE_M} (36 in) with the nose within {@link #FLOWER_CONE_RAD}
  *   (60 deg), an empty robot (G407, count known and 0), the lift down, the shovel not switched off; the
  *   {@link DockController} docks for the shovel's pull. Releasing LT ends the pull (U1); a shovel that asks for its
@@ -29,8 +29,8 @@ import org.firstinspires.ftc.teamcode.superstructure.SuperState;
  *   <li><b>D-pad down: park</b> ({@link ParkSpotChooser}, the same spots as the forced park): straight in toward the
  *   alliance wall, lift down and shovel stowed by the PARK goal.</li>
  * </ul>
- * <b>Takeover</b> (PORT-MAP.md 6.6 row 6): a hard stick push ({@link TeleOpDriveMixer.HardPush}) cancels any running
- * assist until its button is released; the driver then drives robot-centric. <b>Pose refusals</b> (AUTO-SPIN, G24):
+ * <b>Takeover</b>: a hard stick push ({@link TeleOpDriveMixer.HardPush}) cancels any running
+ * assist until its button is released; the driver then drives robot-centric. <b>Pose refusals</b>:
  * every assist gives zero assist power, asks nothing, and names the reason while {@link #poseBlock} is not
  * {@link PoseBlock#NONE} (the sticks still drive). Everything is decided in step 7 from the step-5 pose; step 10's
  * {@code TeleOpDrive} only applies {@link #forward()}, {@link #left()}, {@link #turn()}. Pure, allocation-free after
@@ -68,17 +68,17 @@ public final class Assists {
         }
     }
 
-    /** Why a pose-driven move may not run (G24). Code order is the log order: append only. */
+    /** Why a pose-driven move may not run. Code order is the log order: append only. */
     public enum PoseBlock { NONE, NO_POSE, TRUST_LOST, HEADING_SUSPECT, HEADING_DISAGREE, ODOM_UNRELIABLE }
 
-    /** LT element range (36 in, PORT-MAP.md 6.2.1) [est]. */
+    /** LT element range [est]. */
     public static final double FLOWER_RANGE_M = 0.9144;
     /** LT nose cone (60 deg) [est]. */
     public static final double FLOWER_CONE_RAD = Math.toRadians(60.0);
     /** Score spot tolerances (m, rad) [TUNE]. */
     public static final double SPOT_TOL_M = 0.05;
     public static final double SPOT_TOL_RAD = Math.toRadians(10.0);
-    /** Park assist tolerances (2 in, 10 deg; PORT-MAP.md 8.3). */
+    /** Park assist tolerances (2 in, 10 deg). */
     public static final double PARK_TOL_M = 0.0508;
     public static final double PARK_TOL_RAD = Math.toRadians(10.0);
     /** Straight-in radius into a park spot (m) [TUNE]. */
@@ -87,7 +87,7 @@ public final class Assists {
     public static final double MAX_POWER = 0.8;
     /** The longest assist drive (s) [TUNE]; then it holds where it is and names the timeout. */
     public static final double DRIVE_TIMEOUT_S = 8.0;
-    /** "Requested but not arrived": no 2 cm of progress in this long (s, PORT-MAP.md 6.7). */
+    /** "Requested but not arrived": no 2 cm of progress in this long. */
     public static final double NOT_ARRIVED_S = Feedback.NOT_ARRIVED_S;
     /** Progress that counts (m). */
     public static final double PROGRESS_M = 0.02;
@@ -156,7 +156,7 @@ public final class Assists {
         public boolean parkHeld;
         /** The raw left-stick magnitude (gamepad 1). */
         public double stickMagnitude;
-        /** The forced park owns the drive: no assist runs and no takeover (PORT-MAP.md 6.6 row 2). */
+        /** The forced park owns the drive: no assist runs and no takeover. */
         public boolean forcedPark;
         /** The front range (m; NaN when none this loop). */
         public double frontRangeM = Double.NaN;
@@ -245,7 +245,7 @@ public final class Assists {
         }
     }
 
-    /** The nearest of our FLOWERs within range and inside the nose cone, or -1 (the LT preview, PORT-MAP.md 6.2.1). */
+    /** The nearest of our FLOWERs within range and inside the nose cone, or -1. */
     public int nearFlower(Alliance alliance, double x, double y, double h) {
         int best = -1;
         double bestD = Double.POSITIVE_INFINITY;
@@ -299,7 +299,7 @@ public final class Assists {
             picker.update(null, in.tS);
             return;
         }
-        // the button wanted (SCORE beats PARK beats FLOWER, PORT-MAP.md 6.6 row 3)
+        // the button wanted (SCORE beats PARK beats FLOWER)
         Kind want = Kind.NONE;
         if (in.rtHeld && scoreMode) {
             want = Kind.SCORE_SPOT;

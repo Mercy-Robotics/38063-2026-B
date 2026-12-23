@@ -7,7 +7,7 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 /**
- * LOCALIZATION.md 4, 5, and 16 (M3-PLAN.md 1.1): with every source switched off the fused pose is M1's
+ * With every source switched off the fused pose is M1's
  * {@link OdometryOnlyPose} bit for bit; the seed lands on the first accepted reading; a held reading holds the pose;
  * the IMU heading mode pulls the heading (5d); tag fixes lock the trust; the views and drift meter run every loop.
  */

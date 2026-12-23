@@ -17,7 +17,7 @@ import org.junit.Assume;
 import org.junit.Test;
 
 /**
- * The {@code buildShotSurface} entry (SHOT-PHYSICS.md 8.2 and 8.3, M4 plan G12): rebuilds the three committed surfaces
+ * The {@code buildShotSurface} entry: rebuilds the three committed surfaces
  * from the committed inputs and writes {@code assets/queenbee/shot-pollen.bin}, {@code shot-nectar.bin}, and
  * {@code shot-lob.bin}. Skipped unless {@code qb.writeShotSurface=true}:
  *
@@ -26,8 +26,7 @@ import org.junit.Test;
  * .\gradlew.bat --offline :TeamCode:testDebugUnitTest --tests "*ShotSurfaceWriter" -Pqb.writeShotSurface=true
  * </pre>
  *
- * The committed inputs ({@link #committedBlock}) are the one definition {@code AssetHashTest} also checks (CONFIG-GEN.md
- * C14): the committed {@code QbTuning.Shot} values ({@code ShotParams.defaults()}), the event air, the robot's spin ratio
+ * The committed inputs ({@link #committedBlock}) are the one definition {@code AssetHashTest} also checks: the committed {@code QbTuning.Shot} values ({@code ShotParams.defaults()}), the event air, the robot's spin ratio
  * Sspin0 (QbConfig geometry), the desktop step, and the slot's grid. A file is written to a temporary name, read back
  * and checked, and only then moved over the asset; each must stay under the 5 MB guard.
  */

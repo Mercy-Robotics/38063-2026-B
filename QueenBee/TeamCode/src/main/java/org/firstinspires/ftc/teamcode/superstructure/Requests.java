@@ -5,11 +5,11 @@ import org.firstinspires.ftc.teamcode.shot.FireMode;
 import org.firstinspires.ftc.teamcode.teleop.TeleOpMode;
 
 /**
- * This loop's asks (ARCHITECTURE.md 10.1; M5-PLAN.md 3.1): step 7's {@link RequestSource} fills it, step 9's
+ * This loop's asks: step 7's {@link RequestSource} fills it, step 9's
  * superstructure and step 10's TeleOp drive read it, and {@link #clear} empties it at the start of every loop (holds,
  * not toggles: a released hold is simply not asked again, so the goal falls back to {@link #setDefault} the same loop).
  * <p>
- * <b>The one priority table</b> (PORT-MAP.md 6.6) lives here, so SUPER and TELEOP share it. {@link #ask} keeps the best
+ * <b>The one priority table</b> lives here, so SUPER and TELEOP share it. {@link #ask} keeps the best
  * ask per source tier as it goes; {@link #goal} then picks, allocation-free:
  * <ol>
  *   <li>a {@link Source#RULE} or {@link Source#FAULT} ask (G403, G404, EH_LOST) beats everything, the forced park
@@ -23,8 +23,8 @@ import org.firstinspires.ftc.teamcode.teleop.TeleOpMode;
  * The turret re-home (row 4) is not a goal: it owns only the turret ({@link SuperState#rehomeOwnsTurret}) and never
  * changes the goal. The stick takeover of an assist (row 6) is the TeleOp drive's, not a goal.
  * <p>
- * Besides the goal: the hold flags (hold fire, the jam and reverse holds), the fire request with its {@link FireMode}
- * (G9), the MANUAL preset presses and lift hold, the shovel request, the TeleOp mode, the gamepad 2 target pick, the
+ * Besides the goal: the hold flags (hold fire, the jam and reverse holds), the fire request with its {@link FireMode},
+ * the MANUAL preset presses and lift hold, the shovel request, the TeleOp mode, the gamepad 2 target pick, the
  * INIT confirm, and the INIT ball-count entry. Preallocated; {@link #write} and {@link #read} give a fixed-size record.
  */
 public final class Requests {
@@ -36,7 +36,7 @@ public final class Requests {
         ASSIST,
         /** An AUTO task. */
         AUTO,
-        /** The TeleOp forced park from its takeover to 0:00 (decision U2). */
+        /** The TeleOp forced park from its takeover to 0:00. */
         FORCED_PARK,
         /** A match-rule stop (G403 transition, G404 end). */
         RULE,
@@ -96,8 +96,8 @@ public final class Requests {
     private Goal otherGoal;
     private Source otherSource;
 
-    // ---- the hold flags (PORT-MAP.md 6.2)
-    /** D-pad left held: no auto-fire, and RT is vetoed (decision A2). */
+    // ---- the hold flags
+    /** D-pad left held: no auto-fire, and RT is vetoed. */
     public boolean holdFire;
     /** Y held: indexer backward (a jam hold; beats shooting). */
     public boolean jamIndexer;
@@ -111,7 +111,7 @@ public final class Requests {
     // ---- fire
     /** A shot is asked this loop (AUTO_SCORE's own auto-fire, AIM_ASSIST RT, MANUAL RT, or the D-pad up hand shot). */
     public boolean fireAsked;
-    /** How the asked shot aims and which gate list it uses (G9). */
+    /** How the asked shot aims and which gate list it uses. */
     public FireMode fireMode = FireMode.AUTO_SCORE;
 
     // ---- MANUAL
@@ -125,7 +125,7 @@ public final class Requests {
     // ---- shovel, mode, picker, INIT
     /** The shovel request (FLOWER only). */
     public ShovelAsk shovel = ShovelAsk.NONE;
-    /** The LT hold stands for the "no loose ball in the sweep" check in TeleOp (G17; logged SWEEP_CLEAR_BY_DRIVER). */
+    /** The LT hold stands for the "no loose ball in the sweep" check in TeleOp (logged SWEEP_CLEAR_BY_DRIVER). */
     public boolean sweepClearByDriver;
     /** The TeleOp mode this loop. */
     public TeleOpMode mode = TeleOpMode.AUTO_SCORE;
@@ -218,7 +218,7 @@ public final class Requests {
         }
     }
 
-    /** This loop's goal by the PORT-MAP.md 6.6 table (see the class comment). No allocation. */
+    /** This loop's goal by the table (see the class comment). No allocation. */
     public Goal goal() {
         if (stopGoal != null) {
             return stopGoal;

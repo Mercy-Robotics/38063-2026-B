@@ -7,7 +7,7 @@ import java.util.concurrent.locks.LockSupport;
 import java.util.function.LongSupplier;
 
 /**
- * FL-15's writer (M2-PLAN.md G8): a FieldLab copy of the write and {@code fsync} pattern of Queen Bee's log writer
+ * FL-15's writer: a FieldLab copy of the write and {@code fsync} pattern of Queen Bee's log writer
  * thread (FieldLab cannot compile Queen Bee's code). The OpMode thread copies each record into a byte ring
  * ({@link #offer(long)}, never blocks: a full ring drops the record and counts it); a background thread drains every
  * readable byte in one {@code write}, then flushes and {@code fsync}s once the sync period has passed, and once more on

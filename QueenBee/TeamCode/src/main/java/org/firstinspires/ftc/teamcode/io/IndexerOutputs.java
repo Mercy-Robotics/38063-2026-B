@@ -3,7 +3,7 @@ package org.firstinspires.ftc.teamcode.io;
 import org.firstinspires.ftc.teamcode.logging.LogRecord;
 
 /**
- * Indexer roller power, gate crank CR power (timed crank, no phase sensor, decision A6), the escapement servo position,
+ * Indexer roller power, gate crank CR power (timed crank, no phase sensor), the escapement servo position,
  * and the S1 read enable. {@code escapementCommanded} false means no escapement position is sent.
  */
 public final class IndexerOutputs {

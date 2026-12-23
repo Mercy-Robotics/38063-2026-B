@@ -9,7 +9,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 
 /**
- * The shot-surface file format (SHOT-PHYSICS.md 8.3): {@code assets/queenbee/shot-pollen.bin}, {@code shot-nectar.bin},
+ * The shot-surface file format: {@code assets/queenbee/shot-pollen.bin}, {@code shot-nectar.bin},
  * and {@code shot-lob.bin}. Little-endian throughout:
  *
  * <pre>
@@ -31,7 +31,7 @@ import java.util.Arrays;
  * sweep) and a read checks that both agree. {@link #read} checks the magic, the versions, the sizes, the hash of the
  * stored block, and the CRC of the data, and refuses the file with a {@link FormatException} on any mismatch; it never
  * boxes (one {@code float[]}). The stored input values are what the surface (and so the solver) uses: the loader builds
- * the surface from them, never from the live tunables (ARCHITECTURE.md 9.3).
+ * the surface from them, never from the live tunables.
  */
 public final class ShotSurfaceFile {
     /** The magic, 8 bytes with the trailing zero ({@link #magic()} gives a copy). */

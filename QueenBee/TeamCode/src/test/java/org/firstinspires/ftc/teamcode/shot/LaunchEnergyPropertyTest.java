@@ -8,10 +8,10 @@ import org.firstinspires.ftc.teamcode.game.BallType;
 import org.junit.Test;
 
 /**
- * M4-PLAN.md 1.1, SHOT-PHYSICS.md 5.2: energy bounds of FRC 449's ideal launch over 1,000 seeded cases. A ball fed from
+ *: energy bounds of FRC 449's ideal launch over 1,000 seeded cases. A ball fed from
  * rest never gains more than half the energy the wheels lose (a plastic, no-slip capture); a fed ball never more than
  * all of it. The fixture rows (Iw 3.05e-4, G 1.35, 2,454 rpm, fed 3.9 m/s) sit at 0.70 to 0.71 (NECTAR 0.710, POLLEN
- * 0.714): the plan's band 0.69 to 0.71 is widened to 0.72 (docs/m4/handoffs-m4-core.md).
+ * 0.714): the plan's band 0.69 to 0.71 is widened to 0.72.
  */
 public class LaunchEnergyPropertyTest {
     private static double ratio(BallSpec b, double w, double feed, double iw, double g) {

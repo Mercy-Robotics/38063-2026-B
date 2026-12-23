@@ -1,7 +1,6 @@
 package org.firstinspires.ftc.teamcode.subsystems;
 
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
-import org.firstinspires.ftc.teamcode.core.PortedFrom;
 
 /**
  * Cable-wrap logic for the turret (spec-shooter.md 7): floating stop ring at +/-200 deg, soft limits +/-190, idle tracking
@@ -12,7 +11,6 @@ import org.firstinspires.ftc.teamcode.core.PortedFrom;
  * Bearings near +/-180 have two answers (170 to 190 overlap); the nearer one wins, so the turret never unwinds without need.
  * A pick more than {@link QbTuning.Turret#FLIP_DEG} away is a flip (no fire until it settles). Pure Java.
  */
-@PortedFrom("skeleton:logic/turret/TurretWrap.java")
 public final class TurretWrap {
     /** A target change bigger than this is a flip (no fire until settled). */
     public static final double FLIP_DEG = 90.0;

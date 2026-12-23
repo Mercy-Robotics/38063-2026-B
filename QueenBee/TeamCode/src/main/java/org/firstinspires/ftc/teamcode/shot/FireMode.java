@@ -1,7 +1,7 @@
 package org.firstinspires.ftc.teamcode.shot;
 
 /**
- * How the fire gate is asked (SHOT-PHYSICS.md 12.3): the TeleOp modes, the preset hand shot (D-pad up in AUTO_SCORE and
+ * How the fire gate is asked: the TeleOp modes, the preset hand shot (D-pad up in AUTO_SCORE and
  * AIM_ASSIST, RT in MANUAL), and AUTO. Each has an {@code int} code for the log.
  */
 public enum FireMode {
@@ -11,7 +11,7 @@ public enum FireMode {
     AIM_ASSIST(1),
     /** TeleOp MANUAL: RT fires the preset (the hand shot's gates). */
     MANUAL(2),
-    /** The preset hand shot: rule and safety gates plus NO_RECENT_FIX only (SHOT-PHYSICS.md 12.3, A12). */
+    /** The preset hand shot: rule and safety gates plus NO_RECENT_FIX only. */
     HAND_SHOT(3),
     /** AUTO (both planner modes): the task's minimum P(make). */
     AUTO(4);

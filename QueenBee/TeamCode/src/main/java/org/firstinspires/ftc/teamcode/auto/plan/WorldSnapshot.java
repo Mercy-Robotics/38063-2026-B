@@ -8,7 +8,7 @@ import org.firstinspires.ftc.teamcode.world.BallKind;
 import org.firstinspires.ftc.teamcode.world.WorldView;
 
 /**
- * Everything a plan reads, copied at post time (AUTO-PLANNER.md 4.1; AUTONOMY.md 6). A flat object of primitives and
+ * Everything a plan reads, copied at post time. A flat object of primitives and
  * fixed arrays; the worker reads only its own copy. The {@link #fill} and {@link #copyFrom} signatures are the contract
  * the autonomy uses; lane A owns the fields.
  * <p>
@@ -98,11 +98,11 @@ public final class WorldSnapshot {
     public int commitTarget = -1;
     /** The flywheel is up to speed (no spin-up before the next volley). */
     public boolean spun;
-    /** Health (AUTO-PLANNER.md 4.1 health mask): shooter, intake, and FLOWER tool usable. */
+    /** Health: shooter, intake, and FLOWER tool usable. */
     public boolean shooterOk = true;
     public boolean intakeOk = true;
     public boolean flowerToolOk = true;
-    /** A projected snapshot (the state expected at the running task's end; AUTO-PLANNER.md 9 predictive post). */
+    /** A projected snapshot (the state expected at the running task's end). */
     public boolean projected;
     /** TeleOp: the time of the forced park's takeover (s TeleOp elapsed; NaN: none known). */
     public double forcedParkS = Double.NaN;
@@ -225,7 +225,7 @@ public final class WorldSnapshot {
     }
 
     /**
-     * Derives the source summaries from the ball arrays (AUTONOMY.md 4.5; AUTO-PLANNER.md 4.3): the GARDEN, the partner
+     * Derives the source summaries from the ball arrays: the GARDEN, the partner
      * drop, the audience-wall row on our half, the LOADING ZONE, and up to {@link #MAX_SEEN} seen singles of ours.
      */
     public void summarize() {

@@ -24,8 +24,7 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
 /**
- * Pedro 3.0.1's wall-time sources (ARCHITECTURE.md 6.4, M1-PLAN.md 5.1 point 2 and G6; recorded in
- * {@code docs/m1/PEDRO-SPIKE.md}). The list below is every class in the Pedro core jar that calls
+ * Pedro 3.0.1's wall-time sources. The list below is every class in the Pedro core jar that calls
  * {@code System.nanoTime} or {@code System.currentTimeMillis}, with how Queen Bee's configuration reaches it. The
  * test fails when a Pedro upgrade adds or removes one, so the verdict is re-checked at every move.
  */

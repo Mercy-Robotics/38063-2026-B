@@ -8,7 +8,7 @@ import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.junit.Test;
 
 /**
- * FAULT_RANGE (M5-PLAN.md 1.1 SUPER row; ARCHITECTURE.md 7.3): a measured position past its range latches once, stays
+ * FAULT_RANGE: a measured position past its range latches once, stays
  * latched when the reading comes back, ignores NaN and unevaluated loops, and clears only by a re-home (turret) or the
  * next INIT confirm. On the whole superstructure a latched lift gets no power, and the fault shows on the LED and the
  * rumble once.

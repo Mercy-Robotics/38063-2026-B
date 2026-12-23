@@ -19,7 +19,7 @@ import org.firstinspires.ftc.teamcode.teleop.TeleOpProgram;
 import org.firstinspires.ftc.teamcode.world.WorldStep;
 
 /**
- * The autonomous TeleOp's wiring (AUTONOMY.md 9): {@code RobotFactory.teleopHooks} calls it last. It attaches the world
+ * The autonomous TeleOp's wiring: {@code RobotFactory.teleopHooks} calls it last. It attaches the world
  * step and, for a TeleOp program:
  * <ul>
  *   <li>the {@link RuleAvoider} on {@code TeleOpDrive}'s machine-made commands (the forced park until PARKED, the

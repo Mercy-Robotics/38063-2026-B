@@ -4,7 +4,7 @@ import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 
 /**
- * Lane pickups (AUTONOMY.md 4.5 and 6.1 items 2, 3, 5): a straight drive with the intake on from a start pose to an end
+ * Lane pickups: a straight drive with the intake on from a start pose to an end
  * pose, heading fixed. The planner and the executor compute the same geometry from the same snapshot and config, so a
  * {@code COLLECT_*} task carries only its end pose and target id. RED frame, meters. Pure, allocation-free.
  * <ul>

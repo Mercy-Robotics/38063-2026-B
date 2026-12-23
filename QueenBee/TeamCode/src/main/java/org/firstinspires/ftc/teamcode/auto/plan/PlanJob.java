@@ -5,7 +5,7 @@ import org.firstinspires.ftc.teamcode.core.Mailbox;
 import org.firstinspires.ftc.teamcode.core.NanoSource;
 
 /**
- * The plan job on the compute worker's PLAN priority (AUTO-PLANNER.md 4.1 and 8.5; AUTONOMY.md 6.5). Its first chunk
+ * The plan job on the compute worker's PLAN priority. Its first chunk
  * after a post takes the newest snapshot from the input mailbox (the main thread's copy) and builds the root menu; each
  * chunk then values one root candidate; the last chunk (or the first past {@code planTimeoutMs}) publishes the result
  * into the output mailbox. A newer post restarts the search at the next chunk. Compute time comes from the injected

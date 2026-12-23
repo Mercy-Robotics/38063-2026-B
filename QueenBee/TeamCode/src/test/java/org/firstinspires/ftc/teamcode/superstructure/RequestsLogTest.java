@@ -16,7 +16,7 @@ import org.firstinspires.ftc.teamcode.teleop.TeleOpMode;
 import org.junit.Test;
 
 /**
- * M5-PLAN.md 1.1 {@code RequestsLogTest}: {@link Requests} round-trips through a {@link LogRecord} in a fixed layout (the
+ * {@code RequestsLogTest}: {@link Requests} round-trips through a {@link LogRecord} in a fixed layout (the
  * same size empty or full), every field survives, the replayed asks give the same goal and source, and {@code copyFrom}
  * copies everything. Replay feeds the logged requests back, so a lost field would change a decision in replay.
  */

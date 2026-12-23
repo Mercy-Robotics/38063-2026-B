@@ -1,8 +1,8 @@
 package org.firstinspires.ftc.teamcode.localization;
 
 /**
- * Where the Pinpoint gyro zero stands (LOCALIZATION.md 6.6.1, {@code GyroGuard}; AUTO-SPIN.md C1). One of these is always
- * on the INIT screen (G12). AUTO arms only on {@link #allowsAuto()}.
+ * Where the Pinpoint gyro zero stands. One of these is always
+ * on the INIT screen. AUTO arms only on {@link #allowsAuto()}.
  */
 public enum GyroState {
     /** No still second yet since the INIT confirm (or the robot is moving): no zero taken. "Gyro: waiting for still". */
@@ -28,7 +28,7 @@ public enum GyroState {
         this.label = label;
     }
 
-    /** True when AUTO may arm on this state (LOCALIZATION.md 6.1 "AUTO arms only when"; HeadingGate GATE_GYRO). */
+    /** True when AUTO may arm on this state ("AUTO arms only when"; HeadingGate GATE_GYRO). */
     public boolean allowsAuto() {
         return this == OK || this == NO_IMU_PODS_ONLY;
     }

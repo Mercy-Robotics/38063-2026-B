@@ -11,7 +11,7 @@ import org.firstinspires.ftc.teamcode.config.TuningView;
 import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 import org.junit.Test;
 
-/** TEST-PLAN.md 4.3 (structure, G22): each ARCHITECTURE.md 7.1 example lands in its level with its fix text, sorted. */
+/** Each example lands in its level with its fix text, sorted. */
 public class HealthReportTest {
     @Test
     public void theDesignExamplesLandInTheirLevelsWithTheirFixText() {

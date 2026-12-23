@@ -10,7 +10,7 @@ import org.firstinspires.ftc.shared.fieldmath.FieldLabKeys.Cpu;
 import org.firstinspires.ftc.shared.fieldmath.Stats;
 
 /**
- * FL-03 CPU Factor to {@code cpuFactor} (M2-PLAN.md 3.3, 3.4, 5.1, G2). Card rows {@code kernel,run,calls,ns,bytes}:
+ * FL-03 CPU Factor to {@code cpuFactor}. Card rows {@code kernel,run,calls,ns,bytes}:
  * one row per timed run of a kernel ({@code ns} for all {@code calls}, {@code bytes} allocated in the run). K7's grid
  * build is the row kernel {@link #K7_GRID} ({@code ns} for {@code calls} builds). {@code bytes} below 0 means the hub
  * had no allocation meter. The header {@code checksums} ({@link CardFormat#H_CHECKSUMS}) is {@code ok} when every

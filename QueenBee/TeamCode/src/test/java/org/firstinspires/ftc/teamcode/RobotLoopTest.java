@@ -18,9 +18,9 @@ import org.firstinspires.ftc.teamcode.logging.InputRecorder;
 import org.junit.Test;
 
 /**
- * M1-PLAN.md 3.7, TEST-PLAN.md 4.3 and 4.7: nothing moves in INIT; staggered enables at START; a drive-step exception
+ *: nothing moves in INIT; staggered enables at START; a drive-step exception
  * leaves the robot on SticksDrive for the OpMode; a failed step applies its safe action; Kinetic's lifecycle; the pose
- * seed loop is marked (AUTO-SPIN 8: never start a move on the loop the pose is seeded).
+ * seed loop is marked (never start a move on the loop the pose is seeded).
  */
 public class RobotLoopTest {
     private final FakeParts parts = new FakeParts();

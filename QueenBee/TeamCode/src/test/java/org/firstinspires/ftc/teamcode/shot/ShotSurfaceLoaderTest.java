@@ -18,10 +18,9 @@ import org.junit.Assume;
 import org.junit.Test;
 
 /**
- * M4 plan 1.1 ({@code ShotSurfaceLoaderTest}; SHOT-PHYSICS.md 8.3 and 14): write then read is bit-identical; the sizes
+ * Plan 1.1 ({@code ShotSurfaceLoaderTest}): write then read is bit-identical; the sizes
  * (about 1.44 MB per HIVE piece; the lob grid of CORE's 25 mm range step is about 14 KB, see the handoff); a bad magic,
- * version, CRC, hash, size, or a short file is refused with the ERROR alert and gives no surface (MANUAL preset only,
- * G20); the data is one {@code float[]} (no boxing).
+ * version, CRC, hash, size, or a short file is refused with the ERROR alert and gives no surface; the data is one {@code float[]} (no boxing).
  */
 public class ShotSurfaceLoaderTest {
     private static byte[] bytes(ShotSurface s) {

@@ -1,11 +1,11 @@
 package org.firstinspires.ftc.teamcode.superstructure;
 
 /**
- * {@code FAULT_RANGE} for one mechanism (ARCHITECTURE.md 7.2, championship A2, 971's range latch): a measured position
+ * {@code FAULT_RANGE} for one mechanism: a measured position
  * beyond its hard stop plus a margin latches the fault. The mechanism's output is 0 the same loop and its goals are
  * refused. The latch clears <b>only</b> by a re-home after START ({@link #clearByRehome}) or at the next INIT confirm
  * ({@link #clearByInitConfirm}), never by the reading coming back. A non-finite reading is missing, never a position
- * (G24): it neither latches nor clears. The limits come from the caller each loop (lift -5 mm and 155 mm, turret
+ *: it neither latches nor clears. The limits come from the caller each loop (lift -5 mm and 155 mm, turret
  * +/-203 deg, the hood and shovel feedback stop bands [TUNE, from {@code QbConfig}]). Pure, SI, allocation-free.
  */
 public final class RangeLatch {

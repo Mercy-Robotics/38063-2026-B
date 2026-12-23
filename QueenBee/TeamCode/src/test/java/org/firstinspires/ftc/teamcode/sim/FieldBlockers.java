@@ -3,8 +3,8 @@ package org.firstinspires.ftc.teamcode.sim;
 import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 
 /**
- * Things on the field that block a wall-sensor ray or a camera line of sight (TEST-PLAN.md 6.3 wall-ray and Limelight
- * rows, M3-PLAN.md 6): balls (spheres), robots (oriented boxes, a partner or a defender), the HIVE's legs (upright
+ * Things on the field that block a wall-sensor ray or a camera line of sight (wall-ray and Limelight
+ * rows): balls (spheres), robots (oriented boxes, a partner or a defender), the HIVE's legs (upright
  * boxes), and the FLOWERs (a base plate box and an upright pipe). Fixed capacity, filled at setup; a ray query
  * allocates nothing.
  *
@@ -22,7 +22,7 @@ import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
  * on the tiles.</li>
  * </ul>
  *
- * <p>AUTONOMY.md 11.1 (lane D): the sim arena's agents register here as moving robot boxes ({@link #of},
+ * <p>(lane D): the sim arena's agents register here as moving robot boxes ({@link #of},
  * {@link #addRobot}, {@link #moveBox}), so a driving partner or opponent blocks the wall cones and the camera; and the
  * arena's contact solver takes its static HIVE geometry from {@link #hiveContactBoxes} and {@link #flowerPipes}, the same
  * game-manual numbers as the ray blockers. The HIVE base adds a foot bar between the audience and rear legs on each side

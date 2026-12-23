@@ -3,7 +3,7 @@ package org.firstinspires.ftc.teamcode.sim.world;
 import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 
 /**
- * Driving helpers for the agent policies (AUTONOMY.md 11.1): a proportional go-to with a speed cap, an arrival check,
+ * Driving helpers for the agent policies: a proportional go-to with a speed cap, an arrival check,
  * and a detour around the HIVE frame (the agents drive around it, not under it). Field frame F, m and rad. Static
  * helpers only; no state, no allocation.
  */

@@ -8,7 +8,7 @@ import java.util.Map;
 import java.util.TreeMap;
 
 /**
- * FL-10's tag least-squares solve (M2-PLAN.md 5.1, G9): HIVE-local tag poses from the taped robot poses, the taped
+ * FL-10's tag least-squares solve: HIVE-local tag poses from the taped robot poses, the taped
  * camera mount, and the Limelight's camera-space target poses.
  *
  * <p>Frames. The HIVE frame has its origin at the HIVE origin O (on the floor, in the pivot plane, midway between the
@@ -23,7 +23,7 @@ import java.util.TreeMap;
  *
  * <p>The solve. Every view gives one HIVE-frame point of its tag. Per tag (HIVE, state, id), a robust mean over its
  * views. Then a Gauss-Newton refinement of the mount yaw and the forward and left offsets (height and pitch stay taped:
- * with only yaw turns they trade against the tag height, G9) minimizes the spread of each tag's views about its mean.
+ * with only yaw turns they trade against the tag height) minimizes the spread of each tag's views about its mean.
  * A direction the views cannot see (for example the offsets when every view of a tag has the same heading) keeps its
  * taped value and is reported as not observable: the normal matrix is inverted on its well-conditioned eigenvectors only.
  */

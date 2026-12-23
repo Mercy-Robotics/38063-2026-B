@@ -10,7 +10,7 @@ import org.firstinspires.ftc.shared.fieldmath.FieldLabKeys.Loop;
 import org.firstinspires.ftc.shared.fieldmath.Stats;
 
 /**
- * FL-02 Loop Histogram (and FL-02 First Two Seconds) to {@code loopPeriodMs} (M2-PLAN.md 3.3, 3.4, 5.1). Card rows
+ * FL-02 Loop Histogram (and FL-02 First Two Seconds) to {@code loopPeriodMs}. Card rows
  * {@code mix,variant,loop,tNs,periodNs,gcCountDelta,gcBlockMsDelta,workerNs,pathNs}; {@code mix} is {@code EMPTY},
  * {@code QUIET}, or {@code BUSY} (any case) with {@code variant} {@code laptop} or {@code competition}, or
  * {@code FIRST2S} ({@link CardFormat#FL02_MIX_FIRST_TWO_S}) with {@code variant} {@code warm} or {@code cold}.
@@ -24,7 +24,7 @@ import org.firstinspires.ftc.shared.fieldmath.Stats;
  *   else {@code laptop}).</li>
  *   <li>{@code spikes}: the loop variant's QUIET loops over its p50 + {@link #SPIKE_THRESHOLD_MS} [est]: the rate per
  *   loop and a Dist of the size over the p50. The floor, the spikes, and the sim's QUIET histogram
- *   ({@code IoCostTable}) all come from one variant (M2 review M1).</li>
+ *   ({@code IoCostTable}) all come from one variant.</li>
  *   <li>{@code gc}: one pause per GC (the loop's blocking time over its GC count) and the loops over
  *   {@link #OVERRUN_MS} that start within {@link #GC_NEAR_MS} of a GC loop.</li>
  *   <li>{@code worker}: the plan and pathfinder times. {@code threads}: the header facts. {@code firstTwoS}: warm and
@@ -34,7 +34,7 @@ import org.firstinspires.ftc.shared.fieldmath.Stats;
 public final class Fl02Analyzer extends CardAnalyzer {
     /** A spike is a QUIET loop this far over its p50 [est]. */
     public static final double SPIKE_THRESHOLD_MS = 8.0;
-    /** An overrun is a loop over this period (TEST-PLAN.md 8.4 FL-02). */
+    /** An overrun is a loop over this period. */
     public static final double OVERRUN_MS = 40.0;
     /** "Near a GC": the overrun starts within this of a loop that saw a GC. */
     public static final double GC_NEAR_MS = 50.0;

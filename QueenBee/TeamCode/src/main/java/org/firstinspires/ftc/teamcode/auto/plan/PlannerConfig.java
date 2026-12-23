@@ -4,9 +4,9 @@ import org.firstinspires.ftc.teamcode.config.MatchLock;
 import org.firstinspires.ftc.teamcode.config.TuningView;
 
 /**
- * The immutable planner settings a job carries (AUTO-PLANNER.md 4.1: the worker never reads tunables). Rebuilt on the
+ * The immutable planner settings a job carries (the worker never reads tunables). Rebuilt on the
  * main thread only when a {@code QbTuning.Planner} value changes, handed over by reference with the job. Holds every
- * {@code QbTuning.Planner} value (AUTO-PLANNER.md 19, AUTONOMY.md 6), the success rates of AUTO-PLANNER.md 7.3 that are
+ * {@code QbTuning.Planner} value, the success rates of that are
  * not tunables, the mechanism times of 8.6, and the FLOWER pull gates. Lengths in meters, times in seconds.
  * <p>
  * Built by {@link #from} (the step-3 tuning view), {@link #defaults()} (the QbTuning start values through a fresh
@@ -65,7 +65,7 @@ public final class PlannerConfig {
     public final double p6RowHeadingRad;
     public final double p6HoldUntilS;
     public final int p6ParkSpot;
-    // ---- rates (AUTO-PLANNER.md 7.3)
+    // ---- rates
     public final double pollenHit;
     public final double nectarHit;
     public final double onMoveHitFactor;
@@ -75,7 +75,7 @@ public final class PlannerConfig {
     public final double lanePick;
     public final double spillPick;
     public final double seenPick;
-    // ---- mechanism times (AUTO-PLANNER.md 8.6)
+    // ---- mechanism times
     public final double flowerPullS;
     public final int pullsMaxAuto;
     public final boolean flowerPullAllowed;
@@ -89,7 +89,7 @@ public final class PlannerConfig {
     public final double spinupS;
     public final double settleS;
     public final double flightS;
-    // ---- TeleOp and endgame (AUTONOMY.md 6.2 to 6.4)
+    // ---- TeleOp and endgame
     public final double teleopHorizonS;
     public final double endgameS;
     public final double yieldS;
@@ -199,7 +199,7 @@ public final class PlannerConfig {
         return (int) StrictMath.round(nectarEq * 3.0);
     }
 
-    /** The AUTO-PLANNER.md 19 start values with FLOWER pulls allowed (tests and the desktop sim). Allocates. */
+    /** The start values with FLOWER pulls allowed (tests and the desktop sim). Allocates. */
     public static PlannerConfig defaults() {
         return new Builder().build();
     }
@@ -230,7 +230,7 @@ public final class PlannerConfig {
     }
 
     /**
-     * A mutable set of planner values. Its start values are the {@code QbTuning.Planner} start values of AUTO-PLANNER.md
+     * A mutable set of planner values. Its start values are the {@code QbTuning.Planner} start values
      * 19 (written here, never read live: {@code TunableReadsTest}) and the rates of 7.3 [est].
      */
     public static final class Builder {

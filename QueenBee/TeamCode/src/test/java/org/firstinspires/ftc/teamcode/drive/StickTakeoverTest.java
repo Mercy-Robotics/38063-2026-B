@@ -6,7 +6,7 @@ import static org.junit.Assert.assertTrue;
 import org.firstinspires.ftc.teamcode.config.TuningShadow;
 import org.junit.Test;
 
-/** PORT-MAP.md 6.2 and 6.6 row 6: a push over 0.6 for 0.15 s takes over from an assist until its button is released. */
+/** A push over 0.6 for 0.15 s takes over from an assist until its button is released. */
 public class StickTakeoverTest {
     private static final double DT = 0.01;
 

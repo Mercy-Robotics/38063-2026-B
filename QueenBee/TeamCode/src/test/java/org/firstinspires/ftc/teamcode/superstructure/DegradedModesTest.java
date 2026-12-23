@@ -12,7 +12,7 @@ import org.firstinspires.ftc.teamcode.io.Outputs;
 import org.junit.Test;
 
 /**
- * DegradedModes (M5-PLAN.md 1.1 SUPER row; ARCHITECTURE.md 7.1, 13): each of the 16 IOs missing in turn, 1,000 loops
+ * DegradedModes: each of the 16 IOs missing in turn, 1,000 loops
  * of seeded random goals: the robot keeps running, a goal the missing device needs is never taken and its refusal is
  * named, every output stays finite and inside its range, IDLE is always allowed. FATAL allows only IDLE; the pit
  * switches refuse with PIT_DISABLED.

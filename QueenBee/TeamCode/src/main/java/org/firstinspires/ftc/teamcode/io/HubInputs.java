@@ -5,12 +5,12 @@ import com.kinetic.KineticInput;
 import org.firstinspires.ftc.teamcode.logging.LogRecord;
 
 /**
- * Both hubs, read at step 3 (ARCHITECTURE.md 5.3, 5.5, 7.2): bulk-read health, the Expansion Hub link state from
- * {@code LinkWatch}, the EH probe and its measured duration (a logged input, G13), Control Hub reset evidence, and the
+ * Both hubs, read at step 3: bulk-read health, the Expansion Hub link state from
+ * {@code LinkWatch}, the EH probe and its measured duration, Control Hub reset evidence, and the
  * paced battery voltage. Raw readings only; plain public fields reused every loop.
  */
 public final class HubInputs {
-    /** Expansion Hub link (ARCHITECTURE.md 7.2). */
+    /** Expansion Hub link. */
     public enum Link { LINK_OK, QUARANTINE, LOST_FINAL }
 
     private static final Link[] LINK_VALUES = Link.values();
@@ -23,9 +23,9 @@ public final class HubInputs {
     public Link ehLink = Link.LINK_OK;
     /** An EH probe (one bulk read while quarantined) ran this loop. */
     public boolean ehProbeThisLoop;
-    /** Measured duration of this loop's EH probe (ns; 0 when none). Logged so the {@code EH_PROBE_MAX_MS} decision replays (G13). */
+    /** Measured duration of this loop's EH probe (ns; 0 when none). Logged so the {@code EH_PROBE_MAX_MS} decision replays. */
     public long ehProbeNs;
-    /** Evidence of a Control Hub module reset or brownout this loop (ARCHITECTURE.md 7.2 {@code CH_RESET}). */
+    /** Evidence of a Control Hub module reset or brownout this loop. */
     public boolean chResetSuspect;
     /** Battery voltage at the last paced read (V). */
     @KineticInput(units = "V") public double batteryV;

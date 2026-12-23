@@ -9,7 +9,7 @@ import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.junit.Test;
 
 /**
- * ClearanceClamp (M5-PLAN.md 1.1 SUPER row; ARCHITECTURE.md 10.5): two-way over ClearanceMap (a lift move checks the
+ * ClearanceClamp: two-way over ClearanceMap (a lift move checks the
  * shovel's pose and, while it may be moving, its commanded pose; a turret or hood move checks the lift now and its
  * command), the farthest passing grid point inside the window, and it fails closed (NaN input = hold).
  */

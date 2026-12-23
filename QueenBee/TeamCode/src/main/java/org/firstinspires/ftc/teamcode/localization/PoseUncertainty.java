@@ -3,9 +3,9 @@ package org.firstinspires.ftc.teamcode.localization;
 import org.firstinspires.ftc.teamcode.math.Kalman3;
 
 /**
- * The pose uncertainty (LOCALIZATION.md 7.1, 7.2, 7.5, 7.6): a 3 x 3 covariance {@code P} of the best pose at the
+ * The pose uncertainty: a 3 x 3 covariance {@code P} of the best pose at the
  * robot's current position (field frame F; x, y in meters, heading in radians), because the pinned estimator has no
- * covariance readback (request G38: remove this class's publishing when a pin publishes the estimator's own pose
+ * covariance readback (remove this class's publishing when a pin publishes the estimator's own pose
  * uncertainty). It never moves the pose by itself: {@link RangeLayer} moves {@code T} and updates
  * {@code P} through the same {@link Kalman3}.
  *
@@ -44,7 +44,7 @@ public final class PoseUncertainty {
         this.k3 = k3;
     }
 
-    /** The process-noise terms (LOCALIZATION.md 7.2 and 6.5; {@code QbTuning.Loc} K_*). */
+    /** The process-noise terms ({@code QbTuning.Loc} K_*). */
     public void setNoise(double kAlong, double kCross, double kTurn, double kHeadDist, double kHeadTime,
                          double kTiltHeading) {
         this.kAlong = kAlong;

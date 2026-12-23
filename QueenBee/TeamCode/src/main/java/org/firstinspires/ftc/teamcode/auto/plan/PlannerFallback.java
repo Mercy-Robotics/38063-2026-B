@@ -1,7 +1,7 @@
 package org.firstinspires.ftc.teamcode.auto.plan;
 
 /**
- * The rule planner (AUTO-PLANNER.md 8.7): the answer when no plan is in time ({@code PLAN_TIMEOUT_MS}), and the
+ * The rule planner: the answer when no plan is in time ({@code PLAN_TIMEOUT_MS}), and the
  * search's rollout policy past its depth (so the search's leaves see the rest of the period, not a cliff). One task
  * from a node in a few leg evaluations:
  * <ol>

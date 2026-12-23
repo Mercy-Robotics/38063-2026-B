@@ -3,7 +3,7 @@ package org.firstinspires.ftc.teamcode.shot;
 import org.firstinspires.ftc.teamcode.math.Vec3;
 
 /**
- * The drift-time lead for AUTO Mode 2 table and lane shots (SHOT-PHYSICS.md 10.1, championship S5): no vector solve,
+ * The drift-time lead for AUTO Mode 2 table and lane shots: no vector solve,
  * but the shot still leads for the robot's motion. It aims at {@code C - v_L T}, where {@code v_L} is the launcher
  * velocity of 9.3 (Pinpoint velocity stays good without a pose fix) and {@code T} the drift time of the table shot to
  * that led point, read from the surface at the shot's fixed elevation; the wheel speed is the surface's speed for the
@@ -17,12 +17,12 @@ import org.firstinspires.ftc.teamcode.math.Vec3;
  * 10.1's wording that keeps its 1 cm agreement).
  * <p>
  * The preset hand shot and MANUAL's preset shots are declined from S5: they stay still-only, feeding only under
- * 3 in/s and 15 deg/s (PORT-MAP.md 6.2), checked by {@link #stillEnough}. Pure Java, SI; allocation-free.
+ * 3 in/s and 15 deg/s, checked by {@link #stillEnough}. Pure Java, SI; allocation-free.
  */
 public final class DriftLead {
-    /** The preset shots' still limit: 3 in/s (PORT-MAP.md 6.2), in m/s. */
+    /** The preset shots' still limit: 3 in/s, in m/s. */
     public static final double STILL_MAX_SPEED_MPS = 3.0 * 0.0254;
-    /** The preset shots' still limit: 15 deg/s (PORT-MAP.md 6.2), in rad/s. */
+    /** The preset shots' still limit: 15 deg/s, in rad/s. */
     public static final double STILL_MAX_YAW_RAD_PER_S = Math.toRadians(15.0);
     /** Fixed-point passes on the led point. */
     public static final int PASSES = 3;
@@ -79,7 +79,7 @@ public final class DriftLead {
         return true;
     }
 
-    /** The preset shots' still-only rule (PORT-MAP.md 6.2): under 3 in/s and 15 deg/s, with a valid velocity. */
+    /** The preset shots' still-only rule: under 3 in/s and 15 deg/s, with a valid velocity. */
     public static boolean stillEnough(ShotInputs in) {
         if (!in.velocityValid) {
             return false;

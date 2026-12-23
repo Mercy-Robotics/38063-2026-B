@@ -5,7 +5,7 @@ import org.firstinspires.ftc.teamcode.io.ShovelInputs;
 import org.firstinspires.ftc.teamcode.subsystems.Shovel;
 
 /**
- * QB Shovel Tuning, the pure program behind the thin SDK shell (PORT-MAP.md 6.5; SHOVEL-SPEC-v2 8.3, PROVISIONAL
+ * QB Shovel Tuning, the pure program behind the thin SDK shell (SHOVEL-SPEC-v2 8.3, PROVISIONAL
  * [VERIFY SHOVEL-v2]): the field DRAIN angle procedure, docked on the FLOWER. FLOWER only.
  * <ol>
  *   <li>A toggles STOW and INSERT: INSERT seats the bail on its shoes (still for the seat time), reads the INSERT

@@ -3,10 +3,9 @@ package org.firstinspires.ftc.teamcode.drive;
 import org.firstinspires.ftc.teamcode.config.QbTuning.DriveAccel;
 import org.firstinspires.ftc.teamcode.config.TuningView;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
-import org.firstinspires.ftc.teamcode.core.PortedFrom;
 
 /**
- * The drive acceleration caps (PORT-MAP.md 8.1; decision 11, user decision U-6; championship D2): a robot-frame box of
+ * The drive acceleration caps: a robot-frame box of
  * four limits, front, rear, left, and right, per lift band, applied last to every drive command as a field-frame vector
  * slew that keeps the direction.
  * <ul>
@@ -19,14 +18,13 @@ import org.firstinspires.ftc.teamcode.core.PortedFrom;
  *   {@code a(s) = 1 / ((1 - s) / a_down + s / a_up)}.</li>
  *   <li>The slew turns the field-frame change of the commanded velocity into the robot frame, scales it by the largest
  *   factor (at most 1) that keeps it inside the box over this loop, and turns it back; the user's cap also bounds the
- *   vector, so a diagonal is never harder than a straight move (PORT-MAP.md 8.1 vector slew). A spin at a constant field
- *   velocity is not limited. The turn has its own slew ({@code TURN_SLEW_PER_SEC}).</li>
+ *   vector, so a diagonal is never harder than a straight move. A spin at a constant field
+ *   velocity is not limited. The turn has its own slew ({@code DriveAccel.TURN_SLEW_PER_SEC}).</li>
  * </ul>
  * Powers turn into speeds through {@code FULL_POWER_SPEED_MPS} (never under the free speed, so a tune cannot
  * push the real acceleration over a cap; {@code TuningCeilingsTest}). The live caps are read through the step-3
  * {@link TuningView}. Pure Java, allocation-free after construction.
  */
-@PortedFrom("skeleton:logic/drive/AccelLimiter.java")
 public final class AccelCaps {
     static final double G_MPS2 = 9.80665;
 

@@ -14,7 +14,7 @@ import org.junit.Test;
 import java.util.Arrays;
 
 /**
- * The planner allocates nothing once built (AUTONOMY.md 10; AUTO-PLANNER.md 15): the main thread's side (the director's
+ * The planner allocates nothing once built: the main thread's side (the director's
  * update with its post and poll, the projection, the rule fallback, the park guard) over a changing world, and one full
  * search on a pre-warmed pool, measured with {@link AllocMeter} (the first window that allocates nothing counts, as in
  * {@code ZeroAllocTest}).

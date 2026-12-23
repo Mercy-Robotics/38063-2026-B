@@ -4,7 +4,7 @@
 //
 // Run (Node 22.18+ strips the TypeScript types), from this folder:
 //   node make-kinetic-fixture.mjs <path to the Kinetic-Dashboard app folder>
-// Re-run at M8 and at every Kinetic re-pin (TEST-PLAN.md 4.18); a changed output is a format change to review.
+// Re-run at M8 and at every Kinetic re-pin; a changed output is a format change to review.
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';

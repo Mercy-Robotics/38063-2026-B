@@ -35,7 +35,7 @@ import java.util.Locale;
  * <p>
  * Each frame (the first robot loop at or after each grid point; WPILOG time = sim time since the recorder started, us):
  * <ul>
- * <li>the Kinetic viewer contract ({@link AScopeContract}, G47) in the FTC center frame ({@link AScopeFrame}), each
+ * <li>the Kinetic viewer contract in the FTC center frame ({@link AScopeFrame}), each
  * entry with its role metadata: {@code AScope/Field/Truth} and {@code AScope/Field/Robot} ({@code struct:Pose2d}: the
  * true chassis for the robot model, the belief as a ghost), {@code AScope/Field/Pieces/pollen},
  * {@code nectar/Red}, {@code nectar/Blue} ({@code struct:Pose3d[]}, with the roll),
@@ -53,7 +53,7 @@ import java.util.Locale;
  * {@code Sim/Referee/Score}, {@code Sim/Shot/Launches}, {@code Made}, {@code Fired}, {@code Kinetic/Marks}
  * ({@code practice} phase marks, each the {@code AScope/Match/Phase} string at the same time; {@code shot} marks), and
  * {@code Sim/Meta} once.</li>
- * <li>with the sim arena's agents (AUTONOMY.md 11 and 14): {@code AScope/Field/Partner} ({@code struct:Pose3d}, the
+ * <li>with the sim arena's agents: {@code AScope/Field/Partner} ({@code struct:Pose3d}, the
  * partner agent's true pose) and {@code AScope/Field/Opponents} ({@code struct:Pose3d[]}), on change, each started in
  * the first frame that has agents; {@code Sim/Partner/Pose} then follows the partner agent;</li>
  * <li>the autonomy belief entries through {@link AScopeView.Autonomy} (the hub writer's code, on this log's ids):

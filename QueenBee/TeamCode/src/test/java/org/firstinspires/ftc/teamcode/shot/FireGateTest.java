@@ -12,7 +12,7 @@ import org.firstinspires.ftc.teamcode.game.TagMap;
 import org.junit.Test;
 
 /**
- * FireGate (SHOT-PHYSICS.md 12; M4-PLAN.md 1.1): every FireReason of 12.4 alone blocks and is logged with its
+ * FireGate: every FireReason of 12.4 alone blocks and is logged with its
  * sub-reason; the geometric-mean confidence; HOLD_FIRE always wins; the mode thresholds (AUTO_SCORE 85 / 0.80, keep
  * 0.75; AIM_ASSIST 0.50; AUTO 0.75); volley hysteresis; turret on-target 1.0 / 1.5 deg; UNCALIBRATED before C2 for
  * AUTO_SCORE and AUTO; the hand shot's listed gates including NO_RECENT_FIX (A12); an UNKNOWN ball only when both piece
@@ -347,7 +347,7 @@ public class FireGateTest {
         a = healthy();
         a.gateFault = true;
         assertOnly(eval(p, a, s, h), FireReason.GATE_FAULT, FireReasons.SUB_FAULT);
-        // an unknown crank phase is no block: the first feed's S2 edge sets it (ARCHITECTURE.md 10.3)
+        // an unknown crank phase is no block: the first feed's S2 edge sets it
         a = healthy();
         a.gateKnown = false;
         assertTrue(eval(p, a, s, h).permit);
@@ -402,7 +402,7 @@ public class FireGateTest {
         in.hoodRad = QbConfig.Hood.STOP_HIGH_RAD - 2 * DEG;
         g.evaluate(in, s, FireMode.AIM_ASSIST, Double.NaN, out);
         assertOnly(out, FireReason.HOOD_OFF_TARGET, FireReasons.SUB_NONE);
-        // the lob stays uncalibrated until the ring depth is measured and the bench gate recorded (G8)
+        // the lob stays uncalibrated until the ring depth is measured and the bench gate recorded
         in.hoodRad = QbConfig.Hood.STOP_HIGH_RAD;
         g.ctx.ringDepthMeasured = false;
         g.evaluate(in, s, FireMode.AIM_ASSIST, Double.NaN, out);

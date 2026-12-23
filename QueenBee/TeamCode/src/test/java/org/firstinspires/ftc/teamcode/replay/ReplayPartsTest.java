@@ -24,7 +24,7 @@ import org.firstinspires.ftc.teamcode.logging.LogSchema;
 import org.junit.Test;
 
 /**
- * TEST-PLAN.md 4.5 {@code ReplayPartsTest} (M1-PLAN.md 6.1): a logged loop fills every Inputs class through the
+ * {@code ReplayPartsTest}: a logged loop fills every Inputs class through the
  * log-backed IOs, bit for bit; outputs are recorded, not sent; the replay clock returns the logged clock reading.
  */
 public class ReplayPartsTest {

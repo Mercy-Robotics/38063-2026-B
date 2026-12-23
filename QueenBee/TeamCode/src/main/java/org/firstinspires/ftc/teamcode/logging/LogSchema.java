@@ -9,7 +9,7 @@ import org.firstinspires.ftc.teamcode.shot.ShotSolution;
 
 /**
  * Every entry of a Queen Bee log, its id, type, and metadata, the group order, and the sizes the ring and the frame
- * buffer are built from (ARCHITECTURE.md 15, KINETIC-PLAN.md 22, M1-PLAN.md 6.1). One explicit table, no reflection:
+ * buffer are built from. One explicit table, no reflection:
  * adding an Inputs or Outputs class adds one line to each switch below (and {@code InputsRoundTripTest} checks its
  * fields).
  * <p>
@@ -18,7 +18,7 @@ import org.firstinspires.ftc.teamcode.shot.ShotSolution;
  * ({@link AScopeView}: four struct schemas, {@code AScope/Field/Robot}, {@code AScope/Field/Shots/Predicted},
  * {@code AScope/Match/Phase}, {@code /DriverStation/Enabled} and {@code /Autonomous}, and in a sim log
  * {@code AScope/Field/Truth}). Readers find entries by name, so the ids may move when a group is added.
- * Names follow KINETIC-PLAN.md 22: {@code "/" + topic}, except {@code Kinetic/Marks}. Raw entries ({@code /Inputs/<group>},
+ * Names follow: {@code "/" + topic}, except {@code Kinetic/Marks}. Raw entries ({@code /Inputs/<group>},
  * {@code /Outputs/<group>}, {@code /Inputs/Loop}) hold one {@link LogRecord} each, compressed by {@link RecordDelta};
  * Kinetic skips the {@code raw} type on import, replay reads it. Readable entries ({@code /Loop/*}, {@code /Field/*},
  * {@code Kinetic/Marks}) use the plain types and Kinetic's metadata.
@@ -29,7 +29,7 @@ import org.firstinspires.ftc.teamcode.shot.ShotSolution;
  * {@link #DESIGN_LOOP_HZ}; the view adds {@link AScopeView#worstFrameBytes()} to the worst case.
  */
 public final class LogSchema {
-    /** The marks entry (no leading '/', KINETIC-PLAN.md 22). */
+    /** The marks entry. */
     public static final String MARKS = "Kinetic/Marks";
     public static final String LOOP_INDEX = "/Loop/Index";
     public static final String LOOP_CONTEXT = "/Inputs/Loop";
@@ -41,12 +41,12 @@ public final class LogSchema {
     /** The slow write run this loop: {@code [kind ordinal, device, writes so far]} (only on loops that ran one). */
     public static final String LOOP_SLOW_WRITE = "/Loop/SlowWrite";
     /**
-     * A new overrun record (ARCHITECTURE.md 5.7): {@code [loop, periodMs, slowest section ordinal, transactions, hard]},
+     * A new overrun record: {@code [loop, periodMs, slowest section ordinal, transactions, hard]},
      * then for a hard overrun up to {@link #OVERRUN_TX_MAX} pairs {@code kind ordinal, device} of that loop's list.
      */
     public static final String LOOP_OVERRUN = "/Loop/Overrun";
     /**
-     * The shot step's answer of this loop (M4, SHOT-PHYSICS.md 19): the {@code ShotSolution} record, raw and compressed
+     * The shot step's answer of this loop: the {@code ShotSolution} record, raw and compressed
      * like a group. Replay recomputes it from the logged inputs; the log copy is for review (Kinetic skips raw entries).
      */
     public static final String SHOT_SOLUTION = "/Shot/Solution";
@@ -81,7 +81,7 @@ public final class LogSchema {
             "Limelight", "Webcam", "Led", "Gamepad"};
 
     /**
-     * The first viewer id, right after the raw output groups (docs/SIM-VIEW.md 6): the four struct schemas
+     * The first viewer id, right after the raw output groups: the four struct schemas
      * ({@link WpiStruct#POSE2D_AND_TRANSLATION3D_SCHEMAS}) take this id and the next three.
      */
     public static final int FIRST_VIEW_ID = FIRST_GROUP_ID + INPUT_GROUPS.length + OUTPUT_GROUPS.length;
@@ -93,7 +93,7 @@ public final class LogSchema {
     /** Sim logs only. */
     public static final int ID_ASCOPE_TRUTH = ID_ASCOPE_ROBOT + 5;
     /**
-     * The autonomy view entries (AUTONOMY.md 14, {@link AScopeView}): started late, in the frame where their source is
+     * The autonomy view entries: started late, in the frame where their source is
      * first set, so a log without them is byte for byte the older form. The three 3D struct schemas (Quaternion,
      * Rotation3d, Pose3d) take this id and the next two.
      */
@@ -104,10 +104,10 @@ public final class LogSchema {
     public static final int ID_ASCOPE_PATH = ID_ASCOPE_TRACK_BALLS + 4;
     public static final int ID_ASCOPE_COMPONENTS = ID_ASCOPE_PATH + 1;
 
-    /** Seconds of worst-case loops the ring holds (ARCHITECTURE.md 15: 1 to 2 s). */
+    /** Seconds of worst-case loops the ring holds. */
     public static final double RING_SECONDS = 1.5;
 
-    /** The fastest loop rate the ring is sized for [est]: the hub runs about 38 to 54 Hz (ARCHITECTURE.md 5.7). */
+    /** The fastest loop rate the ring is sized for [est]: the hub runs about 38 to 54 Hz. */
     public static final double DESIGN_LOOP_HZ = 60.0;
 
     /** Bytes of WPILOG framing per record at most: length byte, 1 to 2 id bytes, 2 size bytes, 5 timestamp bytes. */
@@ -188,7 +188,7 @@ public final class LogSchema {
         return truth;
     }
 
-    /** True when the log has the viewer entries ({@link AScopeView}, docs/SIM-VIEW.md 6). */
+    /** True when the log has the viewer entries. */
     public boolean hasView() {
         return view;
     }
@@ -383,7 +383,7 @@ public final class LogSchema {
 
     /**
      * Sets every count-prefixed array to its largest size (16 Limelight tags, 16 webcam detections, a full tuning batch, two
-     * shovel channels), so the written records are the worst case (TEST-PLAN.md 4.18 {@code LogSizeTest}).
+     * shovel channels), so the written records are the worst case.
      */
     public static void fillWorstCase(Inputs in, Outputs out) {
         in.limelight.tagCount = org.firstinspires.ftc.teamcode.io.LimelightInputs.MAX_TAGS;
@@ -415,7 +415,7 @@ public final class LogSchema {
         w.start(ID_SHOT_SOLUTION, SHOT_SOLUTION, WpilogWriter.TYPE_RAW, LogMetadataJson.raw("Shot"), 0);
         w.start(ID_SHOT_FIRE, SHOT_FIRE, WpilogWriter.TYPE_RAW, LogMetadataJson.raw("Shot"), 0);
         if (truth) {
-            // The sim's true pose (ARCHITECTURE.md 19): a pose kind, frame pedro, no role.
+            // The sim's true pose: a pose kind, frame pedro, no role.
             w.start(ID_FIELD_TRUTH, FIELD_TRUTH, WpilogWriter.TYPE_DOUBLE_ARRAY, LogMetadataJson.pose(null, "pedro"), 0);
         }
         for (int g = 0; g < INPUT_GROUPS.length; g++) {

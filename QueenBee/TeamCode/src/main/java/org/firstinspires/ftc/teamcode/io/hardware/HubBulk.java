@@ -5,7 +5,7 @@ import org.firstinspires.ftc.teamcode.core.TxCounter;
 import org.firstinspires.ftc.teamcode.core.TxKind;
 
 /**
- * One hub's MANUAL bulk cache (ARCHITECTURE.md 5.3, 7.2; {@code HubBulkTest}): MANUAL mode set once at build time, one
+ * One hub's MANUAL bulk cache ({@code HubBulkTest}): MANUAL mode set once at build time, one
  * {@code clearBulkCache} per loop at step 2 (before any read), and one explicit bulk read at the start of step 3, so a
  * failed read is seen (the SDK's placeholder data) instead of read silently through the device getters. Every device
  * read on the hub after that comes from the cache and costs no transaction. Exceptions are caught and counted.

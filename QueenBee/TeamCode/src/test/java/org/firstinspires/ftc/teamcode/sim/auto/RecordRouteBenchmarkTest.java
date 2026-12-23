@@ -9,7 +9,7 @@ import org.firstinspires.ftc.teamcode.auto.routes.TaskScripts;
 import org.junit.Test;
 
 /**
- * The world-record AUTO shape as a benchmark (AUTONOMY.md 12.1): the scripted Queen Bee version (Mode 2,
+ * The world-record AUTO shape as a benchmark: the scripted Queen Bee version (Mode 2,
  * {@link TaskScripts#THREE_TIP_WALL_SWEEP}, a generic name) against Mode 1 (the planner, preset P6 DONOR), on the same
  * start and the same 50 seeds, at shot hit rates 0.85, 0.95, and 0.98 and with oracle shots, scored by
  * {@link AutoReferee}. Pass lines: Mode 1's mean alliance AUTO points at least the script's minus 1 at every rate;

@@ -5,15 +5,15 @@ import com.kinetic.KineticInput;
 import org.firstinspires.ftc.teamcode.logging.LogRecord;
 
 /**
- * Hub IMU (LOCALIZATION.md 5, 6.4, 6.5), plus the yaw rate and quaternion for the frozen and identity checks
- * (AUTO-SPIN.md 6.1). Paced: fresh only on its slot loops and during a burst.
+ * Hub IMU, plus the yaw rate and quaternion for the frozen and identity checks.
+ * Paced: fresh only on its slot loops and during a burst.
  */
 public final class ImuInputs {
     /** The last read did not throw. */
     public boolean connected;
     /** Read this loop. */
     public boolean fresh;
-    /** This loop's read was a burst read (LOCALIZATION.md 6.5). */
+    /** This loop's read was a burst read. */
     public boolean burst;
     /** Yaw (rad). */
     @KineticInput(units = "rad") public double yawRad;
@@ -33,7 +33,7 @@ public final class ImuInputs {
     public double quatZ;
     /** Stamp of the last read (ns). */
     public long sampleNs;
-    /** Measured duration of this loop's read (ns; G13). */
+    /** Measured duration of this loop's read (ns). */
     public long readNs;
 
     /** Writes every field in the fixed order. */

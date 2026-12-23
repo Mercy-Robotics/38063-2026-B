@@ -5,7 +5,7 @@ import org.firstinspires.ftc.teamcode.io.OutputCache;
 import org.firstinspires.ftc.teamcode.io.SlowWriteQueue;
 
 /**
- * What {@link CachedMotor}, {@link CachedServo}, and {@link CachedCrServo} share (ARCHITECTURE.md 5.6): one
+ * What {@link CachedMotor}, {@link CachedServo}, and {@link CachedCrServo} share: one
  * {@link OutputCache} channel on its hub, one {@link Faults} entry (whose id is also the device id in the transaction list
  * and the slow-write queue), and the slow writes that set the device up again after a hub recovery. A missing device
  * (null) is a no-op: nothing is sent, nothing is counted, and it stays disconnected.

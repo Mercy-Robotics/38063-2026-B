@@ -1,14 +1,14 @@
 package org.firstinspires.ftc.teamcode.localization;
 
 /**
- * The turret and lift history (LOCALIZATION.md 3.4, 8.3, 8.4, 16): a 128-slot ring of (bulk-read ns, turret angle,
+ * The turret and lift history: a 128-slot ring of (bulk-read ns, turret angle,
  * lift height, valid flags), so each camera frame is matched to the turret and lift at its capture time.
- * {@link #maxTurretRateRadPerS} gives the worst turret rate over a gate window (championship L4), and
+ * {@link #maxTurretRateRadPerS} gives the worst turret rate over a gate window, and
  * {@link #lastReversalNs} the last time the turret changed direction (the backlash hold, 8.6). The turret angle is
  * continuous (it never wraps: the stops are at +/-200 deg). No allocation after construction. Pure Java.
  */
 public final class MechanismHistory {
-    /** Slots (LOCALIZATION.md 15). */
+    /** Slots. */
     public static final int CAPACITY = 128;
     /** A turret rate under this (rad/s) has no direction: a reversal needs a rate above it on both sides. */
     public static final double REVERSAL_MIN_RATE_RAD_PER_S = 0.05;

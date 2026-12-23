@@ -9,7 +9,7 @@ import static org.junit.Assert.assertTrue;
 import org.firstinspires.ftc.teamcode.io.GamepadInputs;
 import org.junit.Test;
 
-/** PORT-MAP.md 6.2.6: gamepad 2 LB and RB step the target; it clears after 10 s unused or when its action ends. */
+/** Gamepad 2 LB and RB step the target; it clears after 10 s unused or when its action ends. */
 public class TargetPickerTest {
     @Test
     public void nextAndPreviousWrap() {

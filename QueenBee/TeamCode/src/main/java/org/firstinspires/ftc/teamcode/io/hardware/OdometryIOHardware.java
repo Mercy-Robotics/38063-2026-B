@@ -14,25 +14,25 @@ import org.firstinspires.ftc.teamcode.io.OdometryOutputs;
 import org.firstinspires.ftc.teamcode.io.SlowWriteQueue;
 
 /**
- * The goBILDA Pinpoint (CH I2C 3; LOCALIZATION.md 5, 6.1, 6.6; AUTO-SPIN.md 6.1 and 8; M1-PLAN.md section 4 and G8):
+ * The goBILDA Pinpoint (CH I2C 3):
  * <ul>
  *   <li><b>One read per loop</b>: {@code update()} (status, pose, velocity, pod ticks in one bulk window), timed into
- *       {@code readNs} (a logged input, G13). A thrown read sets {@code connected} false and the status NOT_READY, counts
+ *       {@code readNs}. A thrown read sets {@code connected} false and the status NOT_READY, counts
  *       the fault, and keeps the last values; it never throws.</li>
  *   <li>{@code getDeviceVersion()} until it answers: a throw <b>or a 0</b> is no answer (a failed REV I2C read returns
- *       zeros and does not throw, AUTO-SPIN.md 8.1; a Pinpoint still booting in INIT reads 0), retried once every
+ *       zeros and does not throw; a Pinpoint still booting in INIT reads 0), retried once every
  *       {@link #VERSION_RETRY_LOOPS} loops, at most {@link #MAX_VERSION_TRIES} times, so CRC is not locked out by an
  *       early read. The version is a logged input ({@code deviceVersion}).</li>
  *   <li><b>Requests only</b> (rising edge of each {@link OdometryOutputs} flag), each through the
  *       {@link SlowWriteQueue}, one write per loop: the settings (offsets, resolution, directions, yaw scalar: four
- *       loops, one setting each), the read-back of the two offsets (reported as read; {@code PinpointSetup}, M3, owns the
+ *       loops, one setting each), the read-back of the two offsets (reported as read; {@code PinpointSetup}, , owns the
  *       compare and the retry), CRC (only at firmware {@link #CRC_MIN_FIRMWARE} or newer: the driver throws on 1 and 2),
  *       {@code resetPosAndIMU}, and {@code recalibrateIMU}. Each reset or recalibrate call that returns without a throw
- *       counts in the logged {@code resetCount} (M3 G4), reported from the next {@code updateInputs}.</li>
- *   <li><b>No position write exists</b> ("reset once, never write", LOCALIZATION.md 6.1): the adapter has no setter for
+ *       counts in the logged {@code resetCount}, reported from the next {@code updateInputs}.</li>
+ *   <li><b>No position write exists</b> ("reset once, never write"): the adapter has no setter for
  *       the pose, and {@code resetPosAndIMU} and {@code recalibrateIMU} are called only here, only as request handlers
  *       ({@code NoStrayGyroZeroTest}, {@code OdometryWrittenOnceTest}). Pedro's {@code PinpointLocalizer} is never built
- *       (its INIT zero and 500 ms sleep, AUTO-SPIN.md C1).</li>
+ *       (its INIT zero and 500 ms sleep).</li>
  * </ul>
  */
 public final class OdometryIOHardware implements OdometryIO, SlowTarget {
@@ -292,7 +292,7 @@ public final class OdometryIOHardware implements OdometryIO, SlowTarget {
         }
     }
 
-    /** The live Pinpoint adapter (lives here so the gyro-zero calls exist in one file only, LOCALIZATION.md 6.6.1). */
+    /** The live Pinpoint adapter (lives here so the gyro-zero calls exist in one file only). */
     private static final class SdkPinpoint implements Dev.Pinpoint {
         private final GoBildaPinpointDriver p;
 

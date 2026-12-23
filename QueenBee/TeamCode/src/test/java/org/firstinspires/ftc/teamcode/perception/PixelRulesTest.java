@@ -11,7 +11,7 @@ import org.firstinspires.ftc.teamcode.world.WorldView;
 import org.junit.Test;
 
 /**
- * The processor's pure pixel rules (AUTONOMY.md 5.3 steps 3 to 7): ball blobs by shape, fill, and size versus row;
+ * The processor's pure pixel rules: ball blobs by shape, fill, and size versus row;
  * merged rows and clumps with their counts; nothing above the horizon; ROBOT SIGN boxes; the free-space column scan with
  * ball boxes cleared; box counts; the floor color.
  */

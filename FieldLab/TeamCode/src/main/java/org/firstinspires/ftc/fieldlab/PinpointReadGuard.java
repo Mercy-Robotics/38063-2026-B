@@ -3,7 +3,7 @@ package org.firstinspires.ftc.fieldlab;
 import java.util.Locale;
 
 /**
- * Rejects bad Pinpoint reads (AUTO-SPIN lessons, M2-PLAN.md G18; AUTO-SPIN patch 03's PoseGuard): a read whose device
+ * Rejects bad Pinpoint reads (AUTO-SPIN patch 03's PoseGuard): a read whose device
  * status is not READY, a NaN or infinite x, y, or heading, and a read of exactly (0, 0, 0) (what a failed I2C read
  * returns when CRC is off). Each rejection is counted by reason, so FL-16 and the screens can show them. A read rejected
  * only for (0, 0, 0) still carries usable pod counts ({@link #countsUsable(Reject)}): a freshly zeroed, still Pinpoint

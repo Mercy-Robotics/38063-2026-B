@@ -1,4 +1,4 @@
-"""Write every generated config file from the committed data/*.json (CONFIG-GEN.md 8). CI-safe: no CAD needed.
+"""Write every generated config file from the committed data/*.json. CI-safe: no CAD needed.
 
     python tools/qbdata/emit.py              # writes the generated files
     python tools/qbdata/emit.py --check      # writes nothing; exit 1 if any generated file differs (check C1)
@@ -13,10 +13,9 @@ unchanged bytes):
   QueenBee/TeamCode/src/test/java/org/firstinspires/ftc/teamcode/config/generated/GoldenPoses.java
   QueenBee/robot-config/QueenBee.xml
   docs/HARDWARE.md, docs/config-report.md
-  QueenBee/TeamCode/src/main/assets/kinetic/kinetic.project.json: only the project keys emit owns (CONFIG-GEN.md 9.7:
-  version, frame, fieldSizeIn = S from field.size, allianceFlip, defaultAlliance); every other key is kept as the file
+  QueenBee/TeamCode/src/main/assets/kinetic/kinetic.project.json: only the project keys emit owns; every other key is kept as the file
   holds it (the Auto Builder's). JSON, so no header.
-The Kinetic robot block and robot3d.json POIs are not written in M0 (CONFIG-GEN.md 16 step 6: M6 and M8).
+The Kinetic robot block and robot3d.json POIs are not written.
 """
 
 import argparse
@@ -78,7 +77,7 @@ UNITS = {
 }
 
 CLASS_DOCS = {
-    "Frame": "Frames (CONFIG-GEN.md 4). Robot frame: floor, footprint center, +x forward (intake), +y left, +z up. "
+    "Frame": "Frames. Robot frame: floor, footprint center, +x forward (intake), +y left, +z up. "
              "Turret frame: the robot frame turned by theta about the turret axis and raised by the lift. Read by "
              "RobotGeometry, FieldFrames.",
     "Size": "Robot size and the rule boxes (R102, R105). Robot frame. Read by KineticSetup (extents), Footprint, "
@@ -94,7 +93,7 @@ CLASS_DOCS = {
     "Shooter": "Shooter: flywheel, main shaft, floating top roller. Points: TURRET frame (x, z at lift 0). Read by the "
                "launch model and RobotGeometry.",
     "Hood": "Hood: 45 to 80 deg between hard stops. Read by Hood, the shot solver, TuningCeilingsTest.",
-    "ShotGeometry": "Release tables per ball (CONFIG-GEN.md 4.4 and 9.3): hood 45 to 80 deg in 1 deg steps. Points: "
+    "ShotGeometry": "Release tables per ball: hood 45 to 80 deg in 1 deg steps. Points: "
                     "TURRET frame at lift 0. LAYOUT, est. Read by the shot solver and RobotGeometry.",
     "Limelight": "Limelight 3A on shooter plate L (decision 8b). Points: TURRET frame at lift 0. LENS uses the user's "
                  "fixed 100 mm lateral offset (decision 8b); the CAD lens is at 95.0 mm (a note, check C13). Read by "
@@ -110,7 +109,7 @@ CLASS_DOCS = {
                    "Read by WallUpdate, RobotGeometry.",
     "Lights": "Driver LED. Read by Lights.",
     "Directions": "Motor, servo, encoder, and pod directions (data/measured.json; until measured, the conventional "
-                  "defaults flagged verify). Never tuned live (CONFIG-GEN.md 6.4).",
+                  "defaults flagged verify). Never tuned live.",
     "Meta": "Facts about this config for HealthReport, the log header, and Robot Check.",
 }
 
@@ -249,7 +248,7 @@ def decision_values(docs):
 
 
 def merge(docs):
-    """Layer merge (CONFIG-GEN.md 5.1): measured over CAD over carried; decisions must agree (C7); derived values are
+    """Layer merge: measured over CAD over carried; decisions must agree (C7); derived values are
     recomputed from the merged inputs. Returns (values, problems, warnings)."""
     qb = docs["queen-bee.json"]
     problems, warnings = [], []
@@ -333,7 +332,7 @@ def _within_tolerance(a, b, unit):
 
 
 def invariants(values, ports, field):
-    """The early Python copy of QbConfigInvariantsTest (CONFIG-GEN.md 11.1). Returns (errors, approval_warnings)."""
+    """The early Python copy of QbConfigInvariantsTest. Returns (errors, approval_warnings)."""
     v = lambda k: values[k]["value"]  # noqa: E731
     e, appr = [], []
 
@@ -507,7 +506,7 @@ def write_qbconfig(values, ports, plc, chash, stamp_vals, rel, docs, inputs_line
         if (cls in manifest.TURRET_CLASSES and isinstance(rec["value"], list) and r["shape"] in (manifest.XYZ, manifest.XZ)
                 and r["frame"] in ("robot@turret0", "xz@turret0")):
             doc += (" Record numbers: robot frame at turret 0. Fields below: turret frame (record minus "
-                    "turret.axis, CONFIG-GEN.md 4.3).")
+                    "turret.axis, ).")
         if rec.get("interim"):
             doc += " INTERIM: " + rec["interim"] + "."
         if r["note"]:
@@ -532,7 +531,7 @@ def write_qbconfig(values, ports, plc, chash, stamp_vals, rel, docs, inputs_line
                     "undo frontLeft's direction (FRONT_LEFT) before applying this sign, or read through a separately "
                     "configured motor object.")
         by_class["Directions"].append((doc, ["        public static final String %s = %s;" % (name, jlit(rec["value"]))]))
-    by_class["Frame"].append(("The tracking point (Pinpoint and Pedro) is the robot origin (CONFIG-GEN.md 4.2).",
+    by_class["Frame"].append(("The tracking point (Pinpoint and Pedro) is the robot origin.",
                               ["        public static final double TRACKING_X_M = 0.0;",
                                "        public static final double TRACKING_Y_M = 0.0;"]))
     by_class["Frame"].append(("Field frame F: the red-alliance-wall and audience-wall corner at the walls' inside "
@@ -544,7 +543,7 @@ def write_qbconfig(values, ports, plc, chash, stamp_vals, rel, docs, inputs_line
     out.append("// CAD stage %s. CAD approved: %s. %d placeholders (see Meta and docs/config-report.md).\n"
                % ("LAYOUT", "yes" if approved["cad_approved"] else "no", len(plc)))
     out.append("package %s;\n\n" % PKG)
-    out.append("/**\n * Queen Bee robot config, generated from the CAD snapshot (CONFIG-GEN.md 9.2). SI units with the "
+    out.append("/**\n * Queen Bee robot config, generated from the CAD snapshot. SI units with the "
                "unit in every name\n * (plus _DEG twins for angles and _G twins for the acceleration ceilings). Every "
                "field is a compile-time\n * constant; tables are read through accessors that never allocate. "
                "Hardware values stay unverified until the\n * user approves the CAD (Meta.CAD_APPROVED).\n *\n"
@@ -563,7 +562,7 @@ def write_qbconfig(values, ports, plc, chash, stamp_vals, rel, docs, inputs_line
             out.append("        /** %s */\n" % doc_escape(doc))
             out.append("\n".join(lines) + "\n")
         out.append("    }\n")
-    out.append("\n    /** Record status (CONFIG-GEN.md 1 item 2). */\n"
+    out.append("\n    /** Record status. */\n"
                "    public enum Status { FINAL, LAYOUT, CHANGING, MEASURED, CONFLICT }\n}\n")
     text = "".join(out)
     n = text.count("\n")
@@ -620,14 +619,14 @@ def meta_body(values, plc, chash, stamp_vals, docs):
            "        /** Only the user flips this (data/decisions.json approval.cad_approved). */\n",
            "        public static final boolean CAD_APPROVED = %s;\n" % jlit(bool(ap["cad_approved"])),
            "        public static final boolean DESIGN_FROZEN = %s;\n" % jlit(bool(ap["design_frozen"])),
-           "        /** M0: read from the stable CAD snapshots only (cad/assemblies not read). */\n",
+           "        /** Read from the stable CAD snapshots only (cad/assemblies not read). */\n",
            "        public static final String EXTRACT_MODE = %s;\n" % jlit(docs["queen-bee.json"]["generator"]["mode"]),
            "        /** Match-critical values still LAYOUT, CHANGING, CONFLICT, or verify (ports included). */\n",
            "        public static final int PLACEHOLDER_COUNT = %d;\n" % len(plc),
            "        public static final int CONFLICT_COUNT = %d;\n" % len(conflicts),
            "        public static final int RECORD_COUNT = %d;\n" % len(keys)]
     for name, h in sorted(stamp_vals.items()):
-        out.append("        /** Geometry stamp (CONFIG-GEN.md 10.4): tools/qbdata/stamps.json group %s. */\n" % name)
+        out.append("        /** Geometry stamp: tools/qbdata/stamps.json group %s. */\n" % name)
         out.append("        public static final String STAMP_%s = %s;\n" % (name, jlit(h)))
     out.append("        /** The i-th placeholder key. */\n        public static String placeholderKey(int i) {\n"
                "            return PLACEHOLDERS[i];\n        }\n")
@@ -659,9 +658,9 @@ KIND_JAVA = ["MOTOR", "ENCODER", "SERVO", "ANALOG", "DIGITAL", "I2C", "USB"]
 def write_ports(ports, chash, inputs_line):
     out = [header("java", inputs_line, chash), "package %s;\n\n" % PKG]
     out.append("/**\n * Robot configuration names and hub ports, generated from tools/qbdata/devices.py joined with "
-               "the CAD wiring\n * (CONFIG-GEN.md 5.6 and 9.4). Names must match the Driver Station configuration "
+               "the CAD wiring.\n * Names must match the Driver Station configuration "
                "(robot-config/QueenBee.xml,\n * generated from the same rows). The cable id is the heat-shrink label. "
-               "Hub ports are carried in M0 (the stable\n * wiring snapshot lists the cables, not their hub ends) and "
+               "Hub ports are carried (the stable\n * wiring snapshot lists the cables, not their hub ends) and "
                "flagged VERIFY. There are no limit or zero switches\n * (hard stops only).\n */\n")
     out.append("public final class Ports {\n    private Ports() {\n    }\n\n")
     out.append("    /** CH = Control Hub, EH = Expansion Hub. */\n    public enum Hub { CH, EH }\n\n")
@@ -785,7 +784,7 @@ def write_clearance(cl, chash, inputs_line):
     g = cl["grid"]
     snap = cl["snap"]
     out = [header("java", inputs_line, chash), "package %s;\n\n" % PKG]
-    out.append("/**\n * Allowed mechanism cells (CONFIG-GEN.md 9.6): lift x turret x hood x shovel, one bit each. "
+    out.append("/**\n * Allowed mechanism cells: lift x turret x hood x shovel, one bit each. "
                "Status %s:\n * built from the interim rules in data/carried.json clearance_interim until the CAD "
                "exports its clearance grid\n * (cad/out/code_export.json). Interim rules:\n" % cl["status"])
     for r in cl["rules"]:
@@ -913,11 +912,11 @@ def write_clearance(cl, chash, inputs_line):
 
 def write_field(field, chash, inputs_line):
     out = [header("java", inputs_line, chash), "package %s;\n\n" % PKG]
-    out.append("/**\n * Field dimensions in frame F for the RED alliance (CONFIG-GEN.md 5.7 and 9.5): meters and "
+    out.append("/**\n * Field dimensions in frame F for the RED alliance: meters and "
                "radians. F's origin is the\n * red-alliance-wall and audience-wall corner at the walls' inside faces, "
                "on the tile top; +x toward the blue wall,\n * +y away from the audience. Game-manual values only "
                "(data/field.json); game/FieldFrames applies the alliance\n * flip. A value marked [MEASURE] is a "
-               "planning default until the team measures its own field\n * (docs/FIELD-MEASURE.md); "
+               "planning default until the team measures its own field\n * (docs/FIELD-RUNBOOK.md); "
                "{@link #UNMEASURED_COUNT} and {@link #unmeasuredKey} list them for Robot Check. HIVE tag poses\n * "
                "per tilt state come from FieldLab (data/fieldlab.json, M2).\n */\n")
     out.append("public final class FieldConfig {\n    private FieldConfig() {\n    }\n\n")
@@ -945,7 +944,7 @@ def write_field(field, chash, inputs_line):
                 out.append("    public static final int %s = %d;\n" % (name, int(x)))
             else:
                 raise EmitError("field %s: unit %s" % (key, rec["unit"]))
-    # The two blue FLOWERs: the half-turn copies of the red ones (CONFIG-GEN.md 4.7 flip).
+    # The two blue FLOWERs: the half-turn copies of the red ones.
     for red, blue in (("flower.redWallAxis", "FLOWER_BLUE_WALL_AXIS"), ("flower.audienceAxis", "FLOWER_REAR_AXIS")):
         x, y = field[red]["value"]
         bx, by, _ = posemath.alliance_flip(x, y, 0.0, size)
@@ -953,7 +952,7 @@ def write_field(field, chash, inputs_line):
         extra.append("    public static final double %s_X_M = %s;\n" % (blue, jlit(round(bx / 1000.0, 12))))
         extra.append("    public static final double %s_Y_M = %s;\n" % (blue, jlit(round(by / 1000.0, 12))))
     out.extend(extra)
-    out.append("\n    /** Keys still at a planning default (flag measure in data/field.json; docs/FIELD-MEASURE.md). */\n"
+    out.append("\n    /** Keys still at a planning default (flag measure in data/field.json; docs/FIELD-RUNBOOK.md). */\n"
                "    public static final int UNMEASURED_COUNT = %d;\n\n" % len(unmeasured))
     out.append("    /** The i-th unmeasured key, for Robot Check. */\n    public static String unmeasuredKey(int i) {\n"
                "        return UNMEASURED[i];\n    }\n\n")
@@ -964,7 +963,7 @@ def write_field(field, chash, inputs_line):
     return "".join(out)
 
 
-# FieldLab FL-10's row fit (M2-PLAN.md 5.2, G9): hiveTags.rowFit key -> the field.json key it measures.
+# FieldLab FL-10's row fit: hiveTags.rowFit key -> the field.json key it measures.
 FIELDLAB_ROW_KEYS = (("tagRowUp", "hive.tagRowUp"), ("tagRowDown", "hive.tagRowDown"),
                      ("offsetAlong", "tag.offsetAlong"))
 
@@ -1013,7 +1012,7 @@ def field_unmeasured(field):
 
 
 def write_project(field, old_text):
-    """kinetic.project.json with the project keys emit owns set (CONFIG-GEN.md 9.7) and every other key kept, in the
+    """kinetic.project.json with the project keys emit owns set and every other key kept, in the
     file's order. fieldSizeIn is S in inches from field.size, so Kinetic's paths, keep-outs, and alliance flips use the
     same field size as FieldFrames (never the pinned library's default)."""
     try:
@@ -1083,7 +1082,7 @@ def write_xml(ports, chash):
            "     hash with the code. The USB cameras (%s) carry per-unit serial" % usb_text,
            "     numbers: add them with Scan on the Driver Station. Expansion Hub address 2 [VERIFY]. Hub ports are "
            "carried",
-           "     in M0 [VERIFY against the CAD wiring]. -->",
+           "     [VERIFY against the CAD wiring]. -->",
            '<Robot type="FirstInspires-FTC">',
            '    <LynxUsbDevice name="Control Hub Portal" serialNumber="(embedded)" parentModuleAddress="173">',
            '        <LynxModule name="Expansion Hub 2" port="2">']
@@ -1107,7 +1106,7 @@ def write_hardware(ports, chash, inputs_line):
                "encoder port, and `(power only)` for the S2 emitter's power lead. A hub connector shared by two "
                "devices through a Y lead carries both names joined with \" + \". There are no limit or zero switches "
                "(rule 20: hard stops only). CH is the Control Hub; EH is the Expansion Hub.\n\n")
-    out.append("**M0:** hub ports are carried from the port plan (CONFIG-GEN.md 5.6) and marked VERIFY: the stable CAD "
+    out.append("Hub ports are carried from the port plan and marked VERIFY: the stable CAD "
                "wiring snapshot lists the cables and their runs, not their hub ends. The FLOWER shovel's v2 actuator "
                "and port wait for SHOVEL-SPEC-v2; the shovel is used at a FLOWER only, never as a floor scoop.\n\n")
     shared = {}
@@ -1158,7 +1157,7 @@ def write_report(values, ports, plc, chash, stamp_vals, warnings, appr, docs, fi
     ap = docs["decisions.json"]["approval"]
     qb = docs["queen-bee.json"]
     conflicts = sorted(k for k, r in values.items() if r["status"] == "CONFLICT")
-    out.append("CAD stage LAYOUT; CAD approved: %s; design frozen: %s. Extract mode: `%s` (M0: the stable CAD "
+    out.append("CAD stage LAYOUT; CAD approved: %s; design frozen: %s. Extract mode: `%s` (the stable CAD "
                "snapshots only; `cad/assemblies` is being edited by other runs and is not read). %d records, %d "
                "ports, %d placeholders, %d conflicts.\n\n" % (
                    "yes" if ap["cad_approved"] else "no", "yes" if ap["design_frozen"] else "no",
@@ -1166,13 +1165,13 @@ def write_report(values, ports, plc, chash, stamp_vals, warnings, appr, docs, fi
     out.append("Marks: FINAL (part or rule), LAYOUT (CAD layout stage), CHANGING (known to move), MEASURED (team "
                "measurement), CONFLICT (sources disagree; the interim value is used). `verify` = not checked yet; "
                "`est` = an estimate. Every hardware value stays unverified until the user approves the CAD.\n\n")
-    out.append("## Open conflicts (CONFIG-GEN.md 12)\n\n| Key | Candidates | Interim | Why |\n|---|---|---|---|\n")
+    out.append("## Open conflicts\n\n| Key | Candidates | Interim | Why |\n|---|---|---|---|\n")
     for c in qb["conflicts"]:
         k = c["key"]
         out.append("| `%s` | %s | %s | %s |\n" % (k, "; ".join("%r (%s)" % (v, s) for v, s in c["candidates"]),
                                                  values[k]["value"], values[k].get("interim", "")))
     out.append("| `limelight.lens` lateral | 95.0 mm (CAD lens, vendor STEP) vs 100 mm (decision 8b) | 100 mm in the "
-               "code (`Limelight.LENS_Y_M`), fixed by the user (README A7) | Check C13: a note, never an error; the "
+               "code (`Limelight.LENS_Y_M`), fixed by the user | Check C13: a note, never an error; the "
                "mount calibration warns if it disagrees |\n")
     out.append("| `shooter.rollerPerMain`, `surfaceRatio` | 1.35 / 0.900 (CAD 16T) vs 1.20 / 0.800 (decision S3, "
                "18T) | CAD 16T values until the CAD fits the 18T | CHANGING, not CONFLICT: the decision waits for "
@@ -1198,7 +1197,7 @@ def write_report(values, ports, plc, chash, stamp_vals, warnings, appr, docs, fi
     rel = release_tables(values)["POLLEN"]
     out.append("- Release height cross-check (4.4, WARN at 25 mm): model z at hood 45 %.2f mm and 80 %.2f mm; the "
                "concept says %r to %r mm.\n" % (rel[0][3], rel[-1][3], rz[0], rz[1]))
-    out.append("\n## Geometry stamps (CONFIG-GEN.md 10.4)\n\n| Group | Stamp |\n|---|---|\n")
+    out.append("\n## Geometry stamps\n\n| Group | Stamp |\n|---|---|\n")
     for name, h in sorted(stamp_vals.items()):
         out.append("| %s | `%s` |\n" % (name, h))
     out.append("\n## Values\n\n| Key | Value (CAD units) | Unit | Status | Source | Java |\n|---|---|---|---|---|---|\n")
@@ -1228,7 +1227,7 @@ def write_report(values, ports, plc, chash, stamp_vals, warnings, appr, docs, fi
                "TurretIOHardware (M1) undoes frontLeft's direction first.\n")
     out.append("\n## Field (data/field.json)\n\nGame-manual values only. MEASURE = a default derived from the "
                "manual (or a labeled placeholder where the manual gives none) until the team measures its own field "
-               "(docs/FIELD-MEASURE.md; the note states the derivation).\n\n"
+               "(docs/FIELD-RUNBOOK.md; the note states the derivation).\n\n"
                "| Key | Value | Unit | Measure | Source |\n|---|---|---|---|---|\n")
     for k in sorted(field):
         rec = field[k]

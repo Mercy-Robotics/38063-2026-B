@@ -1,11 +1,9 @@
 package org.firstinspires.ftc.teamcode.superstructure;
 
-import org.firstinspires.ftc.teamcode.core.PortedFrom;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 
 /**
- * The turret re-home after START (decision A5, 2026-12-12; ARCHITECTURE.md 7.3; TEST-PLAN.md 4.10
- * {@code TurretRehomeTest}). Never in INIT. Always on: with the zero INVALID after START it waits until nothing is
+ * The turret re-home after START. Never in INIT. Always on: with the zero INVALID after START it waits until nothing is
  * firing, turns the turret onto the -200 deg hard stop, re-zeros there, backs off to -185 deg, and checks the tag
  * residual.
  * <ol>
@@ -31,7 +29,6 @@ import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
  * after the travel time at the planned speeds plus {@code REHOME_TIMEOUT_MARGIN_S} (about 5 s with a known angle,
  * about 21 s without); a timeout is a failed try. Pure, allocation-free.
  */
-@PortedFrom("skeleton:logic/turret/TurretHoming.java")
 public final class TurretRehome {
     /** What happened this loop. */
     public enum Event { NONE, STARTED, SUSPECT, SET, MISMATCH, TIMEOUT, ABORTED, RESUMED, FAULT }

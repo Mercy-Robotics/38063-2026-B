@@ -1,7 +1,7 @@
 package org.firstinspires.ftc.teamcode.nav;
 
 /**
- * What the drive should do this loop (AUTONOMY.md 3): written at step 7 by the AUTO executor or the autonomy, read at
+ * What the drive should do this loop: written at step 7 by the AUTO executor or the autonomy, read at
  * step 10 by the navigation drive step (path follow or finishing move, then the avoidance filter). One preallocated
  * object shared by the two, made by the wiring. Field meters and radians. Contract file: only the integrator changes it.
  */

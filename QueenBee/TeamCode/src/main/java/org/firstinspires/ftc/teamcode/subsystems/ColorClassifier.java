@@ -1,15 +1,15 @@
 package org.firstinspires.ftc.teamcode.subsystems;
 
-import org.firstinspires.ftc.teamcode.core.PortedFrom;
 import org.firstinspires.ftc.teamcode.game.Alliance;
 import org.firstinspires.ftc.teamcode.game.BallType;
 import org.firstinspires.ftc.teamcode.superstructure.Superstructure;
 
 /**
- * Types a ball from one S1 color sample (concept-H.md 5: one sample with a short integration at peak proximity; the vote
- * over a pass is {@code Indexer}'s). POLLEN is yellow; NECTAR is red or blue, and "own" depends on the alliance. Allocation-free.
+ * Types a ball from one S1 color sample (concept-: one sample with a short integration at peak proximity; the vote
+ * over a pass is {@code Indexer}'s). POLLEN is yellow; NECTAR is red or blue, and "own" depends on the alliance. The hue
+ * bands are {@code QbTuning.BallColor} tunables read through the step-3 view ({@link #fill}) [TUNE, bench items].
+ * Allocation-free.
  */
-@PortedFrom("skeleton:logic/sensing/ColorClassifier.java")
 public final class ColorClassifier {
     public double yellowHueMin = 40.0;
     public double yellowHueMax = 90.0;

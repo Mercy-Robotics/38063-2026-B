@@ -8,8 +8,7 @@ import org.junit.Before;
 import org.junit.Test;
 
 /**
- * LOCALIZATION.md 6.6.1 and 18.1, TEST-PLAN.md 4.7 ({@code GyroGuardTest}, M3-PLAN.md 1.1; AUTO-SPIN.md patch 01, cause
- * C1): no zero before the confirm; the first zero only after 1 s still (pods AND IMU); never while turning; the drift
+ *: no zero before the confirm; the first zero only after 1 s still (pods AND IMU); never while turning; the drift
  * check, the re-zero, and REFUSED; movement then stillness; carried; pods-only; nothing after START but the 6.6.7
  * recovery; the INIT line for every state.
  */

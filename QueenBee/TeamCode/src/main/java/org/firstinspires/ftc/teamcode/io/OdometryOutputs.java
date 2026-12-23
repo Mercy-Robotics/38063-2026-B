@@ -3,9 +3,9 @@ package org.firstinspires.ftc.teamcode.io;
 import org.firstinspires.ftc.teamcode.logging.LogRecord;
 
 /**
- * Pinpoint one-shot requests (LOCALIZATION.md 6.1, 6.6.1, 6.6.2; AUTO-SPIN.md 6.1): each is sent through
+ * Pinpoint one-shot requests: each is sent through
  * {@code SlowWriteQueue}, one per loop. **There is no position write** ("reset once, never write"): the start pose lives
- * in the localizer's offset. M1 code issues no request at all; {@code GyroGuard} and {@code PinpointSetup} (M3) do (G8).
+ * in the localizer's offset. M1 code issues no request at all; {@code GyroGuard} and {@code PinpointSetup} do.
  * The settings values ride with the write request so replay compares exactly what was asked for.
  */
 public final class OdometryOutputs {
@@ -27,9 +27,9 @@ public final class OdometryOutputs {
     public boolean requestReadback;
     /** Turn CRC error detection on (the hardware refuses below firmware 3). */
     public boolean requestCrc;
-    /** The one reset (position to 0 and gyro zero) after the INIT confirm, once still (GyroGuard, M3). */
+    /** The one reset (position to 0 and gyro zero) after the INIT confirm, once still. */
     public boolean requestResetPosAndImu;
-    /** A gyro re-zero only (no position change) before START (GyroGuard, M3). */
+    /** A gyro re-zero only (no position change) before START. */
     public boolean requestRecalibrateImu;
 
     /** Writes every field in the fixed order. */

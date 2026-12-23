@@ -8,7 +8,7 @@ import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.junit.Test;
 
 /**
- * Known answers for the simple plants (M1-PLAN.md 5.4, TEST-PLAN.md 6.3), with the spread off: the drive's free speed
+ * Known answers for the simple plants, with the spread off: the drive's free speed
  * and its first push against the traction cap, the flywheel's spin-up to its free speed, and energy that never rises
  * with no input (BRAKE and FLOAT), and where the wall rays start to see the top rail.
  */

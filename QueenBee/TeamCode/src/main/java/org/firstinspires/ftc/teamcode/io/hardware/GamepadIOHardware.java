@@ -1,17 +1,15 @@
 package org.firstinspires.ftc.teamcode.io.hardware;
 
 import org.firstinspires.ftc.teamcode.core.Faults;
-import org.firstinspires.ftc.teamcode.core.PortedFrom;
 import org.firstinspires.ftc.teamcode.io.GamepadIO;
 import org.firstinspires.ftc.teamcode.io.GamepadInputs;
 import org.firstinspires.ftc.teamcode.io.GamepadOutputs;
 
 /**
- * The two Driver Station gamepads (PORT-MAP.md 15): sticks, triggers (analog), and the button bits of
+ * The two Driver Station gamepads: sticks, triggers (analog), and the button bits of
  * {@link GamepadInputs}, copied once at step 3 so every later step sees one consistent snapshot. Rumble is sent when
  * {@code rumbleMs > 0}; the LED color when it changes. No hub transaction. Never throws.
  */
-@PortedFrom("skeleton:hardware/Pads.java")
 public final class GamepadIOHardware implements GamepadIO {
     private final Dev.Pad[] pads;
     private final int[] sentRgb = {-1, -1};

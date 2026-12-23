@@ -13,14 +13,14 @@ import org.firstinspires.ftc.teamcode.teleop.TeleOpProgram;
 import org.firstinspires.ftc.teamcode.world.WorldStep;
 
 /**
- * What {@link Robot} runs at steps 4, 7, 9, 10, 11, and 14 (G7): a {@link RequestSource} (step 7, default
+ * What {@link Robot} runs at steps 4, 7, 9, 10, 11, and 14: a {@link RequestSource} (step 7, default
  * {@link RequestSource#NONE}: nothing asked, the goal IDLE), a {@link SuperStep} (steps 9 and 11, default
  * {@link SuperStep#NONE}: every mechanism output stays at its safe default), a {@link DriveStep} (default
  * {@link SticksDrive}, also the fallback), and an {@link InputRecorder} (default none). SIM plugs in {@code PedroBridge}
  * as the drive step; LOG plugs in {@code InputLog} as the recorder; the production wiring is {@code RobotFactory}
- * (M5: the TeleOp program and the superstructure). Immutable; {@code with...} returns a copy.
+ * (the TeleOp program and the superstructure). Immutable; {@code with...} returns a copy.
  * <p>
- * The shot step's setup (M4, step 8): where the committed surfaces come from ({@link ShotSurfaceSource}, default
+ * The shot step's setup: where the committed surfaces come from ({@link ShotSurfaceSource}, default
  * {@link ShotSurfaceSource#NONE}: no surface, MANUAL preset only), the {@link ComputeWorker} for practice rebuilds
  * (default null: no practice rebuild, the committed surfaces stay and a changed surface input shows the "not applied"
  * WARNING; the robot's OpMode passes a threaded one, starts it at INIT, and {@code Robot.stop} stops it), whether
@@ -34,13 +34,13 @@ import org.firstinspires.ftc.teamcode.world.WorldStep;
  * runs its rumble and LED after step 9 and hands its dock facts to the superstructure before step 9), and the tuning
  * view the hooks were built on ({@link #tuning}, default null: {@code Robot} makes its own; the TeleOp program and the
  * superstructure must read the same view {@code Robot} diffs at step 3, so {@code RobotFactory} passes one shadow to
- * both). The M1 {@code core/IntentSource} is retired: step 7 is the {@link RequestSource}.
+ * both). The {@code core/IntentSource} is retired: step 7 is the {@link RequestSource}.
  * <p>
- * AUTONOMY.md 3: the step 6 world model ({@link #world}, default {@link WorldStep#NONE}: an empty world), run after the
+ * The step 6 world model ({@link #world}, default {@link WorldStep#NONE}: an empty world), run after the
  * game model on every loop, INIT included.
  */
 public final class RobotHooks {
-    /** Step 7's request source (M5). */
+    /** Step 7's request source. */
     public final RequestSource requests;
     public final DriveStep drive;
     public final InputRecorder recorder;
@@ -51,13 +51,13 @@ public final class RobotHooks {
     public final boolean inlineRebuild;
     /** Null: a fresh carry. */
     public final ShotSurfaceRebuild.Carry shotCarry;
-    /** Steps 9 and 11 (M5). */
+    /** Steps 9 and 11. */
     public final SuperStep superstructure;
     /** The TeleOp program (feedback after step 9, the dock facts before it), or null. */
     public final TeleOpProgram teleop;
     /** The tuning view {@code Robot} diffs at step 3, or null (a fresh one). */
     public final TuningShadow tuning;
-    /** Step 6's world model (AUTONOMY.md 3). */
+    /** Step 6's world model. */
     public final WorldStep world;
 
     /** The safe defaults: no requests, no superstructure, sticks drive, no recorder, no shot surfaces. */

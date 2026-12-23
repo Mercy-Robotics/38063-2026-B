@@ -1,7 +1,7 @@
 package org.firstinspires.ftc.teamcode.sim.shot;
 
 /**
- * The truth sim's contacts (SHOT-PHYSICS.md 7.3, 7.5, 16.1; SIMULATORS.md 11.2 items 4 and 6; M4-PLAN.md 6): the HIVE's
+ * The truth sim's contacts: the HIVE's
  * up CELL as rounded rims plus cup walls, ribs, and floor; the FLOWER top ring as a cylinder with its wall-side
  * backstop for the NECTAR lob; and the field tiles.
  * <p>
@@ -29,7 +29,7 @@ public final class CellContact {
     public static final double REST_SPEED_MPS = 0.08;
     public static final double SETTLE_SPEED_MPS = 0.25;
     public static final double SETTLE_TIME_S = 0.40;
-    /** CELL rim rounding (SHOT-PHYSICS.md 7.3: radius 5 mm) [est, VERIFY on a real CELL]. */
+    /** CELL rim rounding [est, VERIFY on a real CELL]. */
     public static final double RIM_RADIUS_M = 0.005;
     /** CELL wall plate rounding (a 4 mm wall) [est]. */
     public static final double WALL_RADIUS_M = 0.002;
@@ -636,7 +636,7 @@ public final class CellContact {
     // ------------------------------------------------------------------ the HIVE CELL
 
     /**
-     * One up CELL (SHOT-PHYSICS.md 7.1): the opening is a pentagon in a plane tilted {@code tiltRad} from horizontal,
+     * One up CELL: the opening is a pentagon in a plane tilted {@code tiltRad} from horizontal,
      * hinged at the lip, leaning toward the pivot plane; the cup is that pentagon extruded {@code depthM} into the HIVE
      * along the inward normal (the cup bottom square to the opening, as 7.1 describes). The rig puts the opening plane
      * through the aim point, the lip where it meets {@code hive.cellLipZ} ({@code ShotRig.fieldCell}, the robot's
@@ -809,7 +809,7 @@ public final class CellContact {
     // ------------------------------------------------------------------ the FLOWER
 
     /**
-     * The FLOWER top ring (SHOT-PHYSICS.md 7.5): a cylinder of inner diameter {@code flower.topOpening} from the ring
+     * The FLOWER top ring: a cylinder of inner diameter {@code flower.topOpening} from the ring
      * top down by the ring depth (thin edge when the depth is 0, the conservative continuous inner face), with rounded
      * edges; a bore below it that holds a seated ball; and the wall-side backstop, a half-ring above the top
      * ({@code flower.backstopHeight}, its arc [MEASURE on a real FLOWER]).

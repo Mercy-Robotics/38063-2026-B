@@ -10,7 +10,7 @@ import org.firstinspires.ftc.teamcode.io.ShooterOutputs;
 import org.firstinspires.ftc.teamcode.superstructure.Superstructure;
 
 /**
- * The shooter (KINETIC-PLAN.md 11.1; SHOT-PHYSICS.md 5; M5-PLAN.md G10): the flywheel motor through a Kinetic
+ * The shooter: the flywheel motor through a Kinetic
  * {@code FLYWHEEL} control in main-shaft rad/s, fed the <b>windowed</b> speed from {@link FlywheelSpeed} (the hub's
  * 28-count velocity is too coarse), with the at-speed band from {@code QbTuning.Shooter.READY_BAND_*}; and the hood
  * Axon:
@@ -21,7 +21,7 @@ import org.firstinspires.ftc.teamcode.superstructure.Superstructure;
  *   <li><b>feedback</b>: the analog volts to hood angle through the two-point map {@code Hood.FB_V_AT_MIN} and
  *       {@code FB_V_AT_MAX} [MEASURE]. <b>Invalid until both are set</b> (positive and different) and the reading is
  *       finite and inside the map (plus a margin), so AUTO_SCORE and AIM_ASSIST refuse and the presets run on the
- *       command (G10).</li>
+ *       command.</li>
  * </ul>
  * Allocation-free apart from the Kinetic {@code update} allowance.
  */
@@ -80,14 +80,14 @@ public final class Shooter {
     public Shooter(KineticMechanismControl ctl) {
         this.ctl = ctl != null ? ctl : new KineticMechanismControl("Flywheel", KineticMechanismControl.Type.FLYWHEEL);
         this.ctl.units("rad").ticksPerUnit(MAIN_COUNTS_PER_RAD).maxPower(1.0);
-        // the live port hands back Kinetic's cached control: forget the last OpMode's state (M5 review m1)
+        // the live port hands back Kinetic's cached control: forget the last OpMode's state
         this.ctl.stop();
         this.speed = new FlywheelSpeed(QbConfig.Shooter.MAIN_COUNTS_PER_REV, speedWindowS);
     }
 
     /**
      * The bound tunables: the ready bands and the hood two-point map are in {@code QbTuning}; the flywheel gains, the
-     * bang-bang switch, and the hood servo map are a CORE handoff ({@code docs/m5/handoffs-m5-super.md}) and keep their
+     * bang-bang switch, and the hood servo map are a CORE handoff and keep their
      * start values until then.
      */
     private static final String[] NAMES = {

@@ -1,7 +1,7 @@
 package org.firstinspires.ftc.teamcode.sim;
 
 /**
- * One actuator input with its landing time (TEST-PLAN.md 6.2: "writes land at their own times"). A sim IO's write
+ * One actuator input with its landing time ("writes land at their own times"). A sim IO's write
  * sets {@link #schedule}; the world applies the value when its clock reaches that time, ending a physics sub-step
  * exactly there. Plain fields, no allocation.
  */

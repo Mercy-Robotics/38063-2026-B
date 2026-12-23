@@ -3,7 +3,7 @@ package org.firstinspires.ftc.teamcode.perception;
 import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 
 /**
- * The static field elements perception must never read as a robot or a ball (AUTONOMY.md 4.2, 5.3): the perimeter walls,
+ * The static field elements perception must never read as a robot or a ball: the perimeter walls,
  * the HIVE frame (one frame in the field center holding both HIVEs, manual 9.6: legs at its corners and foot bars along
  * its base), the four FLOWER bases and pipes, and the GARDEN and LOADING ZONE tape. Every size is a game-manual value
  * from the generated {@code FieldConfig}. Pure static functions, allocation-free; frame F (meters).

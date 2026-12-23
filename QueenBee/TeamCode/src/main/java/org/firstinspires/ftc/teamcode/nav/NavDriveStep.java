@@ -11,7 +11,7 @@ import org.firstinspires.ftc.teamcode.teleop.TeleOpDrive;
 import org.firstinspires.ftc.teamcode.world.WorldView;
 
 /**
- * The navigation drive step (AUTONOMY.md 3, 7, and 8): executes this loop's {@link DriveGoal} as robot-frame powers
+ * The navigation drive step: executes this loop's {@link DriveGoal} as robot-frame powers
  * that {@code teleop/TeleOpDrive} applies (it is that step's {@link TeleOpDrive.External}), after the forced park and
  * the held assists and before the sticks; the drive then passes the {@code LocalAvoider} and the caps on its way to the
  * wheels.

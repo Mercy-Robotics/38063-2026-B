@@ -4,7 +4,7 @@ import org.firstinspires.ftc.teamcode.game.BallType;
 import org.firstinspires.ftc.teamcode.logging.LogRecord;
 
 /**
- * One loop's shot answer (SHOT-PHYSICS.md 9.3 to 9.9, 12, 19): what to command (turret, hood, wheel, with the turret
+ * One loop's shot answer: what to command (turret, hood, wheel, with the turret
  * feedforward), where the ball would go (release point and time, launch vector, predicted crossing and margins from run
  * B of the check), how good it is (P(make), confidence), and the solver's own state (nudge, lift advice, counts).
  * Preallocated, SI, field frame F; written by {@code MovingShotSolver}, read by {@code FireGate}, logged every loop.

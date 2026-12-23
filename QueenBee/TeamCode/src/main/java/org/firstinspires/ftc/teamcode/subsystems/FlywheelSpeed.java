@@ -1,14 +1,12 @@
 package org.firstinspires.ftc.teamcode.subsystems;
 
-import org.firstinspires.ftc.teamcode.core.PortedFrom;
 
 /**
  * Windowed flywheel speed from encoder positions and sample times (spec-shooter.md 6: the 28-count encoder over a 100 ms
  * window resolves 0.9% at 2,450 rpm). Keeps (time, counts) samples in a fixed ring and reports the speed over the newest
  * window that spans at least two samples. The Kinetic {@code FLYWHEEL} control is fed this speed in place of the hub's
- * 16-bit velocity (KINETIC-PLAN.md 11.1; M5-PLAN.md section 4). Allocation-free (M5 replaced the skeleton's deque).
+ * 16-bit velocity. Allocation-free (replaced the skeleton's deque).
  */
-@PortedFrom("skeleton:logic/shooter/FlywheelSpeed.java")
 public final class FlywheelSpeed {
     /** Ring size: enough samples for a 100 ms window at a 2 ms loop. */
     public static final int RING = 64;

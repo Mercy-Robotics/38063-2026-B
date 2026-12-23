@@ -32,7 +32,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * A recorded TeleOp run with the sim arena (AUTONOMY.md 11 and 14): a scripted partner, a CYCLER, and a DEFENDER, a world
+ * A recorded TeleOp run with the sim arena: a scripted partner, a CYCLER, and a DEFENDER, a world
  * table fed from the arena's truth as a stand-in for the robot's world model, a two-segment path, and the standard
  * component rig. The recording has {@code AScope/Field/Partner} and {@code Opponents} equal to the agents' truth through
  * the frame transform, {@code Sim/Partner/Pose} following the partner agent, the tracks, the ball map by kind, the path,

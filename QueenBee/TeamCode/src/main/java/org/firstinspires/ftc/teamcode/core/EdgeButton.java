@@ -4,9 +4,8 @@ import org.firstinspires.ftc.teamcode.io.GamepadInputs;
 
 /**
  * Press edge and hold time for one button. A button held when the OpMode starts needs a release first. Pure Java.
- * From M1 it reads a {@link GamepadInputs} bit on the loop clock (PORT-MAP.md 15), so replay sees the same edges.
+ * From M1 it reads a {@link GamepadInputs} bit on the loop clock, so replay sees the same edges.
  */
-@PortedFrom("skeleton:logic/control/EdgeButton.java")
 public final class EdgeButton {
     private boolean last = true;
     private boolean pressed;

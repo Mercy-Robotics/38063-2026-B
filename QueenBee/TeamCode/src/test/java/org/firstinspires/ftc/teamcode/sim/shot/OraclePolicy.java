@@ -5,7 +5,7 @@ import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.firstinspires.ftc.teamcode.shot.ShotInputs;
 
 /**
- * The perfect-knowledge policy that proves the rig (M4-PLAN.md 1.2, {@code ShotRigOracleTest}): it reads the rig's
+ * The perfect-knowledge policy that proves the rig: it reads the rig's
  * truth (the robot's true pose and rates, the mechanisms' true angles and biases, this ball's drawn mass, size, Cd, and
  * clScale, the world's air and launch multipliers) and solves the shot with the truth's own launch and flight, noise
  * free. It cannot know the shot-to-shot noise or the gate jitter, which is what keeps it from a perfect score.
@@ -13,7 +13,7 @@ import org.firstinspires.ftc.teamcode.shot.ShotInputs;
  * Solve: aim at the middle of the opening's usable height at its center column (the lip plus the ball's clearance up to
  * the roof minus its clearance), on the opening plane. For each hood angle (46 to 79 deg in 1.5 deg steps, once per
  * shot) a 2-D Newton on (main-shaft speed, turret angle) puts the truth flight through that point; the feasible hood
- * with the lowest wheel speed wins (the minimum-speed shot, where hood errors cost least, SHOT-PHYSICS.md 9.4). Each
+ * with the lowest wheel speed wins (the minimum-speed shot, where hood errors cost least). Each
  * later loop re-solves at that hood from the last answer (one or two Newton steps), at the predicted release time. It
  * commands the mechanisms so their true angles (sensor plus bias) land on the answer, and fires once the truth turret,
  * hood, and wheel predicted at release are within 0.15 deg, 0.15 deg, and 0.2%.
@@ -142,7 +142,7 @@ public final class OraclePolicy implements ShotPolicy {
         tz = c.lz + h * c.hz;
     }
 
-    /** Line-of-sight rate to the aim point from the turret axis (SHOT-PHYSICS.md 9.3 step 5). */
+    /** Line-of-sight rate to the aim point from the turret axis. */
     private double losRate(TruthLaunch.Mech s) {
         double ax = QbConfig.Turret.AXIS_X_M;
         double c = StrictMath.cos(s.thetaRad);
@@ -186,7 +186,7 @@ public final class OraclePolicy implements ShotPolicy {
         return solveAt(bestHood, bestOmega, bestPsi, 6);
     }
 
-    /** Descent window and arrival speed at the crossing (SHOT-PHYSICS.md 7.2 conditions 4 and 5). */
+    /** Descent window and arrival speed at the crossing. */
     private boolean acceptable() {
         double vx = cross[4];
         double vy = cross[5];

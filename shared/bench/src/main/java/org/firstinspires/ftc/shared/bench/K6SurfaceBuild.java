@@ -1,7 +1,7 @@
 package org.firstinspires.ftc.shared.bench;
 
 /**
- * K6: a 1,000-cell synthetic surface build with RK4 and secant solves (TEST-PLAN.md 8.4 FL-03): for each cell (10
+ * K6: a 1,000-cell synthetic surface build with RK4 and secant solves: for each cell (10
  * distances x 10 heights x 10 spins), a secant solve on the launch speed so a 2D ball with drag and Magnus lift (RK4,
  * 10 ms steps) passes the cell's height at the cell's distance. Synthetic constants; the shape of a shot-surface
  * rebuild, so FL-03's K6 factor scales the laptop rebuild time (reported only).

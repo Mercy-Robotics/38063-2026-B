@@ -1,18 +1,16 @@
 package org.firstinspires.ftc.teamcode.localization;
 
-import org.firstinspires.ftc.teamcode.core.PortedFrom;
 
 import java.util.List;
 
 /**
- * Camera position from two or more tag bearings with a known camera yaw (decision 14: compare the Limelight pose with odometry).
+ * Camera position from two or more tag bearings with a known camera yaw (compare the Limelight pose with odometry).
  * Each tag at a known field point p lies along a field direction (camera yaw plus its pitch-corrected bearing) from the camera,
  * so the camera lies on the line through p with that direction; the least-squares crossing of those lines is the camera
  * position. The range comes from the ANGULAR SPACING of the tags, not from their elevation, so it does not depend on the camera
  * pitch, the tag heights, or the HIVE row (only on which tags are seen). A yaw error turns the solution about the tags, so its
  * position error is about range x yaw error sideways; the aim trim takes yaw error separately. Inches and radians. Pure Java.
  */
-@PortedFrom("skeleton:logic/vision/TagBearingFix.java")
 public final class TagBearingFix {
     /** A crossing: camera field x, y (in), the RMS distance of the camera from the bearing lines (in), and the tag count. */
     public static final class Result {

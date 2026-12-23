@@ -1,7 +1,7 @@
 package org.firstinspires.ftc.teamcode.logging;
 
 /**
- * Pure WPILOG 1.0 encoder (KINETIC-PLAN.md 22, M1-PLAN.md 6.1 and G5): writes the file header, control records, and data
+ * Pure WPILOG 1.0 encoder: writes the file header, control records, and data
  * records into a byte buffer it owns. All integers are little-endian; each record uses the fewest bytes for its entry id,
  * payload size, and timestamp, the same choice Kinetic's own writer makes, so equal input gives equal bytes.
  * <p>
@@ -14,13 +14,13 @@ package org.firstinspires.ftc.teamcode.logging;
  * extra-header text; then records. A record is a length byte (bits 0-1 entry id length - 1, bits 2-3 payload size length
  * - 1, bits 4-6 timestamp length - 1), the entry id, the payload size, the timestamp in microseconds, then the payload.
  * Entry id 0 is the control entry: kind 0 Start (id, name, type, metadata), 1 Finish (id), 2 Set metadata (id, metadata).
- * Moved to {@code shared/fieldmath} when FieldLab starts (G5).
+ * Moved to {@code shared/fieldmath} when FieldLab starts.
  */
 public final class WpilogWriter {
     /** WPILOG version 1.0, as written (minor byte first). */
     public static final int VERSION = 0x0100;
 
-    /** Entry types Queen Bee writes (KINETIC-PLAN.md 22). {@code raw} holds one fixed-layout {@link LogRecord}. */
+    /** Entry types Queen Bee writes. {@code raw} holds one fixed-layout {@link LogRecord}. */
     public static final String TYPE_DOUBLE = "double";
     public static final String TYPE_BOOLEAN = "boolean";
     public static final String TYPE_STRING = "string";
@@ -162,7 +162,7 @@ public final class WpilogWriter {
         }
     }
 
-    /** A pose record {@code double[] [x, y, headingRad]} (KINETIC-PLAN.md 22), without an array. */
+    /** A pose record {@code double[] [x, y, headingRad]}, without an array. */
     public void appendPose(int id, long us, double xM, double yM, double headingRad) {
         if (recordHeader(id, 24, us)) {
             putLong(Double.doubleToRawLongBits(xM));
@@ -194,7 +194,7 @@ public final class WpilogWriter {
     }
 
     /**
-     * A {@code Kinetic/Marks} record: the JSON {@code {"kind":..,"label":..}} (KINETIC-PLAN.md 22), with {@code dataJson}
+     * A {@code Kinetic/Marks} record: the JSON {@code {"kind":..,"label":..}}, with {@code dataJson}
      * as the {@code data} member when it is not null (it must already be a JSON object). Encoded without allocation.
      */
     public void appendMark(int id, long us, String kind, String label, String dataJson) {

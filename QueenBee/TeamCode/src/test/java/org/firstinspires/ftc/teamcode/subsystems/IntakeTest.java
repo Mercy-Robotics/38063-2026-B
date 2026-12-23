@@ -10,7 +10,7 @@ import org.firstinspires.ftc.teamcode.io.IntakeOutputs;
 import org.junit.Test;
 
 /**
- * Intake (M5-PLAN.md 1.1 SUPER row; moves the IntakeLogicTest sensor cases): a Kinetic ROLLER, the S3 corner-pocket
+ * Intake (moves the IntakeLogicTest sensor cases): a Kinetic ROLLER, the S3 corner-pocket
  * band (UNKNOWN on a bad read, which the shovel's pocket interlock treats as not empty), and the roller power (the
  * shovel's GATE pose is the ball gate; the intake has no servo since the visor retired).
  */

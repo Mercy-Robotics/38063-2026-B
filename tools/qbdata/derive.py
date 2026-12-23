@@ -1,4 +1,4 @@
-"""Derived config values (CONFIG-GEN.md 5.3 kind `derived`). Pure functions, standard library only.
+"""Derived config values. Pure functions, standard library only.
 
 Each function takes the input VALUES in the order the manifest lists them (CAD units: mm, deg, g) and returns the
 derived value. The manifest names the inputs, so the config report shows why a derived value changed.

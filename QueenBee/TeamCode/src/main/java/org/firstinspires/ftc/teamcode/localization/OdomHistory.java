@@ -1,20 +1,18 @@
 package org.firstinspires.ftc.teamcode.localization;
 
-import org.firstinspires.ftc.teamcode.core.PortedFrom;
 import org.firstinspires.ftc.teamcode.math.Angles;
 
 /**
- * The odometry history (LOCALIZATION.md 3.4, 8.3, 16): a 128-slot ring of (sample ns, x, y, heading) in the odometry
+ * The odometry history: a 128-slot ring of (sample ns, x, y, heading) in the odometry
  * frame (meters, radians), about 1.5 s at up to 85 Hz. The heading is stored unwrapped (each push adds the short way
  * from the last one), so interpolation across +/-pi is exact. {@link #sample} interpolates linearly; a time outside the
  * ring is refused. {@link #maxTurnRateRadPerS} and {@link #maxSpeedMps} give the largest segment rate over a window
- * (the gate rule of championship L4: the worst rate over exposure plus latency, never the value at one instant).
+ * (the gate rule of : the worst rate over exposure plus latency, never the value at one instant).
  * The field pose at a past time is the CURRENT offset applied to the stored odometry pose (section 8.4: T o odo(t_cap)).
  * No allocation after construction. Pure Java.
  */
-@PortedFrom("skeleton:logic/vision/PoseHistory.java")
 public final class OdomHistory {
-    /** Slots (LOCALIZATION.md 15). */
+    /** Slots. */
     public static final int CAPACITY = 128;
 
     private final long[] t = new long[CAPACITY];

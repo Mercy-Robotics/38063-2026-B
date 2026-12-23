@@ -11,10 +11,22 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * A copy of the {@link QbTuning} values that changes only at step 3 of the loop. Kinetic writes the statics on its own
- * thread at any time; its listener calls {@link #bump()}, and the next {@link #diff} copies the changes in and logs them,
- * so the whole loop sees one set of values and replay ({@link #apply}) sees the same ones on the same loop.
- * Slots go by class name, then field name, one per value (a {@code double[]} takes one per element).
+ * The tuning shadow: one primitive slot per {@link QbTuning}
+ * field (arrays element by element), built once by reflection at construction. Kinetic changes a tunable on its own
+ * thread at any moment, so <b>loop logic reads the shadow, never the live static</b> (through {@link TuningView},
+ * {@code RobotState.tuning}): the listener only calls {@link #bump()}, step 3 runs {@link #diff} when that counter moved,
+ * and the shadow changes only there, on the loop whose {@link TuningInputs} log the change (step 4). A value Kinetic
+ * writes after step 3 is used from the next loop, the loop that logs it; changes past {@link TuningInputs#CAPACITY} stay
+ * out of the shadow until the loop that logs them. Replay writes the logged changes back with {@link #apply} at the same
+ * loop, so robot and replay read the same values on every loop.
+ * <p>
+ * KINETIC-GAP G23: remove when a Kinetic pin applies tunable changes at a loop boundary with a sequence number (the
+ * counter, {@link #bump()}, and this per-loop copy are the team's adapter).
+ * <p>
+ * {@code config} stays pure: it cannot name Kinetic's listener type, so {@code kinetic/KineticSetup} (HARDWARE)
+ * registers a listener that calls {@link #bump()}. Slot order is fixed (nested classes, then fields, by name), so a log
+ * slot index means the same field in every run of the same build. A diff reads primitives through cached
+ * {@link Field}s and allocates nothing.
  */
 public final class TuningShadow implements TuningView {
     /**

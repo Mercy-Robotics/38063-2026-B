@@ -11,9 +11,9 @@ import org.firstinspires.ftc.teamcode.shot.ShotRules;
 import org.firstinspires.ftc.teamcode.superstructure.SuperState;
 
 /**
- * The TeleOp endgame cue and forced park (decision U2; AUTO-PLANNER.md 12.3; PORT-MAP.md 6.6 row 2 and 6.7):
+ * The TeleOp endgame cue and forced park:
  * <pre>
- * teleEnd     = 120 s after the earlier clock anchor (TeleOp START; AUTO START + 38 s when M6 passes it on)
+ * teleEnd     = 120 s after the earlier clock anchor (TeleOp START; AUTO START + 38 s when  passes it on)
  * forcedStart = teleEnd - END_STOP_MARGIN_S - PARK_MARGIN_TELE_S - T_park_p90     ({@link ParkTimer})
  * cueStart    = forcedStart - PARK_CUE_LEAD_S
  * </pre>
@@ -170,7 +170,7 @@ public final class ForcedPark {
         anchor();
     }
 
-    /** AUTO START (s, on this OpMode's loop clock), when the AUTO hand-off passes it on (M6); NaN: none. */
+    /** AUTO START (s, on this OpMode's loop clock), when the AUTO hand-off passes it on; NaN: none. */
     public void setAutoStart(double tS) {
         autoStartS = tS;
         anchor();
@@ -309,7 +309,7 @@ public final class ForcedPark {
         }
         if (!poseKnown && (state == State.DRIVING || state == State.RETARGET || state == State.PARKED
                 || state == State.TAKEOVER)) {
-            // G24: no pose-driven move on a bad pose; the cue only until it returns
+            // No pose-driven move on a bad pose; the cue only until it returns
             toPose.cancel();
             enter(State.UNAVAILABLE);
         }
@@ -491,7 +491,7 @@ public final class ForcedPark {
 
     /**
      * A robot stands on park spot {@code spot} ({@link ParkSpots#LOW}, MID, HIGH), from the autonomous TeleOp's world
-     * tracks (AUTONOMY-BENCHMARK.md 2 item 3): the spot is marked blocked, so the chooser picks another spot in our
+     * tracks: the spot is marked blocked, so the chooser picks another spot in our
      * LOADING ZONE, and a drive to it farther than {@link #TAKEN_RETARGET_M} out re-targets the stall's way.
      */
     public void spotTaken(int spot, RobotState s, double tS) {

@@ -16,7 +16,7 @@ import org.junit.BeforeClass;
 import org.junit.Test;
 
 /**
- * AUTONOMY.md 12 (lane C acceptance): the autonomous TeleOp adds under 0.3 ms on the hub to steps 7 (the request
+ * (lane C acceptance): the autonomous TeleOp adds under 0.3 ms on the hub to steps 7 (the request
  * source: {@code DriverIntent}, the override, the planner hand-off, the task runner) and 10 (the drive: the
  * {@code NavDriveStep} follower, the path request copy, the rule avoider), and allocates nothing there once warm.
  * <ul>

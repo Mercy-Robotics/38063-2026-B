@@ -12,7 +12,7 @@ import org.firstinspires.ftc.teamcode.math.Vec3;
 import org.junit.Test;
 
 /**
- * ApertureCheck (SHOT-PHYSICS.md 7.2, 7.5; M4-PLAN.md 1.1): each of the 6 make conditions alone; the projected-polygon
+ * ApertureCheck: each of the 6 make conditions alone; the projected-polygon
  * margins against the 7.2 table within 1 mm; the FLOWER thin-edge window per descent (7.5) and the ring-depth window;
  * {@code bestAimPoint} at INIT.
  */

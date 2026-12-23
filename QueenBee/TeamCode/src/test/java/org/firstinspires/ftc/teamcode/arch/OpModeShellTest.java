@@ -9,9 +9,9 @@ import org.junit.Test;
 import java.io.File;
 
 /**
- * The TeleOp shells stay thin (M5-PLAN.md 1.1 CORE B, 7 step 3): {@code QbTeleOp} and {@code QbManualTeleOp} are 60
+ * The TeleOp shells stay thin: {@code QbTeleOp} and {@code QbManualTeleOp} are 60
  * lines or fewer and only delegate to {@code TeleOpRunner} (no device lookups, no gamepad reads, no control logic), so
- * everything the robot does runs in the pure, tested program. The three tuning shells are not built yet (M5-REPORT.md).
+ * everything the robot does runs in the pure, tested program. The three tuning shells are not built yet.
  */
 public class OpModeShellTest {
     static final String[] SHELLS = {"opmodes/QbTeleOp.java", "opmodes/QbManualTeleOp.java"};

@@ -1,7 +1,7 @@
 package org.firstinspires.ftc.teamcode.world;
 
 /**
- * A FLOWER's POLLEN state as the world model believes it (AUTONOMY.md 4.4): all four start FULL (4 POLLEN). Contract
+ * A FLOWER's POLLEN state as the world model believes it: all four start FULL (4 POLLEN). Contract
  * file: only the integrator changes it. Code order is the log order: append only.
  */
 public enum FlowerState {

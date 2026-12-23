@@ -3,7 +3,7 @@ package org.firstinspires.ftc.teamcode.shot;
 import org.firstinspires.ftc.teamcode.math.Vec3;
 
 /**
- * The ball's flight in still air (SHOT-PHYSICS.md 6): fixed-step classic RK4 on the 6-number state (position, velocity),
+ * The ball's flight in still air: fixed-step classic RK4 on the 6-number state (position, velocity),
  * field frame F, z up:
  * <pre>
  * dv/dt = -g_eff z_hat - k Cd |v| v + k CL(S) |v| (w_hat x v),   k = rho A / (2 m),  g_eff = g (1 - rho V_ball / m)
@@ -21,7 +21,7 @@ import org.firstinspires.ftc.teamcode.math.Vec3;
  * limit at 5 ms).
  */
 public final class FlightModel {
-    /** The robot-side cap: 250 steps (SHOT-PHYSICS.md 6.2). */
+    /** The robot-side cap: 250 steps. */
     public static final int DEFAULT_MAX_STEPS = 250;
     /** The longest flight a run follows (s). */
     public static final double DEFAULT_MAX_TIME_S = 2.0;

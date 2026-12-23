@@ -18,11 +18,10 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * One card run's file (M2-PLAN.md 3.4, 4.2): {@code /sdcard/FIRST/fieldlab/FL-xx_<yyyymmdd>_<run>.csv}, the next free run
+ * One card run's file: {@code /sdcard/FIRST/fieldlab/FL-xx_<yyyymmdd>_<run>.csv}, the next free run
  * number of the day, the required header keys of {@link CardFormat}, and the card's columns. The card buffers its rows
  * in {@link #rows()} (preallocated, allocation-free while timing) and calls {@link #write(String)} after the timed part,
- * so writing never lands inside a measurement. Raw files are pulled to the laptop's {@code fieldlab-runs/} (never
- * committed, G14).
+ * so writing never lands inside a measurement. Raw files are pulled to the laptop's {@code fieldlab-runs/}.
  */
 public final class CardFile {
     /** The card procedure version written as {@code method = FL-xx/N}; raise it when a card's steps change. */

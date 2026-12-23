@@ -1,7 +1,7 @@
 package org.firstinspires.ftc.teamcode.localization;
 
 /**
- * The robot's tilt from its level reference (LOCALIZATION.md 6.5, {@code TiltWatch}; championship L3 and 9.8). A missing
+ * The robot's tilt from its level reference. A missing
  * or silent IMU is never {@link #LEVEL}: it is {@link #TILT_UNKNOWN}, which fails closed (treated as fully tilted).
  */
 public enum TiltState {

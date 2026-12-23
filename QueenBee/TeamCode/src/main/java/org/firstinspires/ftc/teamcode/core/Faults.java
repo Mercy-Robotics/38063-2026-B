@@ -1,7 +1,7 @@
 package org.firstinspires.ftc.teamcode.core;
 
 /**
- * Per-device fault counters and connected flags (ARCHITECTURE.md 6.1, 7.2). A hardware IO registers its device once at
+ * Per-device fault counters and connected flags. A hardware IO registers its device once at
  * build time, then counts every caught SDK exception here and sets {@code connected} false; it never throws. The
  * Inputs carry their own {@code connected} flag for the log; this table is the whole-robot view for the INIT report,
  * Robot Check, and the Driver Station. Allocation-free after registration.

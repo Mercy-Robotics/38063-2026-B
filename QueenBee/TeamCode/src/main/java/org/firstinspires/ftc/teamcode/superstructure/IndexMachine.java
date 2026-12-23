@@ -1,12 +1,11 @@
 package org.firstinspires.ftc.teamcode.superstructure;
 
 import org.firstinspires.ftc.teamcode.config.TuningView;
-import org.firstinspires.ftc.teamcode.core.PortedFrom;
 import org.firstinspires.ftc.teamcode.game.BallQueue;
 import org.firstinspires.ftc.teamcode.game.BallType;
 
 /**
- * The ball path from the mouth to the gate (ARCHITECTURE.md 10.2 and 7.2; M5-PLAN.md section 4), adapted from the
+ * The ball path from the mouth to the gate, adapted from the
  * skeleton's {@code BallCounter}, {@code IndexerLogic}, {@code IntakeLogic}, and {@code PurgeCheck}: EMPTY, COLLECTING,
  * TYPING, STAGING, HOLDING(n), REJECT, JAM_CLEAR.
  * <ul>
@@ -14,7 +13,7 @@ import org.firstinspires.ftc.teamcode.game.BallType;
  *       during a feed is a ball out (the count authority at the gate); an S2 rising edge with no ball expected is a
  *       ball S1 missed (added UNKNOWN); a shot the fire machine counted by the wheel dip alone ({@link In#dipShot}, S2 saw
  *       no edge) is a ball out too. The count never goes above 4 or below 0, and never below the queue.</li>
- *   <li><b>S2 fault</b> (ARCHITECTURE.md 7.2): the count falls back to S1 passes and wheel dips, and a known count above 0
+ *   <li><b>S2 fault</b>: the count falls back to S1 passes and wheel dips, and a known count above 0
  *       stands in for the S2 "ball staged" bit (S2 can no longer say).</li>
  *   <li><b>Typing</b>: S1 types only, by the majority vote over the pass; the lane slows to {@link #typeSpeedFrac}
  *       while a pass is open (TYPING); a pass that ends UNKNOWN takes a <b>second sample at P1</b> (the ball at rest on
@@ -22,7 +21,7 @@ import org.firstinspires.ftc.teamcode.game.BallType;
  *   <li><b>Reject</b> (G408): an opponent NECTAR at the mouth reverses the intake only, for {@link #rejectS} (never
  *       "until S1 clears"), and asks the shovel for GATE; the ball leaves the queue at the mouth.</li>
  *   <li><b>Full</b> (G407): at 4 held (or an UNKNOWN count, which acts as 4) the intake stops and the machine asks the
- *       shovel for GATE (the mouth closed: the visor's old job, G3).</li>
+ *       shovel for GATE (the mouth closed: the visor's old job).</li>
  *   <li><b>The unknown-count purge check</b>: with the count UNKNOWN and COLLECT asked, the lane runs forward for
  *       {@link #purgeS}; no S1 pass, no S2 edge, S2 clear, and no over-current proves the robot empty (count 0,
  *       known); anything else leaves it UNKNOWN.</li>
@@ -30,7 +29,6 @@ import org.firstinspires.ftc.teamcode.game.BallType;
  * Every wait has a timeout ({@code WaitsHaveTimeoutsTest}). Pure, preallocated; writes the index fields of
  * {@link SuperState}.
  */
-@PortedFrom("skeleton:logic/indexer/BallCounter.java")
 public final class IndexMachine {
     /** One loop's inputs (filled by {@link Superstructure}; preallocated). */
     public static final class In {

@@ -13,7 +13,7 @@ import java.util.Locale;
 import java.util.concurrent.atomic.AtomicReferenceArray;
 
 /**
- * FL-03 CPU Factor (Read, nothing moves; TEST-PLAN.md 8.4 FL-03, M2-PLAN.md 4.3 and G3): K1 to K7 (and K7's grid
+ * FL-03 CPU Factor (Read, nothing moves): K1 to K7 (and K7's grid
  * build) by {@link BenchRunner} with the same per-kernel call counts as the laptop's {@code BenchKernelsTest}, 20 runs
  * each after the kernel's warm-up. The kernels run on a background thread so the OpMode loop stays responsive; X, B,
  * BACK, or the Driver Station's stop ends the run after the current run of the current kernel (never a whole kernel),

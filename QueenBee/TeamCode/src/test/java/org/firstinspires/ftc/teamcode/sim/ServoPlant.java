@@ -1,9 +1,9 @@
 package org.firstinspires.ftc.teamcode.sim;
 
 /**
- * A position servo with analog feedback (TEST-PLAN.md 6.3 hood row; also the escapement): the commanded position in servo
+ * A position servo with analog feedback (also the escapement): the commanded position in servo
  * units [0, 1] maps linearly to an angle range, the output follows at a rate limit with a first-order lag, and the
- * feedback reads {@code 3.3 V} across the range [est until the bench calibration, M9]. Nothing is sent until the
+ * feedback reads {@code 3.3 V} across the range [est until the bench calibration]. Nothing is sent until the
  * first write ({@link #commanded} false): an unpowered servo stays where it is.
  */
 final class ServoPlant {

@@ -3,7 +3,7 @@ package org.firstinspires.ftc.teamcode.sim;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 
 /**
- * The drive plant (TEST-PLAN.md 6.3, M1 simple form). Two models, chosen per run:
+ * The drive plant. Two models, chosen per run:
  *
  * <ul>
  * <li>{@link Model#FULL}: four 5203 312 rpm motors, linear torque-speed at battery voltage times power; each wheel's
@@ -12,17 +12,17 @@ import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
  * {@code mu N} (equal wheel loads); rigid body in x, y, and yaw; rolling drag. Zero power with BRAKE is a motor short
  * (back-EMF only); zero power with FLOAT pushes nothing. A power dead zone of 0.06 [StarterBot sim].</li>
  * <li>{@link Model#SIMPLE}: the StarterBot's first-order check plant (tau 0.15 s; top 50 in/s forward, 40 in/s
- * strafe, 5 rad/s turn; dead zone 0.06). Pedro results must hold on both (TEST-PLAN.md 6.3).</li>
+ * strafe, 5 rad/s turn; dead zone 0.06). Pedro results must hold on both.</li>
  * </ul>
  *
- * Not modeled in M1 (G19, full fidelity in M2 to M5): rotor inertia, wheel load transfer from the center of mass,
+ * Not modeled in: rotor inertia, wheel load transfer from the center of mass,
  * slip as kinetic friction along the slip direction, and the simple plant's 3-loop-old pose.
  *
- * <p>Contact (AUTONOMY.md 11.1, lane D): the sim arena ({@code sim/world/Arena}) solves robot, wall, and HIVE contact
+ * <p>Contact: the sim arena ({@code sim/world/Arena}) solves robot, wall, and HIVE contact
  * after each step and leaves the change on the chassis ({@link SimChassis#addContact}); the next step applies it here as
  * an extra acceleration (so the IMU's acceleration sees the push) and a displacement inside the step (so the Pinpoint's
  * pods see it). The wheels then fight the push with the same traction cap as always, so a push stronger than
- * {@code mu N} slides the robot. Without an arena nothing is pending and every step is bit-for-bit the M1 one.
+ * {@code mu N} slides the robot. Without an arena nothing is pending and every step is bit-for-bit the one.
  */
 public final class DrivePlant {
     /** Which drive model a run uses. */
@@ -192,7 +192,7 @@ public final class DrivePlant {
         currentA = 2.0 * (Math.abs(fl) + Math.abs(fr) + Math.abs(rl) + Math.abs(rr));   // [est] for the battery
     }
 
-    /** Semi-implicit Euler (TEST-PLAN.md 6.2: plants step semi-implicitly), plus a pending arena contact change. */
+    /** Semi-implicit Euler (plants step semi-implicitly), plus a pending arena contact change. */
     private static void integrate(SimChassis c, double ax, double ay, double alpha, double h) {
         if (c.contactPending) {
             integrateWithContact(c, ax, ay, alpha, h);

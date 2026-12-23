@@ -11,7 +11,7 @@ import org.junit.Before;
 import org.junit.Test;
 
 /**
- * LOCALIZATION.md 6.4 and 18.1, TEST-PLAN.md 4.7 ({@code HeadingCheckTest}, M3-PLAN.md 1.1 and G22): AUTO-SPIN patch
+ *: AUTO-SPIN patch
  * 04's rule, not FieldLab's one-loop rule. The window check needs two checks in a row, the seed check three; a TeleOp
  * trip is IMU mode for good, an AUTO trip is {@code HEADING_DISAGREE} and the hold on the same loop.
  */
@@ -23,7 +23,7 @@ public class HeadingCheckTest {
     private boolean auto;
     private int checks;
     private int trips;
-    /** Pass the reset flag as LocalizationStep does after START (M3 review finding 2). */
+    /** Pass the reset flag as LocalizationStep does after START. */
     private boolean rebaseOnReset;
     private int resets;
 

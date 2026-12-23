@@ -1,8 +1,7 @@
 package org.firstinspires.ftc.teamcode.logging;
 
 /**
- * Entry metadata text in the exact form Kinetic's export writes it ({@code wpilogMap.ts topicMetadata}, KINETIC-PLAN.md
- * 22): a JSON object starting with {@code "source":"kinetic"}, then {@code kind}, {@code role}, {@code group},
+ * Entry metadata text in the exact form Kinetic's export writes it: a JSON object starting with {@code "source":"kinetic"}, then {@code kind}, {@code role}, {@code group},
  * {@code units}, and {@code frame}, only the keys that are set, in that order. Equal text keeps Queen Bee's bytes equal to
  * the app's, which {@code WpilogRoundTripTest} checks against a fixture the app wrote. Built in INIT only.
  */

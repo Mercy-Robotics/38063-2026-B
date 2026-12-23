@@ -3,7 +3,7 @@ package org.firstinspires.ftc.shared.fieldmath;
 import java.util.Arrays;
 
 /**
- * Plain statistics for FieldLab (M2-PLAN.md 3.1): exact nearest-rank percentiles, mean, standard deviation, median,
+ * Plain statistics for FieldLab: exact nearest-rank percentiles, mean, standard deviation, median,
  * fixed-bin histograms, a least-squares line, and a first-order (exponential) fit. Pure Java, no Android. The
  * {@code ...Sorted} and {@code ...InPlace} methods allocate nothing, so a hub card can call them on its own preallocated
  * buffers after the timed part; the convenience forms sort a copy.

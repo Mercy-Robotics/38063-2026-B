@@ -13,8 +13,8 @@ import org.firstinspires.ftc.teamcode.io.ShooterOutputs;
 import org.junit.Test;
 
 /**
- * Shooter (M5-PLAN.md 1.1 SUPER row): the Kinetic FLYWHEEL control fed by FlywheelSpeed, never reverse, the at-speed
- * band per piece; the hood's two-point feedback map (G10), invalid until both points are set.
+ * Shooter: the Kinetic FLYWHEEL control fed by FlywheelSpeed, never reverse, the at-speed
+ * band per piece; the hood's two-point feedback map, invalid until both points are set.
  */
 public class ShooterTest {
     private static final double DT = 0.02;

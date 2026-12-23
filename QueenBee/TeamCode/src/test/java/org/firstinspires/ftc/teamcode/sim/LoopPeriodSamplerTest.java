@@ -17,7 +17,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * {@link LoopPeriodSampler} (M2-PLAN.md 1.1, G5; TEST-PLAN.md 6.2): FL-02's QUIET mix charged through {@link SimTiming}
+ * {@link LoopPeriodSampler}: FL-02's QUIET mix charged through {@link SimTiming}
  * against the histogram. A self-consistent fixture passes; a fixture whose costs are doubled is flagged "stale cost
  * table"; the real empty file reports "no histogram [est]" and passes; with a real histogram the check is hard.
  */
@@ -80,7 +80,7 @@ public class LoopPeriodSamplerTest {
         assertEquals(LoopPeriodSampler.check(t, 7, 5000).report, LoopPeriodSampler.check(t, 7, 5000).report);
     }
 
-    // ------------------------------------------------------------------- an independent expectation (M2 review M1, m6)
+    // ------------------------------------------------------------------- an independent expectation
 
     /** Each fine cost of the hand table, ms, at a 0.1 ms bin center (synthetic, not a measurement). */
     private static double handCostMs(int fine) {

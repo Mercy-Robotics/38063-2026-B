@@ -3,18 +3,18 @@ package org.firstinspires.ftc.teamcode.sim.ball;
 import java.util.SplittableRandom;
 
 /**
- * The gate crank's truth (ARCHITECTURE.md 10.3, TEST-PLAN.md 6.3 indexer-and-gate row): a continuous 25-4 servo turning
+ * The gate crank's truth (indexer-and-gate row): a continuous 25-4 servo turning
  * a Scotch-yoke crank one full turn per ball, with no phase sensor on the robot. The crank angle integrates the true
  * servo rate; the finger is clear of the staged ball for the part of the turn between the release angle and its mirror
  * ({@link #open}); a full turn always brings the finger back to closed.
  *
  * <p>True rate = command past the dead zone x the full rate x (1 + a per-seed error, sigma 3%) x (1 + a per-turn error,
- * +/-2%); the release angle is drawn per seed (+/-10 deg) [est, gate bench test M9]. Faults: {@link #stuck} (the crank
- * does not turn whatever the command, TEST-PLAN.md 6.7 "Stuck gate") and {@link #startPhaseDeg} (out of phase at
+ * +/-2%); the release angle is drawn per seed (+/-10 deg) [est, gate bench test]. Faults: {@link #stuck} (the crank
+ * does not turn whatever the command,  "Stuck gate") and {@link #startPhaseDeg} (out of phase at
  * START). Seeded; no allocation after construction.
  */
 public final class GateCrankTruth {
-    /** Full-command crank rate, rad/s: one turn in about 0.30 s [est, gate bench test M9]. */
+    /** Full-command crank rate, rad/s: one turn in about 0.30 s [est, gate bench test]. */
     public static final double FULL_RATE_RAD_PER_S = 2.0 * StrictMath.PI / 0.30;
     /** Command dead zone of the CR servo [est]. */
     public static final double DEAD_ZONE = 0.05;
@@ -58,7 +58,7 @@ public final class GateCrankTruth {
 
     private final boolean spread;
 
-    /** Sets the crank's phase (deg) before START: an out-of-phase gate (TEST-PLAN.md 6.7). */
+    /** Sets the crank's phase (deg) before START: an out-of-phase gate. */
     public void startPhaseDeg(double deg) {
         angleRad = StrictMath.toRadians(deg);
         wasOpen = open();

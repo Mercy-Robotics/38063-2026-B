@@ -5,7 +5,7 @@ import com.kinetic.KineticInput;
 import org.firstinspires.ftc.teamcode.logging.LogRecord;
 
 /**
- * Limelight 3A result, copied at step 3 into preallocated arrays (LOCALIZATION.md 5, exactly): frame key, the hub
+ * Limelight 3A result, copied at step 3 into preallocated arrays: frame key, the hub
  * stamp and latencies, up to 16 tags with id, tx, ty, no-crosshair tx and ty, area, and 4 corners; {@code stddevMt1},
  * {@code botposeTagCount}, and the Limelight's own botpose for logging only. Tag arrays are count-prefixed in the log.
  */

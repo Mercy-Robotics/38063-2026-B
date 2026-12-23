@@ -13,17 +13,17 @@ import java.util.Map;
 import java.util.TreeMap;
 
 /**
- * Truth scoring for localization (LOCALIZATION.md 18.2 item 5; TEST-PLAN.md 6.13 "Fusion" and 6.14; M3-PLAN.md 6):
+ * Truth scoring for localization:
  * ATE over a run (RMS and p95 of the position error against the sim truth), the heading error, the position error
  * while a fix is fresh, NEES (the 3-dof error against the fused covariance, averaging near 3), NIS per source, the
  * per-reason confusion matrix (rejected but good, accepted but bad) written to {@code build/reports/loc-truth.md}, and
  * the "turned in place" detector of 6.14 (true yaw rate over 90 deg/s for over 1 s while the true translation is under
  * 0.1 m/s and the plan asks for under 15 deg/s). Test tree only: truth never reaches robot code.
  * <p>
- * The fused pose is read through {@link Probe}, which finds {@code RobotState.loc} (a {@code PoseState}, M3 phase B) by
- * name, so this package builds before the localizer is wired; until then it reads the M1 mirror fields
+ * The fused pose is read through {@link Probe}, which finds {@code RobotState.loc} by
+ * name, so this package builds before the localizer is wired; until then it reads the mirror fields
  * ({@code RobotState.xM}, {@code yM}, {@code headingRad}) and reports no covariance. The per-loop signals the scoring
- * needs and {@code PoseState} does not carry yet are named in {@link Probe} and listed in docs/m3/handoffs-m3-sim.md.
+ * needs and {@code PoseState} does not carry yet are named in {@link Probe} and listed
  */
 public final class LocTruth {
     /** The 6.14 detector: true yaw rate over this (rad/s) ... */
@@ -34,7 +34,7 @@ public final class LocTruth {
     public static final double SPIN_MAX_SPEED_MPS = 0.1;
     /** ... and the plan asks for under this (rad/s). */
     public static final double SPIN_PLAN_MAX_RADPS = StrictMath.toRadians(15.0);
-    /** An accepted update is "bad" when the error after it is over this many sigma (TEST-PLAN.md 6.13). */
+    /** An accepted update is "bad" when the error after it is over this many sigma. */
     public static final double BAD_SIGMA = 3.0;
 
     /** True once CORE phase B wired the localizer ({@code LocSimGate.WIRED}, read by name; false when absent). */
@@ -47,7 +47,7 @@ public final class LocTruth {
         }
     }
 
-    /** The seed set this run asked for ({@code -Pqb.simSet=nightly}; anything else is the PR set; G17). */
+    /** The seed set this run asked for ({@code -Pqb.simSet=nightly}; anything else is the PR set). */
     public static boolean nightly() {
         return "nightly".equals(System.getProperty("qb.simSet", "pr"));
     }

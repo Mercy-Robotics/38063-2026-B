@@ -6,8 +6,8 @@ import org.firstinspires.ftc.teamcode.shot.ShotParams;
 import org.firstinspires.ftc.teamcode.shot.ShotTarget;
 
 /**
- * The believed tilt state of each HIVE (LOCALIZATION.md 8.1 and 8.7; ARCHITECTURE.md 21; M3-PLAN.md G9): the part
- * localization needs. Up-cell aim, fill, tip detection, and the fall window come with M4 and M5, which report a TIP
+ * The believed tilt state of each HIVE: the part
+ * localization needs. Up-cell aim, fill, tip detection, and the fall window come with M4 and, which report a TIP
  * through {@link #reportTip}.
  * <ul>
  *   <li><b>State</b> per HIVE ({@link TagMap#HIVE_RED}, {@link TagMap#HIVE_BLUE}): AUD UP or REAR UP, with a confidence:
@@ -23,15 +23,15 @@ import org.firstinspires.ftc.teamcode.shot.ShotTarget;
  *       {@code TagUpdate} refuses that HIVE's tags inside it ({@code TAG_ON_MOVING_CELL}). A TIP report also drops the
  *       state to ASSUMED with the other state believed, so the next frames must confirm it.</li>
  * </ul>
- * <b>Shot target (M4, SHOT-PHYSICS.md 7.1 and 7.4):</b> {@link #target} hands the solver our alliance's up CELL in the
+ * <b>Shot target:</b> {@link #target} hands the solver our alliance's up CELL in the
  * believed tilt state (never the opponent's CELL, G417): the aim point from {@code FieldConfig} ({@code HIVE_AIM_Z_M},
  * {@code HIVE_AIM_OUT_M}) moved {@code AIM_BIAS_LONG_M} into the opening, the outward normal
  * {@code 90 deg - hive.cellOpeningTilt} above horizontal pointing away from the pivot plane, the pentagon from the CELL
- * keys, and the frame legs as obstacles (G7: legs only, no signs). The target is not valid while the state is UNKNOWN
+ * keys, and the frame legs as obstacles. The target is not valid while the state is UNKNOWN
  * or inside the mid-tip window ({@code HIVE_TIPPING}). {@link #tagToAim} is the tag-to-aim offset of 7.4, derived from
  * the same aim point so both aim paths meet.
  * <p>
- * Updated in step 6 (game logic); step 5 reads the previous loop's state (LOCALIZATION.md 4), which the confirmation
+ * Updated in step 6 (game logic); step 5 reads the previous loop's state, which the confirmation
  * makes safe. Times are on the loop clock's base (ns). Pure Java, allocation-free. The limits come from the caller
  * ({@link #setLimits}, from the step-3 tuning view), so this class reads no tunable itself.
  */
@@ -157,7 +157,7 @@ public final class HiveModel {
     }
 
     /**
-     * A TIP of that HIVE (M5's tip detection, or the AUTO tip model): opens the mid-tip window and believes the other
+     * A TIP of that HIVE (tip detection, or the AUTO tip model): opens the mid-tip window and believes the other
      * state, ASSUMED until frames confirm it.
      */
     public void reportTip(int hive, long nowNs) {
@@ -205,7 +205,7 @@ public final class HiveModel {
     /**
      * The shot values the target carries (aim bias, entry and descent limits, arrival speed, approach limit): the robot
      * binds its loop's {@code ShotParams} here ({@code Robot} at construction and {@code ShotStep} every loop, so a
-     * Kinetic edit reaches the target on the loop it lands, G14). Unbound (tests only), the target falls back to
+     * Kinetic edit reaches the target on the loop it lands). Unbound (tests only), the target falls back to
      * {@code ShotParams.defaults()}.
      */
     public void setShotParams(ShotParams params) {
@@ -271,7 +271,7 @@ public final class HiveModel {
         out.addPolyPoint(hw, FieldConfig.HIVE_CELL_OPENING_SIDE_M);
         out.addPolyPoint(0.0, FieldConfig.HIVE_CELL_OPENING_PEAK_M);
         out.addPolyPoint(-hw, FieldConfig.HIVE_CELL_OPENING_SIDE_M);
-        // obstacles: the four frame legs as vertical capsules (G7); the leg's half-diagonal covers its square section
+        // obstacles: the four frame legs as vertical capsules; the leg's half-diagonal covers its square section
         double lx = 0.5 * FieldConfig.HIVE_FRAME_WIDTH_M;
         double ly = 0.5 * FieldConfig.HIVE_FRAME_DEPTH_M;
         double r = 0.5 * FieldConfig.HIVE_LEG_SIZE_M * Math.sqrt(2.0);

@@ -22,7 +22,7 @@ import java.util.Arrays;
 import java.util.Locale;
 
 /**
- * The integrated autonomy benchmark (docs/design/AUTONOMY-BENCHMARK.md), run after the four lanes merged:
+ * The integrated autonomy benchmark, run after the four lanes merged:
  * <ol>
  *   <li><b>AUTO:</b> the world-record route as a script (Mode 2, {@link TaskScripts#THREE_TIP_WALL_SWEEP}) against the
  *   element-aware planner (Mode 1) on the same start, at hit rates 0.85 and 0.95 and with oracle shots, for two FLOWER
@@ -162,7 +162,7 @@ public class AutonomyBenchmarkTest {
     }
 
     /**
-     * The same benchmark with the truth off the planner's model (AUTONOMY-BENCHMARK.md 1): the planner believes hit
+     * The same benchmark with the truth off the planner's model: the planner believes hit
      * 0.95, pull 2.5 s, its own leg times, and the default HIVE mid-tip window; the truth differs in one of them, or
      * in all. Report only (no pass line): it shows how much of Mode 1's margin is calibration.
      */

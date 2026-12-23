@@ -5,7 +5,7 @@ import org.firstinspires.ftc.teamcode.io.ShooterInputs;
 import org.firstinspires.ftc.teamcode.io.ShooterOutputs;
 import org.firstinspires.ftc.teamcode.logging.LogRecord;
 
-/** The log-backed {@code ShooterIO} (ARCHITECTURE.md 6.3): inputs from the logged {@code /Inputs/Shooter} record; outputs recorded, never sent. */
+/** The log-backed {@code ShooterIO}: inputs from the logged {@code /Inputs/Shooter} record; outputs recorded, never sent. */
 public final class ShooterIOReplay extends LogBackedIO implements ShooterIO {
     public ShooterIOReplay(ReplayParts parts) {
         super(parts, "Shooter", "Shooter");

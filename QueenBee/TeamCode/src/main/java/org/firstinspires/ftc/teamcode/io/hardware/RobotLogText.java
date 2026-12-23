@@ -5,7 +5,7 @@ import com.qualcomm.robotcore.util.RobotLog;
 import org.firstinspires.ftc.teamcode.logging.LogWriterThread;
 
 /**
- * The Robot Controller log as the input log's text channel (ARCHITECTURE.md 15, M1 LOG handoff): the {@code QB-AUTO}
+ * The Robot Controller log as the input log's text channel: the {@code QB-AUTO}
  * lines {@link LogWriterThread} queues are written with {@code RobotLog.ii} on the writer thread, never on
  * the loop thread. {@code logging} is pure, so the SDK call lives here. A thrown SDK call is swallowed (the binary log
  * is the record; this channel is a convenience for people reading the Robot Controller log).

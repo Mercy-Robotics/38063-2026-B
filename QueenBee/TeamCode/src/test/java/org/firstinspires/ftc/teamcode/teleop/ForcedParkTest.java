@@ -20,7 +20,7 @@ import org.firstinspires.ftc.teamcode.superstructure.SuperState;
 import org.junit.Test;
 
 /**
- * TEST-PLAN.md 4.15 {@code ForcedParkTest} (decision U2; AUTO-PLANNER.md 12.3 and 21), every clause: the endgame cue at
+ * {@code ForcedParkTest}, every clause: the endgame cue at
  * 1:00 by the earlier clock anchor; {@code forcedStart} and {@code cueStart} against hand values (lift up or down, shovel
  * out, a FLOWER pull mid-drain); PARK NOW 3 s before; the takeover on the right loop; the sticks, RT, LT, D-pad down,
  * and the picker ignored after it while the rule stops, jam holds, reverse buttons, and HOLD FIRE still act; lift down

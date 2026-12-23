@@ -3,7 +3,7 @@ package org.firstinspires.ftc.teamcode.io;
 import org.firstinspires.ftc.teamcode.logging.LogRecord;
 
 /**
- * Timing values decisions may use, copied at step 3 from earlier loops and logged (ARCHITECTURE.md 5.1, 15): never
+ * Timing values decisions may use, copied at step 3 from earlier loops and logged: never
  * {@code LoopTimer} itself.
  */
 public final class TimingInputs {

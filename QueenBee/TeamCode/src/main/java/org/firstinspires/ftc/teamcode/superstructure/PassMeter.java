@@ -1,11 +1,10 @@
 package org.firstinspires.ftc.teamcode.superstructure;
 
 import org.firstinspires.ftc.teamcode.config.TuningView;
-import org.firstinspires.ftc.teamcode.core.PortedFrom;
 import org.firstinspires.ftc.teamcode.game.BallType;
 
 /**
- * S1 pass length in lane-roller encoder travel (proposal/sensors.md "Entry", rule 4; ARCHITECTURE.md 10.2). S1 sits on
+ * S1 pass length in lane-roller encoder travel (proposal/sensors.md "Entry", rule 4). S1 sits on
  * the section the indexer roller drives, so the roller's travel between the S1 pass start and end is the pass length.
  * Two touching balls make one long pass: longer than {@link #doublePassFactor} times the bench-measured single-ball
  * length for the type, and the pass end adds one more ball.
@@ -14,7 +13,6 @@ import org.firstinspires.ftc.teamcode.game.BallType;
  * one; S2 (the count authority at the gate) and the stuck-clear rule are the backup. The lengths are
  * {@code QbTuning.Count} tunables read through the view (bench items [MEASURE]). Pure, allocation-free.
  */
-@PortedFrom("skeleton:logic/indexer/PassMeter.java")
 public final class PassMeter {
     /** Single-ball pass length, POLLEN (counts) [MEASURE]. */
     public double passLenPollenTicks = 43.0;

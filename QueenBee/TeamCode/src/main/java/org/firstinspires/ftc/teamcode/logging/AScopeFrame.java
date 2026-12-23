@@ -19,7 +19,7 @@ import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
  * center. Lining a sim run up with a local field asset waits for the local field model ({@code -Dqb.fieldCad},
  * SIM-3D-DESIGN 5.3). [VERIFY the axis map on the install, 13]
  * <p>
- * Main code since the hub writer (docs/SIM-VIEW.md 6): the robot's input log and the sim view share this one frame.
+ * Main code since the hub writer: the robot's input log and the sim view share this one frame.
  * Allocation-free.
  */
 public final class AScopeFrame {

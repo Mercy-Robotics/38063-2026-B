@@ -1,7 +1,7 @@
 package org.firstinspires.ftc.teamcode.shot;
 
 /**
- * Builds a {@link ShotSurface} (SHOT-PHYSICS.md 8.2), deterministically and in chunks of one elevation row:
+ * Builds a {@link ShotSurface}, deterministically and in chunks of one elevation row:
  * <ol>
  *   <li>For each elevation thetaG and each launch speed V of the sweep, one RK4 run from the origin with backspin
  *   {@code Sspin0 V / r_b}. Along the run, each dz row's downward crossing (cubic Hermite between the steps) gives the

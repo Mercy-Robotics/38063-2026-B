@@ -10,7 +10,7 @@ import org.firstinspires.ftc.teamcode.io.SlowWriteQueue;
 import org.junit.Before;
 import org.junit.Test;
 
-/** TEST-PLAN.md 4.5 {@code CachedServoTest}; ARCHITECTURE.md 5.6. */
+/** {@code CachedServoTest}. */
 public class CachedServoTest {
     private TxCounter tx;
     private OutputCache cache;

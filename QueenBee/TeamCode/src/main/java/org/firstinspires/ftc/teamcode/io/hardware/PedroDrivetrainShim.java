@@ -7,13 +7,12 @@ import java.util.Collections;
 import java.util.Map;
 
 /**
- * Pedro's drivetrain, writing into Queen Bee's drive outputs instead of the motors (ARCHITECTURE.md 6.4, M1-PLAN.md
- * 5.2). Pedro's forward, strafe (left positive), and turn (counterclockwise positive) are mixed into four wheel powers
+ * Pedro's drivetrain, writing into Queen Bee's drive outputs instead of the motors. Pedro's forward, strafe (left positive), and turn (counterclockwise positive) are mixed into four wheel powers
  * the way Pedro's own {@code Mecanum} does (scaled so none passes 1), and stored in {@link #power} in {@code Ports}
  * order, the order of {@code io/DriveOutputs} (FL, BL, FR, BR). {@code drive/PedroBridge} copies them into {@code DriveOutputs}, so the write cache, the
  * acceleration caps, the sim, and the transaction counter all see them; this class sends nothing.
  *
- * <p>NaN guard (AUTO-SPIN C5, LOCALIZATION.md 6.6.3): Pedro's {@code CachedMotor} keeps the last power on a NaN; here a
+ * <p>NaN guard: Pedro's {@code CachedMotor} keeps the last power on a NaN; here a
  * NaN or infinite input makes all four powers 0 and counts in {@link #nanCount} (the bridge latches {@code DRIVE_NAN}).
  */
 public final class PedroDrivetrainShim implements Drivetrain {

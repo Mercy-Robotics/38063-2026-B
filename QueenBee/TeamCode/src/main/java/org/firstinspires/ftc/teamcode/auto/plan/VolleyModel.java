@@ -3,7 +3,7 @@ package org.firstinspires.ftc.teamcode.auto.plan;
 import org.firstinspires.ftc.teamcode.world.WorldView;
 
 /**
- * The hit-or-miss enumeration of a volley into the up CELL (AUTO-PLANNER.md 7.1 and 7.2) over the fill table: 31 bins of
+ * The hit-or-miss enumeration of a volley into the up CELL over the fill table: 31 bins of
  * thirds of a POLLEN-equivalent (a POLLEN is 3 thirds, a NECTAR {@code PlannerConfig.nectarThirds()}). The CELL's tip
  * threshold is unknown inside the ramp: it is uniform between the ramp's low end (never tips at or below) and the
  * threshold (always tips at or above), so a ball that raises the fill from a to b tips the CELL with the hazard

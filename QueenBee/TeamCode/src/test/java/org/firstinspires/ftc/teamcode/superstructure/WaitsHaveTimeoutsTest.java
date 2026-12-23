@@ -7,7 +7,7 @@ import java.util.Random;
 import org.junit.Test;
 
 /**
- * Every wait has a timeout (M5-PLAN.md 1.1 SUPER row; ARCHITECTURE.md 10): on a frozen world (no encoder moves, no
+ * Every wait has a timeout: on a frozen world (no encoder moves, no
  * sensor edges, the wheel never at speed, the shovel feedback still) under every goal and the fire ask, no machine
  * stays in a waiting state longer than its bound. A rest state (EMPTY, HOLDING, CLOSED, IDLE, STOWED, DOWN, STOW, GATE,
  * the faults, JAM_CLEAR after JAM_FAULT) may last forever; a waiting state must end.

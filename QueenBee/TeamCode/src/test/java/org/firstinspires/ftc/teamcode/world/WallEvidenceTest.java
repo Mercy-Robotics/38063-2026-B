@@ -14,7 +14,7 @@ import org.junit.Before;
 import org.junit.Test;
 
 /**
- * The wall-distance sensors as short-range robot evidence (AUTONOMY-BENCHMARK.md 2 item 5): a reading that matches
+ * The wall-distance sensors as short-range robot evidence: a reading that matches
  * the static field (the walls, the HIVE legs and foot bars, the FLOWERs) never makes a robot; a reading short of it
  * inside the range cap, on {@link WallEvidence#CONFIRM} fresh samples, makes a short-lived beam-only UNKNOWN track on
  * the beam; a dropout is no sample; a lost pose gives no evidence. The evidence is off by default (a null view, the

@@ -18,7 +18,7 @@ import org.firstinspires.ftc.teamcode.world.WorldView;
 import org.junit.Test;
 
 /**
- * Where {@code TeleOpDrive} runs the avoider (AUTONOMY.md 8 and 9): only in the AUTONOMOUS mode, and never on the
+ * Where {@code TeleOpDrive} runs the avoider: only in the AUTONOMOUS mode, and never on the
  * forced park's PARKED hold. Each case runs a rig with the {@link RuleAvoider} wired next to a twin without it, loop
  * for loop, and compares the wheel powers.
  */

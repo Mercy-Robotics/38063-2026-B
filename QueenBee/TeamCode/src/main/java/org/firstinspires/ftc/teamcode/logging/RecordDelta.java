@@ -1,8 +1,7 @@
 package org.firstinspires.ftc.teamcode.logging;
 
 /**
- * Lossless compression of one group's {@link LogRecord} against the same group's last written record (M1-NOTES.md gap
- * LOG-G1): a raw {@code /Inputs/<group>} or {@code /Outputs/<group>} payload is a kind byte, then
+ * Lossless compression of one group's {@link LogRecord} against the same group's last written record: a raw {@code /Inputs/<group>} or {@code /Outputs/<group>} payload is a kind byte, then
  * <ul>
  *   <li>{@link #FULL}: the record's bytes as they are (key frames, a length change, or when the delta is not smaller);</li>
  *   <li>{@link #XOR}: tokens {@code (zero-run, literal-count, literal bytes)} of the byte-wise XOR with the last record of

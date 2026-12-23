@@ -10,7 +10,7 @@ import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.firstinspires.ftc.teamcode.superstructure.Superstructure;
 
 /**
- * The lift controller (KINETIC-PLAN.md 11.1; ARCHITECTURE.md 7.2 "Limits sized for the worst loop"): a Kinetic
+ * The lift controller ("Limits sized for the worst loop"): a Kinetic
  * {@code LIFT} control in inches (the design's unit for the app pages; this class's API is SI), a trapezoid profile, and
  * STATIC gravity ({@code KineticGains.Gravity.STATIC}), soft limits off both stops (the CG2 default, 2 to 148 mm, from
  * {@code QbConfig.Lift}). On top of the control:
@@ -88,7 +88,7 @@ public final class Lift {
         this.ctl.units("in").ticksPerUnit(COUNTS_PER_INCH).softLimits(SOFT_LOW_M / 0.0254, SOFT_HIGH_M / 0.0254)
                 .maxPower(maxPower).tolerance(toleranceM / 0.0254).profile(profileVelMps / 0.0254, profileAccMps2 / 0.0254);
         this.ctl.gains().gravity(KineticGains.Gravity.STATIC);
-        // the live port hands back Kinetic's cached control: forget the last OpMode's position and integral (M5 review)
+        // the live port hands back Kinetic's cached control: forget the last OpMode's position and integral
         this.ctl.stop();
     }
 
@@ -149,7 +149,7 @@ public final class Lift {
     public double update(long rawCounts, long zeroCounts, double countsPerS, boolean zeroValid, double batteryV,
                          double dtS) {
         if (zeroValid != lastZeroValid || (zeroValid && zeroCounts != lastZeroCounts)) {
-            // a new zero jumps the position: stop() first, as Kinetic asks before a re-zero (M5 review m1)
+            // a new zero jumps the position: stop() first, as Kinetic asks before a re-zero
             ctl.stop();
             lastZeroValid = zeroValid;
             lastZeroCounts = zeroCounts;

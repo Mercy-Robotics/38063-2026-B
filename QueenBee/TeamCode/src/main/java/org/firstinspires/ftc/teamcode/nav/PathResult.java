@@ -1,7 +1,7 @@
 package org.firstinspires.ftc.teamcode.nav;
 
 /**
- * One planned path (AUTONOMY.md 7): Pedro-free cubic Bezier segments as control points (4 per segment, end points
+ * One planned path: Pedro-free cubic Bezier segments as control points (4 per segment, end points
  * shared), which {@code drive/PedroBridge} turns into a chain. Preallocated. Field meters, radians. Contract file: only
  * the integrator changes it.
  */

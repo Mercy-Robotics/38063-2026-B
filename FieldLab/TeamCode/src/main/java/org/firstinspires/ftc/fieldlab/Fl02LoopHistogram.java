@@ -15,7 +15,7 @@ import java.io.File;
 import java.util.Locale;
 
 /**
- * FL-02 Loop Histogram (Stand-back, robot on blocks; TEST-PLAN.md 8.4 FL-02, M2-PLAN.md 4.3, FIELDLAB-RUNBOOK.md 3.5).
+ * FL-02 Loop Histogram (Stand-back, robot on blocks).
  * One run = one mix and one variant, picked in INIT with the D-pad (up and down: EMPTY, QUIET, BUSY; left: laptop,
  * right: competition). The loop runs exactly the {@link TxMix} ops (QUIET and BUSY turn the wheels slowly through
  * the guard's clamp) for 2 minutes (EMPTY) or 10 minutes (QUIET, BUSY), with Driver Station telemetry at 5 Hz. In BUSY a
@@ -205,7 +205,7 @@ public class Fl02LoopHistogram extends FieldLabOpMode {
         }
     }
 
-    /** K5 every 0.5 s and K7 every 2 s (TEST-PLAN.md 8.4 FL-02), timed one call each. */
+    /** K5 every 0.5 s and K7 every 2 s, timed one call each. */
     private void workerLoop() {
         workerTid = ThreadFacts.myTid();
         Kernel plan = new K5PlannerSearch();
@@ -237,7 +237,7 @@ public class Fl02LoopHistogram extends FieldLabOpMode {
         }
     }
 
-    /** Polls the Limelight at its frame rate (not a fixed 100 Hz; TEST-PLAN.md 8.4 FL-02). */
+    /** Polls the Limelight at its frame rate (not a fixed 100 Hz). */
     private void pollerLoop() {
         double fps = DEFAULT_FPS;
         try {

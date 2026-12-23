@@ -23,7 +23,7 @@ import org.firstinspires.ftc.teamcode.localization.PinpointSetup;
 import org.junit.Test;
 
 /**
- * LOCALIZATION.md 6.1 and 6.6.1, PORT-MAP.md F2 and 15, M1-PLAN.md G8 ("reset once, never write"), M3-PLAN.md 1.1:
+ * -("reset once, never write"),:
  * over one OpMode the Pinpoint gets exactly one position write ({@code resetPosAndIMU}, asked by {@code GyroGuard} at the
  * first still zero after the INIT confirm), however long the request is held and however often the robot is re-confirmed,
  * moved, re-zeroed, or restarted; every later zero is a {@code recalibrateIMU}, counted apart; seeding the start pose
@@ -132,7 +132,7 @@ public class OdometryWrittenOnceTest {
         hw.advanceMs(15);
         robot.update();
         robot.stop();
-        // Robot runs the SPIN guards (M3 phase B): the confirm zeros exactly once with resetPosAndIMU, nothing is zeroed
+        // Robot runs the SPIN guards: the confirm zeros exactly once with resetPosAndIMU, nothing is zeroed
         // after START, and there is never a position write.
         assertEquals("one confirm, one zero", 1, hw.pinpointResets());
         assertEquals(0, hw.pinpointRecalibrations());

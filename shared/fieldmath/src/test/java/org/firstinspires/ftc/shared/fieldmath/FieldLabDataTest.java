@@ -21,7 +21,7 @@ import org.firstinspires.ftc.shared.fieldmath.FieldLabKeys.Tx;
 import org.junit.Test;
 
 /**
- * The read view (M2-PLAN.md 3.1, 3.3): the real (empty) {@code data/fieldlab.json} reads as empty with no section; the
+ * The read view: the real (empty) {@code data/fieldlab.json} reads as empty with no section; the
  * synthetic full fixture reads every M2 section with every key of section 3.3, each distribution valid.
  */
 public class FieldLabDataTest {

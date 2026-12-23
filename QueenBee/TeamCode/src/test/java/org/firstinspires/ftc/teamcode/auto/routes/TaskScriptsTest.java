@@ -18,7 +18,7 @@ import org.firstinspires.ftc.teamcode.game.ParkSpots;
 import org.firstinspires.ftc.teamcode.game.RuleGuards;
 import org.junit.Test;
 
-/** The record shape's re-orders (AUTO-ROUTES.md 2) and the AW node. */
+/** The record shape's re-orders and the AW node. */
 public class TaskScriptsTest {
     private static final int SHOOT_AUD = 100;
     private static final int SHOOT_REAR = 101;
