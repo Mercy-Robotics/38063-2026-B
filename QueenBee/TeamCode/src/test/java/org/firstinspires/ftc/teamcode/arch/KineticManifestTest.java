@@ -26,7 +26,7 @@ import org.junit.Test;
  * {@code kinetic.pin} is the pin's identity.
  */
 public class KineticManifestTest {
-    static final String ACKNOWLEDGED_KINETIC_VERSION = "1.9.14";
+    static final String ACKNOWLEDGED_KINETIC_VERSION = "1.9.16";
 
     private static final String COPY = "TeamCode/src/main/java/com/kinetic";
     private static final String HEX40 = "[0-9a-f]{40}";
