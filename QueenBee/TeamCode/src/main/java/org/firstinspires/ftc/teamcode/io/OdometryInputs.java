@@ -1,7 +1,6 @@
 package org.firstinspires.ftc.teamcode.io;
 
 import com.kinetic.KineticInput;
-import com.kinetic.KineticRoles;
 
 import org.firstinspires.ftc.teamcode.logging.LogRecord;
 
@@ -33,11 +32,11 @@ public final class OdometryInputs {
     /** The Pinpoint's own update rate (Hz). */
     public double deviceHz;
     /** Pinpoint-frame x (mm). */
-    @KineticInput(role = KineticRoles.POSITION, units = "mm") public double xMm;
+    @KineticInput(units = "mm") public double xMm;
     /** Pinpoint-frame y (mm). */
     @KineticInput(units = "mm") public double yMm;
     /** Pinpoint-frame heading (rad). */
-    @KineticInput(role = KineticRoles.HEADING, units = "rad") public double headingRad;
+    @KineticInput(units = "rad") public double headingRad;
     /** Pinpoint-frame x velocity (mm/s). */
     @KineticInput(units = "mm/s") public double vxMmPerS;
     /** Pinpoint-frame y velocity (mm/s). */

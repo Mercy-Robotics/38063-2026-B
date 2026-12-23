@@ -29,6 +29,7 @@ import org.firstinspires.ftc.teamcode.logging.LogWriterThread;
 import org.firstinspires.ftc.teamcode.math.Pose2;
 import org.firstinspires.ftc.teamcode.shot.ShotSurfaceFile;
 import org.firstinspires.ftc.teamcode.shot.ShotSurfaceRebuild;
+import org.firstinspires.ftc.teamcode.telemetry.AutoDisplay;
 
 /**
  * Queen Bee AUTO (AUTONOMY.md 6; AUTO-PLANNER.md): the production {@link Robot} on {@link RobotFactory#autoHooks} (the
@@ -94,6 +95,7 @@ public class QbAuto extends OpMode {
         private LogWriterThread logWriter;
         private Alliance alliance = Alliance.RED;
         private boolean refused;
+        private final AutoDisplay display = new AutoDisplay();
         private int seededChoice = -1;
         private Alliance seededAlliance;
         private int loops;
@@ -113,6 +115,7 @@ public class QbAuto extends OpMode {
             KineticPortLive kinetic = new KineticPortLive(false);
             robot = RobotFactory.auto(parts, MonotonicClock.INSTANCE, kinetic, base);
             source = (AutoRequestSource) robot.hooks().requests; // the INIT picks
+            KineticSetup.autoControls("QB Auto");
             if (log != null) {
                 log.attachAlerts(robot.alerts());
                 log.view().setWorld(robot.hooks().world.view()); // AScope/Field/Tracks (AUTONOMY.md 14)
@@ -133,6 +136,7 @@ public class QbAuto extends OpMode {
                 }
             }
             robot.update();
+            display.update(source);
             if (++loops % SCREEN_EVERY == 0) {
                 show();
             }
@@ -170,6 +174,7 @@ public class QbAuto extends OpMode {
             Pose2 red = TaskScripts.startPoseIn(source.choiceScript());
             Pose2 p = alliance.fromRed(red, FieldPoints.SIZE_IN);
             robot.seedPose(FieldFrames.toMeters(p.x), FieldFrames.toMeters(p.y), p.heading);
+            display.route(source.choiceScript(), source.choiceTitle(), alliance, p);
         }
 
         private InputRecorder openLog() {

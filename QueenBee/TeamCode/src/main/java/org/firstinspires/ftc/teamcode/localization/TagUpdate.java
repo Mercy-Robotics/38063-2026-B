@@ -570,7 +570,7 @@ public final class TagUpdate {
         rec.rH = sh * sh;
         rec.dof = mode == TagSolver.Mode.FULL && !demoted ? 3 : 2;
         // --- the consistency number (logged; refuses only with TAG_D2_GATE_ENABLED).
-        // KINETIC-GAP G34: remove this gate and the heading gate when a Kinetic pin gates addVision statistically.
+        // Kinetic's addVision has no statistical gate, so this one stays ours.
         boolean full = mode == TagSolver.Mode.FULL && !demoted;
         out.d2 = d2(pm, sx, sy, sh, res.xM - prX, res.yM - prY, Angles.normalize(solvedH - prH), full);
         rec.d2 = out.d2;

@@ -35,6 +35,7 @@ import org.firstinspires.ftc.teamcode.superstructure.Requests;
 import org.firstinspires.ftc.teamcode.superstructure.SuperState;
 import org.firstinspires.ftc.teamcode.superstructure.SuperStep;
 import org.firstinspires.ftc.teamcode.superstructure.Superstructure;
+import org.firstinspires.ftc.teamcode.telemetry.Dashboard;
 import org.firstinspires.ftc.teamcode.telemetry.Publisher;
 import org.firstinspires.ftc.teamcode.teleop.StartChoice;
 import org.firstinspires.ftc.teamcode.teleop.TeleOpProgram;
@@ -115,6 +116,8 @@ public final class Robot {
     private final SlowWriteQueue slowWrites;
     private final TuningShadow tuning;
     private final Publisher publisher;
+    /** Practice only: made at the first publish with competition mode off. */
+    private Dashboard dashboard;
     private final LocalizationStep loc;
     private final SticksDrive sticks = new SticksDrive();
     private final ComputeWorker worker;
@@ -727,6 +730,12 @@ public final class Robot {
         if (publishOn) {
             publisher.publish(inputs, ctx, timer, tx);
             publisher.publishShot(state.shot, state.fire);
+            if (kinetic.live() && !kinetic.isCompetitionMode()) {
+                if (dashboard == null) {
+                    dashboard = new Dashboard(this);
+                }
+                dashboard.publish();
+            }
         }
     }
 

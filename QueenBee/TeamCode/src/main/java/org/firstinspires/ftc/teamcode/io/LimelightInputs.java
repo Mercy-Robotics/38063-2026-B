@@ -1,7 +1,6 @@
 package org.firstinspires.ftc.teamcode.io;
 
 import com.kinetic.KineticInput;
-import com.kinetic.KineticRoles;
 
 import org.firstinspires.ftc.teamcode.logging.LogRecord;
 
@@ -16,23 +15,23 @@ public final class LimelightInputs {
     /** The Limelight is connected. */
     public boolean connected;
     /** The latest result is valid. */
-    @KineticInput(role = KineticRoles.VISION_VALID) public boolean valid;
+    public boolean valid;
     /** Result frame key ({@code getTimestamp()}, L1). */
     public long frameKey;
     /** Pipeline index of the result. */
-    @KineticInput(role = KineticRoles.PIPELINE_INDEX) public int pipeline;
+    public int pipeline;
     /** {@code getControlHubTimeStampNanos()} (ns). */
     public long hubStampNs;
     /** Result staleness (ms). */
     @KineticInput(units = "ms") public double stalenessMs;
     /** Capture latency (ms). */
-    @KineticInput(role = KineticRoles.LATENCY_MS, units = "ms") public double captureLatencyMs;
+    @KineticInput(units = "ms") public double captureLatencyMs;
     /** Targeting latency (ms). */
     @KineticInput(units = "ms") public double targetingLatencyMs;
     /** Stamp of the copy (ns). */
     public long readNs;
     /** Tags in this result (0 to 16). */
-    @KineticInput(role = KineticRoles.TAG_COUNT) public int tagCount;
+    public int tagCount;
     /** Per tag: fiducial id. */
     public final int[] tagId = new int[16];
     /** Per tag: tx (deg). */

@@ -1,7 +1,6 @@
 package org.firstinspires.ftc.teamcode.io;
 
 import com.kinetic.KineticInput;
-import com.kinetic.KineticRoles;
 
 import org.firstinspires.ftc.teamcode.logging.LogRecord;
 
@@ -29,7 +28,7 @@ public final class HubInputs {
     /** Evidence of a Control Hub module reset or brownout this loop (ARCHITECTURE.md 7.2 {@code CH_RESET}). */
     public boolean chResetSuspect;
     /** Battery voltage at the last paced read (V). */
-    @KineticInput(role = KineticRoles.BATTERY_VOLTS, units = "V") public double batteryV;
+    @KineticInput(units = "V") public double batteryV;
     /** The battery was read this loop (paced, loop mod 10 = 1). */
     public boolean batteryFresh;
     /** Control Hub bulk-read stamp (ns, the hub monotonic base); turret samples use it. */

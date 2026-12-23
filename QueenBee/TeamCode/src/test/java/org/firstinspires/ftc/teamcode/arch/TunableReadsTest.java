@@ -37,6 +37,7 @@ public class TunableReadsTest {
 
     static {
         ALLOWED.put("drive/PedroBridge.java", "applyTuning: read once when the follower is built (setup, whileRunning = false)");
+        ALLOWED.put("opmodes/tuning/QbShovelTuning.java", "tuning OpMode: the start values, read once at INIT");
     }
 
     static final Pattern QUALIFIED = Pattern.compile("\\bQbTuning\\s*\\.\\s*([A-Z]\\w*)\\s*\\.\\s*([A-Z_][A-Z0-9_]*)\\b");

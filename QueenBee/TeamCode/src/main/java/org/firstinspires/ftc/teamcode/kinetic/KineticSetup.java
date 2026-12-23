@@ -20,38 +20,17 @@ import org.firstinspires.ftc.teamcode.core.PortedFrom;
 
 import java.util.List;
 
-/**
- * Kinetic setup once per app process (KINETIC-PLAN.md 5). Calls the public {@code com.kinetic} API directly (no reflection;
- * the skeleton's {@code KineticBridge} is gone). Kinetic's own SDK hooks start its server; this class only registers Queen
- * Bee's pieces. Never throws into the app: every Kinetic call is already no-throw, and this class adds a catch-all.
- * <p>
- * M0: registers {@link QbTuning} as the one tunables class (CONFIG-GEN.md 10.2), so saved values apply before any OpMode
- * reads them; sets the Pedro field frame and the robot extents (front, rear, left, right, in) from the generated
- * {@link QbConfig} start box (CONFIG-GEN.md 2). M1: registers {@link #LISTENER} (a dashboard edit only bumps
- * {@link TuningShadow}'s counter; the copy is taken at loop step 3, M1-PLAN.md G15), and the per-OpMode clock pair
- * {@link #forOpMode} and {@link #afterOpMode}, called from {@link KineticPortLive}. M5: {@link #controls} declares the
- * controller labels of {@code Bindings.labels(mode)} at INIT and on a mode change only. Pin de5542d: {@link #testSettings}
- * sets the output cap and hold-to-run of Kinetic's own tests from {@link QbTuning.KineticTests} (KINETIC-PLAN.md 0.6).
- */
+/** Registers Queen Bee with Kinetic: once per app process, then per OpMode. Never throws. */
 @PortedFrom("skeleton:kinetic/DashboardSetup.java")
 public final class KineticSetup {
-    /** App-process latch: true once {@link #once()} ran. Static on purpose (listed in the mutable-statics allowlist). */
+    /** Static on purpose: one registration per app process. */
     private static boolean done;
 
     /** Meters to inches. */
     private static final double IN_PER_M = 1.0 / 0.0254;
 
-    /**
-     * The tunable listener: runs on Kinetic's server thread, so it only bumps an atomic counter (KINETIC-PLAN.md 8.3).
-     * KINETIC-GAP G23: remove when a Kinetic pin applies tunable changes at a loop boundary with a sequence number (the
-     * listener half of {@code TuningShadow}; KINETIC-PLAN.md 25).
-     */
-    static final TunableListener LISTENER = new TunableListener() {
-        @Override
-        public void onTunableChanged(String id, Object value) {
-            TuningShadow.bump();
-        }
-    };
+    /** Runs on Kinetic's server thread, so it only bumps a counter; {@code TuningShadow} takes the copy in the loop. */
+    static final TunableListener LISTENER = (id, value) -> TuningShadow.bump();
 
     private KineticSetup() {
     }
@@ -80,20 +59,12 @@ public final class KineticSetup {
         }
     }
 
-    /**
-     * The settings of Kinetic's test runner (Drive Tuning, Mechanism Tuning; not the Device Tester) and of
-     * {@code KineticTestGuard}: the output cap {@link QbTuning.KineticTests#MAX_POWER} and hold-to-run
-     * {@link QbTuning.KineticTests#REQUIRE_HOLD}. Runs from {@link #once()}, at event-loop creation, so they apply before
-     * any Kinetic test OpMode runs. Never throws (both calls are no-throw).
-     */
+    /** The output cap and hold-to-run of Kinetic's own tests and of {@code KineticTestGuard}. */
     static void testSettings() {
         Kinetic.tuning.maxPower(QbTuning.KineticTests.MAX_POWER).requireHold(QbTuning.KineticTests.REQUIRE_HOLD);
     }
 
-    /**
-     * Every OpMode's INIT: every Kinetic timer (commands, {@code waitSeconds}, the 3-argument mechanism update) runs on
-     * the robot's loop clock, also on the robot (KINETIC-PLAN.md 5, item 5 of its Kinetic answers). Never throws.
-     */
+    /** Every OpMode's INIT: Kinetic's timers run on the robot's loop clock. */
     public static void forOpMode(Clock loopClock) {
         try {
             KineticCommands.setClock(clockOf(loopClock));
@@ -102,7 +73,7 @@ public final class KineticSetup {
         }
     }
 
-    /** Every OpMode's stop: library OpModes go back to {@code System.nanoTime()}; named commands are cleared. */
+    /** Every OpMode's stop: back to {@code System.nanoTime()}, and named commands are cleared. */
     public static void afterOpMode() {
         try {
             KineticCommands.setClock(null);
@@ -112,10 +83,7 @@ public final class KineticSetup {
         }
     }
 
-    /**
-     * The Controllers page labels of the current TeleOp mode ({@code Bindings.labels}; M5-PLAN.md 7 step 4): replaces
-     * the default map's bindings. Called at INIT and on a mode change only (it allocates). Null does nothing. Never throws.
-     */
+    /** The Controllers page labels. Null does nothing; call it on a change only (it allocates). */
     public static void controls(String opModeName, List<Bindings.Label> labels) {
         if (labels == null) {
             return;
@@ -133,16 +101,22 @@ public final class KineticSetup {
         }
     }
 
+    /** The Controllers page labels of the AUTO's INIT picks. */
+    public static void autoControls(String opModeName) {
+        try {
+            Kinetic.controls().clear().opMode(opModeName).driver("x", "Blue alliance").initOnly()
+                    .driver("b", "Red alliance").initOnly().driver("dpad_up", "Previous auto").initOnly()
+                    .driver("dpad_down", "Next auto").initOnly();
+        } catch (Throwable ignored) {
+            // Kinetic is optional
+        }
+    }
+
     /** Queen Bee's clock as Kinetic's (seconds); null stays null (Kinetic's default clock). */
     static KineticClock clockOf(final Clock c) {
         if (c == null) {
             return null;
         }
-        return new KineticClock() {
-            @Override
-            public double nowS() {
-                return c.nowNs() * 1e-9;
-            }
-        };
+        return () -> c.nowNs() * 1e-9;
     }
 }

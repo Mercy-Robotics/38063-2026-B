@@ -3,15 +3,10 @@ package org.firstinspires.ftc.fieldlab;
 import com.qualcomm.robotcore.hardware.Gamepad;
 
 /**
- * The one prompt and stop rule of every FieldLab card (TEST-PLAN.md 8.2, the beta-prompt rule; M2-PLAN.md G7: a
- * FieldLab-local guard with the same rule until Queen Bee's beta prompts exist in M8).
- * <p>
- * KINETIC-GAP G42: remove when a pin carries a public KineticTestGuard (FieldLab then follows Queen Bee's
- * {@code BetaPrompts} swap of M8). Deviation from the proposed signature, recorded in docs/m2/M2-REPORT.md "Review
- * fixes": the two gamepads are merged by {@link #buttons(Gamepad, Gamepad)} before {@link #update(long, int)}, and the
- * stall check is {@link #mustStop(long, double, double, double)} with the measured speed passed in.
+ * The one prompt and stop rule of every FieldLab card. Kinetic's KineticTestGuard has no countdown, place prompt, or
+ * latched stop, so this one stays.
  * <ul>
- *   <li><b>Start kinds</b> (TEST-PLAN.md 8.4): {@link Kind#READ} (nothing moves, one press starts it), {@link Kind#HAND}
+ *   <li><b>Start kinds</b>: {@link Kind#READ} (nothing moves, one press starts it), {@link Kind#HAND}
  *       (robot unpowered, the person moves it), {@link Kind#STAND_BACK} (powered, a 3 s countdown after A, stand clear),
  *       {@link Kind#WALK_UP} (powered, hands on the robot, a 10 s countdown, the Driver Hub in hand as the stop).</li>
  *   <li><b>Place prompts:</b> "Robot on blocks? (A to confirm)" or "Floor test, user present? (A to confirm)".</li>

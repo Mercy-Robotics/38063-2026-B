@@ -18,9 +18,6 @@ import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
  * model's exact solution for constant volts (one {@code StrictMath.exp}), not 5.4's single Euler step: with the motor's
  * 0.6 s time constant one Euler step over 0.12 s is off by about 1% of the gap to the end speed (a deviation noted in
  * docs/m4/handoffs-m4-core.md).
- * <p>
- * KINETIC-GAP G32: replace with Kinetic's flywheel observer when a pin ships it (Kinetic's final answers plan it for
- * 2.x); until then this is the team's observer, and its speed and variance are logged with the shot inputs.
  */
 public final class WheelSpeedObserver {
     /** Encoder counts per main-shaft turn. */

@@ -1,0 +1,71 @@
+package org.firstinspires.ftc.teamcode.opmodes.tuning;
+
+import com.kinetic.KineticTestGuard;
+import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
+
+import org.firstinspires.ftc.teamcode.check.GateTuningProgram;
+import org.firstinspires.ftc.teamcode.superstructure.GateCrank;
+
+/** Measures the gate crank's speed for {@code GateCrank.rateTurnsPerS} from ball edges on S2. */
+@TeleOp(name = "QB Gate Tuning", group = "Queen Bee Tuning")
+public final class QbGateTuning extends TuningOpMode {
+    private final GateTuningProgram program = new GateTuningProgram(
+            2.0 * Math.PI * new GateCrank().rateTurnsPerS);
+    private boolean lastBlocked;
+
+    @Override
+    void setUp() {
+    }
+
+    @Override
+    KineticTestGuard newGuard() {
+        return KineticTestGuard.mechanism(KineticTestGuard.Tier.STAND, 1.0);
+    }
+
+    @Override
+    int declaredKeys() {
+        return GateTuningProgram.DECLARED;
+    }
+
+    @Override
+    void read() {
+        parts.indexer().updateInputs(in.indexer);
+    }
+
+    @Override
+    void step() {
+        boolean edge = in.indexer.s2Blocked && !lastBlocked;
+        lastBlocked = in.indexer.s2Blocked;
+        program.update(in.gamepad, tS, edge);
+        out.indexer.gatePower = guard.clamp(program.gatePower());
+        out.indexer.rollerPower = guard.clamp(program.indexerPower());
+    }
+
+    @Override
+    void write() {
+        parts.indexer().applyOutputs(out.indexer);
+    }
+
+    @Override
+    void stopProgram() {
+        program.stop();
+    }
+
+    /** 0: the gate servo has no encoder, so the guard's stall rule cannot judge it. Each move times out instead. */
+    @Override
+    double power() {
+        return 0.0;
+    }
+
+    @Override
+    double speed() {
+        return 0.0;
+    }
+
+    @Override
+    String status() {
+        return program.action() + String.format(java.util.Locale.US,
+                "  rate %.2f rad/s  measured %.3f turns/s", program.rateRadPerS(), program.measuredTurnsPerS())
+                + "\nA: one turn, Y: quarter, D-pad right: 3 timed turns with balls, LB: reverse, D-pad up or down: rate";
+    }
+}
