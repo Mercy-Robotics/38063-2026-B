@@ -94,6 +94,32 @@ public final class ParkSpots {
         }
     }
 
+    /** The gap to the robot in {@link #beside}. */
+    public static final double BESIDE_GAP_M = 0.03;
+    private static final double LEGAL_HALF_SIDE_M = 0.5 * 18.0 * 0.0254;
+
+    /**
+     * The pose when a robot at (x, y) leaves no spot free: next to it along the wall, on the side with more of the zone
+     * left. It never overlaps that robot, even where that leaves us short of the zone.
+     */
+    public static void beside(Alliance alliance, double x, double y, double headingRad, double[] out) {
+        double ry = alliance == Alliance.BLUE ? FieldFrames.SIZE_M - y : y;
+        double redHeading = alliance == Alliance.BLUE ? headingRad + Math.PI : headingRad;
+        double half = halfWidthAlongWall();
+        double apart = LEGAL_HALF_SIDE_M + half + BESIDE_GAP_M;
+        boolean low = ry - FieldConfig.ZONE_LOADING_RED_Y_MIN_M >= FieldConfig.ZONE_LOADING_RED_Y_MAX_M - ry;
+        double goalY = Math.max(half, Math.min(FieldFrames.SIZE_M - half, low ? ry - apart : ry + apart));
+        double goalX = FieldConfig.ZONE_LOADING_RED_X_MAX_M + QbConfig.Size.EXTENT_REAR_M - FALLBACK_OVERLAP_M;
+        double psi = StrictMath.cos(redHeading) >= 0.0 ? 0.0 : Math.PI;
+        if (alliance == Alliance.BLUE) {
+            FieldFrames.flip(goalX, goalY, psi, out);
+        } else {
+            out[0] = goalX;
+            out[1] = goalY;
+            out[2] = psi;
+        }
+    }
+
     /** The heading of the straight-in leg: toward the alliance wall. */
     public static double approachRad(Alliance alliance) {
         return alliance == Alliance.BLUE ? 0.0 : Math.PI;

@@ -5,7 +5,7 @@ import org.firstinspires.ftc.teamcode.game.ParkSpots;
 
 /**
  * Picks the TeleOp park spot and heading: the gamepad 2 pick if it is free, else the free one with the lowest
- * {@link ParkTimer} time, else the nearest that is not marked blocked. Field frame F, SI.
+ * {@link ParkTimer} time. Field frame F, SI.
  */
 public final class ParkSpotChooser {
     public static final int NONE = -1;
@@ -16,9 +16,7 @@ public final class ParkSpotChooser {
 
     private final ParkTimer timer;
     private final double[] blockedAt = new double[ParkSpots.COUNT];
-    private final boolean[] ballsOn = new boolean[ParkSpots.COUNT];
     private final double[] pose = new double[3];
-    private int partnerSpot = NONE;
     private int spot = NONE;
     private int headingIdx;
     private double time = Double.POSITIVE_INFINITY;
@@ -32,24 +30,10 @@ public final class ParkSpotChooser {
     public void reset() {
         for (int i = 0; i < ParkSpots.COUNT; i++) {
             blockedAt[i] = Double.NEGATIVE_INFINITY;
-            ballsOn[i] = false;
         }
-        partnerSpot = NONE;
         spot = NONE;
         headingIdx = 0;
         time = Double.POSITIVE_INFINITY;
-    }
-
-    /** The partner's declared park spot, or {@link #NONE}. */
-    public void setPartnerSpot(int s) {
-        partnerSpot = s;
-    }
-
-    /** Balls seen on a spot (G411: no park on a pile). */
-    public void setBallsOn(int s, boolean on) {
-        if (s >= 0 && s < ParkSpots.COUNT) {
-            ballsOn[s] = on;
-        }
     }
 
     /** A stall on the way, or a robot on the spot. */
@@ -63,17 +47,13 @@ public final class ParkSpotChooser {
         return tS - blockedAt[s] < BLOCK_HOLD_S;
     }
 
-    public boolean free(int s, double tS) {
-        return s != partnerSpot && !blocked(s, tS) && !ballsOn[s];
-    }
-
     /**
      * @param pickedSpot the gamepad 2 pick, or {@link #NONE}
      * @return the spot, or {@link #NONE} when every spot is blocked
      */
     public int choose(Alliance alliance, double x, double y, double vx, double vy, double liftKey, double liftM,
                       boolean liftUp, boolean shovelOut, boolean flowerActive, int pickedSpot, double tS) {
-        if (pickedSpot >= 0 && pickedSpot < ParkSpots.COUNT && free(pickedSpot, tS)) {
+        if (pickedSpot >= 0 && pickedSpot < ParkSpots.COUNT && !blocked(pickedSpot, tS)) {
             spot = pickedSpot;
             headingIdx = bestHeading(alliance, pickedSpot, x, y, vx, vy, liftKey, liftM, liftUp, shovelOut,
                     flowerActive);
@@ -84,7 +64,7 @@ public final class ParkSpotChooser {
         double bestT = Double.POSITIVE_INFINITY;
         double keepT = Double.POSITIVE_INFINITY;
         for (int s = 0; s < ParkSpots.COUNT; s++) {
-            if (!free(s, tS)) {
+            if (blocked(s, tS)) {
                 continue;
             }
             for (int h = 0; h < ParkSpots.HEADINGS; h++) {
@@ -112,29 +92,9 @@ public final class ParkSpotChooser {
             time = bestT;
             return spot;
         }
-        // none free: the nearest that is not blocked, even the partner's spot or a pile
-        double bestD = Double.POSITIVE_INFINITY;
-        for (int s = 0; s < ParkSpots.COUNT; s++) {
-            if (blocked(s, tS)) {
-                continue;
-            }
-            for (int h = 0; h < ParkSpots.HEADINGS; h++) {
-                ParkSpots.pose(alliance, s, h, pose);
-                double d = StrictMath.hypot(pose[0] - x, pose[1] - y);
-                if (d < bestD) {
-                    bestD = d;
-                    bestS = s;
-                    bestH = h;
-                }
-            }
-        }
-        spot = bestS;
-        headingIdx = bestH;
+        spot = NONE;
+        headingIdx = 0;
         time = Double.POSITIVE_INFINITY;
-        if (spot != NONE) {
-            ParkSpots.pose(alliance, spot, headingIdx, pose);
-            time = timer.pTime(x, y, vx, vy, pose[0], pose[1], liftKey, liftM, liftUp, shovelOut, flowerActive);
-        }
         return spot;
     }
 

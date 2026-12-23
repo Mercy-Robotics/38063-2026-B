@@ -22,7 +22,8 @@ public final class ParkTimer {
     public static final double CRUISE_POWER = 0.8;
     /** Half the lift's free speed (est). */
     public static final double LIFT_DOWN_MPS = 0.5 * QbConfig.Lift.FREE_SPEED_MPS;
-    public static final double LIFT_SETTLE_S = 0.2;
+    /** The last stretch: the end cap stalls the lift, then a gentle push seats it (two still waits of 0.3 s). */
+    public static final double LIFT_SETTLE_S = 0.8;
     /** Backing a docked robot off the FLOWER before the retract (est, VERIFY). */
     public static final double FLOWER_BACK_OFF_S = 0.8;
     /** Grows the HIVE keep-out. */

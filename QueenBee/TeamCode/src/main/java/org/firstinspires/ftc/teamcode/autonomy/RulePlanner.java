@@ -237,14 +237,19 @@ public final class RulePlanner implements TaskPlanner {
     }
 
     public boolean spotTaken(WorldView w, int spot) {
-        parkPose(alliance, spot, spotPose);
+        return robotOnSpot(w, alliance, spot) >= 0;
+    }
+
+    /** The robot track on park spot {@code spot} of alliance {@code a}, or -1. */
+    public int robotOnSpot(WorldView w, Alliance a, int spot) {
+        parkPose(a, spot, spotPose);
         int n = Math.min(w.robotCount(), WorldView.MAX_ROBOTS);
         for (int r = 0; r < n; r++) {
             if (overlapsSpot(w.robotXM(r), w.robotYM(r), w.robotRadiusM(r))) {
-                return true;
+                return r;
             }
         }
-        return false;
+        return -1;
     }
 
     /** The robot's square (inscribed in its track circle) within {@link #PARK_CLEAR_M} of ours on the spot. */

@@ -25,10 +25,10 @@ public class ForcedParkTest {
     private static final double X0 = 0.6;
     private static final double Y0 = 1.0;
 
-    /** PLAY, then the AUTO anchor set so that {@code leftS} of TeleOp is left. */
+    /** PLAY, then TeleOp START moved so that {@code leftS} of TeleOp is left. */
     private static TeleOpRig endgame(TeleOpRig r, double leftS) {
         r.pose(X0, Y0, 0.0).play().step();
-        r.intent().forcedPark().setAutoStart(r.ctx.tS + leftS - ForcedPark.TELE_LENGTH_S - ForcedPark.AUTO_TO_TELE_S);
+        r.intent().forcedPark().start(r.ctx.tS + leftS - ForcedPark.TELE_LENGTH_S);
         return r;
     }
 
@@ -49,19 +49,12 @@ public class ForcedParkTest {
     }
 
     @Test
-    public void theEndgameCueComesAtOneMinuteByTheEarlierAnchor() {
+    public void theEndgameCueComesAtOneMinute() {
         TeleOpRig r = new TeleOpRig().pose(X0, Y0, 0).play();
         r.step();
         double t0 = r.ctx.tS;
         assertEquals(t0 + 120.0, fp(r).teleEndS(), EPS);
-        // an AUTO START 40 s before TeleOp START (2 s early): the earlier anchor wins
-        fp(r).setAutoStart(t0 - 40.0);
-        assertEquals(t0 - 2.0 + 120.0, fp(r).teleEndS(), EPS);
-        // a later AUTO anchor changes nothing
-        fp(r).setAutoStart(t0 - 30.0);
-        assertEquals(t0 + 120.0, fp(r).teleEndS(), EPS);
-        fp(r).setAutoStart(t0 - 40.0);
-        r.runTo(t0 + 58.0 - 2 * TeleOpRig.DT);
+        r.runTo(t0 + 60.0 - 2 * TeleOpRig.DT);
         assertSame(ForcedPark.State.OFF, fp(r).state());
         boolean cued = false;
         for (int i = 0; i < 4 && !cued; i++) {
@@ -199,6 +192,60 @@ public class ForcedParkTest {
     }
 
     @Test
+    public void theLiftWaitEndsButTheShovelStillStowsFirst() {
+        TeleOpRig r = endgame(new TeleOpRig(), 12.0);
+        r.s.sup.lift = SuperState.Lift.MOVING;
+        r.s.sup.liftM = 0.008;
+        r.s.sup.shovel = SuperState.Shovel.SWEEP_IN;
+        assertTrue(until(r, ForcedPark.State.TAKEOVER, 12.0));
+        r.run(ForcedPark.LIFT_WAIT_S + 0.1);
+        assertSame("the shovel is still out", ForcedPark.State.TAKEOVER, fp(r).state());
+        r.s.sup.shovel = SuperState.Shovel.STOW;
+        r.step();
+        r.step();
+        assertSame(ForcedPark.State.DRIVING, fp(r).state());
+    }
+
+    @Test
+    public void theDriveIsAlwaysSlowEnoughToStopBeforeTheCut() {
+        // far too late to reach the spot
+        TeleOpRig r = endgame(new TeleOpRig(), 2.0);
+        ForcedPark f = fp(r);
+        double accel = new ParkTimer(new AccelCaps(r.view)).accel(Assists.liftKey(r.s.sup));
+        double most = 0.0;
+        while (r.ctx.tS < f.teleEndS()) {
+            r.step();
+            double push = Math.hypot(f.forward(), f.left());
+            most = Math.max(most, push);
+            double brakeS = Math.max(0.0, f.teleEndS() - r.ctx.tS - ShotRules.END_STOP_MARGIN_S - ForcedPark.STOP_LEAD_S);
+            assertTrue(push * AccelCaps.FULL_POWER_SPEED_MPS <= accel * brakeS + 1e-9);
+            if (brakeS == 0.0) {
+                assertEquals(0.0, f.turn(), 0.0);
+            }
+        }
+        assertTrue("it drove at all", most > 0.2);
+    }
+
+    @Test
+    public void withEverySpotTakenTheParkStandsBesideTheRobot() {
+        TeleOpRig r = endgame(new TeleOpRig(), 12.0);
+        assertTrue(until(r, ForcedPark.State.DRIVING, 12.0));
+        double x = 0.23;
+        double y = 0.5 * (FieldConfig.ZONE_LOADING_RED_Y_MIN_M + FieldConfig.ZONE_LOADING_RED_Y_MAX_M);
+        for (int s = 0; s < ParkSpots.COUNT; s++) {
+            fp(r).spotTaken(s, x, y, r.s, r.ctx.tS);
+        }
+        assertTrue(until(r, ForcedPark.State.DRIVING, 2.0));
+        assertEquals(ParkSpotChooser.NONE, fp(r).spot());
+        assertTrue(Math.abs(fp(r).goalY() - y) >= 18.0 * 0.0254);
+        // a nearer look that has drifted does not pull the goal into the robot
+        double goalY = fp(r).goalY();
+        fp(r).spotTaken(ParkSpots.MID, x, y + 0.3, r.s, r.ctx.tS);
+        r.step();
+        assertEquals(goalY, fp(r).goalY(), EPS);
+    }
+
+    @Test
     public void aStallRetargetsAndMarksTheSpotBlocked() {
         TeleOpRig r = endgame(new TeleOpRig(), 12.0);
         assertTrue(until(r, ForcedPark.State.DRIVING, 12.0));
@@ -216,13 +263,13 @@ public class ForcedParkTest {
         TeleOpRig r = endgame(new TeleOpRig(), 12.0);
         assertTrue(until(r, ForcedPark.State.DRIVING, 12.0));
         int spot = fp(r).spot();
-        fp(r).spotTaken(spot, r.s, r.ctx.tS);
+        fp(r).spotTaken(spot, fp(r).goalX(), fp(r).goalY(), r.s, r.ctx.tS);
         assertSame(ForcedPark.State.RETARGET, fp(r).state());
         assertTrue(until(r, ForcedPark.State.DRIVING, 2.0));
         assertTrue("another spot in the zone", fp(r).spot() != spot && fp(r).spot() != ParkSpotChooser.NONE);
         // another spot reported taken is only marked: the drive goes on
         int other = fp(r).spot() == ParkSpots.LOW ? ParkSpots.HIGH : ParkSpots.LOW;
-        fp(r).spotTaken(other, r.s, r.ctx.tS);
+        fp(r).spotTaken(other, fp(r).goalX(), fp(r).goalY(), r.s, r.ctx.tS);
         assertSame(ForcedPark.State.DRIVING, fp(r).state());
     }
 
@@ -365,17 +412,14 @@ public class ForcedParkTest {
         assertEquals(ParkSpots.LOW, s);
         // a picked target wins if free
         assertEquals(ParkSpots.HIGH, c.choose(Alliance.RED, x, y, 0, 0, 0, 0, false, false, false, ParkSpots.HIGH, 0));
-        // the partner's spot is skipped, picked or not
-        c.setPartnerSpot(ParkSpots.LOW);
+        // a spot blocked in the last 3 s is skipped, picked or not
+        c.markBlocked(ParkSpots.LOW, 0.0);
         assertEquals(ParkSpots.MID, c.choose(Alliance.RED, x, y, 0, 0, 0, 0, false, false, false, ParkSpots.LOW, 0));
-        // occupied (blocked in the last 3 s) and ball-covered spots are skipped
         c.markBlocked(ParkSpots.MID, 0.0);
         assertEquals(ParkSpots.HIGH, c.choose(Alliance.RED, x, y, 0, 0, 0, 0, false, false, false, -1, 1.0));
-        c.setBallsOn(ParkSpots.HIGH, true);
-        // nothing free: the nearest that is not blocked (the partner's spot allowed)
-        assertEquals(ParkSpots.LOW, c.choose(Alliance.RED, x, y, 0, 0, 0, 0, false, false, false, -1, 1.0));
         // the block expires after 3 s
-        assertEquals(ParkSpots.MID, c.choose(Alliance.RED, x, y, 0, 0, 0, 0, false, false, false, -1, 3.5));
+        c.markBlocked(ParkSpots.HIGH, 3.0);
+        assertEquals(ParkSpots.LOW, c.choose(Alliance.RED, x, y, 0, 0, 0, 0, false, false, false, -1, 3.5));
         // every spot blocked: NONE (the forced park drives to the fallback)
         c.markBlocked(ParkSpots.LOW, 4.0);
         c.markBlocked(ParkSpots.MID, 4.0);

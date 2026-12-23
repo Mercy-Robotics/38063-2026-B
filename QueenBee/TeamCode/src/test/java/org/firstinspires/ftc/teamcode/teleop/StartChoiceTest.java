@@ -15,7 +15,7 @@ public class StartChoiceTest {
     private static final double EPS = 1e-9;
 
     @Test
-    public void rtStepsNoneAndStartPlaceWithoutAuto() {
+    public void rtStepsNoneAndStartPlace() {
         StartChoice c = new StartChoice();
         assertEquals(StartChoice.Option.NONE, c.option());
         assertFalse(c.seeds());
@@ -25,17 +25,6 @@ public class StartChoiceTest {
         assertEquals("START PLACE", c.label());
         c.next();
         assertEquals(StartChoice.Option.NONE, c.option());
-    }
-
-    @Test
-    public void aHandOffMakesAutoTheDefaultUntilTheDriverChooses() {
-        StartChoice c = new StartChoice();
-        c.setAutoAvailable(true);
-        assertEquals(StartChoice.Option.AUTO, c.option());
-        c.next();
-        assertEquals(StartChoice.Option.START_PLACE, c.option());
-        c.setAutoAvailable(false);
-        assertEquals("a driver's choice stays", StartChoice.Option.START_PLACE, c.option());
     }
 
     @Test

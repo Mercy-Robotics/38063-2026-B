@@ -2,6 +2,7 @@ package org.firstinspires.ftc.teamcode.teleop;
 
 import org.firstinspires.ftc.teamcode.RobotState;
 import org.firstinspires.ftc.teamcode.config.TuningView;
+import org.firstinspires.ftc.teamcode.drive.AccelCaps;
 import org.firstinspires.ftc.teamcode.drive.DriveToPose;
 import org.firstinspires.ftc.teamcode.game.Alliance;
 import org.firstinspires.ftc.teamcode.game.FieldFrames;
@@ -11,7 +12,7 @@ import org.firstinspires.ftc.teamcode.shot.ShotRules;
 import org.firstinspires.ftc.teamcode.superstructure.SuperState;
 
 /**
- * The TeleOp endgame cue and forced park. <pre> teleEnd = 120 s after TeleOp START (or AUTO START + 38 s, if earlier)
+ * The TeleOp endgame cue and forced park. <pre> teleEnd = 120 s after TeleOp START
  * forcedStart = teleEnd - END_STOP_MARGIN_S - PARK_MARGIN_TELE_S - the p90 park time ({@link ParkTimer}) cueStart =
  * forcedStart - PARK_CUE_LEAD_S </pre> The end cuts ({@link #intakeCut}, {@link #outputsCut}) are G404, not the park:
  * they hold in every state, also when the park is disabled or cancelled.
@@ -25,7 +26,7 @@ public final class ForcedPark {
 
     /**
      * <ul>
-     * <li>TAKEOVER: PARK asked; the lift comes down and the shovel stows before DRIVING.</li>
+     * <li>TAKEOVER: PARK asked; the shovel stows and the lift comes down (or its wait ends) before DRIVING.</li>
      * <li>RETARGET: stalled; the spot is marked blocked, a back-off, then the next spot.</li>
      * <li>UNAVAILABLE: no trusted pose; the cue only, until the pose returns while a park still fits.</li>
      * </ul> Code order is the log order: append only.
@@ -33,8 +34,6 @@ public final class ForcedPark {
     public enum State { OFF, ARMED, CUE, TAKEOVER, DRIVING, RETARGET, PARKED, STOPPED, UNAVAILABLE }
 
     public static final double TELE_LENGTH_S = 120.0;
-    /** The 30 s AUTO plus the 8 s transition. */
-    public static final double AUTO_TO_TELE_S = 38.0;
     /** The endgame begins with this much left. */
     public static final double ENDGAME_LEFT_S = 60.0;
     /** Intake and indexer off from this much left. */
@@ -61,6 +60,14 @@ public final class ForcedPark {
     public static final double MAX_POWER = 0.8;
     public static final double STRAIGHT_IN_M = 0.30;
     public static final double DRIVE_TIMEOUT_S = 15.0;
+    /** The drive command is ramped to 0 by this long before the outputs are cut: the chassis lags it (s). */
+    public static final double STOP_LEAD_S = 0.15;
+    /** A robot reported within its own side of the last report is the same one, still there (m, 18 in). */
+    public static final double SAME_ROBOT_M = 18.0 * 0.0254;
+    /** The turn ramps to 0 over this long (s). */
+    public static final double TURN_RAMP_S = 0.3;
+    /** The longest TAKEOVER wait for the lift; then the park drives under the lift-up caps, around the HIVE (s). */
+    public static final double LIFT_WAIT_S = 2.0;
 
     private final TuningView view;
     private final ParkTimer timer;
@@ -71,8 +78,6 @@ public final class ForcedPark {
     private final StringBuilder line = new StringBuilder(64);
 
     private State state = State.OFF;
-    private double teleStartS = Double.NaN;
-    private double autoStartS = Double.NaN;
     private double teleEndS = Double.NaN;
     private double tPark = Double.POSITIVE_INFINITY;
     private double forcedStartS = Double.NaN;
@@ -98,6 +103,10 @@ public final class ForcedPark {
     private boolean parkedEvent;
     private boolean retargetEvent;
     private double avoiderOnS = Double.NEGATIVE_INFINITY;
+    /** The last robot reported on a park spot. */
+    private double takenX;
+    private double takenY;
+    private double takenAtS = Double.NEGATIVE_INFINITY;
 
     public ForcedPark(TuningView view, ParkTimer timer, ParkSpotChooser chooser, DriveToPose toPose) {
         this.view = view;
@@ -114,8 +123,6 @@ public final class ForcedPark {
     /** A new OpMode. */
     public void reset() {
         state = State.OFF;
-        teleStartS = Double.NaN;
-        autoStartS = Double.NaN;
         teleEndS = Double.NaN;
         tPark = Double.POSITIVE_INFINITY;
         forcedStartS = Double.NaN;
@@ -126,6 +133,7 @@ public final class ForcedPark {
         spot = ParkSpotChooser.NONE;
         chooser.reset();
         avoiderOnS = Double.NEGATIVE_INFINITY;
+        takenAtS = Double.NEGATIVE_INFINITY;
         toPose.cancel();
         zero();
         clearEvents();
@@ -134,23 +142,7 @@ public final class ForcedPark {
 
     /** TeleOp START on the loop clock. */
     public void start(double tS) {
-        teleStartS = tS;
-        anchor();
-    }
-
-    /** AUTO START on this OpMode's loop clock; NaN: none. */
-    public void setAutoStart(double tS) {
-        autoStartS = tS;
-        anchor();
-    }
-
-    private void anchor() {
-        double a = teleStartS;
-        if (!Double.isNaN(autoStartS)) {
-            double b = autoStartS + AUTO_TO_TELE_S;
-            a = Double.isNaN(a) ? b : Math.min(a, b);
-        }
-        teleEndS = Double.isNaN(a) ? Double.NaN : a + TELE_LENGTH_S;
+        teleEndS = tS + TELE_LENGTH_S;
     }
 
     /** Cancels the park for this match; only once 1:00 is left. */
@@ -260,8 +252,13 @@ public final class ForcedPark {
         }
         switch (state) {
             case TAKEOVER: {
-                setGoal(alliance);
-                boolean liftOk = sup.lift == SuperState.Lift.DOWN || sup.ehLost
+                if (spot != ParkSpotChooser.NONE && chooser.blocked(spot, tS)) {
+                    chooser.choose(alliance, s.xM, s.yM, s.vxMPerS, s.vyMPerS, key, sup.liftM, liftUp, shovelOut,
+                            flowerActive, pickedPark, tS);
+                    spot = chooser.spot();
+                }
+                setGoal(alliance, s, tS);
+                boolean liftOk = sup.lift == SuperState.Lift.DOWN || sup.ehLost || stateS >= LIFT_WAIT_S
                         || sup.rangeLatched(SuperState.Mech.LIFT) || sup.lift == SuperState.Lift.ZERO_UNKNOWN;
                 boolean shovelOk = !Assists.shovelOut(sup);
                 if (atSpot(s)) {
@@ -275,7 +272,7 @@ public final class ForcedPark {
                 break;
             }
             case DRIVING:
-                stepDrive(s, key, dt);
+                stepDrive(s, key, dt, leftS);
                 if (state == State.DRIVING && stalled(s, dt) && !heldBeside(s, alliance, tS)) {
                     chooser.markBlocked(spot, tS);
                     retargetEvent = true;
@@ -289,18 +286,18 @@ public final class ForcedPark {
                 }
                 break;
             case RETARGET:
-                stepDrive(s, key, dt);
+                stepDrive(s, key, dt, leftS);
                 if (toPose.done() || stateS >= BACK_OFF_S) {
                     chooser.choose(alliance, s.xM, s.yM, s.vxMPerS, s.vyMPerS, key, sup.liftM, liftUp, shovelOut,
                             false, pickedPark, tS);
                     spot = chooser.spot();
-                    setGoal(alliance);
+                    setGoal(alliance, s, tS);
                     enter(State.DRIVING);
                     driveGoal();
                 }
                 break;
             case PARKED:
-                stepDrive(s, key, dt);
+                stepDrive(s, key, dt, leftS);
                 if (StrictMath.hypot(s.xM - goalX, s.yM - goalY) > REPARK_M) {
                     enter(State.DRIVING);
                     driveGoal();
@@ -319,9 +316,11 @@ public final class ForcedPark {
                 flowerActive);
     }
 
-    private void setGoal(Alliance alliance) {
+    private void setGoal(Alliance alliance, RobotState s, double tS) {
         if (spot != ParkSpotChooser.NONE) {
             ParkSpots.pose(alliance, spot, chooser.headingIdx(), pose);
+        } else if (tS - takenAtS < ParkSpotChooser.BLOCK_HOLD_S) {
+            ParkSpots.beside(alliance, takenX, takenY, s.headingRad, pose);
         } else {
             ParkSpots.fallback(alliance, pose);
         }
@@ -346,11 +345,21 @@ public final class ForcedPark {
                 Math.toRadians(10.0), BACK_OFF_S, 0.5);
     }
 
-    private void stepDrive(RobotState s, double key, double dt) {
+    private void stepDrive(RobotState s, double key, double dt, double leftS) {
         toPose.step(s.xM, s.yM, s.headingRad, s.vxMPerS, s.vyMPerS, key, dt);
         fwd = toPose.forward();
         left = toPose.left();
         turn = toPose.turn();
+        // G404: never faster than the robot can still brake from before the end, even short of the spot
+        double brakeS = Math.max(0.0, leftS - ShotRules.END_STOP_MARGIN_S - STOP_LEAD_S);
+        double cap = timer.accel(key) * brakeS / AccelCaps.FULL_POWER_SPEED_MPS;
+        double n = StrictMath.hypot(fwd, left);
+        if (n > cap) {
+            fwd *= cap / n;
+            left *= cap / n;
+        }
+        double turnCap = DriveToPose.MAX_TURN * brakeS / TURN_RAMP_S;
+        turn = Math.max(-turnCap, Math.min(turnCap, turn));
     }
 
     private boolean stalled(RobotState s, double dt) {
@@ -428,9 +437,20 @@ public final class ForcedPark {
         GyroGuard.appendFixed(line, sec, 1);
     }
 
-    /** The autonomy saw a robot on park spot {@code spot}: marks it blocked and re-targets a drive to it. */
-    public void spotTaken(int spot, RobotState s, double tS) {
+    /** The endgame is on and the outputs are not cut yet: a robot on a park spot matters. */
+    public boolean watching() {
+        return state != State.OFF && state != State.STOPPED;
+    }
+
+    /** A robot at (x, y) is seen on park spot {@code spot}: marks it blocked and re-targets a drive to it. */
+    public void spotTaken(int spot, double x, double y, RobotState s, double tS) {
         chooser.markBlocked(spot, tS);
+        // the first look, from farthest out, is the best: close in the camera sees only a part of the robot
+        if (tS - takenAtS >= ParkSpotChooser.BLOCK_HOLD_S || StrictMath.hypot(x - takenX, y - takenY) > SAME_ROBOT_M) {
+            takenX = x;
+            takenY = y;
+        }
+        takenAtS = tS;
         if (state == State.DRIVING && spot == this.spot
                 && StrictMath.hypot(s.xM - goalX, s.yM - goalY) > TAKEN_RETARGET_M) {
             retargetEvent = true;

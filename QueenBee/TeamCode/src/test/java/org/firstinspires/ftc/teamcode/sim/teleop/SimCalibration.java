@@ -42,6 +42,14 @@ public final class SimCalibration {
         TuningShadow.bump();
     }
 
+    /** After {@link #apply}: the wall lasers' gain of the sim plant (1 V per m). */
+    public static void wallLasers() {
+        for (int f = 1; f < QbTuning.Loc.WALL_GAIN.length; f++) {
+            QbTuning.Loc.WALL_GAIN[f] = 1000.0;
+        }
+        TuningShadow.bump();
+    }
+
     public static void restore() {
         if (saved != null) {
             saved.restore();

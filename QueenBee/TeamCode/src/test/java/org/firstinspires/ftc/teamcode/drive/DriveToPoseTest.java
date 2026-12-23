@@ -109,6 +109,26 @@ public class DriveToPoseTest {
     }
 
     @Test
+    public void aFastPassAcrossTheEntryPointDoesNotSwingPastIt() {
+        DriveToPose d = new DriveToPose(new AccelCaps(view));
+        Plant p = new Plant(AccelCaps.FULL_POWER_SPEED_MPS, 0.7, 0.6, Math.PI);
+        d.setGoal(0.35, 2.4, Math.PI, Math.PI, 0.3, 0.02, Math.toRadians(3), 8.0, 0.8);
+        // a chassis that lags its command, as the real one does
+        double fwd = 0.0;
+        double left = 0.0;
+        double maxY = 0.0;
+        for (double t = 0; t < 8.0 && !d.done(); t += DT) {
+            d.step(p.x, p.y, p.h, p.vx, p.vy, 0.0, DT);
+            fwd += (d.forward() - fwd) * DT / DriveToPose.LAG_S;
+            left += (d.left() - left) * DT / DriveToPose.LAG_S;
+            p.step(fwd, left, d.turn(), DT);
+            maxY = Math.max(maxY, p.y);
+        }
+        assertTrue(d.done());
+        assertTrue("overshot to y " + maxY, maxY < 2.4 + 0.10);
+    }
+
+    @Test
     public void timesOutAndCancelZeroes() {
         DriveToPose d = new DriveToPose(new AccelCaps(view));
         d.setGoal(3.0, 3.0, 0.0, Double.NaN, 0.0, 0.01, 0.01, 0.1, 1.0);

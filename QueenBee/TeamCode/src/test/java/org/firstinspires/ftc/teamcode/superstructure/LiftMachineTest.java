@@ -134,6 +134,41 @@ public class LiftMachineTest {
         assertEquals(0.002, m.goalM(), 1e-3);
     }
 
+    /** Runs a move down that stands still at {@code heightM}; returns the time after 1 s. */
+    private double stalledDown(double heightM) {
+        m.setZero(0);
+        in.started = true;
+        in.rawCounts = counts(heightM);
+        double t = 0.0;
+        for (; t < 1.0 && m.zeroValid(); t += 0.02) {
+            at(t);
+        }
+        return t;
+    }
+
+    @Test
+    public void aMoveDownThatStallsJustAboveTheStopSeatsAndReadsDown() {
+        double t = stalledDown(0.0098);
+        assertTrue("within the still time", t <= m.rezeroStillS + 0.05);
+        assertEquals(SuperState.Lift.REZERO, m.state());
+        assertTrue(m.power() < 0.0);
+        in.countsPerS = -500.0;
+        at(t);
+        in.countsPerS = 0.0;
+        in.rawCounts = 12;
+        at(t + 0.1);
+        at(t + 0.1 + m.rezeroStillS);
+        assertEquals(SuperState.Lift.DOWN, m.state());
+        assertEquals(12, m.zeroCounts());
+    }
+
+    @Test
+    public void aJamHigherUpKeepsItsZero() {
+        stalledDown(0.05);
+        assertTrue(m.zeroValid());
+        assertEquals(SuperState.Lift.MOVING, m.state());
+    }
+
     @Test
     public void aRaiseThatNeverArrivesTimesOutAndStaysDown() {
         m.setZero(0);

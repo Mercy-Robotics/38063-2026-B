@@ -12,6 +12,8 @@ import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
  * <li>The lift moves only with the shovel at STOW or GATE.</li>
  * <li>It stays down except for the MANUAL raise hold from a nearly still robot.</li>
  * <li>A move up that times out goes back down and is not retried until the ask changes.</li>
+ * <li>A move down that stalls near the bottom stop, where the controller's end cap leaves too little power to finish,
+ * ends as a REZERO.</li>
  * </ul>
  */
 public final class LiftMachine {
@@ -50,6 +52,8 @@ public final class LiftMachine {
     public double rezeroStillCountsPerS = 5.0;
     public double rezeroTimeoutS = 3.0;
     public double atTolM = 0.004;
+    /** A stalled move down ends as a REZERO only this close to the bottom stop: a jam higher up is no zero (m). */
+    public double seatZoneM = 0.020;
 
     private static final String[] NAMES = {"Lift.UP_MM", "Lift.DOWN_MM"};
     private final Tunables tunables = new Tunables(NAMES);
@@ -133,13 +137,7 @@ public final class LiftMachine {
             sinceS = t;
             stillSinceS = Double.NaN;
         }
-        if (!(Math.abs(in.countsPerS) <= rezeroStillCountsPerS)) {
-            stillSinceS = Double.NaN;
-        } else if (Double.isNaN(stillSinceS)) {
-            stillSinceS = t;
-        }
-        boolean seated = !Double.isNaN(stillSinceS) && t - stillSinceS >= rezeroStillS - 1e-9
-                && t - sinceS >= rezeroStillS - 1e-9;
+        boolean seated = still(in, t) && t - sinceS >= rezeroStillS - 1e-9;
         if (seated) {
             setZero(in.rawCounts);
         } else if (t - sinceS >= rezeroTimeoutS - 1e-9) {
@@ -152,6 +150,16 @@ public final class LiftMachine {
             drive = Drive.POWER;
             power = rezeroPower;
         }
+    }
+
+    /** The encoder has been still for {@link #rezeroStillS}. */
+    private boolean still(In in, double t) {
+        if (!(Math.abs(in.countsPerS) <= rezeroStillCountsPerS)) {
+            stillSinceS = Double.NaN;
+        } else if (Double.isNaN(stillSinceS)) {
+            stillSinceS = t;
+        }
+        return !Double.isNaN(stillSinceS) && t - stillSinceS >= rezeroStillS - 1e-9;
     }
 
     private void move(In in, double t) {
@@ -181,8 +189,17 @@ public final class LiftMachine {
         boolean at = !Double.isNaN(heightM) && Math.abs(heightM - goalM) <= atTolM;
         if (at) {
             state = goalM <= downM + atTolM ? SuperState.Lift.DOWN : SuperState.Lift.UP;
+            stillSinceS = Double.NaN;
         } else {
             state = SuperState.Lift.MOVING;
+            boolean stalled = still(in, t);
+            if (stalled && in.started && in.shovelClear && goalM <= downM + atTolM && heightM <= downM + seatZoneM) {
+                zeroValid = false;
+                heightM = Double.NaN;
+                rezeroGaveUp = false;
+                rezero(in, t);
+                return;
+            }
             if (t - sinceS >= moveTimeoutS - 1e-9 && goalM > downM + atTolM) {
                 refusal = Refusal.WAIT_TIMEOUT;
                 failedWantM = goalM;

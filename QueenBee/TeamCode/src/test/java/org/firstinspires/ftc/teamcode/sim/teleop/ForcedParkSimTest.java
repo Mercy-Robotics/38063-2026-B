@@ -7,8 +7,9 @@ import static org.junit.Assert.assertTrue;
 import org.firstinspires.ftc.teamcode.core.KineticPort;
 import org.firstinspires.ftc.teamcode.sim.Scenarios;
 import org.firstinspires.ftc.teamcode.sim.ball.Referee;
-import org.junit.Rule;
+import org.junit.Before;
 import org.junit.Ignore;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.ExternalResource;
 
@@ -23,8 +24,21 @@ public class ForcedParkSimTest {
     @Rule
     public final ExternalResource calibration = SimCalibration.rule();
 
+    @Before
+    public void calibrateTheWallLasers() {
+        SimCalibration.wallLasers();
+    }
+
     private static TeleOpRun park(Scenarios.ParkFrom from) throws IOException {
-        TeleOpRun run = Scenarios.teleopEndgamePark(from, SEED + from.ordinal(), KineticPort.NONE);
+        TeleOpRun run = play(from, 0);
+        parked(run);
+        assertTrue(run.name + ": shovel not stowed", run.world.shovelAlphaDeg() > 170.0);
+        return run;
+    }
+
+    /** The whole TeleOp; the robot never overlaps the partner. */
+    private static TeleOpRun play(Scenarios.ParkFrom from, int preload) throws IOException {
+        TeleOpRun run = Scenarios.teleopEndgamePark(from, SEED + from.ordinal(), preload, KineticPort.NONE);
         final double[] partner = Scenarios.partnerSpot();
         final boolean[] touched = {false};
         if (from == Scenarios.ParkFrom.PARTNER_ON_SPOT) {
@@ -35,39 +49,67 @@ public class ForcedParkSimTest {
         run.playToEnd();
         run.writeReport();
         assertFalse(run.name + ": drove into the partner on the spot", touched[0]);
-        Referee ref = run.balls.referee();
-        String rep = ref.report(run.name, run.balls);
-        assertTrue(run.name + ": not parked\n" + rep, ref.parked);
-        assertEquals(run.name + ": moving or powered after 0:00\n" + rep, 0, ref.fouls(Referee.Rule.G404));
-        assertTrue(run.name + ": not at rest", run.speed() < Referee.MOVING_MPS);
-        assertTrue(run.name + ": lift up at the end", run.world.liftM() < 0.02);
-        assertTrue(run.name + ": shovel not stowed", run.world.shovelAlphaDeg() > 170.0);
-        assertEquals(run.name + ": a stack left on the bed", 0, run.balls.drain().bedBalls);
         return run;
     }
 
-    @Ignore("Default-TeleOp forced-park bug, diagnosed: the sim driver pushes the robot off the field before the takeover (no walls in the sim), so the forced park arrives late; it hunts about the spot and is still under power 0.3 s before 0:00, and the end cut leaves it rolling at 0:00 (G404): a late park has no braking margin (robot code)")
+    private static void parked(TeleOpRun run) {
+        assertTrue(run.name + ": not parked\n" + run.balls.referee().report(run.name, run.balls),
+                run.balls.referee().parked);
+        still(run);
+    }
+
+    private static void still(TeleOpRun run) {
+        Referee ref = run.balls.referee();
+        String rep = ref.report(run.name, run.balls);
+        assertEquals(run.name + ": moving or powered after 0:00\n" + rep, 0, ref.fouls(Referee.Rule.G404));
+        assertTrue(run.name + ": not at rest", run.speed() < Referee.MOVING_MPS);
+        assertTrue(run.name + ": lift up at the end", run.world.liftM() < 0.02);
+        assertEquals(run.name + ": a stack left on the bed", 0, run.balls.drain().bedBalls);
+    }
+
     @Test
     public void fromTheFarSpot() throws IOException {
         park(Scenarios.ParkFrom.FAR_SPOT);
     }
 
-    @Ignore("Default-TeleOp forced-park bug, diagnosed: after the takeover the forced park waits in TAKEOVER for the lift to read DOWN, but the lift holds MOVING 8 mm above its down goal at -0.005 power (a move down never times out), so the robot never drives and is not parked at 0:00. Before the takeover the sim driver pushes the robot off the field (no walls in the sim)")
     @Test
     public void withTheLiftUp() throws IOException {
         park(Scenarios.ParkFrom.LIFT_UP);
     }
 
-    @Ignore("Default-TeleOp forced-park bug, diagnosed: after the takeover the forced park drives within a robot side of the partner on its spot (2 s and 1 s before 0:00): in the default TeleOp nothing reports a taken spot (ForcedPark.spotTaken comes only from the AUTONOMOUS mode)")
+    /** Balls aboard: the shovel parks at GATE, the closed mouth, and not at STOW. */
+    @Test
+    public void withBallsAboard() throws IOException {
+        parked(play(Scenarios.ParkFrom.FAR_SPOT, 2));
+        parked(play(Scenarios.ParkFrom.LIFT_UP, 2));
+    }
+
+    @Ignore("Geometry: an 18 in partner in the middle of the 23 in zone overlaps all three spots and leaves 6 cm of zone "
+            + "on each side, less than the pose and camera error, so the robot stops beside it, just short of the zone")
     @Test
     public void withAPartnerOnTheChosenSpot() throws IOException {
         park(Scenarios.ParkFrom.PARTNER_ON_SPOT);
     }
 
-    @Ignore("Sim driver, then a default-TeleOp forced-park bug: the pull never reaches the FLOWER (the robot stops short of the standoff under the drive dead zone); after the takeover the forced park is still under power 0.3 s before 0:00 and rolls at 0:00 (G404), as fromTheFarSpot")
+    @Test
+    public void withTheZoneFullItStandsBesideThePartner() throws IOException {
+        TeleOpRun run = play(Scenarios.ParkFrom.PARTNER_ON_SPOT, 0);
+        still(run);
+        double[] p = Scenarios.partnerSpot();
+        assertTrue(run.name + ": not beside the partner: " + run.x() + ", " + run.y(),
+                Math.abs(run.y() - p[1]) > SIDE_M && Math.hypot(run.x() - p[0], run.y() - p[1]) < 2.0 * SIDE_M);
+    }
+
+    @Ignore("Rule: the robot refuses every FLOWER pull in the last 60 s (G418 risk) and a pull ends within 8 s, so none "
+            + "can be draining when the forced park takes over")
     @Test
     public void withAFlowerPullMidDrain() throws IOException {
         TeleOpRun run = park(Scenarios.ParkFrom.PULL_MID_DRAIN);
         assertTrue(run.name + ": the pull never reached the FLOWER", run.balls.drain().inserts >= 1);
+    }
+
+    @Test
+    public void withThePullHeldAtAFlower() throws IOException {
+        park(Scenarios.ParkFrom.PULL_MID_DRAIN);
     }
 }

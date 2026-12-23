@@ -12,6 +12,7 @@ import org.firstinspires.ftc.teamcode.auto.plan.WorldSnapshot;
 import org.firstinspires.ftc.teamcode.config.Bindings;
 import org.firstinspires.ftc.teamcode.core.LoopContext;
 import org.firstinspires.ftc.teamcode.game.Alliance;
+import org.firstinspires.ftc.teamcode.game.FieldFrames;
 import org.firstinspires.ftc.teamcode.game.ParkSpots;
 import org.firstinspires.ftc.teamcode.io.Inputs;
 import org.firstinspires.ftc.teamcode.io.MatchInputs;
@@ -28,6 +29,7 @@ import org.firstinspires.ftc.teamcode.teleop.DriverIntent;
 import org.firstinspires.ftc.teamcode.teleop.ForcedPark;
 import org.firstinspires.ftc.teamcode.teleop.TeleOpDrive;
 import org.firstinspires.ftc.teamcode.teleop.TeleOpMode;
+import org.firstinspires.ftc.teamcode.world.RobotTracks;
 import org.firstinspires.ftc.teamcode.world.WorldStep;
 import org.firstinspires.ftc.teamcode.world.WorldView;
 
@@ -108,8 +110,13 @@ public final class AutonomousTeleOp implements RequestSource {
         intent.update(in, s, ctx, out);
         double tS = ctx.tS;
         overrideNow = false;
-        if (in.match.phase != MatchInputs.Phase.RUNNING || in.match.opModeKind == MatchInputs.Kind.AUTO
-                || intent.mode() != TeleOpMode.AUTONOMOUS) {
+        boolean teleOp = in.match.phase == MatchInputs.Phase.RUNNING
+                && in.match.opModeKind != MatchInputs.Kind.AUTO;
+        WorldView w = world.view();
+        if (teleOp) {
+            reportTakenSpots(s, w, tS);
+        }
+        if (!teleOp || intent.mode() != TeleOpMode.AUTONOMOUS) {
             idle(intent.stopped() ? State.STOPPED : State.OFF);
             return;
         }
@@ -118,16 +125,9 @@ public final class AutonomousTeleOp implements RequestSource {
             idle(State.STOPPED);
             return;
         }
-        WorldView w = world.view();
         if (park.active()) {
-            // A robot on a park spot sends the forced park to another one in the zone; the avoider holds it beside a
-            // robot.
+            // the avoider holds the forced park beside a robot
             park.avoiderOn(tS);
-            for (int spot = 0; spot < ParkSpots.COUNT; spot++) {
-                if (rules.spotTaken(w, spot)) {
-                    park.spotTaken(spot, s, tS);
-                }
-            }
             idle(State.FORCED_PARK);
             return;
         }
@@ -211,6 +211,25 @@ public final class AutonomousTeleOp implements RequestSource {
         }
         exec.tick(in, s, ctx, out, goal);
         nav.update(goal, s, w, drive.avoid(), intent.alliance() == Alliance.RED, tS, ctx.dtS);
+    }
+
+    /** In every mode: a robot on a park spot sends the forced park to another one, or beside the robot. */
+    private void reportTakenSpots(RobotState s, WorldView w, double tS) {
+        ForcedPark park = intent.forcedPark();
+        if (!park.watching()) {
+            return;
+        }
+        for (int spot = 0; spot < ParkSpots.COUNT; spot++) {
+            int robot = rules.robotOnSpot(w, intent.alliance(), spot);
+            // a track held at the field's edge is a wall seen through a pose error
+            if (robot >= 0 && !atEdge(w.robotXM(robot)) && !atEdge(w.robotYM(robot))) {
+                park.spotTaken(spot, w.robotXM(robot), w.robotYM(robot), s, tS);
+            }
+        }
+    }
+
+    private static boolean atEdge(double fieldM) {
+        return fieldM <= RobotTracks.FIELD_CLAMP_M || fieldM >= FieldFrames.SIZE_M - RobotTracks.FIELD_CLAMP_M;
     }
 
     private void idle(State st) {

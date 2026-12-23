@@ -231,35 +231,46 @@ public final class Scenarios {
     /** The driver never parks and keeps pushing the sticks from 0:15; the forced park must ignore it. */
     public static org.firstinspires.ftc.teamcode.sim.teleop.TeleOpRun teleopEndgamePark(ParkFrom from, long seed,
                                                                                        KineticPort k) {
+        return teleopEndgamePark(from, seed, 0, k);
+    }
+
+    /** With {@code preload} POLLEN aboard at the start (FAR_SPOT and LIFT_UP: the driver scores and collects). */
+    public static org.firstinspires.ftc.teamcode.sim.teleop.TeleOpRun teleopEndgamePark(ParkFrom from, long seed,
+                                                                                       int preload, KineticPort k) {
         SimWorld.Options o = teleopOptions(seed);
         org.firstinspires.ftc.teamcode.sim.teleop.DriverPolicy p;
-        int preload = 2;
         switch (from) {
             case FAR_SPOT:
                 o.start(FieldConfig.FIELD_SIZE_M - 0.5, 0.5, StrictMath.PI);
                 p = org.firstinspires.ftc.teamcode.sim.teleop.DriverPolicy.keepPushing(
-                        org.firstinspires.ftc.teamcode.sim.teleop.DriverPolicy.collectThenScore("AUTO_SCORE", 2), 15.0);
+                        preload > 0 ? org.firstinspires.ftc.teamcode.sim.teleop.DriverPolicy.collectThenScore("AUTO_SCORE", preload)
+                                : org.firstinspires.ftc.teamcode.sim.teleop.DriverPolicy.idle("AUTO_SCORE", 0), 15.0);
                 break;
             case LIFT_UP:
                 p = org.firstinspires.ftc.teamcode.sim.teleop.DriverPolicy.liftUpThenPush(
-                        org.firstinspires.ftc.teamcode.sim.teleop.DriverPolicy.manualPresets(2), 30.0, 15.0);
+                        preload > 0 ? org.firstinspires.ftc.teamcode.sim.teleop.DriverPolicy.manualPresets(preload)
+                                : org.firstinspires.ftc.teamcode.sim.teleop.DriverPolicy.idle("MANUAL", 0), 30.0, 15.0);
                 break;
             case PARTNER_ON_SPOT:
-                p = org.firstinspires.ftc.teamcode.sim.teleop.DriverPolicy.keepPushing(
-                        org.firstinspires.ftc.teamcode.sim.teleop.DriverPolicy.collectThenScore("AUTO_SCORE", 2), 15.0);
+                p = org.firstinspires.ftc.teamcode.sim.teleop.DriverPolicy.lateParkThenPush(4.5);
                 break;
             default:
                 o.start(FieldConfig.FIELD_SIZE_M - 0.6, 1.2, StrictMath.PI);
                 p = org.firstinspires.ftc.teamcode.sim.teleop.DriverPolicy.latePull(18.0);
-                preload = 0;
                 break;
         }
         org.firstinspires.ftc.teamcode.sim.teleop.TeleOpRun run = teleop(from.scenario() + "-" + seed, seed, o, p,
                 false, preload, k);
         teleopLayout(run);
+        // walls, HIVE legs, and a solid partner: the pushing driver stays on the field
+        org.firstinspires.ftc.teamcode.sim.world.Arena arena =
+                org.firstinspires.ftc.teamcode.sim.world.Arena.attach(run.world);
+        org.firstinspires.ftc.teamcode.sim.perception.GeometricWebcam.on(run.world,
+                org.firstinspires.ftc.teamcode.perception.CameraModel.fromConfig(), null);
         if (from == ParkFrom.PARTNER_ON_SPOT) {
             double[] s = partnerSpot();
-            run.world.partnerRobot(s[0], s[1], s[2]);
+            arena.add(true, true, s[0], s[1], s[2], org.firstinspires.ftc.teamcode.sim.world.Scripted.of(
+                    new double[][] {{0.0, s[0], s[1], s[2]}}));
         }
         return run;
     }

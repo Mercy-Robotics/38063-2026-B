@@ -61,7 +61,7 @@ public class TeleOpAvoidanceTest {
         r.intent().modes().pickInInit(mode);
         r.pose(X0, Y0, 0.0).play().step();
         ForcedPark fp = r.intent().forcedPark();
-        fp.setAutoStart(r.ctx.tS + leftS - ForcedPark.TELE_LENGTH_S - ForcedPark.AUTO_TO_TELE_S);
+        fp.start(r.ctx.tS + leftS - ForcedPark.TELE_LENGTH_S);
         return r;
     }
 

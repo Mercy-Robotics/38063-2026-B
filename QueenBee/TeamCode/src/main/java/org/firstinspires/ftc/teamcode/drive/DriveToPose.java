@@ -26,6 +26,8 @@ public final class DriveToPose {
      * Farther off the approach line than this fraction of the distance behind the goal: go to the entry point first.
      */
     public static final double LINE_SLOPE = 0.25;
+    /** How far the chassis lags the command (s): with an approach leg, braking starts this much earlier. */
+    public static final double LAG_S = 0.15; // VERIFY
 
     private final AccelCaps caps;
     private final Detour detour = new Detour();
@@ -124,12 +126,19 @@ public final class DriveToPose {
             double ry = y - gy;
             double behind = -(rx * ux + ry * uy);
             double lateral = Math.abs(-rx * uy + ry * ux);
-            if (behind > 0 && (lateral <= LINE_SLOPE * behind + tolPos || behind <= radius && lateral <= tolPos * 2)) {
+            // the speed across the line must die inside it, or the robot swings past and hunts back
+            double across = Double.isFinite(vx) && Double.isFinite(vy) ? Math.abs(-vx * uy + vy * ux) : 0.0;
+            double swing = across * LAG_S + across * across / (2.0 * caps.userCap(s));
+            if (behind > 0 && swing <= lateral + LINE_SLOPE * behind + tolPos && (lateral <= LINE_SLOPE * behind + tolPos || behind <= radius && lateral <= tolPos * 2)) {
                 straightIn = true;
             } else {
                 tx = gx - radius * ux;
                 ty = gy - radius * uy;
-                extra = radius;
+                // only the speed along the next leg carries through the entry point: a corner needs braking
+                double toX = tx - x;
+                double toY = ty - y;
+                double n = StrictMath.hypot(toX, toY);
+                extra = n > 1e-9 ? radius * Math.max(0.0, (toX * ux + toY * uy) / n) : 0.0;
             }
         }
         if (detourOn) {
@@ -158,7 +167,8 @@ public final class DriveToPose {
         double a = caps.alongRobot(s, rdx, rdy);
         double vMax = maxPower * vFull;
         double remaining = d + extra;
-        double vProfile = Math.min(vMax, StrictMath.sqrt(2.0 * a * remaining));
+        double lag = Double.isNaN(approach) ? 0.0 : LAG_S;
+        double vProfile = Math.min(vMax, a * (StrictMath.sqrt(lag * lag + 2.0 * remaining / a) - lag));
         double vToward = Double.isFinite(vx) && Double.isFinite(vy) ? vx * dirX + vy * dirY : 0.0;
         if (!seeded) {
             vCmd = Math.max(0.0, Math.min(vMax, vToward));

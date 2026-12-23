@@ -28,7 +28,7 @@ public class TeleOpZeroAllocTest {
             // each run: 12 s of TeleOp left, so the endgame cue, PARK NOW, and the takeover all happen inside it
             fp.reset();
             fp.start(r.ctx.tS);
-            fp.setAutoStart(r.ctx.tS + 12.0 - ForcedPark.TELE_LENGTH_S - ForcedPark.AUTO_TO_TELE_S);
+            fp.start(r.ctx.tS + 12.0 - ForcedPark.TELE_LENGTH_S);
             for (int i = 0; i < 500; i++) {
                 int phase = (k[0]++ / 50) % 6;
                 r.releaseAll();

@@ -66,6 +66,14 @@ public interface DriverPolicy {
     }
 
     /**
+     * An empty robot that waits out from our LOADING ZONE, facing it, and from {@code pushLeftS} seconds left pushes the
+     * sticks as {@link #keepPushing}.
+     */
+    static DriverPolicy lateParkThenPush(double pushLeftS) {
+        return new KeepPushing(new FaceZone(new Init("AUTO_SCORE", 0)), pushLeftS, Double.NEGATIVE_INFINITY);
+    }
+
+    /**
      * An empty robot that waits, then at {@code leftS} seconds left drives to the nearest FLOWER with POLLEN and holds the
      * FLOWER pull to the end (the pull is still draining when the forced park takes over) [est timing].
      */
@@ -457,6 +465,38 @@ public interface DriverPolicy {
             if (lifting) {
                 run.driver.hold("LIFT_UP");
             }
+        }
+    }
+
+    final class FaceZone implements DriverPolicy {
+        /** How far out from the wall the robot waits (m) [est]. */
+        static final double OUT_M = 1.5;
+
+        private final Init init;
+        private boolean started;
+
+        FaceZone(Init init) {
+            this.init = init;
+        }
+
+        @Override
+        public String name() {
+            return "faceZone";
+        }
+
+        @Override
+        public void init(TeleOpRun run) {
+            init.run(run);
+        }
+
+        @Override
+        public void decide(TeleOpRun run) {
+            if (!started) {
+                run.driver.press("DRIVE_FRAME");
+                started = true;
+            }
+            run.driveTo(OUT_M, 0.5 * (FieldConfig.ZONE_LOADING_RED_Y_MIN_M + FieldConfig.ZONE_LOADING_RED_Y_MAX_M),
+                    StrictMath.PI, 0.7);
         }
     }
 
