@@ -30,6 +30,7 @@ import org.firstinspires.ftc.teamcode.teleop.ForcedPark;
 import org.firstinspires.ftc.teamcode.teleop.TeleOpDrive;
 import org.firstinspires.ftc.teamcode.teleop.TeleOpMode;
 import org.firstinspires.ftc.teamcode.world.RobotTracks;
+import org.firstinspires.ftc.teamcode.world.TrackKind;
 import org.firstinspires.ftc.teamcode.world.WorldStep;
 import org.firstinspires.ftc.teamcode.world.WorldView;
 
@@ -213,7 +214,7 @@ public final class AutonomousTeleOp implements RequestSource {
         nav.update(goal, s, w, drive.avoid(), intent.alliance() == Alliance.RED, tS, ctx.dtS);
     }
 
-    /** In every mode: a robot on a park spot sends the forced park to another one, or beside the robot. */
+    /** In every mode: a robot on a park spot sends the forced park to another one, or in beside the robot. */
     private void reportTakenSpots(RobotState s, WorldView w, double tS) {
         ForcedPark park = intent.forcedPark();
         if (!park.watching()) {
@@ -223,7 +224,8 @@ public final class AutonomousTeleOp implements RequestSource {
             int robot = rules.robotOnSpot(w, intent.alliance(), spot);
             // a track held at the field's edge is a wall seen through a pose error
             if (robot >= 0 && !atEdge(w.robotXM(robot)) && !atEdge(w.robotYM(robot))) {
-                park.spotTaken(spot, w.robotXM(robot), w.robotYM(robot), s, tS);
+                park.spotTaken(spot, w.robotXM(robot), w.robotYM(robot),
+                        w.robotKind(robot) == TrackKind.OPPONENT, s, tS);
             }
         }
     }

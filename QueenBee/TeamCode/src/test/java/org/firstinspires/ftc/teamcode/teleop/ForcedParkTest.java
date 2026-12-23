@@ -227,20 +227,20 @@ public class ForcedParkTest {
     }
 
     @Test
-    public void withEverySpotTakenTheParkStandsBesideTheRobot() {
+    public void withAnOpponentOnEverySpotTheParkStandsBesideIt() {
         TeleOpRig r = endgame(new TeleOpRig(), 12.0);
         assertTrue(until(r, ForcedPark.State.DRIVING, 12.0));
         double x = 0.23;
         double y = 0.5 * (FieldConfig.ZONE_LOADING_RED_Y_MIN_M + FieldConfig.ZONE_LOADING_RED_Y_MAX_M);
         for (int s = 0; s < ParkSpots.COUNT; s++) {
-            fp(r).spotTaken(s, x, y, r.s, r.ctx.tS);
+            fp(r).spotTaken(s, x, y, true, r.s, r.ctx.tS);
         }
         assertTrue(until(r, ForcedPark.State.DRIVING, 2.0));
         assertEquals(ParkSpotChooser.NONE, fp(r).spot());
         assertTrue(Math.abs(fp(r).goalY() - y) >= 18.0 * 0.0254);
         // a nearer look that has drifted does not pull the goal into the robot
         double goalY = fp(r).goalY();
-        fp(r).spotTaken(ParkSpots.MID, x, y + 0.3, r.s, r.ctx.tS);
+        fp(r).spotTaken(ParkSpots.MID, x, y + 0.3, true, r.s, r.ctx.tS);
         r.step();
         assertEquals(goalY, fp(r).goalY(), EPS);
     }
@@ -263,13 +263,13 @@ public class ForcedParkTest {
         TeleOpRig r = endgame(new TeleOpRig(), 12.0);
         assertTrue(until(r, ForcedPark.State.DRIVING, 12.0));
         int spot = fp(r).spot();
-        fp(r).spotTaken(spot, fp(r).goalX(), fp(r).goalY(), r.s, r.ctx.tS);
+        fp(r).spotTaken(spot, fp(r).goalX(), fp(r).goalY(), false, r.s, r.ctx.tS);
         assertSame(ForcedPark.State.RETARGET, fp(r).state());
         assertTrue(until(r, ForcedPark.State.DRIVING, 2.0));
         assertTrue("another spot in the zone", fp(r).spot() != spot && fp(r).spot() != ParkSpotChooser.NONE);
         // another spot reported taken is only marked: the drive goes on
         int other = fp(r).spot() == ParkSpots.LOW ? ParkSpots.HIGH : ParkSpots.LOW;
-        fp(r).spotTaken(other, fp(r).goalX(), fp(r).goalY(), r.s, r.ctx.tS);
+        fp(r).spotTaken(other, fp(r).goalX(), fp(r).goalY(), false, r.s, r.ctx.tS);
         assertSame(ForcedPark.State.DRIVING, fp(r).state());
     }
 

@@ -6,6 +6,8 @@ import static org.junit.Assert.assertTrue;
 
 import org.firstinspires.ftc.teamcode.RobotState;
 import org.firstinspires.ftc.teamcode.core.LoopContext;
+import org.firstinspires.ftc.teamcode.game.Alliance;
+import org.firstinspires.ftc.teamcode.game.ParkSpots;
 import org.firstinspires.ftc.teamcode.io.DriveOutputs;
 import org.firstinspires.ftc.teamcode.io.Inputs;
 import org.firstinspires.ftc.teamcode.nav.avoid.AvoidResult;
@@ -114,6 +116,32 @@ public class TeleOpAvoidanceTest {
             assertEquals("the hold is not filtered", AvoidResult.CLEAR, a.prog.drive().avoid().reason);
         }
         assertEquals("no back-off while parked", 0L, avoider.backoffs());
+    }
+
+    @Test
+    public void theAvoiderDoesNotHoldThePushBesideAPartnerOff() {
+        TeleOpRig a = rig(TeleOpMode.AUTONOMOUS, 12.0);
+        TeleOpRig ref = rig(TeleOpMode.AUTONOMOUS, 12.0);
+        FixedWorld world = new FixedWorld();
+        a.prog.drive().setAvoidance(new RuleAvoider(), world);
+        double[] mid = new double[3];
+        ParkSpots.pose(Alliance.RED, ParkSpots.MID, 0, mid);
+        world.robot(mid[0], mid[1], TrackKind.PARTNER, 5.0);
+        double y = mid[1] - 9.0 * 0.0254 - StaticKeepOuts.HALF_SIDE_M - ParkPush.LANE_GAP_M;
+        boolean pushed = false;
+        while (a.ctx.tS < a.intent().forcedPark().teleEndS()) {
+            for (TeleOpRig r : new TeleOpRig[] {a, ref}) {
+                r.pose(mid[0], y, 0.0);
+                for (int k = 0; k < ParkSpots.COUNT; k++) {
+                    r.intent().forcedPark().spotTaken(k, mid[0], mid[1], false, r.s, r.ctx.tS);
+                }
+            }
+            stepBoth(a, ref);
+            assertSamePowers("beside the partner", a, ref);
+            assertEquals(AvoidResult.CLEAR, a.prog.drive().avoid().reason);
+            pushed |= a.intent().forcedPark().state() == ForcedPark.State.PUSHING;
+        }
+        assertTrue("it pushed", pushed);
     }
 
     @Test

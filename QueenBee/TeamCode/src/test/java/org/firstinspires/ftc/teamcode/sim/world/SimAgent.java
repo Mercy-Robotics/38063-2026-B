@@ -16,6 +16,8 @@ public final class SimAgent {
     public double vyMps;
     public double omegaRadPerS;
     public double halfSideM = MAX_HALF_SIDE_M;
+    /** Above 0: parked with the motors braked; it slides only when pushed harder than this friction (in g). */
+    public double brakeG;
     public int held;
     /** The intake runs: an {@link Arena.Collector} policy may take balls. */
     boolean intakeOn;

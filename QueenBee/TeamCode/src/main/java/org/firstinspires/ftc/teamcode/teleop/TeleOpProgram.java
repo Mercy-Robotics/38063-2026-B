@@ -145,7 +145,8 @@ public final class TeleOpProgram {
             li.parkNow = p.state() == ForcedPark.State.CUE || p.state() == ForcedPark.State.UNAVAILABLE;
             li.parked = p.parked();
             li.parkDriving = p.state() == ForcedPark.State.TAKEOVER || p.state() == ForcedPark.State.DRIVING
-                    || p.state() == ForcedPark.State.RETARGET || intent.assists().kind() == Assists.Kind.PARK;
+                    || p.state() == ForcedPark.State.RETARGET || p.state() == ForcedPark.State.PUSHING
+                    || intent.assists().kind() == Assists.Kind.PARK;
         }
         leds.write(tS, led);
     }

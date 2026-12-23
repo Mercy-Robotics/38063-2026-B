@@ -172,7 +172,8 @@ public final class TeleOpDrive implements DriveStep {
             t = mixer.turn();
             src = DriveOutputs.Source.STICKS;
         }
-        if (machine && avoider != LocalAvoider.PASS && intent.mode() == TeleOpMode.AUTONOMOUS && !park.parked()) {
+        if (machine && avoider != LocalAvoider.PASS && intent.mode() == TeleOpMode.AUTONOMOUS && !park.parked()
+                && !park.besidePartner(s)) {
             // robot-frame powers -> field velocity -> the filter -> powers
             double vFull = AccelCaps.FULL_POWER_SPEED_MPS;
             double c = StrictMath.cos(heading);

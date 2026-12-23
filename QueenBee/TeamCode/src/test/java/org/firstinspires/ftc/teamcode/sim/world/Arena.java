@@ -85,6 +85,8 @@ public final class Arena implements SimArena {
     public int rams;
     public double opponentContactS;
     public double partnerContactS;
+    /** The hardest hit between us and the partner: closing speed along the contact normal (m/s). */
+    public double partnerImpactMps;
     public double maxDepthM;
     public long nanCommands;
     public int agentShots;
@@ -285,7 +287,11 @@ public final class Arena implements SimArena {
             cmd[1] = 0.0;
             cmd[2] = 0.0;
             a.policy.command(a, w, t, cmd);
-            drive(a, h);
+            if (a.brakeG > 0.0) {
+                brake(a, h);
+            } else {
+                drive(a, h);
+            }
         }
         solveRobots(w, h);
         events(h, tNs);
@@ -297,6 +303,20 @@ public final class Arena implements SimArena {
             blockers.moveBox(blockerBox[i], a.xM, a.yM, a.headingRad);
         }
         steps++;
+    }
+
+    /** A braked robot: friction stops it and never drives it. */
+    private static void brake(SimAgent a, double h) {
+        double dv = a.brakeG * G * h;
+        double v = Math.sqrt(a.vxMps * a.vxMps + a.vyMps * a.vyMps);
+        double k = v > dv ? 1.0 - dv / v : 0.0;
+        a.vxMps *= k;
+        a.vyMps *= k;
+        double dw = dv / a.halfSideM;
+        a.omegaRadPerS = Math.signum(a.omegaRadPerS) * Math.max(0.0, Math.abs(a.omegaRadPerS) - dw);
+        a.xM += a.vxMps * h;
+        a.yM += a.vyMps * h;
+        a.headingRad += a.omegaRadPerS * h;
     }
 
     private void drive(SimAgent a, double h) {
@@ -437,6 +457,9 @@ public final class Arena implements SimArena {
                     nC2A[2 * j] = sx;
                     nC2A[2 * j + 1] = sy;
                     SimAgent ag = agents[j];
+                    if (ag.partner) {
+                        partnerImpactMps = Math.max(partnerImpactMps, s.reportImpactMps[k]);
+                    }
                     if (!ag.partner && s.reportImpactMps[k] >= RAM_MPS) {
                         // before the solve (our change is still pending): we closed at least as fast as they did
                         SimChassis ch = world.chassis;

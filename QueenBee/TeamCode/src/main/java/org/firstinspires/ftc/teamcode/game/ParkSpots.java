@@ -94,12 +94,12 @@ public final class ParkSpots {
         }
     }
 
-    /** The gap to the robot in {@link #beside}. */
-    public static final double BESIDE_GAP_M = 0.03;
+    /** The gap to the robot in {@link #beside}: more than the camera and pose errors together (m). */
+    public static final double BESIDE_GAP_M = 0.12;
     private static final double LEGAL_HALF_SIDE_M = 0.5 * 18.0 * 0.0254;
 
     /**
-     * The pose when a robot at (x, y) leaves no spot free: next to it along the wall, on the side with more of the zone
+     * The pose when an opponent at (x, y) leaves no spot free: next to it along the wall, on the side with more of the zone
      * left. It never overlaps that robot, even where that leaves us short of the zone.
      */
     public static void beside(Alliance alliance, double x, double y, double headingRad, double[] out) {

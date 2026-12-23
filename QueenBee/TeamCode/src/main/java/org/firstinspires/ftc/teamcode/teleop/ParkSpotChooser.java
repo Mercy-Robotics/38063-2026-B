@@ -47,6 +47,15 @@ public final class ParkSpotChooser {
         return tS - blockedAt[s] < BLOCK_HOLD_S;
     }
 
+    public boolean allBlocked(double tS) {
+        for (int i = 0; i < ParkSpots.COUNT; i++) {
+            if (!blocked(i, tS)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     /**
      * @param pickedSpot the gamepad 2 pick, or {@link #NONE}
      * @return the spot, or {@link #NONE} when every spot is blocked

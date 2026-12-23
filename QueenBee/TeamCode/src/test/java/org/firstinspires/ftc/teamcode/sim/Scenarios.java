@@ -214,12 +214,17 @@ public final class Scenarios {
         /** A partner robot standing on the nearest park spot (our LOADING ZONE's middle). */
         PARTNER_ON_SPOT,
         /** A FLOWER pull still draining at the takeover. */
-        PULL_MID_DRAIN;
+        PULL_MID_DRAIN,
+        /** As PARTNER_ON_SPOT with an opponent there that drives back to its spot. */
+        OPPONENT_ON_SPOT;
 
         public String scenario() {
             return TELEOP_ENDGAME_PARK + name().toLowerCase(java.util.Locale.ROOT).replace('_', '-');
         }
     }
+
+    /** Friction of a parked mecanum robot pushed sideways, brakes on (g) [est]. */
+    public static final double PARKED_BRAKE_G = 0.2;
 
     /** The partner's spot for {@link ParkFrom#PARTNER_ON_SPOT}: in our LOADING ZONE, against the wall (F, m, rad). */
     public static double[] partnerSpot() {
@@ -252,6 +257,7 @@ public final class Scenarios {
                                 : org.firstinspires.ftc.teamcode.sim.teleop.DriverPolicy.idle("MANUAL", 0), 30.0, 15.0);
                 break;
             case PARTNER_ON_SPOT:
+            case OPPONENT_ON_SPOT:
                 p = org.firstinspires.ftc.teamcode.sim.teleop.DriverPolicy.lateParkThenPush(4.5);
                 break;
             default:
@@ -267,10 +273,15 @@ public final class Scenarios {
                 org.firstinspires.ftc.teamcode.sim.world.Arena.attach(run.world);
         org.firstinspires.ftc.teamcode.sim.perception.GeometricWebcam.on(run.world,
                 org.firstinspires.ftc.teamcode.perception.CameraModel.fromConfig(), null);
-        if (from == ParkFrom.PARTNER_ON_SPOT) {
+        if (from == ParkFrom.PARTNER_ON_SPOT || from == ParkFrom.OPPONENT_ON_SPOT) {
             double[] s = partnerSpot();
-            arena.add(true, true, s[0], s[1], s[2], org.firstinspires.ftc.teamcode.sim.world.Scripted.of(
-                    new double[][] {{0.0, s[0], s[1], s[2]}}));
+            if (from == ParkFrom.PARTNER_ON_SPOT) {
+                arena.add(true, true, s[0], s[1], s[2],
+                        org.firstinspires.ftc.teamcode.sim.world.AgentPolicy.STATIONARY).brakeG = PARKED_BRAKE_G;
+            } else {
+                arena.add(false, false, s[0], s[1], s[2], org.firstinspires.ftc.teamcode.sim.world.Scripted.of(
+                        new double[][] {{0.0, s[0], s[1], s[2]}}));
+            }
         }
         return run;
     }

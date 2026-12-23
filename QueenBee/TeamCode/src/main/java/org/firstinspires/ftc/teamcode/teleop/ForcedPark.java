@@ -28,10 +28,11 @@ public final class ForcedPark {
      * <ul>
      * <li>TAKEOVER: PARK asked; the shovel stows and the lift comes down (or its wait ends) before DRIVING.</li>
      * <li>RETARGET: stalled; the spot is marked blocked, a back-off, then the next spot.</li>
+     * <li>PUSHING: a partner leaves no free spot; slowly sideways into the zone beside it ({@link ParkPush}).</li>
      * <li>UNAVAILABLE: no trusted pose; the cue only, until the pose returns while a park still fits.</li>
      * </ul> Code order is the log order: append only.
      */
-    public enum State { OFF, ARMED, CUE, TAKEOVER, DRIVING, RETARGET, PARKED, STOPPED, UNAVAILABLE }
+    public enum State { OFF, ARMED, CUE, TAKEOVER, DRIVING, RETARGET, PARKED, STOPPED, UNAVAILABLE, PUSHING }
 
     public static final double TELE_LENGTH_S = 120.0;
     /** The endgame begins with this much left. */
@@ -64,6 +65,8 @@ public final class ForcedPark {
     public static final double STOP_LEAD_S = 0.15;
     /** A robot reported within its own side of the last report is the same one, still there (m, 18 in). */
     public static final double SAME_ROBOT_M = 18.0 * 0.0254;
+    /** Another robot replaces the reported one only after that one is unseen this long (s). */
+    private static final double GONE_S = 0.5;
     /** The turn ramps to 0 over this long (s). */
     public static final double TURN_RAMP_S = 0.3;
     /** The longest TAKEOVER wait for the lift; then the park drives under the lift-up caps, around the HIVE (s). */
@@ -107,6 +110,9 @@ public final class ForcedPark {
     private double takenX;
     private double takenY;
     private double takenAtS = Double.NEGATIVE_INFINITY;
+    private boolean takenOpponent;
+    private final ParkPush push = new ParkPush();
+    private boolean replan;
 
     public ForcedPark(TuningView view, ParkTimer timer, ParkSpotChooser chooser, DriveToPose toPose) {
         this.view = view;
@@ -134,6 +140,9 @@ public final class ForcedPark {
         chooser.reset();
         avoiderOnS = Double.NEGATIVE_INFINITY;
         takenAtS = Double.NEGATIVE_INFINITY;
+        takenOpponent = false;
+        push.clear();
+        replan = false;
         toPose.cancel();
         zero();
         clearEvents();
@@ -198,8 +207,15 @@ public final class ForcedPark {
             chooser.choose(alliance, s.xM, s.yM, s.vxMPerS, s.vyMPerS, key, sup.liftM, liftUp, shovelOut,
                     flowerActive, pickedPark, tS);
             spot = chooser.spot();
-            tPark = spot != ParkSpotChooser.NONE ? chooser.time() : fallbackTime(s, alliance, key, sup, liftUp,
-                    shovelOut, flowerActive);
+            if (spot != ParkSpotChooser.NONE) {
+                push.clear();
+                tPark = chooser.time();
+            } else if (pushable(tS)) {
+                push.plan(alliance, takenX, takenY, s);
+                tPark = push.time(timer, s, key, sup.liftM, liftUp, shovelOut, flowerActive);
+            } else {
+                tPark = fallbackTime(s, alliance, key, sup, liftUp, shovelOut, flowerActive);
+            }
             forcedStartS = teleEndS - ShotRules.END_STOP_MARGIN_S - PARK_MARGIN_TELE_S - tPark;
             cueStartS = forcedStartS - PARK_CUE_LEAD_S;
         }
@@ -262,45 +278,76 @@ public final class ForcedPark {
                         || sup.rangeLatched(SuperState.Mech.LIFT) || sup.lift == SuperState.Lift.ZERO_UNKNOWN;
                 boolean shovelOk = !Assists.shovelOut(sup);
                 if (atSpot(s)) {
+                    push.clear();
                     enter(State.PARKED);
                     parkedEvent = true;
-                    driveGoal();
+                    driveGoal(s);
                 } else if (liftOk && shovelOk) {
                     enter(State.DRIVING);
-                    driveGoal();
+                    driveGoal(s);
                 }
                 break;
             }
             case DRIVING:
+                if (replan) {
+                    chooser.choose(alliance, s.xM, s.yM, s.vxMPerS, s.vyMPerS, key, sup.liftM, liftUp, shovelOut,
+                            false, pickedPark, tS);
+                    spot = chooser.spot();
+                    push.clear();
+                    setGoal(alliance, s, tS);
+                    driveGoal(s);
+                } else if (push.on() && push.nextLeg(s)) {
+                    driveLeg(s);
+                }
+                if (push.on() && push.staged(s)) {
+                    toPose.cancel();
+                    enter(State.PUSHING);
+                    push.begin();
+                    stepPush(s, alliance, key, dt, leftS);
+                    break;
+                }
                 stepDrive(s, key, dt, leftS);
-                if (state == State.DRIVING && stalled(s, dt) && !heldBeside(s, alliance, tS)) {
+                if (stalled(s, dt) && !heldBeside(s, alliance, tS)) {
                     chooser.markBlocked(spot, tS);
+                    if (push.on()) {
+                        push.widen();
+                    }
                     retargetEvent = true;
                     enter(State.RETARGET);
                     backOffGoal(s);
                     break;
                 }
-                if (settled(s, dt)) {
+                if (!push.on() && settled(s, dt)) {
                     enter(State.PARKED);
                     parkedEvent = true;
                 }
                 break;
+            case PUSHING:
+                stepPush(s, alliance, key, dt, leftS);
+                break;
             case RETARGET:
                 stepDrive(s, key, dt, leftS);
-                if (toPose.done() || stateS >= BACK_OFF_S) {
-                    chooser.choose(alliance, s.xM, s.yM, s.vxMPerS, s.vyMPerS, key, sup.liftM, liftUp, shovelOut,
-                            false, pickedPark, tS);
-                    spot = chooser.spot();
+                // seen on the way with no spot free: straight to its side, no back-off
+                boolean goBeside = !push.on() && pushable(tS) && chooser.allBlocked(tS);
+                if (goBeside || toPose.done() || stateS >= BACK_OFF_S) {
+                    if (!push.on() || replan) {
+                        chooser.choose(alliance, s.xM, s.yM, s.vxMPerS, s.vyMPerS, key, sup.liftM, liftUp, shovelOut,
+                                false, pickedPark, tS);
+                        spot = chooser.spot();
+                    }
                     setGoal(alliance, s, tS);
                     enter(State.DRIVING);
-                    driveGoal();
+                    driveGoal(s);
                 }
                 break;
             case PARKED:
                 stepDrive(s, key, dt, leftS);
+                if (push.on()) {
+                    break; // one push only: never back at the partner
+                }
                 if (StrictMath.hypot(s.xM - goalX, s.yM - goalY) > REPARK_M) {
                     enter(State.DRIVING);
-                    driveGoal();
+                    driveGoal(s);
                 }
                 break;
             default:
@@ -316,7 +363,22 @@ public final class ForcedPark {
                 flowerActive);
     }
 
+    /** A robot that may be pushed (not an opponent) stands in the zone. */
+    private boolean pushable(double tS) {
+        return !takenOpponent && (push.on() || tS - takenAtS < ParkSpotChooser.BLOCK_HOLD_S);
+    }
+
     private void setGoal(Alliance alliance, RobotState s, double tS) {
+        replan = false;
+        approach = ParkSpots.approachRad(alliance);
+        if (spot == ParkSpotChooser.NONE && pushable(tS)) {
+            push.plan(alliance, takenX, takenY, s);
+            goalX = push.goalX();
+            goalY = push.goalY();
+            goalH = push.goalH();
+            return;
+        }
+        push.clear();
         if (spot != ParkSpotChooser.NONE) {
             ParkSpots.pose(alliance, spot, chooser.headingIdx(), pose);
         } else if (tS - takenAtS < ParkSpotChooser.BLOCK_HOLD_S) {
@@ -327,17 +389,50 @@ public final class ForcedPark {
         goalX = pose[0];
         goalY = pose[1];
         goalH = pose[2];
-        approach = ParkSpots.approachRad(alliance);
     }
 
-    private void driveGoal() {
+    private void driveLeg(RobotState s) {
+        // the approach along the leg itself: braking allows for the chassis lag
+        toPose.setGoal(push.wayX(), push.wayY(), goalH,
+                StrictMath.atan2(push.wayY() - s.yM, push.wayX() - s.xM), 0.0, 0.02, PARKED_TOL_RAD, DRIVE_TIMEOUT_S,
+                push.leg() == ParkPush.LANE ? ParkPush.LANE_POWER : MAX_POWER);
+    }
+
+    /** The push, then the hold where it ended: on the spot, or as far in as the partner let us. */
+    private void stepPush(RobotState s, Alliance alliance, double key, double dt, double leftS) {
+        push.step(s, dt);
+        double c = StrictMath.cos(s.headingRad);
+        double sn = StrictMath.sin(s.headingRad);
+        fwd = c * push.powerX() + sn * push.powerY();
+        left = -sn * push.powerX() + c * push.powerY();
+        turn = push.turn();
+        endCap(key, leftS);
+        if (push.done() && ParkSpots.partlyInZone(alliance, s.xM, s.yM)) {
+            if (!push.reached()) {
+                goalX = s.xM;
+                goalY = s.yM;
+                goalH = s.headingRad;
+            }
+            toPose.setGoal(goalX, goalY, goalH, Double.NaN, 0.0, PARKED_TOL_M, PARKED_TOL_RAD, DRIVE_TIMEOUT_S,
+                    ParkPush.HOLD_POWER);
+            enter(State.PARKED);
+            parkedEvent = true;
+        }
+    }
+
+    private void driveGoal(RobotState s) {
+        if (push.on()) {
+            push.nextLeg(s);
+            driveLeg(s);
+            return;
+        }
         toPose.setGoal(goalX, goalY, goalH, approach, STRAIGHT_IN_M, PARKED_TOL_M, PARKED_TOL_RAD, DRIVE_TIMEOUT_S,
                 MAX_POWER);
     }
 
     private void backOffGoal(RobotState s) {
-        double dx = goalX - s.xM;
-        double dy = goalY - s.yM;
+        double dx = toPose.goalX() - s.xM;
+        double dy = toPose.goalY() - s.yM;
         double d = StrictMath.hypot(dx, dy);
         double ux = d > 1e-6 ? dx / d : StrictMath.cos(s.headingRad);
         double uy = d > 1e-6 ? dy / d : StrictMath.sin(s.headingRad);
@@ -350,6 +445,24 @@ public final class ForcedPark {
         fwd = toPose.forward();
         left = toPose.left();
         turn = toPose.turn();
+        if (push.on() && (state == State.DRIVING || state == State.RETARGET)) {
+            capWallward(s);
+        }
+        endCap(key, leftS);
+    }
+
+    /** Takes the power toward the wall above {@link ParkPush#wallwardCap} off the command. */
+    private void capWallward(RobotState s) {
+        double ux = StrictMath.cos(approach - s.headingRad);
+        double uy = StrictMath.sin(approach - s.headingRad);
+        double over = fwd * ux + left * uy - push.wallwardCap(s);
+        if (over > 0.0) {
+            fwd -= over * ux;
+            left -= over * uy;
+        }
+    }
+
+    private void endCap(double key, double leftS) {
         // G404: never faster than the robot can still brake from before the end, even short of the spot
         double brakeS = Math.max(0.0, leftS - ShotRules.END_STOP_MARGIN_S - STOP_LEAD_S);
         double cap = timer.accel(key) * brakeS / AccelCaps.FULL_POWER_SPEED_MPS;
@@ -403,6 +516,9 @@ public final class ForcedPark {
             case RETARGET:
                 line.append("AUTO PARK: sticks off");
                 break;
+            case PUSHING:
+                line.append(push.done() ? "AUTO PARK: blocked by a robot" : "AUTO PARK: pushing in");
+                break;
             case PARKED:
                 line.append("AUTO PARK: parked");
                 break;
@@ -442,15 +558,34 @@ public final class ForcedPark {
         return state != State.OFF && state != State.STOPPED;
     }
 
-    /** A robot at (x, y) is seen on park spot {@code spot}: marks it blocked and re-targets a drive to it. */
-    public void spotTaken(int spot, double x, double y, RobotState s, double tS) {
+    /**
+     * A robot at (x, y) is seen on park spot {@code spot}: marks it blocked and re-targets a drive to it.
+     * @param opponent never pushed: the park stands beside it
+     */
+    public void spotTaken(int spot, double x, double y, boolean opponent, RobotState s, double tS) {
         chooser.markBlocked(spot, tS);
-        // the first look, from farthest out, is the best: close in the camera sees only a part of the robot
-        if (tS - takenAtS >= ParkSpotChooser.BLOCK_HOLD_S || StrictMath.hypot(x - takenX, y - takenY) > SAME_ROBOT_M) {
-            takenX = x;
-            takenY = y;
+        boolean same = StrictMath.hypot(x - takenX, y - takenY) <= SAME_ROBOT_M;
+        double unseenS = tS - takenAtS;
+        if (same || unseenS >= GONE_S) {
+            // once driving, the first look, from farthest out, is the best: close in the camera sees only a part
+            if (!same || !active() || unseenS >= ParkSpotChooser.BLOCK_HOLD_S && !push.on()) {
+                takenX = x;
+                takenY = y;
+            }
+            if (active() && same) {
+                push.refine(x, y, s, tS);
+                if (push.wrongSide()) {
+                    takenY = push.partnerFieldY();
+                }
+            }
+            replan |= push.on() && active() && (!same || opponent && !takenOpponent || push.wrongSide());
+            if (state == State.PUSHING && same && opponent) {
+                enter(State.DRIVING); // an opponent after all: off it
+                replan = true;
+            }
+            takenOpponent = opponent;
+            takenAtS = tS;
         }
-        takenAtS = tS;
         if (state == State.DRIVING && spot == this.spot
                 && StrictMath.hypot(s.xM - goalX, s.yM - goalY) > TAKEN_RETARGET_M) {
             retargetEvent = true;
@@ -468,13 +603,19 @@ public final class ForcedPark {
     }
 
     private boolean heldBeside(RobotState s, Alliance alliance, double tS) {
-        return tS - avoiderOnS <= AVOIDER_FRESH_S && ParkSpots.partlyInZone(alliance, s.xM, s.yM)
+        return !push.on() && tS - avoiderOnS <= AVOIDER_FRESH_S && ParkSpots.partlyInZone(alliance, s.xM, s.yM)
                 && StrictMath.hypot(s.xM - goalX, s.yM - goalY) <= TAKEN_RETARGET_M;
     }
 
     /** The forced park owns the drive, the lift, and the shovel this loop. */
     public boolean active() {
-        return state == State.TAKEOVER || state == State.DRIVING || state == State.RETARGET || state == State.PARKED;
+        return state == State.TAKEOVER || state == State.DRIVING || state == State.RETARGET || state == State.PARKED
+                || state == State.PUSHING;
+    }
+
+    /** Lining up beside a partner or pushing it: the avoider must not hold the drive off. */
+    public boolean besidePartner(RobotState s) {
+        return active() && push.near(s);
     }
 
     public boolean parked() {
