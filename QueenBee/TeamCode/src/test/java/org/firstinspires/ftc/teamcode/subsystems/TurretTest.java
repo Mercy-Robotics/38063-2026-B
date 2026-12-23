@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.subsystems;
 
+import org.firstinspires.ftc.teamcode.io.LinkWatch;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
@@ -88,7 +89,7 @@ public class TurretTest {
         Turret t = new Turret(null);
         double base = t.tWorstS();
         t.ehLost(true);
-        assertEquals(base + QbTuning.Io.EH_PROBE_MAX_MS / 1000.0, t.tWorstS(), 1e-12);
+        assertEquals(base + LinkWatch.PROBE_MAX_MS / 1000.0, t.tWorstS(), 1e-12);
         assertTrue(t.speedLimitDegPerS(150.0, true, t.tWorstS()) <= t.speedLimitDegPerS(150.0, true, base));
     }
 

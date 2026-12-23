@@ -44,7 +44,7 @@ public class LedPatternTest {
 
     @Test
     public void readyShowsTheAllianceColor() {
-        LedPattern p = new LedPattern(null);
+        LedPattern p = new LedPattern();
         assertEquals(LedPattern.RED, p.color(LedPattern.Light.READY, Alliance.RED), 0);
         assertEquals(LedPattern.BLUE, p.color(LedPattern.Light.READY, Alliance.BLUE), 0);
         assertEquals(LedPattern.AZURE, p.color(LedPattern.Light.PARKED, Alliance.RED), 0);
@@ -52,7 +52,7 @@ public class LedPatternTest {
 
     @Test
     public void fastFlashesAtTwoHertzAndSolidDoesNot() {
-        LedPattern p = new LedPattern(null);
+        LedPattern p = new LedPattern();
         double on = p.wanted(LedPattern.Light.PARK_NOW, Alliance.RED, 0.1);
         assertNotEquals(on, p.wanted(LedPattern.Light.PARK_NOW, Alliance.RED, 0.3), 0);
         assertEquals(on, p.wanted(LedPattern.Light.PARK_NOW, Alliance.RED, 0.6), 0);
@@ -62,7 +62,7 @@ public class LedPatternTest {
 
     @Test
     public void atMostFourChangesInAnySecond() {
-        Leds leds = new Leds(null);
+        Leds leds = new Leds();
         LedOutputs out = new LedOutputs();
         double[] changes = new double[400];
         int n = 0;

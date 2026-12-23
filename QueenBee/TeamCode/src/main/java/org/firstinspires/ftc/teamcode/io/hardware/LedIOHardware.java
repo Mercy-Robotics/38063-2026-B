@@ -1,6 +1,5 @@
 package org.firstinspires.ftc.teamcode.io.hardware;
 
-import org.firstinspires.ftc.teamcode.config.QbTuning;
 import org.firstinspires.ftc.teamcode.io.LedIO;
 import org.firstinspires.ftc.teamcode.io.LedInputs;
 import org.firstinspires.ftc.teamcode.io.LedOutputs;
@@ -11,8 +10,8 @@ import org.firstinspires.ftc.teamcode.io.LedOutputs;
  * keep-alive). The pattern logic is {@code Leds} (M5). Never throws.
  */
 public final class LedIOHardware implements LedIO {
-    /** Color changes per second at most (ARCHITECTURE.md 5.4; home: {@code QbTuning.Led}). */
-    static final double MAX_HZ = QbTuning.Led.MAX_CHANGE_HZ;
+    /** Color changes per second at most (ARCHITECTURE.md 5.4). */
+    public static final double MAX_HZ = 5.0;
 
     private final CachedServo led;
     private final HardwareLoop loop;

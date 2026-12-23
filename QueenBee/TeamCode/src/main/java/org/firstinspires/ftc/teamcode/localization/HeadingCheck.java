@@ -1,6 +1,5 @@
 package org.firstinspires.ftc.teamcode.localization;
 
-import org.firstinspires.ftc.teamcode.config.TuningView;
 import org.firstinspires.ftc.teamcode.core.LoopContext;
 import org.firstinspires.ftc.teamcode.io.ImuInputs;
 import org.firstinspires.ftc.teamcode.math.Angles;
@@ -10,21 +9,21 @@ import org.firstinspires.ftc.teamcode.math.Angles;
  * patch 04's rule with the IMU health rules, <b>not</b> FieldLab's one-loop rule (M3 G22): a trip needs agreeing checks in
  * a row, and an unhealthy IMU never trips and is never followed. It runs on each fresh IMU sample while the OpMode runs.
  * <ul>
- *   <li><b>Window check</b> (fast faults): the heading change over the last {@code Loc.HEADING_WINDOW_S} from both sources;
- *       more than {@code HEADING_SWITCH_DEG + HEADING_SWITCH_FRAC x |IMU turn|} ({@link #windowLimitRad}) on
+ *   <li><b>Window check</b> (fast faults): the heading change over the last {@code HEADING_WINDOW_S} from both sources;
+ *       more than {@code HEADING_SWITCH_RAD + HEADING_SWITCH_FRAC x |IMU turn|} ({@link #windowLimitRad}) on
  *       {@link #WINDOW_CHECKS} checks in a row trips.</li>
  *   <li><b>Seed check</b> (slow drift): the change since the seed ({@link #setSeed}: the INIT zero, a re-seed, the START
- *       assert) from both sources; more than {@code HEADING_SEED_TRIP_DEG} on {@code HEADING_SEED_CHECKS} checks in a row
+ *       assert) from both sources; more than {@code HEADING_SEED_TRIP_RAD} on {@code HEADING_SEED_CHECKS} checks in a row
  *       trips. A bad zero of 2 deg/s stays under the window limit forever but not under this one.</li>
- *   <li><b>IMU health</b>: a sample is refused, and the check is off until {@code Loc.IMU_HEALTHY_SAMPLES} (10) healthy
- *       samples in a row (then a new seed), when the yaw is bit-identical for {@code Loc.IMU_FROZEN_SAMPLES} (10) samples
- *       while the Pinpoint turned more than {@code Loc.IMU_FROZEN_TURN_DEG} (5) ({@link RejectReason#IMU_FROZEN}); the quaternion is the identity
+ *   <li><b>IMU health</b>: a sample is refused, and the check is off until {@code IMU_HEALTHY_SAMPLES} (10) healthy
+ *       samples in a row (then a new seed), when the yaw is bit-identical for {@code IMU_FROZEN_SAMPLES} (10) samples
+ *       while the Pinpoint turned more than {@code IMU_FROZEN_TURN_RAD} (5) ({@link RejectReason#IMU_FROZEN}); the quaternion is the identity
  *       ({@link RejectReason#IMU_IDENTITY}); the yaw is exactly 0 after being elsewhere ({@link RejectReason#IMU_ZERO}); or
- *       it moved more than {@code Loc.ODOM_MAX_TURN_DPS} allows since the last sample ({@link RejectReason#IMU_JUMP}).
+ *       it moved more than {@code ODOM_MAX_TURN_DPS} allows since the last sample ({@link RejectReason#IMU_JUMP}).
  *       A sample whose yaw is bit-identical to the last one is never checked (it may be the start of a freeze).
- *       While unhealthy, a re-initialize is asked at most once every {@code Loc.IMU_REINIT_PERIOD_S} (6.6.7).</li>
+ *       While unhealthy, a re-initialize is asked at most once every {@code IMU_REINIT_PERIOD_S} (6.6.7).</li>
  *   <li><b>A trip in AUTO</b>: {@link RejectReason#HEADING_DISAGREE} and the hold, on the same loop, for the rest of AUTO
- *       (README R-SPIN-1, HOLD). {@code Loc.AUTO_HEADING_DISAGREE_ACTION} = IMU (continue on the IMU heading) needs a
+ *       (README R-SPIN-1, HOLD). Continuing on the IMU heading instead would need a
  *       healthy IMU and a tag lock first, which only {@code QbLocalizer} knows; it is not built, so a trip always holds.</li>
  *   <li><b>A trip in TeleOp</b>: IMU heading mode for the rest of the OpMode (no switching back): every fresh healthy
  *       sample is a heading measurement {@code z = imuYawRad + imuOffsetRad} in {@code LocSignals}, where the offset
@@ -38,6 +37,27 @@ import org.firstinspires.ftc.teamcode.math.Angles;
  * Pure Java, SI, no allocation after construction.
  */
 public final class HeadingCheck {
+    /** Window check trips over this plus the fraction of the IMU turn. */
+    private static final double HEADING_SWITCH_RAD = Math.toRadians(5.0);
+    /** Part of the IMU turn added to the window limit. */
+    private static final double HEADING_SWITCH_FRAC = 0.03;
+    /** Heading changes compared over this window. */
+    private static final double HEADING_WINDOW_S = 2.0;
+    /** Heading change since the seed, Pinpoint against IMU, that trips. */
+    private static final double HEADING_SEED_TRIP_RAD = Math.toRadians(10.0);
+    /** Seed checks over the limit in a row that trip. */
+    private static final int HEADING_SEED_CHECKS = 3;
+    /** Turns faster than this are ODOM_JUMP. */
+    private static final double ODOM_MAX_TURN_DPS = 540.0; // MEASURE
+    /** Bit-identical yaw samples (while the Pinpoint turns) that mean IMU_FROZEN. */
+    private static final int IMU_FROZEN_SAMPLES = 10;
+    /** Pinpoint turn needed during those samples. */
+    private static final double IMU_FROZEN_TURN_RAD = Math.toRadians(5.0);
+    /** Healthy samples before the check is on again. */
+    private static final int IMU_HEALTHY_SAMPLES = 10;
+    /** An unhealthy IMU is re-initialized at most this often. */
+    private static final double IMU_REINIT_PERIOD_S = 2.0;
+
     /** Window checks in a row that trip (6.4: two). */
     public static final int WINDOW_CHECKS = 2;
     /** Slack on the jump rule for the IMU's own noise and stamp jitter (rad) [est]. */
@@ -82,17 +102,6 @@ public final class HeadingCheck {
     }
 
     private final Out out = new Out();
-    private final TuningView view;
-    private final int slotSwitch;
-    private final int slotFrac;
-    private final int slotWindowS;
-    private final int slotSeedTrip;
-    private final int slotSeedChecks;
-    private final int slotMaxTurn;
-    private final int slotFrozenSamples;
-    private final int slotFrozenTurn;
-    private final int slotHealthySamples;
-    private final int slotReinitS;
 
     private final long[] ringNs = new long[RING];
     private final double[] ringPin = new double[RING];
@@ -130,18 +139,7 @@ public final class HeadingCheck {
     private double imuOffset;
 
     /** A check over this tuning view (slots looked up once here). */
-    public HeadingCheck(TuningView view) {
-        this.view = view;
-        slotSwitch = OdometryGuard.slot(view, "Loc.HEADING_SWITCH_DEG");
-        slotFrac = OdometryGuard.slot(view, "Loc.HEADING_SWITCH_FRAC");
-        slotWindowS = OdometryGuard.slot(view, "Loc.HEADING_WINDOW_S");
-        slotSeedTrip = OdometryGuard.slot(view, "Loc.HEADING_SEED_TRIP_DEG");
-        slotSeedChecks = OdometryGuard.slot(view, "Loc.HEADING_SEED_CHECKS");
-        slotMaxTurn = OdometryGuard.slot(view, "Loc.ODOM_MAX_TURN_DPS");
-        slotFrozenSamples = OdometryGuard.slot(view, "Loc.IMU_FROZEN_SAMPLES");
-        slotFrozenTurn = OdometryGuard.slot(view, "Loc.IMU_FROZEN_TURN_DEG");
-        slotHealthySamples = OdometryGuard.slot(view, "Loc.IMU_HEALTHY_SAMPLES");
-        slotReinitS = OdometryGuard.slot(view, "Loc.IMU_REINIT_PERIOD_S");
+    public HeadingCheck() {
     }
 
     /** This check's result (filled in place by {@link #process}). */
@@ -188,9 +186,9 @@ public final class HeadingCheck {
         seedOver = 0;
     }
 
-    /** The window limit for an IMU turn of {@code imuTurnRad}: {@code HEADING_SWITCH_DEG + HEADING_SWITCH_FRAC x |turn|}. */
+    /** The window limit for an IMU turn of {@code imuTurnRad}: {@code HEADING_SWITCH_RAD + HEADING_SWITCH_FRAC x |turn|}. */
     public double windowLimitRad(double imuTurnRad) {
-        return Math.toRadians(view.getDouble(slotSwitch)) + view.getDouble(slotFrac) * Math.abs(imuTurnRad);
+        return HEADING_SWITCH_RAD + HEADING_SWITCH_FRAC * Math.abs(imuTurnRad);
     }
 
     /**
@@ -198,7 +196,7 @@ public final class HeadingCheck {
      * last seed, with both rules inside their limits.
      */
     public boolean confirmsHeading() {
-        return healthy && seedValid && agreeSinceSeed >= Math.max(1, OdometryGuard.count(view, slotSeedChecks));
+        return healthy && seedValid && agreeSinceSeed >= Math.max(1, HEADING_SEED_CHECKS);
     }
 
     /** IMU heading mode (TeleOp, after a trip). */
@@ -272,7 +270,7 @@ public final class HeadingCheck {
                 healthyRun = 0;
             } else if (!healthy) {
                 healthyRun++;
-                if (healthyRun >= (everHealthy ? Math.max(1, OdometryGuard.count(view, slotHealthySamples)) : 1)) {
+                if (healthyRun >= (everHealthy ? Math.max(1, IMU_HEALTHY_SAMPLES) : 1)) {
                     healthy = true;
                     everHealthy = true;
                     ringSize = 0; // a new history and a new seed after a recovery
@@ -309,7 +307,7 @@ public final class HeadingCheck {
                 }
             }
         }
-        if (!healthy && connected && (ctx.nowNs - lastReinitNs) * 1e-9 >= view.getDouble(slotReinitS) && everHealthy) {
+        if (!healthy && connected && (ctx.nowNs - lastReinitNs) * 1e-9 >= IMU_REINIT_PERIOD_S && everHealthy) {
             out.wantReinit = true;
             lastReinitNs = ctx.nowNs;
         }
@@ -344,7 +342,7 @@ public final class HeadingCheck {
                        LocSignals sig) {
         out.checked = true;
         // Window check: the newest sample at or before now - window (the oldest one while the history is shorter).
-        long from = ctx.nowNs - (long) (view.getDouble(slotWindowS) * 1e9);
+        long from = ctx.nowNs - (long) (HEADING_WINDOW_S * 1e9);
         int ref = -1;
         for (int i = 0; i < ringSize; i++) {
             int k = (ringHead - 1 - i + RING) % RING;
@@ -363,7 +361,7 @@ public final class HeadingCheck {
 
         double seedDiff = Math.abs((pinU - seedPin) - (imuU - seedImu));
         out.seedDiffRad = seedDiff;
-        seedOver = seedDiff > Math.toRadians(view.getDouble(slotSeedTrip)) ? seedOver + 1 : 0;
+        seedOver = seedDiff > HEADING_SEED_TRIP_RAD ? seedOver + 1 : 0;
 
         if (windowOver == 0 && seedOver == 0) {
             imuOffset = Angles.normalize(pinRaw + fieldOffsetRad - imuRaw); // c_imu at the last agreeing check
@@ -372,7 +370,7 @@ public final class HeadingCheck {
             agreeSinceSeed = 0;
         }
         boolean windowTrip = windowOver >= WINDOW_CHECKS;
-        boolean seedTrip = seedOver >= Math.max(1, OdometryGuard.count(view, slotSeedChecks));
+        boolean seedTrip = seedOver >= Math.max(1, HEADING_SEED_CHECKS);
         if (!windowTrip && !seedTrip) {
             return;
         }
@@ -404,15 +402,15 @@ public final class HeadingCheck {
             bad = RejectReason.IMU_ZERO;
         } else if (haveLast) {
             double dt = Math.max(0.0, (imu.sampleNs - lastYawNs) * 1e-9);
-            double maxTurn = Math.toRadians(view.getDouble(slotMaxTurn));
+            double maxTurn = Math.toRadians(ODOM_MAX_TURN_DPS);
             if (Math.abs(Angles.error(lastYaw, yaw)) > maxTurn * dt + JUMP_SLACK_RAD) {
                 bad = RejectReason.IMU_JUMP;
             }
         }
         if (haveLast && Double.doubleToRawLongBits(yaw) == Double.doubleToRawLongBits(lastYaw)) {
             sameYaw++;
-            if (bad == RejectReason.NONE && sameYaw >= OdometryGuard.count(view, slotFrozenSamples) - 1
-                    && Math.abs(pinU - pinAtYawChange) > Math.toRadians(view.getDouble(slotFrozenTurn))) {
+            if (bad == RejectReason.NONE && sameYaw >= IMU_FROZEN_SAMPLES - 1
+                    && Math.abs(pinU - pinAtYawChange) > IMU_FROZEN_TURN_RAD) {
                 bad = RejectReason.IMU_FROZEN;
             }
         } else {

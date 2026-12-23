@@ -1,6 +1,5 @@
 package org.firstinspires.ftc.teamcode.game;
 
-import org.firstinspires.ftc.teamcode.config.QbTuning;
 import org.firstinspires.ftc.teamcode.core.PortedFrom;
 
 /**
@@ -9,6 +8,9 @@ import org.firstinspires.ftc.teamcode.core.PortedFrom;
  */
 @PortedFrom("skeleton:logic/game/MatchClock.java")
 public final class MatchClock {
+    public static final double AUTO_SEC = 30.0;
+    public static final double TELEOP_SEC = 120.0;
+
     private final double lengthSec;
     private double startSec = Double.NaN;
 
@@ -17,11 +19,11 @@ public final class MatchClock {
     }
 
     public static MatchClock auto() {
-        return new MatchClock(QbTuning.Match.AUTO_SEC);
+        return new MatchClock(AUTO_SEC);
     }
 
     public static MatchClock teleop() {
-        return new MatchClock(QbTuning.Match.TELEOP_SEC);
+        return new MatchClock(TELEOP_SEC);
     }
 
     /** Call at PLAY. */

@@ -4,7 +4,7 @@ import org.firstinspires.ftc.teamcode.teleop.DriverIntent;
 
 /**
  * Gamepad 2's intent hints in the AUTONOMOUS TeleOp mode (AUTONOMY.md 9, decision AU-2), each alive for
- * {@code Autonomy.HINT_LIFE_S} after its tap: the partner is going to its FLOWER (that FLOWER is claimed), the partner
+ * {@code HINT_LIFE_S} after its tap: the partner is going to its FLOWER (that FLOWER is claimed), the partner
  * is shooting at our up CELL's face (the middle spot is claimed), a defender is on us (the nearest opponent is a hard
  * keep-out for the planner), a FLOWER was pulled (the FLOWER nearest us is skipped). Legal in TeleOp only: AUTO reads
  * no gamepad (G-rules on driver input in AUTO). The world model is read-only to lane C, so the hints live here and the

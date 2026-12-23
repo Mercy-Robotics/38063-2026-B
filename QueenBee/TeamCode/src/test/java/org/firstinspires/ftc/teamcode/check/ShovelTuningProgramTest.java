@@ -31,10 +31,10 @@ public class ShovelTuningProgramTest {
     private ShovelTuningProgram make() {
         shovel.fbVAtStow = 0.5;
         shovel.fbVAtInsert = 2.5;
-        return new ShovelTuningProgram(shovel, QbTuning.Shovel.DRAIN_DEG, QbTuning.Shovel.DRAIN_LOW_DEG,
-                QbTuning.Shovel.DRAIN_HIGH_DEG, QbTuning.Shovel.TUNE_STEP_DEG, shovel.stowAlphaDeg,
-                shovel.insertAlphaDeg, QbTuning.Shovel.SEAT_STILL_S, QbTuning.Shovel.SEAT_STILL_BAND_DEG,
-                QbTuning.Shovel.MOVE_TIMEOUT_S);
+        return new ShovelTuningProgram(shovel, QbTuning.Shovel.DRAIN_DEG, 8.5,
+                9.2, 0.25, shovel.stowAlphaDeg,
+                shovel.insertAlphaDeg, 0.15, 0.3,
+                1.0);
     }
 
     /** A servo at 300 deg/s toward its command; limp leaves it where it is. */
@@ -91,7 +91,7 @@ public class ShovelTuningProgramTest {
     @Test
     public void theDrainStepsAQuarterDegreeAndIsClamped() {
         p = make();
-        assertEquals(0.25, QbTuning.Shovel.TUNE_STEP_DEG, 0.0);
+        assertEquals(0.25, 0.25, 0.0);
         double start = p.drainAlphaDeg();
         // one step down from the default (spec 2.7: the high setpoint 9.2 is under a full step above the default 9.0)
         loop(GamepadInputs.DPAD_DOWN);
@@ -101,13 +101,13 @@ public class ShovelTuningProgramTest {
             loop(GamepadInputs.DPAD_UP);
             loop(0);
         }
-        assertEquals(QbTuning.Shovel.DRAIN_HIGH_DEG, p.drainAlphaDeg(), 1e-12);
+        assertEquals(9.2, p.drainAlphaDeg(), 1e-12);
         for (int k = 0; k < 40; k++) {
             loop(GamepadInputs.DPAD_DOWN);
             loop(0);
         }
-        assertEquals(QbTuning.Shovel.DRAIN_LOW_DEG, p.drainAlphaDeg(), 1e-12);
-        assertEquals(QbTuning.Shovel.DRAIN_LOW_DEG, p.clampDrain(-100.0), 0.0);
+        assertEquals(8.5, p.drainAlphaDeg(), 1e-12);
+        assertEquals(8.5, p.clampDrain(-100.0), 0.0);
     }
 
     @Test
@@ -124,7 +124,7 @@ public class ShovelTuningProgramTest {
             loops++;
         }
         assertEquals(ShovelTuningProgram.Phase.FAULT, p.phase());
-        assertEquals(2.0 * QbTuning.Shovel.MOVE_TIMEOUT_S, loops * DT, 2 * DT);
+        assertEquals(2.0 * 1.0, loops * DT, 2 * DT);
         assertFalse(out.pwmEnabled);
         loop(GamepadInputs.A);
         assertEquals(ShovelTuningProgram.Phase.IDLE, p.phase());

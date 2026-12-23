@@ -24,7 +24,7 @@ public class DockControllerTest {
     private static final double DT = DriveToPoseTest.DT;
 
     private static double vFull(TuningView v) {
-        return v.getDouble(v.slotOf("DriveAccel.FULL_POWER_SPEED_MPS", 0));
+        return AccelCaps.FULL_POWER_SPEED_MPS;
     }
 
     /** A dock run: the shovel sweeps out 0.3 s into WAIT_SWEEP; returns the plant. */
@@ -91,7 +91,7 @@ public class DockControllerTest {
         double worstYaw = 0;
         for (int i = 0; i < 100; i++) {
             Assists.flowerAxis(i % 2 == 0 ? Alliance.RED : Alliance.BLUE, (i / 2) % 2, axis);
-            DockController d = new DockController(new DriveToPose(new AccelCaps(view), view), view);
+            DockController d = new DockController(new DriveToPose(new AccelCaps(view)));
             double trueDepth = DockController.ESTIMATE_DEPTH_M + (rnd.nextDouble() - 0.5) * 0.06;
             double along = DockController.ESTIMATE_DEPTH_M + d.standoffM() + 0.2 + rnd.nextDouble() * 0.5;
             double lateral = (rnd.nextDouble() - 0.5) * 0.3;
@@ -115,7 +115,7 @@ public class DockControllerTest {
         assertEquals(QbConfig.Size.EXTENT_FRONT_M + 0.5 * FieldConfig.FLOWER_TOP_OPENING_M,
                 DockController.ESTIMATE_DEPTH_M, 1e-12);
         TestView view = new TestView();
-        DockController d = new DockController(new DriveToPose(new AccelCaps(view), view), view);
+        DockController d = new DockController(new DriveToPose(new AccelCaps(view)));
         d.start(FieldConfig.FLOWER_RED_WALL_AXIS_X_M, FieldConfig.FLOWER_RED_WALL_AXIS_Y_M);
         assertFalse(d.depthMeasured());
         assertEquals(DockController.ESTIMATE_DEPTH_M, d.depthM(), 0);
@@ -123,8 +123,9 @@ public class DockControllerTest {
 
     @Test
     public void aMeasuredOffsetEndsAtItsDepthWithoutAWall() {
-        TestView view = new TestView().set("Shovel.DOCK_AXIS_OFFSET_M", 0.30);
-        DockController d = new DockController(new DriveToPose(new AccelCaps(view), view), view);
+        TestView view = new TestView();
+        DockController d = new DockController(new DriveToPose(new AccelCaps(view)));
+        d.axisOffsetM = 0.30;
         double[] axis = new double[2];
         Assists.flowerAxis(Alliance.RED, 0, axis);
         dock(d, axis, 0.0, 1.0, 0.05, 0.05, view, 15.0, false);
@@ -136,7 +137,7 @@ public class DockControllerTest {
     @Test
     public void anOffCenterContactRetriesOnceThenRefuses() {
         TestView view = new TestView();
-        DockController d = new DockController(new DriveToPose(new AccelCaps(view), view), view);
+        DockController d = new DockController(new DriveToPose(new AccelCaps(view)));
         double[] axis = new double[2];
         Assists.flowerAxis(Alliance.RED, 0, axis);
         dock(d, axis, DockController.ESTIMATE_DEPTH_M, 1.0, 0.0, 0.1, view, 40.0, false, 0.08);
@@ -148,7 +149,7 @@ public class DockControllerTest {
     @Test
     public void theShovelsBackOffClearsTheStandoff() {
         TestView view = new TestView();
-        DockController d = new DockController(new DriveToPose(new AccelCaps(view), view), view);
+        DockController d = new DockController(new DriveToPose(new AccelCaps(view)));
         double[] axis = new double[2];
         Assists.flowerAxis(Alliance.RED, 1, axis);
         DriveToPoseTest.Plant p = dock(d, axis, DockController.ESTIMATE_DEPTH_M, 1.0, 0.02, 0.0, view, 20.0, true);
@@ -162,7 +163,7 @@ public class DockControllerTest {
     @Test
     public void aLostPoseRefusesWithZeroPower() {
         TestView view = new TestView();
-        DockController d = new DockController(new DriveToPose(new AccelCaps(view), view), view);
+        DockController d = new DockController(new DriveToPose(new AccelCaps(view)));
         d.start(FieldConfig.FLOWER_REAR_AXIS_X_M, FieldConfig.FLOWER_REAR_AXIS_Y_M);
         d.step(Double.NaN, 1, 0, 0, 0, 0, DT, Double.NaN, false, false, 2.0);
         assertSame(DockController.Refuse.NO_POSE, d.refuse());

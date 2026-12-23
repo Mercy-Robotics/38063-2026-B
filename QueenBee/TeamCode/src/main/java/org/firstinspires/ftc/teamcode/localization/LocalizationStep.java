@@ -98,14 +98,14 @@ public final class LocalizationStep {
     public LocalizationStep(TuningView view, PoseState pose) {
         this.view = view;
         this.pose = pose;
-        odom = new OdometryGuard(view);
-        setup = new PinpointSetup(view);
-        gyro = new GyroGuard(view);
-        tilt = new TiltWatch(view);
-        heading = new HeadingCheck(view);
-        startAssert = new StartAssert(view);
-        gate = new HeadingGate(view);
-        spin = new SpinWatchdog(view);
+        odom = new OdometryGuard();
+        setup = new PinpointSetup();
+        gyro = new GyroGuard();
+        tilt = new TiltWatch();
+        heading = new HeadingCheck();
+        startAssert = new StartAssert();
+        gate = new HeadingGate();
+        spin = new SpinWatchdog();
         loc = new QbLocalizer(view);
         ContactAnchors.startSigmas(startSigmas);
         frame.signals = sig;

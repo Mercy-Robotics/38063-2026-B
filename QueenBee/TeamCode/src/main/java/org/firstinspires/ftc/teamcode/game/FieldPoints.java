@@ -1,6 +1,6 @@
 package org.firstinspires.ftc.teamcode.game;
 
-import org.firstinspires.ftc.teamcode.config.QbTuning;
+import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 import org.firstinspires.ftc.teamcode.core.PortedFrom;
 import org.firstinspires.ftc.teamcode.math.Point2;
@@ -13,6 +13,9 @@ import org.firstinspires.ftc.teamcode.math.Pose2;
  */
 @PortedFrom("skeleton:logic/field/FieldPoints.java")
 public final class FieldPoints {
+    public static final double ROBOT_LENGTH_MM = QbConfig.Size.START_BOX_LENGTH_M * 1000.0;
+    public static final double ROBOT_WIDTH_MM = QbConfig.Size.START_BOX_WIDTH_M * 1000.0;
+
     private FieldPoints() {
     }
 
@@ -55,7 +58,7 @@ public final class FieldPoints {
     }
 
     /** Robot center to a wall its flat shield face touches (in): half the 452 mm square footprint. */
-    public static final double CONTACT_IN = QbTuning.Robot.LENGTH_MM / 2.0 / 25.4;
+    public static final double CONTACT_IN = ROBOT_LENGTH_MM / 2.0 / 25.4;
 
     /**
      * All four FLOWER centers in the field frame (in; FieldConfig FLOWER axes) [MEASURE]: on the red wall, the rear wall,
@@ -84,7 +87,7 @@ public final class FieldPoints {
      * flower.axisFromWall to its left [MEASURE].
      */
     public static final double SEAT_FORWARD_IN = 314.6 / 25.4;
-    public static final double SEAT_LEFT_IN = (QbTuning.Robot.WIDTH_MM / 2.0
+    public static final double SEAT_LEFT_IN = (ROBOT_WIDTH_MM / 2.0
             + (FieldConfig.FIELD_RAIL_INSET_M - FieldConfig.FLOWER_AXIS_FROM_WALL_M) * 1000.0) / 25.4;
 
     /** Robot seat pose for a FLOWER center and a robot heading (left side on the wall). */

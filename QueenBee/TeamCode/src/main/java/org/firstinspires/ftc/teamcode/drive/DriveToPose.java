@@ -1,6 +1,5 @@
 package org.firstinspires.ftc.teamcode.drive;
 
-import org.firstinspires.ftc.teamcode.config.TuningView;
 import org.firstinspires.ftc.teamcode.game.FieldFrames;
 import org.firstinspires.ftc.teamcode.nav.avoid.Detour;
 import org.firstinspires.ftc.teamcode.nav.avoid.StaticKeepOuts;
@@ -23,10 +22,11 @@ import org.firstinspires.ftc.teamcode.nav.avoid.StaticKeepOuts;
  * robot-frame powers ({@link #forward()}, {@link #left()}, {@link #turn()}) before the caps. Pure, allocation-free.
  * <p>
  * AUTONOMY.md 7: with {@link #useDetour} on, the point it drives at is the first waypoint of a {@link Detour} around the
- * HIVE frame grown by our half diagonal plus {@code Avoid.HIVE_MARGIN_M} (the straight assist drives crossed a HIVE
+ * HIVE frame grown by our half diagonal plus {@code HIVE_MARGIN_M} (the straight assist drives crossed a HIVE
  * leg, G417); the profile then runs on the whole route's length. Off (the default) it drives straight, as before.
  */
 public final class DriveToPose {
+
     /** The feedforward fades over this last distance (3 in) [TUNE]. */
     public static final double FADE_M = 0.0762;
     /** Position P gain (m/s per m) [TUNE]. */
@@ -43,9 +43,6 @@ public final class DriveToPose {
     public static final double LINE_SLOPE = 0.25;
 
     private final AccelCaps caps;
-    private final TuningView view;
-    private final int slotFullSpeed;
-    private final int slotHiveMargin;
     private final Detour detour = new Detour();
     private boolean detourOn;
     private boolean detouring;
@@ -75,15 +72,8 @@ public final class DriveToPose {
     private double turn;
     private double distance = Double.NaN;
 
-    public DriveToPose(AccelCaps caps, TuningView view) {
+    public DriveToPose(AccelCaps caps) {
         this.caps = caps;
-        this.view = view;
-        int s = view.slotOf("DriveAccel.FULL_POWER_SPEED_MPS", 0);
-        if (s < 0) {
-            throw new IllegalStateException("DriveToPose: DriveAccel.FULL_POWER_SPEED_MPS is missing from the view");
-        }
-        slotFullSpeed = s;
-        slotHiveMargin = view.slotOf("Avoid.HIVE_MARGIN_M", 0);
     }
 
     /** Routes every goal around the HIVE frame (AUTONOMY.md 7); false (the default) drives straight. Setup only. */
@@ -186,8 +176,7 @@ public final class DriveToPose {
         }
         detouring = false;
         if (detourOn) {
-            double margin = slotHiveMargin >= 0 ? view.getDouble(slotHiveMargin) : StaticKeepOuts.DEFAULT_HIVE_MARGIN_M;
-            detour.plan(x, y, tx, ty, StaticKeepOuts.hiveGrowM(margin));
+            detour.plan(x, y, tx, ty, StaticKeepOuts.hiveGrowM(StaticKeepOuts.HIVE_MARGIN_M));
             if (!detour.direct()) {
                 double nx = detour.nextX();
                 double ny = detour.nextY();
@@ -202,7 +191,7 @@ public final class DriveToPose {
         double d = StrictMath.hypot(ex, ey);
         distance = StrictMath.hypot(gx - x, gy - y);
         double headErr = FieldFrames.wrapRad(gh - h);
-        double vFull = view.getDouble(slotFullSpeed);
+        double vFull = AccelCaps.FULL_POWER_SPEED_MPS;
         // direction in the robot frame
         double c = StrictMath.cos(h);
         double sn = StrictMath.sin(h);

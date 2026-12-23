@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.subsystems;
 
+import org.firstinspires.ftc.teamcode.io.LinkWatch;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
@@ -78,7 +79,7 @@ public class LiftTest {
         assertEquals(0.0, l.endCap(0.5, Double.NaN), 0.0);
         double before = l.endCap(0.9, Lift.TRAVEL_M - l.endZoneM / 2.0);
         l.ehLost(true);
-        assertEquals(l.loopWorstS + QbTuning.Io.EH_PROBE_MAX_MS / 1000.0 + l.ehWatchdogS, l.runOnS(), 1e-12);
+        assertEquals(l.loopWorstS + LinkWatch.PROBE_MAX_MS / 1000.0 + l.ehWatchdogS, l.runOnS(), 1e-12);
         assertTrue(l.endCap(0.9, Lift.TRAVEL_M - l.endZoneM / 2.0) <= before);
     }
 

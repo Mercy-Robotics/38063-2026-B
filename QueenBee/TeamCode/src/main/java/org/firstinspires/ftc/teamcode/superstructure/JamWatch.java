@@ -1,7 +1,6 @@
 package org.firstinspires.ftc.teamcode.superstructure;
 
-import org.firstinspires.ftc.teamcode.config.QbTuning;
-import org.firstinspires.ftc.teamcode.config.TuningView;
+import org.firstinspires.ftc.teamcode.io.HubIO;
 
 /**
  * Jam redundancy for one Expansion Hub motor (ARCHITECTURE.md 7.2, decision J1, 2026-12-12: "use jams and encoders for
@@ -69,14 +68,14 @@ public final class JamWatch {
     public double overloadCapS = 1.0;
     /** C (and E) ignored after a command step or reversal [TUNE]. */
     public double ignoreAfterStepS = 0.3;
-    /** E ignored at most this long while a flywheel spins up ({@code Jam.SPIN_UP_MASK_S}) [TUNE]. */
+    /** E ignored at most this long while a flywheel spins up ({@code SPIN_UP_MASK_S}) [TUNE]. */
     public double spinUpMaskS = 1.5;
     /** A command change larger than this is a step [TUNE]. */
     public double stepPower = 0.2;
     /** C armed when the stall current at the command is at least this times the alert level. */
     public double armRatio = 1.25;
     /** The motor's over-current alert level (A) [est, MEASURE at the bench]. */
-    public double alertA = QbTuning.Io.JAM_CURRENT_ALERT_A;
+    public double alertA = HubIO.JAM_CURRENT_ALERT_A;
     /** The motor's 12 V stall current (A) [est, MEASURE]. */
     public double stall12vA = 9.2;
     /** Under this command the motor counts as commanded 0. */
@@ -86,7 +85,7 @@ public final class JamWatch {
     /** The bit set this long at command 0 is OVERCURRENT_STUCK [TUNE]. */
     public double stuckS = 1.0;
     /** The reverse burst's power, at most 0.5 (ARCHITECTURE.md 7.2). */
-    public double unjamMaxPower = QbTuning.Jam.UNJAM_MAX_POWER;
+    public double unjamMaxPower = 0.5;
     /** The reverse burst's length [TUNE]. */
     public double burstS = 0.25;
     /** A JAM within this long of a burst's end is the next try [TUNE]. */
@@ -95,7 +94,6 @@ public final class JamWatch {
     public int maxTries = 3;
 
     private final String prefix;
-    private int[] slots;
 
     // ------------------------------------------------------------------------------------------- state
     private Result result = Result.NORMAL;
@@ -138,38 +136,6 @@ public final class JamWatch {
     /** The motor's name. */
     public String name() {
         return prefix;
-    }
-
-    /** The bound tunables ({@code QbTuning.Jam}; one set for every EH motor). */
-    private static final String[] NAMES = {
-            "Jam.ENC_FRAC", "Jam.ENC_SEC", "Jam.CUR_SEC", "Jam.ONE_SOURCE_S", "Jam.OVERLOAD_S", "Jam.OVERLOAD_CAP",
-            "Jam.OVERLOAD_HOLD_S", "Jam.INRUSH_MASK_S", "Jam.DISAGREE_LIMIT", "Jam.STUCK_BIT_S", "Jam.UNJAM_REVERSE_S",
-            "Jam.UNJAM_TRIES", "Jam.CUR_ARM_FACTOR", "Jam.SPIN_UP_MASK_S"};
-
-    /** Looks the tunable slots up once (setup). */
-    public void bind(TuningView v) {
-        slots = Superstructure.slots(v, NAMES);
-    }
-
-    /** Reads the bound tunables (each loop; allocation-free). */
-    public void fill(TuningView v) {
-        if (slots == null || v == null) {
-            return;
-        }
-        slowFrac = Superstructure.read(v, slots[0], slowFrac);
-        encS = Superstructure.read(v, slots[1], encS);
-        curS = Superstructure.read(v, slots[2], curS);
-        encOnlyEscalateS = Superstructure.read(v, slots[3], encOnlyEscalateS);
-        curOnlyOverloadS = Superstructure.read(v, slots[4], curOnlyOverloadS);
-        overloadCapFrac = Superstructure.read(v, slots[5], overloadCapFrac);
-        overloadCapS = Superstructure.read(v, slots[6], overloadCapS);
-        ignoreAfterStepS = Superstructure.read(v, slots[7], ignoreAfterStepS);
-        disagreeLimit = Superstructure.readInt(v, slots[8], disagreeLimit);
-        stuckS = Superstructure.read(v, slots[9], stuckS);
-        burstS = Superstructure.read(v, slots[10], burstS);
-        maxTries = Superstructure.readInt(v, slots[11], maxTries);
-        armRatio = Superstructure.read(v, slots[12], armRatio);
-        spinUpMaskS = Superstructure.read(v, slots[13], spinUpMaskS);
     }
 
     /**

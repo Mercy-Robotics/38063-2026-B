@@ -1,6 +1,5 @@
 package org.firstinspires.ftc.teamcode.localization;
 
-import org.firstinspires.ftc.teamcode.config.TuningView;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.firstinspires.ftc.teamcode.core.LoopContext;
 import org.firstinspires.ftc.teamcode.io.OdometryInputs;
@@ -16,7 +15,7 @@ import org.firstinspires.ftc.teamcode.io.OdometryOutputs;
  *       loops for the four queued writes to land.</li>
  *   <li><b>Read back</b> the two offsets. A mismatch is read a second time before it counts (a failed REV I2C read returns
  *       0, AUTO-SPIN.md 8.1); two wrong read-backs in a row are one failed try, and the settings are written again. After
- *       {@code Loc.PINPOINT_CONFIG_TRIES} (3) failed tries: {@link Out#configFailed} ({@code PINPOINT_CONFIG_FAILED}, WARNING; arming refused,
+ *       {@code PINPOINT_CONFIG_TRIES} (3) failed tries: {@link Out#configFailed} ({@code PINPOINT_CONFIG_FAILED}, WARNING; arming refused,
  *       because a lost strafe direction or offset slides the robot sideways). A read-back that does not come within
  *       {@link #READBACK_TIMEOUT_LOOPS} counts as a wrong one.</li>
  *   <li><b>CRC</b>: once {@code deviceVersion} reads 3 or newer, ask for CRC error detection (firmware 1 and 2 throw on it;
@@ -31,6 +30,9 @@ import org.firstinspires.ftc.teamcode.io.OdometryOutputs;
  * The INIT line: {@code Pinpoint fw N, CRC on} ({@link #statusLine}). Pure Java, no allocation after construction.
  */
 public final class PinpointSetup {
+    /** Settings write and read-back tries before PINPOINT_CONFIG_FAILED. */
+    int maxTries = 3;
+
     /** Loops after a write request before the read-back (the four settings writes, one per loop, plus margin). */
     public static final int WRITE_SETTLE_LOOPS = 6;
     /** Loops a read-back may take before it counts as a wrong one (about 0.5 s at 50 Hz) [est]. */
@@ -94,7 +96,7 @@ public final class PinpointSetup {
     /** One loop's result, filled in place. */
     public static final class Out {
         public Phase phase = Phase.IDLE;
-        /** Failed write tries so far (0 to {@code Loc.PINPOINT_CONFIG_TRIES}). */
+        /** Failed write tries so far (0 to {@code PINPOINT_CONFIG_TRIES}). */
         public int tries;
         /** {@code PINPOINT_CONFIG_FAILED}: AUTO does not arm (6.6.2). Latched until {@link #restart()}. */
         public boolean configFailed;
@@ -118,8 +120,6 @@ public final class PinpointSetup {
 
     private final Out out = new Out();
     private final Settings settings;
-    private final TuningView view;
-    private final int slotTries;
 
     private Phase phase = Phase.IDLE;
     private int tries;
@@ -144,14 +144,12 @@ public final class PinpointSetup {
     private OdometryInputs.Status lastStatus = OdometryInputs.Status.NOT_READY;
 
     /** The setup with the CAD-fed settings. */
-    public PinpointSetup(TuningView view) {
-        this(view, Settings.fromConfig());
+    public PinpointSetup() {
+        this(Settings.fromConfig());
     }
 
-    public PinpointSetup(TuningView view, Settings settings) {
-        this.view = view;
+    public PinpointSetup(Settings settings) {
         this.settings = settings;
-        slotTries = OdometryGuard.slot(view, "Loc.PINPOINT_CONFIG_TRIES");
     }
 
     /** A new OpMode (or a new INIT): start over from the write. */
@@ -350,7 +348,7 @@ public final class PinpointSetup {
             return;
         }
         tries++;
-        if (tries >= Math.max(1, OdometryGuard.count(view, slotTries))) {
+        if (tries >= Math.max(1, maxTries)) {
             configFailed = true;
             configured = false;
             phase = Phase.FAILED;

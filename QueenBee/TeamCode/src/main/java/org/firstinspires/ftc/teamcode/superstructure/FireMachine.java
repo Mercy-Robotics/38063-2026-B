@@ -64,9 +64,9 @@ public final class FireMachine {
     // ------------------------------------------------------------------------------------------- tunables (Fire.*)
     /** Dip fraction k for POLLEN and NECTAR [TUNE]. */
     public double dipFracPollen = 0.04;
-    public double dipFracNectar = 0.06;
+    public double dipFracNectar = 0.04;
     /** After the turn, the dip may still come this long (s). */
-    public double dipLateS = 0.1;
+    public double dipLateS = 0.08;
     /** Recovery before the next feed (s): {@code QbTuning.Shooter.*_RECOVERY_SEC}. */
     public double recoverPollenS = 0.05;
     public double recoverNectarS = 0.15;
@@ -74,13 +74,12 @@ public final class FireMachine {
     public double recoverTimeoutS = 1.0;
     /** ABORT clears after this (s). */
     public double abortS = 0.3;
-    /** RECOVER's wheel band: the wheel within this fraction of its target ({@code Fire.RECOVER_BAND}). */
+    /** RECOVER's wheel band: the wheel within this fraction of its target ({@code RECOVER_BAND}). */
     public double recoverBand = 0.03;
 
     public final GateCrank gate;
     /** The escapement pads: clamped before the gate opens, released after it shuts. */
     public final Escapement escapement;
-    private int[] slots;
 
     private SuperState.Fire state = SuperState.Fire.IDLE;
     private double sinceS;
@@ -98,11 +97,6 @@ public final class FireMachine {
     private boolean dipWithoutEdge;
     private Refusal refusal = Refusal.NONE;
 
-    /** The bound tunables ({@code QbTuning.Fire} and the recovery waits of {@code QbTuning.Shooter}). */
-    private static final String[] NAMES = {
-            "Fire.DIP_FRAC", "Fire.DIP_WINDOW_S", "Shooter.POLLEN_RECOVERY_SEC", "Shooter.NECTAR_RECOVERY_SEC",
-            "Fire.RECOVER_TIMEOUT_S", "Fire.RECOVER_BAND"};
-
     public FireMachine(GateCrank gate) {
         this(gate, null);
     }
@@ -113,7 +107,6 @@ public final class FireMachine {
     }
 
     public void bind(TuningView v) {
-        slots = Superstructure.slots(v, NAMES);
         gate.bind(v);
         escapement.bind(v);
     }
@@ -121,16 +114,6 @@ public final class FireMachine {
     public void fill(TuningView v) {
         gate.fill(v);
         escapement.fill(v);
-        if (slots == null || v == null) {
-            return;
-        }
-        dipFracPollen = Superstructure.read(v, slots[0], dipFracPollen);
-        dipFracNectar = dipFracPollen;
-        dipLateS = Superstructure.read(v, slots[1], dipLateS);
-        recoverPollenS = Superstructure.read(v, slots[2], recoverPollenS);
-        recoverNectarS = Superstructure.read(v, slots[3], recoverNectarS);
-        recoverTimeoutS = Superstructure.read(v, slots[4], recoverTimeoutS);
-        recoverBand = Superstructure.read(v, slots[5], recoverBand);
     }
 
     /** One loop; publishes the events in {@code s}. */

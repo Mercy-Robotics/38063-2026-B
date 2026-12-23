@@ -1,6 +1,5 @@
 package org.firstinspires.ftc.teamcode.core;
 
-import org.firstinspires.ftc.teamcode.config.QbTuning;
 
 /**
  * Step 1 of the loop (ARCHITECTURE.md 5.1, championship A1): one clock reading becomes {@code t}, the measured
@@ -12,11 +11,11 @@ import org.firstinspires.ftc.teamcode.config.QbTuning;
  * for the mechanisms (M5).
  */
 public final class DtGuard {
-    /** The largest {@code dt} limiters and integrators see (s) [TUNE] (home: {@code QbTuning.Loop}). */
-    public static final double DT_CAP_S = QbTuning.Loop.DT_CAP_S;
-    /** A loop gap over this is LONG_GAP (s) [TUNE] (home: {@code QbTuning.Loop}). */
-    public static final double LONG_GAP_S = QbTuning.Loop.LONG_GAP_MS / 1000.0;
-    private static final long LONG_GAP_NS = QbTuning.Loop.LONG_GAP_MS * 1_000_000L;
+    /** The largest {@code dt} limiters and integrators see (s) [TUNE]. */
+    public static final double DT_CAP_S = 0.05; // VERIFY
+    /** A loop gap over this is LONG_GAP (s) [TUNE]. */
+    public static final double LONG_GAP_S = 150 / 1000.0; // VERIFY
+    private static final long LONG_GAP_NS = 150 * 1_000_000L; // VERIFY
 
     private static final double S_PER_NS = 1e-9;
 

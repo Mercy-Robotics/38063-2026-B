@@ -14,7 +14,7 @@ import org.firstinspires.ftc.teamcode.world.WorldView;
  *   <li><b>Projection:</b> each detection's pixel center goes to the plane z = ball radius with the pose at the frame's
  *       capture time; a size-versus-range check (the blob must be about as wide as a ball at that depth) and the in-field
  *       check ({@link StaticMap#ballPossible}) reject tape, robot parts, and people behind the walls.</li>
- *   <li><b>Association:</b> global nearest pair first, same kind only, gate {@code World.BALL_GATE_M} plus 2 sigma.</li>
+ *   <li><b>Association:</b> global nearest pair first, same kind only, gate {@code BALL_GATE_M} plus 2 sigma.</li>
  *   <li><b>Confirmation:</b> a new track opens at 0.5 and is published only after a second frame confirms it (0.8); an
  *       unconfirmed track that misses two frames in view is deleted.</li>
  *   <li><b>Decay:</b> in view and not detected, half-life {@code BALL_IN_VIEW_HALF_LIFE_S} per frame; out of view,

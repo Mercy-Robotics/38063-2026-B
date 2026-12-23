@@ -103,7 +103,7 @@ public class ForcedParkTest {
             ForcedPark f = fp(r);
             // the hand value: the best free spot's p90 time from a fresh timer
             TestView v = r.view;
-            ParkTimer t = new ParkTimer(v, new AccelCaps(v));
+            ParkTimer t = new ParkTimer(new AccelCaps(v));
             double best = Double.POSITIVE_INFINITY;
             double[] p = new double[3];
             double key = Assists.liftKey(sup);
@@ -222,8 +222,8 @@ public class ForcedParkTest {
 
     @Test
     public void neverPushesLongerThanParkPushMax() {
-        TestView v = new TestView().set("Assist.PARK_PUSH_MAX_S", 0.1);
-        TeleOpRig r = endgame(new TeleOpRig(Bindings.OpMode.QB_TELEOP, v), 12.0);
+        TeleOpRig r = endgame(new TeleOpRig(), 12.0);
+        fp(r).pushMaxS = 0.1;
         assertTrue(until(r, ForcedPark.State.DRIVING, 12.0));
         assertTrue(pushUntilRetarget(r) <= 0.1 + TeleOpRig.DT);
     }
@@ -374,7 +374,7 @@ public class ForcedParkTest {
     @Test
     public void theSpotPick() {
         TestView v = new TestView();
-        ParkSpotChooser c = new ParkSpotChooser(new ParkTimer(v, new AccelCaps(v)));
+        ParkSpotChooser c = new ParkSpotChooser(new ParkTimer(new AccelCaps(v)));
         double x = 0.35;
         double y = 2.0;
         // nearest from below the zone: Plow
@@ -405,7 +405,7 @@ public class ForcedParkTest {
     @Test
     public void theChoiceHasFivePercentHysteresis() {
         TestView v = new TestView();
-        ParkSpotChooser c = new ParkSpotChooser(new ParkTimer(v, new AccelCaps(v)));
+        ParkSpotChooser c = new ParkSpotChooser(new ParkTimer(new AccelCaps(v)));
         double[] lo = new double[3];
         double[] mid = new double[3];
         ParkSpots.pose(Alliance.RED, ParkSpots.LOW, 0, lo);

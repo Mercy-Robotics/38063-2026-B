@@ -1,6 +1,5 @@
 package org.firstinspires.ftc.teamcode.io.hardware;
 
-import org.firstinspires.ftc.teamcode.config.QbTuning;
 import org.firstinspires.ftc.teamcode.io.MatchInputs;
 import org.firstinspires.ftc.teamcode.logging.ByteRing;
 import org.firstinspires.ftc.teamcode.logging.HubLogName;
@@ -19,8 +18,8 @@ import java.util.TimeZone;
  * {@code /sdcard/FIRST/queenbee/logs/qb-<yyyyMMdd>-<HHmmss>-<kind>.wpilog} ({@link HubLogName}: the hub clock's date
  * and time in the hub's default time zone (which may be UTC), read once here, plus the OpMode kind, also written as
  * the header's {@code kind}, so a reader can pair the AUTO and TELEOP files of one match), the
- * {@link InputLog} with the viewer entries when {@code QbTuning.Log.ASCOPE_VIEW} is on, and its writer thread, which
- * first deletes the oldest logs past {@code QbTuning.Log.DISK_CAP_MB} and {@code MAX_FILES} ({@link LogFolder}) and
+ * {@link InputLog} with the viewer entries when {@code ASCOPE_VIEW} is on, and its writer thread, which
+ * first deletes the oldest logs past {@code DISK_CAP_MB} and {@code MAX_FILES} ({@link LogFolder}) and
  * then does every write, stopping the file at {@code FILE_CAP_MB} or when the card's usable space falls under
  * {@code MIN_FREE_MB} ({@link LogWriterThread#limit}). File-only: nothing here streams, so competition mode (R704)
  * changes nothing.
@@ -29,6 +28,17 @@ import java.util.TimeZone;
  * file only and never reaches a decision or the log's timestamps.
  */
 public final class HubLogFiles {
+    /** Writes the Kinetic and AdvantageScope entries (robot pose, predicted arc, match phase) into the match log. */
+    public static final boolean ASCOPE_VIEW = true;
+    /** Oldest match logs are deleted at INIT past this total. */
+    private static final int DISK_CAP_MB = 512;
+    /** Oldest match logs are deleted at INIT past this count. */
+    private static final int MAX_FILES = 400;
+    /** One match log stops growing past this size (LOG_OFF alert). */
+    private static final int FILE_CAP_MB = 64;
+    /** The match log stops writing when the card has less free space than this (LOG_OFF alert). */
+    private static final int MIN_FREE_MB = 64;
+
     private HubLogFiles() {
     }
 
@@ -70,11 +80,11 @@ public final class HubLogFiles {
             if (file == null) {
                 return null;
             }
-            boolean view = QbTuning.Log.ASCOPE_VIEW;
-            long capBytes = QbTuning.Log.DISK_CAP_MB * 1024L * 1024L;
-            int maxFiles = QbTuning.Log.MAX_FILES;
-            long fileCapBytes = QbTuning.Log.FILE_CAP_MB * 1024L * 1024L;
-            long minFreeBytes = QbTuning.Log.MIN_FREE_MB * 1024L * 1024L;
+            boolean view = ASCOPE_VIEW;
+            long capBytes = DISK_CAP_MB * 1024L * 1024L;
+            int maxFiles = MAX_FILES;
+            long fileCapBytes = FILE_CAP_MB * 1024L * 1024L;
+            long minFreeBytes = MIN_FREE_MB * 1024L * 1024L;
             LogSchema schema = LogSchema.standard(LogMetadata.World.ROBOT, view);
             LogMetadata meta = LogMetadata.builder().world(LogMetadata.World.ROBOT).mode(opModeName)
                     .kind(HubLogName.kind(kind)).build();

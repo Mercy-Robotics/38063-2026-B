@@ -1,6 +1,5 @@
 package org.firstinspires.ftc.teamcode.shot;
 
-import org.firstinspires.ftc.teamcode.config.QbTuning;
 import org.firstinspires.ftc.teamcode.logging.LogRecord;
 
 /**
@@ -23,9 +22,9 @@ import org.firstinspires.ftc.teamcode.logging.LogRecord;
  * construction.
  */
 public final class ShotTrim {
-    public static final int BINS = QbTuning.Shot.TRIM_BINS;
-    static final double BIN_START_M = QbTuning.Shot.TRIM_BIN_START_M;
-    static final double BIN_WIDTH_M = QbTuning.Shot.TRIM_BIN_WIDTH_M;
+    public static final int BINS = 8;
+    public static final double BIN_START_M = 0.6;
+    public static final double BIN_WIDTH_M = 0.5;
     /** The rate limits are per this many shots (section 15). */
     static final int RATE_SHOTS = 10;
 

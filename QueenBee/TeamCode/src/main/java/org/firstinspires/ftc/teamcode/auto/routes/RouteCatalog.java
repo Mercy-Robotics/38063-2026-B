@@ -1,6 +1,5 @@
 package org.firstinspires.ftc.teamcode.auto.routes;
 
-import org.firstinspires.ftc.teamcode.config.QbTuning;
 import org.firstinspires.ftc.teamcode.core.PortedFrom;
 import org.firstinspires.ftc.teamcode.game.FieldPoints;
 import org.firstinspires.ftc.teamcode.math.Pose2;
@@ -19,6 +18,9 @@ import java.util.List;
  */
 @PortedFrom(value = "skeleton:logic/auto/RouteCatalog.java", retireIn = "M6")
 public final class RouteCatalog {
+    /** AUTO GARDEN aims this far into both walls. */
+    private static final double GARDEN_PUSH_IN = 3.0;
+
     public static final String TWO_TIPS_GARDEN_FLOWER_PARK = "two_tips_garden_flower_park";
     public static final String GARDEN_SHOOT_PARK = "garden_shoot_park";
     public static final String FLOWER_SHOOT_PARK = "flower_shoot_park";
@@ -26,7 +28,7 @@ public final class RouteCatalog {
     public static final String LEAVE_PARK = "leave_park";
 
     /** Robot center to a wall its face touches (in). */
-    private static final double ON_WALL_IN = QbTuning.Robot.LENGTH_MM / 2.0 / 25.4 + 0.05;
+    private static final double ON_WALL_IN = FieldPoints.ROBOT_LENGTH_MM / 2.0 / 25.4 + 0.05;
 
     /** Start: front on the audience wall at x 35 (R1), facing the audience; volley 1 from here. */
     static final Pose2 AUDIENCE_START = Pose2.ofDegrees(35.0, ON_WALL_IN, -90.0);
@@ -37,11 +39,11 @@ public final class RouteCatalog {
      */
     static final Pose2 GARDEN_CORNER = Pose2.ofDegrees(ON_WALL_IN, ON_WALL_IN, 180.0);
     /**
-     * The GARDEN intake step's target: {@code Anchor.GARDEN_PUSH_IN} past the corner into both walls, so the drive keeps pushing
+     * The GARDEN intake step's target: {@code GARDEN_PUSH_IN} past the corner into both walls, so the drive keeps pushing
      * forward and left into the corner (the drive stall seats it, autos-draft) and the contact re-anchor can fire.
      */
-    static final Pose2 GARDEN_CORNER_PUSH = Pose2.ofDegrees(ON_WALL_IN - QbTuning.Anchor.GARDEN_PUSH_IN,
-            ON_WALL_IN - QbTuning.Anchor.GARDEN_PUSH_IN, 180.0);
+    static final Pose2 GARDEN_CORNER_PUSH = Pose2.ofDegrees(ON_WALL_IN - GARDEN_PUSH_IN,
+            ON_WALL_IN - GARDEN_PUSH_IN, 180.0);
     /** GARDEN line-up (autos-draft R1): left side on the audience wall at x 21, facing the red wall. */
     static final Pose2 GARDEN_LINEUP = Pose2.ofDegrees(21.0, ON_WALL_IN, 180.0);
     /** A shooting spot on the audience side (R1 volley 4 spot). */

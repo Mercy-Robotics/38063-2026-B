@@ -47,6 +47,7 @@ import org.firstinspires.ftc.teamcode.world.WorldStep;
  * Allocation-free.
  */
 public final class AutoDriveStep implements DriveStep {
+
     /** A dock goal lies this close to a FLOWER axis (m): the pre-dock is farther, the dock nearer. */
     public static final double DOCK_MATCH_M = 0.45;
     /** Timeout per DriveToPose goal (s): the executor's own leg timeouts end a task first. */
@@ -61,7 +62,6 @@ public final class AutoDriveStep implements DriveStep {
     private final DockController dock;
     private final double[] w = new double[DriveOutputs.WHEELS];
     private final TuningView view;
-    private final int slotFullSpeed;
     private final AvoidResult avoid = new AvoidResult();
     private LocalAvoider avoider = LocalAvoider.PASS;
     private WorldStep world = WorldStep.NONE;
@@ -84,11 +84,10 @@ public final class AutoDriveStep implements DriveStep {
     public AutoDriveStep(DriveGoal goal, TuningView view) {
         this.goal = goal;
         this.caps = new AccelCaps(view);
-        this.toPose = new DriveToPose(caps, view);
-        this.dockPose = new DriveToPose(caps, view);
-        this.dock = new DockController(dockPose, view);
+        this.toPose = new DriveToPose(caps);
+        this.dockPose = new DriveToPose(caps);
+        this.dock = new DockController(dockPose);
         this.view = view;
-        this.slotFullSpeed = view == null ? -1 : view.slotOf("DriveAccel.FULL_POWER_SPEED_MPS", 0);
     }
 
     /**
@@ -194,7 +193,7 @@ public final class AutoDriveStep implements DriveStep {
             headingErr = FieldFrames.wrapRad(gh - h);
         }
         if (!docking && fallWindow(ctx.tS)) {
-            double vFull = slotFullSpeed >= 0 ? view.getDouble(slotFullSpeed) : 1.0;
+            double vFull = AccelCaps.FULL_POWER_SPEED_MPS;
             double c = StrictMath.cos(h);
             double sn = StrictMath.sin(h);
             double fz = zeroNaN(f);
@@ -215,7 +214,7 @@ public final class AutoDriveStep implements DriveStep {
         }
         if (avoider != LocalAvoider.PASS) {
             // AUTONOMY.md 8: robot-frame powers -> field velocity -> the filter -> powers
-            double vFull = slotFullSpeed >= 0 ? view.getDouble(slotFullSpeed) : 1.0;
+            double vFull = AccelCaps.FULL_POWER_SPEED_MPS;
             double c = StrictMath.cos(h);
             double sn = StrictMath.sin(h);
             double fz = zeroNaN(f);

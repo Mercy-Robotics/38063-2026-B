@@ -1,6 +1,5 @@
 package org.firstinspires.ftc.teamcode.localization;
 
-import org.firstinspires.ftc.teamcode.config.TuningView;
 import org.firstinspires.ftc.teamcode.core.LoopContext;
 import org.firstinspires.ftc.teamcode.io.ImuInputs;
 import org.firstinspires.ftc.teamcode.io.OdometryInputs;
@@ -10,23 +9,38 @@ import org.firstinspires.ftc.teamcode.io.OdometryInputs;
  * dead wheels: a bump or a ball under a wheel lifts a pod, which then under-counts. So a tilt raises the odometry's process
  * noise and pauses tag frames; it never scales the odometry steps.
  * <ul>
- *   <li><b>Bump</b> ({@link #bump}): the Pinpoint velocity changes faster than {@code Loc.BUMP_ACCEL_MPS2} or its turn rate
- *       faster than {@code Loc.BUMP_ALPHA_RADPS2} between two readings (6.2).</li>
- *   <li><b>Burst</b>: the IMU is read every loop for {@code Loc.IMU_BURST_S} after a bump, after a routine sample over
- *       {@code Loc.TILT_ON_DEG}, and while any other owner asks ({@code burstRequests}); it is extended while the robot is
+ *   <li><b>Bump</b> ({@link #bump}): the Pinpoint velocity changes faster than {@code BUMP_ACCEL_MPS2} or its turn rate
+ *       faster than {@code BUMP_ALPHA_RADPS2} between two readings (6.2).</li>
+ *   <li><b>Burst</b>: the IMU is read every loop for {@code IMU_BURST_S} after a bump, after a routine sample over
+ *       {@code TILT_ON_RAD}, and while any other owner asks ({@code burstRequests}); it is extended while the robot is
  *       not level. {@link #burstWanted()} is read by the IMU slot logic for the next loop.</li>
  *   <li><b>Tilt</b> = {@code acos(cos(dPitch) cos(dRoll))} from the level reference (INIT confirm, hand-off);
  *       {@code tiltRate} = the largest pitch or roll rate between burst samples over the last {@link #RATE_WINDOW_S}.</li>
- *   <li><b>States</b>: {@link TiltState#TILTED} over {@code TILT_ON_DEG}; back to {@link TiltState#LEVEL} only after
- *       {@code Loc.TILT_OFF_HOLD_S} under {@code TILT_OFF_DEG}; {@link TiltState#TILT_UNKNOWN} when a burst saw no fresh IMU
+ *   <li><b>States</b>: {@link TiltState#TILTED} over {@code TILT_ON_RAD}; back to {@link TiltState#LEVEL} only after
+ *       {@code TILT_OFF_HOLD_S} under {@code TILT_OFF_RAD}; {@link TiltState#TILT_UNKNOWN} when a burst saw no fresh IMU
  *       sample for {@link #SILENT_S}, or a burst is wanted with no IMU. Never LEVEL from silence: leaving TILT_UNKNOWN
  *       takes the same level hold on fresh samples (fails closed).</li>
- *   <li><b>Tilt factor</b> (0 to 1, {@code PoseUncertainty.predict}): {@code min(1, tilt / TILT_FULL_DEG)} while TILTED, 1
+ *   <li><b>Tilt factor</b> (0 to 1, {@code PoseUncertainty.predict}): {@code min(1, tilt / TILT_FULL_RAD)} while TILTED, 1
  *       while TILT_UNKNOWN, 0 when LEVEL; {@link #positionVarianceM2} is the per-step noise {@code (ds x factor)^2}.</li>
  * </ul>
  * Pure Java, SI, {@code StrictMath} for the trigonometry, no allocation after construction.
  */
 public final class TiltWatch {
+    /** IMU read every loop this long after a bump. */
+    private static final double IMU_BURST_S = 0.5;
+    /** Tilt over this is TILTED. */
+    private static final double TILT_ON_RAD = Math.toRadians(2.0);
+    /** Tilt under this (for the hold time) is LEVEL again. */
+    private static final double TILT_OFF_RAD = Math.toRadians(1.2);
+    /** Tilt where the odometry noise reaches its full step (about where a pod leaves the tile). */
+    private static final double TILT_FULL_RAD = Math.toRadians(4.0);
+    /** A velocity change faster than this starts the IMU burst. */
+    private static final double BUMP_ACCEL_MPS2 = 8.0;
+    /** A turn-rate change faster than this starts the IMU burst. */
+    private static final double BUMP_ALPHA_RADPS2 = 30.0;
+    /** Tilt must stay under the off limit this long. */
+    private static final double TILT_OFF_HOLD_S = 0.2;
+
     /** Fresh-sample silence during a burst that makes the tilt unknown (s; 6.5). */
     public static final double SILENT_S = 0.5;
     /** The tilt-rate window (s; 6.5). */
@@ -50,14 +64,6 @@ public final class TiltWatch {
     }
 
     private final Out out = new Out();
-    private final TuningView view;
-    private final int slotBurstS;
-    private final int slotOn;
-    private final int slotOff;
-    private final int slotFull;
-    private final int slotBumpAccel;
-    private final int slotBumpAlpha;
-    private final int slotOffHold;
 
     private double levelPitch;
     private double levelRoll;
@@ -87,15 +93,7 @@ public final class TiltWatch {
     private long lastVelNs;
 
     /** A watch over this tuning view (slots looked up once here). */
-    public TiltWatch(TuningView view) {
-        this.view = view;
-        slotBurstS = OdometryGuard.slot(view, "Loc.IMU_BURST_S");
-        slotOn = OdometryGuard.slot(view, "Loc.TILT_ON_DEG");
-        slotOff = OdometryGuard.slot(view, "Loc.TILT_OFF_DEG");
-        slotFull = OdometryGuard.slot(view, "Loc.TILT_FULL_DEG");
-        slotBumpAccel = OdometryGuard.slot(view, "Loc.BUMP_ACCEL_MPS2");
-        slotBumpAlpha = OdometryGuard.slot(view, "Loc.BUMP_ALPHA_RADPS2");
-        slotOffHold = OdometryGuard.slot(view, "Loc.TILT_OFF_HOLD_S");
+    public TiltWatch() {
     }
 
     /** This watch's result (filled in place by {@link #process}). */
@@ -146,7 +144,7 @@ public final class TiltWatch {
                 double dvy = vy - lastVy;
                 double accel = Math.sqrt(dvx * dvx + dvy * dvy) / dt;
                 double alpha = Math.abs(w - lastOmega) / dt;
-                hit = accel > view.getDouble(slotBumpAccel) || alpha > view.getDouble(slotBumpAlpha);
+                hit = accel > BUMP_ACCEL_MPS2 || alpha > BUMP_ALPHA_RADPS2;
             }
         }
         haveVel = true;
@@ -168,9 +166,9 @@ public final class TiltWatch {
      */
     public void process(ImuInputs imu, boolean bump, int burstRequests, LoopContext ctx, LocSignals sig) {
         long now = ctx.nowNs;
-        long burstNs = (long) (view.getDouble(slotBurstS) * 1e9);
-        double on = Math.toRadians(view.getDouble(slotOn));
-        double off = Math.toRadians(view.getDouble(slotOff));
+        long burstNs = (long) (IMU_BURST_S * 1e9);
+        double on = TILT_ON_RAD;
+        double off = TILT_OFF_RAD;
         out.bumpEvent = bump;
 
         boolean imuThere = imu != null && imu.connected;
@@ -197,7 +195,7 @@ public final class TiltWatch {
                     below = true;
                     belowSinceNs = now;
                 }
-                if (state != TiltState.LEVEL && (now - belowSinceNs) * 1e-9 + 1e-9 >= view.getDouble(slotOffHold)) {
+                if (state != TiltState.LEVEL && (now - belowSinceNs) * 1e-9 + 1e-9 >= TILT_OFF_HOLD_S) {
                     state = TiltState.LEVEL;
                 }
             } else {
@@ -242,7 +240,7 @@ public final class TiltWatch {
     public double factor() {
         switch (state) {
             case TILTED:
-                double full = Math.toRadians(view.getDouble(slotFull));
+                double full = TILT_FULL_RAD;
                 return full > 0.0 ? Math.min(1.0, tilt / full) : 1.0;
             case TILT_UNKNOWN:
                 return 1.0;

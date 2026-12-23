@@ -30,7 +30,7 @@ public class PathBudgetTest {
         HubFactor f = HubFactor.load();
         double factor = f.f(HubFactor.Family.PLANNER);
         ComputeWorker worker = ComputeWorker.inline(new TestClock());
-        PathService svc = new PathService(null);
+        PathService svc = new PathService();
         svc.bindWorker(worker);
         PathResult r = new PathResult();
         long[] ns = new long[REQUESTS];

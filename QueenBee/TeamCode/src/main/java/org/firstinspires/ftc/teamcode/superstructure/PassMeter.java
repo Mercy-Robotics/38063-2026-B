@@ -28,7 +28,7 @@ public final class PassMeter {
     private double startTicks;
     private double lastLength = Double.NaN;
 
-    private static final String[] NAMES = {"Count.PASS_LEN_POLLEN_TICKS", "Count.PASS_LEN_NECTAR_TICKS", "Count.DOUBLE_PASS_FACTOR"};
+    private static final String[] NAMES = {"Count.PASS_LEN_POLLEN_TICKS", "Count.PASS_LEN_NECTAR_TICKS"};
 
     public void bind(TuningView v) {
         slots = Superstructure.slots(v, NAMES);
@@ -40,7 +40,6 @@ public final class PassMeter {
         }
         passLenPollenTicks = Superstructure.read(v, slots[0], passLenPollenTicks);
         passLenNectarTicks = Superstructure.read(v, slots[1], passLenNectarTicks);
-        doublePassFactor = Superstructure.read(v, slots[2], doublePassFactor);
     }
 
     /** An S1 pass start at this roller encoder reading. */

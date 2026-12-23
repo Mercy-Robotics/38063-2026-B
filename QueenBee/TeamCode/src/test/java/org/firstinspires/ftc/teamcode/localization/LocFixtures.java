@@ -20,6 +20,9 @@ import org.firstinspires.ftc.teamcode.io.TurretInputs;
 import org.firstinspires.ftc.teamcode.io.WallSensorInputs;
 import org.firstinspires.ftc.teamcode.math.Kalman3;
 import org.firstinspires.ftc.teamcode.subsystems.Vision;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
 import org.firstinspires.ftc.teamcode.subsystems.WallSensors;
 
 /**
@@ -47,6 +50,7 @@ public final class LocFixtures {
     static final class View implements TuningView {
         final TuningShadow base = new TuningShadow(QbTuning.class);
         final double[] v;
+        final List<Consumer<QbLocalizer>> changes = new ArrayList<>();
 
         View() {
             v = new double[base.slotCount()];
@@ -83,32 +87,32 @@ public final class LocFixtures {
             return this;
         }
 
-        View setBool(String name, boolean b) {
-            v[slot(name, 0)] = Double.longBitsToDouble(b ? 1L : 0L);
-            return this;
-        }
-
-        View setInt(String name, int i) {
-            v[slot(name, 0)] = Double.longBitsToDouble(i);
+        /** A constant changed for one test: applied to the localizer the {@link Rig} builds. */
+        View with(Consumer<QbLocalizer> change) {
+            changes.add(change);
             return this;
         }
 
         /** Every fusion source off (odometry-only mode). */
         View sourcesOff() {
-            return setBool("TAGS_ENABLED", false).setBool("WALL_ENABLED", false).setBool("ANCHORS_ENABLED", false);
+            return with(l -> {
+                l.tagParams.enabled = false;
+                l.wallParams.enabled = false;
+                l.anchorParams.enabled = false;
+            });
         }
     }
 
     // ------------------------------------------------------------------------------------------------ Kinetic (G23)
 
-    /** The estimator exactly as {@link QbLocalizer} builds it, with the {@code QbTuning.Loc} defaults pushed. */
+    /** The estimator exactly as {@link QbLocalizer} builds it, with the defaults pushed. */
     static KineticPoseEstimator estimator() {
         KineticPoseEstimator est = Vision.newEstimator(FieldFrames.HALF_M / FieldFrames.M_PER_IN, TagMap.ID_MIN,
                 TagMap.COUNT);
-        Vision.configure(est, KineticPoseEstimator.SHADOW, QbTuning.Loc.EST_MAX_AGE_MS, QbTuning.Loc.EST_MAX_JUMP_IN,
-                QbTuning.Loc.EST_RECOVER_FRAMES, QbTuning.Loc.EST_MAX_SPIN_DPS, QbTuning.Loc.EST_MAX_SPEED_IPS,
-                QbTuning.Loc.MAX_TAG_RANGE_M / FieldFrames.M_PER_IN, QbTuning.Loc.EST_ODO_STD_IN,
-                QbTuning.Loc.EST_ODO_STD_RAD);
+        Vision.configure(est, KineticPoseEstimator.SHADOW, QbLocalizer.EST_MAX_AGE_MS, QbLocalizer.EST_MAX_JUMP_INCHES,
+                QbLocalizer.EST_RECOVER_FRAMES, QbLocalizer.EST_MAX_SPIN_DPS, QbLocalizer.EST_MAX_SPEED_IPS,
+                QbTuning.Loc.MAX_TAG_RANGE_M / FieldFrames.M_PER_IN, QbLocalizer.EST_ODO_STD_INCHES,
+                QbLocalizer.EST_ODO_STD_RAD);
         return est;
     }
 
@@ -168,6 +172,9 @@ public final class LocFixtures {
         Rig(View view) {
             this.view = view;
             loc = new QbLocalizer(view);
+            for (Consumer<QbLocalizer> c : view.changes) {
+                c.accept(loc);
+            }
             f.odometry = odo;
             f.imu = imu;
             f.turret = turret;
@@ -459,7 +466,7 @@ public final class LocFixtures {
         private int i;
 
         public Bench() {
-            rig = new Rig(new View().setInt("EST_MODE", 1));
+            rig = new Rig(new View().with(l -> l.setEstimatorMode(KineticPoseEstimator.APPLY)));
             rig.wallsOn = true;
             rig.imuMode = true;
             rig.at(VIEW[0], VIEW[1], VIEW[2]).seedAtTruth().hivesConfirmed();

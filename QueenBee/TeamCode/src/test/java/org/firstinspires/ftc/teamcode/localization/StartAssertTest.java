@@ -23,14 +23,13 @@ public class StartAssertTest {
 
     @Before
     public void setUp() {
-        SpinFixtures.defaults();
         t = new SpinFixtures.Trace();
         t.device = false;
         t.xM = 0.4;
         t.yM = -1.2;
         t.headingRad = Math.PI / 2;
-        odom = new OdometryGuard(SpinFixtures.view());
-        sa = new StartAssert(SpinFixtures.view());
+        odom = new OdometryGuard();
+        sa = new StartAssert();
     }
 
     private boolean loop() {

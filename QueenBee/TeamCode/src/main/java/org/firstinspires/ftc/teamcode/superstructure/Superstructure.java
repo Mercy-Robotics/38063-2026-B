@@ -1,7 +1,6 @@
 package org.firstinspires.ftc.teamcode.superstructure;
 
 import org.firstinspires.ftc.teamcode.RobotState;
-import org.firstinspires.ftc.teamcode.config.QbTuning;
 import org.firstinspires.ftc.teamcode.config.TuningView;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.firstinspires.ftc.teamcode.core.KineticPort;
@@ -99,10 +98,9 @@ public final class Superstructure implements SuperStep {
         public boolean nearHive;
     }
 
-    /** The stall current of the goBILDA 5203 motors at 12 V (A; {@code QbTuning.Jam.STALL_12V_A}) [VERIFY]. */
-    public static final double STALL_12V_A = QbTuning.Jam.STALL_12V_A;
+    /** The stall current of the goBILDA 5203 motors at 12 V (A; {@code STALL_12V_A}) [VERIFY]. */
+    public static final double STALL_12V_A = 9.2; // VERIFY
     private static final double TURRET_CPR = QbConfig.Turret.COUNTS_PER_RAD;
-    private static final double TURRET_RANGE_RAD = 3.543;
 
     public final Mechanisms mech;
     public final TurretZero zero = new TurretZero();
@@ -135,17 +133,12 @@ public final class Superstructure implements SuperStep {
 
     private TuningView boundView;
     private boolean bound;
-    private double turretRangeRad = TURRET_RANGE_RAD;
+    private double turretRangeRad = 3.543;
     private double liftLatchLowM = -0.005;
     private double liftLatchHighM = 0.155;
     private double ejectMaxS = 5.0;
     private double scoreTimeoutS = 5.0;
     private double flowerUnlockMarginS = 1.0;
-    private int[] slots;
-    private static final String[] NAMES = {
-            "Turret.RANGE_LATCH_RAD", "Lift.RANGE_LATCH_LOW_M", "Lift.RANGE_LATCH_HIGH_M", "Super.EJECT_MAX_S",
-            "Super.SCORE_TIMEOUT_S", "Shot.FLOWER_UNLOCK_MARGIN_S"};
-
     private Goal lastGoal = Goal.IDLE;
     private double goalSinceS;
     private double lastIntakeCmd;
@@ -178,46 +171,25 @@ public final class Superstructure implements SuperStep {
     public void bind(TuningView v) {
         boundView = v;
         bound = true;
-        slots = slots(v, NAMES);
         mech.bind(v);
-        zero.bind(v);
-        rehome.bind(v);
         index.bind(v);
         gate.bind(v);
         fire.bind(v);
         aim.bind(v);
         lift.bind(v);
         shovel.bind(v);
-        s2.bind(v);
         degraded.bind(v);
-        for (JamWatch j : jams) {
-            j.bind(v);
-        }
     }
 
     private void fill(TuningView v) {
-        if (slots != null && v != null) {
-            turretRangeRad = read(v, slots[0], turretRangeRad);
-            liftLatchLowM = read(v, slots[1], liftLatchLowM);
-            liftLatchHighM = read(v, slots[2], liftLatchHighM);
-            ejectMaxS = read(v, slots[3], ejectMaxS);
-            scoreTimeoutS = read(v, slots[4], scoreTimeoutS);
-            flowerUnlockMarginS = read(v, slots[5], flowerUnlockMarginS);
-        }
         mech.fill(v);
-        zero.fill(v);
-        rehome.fill(v);
         index.fill(v);
         gate.fill(v);
         fire.fill(v);
         aim.fill(v);
         lift.fill(v);
         shovel.fill(v);
-        s2.fill(v);
         degraded.fill(v);
-        for (int i = 0; i < jams.length; i++) {
-            jams[i].fill(v);
-        }
         rules.setFlowerUnlockMarginS(flowerUnlockMarginS);
     }
 

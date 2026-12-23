@@ -26,7 +26,6 @@ public class ModeCompareTest {
 
     @Test
     public void shadowAndApplyAgreeEveryLoopOnTheLocSimSeeds() {
-        Assume.assumeTrue("QbTuning.Loc.EST_MODE exists", MatchRunner.hasEstMode());
         for (long seed = 1; seed <= LocSimTest.SEEDS; seed++) {
             final long s = seed;
             ModeCompare mc = new ModeCompare(mode -> Scenarios.locMatch(s, new SimKineticPort(), mode));

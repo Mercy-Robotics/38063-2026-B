@@ -42,8 +42,8 @@ public class KineticSetupTest {
     @Test
     public void theListenerOnlyBumpsTheCounter() {
         int before = TuningShadow.changeCount();
-        KineticSetup.LISTENER.onTunableChanged("Driving.TRIGGER_THRESHOLD", 0.3);
-        KineticSetup.LISTENER.onTunableChanged("Driving.TRIGGER_THRESHOLD", 0.4);
+        KineticSetup.LISTENER.onTunableChanged("TeleOp.STICK_DEADBAND", 0.3);
+        KineticSetup.LISTENER.onTunableChanged("TeleOp.STICK_DEADBAND", 0.4);
         assertEquals(before + 2, TuningShadow.changeCount());
     }
 

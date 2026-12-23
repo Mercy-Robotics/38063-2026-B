@@ -51,7 +51,7 @@ public class AvoidContractsTest {
         s.loc.trust = Trust.LOCKED;
         s.xM = 0.6;
         s.yM = 0.5;
-        RuleAvoider a = new RuleAvoider(null);
+        RuleAvoider a = new RuleAvoider();
         AvoidResult r = new AvoidResult();
         r.reason = AvoidResult.PIN_BACKOFF;
         r.track = 2;
@@ -83,10 +83,10 @@ public class AvoidContractsTest {
         w.robotRadius[0] = 0.3;
         w.robotConf[0] = 1.0;
         w.robotKind[0] = org.firstinspires.ftc.teamcode.world.TrackKind.OPPONENT;
-        RuleAvoider a = new RuleAvoider(null);
+        RuleAvoider a = new RuleAvoider();
         AvoidResult r = new AvoidResult();
         // our command pushes into the opponent: the push limit backs off
-        for (double t = 0.0; t < RuleAvoider.D_PUSH + 0.1 && !a.backingOff(); t += 0.02) {
+        for (double t = 0.0; t < RuleAvoider.PUSH_MAX_S + 0.1 && !a.backingOff(); t += 0.02) {
             a.filter(s, w, t, 0.2, 0.0, 0.0, r);
         }
         assertTrue(a.backingOff());

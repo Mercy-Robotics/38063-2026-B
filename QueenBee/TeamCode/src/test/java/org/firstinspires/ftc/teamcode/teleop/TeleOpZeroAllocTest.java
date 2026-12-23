@@ -18,7 +18,7 @@ public class TeleOpZeroAllocTest {
     public void theTeleOpLoopAllocatesNothing() {
         AllocMeter meter = AllocMeter.create();
         assumeTrue(meter != null);
-        TestView v = new TestView().set("Assist.SCORE_SPOT_RANGE_M", 0.99);
+        TestView v = new TestView();
         TeleOpRig r = new TeleOpRig(Bindings.OpMode.QB_TELEOP, v);
         DsScreen screen = new DsScreen(v);
         r.pose(0.6, 1.0, 0.0).play().step();

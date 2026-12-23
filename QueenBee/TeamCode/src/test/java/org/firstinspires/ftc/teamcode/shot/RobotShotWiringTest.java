@@ -148,8 +148,7 @@ public class RobotShotWiringTest {
             double nx = in.target.normal.x;
             double ny = in.target.normal.y;
             double nz = in.target.normal.z;
-            QbTuning.Shot.AIM_BIAS_LONG_M += 0.02; // a Kinetic edit in INIT
-            TuningShadow.bump();
+            r.robot.shotStep().params().aimBiasLongM += 0.02;
             r.loops(1);
             // the aim moved 20 mm further along -n on the loop the edit landed
             assertEquals(aim0.x - 0.02 * nx, in.target.aim.x, 1e-9);

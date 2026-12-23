@@ -1,6 +1,5 @@
 package org.firstinspires.ftc.teamcode.subsystems;
 
-import org.firstinspires.ftc.teamcode.config.TuningView;
 import org.firstinspires.ftc.teamcode.io.LedOutputs;
 
 /**
@@ -12,8 +11,8 @@ public final class Leds {
     private final LedPattern pattern;
     private final LedPattern.In in = new LedPattern.In();
 
-    public Leds(TuningView view) {
-        pattern = new LedPattern(view);
+    public Leds() {
+        pattern = new LedPattern();
     }
 
     /** This loop's conditions: clear them, fill them, then {@link #write}. */

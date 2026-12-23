@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.localization;
 
+import com.kinetic.KineticPoseEstimator;
+
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
@@ -77,7 +79,7 @@ public class PoseViewsTest {
     public void inTheLoopTagsDoNotMoveTheDriverHeadingAndTheSolverViewIsUnslewed() {
         LocFixtures.Rig rig = new LocFixtures.Rig();
         rig.at(LocFixtures.VIEW[0], LocFixtures.VIEW[1], LocFixtures.VIEW[2]).seedAtTruth().hivesConfirmed();
-        rig.view.setInt("EST_MODE", 1); // APPLY: corrections reach T
+        rig.loc.setEstimatorMode(KineticPoseEstimator.APPLY); // APPLY: corrections reach T
         rig.loc.setPedroFollowing(true);
         rig.warm(5);
         double driver0 = rig.loc.views().driverHeadingRad();

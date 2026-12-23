@@ -29,20 +29,21 @@ import org.junit.Test;
 /**
  * SHOT-PHYSICS.md 13 and M4-PLAN.md 7 step 4: a practice rebuild in INIT swaps a new surface through the logged
  * {@code WorkerInputs}, and replay of that log rebuilds the same surface from the logged tuning and swaps it on the same
- * loop, bit for bit (no "surface not bit-identical"). A POLLEN Cd change through the tuning channel at INIT loop 5 is
+ * loop, bit for bit (no "surface not bit-identical"). A POLLEN eta0 change through the tuning channel at INIT loop 5 is
  * the trigger; the sim's inline worker runs one row per INIT loop.
  */
 public class ReplaySurfaceSwapTest {
     private static final int TUNE_LOOP = 5;
     private static final int INIT_MAX = 400;
+    private static double swappedSpinRatio;
 
     @Test
     public void aPracticeRebuildReplaysBitForBit() throws Exception {
         TuningSnapshot saved = TuningSnapshot.take();
         try {
-            double cdStart = QbTuning.Shot.CD_POLLEN;
+            double etaStart = QbTuning.Shot.ETA0_POLLEN;
             byte[] wpilog = record();
-            QbTuning.Shot.CD_POLLEN = cdStart; // replay starts from the startup tuning; the log carries the change
+            QbTuning.Shot.ETA0_POLLEN = etaStart; // replay starts from the startup tuning; the log carries the change
             TuningShadow.bump();
             AtomicReference<Robot> replayed = new AtomicReference<>();
             ReplayHarness.Result res = ReplayHarness.replay(wpilog, LogMetadata.World.SIM, new RobotHooks(),
@@ -51,7 +52,7 @@ public class ReplaySurfaceSwapTest {
             ShotSurfaceRebuild rb = replayed.get().shotStep().rebuild();
             assertEquals("the replay rebuilt the swapped surface once", 1, replayed.get().shotStep().replayBuilds());
             assertEquals(0, rb.swapMisses());
-            assertEquals(cdStart + 0.05, rb.surface(ShotSurfaceRebuild.SLOT_POLLEN).ball().cd, 1e-12);
+            assertEquals(swappedSpinRatio, rb.surface(ShotSurfaceRebuild.SLOT_POLLEN).spinRatio(), 0.0);
         } finally {
             saved.restore();
         }
@@ -85,11 +86,11 @@ public class ReplaySurfaceSwapTest {
         r.kind(MatchInputs.Kind.TELEOP);
         r.phase(MatchInputs.Phase.INIT);
         ShotSurfaceRebuild rb = r.robot.shotStep().rebuild();
-        double cd0 = rb.surface(ShotSurfaceRebuild.SLOT_POLLEN).ball().cd;
+        double spin0 = rb.surface(ShotSurfaceRebuild.SLOT_POLLEN).spinRatio();
         boolean swapped = false;
         for (int i = 0; i < INIT_MAX && !(swapped && !rb.rebuilding()); i++) {
             if (i == TUNE_LOOP) {
-                QbTuning.Shot.CD_POLLEN += 0.05;
+                QbTuning.Shot.ETA0_POLLEN += 0.15;
                 TuningShadow.bump();
             }
             r.loop();
@@ -98,7 +99,8 @@ public class ReplaySurfaceSwapTest {
         }
         assertTrue("the practice rebuild finished and swapped in INIT", swapped);
         assertFalse(rb.rebuilding());
-        assertNotEquals(cd0, rb.surface(ShotSurfaceRebuild.SLOT_POLLEN).ball().cd, 0.0);
+        swappedSpinRatio = rb.surface(ShotSurfaceRebuild.SLOT_POLLEN).spinRatio();
+        assertNotEquals(spin0, swappedSpinRatio, 0.0);
         r.phase(MatchInputs.Phase.RUNNING);
         for (int i = 0; i < 20; i++) {
             r.loop();

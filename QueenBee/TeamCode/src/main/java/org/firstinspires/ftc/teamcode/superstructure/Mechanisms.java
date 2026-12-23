@@ -58,7 +58,6 @@ public final class Mechanisms {
         shooter.bind(v);
         lift.bind(v);
         indexer.bind(v);
-        intake.bind(v);
     }
 
     /** Reads every controller's tunables (step 9; allocation-free). */
@@ -67,7 +66,6 @@ public final class Mechanisms {
         shooter.fill(v);
         lift.fill(v);
         indexer.fill(v);
-        intake.fill(v);
     }
 
     /** Step 11: every controller with the measured, uncapped {@code dt}; the outputs into {@code out}. */

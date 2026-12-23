@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.sim.ball;
 
+import org.firstinspires.ftc.teamcode.game.FieldPoints;
 import org.firstinspires.ftc.teamcode.config.QbTuning;
 
 import java.util.SplittableRandom;
@@ -24,7 +25,7 @@ public final class IntakeCapture {
     /** Mouth half width (m) [est, VERIFY with the CAD]. */
     public static final double MOUTH_HALF_WIDTH_M = 0.17;
     /** The robot's half length (m): half the start box. */
-    public static final double HALF_LENGTH_M = QbTuning.Robot.LENGTH_MM / 2000.0;
+    public static final double HALF_LENGTH_M = FieldPoints.ROBOT_LENGTH_MM / 2000.0;
     /** The mouth is open at shovel angles at or above this (deg; STOW 180, GATE 29) [VERIFY SHOVEL-v2]. */
     public static final double MOUTH_OPEN_ALPHA_DEG = 150.0;
 

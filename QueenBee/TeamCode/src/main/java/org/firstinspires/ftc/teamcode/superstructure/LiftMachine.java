@@ -60,11 +60,11 @@ public final class LiftMachine {
     public double downM = SOFT_LOW_M;
     public double manualStillMps = 0.3;
     public double moveTimeoutS = 2.0;
-    public double rezeroPower = -0.25;
-    public double rezeroStillS = 0.2;
-    public double rezeroStillCountsPerS = 20.0;
-    public double rezeroTimeoutS = 2.0;
-    public double atTolM = 0.003;
+    public double rezeroPower = -0.2;
+    public double rezeroStillS = 0.3;
+    public double rezeroStillCountsPerS = 5.0;
+    public double rezeroTimeoutS = 3.0;
+    public double atTolM = 0.004;
 
     private int[] slots;
     private SuperState.Lift state = SuperState.Lift.ZERO_UNKNOWN;
@@ -81,9 +81,7 @@ public final class LiftMachine {
     private boolean rezeroGaveUp;
 
     /** The bound tunables ({@code QbTuning.Lift}; mm values are converted to m). */
-    private static final String[] NAMES = {
-            "Lift.AUTO_RAISE", "Lift.UP_MM", "Lift.DOWN_MM", "Lift.MANUAL_STILL_MPS", "Lift.REZERO_POWER",
-            "Lift.HOME_STALL_SEC", "Lift.HOME_STALL_TICKS_PER_SEC", "Lift.HOME_TIMEOUT_SEC", "Lift.TOLERANCE_MM"};
+    private static final String[] NAMES = {"Lift.UP_MM", "Lift.DOWN_MM"};
 
     public void bind(TuningView v) {
         slots = Superstructure.slots(v, NAMES);
@@ -93,15 +91,8 @@ public final class LiftMachine {
         if (slots == null || v == null) {
             return;
         }
-        autoRaise = Superstructure.readBool(v, slots[0], autoRaise);
-        upM = Superstructure.read(v, slots[1], upM * 1000.0) / 1000.0;
-        downM = Superstructure.read(v, slots[2], downM * 1000.0) / 1000.0;
-        manualStillMps = Superstructure.read(v, slots[3], manualStillMps);
-        rezeroPower = -Math.abs(Superstructure.read(v, slots[4], rezeroPower));
-        rezeroStillS = Superstructure.read(v, slots[5], rezeroStillS);
-        rezeroStillCountsPerS = Superstructure.read(v, slots[6], rezeroStillCountsPerS);
-        rezeroTimeoutS = Superstructure.read(v, slots[7], rezeroTimeoutS);
-        atTolM = Superstructure.read(v, slots[8], atTolM * 1000.0) / 1000.0;
+        upM = Superstructure.read(v, slots[0], upM * 1000.0) / 1000.0;
+        downM = Superstructure.read(v, slots[1], downM * 1000.0) / 1000.0;
     }
 
     /** A new OpMode: the zero unknown (a hand-off carries it in through {@link #setZero}). */

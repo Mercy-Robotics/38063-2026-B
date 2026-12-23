@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.sim.shot;
 
+import org.firstinspires.ftc.teamcode.shot.ShotParams;
 import org.firstinspires.ftc.teamcode.config.QbTuning;
 import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
@@ -31,6 +32,7 @@ import org.firstinspires.ftc.teamcode.shot.ShotInputs;
  * 3.5 m spots do not fit in front of a CELL on the real field; docs/m4/handoffs-m4-sim.md).
  */
 public final class ShotRig {
+    private static final ShotParams SHIPPED = new ShotParams();
     public static final double LOOP_S = 0.020;
     public static final double MAX_WAIT_S = 3.0;
     /** Sub-step for the truth robot and plants between loops and during the release delay. */
@@ -330,7 +332,7 @@ public final class ShotRig {
 
     /** The command-to-release delay the truth uses (before jitter): the robot's nominal value (5.6). */
     public double nominalTauS(int piece) {
-        return readToWriteS + RobotModel.cmdToReleaseS(piece) + 0.5 * QbTuning.Shot.SERVO_FRAME_S;
+        return readToWriteS + RobotModel.cmdToReleaseS(piece) + 0.5 * SHIPPED.servoFrameS;
     }
 
     private void release(Spot spot, ShotRecord rec) {
@@ -466,7 +468,7 @@ public final class ShotRig {
         in.imuAgeS = 0.1;
         in.imuReadPeriodS = 0.5;
         in.readToWriteS = readToWriteS;
-        in.pwmFrameS = QbTuning.Shot.SERVO_FRAME_S;
+        in.pwmFrameS = SHIPPED.servoFrameS;
         in.loopOverrun = false;
         in.ehLost = false;
         in.batteryValid = true;
@@ -496,41 +498,41 @@ public final class ShotRig {
 
         public static ShotTruthWorld.RobotValues robotValues() {
             ShotTruthWorld.RobotValues v = new ShotTruthWorld.RobotValues();
-            v.massKg[0] = QbTuning.Shot.MASS_POLLEN_KG;
-            v.massKg[1] = QbTuning.Shot.MASS_NECTAR_KG;
+            v.massKg[0] = SHIPPED.massPollenKg;
+            v.massKg[1] = SHIPPED.massNectarKg;
             v.diameterM[0] = FieldConfig.PIECE_POLLEN_DIAMETER_M;
             v.diameterM[1] = FieldConfig.PIECE_NECTAR_DIAMETER_M;
-            v.cd[0] = QbTuning.Shot.CD_POLLEN;
-            v.cd[1] = QbTuning.Shot.CD_NECTAR;
-            v.clScale[0] = QbTuning.Shot.CL_SCALE_POLLEN;
-            v.clScale[1] = QbTuning.Shot.CL_SCALE_NECTAR;
-            v.spinDecayTauS[0] = QbTuning.Shot.SPIN_DECAY_TAU_S;
-            v.spinDecayTauS[1] = QbTuning.Shot.SPIN_DECAY_TAU_S;
-            v.inertiaFactor[0] = QbTuning.Shot.INERTIA_FACTOR_POLLEN;
-            v.inertiaFactor[1] = QbTuning.Shot.INERTIA_FACTOR_NECTAR;
+            v.cd[0] = SHIPPED.cdPollen;
+            v.cd[1] = SHIPPED.cdNectar;
+            v.clScale[0] = SHIPPED.clScalePollen;
+            v.clScale[1] = SHIPPED.clScaleNectar;
+            v.spinDecayTauS[0] = SHIPPED.spinDecayTauS;
+            v.spinDecayTauS[1] = SHIPPED.spinDecayTauS;
+            v.inertiaFactor[0] = SHIPPED.inertiaFactorPollen;
+            v.inertiaFactor[1] = SHIPPED.inertiaFactorNectar;
             v.eta0[0] = QbTuning.Shot.ETA0_POLLEN;
             v.eta0[1] = QbTuning.Shot.ETA0_NECTAR;
-            v.eta1[0] = QbTuning.Shot.ETA1_POLLEN;
-            v.eta1[1] = QbTuning.Shot.ETA1_NECTAR;
-            v.eta2[0] = QbTuning.Shot.ETA2_POLLEN;
-            v.eta2[1] = QbTuning.Shot.ETA2_NECTAR;
-            v.eta3[0] = QbTuning.Shot.ETA3_POLLEN;
-            v.eta3[1] = QbTuning.Shot.ETA3_NECTAR;
-            v.eta4[0] = QbTuning.Shot.ETA4_POLLEN;
-            v.eta4[1] = QbTuning.Shot.ETA4_NECTAR;
-            v.spinEta[0] = QbTuning.Shot.SPIN_ETA_POLLEN;
-            v.spinEta[1] = QbTuning.Shot.SPIN_ETA_NECTAR;
+            v.eta1[0] = SHIPPED.eta1Pollen;
+            v.eta1[1] = SHIPPED.eta1Nectar;
+            v.eta2[0] = SHIPPED.eta2Pollen;
+            v.eta2[1] = SHIPPED.eta2Nectar;
+            v.eta3[0] = SHIPPED.eta3Pollen;
+            v.eta3[1] = SHIPPED.eta3Nectar;
+            v.eta4[0] = SHIPPED.eta4Pollen;
+            v.eta4[1] = SHIPPED.eta4Nectar;
+            v.spinEta[0] = SHIPPED.spinEtaPollen;
+            v.spinEta[1] = SHIPPED.spinEtaNectar;
             v.dAlphaRad[0] = StrictMath.toRadians(QbTuning.Shot.DALPHA_POLLEN_DEG);
             v.dAlphaRad[1] = StrictMath.toRadians(QbTuning.Shot.DALPHA_NECTAR_DEG);
             v.dPsiRad = StrictMath.toRadians(QbTuning.Shot.DPSI_DEG);
-            v.gMps2 = QbTuning.Shot.EVENT_G;
-            v.rhoKgM3 = airDensity(QbTuning.Shot.EVENT_ELEVATION_M, QbTuning.Shot.EVENT_TEMP_C);
+            v.gMps2 = SHIPPED.eventG;
+            v.rhoKgM3 = airDensity(SHIPPED.eventElevationM, SHIPPED.eventTempC);
             v.r1M = 0.5 * QbConfig.Shooter.MAIN_WHEEL_DIAMETER_M;
             v.r2M = 0.5 * QbConfig.Shooter.ROLLER_DIAMETER_M;
             v.rollerPerMain = QbConfig.Shooter.ROLLER_PER_MAIN_RATIO;
             v.inertiaMainKgM2 = QbConfig.Shooter.INERTIA_MAIN_KG_M2;
-            v.feedDownMps = QbTuning.Shot.FEED_DOWN_MPS;
-            v.feedRaisedMps = QbTuning.Shot.FEED_RAISED_MPS;
+            v.feedDownMps = SHIPPED.feedDownMps;
+            v.feedRaisedMps = SHIPPED.feedRaisedMps;
             return v;
         }
 
@@ -547,7 +549,7 @@ public final class ShotRig {
 
         /** Feed speed by lift state: down below 1 cm, else raised (SHOT-PHYSICS.md 5.1). */
         public static double feedMps(double liftM) {
-            return liftM < 0.01 ? QbTuning.Shot.FEED_DOWN_MPS : QbTuning.Shot.FEED_RAISED_MPS;
+            return liftM < 0.01 ? SHIPPED.feedDownMps : SHIPPED.feedRaisedMps;
         }
 
         /** The truth launch on Queen Bee's geometry (turret axis, main shaft, pinch). */
@@ -556,7 +558,7 @@ public final class ShotRig {
                     QbConfig.Shooter.MAIN_SHAFT_Z_M);
             t.restGapM = QbConfig.Shooter.REST_GAP_M;
             t.floatMaxM = QbConfig.Shooter.FLOAT_MAX_M;
-            t.releaseCompressionM = QbTuning.Shot.RELEASE_COMPRESSION_M;
+            t.releaseCompressionM = SHIPPED.releaseCompressionM;
             return t;
         }
     }

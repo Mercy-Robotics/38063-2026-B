@@ -83,7 +83,7 @@ public final class RuleGuards {
     private boolean intakeOff;
     private double flowerUnlockMarginS = 1.0;
 
-    /** {@code Shot.FLOWER_UNLOCK_MARGIN_S} (the robot clock's lag) from the superstructure's tunables. */
+    /** {@code FLOWER_UNLOCK_MARGIN_S} (the robot clock's lag) from the superstructure's tunables. */
     public void setFlowerUnlockMarginS(double s) {
         flowerUnlockMarginS = s;
     }

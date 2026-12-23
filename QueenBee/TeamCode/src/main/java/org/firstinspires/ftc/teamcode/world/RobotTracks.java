@@ -9,12 +9,12 @@ import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
  * ({@link #observeBeam}: a reading shorter than the static field explains, {@code WallEvidence}). In AUTO a track on our
  * half is the partner and one on theirs an opponent (G402 keeps opponents off our half).
  * <ul>
- *   <li><b>Keep-alive:</b> a track seen within {@code World.ROBOT_HOLD_S} stays published even when frames that should
+ *   <li><b>Keep-alive:</b> a track seen within {@code ROBOT_HOLD_S} stays published even when frames that should
  *   have seen it did not (a robot close beside us drops out of the 25 deg view, or is lost in a merge); only after the
  *   hold do in-view misses remove it.</li>
  *   <li><b>Beam tracks:</b> a track that only the wall beams have seen is UNKNOWN (in AUTO, the half prior decides it:
  *   the partner on our half, an opponent on theirs) and short-lived: it is dropped
- *   {@code World.WALL_ROBOT_LIFE_S} after its last beam reading. A camera observation that matches it makes it a normal
+ *   {@code WALL_ROBOT_LIFE_S} after its last beam reading. A camera observation that matches it makes it a normal
  *   track.</li>
  *   <li><b>Field bounds:</b> a track's center stays at least {@link #FIELD_CLAMP_M} inside the walls and its speed under
  *   {@link #MAX_SPEED_MPS}, so a lost track never runs off the field and holds a slot there.</li>
@@ -81,8 +81,8 @@ public final class RobotTracks {
     }
 
     /**
-     * The keep-alive hold ({@code World.ROBOT_HOLD_S}) and the life of a beam-only track
-     * ({@code World.WALL_ROBOT_LIFE_S}), seconds.
+     * The keep-alive hold ({@code ROBOT_HOLD_S}) and the life of a beam-only track
+     * ({@code WALL_ROBOT_LIFE_S}), seconds.
      */
     public void setHold(double holdS, double beamLifeS) {
         this.holdS = Math.max(0.0, holdS);
@@ -97,7 +97,7 @@ public final class RobotTracks {
         return n;
     }
 
-    /** Moves every track forward {@code dtS}; drops the ones unseen for {@code World.ROBOT_LOST_S}. */
+    /** Moves every track forward {@code dtS}; drops the ones unseen for {@code ROBOT_LOST_S}. */
     public void predict(double dtS, double nowS) {
         if (dtS > 0.0) {
             double q = ACCEL_SIGMA * ACCEL_SIGMA;
@@ -224,7 +224,7 @@ public final class RobotTracks {
      * One wall-beam observation of a robot center at (x, y) with sigma {@code sigmaM} ({@code WallEvidence}): it
      * updates the nearest track within the gate (a beam never votes on the kind), or starts a beam-only UNKNOWN track
      * that is published at once (the evidence was already confirmed on two samples) and dropped
-     * {@code World.WALL_ROBOT_LIFE_S} after its last beam reading. Returns the track index, or -1 (every slot holds a
+     * {@code WALL_ROBOT_LIFE_S} after its last beam reading. Returns the track index, or -1 (every slot holds a
      * track seen within the hold).
      */
     public int observeBeam(double ox, double oy, double sigmaM, double nowS) {

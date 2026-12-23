@@ -30,13 +30,13 @@ public final class GateCrank {
 
     // ------------------------------------------------------------------------------------------- tunables (Gate.*)
     /** The crank rate at {@link #feedPower} (turns/s), from QB Gate Tuning [TUNE]. */
-    public double rateTurnsPerS = 2.9;
+    public double rateTurnsPerS = 17.95 / TWO_PI; // MEASURE
     /** The feed command (servo power) [TUNE]. */
     public double feedPower = 1.0;
     /** The slow finish's command [TUNE]. */
     public double slowPower = 0.3;
     /** The crank phase (turns) where a ball leaves the gate (the S2 edge) [MEASURE on the bench]. */
-    public double releasePhase = 0.5;
+    public double releasePhase = 3.14 / TWO_PI; // MEASURE
     /** Nominal turn time per POLLEN (s) [est]. */
     public double nominalPollenS = 0.35;
     /** Nominal turn time per NECTAR (s) [est]. */
@@ -46,9 +46,9 @@ public final class GateCrank {
     /** The first feed's factor when the phase is unknown after a restart (TEST-PLAN.md 4.10: 2 x [est]). */
     public double firstTimeoutFactor = 2.0;
     /** The brief indexer reverse of recovery step 2 (s) [TUNE]. */
-    public double reverseS = 0.2;
+    public double reverseS = 0.15;
     /** Its indexer power [TUNE]. */
-    public double reversePower = -0.4;
+    public double reversePower = -0.6;
     /** The slow finish's margin over its own estimated time (s) [TUNE]. */
     public double finishMarginS = 0.3;
 
@@ -75,10 +75,7 @@ public final class GateCrank {
     }
 
     /** The bound tunables ({@code QbTuning.Gate}; the reverse power is the indexer's). */
-    private static final String[] NAMES = {
-            "Gate.SERVO_RATE_RAD_PER_S", "Gate.FEED_POWER", "Gate.SLOW_FINISH_POWER", "Gate.RELEASE_PHASE_RAD",
-            "Gate.TURN_POLLEN_S", "Gate.TURN_NECTAR_S", "Gate.TIMEOUT_FACTOR", "Gate.FIRST_FEED_FACTOR",
-            "Gate.RECOVER_REVERSE_S", "Indexer.REVERSE_POWER"};
+    private static final String[] NAMES = {"Gate.FEED_POWER", "Gate.TURN_POLLEN_S", "Gate.TURN_NECTAR_S"};
 
     /** Looks the tunable slots up once (setup). */
     public void bind(TuningView v) {
@@ -90,16 +87,9 @@ public final class GateCrank {
         if (slots == null || v == null) {
             return;
         }
-        rateTurnsPerS = Superstructure.read(v, slots[0], rateTurnsPerS * TWO_PI) / TWO_PI;
-        feedPower = Superstructure.read(v, slots[1], feedPower);
-        slowPower = Superstructure.read(v, slots[2], slowPower);
-        releasePhase = Superstructure.read(v, slots[3], releasePhase * TWO_PI) / TWO_PI;
-        nominalPollenS = Superstructure.read(v, slots[4], nominalPollenS);
-        nominalNectarS = Superstructure.read(v, slots[5], nominalNectarS);
-        timeoutFactor = Superstructure.read(v, slots[6], timeoutFactor);
-        firstTimeoutFactor = Superstructure.read(v, slots[7], firstTimeoutFactor);
-        reverseS = Superstructure.read(v, slots[8], reverseS);
-        reversePower = -Math.abs(Superstructure.read(v, slots[9], reversePower));
+        feedPower = Superstructure.read(v, slots[0], feedPower);
+        nominalPollenS = Superstructure.read(v, slots[1], nominalPollenS);
+        nominalNectarS = Superstructure.read(v, slots[2], nominalNectarS);
     }
 
     private static final double TWO_PI = 2.0 * Math.PI;

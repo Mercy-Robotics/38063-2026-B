@@ -42,7 +42,7 @@ public enum RejectReason {
     IMU_JUMP(154, Kind.IMU, null),
 
     // --- Tags (8.6), in gate order; the first that fails is logged.
-    /** {@code QbTuning.Loc.TAGS_ENABLED} is false (the M3 switch). */
+    /** {@code TAGS_ENABLED} is false (the M3 switch). */
     TAGS_DISABLED(200, Kind.TAG, null),
     LL_DISCONNECTED(201, Kind.TAG, null),
     WRONG_PIPELINE(202, Kind.TAG, null),

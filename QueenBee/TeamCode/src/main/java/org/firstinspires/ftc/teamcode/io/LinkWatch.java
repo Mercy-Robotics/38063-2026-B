@@ -1,6 +1,5 @@
 package org.firstinspires.ftc.teamcode.io;
 
-import org.firstinspires.ftc.teamcode.config.QbTuning;
 
 /**
  * The Expansion Hub link watch (ARCHITECTURE.md 7.2; G3), shared by the hardware and sim hub IOs:
@@ -18,12 +17,14 @@ import org.firstinspires.ftc.teamcode.config.QbTuning;
  * G13), so replay repeats every decision. Allocation-free.
  */
 public final class LinkWatch {
-    /** Bit-identical EH loops, while an EH motor is commanded, that mean the link is lost [TUNE] (home: {@code QbTuning.Io}). */
-    public static final int FROZEN_LOOPS = QbTuning.Io.EH_FROZEN_LOOPS;
-    /** One probe every this many seconds while quarantined (2 Hz) [TUNE] (home: {@code QbTuning.Io}). */
-    public static final double PROBE_PERIOD_S = QbTuning.Io.EH_PROBE_PERIOD_S;
+    public static final int PROBE_MAX_MS = 25; // VERIFY
+
+    /** Bit-identical EH loops, while an EH motor is commanded, that mean the link is lost [TUNE]. */
+    public static final int FROZEN_LOOPS = 5; // VERIFY
+    /** One probe every this many seconds while quarantined (2 Hz) [TUNE]. */
+    public static final double PROBE_PERIOD_S = 0.5; // VERIFY
     /** {@code EH_PROBE_MAX_MS}: a slower probe ends probing (ns; start 25 ms [est, VERIFY in FL-01]). */
-    public static final long PROBE_MAX_NS = QbTuning.Io.EH_PROBE_MAX_MS * 1_000_000L;
+    public static final long PROBE_MAX_NS = PROBE_MAX_MS * 1_000_000L;
 
     /** Re-queues every EH motor mode and PIDF through the {@link SlowWriteQueue}. */
     public interface Recovery {

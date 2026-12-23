@@ -1,9 +1,9 @@
 package org.firstinspires.ftc.teamcode.subsystems;
 
+import org.firstinspires.ftc.teamcode.io.LinkWatch;
 import com.kinetic.KineticGains;
 import com.kinetic.KineticMechanismControl;
 
-import org.firstinspires.ftc.teamcode.config.QbTuning;
 import org.firstinspires.ftc.teamcode.core.KineticPort;
 import org.firstinspires.ftc.teamcode.config.TuningView;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
@@ -52,18 +52,18 @@ public final class Lift {
     public double maxPower = 0.9;
     /** Profile (m/s and m/s^2) [est: 10 in/s, 40 in/s^2]. */
     public double profileVelMps = 0.254;
-    public double profileAccMps2 = 1.016;
+    public double profileAccMps2 = 2.0;
     /** AtTarget band (m) [TUNE]. */
-    public double toleranceM = 0.00127;
+    public double toleranceM = 0.004;
     /** The end-of-travel zone (m) [TUNE]. */
     public double endZoneM = 0.020;
     /** The hub's comms watchdog time (s) [VERIFY]. */
-    public double ehWatchdogS = 0.1;
+    public double ehWatchdogS = 2.5; // VERIFY
     /** {@code T_WORST}'s loop part (s). */
     public double loopWorstS = 0.040;
     /** {@code EH_PROBE_MAX_MS} (s) [VERIFY]. */
-    public double ehProbeMaxS = QbTuning.Io.EH_PROBE_MAX_MS / 1000.0;
-    /** Travel kept in reserve by the end cap (m) ({@code Lift.END_CAP_MARGIN_M}). */
+    public double ehProbeMaxS = LinkWatch.PROBE_MAX_MS / 1000.0;
+    /** Travel kept in reserve by the end cap (m) ({@code END_CAP_MARGIN_M}). */
     public double endMarginM = 0.002;
 
     private int[] slots;
@@ -94,13 +94,10 @@ public final class Lift {
 
     /**
      * The bound tunables. {@code Lift.KP_PER_MM} and {@code Lift.KG} are the skeleton's power-unit gains, scaled to
-     * Kinetic's volts per inch and volts here; {@code Lift.KS_V}, {@code KV_V_PER_MPS}, and {@code KA_V_PER_MPS2} (SI) are
+     * Kinetic's volts per inch and volts here; {@code KS_V}, {@code KV_V_PER_MPS}, and {@code KA_V_PER_MPS2} (SI) are
      * scaled to Kinetic's inch units here (an unbound name keeps the start value).
      */
-    private static final String[] NAMES = {
-            "Lift.KP_PER_MM", "Lift.KG", "Lift.MAX_POWER", "Lift.PROFILE_MAX_MPS", "Lift.PROFILE_ACCEL_MPS2",
-            "Lift.TOLERANCE_MM", "Lift.END_CAP_ZONE_M", "Lift.END_CAP_MARGIN_M", "Lift.EH_WATCHDOG_S", "Lift.KS_V",
-            "Lift.KV_V_PER_MPS", "Lift.KA_V_PER_MPS2"};
+    private static final String[] NAMES = {"Lift.KP_PER_MM", "Lift.KG", "Lift.PROFILE_MAX_MPS"};
 
     /** Volts per unit of power (12 V nominal). */
     public static final double VOLTS_PER_POWER = 12.0;
@@ -115,16 +112,7 @@ public final class Lift {
         }
         kP = VOLTS_PER_POWER * 25.4 * Superstructure.read(v, slots[0], kP / (VOLTS_PER_POWER * 25.4));
         kG = VOLTS_PER_POWER * Superstructure.read(v, slots[1], kG / VOLTS_PER_POWER);
-        maxPower = Math.min(1.0, Math.abs(Superstructure.read(v, slots[2], maxPower)));
-        profileVelMps = Superstructure.read(v, slots[3], profileVelMps);
-        profileAccMps2 = Superstructure.read(v, slots[4], profileAccMps2);
-        toleranceM = Superstructure.read(v, slots[5], toleranceM * 1000.0) / 1000.0;
-        endZoneM = Superstructure.read(v, slots[6], endZoneM);
-        endMarginM = Superstructure.read(v, slots[7], endMarginM);
-        ehWatchdogS = Superstructure.read(v, slots[8], ehWatchdogS);
-        kS = Superstructure.read(v, slots[9], kS);
-        kV = 0.0254 * Superstructure.read(v, slots[10], kV / 0.0254); // V per m/s to Kinetic's V per in/s
-        kA = 0.0254 * Superstructure.read(v, slots[11], kA / 0.0254);
+        profileVelMps = Superstructure.read(v, slots[2], profileVelMps);
     }
 
     /** Go to a height (m), clamped to the soft limits. */

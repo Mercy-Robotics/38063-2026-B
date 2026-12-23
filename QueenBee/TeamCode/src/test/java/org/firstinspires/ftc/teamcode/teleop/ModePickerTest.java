@@ -44,9 +44,9 @@ public class ModePickerTest {
     }
 
     @Test
-    public void theModeHoldTimeIsTunable() {
-        TestView v = new TestView().set("TeleOp.MODE_HOLD_S", 0.5);
-        TeleOpRig r = new TeleOpRig(Bindings.OpMode.QB_TELEOP, v);
+    public void theModeHoldTimeIsUsed() {
+        TeleOpRig r = new TeleOpRig();
+        r.intent().modeHoldS = 0.5;
         r.hold(0, GamepadInputs.X).run(0.52);
         assertEquals(TeleOpMode.AIM_ASSIST, r.intent().mode());
     }

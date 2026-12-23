@@ -52,7 +52,7 @@ public class PathServiceTest {
 
     @Test
     public void plansAroundTheHive() {
-        PathService svc = new PathService(null);
+        PathService svc = new PathService();
         double y = StaticKeepOuts.HIVE_CY_M;
         PathRequest q = req(1, 0.4, y, 3.2, y + 0.1);
         PathResult r = new PathResult();
@@ -65,7 +65,7 @@ public class PathServiceTest {
 
     @Test
     public void plansAroundARobotCircle() {
-        PathService svc = new PathService(null);
+        PathService svc = new PathService();
         PathRequest q = req(2, 0.5, 0.45, 3.0, 0.45);
         q.obstacleCount = 1;
         q.obstacleX[0] = 1.75;
@@ -88,7 +88,7 @@ public class PathServiceTest {
     public void theDeadlineAnswersWithTheCachedLegThenTheLiveOneFollows() {
         TestClock clock = new TestClock();
         ComputeWorker worker = ComputeWorker.inline(clock);
-        PathService svc = new PathService(null);
+        PathService svc = new PathService();
         svc.bindWorker(worker);
         double y = StaticKeepOuts.HIVE_CY_M;
         svc.setNow(10.0);
@@ -117,7 +117,7 @@ public class PathServiceTest {
     @Test
     public void theLiveAnswerComesFromTheWorker() {
         ComputeWorker worker = ComputeWorker.inline(new TestClock());
-        PathService svc = new PathService(null);
+        PathService svc = new PathService();
         svc.bindWorker(worker);
         svc.setNow(1.0);
         svc.request(req(3, 0.5, 0.5, 3.0, 0.6));
@@ -132,7 +132,7 @@ public class PathServiceTest {
 
     @Test
     public void noWorkerAnswersAtOnceWithTheCachedLeg() {
-        PathService svc = new PathService(null);
+        PathService svc = new PathService();
         svc.request(req(4, 0.5, 0.5, 3.0, 0.6));
         PathResult r = new PathResult();
         assertTrue(svc.poll(r));
@@ -144,7 +144,7 @@ public class PathServiceTest {
     @Test
     public void aSupersededRequestIsIgnored() {
         ComputeWorker worker = ComputeWorker.inline(new TestClock());
-        PathService svc = new PathService(null);
+        PathService svc = new PathService();
         svc.bindWorker(worker);
         svc.setNow(1.0);
         svc.request(req(5, 0.5, 0.5, 3.0, 0.6));
@@ -185,7 +185,7 @@ public class PathServiceTest {
     public void loopThreadCallsAllocateNothing() {
         AllocMeter meter = AllocMeter.create();
         assumeTrue("this JVM cannot report per-thread allocation", meter != null);
-        PathService svc = new PathService(null);
+        PathService svc = new PathService();
         PathRequest q = req(1, 0.4, StaticKeepOuts.HIVE_CY_M, 3.2, StaticKeepOuts.HIVE_CY_M);
         q.obstacleCount = 1;
         q.obstacleX[0] = 2.0;

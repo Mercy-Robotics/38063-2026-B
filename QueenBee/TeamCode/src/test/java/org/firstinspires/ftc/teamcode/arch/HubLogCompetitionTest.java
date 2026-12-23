@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.arch;
 
+import org.firstinspires.ftc.teamcode.io.hardware.HubLogFiles;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
@@ -30,9 +31,7 @@ public class HubLogCompetitionTest {
 
     @Test
     public void theViewIsOnByDefault() {
-        assertTrue("QbTuning.Log.ASCOPE_VIEW is committed on (file-only, within budget)", QbTuning.Log.ASCOPE_VIEW);
-        JavaFile tuning = file("config/QbTuning.java");
-        assertTrue(Pattern.compile("\\bASCOPE_VIEW\\s*=\\s*true\\s*;").matcher(tuning.code).find());
+        assertTrue("HubLogFiles.ASCOPE_VIEW is committed on (file-only, within budget)", HubLogFiles.ASCOPE_VIEW);
     }
 
     @Test

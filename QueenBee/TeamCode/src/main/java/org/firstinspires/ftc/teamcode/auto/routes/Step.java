@@ -67,7 +67,7 @@ public final class Step {
 
     /**
      * Fire until empty or {@code seconds} pass; the AUTO shot-count model says the up CELL tips on shot {@code tipShots} of this
-     * volley (the robot then swaps its HIVE state and waits {@code Vision.TIP_SETTLE_SEC} before the next shot). [VERIFY the
+     * volley (the robot then swaps its HIVE state and waits {@code TIP_SETTLE_SEC} before the next shot). [VERIFY the
      * shot that tips on the real HIVE]
      */
     public static Step shootTip(double seconds, int tipShots, String note) {

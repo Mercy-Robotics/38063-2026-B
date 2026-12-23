@@ -17,7 +17,7 @@ import org.junit.Test;
 public class ParkTimerTest {
     private static final double EPS = 1e-9;
     private final TestView view = new TestView();
-    private final ParkTimer timer = new ParkTimer(view, new AccelCaps(view));
+    private final ParkTimer timer = new ParkTimer(new AccelCaps(view));
 
     @Test
     public void trapezoidMath() {
@@ -104,9 +104,10 @@ public class ParkTimerTest {
     }
 
     @Test
-    public void tunablesComeFromTheView() {
-        TestView v = new TestView().set("Assist.TIME_P90_FACTOR", 2.0).set("Assist.PARK_SETTLE_S", 0.0);
-        ParkTimer p = new ParkTimer(v, new AccelCaps(v));
+    public void theTimeFactorAndSettleAreUsed() {
+        ParkTimer p = new ParkTimer(new AccelCaps(new TestView()));
+        p.timeP90Factor = 2.0;
+        p.parkSettleS = 0.0;
         double t = p.pTime(0.5, 0.6, 0, 0, 1.5, 0.6, 1.0, 0.0, false, false, false);
         assertEquals(2.0 * p.driveS(), t, EPS);
     }

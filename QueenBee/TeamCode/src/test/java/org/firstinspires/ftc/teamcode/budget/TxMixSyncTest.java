@@ -26,11 +26,11 @@ import org.junit.Test;
 public class TxMixSyncTest {
     @Test
     public void pacedSlotsEqualQbTuningIo() {
-        assertEquals("FRONT_MOD", QbTuning.Io.FRONT_MOD, TxMix.FRONT_MOD);
-        assertEquals("BATTERY_MOD", QbTuning.Io.BATTERY_MOD, TxMix.BATTERY_MOD);
-        assertEquals("BATTERY_SLOT", QbTuning.Io.BATTERY_SLOT, TxMix.BATTERY_SLOT);
-        assertEquals("IMU_MOD", QbTuning.Io.IMU_MOD, TxMix.IMU_MOD);
-        assertEquals("IMU_SLOT", QbTuning.Io.IMU_SLOT, TxMix.IMU_SLOT);
+        assertEquals("FRONT_MOD", I2cSchedule.FRONT_MOD, TxMix.FRONT_MOD);
+        assertEquals("BATTERY_MOD", I2cSchedule.BATTERY_MOD, TxMix.BATTERY_MOD);
+        assertEquals("BATTERY_SLOT", I2cSchedule.BATTERY_SLOT, TxMix.BATTERY_SLOT);
+        assertEquals("IMU_MOD", I2cSchedule.IMU_MOD, TxMix.IMU_MOD);
+        assertEquals("IMU_SLOT", I2cSchedule.IMU_SLOT, TxMix.IMU_SLOT);
     }
 
     @Test
@@ -58,8 +58,8 @@ public class TxMixSyncTest {
      */
     @Test
     public void fastHeadingOnlyAddsImuReads() {
-        assertEquals(5, QbTuning.Io.IMU_FAST_MOD);
-        assertEquals("the fast slot divides the routine one", 0, QbTuning.Io.IMU_MOD % QbTuning.Io.IMU_FAST_MOD);
+        assertEquals(5, I2cSchedule.IMU_FAST_MOD);
+        assertEquals("the fast slot divides the routine one", 0, I2cSchedule.IMU_MOD % I2cSchedule.IMU_FAST_MOD);
         I2cSchedule slow = new I2cSchedule();
         I2cSchedule fast = new I2cSchedule();
         MixOp[] ops = new MixOp[TxMix.MAX_OPS];
@@ -78,8 +78,8 @@ public class TxMixSyncTest {
             fastBattery += fast.battery ? 1 : 0;
             mixBattery += count(ops, n, MixOp.BATTERY_READ);
         }
-        assertEquals(15_000 / QbTuning.Io.IMU_MOD, slowImu);
-        assertEquals(15_000 / QbTuning.Io.IMU_FAST_MOD, fastImu);
+        assertEquals(15_000 / I2cSchedule.IMU_MOD, slowImu);
+        assertEquals(15_000 / I2cSchedule.IMU_FAST_MOD, fastImu);
         assertEquals(mixBattery, fastBattery);
     }
 

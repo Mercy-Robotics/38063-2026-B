@@ -1,6 +1,5 @@
 package org.firstinspires.ftc.teamcode.teleop;
 
-import org.firstinspires.ftc.teamcode.config.TuningView;
 
 /**
  * The gamepad 2 target picker (PORT-MAP.md 6.2.6, on by the user's decision 2026-12-12): LB steps to the previous
@@ -8,12 +7,13 @@ import org.firstinspires.ftc.teamcode.config.TuningView;
  * score spots of {@link ShotSpots}, our two FLOWERs, and the three park spots of {@code game/ParkSpots}. RT, LT, or
  * D-pad down then runs that button's job for the picked target when the kinds match, and its normal job otherwise; the
  * forced park uses a picked park spot if it is free. The pick clears when the action it started ends, or after
- * {@code Assist.PICK_CLEAR_S} (10 s) unused. MANUAL ignores the pick (presses and the pick itself). Pure,
+ * {@code Assist.clearS} (10 s) unused. MANUAL ignores the pick (presses and the pick itself). Pure,
  * allocation-free.
  */
 public final class TargetPicker {
-    /** The default clear time (s) when the view lacks {@code Assist.PICK_CLEAR_S} [TUNE]. */
-    public static final double CLEAR_S = 10.0;
+    /** A target pick clears after this long. */
+    double clearS = 10.0;
+
 
     /** What a target is for. */
     public enum Kind { SCORE, FLOWER, PARK }
@@ -51,22 +51,10 @@ public final class TargetPicker {
 
     private static final Target[] ALL = Target.values();
 
-    private final TuningView view;
-    private final int slotClear;
-
-    /** A picker over the step-3 view (null: the default clear time). */
-    public TargetPicker(TuningView view) {
-        this.view = view;
-        slotClear = view == null ? -1 : view.slotOf("Assist.PICK_CLEAR_S", 0);
-    }
-
-    public TargetPicker() {
-        this(null);
-    }
 
     /** The clear time now (s). */
     public double clearS() {
-        return slotClear >= 0 ? view.getDouble(slotClear) : CLEAR_S;
+        return clearS;
     }
 
     private Target pick;

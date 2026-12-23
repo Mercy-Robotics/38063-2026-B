@@ -38,6 +38,9 @@ import org.firstinspires.ftc.teamcode.superstructure.Superstructure;
  * construction except {@link #labels()} (called on a mode change only).
  */
 public final class TeleOpProgram {
+    /** Length of the 1:00 white flash. */
+    private static final double ENDGAME_CUE_S = 2.0;
+
     /**
      * The FLOWER drain must end at least this long before the forced park's start to run at the takeover (s; AUTO-PLANNER.md
      * 12.3: after SEAT the drain finishes only if it fits) [est: two stage waits plus the sweep in].
@@ -61,7 +64,6 @@ public final class TeleOpProgram {
     private final Leds leds;
     private final DriverIntent intent;
     private final TeleOpDrive drive;
-    private final int slotEndgameCue;
     private TeleOpMode labelsMode;
     private boolean fatal;
 
@@ -69,20 +71,19 @@ public final class TeleOpProgram {
         this.opMode = opMode;
         this.view = view;
         caps = new AccelCaps(view);
-        picker = new TargetPicker(view);
-        spots = new ShotSpots(view);
-        timer = new ParkTimer(view, caps);
+        picker = new TargetPicker();
+        spots = new ShotSpots();
+        timer = new ParkTimer(caps);
         chooser = new ParkSpotChooser(timer);
         // AUTONOMY.md 7: every assist drive and the forced park route around the HIVE frame (G417)
-        assists = new Assists(view, caps, new DriveToPose(caps, view).useDetour(true),
-                new DockController(new DriveToPose(caps, view).useDetour(true), view), spots, chooser, picker);
-        park = new ForcedPark(view, timer, new ParkSpotChooser(timer), new DriveToPose(caps, view).useDetour(true));
-        leds = new Leds(view);
-        intent = new DriverIntent(new Bindings.Reader(opMode, view),
+        assists = new Assists(view, caps, new DriveToPose(caps).useDetour(true),
+                new DockController(new DriveToPose(caps).useDetour(true)), spots, chooser, picker);
+        park = new ForcedPark(view, timer, new ParkSpotChooser(timer), new DriveToPose(caps).useDetour(true));
+        leds = new Leds();
+        intent = new DriverIntent(new Bindings.Reader(opMode),
                 new ModePicker(opMode == Bindings.OpMode.QB_MANUAL_TELEOP), new StartChoice(), picker, assists, park,
                 feedback, view);
         drive = new TeleOpDrive(intent, new TeleOpDriveMixer(view), caps, view);
-        slotEndgameCue = view.slotOf("Assist.ENDGAME_CUE_S", 0);
     }
 
     /** START was refused on a FATAL finding (the LED shows it). */
@@ -165,7 +166,7 @@ public final class TeleOpProgram {
         double end = p.teleEndS();
         if (in.match.phase == MatchInputs.Phase.RUNNING && !Double.isNaN(end)) {
             double left = end - tS;
-            double cue = slotEndgameCue >= 0 ? view.getDouble(slotEndgameCue) : LedPattern.ENDGAME_CUE_S;
+            double cue = ENDGAME_CUE_S;
             li.endgameCue = left <= ForcedPark.ENDGAME_LEFT_S && left > ForcedPark.ENDGAME_LEFT_S - cue;
             li.endgameLate = left <= ForcedPark.ENDGAME_LEFT_S - cue;
             li.goPark = left <= GO_PARK_LEFT_S && left > GO_PARK_LEFT_S - GO_PARK_S;

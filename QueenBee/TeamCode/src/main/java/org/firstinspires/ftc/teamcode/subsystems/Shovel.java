@@ -29,22 +29,27 @@ import org.firstinspires.ftc.teamcode.superstructure.Superstructure;
  * Allocation-free per loop.
  */
 public final class Shovel {
+    /** Servo direction from STOW toward INSERT, +1 or -1. */
+    public static final int SERVO_SIGN = -1; // VERIFY
+    /** Servo degrees per 0-to-1 position. */
+    public static final double SERVO_DEG_PER_UNIT = 355.0; // VERIFY
+
     /** What the shovel sends this loop. */
     public enum Drive { NONE, HOLD_POSITION, LIMP }
 
     // ------------------------------------------------------------------------------------------- tunables (Shovel.*)
     /** Alpha at the STOW contact (deg) [VERIFY SHOVEL-v2]. */
-    public double stowAlphaDeg = 180.0;
+    public double stowAlphaDeg = 180.0; // VERIFY
     /** Alpha at INSERT, the shoes on the tile (deg) [VERIFY SHOVEL-v2]. */
-    public double insertAlphaDeg = 0.0;
+    public double insertAlphaDeg = 0.0; // VERIFY
     /** Shaft degrees per servo degree [VERIFY SHOVEL-v2]. */
     public double shaftPerServo = 1.1;
     /** Servo degrees per servo unit (the Axon's programmed range) [VERIFY SHOVEL-v2]. */
-    public double servoDegPerUnit = 355.0;
+    public double servoDegPerUnit = SERVO_DEG_PER_UNIT;
     /** Servo position at the STOW contact [MEASURE]. */
     public double stowServoPos = 0.95;
     /** +1 or -1: the servo position direction from STOW toward INSERT [VERIFY SHOVEL-v2]. */
-    public double servoSign = -1.0;
+    public double servoSign = SERVO_SIGN;
     /** Feedback volts at the STOW contact (0 = not measured) [MEASURE]. */
     public double fbVAtStow = 0.0;
     /** Feedback volts at INSERT (0 = not measured) [MEASURE]. */
@@ -54,8 +59,7 @@ public final class Shovel {
     public static final double FB_MIN_SPAN_V = 0.05;
 
     private static final String[] NAMES = {
-            "Shovel.STOW_ALPHA_DEG", "Shovel.INSERT_ALPHA_DEG", "Shovel.SHAFT_PER_SERVO", "Shovel.SERVO_DEG_PER_UNIT",
-            "Shovel.STOW_SERVO_POS", "Shovel.SERVO_SIGN", "Shovel.FB_V_AT_STOW", "Shovel.FB_V_AT_INSERT"};
+            "Shovel.STOW_SERVO_POS", "Shovel.FB_V_AT_STOW", "Shovel.FB_V_AT_INSERT"};
 
     private int[] slots;
     private Drive drive = Drive.NONE;
@@ -78,16 +82,9 @@ public final class Shovel {
         if (slots == null || v == null) {
             return;
         }
-        stowAlphaDeg = Superstructure.read(v, slots[0], stowAlphaDeg);
-        insertAlphaDeg = Superstructure.read(v, slots[1], insertAlphaDeg);
-        double spr = Superstructure.read(v, slots[2], shaftPerServo);
-        shaftPerServo = spr > 0.1 ? spr : shaftPerServo;
-        double dpu = Superstructure.read(v, slots[3], servoDegPerUnit);
-        servoDegPerUnit = dpu > 1.0 ? dpu : servoDegPerUnit;
-        stowServoPos = Superstructure.read(v, slots[4], stowServoPos);
-        servoSign = Superstructure.readInt(v, slots[5], (int) servoSign) < 0 ? -1.0 : 1.0;
-        fbVAtStow = Superstructure.read(v, slots[6], fbVAtStow);
-        fbVAtInsert = Superstructure.read(v, slots[7], fbVAtInsert);
+        stowServoPos = Superstructure.read(v, slots[0], stowServoPos);
+        fbVAtStow = Superstructure.read(v, slots[1], fbVAtStow);
+        fbVAtInsert = Superstructure.read(v, slots[2], fbVAtInsert);
     }
 
     // ------------------------------------------------------------------------------------------- geometry

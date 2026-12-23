@@ -27,7 +27,8 @@ public class TargetPickerTest {
 
     @Test
     public void clearsAfterTheClearTimeUnused() {
-        TargetPicker p = new TargetPicker(new TestView().set("Assist.PICK_CLEAR_S", 4.0));
+        TargetPicker p = new TargetPicker();
+        p.clearS = 4.0;
         p.next(1.0);
         p.update(null, 4.9);
         assertSame(TargetPicker.Target.SCORE_SPOT_1, p.pick());

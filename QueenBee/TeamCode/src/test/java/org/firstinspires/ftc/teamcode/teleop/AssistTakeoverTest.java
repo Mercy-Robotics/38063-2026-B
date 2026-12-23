@@ -11,7 +11,7 @@ import org.junit.Test;
 /** PORT-MAP.md 6.6 row 6: a hard stick push takes over any assist (robot-centric until release) but never the forced park. */
 public class AssistTakeoverTest {
     private static TeleOpRig scoring() {
-        TeleOpRig r = new TeleOpRig(Bindings.OpMode.QB_TELEOP, new TestView().set("Assist.SCORE_SPOT_RANGE_M", 0.99));
+        TeleOpRig r = new TeleOpRig(Bindings.OpMode.QB_TELEOP, new TestView());
         r.pose(1.0, 0.7, 0.0).play().step();
         r.rt(1.0).run(0.1);
         assertTrue(r.intent().assists().driving());

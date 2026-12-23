@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.sim.teleop;
 
+import org.firstinspires.ftc.teamcode.shot.ShotParams;
 import org.firstinspires.ftc.teamcode.config.QbTuning;
 import org.firstinspires.ftc.teamcode.config.TuningShadow;
 import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
@@ -56,7 +57,7 @@ public final class SimCalibration {
             passNectar = QbTuning.Count.PASS_LEN_NECTAR_TICKS;
             saved = true;
         }
-        QbTuning.Shot.CAL_STAGE = QbTuning.Shot.STAGE_C2;
+        QbTuning.Shot.CAL_STAGE = ShotParams.STAGE_C2;
         QbTuning.Hood.SERVO_AT_LOW_STOP = 0.0;
         QbTuning.Hood.SERVO_AT_HIGH_STOP = 1.0;
         QbTuning.Hood.FB_V_AT_MIN = 1e-6;

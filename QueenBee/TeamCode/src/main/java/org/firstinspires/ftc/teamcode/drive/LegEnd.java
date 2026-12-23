@@ -17,17 +17,20 @@ import org.firstinspires.ftc.teamcode.math.Angles;
  * decides what happens next. Frame F, SI units. Pure; no allocation on the loop path.
  */
 public final class LegEnd {
+    /** A drive leg ends within this distance of its end point. */
+    private static final double LEG_POSITION_TOL_M = 0.0127;
+    /** A drive leg ends within this heading error. */
+    private static final double LEG_HEADING_TOL_DEG = 1.0;
+    /** A drive leg ends below this speed. */
+    private static final double LEG_SPEED_TOL_MPS = 0.03;
+    /** A drive leg ends below this turn rate. */
+    private static final double LEG_TURN_RATE_TOL_RAD_PER_S = 0.05;
+
     /** Where a leg stands. */
     public enum State { IDLE, RUNNING, ARRIVED, TIMED_OUT, ABORTED, HELD }
 
-    // The windows and the settle time are QbTuning.DrivePath.LEG_* [TUNE], read every loop from the step-3 tuning view
-    // (RobotState.tuning), never from the live statics: a Kinetic edit reaches a leg on the loop that logs it, so replay
-    // sees the same values at the same loops (KINETIC-PLAN.md 3 rule 3).
+    // The settle time comes from the step-3 view, so a live edit applies on the loop that logs it.
     private TuningView view;
-    private int slotPosition = -1;
-    private int slotHeading = -1;
-    private int slotSpeed = -1;
-    private int slotTurnRate = -1;
     private int slotSettle = -1;
 
     private State state = State.IDLE;
@@ -87,13 +90,9 @@ public final class LegEnd {
             return;
         }
         view = v;
-        slotPosition = v.slotOf("DrivePath.LEG_POSITION_TOL_M", 0);
-        slotHeading = v.slotOf("DrivePath.LEG_HEADING_TOL_DEG", 0);
-        slotSpeed = v.slotOf("DrivePath.LEG_SPEED_TOL_MPS", 0);
-        slotTurnRate = v.slotOf("DrivePath.LEG_TURN_RATE_TOL_RAD_PER_S", 0);
         slotSettle = v.slotOf("DrivePath.LEG_SETTLE_S", 0);
-        if (slotPosition < 0 || slotHeading < 0 || slotSpeed < 0 || slotTurnRate < 0 || slotSettle < 0) {
-            throw new IllegalStateException("LegEnd: a DrivePath.LEG_* tunable is missing from the tuning view");
+        if (slotSettle < 0) {
+            throw new IllegalStateException("LegEnd: DrivePath.LEG_SETTLE_S is missing from the tuning view");
         }
     }
 
@@ -113,10 +112,10 @@ public final class LegEnd {
         double dy = endYM - yM;
         distanceM = Math.sqrt(dx * dx + dy * dy);
         double speed = Math.sqrt(vxMps * vxMps + vyMps * vyMps);
-        boolean inside = distanceM <= view.getDouble(slotPosition)
-                && Angles.distance(headingRad, endHeadingRad) <= Math.toRadians(view.getDouble(slotHeading))
-                && speed <= view.getDouble(slotSpeed)
-                && Math.abs(omegaRadPerS) <= view.getDouble(slotTurnRate);
+        boolean inside = distanceM <= LEG_POSITION_TOL_M
+                && Angles.distance(headingRad, endHeadingRad) <= Math.toRadians(LEG_HEADING_TOL_DEG)
+                && speed <= LEG_SPEED_TOL_MPS
+                && Math.abs(omegaRadPerS) <= LEG_TURN_RATE_TOL_RAD_PER_S;
         if (inside) {
             if (Double.isNaN(insideSinceS)) {
                 insideSinceS = tS;

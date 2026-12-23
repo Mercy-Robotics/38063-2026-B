@@ -2,9 +2,9 @@ package org.firstinspires.ftc.teamcode.autonomy;
 
 /**
  * Who has the drive in the AUTONOMOUS TeleOp mode (AUTONOMY.md 9): a hard stick push (magnitude at or over
- * {@code TeleOp.HARD_PUSH}) hands the drive to the driver in the same loop; a lighter push held for
- * {@code TeleOp.HARD_PUSH_S} does too (a steady nudge); sticks idle (under {@link #IDLE_STICK}) for
- * {@code Autonomy.RESUME_IDLE_S} hand it back. The rule stops always win over both (the caller cuts the drive before it
+ * {@code HARD_PUSH}) hands the drive to the driver in the same loop; a lighter push held for
+ * {@code HARD_PUSH_S} does too (a steady nudge); sticks idle (under {@link #IDLE_STICK}) for
+ * {@code RESUME_IDLE_S} hand it back. The rule stops always win over both (the caller cuts the drive before it
  * asks this). Pure, allocation-free.
  */
 public final class DriverOverride {

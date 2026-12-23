@@ -93,7 +93,7 @@ public class TeleOpAvoidanceTest {
         TeleOpRig a = rig(TeleOpMode.AUTONOMOUS, 12.0);
         TeleOpRig ref = rig(TeleOpMode.AUTONOMOUS, 12.0);
         assertSame(TeleOpMode.AUTONOMOUS, a.intent().mode());
-        RuleAvoider avoider = new RuleAvoider(a.view);
+        RuleAvoider avoider = new RuleAvoider();
         FixedWorld world = new FixedWorld();
         a.prog.drive().setAvoidance(avoider, world);
         assertTrue(untilBoth(a, ref, ForcedPark.State.DRIVING, 12.0));
@@ -121,7 +121,7 @@ public class TeleOpAvoidanceTest {
         for (TeleOpMode mode : new TeleOpMode[] {TeleOpMode.AUTO_SCORE, TeleOpMode.AUTONOMOUS}) {
             TeleOpRig a = rig(mode, 12.0);
             TeleOpRig ref = rig(mode, 12.0);
-            RuleAvoider avoider = new RuleAvoider(a.view);
+            RuleAvoider avoider = new RuleAvoider();
             FixedWorld world = new FixedWorld();
             a.prog.drive().setAvoidance(avoider, world);
             assertTrue(untilBoth(a, ref, ForcedPark.State.DRIVING, 12.0));

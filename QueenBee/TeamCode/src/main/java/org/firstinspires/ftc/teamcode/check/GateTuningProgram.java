@@ -8,7 +8,7 @@ import org.firstinspires.ftc.teamcode.io.GamepadInputs;
  * rate from the S2 edges with balls aboard); LB a short indexer reverse; D-pad up and down the rate by
  * {@link #RATE_STEP_TURNS} turns/s. <b>The one button rule</b>: X, B, and BACK on either gamepad, and any undeclared
  * button, stop every output the same loop ({@link #stopKey}); A starts again. The tuned rate is stored in rad/s for
- * {@code Gate.SERVO_RATE_RAD_PER_S}. Pure, allocation-free.
+ * {@code SERVO_RATE_RAD_PER_S}. Pure, allocation-free.
  */
 public final class GateTuningProgram {
     /** The keys this program uses (A is in every exempt set; X, B, BACK never are). */
@@ -42,7 +42,7 @@ public final class GateTuningProgram {
     private double gatePower;
     private double indexerPower;
 
-    /** Starts from the tuned rate ({@code Gate.SERVO_RATE_RAD_PER_S}). */
+    /** Starts from the tuned rate ({@code SERVO_RATE_RAD_PER_S}). */
     public GateTuningProgram(double rateRadPerS) {
         rateTurnsPerS = rateRadPerS / (2.0 * Math.PI);
     }
@@ -172,7 +172,7 @@ public final class GateTuningProgram {
         return indexerPower;
     }
 
-    /** The tuned rate (rad/s) to store in {@code Gate.SERVO_RATE_RAD_PER_S}. */
+    /** The tuned rate (rad/s) to store in {@code SERVO_RATE_RAD_PER_S}. */
     public double rateRadPerS() {
         return rateTurnsPerS * 2.0 * Math.PI;
     }

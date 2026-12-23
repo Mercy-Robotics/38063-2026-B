@@ -17,7 +17,7 @@ public enum TeleOpMode {
     /**
      * The robot drives, collects, scores, and parks on its own (AUTONOMY.md 9; decision AU-1): picked in INIT only when
      * {@code Autonomy.ENABLED}; a hard stick push takes the drive at once and sticks idle for
-     * {@code Autonomy.RESUME_IDLE_S} hand it back; every assist hold, the forced park, and the rule stops win over it.
+     * {@code RESUME_IDLE_S} hand it back; every assist hold, the forced park, and the rule stops win over it.
      */
     AUTONOMOUS;
 

@@ -68,7 +68,7 @@ public class ClearanceMapTest {
         double down = QbTuning.Lift.DOWN_MM / 1000.0;
         assertTrue(ClearanceMap.allowed(down, 0.0, HOOD_60, Shovel.INSERT));
         assertTrue("DOWN_MM + 1 mm", ClearanceMap.allowed(down + 0.001, 0.0, HOOD_60, Shovel.INSERT));
-        assertTrue("soft low + 3 mm", ClearanceMap.allowed(QbTuning.Lift.SOFT_MIN_MM / 1000.0 + 0.003, 0.0, HOOD_60,
+        assertTrue("soft low + 3 mm", ClearanceMap.allowed(QbConfig.Lift.SOFT_LOW_M + 0.003, 0.0, HOOD_60,
                 Shovel.DRAIN));
     }
 

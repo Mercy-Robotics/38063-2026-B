@@ -1,6 +1,5 @@
 package org.firstinspires.ftc.teamcode.subsystems;
 
-import org.firstinspires.ftc.teamcode.config.TuningView;
 import org.firstinspires.ftc.teamcode.core.PortedFrom;
 import org.firstinspires.ftc.teamcode.game.Alliance;
 import org.firstinspires.ftc.teamcode.game.BallType;
@@ -8,9 +7,7 @@ import org.firstinspires.ftc.teamcode.superstructure.Superstructure;
 
 /**
  * Types a ball from one S1 color sample (concept-H.md 5: one sample with a short integration at peak proximity; the vote
- * over a pass is {@code Indexer}'s). POLLEN is yellow; NECTAR is red or blue, and "own" depends on the alliance. The hue
- * bands are {@code QbTuning.BallColor} tunables read through the step-3 view ({@link #fill}) [TUNE, bench items].
- * Allocation-free.
+ * over a pass is {@code Indexer}'s). POLLEN is yellow; NECTAR is red or blue, and "own" depends on the alliance. Allocation-free.
  */
 @PortedFrom("skeleton:logic/sensing/ColorClassifier.java")
 public final class ColorClassifier {
@@ -21,29 +18,6 @@ public final class ColorClassifier {
     public double blueHueMin = 190.0;
     public double blueHueMax = 250.0;
     public double minSaturation = 0.25;
-
-    private int[] slots;
-
-    private static final String[] NAMES = {
-            "BallColor.YELLOW_HUE_MIN", "BallColor.YELLOW_HUE_MAX", "BallColor.RED_HUE_MAX", "BallColor.RED_HUE_MIN_WRAP",
-            "BallColor.BLUE_HUE_MIN", "BallColor.BLUE_HUE_MAX", "BallColor.MIN_SATURATION"};
-
-    public void bind(TuningView v) {
-        slots = Superstructure.slots(v, NAMES);
-    }
-
-    public void fill(TuningView v) {
-        if (slots == null || v == null) {
-            return;
-        }
-        yellowHueMin = Superstructure.read(v, slots[0], yellowHueMin);
-        yellowHueMax = Superstructure.read(v, slots[1], yellowHueMax);
-        redHueMax = Superstructure.read(v, slots[2], redHueMax);
-        redHueMinWrap = Superstructure.read(v, slots[3], redHueMinWrap);
-        blueHueMin = Superstructure.read(v, slots[4], blueHueMin);
-        blueHueMax = Superstructure.read(v, slots[5], blueHueMax);
-        minSaturation = Superstructure.read(v, slots[6], minSaturation);
-    }
 
     /**
      * @param hue        hue 0 to 360 (degrees of the color wheel)

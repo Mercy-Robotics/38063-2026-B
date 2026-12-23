@@ -46,6 +46,19 @@ import org.firstinspires.ftc.teamcode.world.WorldStep;
  * sticks are never filtered: the driver drives.
  */
 public final class TeleOpDrive implements DriveStep {
+    /** Speed limit with the lift raised. */
+    private static final double SPEED_LIFT_UP = 0.6;
+    /** Speed limit while a shot is armed (1 = off). */
+    private static final double SPEED_SHOT_ARMED = 1.0;
+    /** Speed limit near a wall. */
+    private static final double SPEED_WALL_NEAR = 0.5;
+    /** A wall closer than this limits the speed. */
+    private static final double WALL_NEAR_M = 0.25;
+    /** Speed limit while an assist drives. */
+    private static final double SPEED_ASSIST = 0.8;
+    /** How fast the speed limit changes. */
+    private static final double SPEED_SLEW_PER_S = 4.0;
+
     /** A machine-made drive command (robot-frame powers before the caps), read at step 10 (AUTONOMY.md 9). */
     public interface External {
         /** The command drives this loop. */
@@ -68,13 +81,6 @@ public final class TeleOpDrive implements DriveStep {
     private final TuningView view;
     private final double[] w = new double[4];
     private final int slotSlow;
-    private final int slotLiftUp;
-    private final int slotShot;
-    private final int slotWall;
-    private final int slotWallM;
-    private final int slotAssist;
-    private final int slotSlew;
-    private final int slotFullSpeed;
     private final AvoidResult avoid = new AvoidResult();
     private LocalAvoider avoider = LocalAvoider.PASS;
     private WorldStep world = WorldStep.NONE;
@@ -90,13 +96,6 @@ public final class TeleOpDrive implements DriveStep {
         this.caps = caps;
         this.view = view;
         slotSlow = view.slotOf("TeleOp.SPEED_SLOW_HOLD", 0);
-        slotLiftUp = view.slotOf("TeleOp.SPEED_LIFT_UP", 0);
-        slotShot = view.slotOf("TeleOp.SPEED_SHOT_ARMED", 0);
-        slotWall = view.slotOf("TeleOp.SPEED_WALL_NEAR", 0);
-        slotWallM = view.slotOf("TeleOp.WALL_NEAR_M", 0);
-        slotAssist = view.slotOf("TeleOp.SPEED_ASSIST", 0);
-        slotSlew = view.slotOf("TeleOp.SPEED_SLEW_PER_S", 0);
-        slotFullSpeed = view.slotOf("DriveAccel.FULL_POWER_SPEED_MPS", 0);
     }
 
     /**
@@ -162,13 +161,13 @@ public final class TeleOpDrive implements DriveStep {
             budget.ask(SpeedBudget.Limit.SLOW_HOLD, tuned(slotSlow, 0.4));
         }
         if (sup.lift != SuperState.Lift.DOWN) {
-            budget.ask(SpeedBudget.Limit.LIFT_BAND, tuned(slotLiftUp, 0.6));
+            budget.ask(SpeedBudget.Limit.LIFT_BAND, SPEED_LIFT_UP);
         }
         if (s.requests.fireAsked && (intent.mode() == TeleOpMode.AUTO_SCORE || intent.mode() == TeleOpMode.AUTONOMOUS)) {
-            budget.ask(SpeedBudget.Limit.SHOT_ARMED, tuned(slotShot, 1.0));
+            budget.ask(SpeedBudget.Limit.SHOT_ARMED, SPEED_SHOT_ARMED);
         }
         if (wallNear(in)) {
-            budget.ask(SpeedBudget.Limit.WALL_NEAR, tuned(slotWall, 0.5));
+            budget.ask(SpeedBudget.Limit.WALL_NEAR, SPEED_WALL_NEAR);
         }
         Assists a = intent.assists();
         double f;
@@ -183,20 +182,20 @@ public final class TeleOpDrive implements DriveStep {
             t = park.turn();
             src = DriveOutputs.Source.ASSIST;
             budget.ask(SpeedBudget.Limit.FORCED_PARK, 1.0);
-            double k = budget.update(ctx.dtS, tuned(slotSlew, 4.0));
+            double k = budget.update(ctx.dtS, SPEED_SLEW_PER_S);
             f *= k;
             l *= k;
             t *= k;
         } else if (a.driving()) {
-            budget.ask(SpeedBudget.Limit.ASSIST, tuned(slotAssist, 0.8));
-            double k = budget.update(ctx.dtS, tuned(slotSlew, 4.0));
+            budget.ask(SpeedBudget.Limit.ASSIST, SPEED_ASSIST);
+            double k = budget.update(ctx.dtS, SPEED_SLEW_PER_S);
             f = a.forward() * k;
             l = a.left() * k;
             t = a.turn() * k;
             src = DriveOutputs.Source.ASSIST;
         } else if (external != null && external.active() && !a.takenOver()) {
             budget.ask(SpeedBudget.Limit.ASSIST, Math.max(0.0, Math.min(1.0, external.speedCap())));
-            double k = budget.update(ctx.dtS, tuned(slotSlew, 4.0));
+            double k = budget.update(ctx.dtS, SPEED_SLEW_PER_S);
             f = external.forward() * k;
             l = external.left() * k;
             t = external.turn() * k;
@@ -204,7 +203,7 @@ public final class TeleOpDrive implements DriveStep {
             externalDrove = true;
         } else {
             machine = false;
-            double k = budget.update(ctx.dtS, tuned(slotSlew, 4.0));
+            double k = budget.update(ctx.dtS, SPEED_SLEW_PER_S);
             boolean field = intent.fieldCentric() && !a.takenOver();
             mixer.mix(intent.reader().driveForward(), intent.reader().driveLeft(), intent.reader().turnCcw(),
                     intent.collecting(), field, field ? driverHeading - frameOffsetRad : Double.NaN, s.omegaRadPerS, k);
@@ -215,7 +214,7 @@ public final class TeleOpDrive implements DriveStep {
         }
         if (machine && avoider != LocalAvoider.PASS && intent.mode() == TeleOpMode.AUTONOMOUS && !park.parked()) {
             // AUTONOMY.md 8: robot-frame powers -> field velocity -> the filter -> powers
-            double vFull = tuned(slotFullSpeed, 1.0);
+            double vFull = AccelCaps.FULL_POWER_SPEED_MPS;
             double c = StrictMath.cos(heading);
             double sn = StrictMath.sin(heading);
             double fz = zeroNaN(f);
@@ -258,7 +257,7 @@ public final class TeleOpDrive implements DriveStep {
             return false;
         }
         double mm = wl.raw[fr];
-        return mm > 0.0 && finite(mm) && mm / 1000.0 < tuned(slotWallM, 0.25);
+        return mm > 0.0 && finite(mm) && mm / 1000.0 < WALL_NEAR_M;
     }
 
     private static boolean finite(double v) {

@@ -30,18 +30,18 @@ public final class TagUpdate {
     /** The tag tunables (SI), filled from {@code QbTuning.Loc} through the tuning view by {@link QbLocalizer}. */
     public static final class Params {
         public boolean enabled = true;
-        /** The AprilTag pipeline index ({@code Loc.LL_APRILTAG_PIPELINE}) [VERIFY the Limelight setup]. */
-        public int aprilTagPipeline;
-        public double maxAgeS = 0.100;
+        /** The AprilTag pipeline index ({@code LL_APRILTAG_PIPELINE}) [VERIFY the Limelight setup]. */
+        public int aprilTagPipeline; // VERIFY
+        public double maxAgeS = 0.100; // MEASURE
         public double sigmaAngRad = StrictMath.toRadians(0.10);
-        public double sigmaMapM = 0.005;
-        public double sigmaTimeS = 0.005;
-        public double exposureS = 0.004;
+        public double sigmaMapM = 0.005; // MEASURE
+        public double sigmaTimeS = 0.005; // MEASURE
+        public double exposureS = 0.004; // MEASURE
         public double sigmaPitchRad = StrictMath.toRadians(0.3);
         public double pitchPerGRad = StrictMath.toRadians(1.5);
         public double posFloorM = 0.015;
         public double headFloorRad = StrictMath.toRadians(0.5);
-        public double backlashRad = StrictMath.toRadians(0.8);
+        public double backlashRad = StrictMath.toRadians(0.8); // MEASURE
         public double fullBaselineM = 0.2286;
         /** A FULL solve with a heading sigma above this is used as XY (8.5 the hard case) [est]. */
         public double fullMaxHeadSigmaRad = StrictMath.toRadians(1.0);

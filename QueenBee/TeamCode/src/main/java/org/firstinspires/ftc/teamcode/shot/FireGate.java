@@ -1,6 +1,5 @@
 package org.firstinspires.ftc.teamcode.shot;
 
-import org.firstinspires.ftc.teamcode.config.QbTuning;
 import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.firstinspires.ftc.teamcode.core.PortedFrom;
@@ -49,7 +48,7 @@ public final class FireGate {
      */
     public static final double MECH_MAX_AGE_S = 0.040;
 
-    /** {@code Shot.MECH_MAX_AGE_S} from the tuning view (M4 handoff), or {@link #MECH_MAX_AGE_S} when unset. */
+    /** {@code MECH_MAX_AGE_S} from the tuning view (M4 handoff), or {@link #MECH_MAX_AGE_S} when unset. */
     private double mechMaxAgeS() {
         return p.mechMaxAgeS > 0.0 ? p.mechMaxAgeS : MECH_MAX_AGE_S;
     }
@@ -438,7 +437,7 @@ public final class FireGate {
         }
 
         // calibration (12.3, G2, G8)
-        if (autoFire && p.calStage < QbTuning.Shot.STAGE_C2) {
+        if (autoFire && p.calStage < ShotParams.STAGE_C2) {
             out.block(FireReason.UNCALIBRATED, FireReasons.SUB_STAGE);
         } else if (lob && !ctx.ringDepthMeasured) {
             out.block(FireReason.UNCALIBRATED, FireReasons.SUB_RING_DEPTH);

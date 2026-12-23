@@ -7,21 +7,21 @@ import org.firstinspires.ftc.teamcode.shot.ShotSolution;
 /**
  * Aim: tracking and readiness (ARCHITECTURE.md 10.2 row AimMachine; M5-PLAN.md 4.1; SHOT-PHYSICS.md 9.3 step 5).
  * <ul>
- *   <li><b>STOWED</b>: no ball held and no SCORE asked (after {@code Aim.STOW_DELAY_S}); the turret holds where it is,
+ *   <li><b>STOWED</b>: no ball held and no SCORE asked (after {@code STOW_DELAY_S}); the turret holds where it is,
  *       the hood stows, the wheel idles.</li>
  *   <li><b>TRACKING</b>: only with a valid turret zero and a ball held (or SCORE asked). The turret is commanded on the
  *       <b>led track</b> {@code psiC - psiDotFF x tau}: the solver's release angle less the feedforward rate times the
  *       command-to-release time, so the turret reaches {@code psiC} at release while turning at {@code psiDotFF}. The
  *       hood, the wheel, and the lift advice come from the same {@link ShotSolution}.</li>
- *   <li><b>READY</b>: turret, hood, wheel, and lift are all inside their bands ({@code Turret.AIM_TOLERANCE_DEG},
- *       {@code Hood.TOLERANCE_DEG}, the piece's {@code Shooter.READY_BAND_*}, {@code Aim.LIFT_BAND_M}) for
- *       {@code Aim.READY_HOLD_S}.</li>
+ *   <li><b>READY</b>: turret, hood, wheel, and lift are all inside their bands ({@code AIM_TOLERANCE_DEG},
+ *       {@code TOLERANCE_DEG}, the piece's {@code Shooter.READY_BAND_*}, {@code LIFT_BAND_M}) for
+ *       {@code READY_HOLD_S}.</li>
  *   <li><b>BLOCKED</b>: a ball held or SCORE asked but the zero is invalid, the re-home owns the turret, or the solver
  *       has no feasible solution.</li>
  * </ul>
  * <b>MANUAL and the hand shot</b> come first (M5-PLAN.md 4.1): the presets {@code Shot.PRESET_*} with the turret at
  * 0 deg; the MANUAL D-pad steps the wheel speed by {@link #presetStepFrac} per step, up to {@link #PRESET_STEPS} either
- * way [est; the {@code Shot.PRESET_STEP_FRAC} tunable]. A preset needs no hood feedback: with the map
+ * way [est; the {@code PRESET_STEP_FRAC} tunable]. A preset needs no hood feedback: with the map
  * unset the hood band counts as met on the command (G10). Pure, allocation-free.
  */
 public final class AimMachine {
@@ -68,10 +68,8 @@ public final class AimMachine {
     public double presetStepFrac = 0.03;
 
     private static final String[] NAMES = {
-            "Turret.AIM_TOLERANCE_DEG", "Hood.TOLERANCE_DEG", "Shooter.READY_BAND_POLLEN", "Shooter.READY_BAND_NECTAR",
-            "Aim.LIFT_BAND_M", "Aim.READY_HOLD_S", "Aim.STOW_DELAY_S", "Shot.PRESET_POLLEN_WHEEL_RAD_PER_S",
-            "Shot.PRESET_POLLEN_HOOD_DEG", "Shot.PRESET_NECTAR_WHEEL_RAD_PER_S", "Shot.PRESET_NECTAR_HOOD_DEG",
-            "Shot.PRESET_STEP_FRAC"};
+            "Shooter.READY_BAND_POLLEN", "Shooter.READY_BAND_NECTAR", "Shot.PRESET_POLLEN_WHEEL_RAD_PER_S",
+            "Shot.PRESET_HOOD_DEG", "Shot.PRESET_NECTAR_WHEEL_RAD_PER_S"};
 
     private int[] slots;
     private SuperState.Aim state = SuperState.Aim.STOWED;
@@ -98,18 +96,12 @@ public final class AimMachine {
         if (slots == null || v == null) {
             return;
         }
-        aimTolRad = Math.toRadians(Superstructure.read(v, slots[0], Math.toDegrees(aimTolRad)));
-        hoodTolRad = Math.toRadians(Superstructure.read(v, slots[1], Math.toDegrees(hoodTolRad)));
-        readyBandPollen = Superstructure.read(v, slots[2], readyBandPollen);
-        readyBandNectar = Superstructure.read(v, slots[3], readyBandNectar);
-        liftBandM = Superstructure.read(v, slots[4], liftBandM);
-        readyHoldS = Superstructure.read(v, slots[5], readyHoldS);
-        stowDelayS = Superstructure.read(v, slots[6], stowDelayS);
-        presetPollenWheel = Superstructure.read(v, slots[7], presetPollenWheel);
-        presetPollenHoodRad = Math.toRadians(Superstructure.read(v, slots[8], Math.toDegrees(presetPollenHoodRad)));
-        presetNectarWheel = Superstructure.read(v, slots[9], presetNectarWheel);
-        presetNectarHoodRad = Math.toRadians(Superstructure.read(v, slots[10], Math.toDegrees(presetNectarHoodRad)));
-        presetStepFrac = Superstructure.read(v, slots[11], presetStepFrac);
+        readyBandPollen = Superstructure.read(v, slots[0], readyBandPollen);
+        readyBandNectar = Superstructure.read(v, slots[1], readyBandNectar);
+        presetPollenWheel = Superstructure.read(v, slots[2], presetPollenWheel);
+        presetPollenHoodRad = Math.toRadians(Superstructure.read(v, slots[3], Math.toDegrees(presetPollenHoodRad)));
+        presetNectarWheel = Superstructure.read(v, slots[4], presetNectarWheel);
+        presetNectarHoodRad = Math.toRadians(Superstructure.read(v, slots[3], Math.toDegrees(presetNectarHoodRad)));
     }
 
     /** A new OpMode. */

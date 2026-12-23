@@ -1,7 +1,5 @@
 package org.firstinspires.ftc.teamcode.superstructure;
 
-import org.firstinspires.ftc.teamcode.config.TuningView;
-
 /**
  * The S2 break-beam's health (ARCHITECTURE.md 7.2 "S2 break-beam fault"; M5-PLAN.md G5: pure, in the superstructure, so
  * it runs in the sim and in replay on logged inputs only):
@@ -31,7 +29,6 @@ public final class S2Health {
     /** Blocked this long with a gate turn is "stuck blocked" (s) [est, TUNE]. */
     public double stuckBlockedS = 3.0;
 
-    private int[] slots;
     private double passAtS = Double.NaN;
     private int misses;
     /** The first gate turn of this blocked spell (s), NaN when S2 is clear or the gate has not turned in it. */
@@ -39,22 +36,6 @@ public final class S2Health {
     private boolean faulted;
     private boolean raisedThisLoop;
     private Why why = Why.NONE;
-
-    /** The bound tunables ({@code QbTuning.Index}). */
-    private static final String[] NAMES = {"Index.S2_CLEAR_FAULT_S", "Index.S2_CLEAR_FAULT_COUNT", "Index.S2_BLOCKED_FAULT_S"};
-
-    public void bind(TuningView v) {
-        slots = Superstructure.slots(v, NAMES);
-    }
-
-    public void fill(TuningView v) {
-        if (slots == null || v == null) {
-            return;
-        }
-        passToEdgeS = Superstructure.read(v, slots[0], passToEdgeS);
-        stuckClearCount = Superstructure.readInt(v, slots[1], stuckClearCount);
-        stuckBlockedS = Superstructure.read(v, slots[2], stuckBlockedS);
-    }
 
     /**
      * One loop.

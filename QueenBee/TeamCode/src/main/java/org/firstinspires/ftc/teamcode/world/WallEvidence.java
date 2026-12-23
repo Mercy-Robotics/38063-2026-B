@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.world;
 
+import org.firstinspires.ftc.teamcode.localization.QbLocalizer;
 import org.firstinspires.ftc.teamcode.RobotState;
 import org.firstinspires.ftc.teamcode.config.TuningView;
 import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
@@ -15,13 +16,13 @@ import org.firstinspires.ftc.teamcode.perception.StaticMap;
  * for each face with a fresh sample:
  * <ol>
  *   <li>the raw reading becomes meters with localization's own calibration ({@code Loc.WALL_GAIN},
- *   {@code Loc.WALL_OFFSET_MM}; volts for the lasers, mm for the REV 2m);</li>
+ *   {@code WALL_OFFSET_MM}; volts for the lasers, mm for the REV 2m);</li>
  *   <li>the <b>expected range</b> is ray-cast from the lens at this loop's pose across the sensor's cone ({@link #RAYS}
  *   rays) against the static field: the wall faces, the HIVE's four legs and its two foot bars, and the four FLOWER bases
  *   and pipes, each grown by {@link #BOX_PAD_M} so a return between two rays is covered. The legs, the foot bars, and
  *   the FLOWERs therefore never look like robots;</li>
  *   <li>a reading at most {@code World.WALL_ROBOT_RANGE_M} that is shorter than the expected range by more than
- *   {@code World.WALL_ROBOT_MARGIN_M}, on two fresh samples in a row of that face, is a robot: its center is placed
+ *   {@code WALL_ROBOT_MARGIN_M}, on two fresh samples in a row of that face, is a robot: its center is placed
  *   {@link FreeSpace#ROBOT_HALF_DEPTH_M} behind the face the beam met, on the cone's axis, with a sigma that grows with
  *   the cone's width at that range ({@link RobotTracks#observeBeam}: a short-lived UNKNOWN track unless the camera
  *   already tracks that robot).</li>
@@ -30,7 +31,7 @@ import org.firstinspires.ftc.teamcode.perception.StaticMap;
  * gain and offset, FL-08 laser scale): with a wrong gain every beam reads short and every loop would add a robot. When
  * it is on, each face must first pass a <b>static-wall check</b>: {@link #CONFIRM} fresh samples in a row whose
  * expected range lies between {@link #VERIFY_MIN_M} and {@link #VERIFY_MAX_M} and whose reading agrees with it within
- * {@code World.WALL_ROBOT_MARGIN_M}. A face that never agrees with the static field (a wrong gain reads a wall at a
+ * {@code WALL_ROBOT_MARGIN_M}. A face that never agrees with the static field (a wrong gain reads a wall at a
  * fraction of its range) never gives evidence. The check restarts at each new match ({@link #clear}).
  * <p>In AUTO the caller passes the half prior: a beam robot on our half is the partner and one on theirs an opponent
  * (G402), as the webcam's observations are; otherwise beam-only tracks are UNKNOWN.
@@ -56,7 +57,7 @@ public final class WallEvidence {
     public static final double VERIFY_MAX_M = 0.9;
     /** Defaults when the view lacks a tunable (the {@code QbTuning} defaults: off). */
     static final double D_RANGE = 0.0;
-    static final double D_MARGIN = 0.10;
+    static final double WALL_ROBOT_MARGIN_M = 0.10;
     /** The calibration gain when the view lacks {@code Loc.WALL_GAIN} (QbLocalizer's default: front mm/mm, lasers mm/V). */
     static double defaultGain(int face) {
         return face == WallSensorInputs.FRONT ? 1.0 : 1000.0 / 3.3;
@@ -113,9 +114,7 @@ public final class WallEvidence {
     }
 
     private final int sRange;
-    private final int sMargin;
     private final int sGain;
-    private final int sOffset;
     private final int[] confirmed = new int[FACES];
     private final double[] lastRangeM = new double[FACES];
     private final double[] lastExpectedM = new double[FACES];
@@ -127,9 +126,7 @@ public final class WallEvidence {
     /** Slots on {@code view} (setup only). */
     public WallEvidence(TuningView view) {
         sRange = view == null ? -1 : view.slotOf("World.WALL_ROBOT_RANGE_M", 0);
-        sMargin = view == null ? -1 : view.slotOf("World.WALL_ROBOT_MARGIN_M", 0);
         sGain = view == null ? -1 : view.slotOf("Loc.WALL_GAIN", 0);
-        sOffset = view == null ? -1 : view.slotOf("Loc.WALL_OFFSET_MM", 0);
         clear();
     }
 
@@ -163,7 +160,7 @@ public final class WallEvidence {
             return;
         }
         double cap = v != null && sRange >= 0 ? v.getDouble(sRange) : D_RANGE;
-        double margin = v != null && sMargin >= 0 ? v.getDouble(sMargin) : D_MARGIN;
+        double margin = WALL_ROBOT_MARGIN_M;
         boolean poseOk = s.poseValid && s.loc.trust != Trust.LOST && finite(s.xM) && finite(s.yM)
                 && finite(s.headingRad);
         double c = StrictMath.cos(s.headingRad);
@@ -182,8 +179,7 @@ public final class WallEvidence {
                 continue;
             }
             double gain = v != null && sGain >= 0 ? v.getDouble(sGain + f) : defaultGain(f);
-            double offMm = v != null && sOffset >= 0 ? v.getDouble(sOffset + f) : 0.0;
-            double r = (gain * raw + offMm) * 0.001;
+            double r = (gain * raw + QbLocalizer.wallOffsetMm(f)) * 0.001;
             lastRangeM[f] = r;
             double lx = s.xM + c * LENS_X[f] - sn * LENS_Y[f];
             double ly = s.yM + sn * LENS_X[f] + c * LENS_Y[f];

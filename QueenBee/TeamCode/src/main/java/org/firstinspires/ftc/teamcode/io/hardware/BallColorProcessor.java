@@ -3,7 +3,6 @@ package org.firstinspires.ftc.teamcode.io.hardware;
 import android.graphics.Canvas;
 
 import org.firstinspires.ftc.robotcore.internal.camera.calibration.CameraCalibration;
-import org.firstinspires.ftc.teamcode.config.TuningView;
 import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 import org.firstinspires.ftc.teamcode.core.Mailbox;
 import org.firstinspires.ftc.teamcode.io.WebcamInputs;
@@ -92,33 +91,25 @@ public final class BallColorProcessor implements VisionProcessor {
     private long lastProcessedNs = Long.MIN_VALUE;
     private int floorFrames;
 
-    /** A processor for {@code camera} (size tables, horizon) with the {@code Perception.*} tunables of {@code view}. */
-    public BallColorProcessor(CameraModel camera, TuningView view) {
+    /** A processor for {@code camera} (size tables, horizon). */
+    public BallColorProcessor(CameraModel camera) {
         horizonRow = camera.horizonRowPx();
         PixelRules.sizeTable(camera, FieldConfig.PIECE_POLLEN_DIAMETER_M, lutPollen);
         PixelRules.sizeTable(camera, FieldConfig.PIECE_NECTAR_DIAMETER_M, lutNectar);
-        minFill = read(view, "Perception.BALL_MIN_FILL", 0, 0.5);
-        sizeTol = read(view, "Perception.BALL_SIZE_TOL", 0, 0.45);
-        signMinAspect = read(view, "Perception.SIGN_MIN_ASPECT", 0, 1.7);
-        signMaxAspect = read(view, "Perception.SIGN_MAX_ASPECT", 0, 4.5);
-        String[] loNames = {"Perception.POLLEN_YCRCB_LO", "Perception.RED_YCRCB_LO", "Perception.BLUE_YCRCB_LO"};
-        String[] hiNames = {"Perception.POLLEN_YCRCB_HI", "Perception.RED_YCRCB_HI", "Perception.BLUE_YCRCB_HI"};
+        minFill = 0.5;
+        sizeTol = 0.45;
+        signMinAspect = 1.7;
+        signMaxAspect = 4.5;
+        // YCrCb per class: POLLEN, RED NECTAR, BLUE NECTAR
         double[][] loDef = {{90, 135, 0}, {30, 165, 60}, {20, 50, 150}};
         double[][] hiDef = {{255, 190, 95}, {210, 255, 135}, {210, 125, 255}};
         for (int m = 0; m < 3; m++) {
-            lo[m] = new Scalar(read(view, loNames[m], 0, loDef[m][0]), read(view, loNames[m], 1, loDef[m][1]),
-                    read(view, loNames[m], 2, loDef[m][2]));
-            hi[m] = new Scalar(read(view, hiNames[m], 0, hiDef[m][0]), read(view, hiNames[m], 1, hiDef[m][1]),
-                    read(view, hiNames[m], 2, hiDef[m][2]));
+            lo[m] = new Scalar(loDef[m][0], loDef[m][1], loDef[m][2]);
+            hi[m] = new Scalar(hiDef[m][0], hiDef[m][1], hiDef[m][2]);
         }
-        floorBand[0] = read(view, "Perception.FLOOR_BAND", 0, 40);
-        floorBand[1] = read(view, "Perception.FLOOR_BAND", 1, 12);
-        floorBand[2] = read(view, "Perception.FLOOR_BAND", 2, 12);
-    }
-
-    private static double read(TuningView view, String name, int element, double fallback) {
-        int slot = view != null ? view.slotOf(name, element) : -1;
-        return slot >= 0 ? view.getDouble(slot) : fallback;
+        floorBand[0] = 40;
+        floorBand[1] = 12;
+        floorBand[2] = 12;
     }
 
     /** The hand-off to the loop thread. */

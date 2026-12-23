@@ -172,7 +172,7 @@ public final class LogSchema {
 
     /**
      * The schema of a robot log ({@code ROBOT}) or a sim log ({@code SIM}, which adds {@code /Field/Truth}), with the
-     * viewer entries (the committed default of {@code QbTuning.Log.ASCOPE_VIEW}).
+     * viewer entries (the committed default of {@code ASCOPE_VIEW}).
      */
     public static LogSchema standard(LogMetadata.World world) {
         return standard(world, true);

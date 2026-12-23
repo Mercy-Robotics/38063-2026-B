@@ -49,6 +49,59 @@ import org.firstinspires.ftc.teamcode.subsystems.WallSensors;
  * construction. Pure Java.
  */
 public final class QbLocalizer implements FieldPoseEstimator {
+    private static final double DEG = Math.PI / 180.0;
+    /** Tag poses farther than this from the fused pose are JUMP. */
+    static final double EST_MAX_JUMP_INCHES = 12.0;
+
+    /** Along-track position random walk. */
+    private static final double K_ALONG = 0.015;
+    /** Cross-track position random walk. */
+    private static final double K_CROSS = 0.01;
+    /** Heading growth per angle turned. */
+    private static final double K_TURN = 0.003;
+    /** Heading growth per distance. */
+    private static final double K_HEAD_DIST = 0.001;
+    /** Heading growth per second while moving. */
+    private static final double K_HEAD_TIME = 0.0; // MEASURE
+    /** Smallest position sigma the covariance may claim. */
+    private static final double P_POS_FLOOR_MM = 5.0;
+    /** Smallest heading sigma the covariance may claim. */
+    private static final double P_HEAD_FLOOR_RAD = 0.05 * DEG;
+    /** Heading noise per meter while tilted. */
+    private static final double K_TILT_HEADING = 0.02;
+    /** Added to every capture time. */
+    private static final double LL_TIME_TRIM_MS = 0.0; // MEASURE
+    /** Refused agreeing frames before the next one is accepted. */
+    static final int EST_RECOVER_FRAMES = 3;
+    /** Captures older than this are STALE in the estimator. */
+    static final double EST_MAX_AGE_MS = 100.0;
+    /** Frames while turning faster are SPINNING. */
+    static final double EST_MAX_SPIN_DPS = 90.0;
+    /** Frames while moving faster are MOVING. */
+    static final double EST_MAX_SPEED_IPS = 47.0;
+    /** Odometry std dev the estimator uses (at a 1 m move). */
+    static final double EST_ODO_STD_INCHES = 0.59;
+    /** Odometry heading std dev the estimator uses. */
+    static final double EST_ODO_STD_RAD = 0.003;
+    /** Range offset per face. */
+    private static final double[] WALL_OFFSET_MM = {0.0, 0.0, 0.0, 0.0}; // MEASURE
+    /** Sensor latency subtracted from the read stamp. */
+    private static final double WALL_LATENCY_MS = 30.0; // MEASURE
+    /** Drift rate over this is DRIFTING. */
+    private static final double DRIFT_ON_MPS = 0.025;
+    /** Drift rate under this clears DRIFTING. */
+    private static final double DRIFT_OFF_MPS = 0.015;
+    /** One correction this large counts as a drift step. */
+    private static final double DRIFT_STEP_M = 0.05;
+    /** Fastest the Pedro view follows a correction. */
+    private static final double PEDRO_SLEW_MPS = 0.0508;
+    /** Fastest the Pedro view turns with a correction. */
+    private static final double PEDRO_SLEW_DPS = 5.0;
+    /** Between paths, a correction over this snaps the Pedro view. */
+    private static final double PEDRO_SNAP_M = 0.15;
+    /** Between paths, a heading correction over this snaps. */
+    private static final double PEDRO_SNAP_RAD = 5.0 * DEG;
+
     /** Meters per inch: exact by definition (the same value as {@code FieldFrames}; the estimator speaks inches). */
     public static final double INCH_M = 0.0254;
     /**
@@ -72,7 +125,6 @@ public final class QbLocalizer implements FieldPoseEstimator {
     /** {@link PoseState#lastUpdateKind} per {@code UpdateRecord.SOURCE_*} (constants: nothing allocates). */
     private static final String[] KINDS = {"", "TAG", "WALL", "ANCHOR", "IMU_HEADING", "FOLD", "RESEED"};
 
-    private static final double DEG = Math.PI / 180.0;
     /** The covariance a confirmed Pinpoint reset adds (6.2: diag((50 mm)^2, (50 mm)^2, (3 deg)^2)). */
     private static final double RESET_INFLATE_POS_M = 0.050;
     private static final double RESET_INFLATE_HEAD_RAD = 3.0 * DEG;
@@ -86,16 +138,16 @@ public final class QbLocalizer implements FieldPoseEstimator {
     private final OdomHistory odomHistory = new OdomHistory();
     private final MechanismHistory mechHistory = new MechanismHistory();
     private final CameraChain chain = CameraChain.fromConfig();
-    private final TagUpdate.Params tagParams = new TagUpdate.Params();
+    final TagUpdate.Params tagParams = new TagUpdate.Params();
     private final TagUpdate tags = new TagUpdate(tagParams, chain);
     private final TagUpdate.Context tagCtx = new TagUpdate.Context();
     private final TagUpdate.Out tagOut = new TagUpdate.Out();
     private final Vision vision = new Vision();
-    private final WallUpdate.Params wallParams = new WallUpdate.Params();
+    final WallUpdate.Params wallParams = new WallUpdate.Params();
     private final WallUpdate walls = new WallUpdate(wallParams);
     private final WallUpdate.Motion motion = new WallUpdate.Motion();
     private final WallSensors wallSensors = new WallSensors();
-    private final ContactAnchors.Params anchorParams = new ContactAnchors.Params();
+    final ContactAnchors.Params anchorParams = new ContactAnchors.Params();
     private final ContactAnchors anchors = new ContactAnchors(anchorParams);
     private final PoseViews views = new PoseViews();
     private final DriftMeter drift = new DriftMeter();
@@ -106,6 +158,8 @@ public final class QbLocalizer implements FieldPoseEstimator {
     private final double[] p9 = new double[9];
     private final double[] v2 = new double[2];
     private final Tuning tun;
+    private int estimatorMode = KineticPoseEstimator.SHADOW;
+    private double estMaxJumpInches = EST_MAX_JUMP_INCHES;
 
     // ------------------------------------------------------------------------------------------------ state
     private final PoseSeed pendingSeed = new PoseSeed();
@@ -198,7 +252,8 @@ public final class QbLocalizer implements FieldPoseEstimator {
             wallRecords[f] = records[REC_WALL + f];
         }
         est = Vision.newEstimator(FieldFrames.HALF_M / INCH_M, TagMap.ID_MIN, TagMap.COUNT);
-        tun.refresh(true);
+        tun.applyConstants();
+        tun.refresh();
     }
 
     // ------------------------------------------------------------------------------------------------ frames
@@ -388,7 +443,7 @@ public final class QbLocalizer implements FieldPoseEstimator {
 
     @Override
     public void update(LocFrame in, PoseState out) {
-        tun.refresh(false);
+        tun.refresh();
         LoopContext ctx = in.ctx;
         long nowNs = ctx != null ? ctx.nowNs : 0L;
         double dt = ctx != null ? ctx.dtCappedS : 0.02;
@@ -936,13 +991,12 @@ public final class QbLocalizer implements FieldPoseEstimator {
 
     // ------------------------------------------------------------------------------------------------ tuning
 
-    /**
-     * The {@code QbTuning.Loc} values through the step-3 view: slots looked up once, read each loop (allocation-free).
-     * Booleans and ints are read with {@link TuningView#getBoolean} and {@link TuningView#getInt}.
-     */
+    /** The live fusion values ({@code QbTuning.Loc}), read each loop from the step-3 view. */
     private final class Tuning {
         private final TuningView v;
-        private final int[] slots = new int[N];
+        private final int slotSigmaAng;
+        private final int slotMaxRange;
+        private final int[] slotGain = new int[4];
         double pinpointLostS = 0.5;
         double pinpointBackS = 0.2;
         double reseedPosM = 0.3;
@@ -963,363 +1017,74 @@ public final class QbLocalizer implements FieldPoseEstimator {
         double fixMaxAgeS = 1.5;
         int hiveFrames = 3;
         double hiveConfirmS = 0.15;
-        double hiveTipS = 2.1;
-        // last pushed estimator values
-        private int estMode = -1;
-        private double estAge = Double.NaN;
-        private double estJump = Double.NaN;
-        private int estRecover = -1;
-        private double estSpin = Double.NaN;
-        private double estSpeed = Double.NaN;
-        private double estRange = Double.NaN;
-        private double estOdo = Double.NaN;
-        private double estOdoRad = Double.NaN;
+        double hiveTipS = 2.1; // VERIFY
+        private double pushedRangeM = Double.NaN;
 
         Tuning(TuningView v) {
             this.v = v;
-            for (int i = 0; i < N; i++) {
-                slots[i] = v == null ? -1 : v.slotOf("Loc." + NAMES[i], ELEMENT[i]);
-            }
-        }
-
-        private double d(int i, double dflt) {
-            int s = slots[i];
-            return s < 0 ? dflt : v.getDouble(s);
-        }
-
-        private boolean b(int i, boolean dflt) {
-            int s = slots[i];
-            return s < 0 ? dflt : v.getBoolean(s);
-        }
-
-        private int n(int i, int dflt) {
-            int s = slots[i];
-            return s < 0 ? dflt : v.getInt(s);
-        }
-
-        void refresh(boolean force) {
-            // process noise and floors
-            unc.setNoise(d(K_ALONG_SLOT, 0.015), d(K_CROSS_SLOT, 0.010), d(K_TURN_SLOT, 0.003), d(K_HEAD_DIST_SLOT, 0.001),
-                    d(K_HEAD_TIME_SLOT, 0.0), d(K_TILT_HEADING_SLOT, 0.02));
-            unc.setFloors(d(P_POS_FLOOR_MM_SLOT, 5.0) * 0.001, d(P_HEAD_FLOOR_DEG_SLOT, 0.05) * DEG);
-            velTauS = d(VEL_TAU_S_SLOT, 0.03);
-            accTauS = d(ACC_TAU_S_SLOT, 0.1);
-            accClipMps2 = d(ACC_CLIP_MPS2_SLOT, 4.0);
-            pinpointLostS = d(PINPOINT_LOST_S_SLOT, 0.5);
-            pinpointBackS = d(PINPOINT_BACK_S_SLOT, 0.2);
-            reseedPosM = d(RESEED_POS_SIGMA_M_SLOT, 0.3);
-            reseedHeadRad = d(RESEED_HEAD_SIGMA_DEG_SLOT, 5.0) * DEG;
-            rateMinHz = d(PINPOINT_RATE_MIN_HZ_SLOT, 900);
-            rateMaxHz = d(PINPOINT_RATE_MAX_HZ_SLOT, 2000);
-            imuModeNoiseK = d(IMU_MODE_HEADING_NOISE_K_SLOT, 4.0);
-            imuSigmaRad = d(IMU_HEADING_SIGMA_DEG_SLOT, 0.5) * DEG;
-            lockedPosM = d(TRUST_LOCKED_POS_MM_SLOT, 50) * 0.001;
-            lockedHeadRad = d(TRUST_LOCKED_HEAD_DEG_SLOT, 1.5) * DEG;
-            fixWindowS = d(TRUST_FIX_WINDOW_S_SLOT, 5.0);
-            lostPosM = d(TRUST_LOST_POS_MM_SLOT, 300) * 0.001;
-            estStarvedS = d(EST_STARVED_S_SLOT, 5.0);
-            hiveFrames = n(HIVE_CONFIRM_FRAMES_SLOT, 3);
-            hiveConfirmS = d(HIVE_CONFIRM_S_SLOT, 0.15);
-            hiveTipS = d(HIVE_TIP_WINDOW_S_SLOT, 2.1);
-            // tags
-            TagUpdate.Params t = tagParams;
-            t.enabled = b(TAGS_ENABLED_SLOT, true);
-            t.maxAgeS = d(LL_MAX_AGE_MS_SLOT, 100) * 0.001;
-            t.sigmaAngRad = d(SIGMA_ANG_DEG_SLOT, 0.1) * DEG;
-            t.sigmaMapM = d(SIGMA_MAP_MM_SLOT, 5) * 0.001;
-            t.sigmaTimeS = d(SIGMA_T_MS_SLOT, 5) * 0.001;
-            t.exposureS = d(EXPOSURE_MS_SLOT, 4) * 0.001;
-            t.sigmaPitchRad = d(SIGMA_PITCH_DEG_SLOT, 0.3) * DEG;
-            t.pitchPerGRad = d(PITCH_PER_G_DEG_SLOT, 1.5) * DEG;
-            t.posFloorM = d(TAG_POS_FLOOR_MM_SLOT, 15) * 0.001;
-            t.headFloorRad = d(TAG_HEAD_FLOOR_DEG_SLOT, 0.5) * DEG;
-            t.backlashRad = d(TURRET_BACKLASH_DEG_SLOT, 0.8) * DEG;
-            t.fullBaselineM = d(FULL_BASELINE_M_SLOT, 0.2286);
-            t.minTagPx = d(MIN_TAG_PX_SLOT, 15);
-            t.maxRangeM = d(MAX_TAG_RANGE_M_SLOT, 3.0);
-            t.maxResidRad = d(MAX_RESID_DEG_SLOT, 0.5) * DEG;
-            t.maxCamYawRateRadPerS = d(MAX_CAM_YAW_RATE_DPS_SLOT, 90) * DEG;
-            t.maxTurretRateRadPerS = d(MAX_TURRET_RATE_DPS_SLOT, 120) * DEG;
-            t.reversalHoldS = d(REVERSAL_HOLD_S_SLOT, 0.1);
-            t.maxSpeedMps = d(MAX_SPEED_MPS_SLOT, 1.2);
-            t.pitchSolveOffK = d(PITCH_SOLVE_OFF_K_SLOT, 3.0);
-            t.tiltMaxRad = d(TILT_TAG_MAX_DEG_SLOT, 3.0) * DEG;
-            t.headingJumpEnabled = b(HEADING_JUMP_ENABLED_SLOT, false);
-            t.headingJumpAutoRad = d(HEADING_JUMP_AUTO_DEG_SLOT, 4) * DEG;
-            t.headingJumpTeleopRad = d(HEADING_JUMP_TELEOP_DEG_SLOT, 10) * DEG;
-            t.preferGoalTags = b(PREFER_GOAL_TAGS_SLOT, false);
-            t.d2GateEnabled = b(TAG_D2_GATE_ENABLED_SLOT, false);
-            t.useOpponentHiveTags = b(USE_OPPONENT_HIVE_TAGS_SLOT, true);
-            t.firstLockFrames = n(FIRSTLOCK_FRAMES_SLOT, 3);
-            t.firstLockAgreeM = d(FIRSTLOCK_AGREE_M_SLOT, 0.10);
-            t.firstLockAgreeRad = d(FIRSTLOCK_AGREE_DEG_SLOT, 6) * DEG;
-            t.firstLockWindowS = d(FIRSTLOCK_WINDOW_S_SLOT, 0.5);
-            t.aprilTagPipeline = n(LL_APRILTAG_PIPELINE_SLOT, 0);
-            t.fullMaxHeadSigmaRad = d(TAG_FULL_MAX_HEAD_SIGMA_DEG_SLOT, 1.0) * DEG;
-            t.hiveSingleCellMaxSigmaM = d(HIVE_SINGLE_CELL_SIGMA_MM_SLOT, 100) * 0.001;
-            t.hiveFitShare = d(HIVE_FIT_SHARE_SLOT, 0.3);
-            t.initFrames = n(INIT_REFINE_FRAMES_SLOT, 5);
-            t.initAgreeM = d(INIT_AGREE_MM_SLOT, 20) * 0.001;
-            t.initAgreeRad = d(INIT_AGREE_DEG_SLOT, 1.0) * DEG;
-            t.initSeedM = d(INIT_SEED_MM_SLOT, 100) * 0.001;
-            t.boundsMarginM = d(BOUNDS_MARGIN_MM_SLOT, 50) * 0.001;
-            t.camResidTauS = d(CAM_RESID_TAU_S_SLOT, 5.0);
-            t.creepLimitM = d(TAG_CREEP_MM_SLOT, 50) * 0.001;
-            t.creepTauS = d(TAG_CREEP_TAU_S_SLOT, 1.0);
-            t.xyHeadingStdRad = d(XY_MODE_HEADING_STD_RAD_SLOT, 10);
-            vision.setTimeSource(n(LL_TIME_SOURCE_SLOT, 0) == 1 ? Vision.TIME_STALENESS : Vision.TIME_HUB_STAMP,
-                    d(LL_TIME_TRIM_MS_SLOT, 0));
-            // walls
-            WallUpdate.Params w = wallParams;
-            w.enabled = b(WALL_ENABLED_SLOT, true);
-            w.biasM = d(WALL_BIAS_MM_SLOT, 1.1) * 0.001;
+            slotSigmaAng = v == null ? -1 : v.slotOf("Loc.SIGMA_ANG_DEG", 0);
+            slotMaxRange = v == null ? -1 : v.slotOf("Loc.MAX_TAG_RANGE_M", 0);
             for (int f = 0; f < 4; f++) {
-                w.rCleanM[f] = d(R_CLEAN_MM_SLOT + f, f == 3 ? 280 : 180) * 0.001;
-                w.minM[f] = d(WALL_MIN_MM_SLOT, 50) * 0.001;
-                wallSensors.setCalibration(f, d(WALL_GAIN_SLOT + f, f == 0 ? 1.0 : 1000.0 / 3.3) * 0.001,
-                        d(WALL_OFFSET_MM_SLOT + f, 0) * 0.001, w.minM[f], Double.POSITIVE_INFINITY);
+                slotGain[f] = v == null ? -1 : v.slotOf("Loc.WALL_GAIN", f);
             }
-            wallSensors.setLatencyS(d(WALL_LATENCY_MS_SLOT, 30) * 0.001);
-            w.squareRad = d(WALL_SQUARE_DEG_SLOT, 10) * DEG;
-            w.tiltMaxRad = t.tiltMaxRad;
-            w.gateM = d(WALL_GATE_MM_SLOT, 30) * 0.001;
-            w.blockedM = d(WALL_BLOCKED_MM_SLOT, 60) * 0.001;
-            w.readThroughM = d(WALL_READTHROUGH_MM_SLOT, 60) * 0.001;
-            w.spotMarginM = d(WALL_SPOT_MARGIN_MM_SLOT, 30) * 0.001;
-            w.flowerZoneHalfM = d(WALL_FLOWER_REJECT_MM_SLOT, 160) * 0.001;
-            w.medianMin = n(WALL_MEDIAN_MIN_SLOT, 3);
-            w.medianMax = n(WALL_MEDIAN_MAX_SLOT, 5);
-            w.windowS = d(WALL_WINDOW_MS_SLOT, 150) * 0.001;
-            w.windowFrontS = d(WALL_WINDOW_FRONT_MS_SLOT, 250) * 0.001;
-            w.steadyM = d(WALL_STEADY_MM_SLOT, 20) * 0.001;
-            w.maxNormalSpeedMps = d(WALL_MAX_NORMAL_SPEED_MPS_SLOT, 0.4);
-            w.maxTurnRadPerS = d(WALL_MAX_TURN_DPS_SLOT, 60) * DEG;
-            w.sigmaM = d(WALL_SIGMA_MM_SLOT, 6) * 0.001;
-            w.stuckS = d(WALL_STUCK_S_SLOT, 0.5);
-            w.stuckMoveM = d(WALL_STUCK_MOVE_MM_SLOT, 20) * 0.001;
-            w.escapeEnabled = b(WALL_ESCAPE_ENABLED_SLOT, false);
-            w.stillMoveM = d(STILL_MOVE_M_SLOT, 0.03);
-            w.stillTurnRad = d(STILL_TURN_DEG_SLOT, 2) * DEG;
-            // anchors
-            ContactAnchors.Params a = anchorParams;
-            a.enabled = b(ANCHORS_ENABLED_SLOT, true);
-            a.flowerDockEnabled = b(FLOWER_DOCK_ENABLED_SLOT, false);
-            a.stallS = d(ANCHOR_STALL_S_SLOT, 0.3);
-            a.stallSpeedMps = d(ANCHOR_STALL_SPEED_MPS_SLOT, 0.05);
-            a.pushMin = d(ANCHOR_PUSH_MIN_SLOT, 0.08);
-            a.windowM = d(ANCHOR_WINDOW_M_SLOT, 0.1016);
-            a.headingWindowRad = d(ANCHOR_HEADING_DEG_SLOT, 10) * DEG;
-            a.headingFixMaxRad = d(ANCHOR_HEADING_FIX_MAX_DEG_SLOT, 2) * DEG;
-            a.stillTurnRadPerS = d(ANCHOR_HEADING_STILL_DPS_SLOT, 2) * DEG;
-            a.loadingMarginM = d(ANCHOR_LZ_MARGIN_M_SLOT, 0.0508);
-            a.sigmaM = d(ANCHOR_SIGMA_MM_SLOT, 3) * 0.001;
-            a.sigmaHeadingRad = d(ANCHOR_HEADING_SIGMA_DEG_SLOT, 1) * DEG;
-            // views and drift
-            views.setLimits(d(PEDRO_SLEW_MPS_SLOT, 0.0508), d(PEDRO_SLEW_DPS_SLOT, 5) * DEG, d(PEDRO_SNAP_M_SLOT, 0.15),
-                    d(PEDRO_SNAP_DEG_SLOT, 5) * DEG);
-            drift.setLimits(d(DRIFT_ON_MPS_SLOT, 0.025), d(DRIFT_OFF_MPS_SLOT, 0.015), d(DRIFT_STEP_M_SLOT, 0.05));
-            // the estimator: push a changed EST_* value to its setters (never est.tunable(true))
-            int mode = n(EST_MODE_SLOT, 0) == 1 ? KineticPoseEstimator.APPLY : KineticPoseEstimator.SHADOW;
-            double age = d(EST_MAX_AGE_MS_SLOT, 100);
-            double jump = d(EST_MAX_JUMP_IN_SLOT, 12);
-            int recover = n(EST_RECOVER_FRAMES_SLOT, 3);
-            double spin = d(EST_MAX_SPIN_DPS_SLOT, 90);
-            double speed = d(EST_MAX_SPEED_IPS_SLOT, 47);
-            double rangeFtc = t.maxRangeM / INCH_M;
-            double odoStd = d(EST_ODO_STD_IN_SLOT, 0.59);
-            double odoRad = d(EST_ODO_STD_RAD_SLOT, 0.003);
-            if (force || mode != estMode || age != estAge || jump != estJump || recover != estRecover
-                    || spin != estSpin || speed != estSpeed || rangeFtc != estRange || odoStd != estOdo
-                    || odoRad != estOdoRad) {
-                if (est != null) {
-                    Vision.configure(est, mode, age, jump, recover, spin, speed, rangeFtc, odoStd, odoRad);
-                }
-                estMode = mode;
-                estAge = age;
-                estJump = jump;
-                estRecover = recover;
-                estSpin = spin;
-                estSpeed = speed;
-                estRange = rangeFtc;
-                estOdo = odoStd;
-                estOdoRad = odoRad;
+        }
+
+        /** Setup: the constant values. */
+        void applyConstants() {
+            unc.setNoise(K_ALONG, K_CROSS, K_TURN, K_HEAD_DIST, K_HEAD_TIME, K_TILT_HEADING);
+            unc.setFloors(P_POS_FLOOR_MM * 0.001, P_HEAD_FLOOR_RAD);
+            vision.setTimeSource(Vision.TIME_HUB_STAMP, LL_TIME_TRIM_MS);
+            wallSensors.setLatencyS(WALL_LATENCY_MS * 0.001);
+            views.setLimits(PEDRO_SLEW_MPS, PEDRO_SLEW_DPS * DEG, PEDRO_SNAP_M, PEDRO_SNAP_RAD);
+            drift.setLimits(DRIFT_ON_MPS, DRIFT_OFF_MPS, DRIFT_STEP_M);
+        }
+
+        /** Every loop: the live values. */
+        void refresh() {
+            if (slotSigmaAng >= 0) {
+                tagParams.sigmaAngRad = v.getDouble(slotSigmaAng) * DEG;
+            }
+            if (slotMaxRange >= 0) {
+                tagParams.maxRangeM = v.getDouble(slotMaxRange);
+            }
+            for (int f = 0; f < 4; f++) {
+                double gainMm = slotGain[f] >= 0 ? v.getDouble(slotGain[f]) : f == 0 ? 1.0 : 1000.0 / 3.3;
+                wallSensors.setCalibration(f, gainMm * 0.001, WALL_OFFSET_MM[f] * 0.001, wallParams.minM[f],
+                        Double.POSITIVE_INFINITY);
+            }
+            if (tagParams.maxRangeM != pushedRangeM) {
+                configureEstimator();
+            }
+        }
+
+        // the estimator takes its values through its setters, never est.tunable(true)
+        void configureEstimator() {
+            pushedRangeM = tagParams.maxRangeM;
+            if (est != null) {
+                Vision.configure(est, estimatorMode, EST_MAX_AGE_MS, estMaxJumpInches, EST_RECOVER_FRAMES, EST_MAX_SPIN_DPS,
+                        EST_MAX_SPEED_IPS, pushedRangeM / INCH_M, EST_ODO_STD_INCHES, EST_ODO_STD_RAD);
             }
         }
     }
 
-    // slot indices (array tunables take 4 consecutive indices)
-    private static final String[] NAMES = {
-            "K_ALONG", "K_CROSS", "K_TURN", "K_HEAD_DIST", "K_HEAD_TIME", "K_TILT_HEADING", "P_POS_FLOOR_MM",
-            "P_HEAD_FLOOR_DEG", "VEL_TAU_S", "ACC_TAU_S", "ACC_CLIP_MPS2", "PINPOINT_LOST_S", "PINPOINT_BACK_S",
-            "RESEED_POS_SIGMA_M", "RESEED_HEAD_SIGMA_DEG", "PINPOINT_RATE_MIN_HZ", "PINPOINT_RATE_MAX_HZ",
-            "IMU_MODE_HEADING_NOISE_K", "IMU_HEADING_SIGMA_DEG", "TRUST_LOCKED_POS_MM", "TRUST_LOCKED_HEAD_DEG",
-            "TRUST_FIX_WINDOW_S", "TRUST_LOST_POS_MM", "EST_STARVED_S", "TAGS_ENABLED", "LL_MAX_AGE_MS",
-            "SIGMA_ANG_DEG", "SIGMA_MAP_MM", "SIGMA_T_MS", "EXPOSURE_MS", "SIGMA_PITCH_DEG", "PITCH_PER_G_DEG",
-            "TAG_POS_FLOOR_MM", "TAG_HEAD_FLOOR_DEG", "TURRET_BACKLASH_DEG", "FULL_BASELINE_M", "MIN_TAG_PX",
-            "MAX_TAG_RANGE_M", "MAX_RESID_DEG", "MAX_CAM_YAW_RATE_DPS", "MAX_TURRET_RATE_DPS", "REVERSAL_HOLD_S",
-            "MAX_SPEED_MPS", "PITCH_SOLVE_OFF_K", "TILT_TAG_MAX_DEG", "HEADING_JUMP_ENABLED", "HEADING_JUMP_AUTO_DEG",
-            "HEADING_JUMP_TELEOP_DEG", "PREFER_GOAL_TAGS", "TAG_D2_GATE_ENABLED", "USE_OPPONENT_HIVE_TAGS",
-            "FIRSTLOCK_FRAMES", "FIRSTLOCK_AGREE_M", "FIRSTLOCK_AGREE_DEG", "XY_MODE_HEADING_STD_RAD",
-            "LL_TIME_SOURCE", "LL_TIME_TRIM_MS", "WALL_ENABLED", "WALL_BIAS_MM",
-            "R_CLEAN_MM", "R_CLEAN_MM", "R_CLEAN_MM", "R_CLEAN_MM", "WALL_MIN_MM",
-            "WALL_GAIN", "WALL_GAIN", "WALL_GAIN", "WALL_GAIN",
-            "WALL_OFFSET_MM", "WALL_OFFSET_MM", "WALL_OFFSET_MM", "WALL_OFFSET_MM",
-            "WALL_LATENCY_MS", "WALL_SQUARE_DEG", "WALL_GATE_MM", "WALL_BLOCKED_MM", "WALL_READTHROUGH_MM",
-            "WALL_SPOT_MARGIN_MM", "WALL_FLOWER_REJECT_MM", "WALL_MEDIAN_MIN", "WALL_MEDIAN_MAX", "WALL_WINDOW_MS",
-            "WALL_WINDOW_FRONT_MS", "WALL_STEADY_MM", "WALL_MAX_NORMAL_SPEED_MPS", "WALL_MAX_TURN_DPS",
-            "WALL_SIGMA_MM", "WALL_STUCK_S", "WALL_STUCK_MOVE_MM", "WALL_ESCAPE_ENABLED", "STILL_MOVE_M",
-            "STILL_TURN_DEG", "ANCHORS_ENABLED", "FLOWER_DOCK_ENABLED", "ANCHOR_STALL_S", "ANCHOR_STALL_SPEED_MPS",
-            "ANCHOR_PUSH_MIN", "ANCHOR_WINDOW_M", "ANCHOR_HEADING_DEG", "ANCHOR_HEADING_FIX_MAX_DEG",
-            "ANCHOR_HEADING_STILL_DPS", "ANCHOR_LZ_MARGIN_M", "ANCHOR_SIGMA_MM", "ANCHOR_HEADING_SIGMA_DEG",
-            "PEDRO_SLEW_MPS", "PEDRO_SLEW_DPS", "PEDRO_SNAP_M", "PEDRO_SNAP_DEG", "DRIFT_ON_MPS", "DRIFT_OFF_MPS",
-            "DRIFT_STEP_M", "EST_MODE", "EST_MAX_AGE_MS", "EST_MAX_JUMP_IN", "EST_RECOVER_FRAMES",
-            "EST_MAX_SPIN_DPS", "EST_MAX_SPEED_IPS", "EST_ODO_STD_IN", "EST_ODO_STD_RAD", "HIVE_CONFIRM_FRAMES",
-            "HIVE_CONFIRM_S", "HIVE_TIP_WINDOW_S", "FIRSTLOCK_WINDOW_S", "LL_APRILTAG_PIPELINE",
-            "TAG_FULL_MAX_HEAD_SIGMA_DEG", "HIVE_SINGLE_CELL_SIGMA_MM", "HIVE_FIT_SHARE", "INIT_REFINE_FRAMES",
-            "INIT_AGREE_MM", "INIT_AGREE_DEG", "INIT_SEED_MM", "BOUNDS_MARGIN_MM", "CAM_RESID_TAU_S",
-            "TAG_CREEP_MM", "TAG_CREEP_TAU_S"};
-    private static final int N = NAMES.length;
-    private static final int[] ELEMENT = new int[N];
-
-    static {
-        for (int i = 1; i < N; i++) {
-            ELEMENT[i] = NAMES[i].equals(NAMES[i - 1]) ? ELEMENT[i - 1] + 1 : 0;
-        }
+    /** The bias of wall sensor {@code face} (mm). */
+    public static double wallOffsetMm(int face) {
+        return WALL_OFFSET_MM[face];
     }
 
-    private static int idx(String name) {
-        for (int i = 0; i < N; i++) {
-            if (NAMES[i].equals(name)) {
-                return i;
-            }
-        }
-        throw new IllegalStateException("no tunable slot " + name);
+    /** SHADOW (the default: Kinetic's estimator only watches) or APPLY, which the sim compares against. Setup only. */
+    public void setEstimatorMode(int mode) {
+        estimatorMode = mode;
+        tun.configureEstimator();
     }
 
-    private static final int K_ALONG_SLOT = idx("K_ALONG");
-    private static final int K_CROSS_SLOT = idx("K_CROSS");
-    private static final int K_TURN_SLOT = idx("K_TURN");
-    private static final int K_HEAD_DIST_SLOT = idx("K_HEAD_DIST");
-    private static final int K_HEAD_TIME_SLOT = idx("K_HEAD_TIME");
-    private static final int K_TILT_HEADING_SLOT = idx("K_TILT_HEADING");
-    private static final int P_POS_FLOOR_MM_SLOT = idx("P_POS_FLOOR_MM");
-    private static final int P_HEAD_FLOOR_DEG_SLOT = idx("P_HEAD_FLOOR_DEG");
-    private static final int VEL_TAU_S_SLOT = idx("VEL_TAU_S");
-    private static final int ACC_TAU_S_SLOT = idx("ACC_TAU_S");
-    private static final int ACC_CLIP_MPS2_SLOT = idx("ACC_CLIP_MPS2");
-    private static final int PINPOINT_LOST_S_SLOT = idx("PINPOINT_LOST_S");
-    private static final int PINPOINT_BACK_S_SLOT = idx("PINPOINT_BACK_S");
-    private static final int RESEED_POS_SIGMA_M_SLOT = idx("RESEED_POS_SIGMA_M");
-    private static final int RESEED_HEAD_SIGMA_DEG_SLOT = idx("RESEED_HEAD_SIGMA_DEG");
-    private static final int PINPOINT_RATE_MIN_HZ_SLOT = idx("PINPOINT_RATE_MIN_HZ");
-    private static final int PINPOINT_RATE_MAX_HZ_SLOT = idx("PINPOINT_RATE_MAX_HZ");
-    private static final int IMU_MODE_HEADING_NOISE_K_SLOT = idx("IMU_MODE_HEADING_NOISE_K");
-    private static final int IMU_HEADING_SIGMA_DEG_SLOT = idx("IMU_HEADING_SIGMA_DEG");
-    private static final int TRUST_LOCKED_POS_MM_SLOT = idx("TRUST_LOCKED_POS_MM");
-    private static final int TRUST_LOCKED_HEAD_DEG_SLOT = idx("TRUST_LOCKED_HEAD_DEG");
-    private static final int TRUST_FIX_WINDOW_S_SLOT = idx("TRUST_FIX_WINDOW_S");
-    private static final int TRUST_LOST_POS_MM_SLOT = idx("TRUST_LOST_POS_MM");
-    private static final int EST_STARVED_S_SLOT = idx("EST_STARVED_S");
-    private static final int TAGS_ENABLED_SLOT = idx("TAGS_ENABLED");
-    private static final int LL_MAX_AGE_MS_SLOT = idx("LL_MAX_AGE_MS");
-    private static final int SIGMA_ANG_DEG_SLOT = idx("SIGMA_ANG_DEG");
-    private static final int SIGMA_MAP_MM_SLOT = idx("SIGMA_MAP_MM");
-    private static final int SIGMA_T_MS_SLOT = idx("SIGMA_T_MS");
-    private static final int EXPOSURE_MS_SLOT = idx("EXPOSURE_MS");
-    private static final int SIGMA_PITCH_DEG_SLOT = idx("SIGMA_PITCH_DEG");
-    private static final int PITCH_PER_G_DEG_SLOT = idx("PITCH_PER_G_DEG");
-    private static final int TAG_POS_FLOOR_MM_SLOT = idx("TAG_POS_FLOOR_MM");
-    private static final int TAG_HEAD_FLOOR_DEG_SLOT = idx("TAG_HEAD_FLOOR_DEG");
-    private static final int TURRET_BACKLASH_DEG_SLOT = idx("TURRET_BACKLASH_DEG");
-    private static final int FULL_BASELINE_M_SLOT = idx("FULL_BASELINE_M");
-    private static final int MIN_TAG_PX_SLOT = idx("MIN_TAG_PX");
-    private static final int MAX_TAG_RANGE_M_SLOT = idx("MAX_TAG_RANGE_M");
-    private static final int MAX_RESID_DEG_SLOT = idx("MAX_RESID_DEG");
-    private static final int MAX_CAM_YAW_RATE_DPS_SLOT = idx("MAX_CAM_YAW_RATE_DPS");
-    private static final int MAX_TURRET_RATE_DPS_SLOT = idx("MAX_TURRET_RATE_DPS");
-    private static final int REVERSAL_HOLD_S_SLOT = idx("REVERSAL_HOLD_S");
-    private static final int MAX_SPEED_MPS_SLOT = idx("MAX_SPEED_MPS");
-    private static final int PITCH_SOLVE_OFF_K_SLOT = idx("PITCH_SOLVE_OFF_K");
-    private static final int TILT_TAG_MAX_DEG_SLOT = idx("TILT_TAG_MAX_DEG");
-    private static final int HEADING_JUMP_ENABLED_SLOT = idx("HEADING_JUMP_ENABLED");
-    private static final int HEADING_JUMP_AUTO_DEG_SLOT = idx("HEADING_JUMP_AUTO_DEG");
-    private static final int HEADING_JUMP_TELEOP_DEG_SLOT = idx("HEADING_JUMP_TELEOP_DEG");
-    private static final int PREFER_GOAL_TAGS_SLOT = idx("PREFER_GOAL_TAGS");
-    private static final int TAG_D2_GATE_ENABLED_SLOT = idx("TAG_D2_GATE_ENABLED");
-    private static final int USE_OPPONENT_HIVE_TAGS_SLOT = idx("USE_OPPONENT_HIVE_TAGS");
-    private static final int FIRSTLOCK_FRAMES_SLOT = idx("FIRSTLOCK_FRAMES");
-    private static final int FIRSTLOCK_AGREE_M_SLOT = idx("FIRSTLOCK_AGREE_M");
-    private static final int FIRSTLOCK_AGREE_DEG_SLOT = idx("FIRSTLOCK_AGREE_DEG");
-    private static final int FIRSTLOCK_WINDOW_S_SLOT = idx("FIRSTLOCK_WINDOW_S");
-    private static final int LL_APRILTAG_PIPELINE_SLOT = idx("LL_APRILTAG_PIPELINE");
-    private static final int TAG_FULL_MAX_HEAD_SIGMA_DEG_SLOT = idx("TAG_FULL_MAX_HEAD_SIGMA_DEG");
-    private static final int HIVE_SINGLE_CELL_SIGMA_MM_SLOT = idx("HIVE_SINGLE_CELL_SIGMA_MM");
-    private static final int HIVE_FIT_SHARE_SLOT = idx("HIVE_FIT_SHARE");
-    private static final int INIT_REFINE_FRAMES_SLOT = idx("INIT_REFINE_FRAMES");
-    private static final int INIT_AGREE_MM_SLOT = idx("INIT_AGREE_MM");
-    private static final int INIT_AGREE_DEG_SLOT = idx("INIT_AGREE_DEG");
-    private static final int INIT_SEED_MM_SLOT = idx("INIT_SEED_MM");
-    private static final int BOUNDS_MARGIN_MM_SLOT = idx("BOUNDS_MARGIN_MM");
-    private static final int CAM_RESID_TAU_S_SLOT = idx("CAM_RESID_TAU_S");
-    private static final int TAG_CREEP_MM_SLOT = idx("TAG_CREEP_MM");
-    private static final int TAG_CREEP_TAU_S_SLOT = idx("TAG_CREEP_TAU_S");
-    private static final int XY_MODE_HEADING_STD_RAD_SLOT = idx("XY_MODE_HEADING_STD_RAD");
-    private static final int LL_TIME_SOURCE_SLOT = idx("LL_TIME_SOURCE");
-    private static final int LL_TIME_TRIM_MS_SLOT = idx("LL_TIME_TRIM_MS");
-    private static final int WALL_ENABLED_SLOT = idx("WALL_ENABLED");
-    private static final int WALL_BIAS_MM_SLOT = idx("WALL_BIAS_MM");
-    private static final int R_CLEAN_MM_SLOT = idx("R_CLEAN_MM");
-    private static final int WALL_MIN_MM_SLOT = idx("WALL_MIN_MM");
-    private static final int WALL_GAIN_SLOT = idx("WALL_GAIN");
-    private static final int WALL_OFFSET_MM_SLOT = idx("WALL_OFFSET_MM");
-    private static final int WALL_LATENCY_MS_SLOT = idx("WALL_LATENCY_MS");
-    private static final int WALL_SQUARE_DEG_SLOT = idx("WALL_SQUARE_DEG");
-    private static final int WALL_GATE_MM_SLOT = idx("WALL_GATE_MM");
-    private static final int WALL_BLOCKED_MM_SLOT = idx("WALL_BLOCKED_MM");
-    private static final int WALL_READTHROUGH_MM_SLOT = idx("WALL_READTHROUGH_MM");
-    private static final int WALL_SPOT_MARGIN_MM_SLOT = idx("WALL_SPOT_MARGIN_MM");
-    private static final int WALL_FLOWER_REJECT_MM_SLOT = idx("WALL_FLOWER_REJECT_MM");
-    private static final int WALL_MEDIAN_MIN_SLOT = idx("WALL_MEDIAN_MIN");
-    private static final int WALL_MEDIAN_MAX_SLOT = idx("WALL_MEDIAN_MAX");
-    private static final int WALL_WINDOW_MS_SLOT = idx("WALL_WINDOW_MS");
-    private static final int WALL_WINDOW_FRONT_MS_SLOT = idx("WALL_WINDOW_FRONT_MS");
-    private static final int WALL_STEADY_MM_SLOT = idx("WALL_STEADY_MM");
-    private static final int WALL_MAX_NORMAL_SPEED_MPS_SLOT = idx("WALL_MAX_NORMAL_SPEED_MPS");
-    private static final int WALL_MAX_TURN_DPS_SLOT = idx("WALL_MAX_TURN_DPS");
-    private static final int WALL_SIGMA_MM_SLOT = idx("WALL_SIGMA_MM");
-    private static final int WALL_STUCK_S_SLOT = idx("WALL_STUCK_S");
-    private static final int WALL_STUCK_MOVE_MM_SLOT = idx("WALL_STUCK_MOVE_MM");
-    private static final int WALL_ESCAPE_ENABLED_SLOT = idx("WALL_ESCAPE_ENABLED");
-    private static final int STILL_MOVE_M_SLOT = idx("STILL_MOVE_M");
-    private static final int STILL_TURN_DEG_SLOT = idx("STILL_TURN_DEG");
-    private static final int ANCHORS_ENABLED_SLOT = idx("ANCHORS_ENABLED");
-    private static final int FLOWER_DOCK_ENABLED_SLOT = idx("FLOWER_DOCK_ENABLED");
-    private static final int ANCHOR_STALL_S_SLOT = idx("ANCHOR_STALL_S");
-    private static final int ANCHOR_STALL_SPEED_MPS_SLOT = idx("ANCHOR_STALL_SPEED_MPS");
-    private static final int ANCHOR_PUSH_MIN_SLOT = idx("ANCHOR_PUSH_MIN");
-    private static final int ANCHOR_WINDOW_M_SLOT = idx("ANCHOR_WINDOW_M");
-    private static final int ANCHOR_HEADING_DEG_SLOT = idx("ANCHOR_HEADING_DEG");
-    private static final int ANCHOR_HEADING_FIX_MAX_DEG_SLOT = idx("ANCHOR_HEADING_FIX_MAX_DEG");
-    private static final int ANCHOR_HEADING_STILL_DPS_SLOT = idx("ANCHOR_HEADING_STILL_DPS");
-    private static final int ANCHOR_LZ_MARGIN_M_SLOT = idx("ANCHOR_LZ_MARGIN_M");
-    private static final int ANCHOR_SIGMA_MM_SLOT = idx("ANCHOR_SIGMA_MM");
-    private static final int ANCHOR_HEADING_SIGMA_DEG_SLOT = idx("ANCHOR_HEADING_SIGMA_DEG");
-    private static final int PEDRO_SLEW_MPS_SLOT = idx("PEDRO_SLEW_MPS");
-    private static final int PEDRO_SLEW_DPS_SLOT = idx("PEDRO_SLEW_DPS");
-    private static final int PEDRO_SNAP_M_SLOT = idx("PEDRO_SNAP_M");
-    private static final int PEDRO_SNAP_DEG_SLOT = idx("PEDRO_SNAP_DEG");
-    private static final int DRIFT_ON_MPS_SLOT = idx("DRIFT_ON_MPS");
-    private static final int DRIFT_OFF_MPS_SLOT = idx("DRIFT_OFF_MPS");
-    private static final int DRIFT_STEP_M_SLOT = idx("DRIFT_STEP_M");
-    private static final int EST_MODE_SLOT = idx("EST_MODE");
-    private static final int EST_MAX_AGE_MS_SLOT = idx("EST_MAX_AGE_MS");
-    private static final int EST_MAX_JUMP_IN_SLOT = idx("EST_MAX_JUMP_IN");
-    private static final int EST_RECOVER_FRAMES_SLOT = idx("EST_RECOVER_FRAMES");
-    private static final int EST_MAX_SPIN_DPS_SLOT = idx("EST_MAX_SPIN_DPS");
-    private static final int EST_MAX_SPEED_IPS_SLOT = idx("EST_MAX_SPEED_IPS");
-    private static final int EST_ODO_STD_IN_SLOT = idx("EST_ODO_STD_IN");
-    private static final int EST_ODO_STD_RAD_SLOT = idx("EST_ODO_STD_RAD");
-    private static final int HIVE_CONFIRM_FRAMES_SLOT = idx("HIVE_CONFIRM_FRAMES");
-    private static final int HIVE_CONFIRM_S_SLOT = idx("HIVE_CONFIRM_S");
-    private static final int HIVE_TIP_WINDOW_S_SLOT = idx("HIVE_TIP_WINDOW_S");
+    public int estimatorMode() {
+        return estimatorMode;
+    }
+
+    /** Tests only. */
+    void setEstimatorMaxJumpInches(double inches) {
+        estMaxJumpInches = inches;
+        tun.configureEstimator();
+    }
 }

@@ -9,7 +9,6 @@ import org.junit.Before;
 import org.junit.Ignore;
 import org.junit.Test;
 
-import java.lang.reflect.Field;
 import java.util.Arrays;
 
 /**
@@ -47,7 +46,7 @@ public class AutoSpinSimTest {
                     + " m, drift " + Math.toDegrees(run.headingDriftRadPerS) + " deg/s)";
             assertFalse(what + ": turned in place at " + run.truth.turnedInPlaceAtS, run.truth.turnedInPlace);
             if (r == Scenarios.Race.R9 && Math.toDegrees(run.headingDriftRadPerS) * (RUN_S - R9_CHECK_LAG_S)
-                    <= QbTuning.Loc.HEADING_SEED_TRIP_DEG) {
+                    <= 10.0) {
                 continue; // under the seed check's limit for the whole run: by design it is not caught (6.4)
             }
             boolean drove = run.route.done() && run.route.legsTimedOut() == 0
@@ -121,20 +120,14 @@ public class AutoSpinSimTest {
     @Test
     public void r4GuardBypassedShowsTheSpin() throws Exception {
         Assume.assumeTrue("R4 runs nightly", LocTruth.nightly());
-        Field f = Class.forName("org.firstinspires.ftc.teamcode.config.QbTuning$Loc").getField("DISABLE_GYRO_GUARD");
-        boolean was = f.getBoolean(null);
-        f.setBoolean(null, true);
-        try {
-            int spun = 0;
-            int n = seeds();
-            for (long seed = 1; seed <= n; seed++) {
-                Scenarios.LocRun run = Scenarios.race(Scenarios.Race.R4, seed, new SimKineticPort());
-                Scenarios.runAuto(run, RUN_S);
-                spun += run.truth.turnedInPlace ? 1 : 0;
-            }
-            assertTrue("R4: the spin appears in some seed (" + spun + " of " + n + ")", spun > 0);
-        } finally {
-            f.setBoolean(null, was);
+        int spun = 0;
+        int n = seeds();
+        for (long seed = 1; seed <= n; seed++) {
+            Scenarios.LocRun run = Scenarios.race(Scenarios.Race.R4, seed, new SimKineticPort());
+            run.runner.robot.localization().gyroGuard().disabled = true;
+            Scenarios.runAuto(run, RUN_S);
+            spun += run.truth.turnedInPlace ? 1 : 0;
         }
+        assertTrue("R4: the spin appears in some seed (" + spun + " of " + n + ")", spun > 0);
     }
 }

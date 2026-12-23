@@ -38,8 +38,8 @@ public final class ContactAnchors {
     public static final class Params {
         public boolean enabled = true;
         /** M3-PLAN G8: false until SHOVEL-SPEC-v2 is approved and the dock stop is measured. */
-        public boolean flowerDockEnabled;
-        public double windowM = 0.100;
+        public boolean flowerDockEnabled; // VERIFY
+        public double windowM = 0.1016;
         public double headingWindowRad = StrictMath.toRadians(10.0);
         public double headingFixMaxRad = StrictMath.toRadians(2.0);
         public double stillTurnRadPerS = StrictMath.toRadians(2.0);

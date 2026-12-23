@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.autonomy;
 
+import org.firstinspires.ftc.teamcode.drive.TeleOpDriveMixer;
 import org.firstinspires.ftc.teamcode.RobotState;
 import org.firstinspires.ftc.teamcode.auto.exec.TaskExecution;
 import org.firstinspires.ftc.teamcode.auto.plan.Horizon;
@@ -9,7 +10,6 @@ import org.firstinspires.ftc.teamcode.auto.plan.TaskKind;
 import org.firstinspires.ftc.teamcode.auto.plan.TaskPlanner;
 import org.firstinspires.ftc.teamcode.auto.plan.WorldSnapshot;
 import org.firstinspires.ftc.teamcode.config.Bindings;
-import org.firstinspires.ftc.teamcode.config.TuningView;
 import org.firstinspires.ftc.teamcode.core.LoopContext;
 import org.firstinspires.ftc.teamcode.game.Alliance;
 import org.firstinspires.ftc.teamcode.game.ParkSpots;
@@ -46,9 +46,9 @@ import org.firstinspires.ftc.teamcode.world.WorldView;
  *   <li><b>Act:</b> the executor writes this loop's asks (source ASSIST) and the {@link DriveGoal}; the
  *   {@link NavDriveStep} turns the goal into powers that {@link TeleOpDrive} applies at step 10 through the avoidance
  *   filter.</li>
- *   <li><b>Hints:</b> gamepad 2's intent taps go to {@link IntentHints} for {@code Autonomy.HINT_LIFE_S}.</li>
+ *   <li><b>Hints:</b> gamepad 2's intent taps go to {@link IntentHints} for {@code HINT_LIFE_S}.</li>
  *   <li><b>Blocked-task exit</b> (AUTONOMY-BENCHMARK.md 2, item 3): a running task is dropped and re-planned away when,
- *   for {@code Autonomy.BLOCKED_S}, a robot track stays in contact with us, the avoider holds us (stop, yield, or crawl
+ *   for {@code BLOCKED_S}, a robot track stays in contact with us, the avoider holds us (stop, yield, or crawl
  *   under {@link #HELD_SCALE} with our robot still, short of the goal), a robot stands on the park spot a PARK drives
  *   to, or the drive makes no progress ({@link #STUCK_M} in that time short of its goal); at once when the avoider
  *   starts a push-limit or pin back-off (G421: never come straight back). The target is skipped for
@@ -59,6 +59,13 @@ import org.firstinspires.ftc.teamcode.world.WorldView;
  * Picked in INIT only when {@code Autonomy.ENABLED} (off by default). Allocation-free per loop; bounded work.
  */
 public final class AutonomousTeleOp implements RequestSource {
+    /** Sticks idle this long hands the drive back. */
+    private static final double RESUME_IDLE_S = 1.0;
+    /** Lifetime of a driver intent hint. */
+    private static final double HINT_LIFE_S = 8.0;
+    /** A task blocked by a robot this long is dropped and re-planned elsewhere. */
+    private static final double BLOCKED_S = 2.0;
+
     /** What the autonomy is doing (logs, {@code Autonomy/State}). Code order is the log order: append only. */
     public enum State { OFF, DRIVER, ASSIST, FORCED_PARK, STOPPED, HOLD_LOST_TRUST, PLANNING, RUNNING }
 
@@ -100,13 +107,6 @@ public final class AutonomousTeleOp implements RequestSource {
     private final DriveGoal goal = new DriveGoal();
     private final WorldSnapshot snapshot = new WorldSnapshot();
     private final PlanResult plan = new PlanResult();
-    private final TuningView view;
-    private final int slotResume;
-    private final int slotHintLife;
-    private final int slotHardPush;
-    private final int slotHardPushS;
-    private final int slotMargin;
-    private final int slotBlocked;
     private State state = State.OFF;
     private long snapshotSeq;
     private double postedAtS = Double.NaN;
@@ -127,9 +127,8 @@ public final class AutonomousTeleOp implements RequestSource {
     /**
      * {@code primary}: lane A's planner (null: the rule planner only); {@code exec}: the task runner. Setup only.
      */
-    public AutonomousTeleOp(TuningView view, DriverIntent intent, TeleOpDrive drive, WorldStep world,
+    public AutonomousTeleOp(DriverIntent intent, TeleOpDrive drive, WorldStep world,
                             TaskPlanner primary, RulePlanner rules, TaskExecution exec, NavDriveStep nav) {
-        this.view = view;
         this.intent = intent;
         this.drive = drive;
         this.world = world != null ? world : WorldStep.NONE;
@@ -137,22 +136,10 @@ public final class AutonomousTeleOp implements RequestSource {
         this.rules = rules;
         this.exec = exec;
         this.nav = nav;
-        slotResume = slot(view, "Autonomy.RESUME_IDLE_S");
-        slotHintLife = slot(view, "Autonomy.HINT_LIFE_S");
-        slotHardPush = slot(view, "TeleOp.HARD_PUSH");
-        slotHardPushS = slot(view, "TeleOp.HARD_PUSH_S");
-        slotMargin = slot(view, "Avoid.HIVE_MARGIN_M");
-        slotBlocked = slot(view, "Autonomy.BLOCKED_S");
         usingRules = primary == null;
     }
 
-    private static int slot(TuningView v, String name) {
-        return v == null ? -1 : v.slotOf(name, 0);
-    }
 
-    private double tuned(int s, double fallback) {
-        return s >= 0 ? view.getDouble(s) : fallback;
-    }
 
     /** A new OpMode. */
     public void reset() {
@@ -198,12 +185,12 @@ public final class AutonomousTeleOp implements RequestSource {
             return;
         }
         WorldView w = world.view();
-        hints.update(intent.hintEvents(), tS, tuned(slotHintLife, 8.0), nearestFlower(s));
+        hints.update(intent.hintEvents(), tS, HINT_LIFE_S, nearestFlower(s));
         // the driver: a hard push takes the drive in this loop; idle hands it back
         Bindings.Reader r = intent.reader();
         double stick = Math.max(StrictMath.hypot(r.driveForward(), r.driveLeft()), Math.abs(r.turnCcw()));
-        boolean driver = override.update(stick, ctx.dtS, tuned(slotHardPush, 0.6), tuned(slotHardPushS, 0.15),
-                tuned(slotResume, 1.0));
+        boolean driver = override.update(stick, ctx.dtS, TeleOpDriveMixer.HARD_PUSH, TeleOpDriveMixer.HARD_PUSH_S,
+                RESUME_IDLE_S);
         if (driver) {
             overrideNow = true;
             idle(State.DRIVER);
@@ -226,7 +213,7 @@ public final class AutonomousTeleOp implements RequestSource {
         double leftS = park.teleEndS() - tS;
         boolean perceptionOk = w.frameAgeS() < PERCEPTION_STALE_S || w.worldVersion() == 0;
         rules.context(intent.alliance(), leftS, SHOOT_BY_LEFT_S, hints,
-                StaticKeepOuts.hiveGrowM(tuned(slotMargin, StaticKeepOuts.DEFAULT_HIVE_MARGIN_M)));
+                StaticKeepOuts.hiveGrowM(StaticKeepOuts.HIVE_MARGIN_M));
         // the park comes due: whatever runs gives way (AUTO-PLANNER.md 12.3: leave before the forced park must)
         if (exec.status() == TaskExecution.Status.RUNNING && exec.current().kind != TaskKind.PARK
                 && rules.parkDue(s.xM, s.yM, s.headingRad, leftS)) {
@@ -352,7 +339,7 @@ public final class AutonomousTeleOp implements RequestSource {
             anchorY = s.yM;
             anchorS = tS;
         }
-        double limit = tuned(slotBlocked, 2.0);
+        double limit = BLOCKED_S;
         int cause = BLOCKED_NONE;
         boolean onTheWay = driving && !atGoal;
         boolean still = !(StrictMath.hypot(s.vxMPerS, s.vyMPerS) >= RuleAvoider.STILL_MPS);

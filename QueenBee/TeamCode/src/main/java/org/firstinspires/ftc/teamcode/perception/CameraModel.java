@@ -1,6 +1,5 @@
 package org.firstinspires.ftc.teamcode.perception;
 
-import org.firstinspires.ftc.teamcode.config.TuningView;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 
 /**
@@ -64,29 +63,24 @@ public final class CameraModel {
 
     /**
      * The webcam as configured: the mount from {@code QbConfig.Webcam} (generated from the local data file), the
-     * intrinsics and the pitch trim from the tuning view ({@code Perception.*}; null: the C270 nominal 45 x 35 deg).
+     * intrinsics here are the C270 nominal 45 x 35 deg.
      * Setup only.
      */
-    public static CameraModel fromConfig(TuningView view) {
-        double fx = read(view, "Perception.FX_PX", 386.3);
-        double fy = read(view, "Perception.FY_PX", 380.6);
-        double cx = read(view, "Perception.CX_PX", WIDTH_PX / 2.0);
-        double cy = read(view, "Perception.CY_PX", HEIGHT_PX / 2.0);
-        double trimRad = StrictMath.toRadians(read(view, "Perception.PITCH_TRIM_DEG", 0.0));
+    public static CameraModel fromConfig() {
+        double fx = 386.3; // VERIFY
+        double fy = 380.6; // VERIFY
+        double cx = 160.0; // VERIFY
+        double cy = 120.0; // VERIFY
+        double trimRad = StrictMath.toRadians(0.0);
         // QbConfig pitch is the CAD convention (negative = nose down); this model uses pitch down positive.
         return new CameraModel(fx, fy, cx, cy, QbConfig.Webcam.CENTER_X_M, QbConfig.Webcam.CENTER_Y_M,
                 QbConfig.Webcam.CENTER_Z_M, -QbConfig.Webcam.PITCH_RAD + trimRad, QbConfig.Webcam.YAW_RAD);
     }
 
     /** The configured mount at another pitch (a P1 study or the sim at 25 deg down); intrinsics as {@link #fromConfig}. */
-    public static CameraModel fromConfigAtPitch(TuningView view, double pitchDownRad) {
-        CameraModel c = fromConfig(view);
+    public static CameraModel fromConfigAtPitch(double pitchDownRad) {
+        CameraModel c = fromConfig();
         return new CameraModel(c.fxPx, c.fyPx, c.cxPx, c.cyPx, c.mountXM, c.mountYM, c.mountZM, pitchDownRad, c.yawRad);
-    }
-
-    private static double read(TuningView view, String name, double fallback) {
-        int slot = view != null ? view.slotOf(name, 0) : -1;
-        return slot >= 0 ? view.getDouble(slot) : fallback;
     }
 
     /**

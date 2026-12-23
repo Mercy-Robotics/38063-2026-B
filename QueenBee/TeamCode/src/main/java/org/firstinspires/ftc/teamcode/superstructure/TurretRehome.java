@@ -2,7 +2,6 @@ package org.firstinspires.ftc.teamcode.superstructure;
 
 import org.firstinspires.ftc.teamcode.core.PortedFrom;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
-import org.firstinspires.ftc.teamcode.config.TuningView;
 
 /**
  * The turret re-home after START (decision A5, 2026-12-12; ARCHITECTURE.md 7.3; TEST-PLAN.md 4.10
@@ -84,15 +83,6 @@ public final class TurretRehome {
     /** Speed-loop gain (power per rad/s of speed error per second) [est]. */
     public double speedGain = 0.6;
 
-    private static final String[] NAMES = {
-            "Turret.REHOME_POWER_MAX", "Turret.REHOME_FAST_RAD_PER_S", "Turret.REHOME_SLOW_RAD_PER_S",
-            "Turret.REHOME_SLOW_ZONE_RAD", "Turret.REHOME_TRUST_RAD", "Turret.REHOME_DETECT_COUNTS",
-            "Turret.REHOME_DETECT_WINDOW_S", "Turret.REHOME_SPINUP_S", "Turret.REHOME_DEBOUNCE_S",
-            "Turret.REHOME_PREDICT_WINDOW_RAD", "Turret.REHOME_SUSPECT_BACKOFF_RAD", "Turret.REHOME_BACKOFF_TARGET_RAD",
-            "Turret.REHOME_TAG_RESIDUAL_RAD", "Turret.REHOME_VERIFY_WINDOW_S", "Turret.REHOME_MAX_TRIES",
-            "Turret.REHOME_TIMEOUT_MARGIN_S"};
-
-    private int[] slots;
     private SuperState.Rehome state = SuperState.Rehome.IDLE;
     private Event event = Event.NONE;
     private int tries;
@@ -113,32 +103,6 @@ public final class TurretRehome {
     private final long[] ringRaw = new long[RING];
     private int ringN;
     private int ringHead;
-
-    public void bind(TuningView v) {
-        slots = Superstructure.slots(v, NAMES);
-    }
-
-    public void fill(TuningView v) {
-        if (slots == null || v == null) {
-            return;
-        }
-        powerMax = Math.min(1.0, Math.abs(Superstructure.read(v, slots[0], powerMax)));
-        fastRadPerS = Superstructure.read(v, slots[1], fastRadPerS);
-        slowRadPerS = Superstructure.read(v, slots[2], slowRadPerS);
-        slowZoneRad = Superstructure.read(v, slots[3], slowZoneRad);
-        trustRad = Superstructure.read(v, slots[4], trustRad);
-        detectCounts = Superstructure.read(v, slots[5], detectCounts);
-        detectWindowS = Superstructure.read(v, slots[6], detectWindowS);
-        spinupS = Superstructure.read(v, slots[7], spinupS);
-        debounceS = Superstructure.read(v, slots[8], debounceS);
-        predictWindowRad = Superstructure.read(v, slots[9], predictWindowRad);
-        suspectBackoffRad = Superstructure.read(v, slots[10], suspectBackoffRad);
-        backoffTargetRad = Superstructure.read(v, slots[11], backoffTargetRad);
-        tagResidualRad = Superstructure.read(v, slots[12], tagResidualRad);
-        verifyWindowS = Superstructure.read(v, slots[13], verifyWindowS);
-        maxTries = Superstructure.readInt(v, slots[14], maxTries);
-        timeoutMarginS = Superstructure.read(v, slots[15], timeoutMarginS);
-    }
 
     /** A new OpMode (INIT): IDLE, no tries. */
     public void reset() {
@@ -318,7 +282,6 @@ public final class TurretRehome {
         }
         power = speedLoop(slowRadPerS, v, in.dtS);
     }
-
 
     private void go(SuperState.Rehome s, double tS) {
         if (s == SuperState.Rehome.BACK_OFF) {

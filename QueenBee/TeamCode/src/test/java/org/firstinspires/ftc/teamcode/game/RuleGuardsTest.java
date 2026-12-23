@@ -37,13 +37,13 @@ public class RuleGuardsTest {
         RuleGuards.In in = teleop(100.0);
         in.running = false;
         r.update(in);
-        assertEquals(QbTuning.Match.TELEOP_SEC, r.timeLeftS(), 1e-9);
+        assertEquals(MatchClock.TELEOP_SEC, r.timeLeftS(), 1e-9);
         in.running = true;
         r.update(in);
-        assertEquals(QbTuning.Match.TELEOP_SEC, r.timeLeftS(), 1e-9);
+        assertEquals(MatchClock.TELEOP_SEC, r.timeLeftS(), 1e-9);
         in.tS = 110.0;
         r.update(in);
-        assertEquals(QbTuning.Match.TELEOP_SEC - 10.0, r.timeLeftS(), 1e-9);
+        assertEquals(MatchClock.TELEOP_SEC - 10.0, r.timeLeftS(), 1e-9);
     }
 
     @Test
@@ -51,16 +51,16 @@ public class RuleGuardsTest {
         RuleGuards r = new RuleGuards();
         RuleGuards.In in = teleop(0.0);
         r.update(in);
-        in.tS = QbTuning.Match.TELEOP_SEC - RuleGuards.END_STOP_MARGIN_S - 0.01;
+        in.tS = MatchClock.TELEOP_SEC - RuleGuards.END_STOP_MARGIN_S - 0.01;
         r.update(in);
         assertFalse(r.g404());
         assertFalse(r.noGateTurn());
-        in.tS = QbTuning.Match.TELEOP_SEC - RuleGuards.END_STOP_MARGIN_S + 0.01;
+        in.tS = MatchClock.TELEOP_SEC - RuleGuards.END_STOP_MARGIN_S + 0.01;
         r.update(in);
         assertTrue(r.g404());
         assertTrue(r.noGateTurn());
         assertFalse(r.stopAll());
-        in.tS = QbTuning.Match.TELEOP_SEC + 0.1;
+        in.tS = MatchClock.TELEOP_SEC + 0.1;
         r.update(in);
         assertTrue(r.stopAll());
         in.running = false;
@@ -76,10 +76,10 @@ public class RuleGuardsTest {
         in.auto = true;
         in.running = true;
         r.update(in);
-        in.tS = QbTuning.Match.AUTO_SEC - RuleGuards.AUTO_LAST_GATE_S - 0.01;
+        in.tS = MatchClock.AUTO_SEC - RuleGuards.AUTO_LAST_GATE_S - 0.01;
         r.update(in);
         assertFalse(r.g403());
-        in.tS = QbTuning.Match.AUTO_SEC - RuleGuards.AUTO_LAST_GATE_S + 0.01;
+        in.tS = MatchClock.AUTO_SEC - RuleGuards.AUTO_LAST_GATE_S + 0.01;
         r.update(in);
         assertTrue(r.g403());
         assertTrue(r.noGateTurn());
@@ -105,7 +105,7 @@ public class RuleGuardsTest {
         r.setFlowerUnlockMarginS(1.0);
         RuleGuards.In in = teleop(0.0);
         r.update(in);
-        in.tS = QbTuning.Match.TELEOP_SEC - RuleGuards.FLOWER_UNLOCK_LEFT_S;
+        in.tS = MatchClock.TELEOP_SEC - RuleGuards.FLOWER_UNLOCK_LEFT_S;
         r.update(in);
         assertFalse("the chime itself is inside the margin", r.flowerUnlocked());
         in.tS += 1.0;

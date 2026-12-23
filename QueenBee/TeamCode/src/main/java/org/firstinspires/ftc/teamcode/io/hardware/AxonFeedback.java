@@ -1,6 +1,5 @@
 package org.firstinspires.ftc.teamcode.io.hardware;
 
-import org.firstinspires.ftc.teamcode.config.QbTuning;
 import org.firstinspires.ftc.teamcode.core.PortedFrom;
 
 /**
@@ -10,12 +9,15 @@ import org.firstinspires.ftc.teamcode.core.PortedFrom;
  */
 @PortedFrom("skeleton:hardware/AxonServo.java")
 public final class AxonFeedback {
+    /** Axon feedback voltage at 360 deg. */
+    private static final double AXON_VOLTS_FULL = 3.3; // VERIFY
+
     private AxonFeedback() {
     }
 
-    /** Feedback volts to degrees (0 to 360 over {@code QbTuning.Sensors.AXON_VOLTS_FULL}); NaN stays NaN. */
+    /** Feedback volts to degrees (0 to 360 over {@link #AXON_VOLTS_FULL}); NaN stays NaN. */
     public static double degrees(double volts) {
-        return volts / QbTuning.Sensors.AXON_VOLTS_FULL * 360.0;
+        return volts / AXON_VOLTS_FULL * 360.0;
     }
 
     /** Linear map of {@code value} through the points (v0, p0) and (v1, p1); p0 when the points share v. */

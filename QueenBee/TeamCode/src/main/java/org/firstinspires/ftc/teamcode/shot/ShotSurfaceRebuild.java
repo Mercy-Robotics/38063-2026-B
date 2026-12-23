@@ -358,7 +358,7 @@ public final class ShotSurfaceRebuild {
      * One loop at step 3: {@link #collect}, {@link #apply}, then {@link #update}.
      *
      * @param matchOpModeRunning an AUTO or TeleOp OpMode is RUNNING (false in INIT and in {@code QbShotCalibration})
-     * @param rebuildEnabled     {@code Shot.SURFACE_REBUILD_ENABLED} from the tuning view
+     * @param rebuildEnabled     {@code SURFACE_REBUILD_ENABLED} from the tuning view
      */
     public void step(boolean matchOpModeRunning, boolean rebuildEnabled, Live liveValues, WorkerInputs w) {
         collect(w);

@@ -39,7 +39,7 @@ public class AvoidRuleTableTest {
         s.yM = Y0;
         s.headingRad = 0.0;
         w = new WorldTable();
-        a = new RuleAvoider(null);
+        a = new RuleAvoider();
         r = new AvoidResult();
         t = 10.0;
     }
@@ -89,7 +89,7 @@ public class AvoidRuleTableTest {
     public void slowsLinearlyFromSlowToStopDistance() {
         ahead(0, 0.5, TrackKind.OPPONENT, 0.0);
         filter(0.3, 0.0, 0.0);
-        double expect = (0.5 - RuleAvoider.D_STOP) / (RuleAvoider.D_SLOW - RuleAvoider.D_STOP);
+        double expect = (0.5 - RuleAvoider.STOP_DIST_M) / (RuleAvoider.SLOW_DIST_M - RuleAvoider.STOP_DIST_M);
         assertEquals(AvoidResult.SLOW_NEAR_ROBOT, r.reason);
         assertEquals(expect, r.scale, 1e-9);
         assertEquals(0.3 * expect, r.vxMps, 1e-9);
@@ -125,7 +125,7 @@ public class AvoidRuleTableTest {
     @Test
     public void yieldsToThePartnerThenAsksARepath() {
         ahead(0, 0.1, TrackKind.PARTNER, 0.0);
-        hold(RuleAvoider.D_YIELD - 0.1, 0.1, 0.0, 0.0);
+        hold(RuleAvoider.YIELD_WAIT_S - 0.1, 0.1, 0.0, 0.0);
         assertEquals(AvoidResult.YIELD, r.reason);
         assertEquals(0.0, r.vxMps, 1e-12);
         assertFalse("no re-path before the yield wait", r.repath);
@@ -137,11 +137,11 @@ public class AvoidRuleTableTest {
     @Test
     public void waitsShorterForAnOpponent() {
         ahead(0, 0.1, TrackKind.OPPONENT, 0.0);
-        hold(RuleAvoider.D_OPP - 0.1, 0.1, 0.0, 0.0);
+        hold(RuleAvoider.OPPONENT_WAIT_S - 0.1, 0.1, 0.0, 0.0);
         assertFalse(r.repath);
         hold(0.2, 0.1, 0.0, 0.0);
         assertTrue(r.repath);
-        assertTrue(RuleAvoider.D_OPP < RuleAvoider.D_YIELD);
+        assertTrue(RuleAvoider.OPPONENT_WAIT_S < RuleAvoider.YIELD_WAIT_S);
     }
 
     @Test
@@ -163,7 +163,7 @@ public class AvoidRuleTableTest {
     public void pushLimitBacksOff() {
         ahead(0, 0.03, TrackKind.OPPONENT, 0.0);
         s.vxMPerS = 0.3;
-        hold(RuleAvoider.D_PUSH - 0.1, 0.3, 0.0, 0.0);
+        hold(RuleAvoider.PUSH_MAX_S - 0.1, 0.3, 0.0, 0.0);
         assertFalse(a.backingOff());
         hold(0.2, 0.3, 0.0, 0.0);
         assertTrue(a.backingOff());
@@ -180,16 +180,17 @@ public class AvoidRuleTableTest {
     @Test
     public void aPinBacksOffWellInsideTheG421Limit() {
         // the push limit set past the pin time, so the pin rule is the one that acts on a stalled push
-        a = new RuleAvoider(new org.firstinspires.ftc.teamcode.teleop.TestView().set("Avoid.PUSH_MAX_S", 5.0));
+        a = new RuleAvoider();
+        a.pushMaxS = 5.0;
         ahead(0, 0.03, TrackKind.OPPONENT, 0.0);
         s.vxMPerS = 0.0;
-        hold(RuleAvoider.D_PIN - 0.1, 0.2, 0.0, 0.0);
+        hold(RuleAvoider.PIN_BACKOFF_S - 0.1, 0.2, 0.0, 0.0);
         assertFalse(a.backingOff());
         hold(0.2, 0.2, 0.0, 0.0);
         assertTrue(a.backingOff());
         assertEquals(AvoidResult.PIN_BACKOFF, r.reason);
         assertEquals(-RuleAvoider.BACKOFF_MPS, r.vxMps, 1e-9);
-        assertTrue("the pin back-off starts far inside 3 s", RuleAvoider.D_PIN < 3.0);
+        assertTrue("the pin back-off starts far inside 3 s", RuleAvoider.PIN_BACKOFF_S < 3.0);
     }
 
     @Test
@@ -197,24 +198,26 @@ public class AvoidRuleTableTest {
         // a zero command (a hold, the forced park parked) against an opponent: no back-off
         ahead(0, 0.03, TrackKind.OPPONENT, 0.0);
         s.vxMPerS = 0.0;
-        hold(2.0 * RuleAvoider.D_PIN, 0.0, 0.0, 0.0);
+        hold(2.0 * RuleAvoider.PIN_BACKOFF_S, 0.0, 0.0, 0.0);
         assertFalse(a.backingOff());
         assertEquals(0L, a.backoffs());
         // the partner in contact, our command into it, our robot still: no back-off either
         setUp();
-        a = new RuleAvoider(new org.firstinspires.ftc.teamcode.teleop.TestView().set("Avoid.PUSH_MAX_S", 5.0));
+        a = new RuleAvoider();
+        a.pushMaxS = 5.0;
         ahead(0, 0.03, TrackKind.PARTNER, 0.0);
-        hold(2.0 * RuleAvoider.D_PIN, 0.2, 0.0, 0.0);
+        hold(2.0 * RuleAvoider.PIN_BACKOFF_S, 0.2, 0.0, 0.0);
         assertEquals("partner: no pin back-off", 0L, a.backoffs());
     }
 
     @Test
     public void anUnknownTrackCountsAsAnOpponentForThePin() {
         // an unclassified robot may be an opponent (G421): our still push into it backs off at the pin time
-        a = new RuleAvoider(new org.firstinspires.ftc.teamcode.teleop.TestView().set("Avoid.PUSH_MAX_S", 5.0));
+        a = new RuleAvoider();
+        a.pushMaxS = 5.0;
         ahead(0, 0.03, TrackKind.UNKNOWN, 0.0);
         s.vxMPerS = 0.0;
-        hold(RuleAvoider.D_PIN - 0.1, 0.2, 0.0, 0.0);
+        hold(RuleAvoider.PIN_BACKOFF_S - 0.1, 0.2, 0.0, 0.0);
         assertFalse(a.backingOff());
         hold(0.2, 0.2, 0.0, 0.0);
         assertTrue(a.backingOff());
@@ -222,7 +225,7 @@ public class AvoidRuleTableTest {
         // a hold against it still never starts one
         setUp();
         ahead(0, 0.03, TrackKind.UNKNOWN, 0.0);
-        hold(2.0 * RuleAvoider.D_PIN, 0.0, 0.0, 0.0);
+        hold(2.0 * RuleAvoider.PIN_BACKOFF_S, 0.0, 0.0, 0.0);
         assertEquals(0L, a.backoffs());
     }
 
@@ -230,7 +233,7 @@ public class AvoidRuleTableTest {
     public void anUnknownTrackGetsTheOpponentWaitAndAWiderKeepOut() {
         // the opponent wait, not the partner's yield
         ahead(0, 0.1, TrackKind.UNKNOWN, 0.0);
-        hold(RuleAvoider.D_OPP - 0.1, 0.1, 0.0, 0.0);
+        hold(RuleAvoider.OPPONENT_WAIT_S - 0.1, 0.1, 0.0, 0.0);
         assertFalse(r.repath);
         assertTrue(r.reason != AvoidResult.YIELD);
         hold(0.2, 0.1, 0.0, 0.0);
@@ -239,8 +242,8 @@ public class AvoidRuleTableTest {
         setUp();
         ahead(0, 0.5, TrackKind.UNKNOWN, 0.0);
         filter(0.3, 0.0, 0.0);
-        double expect = (0.5 - RuleAvoider.D_UNKNOWN_PAD - RuleAvoider.D_STOP)
-                / (RuleAvoider.D_SLOW - RuleAvoider.D_STOP);
+        double expect = (0.5 - RuleAvoider.UNKNOWN_PAD_M - RuleAvoider.STOP_DIST_M)
+                / (RuleAvoider.SLOW_DIST_M - RuleAvoider.STOP_DIST_M);
         assertEquals(AvoidResult.SLOW_NEAR_ROBOT, r.reason);
         assertEquals(expect, r.scale, 1e-9);
         // a stationary unknown robot is a hard keep-out, as an opponent is
@@ -253,7 +256,7 @@ public class AvoidRuleTableTest {
         setUp();
         ahead(0, 0.06, TrackKind.UNKNOWN, 0.0);
         s.vxMPerS = 0.3;
-        hold(2.0 * RuleAvoider.D_PUSH, 0.3, 0.0, 0.0);
+        hold(2.0 * RuleAvoider.PUSH_MAX_S, 0.3, 0.0, 0.0);
         assertEquals(0L, a.backoffs());
     }
 
@@ -261,7 +264,7 @@ public class AvoidRuleTableTest {
     public void aBackOffDoesNotOutliveAGapInTheCalls() {
         ahead(0, 0.03, TrackKind.OPPONENT, 0.0);
         s.vxMPerS = 0.3;
-        hold(RuleAvoider.D_PUSH + 0.1, 0.3, 0.0, 0.0);
+        hold(RuleAvoider.PUSH_MAX_S + 0.1, 0.3, 0.0, 0.0);
         assertTrue(a.backingOff());
         // the drive step stops calling the filter (the sticks drive) for a while; the next machine command elsewhere
         t += 2.0;
@@ -311,12 +314,12 @@ public class AvoidRuleTableTest {
         s.poseValid = false;
         filter(0.5, 0.0, 0.0);
         assertEquals(AvoidResult.LOST_TRUST, r.reason);
-        assertEquals(0.5 * RuleAvoider.D_LOST, r.vxMps, 1e-9);
+        assertEquals(0.5 * RuleAvoider.LOST_TRUST_SPEED, r.vxMps, 1e-9);
         setUp();
         s.loc.trust = Trust.LOST;
         filter(0.5, 0.0, 0.0);
         assertEquals(AvoidResult.LOST_TRUST, r.reason);
-        assertEquals(0.5 * RuleAvoider.D_LOST, r.vxMps, 1e-9);
+        assertEquals(0.5 * RuleAvoider.LOST_TRUST_SPEED, r.vxMps, 1e-9);
     }
 
     @Test

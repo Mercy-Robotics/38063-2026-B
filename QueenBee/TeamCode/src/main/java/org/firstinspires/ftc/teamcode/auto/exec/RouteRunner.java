@@ -13,6 +13,8 @@ import org.firstinspires.ftc.teamcode.core.PortedFrom;
  */
 @PortedFrom(value = "skeleton:logic/auto/RouteRunner.java", retireIn = "M6")
 public final class RouteRunner {
+    private static final int MAX_BALLS = 4;
+
     private final AutoRoute route;
     private final AutoActions robot;
     private int index;
@@ -75,7 +77,7 @@ public final class RouteRunner {
                 }
                 robot.setIntake(s.source(), true);
                 robot.driveTo(s.pose(), s.maxPower());
-                boolean got = robot.held() - startCount >= s.count() || robot.limitCount() >= Count.MAX_BALLS;
+                boolean got = robot.held() - startCount >= s.count() || robot.limitCount() >= MAX_BALLS;
                 if (got || t > s.seconds()) {
                     robot.setIntake(s.source(), false);
                     robot.stopDrive();

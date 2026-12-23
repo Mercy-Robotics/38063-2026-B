@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.sim.world;
 
+import org.firstinspires.ftc.teamcode.game.FieldPoints;
 import org.firstinspires.ftc.teamcode.config.QbTuning;
 import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
@@ -102,7 +103,7 @@ public final class Arena implements SimArena {
     /** Ball contacts on (agents, HIVE, FLOWERs, ball-ball). */
     public boolean ballContacts = true;
     /** Our chassis half side (m): the robot's length over 2 (a square footprint, as the ball world). */
-    public final double chassisHalfM = QbTuning.Robot.LENGTH_MM / 2000.0;
+    public final double chassisHalfM = FieldPoints.ROBOT_LENGTH_MM / 2000.0;
 
     // ---- events
     public long steps;

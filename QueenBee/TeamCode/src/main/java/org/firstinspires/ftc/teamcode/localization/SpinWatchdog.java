@@ -1,6 +1,5 @@
 package org.firstinspires.ftc.teamcode.localization;
 
-import org.firstinspires.ftc.teamcode.config.TuningView;
 import org.firstinspires.ftc.teamcode.core.LoopContext;
 import org.firstinspires.ftc.teamcode.io.DriveOutputs;
 import org.firstinspires.ftc.teamcode.io.ImuInputs;
@@ -10,18 +9,31 @@ import org.firstinspires.ftc.teamcode.io.ImuInputs;
  * miss, and only in AUTO (a TeleOp spin is the driver's). Two trip rules:
  * <ol>
  *   <li><b>No progress</b>: the drive asks for nearly full turn ({@code |turn| > Loc.SPIN_TURN_CMD} of the heading
- *       controller's output) for {@code Loc.SPIN_NO_PROGRESS_S} while the heading error does not shrink by
+ *       controller's output) for {@code SPIN_NO_PROGRESS_S} while the heading error does not shrink by
  *       {@link #PROGRESS_RAD}. Each shrink of that size restarts the time, so a planned 180 deg pre-turn or any hard turn
  *       that makes progress never trips.</li>
- *   <li><b>Turning in place</b>: the healthy hub IMU measures more than {@code Loc.SPIN_IMU_DPS} of turn for
- *       {@code Loc.SPIN_IMU_S} while the commanded path turns less than {@code Loc.SPIN_PATH_TURN_DPS} (15) and the
- *       robot translates under {@code Loc.SPIN_TRANSLATE_MPS} (0.1).</li>
+ *   <li><b>Turning in place</b>: the healthy hub IMU measures more than {@code SPIN_IMU_DPS} of turn for
+ *       {@code SPIN_IMU_S} while the commanded path turns less than {@code SPIN_PATH_TURN_DPS} (15) and the
+ *       robot translates under {@code SPIN_TRANSLATE_MPS} (0.1).</li>
  * </ol>
  * A trip is {@link RejectReason#SPIN_WATCHDOG} and the hold for the rest of AUTO. The turn command comes from the four
  * drive powers ({@link #turnOf}, the {@code drive/MecanumMath} mix: {@code turn = (fr + br - fl - bl) / 4}, counter-clockwise
  * positive). Pure Java, SI, no allocation after construction.
  */
 public final class SpinWatchdog {
+    /** Turn command over this (of the heading output) for the no-progress time trips. */
+    private static final double SPIN_TURN_CMD = 0.8;
+    /** Time at full turn with no heading progress that trips. */
+    private static final double SPIN_NO_PROGRESS_S = 1.5;
+    /** IMU turn rate over this while the path turns slowly trips. */
+    private static final double SPIN_IMU_DPS = 90.0;
+    /** Time over that rate that trips. */
+    public double imuTripS = 1.0;
+    /** The commanded path turns less than this in the turning-in-place test. */
+    private static final double SPIN_PATH_TURN_DPS = 15.0;
+    /** The robot translates less than this in the turning-in-place test. */
+    private static final double SPIN_TRANSLATE_MPS = 0.1;
+
     /** A heading-error shrink that counts as progress (rad) [est, TUNE]. */
     public static final double PROGRESS_RAD = Math.toRadians(5.0);
 
@@ -41,13 +53,6 @@ public final class SpinWatchdog {
     }
 
     private final Out out = new Out();
-    private final TuningView view;
-    private final int slotTurnCmd;
-    private final int slotNoProgressS;
-    private final int slotImuRate;
-    private final int slotImuS;
-    private final int slotPathTurn;
-    private final int slotTranslate;
 
     private boolean saturated;
     private double satStartS;
@@ -58,14 +63,7 @@ public final class SpinWatchdog {
     private boolean tripped;
 
     /** A watchdog over this tuning view (slots looked up once here). */
-    public SpinWatchdog(TuningView view) {
-        this.view = view;
-        slotTurnCmd = OdometryGuard.slot(view, "Loc.SPIN_TURN_CMD");
-        slotNoProgressS = OdometryGuard.slot(view, "Loc.SPIN_NO_PROGRESS_S");
-        slotImuRate = OdometryGuard.slot(view, "Loc.SPIN_IMU_DPS");
-        slotImuS = OdometryGuard.slot(view, "Loc.SPIN_IMU_S");
-        slotPathTurn = OdometryGuard.slot(view, "Loc.SPIN_PATH_TURN_DPS");
-        slotTranslate = OdometryGuard.slot(view, "Loc.SPIN_TRANSLATE_MPS");
+    public SpinWatchdog() {
     }
 
     /** This watchdog's result (filled in place by {@link #process}). */
@@ -119,7 +117,7 @@ public final class SpinWatchdog {
 
         // Rule 1: a saturated turn command with no heading progress.
         double err = Math.abs(headingErrRad);
-        if (Math.abs(turn) > view.getDouble(slotTurnCmd)) {
+        if (Math.abs(turn) > SPIN_TURN_CMD) {
             if (!saturated || err <= satErr0 - PROGRESS_RAD) {
                 saturated = true;
                 satStartS = now;
@@ -129,17 +127,17 @@ public final class SpinWatchdog {
             saturated = false;
         }
         out.saturatedS = saturated ? now - satStartS : 0.0;
-        boolean rule1 = saturated && out.saturatedS + 1e-9 >= view.getDouble(slotNoProgressS);
+        boolean rule1 = saturated && out.saturatedS + 1e-9 >= SPIN_NO_PROGRESS_S;
 
         // Rule 2: turning in place on the healthy IMU (judged on fresh samples, held between them).
         boolean imuOk = imu != null && imu.connected && imuHealthy;
         if (imuOk && imu.fresh) {
-            lastImuInPlace = Math.abs(imu.yawRateRadPerS) > Math.toRadians(view.getDouble(slotImuRate));
+            lastImuInPlace = Math.abs(imu.yawRateRadPerS) > Math.toRadians(SPIN_IMU_DPS);
         } else if (!imuOk) {
             lastImuInPlace = false;
         }
-        boolean cond = lastImuInPlace && Math.abs(pathTurnRadPerS) < Math.toRadians(view.getDouble(slotPathTurn))
-                && Math.abs(speedMps) < view.getDouble(slotTranslate);
+        boolean cond = lastImuInPlace && Math.abs(pathTurnRadPerS) < Math.toRadians(SPIN_PATH_TURN_DPS)
+                && Math.abs(speedMps) < SPIN_TRANSLATE_MPS;
         if (cond) {
             if (!inPlace) {
                 inPlace = true;
@@ -149,7 +147,7 @@ public final class SpinWatchdog {
             inPlace = false;
         }
         out.inPlaceS = inPlace ? now - inPlaceStartS : 0.0;
-        boolean rule2 = inPlace && out.inPlaceS + 1e-9 >= view.getDouble(slotImuS);
+        boolean rule2 = inPlace && out.inPlaceS + 1e-9 >= imuTripS;
 
         if (!tripped && (rule1 || rule2)) {
             tripped = true;

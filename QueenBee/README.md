@@ -21,7 +21,7 @@ the main packages under `TeamCode/src/test/java/org/firstinspires/ftc/teamcode/`
 | Package | Mark | What is in it now (M5) |
 |---|---|---|
 | (root) | - | `Robot` (the 17-step loop, ARCHITECTURE.md 5.1), `RobotState`, `RobotHooks`, `RobotFactory` (the production TeleOp wiring, M5) |
-| `config/` | pure | `QbTuning` (the one home for hand-tuned values, `@KineticTunable`), `TuningShadow` (logged tuning changes), `TunedAgainst` (geometry stamps), `MatchLock`, `Topics`, `Bindings` (the one controls table and gamepad reader, M5), `Button`, `RobotGeometry` (frame math over the config); `generated/` (the CAD-fed `QbConfig`, `Ports`, `ClearanceMap`, `FieldConfig`, written by `tools/qbdata/emit.py`; never edit by hand) |
+| `config/` | pure | `QbTuning` (the 70 live values, `@KineticTunable`), `TuningShadow` (logged tuning changes), `MatchLock`, `Topics`, `Bindings` (the one controls table and gamepad reader, M5), `Button`, `RobotGeometry` (frame math over the config); `generated/` (the CAD-fed `QbConfig`, `Ports`, `ClearanceMap`, `FieldConfig`, written by `tools/qbdata/emit.py`; never edit by hand) |
 | `core/` | pure | `Clock`, `MonotonicClock`, `LoopContext`, `DtGuard`, `LoopTimer`, `TxCounter`, `PhaseGuard`, `Alerts`, `Faults`, `HealthReport`, `KineticPort`, `PortedFrom` (provenance), `EdgeButton`, `SoftLimits`, `Mailbox` and `ComputeWorker` (the rebuild worker, M4) |
 | `math/` | pure | `Angles`, `Point2`, `Pose2`, `Median`, `HysteresisEdge` |
 | `io/` | pure | The 16 IO interfaces with their Inputs and Outputs, `Inputs`, `Outputs`, `Parts`, the shared policies `OutputCache`, `I2cSchedule`, `LinkWatch`, `SlowWriteQueue`, `TagObservation`; `io/hardware/` (SDK): `HardwareParts`, `HubIOHardware` (bulk reads, EH link watch), `CachedMotor`, `CachedServo`, `CachedCrServo`, the 16 `XxxIOHardware`, the Pedro shims; `io/replay/` (pure): `ReplayParts`, `ReplayLog`, the 16 `XxxIOReplay` |
@@ -82,10 +82,7 @@ kernel runs in `BenchKernelsTest` (3 by default), and `-PupdateGolden=<name>` re
 
 ## Tuning
 
-Hand-tuned values live only in `config/QbTuning`, one nested class per subsystem. Tune them live in Kinetic, then use
-Write to code. Each field has a `@KineticTunable` range that the robot enforces and a mark at the end of its line:
-`TUNE`, `VERIFY`, `MEASURE`, or `FINAL` (a `static final` that never changes at run time). CAD values come from the
-generated `config/generated/QbConfig`; never put a CAD number in `QbTuning`. The few CAD finals the skeleton classes still
-read in mm or deg are aliases (`static final` expressions over `QbConfig`), so the CAD stays the one home. A tunable
-that is only right for one CAD geometry carries `@TunedAgainst`; `config/TunedAgainstTest` fails when that geometry
-changes, and `config/TuningCeilingsTest` keeps every range inside the config's limits and the user's ceilings.
+The 70 values you tune live in Kinetic are in `config/QbTuning`, in tuning order; follow `docs/TUNING.md`, then use Write
+to code. Every other value is a constant in the class that uses it, marked `VERIFY` or `MEASURE` until it is confirmed on
+the robot. CAD values come from the generated `config/generated/QbConfig`. `config/TuningCeilingsTest` keeps every range
+inside the config's limits and the safety ceilings.

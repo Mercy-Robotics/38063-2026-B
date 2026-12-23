@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.arch;
 
+import org.firstinspires.ftc.teamcode.io.OutputCache;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.fail;
 
@@ -25,8 +26,7 @@ import org.junit.Test;
  * <p>
  * This scan finds every read of a non-final {@code QbTuning} field outside {@code config/}, both {@code QbTuning.X.F} and
  * {@code X.F} after {@code import ...QbTuning.X}. A file may do it only if it is listed in {@link #ALLOWED} with its reason:
- * setup code that reads once, a hardware conversion whose result is the logged input, or a skeleton class that
- * {@code Robot} does not run yet (each must switch to the view when it is wired). A listed file that no longer reads a live
+ * setup code that reads once, for example. A listed file that no longer reads a live
  * tunable fails too, so the list only shrinks.
  */
 public class TunableReadsTest {
@@ -37,13 +37,6 @@ public class TunableReadsTest {
 
     static {
         ALLOWED.put("drive/PedroBridge.java", "applyTuning: read once when the follower is built (setup, whileRunning = false)");
-        ALLOWED.put("io/hardware/AxonFeedback.java", "volts-to-degrees conversion before the input is logged");
-        ALLOWED.put("io/hardware/HubLogFiles.java", "QbTuning.Log read once at INIT when the match log opens (whileRunning = false)");
-        // Skeleton classes Robot does not run in M1: each reads RobotState.tuning when it is wired (M4 to M6).
-        ALLOWED.put("auto/routes/RouteCatalog.java", "not run by Robot yet (M6)");
-        ALLOWED.put("core/SoftLimits.java", "not run by Robot yet (M5)");
-        ALLOWED.put("drive/GoToPose.java", "not run by Robot yet (M6)");
-        ALLOWED.put("subsystems/TurretWrap.java", "not run by Robot yet (M5)");
     }
 
     static final Pattern QUALIFIED = Pattern.compile("\\bQbTuning\\s*\\.\\s*([A-Z]\\w*)\\s*\\.\\s*([A-Z_][A-Z0-9_]*)\\b");
@@ -88,7 +81,7 @@ public class TunableReadsTest {
         assertEquals(1, liveReadsIn(new JavaFile("drive/Bad.java",
                 "import " + root + ".config.QbTuning.DrivePath;\nclass B { double x = DrivePath.LEG_SETTLE_S; }")).size());
         assertEquals("a final constant is fine", 0, liveReadsIn(new JavaFile("io/Ok.java",
-                "double x = QbTuning.Io.MOTOR_THRESHOLD;")).size());
+                "double x = OutputCache.MOTOR_THRESHOLD;")).size());
         assertEquals("a comment is fine", 0, liveReadsIn(new JavaFile("drive/Ok.java",
                 "// QbTuning.DrivePath.LEG_SETTLE_S\nint i;")).size());
     }

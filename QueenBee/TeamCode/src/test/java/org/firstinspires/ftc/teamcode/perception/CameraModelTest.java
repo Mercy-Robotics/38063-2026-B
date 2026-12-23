@@ -15,7 +15,7 @@ import org.junit.Test;
  */
 public class CameraModelTest {
     private static final double PITCH = Math.toRadians(25.0);
-    private final CameraModel cam = CameraModel.fromConfigAtPitch(new TuningShadow(), PITCH);
+    private final CameraModel cam = CameraModel.fromConfigAtPitch(PITCH);
     private final double[] xy = new double[2];
     private final double[] uv = new double[2];
 
@@ -65,7 +65,7 @@ public class CameraModelTest {
     public void rangeErrorPerHalfDegreeMatchesTheResearchTable() {
         double[] rangeM = {1.0, 2.0, 3.0};
         double[] tableM = {0.03, 0.11, 0.25};
-        CameraModel tilted = CameraModel.fromConfigAtPitch(new TuningShadow(), PITCH + Math.toRadians(0.5));
+        CameraModel tilted = CameraModel.fromConfigAtPitch(PITCH + Math.toRadians(0.5));
         for (int k = 0; k < rangeM.length; k++) {
             double v = rowAtRange(cam, rangeM[k]);
             double err = Math.abs(cam.groundRangeAtRow(v, 0.0) - tilted.groundRangeAtRow(v, 0.0));

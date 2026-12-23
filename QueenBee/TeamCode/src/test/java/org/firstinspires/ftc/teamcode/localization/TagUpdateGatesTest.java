@@ -60,7 +60,7 @@ public class TagUpdateGatesTest {
     @Test
     public void frameGatesEachAlone() {
         assertEquals(RejectReason.TAGS_DISABLED,
-                after(ready(new LocFixtures.View().setBool("TAGS_ENABLED", false)), r -> { }));
+                after(ready(new LocFixtures.View().with(l -> l.tagParams.enabled = false)), r -> { }));
         assertEquals(RejectReason.LL_DISCONNECTED, one(r -> r.ll.connected = false));
         assertEquals(RejectReason.WRONG_PIPELINE, one(r -> r.ll.pipeline = 3));
         assertEquals(RejectReason.NO_TAGS, one(r -> r.ll.tagCount = 0));
@@ -101,7 +101,7 @@ public class TagUpdateGatesTest {
         tip.hiveAudUpRed = !tip.hiveAudUpRed; // the HIVEs tipped since they were confirmed
         tip.hiveAudUpBlue = !tip.hiveAudUpBlue;
         assertEquals(RejectReason.TAG_ON_MOVING_CELL, after(tip, r -> { }));
-        LocFixtures.Rig opp = ready(new LocFixtures.View().setBool("USE_OPPONENT_HIVE_TAGS", false));
+        LocFixtures.Rig opp = ready(new LocFixtures.View().with(l -> l.tagParams.useOpponentHiveTags = false));
         opp.match.alliance = Alliance.RED;
         RejectReason r = after(opp, x -> { });
         int blue = 0;
@@ -127,7 +127,7 @@ public class TagUpdateGatesTest {
 
     @Test
     public void notGoalTagIsADropNotARefusal() {
-        LocFixtures.Rig rig = ready(new LocFixtures.View().setBool("PREFER_GOAL_TAGS", true));
+        LocFixtures.Rig rig = ready(new LocFixtures.View().with(l -> l.tagParams.preferGoalTags = true));
         rig.frame();
         int hive = TagMap.hiveOf(rig.ll.tagId[0]);
         int cell = TagMap.cellOf(rig.ll.tagId[0]);
@@ -204,14 +204,14 @@ public class TagUpdateGatesTest {
 
     @Test
     public void headingJumpAtTheAutoAndTeleopLimits() {
-        LocFixtures.View on = new LocFixtures.View().setBool("HEADING_JUMP_ENABLED", true);
+        LocFixtures.View on = new LocFixtures.View().with(l -> l.tagParams.headingJumpEnabled = true);
         LocFixtures.Rig tele = ready(on);
         tele.odoErrH = 5 * DEG; // the odometry heading is 5 deg off: under the 10 deg TeleOp limit
         tele.warm(10); // the step leaves the rate window
         assertEquals(RejectReason.NONE, after(tele, r -> { }));
         assertFalse(tele.loc.tagOut().demoted);
 
-        LocFixtures.Rig auto = ready(new LocFixtures.View().setBool("HEADING_JUMP_ENABLED", true));
+        LocFixtures.Rig auto = ready(new LocFixtures.View().with(l -> l.tagParams.headingJumpEnabled = true));
         auto.match.opModeKind = MatchInputs.Kind.AUTO;
         auto.odoErrH = 5 * DEG; // over the 4 deg AUTO limit: demoted to XY, heading held
         auto.warm(10);
@@ -221,7 +221,7 @@ public class TagUpdateGatesTest {
         assertTrue(o.sent);
         assertEquals(10.0, o.sHRad, 0.0);
 
-        LocFixtures.Rig tele11 = ready(new LocFixtures.View().setBool("HEADING_JUMP_ENABLED", true));
+        LocFixtures.Rig tele11 = ready(new LocFixtures.View().with(l -> l.tagParams.headingJumpEnabled = true));
         tele11.odoErrH = 11 * DEG;
         tele11.warm(10);
         assertEquals(RejectReason.HEADING_JUMP, after(tele11, r -> { }));
@@ -235,12 +235,12 @@ public class TagUpdateGatesTest {
 
     @Test
     public void d2GateAndEstimatorReasons() {
-        LocFixtures.Rig d2 = ready(new LocFixtures.View().setBool("TAG_D2_GATE_ENABLED", true));
+        LocFixtures.Rig d2 = ready(new LocFixtures.View().with(l -> l.tagParams.d2GateEnabled = true));
         d2.x += 0.10;
         d2.ox0 += 0.10;
         assertEquals(RejectReason.TAG_INCONSISTENT, after(d2, r -> { }));
         // the estimator's own jump gate (maxJumpIn, here 2 in): a 0.1 m (3.9 in) disagreement is EST_JUMP
-        LocFixtures.Rig jump = ready(new LocFixtures.View().set("EST_MAX_JUMP_IN", 2.0));
+        LocFixtures.Rig jump = ready(new LocFixtures.View().with(l -> l.setEstimatorMaxJumpInches(2.0)));
         jump.x += 0.10;
         jump.ox0 += 0.10;
         assertEquals(RejectReason.EST_JUMP, after(jump, r -> { }));

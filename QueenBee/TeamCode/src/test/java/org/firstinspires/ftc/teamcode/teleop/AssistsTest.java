@@ -23,9 +23,8 @@ import org.junit.Test;
  * LT FLOWER pull, the D-pad park, and the AUTO-SPIN refusals (zero assist power, the sticks still drive).
  */
 public class AssistsTest {
-    /** A spot range that fits the field (the PORT-MAP.md 8.5 R_pref, 39 in). */
     private static TestView view() {
-        return new TestView().set("Assist.SCORE_SPOT_RANGE_M", 0.99);
+        return new TestView();
     }
 
     private static TeleOpRig playing(TestView v) {
@@ -45,7 +44,7 @@ public class AssistsTest {
 
     @Test
     public void scoreSpotsFitTheFieldAtTheStarterBotRange() {
-        ShotSpots s = new ShotSpots(view());
+        ShotSpots s = new ShotSpots();
         for (Alliance a : Alliance.values()) {
             for (boolean up : new boolean[] {true, false}) {
                 s.setAudienceUp(up);
@@ -87,7 +86,8 @@ public class AssistsTest {
 
     @Test
     public void noUsableSpotRefusesWithZeroAssistPower() {
-        TeleOpRig r = playing(new TestView().set("Assist.SCORE_SPOT_RANGE_M", 3.0));
+        TeleOpRig r = playing(new TestView());
+        r.prog.shotSpots().rangeM = 3.0;
         r.rt(1.0).step();
         Assists a = r.intent().assists();
         assertSame(Assists.Refusal.NO_SPOT, a.refusal());

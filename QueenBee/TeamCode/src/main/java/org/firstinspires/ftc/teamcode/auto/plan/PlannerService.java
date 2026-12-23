@@ -1,6 +1,5 @@
 package org.firstinspires.ftc.teamcode.auto.plan;
 
-import org.firstinspires.ftc.teamcode.config.QbTuning;
 import org.firstinspires.ftc.teamcode.core.ComputeWorker;
 import org.firstinspires.ftc.teamcode.core.Mailbox;
 import org.firstinspires.ftc.teamcode.core.NanoSource;
@@ -24,7 +23,7 @@ public final class PlannerService implements TaskPlanner {
     public PlannerService(ComputeWorker worker, NanoSource nanos, PlannerConfig cfg, LegTimes legs) {
         this.worker = worker;
         this.cfg = cfg;
-        this.job = new PlanJob(input, output, this, nanos, new TimingModel(legs), QbTuning.Planner.MAX_NODES);
+        this.job = new PlanJob(input, output, this, nanos, new TimingModel(legs), PlannerConfig.MAX_NODES);
     }
 
     /** A new config (main thread; built only when a planner tunable changed). The next search uses it. */

@@ -132,8 +132,6 @@ public class HealthReportTest {
 
         public static final class Shovel {
             public static double STOW_SERVO_POS = 0.93;
-            public static int SERVO_SIGN = -1;
-            public static double SERVO_DEG_PER_UNIT = 355.0;
         }
     }
 

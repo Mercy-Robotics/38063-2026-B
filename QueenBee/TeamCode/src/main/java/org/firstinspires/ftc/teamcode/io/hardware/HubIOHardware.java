@@ -1,6 +1,5 @@
 package org.firstinspires.ftc.teamcode.io.hardware;
 
-import org.firstinspires.ftc.teamcode.config.QbTuning;
 import org.firstinspires.ftc.teamcode.core.Faults;
 import org.firstinspires.ftc.teamcode.core.TxCounter;
 import org.firstinspires.ftc.teamcode.core.TxKind;
@@ -26,8 +25,8 @@ import org.firstinspires.ftc.teamcode.io.OutputCache;
  * A missing Expansion Hub is {@code LOST_FINAL} from INIT (every EH output skipped and counted). Never throws.
  */
 public final class HubIOHardware implements HubIO {
-    /** An EH motor commanded above this power counts for the frozen-value rule [TUNE] (home: {@code QbTuning.Io}). */
-    static final double EH_COMMANDED_MIN = QbTuning.Io.EH_COMMANDED_MIN;
+    /** An EH motor commanded above this power counts for the frozen-value rule [TUNE]. */
+    static final double EH_COMMANDED_MIN = 0.1; // VERIFY
 
     private final HardwareLoop loop;
     private final TxCounter tx;

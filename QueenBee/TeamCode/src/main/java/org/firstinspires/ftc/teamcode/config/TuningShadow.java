@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.config;
 
+import org.firstinspires.ftc.teamcode.io.TuningInputs;
+
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
@@ -8,117 +10,86 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
-import org.firstinspires.ftc.teamcode.io.TuningInputs;
-
 /**
- * The tuning shadow (ARCHITECTURE.md 13, 15; KINETIC-PLAN.md 3 rule 3 and 5; G15): one primitive slot per {@link QbTuning}
- * field (arrays element by element), built once by reflection at construction. Kinetic changes a tunable on its own
- * thread at any moment, so <b>loop logic reads the shadow, never the live static</b> (through {@link TuningView},
- * {@code RobotState.tuning}): the listener only calls {@link #bump()}, step 3 runs {@link #diff} when that counter moved,
- * and the shadow changes only there, on the loop whose {@link TuningInputs} log the change (step 4). A value Kinetic
- * writes after step 3 is used from the next loop, the loop that logs it; changes past {@link TuningInputs#CAPACITY} stay
- * out of the shadow until the loop that logs them. Replay writes the logged changes back with {@link #apply} at the same
- * loop, so robot and replay read the same values on every loop.
- * <p>
- * KINETIC-GAP G23: remove when a Kinetic pin applies tunable changes at a loop boundary with a sequence number (the
- * counter, {@link #bump()}, and this per-loop copy are the team's adapter; KINETIC-PLAN.md 25).
- * <p>
- * {@code config} stays pure: it cannot name Kinetic's listener type, so {@code kinetic/KineticSetup} (HARDWARE)
- * registers a listener that calls {@link #bump()}. Slot order is fixed (nested classes, then fields, by name), so a log
- * slot index means the same field in every run of the same build. A diff reads primitives through cached
- * {@link Field}s and allocates nothing.
+ * A copy of the {@link QbTuning} values that changes only at step 3 of the loop. Kinetic writes the statics on its own
+ * thread at any time; its listener calls {@link #bump()}, and the next {@link #diff} copies the changes in and logs them,
+ * so the whole loop sees one set of values and replay ({@link #apply}) sees the same ones on the same loop.
+ * Slots go by class name, then field name, one per value (a {@code double[]} takes one per element).
  */
 public final class TuningShadow implements TuningView {
-    /** Bumped by Kinetic's tunable listener (its reader or broadcaster thread, so atomic: no lost bump). */
+    /**
+     * Added to every slot number in the log. It keeps the number of {@code DrivePath.LEG_SETTLE_S}, which recorded replay
+     * files change mid-run, the same as when they were recorded.
+     */
+    static final int LOG_SLOT_OFFSET = 72;
+
+    /** Kinetic's listener can run on two threads, so atomic. */
     private static final AtomicInteger CHANGES = new AtomicInteger();
 
-    private static final int DOUBLE = 0;
-    private static final int INT = 1;
-    private static final int LONG = 2;
-    private static final int BOOLEAN = 3;
-    private static final int DOUBLE_ARRAY = 4;
-    private static final int DOUBLE_ARRAY_2D = 5;
-    private static final int INT_ARRAY = 6;
-
     private final Field[] fields;
-    private final int[] fieldType;
-    private final String[] fieldNames;
-    private final int[] slotField;
-    private final int[] slotI;
-    private final int[] slotJ;
+    private final String[] names;
+    private final int[] elements;
     private final long[] shadow;
-    private final int unsupported;
     private int seen;
     private boolean pending;
 
-    /** Tells the loop a tunable changed (Kinetic's listener calls it; any thread). */
+    /** Tells the loop a tunable changed (any thread). */
     public static void bump() {
         CHANGES.incrementAndGet();
     }
 
-    /** The change counter (diagnostics and tests). */
     public static int changeCount() {
         return CHANGES.get();
     }
 
-    /** The shadow of {@link QbTuning}. */
     public TuningShadow() {
         this(QbTuning.class);
     }
 
-    /** The shadow of every public static non-final field of {@code root}'s nested classes (tests pass their own). */
+    /** Copies every public static non-final field of {@code root}'s nested classes (tests pass their own root). */
     public TuningShadow(Class<?> root) {
-        List<Field> found = new ArrayList<>();
-        int skipped = collect(root, found);
-        unsupported = skipped;
-        fields = found.toArray(new Field[0]);
-        fieldType = new int[fields.length];
-        fieldNames = new String[fields.length];
-        List<int[]> slots = new ArrayList<>();
-        for (int f = 0; f < fields.length; f++) {
-            fieldType[f] = typeOf(fields[f].getType());
-            fieldNames[f] = fields[f].getDeclaringClass().getSimpleName() + "." + fields[f].getName();
-            Object v = get(fields[f]);
-            switch (fieldType[f]) {
-                case DOUBLE_ARRAY:
-                    for (int i = 0; i < ((double[]) v).length; i++) {
-                        slots.add(new int[]{f, i, 0});
+        List<Field> f = new ArrayList<>();
+        List<Integer> e = new ArrayList<>();
+        Class<?>[] groups = root.getDeclaredClasses();
+        Arrays.sort(groups, new Comparator<Class<?>>() {
+            @Override
+            public int compare(Class<?> a, Class<?> b) {
+                return a.getName().compareTo(b.getName());
+            }
+        });
+        for (Class<?> group : groups) {
+            Field[] own = group.getDeclaredFields();
+            Arrays.sort(own, new Comparator<Field>() {
+                @Override
+                public int compare(Field a, Field b) {
+                    return a.getName().compareTo(b.getName());
+                }
+            });
+            for (Field x : own) {
+                int m = x.getModifiers();
+                if (Modifier.isPublic(m) && Modifier.isStatic(m) && !Modifier.isFinal(m) && !x.isSynthetic()) {
+                    for (int i = 0; i < length(x); i++) {
+                        f.add(x);
+                        e.add(i);
                     }
-                    break;
-                case INT_ARRAY:
-                    for (int i = 0; i < ((int[]) v).length; i++) {
-                        slots.add(new int[]{f, i, 0});
-                    }
-                    break;
-                case DOUBLE_ARRAY_2D:
-                    double[][] a = (double[][]) v;
-                    for (int i = 0; i < a.length; i++) {
-                        for (int j = 0; j < a[i].length; j++) {
-                            slots.add(new int[]{f, i, j});
-                        }
-                    }
-                    break;
-                default:
-                    slots.add(new int[]{f, 0, 0});
+                }
             }
         }
-        slotField = new int[slots.size()];
-        slotI = new int[slots.size()];
-        slotJ = new int[slots.size()];
-        shadow = new long[slots.size()];
-        for (int s = 0; s < slots.size(); s++) {
-            slotField[s] = slots.get(s)[0];
-            slotI[s] = slots.get(s)[1];
-            slotJ[s] = slots.get(s)[2];
+        fields = f.toArray(new Field[0]);
+        names = new String[fields.length];
+        elements = new int[fields.length];
+        shadow = new long[fields.length];
+        for (int s = 0; s < fields.length; s++) {
+            names[s] = fields[s].getDeclaringClass().getSimpleName() + "." + fields[s].getName();
+            elements[s] = e.get(s);
             shadow[s] = live(s);
         }
         seen = CHANGES.get();
     }
 
     /**
-     * Step 3: when the change counter moved (or changes were left over), writes this loop's changes into {@code out}
-     * (at most {@link TuningInputs#CAPACITY}; the rest wait for the next loop with {@code pending} set) and updates the
-     * shadow. Otherwise {@code out.count} is 0 and nothing is read.
+     * Step 3: copies the changes since the last call into the shadow and into {@code out}. Past
+     * {@link TuningInputs#CAPACITY} the rest wait for the next loop ({@code pending}).
      */
     public void diff(TuningInputs out) {
         out.count = 0;
@@ -139,210 +110,97 @@ public final class TuningShadow implements TuningView {
                 break;
             }
             shadow[s] = v;
-            out.slot[out.count] = s;
+            out.slot[out.count] = s + LOG_SLOT_OFFSET;
             out.bits[out.count] = v;
             out.count++;
         }
         out.pending = pending;
     }
 
-    /** Next {@link #diff} scans even if the counter did not move (a new OpMode, a test). */
-    public void forceScan() {
-        pending = true;
-    }
-
-    /** Replay: writes the logged changes into {@link QbTuning} (and the shadow), so the loop sees the same values. */
+    /** Replay: writes the logged changes into {@link QbTuning} and the shadow. */
     public void apply(TuningInputs in) {
         int n = Math.min(in.count, TuningInputs.CAPACITY);
         for (int k = 0; k < n; k++) {
-            int s = in.slot[k];
-            if (s < 0 || s >= shadow.length) {
-                continue;
+            int s = in.slot[k] - LOG_SLOT_OFFSET;
+            if (s >= 0 && s < shadow.length) {
+                write(s, in.bits[k]);
+                shadow[s] = in.bits[k];
             }
-            write(s, in.bits[k]);
-            shadow[s] = in.bits[k];
         }
     }
 
-    /** The step-3 value of a {@code double} slot (the shadow, never the live static). */
     @Override
     public double getDouble(int slot) {
         return Double.longBitsToDouble(shadow[slot]);
     }
 
-    /** Slots (one per scalar field, one per array element). */
     public int slotCount() {
         return shadow.length;
     }
 
-    /** Fields shadowed. */
-    public int fieldCount() {
-        return fields.length;
-    }
-
-    /** "Nested.FIELD" of field {@code f}. */
-    public String fieldName(int f) {
-        return fieldNames[f];
-    }
-
-    /** The field index of slot {@code s}. */
-    public int fieldOfSlot(int s) {
-        return slotField[s];
-    }
-
-    /** Fields of a type the shadow cannot hold (none in QbTuning; {@code TuningShadowTest} checks). */
-    public int unsupported() {
-        return unsupported;
-    }
-
-    /** The first slot of a field ("Nested.FIELD"), plus the element offset; -1 if absent. Not for the loop path. */
+    /** The slot of {@code "Group.FIELD"} plus an array element; -1 if absent. Setup only. */
     @Override
     public int slotOf(String name, int element) {
-        for (int s = 0; s < slotField.length; s++) {
-            if (fieldNames[slotField[s]].equals(name)) {
-                return s + element < slotField.length && slotField[s + element] == slotField[s] ? s + element : -1;
+        for (int s = 0; s < names.length; s++) {
+            if (elements[s] == element && names[s].equals(name)) {
+                return s;
             }
         }
         return -1;
     }
 
-    // ------------------------------------------------------------------------------------------------ helpers
-
-    private static int collect(Class<?> c, List<Field> out) {
-        int skipped = 0;
-        Class<?>[] nested = c.getDeclaredClasses();
-        Arrays.sort(nested, new Comparator<Class<?>>() {
-            @Override
-            public int compare(Class<?> a, Class<?> b) {
-                return a.getName().compareTo(b.getName());
+    private static int length(Field f) {
+        Class<?> t = f.getType();
+        if (t == double[].class) {
+            try {
+                return ((double[]) f.get(null)).length;
+            } catch (IllegalAccessException e) {
+                throw new IllegalStateException(e);
             }
-        });
-        Field[] own = c.getDeclaredFields();
-        Arrays.sort(own, new Comparator<Field>() {
-            @Override
-            public int compare(Field a, Field b) {
-                return a.getName().compareTo(b.getName());
-            }
-        });
-        for (Field f : own) {
-            int m = f.getModifiers();
-            if (!Modifier.isStatic(m) || Modifier.isFinal(m) || !Modifier.isPublic(m) || f.isSynthetic()) {
-                continue;
-            }
-            if (typeOf(f.getType()) < 0) {
-                skipped++;
-                continue;
-            }
-            out.add(f);
         }
-        for (Class<?> n : nested) {
-            skipped += collect(n, out);
+        if (t != double.class && t != int.class && t != boolean.class) {
+            throw new IllegalStateException("unsupported tunable type: " + f);
         }
-        return skipped;
+        return 1;
     }
 
-    private static int typeOf(Class<?> t) {
-        if (t == double.class) {
-            return DOUBLE;
-        } else if (t == int.class) {
-            return INT;
-        } else if (t == long.class) {
-            return LONG;
-        } else if (t == boolean.class) {
-            return BOOLEAN;
-        } else if (t == double[].class) {
-            return DOUBLE_ARRAY;
-        } else if (t == double[][].class) {
-            return DOUBLE_ARRAY_2D;
-        } else if (t == int[].class) {
-            return INT_ARRAY;
-        }
-        return -1;
-    }
-
-    private static Object get(Field f) {
-        try {
-            return f.get(null);
-        } catch (IllegalAccessException e) {
-            throw new IllegalStateException(e);
-        }
-    }
-
-    /** The live value of slot {@code s} as raw bits; an element outside a live array that shrank reads as the shadow. */
+    /** The live value as raw bits. An element past the end of a replaced, shorter array keeps its last value. */
     private long live(int s) {
-        Field f = fields[slotField[s]];
+        Field f = fields[s];
+        Class<?> t = f.getType();
         try {
-            switch (fieldType[slotField[s]]) {
-                case DOUBLE:
-                    return Double.doubleToRawLongBits(f.getDouble(null));
-                case INT:
-                    return f.getInt(null);
-                case LONG:
-                    return f.getLong(null);
-                case BOOLEAN:
-                    return f.getBoolean(null) ? 1L : 0L;
-                case DOUBLE_ARRAY: {
-                    double[] a = (double[]) f.get(null);
-                    return a != null && slotI[s] < a.length ? Double.doubleToRawLongBits(a[slotI[s]]) : shadowOr(s);
-                }
-                case INT_ARRAY: {
-                    int[] a = (int[]) f.get(null);
-                    return a != null && slotI[s] < a.length ? a[slotI[s]] : shadowOr(s);
-                }
-                default: {
-                    double[][] a = (double[][]) f.get(null);
-                    return a != null && slotI[s] < a.length && a[slotI[s]] != null && slotJ[s] < a[slotI[s]].length
-                            ? Double.doubleToRawLongBits(a[slotI[s]][slotJ[s]]) : shadowOr(s);
-                }
+            if (t == double.class) {
+                return Double.doubleToRawLongBits(f.getDouble(null));
+            } else if (t == int.class) {
+                return f.getInt(null);
+            } else if (t == boolean.class) {
+                return f.getBoolean(null) ? 1L : 0L;
             }
+            double[] a = (double[]) f.get(null);
+            return a != null && elements[s] < a.length ? Double.doubleToRawLongBits(a[elements[s]]) : shadow[s];
         } catch (IllegalAccessException e) {
-            return shadowOr(s);
+            return shadow[s];
         }
-    }
-
-    private long shadowOr(int s) {
-        return shadow == null ? 0L : shadow[s];
     }
 
     private void write(int s, long bits) {
-        Field f = fields[slotField[s]];
+        Field f = fields[s];
+        Class<?> t = f.getType();
         try {
-            switch (fieldType[slotField[s]]) {
-                case DOUBLE:
-                    f.setDouble(null, Double.longBitsToDouble(bits));
-                    break;
-                case INT:
-                    f.setInt(null, (int) bits);
-                    break;
-                case LONG:
-                    f.setLong(null, bits);
-                    break;
-                case BOOLEAN:
-                    f.setBoolean(null, bits != 0L);
-                    break;
-                case DOUBLE_ARRAY: {
-                    double[] a = (double[]) f.get(null);
-                    if (a != null && slotI[s] < a.length) {
-                        a[slotI[s]] = Double.longBitsToDouble(bits);
-                    }
-                    break;
-                }
-                case INT_ARRAY: {
-                    int[] a = (int[]) f.get(null);
-                    if (a != null && slotI[s] < a.length) {
-                        a[slotI[s]] = (int) bits;
-                    }
-                    break;
-                }
-                default: {
-                    double[][] a = (double[][]) f.get(null);
-                    if (a != null && slotI[s] < a.length && a[slotI[s]] != null && slotJ[s] < a[slotI[s]].length) {
-                        a[slotI[s]][slotJ[s]] = Double.longBitsToDouble(bits);
-                    }
+            if (t == double.class) {
+                f.setDouble(null, Double.longBitsToDouble(bits));
+            } else if (t == int.class) {
+                f.setInt(null, (int) bits);
+            } else if (t == boolean.class) {
+                f.setBoolean(null, bits != 0L);
+            } else {
+                double[] a = (double[]) f.get(null);
+                if (a != null && elements[s] < a.length) {
+                    a[elements[s]] = Double.longBitsToDouble(bits);
                 }
             }
         } catch (IllegalAccessException e) {
-            // a field that cannot be written is left as it is (never on QbTuning's public fields)
+            throw new IllegalStateException(e);
         }
     }
 }

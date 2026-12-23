@@ -1,6 +1,5 @@
 package org.firstinspires.ftc.teamcode.superstructure;
 
-import org.firstinspires.ftc.teamcode.config.TuningView;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.firstinspires.ftc.teamcode.core.PortedFrom;
 
@@ -68,11 +67,9 @@ public final class TurretZero {
     /** "Still": the command under this power [TUNE]. */
     public double stillPower = 0.05;
     /** The hand-off's raw-count tolerance (counts) [TUNE]. */
-    public double handoffRawTolCounts = 30.0;
+    public double handoffRawTolCounts = 50.0;
     /** The static hand-off expires after this (s) (TEST-PLAN.md 4.10: 30 s) [TUNE]. */
     public double handoffMaxAgeS = 30.0;
-
-    private int[] slots;
 
     private State state = State.INVALID;
     private Source source = Source.NONE;
@@ -82,22 +79,6 @@ public final class TurretZero {
     private boolean haveLastRaw;
     private double lastVelRadPerS;
     private double lastCommand;
-
-    /** The bound tunables ({@code QbTuning.Turret}); the jump-watch thresholds are code constants [est]. */
-    private static final String[] NAMES = {"Turret.HANDOFF_RAW_TOL"};
-
-    /** Looks the tunable slots up once (setup). */
-    public void bind(TuningView v) {
-        slots = Superstructure.slots(v, NAMES);
-    }
-
-    /** Reads the bound tunables (each loop; allocation-free). */
-    public void fill(TuningView v) {
-        if (slots == null || v == null) {
-            return;
-        }
-        handoffRawTolCounts = Superstructure.read(v, slots[0], handoffRawTolCounts);
-    }
 
     /** The INIT confirm on the -200 deg stop (no motion): VALID. */
     public void confirmAtStop(long raw) {

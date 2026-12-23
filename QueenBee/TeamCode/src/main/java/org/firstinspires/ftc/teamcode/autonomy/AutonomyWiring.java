@@ -36,6 +36,7 @@ import org.firstinspires.ftc.teamcode.world.WorldStep;
  * Setup only (allocates).
  */
 public final class AutonomyWiring {
+
     private AutonomyWiring() {
     }
 
@@ -89,26 +90,21 @@ public final class AutonomyWiring {
     /** Builds the parts for {@code program} and wires the avoider and the external command into its drive. */
     public static Parts build(TuningView view, TeleOpProgram program, WorldStep world, ComputeWorker worker,
                               TaskPlanner primary, TaskExecution exec) {
-        RuleAvoider avoider = new RuleAvoider(view);
+        RuleAvoider avoider = new RuleAvoider();
         program.drive().setAvoidance(avoider, world);
-        PathService paths = new PathService(view);
+        PathService paths = new PathService();
         paths.bindWorker(worker);
         NavDriveStep nav = new NavDriveStep(view, paths);
         program.drive().setExternal(nav);
-        double grow = StaticKeepOuts.hiveGrowM(marginOf(view));
+        double grow = StaticKeepOuts.hiveGrowM(StaticKeepOuts.HIVE_MARGIN_M);
         LegGraph.Profile profile = new LegGraph.Profile(view);
         LegGraph red = new LegGraph(LegLibrary.build(Alliance.RED, grow, profile), new BlockMap(LegLibrary.NODES),
                 profile);
         LegGraph blue = new LegGraph(LegLibrary.build(Alliance.BLUE, grow, profile), new BlockMap(LegLibrary.NODES),
                 profile);
-        RulePlanner rules = new RulePlanner(red, new ShotSpots(view));
-        AutonomousTeleOp autonomy = new AutonomousTeleOp(view, program.intent(), program.drive(), world, primary, rules,
+        RulePlanner rules = new RulePlanner(red, new ShotSpots());
+        AutonomousTeleOp autonomy = new AutonomousTeleOp(program.intent(), program.drive(), world, primary, rules,
                 exec != null ? exec : new BasicTaskExecution(), nav);
         return new Parts(autonomy, avoider, paths, nav, red, blue, rules);
-    }
-
-    private static double marginOf(TuningView view) {
-        int s = view == null ? -1 : view.slotOf("Avoid.HIVE_MARGIN_M", 0);
-        return s >= 0 ? view.getDouble(s) : StaticKeepOuts.DEFAULT_HIVE_MARGIN_M;
     }
 }

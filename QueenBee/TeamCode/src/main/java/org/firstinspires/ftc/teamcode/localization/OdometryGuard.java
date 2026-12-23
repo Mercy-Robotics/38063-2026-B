@@ -15,33 +15,52 @@ import org.firstinspires.ftc.teamcode.math.Angles;
  * status {@code FAULT_BAD_READ} ({@link RejectReason#ODOM_BAD_READ}), NaN or infinite in any of x, y, heading, or the
  * three velocities ({@link RejectReason#ODOM_NAN}), exactly (0, 0, 0) while the last good pose was elsewhere
  * ({@link RejectReason#ODOM_ZERO}), and a move farther than {@code 1.5 x top speed x dt + 50 mm} (top speed from
- * {@code QbConfig.Drive.FREE_SPEED_MPS}, CAD-fed) or a turn faster than {@code Loc.ODOM_MAX_TURN_DPS} since the last good
- * reading ({@link RejectReason#ODOM_JUMP}); the 1.5 and the 50 mm are {@code Loc.ODOM_JUMP_SPEED_K} and
- * {@code Loc.ODOM_JUMP_MARGIN_M}.
+ * {@code QbConfig.Drive.FREE_SPEED_MPS}, CAD-fed) or a turn faster than {@code ODOM_MAX_TURN_DPS} since the last good
+ * reading ({@link RejectReason#ODOM_JUMP}); the 1.5 and the 50 mm are {@code ODOM_JUMP_SPEED_K} and
+ * {@code ODOM_JUMP_MARGIN_M}.
  * <p>
  * <b>Reset confirmation (6.2, changed 2026-12-14).</b> A ZERO or JUMP reading is a reset candidate. It becomes a confirmed
- * reset only when {@code Loc.ODOM_RESET_CONFIRM} (3) READY readings in a row agree with each other (within the motion limit)
+ * reset only when {@code ODOM_RESET_CONFIRM} (3) READY readings in a row agree with each other (within the motion limit)
  * at the new pose; those readings are refused while they count, and the last is accepted with {@link Out#resetConfirmed}
  * set and the pose before and after, so {@code QbLocalizer} absorbs the jump into {@code T}. A change of
  * {@code OdometryInputs.resetCount} (a reset or recalibrate write landed, M1 R9, G4) marks a reset as expected
  * ({@link Out#resetExpected}); a jump still needs the agreeing readings (a single (0, 0, 0) is a failed read), and a landed
  * write with no jump is confirmed after the same number of clean readings, so the offset is always re-taken.
  * <p>
- * <b>Fault counting (two rules).</b> {@code Loc.ODOM_FAULT_RUN} (5) refusals in a row, or {@code Loc.ODOM_FAULT_WINDOW} (6)
- * refusals in the last {@code Loc.ODOM_FAULT_WINDOW_LOOPS} (20) loops (StarterBot patch 02), make {@link #unreliable()}
+ * <b>Fault counting (two rules).</b> {@code ODOM_FAULT_RUN} (5) refusals in a row, or {@code ODOM_FAULT_WINDOW} (6)
+ * refusals in the last {@code ODOM_FAULT_WINDOW_LOOPS} (20) loops (StarterBot patch 02), make {@link #unreliable()}
  * true: {@link RejectReason#ODOM_UNRELIABLE}, and
  * AUTO holds with zero drive power (CORE phase B wires the hold, G11). {@link Out#refusedForS} feeds the 0.5 s
  * {@code PINPOINT_LOST} rule of 6.2 (FUSION).
  * <p>
- * <b>Gyro-only turn</b> ({@link RejectReason#ODOM_GYRO_ONLY_TURN}, [B]): a heading change over {@code Loc.STILL_TURN_DEG}
- * within 1 s while both pods moved at most {@code Loc.GYRO_STILL_TICKS}. It is logged evidence for C1, never a refusal
+ * <b>Gyro-only turn</b> ({@link RejectReason#ODOM_GYRO_ONLY_TURN}, [B]): a heading change over {@code STILL_TURN_RAD}
+ * within 1 s while both pods moved at most {@code GYRO_STILL_TICKS}. It is logged evidence for C1, never a refusal
  * (6.6.3 table): the reading is still accepted.
  * <p>
  * Pure Java, SI (the Pinpoint's mm become m here), no allocation after construction. Tunables are read through
  * {@link TuningView} slots looked up once at construction.
  */
 public final class OdometryGuard {
-    /** The longest fault window the ring holds (loops; the {@code Loc.ODOM_FAULT_WINDOW_LOOPS} range maximum). */
+    /** Turns faster than this are ODOM_JUMP. */
+    private static final double ODOM_MAX_TURN_DPS = 540.0; // MEASURE
+    /** Refusals in the last ODOM_FAULT_WINDOW_LOOPS loops that trip ODOM_UNRELIABLE. */
+    private static final int ODOM_FAULT_WINDOW = 6;
+    /** Pods may move at most this in the still window. */
+    private static final int GYRO_STILL_TICKS = 8;
+    /** Turns under this count as still. */
+    private static final double STILL_TURN_RAD = Math.toRadians(2.0);
+    /** A move over this times top speed times dt (plus the margin) is a jump. */
+    private static final double ODOM_JUMP_SPEED_K = 1.5;
+    /** Fixed part of the jump test. */
+    private static final double ODOM_JUMP_MARGIN_M = 0.05;
+    /** Refusals in a row that trip ODOM_UNRELIABLE. */
+    private static final int ODOM_FAULT_RUN = 5;
+    /** Loops in the fault window. */
+    private static final int ODOM_FAULT_WINDOW_LOOPS = 20;
+    /** Agreeing READY readings at a new pose before a jump counts as a reset. */
+    private static final int ODOM_RESET_CONFIRM = 3;
+
+    /** The longest fault window the ring holds (loops; the {@code ODOM_FAULT_WINDOW_LOOPS} range maximum). */
     public static final int MAX_WINDOW_LOOPS = 100;
     /** The gyro-only turn window (s, 6.6.3). */
     public static final double GYRO_ONLY_WINDOW_S = 1.0;
@@ -95,16 +114,6 @@ public final class OdometryGuard {
     }
 
     private final Out out = new Out();
-    private final TuningView view;
-    private final int slotMaxTurn;
-    private final int slotFaultWindow;
-    private final int slotStillTicks;
-    private final int slotStillTurn;
-    private final int slotJumpK;
-    private final int slotJumpMargin;
-    private final int slotFaultRun;
-    private final int slotWindowLoops;
-    private final int slotConfirm;
     private final double topSpeedMps;
 
     private final boolean[] window = new boolean[MAX_WINDOW_LOOPS];
@@ -144,23 +153,13 @@ public final class OdometryGuard {
     private double gyroOnlyH;
 
     /** A guard over this tuning view, with the CAD-fed top speed. */
-    public OdometryGuard(TuningView view) {
-        this(view, QbConfig.Drive.FREE_SPEED_MPS);
+    public OdometryGuard() {
+        this(QbConfig.Drive.FREE_SPEED_MPS);
     }
 
     /** A guard with an explicit top speed (m/s; tests). */
-    public OdometryGuard(TuningView view, double topSpeedMps) {
-        this.view = view;
+    public OdometryGuard(double topSpeedMps) {
         this.topSpeedMps = topSpeedMps;
-        slotMaxTurn = slot(view, "Loc.ODOM_MAX_TURN_DPS");
-        slotFaultWindow = slot(view, "Loc.ODOM_FAULT_WINDOW");
-        slotStillTicks = slot(view, "Loc.GYRO_STILL_TICKS");
-        slotStillTurn = slot(view, "Loc.STILL_TURN_DEG");
-        slotJumpK = slot(view, "Loc.ODOM_JUMP_SPEED_K");
-        slotJumpMargin = slot(view, "Loc.ODOM_JUMP_MARGIN_M");
-        slotFaultRun = slot(view, "Loc.ODOM_FAULT_RUN");
-        slotWindowLoops = slot(view, "Loc.ODOM_FAULT_WINDOW_LOOPS");
-        slotConfirm = slot(view, "Loc.ODOM_RESET_CONFIRM");
     }
 
     /** A new OpMode: forget the last good pose, the fault window, and any candidate. */
@@ -288,12 +287,12 @@ public final class OdometryGuard {
 
     /** {@code ODOM_FAULT_RUN} refusals in a row, or {@code ODOM_FAULT_WINDOW} in the last {@code ODOM_FAULT_WINDOW_LOOPS}. */
     public boolean unreliable() {
-        int limit = count(view, slotFaultWindow);
-        return inARow >= Math.max(1, count(view, slotFaultRun)) || (limit > 0 && windowCount >= limit);
+        int limit = ODOM_FAULT_WINDOW;
+        return inARow >= Math.max(1, ODOM_FAULT_RUN) || (limit > 0 && windowCount >= limit);
     }
 
     private int confirmReads() {
-        return Math.max(2, count(view, slotConfirm));
+        return Math.max(2, ODOM_RESET_CONFIRM);
     }
 
     /** True once any reading was accepted this OpMode. */
@@ -362,11 +361,11 @@ public final class OdometryGuard {
         double dt = Math.max(MIN_DT_S, (ns1 - ns0) * 1e-9);
         double dx = x1 - x0;
         double dy = y1 - y0;
-        double limit = view.getDouble(slotJumpK) * topSpeedMps * dt + view.getDouble(slotJumpMargin);
+        double limit = ODOM_JUMP_SPEED_K * topSpeedMps * dt + ODOM_JUMP_MARGIN_M;
         if (dx * dx + dy * dy > limit * limit) {
             return true;
         }
-        double maxTurn = Math.toRadians(view.getDouble(slotMaxTurn));
+        double maxTurn = Math.toRadians(ODOM_MAX_TURN_DPS);
         return Math.abs(Angles.error(h0, h1)) > maxTurn * dt;
     }
 
@@ -382,14 +381,14 @@ public final class OdometryGuard {
     }
 
     private void gyroOnly(OdometryInputs raw, Out out) {
-        int ticks = count(view, slotStillTicks);
+        int ticks = GYRO_STILL_TICKS;
         if (!gyroOnlyArmed || Math.abs(raw.xPodTicks - gyroOnlyXTicks) > ticks
                 || Math.abs(raw.yPodTicks - gyroOnlyYTicks) > ticks) {
             armGyroOnly(raw);
             return;
         }
         double turn = Math.abs(Angles.error(gyroOnlyH, raw.headingRad));
-        if (turn > Math.toRadians(view.getDouble(slotStillTurn))) {
+        if (turn > STILL_TURN_RAD) {
             out.gyroOnlyTurn = true;
             armGyroOnly(raw);
         } else if ((raw.sampleNs - gyroOnlyNs) * 1e-9 >= GYRO_ONLY_WINDOW_S) {
@@ -409,7 +408,7 @@ public final class OdometryGuard {
         window[windowIndex] = refused;
         windowIndex = (windowIndex + 1) % MAX_WINDOW_LOOPS;
         inARow = refused ? inARow + 1 : 0;
-        int n = Math.max(1, Math.min(MAX_WINDOW_LOOPS, count(view, slotWindowLoops)));
+        int n = Math.max(1, Math.min(MAX_WINDOW_LOOPS, ODOM_FAULT_WINDOW_LOOPS));
         windowCount = 0;
         for (int i = 1; i <= n; i++) {
             if (window[(windowIndex - i + MAX_WINDOW_LOOPS) % MAX_WINDOW_LOOPS]) {

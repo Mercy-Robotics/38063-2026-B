@@ -12,7 +12,7 @@ public class StickTakeoverTest {
 
     @Test
     public void aShortOrSoftPushDoesNotTakeOver() {
-        TeleOpDriveMixer.HardPush p = new TeleOpDriveMixer.HardPush(new TuningShadow());
+        TeleOpDriveMixer.HardPush p = new TeleOpDriveMixer.HardPush();
         for (int i = 0; i < 100; i++) {
             assertFalse(p.update(0.5, true, DT));
         }
@@ -27,7 +27,7 @@ public class StickTakeoverTest {
 
     @Test
     public void aHardPushTakesOverUntilTheButtonIsReleased() {
-        TeleOpDriveMixer.HardPush p = new TeleOpDriveMixer.HardPush(new TuningShadow());
+        TeleOpDriveMixer.HardPush p = new TeleOpDriveMixer.HardPush();
         boolean taken = false;
         for (int i = 0; i < 16 && !taken; i++) {
             taken = p.update(0.9, true, DT);
@@ -41,7 +41,7 @@ public class StickTakeoverTest {
 
     @Test
     public void noTakeoverWithoutAnAssistHeld() {
-        TeleOpDriveMixer.HardPush p = new TeleOpDriveMixer.HardPush(new TuningShadow());
+        TeleOpDriveMixer.HardPush p = new TeleOpDriveMixer.HardPush();
         for (int i = 0; i < 100; i++) {
             assertFalse(p.update(1.0, false, DT));
         }

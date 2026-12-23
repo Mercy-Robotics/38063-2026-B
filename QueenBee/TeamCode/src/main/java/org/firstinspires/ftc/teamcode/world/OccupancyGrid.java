@@ -6,7 +6,7 @@ import org.firstinspires.ftc.teamcode.perception.StaticMap;
  * The coarse robot occupancy grid (AUTONOMY.md 4.2): {@link WorldView#GRID_N} x {@link WorldView#GRID_N} cells of 6 in
  * on the manual's 144 in field, each 0 (free or unknown) to 1 (occupied), stored straight into the
  * {@link WorldTable#grid} the world publishes. A hit raises a cell toward 1, a free ray through it lowers it fast ("faster
- * for cells just seen empty"), and every cell decays with half-life {@code World.GRID_HALF_LIFE_S}, one row per loop
+ * for cells just seen empty"), and every cell decays with half-life {@code GRID_HALF_LIFE_S}, one row per loop
  * (time-sliced). Cells inside the HIVE frame or on a FLOWER base are static and never marked. Pure, allocation-free.
  */
 public final class OccupancyGrid {

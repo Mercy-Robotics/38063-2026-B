@@ -1,6 +1,6 @@
 package org.firstinspires.ftc.teamcode.logging;
 
-import org.firstinspires.ftc.teamcode.config.QbTuning;
+import org.firstinspires.ftc.teamcode.game.MatchClock;
 import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.firstinspires.ftc.teamcode.io.MatchInputs;
@@ -138,7 +138,7 @@ public final class AScopeView {
         if (running && runStartUs < 0) {
             runStartUs = us;
         }
-        double left = QbTuning.Match.TELEOP_SEC;
+        double left = MatchClock.TELEOP_SEC;
         if (runStartUs >= 0) {
             left = Math.max(0.0, left - (us - runStartUs) * 1e-6);
         }

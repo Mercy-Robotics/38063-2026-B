@@ -33,7 +33,7 @@ public final class Escapement {
 
     // ------------------------------------------------------------------------------------------- tunables (Escapement.*)
     /** Pads open (rad from the open stop): 0.5 deg. */
-    public double openRad = Math.toRadians(0.5);
+    public double openRad = Math.toRadians(0.5); // VERIFY
     /** Pads clamped (rad from the open stop): 12.3 deg. */
     public double clampedRad = Math.toRadians(12.3);
     /** The clamp holds this long before the gate may open (s) [TUNE]. */
@@ -41,8 +41,7 @@ public final class Escapement {
     /** The pads release this long after the gate shuts (s) [TUNE]. */
     public double releaseDelayS = 0.03;
 
-    private static final String[] NAMES = {
-            "Escapement.OPEN_DEG", "Escapement.CLAMPED_DEG", "Escapement.CLAMP_SETTLE_S", "Escapement.RELEASE_DELAY_S"};
+    private static final String[] NAMES = {"Escapement.CLAMPED_DEG"};
 
     private int[] slots;
     private State state = State.OPEN;
@@ -59,10 +58,7 @@ public final class Escapement {
         if (slots == null || v == null) {
             return;
         }
-        openRad = Math.toRadians(Superstructure.read(v, slots[0], Math.toDegrees(openRad)));
-        clampedRad = Math.toRadians(Superstructure.read(v, slots[1], Math.toDegrees(clampedRad)));
-        clampSettleS = Superstructure.read(v, slots[2], clampSettleS);
-        releaseDelayS = Superstructure.read(v, slots[3], releaseDelayS);
+        clampedRad = Math.toRadians(Superstructure.read(v, slots[0], Math.toDegrees(clampedRad)));
     }
 
     /** A new OpMode (INIT): open, nothing pending. */

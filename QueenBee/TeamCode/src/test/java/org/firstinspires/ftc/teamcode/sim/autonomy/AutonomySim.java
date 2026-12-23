@@ -157,7 +157,7 @@ public final class AutonomySim {
         CameraModel camera = null;
         WorldStep world = truth;
         if (webcam(stack)) {
-            camera = CameraModel.fromConfigAtPitch(view, Math.toRadians(WEBCAM_PITCH_DEG));
+            camera = CameraModel.fromConfigAtPitch(Math.toRadians(WEBCAM_PITCH_DEG));
             world = new WorldModel(view, camera, PartnerPreset.P1_LEAVE_PARK);
         }
         // Robot binds an inline worker to the sim's loop clock (never the host's wall clock), so the path and plan jobs'

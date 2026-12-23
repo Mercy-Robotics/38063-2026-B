@@ -1,6 +1,5 @@
 package org.firstinspires.ftc.teamcode.drive;
 
-import org.firstinspires.ftc.teamcode.config.TuningView;
 import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.firstinspires.ftc.teamcode.game.FieldFrames;
@@ -9,7 +8,7 @@ import org.firstinspires.ftc.teamcode.game.FieldFrames;
  * The FLOWER dock for the shovel v2 pull (M5-PLAN.md G16 and 5.1; PORT-MAP.md 8.2 states, with the v2 numbers
  * [VERIFY SHOVEL-v2]): nose-in to a FLOWER on the perimeter, square to its wall, centered on its axis.
  * <ul>
- *   <li><b>Target</b>: the {@code FieldConfig} FLOWER axis less {@code Shovel.DOCK_AXIS_OFFSET_M} along the wall normal
+ *   <li><b>Target</b>: the {@code FieldConfig} FLOWER axis less {@code DOCK_AXIS_OFFSET_M} along the wall normal
  *   (the robot center's distance from the axis when docked, [MEASURE on our FLOWER]). With the offset unmeasured (0) the
  *   depth is only an estimate ({@link #ESTIMATE_DEPTH_M}: the front extent plus half the FLOWER's top opening,
  *   AUTO-PLANNER.md 5.1's method with game-manual values) and the dock <b>ends on contact</b> (the drive stall, with the
@@ -21,14 +20,25 @@ import org.firstinspires.ftc.teamcode.game.FieldFrames;
  *   stall (or the measured dock depth) ends it; a small push holds the robot on while the shovel seats and drains.
  *   <b>BACK_OFF</b>: when the shovel asks (its BACK_OFF state), straight back until the front range (or the pose) shows
  *   the standoff again; then <b>CLEAR</b>.</li>
- *   <li><b>Gates</b> (spec F8): {@link #inGates()} only within {@code Shovel.DOCK_LATERAL_TOL_M} (50 mm) of the axis line
- *   and {@code Shovel.DOCK_YAW_TOL_DEG} (2 deg) of square; SEAT waits for it. Out of the gates at contact: back off and
+ *   <li><b>Gates</b> (spec F8): {@link #inGates()} only within {@code DOCK_LATERAL_TOL_M} (50 mm) of the axis line
+ *   and {@code DOCK_YAW_TOL_DEG} (2 deg) of square; SEAT waits for it. Out of the gates at contact: back off and
  *   line up again once, then REFUSED.</li>
  * </ul>
  * Outputs are robot-frame powers before {@code SpeedBudget} and {@link AccelCaps}. Field frame F, SI. Pure,
  * allocation-free after construction.
  */
 public final class DockController {
+    /** Robot-center distance from the FLOWER axis when docked (0 = not measured). */
+    double axisOffsetM = 0.0; // VERIFY MEASURE
+    /** Extra distance from docked before the bail may swing. */
+    private static final double DEPLOY_STANDOFF_M = 0.20; // VERIFY MEASURE
+    /** Front range tolerance added to the standoff. */
+    private static final double FRONT_SENSOR_TOL_M = 0.02; // MEASURE
+    /** Largest sideways offset that may seat. */
+    private static final double DOCK_LATERAL_TOL_M = 0.050; // VERIFY
+    /** Largest yaw error that may seat. */
+    private static final double DOCK_YAW_TOL_DEG = 2.0; // VERIFY
+
     /** Dock states. Code order is the log order: append only. */
     public enum State { IDLE, LINE_UP, WAIT_SWEEP, APPROACH, CONTACT, BACK_OFF, CLEAR, REFUSED }
 
@@ -77,13 +87,6 @@ public final class DockController {
     public static final double MIN_DEPTH_M = QbConfig.Size.EXTENT_FRONT_M;
 
     private final DriveToPose toPose;
-    private final TuningView view;
-    private final int slotOffset;
-    private final int slotStandoff;
-    private final int slotSensorTol;
-    private final int slotLatTol;
-    private final int slotYawTol;
-    private final int slotFullSpeed;
 
     private State state = State.IDLE;
     private Refuse refuse = Refuse.NONE;
@@ -110,34 +113,24 @@ public final class DockController {
     private double left;
     private double turn;
 
-    public DockController(DriveToPose toPose, TuningView view) {
+    public DockController(DriveToPose toPose) {
         this.toPose = toPose;
-        this.view = view;
-        slotOffset = view.slotOf("Shovel.DOCK_AXIS_OFFSET_M", 0);
-        slotStandoff = view.slotOf("Shovel.DEPLOY_STANDOFF_M", 0);
-        slotSensorTol = view.slotOf("Shovel.FRONT_SENSOR_TOL_M", 0);
-        slotLatTol = view.slotOf("Shovel.DOCK_LATERAL_TOL_M", 0);
-        slotYawTol = view.slotOf("Shovel.DOCK_YAW_TOL_DEG", 0);
-        slotFullSpeed = view.slotOf("DriveAccel.FULL_POWER_SPEED_MPS", 0);
     }
 
-    private double tuned(int s, double fallback) {
-        return s >= 0 ? view.getDouble(s) : fallback;
-    }
 
     /** The lateral gate (m). */
     public double lateralTolM() {
-        return tuned(slotLatTol, 0.050);
+        return DOCK_LATERAL_TOL_M;
     }
 
     /** The yaw gate (rad). */
     public double yawTolRad() {
-        return Math.toRadians(tuned(slotYawTol, 2.0));
+        return Math.toRadians(DOCK_YAW_TOL_DEG);
     }
 
     /** The deploy standoff plus the front sensor's tolerance (m). */
     public double standoffM() {
-        return tuned(slotStandoff, 0.20) + tuned(slotSensorTol, 0.02);
+        return DEPLOY_STANDOFF_M + FRONT_SENSOR_TOL_M;
     }
 
     /**
@@ -176,7 +169,7 @@ public final class DockController {
         nx = n2[0];
         ny = n2[1];
         noseRad = StrictMath.atan2(ny, nx);
-        double off = tuned(slotOffset, 0.0);
+        double off = axisOffsetM;
         measured = off > 0.0;
         depth = measured ? off : ESTIMATE_DEPTH_M;
         retries = 0;
@@ -244,7 +237,7 @@ public final class DockController {
         lateral = -rx * ny + ry * nx;
         yaw = FieldFrames.wrapRad(h - noseRad);
         double vAlongIn = finite(vx) && finite(vy) ? vx * nx + vy * ny : 0.0;
-        double vFull = tuned(slotFullSpeed, QbConfig.Drive.FREE_SPEED_MPS);
+        double vFull = AccelCaps.FULL_POWER_SPEED_MPS;
         double a = finite(accel) && accel > 0 ? accel : 1.0;
         if (backOffAsked && (state == State.CONTACT || state == State.APPROACH || state == State.WAIT_SWEEP)) {
             if (state != State.CONTACT) {

@@ -6,7 +6,6 @@ import static org.junit.Assert.assertTrue;
 
 import java.util.Random;
 
-import org.firstinspires.ftc.teamcode.config.QbTuning.DriveAccel;
 import org.firstinspires.ftc.teamcode.config.TuningShadow;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.junit.Test;
@@ -19,7 +18,7 @@ import org.junit.Test;
 public class AccelCapsTest {
     private static final double DT = 0.02;
     private static final double EPS = 1e-9;
-    private static final double G = DriveAccel.G_MPS2;
+    private static final double G = AccelCaps.G_MPS2;
 
     private static AccelCaps caps() {
         return new AccelCaps(new TuningShadow());
@@ -27,7 +26,7 @@ public class AccelCapsTest {
 
     /** Robot-frame acceleration (m/s^2) of one loop's change, given the heading. */
     private static double[] robotAccel(double f0, double l0, double f1, double l1) {
-        double v = DriveAccel.FULL_POWER_SPEED_MPS / DT;
+        double v = AccelCaps.FULL_POWER_SPEED_MPS / DT;
         return new double[]{(f1 - f0) * v, (l1 - l0) * v};
     }
 
@@ -45,7 +44,7 @@ public class AccelCapsTest {
         }
         AccelCaps a = caps();
         double[] box = new double[4];
-        a.box(0.5, false, box);
+        a.box(0.5, box);
         for (double v : box) {
             assertEquals(2.985, v, 0.001);
         }
@@ -69,11 +68,11 @@ public class AccelCapsTest {
         // the box values are never above the user's caps
         AccelCaps a = caps();
         double[] box = new double[4];
-        a.box(0.0, false, box);
+        a.box(0.0, box);
         for (double v : box) {
             assertTrue(v <= 0.328 * G + 1e-9);
         }
-        a.box(1.0, false, box);
+        a.box(1.0, box);
         for (double v : box) {
             assertTrue(v <= 0.284 * G + 1e-9);
         }
@@ -112,14 +111,13 @@ public class AccelCapsTest {
             double vy = a.forward() * sn + a.left() * c;
             double dX = vx - pvx;
             double dY = vy - pvy;
-            boolean braking = dX * pvx + dY * pvy < 0.0;
-            a.box(s, braking, box);
-            double k = DriveAccel.FULL_POWER_SPEED_MPS / DT;
+            a.box(s, box);
+            double k = AccelCaps.FULL_POWER_SPEED_MPS / DT;
             double rx = (dX * c + dY * sn) * k;
             double ry = (-dX * sn + dY * c) * k;
             assertTrue("x " + rx, rx <= box[AccelCaps.FRONT] + 1e-6 && -rx <= box[AccelCaps.REAR] + 1e-6);
             assertTrue("y " + ry, ry <= box[AccelCaps.LEFT] + 1e-6 && -ry <= box[AccelCaps.RIGHT] + 1e-6);
-            assertTrue(Math.hypot(rx, ry) <= a.userCap(s, braking) + 1e-6);
+            assertTrue(Math.hypot(rx, ry) <= a.userCap(s) + 1e-6);
             pvx = vx;
             pvy = vy;
             pf = a.forward();
@@ -141,7 +139,7 @@ public class AccelCapsTest {
             last = a.forward();
             loops++;
         }
-        double expected = DriveAccel.FULL_POWER_SPEED_MPS / (0.328 * G);
+        double expected = AccelCaps.FULL_POWER_SPEED_MPS / (0.328 * G);
         assertEquals(expected, loops * DT, DT + 1e-9);
     }
 
@@ -161,24 +159,6 @@ public class AccelCapsTest {
         a.reset(1.0, 0, 0, 0.0);
         a.limit(-1.0, 0, 0, 1.0, 0.0, DT);
         assertEquals(1.0 - a.powerStep(0.284 * G, DT), a.forward(), 1e-9);
-    }
-
-    @Test
-    public void brakingUsesItsOwnCap() {
-        double was = DriveAccel.BRAKE_CAP_LIFT_DOWN_G;
-        try {
-            DriveAccel.BRAKE_CAP_LIFT_DOWN_G = 0.3;
-            AccelCaps a = caps();
-            a.reset(1.0, 0, 0, 0.0);
-            a.limit(0, 0, 0, 0.0, 0.0, DT);
-            assertEquals(1.0 - a.powerStep(0.3 * G, DT), a.forward(), 1e-9);
-            AccelCaps b = caps();
-            b.reset(0.5, 0, 0, 0.0);
-            b.limit(1.0, 0, 0, 0.0, 0.0, DT);
-            assertEquals(0.5 + b.powerStep(0.328 * G, DT), b.forward(), 1e-9);
-        } finally {
-            DriveAccel.BRAKE_CAP_LIFT_DOWN_G = was;
-        }
     }
 
     @Test
@@ -217,7 +197,7 @@ public class AccelCapsTest {
         AccelCaps a = caps();
         a.reset(0, 0, 0, 0.0);
         a.limit(1.0, 0, 0, 0.0, 0.0, 5.0);
-        assertEquals(a.powerStep(0.328 * G, DriveAccel.MAX_DT_SEC), a.forward(), 1e-9);
+        assertEquals(a.powerStep(0.328 * G, AccelCaps.MAX_DT_SEC), a.forward(), 1e-9);
         AccelCaps b = caps();
         b.limit(1.0, 0, 0, 0.0, 0.0, Double.NaN);
         assertEquals(0.0, b.forward(), 1e-12);
@@ -228,35 +208,18 @@ public class AccelCapsTest {
         AccelCaps a = caps();
         a.reset(0, 0, 0, 0.0);
         a.limit(0, 0, 1.0, 0.0, 0.0, DT);
-        assertEquals(DriveAccel.TURN_SLEW_PER_SEC * DT, a.turn(), 1e-9);
+        assertEquals(AccelCaps.TURN_SLEW_PER_SEC * DT, a.turn(), 1e-9);
         assertEquals(0.0, a.forward(), 1e-12);
-    }
-
-    @Test
-    public void disabledPassesTheSticksThrough() {
-        boolean was = DriveAccel.DISABLE_ACCEL_CAP;
-        try {
-            DriveAccel.DISABLE_ACCEL_CAP = true;
-            AccelCaps a = caps();
-            a.reset(0, 0, 0, 0.0);
-            a.limit(1.0, -0.5, 0.3, 0.0, 0.7, DT);
-            assertEquals(1.0, a.forward(), EPS);
-            assertEquals(-0.5, a.left(), EPS);
-            assertEquals(0.3, a.turn(), EPS);
-            assertFalse(a.limited());
-        } finally {
-            DriveAccel.DISABLE_ACCEL_CAP = was;
-        }
     }
 
     @Test
     public void alongADirectionUsesTheTighterAxis() {
         AccelCaps a = caps();
         double[] box = new double[4];
-        a.box(0.0, false, box);
+        a.box(0.0, box);
         assertEquals(box[AccelCaps.FRONT], a.alongRobot(0.0, 1, 0), 1e-9);
         assertEquals(box[AccelCaps.RIGHT], a.alongRobot(0.0, 0, -1), 1e-9);
         // diagonal: the box allows more, the user's cap bounds the vector
-        assertEquals(a.userCap(0.0, false), a.alongRobot(0.0, 1, 1), 1e-9);
+        assertEquals(a.userCap(0.0), a.alongRobot(0.0, 1, 1), 1e-9);
     }
 }

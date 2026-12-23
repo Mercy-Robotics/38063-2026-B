@@ -62,6 +62,41 @@ import org.firstinspires.ftc.teamcode.math.Angles;
  * </ul>
  */
 public final class PedroBridge implements DriveStep {
+    /** Foresight brake feedforward. */
+    private static final double BRAKE_KF = 0.014526527017641266;
+    /** Foresight coast feedforward. */
+    private static final double COAST_KF = 0.017090031785460313;
+    /** Foresight forward brake coefficient, linear term. */
+    private static final double FORWARD_BRAKE_LINEAR = 0.08545190171248285;
+    /** Foresight forward brake coefficient, quadratic term. */
+    private static final double FORWARD_BRAKE_QUADRATIC = 7.867748276082713E-4;
+    /** Natural forward deceleration with zero power. */
+    private static final double FORWARD_DECEL_IPS2 = 31.244187272286222;
+    /** Foresight forward gain past the switch distance. */
+    private static final double FORWARD_KP_FAR = 0.21947691209783385;
+    /** Foresight heading brake coefficient, linear term. */
+    private static final double HEADING_BRAKE_LINEAR = 0.04404318438977835;
+    /** Foresight heading brake coefficient, quadratic term. */
+    private static final double HEADING_BRAKE_QUADRATIC = 0.005062298345053596;
+    /** Error where the far gains take over. */
+    private static final double KP_SWITCH_IN = 2.5;
+    /** Largest power Foresight uses to brake. */
+    private static final double MAX_BRAKING_POWER = 0.5;
+    /** Fastest forward speed Foresight plans for. */
+    private static final double MAX_FORWARD_VELOCITY_IPS = 62.965180376536885;
+    /** Fastest sideways speed Foresight plans for. */
+    private static final double MAX_STRAFE_VELOCITY_IPS = 52.76981865144997;
+    /** Constant power added on both translational axes. */
+    private static final double STATIC_PUSH = 0.055;
+    /** Foresight strafe brake coefficient, linear term. */
+    private static final double STRAFE_BRAKE_LINEAR = 0.03776262216454572;
+    /** Foresight strafe brake coefficient, quadratic term. */
+    private static final double STRAFE_BRAKE_QUADRATIC = 0.0016683811214108432;
+    /** Natural sideways deceleration with zero power. */
+    private static final double STRAFE_DECEL_IPS2 = 61.53369793155477;
+    /** Foresight strafe gain past the switch distance. */
+    private static final double STRAFE_KP_FAR = 0.2625500610094982;
+
     /** Why a requested path has not started yet. */
     public enum Refusal { NONE, NOT_RUNNING, NOT_READY, POSE_NOT_SEEDED, SEED_LOOP, HOLD, UNTRUSTED, FAILED }
 
@@ -144,29 +179,29 @@ public final class PedroBridge implements DriveStep {
      * {@code PedroTimeSourcesTest}).
      */
     public static void applyTuning(ForesightConfig c) {
-        Controller forwardPrimary = Controller.proportional(QbTuning.DrivePath.FORWARD_KP_FAR);
+        Controller forwardPrimary = Controller.proportional(FORWARD_KP_FAR);
         Controller forwardSecondary = Controller.proportional(QbTuning.DrivePath.FORWARD_KP_NEAR);
-        Controller strafePrimary = Controller.proportional(QbTuning.DrivePath.STRAFE_KP_FAR);
+        Controller strafePrimary = Controller.proportional(STRAFE_KP_FAR);
         Controller strafeSecondary = Controller.proportional(QbTuning.DrivePath.STRAFE_KP_NEAR);
-        Controller staticPush = Controller.staticFeedforward(QbTuning.DrivePath.STATIC_PUSH);
+        Controller staticPush = Controller.staticFeedforward(STATIC_PUSH);
         c.forwardTranslational.set(Controller.sum(
-                Controller.piecewise(forwardSecondary).put(QbTuning.DrivePath.KP_SWITCH_IN, forwardPrimary), staticPush));
+                Controller.piecewise(forwardSecondary).put(KP_SWITCH_IN, forwardPrimary), staticPush));
         c.strafeTranslational.set(Controller.sum(
-                Controller.piecewise(strafeSecondary).put(QbTuning.DrivePath.KP_SWITCH_IN, strafePrimary), staticPush));
-        c.coast.set(Controller.proportionalFeedforward(QbTuning.DrivePath.COAST_KF));
-        c.brake.set(Controller.proportionalFeedforward(QbTuning.DrivePath.BRAKE_KF));
+                Controller.piecewise(strafeSecondary).put(KP_SWITCH_IN, strafePrimary), staticPush));
+        c.coast.set(Controller.proportionalFeedforward(COAST_KF));
+        c.brake.set(Controller.proportionalFeedforward(BRAKE_KF));
         c.headingFeedback.set(Controller.proportional(QbTuning.DrivePath.HEADING_KP));
-        c.headingBrakeCoefficients.set(Vector2D.cartesian(QbTuning.DrivePath.HEADING_BRAKE_LINEAR,
-                QbTuning.DrivePath.HEADING_BRAKE_QUADRATIC));
-        c.linearBrakeCoefficients.set(Matrix.diag(QbTuning.DrivePath.FORWARD_BRAKE_LINEAR,
-                QbTuning.DrivePath.STRAFE_BRAKE_LINEAR));
-        c.quadraticBrakeCoefficients.set(Matrix.diag(QbTuning.DrivePath.FORWARD_BRAKE_QUADRATIC,
-                QbTuning.DrivePath.STRAFE_BRAKE_QUADRATIC));
-        c.maxAchievableForwardVelocity.set(QbTuning.DrivePath.MAX_FORWARD_VELOCITY_IPS);
-        c.maxAchievableStrafeVelocity.set(QbTuning.DrivePath.MAX_STRAFE_VELOCITY_IPS);
-        c.naturalForwardDeceleration.set(QbTuning.DrivePath.FORWARD_DECEL_IPS2);
-        c.naturalStrafeDeceleration.set(QbTuning.DrivePath.STRAFE_DECEL_IPS2);
-        c.maxBrakingPower.set(QbTuning.DrivePath.MAX_BRAKING_POWER);
+        c.headingBrakeCoefficients.set(Vector2D.cartesian(HEADING_BRAKE_LINEAR,
+                HEADING_BRAKE_QUADRATIC));
+        c.linearBrakeCoefficients.set(Matrix.diag(FORWARD_BRAKE_LINEAR,
+                STRAFE_BRAKE_LINEAR));
+        c.quadraticBrakeCoefficients.set(Matrix.diag(FORWARD_BRAKE_QUADRATIC,
+                STRAFE_BRAKE_QUADRATIC));
+        c.maxAchievableForwardVelocity.set(MAX_FORWARD_VELOCITY_IPS);
+        c.maxAchievableStrafeVelocity.set(MAX_STRAFE_VELOCITY_IPS);
+        c.naturalForwardDeceleration.set(FORWARD_DECEL_IPS2);
+        c.naturalStrafeDeceleration.set(STRAFE_DECEL_IPS2);
+        c.maxBrakingPower.set(MAX_BRAKING_POWER);
     }
 
     /**

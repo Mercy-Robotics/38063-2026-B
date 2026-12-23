@@ -1,6 +1,6 @@
 package org.firstinspires.ftc.teamcode.sim.shot;
 
-import org.firstinspires.ftc.teamcode.config.QbTuning;
+import org.firstinspires.ftc.teamcode.shot.ShotParams;
 import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.firstinspires.ftc.teamcode.game.HiveModel;
@@ -22,6 +22,7 @@ import org.firstinspires.ftc.teamcode.game.HiveModel;
  * </ul>
  */
 public final class ShotScenarios {
+    private static final ShotParams SHIPPED = new ShotParams();
     private ShotScenarios() {
     }
 
@@ -46,9 +47,9 @@ public final class ShotScenarios {
     public static final double[] TURRET_NEED_DEG = {-60.0, -20.0, 20.0, 60.0};
     /** The moving grid's share of each starting cap (inside the caps, so the noise does not decide). */
     public static final double CAP_SHARE = 0.9;
-    public static final double MOVING_SPEED_MPS = CAP_SHARE * QbTuning.Shot.SOTM_MAX_SPEED_MPS;
-    public static final double MOVING_RADIAL_MPS = CAP_SHARE * QbTuning.Shot.SOTM_MAX_RADIAL_MPS;
-    public static final double MOVING_YAW_DEG_S = CAP_SHARE * QbTuning.Shot.SOTM_MAX_YAW_DEG_PER_S;
+    public static final double MOVING_SPEED_MPS = CAP_SHARE * SHIPPED.sotmMaxSpeedMps;
+    public static final double MOVING_RADIAL_MPS = CAP_SHARE * SHIPPED.sotmMaxRadialMps;
+    public static final double MOVING_YAW_DEG_S = CAP_SHARE * 60.0;
 
     public static boolean nightly() {
         return "nightly".equals(System.getProperty("qb.simSet", "pr"));

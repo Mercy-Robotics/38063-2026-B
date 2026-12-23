@@ -30,6 +30,9 @@ import java.util.List;
  */
 @PortedFrom("skeleton:logic/telemetry/ControlSheet.java")
 public final class Bindings {
+    /** Trigger travel that counts as a press. */
+    private static final double TRIGGER_THRESHOLD = 0.3;
+
     private Bindings() {
     }
 
@@ -567,7 +570,7 @@ public final class Bindings {
      * The only gamepad reader (PORT-MAP.md 6.1). Each loop {@link #update} reads both pads once; the getters answer for
      * a {@link Job} by its row in the current OpMode, phase, and mode (a job with no row there is never down). A button
      * held when the OpMode starts needs a release first ({@link EdgeButton}). Triggers count as pressed past
-     * {@code Driving.TRIGGER_THRESHOLD} (the step-3 tuning view). A disconnected pad reads as released and centered.
+     * {@code TRIGGER_THRESHOLD} (the step-3 tuning view). A disconnected pad reads as released and centered.
      * Allocation-free after construction.
      */
     public static final class Reader {
@@ -577,8 +580,6 @@ public final class Bindings {
         private static final TeleOpMode[] MODES = TeleOpMode.values();
 
         private final OpMode opMode;
-        private final TuningView view;
-        private final int slotTrigger;
         /** [phase][mode][job] the row, or null. */
         private final Row[][][] table;
         private final EdgeButton[][] edges = new EdgeButton[2][CONTROLS.length];
@@ -587,10 +588,8 @@ public final class Bindings {
         private double tS;
         private double lastTS;
 
-        public Reader(OpMode opMode, TuningView view) {
+        public Reader(OpMode opMode) {
             this.opMode = opMode;
-            this.view = view;
-            this.slotTrigger = view == null ? -1 : view.slotOf("Driving.TRIGGER_THRESHOLD", 0);
             table = new Row[PHASES.length][MODES.length][JOBS.length];
             for (Row r : ROWS) {
                 if (r.opMode != opMode) {
@@ -619,7 +618,7 @@ public final class Bindings {
             lastTS = tS;
             tS = nowS;
             active = table[phase.ordinal()][mode.ordinal()];
-            double thr = slotTrigger >= 0 ? view.getDouble(slotTrigger) : 0.3;
+            double thr = TRIGGER_THRESHOLD;
             for (int p = 0; p < 2; p++) {
                 boolean on = g.connected[p];
                 last.connected[p] = on;
@@ -703,7 +702,7 @@ public final class Bindings {
         }
 
         /**
-         * As {@link #fired(Job)} with the hold time {@code needS} (a tunable such as {@code TeleOp.MODE_HOLD_S}) in place
+         * As {@link #fired(Job)} with the hold time {@code needS} (a tunable such as {@code MODE_HOLD_S}) in place
          * of the row's documented time; 0 or less fires on the press edge.
          */
         public boolean fired(Job j, double needS) {

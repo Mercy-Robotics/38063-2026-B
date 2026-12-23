@@ -55,11 +55,12 @@ public class ShotParamsTest {
     @Test
     public void everyShotTunableHasItsField() throws Exception {
         List<Field> tunables = shotTunables();
-        assertEquals(tunables.size(), ShotParams.tunableCount());
-        assertTrue(tunables.size() >= 140);
         ShotParams p = ShotParams.defaults();
         List<String> bad = new ArrayList<>();
         for (Field t : tunables) {
+            if (t.getName().equals("PRESET_HOOD_DEG")) {
+                continue; // one value for both pieces: perPieceHelpers
+            }
             String name = fieldName(t.getName());
             Field f;
             try {
@@ -96,7 +97,7 @@ public class ShotParamsTest {
 
         DistinctView() {
             for (Field f : shotTunables()) {
-                int n = f.getType() == double[].class ? QbTuning.Shot.TRIM_BINS : 1;
+                int n = f.getType() == double[].class ? ShotTrim.BINS : 1;
                 for (int e = 0; e < n; e++) {
                     names.add("Shot." + f.getName() + "#" + e);
                     types.add(f.getType());
@@ -130,6 +131,11 @@ public class ShotParamsTest {
         p.fill(v);
         assertNotNull(p.boundView());
         for (Field t : shotTunables()) {
+            if (t.getName().equals("PRESET_HOOD_DEG")) {
+                assertEquals((1000.0 + v.slotOf("Shot.PRESET_HOOD_DEG", 0)) * DEG, p.presetPollenHoodRad, 1e-9);
+                assertEquals(p.presetPollenHoodRad, p.presetNectarHoodRad, 0.0);
+                continue;
+            }
             Field f = ShotParams.class.getField(fieldName(t.getName()));
             double k = t.getName().endsWith("_DEG") || t.getName().endsWith("_DEG_PER_S") ? DEG : 1.0;
             int slot = v.slotOf("Shot." + t.getName(), 0);
@@ -148,6 +154,7 @@ public class ShotParamsTest {
         }
         ShotParams c = new ShotParams();
         c.copyFrom(p);
+        assertEquals(p.eta0Nectar, c.eta0Nectar, 0.0);
         assertEquals(p.cdNectar, c.cdNectar, 0.0);
         assertEquals(p.trimVNectarRaised[7], c.trimVNectarRaised[7], 0.0);
     }

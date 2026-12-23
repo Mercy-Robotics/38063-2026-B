@@ -12,12 +12,16 @@ import org.firstinspires.ftc.teamcode.config.TuningView;
  *   rotates the drive vector by minus (turn rate x tau), tau {@link #SKEW_TAU_S} [TUNE by the spin-and-translate run];</li>
  *   <li>the {@code SpeedBudget} scale applies to the shaped translation and turn, before the mixer.</li>
  * </ul>
- * Tunables come from the step-3 view ({@code TeleOp.STICK_DEADBAND}, {@code TURN_SCALE}, {@code COLLECT_TURN_FACTOR},
- * {@code SKEW_TAU_S}); the class defaults below stand in when a view lacks them (a bare test). Results are read with
+ * {@code TeleOp.STICK_DEADBAND} and {@code TURN_SCALE} are live (step-3 view); the class defaults below stand in when a view lacks them (a bare test). Results are read with
  * {@link #forward()}, {@link #left()}, {@link #turn()} (robot frame, power units). {@link HardPush} is the stick
  * takeover of PORT-MAP.md 6.6 row 6. Pure, allocation-free.
  */
 public final class TeleOpDriveMixer {
+    /** Stick magnitude that takes over from an assist. */
+    public static final double HARD_PUSH = 0.6;
+    /** The hard push must last this long. */
+    public static final double HARD_PUSH_S = 0.15;
+
     /** Radial deadband on the left stick magnitude [TUNE]. */
     public static final double DEADBAND = 0.05;
     /** Turn scale after squaring [TUNE]. */
@@ -30,8 +34,6 @@ public final class TeleOpDriveMixer {
     private final TuningView view;
     private final int slotDeadband;
     private final int slotTurnScale;
-    private final int slotCollectTurn;
-    private final int slotTau;
 
     private double fwd;
     private double left;
@@ -41,8 +43,6 @@ public final class TeleOpDriveMixer {
         this.view = view;
         slotDeadband = slot(view, "TeleOp.STICK_DEADBAND");
         slotTurnScale = slot(view, "TeleOp.TURN_SCALE");
-        slotCollectTurn = slot(view, "TeleOp.COLLECT_TURN_FACTOR");
-        slotTau = slot(view, "TeleOp.SKEW_TAU_S");
     }
 
     private static int slot(TuningView v, String name) {
@@ -97,13 +97,13 @@ public final class TeleOpDriveMixer {
         double l = uy * shaped * scale;
         double t = shapeTurn(stickTurn, tuned(slotTurnScale, TURN_SCALE));
         if (collecting) {
-            t *= tuned(slotCollectTurn, COLLECT_TURN_SCALE);
+            t *= COLLECT_TURN_SCALE;
         }
         t *= scale;
         if (fieldCentric && !Double.isNaN(headingRad) && !Double.isInfinite(headingRad)) {
             double rot = -headingRad;
             if (!Double.isNaN(turnRateRadPerS) && !Double.isInfinite(turnRateRadPerS)) {
-                rot -= turnRateRadPerS * tuned(slotTau, SKEW_TAU_S);
+                rot -= turnRateRadPerS * SKEW_TAU_S;
             }
             double c = StrictMath.cos(rot);
             double s = StrictMath.sin(rot);
@@ -133,27 +133,11 @@ public final class TeleOpDriveMixer {
      * The stick takeover (PORT-MAP.md 6.2 and 6.6 row 6; StarterBot rule): a left-stick push over {@code HARD_PUSH} (0.6)
      * for {@code HARD_PUSH_S} (0.15 s) takes the drive back from any assist but the forced park; the driver then drives
      * robot-centric until the assist's button is released. {@link #update} each loop with the raw stick magnitude and
-     * whether an assist button is held; {@link #takenOver} stays true until that button is released. Tunables
-     * {@code TeleOp.HARD_PUSH} and {@code TeleOp.HARD_PUSH_S} through the step-3 view (defaults when a view lacks
-     * them). Pure, allocation-free.
+     * whether an assist button is held; {@link #takenOver} stays true until that button is released. Pure, allocation-free.
      */
     public static final class HardPush {
-        /** Default push magnitude (PORT-MAP.md 6.2). */
-        public static final double PUSH = 0.6;
-        /** Default push time (s). */
-        public static final double PUSH_S = 0.15;
-
-        private final TuningView view;
-        private final int slotPush;
-        private final int slotPushS;
         private double overS;
         private boolean takenOver;
-
-        public HardPush(TuningView view) {
-            this.view = view;
-            slotPush = slot(view, "TeleOp.HARD_PUSH");
-            slotPushS = slot(view, "TeleOp.HARD_PUSH_S");
-        }
 
         /**
          * One loop.
@@ -169,15 +153,13 @@ public final class TeleOpDriveMixer {
                 takenOver = false;
                 return false;
             }
-            double push = slotPush >= 0 ? view.getDouble(slotPush) : PUSH;
-            double need = slotPushS >= 0 ? view.getDouble(slotPushS) : PUSH_S;
             double dt = Double.isNaN(dtS) || dtS < 0.0 ? 0.0 : dtS;
-            if (stickMagnitude > push) {
+            if (stickMagnitude > HARD_PUSH) {
                 overS += dt;
             } else {
                 overS = 0.0;
             }
-            if (overS >= need - 1e-9) {
+            if (overS >= HARD_PUSH_S - 1e-9) {
                 takenOver = true;
             }
             return takenOver;

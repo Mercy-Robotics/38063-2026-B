@@ -1,7 +1,6 @@
 package org.firstinspires.ftc.teamcode.localization;
 
 import org.firstinspires.ftc.teamcode.config.MatchLock;
-import org.firstinspires.ftc.teamcode.config.TuningView;
 import org.firstinspires.ftc.teamcode.core.LoopContext;
 import org.firstinspires.ftc.teamcode.io.ImuInputs;
 import org.firstinspires.ftc.teamcode.io.OdometryInputs;
@@ -14,8 +13,8 @@ import org.firstinspires.ftc.teamcode.math.Angles;
  * taken while the robot moved drifts for the whole match while the device still says READY.
  * <ul>
  *   <li><b>Armed by the INIT confirm</b> ({@link #initConfirm}, the right stick 1 s hold). Nothing is zeroed before it.</li>
- *   <li><b>Still</b> = both pods moved at most {@code Loc.GYRO_STILL_TICKS} over {@code Loc.GYRO_STILL_S} <b>and</b> the hub
- *       IMU turned slower than {@code Loc.GYRO_STILL_IMU_DPS} over the same window (rate and yaw change). A carried robot has
+ *   <li><b>Still</b> = both pods moved at most {@code GYRO_STILL_TICKS} over {@code GYRO_STILL_S} <b>and</b> the hub
+ *       IMU turned slower than {@code GYRO_STILL_IMU_DPS} over the same window (rate and yaw change). A carried robot has
  *       still pods but a turning IMU: not still. With no healthy IMU the pods alone decide (pods-only mode, said on the INIT
  *       line and as {@link GyroState#NO_IMU_PODS_ONLY}).</li>
  *   <li><b>The zero</b>: the first is {@code requestResetPosAndImu} (the one position write, PORT-MAP.md F2); every later one
@@ -24,24 +23,43 @@ import org.firstinspires.ftc.teamcode.math.Angles;
  *       the write ({@code resetCount}) or the status went through CALIBRATING or NOT_READY; after
  *       {@link #ZERO_TIMEOUT_S} it counts as landed (the drift check is the real proof).</li>
  *   <li><b>Drift check</b> on the next still window after each zero: the Pinpoint heading change under
- *       {@code Loc.GYRO_DRIFT_MAX_DPS}, and with a healthy IMU within that rate of the IMU's own change. A failed check
- *       re-zeros at once (the robot is still); {@code Loc.GYRO_MAX_ZEROS} failures in a row give
+ *       {@code GYRO_DRIFT_MAX_DPS}, and with a healthy IMU within that rate of the IMU's own change. A failed check
+ *       re-zeros at once (the robot is still); {@code GYRO_MAX_ZEROS} failures in a row give
  *       {@link GyroState#REFUSED} until a new INIT confirm. The check keeps running on every later still window in INIT.</li>
  *   <li><b>Movement, then stillness</b> re-zeros ({@code recalibrateIMU}); the state stays as it was while the robot moves,
  *       because the old zero was taken still. {@code QbLocalizer} absorbs any heading step into {@code T} (through
  *       {@link OdometryGuard}'s confirmed reset), so the fused pose does not move.</li>
- *   <li><b>Moved after the seed</b>: pods moved more than {@code Loc.SEED_MOVED_M} (3 in) or the heading turned more than
- *       {@code Loc.SEED_MOVED_DEG} (5 deg) since the first zero: {@link Out#movedAfterSeed} (PLACED fails until a new
+ *   <li><b>Moved after the seed</b>: pods moved more than {@code SEED_MOVED_M} (3 in) or the heading turned more than
+ *       {@code SEED_MOVED_RAD} (5 deg) since the first zero: {@link Out#movedAfterSeed} (PLACED fails until a new
  *       confirm).</li>
  *   <li><b>Only in INIT.</b> After {@link #start()} nothing is zeroed, except the 6.6.7 recovery: while the heading is
- *       SUSPECT ({@code LocSignals.headingSuspect}), the robot commanded still for {@code Loc.GYRO_RECOVERY_STILL_S} and still by
+ *       SUSPECT ({@code LocSignals.headingSuspect}), the robot commanded still for {@code GYRO_RECOVERY_STILL_S} and still by
  *       the rules above gets one {@code recalibrateIMU}; when it lands, SUSPECT clears.</li>
- *   <li>{@code Loc.DISABLE_GYRO_GUARD} (test builds only: ignored while {@code MatchLock.MATCH_LOCK} is on) takes the
+ *   <li>{@code DISABLE_GYRO_GUARD} (test builds only: ignored while {@code MatchLock.MATCH_LOCK} is on) takes the
  *       old, unguarded zero at the INIT confirm, moving or not, with no drift check (AutoSpinSimTest R4).</li>
  * </ul>
  * {@link #statusLine} gives the INIT line for every {@link GyroState}. Pure Java, SI, no allocation after construction.
  */
 public final class GyroGuard {
+    /** Pods may move at most this in the still window. */
+    private static final int GYRO_STILL_TICKS = 8;
+    /** Hub IMU yaw rate under this counts as still. */
+    private static final double GYRO_STILL_IMU_DPS = 0.5;
+    /** Still this long before a zero. */
+    private static final double GYRO_STILL_S = 1.0;
+    /** Heading drift over a still second above this fails the drift check. */
+    private static final double GYRO_DRIFT_MAX_DPS = 0.3;
+    /** Drifting zeros in a row before GYRO_REFUSED. */
+    private static final int GYRO_MAX_ZEROS = 3;
+    /** TEST BUILDS ONLY: true turns the gyro guard off (auto-spin sim R4). */
+    public boolean disabled = false;
+    /** Pod motion since the seed over this is ROBOT_MOVED_AFTER_SEED. */
+    private static final double SEED_MOVED_M = 0.0762;
+    /** Heading change since the seed over this is ROBOT_MOVED_AFTER_SEED. */
+    private static final double SEED_MOVED_RAD = Math.toRadians(5.0);
+    /** After START, a SUSPECT heading re-zeros only after this long commanded still and still. */
+    private static final double GYRO_RECOVERY_STILL_S = 1.5;
+
     /** A zero is not judged as landed before this (s; the Pinpoint calibrates about 0.25 s, AUTO-SPIN.md 8.1). */
     public static final double ZERO_MIN_S = 0.3;
     /** A zero with no landing evidence counts as landed after this (s) [est]. */
@@ -91,16 +109,6 @@ public final class GyroGuard {
     }
 
     private final Out out = new Out();
-    private final TuningView view;
-    private final int slotStillTicks;
-    private final int slotStillImu;
-    private final int slotStillS;
-    private final int slotDriftMax;
-    private final int slotMaxZeros;
-    private final int slotDisable;
-    private final int slotMovedPos;
-    private final int slotMovedHeading;
-    private final int slotRecoveryS;
 
     private boolean armed;
     private boolean started;
@@ -148,17 +156,7 @@ public final class GyroGuard {
     private boolean pinpointRestart;
 
     /** A guard over this tuning view (slots looked up once here). */
-    public GyroGuard(TuningView view) {
-        this.view = view;
-        slotStillTicks = OdometryGuard.slot(view, "Loc.GYRO_STILL_TICKS");
-        slotStillImu = OdometryGuard.slot(view, "Loc.GYRO_STILL_IMU_DPS");
-        slotStillS = OdometryGuard.slot(view, "Loc.GYRO_STILL_S");
-        slotDriftMax = OdometryGuard.slot(view, "Loc.GYRO_DRIFT_MAX_DPS");
-        slotMaxZeros = OdometryGuard.slot(view, "Loc.GYRO_MAX_ZEROS");
-        slotDisable = OdometryGuard.slot(view, "Loc.DISABLE_GYRO_GUARD");
-        slotMovedPos = OdometryGuard.slot(view, "Loc.SEED_MOVED_M");
-        slotMovedHeading = OdometryGuard.slot(view, "Loc.SEED_MOVED_DEG");
-        slotRecoveryS = OdometryGuard.slot(view, "Loc.GYRO_RECOVERY_STILL_S");
+    public GyroGuard() {
     }
 
     private boolean stillNow;
@@ -288,7 +286,7 @@ public final class GyroGuard {
                 onStillWindow(odo, imuOk, ctx);
             }
         } else if (sig != null && sig.headingSuspect && !zeroInFlight && stillWindowDone
-                && stillCommandedS + 1e-9 >= view.getDouble(slotRecoveryS)) {
+                && stillCommandedS + 1e-9 >= GYRO_RECOVERY_STILL_S) {
             request(false, true, ctx, odo); // the one allowed post-START zero (6.6.7)
         }
 
@@ -338,7 +336,7 @@ public final class GyroGuard {
                 sb.append("DRIFTING ");
                 appendFixed(sb, Math.toDegrees(driftRadPerS), 1);
                 sb.append(" deg/s, zero ").append(driftStreak + 1).append(" of ")
-                        .append(OdometryGuard.count(view, slotMaxZeros));
+                        .append(GYRO_MAX_ZEROS);
                 break;
             case REFUSED:
                 sb.append("DRIFTING ");
@@ -390,7 +388,7 @@ public final class GyroGuard {
     // ------------------------------------------------------------------------------------------------ internals
 
     private boolean disabledNow() {
-        return !MatchLock.MATCH_LOCK && OdometryGuard.count(view, slotDisable) != 0;
+        return !MatchLock.MATCH_LOCK && disabled;
     }
 
     private void clearEvents() {
@@ -415,10 +413,10 @@ public final class GyroGuard {
             return;
         }
         // The drift check (after each zero, and on every later still window in INIT).
-        double windowS = view.getDouble(slotStillS);
+        double windowS = GYRO_STILL_S;
         double dPinpoint = Angles.error(winHeading0, odo.headingRad);
         double rate = Math.abs(dPinpoint) / windowS;
-        double limit = Math.toRadians(view.getDouble(slotDriftMax));
+        double limit = Math.toRadians(GYRO_DRIFT_MAX_DPS);
         boolean pass = rate < limit;
         if (pass && imuOk && winImuYawSet) {
             double dImu = Angles.error(winImuYaw0, lastImuYaw);
@@ -432,7 +430,7 @@ public final class GyroGuard {
         }
         out.driftEvent = true;
         driftStreak++;
-        if (driftStreak >= OdometryGuard.count(view, slotMaxZeros)) {
+        if (driftStreak >= GYRO_MAX_ZEROS) {
             refused = true;
             state = GyroState.REFUSED;
             out.refusedEvent = true;
@@ -462,12 +460,12 @@ public final class GyroGuard {
             return false;
         }
         double elapsed = (ctx.nowNs - winStartNs) * 1e-9;
-        int ticks = OdometryGuard.count(view, slotStillTicks);
+        int ticks = GYRO_STILL_TICKS;
         int podMove = Math.max(Math.abs(odo.xPodTicks - winX0), Math.abs(odo.yPodTicks - winY0));
         out.podTicksPerS = elapsed > 0 ? podMove / Math.max(elapsed, 1e-3) : 0.0;
         boolean moving = podMove > ticks;
         if (imuOk) {
-            double stillRate = Math.toRadians(view.getDouble(slotStillImu));
+            double stillRate = Math.toRadians(GYRO_STILL_IMU_DPS);
             if (imu.fresh) {
                 double r = Math.abs(imu.yawRateRadPerS);
                 if (r > winImuMaxRate) {
@@ -481,7 +479,7 @@ public final class GyroGuard {
             out.imuRateRadPerS = winImuMaxRate;
             if (winImuMaxRate >= stillRate) {
                 moving = true;
-            } else if (elapsed + 1e-9 >= view.getDouble(slotStillS) && winImuYawSet
+            } else if (elapsed + 1e-9 >= GYRO_STILL_S && winImuYawSet
                     && Math.abs(Angles.error(winImuYaw0, lastImuYaw)) > stillRate * elapsed) {
                 moving = true; // a slow carried turn the rate samples missed: the yaw moved over the window
             }
@@ -495,7 +493,7 @@ public final class GyroGuard {
             openWindow(odo, imu, imuOk, ctx);
             return false;
         }
-        if (elapsed + 1e-9 >= view.getDouble(slotStillS)) {
+        if (elapsed + 1e-9 >= GYRO_STILL_S) {
             out.stillImuRateRadPerS = winImuMaxRate;
             winRestart = true; // the caller judges this window now; the next one opens on the next loop
             return true;
@@ -592,9 +590,9 @@ public final class GyroGuard {
         lastHeadingValid = true;
         double dx = odo.xMm * 0.001 - seedX;
         double dy = odo.yMm * 0.001 - seedY;
-        double tol = view.getDouble(slotMovedPos);
+        double tol = SEED_MOVED_M;
         boolean moved = dx * dx + dy * dy > tol * tol
-                || Math.abs(seedTurn) > Math.toRadians(view.getDouble(slotMovedHeading));
+                || Math.abs(seedTurn) > SEED_MOVED_RAD;
         if (moved && !movedAfterSeed) {
             movedAfterSeed = true;
             out.movedEvent = true;

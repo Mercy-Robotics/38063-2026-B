@@ -6,6 +6,8 @@ package org.firstinspires.ftc.teamcode.io;
  * that exactly). The EH link watch runs through the shared {@code LinkWatch} policy.
  */
 public interface HubIO {
+    static final double JAM_CURRENT_ALERT_A = 6.0; // MEASURE
+
     /** Fills {@code in} from hardware, a sim plant, or a log record. Never throws. */
     void updateInputs(HubInputs in);
 

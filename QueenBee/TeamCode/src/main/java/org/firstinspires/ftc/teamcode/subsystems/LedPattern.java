@@ -1,6 +1,5 @@
 package org.firstinspires.ftc.teamcode.subsystems;
 
-import org.firstinspires.ftc.teamcode.config.TuningView;
 import org.firstinspires.ftc.teamcode.core.PortedFrom;
 import org.firstinspires.ftc.teamcode.game.Alliance;
 
@@ -18,6 +17,17 @@ import org.firstinspires.ftc.teamcode.game.Alliance;
  */
 @PortedFrom("skeleton:logic/control/LedPattern.java")
 public final class LedPattern {
+    /** Indicator position for off. */
+    private static final double OFF = 0.0; // VERIFY
+    /** Indicator position for white. */
+    private static final double WHITE = 1.0; // VERIFY
+    /** Indicator position for green. */
+    private static final double GREEN = 0.5; // VERIFY
+    /** Indicator position for orange. */
+    private static final double ORANGE = 0.333; // VERIFY
+    /** Indicator position for purple. */
+    private static final double PURPLE = 0.722; // VERIFY
+
     /** At most this many output changes in any 1 s window (PORT-MAP.md 6.7). */
     public static final int MAX_CHANGES_PER_S = 4;
     /** Fast flash: one change every 0.25 s (the limiter's top rate). */
@@ -121,12 +131,6 @@ public final class LedPattern {
         }
     }
 
-    private final TuningView view;
-    private final int slotOff;
-    private final int slotWhite;
-    private final int slotGreen;
-    private final int slotOrange;
-    private final int slotViolet;
 
     /** The times of the last {@link #MAX_CHANGES_PER_S} output changes (a ring). */
     private final double[] changeT = new double[MAX_CHANGES_PER_S];
@@ -136,25 +140,13 @@ public final class LedPattern {
     private Light shownLight = Light.READY;
 
     /** A light over the step-3 tuning view (null: the chart defaults). */
-    public LedPattern(TuningView view) {
-        this.view = view;
-        slotOff = slot(view, "Led.OFF");
-        slotWhite = slot(view, "Led.WHITE");
-        slotGreen = slot(view, "Led.GREEN");
-        slotOrange = slot(view, "Led.ORANGE");
-        slotViolet = slot(view, "Led.PURPLE");
+    public LedPattern() {
         for (int i = 0; i < changeT.length; i++) {
             changeT[i] = Double.NEGATIVE_INFINITY;
         }
     }
 
-    private static int slot(TuningView v, String name) {
-        return v == null ? -1 : v.slotOf(name, 0);
-    }
 
-    private double tuned(int slot, double fallback) {
-        return slot >= 0 ? view.getDouble(slot) : fallback;
-    }
 
     /** The first matching row of the table. */
     public static Light pick(In in) {
@@ -215,21 +207,21 @@ public final class LedPattern {
             case ENDGAME_CUE:
             case GO_PARK:
             case ENDGAME_LATE:
-                return tuned(slotWhite, 1.0);
+                return WHITE;
             case PARK_NOW:
             case PARKED:
             case PARK_DRIVING:
                 return AZURE;
             case TURRET_ZERO:
             case POSITION_UNKNOWN:
-                return tuned(slotOrange, 0.333);
+                return ORANGE;
             case FIRING:
             case SHOT_READY:
-                return tuned(slotGreen, 0.5);
+                return GREEN;
             case SCORE_REFUSED:
                 return YELLOW;
             case FLOWER:
-                return tuned(slotViolet, 0.722);
+                return PURPLE;
             case COLLECTING:
                 return SAGE;
             default:
@@ -239,7 +231,7 @@ public final class LedPattern {
 
     /** The "off" phase of a flash: off, or orange for the EH-lost alternation. */
     private double offColor(Light l) {
-        return l == Light.EH_LOST ? tuned(slotOrange, 0.333) : tuned(slotOff, 0.0);
+        return l == Light.EH_LOST ? ORANGE : OFF;
     }
 
     /** The wanted position this instant, before the limiter. */

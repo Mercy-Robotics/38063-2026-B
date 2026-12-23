@@ -172,6 +172,7 @@ public class RobotLocWiringTest {
     private static MatchRunner turnRun(TurnRoute route, SimKineticPort k, int runLoops, double[] maxRateDps) {
         RobotHooks hooks = new RobotHooks(null, route, null);
         MatchRunner r = new MatchRunner(GoldenRuns.options(), SimTiming.Mode.CHARGED, k, hooks);
+        r.robot.localization().spinWatchdog().imuTripS = 0.3;
         r.kind(MatchInputs.Kind.AUTO);
         r.phase(MatchInputs.Phase.INIT);
         r.loops(INIT_LOOPS);
@@ -187,28 +188,22 @@ public class RobotLocWiringTest {
     public void aPlannedTurnInPlaceNeverTripsTheSpinWatchdog() {
         // The sim turns 172 deg in under 1 s, so rule 2's window is cut to 0.3 s here (both runs): the control then shows
         // the turn is fast and long enough to trip, and the real run still must not.
-        double was = QbTuning.Loc.SPIN_IMU_S;
-        QbTuning.Loc.SPIN_IMU_S = 0.3;
-        try {
-            int loops = 600;
-            double[] rate = new double[1];
-            SimKineticPort k = new SimKineticPort();
-            TurnRoute route = new TurnRoute(k, false);
-            MatchRunner r = turnRun(route, k, loops, rate);
-            assertTrue("the robot turned in place faster than rule 2's 90 deg/s (" + rate[0] + ")", rate[0] > 90.0);
-            assertFalse("a planned turn in place is not a spin", r.robot.localization().spinWatchdog().out().tripped);
-            assertTrue("every turn leg was driven (" + route.leg + ")", route.leg >= TurnRoute.LEGS);
+        int loops = 600;
+        double[] rate = new double[1];
+        SimKineticPort k = new SimKineticPort();
+        TurnRoute route = new TurnRoute(k, false);
+        MatchRunner r = turnRun(route, k, loops, rate);
+        assertTrue("the robot turned in place faster than rule 2's 90 deg/s (" + rate[0] + ")", rate[0] > 90.0);
+        assertFalse("a planned turn in place is not a spin", r.robot.localization().spinWatchdog().out().tripped);
+        assertTrue("every turn leg was driven (" + route.leg + ")", route.leg >= TurnRoute.LEGS);
 
-            double[] rate2 = new double[1];
-            SimKineticPort k2 = new SimKineticPort();
-            TurnRoute hidden = new TurnRoute(k2, true);
-            MatchRunner c = turnRun(hidden, k2, loops, rate2);
-            assertTrue("control: the same turns with the path turn hidden trip rule 2 (the turn is long enough)",
-                    c.robot.localization().spinWatchdog().out().tripped);
-            assertEquals(RejectReason.SPIN_WATCHDOG, c.robot.state().loc.holdReason);
-        } finally {
-            QbTuning.Loc.SPIN_IMU_S = was;
-        }
+        double[] rate2 = new double[1];
+        SimKineticPort k2 = new SimKineticPort();
+        TurnRoute hidden = new TurnRoute(k2, true);
+        MatchRunner c = turnRun(hidden, k2, loops, rate2);
+        assertTrue("control: the same turns with the path turn hidden trip rule 2 (the turn is long enough)",
+                c.robot.localization().spinWatchdog().out().tripped);
+        assertEquals(RejectReason.SPIN_WATCHDOG, c.robot.state().loc.holdReason);
     }
 
     @Test

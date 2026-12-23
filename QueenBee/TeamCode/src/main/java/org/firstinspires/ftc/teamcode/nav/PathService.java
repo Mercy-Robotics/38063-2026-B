@@ -10,7 +10,6 @@ import com.kinetic.auto.KineticPathfinder;
 import com.kinetic.auto.KineticProject;
 import com.kinetic.auto.KineticRobotConfig;
 
-import org.firstinspires.ftc.teamcode.config.TuningView;
 import org.firstinspires.ftc.teamcode.core.ComputeWorker;
 import org.firstinspires.ftc.teamcode.core.Mailbox;
 import org.firstinspires.ftc.teamcode.game.FieldFrames;
@@ -20,13 +19,13 @@ import org.firstinspires.ftc.teamcode.nav.avoid.StaticKeepOuts;
 /**
  * The live path service (AUTONOMY.md 7; AUTO-PLANNER.md 10.2): {@link PathPlanner} over Kinetic's
  * {@code KineticPathfinder.find} on a copy of the static project (the HIVE frame as a rectangle keep-out with
- * {@code Avoid.HIVE_MARGIN_M}, the AUTO center line as an auto-only keep-out) plus one {@code KineticKeepOut.circle}
+ * {@code HIVE_MARGIN_M}, the AUTO center line as an auto-only keep-out) plus one {@code KineticKeepOut.circle}
  * per request obstacle whose window is open. Kinetic plans, Queen Bee picks, Pedro (or the TeleOp follower) follows.
  * <ul>
  *   <li><b>The one pathfinder rule:</b> {@link #request} copies the request into a free job slot and posts it on the
  *   compute worker's PATH priority ({@link #bindWorker}); the job publishes through a {@link Mailbox}. While RUNNING the
  *   pathfinder never runs on the loop thread: with no worker bound, a request answers at once with the cached leg.</li>
- *   <li><b>Deadline:</b> a request with no answer after {@code Nav.PATH_TIMEOUT_MS} of match time ({@link #setNow})
+ *   <li><b>Deadline:</b> a request with no answer after {@code Nav.DEFAULT_TIMEOUT_MS} of match time ({@link #setNow})
  *   answers with the cached leg ({@link PathResult#FROM_CACHE}); the live answer, when it comes, follows as
  *   {@link PathResult#LATE}.</li>
  *   <li><b>The cached leg</b> is the {@link Detour} route around the HIVE frame (the leg library's shape) and the open
@@ -40,18 +39,16 @@ import org.firstinspires.ftc.teamcode.nav.avoid.StaticKeepOuts;
  * the pathfinder's allowance (Kinetic's grid, request G21), on the worker. One instance per robot.
  */
 public final class PathService implements PathPlanner {
+
     /** Job slots: one running, one posted, one free. */
     static final int SLOTS = 3;
-    /** Default deadline (ms) when the view lacks {@code Nav.PATH_TIMEOUT_MS}. */
+    /** Default deadline (ms) when the view lacks {@code Nav.DEFAULT_TIMEOUT_MS}. */
     static final double DEFAULT_TIMEOUT_MS = 60.0;
     /** Kinetic's per-call limit on the worker (ns; the worker marks a longer chunk OVER_TIME) [est]. */
     static final long JOB_LIMIT_NS = 500_000_000L;
     /** A replaced job that never started is free again after this (s of match time). */
     static final double REUSE_AFTER_S = 1.0;
 
-    private final TuningView view;
-    private final int slotTimeout;
-    private final int slotMargin;
     private final KineticRobotConfig robot;
     private final Mailbox<PathResult> mailbox = new Mailbox<>(PathResult::new);
     private final Job[] jobs = new Job[SLOTS];
@@ -70,10 +67,7 @@ public final class PathService implements PathPlanner {
     private long cacheAnswers;
 
     /** {@code view}: the tuning view (null: the defaults). Setup only (allocates the job slots). */
-    public PathService(TuningView view) {
-        this.view = view;
-        slotTimeout = view == null ? -1 : view.slotOf("Nav.PATH_TIMEOUT_MS", 0);
-        slotMargin = view == null ? -1 : view.slotOf("Avoid.HIVE_MARGIN_M", 0);
+    public PathService() {
         double sideIn = 2.0 * StaticKeepOuts.HALF_SIDE_M / FieldFrames.M_PER_IN;
         KineticRobotConfig d = KineticRobotConfig.defaults();
         robot = new KineticRobotConfig(sideIn, sideIn, 0.0, "mecanum", d.trackWidthIn, d.wheelbaseIn,
@@ -97,12 +91,9 @@ public final class PathService implements PathPlanner {
         nowS = tS;
     }
 
-    private double tuned(int s, double fallbackValue) {
-        return s >= 0 ? view.getDouble(s) : fallbackValue;
-    }
 
     private double hiveMarginM() {
-        return tuned(slotMargin, StaticKeepOuts.DEFAULT_HIVE_MARGIN_M);
+        return StaticKeepOuts.HIVE_MARGIN_M;
     }
 
     @Override
@@ -183,7 +174,7 @@ public final class PathService implements PathPlanner {
             }
         }
         if (!pendingAnswered && !Double.isNaN(requestedAtS)
-                && (nowS - requestedAtS) * 1000.0 >= tuned(slotTimeout, DEFAULT_TIMEOUT_MS)) {
+                && (nowS - requestedAtS) * 1000.0 >= DEFAULT_TIMEOUT_MS) {
             timeouts++;
             answerFromCache();
         }

@@ -179,7 +179,7 @@ public class AutonomousTeleOpSimTest {
         assertEquals(DriveOutputs.Source.STICKS, a.autonomy.drive().lastSource());
         // idle sticks hand it back after Autonomy.RESUME_IDLE_S
         a.policy.push(0.0);
-        a.run.play(QbTuning.Autonomy.RESUME_IDLE_S + 0.5);
+        a.run.play(1.0 + 0.5);
         AutonomousTeleOp.State back = a.autonomy.state();
         AutonomySim.restore();
         assertTrue("handed back: " + back, back == AutonomousTeleOp.State.RUNNING

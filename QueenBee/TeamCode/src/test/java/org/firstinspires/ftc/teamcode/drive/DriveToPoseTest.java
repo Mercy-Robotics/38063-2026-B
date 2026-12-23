@@ -64,7 +64,7 @@ public class DriveToPoseTest {
     private final TuningView view = new TuningShadow();
 
     private static double vFull(TuningView v) {
-        return v.getDouble(v.slotOf("DriveAccel.FULL_POWER_SPEED_MPS", 0));
+        return AccelCaps.FULL_POWER_SPEED_MPS;
     }
 
     private boolean drive(DriveToPose d, Plant p, double maxS) {
@@ -80,7 +80,7 @@ public class DriveToPoseTest {
 
     @Test
     public void reachesAndSettlesOnTheGoal() {
-        DriveToPose d = new DriveToPose(new AccelCaps(view), view);
+        DriveToPose d = new DriveToPose(new AccelCaps(view));
         Plant p = new Plant(vFull(view), 1.0, 1.0, 0.0);
         d.setGoal(2.2, 1.6, 0.5, Double.NaN, 0.0, 0.02, Math.toRadians(3), 6.0, 0.8);
         assertTrue(drive(d, p, 6.0));
@@ -92,7 +92,7 @@ public class DriveToPoseTest {
 
     @Test
     public void theStraightInApproachEndsAlongItsHeading() {
-        DriveToPose d = new DriveToPose(new AccelCaps(view), view);
+        DriveToPose d = new DriveToPose(new AccelCaps(view));
         // goal at (1, 2), entering along -x (toward the wall), starting off to the side
         Plant p = new Plant(vFull(view), 2.0, 2.6, Math.PI);
         d.setGoal(1.0, 2.0, Math.PI, Math.PI, 0.3, 0.02, Math.toRadians(3), 8.0, 0.8);
@@ -115,7 +115,7 @@ public class DriveToPoseTest {
 
     @Test
     public void timesOutAndCancelZeroes() {
-        DriveToPose d = new DriveToPose(new AccelCaps(view), view);
+        DriveToPose d = new DriveToPose(new AccelCaps(view));
         d.setGoal(3.0, 3.0, 0.0, Double.NaN, 0.0, 0.01, 0.01, 0.1, 1.0);
         for (int i = 0; i < 10; i++) {
             d.step(0, 0, 0, 0, 0, 0, DT);
@@ -131,7 +131,7 @@ public class DriveToPoseTest {
 
     @Test
     public void aNonFinitePoseGivesZero() {
-        DriveToPose d = new DriveToPose(new AccelCaps(view), view);
+        DriveToPose d = new DriveToPose(new AccelCaps(view));
         d.setGoal(3.0, 3.0, 0.0, Double.NaN, 0.0, 0.01, 0.01, 5, 1.0);
         d.step(Double.NaN, 0, 0, 0, 0, 0, DT);
         assertEquals(0.0, d.forward(), 0);
@@ -140,7 +140,7 @@ public class DriveToPoseTest {
 
     @Test
     public void theFrictionFloorAndThePowerCap() {
-        DriveToPose d = new DriveToPose(new AccelCaps(view), view);
+        DriveToPose d = new DriveToPose(new AccelCaps(view));
         d.setGoal(1.05, 1.0, 0.0, Double.NaN, 0.0, 0.01, 0.1, 5, 0.5);
         d.step(1.0, 1.0, 0.0, 0, 0, 0, DT);
         assertTrue(d.forward() >= DriveToPose.KS_POWER - 1e-12);
@@ -153,7 +153,7 @@ public class DriveToPoseTest {
 
     @Test
     public void aMovingStartIsSeededFromTheMeasuredSpeed() {
-        DriveToPose d = new DriveToPose(new AccelCaps(view), view);
+        DriveToPose d = new DriveToPose(new AccelCaps(view));
         d.setGoal(3.0, 1.0, 0.0, Double.NaN, 0.0, 0.01, 0.1, 5, 1.0);
         d.step(1.0, 1.0, 0.0, 1.0, 0.0, 0.0, DT);
         assertTrue(d.speedCommand() >= 1.0 - 1e-9);

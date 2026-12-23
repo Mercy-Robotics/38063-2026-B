@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.sim;
 
+import org.firstinspires.ftc.teamcode.subsystems.Shovel;
 import org.firstinspires.ftc.teamcode.config.QbTuning;
 
 /**
@@ -122,11 +123,11 @@ public final class ShovelPlant {
     }
 
     private static double mapSign() {
-        return QbTuning.Shovel.SERVO_SIGN < 0 ? -1.0 : 1.0;
+        return Shovel.SERVO_SIGN < 0 ? -1.0 : 1.0;
     }
 
     private static double mapDegPerUnit() {
-        return QbTuning.Shovel.SERVO_DEG_PER_UNIT;
+        return Shovel.SERVO_DEG_PER_UNIT;
     }
 
     /** A free-standing plant for tests outside this package (seeded noise, one channel, a given slip torque). */

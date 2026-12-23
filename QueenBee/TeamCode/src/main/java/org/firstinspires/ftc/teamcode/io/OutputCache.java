@@ -1,6 +1,5 @@
 package org.firstinspires.ftc.teamcode.io;
 
-import org.firstinspires.ftc.teamcode.config.QbTuning;
 import org.firstinspires.ftc.teamcode.core.TxCounter;
 import org.firstinspires.ftc.teamcode.core.TxKind;
 
@@ -19,12 +18,12 @@ import org.firstinspires.ftc.teamcode.core.TxKind;
 public final class OutputCache {
     public static final int HUB_CH = 0;
     public static final int HUB_EH = 1;
-    /** Motor and CR servo power threshold [est] (home: {@code QbTuning.Io}). */
-    public static final double MOTOR_THRESHOLD = QbTuning.Io.MOTOR_THRESHOLD;
-    /** Servo position threshold [est] (home: {@code QbTuning.Io}). */
-    public static final double SERVO_THRESHOLD = QbTuning.Io.SERVO_THRESHOLD;
-    /** One keep-alive resend every this many loops (home: {@code QbTuning.Io}). */
-    public static final int KEEP_ALIVE_PERIOD = QbTuning.Io.KEEP_ALIVE_PERIOD;
+    /** Motor and CR servo power threshold [est]. */
+    public static final double MOTOR_THRESHOLD = 0.005; // VERIFY
+    /** Servo position threshold [est]. */
+    public static final double SERVO_THRESHOLD = 0.001; // VERIFY
+    /** One keep-alive resend every this many loops. */
+    public static final int KEEP_ALIVE_PERIOD = 5; // VERIFY
 
     private final TxCounter tx;
     private final int[] hub;

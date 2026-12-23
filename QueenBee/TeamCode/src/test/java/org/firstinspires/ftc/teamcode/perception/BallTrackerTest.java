@@ -21,7 +21,7 @@ public class BallTrackerTest {
     private static final double RX = 0.9;
     private static final double RY = 0.9;
     private static final double RH = 0.0;
-    private final CameraModel cam = CameraModel.fromConfigAtPitch(new TuningShadow(), Math.toRadians(25.0));
+    private final CameraModel cam = CameraModel.fromConfigAtPitch(Math.toRadians(25.0));
     private final BallTracker t = new BallTracker(cam);
     private final WorldTable out = new WorldTable();
     private final WebcamInputs f = new WebcamInputs();

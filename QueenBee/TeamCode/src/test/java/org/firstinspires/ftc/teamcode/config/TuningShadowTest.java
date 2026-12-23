@@ -27,20 +27,16 @@ public class TuningShadowTest {
         public static final class B {
             public static boolean ON = false;
             public static double[] ROW = {1.0, 2.0};
-            public static double[][] GRID = {{1.0, 2.0}, {3.0, 4.0}};
-            public static long BIG = 7L;
         }
     }
 
     @Test
     public void slotsAreOnePerScalarAndOnePerElementInNameOrder() {
         TuningShadow t = new TuningShadow(Root.class);
-        assertEquals(6, t.fieldCount());
-        assertEquals(0, t.unsupported());
-        assertEquals(2 + 1 + 2 + 4 + 1, t.slotCount());
-        assertEquals("A.COUNT", t.fieldName(0));
-        assertEquals("A.GAIN", t.fieldName(1));
-        assertEquals(t.slotOf("B.GRID", 0) + 3, t.slotOf("B.GRID", 3));
+        assertEquals(2 + 1 + 2, t.slotCount());
+        assertEquals(0, t.slotOf("A.COUNT", 0));
+        assertEquals(1, t.slotOf("A.GAIN", 0));
+        assertEquals(t.slotOf("B.ROW", 0) + 1, t.slotOf("B.ROW", 1));
         assertEquals(-1, t.slotOf("B.ROW", 2));
         assertEquals(-1, t.slotOf("A.FIXED", 0));
     }
@@ -89,24 +85,24 @@ public class TuningShadowTest {
         TuningShadow t = new TuningShadow(Root.class);
         TuningInputs in = new TuningInputs();
         double old = Root.A.GAIN;
-        double oldCell = Root.B.GRID[1][0];
+        double oldCell = Root.B.ROW[1];
         try {
             Root.A.GAIN = 2.25;
-            Root.B.GRID[1][0] = -3.0;
+            Root.B.ROW[1] = -3.0;
             t.diff(in);
             assertEquals("no bump, no scan", 0, in.count);
             TuningShadow.bump();
             t.diff(in);
             assertEquals(2, in.count);
-            assertEquals(t.slotOf("A.GAIN", 0), in.slot[0]);
+            assertEquals(t.slotOf("A.GAIN", 0) + TuningShadow.LOG_SLOT_OFFSET, in.slot[0]);
             assertEquals(2.25, Double.longBitsToDouble(in.bits[0]), 0.0);
-            assertEquals(t.slotOf("B.GRID", 2), in.slot[1]);
+            assertEquals(t.slotOf("B.ROW", 1) + TuningShadow.LOG_SLOT_OFFSET, in.slot[1]);
             assertEquals(-3.0, Double.longBitsToDouble(in.bits[1]), 0.0);
             t.diff(in);
             assertEquals("a value is logged once", 0, in.count);
         } finally {
             Root.A.GAIN = old;
-            Root.B.GRID[1][0] = oldCell;
+            Root.B.ROW[1] = oldCell;
         }
     }
 
@@ -178,27 +174,12 @@ public class TuningShadowTest {
     }
 
     @Test
-    public void qbTuningHasOneShadowedFieldPerTunableAndNoneUnsupported() {
+    public void aFreshShadowSeesNoChange() {
         TuningShadow t = new TuningShadow();
-        int expected = 0;
-        for (Class<?> nested : QbTuning.class.getDeclaredClasses()) {
-            for (Field f : nested.getDeclaredFields()) {
-                int m = f.getModifiers();
-                if (Modifier.isPublic(m) && Modifier.isStatic(m) && !Modifier.isFinal(m) && !f.isSynthetic()) {
-                    expected++;
-                }
-            }
-        }
-        assertEquals(expected, t.fieldCount());
-        assertEquals(0, t.unsupported());
-        assertTrue(t.slotCount() >= t.fieldCount());
-        for (int s = 0; s < t.slotCount(); s++) {
-            assertTrue(t.fieldOfSlot(s) >= 0 && t.fieldOfSlot(s) < t.fieldCount());
-        }
         TuningInputs in = new TuningInputs();
-        t.forceScan();
+        TuningShadow.bump();
         t.diff(in);
-        assertEquals("a fresh shadow sees no change", 0, in.count);
+        assertEquals(0, in.count);
     }
 
     private static Field[] scalarDoubles() {

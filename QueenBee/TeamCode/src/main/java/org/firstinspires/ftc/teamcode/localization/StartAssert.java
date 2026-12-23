@@ -1,6 +1,5 @@
 package org.firstinspires.ftc.teamcode.localization;
 
-import org.firstinspires.ftc.teamcode.config.TuningView;
 import org.firstinspires.ftc.teamcode.core.LoopContext;
 import org.firstinspires.ftc.teamcode.io.OdometryInputs;
 import org.firstinspires.ftc.teamcode.math.Angles;
@@ -16,17 +15,24 @@ import org.firstinspires.ftc.teamcode.math.Angles;
  *       ({@link Out#request}, a {@code PoseSeed} of kind START) is re-sent ({@link Out#resend}) every loop until it is
  *       confirmed.</li>
  *   <li><b>Wait</b> while the gyro zero runs or the reading is not accepted (not READY, refused).</li>
- *   <li><b>Assert</b> on the first accepted reading within {@code Loc.START_POSE_TOL_IN} and {@code Loc.START_POSE_TOL_DEG}
+ *   <li><b>Assert</b> on the first accepted reading within {@code Loc.START_POSE_TOL_M} and {@code START_POSE_TOL_RAD}
  *       of the seeded odometry pose (the StarterBot's 3 in and 5 deg check, word for word); a reading farther off is
  *       re-sent, not used. If {@code OdometryInputs.resetCount} moved since START (a reset or recalibrate landed), the
  *       first accepted reading after it re-takes the offset instead (M1 R9, G4). The assert loop sets
  *       {@link Out#assertedEvent} with the reading for the {@code T} rebuild; a path may start from the <b>next</b> loop
  *       ({@link Out#pathAllowed}), and only after {@link HeadingGate} passes.</li>
- *   <li><b>Give up</b> after {@code Loc.START_ASSERT_MAX_S}: {@link RejectReason#START_POSE_NOT_SEEN} and the hold.</li>
+ *   <li><b>Give up</b> after {@code START_ASSERT_MAX_S}: {@link RejectReason#START_POSE_NOT_SEEN} and the hold.</li>
  * </ol>
  * Pure Java, SI, no allocation after construction.
  */
 public final class StartAssert {
+    /** No clean, matching reading this long after START is START_POSE_NOT_SEEN. */
+    private static final double START_ASSERT_MAX_S = 0.5;
+    /** A START reading this close to the seed passes. */
+    private static final double START_POSE_TOL_M = 3.0 * GyroGuard.M_PER_INCH;
+    /** A START heading this close to the seed passes. */
+    private static final double START_POSE_TOL_RAD = Math.toRadians(5.0);
+
     /** One loop's result, filled in place. */
     public static final class Out {
         public LocSignals.StartState state = LocSignals.StartState.IDLE;
@@ -56,10 +62,6 @@ public final class StartAssert {
     }
 
     private final Out out = new Out();
-    private final TuningView view;
-    private final int slotMaxS;
-    private final int slotTolPos;
-    private final int slotTolHeading;
 
     private int lastSeedSeq = -1;
     private boolean seedOdoValid;
@@ -74,11 +76,7 @@ public final class StartAssert {
     private long assertLoop;
 
     /** An assert over this tuning view (slots looked up once here). */
-    public StartAssert(TuningView view) {
-        this.view = view;
-        slotMaxS = OdometryGuard.slot(view, "Loc.START_ASSERT_MAX_S");
-        slotTolPos = OdometryGuard.slot(view, "Loc.START_POSE_TOL_IN");
-        slotTolHeading = OdometryGuard.slot(view, "Loc.START_POSE_TOL_DEG");
+    public StartAssert() {
     }
 
     /** This assert's result (filled in place by {@link #process}). */
@@ -151,7 +149,7 @@ public final class StartAssert {
                 out.odoHeadingRad = sig.odomHeadingRad;
                 takeSeedOdo(sig);
                 sig.raise(LocSignals.EVT_START_ASSERTED);
-            } else if (out.elapsedS + 1e-9 >= view.getDouble(slotMaxS)) {
+            } else if (out.elapsedS + 1e-9 >= START_ASSERT_MAX_S) {
                 state = LocSignals.StartState.NOT_SEEN;
                 sig.raise(LocSignals.EVT_START_POSE_NOT_SEEN);
                 sig.tripReason = RejectReason.START_POSE_NOT_SEEN;
@@ -175,9 +173,9 @@ public final class StartAssert {
     private boolean near(LocSignals sig) {
         double dx = sig.odomXM - seedOdoX;
         double dy = sig.odomYM - seedOdoY;
-        double tol = view.getDouble(slotTolPos) * GyroGuard.M_PER_INCH;
+        double tol = START_POSE_TOL_M;
         return dx * dx + dy * dy <= tol * tol
-                && Math.abs(Angles.error(seedOdoH, sig.odomHeadingRad)) <= Math.toRadians(view.getDouble(slotTolHeading));
+                && Math.abs(Angles.error(seedOdoH, sig.odomHeadingRad)) <= START_POSE_TOL_RAD;
     }
 
     private void takeSeedOdo(LocSignals sig) {

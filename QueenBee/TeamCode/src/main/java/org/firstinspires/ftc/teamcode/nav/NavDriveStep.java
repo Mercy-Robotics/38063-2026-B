@@ -19,10 +19,10 @@ import org.firstinspires.ftc.teamcode.world.WorldView;
  *   <li><b>HOLD</b>: zero powers (brake).</li>
  *   <li><b>POSE</b>: {@link DriveToPose} with the HIVE detour (the finishing move).</li>
  *   <li><b>PATH</b>: asks the {@link PathPlanner} for a path ({@link PathRequest} with the robot tracks as time-windowed
- *   circles: radius = track + our half side + {@code Nav.OBSTACLE_SIGMA_K} sigma), follows the newest answer with a
+ *   circles: radius = track + our half side + {@code OBSTACLE_SIGMA_K} sigma), follows the newest answer with a
  *   carrot on the sampled curve and the same distance profile as {@code DriveToPose}, and finishes with
  *   {@code DriveToPose} inside {@link #FINISH_M}. Until the first answer it drives the detour. A re-path is asked when a
- *   track's predicted circle crosses the path within {@code Nav.REPATH_LOOKAHEAD_S} of travel, when the avoider asks
+ *   track's predicted circle crosses the path within {@code REPATH_LOOKAHEAD_S} of travel, when the avoider asks
  *   ({@link AvoidResult#repath}), or when the goal moves; at most one per {@link #REPATH_MIN_S}.</li>
  * </ul>
  * This lives in {@code nav/} rather than {@code drive/}: {@code drive} is pure and may not import {@code nav}. In TeleOp
@@ -30,6 +30,11 @@ import org.firstinspires.ftc.teamcode.world.WorldView;
  * the avoidance filter). Fixed arrays, no allocation per loop; bounded work (3 tracks by at most 129 path samples).
  */
 public final class NavDriveStep implements TeleOpDrive.External {
+    /** Re-path when an obstacle crosses the path within this time. */
+    private static final double REPATH_LOOKAHEAD_S = 1.5;
+    /** Keep-out radius adds this many position sigmas. */
+    private static final double OBSTACLE_SIGMA_K = 2.0;
+
     /** Inside this of the goal along the path, the finishing move takes over (m). */
     public static final double FINISH_M = 0.25;
     /** Carrot look-ahead along the path (m) [TUNE]. */
@@ -45,9 +50,6 @@ public final class NavDriveStep implements TeleOpDrive.External {
     static final int MAX_SAMPLES = PathResult.MAX_SEGMENTS * KineticToPedro.SAMPLES + 1;
 
     private final TuningView view;
-    private final int slotLook;
-    private final int slotSigmaK;
-    private final int slotFull;
     private final AccelCaps caps;
     private final DriveToPose pose;
     private final PathPlanner paths;
@@ -84,16 +86,10 @@ public final class NavDriveStep implements TeleOpDrive.External {
     public NavDriveStep(TuningView view, PathPlanner paths) {
         this.view = view;
         this.paths = paths;
-        slotLook = view == null ? -1 : view.slotOf("Nav.REPATH_LOOKAHEAD_S", 0);
-        slotSigmaK = view == null ? -1 : view.slotOf("Nav.OBSTACLE_SIGMA_K", 0);
-        slotFull = view == null ? -1 : view.slotOf("DriveAccel.FULL_POWER_SPEED_MPS", 0);
         caps = new AccelCaps(view);
-        pose = new DriveToPose(caps, view).useDetour(true);
+        pose = new DriveToPose(caps).useDetour(true);
     }
 
-    private double tuned(int s, double fallback) {
-        return s >= 0 ? view.getDouble(s) : fallback;
-    }
 
     /** No goal: inactive, the path dropped (a new OpMode, a driver take-over). */
     public void reset() {
@@ -228,7 +224,7 @@ public final class NavDriveStep implements TeleOpDrive.External {
         double rdx = dirX * co + dirY * sn;
         double rdy = -dirX * sn + dirY * co;
         double a = caps.alongRobot(key, rdx, rdy);
-        double vFull = tuned(slotFull, 1.7);
+        double vFull = AccelCaps.FULL_POWER_SPEED_MPS;
         double vMax = vFull; // the speed cap is TeleOpDrive's budget (External.speedCap)
         double vProfile = Math.min(vMax, StrictMath.sqrt(2.0 * a * remaining));
         double vToward = s.vxMPerS * dirX + s.vyMPerS * dirY;
@@ -266,10 +262,10 @@ public final class NavDriveStep implements TeleOpDrive.External {
 
     /** A track's predicted keep-out circle crosses the path ahead within the look-ahead of travel. */
     private boolean crossed(RobotState s, WorldView world, double tS) {
-        double look = tuned(slotLook, 1.5);
+        double look = REPATH_LOOKAHEAD_S;
         double speed = Math.max(0.3, StrictMath.hypot(s.vxMPerS, s.vyMPerS));
         double horizonM = speed * look;
-        double sigmaK = tuned(slotSigmaK, 2.0);
+        double sigmaK = OBSTACLE_SIGMA_K;
         int n = Math.min(world.robotCount(), WorldView.MAX_ROBOTS);
         for (int r = 0; r < n; r++) {
             if (!(world.robotConf(r) >= MIN_TRACK_CONF)) {
@@ -308,8 +304,8 @@ public final class NavDriveStep implements TeleOpDrive.External {
         req.liftUp = liftUp;
         req.autoPeriod = false;
         req.red = red;
-        double look = tuned(slotLook, 1.5);
-        double sigmaK = tuned(slotSigmaK, 2.0);
+        double look = REPATH_LOOKAHEAD_S;
+        double sigmaK = OBSTACLE_SIGMA_K;
         int n = Math.min(world.robotCount(), WorldView.MAX_ROBOTS);
         int k = 0;
         for (int r = 0; r < n && k < PathRequest.MAX_OBSTACLES; r++) {

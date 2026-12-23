@@ -19,12 +19,12 @@ import org.firstinspires.ftc.teamcode.superstructure.SuperState;
  * {@link Requests}, holds not toggles (a released hold is simply not asked again).
  * <ul>
  *   <li><b>INIT</b> (PORT-MAP.md 6.3): alliance (D-pad left and right), the start choice (RT), the mode
- *   ({@code TeleOp.MODE_HOLD_S} holds: Y, X, LB), the ball count (D-pad up and down), and the INIT confirm (RS held
- *   {@code TeleOp.INIT_CONFIRM_HOLD_S} with hands off: the turret zero and the still-only gyro zero, AUTO-SPIN; the
+ *   ({@code MODE_HOLD_S} holds: Y, X, LB), the ball count (D-pad up and down), and the INIT confirm (RS held
+ *   {@code INIT_CONFIRM_HOLD_S} with hands off: the turret zero and the still-only gyro zero, AUTO-SPIN; the
  *   gyro guard itself waits for a still second). The goal is IDLE.</li>
  *   <li><b>PLAY, every mode</b>: RB COLLECT; Y, B, A, X the jam and reverse holds (they never drive, so they work even
  *   under the forced park); LB slow drive and Menu field/robot (read by {@link TeleOpDrive}); View 0.5 s the heading
- *   reset; gamepad 2 View {@code TeleOp.PARK_CANCEL_HOLD_S} cancels the forced park (U2a).</li>
+ *   reset; gamepad 2 View {@code PARK_CANCEL_HOLD_S} cancels the forced park (U2a).</li>
  *   <li><b>AUTO_SCORE</b>: the robot fires on its own ({@code fireAsked} every loop, {@link FireMode#AUTO_SCORE}); RT is
  *   the score spot assist. <b>AIM_ASSIST</b>: RT fires. Both: LT the FLOWER pull, D-pad up the hand shot, D-pad down
  *   the park assist, D-pad left HOLD FIRE, RS 1 s to MANUAL, gamepad 2 LB and RB the target picker.</li>
@@ -42,6 +42,13 @@ import org.firstinspires.ftc.teamcode.superstructure.SuperState;
  * Allocation-free after construction.
  */
 public final class DriverIntent implements RequestSource {
+    /** Hold time for a mode switch. */
+    double modeHoldS = 1.0;
+    /** Hold time that cancels the forced park. */
+    private static final double PARK_CANCEL_HOLD_S = 1.0;
+    /** Hold time for the INIT confirm. */
+    private static final double INIT_CONFIRM_HOLD_S = 1.0;
+
     /** Hands off for the INIT confirm: sticks inside this (PORT-MAP.md 6.3). */
     public static final double HANDS_OFF_STICK = 0.1;
     /** The INIT count entry's range. */
@@ -60,9 +67,6 @@ public final class DriverIntent implements RequestSource {
     private final ForcedPark park;
     private final Feedback feedback;
     private final TuningView view;
-    private final int slotModeHold;
-    private final int slotCancelHold;
-    private final int slotConfirmHold;
     private final int slotAutonomy;
     private final Assists.In assistIn = new Assists.In();
     private int hintEvents;
@@ -91,15 +95,9 @@ public final class DriverIntent implements RequestSource {
         this.park = park;
         this.feedback = feedback;
         this.view = view;
-        slotModeHold = view.slotOf("TeleOp.MODE_HOLD_S", 0);
-        slotCancelHold = view.slotOf("TeleOp.PARK_CANCEL_HOLD_S", 0);
-        slotConfirmHold = view.slotOf("TeleOp.INIT_CONFIRM_HOLD_S", 0);
         slotAutonomy = view.slotOf("Autonomy.ENABLED", 0);
     }
 
-    private double tuned(int s, double fallback) {
-        return s >= 0 ? view.getDouble(s) : fallback;
-    }
 
     /** A new OpMode. */
     public void reset() {
@@ -170,7 +168,7 @@ public final class DriverIntent implements RequestSource {
         if (reader.pressed(Bindings.Job.START_POSE_NEXT)) {
             start.next();
         }
-        double hold = tuned(slotModeHold, Bindings.LONG_HOLD_S);
+        double hold = modeHoldS;
         TeleOpMode before = modes.mode();
         if (reader.fired(Bindings.Job.MODE_AUTO_SCORE, hold)) {
             modes.pickInInit(TeleOpMode.AUTO_SCORE);
@@ -196,7 +194,7 @@ public final class DriverIntent implements RequestSource {
         out.countEntry = countEntry;
         out.mode = modes.mode();
         out.fireMode = modes.mode().fireMode();
-        if (reader.fired(Bindings.Job.INIT_CONFIRM, tuned(slotConfirmHold, Bindings.LONG_HOLD_S)) && handsOff(in)) {
+        if (reader.fired(Bindings.Job.INIT_CONFIRM, INIT_CONFIRM_HOLD_S) && handsOff(in)) {
             out.initConfirm = true;
             initConfirmEvent = true;
             feedback.cue(Feedback.Cue.DONE, Feedback.PAD1, tS);
@@ -221,7 +219,7 @@ public final class DriverIntent implements RequestSource {
         boolean outCut = park.outputsCut(tS);
         boolean intakeCut = park.intakeCut(tS);
         // the forced park's cancel (U2a) before its update
-        if (reader.fired(Bindings.Job.CANCEL_FORCED_PARK, tuned(slotCancelHold, Bindings.LONG_HOLD_S))
+        if (reader.fired(Bindings.Job.CANCEL_FORCED_PARK, PARK_CANCEL_HOLD_S)
                 && park.cancel(tS)) {
             feedback.cue(Feedback.Cue.PARK_CANCELLED, Feedback.BOTH, tS);
         }
@@ -232,7 +230,7 @@ public final class DriverIntent implements RequestSource {
         parkCues(tS);
 
         // the mode holds (not under the forced park)
-        double hold = tuned(slotModeHold, Bindings.LONG_HOLD_S);
+        double hold = modeHoldS;
         if (!forced) {
             if (reader.fired(Bindings.Job.TO_MANUAL, hold)) {
                 modes.toManual();

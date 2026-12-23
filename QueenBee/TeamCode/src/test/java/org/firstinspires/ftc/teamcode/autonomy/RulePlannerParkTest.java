@@ -25,7 +25,7 @@ public class RulePlannerParkTest {
 
     @Before
     public void setUp() {
-        rules = new RulePlanner(LegTimes.STRAIGHT, new ShotSpots(null));
+        rules = new RulePlanner(LegTimes.STRAIGHT, new ShotSpots());
         rules.context(Alliance.RED, 20.0, 0.0, null, 0.0);
         rules.reset();
         w = new WorldSnapshot();

@@ -1,6 +1,6 @@
 package org.firstinspires.ftc.teamcode.sim.shot;
 
-import org.firstinspires.ftc.teamcode.config.QbTuning;
+import org.firstinspires.ftc.teamcode.shot.ShotParams;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.firstinspires.ftc.teamcode.shot.ShotInputs;
 
@@ -22,6 +22,7 @@ import org.firstinspires.ftc.teamcode.shot.ShotInputs;
  * flights); the rig flies the real shot at 0.5 ms with contacts.
  */
 public final class OraclePolicy implements ShotPolicy {
+    private static final ShotParams SHIPPED = new ShotParams();
     private static final double SOLVE_STEP_S = 0.002;
     private static final double TURRET_TOL_RAD = StrictMath.toRadians(0.15);
     private static final double HOOD_TOL_RAD = StrictMath.toRadians(0.15);
@@ -193,9 +194,9 @@ public final class OraclePolicy implements ShotPolicy {
         double vh = Math.sqrt(vx * vx + vy * vy);
         double descent = StrictMath.atan2(-vz, vh);
         double arrive = Math.sqrt(vh * vh + vz * vz);
-        return descent >= StrictMath.toRadians(QbTuning.Shot.DESCENT_MIN_DEG)
-                && descent <= StrictMath.toRadians(QbTuning.Shot.DESCENT_MAX_DEG)
-                && arrive <= QbTuning.Shot.ARRIVE_MAX_MPS;
+        return descent >= SHIPPED.descentMinRad
+                && descent <= SHIPPED.descentMaxRad
+                && arrive <= SHIPPED.arriveMaxMps;
     }
 
     /** A no-drag first guess of the wheel speed and the turret angle for a hood angle. */

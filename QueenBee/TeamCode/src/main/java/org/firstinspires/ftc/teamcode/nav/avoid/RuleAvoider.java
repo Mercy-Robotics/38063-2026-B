@@ -1,7 +1,6 @@
 package org.firstinspires.ftc.teamcode.nav.avoid;
 
 import org.firstinspires.ftc.teamcode.RobotState;
-import org.firstinspires.ftc.teamcode.config.TuningView;
 import org.firstinspires.ftc.teamcode.localization.Trust;
 import org.firstinspires.ftc.teamcode.world.TrackKind;
 import org.firstinspires.ftc.teamcode.world.WorldView;
@@ -12,23 +11,23 @@ import org.firstinspires.ftc.teamcode.world.WorldView;
  * <ol>
  *   <li><b>Back-off in progress</b> (after a push limit or a pin): drive straight away from the track at
  *   {@link #BACKOFF_MPS} for {@link #BACKOFF_M}, no turn;</li>
- *   <li><b>Lost pose trust</b> (no seeded pose, or trust LOST): speed capped at {@code Avoid.LOST_TRUST_SPEED} of the
+ *   <li><b>Lost pose trust</b> (no seeded pose, or trust LOST): speed capped at {@code LOST_TRUST_SPEED} of the
  *   command;</li>
  *   <li><b>Speed near tracks</b> (only tracks ahead in the travel direction; behind is the wall beams' job): full speed
- *   at {@code Avoid.SLOW_DIST_M} edge to edge, linear to 0 at {@code Avoid.STOP_DIST_M};</li>
- *   <li><b>Time to contact</b> (relative velocity) under {@code Avoid.TTC_STOP_S}: stop;</li>
- *   <li><b>Yield</b>: stopped by the partner for {@code Avoid.YIELD_WAIT_S}, or by an opponent or an UNKNOWN track for
- *   {@code Avoid.OPPONENT_WAIT_S}: ask a re-path (keep waiting);</li>
- *   <li><b>Stationary defender</b>: a non-partner track still for {@code World.STATIONARY_S} is a hard keep-out: the
+ *   at {@code SLOW_DIST_M} edge to edge, linear to 0 at {@code STOP_DIST_M};</li>
+ *   <li><b>Time to contact</b> (relative velocity) under {@code TTC_STOP_S}: stop;</li>
+ *   <li><b>Yield</b>: stopped by the partner for {@code YIELD_WAIT_S}, or by an opponent or an UNKNOWN track for
+ *   {@code OPPONENT_WAIT_S}: ask a re-path (keep waiting);</li>
+ *   <li><b>Stationary defender</b>: a non-partner track still for {@code STATIONARY_S} is a hard keep-out: the
  *   command's part toward it is removed (slide past it) and a re-path is asked;</li>
- *   <li><b>Push limit</b>: in contact while commanding into the track for {@code Avoid.PUSH_MAX_S}: back off, re-path;</li>
+ *   <li><b>Push limit</b>: in contact while commanding into the track for {@code PUSH_MAX_S}: back off, re-path;</li>
  *   <li><b>Pin (G421)</b>: in contact with an OPPONENT or UNKNOWN track while our robot is still and the command pushes
- *   into it, for {@code Avoid.PIN_BACKOFF_S} (far inside the 3 s limit): back off at once, re-path. A hold (a zero
+ *   into it, for {@code PIN_BACKOFF_S} (far inside the 3 s limit): back off at once, re-path. A hold (a zero
  *   command) and the partner never start a pin back-off: a partner parked against us is not a G421 pin, and a noisy
  *   track must not move a robot that is holding still. An UNKNOWN track may be an opponent, so it counts as one
  *   (AUTONOMY-LANE-C.md 9, the G421 note);</li>
  *   <li><b>HIVE frame</b>: a command whose next {@link #HIVE_LOOKAHEAD_S} would enter the frame grown by our half
- *   diagonal plus {@code Avoid.HIVE_MARGIN_M} loses its part into the frame (slides along it); inside it, a push back
+ *   diagonal plus {@code HIVE_MARGIN_M} loses its part into the frame (slides along it); inside it, a push back
  *   out; under the frame (a driver took us there), each leg is kept {@link #LEG_KEEP_M} off.</li>
  *   <li><b>Reach</b>: within {@link #REACH_PAD_M} of a robot's radius plus our footprint's reach toward it at our
  *   heading, only the part of the command straight away from it is kept;</li>
@@ -36,7 +35,7 @@ import org.firstinspires.ftc.teamcode.world.WorldView;
  *   a leg) and from each robot's radius: a turning square sweeps its half diagonal, so no turn swings a corner into
  *   the frame or a robot.</li>
  * </ol>
- * <b>UNKNOWN tracks</b> (not yet classified by a sign) are opponents here, with {@code Avoid.UNKNOWN_PAD_M} added to their
+ * <b>UNKNOWN tracks</b> (not yet classified by a sign) are opponents here, with {@code UNKNOWN_PAD_M} added to their
  * radius for the slow, stop, reach, and turn rules (a wider keep-out until classified); the contact rules (push limit,
  * pin) use the true radius, so the pad never starts a contact timer early.
  * G420 (no wedge moves): the slow and stop rules keep our footprint off any robot ahead, so avoidance never drives a
@@ -47,6 +46,28 @@ import org.firstinspires.ftc.teamcode.world.WorldView;
  * allocation; one instance per robot (it keeps timers).
  */
 public final class RuleAvoider implements LocalAvoider {
+    /** Start slowing this far from a robot. */
+    static final double SLOW_DIST_M = 0.9;
+    /** Speed reaches 0 this far from a robot. */
+    static final double STOP_DIST_M = 0.15;
+    /** Stop if contact is closer than this in time. */
+    static final double TTC_STOP_S = 0.4;
+    /** Longest push into a robot before backing off. */
+    static final double PUSH_MAX_S = 1.0;
+    double pushMaxS = PUSH_MAX_S;
+    /** Back off after this long in still contact (G421 allows 3 s). */
+    static final double PIN_BACKOFF_S = 1.5;
+    /** Longest wait for the partner before a re-path. */
+    static final double YIELD_WAIT_S = 1.5;
+    /** Longest wait for an opponent before a re-path. */
+    static final double OPPONENT_WAIT_S = 1.0;
+    /** Speed cap while the pose is not trusted. */
+    static final double LOST_TRUST_SPEED = 0.3;
+    /** A robot still this long becomes a hard keep-out. */
+    static final double STATIONARY_S = 3.0;
+    /** Extra keep-out around a robot not yet known as partner or opponent. */
+    static final double UNKNOWN_PAD_M = 0.10;
+
     /** Tracks below this confidence are ignored. */
     public static final double MIN_TRACK_CONF = 0.3;
     /** Edge-to-edge distance that counts as contact (m) [TUNE]. */
@@ -75,30 +96,7 @@ public final class RuleAvoider implements LocalAvoider {
     public static final double REACH_PAD_M = 0.02;
     /** Under the frame, our center keeps this far from a leg's center (m). */
     public static final double LEG_KEEP_M = StaticKeepOuts.HALF_DIAGONAL_M + StaticKeepOuts.LEG_HALF_M + 0.03;
-    /** Defaults when the view lacks a tunable (the {@code QbTuning} defaults). */
-    static final double D_SLOW = 0.9;
-    static final double D_STOP = 0.15;
-    static final double D_TTC = 0.4;
-    static final double D_PUSH = 1.0;
-    static final double D_PIN = 1.5;
-    static final double D_YIELD = 1.5;
-    static final double D_OPP = 1.0;
-    static final double D_LOST = 0.3;
-    static final double D_STATIONARY = 3.0;
-    static final double D_UNKNOWN_PAD = 0.10;
 
-    private final TuningView view;
-    private final int slotSlow;
-    private final int slotStop;
-    private final int slotTtc;
-    private final int slotPush;
-    private final int slotPin;
-    private final int slotYield;
-    private final int slotOpp;
-    private final int slotHive;
-    private final int slotLost;
-    private final int slotStationary;
-    private final int slotUnknownPad;
     private final double[] waitS = new double[WorldView.MAX_ROBOTS];
     private final double[] pushS = new double[WorldView.MAX_ROBOTS];
     private final double[] pinS = new double[WorldView.MAX_ROBOTS];
@@ -111,30 +109,6 @@ public final class RuleAvoider implements LocalAvoider {
     private int backoffTrack = -1;
     private long backoffs;
     private long repathAsks;
-
-    /** {@code view}: the tuning view the robot diffs at step 3 (null: the defaults). Setup only. */
-    public RuleAvoider(TuningView view) {
-        this.view = view;
-        slotSlow = slot(view, "Avoid.SLOW_DIST_M");
-        slotStop = slot(view, "Avoid.STOP_DIST_M");
-        slotTtc = slot(view, "Avoid.TTC_STOP_S");
-        slotPush = slot(view, "Avoid.PUSH_MAX_S");
-        slotPin = slot(view, "Avoid.PIN_BACKOFF_S");
-        slotYield = slot(view, "Avoid.YIELD_WAIT_S");
-        slotOpp = slot(view, "Avoid.OPPONENT_WAIT_S");
-        slotHive = slot(view, "Avoid.HIVE_MARGIN_M");
-        slotLost = slot(view, "Avoid.LOST_TRUST_SPEED");
-        slotStationary = slot(view, "World.STATIONARY_S");
-        slotUnknownPad = slot(view, "Avoid.UNKNOWN_PAD_M");
-    }
-
-    private static int slot(TuningView v, String name) {
-        return v == null ? -1 : v.slotOf(name, 0);
-    }
-
-    private double tuned(int s, double fallback) {
-        return s >= 0 ? view.getDouble(s) : fallback;
-    }
 
     /** A new OpMode: every timer and the back-off cleared. */
     public void reset() {
@@ -166,7 +140,7 @@ public final class RuleAvoider implements LocalAvoider {
         double x = state.xM;
         double y = state.yM;
         double h = state.headingRad;
-        double hiveGrow = StaticKeepOuts.hiveGrowM(tuned(slotHive, StaticKeepOuts.DEFAULT_HIVE_MARGIN_M));
+        double hiveGrow = StaticKeepOuts.hiveGrowM(StaticKeepOuts.HIVE_MARGIN_M);
         double speedIn = StrictMath.hypot(vx, vy);
 
         // 1. a back-off in progress owns the command
@@ -196,7 +170,7 @@ public final class RuleAvoider implements LocalAvoider {
 
         // 2. lost pose trust
         if (!state.poseValid || state.loc.trust == Trust.LOST) {
-            double cap = tuned(slotLost, D_LOST);
+            double cap = LOST_TRUST_SPEED;
             if (cap < scale) {
                 scale = cap;
                 reason = AvoidResult.LOST_TRUST;
@@ -204,11 +178,11 @@ public final class RuleAvoider implements LocalAvoider {
         }
 
         // 3 to 8. the robot tracks
-        double slow = tuned(slotSlow, D_SLOW);
-        double stop = Math.min(tuned(slotStop, D_STOP), slow - 1e-3);
-        double ttcStop = tuned(slotTtc, D_TTC);
-        double stationaryS = tuned(slotStationary, D_STATIONARY);
-        double unknownPad = Math.max(0.0, tuned(slotUnknownPad, D_UNKNOWN_PAD));
+        double slow = SLOW_DIST_M;
+        double stop = Math.min(STOP_DIST_M, slow - 1e-3);
+        double ttcStop = TTC_STOP_S;
+        double stationaryS = STATIONARY_S;
+        double unknownPad = Math.max(0.0, UNKNOWN_PAD_M);
         double ourSpeed = StrictMath.hypot(state.vxMPerS, state.vyMPerS);
         boolean still = !(ourSpeed >= STILL_MPS);
         int count = Math.min(world.robotCount(), WorldView.MAX_ROBOTS);
@@ -261,8 +235,8 @@ public final class RuleAvoider implements LocalAvoider {
                 } else {
                     pinS[i] = 0.0;
                 }
-                double pushMax = tuned(slotPush, D_PUSH);
-                double pinMax = tuned(slotPin, D_PIN);
+                double pushMax = pushMaxS;
+                double pinMax = PIN_BACKOFF_S;
                 if (pushS[i] >= pushMax || pinS[i] >= pinMax) {
                     int why = pinS[i] >= pinMax ? AvoidResult.PIN_BACKOFF : AvoidResult.PUSH_LIMIT;
                     startBackoff(-ux, -uy, why, i);
@@ -300,7 +274,7 @@ public final class RuleAvoider implements LocalAvoider {
             if (!(speedIn > 1e-6) || into <= 0.0) {
                 if (held) {
                     waitS[i] += dt;
-                    if (waitS[i] >= (partner ? tuned(slotYield, D_YIELD) : tuned(slotOpp, D_OPP))) {
+                    if (waitS[i] >= (partner ? YIELD_WAIT_S : OPPONENT_WAIT_S)) {
                         repath = true;
                     }
                 } else {
@@ -334,7 +308,7 @@ public final class RuleAvoider implements LocalAvoider {
             }
             if (s <= 0.0) {
                 waitS[i] += dt;
-                double limit = partner ? tuned(slotYield, D_YIELD) : tuned(slotOpp, D_OPP);
+                double limit = partner ? YIELD_WAIT_S : OPPONENT_WAIT_S;
                 if (partner) {
                     why = AvoidResult.YIELD;
                 }

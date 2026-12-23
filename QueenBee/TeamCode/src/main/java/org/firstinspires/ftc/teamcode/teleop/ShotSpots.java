@@ -1,6 +1,5 @@
 package org.firstinspires.ftc.teamcode.teleop;
 
-import org.firstinspires.ftc.teamcode.config.TuningView;
 import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.firstinspires.ftc.teamcode.game.Alliance;
@@ -8,8 +7,8 @@ import org.firstinspires.ftc.teamcode.game.FieldFrames;
 
 /**
  * The TeleOp score spots (M5-PLAN.md G14; PORT-MAP.md 8.5 until the M7 {@code ShotSpotPlanner}): a short list of
- * {@link #COUNT} spots at {@code Assist.SCORE_SPOT_RANGE_M} from our up CELL's aim point, at the middle bearing
- * {@code Assist.SCORE_SPOT_BEARING_RAD} and that bearing plus and minus {@code Assist.SCORE_SPOT_SPREAD_RAD} [TUNE].
+ * {@link #COUNT} spots at {@code SCORE_SPOT_RANGE_M} from our up CELL's aim point, at the middle bearing
+ * {@code SCORE_SPOT_BEARING_RAD} and that bearing plus and minus {@code SCORE_SPOT_SPREAD_RAD} [TUNE].
  * Bearing 0 points straight out of the CELL (along the field y axis, away from the HIVE); a positive bearing turns
  * toward our alliance wall. Each spot faces away from the aim point, so the turret (0 deg = out the back) needs the
  * least travel. A spot is usable only with the whole footprint (its half diagonal) inside the field, off the HIVE frame
@@ -21,12 +20,15 @@ import org.firstinspires.ftc.teamcode.game.FieldFrames;
  * turned half a turn for BLUE. Field frame F, meters, radians. Pure, allocation-free after construction.
  */
 public final class ShotSpots {
+    /** Distance of the score spots from the aim point. */
+    double rangeM = 0.99;
+    /** Bearing of the middle score spot. */
+    private static final double SCORE_SPOT_BEARING_RAD = 0.0;
+    /** Angle between the middle spot and each side spot. */
+    private static final double SCORE_SPOT_SPREAD_RAD = 0.5;
+
     /** Spots in the list. */
     public static final int COUNT = 3;
-    /** Default range (m) when the view lacks the tunable: the StarterBot's 39 in anchor (PORT-MAP.md 8.5 R_pref). */
-    public static final double DEFAULT_RANGE_M = 0.99;
-    /** Default spread (rad). */
-    public static final double DEFAULT_SPREAD_RAD = 0.5;
     /** Keep-out margin added to the half diagonal off the HIVE frame (1.5 in, PORT-MAP.md 8.5). */
     public static final double HIVE_MARGIN_M = 0.0381;
     /** Keep-out margin off walls and FLOWERs (0.25 in, PORT-MAP.md 8.5). */
@@ -41,10 +43,6 @@ public final class ShotSpots {
             Math.max(QbConfig.Size.EXTENT_FRONT_M, QbConfig.Size.EXTENT_REAR_M),
             Math.max(QbConfig.Size.EXTENT_LEFT_M, QbConfig.Size.EXTENT_RIGHT_M));
 
-    private final TuningView view;
-    private final int slotRange;
-    private final int slotBearing;
-    private final int slotSpread;
     private boolean audienceUp = true;
     private final double[] x = new double[COUNT];
     private final double[] y = new double[COUNT];
@@ -54,20 +52,10 @@ public final class ShotSpots {
     private double aimX;
     private double aimY;
 
-    public ShotSpots(TuningView view) {
-        this.view = view;
-        slotRange = slot(view, "Assist.SCORE_SPOT_RANGE_M");
-        slotBearing = slot(view, "Assist.SCORE_SPOT_BEARING_RAD");
-        slotSpread = slot(view, "Assist.SCORE_SPOT_SPREAD_RAD");
+    public ShotSpots() {
     }
 
-    private static int slot(TuningView v, String name) {
-        return v == null ? -1 : v.slotOf(name, 0);
-    }
 
-    private double tuned(int s, double fallback) {
-        return s >= 0 ? view.getDouble(s) : fallback;
-    }
 
     /** Which CELL of our HIVE is up (the audience-side one, or the rear-side one). */
     public void setAudienceUp(boolean up) {
@@ -80,7 +68,7 @@ public final class ShotSpots {
 
     /** Rebuilds the list for an alliance (cheap: three points; call when the tunables or the up CELL change). */
     public void update(Alliance alliance) {
-        update(alliance, tuned(slotRange, DEFAULT_RANGE_M), tuned(slotBearing, 0.0), tuned(slotSpread, DEFAULT_SPREAD_RAD));
+        update(alliance, rangeM, SCORE_SPOT_BEARING_RAD, SCORE_SPOT_SPREAD_RAD);
     }
 
     /** Rebuilds the list from explicit values (range m, middle bearing rad, spread rad). */

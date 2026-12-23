@@ -51,7 +51,7 @@ public final class Shooter {
     /** Hood feedback volts at the low and high stop [MEASURE]; 0 or NaN = not set (invalid). */
     public double fbVAtMin = 0.0;
     public double fbVAtMax = 0.0;
-    /** The smallest span between the two map volts that counts as set ({@code Hood.FB_MIN_SPAN_V}). */
+    /** The smallest span between the two map volts that counts as set ({@code FB_MIN_SPAN_V}). */
     public double fbMinSpanV = 0.3;
     /** Hood servo positions at the low and high stop [MEASURE: the servo range check]. */
     public double servoAtLowStop = 0.30;
@@ -92,8 +92,7 @@ public final class Shooter {
      */
     private static final String[] NAMES = {
             "Shooter.READY_BAND_POLLEN", "Shooter.READY_BAND_NECTAR", "Hood.FB_V_AT_MIN", "Hood.FB_V_AT_MAX",
-            "Hood.FB_MIN_SPAN_V", "Shooter.KP", "Shooter.KI", "Shooter.KS", "Shooter.KV", "Shooter.KA",
-            "Shooter.BANG_BANG", "Shooter.BANG_FF_SCALE", "Hood.SERVO_AT_LOW_STOP", "Hood.SERVO_AT_HIGH_STOP"};
+            "Shooter.KP", "Shooter.KS", "Shooter.KV", "Hood.SERVO_AT_LOW_STOP", "Hood.SERVO_AT_HIGH_STOP"};
 
     public void bind(TuningView v) {
         slots = Superstructure.slots(v, NAMES);
@@ -107,16 +106,11 @@ public final class Shooter {
         readyBandNectar = Superstructure.read(v, slots[1], readyBandNectar);
         fbVAtMin = Superstructure.read(v, slots[2], fbVAtMin);
         fbVAtMax = Superstructure.read(v, slots[3], fbVAtMax);
-        fbMinSpanV = Superstructure.read(v, slots[4], fbMinSpanV);
-        kP = Superstructure.read(v, slots[5], kP);
-        kI = Superstructure.read(v, slots[6], kI);
-        kS = Superstructure.read(v, slots[7], kS);
-        kV = Superstructure.read(v, slots[8], kV);
-        kA = Superstructure.read(v, slots[9], kA);
-        bangBang = Superstructure.readBool(v, slots[10], bangBang);
-        bangFeedforwardScale = Superstructure.read(v, slots[11], bangFeedforwardScale);
-        servoAtLowStop = Superstructure.read(v, slots[12], servoAtLowStop);
-        servoAtHighStop = Superstructure.read(v, slots[13], servoAtHighStop);
+        kP = Superstructure.read(v, slots[4], kP);
+        kS = Superstructure.read(v, slots[5], kS);
+        kV = Superstructure.read(v, slots[6], kV);
+        servoAtLowStop = Superstructure.read(v, slots[7], servoAtLowStop);
+        servoAtHighStop = Superstructure.read(v, slots[8], servoAtHighStop);
     }
 
     /** Spin the main shaft to this speed (rad/s); 0 or NaN = coast. */

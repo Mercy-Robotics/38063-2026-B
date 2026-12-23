@@ -175,7 +175,7 @@ public final class TagMap {
      * The map uncertainty of a tag center (m, LOCALIZATION.md 8.1 {@code SIGMA_MAP}): the tuned value for every HIVE tag
      * until FieldLab measures tags one by one (G7, then the per-tag value goes here); NaN for an unknown ID.
      *
-     * @param tunedSigmaMapM {@code QbTuning.Loc.SIGMA_MAP_MM} / 1000, read by the caller from the tuning view
+     * @param tunedSigmaMapM {@code SIGMA_MAP_MM} / 1000, read by the caller from the tuning view
      */
     public static double sigmaMapM(int id, double tunedSigmaMapM) {
         return valid(id) ? tunedSigmaMapM : Double.NaN;

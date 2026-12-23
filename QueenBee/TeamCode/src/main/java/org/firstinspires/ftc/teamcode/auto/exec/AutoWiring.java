@@ -68,7 +68,7 @@ public final class AutoWiring {
         TaskExecutor exec = new TaskExecutor(cfg);
         DriveGoal goal = new DriveGoal();
         AutoDriveStep drive = new AutoDriveStep(goal, view);
-        drive.setAvoidance(new RuleAvoider(view), world);
+        drive.setAvoidance(new RuleAvoider(), world);
         AutoRequestSource source = new AutoRequestSource(world, director, exec, goal, sup, drive, k, view);
         return b.withSuperstructure(sup).withRequests(source).withDrive(drive).withWorld(world);
     }

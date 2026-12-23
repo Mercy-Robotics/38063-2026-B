@@ -31,9 +31,9 @@ public final class Indexer {
     /** S1 sees a ball closer than this (mm) [TUNE]. */
     public double s1PresentMm = 40.0;
     /** S2 must read blocked this long to count as blocked (s) [MEASURE]. */
-    public double s2RiseS = 0.004;
+    public double s2RiseS = 0.004; // MEASURE
     /** S2 must read clear this long to count as clear (s) [MEASURE]. */
-    public double s2FallS = 0.010;
+    public double s2FallS = 0.006; // MEASURE
     /** The roller's free speed at full power (counts/s) for the jam watch's expected speed [VERIFY]. */
     public double freeCountsPerS = 1620.0 / 60.0 * 103.8;
     // ------------------------------------------------------------------------------------------- tunables (Escapement.*)
@@ -76,27 +76,19 @@ public final class Indexer {
         this.ctl.units("ticks").maxPower(1.0);
     }
 
-    /** {@code Index.S1_PRESENT_MM} is a CORE handoff (start value until it lands). */
-    private static final String[] NAMES = {"Index.S2_RISE_S", "Index.S2_FALL_S", "Index.S1_PRESENT_MM",
-            "Escapement.SERVO_DEG_PER_UNIT", "Escapement.OPEN_STOP_SERVO_POS", "Escapement.SERVO_SIGN"};
+    /** {@code S1_PRESENT_MM} is a CORE handoff (start value until it lands). */
+    private static final String[] NAMES = {"Escapement.OPEN_STOP_SERVO_POS", "Escapement.SERVO_SIGN"};
 
     public void bind(TuningView v) {
         slots = Superstructure.slots(v, NAMES);
-        colors.bind(v);
     }
 
     public void fill(TuningView v) {
         if (slots == null || v == null) {
             return;
         }
-        s2RiseS = Superstructure.read(v, slots[0], s2RiseS);
-        s2FallS = Superstructure.read(v, slots[1], s2FallS);
-        s1PresentMm = Superstructure.read(v, slots[2], s1PresentMm);
-        double dpu = Superstructure.read(v, slots[3], escServoDegPerUnit);
-        escServoDegPerUnit = dpu > 1.0 ? dpu : escServoDegPerUnit;
-        escOpenStopServoPos = Superstructure.read(v, slots[4], escOpenStopServoPos);
-        escServoSign = Superstructure.readInt(v, slots[5], (int) escServoSign) < 0 ? -1.0 : 1.0;
-        colors.fill(v);
+        escOpenStopServoPos = Superstructure.read(v, slots[0], escOpenStopServoPos);
+        escServoSign = Superstructure.readInt(v, slots[1], (int) escServoSign) < 0 ? -1.0 : 1.0;
     }
 
     /**

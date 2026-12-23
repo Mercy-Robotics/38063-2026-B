@@ -180,7 +180,7 @@ public class BindingsTest {
     // ------------------------------------------------------------------------------------------------ the reader
 
     private static Bindings.Reader reader(OpMode o) {
-        return new Bindings.Reader(o, new TuningShadow());
+        return new Bindings.Reader(o);
     }
 
     private static GamepadInputs pads() {

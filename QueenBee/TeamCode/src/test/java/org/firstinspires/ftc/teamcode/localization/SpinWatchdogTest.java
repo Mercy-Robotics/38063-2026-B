@@ -26,11 +26,10 @@ public class SpinWatchdogTest {
 
     @Before
     public void setUp() {
-        SpinFixtures.defaults();
         t = new SpinFixtures.Trace();
         t.device = false;
         t.imuEvery = 5;
-        w = new SpinWatchdog(SpinFixtures.view());
+        w = new SpinWatchdog();
     }
 
     /** A pure turn command (counter-clockwise positive), in the {@code MecanumMath} mix. */

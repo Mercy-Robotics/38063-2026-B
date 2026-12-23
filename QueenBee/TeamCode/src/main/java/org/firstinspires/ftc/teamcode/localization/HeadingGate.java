@@ -1,6 +1,5 @@
 package org.firstinspires.ftc.teamcode.localization;
 
-import org.firstinspires.ftc.teamcode.config.TuningView;
 import org.firstinspires.ftc.teamcode.core.LoopContext;
 import org.firstinspires.ftc.teamcode.math.Angles;
 
@@ -10,23 +9,37 @@ import org.firstinspires.ftc.teamcode.math.Angles;
  * of AUTO. All six must hold; the first that fails is the reason:
  * <ol>
  *   <li>{@link RejectReason#GATE_ODOM}: the Pinpoint reading accepted by {@link OdometryGuard} for the last
- *       {@code Loc.GATE_ODOM_LOOPS} (10) loops.</li>
+ *       {@code GATE_ODOM_LOOPS} (10) loops.</li>
  *   <li>{@link RejectReason#GATE_GYRO}: {@link GyroState#allowsAuto()} (a still zero with a passed drift check).</li>
  *   <li>{@link RejectReason#GATE_TURNING_AT_REST}: with every drive power 0, the measured turn rate under
- *       {@code Loc.GATE_TURN_AT_REST_DPS} (a robot that turns while nothing drives it has a bad zero or is pushed).</li>
- *   <li>{@link RejectReason#GATE_HEADING_OFF}: the heading within {@code Loc.GATE_HEADING_DEG} of the chosen start
+ *       {@code GATE_TURN_AT_REST_DPS} (a robot that turns while nothing drives it has a bad zero or is pushed).</li>
+ *   <li>{@link RejectReason#GATE_HEADING_OFF}: the heading within {@code GATE_HEADING_RAD} of the chosen start
  *       heading.</li>
  *   <li>{@link RejectReason#GATE_IMU_DISAGREE}: with a healthy IMU, its heading change since the seed within
- *       {@code Loc.GATE_IMU_DEG} of the Pinpoint's.</li>
+ *       {@code GATE_IMU_RAD} of the Pinpoint's.</li>
  *   <li>{@link RejectReason#GATE_TAG_DISAGREE}: with a tag fix accepted since START (or in the last 2 s of INIT), the tag
- *       heading within {@code Loc.GATE_TAG_DEG} of the fused heading.</li>
+ *       heading within {@code GATE_TAG_RAD} of the fused heading.</li>
  * </ol>
- * A fail keeps the hold flag set while it fails; a fail that clears within {@code Loc.GATE_RETRY_S} of the start of the
+ * A fail keeps the hold flag set while it fails; a fail that clears within {@code GATE_RETRY_S} of the start of the
  * failing (a NOT_READY that clears in time) releases it; a fail held that long latches the hold for the rest of AUTO
  * ({@code LocSignals.latchHold}). The output is only the hold flag and its reason: this class never asks for a turn, so
  * it can never "find" a heading by spinning. Pure Java, SI, no allocation after construction.
  */
 public final class HeadingGate {
+    /** Measured turn rate with zero drive power over this fails the gate. */
+    private static final double GATE_TURN_AT_REST_DPS = 2.0;
+    /** Pinpoint heading against the start heading. */
+    private static final double GATE_HEADING_RAD = Math.toRadians(5.0);
+    /** IMU heading change against the Pinpoint since the seed. */
+    private static final double GATE_IMU_RAD = Math.toRadians(3.0);
+    /** Tag heading against the fused heading. */
+    private static final double GATE_TAG_RAD = Math.toRadians(4.0);
+    /** A failed gate is re-checked this long, then holds for the rest of AUTO. */
+    private static final double GATE_RETRY_S = 2.0;
+    /** Pinpoint READY and accepted this many loops before a path. */
+    private static final int GATE_ODOM_LOOPS = 10;
+    /** Paths that start within this of START are gated too. */
+    private static final double GATE_EARLY_S = 3.0;
 
     /** What the gate reads this loop (filled in place by the caller; plain fields, no allocation). */
     public static final class In {
@@ -67,14 +80,6 @@ public final class HeadingGate {
 
     private final In in = new In();
     private final Out out = new Out();
-    private final TuningView view;
-    private final int slotTurnAtRest;
-    private final int slotHeading;
-    private final int slotImu;
-    private final int slotTag;
-    private final int slotRetry;
-    private final int slotOdomLoops;
-    private final int slotEarly;
 
     private int odomRun;
     private boolean failing;
@@ -83,15 +88,7 @@ public final class HeadingGate {
     private RejectReason latchedReason = RejectReason.NONE;
 
     /** A gate over this tuning view (slots looked up once here). */
-    public HeadingGate(TuningView view) {
-        this.view = view;
-        slotTurnAtRest = OdometryGuard.slot(view, "Loc.GATE_TURN_AT_REST_DPS");
-        slotHeading = OdometryGuard.slot(view, "Loc.GATE_HEADING_DEG");
-        slotImu = OdometryGuard.slot(view, "Loc.GATE_IMU_DEG");
-        slotTag = OdometryGuard.slot(view, "Loc.GATE_TAG_DEG");
-        slotRetry = OdometryGuard.slot(view, "Loc.GATE_RETRY_S");
-        slotOdomLoops = OdometryGuard.slot(view, "Loc.GATE_ODOM_LOOPS");
-        slotEarly = OdometryGuard.slot(view, "Loc.GATE_EARLY_S");
+    public HeadingGate() {
     }
 
     /** The caller's input block (fill it, then call {@link #check}). */
@@ -114,14 +111,14 @@ public final class HeadingGate {
 
     /**
      * True when the gate must pass before a path starts: before the first path, and before every path that starts within
-     * {@code Loc.GATE_EARLY_S} (3 s) of AUTO (6.6.5), and always once the hold latched. Not called yet: M3 deviation 1
+     * {@code GATE_EARLY_S} (3 s) of AUTO (6.6.5), and always once the hold latched. Not called yet: M3 deviation 1
      * runs the gate only before the first path, pending the user's decision (docs/m3/M3-REPORT.md, review finding 17).
      *
      * @param autoElapsedS     seconds since START
      * @param firstPathStarted a path already started this AUTO
      */
     public boolean mustCheck(double autoElapsedS, boolean firstPathStarted) {
-        return !firstPathStarted || autoElapsedS < view.getDouble(slotEarly) || latched;
+        return !firstPathStarted || autoElapsedS < GATE_EARLY_S || latched;
     }
 
     /**
@@ -147,7 +144,7 @@ public final class HeadingGate {
                 failing = true;
                 failStartS = ctx.tS;
             }
-            if (failing && ctx.tS - failStartS + 1e-9 >= view.getDouble(slotRetry)) {
+            if (failing && ctx.tS - failStartS + 1e-9 >= GATE_RETRY_S) {
                 latched = true;
                 latchedReason = r;
                 if (sig != null) {
@@ -167,24 +164,24 @@ public final class HeadingGate {
     }
 
     private RejectReason firstFail() {
-        if (odomRun < OdometryGuard.count(view, slotOdomLoops)) {
+        if (odomRun < GATE_ODOM_LOOPS) {
             return RejectReason.GATE_ODOM;
         }
         if (in.gyro == null || !in.gyro.allowsAuto()) {
             return RejectReason.GATE_GYRO;
         }
-        if (in.drivePowerZero && Math.abs(in.turnRateRadPerS) >= Math.toRadians(view.getDouble(slotTurnAtRest))) {
+        if (in.drivePowerZero && Math.abs(in.turnRateRadPerS) >= Math.toRadians(GATE_TURN_AT_REST_DPS)) {
             return RejectReason.GATE_TURNING_AT_REST;
         }
-        if (Angles.distance(in.headingRad, in.startHeadingRad) > Math.toRadians(view.getDouble(slotHeading))) {
+        if (Angles.distance(in.headingRad, in.startHeadingRad) > GATE_HEADING_RAD) {
             return RejectReason.GATE_HEADING_OFF;
         }
         if (in.imuHealthy && Math.abs(in.imuChangeSinceSeedRad - in.pinpointChangeSinceSeedRad)
-                > Math.toRadians(view.getDouble(slotImu))) {
+                > GATE_IMU_RAD) {
             return RejectReason.GATE_IMU_DISAGREE;
         }
         if (in.tagFixValid
-                && Angles.distance(in.tagHeadingRad, in.fusedHeadingRad) > Math.toRadians(view.getDouble(slotTag))) {
+                && Angles.distance(in.tagHeadingRad, in.fusedHeadingRad) > GATE_TAG_RAD) {
             return RejectReason.GATE_TAG_DISAGREE;
         }
         return RejectReason.NONE;

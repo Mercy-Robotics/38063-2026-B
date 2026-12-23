@@ -16,7 +16,7 @@ import org.junit.Test;
  * ball boxes cleared; box counts; the floor color.
  */
 public class PixelRulesTest {
-    private final CameraModel cam = CameraModel.fromConfigAtPitch(new TuningShadow(), Math.toRadians(25.0));
+    private final CameraModel cam = CameraModel.fromConfigAtPitch(Math.toRadians(25.0));
     private final double[] lut = new double[CameraModel.HEIGHT_PX];
     private final double[] out = new double[3];
 

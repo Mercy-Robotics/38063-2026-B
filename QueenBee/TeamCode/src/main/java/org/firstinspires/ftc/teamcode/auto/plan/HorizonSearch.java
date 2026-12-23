@@ -1,6 +1,5 @@
 package org.firstinspires.ftc.teamcode.auto.plan;
 
-import org.firstinspires.ftc.teamcode.config.QbTuning;
 
 /**
  * The receding-horizon search (AUTO-PLANNER.md 8.2 to 8.5; AUTONOMY.md 6): depth-first over the {@link TaskMenu} to
@@ -9,7 +8,7 @@ import org.firstinspires.ftc.teamcode.config.QbTuning;
  * value. A path's value is its expected points; the first task also gets the commitment bonus when it is the running
  * one. Ties keep menu order (then the task id, through the menu's generation order).
  * <p>
- * Work is bounded by a fixed node budget ({@code QbTuning.Planner.MAX_NODES}): past it, nodes are valued as leaves
+ * Work is bounded by a fixed node budget ({@code PlannerConfig.MAX_NODES}): past it, nodes are valued as leaves
  * without expanding. The nodes live in a fixed pool used as a stack, so a search allocates nothing. The search runs in
  * chunks, one root candidate per chunk ({@link #begin}, {@link #expandRoot}, {@link #finish}), so a plan job yields to
  * the worker between candidates. One instance per thread.
@@ -56,7 +55,7 @@ public final class HorizonSearch {
     public int leaves;
 
     public HorizonSearch() {
-        this(QbTuning.Planner.MAX_NODES);
+        this(PlannerConfig.MAX_NODES);
     }
 
     public HorizonSearch(int poolSize) {

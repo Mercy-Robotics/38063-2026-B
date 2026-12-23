@@ -63,7 +63,7 @@ public class KineticToPedroTest {
 
     @Test
     public void aLiveKineticPathKeepsItsShape() {
-        PathService svc = new PathService(null);
+        PathService svc = new PathService();
         PathRequest q = new PathRequest();
         q.startXM = 0.4;
         q.startYM = StaticKeepOuts.HIVE_CY_M;

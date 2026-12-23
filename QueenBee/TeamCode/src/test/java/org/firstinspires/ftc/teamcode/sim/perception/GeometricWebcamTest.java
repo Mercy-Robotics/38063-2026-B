@@ -22,7 +22,7 @@ import org.junit.Test;
  * robots hide what is behind them and show their signs, and the same seed draws the same frames.
  */
 public class GeometricWebcamTest {
-    private final CameraModel cam = CameraModel.fromConfigAtPitch(new TuningShadow(), Math.toRadians(25.0));
+    private final CameraModel cam = CameraModel.fromConfigAtPitch(Math.toRadians(25.0));
     private final double[] xy = new double[2];
 
     private SimWorld world(long seed) {

@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.sim.teleop;
 
+import org.firstinspires.ftc.teamcode.drive.TeleOpDriveMixer;
 import org.firstinspires.ftc.teamcode.config.QbTuning;
 import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 import org.firstinspires.ftc.teamcode.game.Alliance;
@@ -248,7 +249,7 @@ public final class TeleOpRun {
         double d = Math.hypot(wp[0] - x(), wp[1] - y());
         double fwd = Math.abs(err) < StrictMath.toRadians(30.0) ? Math.min(maxPush, Nav.K_POS * d + 0.25) : 0.0;
         double turn = Math.max(-Nav.MAX_TURN, Math.min(Nav.MAX_TURN, Nav.K_HEADING * err));
-        double collectTurn = QbTuning.TeleOp.COLLECT_TURN_FACTOR;
+        double collectTurn = TeleOpDriveMixer.COLLECT_TURN_SCALE;
         if (driver.holding("COLLECT") && collectTurn > 0.0 && collectTurn < 1.0) {
             turn /= StrictMath.sqrt(collectTurn);
         }

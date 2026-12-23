@@ -55,8 +55,6 @@ public final class MatchRunner {
         parts = new SimParts(world, timing);
         this.kinetic = kinetic != null ? kinetic : KineticPort.NONE;
         NanoSource loopTimerNanos = options.loopTimerNanos != null ? options.loopTimerNanos : timing::cursorNs;
-        // a run that names no mode gets the shipping default, never the mode an earlier run in this JVM left behind
-        applyEstMode(options.estMode >= 0 ? options.estMode : EST_DEFAULT);
         RobotHooks h = hooks != null ? hooks : new RobotHooks();
         if (h.shotSurfaces == ShotSurfaceSource.NONE) {
             h = h.withShotSurfaces(SimShotSurfaces.COMMITTED); // the sim flies the committed surfaces (M4)
@@ -65,6 +63,9 @@ public final class MatchRunner {
             h = h.withInlineRebuild(true); // the sim runs practice rebuilds inline, one row per INIT loop
         }
         robot = new Robot(parts, () -> loopStartNs, loopTimerNanos, this.kinetic, h);
+        if (options.estMode >= 0) {
+            robot.localization().localizer().setEstimatorMode(options.estMode);
+        }
         robot.seedPose(options.startXM, options.startYM, options.startHeadingRad);
         loopStartNs = world.nowNs();
     }
@@ -91,7 +92,6 @@ public final class MatchRunner {
 
     /** One robot loop. */
     public void loop() {
-        applyEstMode(world.options.estMode);
         timing.beginLoop(loopStartNs);
         world.advanceToNs(loopStartNs);
         SimChassis c = world.chassis;
@@ -132,28 +132,9 @@ public final class MatchRunner {
 
     // ---- M3 options (M3-PLAN.md 6, G17, G19)
 
-    /** {@code QbTuning.Loc.EST_MODE} codes (KineticPoseEstimator SHADOW and APPLY). */
+    /** {@code QbLocalizer.setEstimatorMode} codes (KineticPoseEstimator SHADOW and APPLY). */
     public static final int EST_SHADOW = 0;
     public static final int EST_APPLY = 1;
-    /** The shipping default ({@code MatchDefaultsTest}): what a run that names no mode gets at construction. */
-    public static final int EST_DEFAULT = EST_SHADOW;
-    /** True when this tree has {@code QbTuning.Loc.EST_MODE} (always, since M3). */
-    public static boolean hasEstMode() {
-        return true;
-    }
-
-    /** Sets {@code QbTuning.Loc.EST_MODE} (a mode under 0 leaves it). */
-    static void applyEstMode(int mode) {
-        if (mode >= 0) {
-            org.firstinspires.ftc.teamcode.config.QbTuning.Loc.EST_MODE = mode;
-        }
-    }
-
-    /** {@code QbTuning.Loc.EST_MODE} now. */
-    public static int estMode() {
-        return org.firstinspires.ftc.teamcode.config.QbTuning.Loc.EST_MODE;
-    }
-
     /** The seed set ({@code -Pqb.simSet=nightly} or the PR set, G17): "nightly" or "pr". */
     public static String simSet() {
         return LocTruth.nightly() ? "nightly" : "pr";

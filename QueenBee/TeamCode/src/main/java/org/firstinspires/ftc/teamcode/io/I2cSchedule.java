@@ -1,6 +1,5 @@
 package org.firstinspires.ftc.teamcode.io;
 
-import org.firstinspires.ftc.teamcode.config.QbTuning;
 
 /**
  * The paced I2C slots (ARCHITECTURE.md 5.5; G3), shared by the hardware and sim IOs so both read on the same loops:
@@ -19,16 +18,16 @@ import org.firstinspires.ftc.teamcode.config.QbTuning;
  */
 public final class I2cSchedule {
     /** The slots and the period live in {@code QbTuning.Io} [VERIFY in FL-01]. */
-    public static final int FRONT_MOD = QbTuning.Io.FRONT_MOD;
-    public static final int FRONT_MOD_DOCKING = QbTuning.Io.FRONT_MOD_DOCKING;
-    public static final int BATTERY_MOD = QbTuning.Io.BATTERY_MOD;
-    public static final int BATTERY_SLOT = QbTuning.Io.BATTERY_SLOT;
-    public static final int IMU_MOD = QbTuning.Io.IMU_MOD;
-    public static final int IMU_SLOT = QbTuning.Io.IMU_SLOT;
+    public static final int FRONT_MOD = 3; // VERIFY
+    public static final int FRONT_MOD_DOCKING = 2; // VERIFY
+    public static final int BATTERY_MOD = 10; // VERIFY
+    public static final int BATTERY_SLOT = 1; // VERIFY
+    public static final int IMU_MOD = 25; // VERIFY
+    public static final int IMU_SLOT = 2; // VERIFY
     /** The fast heading slot: the IMU is due on loops where index mod this equals {@code IMU_SLOT % IMU_FAST_MOD}. */
-    public static final int IMU_FAST_MOD = QbTuning.Io.IMU_FAST_MOD;
+    public static final int IMU_FAST_MOD = 5; // VERIFY
     /** Front REV 2m measurement period (s) [VERIFY in FL-01]. */
-    public static final double FRONT_PERIOD_S = QbTuning.Io.FRONT_PERIOD_S;
+    public static final double FRONT_PERIOD_S = 0.033; // VERIFY
 
     /** This loop: poll the front REV 2m status. */
     public boolean frontPoll;

@@ -35,7 +35,9 @@ public final class StaticKeepOuts {
     public static final double LEG_HALF_M = 0.5 * FieldConfig.HIVE_LEG_SIZE_M;
     public static final double LEG_DX_M = HIVE_HALF_X_M - LEG_HALF_M;
     public static final double LEG_DY_M = HIVE_HALF_Y_M - LEG_HALF_M;
-    /** The HIVE margin when the view lacks {@code Avoid.HIVE_MARGIN_M} (2 in, AUTONOMY.md 8). */
+    /** Extra room kept around the HIVE frame (m). */
+    public static final double HIVE_MARGIN_M = 0.05;
+    /** The HIVE margin when the view lacks {@code HIVE_MARGIN_M} (2 in, AUTONOMY.md 8). */
     public static final double DEFAULT_HIVE_MARGIN_M = 0.0508;
     /** FLOWER keep-out radius about each axis (half the bracket length along the wall). */
     public static final double FLOWER_KEEP_OUT_M = 0.5 * FieldConfig.FLOWER_BRACKET_ALONG_WALL_M;

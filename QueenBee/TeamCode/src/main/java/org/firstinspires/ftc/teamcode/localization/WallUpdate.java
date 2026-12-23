@@ -45,11 +45,11 @@ public final class WallUpdate {
     /** The wall tunables (SI), filled from {@code QbTuning.Loc} through the tuning view by {@link QbLocalizer}. */
     public static final class Params {
         public boolean enabled = true;
-        public double biasM = 0.0011;
+        public double biasM = 0.0011; // MEASURE
         /** The spread of the bias (m; the reading lands between the panel and the rail face, 9.2) [est]. */
         public double biasRangeM = 0.0023;
-        public final double[] rCleanM = {0.18, 0.18, 0.18, 0.28};
-        public final double[] minM = {0.05, 0.0, 0.0, 0.0};
+        public final double[] rCleanM = {0.18, 0.18, 0.18, 0.28}; // VERIFY // VERIFY
+        public final double[] minM = {0.05, 0.05, 0.05, 0.05};
         public double squareRad = StrictMath.toRadians(10.0);
         public double tiltMaxRad = StrictMath.toRadians(3.0);
         public double gateM = 0.030;
@@ -62,7 +62,7 @@ public final class WallUpdate {
         public double steadyM = 0.020;
         public double maxNormalSpeedMps = 0.4;
         public double maxTurnRadPerS = StrictMath.toRadians(60.0);
-        public double sigmaM = 0.006;
+        public double sigmaM = 0.006; // MEASURE
         public double stuckS = 0.5;
         public double stuckMoveM = 0.020;
         public boolean escapeEnabled;

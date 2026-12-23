@@ -79,7 +79,7 @@ public final class IndexMachine {
     public double indexerForwardPower = 0.9;
     public double indexerReversePower = -0.6;
     /** The lane's speed while a pass is open (fraction of forward) [TUNE]. */
-    public double typeSpeedFrac = 0.5;
+    public double typeSpeedFrac = 0.4;
     /** The lane keeps packing this long after a pass end (s) [TUNE]. */
     public double packS = 0.3;
     /** STAGING gives up after this (s) [TUNE]. */
@@ -87,7 +87,7 @@ public final class IndexMachine {
     /** The purge check's length (s) [TUNE]. */
     public double purgeS = 1.0;
     /** The purge check skips this start-up time for the over-current (s). */
-    public double purgeSkipS = 0.15;
+    public double purgeSkipS = 0.25;
 
     public final PassMeter pass = new PassMeter();
     private int[] slots;
@@ -109,11 +109,7 @@ public final class IndexMachine {
     private boolean reverseSeen;
 
     /** The bound tunables ({@code QbTuning.Intake}, {@code Indexer}, {@code Index}); two are a CORE handoff. */
-    private static final String[] NAMES = {
-            "Intake.ROLLER_POWER", "Intake.ROLLER_REVERSE_POWER", "Intake.GENTLE_REVERSE_POWER",
-            "Intake.REJECT_REVERSE_POWER", "Intake.REJECT_SEC", "Indexer.FORWARD_POWER", "Indexer.REVERSE_POWER",
-            "Index.TYPE_SPEED", "Index.PURGE_CHECK_S", "Indexer.PURGE_CURRENT_SKIP_SEC", "Index.PACK_S",
-            "Index.STAGE_TIMEOUT_S"};
+    private static final String[] NAMES = {"Intake.ROLLER_POWER", "Indexer.FORWARD_POWER"};
 
     public void bind(TuningView v) {
         slots = Superstructure.slots(v, NAMES);
@@ -126,17 +122,7 @@ public final class IndexMachine {
             return;
         }
         intakePower = Superstructure.read(v, slots[0], intakePower);
-        intakeReversePower = Superstructure.read(v, slots[1], intakeReversePower);
-        gentleReversePower = Superstructure.read(v, slots[2], gentleReversePower);
-        rejectReversePower = Superstructure.read(v, slots[3], rejectReversePower);
-        rejectS = Superstructure.read(v, slots[4], rejectS);
-        indexerForwardPower = Superstructure.read(v, slots[5], indexerForwardPower);
-        indexerReversePower = Superstructure.read(v, slots[6], indexerReversePower);
-        typeSpeedFrac = Superstructure.read(v, slots[7], typeSpeedFrac);
-        purgeS = Superstructure.read(v, slots[8], purgeS);
-        purgeSkipS = Superstructure.read(v, slots[9], purgeSkipS);
-        packS = Superstructure.read(v, slots[10], packS);
-        stageTimeoutS = Superstructure.read(v, slots[11], stageTimeoutS);
+        indexerForwardPower = Superstructure.read(v, slots[1], indexerForwardPower);
     }
 
     /** A new OpMode (INIT): nothing known. */

@@ -26,10 +26,9 @@ public class OdometryGuardTest {
 
     @Before
     public void setUp() {
-        SpinFixtures.defaults();
         t = new SpinFixtures.Trace();
         t.device = false;
-        g = new OdometryGuard(SpinFixtures.view());
+        g = new OdometryGuard();
         t.xM = 0.5;
         t.yM = -0.3;
         t.headingRad = 0.2;
@@ -314,39 +313,19 @@ public class OdometryGuardTest {
     }
 
     @Test
-    public void theFixtureTunablesMatchQbTuningLoc() throws Exception {
-        Class<?> loc;
-        try {
-            loc = Class.forName("org.firstinspires.ftc.teamcode.config.QbTuning$Loc");
-        } catch (ClassNotFoundException e) {
-            loc = null;
-        }
-        assumeTrue("QbTuning.Loc lands with CORE phase A", loc != null);
-        for (Field f : SpinFixtures.Tunables.Loc.class.getDeclaredFields()) {
-            if (!Modifier.isStatic(f.getModifiers())) {
-                continue;
-            }
-            Field q = loc.getField(f.getName());
-            assertEquals(f.getName() + " type", f.getType(), q.getType());
-            assertFalse(f.getName() + " is a tunable", Modifier.isFinal(q.getModifiers()));
-            assertEquals(f.getName() + " default", String.valueOf(f.get(null)), String.valueOf(q.get(null)));
-        }
-    }
-
-    @Test
     public void everySpinGuardAllocatesNothingPerLoop() {
         AllocMeter meter = AllocMeter.create();
         assumeTrue("this JVM cannot report per-thread allocation", meter != null);
         final SpinFixtures.Trace r = new SpinFixtures.Trace();
         r.imuEvery = 5;
-        final OdometryGuard odom = new OdometryGuard(SpinFixtures.view());
-        final PinpointSetup setup = new PinpointSetup(SpinFixtures.view());
-        final GyroGuard gyro = new GyroGuard(SpinFixtures.view());
-        final TiltWatch tilt = new TiltWatch(SpinFixtures.view());
-        final HeadingCheck heading = new HeadingCheck(SpinFixtures.view());
-        final StartAssert start = new StartAssert(SpinFixtures.view());
-        final HeadingGate gate = new HeadingGate(SpinFixtures.view());
-        final SpinWatchdog watchdog = new SpinWatchdog(SpinFixtures.view());
+        final OdometryGuard odom = new OdometryGuard();
+        final PinpointSetup setup = new PinpointSetup();
+        final GyroGuard gyro = new GyroGuard();
+        final TiltWatch tilt = new TiltWatch();
+        final HeadingCheck heading = new HeadingCheck();
+        final StartAssert start = new StartAssert();
+        final HeadingGate gate = new HeadingGate();
+        final SpinWatchdog watchdog = new SpinWatchdog();
         final DriveOutputs cmd = new DriveOutputs();
         final PoseSeed seed = new PoseSeed();
         final StringBuilder sb = new StringBuilder(256);

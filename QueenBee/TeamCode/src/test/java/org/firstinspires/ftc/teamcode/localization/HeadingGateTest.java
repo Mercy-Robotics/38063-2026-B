@@ -22,10 +22,9 @@ public class HeadingGateTest {
 
     @Before
     public void setUp() {
-        SpinFixtures.defaults();
         t = new SpinFixtures.Trace();
         t.device = false;
-        gate = new HeadingGate(SpinFixtures.view());
+        gate = new HeadingGate();
         in = gate.in();
         odomOk = true;
         allGood();

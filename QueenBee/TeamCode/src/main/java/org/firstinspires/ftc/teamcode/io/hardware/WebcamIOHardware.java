@@ -8,8 +8,6 @@ import org.firstinspires.ftc.robotcore.external.hardware.camera.WebcamName;
 import org.firstinspires.ftc.robotcore.external.hardware.camera.controls.ExposureControl;
 import org.firstinspires.ftc.robotcore.external.hardware.camera.controls.GainControl;
 import org.firstinspires.ftc.robotcore.external.hardware.camera.controls.WhiteBalanceControl;
-import org.firstinspires.ftc.teamcode.config.TuningShadow;
-import org.firstinspires.ftc.teamcode.config.TuningView;
 import org.firstinspires.ftc.teamcode.core.Mailbox;
 import org.firstinspires.ftc.teamcode.io.WebcamIO;
 import org.firstinspires.ftc.teamcode.io.WebcamInputs;
@@ -50,17 +48,15 @@ public final class WebcamIOHardware implements WebcamIO {
     }
 
     /**
-     * The pipeline on webcam {@code name} with the configured camera model and the {@code Perception.*} tunables read
-     * once here (setup). A portal that fails to build leaves a connected-only webcam.
+     * The pipeline on webcam {@code name} with the configured camera model. A portal that fails to build leaves a connected-only webcam.
      */
     public WebcamIOHardware(WebcamName name) {
-        TuningView view = new TuningShadow();
         BallColorProcessor proc = null;
         VisionPortal vp = null;
         boolean ok = false;
         if (name != null) {
             try {
-                proc = new BallColorProcessor(CameraModel.fromConfig(view), view);
+                proc = new BallColorProcessor(CameraModel.fromConfig());
                 vp = new VisionPortal.Builder()
                         .setCamera(name)
                         .setCameraResolution(new Size(CameraModel.WIDTH_PX, CameraModel.HEIGHT_PX))
@@ -78,14 +74,9 @@ public final class WebcamIOHardware implements WebcamIO {
         this.present = name != null;
         this.processor = ok ? proc : null;
         this.portal = ok ? vp : null;
-        this.exposureMs = readInt(view, "Perception.EXPOSURE_MS", 10);
-        this.gain = readInt(view, "Perception.GAIN", 60);
-        this.whiteBalanceK = readInt(view, "Perception.WHITE_BALANCE_K", 4600);
-    }
-
-    private static int readInt(TuningView view, String name, int fallback) {
-        int slot = view.slotOf(name, 0);
-        return slot >= 0 ? view.getInt(slot) : fallback;
+        this.exposureMs = 10; // VERIFY
+        this.gain = 60;
+        this.whiteBalanceK = 4600; // VERIFY
     }
 
     @Override

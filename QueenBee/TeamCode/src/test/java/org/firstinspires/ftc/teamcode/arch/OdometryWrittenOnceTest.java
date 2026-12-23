@@ -20,8 +20,6 @@ import org.firstinspires.ftc.teamcode.localization.GyroGuard;
 import org.firstinspires.ftc.teamcode.localization.LocSignals;
 import org.firstinspires.ftc.teamcode.localization.OdometryGuard;
 import org.firstinspires.ftc.teamcode.localization.PinpointSetup;
-import org.firstinspires.ftc.teamcode.localization.SpinFixtures;
-import org.junit.Before;
 import org.junit.Test;
 
 /**
@@ -57,11 +55,6 @@ public class OdometryWrittenOnceTest {
         }
     }
 
-    @Before
-    public void setUp() {
-        SpinFixtures.defaults();
-    }
-
     /** The SPIN guards on the real odometry IO, in {@code Robot}'s order (CORE phase B wires the same into Robot). */
     static final class Guarded {
         final HardwareFixture hw = new HardwareFixture(null);
@@ -70,9 +63,9 @@ public class OdometryWrittenOnceTest {
         final OdometryOutputs out = new OdometryOutputs();
         final LoopContext ctx = new LoopContext();
         final LocSignals sig = new LocSignals();
-        final OdometryGuard odom = new OdometryGuard(SpinFixtures.view());
-        final PinpointSetup setup = new PinpointSetup(SpinFixtures.view());
-        final GyroGuard gyro = new GyroGuard(SpinFixtures.view());
+        final OdometryGuard odom = new OdometryGuard();
+        final PinpointSetup setup = new PinpointSetup();
+        final GyroGuard gyro = new GyroGuard();
 
         void loops(int n) {
             for (int i = 0; i < n; i++) {

@@ -37,6 +37,7 @@ import org.firstinspires.ftc.teamcode.superstructure.SuperState;
  * construction.
  */
 public final class Assists {
+
     /** The assist running. Code order is the log order: append only. */
     public enum Kind { NONE, SCORE_SPOT, FLOWER, PARK }
 
@@ -205,7 +206,7 @@ public final class Assists {
         this.spots = spots;
         this.chooser = chooser;
         this.picker = picker;
-        this.hardPush = new TeleOpDriveMixer.HardPush(view);
+        this.hardPush = new TeleOpDriveMixer.HardPush();
         slotDisableShovel = view.slotOf("Pit.DISABLE_SHOVEL", 0);
     }
 

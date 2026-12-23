@@ -25,9 +25,8 @@ public class PinpointSetupTest {
 
     @Before
     public void setUp() {
-        SpinFixtures.defaults();
         t = new SpinFixtures.Trace();
-        setup = new PinpointSetup(SpinFixtures.view());
+        setup = new PinpointSetup();
     }
 
     private void loop(boolean zeroExpected) {
@@ -121,9 +120,9 @@ public class PinpointSetupTest {
     }
 
     @Test
-    public void theTryCountIsATunable() {
-        SpinFixtures.Tunables.Loc.PINPOINT_CONFIG_TRIES = 1;
-        setup = new PinpointSetup(SpinFixtures.view());
+    public void theTryCountIsUsed() {
+        setup = new PinpointSetup();
+        setup.maxTries = 1;
         t.badReadbacks = 1000;
         loops(100);
         assertEquals(PinpointSetup.Phase.FAILED, setup.phase());
@@ -139,7 +138,7 @@ public class PinpointSetupTest {
         assertTrue(t.sig.pinpointConfigured);
 
         t = new SpinFixtures.Trace();
-        setup = new PinpointSetup(SpinFixtures.view());
+        setup = new PinpointSetup();
         t.odo.deviceVersion = 3;
         loops(200);
         assertEquals(1, t.crcRequests);
@@ -200,7 +199,7 @@ public class PinpointSetupTest {
 
     @Test
     public void aRestartIsPassedToTheGyroGuard() {
-        GyroGuard gyro = new GyroGuard(SpinFixtures.view());
+        GyroGuard gyro = new GyroGuard();
         loops(30);
         gyro.start();
         t.deviceXOffsetMm = 0.0;

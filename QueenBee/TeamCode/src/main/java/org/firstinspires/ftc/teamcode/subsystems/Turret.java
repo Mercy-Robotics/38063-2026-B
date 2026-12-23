@@ -1,8 +1,8 @@
 package org.firstinspires.ftc.teamcode.subsystems;
 
+import org.firstinspires.ftc.teamcode.io.LinkWatch;
 import com.kinetic.KineticMechanismControl;
 
-import org.firstinspires.ftc.teamcode.config.QbTuning;
 import org.firstinspires.ftc.teamcode.core.KineticPort;
 import org.firstinspires.ftc.teamcode.config.TuningView;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
@@ -57,11 +57,11 @@ public final class Turret {
     /** The speed cap inside the taper zone (deg/s) [TUNE]. */
     public double taperMaxDegPerS = 90.0;
     /** {@code SOTM_MAX_TURRET_RATE_FRAC} of the moving-shot ladder (SHOT-PHYSICS.md 10.3). */
-    public double sotmMaxTurretRateFrac = 0.8;
+    public double sotmMaxTurretRateFrac = 0.6;
     /** The worst loop (s) with the EH healthy (40 ms). */
     public double loopWorstS = 0.040;
     /** {@code EH_PROBE_MAX_MS} in seconds (FieldLab FL-01) [VERIFY; 25 ms est]. */
-    public double ehProbeMaxS = QbTuning.Io.EH_PROBE_MAX_MS / 1000.0;
+    public double ehProbeMaxS = LinkWatch.PROBE_MAX_MS / 1000.0;
 
     private int[] slots;
     private final KineticMechanismControl ctl;
@@ -102,9 +102,7 @@ public final class Turret {
      * (the field-lock feedforward) is a CORE handoff until it lands in {@code QbTuning} (an unbound name keeps the start
      * value).
      */
-    private static final String[] NAMES = {
-            "Turret.KP", "Turret.KD", "Turret.KS", "Turret.MAX_POWER", "Turret.TAPER_ZONE_DEG",
-            "Turret.TAPER_MAX_DEG_PER_SEC", "Shot.SOTM_MAX_TURRET_RATE_FRAC", "Turret.KV_V_PER_DEG_S"};
+    private static final String[] NAMES = {"Turret.KP", "Turret.KD", "Turret.KS", "Turret.KV_V_PER_DEG_S"};
 
     /** Volts per unit of power: the skeleton's power-unit gains times this are Kinetic's volt gains. */
     public static final double VOLTS_PER_POWER = 12.0;
@@ -127,11 +125,7 @@ public final class Turret {
         kP = VOLTS_PER_POWER * Superstructure.read(v, slots[0], kP / VOLTS_PER_POWER);
         kD = VOLTS_PER_POWER * Superstructure.read(v, slots[1], kD / VOLTS_PER_POWER);
         kS = VOLTS_PER_POWER * Superstructure.read(v, slots[2], kS / VOLTS_PER_POWER);
-        maxPower = Math.min(1.0, Math.abs(Superstructure.read(v, slots[3], maxPower)));
-        taperZoneDeg = Superstructure.read(v, slots[4], taperZoneDeg);
-        taperMaxDegPerS = Superstructure.read(v, slots[5], taperMaxDegPerS);
-        sotmMaxTurretRateFrac = Superstructure.read(v, slots[6], sotmMaxTurretRateFrac);
-        kV = Superstructure.read(v, slots[7], kV);
+        kV = Superstructure.read(v, slots[3], kV);
     }
 
     // ------------------------------------------------------------------------------------------- per loop asks

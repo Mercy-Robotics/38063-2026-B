@@ -4,7 +4,6 @@ import com.qualcomm.robotcore.hardware.Gamepad;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
 import org.firstinspires.ftc.robotcore.external.hardware.camera.WebcamName;
-import org.firstinspires.ftc.teamcode.config.QbTuning;
 import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 import org.firstinspires.ftc.teamcode.config.generated.Ports;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
@@ -54,8 +53,8 @@ import java.util.List;
 @PortedFrom("skeleton:hardware/Devices.java")
 public final class HardwareParts implements Parts {
     /** The over-current alert written on each EH motor at INIT (A): about 65% of a 5203's 12 V stall current [est,
-     *  MEASURE at the bench; home: {@code QbTuning.Io}, owned by JamWatch in M5]. */
-    static final double JAM_CURRENT_ALERT_A = QbTuning.Io.JAM_CURRENT_ALERT_A;
+     *  MEASURE at the bench, owned by JamWatch in M5]. */
+    static final double JAM_CURRENT_ALERT_A = HubIO.JAM_CURRENT_ALERT_A;
     /** Write-cache channels: 9 motors, 9 servo channels, room to spare. */
     static final int CACHE_CHANNELS = 32;
 

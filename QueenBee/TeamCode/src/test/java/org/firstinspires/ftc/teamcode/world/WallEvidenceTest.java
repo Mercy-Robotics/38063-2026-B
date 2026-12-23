@@ -208,7 +208,7 @@ public class WallEvidenceTest {
         pose(0.45, 0.45, 0.0);
         e = expected();
         r = e.clone();
-        r[WallSensorInputs.REAR] = e[WallSensorInputs.REAR] - WallEvidence.D_MARGIN / 2.0;
+        r[WallSensorInputs.REAR] = e[WallSensorInputs.REAR] - WallEvidence.WALL_ROBOT_MARGIN_M / 2.0;
         loop(r);
         loop(r);
         loop(r);

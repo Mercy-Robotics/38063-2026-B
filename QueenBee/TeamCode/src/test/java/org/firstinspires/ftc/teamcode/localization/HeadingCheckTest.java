@@ -29,12 +29,11 @@ public class HeadingCheckTest {
 
     @Before
     public void setUp() {
-        SpinFixtures.defaults();
         t = new SpinFixtures.Trace();
         t.device = false;
         t.headingRad = 0.7;
-        odom = new OdometryGuard(SpinFixtures.view());
-        hc = new HeadingCheck(SpinFixtures.view());
+        odom = new OdometryGuard();
+        hc = new HeadingCheck();
         running = true;
     }
 

@@ -1,6 +1,5 @@
 package org.firstinspires.ftc.teamcode.core;
 
-import org.firstinspires.ftc.teamcode.config.QbTuning;
 
 /**
  * Loop health (ARCHITECTURE.md 5.7, {@code SIMULATORS.md} 11.4 item 6): per-section times from an injected
@@ -13,10 +12,10 @@ import org.firstinspires.ftc.teamcode.config.QbTuning;
  * Allocation-free after construction.
  */
 public final class LoopTimer {
-    /** Soft overrun: a loop period over this (ns; home: {@code QbTuning.Loop}). */
-    public static final long SOFT_OVERRUN_NS = QbTuning.Loop.SOFT_OVERRUN_MS * 1_000_000L;
-    /** Hard overrun ({@code LOOP_OVERRUN}): a loop period over this (ns; home: {@code QbTuning.Loop}). */
-    public static final long HARD_OVERRUN_NS = QbTuning.Loop.HARD_OVERRUN_MS * 1_000_000L;
+    /** Soft overrun: a loop period over this (ns). */
+    public static final long SOFT_OVERRUN_NS = 20 * 1_000_000L; // VERIFY
+    /** Hard overrun ({@code LOOP_OVERRUN}): a loop period over this (ns). */
+    public static final long HARD_OVERRUN_NS = 40 * 1_000_000L; // VERIFY
     /** Histogram bins of 1 ms; the last bin also holds every longer loop. */
     public static final int BINS = 200;
     /** Earlier loops kept for the read-to-write and period medians. */

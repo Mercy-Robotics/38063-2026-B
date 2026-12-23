@@ -32,6 +32,15 @@ import org.firstinspires.ftc.teamcode.superstructure.SuperState;
  * construction.
  */
 public final class ForcedPark {
+    /** Margin before the latest safe park start. */
+    private static final double PARK_MARGIN_TELE_S = 1.5;
+    /** PARK NOW cue this long before the takeover. */
+    private static final double PARK_CUE_LEAD_S = 3.0;
+    /** Longest push allowed on the way to a park spot. */
+    double pushMaxS = 1.0;
+    /** At rest this long counts as parked. */
+    private static final double PARK_SETTLE_S = 0.3;
+
     /** The states (AUTO-PLANNER.md 12.3). Code order is the log order: append only. */
     public enum State { OFF, ARMED, CUE, TAKEOVER, DRIVING, RETARGET, PARKED, STOPPED, UNAVAILABLE }
 
@@ -76,10 +85,6 @@ public final class ForcedPark {
     private final ParkTimer timer;
     private final ParkSpotChooser chooser;
     private final DriveToPose toPose;
-    private final int slotMargin;
-    private final int slotCueLead;
-    private final int slotPushMax;
-    private final int slotSettle;
     private final int slotDisable;
     private final double[] pose = new double[3];
     private final StringBuilder line = new StringBuilder(64);
@@ -118,27 +123,20 @@ public final class ForcedPark {
         this.timer = timer;
         this.chooser = chooser;
         this.toPose = toPose;
-        slotMargin = view.slotOf("Assist.PARK_MARGIN_TELE_S", 0);
-        slotCueLead = view.slotOf("Assist.PARK_CUE_LEAD_S", 0);
-        slotPushMax = view.slotOf("Assist.PARK_PUSH_MAX_S", 0);
-        slotSettle = view.slotOf("Assist.PARK_SETTLE_S", 0);
         slotDisable = view.slotOf("Pit.DISABLE_FORCED_PARK", 0);
     }
 
-    private double tuned(int s, double fallback) {
-        return s >= 0 ? view.getDouble(s) : fallback;
-    }
 
     public double marginS() {
-        return tuned(slotMargin, 1.5);
+        return PARK_MARGIN_TELE_S;
     }
 
     public double cueLeadS() {
-        return tuned(slotCueLead, 3.0);
+        return PARK_CUE_LEAD_S;
     }
 
     public double pushMaxS() {
-        return tuned(slotPushMax, 1.0);
+        return pushMaxS;
     }
 
     public boolean disabled() {
@@ -439,7 +437,7 @@ public final class ForcedPark {
         } else {
             settleS = 0.0;
         }
-        return settleS >= tuned(slotSettle, 0.3);
+        return settleS >= PARK_SETTLE_S;
     }
 
     private void buildLine(double leftS) {

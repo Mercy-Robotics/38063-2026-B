@@ -1,7 +1,6 @@
 package org.firstinspires.ftc.teamcode.auto.plan;
 
 import org.firstinspires.ftc.teamcode.config.MatchLock;
-import org.firstinspires.ftc.teamcode.config.QbTuning;
 import org.firstinspires.ftc.teamcode.config.TuningView;
 
 /**
@@ -15,6 +14,9 @@ import org.firstinspires.ftc.teamcode.config.TuningView;
  * only when a config is built.
  */
 public final class PlannerConfig {
+    /** Search nodes per plan. */
+    public static final int MAX_NODES = 600;
+
     // ---- search
     public final int maxDepth;
     public final int maxCandidates;
@@ -32,7 +34,7 @@ public final class PlannerConfig {
     public final double nectarEq;
     public final double tipConfirmS;
     /**
-     * The robot's HIVE mid-tip window ({@code Loc.HIVE_TIP_WINDOW_S}, swing plus settle): the fire gate holds
+     * The robot's HIVE mid-tip window ({@code HIVE_TIP_WINDOW_S}, swing plus settle): the fire gate holds
      * {@code HIVE_TIPPING} this long after the window opens. With {@link #TIP_SEEN_LATENCY_S} it is the one post-TIP
      * dead time the planner and the AUTO sim use ({@link #tipDeadS}).
      */
@@ -106,7 +108,7 @@ public final class PlannerConfig {
         maxDepth = clampInt(b.maxDepth, 1, 4);
         maxCandidates = clampInt(b.maxCandidates, 1, TaskMenu.MAX_MENU);
         maxChanceSplits = clampInt(b.maxChanceSplits, 0, 2);
-        maxNodes = QbTuning.Planner.MAX_NODES;
+        maxNodes = MAX_NODES;
         rhoPtsPerS = b.rho;
         commitBonusPts = b.commitBonus;
         kappaBank = b.kappaBank;
@@ -207,91 +209,16 @@ public final class PlannerConfig {
         return builderFrom(v).build();
     }
 
-    /** A builder holding the step-3 tuning view's values (the defaults for anything the view lacks). Allocates. */
+    /** The start values, plus the FLOWER pull gate from the step-3 view. Allocates. */
     public static Builder builderFrom(TuningView v) {
         Builder b = new Builder();
         if (v == null) {
             return b;
         }
-        b.maxDepth = i(v, "MAX_DEPTH", b.maxDepth);
-        b.maxCandidates = i(v, "MAX_CANDIDATES", b.maxCandidates);
-        b.maxChanceSplits = i(v, "MAX_CHANCE_SPLITS", b.maxChanceSplits);
-        b.rho = d(v, "RHO_PTS_PER_S", b.rho);
-        b.commitBonus = d(v, "COMMIT_BONUS_PTS", b.commitBonus);
-        b.planTimeoutMs = d(v, "PLAN_TIMEOUT_MS", b.planTimeoutMs);
-        b.replanMinIntervalS = d(v, "REPLAN_MIN_INTERVAL_S", b.replanMinIntervalS);
-        b.lateTipReleaseS = d(v, "LATE_TIP_RELEASE_S", b.lateTipReleaseS);
-        b.teleopHorizonS = d(v, "TELEOP_HORIZON_S", b.teleopHorizonS);
-        b.kappaBank = d(v, "KAPPA_BANK", b.kappaBank);
-        b.kappaHold = d(v, "KAPPA_HOLD", b.kappaHold);
-        b.swarmInsurance = d(v, "SWARM_INSURANCE_PTS", b.swarmInsurance);
-        b.tipThresholdEq = d(v, "TIP_THRESHOLD_EQ", b.tipThresholdEq);
-        b.tipRampLowEq = d(v, "TIP_RAMP_LOW_EQ", b.tipRampLowEq);
-        b.nectarEq = d(v, "NECTAR_EQ", b.nectarEq);
-        b.tipConfirmS = d(v, "TIP_CONFIRM_S", b.tipConfirmS);
-        int tw = v.slotOf("Loc.HIVE_TIP_WINDOW_S", 0);
-        if (tw >= 0 && !Double.isNaN(v.getDouble(tw))) {
-            b.hiveTipWindowS = v.getDouble(tw);
-        }
-        b.tipPauseP = d(v, "TIP_PAUSE_P", b.tipPauseP);
-        b.timeP90Factor = d(v, "TIME_P90_FACTOR", b.timeP90Factor);
-        b.parkMarginS = d(v, "PARK_MARGIN_S", b.parkMarginS);
-        b.endStopMarginS = d(v, "END_STOP_MARGIN_S", b.endStopMarginS);
-        b.guardLeadS = d(v, "GUARD_LEAD_S", b.guardLeadS);
-        b.parkSettleS = d(v, "PARK_SETTLE_S", b.parkSettleS);
-        b.leaveClearM = d(v, "LEAVE_CLEAR_M", b.leaveClearM);
-        b.stalePoseM = d(v, "STALE_POSE_M", b.stalePoseM);
-        b.poseJumpM = d(v, "POSE_JUMP_M", b.poseJumpM);
-        b.arriveHoldS = d(v, "ARRIVE_HOLD_S", b.arriveHoldS);
-        b.noReplanM = d(v, "NO_REPLAN_M", b.noReplanM);
-        b.shotRefuseS = d(v, "SHOT_REFUSE_S", b.shotRefuseS);
-        b.partnerClaimAvail = d(v, "PARTNER_CLAIM_AVAIL", b.partnerClaimAvail);
-        b.autoSpillXMaxM = d(v, "AUTO_SPILL_X_MAX_M", b.autoSpillXMaxM);
-        b.flowerUnlockMarginS = d(v, "FLOWER_UNLOCK_MARGIN_S", b.flowerUnlockMarginS);
-        b.pollenHit = d(v, "POLLEN_HIT", b.pollenHit);
-        b.nectarHit = d(v, "NECTAR_HIT", b.nectarHit);
-        b.onMoveHitFactor = d(v, "ON_MOVE_HIT_FACTOR", b.onMoveHitFactor);
-        b.flowerPullS = d(v, "FLOWER_PULL_S", b.flowerPullS);
-        b.pullsMaxAuto = i(v, "PULLS_MAX_AUTO", b.pullsMaxAuto);
-        b.gardenSweepS = d(v, "GARDEN_SWEEP_S", b.gardenSweepS);
-        b.gardenCornerS = d(v, "GARDEN_CORNER_S", b.gardenCornerS);
-        b.laneSweepMps = d(v, "LANE_SWEEP_MPS", b.laneSweepMps);
-        b.cadencePollenS = d(v, "CADENCE_POLLEN_S", b.cadencePollenS);
-        b.cadenceNectarS = d(v, "CADENCE_NECTAR_S", b.cadenceNectarS);
-        b.spinupS = d(v, "SPINUP_S", b.spinupS);
-        b.settleS = d(v, "SETTLE_S", b.settleS);
-        b.flightS = d(v, "FLIGHT_S", b.flightS);
-        b.p6RowXM = d(v, "P6_ROW_X_M", b.p6RowXM);
-        b.p6RowYM = d(v, "P6_ROW_Y_M", b.p6RowYM);
-        b.p6RowHeadingRad = d(v, "P6_ROW_HEADING_RAD", b.p6RowHeadingRad);
-        b.p6HoldUntilS = d(v, "P6_HOLD_UNTIL_S", b.p6HoldUntilS);
-        b.p6ParkSpot = i(v, "P6_PARK_SPOT", b.p6ParkSpot);
-        b.endgameS = d(v, "ENDGAME_S", b.endgameS);
-        b.yieldS = d(v, "YIELD_S", b.yieldS);
-        b.scanS = d(v, "SCAN_S", b.scanS);
-        int lob = v.slotOf("Planner.FLOWER_LOB_ENABLED", 0);
-        b.flowerLobAllowed = lob >= 0 && v.getBoolean(lob);
-        // the FLOWER pull gates (AUTO-PLANNER.md 8.1): the rule flag, and the bench gate under match lock
-        int en = v.slotOf("Shovel.FLOWER_PULL_ENABLED", 0);
         int bench = v.slotOf("Shovel.PULL_BENCH_PASSED", 0);
-        boolean enabled = en < 0 || v.getBoolean(en);
-        boolean benchOk = bench >= 0 && v.getBoolean(bench);
-        b.flowerPullAllowed = enabled && (benchOk || !MatchLock.MATCH_LOCK);
+        // under match lock a FLOWER pull also needs the bench test
+        b.flowerPullAllowed = !MatchLock.MATCH_LOCK || bench >= 0 && v.getBoolean(bench);
         return b;
-    }
-
-    private static double d(TuningView v, String name, double fallback) {
-        int s = v.slotOf("Planner." + name, 0);
-        if (s < 0) {
-            return fallback;
-        }
-        double x = v.getDouble(s);
-        return Double.isNaN(x) ? fallback : x;
-    }
-
-    private static int i(TuningView v, String name, int fallback) {
-        int s = v.slotOf("Planner." + name, 0);
-        return s < 0 ? fallback : v.getInt(s);
     }
 
     private static int clampInt(int x, int lo, int hi) {
@@ -315,15 +242,14 @@ public final class PlannerConfig {
         double kappaBank = 0.85;
         double kappaHold = 0.70;
         double swarmInsurance = 3.0;
-        double tipThresholdEq = 8.0;
-        double tipRampLowEq = 7.0;
-        double nectarEq = 1.6667;
-        double tipConfirmS = 1.6;
-        /** {@code QbTuning.Loc.HIVE_TIP_WINDOW_S}'s start value. */
-        double hiveTipWindowS = 2.1;
+        double tipThresholdEq = 8.0; // VERIFY
+        double tipRampLowEq = 7.0; // VERIFY
+        double nectarEq = 1.6667; // VERIFY
+        double tipConfirmS = 1.6; // MEASURE
+        double hiveTipWindowS = 2.1; // VERIFY
         double tipPauseP = 0.8;
-        double lateTipReleaseS = 29.4;
-        double timeP90Factor = 1.15;
+        double lateTipReleaseS = 29.4; // VERIFY
+        double timeP90Factor = 1.15; // MEASURE
         double parkMarginS = 1.0;
         double endStopMarginS = 0.3;
         double guardLeadS = 0.1;
@@ -344,27 +270,27 @@ public final class PlannerConfig {
         double p6RowHeadingRad = 0.0;
         double p6HoldUntilS = 26.0;
         int p6ParkSpot = 2;
-        double pollenHit = 0.85;
-        double nectarHit = 0.80;
-        double onMoveHitFactor = 0.90;
+        double pollenHit = 0.85; // MEASURE
+        double nectarHit = 0.80; // MEASURE
+        double onMoveHitFactor = 0.90; // MEASURE
         double gardenPick = 0.95;
         double gardenCornerPick = 0.85;
         double flowerDrainAll = 0.90;
         double lanePick = 0.95;
         double spillPick = 0.75;
         double seenPick = 0.80;
-        double flowerPullS = 3.1;
+        double flowerPullS = 3.1; // VERIFY
         int pullsMaxAuto = 2;
         boolean flowerPullAllowed = true;
         boolean flowerLobAllowed = false;
         double gardenSweepS = 2.0;
         double gardenCornerS = 2.9;
         double laneSweepMps = 0.6;
-        double cadencePollenS = 0.35;
-        double cadenceNectarS = 0.50;
-        double spinupS = 0.5;
+        double cadencePollenS = 0.35; // MEASURE
+        double cadenceNectarS = 0.50; // MEASURE
+        double spinupS = 0.5; // VERIFY
         double settleS = 0.15;
-        double flightS = 0.45;
+        double flightS = 0.45; // MEASURE
         double teleopHorizonS = 12.0;
         double endgameS = 30.0;
         double yieldS = 1.0;

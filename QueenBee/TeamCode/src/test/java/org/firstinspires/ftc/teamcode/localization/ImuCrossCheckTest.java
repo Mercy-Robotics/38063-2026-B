@@ -26,13 +26,12 @@ public class ImuCrossCheckTest {
 
     @Before
     public void setUp() {
-        SpinFixtures.defaults();
         t = new SpinFixtures.Trace();
         t.device = false;
         t.imuEvery = 5;
         t.headingRad = -0.4;
-        odom = new OdometryGuard(SpinFixtures.view());
-        hc = new HeadingCheck(SpinFixtures.view());
+        odom = new OdometryGuard();
+        hc = new HeadingCheck();
     }
 
     private void loop() {

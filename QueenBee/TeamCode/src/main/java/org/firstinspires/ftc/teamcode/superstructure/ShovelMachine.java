@@ -74,52 +74,45 @@ public final class ShovelMachine {
     // ------------------------------------------------------------------------------------------- tunables
     // Start values (SHOVEL-SPEC-v2 16 [VERIFY SHOVEL-v2]); every one is read from QbTuning.Shovel through the view
     // (degrees there, radians here: the superstructure is SI). ShovelV2ValuesTest checks they match QbTuning.
-    public double stowAlphaRad = Math.toRadians(180.0);
+    public double stowAlphaRad = Math.toRadians(180.0); // VERIFY
     public double gateAlphaRad = Math.toRadians(29.0);
-    public double insertAlphaRad = 0.0;
-    public double drainLowRad = Math.toRadians(8.5);
+    public double insertAlphaRad = 0.0; // VERIFY
+    public double drainLowRad = Math.toRadians(8.5); // VERIFY
     public double drainRad = Math.toRadians(9.0);
-    public double drainHighRad = Math.toRadians(9.2);
-    public double drainCapRad = Math.toRadians(9.9);
-    public boolean ridingSet;
-    public double ridingDrainRad = Math.toRadians(9.0);
-    public double ridingDrainHighRad = Math.toRadians(9.2);
-    public double ridingDrainCapRad = Math.toRadians(9.9);
-    public double stageStepRad = Math.toRadians(1.0);
-    public double stageWaitS = 0.4;
-    public double seatStillS = 0.15;
-    public double seatStillBandRad = Math.toRadians(0.3);
-    public double seatTimeoutS = 1.0;
-    public double dockLateralTolM = 0.050;
-    public double dockYawTolRad = Math.toRadians(2.0);
-    public double deployStandoffM = 0.20;
-    public double frontSensorTolM = 0.02;
-    public double moveTimeoutS = 1.0;
-    public double arriveBandRad = Math.toRadians(2.0);
-    public double fbFaultBandRad = Math.toRadians(5.0);
+    public double drainHighRad = Math.toRadians(9.2); // VERIFY
+    public double drainCapRad = Math.toRadians(9.9); // VERIFY
+    public boolean ridingSet = false; // MEASURE
+    public double ridingDrainRad = Math.toRadians(9.0); // VERIFY MEASURE
+    public double ridingDrainHighRad = Math.toRadians(9.2); // VERIFY MEASURE
+    public double ridingDrainCapRad = Math.toRadians(9.9); // VERIFY MEASURE
+    public double stageStepRad = Math.toRadians(1.0); // VERIFY
+    public double stageWaitS = 0.4; // VERIFY
+    public double seatStillS = 0.15; // VERIFY
+    public double seatStillBandRad = Math.toRadians(0.3); // VERIFY
+    public double seatTimeoutS = 1.0; // VERIFY
+    public double dockLateralTolM = 0.050; // VERIFY
+    public double dockYawTolRad = Math.toRadians(2.0); // VERIFY
+    public double deployStandoffM = 0.20; // VERIFY MEASURE
+    public double frontSensorTolM = 0.02; // MEASURE
+    public double moveTimeoutS = 1.0; // VERIFY
+    public double arriveBandRad = Math.toRadians(2.0); // VERIFY
+    public double fbFaultBandRad = Math.toRadians(5.0); // VERIFY
     public boolean benchPassed;
-    /** The whole pull, DOCK to SWEEP_IN, times out after this ({@code Super.FLOWER_TIMEOUT_S}). */
+    /** The whole pull, DOCK to SWEEP_IN, times out after this ({@code FLOWER_TIMEOUT_S}). */
     public double flowerTimeoutS = 8.0;
     /** {@code FLOWER_PULL_ENABLED} (the rule flag, default on; a CORE handoff names the tunable). */
-    public boolean pullEnabled = true;
+    public boolean pullEnabled = true; // VERIFY
     /** The match-build switch (G35); a field so tests can set it. */
     public boolean matchLock = MatchLock.MATCH_LOCK;
 
-    /** The staged drain's ceiling, a code constant (spec 8.3 step 5; {@code QbTuning.Shovel.DRAIN_STAGE_MAX_DEG}, 13 deg; ShovelV2ValuesTest checks it). */
+    /** The staged drain's ceiling, a code constant (spec 8.3 step 5; {@code DRAIN_STAGE_MAX_DEG}, 13 deg; ShovelV2ValuesTest checks it). */
     public static final double STAGE_MAX_RAD = Math.toRadians(13.0);
 
     /** {@code SuperState.Shovel}'s return sweep ({@code SWEEP_IN} is a reviewed SI-rule exception, {@code ArchitectureTest}). */
     static final SuperState.Shovel RETURN_SWEEP = SuperState.Shovel.SWEEP_IN;
 
     private static final String[] NAMES = {
-            "Shovel.STOW_ALPHA_DEG", "Shovel.GATE_ALPHA_DEG", "Shovel.INSERT_ALPHA_DEG", "Shovel.DRAIN_LOW_DEG",
-            "Shovel.DRAIN_DEG", "Shovel.DRAIN_HIGH_DEG", "Shovel.DRAIN_CAP_DEG", "Shovel.RIDING_BRACKET_SET",
-            "Shovel.RIDING_DRAIN_DEG", "Shovel.RIDING_DRAIN_HIGH_DEG", "Shovel.RIDING_DRAIN_CAP_DEG",
-            "Shovel.DRAIN_STAGE_STEP_DEG", "Shovel.DRAIN_STAGE_WAIT_S", "Shovel.SEAT_STILL_S",
-            "Shovel.SEAT_STILL_BAND_DEG", "Shovel.SEAT_TIMEOUT_S", "Shovel.DOCK_LATERAL_TOL_M",
-            "Shovel.DOCK_YAW_TOL_DEG", "Shovel.DEPLOY_STANDOFF_M", "Shovel.FRONT_SENSOR_TOL_M",
-            "Shovel.MOVE_TIMEOUT_S", "Shovel.ARRIVE_BAND_DEG", "Shovel.FB_FAULT_BAND_DEG", "Shovel.PULL_BENCH_PASSED",
-            "Super.FLOWER_TIMEOUT_S", "Shovel.FLOWER_PULL_ENABLED"};
+            "Shovel.GATE_ALPHA_DEG", "Shovel.DRAIN_DEG", "Shovel.PULL_BENCH_PASSED"};
 
     public final Shovel shovel;
     private int[] slots;
@@ -155,32 +148,9 @@ public final class ShovelMachine {
         if (slots == null || v == null) {
             return;
         }
-        stowAlphaRad = rad(v, 0, stowAlphaRad);
-        gateAlphaRad = rad(v, 1, gateAlphaRad);
-        insertAlphaRad = rad(v, 2, insertAlphaRad);
-        drainLowRad = rad(v, 3, drainLowRad);
-        drainRad = rad(v, 4, drainRad);
-        drainHighRad = rad(v, 5, drainHighRad);
-        drainCapRad = rad(v, 6, drainCapRad);
-        ridingSet = Superstructure.readBool(v, slots[7], ridingSet);
-        ridingDrainRad = rad(v, 8, ridingDrainRad);
-        ridingDrainHighRad = rad(v, 9, ridingDrainHighRad);
-        ridingDrainCapRad = rad(v, 10, ridingDrainCapRad);
-        stageStepRad = rad(v, 11, stageStepRad);
-        stageWaitS = Superstructure.read(v, slots[12], stageWaitS);
-        seatStillS = Superstructure.read(v, slots[13], seatStillS);
-        seatStillBandRad = rad(v, 14, seatStillBandRad);
-        seatTimeoutS = Superstructure.read(v, slots[15], seatTimeoutS);
-        dockLateralTolM = Superstructure.read(v, slots[16], dockLateralTolM);
-        dockYawTolRad = rad(v, 17, dockYawTolRad);
-        deployStandoffM = Superstructure.read(v, slots[18], deployStandoffM);
-        frontSensorTolM = Superstructure.read(v, slots[19], frontSensorTolM);
-        moveTimeoutS = Superstructure.read(v, slots[20], moveTimeoutS);
-        arriveBandRad = rad(v, 21, arriveBandRad);
-        fbFaultBandRad = rad(v, 22, fbFaultBandRad);
-        benchPassed = Superstructure.readBool(v, slots[23], benchPassed);
-        flowerTimeoutS = Superstructure.read(v, slots[24], flowerTimeoutS);
-        pullEnabled = Superstructure.readBool(v, slots[25], pullEnabled);
+        gateAlphaRad = rad(v, 0, gateAlphaRad);
+        drainRad = rad(v, 1, drainRad);
+        benchPassed = Superstructure.readBool(v, slots[2], benchPassed);
     }
 
     /** A degree tunable read as radians (an unbound slot keeps the start value). */

@@ -24,7 +24,6 @@ public class GyroGuardTest {
 
     @Before
     public void setUp() {
-        SpinFixtures.defaults();
         build();
     }
 
@@ -34,8 +33,8 @@ public class GyroGuardTest {
         t.xM = 0.4;
         t.yM = -1.2;
         t.headingRad = 1.0;
-        odom = new OdometryGuard(SpinFixtures.view());
-        g = new GyroGuard(SpinFixtures.view());
+        odom = new OdometryGuard();
+        g = new GyroGuard();
         imuHealthy = true;
         commandedStill = true;
         zeroStarts = 0;
@@ -353,8 +352,8 @@ public class GyroGuardTest {
 
     @Test
     public void disableGyroGuardTakesTheOldUnguardedZeroInATestBuild() {
-        SpinFixtures.Tunables.Loc.DISABLE_GYRO_GUARD = true;
         build();
+        g.disabled = true;
         t.turnRadPerS = Math.toRadians(90.0);
         g.initConfirm();
         loop();

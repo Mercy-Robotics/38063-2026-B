@@ -27,7 +27,7 @@ import org.firstinspires.ftc.teamcode.superstructure.SuperState;
  * replay recomputes it bit for bit. Runs at loop step 6 every loop (INIT too).
  * <p>
  * Per loop: the pose goes into the history; a new webcam frame (a new {@code frameKey}) is placed with the pose at its
- * capture time and, unless the robot turned faster than {@code Perception.MAX_TURN_DEG_PER_S}, feeds the ball tracker,
+ * capture time and, unless the robot turned faster than {@code MAX_TURN_DEG_PER_S}, feeds the ball tracker,
  * the free-space rays (grid and robot observations), the ROBOT SIGN kinds, and a FLOWER check; then out-of-view decay,
  * S2 pickups and FLOWER pulls, our volleys and the TIPs ({@code HiveModel}, attached by the wiring), the beliefs' clocks,
  * the priors, one grid row's decay, and the publish into the {@link WorldTable}. {@link #worldVersion} bumps when
@@ -38,6 +38,63 @@ import org.firstinspires.ftc.teamcode.superstructure.SuperState;
  * ({@code WorldBudgetTest}). Tunables come from the step-3 view ({@code RobotState.tuning}).
  */
 public final class WorldModel implements WorldStep {
+    /** Detection-to-track gate. */
+    private static final double BALL_GATE_M = 0.10;
+    /** Confidence half-life when in view and not seen. */
+    private static final double BALL_IN_VIEW_HALF_LIFE_S = 0.3;
+    /** Confidence half-life out of view in TeleOp. */
+    private static final double BALL_OUT_OF_VIEW_HALF_LIFE_S = 8.0;
+    /** Position uncertainty growth when unseen. */
+    private static final double BALL_SIGMA_GROWTH_MPS = 0.05;
+    /** Occupancy grid decay half-life. */
+    private static final double GRID_HALF_LIFE_S = 2.0;
+    /** Ball tracks below this confidence are dropped. */
+    private static final double BALL_DROP_CONF = 0.08;
+    /** Observation-to-robot-track gate. */
+    private static final double ROBOT_GATE_M = 0.6;
+    /** An unseen robot track is dropped after this. */
+    private static final double ROBOT_LOST_S = 4.0;
+    /** A robot track stays published this long after its last sighting. */
+    private static final double ROBOT_HOLD_S = 1.0;
+    /** Life of a robot track seen only by a wall sensor. */
+    private static final double WALL_ROBOT_LIFE_S = 0.5;
+    /** Chance one of our fired balls lands in the up CELL. */
+    private static final double VOLLEY_HIT_P = 0.9;
+    /** Wait after our last release before 'no tip' is believed. */
+    private static final double TIP_CONFIRM_S = 1.6;
+    /** Partner POLLEN-equivalents per second into our up CELL in TeleOp. */
+    private static final double PARTNER_EQ_PER_S = 0.5;
+    /** A robot at a FLOWER this long is taken to pull it. */
+    private static final double FLOWER_DWELL_S = 2.0;
+    /** Time without a check before a FLOWER's state is unknown in TeleOp. */
+    private static final double FLOWER_STALE_S = 30.0;
+    /** Time from a TIP until its spill prior appears. */
+    private static final double SPILL_READY_S = 2.5;
+    /** Red-frame x of the partner's first staged pre-load. */
+    private static final double P6_DROP_X_M = 0.04;
+    /** Red-frame y of the partner's first staged pre-load. */
+    private static final double P6_DROP_Y_M = 0.70;
+    /** Red-frame direction of the staged row from the first ball. */
+    private static final double P6_DROP_HEADING_DEG = 90.0;
+    /** Chance a source the partner claims is still there. */
+    private static final double CLAIM_AVAIL = 0.1;
+    /** P0: share of our FLOWERs' POLLEN believed left for us. */
+    private static final double P0_AVAIL = 0.7;
+    /** Detections dropped above this turn rate. */
+    private static final double MAX_TURN_DEG_PER_S = 120.0;
+    /** Farthest range a seen ball may be targeted from. */
+    private static final double MAX_TARGET_RANGE_M = 2.3;
+    /** Allowed size error versus the expected size at that row. */
+    private static final double BALL_SIZE_TOL = 0.45;
+    /** How far beyond a wall a detection may project and still count. */
+    private static final double FIELD_SLACK_M = 0.08;
+    /** Share of each staged POLLEN the pipes leave visible. */
+    private static final double FLOWER_VISIBLE_SHARE = 0.6; // MEASURE
+    /** Frame-rate cap while collecting. */
+    private static final int FPS_COLLECT = 30;
+    /** Frame-rate cap when not collecting. */
+    private static final int FPS_IDLE = 12;
+
     /** The mouth point: this far ahead of the front face (m). */
     public static final double MOUTH_AHEAD_M = 0.05;
     /** A pickup within this of the mouth removes that ball track (m). */
@@ -73,36 +130,7 @@ public final class WorldModel implements WorldStep {
     private HiveModel hives;
 
     // Tunable slots (resolved once).
-    private final int sGate;
-    private final int sInView;
-    private final int sOutView;
-    private final int sSigmaGrowth;
-    private final int sGridHalfLife;
     private final int sPreset;
-    private final int sDrop;
-    private final int sRobotGate;
-    private final int sRobotLost;
-    private final int sRobotHold;
-    private final int sBeamLife;
-    private final int sHitP;
-    private final int sTipConfirm;
-    private final int sPartnerEq;
-    private final int sDwell;
-    private final int sStale;
-    private final int sSpillReady;
-    private final int sDropX;
-    private final int sDropY;
-    private final int sDropHeading;
-    private final int sClaim;
-    private final int sP0;
-    private final int sMaxTurn;
-    private final int sMaxRange;
-    private final int sSizeTol;
-    private final int sSlack;
-    private final int sVisible;
-    private final int sEnabled;
-    private final int sFpsCollect;
-    private final int sFpsIdle;
 
     // Match bookkeeping.
     private boolean started;
@@ -149,7 +177,7 @@ public final class WorldModel implements WorldStep {
      */
     public WorldModel(TuningView view, CameraModel camera, PartnerPreset fixedPreset) {
         this.ownView = view != null ? view : new TuningShadow();
-        this.camera = camera != null ? camera : CameraModel.fromConfig(ownView);
+        this.camera = camera != null ? camera : CameraModel.fromConfig();
         this.fixedPreset = fixedPreset;
         balls = new BallTracker(this.camera);
         free = new FreeSpace(this.camera);
@@ -157,37 +185,8 @@ public final class WorldModel implements WorldStep {
         grid = new OccupancyGrid(out.grid);
         priors = new Priors(balls);
         TuningView v = ownView;
-        sGate = v.slotOf("World.BALL_GATE_M", 0);
-        sInView = v.slotOf("World.BALL_IN_VIEW_HALF_LIFE_S", 0);
-        sOutView = v.slotOf("World.BALL_OUT_OF_VIEW_HALF_LIFE_S", 0);
-        sSigmaGrowth = v.slotOf("World.BALL_SIGMA_GROWTH_MPS", 0);
-        sGridHalfLife = v.slotOf("World.GRID_HALF_LIFE_S", 0);
         sPreset = v.slotOf("World.PARTNER_PRESET", 0);
-        sDrop = v.slotOf("World.BALL_DROP_CONF", 0);
-        sRobotGate = v.slotOf("World.ROBOT_GATE_M", 0);
-        sRobotLost = v.slotOf("World.ROBOT_LOST_S", 0);
-        sRobotHold = v.slotOf("World.ROBOT_HOLD_S", 0);
-        sBeamLife = v.slotOf("World.WALL_ROBOT_LIFE_S", 0);
         beams = new WallEvidence(v);
-        sHitP = v.slotOf("World.VOLLEY_HIT_P", 0);
-        sTipConfirm = v.slotOf("World.TIP_CONFIRM_S", 0);
-        sPartnerEq = v.slotOf("World.PARTNER_EQ_PER_S", 0);
-        sDwell = v.slotOf("World.FLOWER_DWELL_S", 0);
-        sStale = v.slotOf("World.FLOWER_STALE_S", 0);
-        sSpillReady = v.slotOf("World.SPILL_READY_S", 0);
-        sDropX = v.slotOf("World.P6_DROP_X_M", 0);
-        sDropY = v.slotOf("World.P6_DROP_Y_M", 0);
-        sDropHeading = v.slotOf("World.P6_DROP_HEADING_DEG", 0);
-        sClaim = v.slotOf("World.CLAIM_AVAIL", 0);
-        sP0 = v.slotOf("World.P0_AVAIL", 0);
-        sMaxTurn = v.slotOf("Perception.MAX_TURN_DEG_PER_S", 0);
-        sMaxRange = v.slotOf("Perception.MAX_TARGET_RANGE_M", 0);
-        sSizeTol = v.slotOf("Perception.BALL_SIZE_TOL", 0);
-        sSlack = v.slotOf("Perception.FIELD_SLACK_M", 0);
-        sVisible = v.slotOf("Perception.FLOWER_VISIBLE_SHARE", 0);
-        sEnabled = v.slotOf("Perception.ENABLED", 0);
-        sFpsCollect = v.slotOf("Perception.FPS_COLLECT", 0);
-        sFpsIdle = v.slotOf("Perception.FPS_IDLE", 0);
         preset = fixedPreset != null ? fixedPreset : PartnerPreset.of(sPreset >= 0 ? v.getInt(sPreset) : 0);
         out.partnerPreset = preset;
     }
@@ -198,10 +197,6 @@ public final class WorldModel implements WorldStep {
      */
     public void attachHives(HiveModel h) {
         hives = h;
-    }
-
-    private static double d(TuningView v, int slot, double fallback) {
-        return slot >= 0 ? v.getDouble(slot) : fallback;
     }
 
     private static int i(TuningView v, int slot, int fallback) {
@@ -232,11 +227,11 @@ public final class WorldModel implements WorldStep {
         double dt = Double.isNaN(lastTS) ? 0.0 : Math.max(0.0, Math.min(0.25, ctx.tS - lastTS));
         lastTS = ctx.tS;
 
-        balls.setParams(d(v, sGate, 0.10), d(v, sInView, 0.3), d(v, sOutView, 8.0), d(v, sSigmaGrowth, 0.05),
-                d(v, sDrop, 0.08), d(v, sMaxRange, 2.3), d(v, sSizeTol, 0.45), d(v, sSlack, 0.08));
-        robots.setParams(d(v, sRobotGate, 0.6), d(v, sRobotLost, 4.0));
-        robots.setHold(d(v, sRobotHold, 1.0), d(v, sBeamLife, 0.5));
-        grid.setHalfLife(d(v, sGridHalfLife, 2.0));
+        balls.setParams(BALL_GATE_M, BALL_IN_VIEW_HALF_LIFE_S, BALL_OUT_OF_VIEW_HALF_LIFE_S, BALL_SIGMA_GROWTH_MPS,
+                BALL_DROP_CONF, MAX_TARGET_RANGE_M, BALL_SIZE_TOL, FIELD_SLACK_M);
+        robots.setParams(ROBOT_GATE_M, ROBOT_LOST_S);
+        robots.setHold(ROBOT_HOLD_S, WALL_ROBOT_LIFE_S);
+        grid.setHalfLife(GRID_HALF_LIFE_S);
 
         if (state.poseValid) {
             poses.add(ctx.nowNs, state.xM, state.yM, state.headingRad, state.omegaRadPerS);
@@ -248,10 +243,10 @@ public final class WorldModel implements WorldStep {
             lastFrameKey = w.frameKey;
             lastCaptureNs = w.captureNs;
             frames++;
-            double maxTurn = StrictMath.toRadians(d(v, sMaxTurn, 120.0));
+            double maxTurn = StrictMath.toRadians(MAX_TURN_DEG_PER_S);
             if (state.poseValid && poses.at(w.captureNs, pose) && Math.abs(pose[3]) <= maxTurn) {
                 double age = Math.max(0.0, (ctx.nowNs - w.captureNs) * 1e-9);
-                useFrame(w, ctx.tS - age, Math.max(0.0, matchS - age), d(v, sVisible, 0.6));
+                useFrame(w, ctx.tS - age, Math.max(0.0, matchS - age), FLOWER_VISIBLE_SHARE);
                 lastFrameTS = ctx.tS;
                 framesUsed++;
             }
@@ -272,7 +267,7 @@ public final class WorldModel implements WorldStep {
         }
         if (lastLaunch >= 0 && sup.launchCount > lastLaunch) {
             int fired = Math.min(4, sup.launchCount - lastLaunch);
-            double hitP = d(v, sHitP, 0.9);
+            double hitP = VOLLEY_HIT_P;
             for (int k = 0; k < fired; k++) {
                 hive.onOurBall(sup.firedPiece != null && sup.firedPiece.isNectar(), hitP, matchS, auto);
             }
@@ -284,7 +279,7 @@ public final class WorldModel implements WorldStep {
         if (hives != null) {
             int ours = red ? TagMap.HIVE_RED : TagMap.HIVE_BLUE;
             int theirs = red ? TagMap.HIVE_BLUE : TagMap.HIVE_RED;
-            double ready = d(v, sSpillReady, 2.5);
+            double ready = SPILL_READY_S;
             long tOur = hives.tips(ours);
             if (tOur > lastTipsOur) {
                 long newTips = tOur - lastTipsOur;
@@ -316,7 +311,7 @@ public final class WorldModel implements WorldStep {
             hive.setMidTip(hives.midTip(ours, ctx.nowNs));
         }
         if (started) {
-            hive.tick(matchS, dt, auto, d(v, sTipConfirm, 1.6), d(v, sPartnerEq, 0.5), tagsWatching);
+            hive.tick(matchS, dt, auto, TIP_CONFIRM_S, PARTNER_EQ_PER_S, tagsWatching);
         }
 
         // ---- robots, FLOWERs, priors, grid
@@ -324,7 +319,7 @@ public final class WorldModel implements WorldStep {
         beams.update(in.walls, state, v, robots, started && autoMode, red, ctx.tS);
         robots.publish(out, ctx.tS);
         if (started) {
-            flowers.tick(matchS, dt, auto, out, d(v, sDwell, 2.0), d(v, sStale, 30.0), d(v, sClaim, 0.1));
+            flowers.tick(matchS, dt, auto, out, FLOWER_DWELL_S, FLOWER_STALE_S, CLAIM_AVAIL);
             priors.tick(matchS, auto, teleopTips);
         }
         grid.decayRow(ctx.loopIndex, ctx.tS);
@@ -345,9 +340,9 @@ public final class WorldModel implements WorldStep {
         // Red starts with its up CELL on the audience side (manual); blue's is the rear one.
         hive.reset(red);
         hive.setPartner(p);
-        flowers.reset(red, p, d(v, sP0, 0.7));
-        priors.seedStart(red, p, d(v, sClaim, 0.1), d(v, sDropX, 0.04), d(v, sDropY, 0.70),
-                StrictMath.toRadians(d(v, sDropHeading, 90.0)), 0.0);
+        flowers.reset(red, p, P0_AVAIL);
+        priors.seedStart(red, p, CLAIM_AVAIL, P6_DROP_X_M, P6_DROP_Y_M,
+                StrictMath.toRadians(P6_DROP_HEADING_DEG), 0.0);
         lastHeld = -1;
         lastLaunch = -1;
         teleopTips = 0;
@@ -508,17 +503,17 @@ public final class WorldModel implements WorldStep {
     }
 
     /**
-     * The webcam outputs this world wants (AUTONOMY.md 5.3): the pipeline on (unless {@code Perception.ENABLED} is off
+     * The webcam outputs this world wants (AUTONOMY.md 5.3): the pipeline on (unless {@code ENABLED} is off
      * or the OpMode stopped), the frame-rate cap (collecting or idle), and the FLOWER column box of the FLOWER in check
      * range whose last check is oldest. The integrator calls it before the webcam's outputs are applied. It changes no
      * world state (the world stays a function of the logged inputs). Allocation-free.
      */
     public void webcamRequest(Inputs in, RobotState state, WebcamOutputs outCam) {
         TuningView v = state.tuning != null ? state.tuning : ownView;
-        boolean on = (sEnabled < 0 || v.getBoolean(sEnabled)) && in.match.phase != MatchInputs.Phase.STOPPED;
+        boolean on = in.match.phase != MatchInputs.Phase.STOPPED;
         outCam.enabled = on;
         boolean collecting = state.sup.index == SuperState.Index.COLLECTING;
-        outCam.fpsCap = collecting ? i(v, sFpsCollect, 30) : i(v, sFpsIdle, 12);
+        outCam.fpsCap = collecting ? FPS_COLLECT : FPS_IDLE;
         outCam.flowerKey = -1;
         outCam.flowerBoxX = 0.0;
         outCam.flowerBoxY = 0.0;

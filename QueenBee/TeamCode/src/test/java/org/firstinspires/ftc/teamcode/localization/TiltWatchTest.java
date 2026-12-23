@@ -22,11 +22,10 @@ public class TiltWatchTest {
 
     @Before
     public void setUp() {
-        SpinFixtures.defaults();
         t = new SpinFixtures.Trace();
         t.device = false;
         t.imuEvery = 25;
-        tw = new TiltWatch(SpinFixtures.view());
+        tw = new TiltWatch();
     }
 
     private void loop(boolean bump) {

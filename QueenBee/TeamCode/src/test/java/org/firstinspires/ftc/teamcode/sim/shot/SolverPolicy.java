@@ -81,7 +81,7 @@ public final class SolverPolicy implements ShotPolicy {
     /** The rig is not read (only {@link ShotRig.Known} and the inputs are); the constructor form is the rig's. */
     public SolverPolicy(ShotRig rig) {
         p = ShotParams.defaults();
-        p.calStage = QbTuning.Shot.STAGE_C2;
+        p.calStage = ShotParams.STAGE_C2;
         step = new ShotStep(p, null, new Alerts(), ComputeWorker.inline(() -> 0L), false, null,
                 SimShotSurfaces.COMMITTED);
         hive.setShotParams(p);
@@ -211,7 +211,7 @@ public final class SolverPolicy implements ShotPolicy {
                 double[] sv = p.trimV(pc, r == 1);
                 double[] sp = p.trimPsiRad(pc, r == 1);
                 for (int b = 0; b < ShotTrim.BINS; b++) {
-                    double range = QbTuning.Shot.TRIM_BIN_START_M + (b + 0.5) * QbTuning.Shot.TRIM_BIN_WIDTH_M;
+                    double range = ShotTrim.BIN_START_M + (b + 0.5) * ShotTrim.BIN_WIDTH_M;
                     double t = trim.trimV(pc, r == 1, range);
                     sv[b] = pc == piece ? (1.0 + t) / (1.0 + tripped) - 1.0 : t;
                     sp[b] = trim.trimPsi(pc, r == 1, range);

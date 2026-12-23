@@ -45,9 +45,9 @@ public final class ShovelTuningProgram {
     /**
      * @param shovel       the shovel actuator (the only writer)
      * @param drainDeg     the stored DRAIN alpha ({@code Shovel.DRAIN_DEG}, or the riding set's)
-     * @param lowDeg       {@code Shovel.DRAIN_LOW_DEG}
+     * @param lowDeg       {@code DRAIN_LOW_DEG}
      * @param highDeg      the active set's high setpoint ({@code DRAIN_HIGH_DEG} or {@code RIDING_DRAIN_HIGH_DEG})
-     * @param stepDeg      {@code Shovel.TUNE_STEP_DEG}
+     * @param stepDeg      {@code TUNE_STEP_DEG}
      */
     public ShovelTuningProgram(Shovel shovel, double drainDeg, double lowDeg, double highDeg, double stepDeg,
                                double stowAlphaDeg, double insertAlphaDeg, double seatStillS, double seatStillBandDeg,

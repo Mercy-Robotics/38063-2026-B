@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.nav;
 
+import org.firstinspires.ftc.teamcode.drive.AccelCaps;
 import org.firstinspires.ftc.teamcode.auto.plan.LegTimes;
 import org.firstinspires.ftc.teamcode.config.TuningView;
 import org.firstinspires.ftc.teamcode.game.FieldFrames;
@@ -14,6 +15,7 @@ import org.firstinspires.ftc.teamcode.nav.avoid.StaticKeepOuts;
  * {@code LegGraphTest}). Fixed arrays, no allocation per query (O(N^2) with N = 16 nodes). One instance per user.
  */
 public final class LegGraph implements LegTimes {
+
     /** No route. */
     public static final int NO_ROUTE = -1;
 
@@ -37,7 +39,6 @@ public final class LegGraph implements LegTimes {
         private static final double G = 9.80665;
 
         private final TuningView view;
-        private final int slotFull;
         private final int slotDown;
         private final int slotUp;
         private double powerScale = 0.8;
@@ -45,7 +46,6 @@ public final class LegGraph implements LegTimes {
         /** {@code view}: the tuning view (null: the defaults). */
         public Profile(TuningView view) {
             this.view = view;
-            slotFull = view == null ? -1 : view.slotOf("DriveAccel.FULL_POWER_SPEED_MPS", 0);
             slotDown = view == null ? -1 : view.slotOf("DriveAccel.CAP_LIFT_DOWN_G", 0);
             slotUp = view == null ? -1 : view.slotOf("DriveAccel.CAP_LIFT_UP_G", 0);
         }
@@ -66,7 +66,7 @@ public final class LegGraph implements LegTimes {
 
         /** Cruise speed (m/s). */
         public double cruiseMps() {
-            return powerScale * tuned(slotFull, 1.7);
+            return powerScale * AccelCaps.FULL_POWER_SPEED_MPS;
         }
 
         /** The acceleration cap (m/s^2). */

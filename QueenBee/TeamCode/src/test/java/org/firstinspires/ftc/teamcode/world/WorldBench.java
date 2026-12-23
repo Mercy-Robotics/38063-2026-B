@@ -38,7 +38,7 @@ final class WorldBench {
     WorldBench(Alliance alliance, long seed, double pitchDownDeg, GeometricWebcam.Options options,
                PartnerPreset preset) {
         sim = new SimWorld(new SimWorld.Options().seed(seed).balls(true).alliance(alliance));
-        camera = CameraModel.fromConfigAtPitch(tuning, Math.toRadians(pitchDownDeg));
+        camera = CameraModel.fromConfigAtPitch(Math.toRadians(pitchDownDeg));
         cam = GeometricWebcam.on(sim, camera, options);
         model = new WorldModel(tuning, camera, preset);
         in.match.alliance = alliance;

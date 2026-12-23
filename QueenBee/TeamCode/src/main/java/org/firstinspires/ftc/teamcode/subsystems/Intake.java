@@ -3,7 +3,6 @@ package org.firstinspires.ftc.teamcode.subsystems;
 import com.kinetic.KineticMechanismControl;
 
 import org.firstinspires.ftc.teamcode.core.PortedFrom;
-import org.firstinspires.ftc.teamcode.config.TuningView;
 import org.firstinspires.ftc.teamcode.core.KineticPort;
 import org.firstinspires.ftc.teamcode.io.IntakeInputs;
 import org.firstinspires.ftc.teamcode.io.IntakeOutputs;
@@ -24,13 +23,12 @@ public final class Intake {
     public enum Pocket { UNKNOWN, EMPTY, HELD }
 
     /** S3 volts with a ball in the pocket: low end [TUNE]. */
-    public double s3BallLowV = 0.2;
+    public double s3BallLowV = 0.2; // MEASURE
     /** ... and high end [TUNE]. */
-    public double s3BallHighV = 1.2;
+    public double s3BallHighV = 1.2; // MEASURE
     /** The roller's free speed at full power (counts/s) for {@code JamWatch} [VERIFY]. */
     public double freeCountsPerS = 1150.0 / 60.0 * 145.1;
 
-    private int[] slots;
     private final KineticMechanismControl ctl;
     private Pocket pocket = Pocket.UNKNOWN;
 
@@ -42,21 +40,6 @@ public final class Intake {
     public Intake(KineticMechanismControl ctl) {
         this.ctl = ctl != null ? ctl : new KineticMechanismControl("Intake", KineticMechanismControl.Type.ROLLER);
         this.ctl.units("ticks").maxPower(1.0);
-    }
-
-    /** The S3 pocket band is a CORE handoff (start values until it lands). */
-    private static final String[] NAMES = {"Intake.S3_BALL_LOW_V", "Intake.S3_BALL_HIGH_V"};
-
-    public void bind(TuningView v) {
-        slots = Superstructure.slots(v, NAMES);
-    }
-
-    public void fill(TuningView v) {
-        if (slots == null || v == null) {
-            return;
-        }
-        s3BallLowV = Superstructure.read(v, slots[0], s3BallLowV);
-        s3BallHighV = Superstructure.read(v, slots[1], s3BallHighV);
     }
 
     /** Step 9's sensor pass: the left pocket. */

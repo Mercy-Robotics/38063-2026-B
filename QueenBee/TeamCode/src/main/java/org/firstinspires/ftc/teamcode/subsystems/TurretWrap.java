@@ -1,6 +1,6 @@
 package org.firstinspires.ftc.teamcode.subsystems;
 
-import org.firstinspires.ftc.teamcode.config.QbTuning;
+import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.firstinspires.ftc.teamcode.core.PortedFrom;
 
 /**
@@ -14,6 +14,17 @@ import org.firstinspires.ftc.teamcode.core.PortedFrom;
  */
 @PortedFrom("skeleton:logic/turret/TurretWrap.java")
 public final class TurretWrap {
+    /** A target change bigger than this is a flip (no fire until settled). */
+    public static final double FLIP_DEG = 90.0;
+    /** Turret soft limit each way (never past 190). */
+    public static final double SOFT_LIMIT_DEG = 190.0;
+    /** Turret travel limit while idle tracking. */
+    public static final double IDLE_LIMIT_DEG = 185.0;
+    public static final double HARD_LIMIT_DEG = QbConfig.Turret.HARD_STOP_DEG;
+    public static final double SOFT_MARGIN_DEG = QbConfig.Turret.HARD_STOP_DEG - QbConfig.Turret.SOFT_LIMIT_DEG;
+    /** Robot-frame shot heading at turret 0 (180 = rearward). */
+    public static final double SHOT_FORWARD_AT_ZERO_DEG = 180.0; // VERIFY
+
     /** A wrap decision. */
     public static final class Target {
         /** Turret angle to command (deg), inside the limit. */
@@ -69,19 +80,19 @@ public final class TurretWrap {
             best = Math.max(-limitDeg, Math.min(limitDeg, base));
             clamped = true;
         }
-        boolean flipping = Math.abs(best - currentDeg) > QbTuning.Turret.FLIP_DEG;
+        boolean flipping = Math.abs(best - currentDeg) > FLIP_DEG;
         return new Target(best, clamped, flipping);
     }
 
     /** The soft limit in use (deg): SOFT_LIMIT_DEG, but never closer than SOFT_MARGIN_DEG to the hard stop. */
     public static double softLimit() {
-        return Math.min(Math.abs(QbTuning.Turret.SOFT_LIMIT_DEG),
-                QbTuning.Turret.HARD_LIMIT_DEG - QbTuning.Turret.SOFT_MARGIN_DEG);
+        return Math.min(Math.abs(SOFT_LIMIT_DEG),
+                HARD_LIMIT_DEG - SOFT_MARGIN_DEG);
     }
 
     /** The idle-tracking limit in use (deg): IDLE_LIMIT_DEG, but never past {@link #softLimit()}. */
     public static double idleLimit() {
-        return Math.min(Math.abs(QbTuning.Turret.IDLE_LIMIT_DEG), softLimit());
+        return Math.min(Math.abs(IDLE_LIMIT_DEG), softLimit());
     }
 
     /** Clamps a command to the soft limits (a last guard before the servos). */
@@ -97,6 +108,6 @@ public final class TurretWrap {
      * @param bearingDeg target bearing in the robot frame (0 = forward, counter-clockwise positive)
      */
     public static double turretForBearing(double bearingDeg) {
-        return wrap180(bearingDeg - QbTuning.Turret.SHOT_FORWARD_AT_ZERO_DEG);
+        return wrap180(bearingDeg - SHOT_FORWARD_AT_ZERO_DEG);
     }
 }

@@ -45,7 +45,7 @@ public class LegGraphTest {
     /** The sim's drive time from node {@code a} to node {@code b}: DriveToPose on the sim drivetrain. */
     private static double simTimeS(LegLibrary lib, int a, int b, double powerScale) {
         TuningShadow view = new TuningShadow();
-        LegDrive drive = new LegDrive(new DriveToPose(new AccelCaps(view), view).useDetour(true));
+        LegDrive drive = new LegDrive(new DriveToPose(new AccelCaps(view)).useDetour(true));
         drive.goal(lib.nodeX(b), lib.nodeY(b), lib.nodeHeading(b), powerScale);
         SimKineticPort kinetic = new SimKineticPort();
         MatchRunner r = new MatchRunner(new SimWorld.Options().seed(31L + a * 17L + b).start(lib.nodeX(a),

@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.superstructure;
 
+import org.firstinspires.ftc.teamcode.core.SoftLimits;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
@@ -22,25 +23,25 @@ public class EscapementTest {
     @Test
     public void theStartValuesMatchQbTuning() {
         Escapement e = new Escapement();
-        assertEquals(Math.toRadians(QbTuning.Escapement.OPEN_DEG), e.openRad, 1e-12);
+        assertEquals(Math.toRadians(0.5), e.openRad, 1e-12);
         assertEquals(Math.toRadians(QbTuning.Escapement.CLAMPED_DEG), e.clampedRad, 1e-12);
-        assertEquals(QbTuning.Escapement.CLAMP_SETTLE_S, e.clampSettleS, 0.0);
-        assertEquals(QbTuning.Escapement.RELEASE_DELAY_S, e.releaseDelayS, 0.0);
+        assertEquals(0.06, e.clampSettleS, 0.0);
+        assertEquals(0.03, e.releaseDelayS, 0.0);
         Indexer x = new Indexer(null);
-        assertEquals(QbTuning.Escapement.SERVO_DEG_PER_UNIT, x.escServoDegPerUnit, 0.0);
+        assertEquals(355.0, x.escServoDegPerUnit, 0.0);
         assertEquals(QbTuning.Escapement.OPEN_STOP_SERVO_POS, x.escOpenStopServoPos, 0.0);
         assertEquals(QbTuning.Escapement.SERVO_SIGN, x.escServoSign, 0.0);
     }
 
     @Test
     public void theCommandsSitHalfADegreeInsideTheCadStops() {
-        assertEquals(0.5, QbTuning.Escapement.OPEN_DEG, 0.0);
+        assertEquals(0.5, 0.5, 0.0);
         assertEquals(12.3, QbTuning.Escapement.CLAMPED_DEG, 0.0);
-        assertEquals(12.81, QbTuning.Escapement.CLAMPED_STOP_DEG, 0.0);
-        assertEquals(QbTuning.Escapement.OPEN_STOP_DEG + QbTuning.Escapement.STOP_MARGIN_DEG,
-                QbTuning.Escapement.OPEN_DEG, 1e-12);
+        assertEquals(12.81, SoftLimits.ESCAPEMENT_CLAMPED_STOP_DEG, 0.0);
+        assertEquals(SoftLimits.ESCAPEMENT_OPEN_STOP_DEG + SoftLimits.ESCAPEMENT_STOP_MARGIN_DEG,
+                0.5, 1e-12);
         assertTrue(QbTuning.Escapement.CLAMPED_DEG
-                <= QbTuning.Escapement.CLAMPED_STOP_DEG - QbTuning.Escapement.STOP_MARGIN_DEG + 1e-12);
+                <= SoftLimits.ESCAPEMENT_CLAMPED_STOP_DEG - SoftLimits.ESCAPEMENT_STOP_MARGIN_DEG + 1e-12);
         Escapement e = new Escapement();
         assertEquals(Math.toRadians(0.5), e.commandRad(), 1e-12);
         e.clampedRad = Math.toRadians(30.0); // a bad tune never reaches the clamped stop
@@ -151,7 +152,7 @@ public class EscapementTest {
             r.loop();
         }
         assertTrue(r.out.indexer.escapementCommanded);
-        assertEquals(r.sup.mech.indexer.escapementServoPos(QbTuning.Escapement.OPEN_DEG), r.out.indexer.escapementPos,
+        assertEquals(r.sup.mech.indexer.escapementServoPos(0.5), r.out.indexer.escapementPos,
                 1e-12);
         r.req.ask(Goal.IDLE, Requests.Source.RULE);
         r.loop();

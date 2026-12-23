@@ -1,6 +1,5 @@
 package org.firstinspires.ftc.teamcode.teleop;
 
-import org.firstinspires.ftc.teamcode.config.TuningView;
 import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.firstinspires.ftc.teamcode.drive.AccelCaps;
@@ -14,14 +13,21 @@ import org.firstinspires.ftc.teamcode.game.FieldFrames;
  *            + lift-down time (lift up) + shovel retract (shovel out) + FLOWER exit (a pull running) + PARK_SETTLE_S
  * </pre>
  * The drive time is a trapezoid per leg at the {@link AccelCaps} limit (the smallest side of the box at the lift key,
- * so the estimate never undercounts) and the park cruise speed {@link #CRUISE_POWER} x {@code FULL_POWER_SPEED_MPS}.
+ * so the estimate never undercounts) and the park cruise speed {@link #CRUISE_POWER} x {@code AccelCaps.FULL_POWER_SPEED_MPS}.
  * The route is straight, or around the HIVE frame keep-out (grown by the robot's swept radius) when the straight line
  * crosses it: by one corner (two legs), or by two corners of one side when the spot is across the keep-out (three
  * legs); each leg a full trapezoid (a stop at each corner, so again never an undercount).
- * Tunables through the step-3 view ({@code Assist.TIME_P90_FACTOR}, {@code Assist.PARK_SETTLE_S},
- * {@code DriveAccel.FULL_POWER_SPEED_MPS}, {@code Shovel.MOVE_TIMEOUT_S}). Field frame F, SI. Pure, allocation-free.
+ * Tunables through the step-3 view ({@code TIME_P90_FACTOR}, {@code PARK_SETTLE_S},
+ * {@code FULL_POWER_SPEED_MPS}, {@code MOVE_TIMEOUT_S}). Field frame F, SI. Pure, allocation-free.
  */
 public final class ParkTimer {
+    /** Park-time estimate multiplier (p90). */
+    double timeP90Factor = 1.15;
+    /** At rest this long counts as parked. */
+    double parkSettleS = 0.3;
+    /** A pose move that takes longer is a fault. */
+    private static final double MOVE_TIMEOUT_S = 1.0; // VERIFY
+
     /** The pose is predicted this far ahead from the measured velocity (AUTO-PLANNER.md 12.3). */
     public static final double PREDICT_S = 0.8;
     /** The park drive's cruise power [TUNE with the forced park's speed cap]. */
@@ -35,12 +41,7 @@ public final class ParkTimer {
     /** The robot's swept radius used to grow the HIVE keep-out (m). */
     public static final double SWEPT_M = ShotSpots.HALF_DIAGONAL_M;
 
-    private final TuningView view;
     private final AccelCaps caps;
-    private final int slotFactor;
-    private final int slotSettle;
-    private final int slotFullSpeed;
-    private final int slotRetract;
 
     // the last route (for the forced park's drive and tests)
     private boolean viaCorner;
@@ -50,36 +51,28 @@ public final class ParkTimer {
     private double driveS;
     private double distanceM;
 
-    public ParkTimer(TuningView view, AccelCaps caps) {
-        this.view = view;
+    public ParkTimer(AccelCaps caps) {
         this.caps = caps;
-        slotFactor = view.slotOf("Assist.TIME_P90_FACTOR", 0);
-        slotSettle = view.slotOf("Assist.PARK_SETTLE_S", 0);
-        slotFullSpeed = view.slotOf("DriveAccel.FULL_POWER_SPEED_MPS", 0);
-        slotRetract = view.slotOf("Shovel.MOVE_TIMEOUT_S", 0);
     }
 
-    private double tuned(int s, double fallback) {
-        return s >= 0 ? view.getDouble(s) : fallback;
-    }
 
     /** The time-of-flight factor (1.15). */
     public double factor() {
-        return tuned(slotFactor, 1.15);
+        return timeP90Factor;
     }
 
     public double settleS() {
-        return tuned(slotSettle, 0.3);
+        return parkSettleS;
     }
 
     /** The shovel retract time used for the estimate: its move timeout (s; a bound on a good move). */
     public double retractS() {
-        return tuned(slotRetract, 1.0);
+        return MOVE_TIMEOUT_S;
     }
 
     /** The cruise speed (m/s). */
     public double cruiseMps() {
-        return CRUISE_POWER * tuned(slotFullSpeed, QbConfig.Drive.FREE_SPEED_MPS);
+        return CRUISE_POWER * AccelCaps.FULL_POWER_SPEED_MPS;
     }
 
     /** The acceleration used (m/s^2): the smallest side of the box at lift key {@code s}. */

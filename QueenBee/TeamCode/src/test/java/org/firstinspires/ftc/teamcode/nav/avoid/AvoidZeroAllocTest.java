@@ -24,7 +24,7 @@ public class AvoidZeroAllocTest {
 
     private final RobotState s = new RobotState();
     private final WorldTable w = new WorldTable();
-    private final RuleAvoider a = new RuleAvoider(null);
+    private final RuleAvoider a = new RuleAvoider();
     private final AvoidResult r = new AvoidResult();
     private int k;
 

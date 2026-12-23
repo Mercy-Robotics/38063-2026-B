@@ -6,7 +6,6 @@ import static org.junit.Assert.assertTrue;
 
 import com.kinetic.KineticPoseEstimator;
 
-import org.firstinspires.ftc.teamcode.config.QbTuning;
 import org.firstinspires.ftc.teamcode.game.FieldFrames;
 import org.junit.Test;
 
@@ -61,8 +60,8 @@ public class EstimatorWiringTest {
     public void aJumpIsRefusedUntilItRecurs() {
         KineticPoseEstimator est = LocFixtures.estimator();
         long t = still(est, 10, 20, 0.5);
-        double err = 0.4 / FieldFrames.M_PER_IN; // about 16 in, over EST_MAX_JUMP_IN
-        int frames = QbTuning.Loc.EST_RECOVER_FRAMES;
+        double err = 0.4 / FieldFrames.M_PER_IN; // about 16 in, over EST_MAX_JUMP_INCHES
+        int frames = QbLocalizer.EST_RECOVER_FRAMES;
         for (int k = 0; k < frames; k++) {
             assertEquals("frame " + k, KineticPoseEstimator.JUMP, vision(est, 10 + err, 20, 0.5, t, 0.02));
             t += 20 * MS;
@@ -109,7 +108,7 @@ public class EstimatorWiringTest {
 
     @Test
     public void theRangeLayerSkipsTheLoopAfterAFold() {
-        LocFixtures.Rig rig = new LocFixtures.Rig(new LocFixtures.View().setInt("EST_MODE", 1));
+        LocFixtures.Rig rig = new LocFixtures.Rig(new LocFixtures.View().with(l -> l.setEstimatorMode(KineticPoseEstimator.APPLY)));
         rig.imuMode = true;
         rig.at(LocFixtures.VIEW[0], LocFixtures.VIEW[1], LocFixtures.VIEW[2]).seedAtTruth().hivesConfirmed().warm(5);
         rig.x += 0.05; // the truth moved, the odometry did not: every frame corrects
