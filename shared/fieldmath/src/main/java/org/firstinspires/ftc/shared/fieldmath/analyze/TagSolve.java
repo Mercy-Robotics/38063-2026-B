@@ -8,38 +8,22 @@ import java.util.Map;
 import java.util.TreeMap;
 
 /**
- * FL-10's tag least-squares solve: HIVE-local tag poses from the taped robot poses, the taped
- * camera mount, and the Limelight's camera-space target poses.
- *
- * <p>Frames. The HIVE frame has its origin at the HIVE origin O (on the floor, in the pivot plane, midway between the
- * HIVE frame's side faces) with the field frame F's axes: +x toward the blue alliance wall, +y away from the audience,
- * +z up from the tile top (mm). The robot frame has its origin at the robot reference point on the tile, under the
- * middle of the four wheel centers: +x forward, +y left, +z up; a robot pose is {@code (dx, dy, heading)} in the HIVE
- * frame, heading counterclockwise from +x. The lens frame is the camera's own forward, left, up; the mount places it in
- * the robot frame (forward, left, and up of the lens from the reference point, so "up" is the lens height above the
- * tile; pitch positive looking up; roll about forward; yaw counterclockwise). The Limelight reports a target in camera
- * space with its own axes, {@link #LL_CAMERA_TO_LENS} [VERIFY: the axis convention; the tape check catches a wrong
- * one].
- *
- * <p>The solve. Every view gives one HIVE-frame point of its tag. Per tag (HIVE, state, id), a robust mean over its
- * views. Then a Gauss-Newton refinement of the mount yaw and the forward and left offsets (height and pitch stay taped:
- * with only yaw turns they trade against the tag height) minimizes the spread of each tag's views about its mean.
- * A direction the views cannot see (for example the offsets when every view of a tag has the same heading) keeps its
- * taped value and is reported as not observable: the normal matrix is inverted on its well-conditioned eigenvectors only.
+ * FL-10 tag solve: a robust mean per tag, then Gauss-Newton on mount yaw, forward, and left (height and pitch stay
+ * taped: with only yaw turns they trade against tag height). Unobservable directions keep the taped value.
  */
 public final class TagSolve {
     private TagSolve() {
     }
 
     /**
-     * Rows map a Limelight camera-space vector (x, y, z) to the lens frame (forward, left, up). Limelight camera space
-     * is taken as x right, y down, z out of the lens [VERIFY with FL-10's tape check].
+     * Limelight camera space (x right, y down, z out of the lens) to lens frame (forward, left, up) [VERIFY with
+     * FL-10's tape check].
      */
     public static final double[][] LL_CAMERA_TO_LENS = {{0, 0, 1}, {-1, 0, 0}, {0, -1, 0}};
 
     /**
-     * The tag's outward normal in its own camera-space orientation when every angle is 0 (facing the camera) [VERIFY].
-     * The tag orientation is {@code Rz(yaw) Ry(pitch) Rx(roll)} in camera-space axes.
+     * Tag outward normal at zero angles (facing the camera) [VERIFY]; orientation is {@code Rz(yaw) Ry(pitch) Rx(roll)}
+     * in camera axes.
      */
     public static final double[] TAG_NORMAL_AT_ZERO = {0, 0, -1};
 
@@ -217,10 +201,7 @@ public final class TagSolve {
         return Math.toDegrees(StrictMath.asin(Math.max(-1, Math.min(1, n[2] / len))));
     }
 
-    /**
-     * The camera-space position (m) the Limelight would report for a HIVE-frame point seen from a robot pose: the
-     * inverse of {@link #tagPoint}, for synthetic views in tests.
-     */
+    /** Camera-space position (m) of a HIVE-frame point seen from a robot pose (inverse of {@link #tagPoint}). */
     public static double[] cameraSpace(double[] pointMm, double dxMm, double dyMm, double headingDeg, Mount m) {
         double[] rel = {pointMm[0] - dxMm, pointMm[1] - dyMm, pointMm[2]};
         double[] robot = mul(transpose(rz(Math.toRadians(headingDeg))), rel);
@@ -382,10 +363,7 @@ public final class TagSolve {
         }
     }
 
-    /**
-     * A robust mean: the per-axis median, then the plain mean of the points within {@code max(OUTLIER_MIN_MM,
-     * OUTLIER_MEDIANS x the median distance)} of it.
-     */
+    /** Per-axis median, then the mean of the points near it (outliers dropped). */
     static Robust robust(double[][] pts) {
         int n = pts.length;
         double[] med = new double[3];
@@ -428,8 +406,8 @@ public final class TagSolve {
     }
 
     /**
-     * Solves {@code A x = b} for symmetric 3x3 {@code A} on its eigenvectors with eigenvalue above {@link #RANK_TOL} of
-     * the largest; {@code seen[k]} says whether parameter k lies (mostly) in that span.
+     * Solves symmetric 3x3 {@code A x = b} on well-conditioned eigenvectors; {@code seen[k]}: parameter k is
+     * observable.
      */
     static double[] pseudoSolve(double[][] a, double[] b, boolean[] seen) {
         double[][] vec = new double[3][3];
@@ -506,15 +484,6 @@ public final class TagSolve {
             }
         }
         return new double[]{a[0][0], a[1][1], a[2][2]};
-    }
-
-    /** Tags grouped by key order, for callers that want a map. */
-    public static Map<String, Tag> byKey(Result r) {
-        Map<String, Tag> out = new TreeMap<String, Tag>();
-        for (Tag t : r.tags) {
-            out.put(tagKey(t.hive, t.state, t.id), t);
-        }
-        return out;
     }
 
     // ------------------------------------------------------------------------------------------ small linear algebra

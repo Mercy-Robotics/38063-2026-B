@@ -1,24 +1,17 @@
 package org.firstinspires.ftc.teamcode.io;
 
+import org.firstinspires.ftc.teamcode.logging.LogFields;
 import org.firstinspires.ftc.teamcode.logging.LogRecord;
 
-/**
- * Indexer roller power, gate crank CR power (timed crank, no phase sensor), the escapement servo position,
- * and the S1 read enable. {@code escapementCommanded} false means no escapement position is sent.
- */
-public final class IndexerOutputs {
-    /** Roller power, -1 to 1. */
-    public double rollerPower;
-    /** Gate crank CR power, -1 to 1. */
-    public double gatePower;
-    /** Read S1 every loop (only while the intake runs forward). */
-    public boolean s1Enabled;
-    /** Send {@link #escapementPos} this loop. */
-    public boolean escapementCommanded;
-    /** Escapement servo position (servo units). */
-    public double escapementPos;
+/** Indexer roller, gate crank (timed, no phase sensor), escapement servo, and the S1 read enable. */
+public final class IndexerOutputs implements LogFields {
+    public double rollerPower; // -1 to 1
+    public double gatePower; // CR power, -1 to 1
+    public boolean s1Enabled; // read S1 every loop (only while the intake runs forward)
+    public boolean escapementCommanded; // false = no escapement position is sent
+    public double escapementPos; // servo units
 
-    /** Writes every field in the fixed order. */
+    @Override
     public void write(LogRecord r) {
         r.putDouble(rollerPower);
         r.putDouble(gatePower);
@@ -27,7 +20,7 @@ public final class IndexerOutputs {
         r.putDouble(escapementPos);
     }
 
-    /** Reads every field in the order {@link #write} wrote them. */
+    @Override
     public void read(LogRecord r) {
         rollerPower = r.getDouble();
         gatePower = r.getDouble();
@@ -36,7 +29,7 @@ public final class IndexerOutputs {
         escapementPos = r.getDouble();
     }
 
-    /** The safe default: nothing moves, nothing is sent that could move anything. */
+    /** The safe default: nothing moves. */
     public void safe() {
         rollerPower = 0.0;
         gatePower = 0.0;

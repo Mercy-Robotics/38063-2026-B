@@ -8,11 +8,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The record every FieldLab timing value uses: {@code n}, {@code p50}, {@code p95}, {@code p99},
- * {@code max}, {@code mean}, {@code binWidth}, and {@code bins} (counts in fixed bins from 0; a value below 0 counts in bin
- * 0 and the last bin also holds every longer value, the {@code LoopTimer} rule). Percentiles are exact nearest-rank
- * values of the samples ({@link Stats#nearestRankSorted}). Units are the key's (ms for timings, mm for {@code tapeCheckMm}).
- * Immutable; the bins array is copied in and out.
+ * Timing distribution: fixed bins from 0, the last bin holding every longer value; exact nearest-rank percentiles.
+ * Units are the key's.
  */
 public final class Distribution {
     /** JSON key names of a distribution object, in the order the writer emits them. */
@@ -86,21 +83,14 @@ public final class Distribution {
         return bins.clone();
     }
 
-    /**
-     * True when the record is usable: at least one sample, a positive bin width, bins that sum to {@code n}, and
-     * {@code 0 <= p50 <= p95 <= p99 <= max} with a mean in {@code [0, max]}, all finite.
-     */
+    /** True when the record is usable: samples, consistent bins, and ordered finite statistics. */
     public boolean isValid() {
         return n > 0 && binWidth > 0 && bins.length > 0 && binTotal == n && finite(p50) && finite(p95) && finite(p99)
                 && finite(max) && finite(mean) && p50 >= 0 && p50 <= p95 && p95 <= p99 && p99 <= max && mean >= 0
                 && mean <= max;
     }
 
-    /**
-     * Inverse CDF over the bins for the sim: {@code u} in [0, 1) picks a bin by its count, then a point uniform inside
-     * it. The last bin runs from its lower edge to {@link #max} (at least one bin width). NaN when there are no samples.
-     * Allocation-free.
-     */
+    /** Inverse CDF over the bins for {@code u} in [0, 1), uniform inside a bin. NaN when empty. Allocation-free. */
     public double sample(double u) {
         if (binTotal <= 0) {
             return Double.NaN;
@@ -127,10 +117,7 @@ public final class Distribution {
         return Math.max(last * binWidth, max);
     }
 
-    /**
-     * The JSON object (insertion order {@code n, p50, p95, p99, max, mean, binWidth, bins}); values rounded by
-     * {@link FieldLabJson#ms}, the bin width written exactly.
-     */
+    /** JSON object with rounded values; the bin width is written exactly. */
     public Map<String, Object> toJson() {
         Map<String, Object> o = new LinkedHashMap<String, Object>();
         o.put(N, BigDecimal.valueOf(n));

@@ -5,19 +5,16 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
+import org.junit.Test;
+
 import org.firstinspires.ftc.teamcode.io.replay.ReplayLog;
 import org.firstinspires.ftc.teamcode.logging.LogMetadata;
 import org.firstinspires.ftc.teamcode.logging.LogSchema;
 import org.firstinspires.ftc.teamcode.logging.WpilogReader;
 import org.firstinspires.ftc.teamcode.logging.WpilogWriter;
-import org.junit.Test;
+import org.firstinspires.ftc.teamcode.sim.Scenarios;
 
-/**
- * The sim's true pose in the golden log: {@code /Field/Truth} is a Kinetic
- * pose entry ({@code double[] [x, y, headingRad]} in meters, kind {@code pose}, frame {@code pedro}, <b>no role</b>, so
- * Kinetic draws it beside the fused {@code /Field/Robot} and no tuner widget mistakes it for a robot value), written in
- * every loop of a SIM log and absent from a robot log's schema.
- */
+/** The sim's true pose is a pose entry with no role, so a dashboard never mistakes it for a robot value. */
 public class FieldTruthEntryTest {
     @Test
     public void truthIsAPoseInThePedroFrameWithNoRole() throws Exception {
@@ -45,7 +42,7 @@ public class FieldTruthEntryTest {
             assertEquals(3, t.length);
         }
         double[] first = log.truth(0);
-        assertEquals("the square starts at its corner", org.firstinspires.ftc.teamcode.sim.Scenarios.SQUARE_X0,
+        assertEquals("the square starts at its corner", Scenarios.SQUARE_X0,
                 first[0], 0.01);
     }
 

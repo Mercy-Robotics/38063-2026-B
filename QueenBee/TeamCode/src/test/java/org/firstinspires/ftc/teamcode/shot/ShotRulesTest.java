@@ -10,11 +10,6 @@ import org.firstinspires.ftc.teamcode.game.HiveModel;
 import org.firstinspires.ftc.teamcode.game.TagMap;
 import org.junit.Test;
 
-/**
- * ShotRules: G417 (never the opponent's CELL), G403 (AUTO end), G404
- * (TeleOp end), G410 (FLOWERs locked until 1:00 left plus FLOWER_UNLOCK_MARGIN_S; the lob and the NECTAR path), and
- * the lob's piece (7.5: only our own NECTAR).
- */
 public class ShotRulesTest {
     private static ShotInputs tele(double left) {
         ShotInputs in = new ShotInputs();
@@ -37,6 +32,7 @@ public class ShotRulesTest {
         ShotRules r = new ShotRules(ShotFixtures.freshParams());
         ShotTarget blue = cell(TagMap.HIVE_BLUE);
         assertEquals(FireReasons.SUB_G417, r.check(tele(90), Alliance.RED, blue, BallType.POLLEN, null, 0));
+        assertEquals("before G404", FireReasons.SUB_G417, r.check(tele(0.1), Alliance.RED, blue, BallType.POLLEN, null, 0));
         assertEquals(FireReasons.SUB_NONE, r.check(tele(90), Alliance.BLUE, blue, BallType.POLLEN, null, 0));
         assertEquals(FireReasons.SUB_G417, r.check(tele(90), null, blue, BallType.POLLEN, null, 0));
         assertTrue(ShotRules.ownCell(Alliance.RED, HiveModel.cellTargetId(TagMap.HIVE_RED, TagMap.CELL_REAR)));
@@ -79,7 +75,7 @@ public class ShotRulesTest {
         ShotTarget lob = new ShotTarget();
         FlowerTarget.target(FlowerTarget.RED_WALL, p, lob);
         assertEquals(FireReasons.SUB_G410_LOB, r.check(tele(90), Alliance.RED, lob, BallType.OWN_NECTAR, null, 0));
-        // 1:00 left is not yet unlocked with a 1 s margin; 0:59 is
+        // 1:00 left is not yet unlocked with the 1 s margin
         assertFalse(r.flowerUnlocked(tele(60.0)));
         assertEquals(FireReasons.SUB_G410_LOB, r.check(tele(60.0), Alliance.RED, lob, BallType.OWN_NECTAR, null, 0));
         assertTrue(r.flowerUnlocked(tele(59.0)));
@@ -106,12 +102,5 @@ public class ShotRulesTest {
         // a HIVE shot takes any piece
         assertEquals(FireReasons.SUB_NONE,
                 r.check(tele(59.0), Alliance.RED, cell(TagMap.HIVE_RED), BallType.UNKNOWN, null, 0));
-    }
-
-    @Test
-    public void orderG417First() {
-        ShotRules r = new ShotRules(ShotFixtures.freshParams());
-        ShotTarget blue = cell(TagMap.HIVE_BLUE);
-        assertEquals(FireReasons.SUB_G417, r.check(tele(0.1), Alliance.RED, blue, BallType.POLLEN, null, 0));
     }
 }

@@ -5,19 +5,10 @@ import org.firstinspires.ftc.teamcode.io.ShovelInputs;
 import org.firstinspires.ftc.teamcode.subsystems.Shovel;
 
 /**
- * QB Shovel Tuning, the pure program behind the thin SDK shell (SHOVEL-SPEC-v2 8.3, PROVISIONAL
- * [VERIFY SHOVEL-v2]): the field DRAIN angle procedure, docked on the FLOWER. FLOWER only.
- * <ol>
- *   <li>A toggles STOW and INSERT: INSERT seats the bail on its shoes (still for the seat time), reads the INSERT
- *       reference, then goes limp; STOW commands the contact, seats, re-reads, then limp.</li>
- *   <li>Y commands DRAIN from this dock's INSERT reading (refused until one is read).</li>
- *   <li>D-pad up and down step the DRAIN alpha by {@code TUNE_STEP_DEG} (0.25 deg), clamped to the low setpoint and
- *       the active set's high setpoint; it never holds a value above the high setpoint.</li>
- *   <li>The value is kept as the bed angle alpha (from level), never as a servo position, so it survives a servo swap
- *       or a re-zero ({@link #drainAlphaDeg}; the shell stores it in {@code Shovel.DRAIN_DEG}).</li>
- * </ol>
- * <b>The one button rule</b>: X, B, BACK, or any undeclared button stops every output the same loop (the shovel goes
- * limp, nothing commanded); A starts again. Every move times out. Pure, allocation-free; {@link Shovel} writes.
+ * The QB Shovel Tuning program [VERIFY]: finds the DRAIN angle while docked on the FLOWER. A toggles STOW and INSERT;
+ * each seats, then goes limp. Y commands DRAIN from this dock's INSERT reading. D-pad up and down step the DRAIN angle
+ * between the low and high setpoints. A stop key goes limp in the same loop, and A starts again. Every move times out.
+ * The DRAIN value is the bed angle from level (deg), so it survives a servo swap.
  */
 public final class ShovelTuningProgram {
     public static final int DECLARED = GamepadInputs.A | GamepadInputs.Y | GamepadInputs.DPAD_UP
@@ -42,13 +33,6 @@ public final class ShovelTuningProgram {
     private double stillSinceS;
     private int lastButtons;
 
-    /**
-     * @param shovel       the shovel actuator (the only writer)
-     * @param drainDeg     the stored DRAIN alpha ({@code Shovel.DRAIN_DEG}, or the riding set's)
-     * @param lowDeg       {@code DRAIN_LOW_DEG}
-     * @param highDeg      the active set's high setpoint ({@code DRAIN_HIGH_DEG} or {@code RIDING_DRAIN_HIGH_DEG})
-     * @param stepDeg      {@code TUNE_STEP_DEG}
-     */
     public ShovelTuningProgram(Shovel shovel, double drainDeg, double lowDeg, double highDeg, double stepDeg,
                                double stowAlphaDeg, double insertAlphaDeg, double seatStillS, double seatStillBandDeg,
                                double moveTimeoutS) {
@@ -64,12 +48,10 @@ public final class ShovelTuningProgram {
         this.drainDeg = clampDrain(drainDeg);
     }
 
-    /** The DRAIN alpha clamped to the low and high setpoints. */
-    public double clampDrain(double alpha) {
+    private double clampDrain(double alpha) {
         return Math.max(lowDeg, Math.min(highDeg, alpha));
     }
 
-    /** One loop: the buttons, the shovel feedback, the time. */
     public void update(GamepadInputs g, ShovelInputs in, double tS, double dtS) {
         shovel.read(in, dtS);
         int now = g.buttons[0] | g.buttons[1];
@@ -160,7 +142,7 @@ public final class ShovelTuningProgram {
         shovel.limp();
     }
 
-    /** Every output off now (limp); A starts again. */
+    /** Limp now; A starts again. */
     public void stop() {
         phase = Phase.STOPPED;
         shovel.limp();
@@ -170,7 +152,7 @@ public final class ShovelTuningProgram {
         return phase;
     }
 
-    /** The DRAIN alpha to store (deg from level). */
+    /** The DRAIN angle to store (deg from level). */
     public double drainAlphaDeg() {
         return drainDeg;
     }

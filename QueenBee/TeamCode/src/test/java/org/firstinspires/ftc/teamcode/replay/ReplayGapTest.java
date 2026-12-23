@@ -7,6 +7,8 @@ import static org.junit.Assert.assertTrue;
 import java.util.Arrays;
 import java.util.SplittableRandom;
 
+import org.junit.Test;
+
 import org.firstinspires.ftc.teamcode.core.LoopContext;
 import org.firstinspires.ftc.teamcode.io.Inputs;
 import org.firstinspires.ftc.teamcode.io.Outputs;
@@ -14,12 +16,8 @@ import org.firstinspires.ftc.teamcode.io.replay.ReplayLog;
 import org.firstinspires.ftc.teamcode.io.replay.ReplayParts;
 import org.firstinspires.ftc.teamcode.logging.LogFixtures;
 import org.firstinspires.ftc.teamcode.logging.LogMetadata;
-import org.junit.Test;
 
-/**
- * {@code ReplayGapTest}: a log with a dropped loop stops at the first missing loop index and says
- * "replay not valid after loop N", never a false mismatch; a cut-off file stops before its last loop.
- */
+/** A log with a dropped loop, or cut off, replays only up to the last loop it can prove, never as a false mismatch. */
 public class ReplayGapTest {
     /** Logs 60 loops, holding the writer (an SD stall) so loops 30 to some N are dropped. */
     static byte[] logWithDrop(LogFixtures.MemoryLog m) {
@@ -41,10 +39,7 @@ public class ReplayGapTest {
 
     @Test
     public void replayStopsAtTheFirstMissingLoopIndex() throws Exception {
-        // A ring that holds the header plus the first key frame, and about 6 busy loops (6,500 B since the header
-        // gained /Loop/SlowWrite and /Loop/Overrun; at 6,000 the first frame no longer fit beside the header; 7,200 B
-        // since the header gained the viewer entries; 8,000 B since the webcam records gained the
-        // fields).
+        // A ring that holds the header, the first key frame, and a few busy loops.
         LogFixtures.MemoryLog m = new LogFixtures.MemoryLog(LogMetadata.World.ROBOT, 8_000);
         byte[] file = logWithDrop(m);
         assertTrue("loops were dropped", m.log.framesDropped() > 0);

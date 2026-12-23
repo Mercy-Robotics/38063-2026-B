@@ -6,10 +6,7 @@ import java.util.Random;
 
 import org.junit.Test;
 
-/**
- * ClearanceOpCountTest: at most 64 ClearanceMap checks per loop, in
- * the worst case of every clamp and in 2,000 loops of the whole superstructure with random goals.
- */
+/** The per-loop budget of ClearanceMap checks, in the worst case and with random goals. */
 public class ClearanceOpCountTest {
     @Test
     public void theWorstCaseLoopFitsTheBudget() {
@@ -40,6 +37,5 @@ public class ClearanceOpCountTest {
             r.loop();
             assertTrue("loop " + k, r.sup.clamp.checks() <= ClearanceClamp.MAX_CHECKS_PER_LOOP);
         }
-        assertTrue(r.sup.clamp.maxChecks() <= ClearanceClamp.MAX_CHECKS_PER_LOOP);
     }
 }

@@ -32,12 +32,7 @@ import org.junit.Before;
 import org.junit.Test;
 
 /**
- * The FIELDLAB-to-ANALYZE contract: card files written the way the FieldLab cards write them (through
- * {@link CardFormat#writer}, the {@link CardFormat} row vocabulary, and FIELDLAB's conventions: {@code i} = -1 rows for
- * a missing device, failed calls with a note, context rows, {@code FIRST2S}, a first loop with period 0, {@code c1} to
- * {@code c4} parts, {@code id} -1 for a frame with no tag, K7grid's run of many builds, bytes -1 without a meter, FL-16's
- * counts and context keys) give the right section, with no row silently lost and no row wrongly counted. The numbers
- * are synthetic and round.
+ * The FieldLab-to-ANALYZE contract: rows written the way the cards write them, none silently lost or wrongly counted.
  */
 public class FieldLabRowsTest {
     private static final Charset UTF8 = Charset.forName("UTF-8");

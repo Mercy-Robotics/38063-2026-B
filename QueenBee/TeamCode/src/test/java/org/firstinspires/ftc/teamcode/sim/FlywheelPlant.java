@@ -3,11 +3,9 @@ package org.firstinspires.ftc.teamcode.sim;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 
 /**
- * The flywheel:
- * {@code J dw/dt = tau_stall (V u / V_nom - w / w_free) - b w - c sign(w)} on the motor shaft, with the main-shaft
- * inertia reflected through the 16T:24T belt ({@code QbConfig.Shooter}); the encoder counts 28 per motor turn. Ball
- * loads come with the balls: {@link #ballLeft} sets the main shaft to the speed {@code TruthLaunch} leaves after a
- * ball (the wheel dip), and the motor recovers from there. Motor values from goBILDA's 6000 rpm sheet [VERIFY].
+ * {@code J dw/dt = tau_stall (V u / V_nom - w / w_free) - b w - c sign(w)} on the motor shaft, main-shaft inertia
+ * reflected through the 16T:24T belt; 28 counts per motor turn. Motor values from goBILDA's 6000 rpm sheet
+ * [VERIFY].
  */
 final class FlywheelPlant {
     static final double STALL_TORQUE_NM = 0.1442;

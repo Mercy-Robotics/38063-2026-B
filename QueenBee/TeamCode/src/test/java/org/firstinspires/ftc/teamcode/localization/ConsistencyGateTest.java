@@ -7,10 +7,7 @@ import static org.junit.Assert.assertTrue;
 import org.firstinspires.ftc.teamcode.math.Kalman3;
 import org.junit.Test;
 
-/**
- * The chi-square limits 9.0 (one value) and 11.8 (two values) at 99.7 %, applied by the range
- * layer; and a tag's {@code d2} is logged but never rejects while {@code TAG_D2_GATE_ENABLED} is false.
- */
+/** The 99.7 % chi-square limits, and a tag's {@code d2} that is logged but never refuses while the gate is off. */
 public class ConsistencyGateTest {
     private final Kalman3 k3 = new Kalman3();
     private final PoseUncertainty u = new PoseUncertainty(k3);
@@ -22,12 +19,6 @@ public class ConsistencyGateTest {
         rl.beginLoop(0, 0, 0);
         rl.seed(1, 1, 0);
         u.resetDiagonal(0.010, 0.010, 0.01);
-    }
-
-    @Test
-    public void theLimitsAre9And11Point8() {
-        assertEquals(9.0, WallUpdate.CHI2_1, 0.0);
-        assertEquals(11.8, WallUpdate.CHI2_2, 0.0);
     }
 
     @Test
@@ -45,25 +36,16 @@ public class ConsistencyGateTest {
 
     @Test
     public void twoValuesAtTheLimit() {
-        g.set(Double.POSITIVE_INFINITY, RejectReason.NONE, WallUpdate.CHI2_2, RejectReason.INCONSISTENT);
+        g.set(Double.POSITIVE_INFINITY, RejectReason.NONE, TagUpdate.CHI2_2, RejectReason.INCONSISTENT);
         double r = 0.004 * 0.004;
         double[] r4 = {r, 0, 0, r};
         double s = 0.010 * 0.010 + r;
         double nu = Math.sqrt(11.8 * s / 2.0); // equal parts in x and y
         seed();
-        assertTrue(rl.update2(0.99 * nu, 0.99 * nu, r4, 0, 0, g, rec));
+        assertTrue(rl.update2(0.99 * nu, 0.99 * nu, r4, g, rec));
         seed();
-        assertFalse(rl.update2(1.01 * nu, 1.01 * nu, r4, 0, 0, g, rec));
+        assertFalse(rl.update2(1.01 * nu, 1.01 * nu, r4, g, rec));
         assertEquals(RejectReason.INCONSISTENT, rec.reason);
-    }
-
-    @Test
-    public void aLogOnlyGateNeverRejects() {
-        g.set(Double.POSITIVE_INFINITY, RejectReason.NONE, WallUpdate.CHI2_1, RejectReason.INCONSISTENT);
-        g.chiLogOnly = true;
-        seed();
-        assertTrue(rl.update1(0.2, 0, 1, 0, 0, 1e-6, g, rec));
-        assertTrue(rec.d2 > 100);
     }
 
     @Test

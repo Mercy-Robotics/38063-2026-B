@@ -2,16 +2,13 @@ package org.firstinspires.ftc.teamcode.logging;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.Collections;
+import java.util.Arrays;
 import java.util.List;
 import java.util.TreeMap;
 
 /**
- * Pure WPILOG 1.0 reader, the inverse of {@link WpilogWriter}: reads a whole file into entries
- * and records, in file order. A file cut off inside a record (a power loss) is read up to the last whole record and marked
- * {@link Log#truncated}; a record that does not fit its entry is counted in {@link Log#badRecords}, never thrown.
- * <p>
- * Used by replay and tests on the laptop, never on the OpMode thread (it allocates per record).
+ * WPILOG 1.0 reader, the inverse of {@link WpilogWriter}, for replay and tests (it allocates per record). A file cut off
+ * inside a record is read up to the last whole record; a record that does not fit its entry is counted, never thrown.
  */
 public final class WpilogReader {
     private WpilogReader() {
@@ -26,7 +23,6 @@ public final class WpilogReader {
         }
     }
 
-    /** One timestamped data record of an entry. */
     public static final class Record {
         public final Entry entry;
         public final long us;
@@ -72,12 +68,11 @@ public final class WpilogReader {
         }
     }
 
-    /** One entry: its Start record and the data records that follow until its Finish (if any). */
     public static final class Entry {
         public final int id;
         public final String name;
         public final String type;
-        /** The latest metadata (a Set metadata record replaces it). */
+        /** The latest metadata. */
         public String metadata;
         public final long startUs;
         /** -1 when the file never finishes the entry. */
@@ -93,11 +88,10 @@ public final class WpilogReader {
         }
     }
 
-    /** A whole file. */
     public static final class Log {
         public int version;
         public String extraHeader;
-        /** Entries in the order of their Start records. */
+        /** In the order of their Start records. */
         public final List<Entry> entries = new ArrayList<>();
         /** Every data record in file order. */
         public final List<Record> records = new ArrayList<>();
@@ -106,7 +100,6 @@ public final class WpilogReader {
         /** True when the file ends inside a record. */
         public boolean truncated;
 
-        /** The first entry with this name, or null. */
         public Entry entry(String name) {
             for (Entry e : entries) {
                 if (e.name.equals(name)) {
@@ -115,16 +108,15 @@ public final class WpilogReader {
             }
             return null;
         }
-
-        public List<Entry> entriesView() {
-            return Collections.unmodifiableList(entries);
-        }
     }
 
-    /** Reads {@code data[0, length)} as one WPILOG file. */
+    public static Log read(byte[] data) throws FormatException {
+        return read(data, data.length);
+    }
+
+    /** Reads {@code data[0, length)} as one file. */
     public static Log read(byte[] data, int length) throws FormatException {
-        if (length < 6 || data[0] != 'W' || data[1] != 'P' || data[2] != 'I' || data[3] != 'L' || data[4] != 'O'
-                || data[5] != 'G') {
+        if (length < 6 || !"WPILOG".equals(new String(data, 0, 6, StandardCharsets.ISO_8859_1))) {
             throw new FormatException("not a WPILOG file: it does not start with the WPILOG header");
         }
         if (length < 12) {
@@ -137,7 +129,7 @@ public final class WpilogReader {
                     + " is not 1.0");
         }
         int extraLen = (int) readUint(data, 8, 4);
-        if (extraLen < 0 || 12 + extraLen > length) {
+        if (extraLen < 0 || extraLen > length - 12) {
             throw new FormatException("WPILOG file cut off inside its header");
         }
         file.extraHeader = new String(data, 12, extraLen, StandardCharsets.UTF_8);
@@ -149,73 +141,73 @@ public final class WpilogReader {
             int idLen = (lens & 0x3) + 1;
             int sizeLen = ((lens >> 2) & 0x3) + 1;
             int tsLen = ((lens >> 4) & 0x7) + 1;
-            int headLen = 1 + idLen + sizeLen + tsLen;
-            if (at + headLen > length) {
+            int start = at + 1 + idLen + sizeLen + tsLen;
+            if (start > length) {
                 file.truncated = true;
                 break;
             }
             int id = (int) readUint(data, at + 1, idLen);
             long size = readUint(data, at + 1 + idLen, sizeLen);
             long us = readUint(data, at + 1 + idLen + sizeLen, tsLen);
-            int start = at + headLen;
             if (size > length - start) {
                 file.truncated = true;
                 break;
             }
-            int n = (int) size;
-            at = start + n;
-            if (id != 0) {
-                Entry e = open.get(id);
-                if (e == null || !fits(e.type, data, start, n)) {
-                    file.badRecords++;
-                    continue;
-                }
-                byte[] payload = new byte[n];
-                System.arraycopy(data, start, payload, 0, n);
-                Record r = new Record(e, us, payload);
-                e.records.add(r);
-                file.records.add(r);
-                continue;
-            }
-            if (n < 5) {
-                file.badRecords++;
-                continue;
-            }
-            int kind = data[start] & 0xFF;
-            int target = (int) readUint(data, start + 1, 4);
-            if (kind == 0) {
-                String[] s = lenStrings(data, start + 5, start + n, 3);
-                if (s == null || target == 0 || open.containsKey(target)) {
-                    file.badRecords++;
-                    continue;
-                }
-                Entry e = new Entry(target, s[0], s[1], s[2], us);
-                file.entries.add(e);
-                open.put(target, e);
-            } else if (kind == 1) {
-                Entry e = open.remove(target);
-                if (e == null) {
-                    file.badRecords++;
-                } else {
-                    e.finishUs = us;
-                }
-            } else if (kind == 2) {
-                Entry e = open.get(target);
-                String[] s = lenStrings(data, start + 5, start + n, 1);
-                if (e == null || s == null) {
-                    file.badRecords++;
-                } else {
-                    e.metadata = s[0];
-                }
-            } else {
+            at = start + (int) size;
+            boolean ok = id == 0 ? readControl(file, open, data, start, at, us)
+                    : readData(file, open.get(id), data, start, at, us);
+            if (!ok) {
                 file.badRecords++;
             }
         }
         return file;
     }
 
-    public static Log read(byte[] data) throws FormatException {
-        return read(data, data.length);
+    private static boolean readData(Log file, Entry e, byte[] data, int start, int end, long us) {
+        if (e == null || !fits(e.type, data, start, end - start)) {
+            return false;
+        }
+        Record r = new Record(e, us, Arrays.copyOfRange(data, start, end));
+        e.records.add(r);
+        file.records.add(r);
+        return true;
+    }
+
+    private static boolean readControl(Log file, TreeMap<Integer, Entry> open, byte[] data, int start, int end, long us) {
+        if (end - start < 5) {
+            return false;
+        }
+        int target = (int) readUint(data, start + 1, 4);
+        Entry e = open.get(target);
+        switch (data[start]) {
+            case 0: { // Start
+                String[] s = lenStrings(data, start + 5, end, 3);
+                if (s == null || target == 0 || e != null) {
+                    return false;
+                }
+                e = new Entry(target, s[0], s[1], s[2], us);
+                file.entries.add(e);
+                open.put(target, e);
+                return true;
+            }
+            case 1: // Finish
+                if (e == null) {
+                    return false;
+                }
+                e.finishUs = us;
+                open.remove(target);
+                return true;
+            case 2: { // Set metadata
+                String[] s = lenStrings(data, start + 5, end, 1);
+                if (e == null || s == null) {
+                    return false;
+                }
+                e.metadata = s[0];
+                return true;
+            }
+            default:
+                return false;
+        }
     }
 
     private static boolean fits(String type, byte[] data, int start, int n) {
@@ -272,7 +264,7 @@ public final class WpilogReader {
         return out;
     }
 
-    /** Little-endian unsigned integer of {@code n} bytes (1 to 8) at {@code at}. */
+    /** Little-endian unsigned integer of {@code n} bytes (1 to 8). */
     static long readUint(byte[] b, int at, int n) {
         long v = 0;
         for (int i = n - 1; i >= 0; i--) {

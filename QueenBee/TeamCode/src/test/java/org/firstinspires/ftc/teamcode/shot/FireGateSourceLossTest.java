@@ -8,12 +8,7 @@ import java.util.function.Consumer;
 
 import org.junit.Test;
 
-/**
- * FireGate source loss: each sensor-fed term (fix age, pose trust, wheel
- * observer, turret, hood feedback, lift, IMU tilt and rate, S2, gate, battery, velocity) refuses when its source is
- * stale, missing, faulted, or non-finite (NaN and infinity, cleared by {@link ShotInputs#validate}); TILTED and ROCKING
- * fail closed.
- */
+/** Every sensor-fed gate refuses when its source is stale, missing, faulted, or non-finite. */
 public class FireGateSourceLossTest {
     private static final double NAN = Double.NaN;
     private static final double INF = Double.POSITIVE_INFINITY;

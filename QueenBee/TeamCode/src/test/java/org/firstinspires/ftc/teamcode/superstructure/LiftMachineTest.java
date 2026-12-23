@@ -7,11 +7,6 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Before;
 import org.junit.Test;
 
-/**
- * LiftMachine: no move in INIT, re-zero after START only, moves
- * only with the shovel STOW or GATE, AUTO_RAISE off, a raise only while still, every move timed out. Moves the
- * LiftLogicTest and LiftHomingTest cases that still apply.
- */
 public class LiftMachineTest {
     private LiftMachine m;
     private LiftMachine.In in;
@@ -31,11 +26,6 @@ public class LiftMachineTest {
 
     private long counts(double heightM) {
         return Math.round(heightM * LiftMachine.COUNTS_PER_M);
-    }
-
-    @Test
-    public void autoRaiseIsOffByDefault() {
-        assertFalse(m.autoRaise);
     }
 
     @Test

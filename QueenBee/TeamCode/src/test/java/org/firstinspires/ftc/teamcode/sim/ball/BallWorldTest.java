@@ -12,9 +12,8 @@ import org.firstinspires.ftc.teamcode.sim.shot.ShotTruthWorld;
 import org.junit.Test;
 
 /**
- * {@code BallWorldTest}: the intake capture, the 1-D path with the gate's one
- * ball per opening, S1's integration-period typing, and S2 edges exact to the physics step. Every number checked here
- * is the sim's own estimate [est], not a robot value.
+ * Intake capture, the 1-D path and gate, S1 typing, and S2 edges exact to the step. Numbers are the sim's estimates
+ * [est].
  */
 public class BallWorldTest {
     private static final long STEP_NS = 2_000_000L;

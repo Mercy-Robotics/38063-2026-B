@@ -5,35 +5,29 @@ import org.firstinspires.ftc.teamcode.sim.SimChassis;
 import org.firstinspires.ftc.teamcode.sim.SimWorld;
 
 /**
- * DEFENDER: from {@link #shadowFromS} (TELEOP's start by default) it shadows our robot,
- * staying between us and the field center (where our shots go) a hand's width off our side; from {@link #laneFromS} it
- * drives to a lane spot (a face of our HIVE) and sits there. It keeps the PIN rule (G421): when its PIN clock on us
- * reaches {@link #backOffAtPinS} it backs off 1 m for {@link #backOffS}. Holds still before {@link #shadowFromS} (AUTO,
- * G402). Deterministic; no allocation per step.
+ * In TELEOP it shadows our robot, staying between us and the field center; from {@link #laneFromS} it drives to a spot at a
+ * face of our HIVE and sits there. It keeps the PIN rule (G421): when its PIN clock on us reaches
+ * {@link #BACK_OFF_AT_PIN_S} it backs off 1 m for {@link #BACK_OFF_S}. It holds still in AUTO (G402).
  */
 public final class Defender implements AgentPolicy {
-    public double shadowFromS = Arena.TELEOP_START_S;
     public double laneFromS = Double.POSITIVE_INFINITY;
     public double laneX;
     public double laneY;
     public double laneHeading;
     /** Gap kept to our robot while shadowing (m). */
-    public double standoffM = 0.05;
-    public double maxMps = 1.3;
-    public double backOffAtPinS = 2.0;
-    public double backOffS = 3.0;
+    private static final double STANDOFF_M = 0.05;
+    private static final double MAX_MPS = 1.3;
+    private static final double BACK_OFF_AT_PIN_S = 2.0;
+    private static final double BACK_OFF_S = 3.0;
     private double backOffUntilS = Double.NEGATIVE_INFINITY;
     private final double[] scratch = new double[2];
-    /** Back-offs taken. */
-    public int backOffs;
 
     /** A defender that shadows from TELEOP's start and never parks in a lane. */
     public Defender() {
     }
 
     /**
-     * A defender that parks from {@code fromS} at the audience face of the HIVE on {@code ourRed}'s half (the 1:20
-     * benchmark of : from match time 38 + 40 = 78 s) [est spot].
+     * A defender that parks from {@code fromS} at the audience face of the HIVE on {@code ourRed}'s half.
      */
     public static Defender audienceFace(boolean ourRed, double fromS) {
         Defender d = new Defender();
@@ -53,35 +47,34 @@ public final class Defender implements AgentPolicy {
 
     @Override
     public void command(SimAgent self, SimWorld world, double tS, double[] out) {
-        if (tS < shadowFromS) {
+        if (tS < Arena.TELEOP_START_S) {
             Steer.hold(out);
             return;
         }
         if (tS >= laneFromS) {
-            Steer.around(self, laneX, laneY, laneHeading, maxMps, out, scratch);
+            Steer.around(self, laneX, laneY, laneHeading, MAX_MPS, out, scratch);
             return;
         }
         Arena a = Arena.of(world);
         SimChassis us = world.chassis;
-        if (a.pinOnUsS(self) >= backOffAtPinS) {
-            backOffUntilS = tS + backOffS;
-            backOffs++;
+        if (a.pinOnUsS(self) >= BACK_OFF_AT_PIN_S) {
+            backOffUntilS = tS + BACK_OFF_S;
         }
         double faceUs = StrictMath.atan2(us.yM - self.yM, us.xM - self.xM);
         if (tS < backOffUntilS) {
             double dx = self.xM - us.xM;
             double dy = self.yM - us.yM;
             double d = Math.max(1e-6, Math.hypot(dx, dy));
-            Steer.around(self, us.xM + dx / d * 1.0, us.yM + dy / d * 1.0, faceUs, maxMps, out, scratch);
+            Steer.around(self, us.xM + dx / d * 1.0, us.yM + dy / d * 1.0, faceUs, MAX_MPS, out, scratch);
             return;
         }
         double mid = FieldConfig.FIELD_SIZE_M / 2.0;
         double dx = mid - us.xM;
         double dy = mid - us.yM;
         double d = Math.max(1e-6, Math.hypot(dx, dy));
-        double off = a.chassisHalfM + self.halfSideM + standoffM;
+        double off = a.chassisHalfM + self.halfSideM + STANDOFF_M;
         double tx = Math.max(self.halfSideM, Math.min(FieldConfig.FIELD_SIZE_M - self.halfSideM, us.xM + dx / d * off));
         double ty = Math.max(self.halfSideM, Math.min(FieldConfig.FIELD_SIZE_M - self.halfSideM, us.yM + dy / d * off));
-        Steer.around(self, tx, ty, faceUs, maxMps, out, scratch);
+        Steer.around(self, tx, ty, faceUs, MAX_MPS, out, scratch);
     }
 }

@@ -6,10 +6,8 @@ import org.firstinspires.ftc.teamcode.io.DriveOutputs;
 import org.firstinspires.ftc.teamcode.io.SlowWriteQueue;
 
 /**
- * The four drive motors (power only; the drive encoders are not wired). Each power goes through the robot's
- * {@code OutputCache} and lands on the drive plant at its own write time. A zero-power behavior change (BRAKE or
- * FLOAT) is a motor-mode write, so it goes through the {@code SlowWriteQueue} (one per motor, at most one per loop);
- * the plant switches on the first one.
+ * The four drive motors. Power goes through {@code OutputCache}; a zero-power behavior change goes through the
+ * {@code SlowWriteQueue}, and the plant switches on the first motor's write.
  */
 public final class DriveIOSim implements DriveIO {
     private final SimBus bus;

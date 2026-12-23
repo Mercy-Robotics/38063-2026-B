@@ -4,33 +4,19 @@ import org.firstinspires.ftc.teamcode.math.Angles;
 import org.firstinspires.ftc.teamcode.math.Kalman3;
 
 /**
- * The tag solve: a small least-squares fit of the robot pose to the tags' no-crosshair image
- * angles, through {@link CameraChain} at the capture-time turret angle and lift height.
- *
- * <pre>
- * unknowns:  q = (x, y, theta, dphi), from the predicted pose at t_cap and dphi = 0
- * minimize:  sum_i [(tx_i - tx_hat_i)^2 + (ty_i - ty_hat_i)^2] / sigma_i^2 + (dphi / SIGMA_PITCH)^2
- *            [+ ((theta - theta_pred) / sigma_theta_pred)^2 in XY mode]
- * sigma_i^2 = SIGMA_ANG^2 + (SIGMA_MAP / r_i)^2 + (|omega_cam| (SIGMA_T + EXPOSURE / 2))^2
- * </pre>
- *
- * Gauss-Newton, exactly {@value #ITERATIONS} steps, the analytic Jacobian, a 4 x 4 Cholesky solve; then the covariance
- * {@code (J^T W J + priors)^-1} and the residual at the solution. At most {@value #MAX_TAGS} tags. FULL mode (heading
- * measured) needs two tags at least {@code fullBaselineM} apart (0.2286 m) and every tag at least {@code minTagPx}
- * across; otherwise XY (the heading held by its prior, so the solved heading is never fed back). In XY mode the heading
- * lever of 8.5 ({@code R_xy += g g^T sigma_theta^2}) is already in the (x, y) block of the covariance, because the
- * heading is an unknown with its prior, not a fixed value. No allocation after construction. Pure Java.
+ * The tag solve: a least-squares fit of the robot pose and a small camera pitch error to the tags' no-crosshair image
+ * angles, through {@link CameraChain} at the capture-time turret angle and lift height. Exactly {@value #ITERATIONS}
+ * Gauss-Newton steps. FULL mode measures the heading too and needs two tags far enough apart; XY mode holds the heading
+ * near its prior. Does not allocate.
  */
 public final class TagSolver {
-    /** The solve mode. */
     public enum Mode { FULL, XY }
 
     /** Tags used at most (the largest by area if more). */
     public static final int MAX_TAGS = 8;
-    /** Gauss-Newton steps, always. */
     public static final int ITERATIONS = 3;
 
-    /** One frame's tags, filled in place by the caller (map points from {@code TagMap} for the believed tilt state). */
+    /** One frame's tags, filled in place by the caller. */
     public static final class TagObs {
         public int count;
         public final int[] id = new int[MAX_TAGS];
@@ -42,7 +28,7 @@ public final class TagSolver {
         public final double[] pxM = new double[MAX_TAGS];
         public final double[] pyM = new double[MAX_TAGS];
         public final double[] pzM = new double[MAX_TAGS];
-        /** Tag size across in the image (px; from the corners). */
+        /** Tag size across in the image (px). */
         public final double[] sizePx = new double[MAX_TAGS];
 
         public void clear() {
@@ -72,23 +58,19 @@ public final class TagSolver {
         public double sigmaMapM;
         public double sigmaTimeS;
         public double exposureS;
-        /** The pitch prior at this frame's acceleration. */
         public double sigmaPitchRad;
-        /** The camera's yaw rate in the field (robot turn plus turret rate). */
+        /** The camera's yaw rate in the field. */
         public double omegaCamRadPerS;
         /**
-         * A FULL solve whose heading sigma exceeds this is reported as XY (8.5 "the hard case"): one row of tags seen
-         * face-on barely separates a sideways shift from a turn, so the heading prior conditions the solution instead
-         * (one Kalman row on the solved state, no extra Gauss-Newton step). Infinite: never.
+         * A FULL solve whose heading sigma exceeds this is reported as XY: one row of tags seen face-on barely separates
+         * a sideways shift from a turn, so the heading prior conditions the solution instead.
          */
         public double fullMaxHeadSigmaRad = Double.POSITIVE_INFINITY;
     }
 
-    /** The solve result. */
     public static final class SolveResult {
         public boolean ok;
         public Mode mode;
-        public int tags;
         public double xM;
         public double yM;
         public double hRad;
@@ -97,11 +79,9 @@ public final class TagSolver {
         public final double[] cov9 = new double[9];
         /** Rms of the angle residuals at the solution (rad). */
         public double rmsRad;
-        /** The total cost J at the solution (priors included). */
         public double cost;
         /** Mean slant range from the lens (m). */
         public double avgRangeM;
-        /** Gauss-Newton steps taken (always {@link #ITERATIONS} when ok). */
         public int iterations;
     }
 
@@ -114,21 +94,12 @@ public final class TagSolver {
     private final double[] ang = new double[2];
     private final double[] jac = new double[8];
     private final double[] d3 = new double[3];
-    private int lastIterations;
 
     public TagSolver(CameraChain chain) {
         this.chain = chain;
     }
 
-    /** Gauss-Newton steps in the last solve (the operation-count gate). */
-    public int lastIterations() {
-        return lastIterations;
-    }
-
-    /**
-     * FULL when at least two tags sit {@code fullBaselineM} or more apart and every tag is at least {@code minTagPx}
-     * across; XY otherwise.
-     */
+    /** FULL when at least two tags sit {@code fullBaselineM} apart and every tag is {@code minTagPx} across. */
     public static Mode chooseMode(TagObs obs, double fullBaselineM, double minTagPx) {
         if (obs.count < 2) {
             return Mode.XY;
@@ -154,19 +125,16 @@ public final class TagSolver {
     }
 
     /**
-     * Solves the robot pose.
+     * Solves the robot pose from the predicted pose at capture.
      *
-     * @param guessX           predicted x at t_cap (m)
-     * @param sigmaHeadPredRad the heading prior in XY mode (ignored in FULL)
-     * @return true when the solve converged to finite numbers with every tag in front of the camera
+     * @param sigmaHeadPredRad the heading prior in XY mode
+     * @return true when it converged to finite numbers with every tag in front of the camera
      */
     public boolean solve(TagObs obs, double turretRad, double liftM, double guessX, double guessY, double guessH,
                          Mode mode, double sigmaHeadPredRad, Noise noise, SolveResult out) {
         out.ok = false;
         out.mode = mode;
-        out.tags = obs.count;
         out.iterations = 0;
-        lastIterations = 0;
         if (obs.count < 1 || (mode == Mode.FULL && obs.count < 2)) {
             return false;
         }
@@ -188,7 +156,6 @@ public final class TagSolver {
             qy += step4[1];
             qh += step4[2];
             qp += step4[3];
-            lastIterations++;
         }
         if (!normal(obs, turretRad, liftM, qx, qy, qh, qp, noise, blur, wPitch, wHead, guessH)) {
             return false;
@@ -214,19 +181,17 @@ public final class TagSolver {
         out.hRad = Angles.normalize(qh);
         out.dPitchRad = qp;
         out.rmsRad = Math.sqrt(sumSq / (2.0 * obs.count));
-        out.cost = cost;
         out.avgRangeM = rangeSum / obs.count;
-        out.iterations = lastIterations;
+        out.iterations = ITERATIONS;
         out.ok = finite(qx) && finite(qy) && finite(qh) && finite(qp) && finite(out.rmsRad);
         return out.ok;
     }
 
-    // filled by normal()
+    // Filled by normal().
     private double sumSq;
-    private double cost;
     private double rangeSum;
 
-    /** Builds J^T W J + priors into n16 and J^T W r + prior terms into g4 at q; false if a tag is behind the camera. */
+    /** Builds J^T W J plus the priors into n16 and J^T W r into g4 at q; false if a tag is behind the camera. */
     private boolean normal(TagObs obs, double turretRad, double liftM, double qx, double qy, double qh, double qp,
                            Noise noise, double blur, double wPitch, double wHead, double hPred) {
         for (int i = 0; i < 16; i++) {
@@ -236,7 +201,6 @@ public final class TagSolver {
             g4[i] = 0.0;
         }
         sumSq = 0.0;
-        cost = 0.0;
         rangeSum = 0.0;
         for (int t = 0; t < obs.count; t++) {
             double r = chain.predictWithJacobian(qx, qy, qh, turretRad, liftM, qp, obs.pxM[t], obs.pyM[t], obs.pzM[t],
@@ -251,7 +215,6 @@ public final class TagSolver {
             double e0 = Angles.normalize(obs.txRad[t] - ang[0]);
             double e1 = obs.tyRad[t] - ang[1];
             sumSq += e0 * e0 + e1 * e1;
-            cost += (e0 * e0 + e1 * e1) * w;
             for (int a = 0; a < 4; a++) {
                 g4[a] += w * (jac[a] * e0 + jac[4 + a] * e1);
                 for (int b = 0; b < 4; b++) {
@@ -261,12 +224,10 @@ public final class TagSolver {
         }
         n16[15] += wPitch;
         g4[3] -= wPitch * qp;
-        cost += wPitch * qp * qp;
         if (wHead > 0) {
             double eh = Angles.normalize(hPred - qh);
             n16[10] += wHead;
             g4[2] += wHead * eh;
-            cost += wHead * eh * eh;
         }
         return true;
     }

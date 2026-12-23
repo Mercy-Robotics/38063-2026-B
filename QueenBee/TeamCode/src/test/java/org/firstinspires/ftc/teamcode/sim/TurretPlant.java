@@ -3,10 +3,8 @@ package org.firstinspires.ftc.teamcode.sim;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 
 /**
- * The turret: two continuous servos with the speed curve
- * {@code w = w_max max(0, |u| - d) / (1 - d) sign(u)}, a first-order lag, an acceleration limit, hard stops at -200
- * and +200 deg (the turret stops dead and the servos keep pushing), and a Through Bore read through backlash at
- * 22,528 counts per turret turn ({@code QbConfig.Turret}). Values [est] until the bench tune.
+ * The turret: two CR servos with a dead-band speed curve, lag, acceleration limit, hard stops at -200 and +200 deg,
+ * and a Through Bore with backlash [est].
  */
 final class TurretPlant {
     static final double DEAD = 0.05;
@@ -21,10 +19,7 @@ final class TurretPlant {
     double angleRad;
     double rateRadPerS;
     private double encoderAngleRad;
-    /**
-     * A lost turret zero (fault matrix, {@code SimWorld.turretZeroLoss}): added to the encoder angle before the counts,
-     * so the robot's turret angle is off by this much while the real turret is where the plant says.
-     */
+    /** Lost zero, added to the encoder angle before the counts. */
     double zeroLossRad;
     long rawCounts;
     double rawCountsPerS;

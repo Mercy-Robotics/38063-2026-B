@@ -38,15 +38,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * {@code HubViewLogTest}: a robot input log read back by the independent reader
- * ({@link IndependentWpilog}, from the format spec, struct values decoded from the file's own schemas) carries the
- * viewer entries with their contract types and metadata: the belief as {@code AScope/Field/Robot} in the FTC center
- * frame at the same times as {@code /Field/Robot}, the predicted arc at 10 Hz and cleared when it ends, the phase
- * ({@code auto}, then {@code ended}; {@code teleop}, {@code endgame} at 0:20 left, {@code ended}; the FLOWER-opens
- * mark at 1:00 left), and the two
- * {@code /DriverStation/*} booleans agreeing with the phase at every record; no truth, piece, or HIVE entry. A dropped
- * frame's phase and booleans are written again; the view can be turned off; {@code ascopeConvert} adds nothing to a hub
- * log; and in competition mode the file still gets every viewer entry (file-only, R704).
+ * A robot input log read back independently carries the viewer entries, phase, and DS booleans, no truth or piece
+ * entries, and still does in competition mode (file only, R704).
  */
 public class HubViewLogTest {
     private static final AScopeFrame F = AScopeFrame.manual();
@@ -139,7 +132,7 @@ public class HubViewLogTest {
             assertEquals(AScopeFrame.heading(p[2]), s.get("rotation.value"), 0.0);
         }
 
-        // the arc: 60 points at 10 Hz while shown (60 loops of 20 ms = 1.2 s: 12 records), then one empty record
+        // the arc: 60 points at 10 Hz while shown (12 records), then one empty record
         List<Long> full = new ArrayList<>();
         int empties = 0;
         for (int k = 0; k < predicted.payloads.size(); k++) {

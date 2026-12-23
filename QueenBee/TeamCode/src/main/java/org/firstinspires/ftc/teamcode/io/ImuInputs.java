@@ -2,41 +2,26 @@ package org.firstinspires.ftc.teamcode.io;
 
 import com.kinetic.KineticInput;
 
+import org.firstinspires.ftc.teamcode.logging.LogFields;
 import org.firstinspires.ftc.teamcode.logging.LogRecord;
 
-/**
- * Hub IMU, plus the yaw rate and quaternion for the frozen and identity checks.
- * Paced: fresh only on its slot loops and during a burst.
- */
-public final class ImuInputs {
-    /** The last read did not throw. */
-    public boolean connected;
-    /** Read this loop. */
-    public boolean fresh;
-    /** This loop's read was a burst read. */
-    public boolean burst;
-    /** Yaw (rad). */
+/** Hub IMU. Paced: fresh only on its slot loops and during a burst. */
+public final class ImuInputs implements LogFields {
+    public boolean connected; // the last read did not throw
+    public boolean fresh; // read this loop
+    public boolean burst; // this loop's read was a burst read
     @KineticInput(units = "rad") public double yawRad;
-    /** Pitch (rad). */
     @KineticInput(units = "rad") public double pitchRad;
-    /** Roll (rad). */
     @KineticInput(units = "rad") public double rollRad;
-    /** Yaw rate (rad/s). */
     @KineticInput(units = "rad/s") public double yawRateRadPerS;
-    /** Orientation quaternion w (identity = 1, 0, 0, 0: a reset IMU). */
-    public double quatW;
-    /** Quaternion x. */
+    public double quatW; // identity (1, 0, 0, 0) means a reset IMU
     public double quatX;
-    /** Quaternion y. */
     public double quatY;
-    /** Quaternion z. */
     public double quatZ;
-    /** Stamp of the last read (ns). */
-    public long sampleNs;
-    /** Measured duration of this loop's read (ns). */
-    public long readNs;
+    public long sampleNs; // stamp of the last read
+    public long readNs; // duration of this loop's read
 
-    /** Writes every field in the fixed order. */
+    @Override
     public void write(LogRecord r) {
         r.putBool(connected);
         r.putBool(fresh);
@@ -53,7 +38,7 @@ public final class ImuInputs {
         r.putLong(readNs);
     }
 
-    /** Reads every field in the order {@link #write} wrote them. */
+    @Override
     public void read(LogRecord r) {
         connected = r.getBool();
         fresh = r.getBool();

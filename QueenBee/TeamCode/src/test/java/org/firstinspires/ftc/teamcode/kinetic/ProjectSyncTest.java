@@ -19,10 +19,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * KINETIC-PLAN.md 16.1 {@code ProjectSyncTest} (the field-size part; the robot block waits for M6): Queen Bee's
- * {@code kinetic.project.json} (written by {@code tools/qbdata/emit.py} from {@code field.size}, CONFIG-GEN.md 9.7) sets
- * {@code fieldSizeIn} to {@link FieldFrames#SIZE_IN}, so Kinetic's paths, keep-outs, collision checks, and alliance flips
- * use the same field size as {@code FieldFrames}, never the pinned library's default (kinetic-requests.md B8).
+ * The project file's field size is {@link FieldFrames#SIZE_IN}, not the pinned library's default, so Kinetic's paths,
+ * keep-outs, and alliance flips line up with ours.
  */
 public class ProjectSyncTest {
     private static final String ASSET_DIR = "src/main/assets/" + AutoFiles.ASSET_DIR;
@@ -32,7 +30,7 @@ public class ProjectSyncTest {
         KineticAuto.setFiles(null);
     }
 
-    /** The TeamCode module folder (the unit tests run in it or in the Android project above it). */
+    /** The unit tests run in the TeamCode folder or in the Android project above it. */
     private static File assetDir() {
         File d = new File(System.getProperty("user.dir")).getAbsoluteFile();
         File here = new File(d, ASSET_DIR);

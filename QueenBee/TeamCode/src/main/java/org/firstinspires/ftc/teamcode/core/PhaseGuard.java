@@ -1,42 +1,30 @@
 package org.firstinspires.ftc.teamcode.core;
 
 /**
- * Wraps each of the 17 loop steps: an exception in a step never leaves the loop. The step's
- * subsystem drops to its safe output ({@link #safeFor}), the fault is counted, and the first fault of a step logs one
- * line through one alert ({@code PHASE_<STEP>}, ERROR). A drive-step exception switches the drive to sticks-only
- * ({@code drive/SticksDrive}, the StarterBot's LEGACY loop guard) for the rest of the OpMode.
- * <p>
- * The caller ({@code Robot}) applies the safe action; this class decides and records. It also keeps the order of the
- * steps run this loop for {@code UpdateOrderTest}. Allocation-free on the normal path; a fault keeps the exception's
- * text once.
- * <p>
- * A {@link VirtualMachineError} (out of memory, stack overflow) or a {@link ThreadDeath} is not a step fault: it is
- * rethrown, so the loop never keeps running in a broken JVM. The SDK's {@code terminateOpModeNow()} throws its
- * {@code ForceStopException} to end the OpMode; that is rethrown too (matched by simple name: pure core cannot import
- * the SDK type). Review R15.
+ * Wraps each loop step so an exception never leaves the loop. It counts the fault, raises one alert per step, and names
+ * the safe action that {@code Robot} applies.
  */
 public final class PhaseGuard {
     /** What the caller does when a step throws. */
     public enum SafeAction {
-        /** CLOCK: the capped {@code dt} is 0 for this loop (nothing integrates over an unknown time). */
+        /** The capped {@code dt} is 0: nothing integrates over an unknown time. */
         ZERO_DT,
-        /** BULK_CLEAR, READ, INTENT: every output safe for this loop (zero drive, mechanisms safe). */
+        /** Zero drive and safe mechanisms for this loop. */
         SAFE_ALL,
-        /** RECORD_INPUTS, RECORD_OUTPUTS: the input recorder is off for the rest of the OpMode. */
+        /** The recorder is off for the rest of the OpMode. */
         LOGGING_OFF,
-        /** FUSION: the pose holds its last value and is marked not trusted. */
+        /** The pose holds its last value and is not trusted. */
         POSE_HOLD,
-        /** GAME_MODEL, SHOT, SUPERSTRUCTURE, MECHANISMS, WORKER_POST: every mechanism output safe for this loop. */
         SAFE_MECHANISMS,
-        /** DRIVE: zero drive this loop, then sticks-only for the rest of the OpMode. */
+        /** Zero drive this loop, then sticks-only for the rest of the OpMode. */
         STICKS_ONLY,
-        /** WRITE: the rest of this loop's writes are skipped; the next loop writes again. */
+        /** The rest of this loop's writes are skipped. */
         SKIP_WRITES,
-        /** PUBLISH: publishing is off for the rest of the OpMode. */
+        /** Off for the rest of the OpMode. */
         PUBLISH_OFF,
-        /** KINETIC_LOOP: Kinetic calls stop for the rest of the OpMode. */
+        /** Off for the rest of the OpMode. */
         KINETIC_OFF,
-        /** LOOP_TIMER: loop timing is off for the rest of the OpMode. */
+        /** Off for the rest of the OpMode. */
         TIMER_OFF
     }
 
@@ -59,7 +47,6 @@ public final class PhaseGuard {
         }
     }
 
-    /** The safe action for a step (fixed by the design, the same in every world). */
     public static SafeAction safeFor(LoopSection s) {
         switch (s) {
             case CLOCK:
@@ -88,21 +75,19 @@ public final class PhaseGuard {
         }
     }
 
-    /** Simple name of the SDK's {@code OpModeManagerImpl.ForceStopException}, rethrown as the OpMode's end. */
+    /** The SDK exception that ends an OpMode, matched by name because core imports no SDK type. */
     static final String FORCE_STOP = "ForceStopException";
 
-    /** Starts a loop's step-order record. */
     public void beginLoop() {
         orderCount = 0;
         current = null;
     }
 
     /**
-     * Runs one step. Returns true when it finished; false when it threw (the fault is recorded; the caller applies
-     * {@link #safeFor}).
+     * True when the step finished; false when it threw and the caller must apply {@link #safeFor}. JVM failures and the
+     * SDK's force stop are rethrown.
      */
     public boolean run(LoopSection s, Runnable step) {
-        // (FORCE_STOP: matched by name, so core keeps no SDK import.)
         current = s;
         if (orderCount < order.length) {
             order[orderCount++] = s;
@@ -114,7 +99,7 @@ public final class PhaseGuard {
             throw fatal;
         } catch (Throwable t) {
             if (t instanceof RuntimeException && FORCE_STOP.equals(t.getClass().getSimpleName())) {
-                throw (RuntimeException) t; // the SDK ending the OpMode (terminateOpModeNow): not a step fault
+                throw (RuntimeException) t;
             }
             fault(s, t);
             return false;
@@ -137,7 +122,6 @@ public final class PhaseGuard {
         }
     }
 
-    /** A new OpMode: sticks-only and the once-per-step log reset. */
     public void resetOpMode() {
         sticksOnly = false;
         lastFault = null;
@@ -147,12 +131,11 @@ public final class PhaseGuard {
         }
     }
 
-    /** True once a drive step threw in this OpMode. */
     public boolean sticksOnly() {
         return sticksOnly;
     }
 
-    /** The step running now, or null between steps. */
+    /** The step running now, or null. */
     public LoopSection current() {
         return current;
     }
@@ -165,7 +148,6 @@ public final class PhaseGuard {
         return lastFault;
     }
 
-    /** The alert id of a step's fault alert. */
     public int alertId(LoopSection s) {
         return alertId[s.ordinal()];
     }

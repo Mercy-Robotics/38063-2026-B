@@ -10,9 +10,8 @@ import org.firstinspires.ftc.teamcode.superstructure.RequestSource;
 import org.firstinspires.ftc.teamcode.superstructure.Requests;
 
 /**
- * Times and meters steps 7 (the request source) and 10 (the drive step) of a sim run, per loop: the wall time of both
- * together and the bytes both allocated ({@link AllocMeter}, the meter's own cost removed). The wrapped calls run
- * through preallocated runnables, so the meter adds no allocation of its own. Recording starts at {@link #arm}.
+ * Per loop, the wall time and the bytes allocated by steps 7 (the request source) and 10 (the drive step) of a sim run,
+ * from {@link #arm} on. The wrapped calls run through preallocated runnables, so the meter adds no allocation.
  */
 final class StepMeter {
     private final AllocMeter alloc;
@@ -45,14 +44,13 @@ final class StepMeter {
         stepNs += System.nanoTime() - t0;
     };
 
-    /** {@code alloc}: the allocation meter (null: time only). Room for {@code maxLoops} recorded loops. */
+    /** {@code alloc}: null for time only. */
     StepMeter(AllocMeter alloc, int maxLoops) {
         this.alloc = alloc;
         ns = new long[maxLoops];
         bytes = new long[maxLoops];
     }
 
-    /** Recording on from the next loop. */
     void arm() {
         armed = true;
     }

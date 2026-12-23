@@ -1,42 +1,28 @@
 package org.firstinspires.ftc.teamcode.io;
 
-
 /**
- * The paced I2C slots, shared by the hardware and sim IOs so both read on the same loops:
- * <ul>
- *   <li>front REV 2m status poll: loop mod 3 = 0 (docking: mod 2), only while armed; a range read follows only when the
- *       status says a new measurement is ready, at most once per measurement period (about 33 ms [VERIFY]); never every
- *       loop;</li>
- *   <li>battery: due on loop mod 10 = 1; hub IMU: due on loop mod 25 = 2, or on loop mod 5 = 2 while the fast heading
- *       slot is on ({@code ImuOutputs.fastHeading}: AUTO running or IMU heading mode); the EH probe: due when {@code LinkWatch} asks (every 0.5 s while quarantined);</li>
- *   <li>no two paced reads in one loop: the front poll keeps its own loops, and a due battery, IMU, or probe read waits
- *       for the next free loop (probe, then IMU, then battery), which also moves them to odd loops while docking;</li>
- *   <li>the IMU burst is outside the rule: read every loop while on, and the routine IMU slot is skipped meanwhile.</li>
- * </ul>
- * Decisions use only the loop index, the loop time, and logged flags, so replay repeats them. Allocation-free.
+ * The paced I2C slots, shared by the hardware and sim IOs so both read on the same loops. At most one paced read per loop:
+ * the front REV 2m poll keeps its own loops, and a due EH probe, IMU, or battery read (in that order) waits for the next
+ * free loop. The IMU burst is outside the rule. Decisions use only the loop index, the loop time, and logged flags, so
+ * replay repeats them.
  */
 public final class I2cSchedule {
-    /** The slots and the period live in {@code QbTuning.Io} [VERIFY in FL-01]. */
     public static final int FRONT_MOD = 3; // VERIFY
     public static final int FRONT_MOD_DOCKING = 2; // VERIFY
     public static final int BATTERY_MOD = 10; // VERIFY
     public static final int BATTERY_SLOT = 1; // VERIFY
     public static final int IMU_MOD = 25; // VERIFY
     public static final int IMU_SLOT = 2; // VERIFY
-    /** The fast heading slot: the IMU is due on loops where index mod this equals {@code IMU_SLOT % IMU_FAST_MOD}. */
+    /** With fast heading the IMU is due where index mod this equals {@code IMU_SLOT % IMU_FAST_MOD}. */
     public static final int IMU_FAST_MOD = 5; // VERIFY
-    /** Front REV 2m measurement period (s) [VERIFY in FL-01]. */
+    /** Front REV 2m measurement period (s). */
     public static final double FRONT_PERIOD_S = 0.033; // VERIFY
 
-    /** This loop: poll the front REV 2m status. */
+    /** What to read this loop. */
     public boolean frontPoll;
-    /** This loop: read the battery voltage. */
     public boolean battery;
-    /** This loop: the routine hub IMU read. */
     public boolean imu;
-    /** This loop: the IMU burst read (outside the paced rule). */
     public boolean imuBurst;
-    /** This loop: the EH probe (one bulk read while quarantined). */
     public boolean ehProbe;
 
     private boolean batteryDue;
@@ -44,28 +30,16 @@ public final class I2cSchedule {
     private boolean probeDue;
     private boolean hasRange;
     private double lastRangeS;
-    private long rangeReads;
 
-    /** A new OpMode: nothing due. */
     public void reset() {
         batteryDue = false;
         imuDue = false;
         probeDue = false;
         hasRange = false;
-        rangeReads = 0;
         frontPoll = battery = imu = imuBurst = ehProbe = false;
     }
 
-    /** Decides this loop's paced reads with the fast heading slot off. */
-    public void plan(long loopIndex, boolean frontArmed, boolean docking, boolean burst, boolean ehProbeWanted) {
-        plan(loopIndex, frontArmed, docking, burst, false, ehProbeWanted);
-    }
-
-    /**
-     * Decides this loop's paced reads. {@code fastHeading} (last loop's {@code ImuOutputs.fastHeading}) makes the IMU due
-     * every {@link #IMU_FAST_MOD}th loop instead of every {@link #IMU_MOD}th; it still waits for a free loop like any
-     * paced read, and a burst replaces it.
-     */
+    /** Decides this loop's paced reads. */
     public void plan(long loopIndex, boolean frontArmed, boolean docking, boolean burst, boolean fastHeading,
                      boolean ehProbeWanted) {
         frontPoll = false;
@@ -103,8 +77,8 @@ public final class I2cSchedule {
     }
 
     /**
-     * Call after this loop's front status poll: true when the range read may follow (a poll this loop, the status says
-     * ready, and at least {@link #FRONT_PERIOD_S} since the last range read on the loop clock).
+     * Call after this loop's front status poll: true when the range read may follow (polled, ready, and at least
+     * {@link #FRONT_PERIOD_S} since the last range read).
      */
     public boolean allowRangeRead(boolean ready, double tS) {
         if (!frontPoll || !ready) {
@@ -115,16 +89,6 @@ public final class I2cSchedule {
         }
         hasRange = true;
         lastRangeS = tS;
-        rangeReads++;
         return true;
-    }
-
-    /** Paced reads this loop (the burst excluded): 0 or 1. */
-    public int pacedThisLoop() {
-        return (frontPoll ? 1 : 0) + (battery ? 1 : 0) + (imu ? 1 : 0) + (ehProbe ? 1 : 0);
-    }
-
-    public long rangeReads() {
-        return rangeReads;
     }
 }

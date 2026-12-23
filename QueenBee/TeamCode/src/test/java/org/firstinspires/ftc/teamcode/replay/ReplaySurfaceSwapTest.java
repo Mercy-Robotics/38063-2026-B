@@ -5,8 +5,9 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertTrue;
 
-import java.io.ByteArrayOutputStream;
 import java.util.concurrent.atomic.AtomicReference;
+
+import org.junit.Test;
 
 import org.firstinspires.ftc.teamcode.Robot;
 import org.firstinspires.ftc.teamcode.RobotHooks;
@@ -14,23 +15,18 @@ import org.firstinspires.ftc.teamcode.config.QbTuning;
 import org.firstinspires.ftc.teamcode.config.TuningShadow;
 import org.firstinspires.ftc.teamcode.config.TuningSnapshot;
 import org.firstinspires.ftc.teamcode.io.MatchInputs;
-import org.firstinspires.ftc.teamcode.logging.ByteRing;
 import org.firstinspires.ftc.teamcode.logging.InputLog;
+import org.firstinspires.ftc.teamcode.logging.LogFixtures;
 import org.firstinspires.ftc.teamcode.logging.LogMetadata;
-import org.firstinspires.ftc.teamcode.logging.LogSchema;
-import org.firstinspires.ftc.teamcode.logging.LogWriterThread;
 import org.firstinspires.ftc.teamcode.shot.ShotSurfaceRebuild;
 import org.firstinspires.ftc.teamcode.sim.MatchRunner;
 import org.firstinspires.ftc.teamcode.sim.SimKineticPort;
 import org.firstinspires.ftc.teamcode.sim.SimTiming;
 import org.firstinspires.ftc.teamcode.sim.SimWorld;
-import org.junit.Test;
 
 /**
- * and: a practice rebuild in INIT swaps a new surface through the logged
- * {@code WorkerInputs}, and replay of that log rebuilds the same surface from the logged tuning and swaps it on the same
- * loop, bit for bit (no "surface not bit-identical"). A POLLEN eta0 change through the tuning channel at INIT loop 5 is
- * the trigger; the sim's inline worker runs one row per INIT loop.
+ * A practice rebuild in INIT swaps a new shot surface through the logged {@code WorkerInputs}; replay rebuilds the same
+ * surface from the logged tuning and swaps it on the same loop.
  */
 public class ReplaySurfaceSwapTest {
     private static final int TUNE_LOOP = 5;
@@ -59,30 +55,10 @@ public class ReplaySurfaceSwapTest {
     }
 
     private static byte[] record() {
-        LogSchema schema = LogSchema.standard(LogMetadata.World.SIM);
-        LogMetadata meta = LogMetadata.builder().buildHash("test").world(LogMetadata.World.SIM).mode("surface-swap")
-                .timing("IDEAL").seed(31L).build();
-        ByteArrayOutputStream file = new ByteArrayOutputStream();
-        ByteRing ring = new ByteRing(schema.ringBytes());
-        LogWriterThread writer = new LogWriterThread(ring, new LogWriterThread.Sink() {
-            @Override
-            public void write(byte[] b, int off, int n) {
-                file.write(b, off, n);
-            }
-
-            @Override
-            public void sync() {
-            }
-
-            @Override
-            public void close() {
-            }
-        }, null, () -> 0L, LogWriterThread.DEFAULT_SYNC_PERIOD_S);
-        InputLog log = new InputLog(schema, meta, ring, writer, null);
-        log.open();
+        LogFixtures.MemoryLog m = new LogFixtures.MemoryLog(LogMetadata.World.SIM, 0);
+        InputLog log = m.log;
         MatchRunner r = new MatchRunner(new SimWorld.Options().seed(31L), SimTiming.Mode.IDEAL, new SimKineticPort(),
                 new RobotHooks().withRecorder(log));
-        log.attachAlerts(r.robot.alerts());
         r.kind(MatchInputs.Kind.TELEOP);
         r.phase(MatchInputs.Phase.INIT);
         ShotSurfaceRebuild rb = r.robot.shotStep().rebuild();
@@ -94,7 +70,7 @@ public class ReplaySurfaceSwapTest {
                 TuningShadow.bump();
             }
             r.loop();
-            writer.pump();
+            m.pump();
             swapped |= rb.swappedSlot() == ShotSurfaceRebuild.SLOT_POLLEN;
         }
         assertTrue("the practice rebuild finished and swapped in INIT", swapped);
@@ -104,11 +80,9 @@ public class ReplaySurfaceSwapTest {
         r.phase(MatchInputs.Phase.RUNNING);
         for (int i = 0; i < 20; i++) {
             r.loop();
-            writer.pump();
+            m.pump();
         }
         r.robot.stop();
-        log.stop();
-        writer.pump();
-        return file.toByteArray();
+        return m.finish();
     }
 }

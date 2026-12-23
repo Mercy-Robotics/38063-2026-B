@@ -4,12 +4,7 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
-/**
- * The field-frame vector method: 200 cases (range 1.0 to 3.5 m, launcher
- * speed 0 to 1.5 m/s in 8 directions, yaw -90 to +90 deg/s) solved with {@code u_s = u_g - v_L} and flown by the check
- * (run B: the full flight model with the launcher's velocity added, the mechanisms at the command) cross the CELL plane
- * within 10 mm of the aim point.
- */
+/** A solution for a moving launcher, flown by the check, crosses the CELL plane within 10 mm of the aim. */
 public class MovingShotGalileanTest {
     static final double DEG = Math.PI / 180.0;
     static final int CASES = 200;

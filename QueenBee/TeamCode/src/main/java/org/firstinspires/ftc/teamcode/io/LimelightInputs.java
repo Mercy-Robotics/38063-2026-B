@@ -2,60 +2,39 @@ package org.firstinspires.ftc.teamcode.io;
 
 import com.kinetic.KineticInput;
 
+import org.firstinspires.ftc.teamcode.logging.LogFields;
 import org.firstinspires.ftc.teamcode.logging.LogRecord;
 
 /**
- * Limelight 3A result, copied at step 3 into preallocated arrays: frame key, the hub
- * stamp and latencies, up to 16 tags with id, tx, ty, no-crosshair tx and ty, area, and 4 corners; {@code stddevMt1},
- * {@code botposeTagCount}, and the Limelight's own botpose for logging only. Tag arrays are count-prefixed in the log.
+ * Limelight 3A result, copied from the SDK poller into preallocated arrays. The per-tag arrays are count-prefixed in the
+ * log.
  */
-public final class LimelightInputs {
+public final class LimelightInputs implements LogFields {
     public static final int MAX_TAGS = 16;
 
-    /** The Limelight is connected. */
     public boolean connected;
-    /** The latest result is valid. */
-    public boolean valid;
-    /** Result frame key ({@code getTimestamp()}, L1). */
-    public long frameKey;
-    /** Pipeline index of the result. */
+    public boolean valid; // the latest result is valid
+    public long frameKey; // bits of the result timestamp; only equality is used
     public int pipeline;
-    /** {@code getControlHubTimeStampNanos()} (ns). */
-    public long hubStampNs;
-    /** Result staleness (ms). */
+    public long hubStampNs; // getControlHubTimeStampNanos()
     @KineticInput(units = "ms") public double stalenessMs;
-    /** Capture latency (ms). */
     @KineticInput(units = "ms") public double captureLatencyMs;
-    /** Targeting latency (ms). */
     @KineticInput(units = "ms") public double targetingLatencyMs;
-    /** Stamp of the copy (ns). */
-    public long readNs;
-    /** Tags in this result (0 to 16). */
-    public int tagCount;
-    /** Per tag: fiducial id. */
-    public final int[] tagId = new int[16];
-    /** Per tag: tx (deg). */
-    public final double[] txDeg = new double[16];
-    /** Per tag: ty (deg). */
-    public final double[] tyDeg = new double[16];
-    /** Per tag: no-crosshair tx (deg, L2). */
-    public final double[] txNcDeg = new double[16];
-    /** Per tag: no-crosshair ty (deg, L2). */
-    public final double[] tyNcDeg = new double[16];
-    /** Per tag: area (% of image). */
-    public final double[] taPct = new double[16];
-    /** Per tag, 4 corners each: x (px), tag {@code i} at {@code 4i} to {@code 4i+3}. */
-    public final double[] cornerX = new double[64];
-    /** Per tag, 4 corners each: y (px). */
-    public final double[] cornerY = new double[64];
-    /** MegaTag1 standard deviations (logging only, L11). */
-    public final double[] stddevMt1 = new double[6];
-    /** Tags in the Limelight's own botpose (logging only). */
-    public int botposeTagCount;
-    /** The Limelight's own botpose: x, y, z (m), roll, pitch, yaw (deg); logging only. */
-    public final double[] botpose = new double[6];
+    public long readNs; // stamp of the copy
+    public int tagCount; // 0 to MAX_TAGS
+    public final int[] tagId = new int[MAX_TAGS];
+    public final double[] txDeg = new double[MAX_TAGS];
+    public final double[] tyDeg = new double[MAX_TAGS];
+    public final double[] txNcDeg = new double[MAX_TAGS]; // no crosshair offset
+    public final double[] tyNcDeg = new double[MAX_TAGS]; // no crosshair offset
+    public final double[] taPct = new double[MAX_TAGS]; // area, % of the image
+    public final double[] cornerX = new double[4 * MAX_TAGS]; // px; tag i is at 4i to 4i+3
+    public final double[] cornerY = new double[4 * MAX_TAGS]; // px
+    public final double[] stddevMt1 = new double[6]; // logging only
+    public int botposeTagCount; // logging only
+    public final double[] botpose = new double[6]; // logging only: x, y (m), yaw (rad), rest NaN
 
-    /** Writes every field in the fixed order. */
+    @Override
     public void write(LogRecord r) {
         r.putBool(connected);
         r.putBool(valid);
@@ -67,20 +46,21 @@ public final class LimelightInputs {
         r.putDouble(targetingLatencyMs);
         r.putLong(readNs);
         r.putInt(tagCount);
-        r.putInts(tagId, clampCount(tagCount, 16));
-        r.putDoubles(txDeg, clampCount(tagCount, 16));
-        r.putDoubles(tyDeg, clampCount(tagCount, 16));
-        r.putDoubles(txNcDeg, clampCount(tagCount, 16));
-        r.putDoubles(tyNcDeg, clampCount(tagCount, 16));
-        r.putDoubles(taPct, clampCount(tagCount, 16));
-        r.putDoubles(cornerX, clampCount(tagCount, 16) * 4);
-        r.putDoubles(cornerY, clampCount(tagCount, 16) * 4);
+        int n = LogRecord.clampCount(tagCount, MAX_TAGS);
+        r.putInts(tagId, n);
+        r.putDoubles(txDeg, n);
+        r.putDoubles(tyDeg, n);
+        r.putDoubles(txNcDeg, n);
+        r.putDoubles(tyNcDeg, n);
+        r.putDoubles(taPct, n);
+        r.putDoubles(cornerX, 4 * n);
+        r.putDoubles(cornerY, 4 * n);
         r.putDoubles(stddevMt1, 6);
         r.putInt(botposeTagCount);
         r.putDoubles(botpose, 6);
     }
 
-    /** Reads every field in the order {@link #write} wrote them. */
+    @Override
     public void read(LogRecord r) {
         connected = r.getBool();
         valid = r.getBool();
@@ -92,36 +72,16 @@ public final class LimelightInputs {
         targetingLatencyMs = r.getDouble();
         readNs = r.getLong();
         tagCount = r.getCount(MAX_TAGS);
-        readCounted(r, tagId, clampCount(tagCount, 16));
-        readCounted(r, txDeg, clampCount(tagCount, 16));
-        readCounted(r, tyDeg, clampCount(tagCount, 16));
-        readCounted(r, txNcDeg, clampCount(tagCount, 16));
-        readCounted(r, tyNcDeg, clampCount(tagCount, 16));
-        readCounted(r, taPct, clampCount(tagCount, 16));
-        readCounted(r, cornerX, clampCount(tagCount, 16) * 4);
-        readCounted(r, cornerY, clampCount(tagCount, 16) * 4);
+        r.getCounted(tagId, tagCount);
+        r.getCounted(txDeg, tagCount);
+        r.getCounted(tyDeg, tagCount);
+        r.getCounted(txNcDeg, tagCount);
+        r.getCounted(tyNcDeg, tagCount);
+        r.getCounted(taPct, tagCount);
+        r.getCounted(cornerX, 4 * tagCount);
+        r.getCounted(cornerY, 4 * tagCount);
         r.getDoubles(stddevMt1, 6);
         botposeTagCount = r.getInt();
         r.getDoubles(botpose, 6);
-    }
-
-    private static int clampCount(int n, int max) {
-        return n < 0 ? 0 : Math.min(n, max);
-    }
-
-    /** Reads {@code n} live entries and zeroes the rest (a count-prefixed array). */
-    private static void readCounted(LogRecord r, double[] a, int n) {
-        r.getDoubles(a, n);
-        for (int i = n; i < a.length; i++) {
-            a[i] = 0.0;
-        }
-    }
-
-    /** Reads {@code n} live entries and zeroes the rest (a count-prefixed array). */
-    private static void readCounted(LogRecord r, int[] a, int n) {
-        r.getInts(a, n);
-        for (int i = n; i < a.length; i++) {
-            a[i] = 0;
-        }
     }
 }

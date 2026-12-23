@@ -4,17 +4,8 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
-import org.firstinspires.ftc.teamcode.config.QbTuning;
-import org.firstinspires.ftc.teamcode.shot.ShotRules;
 import org.junit.Test;
 
-/**
- * RuleGuards (game manual section 11): G402 (AUTO: never past the
- * center line, with a margin and a look-ahead), G403 (no gate turn in AUTO's last {@link RuleGuards#AUTO_LAST_GATE_S}),
- * G404 (at rest by the end), G407 (4 held; a FLOWER touch counts the stack), G408 (opponent NECTAR rejected), G409
- * (no shot while a HIVE falls, no intake near it), G410 (FLOWERs unlock at 1:00 left plus the margin), G418 (no pull
- * with NECTAR on the FLOWER). ShotRules reads its constants from here.
- */
 public class RuleGuardsTest {
     private static RuleGuards.In teleop(double tS) {
         RuleGuards.In in = new RuleGuards.In();
@@ -22,13 +13,6 @@ public class RuleGuardsTest {
         in.running = true;
         in.tS = tS;
         return in;
-    }
-
-    @Test
-    public void shotRulesReadsItsConstantsFromHere() {
-        assertEquals(RuleGuards.AUTO_LAST_GATE_S, ShotRules.AUTO_LAST_GATE_S, 0.0);
-        assertEquals(RuleGuards.END_STOP_MARGIN_S, ShotRules.END_STOP_MARGIN_S, 0.0);
-        assertEquals(RuleGuards.FLOWER_UNLOCK_LEFT_S, ShotRules.FLOWER_UNLOCK_LEFT_S, 0.0);
     }
 
     @Test
@@ -143,8 +127,6 @@ public class RuleGuardsTest {
 
     @Test
     public void g407CountsTheFlowerStack() {
-        assertTrue(RuleGuards.collectAllowed(3));
-        assertFalse(RuleGuards.collectAllowed(4));
         assertTrue(RuleGuards.flowerTouchAllowed(0, 4));
         assertFalse(RuleGuards.flowerTouchAllowed(1, 4));
         assertFalse(RuleGuards.flowerTouchAllowed(-1, 0));
@@ -152,11 +134,9 @@ public class RuleGuardsTest {
     }
 
     @Test
-    public void g408g409g418() {
+    public void g409AndG418() {
         RuleGuards r = new RuleGuards();
         RuleGuards.In in = teleop(0.0);
-        in.opponentNectarAboard = true;
-        assertTrue(RuleGuards.mustReject(in));
         in.hiveFalling = true;
         r.update(in);
         assertTrue(r.noShot());

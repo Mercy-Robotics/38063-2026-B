@@ -2,9 +2,9 @@ package org.firstinspires.ftc.teamcode.io.hardware;
 
 import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
 import com.qualcomm.robotcore.hardware.HardwareMap;
-
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.UnnormalizedAngleUnit;
+
 import org.firstinspires.ftc.teamcode.core.Faults;
 import org.firstinspires.ftc.teamcode.core.TxCounter;
 import org.firstinspires.ftc.teamcode.core.TxKind;
@@ -14,33 +14,20 @@ import org.firstinspires.ftc.teamcode.io.OdometryOutputs;
 import org.firstinspires.ftc.teamcode.io.SlowWriteQueue;
 
 /**
- * The goBILDA Pinpoint (CH I2C 3):
- * <ul>
- *   <li><b>One read per loop</b>: {@code update()} (status, pose, velocity, pod ticks in one bulk window), timed into
- *       {@code readNs}. A thrown read sets {@code connected} false and the status NOT_READY, counts
- *       the fault, and keeps the last values; it never throws.</li>
- *   <li>{@code getDeviceVersion()} until it answers: a throw <b>or a 0</b> is no answer (a failed REV I2C read returns
- *       zeros and does not throw; a Pinpoint still booting in INIT reads 0), retried once every
- *       {@link #VERSION_RETRY_LOOPS} loops, at most {@link #MAX_VERSION_TRIES} times, so CRC is not locked out by an
- *       early read. The version is a logged input ({@code deviceVersion}).</li>
- *   <li><b>Requests only</b> (rising edge of each {@link OdometryOutputs} flag), each through the
- *       {@link SlowWriteQueue}, one write per loop: the settings (offsets, resolution, directions, yaw scalar: four
- *       loops, one setting each), the read-back of the two offsets (reported as read; {@code PinpointSetup}, , owns the
- *       compare and the retry), CRC (only at firmware {@link #CRC_MIN_FIRMWARE} or newer: the driver throws on 1 and 2),
- *       {@code resetPosAndIMU}, and {@code recalibrateIMU}. Each reset or recalibrate call that returns without a throw
- *       counts in the logged {@code resetCount}, reported from the next {@code updateInputs}.</li>
- *   <li><b>No position write exists</b> ("reset once, never write"): the adapter has no setter for
- *       the pose, and {@code resetPosAndIMU} and {@code recalibrateIMU} are called only here, only as request handlers
- *       ({@code NoStrayGyroZeroTest}, {@code OdometryWrittenOnceTest}). Pedro's {@code PinpointLocalizer} is never built
- *       (its INIT zero and 500 ms sleep).</li>
- * </ul>
+ * The goBILDA Pinpoint (CH I2C 3): one read per loop, and every write a request through the {@link SlowWriteQueue}, one per
+ * loop. <b>No pose write exists</b> ("reset once, never write"): {@code resetPosAndIMU} and {@code recalibrateIMU} are
+ * called only here, only as request handlers, and Pedro's {@code PinpointLocalizer} (its INIT zero and 500 ms sleep) is
+ * never built.
+ * <p>
+ * The firmware version is asked for until it answers: a failed REV I2C read returns 0 without a throw, and a Pinpoint still
+ * booting in INIT must not lock out CRC.
  */
 public final class OdometryIOHardware implements OdometryIO, SlowTarget {
-    /** {@code getDeviceVersion()} tries before giving up (each a throw or a 0) [TUNE]. */
+    /** {@code getDeviceVersion()} tries before giving up. */
     static final int MAX_VERSION_TRIES = 10;
-    /** Loops between two {@code getDeviceVersion()} tries (about 0.5 s at 50 Hz) [TUNE]. */
+    /** Loops between two {@code getDeviceVersion()} tries (about 0.5 s at 50 Hz). */
     static final int VERSION_RETRY_LOOPS = 25;
-    /** The oldest firmware that supports the CRC check (GoBildaPinpointDriver.java:617-619). */
+    /** The oldest firmware that supports the CRC check; the driver throws on older ones. */
     static final int CRC_MIN_FIRMWARE = 3;
     /** Settings steps: offsets, resolution, directions, yaw scalar. */
     static final int SETTINGS_STEPS = 4;
@@ -73,8 +60,6 @@ public final class OdometryIOHardware implements OdometryIO, SlowTarget {
     private boolean lastReset;
     private boolean lastRecalibrate;
 
-    private int resets;
-    private int recalibrations;
     /** Reset and recalibrate writes that returned without a throw (the logged {@code OdometryInputs.resetCount}). */
     private int resetCount;
 
@@ -90,7 +75,6 @@ public final class OdometryIOHardware implements OdometryIO, SlowTarget {
         }
     }
 
-    /** The device id (slow writes and the transaction list). */
     int id() {
         return id;
     }
@@ -183,7 +167,6 @@ public final class OdometryIOHardware implements OdometryIO, SlowTarget {
         lastRecalibrate = out.requestRecalibrateImu;
     }
 
-    /** The request handlers, run by the slow-write queue one per loop. Never throws. */
     @Override
     public void slowWrite(SlowWriteQueue.Kind kind, int arg, double value) {
         if (dev == null) {
@@ -209,12 +192,10 @@ public final class OdometryIOHardware implements OdometryIO, SlowTarget {
                     }
                     break;
                 case PINPOINT_RESET_POS_AND_IMU:
-                    resets++;
                     dev.resetPosAndImu();
                     resetCount++; // landed: the call returned without a throw
                     break;
                 case PINPOINT_RECALIBRATE_IMU:
-                    recalibrations++;
                     dev.recalibrateImu();
                     resetCount++;
                     break;
@@ -247,17 +228,7 @@ public final class OdometryIOHardware implements OdometryIO, SlowTarget {
         }
     }
 
-    /** {@code resetPosAndIMU} calls sent (the one position write; tests). */
-    int resets() {
-        return resets;
-    }
-
-    /** {@code recalibrateIMU} calls sent (tests). */
-    int recalibrations() {
-        return recalibrations;
-    }
-
-    /** The live adapter for the Pinpoint named {@code name}, or null when the configuration has none. Never throws. */
+    /** The Pinpoint named {@code name}, or null. Here, not in {@link HardwareMapSource}: only this file names the driver. */
     static Dev.Pinpoint sdk(HardwareMap map, String name) {
         try {
             GoBildaPinpointDriver p = map.tryGet(GoBildaPinpointDriver.class, name);
@@ -267,7 +238,6 @@ public final class OdometryIOHardware implements OdometryIO, SlowTarget {
         }
     }
 
-    /** The driver's status as the logged enum. */
     static OdometryInputs.Status status(GoBildaPinpointDriver.DeviceStatus s) {
         if (s == null) {
             return OdometryInputs.Status.NOT_READY;
@@ -382,11 +352,12 @@ public final class OdometryIOHardware implements OdometryIO, SlowTarget {
 
         @Override
         public void setEncoderDirections(boolean xReversed, boolean yReversed) {
-            p.setEncoderDirections(
-                    xReversed ? GoBildaPinpointDriver.EncoderDirection.REVERSED
-                            : GoBildaPinpointDriver.EncoderDirection.FORWARD,
-                    yReversed ? GoBildaPinpointDriver.EncoderDirection.REVERSED
-                            : GoBildaPinpointDriver.EncoderDirection.FORWARD);
+            p.setEncoderDirections(direction(xReversed), direction(yReversed));
+        }
+
+        private static GoBildaPinpointDriver.EncoderDirection direction(boolean reversed) {
+            return reversed ? GoBildaPinpointDriver.EncoderDirection.REVERSED
+                    : GoBildaPinpointDriver.EncoderDirection.FORWARD;
         }
 
         @Override

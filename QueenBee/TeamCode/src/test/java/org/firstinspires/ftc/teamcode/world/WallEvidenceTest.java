@@ -5,6 +5,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import org.firstinspires.ftc.teamcode.RobotState;
+import org.firstinspires.ftc.teamcode.config.QbTuning;
 import org.firstinspires.ftc.teamcode.config.TuningShadow;
 import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 import org.firstinspires.ftc.teamcode.io.WallSensorInputs;
@@ -14,29 +15,22 @@ import org.junit.Before;
 import org.junit.Test;
 
 /**
- * The wall-distance sensors as short-range robot evidence: a reading that matches
- * the static field (the walls, the HIVE legs and foot bars, the FLOWERs) never makes a robot; a reading short of it
- * inside the range cap, on {@link WallEvidence#CONFIRM} fresh samples, makes a short-lived beam-only UNKNOWN track on
- * the beam; a dropout is no sample; a lost pose gives no evidence. The evidence is off by default (a null view, the
- * shipped tuning); the tests turn it on at the sim's range through their own tuning root ({@link On}). Each face must
- * pass the static-wall check first; a face whose readings never agree with the static field gives no evidence. In AUTO
- * the half prior decides a beam track's kind (G402).
+ * The wall sensors as robot evidence. It ships off, so the tests turn it on with their own tuning root ({@link On}). Each
+ * test starts by driving every face through the static-wall check.
  */
 public class WallEvidenceTest {
-    /** The range cap the tests run at (the sim's value; the shipped default is 0, off). */
+    /** The range cap the tests run at. */
     static final double RANGE = 0.6;
 
     /** A tuning root with the evidence on (the laser gain stays the default calibration). */
     public static final class On {
         public static final class World {
             public static double WALL_ROBOT_RANGE_M = RANGE;
-            public static double WALL_ROBOT_MARGIN_M = 0.10;
         }
     }
 
-    private TuningShadow view;
+    private final TuningShadow view = new TuningShadow(On.class);
     private boolean autoPrior;
-    private boolean red = true;
     private double gainScale = 1.0;
     private RobotState s;
     private WallSensorInputs in;
@@ -53,7 +47,6 @@ public class WallEvidenceTest {
         for (int f = 0; f < WallSensorInputs.FACES; f++) {
             in.connected[f] = true;
         }
-        view = new TuningShadow(On.class);
         beams = new WallEvidence(view);
         robots = new RobotTracks();
         t = 0.0;
@@ -75,7 +68,7 @@ public class WallEvidenceTest {
             in.raw[f] = gainScale * rangeM[f] * 1000.0 / WallEvidence.defaultGain(f);
         }
         robots.predict(0.02, t);
-        beams.update(in, s, view, robots, autoPrior, red, t);
+        beams.update(in, s, view, robots, autoPrior, true, t);
     }
 
     /** Drives the static-wall check on every face: poses whose expected range lies in the check's window. */
@@ -123,15 +116,26 @@ public class WallEvidenceTest {
         return e;
     }
 
+    private void loops(int n, double... rangeM) {
+        for (int i = 0; i < n; i++) {
+            loop(rangeM);
+        }
+    }
+
+    /** {@code e} with the front face reading {@code rangeM}. */
+    private static double[] front(double[] e, double rangeM) {
+        double[] r = e.clone();
+        r[WallSensorInputs.FRONT] = rangeM;
+        return r;
+    }
+
     @Test
     public void theWallsAreNotRobots() {
         verifyAll();
         // near the red alliance wall corner: every face sees a wall within the range cap
         pose(0.45, 0.45, 0.0);
         double[] e = expected();
-        for (int i = 0; i < 5; i++) {
-            loop(e);
-        }
+        loops(5, e);
         assertEquals("no robot from wall readings", 0, robots.size());
         assertEquals(0L, beams.observations());
     }
@@ -141,14 +145,12 @@ public class WallEvidenceTest {
         verifyAll();
         double lx = StaticKeepOuts.legX(0);
         double ly = StaticKeepOuts.legY(0);
-        pose(lx - 0.55, ly, 0.0);                          // facing +x, the leg straight ahead
+        pose(lx - 0.55, ly, 0.0); // facing +x, the leg straight ahead
         double[] e = expected();
         double toWall = FieldConfig.FIELD_SIZE_M - s.xM;
         assertTrue("the leg is in the expected range", e[WallSensorInputs.FRONT] < toWall - 0.5);
         assertTrue("the leg is inside the range cap", e[WallSensorInputs.FRONT] < RANGE);
-        for (int i = 0; i < 5; i++) {
-            loop(e);
-        }
+        loops(5, e);
         assertEquals("the leg makes no robot", 0, robots.size());
     }
 
@@ -164,20 +166,17 @@ public class WallEvidenceTest {
         double d = 0.75;
         pose(fx - d * StrictMath.cos(h), fy - d * StrictMath.sin(h), h);
         double[] e = expected();
-        for (int i = 0; i < 5; i++) {
-            loop(e);
-        }
+        loops(5, e);
         assertEquals("the FLOWER makes no robot", 0, robots.size());
     }
 
     @Test
     public void aShortReadingInTheOpenMakesAShortLivedRobotTrack() {
         verifyAll();
-        pose(1.2, 1.0, 0.0);                               // open floor, facing +x
+        pose(1.2, 1.0, 0.0); // open floor, facing +x
         double[] e = expected();
         assertTrue(e[WallSensorInputs.FRONT] > 1.0);
-        double[] r = e.clone();
-        r[WallSensorInputs.FRONT] = 0.30;
+        double[] r = front(e, 0.30);
         loop(r);
         assertEquals("one sample is not enough", 0, robots.size());
         loop(r);
@@ -188,9 +187,7 @@ public class WallEvidenceTest {
         assertEquals("on the beam", s.yM, robots.y(0), 0.15);
         assertTrue(beams.robot(WallSensorInputs.FRONT));
         // the reading clears: the beam-only track dies after its short life
-        for (int i = 0; i < 40; i++) {
-            loop(e);
-        }
+        loops(40, e);
         assertEquals("a beam-only track is short-lived", 0, robots.size());
     }
 
@@ -199,19 +196,14 @@ public class WallEvidenceTest {
         verifyAll();
         pose(1.2, 1.0, 0.0);
         double[] e = expected();
-        double[] r = e.clone();
-        r[WallSensorInputs.FRONT] = RANGE + 0.1;
-        loop(r);
-        loop(r);
-        loop(r);
+        double[] r = front(e, RANGE + 0.1);
+        loops(3, r);
         assertEquals("past the range cap", 0, robots.size());
         pose(0.45, 0.45, 0.0);
         e = expected();
         r = e.clone();
         r[WallSensorInputs.REAR] = e[WallSensorInputs.REAR] - WallEvidence.WALL_ROBOT_MARGIN_M / 2.0;
-        loop(r);
-        loop(r);
-        loop(r);
+        loops(3, r);
         assertEquals("within the margin of the wall", 0, robots.size());
     }
 
@@ -220,10 +212,8 @@ public class WallEvidenceTest {
         verifyAll();
         pose(1.2, 1.0, 0.0);
         double[] e = expected();
-        double[] r = e.clone();
-        r[WallSensorInputs.FRONT] = 0.30;
-        double[] drop = e.clone();
-        drop[WallSensorInputs.FRONT] = 0.0;
+        double[] r = front(e, 0.30);
+        double[] drop = front(e, 0.0);
         loop(r);
         loop(drop);
         assertEquals(0, robots.size());
@@ -247,17 +237,15 @@ public class WallEvidenceTest {
         verifyAll();
         pose(1.2, 1.0, 0.0);
         double[] e = expected();
-        beams = new WallEvidence(null);                    // the shipped default
+        beams = new WallEvidence(null); // the shipped default
         robots = new RobotTracks();
-        double[] r = e.clone();
-        r[WallSensorInputs.FRONT] = 0.30;
+        double[] r = front(e, 0.30);
         for (int i = 0; i < 5; i++) {
             loop(e);
             loop(r);
             loop(r);
         }
-        assertEquals("the shipped default (0) is off", 0.0, org.firstinspires.ftc.teamcode.config.QbTuning.World
-                .WALL_ROBOT_RANGE_M, 0.0);
+        assertEquals("the shipped default (0) is off", 0.0, QbTuning.World.WALL_ROBOT_RANGE_M, 0.0);
         assertEquals("no robot while off", 0, robots.size());
         assertFalse(beams.verified(WallSensorInputs.FRONT));
     }
@@ -289,10 +277,8 @@ public class WallEvidenceTest {
         // our half (red: x under the middle): the partner
         pose(1.0, 1.0, 0.0);
         double[] e = expected();
-        double[] r = e.clone();
-        r[WallSensorInputs.FRONT] = 0.30;
-        loop(r);
-        loop(r);
+        double[] r = front(e, 0.30);
+        loops(2, r);
         assertEquals(1, robots.size());
         assertTrue(robots.x(0) < FieldConfig.FIELD_SIZE_M / 2.0);
         assertEquals("a beam robot on our half in AUTO is the partner", TrackKind.PARTNER, robots.kind(0));
@@ -301,10 +287,8 @@ public class WallEvidenceTest {
         pose(2.4, 1.0, 0.0);
         e = expected();
         assertTrue(e[WallSensorInputs.FRONT] > 0.8);
-        r = e.clone();
-        r[WallSensorInputs.FRONT] = 0.30;
-        loop(r);
-        loop(r);
+        r = front(e, 0.30);
+        loops(2, r);
         assertEquals(1, robots.size());
         assertEquals("a beam robot on their half in AUTO is an opponent", TrackKind.OPPONENT, robots.kind(0));
     }

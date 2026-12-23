@@ -73,7 +73,7 @@ public class DashboardTest {
     @Test
     public void practicePublishesEveryPage() {
         TeleOpRun run = run(20.0);
-        // the loop guard hides a throw, so call it bare too
+        // The loop guard hides a throw, so call it bare too.
         Dashboard bare = new Dashboard(run.runner.robot);
         for (int i = 0; i < 4; i++) {
             run.play(0.05);

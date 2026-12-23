@@ -3,32 +3,21 @@ package org.firstinspires.ftc.teamcode.drive;
 import org.firstinspires.ftc.teamcode.config.TuningView;
 
 /**
- * TeleOp stick shaping and frame, the same in every mode:
- * <ul>
- *   <li>translation: a radial deadband ({@link #DEADBAND}, on the magnitude, not each axis), rescaled to 0..1 past it,
- *   then squared with the direction kept, so a full diagonal has magnitude 1;</li>
- *   <li>turn: sign x squared x {@link #TURN_SCALE}, halved ({@link #COLLECT_TURN_SCALE}) while COLLECT is held;</li>
- *   <li>field-centric (default) or robot-centric; field-centric rotates by minus the heading, and skew compensation
- *   rotates the drive vector by minus (turn rate x tau), tau {@link #SKEW_TAU_S} [TUNE by the spin-and-translate run];</li>
- *   <li>the {@code SpeedBudget} scale applies to the shaped translation and turn, before the mixer.</li>
- * </ul>
- * {@code TeleOp.STICK_DEADBAND} and {@code TURN_SCALE} are live (step-3 view); the class defaults below stand in when a view lacks them (a bare test). Results are read with
- * {@link #forward()}, {@link #left()}, {@link #turn()} (robot frame, power units). {@link HardPush} is the stick
- * takeover. Pure, allocation-free.
+ * TeleOp stick shaping: a radial deadband, squared translation and turn, the speed scale, and the field-centric
+ * rotation with skew compensation. Outputs are robot-frame powers.
  */
 public final class TeleOpDriveMixer {
-    /** Stick magnitude that takes over from an assist. */
+    /** Stick magnitude that takes over from an assist, held for {@link #HARD_PUSH_S}. */
     public static final double HARD_PUSH = 0.6;
-    /** The hard push must last this long. */
     public static final double HARD_PUSH_S = 0.15;
 
-    /** Radial deadband on the left stick magnitude [TUNE]. */
+    /** Used when the tuning view lacks the field. */
     public static final double DEADBAND = 0.05;
-    /** Turn scale after squaring [TUNE]. */
+    /** Used when the tuning view lacks the field. */
     public static final double TURN_SCALE = 0.9;
-    /** Turn multiplier while COLLECT is held [TUNE]. */
+    /** While COLLECT is held. */
     public static final double COLLECT_TURN_SCALE = 0.5;
-    /** Skew compensation time constant (s) [TUNE]. */
+    /** Skew compensation: the drive vector turns back by the turn rate times this (s). */
     public static final double SKEW_TAU_S = 0.03;
 
     private final TuningView view;
@@ -53,11 +42,10 @@ public final class TeleOpDriveMixer {
         return slot >= 0 ? view.getDouble(slot) : fallback;
     }
 
-    private static double finite(double v) {
+    private static double clean(double v) {
         return Double.isNaN(v) || Double.isInfinite(v) ? 0.0 : Math.max(-1.0, Math.min(1.0, v));
     }
 
-    /** The shaped magnitude of a stick push of magnitude {@code m} (0..1). */
     public static double shapeMagnitude(double m, double deadband) {
         if (!(m > deadband)) {
             return 0.0;
@@ -66,28 +54,20 @@ public final class TeleOpDriveMixer {
         return r * r;
     }
 
-    /** The shaped turn of a stick value {@code t} (-1..1). */
     public static double shapeTurn(double t, double scale) {
-        double v = finite(t);
+        double v = clean(t);
         return Math.signum(v) * v * v * scale;
     }
 
     /**
-     * One loop.
-     *
-     * @param stickFwd     the driver's forward push (up positive), -1..1
-     * @param stickLeft    the driver's left push, -1..1
-     * @param stickTurn    the driver's counterclockwise turn push, -1..1
-     * @param collecting   COLLECT held (the turn is halved)
-     * @param fieldCentric true for field-centric drive
-     * @param headingRad   the field heading used for field-centric drive (the driver's frame; NaN: robot-centric)
-     * @param turnRateRadPerS the measured turn rate (skew compensation; NaN: none)
-     * @param speedScale   the {@code SpeedBudget} limit 0..1
+     * One loop; sticks are -1 to 1, up, left, and counterclockwise positive.
+     * @param headingRad the heading in the driver's frame (NaN: robot-centric)
+     * @param turnRateRadPerS NaN: no skew compensation
      */
     public void mix(double stickFwd, double stickLeft, double stickTurn, boolean collecting, boolean fieldCentric,
                     double headingRad, double turnRateRadPerS, double speedScale) {
-        double x = finite(stickFwd);
-        double y = finite(stickLeft);
+        double x = clean(stickFwd);
+        double y = clean(stickLeft);
         double m = StrictMath.hypot(x, y);
         double shaped = shapeMagnitude(Math.min(1.0, m), tuned(slotDeadband, DEADBAND));
         double scale = Double.isNaN(speedScale) ? 0.0 : Math.max(0.0, Math.min(1.0, speedScale));
@@ -100,9 +80,9 @@ public final class TeleOpDriveMixer {
             t *= COLLECT_TURN_SCALE;
         }
         t *= scale;
-        if (fieldCentric && !Double.isNaN(headingRad) && !Double.isInfinite(headingRad)) {
+        if (fieldCentric && Double.isFinite(headingRad)) {
             double rot = -headingRad;
-            if (!Double.isNaN(turnRateRadPerS) && !Double.isInfinite(turnRateRadPerS)) {
+            if (Double.isFinite(turnRateRadPerS)) {
                 rot -= turnRateRadPerS * SKEW_TAU_S;
             }
             double c = StrictMath.cos(rot);
@@ -129,24 +109,12 @@ public final class TeleOpDriveMixer {
         return turn;
     }
 
-    /**
-     * The stick takeover (StarterBot rule): a left-stick push over {@code HARD_PUSH} (0.6)
-     * for {@code HARD_PUSH_S} (0.15 s) takes the drive back from any assist but the forced park; the driver then drives
-     * robot-centric until the assist's button is released. {@link #update} each loop with the raw stick magnitude and
-     * whether an assist button is held; {@link #takenOver} stays true until that button is released. Pure, allocation-free.
-     */
+    /** The stick takeover: a hard push takes the drive from an assist until the assist's button is released. */
     public static final class HardPush {
         private double overS;
         private boolean takenOver;
 
-        /**
-         * One loop.
-         *
-         * @param stickMagnitude the raw left-stick magnitude (0..1; NaN reads as 0)
-         * @param assistHeld     an assist button is held this loop
-         * @param dtS            loop time (s)
-         * @return true while the driver has taken over
-         */
+        /** Call each loop with the raw stick magnitude; true while the driver has taken over. */
         public boolean update(double stickMagnitude, boolean assistHeld, double dtS) {
             if (!assistHeld) {
                 overS = 0.0;
@@ -165,7 +133,6 @@ public final class TeleOpDriveMixer {
             return takenOver;
         }
 
-        /** The driver took over (until the assist button is released). */
         public boolean takenOver() {
             return takenOver;
         }

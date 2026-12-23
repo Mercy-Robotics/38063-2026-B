@@ -1,66 +1,49 @@
 package org.firstinspires.ftc.teamcode.superstructure;
 
+import org.firstinspires.ftc.teamcode.config.Tunables;
 import org.firstinspires.ftc.teamcode.config.TuningView;
 
 /**
- * The gate crank (timed crank with S2 re-phase): a continuous 25-4 servo on CH servo
- * 3 turning a Scotch-yoke crank <b>one full turn per ball</b>. Nothing senses the crank phase, so this class:
- * <ul>
- *   <li><b>estimates the phase</b> (turns, 0 = closed) open-loop from the command and the calibrated rate
- *       {@link #rateTurnsPerS} at {@link #feedPower} (measured in QB Gate Tuning) [TUNE];</li>
- *   <li><b>re-phases on every S2 edge</b> (the ball leaves the gate at {@link #releasePhase} [MEASURE on the bench]);</li>
- *   <li><b>times out</b> when no S2 edge comes within {@link #timeoutFactor} (1.5) x the nominal turn time
- *       ({@link #nominalPollenS} 0.35 s, {@link #nominalNectarS} 0.5 s [est]): the shot is marked suspect;</li>
- *   <li><b>recovers</b> in order: (1) FINISH_SLOW, the rest of the estimated turn at {@link #slowPower} (a full
- *       Scotch-yoke turn always returns the finger to closed); (2) if S2 still shows no edge and a ball is still staged,
- *       REVERSE the indexer briefly ({@link #reverseS} at {@link #reversePower}) and RETRY one feed; (3) then
- *       {@code GATE_FAULT}: no feeding until {@link #rephase} (Robot Check's Gate Re-phase step);</li>
- *   <li>after an app restart the phase is unknown: the first feed runs with {@link #firstTimeoutFactor} x the nominal
- *       time and its S2 edge sets the phase.</li>
- * </ul>
- * Every wait has a timeout: TURNING the feed timeout, FINISH_SLOW the slow finish of a full turn plus a margin, REVERSE
- * {@link #reverseS}. Driven on the loop clock (a stepped clock in tests). Pure, SI, allocation-free.
+ * The gate crank: a continuous servo that turns one full turn per ball. Nothing senses its phase, so the phase is
+ * estimated from the command and set again on each S2 edge.
+ * With no S2 edge in time, recovery runs in order: finish the turn slowly (a full turn always closes the finger); if S2
+ * still shows a ball, reverse the indexer briefly and retry once; then GATE_FAULT, which stays until {@link #rephase}.
  */
 public final class GateCrank {
-    /** The crank's states. */
+    private static final double TWO_PI = 2.0 * Math.PI;
+
     public enum State { IDLE, TURNING, FINISH_SLOW, REVERSE, RETRY, FAULT }
 
-    /** One-loop events. */
     public enum Event { NONE, FEED_STARTED, RELEASED, TURN_DONE, SUSPECT, RETRYING, GATE_FAULT, REPHASED }
 
-    // ------------------------------------------------------------------------------------------- tunables (Gate.*)
-    /** The crank rate at {@link #feedPower} (turns/s), from QB Gate Tuning [TUNE]. */
-    public double rateTurnsPerS = 17.95 / TWO_PI; // MEASURE
-    /** The feed command (servo power) [TUNE]. */
+    /** Crank rate at {@link #feedPower} (turns/s). MEASURE */
+    public double rateTurnsPerS = 17.95 / TWO_PI;
     public double feedPower = 1.0;
-    /** The slow finish's command [TUNE]. */
     public double slowPower = 0.3;
-    /** The crank phase (turns) where a ball leaves the gate (the S2 edge) [MEASURE on the bench]. */
-    public double releasePhase = 3.14 / TWO_PI; // MEASURE
-    /** Nominal turn time per POLLEN (s) [est]. */
+    /** The phase (turns) where a ball leaves the gate (the S2 edge). MEASURE */
+    public double releasePhase = 3.14 / TWO_PI;
+    /** Nominal turn time (s). */
     public double nominalPollenS = 0.35;
-    /** Nominal turn time per NECTAR (s) [est]. */
     public double nominalNectarS = 0.5;
-    /** Timeout factor on the nominal time. */
     public double timeoutFactor = 1.5;
-    /** The first feed's factor when the phase is unknown after a restart (2 x [est]). */
+    /** The first feed after a restart: the phase is unknown. */
     public double firstTimeoutFactor = 2.0;
-    /** The brief indexer reverse of recovery step 2 (s) [TUNE]. */
+    /** Recovery's indexer reverse (s). */
     public double reverseS = 0.15;
-    /** Its indexer power [TUNE]. */
     public double reversePower = -0.6;
-    /** The slow finish's margin over its own estimated time (s) [TUNE]. */
+    /** Added to the slow finish's estimated time (s). */
     public double finishMarginS = 0.3;
 
-    private int[] slots;
+    private static final String[] NAMES = {"Gate.FEED_POWER", "Gate.TURN_POLLEN_S", "Gate.TURN_NECTAR_S"};
+    private final Tunables tunables = new Tunables(NAMES);
 
-    // ------------------------------------------------------------------------------------------- state
     private State state = State.IDLE;
     private Event event = Event.NONE;
     private double phase;
     private boolean phaseKnown;
     private boolean edgeSeen;
     private boolean retried;
+    private boolean lastTurnDone;
     private boolean suspect;
     private double stateSinceS;
     private double timeoutS;
@@ -68,38 +51,17 @@ public final class GateCrank {
     private boolean nectar;
     private double power;
     private double indexerOverride = Double.NaN;
-    private int turns;
 
-    /** A crank whose phase is unknown (an app restart); {@link #rephase} or the first S2 edge sets it. */
-    public GateCrank() {
-    }
 
-    /** The bound tunables ({@code QbTuning.Gate}; the reverse power is the indexer's). */
-    private static final String[] NAMES = {"Gate.FEED_POWER", "Gate.TURN_POLLEN_S", "Gate.TURN_NECTAR_S"};
-
-    /** Looks the tunable slots up once (setup). */
-    public void bind(TuningView v) {
-        slots = Superstructure.slots(v, NAMES);
-    }
-
-    /** Reads the bound tunables (each loop; allocation-free). The rate and the release phase are stored in turns. */
     public void fill(TuningView v) {
-        if (slots == null || v == null) {
-            return;
+        if (tunables.use(v)) {
+            feedPower = tunables.get(0, feedPower);
+            nominalPollenS = tunables.get(1, nominalPollenS);
+            nominalNectarS = tunables.get(2, nominalNectarS);
         }
-        feedPower = Superstructure.read(v, slots[0], feedPower);
-        nominalPollenS = Superstructure.read(v, slots[1], nominalPollenS);
-        nominalNectarS = Superstructure.read(v, slots[2], nominalNectarS);
     }
 
-    private static final double TWO_PI = 2.0 * Math.PI;
-
-    /**
-     * Starts one turn (one ball). Refused (false) unless IDLE: a fault waits for {@link #rephase}, a turn in progress
-     * finishes first.
-     *
-     * @param isNectar the staged ball is NECTAR (the longer nominal turn); UNKNOWN uses the NECTAR time (the safe side)
-     */
+    /** Starts one turn; refused unless IDLE. An UNKNOWN ball counts as NECTAR, the longer turn. */
     public boolean feed(double tS, boolean isNectar) {
         if (state != State.IDLE) {
             return false;
@@ -124,11 +86,8 @@ public final class GateCrank {
     }
 
     /**
-     * One loop.
-     *
-     * @param tS        loop time (s)
-     * @param dtS       the loop's capped step (s) for the phase integral
-     * @param s2Edge    an S2 falling edge this loop (a ball left the gate)
+     * @param dtS the loop's capped step (s)
+     * @param s2Edge a ball left the gate this loop
      * @param ballStaged S2 shows a ball at the gate
      */
     public void update(double tS, double dtS, boolean s2Edge, boolean ballStaged) {
@@ -161,7 +120,7 @@ public final class GateCrank {
                 power = slowPower;
                 advance(dt, slowPower);
                 if (s2Edge) {
-                    // The ball left late: the shot is still suspect (timed out), and the phase is known again.
+                    // the ball left late: still suspect, but the phase is known again
                     phase = Math.max(phase, releasePhase);
                     phaseKnown = true;
                     edgeSeen = true;
@@ -170,7 +129,6 @@ public final class GateCrank {
                 if (phase >= 1.0 || tS - stateSinceS >= finishLimitS - 1e-9) {
                     phase = 0.0;
                     if (edgeSeen || !ballStaged) {
-                        // Released late, or the gate is clear: the turn is done (suspect stays set for the shot).
                         finishTurn(tS);
                     } else if (!retried) {
                         retried = true;
@@ -191,9 +149,6 @@ public final class GateCrank {
                     startTurn(tS);
                     state = State.RETRY;
                 }
-                break;
-            case FAULT:
-                power = 0.0;
                 break;
             default:
                 power = 0.0;
@@ -218,14 +173,13 @@ public final class GateCrank {
         stateSinceS = tS;
         phase = 0.0;
         power = 0.0;
-        turns++;
-        event = event == Event.RELEASED ? Event.RELEASED : Event.TURN_DONE;
+        if (event != Event.RELEASED) {
+            event = Event.TURN_DONE;
+        }
         lastTurnDone = true;
     }
 
-    private boolean lastTurnDone;
-
-    /** True once per finished turn (read and cleared by the caller each loop). */
+    /** True once per finished turn. */
     public boolean takeTurnDone() {
         boolean d = lastTurnDone;
         lastTurnDone = false;
@@ -244,7 +198,7 @@ public final class GateCrank {
         stateSinceS = tS;
     }
 
-    /** Robot Check's Gate Re-phase: the pit crew turned the crank by hand to its marked closed position. */
+    /** The pit crew turned the crank by hand to its marked closed position. */
     public void rephase() {
         state = State.IDLE;
         phase = 0.0;
@@ -254,15 +208,7 @@ public final class GateCrank {
         event = Event.REPHASED;
     }
 
-    /** A new INIT after an app restart: the phase is unknown, the fault stays until re-phased. */
-    public void forgetPhase() {
-        phaseKnown = false;
-    }
-
-    /**
-     * Stops a turn in progress (an end stop); the crank is left where it is with the phase kept, so {@link #closed()}
-     * stays false until a turn finishes it (the next feed runs on from the kept phase).
-     */
+    /** Stops a turn in progress and keeps its phase, so {@link #closed} stays false until the next feed finishes it. */
     public void halt() {
         if (state != State.FAULT) {
             state = State.IDLE;
@@ -279,17 +225,16 @@ public final class GateCrank {
         return event;
     }
 
-    /** The gate servo power this loop. */
     public double power() {
         return power;
     }
 
-    /** The indexer power recovery asks for (the brief reverse), NaN = none. */
+    /** The indexer power that recovery asks for; NaN = none. */
     public double indexerOverride() {
         return indexerOverride;
     }
 
-    /** The phase estimate (turns, 0 = closed). */
+    /** Turns; 0 = closed. */
     public double phase() {
         return phase;
     }
@@ -298,7 +243,7 @@ public final class GateCrank {
         return phaseKnown;
     }
 
-    /** The last turn timed out (the shot is suspect). */
+    /** The last turn timed out. */
     public boolean suspect() {
         return suspect;
     }
@@ -307,20 +252,12 @@ public final class GateCrank {
         return state == State.FAULT;
     }
 
-    /**
-     * IDLE with the finger closed (its last S2 re-phase or the slow finish): the re-home may start. A turn halted part
-     * way (the phase kept past 0) is not closed.
-     */
+    /** IDLE with the finger closed; a turn halted part way is not closed. */
     public boolean closed() {
         return state == State.IDLE && phase <= 1e-6;
     }
 
-    /** The timeout of the turn in progress (s). */
     public double timeoutS() {
         return timeoutS;
-    }
-
-    public int turns() {
-        return turns;
     }
 }

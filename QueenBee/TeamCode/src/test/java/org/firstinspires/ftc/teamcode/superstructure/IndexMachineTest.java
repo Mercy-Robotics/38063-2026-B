@@ -8,12 +8,6 @@ import org.firstinspires.ftc.teamcode.game.BallType;
 import org.junit.Before;
 import org.junit.Test;
 
-/**
- * IndexMachine: S2 counts, S1 types (vote at pass end, a second
- * sample at P1), double passes count 2, a reverse pass takes one back, opponent NECTAR is rejected, 4 held asks the
- * shovel for GATE, the purge is the only way an unknown count becomes known by itself. Moves the BallCounterTest,
- * CountSafetyTest, IndexerLogicTest, and IntakeLogicTest cases that still apply.
- */
 public class IndexMachineTest {
     private IndexMachine m;
     private SuperState s;
@@ -146,7 +140,7 @@ public class IndexMachineTest {
         in.s2Falling = true;
         step();
         assertTrue(m.ballOut());
-        assertEquals(BallType.OWN_NECTAR, m.outType());
+        assertEquals("the first ball in left", BallType.POLLEN, s.queue.head());
         assertEquals(1, s.heldCount);
         assertEquals(m.indexerForwardPower, m.indexerPower(), 0.0);
     }
@@ -167,7 +161,6 @@ public class IndexMachineTest {
         known(0);
         in.s2Rising = true;
         step();
-        assertTrue(m.missedS1());
         assertEquals(1, s.heldCount);
         in.s2Rising = true;
         step();
@@ -180,7 +173,6 @@ public class IndexMachineTest {
         in.collect = true;
         in.s2Blocked = true;
         step();
-        assertTrue(m.askGate());
         assertEquals(0.0, m.intakePower(), 0.0);
         assertEquals(SuperState.Index.HOLDING, m.state());
     }
@@ -192,7 +184,6 @@ public class IndexMachineTest {
         in.s2Blocked = true;
         in.countCap = 3;
         step();
-        assertTrue(m.askGate());
         assertEquals(0.0, m.intakePower(), 0.0);
         in.s1PassStart = true;
         step();
@@ -207,7 +198,6 @@ public class IndexMachineTest {
         assertEquals(m.indexerForwardPower, m.indexerPower(), 0.0);
         t += m.stageTimeoutS;
         step();
-        assertTrue(m.stageTimedOut());
         assertEquals(0.0, m.indexerPower(), 0.0);
         in.s2Blocked = true;
         step();
@@ -219,7 +209,6 @@ public class IndexMachineTest {
     public void aQuietPurgeMakesAnUnknownCountZero() {
         in.collect = true;
         step();
-        assertTrue(m.purging());
         assertEquals(SuperState.Index.COLLECTING, m.state());
         t += m.purgeS;
         step();

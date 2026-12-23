@@ -26,10 +26,9 @@ import java.util.function.Consumer;
 import org.firstinspires.ftc.teamcode.subsystems.WallSensors;
 
 /**
- * Shared fixtures of the FUSION tests: a tuning view with overrides, a loop rig around
- * {@link QbLocalizer} (truth pose in, odometry and the guards' signals out, the way {@code Robot} feeds step 5), a
- * synthetic Limelight that renders tags with its <b>own</b> projector (never {@link TagSolver} or {@link CameraChain}),
- * and the one place any Kinetic estimator setup lives.
+ * Shared fixtures of the localization tests: a tuning view with overrides, a loop rig around {@link QbLocalizer} (truth
+ * pose in; odometry and the guards' signals out, as {@code Robot} feeds it), and a synthetic Limelight that renders tags
+ * with its own projector, never {@link TagSolver} or {@link CameraChain}.
  */
 public final class LocFixtures {
     private LocFixtures() {
@@ -44,9 +43,7 @@ public final class LocFixtures {
     /** Tag size in the image: about 54 px at 1 m. */
     static final double PX_AT_1M = 54.0;
 
-    // ------------------------------------------------------------------------------------------------ tuning
-
-    /** {@code QbTuning} as the step-3 view sees it, with per-test overrides ({@code Loc.*} by short name). */
+    /** {@code QbTuning} with per-test overrides ({@code Loc.*} by short name). */
     static final class View implements TuningView {
         final TuningShadow base = new TuningShadow(QbTuning.class);
         final double[] v;
@@ -103,8 +100,6 @@ public final class LocFixtures {
         }
     }
 
-    // ------------------------------------------------------------------------------------------------ Kinetic
-
     /** The estimator exactly as {@link QbLocalizer} builds it, with the defaults pushed. */
     static KineticPoseEstimator estimator() {
         KineticPoseEstimator est = Vision.newEstimator(FieldFrames.HALF_M / FieldFrames.M_PER_IN, TagMap.ID_MIN,
@@ -115,8 +110,6 @@ public final class LocFixtures {
                 QbLocalizer.EST_ODO_STD_RAD);
         return est;
     }
-
-    // ------------------------------------------------------------------------------------------------ the rig
 
     /** One robot and its step-5 inputs: set the truth, call {@link #step}, read {@link #pose}. */
     static final class Rig {
@@ -186,7 +179,6 @@ public final class LocFixtures {
             f.drive = drive;
             f.signals = sig;
             f.ctx = ctx;
-            f.tuning = view;
             f.turretZeroValid = true;
             f.liftZeroKnown = true;
             match.phase = MatchInputs.Phase.RUNNING;
@@ -320,17 +312,7 @@ public final class LocFixtures {
             }
             return this;
         }
-
-        /** Loops with a fresh frame each time. */
-        void stepWithFrames(int loops, double dtS) {
-            for (int i = 0; i < loops; i++) {
-                frame();
-                step(dtS);
-            }
-        }
     }
-
-    // ------------------------------------------------------------------------------------------------ the camera
 
     /**
      * The test-only projector: the lens on the turret and the lift, the camera's forward, left, and up axes built as
@@ -453,13 +435,9 @@ public final class LocFixtures {
         }
     }
 
-    // ------------------------------------------------------------------------------------------------ budget
-
     /**
-     * The FUSION budget scenario (for {@code budget/Loc*Test}): APPLY mode, every source on, the robot weaving near the
-     * viewing pose with a Limelight frame every loop (the worst case: one solve and one {@code addVision} per loop), the
-     * IMU heading mode on, and the four wall sensors read every loop. Public because the budget tests live in another
-     * package; it wraps {@link Rig}.
+     * The budget tests' worst case: APPLY mode, every source on, a Limelight frame and four wall readings every loop, and
+     * the robot weaving near the viewing pose.
      */
     public static final class Bench {
         private final Rig rig;
@@ -506,12 +484,7 @@ public final class LocFixtures {
         }
     }
 
-    // ------------------------------------------------------------------------------------------------ walls
-
-    /**
-     * A wall-update bench for the FUSION wall tests: a range layer seeded at a believed pose, the four sensors read from a
-     * truth pose (raw in mm, gain 1 mm per unit), and one {@link WallUpdate} step per call.
-     */
+    /** A range layer seeded at a believed pose, with the four wall sensors read from a truth pose (1 mm per unit). */
     static final class WallBench {
         static final double DEG = Math.PI / 180.0;
         static final long DT_NS = 20_000_000L;
@@ -591,10 +564,19 @@ public final class LocFixtures {
         }
     }
 
-    // ------------------------------------------------------------------------------------------------ helpers
-
     static double wrap(double a) {
         return Math.atan2(Math.sin(a), Math.cos(a));
+    }
+
+    /** The angle noise and priors the solver tests use. */
+    static TagSolver.Noise tagNoise() {
+        TagSolver.Noise noise = new TagSolver.Noise();
+        noise.sigmaAngRad = 0.1 * DEG;
+        noise.sigmaMapM = 0.005;
+        noise.sigmaTimeS = 0.005;
+        noise.exposureS = 0.004;
+        noise.sigmaPitchRad = 0.3 * DEG;
+        return noise;
     }
 
     /**

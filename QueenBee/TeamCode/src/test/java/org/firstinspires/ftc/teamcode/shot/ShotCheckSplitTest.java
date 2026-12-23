@@ -6,12 +6,8 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 /**
- * The check split: run A flies the command (the model's own error, which the
- * nudge absorbs) and run B flies the measured mechanisms (P(make) and the gate, never the nudge). A steady 0.5 deg turret
- * lag leaves the nudge under 0.05 deg after 200 loops; a wheel 6% low leaves the command unchanged; an Sspin0 mismatch
- * (the check's spin against the surface's) is nudged out within 20 loops with under 10% overshoot. On a still robot
- * (where run B may stand in for run A) a low wheel or a turret off its command never moves the nudge either (review:
- * only a settled robot, every mechanism on its command, skips run A).
+ * Run A flies the command and drives the nudge; run B flies the measured mechanisms and drives P(make) and the gate,
+ * never the nudge.
  */
 public class ShotCheckSplitTest {
     private static final double DEG = Math.PI / 180.0;
@@ -39,10 +35,10 @@ public class ShotCheckSplitTest {
         }
         ok.loop();
         low.loop();
-        assertTrue(ok.solver.leadDeadZone && ok.sol.feasible && low.sol.feasible);
-        double nOk = ok.solver.nudgeV(MovingShotSolver.SLOT_POLLEN);
-        double nLow = low.solver.nudgeV(MovingShotSolver.SLOT_POLLEN);
-        // before the fix run B (6% short) drove the nudge to its +1.5% clamp in 100 loops
+        assertTrue(ok.solver.release.still && ok.sol.feasible && low.sol.feasible);
+        double nOk = ok.solver.check.nudgeV[MovingShotSolver.SLOT_POLLEN];
+        double nLow = low.solver.check.nudgeV[MovingShotSolver.SLOT_POLLEN];
+        // run B in the nudge would drive it to its clamp here
         assertTrue("nudge " + nLow, Math.abs(nLow) < 0.25 * p.nudgeMaxVRel);
         assertEquals(nOk, nLow, 0.002);
         assertEquals(ok.sol.wheelRadPerS, low.sol.wheelRadPerS, 0.003 * ok.sol.wheelRadPerS);
@@ -58,9 +54,9 @@ public class ShotCheckSplitTest {
             r.in.turretRad -= 0.5 * DEG; // stopped, but half a degree off its command
         }
         r.loop();
-        assertTrue(r.solver.leadDeadZone && r.sol.feasible);
-        assertTrue("nudgePsi " + r.solver.nudgePsi(MovingShotSolver.SLOT_POLLEN) / DEG,
-                Math.abs(r.solver.nudgePsi(MovingShotSolver.SLOT_POLLEN)) < 0.05 * DEG);
+        assertTrue(r.solver.release.still && r.sol.feasible);
+        assertTrue("nudgePsi " + r.solver.check.nudgePsi[MovingShotSolver.SLOT_POLLEN] / DEG,
+                Math.abs(r.solver.check.nudgePsi[MovingShotSolver.SLOT_POLLEN]) < 0.05 * DEG);
         assertTrue(Math.abs(r.sol.biasLatM) > 0.005);
     }
 
@@ -74,8 +70,8 @@ public class ShotCheckSplitTest {
         }
         r.loop();
         assertTrue(r.sol.feasible);
-        assertTrue("nudgePsi " + r.solver.nudgePsi(MovingShotSolver.SLOT_POLLEN) / DEG,
-                Math.abs(r.solver.nudgePsi(MovingShotSolver.SLOT_POLLEN)) < 0.05 * DEG);
+        assertTrue("nudgePsi " + r.solver.check.nudgePsi[MovingShotSolver.SLOT_POLLEN] / DEG,
+                Math.abs(r.solver.check.nudgePsi[MovingShotSolver.SLOT_POLLEN]) < 0.05 * DEG);
         // run B sees it: the measured crossing is off to the side
         assertTrue(Math.abs(r.sol.biasLatM) > 0.005);
     }
@@ -97,9 +93,8 @@ public class ShotCheckSplitTest {
         assertEquals(ok.sol.wheelRadPerS, low.sol.wheelRadPerS, 0.0);
         assertEquals(ok.sol.hoodRad, low.sol.hoodRad, 0.0);
         assertEquals(ok.sol.turretRad, low.sol.turretRad, 0.0);
-        assertEquals(ok.solver.nudgeV(MovingShotSolver.SLOT_POLLEN),
-                low.solver.nudgeV(MovingShotSolver.SLOT_POLLEN), 0.0);
-        // run B sees the short ball
+        assertEquals(ok.solver.check.nudgeV[MovingShotSolver.SLOT_POLLEN],
+                low.solver.check.nudgeV[MovingShotSolver.SLOT_POLLEN], 0.0);
         assertTrue(low.sol.missM > ok.sol.missM + 0.01);
     }
 
@@ -121,8 +116,8 @@ public class ShotCheckSplitTest {
         for (int i = 0; i < n; i++) {
             r.loop();
             r.settle();
-            nv[i] = r.solver.nudgeV(MovingShotSolver.SLOT_POLLEN);
-            np[i] = r.solver.nudgePsi(MovingShotSolver.SLOT_POLLEN);
+            nv[i] = r.solver.check.nudgeV[MovingShotSolver.SLOT_POLLEN];
+            np[i] = r.solver.check.nudgePsi[MovingShotSolver.SLOT_POLLEN];
         }
         double fv = nv[n - 1];
         double fp = np[n - 1];
@@ -137,8 +132,7 @@ public class ShotCheckSplitTest {
         if (Math.abs(fp) > 0.01 * DEG) {
             assertEquals(fp, np[19], 0.1 * Math.abs(fp));
         }
-        // run A (the command without the nudge) still shows the mismatch; run B (the mechanisms at the nudged command)
-        // crosses nearer the aim (the rest is the coarse surface's sensitivity estimate)
+        // run A, without the nudge, still shows the mismatch; run B crosses nearer the aim
         assertTrue("run A bias " + r.sol.biasVertA, Math.abs(r.sol.biasVertA) > 0.005);
         assertTrue("run B bias " + r.sol.biasVertM, Math.abs(r.sol.biasVertM) < 0.6 * Math.abs(r.sol.biasVertA));
     }

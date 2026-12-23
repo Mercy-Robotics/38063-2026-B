@@ -6,10 +6,6 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
-/**
- * GateCrank: one open-loop turn per feed, S2 re-phases, a 1.5x
- * timeout (longer while the phase is unknown), recovery = finish slowly, then reverse and retry once, then GATE_FAULT.
- */
 public class GateCrankTest {
     private static final double DT = 0.01;
 
@@ -37,7 +33,6 @@ public class GateCrankTest {
         assertEquals(g.feedPower, g.power(), 0.0);
         run(g, turnS * g.releasePhase, turnS + 0.05, Double.NaN, false);
         assertTrue(g.closed());
-        assertEquals(1, g.turns());
         assertTrue(g.takeTurnDone());
         assertFalse(g.takeTurnDone());
         assertFalse(g.suspect());
@@ -144,11 +139,21 @@ public class GateCrankTest {
     }
 
     @Test
-    public void forgetPhaseAndHalt() {
+    public void aHaltedTurnIsNotClosed() {
         GateCrank g = new GateCrank();
         g.rephase();
-        g.forgetPhase();
-        assertFalse(g.phaseKnown());
+        assertTrue(g.feed(0.0, false));
+        run(g, 0.0, 0.05, Double.NaN, true);
+        assertEquals(GateCrank.State.TURNING, g.state());
+        g.halt();
+        assertEquals(0.0, g.power(), 0.0);
+        assertFalse("a crank left half-turned is not closed", g.closed());
+    }
+
+    @Test
+    public void haltStopsTheFeed() {
+        GateCrank g = new GateCrank();
+        g.rephase();
         g.feed(0.0, false);
         g.halt();
         assertTrue(g.closed());

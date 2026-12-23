@@ -1,11 +1,10 @@
 package org.firstinspires.ftc.teamcode.math;
 
+import java.util.Arrays;
+
 /**
- * Fixed-size filter math for the localization correction layer: 3 x 3 covariances in
- * row-major {@code double[9]}, 1-row and 2-row Kalman updates in Joseph form, and small symmetric positive solves (3 x 3
- * and 4 x 4 Cholesky) for the tag solve. Every method works in caller-owned arrays and this instance's scratch, so
- * nothing is allocated after construction. One instance per owner (the scratch is not shared between threads).
- * Pure Java.
+ * Fixed-size filter math: 3 x 3 covariances (row-major), 1-row and 2-row Joseph-form updates, and small Cholesky
+ * solves. Works in caller-owned arrays and this instance's scratch, so nothing allocates; one instance per owner.
  */
 public final class Kalman3 {
     private final double[] k = new double[6];
@@ -13,18 +12,13 @@ public final class Kalman3 {
     private final double[] b = new double[9];
     private final double[] c = new double[16];
 
-    // ------------------------------------------------------------------------------------------------ 3 x 3 helpers
-
-    /** {@code out = m}. */
     public static void copy(double[] m, double[] out) {
         System.arraycopy(m, 0, out, 0, 9);
     }
 
     /** Sets {@code p} to diag(d0, d1, d2). */
     public static void diag(double[] p, double d0, double d1, double d2) {
-        for (int i = 0; i < 9; i++) {
-            p[i] = 0.0;
-        }
+        Arrays.fill(p, 0, 9, 0.0);
         p[0] = d0;
         p[4] = d1;
         p[8] = d2;
@@ -61,26 +55,7 @@ public final class Kalman3 {
         }
     }
 
-    /** True if {@code p} is symmetric within {@code tol} and positive definite (Sylvester's leading minors). */
-    public static boolean symmetricPositive(double[] p, double tol) {
-        if (Math.abs(p[1] - p[3]) > tol || Math.abs(p[2] - p[6]) > tol || Math.abs(p[5] - p[7]) > tol) {
-            return false;
-        }
-        double m1 = p[0];
-        double m2 = p[0] * p[4] - p[1] * p[3];
-        double m3 = p[0] * (p[4] * p[8] - p[5] * p[7]) - p[1] * (p[3] * p[8] - p[5] * p[6])
-                + p[2] * (p[3] * p[7] - p[4] * p[6]);
-        return m1 > 0 && m2 > 0 && m3 > 0;
-    }
-
-    // ------------------------------------------------------------------------------------------------ predict
-
-    /**
-     * {@code p <- f p f^T + q} in place.
-     *
-     * @param f the 3 x 3 Jacobian (row-major)
-     * @param q the 3 x 3 process noise (row-major), added after the transform
-     */
+    /** {@code p <- f p f^T + q} in place. */
     public void predict(double[] p, double[] f, double[] q) {
         mul(f, p, a);
         mulT(a, f, b);
@@ -89,8 +64,6 @@ public final class Kalman3 {
         }
         symmetrize(p);
     }
-
-    // ------------------------------------------------------------------------------------------------ updates
 
     /** {@code h p h^T} for one row {@code h = (h0, h1, h2)}. */
     public static double rowVariance(double[] p, double h0, double h1, double h2) {
@@ -223,8 +196,6 @@ public final class Kalman3 {
             p[8] = v2;
         }
     }
-
-    // ------------------------------------------------------------------------------------------------ small solves
 
     /**
      * Solves {@code m x = rhs} for a symmetric positive definite {@code n x n} {@code m} (row-major, n at most 4) by

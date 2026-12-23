@@ -1,6 +1,5 @@
 #!/bin/sh
 # Before-push check: the CI guard job's steps, then every unit test.
-# Commits go straight to main, so CI runs after the push; this runs the same checks before it.
 #
 # Run from anywhere in the repo:   sh tools/precheck
 # Needs Python 3 on the PATH and JAVA_HOME set to a JDK 17. Runs every step and exits 1 if any step failed.
@@ -26,7 +25,7 @@ step "public-repo guard" "$PY" tools/guards/check_public.py
 step "commit authors (report only)" "$PY" tools/guards/check_authors.py --report
 step "config generator tests" "$PY" -m unittest discover -s tools/qbdata -p "test_*.py"
 step "guard tests" "$PY" -m unittest discover -s tools/guards -p "test_*.py"
-# tools/fieldlab arrives with the FieldLab analysis tools (Python 3.12 fails a discover that finds no tests).
+# Python 3.12 fails a discover that finds no tests.
 if [ -d tools/fieldlab ]; then
     step "FieldLab analysis tool tests" "$PY" -m unittest discover -s tools/fieldlab -p "test_*.py"
 fi

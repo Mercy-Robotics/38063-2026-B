@@ -25,9 +25,8 @@ import org.firstinspires.ftc.teamcode.superstructure.Requests;
 import org.junit.Test;
 
 /**
- * Every recorded call of one loop happens in its step and in step order;
- * the reads and the writes keep their fixed order; the clock is read once; {@code Kinetic.loop()} is called once, last
- * but the timer; a section supplier tags each call.
+ * One loop's calls happen in their step and in step order, with a fixed order of reads and writes, one clock read, and
+ * {@code Kinetic.loop()} last.
  */
 public class UpdateOrderTest {
     private static final String[] READS = {"hub", "drive", "odometry", "imu", "turret", "shooter", "lift", "indexer",

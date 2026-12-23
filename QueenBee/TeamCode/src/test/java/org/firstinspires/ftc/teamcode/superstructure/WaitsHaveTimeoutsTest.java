@@ -6,14 +6,9 @@ import java.util.Random;
 
 import org.junit.Test;
 
-/**
- * Every wait has a timeout: on a frozen world (no encoder moves, no
- * sensor edges, the wheel never at speed, the shovel feedback still) under every goal and the fire ask, no machine
- * stays in a waiting state longer than its bound. A rest state (EMPTY, HOLDING, CLOSED, IDLE, STOWED, DOWN, STOW, GATE,
- * the faults, JAM_CLEAR after JAM_FAULT) may last forever; a waiting state must end.
- */
+/** On a frozen world (nothing moves, no sensor edges), no machine stays in a waiting state longer than its bound. */
 public class WaitsHaveTimeoutsTest {
-    /** Longer than every machine timeout at its start value (the longest is the shovel FLOWER timeout). */
+    /** Longer than every machine timeout at its start value. */
     private static final double BOUND_S = 20.0;
     private static final int LOOPS = (int) (60.0 / SuperRig.DT);
 

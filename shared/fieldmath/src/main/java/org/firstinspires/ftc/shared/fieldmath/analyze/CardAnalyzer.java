@@ -9,10 +9,7 @@ import java.util.Locale;
 import java.util.Map;
 import org.firstinspires.ftc.shared.fieldmath.Distribution;
 
-/**
- * One card's analysis: card files in, one {@code fieldlab.json} section's values out (without
- * {@code meta}, which {@link FieldLabAnalyze} adds). Pure Java.
- */
+/** One card's files in, one fieldlab.json section's values out ({@link FieldLabAnalyze} adds {@code meta}). */
 public abstract class CardAnalyzer {
     /** The card id, for example {@code FL-01}. */
     public abstract String card();

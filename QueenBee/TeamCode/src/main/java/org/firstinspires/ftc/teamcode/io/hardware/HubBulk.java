@@ -5,10 +5,8 @@ import org.firstinspires.ftc.teamcode.core.TxCounter;
 import org.firstinspires.ftc.teamcode.core.TxKind;
 
 /**
- * One hub's MANUAL bulk cache ({@code HubBulkTest}): MANUAL mode set once at build time, one
- * {@code clearBulkCache} per loop at step 2 (before any read), and one explicit bulk read at the start of step 3, so a
- * failed read is seen (the SDK's placeholder data) instead of read silently through the device getters. Every device
- * read on the hub after that comes from the cache and costs no transaction. Exceptions are caught and counted.
+ * One hub's MANUAL bulk cache: one clear at the start of the loop, then one explicit bulk read, so a failed read is seen
+ * instead of read silently through the device getters. Device reads after it cost no transaction.
  */
 final class HubBulk {
     final Dev.Hub dev;
@@ -36,7 +34,7 @@ final class HubBulk {
         return dev != null;
     }
 
-    /** Step 2: one clear (a local cache reset, no transaction). */
+    /** A local cache reset, no transaction. */
     void clear() {
         if (dev == null) {
             return;

@@ -5,92 +5,56 @@ import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.firstinspires.ftc.teamcode.game.FieldFrames;
 
 /**
- * The FLOWER dock for the shovel v2 pull (states, with the v2 numbers
- * [VERIFY SHOVEL-v2]): nose-in to a FLOWER on the perimeter, square to its wall, centered on its axis.
- * <ul>
- *   <li><b>Target</b>: the {@code FieldConfig} FLOWER axis less {@code DOCK_AXIS_OFFSET_M} along the wall normal
- *   (the robot center's distance from the axis when docked, [MEASURE on our FLOWER]). With the offset unmeasured (0) the
- *   depth is only an estimate ({@link #ESTIMATE_DEPTH_M}: the front extent plus half the FLOWER's top opening,
- *   's method with game-manual values) and the dock <b>ends on contact</b> (the drive stall, with the
- *   front range kept for the back-off). No field-CAD number is used.</li>
- *   <li><b>LINE_UP</b>: {@link DriveToPose} to the pre-dock pose, the dock pose moved out by
- *   {@code Shovel.DEPLOY_STANDOFF_M + Shovel.FRONT_SENSOR_TOL_M} (the shovel's deploy gate) plus {@link #PRE_EXTRA_M}.
- *   <b>WAIT_SWEEP</b>: hold there while the shovel sweeps out (SWEEP_OUT to DOCK). <b>APPROACH</b>: straight in at
- *   {@link #APPROACH_MPS} with lateral and yaw correction, frozen over the last {@link #FREEZE_M}. <b>CONTACT</b>: the
- *   stall (or the measured dock depth) ends it; a small push holds the robot on while the shovel seats and drains.
- *   <b>BACK_OFF</b>: when the shovel asks (its BACK_OFF state), straight back until the front range (or the pose) shows
- *   the standoff again; then <b>CLEAR</b>.</li>
- *   <li><b>Gates</b> (spec F8): {@link #inGates()} only within {@code DOCK_LATERAL_TOL_M} (50 mm) of the axis line
- *   and {@code DOCK_YAW_TOL_DEG} (2 deg) of square; SEAT waits for it. Out of the gates at contact: back off and
- *   line up again once, then REFUSED.</li>
- * </ul>
- * Outputs are robot-frame powers before {@code SpeedBudget} and {@link AccelCaps}. Field frame F, SI. Pure,
- * allocation-free after construction.
+ * Docks nose-in to a FLOWER for the shovel pull. LINE_UP and WAIT_SWEEP hold the pre-dock pose outside the deploy
+ * standoff while the shovel sweeps out; APPROACH drives straight in; CONTACT (a stall, or the measured depth) holds a
+ * small push while the shovel seats and drains; BACK_OFF reverses until the standoff is clear. A contact outside the
+ * lateral and yaw gates retries once, then REFUSED. Outputs are robot-frame powers before the caps. Field frame, SI.
  */
 public final class DockController {
-    /** Robot-center distance from the FLOWER axis when docked (0 = not measured). */
+    /** Robot center to the FLOWER axis when docked (m); 0 = not measured, and the dock ends on contact. */
     double axisOffsetM = 0.0; // VERIFY MEASURE
-    /** Extra distance from docked before the bail may swing. */
     private static final double DEPLOY_STANDOFF_M = 0.20; // VERIFY MEASURE
-    /** Front range tolerance added to the standoff. */
     private static final double FRONT_SENSOR_TOL_M = 0.02; // MEASURE
-    /** Largest sideways offset that may seat. */
     private static final double DOCK_LATERAL_TOL_M = 0.050; // VERIFY
-    /** Largest yaw error that may seat. */
     private static final double DOCK_YAW_TOL_DEG = 2.0; // VERIFY
 
-    /** Dock states. Code order is the log order: append only. */
+    /** Code order is the log order: append only. */
     public enum State { IDLE, LINE_UP, WAIT_SWEEP, APPROACH, CONTACT, BACK_OFF, CLEAR, REFUSED }
 
-    /** Why the dock stopped. Code order is the log order: append only. */
+    /** Code order is the log order: append only. */
     public enum Refuse { NONE, NO_POSE, TIMEOUT, OFF_CENTER }
 
-    /** Straight-in speed (m/s): the v1 0.20 to 0.25 m/s [VERIFY SHOVEL-v2]. */
+    /** VERIFY */
     public static final double APPROACH_MPS = 0.22;
-    /** Back-off speed (m/s) [TUNE]. */
     public static final double BACK_MPS = 0.20;
-    /** Corrections freeze over this last distance (m, the v1 80 mm, F13) [VERIFY SHOVEL-v2]. */
+    /** Corrections stop over this last distance. */
     public static final double FREEZE_M = 0.08;
-    /** Extra room past the deploy standoff at the pre-dock (m) [TUNE]. */
     public static final double PRE_EXTRA_M = 0.05;
-    /** Lateral correction (m/s per m) [TUNE]. */
     public static final double KP_LATERAL = 2.0;
-    /** Yaw correction (power per rad) [TUNE]. */
     public static final double KP_YAW = 1.5;
-    /** Largest yaw correction power [TUNE]. */
     public static final double MAX_TURN = 0.3;
-    /** Stalled: slower than this toward the FLOWER ... */
+    /** Stalled: slower than this toward the FLOWER for {@link #STALL_S}. */
     public static final double STALL_MPS = 0.0127;
-    /** ... for this long (s). */
     public static final double STALL_S = 0.2;
-    /** The stall is not judged before this much approach time (s): the robot must first get moving. */
     public static final double STALL_ARM_S = 0.3;
-    /** Hold push at contact [TUNE]. */
     public static final double HOLD_POWER = 0.05;
-    /** LINE_UP, WAIT_SWEEP, and APPROACH time limits (s) [TUNE]. */
     public static final double LINE_UP_TIMEOUT_S = 4.0;
     public static final double SWEEP_TIMEOUT_S = 2.5;
     public static final double APPROACH_TIMEOUT_S = 3.0;
-    /** Line-up tolerances (m, rad) [TUNE]. */
     public static final double LINE_UP_TOL_M = 0.015;
     public static final double LINE_UP_TOL_RAD = Math.toRadians(1.0);
-    /** Straight-in radius of the line-up (m) [TUNE]. */
     public static final double LINE_UP_RADIUS_M = 0.25;
-    /** Retries after an off-center contact. */
     public static final int MAX_RETRIES = 1;
-    /**
-     * The dock depth estimate while {@code DOCK_AXIS_OFFSET_M} is unmeasured (m): the front extent plus half the FLOWER's
-     * top opening (Competition Manual TU13 9.7, the  default).
-     */
+    /** The depth while the axis offset is unmeasured: the front extent plus half the FLOWER's top opening. */
     public static final double ESTIMATE_DEPTH_M = QbConfig.Size.EXTENT_FRONT_M + 0.5 * FieldConfig.FLOWER_TOP_OPENING_M;
-    /** The deepest the center may go (m from the axis): the front face at the axis. Past it the dock is a stall. */
+    /** The front face at the axis: deeper is a stall. */
     public static final double MIN_DEPTH_M = QbConfig.Size.EXTENT_FRONT_M;
 
     private final DriveToPose toPose;
 
     private State state = State.IDLE;
     private Refuse refuse = Refuse.NONE;
-    // the FLOWER
+    // the FLOWER axis, the unit normal into its wall, and the docked distance
     private double ax;
     private double ay;
     private double nx;
@@ -98,11 +62,11 @@ public final class DockController {
     private double noseRad;
     private double depth;
     private boolean measured;
-    // run state
     private double stateS;
     private double stallS;
     private double vCmd;
     private int retries;
+    private boolean retrying;
     private double contactX;
     private double contactY;
     private double contactRange = Double.NaN;
@@ -117,61 +81,23 @@ public final class DockController {
         this.toPose = toPose;
     }
 
-
-    /** The lateral gate (m). */
-    public double lateralTolM() {
-        return DOCK_LATERAL_TOL_M;
-    }
-
-    /** The yaw gate (rad). */
-    public double yawTolRad() {
-        return Math.toRadians(DOCK_YAW_TOL_DEG);
-    }
-
-    /** The deploy standoff plus the front sensor's tolerance (m). */
+    /** The deploy standoff plus the front sensor's tolerance. */
     public double standoffM() {
         return DEPLOY_STANDOFF_M + FRONT_SENSOR_TOL_M;
     }
 
-    /**
-     * The wall-normal unit vector (nose direction, into the wall) of a FLOWER axis on the perimeter: toward the nearest
-     * wall. Into {@code out[0..1]}.
-     */
-    public static void wallNormal(double axisX, double axisY, double[] out) {
-        double s = FieldFrames.SIZE_M;
-        double dl = axisX;
-        double dr = s - axisX;
-        double dd = axisY;
-        double du = s - axisY;
-        double m = Math.min(Math.min(dl, dr), Math.min(dd, du));
-        if (m == dl) {
-            out[0] = -1.0;
-            out[1] = 0.0;
-        } else if (m == dr) {
-            out[0] = 1.0;
-            out[1] = 0.0;
-        } else if (m == dd) {
-            out[0] = 0.0;
-            out[1] = -1.0;
-        } else {
-            out[0] = 0.0;
-            out[1] = 1.0;
-        }
-    }
-
-    private final double[] n2 = new double[2];
-
-    /** Starts a dock at the FLOWER with axis (axisX, axisY). */
     public void start(double axisX, double axisY) {
         ax = axisX;
         ay = axisY;
-        wallNormal(axisX, axisY, n2);
-        nx = n2[0];
-        ny = n2[1];
+        // the normal points into the nearest wall
+        double toRight = FieldFrames.SIZE_M - axisX;
+        double toRear = FieldFrames.SIZE_M - axisY;
+        double nearest = Math.min(Math.min(axisX, toRight), Math.min(axisY, toRear));
+        nx = nearest == axisX ? -1.0 : nearest == toRight ? 1.0 : 0.0;
+        ny = nx != 0.0 ? 0.0 : nearest == axisY ? -1.0 : 1.0;
         noseRad = StrictMath.atan2(ny, nx);
-        double off = axisOffsetM;
-        measured = off > 0.0;
-        depth = measured ? off : ESTIMATE_DEPTH_M;
+        measured = axisOffsetM > 0.0;
+        depth = measured ? axisOffsetM : ESTIMATE_DEPTH_M;
         retries = 0;
         retrying = false;
         refuse = Refuse.NONE;
@@ -179,7 +105,6 @@ public final class DockController {
         enter(State.LINE_UP);
     }
 
-    /** Stops: IDLE, zero output. */
     public void cancel() {
         state = State.IDLE;
         toPose.cancel();
@@ -208,15 +133,11 @@ public final class DockController {
 
     /**
      * One loop.
-     *
-     * @param x            pose (F)
-     * @param vx           field velocity
-     * @param liftKey      the {@link AccelCaps#liftKey}
-     * @param dtS          loop time
-     * @param frontRangeM  the front range reading (m; NaN when none this loop)
-     * @param sweptOut     the shovel has swept out and waits for the dock (its DOCK state or later)
-     * @param backOffAsked the shovel asks the drive to back off (its BACK_OFF state)
-     * @param accel        the acceleration for the speed ramps (m/s^2; from the {@link AccelCaps} box)
+     * @param vx field velocity
+     * @param frontRangeM the front range reading (NaN: none this loop)
+     * @param sweptOut the shovel has swept out and waits for the dock
+     * @param backOffAsked the shovel asks the drive to back off
+     * @param accel for the speed ramps (m/s^2)
      */
     public void step(double x, double y, double h, double vx, double vy, double liftKey, double dtS,
                      double frontRangeM, boolean sweptOut, boolean backOffAsked, double accel) {
@@ -224,21 +145,21 @@ public final class DockController {
         if (state == State.IDLE || state == State.REFUSED || state == State.CLEAR) {
             return;
         }
-        if (!finite(x) || !finite(y) || !finite(h)) {
+        if (!Double.isFinite(x) || !Double.isFinite(y) || !Double.isFinite(h)) {
             refuse = Refuse.NO_POSE;
             state = State.REFUSED;
             return;
         }
-        double dt = finite(dtS) ? Math.max(0.0, dtS) : 0.0;
+        double dt = Double.isFinite(dtS) ? Math.max(0.0, dtS) : 0.0;
         stateS += dt;
         double rx = x - ax;
         double ry = y - ay;
-        along = -(rx * nx + ry * ny); // distance of the center from the axis, out from the wall
+        along = -(rx * nx + ry * ny); // out from the wall
         lateral = -rx * ny + ry * nx;
         yaw = FieldFrames.wrapRad(h - noseRad);
-        double vAlongIn = finite(vx) && finite(vy) ? vx * nx + vy * ny : 0.0;
+        double vAlongIn = Double.isFinite(vx) && Double.isFinite(vy) ? vx * nx + vy * ny : 0.0;
         double vFull = AccelCaps.FULL_POWER_SPEED_MPS;
-        double a = finite(accel) && accel > 0 ? accel : 1.0;
+        double a = Double.isFinite(accel) && accel > 0 ? accel : 1.0;
         if (backOffAsked && (state == State.CONTACT || state == State.APPROACH || state == State.WAIT_SWEEP)) {
             if (state != State.CONTACT) {
                 contactX = x;
@@ -317,7 +238,7 @@ public final class DockController {
                 vCmd = Math.min(BACK_MPS, vCmd + a * dt);
                 robot(-nx * vCmd, -ny * vCmd, h, vFull);
                 boolean clear;
-                if (finite(frontRangeM) && finite(contactRange)) {
+                if (Double.isFinite(frontRangeM) && Double.isFinite(contactRange)) {
                     clear = frontRangeM >= contactRange + standoffM();
                 } else {
                     clear = StrictMath.hypot(x - contactX, y - contactY) >= standoffM() || stateS > 3.0;
@@ -338,8 +259,7 @@ public final class DockController {
         }
     }
 
-    /** The back-off is for a retry after an off-center contact (then LINE_UP again, not CLEAR). */
-    private boolean retrying;
+    /** This back-off leads to another LINE_UP, not to CLEAR. */
 
     private void fail(Refuse r) {
         refuse = r;
@@ -359,16 +279,12 @@ public final class DockController {
         return Math.max(-m, Math.min(m, v));
     }
 
-    private static boolean finite(double v) {
-        return !Double.isNaN(v) && !Double.isInfinite(v);
-    }
-
-    /** Inside the spec's lateral and yaw gates (F8) on the last step. */
     public boolean inGates() {
-        return finite(lateral) && finite(yaw) && Math.abs(lateral) <= lateralTolM() && Math.abs(yaw) <= yawTolRad();
+        return Double.isFinite(lateral) && Double.isFinite(yaw) && Math.abs(lateral) <= DOCK_LATERAL_TOL_M
+                && Math.abs(yaw) <= Math.toRadians(DOCK_YAW_TOL_DEG);
     }
 
-    /** Docked: at contact and inside the gates (SEAT may run). */
+    /** At contact and inside the gates: the shovel may seat. */
     public boolean docked() {
         return state == State.CONTACT && inGates();
     }
@@ -381,38 +297,27 @@ public final class DockController {
         return refuse;
     }
 
-    /** True while the dock drives (LINE_UP to BACK_OFF). */
     public boolean active() {
         return state != State.IDLE && state != State.REFUSED && state != State.CLEAR;
     }
 
-    /** The center's offset from the axis line on the last step (m, + to the left of the nose). */
+    /** The center's offset from the axis line (m, + to the left of the nose). */
     public double lateralM() {
         return lateral;
     }
 
-    /** The heading error from square on the last step (rad). */
+    /** The heading error from square. */
     public double yawRad() {
         return yaw;
     }
 
-    /** The center's distance from the axis along the wall normal on the last step (m). */
+    /** The center's distance from the axis along the wall normal. */
     public double alongM() {
         return along;
     }
 
-    /** The dock depth used (m): the measured offset, or the estimate. */
     public double depthM() {
         return depth;
-    }
-
-    /** {@code DOCK_AXIS_OFFSET_M} was measured (above 0) when the dock started. */
-    public boolean depthMeasured() {
-        return measured;
-    }
-
-    public double noseRad() {
-        return noseRad;
     }
 
     public double forward() {

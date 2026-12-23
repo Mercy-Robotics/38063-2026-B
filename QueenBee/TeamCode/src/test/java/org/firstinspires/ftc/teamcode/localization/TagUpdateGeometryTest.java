@@ -5,12 +5,7 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
-/**
- * Moving-camera geometry: turret -190 to +190 deg in 10 deg steps and lift 0, 75, and 150 mm; with
- * exact inputs the solve recovers a known pose within 1 mm and 0.05 deg. The robot turns against the turret so the
- * camera keeps the HIVEs in view; the frames come from the test-only projector (the lens 100 mm off the turret axis,
- * decision 8b).
- */
+/** With exact inputs the solve recovers the pose at every turret angle and lift height (the robot turns against the turret). */
 public class TagUpdateGeometryTest {
     private static final double DEG = Math.PI / 180.0;
 
@@ -20,12 +15,7 @@ public class TagUpdateGeometryTest {
         TagSolver solver = new TagSolver(chain);
         TagSolver.TagObs obs = new TagSolver.TagObs();
         TagSolver.SolveResult res = new TagSolver.SolveResult();
-        TagSolver.Noise noise = new TagSolver.Noise();
-        noise.sigmaAngRad = 0.1 * DEG;
-        noise.sigmaMapM = 0.005;
-        noise.sigmaTimeS = 0.005;
-        noise.exposureS = 0.004;
-        noise.sigmaPitchRad = 0.3 * DEG;
+        TagSolver.Noise noise = LocFixtures.tagNoise();
         LocFixtures.Rig rig = new LocFixtures.Rig();
         int solves = 0;
         for (int deg = -190; deg <= 190; deg += 10) {

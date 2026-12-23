@@ -1,34 +1,27 @@
 package org.firstinspires.ftc.teamcode.localization;
 
-/**
- * Where the Pinpoint gyro zero stands. One of these is always
- * on the INIT screen. AUTO arms only on {@link #allowsAuto()}.
- */
+/** Where the Pinpoint gyro zero stands (always on the INIT screen). */
 public enum GyroState {
-    /** No still second yet since the INIT confirm (or the robot is moving): no zero taken. "Gyro: waiting for still". */
+    /** No still second yet since the INIT confirm: no zero taken. */
     WAITING_STILL("waiting for still"),
-    /** A zero runs (status CALIBRATING, about 0.25 s); START waits for it. "Gyro: zeroing". */
+    /** A zero runs; START waits for it. */
     ZEROING("zeroing"),
-    /** A zero taken while still, and its drift check passed (pods and hub IMU). "Gyro: OK". */
+    /** A zero taken while still, and its drift check passed. */
     OK("OK"),
-    /** The last zero failed its drift check; a re-zero follows once still. "Gyro: DRIFTING". */
+    /** The last zero failed its drift check; a re-zero follows once still. */
     DRIFTING("DRIFTING"),
-    /** {@code GYRO_MAX_ZEROS} zeros in a row all drifted: AUTO does not arm until a new INIT confirm. */
+    /** Too many zeros in a row drifted: AUTO does not arm until a new INIT confirm. */
     REFUSED("REFUSED"),
-    /**
-     * No healthy hub IMU: the zero was taken and drift-checked on the pods alone. Arms AUTO like {@link #OK}; the INIT
-     * line says so ("Gyro: no IMU, pods only").
-     */
+    /** Like {@link #OK}, but checked on the pods alone: no healthy hub IMU. */
     NO_IMU_PODS_ONLY("no IMU, pods only");
 
-    /** The short INIT text after "Gyro: " (GyroGuard's status line adds the numbers). */
+    /** The words on the INIT screen. */
     public final String label;
 
     GyroState(String label) {
         this.label = label;
     }
 
-    /** True when AUTO may arm on this state ("AUTO arms only when"; HeadingGate GATE_GYRO). */
     public boolean allowsAuto() {
         return this == OK || this == NO_IMU_PODS_ONLY;
     }

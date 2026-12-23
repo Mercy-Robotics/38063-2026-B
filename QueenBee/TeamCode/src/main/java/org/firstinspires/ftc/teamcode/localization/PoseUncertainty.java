@@ -3,24 +3,8 @@ package org.firstinspires.ftc.teamcode.localization;
 import org.firstinspires.ftc.teamcode.math.Kalman3;
 
 /**
- * The pose uncertainty: a 3 x 3 covariance {@code P} of the best pose at the
- * robot's current position (field frame F; x, y in meters, heading in radians), because the pinned estimator has no
- * covariance readback (remove this class's publishing when a pin publishes the estimator's own pose
- * uncertainty). It never moves the pose by itself: {@link RangeLayer} moves {@code T} and updates
- * {@code P} through the same {@link Kalman3}.
- *
- * <pre>
- * odometry delta:  do = p_o(k) - p_o(k-1), dth = wrap(theta_o(k) - theta_o(k-1)), ds = |do|
- * field delta:     df = Rz(dTheta_T) do
- * Jacobian:        F = [[1, 0, -df_y], [0, 1, df_x], [0, 0, 1]]
- * process noise:   Q_xy = Rz(theta) diag(k_al^2 ds, k_cr^2 ds) Rz(theta)^T
- *                  Q_th = k_turn^2 |dth| + k_hd^2 ds + k_ht^2 dt_moving
- *                  + while TILTED or TILT_UNKNOWN: (ds * tiltFactor)^2 on x and y, (K_TILT_HEADING * ds)^2 on heading
- * P <- F P F^T + Q, then the floors (5 mm, 0.05 deg)
- * </pre>
- *
- * A still robot's covariance does not grow ({@code ds = 0}, {@code dth = 0}, and {@code dt_moving} counts only while
- * moving). No allocation after construction. Pure Java.
+ * The 3 x 3 covariance {@code P} of the best pose at the robot's current position (field frame; m, rad), because the pinned
+ * estimator has no covariance readback. It never moves the pose. A still robot's covariance does not grow.
  */
 public final class PoseUncertainty {
     private final double[] p = new double[9];
@@ -44,7 +28,7 @@ public final class PoseUncertainty {
         this.k3 = k3;
     }
 
-    /** The process-noise terms ({@code QbTuning.Loc} K_*). */
+    /** The process-noise terms. */
     public void setNoise(double kAlong, double kCross, double kTurn, double kHeadDist, double kHeadTime,
                          double kTiltHeading) {
         this.kAlong = kAlong;
@@ -55,25 +39,19 @@ public final class PoseUncertainty {
         this.kTiltHeading = kTiltHeading;
     }
 
-    /** The floors (7.5): position sigma (m) and heading sigma (rad). */
+    /** The floors: position sigma (m) and heading sigma (rad). */
     public void setFloors(double posFloorM, double headFloorRad) {
         this.posFloorM = posFloorM;
         this.headFloorRad = headFloorRad;
     }
 
-    /**
-     * Multipliers on the process noise this loop: {@code all} on every term ({@code PINPOINT_RATE} out of band: 4, 6.2)
-     * and {@code heading} on the heading terms (IMU heading mode: 4, 6.4).
-     */
+    /** Multipliers on this loop's process noise: {@code all} on every term, {@code heading} on the heading terms too. */
     public void setNoiseScale(double all, double heading) {
         noiseScale = all;
         headingNoiseScale = heading;
     }
 
-    /**
-     * The start covariance (7.6): in wall axes, {@code sNormM} along the wall normal (direction {@code wallNormalRad}),
-     * {@code sAlongM} along the wall, and {@code sHRad} in heading, turned into field axes.
-     */
+    /** The start covariance: sigmas normal to and along the wall whose normal is {@code wallNormalRad}, and of heading. */
     public void reset(double sNormM, double sAlongM, double sHRad, double wallNormalRad) {
         double c = StrictMath.cos(wallNormalRad);
         double s = StrictMath.sin(wallNormalRad);
@@ -85,13 +63,13 @@ public final class PoseUncertainty {
         applyFloors();
     }
 
-    /** Sets {@code P} to diag(sx^2, sy^2, sh^2) (a re-seed, a first lock). */
+    /** Sets {@code P} to diag(sx^2, sy^2, sh^2). */
     public void resetDiagonal(double sxM, double syM, double sHRad) {
         Kalman3.diag(p, sxM * sxM, syM * syM, sHRad * sHRad);
         applyFloors();
     }
 
-    /** Sets {@code P} from a full covariance (row-major); the floors still hold. */
+    /** Sets {@code P} from a full row-major covariance; the floors still hold. */
     public void set(double[] cov9) {
         Kalman3.copy(cov9, p);
         Kalman3.symmetrize(p);
@@ -101,13 +79,10 @@ public final class PoseUncertainty {
     /**
      * One predict step from the odometry delta (odometry frame).
      *
-     * @param dxOdoM          odometry x change since the last loop (m)
-     * @param dyOdoM          odometry y change (m)
-     * @param dHRad           odometry heading change (rad, wrapped)
-     * @param dtMovingS       this loop's dt when the robot moved, else 0
-     * @param tiltFactor      min(1, tilt / TILT_FULL_DEG) while TILTED, 1 for TILT_UNKNOWN, 0 when LEVEL (6.5)
-     * @param offsetHeadingRad the heading part of {@code T} (turns the odometry delta into the field)
-     * @param headingRad      the best heading now (turns the robot-axis noise into the field)
+     * @param dtMovingS        this loop's dt when the robot moved, else 0
+     * @param tiltFactor       0 when level, up to 1 while tilted
+     * @param offsetHeadingRad the heading part of {@code T} (turns the delta into the field)
+     * @param headingRad       the best heading now (turns the robot-axis noise into the field)
      */
     public void predict(double dxOdoM, double dyOdoM, double dHRad, double dtMovingS, double tiltFactor,
                         double offsetHeadingRad, double headingRad) {
@@ -135,10 +110,7 @@ public final class PoseUncertainty {
         applyFloors();
     }
 
-    /**
-     * A tag accept (7.3): an uncertainty-only update with the same R the estimator got (variances, m^2 and rad^2),
-     * applied as three independent 1-axis updates; it never moves the pose. A NaN or infinite variance skips that axis.
-     */
+    /** A tag accept with the variances the estimator got, as three 1-axis updates; an infinite variance skips its axis. */
     public void tagAccepted(double rxM2, double ryM2, double rhRad2) {
         if (rxM2 > 0 && !Double.isInfinite(rxM2)) {
             k3.update1(p, 1, 0, 0, rxM2, 0.0, scratch3);
@@ -152,7 +124,7 @@ public final class PoseUncertainty {
         applyFloors();
     }
 
-    /** Adds diag(sx^2, sy^2, sh^2) (a reset jump, a hand-off, a not-READY gap). */
+    /** Adds diag(sx^2, sy^2, sh^2). */
     public void inflate(double sxM, double syM, double sHRad) {
         p[0] += sxM * sxM;
         p[4] += syM * syM;
@@ -164,12 +136,10 @@ public final class PoseUncertainty {
         return p;
     }
 
-    /** Re-applies the floors (after an update). */
     void applyFloors() {
         Kalman3.floor(p, posFloorM * posFloorM, posFloorM * posFloorM, headFloorRad * headFloorRad);
     }
 
-    /** Copies {@code P} into {@code out9}. */
     public void covariance(double[] out9) {
         Kalman3.copy(p, out9);
     }
@@ -186,7 +156,7 @@ public final class PoseUncertainty {
         return Math.sqrt(p[8]);
     }
 
-    /** The position sigma along the worst axis (m): the square root of the larger eigenvalue of the 2 x 2 block. */
+    /** The position sigma along the worst axis (m). */
     public double sigmaPosMaxM() {
         double a = p[0];
         double b = 0.5 * (p[1] + p[3]);

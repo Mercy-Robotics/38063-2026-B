@@ -1,9 +1,6 @@
 package org.firstinspires.ftc.shared.bench;
 
-/**
- * K3: a golden-section search of 20 bilinear lookups on a synthetic 69 x 3 x 131 surface: the
- * shape of a shot-surface query (a minimum along one axis of one slice at a fractional point of another).
- */
+/** K3: golden-section search of 20 bilinear lookups on a synthetic surface (the shape of a shot query). */
 public final class K3SurfaceLookup implements Kernel {
     static final int NA = 69;
     static final int NB = 3;

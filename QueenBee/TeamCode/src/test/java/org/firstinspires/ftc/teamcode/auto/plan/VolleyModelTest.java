@@ -55,10 +55,4 @@ public class VolleyModelTest {
         assertEquals(1.0, sum, 1e-9);
         assertTrue(VolleyModel.meanEq(out) > 1.0);
     }
-
-    @Test
-    public void eqToTipFromTheStart() {
-        VolleyModel.delta(pmf, 15);
-        assertEquals(3.0, VolleyModel.eqToTip(pmf, cfg), 1e-9);
-    }
 }

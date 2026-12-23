@@ -9,33 +9,25 @@ import org.firstinspires.ftc.teamcode.nav.avoid.Detour;
 import org.firstinspires.ftc.teamcode.nav.avoid.StaticKeepOuts;
 
 /**
- * Kinetic's cubic path to Pedro-free control points: segment i to i+1 of a
- * {@link KineticPath} is {@code Bezier(anchor_i, next_i, prev_{i+1}, anchor_{i+1})} (a null handle is the anchor
- * itself), in the project's {@code pedro} frame (inches from the same corner and axes as F), written to a
- * {@link PathResult} in meters. A path with more than {@link PathResult#MAX_SEGMENTS} segments keeps evenly spaced
- * anchors with Catmull-Rom handles (flagged by {@link #lastApproximated()}). Also: the {@link Detour} polyline as straight
- * cubic segments (the cached leg), the velocity-seeded first handle, evaluation, length, the 0.25 in shape check, and the
- * footprint sweep against the HIVE frame and the walls. Conversion runs on the worker or at INIT; the evaluation helpers
- * are allocation-free. One instance per user.
+ * Converts Kinetic's cubic path to the control points of a {@link PathResult} (inches to meters; both frames share the
+ * corner and axes), and the {@link Detour} polyline to straight cubic segments. Also evaluation, length, and the
+ * footprint sweep. All but {@link #convert} are allocation-free.
  */
 public final class KineticToPedro {
-    /** Meters per inch. */
-    public static final double M_PER_IN = FieldFrames.M_PER_IN;
-    /** The converted shape stays within this of the Kinetic path. */
-    public static final double SHAPE_TOL_M = 0.25 * M_PER_IN;
+    static final double M_PER_IN = FieldFrames.M_PER_IN;
     /** Evaluation samples per segment for length and sweeps. */
     public static final int SAMPLES = 16;
-    /** Velocity seeding below this speed aims the first handle at the goal. */
+    /** Below this start speed the first handle stays aimed along the segment (m/s). */
     public static final double SEED_MIN_MPS = 0.3;
 
-    private boolean approximated;
+    private KineticToPedro() {
+    }
 
     /**
-     * Converts {@code waypoints} (pedro frame, inches) to {@code out} (meters); returns the segment count (0 when fewer
-     * than two waypoints). Sets {@code out.valid}, {@code reason} OK, the points, and {@code lengthM}.
+     * Returns the segment count (0 when fewer than two waypoints). A path with more than {@link
+     * PathResult#MAX_SEGMENTS} segments keeps evenly spaced anchors with Catmull-Rom handles.
      */
-    public int convert(List<KineticPath.Waypoint> waypoints, PathResult out) {
-        approximated = false;
+    public static int convert(List<KineticPath.Waypoint> waypoints, PathResult out) {
         out.valid = false;
         out.segmentCount = 0;
         int n = waypoints == null ? 0 : waypoints.size();
@@ -59,10 +51,9 @@ public final class KineticToPedro {
             }
             out.segmentCount = segs;
         } else {
-            approximated = true;
             int m = PathResult.MAX_SEGMENTS;
             for (int j = 0; j <= m; j++) {
-                KineticPath.Waypoint w = waypoints.get(pick(j, m, n));
+                KineticPath.Waypoint w = waypoints.get((int) Math.round((double) j * (n - 1) / m));
                 out.pointX[3 * j] = w.ax * M_PER_IN;
                 out.pointY[3 * j] = w.ay * M_PER_IN;
             }
@@ -73,10 +64,6 @@ public final class KineticToPedro {
         out.reason = PathResult.OK;
         out.lengthM = lengthM(out);
         return out.segmentCount;
-    }
-
-    private static int pick(int j, int m, int n) {
-        return (int) Math.round((double) j * (n - 1) / m);
     }
 
     /** Handles from the anchors (Catmull-Rom, a third of the neighbor chord). */
@@ -97,15 +84,7 @@ public final class KineticToPedro {
         }
     }
 
-    /** The last {@link #convert} kept fewer anchors than Kinetic gave (the shape may differ by more than 0.25 in). */
-    public boolean lastApproximated() {
-        return approximated;
-    }
-
-    /**
-     * The cached leg: the {@link Detour} route from (sx, sy) as straight cubic segments (handles at the thirds). Returns
-     * the segment count. Allocation-free.
-     */
+    /** The route from (sx, sy) with the handles at the thirds. Returns the segment count. */
     public static int fromDetour(Detour d, double sx, double sy, PathResult out) {
         int n = Math.min(d.count(), PathResult.MAX_SEGMENTS);
         double px = sx;
@@ -131,10 +110,7 @@ public final class KineticToPedro {
         return n;
     }
 
-    /**
-     * The velocity-seeded first handle: {@code P1 = P0 + v T / 3}, capped at a third of the first
-     * segment's chord; below {@link #SEED_MIN_MPS} it is left aimed along the segment. Allocation-free.
-     */
+    /** Aims the first handle along the start velocity: {@code P1 = P0 + v T / 3}, at most a third of the chord. */
     public static void seedStart(PathResult r, double vx, double vy, double durationS) {
         if (r.segmentCount < 1 || !(durationS > 0.0)) {
             return;
@@ -184,9 +160,8 @@ public final class KineticToPedro {
     }
 
     /**
-     * The footprint sweep: every sample stays out of the HIVE frame grown by
-     * {@code hiveGrowM} and at least {@code wallM} inside the walls, skipping the first {@code skipStartM} (a start
-     * inside the inflated set may still leave it). True when clear.
+     * Every sample stays out of the grown HIVE frame and {@code wallM} inside the walls, skipping the first {@code
+     * skipStartM} (a start inside the keep-out may still leave it).
      */
     public static boolean sweepClear(PathResult r, double hiveGrowM, double wallM, double skipStartM) {
         double along = 0.0;
@@ -209,39 +184,5 @@ public final class KineticToPedro {
             }
         }
         return true;
-    }
-
-    /**
-     * The shape check: the largest distance (m) from a sample of the Kinetic path ({@code waypoints}, inches) to the
-     * converted path's samples (the dense nearest-sample distance). Tests and INIT only (it walks lists).
-     */
-    public static double maxDeviationM(List<KineticPath.Waypoint> waypoints, PathResult r) {
-        double worst = 0.0;
-        int segs = waypoints.size() - 1;
-        for (int i = 0; i < segs; i++) {
-            KineticPath.Waypoint a = waypoints.get(i);
-            KineticPath.Waypoint b = waypoints.get(i + 1);
-            double[] p1 = a.next != null ? a.next : new double[]{a.ax, a.ay};
-            double[] p2 = b.prev != null ? b.prev : new double[]{b.ax, b.ay};
-            for (int k = 0; k <= SAMPLES; k++) {
-                double t = (double) k / SAMPLES;
-                double kx = bez(a.ax, p1[0], p2[0], b.ax, t) * M_PER_IN;
-                double ky = bez(a.ay, p1[1], p2[1], b.ay, t) * M_PER_IN;
-                worst = Math.max(worst, nearest(r, kx, ky));
-            }
-        }
-        return worst;
-    }
-
-    private static double nearest(PathResult r, double px, double py) {
-        double best = Double.POSITIVE_INFINITY;
-        int dense = SAMPLES * 8;
-        for (int s = 0; s < r.segmentCount; s++) {
-            for (int i = 0; i <= dense; i++) {
-                double t = (double) i / dense;
-                best = Math.min(best, StrictMath.hypot(x(r, s, t) - px, y(r, s, t) - py));
-            }
-        }
-        return best;
     }
 }

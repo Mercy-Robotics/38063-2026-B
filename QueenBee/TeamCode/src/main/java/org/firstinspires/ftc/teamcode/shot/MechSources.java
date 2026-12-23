@@ -3,19 +3,15 @@ package org.firstinspires.ftc.teamcode.shot;
 import org.firstinspires.ftc.teamcode.game.BallType;
 
 /**
- * The M4 "unknown" shot sources the superstructure fills on: the staged ball and
- * its piece, the gate crank, the lift, the turret and hood readings, the driver's hold fire and fire mode, and last
- * loop's fire events. {@code Robot} copies them from {@code SuperState} (last loop's step 9) and {@code Requests} (this
- * loop's step 7) before step 8, so the shot package never names the superstructure. While {@link #wired} is false
- * (no superstructure: the  tests, the AUTO skeleton) every source stays unknown and fails closed, as in.
- * Plain fields, allocation-free.
+ * The mechanism state {@code Robot} copies from the superstructure for {@code ShotStep}. The defaults are unknown,
+ * which refuses.
  */
 public final class MechSources {
     /** The superstructure runs and fills the fields below. */
     public boolean wired;
 
     public boolean ballStaged;
-    /** The head ball's piece (UNKNOWN when untyped or empty). */
+    /** The head ball's piece; UNKNOWN when untyped or empty. */
     public BallType piece = BallType.UNKNOWN;
     public boolean gateKnown;
     public double gatePhaseRad;
@@ -31,11 +27,10 @@ public final class MechSources {
     public boolean hoodFeedbackValid;
     public double hoodRad;
     public double hoodRateRadPerS;
-    /** The driver's hold-fire (D-pad left) this loop. */
     public boolean holdFire;
-    /** This loop's fire mode (TeleOp; AUTO stays {@link FireMode#AUTO}). */
+    /** AUTO stays {@link FireMode#AUTO}. */
     public FireMode fireMode = FireMode.AUTO_SCORE;
-    /** Last loop's fire events (applied one loop later). */
+    /** Last loop's fire events. */
     public boolean feedWindowOpen;
     public boolean ballFired;
     public BallType firedPiece = BallType.UNKNOWN;

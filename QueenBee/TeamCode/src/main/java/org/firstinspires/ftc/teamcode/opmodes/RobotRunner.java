@@ -1,0 +1,146 @@
+package org.firstinspires.ftc.teamcode.opmodes;
+
+import com.qualcomm.robotcore.eventloop.opmode.OpMode;
+
+import org.firstinspires.ftc.teamcode.Robot;
+import org.firstinspires.ftc.teamcode.RobotFactory;
+import org.firstinspires.ftc.teamcode.RobotHooks;
+import org.firstinspires.ftc.teamcode.core.Alerts;
+import org.firstinspires.ftc.teamcode.core.ComputeWorker;
+import org.firstinspires.ftc.teamcode.core.HealthReport;
+import org.firstinspires.ftc.teamcode.core.MonotonicClock;
+import org.firstinspires.ftc.teamcode.logging.InputRecorder;
+import org.firstinspires.ftc.teamcode.io.MatchInputs;
+import org.firstinspires.ftc.teamcode.io.hardware.HardwareParts;
+import org.firstinspires.ftc.teamcode.io.hardware.MatchSource;
+import org.firstinspires.ftc.teamcode.io.hardware.HubLogFiles;
+import org.firstinspires.ftc.teamcode.logging.InputLog;
+import org.firstinspires.ftc.teamcode.logging.LogWriterThread;
+import org.firstinspires.ftc.teamcode.shot.ShotSurfaceFile;
+import org.firstinspires.ftc.teamcode.shot.ShotSurfaceRebuild;
+
+/**
+ * What the match OpModes share: the hardware, the robot, the match log, the phase, and the Driver Station lines. START
+ * is refused on a FATAL health finding: the robot stays in INIT, so nothing moves. The competition-mode rules stay in the
+ * OpModes, where a test reads them.
+ */
+abstract class RobotRunner implements MatchSource {
+    private final MatchInputs.Kind kind;
+    final String name;
+    private final ShotSurfaceRebuild.Carry shotCarry;
+    private MatchInputs.Phase phase = MatchInputs.Phase.INIT;
+    private boolean started;
+    private boolean stopRequested;
+    private boolean refused;
+    OpMode op;
+    HardwareParts parts;
+    Robot robot;
+    /** Null when the log file cannot be made (no SD card). */
+    InputLog log;
+    private LogWriterThread logWriter;
+    private final StringBuilder initText = new StringBuilder(512);
+    private final int[] alertIds = new int[Alerts.CAPACITY];
+
+    /** {@code shotCarry}: one per app process, so the next INIT resumes a practice surface rebuild. */
+    RobotRunner(MatchInputs.Kind kind, String name, ShotSurfaceRebuild.Carry shotCarry) {
+        this.kind = kind;
+        this.name = name;
+        this.shotCarry = shotCarry;
+    }
+
+    abstract Robot build(RobotHooks base);
+
+    void init(OpMode op) {
+        this.op = op;
+        op.telemetry.setAutoClear(false);
+        parts = HardwareParts.create(op.hardwareMap, op.gamepad1, op.gamepad2, this);
+        HubLogFiles.Opened opened = HubLogFiles.open(kind, name);
+        if (opened != null) {
+            log = opened.log;
+            logWriter = opened.writer;
+        }
+        ComputeWorker worker = ComputeWorker.threaded(MonotonicClock.INSTANCE);
+        robot = build(RobotFactory.robotBase(log != null ? log : InputRecorder.NONE,
+                asset -> op.hardwareMap.appContext.getAssets().open(ShotSurfaceFile.ASSET_DIR + "/" + asset), worker,
+                shotCarry));
+        if (log != null) {
+            log.attachAlerts(robot.alerts());
+            log.view().setWorld(robot.hooks().world.view());
+        }
+        worker.start();
+    }
+
+    boolean startAllowed() {
+        return parts.health().startAllowed();
+    }
+
+    void start() {
+        refused = !startAllowed();
+        if (!refused) {
+            phase = MatchInputs.Phase.RUNNING;
+            started = true;
+        }
+    }
+
+    void stop() {
+        stopRequested = true;
+        phase = MatchInputs.Phase.STOPPED;
+        if (robot != null) {
+            robot.update(); // one STOPPED loop: every IO gets its safe output
+            robot.stop();
+        }
+        if (log != null) {
+            log.stop(); // the writer drains, syncs, and closes on its own thread
+            try {
+                logWriter.awaitStop(200L);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }
+    }
+
+    /** Clears the screen, then the START refusal when there is one. */
+    final void beginScreen() {
+        op.telemetry.clearAll();
+        if (refused) {
+            op.telemetry.addLine("START refused: fix the FATAL finding, then restart the OpMode");
+        }
+    }
+
+    /** The robot's INIT lines and the health findings. */
+    final void healthLines() {
+        initText.setLength(0);
+        robot.initLines(initText);
+        op.telemetry.addLine(initText.toString());
+        HealthReport h = parts.health();
+        for (int i = 0; i < h.size(); i++) {
+            op.telemetry.addLine(h.get(i).line());
+        }
+    }
+
+    /** The most severe active alert's name, or null. */
+    final String topAlert() {
+        Alerts a = robot.alerts();
+        return a.activeSorted(alertIds) > 0 ? a.name(alertIds[0]) : null;
+    }
+
+    @Override
+    public MatchInputs.Phase phase() {
+        return phase;
+    }
+
+    @Override
+    public boolean started() {
+        return started;
+    }
+
+    @Override
+    public boolean stopRequested() {
+        return stopRequested;
+    }
+
+    @Override
+    public MatchInputs.Kind kind() {
+        return kind;
+    }
+}

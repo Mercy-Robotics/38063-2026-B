@@ -6,13 +6,12 @@ import org.firstinspires.ftc.teamcode.sim.SimWorld;
 import org.firstinspires.ftc.teamcode.sim.ball.FieldBalls;
 
 /**
- * Shared set-ups for the arena tests: a physics-only world (no robot code; our chassis idles with its brakes on unless
- * a test moves it), the match-start balls plus loose ones, and the standard three agents (the world-record DONOR
- * partner, a CYCLER opponent, a DEFENDER opponent that parks at our HIVE's audience face from 1:20).
+ * Set-ups for the arena tests: a world with no robot code (our chassis idles unless a test moves it), the match-start balls
+ * plus loose ones, and three agents: the DONOR partner, a CYCLER, and a DEFENDER that parks at our HIVE from 1:20.
  */
 public final class ArenaFixtures {
     public static final double S = FieldConfig.FIELD_SIZE_M;
-    /** Our start: against the audience wall, centerward of the red GARDEN (the record robot's start) [est]. */
+    /** Our start: against the audience wall, centerward of the red GARDEN. */
     public static final double OUR_X = 1.0;
     public static final double OUR_Y = 0.2286 + 0.003;
 

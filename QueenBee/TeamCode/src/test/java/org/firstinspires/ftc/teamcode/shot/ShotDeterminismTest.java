@@ -8,10 +8,7 @@ import java.lang.reflect.Modifier;
 import org.firstinspires.ftc.teamcode.game.BallType;
 import org.junit.Test;
 
-/**
- * Determinism: two solvers fed the same 500 scripted loops (driving, turning, a
- * piece change, a pose jump, the feed window) give bit-identical solutions, nudges, and arcs.
- */
+/** Two solvers fed the same scripted loops give bit-identical results. */
 public class ShotDeterminismTest {
     private static final int LOOPS = 500;
 
@@ -46,8 +43,8 @@ public class ShotDeterminismTest {
             a.loop();
             b.loop();
             assertSame(a.sol, b.sol, i);
-            assertEquals(Double.doubleToRawLongBits(a.solver.nudgeV(MovingShotSolver.SLOT_POLLEN)),
-                    Double.doubleToRawLongBits(b.solver.nudgeV(MovingShotSolver.SLOT_POLLEN)));
+            assertEquals(Double.doubleToRawLongBits(a.solver.check.nudgeV[MovingShotSolver.SLOT_POLLEN]),
+                    Double.doubleToRawLongBits(b.solver.check.nudgeV[MovingShotSolver.SLOT_POLLEN]));
             for (int k = 0; k < a.solver.arc.xyz.length; k++) {
                 assertEquals(Float.floatToRawIntBits(a.solver.arc.xyz[k]), Float.floatToRawIntBits(b.solver.arc.xyz[k]));
             }
@@ -56,7 +53,6 @@ public class ShotDeterminismTest {
         }
     }
 
-    /** Every primitive field of two solutions bit-identical (the logged fields included). */
     static void assertSame(ShotSolution x, ShotSolution y, int loop) throws IllegalAccessException {
         for (Field f : ShotSolution.class.getDeclaredFields()) {
             if (Modifier.isStatic(f.getModifiers())) {

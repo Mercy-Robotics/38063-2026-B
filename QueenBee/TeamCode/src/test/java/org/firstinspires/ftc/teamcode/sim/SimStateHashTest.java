@@ -5,11 +5,7 @@ import static org.junit.Assert.assertNotEquals;
 
 import org.junit.Test;
 
-/**
- * Determinism: the same seed gives the same world state hash at 1x (each loop
- * paced to real time with a sleep) and at maximum speed, in CHARGED timing, through a driven run; another seed gives
- * another hash. The sim reads no wall clock, so pacing cannot reach it.
- */
+/** The same seed gives the same state hash paced to real time or at full speed; another seed does not. */
 public class SimStateHashTest {
     static final int LOOPS = 120;
 

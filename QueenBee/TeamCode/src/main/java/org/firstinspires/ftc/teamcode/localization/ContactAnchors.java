@@ -6,37 +6,24 @@ import org.firstinspires.ftc.teamcode.game.Alliance;
 import org.firstinspires.ftc.teamcode.math.Angles;
 
 /**
- * Contact anchors (the skeleton class adapted in place, SI): a flat face stalled
- * against a wall at a known station fixes the axes the contact sets, through {@link RangeLayer}.
+ * Contact anchors: a flat face stalled against a wall at a known station fixes the axes the contact sets, through
+ * {@link RangeLayer}.
  * <ul>
- *   <li><b>START</b>: one face on the start wall. A seed, not an update: {@link #startSigmas} gives the 7.6 covariance in
- *       wall axes, and {@code QbLocalizer.seed} applies it.</li>
- *   <li><b>GARDEN_CORNER</b> (RED; BLUE is the half turn): front on the red wall, left side on the audience wall,
- *       heading pi. Fixes x and y (two rows); fixes heading (1 deg) only when the heading is already within
- *       {@link Params#headingFixMaxRad} and the turn rate stayed under {@link Params#stillTurnRadPerS} for the whole
- *       stall.</li>
- *   <li><b>LOADING_ZONE</b>: front on the alliance wall inside the zone. Fixes the wall normal only, never heading.</li>
- *   <li><b>FLOWER_DOCK</b>: refused as {@code ANCHORS_DISABLED} while {@code FLOWER_DOCK_ENABLED} is false (-PLAN :
- *       SHOVEL-SPEC-v2 is provisional and the dock stop has no manual value). No shovel or FLOWER contact number is used
- *       here.</li>
+ *   <li>GARDEN_CORNER (RED; BLUE is the half turn): front on the red wall, left side on the audience wall, heading pi.
+ *       Fixes x and y, and the heading only when it is already close and the robot did not turn during the stall.</li>
+ *   <li>LOADING_ZONE: front on the alliance wall inside the zone. Fixes the wall normal only.</li>
  * </ul>
- * The robot center's distance from a contact plane uses the actual heading: {@code c = h_n cos t + h_a |sin t|} (a
- * turned robot touches with a corner). The contact plane is the wall face moved in by the rail inset
- * ({@code FieldConfig.FIELD_RAIL_INSET_M}). Detection (10.2): all held for the stall time, chassis speed under the
- * stall speed, the drive command pushing into every contact face, the pose within the window on each fixed axis and the
- * heading within the heading window. One anchor per contact; it re-arms when the robot leaves. No allocation. Pure Java.
+ * One anchor per contact; it re-arms when the robot leaves the station.
  */
 public final class ContactAnchors {
-    /** The contact stations (10.1). */
-    public enum Station { START, GARDEN_CORNER, LOADING_ZONE, FLOWER_DOCK }
+    /** The contact stations. */
+    public enum Station { GARDEN_CORNER, LOADING_ZONE }
 
     private static final Station[] STATIONS = Station.values();
 
-    /** The anchor tunables (SI), filled from {@code QbTuning.Loc} through the tuning view. */
+    /** The anchor limits (SI). */
     public static final class Params {
         public boolean enabled = true;
-        /** M3-PLAN G8: false until SHOVEL-SPEC-v2 is approved and the dock stop is measured. */
-        public boolean flowerDockEnabled; // VERIFY
         public double windowM = 0.1016;
         public double headingWindowRad = StrictMath.toRadians(10.0);
         public double headingFixMaxRad = StrictMath.toRadians(2.0);
@@ -47,14 +34,11 @@ public final class ContactAnchors {
         public double loadingMarginM = 0.0508;
         public double sigmaM = 0.003;
         public double sigmaHeadingRad = StrictMath.toRadians(1.0);
-        /**
-         * The consistency limit for anchors (10.3: "only the consistency gate with a wide limit", their job is to fix big
-         * errors) [est, TUNE].
-         */
+        /** Wide: an anchor's job is to fix big errors. */
         public double chiLimit = 100.0;
     }
 
-    /** The robot half-extents (m): normal to the front contact and along it, and the left side. */
+    /** The robot's half-extents (m). */
     private static final double FRONT_M = QbConfig.Size.EXTENT_FRONT_M;
     private static final double HALF_WIDTH_M = QbConfig.Size.EXTENT_LEFT_M;
     private static final double HALF_LENGTH_M = 0.5 * (QbConfig.Size.EXTENT_FRONT_M + QbConfig.Size.EXTENT_REAR_M);
@@ -72,13 +56,12 @@ public final class ContactAnchors {
     private long pushSinceNs;
     private RejectReason lastReason = RejectReason.NONE;
     private Station lastStation;
-    private int updates;
 
     public ContactAnchors(Params params) {
         this.params = params;
     }
 
-    /** Forgets every stall and fired mark (a new OpMode). */
+    /** Forgets every stall and fired mark. */
     public void clear() {
         for (int i = 0; i < STATIONS.length; i++) {
             timing[i] = false;
@@ -90,38 +73,28 @@ public final class ContactAnchors {
         lastStation = null;
     }
 
-    /** The reason of the last attempt (NONE when it fired or nothing was tried this loop). */
     public RejectReason lastReason() {
         return lastReason;
     }
 
-    /** The station of the last attempt (null if none). */
     public Station lastStation() {
         return lastStation;
     }
 
-    /** Anchor updates applied since construction. */
-    public int updates() {
-        return updates;
-    }
-
-    /**
-     * The START seed covariance (7.6): normal sigma (m; touching the rail), along sigma (m; hand placement), heading
-     * sigma (rad). Filled into {@code out3}.
-     */
+    /** The START seed sigmas into {@code out3}: normal to the rail (m; touching), along it (m; hand placement), heading. */
     public static void startSigmas(double[] out3) {
         out3[0] = 0.003;
         out3[1] = 0.025;
         out3[2] = StrictMath.toRadians(1.5);
     }
 
-    /** The center's distance from a contact plane for half-extents normal and along, turned {@code offSquareRad}. */
+    /** The center's distance from a contact plane: a turned robot touches with a corner. */
     public static double centerFromPlaneM(double normalHalfM, double alongHalfM, double offSquareRad) {
         double t = Math.abs(offSquareRad);
         return normalHalfM * StrictMath.cos(t) + alongHalfM * StrictMath.sin(t);
     }
 
-    /** The GARDEN corner pose (RED, square on) into {@code out3}: front on the red wall, left on the audience wall. */
+    /** The GARDEN corner pose (RED, square on) into {@code out3}. */
     public static void redGardenCorner(double railInsetM, double[] out3) {
         out3[0] = railInsetM + FRONT_M;
         out3[1] = railInsetM + HALF_WIDTH_M;
@@ -129,16 +102,13 @@ public final class ContactAnchors {
     }
 
     /**
-     * One loop, step 5e (before the walls; at most one anchor update).
+     * One loop; true when an anchor update was applied.
      *
-     * @param speedMps         chassis speed (field, from the odometry)
-     * @param fwdCmd           last loop's robot-frame forward command (power, from {@code DriveOutputs})
-     * @param leftCmd          last loop's robot-frame left command (power)
-     * @param flowerDockWanted the drive is docking at a FLOWER (ShovelMachine DOCK)
-     * @return true when an anchor update was applied
+     * @param fwdCmd  last loop's robot-frame forward power
+     * @param leftCmd last loop's robot-frame left power
      */
     public boolean process(long nowNs, Alliance alliance, double speedMps, double omegaRadPerS, double fwdCmd,
-                           double leftCmd, boolean flowerDockWanted, RangeLayer rl, UpdateRecord rec) {
+                           double leftCmd, RangeLayer rl, UpdateRecord rec) {
         lastReason = RejectReason.NONE;
         lastStation = null;
         rec.clear();
@@ -155,14 +125,6 @@ public final class ContactAnchors {
         double rh = blue ? Angles.normalize(h + Math.PI) : h;
         double off = Angles.error(Math.PI, rh);
         boolean stalled = speedMps < params.stallSpeedMps;
-        if (flowerDockWanted) {
-            lastStation = Station.FLOWER_DOCK;
-            if (!params.flowerDockEnabled || !params.enabled) {
-                return refuse(RejectReason.ANCHORS_DISABLED, Station.FLOWER_DOCK, rec);
-            }
-            // a FLOWER dock anchor needs the dock stop of SHOVEL-SPEC-v2 [VERIFY SHOVEL-v2]: not built in
-            return refuse(RejectReason.ANCHORS_DISABLED, Station.FLOWER_DOCK, rec);
-        }
         double contactX = inset + FRONT_M;
         boolean nearX = Math.abs(rx - contactX) <= params.windowM;
         boolean gardenNear = nearX && Math.abs(ry - (inset + HALF_WIDTH_M)) <= params.windowM;
@@ -225,7 +187,6 @@ public final class ContactAnchors {
             return refuse(RejectReason.NOT_STALLED, s, rec);
         }
         fired[i] = true;
-        rec.face = i;
         gate.set(Double.POSITIVE_INFINITY, RejectReason.NONE, params.chiLimit, RejectReason.INCONSISTENT);
         boolean ok;
         if (s == Station.GARDEN_CORNER) {
@@ -240,9 +201,7 @@ public final class ContactAnchors {
             r4[1] = 0.0;
             r4[2] = 0.0;
             r4[3] = v;
-            ok = rl.update2(fx - x, fy - y, r4, 0.0, 0.0, gate, rec);
-            rec.z = fx;
-            rec.z2 = fy;
+            ok = rl.update2(fx - x, fy - y, r4, gate, rec);
             if (ok && fixHeading) {
                 double target = blue ? 0.0 : Math.PI;
                 rl.update1(Angles.normalize(target - rl.bestH()), 0.0, 0, 0, 1,
@@ -253,23 +212,14 @@ public final class ContactAnchors {
             double zx = inset + centerFromPlaneM(FRONT_M, HALF_WIDTH_M, off);
             double fx = blue ? size - zx : zx;
             ok = rl.update1(fx, x, 1.0, 0, 0, params.sigmaM * params.sigmaM, gate, rec);
-            rec.z = fx;
         }
-        rec.source = UpdateRecord.SOURCE_ANCHOR;
-        rec.face = i;
-        if (ok) {
-            updates++;
-            lastReason = RejectReason.NONE;
-        } else {
-            lastReason = rec.reason;
-        }
+        lastReason = ok ? RejectReason.NONE : rec.reason;
         return ok;
     }
 
     private boolean refuse(RejectReason r, Station s, UpdateRecord rec) {
         lastReason = r;
         lastStation = s;
-        rec.face = s == null ? -1 : s.ordinal();
         rec.reject(r);
         return false;
     }

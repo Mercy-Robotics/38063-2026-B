@@ -1,10 +1,8 @@
 package org.firstinspires.ftc.teamcode.shot;
 
 /**
- * A test-only reference for the moving shot: for a release point, a fixed ground elevation, and a
- * fixed spin vector, Newton's method on the ground launch speed and azimuth (finite-difference Jacobian, a fine RK4
- * step) until the flight crosses the target plane at the aim point. Independent of the shot surface and the solver's
- * candidate search; returns the ground launch velocity and the flight time.
+ * A reference independent of the shot surface and the solver: Newton's method on the ground launch speed and azimuth,
+ * at a fixed elevation and spin, until the flight crosses the target plane at the aim.
  */
 final class NewtonFlightTimeSolver {
     final FlightModel f;
@@ -22,8 +20,8 @@ final class NewtonFlightTimeSolver {
     }
 
     /**
-     * Solves for the launch that crosses the plane (point {@code a}, normal {@code n}) at {@code a}. Starts from speed
-     * {@code v0} and azimuth {@code phi0}. Returns true when the miss is under 1e-6 m.
+     * Solves for the plane through {@code a} with normal {@code n}, starting from {@code v0} and {@code phi0}. True
+     * when the miss is under 1e-6 m.
      */
     boolean solve(double px, double py, double pz, double thetaG, double v0, double phi0, double wx, double wy,
                   double wz, double ax, double ay, double az, double nx, double ny, double nz) {

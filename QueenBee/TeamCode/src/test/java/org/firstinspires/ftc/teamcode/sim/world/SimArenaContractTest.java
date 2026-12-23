@@ -12,12 +12,7 @@ import org.firstinspires.ftc.teamcode.sim.SimWorld;
 import org.firstinspires.ftc.teamcode.sim.perception.SimWebcamModel;
 import org.junit.Test;
 
-/**
- * {@code SimArenaContractTest}: the seams default to nothing; an {@link Arena} is stepped
- * once per physics step; its agents register as moving robot boxes in the field blockers (so they block the wall
- * cones and the camera) and replace a scenario's static partner box; an arena with nothing touching leaves our
- * chassis and the world state bit for bit as with no arena.
- */
+/** The seams default to nothing, and an attached arena is stepped and seen by the field blockers. */
 public class SimArenaContractTest {
     @Test
     public void defaultsChangeNothing() {

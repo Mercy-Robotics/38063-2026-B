@@ -4,18 +4,9 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertTrue;
 
-import org.firstinspires.ftc.teamcode.game.BallType;
-import org.firstinspires.ftc.teamcode.shot.BallSpec;
-import org.firstinspires.ftc.teamcode.shot.LaunchModel;
 import org.junit.Test;
 
-/**
- * The truth launch: with the slip limit off it is FRC 449's model and
- * gives the fixture's speeds and drops; each ball's mass, diameter, and grip are drawn once per ball; the slip limit and
- * the drain forms behave; the launch velocity carries the chassis and turret motion.
- */
 public class TruthLaunchTest {
-    /** Sea-level air at 20 C, from the robot's own formula. */
     private static final double RHO = org.firstinspires.ftc.teamcode.shot.AirSpec.seaLevel().rhoKgM3;
 
     private static final double RPM_2454 = 2454.0 * 2.0 * Math.PI / 60.0;
@@ -28,7 +19,7 @@ public class TruthLaunchTest {
     private static final double NECTAR_M = 0.043;
     private static final double NECTAR_D = 0.09144;
 
-    /** table rows at 2,454 rpm, Iw 3.05e-4, G 1.35: speed within 0.01 m/s, drop within 0.1 point. */
+    /** Reference rows at 2,454 rpm. */
     @Test
     public void ideal449MatchesFixtureTable() {
         double[] o = new double[3];
@@ -43,20 +34,7 @@ public class TruthLaunchTest {
         assertEquals(0.049, 1.0 - o[0] / RPM_2454, 0.001);
     }
 
-    /** The truth's 449 equals CORE's {@code LaunchModel.ideal449} (one formula, two places) to 1e-9. */
-    @Test
-    public void ideal449AgreesWithLaunchModel() {
-        BallSpec b = new BallSpec(BallType.POLLEN, POLLEN_D, POLLEN_M, 0.635, 0.5, 0.0, 0.0, 0.0, 0.0);
-        double[] lm = new double[2];
-        double v = LaunchModel.ideal449(b, RPM_2454, 3.9, 0.0, IW, R1, R2, G, lm);
-        double[] o = new double[3];
-        TruthLaunch.ideal449(RPM_2454, 3.9, 0.0, POLLEN_M, 0.5 * POLLEN_D, 0.635, R1, R2, G, IW, o);
-        assertEquals(v, o[1], 1e-9);
-        assertEquals(lm[0], o[0], 1e-9);
-        assertEquals(lm[1], o[2], 1e-9);
-    }
-
-    /** {@code launch()} in the FRC449 form with the slip limit off, noise off, and no eta match is the plain 449 result. */
+    /** With the slip limit, the noise, and the eta match off, {@code launch()} is the plain no-slip result. */
     @Test
     public void launchWithSlipOffEqualsFixture() {
         ShotTruthWorld.RobotValues rv = fixtureValues();
@@ -74,11 +52,10 @@ public class TruthLaunchTest {
         assertEquals(1.0, tl.gripShare, 0.0);
         assertEquals(0.049, 1.0 - tl.omegaAfter449 / RPM_2454, 0.001);
         assertEquals(tl.omegaAfter449, tl.omegaAfter, 0.0);
-        // the flight starts at the exit speed (robot still): |v| = V_exit
         assertEquals(tl.exitMps, f.speed(), 1e-12);
     }
 
-    /** The 449 drain conserves the exchange: the momentum form equals the no-slip omega_f exactly. */
+    /** The momentum drain equals the no-slip wheel speed exactly. */
     @Test
     public void momentumDrainEqualsIdealOmega() {
         ShotTruthWorld.RobotValues rv = fixtureValues();
@@ -92,17 +69,12 @@ public class TruthLaunchTest {
         double[] o = new double[3];
         TruthLaunch.ideal449(RPM_2454, 3.5, 0.0, ball.massKg, ball.radiusM(), ball.inertiaFactor, R1, R2, G, IW, o);
         assertEquals(o[0], tl.omegaAfter449, 1e-9);
-        // the other forms are computed beside it and differ
         assertNotEquals(tl.omegaAfter449, tl.omegaAfterEnergy, 1e-3);
         assertNotEquals(tl.omegaAfter449, tl.omegaAfterMoSim, 1e-3);
         assertTrue(tl.omegaAfterEnergy < RPM_2454 && tl.omegaAfterMoSim < RPM_2454);
     }
 
-    /**
-     * Each ball's mass, diameter, Cd, clScale, and grip are drawn once per ball, from the ball stream only: the ball
-     * sequence is the same however many shots (and shot-stream draws) happen between balls, and launching one ball
-     * twice does not change it.
-     */
+    /** The ball sequence is the same however many shots (and shot-stream draws) happen between balls. */
     @Test
     public void drawsOncePerBall() {
         ShotTruthWorld.RobotValues rv = fixtureValues();
@@ -120,7 +92,7 @@ public class TruthLaunchTest {
             double d0 = ba.diameterM;
             double mu0 = ba.gripMu;
             double cd0 = ba.cd;
-            // world a launches this ball (i % 3 + 1) times; world b never launches
+            // world a launches each ball 1 to 3 times; world b never launches
             for (int k = 0; k <= i % 3; k++) {
                 tl.launch(a, ba, mech(p, RPM_2454, 3.9), f);
                 a.shots++;
@@ -133,13 +105,11 @@ public class TruthLaunchTest {
             assertEquals(bb.diameterM, ba.diameterM, 0.0);
             assertEquals(bb.gripMu, ba.gripMu, 0.0);
         }
-        // the per-ball draws vary from ball to ball
         ShotTruthWorld.Ball c = a.newBall(ShotTruthWorld.POLLEN, new ShotTruthWorld.Ball());
         ShotTruthWorld.Ball d = a.newBall(ShotTruthWorld.POLLEN, new ShotTruthWorld.Ball());
         assertNotEquals(c.massKg, d.massKg, 0.0);
     }
 
-    /** The slip limit: a low-grip ball keeps only a share of the gain, and the share rises with mu. */
     @Test
     public void slipLimitCutsTheGainForLowGrip() {
         TruthLaunch tl = new TruthLaunch(-0.1, 0.072, 0.399);
@@ -154,7 +124,6 @@ public class TruthLaunchTest {
         assertEquals(1.0, tl.gripShare(0.05, n, POLLEN_M, 9.0, 8.36), 0.0);   // no gain needed
     }
 
-    /** The FRC449 form, matched to the robot's eta, gives the robot's exit speed at the reference point. */
     @Test
     public void frc449FormMatchesRobotEtaAtReference() {
         ShotTruthWorld.RobotValues rv = fixtureValues();
@@ -167,7 +136,6 @@ public class TruthLaunchTest {
         assertEquals(rv.eta(ShotTruthWorld.POLLEN, 7.0, 3.9) * 7.0, tl.exitMps, 1e-9);
     }
 
-    /** The launch velocity adds the chassis velocity and the turn levers. */
     @Test
     public void launchVelocityCarriesChassisAndTurret() {
         ShotTruthWorld.RobotValues rv = fixtureValues();

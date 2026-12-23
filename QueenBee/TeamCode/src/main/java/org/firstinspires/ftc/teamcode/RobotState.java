@@ -8,18 +8,11 @@ import org.firstinspires.ftc.teamcode.shot.ShotSolution;
 import org.firstinspires.ftc.teamcode.superstructure.Requests;
 import org.firstinspires.ftc.teamcode.superstructure.SuperState;
 
-/**
- * The per-loop shared state (the template's name, Queen Bee's contents), filled in place by {@link Robot}: the
- * localization output {@link #loc} with the pose fields kept as its mirrors, the Pedro view, the match
- * phase, the loops since START, the AUTO path-start permit, the shot answer and fire-gate record, and this loop's
- * {@link #requests} and the superstructure's {@link #sup}. Logic reads it; only {@link Robot} writes it (the
- * request source fills {@link #requests} at step 7 and the superstructure fills {@link #sup} at step 9, through
- * {@code Robot}). Pure: it imports only pure packages ({@code ArchitectureTest}), so the pure step packages may read it.
- */
+/** The per-loop shared state, filled in place by {@link Robot}. Logic reads it; only {@link Robot} writes it. */
 public final class RobotState {
-    /** The localization output ({@code QbLocalizer} fills it in step 5, with the drive hold). */
+    /** The localization output; the pose fields below mirror it. */
     public final PoseState loc = new PoseState();
-    /** Field pose (m, m, rad) from step 5: the best pose of {@link #loc}. */
+    /** The best field pose (m, m, rad). */
     public double xM;
     public double yM;
     public double headingRad;
@@ -29,60 +22,42 @@ public final class RobotState {
     public double omegaRadPerS;
     /** The pose was seeded in this OpMode. */
     public boolean poseValid;
-    /** This loop's odometry reading was used (false: the pose was held). */
+    /** This loop's odometry reading was used; false means the pose was held. */
     public boolean poseUsedThisLoop;
-    /** The seed landed on this loop: no path may start on it (AUTO-SPIN start rule). */
+    /** The seed landed on this loop: no path may start on it. */
     public boolean poseSeededThisLoop;
     /** Loop index of the seed, or -1. */
     public long poseSeededLoop = -1;
-    /**
-     * Seeded, and this loop's reading was used (a held pose is not trusted), and the fusion step did not fail. The 7.5
-     * trust state is {@code loc.trust}.
-     */
+    /** Seeded, this loop's reading was used, and the fusion step did not fail. */
     public boolean poseTrusted;
     /**
-     * The Pedro view: the best pose slewed at {@code PEDRO_SLEW_*} while a path runs, snapped
-     * between paths. {@code PedroBridge} follows this, never the raw best pose.
+     * The best pose, slewed while a path runs and snapped between paths. The path follower uses this, never the raw
+     * best pose.
      */
     public double pedroXM;
     public double pedroYM;
     public double pedroHeadingRad;
     /**
-     * The driver's field-centric heading ({@code PoseViews.driverHeadingRad}): set at the seed,
-     * then it follows the odometry heading (the IMU heading in IMU mode); vision never moves it. NaN before the seed.
+     * The field-centric heading: set at the seed, then follows the odometry (or the IMU in IMU mode); vision never
+     * moves it. NaN before the seed.
      */
     public double driverHeadingRad = Double.NaN;
     /**
-     * A path may start this loop: always outside AUTO; in AUTO from the loop after the START assert, and never while
-     * {@code loc.driveHold} is set.
+     * A path may start this loop. In AUTO only after the START assert, and never while {@code loc.driveHold} is set.
      */
     public boolean pathStartAllowed = true;
-    /** The match phase from {@code MatchInputs}. */
     public MatchInputs.Phase matchPhase = MatchInputs.Phase.INIT;
-    /** 0 before START; 1 on the first RUNNING loop, then 2, 3, ... (staggered enables). */
+    /** 0 before START, then 1, 2, 3, ... */
     public long loopsSinceStart;
     /** The drive is sticks-only for the rest of the OpMode (a drive step threw). */
     public boolean sticksOnly;
     /**
-     * The tunables as of step 3 ({@link TuningView}; set once by {@code Robot}, null in a bare test state). Logic reads
-     * tunables here, never from the live {@code QbTuning} statics that Kinetic writes on its own thread.
+     * The tunables as of step 3. Logic never reads the live {@code QbTuning} statics, which Kinetic writes on its own
+     * thread.
      */
     public TuningView tuning;
-    /**
-     * This loop's shot answer ({@code ShotStep} fills it in step 8 from  phase B, compute only:
-     * no gate command until). Cleared (infeasible) until then.
-     */
     public final ShotSolution shot = new ShotSolution();
-    /** This loop's fire-gate record: blocking reasons, sub-reasons, and confidence terms. */
     public final FireReasons fire = new FireReasons();
-    /**
-     * This loop's asks: cleared at step 7, filled by {@code RobotHooks.requests}, read by the
-     * superstructure (step 9) and the TeleOp drive (step 10).
-     */
     public final Requests requests = new Requests();
-    /**
-     * The superstructure's state after step 9: sub-machines, count and queue, faults, refusals, fire
-     * events, and the turret and lift zeros. Its start state until SUPER's superstructure runs.
-     */
     public final SuperState sup = new SuperState();
 }

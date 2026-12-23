@@ -6,13 +6,8 @@ import static org.junit.Assert.assertTrue;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.junit.Test;
 
-/**
- * The turret feedforward: the commanded turret rate is the turret
- * point's line-of-sight rate to the aim minus the chassis yaw rate, within 1% of a numeric derivative of the turret
- * point's bearing at release.
- */
+/** The commanded turret rate is the aim's line-of-sight rate from the turret point minus the chassis yaw rate. */
 public class TurretRateFeedforwardTest {
-    /** The bearing from the turret point to (cx, cy) with the robot at (x, y, th). */
     private static double bearing(double x, double y, double th, double cx, double cy) {
         double tx = x + Math.cos(th) * QbConfig.Turret.AXIS_X_M - Math.sin(th) * QbConfig.Turret.AXIS_Y_M;
         double ty = y + Math.sin(th) * QbConfig.Turret.AXIS_X_M + Math.cos(th) * QbConfig.Turret.AXIS_Y_M;
@@ -32,14 +27,14 @@ public class TurretRateFeedforwardTest {
         int checked = 0;
         for (double[] c : cases) {
             MovingShotSolverTest.Rig r = new MovingShotSolverTest.Rig().at(2.0, 0.3, c[3]).moving(c[0], c[1], c[2]);
-            r.p.velTauS = 0.0; // constant velocity: the release velocity is the velocity now
+            r.p.velTauS = 0.0;
             ShotSolution s = r.settleLoops(2);
             assertTrue(s.feasible);
             double cx = r.in.target.aim.x;
             double cy = r.in.target.aim.y;
-            double x = r.solver.relRobotX;
-            double y = r.solver.relRobotY;
-            double th = r.solver.relRobotTheta;
+            double x = r.solver.release.x;
+            double y = r.solver.release.y;
+            double th = r.solver.release.theta;
             double h = 1e-4;
             double b1 = bearing(x + c[0] * h, y + c[1] * h, th + c[2] * h, cx, cy);
             double b0 = bearing(x - c[0] * h, y - c[1] * h, th - c[2] * h, cx, cy);

@@ -3,20 +3,14 @@ package org.firstinspires.ftc.teamcode.perception;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
-import org.firstinspires.ftc.teamcode.config.TuningShadow;
 import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 import org.firstinspires.ftc.teamcode.io.WebcamInputs;
 import org.firstinspires.ftc.teamcode.world.BallKind;
 import org.firstinspires.ftc.teamcode.world.WorldTable;
 import org.firstinspires.ftc.teamcode.world.WorldView;
-import org.junit.Before;
 import org.junit.Test;
 
-/**
- * A ball track is published after two frames, decays in view (0.3 s half-life) and out of view (8 s,
- * none in AUTO on our half), merges touching balls into one detection split by its count, and associates 16 detections
- * against 48 tracks without a wrong pairing.
- */
+/** Confirming, decaying, splitting, and associating ball tracks. */
 public class BallTrackerTest {
     private static final double RX = 0.9;
     private static final double RY = 0.9;
@@ -26,11 +20,6 @@ public class BallTrackerTest {
     private final WorldTable out = new WorldTable();
     private final WebcamInputs f = new WebcamInputs();
     private final double[] uv = new double[2];
-
-    @Before
-    public void params() {
-        t.setParams(0.10, 0.3, 8.0, 0.05, 0.08, 2.3, 0.45, 0.08);
-    }
 
     /** Adds the image of a ball at (x, y) to the frame for the robot at (RX, RY, RH). */
     private void ball(double x, double y, int cls) {
@@ -100,7 +89,6 @@ public class BallTrackerTest {
 
         // Out of view: TeleOp halves in 8 s; AUTO on our half keeps it.
         BallTracker u = new BallTracker(cam);
-        u.setParams(0.10, 0.3, 8.0, 0.05, 0.08, 2.3, 0.45, 0.08);
         u.addPrior(0.6, 0.3, BallKind.POLLEN, 1.0, 0.03, WorldView.SOURCE_PRIOR_GARDEN, 1, WorldView.GROUP_LANE, 0.0);
         for (int k = 0; k < 400; k++) {
             u.decay(0.02, true, true, false);
@@ -110,7 +98,6 @@ public class BallTrackerTest {
             u.decay(0.02, false, true, false);
         }
         assertEquals("TeleOp: one 8 s half-life", 0.5, u.conf(0), 1e-6);
-        assertTrue("sigma grows out of view", u.size() == 1);
     }
 
     @Test

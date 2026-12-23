@@ -1,11 +1,8 @@
 package org.firstinspires.ftc.fieldlab;
 
 /**
- * Re-zero the Pinpoint only when the robot has been still (README L2 amended): still
- * means both pod counts stayed within {@link #STILL_TICKS} of where they were for {@link #STILL_S} (1 s). Any change
- * beyond that, or an invalid read, restarts the second. Pure logic: time and counts are passed in.
- * <p>
- * FL-16 step 6 is the one deliberate zero while moving; it bypasses this check on purpose and says so on its screen.
+ * Still means both pod counts within {@link #STILL_TICKS} for {@link #STILL_S} s. Any larger change or invalid read
+ * restarts the wait.
  */
 public final class StillCheck {
     /** The still time before a zero (README L2 amended). */

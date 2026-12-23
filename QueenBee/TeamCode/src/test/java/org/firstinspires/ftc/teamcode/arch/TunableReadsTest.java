@@ -1,37 +1,30 @@
 package org.firstinspires.ftc.teamcode.arch;
 
-import org.firstinspires.ftc.teamcode.io.OutputCache;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.fail;
+import static org.junit.Assert.assertFalse;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import org.firstinspires.ftc.teamcode.arch.SourceScan.JavaFile;
 import org.junit.Test;
 
+import org.firstinspires.ftc.teamcode.arch.SourceScan.JavaFile;
+import org.firstinspires.ftc.teamcode.io.OutputCache;
+
 /**
- * Tunables reach loop logic only through the step-3 snapshot. Kinetic writes the non-final {@code QbTuning} statics on its own thread at any
- * moment, so a loop that reads one directly can use an edit on loop N that the log records at loop N+1, and replay then
- * differs. Loop code reads {@code RobotState.tuning} ({@code config/TuningView}) instead.
- * <p>
- * This scan finds every read of a non-final {@code QbTuning} field outside {@code config/}, both {@code QbTuning.X.F} and
- * {@code X.F} after {@code import ...QbTuning.X}. A file may do it only if it is listed in {@link #ALLOWED} with its reason:
- * setup code that reads once, for example. A listed file that no longer reads a live
- * tunable fails too, so the list only shrinks.
+ * Loop code reads tunables only from {@code RobotState.tuning}, the logged snapshot. Kinetic writes the {@code QbTuning}
+ * statics from its own thread, so a direct read could use an edit one loop before the log records it, and replay would
+ * differ.
  */
 public class TunableReadsTest {
     static final String TUNING = SourceScan.ROOT_PACKAGE + ".config.QbTuning";
 
-    /** Files that may read a non-final {@code QbTuning} field, and why. */
+    /** Files that may read a live tunable, and why. */
     static final Map<String, String> ALLOWED = new LinkedHashMap<>();
 
     static {
@@ -45,54 +38,30 @@ public class TunableReadsTest {
 
     @Test
     public void loopLogicReadsTunablesOnlyThroughTheView() {
-        List<String> bad = new ArrayList<>();
-        Set<String> stillReading = new LinkedHashSet<>();
-        for (JavaFile f : SourceScan.teamMainFiles()) {
-            if (f.pkg.equals("config") || f.pkg.startsWith("config/")) {
-                continue;
-            }
-            List<String> reads = liveReadsIn(f);
-            if (reads.isEmpty()) {
-                continue;
-            }
-            stillReading.add(f.rel);
-            if (!ALLOWED.containsKey(f.rel)) {
-                for (String r : reads) {
-                    bad.add(f.rel + " reads the live tunable QbTuning." + r
-                            + " (read RobotState.tuning, the step-3 snapshot, or list the file with a reason)");
-                }
-            }
-        }
+        SourceScan.assertClean(f -> f.pkg.startsWith("config") || ALLOWED.containsKey(f.rel) ? new ArrayList<>()
+                : liveReadsIn(f));
         for (String rel : ALLOWED.keySet()) {
-            if (!stillReading.contains(rel)) {
-                bad.add(rel + " is listed but reads no live tunable: remove it from ALLOWED");
-            }
-        }
-        if (!bad.isEmpty()) {
-            fail("loopLogicReadsTunablesOnlyThroughTheView: " + bad.size() + " violation(s)\n  " + String.join("\n  ", bad));
+            assertFalse(rel + " reads no live tunable: remove it from ALLOWED",
+                    liveReadsIn(SourceScan.mainFile(rel)).isEmpty());
         }
     }
 
     @Test
     public void theScanFindsBothSpellings() {
-        String root = SourceScan.ROOT_PACKAGE;
-        assertEquals(1, liveReadsIn(new JavaFile("drive/Bad.java",
-                "double x = QbTuning.DrivePath.LEG_SETTLE_S;")).size());
-        assertEquals(1, liveReadsIn(new JavaFile("drive/Bad.java",
-                "import " + root + ".config.QbTuning.DrivePath;\nclass B { double x = DrivePath.LEG_SETTLE_S; }")).size());
-        assertEquals("a final constant is fine", 0, liveReadsIn(new JavaFile("io/Ok.java",
-                "double x = OutputCache.MOTOR_THRESHOLD;")).size());
-        assertEquals("a comment is fine", 0, liveReadsIn(new JavaFile("drive/Ok.java",
-                "// QbTuning.DrivePath.LEG_SETTLE_S\nint i;")).size());
+        SourceScan.assertCaught(TunableReadsTest::liveReadsIn, "drive/Bad.java",
+                "double x = QbTuning.DrivePath.LEG_SETTLE_S;",
+                "import " + TUNING + ".DrivePath;\nclass B { double x = DrivePath.LEG_SETTLE_S; }");
+        SourceScan.assertPasses(TunableReadsTest::liveReadsIn, "io/Ok.java", "double x = OutputCache.MOTOR_THRESHOLD;",
+                "// QbTuning.DrivePath.LEG_SETTLE_S\nint i;");
     }
 
-    /** "Nested.FIELD" of every non-final {@code QbTuning} field the file reads. */
+    /** A live read of each non-final {@code QbTuning} field the file names. */
     static List<String> liveReadsIn(JavaFile f) {
         List<String> out = new ArrayList<>();
         Matcher m = QUALIFIED.matcher(f.code);
         while (m.find()) {
             if (isLive(m.group(1), m.group(2))) {
-                out.add(m.group(1) + "." + m.group(2));
+                out.add(f.at(m.start()) + " reads the live QbTuning." + m.group(1) + "." + m.group(2));
             }
         }
         Matcher imp = NESTED_IMPORT.matcher(f.text);
@@ -101,7 +70,7 @@ public class TunableReadsTest {
             Matcher u = Pattern.compile("(?<![\\w.])" + nested + "\\s*\\.\\s*([A-Z_][A-Z0-9_]*)\\b").matcher(f.code);
             while (u.find()) {
                 if (isLive(nested, u.group(1))) {
-                    out.add(nested + "." + u.group(1));
+                    out.add(f.at(u.start()) + " reads the live QbTuning." + nested + "." + u.group(1));
                 }
             }
         }

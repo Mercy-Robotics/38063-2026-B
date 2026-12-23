@@ -12,14 +12,8 @@ import org.firstinspires.ftc.teamcode.io.hardware.PedroDrivetrainShim;
 import org.firstinspires.ftc.teamcode.io.hardware.PedroLocalizerShim;
 
 /**
- * The Pedro spike rig: the real Pedro 3.0.1 follower through {@link PedroLocalizerShim} and
- * {@link PedroDrivetrainShim} on a {@link SimWorld}, with no hardware map and without the rest of {@code Robot}, so
- * the spike answers its questions about Pedro alone. The localizer is fed from the sim Pinpoint (device frame turned
- * into F by the start pose, as {@code OdometryOnlyPose} does); the four wheel powers land 5 ms into each 20 ms loop.
- * The follower always gets {@code update(dt)} with the loop's own dt, never {@code update()}.
- *
- * <p>A {@link Pacer} runs between loops: the time-source test makes it sleep on the wall clock, which must not change
- * a single output bit (verdict V1).
+ * The real Pedro follower on a {@link SimWorld} without the rest of {@code Robot}. It gets {@code update(dt)},
+ * never {@code update()}; a {@link Pacer} sleep between loops must not change an output bit.
  */
 public final class PedroRig {
     /** Something to do between loops (a test-only wall-clock sleep). */
@@ -125,16 +119,6 @@ public final class PedroRig {
             for (int i = 0; i < powerBits.length; i++) {
                 if (powerBits[i] != o.powerBits[i]) {
                     return i / 4;
-                }
-            }
-            return -1;
-        }
-
-        /** The first loop whose {@code isBusy()} differs from {@code o}, or -1. */
-        public int firstBusyDifference(Trace o) {
-            for (int i = 0; i < busy.length; i++) {
-                if (busy[i] != o.busy[i]) {
-                    return i;
                 }
             }
             return -1;

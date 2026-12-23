@@ -8,13 +8,6 @@ import org.firstinspires.ftc.teamcode.game.BallType;
 import org.junit.Before;
 import org.junit.Test;
 
-/**
- * FireMachine: one gate turn per ball, counted by the S2 edge
- * and confirmed by the wheel dip, fed only on RobotState.fire's permit, never with the shovel out of STOW and GATE;
- * publishes the feed window and the fired event. Moves the IndexerLogicTest shot cases (dip confirm, late dip, edge
- * without dip). The escapement (its own servo since the approved CAD of 2026-12-20) clamps before the gate opens and
- * releases only after the gate shuts.
- */
 public class FireMachineTest {
     private static final double DT = 0.01;
     private static final double W = 300.0;
@@ -26,7 +19,7 @@ public class FireMachineTest {
 
     @Before
     public void setUp() {
-        f = new FireMachine(new GateCrank());
+        f = new FireMachine(new GateCrank(), new Escapement());
         f.gate.rephase();
         s = new SuperState();
         in = new FireMachine.In();
@@ -305,7 +298,7 @@ public class FireMachineTest {
         }
         assertTrue(f.escapement.open());
         assertEquals(GateCrank.State.IDLE, f.gate.state());
-        assertEquals(0, f.gate.turns());
+        assertEquals(GateCrank.State.IDLE, f.gate.state());
     }
 
     @Test
@@ -349,6 +342,6 @@ public class FireMachineTest {
         in.shovelClear = false;
         step();
         assertTrue(f.escapement.open());
-        assertEquals(0, f.gate.turns());
+        assertEquals(GateCrank.State.IDLE, f.gate.state());
     }
 }

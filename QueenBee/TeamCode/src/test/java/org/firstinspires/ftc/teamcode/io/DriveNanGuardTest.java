@@ -6,10 +6,6 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
-/**
- * A NaN or infinite power from the Pedro shim or any
- * assist is written as 0 with one DRIVE_NAN event, latched once per OpMode with its source.
- */
 public class DriveNanGuardTest {
     @Test
     public void nanAndInfinityBecomeZeroAndLatchOnceWithTheSource() {

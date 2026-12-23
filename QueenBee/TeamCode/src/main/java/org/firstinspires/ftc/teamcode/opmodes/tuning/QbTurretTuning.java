@@ -25,7 +25,7 @@ public final class QbTurretTuning extends TuningOpMode {
     @Override
     void setUp() {
         turret = Turret.create(kinetic);
-        turret.bind(view);
+        turret.fill(view);
     }
 
     @Override

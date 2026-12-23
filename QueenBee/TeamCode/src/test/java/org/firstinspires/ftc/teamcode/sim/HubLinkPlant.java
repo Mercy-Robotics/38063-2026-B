@@ -1,9 +1,8 @@
 package org.firstinspires.ftc.teamcode.sim;
 
 /**
- * The Expansion Hub link: EH data {@link Mode#FRESH}, {@link Mode#FROZEN} (every EH
- * value bit-identical), {@link Mode#THROWING} (each EH call throws), or {@link Mode#TIMEOUT} (each EH call costs
- * {@link #ehTimeoutMs} and returns nothing new). The Control Hub never drops (the robot is its Control Hub).
+ * Expansion Hub link: fresh, frozen (bit-identical), throwing, or timeout (each call costs {@link #ehTimeoutMs}).
+ * The Control Hub never drops.
  */
 final class HubLinkPlant {
     /** Link states. */

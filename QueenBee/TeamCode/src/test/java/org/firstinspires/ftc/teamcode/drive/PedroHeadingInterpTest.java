@@ -8,11 +8,7 @@ import com.pedropathing.paths.Path;
 
 import org.junit.Test;
 
-/**
- * Pedro's linear heading on the pinned 3.0.1: a path
- * with {@code linear(0, 90 deg)} faces 0 deg at its start and 90 deg at its end. A probe reported piecewise-heading
- * fixes in 3.0.2, so this must pass again before any move past 3.0.1.
- */
+/** Pedro's linear heading on the pinned 3.0.1; it must pass again before any move past that version. */
 public class PedroHeadingInterpTest {
     private static final double TOL = 1e-9;
     private static final double QUARTER = Math.PI / 2.0;

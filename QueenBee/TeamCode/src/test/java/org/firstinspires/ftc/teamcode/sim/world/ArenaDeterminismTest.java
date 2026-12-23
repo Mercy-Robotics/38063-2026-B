@@ -6,12 +6,7 @@ import static org.junit.Assert.assertNotEquals;
 import org.firstinspires.ftc.teamcode.sim.SimWorld;
 import org.junit.Test;
 
-/**
- * {@code ArenaDeterminismTest}: the same seed gives the same world and arena hash after a 45 s
- * match slice with the three standard agents and 40 balls (twice in one JVM); another seed gives another hash; and with
- * the arena NONE the world draws nothing from the arena stream, so a run's hash is the same whatever the arena seed
- * would have been (the existing goldens and {@code SimStateHashTest} stay as they are).
- */
+/** The same seed gives the same world and arena hash; with no arena, nothing is drawn from the arena stream. */
 public class ArenaDeterminismTest {
     static long run(long seed, double untilS) {
         SimWorld w = ArenaFixtures.world(seed);

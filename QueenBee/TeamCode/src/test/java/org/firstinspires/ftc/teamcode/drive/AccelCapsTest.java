@@ -1,7 +1,6 @@
 package org.firstinspires.ftc.teamcode.drive;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import java.util.Random;
@@ -10,11 +9,6 @@ import org.firstinspires.ftc.teamcode.config.TuningShadow;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.junit.Test;
 
-/**
- * (ported from the skeleton's AccelLimiterTest and LegLimitsTest): the robot-frame box per lift band
- * under the user's 0.328 g and 0.284 g ceilings, harmonic in the lift key, keyed to the more careful lift height, as a
- * field-frame slew that keeps the direction.
- */
 public class AccelCapsTest {
     private static final double DT = 0.02;
     private static final double EPS = 1e-9;
@@ -24,15 +18,14 @@ public class AccelCapsTest {
         return new AccelCaps(new TuningShadow());
     }
 
-    /** Robot-frame acceleration (m/s^2) of one loop's change, given the heading. */
-    private static double[] robotAccel(double f0, double l0, double f1, double l1) {
-        double v = AccelCaps.FULL_POWER_SPEED_MPS / DT;
-        return new double[]{(f1 - f0) * v, (l1 - l0) * v};
+    /** The power change of one step at this acceleration. */
+    private static double powerStep(double aMps2, double dtS) {
+        return aMps2 * dtS / AccelCaps.FULL_POWER_SPEED_MPS;
     }
 
     @Test
     public void harmonicValuesForACenteredCgMatchTheUserCaps() {
-        // The CAD CG tip limits are far above the user's caps, so every side equals the cap (a centered-CG answer).
+        // The CAD CG tip limits are far above the user's caps, so every side equals the cap.
         double down = 0.328 * G;
         double up = 0.284 * G;
         assertEquals(3.217, AccelCaps.harmonic(down, up, 0.0), 0.001);
@@ -134,7 +127,7 @@ public class AccelCapsTest {
         double last = 0;
         while (a.forward() < 1.0 - 1e-9 && loops < 1000) {
             a.limit(1.0, 0, 0, 0.0, 0.0, DT);
-            double acc = robotAccel(last, 0, a.forward(), 0)[0];
+            double acc = (a.forward() - last) * AccelCaps.FULL_POWER_SPEED_MPS / DT;
             assertTrue(acc <= 0.328 * G + 1e-6);
             last = a.forward();
             loops++;
@@ -148,9 +141,8 @@ public class AccelCapsTest {
         AccelCaps a = caps();
         a.reset(1.0, 0, 0, 0.0);
         a.limit(0, 0, 0, 0.0, 0.0, DT);
-        assertEquals(1.0 - a.powerStep(0.328 * G, DT), a.forward(), 1e-9);
+        assertEquals(1.0 - powerStep(0.328 * G, DT), a.forward(), 1e-9);
         assertTrue(a.forward() > 0.9);
-        assertTrue(a.limited());
     }
 
     @Test
@@ -158,7 +150,7 @@ public class AccelCapsTest {
         AccelCaps a = caps();
         a.reset(1.0, 0, 0, 0.0);
         a.limit(-1.0, 0, 0, 1.0, 0.0, DT);
-        assertEquals(1.0 - a.powerStep(0.284 * G, DT), a.forward(), 1e-9);
+        assertEquals(1.0 - powerStep(0.284 * G, DT), a.forward(), 1e-9);
     }
 
     @Test
@@ -197,7 +189,7 @@ public class AccelCapsTest {
         AccelCaps a = caps();
         a.reset(0, 0, 0, 0.0);
         a.limit(1.0, 0, 0, 0.0, 0.0, 5.0);
-        assertEquals(a.powerStep(0.328 * G, AccelCaps.MAX_DT_SEC), a.forward(), 1e-9);
+        assertEquals(powerStep(0.328 * G, AccelCaps.MAX_DT_SEC), a.forward(), 1e-9);
         AccelCaps b = caps();
         b.limit(1.0, 0, 0, 0.0, 0.0, Double.NaN);
         assertEquals(0.0, b.forward(), 1e-12);

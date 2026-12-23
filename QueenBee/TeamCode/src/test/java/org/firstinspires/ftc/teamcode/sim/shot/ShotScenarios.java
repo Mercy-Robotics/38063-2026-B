@@ -5,46 +5,21 @@ import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.firstinspires.ftc.teamcode.game.HiveModel;
 
-/**
- * The shot sim scenarios: spots and counts for the still grid, the moving grid, and
- * the nightly mismatch run, with a small PR set and the full nightly set chosen by {@code qb.simSet}.
- * <ul>
- * <li>{@code shots-still-grid}: the field-reachable spots ({@link #FIELD_SPOTS}): ranges 1.0 to 2.0 m in 0.25 m steps
- * and bearings -45 to +45 deg in 15 deg steps off the CELL's axis, kept only where the turret axis sits on the field
- * (half the robot's width from every wall), the turret need spread over -60..+60 deg, both pieces; nightly 200 shots
- * per piece, PR 36.</li>
- * <li>{@code shots-moving-grid}: the same spots moving at {@link #CAP_SHARE} of the starting caps: across the line of sight at 0.9 x {@code SOTM_MAX_SPEED_MPS}, along it at 0.9 x
- * {@code SOTM_MAX_RADIAL_MPS}, and turning at 0.9 x {@code SOTM_MAX_YAW_DEG_PER_S}. Exactly at a cap the sensor noise
- * refuses about half the shots ({@code TOO_FAST}, {@code TURNING_TOO_FAST}), and along the line 0.5 m/s is over the
- * radial cap, so it could never fire; nightly 200 per piece, PR 24.</li>
- * <li>{@code shots-mismatch}: the still grid in the {@link ShotTruthWorld.Kind#MISMATCH} world (nightly report).</li>
- * </ul>
- */
+/** Spots and counts for the still and moving grids; {@code qb.simSet} picks the small or the nightly set. */
 public final class ShotScenarios {
     private static final ShotParams SHIPPED = new ShotParams();
+
     private ShotScenarios() {
     }
 
-    /**
-     * The designed grid. M4 INTEGRATE found most of it off
-     * the field: our up CELL faces a wall about 1.4 m away (the HIVE pivot at mid-field, {@code HIVE_AIM_OUT_M} out), so
-     * every release point past about 1.2 m straight out is outside the field and the gate refuses it
-     * ({@code OUTSIDE_ENVELOPE}, correctly). The still and moving grids use {@link #FIELD_SPOTS} instead; these arrays stay
-     * for the reports that sweep range without the field.
-     */
-    public static final double[] RANGES_M = {1.0, 1.5, 2.0, 2.5, 3.0, 3.5};
-    public static final double[] BEARINGS_DEG = {-30.0, 0.0, 30.0};
-    /** The field-reachable grid's candidate ranges (m) and bearings (deg). */
+    /** Candidate ranges (m) and bearings (deg) of {@link #FIELD_SPOTS}. */
     private static final double[] FIELD_RANGES_M = {1.0, 1.25, 1.5, 1.75, 2.0};
-    /**
-     * Bearings stop at 45 deg: at 60 deg the solver finds no clear aperture through the tilted opening
-     * ({@code NO_SOLUTION}), although the truth's CELL still catches some of those balls (the oracle makes them).
-     */
+    /** Past 45 deg the solver finds no clear aperture through the tilted opening. */
     private static final double[] FIELD_BEARINGS_DEG = {-45.0, -30.0, -15.0, 0.0, 15.0, 30.0, 45.0};
-    /** The reachable {range m, bearing deg} spots, range-major (see the class comment). */
+    /** The reachable {range m, bearing deg} spots, range-major. */
     public static final double[][] FIELD_SPOTS = fieldSpots();
     public static final double[] TURRET_NEED_DEG = {-60.0, -20.0, 20.0, 60.0};
-    /** The moving grid's share of each starting cap (inside the caps, so the noise does not decide). */
+    /** The moving grid's share of each starting cap: at a cap the sensor noise would decide. */
     public static final double CAP_SHARE = 0.9;
     public static final double MOVING_SPEED_MPS = CAP_SHARE * SHIPPED.sotmMaxSpeedMps;
     public static final double MOVING_RADIAL_MPS = CAP_SHARE * SHIPPED.sotmMaxRadialMps;
@@ -54,12 +29,12 @@ public final class ShotScenarios {
         return "nightly".equals(System.getProperty("qb.simSet", "pr"));
     }
 
-    /** Shots per piece for the still grid: 200 nightly, the given PR count otherwise. */
+    /** 200 nightly, else the given count. */
     public static int stillPerPiece(int prCount) {
         return nightly() ? 200 : prCount;
     }
 
-    /** Fills {@code spot} for still shot {@code i} of a piece (cycles the field spots, then the turret need). */
+    /** Cycles the field spots, then the turret need. */
     public static ShotRig.Spot still(int i, int piece, ShotRig.Spot spot) {
         int n = FIELD_SPOTS.length;
         double r = FIELD_SPOTS[i % n][0];
@@ -68,7 +43,7 @@ public final class ShotScenarios {
         return spot.set(r, StrictMath.toRadians(b), StrictMath.toRadians(t), piece);
     }
 
-    /** The candidate spots whose turret axis is on the field with half the robot's width to spare (either tilt). */
+    /** The turret axis on the field with half the robot's width to spare, for either tilt. */
     private static double[][] fieldSpots() {
         CellContact.Cell cell = ShotRig.fieldCell(HiveModel.FIT_AUD_UP);
         double out = StrictMath.atan2(cell.ny, cell.nx);
@@ -91,10 +66,7 @@ public final class ShotScenarios {
         return spots;
     }
 
-    /**
-     * Fills {@code spot} for moving shot {@code i}: the motion cycles across the line of sight (both ways), along it
-     * (toward, away), and a yaw (both ways), each inside its cap ({@link #CAP_SHARE}).
-     */
+    /** Cycles motion across the line of sight, along it, and a yaw, both ways each. */
     public static ShotRig.Spot moving(ShotRig rig, int i, int piece, ShotRig.Spot spot) {
         still(i, piece, spot);
         int mode = (i / 3) % 6;
@@ -119,7 +91,6 @@ public final class ShotScenarios {
         }
     }
 
-    /** Runs {@code perPiece} still shots of each piece and returns the table. */
     public static ShotMonteCarlo runStill(String name, ShotRig rig, ShotPolicy policy, int perPiece) {
         ShotMonteCarlo mc = new ShotMonteCarlo(name);
         ShotRig.Spot spot = new ShotRig.Spot();
@@ -133,7 +104,6 @@ public final class ShotScenarios {
         return mc;
     }
 
-    /** Runs {@code perPiece} moving shots of each piece and returns the table. */
     public static ShotMonteCarlo runMoving(String name, ShotRig rig, ShotPolicy policy, int perPiece) {
         ShotMonteCarlo mc = new ShotMonteCarlo(name);
         ShotRig.Spot spot = new ShotRig.Spot();
@@ -145,24 +115,5 @@ public final class ShotScenarios {
             }
         }
         return mc;
-    }
-
-    /**
-     * The robot's solver policy (CORE phase B adds {@code sim.shot.SolverPolicy} with a public constructor taking the
-     * rig). Reached by name so this package compiles before it exists; returns null when absent.
-     */
-    public static ShotPolicy solverPolicy(ShotRig rig) {
-        try {
-            Class<?> c = Class.forName("org.firstinspires.ftc.teamcode.sim.shot.SolverPolicy");
-            try {
-                return (ShotPolicy) c.getConstructor(ShotRig.class).newInstance(rig);
-            } catch (NoSuchMethodException e) {
-                return (ShotPolicy) c.getConstructor().newInstance();
-            }
-        } catch (ClassNotFoundException e) {
-            return null;
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException("SolverPolicy could not be built", e);
-        }
     }
 }

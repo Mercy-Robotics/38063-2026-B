@@ -3,9 +3,8 @@ package org.firstinspires.ftc.teamcode.io.hardware;
 import org.firstinspires.ftc.robotcore.external.hardware.camera.WebcamName;
 
 /**
- * Where {@link HardwareParts} gets its devices: the robot's {@code HardwareMap} ({@link HardwareMapSource}) or a test's
- * plain fakes. Every method returns null for a device that is missing, of the wrong type, or that threw while being
- * looked up; none throws.
+ * Where {@link HardwareParts} gets its devices. Every method returns null for a device that is missing, of the wrong type,
+ * or that threw while being looked up; none throws.
  */
 interface DeviceSource {
     /** The Control Hub ({@code ch}) or the Expansion Hub. */

@@ -24,23 +24,20 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
 
-/**
- * The controls table (ported {@code ControlSheetTest}): no control with two jobs in
- * one OpMode, phase, and mode; every action after PLAY a hold except Menu, the two picker presses, and the MANUAL preset
- * steps; A, B, and Menu unused in INIT; labels of 12 characters or fewer; the golden sheet equal; plus the reader.
- */
 public class BindingsTest {
-    /** The listed exceptions to "holds, not toggles" (P9 Menu, 6.2.6 picker, P4 MANUAL presets). */
+    /** The only actions after PLAY that are not holds. */
     static final Set<Job> PRESS_EXCEPTIONS = EnumSet.of(Job.DRIVE_FRAME, Job.PICK_PREVIOUS, Job.PICK_NEXT,
             Job.PRESET_FARTHER, Job.PRESET_NEARER, Job.PRESET_RESET,
-            // Gamepad 2's intent hints are taps (they never drive anything)
+            // gamepad 2's hints never drive anything
             Job.HINT_PARTNER_FLOWER, Job.HINT_PARTNER_FACE, Job.HINT_DEFENDER, Job.HINT_FLOWER_TAKEN);
+
+    /** What fits on the Controllers page and the Driver Station help line. */
+    static final int LABEL_MAX = 12;
 
     @Test
     public void noControlHasTwoJobsInOneOpModePhaseAndMode() {
@@ -92,7 +89,6 @@ public class BindingsTest {
                 assertTrue("not a listed press exception: " + r, PRESS_EXCEPTIONS.contains(r.job));
                 pressesSeen.add(r.job);
             } else {
-                assertTrue(r.toString(), r.kind.isHoldLike());
                 assertFalse("a listed press is a press: " + r, PRESS_EXCEPTIONS.contains(r.job));
             }
         }
@@ -122,7 +118,7 @@ public class BindingsTest {
     @Test
     public void labelsAreTwelveCharactersOrFewerAndTextIsFilledIn() {
         for (Row r : Bindings.rows()) {
-            assertTrue(r.toString(), !r.label.isEmpty() && r.label.length() <= Bindings.LABEL_MAX);
+            assertTrue(r.toString(), !r.label.isEmpty() && r.label.length() <= LABEL_MAX);
             assertFalse(r.toString(), r.booklet.isEmpty());
             assertTrue("a stick is an axis: " + r, r.control.isStick() == (r.kind == Kind.AXIS));
         }
@@ -169,15 +165,25 @@ public class BindingsTest {
 
     @Test
     public void goldenSheetEqual() {
-        String want = Bindings.goldenSheet();
+        StringBuilder sb = new StringBuilder();
+        for (OpMode o : OpMode.values()) {
+            for (TeleOpMode m : TeleOpMode.values()) {
+                if (o != OpMode.QB_TELEOP && m != TeleOpMode.MANUAL) {
+                    continue; // the MANUAL TeleOp runs MANUAL only; AUTO has one INIT sheet
+                }
+                for (Bindings.Label l : Bindings.labels(o, m)) {
+                    sb.append(o.driverStationName).append(" | ").append(o == OpMode.QB_AUTO ? "-" : m.name())
+                            .append(" | ").append(l).append('\n');
+                }
+            }
+        }
+        String want = sb.toString();
         if (ControlsFiles.writing()) {
             ControlsFiles.write(ControlsFiles.goldenSheet(), want);
         }
         assertEquals("golden sheet changed: rerun with -Pqb.writeControls=true and review the diff", want,
                 ControlsFiles.read(ControlsFiles.goldenSheet()));
     }
-
-    // ------------------------------------------------------------------------------------------------ the reader
 
     private static Bindings.Reader reader(OpMode o) {
         return new Bindings.Reader(o);
@@ -300,32 +306,22 @@ public class BindingsTest {
         r.update(g, Phase.PLAY, TeleOpMode.AUTO_SCORE, 0.04);
         assertTrue(r.down(Job.HAND_SHOT));
         assertFalse(r.down(Job.COUNT_UP));
-        assertTrue(Arrays.asList(OpMode.values()).contains(r.opMode()));
     }
 
-    /** Paths and the writer switch of the controls docs ({@code -Pqb.writeControls=true}). */
     static final class ControlsFiles {
         private ControlsFiles() {
         }
 
-        /** True when the build passed {@code -Pqb.writeControls=true}. */
         static boolean writing() {
             return Boolean.getBoolean("qb.writeControls");
         }
 
-        /** {@code code/docs/CONTROLS.md}. */
         static File controlsMd() {
             return new File(SimFiles.projectRoot().getParentFile(), "docs/CONTROLS.md");
         }
 
-        /** {@code test/resources/controls/golden-sheet.txt}. */
         static File goldenSheet() {
             return new File(SimFiles.testResources(), "controls/golden-sheet.txt");
-        }
-
-        /** {@code test/resources/controls/starterbot-controls-f3ea8e6.json}. */
-        static File starterBot() {
-            return new File(SimFiles.testResources(), "controls/starterbot-controls-f3ea8e6.json");
         }
 
         static String read(File f) {

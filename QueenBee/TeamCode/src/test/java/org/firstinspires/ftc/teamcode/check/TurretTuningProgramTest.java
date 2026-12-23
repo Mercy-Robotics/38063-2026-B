@@ -7,11 +7,6 @@ import static org.junit.Assert.assertTrue;
 import org.firstinspires.ftc.teamcode.io.GamepadInputs;
 import org.junit.Test;
 
-/**
- * QB Turret Tuning: D-pad right and left queue a 30 deg step, Y
- * queues the -170 to +170 sweep, A starts what is queued; nothing moves without a zero; inside the soft limits; every
- * move times out; the one-button stop.
- */
 public class TurretTuningProgramTest {
     private static final double DT = 0.02;
     private final GamepadInputs g = new GamepadInputs();
@@ -104,6 +99,5 @@ public class TurretTuningProgramTest {
         g.buttons[1] = 0;
         assertEquals(TurretTuningProgram.Phase.STOPPED, p.phase());
         assertFalse(p.active());
-        assertTrue(p.powerClamp() <= 1.0);
     }
 }

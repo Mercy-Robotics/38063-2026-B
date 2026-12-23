@@ -14,14 +14,10 @@ import java.nio.file.Files;
 import org.firstinspires.ftc.teamcode.core.CountingKineticPort;
 import org.junit.Test;
 
-/**
- * The estimator is published only by step 15 through
- * {@code KineticPort.estimator}; no FUSION class calls the pinned estimator's {@code send()} or holds a port. The
- * localizer builds exactly one estimator and keeps it for the OpMode (a re-seed resets it in place).
- */
+/** Only the robot loop publishes the estimator, through {@code KineticPort.estimator}, and there is one per OpMode. */
 public class EstimatorPublishTest {
-    private static final String[] FUSION_FILES = {"QbLocalizer", "TagUpdate", "RangeLayer", "PoseViews", "DriftMeter",
-        "WallUpdate", "ContactAnchors", "TagSolver", "CameraChain"};
+    private static final String[] FUSION_FILES = {"QbLocalizer", "FieldVelocity", "TagUpdate", "HiveTagFit", "RangeLayer",
+            "PoseViews", "WallUpdate", "ContactAnchors", "TagSolver", "CameraChain"};
 
     private static File projectRoot() {
         File d = new File(System.getProperty("user.dir")).getAbsoluteFile();
@@ -52,7 +48,7 @@ public class EstimatorPublishTest {
     }
 
     @Test
-    public void stepFifteenPublishesTheOneEstimator() {
+    public void theOneEstimatorIsKeptAcrossASeed() {
         LocFixtures.Rig rig = new LocFixtures.Rig();
         CountingKineticPort port = new CountingKineticPort();
         rig.at(LocFixtures.VIEW[0], LocFixtures.VIEW[1], LocFixtures.VIEW[2]).seedAtTruth().hivesConfirmed();
@@ -60,7 +56,7 @@ public class EstimatorPublishTest {
         for (int i = 0; i < 20; i++) {
             rig.frame();
             rig.step(0.02);
-            port.estimator(rig.loc.estimator()); // what Robot step 15 does (CORE phase B)
+            port.estimator(rig.loc.estimator()); // as Robot does
         }
         rig.seed.set(PoseSeed.Kind.START, rig.x, rig.y, rig.h, 0.003, 0.025, 0.02, 0.0, rig.ctx.nowNs);
         rig.loc.seed(rig.seed);

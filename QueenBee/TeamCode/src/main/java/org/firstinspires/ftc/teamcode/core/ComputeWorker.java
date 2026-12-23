@@ -7,47 +7,28 @@ import java.util.concurrent.atomic.AtomicReferenceArray;
 import java.util.concurrent.locks.LockSupport;
 
 /**
- * The compute worker (plan , the minimal version  extends for the planner): one thread, one
- * job at a time, chosen by priority between chunks. Three priorities: {@link Priority#PLAN} (reserved for the  planner,
- * the highest), {@link Priority#PATH}, and {@link Priority#REBUILD} (the practice
- * shot-surface rebuild, the lowest). A job runs in chunks (one
- * elevation row for a rebuild); between chunks the worker checks the cancel flag, the time limit, and whether a
- * higher-priority job is waiting, so a rebuild never delays a plan by more than one chunk.
- * <p>
- * The worker never touches hardware, Kinetic, or a main-thread object: each job carries its own immutable inputs and
- * hands its result back through a {@link Mailbox}. A job keeps its own progress, so a cancelled job posted again
- * resumes where it stopped (the rebuild rule: START cancels, the next INIT resumes from the first unfinished row).
- * <p>
- * Two modes run the same job code: {@link #threaded} (the robot: one daemon thread at the normal priority, never
- * Android's background priority) and {@link #inline} (the sim and replay: {@link #runInline} runs chunks on the
- * caller's thread, so the bytes are the same and the run is deterministic). The loop-side calls ({@link #post},
- * {@link #cancel}, {@link #pending}, the counters) neither allocate nor block.
- * <p>
- * <b>Stop and restart.</b> Each thread runs under its own run generation: {@link #stop} ends the
- * generation, so the old thread leaves after its current chunk even when a new {@link #start} follows at once, and a new
- * thread first waits for any old thread still finishing its chunk, so two threads never run chunks of one job at the
- * same time (a job's builders are not thread-safe). {@link #stop} reports a join that timed out
- * ({@link #stopTimeouts}). A chunk that throws anything (an {@code Error} too) ends its job with
- * {@link Outcome#THREW}; the thread keeps running.
+ * One worker thread, one job at a time, chosen by priority between chunks, so a rebuild never delays a plan by more
+ * than one chunk. Jobs carry their own inputs, keep their own progress (a cancelled job posted again resumes), and
+ * answer through a {@link Mailbox}.
+ * {@link #threaded} runs a daemon thread; {@link #inline} runs the same code on the caller's thread, so the sim is
+ * deterministic. The loop-side calls neither allocate nor block.
+ * Each thread runs under its own run generation, and a new thread first waits for an old one still finishing its chunk,
+ * so two threads never run one job at the same time.
  */
 public final class ComputeWorker {
-    /** Job priorities, highest first. */
+    /** Highest first: planner jobs, live path re-plans, then the practice shot-surface rebuild. */
     public enum Priority {
-        /** Reserved for the planner (Mode 1 plans, TeleOp spot and park jobs). */
         PLAN,
-        /** A live path re-plan, below a plan, above a rebuild. */
         PATH,
-        /** The practice shot-surface rebuild: the lowest priority. */
         REBUILD
     }
 
-    /** One worker job, run in chunks. Its inputs are its own copies; it never reads a main-thread object. */
+    /** Work run in chunks. It never reads a main-thread object. */
     public interface Job {
-        /** Runs one chunk; true when the job has finished (its result published). */
+        /** True when the job has finished and published its result. */
         boolean runChunk();
     }
 
-    /** What happened to a job, reported by {@link #lastOutcome}. */
     public enum Outcome { NONE, DONE, CANCELLED, OVER_TIME, THREW }
 
     private static final Priority[] PRIORITIES = Priority.values();
@@ -55,10 +36,9 @@ public final class ComputeWorker {
     private static final Outcome[] OUTCOMES = Outcome.values();
 
     private final boolean threadedMode;
-    /** The time limits' clock; an inline worker's can be bound to the sim's clock ({@link #bindNanos}). */
     private volatile NanoSource nanos;
     private final AtomicReferenceArray<Job> posted = new AtomicReferenceArray<>(N);
-    /** Per-priority generation: a post or a cancel bumps it, so the worker sees a cancel even after a re-post. */
+    /** A post or a cancel bumps it, so the worker sees a cancel even after a re-post. */
     private final AtomicIntegerArray cancelGen = new AtomicIntegerArray(N);
     private final AtomicLongArray limitNs = new AtomicLongArray(N);
     private final AtomicLongArray postedAtNs = new AtomicLongArray(N);
@@ -69,10 +49,10 @@ public final class ComputeWorker {
     private final AtomicLongArray threw = new AtomicLongArray(N);
     private final AtomicIntegerArray outcome = new AtomicIntegerArray(N);
     private volatile String lastThrow;
-    /** The run generation: {@link #stop} and {@link #start} each move it, and a thread runs only in its own. */
+    /** {@link #stop} and {@link #start} each move it; a thread runs only in its own. */
     private final AtomicInteger runGen = new AtomicInteger();
     private volatile Thread thread;
-    /** A stopped thread whose join timed out (still finishing its chunk), or null. */
+    /** A stopped thread still finishing its chunk, or null. */
     private Thread previous;
     private long stopTimeouts;
 
@@ -81,7 +61,7 @@ public final class ComputeWorker {
         this.nanos = nanos;
     }
 
-    /** The robot's worker: call {@link #start()} once (INIT, not the loop) and {@link #stop()} when the OpMode ends. */
+    /** The robot's worker: call {@link #start()} in INIT and {@link #stop(long)} when the OpMode ends. */
     public static ComputeWorker threaded(NanoSource nanos) {
         return new ComputeWorker(true, nanos);
     }
@@ -95,26 +75,18 @@ public final class ComputeWorker {
         return threadedMode;
     }
 
-    /**
-     * An inline worker's clock from now on (setup only, before any post; ignored by a threaded worker and for null).
-     * {@code Robot} binds the sim's inline worker to the sim's clock, so the time limits (and a planner that reads
-     * {@link #nanos}) count sim time and a run gives the same result every time, however fast the host runs.
-     */
+    /** Sets an inline worker's clock (setup only). The sim binds its own, so time limits count sim time. */
     public void bindNanos(NanoSource n) {
         if (!threadedMode && n != null) {
             nanos = n;
         }
     }
 
-    /** The worker's clock (ns): the time limits' base. No allocation; either thread. */
+    /** The clock the time limits count (ns). */
     public long nanos() {
         return nanos.nanos();
     }
 
-    /**
-     * Starts the worker thread (threaded mode; a no-op inline or when already started). When an old thread is still
-     * finishing its chunk after a {@link #stop} that timed out, the new thread waits for it before running anything.
-     */
     public synchronized void start() {
         if (!threadedMode || thread != null) {
             return;
@@ -124,16 +96,12 @@ public final class ComputeWorker {
         previous = prev;
         thread = new Thread(() -> threadMain(gen, prev), "QbComputeWorker");
         thread.setDaemon(true);
-        // The normal priority, never Android's background group [VERIFY on SDK 12.0, FieldLab FL-02].
+        // Never Android's background priority. [VERIFY on SDK 12.0, FieldLab FL-02]
         thread.setPriority(Thread.NORM_PRIORITY);
         thread.start();
     }
 
-    /**
-     * Stops the worker thread after its current chunk and waits up to {@code waitMs} for it. Returns false when the
-     * thread was still running at the end of the wait (counted in {@link #stopTimeouts}; it leaves after its chunk, and
-     * the next {@link #start} waits for it).
-     */
+    /** Stops the thread after its current chunk; false when it was still running after {@code waitMs}. */
     public synchronized boolean stop(long waitMs) throws InterruptedException {
         runGen.incrementAndGet();
         Thread t = thread;
@@ -151,14 +119,12 @@ public final class ComputeWorker {
         return true;
     }
 
-    /** Stops whose join timed out (the thread was still in a chunk). */
     public synchronized long stopTimeouts() {
         return stopTimeouts;
     }
 
     /**
-     * Posts a job at a priority (replacing any job waiting at that priority) with a time limit counted from now
-     * ({@code limitNs} 0 = none). Main thread only.
+     * Posts a job, replacing any waiting at that priority. {@code limitNs} counts from now; 0 = none. Main thread only.
      */
     public void post(Priority p, Job job, long limitNs) {
         int i = p.ordinal();
@@ -169,7 +135,7 @@ public final class ComputeWorker {
         wake();
     }
 
-    /** Cancels the job at a priority: it stops before its next chunk (a chunk in progress finishes). Main thread only. */
+    /** Stops the job before its next chunk. Main thread only. */
     public void cancel(Priority p) {
         int i = p.ordinal();
         cancelGen.incrementAndGet(i);
@@ -180,12 +146,10 @@ public final class ComputeWorker {
         }
     }
 
-    /** True while a job at this priority is posted and not finished, cancelled, or dropped. */
     public boolean pending(Priority p) {
         return posted.get(p.ordinal()) != null;
     }
 
-    /** True while any job is pending. */
     public boolean busy() {
         for (int i = 0; i < N; i++) {
             if (posted.get(i) != null) {
@@ -195,11 +159,7 @@ public final class ComputeWorker {
         return false;
     }
 
-    /**
-     * Inline mode: runs up to {@code maxChunks} chunks on the caller's thread by the same rule as the thread (highest
-     * priority first, checks between chunks). Returns the chunks run. Also usable in threaded mode before
-     * {@link #start()} (tests).
-     */
+    /** Runs up to {@code maxChunks} chunks on the caller's thread; returns the chunks run. */
     public int runInline(int maxChunks) {
         int n = 0;
         while (n < maxChunks && runOne()) {
@@ -207,8 +167,6 @@ public final class ComputeWorker {
         }
         return n;
     }
-
-    // ------------------------------------------------------------------------------------------------------ counters
 
     public long chunks(Priority p) {
         return chunks.get(p.ordinal());
@@ -230,17 +188,14 @@ public final class ComputeWorker {
         return threw.get(p.ordinal());
     }
 
-    /** The last outcome at a priority. */
     public Outcome lastOutcome(Priority p) {
         return OUTCOMES[outcome.get(p.ordinal())];
     }
 
-    /** The class and message of the last job that threw (null = none). */
+    /** The last job exception, or null. */
     public String lastThrow() {
         return lastThrow;
     }
-
-    // ------------------------------------------------------------------------------------------------------ internals
 
     private void wake() {
         Thread t = thread;
@@ -250,7 +205,6 @@ public final class ComputeWorker {
     }
 
     private void threadMain(int gen, Thread prev) {
-        // never two threads on one job: wait for a stopped thread that is still finishing its chunk
         while (prev != null && prev.isAlive()) {
             try {
                 prev.join();
@@ -284,7 +238,7 @@ public final class ComputeWorker {
             boolean finished;
             try {
                 finished = j.runChunk();
-            } catch (Throwable e) { // an Error too (a surface array out of memory): never a silent stalled job
+            } catch (Throwable e) { // an Error too: never a silent stalled job
                 if (posted.compareAndSet(i, j, null)) {
                     threw.incrementAndGet(i);
                     outcome.set(i, Outcome.THREW.ordinal());

@@ -6,12 +6,7 @@ import static org.junit.Assert.assertTrue;
 import org.firstinspires.ftc.teamcode.math.Vec3;
 import org.junit.Test;
 
-/**
- * Release prediction: tau = the logged readToWriteS plus
- * CMD_TO_RELEASE plus half a PWM frame; the robot at release from the velocity and acceleration over tau matches a
- * finely integrated truth (constant body-frame drive and yaw, so the field acceleration is the turn's) within 1 mm; the
- * release point is the release geometry at that pose and the command within 1 mm.
- */
+/** The predicted release state against a finely integrated truth with constant body-frame drive and yaw. */
 public class ReleasePredictionTest {
     @Test
     public void tauFromTheLoggedTiming() {
@@ -19,11 +14,11 @@ public class ReleasePredictionTest {
         r.in.readToWriteS = 0.017;
         r.in.pwmFrameS = 0.02;
         r.loop();
-        assertEquals(0.017 + r.p.cmdToReleaseS(ShotParams.POLLEN) + 0.01, r.solver.tauS, 1e-12);
-        // no frame logged: the servo frame tunable
+        assertEquals(0.017 + r.p.cmdToReleaseS(ShotParams.POLLEN) + 0.01, r.solver.release.tauS, 1e-12);
+        // no frame logged: the servo frame default
         r.in.pwmFrameS = 0.0;
         r.loop();
-        assertEquals(0.017 + r.p.cmdToReleaseS(ShotParams.POLLEN) + 0.5 * r.p.servoFrameS, r.solver.tauS, 1e-12);
+        assertEquals(0.017 + r.p.cmdToReleaseS(ShotParams.POLLEN) + 0.5 * r.p.servoFrameS, r.solver.release.tauS, 1e-12);
     }
 
     @Test
@@ -50,8 +45,7 @@ public class ReleasePredictionTest {
             r.in.axMps2 = -w * vy; // the turn's acceleration (omega z x v)
             r.in.ayMps2 = w * vx;
             r.settleLoops(2);
-            double tau = r.solver.tauS;
-            // the truth: integrate the body-frame drive with a fine step
+            double tau = r.solver.release.tauS;
             int n = 20000;
             double dt = tau / n;
             double x = r.in.xM;
@@ -63,10 +57,9 @@ public class ReleasePredictionTest {
                 y += (Math.sin(am) * c[0] + Math.cos(am) * c[1]) * dt;
                 a += w * dt;
             }
-            assertEquals(x, r.solver.relRobotX, 0.001);
-            assertEquals(y, r.solver.relRobotY, 0.001);
-            assertEquals(a, r.solver.relRobotTheta, 1e-9);
-            // the release point at the predicted pose with the command
+            assertEquals(x, r.solver.release.x, 0.001);
+            assertEquals(y, r.solver.release.y, 0.001);
+            assertEquals(a, r.solver.release.theta, 1e-9);
             ShotSolution s = r.sol;
             assertTrue(s.feasible);
             Vec3 p = new Vec3();

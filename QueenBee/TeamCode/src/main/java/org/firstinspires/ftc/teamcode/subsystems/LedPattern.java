@@ -3,81 +3,64 @@ package org.firstinspires.ftc.teamcode.subsystems;
 import org.firstinspires.ftc.teamcode.game.Alliance;
 
 /**
- * The driver light (goBILDA RGB indicator): the priority table, first match wins, and a change limiter
- * of at most {@link #MAX_CHANGES_PER_S} output changes in any 1 s window (under the R202 5 Hz line). Merged with the
- * StarterBot {@code LightPattern} (the "fast" flash is the limiter's top rate: 4 changes per second, so a 2 Hz blink;
- * "slow" is 1 Hz).
- * <p>
- * The colors are indicator positions from the goBILDA chart: white, green, orange, and violet (purple) are the step-3
- * view of {@code QbTuning.Led}; red, yellow, sage, azure, and blue are {@link #RED} and the others below until
- * {@code QbTuning.Led} gains them [VERIFY on the indicator's chart].
- * <p>
- * Pure Java, allocation-free after construction. {@link #update} runs once per loop.
+ * The driver light: the first matching row of {@link Light} wins, and the output changes at most
+ * {@link #MAX_CHANGES_PER_S} times in any 1 s (R202: flash under 5 Hz). Colors are goBILDA RGB indicator positions.
+ * VERIFY on the chart
  */
 public final class LedPattern {
-    /** Indicator position for off. */
-    private static final double OFF = 0.0; // VERIFY
-    /** Indicator position for white. */
-    private static final double WHITE = 1.0; // VERIFY
-    /** Indicator position for green. */
-    private static final double GREEN = 0.5; // VERIFY
-    /** Indicator position for orange. */
-    private static final double ORANGE = 0.333; // VERIFY
-    /** Indicator position for purple. */
-    private static final double PURPLE = 0.722; // VERIFY
+    private static final double OFF = 0.0;
+    private static final double WHITE = 1.0;
+    private static final double GREEN = 0.5;
+    private static final double ORANGE = 0.333;
+    private static final double PURPLE = 0.722;
 
-    /** At most this many output changes in any 1 s window (PORT-MAP.md 6.7). */
     public static final int MAX_CHANGES_PER_S = 4;
-    /** Fast flash: one change every 0.25 s (the limiter's top rate). */
     public static final double FAST_HALF_PERIOD_S = 0.25;
-    /** Slow flash: 1 Hz. */
     public static final double SLOW_HALF_PERIOD_S = 0.5;
-    /** The endgame cue lasts this long after 1:00 left. */
+    /** After 1:00 left (s). */
     public static final double ENDGAME_CUE_S = 2.0;
 
-    // goBILDA RGB indicator chart positions for colors QbTuning.Led does not hold yet [VERIFY on the chart]
-    public static final double RED = 0.279; // VERIFY
-    public static final double YELLOW = 0.388; // VERIFY
-    public static final double SAGE = 0.444; // VERIFY
-    public static final double AZURE = 0.555; // VERIFY
-    public static final double BLUE = 0.611; // VERIFY
+    public static final double RED = 0.279;
+    public static final double YELLOW = 0.388;
+    public static final double SAGE = 0.444;
+    public static final double AZURE = 0.555;
+    public static final double BLUE = 0.611;
 
-    /** How a light shows. */
     public enum Flash { SOLID, SLOW, FAST, ALTERNATE }
 
-    /** The rows, in priority order (first match wins). Code order is the log order: append only. */
+    /** In priority order. The ordinal is logged: append only. */
     public enum Light {
-        /** 1: red fast: loop error, sticks only, or FATAL. */
+        /** Red: a loop error, sticks only, or a FATAL. */
         LOOP_ERROR(Flash.FAST),
-        /** 2: red and orange alternating 1 Hz: Expansion Hub lost. */
+        /** Red and orange: the Expansion Hub is lost. */
         EH_LOST(Flash.ALTERNATE),
-        /** 3: white fast for 2 s: endgame start (1:00 left), the forced park armed. */
+        /** White: 1:00 left, the forced park is armed. */
         ENDGAME_CUE(Flash.FAST),
-        /** 4: azure fast: PARK NOW (3 s or less to the takeover), or the forced park unavailable. */
+        /** Azure: the forced park takes over within 3 s, or is unavailable. */
         PARK_NOW(Flash.FAST),
-        /** 5: white slow: the first 5 s after 100 s (last 20 s): go park. */
+        /** White: the first 5 s of the last 20 s. */
         GO_PARK(Flash.SLOW),
-        /** 6: orange slow: turret zero INVALID or re-homing (no turret shots). */
+        /** Orange: no turret shots until re-homed. */
         TURRET_ZERO(Flash.SLOW),
-        /** 7: green fast: firing (FEED_ONE). */
+        /** Green. */
         FIRING(Flash.FAST),
-        /** 8: green solid: shot ready. */
+        /** Green. */
         SHOT_READY(Flash.SOLID),
-        /** 9: yellow slow: score asked but refused. */
+        /** Yellow. */
         SCORE_REFUSED(Flash.SLOW),
-        /** 10: violet: FLOWER assist or pull. */
+        /** Violet: a FLOWER assist or pull. */
         FLOWER(Flash.SOLID),
-        /** 11: sage: collecting. */
+        /** Sage. */
         COLLECTING(Flash.SOLID),
-        /** 12a: azure solid: parked. */
+        /** Azure. */
         PARKED(Flash.SOLID),
-        /** 12b: azure slow: driving to park (the assist or the forced park). */
+        /** Azure: the assist or the forced park drives. */
         PARK_DRIVING(Flash.SLOW),
-        /** 13: white slow: end game after the alert. */
+        /** White. */
         ENDGAME_LATE(Flash.SLOW),
-        /** 14: orange solid: field position unknown (assists refuse). */
+        /** Orange: the assists refuse. */
         POSITION_UNKNOWN(Flash.SOLID),
-        /** 15: the alliance color: ready. */
+        /** The alliance color. */
         READY(Flash.SOLID);
 
         public final Flash flash;
@@ -87,7 +70,6 @@ public final class LedPattern {
         }
     }
 
-    /** This loop's conditions, filled in place by {@code teleop/Feedback} (or a test). */
     public static final class In {
         public boolean loopError;
         public boolean ehLost;
@@ -95,7 +77,7 @@ public final class LedPattern {
         public boolean endgameCue;
         /** The forced park's CUE state, or UNAVAILABLE. */
         public boolean parkNow;
-        /** The first 5 s after 100 s of TeleOp (the last 20 s). */
+        /** The first 5 s of the last 20 s. */
         public boolean goPark;
         public boolean turretZeroInvalid;
         public boolean firing;
@@ -105,7 +87,7 @@ public final class LedPattern {
         public boolean collecting;
         public boolean parked;
         public boolean parkDriving;
-        /** In the end game (1:00 left or less) after its alert. */
+        /** 1:00 left or less, after the cue. */
         public boolean endgameLate;
         public boolean positionUnknown;
         public Alliance alliance = Alliance.RED;
@@ -129,24 +111,18 @@ public final class LedPattern {
         }
     }
 
-
-    /** The times of the last {@link #MAX_CHANGES_PER_S} output changes (a ring). */
     private final double[] changeT = new double[MAX_CHANGES_PER_S];
     private int changeHead;
     private double out = Double.NaN;
     private Light light = Light.READY;
     private Light shownLight = Light.READY;
 
-    /** A light over the step-3 tuning view (null: the chart defaults). */
     public LedPattern() {
         for (int i = 0; i < changeT.length; i++) {
             changeT[i] = Double.NEGATIVE_INFINITY;
         }
     }
 
-
-
-    /** The first matching row of the table. */
     public static Light pick(In in) {
         if (in.loopError) {
             return Light.LOOP_ERROR;
@@ -196,7 +172,7 @@ public final class LedPattern {
         return Light.READY;
     }
 
-    /** The "on" color of a light (indicator position). */
+    /** The indicator position while the flash is on. */
     public double color(Light l, Alliance alliance) {
         switch (l) {
             case LOOP_ERROR:
@@ -227,12 +203,11 @@ public final class LedPattern {
         }
     }
 
-    /** The "off" phase of a flash: off, or orange for the EH-lost alternation. */
     private double offColor(Light l) {
         return l == Light.EH_LOST ? ORANGE : OFF;
     }
 
-    /** The wanted position this instant, before the limiter. */
+    /** Before the limiter. */
     public double wanted(Light l, Alliance alliance, double tS) {
         double on = color(l, alliance);
         double half;
@@ -251,10 +226,7 @@ public final class LedPattern {
         return (k & 1L) == 0L ? on : offColor(l);
     }
 
-    /**
-     * One loop: the light for {@code in} at {@code tS} (s, monotonic), held while a change would make more than
-     * {@link #MAX_CHANGES_PER_S} changes in the last second. Returns the indicator position to send.
-     */
+    /** One loop. A change that would break the limit waits. */
     public double update(In in, double tS) {
         light = pick(in);
         double want = wanted(light, in.alliance, tS);
@@ -277,17 +249,15 @@ public final class LedPattern {
         return out;
     }
 
-    /** The light the table picked on the last {@link #update}. */
     public Light light() {
         return light;
     }
 
-    /** The light whose color is shown (it lags {@link #light()} only while the limiter holds a change). */
+    /** Lags {@link #light()} only while the limiter holds a change. */
     public Light shownLight() {
         return shownLight;
     }
 
-    /** The position sent on the last {@link #update}. */
     public double output() {
         return out;
     }

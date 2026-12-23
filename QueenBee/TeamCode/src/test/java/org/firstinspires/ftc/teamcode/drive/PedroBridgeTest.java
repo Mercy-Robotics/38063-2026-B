@@ -21,12 +21,7 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * {@link PedroBridge}: the start refusals, the Pedro exception
- * (rethrown once for {@code PhaseGuard}, then {@link SticksDrive}), the Kinetic adapter at 10 Hz and never in competition
- * mode, the NaN guard, BRAKE through a path, the untrusted-pose hold and stop, the logged dt, and the single follower
- * owner. Driven with hand-filled inputs (no sim world).
- */
+/** Hand-filled inputs, no sim world. */
 public class PedroBridgeTest {
     private final Inputs in = new Inputs();
     private final RobotState state = new RobotState();
@@ -267,7 +262,7 @@ public class PedroBridgeTest {
                 bad.add(f.getName() + " builds a Pedro follower");
             }
             if (!bridge && code.contains("PinpointLocalizer")) {
-                bad.add(f.getName() + " names Pedro's PinpointLocalizer (AUTO-SPIN C1)");
+                bad.add(f.getName() + " names Pedro's PinpointLocalizer");
             }
             if (bridge) {
                 if (code.matches("(?s).*follower\\.update\\(\\s*\\).*")) {

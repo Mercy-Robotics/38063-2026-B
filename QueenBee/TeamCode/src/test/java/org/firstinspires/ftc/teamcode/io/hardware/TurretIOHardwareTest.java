@@ -3,42 +3,18 @@ package org.firstinspires.ftc.teamcode.io.hardware;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 
-import org.firstinspires.ftc.teamcode.core.Faults;
-import org.firstinspires.ftc.teamcode.core.TxCounter;
-import org.firstinspires.ftc.teamcode.core.TxKind;
-import org.firstinspires.ftc.teamcode.io.OutputCache;
-import org.firstinspires.ftc.teamcode.io.SlowWriteQueue;
-import org.firstinspires.ftc.teamcode.io.TurretInputs;
-import org.firstinspires.ftc.teamcode.io.TurretOutputs;
-import org.junit.Before;
 import org.junit.Test;
 
-/**
- * {@code TurretIOHardwareTest};: the Through Bore is read through frontLeft's
- * encoder port, so frontLeft's motor direction is undone before the turret's own sign; flipping {@code FRONT_LEFT}
- * never flips the turret. Two CR servo writes per change (A4 default).
- */
-public class TurretIOHardwareTest {
-    private TxCounter tx;
-    private OutputCache cache;
-    private Faults faults;
-    private SlowWriteQueue slow;
-    private Fakes.CrServo a;
-    private Fakes.CrServo b;
-    private Fakes.Motor fl;
-    private HardwareLoop loop;
+import org.firstinspires.ftc.teamcode.core.TxKind;
+import org.firstinspires.ftc.teamcode.io.OutputCache;
+import org.firstinspires.ftc.teamcode.io.TurretInputs;
+import org.firstinspires.ftc.teamcode.io.TurretOutputs;
 
-    @Before
-    public void setUp() {
-        tx = new TxCounter();
-        cache = new OutputCache(tx, 8);
-        faults = new Faults();
-        slow = new SlowWriteQueue(tx, (k, d, x, v) -> { });
-        a = new Fakes.CrServo();
-        b = new Fakes.CrServo();
-        fl = new Fakes.Motor();
-        loop = new HardwareLoop(new Fakes.FakeClock());
-    }
+/** Flipping {@code FRONT_LEFT} never flips the turret, whose encoder is on that motor's port. */
+public class TurretIOHardwareTest extends HardwareTestBase {
+    private final Fakes.CrServo a = new Fakes.CrServo();
+    private final Fakes.CrServo b = new Fakes.CrServo();
+    private final Fakes.Motor fl = new Fakes.Motor();
 
     private TurretIOHardware turret(boolean frontLeftReversed, boolean encoderReversed) {
         CachedMotor m = new CachedMotor(fl, "frontLeft", OutputCache.HUB_CH, frontLeftReversed, true, Double.NaN,
@@ -86,8 +62,7 @@ public class TurretIOHardwareTest {
         TurretIOHardware t = turret(true, false);
         TurretOutputs out = new TurretOutputs();
         out.power = 0.4;
-        tx.beginLoop();
-        cache.beginLoop(1);
+        nextLoop();
         t.applyOutputs(out);
         assertEquals(1, a.powers.size());
         assertEquals(1, b.powers.size());

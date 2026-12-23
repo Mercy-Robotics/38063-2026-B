@@ -11,6 +11,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import com.kinetic.KineticPoseEstimator;
+import org.junit.Test;
 
 import org.firstinspires.ftc.teamcode.RobotHooks;
 import org.firstinspires.ftc.teamcode.config.TuningShadow;
@@ -35,28 +36,11 @@ import org.firstinspires.ftc.teamcode.sim.SimKineticPort;
 import org.firstinspires.ftc.teamcode.sim.SimTiming;
 import org.firstinspires.ftc.teamcode.sim.SimWorld;
 import org.firstinspires.ftc.teamcode.sim.SquareRoute;
-import org.junit.Test;
 
 /**
- * {@code ZeroAllocTest} in match mode: the loop allocates nothing on the OpMode
- * thread, measured the template's way (ThreadMXBean by reflection, {@link AllocMeter}): 2,000 warm-up loops, then
- * 10,000-loop windows, the first window that allocates nothing counts (the desktop JIT can allocate while it compiles
- * during the first windows).
- * <ul>
- *   <li><b>Queen Bee code: 0 bytes.</b> The {@code idle} scenario in match mode: competition mode on (the
- *       {@code MATCH_LOCK} semantics of ), the input log recording every loop into its ring with its viewer
- *       entries (pose, predicted arc, phase, Driver Station booleans; the writer pumped on the same thread, sink
- *       discarding), the publisher, sticks drive, and the whole 17-step loop on the sim's
- *       parts.</li>
- *   <li><b>Pedro: its allowance.</b> Pedro 3.0.1 allocates on every {@code update(dt)} and every path start,
- * so the {@code drive-square} scenario (laps of the square, the form of
- *       {@code auto-path-follow}) is held to {@code budget/pedro-alloc.json}: bytes per driving loop and bytes per path
- *       start. The file is a ratchet: a run above it fails; a run well below it prints the lower numbers to write in.
- *       The Queen Bee lines inside the drive step ({@code PedroBridge}, {@code LegEnd}, the shims) sit inside this
- *       allowance; the idle case covers every other Queen Bee line.</li>
- *   <li><b>Kinetic: its allowance.</b> {@code KineticPortLive} in competition mode (every call returns at Kinetic's own
- *       check) is held to {@code budget/kinetic-alloc.json} (0 bytes).</li>
- * </ul>
+ * The match loop allocates nothing: the whole robot loop on the sim parts, competition mode on, and the input log recording
+ * every loop. Pedro and Kinetic allocate inside their own code, so they are held to {@code budget/pedro-alloc.json} and
+ * {@code budget/kinetic-alloc.json}; lower those numbers when a run prints that it can.
  */
 public class ZeroAllocTest {
     static final int WARM_UP = 2000;
@@ -65,7 +49,7 @@ public class ZeroAllocTest {
     static final String PEDRO_FILE = "budget/pedro-alloc.json";
     static final String KINETIC_FILE = "budget/kinetic-alloc.json";
 
-    /** A match-mode run: the sim robot with the input log on, competition mode on. */
+    /** A match-mode run with the input log on. */
     static final class Rig {
         final MatchRunner runner;
         final LogWriterThread writer;
@@ -105,6 +89,12 @@ public class ZeroAllocTest {
             writer.pump();
         }
 
+        void startAndWarmUp() {
+            loops(20);
+            runner.phase(MatchInputs.Phase.RUNNING);
+            loops(WARM_UP);
+        }
+
         void loops(int n) {
             for (int i = 0; i < n; i++) {
                 loop();
@@ -114,69 +104,45 @@ public class ZeroAllocTest {
 
     @Test
     public void idleInMatchModeAllocatesNothing() {
-        AllocMeter meter = AllocMeter.create();
-        assumeTrue("this JVM cannot report per-thread allocation", meter != null);
+        AllocMeter meter = meter();
         SimKineticPort kinetic = new SimKineticPort();
         Rig rig = new Rig(new RobotHooks(), kinetic, new SimWorld.Options().seed(7));
-        rig.loops(20);
-        rig.runner.phase(MatchInputs.Phase.RUNNING);
-        rig.loops(WARM_UP);
-        long[] windows = new long[MAX_WINDOWS];
-        long best = meter.steadyState(() -> rig.loops(WINDOW), MAX_WINDOWS, windows);
-        System.out.println("ZERO-ALLOC idle: windows " + Arrays.toString(windows) + " bytes per " + WINDOW + " loops");
+        rig.startAndWarmUp();
         assertTrue("competition mode is on", kinetic.isCompetitionMode());
-        assertEquals("the log recorded every loop", 0, rig.log.framesDropped());
-        assertTrue(rig.discarded > 0);
-        assertEquals("Queen Bee bytes per " + WINDOW + " idle loops in match mode (windows " + Arrays.toString(windows)
-                + ")", 0, best);
+        assertAllocatesNothing(meter, rig, "idle");
     }
 
-    /**
-     * The shot step solving and gating every loop (the {@code shotStill} spot, our HIVE's state known, so the target
-     * is armed) allocates nothing either, with the committed surfaces and the solution and gate records logged.
-     */
+    /** The shot step solves and gates every loop. */
     @Test
     public void shotSolveInMatchModeAllocatesNothing() {
-        AllocMeter meter = AllocMeter.create();
-        assumeTrue("this JVM cannot report per-thread allocation", meter != null);
+        AllocMeter meter = meter();
         SimKineticPort kinetic = new SimKineticPort();
         double x = FieldConfig.HIVE_RED_CENTER_X_M;
         double y = 0.5 * FieldConfig.FIELD_SIZE_M - FieldConfig.HIVE_AIM_OUT_M - BudgetHarness.SHOT_RANGE_M;
         Rig rig = new Rig(new RobotHooks(), kinetic, new SimWorld.Options().seed(12).start(x, y, 0.5 * Math.PI));
         rig.runner.robot.localization().hives().assume(TagMap.HIVE_RED, true);
-        rig.loops(20);
-        rig.runner.phase(MatchInputs.Phase.RUNNING);
-        rig.loops(WARM_UP);
+        rig.startAndWarmUp();
         assertTrue("the target is armed", rig.runner.robot.shotStep().inputs().target.valid);
-        long[] windows = new long[MAX_WINDOWS];
-        long best = meter.steadyState(() -> rig.loops(WINDOW), MAX_WINDOWS, windows);
-        System.out.println("ZERO-ALLOC shot: windows " + Arrays.toString(windows) + " bytes per " + WINDOW + " loops");
-        assertEquals("the log recorded every loop", 0, rig.log.framesDropped());
-        assertEquals("Queen Bee bytes per " + WINDOW + " shot loops in match mode (windows " + Arrays.toString(windows)
-                + ")", 0, best);
+        assertAllocatesNothing(meter, rig, "shot");
     }
 
     @Test
     public void driveSquareStaysInsideThePedroAllowance() throws Exception {
-        AllocMeter meter = AllocMeter.create();
-        assumeTrue("this JVM cannot report per-thread allocation", meter != null);
+        AllocMeter meter = meter();
         SimKineticPort kinetic = new SimKineticPort();
         SquareRoute route = new SquareRoute(kinetic, true);
         Rig rig = new Rig(new RobotHooks().withDrive(route), kinetic,
                 new SimWorld.Options().seed(11).start(Scenarios.SQUARE_X0, Scenarios.SQUARE_Y0, 0.0));
-        rig.loops(20);
-        rig.runner.phase(MatchInputs.Phase.RUNNING);
-        rig.loops(WARM_UP);
-        long[] starts = new long[1];
+        rig.startAndWarmUp();
         long[] windows = new long[MAX_WINDOWS];
         long[] startsPerWindow = new long[MAX_WINDOWS];
         long best = Long.MAX_VALUE;
         long bestStarts = 0;
         for (int w = 0; w < MAX_WINDOWS; w++) {
-            starts[0] = route.legsStarted();
+            long startsBefore = route.legsStarted();
             long b = meter.measure(() -> rig.loops(WINDOW));
             windows[w] = b;
-            startsPerWindow[w] = route.legsStarted() - starts[0];
+            startsPerWindow[w] = route.legsStarted() - startsBefore;
             if (b < best) {
                 best = b;
                 bestStarts = startsPerWindow[w];
@@ -202,8 +168,7 @@ public class ZeroAllocTest {
 
     @Test
     public void kineticInCompetitionModeStaysInsideItsAllowance() throws Exception {
-        AllocMeter meter = AllocMeter.create();
-        assumeTrue("this JVM cannot report per-thread allocation", meter != null);
+        AllocMeter meter = meter();
         KineticPort k = new KineticPortLive();
         boolean was = k.isCompetitionMode();
         k.competitionMode(true);
@@ -232,7 +197,22 @@ public class ZeroAllocTest {
         }
     }
 
-    /** Reads numeric keys from a small JSON allowance file under the test resources. */
+    private static AllocMeter meter() {
+        AllocMeter meter = AllocMeter.create();
+        assumeTrue("this JVM cannot report per-thread allocation", meter != null);
+        return meter;
+    }
+
+    private static void assertAllocatesNothing(AllocMeter meter, Rig rig, String scenario) {
+        long[] windows = new long[MAX_WINDOWS];
+        long best = meter.steadyState(() -> rig.loops(WINDOW), MAX_WINDOWS, windows);
+        String line = "ZERO-ALLOC " + scenario + ": windows " + Arrays.toString(windows) + " bytes per " + WINDOW + " loops";
+        System.out.println(line);
+        assertEquals("the log recorded every loop", 0, rig.log.framesDropped());
+        assertTrue(rig.discarded > 0);
+        assertEquals(line, 0, best);
+    }
+
     static double[] readAllowance(String file, String... keys) {
         String json = SimFiles.read(new File(SimFiles.testResources(), file));
         double[] out = new double[keys.length];

@@ -1,10 +1,8 @@
 package org.firstinspires.ftc.teamcode.logging;
 
 /**
- * The preallocated byte ring between the OpMode thread and {@link LogWriterThread}. One producer (the
- * OpMode thread) and one consumer (the writer thread), no lock: each side writes only its own position, published through
- * a {@code volatile} field. {@link #offer} copies a whole record or nothing, so a full ring drops whole records (one loop
- * each) and never blocks the producer. No allocation after construction.
+ * The byte ring between the OpMode thread (the one producer) and {@link LogWriterThread} (the one consumer). No lock: each
+ * side writes only its own position. No allocation after construction.
  */
 public final class ByteRing {
     private final byte[] buf;
@@ -20,17 +18,9 @@ public final class ByteRing {
         buf = new byte[capacityBytes];
     }
 
-    public int capacity() {
-        return buf.length;
-    }
-
     /** Bytes waiting for the consumer. */
     public int used() {
         return (int) (writePos - readPos);
-    }
-
-    public int free() {
-        return buf.length - used();
     }
 
     /** Producer: copies {@code src[off, off + n)} into the ring, or nothing when it does not fit. Never blocks. */
@@ -49,7 +39,7 @@ public final class ByteRing {
         return true;
     }
 
-    /** Consumer: the readable bytes form at most two spans; this gives the first one's start index in the backing array. */
+    /** Consumer: the index of the first readable byte in {@link #array()}. */
     public int readIndex() {
         return (int) (readPos % buf.length);
     }
@@ -61,7 +51,6 @@ public final class ByteRing {
         return Math.min(used, buf.length - at);
     }
 
-    /** Consumer: the backing array (read only {@link #readableSpan()} bytes from {@link #readIndex()}). */
     byte[] array() {
         return buf;
     }

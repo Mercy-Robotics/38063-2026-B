@@ -1,31 +1,31 @@
 package org.firstinspires.ftc.teamcode.world;
 
+import java.util.Arrays;
+
 import org.firstinspires.ftc.teamcode.perception.StaticMap;
 
 /**
- * Each FLOWER's POLLEN belief: the expected POLLEN left ({@code pollenMean}, 0 to 4), a state (FULL,
- * PARTIAL, RELEASED, UNKNOWN), whether a camera check is fresh, and when it was last checked. Indices are relative to our
- * alliance ({@link WorldView#FLOWER_OUR_WALL} and so on); {@link #fieldIndex} maps one to the static map's index.
- * <ul>
- *   <li>Start: all four FULL with 4 POLLEN; with an unknown partner (P0) our two hold {@code P0_AVAIL} x 4 for us.</li>
- *   <li>Our pulls are exact (S2 counts): one POLLEN off per pull.</li>
- *   <li>Partner claims (P3 takes our wall FLOWER after its TIP) make that FLOWER UNKNOWN with {@code CLAIM_AVAIL} x 4.</li>
- *   <li>TeleOp: a robot at a FLOWER's retrieval side for {@code FLOWER_DWELL_S} halves its expected POLLEN; a FLOWER
- *       unchecked for {@code FLOWER_STALE_S} becomes UNKNOWN.</li>
- *   <li>A camera check sets the count and stamps it FRESH.</li>
- * </ul>
- * Pure, allocation-free.
+ * Each FLOWER's POLLEN belief: the expected POLLEN left (0 to 4), a state, and when a camera last checked it. Indices are
+ * relative to our alliance ({@link WorldView#FLOWER_OUR_WALL} and so on). Our own pulls are exact; a robot dwelling at a
+ * FLOWER in TeleOp halves its mean; a FLOWER unchecked for {@link #STALE_S} becomes UNKNOWN.
  */
 public final class FlowerBelief {
     public static final int N = WorldView.FLOWERS;
     public static final int START_POLLEN = 4;
-    /** A check is FRESH this long (s). */
-    public static final double FRESH_S = 5.0;
-    /** P3: the partner takes our wall FLOWER by this AUTO time [est]. */
-    public static final double P3_CLAIM_S = 14.0;
-    /** The retrieval side: this far out from the wall along the FLOWER's normal (m), and the radius around it. */
-    public static final double ACCESS_OUT_M = 0.35;
-    public static final double ACCESS_RADIUS_M = 0.35;
+    /** A check is fresh this long. */
+    private static final double FRESH_S = 5.0;
+    /** The P3 partner takes our wall FLOWER by this AUTO time. */
+    private static final double P3_CLAIM_S = 14.0;
+    /** The chance a source the partner claims is still there. */
+    static final double CLAIM_AVAIL = 0.1;
+    /** With an unknown partner, the share of our FLOWERs' POLLEN believed left for us. */
+    private static final double P0_AVAIL = 0.7;
+    /** A robot at a FLOWER this long is taken to pull it. */
+    private static final double DWELL_S = 2.0;
+    private static final double STALE_S = 30.0;
+    /** The retrieval side: this far out from the wall along the FLOWER's normal, and the radius around it. */
+    static final double ACCESS_OUT_M = 0.35;
+    private static final double ACCESS_RADIUS_M = 0.35;
 
     private final double[] mean = new double[N];
     private final FlowerState[] state = new FlowerState[N];
@@ -35,35 +35,31 @@ public final class FlowerBelief {
     private final double[] dwellS = new double[N];
     private final boolean[] checked = new boolean[N];
     private final int[] field = new int[N];
-    private boolean red = true;
     private PartnerPreset partner = PartnerPreset.P0_UNKNOWN;
     private boolean claimApplied;
 
     public FlowerBelief() {
-        reset(true, PartnerPreset.P0_UNKNOWN, 0.7);
+        reset(true, PartnerPreset.P0_UNKNOWN);
     }
 
     /** The start of a match for our alliance and partner preset. */
-    public void reset(boolean redAlliance, PartnerPreset p, double p0Avail) {
-        red = redAlliance;
-        partner = p != null ? p : PartnerPreset.P0_UNKNOWN;
-        // Static map order: 0 red wall, 1 rear, 2 blue wall, 3 audience. Red's rear FLOWER's half-turn is the audience one.
+    public void reset(boolean red, PartnerPreset p) {
+        partner = p;
+        // static map order: red wall, rear, blue wall, audience; the half turn of the rear one is the audience one
         field[WorldView.FLOWER_OUR_WALL] = red ? 0 : 2;
         field[WorldView.FLOWER_OUR_REAR] = red ? 1 : 3;
         field[WorldView.FLOWER_THEIR_WALL] = red ? 2 : 0;
         field[WorldView.FLOWER_THEIR_REAR] = red ? 3 : 1;
-        for (int f = 0; f < N; f++) {
-            mean[f] = START_POLLEN;
-            state[f] = FlowerState.FULL;
-            fresh[f] = false;
-            lastCheckS[f] = 0.0;
-            lastEvidenceS[f] = 0.0;
-            dwellS[f] = 0.0;
-            checked[f] = false;
-        }
+        Arrays.fill(mean, START_POLLEN);
+        Arrays.fill(state, FlowerState.FULL);
+        Arrays.fill(fresh, false);
+        Arrays.fill(lastCheckS, 0.0);
+        Arrays.fill(lastEvidenceS, 0.0);
+        Arrays.fill(dwellS, 0.0);
+        Arrays.fill(checked, false);
         if (partner == PartnerPreset.P0_UNKNOWN) {
-            mean[WorldView.FLOWER_OUR_WALL] = START_POLLEN * p0Avail;
-            mean[WorldView.FLOWER_OUR_REAR] = START_POLLEN * p0Avail;
+            mean[WorldView.FLOWER_OUR_WALL] = START_POLLEN * P0_AVAIL;
+            mean[WorldView.FLOWER_OUR_REAR] = START_POLLEN * P0_AVAIL;
         }
         claimApplied = false;
     }
@@ -83,7 +79,7 @@ public final class FlowerBelief {
         return -1;
     }
 
-    /** One POLLEN pulled by us from FLOWER {@code f} (S2 counted it). */
+    /** One POLLEN pulled by us from FLOWER {@code f}. */
     public void onOurPull(int f, double tS) {
         mean[f] = Math.max(0.0, mean[f] - 1.0);
         lastEvidenceS[f] = tS;
@@ -92,36 +88,32 @@ public final class FlowerBelief {
 
     /** A camera check of FLOWER {@code f} saw {@code count} POLLEN. */
     public void onCheck(int f, int count, double tS) {
-        mean[f] = Math.max(0, Math.min(START_POLLEN, count));
-        checked[f] = true;
-        lastCheckS[f] = tS;
-        lastEvidenceS[f] = tS;
-        restate(f);
+        checked(f, Math.max(0, Math.min(START_POLLEN, count)), tS);
     }
 
     /**
-     * A camera check of FLOWER {@code f} saw its bottom {@code atLeast} slots all holding POLLEN (the upper slots out of
-     * view): at least that many, so the mean rises to it and a RELEASED belief is wrong.
+     * A camera check saw the bottom {@code atLeast} slots of FLOWER {@code f} all holding POLLEN, the upper ones out of
+     * view: a lower mean is wrong.
      */
     public void onCheckAtLeast(int f, int atLeast, double tS) {
-        mean[f] = Math.max(mean[f], Math.min(START_POLLEN, atLeast));
+        checked(f, Math.max(mean[f], Math.min(START_POLLEN, atLeast)), tS);
+    }
+
+    private void checked(int f, double pollen, double tS) {
+        mean[f] = pollen;
         checked[f] = true;
         lastCheckS[f] = tS;
         lastEvidenceS[f] = tS;
         restate(f);
     }
 
-    /**
-     * Time passes: the partner claim (AUTO), robot dwell at the retrieval sides (TeleOp; {@code robots} may be null),
-     * staleness, freshness.
-     */
-    public void tick(double tS, double dtS, boolean auto, WorldView robots, double dwellNeedS, double staleS,
-                     double claimAvail) {
+    /** Time passes; {@code robots} may be null. */
+    public void tick(double tS, double dtS, boolean auto, WorldView robots) {
         if (auto && !claimApplied && partner == PartnerPreset.P3_TIPS_THEN_FLOWER && tS >= P3_CLAIM_S) {
             claimApplied = true;
             int f = WorldView.FLOWER_OUR_WALL;
             if (lastEvidenceS[f] < P3_CLAIM_S - 6.0) {
-                mean[f] = START_POLLEN * claimAvail;
+                mean[f] = START_POLLEN * CLAIM_AVAIL;
                 state[f] = FlowerState.UNKNOWN;
             }
         }
@@ -132,13 +124,13 @@ public final class FlowerBelief {
             }
             boolean someone = robots != null && robotAtAccess(f, robots);
             dwellS[f] = someone ? dwellS[f] + dtS : 0.0;
-            if (dwellS[f] >= dwellNeedS && mean[f] > 0.0) {
+            if (dwellS[f] >= DWELL_S && mean[f] > 0.0) {
                 dwellS[f] = 0.0;
                 mean[f] *= 0.5;
                 lastEvidenceS[f] = tS;
                 state[f] = mean[f] < 0.5 ? FlowerState.RELEASED : FlowerState.UNKNOWN;
             } else if (state[f] != FlowerState.RELEASED && state[f] != FlowerState.UNKNOWN
-                    && tS - lastEvidenceS[f] > staleS) {
+                    && tS - lastEvidenceS[f] > STALE_S) {
                 state[f] = FlowerState.UNKNOWN;
             }
         }
@@ -148,7 +140,6 @@ public final class FlowerBelief {
         int fi = field[f];
         double ax = StaticMap.flowerX(fi);
         double ay = StaticMap.flowerY(fi);
-        // The retrieval side is out from the wall along the FLOWER's normal.
         if (StaticMap.flowerOnSideWall(fi)) {
             ax += ax < StaticMap.MID_M ? ACCESS_OUT_M : -ACCESS_OUT_M;
         } else {
@@ -191,7 +182,6 @@ public final class FlowerBelief {
         return lastCheckS[f];
     }
 
-    /** Copies the beliefs into {@code out}. */
     public void publish(WorldTable out) {
         for (int f = 0; f < N; f++) {
             out.flowerState[f] = state[f];

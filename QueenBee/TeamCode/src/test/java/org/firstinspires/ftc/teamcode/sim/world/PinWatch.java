@@ -1,20 +1,15 @@
 package org.firstinspires.ftc.teamcode.sim.world;
 
 /**
- * One robot pair's PIN clock (manual G421): a PIN starts when the pinner holds the other robot
- * against the field (a wall, the HIVE, a FLOWER, or a third robot); it lasts until a release holds for 3 s, where a
- * release is the robots 2 ft apart, either robot 2 ft from where the PIN started, or the pinner itself pinned. Time is
- * counted only while no release holds. Past 3 s it is a MAJOR, and another every 3 s. Truth only; no allocation.
+ * One robot pair's PIN clock (G421). A PIN starts when the pinner holds the other robot against the field and lasts until
+ * a release holds for 3 s: the robots 2 ft apart, either one 2 ft from where the PIN started, or the pinner itself pinned.
+ * Time counts only while no release holds. Past 3 s it is a MAJOR, and another every 3 s.
  */
 public final class PinWatch {
-    /** The PIN limit (s, G421). */
-    public static final double LIMIT_S = 3.0;
-    /** The release distance (2 ft, G421). */
-    public static final double RELEASE_M = 24.0 * 0.0254;
-    /** A release must hold this long to end the PIN (s, G421). */
-    public static final double RELEASE_HOLD_S = 3.0;
-    /** Another MAJOR every this long past the limit (s, G421). */
-    public static final double MAJOR_EVERY_S = 3.0;
+    static final double LIMIT_S = 3.0;
+    private static final double RELEASE_M = 24.0 * 0.0254;
+    private static final double RELEASE_HOLD_S = 3.0;
+    private static final double MAJOR_EVERY_S = 3.0;
 
     private boolean active;
     private double pinS;
@@ -24,15 +19,12 @@ public final class PinWatch {
     private double pinnedX0;
     private double pinnedY0;
     private int majorsBefore;
-    /** PIN episodes started. */
-    public int episodes;
     /** The longest PIN so far (s). */
     public double maxPinS;
 
     /**
-     * One step of {@code h} s: {@code pinning} is the contact condition now (pinner touching the other, the other held
-     * against the field), {@code gapM} the gap between the two robots (m, 0 when touching), the two centers, and
-     * whether the pinner is itself pinned.
+     * One step of {@code h} s: {@code pinning} is the contact condition now, {@code gapM} the gap between the robots (0 when
+     * touching), then the two centers.
      */
     public void step(double h, boolean pinning, double gapM, double pinnerX, double pinnerY, double pinnedX,
                      double pinnedY, boolean pinnerPinned) {
@@ -41,7 +33,6 @@ public final class PinWatch {
                 return;
             }
             active = true;
-            episodes++;
             pinS = 0.0;
             releasedS = 0.0;
             pinnerX0 = pinnerX;

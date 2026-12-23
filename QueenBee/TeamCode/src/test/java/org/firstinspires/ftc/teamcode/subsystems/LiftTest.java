@@ -6,15 +6,9 @@ import static org.junit.Assert.assertTrue;
 
 import com.kinetic.KineticMechanismControl;
 
-import org.firstinspires.ftc.teamcode.config.QbTuning;
 import org.firstinspires.ftc.teamcode.core.CountingKineticPort;
 import org.junit.Test;
 
-/**
- * Lift (moves the LiftLogicTest and LiftHomingTest cases that are the subsystem's): the
- * Kinetic LIFT control with a profile plus STATIC gravity, no position move without a zero, the run-on end cap (longer
- * while the EH is lost).
- */
 public class LiftTest {
     private static final double DT = 0.02;
     private static final double GRAVITY_POWER = 0.04;
@@ -35,7 +29,7 @@ public class LiftTest {
         l.goTo(-1.0);
         assertEquals(Lift.SOFT_LOW_M, l.goalM(), 0.0);
         l.goTo(Double.NaN);
-        assertEquals(Lift.Mode.OFF, l.mode());
+        assertEquals(0.0, l.update(500, 0, 0.0, true, 12.0, DT), 0.0);
     }
 
     @Test
@@ -53,19 +47,20 @@ public class LiftTest {
         l.goTo(goal);
         double x = 0.0;
         double v = 0.0;
+        double p = 0.0;
         boolean at = false;
         for (int k = 0; k < 400; k++) {
             long counts = Math.round(x * Lift.COUNTS_PER_M);
-            double p = l.update(counts, 0, v * Lift.COUNTS_PER_M, true, 12.0, DT);
+            p = l.update(counts, 0, v * Lift.COUNTS_PER_M, true, 12.0, DT);
             assertTrue(Math.abs(p) <= l.maxPower + 1e-12);
             double target = (p - GRAVITY_POWER) * Lift.FREE_SPEED_MPS;
             v += (target - v) * Math.min(1.0, DT / 0.05);
             x = Math.max(0.0, Math.min(Lift.TRAVEL_M, x + v * DT));
-            at |= l.atTarget();
+            at |= l.control().atTarget();
         }
         assertTrue(at);
         assertEquals(goal, x, 0.003);
-        assertEquals("holding needs the gravity term", GRAVITY_POWER, l.lastPower(), 0.03);
+        assertEquals("holding needs the gravity term", GRAVITY_POWER, p, 0.03);
     }
 
     @Test

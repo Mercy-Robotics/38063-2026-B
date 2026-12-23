@@ -8,10 +8,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The Driver Station screen of every FieldLab card: the first line is always
- * {@link #BANNER}, then the card, the guard's line, the step, the progress, the file being written, and the card's own
- * lines. The same card, step, progress, and file go to the Kinetic topics {@code FieldLab/*} (cheap value writes; a
- * Kinetic recording gets a mark on each step change). Pure line building; {@link #render(Telemetry)} is the thin adapter.
+ * The Driver Station screen of every card, {@link #BANNER} first; the same facts go to the Kinetic topics {@code
+ * FieldLab/*}.
  */
 public final class FieldLabScreen {
     /** The first line of every FieldLab screen. */
@@ -107,7 +105,7 @@ public final class FieldLabScreen {
         publish();
     }
 
-    /** The Kinetic topics (no tunables; FieldLab never saves any). */
+    /** Kinetic topics, no tunables. */
     public void publish() {
         Kinetic.put(TOPIC_CARD, card);
         Kinetic.put(TOPIC_STEP, step);

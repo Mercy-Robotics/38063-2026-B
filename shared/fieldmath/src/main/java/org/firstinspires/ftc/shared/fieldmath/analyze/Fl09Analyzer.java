@@ -15,27 +15,8 @@ import org.firstinspires.ftc.shared.fieldmath.FieldLabKeys.Limelight;
 import org.firstinspires.ftc.shared.fieldmath.Stats;
 
 /**
- * FL-09 Limelight Latency to {@code limelight}. Card rows
- * {@code part,turnDps,i,readNs,hubStampNs,captureMs,targetingMs,stalenessMs,frameKey,nTags,id,txDeg,tyDeg,valid,
- * measuredDps,offDeg}: one
- * row per tag per read (a read with no tag has one row with {@code valid} 0, or an {@code id} that is empty or
- * {@link CardFormat#FL09_NO_TAG}).
- * <ul>
- *   <li>Part {@code a}: per read, the capture, targeting, and staleness latencies and their total (Dists, 1 ms
- *   bins), and {@code captureFormGapMs}: |the hub-stamp capture time - the staleness capture time| (0.1 ms bins),
- *   {@code |hubStampNs - readNs + stalenessMs|}.</li>
- *   <li>Part {@code c}: frames per second with 1, 2, and 4 tags in view: new frames (distinct {@code frameKey}) over
- *   the time from the first to the last new frame. FIELDLAB writes the part as {@code c1}, {@code c2}, {@code c4} (the
- *   count the step asked for, which groups the frames); a plain {@code c} groups by {@code nTags}.</li>
- *   <li>Part {@code d}: per turn rate, the detection rate (reads with a valid tag over all reads) and the bearing
- *   noise: per tag id, the second difference of {@code txDeg} over consecutive new frames, whose standard deviation
- *   over the square root of 1.5 is the white-noise sigma (a steady turn cancels). A read is filed under the rate of
- *   {@link CardFormat#FL09_TURN_RATES} that its measured rate {@code |measuredDps|} is within
- *   {@link CardFormat#FL09_RATE_BAND} of (a read between rates, such as a reversal, is left out); a file without the
- *   measured rate falls back to the nominal {@code turnDps}. A read whose {@code |offDeg|} is over the header's
- *   {@link CardFormat#H_IN_VIEW_DEG} is left out (the tags may be out of the camera's view: not a missed detection).
- *   A nominal rate whose reads never reached its band is reported as not reached.</li>
- * </ul>
+ * FL-09 to {@code limelight}; one row per tag per read. Part a: latencies; c: new frames per second by tag count; d:
+ * detection rate and bearing noise per measured turn rate (second difference of {@code txDeg}, std / sqrt(1.5)).
  */
 public final class Fl09Analyzer extends CardAnalyzer {
     @Override

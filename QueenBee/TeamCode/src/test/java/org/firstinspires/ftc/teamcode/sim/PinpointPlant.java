@@ -3,36 +3,10 @@ package org.firstinspires.ftc.teamcode.sim;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 
 /**
- * The goBILDA Pinpoint at tick level.
- *
- * <p>Pod counts are rebuilt from the true chassis motion at the pod positions ({@code QbConfig.Odometry}) and quantized
- * to the pod's counts (goBILDA 4-bar pod, 19.894 counts per mm). A Pinpoint-like integrator runs in the world's 2 ms
- * sub-steps with the device's own settings (offsets, resolution, directions, yaw scalar) and its own gyro (scale
- * error, random-walk bias, white noise scaled by sqrt(dt)), and reports READY or not.
- *
- * <p>The gyro zero: a reset or a recalibrate takes 0.25 s
- * (CALIBRATING), and the mean true turn rate during it becomes the gyro bias, because the device assumes it is still.
- * Power-up does the same at time 0. While CALIBRATING the outputs hold. A reset zeroes the position and the heading;
- * a recalibrate keeps the position and zeroes the heading [MEASURE: FL-16, whether it keeps the heading]. An injected
- * restart loses the settings (offsets 0, directions forward, yaw scalar 1 [est]) and zeroes the pose, then calibrates.
- *
- * <p>M1 code writes no settings, so the scenarios start the device {@link #preconfigured}:
- * the settings already match {@code QbConfig}. A position write does not exist.
- *
- * <p>M3 faults and disturbances (all off unless a scenario
- * sets them, so the  and  runs read the same bits):
- * <ul>
- * <li>{@link #scaleError}: an extra pod scale error on both pods (LocSimTest: 1%).</li>
- * <li>{@link #injectSlip}: a slip event, a step in the device pose the floor never made.</li>
- * <li>{@link #podsLifted}: a pod off the tiles on a bump or while carried reads nothing (the gyro still turns).</li>
- * <li>{@link #injectLoss}: a runtime loss: the link fails for a time (reads NOT_READY with frozen values, the device
- * keeps counting), or the device loses power and restarts on return (settings lost or kept, pose 0, the power-up zero
- * whose bias is the mean true turn rate while it runs).</li>
- * <li>{@link #injectRestart(boolean)}: a restart now, settings lost or kept.</li>
- * <li>{@link #headingFaultRadPerS} and {@link #injectHeadingStep}: a pod-heading fault (the device heading drifts or
- * steps while the pods are fine).</li>
- * </ul>
- * Failed reads (zero bytes, mapped per firmware and CRC state) are the IO's: {@code OdometryIOSim}.
+ * The goBILDA Pinpoint at tick level: pod counts from the true chassis motion, integrated in 2 ms sub-steps with
+ * the device's settings and gyro. A reset or recalibrate takes 0.25 s, and the mean turn rate during it becomes the
+ * gyro bias (the device assumes it is still) [MEASURE: whether recalibrate keeps the heading]. Faults are off
+ * unless a scenario sets them.
  */
 final class PinpointPlant {
     /** Device status (the SDK's {@code DeviceStatus}, reduced). */
@@ -145,7 +119,7 @@ final class PinpointPlant {
         podScaleY *= 1.0 + e;
     }
 
-    /** A slip: the device pose steps by (dx, dy) mm in the device frame and {@code dTheta} rad, the floor does not. */
+    /** A slip: the device pose steps by (dx, dy) mm (device frame) and {@code dTheta} rad; the floor does not. */
     void injectSlip(double dxMm, double dyMm, double dThetaRad) {
         xMm += dxMm;
         yMm += dyMm;
@@ -163,9 +137,8 @@ final class PinpointPlant {
     }
 
     /**
-     * A runtime loss of {@code seconds} with return. {@code restart}: the device loses power (NOT_READY, nothing
-     * counted) and restarts on return, its settings {@code keepSettings} or back to the defaults, its pose 0, and its
-     * power-up zero taken however the robot moves then. Otherwise a link loss ({@link #injectLoss(double)}).
+     * A loss of {@code seconds}. {@code restart}: the device loses power and restarts with pose 0, settings kept or
+     * lost, zeroing however the robot is moving; otherwise only the link is lost.
      */
     void injectLoss(double seconds, boolean restart, boolean keepSettings) {
         if (!restart) {
@@ -194,7 +167,7 @@ final class PinpointPlant {
         startCalibration(true);
     }
 
-    /** {@code resetPosAndIMU}: CALIBRATING for 0.25 s, then position and heading 0, bias from the mean turn rate. */
+    /** CALIBRATING for 0.25 s, then position and heading 0 and a new bias. */
     void requestReset() {
         startCalibration(true);
     }
@@ -275,7 +248,7 @@ final class PinpointPlant {
         }
         double dxPod = dirX * dxTicks / countsPerMm;
         double dyPod = dirY * dyTicks / countsPerMm;
-        // Offset correction: the X pod sits xOffset to the left, the Y pod yOffset forward of the tracking center.
+        // The X pod sits xOffset left and the Y pod yOffset forward of the tracking center.
         double dxC = dxPod + dTheta * xOffsetMm;
         double dyC = dyPod - dTheta * yOffsetMm;
         double mid = headingRad + dTheta / 2.0;

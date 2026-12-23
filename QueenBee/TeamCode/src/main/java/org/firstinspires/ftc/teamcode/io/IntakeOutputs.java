@@ -1,25 +1,23 @@
 package org.firstinspires.ftc.teamcode.io;
 
+import org.firstinspires.ftc.teamcode.logging.LogFields;
 import org.firstinspires.ftc.teamcode.logging.LogRecord;
 
-/**
- * Intake roller power.
- */
-public final class IntakeOutputs {
-    /** Roller power, -1 to 1. */
+/** Intake roller power, -1 to 1. */
+public final class IntakeOutputs implements LogFields {
     public double rollerPower;
 
-    /** Writes every field in the fixed order. */
+    @Override
     public void write(LogRecord r) {
         r.putDouble(rollerPower);
     }
 
-    /** Reads every field in the order {@link #write} wrote them. */
+    @Override
     public void read(LogRecord r) {
         rollerPower = r.getDouble();
     }
 
-    /** The safe default: nothing moves, nothing is sent that could move anything. */
+    /** The safe default: nothing moves. */
     public void safe() {
         rollerPower = 0.0;
     }

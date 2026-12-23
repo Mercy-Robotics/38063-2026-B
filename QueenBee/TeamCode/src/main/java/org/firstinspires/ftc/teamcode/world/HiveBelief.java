@@ -1,39 +1,34 @@
 package org.firstinspires.ftc.teamcode.world;
 
+import java.util.Arrays;
+
 /**
- * The fill belief of our HIVE's up CELL: a table over 0 to 10
- * POLLEN-equivalents in thirds ({@link WorldView#FILL_BINS} bins; a POLLEN adds 3 thirds, a NECTAR 5).
- * <ul>
- *   <li>Start: our starting up CELL holds the 3 staged NECTAR (bin 15).</li>
- *   <li>Each of our fired balls convolves the table with "adds w thirds with chance p".</li>
- *   <li>No TIP within the confirm window after our last release conditions the table on "no tip" ({@link #pTip}: 0
- *       below 7 eq, linear to 1 at 8 eq), but never while the HIVE is mid-tip (a TIP still in progress) and, in AUTO,
- *       only while the tags watch the HIVE (its state is confident).</li>
- *   <li>A TIP (from {@code HiveModel}) flips the up side, records the spill (the tipped CELL's expected POLLEN and
- *       NECTAR), resets the table to empty, and counts the TIP. A TIP seen after AUTO counts as AUTO (the late AUTO
- *       credit, manual 10.5.B) only when it is the TIP of our last AUTO volley: released by
- *       {@link #LATE_TIP_RELEASE_S}, still awaited (its confirm window has not closed on "no tip"), and seen by the end
- *       of the transition ({@link #TRANSITION_END_S}).</li>
- *   <li>Partner shots: in AUTO from the preset (scheduled fill events); in TeleOp a cadence spread between TIPs,
- *       conditioned on "no tip yet" while the tags see none.</li>
- * </ul>
- * Pure, allocation-free.
+ * The fill belief of our HIVE's up CELL: a probability table over 0 to 10 POLLEN-equivalents in thirds (a POLLEN adds 3
+ * thirds, a NECTAR 5).
+ * <p>
+ * Each of our balls adds its weight with its hit chance. No TIP within {@link #TIP_CONFIRM_S} of our last release
+ * conditions the table on "no tip". A TIP flips the up side, records the spill, and empties the table. A TIP seen after
+ * AUTO still counts as AUTO (manual 10.5.B) only when it is the awaited TIP of our last AUTO volley.
  */
 public final class HiveBelief {
     public static final int BINS = WorldView.FILL_BINS;
     public static final int POLLEN_W = 3;
     public static final int NECTAR_W = 5;
-    /** Bin of the start (3 staged NECTAR = 5 eq). */
+    /** The 3 staged NECTAR (5 equivalents). */
     public static final int START_BIN = 15;
+    /** Never tips below the first, always at the second. */
     public static final double TIP_RAMP_LOW_EQ = 7.0;
     public static final double TIP_THRESHOLD_EQ = 8.0;
-    /** Last release time in AUTO whose TIP still counts as AUTO when it completes in the transition [est]. */
+    /** Last release time in AUTO whose TIP still counts as AUTO when it completes in the transition. */
     public static final double LATE_TIP_RELEASE_S = 29.4;
     /** The end of the AUTO-to-TeleOp transition (s of match time): a later TIP is never an AUTO TIP. */
     public static final double TRANSITION_END_S = 38.0;
-    /** TeleOp spread step (s). */
-    public static final double SPREAD_STEP_S = 0.5;
-    /** Staged NECTAR in each HIVE's starting up CELL. */
+    /** Wait after our last release before "no tip" is believed. */
+    private static final double TIP_CONFIRM_S = 1.6; // MEASURE
+    /** The partner's assumed TeleOp rate into our up CELL, added in steps. */
+    private static final double PARTNER_EQ_PER_S = 0.5;
+    private static final double PARTNER_HIT_P = 0.6;
+    private static final double SPREAD_STEP_S = 0.5;
     public static final int STAGED_NECTAR = 3;
 
     private final double[] pmf = new double[BINS];
@@ -42,77 +37,61 @@ public final class HiveBelief {
     private boolean midTip;
     private long allianceTips;
     private long autoTips;
-    private double lastReleaseS = Double.NaN;
+    private double lastReleaseS;
     private boolean awaitingTip;
     private boolean releasedInAutoWindow;
     private double spreadS;
-    // Expected contents of our up CELL (for the spill).
+    // expected contents of our up CELL, for the spill
     private double pollenIn;
     private double nectarIn;
-    // The last spill (ours or theirs), for the priors.
+    // the last spill
     private long spillSeq;
     private boolean spillOurs;
     private boolean spillAudience;
     private double spillPollen;
     private double spillNectar;
-    private double spillTipS;
-    // Partner fill events in AUTO (preset): up to 2 events of n POLLEN at time t with chance p.
-    private final double[] eventS = new double[2];
-    private final int[] eventBalls = new int[2];
-    private final double[] eventP = new double[2];
-    private final boolean[] eventDone = new boolean[2];
-    private int eventCount;
+    /** Match time the partner's AUTO volley lands; infinite when none is left. */
+    private double partnerVolleyS;
     private boolean theirFirstTipDone;
 
     public HiveBelief() {
         reset(true);
     }
 
-    /** The start of a match, our starting up CELL on the audience side or not. */
+    /** The start of a match. */
     public void reset(boolean ourUpAudience) {
-        for (int b = 0; b < BINS; b++) {
-            pmf[b] = 0.0;
-        }
+        Arrays.fill(pmf, 0.0);
         pmf[START_BIN] = 1.0;
         ourUpIsAudience = ourUpAudience;
         midTip = false;
         allianceTips = 0;
         autoTips = 0;
-        lastReleaseS = Double.NaN;
         awaitingTip = false;
         releasedInAutoWindow = false;
         spreadS = 0.0;
         pollenIn = 0.0;
         nectarIn = STAGED_NECTAR;
         spillSeq = 0;
-        eventCount = 0;
+        partnerVolleyS = Double.POSITIVE_INFINITY;
         theirFirstTipDone = false;
     }
 
-    /** The partner preset's scheduled fill events in AUTO [est]. */
+    /** Schedules the preset's AUTO volley: 4 POLLEN. */
     public void setPartner(PartnerPreset p) {
-        eventCount = 0;
         switch (p) {
             case P2_SHOOTS_FIRST:
-                addEvent(2.0, 4, 0.6);
+                partnerVolleyS = 2.0;
                 break;
             case P3_TIPS_THEN_FLOWER:
-                addEvent(7.5, 4, 0.6);
+                partnerVolleyS = 7.5;
                 break;
             case P4_TIPS_LATE:
-                addEvent(19.5, 4, 0.6);
+                partnerVolleyS = 19.5;
                 break;
             default:
+                partnerVolleyS = Double.POSITIVE_INFINITY;
                 break;
         }
-    }
-
-    private void addEvent(double tS, int balls, double p) {
-        eventS[eventCount] = tS;
-        eventBalls[eventCount] = balls;
-        eventP[eventCount] = p;
-        eventDone[eventCount] = false;
-        eventCount++;
     }
 
     /** P(a CELL at {@code bin} thirds tips). */
@@ -128,10 +107,8 @@ public final class HiveBelief {
     }
 
     /** Adds one ball of {@code w} thirds with chance {@code p}. */
-    public void add(int w, double p) {
-        for (int b = 0; b < BINS; b++) {
-            tmp[b] = 0.0;
-        }
+    private void add(int w, double p) {
+        Arrays.fill(tmp, 0.0);
         for (int b = 0; b < BINS; b++) {
             double v = pmf[b];
             if (v == 0.0) {
@@ -140,9 +117,7 @@ public final class HiveBelief {
             tmp[b] += (1.0 - p) * v;
             tmp[Math.min(BINS - 1, b + w)] += p * v;
         }
-        for (int b = 0; b < BINS; b++) {
-            pmf[b] = tmp[b];
-        }
+        System.arraycopy(tmp, 0, pmf, 0, BINS);
     }
 
     /** One of our balls left the robot at match time {@code tS} toward our up CELL. */
@@ -158,18 +133,16 @@ public final class HiveBelief {
         releasedInAutoWindow = auto && tS <= LATE_TIP_RELEASE_S;
     }
 
-    /** Conditions the table on "no tip" (the tags saw none). */
-    public void conditionNoTip() {
+    /** Conditions the table on "no tip". */
+    private void conditionNoTip() {
         double total = 0.0;
         for (int b = 0; b < BINS; b++) {
             pmf[b] *= 1.0 - pTip(b);
             total += pmf[b];
         }
         if (total <= 1e-12) {
-            // Every bin said "tips": the table was wrong; the most it can hold without tipping is 7 eq.
-            for (int b = 0; b < BINS; b++) {
-                pmf[b] = 0.0;
-            }
+            // the table was wrong: the most a CELL holds without tipping is 7
+            Arrays.fill(pmf, 0.0);
             pmf[(int) (TIP_RAMP_LOW_EQ * 3)] = 1.0;
             return;
         }
@@ -179,16 +152,15 @@ public final class HiveBelief {
     }
 
     /**
-     * A TIP of a HIVE: ours ({@code ourHive}) or the opponent's. {@code upWasAudience} is the tipped HIVE's up side
-     * before the tip (its spill lands under that side). {@code auto} is the period the TIP was seen in.
+     * A TIP of our HIVE or theirs. {@code upWasAudience} is its up side before the tip (the spill lands under that side);
+     * {@code auto} is the period the TIP was seen in.
      */
     public void onTip(boolean ourHive, boolean upWasAudience, double tS, boolean auto) {
         spillSeq++;
         spillOurs = ourHive;
         spillAudience = upWasAudience;
-        spillTipS = tS;
         if (!ourHive) {
-            // Their fill is not modeled: about 8 eq, plus the 3 staged NECTAR on their first TIP [est].
+            // not modeled: 8 equivalents, the 3 staged NECTAR among them on their first TIP
             spillPollen = theirFirstTipDone ? 8.0 : 3.0;
             spillNectar = theirFirstTipDone ? 0.0 : STAGED_NECTAR;
             theirFirstTipDone = true;
@@ -201,44 +173,34 @@ public final class HiveBelief {
             autoTips++;
         }
         ourUpIsAudience = !upWasAudience;
-        for (int b = 0; b < BINS; b++) {
-            pmf[b] = 0.0;
-        }
+        Arrays.fill(pmf, 0.0);
         pmf[0] = 1.0;
         pollenIn = 0.0;
         nectarIn = 0.0;
         awaitingTip = false;
         releasedInAutoWindow = false;
-        lastReleaseS = Double.NaN;
     }
 
-    /**
-     * Time passes: the confirm window closes ("no tip"), partner events land (AUTO), the TeleOp cadence spreads the
-     * table. {@code tagsWatching}: the tags would have shown a TIP by now (the HIVE state is confident).
-     */
-    public void tick(double tS, double dtS, boolean auto, double tipConfirmS, double partnerEqPerS,
-                     boolean tagsWatching) {
-        // a TIP still in progress (mid-tip) is not "no tip"; in AUTO the tags must be watching to say so
-        if (awaitingTip && !Double.isNaN(lastReleaseS) && tS - lastReleaseS >= tipConfirmS && !midTip
-                && (tagsWatching || !auto)) {
+    /** Time passes. {@code tagsWatching}: the tags would have shown a TIP by now. */
+    public void tick(double tS, double dtS, boolean auto, boolean tagsWatching) {
+        // mid-tip, a TIP is still in progress; in AUTO the tags must be watching to say "no tip"
+        if (awaitingTip && tS - lastReleaseS >= TIP_CONFIRM_S && !midTip && (tagsWatching || !auto)) {
             awaitingTip = false;
-            releasedInAutoWindow = false; // that volley did not tip: no late AUTO credit for a later TIP
+            releasedInAutoWindow = false; // no late AUTO credit for a later TIP
             conditionNoTip();
         }
         if (auto) {
-            for (int e = 0; e < eventCount; e++) {
-                if (!eventDone[e] && tS >= eventS[e]) {
-                    eventDone[e] = true;
-                    for (int k = 0; k < eventBalls[e]; k++) {
-                        add(POLLEN_W, eventP[e]);
-                        pollenIn += eventP[e];
-                    }
+            if (tS >= partnerVolleyS) {
+                partnerVolleyS = Double.POSITIVE_INFINITY;
+                for (int k = 0; k < 4; k++) {
+                    add(POLLEN_W, PARTNER_HIT_P);
+                    pollenIn += PARTNER_HIT_P;
                 }
             }
-        } else if (partnerEqPerS > 0.0 && dtS > 0.0) {
+        } else if (dtS > 0.0) {
             spreadS += dtS;
             if (spreadS >= SPREAD_STEP_S) {
-                double q = Math.min(1.0, partnerEqPerS * spreadS);
+                double q = Math.min(1.0, PARTNER_EQ_PER_S * spreadS);
                 spreadS = 0.0;
                 add(POLLEN_W, q);
                 pollenIn += q;
@@ -271,9 +233,7 @@ public final class HiveBelief {
     }
 
     public void copyPmf(double[] out) {
-        for (int b = 0; b < BINS; b++) {
-            out[b] = pmf[b];
-        }
+        System.arraycopy(pmf, 0, out, 0, BINS);
     }
 
     public boolean ourUpIsAudience() {
@@ -311,9 +271,5 @@ public final class HiveBelief {
 
     public double spillNectar() {
         return spillNectar;
-    }
-
-    public double spillTipS() {
-        return spillTipS;
     }
 }

@@ -1,38 +1,26 @@
 package org.firstinspires.ftc.teamcode.io;
 
+import org.firstinspires.ftc.teamcode.logging.LogFields;
 import org.firstinspires.ftc.teamcode.logging.LogRecord;
 
 /**
- * Pinpoint one-shot requests: each is sent through
- * {@code SlowWriteQueue}, one per loop. **There is no position write** ("reset once, never write"): the start pose lives
- * in the localizer's offset. M1 code issues no request at all; {@code GyroGuard} and {@code PinpointSetup} do.
- * The settings values ride with the write request so replay compares exactly what was asked for.
+ * Pinpoint one-shot requests, each sent through {@code SlowWriteQueue}. There is no position write: the start pose lives
+ * in the localizer's offset. The settings ride with the write request so replay compares exactly what was asked for.
  */
-public final class OdometryOutputs {
-    /** Write the settings below (offsets, resolution, directions, yaw scalar). */
-    public boolean requestWriteSettings;
-    /** Pod x offset to write (mm), from QbConfig. */
+public final class OdometryOutputs implements LogFields {
+    public boolean requestWriteSettings; // write the settings below
     public double settingsXOffsetMm;
-    /** Pod y offset to write (mm), from QbConfig. */
     public double settingsYOffsetMm;
-    /** Pod resolution to write (ticks/mm). */
     public double settingsTicksPerMm;
-    /** Reverse the x pod. */
     public boolean settingsXReversed;
-    /** Reverse the y pod. */
     public boolean settingsYReversed;
-    /** Yaw scalar to write (1.0 = none). */
-    public double settingsYawScalar = 1.0;
-    /** Read the settings back (filled into OdometryInputs). */
-    public boolean requestReadback;
-    /** Turn CRC error detection on (the hardware refuses below firmware 3). */
-    public boolean requestCrc;
-    /** The one reset (position to 0 and gyro zero) after the INIT confirm, once still. */
-    public boolean requestResetPosAndImu;
-    /** A gyro re-zero only (no position change) before START. */
-    public boolean requestRecalibrateImu;
+    public double settingsYawScalar = 1.0; // 1.0 = none
+    public boolean requestReadback; // read the settings back into OdometryInputs
+    public boolean requestCrc; // turn CRC error detection on (refused below firmware 3)
+    public boolean requestResetPosAndImu; // the one reset (position to 0 and gyro zero) after the INIT confirm, once still
+    public boolean requestRecalibrateImu; // a gyro re-zero only, before START
 
-    /** Writes every field in the fixed order. */
+    @Override
     public void write(LogRecord r) {
         r.putBool(requestWriteSettings);
         r.putDouble(settingsXOffsetMm);
@@ -47,7 +35,7 @@ public final class OdometryOutputs {
         r.putBool(requestRecalibrateImu);
     }
 
-    /** Reads every field in the order {@link #write} wrote them. */
+    @Override
     public void read(LogRecord r) {
         requestWriteSettings = r.getBool();
         settingsXOffsetMm = r.getDouble();
@@ -62,10 +50,15 @@ public final class OdometryOutputs {
         requestRecalibrateImu = r.getBool();
     }
 
-    /**
-     * Copies every field from {@code o} (step 9 puts step 5's requests back after the safe defaults; the guards stay the
-     * only owners that raise a flag).
-     */
+    /** The safe default: nothing moves. */
+    public void safe() {
+        requestWriteSettings = false;
+        requestReadback = false;
+        requestCrc = false;
+        requestResetPosAndImu = false;
+        requestRecalibrateImu = false;
+    }
+
     public void copyFrom(OdometryOutputs o) {
         requestWriteSettings = o.requestWriteSettings;
         settingsXOffsetMm = o.settingsXOffsetMm;
@@ -78,14 +71,5 @@ public final class OdometryOutputs {
         requestCrc = o.requestCrc;
         requestResetPosAndImu = o.requestResetPosAndImu;
         requestRecalibrateImu = o.requestRecalibrateImu;
-    }
-
-    /** The safe default: nothing moves, nothing is sent that could move anything. */
-    public void safe() {
-        requestWriteSettings = false;
-        requestReadback = false;
-        requestCrc = false;
-        requestResetPosAndImu = false;
-        requestRecalibrateImu = false;
     }
 }

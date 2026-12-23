@@ -17,43 +17,30 @@ import org.junit.Assume;
 import org.junit.Test;
 
 /**
- * The {@code buildShotSurface} entry: rebuilds the three committed surfaces
- * from the committed inputs and writes {@code assets/queenbee/shot-pollen.bin}, {@code shot-nectar.bin}, and
- * {@code shot-lob.bin}. Skipped unless {@code qb.writeShotSurface=true}:
- *
- * <pre>
- * .\gradlew.bat --offline :TeamCode:buildShotSurface
- * .\gradlew.bat --offline :TeamCode:testDebugUnitTest --tests "*ShotSurfaceWriter" -Pqb.writeShotSurface=true
- * </pre>
- *
- * The committed inputs ({@link #committedBlock}) are the one definition {@code AssetHashTest} also checks: the committed {@code QbTuning.Shot} values ({@code ShotParams.defaults()}), the event air, the robot's spin ratio
- * Sspin0 (QbConfig geometry), the desktop step, and the slot's grid. A file is written to a temporary name, read back
- * and checked, and only then moved over the asset; each must stay under the 5 MB guard.
+ * Run by {@code gradlew :TeamCode:buildShotSurface}: rebuilds the committed surface assets from the committed inputs.
+ * Each file is written to a temporary name and read back before it replaces the asset.
  */
 public class ShotSurfaceWriter {
-    /** The asset folder, relative to the TeamCode module (the unit tests' working directory). */
+    /** Relative to the TeamCode module, the unit tests' working directory. */
     public static final String ASSET_ROOT = "src/main/assets/" + ShotSurfaceFile.ASSET_DIR;
-    /** The repository guard's per-file limit (tools/guards/check_public.py). */
+    /** The per-file limit of tools/guards/check_public.py. */
     public static final long MAX_ASSET_BYTES = 5L * 1024 * 1024;
 
-    /** True when {@code qb.writeShotSurface=true}. */
     public static boolean enabled() {
         return "true".equalsIgnoreCase(System.getProperty("qb.writeShotSurface", "false"));
     }
 
-    /** The asset file of a slot. */
     public static File assetFile(int slot) {
         return new File(ASSET_ROOT, ShotSurfaceFile.assetName(slot));
     }
 
-    /** The input block of a slot's committed surface (cheap: no build). */
+    /** The one definition of the committed inputs (no build). */
     public static double[] committedBlock(int slot) {
         int piece = ShotSurfaceRebuild.slotPiece(slot);
         return ShotSurface.inputBlock(piece, ShotFixtures.ball(piece), ShotFixtures.air(), ShotFixtures.spinRatio(piece),
                 ShotFixtures.BUILD_STEP_S, ShotSurfaceRebuild.slotGrid(slot));
     }
 
-    /** A slot's committed surface, built from the committed inputs (once per test JVM, through ShotFixtures). */
     public static ShotSurface committedSurface(int slot) {
         switch (slot) {
             case ShotSurfaceRebuild.SLOT_POLLEN:
@@ -65,7 +52,6 @@ public class ShotSurfaceWriter {
         }
     }
 
-    /** Reads an asset file's header and data (checked). */
     public static ShotSurfaceFile.Contents readAsset(File f) throws IOException {
         try (InputStream in = new FileInputStream(f)) {
             return ShotSurfaceFile.read(in);

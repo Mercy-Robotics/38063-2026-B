@@ -17,10 +17,8 @@ import org.junit.Test;
 import java.io.ByteArrayInputStream;
 
 /**
- * The production TeleOp's base hooks: {@code TeleOpRunner} builds them with
- * {@link RobotFactory#robotBase}, so the match log and the committed shot surfaces reach the robot (a null base fell back
- * to {@code InputRecorder.NONE} and {@code ShotSurfaceSource.NONE}: no replay log, and AUTO_SCORE and AIM_ASSIST refused
- * every shot). The TeleOp wiring keeps them.
+ * The production hooks keep the match log and the shot surfaces (without them AUTO_SCORE and AIM_ASSIST refuse every
+ * shot).
  */
 public class RobotBaseTest {
     private static final InputRecorder REC = new InputRecorder() {

@@ -2,46 +2,34 @@ package org.firstinspires.ftc.teamcode.core;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 
 import org.junit.Test;
 
-/**
- * An exception in each of the 17 steps is caught, drops only that step's subsystem to its safe action,
- * logs once, and raises one alert; a drive exception switches to sticks-only for the rest of the OpMode. The Robot-level
- * half (the safe action applied, SticksDrive taking over) is in {@code RobotLoopTest}.
- */
+/** The {@code Robot} half (the safe action applied, SticksDrive taking over) is in {@code RobotLoopTest}. */
 public class PhaseGuardTest {
-    private static final Runnable THROWS = new Runnable() {
-        @Override
-        public void run() {
-            throw new IllegalStateException("boom");
-        }
+    private static final Runnable THROWS = () -> {
+        throw new IllegalStateException("boom");
     };
-    private static final Runnable FINE = new Runnable() {
-        @Override
-        public void run() {
-        }
-    };
+    private static final Runnable FINE = () -> { };
 
     @Test
     public void fatalVmErrorsAreNotSwallowed() {
-        // Review R15: out of memory and stack overflow end the OpMode; they are not a step fault.
         PhaseGuard g = new PhaseGuard(new Alerts());
         g.beginLoop();
         try {
             g.run(LoopSection.DRIVE, () -> {
                 throw new StackOverflowError("deep");
             });
-            org.junit.Assert.fail("a VirtualMachineError is rethrown");
+            fail("a VirtualMachineError is rethrown");
         } catch (StackOverflowError expected) {
             assertEquals(0, g.faults(LoopSection.DRIVE));
         }
     }
 
-    /** Stands in for the SDK's {@code OpModeManagerImpl.ForceStopException} (matched by simple name). */
+    /** Stands in for the SDK's exception (matched by simple name). */
     static final class ForceStopException extends RuntimeException {
     }
 
@@ -53,7 +41,7 @@ public class PhaseGuardTest {
             g.run(LoopSection.READ, () -> {
                 throw new ForceStopException();
             });
-            org.junit.Assert.fail("the OpMode's forced stop is rethrown");
+            fail("the OpMode's forced stop is rethrown");
         } catch (ForceStopException expected) {
             assertEquals(0, g.faults(LoopSection.READ));
         }
@@ -129,17 +117,11 @@ public class PhaseGuardTest {
         final LoopSection[] seen = new LoopSection[1];
         g.beginLoop();
         g.run(LoopSection.CLOCK, FINE);
-        g.run(LoopSection.READ, new Runnable() {
-            @Override
-            public void run() {
-                seen[0] = g.current();
-            }
-        });
+        g.run(LoopSection.READ, () -> seen[0] = g.current());
         assertEquals(LoopSection.READ, seen[0]);
         assertNull(g.current());
         assertEquals(2, g.orderCount());
         assertEquals(LoopSection.CLOCK, g.orderAt(0));
         assertEquals(LoopSection.READ, g.orderAt(1));
-        assertNotNull(g.orderAt(1));
     }
 }

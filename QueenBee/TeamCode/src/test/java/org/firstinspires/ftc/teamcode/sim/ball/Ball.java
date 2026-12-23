@@ -3,19 +3,12 @@ package org.firstinspires.ftc.teamcode.sim.ball;
 import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 import org.firstinspires.ftc.teamcode.game.Alliance;
 
-/**
- * One game piece in the sim's true world: POLLEN (yellow) or NECTAR (red or blue), and where
- * it is. Plain fields, preallocated by {@link BallWorld}; robot code never sees a {@code Ball}.
- */
+/** A POLLEN or NECTAR in the sim's true world; robot code never sees one. */
 public final class Ball {
     /** Piece codes (the same numbers as {@code sim/shot/ShotTruthWorld}). */
     public static final int POLLEN = 0;
     public static final int NECTAR = 1;
-    /**
-     * Ball masses for ball-ball contact in the arena's physical mode (kg) [est, MEASURE: the manual gives sizes, not
-     * masses; about 25 g and 41 g are the best third-party figures in the rules research notes]; only their ratio
-     * matters there (robots treat balls as massless).
-     */
+    /** Ball masses (kg) [est, MEASURE]; only their ratio matters. */
     public static final double POLLEN_MASS_KG = 0.025;
     public static final double NECTAR_MASS_KG = 0.041;
 

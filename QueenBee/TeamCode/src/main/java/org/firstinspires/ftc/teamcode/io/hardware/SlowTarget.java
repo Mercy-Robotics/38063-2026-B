@@ -2,10 +2,7 @@ package org.firstinspires.ftc.teamcode.io.hardware;
 
 import org.firstinspires.ftc.teamcode.io.SlowWriteQueue;
 
-/**
- * A device that takes slow writes: {@link HardwareParts}' {@link SlowWriteQueue.Executor} hands each
- * write to the target registered under its device id. Must not throw (the target catches and counts SDK exceptions).
- */
+/** Takes the slow writes registered under its device id. Must not throw. */
 interface SlowTarget {
     void slowWrite(SlowWriteQueue.Kind kind, int arg, double value);
 }

@@ -1,36 +1,18 @@
-"""The public-repo guard (check C17). Standard library only.
+"""The public-repo guard (C17).
 
-    python tools/guards/check_public.py            # scans every file git tracks (git ls-files)
-    python tools/guards/check_public.py FILE ...   # scans only these files (paths relative to the repo)
-    python tools/guards/check_public.py --commits REV ...  # scans each commit in `git rev-list REV ...` (pre-push)
-    python tools/guards/check_public.py --hash N   # prints the ALLOWED_IN_CONTEXT key of the number N as written
+    python tools/guards/check_public.py                   # every tracked file (staged copy too where it differs)
+    python tools/guards/check_public.py FILE ...          # only these files (paths relative to the repo)
+    python tools/guards/check_public.py --commits REV ... # each commit in `git rev-list REV ...` (pre-push)
+    python tools/guards/check_public.py --hash N          # the ALLOWED_IN_CONTEXT key of the number N as written
 
-Fails (exit 1), naming the file and the line, when a tracked file is field CAD or a model made from it, holds an email
-address, holds a local user path, is over 5 MB, breaks the data/field.json shape limits, is a Kinetic request that
-names the team or the robot, or holds a number measured from the official field CAD. Exit 0 when clean.
+Exit 1, naming file and line, on field CAD or a model made from it, an email address, a local user path, a file over
+5 MB, a data/field.json shape limit, a Kinetic request that names the team or robot, or a number measured from the
+official field CAD. The pinned Kinetic copy only warns.
 
-The field-number check (decision 2026-12-14: game-manual field values only) runs only where the local field inventory
-sits beside the repo (../proposal/h/field/). Its numbers are read at run time and never written into the repo; CI has no
-inventory and skips the check. A number matches when it has 4 or more significant digits and equals an inventory number
-(as written, in inches, in millimeters, or in meters; in centimeters or feet when "cm" or "ft" follows) at its own
-precision, unless it is a game-manual value (MANUAL_VALUES_IN) or allowed in its file and context (ALLOWED_IN_CONTEXT,
-keyed by a hash of the number). Numbers glued to a name (x_12.345), written with thousands separators (1,234.5), and
-in scientific notation (1.2345e3, at the mantissa's precision) count. Numbers with 5 or more significant digits are
-also matched in the corner frame (the inventory's center coordinates plus or minus its own half field size, its size
-minus a value, and half a value), and with 4 when a length unit follows (mm, cm, m, in, ft). Integers of 4 or more
-digits followed by a length unit (not "in" or a double quote) are matched in every form above to the nearest unit. The
-inventory's field size is matched as an integer (millimeters, or inches when "in" follows) and at 3 significant digits.
-3-digit roundings followed by "mm", "cm", or "in" are matched against the named dimensions only (the inventory's
-Markdown files, unit-aware, plus their corner-frame forms). 3-digit integers followed by "mm", "cm", "m", or "in" (a
-unit, not a preposition: no word or number after it) are matched, to the nearest unit, against the named dimensions
-themselves that are not whole numbers in that unit (a round 100 mm says nothing about its source). Other 3-digit
-roundings (in feet, or integers with no unit) are not checked: too many robot numbers equal one by chance. With no file arguments, a tracked file
-whose staged copy differs from the working copy is scanned in both. With --commits, every file each listed commit adds or changes is scanned as that commit holds it, so a
-number already removed from the tree is still caught before it is pushed. The pinned Kinetic copy is reported as a
-warning: a Kinetic upstream item; never edit the copy, re-pin once Kinetic fixes it. FieldLab's Kinetic copy (FieldLab/TeamCode/src/main/java/com/kinetic, made by tools/kinetic/pin.py
---copy-fieldlab) is a pinned copy of that copy: each file byte-equal to the QueenBee file of the same
-relative path skips the number check (the QueenBee file is checked once), and a file that differs is warned, never
-failed (pin.py --check fails it instead).
+The number check runs only where the local inventory sits beside the repo (../proposal/h/field/); its numbers are never
+written into the repo. A number matches at its own precision with 4 or more significant digits (inches, mm, m; cm and ft
+when written; corner-frame forms with 5, or 4 with a unit), unless it is a game-manual value or allowed in its file and
+context. Integers and 3-digit roundings count only with a length unit, mostly against the named dimensions.
 """
 
 import bisect
@@ -98,9 +80,8 @@ MIN_SIGNIFICANT_INTEGER = 4
 # A named dimension within this of a whole number (in the unit written) is round: its 3-digit integer is not checked.
 ROUND_ENOUGH = 0.2
 MM_PER_IN = 25.4
-# Game-manual values (inches): every value the repo cites from Competition Manual TU13, a Team Update, or an official
-# FIRST field document (FAC, EFG). Allowed everywhere, in inches, millimeters, and meters. test_check_public.py checks
-# that the table holds every inch value data/field.json's sources cite.
+# Game-manual values (inches) the repo cites (Competition Manual TU13, Team Updates, FIRST field documents), allowed in
+# in, mm, and m. test_check_public.py checks every inch value data/field.json's sources cite is here.
 MANUAL_VALUES_IN = {
     0.4: "Competition Manual TU13 9.7, FLOWER lower ring height",
     1.0: "Competition Manual TU13 9.1, drawing tolerance",
@@ -128,11 +109,9 @@ MANUAL_VALUES_IN = {
     53.5: "FAC 1.13, up CELL lip height",
     144.0: "Competition Manual TU13 9.2, FIELD size",
 }
-# Robot, derived, and third-party numbers allowed only in named files and next to a named context: the first 16 hex
-# digits of the SHA-256 of the number as written (sign and separators removed; `check_public.py --hash N` prints it)
-# -> list of (path patterns, context, what the number is). Hashed, which keeps the literals out of the source. An entry
-# applies only where the line, or one of the CONTEXT_LINES lines above it (the key of a JSON record), matches its
-# context regex, so the same digits elsewhere in the file are still checked.
+# Robot, derived, and third-party numbers allowed only in named files near a named context. Key: the first 16 hex digits
+# of the number's SHA-256 (`--hash N`), so no literal is in the source. The context regex must match the line or one of
+# the CONTEXT_LINES above it.
 CONTEXT_LINES = 12
 ALLOWED_IN_CONTEXT = {
     "fa5b8f34e3e73b62": [(("data/queen-bee.json", "data/carried.json", "*/config/generated/QbConfig.java", "docs/config-report.md", "data/cad-record.md"),
@@ -154,7 +133,7 @@ ALLOWED_IN_CONTEXT = {
 }
 # The pinned Kinetic copy: reported, not failed (the fix is upstream in Kinetic, then a re-pin).
 WARN_ONLY_PREFIXES = ("QueenBee/TeamCode/src/main/java/com/kinetic/",)
-# FieldLab's byte copy of the pinned Kinetic copy (M2 G13): checked through its QueenBee twin.
+# FieldLab's byte copy of the pinned Kinetic copy: checked through its QueenBee twin.
 FIELDLAB_KINETIC = "FieldLab/TeamCode/src/main/java/com/kinetic/"
 
 
@@ -288,11 +267,8 @@ def inventory_dir(repo):
 
 
 class Inventory(object):
-    """The inventory's numbers in sorted lists: plain (every form of each 4+ digit number), frame (the corner-frame
-    forms of those numbers), cm_ft (both, in centimeters and feet), key_mm and key_in (the named dimensions for the
-    3-digit rule, unit-aware, with their corner-frame forms), plain_key_mm and plain_key_in (the named dimensions
-    alone, in both units, for 3-digit integers), and the field size and half size (from FRAME_HALF) in mm, inches, and
-    meters."""
+    """The inventory's numbers as sorted lists: plain, corner-frame, cm/ft, the named dimensions (key_*, plain_key_*),
+    and the field size and half size."""
 
     def __init__(self, plain, frame, size_mm=(), size_in=(), size_m=(), cm_ft=(), key_mm=(), key_in=(),
                  plain_key_mm=(), plain_key_in=()):
@@ -432,9 +408,7 @@ def _unit(line, end):
 
 
 def _match(token, inventory, unit=None):
-    """The reason a decimal token (sign and separators removed) is an inventory number, or None. unit: the length unit
-    written after the token, if any (a unit lets 4 significant digits match in the corner frame, cm and ft forms, and
-    3-digit roundings of the named dimensions)."""
+    """Why a decimal token is an inventory number, or None. A unit after it allows more matches."""
     sig = _significant(token)
     x = float(token)
     half = 0.5 * 10.0 ** -len(token.split(".")[1]) + 1e-12
@@ -454,9 +428,7 @@ def _match(token, inventory, unit=None):
 
 
 def _near_plain_key(inventory, unit, x):
-    """x (an integer in unit) is the nearest-unit rounding of a named dimension itself (not its corner-frame forms:
-    integers are too coarse for those) that is not already a whole number in that unit (a round 100 mm says nothing
-    about where it came from)."""
+    """x is the nearest-unit rounding of a named dimension that is not already whole in that unit."""
     if unit == "in":
         values, scale = inventory.plain_key_in, 1.0
     else:
@@ -588,9 +560,8 @@ def _read(full):
 
 
 def scan(repo, paths, inventory=None, warnings=None, staged=()):
-    """All findings as 'path:line: message' strings. With an inventory, also the field-number check; findings in the
-    pinned Kinetic copy go to warnings (a list) instead. Paths in staged are also scanned as staged (the index), so a
-    number removed only from the working copy is still caught before it is committed."""
+    """All findings as 'path:line: message'. Pinned Kinetic findings go to warnings; staged paths are also scanned as
+    staged."""
     frozen = approved_and_frozen(repo)
     out = []
     for path in paths:
@@ -600,7 +571,7 @@ def scan(repo, paths, inventory=None, warnings=None, staged=()):
         twin = kinetic_twin(path)
         if os.path.isfile(full):
             found += check_path(path, os.path.getsize(full), frozen)
-            # Text files over the size limit are still scanned for addresses and paths (M0 review m9).
+            # Oversized text files are still scanned for addresses and paths.
             if textual:
                 data = _read(full)
                 text = _text(data)

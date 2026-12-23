@@ -1,14 +1,8 @@
 package org.firstinspires.ftc.teamcode.sim;
 
 /**
- * A roller or crank: the output speed follows
- * {@code power x free speed} with a first-order lag, and the encoder (if any) counts at the motor's counts per output
- * turn. Used for the indexer, the intake, and the gate crank.
- *
- * <p>M5 ball load (set by the ball world each step; 0 and false with balls off, so the  to  runs are unchanged):
- * {@link #loadFrac} takes that share off the target speed (balls in the roller's drive) and adds it to the current;
- * {@link #jammed} holds the roller at 10% of its command with near-stall current,
- * and {@link #overCurrent} is the hub's current alert ({@link #OVER_CURRENT_A}).
+ * A roller or crank: speed follows {@code power x free speed} with a first-order lag. Ball load {@link #loadFrac}
+ * slows it and adds current; {@link #jammed} holds 10% speed at near-stall current.
  */
 final class RollerPlant {
     final SimCommand power = new SimCommand(0);

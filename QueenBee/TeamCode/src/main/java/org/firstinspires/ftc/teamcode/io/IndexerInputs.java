@@ -3,41 +3,26 @@ package org.firstinspires.ftc.teamcode.io;
 import com.kinetic.KineticInput;
 import com.kinetic.KineticRoles;
 
+import org.firstinspires.ftc.teamcode.logging.LogFields;
 import org.firstinspires.ftc.teamcode.logging.LogRecord;
 
-/**
- * Indexer roller (EH bulk read), S1 Color V3 (CH I2C 1, read only while enabled), and S2 break-beam (CH digital 3).
- * The gate crank has no phase sensor.
- */
-public final class IndexerInputs {
-    /** Roller encoder counts. */
+/** Indexer roller (EH bulk read), S1 color sensor (read only while enabled), and S2 break-beam. */
+public final class IndexerInputs implements LogFields {
     @KineticInput(role = KineticRoles.POSITION, units = "counts") public long rollerCounts;
-    /** Roller velocity (counts/s). */
     @KineticInput(role = KineticRoles.VELOCITY, units = "counts/s") public double rollerCountsPerS;
-    /** The roller motor's over-current bit. */
     public boolean overCurrent;
-    /** S1 was read this loop. */
-    public boolean s1Fresh;
-    /** S1 raw red. */
+    public boolean s1Fresh; // S1 was read this loop
     public int s1Red;
-    /** S1 raw green. */
     public int s1Green;
-    /** S1 raw blue. */
     public int s1Blue;
-    /** S1 raw alpha (clear). */
     public int s1Alpha;
-    /** S1 proximity distance (mm). */
     @KineticInput(units = "mm") public double s1DistMm;
-    /** Measured duration of this loop's S1 read (ns). */
-    public long s1ReadNs;
-    /** S2 beam broken (a ball staged). */
-    public boolean s2Blocked;
-    /** The EH bulk read succeeded. */
+    public long s1ReadNs; // duration of this loop's S1 read
+    public boolean s2Blocked; // beam broken: a ball is staged
     public boolean connected;
-    /** EH bulk-read stamp (ns). */
-    public long sampleNs;
+    public long sampleNs; // EH bulk-read stamp
 
-    /** Writes every field in the fixed order. */
+    @Override
     public void write(LogRecord r) {
         r.putLong(rollerCounts);
         r.putDouble(rollerCountsPerS);
@@ -54,7 +39,7 @@ public final class IndexerInputs {
         r.putLong(sampleNs);
     }
 
-    /** Reads every field in the order {@link #write} wrote them. */
+    @Override
     public void read(LogRecord r) {
         rollerCounts = r.getLong();
         rollerCountsPerS = r.getDouble();

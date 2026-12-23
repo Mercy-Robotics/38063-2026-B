@@ -4,7 +4,6 @@ import static org.junit.Assert.assertEquals;
 
 import org.junit.Test;
 
-/** Exact counts by kind, reset per loop, the ordered list, and the cumulative totals. */
 public class TxCounterTest {
     @Test
     public void countsByKindAndResetsEachLoop() {

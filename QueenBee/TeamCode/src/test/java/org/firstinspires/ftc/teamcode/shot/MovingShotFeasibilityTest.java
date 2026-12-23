@@ -8,11 +8,6 @@ import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.firstinspires.ftc.teamcode.game.Alliance;
 import org.junit.Test;
 
-/**
- * Feasibility: the hood outside its range, the wheel out of range, the turret
- * past its soft limit, and a low entry angle each alone give NO_SOLUTION with its NoShotReason bit (the low entry angle
- * is OFF_AXIS, docs/m4 handoffs); a solution inside every limit is feasible.
- */
 public class MovingShotFeasibilityTest {
     private static final double DEG = Math.PI / 180.0;
 
@@ -26,7 +21,7 @@ public class MovingShotFeasibilityTest {
         ShotSolution s = r.loop();
         assertFalse(s.feasible);
         assertTrue(NoShotReason.name(bit) + " in " + s.noShotBits, (s.noShotBits & bit) != 0);
-        // refused, never clamped (9.7): no wheel command yet, the hood held mid-range, not driven to a stop
+        // refused, never clamped: no wheel command, the hood held mid-range
         assertEquals(0.0, s.wheelRadPerS, 0.0);
         assertEquals(0.5 * (QbConfig.Hood.SOFT_LOW_RAD + QbConfig.Hood.SOFT_HIGH_RAD), s.hoodRad, 1e-12);
     }
@@ -93,7 +88,7 @@ public class MovingShotFeasibilityTest {
         r.settle();
         r.in.turretRad = want;
         r.in.turretRateRadPerS = 0.0;
-        r.solver.setNudge(MovingShotSolver.SLOT_POLLEN, 0.0, 0.5 * DEG);
+        r.solver.check.setNudge(MovingShotSolver.SLOT_POLLEN, 0.0, 0.5 * DEG);
         s = r.loop();
         assertFalse(s.feasible);
         assertTrue((s.noShotBits & NoShotReason.TURRET_LIMIT) != 0);

@@ -8,31 +8,18 @@ import org.firstinspires.ftc.teamcode.core.KineticPort;
 import org.firstinspires.ftc.teamcode.sim.Scenarios;
 import org.firstinspires.ftc.teamcode.sim.ball.Ball;
 import org.firstinspires.ftc.teamcode.sim.ball.IndexerPath;
-import org.junit.After;
-import org.junit.Assume;
-import org.junit.Before;
+import org.firstinspires.ftc.teamcode.superstructure.SuperState;
+import org.junit.Rule;
 import org.junit.Test;
+import org.junit.rules.ExternalResource;
 
-/**
- * {@code JamSimTest}: {@code teleop-jam} collects one
- * ball into a lane with a wedged ball. Both jam sources (the encoder and the over-current bit) see it, the indexer runs
- * a reverse burst and retries; a wedge that never frees faults after 3 tries; one that frees after a burst lets the ball
- * on to P1 with no fault. Skipped until CORE phase B.
- */
+/** One ball collected into a lane with a wedged ball. */
 public class JamSimTest {
     static final long SEED = 5501L;
-    static final int INDEXER = SuperProbe.jamIndex("INDEXER");
+    static final int INDEXER = SuperState.JamMotor.INDEXER.ordinal();
 
-    @Before
-    public void wired() {
-        Assume.assumeTrue("the jam watch is wired in CORE phase B", SuperProbe.wired());
-        SimCalibration.apply(); // the bench calibration a robot has before its first match
-    }
-
-    @After
-    public void uncalibrate() {
-        SimCalibration.restore();
-    }
+    @Rule
+    public final ExternalResource calibration = SimCalibration.rule();
 
     /** Runs the jam scenario holding COLLECT for {@code seconds}; returns the reverse bursts seen. */
     private static int[] collectInto(TeleOpRun run, double seconds) {
@@ -58,8 +45,8 @@ public class JamSimTest {
         int bursts = collectInto(run, 15.0)[0];
         assertEquals("the ball is in the lane", 1, run.balls.path().count());
         assertTrue("reverse bursts: " + bursts, bursts >= 3);
-        assertEquals("FAULT", run.probe.name("jam[" + INDEXER + "].state"));
-        assertTrue("retries counted", run.probe.integer("jam[" + INDEXER + "].tries") >= 3);
+        assertEquals(SuperState.JamState.FAULT, run.sup().jam[INDEXER].state);
+        assertTrue("retries counted", run.sup().jam[INDEXER].tries >= 3);
         assertEquals("the indexer is stopped after the fault", 0.0, run.world.indexerPower(), 0.0);
     }
 
@@ -68,7 +55,7 @@ public class JamSimTest {
         TeleOpRun run = Scenarios.teleopJam(SEED + 1, 1, KineticPort.NONE);
         int bursts = collectInto(run, 15.0)[0];
         assertTrue("a reverse burst", bursts >= 1);
-        assertNotEquals("FAULT", run.probe.name("jam[" + INDEXER + "].state"));
+        assertNotEquals(SuperState.JamState.FAULT, run.sup().jam[INDEXER].state);
         IndexerPath p = run.balls.path();
         assertEquals(1, p.count());
         Ball b = p.ball(0);

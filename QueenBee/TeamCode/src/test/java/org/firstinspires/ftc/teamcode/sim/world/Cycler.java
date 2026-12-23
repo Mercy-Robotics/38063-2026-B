@@ -6,31 +6,29 @@ import org.firstinspires.ftc.teamcode.sim.ball.Ball;
 import org.firstinspires.ftc.teamcode.sim.ball.BallWorld;
 
 /**
- * CYCLER: collects the nearest floor balls it may take (POLLEN and its own NECTAR,
- * never an opponent NECTAR: G408), up to 4 (G407), drives around the HIVE frame to its shooting spot, shoots one ball
- * every {@link #shotPeriodS} at its alliance's up CELL (in with {@link #hitRate}, drawn from the arena's seeded stream;
- * a miss drops near the HIVE base), and parks at {@link #parkAtS}. A ball it cannot reach in {@link #giveUpS} is skipped
- * for {@link #skipS}. Deterministic from the arena seed; no allocation per step.
+ * Collects the nearest floor balls it may take (POLLEN and its own NECTAR, G408), up to 4 (G407), shoots them one by one at
+ * its alliance's up CELL from its shooting spot, and parks at {@link #parkAtS}.
  */
 public final class Cycler implements AgentPolicy, Arena.Collector {
     private static final int SEEK = 0;
     private static final int GO = 1;
     private static final int SHOOT = 2;
 
-    public final double shootX;
-    public final double shootY;
-    public final double shootHeading;
-    public final double parkX;
-    public final double parkY;
-    public final double parkHeading;
-    /** Match time it starts (s; it holds still before) and parks (s). */
-    public double startS;
-    public double parkAtS;
-    public double shotPeriodS = 0.6;
-    public double hitRate = 0.8;
-    public double maxMps = 1.2;
-    public double giveUpS = 4.0;
-    public double skipS = 10.0;
+    private final double shootX;
+    private final double shootY;
+    private final double shootHeading;
+    private final double parkX;
+    private final double parkY;
+    private final double parkHeading;
+    /** Match time it starts (it holds still before) and parks. */
+    private final double startS;
+    private final double parkAtS;
+    private static final double SHOT_PERIOD_S = 0.6;
+    private static final double HIT_RATE = 0.8;
+    private static final double MAX_MPS = 1.2;
+    /** A ball not reached in this time is skipped for a while. */
+    private static final double GIVE_UP_S = 4.0;
+    private static final double SKIP_S = 10.0;
 
     private int state = SEEK;
     private int target = -1;
@@ -41,7 +39,6 @@ public final class Cycler implements AgentPolicy, Arena.Collector {
     private int heldN;
     private final double[] skipUntil = new double[BallWorld.CAPACITY];
     private final double[] scratch = new double[2];
-    /** Shots fired. */
     public int shots;
 
     public Cycler(double shootX, double shootY, double shootHeading, double parkX, double parkY, double parkHeading,
@@ -54,12 +51,9 @@ public final class Cycler implements AgentPolicy, Arena.Collector {
         this.parkHeading = parkHeading;
         this.startS = startS;
         this.parkAtS = parkAtS;
-        for (int i = 0; i < skipUntil.length; i++) {
-            skipUntil[i] = Double.NEGATIVE_INFINITY;
-        }
+        java.util.Arrays.fill(skipUntil, Double.NEGATIVE_INFINITY);
     }
 
-    /** Balls held now. */
     public int held() {
         return heldN;
     }
@@ -90,7 +84,7 @@ public final class Cycler implements AgentPolicy, Arena.Collector {
         }
         if (tS >= parkAtS) {
             a.intake(self, false);
-            Steer.around(self, parkX, parkY, parkHeading, maxMps, out, scratch);
+            Steer.around(self, parkX, parkY, parkHeading, MAX_MPS, out, scratch);
             return;
         }
         BallWorld bw = a.balls();
@@ -102,30 +96,30 @@ public final class Cycler implements AgentPolicy, Arena.Collector {
                         state = GO;
                     }
                     a.intake(self, false);
-                    Steer.around(self, shootX, shootY, shootHeading, maxMps, out, scratch);
+                    Steer.around(self, shootX, shootY, shootHeading, MAX_MPS, out, scratch);
                     return;
                 }
                 a.intake(self, true);
                 double th = StrictMath.atan2(b.y - self.yM, b.x - self.xM);
-                Steer.around(self, b.x, b.y, th, maxMps, out, scratch);
+                Steer.around(self, b.x, b.y, th, MAX_MPS, out, scratch);
                 return;
             }
             case GO:
                 a.intake(self, false);
-                Steer.around(self, shootX, shootY, shootHeading, maxMps, out, scratch);
+                Steer.around(self, shootX, shootY, shootHeading, MAX_MPS, out, scratch);
                 if (Steer.at(self, shootX, shootY, shootHeading, 0.06, 0.3)) {
                     state = SHOOT;
-                    nextShotS = tS + shotPeriodS;
+                    nextShotS = tS + SHOT_PERIOD_S;
                 }
                 return;
             default:
-                Steer.to(self, shootX, shootY, shootHeading, maxMps, out);
+                Steer.to(self, shootX, shootY, shootHeading, MAX_MPS, out);
                 if (tS >= nextShotS && heldN > 0) {
                     heldN--;
                     self.held = Math.max(0, self.held - 1);
                     shots++;
-                    a.agentShoot(self, heldPiece[heldN], heldColor[heldN], hitRate);
-                    nextShotS += shotPeriodS;
+                    a.agentShoot(self, heldPiece[heldN], heldColor[heldN], HIT_RATE);
+                    nextShotS += SHOT_PERIOD_S;
                 }
                 if (heldN == 0) {
                     state = SEEK;
@@ -137,11 +131,11 @@ public final class Cycler implements AgentPolicy, Arena.Collector {
     private Ball pick(SimAgent self, BallWorld bw, double tS) {
         if (target >= 0) {
             Ball t = bw.ball(target);
-            if (t.where == Ball.Where.FLOOR && tS - targetSinceS < giveUpS) {
+            if (t.where == Ball.Where.FLOOR && tS - targetSinceS < GIVE_UP_S) {
                 return t;
             }
             if (t.where == Ball.Where.FLOOR) {
-                skipUntil[target] = tS + skipS;
+                skipUntil[target] = tS + SKIP_S;
             }
             target = -1;
         }

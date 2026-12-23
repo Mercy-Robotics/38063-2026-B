@@ -2,96 +2,101 @@ package org.firstinspires.ftc.teamcode.io.hardware;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 
-import org.firstinspires.ftc.teamcode.core.Faults;
-import org.firstinspires.ftc.teamcode.core.TxCounter;
-import org.firstinspires.ftc.teamcode.io.OutputCache;
-import org.firstinspires.ftc.teamcode.io.SlowWriteQueue;
-import org.junit.Before;
+import java.util.Arrays;
+
 import org.junit.Test;
 
-/** {@code CachedServoTest}. */
-public class CachedServoTest {
-    private TxCounter tx;
-    private OutputCache cache;
-    private SlowWriteQueue slow;
-    private Fakes.Servo dev;
-    private CachedServo servo;
-    private long loop = 1;
+import org.firstinspires.ftc.teamcode.io.OutputCache;
 
-    @Before
-    public void setUp() {
-        tx = new TxCounter();
-        cache = new OutputCache(tx, 8);
-        slow = new SlowWriteQueue(tx, (k, d, a, v) -> servo.slowWrite(k, a, v));
-        dev = new Fakes.Servo();
-        servo = new CachedServo(dev, "hood", OutputCache.HUB_CH, true, cache, new Faults(), slow);
+/** What the servos do differently from {@link CachedMotorTest}'s motor. */
+public class CachedServoTest extends HardwareTestBase {
+    private final Fakes.Servo dev = new Fakes.Servo();
+    private final CachedServo servo = new CachedServo(dev, "hood", OutputCache.HUB_CH, true, cache, faults, slow);
+    private final Fakes.CrServo crDev = new Fakes.CrServo();
+    private final CachedCrServo cr = new CachedCrServo(crDev, "turretA", OutputCache.HUB_CH, false, cache, faults, slow);
+
+    private void positions(double... commands) {
+        for (double c : commands) {
+            nextLoop();
+            servo.setPosition(c);
+        }
     }
 
-    private void step(double pos) {
-        tx.beginLoop();
-        cache.beginLoop(loop++);
-        servo.setPosition(pos);
+    private void powers(double... commands) {
+        for (double c : commands) {
+            nextLoop();
+            cr.setPower(c);
+        }
     }
 
     @Test
     public void theServoThresholdIsFinerThanTheMotorOne() {
-        step(0.5);
-        step(0.5009);
-        assertEquals(1, dev.positions.size());
-        step(0.5021);
-        assertEquals(2, dev.positions.size());
+        positions(0.5, 0.5009, 0.5021);
+        assertEquals(Arrays.asList(0.5, 0.5021), dev.positions);
+        powers(0.5, 0.504, 0.51);
+        assertEquals(Arrays.asList(0.5, 0.51), crDev.powers);
     }
 
     @Test
     public void positionsAreClampedAndNanIsNeverSent() {
-        step(1.4);
-        step(Double.NaN);
-        step(-0.2);
-        assertEquals(2, dev.positions.size());
-        assertEquals(1.0, dev.positions.get(0), 0.0);
-        assertEquals(0.0, dev.positions.get(1), 0.0);
+        positions(1.4, Double.NaN, -0.2);
+        assertEquals(Arrays.asList(1.0, 0.0), dev.positions);
+    }
+
+    @Test
+    public void crPowersAreClampedAndNonFiniteOnesStop() {
+        powers(2.0, Double.POSITIVE_INFINITY, 0.8, Double.NaN);
+        assertEquals("it never keeps the last power", Arrays.asList(1.0, 0.0, 0.8, 0.0), crDev.powers);
+        assertEquals(2, cr.faultCount());
     }
 
     @Test
     public void theDirectionIsSetAtBuild() {
-        assertEquals(true, dev.reversed);
+        assertTrue(dev.reversed);
     }
 
     @Test
-    public void quarantineSkipsAndCounts() {
-        cache.setQuarantined(OutputCache.HUB_CH, true);
-        step(0.3);
-        assertEquals(0, dev.positions.size());
-        assertEquals(1, cache.skipped(servo.channel));
-    }
-
-    @Test
-    public void aThrownWriteIsCaughtAndCounted() {
+    public void aThrownWriteIsCaughtAndRetriedNextLoop() {
         dev.throwOnWrite = true;
-        step(0.3);
+        crDev.throwOnWrite = true;
+        positions(0.3);
+        powers(0.2);
         assertEquals(1, servo.faultCount());
+        assertEquals(1, cr.faultCount());
         assertFalse(servo.connected());
+        dev.throwOnWrite = false;
+        crDev.throwOnWrite = false;
+        positions(0.3);
+        powers(0.2);
+        assertEquals(Arrays.asList(0.3), dev.positions);
+        assertEquals(Arrays.asList(0.2), crDev.powers);
     }
 
     @Test
-    public void neitherSetupNorRecoveryEnablesPwm() {
-        // An enable re-drives the pulse the hub still holds, so an uncommanded servo could move in INIT (review R2,
-        // finding 4). The first set enables the output inside the SDK [VERIFY FL-01].
-        servo.queueSetup();
-        servo.queueRecovery();
-        assertEquals(0, slow.pending());
-        slow.beginLoop();
-        slow.runOne();
-        assertEquals(0, dev.pwmEnables);
+    public void aQuarantinedHubSendsNothing() {
+        cache.setQuarantined(OutputCache.HUB_CH, true);
+        positions(0.3);
+        powers(0.2);
+        assertTrue(dev.positions.isEmpty());
+        assertTrue(crDev.powers.isEmpty());
     }
 
     @Test
     public void aMissingServoIsANoOp() {
-        CachedServo none = new CachedServo(null, "escapement", OutputCache.HUB_CH, false, cache, new Faults(), slow);
+        CachedServo none = new CachedServo(null, "escapement", OutputCache.HUB_CH, false, cache, faults, slow);
         none.setPosition(0.4);
         none.queueSetup();
         assertEquals(0, slow.pending());
         assertEquals(0, tx.txTotal());
+    }
+
+    /** An enable re-drives the pulse the hub still holds, so an uncommanded servo could move in INIT. */
+    @Test
+    public void setupNeverEnablesPwm() {
+        servo.queueSetup();
+        cr.queueSetup();
+        assertEquals(0, slow.pending());
     }
 }

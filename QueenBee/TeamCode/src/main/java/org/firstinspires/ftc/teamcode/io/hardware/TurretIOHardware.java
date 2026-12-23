@@ -5,16 +5,10 @@ import org.firstinspires.ftc.teamcode.io.TurretInputs;
 import org.firstinspires.ftc.teamcode.io.TurretOutputs;
 
 /**
- * The turret: two continuous 25-4 servos (CH servo 0
- * and 1, through the Servo Power Module), both written every loop the power changes (two writes, no Y-signal), and the
- * Through Bore read through {@code frontLeft}'s encoder port from the CH bulk data.
- * <p>
- * <b>The encoder sign.</b> The SDK's {@code setDirection(REVERSE)} on {@code frontLeft} also negates
- * {@code getCurrentPosition()} and {@code getVelocity()}, and the drive direction may change (a config edit, or Pedro
- * setting directions). So the count is first made raw by undoing the motor object's <em>current</em> direction, then the
- * turret's own sign ({@code QbConfig.Directions.TURRET_ENCODER}) is applied: flipping {@code FRONT_LEFT} never flips the
- * turret ({@code TurretIOHardwareTest}). The count is passed as read; the zero offset is {@code TurretZero}'s,
- * never a write to the encoder.
+ * The turret's two servos (CH servo 0 and 1) and the Through Bore, read through {@code frontLeft}'s encoder port. The SDK's
+ * REVERSE on {@code frontLeft} also negates its count, so the motor object's current direction is undone before the turret's
+ * own sign is applied: flipping {@code FRONT_LEFT} never flips the turret. The zero offset is {@code TurretZero}'s, never a
+ * write to the encoder.
  */
 public final class TurretIOHardware implements TurretIO {
     private final CachedCrServo servoA;
@@ -23,10 +17,6 @@ public final class TurretIOHardware implements TurretIO {
     private final boolean encoderReversed;
     private final HardwareLoop loop;
 
-    /**
-     * @param encoderMotor the motor whose encoder port carries the Through Bore ({@code Ports.TURRET_ENCODER_MOTOR})
-     * @param encoderReversed {@code QbConfig.Directions.TURRET_ENCODER} is REVERSE
-     */
     TurretIOHardware(CachedCrServo servoA, CachedCrServo servoB, CachedMotor encoderMotor, boolean encoderReversed,
             HardwareLoop loop) {
         this.servoA = servoA;

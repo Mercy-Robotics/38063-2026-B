@@ -10,9 +10,8 @@ import org.firstinspires.ftc.teamcode.world.WorldView;
 import org.junit.Test;
 
 /**
- * The same snapshot gives the same plan: three runs on fresh planners, chunked and straight, per
- * state. Plus the director's rule fallback: with a planner that never answers, the director holds and then starts a
- * fallback task once {@code planTimeoutMs} of match time has passed.
+ * The same snapshot gives the same plan, chunked or straight; and the rule fallback answers when the planner never
+ * does.
  */
 public class PlannerDeterminismTest {
     /** AUTO at the start, AUTO mid-way with a tip banked and FLOWERs left, TELEOP, and ENDGAME. */
@@ -47,7 +46,7 @@ public class PlannerDeterminismTest {
         WorldSnapshot e = new WorldSnapshot();
         e.copyFrom(t);
         e.horizon = Horizon.ENDGAME;
-        e.tS = 105.0; // TELEOP and ENDGAME time runs from the start of TELEOP (0 to 120 s)
+        e.tS = 105.0; // TELEOP and ENDGAME time runs from the start of TELEOP
         return new WorldSnapshot[]{a, b, t, e};
     }
 

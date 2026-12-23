@@ -21,11 +21,8 @@ import java.util.HashSet;
 import java.util.Set;
 
 /**
- * {@code PieceLayoutTest} and the flight part of {@code FlightTrackTest} (SIM-3D-DESIGN 10.2, 10.3): a launched ball is
- * drawn on its true path, which ends at the ball world's landing point and re-flies the same way every time without
- * changing the world (same hash with the watcher on or off); its view id holds from the path through the flight; the
- * starting CELL NECTAR and the FLOWER POLLEN are synthesized from counts with unique ids; CELL balls ride the HIVE's
- * tip; a floor ball's roll advances with its travel.
+ * Flight balls follow their true path without changing the world, ids hold, counts synthesize with unique ids, CELL
+ * balls ride the tip, and floor balls roll.
  */
 public class PieceLayoutTest {
     private static final long STEP_NS = 2_000_000L;
@@ -168,7 +165,7 @@ public class PieceLayoutTest {
 
     @Test
     public void atTheMatchStartTheBlueCellBallsAreTheHalfTurnOfTheRed() {
-        // the manual start: red AUD UP, blue REAR UP; the blue HIVE's NECTAR is the half-turn image of the red one's
+        // manual start: red AUD UP, blue REAR UP, half-turn images
         RobotTruth.Simple r = new RobotTruth.Simple();
         BallWorld w = new BallWorld(42L, r, SimWorld.hivesForTest(true, false), Alliance.RED,
                 ShotTruthWorld.Kind.NOMINAL, false);

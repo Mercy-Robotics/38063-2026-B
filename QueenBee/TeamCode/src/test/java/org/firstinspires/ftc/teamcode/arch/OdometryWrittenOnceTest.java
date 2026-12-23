@@ -3,7 +3,11 @@ package org.firstinspires.ftc.teamcode.arch;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.util.Locale;
+
+import org.junit.Test;
 
 import org.firstinspires.ftc.teamcode.Robot;
 import org.firstinspires.ftc.teamcode.RobotHooks;
@@ -20,14 +24,10 @@ import org.firstinspires.ftc.teamcode.localization.GyroGuard;
 import org.firstinspires.ftc.teamcode.localization.LocSignals;
 import org.firstinspires.ftc.teamcode.localization.OdometryGuard;
 import org.firstinspires.ftc.teamcode.localization.PinpointSetup;
-import org.junit.Test;
 
 /**
- * -("reset once, never write"),:
- * over one OpMode the Pinpoint gets exactly one position write ({@code resetPosAndIMU}, asked by {@code GyroGuard} at the
- * first still zero after the INIT confirm), however long the request is held and however often the robot is re-confirmed,
- * moved, re-zeroed, or restarted; every later zero is a {@code recalibrateIMU}, counted apart; seeding the start pose
- * writes nothing to the device; and the odometry surface has no position setter at all.
+ * Over one OpMode the Pinpoint gets exactly one position write (the reset at the first still zero after the INIT confirm),
+ * however the robot is re-confirmed, moved, or restarted; later zeros are recalibrations, and seeding a pose writes nothing.
  */
 public class OdometryWrittenOnceTest {
     /** A mutable phase, as an OpMode shell would give it. */
@@ -55,7 +55,7 @@ public class OdometryWrittenOnceTest {
         }
     }
 
-    /** The SPIN guards on the real odometry IO, in {@code Robot}'s order (CORE phase B wires the same into Robot). */
+    /** The SPIN guards on the real odometry IO, in {@code Robot}'s order. */
     static final class Guarded {
         final HardwareFixture hw = new HardwareFixture(null);
         final OdometryIO io = hw.odometry();
@@ -82,7 +82,7 @@ public class OdometryWrittenOnceTest {
                 out.safe();
                 odom.accept(in, ctx, sig);
                 setup.process(in, gyro, ctx, out, sig);
-                gyro.process(in, null, false, true, ctx, out, sig);
+                gyro.process(in, new org.firstinspires.ftc.teamcode.io.ImuInputs(), false, true, ctx, out, sig);
                 hw.parts().slowWrites().beginLoop();
                 io.applyOutputs(out);
                 hw.parts().slowWrites().runOne();
@@ -132,8 +132,6 @@ public class OdometryWrittenOnceTest {
         hw.advanceMs(15);
         robot.update();
         robot.stop();
-        // Robot runs the SPIN guards: the confirm zeros exactly once with resetPosAndIMU, nothing is zeroed
-        // after START, and there is never a position write.
         assertEquals("one confirm, one zero", 1, hw.pinpointResets());
         assertEquals(0, hw.pinpointRecalibrations());
     }
@@ -156,7 +154,7 @@ public class OdometryWrittenOnceTest {
             robot.update();
         }
         robot.stop();
-        assertEquals("no zero after START (6.6.1)", 0, hw.pinpointResets());
+        assertEquals("no zero after START", 0, hw.pinpointResets());
         assertEquals(0, hw.pinpointRecalibrations());
     }
 
@@ -214,11 +212,11 @@ public class OdometryWrittenOnceTest {
     @Test
     public void theOdometrySurfaceHasNoPositionSetter() {
         for (Method m : OdometryIO.class.getMethods()) {
-            String n = m.getName().toLowerCase(java.util.Locale.ROOT);
+            String n = m.getName().toLowerCase(Locale.ROOT);
             assertTrue(m.getName(), !n.contains("setpos") && !n.contains("setpose") && !n.contains("setheading"));
         }
-        for (java.lang.reflect.Field f : OdometryOutputs.class.getFields()) {
-            String n = f.getName().toLowerCase(java.util.Locale.ROOT);
+        for (Field f : OdometryOutputs.class.getFields()) {
+            String n = f.getName().toLowerCase(Locale.ROOT);
             assertTrue(f.getName(), !n.startsWith("pos") && !n.contains("heading") && !n.startsWith("x")
                     && !n.startsWith("y"));
         }

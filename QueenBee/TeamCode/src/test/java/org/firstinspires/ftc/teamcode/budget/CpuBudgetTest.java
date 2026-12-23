@@ -4,38 +4,28 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
-import org.firstinspires.ftc.teamcode.core.LoopSection;
-import org.firstinspires.ftc.teamcode.sim.IoCostTableTest;
-import org.firstinspires.ftc.teamcode.sim.SimFiles;
-import org.junit.Test;
-
 import java.io.File;
 import java.util.ArrayList;
-import java.util.EnumSet;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
+
+import org.junit.Test;
+
+import org.firstinspires.ftc.teamcode.core.LoopSection;
+import org.firstinspires.ftc.teamcode.sim.IoCostTableTest;
 
 /**
- * Per-section compute budgets: {@link BudgetHarness} times the scenarios
- * ({@code idle}, {@code driveQuiet}, {@code driveSquare}) with real nanoseconds; each row's laptop limit is its hub p95
- * budget over the row's {@link HubFactor} (F = 8 [est] until FL-03). A row whose
- * laptop limit is under 50 us joins the one "small sections" group (one {@code System.nanoTime} pair costs 20 to 30 ns
- * and the laptop clock jitters by microseconds), timed as the sum of its members per loop. Rows whose steps are not
- * built yet ({@code Robot} binds them to {@code stepNothing}) are listed "not built".
- *
- * <p>Modes from {@code qb.timing}: {@code strict} (the laptop limit), {@code ci} (3x),
- * {@code report} (never fails). Every run writes {@code build/reports/budget.md} naming F's source.
- *
- * <p>Step 15 holds both the Driver Station text and Kinetic publishing, so their two match budgets (0.1 ms each) form
- * one row; step 3 on the sim includes the sim IOs' own bookkeeping, so its row is an upper bound on the robot's.
+ * Per-section compute budgets: each row's laptop limit is its hub p95 budget over the row's {@link HubFactor}. Rows whose
+ * limit is under 50 us are timed as one group, because the laptop clock jitters by microseconds. Every run writes
+ * {@code build/reports/budget.md}.
+ * <p>
+ * {@code qb.timing}: {@code strict} (the limit), {@code ci} (3x), {@code report} (never fails).
  */
 public class CpuBudgetTest {
-    /** Under this laptop limit a row is timed in the "small sections" group, ns. */
+    /** Rows under this laptop limit share the "small sections" group. */
     static final double SMALL_NS = 50_000.0;
 
     /** One budget row. */
@@ -53,7 +43,7 @@ public class CpuBudgetTest {
         }
     }
 
-    /** The rows (hub p95, match). */
+    /** Hub p95 budgets, ms. */
     static final Row[] ROWS = {
             new Row("Inputs bookkeeping, tuning diff, log record (3, 4)", 0.3, HubFactor.Family.OTHER,
                     LoopSection.READ, LoopSection.RECORD_INPUTS),
@@ -68,7 +58,6 @@ public class CpuBudgetTest {
                     HubFactor.Family.OTHER, LoopSection.PUBLISH, LoopSection.KINETIC_LOOP),
     };
 
-    /** The whole-compute gate (steps 5 to 12 and 15): 4.0 ms on the hub. */
     static final Row WHOLE = new Row("Whole compute (5 to 12 and 15)", 4.0, HubFactor.Family.OTHER,
             LoopSection.FUSION, LoopSection.GAME_MODEL, LoopSection.INTENT, LoopSection.SHOT,
             LoopSection.SUPERSTRUCTURE, LoopSection.DRIVE, LoopSection.MECHANISMS, LoopSection.WORKER_POST,
@@ -88,13 +77,12 @@ public class CpuBudgetTest {
         String mode = mode();
         double margin = margin(mode);
         HubFactor f = HubFactor.load();
-        Set<LoopSection> notBuilt = notBuilt();
         List<Line> lines = new ArrayList<>();
         for (String scenario : BudgetHarness.SCENARIOS) {
             BudgetHarness.Run run = BudgetHarness.run(scenario);
-            lines.addAll(measure(run, f, notBuilt, margin));
+            lines.addAll(measure(run, f, margin));
         }
-        String md = report(mode, f, notBuilt, lines);
+        String md = report(mode, f, lines);
         File out = BudgetHarness.writeReport(md);
         System.out.print("CPU-BUDGET (" + out.getName() + ")\n" + md);
         if ("report".equals(mode)) {
@@ -138,7 +126,7 @@ public class CpuBudgetTest {
     }
 
     @Test
-    public void familiesFollowTestPlan32() {
+    public void eachFamilyUsesItsKernels() {
         Map<String, Double> hub = new LinkedHashMap<>();
         Map<String, Double> lap = new LinkedHashMap<>();
         String[] ids = {"K1", "K2", "K3", "K4", "K5", "K6", "K7"};
@@ -160,12 +148,7 @@ public class CpuBudgetTest {
     }
 
     @Test
-    public void smallRowsAreGroupedAndUnbuiltStepsAreFound() {
-        Set<LoopSection> nb = notBuilt();
-        assertFalse("M5 built the mechanism controllers (step 11): " + nb, nb.contains(LoopSection.MECHANISMS));
-        assertFalse("M4 built the shot step: " + nb, nb.contains(LoopSection.SHOT));
-        assertFalse(nb.contains(LoopSection.FUSION));
-        assertFalse(nb.contains(LoopSection.DRIVE));
+    public void smallRowsAreGrouped() {
         // With F = 8: 0.3 ms / 8 = 37.5 us is under 50 us (grouped); 0.8 ms / 8 = 100 us is not.
         HubFactor f = HubFactor.estimated("synthetic");
         assertTrue(limitNs(ROWS[1], f) < SMALL_NS);
@@ -173,8 +156,6 @@ public class CpuBudgetTest {
         assertEquals(37_500.0, limitNs(ROWS[0], f), 1e-6);
         assertEquals(500_000.0, limitNs(WHOLE, f), 1e-6);
     }
-
-    // ------------------------------------------------------------------------------------------------ measuring
 
     static String mode() {
         String m = System.getProperty("qb.timing", "strict");
@@ -189,33 +170,27 @@ public class CpuBudgetTest {
         return r.hubMs * 1e6 / f.f(r.family);
     }
 
-    /** The rows of one scenario: built rows over 50 us alone, the rest in one group, then the whole compute. */
-    static List<Line> measure(BudgetHarness.Run run, HubFactor f, Set<LoopSection> notBuilt, double margin) {
+    /** One scenario: the rows over 50 us alone, the rest in one group, then the whole compute. */
+    static List<Line> measure(BudgetHarness.Run run, HubFactor f, double margin) {
         List<Line> out = new ArrayList<>();
         List<LoopSection> small = new ArrayList<>();
         double smallLimit = 0;
         StringBuilder smallNames = new StringBuilder();
         for (Row r : ROWS) {
-            LoopSection[] built = built(r.sections, notBuilt);
-            if (built.length == 0) {
-                continue;
-            }
             double limit = limitNs(r, f);
             if (limit < SMALL_NS) {
-                for (LoopSection s : built) {
-                    small.add(s);
-                }
+                small.addAll(Arrays.asList(r.sections));
                 smallLimit += limit;
                 smallNames.append(smallNames.length() == 0 ? "" : "; ").append(r.name);
                 continue;
             }
-            out.add(line(run, r.name, built, limit, margin));
+            out.add(line(run, r.name, r.sections, limit, margin));
         }
         if (!small.isEmpty()) {
             out.add(0, line(run, "Small sections: " + smallNames, small.toArray(new LoopSection[0]), smallLimit,
                     margin));
         }
-        out.add(line(run, WHOLE.name, built(WHOLE.sections, notBuilt), limitNs(WHOLE, f), margin));
+        out.add(line(run, WHOLE.name, WHOLE.sections, limitNs(WHOLE, f), margin));
         return out;
     }
 
@@ -229,29 +204,7 @@ public class CpuBudgetTest {
         return l;
     }
 
-    static LoopSection[] built(LoopSection[] sections, Set<LoopSection> notBuilt) {
-        List<LoopSection> out = new ArrayList<>();
-        for (LoopSection s : sections) {
-            if (!notBuilt.contains(s)) {
-                out.add(s);
-            }
-        }
-        return out.toArray(new LoopSection[0]);
-    }
-
-    /** The steps {@code Robot} binds to {@code stepNothing} (read from its source, so the list follows the code). */
-    static Set<LoopSection> notBuilt() {
-        String src = SimFiles.read(new File(SimFiles.teamMainDir(), "Robot.java"));
-        Matcher m = Pattern.compile("steps\\[LoopSection\\.(\\w+)\\.ordinal\\(\\)\\]\\s*=\\s*this::stepNothing")
-                .matcher(src);
-        Set<LoopSection> out = EnumSet.noneOf(LoopSection.class);
-        while (m.find()) {
-            out.add(LoopSection.valueOf(m.group(1)));
-        }
-        return out;
-    }
-
-    static String report(String mode, HubFactor f, Set<LoopSection> notBuilt, List<Line> lines) {
+    static String report(String mode, HubFactor f, List<Line> lines) {
         double margin = margin(mode);
         StringBuilder b = new StringBuilder();
         b.append("# CPU budget (CpuBudgetTest)\n\n");
@@ -261,14 +214,7 @@ public class CpuBudgetTest {
         b.append("- Harness: ").append(BudgetHarness.WARM_UP).append(" warm-up and ").append(BudgetHarness.TIMED)
                 .append(" timed loops per scenario, real nanoseconds in LoopTimer, IDEAL sim timing, Kinetic in"
                         + " competition mode\n");
-        b.append("- Not built (no budget yet): ");
-        List<String> nb = new ArrayList<>();
-        for (Row r : ROWS) {
-            if (built(r.sections, notBuilt).length == 0) {
-                nb.add(r.name);
-            }
-        }
-        b.append(nb.isEmpty() ? "none" : String.join("; ", nb)).append("\n\n");
+        b.append('\n');
         b.append("| Scenario | Section | p50 us | p95 us | p99 us | max us | Laptop limit us | Result |\n");
         b.append("|---|---|---|---|---|---|---|---|\n");
         for (Line l : lines) {

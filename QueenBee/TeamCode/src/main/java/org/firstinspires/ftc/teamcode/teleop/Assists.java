@@ -15,30 +15,18 @@ import org.firstinspires.ftc.teamcode.localization.Trust;
 import org.firstinspires.ftc.teamcode.superstructure.SuperState;
 
 /**
- * The TeleOp drive assists, AUTO_SCORE,
- * AIM_ASSIST, and AUTONOMOUS (where a held assist wins over the autonomy), each running while its button
- * is held (holds, not toggles):
+ * The TeleOp drive assists, each running while its button is held.
  * <ul>
- *   <li><b>RT, AUTO_SCORE and AUTONOMOUS: score spot</b>: {@link DriveToPose} to the picked or nearest
- *   usable spot and hold there; the robot keeps firing on its own.</li>
- *   <li><b>LT: element assist, the FLOWER row only</b> (P1's GARDEN corner and LOADING ZONE catch come with):
- *   one of our two FLOWERs within {@link #FLOWER_RANGE_M} (36 in) with the nose within {@link #FLOWER_CONE_RAD}
- *   (60 deg), an empty robot (G407, count known and 0), the lift down, the shovel not switched off; the
- *   {@link DockController} docks for the shovel's pull. Releasing LT ends the pull (U1); a shovel that asks for its
- *   back-off still gets it. The live preview ({@link #ltText}) names the pick or "nothing near".</li>
- *   <li><b>D-pad down: park</b> ({@link ParkSpotChooser}, the same spots as the forced park): straight in toward the
- *   alliance wall, lift down and shovel stowed by the PARK goal.</li>
- * </ul>
- * <b>Takeover</b>: a hard stick push ({@link TeleOpDriveMixer.HardPush}) cancels any running
- * assist until its button is released; the driver then drives robot-centric. <b>Pose refusals</b>:
- * every assist gives zero assist power, asks nothing, and names the reason while {@link #poseBlock} is not
- * {@link PoseBlock#NONE} (the sticks still drive). Everything is decided in step 7 from the step-5 pose; step 10's
- * {@code TeleOpDrive} only applies {@link #forward()}, {@link #left()}, {@link #turn()}. Pure, allocation-free after
- * construction.
+ * <li>RT (AUTO_SCORE and AUTONOMOUS): drive to the picked or nearest usable score spot and hold there.</li>
+ * <li>LT: dock at one of our FLOWERs in range and pull; releasing it ends the pull, but a shovel that asks for its
+ * back-off still gets it.</li>
+ * <li>D-pad down: park, straight in toward the alliance wall.</li>
+ * </ul> A hard stick push cancels the running assist until its button is released. While {@link #poseBlock} is not NONE
+ * an assist gives zero power and names the reason; the sticks still drive. Decided in step 7, applied by
+ * {@link TeleOpDrive} in step 10.
  */
 public final class Assists {
-
-    /** The assist running. Code order is the log order: append only. */
+    /** Code order is the log order: append only. */
     public enum Kind { NONE, SCORE_SPOT, FLOWER, PARK }
 
     /** Why the held assist does not drive. Code order is the log order: append only. */
@@ -57,7 +45,7 @@ public final class Assists {
         DOCK_TIMEOUT("dock timeout", "DOCK timed out: line up again"),
         DOCK_OFF_CENTER("dock off center", "DOCK off center: line up again");
 
-        /** Short text for line 6. */
+        /** For the assist line of the Driver Station. */
         public final String text;
         /** The Driver Station alert. */
         public final String alert;
@@ -68,39 +56,46 @@ public final class Assists {
         }
     }
 
-    /** Why a pose-driven move may not run. Code order is the log order: append only. */
-    public enum PoseBlock { NONE, NO_POSE, TRUST_LOST, HEADING_SUSPECT, HEADING_DISAGREE, ODOM_UNRELIABLE }
+    /** Code order is the log order: append only. */
+    public enum PoseBlock {
+        NONE(Refusal.NONE),
+        NO_POSE(Refusal.NO_POSE),
+        TRUST_LOST(Refusal.TRUST_LOST),
+        HEADING_SUSPECT(Refusal.HEADING_SUSPECT),
+        HEADING_DISAGREE(Refusal.HEADING_DISAGREE),
+        ODOM_UNRELIABLE(Refusal.ODOM_UNRELIABLE);
 
-    /** LT element range [est]. */
+        final Refusal refusal;
+
+        PoseBlock(Refusal refusal) {
+            this.refusal = refusal;
+        }
+    }
+
+    /** (est) */
     public static final double FLOWER_RANGE_M = 0.9144;
-    /** LT nose cone (60 deg) [est]. */
+    /** Either side of the nose (est). */
     public static final double FLOWER_CONE_RAD = Math.toRadians(60.0);
-    /** Score spot tolerances (m, rad) [TUNE]. */
     public static final double SPOT_TOL_M = 0.05;
     public static final double SPOT_TOL_RAD = Math.toRadians(10.0);
-    /** Park assist tolerances (2 in, 10 deg). */
+    /** 2 in */
     public static final double PARK_TOL_M = 0.0508;
     public static final double PARK_TOL_RAD = Math.toRadians(10.0);
-    /** Straight-in radius into a park spot (m) [TUNE]. */
     public static final double PARK_RADIUS_M = 0.30;
-    /** The assists' drive power cap [TUNE]. */
+    /** The largest drive power. */
     public static final double MAX_POWER = 0.8;
-    /** The longest assist drive (s) [TUNE]; then it holds where it is and names the timeout. */
+    /** The longest assist drive; then it holds where it is. */
     public static final double DRIVE_TIMEOUT_S = 8.0;
-    /** "Requested but not arrived": no 2 cm of progress in this long. */
-    public static final double NOT_ARRIVED_S = Feedback.NOT_ARRIVED_S;
-    /** Progress that counts (m). */
+    /** Progress (m) that counts for NOT_ARRIVED. */
     public static final double PROGRESS_M = 0.02;
 
     /**
-     * The pose gate of G24 (AUTO-SPIN): {@link PoseBlock#NONE} only with a seeded, used pose, trust not LOST, no path
-     * block ({@code ODOM_UNRELIABLE}, {@code PINPOINT_LOST}, {@code POSE_UNTRUSTED}, {@code HEADING_SUSPECT}), the
-     * Pinpoint heading not SUSPECT, and no Pinpoint and hub IMU disagreement (a TeleOp trip to the IMU heading counts
-     * until a tag lock, trust LOCKED, confirms the pose).
+     * NONE only with a seeded, used, unblocked pose and an agreed heading. After a Pinpoint and IMU disagreement the
+     * IMU heading counts once a tag lock (LOCKED) confirms the pose.
      */
     public static PoseBlock poseBlock(RobotState s) {
         PoseState loc = s.loc;
-        if (!s.poseValid || !finite(s.xM) || !finite(s.yM) || !finite(s.headingRad)) {
+        if (!s.poseValid || !Double.isFinite(s.xM) || !Double.isFinite(s.yM) || !Double.isFinite(s.headingRad)) {
             return PoseBlock.NO_POSE;
         }
         if (loc.trust == Trust.LOST) {
@@ -127,38 +122,17 @@ public final class Assists {
         return PoseBlock.NONE;
     }
 
-    static Refusal refusalOf(PoseBlock b) {
-        switch (b) {
-            case NO_POSE:
-                return Refusal.NO_POSE;
-            case TRUST_LOST:
-                return Refusal.TRUST_LOST;
-            case HEADING_SUSPECT:
-                return Refusal.HEADING_SUSPECT;
-            case HEADING_DISAGREE:
-                return Refusal.HEADING_DISAGREE;
-            case ODOM_UNRELIABLE:
-                return Refusal.ODOM_UNRELIABLE;
-            default:
-                return Refusal.NONE;
-        }
-    }
-
-    /** This loop's driver input to {@link #update}, filled in place. */
     public static final class In {
         public TeleOpMode mode = TeleOpMode.AUTO_SCORE;
         public Alliance alliance = Alliance.RED;
-        /** RT held (gamepad 1). */
         public boolean rtHeld;
-        /** LT held (gamepad 1). */
         public boolean ltHeld;
-        /** D-pad down held (gamepad 1). */
         public boolean parkHeld;
-        /** The raw left-stick magnitude (gamepad 1). */
+        /** The raw left-stick magnitude. */
         public double stickMagnitude;
-        /** The forced park owns the drive: no assist runs and no takeover. */
+        /** The forced park owns the drive: no assist runs. */
         public boolean forcedPark;
-        /** The front range (m; NaN when none this loop). */
+        /** NaN: none this loop. */
         public double frontRangeM = Double.NaN;
         public double tS;
         public double dtS;
@@ -232,7 +206,7 @@ public final class Assists {
         flower = -1;
     }
 
-    /** Our two FLOWERs' axes (F): index 0 on our alliance wall, 1 on the rear (RED) or audience (BLUE) wall. */
+    /** One of our FLOWERs' axes: 0 on our alliance wall, 1 on the rear (RED) or audience (BLUE) wall. */
     public static void flowerAxis(Alliance alliance, int i, double[] out) {
         double x = i == 0 ? FieldConfig.FLOWER_RED_WALL_AXIS_X_M : FieldConfig.FLOWER_REAR_AXIS_X_M;
         double y = i == 0 ? FieldConfig.FLOWER_RED_WALL_AXIS_Y_M : FieldConfig.FLOWER_REAR_AXIS_Y_M;
@@ -245,7 +219,7 @@ public final class Assists {
         }
     }
 
-    /** The nearest of our FLOWERs within range and inside the nose cone, or -1. */
+    /** The nearest of our FLOWERs in range and inside the nose cone, or -1. */
     public int nearFlower(Alliance alliance, double x, double y, double h) {
         int best = -1;
         double bestD = Double.POSITIVE_INFINITY;
@@ -266,12 +240,7 @@ public final class Assists {
         return best;
     }
 
-    /**
-     * One loop (step 7).
-     *
-     * @param in the driver's input
-     * @param s  last loop's state: the step-5 pose and {@code s.sup} from step 9
-     */
+    /** One loop. {@code s} holds the step-5 pose and last loop's {@code s.sup}. */
     public void update(In in, RobotState s) {
         startedEvent = false;
         arrivedEvent = false;
@@ -287,7 +256,7 @@ public final class Assists {
         boolean autoMode = in.mode != TeleOpMode.MANUAL;
         boolean scoreMode = in.mode == TeleOpMode.AUTO_SCORE || in.mode == TeleOpMode.AUTONOMOUS;
         boolean held = autoMode && (in.rtHeld && scoreMode || in.ltHeld || in.parkHeld);
-        // the forced park owns the drive: nothing runs, no takeover counted
+        // the forced park owns the drive: nothing runs and no takeover counts
         if (in.forcedPark || !autoMode) {
             if (kind != Kind.NONE) {
                 stop();
@@ -299,7 +268,6 @@ public final class Assists {
             picker.update(null, in.tS);
             return;
         }
-        // the button wanted (SCORE beats PARK beats FLOWER)
         Kind want = Kind.NONE;
         if (in.rtHeld && scoreMode) {
             want = Kind.SCORE_SPOT;
@@ -308,7 +276,7 @@ public final class Assists {
         } else if (in.ltHeld) {
             want = Kind.FLOWER;
         }
-        // a shovel backing off after LT was released keeps its back-off (U1)
+        // a shovel backing off after LT was released keeps its back-off
         boolean shovelBackingOff = kind == Kind.FLOWER && dock.active()
                 && (sup.shovel == SuperState.Shovel.BACK_OFF || sup.shovel == SuperState.Shovel.HOLD);
         if (want == Kind.NONE && shovelBackingOff) {
@@ -320,7 +288,6 @@ public final class Assists {
         boolean wasTaken = takenOver;
         takenOver = hardPush.update(in.stickMagnitude, held || backOffOnly, in.dtS);
         if (want != wanted) {
-            // a new press (or a release): start over
             if (kind != Kind.NONE) {
                 stop();
             }
@@ -331,9 +298,8 @@ public final class Assists {
             }
         } else if (kind != Kind.NONE && block != PoseBlock.NONE) {
             // the pose went bad mid-run: zero assist power until it is good again
-            setRefusal(refusalOf(block));
-        } else if (want != Kind.NONE && kind == Kind.NONE && block == PoseBlock.NONE
-                && refusalOf(PoseBlock.NONE) == Refusal.NONE && isPoseRefusal(refusal)) {
+            setRefusal(block.refusal);
+        } else if (want != Kind.NONE && kind == Kind.NONE && block == PoseBlock.NONE && isPoseRefusal(refusal)) {
             // the pose came back while the button stays held
             refusal = Refusal.NONE;
             start(want, in, s, block);
@@ -351,9 +317,6 @@ public final class Assists {
             driving = false;
             picker.update(pickerKind(kind), in.tS);
             return;
-        }
-        if (refusal == refusalOf(block) && isPoseRefusal(refusal)) {
-            refusal = Refusal.NONE;
         }
         drive(in, s);
         picker.update(pickerKind(kind), in.tS);
@@ -373,7 +336,7 @@ public final class Assists {
 
     private void start(Kind want, In in, RobotState s, PoseBlock block) {
         if (block != PoseBlock.NONE) {
-            setRefusal(refusalOf(block));
+            setRefusal(block.refusal);
             kind = Kind.NONE;
             return;
         }
@@ -483,14 +446,13 @@ public final class Assists {
             }
             dist = toPose.distance();
         }
-        // "requested but not arrived": no progress for NOT_ARRIVED_S
-        if (!arrived && finite(dist)) {
+        if (!arrived && Double.isFinite(dist)) {
             if (dist < bestDist - PROGRESS_M) {
                 bestDist = dist;
                 sinceProgressS = 0.0;
             } else {
                 sinceProgressS += in.dtS;
-                if (sinceProgressS >= NOT_ARRIVED_S && !notArrivedSent) {
+                if (sinceProgressS >= Feedback.NOT_ARRIVED_S && !notArrivedSent) {
                     notArrivedSent = true;
                     notArrivedEvent = true;
                 }
@@ -511,52 +473,41 @@ public final class Assists {
         }
     }
 
-    /** The {@link AccelCaps#liftKey} from the superstructure's lift (1 until it is zeroed and read). */
+    /** {@link AccelCaps#liftKey} from the superstructure's lift. */
     public static double liftKey(SuperState sup) {
         return AccelCaps.liftKey(sup.liftKnown, sup.liftM, Double.NaN);
     }
 
-    /** The shovel is out of STOW and GATE. */
     public static boolean shovelOut(SuperState sup) {
         return sup.shovel != SuperState.Shovel.STOW && sup.shovel != SuperState.Shovel.GATE
                 && sup.shovel != SuperState.Shovel.TO_GATE && sup.shovel != SuperState.Shovel.FAULT;
     }
 
-    private static boolean finite(double v) {
-        return !Double.isNaN(v) && !Double.isInfinite(v);
-    }
-
-    /** The assist that runs (its button held, not refused, not taken over), or {@link Kind#NONE}. */
+    /** The running assist; NONE while taken over. */
     public Kind kind() {
         return takenOver ? Kind.NONE : kind;
     }
 
-    /** The assist drives this loop (use {@link #forward()} and friends; zero assist power otherwise). */
+    /** The assist drives this loop. */
     public boolean driving() {
         return driving && !takenOver && kind != Kind.NONE;
     }
 
-    /** The driver took over with a hard push (robot-centric until the button is released). */
+    /** A hard push took the drive; robot-centric until the button is released. */
     public boolean takenOver() {
         return takenOver;
     }
 
-    /** The newest refusal of the held assist ({@link Refusal#NONE} when it runs or nothing is held). */
+    /** The newest refusal of the held assist. */
     public Refusal refusal() {
         return refusal;
     }
 
-    /** The FLOWER pull asks the shovel this loop: LT held, the dock running (not the back-off alone). */
+    /** Ask the shovel for a FLOWER pull (not while only backing off). */
     public boolean flowerPull() {
         return kind() == Kind.FLOWER && !backOffOnly && refusal == Refusal.NONE;
     }
 
-    /** The assist arrived (settled on its spot, or docked inside the gates). */
-    public boolean arrived() {
-        return arrived;
-    }
-
-    /** One-loop events for {@link Feedback}. */
     public boolean startedEvent() {
         return startedEvent;
     }
@@ -573,22 +524,22 @@ public final class Assists {
         return notArrivedEvent;
     }
 
-    /** The LT preview's FLOWER (0 wall, 1 rear), or -1. */
+    /** The FLOWER LT would pick (0 wall, 1 rear), or -1. */
     public int ltFlower() {
         return ltFlower;
     }
 
-    /** The Driver Station LT line text after "LT: " (no allocation). */
+    /** The Driver Station text after "LT: ". */
     public String ltText() {
         return ltFlower == 0 ? "FLOWER wall" : ltFlower == 1 ? "FLOWER rear" : "nothing near";
     }
 
-    /** The score spot or park spot index the assist runs to (-1: none, or the fallback). */
+    /** The score spot or park spot index (-1: none, or the fallback). */
     public int spot() {
         return spot;
     }
 
-    /** The FLOWER the pull runs at (0 wall, 1 rear), or -1. */
+    /** The FLOWER of the running pull (0 wall, 1 rear), or -1. */
     public int flower() {
         return flower;
     }

@@ -1,15 +1,10 @@
 package org.firstinspires.ftc.teamcode.logging;
 
 /**
- * Lossless compression of one group's {@link LogRecord} against the same group's last written record: a raw {@code /Inputs/<group>} or {@code /Outputs/<group>} payload is a kind byte, then
- * <ul>
- *   <li>{@link #FULL}: the record's bytes as they are (key frames, a length change, or when the delta is not smaller);</li>
- *   <li>{@link #XOR}: tokens {@code (zero-run, literal-count, literal bytes)} of the byte-wise XOR with the last record of
- *       the same length; bytes after the last token are unchanged. Counts are unsigned LEB128 varints.</li>
- * </ul>
- * The fixed layout puts each field at a fixed offset, so a value that did not change is a zero run and a value that
- * changed a little (a nanosecond stamp, a slowly moving double) differs only in its low bytes. Decoding is bit exact by
- * construction (XOR twice). No allocation.
+ * Lossless compression of a {@link LogRecord} against the same group's last written record. The payload is a kind byte, then
+ * for {@link #FULL} the record as it is, or for {@link #XOR} tokens {@code (zero-run, literal-count, literal bytes)} of the
+ * byte-wise XOR with a record of the same length (counts are LEB128 varints; bytes after the last token are unchanged).
+ * No allocation.
  */
 public final class RecordDelta {
     private RecordDelta() {
@@ -18,18 +13,16 @@ public final class RecordDelta {
     public static final int FULL = 0;
     public static final int XOR = 1;
 
-    /** Zero runs shorter than this stay inside a literal (a new token costs at least two bytes). */
+    /** Shorter zero runs stay inside a literal: a new token costs at least two bytes. */
     static final int MIN_SKIP = 3;
 
-    /** The worst-case encoded size of an {@code n}-byte record (a full record plus its kind byte). */
     public static int maxEncoded(int n) {
         return n + 1;
     }
 
     /**
-     * Encodes {@code cur[0, n)} into {@code out} at {@code off}; {@code prev[0, prevLen)} is the group's last written record
-     * ({@code prevLen} -1 or a different length forces a full record, as does {@code full}). Returns the bytes written.
-     * {@code out} must hold {@link #maxEncoded(int)} bytes from {@code off}.
+     * Encodes {@code cur[0, n)} into {@code out} at {@code off} and returns the bytes written (at most
+     * {@link #maxEncoded}). {@code full} or a different {@code prevLen} (-1: none) forces a full record.
      */
     public static int encode(byte[] cur, int n, byte[] prev, int prevLen, boolean full, byte[] out, int off) {
         if (!full && prevLen == n) {
@@ -84,9 +77,8 @@ public final class RecordDelta {
     }
 
     /**
-     * Decodes {@code payload[0, len)} in place over {@code record} (the group's last decoded record, length
-     * {@code recordLen}). Returns the decoded length, or -1 when the payload is malformed or a delta has no base.
-     * {@code record} must hold the full record (its capacity is checked).
+     * Decodes {@code payload[0, len)} in place over {@code record}, the group's last decoded record. Returns the decoded
+     * length, or -1 when the payload is malformed or a delta has no base.
      */
     public static int decode(byte[] payload, int len, byte[] record, int recordLen) {
         if (len < 1) {

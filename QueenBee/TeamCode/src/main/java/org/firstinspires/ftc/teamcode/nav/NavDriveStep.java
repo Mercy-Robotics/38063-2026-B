@@ -11,23 +11,11 @@ import org.firstinspires.ftc.teamcode.teleop.TeleOpDrive;
 import org.firstinspires.ftc.teamcode.world.WorldView;
 
 /**
- * The navigation drive step: executes this loop's {@link DriveGoal} as robot-frame powers
- * that {@code teleop/TeleOpDrive} applies (it is that step's {@link TeleOpDrive.External}), after the forced park and
- * the held assists and before the sticks; the drive then passes the {@code LocalAvoider} and the caps on its way to the
- * wheels.
- * <ul>
- *   <li><b>HOLD</b>: zero powers (brake).</li>
- *   <li><b>POSE</b>: {@link DriveToPose} with the HIVE detour (the finishing move).</li>
- *   <li><b>PATH</b>: asks the {@link PathPlanner} for a path ({@link PathRequest} with the robot tracks as time-windowed
- *   circles: radius = track + our half side + {@code OBSTACLE_SIGMA_K} sigma), follows the newest answer with a
- *   carrot on the sampled curve and the same distance profile as {@code DriveToPose}, and finishes with
- *   {@code DriveToPose} inside {@link #FINISH_M}. Until the first answer it drives the detour. A re-path is asked when a
- *   track's predicted circle crosses the path within {@code REPATH_LOOKAHEAD_S} of travel, when the avoider asks
- *   ({@link AvoidResult#repath}), or when the goal moves; at most one per {@link #REPATH_MIN_S}.</li>
- * </ul>
- * This lives in {@code nav/} rather than {@code drive/}: {@code drive} is pure and may not import {@code nav}. In TeleOp
- * the path is followed here, not by {@code drive/PedroBridge}: the bridge is AUTO's (it writes the wheels itself, past
- * the avoidance filter). Fixed arrays, no allocation per loop; bounded work (3 tracks by at most 129 path samples).
+ * The navigation drive step: turns this loop's {@link DriveGoal} into robot-frame powers that {@code TeleOpDrive}
+ * applies through the avoidance filter and the caps. POSE drives {@link DriveToPose} with the HIVE detour. PATH follows
+ * the newest {@link PathService} answer with a carrot, drives the detour until the first answer, and finishes with
+ * {@code DriveToPose}. It asks a new path when a robot will cross it, when the avoider asks, or when the goal moves.
+ * AUTO follows paths in {@code drive/PedroBridge} instead. Bounded work, no allocation per loop.
  */
 public final class NavDriveStep implements TeleOpDrive.External {
     /** Re-path when an obstacle crosses the path within this time. */
@@ -37,7 +25,7 @@ public final class NavDriveStep implements TeleOpDrive.External {
 
     /** Inside this of the goal along the path, the finishing move takes over (m). */
     public static final double FINISH_M = 0.25;
-    /** Carrot look-ahead along the path (m) [TUNE]. */
+    /** Carrot look-ahead along the path (m). */
     public static final double LOOKAHEAD_M = 0.30;
     /** Minimum time between re-paths (s). */
     public static final double REPATH_MIN_S = 0.5;
@@ -47,12 +35,13 @@ public final class NavDriveStep implements TeleOpDrive.External {
     public static final double MIN_TRACK_CONF = 0.3;
     /** The per-goal timeout of the finishing move (s). */
     public static final double POSE_TIMEOUT_S = 6.0;
+    /** The acceleration-cap key: the autonomy always drives with the lift down. */
+    private static final double LIFT_DOWN = 0.0;
     static final int MAX_SAMPLES = PathResult.MAX_SEGMENTS * KineticToPedro.SAMPLES + 1;
 
-    private final TuningView view;
     private final AccelCaps caps;
     private final DriveToPose pose;
-    private final PathPlanner paths;
+    private final PathService paths;
     private final PathRequest req = new PathRequest();
     private final PathResult polled = new PathResult();
     private final PathResult path = new PathResult();
@@ -63,7 +52,6 @@ public final class NavDriveStep implements TeleOpDrive.External {
     private int nearest;
     private boolean havePath;
     private boolean active;
-    private boolean done;
     private double fwd;
     private double left;
     private double turn;
@@ -77,24 +65,15 @@ public final class NavDriveStep implements TeleOpDrive.External {
     private double lastRepathS = Double.NEGATIVE_INFINITY;
     private boolean finishing;
     private long repaths;
-    private long pathsUsed;
-
-    /**
-     * {@code view}: the tuning view (null: the defaults); {@code paths}: the path planner ({@link PathService} on the
-     * robot). Setup only.
-     */
-    public NavDriveStep(TuningView view, PathPlanner paths) {
-        this.view = view;
+    public NavDriveStep(TuningView view, PathService paths) {
         this.paths = paths;
         caps = new AccelCaps(view);
         pose = new DriveToPose(caps).useDetour(true);
     }
 
-
-    /** No goal: inactive, the path dropped (a new OpMode, a driver take-over). */
+    /** Drops the goal and the path (a driver take-over). */
     public void reset() {
         active = false;
-        done = false;
         mode = DriveGoal.MODE_NONE;
         havePath = false;
         finishing = false;
@@ -108,18 +87,13 @@ public final class NavDriveStep implements TeleOpDrive.External {
         pose.cancel();
     }
 
-    /**
-     * One loop (step 7, after the goal was written): this loop's powers for {@code goal} from the pose, the world's
-     * tracks, and the last avoidance result ({@code lastAvoid}; null: none). {@code red}: our alliance.
-     */
+    /** One loop, after the goal was written. {@code lastAvoid}: the last avoidance result. */
     public void update(DriveGoal goal, RobotState s, WorldView world, AvoidResult lastAvoid, boolean red, double tS,
                        double dtS) {
         fwd = 0.0;
         left = 0.0;
         turn = 0.0;
-        if (paths instanceof PathService) {
-            ((PathService) paths).setNow(tS);
-        }
+        paths.setNow(tS);
         int m = goal.mode;
         if (m == DriveGoal.MODE_NONE || !finite(s.xM) || !finite(s.yM) || !finite(s.headingRad)) {
             if (mode != DriveGoal.MODE_NONE) {
@@ -136,62 +110,51 @@ public final class NavDriveStep implements TeleOpDrive.External {
             goalX = goal.goalXM;
             goalY = goal.goalYM;
             goalH = goal.goalHeadingRad;
-            done = false;
             finishing = false;
             havePath = false;
             vCmd = 0.0;
             pose.setGoal(goalX, goalY, goalH, Double.NaN, 0.0, Math.max(0.01, goal.tolM), Math.max(0.01, goal.tolRad),
                     POSE_TIMEOUT_S, 1.0);
             if (m == DriveGoal.MODE_PATH) {
-                askPath(s, world, red, goal.liftUp, tS);
+                askPath(s, world, red, tS);
             }
         }
-        double key = goal.liftUp ? 1.0 : 0.0;
-        switch (m) {
-            case DriveGoal.MODE_HOLD:
-                done = true;
-                break;
-            case DriveGoal.MODE_PATH:
-                followPath(goal, s, world, lastAvoid, red, key, tS, dtS);
-                break;
-            default:
-                finish(s, key, dtS);
-                break;
+        if (m == DriveGoal.MODE_PATH) {
+            followPath(s, world, lastAvoid, red, tS, dtS);
+        } else if (m != DriveGoal.MODE_HOLD) {
+            finish(s, dtS);
         }
     }
 
-    private void finish(RobotState s, double key, double dtS) {
-        pose.step(s.xM, s.yM, s.headingRad, s.vxMPerS, s.vyMPerS, key, dtS);
+    private void finish(RobotState s, double dtS) {
+        pose.step(s.xM, s.yM, s.headingRad, s.vxMPerS, s.vyMPerS, LIFT_DOWN, dtS);
         fwd = pose.forward();
         left = pose.left();
         turn = pose.turn();
-        done = pose.done();
     }
 
-    private void followPath(DriveGoal goal, RobotState s, WorldView world, AvoidResult lastAvoid, boolean red,
-                            double key, double tS, double dtS) {
+    private void followPath(RobotState s, WorldView world, AvoidResult lastAvoid, boolean red, double tS, double dtS) {
         if (paths.poll(polled) && polled.seq == seq && polled.valid) {
             path.copyFrom(polled);
             sample();
             havePath = true;
-            pathsUsed++;
         }
         boolean wantRepath = lastAvoid != null && lastAvoid.repath;
         if (havePath && !finishing && !wantRepath) {
             wantRepath = crossed(s, world, tS);
         }
         if (wantRepath && tS - lastRepathS >= REPATH_MIN_S && !finishing) {
-            askPath(s, world, red, goal.liftUp, tS);
+            askPath(s, world, red, tS);
             repaths++;
         }
         if (finishing || !havePath) {
             if (!finishing && StrictMath.hypot(goalX - s.xM, goalY - s.yM) <= FINISH_M) {
                 finishing = true;
             }
-            finish(s, key, dtS);
+            finish(s, dtS);
             return;
         }
-        // nearest sample, forward only
+        // the nearest sample, forward only
         int best = nearest;
         double bestD = Double.POSITIVE_INFINITY;
         int stop = Math.min(samples, nearest + KineticToPedro.SAMPLES * 2);
@@ -206,7 +169,7 @@ public final class NavDriveStep implements TeleOpDrive.External {
         double remaining = sAlong[samples - 1] - sAlong[best];
         if (remaining <= FINISH_M || StrictMath.hypot(goalX - s.xM, goalY - s.yM) <= FINISH_M) {
             finishing = true;
-            finish(s, key, dtS);
+            finish(s, dtS);
             return;
         }
         int c = best;
@@ -223,13 +186,12 @@ public final class NavDriveStep implements TeleOpDrive.External {
         double sn = StrictMath.sin(h);
         double rdx = dirX * co + dirY * sn;
         double rdy = -dirX * sn + dirY * co;
-        double a = caps.alongRobot(key, rdx, rdy);
+        double a = caps.alongRobot(LIFT_DOWN, rdx, rdy);
         double vFull = AccelCaps.FULL_POWER_SPEED_MPS;
-        double vMax = vFull; // the speed cap is TeleOpDrive's budget (External.speedCap)
-        double vProfile = Math.min(vMax, StrictMath.sqrt(2.0 * a * remaining));
+        double vProfile = Math.min(vFull, StrictMath.sqrt(2.0 * a * remaining));
         double vToward = s.vxMPerS * dirX + s.vyMPerS * dirY;
         if (!(vCmd > 0.0)) {
-            vCmd = Math.max(0.0, Math.min(vMax, finite(vToward) ? vToward : 0.0));
+            vCmd = Math.max(0.0, Math.min(vFull, finite(vToward) ? vToward : 0.0));
         }
         vCmd = Math.min(vProfile, vCmd + a * Math.max(0.0, dtS));
         double power = Math.max(DriveToPose.KS_POWER, vCmd / vFull);
@@ -260,18 +222,16 @@ public final class NavDriveStep implements TeleOpDrive.External {
         }
     }
 
-    /** A track's predicted keep-out circle crosses the path ahead within the look-ahead of travel. */
+    /** A robot's predicted keep-out circle crosses the path within the look-ahead of travel. */
     private boolean crossed(RobotState s, WorldView world, double tS) {
-        double look = REPATH_LOOKAHEAD_S;
         double speed = Math.max(0.3, StrictMath.hypot(s.vxMPerS, s.vyMPerS));
-        double horizonM = speed * look;
-        double sigmaK = OBSTACLE_SIGMA_K;
+        double horizonM = speed * REPATH_LOOKAHEAD_S;
         int n = Math.min(world.robotCount(), WorldView.MAX_ROBOTS);
         for (int r = 0; r < n; r++) {
             if (!(world.robotConf(r) >= MIN_TRACK_CONF)) {
                 continue;
             }
-            double rad = world.robotRadiusM(r) + StaticKeepOuts.HALF_SIDE_M + sigmaK * sigma(world, r);
+            double rad = keepOutM(world, r);
             for (int i = nearest; i < samples && sAlong[i] - sAlong[nearest] <= horizonM; i++) {
                 double tAhead = (sAlong[i] - sAlong[nearest]) / speed;
                 double px = world.robotXM(r) + world.robotVxMps(r) * tAhead;
@@ -284,13 +244,14 @@ public final class NavDriveStep implements TeleOpDrive.External {
         return false;
     }
 
-    private static double sigma(WorldView w, int r) {
-        double sg = w.robotSigmaM(r);
-        return finite(sg) && sg > 0.0 ? sg : 0.0;
+    private static double keepOutM(WorldView w, int r) {
+        double sigma = w.robotSigmaM(r);
+        return w.robotRadiusM(r) + StaticKeepOuts.HALF_SIDE_M
+                + OBSTACLE_SIGMA_K * (finite(sigma) && sigma > 0.0 ? sigma : 0.0);
     }
 
-    /** Fills and posts the path request from the pose to the goal with the tracks as circles. */
-    private void askPath(RobotState s, WorldView world, boolean red, boolean liftUp, double tS) {
+    /** Posts a path request from the pose to the goal with the robots as circles. */
+    private void askPath(RobotState s, WorldView world, boolean red, double tS) {
         req.clear();
         req.seq = ++seq;
         req.startXM = s.xM;
@@ -301,11 +262,7 @@ public final class NavDriveStep implements TeleOpDrive.External {
         req.goalXM = goalX;
         req.goalYM = goalY;
         req.goalHeadingRad = goalH;
-        req.liftUp = liftUp;
-        req.autoPeriod = false;
         req.red = red;
-        double look = REPATH_LOOKAHEAD_S;
-        double sigmaK = OBSTACLE_SIGMA_K;
         int n = Math.min(world.robotCount(), WorldView.MAX_ROBOTS);
         int k = 0;
         for (int r = 0; r < n && k < PathRequest.MAX_OBSTACLES; r++) {
@@ -314,9 +271,8 @@ public final class NavDriveStep implements TeleOpDrive.External {
             }
             req.obstacleX[k] = world.robotXM(r);
             req.obstacleY[k] = world.robotYM(r);
-            req.obstacleR[k] = world.robotRadiusM(r) + StaticKeepOuts.HALF_SIDE_M + sigmaK * sigma(world, r);
-            req.obstacleFromS[k] = tS;
-            req.obstacleToS[k] = tS + 2.0 * look;
+            req.obstacleR[k] = keepOutM(world, r);
+            req.obstacleToS[k] = tS + 2.0 * REPATH_LOOKAHEAD_S;
             k++;
         }
         req.obstacleCount = k;
@@ -327,8 +283,6 @@ public final class NavDriveStep implements TeleOpDrive.External {
     private static boolean finite(double v) {
         return !Double.isNaN(v) && !Double.isInfinite(v);
     }
-
-    // ------------------------------------------------------------------------------------------------ External
 
     @Override
     public boolean active() {
@@ -355,35 +309,11 @@ public final class NavDriveStep implements TeleOpDrive.External {
         return cap;
     }
 
-    /** The goal is reached (inside the tolerances for the settle window), or held. */
-    public boolean done() {
-        return done;
-    }
-
-    /** A path is being followed (not the detour or the finishing move). */
-    public boolean following() {
-        return active && mode == DriveGoal.MODE_PATH && havePath && !finishing;
-    }
-
-    /** Distance to the goal on the last step (m). */
-    public double distanceM(RobotState s) {
-        return StrictMath.hypot(goalX - s.xM, goalY - s.yM);
-    }
-
     public long repaths() {
         return repaths;
     }
 
-    public long pathsUsed() {
-        return pathsUsed;
-    }
-
-    /** The drive-to-pose controller of the finishing moves (tests). */
-    public DriveToPose pose() {
-        return pose;
-    }
-
-    /** The newest path being followed. */
+    /** The path being followed. */
     public PathResult path() {
         return path;
     }

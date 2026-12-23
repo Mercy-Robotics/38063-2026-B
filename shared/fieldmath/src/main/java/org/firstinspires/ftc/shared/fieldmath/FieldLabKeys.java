@@ -1,12 +1,6 @@
 package org.firstinspires.ftc.shared.fieldmath;
 
-/**
- * Every section and key name of {@code data/fieldlab.json} and the fixed-bin rules of its
- * distributions. The file keeps {@code {"schema": 1, "note": ..., "values": {...}}}; sections sit under {@code values}.
- * Each section has a {@link Meta} object. "Dist" below means a {@link Distribution} object; "number", "text", "bool",
- * and "list" are plain JSON values. FIELDLAB writes the card files, ANALYZE turns them into these sections, and the
- * sim and budget tests read them, all through these names.
- */
+/** Section and key names of {@code data/fieldlab.json} and its bin rules. "Dist" is a {@link Distribution} object. */
 public final class FieldLabKeys {
     private FieldLabKeys() {
     }
@@ -30,7 +24,7 @@ public final class FieldLabKeys {
     public static final String SD_STALL = "sdStall";
     public static final String PINPOINT_FACTS = "pinpointFacts";
 
-    /** The sections M2's cards write, in file order. */
+    /** The hub card sections, in file order. */
     public static final String[] M2_SECTIONS = {TX_COSTS, LOOP_PERIOD, CPU_FACTOR, LIMELIGHT, HIVE_TAGS, SD_STALL,
             PINPOINT_FACTS};
 
@@ -38,7 +32,7 @@ public final class FieldLabKeys {
     public static final String[] RESERVED_SECTIONS = {"fieldCheck", "pinpoint", "drive", "impact", "wallSensors",
             "hiveTip", "balls", "videoSync", "kineticCost"};
 
-    /** The card that fills each M2 section, in {@link #M2_SECTIONS} order. */
+    /** The card that fills each section, in {@link #M2_SECTIONS} order. */
     public static final String[] M2_SECTION_CARDS = {"FL-01", "FL-02", "FL-03", "FL-09", "FL-10", "FL-15", "FL-16"};
 
     // ---------------------------------------------------------------------------------------------------- bin rules
@@ -49,10 +43,7 @@ public final class FieldLabKeys {
     /** Loop periods and other loop-scale times: 1 ms bins, 200 bins, as {@code LoopTimer}. */
     public static final double LOOP_BIN_MS = 1.0;
     public static final int LOOP_BINS = 200;
-    /**
-     * Slow events ({@code txCostsMs.ehTimeout.*}, {@code txCostsMs.i2cFail.*.ms}, {@code pinpointFacts.resetMs} and
-     * {@code recalibrateMs}): 10 ms bins, 200 bins.
-     */
+    /** Slow events (hub timeouts, I2C failures, Pinpoint reset and recalibrate): 10 ms bins, 200 bins. */
     public static final double SLOW_BIN_MS = 10.0;
     public static final int SLOW_BINS = 200;
     /** Millimeter errors ({@code hiveTags.tapeCheckMm}, absolute values): 1 mm bins, 50 bins. */
@@ -143,10 +134,7 @@ public final class FieldLabKeys {
         public static final String[] FAIL_DEVICES = {FAIL_PINPOINT, FAIL_COLOR_V3, FAIL_REV2M};
         public static final String FAIL_MS = "ms";
         public static final String FAIL_REPORTED = "reported";
-        /**
-         * The {@code reported} values: an exception, all zeros, the last good read repeated, or other values than the
-         * last good read (garbage). FL-01 writes the exception as {@code exception <Type>}; the first word counts.
-         */
+        /** {@code reported} values; FL-01 writes an exception as {@code exception <Type>} and the first word counts. */
         public static final String REPORTED_EXCEPTION = "exception";
         public static final String REPORTED_ZEROS = "zeros";
         public static final String REPORTED_STALE = "stale";
@@ -268,10 +256,7 @@ public final class FieldLabKeys {
 
     // ------------------------------------------------------------------------------------------------ FL-10 hiveTags
 
-    /**
-     * {@code hiveTags} (FL-10), all HIVE-local: {@code <hive>.<state>.<tag id>} holds one tag's pose
-     * (numbers; mm and deg).
-     */
+    /** {@code <hive>.<state>.<tag id>}: one tag's HIVE-local pose (mm and deg). */
     public static final class Hive {
         private Hive() {
         }

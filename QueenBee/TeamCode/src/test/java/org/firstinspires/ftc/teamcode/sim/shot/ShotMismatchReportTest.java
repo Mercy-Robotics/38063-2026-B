@@ -13,12 +13,9 @@ import java.util.Locale;
 import org.junit.Test;
 
 /**
- * The nightly mismatch report: no gate. The still grid in the
- * {@link ShotTruthWorld.Kind#MISMATCH} world (Cd 0.60, CL -0.05, eta -3%, mass +4%, air +3%, with drift), with the
- * oracle (what perfect knowledge can do there) and, once {@code ShotSimGate.WIRED}, the robot's solver (what the robot
- * does with its wrong model: its make rate, refusals, and P(make) calibration), plus the CELL restitution sweep (the
- * oracle's make rate at e 0.20 to 0.60, the capture sensitivity of {@link ShotTruthWorld#COR_CELL}). Written to
- * {@code build/reports/shot-sim/shots-mismatch.md}. The PR set runs a few shots so the report code stays working.
+ * A report, not a gate: the still grid in the {@link ShotTruthWorld.Kind#MISMATCH} world with the oracle and the
+ * robot's solver, plus the oracle's make rate over CELL restitution. Written to {@code
+ * build/reports/shot-sim/shots-mismatch.md}. The small set runs a few shots so the report code stays working.
  */
 public class ShotMismatchReportTest {
     @Test
@@ -35,20 +32,14 @@ public class ShotMismatchReportTest {
         oracle.write("shots-mismatch: oracle in the mismatch world, seed 7001.");
         sb.append(line("oracle, mismatch world", oracle));
 
-        if (ShotSimGate.WIRED) {
-            ShotTruthWorld w2 = new ShotTruthWorld(ShotTruthWorld.Kind.MISMATCH, 7001L,
-                    ShotTruthWorld.RobotValues.fromRobot());
-            ShotRig rig2 = new ShotRig(w2);
-            ShotPolicy solver = ShotScenarios.solverPolicy(rig2);
-            if (solver != null) {
-                ShotMonteCarlo s = ShotScenarios.runStill("shots-mismatch-solver", rig2, solver, perPiece);
-                s.write("shots-mismatch: solver policy in the mismatch world, seed 7001.");
-                sb.append(line("solver, mismatch world", s));
-                sb.append("\nSolver P(make) calibration:\n\n").append(s.calibrationMarkdown()).append('\n');
-            }
-        } else {
-            sb.append("Solver: not wired yet (ShotSimGate.WIRED false).\n");
-        }
+        ShotTruthWorld w2 = new ShotTruthWorld(ShotTruthWorld.Kind.MISMATCH, 7001L,
+                ShotTruthWorld.RobotValues.fromRobot());
+        ShotRig rig2 = new ShotRig(w2);
+        SolverPolicy solver = new SolverPolicy(rig2);
+        ShotMonteCarlo s = ShotScenarios.runStill("shots-mismatch-solver", rig2, solver, perPiece);
+        s.write("shots-mismatch: solver policy in the mismatch world, seed 7001.");
+        sb.append(line("solver, mismatch world", s));
+        sb.append("\nSolver P(make) calibration:\n\n").append(s.calibrationMarkdown()).append('\n');
 
         sb.append("\n## CELL restitution sweep (oracle, nominal world)\n\n| e | attempts | made | make rate |\n"
                 + "|---|---|---|---|\n");

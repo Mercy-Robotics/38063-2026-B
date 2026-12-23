@@ -3,12 +3,9 @@ package org.firstinspires.ftc.teamcode.auto.plan;
 import org.firstinspires.ftc.teamcode.game.ParkSpots;
 
 /**
- * The candidate tasks of a node, in generation order: SHOOT (the best two
- * spots for the up side, from here, on the move into PARK), FLOWER_PULL, COLLECT_GARDEN, COLLECT_LANE (the partner row,
- * the wall row), COLLECT_SEEN (the nearest seen singles), COLLECT_LOADING_ZONE, WAIT_FOR_TIP, RELOCALIZE, SCAN, YIELD,
- * FLOWER_NECTAR, PARK. Each is tried once through the {@link TaskScorer} (infeasible ones drop) and ranked by its
- * value rate (points and resources gained per second); the menu keeps the best {@code maxCandidates}, always with the
- * best PARK in AUTO. Ties keep generation order. Preallocated; zero allocation.
+ * The candidate tasks of a node. Each is tried once through the {@link TaskScorer}, infeasible ones drop, and the rest
+ * rank by value gained per second; the menu keeps the best {@code max}, always with the best PARK in AUTO. Ties keep
+ * generation order. No allocation.
  */
 public final class TaskMenu {
     /** Raw candidates generated at most. */
@@ -26,9 +23,7 @@ public final class TaskMenu {
         }
     }
 
-    /**
-     * Builds the menu of {@code node} into {@code out} (at least {@code max} preallocated tasks) and returns its size.
-     */
+    /** Builds the menu into {@code out} (at least {@code max} preallocated tasks) and returns its size. */
     public int build(PlanNode node, TaskScorer sc, Task[] out, int max) {
         n = 0;
         PlannerConfig c = sc.cfg();
@@ -107,20 +102,20 @@ public final class TaskMenu {
             }
         }
         if (!auto && root.loadingZoneExp >= 0.5) {
-            add(node, sc, TaskKind.COLLECT_LOADING_ZONE, 0, PlanField.parkX(ParkSpots.MID), PlanField.parkY(ParkSpots.MID),
-                    StrictMath.PI, false);
+            add(node, sc, TaskKind.COLLECT_LOADING_ZONE, 0, PlanField.parkX(ParkSpots.MID),
+                    PlanField.parkY(ParkSpots.MID), StrictMath.PI, false);
         }
         if (!node.partnerVolleyDone) {
             add(node, sc, TaskKind.WAIT_FOR_TIP, 0, node.x, node.y, node.h, false);
         }
         if (!node.poseTrusted) {
-            add(node, sc, TaskKind.RELOCALIZE, 0, PlanField.spotX(PlanField.SPOT_A2), PlanField.spotY(PlanField.SPOT_A2),
-                    StrictMath.PI / 2.0, false);
+            add(node, sc, TaskKind.RELOCALIZE, 0, PlanField.spotX(PlanField.SPOT_A2),
+                    PlanField.spotY(PlanField.SPOT_A2), StrictMath.PI / 2.0, false);
         }
         if (!auto) {
             add(node, sc, TaskKind.SCAN, Lanes.WALL_ROW, node.x, node.y, node.h, false);
             add(node, sc, TaskKind.YIELD, 0, node.x, node.y, node.h, false);
-            if (sc.horizon() == Horizon.ENDGAME && c.flowerLobAllowed) {
+            if (root.horizon == Horizon.ENDGAME && c.flowerLobAllowed) {
                 for (int f = 0; f < PlanField.OUR_FLOWERS; f++) {
                     add(node, sc, TaskKind.FLOWER_NECTAR, f, PlanField.preX(f), PlanField.preY(f), PlanField.dockH(f),
                             false);
@@ -135,7 +130,7 @@ public final class TaskMenu {
                 parkIdx = n - 1;
             }
         }
-        // rank: rate descending, ties in generation order (insertion sort, n is small)
+        // insertion sort by rate, descending
         for (int i = 0; i < n; i++) {
             order[i] = i;
         }
@@ -168,24 +163,12 @@ public final class TaskMenu {
         if (n >= MAX_MENU) {
             return false;
         }
-        Task t = raw[n];
-        t.clear();
-        t.kind = kind;
-        t.targetId = target;
-        t.xM = x;
-        t.yM = y;
-        t.headingRad = h;
-        t.onTheMove = onTheMove;
-        int r = sc.apply(node, t, tmp, null, false);
-        if (r == TaskScorer.INFEASIBLE) {
-            return false;
-        }
-        if (Double.isNaN(t.xM)) {
-            t.xM = tmp.x;
-            t.yM = tmp.y;
-            t.headingRad = tmp.h;
-        }
-        if (kind == TaskKind.COLLECT_SEEN) {
+Task t = raw[n];
+PlannerFallback.set(t, kind, target, x, y, h, onTheMove);
+if (sc.apply(node, t, tmp, null, false) == TaskScorer.INFEASIBLE) {
+    return false;
+}
+if (Double.isNaN(t.xM) || kind == TaskKind.COLLECT_SEEN) {
             t.xM = tmp.x;
             t.yM = tmp.y;
             t.headingRad = tmp.h;

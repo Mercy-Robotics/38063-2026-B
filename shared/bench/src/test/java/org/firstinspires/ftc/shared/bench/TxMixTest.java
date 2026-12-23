@@ -7,12 +7,7 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
-/**
- * FL-02's mixes: the ops per loop, the paced rule of (no two
- * paced reads in one loop; every due battery and IMU read happens within 2 loops), against a stateful reference copy of
- * the schedule, and no allocation. {@code TxMixSyncTest} (QueenBee) checks the slots against {@code QbTuning.Io} and
- * {@code I2cSchedule}.
- */
+/** The paced reads against a stateful reference schedule; {@code TxMixSyncTest} checks them against Queen Bee's. */
 public class TxMixTest {
     private final MixOp[] ops = new MixOp[TxMix.MAX_OPS];
 

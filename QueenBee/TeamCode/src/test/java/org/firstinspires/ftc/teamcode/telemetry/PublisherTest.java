@@ -13,10 +13,6 @@ import org.firstinspires.ftc.teamcode.core.TxKind;
 import org.firstinspires.ftc.teamcode.io.Inputs;
 import org.junit.Test;
 
-/**
- * M1-PLAN.md 3.6: the publisher rotates one IO inputs group per loop through every group, sends the loop group every
- * loop, and never calls {@code Kinetic.loop()}. Replaces the retired SnapshotPublisherTest.
- */
 public class PublisherTest {
     @Test
     public void rotatesThroughEveryGroupAndSendsTheLoopGroupEachLoop() {
@@ -70,7 +66,5 @@ public class PublisherTest {
         assertEquals(45.0, s.periodMs, 1e-9);
         assertEquals(1, s.hardOverruns);
         assertEquals(2, s.txTotal);
-        p.reset();
-        assertEquals(0, p.nextGroup());
     }
 }

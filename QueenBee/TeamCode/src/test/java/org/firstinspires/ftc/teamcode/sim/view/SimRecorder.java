@@ -29,47 +29,15 @@ import java.nio.file.Files;
 import java.util.Locale;
 
 /**
- * The sim run's view recorder (SIM-3D-DESIGN 3.3, 3.4, 7; MV-1a): one WPILOG per run that Kinetic and AdvantageScope
- * open, with the sim's truth on a 20 ms grid of sim time. It reads the world and the robot's belief and writes nothing
- * back, so a run's state hash is the same with it on or off.
- * <p>
- * Each frame (the first robot loop at or after each grid point; WPILOG time = sim time since the recorder started, us):
- * <ul>
- * <li>the Kinetic viewer contract in the FTC center frame ({@link AScopeFrame}), each
- * entry with its role metadata: {@code AScope/Field/Truth} and {@code AScope/Field/Robot} ({@code struct:Pose2d}: the
- * true chassis for the robot model, the belief as a ghost), {@code AScope/Field/Pieces/pollen},
- * {@code nectar/Red}, {@code nectar/Blue} ({@code struct:Pose3d[]}, with the roll),
- * {@code AScope/Field/Elements/hiveRed} and {@code hiveBlue} ({@code double}: the angle about the pivot axis, rad,
- * the tip state times the half swing), {@code AScope/Field/Shots/TrueArc} and {@code Predicted}
- * ({@code struct:Translation3d[]}: the true and the predicted arc), and {@code AScope/Match/Phase} (on change);</li>
- * <li>AdvantageScope's timeline booleans {@code /DriverStation/Enabled} and {@code /DriverStation/Autonomous} (leading
- * slash), from the contract phase ({@link AScopeContract#enabled}, {@link AScopeContract#autonomous}), at the first
- * frame and on change, so the auto and teleop bands match {@code AScope/Match/Phase};</li>
- * <li>Kinetic-style plain entries in frame P: {@code /Field/Truth} and {@code /Field/Robot} ({@code double[3]}, m, pose
- * metadata), {@code Sim/Pieces/<Kind>} ({@code double[3N]}, in), {@code <Kind>Ids} and {@code <Kind>State},
- * {@code Sim/Hive/<Red|Blue>/Tip}, {@code Moving}, {@code UpCount}, {@code Sim/Shot/TrueArc}, {@code Landing},
- * {@code Shot/Arc3d} (in, 10 Hz while shown), {@code Sim/Truth/*} joints, {@code Sim/Partner/Pose} (x, y in, heading
- * deg; only with a partner), {@code Sim/Match/Phase}, {@code TimeS}, {@code LeftS},
- * {@code Sim/Referee/Score}, {@code Sim/Shot/Launches}, {@code Made}, {@code Fired}, {@code Kinetic/Marks}
- * ({@code practice} phase marks, each the {@code AScope/Match/Phase} string at the same time; {@code shot} marks), and
- * {@code Sim/Meta} once.</li>
- * <li>with the sim arena's agents: {@code AScope/Field/Partner} ({@code struct:Pose3d}, the
- * partner agent's true pose) and {@code AScope/Field/Opponents} ({@code struct:Pose3d[]}), on change, each started in
- * the first frame that has agents; {@code Sim/Partner/Pose} then follows the partner agent;</li>
- * <li>the autonomy belief entries through {@link AScopeView.Autonomy} (the hub writer's code, on this log's ids):
- * {@code AScope/Field/Tracks/Robots} and {@code Tracks/Balls/<kind>} once {@link #setWorld} is given the robot's
- * world model, {@code AScope/Field/Path/Active} once {@link #setPath} is, and {@code AScope/Field/Robot/Components}
- * from the true joints only when a local component rig is installed ({@link #setRig}; R1).</li>
- * </ul>
- * A run with none of these sources writes the older log byte for byte. Poses and the match clock are written every
- * frame; everything else only when it changes (WPILOG keeps the last value),
- * so balls at rest cost nothing. Units: struct entries m and rad; pose entries m; {@code Sim/*} in and deg as named.
+ * One WPILOG per sim run for Kinetic and AdvantageScope: truth and belief on a 20 ms grid. Read only, so the state
+ * hash matches with it off. {@code AScope/*} entries are the viewer contract (FTC center frame, m, rad); {@code
+ * Sim/*} use in and deg; {@code /Field/*} are frame P. Poses and clock every frame, everything else on change.
  */
 public final class SimRecorder {
     /** The frame grid (50 Hz of sim time). */
     public static final long FRAME_NS = 20_000_000L;
     public static final double M_TO_IN = 1.0 / 0.0254;
-    /** The predicted arc's rate while it is shown (10 Hz, SIM-3D-DESIGN 3.2). */
+    /** The predicted arc's rate while it is shown (10 Hz). */
     public static final long ARC_PERIOD_US = 100_000L;
 
     public static final String FIELD_TRUTH = "/Field/Truth";
@@ -172,10 +140,7 @@ public final class SimRecorder {
     private final int[] cell3 = new int[3];
 
     /**
-     * Starts a recording of {@code runner}'s world from now (WPILOG time 0). {@code scenario} names the run in
-     * {@code Sim/Meta}. The view's frame is always the manual one (the sim world is built on {@code field.size}, so a
-     * moved frame center would move every sim object off center); its half swing is the sim's unless the local override
-     * {@link HiveView#HALF_SWING_PROPERTY} is set.
+     * Records {@code runner}'s world from now (time 0); {@code scenario} names the run. Always the manual frame.
      */
     public SimRecorder(MatchRunner runner, String scenario) {
         this(runner, scenario, AScopeFrame.manual());
@@ -277,7 +242,7 @@ public final class SimRecorder {
         autonomy.setPath(path == null ? null : new PathResultSource(path));
     }
 
-    /** A local component rig for {@code AScope/Field/Robot/Components} from the true joints (null: none; R1). */
+    /** A local component rig for the robot's joints (null: none). */
     public void setRig(AScopeView.Rig rig) {
         autonomy.setRig(rig);
     }
@@ -304,7 +269,7 @@ public final class SimRecorder {
         return v == null || v.isEmpty() ? "dev" : v;
     }
 
-    // ------------------------------------------------------------------------------------------------ frames
+    // ---- frames
 
     /** Call after every robot loop: writes a frame when the sim clock reached the next grid point. */
     public void tick() {
@@ -456,7 +421,7 @@ public final class SimRecorder {
         return true;
     }
 
-    /** A robot's Pose3d (frame P pose to the FTC center frame, on the floor) into {@code bytes} at {@code o}. */
+    /** A frame-P pose as a floor Pose3d in the FTC center frame into {@code bytes} at {@code o}. */
     private int pose3d(int o, double x, double y, double headingRad) {
         double h = AScopeFrame.heading(headingRad);
         return WpiStruct.putPose3d(bytes, o, frame.x(x, y), frame.y(x, y), 0.0, StrictMath.cos(h / 2.0), 0.0, 0.0,
@@ -548,7 +513,7 @@ public final class SimRecorder {
             d[3 * j + 2] = arc.z(j);
         }
         if (n > 0 && lastArc.n > 0 && us - lastArcUs < ARC_PERIOD_US) {
-            return; // the solver's arc moves every loop while a ball is held: 10 Hz is enough (3.2)
+            return; // the solver's arc moves every loop while a ball is held: 10 Hz is enough
         }
         if (!lastArc.changed(d, 3 * n)) {
             return;
@@ -592,7 +557,7 @@ public final class SimRecorder {
                     phase = "INIT";
                     break;
             }
-            // no match clock: a running robot is in AUTO or TELEOP by its OpMode kind (these runs have no endgame)
+            // no match clock: AUTO or TELEOP by OpMode kind
             boolean running = "RUNNING".equals(phase);
             boolean auto = runner.kind() == MatchInputs.Kind.AUTO;
             phaseA = AScopeContract.phase(running && auto, false, running && !auto, MatchTimeline.TELEOP_S,
@@ -609,7 +574,7 @@ public final class SimRecorder {
         }
         if (phaseA != null && !phaseA.equals(lastPhaseA)) {
             w.appendString(idPhaseA, us, phaseA);
-            // the practice mark is the contract phase itself (same string, same time), so the two timelines agree
+            // the practice mark is the contract phase itself, so the timelines agree
             w.appendMark(idMarks, us, "practice", phaseA.toUpperCase(Locale.ROOT),
                     "{\"phase\":\"" + phaseA + "\"}");
             lastPhaseA = phaseA;
@@ -652,8 +617,7 @@ public final class SimRecorder {
     }
 
     /**
-     * An alliance's live points (Table 10-2 subset): 20 per TIP of its HIVE caused by a ball and 2 per ball in its up
-     * CELL now; for our alliance, the referee's full end assessment once it is made.
+     * Live points: 20 per ball-caused TIP and 2 per ball in the up CELL; the referee's final assessment once made.
      */
     private double score(Hives hives, int hive, long now) {
         if (balls != null && balls.referee().assessed && Hives.owner(hive) == balls.ours) {
@@ -662,7 +626,7 @@ public final class SimRecorder {
         return Referee.TIP_POINTS * hives.tipsBy(hive) + Referee.CELL_POINTS * hives.upCellCount(hive, now);
     }
 
-    // ------------------------------------------------------------------------------------------------ output
+    // ---- output
 
     /** The bytes written so far (a valid WPILOG at any frame boundary). */
     public byte[] bytes() {

@@ -1,7 +1,6 @@
 package org.firstinspires.ftc.teamcode.shot;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
@@ -14,11 +13,6 @@ import org.firstinspires.ftc.teamcode.config.QbTuning;
 import org.firstinspires.ftc.teamcode.config.TuningView;
 import org.junit.Test;
 
-/**
- * {@link ShotParams} reads every {@code QbTuning.Shot} tunable, each into the field named after it
- * ({@code CD_POLLEN} to {@code cdPollen}; a {@code _DEG} tunable to a {@code ...Rad} field in radians,
- * {@code _DEG_PER_S} to {@code ...RadPerS}), from tuning-view slots, so loop code never reads a tunable.
- */
 public class ShotParamsTest {
     private static final double DEG = Math.PI / 180;
 
@@ -59,7 +53,7 @@ public class ShotParamsTest {
         List<String> bad = new ArrayList<>();
         for (Field t : tunables) {
             if (t.getName().equals("PRESET_HOOD_DEG")) {
-                continue; // one value for both pieces: perPieceHelpers
+                continue;
             }
             String name = fieldName(t.getName());
             Field f;
@@ -90,7 +84,7 @@ public class ShotParamsTest {
         }
     }
 
-    /** A view whose every slot holds a distinct value, so a field read from the wrong slot shows. */
+    /** Every slot holds a distinct value, so a field read from the wrong slot shows. */
     private static final class DistinctView implements TuningView {
         final List<String> names = new ArrayList<>();
         final List<Class<?>> types = new ArrayList<>();
@@ -129,7 +123,6 @@ public class ShotParamsTest {
         ShotParams p = new ShotParams();
         p.bind(v);
         p.fill(v);
-        assertNotNull(p.boundView());
         for (Field t : shotTunables()) {
             if (t.getName().equals("PRESET_HOOD_DEG")) {
                 assertEquals((1000.0 + v.slotOf("Shot.PRESET_HOOD_DEG", 0)) * DEG, p.presetPollenHoodRad, 1e-9);
@@ -152,11 +145,6 @@ public class ShotParamsTest {
                 assertEquals(t.getName(), (1000.0 + slot) * k, f.getDouble(p), 1e-9);
             }
         }
-        ShotParams c = new ShotParams();
-        c.copyFrom(p);
-        assertEquals(p.eta0Nectar, c.eta0Nectar, 0.0);
-        assertEquals(p.cdNectar, c.cdNectar, 0.0);
-        assertEquals(p.trimVNectarRaised[7], c.trimVNectarRaised[7], 0.0);
     }
 
     @Test
@@ -186,7 +174,6 @@ public class ShotParamsTest {
         assertEquals(p.cdPollen, p.cd(ShotParams.POLLEN), 0.0);
         assertEquals(p.cdNectar, p.cd(ShotParams.NECTAR), 0.0);
         assertEquals(p.eta0Nectar, p.eta0(ShotParams.NECTAR), 0.0);
-        assertEquals(p.presetNectarHoodRad, p.presetHoodRad(ShotParams.NECTAR), 0.0);
         assertTrue(p.trimV(ShotParams.NECTAR, true) == p.trimVNectarRaised);
         assertTrue(p.trimPsiRad(ShotParams.POLLEN, false) == p.trimPsiPollenDownRad);
         assertEquals(55 * DEG, p.presetPollenHoodRad, 1e-15);

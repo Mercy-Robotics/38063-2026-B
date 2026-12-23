@@ -12,10 +12,6 @@ import java.util.Arrays;
 import org.firstinspires.ftc.teamcode.logging.LogRecord;
 import org.junit.Test;
 
-/**
- * {@code BallQueueTest}: up to 4 typed balls in physical order (head = at the gate, fired next), each with
- * its entry time and source; UNKNOWN kept as a ball; never a 5th (G407); the fixed-size log record round-trips.
- */
 public class BallQueueTest {
     @Test
     public void ballsKeepTheirPhysicalOrder() {
@@ -46,7 +42,6 @@ public class BallQueueTest {
         for (int i = 0; i < BallQueue.CAPACITY; i++) {
             assertTrue(q.addAtMouth(BallType.POLLEN, i, BallQueue.Source.S1));
         }
-        assertTrue(q.isFull());
         assertEquals(4, BallQueue.CAPACITY);
         assertFalse("G407: a 5th is refused", q.addAtMouth(BallType.OWN_NECTAR, 9.0, BallQueue.Source.S1));
         assertEquals(4, q.size());
@@ -60,9 +55,8 @@ public class BallQueueTest {
         assertEquals(1, q.size());
         assertSame("a null type is UNKNOWN", BallType.UNKNOWN, q.head());
         assertSame("a null source is S1", BallQueue.Source.S1, q.source(0));
-        assertEquals(1, q.unknownCount());
         assertTrue("typing recovery types the head", q.setType(0, BallType.POLLEN));
-        assertEquals(0, q.unknownCount());
+        assertSame(BallType.POLLEN, q.head());
         assertFalse(q.setType(1, BallType.POLLEN));
         assertFalse(q.setType(0, null));
     }
@@ -85,7 +79,7 @@ public class BallQueueTest {
         q.addAtMouth(BallType.POLLEN, 0.0, BallQueue.Source.S1);
         q.fillUnknown(3, 0.25, BallQueue.Source.DRIVER);
         assertEquals(3, q.size());
-        assertEquals(3, q.unknownCount());
+        assertSame("known balls become UNKNOWN too", BallType.UNKNOWN, q.head());
         assertSame(BallQueue.Source.DRIVER, q.source(2));
         q.fillUnknown(9, 0.0, BallQueue.Source.DRIVER);
         assertEquals("clamped to 4", 4, q.size());

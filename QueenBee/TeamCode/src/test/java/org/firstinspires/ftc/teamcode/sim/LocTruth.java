@@ -1,11 +1,11 @@
 package org.firstinspires.ftc.teamcode.sim;
 
 import org.firstinspires.ftc.teamcode.RobotState;
+import org.firstinspires.ftc.teamcode.localization.PoseState;
 
 import java.io.File;
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.Arrays;
@@ -13,17 +13,8 @@ import java.util.Map;
 import java.util.TreeMap;
 
 /**
- * Truth scoring for localization:
- * ATE over a run (RMS and p95 of the position error against the sim truth), the heading error, the position error
- * while a fix is fresh, NEES (the 3-dof error against the fused covariance, averaging near 3), NIS per source, the
- * per-reason confusion matrix (rejected but good, accepted but bad) written to {@code build/reports/loc-truth.md}, and
- * the "turned in place" detector of 6.14 (true yaw rate over 90 deg/s for over 1 s while the true translation is under
- * 0.1 m/s and the plan asks for under 15 deg/s). Test tree only: truth never reaches robot code.
- * <p>
- * The fused pose is read through {@link Probe}, which finds {@code RobotState.loc} by
- * name, so this package builds before the localizer is wired; until then it reads the mirror fields
- * ({@code RobotState.xM}, {@code yM}, {@code headingRad}) and reports no covariance. The per-loop signals the scoring
- * needs and {@code PoseState} does not carry yet are named in {@link Probe} and listed
+ * Localization truth scoring: ATE, heading error, NEES, NIS, the confusion matrix, and the turned-in-place
+ * detector. Truth never reaches robot code. The fused pose is read by name through {@link Probe}.
  */
 public final class LocTruth {
     /** The 6.14 detector: true yaw rate over this (rad/s) ... */
@@ -37,38 +28,15 @@ public final class LocTruth {
     /** An accepted update is "bad" when the error after it is over this many sigma. */
     public static final double BAD_SIGMA = 3.0;
 
-    /** True once CORE phase B wired the localizer ({@code LocSimGate.WIRED}, read by name; false when absent). */
-    public static boolean wired() {
-        try {
-            Class<?> c = Class.forName("org.firstinspires.ftc.teamcode.sim.LocSimGate");
-            return c.getField("WIRED").getBoolean(null);
-        } catch (ReflectiveOperationException e) {
-            return false;
-        }
-    }
-
     /** The seed set this run asked for ({@code -Pqb.simSet=nightly}; anything else is the PR set). */
     public static boolean nightly() {
         return "nightly".equals(System.getProperty("qb.simSet", "pr"));
     }
 
-    // ---------------------------------------------------------------- the fused pose, read by name
+    // ---- the fused pose
 
-    /**
-     * One loop's localizer output. Field names it looks for on {@code RobotState.loc}: the {@code PoseState} fields
-     * ({@code xM}, {@code yM}, {@code headingRad}, {@code pXX} to {@code pHH}, {@code fixAgeS}, {@code wallFixAgeS},
-     * {@code anchorAgeS}, {@code trust}, {@code lastReject}, {@code driveHold}, {@code holdReason},
-     * {@code relocalizedThisLoop}) plus the scoring signals {@link #NIS_D2}, {@link #NIS_DOF}, {@link #NIS_SOURCE},
-     * {@link #RANGE_UPDATE}, and {@link #FOLD} (handoffs).
-     */
+    /** One loop's localizer output, read from {@code RobotState.loc}. */
     public static final class Probe {
-        public static final String NIS_D2 = "lastUpdateD2";
-        public static final String NIS_DOF = "lastUpdateDof";
-        public static final String NIS_SOURCE = "lastUpdateKind";
-        public static final String RANGE_UPDATE = "rangeUpdatedThisLoop";
-        public static final String FOLD = "foldedThisLoop";
-
-        public boolean wired;
         public double xM;
         public double yM;
         public double headingRad;
@@ -84,67 +52,39 @@ public final class LocTruth {
         public boolean driveHold;
         public String holdReason = "NONE";
         public boolean relocalized;
-        /** NaN when the localizer made no update this loop or does not publish it. */
+        /** NaN when the localizer made no update this loop. */
         public double nisD2 = Double.NaN;
         public int nisDof;
         public String nisSource = "";
-        public boolean hasNis;
         public boolean rangeUpdate;
         public boolean fold;
-        public boolean hasModeSignals;
 
         /** Reads {@code s}. */
         public Probe read(RobotState s) {
-            Object loc = get(s, "loc");
-            wired = loc != null;
-            if (loc == null) {
-                xM = s.xM;
-                yM = s.yM;
-                headingRad = s.headingRad;
-                hasCovariance = false;
-                return this;
-            }
-            xM = dbl(loc, "xM");
-            yM = dbl(loc, "yM");
-            headingRad = dbl(loc, "headingRad");
-            double xx = dbl(loc, "pXX");
-            double xy = dbl(loc, "pXY");
-            double xh = dbl(loc, "pXH");
-            double yy = dbl(loc, "pYY");
-            double yh = dbl(loc, "pYH");
-            double hh = dbl(loc, "pHH");
-            p[0] = xx; p[1] = xy; p[2] = xh;
-            p[3] = xy; p[4] = yy; p[5] = yh;
-            p[6] = xh; p[7] = yh; p[8] = hh;
-            hasCovariance = xx > 0.0 && yy > 0.0 && hh > 0.0;
-            fixAgeS = dbl(loc, "fixAgeS");
-            Object w = get(loc, "wallFixAgeS");
-            if (w instanceof double[]) {
-                System.arraycopy((double[]) w, 0, wallFixAgeS, 0, 4);
-            }
-            anchorAgeS = dbl(loc, "anchorAgeS");
-            trust = String.valueOf(get(loc, "trust"));
-            Object rej = get(loc, "lastReject");
-            lastReject = String.valueOf(rej);
-            lastRejectKind = String.valueOf(get(rej, "kind"));
-            driveHold = bool(loc, "driveHold");
-            holdReason = String.valueOf(get(loc, "holdReason"));
-            relocalized = bool(loc, "relocalizedThisLoop");
-            Object d2 = get(loc, NIS_D2);
-            hasNis = d2 instanceof Double;
-            nisD2 = hasNis ? (Double) d2 : Double.NaN;
-            Object dof = get(loc, NIS_DOF);
-            nisDof = dof instanceof Integer ? (Integer) dof : 0;
-            nisSource = String.valueOf(get(loc, NIS_SOURCE));
-            Object ru = get(loc, RANGE_UPDATE);
-            Object fo = get(loc, FOLD);
-            hasModeSignals = ru instanceof Boolean && fo instanceof Boolean;
-            rangeUpdate = ru instanceof Boolean && (Boolean) ru;
-            fold = fo instanceof Boolean && (Boolean) fo;
+            PoseState loc = s.loc;
+            xM = loc.xM;
+            yM = loc.yM;
+            headingRad = loc.headingRad;
+            loc.covariance(p);
+            hasCovariance = loc.pXX > 0.0 && loc.pYY > 0.0 && loc.pHH > 0.0;
+            fixAgeS = loc.fixAgeS;
+            System.arraycopy(loc.wallFixAgeS, 0, wallFixAgeS, 0, 4);
+            anchorAgeS = loc.anchorAgeS;
+            trust = String.valueOf(loc.trust);
+            lastReject = String.valueOf(loc.lastReject);
+            lastRejectKind = String.valueOf(loc.lastReject.kind);
+            driveHold = loc.driveHold;
+            holdReason = String.valueOf(loc.holdReason);
+            relocalized = loc.relocalizedThisLoop;
+            nisD2 = loc.lastUpdateD2;
+            nisDof = loc.lastUpdateDof;
+            nisSource = loc.lastUpdateKind;
+            rangeUpdate = loc.rangeUpdatedThisLoop;
+            fold = loc.foldedThisLoop;
             return this;
         }
 
-        /** The 1-sigma position radius (sqrt of the larger eigenvalue of the xy block), m; NaN without covariance. */
+        /** 1-sigma position radius (larger xy eigenvalue), m; NaN without covariance. */
         public double positionSigmaM() {
             if (!hasCovariance) {
                 return Double.NaN;
@@ -158,49 +98,7 @@ public final class LocTruth {
         }
     }
 
-    private static final Map<String, Field> FIELDS = new TreeMap<>();
-
-    private static Object get(Object o, String name) {
-        if (o == null) {
-            return null;
-        }
-        String key = o.getClass().getName() + "#" + name;
-        Field f;
-        if (FIELDS.containsKey(key)) {
-            f = FIELDS.get(key);
-        } else {
-            f = null;
-            for (Class<?> c = o.getClass(); c != null && f == null; c = c.getSuperclass()) {
-                try {
-                    f = c.getDeclaredField(name);
-                    f.setAccessible(true);
-                } catch (NoSuchFieldException e) {
-                    f = null;
-                }
-            }
-            FIELDS.put(key, f);
-        }
-        if (f == null) {
-            return null;
-        }
-        try {
-            return f.get(o);
-        } catch (IllegalAccessException e) {
-            throw new IllegalStateException(e);
-        }
-    }
-
-    private static double dbl(Object o, String name) {
-        Object v = get(o, name);
-        return v instanceof Number ? ((Number) v).doubleValue() : Double.NaN;
-    }
-
-    private static boolean bool(Object o, String name) {
-        Object v = get(o, name);
-        return v instanceof Boolean && (Boolean) v;
-    }
-
-    // ---------------------------------------------------------------- scores
+    // ---- scores
 
     /** A growable sample list with percentiles. */
     public static final class Samples {
@@ -319,7 +217,7 @@ public final class LocTruth {
                 nees.add(q);
             }
         }
-        if (est.hasNis && !Double.isNaN(est.nisD2) && est.nisDof > 0) {
+        if (!Double.isNaN(est.nisD2) && est.nisDof > 0) {
             nis(est.nisSource, est.nisD2, est.nisDof);
         }
     }
@@ -330,9 +228,8 @@ public final class LocTruth {
     }
 
     /**
-     * One measurement decision: {@code reason} ("ACCEPTED" or a {@code RejectReason} name) from {@code source}, and
-     * whether the truth says the measurement was good (clean geometry, no blocked or moving target, error under
-     * {@link #BAD_SIGMA}).
+     * One measurement decision ({@code reason}: "ACCEPTED" or a {@code RejectReason}) and whether truth says it was
+     * good.
      */
     public void decision(String source, String reason, boolean truthGood) {
         Cell c = confusion.computeIfAbsent(source, k -> new TreeMap<>()).computeIfAbsent(reason, k -> new Cell());
@@ -366,8 +263,8 @@ public final class LocTruth {
     }
 
     /**
-     * The 6.14 detector, fed every loop: {@code dtS} since the last call, the true yaw rate and translation speed, and
-     * the turn rate the plan asks for.
+     * Turned-in-place detector, fed every loop: true yaw rate over 90 deg/s for over 1 s while barely translating
+     * and the plan asks under 15 deg/s.
      */
     public void spin(double nowS, double dtS, double trueOmega, double trueSpeed, double planOmega) {
         boolean on = Math.abs(trueOmega) > SPIN_RATE_RADPS && trueSpeed < SPIN_MAX_SPEED_MPS

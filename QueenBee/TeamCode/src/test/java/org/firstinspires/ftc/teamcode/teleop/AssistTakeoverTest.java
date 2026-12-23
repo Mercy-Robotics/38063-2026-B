@@ -8,7 +8,6 @@ import org.firstinspires.ftc.teamcode.config.Bindings;
 import org.firstinspires.ftc.teamcode.io.DriveOutputs;
 import org.junit.Test;
 
-/** A hard stick push takes over any assist (robot-centric until release) but never the forced park. */
 public class AssistTakeoverTest {
     private static TeleOpRig scoring() {
         TeleOpRig r = new TeleOpRig(Bindings.OpMode.QB_TELEOP, new TestView());

@@ -1,13 +1,8 @@
 package org.firstinspires.ftc.teamcode.perception;
 
-/**
- * The localization output of the last {@link #CAPACITY} loops (loop-clock ns, x, y, heading, turn rate), so every
- * webcam frame is placed with the pose at its capture time (latency about 60 to 90 ms [est], 7 to
- * 11 cm at 1.2 m/s). Filled from {@code RobotState} at step 6, so it replays from the logged inputs. Preallocated ring,
- * allocation-free.
- */
+/** The pose of the last {@link #CAPACITY} loops, so a webcam frame is placed with the pose at its capture time. */
 public final class PoseHistory {
-    /** About 1.3 s at a 10 ms loop, 0.6 s at 5 ms: longer than any capture-to-use latency. */
+    /** 0.6 s at a 5 ms loop: longer than any capture-to-use latency. */
     public static final int CAPACITY = 128;
     /** A capture stamp older than the oldest entry by more than this is refused. */
     public static final long STALE_SLACK_NS = 50_000_000L;
@@ -29,30 +24,22 @@ public final class PoseHistory {
         return count;
     }
 
-    /** Adds this loop's pose (stamps must not go backward; an equal or older stamp replaces the newest entry). */
+    /** Adds this loop's pose; an equal or older stamp replaces the newest entry. */
     public void add(long tNs, double xM, double yM, double headingRad, double omegaRadPerS) {
-        if (count > 0 && tNs <= ns[head]) {
-            x[head] = xM;
-            y[head] = yM;
-            h[head] = headingRad;
-            w[head] = omegaRadPerS;
-            return;
+        if (count == 0 || tNs > ns[head]) {
+            head = (head + 1) % CAPACITY;
+            ns[head] = tNs;
+            count = Math.min(count + 1, CAPACITY);
         }
-        head = (head + 1) % CAPACITY;
-        ns[head] = tNs;
         x[head] = xM;
         y[head] = yM;
         h[head] = headingRad;
         w[head] = omegaRadPerS;
-        if (count < CAPACITY) {
-            count++;
-        }
     }
 
     /**
-     * The pose at {@code tNs} into {@code out} (x, y, heading, turn rate), linear between the two entries around it
-     * (heading on the short arc); the newest entry for a later stamp, the oldest for a stamp up to
-     * {@link #STALE_SLACK_NS} older. False (and {@code out} untouched) when empty or too old.
+     * The pose at {@code tNs} into {@code out} (x, y, heading, turn rate), interpolated; the newest entry for a later
+     * stamp, the oldest for one up to {@link #STALE_SLACK_NS} older. False when empty or too old.
      */
     public boolean at(long tNs, double[] out) {
         if (count == 0) {

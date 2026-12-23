@@ -9,10 +9,6 @@ import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 import org.firstinspires.ftc.teamcode.logging.AllocMeter;
 import org.junit.Test;
 
-/**
- * The HIVE tag map: all 16 tags in both tilt states, meters, FieldConfig only, the TIP
- * swap and normal flip, the blue half-turn image, unknown IDs refused, and zero allocation.
- */
 public class TagMapTest {
     private static final double S = FieldConfig.FIELD_SIZE_M;
     private static final double HALF = 0.5 * S;
@@ -51,10 +47,7 @@ public class TagMapTest {
 
     @Test
     public void theFaceTiltIsAMeasureItem() {
-        // Hive.tagFaceTilt is a [MEASURE] planning placeholder (no manual basis), listed for Robot Check
-        // (21 with hive.legSize, the sim's HIVE legs, added in the integration; 24 with the three shot keys
-        // hive.cellOpeningSide, hive.cellOpeningTilt, and flower.topRingDepth, M4-PLAN 3.4; 25 with the sim view's
-        // hive.halfSwing, MV-1a part 2).
+        // hive.tagFaceTilt is a planning placeholder, listed for Robot Check with every other unmeasured key
         assertEquals(25, FieldConfig.UNMEASURED_COUNT);
         boolean listed = false;
         for (int i = 0; i < FieldConfig.UNMEASURED_COUNT; i++) {

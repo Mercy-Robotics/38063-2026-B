@@ -1,15 +1,16 @@
 package org.firstinspires.ftc.teamcode.io;
 
+import java.util.Arrays;
+
+import org.firstinspires.ftc.teamcode.logging.LogFields;
 import org.firstinspires.ftc.teamcode.logging.LogRecord;
 
 /**
- * The four drive powers the logic asked for, in {@code Ports} motor order (CH motors 0 to 3: FL,
- * BL, FR, BR; the order of {@code drive/MecanumMath}). The only way in is a setter, and the setter is the NaN guard
- *: a NaN or infinite power is written as 0 and {@code DRIVE_NAN} latches once per
- * OpMode with the source that sent it (Pedro's own {@code CachedMotor} would keep the last power).
+ * The four drive powers the logic asked for, in {@code Ports} order (CH motors 0 to 3). The setter is the NaN guard: a NaN
+ * or infinite power is written as 0, and the first one latches with the source that sent it.
  */
-public final class DriveOutputs {
-    /** Who set the powers this loop ({@code POSE_HOLD}: a path held zero power on an untrusted pose). */
+public final class DriveOutputs implements LogFields {
+    /** Who set the powers ({@code POSE_HOLD}: a path held at zero power on an untrusted pose). */
     public enum Source { NONE, STICKS, PEDRO, ASSIST, POSE_HOLD }
 
     public static final int FL = 0;
@@ -21,12 +22,8 @@ public final class DriveOutputs {
     private static final Source[] SOURCE_VALUES = Source.values();
 
     private final double[] power = new double[WHEELS];
-    /**
-     * Zero-power behavior BRAKE (true) or FLOAT. BRAKE is the drive's behavior: no Queen Bee code sets FLOAT (a change is
-     * a slow mode write, and a coasting robot after a stop or a fault is unsafe).
-     */
+    /** Always true: FLOAT costs a slow mode write, and a coasting robot after a stop or a fault is unsafe. */
     public boolean brake = true;
-    /** Who set the powers this loop. */
     public Source source = Source.NONE;
     private boolean nanLatched;
     private Source nanSource = Source.NONE;
@@ -49,7 +46,6 @@ public final class DriveOutputs {
         }
     }
 
-    /** Sets all four wheels in {@code Ports} order. */
     public void setAll(double fl, double bl, double fr, double br, Source src) {
         set(FL, fl, src);
         set(BL, bl, src);
@@ -61,11 +57,8 @@ public final class DriveOutputs {
         return power[wheel];
     }
 
-    /** All four powers exactly 0, source NONE. */
     public void zero() {
-        for (int i = 0; i < WHEELS; i++) {
-            power[i] = 0.0;
-        }
+        Arrays.fill(power, 0.0);
         source = Source.NONE;
     }
 
@@ -75,7 +68,6 @@ public final class DriveOutputs {
         brake = true;
     }
 
-    /** True when every power is exactly 0. */
     public boolean isZero() {
         for (int i = 0; i < WHEELS; i++) {
             if (power[i] != 0.0) {
@@ -85,7 +77,6 @@ public final class DriveOutputs {
         return true;
     }
 
-    /** {@code DRIVE_NAN} latched in this OpMode. */
     public boolean nanLatched() {
         return nanLatched;
     }
@@ -95,12 +86,11 @@ public final class DriveOutputs {
         return nanSource;
     }
 
-    /** NaN or infinite powers written as 0 in this OpMode. */
     public int nanCount() {
         return nanCount;
     }
 
-    /** True once, on the loop the latch was first set (the caller logs one {@code DRIVE_NAN} line). */
+    /** True once, on the loop the latch was first set. */
     public boolean takeNanEvent() {
         boolean e = nanEvent;
         nanEvent = false;
@@ -116,6 +106,7 @@ public final class DriveOutputs {
         zero();
     }
 
+    @Override
     public void write(LogRecord r) {
         r.putDoubles(power, WHEELS);
         r.putBool(brake);
@@ -125,17 +116,13 @@ public final class DriveOutputs {
         r.putInt(nanCount);
     }
 
-    /** Reads the logged powers exactly as written (replay bypasses the guard: the logged values are already guarded). */
+    @Override
     public void read(LogRecord r) {
         r.getDoubles(power, WHEELS);
         brake = r.getBool();
-        source = orNone(r.getEnum(SOURCE_VALUES));
+        source = r.getEnum(SOURCE_VALUES, Source.NONE);
         nanLatched = r.getBool();
-        nanSource = orNone(r.getEnum(SOURCE_VALUES));
+        nanSource = r.getEnum(SOURCE_VALUES, Source.NONE);
         nanCount = r.getInt();
-    }
-
-    private static Source orNone(Source s) {
-        return s == null ? Source.NONE : s;
     }
 }

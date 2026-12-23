@@ -8,11 +8,7 @@ import org.firstinspires.ftc.teamcode.io.DriveOutputs;
 import org.junit.Before;
 import org.junit.Test;
 
-/**
- *: both
- * trip rules on synthetic traces, and no trip on a planned 180 deg pre-turn, a hard turn that makes progress, or a TeleOp
- * spin.
- */
+/** Both trip rules, and no trip on a planned pre-turn, a hard turn that makes progress, or a TeleOp spin. */
 public class SpinWatchdogTest {
     private SpinFixtures.Trace t;
     private SpinWatchdog w;
@@ -74,7 +70,6 @@ public class SpinWatchdogTest {
         assertTrue(w.out().byNoProgress);
         assertTrue(t.sig.hold);
         assertEquals(RejectReason.SPIN_WATCHDOG, t.sig.holdReason);
-        assertTrue(t.sig.raised(LocSignals.EVT_SPIN_WATCHDOG) || w.out().tripped);
         seconds(5.0);
         assertEquals("latched: one trip", 1, tripEvents);
     }

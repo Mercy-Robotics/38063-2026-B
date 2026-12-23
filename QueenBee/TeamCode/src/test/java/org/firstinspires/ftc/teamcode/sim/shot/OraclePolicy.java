@@ -5,23 +5,13 @@ import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.firstinspires.ftc.teamcode.shot.ShotInputs;
 
 /**
- * The perfect-knowledge policy that proves the rig: it reads the rig's
- * truth (the robot's true pose and rates, the mechanisms' true angles and biases, this ball's drawn mass, size, Cd, and
- * clScale, the world's air and launch multipliers) and solves the shot with the truth's own launch and flight, noise
- * free. It cannot know the shot-to-shot noise or the gate jitter, which is what keeps it from a perfect score.
- * <p>
- * Solve: aim at the middle of the opening's usable height at its center column (the lip plus the ball's clearance up to
- * the roof minus its clearance), on the opening plane. For each hood angle (46 to 79 deg in 1.5 deg steps, once per
- * shot) a 2-D Newton on (main-shaft speed, turret angle) puts the truth flight through that point; the feasible hood
- * with the lowest wheel speed wins (the minimum-speed shot, where hood errors cost least). Each
- * later loop re-solves at that hood from the last answer (one or two Newton steps), at the predicted release time. It
- * commands the mechanisms so their true angles (sensor plus bias) land on the answer, and fires once the truth turret,
- * hood, and wheel predicted at release are within 0.15 deg, 0.15 deg, and 0.2%.
- * <p>
- * The internal flights use 2 ms steps (RK4 at 2 ms is within a small fraction of a millimeter of 0.5 ms over these
- * flights); the rig flies the real shot at 0.5 ms with contacts.
+ * The perfect-knowledge policy that proves the rig: it reads the rig's truth and solves with the truth's own launch and
+ * flight, noise free. It cannot know the shot-to-shot noise or the gate jitter. <p> For each hood angle a 2-D Newton on
+ * (main-shaft speed, turret angle) puts the ball through the middle of the opening's usable height; the feasible hood
+ * with the lowest wheel speed wins. Later loops re-solve at that hood from the last answer.
  */
 public final class OraclePolicy implements ShotPolicy {
+    private final ShotInputs inputs = new ShotInputs();
     private static final ShotParams SHIPPED = new ShotParams();
     private static final double SOLVE_STEP_S = 0.002;
     private static final double TURRET_TOL_RAD = StrictMath.toRadians(0.15);
@@ -35,7 +25,7 @@ public final class OraclePolicy implements ShotPolicy {
     private final double[] cross = new double[7];
 
     private boolean haveHood;
-    /** Loops to wait before the next full hood search after one found nothing (the search is the costly part). */
+    /** Loops before the next full hood search after one found nothing. */
     private int retryIn;
     private double hoodTrue;
     private double omega;
@@ -45,7 +35,6 @@ public final class OraclePolicy implements ShotPolicy {
     private double ty;
     private double tz;
 
-    /** Counts for reports. */
     public int solves;
     public int failedSolves;
 
@@ -54,6 +43,11 @@ public final class OraclePolicy implements ShotPolicy {
         this.tl = ShotRig.RobotModel.truthLaunch();
         tl.noise = false;
         tf.stepS = SOLVE_STEP_S;
+    }
+
+    @Override
+    public ShotInputs inputs() {
+        return inputs;
     }
 
     @Override
@@ -72,7 +66,6 @@ public final class OraclePolicy implements ShotPolicy {
     public void decide(ShotRig.Known known, ShotInputs in, Decision out) {
         int piece = rig.ball.piece;
         double tau = rig.nominalTauS(piece);
-        // the truth robot at the predicted release
         m.piece = piece;
         m.xM = rig.xM + rig.vxMps * tau;
         m.yM = rig.yM + rig.vyMps * tau;
@@ -116,7 +109,6 @@ public final class OraclePolicy implements ShotPolicy {
         out.predX = tx;
         out.predY = ty;
         out.predZ = tz;
-        // fire when the truth mechanisms predicted at release match the answer
         double turretAtRel = rig.turretSensorRad + rig.turretBiasRad + rig.turretRateRadPerS * tau;
         double hoodTrueNow = rig.hoodSensorRad + rig.hoodBiasRad;
         double dT = Math.abs(ShotRig.wrap(turretAtRel - psi));
@@ -130,7 +122,6 @@ public final class OraclePolicy implements ShotPolicy {
         }
     }
 
-    /** The aim point: the center column's usable middle, on the opening plane. */
     private void aimPoint(double rb) {
         CellContact.Cell c = rig.cell;
         double clear = rb + CellContact.RIM_RADIUS_M;
@@ -142,7 +133,6 @@ public final class OraclePolicy implements ShotPolicy {
         tz = c.lz + h * c.hz;
     }
 
-    /** Line-of-sight rate to the aim point from the turret axis. */
     private double losRate(TruthLaunch.Mech s) {
         double ax = QbConfig.Turret.AXIS_X_M;
         double c = StrictMath.cos(s.thetaRad);
@@ -199,7 +189,7 @@ public final class OraclePolicy implements ShotPolicy {
                 && arrive <= SHIPPED.arriveMaxMps;
     }
 
-    /** A no-drag first guess of the wheel speed and the turret angle for a hood angle. */
+    /** A no-drag first guess for a hood angle. */
     private void initialGuess(double hood, double[] g) {
         ShotTruthWorld.RobotValues rv = rig.world.robot;
         double ax = QbConfig.Turret.AXIS_X_M;
@@ -218,7 +208,7 @@ public final class OraclePolicy implements ShotPolicy {
 
     private final double[] res = new double[2];
 
-    /** Newton on (omega, psi) at a hood angle; leaves the answer in omega, psi, cross. */
+    /** Leaves the answer in omega, psi, and cross. */
     private boolean solveAt(double hood, double w0, double p0, int maxIt) {
         double w = w0;
         double p = p0;
@@ -266,7 +256,7 @@ public final class OraclePolicy implements ShotPolicy {
         return v > max ? max : (v < -max ? -max : v);
     }
 
-    /** Lateral and vertical miss in the opening plane for a launch (noise free). */
+    /** Lateral and vertical miss (m) in the opening plane. */
     private boolean residual(double hood, double w, double p, double[] out) {
         m.hoodRad = hood;
         m.turretRad = p;
@@ -282,7 +272,6 @@ public final class OraclePolicy implements ShotPolicy {
         double dz = cross[2] - tz;
         out[0] = dx * c.wx + dy * c.wy + dz * c.wz;
         out[1] = dx * c.hx + dy * c.hy + dz * c.hz;
-        // the crossing must be descending
         return cross[6] < 0.0;
     }
 }

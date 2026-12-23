@@ -20,9 +20,8 @@ import org.junit.Before;
 import org.junit.Test;
 
 /**
- * The AUTO drive step's G409 fall hold: when the world sees our HIVE start a TIP, for
- * {@link SpillFallZone#FALL_S} a leg whose footprint is in the tipping CELL's keep-out, or would enter it, holds still;
- * the CELL is the one that was up before the TIP; outside the window, or away from that CELL, the leg drives.
+ * The G409 fall hold: a leg in or into the keep-out of the CELL that was up before the TIP holds still for {@link
+ * SpillFallZone#FALL_S}; any other leg drives.
  */
 public class AutoDriveFallHoldTest {
     /** A world whose mid-tip flag and up side the test sets. */
@@ -88,7 +87,7 @@ public class AutoDriveFallHoldTest {
         loop(0.02);
         loop(0.04);
         assertFalse("no TIP: the leg drives", out.isZero());
-        // the world sees the TIP (its up side may flip during the swing: the CELL is the one up before it)
+        // the up side may flip during the swing: the CELL is the one up before it
         world.table.midTip = true;
         world.table.ourUpIsAudience = true;
         loop(0.06);
@@ -103,7 +102,7 @@ public class AutoDriveFallHoldTest {
 
     @Test
     public void aLegAwayFromTheTippingCellDrives() {
-        // red, the audience CELL up; near the rear wall, outside the audience keep-out, driving along the wall
+        // red, the audience CELL up; near the rear wall, outside its keep-out, driving along the wall
         world.table.ourUpIsAudience = true;
         assertFalse(AutoDriveStep.inFallZone(true, true, 0.4, 3.3, 0.0));
         at(0.4, 3.3, 0.0, 0.9, 3.3);

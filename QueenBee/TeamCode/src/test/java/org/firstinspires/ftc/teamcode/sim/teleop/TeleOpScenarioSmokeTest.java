@@ -7,20 +7,17 @@ import static org.junit.Assert.assertTrue;
 import org.firstinspires.ftc.teamcode.Robot;
 import org.firstinspires.ftc.teamcode.core.KineticPort;
 import org.firstinspires.ftc.teamcode.sim.Scenarios;
+import org.firstinspires.ftc.teamcode.superstructure.Goal;
 import org.firstinspires.ftc.teamcode.superstructure.SuperState;
 import org.firstinspires.ftc.teamcode.superstructure.Superstructure;
 import org.firstinspires.ftc.teamcode.teleop.TeleOpMode;
+import org.firstinspires.ftc.teamcode.io.MatchInputs;
 import org.junit.Test;
 
 import java.io.File;
 import java.io.IOException;
 
-/**
- * The TeleOp scenarios build, INIT, and run under the sim driver with the production TeleOp wiring
- * ({@code RobotFactory.teleopHooks}: the request source, the superstructure, and the TeleOp drive): no exception, the
- * clock runs to the referee's assessment, the report is written, two runs of one seed hash the same, and the wiring
- * itself is checked. Ungated.
- */
+/** Every TeleOp scenario builds and runs under the sim driver with the production wiring. */
 public class TeleOpScenarioSmokeTest {
     @Test
     public void aWholeAutoScoreMatchRunsToTheAssessment() throws IOException {
@@ -56,7 +53,6 @@ public class TeleOpScenarioSmokeTest {
         }
     }
 
-    /** CORE phase B: the superstructure and the TeleOp program are in the loop, and INIT moves no wheel. */
     @Test
     public void theProductionWiringRunsInTheLoop() {
         TeleOpRun run = Scenarios.teleopManual(11L, KineticPort.NONE);
@@ -65,7 +61,7 @@ public class TeleOpScenarioSmokeTest {
         assertNotNull("the TeleOp program is wired", r.teleop());
         final double[] maxInitDrive = {0.0};
         run.perLoop(() -> {
-            if (r.state().matchPhase == org.firstinspires.ftc.teamcode.io.MatchInputs.Phase.INIT) {
+            if (r.state().matchPhase == MatchInputs.Phase.INIT) {
                 for (int i = 0; i < 4; i++) {
                     maxInitDrive[0] = Math.max(maxInitDrive[0], Math.abs(r.outputs().drive.power(i)));
                 }
@@ -79,7 +75,7 @@ public class TeleOpScenarioSmokeTest {
         assertEquals("nothing drives in INIT", 0.0, maxInitDrive[0], 0.0);
         run.start();
         run.play(2.0);
-        assertTrue("TeleOp requests reach the superstructure", s.goal != org.firstinspires.ftc.teamcode.superstructure.Goal.IDLE);
+        assertTrue("TeleOp requests reach the superstructure", s.goal != Goal.IDLE);
     }
 
     @Test

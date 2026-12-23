@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.io.hardware;
 
+import java.util.List;
+
 import com.qualcomm.hardware.limelightvision.LLResult;
 import com.qualcomm.hardware.limelightvision.LLResultTypes;
 import com.qualcomm.hardware.limelightvision.Limelight3A;
@@ -20,25 +22,19 @@ import com.qualcomm.robotcore.hardware.IMU;
 import com.qualcomm.robotcore.hardware.PwmControl;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.TypeConversion;
-
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.AngularVelocity;
 import org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.Pose3D;
 import org.firstinspires.ftc.robotcore.external.navigation.Quaternion;
-import org.firstinspires.ftc.robotcore.external.navigation.UnnormalizedAngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.VoltageUnit;
-import org.firstinspires.ftc.teamcode.io.GamepadInputs;
+
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
+import org.firstinspires.ftc.teamcode.io.GamepadInputs;
 import org.firstinspires.ftc.teamcode.math.Quaternions;
 
-import java.util.List;
-
-/**
- * The live {@link Dev} adapters: one SDK call per method, nothing else. Not unit-tested (the SDK classes need a hub);
- * FieldLab FL-01 checks the transaction counts on the robot [VERIFY each marked call].
- */
+/** The live {@link Dev} adapters: one SDK call per method, so they are checked on the robot (FL-01), not in unit tests. */
 final class SdkDev {
     private SdkDev() {
     }
@@ -156,12 +152,13 @@ final class SdkDev {
 
         @Override
         public void setPwmEnabled(boolean enabled) {
-            if (s instanceof PwmControl) {
-                if (enabled) {
-                    ((PwmControl) s).setPwmEnable();
-                } else {
-                    ((PwmControl) s).setPwmDisable();
-                }
+            if (!(s instanceof PwmControl)) {
+                return;
+            }
+            if (enabled) {
+                ((PwmControl) s).setPwmEnable();
+            } else {
+                ((PwmControl) s).setPwmDisable();
             }
         }
     }
@@ -181,17 +178,6 @@ final class SdkDev {
         @Override
         public void setReversed(boolean reverse) {
             s.setDirection(reverse ? DcMotorSimple.Direction.REVERSE : DcMotorSimple.Direction.FORWARD);
-        }
-
-        @Override
-        public void setPwmEnabled(boolean enabled) {
-            if (s instanceof PwmControl) {
-                if (enabled) {
-                    ((PwmControl) s).setPwmEnable();
-                } else {
-                    ((PwmControl) s).setPwmDisable();
-                }
-            }
         }
     }
 

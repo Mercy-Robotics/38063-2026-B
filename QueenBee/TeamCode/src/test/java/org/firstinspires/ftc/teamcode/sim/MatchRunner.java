@@ -10,20 +10,8 @@ import org.firstinspires.ftc.teamcode.io.MatchInputs;
 import org.firstinspires.ftc.teamcode.shot.ShotSurfaceSource;
 
 /**
- * One sim run: a {@link SimWorld}, a {@link SimTiming} plan, {@link SimParts}, and the real
- * {@link Robot}. Each {@link #loop}:
- * <ol>
- * <li>the timing plan starts the loop at the robot clock's reading; the physics advances to it;</li>
- * <li>{@code Field/Truth} (the true pose, frame {@code pedro}, no role) goes to the Kinetic port and to the optional
- * truth sink (LOG phase B writes it into the WPILOG); robot code never reads it;</li>
- * <li>{@code Robot.update()}: the sim IOs charge each transaction in program order, the physics advances to each
- * read's time, and each write lands at its own time;</li>
- * <li>the next loop starts at {@code max(start + T, end + spike)} (CHARGED) or 20 ms later (IDEAL).</li>
- * </ol>
- * No wall clock anywhere: a seed and a timing mode repeat bit for bit. The cost table is
- * {@link SimWorld.Options#costTable} ({@link IoCostTable#load()} by default); when FieldLab measured the EH timeout
- * (FL-01), the {@link HubLinkPlant} uses it. The {@code LoopTimer} reads the transaction cursor
- * unless the options name another source ({@code BudgetHarness}: the real clock, diagnostics only).
+ * One sim run: {@link SimWorld}, {@link SimTiming}, {@link SimParts}, and the real {@link Robot}. No wall clock, so
+ * a seed and timing mode repeat bit for bit.
  */
 public final class MatchRunner {
     /** The truth topic. */
@@ -130,12 +118,12 @@ public final class MatchRunner {
                 + " simS=" + Math.round(world.nowS() * 1000.0) / 1000.0;
     }
 
-    // ---- M3 options
+    // ---- localization options
 
     /** {@code QbLocalizer.setEstimatorMode} codes (KineticPoseEstimator SHADOW and APPLY). */
     public static final int EST_SHADOW = 0;
     public static final int EST_APPLY = 1;
-    /** The seed set ({@code -Pqb.simSet=nightly} or the PR set, G17): "nightly" or "pr". */
+    /** "nightly" or "pr", from {@code -Pqb.simSet=nightly}. */
     public static String simSet() {
         return LocTruth.nightly() ? "nightly" : "pr";
     }

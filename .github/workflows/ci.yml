@@ -1,17 +1,7 @@
-# Queen Bee CI.
-#
-# How to read a red X: open the run and find the FIRST red step.
-#   - guard:      a file must not be in the repo (email address, local user path, field CAD, a file over 5 MB), the
-#                 generated config does not match data/ (run python tools/qbdata/emit.py and commit the result), a Python
-#                 tool test failed, or the Kinetic copy no longer matches QueenBee/kinetic.pin (never edit com/kinetic).
-#   - build-test: a compile error or a failing unit test. Download the "test-reports" artifact and open
-#                 QueenBee/TeamCode/build/reports/tests/testDebugUnitTest/index.html (or the FieldLab one) to see which
-#                 test and why.
-# Fix it with a new commit. Never fix a red X by deleting or skipping a test.
-#
-# Run the same checks before you push: sh tools/precheck
-#
-# The simulator tests run inside build-test. No secrets are used and nothing is deployed.
+# Queen Bee CI. Run the same checks before a push: sh tools/precheck
+# guard failed: a file must not be public, config/generated does not match data/ (run tools/qbdata/emit.py), a Python
+# test failed, or the Kinetic copy does not match its pin (never edit com/kinetic). build-test failed: see the
+# test-reports artifact. Never fix a red run by deleting or skipping a test. No secrets; nothing is deployed.
 name: CI
 
 on:

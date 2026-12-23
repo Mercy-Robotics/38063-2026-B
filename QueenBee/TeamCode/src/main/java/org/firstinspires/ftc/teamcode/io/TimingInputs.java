@@ -1,24 +1,20 @@
 package org.firstinspires.ftc.teamcode.io;
 
+import org.firstinspires.ftc.teamcode.logging.LogFields;
 import org.firstinspires.ftc.teamcode.logging.LogRecord;
 
-/**
- * Timing values decisions may use, copied at step 3 from earlier loops and logged: never
- * {@code LoopTimer} itself.
- */
-public final class TimingInputs {
-    /** Median read-to-write time of earlier loops (s); the solver predicts release with it. */
-    public double readToWriteS;
-    /** Median loop period of earlier loops (s). */
-    public double loopPeriodS;
+/** Timing values decisions may use, copied from earlier loops and logged (never read {@code LoopTimer}). */
+public final class TimingInputs implements LogFields {
+    public double readToWriteS; // median read-to-write time
+    public double loopPeriodS; // median loop period
 
-    /** Writes every field in the fixed order. */
+    @Override
     public void write(LogRecord r) {
         r.putDouble(readToWriteS);
         r.putDouble(loopPeriodS);
     }
 
-    /** Reads every field in the order {@link #write} wrote them. */
+    @Override
     public void read(LogRecord r) {
         readToWriteS = r.getDouble();
         loopPeriodS = r.getDouble();

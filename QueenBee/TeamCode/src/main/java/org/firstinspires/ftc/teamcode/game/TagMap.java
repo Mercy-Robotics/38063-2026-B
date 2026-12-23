@@ -3,44 +3,21 @@ package org.firstinspires.ftc.teamcode.game;
 import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 
 /**
- * The 16 HIVE AprilTags in each tilt state. Tags are only on the CELL bottoms
- * (36h11, 4 per CELL, IDs 30 to 45, Competition Manual TU13 9.9) and ride the HIVE, so a TIP moves every tag of that HIVE:
- * each HIVE rests either AUD UP (its audience CELL raised, its rear CELL lowered) or REAR UP. The Limelight's own field
- * map cannot follow that, so the tag solve uses this map with the state {@code HiveModel} believes.
- * <p>
- * Every number comes from {@link FieldConfig} (data/field.json: game-manual values and [MEASURE] defaults; FieldLab's
- * row fit replaces the defaults when it exists). Team field frame F, meters: origin at the red alliance wall and
- * audience wall corner, +x toward blue, +y away from the audience, +z up from the tile top.
- * <ul>
- *   <li>Numbering ({@code tag.idFirst}): red rear 30 to 33, red audience 34 to 37, blue audience 38 to 41, blue rear 42
- *       to 45. The order inside a group is not in any source [VERIFY FL-LOC-5].</li>
- *   <li>A CELL's tag row: x = its HIVE's center x ({@code hive.redCenterX}, {@code hive.blueCenterX}) plus the offset
- *       along the sticker in ID order (-outer, -inner, +inner, +outer; {@code tag.offsetAlong}), toward +x on audience
- *       CELLs and -x on rear CELLs; y = S/2 minus (audience) or plus (rear) the row's distance out from the pivot plane;
- *       z the row's height. The UP row and the DOWN row each have their own out and z ({@code hive.tagRowUp},
- *       {@code hive.tagRowDown}).</li>
- *   <li>Face normal: tilted {@code hive.tagFaceTilt} from straight down, toward the raised CELL's side (the same for both
- *       CELLs of a HIVE; [MEASURE], default 0: straight down). A TIP swaps UP and DOWN for both CELLs of that HIVE and
- *       flips both normals' y sign.</li>
- *   <li>With the defaults the BLUE HIVE is the half-turn image of the RED one: blue audience tag 38 + i is the image of
- *       red rear tag 30 + i, and a blue HIVE AUD UP is the image of the red HIVE REAR UP.</li>
- * </ul>
- * Per-tag FieldLab overrides wait for FL-LOC-5 data. Pure Java; every lookup is allocation-free (the tables are
- * built once at class load). There is no inch API.
+ * The 16 HIVE AprilTags (36h11, IDs 30 to 45, 4 per CELL) in each tilt state. The tags ride the HIVE, so a TIP swaps
+ * the up and down rows of both CELLs and flips the face normals' y; the Limelight's own field map cannot follow that.
+ * Field frame F, meters. The numbers come from {@link FieldConfig}. VERIFY the ID order on the sticker: no source gives
+ * it.
  */
 public final class TagMap {
     private TagMap() {
     }
 
-    /** The first and last HIVE tag ID and the count (Competition Manual TU13 9.9). */
     public static final int ID_MIN = FieldConfig.TAG_ID_FIRST_RED_REAR;
     public static final int COUNT = 16;
     public static final int ID_MAX = ID_MIN + COUNT - 1;
 
-    /** {@link #hiveOf} answers. */
     public static final int HIVE_RED = 0;
     public static final int HIVE_BLUE = 1;
-    /** {@link #cellOf} answers. */
     public static final int CELL_AUDIENCE = 0;
     public static final int CELL_REAR = 1;
     /** Not a HIVE tag. */
@@ -49,7 +26,7 @@ public final class TagMap {
     private static final double S = FieldConfig.FIELD_SIZE_M;
     private static final double TILT_RAD = FieldConfig.HIVE_TAG_FACE_TILT_RAD;
 
-    /** Centers by tag index (id - ID_MIN) times 3, one table per HIVE state of the tag's own HIVE. */
+    /** Centers by (id - ID_MIN) * 3, one table per state of the tag's own HIVE. */
     private static final double[] CENTER_AUD_UP = new double[COUNT * 3];
     private static final double[] CENTER_REAR_UP = new double[COUNT * 3];
     private static final int[] HIVE = new int[COUNT];
@@ -78,7 +55,7 @@ public final class TagMap {
         table[3 * k + 2] = z;
     }
 
-    /** The offset along the sticker of index 0 to 3 (ID order): -outer, -inner, +inner, +outer (m). */
+    /** Along the sticker in ID order: -outer, -inner, +inner, +outer. */
     static double offsetAlongM(int index) {
         switch (index) {
             case 0:
@@ -92,50 +69,39 @@ public final class TagMap {
         }
     }
 
-    /** True for a HIVE tag ID (30 to 45). */
     public static boolean valid(int id) {
         return id >= ID_MIN && id <= ID_MAX;
     }
 
-    /** {@link #HIVE_RED} or {@link #HIVE_BLUE}; {@link #NONE} for an unknown ID. */
     public static int hiveOf(int id) {
         return valid(id) ? HIVE[id - ID_MIN] : NONE;
     }
 
-    /** {@link #CELL_AUDIENCE} or {@link #CELL_REAR}; {@link #NONE} for an unknown ID. */
     public static int cellOf(int id) {
         return valid(id) ? CELL[id - ID_MIN] : NONE;
     }
 
-    /** Index 0 to 3 of a tag on its sticker (ID order); {@link #NONE} for an unknown ID. */
     public static int indexOnSticker(int id) {
         return valid(id) ? (id - ID_MIN) % 4 : NONE;
     }
 
-    /** The {@code PoseState.fixTagMask} bit of a tag (bit id - 30); 0 for an unknown ID. */
+    /** The {@code PoseState.fixTagMask} bit; 0 for an unknown ID. */
     public static int bit(int id) {
         return valid(id) ? 1 << (id - ID_MIN) : 0;
     }
 
-    /**
-     * True if the tag's CELL is the raised one when its own HIVE is in state {@code audUp} (AUD UP when true, REAR UP when
-     * false). False for an unknown ID.
-     */
+    /** True if the tag's CELL is the raised one when its HIVE is in state {@code audUp}. */
     public static boolean isUpCell(int id, boolean audUp) {
         int c = cellOf(id);
         return c != NONE && (c == CELL_AUDIENCE) == audUp;
     }
 
-    /** True for a tag on this alliance's own HIVE (the red HIVE holds 30 to 37, the blue one 38 to 45). */
     public static boolean ownTag(int id, Alliance a) {
         int h = hiveOf(id);
         return h != NONE && (h == HIVE_RED) == (a == Alliance.RED);
     }
 
-    /**
-     * The tag center in frame F (m) with its HIVE in state {@code audUp}, into {@code out3} = {x, y, z}. Returns false
-     * (and leaves {@code out3} alone) for an unknown ID.
-     */
+    /** The tag center with its HIVE in state {@code audUp}. False (and {@code out3} untouched) for an unknown ID. */
     public static boolean center(int id, boolean audUp, double[] out3) {
         if (!valid(id)) {
             return false;
@@ -148,11 +114,7 @@ public final class TagMap {
         return true;
     }
 
-    /**
-     * The tag's outward face normal in frame F (a unit vector) with its HIVE in state {@code audUp}, into {@code out3}:
-     * tilted {@code hive.tagFaceTilt} from straight down toward the raised CELL's side (-y when AUD UP, +y when REAR UP).
-     * Returns false (and leaves {@code out3} alone) for an unknown ID.
-     */
+    /** The outward face normal, tilted from straight down toward the raised CELL's side. False for an unknown ID. */
     public static boolean normal(int id, boolean audUp, double[] out3) {
         if (!valid(id)) {
             return false;
@@ -161,7 +123,7 @@ public final class TagMap {
         return true;
     }
 
-    /** The face normal for a face tilt (rad from straight down) and a state (the one rule; tests use other tilts). */
+    /** Tilt in radians from straight down. */
     static void normalForTilt(double tiltRad, boolean audUp, double[] out3) {
         double s = StrictMath.sin(tiltRad);
         out3[0] = 0.0;
@@ -169,12 +131,6 @@ public final class TagMap {
         out3[2] = -StrictMath.cos(tiltRad);
     }
 
-    /**
-     * The map uncertainty of a tag center: the tuned value for every HIVE tag
-     * until FieldLab measures tags one by one (then the per-tag value goes here); NaN for an unknown ID.
-     *
-     * @param tunedSigmaMapM {@code SIGMA_MAP_MM} / 1000, read by the caller from the tuning view
-     */
     public static double sigmaMapM(int id, double tunedSigmaMapM) {
         return valid(id) ? tunedSigmaMapM : Double.NaN;
     }

@@ -9,11 +9,7 @@ import org.firstinspires.ftc.teamcode.localization.LocFixtures;
 import org.firstinspires.ftc.teamcode.logging.AllocMeter;
 import org.junit.Test;
 
-/**
- * After construction step 5 allocates nothing, with every source on and a frame
- * every loop (tag solve, {@code addVision}, folds, walls, IMU heading, views, drift meter). Measured the
- * {@code ZeroAllocTest} way: warm up, then windows, the first window that allocates nothing counts.
- */
+/** The fusion step allocates nothing with every source on and a camera frame every loop. */
 public class LocZeroAllocTest {
     private static final int WARM_UP = 2_000;
     private static final int WINDOW = 2_000;

@@ -9,13 +9,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * K7: {@code com.kinetic.auto.KineticPathfinder} on a field-size grid. No field dimensions: the
- * grid is a round 3.6 m square, the keep-outs are synthetic rectangles, and one circle stands for a partner robot; the
- * robot is Kinetic's default footprint. Two parts, timed and reported separately: {@link #find()} ({@code K7}, one
- * whole {@code KineticPathfinder.find}, which builds its own grid) and {@link #gridBuild()} ({@code K7grid}, the grid
- * build alone). The pathfinder allocates, so its bytes per call are reported, not held to 0. The checksum uses whole-inch
- * waypoint anchors, so a last-bit difference in Kinetic's math between the laptop and the hub cannot change it.
- * The one {@code shared/} class allowed to import {@code com.kinetic.auto}.
+ * K7: Kinetic's pathfinder on a synthetic 3.6 m grid. It allocates (bytes reported); the checksum uses whole inches so
+ * last-bit math differences do not change it.
  */
 public final class PathfinderKernel implements Kernel {
     /** The synthetic square (m), turned into inches for Kinetic. */

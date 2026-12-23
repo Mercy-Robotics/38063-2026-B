@@ -7,31 +7,20 @@ import static org.junit.Assert.assertTrue;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.junit.Test;
 
-/**
- * FAULT_RANGE: a measured position past its range latches once, stays
- * latched when the reading comes back, ignores NaN and unevaluated loops, and clears only by a re-home (turret) or the
- * next INIT confirm. On the whole superstructure a latched lift gets no power, and the fault shows on the LED and the
- * rumble once.
- */
 public class FaultRangeTest {
     @Test
     public void theLatchHoldsUntilClearedByItsOwner() {
-        RangeLatch r = new RangeLatch("Lift");
+        RangeLatch r = new RangeLatch();
         assertFalse(r.update(0.05, 0.0, 0.1, true));
         assertFalse(r.update(Double.NaN, 0.0, 0.1, true));
         assertFalse("not evaluated", r.update(0.5, 0.0, 0.1, false));
         assertTrue(r.update(0.12, 0.0, 0.1, true));
         assertTrue(r.raisedThisLoop());
-        assertEquals(0.12, r.latchedAt(), 0.0);
         assertTrue(r.update(0.05, 0.0, 0.1, true));
         assertFalse("raised once", r.raisedThisLoop());
-        r.clearByRehome();
+        r.clear();
         assertFalse(r.latched());
         assertTrue(r.update(-0.01, 0.0, 0.1, true));
-        r.clearByInitConfirm();
-        assertFalse(r.latched());
-        assertTrue(Double.isNaN(r.latchedAt()));
-        assertEquals("Lift", r.name());
     }
 
     @Test

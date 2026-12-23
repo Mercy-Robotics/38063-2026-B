@@ -5,59 +5,39 @@ import org.firstinspires.ftc.teamcode.io.OdometryInputs;
 import org.firstinspires.ftc.teamcode.math.Angles;
 
 /**
- * START: read first, re-assert the pose, then move.
- * {@code Robot} reads every input before step 5, so this class only ever decides from this loop's logged readings.
- * <ol>
- *   <li><b>INIT</b>: on each new {@link PoseSeed} (its {@code seq}) the odometry pose that {@link OdometryGuard} passed is
- *       saved as the seeded odometry pose; a confirmed Pinpoint reset in INIT (a gyro re-zero, {@code resetSeen}) re-takes
- *       it, because the robot did not move (the stillness rule says so).</li>
- *   <li><b>{@link #start}</b> (the START loop): drive power stays 0, no path. The start-seed request
- *       ({@link Out#request}, a {@code PoseSeed} of kind START) is re-sent ({@link Out#resend}) every loop until it is
- *       confirmed.</li>
- *   <li><b>Wait</b> while the gyro zero runs or the reading is not accepted (not READY, refused).</li>
- *   <li><b>Assert</b> on the first accepted reading within {@code Loc.START_POSE_TOL_M} and {@code START_POSE_TOL_RAD}
- *       of the seeded odometry pose (the StarterBot's 3 in and 5 deg check, word for word); a reading farther off is
- *       re-sent, not used. If {@code OdometryInputs.resetCount} moved since START (a reset or recalibrate landed), the
- *       first accepted reading after it re-takes the offset instead. The assert loop sets
- *       {@link Out#assertedEvent} with the reading for the {@code T} rebuild; a path may start from the <b>next</b> loop
- *       ({@link Out#pathAllowed}), and only after {@link HeadingGate} passes.</li>
- *   <li><b>Give up</b> after {@code START_ASSERT_MAX_S}: {@link RejectReason#START_POSE_NOT_SEEN} and the hold.</li>
- * </ol>
- * Pure Java, SI, no allocation after construction.
+ * START: read first, re-assert the pose, then move. In INIT it remembers the odometry pose at the seed (re-taken after a
+ * gyro re-zero, because the robot did not move). At START the first accepted reading near that pose asserts it; if a reset
+ * landed since START, or no seed pose is known, the reading re-takes the offset instead. A path may start from the next
+ * loop. With no such reading in {@code START_ASSERT_MAX_S}, AUTO holds.
  */
 public final class StartAssert {
     /** No clean, matching reading this long after START is START_POSE_NOT_SEEN. */
     private static final double START_ASSERT_MAX_S = 0.5;
     /** A START reading this close to the seed passes. */
-    private static final double START_POSE_TOL_M = 3.0 * GyroGuard.M_PER_INCH;
+    private static final double START_POSE_TOL_M = 3.0 * QbLocalizer.INCH_M;
     /** A START heading this close to the seed passes. */
     private static final double START_POSE_TOL_RAD = Math.toRadians(5.0);
 
     /** One loop's result, filled in place. */
     public static final class Out {
-        public LocSignals.StartState state = LocSignals.StartState.IDLE;
-        /** Re-send the start-seed request this loop (not yet confirmed). */
+        /** The start seed is not yet confirmed this loop. */
         public boolean resend;
-        /** The start-seed request (kind START; filled at {@link #start}). */
+        /** The start seed (kind START; filled at {@link #start}). */
         public final PoseSeed request = new PoseSeed();
-        /** This loop: the pose was asserted ({@code START_ASSERTED}); rebuild {@code T} from {@link #odoXM} and the seed. */
+        /** This loop: the pose was asserted. */
         public boolean assertedEvent;
-        /** The assert re-took the offset after a landed reset. */
+        /** The assert re-took the offset: rebuild {@code T} from the seed. */
         public boolean retaken;
-        /** The accepted odometry reading used (Pinpoint frame, m and rad). */
+        /** The accepted odometry x used (Pinpoint frame). */
         public double odoXM;
-        public double odoYM;
-        public double odoHeadingRad;
         /** Seconds from START to the assert (or to the give-up). */
         public double elapsedS;
         /** A path may start this loop (asserted on an earlier loop). */
         public boolean pathAllowed;
-        /** Hold (START_POSE_NOT_SEEN). */
+        /** Hold: the start pose was not seen. */
         public boolean hold;
-        /** The seeded odometry pose the START reading is checked against (Pinpoint frame, m and rad). */
+        /** The seeded odometry x the START reading is checked against (Pinpoint frame). */
         public double seedOdoXM;
-        public double seedOdoYM;
-        public double seedOdoHeadingRad;
         public boolean seedOdoValid;
     }
 
@@ -75,16 +55,10 @@ public final class StartAssert {
     private int startResetCount;
     private long assertLoop;
 
-    /** An assert over this tuning view (slots looked up once here). */
-    public StartAssert() {
-    }
-
-    /** This assert's result (filled in place by {@link #process}). */
     public Out out() {
         return out;
     }
 
-    /** A new OpMode. */
     public void reset() {
         lastSeedSeq = -1;
         seedOdoValid = false;
@@ -93,30 +67,21 @@ public final class StartAssert {
         out.request.clear();
     }
 
-    /**
-     * START was pressed (call on the START loop, before {@link #process}). The seed is copied into the request as kind
-     * START.
-     */
+    /** START was pressed: call on the START loop, before {@link #process}. */
     public void start(PoseSeed seed, LoopContext ctx) {
         state = LocSignals.StartState.WAITING;
         startPending = true;
         startS = ctx.tS;
-        if (seed != null && seed.valid()) {
+        if (seed.valid()) {
             out.request.set(PoseSeed.Kind.START, seed.xM, seed.yM, seed.headingRad, seed.sigmaNormalM, seed.sigmaAlongM,
                     seed.sigmaHeadingRad, seed.wallNormalRad, ctx.nowNs);
         }
     }
 
     /**
-     * One loop (INIT and after START).
+     * One loop (INIT and after START); true once asserted.
      *
-     * @param odo     this loop's logged Pinpoint inputs (resetCount)
-     * @param zeroing {@code GyroGuard} has a zero in flight (START waits for it)
-     * @param seed    the INIT seed (its {@code seq} marks a new one)
-     * @param ctx     this loop's time
-     * @param sig     the guards' signals: reads the {@link OdometryGuard} fields, writes {@code startState}, the events,
-     *                and the hold
-     * @return true once asserted
+     * @param zeroing a gyro zero is in flight (START waits for it)
      */
     public boolean process(OdometryInputs odo, boolean zeroing, PoseSeed seed, LoopContext ctx, LocSignals sig) {
         out.assertedEvent = false;
@@ -125,7 +90,7 @@ public final class StartAssert {
         boolean accepted = sig.odomAccepted;
 
         if (state == LocSignals.StartState.IDLE) {
-            if (seed != null && seed.valid() && seed.seq != lastSeedSeq && accepted) {
+            if (seed.valid() && seed.seq != lastSeedSeq && accepted) {
                 lastSeedSeq = seed.seq;
                 takeSeedOdo(sig);
             } else if (seedOdoValid && sig.resetSeen && accepted) {
@@ -145,8 +110,6 @@ public final class StartAssert {
                 out.assertedEvent = true;
                 out.retaken = reset || !seedOdoValid;
                 out.odoXM = sig.odomXM;
-                out.odoYM = sig.odomYM;
-                out.odoHeadingRad = sig.odomHeadingRad;
                 takeSeedOdo(sig);
                 sig.raise(LocSignals.EVT_START_ASSERTED);
             } else if (out.elapsedS + 1e-9 >= START_ASSERT_MAX_S) {
@@ -159,12 +122,9 @@ public final class StartAssert {
             }
         }
 
-        out.state = state;
         out.pathAllowed = state == LocSignals.StartState.ASSERTED && ctx.loopIndex > assertLoop;
         out.hold = state == LocSignals.StartState.NOT_SEEN;
         out.seedOdoXM = seedOdoX;
-        out.seedOdoYM = seedOdoY;
-        out.seedOdoHeadingRad = seedOdoH;
         out.seedOdoValid = seedOdoValid;
         sig.startState = state;
         return state == LocSignals.StartState.ASSERTED;
@@ -173,8 +133,7 @@ public final class StartAssert {
     private boolean near(LocSignals sig) {
         double dx = sig.odomXM - seedOdoX;
         double dy = sig.odomYM - seedOdoY;
-        double tol = START_POSE_TOL_M;
-        return dx * dx + dy * dy <= tol * tol
+        return dx * dx + dy * dy <= START_POSE_TOL_M * START_POSE_TOL_M
                 && Math.abs(Angles.error(seedOdoH, sig.odomHeadingRad)) <= START_POSE_TOL_RAD;
     }
 

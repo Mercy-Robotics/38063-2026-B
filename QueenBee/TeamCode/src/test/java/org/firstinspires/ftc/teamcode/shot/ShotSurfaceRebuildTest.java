@@ -14,17 +14,10 @@ import org.firstinspires.ftc.teamcode.io.WorkerInputs;
 import org.firstinspires.ftc.teamcode.logging.LogRecord;
 import org.junit.Test;
 
-/**
- * Plan 1.1 ({@code ShotSurfaceRebuildTest}): every
- * trigger (Cd, clScale, spin decay, spinEta, mass, diameter, event air, a spin-ratio change over 0.003) posts one
- * rebuild, and the non-triggers (eta0 and small spin changes) post none; never while AUTO or TeleOp is RUNNING; START
- * cancels and keeps the old surface; the next INIT resumes from the first unfinished row; {@code SURFACE_REBUILDING}
- * from the post to the swap; the swap only at a loop boundary, as a logged {@link WorkerInputs} value that replay
- * follows; never under {@code MATCH_LOCK}. Small grids keep the builds fast; the rule does not depend on the grid.
- */
+/** On small grids, so the builds are fast; the rules do not depend on the grid. */
 public class ShotSurfaceRebuildTest {
     static final double DEG = Math.PI / 180.0;
-    /** A small grid: 6 elevation rows (one chunk each). */
+    /** 6 elevation rows: 6 chunks. */
     static final SurfaceGrid TINY = new SurfaceGrid(0.60, 0.40, 8, 0.70, 0.25, 3, 30 * DEG, 5 * DEG, 6, 2.0, 0.1, 91);
     static final SurfaceGrid TINY_LOB = new SurfaceGrid(0.25, 0.10, 4, -0.10, 0.10, 4, 73 * DEG, 2 * DEG, 4, 2.0, 0.1,
             91);
@@ -35,7 +28,7 @@ public class ShotSurfaceRebuildTest {
 
     private static ShotSurface[] committed;
 
-    /** The committed surfaces of the three slots on the small grids (built once). */
+    /** The committed surfaces of the three slots. */
     static synchronized ShotSurface[] committed() {
         if (committed == null) {
             committed = new ShotSurface[] {
@@ -53,18 +46,37 @@ public class ShotSurfaceRebuildTest {
         return ShotSurfaceBuilder.build(piece, b, a, spin, g, STEP_S);
     }
 
-    /** The live values equal to the committed ones. */
     static ShotSurfaceRebuild.Live committedLive() {
-        return new ShotSurfaceRebuild.Live()
-                .set(ShotParams.POLLEN, ShotFixtures.pollen(), ShotFixtures.spinRatio(ShotParams.POLLEN))
-                .set(ShotParams.NECTAR, ShotFixtures.nectar(), ShotFixtures.spinRatio(ShotParams.NECTAR))
-                .setAir(ShotFixtures.air());
+        ShotSurfaceRebuild.Live live = new ShotSurfaceRebuild.Live();
+        set(live, ShotFixtures.pollen(), 0.0);
+        set(live, ShotFixtures.nectar(), 0.0);
+        live.air = ShotFixtures.air();
+        return live;
     }
 
-    /** One robot: alerts, an inline worker (sim mode), the rebuild, the live values, and the logged worker inputs. */
+    /** The committed spin ratio plus {@code spinOffset}. */
+    static void set(ShotSurfaceRebuild.Live live, BallSpec b, double spinOffset) {
+        int piece = BallSpec.pieceIndex(b.type);
+        live.diameterM[piece] = b.diameterM;
+        live.massKg[piece] = b.massKg;
+        live.cd[piece] = b.cd;
+        live.clScale[piece] = b.clScale;
+        live.spinDecayTauS[piece] = b.spinDecayTauS;
+        live.spinRatio[piece] = ShotFixtures.spinRatio(piece) + spinOffset;
+    }
+
+    /** One live loop, in the robot's order. */
+    static void step(ShotSurfaceRebuild r, boolean running, boolean enabled, ShotSurfaceRebuild.Live live,
+                     WorkerInputs w) {
+        r.collect(w);
+        r.apply(w);
+        r.update(running, enabled, live);
+    }
+
     static final class Rig {
         final Alerts alerts = new Alerts();
         final ComputeWorker worker = ComputeWorker.inline(new TestClock());
+        final ShotSurfaceRebuild.Carry carry;
         final ShotSurfaceRebuild rebuild;
         ShotSurfaceRebuild.Live live = committedLive();
         final WorkerInputs w = new WorkerInputs();
@@ -72,6 +84,7 @@ public class ShotSurfaceRebuildTest {
         boolean enabled = true;
 
         Rig(boolean matchLock, ShotSurfaceRebuild.Carry carry) {
+            this.carry = carry;
             rebuild = new ShotSurfaceRebuild(alerts, worker, matchLock, STEP_S, carry);
             ShotSurface[] c = committed();
             for (int s = 0; s < ShotSurfaceRebuild.SLOTS; s++) {
@@ -80,12 +93,11 @@ public class ShotSurfaceRebuildTest {
         }
 
         Rig() {
-            this(false, null);
+            this(false, new ShotSurfaceRebuild.Carry());
         }
 
-        /** One loop's step 3. */
         Rig loop() {
-            rebuild.step(running, enabled, live, w);
+            step(rebuild, running, enabled, live, w);
             return this;
         }
 
@@ -96,7 +108,6 @@ public class ShotSurfaceRebuildTest {
             return this;
         }
 
-        /** Runs the worker to the end of its jobs (inline). */
         int drain() {
             return worker.runInline(10_000);
         }
@@ -106,7 +117,7 @@ public class ShotSurfaceRebuildTest {
         void apply(Rig r);
     }
 
-    private static void assertOneRebuild(String what, int slots, int bit, Change change) {
+    private static void assertOneRebuild(String what, int slots, Change change) {
         Rig r = new Rig().loops(2);
         assertEquals(what + ": nothing before the change", 0, r.rebuild.postCount());
         assertFalse(r.rebuild.rebuilding());
@@ -115,47 +126,29 @@ public class ShotSurfaceRebuildTest {
         assertEquals(what + " posts one rebuild", 1, r.rebuild.postCount());
         assertTrue(what, r.worker.pending(ComputeWorker.Priority.REBUILD));
         assertTrue(what, r.rebuild.rebuilding());
-        for (int s = 0; s < ShotSurfaceRebuild.SLOTS; s++) {
-            boolean stale = (slots & (1 << s)) != 0;
-            assertEquals(what + " slot " + s, stale ? bit : 0, r.rebuild.lastTriggers(s) & bit);
-        }
+        assertEquals(what, slots, r.carry.job.slots);
         assertFalse(r.rebuild.notApplied());
     }
 
-    // ------------------------------------------------------------------------------------------------------ triggers
-
     @Test
     public void everyTriggerPostsOneRebuild() {
-        int pollenOnly = 1 << POLLEN;
+        int pollen = 1 << POLLEN;
         int nectarAndLob = (1 << NECTAR) | (1 << LOB);
-        int all = pollenOnly | nectarAndLob;
-        assertOneRebuild("Cd", pollenOnly, ShotSurfaceLoader.T_CD, r -> r.live.set(ShotParams.POLLEN,
-                ShotFixtures.pollen().withAero(0.45, 0.0), ShotFixtures.spinRatio(ShotParams.POLLEN)));
-        assertOneRebuild("clScale", nectarAndLob, ShotSurfaceLoader.T_CL_SCALE, r -> r.live.set(ShotParams.NECTAR,
-                ShotFixtures.nectar().withAero(ShotFixtures.nectar().cd, 1.0), ShotFixtures.spinRatio(ShotParams.NECTAR)));
-        assertOneRebuild("spin decay", pollenOnly, ShotSurfaceLoader.T_SPIN_DECAY, r -> r.live.set(ShotParams.POLLEN,
-                ShotFixtures.pollen().withSpinDecay(20.0), ShotFixtures.spinRatio(ShotParams.POLLEN)));
-        assertOneRebuild("mass", pollenOnly, ShotSurfaceLoader.T_MASS, r -> {
-            BallSpec b = ShotFixtures.pollen();
-            r.live.set(ShotParams.POLLEN, new BallSpec(b.type, b.diameterM, b.massKg * 1.04, b.inertiaFactor, b.cd,
-                    b.clScale, b.spinDecayTauS, b.massSdKg, b.diameterSdM), ShotFixtures.spinRatio(ShotParams.POLLEN));
-        });
-        assertOneRebuild("diameter", nectarAndLob, ShotSurfaceLoader.T_DIAMETER, r -> {
-            BallSpec b = ShotFixtures.nectar();
-            r.live.set(ShotParams.NECTAR, new BallSpec(b.type, b.diameterM + 0.001, b.massKg, b.inertiaFactor, b.cd,
-                    b.clScale, b.spinDecayTauS, b.massSdKg, b.diameterSdM), ShotFixtures.spinRatio(ShotParams.NECTAR));
-        });
-        assertOneRebuild("event air", all, ShotSurfaceLoader.T_AIR,
-                r -> r.live.setAir(AirSpec.fromEvent(1600.0, 20.0, AirSpec.G_STANDARD)));
-        assertOneRebuild("event gravity", all, ShotSurfaceLoader.T_AIR,
-                r -> r.live.setAir(AirSpec.fromEvent(0.0, 20.0, 9.79)));
-        assertOneRebuild("Sspin0 over 0.003", pollenOnly, ShotSurfaceLoader.T_SPIN_RATIO, r -> r.live.set(
-                ShotParams.POLLEN, ShotFixtures.pollen(), ShotFixtures.spinRatio(ShotParams.POLLEN) + 0.0031));
+        BallSpec p = ShotFixtures.pollen();
+        BallSpec n = ShotFixtures.nectar();
+        assertOneRebuild("Cd", pollen, r -> set(r.live, p.withAero(0.45, 0.0), 0.0));
+        assertOneRebuild("clScale", nectarAndLob, r -> set(r.live, n.withAero(n.cd, 1.0), 0.0));
+        assertOneRebuild("spin decay", pollen, r -> set(r.live, p.withSpinDecay(20.0), 0.0));
+        assertOneRebuild("mass", pollen, r -> r.live.massKg[ShotParams.POLLEN] *= 1.04);
+        assertOneRebuild("diameter", nectarAndLob, r -> r.live.diameterM[ShotParams.NECTAR] += 0.001);
+        assertOneRebuild("event air", pollen | nectarAndLob,
+                r -> r.live.air = AirSpec.fromEvent(1600.0, 20.0, AirSpec.G_STANDARD));
+        assertOneRebuild("event gravity", pollen | nectarAndLob, r -> r.live.air = AirSpec.fromEvent(0.0, 20.0, 9.79));
+        assertOneRebuild("spin ratio", pollen, r -> set(r.live, p, 0.0031));
     }
 
     @Test
     public void spinEtaThroughTheTuningViewPostsAndEtaDoesNot() {
-        // the live values come from ShotParams and the launch model, as ShotStep fills them (phase B)
         ShotParams p = ShotFixtures.freshParams();
         LaunchModel launch = new LaunchModel(p, ShotFixtures.pollen(), ShotFixtures.nectar());
         Rig r = new Rig();
@@ -163,7 +156,7 @@ public class ShotSurfaceRebuildTest {
         r.live.fill(p, launch);
         r.loops(3);
         assertEquals("the committed tunables match the committed surfaces", 0, r.rebuild.postCount());
-        p.eta0Pollen *= 1.02; // an efficiency acts after the lookup: Sspin0 moves about 0.001
+        p.eta0Pollen *= 1.02; // acts after the lookup: moves the spin ratio about 0.001
         r.live.fill(p, launch);
         r.loops(3);
         assertEquals(0, r.rebuild.postCount());
@@ -176,8 +169,7 @@ public class ShotSurfaceRebuildTest {
         r.live.fill(p, launch);
         r.loops(3);
         assertEquals(1, r.rebuild.postCount());
-        assertEquals(ShotSurfaceLoader.T_SPIN_RATIO, r.rebuild.lastTriggers(POLLEN));
-        assertEquals(0, r.rebuild.lastTriggers(NECTAR));
+        assertEquals(1 << POLLEN, r.carry.job.slots);
         // and the event air through the tuning view
         Rig a = new Rig();
         a.live = new ShotSurfaceRebuild.Live();
@@ -186,13 +178,13 @@ public class ShotSurfaceRebuildTest {
         a.live.fill(q, new LaunchModel(q, ShotFixtures.pollen(), ShotFixtures.nectar()));
         a.loops(2);
         assertEquals(1, a.rebuild.postCount());
-        assertEquals(ShotSurfaceLoader.T_AIR, a.rebuild.lastTriggers(LOB));
+        assertEquals((1 << POLLEN) | (1 << NECTAR) | (1 << LOB), a.carry.job.slots);
     }
 
     @Test
     public void aSmallSpinChangeOrNoChangePostsNothing() {
         Rig r = new Rig();
-        r.live.set(ShotParams.POLLEN, ShotFixtures.pollen(), ShotFixtures.spinRatio(ShotParams.POLLEN) + 0.0029);
+        set(r.live, ShotFixtures.pollen(), 0.0029);
         r.loops(10);
         assertEquals(0, r.rebuild.postCount());
         assertFalse(r.rebuild.rebuilding());
@@ -200,10 +192,8 @@ public class ShotSurfaceRebuildTest {
         assertEquals(0, r.alerts.activeCount());
     }
 
-    // ------------------------------------------------------------------------------------------- running and START
-
     private static void changePollenCd(Rig r, double cd) {
-        r.live.set(ShotParams.POLLEN, ShotFixtures.pollen().withAero(cd, 0.0), ShotFixtures.spinRatio(ShotParams.POLLEN));
+        set(r.live, ShotFixtures.pollen().withAero(cd, 0.0), 0.0);
     }
 
     @Test
@@ -252,10 +242,8 @@ public class ShotSurfaceRebuildTest {
                 next.rebuild.surface(POLLEN).contentCrc());
         assertEquals(straight.inputHash(), next.rebuild.surface(POLLEN).inputHash());
         assertFalse(next.rebuild.rebuilding());
-        assertFalse(carry.hasJob());
+        assertNull(carry.job);
     }
-
-    // ------------------------------------------------------------------------------------------------------ the swap
 
     @Test
     public void surfaceRebuildingFromPostToSwapAndTheSwapOnlyAtALoopBoundary() {
@@ -290,14 +278,13 @@ public class ShotSurfaceRebuildTest {
         r.loop();
         assertFalse(r.w.surfaceSwapped);
         assertEquals(-1, r.rebuild.swappedSlot());
-        assertEquals(1, r.rebuild.swapCount());
         assertEquals(1, r.rebuild.postCount());
     }
 
     @Test
     public void twoStaleSlotsSwapOnePerLoop() {
         Rig r = new Rig();
-        r.live.set(ShotParams.NECTAR, ShotFixtures.nectar().withAero(0.45, 0.0), ShotFixtures.spinRatio(ShotParams.NECTAR));
+        set(r.live, ShotFixtures.nectar().withAero(0.45, 0.0), 0.0);
         r.loop();
         assertEquals(1, r.rebuild.postCount());
         r.drain();
@@ -330,7 +317,7 @@ public class ShotSurfaceRebuildTest {
         }
         assertEquals(0, liveSwappedAt);
 
-        // replay: no worker run; the harness rebuilds the surface from the logged inputs and the log drives the swap
+        // replay runs no worker: the log drives the swap
         Rig replay = new Rig();
         replay.rebuild.provideReplaySurface(POLLEN, build(ShotParams.POLLEN, ShotFixtures.pollen().withAero(0.45, 0.0),
                 ShotFixtures.air(), ShotFixtures.spinRatio(ShotParams.POLLEN), TINY));
@@ -387,14 +374,11 @@ public class ShotSurfaceRebuildTest {
         r.drain();
         r.loops(2);
         assertSame(committed()[POLLEN], r.rebuild.surface(POLLEN));
-        assertEquals(0, r.rebuild.swapCount());
     }
-
-    // ---------------------------------------------------------------------------------------- MATCH_LOCK and refusals
 
     @Test
     public void matchLockWarnsUsesTheCommittedSurfaceAndNeverRebuilds() {
-        Rig r = new Rig(true, null);
+        Rig r = new Rig(true, new ShotSurfaceRebuild.Carry());
         r.loops(2);
         assertFalse(r.rebuild.notApplied());
         changePollenCd(r, 0.45);
@@ -433,7 +417,6 @@ public class ShotSurfaceRebuildTest {
         assertSame(committed()[POLLEN], nan.rebuild.surface(POLLEN));
     }
 
-    /** No worker (the robot until  starts the threaded one): a stale surface warns and nothing runs on the loop. */
     @Test
     public void noWorkerWarnsAndNeverRebuildsOnTheLoopThread() {
         Alerts alerts = new Alerts();
@@ -444,11 +427,11 @@ public class ShotSurfaceRebuildTest {
         }
         ShotSurfaceRebuild.Live live = committedLive();
         WorkerInputs w = new WorkerInputs();
-        r.step(false, true, live, w);
+        step(r, false, true, live, w);
         assertFalse(r.notApplied());
-        live.set(ShotParams.POLLEN, ShotFixtures.pollen().withAero(0.45, 0.0), ShotFixtures.spinRatio(ShotParams.POLLEN));
+        set(live, ShotFixtures.pollen().withAero(0.45, 0.0), 0.0);
         for (int i = 0; i < 5; i++) {
-            r.step(false, true, live, w);
+            step(r, false, true, live, w);
         }
         assertEquals(0, r.postCount());
         assertFalse("scoring stays on the committed surface", r.rebuilding());
@@ -482,18 +465,18 @@ public class ShotSurfaceRebuildTest {
             r.setCommitted(s, committed()[s]);
         }
         ShotSurfaceRebuild.Live live = committedLive();
-        live.set(ShotParams.POLLEN, ShotFixtures.pollen().withAero(0.45, 0.0), ShotFixtures.spinRatio(ShotParams.POLLEN));
+        set(live, ShotFixtures.pollen().withAero(0.45, 0.0), 0.0);
         WorkerInputs w = new WorkerInputs();
         worker.start();
         try {
-            for (int i = 0; i < 20_000 && r.swapCount() == 0; i++) {
-                r.step(false, true, live, w);
+            for (int i = 0; i < 20_000 && r.swappedSlot() < 0; i++) {
+                step(r, false, true, live, w);
                 Thread.sleep(1);
             }
         } finally {
             worker.stop(5000);
         }
-        assertEquals(1, r.swapCount());
+        assertEquals(POLLEN, r.swappedSlot());
         assertEquals(inline.rebuild.surface(POLLEN).contentCrc(), r.surface(POLLEN).contentCrc());
     }
 }

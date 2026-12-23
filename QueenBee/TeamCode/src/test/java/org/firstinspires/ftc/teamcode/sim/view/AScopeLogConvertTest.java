@@ -18,14 +18,7 @@ import org.junit.Test;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
 
-/**
- * {@code AScopeLogConvertTest} (SIM-3D-DESIGN 7, fallback replay): a log with only Kinetic's
- * {@code /Field/Robot} and {@code /Field/Truth} poses gains {@code AScope/Field/Robot} and {@code AScope/Field/Truth}
- * Pose2d records at the same times, in the FTC center frame, with the contract's metadata and the schemas, and its
- * {@code practice} phase marks give {@code AScope/Match/Phase}; every original entry and record is kept; converting
- * again adds nothing. Finished entries stay finished, each missing schema is added by name, a reused entry id is
- * refused, and unreadable records are counted.
- */
+/** Conversion adds AScope poses, schemas, and phase, keeps every record, is idempotent, and counts bad records. */
 public class AScopeLogConvertTest {
     @Test
     public void addsTheStructPosesAndKeepsEverything() throws Exception {

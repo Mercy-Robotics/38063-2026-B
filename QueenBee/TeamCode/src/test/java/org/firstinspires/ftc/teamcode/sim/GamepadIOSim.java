@@ -4,16 +4,12 @@ import org.firstinspires.ftc.teamcode.io.GamepadIO;
 import org.firstinspires.ftc.teamcode.io.GamepadInputs;
 import org.firstinspires.ftc.teamcode.io.GamepadOutputs;
 
-/**
- * Two scripted gamepads (a scenario or the  {@code SimDriver} sets the sticks and buttons); rumble and LED requests
- * are recorded only: per pad, the rumble requests, the last rumble length and its sim time, and the last LED color and
- * how many times it changed (the driver tests check the cues).
- */
+/** Two scripted gamepads; rumble and LED requests are only recorded, for the driver-cue checks. */
 public final class GamepadIOSim implements GamepadIO {
     /** The scripted pads; a scenario writes them between loops. */
     public final GamepadInputs script = new GamepadInputs();
     long rumbleRequests;
-    /** Per pad: rumble requests, the last request's length (ms) and sim time (ns), the LED color and its changes. */
+    /** Per pad: rumble requests, last rumble length (ms) and time (ns), LED color and change count. */
     public final long[] rumbles = new long[GamepadInputs.PADS];
     public final int[] lastRumbleMs = new int[GamepadInputs.PADS];
     public final long[] lastRumbleNs = new long[GamepadInputs.PADS];

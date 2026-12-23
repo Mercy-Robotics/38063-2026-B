@@ -1,9 +1,8 @@
 package org.firstinspires.ftc.teamcode.nav;
 
 /**
- * One path question: from a pose to a goal around the static keep-outs and up to
- * {@link #MAX_OBSTACLES} time-windowed obstacle circles (robot tracks). Preallocated, copied by value into a worker
- * job. Field meters, radians, match seconds. Contract file: only the integrator changes it.
+ * One path question: a start and a goal pose around the static keep-outs and up to {@link #MAX_OBSTACLES} robot
+ * circles. Preallocated, copied by value into a worker job. Field meters, radians, match seconds.
  */
 public final class PathRequest {
     public static final int MAX_OBSTACLES = 4;
@@ -12,24 +11,20 @@ public final class PathRequest {
     public double startXM;
     public double startYM;
     public double startHeadingRad;
-    /** Measured start velocity (the velocity-seeded first handle). */
+    /** Measured start velocity (aims the path's first handle). */
     public double startVxMps;
     public double startVyMps;
     public double goalXM;
     public double goalYM;
     public double goalHeadingRad;
-    public boolean liftUp;
-    /** AUTO: keep the center-line margin (G402). */
-    public boolean autoPeriod;
-    /** Red alliance (blue is the half turn). */
+    /** Red alliance. */
     public boolean red = true;
     public int obstacleCount;
     public final double[] obstacleX = new double[MAX_OBSTACLES];
     public final double[] obstacleY = new double[MAX_OBSTACLES];
-    /** Keep-out radius (track size + ours + sigma margin, m). */
+    /** Keep-out radius: track size, ours, and the sigma margin (m). */
     public final double[] obstacleR = new double[MAX_OBSTACLES];
-    /** Window the circle applies in (match s). */
-    public final double[] obstacleFromS = new double[MAX_OBSTACLES];
+    /** The circle is ignored after this (match s). */
     public final double[] obstacleToS = new double[MAX_OBSTACLES];
 
     public void clear() {
@@ -42,15 +37,12 @@ public final class PathRequest {
         goalXM = 0.0;
         goalYM = 0.0;
         goalHeadingRad = 0.0;
-        liftUp = false;
-        autoPeriod = false;
         red = true;
         obstacleCount = 0;
         for (int i = 0; i < MAX_OBSTACLES; i++) {
             obstacleX[i] = 0.0;
             obstacleY[i] = 0.0;
             obstacleR[i] = 0.0;
-            obstacleFromS[i] = 0.0;
             obstacleToS[i] = 0.0;
         }
     }
@@ -65,14 +57,11 @@ public final class PathRequest {
         goalXM = o.goalXM;
         goalYM = o.goalYM;
         goalHeadingRad = o.goalHeadingRad;
-        liftUp = o.liftUp;
-        autoPeriod = o.autoPeriod;
         red = o.red;
         obstacleCount = o.obstacleCount;
         System.arraycopy(o.obstacleX, 0, obstacleX, 0, MAX_OBSTACLES);
         System.arraycopy(o.obstacleY, 0, obstacleY, 0, MAX_OBSTACLES);
         System.arraycopy(o.obstacleR, 0, obstacleR, 0, MAX_OBSTACLES);
-        System.arraycopy(o.obstacleFromS, 0, obstacleFromS, 0, MAX_OBSTACLES);
         System.arraycopy(o.obstacleToS, 0, obstacleToS, 0, MAX_OBSTACLES);
     }
 }

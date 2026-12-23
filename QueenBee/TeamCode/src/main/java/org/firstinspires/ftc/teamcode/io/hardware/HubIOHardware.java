@@ -9,23 +9,11 @@ import org.firstinspires.ftc.teamcode.io.LinkWatch;
 import org.firstinspires.ftc.teamcode.io.OutputCache;
 
 /**
- * Both hubs on the robot:
- * <ul>
- *   <li>{@link #beginLoop} (step 2): the hardware loop time, one {@link HubBulk#clear()} per hub, the write cache's
- *       keep-alive pick, and this loop's paced I2C plan ({@code I2cSchedule});</li>
- *   <li>{@link #updateInputs} (first read of step 3): one CH bulk read, one EH bulk read (or, while quarantined, the
- *       2 Hz probe in its paced slot, timed, with the time as the logged {@code ehProbeNs}), the EH link watch through
- *       the shared {@link LinkWatch} (a failed read, or bit-identical EH values for 5 loops while an EH motor is commanded),
- *       {@code CH_RESET} evidence (a failed CH bulk read followed by a good one: every CH output dirty, every CH setup
- *       re-queued), and the paced battery read;</li>
- *   <li>EH recovery: {@link LinkWatch} marks every EH output dirty, then this class re-queues every EH motor mode and
- *       current alert through the slow-write queue, then the quarantine ends. No servo PWM enable is queued: a dirty
- *       servo re-sends its last commanded value (which enables the PWM), and an uncommanded one stays off.</li>
- * </ul>
- * A missing Expansion Hub is {@code LOST_FINAL} from INIT (every EH output skipped and counted). Never throws.
+ * Both hubs: the bulk reads, the Expansion Hub link watch with its 2 Hz recovery probe, the paced battery read, and the
+ * setup writes a hub needs again after a reset. A missing Expansion Hub is {@code LOST_FINAL} from INIT.
  */
 public final class HubIOHardware implements HubIO {
-    /** An EH motor commanded above this power counts for the frozen-value rule [TUNE]. */
+    /** An EH motor commanded above this power counts for the frozen-value rule. */
     static final double EH_COMMANDED_MIN = 0.1; // VERIFY
 
     private final HardwareLoop loop;
@@ -49,26 +37,18 @@ public final class HubIOHardware implements HubIO {
         this.cache = cache;
         this.ch = new HubBulk(chDev, "Control Hub", faults, tx);
         this.eh = new HubBulk(ehDev, "Expansion Hub", faults, tx);
-        this.link = new LinkWatch(cache, this::requeueEh);
+        this.link = new LinkWatch(cache, () -> queueSetup(ehOutputs));
         if (ehDev == null) {
             cache.setQuarantined(OutputCache.HUB_EH, true);
         }
     }
 
-    /**
-     * The outputs and EH readings the hub needs, set once by {@link HardwareParts} after every IO is built: the outputs
-     * of each hub (dirty-mark and re-queue on recovery), the EH motors (commanded test and fingerprint), and the EH analog
-     * inputs (fingerprint).
-     */
+    /** Set once after every IO is built: the outputs to set up again, and the EH readings that show a frozen link. */
     void attach(CachedOutput[] chOuts, CachedOutput[] ehOuts, CachedMotor[] ehMotorList, Dev.Analog[] ehAnalogList) {
         chOutputs = chOuts;
         ehOutputs = ehOuts;
         ehMotors = ehMotorList;
         ehAnalogs = ehAnalogList;
-    }
-
-    LinkWatch linkWatch() {
-        return link;
     }
 
     @Override
@@ -84,7 +64,6 @@ public final class HubIOHardware implements HubIO {
 
     @Override
     public void updateInputs(HubInputs in) {
-        // Control Hub.
         boolean chOk = ch.read(TxKind.BULK);
         in.chBulkOk = chOk;
         in.sampleNs = loop.nowNs();
@@ -94,40 +73,28 @@ public final class HubIOHardware implements HubIO {
         chFailedLast = ch.present() && !chOk;
         if (in.chResetSuspect) {
             cache.markHubDirty(OutputCache.HUB_CH);
-            for (CachedOutput o : chOutputs) {
-                o.queueRecovery();
-            }
+            queueSetup(chOutputs);
         }
 
-        // Expansion Hub.
         in.ehProbeThisLoop = false;
         in.ehProbeNs = 0L;
-        if (!eh.present()) {
-            in.ehBulkOk = false;
-            in.ehLink = HubInputs.Link.LOST_FINAL;
-        } else if (!link.ehLost()) {
-            boolean ok = eh.read(TxKind.BULK);
-            link.update(loop.tS, !ok, ok ? fingerprint() : 0L, ehCommanded());
-            in.ehBulkOk = ok && !link.ehLost();
-            in.ehLink = link.state();
-        } else if (loop.schedule.ehProbe) {
+        boolean ehRead = false;
+        if (eh.present() && !link.ehLost()) {
+            ehRead = eh.read(TxKind.BULK);
+            link.update(loop.tS, !ehRead, ehRead ? fingerprint() : 0L, ehCommanded());
+        } else if (eh.present() && loop.schedule.ehProbe) {
             long t0 = loop.nowNs();
-            boolean ok = eh.read(TxKind.EH_PROBE);
-            long probeNs = loop.nowNs() - t0;
-            link.probeResult(loop.tS, ok, probeNs);
+            ehRead = eh.read(TxKind.EH_PROBE);
+            in.ehProbeNs = loop.nowNs() - t0;
+            link.probeResult(loop.tS, ehRead, in.ehProbeNs);
             in.ehProbeThisLoop = true;
-            in.ehProbeNs = probeNs;
-            in.ehBulkOk = ok && !link.ehLost();
-            in.ehLink = link.state();
-        } else {
-            in.ehBulkOk = false;
-            in.ehLink = link.state();
         }
+        in.ehBulkOk = ehRead && !link.ehLost();
+        in.ehLink = eh.present() ? link.state() : HubInputs.Link.LOST_FINAL;
         in.ehSampleNs = loop.nowNs();
         loop.ehSampleNs = in.ehSampleNs;
         loop.ehOk = in.ehBulkOk;
 
-        // Battery (paced, loop mod 10 = 1).
         in.batteryFresh = false;
         if (loop.schedule.battery && ch.present()) {
             tx.add(TxKind.I2C_READ, ch.id);
@@ -140,10 +107,9 @@ public final class HubIOHardware implements HubIO {
         }
     }
 
-    /** Re-queues every EH setup write ({@link LinkWatch.Recovery}); the dirty marks are already set. */
-    private void requeueEh() {
-        for (CachedOutput o : ehOutputs) {
-            o.queueRecovery();
+    private static void queueSetup(CachedOutput[] outputs) {
+        for (CachedOutput o : outputs) {
+            o.queueSetup();
         }
     }
 

@@ -3,10 +3,8 @@ package org.firstinspires.ftc.teamcode.perception;
 import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 
 /**
- * The static field elements perception must never read as a robot or a ball: the perimeter walls,
- * the HIVE frame (one frame in the field center holding both HIVEs, manual 9.6: legs at its corners and foot bars along
- * its base), the four FLOWER bases and pipes, and the GARDEN and LOADING ZONE tape. Every size is a game-manual value
- * from the generated {@code FieldConfig}. Pure static functions, allocation-free; frame F (meters).
+ * The static field elements perception must never read as a robot or a ball: the walls, the HIVE frame, the FLOWERs, and
+ * the GARDEN and LOADING ZONE tape. Field frame, m.
  */
 public final class StaticMap {
     private StaticMap() {
@@ -14,39 +12,45 @@ public final class StaticMap {
 
     public static final double SIZE_M = FieldConfig.FIELD_SIZE_M;
     public static final double MID_M = SIZE_M / 2.0;
-    /** HIVE frame half extents (x along the alliance walls' normal, y toward the rear). */
     public static final double HIVE_HALF_X_M = FieldConfig.HIVE_FRAME_WIDTH_M / 2.0;
     public static final double HIVE_HALF_Y_M = FieldConfig.HIVE_FRAME_DEPTH_M / 2.0;
     public static final double HIVE_LEG_M = FieldConfig.HIVE_LEG_SIZE_M;
-    /** FLOWER axes, in the {@code FieldPoints.FLOWER_CENTERS_IN} order: red wall, rear, blue wall, audience. */
+    /** FLOWER order everywhere here: red wall, rear, blue wall, audience. */
     private static final double[] FLOWER_X = {FieldConfig.FLOWER_RED_WALL_AXIS_X_M, FieldConfig.FLOWER_REAR_AXIS_X_M,
             FieldConfig.FLOWER_BLUE_WALL_AXIS_X_M, FieldConfig.FLOWER_AUDIENCE_AXIS_X_M};
     private static final double[] FLOWER_Y = {FieldConfig.FLOWER_RED_WALL_AXIS_Y_M, FieldConfig.FLOWER_REAR_AXIS_Y_M,
             FieldConfig.FLOWER_BLUE_WALL_AXIS_Y_M, FieldConfig.FLOWER_AUDIENCE_AXIS_Y_M};
     /** True for a FLOWER on a side (alliance) wall, false for the rear or audience wall. */
     private static final boolean[] FLOWER_ON_SIDE_WALL = {true, false, true, false};
-    /** FLOWERs on the field. */
+    private static final double FLOWER_HALF_OUT_M =
+            Math.max(FieldConfig.FLOWER_AXIS_FROM_WALL_M, FieldConfig.FLOWER_TOP_OPENING_M / 2.0);
+    private static final double FLOWER_HALF_ALONG_M =
+            Math.max(FieldConfig.FLOWER_BRACKET_ALONG_WALL_M / 2.0, FieldConfig.FLOWER_TOP_OPENING_M / 2.0);
     public static final int FLOWER_COUNT = 4;
+    /** POLLEN slots in a FLOWER's staged column, stacked from the base plate. */
+    public static final int FLOWER_SLOTS = 4;
 
-    /** FLOWER {@code f}'s axis x (m), in the red wall, rear, blue wall, audience order. */
     public static double flowerX(int f) {
         return FLOWER_X[f];
     }
 
-    /** FLOWER {@code f}'s axis y (m). */
     public static double flowerY(int f) {
         return FLOWER_Y[f];
     }
 
-    /** True when FLOWER {@code f} stands on a side (alliance) wall. */
     public static boolean flowerOnSideWall(int f) {
         return FLOWER_ON_SIDE_WALL[f];
     }
 
-    /** Tape lines are about 2 in wide (manual); the mask pads the zone edges by this. */
-    public static final double TAPE_PAD_M = 0.05;
-    /** POLLEN slots in a FLOWER's staged column (manual: 4 POLLEN each), stacked from the base plate. */
-    public static final int FLOWER_SLOTS = 4;
+    /** Half extent along x of FLOWER {@code f}'s base plate and pipe column. */
+    public static double flowerHalfX(int f) {
+        return FLOWER_ON_SIDE_WALL[f] ? FLOWER_HALF_OUT_M : FLOWER_HALF_ALONG_M;
+    }
+
+    /** Half extent along y of FLOWER {@code f}'s base plate and pipe column. */
+    public static double flowerHalfY(int f) {
+        return FLOWER_ON_SIDE_WALL[f] ? FLOWER_HALF_ALONG_M : FLOWER_HALF_OUT_M;
+    }
 
     /** Height (m) of the bottom of staged slot {@code k} (0 = the bottom ball, removed first). */
     public static double flowerSlotBottomZ(int k) {
@@ -98,7 +102,7 @@ public final class StaticMap {
         return ax <= h && ay <= h;
     }
 
-    /** True when (x, y) lies within {@code padM} of the HIVE frame's base edges (foot bars between the legs). */
+    /** True when (x, y) lies within {@code padM} of the HIVE frame's base edges. */
     public static boolean nearHiveBase(double xM, double yM, double padM) {
         if (!inHiveFootprint(xM, yM, padM)) {
             return false;
@@ -110,13 +114,9 @@ public final class StaticMap {
 
     /** True when (x, y) lies within {@code padM} of a FLOWER's base plate or pipe column. */
     public static boolean nearFlower(double xM, double yM, double padM) {
-        double along = FieldConfig.FLOWER_BRACKET_ALONG_WALL_M / 2.0;
-        double out = FieldConfig.FLOWER_AXIS_FROM_WALL_M;
-        double pipe = FieldConfig.FLOWER_TOP_OPENING_M / 2.0;
-        for (int f = 0; f < FLOWER_X.length; f++) {
-            double hx = FLOWER_ON_SIDE_WALL[f] ? Math.max(out, pipe) : Math.max(along, pipe);
-            double hy = FLOWER_ON_SIDE_WALL[f] ? Math.max(along, pipe) : Math.max(out, pipe);
-            if (Math.abs(xM - FLOWER_X[f]) <= hx + padM && Math.abs(yM - FLOWER_Y[f]) <= hy + padM) {
+        for (int f = 0; f < FLOWER_COUNT; f++) {
+            if (Math.abs(xM - FLOWER_X[f]) <= flowerHalfX(f) + padM
+                    && Math.abs(yM - FLOWER_Y[f]) <= flowerHalfY(f) + padM) {
                 return true;
             }
         }
@@ -146,8 +146,7 @@ public final class StaticMap {
     }
 
     /**
-     * True when an obstacle seen at floor point (x, y) is explained by the static field (a wall, the HIVE frame, a
-     * FLOWER, tape): such a point is never robot evidence.
+     * True when the static field explains an obstacle seen at floor point (x, y): never robot evidence.
      */
     public static boolean explainsObstacle(double xM, double yM, double padM) {
         return wallDistance(xM, yM) <= padM || inHiveFootprint(xM, yM, padM) || nearFlower(xM, yM, padM)
@@ -155,9 +154,8 @@ public final class StaticMap {
     }
 
     /**
-     * True when a ball detection at floor point (x, y) is physically possible: inside the field (up to
-     * {@code slackM} beyond a wall for detection noise) and not inside a HIVE leg or a FLOWER base. Balls under the
-     * HIVE frame are allowed: the spill lands there (the main recycling source), so the whole footprint is not a mask.
+     * True when a ball can be at floor point (x, y), up to {@code slackM} beyond a wall. Under the HIVE frame is allowed:
+     * the spill lands there.
      */
     public static boolean ballPossible(double xM, double yM, double slackM) {
         return insideField(xM, yM, -slackM) && !nearHiveLeg(xM, yM, 0.0) && !nearFlower(xM, yM, 0.03);

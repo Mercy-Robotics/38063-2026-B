@@ -6,16 +6,15 @@ import static org.junit.Assert.assertTrue;
 
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.firstinspires.ftc.teamcode.io.OdometryInputs;
+import org.firstinspires.ftc.teamcode.io.OdometryOutputs;
 import org.junit.Before;
 import org.junit.Test;
 
-/**
- * (patches 01
- * and 03, causes C2 and C3): the read-back twice, three tries, CRC at firmware 3 or newer, and the restart watch.
- */
+/** The settings read-back twice, three tries, CRC at firmware 3 or newer, and the restart watch. */
 public class PinpointSetupTest {
     private SpinFixtures.Trace t;
     private PinpointSetup setup;
+    private GyroGuard gyro;
     private int failedEvents;
     private int suspectEvents;
     private int restartedEvents;
@@ -27,11 +26,12 @@ public class PinpointSetupTest {
     public void setUp() {
         t = new SpinFixtures.Trace();
         setup = new PinpointSetup();
+        gyro = new GyroGuard();
     }
 
-    private void loop(boolean zeroExpected) {
+    private void loop() {
         t.step();
-        setup.process(t.odo, zeroExpected, t.ctx, t.req, t.sig);
+        process();
         if (t.sig.raised(LocSignals.EVT_PINPOINT_CONFIG_FAILED)) {
             failedEvents++;
         }
@@ -51,9 +51,13 @@ public class PinpointSetupTest {
         lastCrc = t.req.requestCrc;
     }
 
+    private void process() {
+        setup.process(t.odo, gyro, t.ctx, t.req, t.sig);
+    }
+
     private void loops(int n) {
         for (int i = 0; i < n; i++) {
-            loop(false);
+            loop();
         }
     }
 
@@ -66,7 +70,7 @@ public class PinpointSetupTest {
     @Test
     public void theSettingsAreWrittenReadBackAndConfigured() {
         t.step();
-        setup.process(t.odo, false, t.ctx, t.req, t.sig);
+        process();
         assertTrue("the first loop writes", t.req.requestWriteSettings);
         PinpointSetup.Settings s = PinpointSetup.Settings.fromConfig();
         assertEquals("the CAD-fed offsets ride with the request", QbConfig.Odometry.X_POD_OFFSET_M * 1000.0,
@@ -153,9 +157,9 @@ public class PinpointSetupTest {
         assertEquals("Pinpoint fw ?, CRC off, settings sending", line());
         t.odo.deviceVersion = 3;
         t.step();
-        setup.process(t.odo, false, t.ctx, t.req, t.sig);
+        process();
         assertTrue(t.sig.raised(LocSignals.EVT_PINPOINT_FW));
-        loop(false);
+            loop();
         assertFalse(t.sig.raised(LocSignals.EVT_PINPOINT_FW));
     }
 
@@ -166,7 +170,7 @@ public class PinpointSetupTest {
         int reads = t.readbacks;
         t.step();
         t.odo.status = OdometryInputs.Status.NOT_READY; // one failed read, or a real restart
-        setup.process(t.odo, false, t.ctx, t.req, t.sig);
+        process();
         assertTrue(setup.out().restartSuspectEvent);
         assertTrue(t.sig.raised(LocSignals.EVT_PINPOINT_RESTART_SUSPECT));
         t.odo.status = OdometryInputs.Status.READY;
@@ -185,7 +189,7 @@ public class PinpointSetupTest {
         t.deviceYOffsetMm = 0.0;
         t.step();
         t.odo.status = OdometryInputs.Status.NOT_READY;
-        setup.process(t.odo, false, t.ctx, t.req, t.sig);
+        process();
         t.odo.status = OdometryInputs.Status.READY;
         loops(40);
         assertEquals(1, restartedEvents);
@@ -199,22 +203,21 @@ public class PinpointSetupTest {
 
     @Test
     public void aRestartIsPassedToTheGyroGuard() {
-        GyroGuard gyro = new GyroGuard();
         loops(30);
         gyro.start();
         t.deviceXOffsetMm = 0.0;
         t.step();
         t.odo.status = OdometryInputs.Status.NOT_READY;
-        setup.process(t.odo, gyro, t.ctx, t.req, t.sig);
+        process();
         t.odo.status = OdometryInputs.Status.READY;
         boolean suspect = false;
         for (int i = 0; i < 40; i++) {
             t.step();
-            setup.process(t.odo, gyro, t.ctx, t.req, t.sig);
+        process();
             gyro.process(t.odo, t.imu, true, true, t.ctx, t.req, t.sig);
             suspect |= t.sig.headingSuspect;
         }
-        assertTrue("after START a restart makes the heading SUSPECT (6.6.7)", suspect);
+        assertTrue("after START a restart makes the heading SUSPECT", suspect);
     }
 
     @Test
@@ -222,7 +225,11 @@ public class PinpointSetupTest {
         loops(30);
         t.step();
         t.odo.status = OdometryInputs.Status.CALIBRATING;
-        setup.process(t.odo, true, t.ctx, t.req, t.sig);
+        gyro.disabled = true; // zeroes at the confirm
+        gyro.initConfirm();
+        gyro.process(t.odo, t.imu, true, true, t.ctx, new OdometryOutputs(), t.sig);
+        assertTrue(gyro.zeroInProgress());
+        process();
         assertFalse(setup.out().restartSuspectEvent);
         t.odo.status = OdometryInputs.Status.READY;
         loops(10);

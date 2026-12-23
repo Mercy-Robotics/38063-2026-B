@@ -12,10 +12,8 @@ import org.firstinspires.ftc.teamcode.io.WallSensorInputs;
 import org.junit.Test;
 
 /**
- * The MANUAL bulk cache, exactly: one clear per hub per loop
- * ({@code HubIO.beginLoop}); the first bulk-backed read after it makes one bulk read for that hub and every later read
- * that loop returns the same snapshot; a read with no clear returns last loop's values and costs nothing, so a missed
- * clear shows up as stale data in the sim too.
+ * One clear per hub per loop; the first read after it is the only bulk read, and a missed clear shows as stale
+ * data.
  */
 public class ManualBulkCacheTest {
     private final SimWorld world = new SimWorld(new SimWorld.Options().seed(4).spread(false));

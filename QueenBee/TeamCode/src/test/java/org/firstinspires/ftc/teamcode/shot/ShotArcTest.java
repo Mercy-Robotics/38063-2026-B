@@ -5,10 +5,6 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
-/**
- * ShotArc: 60 points (a float[180]) equally spaced in time from the release to
- * the plane crossing, each within 1 mm of the flight model run with a fine step to the same time.
- */
 public class ShotArcTest {
     @Test
     public void sixtyPointsWithinAMillimeterOfTheFlightModel() {
@@ -31,7 +27,6 @@ public class ShotArcTest {
             assertEquals(c.x, arc.x(59), 1e-3);
             assertEquals(c.y, arc.y(59), 1e-3);
             assertEquals(c.z, arc.z(59), 1e-3);
-            // the truth: the same launch with a step that lands on each sample time
             int sub = 40;
             double dt = c.tS / 59.0 / sub;
             FlightModel ref = new FlightModel(ShotFixtures.ball(piece), ShotFixtures.air(), dt, 60 * sub + 10);
@@ -47,19 +42,6 @@ public class ShotArcTest {
                 assertTrue("point " + i + " off by " + e, e < 0.001);
             }
         }
-    }
-
-    @Test
-    public void copyAndClear() {
-        ShotArc a = new ShotArc();
-        a.xyz[5] = 1.5f;
-        a.count = 60;
-        ShotArc b = new ShotArc();
-        b.copyFrom(a);
-        assertEquals(1.5, b.z(1), 0.0);
-        assertEquals(60, b.count);
-        b.clear();
-        assertEquals(0, b.count);
     }
 
     private static double sq(double x) {

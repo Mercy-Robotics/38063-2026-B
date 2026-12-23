@@ -8,11 +8,7 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Before;
 import org.junit.Test;
 
-/**
- *: a bump starts a 0.5 s burst,
- * TILTED with hysteresis, a silent IMU in a burst is TILT_UNKNOWN (never LEVEL), the tilt factor, and burst requests from
- * other owners.
- */
+/** The tilt watch: a bump starts a 0.5 s IMU burst, TILTED has hysteresis, and a silent IMU is never LEVEL. */
 public class TiltWatchTest {
     private SpinFixtures.Trace t;
     private TiltWatch tw;
@@ -49,7 +45,6 @@ public class TiltWatchTest {
         assertFalse(tw.burstWanted());
         loop(true);
         assertTrue(tw.burstWanted());
-        assertTrue(t.sig.burstWanted);
         assertTrue(tw.out().bumpEvent);
         seconds(0.46);
         assertTrue("on for 0.5 s", tw.burstWanted());
@@ -137,9 +132,8 @@ public class TiltWatchTest {
     }
 
     @Test
-    public void theTiltFactorGrowsWithTiltAndStepAndIsZeroWhenStill() {
+    public void theTiltFactorGrowsWithTheTiltAndIsCapped() {
         assertEquals(0.0, tw.factor(), 0.0);
-        assertEquals(0.0, tw.positionVarianceM2(0.05), 0.0);
         loop(true);
         t.pitchRad = Math.toRadians(2.5);
         seconds(0.1);
@@ -153,9 +147,6 @@ public class TiltWatchTest {
         t.pitchRad = Math.toRadians(6.0);
         seconds(0.1);
         assertEquals("capped at 1", 1.0, tw.factor(), 0.0);
-        assertEquals("zero when still (no step)", 0.0, tw.positionVarianceM2(0.0), 0.0);
-        assertTrue("grows with the step", tw.positionVarianceM2(0.02) > tw.positionVarianceM2(0.01));
-        assertEquals(0.01 * 0.01, tw.positionVarianceM2(0.01), 1e-12);
     }
 
     @Test

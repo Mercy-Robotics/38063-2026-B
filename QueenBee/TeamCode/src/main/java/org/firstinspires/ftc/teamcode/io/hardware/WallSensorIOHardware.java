@@ -8,18 +8,9 @@ import org.firstinspires.ftc.teamcode.io.WallSensorInputs;
 import org.firstinspires.ftc.teamcode.io.WallSensorOutputs;
 
 /**
- * The four wall sensors:
- * <ul>
- *   <li><b>Front REV 2m</b> (CH I2C 2), non-blocking: in its paced slot ({@code I2cSchedule.frontPoll}, only while
- *       {@code frontArmed} was last sent true) one result-ready status poll ({@link TxKind#I2C_STATUS_POLL}); only when it
- *       says a measurement is ready and the schedule allows one per measurement period, one range read with the
- *       interrupt clear ({@link TxKind#I2C_RANGE_READ}). The driver's blocking {@code getDistance} is never called. Raw
- *       value in mm; {@code timedOut} when the sensor reports its out-of-range code ({@link #RANGE_INVALID_MM} or more)
- *       [VERIFY FL-01]. Both calls are timed into {@code frontReadNs}.</li>
- *   <li><b>Left</b> (CH analog 3), <b>right</b> (EH analog 1), <b>rear</b> (EH analog 3) goBILDA lasers: volts from the bulk
- *       data every loop, fresh when that hub's bulk data is good.</li>
- * </ul>
- * Never throws.
+ * The front REV 2m (CH I2C 2) and the left (CH analog 3), right (EH analog 1), and rear (EH analog 3) lasers. The front
+ * sensor never blocks (the driver's {@code getDistance} is never called): in its paced slot one result-ready poll, and
+ * only when a measurement is ready one range read in mm. The lasers read volts from the bulk data every loop.
  */
 public final class WallSensorIOHardware implements WallSensorIO {
     /** The VL53L0X out-of-range code (8190 or 8191 mm; 65535 from a dead sensor) [VERIFY FL-01]. */

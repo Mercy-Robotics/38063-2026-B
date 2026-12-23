@@ -84,8 +84,19 @@ class WitnessTest(unittest.TestCase):
 @unittest.skipIf(common.find_work_folder() is None, "the CAD snapshot is not on this machine (CI)")
 class SnapshotTest(unittest.TestCase):
     def test_the_snapshot_read_equals_the_committed_data(self):
-        doc, _ = extract.build(common.find_work_folder())
+        work = common.find_work_folder()
         old = common.load_json(os.path.join(common.DATA, "queen-bee.json"))
+        # Only the files outside the repo may excuse the test. With them unchanged, any difference is the extractor's.
+        moved = []
+        for path, info in old["inputs"]["files"].items():
+            full = common.resolve(path, work)
+            if not path.startswith("code/") and (not os.path.isfile(full)
+                                                 or common.sha256_text_file(full) != info["sha256"]):
+                moved.append(path)
+        if moved:
+            self.skipTest("CAD outside the repo is newer than or missing from the snapshot (run extract.py): "
+                          + ", ".join(sorted(moved)))
+        doc, _ = extract.build(work)
         self.assertEqual(extract.diff_docs(old, doc), [])
         for f in doc["inputs"]["files"]:
             self.assertFalse(f.startswith("cad/assemblies"), f)

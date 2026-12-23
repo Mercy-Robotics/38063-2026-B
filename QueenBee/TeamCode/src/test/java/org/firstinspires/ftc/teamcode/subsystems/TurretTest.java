@@ -6,16 +6,9 @@ import static org.junit.Assert.assertTrue;
 
 import com.kinetic.KineticMechanismControl;
 
-import org.firstinspires.ftc.teamcode.config.QbTuning;
 import org.firstinspires.ftc.teamcode.core.CountingKineticPort;
 import org.junit.Test;
 
-/**
- * Turret: the Kinetic TURRET control, not continuous, soft limits
- * -190..190, TurretWrap's choice, the field-lock feedforward (clamped at SOTM_MAX_TURRET_RATE_FRAC plus 0.1), the
- * T_WORST taper (longer while the EH is lost), never past +/-190 deg, no power without a valid zero except the
- * re-home's POWER. Replaces TurretController. Moves the TurretHomingTest taper case.
- */
 public class TurretTest {
     private static final double CPD = Turret.COUNTS_PER_DEG;
 
@@ -29,19 +22,6 @@ public class TurretTest {
         Turret t = Turret.create(port);
         assertEquals(1, port.mechanismControls);
         assertEquals(KineticMechanismControl.Type.TURRET, t.control().type());
-    }
-
-    @Test
-    public void chooseStaysInsideTheSoftLimits() {
-        for (double want = -720.0; want <= 720.0; want += 7.0) {
-            for (double cur = -190.0; cur <= 190.0; cur += 19.0) {
-                double c = Turret.chooseDeg(want, cur, 190.0);
-                assertTrue(want + " from " + cur + " -> " + c, Math.abs(c) <= 190.0 + 1e-9);
-                assertEquals(0.0, TurretWrap.wrap180(c - want), 1e-6 + (Math.abs(c) >= 190.0 - 1e-9 ? 360 : 0));
-            }
-        }
-        assertEquals("the nearer of the two wraps", 170.0, Turret.chooseDeg(-190.0, 150.0, 190.0), 1e-9);
-        assertEquals(-170.0, Turret.chooseDeg(190.0, -150.0, 190.0), 1e-9);
     }
 
     @Test

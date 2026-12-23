@@ -11,6 +11,7 @@ import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 import org.firstinspires.ftc.teamcode.game.Alliance;
 import org.firstinspires.ftc.teamcode.io.MatchInputs;
 import org.firstinspires.ftc.teamcode.perception.CameraModel;
+import org.firstinspires.ftc.teamcode.perception.StaticMap;
 import org.firstinspires.ftc.teamcode.sim.ball.Ball;
 import org.firstinspires.ftc.teamcode.sim.ball.BallWorld;
 import org.firstinspires.ftc.teamcode.sim.ball.FieldBalls;
@@ -19,16 +20,14 @@ import org.firstinspires.ftc.teamcode.sim.perception.ScriptedArena;
 import org.firstinspires.ftc.teamcode.sim.world.SimAgent;
 import org.junit.Test;
 
-/**
- * Lane B acceptance in the sim, the camera re-pitched to 25 deg down, the sim webcam with its
- * default errors (pixel noise, pitch jitter, misses, seeded false blobs, 70 ms latency, 30 fps): the GARDEN line and a
- * spill cluster are found at 0.5 to 2.3 m; balls within 2.3 m and in view are tracked with at least 90 % recall and at
- * most 1 false track per 10 s; position error at about 2 m is at most 0.11 m; robot tracks stay within 0.2 m while in
- * view and get their kind from the sign color when a sign is in view (UNKNOWN otherwise, never wrong); a FLOWER check reads a drained FLOWER as RELEASED.
- */
+/** The world model against the sim webcam with its default errors, the camera pitched 25 deg down. */
 public class WorldSimTest {
     private static final double SPILL_X = FieldConfig.HIVE_RED_CENTER_X_M;
     private static final double SPILL_Y = FieldConfig.FIELD_SIZE_M / 2.0 - 30.5 * 0.0254;
+
+    private static WorldBench bench(long seed) {
+        return new WorldBench(Alliance.RED, seed, 25.0, new GeometricWebcam.Options(), PartnerPreset.P1_LEAVE_PARK);
+    }
 
     private static int near(WorldView v, double x, double y, double r, BallKind k) {
         int best = -1;
@@ -49,7 +48,7 @@ public class WorldSimTest {
 
     @Test
     public void findsTheGardenLineAndASpillCluster() {
-        WorldBench b = new WorldBench(Alliance.RED, 21, 25.0, new GeometricWebcam.Options(), PartnerPreset.P1_LEAVE_PARK);
+        WorldBench b = bench(21);
         BallWorld bw = b.sim.balls();
         FieldBalls.garden(bw, Alliance.RED);
         // A spill under the red HIVE's audience side: 6 POLLEN and 2 red NECTAR scattered over 0.3 m.
@@ -99,7 +98,7 @@ public class WorldSimTest {
 
     @Test
     public void ballAcceptanceAtTwentyFiveDegrees() {
-        WorldBench b = new WorldBench(Alliance.RED, 31, 25.0, new GeometricWebcam.Options(), PartnerPreset.P1_LEAVE_PARK);
+        WorldBench b = bench(31);
         BallWorld bw = b.sim.balls();
         scatterOffPath(bw, 77, 16);
         b.start(MatchInputs.Kind.TELEOP);
@@ -117,19 +116,11 @@ public class WorldSimTest {
         double seconds = 60.0;
         int loops = (int) (seconds / 0.02);
         for (int k = 0; k < loops; k++) {
-            // A slow lap of the red half: an ellipse, heading along it, 0.5 m/s.
-            double s = 0.5 * t / 1.0;
-            double cx = 0.95;
-            double cy = 1.7;
-            double ax = 0.55;
-            double ay = 1.1;
-            double ang = s / 0.85;
-            double x = cx + ax * Math.cos(ang);
-            double y = cy + ay * Math.sin(ang);
-            double h = Math.atan2(ay * Math.cos(ang), -ax * Math.sin(ang));
-            long tNs = b.sim.nowNs() + WorldBench.PERIOD_NS;
-            b.sim.advanceToNs(tNs);
-            b.sim.chassis.place(x, y, h);
+            // a slow lap, 0.5 m/s
+            long tNs = b.lap(0.5 * t / 0.85);
+            double x = b.sim.chassis.xM;
+            double y = b.sim.chassis.yM;
+            double h = b.sim.chassis.headingRad;
             b.sim.chassis.omegaRadPerS = 0.5 / 0.85 * 0.8;
             b.stepAt(tNs);
             t += 0.02;
@@ -196,19 +187,20 @@ public class WorldSimTest {
         assertTrue("error at 2 m " + mean, nErr > 50 && mean <= 0.11);
     }
 
-    /** Lap path of {@link #ballAcceptanceAtTwentyFiveDegrees}: an ellipse on the red half. */
+    /** Distance from (px, py) to the lap path. */
     private static double pathDistance(double px, double py) {
         double best = Double.POSITIVE_INFINITY;
         for (int k = 0; k < 360; k++) {
             double a = Math.toRadians(k);
-            best = Math.min(best, Math.hypot(px - (0.95 + 0.55 * Math.cos(a)), py - (1.7 + 1.1 * Math.sin(a))));
+            best = Math.min(best, Math.hypot(px - (WorldBench.LAP_X + WorldBench.LAP_HALF_X * Math.cos(a)),
+                    py - (WorldBench.LAP_Y + WorldBench.LAP_HALF_Y * Math.sin(a))));
         }
         return best;
     }
 
     /**
-     * {@code n} balls (POLLEN and both NECTARs) on the red half, at least 0.45 m from the lap path (the robot never
-     * touches them, so the truth stays put) and off the HIVE frame and the FLOWERs. Seeded.
+     * {@code n} balls on the red half, at least 0.45 m from the lap path (never touched, so the truth stays put) and off
+     * the HIVE frame and the FLOWERs.
      */
     private static void scatterOffPath(BallWorld bw, long seed, int n) {
         SplittableRandom rng = new SplittableRandom(seed);
@@ -217,8 +209,7 @@ public class WorldSimTest {
             double px = 0.12 + rng.nextDouble() * 1.6;
             double py = 0.12 + rng.nextDouble() * 3.4;
             if (pathDistance(px, py) < 0.45
-                    || org.firstinspires.ftc.teamcode.perception.StaticMap.inHiveFootprint(px, py, 0.1)
-                    || org.firstinspires.ftc.teamcode.perception.StaticMap.nearFlower(px, py, 0.15)) {
+                    || StaticMap.inHiveFootprint(px, py, 0.1) || StaticMap.nearFlower(px, py, 0.15)) {
                 continue;
             }
             int kind = placed % 4;
@@ -229,7 +220,7 @@ public class WorldSimTest {
 
     @Test
     public void robotTracksStayOnTheRobotsWhileInView() {
-        WorldBench b = new WorldBench(Alliance.RED, 41, 25.0, new GeometricWebcam.Options(), PartnerPreset.P1_LEAVE_PARK);
+        WorldBench b = bench(41);
         ScriptedArena arena = new ScriptedArena();
         // Clear of the HIVE frame (its base bars hide what stands inside): a still partner, an opponent pacing.
         arena.add(true, true, 1.3, 0.35, 0.0, 0.0, 0, 0, 3.6, 3.6);
@@ -289,7 +280,7 @@ public class WorldSimTest {
                     } else if (got != TrackKind.UNKNOWN) {
                         kindWrong++;
                     }
-                    // The signs (about 0.2 m up [est]) leave the top of a 25 deg view on far robots.
+                    // The signs (about 0.2 m up) leave the top of a 25 deg view on far robots.
                     if (Math.hypot(ag.xM - lens[0], ag.yM - lens[1]) < 1.0) {
                         nearSamples++;
                         if (got == want) {
@@ -312,7 +303,7 @@ public class WorldSimTest {
 
     @Test
     public void aFlowerCheckReadsADrainedFlowerAsReleased() {
-        WorldBench b = new WorldBench(Alliance.RED, 51, 25.0, new GeometricWebcam.Options(), PartnerPreset.P1_LEAVE_PARK);
+        WorldBench b = bench(51);
         b.sim.balls().drain().pollen[1] = 0; // the rear FLOWER, emptied by someone else
         b.start(MatchInputs.Kind.TELEOP);
         // 0.9 m out from the rear FLOWER, facing it.

@@ -16,12 +16,6 @@ import org.firstinspires.ftc.teamcode.nav.avoid.Detour;
 import org.firstinspires.ftc.teamcode.nav.avoid.StaticKeepOuts;
 import org.junit.Test;
 
-/**
- * Kinetic waypoints to the Pedro-free control points of a {@link PathResult}: anchors and
- * handles in meters, a live Kinetic path kept within {@link KineticToPedro#SHAPE_TOL_M}, too many anchors approximated
- * to {@link PathResult#MAX_SEGMENTS} with the ends kept, the cached leg as straight cubics, the velocity seed, and the
- * footprint sweep against the grown frame and the walls.
- */
 public class KineticToPedroTest {
     static final double M = KineticToPedro.M_PER_IN;
 
@@ -35,7 +29,7 @@ public class KineticToPedroTest {
         w.add(wp(10, 20, null, new double[]{20, 20}));
         w.add(wp(40, 20, new double[]{30, 20}, null));
         PathResult r = new PathResult();
-        assertEquals(1, new KineticToPedro().convert(w, r));
+        assertEquals(1, KineticToPedro.convert(w, r));
         assertTrue(r.valid);
         assertEquals(PathResult.OK, r.reason);
         assertEquals(10 * M, r.pointX[0], 1e-12);
@@ -43,7 +37,7 @@ public class KineticToPedroTest {
         assertEquals(30 * M, r.pointX[2], 1e-12);
         assertEquals(40 * M, r.pointX[3], 1e-12);
         assertEquals(30 * M, r.lengthM, 1e-9);
-        assertEquals(0, new KineticToPedro().convert(w.subList(0, 1), new PathResult()));
+        assertEquals(0, KineticToPedro.convert(w.subList(0, 1), new PathResult()));
     }
 
     @Test
@@ -53,10 +47,8 @@ public class KineticToPedroTest {
         for (int i = 0; i < n; i++) {
             w.add(wp(10 + 5 * i, 30 + 3 * Math.sin(i), null, null));
         }
-        KineticToPedro c = new KineticToPedro();
         PathResult r = new PathResult();
-        assertEquals(PathResult.MAX_SEGMENTS, c.convert(w, r));
-        assertTrue(c.lastApproximated());
+        assertEquals(PathResult.MAX_SEGMENTS, KineticToPedro.convert(w, r));
         assertEquals(10 * M, r.pointX[0], 1e-12);
         assertEquals(w.get(n - 1).ax * M, r.pointX[3 * PathResult.MAX_SEGMENTS], 1e-12);
     }
@@ -69,16 +61,15 @@ public class KineticToPedroTest {
         q.startYM = StaticKeepOuts.HIVE_CY_M;
         q.goalXM = 3.2;
         q.goalYM = StaticKeepOuts.HIVE_CY_M + 0.2;
-        KineticProject p = svc.project(q, 0.0, StaticKeepOuts.DEFAULT_HIVE_MARGIN_M);
+        KineticProject p = svc.project(q, 0.0);
         KineticPathfinder.Result kr = KineticPathfinder.find(FieldFrames.toInches(q.startXM),
                 FieldFrames.toInches(q.startYM), 0.0, FieldFrames.toInches(q.goalXM), FieldFrames.toInches(q.goalYM),
                 0.0, p, "red", false);
         assertTrue("Kinetic finds a path around the HIVE", kr.ok());
-        KineticToPedro c = new KineticToPedro();
         PathResult r = new PathResult();
-        assertTrue(c.convert(kr.path.waypoints, r) > 0);
-        if (!c.lastApproximated()) {
-            assertTrue(KineticToPedro.maxDeviationM(kr.path.waypoints, r) <= KineticToPedro.SHAPE_TOL_M + 1e-9);
+        assertTrue(KineticToPedro.convert(kr.path.waypoints, r) > 0);
+        if (kr.path.waypoints.size() - 1 <= PathResult.MAX_SEGMENTS) {
+            assertTrue(maxDeviationM(kr.path.waypoints, r) <= 0.25 * M + 1e-9);
         }
         assertEquals(q.goalXM, r.pointX[3 * r.segmentCount], 0.03);
     }
@@ -87,7 +78,7 @@ public class KineticToPedroTest {
     public void theCachedLegIsStraightCubics() {
         Detour d = new Detour();
         double y = StaticKeepOuts.HIVE_CY_M;
-        d.plan(0.3, y, 3.3, y, StaticKeepOuts.hiveGrowM(StaticKeepOuts.DEFAULT_HIVE_MARGIN_M));
+        d.plan(0.3, y, 3.3, y, StaticKeepOuts.hiveGrowM(StaticKeepOuts.HIVE_MARGIN_M));
         PathResult r = new PathResult();
         int n = KineticToPedro.fromDetour(d, 0.3, y, r);
         assertEquals(d.count(), n);
@@ -118,7 +109,7 @@ public class KineticToPedroTest {
 
     @Test
     public void theSweepChecksTheFrameAndTheWalls() {
-        double grow = StaticKeepOuts.hiveGrowM(StaticKeepOuts.DEFAULT_HIVE_MARGIN_M);
+        double grow = StaticKeepOuts.hiveGrowM(StaticKeepOuts.HIVE_MARGIN_M);
         double y = StaticKeepOuts.HIVE_CY_M;
         PathResult through = straight(0.3, y, 3.3, y);
         assertFalse(KineticToPedro.sweepClear(through, grow, StaticKeepOuts.HALF_SIDE_M, 0.0));
@@ -129,6 +120,33 @@ public class KineticToPedroTest {
         // a start inside the set may leave it: the skipped start
         PathResult leaving = straight(0.5, 0.1, 0.5, 0.8);
         assertTrue(KineticToPedro.sweepClear(leaving, grow, StaticKeepOuts.HALF_SIDE_M, 0.2));
+    }
+
+    /** The largest distance (m) from a sample of the Kinetic path (inches) to the converted path's dense samples. */
+    private static double maxDeviationM(List<KineticPath.Waypoint> waypoints, PathResult r) {
+        double worst = 0.0;
+        for (int i = 0; i < waypoints.size() - 1; i++) {
+            KineticPath.Waypoint a = waypoints.get(i);
+            KineticPath.Waypoint b = waypoints.get(i + 1);
+            double[] p1 = a.next != null ? a.next : new double[]{a.ax, a.ay};
+            double[] p2 = b.prev != null ? b.prev : new double[]{b.ax, b.ay};
+            for (int k = 0; k <= KineticToPedro.SAMPLES; k++) {
+                double t = (double) k / KineticToPedro.SAMPLES;
+                double kx = KineticToPedro.bez(a.ax, p1[0], p2[0], b.ax, t) * M;
+                double ky = KineticToPedro.bez(a.ay, p1[1], p2[1], b.ay, t) * M;
+                double best = Double.POSITIVE_INFINITY;
+                int dense = KineticToPedro.SAMPLES * 8;
+                for (int s = 0; s < r.segmentCount; s++) {
+                    for (int j = 0; j <= dense; j++) {
+                        double u = (double) j / dense;
+                        best = Math.min(best,
+                                Math.hypot(KineticToPedro.x(r, s, u) - kx, KineticToPedro.y(r, s, u) - ky));
+                    }
+                }
+                worst = Math.max(worst, best);
+            }
+        }
+        return worst;
     }
 
     private static PathResult straight(double x0, double y0, double x1, double y1) {

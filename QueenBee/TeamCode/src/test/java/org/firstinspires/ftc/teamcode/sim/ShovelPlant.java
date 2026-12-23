@@ -4,35 +4,12 @@ import org.firstinspires.ftc.teamcode.subsystems.Shovel;
 import org.firstinspires.ftc.teamcode.config.QbTuning;
 
 /**
- * The v2 FLOWER shovel: a full-width bail on front-corner pivots, used only at a FLOWER (the user's decision of
- * 2026-12-13). It never takes loose balls, so this plant names only the stowed
- * pose and the FLOWER-side poses. Every number here is from the provisional SHOVEL-SPEC-v2 or an estimate, and every one
- * is [VERIFY SHOVEL-v2] until the user approves the spec and the CAD.
- *
- * <p>Model:
- * <ul>
- * <li><b>Bail angle alpha</b> (deg): 0 = INSERT on its shoes, 180 = STOW on its pads. The INSERT shoes and the STOW pads
- * are hard stops: alpha never leaves [0, 180], and a servo pushing past a stop stalls there.</li>
- * <li><b>Servo</b> (one Axon on one shaft, {@code SHAFT_PER_SERVO} = 1.1): the position command in servo units [0, 1]
- * maps to servo degrees from the STOW contact by the robot's own servo map ({@code QbTuning.Shovel.STOW_SERVO_POS},
- * {@code SERVO_SIGN}, {@code SERVO_DEG_PER_UNIT}, read when the plant is built: the servo as installed and calibrated),
- * so the code's STOW position puts the bail on its pads; the servo output follows at a rate limit with a first-order
- * lag. The shaft wants {@code alpha = STOW - 1.1 x (servo - slip)}.</li>
- * <li><b>Slip hub</b> between the servo and the shaft: the servo's shaft torque is its position-loop stiffness times the
- * error, capped at {@link #TAU_MAX_NM}; past a stop, or against an outside torque ({@link #hit}), torque above the hub's
- * slip torque (drawn per seed in 1.25 to 1.45 N m) slips the hub and moves {@link #slipDeg}. The feedback is read before
- * the hub, so a slip shows only at the next reference (spec 8.2).</li>
- * <li><b>Gravity</b>: the bail's own torque, zero at the over-center angle (about 9.7 deg short of STOW), toward INSERT
- * below it and toward the pads above it (about 0.04 N m at either stop, 0.26 N m at most).</li>
- * <li><b>Limp</b> ({@link #pwmOn} false, or never commanded): no servo torque; the bail moves only when gravity or an
- * outside torque beats the back-drive friction, and the servo is back-driven with it.</li>
- * <li><b>Feedback</b>: volts proportional to the servo's absolute position over its command range (0 V at position 0,
- * {@link #FEEDBACK_FULL_V} at 1), with 0.01 V noise each step (one draw per step).</li>
- * </ul>
- * The ball drain off the bed is {@code sim/ball/FlowerDrain}'s; this plant moves only the bail.
+ * FLOWER-side shovel (full-width bail on front-corner pivots); numbers are provisional [VERIFY SHOVEL-v2]. Alpha 0
+ * = INSERT, 180 = STOW, both hard stops. One Axon drives it through a slip hub; gravity is zero at over-center, and
+ * a limp bail moves only if gravity or a hit beats the friction.
  */
 public final class ShovelPlant {
-    // ---- poses (SHOVEL-SPEC-v2 sections 1, 5, 16) [VERIFY SHOVEL-v2]
+    // ---- poses [VERIFY SHOVEL-v2]
     /** STOW: lugs on the pads. [VERIFY SHOVEL-v2] */
     public static final double STOW_ALPHA_DEG = 180.0;
     /** GATE: the mouth closed (replaces the visor). [VERIFY SHOVEL-v2] */
@@ -48,11 +25,8 @@ public final class ShovelPlant {
     public static final double SERVO_LAG_S = 0.04;
     /** Shaft torque at the SPM's 3 A cap, N m [VERIFY SHOVEL-v2]. */
     public static final double TAU_MAX_NM = 1.59;
-    /** Position-loop stiffness at the shaft, N m per servo degree of error (full torque at about 5 deg) [est]. */
+    /** Position-loop stiffness at the shaft, N m per servo degree [est]. */
     public static final double KP_NM_PER_DEG = 0.32;
-    /** Slip hub torque range at the shaft, N m (1.40 nominal) [VERIFY SHOVEL-v2]. */
-    public static final double SLIP_MIN_NM = 1.25;
-    public static final double SLIP_MAX_NM = 1.45;
     public static final double SLIP_NOMINAL_NM = 1.40;
     // ---- gravity and back-drive [est, VERIFY SHOVEL-v2]
     /** Largest gravity torque, N m (CG horizontal). [VERIFY SHOVEL-v2] */
@@ -61,7 +35,7 @@ public final class ShovelPlant {
     public static final double OVER_CENTER_DEG = 170.32;
     /** A limp Axon's back-drive friction at the shaft, N m [est]. */
     public static final double LIMP_HOLD_NM = 0.06;
-    /** Viscous back-drive damping, N m per deg/s (a limp bail falls at about 90 deg/s at the worst angle) [est]. */
+    /** Viscous back-drive damping, N m per deg/s [est]. */
     public static final double DAMPING_NM_PER_DEG_S = 0.0022;
     // ---- feedback [est, VERIFY SHOVEL-v2]
     /** Feedback volts over the servo's command range. */
@@ -71,7 +45,7 @@ public final class ShovelPlant {
     public static final double SECOND_PIVOT_SKEW_V = 0.01;
 
     final int channels;
-    /** The servo map as installed (the tuning's at build time): position at the STOW contact, direction, deg per unit. */
+    /** The servo map as installed (read from the tuning at build time). */
     final double stowServoPos;
     final double servoSign;
     final double servoDegPerUnit;
@@ -103,7 +77,7 @@ public final class ShovelPlant {
     private double hitLeftS;
     final double[] feedbackV = new double[2];
 
-    /** The nominal plant (slip at {@link #SLIP_NOMINAL_NM}; no extra draws, so the  feedback bits stay the same). */
+    /** Nominal slip; no extra random draws. */
     ShovelPlant(SimNoise noise, int channels) {
         this(noise, channels, SLIP_NOMINAL_NM);
     }
@@ -184,7 +158,7 @@ public final class ShovelPlant {
         hitLeftS = seconds;
     }
 
-    /** The servo command (units) that puts the bail at {@code alphaDeg} with no slip (the tuning's servo map now). */
+    /** Servo command that puts the bail at {@code alphaDeg} with no slip. */
     public static double unitsFor(double alphaDeg) {
         return mapStowPos() + mapSign() * (STOW_ALPHA_DEG - alphaDeg) / SHAFT_PER_SERVO / mapDegPerUnit();
     }
@@ -279,7 +253,7 @@ public final class ShovelPlant {
         onStop = alphaDeg <= INSERT_ALPHA_DEG ? -1 : alphaDeg >= STOW_ALPHA_DEG ? 1 : 0;
     }
 
-    /** Folded state for {@code SimWorld.stateHash}: the servo angle in radians (0 at STOW, as the  pivot angle). */
+    /** Folded state for {@code SimWorld.stateHash}: servo angle in radians, 0 at STOW. */
     double hashAngleRad() {
         return StrictMath.toRadians(servoDeg);
     }

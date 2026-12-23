@@ -6,17 +6,9 @@ import org.firstinspires.ftc.teamcode.sim.GamepadIOSim;
 import java.util.SplittableRandom;
 
 /**
- * The sim's human driver: a {@link DriverPolicy} decides what the driver wants,
- * and this class turns it into button presses and stick pushes on {@link GamepadIOSim}'s scripted pads, and nothing
- * else: no robot state is ever written. Which control does a job comes from the robot's own table
- * ({@link SimBindings}), looked up for the current TeleOp mode and phase.
- *
- * <p>Human limits, seeded: every change of intent reaches the pad {@link #REACTION_S} later, plus or minus
- * {@link #REACTION_JITTER_S} (one draw per change; changes keep their order), and every stick that is pushed carries
- * {@link #STICK_NOISE} (sigma) of noise, drawn each loop. A stick the driver lets go reads exactly 0. Triggers are
- * pressed fully. All values [est].
- *
- * <p>Fixed storage, no allocation per loop after the first lookups of each job.
+ * The sim's human driver: turns a {@link DriverPolicy}'s wishes into presses and stick pushes on the scripted pads, and
+ * writes nothing else. Every change reaches the pad after a seeded reaction time, and a pushed stick carries seeded
+ * noise. All values [est].
  */
 public final class SimDriver {
     /** Reaction time (s) and its seeded spread [est]. */
@@ -71,10 +63,9 @@ public final class SimDriver {
     private final SimBindings.Binding[] timerJob = new SimBindings.Binding[TIMERS];
     private final long[] timerAt = new long[TIMERS];
 
-    /** Intent changes made, and intents that reached the pad (tests). */
-    public long intents;
+    /** Intents that reached the pad. */
     public long applied;
-    /** The delay of the last intent that reached the pad (ns, tests). */
+    /** The delay of the last intent that reached the pad (ns). */
     public long lastDelayNs;
     private long nowNs;
 
@@ -84,17 +75,9 @@ public final class SimDriver {
         this.rng = new SplittableRandom(seed);
     }
 
-    public SimBindings bindings() {
-        return bindings;
-    }
-
     /** The TeleOp mode the driver believes the robot is in (picks the PLAY rows). */
     public void mode(String teleOpMode) {
         mode = teleOpMode;
-    }
-
-    public String mode() {
-        return mode;
     }
 
     /** INIT rows (true) or PLAY rows (false). */
@@ -162,17 +145,6 @@ public final class SimDriver {
         throw new IllegalStateException("too many timed holds");
     }
 
-    /** True while a timed hold of {@code job} is running. */
-    public boolean timed(String job) {
-        SimBindings.Binding b = binding(job);
-        for (int i = 0; i < TIMERS; i++) {
-            if (timerJob[i] != null && timerJob[i] == b) {
-                return true;
-            }
-        }
-        return false;
-    }
-
     /** The sticks (robot-centric meaning: forward, left, counter-clockwise turn; -1 to 1). */
     public void sticks(double forward, double left, double turnCcw) {
         double f = clamp(forward);
@@ -206,25 +178,21 @@ public final class SimDriver {
         if (b == null) {
             return false;
         }
+        double v = down ? 1.0 : 0.0;
         switch (b.axis) {
-            case LEFT_TRIGGER: {
-                double v = down ? 1.0 : 0.0;
+            case LEFT_TRIGGER:
                 dirty |= wantLt[b.pad] != v;
                 wantLt[b.pad] = v;
                 break;
-            }
-            case RIGHT_TRIGGER: {
-                double v = down ? 1.0 : 0.0;
+            case RIGHT_TRIGGER:
                 dirty |= wantRt[b.pad] != v;
                 wantRt[b.pad] = v;
                 break;
-            }
-            case BUTTON: {
+            case BUTTON:
                 int before = wantButtons[b.pad];
                 wantButtons[b.pad] = down ? before | b.bit : before & ~b.bit;
                 dirty |= wantButtons[b.pad] != before;
                 break;
-            }
             default:
                 return false;                            // sticks go through sticks()
         }
@@ -290,7 +258,6 @@ public final class SimDriver {
         qTurn[i] = wantTurn;
         qMade[i] = now;
         qCount++;
-        intents++;
     }
 
     private void write() {
@@ -310,10 +277,7 @@ public final class SimDriver {
     }
 
     private double noisy(double v) {
-        if (v == 0.0) {
-            return 0.0;
-        }
-        return clamp(v + STICK_NOISE * gaussian());
+        return v == 0.0 ? 0.0 : clamp(v + STICK_NOISE * gaussian());
     }
 
     private double gaussian() {
@@ -323,14 +287,6 @@ public final class SimDriver {
     }
 
     private static double clamp(double v) {
-        if (Double.isNaN(v)) {
-            return 0.0;
-        }
-        return Math.max(-1.0, Math.min(1.0, v));
-    }
-
-    /** The intents not yet felt (tests). */
-    public int pending() {
-        return qCount;
+        return Double.isNaN(v) ? 0.0 : Math.max(-1.0, Math.min(1.0, v));
     }
 }

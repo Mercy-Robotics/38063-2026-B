@@ -2,43 +2,35 @@ package org.firstinspires.ftc.teamcode.io;
 
 import com.kinetic.KineticInput;
 
+import org.firstinspires.ftc.teamcode.logging.LogFields;
 import org.firstinspires.ftc.teamcode.logging.LogRecord;
 
-/**
- * FLOWER shovel v2 feedback: one or two channels (the front-corner pivots),
- * feedback volts per channel. FLOWER only, never a floor scoop. The channel count, the feedback-to-pose map, the pose
- * range, and the stop band are [WAIT SHOVEL-SPEC-v2].
- */
-public final class ShovelInputs {
-    /** Fixed channel slots (front-left and front-right corner pivots). */
+/** FLOWER shovel feedback, one slot per possible corner-pivot servo. */
+public final class ShovelInputs implements LogFields {
     public static final int MAX_CHANNELS = 2;
 
-    /** Live channels, 1 or 2 ({@link ShovelIO#CHANNELS} [WAIT SHOVEL-SPEC-v2]). */
-    public int channels = ShovelIO.CHANNELS;
-    /** Feedback volts per channel; a channel at or past {@link #channels} is NaN. */
-    @KineticInput(units = "V") public final double[] feedbackV = new double[2];
-    /** The feedback read succeeded. */
+    public int channels = ShovelIO.CHANNELS; // live channels, 1 or 2
+    @KineticInput(units = "V") public final double[] feedbackV = new double[MAX_CHANNELS]; // NaN at or past channels
     public boolean connected;
-    /** Bulk-read stamp of the hub carrying the feedback (ns). */
-    public long sampleNs;
+    public long sampleNs; // EH bulk-read stamp
 
-    /** Writes every field in the fixed order. */
+    @Override
     public void write(LogRecord r) {
         r.putInt(channels);
-        r.putDoubles(feedbackV, 2);
+        r.putDoubles(feedbackV, MAX_CHANNELS);
         r.putBool(connected);
         r.putLong(sampleNs);
     }
 
-    /** Reads every field in the order {@link #write} wrote them. */
+    @Override
     public void read(LogRecord r) {
         channels = r.getCount(MAX_CHANNELS);
-        r.getDoubles(feedbackV, 2);
+        r.getDoubles(feedbackV, MAX_CHANNELS);
         connected = r.getBool();
         sampleNs = r.getLong();
     }
 
-    /** Feedback of one channel, or NaN for a channel the shovel does not have (a second channel when {@code channels} is 1). */
+    /** Feedback of one channel (V), or NaN for a channel the shovel does not have. */
     public double feedback(int channel) {
         return channel >= 0 && channel < channels && channel < MAX_CHANNELS ? feedbackV[channel] : Double.NaN;
     }

@@ -1,27 +1,14 @@
 package org.firstinspires.ftc.teamcode.nav.avoid;
 
 /**
- * The cheap route around the HIVE frame ("every finishing move gets keep-outs too"): a visibility route
- * from a start point to a goal point around the frame grown by our half diagonal plus a margin
- * ({@link StaticKeepOuts#hiveGrowM}), through at most two of the grown frame's corners. It is the cached leg shape of
- * the live paths, the shape {@code drive/DriveToPose} follows on the assists and the forced park (the straight drives
- * that crossed a HIVE leg, G417), and the length behind {@code nav/LegGraph}'s leg times.
- * <ul>
- *   <li>A start inside the grown frame first leaves it straight out through the nearest face (unless the straight
- *   line to the goal keeps the footprint's half diagonal off the frame: {@code DriveToPose} turns while it drives, so a
- *   corner sweeps the half diagonal, and a half-side check let a turning corner clip a leg);</li>
- *   <li>a goal inside the grown frame is reached straight in from the nearest face, after the route to that face;</li>
- *   <li>otherwise the shortest of: straight, via one corner, or via two or three corners around one side, preferring
- *   the routes that keep off the robot circles given ({@link #useCircles}).</li>
- * </ul>
- * One box, at most 4 corners and {@link #MAX_CIRCLES} circles: bounded work (21 routes of at most 4 legs). Field
- * frame F, meters. Pure, allocation-free after
- * construction; one instance per user.
+ * The shortest route around the HIVE frame grown by {@code grow}: straight, or through one to three of its padded
+ * corners, preferring the routes that keep off the given robot circles. A start or goal inside the grown frame is left
+ * or reached straight through the nearest face. Bounded work (21 routes of at most 4 legs), allocation-free; one
+ * instance per user. Field frame F, meters.
  */
 public final class Detour {
-    /** Waypoints held at most: exit, three corners, the face point before the goal, the goal. */
+    /** Exit, three corners, the face point before the goal, the goal. */
     public static final int MAX_POINTS = 6;
-    /** Robot circles a plan can route around ({@link #useCircles}). */
     public static final int MAX_CIRCLES = 4;
     /** Corners and face points sit this far outside the grown frame (m). */
     public static final double CORNER_PAD_M = 0.08;
@@ -34,28 +21,27 @@ public final class Detour {
     private int circleCount;
     private boolean circlesClear = true;
 
-    /** Robot circles the next plans route around (F, m: center and keep-out radius, our size included). */
+    /** Robot circles: center and keep-out radius, our size included. */
     public final double[] circleX = new double[MAX_CIRCLES];
     public final double[] circleY = new double[MAX_CIRCLES];
     public final double[] circleR = new double[MAX_CIRCLES];
 
     /**
-     * Use the first {@code n} of {@link #circleX}, {@link #circleY}, {@link #circleR} in the next plans (0: none, at
-     * most {@link #MAX_CIRCLES}): a route whose leg crosses one is taken only when no other route clears them all. A
-     * circle that holds the start or the goal counts only out to just inside that point.
+     * Uses the first {@code n} circles in the next plans. A circle that holds the start or the goal counts only out to
+     * just inside that point.
      */
     public void useCircles(int n) {
         circleCount = Math.max(0, Math.min(n, MAX_CIRCLES));
     }
 
-    /** The last plan's route keeps off every circle given ({@link #useCircles}); true with none. */
+    /** The last plan's route keeps off every circle; when no route does, the shortest that clears the frame is used. */
     public boolean circlesClear() {
         return circlesClear;
     }
 
     /**
-     * Plans the route from (x, y) to (gx, gy) around the HIVE frame grown by {@code grow}; returns the waypoint count
-     * (at least 1: the last waypoint is always the goal). Non-finite input gives the goal alone.
+     * Returns the waypoint count (at least 1: the last waypoint is always the goal). Non-finite input gives the goal
+     * alone.
      */
     public int plan(double x, double y, double gx, double gy, double grow) {
         count = 0;
@@ -68,21 +54,22 @@ public final class Detour {
         }
         double sx = x;
         double sy = y;
-        double hard = StaticKeepOuts.HALF_DIAGONAL_M;
-        boolean startIn = StaticKeepOuts.insideHive(sx, sy, grow);
         boolean goalIn = StaticKeepOuts.insideHive(gx, gy, grow);
-        if (startIn) {
-            if (!StaticKeepOuts.segmentHitsHive(sx, sy, gx, gy, hard)) {
+        if (StaticKeepOuts.insideHive(sx, sy, grow)) {
+            // DriveToPose turns while it drives: go straight only when the half diagonal clears the frame
+            if (!StaticKeepOuts.segmentHitsHive(sx, sy, gx, gy, StaticKeepOuts.HALF_DIAGONAL_M)) {
                 add(gx, gy, sx, sy);
                 return count;
             }
             double ex = exitX(sx, sy, grow);
             double ey = exitY(sx, sy, grow);
             if (StaticKeepOuts.insideHive(sx, sy, 0.0)) {
-                // under the frame: leave through the middle of the open side, clear of the corner legs
-                boolean viaY = ey != sy;
-                ex = clampExit(ex, StaticKeepOuts.HIVE_CX_M, StaticKeepOuts.LEG_DX_M, viaY);
-                ey = clampExit(ey, StaticKeepOuts.HIVE_CY_M, StaticKeepOuts.LEG_DY_M, !viaY);
+                // Under the frame: leave through the middle of the open side, clear of the corner legs.
+                if (ey != sy) {
+                    ex = clampExit(ex, StaticKeepOuts.HIVE_CX_M, StaticKeepOuts.LEG_DX_M);
+                } else {
+                    ey = clampExit(ey, StaticKeepOuts.HIVE_CY_M, StaticKeepOuts.LEG_DY_M);
+                }
             }
             add(ex, ey, sx, sy);
             sx = ex;
@@ -101,10 +88,6 @@ public final class Detour {
         return count;
     }
 
-    /**
-     * The route from an outside point to an outside point: the shortest of straight, one corner, two or three corners
-     * around one side, first among the routes that clear the circles too, else among those that clear the frame.
-     */
     private void around(double sx, double sy, double tx, double ty, double grow) {
         double hx = StaticKeepOuts.HIVE_HALF_X_M + grow + CORNER_PAD_M;
         double hy = StaticKeepOuts.HIVE_HALF_Y_M + grow + CORNER_PAD_M;
@@ -113,7 +96,7 @@ public final class Detour {
         int bestDir = 0;
         int bestN = 0;
         boolean bestClear = false;
-        // n corners from corner a stepping dir around the ring (n 0: straight)
+        // n corners from corner a, stepping dir around the ring (n 0: straight).
         for (int n = 0; n <= 3; n++) {
             for (int a = 0; a < (n == 0 ? 1 : 4); a++) {
                 for (int dir = -1; dir <= (n <= 1 ? -1 : 1); dir += 2) {
@@ -145,8 +128,7 @@ public final class Detour {
                     if (!ok) {
                         continue;
                     }
-                    boolean better = clear && !bestClear || clear == bestClear && len < best;
-                    if (better) {
+                    if (clear && !bestClear || clear == bestClear && len < best) {
                         best = len;
                         bestA = a;
                         bestDir = dir;
@@ -169,10 +151,7 @@ public final class Detour {
         add(tx, ty, lx, ly);
     }
 
-    /**
-     * The segment (x0, y0)-(x1, y1) passes within a circle's radius; a circle holding the route's start (sx, sy) or
-     * end (tx, ty) counts only out to just inside that point.
-     */
+    /** The leg passes within a circle's radius. */
     private boolean hitsCircle(double x0, double y0, double x1, double y1, double sx, double sy, double tx, double ty) {
         for (int i = 0; i < circleCount; i++) {
             double r = circleR[i];
@@ -204,19 +183,13 @@ public final class Detour {
         return StaticKeepOuts.HIVE_CY_M + (i >= 2 ? hy : -hy);
     }
 
-    /**
-     * For a coordinate along the exit face ({@code along}): kept within the legs' offset {@code legD} less our half
-     * diagonal, the leg half, and the pad, so the exit line passes between the two legs of that side.
-     */
-    private static double clampExit(double v, double c, double legD, boolean along) {
-        if (!along) {
-            return v;
-        }
+    /** Keeps a coordinate along the exit face between the two legs of that side. */
+    private static double clampExit(double v, double c, double legD) {
         double room = Math.max(0.0, legD - StaticKeepOuts.HALF_DIAGONAL_M - StaticKeepOuts.LEG_HALF_M - CORNER_PAD_M);
         return Math.max(c - room, Math.min(c + room, v));
     }
 
-    /** The point just outside the grown frame's nearest face from (x, y), straight out along that face's normal. */
+    /** The point just outside the grown frame's nearest face, straight out along that face's normal. */
     private static double exitX(double x, double y, double grow) {
         double dx = StaticKeepOuts.HIVE_HALF_X_M + grow - Math.abs(x - StaticKeepOuts.HIVE_CX_M);
         double dy = StaticKeepOuts.HIVE_HALF_Y_M + grow - Math.abs(y - StaticKeepOuts.HIVE_CY_M);
@@ -253,7 +226,6 @@ public final class Detour {
         return !Double.isNaN(v) && !Double.isInfinite(v);
     }
 
-    /** Waypoints of the last plan (the last is the goal). */
     public int count() {
         return count;
     }

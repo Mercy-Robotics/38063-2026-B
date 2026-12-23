@@ -5,10 +5,8 @@ import org.firstinspires.ftc.teamcode.io.LiftInputs;
 import org.firstinspires.ftc.teamcode.io.LiftOutputs;
 
 /**
- * The lift 5203 13.7:1 (EH motor 1, encoder 1): counts, velocity, and the over-current bit from the
- * EH bulk data. Like the turret encoder, the count is made raw (the motor object's direction undone) and then given the
- * lift encoder's own sign ({@code QbConfig.Directions.LIFT_ENCODER}), so a motor direction change never flips the count.
- * The count is passed as read; the zero is {@code LiftMachine}'s, never an encoder reset. Never throws.
+ * The lift motor and encoder (EH motor 1). The count is made raw (the motor object's direction undone), then given the
+ * encoder's own sign, so a motor direction change never flips it. The zero is {@code LiftMachine}'s, never an encoder reset.
  */
 public final class LiftIOHardware implements LiftIO {
     private final CachedMotor motor;

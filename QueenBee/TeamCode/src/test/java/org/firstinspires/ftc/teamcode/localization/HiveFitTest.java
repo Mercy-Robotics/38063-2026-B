@@ -8,14 +8,11 @@ import org.firstinspires.ftc.teamcode.game.HiveModel;
 import org.firstinspires.ftc.teamcode.game.TagMap;
 import org.junit.Test;
 
-/**
- * With the believed pose up to 0.3 m off the truth in any direction the tilt-state
- * fit never confuses the two states with both CELLs of a HIVE in view; one CELL alone (a single row) is classified only
- * while the position is known to {@code hiveSingleCellMaxSigmaM} and is never wrong within 0.1 m (right within 50 mm); CORE's {@link HiveModel}
- * confirms both HIVEs from frames 50 mm off, and a tip after confirmation refuses the frame as TAG_ON_MOVING_CELL.
- */
+/** The HIVE tilt-state fit with the believed pose off the truth, and the model that confirms from it. */
 public class HiveFitTest {
     private static final double DEG = Math.PI / 180.0;
+
+    private static final boolean[][] STATES = {{true, false}, {false, true}, {true, true}, {false, false}};
 
     private static LocFixtures.Rig offBy(double ex, double ey, boolean redUp, boolean blueUp) {
         LocFixtures.Rig rig = new LocFixtures.Rig();
@@ -34,32 +31,28 @@ public class HiveFitTest {
     @Test
     public void thirtyCentimetersNeverConfusesTheStates() {
         // from the viewing pose the red HIVE shows both CELLs and the blue HIVE one CELL (a single row, seen obliquely)
-        boolean[][] states = {{true, false}, {false, true}, {true, true}, {false, false}};
-        for (boolean[] st : states) {
+        for (boolean[] st : STATES) {
             LocFixtures.Rig rig = new LocFixtures.Rig();
             rig.hiveAudUpRed = st[0];
             rig.hiveAudUpBlue = st[1];
             rig.at(LocFixtures.VIEW[0], LocFixtures.VIEW[1], LocFixtures.VIEW[2]);
             rig.frame();
-            TagUpdate tu = rig.loc.tagUpdate();
+            HiveTagFit fit = new HiveTagFit(new TagUpdate.Params(), CameraChain.fromConfig());
             for (int k = 0; k < 8; k++) {
                 double a = k * Math.PI / 4;
                 for (double e = 0.0; e <= 0.3001; e += 0.05) {
                     double x = rig.x + e * Math.cos(a);
                     double y = rig.y + e * Math.sin(a);
                     String at = "states " + st[0] + "/" + st[1] + " dir " + k + " error " + e;
-                    int red = tu.fitState(rig.ll, TagMap.HIVE_RED, rig.ll.tagCount, x, y, rig.h, 0, 0, false, -1);
-                    assertEquals(at, expected(st[0]), red); // both CELLs: always right
+                    fit.begin(rig.ll, rig.ll.tagCount, x, y, rig.h, 0, 0, 0L);
+                    assertEquals(at, expected(st[0]), fit.fitState(TagMap.HIVE_RED, false, -1)); // both CELLs: always right
                     // a CONFIRMED state tried first gives the same answer, and the wrong one is not kept
-                    assertEquals(at, expected(st[0]), tu.fitState(rig.ll, TagMap.HIVE_RED, rig.ll.tagCount, x, y,
-                            rig.h, 0, 0, false, expected(st[0])));
-                    assertEquals(at, expected(st[0]), tu.fitState(rig.ll, TagMap.HIVE_RED, rig.ll.tagCount, x, y,
-                            rig.h, 0, 0, false, expected(!st[0])));
+                    assertEquals(at, expected(st[0]), fit.fitState(TagMap.HIVE_RED, false, expected(st[0])));
+                    assertEquals(at, expected(st[0]), fit.fitState(TagMap.HIVE_RED, false, expected(!st[0])));
                     // one CELL: undecided unless the position is known; when it is, never the other state, and right
                     // within 50 mm (it may answer "neither" beyond, which drops the tags)
-                    assertEquals(at, -1, tu.fitState(rig.ll, TagMap.HIVE_BLUE, rig.ll.tagCount, x, y, rig.h, 0, 0,
-                            false, -1));
-                    int blue = tu.fitState(rig.ll, TagMap.HIVE_BLUE, rig.ll.tagCount, x, y, rig.h, 0, 0, true, -1);
+                    assertEquals(at, -1, fit.fitState(TagMap.HIVE_BLUE, false, -1));
+                    int blue = fit.fitState(TagMap.HIVE_BLUE, true, -1);
                     if (e <= 0.1001) {
                         assertTrue(at, blue != expected(!st[1]));
                     }
@@ -73,8 +66,7 @@ public class HiveFitTest {
 
     @Test
     public void theModelConfirmsBothHivesFromFramesWithAPoseError() {
-        boolean[][] states = {{true, false}, {false, true}, {true, true}, {false, false}};
-        for (boolean[] st : states) {
+        for (boolean[] st : STATES) {
             LocFixtures.Rig rig = offBy(0.035, -0.035, st[0], st[1]);
             for (int i = 0; i < 30; i++) {
                 rig.frame();

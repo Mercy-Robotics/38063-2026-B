@@ -4,15 +4,10 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
-import org.firstinspires.ftc.teamcode.config.TuningShadow;
 import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 import org.junit.Test;
 
-/**
- * and the perception research: the pinhole model round-trips, has its horizon where the pitch says, and
- * its range error for a 0.5 deg pitch error matches the research table (1 m: 3 cm, 2 m: 11 cm, 3 m: 25 cm) within 20 %.
- * The mount comes from the generated config; the pitch is the sim's 25 deg down.
- */
+/** The pinhole model at the sim's 25 deg pitch: round trips, the horizon, ball size, and range error against pitch error. */
 public class CameraModelTest {
     private static final double PITCH = Math.toRadians(25.0);
     private final CameraModel cam = CameraModel.fromConfigAtPitch(PITCH);
@@ -62,7 +57,7 @@ public class CameraModelTest {
     }
 
     @Test
-    public void rangeErrorPerHalfDegreeMatchesTheResearchTable() {
+    public void rangeErrorPerHalfDegreeMatchesTheTable() {
         double[] rangeM = {1.0, 2.0, 3.0};
         double[] tableM = {0.03, 0.11, 0.25};
         CameraModel tilted = CameraModel.fromConfigAtPitch(PITCH + Math.toRadians(0.5));

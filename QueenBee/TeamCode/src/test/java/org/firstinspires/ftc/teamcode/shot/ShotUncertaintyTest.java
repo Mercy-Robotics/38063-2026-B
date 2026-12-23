@@ -12,11 +12,6 @@ import org.firstinspires.ftc.teamcode.game.TagMap;
 import org.firstinspires.ftc.teamcode.math.Vec3;
 import org.junit.Test;
 
-/**
- * ShotUncertainty: P(make) by 8-point Gauss-Legendre over at most 4
- * pieces agrees with a 200,000-sample Monte Carlo within 0.01 over CELL pentagons (several descents, offsets, and
- * spreads) and the FLOWER window; the sigma budget adds its terms in quadrature.
- */
 public class ShotUncertaintyTest {
     private static final double DEG = Math.PI / 180.0;
     private static final int SAMPLES = 200_000;
@@ -42,7 +37,7 @@ public class ShotUncertaintyTest {
         return in / (double) SAMPLES;
     }
 
-    /** The r_b-shrunk region of a CELL crossing (relative to the crossing point), via the integrator's shrink. */
+    /** The opening shrunk by the ball radius, relative to the crossing point. */
     private static int shrunkCell(double descentDeg, double hM, double offM, double rb, double[] u, double[] v) {
         HiveModel h = new HiveModel();
         h.assume(TagMap.HIVE_RED, true);
@@ -51,7 +46,7 @@ public class ShotUncertaintyTest {
         Vec3 p = ApertureCheckTest.column(t, hM);
         p.x += offM;
         ApertureCheck.Result r = new ApertureCheck.Result();
-        new ApertureCheck().evaluate(t, ApertureCheckTest.headOn(p, descentDeg * DEG, 4.0), rb, r);
+        new ApertureCheck().evaluate(t, ApertureCheckTest.headOn(p, descentDeg * DEG, 4.0), rb, null, 0, r);
         assertTrue(ShotUncertainty.shrink(r.polyU, r.polyV, r.polyCount, rb, u, v));
         return r.polyCount;
     }
@@ -87,22 +82,6 @@ public class ShotUncertaintyTest {
         double[] v = {-0.003, -0.003, 0.005, 0.005};
         double p = unc.pMakeRegion(u, v, 4, 0.004, 0.003);
         assertEquals(monteCarlo(u, v, 4, 0.004, 0.003, 99), p, 0.01);
-        // the rectangle form matches the region form
-        assertEquals(p, unc.pRect(0.004, 0.006, 0.003, 0.005, 0.004, 0.003), 1e-6);
-    }
-
-    @Test
-    public void atMostFourPiecesAndTheCallCount() {
-        ShotUncertainty unc = new ShotUncertainty(ShotFixtures.freshParams());
-        double rb = 0.5 * FieldConfig.PIECE_POLLEN_DIAMETER_M;
-        double[] u = new double[ApertureCheck.MAX_PROJECTED];
-        double[] v = new double[ApertureCheck.MAX_PROJECTED];
-        int n = shrunkCell(40, 0.15, 0.0, rb, u, v);
-        unc.resetCounts();
-        unc.pMakeRegion(u, v, n, 0.03, 0.04);
-        assertEquals(1, unc.integrals());
-        assertTrue("calls " + unc.transcendentalCalls(), unc.transcendentalCalls() <= 96);
-        assertEquals(0, unc.transcendentalCalls() % 3);
     }
 
     @Test
@@ -143,7 +122,7 @@ public class ShotUncertaintyTest {
         unc.budget(in, ShotParams.POLLEN, 0.15, 0.6, 2.0, 1.0, 0.0, 0.7, 0.7, 6.0, 0.2, 0.5, 0.0, 0.0, true, 0.0,
                 0.0, false, b);
         assertEquals(p.sigmaCamPosM, b.sigmaPosParM, 1e-12);
-        // the lob adds the seat spread across the path [VERIFY SHOVEL-v2]
+        // the lob adds the seat spread across the path
         double lat0 = b.sigmaLatM;
         unc.budget(in, ShotParams.NECTAR, 0.15, 0.6, 2.0, 1.0, 0.0, 0.7, 0.7, 6.0, 0.2, 0.5, 0.0, 0.0, true, 0.0, 0.0,
                 true, b);

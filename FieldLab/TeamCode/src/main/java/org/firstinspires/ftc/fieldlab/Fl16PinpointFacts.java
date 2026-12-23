@@ -14,21 +14,8 @@ import java.io.File;
 import java.util.Locale;
 
 /**
- * FL-16 Pinpoint Facts (Read, robot on blocks, nothing driven; Hand steps):
- * <ol>
- *   <li>the firmware ({@code getDeviceVersion}), and CRC turned on if 3 or newer;</li>
- *   <li>20 {@code resetPosAndIMU} and 20 {@code recalibrateIMU}: command to READY, ms;</li>
- *   <li>after a {@code recalibrateIMU}, is the heading kept or set to 0 (5 trials);</li>
- *   <li>a position written while CALIBRATING: kept or dropped (5 trials);</li>
- *   <li>power cycle (the person unplugs the I2C cable for 2 s): synthetic test offsets read back kept or lost;</li>
- *   <li><b>the one deliberate zero while moving</b> (Hand): the person turns the pods by hand at a steady rate during a
- *       zero, then holds still: the hand rate and the heading drift after (3 trials). The screen says so;</li>
- *   <li>with CRC on, the cable pulled for about half a second: FAULT_BAD_READ seen, never (0, 0, 0)?;</li>
- *   <li>the hub IMU and Pinpoint heading drift over 30 s and 150 s still.</li>
- * </ol>
- * Every other zero waits for 1 s still ({@link StillCheck}). Rows {@code step,trial,key,value} with the
- * {@code pinpointFacts} keys. Step 5's synthetic test offsets are replaced by the Pinpoint's own offsets (read before
- * step 5) when the card ends; after step 6's three deliberate zeros, the card recalibrates once still before step 7.
+ * FL-16 (robot on blocks, hand steps). Step 6 is the one deliberate zero while moving; every other zero waits for 1 s
+ * still. Step 5's test offsets are restored when the card ends.
  */
 @TeleOp(name = "FL-16 Pinpoint Facts", group = "FieldLab")
 public class Fl16PinpointFacts extends FieldLabOpMode {
@@ -208,10 +195,7 @@ public class Fl16PinpointFacts extends FieldLabOpMode {
         next();
     }
 
-    /**
-     * Waits for a zero command to finish: a non-READY status within 0.5 s, then READY. Returns the ms from the command
-     * to READY, -1 while waiting, or -2 on a timeout.
-     */
+    /** Waits for a zero: non-READY within 0.5 s, then READY. Returns ms, -1 while waiting, -2 on timeout. */
     private double waitZero(long nowNs) {
         if (!ready()) {
             sawCalibrating = true;
@@ -429,7 +413,7 @@ public class Fl16PinpointFacts extends FieldLabOpMode {
                     phase = trial >= HAND_TRIALS ? 7 : 0;
                 }
                 return;
-            case 7: // undo the deliberate bad zero: recalibrate once still (AUTO-SPIN rule), before steps 7 and 8
+            case 7: // undo the deliberate bad zero: recalibrate once still before steps 7 and 8
                 if (still.still()) {
                     command(false, nowNs);
                     phase = 8;

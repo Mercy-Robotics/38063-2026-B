@@ -5,6 +5,7 @@ import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertTrue;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 import org.firstinspires.ftc.teamcode.RobotState;
@@ -20,11 +21,8 @@ import org.firstinspires.ftc.teamcode.sim.perception.ScriptedArena;
 import org.junit.Test;
 
 /**
- * with the webcam pipeline on: the world is a function of logged inputs. A live run (the sim
- * webcam with its errors, balls, robots, FLOWER checks, pickups and volleys) logs the world's inputs each loop through
- * their {@code write}/{@code read} records ({@code WebcamInputs}, {@code MatchInputs}, {@code SuperState},
- * {@code LoopContext}, and the step-5 pose); a fresh world fed only those records gives the same {@link WorldView} bit for
- * bit ({@code doubleToRawLongBits}) in every loop, and a half-pixel change in one frame is found.
+ * The world is a function of the logged inputs: a live run logs them each loop, and a fresh world fed only those records
+ * gives the same {@link WorldView} bit for bit in every loop. A half-pixel change in one frame is found.
  */
 public class WorldReplayParityTest {
     private static final int LOOPS = 1_500;
@@ -48,13 +46,7 @@ public class WorldReplayParityTest {
             if (k == 50) {
                 b.start(MatchInputs.Kind.TELEOP);
             }
-            double ang = 0.6 * t;
-            double x = 0.95 + 0.55 * Math.cos(ang);
-            double y = 1.7 + 1.1 * Math.sin(ang);
-            double h = Math.atan2(1.1 * Math.cos(ang), -0.55 * Math.sin(ang));
-            long tNs = b.sim.nowNs() + WorldBench.PERIOD_NS;
-            b.sim.advanceToNs(tNs);
-            b.sim.chassis.place(x, y, h);
+            long tNs = b.lap(0.6 * t);
             b.state.sup.heldCount = (k / 300) % 4;
             b.state.sup.launchCount = k / 500;
             b.stepAt(tNs);
@@ -69,9 +61,7 @@ public class WorldReplayParityTest {
             r.putDouble(b.state.omegaRadPerS);
             r.putBool(b.state.poseValid);
             r.flip();
-            byte[] bytes = new byte[r.length()];
-            System.arraycopy(r.bytes(), 0, bytes, 0, r.length());
-            tape.records.add(bytes);
+            tape.records.add(Arrays.copyOf(r.bytes(), r.length()));
             tape.hashes.add(hash(b.model.view()));
             t += 0.02;
         }
@@ -127,22 +117,16 @@ public class WorldReplayParityTest {
         int flip = -1;
         LogRecord r = new LogRecord();
         Inputs probe = new Inputs();
-        for (int k = 200; k < tape.records.size() && flip < 0; k++) {
+        long prevKey = 0;
+        for (int k = 199; k < tape.records.size() && flip < 0; k++) {
             byte[] b = tape.records.get(k);
             r.clear();
             r.load(b, 0, b.length);
             probe.webcam.read(r);
-            long prevKey = probe.webcam.frameKey;
-            if (k > 0) {
-                byte[] p = tape.records.get(k - 1);
-                r.clear();
-                r.load(p, 0, p.length);
-                Inputs prev = new Inputs();
-                prev.webcam.read(r);
-                if (prev.webcam.frameKey != prevKey && probe.webcam.count > 0) {
-                    flip = k;
-                }
+            if (k >= 200 && probe.webcam.frameKey != prevKey && probe.webcam.count > 0) {
+                flip = k;
             }
+            prevKey = probe.webcam.frameKey;
         }
         assertTrue("a loop with a fresh frame and a detection", flip > 0);
         int diff = replay(tape, flip);
@@ -155,48 +139,52 @@ public class WorldReplayParityTest {
         long h = 1125899906842597L;
         h = mix(h, v.ballCount());
         for (int i = 0; i < v.ballCount(); i++) {
-            h = mix(h, Double.doubleToRawLongBits(v.ballXM(i)));
-            h = mix(h, Double.doubleToRawLongBits(v.ballYM(i)));
+            h = mix(h, bits(v.ballXM(i)));
+            h = mix(h, bits(v.ballYM(i)));
             h = mix(h, v.ballKind(i).ordinal());
-            h = mix(h, Double.doubleToRawLongBits(v.ballConf(i)));
-            h = mix(h, Double.doubleToRawLongBits(v.ballSigmaM(i)));
+            h = mix(h, bits(v.ballConf(i)));
+            h = mix(h, bits(v.ballSigmaM(i)));
             h = mix(h, v.ballSource(i));
             h = mix(h, v.ballGroup(i));
             h = mix(h, v.ballGroupShape(i));
-            h = mix(h, Double.doubleToRawLongBits(v.ballLastSeenS(i)));
+            h = mix(h, bits(v.ballLastSeenS(i)));
         }
         h = mix(h, v.robotCount());
         for (int i = 0; i < v.robotCount(); i++) {
-            h = mix(h, Double.doubleToRawLongBits(v.robotXM(i)));
-            h = mix(h, Double.doubleToRawLongBits(v.robotYM(i)));
-            h = mix(h, Double.doubleToRawLongBits(v.robotVxMps(i)));
-            h = mix(h, Double.doubleToRawLongBits(v.robotVyMps(i)));
-            h = mix(h, Double.doubleToRawLongBits(v.robotSigmaM(i)));
+            h = mix(h, bits(v.robotXM(i)));
+            h = mix(h, bits(v.robotYM(i)));
+            h = mix(h, bits(v.robotVxMps(i)));
+            h = mix(h, bits(v.robotVyMps(i)));
+            h = mix(h, bits(v.robotSigmaM(i)));
             h = mix(h, v.robotKind(i).ordinal());
-            h = mix(h, Double.doubleToRawLongBits(v.robotConf(i)));
-            h = mix(h, Double.doubleToRawLongBits(v.robotStationaryS(i)));
+            h = mix(h, bits(v.robotConf(i)));
+            h = mix(h, bits(v.robotStationaryS(i)));
         }
         for (int ix = 0; ix < WorldView.GRID_N; ix++) {
             for (int iy = 0; iy < WorldView.GRID_N; iy++) {
-                h = mix(h, Double.doubleToRawLongBits(v.occupancy(ix, iy)));
+                h = mix(h, bits(v.occupancy(ix, iy)));
             }
         }
         for (int b = 0; b < WorldView.FILL_BINS; b++) {
-            h = mix(h, Double.doubleToRawLongBits(v.fillPmf(b)));
+            h = mix(h, bits(v.fillPmf(b)));
         }
         h = mix(h, v.midTip() ? 1 : 0);
         h = mix(h, v.ourUpIsAudience() ? 1 : 0);
         h = mix(h, v.allianceTips());
         for (int f = 0; f < WorldView.FLOWERS; f++) {
             h = mix(h, v.flowerState(f).ordinal());
-            h = mix(h, Double.doubleToRawLongBits(v.flowerPollenMean(f)));
+            h = mix(h, bits(v.flowerPollenMean(f)));
             h = mix(h, v.flowerFresh(f) ? 1 : 0);
-            h = mix(h, Double.doubleToRawLongBits(v.flowerLastCheckS(f)));
+            h = mix(h, bits(v.flowerLastCheckS(f)));
         }
         h = mix(h, v.partnerPreset().ordinal());
         h = mix(h, v.worldVersion());
-        h = mix(h, Double.doubleToRawLongBits(v.frameAgeS()));
+        h = mix(h, bits(v.frameAgeS()));
         return h;
+    }
+
+    private static long bits(double v) {
+        return Double.doubleToRawLongBits(v);
     }
 
     private static long mix(long h, long v) {

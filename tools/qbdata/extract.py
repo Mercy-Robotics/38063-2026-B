@@ -1,14 +1,11 @@
 """Read the CAD snapshot and write data/queen-bee.json. LOCAL ONLY: needs the CAD tree.
 
-    python tools/qbdata/extract.py              # static snapshot mode: writes data/queen-bee.json
-    python tools/qbdata/extract.py --verify     # compares with the committed data/queen-bee.json; writes nothing
+    python tools/qbdata/extract.py              # writes data/queen-bee.json
+    python tools/qbdata/extract.py --verify     # compares with the committed file; writes nothing
     python tools/qbdata/extract.py --root DIR   # the work folder that holds cad/ (default: found above the repo)
 
-Exit codes: 0 ok; 1 a check failed (or --verify found a difference); 2 a source is missing, blocklisted, or not on
-the allowlist; 3 a stale key was asked for; 4 a witness is missing; 5 a name is UNREACHABLE.
-
-M0 snapshot mode (2026-12-14): the CAD modules under cad/assemblies are being edited by other runs, so this reads only
-the stable snapshots below and the design's own record of the CAD. It never imports or runs CAD code. `--cad` (the CAD's own Python) is not built in.
+Exit 0 ok; 1 a check failed or --verify differs; 2 a source is missing, blocklisted, or not allowed; 3 a stale key;
+4 a missing witness; 5 an UNREACHABLE name. It reads only stable snapshots and never imports or runs CAD code.
 """
 
 import argparse
@@ -28,7 +25,7 @@ import posemath  # noqa: E402
 
 EXTRACT_VERSION = "1.0-m0-snapshot"
 
-# Allowlist for M0 snapshot mode. A path outside it is refused (exit 2).
+# Allowlist: a path outside it is refused (exit 2).
 ALLOWLIST = [
     "cad/test/layout/*.json",
     "cad/test/layout/*/*.json",
@@ -65,7 +62,7 @@ class ExtractError(Exception):
 def check_path(path):
     raw = path.replace("\\", "/")
     if raw.startswith("/") or re.match(r"^[A-Za-z]:", raw) or ".." in raw.split("/"):
-        raise ExtractError(2, "C3: %s is refused: absolute paths and '..' segments are never allowed (M0 review m8)" % path)
+        raise ExtractError(2, "C3: %s is refused: absolute paths and '..' segments are never allowed" % path)
     path = posixpath.normpath(raw)
     low = path.lower()
     base = posixpath.basename(low)
@@ -75,7 +72,7 @@ def check_path(path):
             raise ExtractError(2, "C3: %s is blocklisted (field CAD, models, or meshes never enter the repo)" % path)
     for pat in UNSTABLE:
         if fnmatch.fnmatch(path, pat):
-            raise ExtractError(2, "%s is not a stable snapshot in M0 (other runs edit cad/assemblies): use a "
+            raise ExtractError(2, "%s is not a stable snapshot (other runs edit cad/assemblies): use a "
                                   "snapshot or a carried value" % path)
     if not any(fnmatch.fnmatch(path, pat) for pat in ALLOWLIST):
         raise ExtractError(2, "%s is not on the extract allowlist" % path)
@@ -204,7 +201,7 @@ def read_record(r, src, carried, values, warnings):
                     source={"kind": "carried", "file": fb["source"]["file"], "witness": fb["source"]["witness"],
                             "fallback_for": "cad_call %s" % call})
     if kind == "ast":
-        raise ExtractError(5, "%s: ast records are off in M0 snapshot mode (cad/assemblies is not stable)" % r["key"])
+        raise ExtractError(5, "%s: ast records are off (cad/assemblies is not stable)" % r["key"])
     raise ExtractError(1, "%s: unknown kind %s" % (r["key"], kind))
 
 
@@ -368,10 +365,10 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--verify", action="store_true", help="compare with the committed queen-bee.json; write nothing")
     ap.add_argument("--root", help="the work folder that holds cad/ (default: found above the repo)")
-    ap.add_argument("--cad", action="store_true", help="not built in M0")
+    ap.add_argument("--cad", action="store_true", help="not built")
     args = ap.parse_args(argv)
     if args.cad:
-        print("extract.py --cad is not built in M0 (it needs the CAD's CadQuery environment; stage ends and approval)")
+        print("extract.py --cad is not built (it needs the CAD's CadQuery environment; stage ends and approval)")
         return 2
     work = os.path.abspath(args.root) if args.root else common.find_work_folder()
     if work is None:

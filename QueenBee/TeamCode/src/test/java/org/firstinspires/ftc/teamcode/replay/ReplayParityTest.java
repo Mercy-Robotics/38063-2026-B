@@ -12,19 +12,23 @@ import java.nio.file.Files;
 import java.security.MessageDigest;
 import java.util.Locale;
 
+import org.junit.Test;
+
+import org.firstinspires.ftc.teamcode.RobotHooks;
+import org.firstinspires.ftc.teamcode.core.KineticPort;
+import org.firstinspires.ftc.teamcode.drive.DriveStep;
+import org.firstinspires.ftc.teamcode.io.DriveOutputs;
+import org.firstinspires.ftc.teamcode.io.replay.ReplayLog;
+import org.firstinspires.ftc.teamcode.logging.LogMetadata;
+import org.firstinspires.ftc.teamcode.logging.LogSchema;
 import org.firstinspires.ftc.teamcode.logging.LogTestFiles;
 import org.firstinspires.ftc.teamcode.sim.GoldenRuns;
 import org.firstinspires.ftc.teamcode.sim.SimFiles;
-import org.junit.Test;
 
 /**
- * The replay gate: the golden log {@code replay/g00-m1-square.wpilog},
- * replayed through today's {@code Robot} on {@code ReplayParts}, gives every output bit for bit
- * ({@code doubleToRawLongBits}-equal), the same {@code LoopContext}, and the same {@code /Shot/Solution} and
- * {@code /Shot/Fire} records in every loop. A difference means the code's
- * behavior changed: either a bug, or an intended change that regenerates the golden with
- * {@code -PupdateGolden=replay -PgoldenReason="why"} (the reason, size, loops, and hash go in
- * {@code replay/g00-m1-square.json}). The file stays 2 MB or less.
+ * The golden log replayed through today's {@code Robot} gives every output bit for bit. A difference means the behavior
+ * changed: a bug, or an intended change that regenerates the golden with
+ * {@code -PupdateGolden=replay -PgoldenReason="why"}.
  */
 public class ReplayParityTest {
     static final String GOLDEN = "replay/g00-m1-square.wpilog";
@@ -90,8 +94,8 @@ public class ReplayParityTest {
     public void aSeedCallDuringReplayIsIgnored() throws Exception {
         // The seed is a logged input: a replay takes it from the log, so a stray seedPose in the wiring changes nothing.
         byte[] g = golden();
-        ReplayHarness.Result r = ReplayHarness.replay(g, org.firstinspires.ftc.teamcode.logging.LogMetadata.World.SIM,
-                GoldenRuns.hooks(org.firstinspires.ftc.teamcode.core.KineticPort.NONE, null),
+        ReplayHarness.Result r = ReplayHarness.replay(g, LogMetadata.World.SIM,
+                GoldenRuns.hooks(KineticPort.NONE, null),
                 robot -> robot.seedPose(0.95, 0.9, 0.0), ReplayHarness.NONE);
         assertEquals("first difference", "", r.difference);
     }
@@ -121,21 +125,21 @@ public class ReplayParityTest {
     @Test
     public void theShotRecordsAreCompared() throws Exception {
         byte[] g = golden();
-        org.firstinspires.ftc.teamcode.io.replay.ReplayLog log = org.firstinspires.ftc.teamcode.io.replay.ReplayLog
-                .parse(g, org.firstinspires.ftc.teamcode.logging.LogSchema.standard(
-                        org.firstinspires.ftc.teamcode.logging.LogMetadata.World.SIM));
+        ReplayLog log = ReplayLog
+                .parse(g, LogSchema.standard(
+                        LogMetadata.World.SIM));
         int last = log.loops() - 1;
         assertTrue("the golden logs /Shot/Solution", log.shot(last, 0) != null);
         assertTrue("the golden logs /Shot/Fire", log.shot(last, 1) != null);
         // The fire-gate record changed after the shot step (an unused high bit, so no output moves): replay names it.
-        org.firstinspires.ftc.teamcode.drive.DriveStep square =
-                GoldenRuns.hooks(org.firstinspires.ftc.teamcode.core.KineticPort.NONE, null).drive;
-        org.firstinspires.ftc.teamcode.drive.DriveStep changed = (in, state, ctx, out) -> {
+        DriveStep square =
+                GoldenRuns.hooks(KineticPort.NONE, null).drive;
+        DriveStep changed = (in, state, ctx, out) -> {
             square.step(in, state, ctx, out);
             state.fire.blocking ^= 1L << 62;
         };
-        ReplayHarness.Result r = ReplayHarness.replay(g, org.firstinspires.ftc.teamcode.logging.LogMetadata.World.SIM,
-                new org.firstinspires.ftc.teamcode.RobotHooks().withDrive(changed), null, ReplayHarness.NONE);
+        ReplayHarness.Result r = ReplayHarness.replay(g, LogMetadata.World.SIM,
+                new RobotHooks().withDrive(changed), null, ReplayHarness.NONE);
         assertFalse("a changed fire-gate record must be reported", r.matched());
         assertTrue(r.difference, r.difference.contains("/Shot/Fire"));
     }
@@ -144,17 +148,17 @@ public class ReplayParityTest {
     public void aChangedOutputIsFoundAndNamed() throws Exception {
         byte[] g = golden();
         // Replay with a changed decision: the square's drive step, then a tiny extra power on one wheel once it drives.
-        org.firstinspires.ftc.teamcode.drive.DriveStep square =
-                GoldenRuns.hooks(org.firstinspires.ftc.teamcode.core.KineticPort.NONE, null).drive;
-        org.firstinspires.ftc.teamcode.drive.DriveStep changed = (in, state, ctx, out) -> {
+        DriveStep square =
+                GoldenRuns.hooks(KineticPort.NONE, null).drive;
+        DriveStep changed = (in, state, ctx, out) -> {
             square.step(in, state, ctx, out);
-            if (out.source == org.firstinspires.ftc.teamcode.io.DriveOutputs.Source.PEDRO) {
-                out.set(org.firstinspires.ftc.teamcode.io.DriveOutputs.FL,
-                        out.power(org.firstinspires.ftc.teamcode.io.DriveOutputs.FL) + 1e-6, out.source);
+            if (out.source == DriveOutputs.Source.PEDRO) {
+                out.set(DriveOutputs.FL,
+                        out.power(DriveOutputs.FL) + 1e-6, out.source);
             }
         };
-        ReplayHarness.Result r = ReplayHarness.replay(g, org.firstinspires.ftc.teamcode.logging.LogMetadata.World.SIM,
-                new org.firstinspires.ftc.teamcode.RobotHooks().withDrive(changed), null, ReplayHarness.NONE);
+        ReplayHarness.Result r = ReplayHarness.replay(g, LogMetadata.World.SIM,
+                new RobotHooks().withDrive(changed), null, ReplayHarness.NONE);
         assertFalse("a changed decision must be reported", r.matched());
         assertTrue(r.difference, r.difference.contains("Outputs/Drive"));
         assertTrue(r.difference, r.difference.contains("replayed") && r.difference.contains("logged"));

@@ -13,7 +13,6 @@ import org.firstinspires.ftc.teamcode.superstructure.Goal;
 import org.firstinspires.ftc.teamcode.superstructure.Requests;
 import org.junit.Test;
 
-/** MANUAL (the QB Manual TeleOp, P7): preset fire, presets, lift hold, shovel by hand, no assists. */
 public class ManualModeTest {
     private static TeleOpRig manual() {
         TeleOpRig r = new TeleOpRig(Bindings.OpMode.QB_MANUAL_TELEOP, new TestView()).play();

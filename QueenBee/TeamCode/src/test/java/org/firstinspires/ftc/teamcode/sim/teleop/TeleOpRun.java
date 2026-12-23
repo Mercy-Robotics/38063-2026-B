@@ -1,7 +1,7 @@
 package org.firstinspires.ftc.teamcode.sim.teleop;
 
+import org.firstinspires.ftc.teamcode.superstructure.SuperState;
 import org.firstinspires.ftc.teamcode.drive.TeleOpDriveMixer;
-import org.firstinspires.ftc.teamcode.config.QbTuning;
 import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 import org.firstinspires.ftc.teamcode.game.Alliance;
 import org.firstinspires.ftc.teamcode.io.MatchInputs;
@@ -15,16 +15,13 @@ import org.firstinspires.ftc.teamcode.sim.ball.MatchTimeline;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
- * One TeleOp sim match: a {@link MatchRunner} with the ball world on, a
- * {@link SimDriver} on its gamepads, and a {@link DriverPolicy}. Each loop: the policy looks at the field (truth, as a
- * driver's eyes do) and decides, the driver's hands catch up after the reaction time, then the robot runs one loop. The
- * ball world's match clock follows the run: the TeleOp INIT is the transition (nothing may move, G403), START starts the
- * 2:00, and the referee assesses the field {@link BallWorld#REST_S} after 0:00.
- *
- * <p>The run also keeps what the gated tests check: loops, EH probe loops (a loop that made an EH call while the link
- * was down), and the longest non-probe loop.
+ * One TeleOp sim match. Each loop the {@link DriverPolicy} looks at the true field and decides, the {@link SimDriver}'s
+ * hands catch up after the reaction time, then the robot runs one loop. The referee assesses the field
+ * {@link BallWorld#REST_S} after 0:00.
  */
 public final class TeleOpRun {
     /** Reports go next to the shot reports. */
@@ -37,17 +34,17 @@ public final class TeleOpRun {
     public final BallWorld balls;
     public final SimDriver driver;
     public final DriverPolicy policy;
-    public final SuperProbe probe;
     public final Alliance alliance;
 
+    private DriverPolicy override;
     private long startNs = MatchTimeline.UNSET;
     private long initNs = MatchTimeline.UNSET;
-    /** Loops run, EH probe loops, and the longest non-probe loop (ns). */
     public long loops;
+    /** Loops that made an EH call while its link was down. */
     public long probeLoops;
     public long maxNonProbeLoopNs;
     /** Checks run after every loop, in the order added. */
-    private final java.util.List<Runnable> perLoop = new java.util.ArrayList<>();
+    private final List<Runnable> perLoop = new ArrayList<>();
 
     public TeleOpRun(String name, long seed, MatchRunner runner, SimDriver driver, DriverPolicy policy) {
         this.name = name;
@@ -60,11 +57,8 @@ public final class TeleOpRun {
         }
         this.driver = driver;
         this.policy = policy;
-        this.probe = new SuperProbe(runner.robot);
         this.alliance = runner.world.options.alliance;
     }
-
-    private DriverPolicy override;
 
     /** A policy that stands in for {@link #policy} in PLAY until cleared with null (a test takes the pads). */
     public void override(DriverPolicy p) {
@@ -75,8 +69,6 @@ public final class TeleOpRun {
     public void perLoop(Runnable r) {
         perLoop.add(r);
     }
-
-    // ---------------------------------------------------------------- phases
 
     /** INIT for {@code seconds}: the policy's INIT jobs (mode, count, confirm); the ball clock marks the transition. */
     public void init(double seconds) {
@@ -140,14 +132,11 @@ public final class TeleOpRun {
             maxNonProbeLoopNs = dt;
         }
         loops++;
-        for (int i = 0; i < perLoop.size(); i++) {
-            perLoop.get(i).run();
+        for (Runnable r : perLoop) {
+            r.run();
         }
     }
 
-    // ---------------------------------------------------------------- clock
-
-    /** Sim time now (ns). */
     public long nowNs() {
         return runner.nextLoopStartNs();
     }
@@ -167,7 +156,10 @@ public final class TeleOpRun {
         return balls.clock.leftS(nowNs());
     }
 
-    // ---------------------------------------------------------------- what the driver sees (truth)
+    /** The superstructure's published state. */
+    public SuperState sup() {
+        return runner.robot.state().sup;
+    }
 
     public double x() {
         return world.chassis.xM;
@@ -212,8 +204,6 @@ public final class TeleOpRun {
         return best;
     }
 
-    // ---------------------------------------------------------------- the driver's hands on the sticks
-
     /**
      * Pushes the sticks (robot-centric) toward pose ({@code tx}, {@code ty}, {@code th}), routed around the HIVE
      * keep-outs; returns the distance left (m). {@code maxPush} caps the push (0 to 1).
@@ -237,10 +227,7 @@ public final class TeleOpRun {
 
     /**
      * Faces the point (x, y) and drives at it, forward only once facing it; returns the distance (m). With COLLECT held
-     * the driver pushes the turn harder by the square root of the robot's collect turn factor ({@code TeleOpDriveMixer}
-     * squares the turn stick and scales it by {@code TeleOp.COLLECT_TURN_FACTOR} while COLLECT is held), so the robot
-     * turns as it does with COLLECT let go (without it, a 0.4 push turns the robot about 3 deg/s through the drive's
-     * dead zone).
+     * the push makes up for the robot's collect turn scale, which it applies to the squared turn stick.
      */
     public double driveAt(double tx, double ty, double maxPush) {
         double[] wp = Nav.waypoint(x(), y(), tx, ty);
@@ -249,9 +236,8 @@ public final class TeleOpRun {
         double d = Math.hypot(wp[0] - x(), wp[1] - y());
         double fwd = Math.abs(err) < StrictMath.toRadians(30.0) ? Math.min(maxPush, Nav.K_POS * d + 0.25) : 0.0;
         double turn = Math.max(-Nav.MAX_TURN, Math.min(Nav.MAX_TURN, Nav.K_HEADING * err));
-        double collectTurn = TeleOpDriveMixer.COLLECT_TURN_SCALE;
-        if (driver.holding("COLLECT") && collectTurn > 0.0 && collectTurn < 1.0) {
-            turn /= StrictMath.sqrt(collectTurn);
+        if (driver.holding("COLLECT")) {
+            turn /= StrictMath.sqrt(TeleOpDriveMixer.COLLECT_TURN_SCALE);
         }
         driver.sticks(fwd * StrictMath.cos(err), 0.0, turn);
         return Math.hypot(tx - x(), ty - y());
@@ -266,8 +252,6 @@ public final class TeleOpRun {
         }
         return r;
     }
-
-    // ---------------------------------------------------------------- report
 
     /** Writes the referee report ({@code <name>-referee.md} under {@link #REPORT_DIR}). */
     public File writeReport() throws IOException {

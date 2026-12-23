@@ -21,9 +21,8 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
- * FieldLab's Kinetic copy is the pinned copy, byte for byte: its digest equals {@code sha256=} in
- * {@code FieldLab/kinetic.pin}, and that file equals {@code QueenBee/kinetic.pin} when both are present. Fix a failure
- * with {@code python tools/kinetic/pin.py --copy-fieldlab}, never by hand.
+ * FieldLab's Kinetic copy is the pinned copy byte for byte. Fix with {@code python tools/kinetic/pin.py
+ * --copy-fieldlab}.
  */
 public class FieldLabManifestTest {
     private static final String COPY = "TeamCode/src/main/java/com/kinetic";

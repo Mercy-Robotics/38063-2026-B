@@ -11,11 +11,7 @@ import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 
-/**
- * FL-00 Session Info (Read): the SDK version, both hubs' firmware, every
- * device of the FieldLab configuration present or not, the Pinpoint's firmware and status, the IMU status, and the hub
- * clock. Writes the FL-00 file at START. Nothing moves.
- */
+/** FL-00: SDK and firmware versions, configured devices present, sensor status, and hub clock. Nothing moves. */
 @TeleOp(name = "FL-00 Session Info", group = "FieldLab")
 public class Fl00SessionInfo extends FieldLabOpMode {
     private String result = "";

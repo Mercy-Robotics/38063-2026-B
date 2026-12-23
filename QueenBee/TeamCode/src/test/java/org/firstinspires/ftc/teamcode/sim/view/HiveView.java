@@ -1,25 +1,12 @@
 package org.firstinspires.ftc.teamcode.sim.view;
 
 import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
-import org.firstinspires.ftc.teamcode.logging.AScopeContract;
 import org.firstinspires.ftc.teamcode.logging.AScopeFrame;
 import org.firstinspires.ftc.teamcode.sim.ball.Hives;
 
 /**
- * Where the view draws each HIVE (SIM-3D-DESIGN 3.4, 5.3): a model whose origin is on the pivot axis, turned about the
- * axis by the tip state. The pivot is the manual's (Competition Manual TU13 9.6: the axis 43.95 in above the TILES,
- * along x at the FIELD's middle in y; x at each HIVE's center, {@code FieldConfig}). The tilt about +x_P is
- * {@code phi = -s * halfSwing}: s = +1 lifts the audience-side CELL. In frame A the HIVE's pose is the pivot and the
- * rotation {@code Rz(+90 deg) Rx(phi)}, which is WPILib's {@code new Rotation3d(phi, 0, PI / 2)}; a HIVE model authored
- * in the P axes and loaded with no extra rotation then sits right.
- * <p>
- * The Kinetic viewer contract carries only the angle: {@link #angle} is phi, the
- * right-hand rotation about the axis from the red HIVE's pivot toward the blue one's (+x_P), 0 level, negative with the
- * audience-side CELL up.
- * <p>
- * The half swing is the sim's own ({@link Hives#HALF_SWING_RAD}: {@code hive.halfSwing} in data/field.json, 30 deg
- * [MEASURE]) unless a local field asset needs its own: {@code -Dqb.hiveHalfSwingDeg=<deg>} (local runs only;
- * {@code Sim/Meta} then names the field model as not {@code manual}).
+ * HIVE pose for the view: the pivot (manual TU13 9.6) turned about +x_P by {@code -s * halfSwing}; s = +1 lifts the
+ * audience CELL. {@code -Dqb.hiveHalfSwingDeg} overrides locally.
  */
 public final class HiveView {
     /** System property for a local field asset's half swing (deg). */
@@ -63,18 +50,12 @@ public final class HiveView {
         return -s * halfSwingRad;
     }
 
-    /**
-     * The HIVE angle of the viewer contract ({@code AScope/Field/Elements/hive*}, rad) for tip state {@code s}: phi.
-     * With the 30 deg half swing, AUD UP (s = +1) is -0.5236 and REAR UP (s = -1) is +0.5236.
-     */
+    /** Viewer-contract HIVE angle (rad) for tip state {@code s}; AUD UP is -0.5236. */
     public double angle(double s) {
         return phi(s) + 0.0; // level is +0.0, not -0.0
     }
 
-    /**
-     * The HIVE's pose in frame A for tip state {@code s}: x, y, z (m), then the quaternion w, x, y, z, into
-     * {@code out[0..6]}.
-     */
+    /** HIVE pose in frame A: x, y, z, then quaternion w, x, y, z into {@code out}. */
     public void poseA(int hive, double s, double[] out) {
         pivotP(hive, p);
         out[0] = frame.x(p[0], p[1]);

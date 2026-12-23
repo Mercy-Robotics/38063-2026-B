@@ -9,10 +9,6 @@ import com.kinetic.KineticPoseEstimator;
 import org.firstinspires.ftc.teamcode.io.LimelightInputs;
 import org.junit.Test;
 
-/**
- * and: frame keys, duplicates, missed frames, both capture-time forms with the
- * trim, the frame age, the tag size from the corners, and the estimator seam (built once, gates pushed by setters).
- */
 public class VisionTest {
     private static final long MS = 1_000_000L;
 

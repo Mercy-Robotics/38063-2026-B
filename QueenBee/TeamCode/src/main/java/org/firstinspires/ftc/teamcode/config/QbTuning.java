@@ -5,9 +5,8 @@ import com.kinetic.KineticTunable;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 
 /**
- * The live Kinetic tunables, in the order you tune the robot (docs/TUNING.md). Everything else is a constant next to the
- * code that uses it. After tuning, copy the value here. Loop code reads these through {@link TuningView}, never directly.
- * MEASURE = measure it on the robot; VERIFY = check it on the robot.
+ * The live Kinetic tunables, in the order you tune the robot (docs/TUNING.md); after tuning, copy the value here. Loop
+ * code reads them through {@link TuningView}. MEASURE = measure it on the robot; VERIFY = check it on the robot.
  */
 public final class QbTuning {
     private QbTuning() {

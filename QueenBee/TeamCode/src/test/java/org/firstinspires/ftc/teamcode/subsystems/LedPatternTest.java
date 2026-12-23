@@ -9,7 +9,6 @@ import org.firstinspires.ftc.teamcode.game.Alliance;
 import org.firstinspires.ftc.teamcode.io.LedOutputs;
 import org.junit.Test;
 
-/** The priority table (first match wins), the flash rates, and at most 4 changes a second. */
 public class LedPatternTest {
     @Test
     public void thePriorityOrder() {
@@ -67,7 +66,7 @@ public class LedPatternTest {
         double[] changes = new double[400];
         int n = 0;
         double last = Double.NaN;
-        // a condition that toggles every loop: the limiter must hold it
+        // a condition that toggles every loop
         for (int i = 0; i < 400; i++) {
             double t = i * 0.02;
             leds.in().clear();

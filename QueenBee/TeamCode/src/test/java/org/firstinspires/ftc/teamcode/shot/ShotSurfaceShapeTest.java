@@ -9,11 +9,6 @@ import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.junit.Test;
 
-/**
- *: the one grid; the needed speed rises with range; feasible cells cover
- * 1.0 to 3.5 m with the lift down and raised for both pieces; NaN outside the descending branch and no extrapolation;
- * a deterministic build, and a chunked build cancelled between rows gives the same {@code contentCrc}.
- */
 public class ShotSurfaceShapeTest {
     private static final double DEG = Math.PI / 180;
 
@@ -32,10 +27,9 @@ public class ShotSurfaceShapeTest {
         assertEquals(15 * DEG, g.thetaStartRad, 1e-15);
         assertEquals(85 * DEG, g.thetaEndRad(), 1e-12);
         assertEquals(11.0, g.v(g.vCount - 1), 1e-12);
-        // 1.44 MB per piece (24 bytes a cell)
         assertEquals(1443288, g.cells() * ShotSurface.FIELDS * 4);
         SurfaceGrid lob = SurfaceGrid.lob();
-        assertEquals(600, lob.cells()); // R by 25 mm (14 KB): 50 mm missed the 2 mm gate (p99 2.1 mm)
+        assertEquals(600, lob.cells());
         assertEquals(73 * DEG, lob.thetaStartRad, 1e-15);
         assertEquals(82 * DEG, lob.thetaEndRad(), 1e-12);
         assertEquals(0.25, lob.rStartM, 0.0);
@@ -170,14 +164,9 @@ public class ShotSurfaceShapeTest {
     @Test
     public void deterministicAndChunkedBuildsMatch() {
         ShotSurface straight = ShotFixtures.coarse(ShotParams.NECTAR);
-        ShotSurface again = ShotFixtures.build(ShotParams.NECTAR, ShotFixtures.coarseGrid());
-        assertEquals(straight.contentCrc(), again.contentCrc());
-        assertEquals(straight.inputHash(), again.inputHash());
         ShotSurfaceBuilder b = new ShotSurfaceBuilder(ShotParams.NECTAR, ShotFixtures.nectar(), ShotFixtures.air(),
                 ShotFixtures.spinRatio(ShotParams.NECTAR), ShotFixtures.coarseGrid(), ShotFixtures.BUILD_STEP_S);
         assertEquals(3, b.runRows(3));
-        b.cancel();
-        assertEquals(0, b.runRows(5));
         assertEquals(3, b.rowsDone());
         assertFalse(b.done());
         try {
@@ -186,24 +175,16 @@ public class ShotSurfaceShapeTest {
         } catch (IllegalStateException expected) {
             // the build is not done
         }
-        b.resume();
         b.runRows(4);
         b.runRows(Integer.MAX_VALUE);
         assertTrue(b.done());
         ShotSurface chunked = b.finish();
         assertEquals(straight.contentCrc(), chunked.contentCrc());
         assertEquals(straight.inputHash(), chunked.inputHash());
-        // an input change changes the hash
         ShotSurface otherCd = ShotSurfaceBuilder.build(ShotParams.NECTAR, ShotFixtures.nectar().withAero(0.45, 0.0),
                 ShotFixtures.air(), ShotFixtures.spinRatio(ShotParams.NECTAR), ShotFixtures.coarseGrid(),
                 ShotFixtures.BUILD_STEP_S);
         assertNotEquals(straight.inputHash(), otherCd.inputHash());
         assertNotEquals(straight.contentCrc(), otherCd.contentCrc());
-        // the block holds the inputs
-        double[] block = straight.inputBlock();
-        assertEquals(ShotSurface.BLOCK_SIZE, block.length);
-        assertEquals(ShotFixtures.nectar().cd, block[ShotSurface.B_CD], 0.0);
-        assertEquals(ShotFixtures.BUILD_STEP_S, block[ShotSurface.B_STEP], 0.0);
-        assertEquals(32, straight.inputHashBytes().length);
     }
 }

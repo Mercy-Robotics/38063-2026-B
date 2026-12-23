@@ -4,42 +4,25 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
-import org.firstinspires.ftc.teamcode.core.Faults;
-import org.firstinspires.ftc.teamcode.core.TxCounter;
-import org.firstinspires.ftc.teamcode.core.TxKind;
-import org.firstinspires.ftc.teamcode.io.HubInputs;
-import org.firstinspires.ftc.teamcode.io.OutputCache;
-import org.firstinspires.ftc.teamcode.io.SlowWriteQueue;
 import org.junit.Before;
 import org.junit.Test;
 
-/**
- * {@code HubBulkTest}, 7.2: MANUAL mode at build, one clear per hub per loop (at
- * step 2, before any read), one counted bulk read per hub per loop, the paced battery read, and the CH_RESET evidence.
- */
-public class HubBulkTest {
-    private Fakes.FakeClock clock;
-    private TxCounter tx;
-    private Faults faults;
-    private OutputCache cache;
-    private SlowWriteQueue slow;
+import org.firstinspires.ftc.teamcode.core.TxKind;
+import org.firstinspires.ftc.teamcode.io.HubInputs;
+import org.firstinspires.ftc.teamcode.io.OutputCache;
+
+/** One clear and one counted bulk read per hub per loop, the paced battery read, and the Control Hub reset evidence. */
+public class HubBulkTest extends HardwareTestBase {
     private Fakes.Hub ch;
     private Fakes.Hub eh;
-    private HardwareLoop loop;
     private HubIOHardware hub;
     private final HubInputs in = new HubInputs();
     private long index;
 
     @Before
     public void setUp() {
-        clock = new Fakes.FakeClock();
-        tx = new TxCounter();
-        faults = new Faults();
-        cache = new OutputCache(tx, 8);
-        slow = new SlowWriteQueue(tx, (k, d, a, v) -> { });
         ch = new Fakes.Hub();
         eh = new Fakes.Hub();
-        loop = new HardwareLoop(clock);
         hub = new HubIOHardware(ch, eh, loop, tx, faults, cache);
     }
 
@@ -65,15 +48,10 @@ public class HubBulkTest {
         assertEquals(7, eh.clears);
         assertEquals(7, ch.bulkReads);
         assertEquals(7, eh.bulkReads);
+        assertEquals(2, tx.txOf(TxKind.BULK));
         assertTrue(in.chBulkOk);
         assertTrue(in.ehBulkOk);
         assertEquals(HubInputs.Link.LINK_OK, in.ehLink);
-    }
-
-    @Test
-    public void eachBulkReadIsCountedAsBulk() {
-        step();
-        assertEquals(2, tx.txOf(TxKind.BULK));
     }
 
     @Test

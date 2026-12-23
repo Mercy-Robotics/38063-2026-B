@@ -6,58 +6,34 @@ import org.firstinspires.ftc.teamcode.io.OdometryInputs;
 import org.firstinspires.ftc.teamcode.io.OdometryOutputs;
 
 /**
- * Pinpoint settings, read-back, CRC, and the restart watch (patches 01 and 03,
- * causes C2 and C3). Plain logic over {@link OdometryOutputs} requests and the {@link OdometryInputs} read-back; the device
- * calls live only in {@code io/hardware/OdometryIOHardware} ({@code NoStrayGyroZeroTest}), which sends each request on its
- * rising edge through the {@code SlowWriteQueue}, one write per loop. So every request here is a one-loop pulse.
+ * Pinpoint settings, read-back, CRC, and the restart watch, over one-loop request pulses (the IO acts on the rising edge
+ * and sends one write per loop).
  * <ol>
- *   <li><b>Write</b> the settings (pod offsets, resolution, directions, yaw scalar), then wait {@link #WRITE_SETTLE_LOOPS}
- *       loops for the four queued writes to land.</li>
- *   <li><b>Read back</b> the two offsets. A mismatch is read a second time before it counts (a failed REV I2C read returns
- *       0); two wrong read-backs in a row are one failed try, and the settings are written again. After
- *       {@code Loc.PINPOINT_CONFIG_TRIES} (3) failed tries: {@link Out#configFailed} ({@code PINPOINT_CONFIG_FAILED}, WARNING; arming refused,
- *       because a lost strafe direction or offset slides the robot sideways). A read-back that does not come within
- *       {@link #READBACK_TIMEOUT_LOOPS} counts as a wrong one.</li>
- *   <li><b>CRC</b>: once {@code deviceVersion} reads 3 or newer, ask for CRC error detection (firmware 1 and 2 throw on it;
- *       {@code OdometryIOHardware} refuses too), at most {@link #CRC_TRIES} times, {@link #CRC_RETRY_LOOPS} apart. A failed
- *       CRC then shows as {@code FAULT_BAD_READ}, which {@link OdometryGuard} refuses.</li>
- *   <li><b>Restart watch</b> (INIT and runtime, once configured): a READY to NOT_READY or CALIBRATING change that the gyro
- *       zero did not explain ({@code zeroExpected}) only schedules a read-back ({@link Out#restartSuspectEvent}: it may be
- *       one failed read). Two wrong read-backs in a row are a restart ({@link Out#restartedEvent},
- *       {@code PINPOINT_RESTARTED}): the settings are written again; in INIT {@code GyroGuard} re-zeros once still
- *       ({@link GyroGuard#pinpointRestarted}); at runtime the heading is SUSPECT (6.6.7, FUSION).</li>
+ *   <li>Write the settings, let them land, then read back the two pod offsets. Two wrong read-backs in a row are one failed
+ *       try (one failed I2C read returns 0); too many failed tries refuse arming, because a lost strafe direction or offset
+ *       slides the robot sideways.</li>
+ *   <li>Ask for CRC error detection once the firmware is new enough.</li>
+ *   <li>Once configured, a drop from READY that the gyro zero does not explain schedules a read-back; two wrong ones are a
+ *       restart, and the settings are written again.</li>
  * </ol>
- * The INIT line: {@code Pinpoint fw N, CRC on} ({@link #statusLine}). Pure Java, no allocation after construction.
  */
 public final class PinpointSetup {
-    /** Settings write and read-back tries before PINPOINT_CONFIG_FAILED. */
+    /** Settings write and read-back tries before the config fails. */
     int maxTries = 3;
 
-    /** Loops after a write request before the read-back (the four settings writes, one per loop, plus margin). */
+    /** Loops after a write request before the read-back: four settings writes, one per loop, plus margin. */
     public static final int WRITE_SETTLE_LOOPS = 6;
-    /** Loops a read-back may take before it counts as a wrong one (about 0.5 s at 50 Hz) [est]. */
+    /** Loops a read-back may take before it counts as a wrong one (about 0.5 s). */
     public static final int READBACK_TIMEOUT_LOOPS = 25;
-    /** A read-back offset within this of the written one matches (mm; the device stores a float) [est]. */
+    /** A read-back offset within this of the written one matches (mm; the device stores a float). */
     public static final double OFFSET_MATCH_MM = 0.5;
-    /** The oldest firmware with the CRC check (GoBildaPinpointDriver.java:617-619). */
+    /** The oldest firmware with the CRC check; older ones throw on it. */
     public static final int CRC_MIN_FIRMWARE = 3;
-    /** CRC requests before giving up, and the loops between two. */
     public static final int CRC_TRIES = 3;
     public static final int CRC_RETRY_LOOPS = 25;
 
     /** Where the setup stands. */
-    public enum Phase {
-        /** Nothing sent yet. */
-        IDLE,
-        /** Settings requested; waiting for the queued writes. */
-        WRITING,
-        /** A read-back is out. */
-        VERIFYING,
-        /** The offsets read back right. */
-        CONFIGURED,
-        /** Every try read back wrong: {@code PINPOINT_CONFIG_FAILED}. */
-        FAILED
-    }
+    public enum Phase { IDLE, WRITING, VERIFYING, CONFIGURED, FAILED }
 
     /** The settings to write (the Pinpoint's own units: mm and ticks per mm). */
     public static final class Settings {
@@ -83,9 +59,8 @@ public final class PinpointSetup {
         }
 
         /**
-         * The CAD-fed offsets ({@code QbConfig.Odometry}, [VERIFY] until the CAD approval and the spin test), the 4-bar pod
-         * preset, both pods forward [VERIFY directions on the robot], and no yaw scalar ({@code PINPOINT_YAW_SCALAR} is
-         * [B], Robot Check).
+         * The CAD-fed offsets (VERIFY with the spin test), the 4-bar pod preset, both pods forward (VERIFY the directions
+         * on the robot), and no yaw scalar.
          */
         public static Settings fromConfig() {
             return new Settings(QbConfig.Odometry.X_POD_OFFSET_M * 1000.0, QbConfig.Odometry.Y_POD_OFFSET_M * 1000.0,
@@ -95,25 +70,14 @@ public final class PinpointSetup {
 
     /** One loop's result, filled in place. */
     public static final class Out {
-        public Phase phase = Phase.IDLE;
-        /** Failed write tries so far (0 to {@code PINPOINT_CONFIG_TRIES}). */
+        /** Failed write tries so far. */
         public int tries;
-        /** {@code PINPOINT_CONFIG_FAILED}: AUTO does not arm (6.6.2). Latched until {@link #restart()}. */
+        /** The settings never read back right: AUTO does not arm. Latched until {@link #restart()}. */
         public boolean configFailed;
-        /** The settings read back right at least once this OpMode, and no restart since. */
-        public boolean configured;
-        /** This loop: the config just failed ({@code PINPOINT_CONFIG_FAILED} event). */
-        public boolean configFailedEvent;
-        /** This loop: an unexplained READY to NOT_READY change scheduled a read-back ({@code PINPOINT_RESTART_SUSPECT}). */
+        /** This loop: an unexplained drop from READY scheduled a read-back. */
         public boolean restartSuspectEvent;
-        /** This loop: two wrong read-backs after a suspect change ({@code PINPOINT_RESTARTED}); the settings go again. */
+        /** This loop: a restart was confirmed; the settings go again. */
         public boolean restartedEvent;
-        /** This loop: the firmware version was first read ({@code PINPOINT_FW}). */
-        public boolean firmwareEvent;
-        /** Firmware version as read (0 = not yet). */
-        public int firmware;
-        /** CRC error detection is on. */
-        public boolean crcOn;
         /** Restarts seen this OpMode. */
         public int restarts;
     }
@@ -143,7 +107,6 @@ public final class PinpointSetup {
 
     private OdometryInputs.Status lastStatus = OdometryInputs.Status.NOT_READY;
 
-    /** The setup with the CAD-fed settings. */
     public PinpointSetup() {
         this(Settings.fromConfig());
     }
@@ -169,46 +132,25 @@ public final class PinpointSetup {
         lastStatus = OdometryInputs.Status.NOT_READY;
     }
 
-    /** This setup's result (filled in place by {@link #process}). */
     public Out out() {
         return out;
     }
 
     /**
-     * One loop with the gyro guard: its zero in flight explains a status drop, and a restart is passed to it (in INIT it
-     * re-zeros once still; after START the heading becomes SUSPECT, 6.6.7).
+     * One loop: judges the read-back, steps the setup, and sets this loop's request pulses on {@code req}. A restart is
+     * passed to {@code gyro}, whose own zero in flight explains a status drop.
      */
     public void process(OdometryInputs odo, GyroGuard gyro, LoopContext ctx, OdometryOutputs req, LocSignals sig) {
-        process(odo, gyro != null && gyro.zeroInProgress(), ctx, req, sig);
-        if (gyro != null && out.restartedEvent) {
-            gyro.pinpointRestarted();
-        }
-    }
-
-    /**
-     * One loop: judges the read-back, steps the setup, sets this loop's request pulses on {@code req} (the settings values
-     * ride with the write request), and writes {@code sig.pinpointConfigured} and the Pinpoint events.
-     *
-     * @param odo          this loop's logged Pinpoint inputs
-     * @param zeroExpected {@code GyroGuard} asked for a zero that is still running (a NOT_READY or CALIBRATING it explains)
-     * @param ctx          this loop's time
-     * @param req          the Pinpoint request outputs: only this class's flags and settings values are written
-     * @param sig          the guards' signals for this loop (may be null in a bare test)
-     */
-    public void process(OdometryInputs odo, boolean zeroExpected, LoopContext ctx, OdometryOutputs req,
-                        LocSignals sig) {
         long loop = ctx.loopIndex;
-        out.configFailedEvent = false;
         out.restartSuspectEvent = false;
         out.restartedEvent = false;
-        out.firmwareEvent = false;
         pulseWrite = false;
         pulseReadback = false;
         pulseCrc = false;
 
         if (odo.deviceVersion > 0 && firmwareSeen == 0) {
             firmwareSeen = odo.deviceVersion;
-            out.firmwareEvent = true;
+            sig.raise(LocSignals.EVT_PINPOINT_FW);
         }
 
         switch (phase) {
@@ -221,10 +163,10 @@ public final class PinpointSetup {
                 }
                 break;
             case VERIFYING:
-                verify(odo, loop, out);
+                verify(odo, loop, sig);
                 break;
             case CONFIGURED:
-                watch(odo, zeroExpected, loop, out);
+                watch(odo, gyro.zeroInProgress(), loop, sig);
                 break;
             default:
                 break;
@@ -250,31 +192,17 @@ public final class PinpointSetup {
         req.requestReadback = pulseReadback;
         req.requestCrc = pulseCrc;
 
-        out.phase = phase;
         out.tries = tries;
         out.configFailed = configFailed;
-        out.configured = configured;
-        out.firmware = odo.deviceVersion;
-        out.crcOn = odo.crcOn;
         out.restarts = restarts;
-        if (sig != null) {
-            sig.pinpointConfigured = configured;
-            if (out.configFailedEvent) {
-                sig.raise(LocSignals.EVT_PINPOINT_CONFIG_FAILED);
-            }
-            if (out.restartSuspectEvent) {
-                sig.raise(LocSignals.EVT_PINPOINT_RESTART_SUSPECT);
-            }
-            if (out.restartedEvent) {
-                sig.raise(LocSignals.EVT_PINPOINT_RESTARTED);
-            }
-            if (out.firmwareEvent) {
-                sig.raise(LocSignals.EVT_PINPOINT_FW);
-            }
+        sig.pinpointConfigured = configured;
+        if (out.restartedEvent) {
+            sig.raise(LocSignals.EVT_PINPOINT_RESTARTED);
+            gyro.pinpointRestarted();
         }
     }
 
-    /** {@code Pinpoint fw N, CRC on} (or {@code fw ?} until read), plus the setup state when it is not configured. */
+    /** The INIT line, for example {@code Pinpoint fw 3, CRC on}. */
     public void statusLine(OdometryInputs odo, StringBuilder sb) {
         sb.append("Pinpoint fw ");
         if (odo.deviceVersion > 0) {
@@ -292,12 +220,10 @@ public final class PinpointSetup {
         }
     }
 
-    /** The current phase. */
     public Phase phase() {
         return phase;
     }
 
-    /** {@code PINPOINT_CONFIG_FAILED} (latched until {@link #restart()}). */
     public boolean configFailed() {
         return configFailed;
     }
@@ -315,7 +241,7 @@ public final class PinpointSetup {
         requestLoop = loop;
     }
 
-    private void verify(OdometryInputs odo, long loop, Out out) {
+    private void verify(OdometryInputs odo, long loop, LocSignals sig) {
         if (pendingReadback) {
             return;
         }
@@ -338,7 +264,7 @@ public final class PinpointSetup {
         }
         wrongReads = 0;
         if (watchRead) {
-            // The restart watch: two wrong read-backs after an unexplained status change are a restart.
+            // The restart watch: two wrong read-backs after an unexplained status change.
             watchRead = false;
             restarts++;
             configured = false;
@@ -348,21 +274,22 @@ public final class PinpointSetup {
             return;
         }
         tries++;
-        if (tries >= Math.max(1, maxTries)) {
+        if (tries >= maxTries) {
             configFailed = true;
             configured = false;
             phase = Phase.FAILED;
-            out.configFailedEvent = true;
+            sig.raise(LocSignals.EVT_PINPOINT_CONFIG_FAILED);
             return;
         }
         write(loop);
     }
 
-    private void watch(OdometryInputs odo, boolean zeroExpected, long loop, Out out) {
+    private void watch(OdometryInputs odo, boolean zeroExpected, long loop, LocSignals sig) {
         boolean dropped = lastStatus == OdometryInputs.Status.READY
                 && (odo.status == OdometryInputs.Status.NOT_READY || odo.status == OdometryInputs.Status.CALIBRATING);
         if (dropped && !zeroExpected) {
             out.restartSuspectEvent = true;
+            sig.raise(LocSignals.EVT_PINPOINT_RESTART_SUSPECT);
             watchRead = true;
             readback(loop);
         }

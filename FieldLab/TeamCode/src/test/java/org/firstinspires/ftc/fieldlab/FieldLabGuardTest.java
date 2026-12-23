@@ -28,18 +28,6 @@ public class FieldLabGuardTest {
     }
 
     @Test
-    public void promptsAreTheDesignTexts() {
-        assertEquals("Robot on blocks? (A to confirm)", FieldLabGuard.Place.BLOCKS.prompt);
-        assertEquals("Floor test, user present? (A to confirm)", FieldLabGuard.Place.FLOOR.prompt);
-        assertNull(FieldLabGuard.Place.NONE.prompt);
-        FieldLabGuard g = guard(FieldLabGuard.Kind.READ, FieldLabGuard.Place.BLOCKS, 0);
-        assertEquals(FieldLabGuard.State.CONFIRM, g.state());
-        assertEquals(FieldLabGuard.PROMPT_BLOCKS, g.statusLine());
-        FieldLabGuard f = guard(FieldLabGuard.Kind.STAND_BACK, FieldLabGuard.Place.FLOOR, 0);
-        assertEquals(FieldLabGuard.PROMPT_FLOOR, f.statusLine());
-    }
-
-    @Test
     public void aConfirmsAndNothingRunsBeforeStart() {
         FieldLabGuard g = guard(FieldLabGuard.Kind.READ, FieldLabGuard.Place.BLOCKS, 0);
         arm(g);

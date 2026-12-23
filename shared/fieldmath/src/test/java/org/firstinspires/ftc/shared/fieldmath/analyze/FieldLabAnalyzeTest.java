@@ -28,11 +28,8 @@ import org.junit.Before;
 import org.junit.Test;
 
 /**
- * FieldLabAnalyze on the synthetic card fixtures in {@code shared/fieldmath/src/test/resources/fieldlab/cards/}
- *: each card gives known numbers. The fixture numbers are synthetic and round, never field
- * dimensions or team measurements. FL-10's card file is made here from {@link TagSolve#cameraSpace} (its camera-space
- * numbers are long decimals, which the public-repo guard would read as possible field numbers); its tape-sheet files
- * are committed.
+ * Each card's synthetic fixture gives known numbers. FL-10's card file is built here, since its long decimals would
+ * trip the public-repo guard.
  */
 public class FieldLabAnalyzeTest {
     private static final Charset UTF8 = Charset.forName("UTF-8");

@@ -3,44 +3,31 @@ package org.firstinspires.ftc.teamcode.superstructure;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 
 /**
- * The turret's encoder zero (adapted from the skeleton's {@code TurretZero} and the jump
- * idea of {@code TurretStallWatch}). There is no zero switch and no potentiometer: the zero is an <b>offset</b> in Through
- * Bore counts, {@code angle = (raw - offset) / COUNTS_PER_RAD}, stored here and <b>never written to the encoder</b>.
+ * The turret's zero: an offset in Through Bore counts, never written to the encoder. The turret has no zero switch.
  * <ul>
- *   <li><b>INIT confirm</b> ({@link #confirmAtStop}): the team set the turret by hand on the -200 deg ZERO stop and held
- *       the right stick 1 s: {@code offset = raw - stop x COUNTS_PER_RAD}. No motion.</li>
- *   <li><b>Jump watch</b> ({@link #update}): a raw count that moves farther in one loop than the turret can turn is a
- *       jump. A jump to about 0 while the turret is still (by command and by the last velocity), with the last raw count
- *       known, is the Control Hub reset's signature: the turret has not moved, so the <b>arithmetic repair</b>
- *       {@code offset = offset - lastRaw} keeps the zero VALID ({@code ZERO_REPAIRED}). Any other jump, or no last raw
- *       count, makes the zero INVALID ({@code ZERO_LOST}). A turret turning fast through raw 0 is continuous, never a
- *       jump.</li>
- *   <li><b>Static hand-off</b> ({@link Carry}, AUTO to TeleOp in one app process): accepted only if the first TeleOp raw
- *       count is within {@link #handoffRawTolCounts} of the stored last raw count and the carry is younger than
- *       {@link #handoffMaxAgeS}; a new raw count of about 0 is repaired as above; anything else is INVALID.</li>
- *   <li><b>Re-home</b> ({@link #setFromRehome}): {@code TurretRehome} found the stop after START.</li>
+ * <li>INIT confirm: the team set the turret by hand on the -200 deg stop.</li>
+ * <li>Jump watch: a count that moves farther in one loop than the turret can turn. A jump to about 0 while the turret
+ * is still is a Control Hub reset, which the last count repairs; any other jump makes the zero INVALID.</li>
+ * <li>Hand-off from AUTO to TeleOp through {@link Carry}.</li>
+ * <li>Re-home: {@link TurretRehome} found the stop after START.</li>
  * </ul>
- * A non-finite raw count is missing: no jump check, no angle. Pure, SI, allocation-free per loop.
  */
 public final class TurretZero {
-    /** VALID: shots and aim allowed; INVALID: no turret power and no shots (amber LED, {@code ZERO_INVALID}). */
+    /** INVALID: no turret power and no shots. */
     public enum State { INVALID, VALID }
 
-    /** Where the zero came from. */
     public enum Source { NONE, HAND_AT_STOP, REHOMED, HANDOFF, REPAIRED }
 
-    /** One-loop events for the log. */
-    public enum Event { NONE, CONFIRMED, ZERO_REPAIRED, ZERO_LOST, HANDOFF_ACCEPTED, HANDOFF_REJECTED, HANDOFF_EXPIRED, REHOMED }
+    public enum Event {
+        NONE, CONFIRMED, ZERO_REPAIRED, ZERO_LOST, HANDOFF_ACCEPTED, HANDOFF_REJECTED, HANDOFF_EXPIRED, REHOMED
+    }
 
-    /**
-     * The process-wide carry from AUTO STOP to TeleOp INIT (written every loop while VALID). The static that holds it is
-     * the OpMode shell's (CORE phase B, {@code mutable-statics.txt}); this class only reads and writes the object.
-     */
+    /** The carry from AUTO STOP to TeleOp INIT; the caller owns the static that holds it. */
     public static final class Carry {
         public boolean valid;
         public double offsetCounts;
         public long lastRaw;
-        /** The loop clock's own base (ns) when written. */
+        /** Loop clock (ns). */
         public long writtenNs;
 
         public void clear() {
@@ -48,25 +35,23 @@ public final class TurretZero {
         }
     }
 
-    /** Through Bore counts per turret radian (CAD: 8192 x 2.75 / 2 pi) [VERIFY]. */
+    /** VERIFY */
     public static final double COUNTS_PER_RAD = QbConfig.Turret.COUNTS_PER_RAD;
-    /** The ZERO stop: -200 deg (CAD) [VERIFY with the stop shoe's measured press-in]. */
+    /** The -200 deg stop. VERIFY with the stop shoe's press-in. */
     public static final double STOP_NEG_RAD = QbConfig.Turret.ZERO_STOP_RAD;
 
-    // ------------------------------------------------------------------------------------------- tunables (Turret.*)
-    /** A raw count within this of 0 counts as "about 0" for the repair (counts) [TUNE]. */
+    /** A raw count within this of 0 counts as "about 0" (counts). */
     public double zeroRawTolCounts = 40.0;
-    /** The fastest the turret can turn (rad/s): a larger one-loop move is a jump [est from the 300 deg/s servo]. */
+    /** A larger one-loop move is a jump. */
     public double maxRadPerS = QbConfig.Turret.SERVO_TOP_SPEED_RAD_PER_S * 1.5;
-    /** Extra counts allowed per loop on top of the speed bound [TUNE]. */
+    /** Added to the speed bound each loop (counts). */
     public double jumpMarginCounts = 60.0;
-    /** "Still": last velocity under this (rad/s) and the command under {@link #stillPower} [TUNE]. */
+    /** "Still": the last velocity and the command are under these. */
     public double stillRadPerS = 0.05;
-    /** "Still": the command under this power [TUNE]. */
     public double stillPower = 0.05;
-    /** The hand-off's raw-count tolerance (counts) [TUNE]. */
+    /** A new count this near the carried one is continuous (counts). */
     public double handoffRawTolCounts = 50.0;
-    /** The static hand-off expires after this (s) (TEST-PLAN.md 4.10: 30 s) [TUNE]. */
+    /** An older carry is refused (s). */
     public double handoffMaxAgeS = 30.0;
 
     private State state = State.INVALID;
@@ -78,27 +63,25 @@ public final class TurretZero {
     private double lastVelRadPerS;
     private double lastCommand;
 
-    /** The INIT confirm on the -200 deg stop (no motion): VALID. */
+    /** The team set the turret on the -200 deg stop. */
     public void confirmAtStop(long raw) {
-        offsetCounts = raw - STOP_NEG_RAD * COUNTS_PER_RAD;
-        state = State.VALID;
-        source = Source.HAND_AT_STOP;
-        event = Event.CONFIRMED;
-        lastRaw = raw;
-        haveLastRaw = true;
+        setAtStop(raw, Source.HAND_AT_STOP, Event.CONFIRMED);
     }
 
-    /** {@code TurretRehome} recognized the -200 deg stop at {@code raw} (plus the measured press-in, in the stop angle). */
+    /** The re-home stalled on the -200 deg stop at {@code raw}. */
     public void setFromRehome(long raw) {
+        setAtStop(raw, Source.REHOMED, Event.REHOMED);
+    }
+
+    private void setAtStop(long raw, Source from, Event e) {
         offsetCounts = raw - STOP_NEG_RAD * COUNTS_PER_RAD;
         state = State.VALID;
-        source = Source.REHOMED;
-        event = Event.REHOMED;
+        source = from;
+        event = e;
         lastRaw = raw;
         haveLastRaw = true;
     }
 
-    /** The zero is no longer trusted (a re-home mismatch, a restart with no carry). */
     public void invalidate() {
         if (state == State.VALID) {
             event = Event.ZERO_LOST;
@@ -106,21 +89,16 @@ public final class TurretZero {
         state = State.INVALID;
     }
 
-    /**
-     * TeleOp INIT: the carry from AUTO. Accepted when it is fresh and the raw count is continuous with it; a raw count of
-     * about 0 is the arithmetic repair; anything else is INVALID.
-     */
+    /** TeleOp INIT: accepts a fresh carry when the raw count is continuous with it or can be repaired. */
     public void acceptHandoff(Carry c, long rawNow, long nowNs) {
+        state = State.INVALID;
+        source = Source.NONE;
+        event = Event.HANDOFF_REJECTED;
         if (c == null || !c.valid) {
-            state = State.INVALID;
-            source = Source.NONE;
-            event = Event.HANDOFF_REJECTED;
             return;
         }
         double ageS = (nowNs - c.writtenNs) * 1e-9;
         if (ageS > handoffMaxAgeS || ageS < 0.0) {
-            state = State.INVALID;
-            source = Source.NONE;
             event = Event.HANDOFF_EXPIRED;
             return;
         }
@@ -134,16 +112,11 @@ public final class TurretZero {
             state = State.VALID;
             source = Source.REPAIRED;
             event = Event.ZERO_REPAIRED;
-        } else {
-            state = State.INVALID;
-            source = Source.NONE;
-            event = Event.HANDOFF_REJECTED;
         }
         lastRaw = rawNow;
         haveLastRaw = true;
     }
 
-    /** Writes the carry (every loop while VALID; the shell owns the static). */
     public void writeCarry(Carry c, long nowNs) {
         if (c == null) {
             return;
@@ -156,12 +129,9 @@ public final class TurretZero {
 
     /**
      * One loop: the jump watch.
-     *
-     * @param raw          this loop's raw count (ignored when {@code rawValid} is false)
-     * @param rawValid     the count is fresh and finite (CH bulk read ok)
-     * @param velRadPerS   the measured turret speed this loop (rad/s; NaN = missing)
+     * @param rawValid false: a missing reading, so no check
+     * @param velRadPerS measured turret speed (NaN = missing)
      * @param commandPower last loop's turret power
-     * @param dtS          the measured loop step (s)
      */
     public void update(long raw, boolean rawValid, double velRadPerS, double commandPower, double dtS) {
         event = Event.NONE;
@@ -175,7 +145,7 @@ public final class TurretZero {
             if (Math.abs(move) > maxMove) {
                 boolean still = Math.abs(lastVelRadPerS) <= stillRadPerS && Math.abs(lastCommand) <= stillPower;
                 if (Math.abs(raw) <= zeroRawTolCounts && still) {
-                    // A reset to about 0 while still: the last raw count maps to the same angle.
+                    // a reset to about 0 while still: the last raw count maps to the same angle
                     offsetCounts = offsetCounts - lastRaw;
                     if (state == State.VALID) {
                         source = Source.REPAIRED;
@@ -187,7 +157,7 @@ public final class TurretZero {
                 }
             }
         } else if (state == State.VALID) {
-            // No last raw count to compare with: nothing to repair from.
+            // no last raw count to compare with
             state = State.INVALID;
             event = Event.ZERO_LOST;
         }
@@ -197,19 +167,8 @@ public final class TurretZero {
         lastCommand = Double.isNaN(commandPower) ? 0.0 : commandPower;
     }
 
-    /** Forgets the last raw count (an app restart: the next jump cannot be repaired). */
-    public void forgetLastRaw() {
-        haveLastRaw = false;
-    }
-
-    /** The turret angle (rad) of a raw count; NaN while INVALID. */
     public double angleRad(long raw) {
         return state == State.VALID ? (raw - offsetCounts) / COUNTS_PER_RAD : Double.NaN;
-    }
-
-    /** The turret angle (rad) of a raw count with the stored offset, valid or not (re-home SEEK uses relative counts). */
-    public double rawAngleRad(long raw) {
-        return (raw - offsetCounts) / COUNTS_PER_RAD;
     }
 
     public boolean valid() {
@@ -228,16 +187,7 @@ public final class TurretZero {
         return event;
     }
 
-    /** The offset (counts): true angle = (raw - offset) / COUNTS_PER_RAD. */
     public double offsetCounts() {
         return offsetCounts;
-    }
-
-    public long lastRaw() {
-        return lastRaw;
-    }
-
-    public boolean haveLastRaw() {
-        return haveLastRaw;
     }
 }

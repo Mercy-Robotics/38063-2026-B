@@ -5,14 +5,8 @@ import org.firstinspires.ftc.teamcode.game.Alliance;
 import java.util.SplittableRandom;
 
 /**
- * S1, the REV Color Sensor V3 in the lane: a reading types a ball only if the ball was inside
- * the 30 mm window for at least half of the sensor's integration period ending at the read time; then the color is
- * right with probability 0.98 [est]; otherwise the reading is washed out (low saturation, so the robot's
- * {@code ColorClassifier} says UNKNOWN). A fast POLLEN at full indexer speed is in the window about 10 ms, so it is often
- * missed; at {@code TYPE_SPEED} it is seen.
- *
- * <p>Raw values: a hue per color (POLLEN yellow, NECTAR red or blue) at saturation 0.65, scaled to Color V3 counts
- * [est]; proximity 12 mm with a ball at the window, {@link #EMPTY_DIST_MM} with none.
+ * S1 color sensor: types a ball only if it was in the window for half the integration period, then right with
+ * probability 0.98 [est]; else washed out. Fast balls are often missed.
  */
 public final class S1Model {
     /** Integration period (s): about 24 ms [VERIFY the Color V3 setting]. */

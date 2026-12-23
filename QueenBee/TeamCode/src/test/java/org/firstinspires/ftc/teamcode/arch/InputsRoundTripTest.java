@@ -14,21 +14,21 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-import org.firstinspires.ftc.teamcode.arch.SourceScan.JavaFile;
-import org.firstinspires.ftc.teamcode.io.Inputs;
-import org.firstinspires.ftc.teamcode.io.Outputs;
-import org.firstinspires.ftc.teamcode.logging.LogRecord;
 import org.junit.Test;
 
+import org.firstinspires.ftc.teamcode.arch.SourceScan.JavaFile;
+import org.firstinspires.ftc.teamcode.io.ImuOutputs;
+import org.firstinspires.ftc.teamcode.io.Inputs;
+import org.firstinspires.ftc.teamcode.io.Outputs;
+import org.firstinspires.ftc.teamcode.io.ShovelOutputs;
+import org.firstinspires.ftc.teamcode.logging.LogRecord;
+
 /**
- *: every io {@code XxxInputs} and {@code XxxOutputs} (and the {@code Inputs} and
- * {@code Outputs} aggregates) writes and reads every declared instance field: each field is set to a value unlike its
- * default (counts at their maximum, so no array tail is dropped), written to a {@link LogRecord}, read into a fresh
- * object, and compared bit for bit. A field added without its write/read line fails here. Reflection is used by the test
- * only; the classes have none.
+ * Every {@code XxxInputs} and {@code XxxOutputs} writes and reads every instance field: each is set unlike its default,
+ * logged, read into a fresh object, and compared bit for bit, so a field added without its write or read line fails.
  */
 public class InputsRoundTripTest {
-    /** Int fields that are element counts: set to the class's MAX_ or CAPACITY constant. */
+    /** Element counts: set to the class's maximum, so no array tail is dropped. */
     private static final List<String> COUNT_FIELDS = Arrays.asList("count", "tagCount", "channels");
 
     @Test
@@ -65,76 +65,19 @@ public class InputsRoundTripTest {
         }
     }
 
-    /** G2 and G4 by name: the fast heading request and the Pinpoint reset counter are logged. */
     @Test
-    public void theM3FieldsAreLogged() {
-        org.firstinspires.ftc.teamcode.io.OdometryInputs o = new org.firstinspires.ftc.teamcode.io.OdometryInputs();
-        o.resetCount = 7;
-        LogRecord r = new LogRecord();
-        o.write(r);
-        r.flip();
-        org.firstinspires.ftc.teamcode.io.OdometryInputs o2 = new org.firstinspires.ftc.teamcode.io.OdometryInputs();
-        o2.read(r);
-        assertEquals(7, o2.resetCount);
-        org.firstinspires.ftc.teamcode.io.ImuOutputs i = new org.firstinspires.ftc.teamcode.io.ImuOutputs();
-        i.fastHeading = true;
-        r.clear();
-        i.write(r);
-        r.flip();
-        org.firstinspires.ftc.teamcode.io.ImuOutputs i2 = new org.firstinspires.ftc.teamcode.io.ImuOutputs();
-        i2.read(r);
-        assertTrue(i2.fastHeading);
-        i2.safe();
-        assertFalse("fastHeading is a per-loop request", i2.fastHeading);
-    }
-
-    /** The worker's shot-surface rebuild state is logged (a replay rebuilds the surface on a swap). */
-    @Test
-    public void theM4SurfaceFieldsAreLogged() {
-        org.firstinspires.ftc.teamcode.io.WorkerInputs w = new org.firstinspires.ftc.teamcode.io.WorkerInputs();
-        assertEquals(-1, w.surfacePiece);
-        w.surfaceJobSeq = 12345678901L;
-        w.surfacePiece = 1;
-        w.surfaceInputHash = 0x0123456789abcdefL;
-        w.surfaceContentCrc = 0x89abcdef;
-        w.surfaceSwapped = true;
-        w.surfaceRowsDone = 71;
-        LogRecord r = new LogRecord();
-        w.write(r);
-        r.flip();
-        org.firstinspires.ftc.teamcode.io.WorkerInputs w2 = new org.firstinspires.ftc.teamcode.io.WorkerInputs();
-        w2.read(r);
-        assertEquals(12345678901L, w2.surfaceJobSeq);
-        assertEquals(1, w2.surfacePiece);
-        assertEquals(0x0123456789abcdefL, w2.surfaceInputHash);
-        assertEquals(0x89abcdef, w2.surfaceContentCrc);
-        assertTrue(w2.surfaceSwapped);
-        assertEquals(71, w2.surfaceRowsDone);
-    }
-
-    /**
-     * The shovel's limp output is logged, defaults to a powered servo, and {@code safe()} never
-     * turns a servo limp or back on by itself (the shovel owner decides both).
-     */
-    @Test
-    public void theM5ShovelLimpFieldIsLogged() throws Exception {
-        org.firstinspires.ftc.teamcode.io.ShovelOutputs s = new org.firstinspires.ftc.teamcode.io.ShovelOutputs();
-        assertTrue("powered by default", s.pwmEnabled);
-        s.commanded = true;
-        s.positionCmd = 0.25;
-        s.pwmEnabled = false;
-        LogRecord r = new LogRecord();
-        s.write(r);
-        r.flip();
-        org.firstinspires.ftc.teamcode.io.ShovelOutputs s2 = new org.firstinspires.ftc.teamcode.io.ShovelOutputs();
-        s2.read(r);
-        assertFalse(s2.pwmEnabled);
-        assertTrue(s2.commanded);
-        assertEquals(0.25, s2.positionCmd, 0.0);
-        assertEquals(null, roundTrip(org.firstinspires.ftc.teamcode.io.ShovelOutputs.class));
-        s2.safe();
-        assertFalse(s2.commanded);
-        assertTrue("the safe default is no limp request (a limp shovel stays limp until commanded)", s2.pwmEnabled);
+    public void safeOutputsNeverHoldAFastHeadingOrALimpShovel() {
+        ImuOutputs imu = new ImuOutputs();
+        imu.fastHeading = true;
+        imu.safe();
+        assertFalse("fastHeading is a per-loop request", imu.fastHeading);
+        ShovelOutputs shovel = new ShovelOutputs();
+        assertTrue("powered by default", shovel.pwmEnabled);
+        shovel.commanded = true;
+        shovel.pwmEnabled = false;
+        shovel.safe();
+        assertFalse(shovel.commanded);
+        assertTrue("no limp request", shovel.pwmEnabled);
     }
 
     @Test
@@ -142,7 +85,7 @@ public class InputsRoundTripTest {
         assertNotEquals(null, roundTrip(Lossy.class));
     }
 
-    /** A class whose read skips a field: the round trip must say so. */
+    /** Its read skips a field. */
     public static final class Lossy {
         public double kept;
         public double lost;
@@ -157,8 +100,6 @@ public class InputsRoundTripTest {
             r.getDouble();
         }
     }
-
-    // ------------------------------------------------------------------------------------------------------- helpers
 
     /** Null when every field survives; otherwise what was lost. */
     static String roundTrip(Class<?> c) throws Exception {

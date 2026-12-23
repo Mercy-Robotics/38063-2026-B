@@ -15,20 +15,15 @@ import org.firstinspires.ftc.teamcode.math.Kalman3;
 import org.firstinspires.ftc.teamcode.subsystems.Vision;
 
 /**
- * The tag update: the newest Limelight frame through Queen Bee's gates in the 8.6 order,
- * the HIVE tilt-state fit reported to {@code HiveModel} (8.7), the tag solve ({@link TagSolver}, 8.5), and then either
- * the pinned estimator ({@code est.visionTags} and the 10-argument {@code est.addVision}, at most one per loop), the
- * INIT seed refinement (once, the mean of 5 agreeing FULL frames), or the first lock (3 agreeing FULL frames while
- * LOST, 8.10). The tilt-state fit is cheap (no extra solve): per HIVE, the tags' measured elevations against the
- * elevations both states predict at the predicted pose, its range first corrected by the tags' measured spread when
- * the HIVE shows two or more tags (the spread does not depend on the state), so a 0.3 m pose error cannot confuse the
- * states. Frame F, SI; the estimator takes FTC-frame inches at the boundary. No allocation after construction.
+ * The tag update: the newest Limelight frame through the gates in order, the HIVE tilt-state fit ({@link HiveTagFit}), the
+ * tag solve ({@link TagSolver}), and then one of: the pinned estimator (at most one {@code addVision} per loop), the INIT
+ * seed refinement, or the first lock while LOST. Field frame F, SI; the estimator takes FTC-frame inches.
  */
 public final class TagUpdate {
-    /** The tag tunables (SI), filled from {@code QbTuning.Loc} through the tuning view by {@link QbLocalizer}. */
+    /** The tag limits (SI). */
     public static final class Params {
         public boolean enabled = true;
-        /** The AprilTag pipeline index ({@code LL_APRILTAG_PIPELINE}) [VERIFY the Limelight setup]. */
+        /** The Limelight's AprilTag pipeline index. */
         public int aprilTagPipeline; // VERIFY
         public double maxAgeS = 0.100; // MEASURE
         public double sigmaAngRad = StrictMath.toRadians(0.10);
@@ -41,7 +36,7 @@ public final class TagUpdate {
         public double headFloorRad = StrictMath.toRadians(0.5);
         public double backlashRad = StrictMath.toRadians(0.8); // MEASURE
         public double fullBaselineM = 0.2286;
-        /** A FULL solve with a heading sigma above this is used as XY (8.5 the hard case) [est]. */
+        /** A FULL solve with a heading sigma above this is used as XY. */
         public double fullMaxHeadSigmaRad = StrictMath.toRadians(1.0);
         public double minTagPx = 15.0;
         public double maxRangeM = 3.0;
@@ -63,73 +58,61 @@ public final class TagUpdate {
         public double firstLockAgreeRad = StrictMath.toRadians(6.0);
         public double firstLockWindowS = 0.5;
         public double xyHeadingStdRad = 10.0;
-        /** 8.10: INIT refinement frames, agreement, and distance from the seed. */
+        /** INIT refinement: frames, agreement, and distance from the seed. */
         public int initFrames = 5;
         public double initAgreeM = 0.020;
         public double initAgreeRad = StrictMath.toRadians(1.0);
         public double initSeedM = 0.100;
-        /** The footprint may be this far outside the field (8.6 OUT_OF_BOUNDS). */
+        /** The footprint may be this far outside the field. */
         public double boundsMarginM = 0.050;
-        /** 8.7 fit: a state fits when its mean elevation residual is under this share of the state gap. */
+        /** A tilt state fits when its mean elevation residual is under this share of the state gap. */
         public double hiveFitShare = 0.3;
-        /**
-         * Single-CELL creep guard [est]: the leaky net correction single-CELL
-         * frames of one HIVE may make before the HIVE's mid-tip window opens, and the leak time constant.
-         */
+        /** The net correction one CELL's frames may make before its HIVE counts as tipping, and its leak time constant. */
         public double creepLimitM = 0.050;
         public double creepTauS = 1.0;
-        /**
-         * 8.7 fit with one CELL in view: reported only while the believed position sigma is under this (m) [est]; a
-         * single row cannot separate its height from the range well enough beyond it (docs/m3 FUSION notes).
-         */
+        /** One CELL in view decides the tilt state only while the position sigma is under this. */
         public double hiveSingleCellMaxSigmaM = 0.10;
-        /** The camYawResid low-pass (s). */
-        public double camResidTauS = 5.0;
     }
 
     /** What {@link QbLocalizer} passes in each loop besides the frame. */
     public static final class Context {
-        /** The estimator's current offset over {@code T o odo} in frame F (m, m, rad), added to every prediction. */
+        /** The estimator's current offset over {@code T o odo} (m, m, rad), added to every prediction. */
         public double estOffXM;
         public double estOffYM;
         public double estOffHRad;
-        /** Trust is LOST (no seed, or the Pinpoint lost): only the first lock may use frames. */
+        /** Trust is LOST: only the first lock may use frames. */
         public boolean lost;
-        /** A seed exists (INIT refinement needs one). */
         public boolean seeded;
-        /** The seed's sequence number (a new seed re-arms the INIT refinement). */
+        /** A new seed re-arms the INIT refinement. */
         public int seedSeq;
         /** Field acceleration magnitude (m/s^2), for the pitch prior. */
         public double accelMps2;
-        /** True from the first floor drive (TeleOp or AUTO running); HEADING_JUMP stays off in INIT. */
+        /** After START. */
         public boolean running;
     }
 
     /** One loop's result. */
     public static final class Out {
-        public boolean tried;
         public RejectReason reason = RejectReason.NONE;
-        /** Sent to the estimator this loop. */
+        /** Sent to the estimator this loop, and accepted by it. */
         public boolean sent;
-        /** The estimator accepted it. */
         public boolean accepted;
-        public int estDecision = -1;
+        /** A FULL solve used without its heading. */
         public boolean demoted;
         public TagSolver.Mode mode;
         public int tagMask;
         public int tagCount;
         public long captureNs;
-        /** Solved pose at capture (frame F). */
+        /** The solved pose at capture, and the heading it was predicted at. */
         public double xM;
         public double yM;
         public double hRad;
-        /** The predicted best heading at capture the frame was solved against (before this frame's update; frame F). */
         public double predHRad;
-        /** Std devs sent (frame F). */
+        /** The std devs sent. */
         public double sxM;
         public double syM;
         public double sHRad;
-        /** A first lock this loop: the pose now (frame F) and its sigmas. */
+        /** A first lock this loop: the pose now. */
         public boolean firstLock;
         public double lockXM;
         public double lockYM;
@@ -142,11 +125,9 @@ public final class TagUpdate {
         public int tagsSolved;
 
         void clear() {
-            tried = false;
             reason = RejectReason.NONE;
             sent = false;
             accepted = false;
-            estDecision = -1;
             demoted = false;
             mode = null;
             tagMask = 0;
@@ -161,14 +142,74 @@ public final class TagUpdate {
         }
     }
 
-    private static final int MAX_TAGS_IN_FRAME = LimelightInputs.MAX_TAGS;
-    private static final double CHI2_2 = 11.8;
-    private static final double CHI2_3 = 14.2;
+    /** The last few solved poses, for agreement tests. */
+    private static final class Recent {
+        private static final int CAPACITY = 8;
+        private final long[] t = new long[CAPACITY];
+        private final double[] x = new double[CAPACITY];
+        private final double[] y = new double[CAPACITY];
+        private final double[] h = new double[CAPACITY];
+        private int n;
+
+        /** Drops the samples more than {@code windowS} older than {@code ns}. */
+        void expire(long ns, double windowS) {
+            int kept = 0;
+            for (int i = 0; i < n; i++) {
+                if ((ns - t[i]) * 1e-9 <= windowS) {
+                    move(i, kept++);
+                }
+            }
+            n = kept;
+        }
+
+        void add(long ns, double xM, double yM, double hRad) {
+            if (n == CAPACITY) {
+                for (int i = 1; i < n; i++) {
+                    move(i, i - 1);
+                }
+                n--;
+            }
+            t[n] = ns;
+            x[n] = xM;
+            y[n] = yM;
+            h[n] = hRad;
+            n++;
+        }
+
+        private void move(int from, int to) {
+            t[to] = t[from];
+            x[to] = x[from];
+            y[to] = y[from];
+            h[to] = h[from];
+        }
+
+        /** The newest {@code count} samples exist and agree pairwise. */
+        boolean agree(int count, double withinM, double withinRad) {
+            if (n < count) {
+                return false;
+            }
+            for (int i = n - count; i < n; i++) {
+                for (int j = i + 1; j < n; j++) {
+                    double dx = x[i] - x[j];
+                    double dy = y[i] - y[j];
+                    if (Math.sqrt(dx * dx + dy * dy) > withinM || Angles.distance(h[i], h[j]) > withinRad) {
+                        return false;
+                    }
+                }
+            }
+            return true;
+        }
+    }
+
+    /** The chi-square limits at 99.7 % for 2 and 3 values. */
+    static final double CHI2_2 = 11.8;
+    static final double CHI2_3 = 14.2;
     private static final double G = 9.80665;
 
     private final Params p;
     private final CameraChain chain;
     private final TagSolver solver;
+    private final HiveTagFit fit;
     private final Kalman3 k3 = new Kalman3();
     private final TagSolver.TagObs obs = new TagSolver.TagObs();
     private final TagSolver.Noise noise = new TagSolver.Noise();
@@ -176,113 +217,67 @@ public final class TagUpdate {
     private final MechanismHistory.MechSample mech = new MechanismHistory.MechSample();
     private final CameraChain.CamPose cam = new CameraChain.CamPose();
     private final double[] odo3 = new double[3];
+    /** The predicted best pose at capture. */
     private final double[] pred3 = new double[3];
-    private final double[] guess3 = new double[3];
     private final double[] pt3 = new double[3];
-    private final double[] ang2 = new double[2];
     private final double[] s9 = new double[9];
     private final double[] sInv9 = new double[9];
     private final double[] nu3 = new double[3];
-    private final int[] keep = new int[MAX_TAGS_IN_FRAME];
-    private final boolean[] dropped = new boolean[MAX_TAGS_IN_FRAME];
+    private final int[] keep = new int[LimelightInputs.MAX_TAGS];
     private final int[] estIds = new int[TagSolver.MAX_TAGS];
-
-    // goal tags (NOT_GOAL_TAG [B]): -1 when no shot is armed
-    private int goalHive = -1;
-    private int goalCell = -1;
-
-    // first lock ring (implied current poses)
-    private final long[] lockT = new long[8];
-    private final double[] lockX = new double[8];
-    private final double[] lockY = new double[8];
-    private final double[] lockH = new double[8];
-    private int lockN;
-
-    // INIT refinement ring
-    private final double[] initX = new double[8];
-    private final double[] initY = new double[8];
-    private final double[] initH = new double[8];
-    private int initN;
+    private final Recent lockFrames = new Recent();
+    private final Recent initFrames = new Recent();
     private int initSeq = -1;
     private boolean initDone;
+    private HiveModel hives;
+    /** The largest tag area of the frame (percent of the image). */
+    private double areaPct;
 
-    private double camResid;
-    private boolean camResidInit;
-    private long dropNotGoal;
+    // -1 when no shot is armed
+    private int goalHive = -1;
+    private int goalCell = -1;
 
     public TagUpdate(Params params, CameraChain chain) {
         this.p = params;
         this.chain = chain;
         this.solver = new TagSolver(chain);
+        this.fit = new HiveTagFit(params, chain);
     }
 
-    /** Forgets the first-lock and refinement frames (a new OpMode). */
+    /** Forgets every frame (a new OpMode). */
     public void clear() {
-        lockN = 0;
-        initN = 0;
+        lockFrames.n = 0;
+        initFrames.n = 0;
         initSeq = -1;
         initDone = false;
-        camResid = 0.0;
-        camResidInit = false;
         goalHive = -1;
         goalCell = -1;
-        for (int h = 0; h < 2; h++) {
-            creepX[h] = 0.0;
-            creepY[h] = 0.0;
-            creepNs[h] = 0L;
-            creepTips[h] = 0L;
-        }
-        singleCellHive = -1;
+        fit.clear();
     }
 
-    /** The armed shot's target CELL (NOT_GOAL_TAG [B]); -1, -1 when no shot is armed. */
+    /** The armed shot's target CELL; -1, -1 when no shot is armed. */
     public void setGoal(int hive, int cell) {
         goalHive = hive;
         goalCell = cell;
     }
 
-    /** The goal CELL as last set ({@link #setGoal}; tests and telemetry): its HIVE, -1 when no shot is armed. */
     public int goalHive() {
         return goalHive;
     }
 
-    /** The goal CELL as last set: its cell index, -1 when no shot is armed. */
     public int goalCell() {
         return goalCell;
     }
 
-    /** The FULL-mode heading residual, low-passed (rad; the turret zero check, 8.9). */
-    public double camYawResidRad() {
-        return camResid;
-    }
-
-    /** Tags dropped by NOT_GOAL_TAG. */
-    public long notGoalDrops() {
-        return dropNotGoal;
-    }
-
-    /** The solver (for the operation-count test). */
-    public TagSolver solver() {
-        return solver;
-    }
-
-    /**
-     * One loop, step 5g.
-     *
-     * @param est the pinned estimator, already fed this loop's odometry (5f); null skips the estimator (tests)
-     */
+    /** One loop, after the estimator got this loop's odometry. */
     public void process(LocFrame in, Vision vision, OdomHistory oh, MechanismHistory mh, RangeLayer rl,
                         PoseUncertainty u, KineticPoseEstimator est, Context ctx, Out out, UpdateRecord rec) {
         out.clear();
         rec.clear();
         rec.source = UpdateRecord.SOURCE_TAG;
-        singleCellHive = -1;
-        LimelightInputs ll = in.limelight;
-        if (ll == null) {
-            return;
-        }
-        vision.update(ll);
-        out.tried = ll.connected && (vision.newFrame() || vision.duplicate());
+        fit.beginLoop();
+        hives = in.hives;
+        vision.update(in.limelight);
         RejectReason r = gate(in, vision, oh, mh, rl, u, est, ctx, out, rec);
         out.reason = r;
         if (r != RejectReason.NONE && r != RejectReason.HEADING_JUMP) {
@@ -308,11 +303,8 @@ public final class TagUpdate {
         if (vision.duplicate() || !vision.newFrame()) {
             return RejectReason.DUPLICATE;
         }
-        out.tried = true;
         long tCap = vision.captureNs();
         out.captureNs = tCap;
-        rec.captureNs = tCap;
-        rec.captureAltNs = vision.captureAltNs();
         long ageNs = ll.readNs - tCap;
         if (ageNs < 0 || ageNs * 1e-9 > p.maxAgeS || tCap < oh.oldestNs() || !oh.sample(tCap, odo3)) {
             return RejectReason.STALE;
@@ -320,79 +312,29 @@ public final class TagUpdate {
         if (!in.cameraPoseKnown() || !mh.sample(tCap, mech) || !mech.turretValid || !mech.liftValid) {
             return RejectReason.CAMERA_POSE_UNKNOWN;
         }
-        LocSignals sig = in.signals;
-        if (sig != null && (sig.tiltState == TiltState.TILT_UNKNOWN || sig.tiltRad > p.tiltMaxRad)) {
+        if (in.signals.tiltState == TiltState.TILT_UNKNOWN || in.signals.tiltRad > p.tiltMaxRad) {
             return RejectReason.ROBOT_TILTED;
         }
         if (!rl.seeded() && !ctx.lost) {
             return RejectReason.CAMERA_POSE_UNKNOWN;
         }
-        // the predicted best pose at capture: T o odo(t_cap) plus the estimator's offset
-        rl.toField(odo3[0], odo3[1], odo3[2], pred3);
-        double prX = pred3[0] + ctx.estOffXM;
-        double prY = pred3[1] + ctx.estOffYM;
-        double prH = Angles.normalize(pred3[2] + ctx.estOffHRad);
-        if (ctx.lost && ll.botposeTagCount > 0 && finiteBotpose(ll)) {
-            // first lock from LOST: the Limelight's own fix (FTC field frame, m and deg [VERIFY]) is the solve's guess,
-            // because 3 Gauss-Newton steps need a start near the truth; the solve itself still uses only tx and ty
-            FieldFrames.ftcToF(ll.botpose[0], ll.botpose[1], StrictMath.toRadians(ll.botpose[5]), guess3);
-            prX = guess3[0];
-            prY = guess3[1];
-            prH = guess3[2];
-        }
-        // --- per-tag gates: UNKNOWN_TAG, HIVE_STATE_UNKNOWN, TAG_ON_MOVING_CELL, NOT_GOAL_TAG
-        int n = Math.min(ll.tagCount, MAX_TAGS_IN_FRAME);
-        int left = 0;
-        for (int i = 0; i < n; i++) {
-            dropped[i] = !TagMap.valid(ll.tagId[i]);
-            if (!dropped[i]) {
-                left++;
-            }
-        }
+        predictPose(ll, rl, ctx);
+
+        int n = Math.min(ll.tagCount, LimelightInputs.MAX_TAGS);
+        int left = fit.begin(ll, n, pred3[0], pred3[1], pred3[2], mech.turretRad, mech.liftM, tCap);
         if (left == 0) {
             return RejectReason.UNKNOWN_TAG;
         }
-        HiveModel hives = in.hives;
-        double[] pc = u.matrix();
-        boolean singleCellOk = !ctx.lost
-                && Math.sqrt(Math.max(pc[0], pc[4])) <= p.hiveSingleCellMaxSigmaM;
-        Alliance alliance = in.match != null ? in.match.alliance : Alliance.RED;
+        double[] cov = u.matrix();
+        boolean singleCellOk = !ctx.lost && Math.sqrt(Math.max(cov[0], cov[4])) <= p.hiveSingleCellMaxSigmaM;
         RejectReason hiveReason = RejectReason.NONE;
         for (int hive = TagMap.HIVE_RED; hive <= TagMap.HIVE_BLUE; hive++) {
-            int count = 0;
-            for (int i = 0; i < n; i++) {
-                if (!dropped[i] && TagMap.hiveOf(ll.tagId[i]) == hive) {
-                    count++;
-                }
-            }
-            if (count == 0) {
+            if (fit.cells(hive) == 0) {
                 continue;
             }
-            // report first: a fit that disagrees with a CONFIRMED state (or fits neither) opens the mid-tip window
-            int believed = hives != null && hives.confident(hive)
-                    ? (hives.audUp(hive) ? HiveModel.FIT_AUD_UP : HiveModel.FIT_REAR_UP) : -1;
-            int fit = fitState(ll, hive, n, prX, prY, prH, mech.turretRad, mech.liftM, singleCellOk, believed);
-            if (hives != null && fit >= 0) {
-                hives.reportFit(hive, fit, tCap);
-            }
-            RejectReason why = RejectReason.NONE;
-            boolean opponent = (hive == TagMap.HIVE_RED) != (alliance == Alliance.RED);
-            boolean oneCell = fitCells(ll, hive, n) != 3;
-            creepStep(hive, oneCell, hives, tCap);
-            if (hives == null || !hives.confident(hive)) {
-                why = RejectReason.HIVE_STATE_UNKNOWN;
-            } else if (hives.midTip(hive, tCap) || fit == HiveModel.FIT_NEITHER) {
-                why = RejectReason.TAG_ON_MOVING_CELL;
-            } else if (opponent && !p.useOpponentHiveTags) {
-                why = RejectReason.HIVE_STATE_UNKNOWN;
-            }
+            RejectReason why = hiveGate(hive, singleCellOk, in.match.alliance, tCap);
             if (why != RejectReason.NONE) {
-                for (int i = 0; i < n; i++) {
-                    if (!dropped[i] && TagMap.hiveOf(ll.tagId[i]) == hive) {
-                        dropped[i] = true;
-                        left--;
-                    }
-                }
+                left -= fit.drop(hive);
                 if (hiveReason == RejectReason.NONE || why.code < hiveReason.code) {
                     hiveReason = why;
                 }
@@ -401,32 +343,15 @@ public final class TagUpdate {
         if (left == 0) {
             return hiveReason;
         }
-        singleCellHive = keptSingleCellHive(ll, n);
-        singleCellModel = hives;
-        singleCellNs = tCap;
+        fit.noteSingleCell();
         if (p.preferGoalTags && goalHive >= 0) {
-            int goalTags = 0;
-            for (int i = 0; i < n; i++) {
-                if (!dropped[i] && TagMap.hiveOf(ll.tagId[i]) == goalHive && TagMap.cellOf(ll.tagId[i]) == goalCell) {
-                    goalTags++;
-                }
-            }
-            if (goalTags >= 2) {
-                for (int i = 0; i < n; i++) {
-                    if (!dropped[i] && !(TagMap.hiveOf(ll.tagId[i]) == goalHive
-                            && TagMap.cellOf(ll.tagId[i]) == goalCell)) {
-                        dropped[i] = true;
-                        left--;
-                        dropNotGoal++;
-                    }
-                }
-            }
+            keepGoalTags(ll, n);
         }
-        // --- rate gates over the exposure-plus-latency window (L4)
+
+        // the rate gates, over the exposure and latency window
         long from = tCap - (long) (p.exposureS * 1e9);
         long to = ll.readNs;
-        double camRate = maxCamYawRate(oh, mh, from, to);
-        if (camRate > p.maxCamYawRateRadPerS) {
+        if (maxCamYawRate(oh, mh, from, to) > p.maxCamYawRateRadPerS) {
             return RejectReason.TURNING_TOO_FAST;
         }
         long rev = mh.lastReversalNs();
@@ -438,63 +363,17 @@ public final class TagUpdate {
         if (speed > p.maxSpeedMps) {
             return RejectReason.MOVING_TOO_FAST;
         }
-        // --- the 8 largest remaining tags, their map points (believed states), size, and range
-        int kept = 0;
-        for (int i = 0; i < n; i++) {
-            if (!dropped[i]) {
-                keep[kept++] = i;
-            }
-        }
-        for (int a = 1; a < kept; a++) {
-            int v = keep[a];
-            int b = a - 1;
-            while (b >= 0 && ll.taPct[keep[b]] < ll.taPct[v]) {
-                keep[b + 1] = keep[b];
-                b--;
-            }
-            keep[b + 1] = v;
-        }
-        if (kept > TagSolver.MAX_TAGS) {
-            kept = TagSolver.MAX_TAGS;
-        }
-        obs.clear();
-        chain.cameraInField(prX, prY, prH, mech.turretRad, mech.liftM, 0.0, cam);
-        boolean anyNear = false;
-        int mask = 0;
-        double area = 0.0;
-        for (int k = 0; k < kept; k++) {
-            int i = keep[k];
-            int id = ll.tagId[i];
-            boolean audUp = hives != null && hives.audUp(TagMap.hiveOf(id));
-            TagMap.center(id, audUp, pt3);
-            double dx = pt3[0] - cam.xM;
-            double dy = pt3[1] - cam.yM;
-            double dz = pt3[2] - cam.zM;
-            double range = Math.sqrt(dx * dx + dy * dy + dz * dz);
-            double size = Vision.tagSizePx(ll, i);
-            if (Double.isNaN(size)) {
-                size = 54.0 / Math.max(range, 1e-3); // about 54 px at 1 m (8.2) [est]
-            }
-            if (range > p.maxRangeM || size < p.minTagPx) {
-                continue; // TOO_FAR per tag: the frame goes on with the others (refused only when none is left)
-            }
-            anyNear = true;
-            obs.add(id, Vision.txRad(ll, i), Vision.tyRad(ll, i), pt3[0], pt3[1],
-                    pt3[2], size);
-            mask |= TagMap.bit(id);
-            area = Math.max(area, ll.taPct[i]);
-        }
-        out.tagMask = mask;
-        out.tagCount = obs.count;
-        rec.tagMask = mask;
-        rec.tagCount = obs.count;
-        if (!anyNear) {
+        takeTags(ll, n, out);
+        if (obs.count == 0) {
             return RejectReason.TOO_FAR;
         }
-        // --- the solve
+
+        // the solve
+        double prX = pred3[0];
+        double prY = pred3[1];
+        double prH = pred3[2];
         TagSolver.Mode mode = TagSolver.chooseMode(obs, p.fullBaselineM, p.minTagPx);
-        double[] pm = u.matrix();
-        double sThetaPred = Math.sqrt(pm[8] + p.headFloorRad * p.headFloorRad);
+        double sThetaPred = Math.sqrt(cov[8] + p.headFloorRad * p.headFloorRad);
         noise.sigmaAngRad = p.sigmaAngRad;
         noise.sigmaMapM = p.sigmaMapM;
         noise.sigmaTimeS = p.sigmaTimeS;
@@ -506,11 +385,8 @@ public final class TagUpdate {
         out.solves = 1;
         out.tagsSolved = obs.count;
         boolean ok = solver.solve(obs, mech.turretRad, mech.liftM, prX, prY, prH, mode, sThetaPred, noise, res);
-        out.iterations = solver.lastIterations();
-        mode = res.mode; // an ill-conditioned FULL comes back as XY (8.5)
-        out.mode = mode;
-        rec.mode = mode == TagSolver.Mode.FULL ? UpdateRecord.MODE_FULL : UpdateRecord.MODE_XY;
-        rec.dPitchRad = res.dPitchRad;
+        out.iterations = res.iterations;
+        out.mode = res.mode;
         if (!ok || !(res.rmsRad <= p.maxResidRad)) {
             return RejectReason.RESIDUAL_TOO_BIG;
         }
@@ -520,38 +396,26 @@ public final class TagUpdate {
         if (outOfBounds(res.xM, res.yM, res.hRad)) {
             return RejectReason.OUT_OF_BOUNDS;
         }
+
+        // the std devs to send; in XY mode the heading is held at the prediction
         double sx = Math.sqrt(Math.max(0.0, res.cov9[0]));
         double sy = Math.sqrt(Math.max(0.0, res.cov9[4]));
         double vTerm = Double.isNaN(speed) ? 0.0 : speed * p.sigmaTimeS;
         sx = Math.max(Math.sqrt(sx * sx + vTerm * vTerm), p.posFloorM);
         sy = Math.max(Math.sqrt(sy * sy + vTerm * vTerm), p.posFloorM);
-        double sh;
-        double solvedH = res.hRad;
-        boolean demoted = false;
-        if (mode == TagSolver.Mode.FULL) {
-            double hRes = Angles.normalize(res.hRad - prH);
-            boolean auto = in.match != null && in.match.opModeKind == MatchInputs.Kind.AUTO;
-            double limit = auto ? p.headingJumpAutoRad : p.headingJumpTeleopRad;
-            if (p.headingJumpEnabled && ctx.running && Math.abs(hRes) > limit) {
-                demoted = true; // 8.6 HEADING_JUMP: position kept, heading held
-                solvedH = prH;
-                sh = p.xyHeadingStdRad;
-            } else {
-                double half = 0.5 * p.backlashRad;
-                sh = Math.max(Math.sqrt(Math.max(0.0, res.cov9[8]) + half * half), p.headFloorRad);
-                if (!camResidInit) {
-                    camResid = hRes;
-                    camResidInit = true;
-                } else {
-                    double dt = in.ctx != null ? in.ctx.dtCappedS : 0.02;
-                    camResid += (hRes - camResid) * Math.min(1.0, dt / p.camResidTauS);
-                }
-            }
-        } else {
-            sh = p.xyHeadingStdRad;
-            solvedH = prH;
+        boolean full = res.mode == TagSolver.Mode.FULL;
+        if (full && p.headingJumpEnabled && ctx.running) {
+            double limit = in.match.opModeKind == MatchInputs.Kind.AUTO ? p.headingJumpAutoRad : p.headingJumpTeleopRad;
+            out.demoted = Math.abs(Angles.normalize(res.hRad - prH)) > limit;
+            full = !out.demoted;
         }
-        out.demoted = demoted;
+        double sh = p.xyHeadingStdRad;
+        double solvedH = prH;
+        if (full) {
+            double half = 0.5 * p.backlashRad;
+            sh = Math.max(Math.sqrt(Math.max(0.0, res.cov9[8]) + half * half), p.headFloorRad);
+            solvedH = res.hRad;
+        }
         out.xM = res.xM;
         out.yM = res.yM;
         out.hRad = solvedH;
@@ -559,196 +423,204 @@ public final class TagUpdate {
         out.sxM = sx;
         out.syM = sy;
         out.sHRad = sh;
-        rec.z = res.xM;
-        rec.z2 = res.yM;
         rec.nu = res.xM - prX;
-        rec.nu2 = res.yM - prY;
-        rec.rX = sx * sx;
-        rec.rY = sy * sy;
-        rec.rH = sh * sh;
-        rec.dof = mode == TagSolver.Mode.FULL && !demoted ? 3 : 2;
-        // --- the consistency number (logged; refuses only with TAG_D2_GATE_ENABLED).
-        // Kinetic's addVision has no statistical gate, so this one stays ours.
-        boolean full = mode == TagSolver.Mode.FULL && !demoted;
-        out.d2 = d2(pm, sx, sy, sh, res.xM - prX, res.yM - prY, Angles.normalize(solvedH - prH), full);
+        rec.dof = full ? 3 : 2;
+        out.d2 = d2(cov, sx, sy, sh, res.xM - prX, res.yM - prY, Angles.normalize(solvedH - prH), full);
         rec.d2 = out.d2;
         if (p.d2GateEnabled && !(out.d2 <= (full ? CHI2_3 : CHI2_2))) {
             return RejectReason.TAG_INCONSISTENT;
         }
-        // implied pose now: the solved pose carried forward by the odometry since capture
-        double nowX = rl.odoX();
-        double nowY = rl.odoY();
-        double nowH = rl.odoH();
-        double offH = Angles.normalize(solvedH - odo3[2]);
-        double c = StrictMath.cos(offH);
-        double s = StrictMath.sin(offH);
-        double offX = res.xM - (c * odo3[0] - s * odo3[1]);
-        double offY = res.yM - (s * odo3[0] + c * odo3[1]);
-        double impX = offX + c * nowX - s * nowY;
-        double impY = offY + s * nowX + c * nowY;
-        double impH = Angles.normalize(nowH + offH);
-        boolean inInit = in.inInit();
-        if (ctx.lost) {
-            return firstLock(full, tCap, impX, impY, impH, sx, sy, sh, u, est, out, rec);
-        }
-        if (inInit) {
-            return initRefine(full, ctx, prX, prY, tCap, sx, sy, sh, u, est, out, rec);
-        }
-        RejectReason estReason = send(est, res.xM, res.yM, solvedH, tCap, obs.count, res.avgRangeM, area, sx, sy, sh,
-                full, u, out, rec);
-        if (estReason != RejectReason.NONE) {
-            return estReason;
-        }
-        return demoted ? RejectReason.HEADING_JUMP : RejectReason.NONE;
-    }
 
-    private RejectReason send(KineticPoseEstimator est, double x, double y, double h, long tCap, int tags,
-                              double avgRangeM, double area, double sx, double sy, double sh, boolean full,
-                              PoseUncertainty u, Out out, UpdateRecord rec) {
-        if (est == null) {
+        if (ctx.lost) {
+            firstLock(full, tCap, solvedH, sx, sy, sh, rl, u, est, out, rec);
             return RejectReason.NONE;
         }
-        for (int k = 0; k < obs.count; k++) {
-            estIds[k] = obs.id[k];
+        if (in.inInit()) {
+            return initRefine(full, ctx, tCap, sx, sy, sh, u, est, out, rec);
         }
+        RejectReason estReason = send(est, res.xM, res.yM, solvedH, tCap, areaPct, sx, sy, sh, full, u, out, rec);
+        return estReason == RejectReason.NONE && out.demoted ? RejectReason.HEADING_JUMP : estReason;
+    }
+
+    /** Fills {@link #pred3} with {@code T o odo(t_cap)} plus the estimator's offset. */
+    private void predictPose(LimelightInputs ll, RangeLayer rl, Context ctx) {
+        double botpose = ll.botpose[0] + ll.botpose[1] + ll.botpose[5];
+        if (ctx.lost && ll.botposeTagCount > 0 && !Double.isNaN(botpose) && !Double.isInfinite(botpose)) {
+            // the Limelight's own fix (FTC field frame, m and deg; VERIFY) starts the first lock's solve, because 3
+            // Gauss-Newton steps need a start near the truth
+            FieldFrames.ftcToF(ll.botpose[0], ll.botpose[1], StrictMath.toRadians(ll.botpose[5]), pred3);
+            return;
+        }
+        rl.toField(odo3[0], odo3[1], odo3[2], pred3);
+        pred3[0] += ctx.estOffXM;
+        pred3[1] += ctx.estOffYM;
+        pred3[2] = Angles.normalize(pred3[2] + ctx.estOffHRad);
+    }
+
+    /** Reports the tilt-state fit of one HIVE's tags, and says why they may not be used. */
+    private RejectReason hiveGate(int hive, boolean singleCellOk, Alliance alliance, long tCap) {
+        // report first: a fit that disagrees with a confirmed state (or fits neither) opens the mid-tip window
+        int believed = !hives.confident(hive) ? -1 : hives.audUp(hive) ? HiveModel.FIT_AUD_UP : HiveModel.FIT_REAR_UP;
+        int state = fit.fitState(hive, singleCellOk, believed);
+        if (state >= 0) {
+            hives.reportFit(hive, state, tCap);
+        }
+        fit.creepStep(hive, hives.tips(hive));
+        if (!hives.confident(hive)) {
+            return RejectReason.HIVE_STATE_UNKNOWN;
+        }
+        if (hives.midTip(hive, tCap) || state == HiveModel.FIT_NEITHER) {
+            return RejectReason.TAG_ON_MOVING_CELL;
+        }
+        boolean opponent = (hive == TagMap.HIVE_RED) != (alliance == Alliance.RED);
+        return opponent && !p.useOpponentHiveTags ? RejectReason.HIVE_STATE_UNKNOWN : RejectReason.NONE;
+    }
+
+    /** Drops every tag off the goal CELL when at least two are on it. */
+    private void keepGoalTags(LimelightInputs ll, int n) {
+        int goalTags = 0;
+        for (int i = 0; i < n; i++) {
+            if (onGoal(ll, i)) {
+                goalTags++;
+            }
+        }
+        for (int i = 0; i < n && goalTags >= 2; i++) {
+            fit.dropped[i] = !onGoal(ll, i);
+        }
+    }
+
+    private boolean onGoal(LimelightInputs ll, int i) {
+        return fit.on(i, goalHive) && TagMap.cellOf(ll.tagId[i]) == goalCell;
+    }
+
+    /** Fills {@link #obs} with the largest kept tags in range, at their map points in the believed tilt states. */
+    private void takeTags(LimelightInputs ll, int n, Out out) {
+        int kept = 0;
+        for (int i = 0; i < n; i++) {
+            if (fit.dropped[i]) {
+                continue;
+            }
+            int b = kept++;
+            while (b > 0 && ll.taPct[keep[b - 1]] < ll.taPct[i]) {
+                keep[b] = keep[b - 1];
+                b--;
+            }
+            keep[b] = i;
+        }
+        obs.clear();
+        areaPct = 0.0;
+        chain.cameraInField(pred3[0], pred3[1], pred3[2], mech.turretRad, mech.liftM, 0.0, cam);
+        for (int k = 0; k < Math.min(kept, TagSolver.MAX_TAGS); k++) {
+            int i = keep[k];
+            int id = ll.tagId[i];
+            TagMap.center(id, hives.audUp(TagMap.hiveOf(id)), pt3);
+            double dx = pt3[0] - cam.xM;
+            double dy = pt3[1] - cam.yM;
+            double dz = pt3[2] - cam.zM;
+            double range = Math.sqrt(dx * dx + dy * dy + dz * dz);
+            double size = Vision.tagSizePx(ll, i);
+            if (Double.isNaN(size)) {
+                size = 54.0 / Math.max(range, 1e-3); // about 54 px at 1 m
+            }
+            if (range > p.maxRangeM || size < p.minTagPx) {
+                continue;
+            }
+            obs.add(id, Vision.txRad(ll, i), Vision.tyRad(ll, i), pt3[0], pt3[1], pt3[2], size);
+            out.tagMask |= TagMap.bit(id);
+            areaPct = Math.max(areaPct, ll.taPct[i]);
+        }
+        out.tagCount = obs.count;
+    }
+
+    private RejectReason send(KineticPoseEstimator est, double x, double y, double h, long tCap, double area, double sx,
+                              double sy, double sh, boolean full, PoseUncertainty u, Out out, UpdateRecord rec) {
+        System.arraycopy(obs.id, 0, estIds, 0, obs.count);
         est.visionTags(estIds, obs.count);
-        int d = est.addVision(QbLocalizer.ftcX(x, y), QbLocalizer.ftcY(x, y), QbLocalizer.ftcHeading(h), tCap, tags,
-                avgRangeM / QbLocalizer.INCH_M, area, sy / QbLocalizer.INCH_M, sx / QbLocalizer.INCH_M, sh);
+        int d = est.addVision(QbLocalizer.ftcX(x, y), QbLocalizer.ftcY(x, y), QbLocalizer.ftcHeading(h), tCap, obs.count,
+                res.avgRangeM / QbLocalizer.INCH_M, area, sy / QbLocalizer.INCH_M, sx / QbLocalizer.INCH_M, sh);
         out.sent = true;
-        out.estDecision = d;
-        rec.estDecision = d;
         if (d == KineticPoseEstimator.ACCEPTED) {
             out.accepted = true;
             rec.accepted = true;
             u.tagAccepted(sx * sx, sy * sy, full ? sh * sh : Double.POSITIVE_INFINITY);
-            rec.pXAfter = u.matrix()[0];
-            rec.pYAfter = u.matrix()[4];
-            rec.pHAfter = u.matrix()[8];
             return RejectReason.NONE;
         }
         RejectReason r = RejectReason.fromEstimator(d);
         return r == null ? RejectReason.EST_DISABLED : r;
     }
 
-    private RejectReason firstLock(boolean full, long tCap, double x, double y, double h, double sx, double sy,
-                                   double sh, PoseUncertainty u, KineticPoseEstimator est, Out out,
-                                   UpdateRecord rec) {
+    /** While LOST: enough agreeing FULL frames, each carried to now by the odometry, set the pose. */
+    private void firstLock(boolean full, long tCap, double solvedH, double sx, double sy, double sh, RangeLayer rl,
+                           PoseUncertainty u, KineticPoseEstimator est, Out out, UpdateRecord rec) {
         if (!full) {
-            lockN = 0;
-            return RejectReason.NONE;
+            lockFrames.n = 0;
+            return;
         }
-        // drop frames older than the window
-        int w = 0;
-        for (int i = 0; i < lockN; i++) {
-            if ((tCap - lockT[i]) * 1e-9 <= p.firstLockWindowS) {
-                lockT[w] = lockT[i];
-                lockX[w] = lockX[i];
-                lockY[w] = lockY[i];
-                lockH[w] = lockH[i];
-                w++;
-            }
-        }
-        lockN = w;
-        if (lockN == lockT.length) {
-            for (int i = 1; i < lockN; i++) {
-                lockT[i - 1] = lockT[i];
-                lockX[i - 1] = lockX[i];
-                lockY[i - 1] = lockY[i];
-                lockH[i - 1] = lockH[i];
-            }
-            lockN--;
-        }
-        lockT[lockN] = tCap;
-        lockX[lockN] = x;
-        lockY[lockN] = y;
-        lockH[lockN] = h;
-        lockN++;
-        int need = Math.max(1, p.firstLockFrames);
-        if (lockN < need) {
-            return RejectReason.NONE;
-        }
-        for (int i = lockN - need; i < lockN; i++) {
-            for (int j = i + 1; j < lockN; j++) {
-                double dx = lockX[i] - lockX[j];
-                double dy = lockY[i] - lockY[j];
-                if (Math.sqrt(dx * dx + dy * dy) > p.firstLockAgreeM
-                        || Angles.distance(lockH[i], lockH[j]) > p.firstLockAgreeRad) {
-                    return RejectReason.NONE;
-                }
-            }
+        double offH = Angles.normalize(solvedH - odo3[2]);
+        double c = StrictMath.cos(offH);
+        double s = StrictMath.sin(offH);
+        double offX = res.xM - (c * odo3[0] - s * odo3[1]);
+        double offY = res.yM - (s * odo3[0] + c * odo3[1]);
+        double x = offX + c * rl.odoX() - s * rl.odoY();
+        double y = offY + s * rl.odoX() + c * rl.odoY();
+        double h = Angles.normalize(rl.odoH() + offH);
+        lockFrames.expire(tCap, p.firstLockWindowS);
+        lockFrames.add(tCap, x, y, h);
+        if (!lockFrames.agree(p.firstLockFrames, p.firstLockAgreeM, p.firstLockAgreeRad)) {
+            return;
         }
         out.firstLock = true;
         out.lockXM = x;
         out.lockYM = y;
         out.lockHRad = h;
         u.resetDiagonal(sx, sy, sh);
-        if (est != null) {
-            est.reset(QbLocalizer.ftcX(x, y), QbLocalizer.ftcY(x, y), QbLocalizer.ftcHeading(h));
-        }
-        lockN = 0;
+        est.reset(QbLocalizer.ftcX(x, y), QbLocalizer.ftcY(x, y), QbLocalizer.ftcHeading(h));
+        lockFrames.n = 0;
         rec.accepted = true;
-        return RejectReason.NONE;
     }
 
-    private RejectReason initRefine(boolean full, Context ctx, double prX, double prY, long tCap, double sx,
-                                    double sy, double sh, PoseUncertainty u, KineticPoseEstimator est, Out out,
-                                    UpdateRecord rec) {
+    /** In INIT: the mean of enough agreeing FULL frames near the seed goes to the estimator, once per seed. */
+    private RejectReason initRefine(boolean full, Context ctx, long tCap, double sx, double sy, double sh,
+                                    PoseUncertainty u, KineticPoseEstimator est, Out out, UpdateRecord rec) {
+        Recent f = initFrames;
         if (ctx.seedSeq != initSeq) {
             initSeq = ctx.seedSeq;
-            initN = 0;
+            f.n = 0;
             initDone = false;
         }
         if (initDone || !full || !ctx.seeded) {
             return RejectReason.NONE;
         }
-        double dx = res.xM - prX;
-        double dy = res.yM - prY;
+        double dx = res.xM - pred3[0];
+        double dy = res.yM - pred3[1];
         if (Math.sqrt(dx * dx + dy * dy) > p.initSeedM) {
-            initN = 0;
+            f.n = 0;
             return RejectReason.NONE;
         }
-        if (initN == initX.length) {
-            for (int i = 1; i < initN; i++) {
-                initX[i - 1] = initX[i];
-                initY[i - 1] = initY[i];
-                initH[i - 1] = initH[i];
-            }
-            initN--;
-        }
-        initX[initN] = res.xM;
-        initY[initN] = res.yM;
-        initH[initN] = res.hRad;
-        initN++;
-        int need = Math.max(1, p.initFrames);
-        if (initN < need) {
+        f.add(tCap, res.xM, res.yM, res.hRad);
+        int need = p.initFrames;
+        if (!f.agree(need, p.initAgreeM, p.initAgreeRad)) {
             return RejectReason.NONE;
         }
         double mx = 0;
         double my = 0;
         double mh = 0;
-        int first = initN - need;
-        for (int i = first; i < initN; i++) {
-            for (int j = i + 1; j < initN; j++) {
-                double ex = initX[i] - initX[j];
-                double ey = initY[i] - initY[j];
-                if (Math.sqrt(ex * ex + ey * ey) > p.initAgreeM
-                        || Angles.distance(initH[i], initH[j]) > p.initAgreeRad) {
-                    return RejectReason.NONE;
-                }
-            }
-            mx += initX[i];
-            my += initY[i];
-            mh += Angles.normalize(initH[i] - initH[first]);
+        int first = f.n - need;
+        for (int i = first; i < f.n; i++) {
+            mx += f.x[i];
+            my += f.y[i];
+            mh += Angles.normalize(f.h[i] - f.h[first]);
         }
         mx /= need;
         my /= need;
-        mh = Angles.normalize(initH[first] + mh / need);
+        mh = Angles.normalize(f.h[first] + mh / need);
         initDone = true;
         out.initRefined = true;
-        // one frame's std devs: frames from a still robot are not independent (8.10)
-        return send(est, mx, my, mh, tCap, obs.count, res.avgRangeM, 0.0, sx, sy, sh, true, u, out, rec);
+        // one frame's std devs: frames from a still robot are not independent
+        return send(est, mx, my, mh, tCap, 0.0, sx, sy, sh, true, u, out, rec);
     }
 
+    /** The squared Mahalanobis distance of the solve from the prediction. */
     private double d2(double[] pm, double sx, double sy, double sh, double nx, double ny, double nh, boolean full) {
         if (full) {
             for (int i = 0; i < 9; i++) {
@@ -781,16 +653,7 @@ public final class TagUpdate {
         return (nx * (dd * nx - b * ny) + ny * (a * ny - b * nx)) / det;
     }
 
-    private static boolean finiteBotpose(LimelightInputs ll) {
-        double a = ll.botpose[0] + ll.botpose[1] + ll.botpose[5];
-        return !Double.isNaN(a) && !Double.isInfinite(a);
-    }
-
-    /**
-     * 8.6 OUT_OF_BOUNDS: the robot footprint more than the margin outside the field, or the robot center inside the HIVE
-     * frame footprint ({@code hive.frameWidth} by {@code hive.frameDepth}, Competition Manual TU13 9.6, centered on the
-     * field: no robot can stand there).
-     */
+    /** The footprint is more than the margin outside the field, or the center is inside the HIVE frame. */
     boolean outOfBounds(double x, double y, double h) {
         double size = FieldConfig.FIELD_SIZE_M;
         if (Math.abs(x - size / 2.0) < FieldConfig.HIVE_FRAME_WIDTH_M / 2.0
@@ -812,10 +675,7 @@ public final class TagUpdate {
         return false;
     }
 
-    /**
-     * The camera's largest yaw rate in the field over [from, to]: per odometry segment, the robot turn plus the turret
-     * turn over the same span (8.6 TURNING_TOO_FAST, L4).
-     */
+    /** The camera's largest yaw rate in the field over [from, to]: the robot turn plus the turret turn. */
     static double maxCamYawRate(OdomHistory oh, MechanismHistory mh, long from, long to) {
         double best = 0.0;
         int n = oh.size();
@@ -840,285 +700,8 @@ public final class TagUpdate {
         return best;
     }
 
-    /**
-     * The 8.7 tilt-state fit of one HIVE's tags: {@code HiveModel.FIT_*}, or -1 when undecided (states too close).
-     *
-     * <p>Each state is tried on its own: the lens is first placed in x and y from the tags' horizontal angles (their
-     * map points in that state, 2 damped Gauss-Newton steps), then the vertical residuals are taken. With both CELLs in view the
-     * score is the difference of the two CELLs' mean residuals, so a common pitch or range error cancels and only the
-     * tilt (one CELL up, the other down) remains; with one CELL in view it is that CELL's mean residual, used only when
-     * {@code singleCellOk} (the position is known well).
-     */
-    int fitState(LimelightInputs ll, int hive, int n, double x, double y, double h, double turretRad, double liftM,
-                 boolean singleCellOk, int believed) {
-        if (!singleCellOk && fitCells(ll, hive, n) != 3) {
-            return -1;
-        }
-        // the lens placement needs two tags of one CELL a sticker apart (a horizontal baseline in either state)
-        boolean place = false;
-        for (int i = 0; i < n && !place; i++) {
-            if (dropped[i] || TagMap.hiveOf(ll.tagId[i]) != hive) {
-                continue;
-            }
-            for (int j = i + 1; j < n; j++) {
-                if (!dropped[j] && TagMap.hiveOf(ll.tagId[j]) == hive
-                        && TagMap.cellOf(ll.tagId[i]) == TagMap.cellOf(ll.tagId[j])
-                        && TagMap.indexOnSticker(ll.tagId[i]) != TagMap.indexOnSticker(ll.tagId[j])) {
-                    place = true;
-                    break;
-                }
-            }
-        }
-        // a CONFIRMED state is tried first: when it fits, the other state cannot (the limit is under half the gap)
-        if (believed == HiveModel.FIT_AUD_UP || believed == HiveModel.FIT_REAR_UP) {
-            boolean up = believed == HiveModel.FIT_AUD_UP;
-            double sb = fitScore(ll, hive, n, x, y, h, turretRad, liftM, place, up);
-            if (!Double.isNaN(sb) && fitGap >= StrictMath.toRadians(1.0) && sb < p.hiveFitShare * fitGap
-                    && p.hiveFitShare < 0.5) {
-                return believed;
-            }
-        }
-        double scoreUp = fitScore(ll, hive, n, x, y, h, turretRad, liftM, place, true);
-        double gap = fitGap;
-        double scoreRear = fitScore(ll, hive, n, x, y, h, turretRad, liftM, place, false);
-        if (Double.isNaN(scoreUp) || Double.isNaN(scoreRear)) {
-            return -1;
-        }
-        if (gap < StrictMath.toRadians(1.0)) {
-            return -1;
-        }
-        double fitLimit = p.hiveFitShare * gap;
-        boolean upFits = scoreUp < fitLimit;
-        boolean rearFits = scoreRear < fitLimit;
-        if (upFits && !rearFits) {
-            return HiveModel.FIT_AUD_UP;
-        }
-        if (rearFits && !upFits) {
-            return HiveModel.FIT_REAR_UP;
-        }
-        if (!upFits && !rearFits) {
-            return HiveModel.FIT_NEITHER;
-        }
-        return -1;
-    }
-
-    /** The gap (rad) between the two states' predictions, left by the last {@link #fitScore} call. */
-    private double fitGap;
-
-    /*
-     * Single-CELL creep guard. A CELL that starts to swing moves its tags a few mm per frame; with only that CELL in view
-     * the fit is made against a pose the same tags keep pulling along, so it never fails (HIVE_TIP sim,  integration).
-     * The net correction such frames make is summed per HIVE with a leak; over the limit, the HIVE is reported as fitting
-     * neither state, which opens HiveModel's mid-tip window (its tags are TAG_ON_MOVING_CELL for the window), and the
-     * sum restarts. Both CELLs in view (the fit is then strong) or a new tip count clear the sum.
-     */
-    private final double[] creepX = new double[2];
-    private final double[] creepY = new double[2];
-    private final long[] creepNs = new long[2];
-    private final long[] creepTips = new long[2];
-    private final long[] creepTrips = new long[2];
-    /** The HIVE whose single CELL fed the frame sent this loop (-1: none or more than one CELL), its model and time. */
-    private int singleCellHive = -1;
-    private HiveModel singleCellModel;
-    private long singleCellNs;
-
-    /**
-     * Adds this loop's applied correction (frame F, m) of an accepted tag frame to the creep sum of the HIVE whose single
-     * CELL fed it; called by the localizer after the fold.
-     */
-    public void noteCorrection(double cdx, double cdy) {
-        int h = singleCellHive;
-        if (h < 0) {
-            return;
-        }
-        singleCellHive = -1;
-        creepX[h] += cdx;
-        creepY[h] += cdy;
-        if (Math.sqrt(creepX[h] * creepX[h] + creepY[h] * creepY[h]) > p.creepLimitM) {
-            creepX[h] = 0.0;
-            creepY[h] = 0.0;
-            creepTrips[h]++;
-            if (singleCellModel != null) {
-                singleCellModel.reportFit(h, HiveModel.FIT_NEITHER, singleCellNs);
-            }
-        }
-    }
-
-    /** Times the creep guard opened {@code hive}'s mid-tip window (log and tests). */
-    public long creepTrips(int hive) {
-        return hive >= 0 && hive < 2 ? creepTrips[hive] : 0L;
-    }
-
-    /** Leaks {@code hive}'s creep sum to {@code tNs}; clears it on both CELLs in view or a new tip count. */
-    private void creepStep(int hive, boolean oneCell, HiveModel hives, long tNs) {
-        long tips = hives != null ? hives.tips(hive) : 0L;
-        if (!oneCell || tips != creepTips[hive]) {
-            creepX[hive] = 0.0;
-            creepY[hive] = 0.0;
-            creepTips[hive] = tips;
-        } else if (creepNs[hive] != 0L && tNs > creepNs[hive]) {
-            double k = StrictMath.exp(-(tNs - creepNs[hive]) * 1e-9 / Math.max(p.creepTauS, 1e-3));
-            creepX[hive] *= k;
-            creepY[hive] *= k;
-        }
-        creepNs[hive] = tNs;
-    }
-
-    /** The HIVE whose one CELL holds every kept tag, or -1 (no tag, two CELLs, or both HIVEs). */
-    private int keptSingleCellHive(LimelightInputs ll, int n) {
-        int hive = -1;
-        int cell = -1;
-        for (int i = 0; i < n; i++) {
-            if (dropped[i]) {
-                continue;
-            }
-            int h = TagMap.hiveOf(ll.tagId[i]);
-            int c = TagMap.cellOf(ll.tagId[i]);
-            if (hive < 0) {
-                hive = h;
-                cell = c;
-            } else if (h != hive || c != cell) {
-                return -1;
-            }
-        }
-        return hive;
-    }
-
-
-    /** One state's fit score (rad; NaN when no tag can be predicted); leaves the state gap in {@link #fitGap}. */
-    private double fitScore(LimelightInputs ll, int hive, int n, double x, double y, double h, double turretRad,
-                            double liftM, boolean place, boolean audUp) {
-        boolean bothCells = fitCells(ll, hive, n) == 3;
-        chain.cameraInField(x, y, h, turretRad, liftM, 0.0, cam);
-        if (place) {
-            // place the lens in x and y from the tags' horizontal angles in this state (heading held), so a position
-            // error does not read as a height
-            fitPlaceLens(ll, hive, n, audUp);
-        }
-        double sumAud = 0;
-        double sumRear = 0;
-        double gapAud = 0;
-        double gapRear = 0;
-        int nAud = 0;
-        int nRear = 0;
-        for (int i = 0; i < n; i++) {
-            if (dropped[i] || TagMap.hiveOf(ll.tagId[i]) != hive) {
-                continue;
-            }
-            int id = ll.tagId[i];
-            TagMap.center(id, audUp, pt3);
-            CameraChain.predictAngles(cam, pt3[0], pt3[1], pt3[2], ang2);
-            double tThis = ang2[1];
-            TagMap.center(id, !audUp, pt3);
-            CameraChain.predictAngles(cam, pt3[0], pt3[1], pt3[2], ang2);
-            double tOther = ang2[1];
-            if (Double.isNaN(tThis) || Double.isNaN(tOther)) {
-                continue;
-            }
-            double r = Vision.tyRad(ll, i) - tThis;
-            if (TagMap.cellOf(id) == TagMap.CELL_AUDIENCE) {
-                sumAud += r;
-                gapAud += tThis - tOther;
-                nAud++;
-            } else {
-                sumRear += r;
-                gapRear += tThis - tOther;
-                nRear++;
-            }
-        }
-        if (nAud == 0 && nRear == 0) {
-            fitGap = 0.0;
-            return Double.NaN;
-        }
-        if (nAud > 0 && nRear > 0) {
-            fitGap = Math.abs(gapAud / nAud - gapRear / nRear);
-            return Math.abs(sumAud / nAud - sumRear / nRear);
-        }
-        int m = nAud + nRear;
-        fitGap = Math.abs((gapAud + gapRear) / m);
-        return Math.abs((sumAud + sumRear) / m);
-    }
-
-    /** Which CELLs of {@code hive} are in the kept tags: bit 1 audience, bit 2 rear. */
-    private int fitCells(LimelightInputs ll, int hive, int n) {
-        int cells = 0;
-        for (int i = 0; i < n; i++) {
-            if (!dropped[i] && TagMap.hiveOf(ll.tagId[i]) == hive) {
-                cells |= TagMap.cellOf(ll.tagId[i]) == TagMap.CELL_AUDIENCE ? 1 : 2;
-            }
-        }
-        return cells;
-    }
-
-    /**
-     * Moves {@code cam} in x and y so the hive's tags' predicted horizontal angles match the measured ones (2 damped
-     * Gauss-Newton steps over at most 2 tags per CELL, the CPU budget's share).
-     */
-    private void fitPlaceLens(LimelightInputs ll, int hive, int n, boolean audUp) {
-        final double e = 1e-3;
-        for (int it = 0; it < 2; it++) {
-            double a11 = 0;
-            double a12 = 0;
-            double a22 = 0;
-            double b1 = 0;
-            double b2 = 0;
-            int usedAud = 0;
-            int usedRear = 0;
-            for (int i = 0; i < n; i++) {
-                if (dropped[i] || TagMap.hiveOf(ll.tagId[i]) != hive) {
-                    continue;
-                }
-                boolean aud = TagMap.cellOf(ll.tagId[i]) == TagMap.CELL_AUDIENCE;
-                if ((aud ? usedAud : usedRear) >= 2) {
-                    continue;
-                }
-                TagMap.center(ll.tagId[i], audUp, pt3);
-                CameraChain.predictAngles(cam, pt3[0], pt3[1], pt3[2], ang2);
-                double t0 = ang2[0];
-                cam.xM += e;
-                CameraChain.predictAngles(cam, pt3[0], pt3[1], pt3[2], ang2);
-                double tx = ang2[0];
-                cam.xM -= e;
-                cam.yM += e;
-                CameraChain.predictAngles(cam, pt3[0], pt3[1], pt3[2], ang2);
-                double ty = ang2[0];
-                cam.yM -= e;
-                if (Double.isNaN(t0) || Double.isNaN(tx) || Double.isNaN(ty)) {
-                    continue;
-                }
-                if (aud) {
-                    usedAud++;
-                } else {
-                    usedRear++;
-                }
-                double jx = (tx - t0) / e;
-                double jy = (ty - t0) / e;
-                double r = Vision.txRad(ll, i) - t0;
-                a11 += jx * jx;
-                a12 += jx * jy;
-                a22 += jy * jy;
-                b1 += jx * r;
-                b2 += jy * r;
-            }
-            double damp = 1e-3 * (a11 + a22); // Levenberg damping: the row seen end-on is nearly singular
-            a11 += damp;
-            a22 += damp;
-            double det = a11 * a22 - a12 * a12;
-            if (!(det > 0)) {
-                return;
-            }
-            double dx = (a22 * b1 - a12 * b2) / det;
-            double dy = (a11 * b2 - a12 * b1) / det;
-            double step = Math.sqrt(dx * dx + dy * dy);
-            if (!(step <= 0.5)) {
-                if (!(step < Double.POSITIVE_INFINITY)) {
-                    return;
-                }
-                dx *= 0.5 / step;
-                dy *= 0.5 / step;
-            }
-            cam.xM += dx;
-            cam.yM += dy;
-        }
+    /** Tells the creep guard what correction this loop's accepted frame made (field frame). */
+    public void noteCorrection(double dx, double dy) {
+        fit.noteCorrection(dx, dy, hives);
     }
 }

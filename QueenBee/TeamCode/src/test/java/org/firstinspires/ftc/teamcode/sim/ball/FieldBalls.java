@@ -6,16 +6,8 @@ import org.firstinspires.ftc.teamcode.game.Alliance;
 import java.util.SplittableRandom;
 
 /**
- * Ball layouts from the game manual only (manual 10.3.1 staging; positions from the generated {@code FieldConfig} zones,
- * never from field CAD):
- * <ul>
- * <li>each GARDEN: 4 POLLEN in a line against the wall from the GARDEN's corner (the blue GARDEN is the red one's
- * half-turn image);</li>
- * <li>each robot: 4 POLLEN preloaded (ours go into the path; a partner's are not modeled);</li>
- * <li>each FLOWER: 4 POLLEN ({@link FlowerDrain}); each starting up CELL: 3 NECTAR ({@code HivePlant});</li>
- * <li>each ALLIANCE AREA: 5 NECTAR ({@link HumanPlayer}).</li>
- * </ul>
- * {@link #looseAfterAuto} adds POLLEN scattered by AUTO for a TeleOp-start layout [est].
+ * Ball layouts from manual 10.3.1 and {@code FieldConfig} zones, never field CAD: 4 POLLEN per GARDEN, FLOWER, and
+ * our preload; 3 NECTAR per starting up CELL; 5 NECTAR per ALLIANCE AREA.
  */
 public final class FieldBalls {
     /** POLLEN per GARDEN and per robot preload (manual 10.3.1). */
@@ -49,10 +41,7 @@ public final class FieldBalls {
         }
     }
 
-    /**
-     * {@code n} POLLEN scattered on our half of the field away from the HIVEs and the walls (what AUTO left) [est]:
-     * seeded, the same layout for the same seed.
-     */
+    /** {@code n} seeded POLLEN on our half, clear of the HIVEs and walls [est]. */
     public static void looseAfterAuto(BallWorld w, long seed, int n) {
         SplittableRandom rng = new SplittableRandom(seed);
         double size = FieldConfig.FIELD_SIZE_M;

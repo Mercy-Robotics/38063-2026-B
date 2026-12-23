@@ -8,7 +8,6 @@ import com.pedropathing.paths.Path;
 
 import org.firstinspires.ftc.teamcode.RobotHooks;
 import org.firstinspires.ftc.teamcode.RobotState;
-import org.firstinspires.ftc.teamcode.config.QbTuning;
 import org.firstinspires.ftc.teamcode.core.LoopContext;
 import org.firstinspires.ftc.teamcode.drive.DriveStep;
 import org.firstinspires.ftc.teamcode.drive.LegEnd;
@@ -20,12 +19,8 @@ import org.firstinspires.ftc.teamcode.localization.RejectReason;
 import org.junit.Test;
 
 /**
- * Phase B: {@code Robot} runs {@code LocalizationStep} in step 5. The AUTO hold gives
- * exactly 0 drive power with {@code POSE_HOLD} and makes PedroBridge refuse a path with {@code HOLD}; the localization
- * step's Pinpoint and IMU requests survive step 9's safe defaults; step 15 publishes the estimator every loop. Runs the
- * {@code g00} square in AUTO on the sim. review: a planned turn in place never trips {@code SpinWatchdog} (the bridge
- * reports the turn the path asks for; a control with that turn hidden does trip), and a latched hold that lands mid-leg
- * stops the path and ends the leg HELD.
+ * {@code Robot} with localization on the sim: the AUTO hold gives 0 drive power and refuses paths, requests survive
+ * the safe defaults, a planned turn never trips {@code SpinWatchdog}, and a hold mid-leg ends it HELD.
  */
 public class RobotLocWiringTest {
     private static final int INIT_LOOPS = 100;
@@ -104,9 +99,8 @@ public class RobotLocWiringTest {
     }
 
     /**
-     * Turns in place on the spot: legs of a 1 cm path whose heading goes 0 to {@link #TURN_RAD} and back, so the robot
-     * turns fast while it hardly translates (SpinWatchdog rule 2's signature). {@code hideTurn} reports no path turn,
-     * the control that proves the turn is long and fast enough to trip.
+     * Turns in place on a 1 cm path (SpinWatchdog rule 2's signature); {@code hideTurn} is the control that proves
+     * it trips.
      */
     private static final class TurnRoute implements DriveStep {
         static final double TURN_RAD = 3.0;
@@ -186,8 +180,7 @@ public class RobotLocWiringTest {
 
     @Test
     public void aPlannedTurnInPlaceNeverTripsTheSpinWatchdog() {
-        // The sim turns 172 deg in under 1 s, so rule 2's window is cut to 0.3 s here (both runs): the control then shows
-        // the turn is fast and long enough to trip, and the real run still must not.
+        // The sim turns 172 deg in under 1 s, so rule 2's window is cut to 0.3 s in both runs.
         int loops = 600;
         double[] rate = new double[1];
         SimKineticPort k = new SimKineticPort();
@@ -235,9 +228,8 @@ public class RobotLocWiringTest {
     }
 
     /**
-     * Findings 3 and 4: a Pinpoint restart mid-route (1 s, pose back at 0) blocks paths while it is lost, then until trust
-     * is LOCKED or COASTING and the SUSPECT heading is confirmed; every blocked loop is exactly 0 power, no path starts,
-     * and the block never latches: it ends (or stands) only for a loss reason.
+     * A Pinpoint restart mid-route blocks paths with exactly 0 power until trust returns and the heading is
+     * confirmed; the block never latches.
      */
     @Test
     public void aPinpointRestartBlocksPathsUntilTrustAndHeadingComeBack() {

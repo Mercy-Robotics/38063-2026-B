@@ -15,21 +15,8 @@ import org.firstinspires.ftc.shared.fieldmath.FieldLabKeys;
 import org.firstinspires.ftc.shared.fieldmath.FieldLabKeys.Hive;
 
 /**
- * FL-10 HIVE Tags to {@code hiveTags}, through {@link TagSolve}. Reads the card rows
- * {@code pose,hive,hiveState,frame,readNs,frameKey,id,camX,camY,camZ,camRoll,camPitch,camYaw} and the three laptop
- * files typed from the tape sheet: {@link #POSES} {@code pose,hive,hiveState,dxMm,dyMm,headingDeg}, {@link #CAMERA}
- * {@code forwardMm,leftMm,upMm,pitchDeg,rollDeg,yawDeg}, {@link #TAPE} {@code hive,hiveState,id,dxMm,dyMm,zMm}.
- * <ul>
- *   <li>Per HIVE, state, and tag id: {@code alongMm}, {@code outMm}, {@code zMm} (whole mm), {@code normalPitchDeg},
- *   {@code views}, {@code residualMm}.</li>
- *   <li>{@code rowFit}: {@code tagRowUp} and {@code tagRowDown} as [out, z], the mean over every tag of the raised
- *   (lowered) CELL in its state, both HIVEs; {@code offsetAlong} as [inner, outer]: per CELL row of 4 tags, the inner
- *   and outer pairs' distance from the row's center, averaged over rows. A row the views never saw is left out of
- *   {@code rowFit} (emit.py keeps that key's [MEASURE] default) and warned.</li>
- *   <li>{@code idOrder}: per CELL, the ids from -along to +along. {@code tapeCheckMm}: |solved - tape| per taped tag
- *   (1 mm bins); warns over {@link #TAPE_LIMIT_MM} [est]. {@code mount}: the solved mount (yaw, forward, left; the rest
- *   taped).</li>
- * </ul>
+ * FL-10 to {@code hiveTags} through {@link TagSolve}: card rows plus the taped {@link #POSES}, {@link #CAMERA}, and
+ * {@link #TAPE} files. A row of tags never seen is left out of {@code rowFit} and warned. mm and deg.
  */
 public final class Fl10Analyzer extends CardAnalyzer {
     public static final String POSES = "FL-10_poses.csv";

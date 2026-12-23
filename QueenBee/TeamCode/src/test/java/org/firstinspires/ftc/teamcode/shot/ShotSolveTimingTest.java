@@ -8,10 +8,9 @@ import java.util.Locale;
 import org.junit.Test;
 
 /**
- * Solve-and-check time: p95 of one {@code MovingShotSolver.step} over the
- * scripted loops of {@link ShotZeroAllocTest.Bench} (cold starts, the UNKNOWN head, camera aim, the cross-check) is at
- * most 125 us on a laptop. {@code qb.timing}: {@code strict} (125 us), {@code ci} (375 us), {@code report} (never fails),
- * as the CPU budget tests; the best of {@link #PASSES} timed passes counts.
+ * p95 of one {@code MovingShotSolver.step} over the scripted loops of {@link ShotZeroAllocTest.Bench} on a laptop.
+ * {@code qb.timing}: {@code strict} (125 us), {@code ci} (375 us), {@code report} (never fails). The best of {@link
+ * #PASSES} passes counts.
  */
 public class ShotSolveTimingTest {
     private static final double LAPTOP_P95_US = 125.0;

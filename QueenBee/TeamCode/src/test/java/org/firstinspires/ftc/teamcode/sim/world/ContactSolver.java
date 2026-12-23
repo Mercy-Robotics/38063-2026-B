@@ -1,30 +1,25 @@
 package org.firstinspires.ftc.teamcode.sim.world;
 
 /**
- * The sim's hand-written 2D rigid-body contact solver: oriented boxes
- * (robots, HIVE legs and foot bars) and circles (FLOWER pipes), the four perimeter walls as half-planes, sequential
- * impulses with Coulomb friction and restitution, then a non-energetic position projection that removes the overlap.
- * Static bodies have zero inverse mass. Preallocated: a solve allocates nothing; no randomness, no wall clock.
- *
- * <p>Use per physics step: {@link #clear} (or keep the static bodies with {@link #keep}), add the bodies, then
- * {@link #detect}, {@link #solveVelocities}, and {@link #solvePositions}. The contacts the velocity phase saw stay in the
- * report arrays ({@code report*}) for the referee and the event log; the position phase re-detects on its own.
- *
- * <p>Conventions: frame F (m, rad), normals point from body A to body B; a wall is body {@link #WALL_X0} to
- * {@link #WALL_YS} (negative ids, always A, static). Velocities are field-frame m/s and rad/s.
+ * A 2D rigid-body contact solver: oriented boxes (robots, HIVE legs and foot bars), static circles (FLOWER pipes), and the
+ * four walls as half-planes; sequential impulses with Coulomb friction and restitution, then a position projection that
+ * removes the overlap without adding energy. A solve allocates nothing.
+ * <p>
+ * Per physics step: {@link #keep} the static bodies, add the rest, then {@link #detect}, {@link #solveVelocities}, and
+ * {@link #solvePositions}. The contacts of the velocity phase stay in the {@code report} arrays.
+ * <p>
+ * Field frame, m, rad, m/s, and rad/s. Normals point from body A to body B; a wall is always A, with a negative id.
  */
 public final class ContactSolver {
-    public static final int BOX = 0;
-    public static final int CIRCLE = 1;
-    public static final int MAX_BODIES = 24;
-    public static final int MAX_CONTACTS = 128;
-    /** Wall ids (the A side of a wall contact): x = 0 (red alliance wall), x = size, y = 0 (audience), y = size. */
-    public static final int WALL_X0 = -1;
-    public static final int WALL_XS = -2;
-    public static final int WALL_Y0 = -3;
-    public static final int WALL_YS = -4;
+    private static final int MAX_BODIES = 24;
+    private static final int MAX_CONTACTS = 128;
+    /** x = 0 (the red alliance wall), x = size, y = 0 (the audience wall), y = size. */
+    private static final int WALL_X0 = -1;
+    private static final int WALL_XS = -2;
+    private static final int WALL_Y0 = -3;
+    private static final int WALL_YS = -4;
 
-    // ---- material and solver settings [est until FieldLab]
+    // material and solver settings: estimates until measured
     /** Robot-robot and robot-element restitution. */
     public double restitution = 0.1;
     /** Body-body friction coefficient. */
@@ -33,21 +28,19 @@ public final class ContactSolver {
     public double wallFriction = 0.3;
     /** Approach speeds under this bounce with no restitution (m/s): resting contact never jitters. */
     public double restitutionThresholdMps = 0.25;
-    public int velocityIterations = 8;
-    public int positionIterations = 3;
+    private static final int VELOCITY_ITERATIONS = 8;
+    private static final int POSITION_ITERATIONS = 3;
     /** Overlap left alone (m). */
-    public double slopM = 0.0005;
+    private static final double SLOP_M = 0.0005;
     /** Share of the overlap one position iteration removes. */
-    public double positionFactor = 0.8;
+    private static final double POSITION_FACTOR = 0.8;
     /** Most correction per contact per iteration (m). */
-    public double maxCorrectionM = 0.02;
-    /** The field's side (m); walls at 0 and here. */
-    public double fieldSizeM;
-    public boolean walls = true;
+    private static final double MAX_CORRECTION_M = 0.02;
+    private final double fieldSizeM;
 
-    // ---- bodies
+    // bodies
     public int n;
-    public final int[] shape = new int[MAX_BODIES];
+    private final boolean[] circle = new boolean[MAX_BODIES];
     public final double[] x = new double[MAX_BODIES];
     public final double[] y = new double[MAX_BODIES];
     public final double[] th = new double[MAX_BODIES];
@@ -55,10 +48,10 @@ public final class ContactSolver {
     public final double[] vy = new double[MAX_BODIES];
     public final double[] w = new double[MAX_BODIES];
     public final double[] invM = new double[MAX_BODIES];
-    public final double[] invI = new double[MAX_BODIES];
+    private final double[] invI = new double[MAX_BODIES];
     public final double[] hx = new double[MAX_BODIES];
-    public final double[] hy = new double[MAX_BODIES];
-    public final double[] r = new double[MAX_BODIES];
+    private final double[] hy = new double[MAX_BODIES];
+    private final double[] r = new double[MAX_BODIES];
     /** The position correction the last {@link #solvePositions} applied to each body (m, m, rad). */
     public final double[] corrX = new double[MAX_BODIES];
     public final double[] corrY = new double[MAX_BODIES];
@@ -67,8 +60,8 @@ public final class ContactSolver {
     private final double[] cs = new double[MAX_BODIES];
     private final double[] sn = new double[MAX_BODIES];
 
-    // ---- working contacts
-    public int contacts;
+    // working contacts
+    private int contacts;
     private final int[] ca = new int[MAX_CONTACTS];
     private final int[] cb = new int[MAX_CONTACTS];
     private final double[] cnx = new double[MAX_CONTACTS];
@@ -82,10 +75,10 @@ public final class ContactSolver {
     private final double[] ckn = new double[MAX_CONTACTS];
     private final double[] ckt = new double[MAX_CONTACTS];
     private final double[] cmu = new double[MAX_CONTACTS];
-    /** Contacts dropped because the table was full (a test watches it stays 0). */
+    /** Contacts dropped because the table was full. */
     public long overflow;
 
-    // ---- the velocity phase's contacts, kept for the event log
+    // the velocity phase's contacts, kept for the event log
     public int reportCount;
     public final int[] reportA = new int[MAX_CONTACTS];
     public final int[] reportB = new int[MAX_CONTACTS];
@@ -94,8 +87,6 @@ public final class ContactSolver {
     public final double[] reportDepth = new double[MAX_CONTACTS];
     /** Approach speed along the normal before the solve (m/s, 0 when separating). */
     public final double[] reportImpactMps = new double[MAX_CONTACTS];
-    /** Normal impulse the solve applied (N s). */
-    public final double[] reportImpulse = new double[MAX_CONTACTS];
 
     // scratch for contact points
     private final double[] px4 = new double[8];
@@ -104,11 +95,6 @@ public final class ContactSolver {
 
     public ContactSolver(double fieldSizeM) {
         this.fieldSizeM = fieldSizeM;
-    }
-
-    /** Removes every body. */
-    public void clear() {
-        n = 0;
     }
 
     /** Keeps the first {@code count} bodies (the static ones) and removes the rest. */
@@ -120,7 +106,7 @@ public final class ContactSolver {
     public int addBox(double cx, double cy, double heading, double halfX, double halfY, double massKg,
                       double inertiaKgM2) {
         int i = n++;
-        shape[i] = BOX;
+        circle[i] = false;
         set(i, cx, cy, heading);
         hx[i] = halfX;
         hy[i] = halfY;
@@ -130,17 +116,14 @@ public final class ContactSolver {
         return i;
     }
 
-    /** Adds a circle (no rotation inertia); {@code massKg <= 0} makes it static. Returns its index. */
-    public int addCircle(double cx, double cy, double radius, double massKg) {
+    /** Adds a static circle. */
+    public void addCircle(double cx, double cy, double radius) {
         int i = n++;
-        shape[i] = CIRCLE;
+        circle[i] = true;
         set(i, cx, cy, 0.0);
-        hx[i] = radius;
-        hy[i] = radius;
         r[i] = radius;
-        invM[i] = massKg > 0.0 ? 1.0 / massKg : 0.0;
+        invM[i] = 0.0;
         invI[i] = 0.0;
-        return i;
     }
 
     private void set(int i, double cx, double cy, double heading) {
@@ -155,17 +138,7 @@ public final class ContactSolver {
         corrTh[i] = 0.0;
     }
 
-    /** Sets body {@code i}'s pose and velocity. */
-    public void state(int i, double cx, double cy, double heading, double vxMps, double vyMps, double omega) {
-        x[i] = cx;
-        y[i] = cy;
-        th[i] = heading;
-        vx[i] = vxMps;
-        vy[i] = vyMps;
-        w[i] = omega;
-    }
-
-    /** Total kinetic energy of the dynamic bodies for given masses and inertias (J). */
+    /** Total kinetic energy (J). */
     public double kineticEnergy() {
         double e = 0.0;
         for (int i = 0; i < n; i++) {
@@ -178,8 +151,6 @@ public final class ContactSolver {
         }
         return e;
     }
-
-    // ------------------------------------------------------------------------------------------------ detection
 
     /** Finds every contact among the bodies and with the walls (fills the working table). */
     public void detect() {
@@ -199,22 +170,18 @@ public final class ContactSolver {
                 if (dx * dx + dy * dy > rr * rr) {
                     continue;
                 }
-                if (shape[i] == BOX && shape[j] == BOX) {
-                    boxBox(i, j);
-                } else if (shape[i] == BOX) {
-                    boxCircle(i, j, false);
-                } else if (shape[j] == BOX) {
+                if (circle[i]) {
                     boxCircle(j, i, true);
+                } else if (circle[j]) {
+                    boxCircle(i, j, false);
                 } else {
-                    circleCircle(i, j);
+                    boxBox(i, j);
                 }
             }
         }
-        if (walls) {
-            for (int i = 0; i < n; i++) {
-                if (invM[i] > 0.0) {
-                    wallContacts(i);
-                }
+        for (int i = 0; i < n; i++) {
+            if (invM[i] > 0.0) {
+                wallContacts(i);
             }
         }
     }
@@ -373,26 +340,8 @@ public final class ContactSolver {
         }
     }
 
-    private void circleCircle(int a, int b) {
-        double dx = x[b] - x[a];
-        double dy = y[b] - y[a];
-        double d2 = dx * dx + dy * dy;
-        double rr = r[a] + r[b];
-        if (d2 >= rr * rr) {
-            return;
-        }
-        double dist = Math.sqrt(d2);
-        double nx = dist > 1e-12 ? dx / dist : 1.0;
-        double ny = dist > 1e-12 ? dy / dist : 0.0;
-        add(a, b, nx, ny, x[a] + nx * r[a], y[a] + ny * r[a], rr - dist, friction);
-    }
-
     private void wallContacts(int i) {
         double size = fieldSizeM;
-        if (shape[i] == CIRCLE) {
-            wallPoint(i, x[i] - r[i], y[i], x[i] + r[i], y[i], x[i], y[i] - r[i], x[i], y[i] + r[i]);
-            return;
-        }
         for (int c = 0; c < 4; c++) {
             double lx = (c & 1) == 0 ? -hx[i] : hx[i];
             double ly = (c & 2) == 0 ? -hy[i] : hy[i];
@@ -410,25 +359,6 @@ public final class ContactSolver {
             }
         }
     }
-
-    private void wallPoint(int i, double lxp, double lyp, double rxp, double ryp, double bxp, double byp, double txp,
-                           double typ) {
-        double size = fieldSizeM;
-        if (lxp < 0.0) {
-            add(WALL_X0, i, 1.0, 0.0, lxp, lyp, -lxp, wallFriction);
-        }
-        if (rxp > size) {
-            add(WALL_XS, i, -1.0, 0.0, rxp, ryp, rxp - size, wallFriction);
-        }
-        if (byp < 0.0) {
-            add(WALL_Y0, i, 0.0, 1.0, bxp, byp, -byp, wallFriction);
-        }
-        if (typ > size) {
-            add(WALL_YS, i, 0.0, -1.0, txp, typ, typ - size, wallFriction);
-        }
-    }
-
-    // ------------------------------------------------------------------------------------------------ velocity
 
     private double invMass(int k) {
         return k < 0 ? 0.0 : invM[k];
@@ -451,7 +381,7 @@ public final class ContactSolver {
             double rby = cpy[k] - y[b];
             double ran = rax * ny - ray * nx;
             double rbn = rbx * ny - rby * nx;
-            double rat = rax * nx + ray * ny;   // r x t with t = (-ny, nx)
+            double rat = rax * nx + ray * ny; // r x t with t = (-ny, nx)
             double rbt = rbx * nx + rby * ny;
             double ma = invMass(a);
             double mb = invMass(b);
@@ -465,7 +395,7 @@ public final class ContactSolver {
             cjt[k] = 0.0;
             reportImpactMps[k] = vn < 0.0 ? -vn : 0.0;
         }
-        for (int it = 0; it < velocityIterations; it++) {
+        for (int it = 0; it < VELOCITY_ITERATIONS; it++) {
             for (int k = 0; k < contacts; k++) {
                 if (ckn[k] <= 0.0) {
                     continue;
@@ -496,7 +426,6 @@ public final class ContactSolver {
             reportNx[k] = cnx[k];
             reportNy[k] = cny[k];
             reportDepth[k] = cdepth[k];
-            reportImpulse[k] = cjn[k];
         }
     }
 
@@ -545,19 +474,17 @@ public final class ContactSolver {
         }
     }
 
-    // ------------------------------------------------------------------------------------------------ position
-
-    /** Removes the overlap by projection (re-detects each iteration); records each body's correction. */
+    /** Removes the overlap by projection (re-detecting each iteration) and records each body's correction. */
     public void solvePositions() {
         for (int i = 0; i < n; i++) {
             corrX[i] = 0.0;
             corrY[i] = 0.0;
             corrTh[i] = 0.0;
         }
-        for (int it = 0; it < positionIterations; it++) {
+        for (int it = 0; it < POSITION_ITERATIONS; it++) {
             detect();
             for (int k = 0; k < contacts; k++) {
-                double c = cdepth[k] - slopM;
+                double c = cdepth[k] - SLOP_M;
                 if (c <= 0.0) {
                     continue;
                 }
@@ -575,7 +502,7 @@ public final class ContactSolver {
                 if (kn <= 0.0) {
                     continue;
                 }
-                double p = Math.min(positionFactor * c, maxCorrectionM) / kn;
+                double p = Math.min(POSITION_FACTOR * c, MAX_CORRECTION_M) / kn;
                 move(b, p * invM[b] * nx, p * invM[b] * ny, p * invI[b] * rbn);
                 if (a >= 0) {
                     move(a, -p * invM[a] * nx, -p * invM[a] * ny, -p * invI[a] * ran);

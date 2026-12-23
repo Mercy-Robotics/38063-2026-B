@@ -52,7 +52,6 @@ public class Vec3Test {
     public void normsAndNormalize() {
         Vec3 v = new Vec3(3, 4, 12);
         assertEquals(13.0, v.norm(), EPS);
-        assertEquals(169.0, v.normSq(), EPS);
         assertEquals(5.0, v.normXy(), EPS);
         assertEquals(13.0, v.normalize(), EPS);
         assertEquals(1.0, v.norm(), 1e-15);
@@ -60,15 +59,6 @@ public class Vec3Test {
         assertEquals(0.0, z.normalize(), 0.0);
         near(z, 0, 0, 0);
         assertEquals(13.0, new Vec3(3, 4, 12).distanceTo(new Vec3()), EPS);
-    }
-
-    @Test
-    public void rotateZTurnsCounterClockwiseAndKeepsZ() {
-        double a = 0.7;
-        Vec3 v = new Vec3(1, 0, 2).rotateZ(StrictMath.cos(a), StrictMath.sin(a));
-        near(v, StrictMath.cos(a), StrictMath.sin(a), 2);
-        v.set(0, 1, 0).rotateZ(0, 1);
-        near(v, -1, 0, 0);
     }
 
     @Test

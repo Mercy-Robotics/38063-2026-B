@@ -22,27 +22,8 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * FL-01 Hub Costs (Stand-back, robot on blocks: the Costs step creeps the wheels, so a 3 s countdown follows A and
- * START). Steps picked
- * with the D-pad (in INIT, or after a step ends, then A):
- * <ol>
- *   <li><b>Costs</b>: per kind, 200 warm-up and 2,000 timed calls in MANUAL bulk mode: the CH and EH bulk reads (the
- *       first read after a cache clear), the Pinpoint, the hub IMU, the Color V3, CH motor writes on the four drive
- *       motors alternating 0.05 and 0.06 (the wheels creep on blocks), EH motor, servo, and CR servo writes on the spare
- *       ports, a mode change, the battery voltage, and a motor current read;</li>
- *   <li><b>REV 2m</b> (bracket sensor): the SDK {@code getDistance} back to back and 20, 33, and 50 ms apart, then the
- *       register path through {@code I2cDeviceSynch} (the result-ready status poll alone; the range read plus the
- *       interrupt clear), or a note that the SDK path cannot read the status register;</li>
- *   <li><b>EH timeout</b>: outputs at zero; the person pulls the RS-485 cable at the prompt; the first failing EH bulk
- *       reads, one EH {@code setPower}, whether a probe on a side thread stalls CH bulk reads, then the reconnect;</li>
- *   <li><b>I2C fail</b>: the person unplugs the Pinpoint, then the Color V3, then the REV 2m at the prompts; how each
- *       failed read is reported (exception, zeros, stale, or changed) and how long it takes;</li>
- *   <li><b>Flags</b>: whether the over-current bit comes from the bulk data.</li>
- * </ol>
- * Each step writes its own FL-01 file (mode = the step). Rows: {@code section,kind,i,ns,note} with {@code section} one
- * of {@code cost}, {@code rev2mGap}, {@code ehTimeout}, {@code i2cFail}, {@code flag} and {@code kind} the
- * {@code txCostsMs} key; the other words are {@link CardFormat}'s FL-01 row vocabulary, which the analyzer reads.
- * Timing runs in slices of {@link #SLICE_NS} per loop so the OpMode never blocks for long.
+ * FL-01 (robot on blocks; the wheels creep): steps Costs, REV 2m, EH timeout, I2C fail, Flags, picked with the D-pad,
+ * one file each. Timing runs in {@link #SLICE_NS} slices so the OpMode never blocks for long.
  */
 @TeleOp(name = "FL-01 Hub Costs", group = "FieldLab")
 public class Fl01HubCosts extends FieldLabOpMode {
@@ -212,10 +193,7 @@ public class Fl01HubCosts extends FieldLabOpMode {
 
     @Override
     protected void onStop() {
-        closeStep();
-        if (!idle && rows != null && rows.size() > 0) {
-            finishStep(); // keep what was measured
-        }
+        onGuardStop();
     }
 
     /** Ends the step's own threads (the EH side probe), so none outlives the card. */

@@ -9,10 +9,8 @@ import org.firstinspires.ftc.teamcode.budget.HubFactor;
 import org.junit.Test;
 
 /**
- * The world step (with the webcam request) costs at most 0.15 ms p95 per loop on the hub, so the
- * laptop limit is 0.15 ms over {@link HubFactor} (family OTHER; F = 8 [est] until FL-03). The tape is busy (a frame
- * every other loop with balls, robots, signs, free space, and FLOWER checks). {@code qb.timing}: {@code strict} (the
- * limit), {@code ci} (3x), {@code report} (never fails), as {@code CpuBudgetTest}; best of 3 passes.
+ * The world step and its webcam request cost at most 0.15 ms p95 per loop on the hub, measured on the laptop over
+ * {@link HubFactor}. {@code qb.timing}: {@code strict} (the limit), {@code ci} (3x), {@code report} (never fails).
  */
 public class WorldBudgetTest {
     private static final double HUB_MS = 0.15;

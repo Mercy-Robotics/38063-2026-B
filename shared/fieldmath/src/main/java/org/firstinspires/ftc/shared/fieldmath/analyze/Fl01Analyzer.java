@@ -10,27 +10,9 @@ import org.firstinspires.ftc.shared.fieldmath.FieldLabKeys;
 import org.firstinspires.ftc.shared.fieldmath.FieldLabKeys.Tx;
 
 /**
- * FL-01 Hub Costs to {@code txCostsMs}. Card rows {@code section,kind,i,ns,note}:
- * <ul>
- *   <li>{@code cost}: {@code kind} is a {@link Tx#KINDS} key, {@code ns} one timed call: a Dist per kind (cost bins).</li>
- *   <li>{@code rev2mGap}: {@code kind} is {@code back2back}, {@code gap20}, {@code gap33}, or {@code gap50}: the SDK
- *   {@code getDistance} times (cost bins).</li>
- *   <li>{@code ehTimeout}: {@code kind} {@code bulk}, {@code setPower}, {@code reconnect} with {@code ns} (slow bins),
- *   or {@code sideThreadStallsCH} with {@code note} true or false.</li>
- *   <li>{@code i2cFail}: {@code kind} {@code pinpoint}, {@code colorV3}, {@code rev2m}; {@code ns} the failed read,
- *   {@code note} how the SDK reported it ({@code exception}, {@code zeros}, {@code stale}, {@code changed}; the
- *   first word counts).</li>
- *   <li>{@code flag}: {@code kind} {@code overCurrentBitInBulk} with {@code note} true or false, or {@code rev2mNote}
- *   with {@code note} the reason the register path could not be timed.</li>
- * </ul>
- * FIELDLAB's row conventions ({@link CardFormat}): {@code i} = -1 rows (a missing device, a stopped step) are not
- * samples; a {@code cost} or {@code rev2mGap} row with a note is a failed call (counted, left out of the times); the
- * {@code ehTimeout}/{@code bulk} rows noted {@code ok} still answered and are left out; the
- * {@link CardFormat#FL01_CONTEXT_KINDS} are reported, never stored; {@code rev2mNote} is stored only when the register
- * kinds were not timed.
- * Every file in the folders is pooled (FL-01 runs on two days). Warns when one day's p50 of a kind differs from another
- * day's, or from the section already in {@code fieldlab.json}, by over {@link #REPEAT_LIMIT_PCT} [est] (the two-day
- * repeat).
+ * FL-01 to {@code txCostsMs}; rows {@code section,kind,i,ns,note}. Failed calls ({@code note} set) and {@code i = -1}
+ * rows are left out of the times; every file is pooled and a two-day p50 difference over {@link #REPEAT_LIMIT_PCT}
+ * [est] warns.
  */
 public final class Fl01Analyzer extends CardAnalyzer {
     /** The two-day repeat limit on a kind's p50 [est]. */

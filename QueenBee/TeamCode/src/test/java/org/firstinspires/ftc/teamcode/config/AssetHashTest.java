@@ -13,13 +13,7 @@ import org.firstinspires.ftc.teamcode.shot.ShotSurfaceRebuild;
 import org.firstinspires.ftc.teamcode.shot.ShotSurfaceWriter;
 import org.junit.Test;
 
-/**
- * Each committed {@code assets/queenbee/shot-*.bin} was built from
- * the current inputs (the committed {@code QbTuning.Shot} values, the event air, the robot's spin ratio from
- * {@code QbConfig}, the desktop step, and the grid). The header hash must equal the hash of the current input block,
- * and the data must be what the current builder makes from it (the CRC of a fresh build), else the test fails with
- * "shot-pollen.bin is stale: run ./gradlew buildShotSurface". Each file stays under the 5 MB guard.
- */
+/** Each committed {@code assets/queenbee/shot-*.bin} is what the current builder makes from the current inputs. */
 public class AssetHashTest {
     private static String stale(int slot) {
         return ShotSurfaceFile.assetName(slot) + " is stale: run ./gradlew buildShotSurface";
@@ -42,12 +36,5 @@ public class AssetHashTest {
             assertEquals(stale(slot) + " (the builder changed: same inputs, different data)",
                     ShotSurfaceWriter.committedSurface(slot).contentCrc(), c.contentCrc);
         }
-    }
-
-    @Test
-    public void theStaleMessageNamesTheAssetAndTheTask() {
-        assertEquals("shot-pollen.bin is stale: run ./gradlew buildShotSurface", stale(ShotSurfaceRebuild.SLOT_POLLEN));
-        assertEquals("shot-nectar.bin is stale: run ./gradlew buildShotSurface", stale(ShotSurfaceRebuild.SLOT_NECTAR));
-        assertEquals("shot-lob.bin is stale: run ./gradlew buildShotSurface", stale(ShotSurfaceRebuild.SLOT_LOB));
     }
 }

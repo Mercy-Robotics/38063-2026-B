@@ -1,14 +1,11 @@
 package org.firstinspires.ftc.teamcode.core;
 
 /**
- * Named, leveled, edge-triggered alerts. An alert is registered once (at construction, never in
- * the loop) and then raised or cleared by its id; only an edge writes an event (one line on raise, one on clear), so a
- * condition that stays true for a whole match costs one line. The event ring keeps the last {@link #EVENT_CAPACITY}
- * events with their loop index for the log and the Driver Station. Allocation-free after registration (a raise with a
- * detail text keeps the caller's string).
+ * Named, leveled, edge-triggered alerts: only a raise or a clear edge writes an event, so a lasting condition costs one
+ * line. Allocation-free after registration.
  */
 public final class Alerts {
-    /** Alert levels, most severe last; {@link #activeSorted} lists the most severe first. */
+    /** Most severe last. */
     public enum Level { INFO, WARNING, ERROR }
 
     public static final int CAPACITY = 128;
@@ -29,7 +26,7 @@ public final class Alerts {
     private int eventNext;
     private long eventTotal;
 
-    /** Registers an alert, or returns the id it already has (same name). Not for the loop path. */
+    /** Registers an alert, or returns the id it already has. Not for the loop path. */
     public int register(String name, Level level) {
         int id = find(name);
         if (id >= 0) {
@@ -53,12 +50,10 @@ public final class Alerts {
         return -1;
     }
 
-    /** Stamps later events with this loop index. */
     public void setLoop(long loopIndex) {
         this.loopIndex = loopIndex;
     }
 
-    /** Raises an alert; an event only on the edge. */
     public void raise(int id) {
         if (!active[id]) {
             active[id] = true;
@@ -66,7 +61,7 @@ public final class Alerts {
         }
     }
 
-    /** Raises an alert with a detail text kept for the log (the text is kept only on the edge). */
+    /** Raises an alert; the detail text is kept only on the edge. */
     public void raise(int id, String detail) {
         if (!active[id]) {
             details[id] = detail;
@@ -74,7 +69,6 @@ public final class Alerts {
         raise(id);
     }
 
-    /** Clears an alert; an event only on the edge. */
     public void clear(int id) {
         if (active[id]) {
             active[id] = false;
@@ -82,7 +76,6 @@ public final class Alerts {
         }
     }
 
-    /** Raises or clears. */
     public void set(int id, boolean on) {
         if (on) {
             raise(id);
@@ -91,7 +84,7 @@ public final class Alerts {
         }
     }
 
-    /** Clears every alert without an event (a new OpMode starts clean). */
+    /** Clears every alert without an event. */
     public void resetOpMode() {
         for (int i = 0; i < count; i++) {
             active[i] = false;
@@ -115,7 +108,6 @@ public final class Alerts {
         return levels[id];
     }
 
-    /** The detail text of the last raise, or null. */
     public String detail(int id) {
         return details[id];
     }
@@ -130,7 +122,7 @@ public final class Alerts {
         return n;
     }
 
-    /** The most severe active level, or null when nothing is active. */
+    /** The most severe active level, or null. */
     public Level highestActive() {
         Level best = null;
         for (int i = 0; i < count; i++) {
@@ -141,7 +133,7 @@ public final class Alerts {
         return best;
     }
 
-    /** Fills {@code out} with the active ids, most severe level first, then by registration order; returns the count. */
+    /** Fills {@code out} with the active ids, most severe first, then by registration order; returns the count. */
     public int activeSorted(int[] out) {
         int n = 0;
         for (int lv = LEVELS.length - 1; lv >= 0; lv--) {
@@ -154,12 +146,10 @@ public final class Alerts {
         return n;
     }
 
-    /** Events since construction (raise and clear lines). */
     public long eventTotal() {
         return eventTotal;
     }
 
-    /** Events held in the ring (at most {@link #EVENT_CAPACITY}). */
     public int eventCount() {
         return (int) Math.min(eventTotal, EVENT_CAPACITY);
     }

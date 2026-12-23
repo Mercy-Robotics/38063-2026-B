@@ -9,14 +9,10 @@ import org.firstinspires.ftc.teamcode.sim.SimWorld;
 import org.firstinspires.ftc.teamcode.sim.ball.Ball;
 import org.firstinspires.ftc.teamcode.sim.ball.BallWorld;
 import org.firstinspires.ftc.teamcode.sim.ball.Referee;
+import org.firstinspires.ftc.teamcode.sim.ball.RobotTruth;
 import org.junit.Test;
 
-/**
- * {@code AgentPolicyTest}: one test per policy. STATIONARY stays put; SCRIPTED meets its waypoints on
- * time; DONOR stages 4 POLLEN touching its face (G304.G), holds, then leaves and parks in the LOADING ZONE; CYCLER
- * collects (never an opponent NECTAR, never more than 4), shoots at its CELL, and parks; DEFENDER holds still in AUTO,
- * shadows our robot in TELEOP without a PIN past the limit, and parks at our HIVE's audience face.
- */
+/** One test per agent policy. */
 public class AgentPolicyTest {
     static final double S = FieldConfig.FIELD_SIZE_M;
 
@@ -71,8 +67,7 @@ public class AgentPolicyTest {
         ArenaFixtures.runTo(w, 25.0);
         assertEquals("holds until it leaves", p[1], s.yM, 1e-6);
         ArenaFixtures.runTo(w, 30.0);
-        org.firstinspires.ftc.teamcode.sim.ball.RobotTruth.Simple probe =
-                new org.firstinspires.ftc.teamcode.sim.ball.RobotTruth.Simple();
+        RobotTruth.Simple probe = new RobotTruth.Simple();
         probe.x = s.xM;
         probe.y = s.yM;
         probe.heading = s.headingRad;
@@ -93,8 +88,8 @@ public class AgentPolicyTest {
         for (int i = 0; i < 6; i++) {
             bw.spawn(Ball.POLLEN, Alliance.RED, 2.4 + 0.15 * i, 2.9);
         }
-        bw.spawn(Ball.NECTAR, Alliance.RED, 2.6, 3.2);     // an opponent NECTAR for a blue cycler: G408
-        bw.spawn(Ball.NECTAR, Alliance.BLUE, 3.0, 3.2);    // its own NECTAR
+        bw.spawn(Ball.NECTAR, Alliance.RED, 2.6, 3.2); // an opponent NECTAR for a blue cycler: G408
+        bw.spawn(Ball.NECTAR, Alliance.BLUE, 3.0, 3.2); // its own NECTAR
         Cycler c = new Cycler(S - 1.0, S - 1.0, Math.PI, S - 0.25, S - 2.75, Math.PI, 0.0, 40.0);
         SimAgent s = a.add(false, false, 2.8, 2.4, Math.PI / 2, c);
         int maxHeld = 0;
@@ -102,7 +97,7 @@ public class AgentPolicyTest {
             ArenaFixtures.runTo(w, t * 0.1);
             maxHeld = Math.max(maxHeld, c.held());
         }
-        assertTrue("collected: " + a.agentCaptures, a.agentCaptures >= 6);
+        assertTrue("collected: " + a.agentCaptures(), a.agentCaptures() >= 6);
         assertTrue("never more than 4 held (G407)", maxHeld <= 4);
         assertTrue("shot: " + c.shots, c.shots >= 4);
         assertTrue("some went in", a.agentMade >= 1);

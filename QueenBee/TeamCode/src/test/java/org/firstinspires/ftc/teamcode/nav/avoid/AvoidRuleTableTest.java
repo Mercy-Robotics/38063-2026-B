@@ -12,11 +12,8 @@ import org.junit.Before;
 import org.junit.Test;
 
 /**
- * The avoidance rule table, one case per row of {@link RuleAvoider}: clear, slow band, stop band, time
- * to contact, tracks behind, partner yield, opponent wait, stationary defender, push limit, pin (G421), HIVE slide,
- * HIVE push-out, legs under the frame, lost trust, reach, turn limits, low-confidence tracks, and non-finite input. The
- * defaults are the {@code QbTuning} defaults (a null view). Our robot faces +x, so the edge to a track straight ahead
- * is the distance minus its radius minus our half side.
+ * The rules of {@link RuleAvoider}, one case each. Our robot faces +x, so the edge to a track straight ahead is the
+ * distance minus its radius minus our half side.
  */
 public class AvoidRuleTableTest {
     static final double DT = 0.02;
@@ -171,7 +168,7 @@ public class AvoidRuleTableTest {
         assertEquals(-RuleAvoider.BACKOFF_MPS, r.vxMps, 1e-9);
         assertEquals(0.0, r.omegaRadPerS, 0.0);
         assertTrue(r.repath);
-        // the back-off owns the command for its 4 in, then hands back
+        // The back-off drives its distance, then hands the command back.
         hold(RuleAvoider.BACKOFF_M / RuleAvoider.BACKOFF_MPS + 2 * DT, 0.3, 0.0, 0.0);
         assertFalse(a.backingOff());
         assertEquals(1L, a.backoffs());
@@ -179,7 +176,7 @@ public class AvoidRuleTableTest {
 
     @Test
     public void aPinBacksOffWellInsideTheG421Limit() {
-        // the push limit set past the pin time, so the pin rule is the one that acts on a stalled push
+        // The push limit set past the pin time, so the pin rule acts on a stalled push.
         a = new RuleAvoider();
         a.pushMaxS = 5.0;
         ahead(0, 0.03, TrackKind.OPPONENT, 0.0);
@@ -195,13 +192,13 @@ public class AvoidRuleTableTest {
 
     @Test
     public void aHoldOrAPartnerNeverStartsAPinBackOff() {
-        // a zero command (a hold, the forced park parked) against an opponent: no back-off
+        // A zero command (a hold, the parked robot) against an opponent: no back-off.
         ahead(0, 0.03, TrackKind.OPPONENT, 0.0);
         s.vxMPerS = 0.0;
         hold(2.0 * RuleAvoider.PIN_BACKOFF_S, 0.0, 0.0, 0.0);
         assertFalse(a.backingOff());
         assertEquals(0L, a.backoffs());
-        // the partner in contact, our command into it, our robot still: no back-off either
+        // The partner in contact, our command into it, our robot still: no back-off either.
         setUp();
         a = new RuleAvoider();
         a.pushMaxS = 5.0;
@@ -212,7 +209,7 @@ public class AvoidRuleTableTest {
 
     @Test
     public void anUnknownTrackCountsAsAnOpponentForThePin() {
-        // an unclassified robot may be an opponent (G421): our still push into it backs off at the pin time
+        // An unclassified robot may be an opponent (G421): our still push into it backs off at the pin time.
         a = new RuleAvoider();
         a.pushMaxS = 5.0;
         ahead(0, 0.03, TrackKind.UNKNOWN, 0.0);
@@ -222,7 +219,7 @@ public class AvoidRuleTableTest {
         hold(0.2, 0.2, 0.0, 0.0);
         assertTrue(a.backingOff());
         assertEquals(AvoidResult.PIN_BACKOFF, r.reason);
-        // a hold against it still never starts one
+        // A hold against it still never starts one.
         setUp();
         ahead(0, 0.03, TrackKind.UNKNOWN, 0.0);
         hold(2.0 * RuleAvoider.PIN_BACKOFF_S, 0.0, 0.0, 0.0);
@@ -231,14 +228,14 @@ public class AvoidRuleTableTest {
 
     @Test
     public void anUnknownTrackGetsTheOpponentWaitAndAWiderKeepOut() {
-        // the opponent wait, not the partner's yield
+        // The opponent wait, not the partner's yield.
         ahead(0, 0.1, TrackKind.UNKNOWN, 0.0);
         hold(RuleAvoider.OPPONENT_WAIT_S - 0.1, 0.1, 0.0, 0.0);
         assertFalse(r.repath);
         assertTrue(r.reason != AvoidResult.YIELD);
         hold(0.2, 0.1, 0.0, 0.0);
         assertTrue("a re-path after the opponent wait", r.repath);
-        // the pad: the same edge slows us more than for a known opponent
+        // The pad: the same edge slows us more than for a known opponent.
         setUp();
         ahead(0, 0.5, TrackKind.UNKNOWN, 0.0);
         filter(0.3, 0.0, 0.0);
@@ -246,13 +243,13 @@ public class AvoidRuleTableTest {
                 / (RuleAvoider.SLOW_DIST_M - RuleAvoider.STOP_DIST_M);
         assertEquals(AvoidResult.SLOW_NEAR_ROBOT, r.reason);
         assertEquals(expect, r.scale, 1e-9);
-        // a stationary unknown robot is a hard keep-out, as an opponent is
+        // A parked unknown robot is a hard keep-out, as an opponent is.
         setUp();
         track(0, X0 + R + StaticKeepOuts.HALF_SIDE_M + 0.5, Y0, TrackKind.UNKNOWN, 0.0, 5.0);
         filter(0.3, 0.3, 0.0);
         assertEquals(0.0, r.vxMps, 1e-9);
         assertTrue(r.repath);
-        // the pad never starts a contact timer: at an edge inside the pad but out of contact, no push limit
+        // The pad never starts a contact timer.
         setUp();
         ahead(0, 0.06, TrackKind.UNKNOWN, 0.0);
         s.vxMPerS = 0.3;
@@ -266,7 +263,7 @@ public class AvoidRuleTableTest {
         s.vxMPerS = 0.3;
         hold(RuleAvoider.PUSH_MAX_S + 0.1, 0.3, 0.0, 0.0);
         assertTrue(a.backingOff());
-        // the drive step stops calling the filter (the sticks drive) for a while; the next machine command elsewhere
+        // The drive step stops calling the filter for a while (the sticks drive); the next command is elsewhere.
         t += 2.0;
         w.robotCount = 0;
         filter(0.0, 0.4, 0.0);
@@ -278,7 +275,7 @@ public class AvoidRuleTableTest {
 
     @Test
     public void slidesAlongTheHiveFrame() {
-        double grow = StaticKeepOuts.hiveGrowM(StaticKeepOuts.DEFAULT_HIVE_MARGIN_M);
+        double grow = StaticKeepOuts.hiveGrowM(StaticKeepOuts.HIVE_MARGIN_M);
         s.xM = StaticKeepOuts.HIVE_CX_M - StaticKeepOuts.HIVE_HALF_X_M - grow - 0.05;
         s.yM = StaticKeepOuts.HIVE_CY_M;
         filter(0.5, 0.3, 0.0);
@@ -289,7 +286,7 @@ public class AvoidRuleTableTest {
 
     @Test
     public void pushesBackOutOfTheGrownFrame() {
-        double grow = StaticKeepOuts.hiveGrowM(StaticKeepOuts.DEFAULT_HIVE_MARGIN_M);
+        double grow = StaticKeepOuts.hiveGrowM(StaticKeepOuts.HIVE_MARGIN_M);
         s.xM = StaticKeepOuts.HIVE_CX_M - StaticKeepOuts.HIVE_HALF_X_M - 0.5 * grow;
         s.yM = StaticKeepOuts.HIVE_CY_M;
         filter(0.0, 0.0, 0.0);
@@ -335,7 +332,7 @@ public class AvoidRuleTableTest {
 
     @Test
     public void turnsScaleNearRobotsAndTheFrame() {
-        // a robot whose radius is our half diagonal away: no turn; at the free distance: the full turn
+        // A robot whose radius is our half diagonal away: no turn; at the free distance: the full turn.
         track(0, X0 + R + RuleAvoider.TURN_STOP_M, Y0, TrackKind.OPPONENT, 0.0, 0.0);
         filter(0.0, 0.0, 1.0);
         assertEquals(0.0, r.omegaRadPerS, 1e-9);
@@ -343,7 +340,7 @@ public class AvoidRuleTableTest {
         track(0, X0 + R + RuleAvoider.TURN_FREE_M + 1e-6, Y0, TrackKind.OPPONENT, 0.0, 0.0);
         filter(0.0, 0.0, 1.0);
         assertEquals(1.0, r.omegaRadPerS, 1e-9);
-        // the frame the same way
+        // The frame the same way.
         double c = StaticKeepOuts.HIVE_CX_M - StaticKeepOuts.HIVE_HALF_X_M;
         assertEquals(0.0, RuleAvoider.hiveTurnScale(c - RuleAvoider.TURN_STOP_M, StaticKeepOuts.HIVE_CY_M), 1e-9);
         assertEquals(1.0, RuleAvoider.hiveTurnScale(c - RuleAvoider.TURN_FREE_M - 1e-6, StaticKeepOuts.HIVE_CY_M),

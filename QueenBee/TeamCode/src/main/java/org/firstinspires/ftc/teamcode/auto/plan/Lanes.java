@@ -4,23 +4,17 @@ import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 
 /**
- * Lane pickups: a straight drive with the intake on from a start pose to an end
- * pose, heading fixed. The planner and the executor compute the same geometry from the same snapshot and config, so a
- * {@code COLLECT_*} task carries only its end pose and target id. RED frame, meters. Pure, allocation-free.
- * <ul>
- *   <li>{@link #GARDEN}: the wall sweep from the GL start to the corner, left side on the audience wall, facing the
- *   alliance wall.</li>
- *   <li>{@link #PARTNER_DROP}: the P6 donor's row, taken front-on (the full-width intake is wider than a 4-ball row): the
- *   robot faces the row's left normal, its front face stops at the balls' centers.</li>
- *   <li>{@link #WALL_ROW}: balls along the audience wall centerward of the GARDEN, swept like the GARDEN.</li>
- * </ul>
+ * Lane pickups: a straight drive with the intake on, heading fixed. The planner and the executor compute the same
+ * geometry from the same snapshot, so a task carries only its end pose and lane id. RED frame, meters. Pure,
+ * allocation-free. <ul> <li>{@link #GARDEN}: the wall sweep from the start to the corner.</li> <li>{@link
+ * #PARTNER_DROP}: the P6 donor's row, taken front-on; the front face stops at the balls' centers.</li> <li>{@link
+ * #WALL_ROW}: balls along the audience wall centerward of the GARDEN.</li> </ul>
  */
 public final class Lanes {
     public static final int GARDEN = 0;
     public static final int PARTNER_DROP = 1;
     public static final int WALL_ROW = 2;
-    public static final int COUNT = 3;
-    /** Run-up before a lane at the sweep speed (m). */
+    /** Run-up before a lane (m). */
     public static final double APPROACH_M = 0.25;
     /** Balls in a staged row. */
     public static final int ROW_BALLS = 4;
@@ -38,10 +32,7 @@ public final class Lanes {
     private Lanes() {
     }
 
-    /**
-     * The lane's start pose, end pose, heading, and sweep length into {@code out} ({@link #OUT_LEN} values). False when
-     * the lane is unknown (no wall row seen).
-     */
+    /** Writes the lane's {@link #OUT_LEN} values; false when the lane is unknown (no wall row seen). */
     public static boolean lane(int id, WorldSnapshot s, PlannerConfig c, double[] out) {
         switch (id) {
             case GARDEN:
@@ -74,25 +65,25 @@ public final class Lanes {
                 }
                 return true;
             }
-            case WALL_ROW: {
-                if (s == null || s.wallRowExp < 0.5 || Double.isNaN(s.wallRowXMin)) {
-                    return false;
-                }
-                double y = PlanField.GARDEN_START_Y;
-                double ex = s.wallRowXMin + QbConfig.Size.EXTENT_FRONT_M;
-                double sx = Math.min(PlanField.CENTER_X_LIMIT_M, s.wallRowXMax + QbConfig.Size.EXTENT_FRONT_M + APPROACH_M);
-                if (sx < ex + APPROACH_M) {
-                    sx = ex + APPROACH_M;
-                }
-                set(out, sx, y, ex, y, StrictMath.PI);
-                return true;
-            }
+case WALL_ROW:
+    return s != null && wallRow(s.wallRowExp, s.wallRowXMin, s.wallRowXMax, out);
             default:
                 return false;
         }
     }
 
-    private static void set(double[] out, double sx, double sy, double ex, double ey, double h) {
+/** The wall row's lane over balls from {@code xMin} to {@code xMax}; false with under half a ball expected. */
+static boolean wallRow(double balls, double xMin, double xMax, double[] out) {
+    if (balls < 0.5 || Double.isNaN(xMin)) {
+        return false;
+    }
+    double y = PlanField.GARDEN_START_Y;
+    double ex = xMin + QbConfig.Size.EXTENT_FRONT_M;
+    double sx = Math.min(PlanField.CENTER_X_LIMIT_M, xMax + QbConfig.Size.EXTENT_FRONT_M + APPROACH_M);
+    set(out, Math.max(sx, ex + APPROACH_M), y, ex, y, StrictMath.PI);
+    return true;
+}
+private static void set(double[] out, double sx, double sy, double ex, double ey, double h) {
         out[SX] = sx;
         out[SY] = sy;
         out[EX] = ex;
@@ -101,19 +92,5 @@ public final class Lanes {
         double dx = ex - sx;
         double dy = ey - sy;
         out[LEN] = StrictMath.sqrt(dx * dx + dy * dy);
-    }
-
-    /** The expected balls a lane holds in a snapshot (its availability applied by the caller). */
-    public static double expected(int id, WorldSnapshot s) {
-        switch (id) {
-            case GARDEN:
-                return s.gardenExp;
-            case PARTNER_DROP:
-                return s.partnerDropExp;
-            case WALL_ROW:
-                return s.wallRowExp;
-            default:
-                return 0.0;
-        }
     }
 }

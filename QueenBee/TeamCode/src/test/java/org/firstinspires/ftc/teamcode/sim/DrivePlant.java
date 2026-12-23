@@ -3,32 +3,15 @@ package org.firstinspires.ftc.teamcode.sim;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 
 /**
- * The drive plant. Two models, chosen per run:
- *
- * <ul>
- * <li>{@link Model#FULL}: four 5203 312 rpm motors, linear torque-speed at battery voltage times power; each wheel's
- * tread speed is tied to the body motion at that wheel's real position ({@code QbConfig.Drive}); a wheel pushes along
- * its roller-normal, {@code (tau / r)(1, k)} with {@code k = -1} for FL and BR and {@code +1} for BL and FR, capped at
- * {@code mu N} (equal wheel loads); rigid body in x, y, and yaw; rolling drag. Zero power with BRAKE is a motor short
- * (back-EMF only); zero power with FLOAT pushes nothing. A power dead zone of 0.06 [StarterBot sim].</li>
- * <li>{@link Model#SIMPLE}: the StarterBot's first-order check plant (tau 0.15 s; top 50 in/s forward, 40 in/s
- * strafe, 5 rad/s turn; dead zone 0.06). Pedro results must hold on both.</li>
- * </ul>
- *
- * Not modeled in: rotor inertia, wheel load transfer from the center of mass,
- * slip as kinetic friction along the slip direction, and the simple plant's 3-loop-old pose.
- *
- * <p>Contact: the sim arena ({@code sim/world/Arena}) solves robot, wall, and HIVE contact
- * after each step and leaves the change on the chassis ({@link SimChassis#addContact}); the next step applies it here as
- * an extra acceleration (so the IMU's acceleration sees the push) and a displacement inside the step (so the Pinpoint's
- * pods see it). The wheels then fight the push with the same traction cap as always, so a push stronger than
- * {@code mu N} slides the robot. Without an arena nothing is pending and every step is bit-for-bit the one.
+ * FULL: four 312 rpm motors, linear torque-speed, mecanum roller forces capped at mu N, rigid body with rolling
+ * drag. SIMPLE: a first-order check plant; Pedro results must hold on both. Arena contact arrives as a pending
+ * acceleration and displacement applied in the next step.
  */
 public final class DrivePlant {
     /** Which drive model a run uses. */
     public enum Model { FULL, SIMPLE }
 
-    // Motor, goBILDA 5203-2402-0019 (312 rpm) sheet values at 12 V [VERIFY with KB-28 and Queen Bee step tests].
+    // Motor values at 12 V, goBILDA 5203-2402-0019 (312 rpm) sheet [VERIFY with step tests].
     static final double V_NOMINAL = 12.0;
     static final double STALL_TORQUE_NM = 2.383;
     static final double STALL_CURRENT_A = 9.2;

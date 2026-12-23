@@ -4,8 +4,8 @@ import org.firstinspires.ftc.teamcode.logging.AScopeView;
 import org.firstinspires.ftc.teamcode.nav.PathResult;
 
 /**
- * A {@code nav.PathResult} read as the view's {@link AScopeView.PathSource} (the pure logging package cannot import
- * {@code nav}); the robot wiring needs the same few lines. Reads the result's fields live, no allocation.
+ * A {@code nav.PathResult} as the view's path source (the logging package cannot import {@code nav}); no
+ * allocation.
  */
 public final class PathResultSource implements AScopeView.PathSource {
     private final PathResult path;

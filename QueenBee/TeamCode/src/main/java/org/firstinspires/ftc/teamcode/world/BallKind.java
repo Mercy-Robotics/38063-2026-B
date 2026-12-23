@@ -1,9 +1,6 @@
 package org.firstinspires.ftc.teamcode.world;
 
-/**
- * A ball's kind as the world model sees it. Contract file: only the integrator changes it. Code order
- * is the log order: append only.
- */
+/** A ball's kind. The order is the log order: append only. */
 public enum BallKind {
     POLLEN,
     NECTAR_RED,
@@ -12,7 +9,7 @@ public enum BallKind {
 
     private static final BallKind[] VALUES = values();
 
-    /** The kind of a logged ordinal, or {@link #UNKNOWN} for a bad one. No allocation. */
+    /** The kind of a logged ordinal, or {@link #UNKNOWN} for a bad one. */
     public static BallKind of(int ordinal) {
         return ordinal >= 0 && ordinal < VALUES.length ? VALUES[ordinal] : UNKNOWN;
     }

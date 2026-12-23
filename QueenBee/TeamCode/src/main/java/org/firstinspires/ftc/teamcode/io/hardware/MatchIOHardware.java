@@ -5,16 +5,12 @@ import org.firstinspires.ftc.teamcode.io.MatchIO;
 import org.firstinspires.ftc.teamcode.io.MatchInputs;
 
 /**
- * The OpMode phase, kind, and alliance on the robot, read once at step 3 from the shell's
- * {@link MatchSource}. A missing source reads as {@link MatchInputs.Phase#INIT} (the safe phase). A source that throws
- * keeps the last good reading (INIT before the first one): a failed read in the middle of a match must not drop a
- * running robot back to INIT for a loop (that would stop the mechanism writes and restagger START). The failed reads are
- * counted. Never throws.
+ * The OpMode phase, kind, and alliance from the shell's {@link MatchSource}. A missing source reads INIT, the safe phase. A
+ * source that throws keeps the last good reading: a failed read must not drop a running robot back to INIT for a loop.
  */
 public final class MatchIOHardware implements MatchIO {
     private final MatchSource source;
     private final HardwareLoop loop;
-    private long readFaults;
 
     MatchIOHardware(MatchSource source, HardwareLoop loop) {
         this.source = source;
@@ -44,13 +40,8 @@ public final class MatchIOHardware implements MatchIO {
                 in.alliance = a;
             }
         } catch (Throwable t) {
-            readFaults++; // keep the last good phase (INIT before the first good read)
+            // keep the last good phase (INIT before the first good read)
         }
         loop.phase = in.phase;
-    }
-
-    /** Reads of the source that threw (each kept the last good phase). */
-    long readFaults() {
-        return readFaults;
     }
 }

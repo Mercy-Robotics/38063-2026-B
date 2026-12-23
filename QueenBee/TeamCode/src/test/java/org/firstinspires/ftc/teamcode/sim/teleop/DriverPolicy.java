@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.sim.teleop;
 
+import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
+import org.firstinspires.ftc.teamcode.game.Alliance;
 import org.firstinspires.ftc.teamcode.game.HiveModel;
 import org.firstinspires.ftc.teamcode.sim.ball.Ball;
 import org.firstinspires.ftc.teamcode.sim.ball.FlowerDrain;
@@ -9,29 +11,14 @@ import org.firstinspires.ftc.teamcode.sim.shot.CellContact;
 import org.firstinspires.ftc.teamcode.sim.shot.ShotRig;
 
 /**
- * What the sim driver wants, loop by loop: a policy looks at the field through
- * {@link TeleOpRun} (the truth a driver sees) and asks {@link SimDriver} for presses and stick pushes. It never writes
- * robot state. The four named policies of the plan:
- * <ul>
- * <li>{@link #collectThenScore}: drive at the nearest ball we may take with COLLECT held; at {@code scoreAt} aboard (or
- * nothing left nearby) hold the score job (AUTO_SCORE: RT score spot; AIM_ASSIST: RT fire) with the sticks let go,
- * until the robot is empty;</li>
- * <li>{@link #flowerFirst}: first a FLOWER pull (drive to the nearest FLOWER with POLLEN, face it, hold LT; tried even
- * with a ball aboard, so the refusal is the robot's), then
- * {@link #collectThenScore};</li>
- * <li>{@link #parkAt}: a wrapper: from {@code leftS} seconds left (0:20 by default), let go of everything and hold the
- * park job;</li>
- * <li>{@link #manualPresets}: MANUAL (picked in INIT): collect, drive to the preset spot (39 in out from our up CELL, back
- * to the CELL, the turret at 0 deg looks out the back), stop, hold RT (fire preset) until empty.</li>
- * </ul>
- * Every policy taps the drive-frame job once after START: the sim driver steers robot-centric (it reads the truth pose,
- * not a field frame). Every INIT runs {@link Init}: alliance, mode, the count entry, and the hands-off INIT confirm.
- * Times and distances here are a driver's habits [est].
+ * What the sim driver wants, loop by loop. A policy looks at the true field through {@link TeleOpRun} and asks
+ * {@link SimDriver} for presses and pushes; it never writes robot state. Each one switches to robot-centric after START,
+ * because the sim driver steers from the truth pose. Times and distances are a driver's habits [est].
  */
 public interface DriverPolicy {
     String name();
 
-    /** One INIT loop (default: {@link Init} with no mode change and no balls). */
+    /** One INIT loop. */
     void init(TeleOpRun run);
 
     /** One PLAY loop. */
@@ -40,12 +27,12 @@ public interface DriverPolicy {
     /** The StarterBot preset spot's range from the CELL (39 in, the {@code PRESET_RESET} text) [est]. */
     double PRESET_RANGE_M = 39.0 * 0.0254;
 
-    // ---------------------------------------------------------------- factories
-
+    /** Collects to 4 aboard (or until nothing is near), then scores until empty. */
     static DriverPolicy collectThenScore(String mode, int preload) {
         return new CollectThenScore("collectThenScore", mode, new Init(mode, preload), 4);
     }
 
+    /** A FLOWER pull first, tried even with a ball aboard, then {@link #collectThenScore}. */
     static DriverPolicy flowerFirst(int preload) {
         return new FlowerFirst(new Init("AUTO_SCORE", preload));
     }
@@ -55,10 +42,12 @@ public interface DriverPolicy {
         return new FlowerFirst(new Init("AUTO_SCORE", preload).noCountEntry());
     }
 
+    /** From {@code leftS} seconds left, lets go of everything and holds the park job. */
     static DriverPolicy parkAt(DriverPolicy base, double leftS) {
         return new ParkAt(base, leftS);
     }
 
+    /** MANUAL: collects, drives to the preset spot, and fires the preset until empty. */
     static DriverPolicy manualPresets(int preload) {
         return new ManualPresets(new Init("MANUAL", preload));
     }
@@ -68,12 +57,12 @@ public interface DriverPolicy {
      * does: the forced park must ignore it.
      */
     static DriverPolicy keepPushing(DriverPolicy base, double leftS) {
-        return new KeepPushing(base, leftS, null);
+        return new KeepPushing(base, leftS, Double.NEGATIVE_INFINITY);
     }
 
     /** As {@link #keepPushing}, and from {@code liftLeftS} seconds left also holds the MANUAL lift-up job. */
     static DriverPolicy liftUpThenPush(DriverPolicy base, double liftLeftS, double pushLeftS) {
-        return new KeepPushing(base, pushLeftS, new double[]{liftLeftS});
+        return new KeepPushing(base, pushLeftS, liftLeftS);
     }
 
     /**
@@ -89,13 +78,7 @@ public interface DriverPolicy {
         return new Scripted("idle", new Init(mode, preload));
     }
 
-    // ---------------------------------------------------------------- INIT
-
-    /**
-     * The INIT routine, by time since INIT began: 0.2 s alliance RED; 0.6 s the mode hold (not for
-     * AUTO_SCORE, the default); 2.0 s the ball count, one press per ball (0.3 s apart; for 0 balls up then down, so the
-     * count is entered, not UNKNOWN); 4.0 s the INIT confirm held 1 s, hands off, the turret on its ZERO stop.
-     */
+    /** Alliance, mode, ball count, and INIT confirm. For 0 balls it counts up then down, so the count is known. */
     final class Init {
         final String mode;
         final int balls;
@@ -142,9 +125,6 @@ public interface DriverPolicy {
         }
     }
 
-    // ---------------------------------------------------------------- policies
-
-    /** INIT only; PLAY does nothing (the test scripts the driver itself). */
     final class Scripted implements DriverPolicy {
         private final String name;
         private final Init init;
@@ -169,7 +149,6 @@ public interface DriverPolicy {
         }
     }
 
-    /** See the interface comment. */
     class CollectThenScore implements DriverPolicy {
         enum S { START, COLLECT, SCORE }
 
@@ -180,8 +159,6 @@ public interface DriverPolicy {
         S s = S.START;
         long enteredNs;
         long emptySinceNs = Long.MIN_VALUE;
-        /** Scoring rounds and collect rounds started (reports). */
-        public int scoreRounds;
 
         CollectThenScore(String name, String mode, Init init, int scoreAt) {
             this.name = name;
@@ -223,7 +200,7 @@ public interface DriverPolicy {
             switch (s) {
                 case START:
                     to(run, S.COLLECT);
-                    d.press("DRIVE_FRAME");                // robot-centric (see the interface comment)
+                    d.press("DRIVE_FRAME");
                     break;
                 case COLLECT:
                     collect(run);
@@ -240,7 +217,6 @@ public interface DriverPolicy {
             Ball b = run.nearestCollectible();
             if (held >= scoreAt || held > 0 && (b == null || inStateS(run) > 25.0)) {
                 to(run, S.SCORE);
-                scoreRounds++;
                 return;
             }
             if (b == null) {
@@ -258,9 +234,7 @@ public interface DriverPolicy {
         void score(TeleOpRun run) {
             SimDriver d = run.driver;
             if (!atScoreSpot) {
-                // a driver first goes where the turret camera sees our HIVE's tags; with
-                // the tag faces' planning default (straight down, [MEASURE FL-LOC-5]) the camera cannot see them from
-                // close under the HIVE
+                // from close under the HIVE the camera cannot see the tags (faces straight down: [MEASURE FL-LOC-5])
                 double[] spot = ManualPresets.presetSpot(run);
                 double dist = run.driveTo(spot[0], spot[1], spot[2], 0.7);
                 if (dist < 0.08 && run.speed() < 0.05 || inStateS(run) > 8.0) {
@@ -285,7 +259,6 @@ public interface DriverPolicy {
         }
     }
 
-    /** A FLOWER pull first, then {@link CollectThenScore}. */
     final class FlowerFirst extends CollectThenScore {
         private boolean pulled;
         private int flower = -1;
@@ -354,14 +327,13 @@ public interface DriverPolicy {
 
         /** The standoff pose in front of FLOWER {@code f}: on the line from the field center, facing the axis. */
         static double[] standoff(TeleOpRun run, FlowerDrain fd, int f) {
-            double mid = org.firstinspires.ftc.teamcode.config.generated.FieldConfig.FIELD_SIZE_M / 2.0;
+            double mid = FieldConfig.FIELD_SIZE_M / 2.0;
             double h = StrictMath.atan2(fd.axisY[f] - mid, fd.axisX[f] - mid);
             return new double[]{fd.axisX[f] - STANDOFF_M * StrictMath.cos(h), fd.axisY[f] - STANDOFF_M * StrictMath.sin(h),
                     h};
         }
     }
 
-    /** From {@code leftS} seconds left: let go of everything and hold the park job (D-pad down). */
     final class ParkAt implements DriverPolicy {
         private final DriverPolicy base;
         private final double leftS;
@@ -397,7 +369,6 @@ public interface DriverPolicy {
         }
     }
 
-    /** MANUAL presets (see the interface comment). */
     final class ManualPresets extends CollectThenScore {
         private boolean atSpot;
 
@@ -437,7 +408,7 @@ public interface DriverPolicy {
 
         /** 39 in out from our up CELL's aim point along its outward normal, the robot's back to the CELL. */
         static double[] presetSpot(TeleOpRun run) {
-            int hive = run.alliance == org.firstinspires.ftc.teamcode.game.Alliance.BLUE ? Hives.BLUE : Hives.RED;
+            int hive = run.alliance == Alliance.BLUE ? Hives.BLUE : Hives.RED;
             boolean audUp = run.balls.hives().audUpAt(hive, run.nowNs());
             CellContact.Cell cell = ShotRig.fieldCell(audUp ? HiveModel.FIT_AUD_UP : HiveModel.FIT_REAR_UP);
             double h = StrictMath.atan2(cell.ny, cell.nx);
@@ -446,14 +417,13 @@ public interface DriverPolicy {
         }
     }
 
-    /** See {@link #keepPushing} and {@link #liftUpThenPush}. */
     final class KeepPushing implements DriverPolicy {
         private final DriverPolicy base;
         private final double pushLeftS;
-        private final double[] liftLeftS;
+        private final double liftLeftS;
         private boolean lifting;
 
-        KeepPushing(DriverPolicy base, double pushLeftS, double[] liftLeftS) {
+        KeepPushing(DriverPolicy base, double pushLeftS, double liftLeftS) {
             this.base = base;
             this.pushLeftS = pushLeftS;
             this.liftLeftS = liftLeftS;
@@ -472,7 +442,7 @@ public interface DriverPolicy {
         @Override
         public void decide(TeleOpRun run) {
             double left = run.leftS();
-            if (liftLeftS != null && left <= liftLeftS[0] && !lifting) {
+            if (left <= liftLeftS && !lifting) {
                 run.driver.releaseAll();
                 lifting = true;
             }
@@ -490,7 +460,6 @@ public interface DriverPolicy {
         }
     }
 
-    /** See {@link #latePull}. */
     final class LatePull implements DriverPolicy {
         private final Init init;
         private final double leftS;

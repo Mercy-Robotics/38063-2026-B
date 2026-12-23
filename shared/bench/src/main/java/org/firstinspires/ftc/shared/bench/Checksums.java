@@ -1,9 +1,8 @@
 package org.firstinspires.ftc.shared.bench;
 
 /**
- * Each kernel's run checksum (the wrapping sum of {@code call(i)} over one run), pinned so the hub and the laptop prove
- * they ran the same work. Regenerate only when a kernel changes on purpose ({@code BenchKernelsTest} prints the new
- * values); a kernel change also invalidates every stored {@code cpuFactor.hubNsPerCall}.
+ * Pinned run checksums proving hub and laptop ran the same work. A kernel change invalidates stored {@code
+ * cpuFactor.hubNsPerCall}.
  */
 final class Checksums {
     private Checksums() {

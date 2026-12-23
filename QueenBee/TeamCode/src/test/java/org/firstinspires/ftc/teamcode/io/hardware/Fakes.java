@@ -1,9 +1,5 @@
 package org.firstinspires.ftc.teamcode.io.hardware;
 
-import org.firstinspires.ftc.teamcode.config.generated.Ports;
-import org.firstinspires.ftc.teamcode.core.Clock;
-import org.firstinspires.ftc.teamcode.io.OdometryInputs;
-
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -11,7 +7,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/** Plain fakes for the {@link Dev} adapters, so the hardware IOs run in a JVM with no SDK device behind them. */
+import org.firstinspires.ftc.teamcode.config.generated.Ports;
+import org.firstinspires.ftc.teamcode.core.Clock;
+import org.firstinspires.ftc.teamcode.io.OdometryInputs;
+
+/** Plain fakes for the {@link Dev} adapters, so the hardware IOs run with no SDK device behind them. */
 final class Fakes {
     private Fakes() {
     }
@@ -35,7 +35,6 @@ final class Fakes {
         int bulkReads;
         boolean ok = true;
         boolean throwOnRead;
-        boolean notResponding;
         double volts = 12.5;
         final Set<Integer> overCurrent = new HashSet<>();
 
@@ -70,7 +69,7 @@ final class Fakes {
 
         @Override
         public boolean notResponding() {
-            return notResponding;
+            return false;
         }
     }
 
@@ -140,10 +139,10 @@ final class Fakes {
     }
 
     static final class Servo implements Dev.Servo {
-        final List<Double> positions = new ArrayList<>();
-        boolean reversed;
-        int pwmEnables;
         boolean throwOnWrite;
+        final List<Double> positions = new ArrayList<>();
+        final List<Boolean> pwm = new ArrayList<>();
+        boolean reversed;
 
         @Override
         public void setPosition(double position) {
@@ -160,17 +159,13 @@ final class Fakes {
 
         @Override
         public void setPwmEnabled(boolean enabled) {
-            if (enabled) {
-                pwmEnables++;
-            }
+            pwm.add(enabled);
         }
     }
 
     static final class CrServo implements Dev.CrServo {
-        final List<Double> powers = new ArrayList<>();
-        boolean reversed;
-        int pwmEnables;
         boolean throwOnWrite;
+        final List<Double> powers = new ArrayList<>();
 
         @Override
         public void setPower(double power) {
@@ -182,14 +177,6 @@ final class Fakes {
 
         @Override
         public void setReversed(boolean reverse) {
-            reversed = reverse;
-        }
-
-        @Override
-        public void setPwmEnabled(boolean enabled) {
-            if (enabled) {
-                pwmEnables++;
-            }
         }
     }
 
@@ -217,6 +204,7 @@ final class Fakes {
         int versionReads;
         boolean throwOnUpdate;
         boolean throwOnVersion;
+        boolean throwOnZero;
         OdometryInputs.Status status = OdometryInputs.Status.READY;
         double x;
         double y;
@@ -345,14 +333,22 @@ final class Fakes {
 
         @Override
         public void resetPosAndImu() {
+            zeroing();
             resets++;
             writes.add("reset");
         }
 
         @Override
         public void recalibrateImu() {
+            zeroing();
             recalibrations++;
             writes.add("recalibrate");
+        }
+
+        private void zeroing() {
+            if (throwOnZero) {
+                throw new RuntimeException("i2c failed");
+            }
         }
     }
 
@@ -379,9 +375,7 @@ final class Fakes {
         double timestamp = 1.0;
         int tags = 1;
         int switches;
-        /** What {@code pipelineSwitch} returns, and how long it blocks the calling thread (the SDK's HTTP POST). */
         boolean switchAnswer = true;
-        long switchBlockMs;
 
         @Override
         public boolean connected() {
@@ -486,13 +480,6 @@ final class Fakes {
         @Override
         public boolean pipelineSwitch(int index) {
             switches++;
-            if (switchBlockMs > 0) {
-                try {
-                    Thread.sleep(switchBlockMs);
-                } catch (InterruptedException e) {
-                    Thread.currentThread().interrupt();
-                }
-            }
             return switchAnswer;
         }
     }

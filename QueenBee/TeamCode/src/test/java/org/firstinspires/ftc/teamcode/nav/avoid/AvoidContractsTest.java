@@ -6,19 +6,10 @@ import static org.junit.Assert.assertTrue;
 
 import org.firstinspires.ftc.teamcode.RobotState;
 import org.firstinspires.ftc.teamcode.localization.Trust;
-import org.firstinspires.ftc.teamcode.nav.PathPlanner;
-import org.firstinspires.ftc.teamcode.nav.PathRequest;
-import org.firstinspires.ftc.teamcode.nav.PathResult;
+import org.firstinspires.ftc.teamcode.world.TrackKind;
 import org.firstinspires.ftc.teamcode.world.WorldTable;
 import org.junit.Test;
 
-/**
- * The navigation contracts as lane C codes against them: {@link LocalAvoider#PASS} and the
- * {@link PathPlanner.Straight} stand-in behave as written, and the {@link RuleAvoider} keeps the contract's promises
- * (every field of the result written each call, a clear result with no tracks and no HIVE, the reset clears its timers).
- * The rule table itself is {@code AvoidRuleTableTest}; the path service is {@code nav/PathServiceTest}; the override is
- * {@code autonomy/DriverOverrideTest}.
- */
 public class AvoidContractsTest {
     @Test
     public void passLeavesTheCommandAlone() {
@@ -28,20 +19,6 @@ public class AvoidContractsTest {
         assertEquals(-0.2, r.vyMps, 0.0);
         assertEquals(0.1, r.omegaRadPerS, 0.0);
         assertEquals(AvoidResult.CLEAR, r.reason);
-    }
-
-    @Test
-    public void straightPlannerAnswersOnce() {
-        PathPlanner p = new PathPlanner.Straight();
-        PathRequest q = new PathRequest();
-        q.seq = 3;
-        q.goalXM = 1.4;
-        p.request(q);
-        PathResult r = new PathResult();
-        assertTrue(p.poll(r));
-        assertEquals(3, r.seq);
-        assertEquals(1.0, r.durationS, 1e-9);
-        assertFalse(p.poll(r));
     }
 
     @Test
@@ -82,10 +59,10 @@ public class AvoidContractsTest {
         w.robotY[0] = 0.5;
         w.robotRadius[0] = 0.3;
         w.robotConf[0] = 1.0;
-        w.robotKind[0] = org.firstinspires.ftc.teamcode.world.TrackKind.OPPONENT;
+        w.robotKind[0] = TrackKind.OPPONENT;
         RuleAvoider a = new RuleAvoider();
         AvoidResult r = new AvoidResult();
-        // our command pushes into the opponent: the push limit backs off
+        // Our command pushes into the opponent: the push limit backs off.
         for (double t = 0.0; t < RuleAvoider.PUSH_MAX_S + 0.1 && !a.backingOff(); t += 0.02) {
             a.filter(s, w, t, 0.2, 0.0, 0.0, r);
         }

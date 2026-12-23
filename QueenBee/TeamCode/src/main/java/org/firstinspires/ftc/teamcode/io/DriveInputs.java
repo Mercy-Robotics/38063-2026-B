@@ -1,24 +1,20 @@
 package org.firstinspires.ftc.teamcode.io;
 
+import org.firstinspires.ftc.teamcode.logging.LogFields;
 import org.firstinspires.ftc.teamcode.logging.LogRecord;
 
-/**
- * Drive motors: power only. The drive encoders are not wired (a drive port carries the turret
- * Through Bore), so there is nothing to read but health.
- */
-public final class DriveInputs {
-    /** Every drive motor answered its last write. */
-    public boolean connected;
-    /** Caught SDK faults on the drive motors since INIT. */
-    public int faultCount;
+/** Drive motor health only: the drive encoders are not wired (one port carries the turret Through Bore). */
+public final class DriveInputs implements LogFields {
+    public boolean connected; // every drive motor answered its last write
+    public int faultCount; // caught SDK faults since INIT
 
-    /** Writes every field in the fixed order. */
+    @Override
     public void write(LogRecord r) {
         r.putBool(connected);
         r.putInt(faultCount);
     }
 
-    /** Reads every field in the order {@link #write} wrote them. */
+    @Override
     public void read(LogRecord r) {
         connected = r.getBool();
         faultCount = r.getInt();

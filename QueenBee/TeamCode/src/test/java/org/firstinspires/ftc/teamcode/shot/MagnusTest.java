@@ -6,10 +6,6 @@ import static org.junit.Assert.assertTrue;
 import org.firstinspires.ftc.teamcode.math.Vec3;
 import org.junit.Test;
 
-/**
- *: the lift is along {@code w_hat x v}; backspin raises the path; clScale 0
- * (the shipped value) gives drag only; the CL(S) curve; spin decay and buoyancy signs.
- */
 public class MagnusTest {
     private static final double TH = Math.toRadians(52.1);
     private static final double V = 7.37;
@@ -39,13 +35,12 @@ public class MagnusTest {
 
     @Test
     public void liftIsAlongSpinAxisCrossVelocity() {
-        // spin about +z, travel along +x: z x x = +y, so the ball curves left with a positive lift
+        // z x x = +y: the ball curves left
         BallSpec b = ShotFixtures.pollen().withAero(0.5, 1.0);
         Crossing c = fly(b, 0, 0, 40, true);
         assertTrue("curves to +y: " + c.y, c.y > 0.01);
         Crossing d = fly(b, 0, 0, -40, true);
         assertEquals(-c.y, d.y, 1e-9);
-        // the backspin helper: the axis to the right of the travel, normalize(v x z_hat)
         Vec3 axis = new Vec3();
         FlightModel.backspin(0, 3, 1, 10, axis);
         assertEquals(10, axis.x, 1e-12);

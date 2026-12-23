@@ -3,12 +3,7 @@ package org.firstinspires.ftc.teamcode.sim.view;
 import org.firstinspires.ftc.teamcode.sim.ball.Ball;
 import org.firstinspires.ftc.teamcode.sim.ball.BallLaunch;
 
-/**
- * Each launched ball's true path for the view (SIM-3D-DESIGN 3.3 {@code Sim/Shot/TrueArc}, 3.5 FLIGHT): at launch it
- * asks {@link BallLaunch#sampleLast} for the true flight (release to its end, every {@link #SAMPLE_S}) and keeps it per
- * ball slot, so a ball in flight is drawn on its arc instead of at its landing point (QB-SIM gap 3). The latest launch
- * is also the true arc, kept for {@link #KEEP_S} after it ends. Preallocated; reads only.
- */
+/** Each launched ball's true path, sampled at launch and kept per slot so the view draws it on its arc. */
 public final class FlightTrack implements BallLaunch.Watcher {
     /** Sample spacing (s). */
     public static final double SAMPLE_S = 0.010;
@@ -97,7 +92,7 @@ public final class FlightTrack implements BallLaunch.Watcher {
         return endNs[i];
     }
 
-    /** True while the latest arc should be drawn at {@code tNs} (from launch to {@link #KEEP_S} after its end). */
+    /** True from launch until {@link #KEEP_S} after the latest arc ends. */
     public boolean arcShown(long tNs) {
         return lastSlot >= 0 && tNs >= launchNs[lastSlot] && tNs <= endNs[lastSlot] + (long) (KEEP_S * 1e9);
     }

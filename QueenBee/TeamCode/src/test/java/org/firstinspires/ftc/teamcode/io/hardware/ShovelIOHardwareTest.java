@@ -4,66 +4,26 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
-import java.util.ArrayList;
-import java.util.List;
-
-import org.firstinspires.ftc.teamcode.core.Faults;
-import org.firstinspires.ftc.teamcode.core.TxCounter;
-import org.firstinspires.ftc.teamcode.io.OutputCache;
-import org.firstinspires.ftc.teamcode.io.ShovelOutputs;
-import org.firstinspires.ftc.teamcode.io.SlowWriteQueue;
 import org.junit.Before;
 import org.junit.Test;
 
-/**
- * (SHOVEL-SPEC-v2 8.1, F6; R203) [VERIFY SHOVEL-v2]: the shovel's limp output on the robot. The
- * first limp loop turns each servo's PWM off once through the slow-write queue and sends no position; a limp shovel stays
- * limp on the safe default; the next commanded position goes out at once and turns the PWM on again (an enable replaces a
- * disable still waiting). FLOWER only, never a floor scoop.
- */
-public class ShovelIOHardwareTest {
-    /** A servo that records positions and every PWM change, in order. */
-    static final class PwmServo implements Dev.Servo {
-        final List<Double> positions = new ArrayList<>();
-        final List<Boolean> pwm = new ArrayList<>();
+import org.firstinspires.ftc.teamcode.io.OutputCache;
+import org.firstinspires.ftc.teamcode.io.ShovelOutputs;
 
-        @Override
-        public void setPosition(double position) {
-            positions.add(position);
-        }
-
-        @Override
-        public void setReversed(boolean reverse) {
-        }
-
-        @Override
-        public void setPwmEnabled(boolean enabled) {
-            pwm.add(enabled);
-        }
-    }
-
-    private TxCounter tx;
-    private OutputCache cache;
-    private SlowWriteQueue slow;
-    private PwmServo dev;
-    private CachedServo servo;
-    private ShovelIOHardware io;
-    private long loop = 1;
+/** The limp shovel [VERIFY SHOVEL-v2]: PWM off once, no position while limp, and the next command goes out at once. */
+public class ShovelIOHardwareTest extends HardwareTestBase {
+    private final Fakes.Servo dev = new Fakes.Servo();
+    private final CachedServo servo = new CachedServo(dev, "shovel", OutputCache.HUB_EH, false, cache, faults, slow);
+    private final ShovelIOHardware io = new ShovelIOHardware(servo, null, null, null, 1, loop);
 
     @Before
     public void setUp() {
-        tx = new TxCounter();
-        cache = new OutputCache(tx, 8);
-        slow = new SlowWriteQueue(tx, (k, d, a, v) -> servo.slowWrite(k, a, v));
-        dev = new PwmServo();
-        servo = new CachedServo(dev, "shovel", OutputCache.HUB_EH, false, cache, new Faults(), slow);
-        io = new ShovelIOHardware(servo, null, null, null, 1, new HardwareLoop(() -> 0L));
+        target = servo;
     }
 
     /** One loop: apply, then let the queue run its one slow write. */
     private void step(ShovelOutputs out) {
-        tx.beginLoop();
-        cache.beginLoop(loop++);
+        nextLoop();
         slow.beginLoop();
         io.applyOutputs(out);
         slow.runOne();
@@ -127,8 +87,7 @@ public class ShovelIOHardwareTest {
     public void anEnableReplacesADisableStillWaiting() {
         step(cmd(0.4));
         // Limp and command again before the queue runs: the waiting disable becomes an enable, never a late cut.
-        tx.beginLoop();
-        cache.beginLoop(loop++);
+        nextLoop();
         slow.beginLoop();
         io.applyOutputs(limp());
         io.applyOutputs(cmd(0.6));
@@ -141,8 +100,8 @@ public class ShovelIOHardwareTest {
 
     @Test
     public void aMissingServoQueuesNothing() {
-        CachedServo none = new CachedServo(null, "shovel2", OutputCache.HUB_EH, false, cache, new Faults(), slow);
-        ShovelIOHardware missing = new ShovelIOHardware(none, null, null, null, 1, new HardwareLoop(() -> 0L));
+        CachedServo none = new CachedServo(null, "shovel2", OutputCache.HUB_EH, false, cache, faults, slow);
+        ShovelIOHardware missing = new ShovelIOHardware(none, null, null, null, 1, loop);
         missing.applyOutputs(limp());
         assertEquals(0, slow.pending());
     }

@@ -5,12 +5,9 @@ import org.firstinspires.ftc.teamcode.core.Mailbox;
 import org.firstinspires.ftc.teamcode.core.NanoSource;
 
 /**
- * The plan job on the compute worker's PLAN priority. Its first chunk
- * after a post takes the newest snapshot from the input mailbox (the main thread's copy) and builds the root menu; each
- * chunk then values one root candidate; the last chunk (or the first past {@code planTimeoutMs}) publishes the result
- * into the output mailbox. A newer post restarts the search at the next chunk. Compute time comes from the injected
- * {@link NanoSource} (never the wall clock in a pure package). Runs on one thread at a time (the worker's rule); zero
- * allocation.
+ * The plan job. Its first chunk after a post takes the newest snapshot and builds the root menu; each chunk values one
+ * root candidate; the last (or the first past {@code planTimeoutMs}) publishes the result. A newer post restarts the
+ * search. Runs on one thread at a time; no allocation.
  */
 public final class PlanJob implements ComputeWorker.Job {
     private final Mailbox<WorldSnapshot> input;
@@ -57,17 +54,12 @@ public final class PlanJob implements ComputeWorker.Job {
         boolean late = elapsed >= (long) (cfg.planTimeoutMs * 1e6);
         if (next >= search.rootCount() || late) {
             PlanResult w = output.writeSlot();
-            search.finish(w, snap.seq, snap.worldVersion, snap.horizon, elapsed);
+            search.finish(w, snap.seq, snap.horizon, elapsed);
             w.seq = ++published;
             output.publish();
             running = false;
             return true;
         }
         return false;
-    }
-
-    /** Root candidates the current search has (tests). */
-    int rootCount() {
-        return search.rootCount();
     }
 }

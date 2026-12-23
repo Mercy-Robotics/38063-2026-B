@@ -7,15 +7,13 @@ import java.util.function.Supplier;
 import org.firstinspires.ftc.teamcode.core.Faults;
 import org.firstinspires.ftc.teamcode.core.HealthReport;
 import org.firstinspires.ftc.teamcode.core.TxCounter;
+import org.firstinspires.ftc.teamcode.logging.LogFields;
 import org.firstinspires.ftc.teamcode.logging.LogRecord;
 
 /**
- * Scripted IOs for unit tests: every call is recorded in {@link #events} ({@code "read:<io>"},
- * {@code "write:<io>"}, {@code "bulkClear"}, {@code "slow:<kind>"}), tagged with the loop step when a
- * {@link #sectionSource} is set ({@code "READ read:hub"}). Each IO's {@code updateInputs} copies the matching object of
- * {@link #script} (through the log record, so every field is copied); each {@code applyOutputs} copies what it was given
- * into {@link #written} and counts it. {@link #throwOn} makes one call throw. Real {@link SlowWriteQueue},
- * {@link TxCounter}, {@link Faults}, and {@link HealthReport}; no transactions are counted by the fakes themselves.
+ * Scripted IOs for unit tests. Every call is recorded in {@link #events} ({@code "read:<io>"}, {@code "write:<io>"},
+ * {@code "bulkClear"}, {@code "slow:<kind>"}), prefixed with the loop step when {@link #sectionSource} is set. Reads copy
+ * {@link #script}, writes copy into {@link #written}, both through a log record so every field is copied.
  */
 public final class FakeParts implements Parts {
     /** The inputs every read copies from; tests set its fields. */
@@ -33,15 +31,28 @@ public final class FakeParts implements Parts {
     public final Faults faults = new Faults();
     public final HealthReport health = new HealthReport();
     public final List<String> slowExecuted = new ArrayList<>();
-    public final SlowWriteQueue slow = new SlowWriteQueue(tx, new SlowWriteQueue.Executor() {
-        @Override
-        public void execute(SlowWriteQueue.Kind kind, int device, int arg, double value) {
-            slowExecuted.add(kind.name());
-            record("slow:" + kind.name());
-        }
+    public final SlowWriteQueue slow = new SlowWriteQueue(tx, (kind, device, arg, value) -> {
+        slowExecuted.add(kind.name());
+        record("slow:" + kind.name());
     });
 
     private final LogRecord copy = new LogRecord();
+    private final HubIO hub = new Hub();
+    private final DriveIO drive = new Drive();
+    private final OdometryIO odometry = new Odometry();
+    private final ImuIO imu = new Imu();
+    private final TurretIO turret = new Turret();
+    private final ShooterIO shooter = new Shooter();
+    private final LiftIO lift = new Lift();
+    private final IndexerIO indexer = new Indexer();
+    private final IntakeIO intake = new Intake();
+    private final ShovelIO shovel = new Shovel();
+    private final WallSensorIO walls = new WallSensor();
+    private final LimelightIO limelight = new Limelight();
+    private final WebcamIO webcam = new Webcam();
+    private final LedIO led = new Led();
+    private final GamepadIO gamepads = new Gamepad();
+    private final MatchIO match = new Match();
 
     public FakeParts() {
         script.match.phase = MatchInputs.Phase.RUNNING;
@@ -76,265 +87,135 @@ public final class FakeParts implements Parts {
         }
     }
 
-    private LogRecord start() {
+    private void copy(LogFields from, LogFields to) {
         copy.clear();
-        return copy;
-    }
-
-    private LogRecord flip() {
+        from.write(copy);
         copy.flip();
-        return copy;
+        to.read(copy);
     }
 
-    // ------------------------------------------------------------------------------------------------ the IOs
+    private abstract class Scripted<I extends LogFields, O extends LogFields> {
+        private final String name;
+        private final I scripted;
+        private final O written;
 
-    private final HubIO hub = new HubIO() {
-        @Override
-        public void updateInputs(HubInputs in) {
-            record("read:hub");
-            script.hub.write(start());
-            in.read(flip());
+        Scripted(String name, I scripted, O written) {
+            this.name = name;
+            this.scripted = scripted;
+            this.written = written;
+        }
+
+        public void updateInputs(I in) {
+            record("read:" + name);
+            copy(scripted, in);
+        }
+
+        public void applyOutputs(O out) {
+            record("write:" + name);
+            copy(out, written);
+        }
+    }
+
+    private final class Hub extends Scripted<HubInputs, LogFields> implements HubIO {
+        Hub() {
+            super("hub", script.hub, null);
         }
 
         @Override
         public void beginLoop(long loopIndex, double tS) {
             record("bulkClear");
         }
-    };
+    }
 
-    private final DriveIO drive = new DriveIO() {
-        @Override
-        public void updateInputs(DriveInputs in) {
-            record("read:drive");
-            script.drive.write(start());
-            in.read(flip());
+    private final class Drive extends Scripted<DriveInputs, DriveOutputs> implements DriveIO {
+        Drive() {
+            super("drive", script.drive, written.drive);
         }
+    }
 
-        @Override
-        public void applyOutputs(DriveOutputs out) {
-            record("write:drive");
-            out.write(start());
-            written.drive.read(flip());
+    private final class Odometry extends Scripted<OdometryInputs, OdometryOutputs> implements OdometryIO {
+        Odometry() {
+            super("odometry", script.odometry, written.odometry);
         }
-    };
+    }
 
-    private final OdometryIO odometry = new OdometryIO() {
-        @Override
-        public void updateInputs(OdometryInputs in) {
-            record("read:odometry");
-            script.odometry.write(start());
-            in.read(flip());
+    private final class Imu extends Scripted<ImuInputs, ImuOutputs> implements ImuIO {
+        Imu() {
+            super("imu", script.imu, written.imu);
         }
+    }
 
-        @Override
-        public void applyOutputs(OdometryOutputs out) {
-            record("write:odometry");
-            out.write(start());
-            written.odometry.read(flip());
+    private final class Turret extends Scripted<TurretInputs, TurretOutputs> implements TurretIO {
+        Turret() {
+            super("turret", script.turret, written.turret);
         }
-    };
+    }
 
-    private final ImuIO imu = new ImuIO() {
-        @Override
-        public void updateInputs(ImuInputs in) {
-            record("read:imu");
-            script.imu.write(start());
-            in.read(flip());
+    private final class Shooter extends Scripted<ShooterInputs, ShooterOutputs> implements ShooterIO {
+        Shooter() {
+            super("shooter", script.shooter, written.shooter);
         }
+    }
 
-        @Override
-        public void applyOutputs(ImuOutputs out) {
-            record("write:imu");
-            out.write(start());
-            written.imu.read(flip());
+    private final class Lift extends Scripted<LiftInputs, LiftOutputs> implements LiftIO {
+        Lift() {
+            super("lift", script.lift, written.lift);
         }
-    };
+    }
 
-    private final TurretIO turret = new TurretIO() {
-        @Override
-        public void updateInputs(TurretInputs in) {
-            record("read:turret");
-            script.turret.write(start());
-            in.read(flip());
+    private final class Indexer extends Scripted<IndexerInputs, IndexerOutputs> implements IndexerIO {
+        Indexer() {
+            super("indexer", script.indexer, written.indexer);
         }
+    }
 
-        @Override
-        public void applyOutputs(TurretOutputs out) {
-            record("write:turret");
-            out.write(start());
-            written.turret.read(flip());
+    private final class Intake extends Scripted<IntakeInputs, IntakeOutputs> implements IntakeIO {
+        Intake() {
+            super("intake", script.intake, written.intake);
         }
-    };
+    }
 
-    private final ShooterIO shooter = new ShooterIO() {
-        @Override
-        public void updateInputs(ShooterInputs in) {
-            record("read:shooter");
-            script.shooter.write(start());
-            in.read(flip());
+    private final class Shovel extends Scripted<ShovelInputs, ShovelOutputs> implements ShovelIO {
+        Shovel() {
+            super("shovel", script.shovel, written.shovel);
         }
+    }
 
-        @Override
-        public void applyOutputs(ShooterOutputs out) {
-            record("write:shooter");
-            out.write(start());
-            written.shooter.read(flip());
+    private final class WallSensor extends Scripted<WallSensorInputs, WallSensorOutputs> implements WallSensorIO {
+        WallSensor() {
+            super("walls", script.walls, written.walls);
         }
-    };
+    }
 
-    private final LiftIO lift = new LiftIO() {
-        @Override
-        public void updateInputs(LiftInputs in) {
-            record("read:lift");
-            script.lift.write(start());
-            in.read(flip());
+    private final class Limelight extends Scripted<LimelightInputs, LimelightOutputs> implements LimelightIO {
+        Limelight() {
+            super("limelight", script.limelight, written.limelight);
         }
+    }
 
-        @Override
-        public void applyOutputs(LiftOutputs out) {
-            record("write:lift");
-            out.write(start());
-            written.lift.read(flip());
+    private final class Webcam extends Scripted<WebcamInputs, WebcamOutputs> implements WebcamIO {
+        Webcam() {
+            super("webcam", script.webcam, written.webcam);
         }
-    };
+    }
 
-    private final IndexerIO indexer = new IndexerIO() {
-        @Override
-        public void updateInputs(IndexerInputs in) {
-            record("read:indexer");
-            script.indexer.write(start());
-            in.read(flip());
+    private final class Led extends Scripted<LedInputs, LedOutputs> implements LedIO {
+        Led() {
+            super("led", script.led, written.led);
         }
+    }
 
-        @Override
-        public void applyOutputs(IndexerOutputs out) {
-            record("write:indexer");
-            out.write(start());
-            written.indexer.read(flip());
+    private final class Gamepad extends Scripted<GamepadInputs, GamepadOutputs> implements GamepadIO {
+        Gamepad() {
+            super("gamepad", script.gamepad, written.gamepad);
         }
-    };
+    }
 
-    private final IntakeIO intake = new IntakeIO() {
-        @Override
-        public void updateInputs(IntakeInputs in) {
-            record("read:intake");
-            script.intake.write(start());
-            in.read(flip());
+    private final class Match extends Scripted<MatchInputs, LogFields> implements MatchIO {
+        Match() {
+            super("match", script.match, null);
         }
-
-        @Override
-        public void applyOutputs(IntakeOutputs out) {
-            record("write:intake");
-            out.write(start());
-            written.intake.read(flip());
-        }
-    };
-
-    private final ShovelIO shovel = new ShovelIO() {
-        @Override
-        public void updateInputs(ShovelInputs in) {
-            record("read:shovel");
-            script.shovel.write(start());
-            in.read(flip());
-            in.maskUnusedChannels();
-        }
-
-        @Override
-        public void applyOutputs(ShovelOutputs out) {
-            record("write:shovel");
-            out.write(start());
-            written.shovel.read(flip());
-        }
-    };
-
-    private final WallSensorIO walls = new WallSensorIO() {
-        @Override
-        public void updateInputs(WallSensorInputs in) {
-            record("read:walls");
-            script.walls.write(start());
-            in.read(flip());
-        }
-
-        @Override
-        public void applyOutputs(WallSensorOutputs out) {
-            record("write:walls");
-            out.write(start());
-            written.walls.read(flip());
-        }
-    };
-
-    private final LimelightIO limelight = new LimelightIO() {
-        @Override
-        public void updateInputs(LimelightInputs in) {
-            record("read:limelight");
-            script.limelight.write(start());
-            in.read(flip());
-        }
-
-        @Override
-        public void applyOutputs(LimelightOutputs out) {
-            record("write:limelight");
-            out.write(start());
-            written.limelight.read(flip());
-        }
-    };
-
-    private final WebcamIO webcam = new WebcamIO() {
-        @Override
-        public void updateInputs(WebcamInputs in) {
-            record("read:webcam");
-            script.webcam.write(start());
-            in.read(flip());
-        }
-
-        @Override
-        public void applyOutputs(WebcamOutputs out) {
-            record("write:webcam");
-            out.write(start());
-            written.webcam.read(flip());
-        }
-    };
-
-    private final LedIO led = new LedIO() {
-        @Override
-        public void updateInputs(LedInputs in) {
-            record("read:led");
-            script.led.write(start());
-            in.read(flip());
-        }
-
-        @Override
-        public void applyOutputs(LedOutputs out) {
-            record("write:led");
-            out.write(start());
-            written.led.read(flip());
-        }
-    };
-
-    private final GamepadIO gamepads = new GamepadIO() {
-        @Override
-        public void updateInputs(GamepadInputs in) {
-            record("read:gamepad");
-            script.gamepad.write(start());
-            in.read(flip());
-        }
-
-        @Override
-        public void applyOutputs(GamepadOutputs out) {
-            record("write:gamepad");
-            out.write(start());
-            written.gamepad.read(flip());
-        }
-    };
-
-    private final MatchIO match = new MatchIO() {
-        @Override
-        public void updateInputs(MatchInputs in) {
-            record("read:match");
-            script.match.write(start());
-            in.read(flip());
-        }
-    };
+    }
 
     @Override
     public HubIO hub() {

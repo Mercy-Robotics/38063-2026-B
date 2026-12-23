@@ -14,13 +14,8 @@ import org.firstinspires.ftc.teamcode.nav.avoid.Detour;
 import org.firstinspires.ftc.teamcode.nav.avoid.StaticKeepOuts;
 import org.junit.Test;
 
-/**
- * The live path service: around the HIVE, around a robot circle, the deadline then the cached leg (and
- * the late live answer after it), the cached leg at once with no worker, a superseded request ignored, the cached leg
- * refused when every route crosses a circle, and the loop-thread calls allocation-free.
- */
 public class PathServiceTest {
-    static final double GROW = StaticKeepOuts.hiveGrowM(StaticKeepOuts.DEFAULT_HIVE_MARGIN_M);
+    static final double GROW = StaticKeepOuts.hiveGrowM(StaticKeepOuts.HIVE_MARGIN_M);
 
     private static PathRequest req(long seq, double sx, double sy, double gx, double gy) {
         PathRequest q = new PathRequest();
@@ -56,7 +51,7 @@ public class PathServiceTest {
         double y = StaticKeepOuts.HIVE_CY_M;
         PathRequest q = req(1, 0.4, y, 3.2, y + 0.1);
         PathResult r = new PathResult();
-        assertTrue(svc.planNow(q, r));
+        assertTrue(svc.plan(q, 0.0, r, new Detour()));
         assertTrue(r.reason == PathResult.OK || r.reason == PathResult.FROM_CACHE);
         assertTrue(KineticToPedro.sweepClear(r, GROW - 0.01, 0.0, StaticKeepOuts.HALF_SIDE_M));
         assertEnds(q, r);
@@ -71,16 +66,15 @@ public class PathServiceTest {
         q.obstacleX[0] = 1.75;
         q.obstacleY[0] = 0.45;
         q.obstacleR[0] = 0.35;
-        q.obstacleFromS[0] = 0.0;
         q.obstacleToS[0] = 10.0;
         PathResult r = new PathResult();
-        assertTrue(svc.planNow(q, r));
+        assertTrue(svc.plan(q, 0.0, r, new Detour()));
         assertTrue("keeps off the robot: " + closest(r, 1.75, 0.45), closest(r, 1.75, 0.45) >= 0.35 * 0.98 - 1e-9);
         assertEnds(q, r);
         // an expired window is ignored: the straight line again
         q.obstacleToS[0] = -1.0;
         PathResult r2 = new PathResult();
-        assertTrue(svc.planNow(q, r2));
+        assertTrue(svc.plan(q, 0.0, r2, new Detour()));
         assertTrue(r2.lengthM < r.lengthM);
     }
 
@@ -97,14 +91,12 @@ public class PathServiceTest {
         assertFalse(svc.poll(r));
         svc.setNow(10.0 + 0.5 * PathService.DEFAULT_TIMEOUT_MS / 1000.0);
         assertFalse("not before the deadline", svc.poll(r));
-        assertTrue(svc.waiting());
         svc.setNow(10.0 + 1.01 * PathService.DEFAULT_TIMEOUT_MS / 1000.0);
         assertTrue(svc.poll(r));
         assertEquals(PathResult.FROM_CACHE, r.reason);
         assertEquals(7, r.seq);
         assertTrue(r.valid);
-        assertEquals(1L, svc.timeouts());
-        // the worker runs the job (step 12 inline): the live path follows as LATE
+        // The worker runs the job: the live path follows as LATE.
         worker.runInline(Integer.MAX_VALUE);
         PathResult late = new PathResult();
         if (svc.poll(late)) {
@@ -126,8 +118,6 @@ public class PathServiceTest {
         assertTrue(svc.poll(r));
         assertEquals(3, r.seq);
         assertEquals(PathResult.OK, r.reason);
-        assertEquals(1L, svc.liveAnswers());
-        assertFalse(svc.waiting());
     }
 
     @Test
@@ -137,7 +127,6 @@ public class PathServiceTest {
         PathResult r = new PathResult();
         assertTrue(svc.poll(r));
         assertEquals(PathResult.FROM_CACHE, r.reason);
-        assertEquals(1L, svc.cacheAnswers());
         assertFalse(svc.poll(r));
     }
 
@@ -169,14 +158,14 @@ public class PathServiceTest {
         q.obstacleToS[0] = 10.0;
         q.obstacleToS[1] = 10.0;
         PathResult r = new PathResult();
-        PathService.cacheLeg(q, 0.0, GROW, new Detour(), r);
+        PathService.cacheLeg(q, 0.0, new Detour(), r);
         assertFalse(r.valid);
         assertEquals(PathResult.NO_PATH, r.reason);
-        // one circle only: the cached leg goes around it
+        // One circle only: the cached leg goes around it.
         q.obstacleCount = 1;
         q.obstacleX[0] = 1.75;
         q.obstacleR[0] = 0.3;
-        PathService.cacheLeg(q, 0.0, GROW, new Detour(), r);
+        PathService.cacheLeg(q, 0.0, new Detour(), r);
         assertTrue(r.valid);
         assertEquals(PathResult.FROM_CACHE, r.reason);
     }

@@ -15,18 +15,18 @@ import org.firstinspires.ftc.teamcode.game.FieldPoints;
 import org.firstinspires.ftc.teamcode.math.Pose2;
 
 /**
- * The picked AUTO on Kinetic's field (route "Auto") and the running task as command events. Display only and practice
- * only: the pick itself stays on the Driver Station. The planner (no script) has no fixed route, so only its start shows.
+ * The picked AUTO on Kinetic's field and the running task as command events. Practice only. The planner has no fixed
+ * route, so only its start shows.
  */
 public final class AutoDisplay {
     private static final String ROUTE = "Auto";
 
-    /** Route step of each script step; a step with no fixed pose keeps the one before it. */
+    /** The route step of each script step; a step with no fixed pose keeps the one before it. */
     private int[] routeStep = new int[0];
     private int shownTask = -1;
     private TaskExecution.Status shownStatus;
 
-    /** INIT, on a new pick only (it allocates). {@code script} null = the planner. Script poses are RED meters. */
+    /** On a new pick in INIT only (it allocates). {@code script}: null = the planner; its poses are RED meters. */
     public void route(TaskScript script, String title, Alliance alliance, Pose2 startIn) {
         if (Kinetic.isCompetitionMode()) {
             return;
@@ -52,7 +52,6 @@ public final class AutoDisplay {
         Kinetic.routeStep(ROUTE, -1);
     }
 
-    /** Each loop: the running step and the task's start and end events. */
     public void update(AutoRequestSource source) {
         if (Kinetic.isCompetitionMode()) {
             return;
@@ -65,7 +64,7 @@ public final class AutoDisplay {
         shownStatus = status;
         String kind = source.executor().current().kind.name();
         boolean running = status == TaskExecution.Status.RUNNING;
-        // the director's index is already past the running step
+        // The director's index is already past the running step.
         int step = source.choiceScript() == null ? -1 : source.director().scriptIndex() - 1;
         Kinetic.routeStep(ROUTE, running && step >= 0 && step < routeStep.length ? routeStep[step] : -1);
         Kinetic.topic("Commands/Running").role(KineticRoles.COMMANDS_RUNNING)

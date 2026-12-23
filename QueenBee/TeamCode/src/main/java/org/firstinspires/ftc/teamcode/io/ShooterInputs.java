@@ -3,26 +3,19 @@ package org.firstinspires.ftc.teamcode.io;
 import com.kinetic.KineticInput;
 import com.kinetic.KineticRoles;
 
+import org.firstinspires.ftc.teamcode.logging.LogFields;
 import org.firstinspires.ftc.teamcode.logging.LogRecord;
 
-/**
- * Flywheel encoder and over-current bit (EH bulk read) and hood feedback (CH analog 2).
- */
-public final class ShooterInputs {
-    /** Flywheel encoder counts. */
+/** Flywheel (EH bulk read) and hood feedback (CH analog 2). */
+public final class ShooterInputs implements LogFields {
     @KineticInput(role = KineticRoles.POSITION, units = "counts") public long wheelCounts;
-    /** Flywheel velocity (counts/s). */
     @KineticInput(role = KineticRoles.VELOCITY, units = "counts/s") public double wheelCountsPerS;
-    /** The motor's over-current bit from the bulk data. */
     public boolean wheelOverCurrent;
-    /** Hood Axon feedback (V). */
     @KineticInput(units = "V") public double hoodFeedbackV;
-    /** The EH bulk read succeeded. */
     public boolean connected;
-    /** EH bulk-read stamp (ns). */
-    public long sampleNs;
+    public long sampleNs; // EH bulk-read stamp
 
-    /** Writes every field in the fixed order. */
+    @Override
     public void write(LogRecord r) {
         r.putLong(wheelCounts);
         r.putDouble(wheelCountsPerS);
@@ -32,7 +25,7 @@ public final class ShooterInputs {
         r.putLong(sampleNs);
     }
 
-    /** Reads every field in the order {@link #write} wrote them. */
+    @Override
     public void read(LogRecord r) {
         wheelCounts = r.getLong();
         wheelCountsPerS = r.getDouble();

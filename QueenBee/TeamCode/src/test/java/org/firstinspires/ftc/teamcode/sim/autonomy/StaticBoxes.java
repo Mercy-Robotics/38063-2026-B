@@ -4,23 +4,21 @@ import java.util.ArrayList;
 import java.util.List;
 
 import org.firstinspires.ftc.teamcode.sim.SimWorld;
+import org.firstinspires.ftc.teamcode.sim.ball.RobotTruth;
 import org.firstinspires.ftc.teamcode.sim.world.AgentPolicy;
 import org.firstinspires.ftc.teamcode.sim.world.SimAgent;
 import org.firstinspires.ftc.teamcode.sim.world.SimArena;
 
 /**
- * Other robots for the autonomy sims until lane D's arena lands ("until then use static boxes"):
- * agents that move kinematically by their {@link AgentPolicy} (a parked partner, a defender that patrols a line) and
- * never push anything: a box whose next step would bring it closer and within {@link #BLOCK_GAP_M} of our footprint
- * waits instead (a patrol turns back after {@link #BLOCK_TURN_S}). Contact is judged by {@link ContactJudge}, not
- * modeled (our robot is never pushed by a box). Plugs into {@code SimWorld.arena}.
+ * Simple other robots: boxes that move by their {@link AgentPolicy} and never push. A box whose next step would come
+ * within {@link #BLOCK_GAP_M} of our footprint waits, and a blocked patrol turns back.
  */
 public final class StaticBoxes implements SimArena {
     private final List<SimAgent> agents = new ArrayList<>();
     private final double[] cmd = new double[3];
-    /** A box stops this short of our footprint (m): a defender that shadows but does not ram (lane D adds pushing). */
+    /** A box stops this short of our footprint (m). */
     static final double BLOCK_GAP_M = 0.15;
-    /** A patrolling box blocked this long turns back (a defender that gives up the lane rather than wait for good). */
+    /** A patrolling box blocked this long turns back (s). */
     static final double BLOCK_TURN_S = 1.5;
     private final List<double[]> blockedSince = new ArrayList<>();
 
@@ -35,7 +33,7 @@ public final class StaticBoxes implements SimArena {
     @Override
     public void step(SimWorld world, double h, long tNs) {
         double tS = tNs * 1e-9;
-        org.firstinspires.ftc.teamcode.sim.ball.RobotTruth us = world.balls().robot();
+        RobotTruth us = world.balls().robot();
         for (int i = 0; i < agents.size(); i++) {
             SimAgent a = agents.get(i);
             double[] since = blockedSince.get(i);
@@ -46,8 +44,7 @@ public final class StaticBoxes implements SimArena {
             boolean closer = Math.hypot(nx - us.xM(), ny - us.yM()) < Math.hypot(a.xM - us.xM(), a.yM - us.yM());
             if (closer && ContactJudge.overlap(us.xM(), us.yM(), us.headingRad(), ContactJudge.HALF + BLOCK_GAP_M, nx,
                     ny, nh, a.halfSideM)) {
-                // a box never pushes: it waits where it is (the stand-in for a robot that gives way or is blocked); a
-                // move away from us is always allowed, so a box and our robot never wait on each other for good
+                // A move away from us is always allowed, so a box and our robot never wait on each other for good.
                 if (Double.isNaN(since[0])) {
                     since[0] = tS;
                 } else if (tS - since[0] >= BLOCK_TURN_S && a.policy instanceof Patrol) {
@@ -82,11 +79,7 @@ public final class StaticBoxes implements SimArena {
         return agents.get(i);
     }
 
-    /**
-     * A defender that patrols between two points at {@code speed} (m/s), pausing {@code pauseS} at each end: it crosses
-     * our lanes and stops on them, the case the stationary-defender and yield rules are for. Blocked by us for
-     * {@link #BLOCK_TURN_S} it turns back.
-     */
+    /** A defender that patrols between two points at {@code speed} (m/s), pausing at each end. */
     public static AgentPolicy patrol(double x0, double y0, double x1, double y1, double speed, double pauseS) {
         return new Patrol(x0, y0, x1, y1, speed, pauseS);
     }

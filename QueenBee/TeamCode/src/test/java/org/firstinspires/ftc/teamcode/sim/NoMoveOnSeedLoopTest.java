@@ -10,11 +10,8 @@ import org.firstinspires.ftc.teamcode.io.OdometryInputs;
 import org.junit.Test;
 
 /**
- * The AUTO-SPIN start rule in the full loop: with a path requested from the
- * very first loop, {@code PedroBridge} starts nothing while the Pinpoint is CALIBRATING after power-up (0.25 s), nothing
- * on the loop the start pose is seeded into the {@code OdometryOnlyPose} offset, and starts on the next loop; the robot
- * does not move before that. A recalibration mid-run (status not READY) holds the next start the same way. The
- * Pinpoint is never written (Pedro's pose and reset requests stay at 0).
+ * No path starts while the Pinpoint is CALIBRATING or on the loop the start pose is seeded; the robot does not move
+ * before that, and Pedro never writes the Pinpoint.
  */
 public class NoMoveOnSeedLoopTest {
     @Test

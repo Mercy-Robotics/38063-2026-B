@@ -3,23 +3,9 @@ package org.firstinspires.ftc.teamcode.shot;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 
 /**
- * The main-shaft speed every wheel gate reads (never the setpoint): a 2-state Kalman filter on
- * (omega_m, load torque) driven by the commanded motor volts,
- * <pre>
- * J omega_dot = N (Kt/R) (V - Ke N omega) - drag - tau_load,     tau_load a random walk
- * </pre>
- * with N = motor turns per main turn, Kt/R = stall torque / 12 V, Ke = 12 V / motor free speed. Two measurements from the
- * one bulk read: the encoder position (its change over the loop, 42 counts per main turn; noise = quantization
- * {@code 1/6 count^2} for a difference plus the read-time jitter {@code 2 (counts/s x sigma_t)^2}) and, when given, the
- * hub's velocity register (counts/s, its own noise). Pure and allocation-free; a non-finite input or a non-positive
- * time step is refused and leaves the state (and its age) as it was, so a stale observer fails the gate closed.
- * <p>
- * {@link #predictAtRelease} runs the model forward over tau with the commanded volts and the load estimate. It uses the
- * model's exact solution for constant volts (one {@code StrictMath.exp}), not 5.4's single Euler step: with the motor's
- * 0.6 s time constant one Euler step over 0.12 s is off by about 1% of the gap to the end speed.
- * <p>
- * KINETIC-GAP G32: replace with Kinetic's flywheel observer when a pin ships it (Kinetic's final answers plan it for
- * 2.x); until then this is the team's observer, and its speed and variance are logged with the shot inputs.
+ * The measured main-shaft speed that every wheel gate reads: a 2-state Kalman filter on speed and load torque, driven
+ * by the commanded motor volts. It corrects with the encoder position (count quantization plus read-time jitter) and
+ * the hub's velocity register. A refused input leaves the state and its age, so a stale observer closes the gate.
  */
 public final class WheelSpeedObserver {
     /** Encoder counts per main-shaft turn. */
@@ -27,13 +13,12 @@ public final class WheelSpeedObserver {
     private static final double RAD_PER_COUNT = 2.0 * Math.PI / COUNTS_PER_REV;
     private static final double NOMINAL_V = 12.0;
 
-    private final ShotParams params;
-    /** Main-shaft inertia (kg m^2), motor turns per main turn, motor free speed at 12 V (rad/s). */
-    private final double inertia;
-    private final double motorPerMain;
-    private final double motorFreeRadPerS;
+    /** kg m^2. */
+    private static final double INERTIA = QbConfig.Shooter.INERTIA_MAIN_KG_M2;
+    private static final double MOTOR_PER_MAIN = 1.0 / QbConfig.Shooter.MAIN_PER_MOTOR_RATIO;
 
-    // state and covariance
+    private final ShotParams params;
+
     private double omega;
     private double load;
     private double p11;
@@ -44,23 +29,12 @@ public final class WheelSpeedObserver {
     private double lastInputS = Double.NaN;
     private int updates;
 
-    /** The robot's flywheel from {@code QbConfig.Shooter}. */
     public WheelSpeedObserver(ShotParams params) {
-        this(params, QbConfig.Shooter.INERTIA_MAIN_KG_M2, 1.0 / QbConfig.Shooter.MAIN_PER_MOTOR_RATIO,
-                QbConfig.Shooter.MOTOR_FREE_RAD_PER_S);
-    }
-
-    /** Explicit plant numbers (tests). */
-    public WheelSpeedObserver(ShotParams params, double inertiaKgM2, double motorTurnsPerMainTurn,
-                              double motorFreeRadPerS) {
         this.params = params;
-        this.inertia = inertiaKgM2;
-        this.motorPerMain = motorTurnsPerMainTurn;
-        this.motorFreeRadPerS = motorFreeRadPerS;
         reset(0.0);
     }
 
-    /** Starts over at a known speed (rad/s), with a wide speed and load uncertainty. */
+    /** Starts over with a wide speed and load uncertainty. */
     public void reset(double omegaRadPerS) {
         omega = omegaRadPerS;
         load = 0.0;
@@ -72,34 +46,26 @@ public final class WheelSpeedObserver {
         updates = 0;
     }
 
-    /** Kt/R on the main shaft per volt: N stall / 12 (N m per V). */
+    /** N m on the main shaft. */
     private double torquePerVolt() {
-        return motorPerMain * params.motorStallNm / NOMINAL_V;
+        return MOTOR_PER_MAIN * params.motorStallNm / NOMINAL_V;
     }
 
-    /** The speed decay rate a = N^2 Kt Ke / (R J) (1/s). */
+    /** 1/s. */
     public double decayRatePerS() {
-        double ke = NOMINAL_V / motorFreeRadPerS;
-        return torquePerVolt() * ke * motorPerMain / inertia;
+        double ke = NOMINAL_V / QbConfig.Shooter.MOTOR_FREE_RAD_PER_S;
+        return torquePerVolt() * ke * MOTOR_PER_MAIN / INERTIA;
     }
 
-    /** The modeled angular acceleration (rad/s^2) at volts, speed, and load. */
+    /** rad/s^2. */
     public double accel(double volts, double omegaRadPerS, double loadNm) {
         double drag = omegaRadPerS > 0.0 ? params.flywheelDragNm : omegaRadPerS < 0.0 ? -params.flywheelDragNm : 0.0;
-        return (torquePerVolt() * volts - inertia * decayRatePerS() * omegaRadPerS - drag - loadNm) / inertia;
+        return (torquePerVolt() * volts - INERTIA * decayRatePerS() * omegaRadPerS - drag - loadNm) / INERTIA;
     }
 
     /**
-     * One loop with the position measurement only (5.4's {@code update(cmdVolts, encoderCounts, dtS)}).
-     */
-    public boolean update(double cmdVolts, long encoderCounts, double dtS, double nowS) {
-        return update(cmdVolts, encoderCounts, Double.NaN, dtS, nowS);
-    }
-
-    /**
-     * One loop: predicts over {@code dtS} with {@code cmdVolts} (the volts commanded over that interval), then corrects
-     * with the encoder position and, when finite, the hub velocity register {@code hubVelCps}. Returns false (and
-     * changes nothing) for a non-finite volts, time, or a non-positive step.
+     * One loop. {@code cmdVolts} was held over {@code dtS}; {@code hubVelCps} may be NaN. False (and no change) for a
+     * non-finite volts or time, or a step that is not positive.
      */
     public boolean update(double cmdVolts, long encoderCounts, double hubVelCps, double dtS, double nowS) {
         if (!Double.isFinite(cmdVolts) || !Double.isFinite(dtS) || !Double.isFinite(nowS) || !(dtS > 0.0)) {
@@ -116,10 +82,9 @@ public final class WheelSpeedObserver {
             updates++;
             return true;
         }
-        // predict
         double a = decayRatePerS();
         double f11 = 1.0 - dtS * a;
-        double f12 = -dtS / inertia;
+        double f12 = -dtS / INERTIA;
         double omegaPred = omega + dtS * accel(cmdVolts, omega, load);
         double q11 = sq(params.obsSpeedQ * dtS);
         double q22 = sq(params.obsLoadQ * dtS);
@@ -131,15 +96,14 @@ public final class WheelSpeedObserver {
         p11 = n11;
         p12 = n12;
         p22 = n22;
-        // position: the mean speed over the step, taken as the speed at its middle (H = [0.5 (1 + f11), 0.5 f12] is
-        // close to [1, 0] at loop rates; the plain form keeps the filter simple and its bias under 0.1%)
+        // The mean speed over the step is taken as the speed at its middle, which biases it by under 0.1%.
         long dc = encoderCounts - lastCounts;
         lastCounts = encoderCounts;
         double meanMeas = dc * RAD_PER_COUNT / dtS;
-        double cps = Math.abs(0.5 * (omegaStart + omega)) / RAD_PER_COUNT;
+        double predMean = 0.5 * (omegaStart + omega);
+        double cps = Math.abs(predMean) / RAD_PER_COUNT;
         double jitter = cps * params.obsReadTimeSdS;
         double rPos = sq(RAD_PER_COUNT / dtS) * (1.0 / 6.0 + 2.0 * jitter * jitter);
-        double predMean = 0.5 * (omegaStart + omega);
         correct(meanMeas - predMean, rPos, 0.5);
         if (Double.isFinite(hubVelCps)) {
             correct(hubVelCps * RAD_PER_COUNT - omega, sq(params.obsHubVelSdCps * RAD_PER_COUNT), 1.0);
@@ -150,8 +114,8 @@ public final class WheelSpeedObserver {
     }
 
     /**
-     * A scalar correction with measurement {@code H = [h, 0]} on a speed innovation (the position term uses h = 0.5 for
-     * the mean of start and end; the start is fixed, so only the end carries the gain).
+     * The measurement is {@code h} times the speed. The position uses 0.5: the step's start is fixed, so only its end
+     * moves.
      */
     private void correct(double innovation, double r, double h) {
         double hp11 = h * p11;
@@ -176,29 +140,18 @@ public final class WheelSpeedObserver {
         return v * v;
     }
 
-    /** Filtered main-shaft speed (rad/s). */
     public double radPerS() {
         return omega;
     }
 
-    /** Estimated load torque (N m). */
-    public double loadNm() {
-        return load;
-    }
-
-    /** Relative variance of the speed, P11 / omega^2 (infinite at rest). */
+    /** Variance over speed squared; infinite at rest. */
     public double varRel() {
         return omega == 0.0 ? Double.POSITIVE_INFINITY : p11 / (omega * omega);
     }
 
-    /** Speed variance P11 ((rad/s)^2). */
-    public double varRadPerS2() {
-        return p11;
-    }
-
     /**
-     * The speed the ball will meet {@code tauS} from now with {@code cmdVolts} held and the current load: the exact
-     * solution {@code omega_inf + (omega - omega_inf) exp(-a tau)} of the linear model (5.4).
+     * The speed after {@code tauS} at constant volts and load: the model's exact solution, since one Euler step is
+     * about 1% off.
      */
     public double predictAtRelease(double cmdVolts, double tauS) {
         if (!(tauS > 0.0)) {
@@ -206,21 +159,15 @@ public final class WheelSpeedObserver {
         }
         double a = decayRatePerS();
         double drag = omega > 0.0 ? params.flywheelDragNm : 0.0;
-        double omegaInf = (torquePerVolt() * cmdVolts - drag - load) / (inertia * a);
+        double omegaInf = (torquePerVolt() * cmdVolts - drag - load) / (INERTIA * a);
         return omegaInf + (omega - omegaInf) * StrictMath.exp(-a * tauS);
     }
 
-    /** Seconds since the last accepted input (infinite before the first). */
+    /** Seconds since the last accepted input; infinite before the first. */
     public double inputAgeS(double nowS) {
         return Double.isNaN(lastInputS) ? Double.POSITIVE_INFINITY : nowS - lastInputS;
     }
 
-    /** True when an input was accepted within {@code maxAgeS} of {@code nowS} and the filter has a speed. */
-    public boolean fresh(double nowS, double maxAgeS) {
-        return updates >= 2 && inputAgeS(nowS) <= maxAgeS;
-    }
-
-    /** Accepted updates since the last reset. */
     public int updates() {
         return updates;
     }

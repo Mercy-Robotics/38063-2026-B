@@ -1,27 +1,16 @@
 package org.firstinspires.ftc.teamcode.shot;
 
 /**
- * Builds a {@link ShotSurface}, deterministically and in chunks of one elevation row:
- * <ol>
- *   <li>For each elevation thetaG and each launch speed V of the sweep, one RK4 run from the origin with backspin
- *   {@code Sspin0 V / r_b}. Along the run, each dz row's downward crossing (cubic Hermite between the steps) gives the
- *   horizontal distance, flight time, descent, and speed there.</li>
- *   <li>For each (dz, R): the first pair of neighboring speeds whose distances bracket R (the smallest V; a row that is
- *   not monotone takes it and is counted in {@link #notMonotoneCount}); linear interpolation in V. {@code dzdvS =
- *   tan(descent) dx/dV}.</li>
- *   <li>After all rows: {@code dzdthM = -dzdvS dV/dthetaG} at fixed R and dz, central differences (one-sided at the
- *   grid ends or next to a NaN row).</li>
- * </ol>
- * Cells the ball cannot pass down through are NaN. The cancel flag is checked between rows only (the one rebuild rule):
- * a cancelled build keeps its finished rows and {@link #resume} continues from the first unfinished one, so a chunked,
- * cancelled, resumed build gives the same bytes as a straight one. Allocates only at construction.
+ * Builds a {@link ShotSurface} one elevation row at a time, so a build can pause between rows; the bytes do not depend
+ * on the chunks. For each launch speed it flies one run and notes where it comes down through each height, then inverts
+ * distance to speed per range. Any change to the math needs new {@code BUILDER_VERSION}, {@code BLOCK_VERSION}, and
+ * asset files.
  */
 public final class ShotSurfaceBuilder {
-    /** Steps per run on the builder side (a 5 s flight at 2 ms). */
+    /** A 5 s flight at 2 ms. */
     public static final int MAX_STEPS = 2500;
-    /** The longest flight the builder follows (s). */
     public static final double MAX_TIME_S = 5.0;
-    /** A run stops once its x passes the grid's last range by this much (m): later crossings are further out still. */
+    /** A run stops this far past the grid's last range (m). */
     public static final double PAST_RANGE_M = 1.0;
 
     private final int piece;
@@ -32,7 +21,7 @@ public final class ShotSurfaceBuilder {
     private final double stepS;
     private final FlightModel flight;
     private final float[] data;
-    // per row: [v][dz] crossings
+    // crossings of the current row: [v][dz]
     private final double[] xs;
     private final double[] tofs;
     private final double[] descents;
@@ -42,9 +31,6 @@ public final class ShotSurfaceBuilder {
     private final Crossing crossing = new Crossing();
 
     private int rowsDone;
-    private int notMonotone;
-    private volatile boolean cancelRequested;
-    private ShotSurface result;
 
     public ShotSurfaceBuilder(int piece, BallSpec ball, AirSpec air, double spinRatio, SurfaceGrid grid, double stepS) {
         this.piece = piece;
@@ -64,7 +50,6 @@ public final class ShotSurfaceBuilder {
         speeds = new double[n];
     }
 
-    /** Builds a whole surface in one call. */
     public static ShotSurface build(int piece, BallSpec ball, AirSpec air, double spinRatio, SurfaceGrid grid,
                                     double stepS) {
         ShotSurfaceBuilder b = new ShotSurfaceBuilder(piece, ball, air, spinRatio, grid, stepS);
@@ -72,47 +57,18 @@ public final class ShotSurfaceBuilder {
         return b.finish();
     }
 
-    /** Asks the build to stop before its next row (any thread). */
-    public void cancel() {
-        cancelRequested = true;
-    }
-
-    /** Clears a cancel so {@link #runRows} continues from the first unfinished row. */
-    public void resume() {
-        cancelRequested = false;
-    }
-
-    public boolean cancelled() {
-        return cancelRequested;
-    }
-
-    /** Elevation rows finished. */
     public int rowsDone() {
         return rowsDone;
-    }
-
-    public int rowCount() {
-        return grid.thetaCount;
     }
 
     public boolean done() {
         return rowsDone >= grid.thetaCount;
     }
 
-    /** Rows where the distance was not monotone in V (the smallest bracketing V was taken). */
-    public int notMonotoneCount() {
-        return notMonotone;
-    }
-
-    /**
-     * Builds up to {@code maxRows} more rows, checking the cancel flag before each. Returns the rows built by this call.
-     */
+    /** Builds up to {@code maxRows} more rows and returns how many. */
     public int runRows(int maxRows) {
         int built = 0;
         while (built < maxRows && rowsDone < grid.thetaCount) {
-            if (cancelRequested) {
-                break;
-            }
             buildRow(rowsDone);
             rowsDone++;
             built++;
@@ -120,17 +76,13 @@ public final class ShotSurfaceBuilder {
         return built;
     }
 
-    /** Finishes the elevation derivatives and returns the surface (once; later calls return the same one). */
+    /** Fills the elevation derivatives and hands over the surface. Once, after the last row. */
     public ShotSurface finish() {
-        if (result != null) {
-            return result;
-        }
         if (!done()) {
             throw new IllegalStateException("ShotSurfaceBuilder: " + rowsDone + " of " + grid.thetaCount + " rows built");
         }
         fillElevationDerivative();
-        result = new ShotSurface(piece, grid, ball, air, spinRatio, stepS, data);
-        return result;
+        return new ShotSurface(piece, grid, ball, air, spinRatio, stepS, data);
     }
 
     private void buildRow(int it) {
@@ -150,13 +102,12 @@ public final class ShotSurfaceBuilder {
             }
             double v = grid.v(iv);
             double w = spinRatio * v / ball.radiusM;
-            // launch along +x: backspin axis normalize(v x z_hat) = -y
+            // along +x, so backspin is about -y
             flight.setLaunch(0.0, 0.0, 0.0, v * c, 0.0, v * s, 0.0, -w, 0.0);
             flight.state(curState);
-            double tPrev;
             while (flight.lastStepCount() < MAX_STEPS) {
                 System.arraycopy(curState, 0, prevState, 0, 6);
-                tPrev = flight.t();
+                double tPrev = flight.t();
                 flight.step();
                 flight.state(curState);
                 if (curState[5] < 0.0 || prevState[5] < 0.0) {
@@ -177,22 +128,8 @@ public final class ShotSurfaceBuilder {
                 }
             }
         }
-        // invert x(V) = R per dz row
+        // per height and range: the slowest pair of speeds whose distances bracket the range
         for (int j = 0; j < nDz; j++) {
-            boolean monotone = true;
-            double lastX = Double.NaN;
-            for (int iv = 0; iv < grid.vCount; iv++) {
-                double x = xs[iv * nDz + j];
-                if (x == x && lastX == lastX && x < lastX) {
-                    monotone = false;
-                }
-                if (x == x) {
-                    lastX = x;
-                }
-            }
-            if (!monotone) {
-                notMonotone++;
-            }
             for (int ir = 0; ir < grid.rCount; ir++) {
                 double r = grid.r(ir);
                 int cell = ((it * nDz + j) * grid.rCount + ir) * ShotSurface.FIELDS;
@@ -214,7 +151,7 @@ public final class ShotSurfaceBuilder {
                         data[cell + ShotSurface.F_DESCENT] = (float) desc;
                         data[cell + ShotSurface.F_ARRIVE] = (float) (speeds[a] + f * (speeds[b] - speeds[a]));
                         data[cell + ShotSurface.F_DZDV] = (float) (StrictMath.tan(desc) * dxdv);
-                        data[cell + ShotSurface.F_DZDTH] = Float.NaN; // filled after all rows
+                        data[cell + ShotSurface.F_DZDTH] = Float.NaN; // filled in finish()
                         found = true;
                         break;
                     }

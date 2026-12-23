@@ -4,44 +4,25 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
-import org.firstinspires.ftc.teamcode.core.Faults;
-import org.firstinspires.ftc.teamcode.core.TxCounter;
-import org.firstinspires.ftc.teamcode.core.TxKind;
-import org.firstinspires.ftc.teamcode.io.HubInputs;
-import org.firstinspires.ftc.teamcode.io.OutputCache;
-import org.firstinspires.ftc.teamcode.io.SlowWriteQueue;
 import org.junit.Before;
 import org.junit.Test;
 
-/**
- * {@code EhLinkWatchTest},: the hardware side of the shared
- * {@code LinkWatch}. A failed EH read or 5 frozen loops while commanded quarantines the EH (no EH write, each skip
- * counted); the 2 Hz probe runs in its paced slot, timed, with the time logged as {@code ehProbeNs}; a good probe marks
- * every EH output dirty, re-queues every EH setup, and ends the quarantine; a probe slower than 25 ms is LOST_FINAL.
- */
-public class EhLinkWatchTest {
-    private Fakes.FakeClock clock;
-    private TxCounter tx;
-    private Faults faults;
-    private OutputCache cache;
-    private SlowWriteQueue slow;
+import org.firstinspires.ftc.teamcode.core.TxKind;
+import org.firstinspires.ftc.teamcode.io.HubInputs;
+import org.firstinspires.ftc.teamcode.io.OutputCache;
+
+/** The hub side of {@code LinkWatch}: quarantine, the timed 2 Hz probe in its paced slot, and the recovery. */
+public class EhLinkWatchTest extends HardwareTestBase {
     private Fakes.Hub eh;
     private Fakes.Motor flyDev;
     private CachedMotor flywheel;
-    private HardwareLoop loop;
     private HubIOHardware hub;
     private final HubInputs in = new HubInputs();
     private long index = 1;
 
     @Before
     public void setUp() {
-        clock = new Fakes.FakeClock();
-        tx = new TxCounter();
-        faults = new Faults();
-        cache = new OutputCache(tx, 8);
-        slow = new SlowWriteQueue(tx, (k, d, a, v) -> { });
         eh = new Fakes.Hub();
-        loop = new HardwareLoop(clock);
         hub = new HubIOHardware(new Fakes.Hub(), eh, loop, tx, faults, cache);
         flyDev = new Fakes.Motor();
         flywheel = new CachedMotor(flyDev, "flywheel", OutputCache.HUB_EH, false, false, 6.0, cache, faults, slow);
@@ -109,27 +90,12 @@ public class EhLinkWatchTest {
             step(0.5);
             if (in.ehProbeThisLoop) {
                 probes++;
-            }
-        }
-        assertEquals("2 Hz", 2, probes);
-        assertEquals("no EH bulk read but the probes", 2, eh.bulkReads - readsBefore);
-    }
-
-    @Test
-    public void theProbeCountsAsEhProbeNotBulk() {
-        step(0.5);
-        eh.ok = false;
-        step(0.5);
-        boolean seen = false;
-        for (int i = 0; i < 30 && !seen; i++) {
-            step(0.5);
-            if (in.ehProbeThisLoop) {
-                seen = true;
                 assertEquals(1, tx.txOf(TxKind.EH_PROBE));
                 assertEquals("the CH bulk read only", 1, tx.txOf(TxKind.BULK));
             }
         }
-        assertTrue(seen);
+        assertEquals("2 Hz", 2, probes);
+        assertEquals("no EH bulk read but the probes", 2, eh.bulkReads - readsBefore);
     }
 
     @Test

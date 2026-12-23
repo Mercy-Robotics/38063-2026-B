@@ -5,48 +5,30 @@ import org.firstinspires.ftc.teamcode.config.TuningView;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 
 /**
- * The drive acceleration caps: a robot-frame box of
- * four limits, front, rear, left, and right, per lift band, applied last to every drive command as a field-frame vector
- * slew that keeps the direction.
- * <ul>
- *   <li>Each side's tip limit is {@code g x (CG distance to the wheel contact line it would tip over) / (CG height)},
- *   from the CAD CG per lift band ({@code QbConfig.Mass}: stowed for the lift down, deployed for the lift up [VERIFY])
- *   and the wheel contacts ({@code QbConfig.Drive}); then the traction cap ({@link #TRACTION_MU} g); then the live caps
- *   {@code DriveAccel.CAP_LIFT_DOWN_G} and {@code CAP_LIFT_UP_G}, for speeding up and braking alike. Forward acceleration tips over the rear wheels, left over the right wheels.</li>
- *   <li>Lift key {@code s = clamp(h / lift travel, 0, 1)}, h the larger of the measured and target heights (the more
- *   careful); s = 1 until the lift is zeroed ({@link #liftKey}). Each side interpolates harmonically:
- *   {@code a(s) = 1 / ((1 - s) / a_down + s / a_up)}.</li>
- *   <li>The slew turns the field-frame change of the commanded velocity into the robot frame, scales it by the largest
- *   factor (at most 1) that keeps it inside the box over this loop, and turns it back; the user's cap also bounds the
- *   vector, so a diagonal is never harder than a straight move. A spin at a constant field
- *   velocity is not limited. The turn has its own slew ({@code DriveAccel.TURN_SLEW_PER_SEC}).</li>
- * </ul>
- * Powers turn into speeds through {@code FULL_POWER_SPEED_MPS} (never under the free speed, so a tune cannot
- * push the real acceleration over a cap; {@code TuningCeilingsTest}). The live caps are read through the step-3
- * {@link TuningView}. Pure Java, allocation-free after construction.
+ * The last step of every drive command: a field-frame slew that keeps the robot's acceleration inside a robot-frame box
+ * (front, rear, left, right). Each side is the smallest of the CAD tip limit, the traction limit, and the live cap
+ * {@code DriveAccel.CAP_LIFT_*_G}, interpolated harmonically between lift down (key 0) and lift up (key 1). Braking has
+ * the same limits.
  */
 public final class AccelCaps {
     static final double G_MPS2 = 9.80665;
 
-    /** TeleOp acceleration cap. */
-    private static final boolean DISABLE_ACCEL_CAP = false;
-    /** Chassis speed at full drive power, used to turn the cap into a power step. */
+    /** Chassis speed at full drive power. Never under the free speed, or a power step could pass a cap. */
     public static final double FULL_POWER_SPEED_MPS = 1.7; // VERIFY
-    /** Turn command slew; 0 turns it off. */
+    /** Turn power per second. */
     static final double TURN_SLEW_PER_SEC = 4.0;
-    /** A longer loop is treated as this long. */
+    /** A longer loop is treated as this long (s). */
     static final double MAX_DT_SEC = 0.1;
 
-    /** Box sides (index order of {@link #box}). */
+    /** Indexes into {@link #box}. */
     public static final int FRONT = 0;
     public static final int REAR = 1;
     public static final int LEFT = 2;
     public static final int RIGHT = 3;
 
-    /** Traction limit (fraction of g) from the push test. */
+    /** Traction limit (fraction of g). */
     public static final double TRACTION_MU = 0.8; // MEASURE
 
-    // Tip limits per side and lift band (m/s^2), from the CAD CG and the wheel contacts: setup constants.
     private static final double[] TIP_DOWN = tipBox(QbConfig.Mass.CG_STOWED_X_M, QbConfig.Mass.CG_STOWED_Y_M,
             QbConfig.Mass.CG_STOWED_Z_M);
     private static final double[] TIP_UP = tipBox(QbConfig.Mass.CG_DEPLOYED_X_M, QbConfig.Mass.CG_DEPLOYED_Y_M,
@@ -56,18 +38,15 @@ public final class AccelCaps {
     private final int slotDown;
     private final int slotUp;
 
-    /** The limited command in the field frame (power units) and the turn. */
+    /** The limited command: field-frame translation and turn, in power units. */
     private double vx;
     private double vy;
     private double turn;
     private double heading;
-    private boolean seeded;
     private double outFwd;
     private double outLeft;
-    private boolean limited;
     private final double[] scratch = new double[4];
 
-    /** Caps over the step-3 view (tests pass {@code new TuningShadow()}). */
     public AccelCaps(TuningView view) {
         this.view = view;
         slotDown = need(view, "DriveAccel.CAP_LIFT_DOWN_G");
@@ -82,7 +61,7 @@ public final class AccelCaps {
         return s;
     }
 
-    /** The tip limit box (m/s^2: front, rear, left, right) for a CG, capped by traction. */
+    /** Front, rear, left, right (m/s^2). Each side tips over the opposite wheel contacts. */
     static double[] tipBox(double cgX, double cgY, double cgZ) {
         double rearX = Math.min(QbConfig.Drive.WHEEL_BL_X_M, QbConfig.Drive.WHEEL_BR_X_M);
         double frontX = Math.max(QbConfig.Drive.WHEEL_FL_X_M, QbConfig.Drive.WHEEL_FR_X_M);
@@ -91,28 +70,24 @@ public final class AccelCaps {
         double g = G_MPS2;
         double traction = TRACTION_MU * g;
         return new double[]{
-                Math.min(traction, g * (cgX - rearX) / cgZ),   // front: tips over the rear contacts
-                Math.min(traction, g * (frontX - cgX) / cgZ),  // rear: tips over the front contacts
-                Math.min(traction, g * (cgY - rightY) / cgZ),  // left: tips over the right contacts
-                Math.min(traction, g * (leftY - cgY) / cgZ),   // right: tips over the left contacts
+                Math.min(traction, g * (cgX - rearX) / cgZ),
+                Math.min(traction, g * (frontX - cgX) / cgZ),
+                Math.min(traction, g * (cgY - rightY) / cgZ),
+                Math.min(traction, g * (leftY - cgY) / cgZ),
         };
     }
 
-    /** The tip-and-traction limit of one side and lift band (m/s^2), before the user's caps. */
+    /** The tip and traction limit of one side (m/s^2), before the user's caps. */
     public static double tipLimit(int side, boolean liftUp) {
         return (liftUp ? TIP_UP : TIP_DOWN)[side];
     }
 
-    /** {@code 1 / ((1 - s) / down + s / up)}, s clamped to 0..1 (NaN: 1, the careful side). */
     public static double harmonic(double down, double up, double s) {
         double k = Double.isNaN(s) ? 1.0 : Math.max(0.0, Math.min(1.0, s));
         return 1.0 / ((1.0 - k) / down + k / up);
     }
 
-    /**
-     * The lift key s: the larger of the measured and target heights over the lift travel, clamped; 1 until the lift is
-     * zeroed or with an unreadable height.
-     */
+    /** 0 = lift down, 1 = lift up; 1 until the lift is zeroed or with an unreadable height. */
     public static double liftKey(boolean liftZeroed, double measuredM, double targetM) {
         if (!liftZeroed || Double.isNaN(measuredM)) {
             return 1.0;
@@ -121,7 +96,6 @@ public final class AccelCaps {
         return Math.max(0.0, Math.min(1.0, h / QbConfig.Lift.TRAVEL_M));
     }
 
-    /** The box at lift key {@code s} (m/s^2, into {@code out[0..3]}: front, rear, left, right). */
     public void box(double s, double[] out) {
         double g = G_MPS2;
         double userDown = g * view.getDouble(slotDown);
@@ -131,17 +105,12 @@ public final class AccelCaps {
         }
     }
 
-    /** The user's cap at {@code s} (m/s^2, harmonic between the lift-down and lift-up values). */
+    /** m/s^2 */
     public double userCap(double s) {
-        double g = G_MPS2;
-        return harmonic(g * view.getDouble(slotDown),
-                g * view.getDouble(slotUp), s);
+        return harmonic(G_MPS2 * view.getDouble(slotDown), G_MPS2 * view.getDouble(slotUp), s);
     }
 
-    /**
-     * The largest acceleration (m/s^2) along a robot-frame direction {@code (ux, uy)} inside the box at {@code s}
-     * (for {@code DriveToPose}'s distance profile). Allocation-free.
-     */
+    /** The largest acceleration (m/s^2) along a robot-frame direction at lift key {@code s}. */
     public double alongRobot(double s, double ux, double uy) {
         box(s, scratch);
         double n = StrictMath.hypot(ux, uy);
@@ -162,28 +131,14 @@ public final class AccelCaps {
         return Math.min(a, userCap(s));
     }
 
-    /**
-     * One loop: limits the wanted robot-frame power command ({@code wantFwd}, {@code wantLeft}, {@code wantTurn}) at
-     * field heading {@code headingRad} and lift key {@code s} over {@code dtS} (capped at {@code MAX_DT_SEC}). Read the
-     * result with {@link #forward()}, {@link #left()}, {@link #turn()}. The first call after {@link #reset} or
-     * construction starts from rest.
-     */
+    /** One loop: limits a robot-frame power command at lift key {@code s}. */
     public void limit(double wantFwd, double wantLeft, double wantTurn, double s, double headingRad, double dtS) {
         double dt = Double.isNaN(dtS) ? 0.0 : Math.max(0.0, Math.min(MAX_DT_SEC, dtS));
         heading = headingRad;
-        seeded = true;
         double c = StrictMath.cos(headingRad);
         double sn = StrictMath.sin(headingRad);
         double wx = wantFwd * c - wantLeft * sn;
         double wy = wantFwd * sn + wantLeft * c;
-        if (DISABLE_ACCEL_CAP) {
-            vx = wx;
-            vy = wy;
-            turn = wantTurn;
-            limited = false;
-            robotOut();
-            return;
-        }
         double dX = wx - vx;
         double dY = wy - vy;
         // the change in the robot frame
@@ -200,22 +155,16 @@ public final class AccelCaps {
         if (Math.abs(ry) > capY) {
             k = Math.min(k, capY / Math.abs(ry));
         }
-        // the user's cap is also a ceiling on the vector, so a diagonal is never harder than a straight move
+        // the user's cap also bounds the vector, so a diagonal is never harder than a straight move
         double capN = userCap(s) * perPower;
         double n = StrictMath.hypot(rx, ry);
         if (n * k > capN) {
             k = capN / n;
         }
-        limited = k < 1.0;
         vx += dX * k;
         vy += dY * k;
-        double slew = TURN_SLEW_PER_SEC;
-        if (slew > 0) {
-            double t = slew * dt;
-            turn += Math.max(-t, Math.min(t, wantTurn - turn));
-        } else {
-            turn = wantTurn;
-        }
+        double t = TURN_SLEW_PER_SEC * dt;
+        turn += Math.max(-t, Math.min(t, wantTurn - turn));
         robotOut();
     }
 
@@ -226,7 +175,7 @@ public final class AccelCaps {
         outLeft = -vx * sn + vy * c;
     }
 
-    /** Starts the next loop from a robot-frame command applied some other way (a stop, a hold, the start of a mode). */
+    /** Starts the next loop from a robot-frame command applied some other way. */
     public void reset(double appliedFwd, double appliedLeft, double appliedTurn, double headingRad) {
         double c = StrictMath.cos(headingRad);
         double sn = StrictMath.sin(headingRad);
@@ -234,13 +183,7 @@ public final class AccelCaps {
         vy = appliedFwd * sn + appliedLeft * c;
         turn = appliedTurn;
         heading = headingRad;
-        seeded = true;
         robotOut();
-    }
-
-    /** The largest power change in {@code dtS} for an acceleration {@code aMps2} (for tests and the park timer). */
-    public double powerStep(double aMps2, double dtS) {
-        return aMps2 * dtS / FULL_POWER_SPEED_MPS;
     }
 
     public double forward() {
@@ -253,15 +196,5 @@ public final class AccelCaps {
 
     public double turn() {
         return turn;
-    }
-
-    /** True when the last {@link #limit} cut the change. */
-    public boolean limited() {
-        return limited;
-    }
-
-    /** True once a command has been limited or reset. */
-    public boolean seeded() {
-        return seeded;
     }
 }

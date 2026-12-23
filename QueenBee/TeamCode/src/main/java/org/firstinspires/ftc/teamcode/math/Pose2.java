@@ -1,6 +1,5 @@
 package org.firstinspires.ftc.teamcode.math;
 
-
 /**
  * Immutable field pose: x, y in inches, heading in radians (0 = +x, counter-clockwise positive). +x toward blue, +y away from the audience.
  * Robot frame (forward, left): +forward = intake end, +left = 90 deg counter-clockwise; origin = rotation center.
@@ -19,19 +18,12 @@ public final class Pose2 {
         this.heading = Angles.normalize(headingRadians);
     }
 
-    /** Pose from a heading in degrees. */
     public static Pose2 ofDegrees(double x, double y, double headingDegrees) {
         return new Pose2(x, y, Math.toRadians(headingDegrees));
     }
 
-    /** The heading in degrees, in (-180, 180]. */
     public double headingDegrees() {
         return Math.toDegrees(heading);
-    }
-
-    /** Same position, new heading (radians). */
-    public Pose2 withHeading(double headingRadians) {
-        return new Pose2(x, y, headingRadians);
     }
 
     /** Straight-line distance in inches (headings ignored). */
@@ -52,16 +44,6 @@ public final class Pose2 {
     /** Field y (in) of a point given in this pose's robot frame. */
     public double fieldY(double forward, double left) {
         return y + forward * StrictMath.sin(heading) + left * StrictMath.cos(heading);
-    }
-
-    /** Forward component (in) of a field point in this pose's robot frame. */
-    public double forwardOf(double fieldX, double fieldY) {
-        return (fieldX - x) * StrictMath.cos(heading) + (fieldY - y) * StrictMath.sin(heading);
-    }
-
-    /** Left component (in) of a field point in this pose's robot frame. */
-    public double leftOf(double fieldX, double fieldY) {
-        return -(fieldX - x) * StrictMath.sin(heading) + (fieldY - y) * StrictMath.cos(heading);
     }
 
     @Override

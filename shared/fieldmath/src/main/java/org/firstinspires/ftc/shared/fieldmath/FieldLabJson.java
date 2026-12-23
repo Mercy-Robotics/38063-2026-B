@@ -9,15 +9,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * A minimal JSON model for {@code data/fieldlab.json} and the FieldLab reports. Values are plain
- * Java objects: an object is a {@code LinkedHashMap<String, Object>} (insertion order kept), an array a
- * {@code List<Object>}, a number a {@link BigDecimal} (exactly as written), a string, a {@code Boolean}, or {@code null}.
- * <p>
- * The writer is deterministic: 2-space indent, keys in insertion order, {@code \n} line ends, no trailing newline (the
- * caller adds the file's own). An array whose items are all scalars is written on one line ({@code [1, 2, 3]}); an empty
- * object or array is {@code {}} or {@code []}. Numbers are written with {@link BigDecimal#toPlainString()}, so a text the
- * writer made parses and writes back byte for byte. A {@code double} is never written directly: round it first with
- * {@link #ms}, {@link #ratio}, {@link #mm}, or {@link #exact}, so every stored number has a stated precision.
+ * Minimal JSON model with a deterministic writer (byte-for-byte round trip). Round doubles with {@link #ms}, {@link
+ * #ratio}, {@link #mm}, or {@link #exact}.
  */
 public final class FieldLabJson {
     private static final MathContext THREE = new MathContext(3, RoundingMode.HALF_EVEN);

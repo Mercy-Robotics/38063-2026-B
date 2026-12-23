@@ -3,21 +3,15 @@ package org.firstinspires.ftc.teamcode.sim.ball;
 import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 import org.firstinspires.ftc.teamcode.game.HiveModel;
 import org.firstinspires.ftc.teamcode.sim.shot.CellContact;
+import org.firstinspires.ftc.teamcode.sim.shot.ContactShape;
 import org.firstinspires.ftc.teamcode.sim.shot.ShotRig;
 import org.firstinspires.ftc.teamcode.sim.shot.ShotTruthWorld;
 import org.firstinspires.ftc.teamcode.sim.shot.TruthFlight;
 import org.firstinspires.ftc.teamcode.sim.shot.TruthLaunch;
 
 /**
- * A ball leaving the wheels in the match sim: the truth pieces, unchanged. {@link TruthLaunch}
- * turns the true wheel speed, hood, turret, lift, and chassis motion at release into the ball's state (with the
- * world's shot-to-shot noise) and the wheel's speed after the ball (the dip); {@link TruthFlight} and
- * {@link CellContact} fly it against the red HIVE's up CELL with the tiles under it. A ball that settles in the cup is
- * IN; any other ends on the floor where its flight ended.
- *
- * <p>Only the red HIVE's CELLs are in the contact scene (the match scenarios play RED); a ball toward the blue HIVE
- * lands on the floor. The CELL follows the HIVE's state at release (AUD UP or REAR UP); a ball arriving while the HIVE
- * swings bounces out [est].
+ * A launch in the match sim: {@link TruthLaunch}, {@link TruthFlight}, and {@link CellContact} fly it at the red
+ * HIVE's up CELL (match scenarios play RED). A ball arriving during a swing bounces out [est].
  */
 public final class BallLaunch {
     /** The truth world (true coefficients, noise, per-ball draws). */
@@ -39,7 +33,7 @@ public final class BallLaunch {
     public double lastWheelAfter;
     public CellContact.Outcome lastOutcome;
 
-    /** Watches launches for the sim view ({@code sim/view/FlightTrack}); it reads only and never changes a flight. */
+    /** Watches launches for the sim view; read only. */
     public interface Watcher {
         /** {@code b} was launched at {@code nowNs}; {@link #sampleLast} gives its true path. */
         void launched(Ball b, long nowNs, BallLaunch from);
@@ -59,14 +53,11 @@ public final class BallLaunch {
             cells[k] = ShotRig.fieldCell(code);
             scenes[k] = new CellContact();
             cells[k].addTo(scenes[k], truth.corCell, truth.muCell);
-            scenes[k].add(new CellContact.Ground(0.0, ShotTruthWorld.COR_TILE, ShotTruthWorld.MU_TILE));
+            scenes[k].add(new ContactShape.Ground(0.0, ShotTruthWorld.COR_TILE, ShotTruthWorld.MU_TILE));
         }
     }
 
-    /**
-     * Launches {@code b} from the robot now: fills its flight result ({@link Ball#landNs}, {@link Ball#landsInCell},
-     * the landing point) and returns the main-shaft speed after the ball.
-     */
+    /** Launches {@code b} now: fills its flight result and returns the main-shaft speed after the ball. */
     double launch(Ball b, RobotTruth r, Hives hives, long nowNs, double feedMps) {
         truth.newBall(b.piece == Ball.POLLEN ? ShotTruthWorld.POLLEN : ShotTruthWorld.NECTAR, truthBall);
         mech.piece = truthBall.piece;
@@ -118,9 +109,8 @@ public final class BallLaunch {
     }
 
     /**
-     * The last launch's true path, flown again from its release state on its own flight copy through the same scene
-     * (the same steps and contacts, so the same path): x, y, z (frame F, m) every {@code everyS} from the release, then
-     * the end point; at most {@code max} points. Draws nothing and changes no sim state. Returns the points written.
+     * The last launch's true path, flown again on a copy: x, y, z (frame F, m) every {@code everyS} plus the end,
+     * at most {@code max} points. Changes no sim state; returns the count.
      */
     public int sampleLast(double everyS, double[] xyz, int max) {
         replay.ball(truthBall, truth.rhoKgM3, truth.gMps2);

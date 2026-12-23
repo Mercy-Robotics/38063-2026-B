@@ -14,11 +14,7 @@ import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
 
-/**
- * Recorded sim matches (SIM-3D-DESIGN 7, {@code simMatch}): a TeleOp match from {@link Scenarios} with a
- * {@link SimRecorder} on every loop, written as {@code <yyyymmdd-hhmmss>-<scenario>-s<seed>.wpilog} plus a
- * {@code .summary.txt} (the run summary line and the referee report) under {@link #runsDir}.
- */
+/** Recorded sim matches ({@code simMatch}): a WPILOG and summary with the referee report per run. */
 public final class SimViewRuns {
     private SimViewRuns() {
     }
@@ -59,11 +55,7 @@ public final class SimViewRuns {
         }
     }
 
-    /**
-     * Plays a whole TeleOp match of {@code scenario} at {@code seed} with the recorder on (INIT, START, to 0:00 and the
-     * referee's assessment) and writes its files into {@code dir}. {@code playS} below 0 plays to the end; otherwise
-     * only that many seconds of TELEOP.
-     */
+    /** Plays a TeleOp match with the recorder on; {@code playS} below 0 plays to the end. */
     public static Result recordTeleop(String scenario, long seed, double playS, File dir) throws IOException {
         SimCalibration.apply(); // the bench calibration a robot has before its first match (as TeleOpMatchSimTest)
         try {

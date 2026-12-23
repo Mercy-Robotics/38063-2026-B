@@ -5,20 +5,9 @@ import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 import java.util.SplittableRandom;
 
 /**
- * The FLOWERs' POLLEN stacks and the shovel drain (SHOVEL-SPEC-v2 16, every
- * number [VERIFY SHOVEL-v2]). FLOWER only: the shovel never takes a loose ball.
- *
- * <ul>
- * <li>Each FLOWER starts with 4 POLLEN (manual 10.3.1) on its axis ({@code FieldConfig} FLOWER axes).</li>
- * <li><b>Insert:</b> with the robot docked (the FLOWER axis inside the bed's reach in front of the robot, within the
- * dock's lateral gate) and the bail at INSERT, the bed is under the stack: the whole stack rests on it (transitive
- * CONTROL, G407 counts all of it).</li>
- * <li><b>Drain:</b> a ball leaves the bed only while the bail is tilted to at least the stack's start slope (drawn per
- * seed) and below the docked limit, with the intake roller pulling in, and the path has room at the mouth; the first
- * after {@link #FIRST_S}, then one every {@link #INTERVAL_S} [est].</li>
- * <li><b>Undock:</b> backing off with balls still on the bed leaves them in the FLOWER (the bed slides out from under).</li>
- * </ul>
- * The dock reach and the start slope are estimates, not field-CAD numbers: they are measured on the team's own FLOWER.
+ * FLOWER POLLEN stacks and the shovel drain [VERIFY SHOVEL-v2]. Docked with the bail at INSERT the whole stack
+ * rests on the bed (all count as CONTROL); balls drain one at a time only while tilted with the intake pulling;
+ * backing off leaves them.
  */
 public final class FlowerDrain {
     /** FLOWERs and the POLLEN each starts with (manual 10.3.1). */

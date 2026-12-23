@@ -2,10 +2,7 @@ package org.firstinspires.ftc.shared.bench;
 
 import org.firstinspires.ftc.shared.fieldmath.FieldLabKeys.Tx;
 
-/**
- * One hub transaction of an FL-02 synthetic loop ({@link TxMix}). {@link #costKey} is the matching
- * {@code txCostsMs} key ({@code FieldLabKeys.Tx}), so the sim charges each op at its measured FL-01 cost.
- */
+/** One hub transaction of a {@link TxMix} loop; {@link #costKey} is its {@code txCostsMs} key. */
 public enum MixOp {
     /** Control Hub bulk read. */
     BULK_CH(Tx.BULK_CH),

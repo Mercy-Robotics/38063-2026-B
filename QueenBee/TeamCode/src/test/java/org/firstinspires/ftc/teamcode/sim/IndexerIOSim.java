@@ -8,15 +8,8 @@ import org.firstinspires.ftc.teamcode.sim.ball.BallWorld;
 import org.firstinspires.ftc.teamcode.sim.ball.S1Model;
 
 /**
- * The indexer roller (EH motor), the gate crank (CH CR servo), the escapement Axon (CH servo through SPM 4; sent only
- * while {@code escapementCommanded}), the S2 break-beam (CH digital, bulk), and the S1 Color V3 (one I2C read every loop
- * only while {@code s1Enabled}; with balls off it reads an empty chute). The ball path keeps its own escapement model
- * ({@code IndexerPath}: the balls behind are held while the gate is open).
- *
- * <p>M5 ball world on ({@code SimWorld.Options.balls}): S2 is the path's beam state at the CH snapshot time (exact to
- * the physics step), S1 is the {@code S1Model} reading at the read's own time (typed only after half an integration
- * period in the window), and the roller's over-current alert comes from the plant (a wedged ball). The EH bulk snapshot
- * has no over-current bit yet, so the alert is read from the plant at the read [handoff: SimBus].
+ * Indexer roller, gate crank, escapement, S2 break-beam, and S1 color sensor. With balls on, S2 and S1 come from
+ * the ball path and {@code S1Model}; the over-current alert is read from the plant (not in the EH bulk snapshot).
  */
 public final class IndexerIOSim implements IndexerIO {
     /** What S1 reports with nothing in front of it [est]. */

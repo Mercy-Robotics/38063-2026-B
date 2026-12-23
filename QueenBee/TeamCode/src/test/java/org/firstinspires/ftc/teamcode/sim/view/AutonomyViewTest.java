@@ -27,11 +27,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The hub writer's autonomy entries ({@link AScopeView.Autonomy}): with no source set a view writes
- * exactly what it wrote before; each entry is started in the frame where its source first appears (the Pose3d schemas
- * with the first Pose3d entry); one group per frame in turn; the tracks, the ball map by world kind, the sampled path,
- * and the component poses decode to what the sources hold through the frame transform; a frame stays within
- * {@link AScopeView#worstFrameBytes()}; a dropped frame starts its entries again; and a steady frame allocates nothing.
+ * Autonomy view entries: nothing extra without sources, one group per frame, correct decoding, size bound, restart
+ * after a drop, and no steady-state allocation.
  */
 public class AutonomyViewTest {
     static final int BIG = 1 << 16;

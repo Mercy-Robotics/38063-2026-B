@@ -5,30 +5,16 @@ import static org.junit.Assert.assertTrue;
 
 import org.firstinspires.ftc.teamcode.core.KineticPort;
 import org.firstinspires.ftc.teamcode.sim.Scenarios;
-import org.junit.After;
-import org.junit.Assume;
-import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
+import org.junit.rules.ExternalResource;
 
-/**
- * {@code GateFaultSimTest}: {@code teleop-gate-stuck}
- * holds the score job with 4 aboard and the crank stuck. The robot tries a turn, finishes it slowly, reverses the
- * indexer briefly and retries once, then raises {@code GATE_FAULT}: no ball leaves and the gate gets no feed command
- * after the fault (no feeding until re-phased). Skipped until CORE phase B.
- */
+/** A stuck crank with 4 balls aboard: the recovery steps, then GATE_FAULT and no more feeding. */
 public class GateFaultSimTest {
     static final long SEED = 5401L;
 
-    @Before
-    public void wired() {
-        Assume.assumeTrue("the gate crank is wired in CORE phase B", SuperProbe.wired());
-        SimCalibration.apply(); // the bench calibration a robot has before its first match
-    }
-
-    @After
-    public void uncalibrate() {
-        SimCalibration.restore();
-    }
+    @Rule
+    public final ExternalResource calibration = SimCalibration.rule();
 
     @Test
     public void aStuckCrankWalksTheRecoveryStepsThenFaults() {
@@ -44,7 +30,7 @@ public class GateFaultSimTest {
                 maxGate[0] = Math.max(maxGate[0], g);
                 slow[0] |= g > 0.0 && g < 0.9 * maxGate[0];
                 indexerBack[0] |= run.world.indexerPower() < 0.0;
-                if (run.probe.bool("gateFault")) {
+                if (run.sup().gateFault) {
                     faultAt[0] = run.nowNs();
                 }
             } else if (run.nowNs() - faultAt[0] > 100_000_000L) {

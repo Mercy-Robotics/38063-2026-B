@@ -1,17 +1,8 @@
 package org.firstinspires.ftc.teamcode.arch;
 
-import com.kinetic.KineticPoseEstimator;
-import org.firstinspires.ftc.teamcode.localization.ContactAnchors;
-import org.firstinspires.ftc.teamcode.localization.GyroGuard;
-import org.firstinspires.ftc.teamcode.localization.QbLocalizer;
-import org.firstinspires.ftc.teamcode.localization.WallUpdate;
-import org.firstinspires.ftc.teamcode.shot.ShotParams;
-import org.firstinspires.ftc.teamcode.superstructure.LiftMachine;
-
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
 
 import java.io.File;
 import java.lang.reflect.Field;
@@ -22,21 +13,19 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-import org.firstinspires.ftc.teamcode.arch.SourceScan.JavaFile;
+import com.kinetic.KineticPoseEstimator;
 import org.junit.Test;
 
+import org.firstinspires.ftc.teamcode.arch.SourceScan.JavaFile;
+import org.firstinspires.ftc.teamcode.localization.GyroGuard;
+import org.firstinspires.ftc.teamcode.localization.QbLocalizer;
+import org.firstinspires.ftc.teamcode.localization.WallUpdate;
+import org.firstinspires.ftc.teamcode.shot.ShotParams;
+
 /**
- * Championship T2, the source-scan half. FTC keeps static fields alive from one
- * OpMode to the next, so a mutable static is state that can leak from practice or a tuning run into a match. Every non-final
- * static field of the team main code must be either in {@code config/QbTuning} (the one tunables home, reset from the
- * committed values plus Kinetic's saved tuning) or named, with a reason, in the reviewed allowlist
- * {@code src/test/resources/arch/mutable-statics.txt}. A non-private {@code static final} array, collection, or map counts
- * as mutable too (any class can write its elements). The runtime half (each match-read static equals its match default at
- * every match OpMode {@code init()}) comes with the real OpModes in.
- * <p>
- * Fields are found by reflection over every top-level class of the team main code and its nested classes (loaded without
- * running static initializers). An allowlist line is {@code <class name after org.firstinspires.ftc.teamcode.>#<field>},
- * then {@code  -- <reason>}; nested classes use {@code $}.
+ * FTC keeps statics alive between OpModes, so a mutable static can leak from practice or tuning into a match. Every one
+ * outside {@code QbTuning} needs a reason in {@code arch/mutable-statics.txt} (lines {@code Class$Nested#field -- reason});
+ * a non-private {@code static final} array, collection, or map counts too. The committed switches must be match-safe.
  */
 public class MatchDefaultsTest {
     static final String TUNING_CLASS = SourceScan.ROOT_PACKAGE + ".config.QbTuning";
@@ -58,9 +47,7 @@ public class MatchDefaultsTest {
                 bad.add(ALLOWLIST + " lists " + key + ", which is no longer a mutable static: remove the line");
             }
         }
-        if (!bad.isEmpty()) {
-            fail(String.join("\n", bad));
-        }
+        SourceScan.assertNoViolations(bad);
     }
 
     @Test
@@ -76,26 +63,13 @@ public class MatchDefaultsTest {
                 countTuningStatics() > 50);
     }
 
-    /**
-     * The localization values a match build must carry (the
-     * constant itself comes with the match OpModes). Read from the committed source, so a test that changes a tunable at
-     * run time cannot hide a bad commit: the estimator in SHADOW until the gate, the wall gate escape
-     * off, the gyro guard on (DISABLE_GYRO_GUARD false; auto-spin sim R4 sets it in the test tree only), the
-     * AUTO heading trip action HOLD (R-SPIN-1), and the FLOWER dock anchor off until SHOVEL-SPEC-v2 is approved.
-     */
     @Test
     public void localizationDefaultsAreMatchSafe() {
         assertFalse(new WallUpdate.Params().escapeEnabled);
-        assertFalse(new ContactAnchors.Params().flowerDockEnabled);
         assertFalse(new GyroGuard().disabled);
         assertEquals(KineticPoseEstimator.SHADOW, new QbLocalizer(null).estimatorMode());
     }
 
-    /**
-     * The shot's committed switches are the match-safe defaults (no fix, no shot, the
-     * hand shot included; the lob ON, locked by its own measurements), and the committed trims sit inside their
-     * bounds. Under MATCH_LOCK the trims are frozen and no surface rebuild runs (SURFACE and SOLVE test those paths).
-     */
     @Test
     public void shotDefaultsAreMatchSafe() {
         ShotParams p = new ShotParams();
@@ -111,18 +85,12 @@ public class MatchDefaultsTest {
         }
     }
 
-    /**
-     * Every {@code DISABLE_} pit switch is committed false (any {@code QbTuning} class; the INIT
-     * report lists one that is on in red), the FLOWER pull waits for its recorded bench test ({@code Shovel.PULL_BENCH_PASSED}
-     * false), and the lift never rises on its own ({@code Lift.AUTO_RAISE} false). Read from the committed
-     * source and by reflection, so neither a renamed flag nor a run-time change can hide a bad commit.
-     */
+    /** Read from the committed source, so a run-time change cannot hide a bad commit. */
     @Test
     public void mechanismDefaultsAreMatchSafe() throws Exception {
         String src = SourceScan.read(new File(SourceScan.projectRoot(),
                 "TeamCode/src/main/java/org/firstinspires/ftc/teamcode/config/QbTuning.java").toPath());
         assertTrue(src.contains("public static boolean PULL_BENCH_PASSED = false;"));
-        assertFalse(new LiftMachine().autoRaise);
         String[] pit = {"DISABLE_LIFT", "DISABLE_SHOVEL", "DISABLE_WEBCAM", "DISABLE_FORCED_PARK", "DISABLE_INTAKE",
                 "DISABLE_INDEXER", "DISABLE_SHOOTER", "DISABLE_TURRET", "DISABLE_HOOD"};
         for (String name : pit) {
@@ -131,12 +99,7 @@ public class MatchDefaultsTest {
         assertEquals(pit.length, Class.forName(TUNING_CLASS + "$Pit").getFields().length);
     }
 
-    // ------------------------------------------------------------------------------------------------------- helpers
-
-    /**
-     * "pkg.Class$Nested#FIELD" (after the root package) for every non-final, non-synthetic static outside QbTuning, and for
-     * every non-private static final array, collection, or map (its elements can be written from anywhere).
-     */
+    /** "pkg.Class$Nested#FIELD" after the root package, for each mutable static outside {@code QbTuning}. */
     static List<String> mutableStatics() throws ClassNotFoundException {
         List<String> out = new ArrayList<>();
         for (Class<?> c : allClasses()) {

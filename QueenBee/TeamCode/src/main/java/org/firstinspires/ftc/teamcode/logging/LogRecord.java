@@ -1,18 +1,16 @@
 package org.firstinspires.ftc.teamcode.logging;
 
+import java.util.Arrays;
+
 /**
- * The fixed-layout record buffer every Inputs and Outputs class writes to and reads from:
- * preallocated bytes, primitives only, big-endian, doubles as raw bits (so a replayed value is bit-identical). Each class
- * writes its fields in one fixed order and reads them back in the same order; there is no reflection and no allocation
- * per loop. A count-prefixed array (Limelight tags, webcam detections, tuning changes) writes its count, then only the
- * live entries; its reader zeroes the rest.
+ * The fixed-layout record buffer every Inputs and Outputs class writes to and reads from: big-endian, doubles as raw bits
+ * (a replayed value is bit-identical), no allocation per loop.
  * <p>
- * Never throws on the loop path: a write past the end sets {@link #overflowed()} and is dropped; a read past the end
- * returns 0 and sets {@link #underflowed()}. {@code InputLog} (LOG) owns what happens to a full record.
+ * Never throws on the loop path: a write past the end is dropped and sets {@link #overflowed()}; a read past the end
+ * returns 0 and sets {@link #underflowed()}.
  */
 public final class LogRecord {
-    /** Default capacity (bytes): well above the worst-case M1 record. */
-    public static final int DEFAULT_CAPACITY = 16 * 1024;
+    private static final int DEFAULT_CAPACITY = 16 * 1024;
 
     private final byte[] buf;
     private int pos;
@@ -57,16 +55,11 @@ public final class LogRecord {
         return reading ? limit : pos;
     }
 
-    /** The read or write position. */
     public int position() {
         return pos;
     }
 
-    public int capacity() {
-        return buf.length;
-    }
-
-    /** The backing bytes (for {@code InputLog} to copy {@link #length()} of them). */
+    /** The backing bytes; {@link #length()} of them are live. */
     public byte[] bytes() {
         return buf;
     }
@@ -88,8 +81,6 @@ public final class LogRecord {
     public boolean underflowed() {
         return underflow;
     }
-
-    // ------------------------------------------------------------------------------------------------ writers
 
     public void putByte(int v) {
         if (pos + 1 > buf.length) {
@@ -129,12 +120,11 @@ public final class LogRecord {
         putLong(Double.doubleToRawLongBits(v));
     }
 
-    /** An enum as its ordinal (one byte; every Queen Bee enum in a record has under 128 values). */
+    /** An enum as its ordinal in one byte (so under 128 values), -1 for null. */
     public void putEnum(Enum<?> v) {
         putByte(v == null ? -1 : v.ordinal());
     }
 
-    /** {@code n} doubles. */
     public void putDoubles(double[] a, int n) {
         for (int i = 0; i < n; i++) {
             putDouble(a[i]);
@@ -158,8 +148,6 @@ public final class LogRecord {
             putBool(a[i]);
         }
     }
-
-    // ------------------------------------------------------------------------------------------------ readers
 
     public int getByte() {
         if (pos + 1 > limit) {
@@ -205,6 +193,11 @@ public final class LogRecord {
         return i < 0 || i >= values.length ? null : values[i];
     }
 
+    public <E extends Enum<E>> E getEnum(E[] values, E fallback) {
+        E v = getEnum(values);
+        return v == null ? fallback : v;
+    }
+
     public void getDoubles(double[] a, int n) {
         for (int i = 0; i < n; i++) {
             a[i] = getDouble();
@@ -231,7 +224,26 @@ public final class LogRecord {
 
     /** Reads a count written before a count-prefixed array, clamped to 0 to {@code max}. */
     public int getCount(int max) {
-        int n = getInt();
+        return clampCount(getInt(), max);
+    }
+
+    public static int clampCount(int n, int max) {
         return n < 0 ? 0 : Math.min(n, max);
+    }
+
+    /** Reads the {@code n} live entries of a count-prefixed array and zeroes the rest. */
+    public void getCounted(double[] a, int n) {
+        getDoubles(a, n);
+        Arrays.fill(a, n, a.length, 0.0);
+    }
+
+    public void getCounted(int[] a, int n) {
+        getInts(a, n);
+        Arrays.fill(a, n, a.length, 0);
+    }
+
+    public void getCounted(long[] a, int n) {
+        getLongs(a, n);
+        Arrays.fill(a, n, a.length, 0L);
     }
 }

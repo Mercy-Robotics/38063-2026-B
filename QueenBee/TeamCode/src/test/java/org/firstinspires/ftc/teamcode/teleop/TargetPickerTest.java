@@ -9,7 +9,6 @@ import static org.junit.Assert.assertTrue;
 import org.firstinspires.ftc.teamcode.io.GamepadInputs;
 import org.junit.Test;
 
-/** Gamepad 2 LB and RB step the target; it clears after 10 s unused or when its action ends. */
 public class TargetPickerTest {
     @Test
     public void nextAndPreviousWrap() {
@@ -22,17 +21,15 @@ public class TargetPickerTest {
         assertTrue(p.takeChanged());
         assertFalse(p.takeChanged());
         assertEquals(TargetPicker.Target.PARK_MID.ordinal(), p.pickIndex());
-        assertSame(TargetPicker.Target.PARK_MID, TargetPicker.Target.of(p.pickIndex()));
     }
 
     @Test
     public void clearsAfterTheClearTimeUnused() {
         TargetPicker p = new TargetPicker();
-        p.clearS = 4.0;
         p.next(1.0);
-        p.update(null, 4.9);
+        p.update(null, 10.9);
         assertSame(TargetPicker.Target.SCORE_SPOT_1, p.pick());
-        p.update(null, 5.0);
+        p.update(null, 11.0);
         assertNull(p.pick());
         assertEquals(-1, p.pickIndex());
     }

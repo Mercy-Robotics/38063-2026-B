@@ -6,10 +6,7 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
-/**
- * Pinpoint heading against the hub IMU: over the limit the check trips, and the card's guard stops every motor at
- * zero power (AUTO-SPIN lesson; hold).
- */
+/** Over the limit the check trips and the guard stops every motor. */
 public class HeadingCheckTest {
     private static double rad(double deg) {
         return Math.toRadians(deg);

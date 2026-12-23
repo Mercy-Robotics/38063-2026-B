@@ -3,13 +3,11 @@ package org.firstinspires.ftc.teamcode.perception;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 
 /**
- * The webcam's pinhole model and mount (lane B): pixel to a horizontal field plane and back, with the
- * robot pose at the frame's capture time. The mount pose comes from the generated config ({@link #fromConfig}; CAD values
- * never appear in this file); intrinsics are [VERIFY] until FieldLab FL-VIS-1. Pure, allocation-free after construction.
+ * The webcam's pinhole model and mount: pixel to a horizontal field plane and back, with the robot pose at the frame's
+ * capture time.
  * <p>
- * Frames: robot +x forward, +y left, +z up (meters); the camera looks along {@code f} (pitched down by
- * {@link #pitchDownRad}, yawed left by {@link #yawRad}); image u grows to the right ({@code r}), v grows downward
- * ({@code d}). Field frame F: the half-turn alliance flip never applies here (poses are already in F).
+ * Robot frame: +x forward, +y left, +z up (m). The camera looks along {@code f}; image u grows along {@code r} (right),
+ * v along {@code d} (down). Methods ending in {@code Cs} take the heading's cosine and sine.
  */
 public final class CameraModel {
     /** Image size the intrinsics are for (VisionPortal at 320 x 240). */
@@ -25,7 +23,7 @@ public final class CameraModel {
     private final double mountZM;
     private final double pitchDownRad;
     private final double yawRad;
-    // Camera axes in the robot frame.
+    // camera axes in the robot frame
     private final double fX;
     private final double fY;
     private final double fZ;
@@ -61,23 +59,18 @@ public final class CameraModel {
         dZ = -cp;
     }
 
-    /**
-     * The webcam as configured: the mount from {@code QbConfig.Webcam} (generated from the local data file), the
-     * intrinsics here are the C270 nominal 45 x 35 deg.
-     * Setup only.
-     */
+    /** The configured mount with the C270's nominal 45 x 35 deg intrinsics. */
     public static CameraModel fromConfig() {
         double fx = 386.3; // VERIFY
         double fy = 380.6; // VERIFY
         double cx = 160.0; // VERIFY
         double cy = 120.0; // VERIFY
-        double trimRad = StrictMath.toRadians(0.0);
-        // QbConfig pitch is the CAD convention (negative = nose down); this model uses pitch down positive.
+        // QbConfig pitch is negative nose down
         return new CameraModel(fx, fy, cx, cy, QbConfig.Webcam.CENTER_X_M, QbConfig.Webcam.CENTER_Y_M,
-                QbConfig.Webcam.CENTER_Z_M, -QbConfig.Webcam.PITCH_RAD + trimRad, QbConfig.Webcam.YAW_RAD);
+                QbConfig.Webcam.CENTER_Z_M, -QbConfig.Webcam.PITCH_RAD, QbConfig.Webcam.YAW_RAD);
     }
 
-    /** The configured mount at another pitch (a P1 study or the sim at 25 deg down); intrinsics as {@link #fromConfig}. */
+    /** The configured camera at another pitch. */
     public static CameraModel fromConfigAtPitch(double pitchDownRad) {
         CameraModel c = fromConfig();
         return new CameraModel(c.fxPx, c.fyPx, c.cxPx, c.cyPx, c.mountXM, c.mountYM, c.mountZM, pitchDownRad, c.yawRad);
@@ -93,7 +86,6 @@ public final class CameraModel {
                 StrictMath.sin(robotHeadingRad), outXY);
     }
 
-    /** {@link #pixelToFloor} with the heading's cosine and sine precomputed (one pair per frame). */
     public boolean pixelToFloorCs(double uPx, double vPx, double planeZM, double robotXM, double robotYM, double cosH,
                                   double sinH, double[] outXY) {
         double a = (uPx - cxPx) / fxPx;
@@ -120,12 +112,10 @@ public final class CameraModel {
                 StrictMath.sin(robotHeadingRad), outUV);
     }
 
-    /** {@link #floorToPixel} with the heading's cosine and sine precomputed. */
     public boolean floorToPixelCs(double xM, double yM, double zM, double robotXM, double robotYM, double cosH,
                                   double sinH, double[] outUV) {
         double ex = xM - robotXM;
         double ey = yM - robotYM;
-        // Field offset into the robot frame, then relative to the lens.
         double qx = cosH * ex + sinH * ey - mountXM;
         double qy = -sinH * ex + cosH * ey - mountYM;
         double qz = zM - mountZM;
@@ -155,12 +145,10 @@ public final class CameraModel {
     }
 
     /**
-     * The diameter in pixels a ball of {@code diameterM} has when its center sits on image row {@code vPx} at the image
-     * center column, resting on the floor (center plane z = diameter / 2); 0 above the horizon. Robot-relative, so the
-     * processor's size-versus-row table comes from it at INIT.
+     * The diameter (px) of a ball of {@code diameterM} resting on the floor with its center on image row {@code vPx},
+     * center column; 0 above the horizon.
      */
     public double expectedDiameterPx(double vPx, double diameterM) {
-        double a = 0.0;
         double b = (vPx - cyPx) / fyPx;
         double rz = fZ + b * dZ;
         double dz = diameterM / 2.0 - mountZM;
@@ -168,8 +156,8 @@ public final class CameraModel {
             return 0.0;
         }
         double t = dz / rz;
-        double qx = t * (fX + a * rX + b * dX);
-        double qy = t * (fY + a * rY + b * dY);
+        double qx = t * (fX + b * dX);
+        double qy = t * (fY + b * dY);
         double qz = t * rz;
         double depth = qx * fX + qy * fY + qz * fZ;
         return depth > 1e-6 ? fxPx * diameterM / depth : 0.0;

@@ -9,187 +9,110 @@ import org.firstinspires.ftc.teamcode.logging.RecordDelta;
 import org.firstinspires.ftc.teamcode.logging.WpilogReader;
 
 /**
- * A Queen Bee WPILOG cut into loops for replay. A loop starts at its
- * {@code /Loop/Index} record; every raw {@code /Inputs/<group>} and {@code /Outputs/<group>} record after it belongs to that
- * loop. A group not written in a loop holds its last value (the input log writes a group only when it changed), so each
- * loop here has every group's bytes. Groups are matched by entry name, so a log stays readable after a group is added.
+ * A WPILOG cut into loops for replay. A loop starts at its {@code /Loop/Index} record. A group not written in a loop holds
+ * its last value (the log writes a group only when it changed), so each loop here has every group's bytes. Groups are
+ * matched by entry name, so a log stays readable after a group is added.
  * <p>
- * <b>Gaps:</b> the loop indices must run 0, 1, 2, ... (or start anywhere and step by 1). At the first missing index the
- * log is valid only up to the loop before it: {@link #validLoops()} counts those loops and {@link #validity()} says
- * "replay not valid after loop N". A file without the
- * {@code /Loop/End} record {@code InputLog.stop()} writes (a power cut, a crash) is valid up to the loop before its last.
- * <p>
- * Laptop only (it allocates while parsing); the per-loop accessors return references and allocate nothing.
+ * The indices must step by 1. The log is valid only up to the loop before the first missing index; a file with no
+ * {@code /Loop/End} record (a power cut, a crash) is valid up to the loop before its last. Laptop only: parsing allocates.
  */
 public final class ReplayLog {
+    /** One loop's records as of its end; a slot is null until the log writes it. */
+    private static final class Loop {
+        final long index;
+        byte[] context;
+        byte[][] slots;
+        double[] truth;
+
+        Loop(long index) {
+            this.index = index;
+        }
+    }
+
     private final LogSchema schema;
     private final LogMetadata metadata;
-    private final int loops;
-    private final long[] loopIndex;
-    private final byte[][] loopContext;
-    private final byte[][][] inputs;
-    private final byte[][][] outputs;
-    /** Per loop: {@code /Shot/Solution} and {@code /Shot/Fire} as of that loop (null when never written). */
-    private final byte[][][] shots;
-    private final double[][] truth;
+    private final List<Loop> loops = new ArrayList<>();
+    /** Slots are the input groups, then the output groups, then the two shot records. */
+    private final int firstOutput;
+    private final int firstShot;
     private final int validLoops;
     private final String validity;
-    private final boolean truncated;
 
     public ReplayLog(WpilogReader.Log log, LogSchema schema) {
         this.schema = schema;
         this.metadata = LogMetadata.parse(log.extraHeader);
-        this.truncated = log.truncated;
-        int ni = schema.inputGroups();
-        int no = schema.outputGroups();
-
-        // Which schema group each entry id feeds (by name).
-        int maxId = 0;
-        for (WpilogReader.Entry e : log.entries) {
-            maxId = Math.max(maxId, e.id);
+        firstOutput = schema.inputGroups();
+        firstShot = firstOutput + schema.outputGroups();
+        List<String> slotNames = new ArrayList<>();
+        for (int g = 0; g < schema.inputGroups(); g++) {
+            slotNames.add(schema.inputEntryName(g));
         }
-        int[] inputOf = new int[maxId + 1];
-        int[] outputOf = new int[maxId + 1];
-        int[] role = new int[maxId + 1]; // 1 index, 2 loop context, 3 input, 4 output, 5 truth, 6 end, 7 and 8 shot
-        for (WpilogReader.Entry e : log.entries) {
-            inputOf[e.id] = -1;
-            outputOf[e.id] = -1;
-            if (e.name.equals(LogSchema.LOOP_INDEX)) {
-                role[e.id] = 1;
-            } else if (e.name.equals(LogSchema.LOOP_CONTEXT)) {
-                role[e.id] = 2;
-            } else if (e.name.equals(LogSchema.FIELD_TRUTH)) {
-                role[e.id] = 5;
-            } else if (e.name.equals(LogSchema.LOOP_END)) {
-                role[e.id] = 6;
-            } else if (e.name.equals(LogSchema.SHOT_SOLUTION)) {
-                role[e.id] = 7;
-            } else if (e.name.equals(LogSchema.SHOT_FIRE)) {
-                role[e.id] = 8;
-            } else {
-                for (int g = 0; g < ni; g++) {
-                    if (e.name.equals(schema.inputEntryName(g))) {
-                        inputOf[e.id] = g;
-                        role[e.id] = 3;
-                    }
-                }
-                for (int g = 0; g < no; g++) {
-                    if (e.name.equals(schema.outputEntryName(g))) {
-                        outputOf[e.id] = g;
-                        role[e.id] = 4;
-                    }
-                }
-            }
+        for (int g = 0; g < schema.outputGroups(); g++) {
+            slotNames.add(schema.outputEntryName(g));
         }
+        slotNames.add(LogSchema.SHOT_SOLUTION);
+        slotNames.add(LogSchema.SHOT_FIRE);
 
-        List<Long> idx = new ArrayList<>();
-        List<byte[]> ctx = new ArrayList<>();
-        List<byte[][]> in = new ArrayList<>();
-        List<byte[][]> out = new ArrayList<>();
-        List<byte[][]> sh = new ArrayList<>();
-        List<double[]> tr = new ArrayList<>();
-        byte[][] curIn = new byte[ni][];
-        byte[][] curOut = new byte[no][];
-        byte[][] curShot = new byte[2][];
-        boolean open = false;
+        byte[][] slots = new byte[slotNames.size()][];
+        byte[] context = null;
+        Loop loop = null;
         boolean ended = false;
-        byte[] lastCtx = null;
         for (WpilogReader.Record r : log.records) {
-            int id = r.entry.id;
-            switch (role[id]) {
-                case 1:
-                    if (open) {
-                        in.set(in.size() - 1, curIn.clone());
-                        out.set(out.size() - 1, curOut.clone());
-                        sh.set(sh.size() - 1, curShot.clone());
-                    }
-                    idx.add((long) r.asDouble());
-                    ctx.add(null);
-                    in.add(null);
-                    out.add(null);
-                    sh.add(null);
-                    tr.add(null);
-                    open = true;
-                    break;
-                case 2:
-                    if (open) {
-                        lastCtx = decode(lastCtx, r.payload);
-                        ctx.set(ctx.size() - 1, lastCtx);
-                    }
-                    break;
-                case 3:
-                    if (open) {
-                        curIn[inputOf[id]] = decode(curIn[inputOf[id]], r.payload);
-                    }
-                    break;
-                case 4:
-                    if (open) {
-                        curOut[outputOf[id]] = decode(curOut[outputOf[id]], r.payload);
-                    }
-                    break;
-                case 5:
-                    if (open) {
-                        tr.set(tr.size() - 1, r.asDoubles());
-                    }
-                    break;
-                case 6:
-                    ended = true;
-                    break;
-                case 7:
-                case 8:
-                    if (open) {
-                        int k = role[id] - 7;
-                        curShot[k] = decode(curShot[k], r.payload);
-                    }
-                    break;
-                default:
-                    break;
+            String name = r.entry.name;
+            if (name.equals(LogSchema.LOOP_END)) {
+                ended = true;
+            } else if (name.equals(LogSchema.LOOP_INDEX)) {
+                if (loop != null) {
+                    loop.slots = slots.clone();
+                }
+                loop = new Loop((long) r.asDouble());
+                loops.add(loop);
+            } else if (loop == null) {
+                continue; // before the first loop
+            } else if (name.equals(LogSchema.LOOP_CONTEXT)) {
+                context = decode(context, r.payload);
+                loop.context = context;
+            } else if (name.equals(LogSchema.FIELD_TRUTH)) {
+                loop.truth = r.asDoubles();
+            } else {
+                int k = slotNames.indexOf(name);
+                if (k >= 0) {
+                    slots[k] = decode(slots[k], r.payload);
+                }
             }
         }
-        if (open) {
-            in.set(in.size() - 1, curIn.clone());
-            out.set(out.size() - 1, curOut.clone());
-            sh.set(sh.size() - 1, curShot.clone());
+        if (loop != null) {
+            loop.slots = slots;
         }
-        loops = idx.size();
-        loopIndex = new long[loops];
-        loopContext = new byte[loops][];
-        inputs = new byte[loops][][];
-        outputs = new byte[loops][][];
-        shots = new byte[loops][][];
-        truth = new double[loops][];
-        int valid = loops;
+
+        int valid = 0;
         String why = "";
-        for (int i = 0; i < loops; i++) {
-            loopIndex[i] = idx.get(i);
-            loopContext[i] = ctx.get(i);
-            inputs[i] = in.get(i);
-            outputs[i] = out.get(i);
-            shots[i] = sh.get(i);
-            truth[i] = tr.get(i);
-            if (valid == loops && i > 0 && loopIndex[i] != loopIndex[i - 1] + 1) {
-                valid = i;
-                why = "replay not valid after loop " + loopIndex[i - 1];
-            }
-            if (valid == loops && loopContext[i] == null) {
-                valid = i;
-                why = "replay not valid after loop " + (i == 0 ? -1 : loopIndex[i - 1]) + " (no loop context)";
+        while (valid < loops.size() && why.isEmpty()) {
+            if (valid > 0 && loops.get(valid).index != loops.get(valid - 1).index + 1) {
+                why = notValidAfter(valid, "");
+            } else if (loops.get(valid).context == null) {
+                why = notValidAfter(valid, " (no loop context)");
+            } else {
+                valid++;
             }
         }
-        if ((truncated || !ended) && why.isEmpty() && loops > 0) {
-            // A file without its end record (a power cut, a crash) may end inside a loop: replay stops before it.
-            valid = loops - 1;
-            why = "replay not valid after loop " + (valid == 0 ? -1 : loopIndex[valid - 1]) + " (file cut off)";
+        if ((log.truncated || !ended) && why.isEmpty() && valid > 0) {
+            valid--; // the cut may be inside the last loop
+            why = notValidAfter(valid, " (file cut off)");
         }
         validLoops = valid;
         validity = why;
+    }
+
+    private String notValidAfter(int valid, String reason) {
+        return "replay not valid after loop " + (valid == 0 ? -1 : loops.get(valid - 1).index) + reason;
     }
 
     /**
      * One raw payload ({@link RecordDelta}: a full record, or an XOR delta against {@code base}) as the record's bytes. A
      * new array per change, so earlier loops keep theirs. Null when the delta has no base or is malformed.
      */
-    static byte[] decode(byte[] base, byte[] payload) {
+    private static byte[] decode(byte[] base, byte[] payload) {
         if (payload.length > 0 && payload[0] == RecordDelta.FULL) {
             byte[] out = new byte[payload.length - 1];
             System.arraycopy(payload, 1, out, 0, out.length);
@@ -202,7 +125,6 @@ public final class ReplayLog {
         return RecordDelta.decode(payload, payload.length, out, out.length) < 0 ? null : out;
     }
 
-    /** Reads a whole WPILOG file. */
     public static ReplayLog parse(byte[] wpilog, LogSchema schema) throws WpilogReader.FormatException {
         return new ReplayLog(WpilogReader.read(wpilog), schema);
     }
@@ -217,7 +139,7 @@ public final class ReplayLog {
 
     /** Loops in the file. */
     public int loops() {
-        return loops;
+        return loops.size();
     }
 
     /** Loops before the first gap (all of them in a whole, gap-free log). */
@@ -230,27 +152,23 @@ public final class ReplayLog {
         return validity;
     }
 
-    public boolean truncated() {
-        return truncated;
-    }
-
     public long loopIndex(int i) {
-        return loopIndex[i];
+        return loops.get(i).index;
     }
 
     /** The raw {@code LoopContext} record of loop {@code i}. */
     public byte[] loopContext(int i) {
-        return loopContext[i];
+        return loops.get(i).context;
     }
 
     /** Input group {@code g}'s record as of loop {@code i} (null if the log never wrote it). */
     public byte[] input(int i, int g) {
-        return inputs[i][g];
+        return loops.get(i).slots[g];
     }
 
     /** Output group {@code g}'s record as of loop {@code i} (null if the log never wrote it). */
     public byte[] output(int i, int g) {
-        return outputs[i][g];
+        return loops.get(i).slots[firstOutput + g];
     }
 
     /**
@@ -258,11 +176,11 @@ public final class ReplayLog {
      * (null if the log never wrote it).
      */
     public byte[] shot(int i, int k) {
-        return shots[i][k];
+        return loops.get(i).slots[firstShot + k];
     }
 
     /** The sim's true pose {@code [x, y, headingRad]} written in loop {@code i}, or null. */
     public double[] truth(int i) {
-        return truth[i];
+        return loops.get(i).truth;
     }
 }

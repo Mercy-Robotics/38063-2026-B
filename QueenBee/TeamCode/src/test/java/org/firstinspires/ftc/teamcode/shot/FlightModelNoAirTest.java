@@ -5,11 +5,7 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
-/**
- *: with no air (Cd = CL = 0, no buoyancy) the RK4 flight matches the parabola
- * {@code z(x) = x tan a - g x^2 / (2 v^2 cos^2 a)} within 0.01 mm over 4 m, at the check's 5 ms step, through the Hermite
- * plane crossing.
- */
+/** With no air the flight is the parabola {@code z(x) = x tan a - g x^2 / (2 v^2 cos^2 a)}. */
 public class FlightModelNoAirTest {
     private static final double G = AirSpec.G_STANDARD;
 

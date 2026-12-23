@@ -96,7 +96,7 @@ def meta(card):
 
 
 def synthetic_full():
-    """Every M2 section, synthetic round numbers (never field dimensions)."""
+    """Every section, synthetic round numbers (never field dimensions)."""
     return {"schema": 1, "note": "synthetic", "values": {
         "txCostsMs": {"meta": meta("FL-01"), "bulkCH": dist(2.0), "bulkEH": dist(3.0),
                       "rev2mGetDistance": {"back2back": dist(4.0), "gap20": dist(1.0)},

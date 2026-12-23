@@ -1,10 +1,8 @@
 package org.firstinspires.ftc.teamcode.world;
 
-/**
- * A plain, settable {@link WorldView}: preallocated arrays and scalars with public fields. The world
- * model writes its output here; tests and the other lanes build worlds by hand with it. No logic beyond bounds and
- * {@link #clear}. Contract file: only the integrator changes it.
- */
+import java.util.Arrays;
+
+/** A settable {@link WorldView}: the world model writes its output here, and tests build worlds by hand with it. */
 public final class WorldTable implements WorldView {
     public int ballCount;
     public final double[] ballX = new double[MAX_BALLS];
@@ -49,51 +47,38 @@ public final class WorldTable implements WorldView {
         clear();
     }
 
-    /**
-     * The start of a match: no balls or robots, an empty grid, our up CELL holding the 3 staged NECTAR (5
-     * POLLEN-equivalents, bin 15), every FLOWER FULL with 4 POLLEN, partner P0.
-     */
+    /** The start of a match. */
     public void clear() {
         ballCount = 0;
-        for (int i = 0; i < MAX_BALLS; i++) {
-            ballX[i] = 0.0;
-            ballY[i] = 0.0;
-            ballKind[i] = BallKind.UNKNOWN;
-            ballConf[i] = 0.0;
-            ballSigma[i] = 0.0;
-            ballSource[i] = SOURCE_SEEN;
-            ballGroup[i] = -1;
-            ballGroupShape[i] = GROUP_SINGLE;
-            ballLastSeenS[i] = 0.0;
-        }
+        Arrays.fill(ballX, 0.0);
+        Arrays.fill(ballY, 0.0);
+        Arrays.fill(ballKind, BallKind.UNKNOWN);
+        Arrays.fill(ballConf, 0.0);
+        Arrays.fill(ballSigma, 0.0);
+        Arrays.fill(ballSource, SOURCE_SEEN);
+        Arrays.fill(ballGroup, -1);
+        Arrays.fill(ballGroupShape, GROUP_SINGLE);
+        Arrays.fill(ballLastSeenS, 0.0);
         robotCount = 0;
-        for (int i = 0; i < MAX_ROBOTS; i++) {
-            robotX[i] = 0.0;
-            robotY[i] = 0.0;
-            robotVx[i] = 0.0;
-            robotVy[i] = 0.0;
-            robotRadius[i] = 0.0;
-            robotSigma[i] = 0.0;
-            robotKind[i] = TrackKind.UNKNOWN;
-            robotConf[i] = 0.0;
-            robotStationaryS[i] = 0.0;
-        }
-        for (int i = 0; i < grid.length; i++) {
-            grid[i] = 0.0;
-        }
+        Arrays.fill(robotX, 0.0);
+        Arrays.fill(robotY, 0.0);
+        Arrays.fill(robotVx, 0.0);
+        Arrays.fill(robotVy, 0.0);
+        Arrays.fill(robotRadius, 0.0);
+        Arrays.fill(robotSigma, 0.0);
+        Arrays.fill(robotKind, TrackKind.UNKNOWN);
+        Arrays.fill(robotConf, 0.0);
+        Arrays.fill(robotStationaryS, 0.0);
+        Arrays.fill(grid, 0.0);
         ourUpIsAudience = true;
-        for (int i = 0; i < FILL_BINS; i++) {
-            fillPmf[i] = 0.0;
-        }
-        fillPmf[15] = 1.0;
+        Arrays.fill(fillPmf, 0.0);
+        fillPmf[HiveBelief.START_BIN] = 1.0;
         midTip = false;
         allianceTips = 0;
-        for (int f = 0; f < FLOWERS; f++) {
-            flowerState[f] = FlowerState.FULL;
-            flowerPollenMean[f] = 4.0;
-            flowerFresh[f] = false;
-            flowerLastCheckS[f] = 0.0;
-        }
+        Arrays.fill(flowerState, FlowerState.FULL);
+        Arrays.fill(flowerPollenMean, FlowerBelief.START_POLLEN);
+        Arrays.fill(flowerFresh, false);
+        Arrays.fill(flowerLastCheckS, 0.0);
         partnerPreset = PartnerPreset.P0_UNKNOWN;
         worldVersion = 0;
         frameAgeS = Double.POSITIVE_INFINITY;

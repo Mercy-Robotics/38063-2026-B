@@ -22,15 +22,8 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * {@link IoCostTable} on the real {@code data/fieldlab.json} and on SIM's fixtures: the empty
- * file gives the middle case and "estimated costs"; a filled fixture gives the measured cost per
- * kind through the G4 mixtures; a partial fixture gives "partly measured costs (k of 8 kinds)"; the real file's state
- * and the table's flag agree.
- *
- * <p>{@link Fixtures} derives SIM's fixtures in {@code src/test/resources/fieldlab/} from SHARED's
- * {@code full-fixture.json} (synthetic numbers only), so no hand-typed copy can drift: {@link
- * #fixturesAreDerivedFromTheSharedFullFixture} fails when a committed fixture differs from its derivation (rewrite
- * with {@code -PupdateGolden=fieldlab}).
+ * {@link IoCostTable} on the real {@code data/fieldlab.json} and on fixtures derived from {@code full-fixture.json}
+ * (synthetic numbers); a drifted fixture fails (rewrite with {@code -PupdateGolden=fieldlab}).
  */
 public class IoCostTableTest {
 
@@ -191,13 +184,9 @@ public class IoCostTableTest {
         }
     }
 
-    /**
-     * SIM's fixtures, derived from SHARED's {@code full-fixture.json}: synthetic numbers only, never a
-     * team measurement. Each derived file keeps the full fixture's {@code schema}, a note of its own, and only the
-     * sections SIM reads.
-     */
+    /** Synthetic numbers only; each derived file keeps the schema, its own note, and the sections SIM reads. */
     public static final class Fixtures {
-        /** Every M2 cost and loop section, with the QUIET histogram made consistent with the costs by the sampler. */
+        /** Every cost and loop section, with the QUIET histogram made consistent with the costs by the sampler. */
         public static final String CONSISTENT = "sim-consistent.json";
         /** {@link #CONSISTENT} with every {@code txCostsMs} cost doubled (the loop histogram unchanged). */
         public static final String DOUBLED = "sim-doubled-costs.json";

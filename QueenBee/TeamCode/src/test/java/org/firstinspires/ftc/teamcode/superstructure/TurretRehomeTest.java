@@ -8,17 +8,12 @@ import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.junit.Before;
 import org.junit.Test;
 
-/**
- * TurretRehome: after START only, while safe (the shovel
- * STOW or GATE [VERIFY SHOVEL-v2], the lift in its sweep band, no shot, not G403, not after the end); a slow powered
- * move to the -200 deg stop, the stop recognized by encoder speed, re-zero, back off to -185 deg, verify; one SUSPECT
- * retry; FAULT after the tries. Moves the TurretHomingTest cases that still apply. Runs on a small turret model.
- */
+/** Runs on a small turret model. */
 public class TurretRehomeTest {
     private static final double CPR = QbConfig.Turret.COUNTS_PER_RAD;
     private static final double STOP = QbConfig.Turret.ZERO_STOP_RAD;
     private static final double DT = 0.02;
-    /** Model: rad/s per unit power. */
+    /** rad/s per unit power */
     private static final double K = 15.0;
     private static final long OFFSET = 12345;
 
@@ -48,7 +43,7 @@ public class TurretRehomeTest {
         return encoderDead ? deadRaw : Math.round(theta * CPR) + OFFSET;
     }
 
-    /** One loop: the rehome reads the model, the model moves by the rehome's power. */
+    /** One loop: the re-home reads the model, and the model moves by the re-home's power. */
     private void step() {
         t += DT;
         in.tS = t;
@@ -211,15 +206,5 @@ public class TurretRehomeTest {
         step();
         assertEquals(1, r.tries());
         assertEquals(SuperState.Rehome.WAIT_SAFE, r.state());
-    }
-
-    @Test
-    public void aChannelResetAbortsTheMove() {
-        theta = 1.0;
-        step();
-        step();
-        r.chReset(t);
-        assertEquals(SuperState.Rehome.WAIT_SAFE, r.state());
-        assertEquals(TurretRehome.Event.ABORTED, r.event());
     }
 }

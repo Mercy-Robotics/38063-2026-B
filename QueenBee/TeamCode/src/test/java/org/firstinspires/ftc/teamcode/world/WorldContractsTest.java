@@ -9,8 +9,10 @@ import static org.junit.Assert.assertTrue;
 import org.firstinspires.ftc.teamcode.RobotState;
 import org.firstinspires.ftc.teamcode.config.TuningShadow;
 import org.firstinspires.ftc.teamcode.config.TuningView;
+import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.firstinspires.ftc.teamcode.core.LoopContext;
 import org.firstinspires.ftc.teamcode.game.Alliance;
+import org.firstinspires.ftc.teamcode.game.BallType;
 import org.firstinspires.ftc.teamcode.io.Inputs;
 import org.firstinspires.ftc.teamcode.io.MatchInputs;
 import org.firstinspires.ftc.teamcode.io.WebcamOutputs;
@@ -18,12 +20,7 @@ import org.firstinspires.ftc.teamcode.perception.StaticMap;
 import org.firstinspires.ftc.teamcode.superstructure.SuperState;
 import org.junit.Test;
 
-/**
- * The world contracts as lane B fills them: a fresh world is the start of a match with the start priors
- * (the GARDEN line, P6's drop row), INIT re-seeds on an alliance or preset change, the wiring reads the preset tunable
- * through the view, {@code worldVersion} bumps only on a planner-visible change, S2 pickups remove tracks and FLOWER
- * pulls lower the FLOWER, volleys move the fill pmf, and the webcam request asks for a FLOWER check in range.
- */
+/** The world model's seeding, versioning, ball counting, and webcam request, driven by hand-made inputs. */
 public class WorldContractsTest {
     private final Inputs in = new Inputs();
     private final RobotState state = new RobotState();
@@ -117,8 +114,7 @@ public class WorldContractsTest {
         int garden = countSource(w.view(), WorldView.SOURCE_PRIOR_GARDEN);
 
         // Drive the mouth onto the first GARDEN ball and count one in.
-        double mouth = org.firstinspires.ftc.teamcode.config.generated.QbConfig.Size.EXTENT_FRONT_M
-                + WorldModel.MOUTH_AHEAD_M;
+        double mouth = QbConfig.Size.EXTENT_FRONT_M + WorldModel.MOUTH_AHEAD_M;
         state.xM = w.view().ballXM(0);
         state.yM = w.view().ballYM(0) + mouth;
         state.headingRad = -Math.PI / 2.0;
@@ -128,7 +124,7 @@ public class WorldContractsTest {
         assertNotEquals(v0, w.view().worldVersion());
 
         // A volley of one POLLEN: the pmf moves up by 1 eq times the hit chance.
-        state.sup.firedPiece = org.firstinspires.ftc.teamcode.game.BallType.POLLEN;
+        state.sup.firedPiece = BallType.POLLEN;
         state.sup.launchCount = 1;
         loop(w, 1);
         assertEquals(5.0 + 0.9, w.hive().meanEq(), 1e-9);

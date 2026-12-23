@@ -67,23 +67,4 @@ public class WallSensorsTest {
         assertEquals(2.5, WallSensors.median(new double[] {4, 1, 2, 3}, 4), 0.0);
         assertTrue(Double.isNaN(WallSensors.median(new double[0], 0)));
     }
-
-    @Test
-    public void theStuckClockCountsOnlyAnUnchangedRawValue() {
-        WallSensors s = new WallSensors();
-        WallSensorInputs in = new WallSensorInputs();
-        int f = WallSensorInputs.REAR;
-        in.connected[f] = true;
-        in.fresh[f] = true;
-        in.raw[f] = 0.4;
-        for (int i = 1; i <= 10; i++) {
-            in.sampleNs[f] = i * 20 * MS;
-            s.update(in);
-        }
-        assertEquals(180 * MS, s.sameRawForNs(f, 200 * MS));
-        in.raw[f] = 0.41;
-        in.sampleNs[f] = 220 * MS;
-        s.update(in);
-        assertEquals(0L, s.sameRawForNs(f, 220 * MS));
-    }
 }

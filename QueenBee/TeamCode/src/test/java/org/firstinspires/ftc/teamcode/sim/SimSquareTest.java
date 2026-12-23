@@ -9,10 +9,8 @@ import org.firstinspires.ftc.teamcode.math.Angles;
 import org.junit.Test;
 
 /**
- * The gate: the real {@code Robot} in the sim drives a 1.2 m square
- * under real Pedro 3.0.1 through {@code PedroBridge}, each leg ended by
- * {@code LegEnd}, in IDEAL and CHARGED timing, on the full mecanum plant and on the simple check plant. The true pose
- * must end within 25 mm and 2 deg of the start [est]. Every run prints its summary line.
+ * The real {@code Robot} drives a 1.2 m square under real Pedro in both timing modes on both drive plants; it must
+ * end within 25 mm and 2 deg [est].
  */
 public class SimSquareTest {
     static final double END_TOL_M = 0.025;
@@ -49,7 +47,7 @@ public class SimSquareTest {
         turningSquare(-2.0, 0.0, 22);
     }
 
-    /** Each leg turns 90 deg, and the third leg crosses +/-pi: the heading wrap and the velocity handed to Pedro. */
+    /** Each leg turns 90 deg and the third crosses +/-pi (heading wrap). */
     @Test
     public void squareTurningNinetyPerLegAcrossPi() {
         turningSquare(0.0, StrictMath.PI / 2.0, 23);
@@ -90,7 +88,7 @@ public class SimSquareTest {
     private static void square(SimTiming.Mode mode, DrivePlant.Model model, long seed) {
         SimKineticPort kinetic = new SimKineticPort();
         LegEnd.State[] legs = new LegEnd.State[4];
-        // Pinned to the middle case: the "estimated costs" check below stays true once fieldlab.json fills.
+        // Pinned to the middle case so the "estimated costs" check holds.
         Scenarios.PedroRun run = Scenarios.driveSquare(new SimWorld.Options().seed(seed).drive(model)
                 .costTable(IoCostTable.middleCase()), mode, kinetic, legs);
         SimChassis c = run.runner.world.chassis;

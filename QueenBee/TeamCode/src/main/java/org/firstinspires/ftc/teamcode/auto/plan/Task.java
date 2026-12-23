@@ -1,28 +1,24 @@
 package org.firstinspires.ftc.teamcode.auto.plan;
 
-/**
- * One task with its parameters: mutable, preallocated, copied by value. Field meters,
- * radians, match seconds. Contract file: only the integrator changes it.
- */
+/** One task with its parameters: mutable, preallocated, copied by value. Field meters, radians, match seconds. */
 public final class Task {
     public TaskKind kind = TaskKind.PARK;
-    /** Source, spot, FLOWER, or park-spot index (meaning by kind; -1 = none). */
+    /** Source, spot, FLOWER, or park-spot index by kind; -1 = none. */
     public int targetId = -1;
-    /** Goal pose of the task's drive (the shot spot, the pickup start, the dock, the park spot). */
+    /** Goal pose of the task's drive. */
     public double xM;
     public double yM;
     public double headingRad;
     /** Balls to fire (SHOOT) or expected to collect (COLLECT_*). */
     public int count;
-    /** SHOOT on the move along the leg to the goal (the last volley into PARK). */
+    /** SHOOT while driving to the goal. */
     public boolean onTheMove;
-    /** Latest end time the task may run to (its time box; s). */
+    /** Latest end time (s). */
     public double deadlineS;
-    /** Planned duration (mean, s) and expected points. */
+    /** Planned mean (s). */
     public double durationS;
     public double expectedPts;
 
-    /** Back to the default task (PARK, no target). */
     public void clear() {
         kind = TaskKind.PARK;
         targetId = -1;
@@ -36,7 +32,6 @@ public final class Task {
         expectedPts = 0.0;
     }
 
-    /** Copies every field of {@code o}. */
     public void copyFrom(Task o) {
         kind = o.kind;
         targetId = o.targetId;

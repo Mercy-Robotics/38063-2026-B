@@ -8,12 +8,6 @@ import java.util.SplittableRandom;
 
 import org.junit.Test;
 
-/**
- * 10,000 loops of the pacing. No two paced reads share a loop (the burst excluded);
- * a burst loop holds the burst plus at most one paced read and skips the routine IMU slot; the front poll runs only on
- * its slot (mod 3, mod 2 while docking) and only while armed; a range read follows only a ready status, at most once per
- * measurement period, never every loop; nothing due is lost.
- */
 public class I2cScheduleTest {
     @Test
     public void tenThousandLoopsKeepThePacedRule() {
@@ -31,8 +25,8 @@ public class I2cScheduleTest {
             boolean armed = (loop / 500) % 2 == 0;
             boolean docking = armed && (loop / 250) % 2 == 1;
             boolean burst = (loop / 300) % 5 == 2;
-            s.plan(loop, armed, docking, burst, false);
-            assertTrue("loop " + loop, s.pacedThisLoop() <= 1);
+            s.plan(loop, armed, docking, burst, false, false);
+            assertTrue("loop " + loop, paced(s) <= 1);
             assertEquals(burst, s.imuBurst);
             if (burst) {
                 assertFalse("routine IMU skipped during a burst", s.imu);
@@ -69,22 +63,21 @@ public class I2cScheduleTest {
         assertTrue("IMU served on its slots outside bursts", imu > 250 && imu <= 400);
         assertTrue(frontPolls > 1000);
         assertTrue(rangeReads > 100 && rangeReads < frontPolls);
-        assertEquals(rangeReads, s.rangeReads());
     }
 
     @Test
     public void aDueReadWaitsForTheNextFreeLoop() {
         I2cSchedule s = new I2cSchedule();
         // loop 21: battery slot (21 mod 10 = 1) clashes with the front poll (21 mod 3 = 0)
-        s.plan(21, true, false, false, false);
+        s.plan(21, true, false, false, false, false);
         assertTrue(s.frontPoll);
         assertFalse(s.battery);
-        s.plan(22, true, false, false, false);
+        s.plan(22, true, false, false, false, false);
         assertTrue(s.battery);
         // loop 27: IMU slot (27 mod 25 = 2) clashes with the front poll
-        s.plan(27, true, false, false, false);
+        s.plan(27, true, false, false, false, false);
         assertFalse(s.imu);
-        s.plan(28, true, false, false, false);
+        s.plan(28, true, false, false, false, false);
         assertTrue(s.imu);
     }
 
@@ -92,7 +85,7 @@ public class I2cScheduleTest {
     public void dockingMovesBatteryAndImuToOddLoops() {
         I2cSchedule s = new I2cSchedule();
         for (long loop = 0; loop < 200; loop++) {
-            s.plan(loop, true, true, false, false);
+            s.plan(loop, true, true, false, false, false);
             if (s.battery || s.imu) {
                 assertEquals(1, loop % 2);
             }
@@ -102,37 +95,35 @@ public class I2cScheduleTest {
     @Test
     public void theEhProbeTakesAFreeSlotFirst() {
         I2cSchedule s = new I2cSchedule();
-        s.plan(1, false, false, false, true); // battery is due too
+        s.plan(1, false, false, false, false, true); // battery is due too
         assertTrue(s.ehProbe);
         assertFalse(s.battery);
-        s.plan(2, false, false, false, false);
+        s.plan(2, false, false, false, false, false);
         assertFalse(s.ehProbe);
         assertTrue("IMU (due at 2) before the waiting battery", s.imu);
-        s.plan(3, false, false, false, false);
+        s.plan(3, false, false, false, false, false);
         assertTrue(s.battery);
     }
 
     @Test
     public void rangeReadsAreAtMostOncePerMeasurementPeriod() {
         I2cSchedule s = new I2cSchedule();
-        s.plan(0, true, true, false, false);
+        s.plan(0, true, true, false, false, false);
         assertTrue(s.allowRangeRead(true, 1.000));
-        s.plan(2, true, true, false, false);
+        s.plan(2, true, true, false, false, false);
         assertFalse(s.allowRangeRead(true, 1.020));
-        s.plan(4, true, true, false, false);
+        s.plan(4, true, true, false, false, false);
         assertTrue(s.allowRangeRead(true, 1.040));
     }
 
     @Test
     public void fastHeadingReadsTheImuEveryFifthLoop() {
-        // While ImuOutputs.fastHeading is set the IMU is due every IMU_FAST_MOD loops (slot IMU_SLOT mod 5).
-        assertEquals(5, I2cSchedule.IMU_FAST_MOD);
         I2cSchedule s = new I2cSchedule();
         int imu = 0;
         int battery = 0;
         for (long loop = 0; loop < 1000; loop++) {
             s.plan(loop, false, false, false, true, false);
-            assertTrue(s.pacedThisLoop() <= 1);
+            assertTrue(paced(s) <= 1);
             if (s.imu) {
                 imu++;
                 assertEquals("on its slot (nothing else armed)", I2cSchedule.IMU_SLOT % 5, loop % 5);
@@ -156,7 +147,7 @@ public class I2cScheduleTest {
             boolean armed = (loop / 400) % 2 == 0;
             boolean docking = armed && (loop / 200) % 2 == 1;
             s.plan(loop, armed, docking, false, true, rnd.nextInt(50) == 0);
-            assertTrue("loop " + loop, s.pacedThisLoop() <= 1);
+            assertTrue("loop " + loop, paced(s) <= 1);
             if (s.imu) {
                 imu++;
                 if (lastImu >= 0) {
@@ -169,23 +160,7 @@ public class I2cScheduleTest {
         assertTrue("a clash defers the read a few loops at most: " + maxGap, maxGap <= 10);
     }
 
-    @Test
-    public void theFiveArgumentPlanIsTheSixWithFastHeadingOff() {
-        I2cSchedule a = new I2cSchedule();
-        I2cSchedule b = new I2cSchedule();
-        SplittableRandom rnd = new SplittableRandom(38063);
-        for (long loop = 0; loop < 5000; loop++) {
-            boolean armed = rnd.nextInt(3) != 0;
-            boolean docking = armed && rnd.nextBoolean();
-            boolean burst = rnd.nextInt(10) == 0;
-            boolean probe = rnd.nextInt(20) == 0;
-            a.plan(loop, armed, docking, burst, probe);
-            b.plan(loop, armed, docking, burst, false, probe);
-            assertEquals(a.frontPoll, b.frontPoll);
-            assertEquals(a.battery, b.battery);
-            assertEquals(a.imu, b.imu);
-            assertEquals(a.ehProbe, b.ehProbe);
-            assertEquals(a.imuBurst, b.imuBurst);
-        }
+    private static int paced(I2cSchedule s) {
+        return (s.frontPoll ? 1 : 0) + (s.battery ? 1 : 0) + (s.imu ? 1 : 0) + (s.ehProbe ? 1 : 0);
     }
 }

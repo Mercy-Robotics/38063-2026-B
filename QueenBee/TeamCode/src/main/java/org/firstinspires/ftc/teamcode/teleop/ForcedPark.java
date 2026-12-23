@@ -11,72 +11,53 @@ import org.firstinspires.ftc.teamcode.shot.ShotRules;
 import org.firstinspires.ftc.teamcode.superstructure.SuperState;
 
 /**
- * The TeleOp endgame cue and forced park:
- * <pre>
- * teleEnd     = 120 s after the earlier clock anchor (TeleOp START; AUTO START + 38 s when  passes it on)
- * forcedStart = teleEnd - END_STOP_MARGIN_S - PARK_MARGIN_TELE_S - T_park_p90     ({@link ParkTimer})
- * cueStart    = forcedStart - PARK_CUE_LEAD_S
- * </pre>
- * States {@link State}: OFF (before 1:00 left, {@code DISABLE_FORCED_PARK}, or cancelled by gamepad 2 View held
- * {@code PARK_CANCEL_HOLD_S} after 1:00, U2a: the cues still fire); ARMED (1:00: the endgame cue); CUE ({@code cueStart}:
- * PARK NOW); TAKEOVER ({@code forcedStart - GUARD_LEAD_S}: the PARK ask from {@link
- * org.firstinspires.ftc.teamcode.superstructure.Requests.Source#FORCED_PARK}, lift down and shovel stowed first);
- * DRIVING ({@link DriveToPose} to the spot of {@link ParkSpotChooser}); RETARGET (a stall for
- * {@code min(STALL_S, PARK_PUSH_MAX_S)}: the spot is marked blocked, a 4 in back-off, the next spot; never a push past
- * {@code PARK_PUSH_MAX_S}); PARKED (inside 1.5 in and 4 deg, under 0.5 in/s for {@code PARK_SETTLE_S}; re-parks if
- * bumped out); STOPPED ({@code teleEnd - END_STOP_MARGIN_S}); UNAVAILABLE (no trusted pose at the takeover: the cue only,
- * re-arms if the pose returns while a park still fits).
- * <p>
- * The end cuts hold in every state (they are G404, not the park): {@link #intakeCut()} from 0:00.6 (intake and indexer
- * off, no new gate turn) and {@link #outputsCut()} from 0:00.3 (every powered output 0). Pure, allocation-free after
- * construction.
+ * The TeleOp endgame cue and forced park. <pre> teleEnd = 120 s after TeleOp START (or AUTO START + 38 s, if earlier)
+ * forcedStart = teleEnd - END_STOP_MARGIN_S - PARK_MARGIN_TELE_S - the p90 park time ({@link ParkTimer}) cueStart =
+ * forcedStart - PARK_CUE_LEAD_S </pre> The end cuts ({@link #intakeCut}, {@link #outputsCut}) are G404, not the park:
+ * they hold in every state, also when the park is disabled or cancelled.
  */
 public final class ForcedPark {
     /** Margin before the latest safe park start. */
     private static final double PARK_MARGIN_TELE_S = 1.5;
     /** PARK NOW cue this long before the takeover. */
     private static final double PARK_CUE_LEAD_S = 3.0;
-    /** Longest push allowed on the way to a park spot. */
-    double pushMaxS = 1.0;
-    /** At rest this long counts as parked. */
     private static final double PARK_SETTLE_S = 0.3;
 
-    /** The states (AUTO-PLANNER.md 12.3). Code order is the log order: append only. */
+    /**
+     * <ul>
+     * <li>TAKEOVER: PARK asked; the lift comes down and the shovel stows before DRIVING.</li>
+     * <li>RETARGET: stalled; the spot is marked blocked, a back-off, then the next spot.</li>
+     * <li>UNAVAILABLE: no trusted pose; the cue only, until the pose returns while a park still fits.</li>
+     * </ul> Code order is the log order: append only.
+     */
     public enum State { OFF, ARMED, CUE, TAKEOVER, DRIVING, RETARGET, PARKED, STOPPED, UNAVAILABLE }
 
-    /** TeleOp length (s, Competition Manual TU13 match timing). */
     public static final double TELE_LENGTH_S = 120.0;
-    /** AUTO START to TeleOp START (s): the 30 s AUTO plus the 8 s transition (Competition Manual TU13). */
+    /** The 30 s AUTO plus the 8 s transition. */
     public static final double AUTO_TO_TELE_S = 38.0;
-    /** The endgame begins with this much left (s). */
+    /** The endgame begins with this much left. */
     public static final double ENDGAME_LEFT_S = 60.0;
-    /** Intake and indexer off from this much left (s). */
+    /** Intake and indexer off from this much left. */
     public static final double INTAKE_CUT_S = 0.6;
-    /** The takeover comes this much before {@code forcedStart} (s; one loop of slack). */
+    /** The takeover comes this much before {@code forcedStart}: one loop of slack. */
     public static final double GUARD_LEAD_S = 0.1;
-    /** PARKED: inside 1.5 in ... */
     public static final double PARKED_TOL_M = 0.0381;
-    /** ... and 4 deg ... */
     public static final double PARKED_TOL_RAD = Math.toRadians(4.0);
-    /** ... and under 0.5 in/s. */
     public static final double PARKED_SPEED_MPS = 0.0127;
-    /** Bumped out of the spot by more than this: drive back (m) [TUNE]. */
+    /** Bumped farther than this from the spot: drive back. */
     public static final double REPARK_M = 0.0762;
-    /** Stall rule: the drive asked at least this power ... [TUNE] */
+    /** Stalled: asked for at least this power, but slower than STALL_MPS for STALL_S. */
     public static final double STALL_POWER = 0.15;
-    /** ... and the robot moves slower than this (m/s) ... [TUNE] */
     public static final double STALL_MPS = 0.05;
-    /** ... for this long (s, BlockDetector's 0.3 s), or {@code PARK_PUSH_MAX_S} when that is shorter. */
     public static final double STALL_S = 0.3;
-    /** RETARGET back-off (4 in). */
+    /** 4 in */
     public static final double BACK_OFF_M = 0.1016;
-    /** RETARGET back-off time limit (s) [TUNE]. */
+    /** Back-off time limit. */
     public static final double BACK_OFF_S = 1.0;
-    /** A spot reported taken re-targets a drive only from farther out than this (m): close in, the park finishes. */
+    /** A spot reported taken re-targets a drive only from farther out than this; close in, the park finishes. */
     public static final double TAKEN_RETARGET_M = 0.3;
-    /** {@link #avoiderOn} counts this long (s): the call comes after this loop's update, so it is last loop's. */
+    /** {@link #avoiderOn} counts this long: its call comes after this loop's update. */
     public static final double AVOIDER_FRESH_S = 0.1;
-    /** The drive to the spot: power cap, straight-in radius (m), and time limit (s) [TUNE]. */
     public static final double MAX_POWER = 0.8;
     public static final double STRAIGHT_IN_M = 0.30;
     public static final double DRIVE_TIMEOUT_S = 15.0;
@@ -103,6 +84,7 @@ public final class ForcedPark {
     private double goalX;
     private double goalY;
     private double goalH;
+    private double approach;
     private double stallS;
     private double settleS;
     private double stateS;
@@ -114,7 +96,6 @@ public final class ForcedPark {
     private boolean parkNowEvent;
     private boolean takeoverEvent;
     private boolean parkedEvent;
-    private boolean cancelEvent;
     private boolean retargetEvent;
     private double avoiderOnS = Double.NEGATIVE_INFINITY;
 
@@ -124,19 +105,6 @@ public final class ForcedPark {
         this.chooser = chooser;
         this.toPose = toPose;
         slotDisable = view.slotOf("Pit.DISABLE_FORCED_PARK", 0);
-    }
-
-
-    public double marginS() {
-        return PARK_MARGIN_TELE_S;
-    }
-
-    public double cueLeadS() {
-        return PARK_CUE_LEAD_S;
-    }
-
-    public double pushMaxS() {
-        return pushMaxS;
     }
 
     public boolean disabled() {
@@ -164,13 +132,13 @@ public final class ForcedPark {
         line.setLength(0);
     }
 
-    /** TeleOp START (s, loop time). */
+    /** TeleOp START on the loop clock. */
     public void start(double tS) {
         teleStartS = tS;
         anchor();
     }
 
-    /** AUTO START (s, on this OpMode's loop clock), when the AUTO hand-off passes it on; NaN: none. */
+    /** AUTO START on this OpMode's loop clock; NaN: none. */
     public void setAutoStart(double tS) {
         autoStartS = tS;
         anchor();
@@ -185,13 +153,12 @@ public final class ForcedPark {
         teleEndS = Double.isNaN(a) ? Double.NaN : a + TELE_LENGTH_S;
     }
 
-    /** The driver held gamepad 2 View long enough: cancel for this match (only once 1:00 is left; U2a). */
+    /** Cancels the park for this match; only once 1:00 is left. */
     public boolean cancel(double tS) {
         if (cancelled || Double.isNaN(teleEndS) || teleEndS - tS > ENDGAME_LEFT_S) {
             return false;
         }
         cancelled = true;
-        cancelEvent = true;
         return true;
     }
 
@@ -200,7 +167,6 @@ public final class ForcedPark {
         parkNowEvent = false;
         takeoverEvent = false;
         parkedEvent = false;
-        cancelEvent = false;
         retargetEvent = false;
     }
 
@@ -217,18 +183,8 @@ public final class ForcedPark {
         settleS = 0.0;
     }
 
-    /**
-     * One loop (step 7, after the cancel check).
-     *
-     * @param s            last loop's state (pose and {@code s.sup})
-     * @param alliance     our alliance
-     * @param pickedPark   the gamepad 2 park pick (0..2) or -1
-     * @param poseKnown    {@code Assists.poseBlock(s) == NONE}
-     */
     public void update(RobotState s, Alliance alliance, int pickedPark, boolean poseKnown, double tS, double dtS) {
-        int keepCancel = cancelEvent ? 1 : 0;
         clearEvents();
-        cancelEvent = keepCancel == 1;
         zero();
         if (Double.isNaN(teleEndS)) {
             return;
@@ -243,19 +199,19 @@ public final class ForcedPark {
         boolean flowerActive = sup.shovel == SuperState.Shovel.DOCK || sup.shovel == SuperState.Shovel.SEAT
                 || sup.shovel == SuperState.Shovel.DRAIN || sup.shovel == SuperState.Shovel.HOLD
                 || sup.shovel == SuperState.Shovel.BACK_OFF;
-        // the guard: re-chosen only in ARMED, CUE (and OFF and UNAVAILABLE, for the cue), and RETARGET
+        // the park time is estimated again only until the takeover
         boolean choose = state == State.OFF || state == State.ARMED || state == State.CUE
                 || state == State.UNAVAILABLE;
-        if (choose && leftS <= ENDGAME_LEFT_S + cueLeadS()) {
+        if (choose && leftS <= ENDGAME_LEFT_S + PARK_CUE_LEAD_S) {
             chooser.choose(alliance, s.xM, s.yM, s.vxMPerS, s.vyMPerS, key, sup.liftM, liftUp, shovelOut,
                     flowerActive, pickedPark, tS);
             spot = chooser.spot();
             tPark = spot != ParkSpotChooser.NONE ? chooser.time() : fallbackTime(s, alliance, key, sup, liftUp,
                     shovelOut, flowerActive);
-            forcedStartS = teleEndS - ShotRules.END_STOP_MARGIN_S - marginS() - tPark;
-            cueStartS = forcedStartS - cueLeadS();
+            forcedStartS = teleEndS - ShotRules.END_STOP_MARGIN_S - PARK_MARGIN_TELE_S - tPark;
+            cueStartS = forcedStartS - PARK_CUE_LEAD_S;
         }
-        // the cues fire in every state (OFF by switch or cancel included)
+        // the cues fire in every state, also when disabled or cancelled
         if (!endgameCued && leftS <= ENDGAME_LEFT_S) {
             endgameCued = true;
             endgameEvent = true;
@@ -264,7 +220,6 @@ public final class ForcedPark {
             parkNowCued = true;
             parkNowEvent = true;
         }
-        // the end: STOPPED in every state
         if (leftS <= ShotRules.END_STOP_MARGIN_S) {
             if (state != State.STOPPED) {
                 enter(State.STOPPED);
@@ -281,19 +236,10 @@ public final class ForcedPark {
             buildLine(leftS);
             return;
         }
-        switch (state) {
-            case OFF:
-                if (leftS <= ENDGAME_LEFT_S) {
-                    enter(State.ARMED);
-                }
-                break;
-            case ARMED:
-                if (tS >= cueStartS) {
-                    enter(State.CUE);
-                }
-                break;
-            default:
-                break;
+        if (state == State.OFF && leftS <= ENDGAME_LEFT_S) {
+            enter(State.ARMED);
+        } else if (state == State.ARMED && tS >= cueStartS) {
+            enter(State.CUE);
         }
         if ((state == State.CUE || state == State.ARMED) && tS >= forcedStartS - GUARD_LEAD_S) {
             if (!poseKnown) {
@@ -307,9 +253,8 @@ public final class ForcedPark {
             takeoverEvent = true;
             enter(State.TAKEOVER);
         }
-        if (!poseKnown && (state == State.DRIVING || state == State.RETARGET || state == State.PARKED
-                || state == State.TAKEOVER)) {
-            // No pose-driven move on a bad pose; the cue only until it returns
+        if (!poseKnown && active()) {
+            // no pose-driven move on a bad pose
             toPose.cancel();
             enter(State.UNAVAILABLE);
         }
@@ -322,7 +267,7 @@ public final class ForcedPark {
                 if (atSpot(s)) {
                     enter(State.PARKED);
                     parkedEvent = true;
-                    holdGoal();
+                    driveGoal();
                 } else if (liftOk && shovelOk) {
                     enter(State.DRIVING);
                     driveGoal();
@@ -386,15 +331,9 @@ public final class ForcedPark {
         approach = ParkSpots.approachRad(alliance);
     }
 
-    private double approach;
-
     private void driveGoal() {
         toPose.setGoal(goalX, goalY, goalH, approach, STRAIGHT_IN_M, PARKED_TOL_M, PARKED_TOL_RAD, DRIVE_TIMEOUT_S,
                 MAX_POWER);
-    }
-
-    private void holdGoal() {
-        driveGoal();
     }
 
     private void backOffGoal(RobotState s) {
@@ -422,7 +361,7 @@ public final class ForcedPark {
         } else {
             stallS = 0.0;
         }
-        return stallS >= Math.min(STALL_S, pushMaxS());
+        return stallS >= STALL_S;
     }
 
     private boolean atSpot(RobotState s) {
@@ -475,7 +414,7 @@ public final class ForcedPark {
     }
 
     private void clock(double s) {
-        if (Double.isNaN(s) || Double.isInfinite(s)) {
+        if (!Double.isFinite(s)) {
             line.append("-:--");
             return;
         }
@@ -489,11 +428,7 @@ public final class ForcedPark {
         GyroGuard.appendFixed(line, sec, 1);
     }
 
-    /**
-     * A robot stands on park spot {@code spot} ({@link ParkSpots#LOW}, MID, HIGH), from the autonomous TeleOp's world
-     * tracks: the spot is marked blocked, so the chooser picks another spot in our
-     * LOADING ZONE, and a drive to it farther than {@link #TAKEN_RETARGET_M} out re-targets the stall's way.
-     */
+    /** The autonomy saw a robot on park spot {@code spot}: marks it blocked and re-targets a drive to it. */
     public void spotTaken(int spot, RobotState s, double tS) {
         chooser.markBlocked(spot, tS);
         if (state == State.DRIVING && spot == this.spot
@@ -505,9 +440,8 @@ public final class ForcedPark {
     }
 
     /**
-     * The autonomous TeleOp drives this loop with the rule avoider on (AUTONOMOUS mode only; TeleOpDrive's gating).
-     * While it is on, a stall close to the spot with the robot already partly in our LOADING ZONE is the avoider
-     * holding us beside a robot: the park stays there (still in the zone) instead of backing out to re-target.
+     * The autonomous TeleOp drives this loop with the rule avoider on. Then a stall close to the spot, already partly
+     * in our LOADING ZONE, is the avoider holding us beside a robot: the park stays there instead of re-targeting.
      */
     public void avoiderOn(double tS) {
         avoiderOnS = tS;
@@ -518,22 +452,21 @@ public final class ForcedPark {
                 && StrictMath.hypot(s.xM - goalX, s.yM - goalY) <= TAKEN_RETARGET_M;
     }
 
-    /** The forced park owns the drive, the lift, and the shovel this loop (it asks PARK from FORCED_PARK). */
+    /** The forced park owns the drive, the lift, and the shovel this loop. */
     public boolean active() {
         return state == State.TAKEOVER || state == State.DRIVING || state == State.RETARGET || state == State.PARKED;
     }
 
-    /** Parked and holding: fire is allowed again from the spot ({@code Requests.parkedAtSpot}). */
     public boolean parked() {
         return state == State.PARKED;
     }
 
-    /** Intake and indexer off, no new gate turn (0:00.6 left). */
+    /** Intake and indexer off, no new gate turn. */
     public boolean intakeCut(double tS) {
         return !Double.isNaN(teleEndS) && teleEndS - tS <= INTAKE_CUT_S;
     }
 
-    /** Every powered output 0 (0:00.3 left, G404). */
+    /** Every powered output 0 (G404). */
     public boolean outputsCut(double tS) {
         return !Double.isNaN(teleEndS) && teleEndS - tS <= ShotRules.END_STOP_MARGIN_S;
     }
@@ -554,7 +487,6 @@ public final class ForcedPark {
         return cueStartS;
     }
 
-    /** The p90 park time of the last guard run (s). */
     public double tParkS() {
         return tPark;
     }
@@ -567,7 +499,7 @@ public final class ForcedPark {
         return cancelled;
     }
 
-    /** The endgame line for the Driver Station (empty: none). Valid until the next update. */
+    /** The endgame line for the Driver Station (empty: none), valid until the next update. */
     public CharSequence line() {
         return line;
     }
@@ -596,7 +528,6 @@ public final class ForcedPark {
         return active() ? turn : 0.0;
     }
 
-    // events (one loop each)
     public boolean endgameEvent() {
         return endgameEvent;
     }
@@ -611,10 +542,6 @@ public final class ForcedPark {
 
     public boolean parkedEvent() {
         return parkedEvent;
-    }
-
-    public boolean cancelEvent() {
-        return cancelEvent;
     }
 
     public boolean retargetEvent() {

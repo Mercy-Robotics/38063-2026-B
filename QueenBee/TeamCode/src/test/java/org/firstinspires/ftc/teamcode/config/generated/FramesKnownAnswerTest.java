@@ -89,25 +89,17 @@ public class FramesKnownAnswerTest {
     }
 
     @Test
-    public void centerFrameToF() {
-        // Synthetic numbers, not field dimensions: a point 0.1 m in from F's origin, given from the field center.
-        double m = FieldFrames.centerMmToFMeters(100.0 - FieldConfig.FIELD_SIZE_M * 500.0);
-        assertEquals(0.1, m, 1e-9);
-        assertEquals(0.1 / 0.0254, FieldFrames.toInches(m), 1e-9);
-    }
-
-    @Test
     public void allianceFlip() {
         double[] p = new double[3];
         // Synthetic numbers, not field dimensions.
-        FieldFrames.flipInches(10.0, 20.0, 0.0, p);
-        assertEquals(FieldFrames.SIZE_IN - 10.0, p[0], 1e-9);
-        assertEquals(FieldFrames.SIZE_IN - 20.0, p[1], 1e-9);
+        FieldFrames.flip(1.0, 2.0, 0.0, p);
+        assertEquals(FieldFrames.SIZE_M - 1.0, p[0], 1e-9);
+        assertEquals(FieldFrames.SIZE_M - 2.0, p[1], 1e-9);
         assertEquals(Math.PI, p[2], 1e-12);
         // The flip is its own inverse, and F's center is half the size from each wall.
-        FieldFrames.flipInches(p[0], p[1], p[2], p);
-        assertEquals(10.0, p[0], 1e-9);
-        assertEquals(20.0, p[1], 1e-9);
+        FieldFrames.flip(p[0], p[1], p[2], p);
+        assertEquals(1.0, p[0], 1e-9);
+        assertEquals(2.0, p[1], 1e-9);
         FieldFrames.flip(FieldConfig.FLOWER_RED_WALL_AXIS_X_M, FieldConfig.FLOWER_RED_WALL_AXIS_Y_M, 0.0, p);
         assertEquals(FieldConfig.FLOWER_BLUE_WALL_AXIS_X_M, p[0], 1e-9);
         assertEquals(FieldConfig.FLOWER_BLUE_WALL_AXIS_Y_M, p[1], 1e-9);
@@ -119,7 +111,6 @@ public class FramesKnownAnswerTest {
         assertEquals(FieldConfig.FIELD_SIZE_M, FieldFrames.SIZE_M, 0.0);
         assertEquals(FieldConfig.FIELD_SIZE_M / 0.0254, FieldFrames.SIZE_IN, 1e-9);
         assertEquals(FieldConfig.FIELD_SIZE_M / 2.0, FieldFrames.HALF_M, 1e-12);
-        assertEquals(FieldConfig.FIELD_SIZE_M * 1000.0 / 2.0, FieldFrames.CENTER_OFFSET_MM, 1e-9);
         assertEquals(FieldFrames.SIZE_IN, FieldPoints.SIZE_IN, 0.0);
         assertEquals(FieldFrames.SIZE_IN / 2.0, FieldPoints.CENTER_IN, 1e-9);
     }

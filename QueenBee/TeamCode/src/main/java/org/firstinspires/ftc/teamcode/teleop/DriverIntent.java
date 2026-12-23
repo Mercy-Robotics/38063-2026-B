@@ -15,43 +15,19 @@ import org.firstinspires.ftc.teamcode.superstructure.Requests;
 import org.firstinspires.ftc.teamcode.superstructure.SuperState;
 
 /**
- * The TeleOp {@link RequestSource} (step 7): {@link Bindings.Reader} rows to
- * {@link Requests}, holds not toggles (a released hold is simply not asked again).
+ * The TeleOp {@link RequestSource} (step 7): turns the {@link Bindings.Reader} jobs into {@link Requests}. Buttons are
+ * holds: a released hold is simply not asked again.
  * <ul>
- *   <li><b>INIT</b>: alliance (D-pad left and right), the start choice (RT), the mode
- *   ({@code TeleOp.MODE_HOLD_S} holds: Y, X, LB), the ball count (D-pad up and down), and the INIT confirm (RS held
- *   {@code TeleOp.INIT_CONFIRM_HOLD_S} with hands off: the turret zero and the still-only gyro zero, AUTO-SPIN; the
- *   gyro guard itself waits for a still second). The goal is IDLE.</li>
- *   <li><b>PLAY, every mode</b>: RB COLLECT; Y, B, A, X the jam and reverse holds (they never drive, so they work even
- *   under the forced park); LB slow drive and Menu field/robot (read by {@link TeleOpDrive}); View 0.5 s the heading
- *   reset; gamepad 2 View {@code PARK_CANCEL_HOLD_S} cancels the forced park (U2a).</li>
- *   <li><b>AUTO_SCORE</b>: the robot fires on its own ({@code fireAsked} every loop, {@link FireMode#AUTO_SCORE}); RT is
- *   the score spot assist. <b>AIM_ASSIST</b>: RT fires. Both: LT the FLOWER pull, D-pad up the hand shot, D-pad down
- *   the park assist, D-pad left HOLD FIRE, RS 1 s to MANUAL, gamepad 2 LB and RB the target picker.</li>
- *   <li><b>MANUAL</b>: RT the preset shot, LT the shovel by hand (FLOWER only,  sweep check by the driver), D-pad
- *   presets, D-pad right lift up, RS 1 s back. Default goal MANUAL.</li>
- *   <li><b>AUTONOMOUS</b> (offered in INIT by RB held 1 s only when {@code Autonomy.ENABLED}): this source
- *   keeps the INIT jobs, the rule stops, the forced park, the jam holds, COLLECT, and the assist holds (RT the score
- *   spot with its fire, LT, D-pad down, HOLD FIRE, the hand shot); the autonomy ({@code autonomy/AutonomousTeleOp})
- *   adds its own asks after it and decides when to fire. Gamepad 2's four intent taps are reported as
- *   {@link #hintEvents()}.</li>
- *   <li><b>The forced park</b> ({@link ForcedPark}): from its takeover it asks PARK from FORCED_PARK, and the sticks,
- *   RT, LT, D-pad down, and the picker are ignored; the rule stops, the jam and reverse holds, and HOLD FIRE still act.
- *   From 0:00.6 no COLLECT and no indexer or roller reverse, fire held; from 0:00.3 an IDLE rule stop.</li>
+ * <li>The jam and reverse holds never drive, so they work in every mode and under the forced park.</li>
+ * <li>From the forced park's takeover the sticks, RT, LT, D-pad down, and the picker are ignored.</li>
+ * <li>In AUTONOMOUS this source keeps the INIT jobs, the rule stops, the forced park, and the holds;
+ * {@code autonomy/AutonomousTeleOp} adds its own asks after it.</li>
  * </ul>
- * Allocation-free after construction.
  */
 public final class DriverIntent implements RequestSource {
-    /** Hold time for a mode switch. */
-    double modeHoldS = 1.0;
-    /** Hold time that cancels the forced park. */
-    private static final double PARK_CANCEL_HOLD_S = 1.0;
-    /** Hold time for the INIT confirm. */
-    private static final double INIT_CONFIRM_HOLD_S = 1.0;
 
-    /** Hands off for the INIT confirm: sticks inside this (PORT-MAP.md 6.3). */
+    /** Stick limit for the INIT confirm. */
     public static final double HANDS_OFF_STICK = 0.1;
-    /** The INIT count entry's range. */
     public static final int COUNT_MAX = 4;
     /** {@link #hintEvents()} bits. */
     public static final int HINT_PARTNER_FLOWER = 1;
@@ -77,10 +53,8 @@ public final class DriverIntent implements RequestSource {
     private boolean fieldCentric = true;
     private boolean running;
     private boolean stopped;
-    // one-loop events (TeleOpDrive and the screen read them)
     private boolean headingResetEvent;
     private boolean initConfirmEvent;
-    private boolean startEvent;
     private boolean slowHeld;
     private boolean collecting;
     private double lastFullRumbleS = Double.NEGATIVE_INFINITY;
@@ -98,7 +72,6 @@ public final class DriverIntent implements RequestSource {
         slotAutonomy = view.slotOf("Autonomy.ENABLED", 0);
     }
 
-
     /** A new OpMode. */
     public void reset() {
         modes.reset();
@@ -115,7 +88,6 @@ public final class DriverIntent implements RequestSource {
         stopped = false;
         headingResetEvent = false;
         initConfirmEvent = false;
-        startEvent = false;
         hintEvents = 0;
         lastFullRumbleS = Double.NEGATIVE_INFINITY;
     }
@@ -124,7 +96,6 @@ public final class DriverIntent implements RequestSource {
     public void update(Inputs in, RobotState s, LoopContext ctx, Requests out) {
         headingResetEvent = false;
         initConfirmEvent = false;
-        startEvent = false;
         hintEvents = 0;
         double tS = ctx.tS;
         MatchInputs m = in.match;
@@ -135,7 +106,7 @@ public final class DriverIntent implements RequestSource {
         reader.update(in.gamepad, phase, modes.mode(), tS);
         out.mode = modes.mode();
         out.fireMode = modes.mode().fireMode();
-        // the count entry goes out in INIT only (init() below): after START the machines own the count
+        // the count entry goes out in INIT only: after START the machines own the count
         if (m.phase == MatchInputs.Phase.STOPPED) {
             stopped = true;
             out.setDefault(Goal.IDLE);
@@ -149,7 +120,6 @@ public final class DriverIntent implements RequestSource {
         }
         if (!running) {
             running = true;
-            startEvent = true;
             park.start(tS);
         }
         play(in, s, ctx, out);
@@ -168,18 +138,17 @@ public final class DriverIntent implements RequestSource {
         if (reader.pressed(Bindings.Job.START_POSE_NEXT)) {
             start.next();
         }
-        double hold = modeHoldS;
         TeleOpMode before = modes.mode();
-        if (reader.fired(Bindings.Job.MODE_AUTO_SCORE, hold)) {
+        if (reader.fired(Bindings.Job.MODE_AUTO_SCORE)) {
             modes.pickInInit(TeleOpMode.AUTO_SCORE);
         }
-        if (reader.fired(Bindings.Job.MODE_AIM_ASSIST, hold)) {
+        if (reader.fired(Bindings.Job.MODE_AIM_ASSIST)) {
             modes.pickInInit(TeleOpMode.AIM_ASSIST);
         }
-        if (reader.fired(Bindings.Job.MODE_MANUAL, hold)) {
+        if (reader.fired(Bindings.Job.MODE_MANUAL)) {
             modes.pickInInit(TeleOpMode.MANUAL);
         }
-        if (reader.fired(Bindings.Job.MODE_AUTONOMOUS, hold) && autonomyEnabled()) {
+        if (reader.fired(Bindings.Job.MODE_AUTONOMOUS) && autonomyEnabled()) {
             modes.pickInInit(TeleOpMode.AUTONOMOUS);
         }
         if (modes.mode() != before) {
@@ -194,14 +163,14 @@ public final class DriverIntent implements RequestSource {
         out.countEntry = countEntry;
         out.mode = modes.mode();
         out.fireMode = modes.mode().fireMode();
-        if (reader.fired(Bindings.Job.INIT_CONFIRM, INIT_CONFIRM_HOLD_S) && handsOff(in)) {
+        if (reader.fired(Bindings.Job.INIT_CONFIRM) && handsOff(in)) {
             out.initConfirm = true;
             initConfirmEvent = true;
             feedback.cue(Feedback.Cue.DONE, Feedback.PAD1, tS);
         }
     }
 
-    /** Hands off for the INIT confirm: no stick pushed and nothing but RS pressed on gamepad 1. */
+    /** No stick pushed and nothing but RS pressed on gamepad 1. */
     private boolean handsOff(Inputs in) {
         double[] lx = in.gamepad.leftX;
         double[] ly = in.gamepad.leftY;
@@ -218,8 +187,8 @@ public final class DriverIntent implements RequestSource {
         TeleOpMode mode = modes.mode();
         boolean outCut = park.outputsCut(tS);
         boolean intakeCut = park.intakeCut(tS);
-        // the forced park's cancel (U2a) before its update
-        if (reader.fired(Bindings.Job.CANCEL_FORCED_PARK, PARK_CANCEL_HOLD_S)
+        // the cancel comes before the update it stops
+        if (reader.fired(Bindings.Job.CANCEL_FORCED_PARK)
                 && park.cancel(tS)) {
             feedback.cue(Feedback.Cue.PARK_CANCELLED, Feedback.BOTH, tS);
         }
@@ -229,12 +198,10 @@ public final class DriverIntent implements RequestSource {
         boolean forced = park.active();
         parkCues(tS);
 
-        // the mode holds (not under the forced park)
-        double hold = modeHoldS;
         if (!forced) {
-            if (reader.fired(Bindings.Job.TO_MANUAL, hold)) {
+            if (reader.fired(Bindings.Job.TO_MANUAL)) {
                 modes.toManual();
-            } else if (reader.fired(Bindings.Job.BACK_FROM_MANUAL, hold)) {
+            } else if (reader.fired(Bindings.Job.BACK_FROM_MANUAL)) {
                 modes.back();
             }
         }
@@ -249,7 +216,7 @@ public final class DriverIntent implements RequestSource {
             fieldCentric = !fieldCentric;
             feedback.cue(fieldCentric ? Feedback.Cue.FIELD_CENTRIC : Feedback.Cue.ROBOT_CENTRIC, Feedback.PAD1, tS);
         }
-        // the picker (gamepad 2), not under the forced park
+        // gamepad 2
         if (!forced) {
             if (reader.pressed(Bindings.Job.PICK_PREVIOUS)) {
                 picker.previous(tS);
@@ -262,7 +229,6 @@ public final class DriverIntent implements RequestSource {
             feedback.cue(Feedback.Cue.PICK, Feedback.PAD2, tS);
         }
 
-        // the assists
         assistIn.mode = mode;
         assistIn.alliance = alliance;
         assistIn.rtHeld = reader.down(Bindings.Job.SCORE_ASSIST);
@@ -280,7 +246,6 @@ public final class DriverIntent implements RequestSource {
             feedback.cue(Feedback.Cue.DONE, Feedback.PAD1, tS);
         }
 
-        // the default goal
         if (mode == TeleOpMode.MANUAL) {
             out.setDefault(Goal.MANUAL);
         } else {
@@ -297,7 +262,7 @@ public final class DriverIntent implements RequestSource {
             return;
         }
 
-        // the holds that never drive: always (the forced park included)
+        // the holds that never drive, under the forced park too
         boolean jamIdx = reader.down(Bindings.Job.INDEXER_BACK) && !intakeCut;
         boolean jamFly = reader.down(Bindings.Job.FLYWHEEL_BACK);
         boolean roller = reader.down(Bindings.Job.ROLLER_BACK) && !intakeCut;
@@ -306,18 +271,10 @@ public final class DriverIntent implements RequestSource {
         out.jamFlywheel = jamFly;
         out.reverseRoller = roller;
         out.gentleReverse = gentle;
-        if (jamIdx) {
-            out.ask(Goal.EJECT_INDEXER, Requests.Source.DRIVER);
-        }
-        if (jamFly) {
-            out.ask(Goal.EJECT_FLYWHEEL, Requests.Source.DRIVER);
-        }
-        if (roller) {
-            out.ask(Goal.EJECT_ROLLER, Requests.Source.DRIVER);
-        }
-        if (gentle) {
-            out.ask(Goal.GENTLE_REVERSE, Requests.Source.DRIVER);
-        }
+        askIf(jamIdx, Goal.EJECT_INDEXER, out);
+        askIf(jamFly, Goal.EJECT_FLYWHEEL, out);
+        askIf(roller, Goal.EJECT_ROLLER, out);
+        askIf(gentle, Goal.GENTLE_REVERSE, out);
         out.holdFire = reader.down(Bindings.Job.HOLD_FIRE) || intakeCut;
         slowHeld = reader.down(Bindings.Job.SLOW);
         collecting = false;
@@ -327,17 +284,16 @@ public final class DriverIntent implements RequestSource {
             out.parkedAtSpot = park.parked();
             return;
         }
-        // COLLECT (RB) in every mode
         if (reader.down(Bindings.Job.COLLECT) && !intakeCut) {
             collecting = true;
             out.ask(Goal.COLLECT, Requests.Source.DRIVER);
             fullRumble(sup, tS);
         }
         if (mode == TeleOpMode.MANUAL) {
-            manual(sup, out);
+            manual(out);
             return;
         }
-        // AUTONOMOUS: RT is the score spot with its fire; the autonomy decides every other shot
+        // the autonomy decides every shot but RT's
         if (mode == TeleOpMode.AUTONOMOUS) {
             hints();
             if (reader.down(Bindings.Job.SCORE_ASSIST)) {
@@ -346,7 +302,6 @@ public final class DriverIntent implements RequestSource {
                 out.ask(Goal.SCORE, Requests.Source.ASSIST);
             }
         }
-        // AUTO_SCORE and AIM_ASSIST
         if (mode == TeleOpMode.AUTO_SCORE) {
             out.fireAsked = true;
             out.fireMode = FireMode.AUTO_SCORE;
@@ -372,7 +327,13 @@ public final class DriverIntent implements RequestSource {
         }
     }
 
-    private void manual(SuperState sup, Requests out) {
+    private static void askIf(boolean held, Goal goal, Requests out) {
+        if (held) {
+            out.ask(goal, Requests.Source.DRIVER);
+        }
+    }
+
+    private void manual(Requests out) {
         if (reader.down(Bindings.Job.FIRE_PRESET)) {
             out.fireAsked = true;
             out.fireMode = FireMode.MANUAL;
@@ -395,36 +356,31 @@ public final class DriverIntent implements RequestSource {
         }
     }
 
-    /** The gamepad 2 intent taps of this loop (AUTONOMOUS only). */
+    private int hint(Bindings.Job job, int bit) {
+        return reader.pressed(job) ? bit : 0;
+    }
+
     private void hints() {
-        if (reader.pressed(Bindings.Job.HINT_PARTNER_FLOWER)) {
-            hintEvents |= HINT_PARTNER_FLOWER;
-        }
-        if (reader.pressed(Bindings.Job.HINT_PARTNER_FACE)) {
-            hintEvents |= HINT_PARTNER_FACE;
-        }
-        if (reader.pressed(Bindings.Job.HINT_DEFENDER)) {
-            hintEvents |= HINT_DEFENDER;
-        }
-        if (reader.pressed(Bindings.Job.HINT_FLOWER_TAKEN)) {
-            hintEvents |= HINT_FLOWER_TAKEN;
-        }
+        hintEvents = hint(Bindings.Job.HINT_PARTNER_FLOWER, HINT_PARTNER_FLOWER)
+                | hint(Bindings.Job.HINT_PARTNER_FACE, HINT_PARTNER_FACE)
+                | hint(Bindings.Job.HINT_DEFENDER, HINT_DEFENDER)
+                | hint(Bindings.Job.HINT_FLOWER_TAKEN, HINT_FLOWER_TAKEN);
         if (hintEvents != 0) {
             feedback.cue(Feedback.Cue.PICK, Feedback.PAD2, assistIn.tS);
         }
     }
 
-    /** The AUTONOMOUS mode is offered in INIT ({@code Autonomy.ENABLED}, off by default). */
+    /** The AUTONOMOUS mode is offered in INIT. */
     public boolean autonomyEnabled() {
         return slotAutonomy >= 0 && view.getBoolean(slotAutonomy);
     }
 
-    /** The gamepad 2 intent taps of this loop, {@code HINT_*} bits (0 outside AUTONOMOUS). */
+    /** This loop's gamepad 2 intent taps, {@code HINT_*} bits (AUTONOMOUS only). */
     public int hintEvents() {
         return hintEvents;
     }
 
-    /** G407: COLLECT held while full gives one long rumble a second. */
+    /** G407: COLLECT held while full rumbles once a second. */
     private void fullRumble(SuperState sup, double tS) {
         if (sup.countKnown && sup.heldCount >= COUNT_MAX && tS - lastFullRumbleS >= 1.0) {
             lastFullRumbleS = tS;
@@ -432,37 +388,27 @@ public final class DriverIntent implements RequestSource {
         }
     }
 
+    private void cueIf(boolean event, Feedback.Cue cue, int pads, double tS) {
+        if (event) {
+            feedback.cue(cue, pads, tS);
+        }
+    }
+
     private void parkCues(double tS) {
-        if (park.endgameEvent()) {
-            feedback.cue(Feedback.Cue.COUNTDOWN, Feedback.BOTH, tS);
-        }
-        if (park.parkNowEvent()) {
-            feedback.cue(Feedback.Cue.PARK_NOW, Feedback.BOTH, tS);
-        }
-        if (park.takeoverEvent()) {
-            feedback.cue(Feedback.Cue.TAKEOVER, Feedback.BOTH, tS);
-        }
-        if (park.parkedEvent()) {
-            feedback.cue(Feedback.Cue.PARKED, Feedback.PAD1, tS);
-        }
+        cueIf(park.endgameEvent(), Feedback.Cue.COUNTDOWN, Feedback.BOTH, tS);
+        cueIf(park.parkNowEvent(), Feedback.Cue.PARK_NOW, Feedback.BOTH, tS);
+        cueIf(park.takeoverEvent(), Feedback.Cue.TAKEOVER, Feedback.BOTH, tS);
+        cueIf(park.parkedEvent(), Feedback.Cue.PARKED, Feedback.PAD1, tS);
     }
 
     private void assistCues(double tS) {
-        if (assists.startedEvent()) {
-            feedback.cue(Feedback.Cue.STARTED, Feedback.PAD1, tS);
-        }
-        if (assists.arrivedEvent()) {
-            feedback.cue(Feedback.Cue.ARRIVED, Feedback.PAD1, tS);
-        }
-        if (assists.notArrivedEvent()) {
-            feedback.cue(Feedback.Cue.NOT_ARRIVED, Feedback.PAD1, tS);
-        }
-        if (assists.refusedEvent()) {
-            feedback.cue(Feedback.Cue.REFUSED, Feedback.PAD1, tS);
-        }
+        cueIf(assists.startedEvent(), Feedback.Cue.STARTED, Feedback.PAD1, tS);
+        cueIf(assists.arrivedEvent(), Feedback.Cue.ARRIVED, Feedback.PAD1, tS);
+        cueIf(assists.notArrivedEvent(), Feedback.Cue.NOT_ARRIVED, Feedback.PAD1, tS);
+        cueIf(assists.refusedEvent(), Feedback.Cue.REFUSED, Feedback.PAD1, tS);
     }
 
-    /** The front range (m) when fresh this loop (the REV 2 m reads mm), else NaN. */
+    /** The front range (m), or NaN without a fresh reading. */
     private static double frontRangeM(Inputs in) {
         int f = WallSensorInputs.FRONT;
         WallSensorInputs w = in.walls;
@@ -470,10 +416,8 @@ public final class DriverIntent implements RequestSource {
             return Double.NaN;
         }
         double mm = w.raw[f];
-        return mm > 0.0 && !Double.isNaN(mm) && !Double.isInfinite(mm) ? mm / 1000.0 : Double.NaN;
+        return mm > 0.0 && Double.isFinite(mm) ? mm / 1000.0 : Double.NaN;
     }
-
-    // ---- read by TeleOpDrive, the screen, and the program
 
     public Bindings.Reader reader() {
         return reader;
@@ -491,33 +435,22 @@ public final class DriverIntent implements RequestSource {
         return fieldCentric;
     }
 
-    /** LB held this loop (slow drive). */
     public boolean slowHeld() {
         return slowHeld;
     }
 
-    /** COLLECT asked this loop (the turn is halved). */
+    /** COLLECT asked this loop (halves the turn). */
     public boolean collecting() {
         return collecting;
     }
 
-    /** View held 0.5 s this loop: the driver's frame is reset to the robot's heading. */
+    /** The driver's frame is reset to the robot's heading this loop. */
     public boolean headingResetEvent() {
         return headingResetEvent;
     }
 
-    /** The INIT confirm fired this loop. */
     public boolean initConfirmEvent() {
         return initConfirmEvent;
-    }
-
-    /** PLAY started this loop. */
-    public boolean startEvent() {
-        return startEvent;
-    }
-
-    public boolean running() {
-        return running;
     }
 
     public boolean stopped() {

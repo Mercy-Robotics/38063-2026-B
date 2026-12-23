@@ -7,7 +7,6 @@ import static org.junit.Assert.assertTrue;
 import org.firstinspires.ftc.teamcode.game.BallType;
 import org.junit.Test;
 
-/** PassMeter: two touching balls make one long S1 pass, which counts 2. */
 public class PassMeterTest {
     @Test
     public void aSingleBallPassIsOne() {
@@ -16,7 +15,6 @@ public class PassMeterTest {
         assertTrue(p.open());
         assertFalse(p.onEnd(100.0 + p.passLenPollenTicks, BallType.POLLEN));
         assertFalse(p.open());
-        assertEquals(p.passLenPollenTicks, p.lastLength(), 1e-9);
     }
 
     @Test
@@ -41,7 +39,6 @@ public class PassMeterTest {
     public void theRollerTurningBackwardStillMeasuresTheLength() {
         PassMeter p = new PassMeter();
         p.onStart(500.0);
-        assertEquals(40.0, p.travel(460.0), 1e-9);
         assertTrue(p.onEnd(500.0 - 3.0 * p.passLenPollenTicks, BallType.POLLEN));
     }
 
@@ -53,7 +50,6 @@ public class PassMeterTest {
         assertFalse(p.onEnd(1000.0, BallType.POLLEN));
         p.onStart(0.0);
         assertFalse(p.onEnd(Double.NaN, BallType.POLLEN));
-        assertTrue(Double.isNaN(p.lastLength()));
     }
 
     @Test
@@ -63,6 +59,5 @@ public class PassMeterTest {
         p.onStart(0.0);
         p.reset();
         assertFalse(p.open());
-        assertTrue(Double.isNaN(p.travel(5.0)));
     }
 }

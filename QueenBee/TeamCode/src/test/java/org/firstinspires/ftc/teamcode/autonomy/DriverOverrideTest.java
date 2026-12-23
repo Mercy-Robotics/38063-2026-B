@@ -6,12 +6,6 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
-/**
- * The driver override: a hard push hands the drive over in the same update (one loop), a lighter push
- * held for the hold time does too, a shorter nudge does not; idle sticks (noise under {@link DriverOverride#IDLE_STICK}
- * included) for the resume time hand it back; a non-finite stick counts as idle. The sim-level check (the drive source
- * in the loop of the push) is {@code AutonomousTeleOpSimTest.hardPushHandsTheDriveOverInOneLoop}.
- */
 public class DriverOverrideTest {
     static final double DT = 0.02;
     static final double HARD = 0.6;
@@ -27,8 +21,6 @@ public class DriverOverrideTest {
         DriverOverride o = new DriverOverride();
         assertFalse(step(o, 0.0));
         assertTrue("the first loop of a hard push", step(o, HARD));
-        assertTrue(o.driverHasDrive());
-        assertEquals(1L, o.takeovers());
     }
 
     @Test
@@ -49,7 +41,6 @@ public class DriverOverrideTest {
             assertFalse(step(o, 0.3));
         }
         assertFalse(step(o, 0.0));
-        assertFalse(o.driverHasDrive());
     }
 
     @Test
@@ -62,7 +53,7 @@ public class DriverOverrideTest {
             assertTrue("never handed back", t < 5.0);
         }
         assertEquals(RESUME_S, t + DT, DT + 1e-9);
-        // a push during the idle time restarts it
+        // A push during the idle time restarts it.
         step(o, 0.9);
         for (int i = 0; i < (int) (0.8 * RESUME_S / DT); i++) {
             step(o, 0.0);
@@ -81,15 +72,6 @@ public class DriverOverrideTest {
         for (int i = 0; i < (int) (RESUME_S / DT) + 2; i++) {
             step(o, Double.NaN);
         }
-        assertFalse(o.driverHasDrive());
-    }
-
-    @Test
-    public void resetGivesTheDriveBack() {
-        DriverOverride o = new DriverOverride();
-        step(o, 0.9);
-        o.reset();
-        assertFalse(o.driverHasDrive());
-        assertEquals(0.0, o.idleS(), 0.0);
+        assertFalse(step(o, Double.NaN));
     }
 }

@@ -10,24 +10,8 @@ import org.firstinspires.ftc.shared.fieldmath.FieldLabKeys;
 import org.firstinspires.ftc.shared.fieldmath.FieldLabKeys.Pinpoint;
 
 /**
- * FL-16 Pinpoint Facts to {@code pinpointFacts}. Card rows
- * {@code step,trial,key,value}, one answer per row; {@code key} is the section key it feeds:
- * <ul>
- *   <li>{@code firmware} (text) and {@code crcOn} (true or false): step 1.</li>
- *   <li>{@code resetMs}, {@code recalibrateMs} (ms per trial): step 2, Dists (10 ms bins).</li>
- *   <li>{@code headingAfterRecalibrate} ({@code kept} or {@code zeroed}), {@code writeDuringCalibrating}
- *   ({@code kept} or {@code dropped}), {@code afterPowerCycle} ({@code settingsKept} or {@code settingsLost}),
- *   {@code unplugWithCrc} ({@code badReadFault} or {@code zeroPose}): counts per answer (steps 3, 4, 5, 7).</li>
- *   <li>{@code turnDuringZeroDegPerDeg} (step 6, per trial): the mean.</li>
- *   <li>{@code s30}, {@code s150} (step 8, the hub IMU drift in deg; FIELDLAB writes {@code imuDriftDeg.s30}): the
- *   mean, under {@code imuDriftDeg}.</li>
- * </ul>
- * FIELDLAB's rows also carry (see {@link CardFormat}): a time with {@code noCalibratingSeen} appended (counted, warned)
- * or {@code timeout} (left out, warned); step 7 as counts ({@code badReadFault} and {@code zeroPose} keys with a count
- * value) or {@code unplugWithCrc} {@code skipped...}; answers such as {@code other <value>} (left out, warned); and the
- * {@link CardFormat#FL16_CONTEXT_KEYS} and {@code pinpointDriftDeg.<s>}, which are reported and never stored. Step 6's
- * rows hold the hand rate and the drift after the zero, not {@code turnDuringZeroDegPerDeg}: that key is stored only
- * from rows that name it.
+ * FL-16 to {@code pinpointFacts}; rows {@code step,trial,key,value} with {@code key} the section key. {@link
+ * CardFormat#FL16_CONTEXT_KEYS} and {@code pinpointDriftDeg.<s>} are reported, never stored.
  */
 public final class Fl16Analyzer extends CardAnalyzer {
     private static final String[][] ANSWERS = {

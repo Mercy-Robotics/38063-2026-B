@@ -1,18 +1,10 @@
 package org.firstinspires.ftc.teamcode.auto.plan;
 
 /**
- * The rule planner: the answer when no plan is in time ({@code PLAN_TIMEOUT_MS}), and the
- * search's rollout policy past its depth (so the search's leaves see the rest of the period, not a cliff). One task
- * from a node in a few leg evaluations:
- * <ol>
- *   <li>Parked: nothing.</li>
- *   <li>Holding balls and (full, or the held balls likely finish the TIP, or no pickup fits): SHOOT at the spot whose
- *   last release comes first.</li>
- *   <li>Otherwise the pickup with the best balls-per-second that still leaves the park reachable (GARDEN, partner row,
- *   wall row, FLOWER pull, seen singles; the LOADING ZONE in TeleOp).</li>
- *   <li>Otherwise SHOOT if holding; in AUTO, otherwise PARK (on the move with a volley when that fits).</li>
- * </ol>
- * Deterministic: ties go to generation order. Main thread or worker; zero allocation.
+ * The rule planner: the answer when no plan is in time, and the search's rollout policy past its depth. It shoots when
+ * full, when the held balls likely finish the TIP, or when no pickup fits; otherwise it takes the pickup with the best
+ * balls per second that keeps the park reachable; otherwise, in AUTO, it parks. Ties go to generation order. No
+ * allocation.
  */
 public final class PlannerFallback {
     private final PlanNode tmp = new PlanNode();
@@ -28,80 +20,63 @@ public final class PlannerFallback {
         PlannerConfig c = sc.cfg();
         boolean auto = sc.auto();
         int held = n.held();
-        boolean haveShot = held > 0 && root.shooterOk && bestShot(n, sc);
-        double shotEnd = haveShot ? tmp.t : Double.MAX_VALUE;
-        if (haveShot) {
-            out.copyFrom(best);
-        }
+boolean haveShot = held > 0 && root.shooterOk && bestShot(n, sc);
+if (haveShot) {
+    out.copyFrom(best);
+}
         double fillEq = VolleyModel.meanEq(n.pmf);
         double heldEq = n.heldPollen + n.heldNectar * c.nectarEq;
         boolean tipLikely = fillEq + heldEq * c.pollenHit >= c.tipThresholdEq;
         if (haveShot && (held >= VolleyModel.MAX_BALLS || tipLikely)) {
             return true;
         }
-        // the best pickup by balls per second
-        boolean havePick = false;
-        double bestRate = 0.0;
-        if (held < VolleyModel.MAX_BALLS && root.intakeOk) {
-            havePick |= tryPick(n, sc, TaskKind.COLLECT_GARDEN, Lanes.GARDEN, bestRate);
-            if (havePick) {
-                bestRate = lastRate;
-            }
-            if (tryPick(n, sc, TaskKind.COLLECT_LANE, Lanes.PARTNER_DROP, bestRate)) {
-                havePick = true;
-                bestRate = lastRate;
-            }
-            if (tryPick(n, sc, TaskKind.COLLECT_LANE, Lanes.WALL_ROW, bestRate)) {
-                havePick = true;
-                bestRate = lastRate;
-            }
-            if (c.flowerPullAllowed && root.flowerToolOk) {
-                for (int f = 0; f < PlanField.OUR_FLOWERS; f++) {
-                    if (tryPick(n, sc, TaskKind.FLOWER_PULL, f, bestRate)) {
-                        havePick = true;
-                        bestRate = lastRate;
-                    }
-                }
-            }
-            for (int i = 0; i < root.seenCount; i++) {
-                if ((n.seenTaken & (1 << i)) == 0 && tryPick(n, sc, TaskKind.COLLECT_SEEN, i, bestRate)) {
-                    havePick = true;
-                    bestRate = lastRate;
-                }
-            }
-            if (!auto && tryPick(n, sc, TaskKind.COLLECT_LOADING_ZONE, 0, bestRate)) {
-                havePick = true;
-                bestRate = lastRate;
-            }
+pickRate = 0.0;
+if (held < VolleyModel.MAX_BALLS && root.intakeOk) {
+    tryPick(n, sc, TaskKind.COLLECT_GARDEN, Lanes.GARDEN);
+    tryPick(n, sc, TaskKind.COLLECT_LANE, Lanes.PARTNER_DROP);
+    tryPick(n, sc, TaskKind.COLLECT_LANE, Lanes.WALL_ROW);
+    if (c.flowerPullAllowed && root.flowerToolOk) {
+        for (int f = 0; f < PlanField.OUR_FLOWERS; f++) {
+            tryPick(n, sc, TaskKind.FLOWER_PULL, f);
         }
-        if (havePick) {
+    }
+    for (int i = 0; i < root.seenCount; i++) {
+        if ((n.seenTaken & (1 << i)) == 0) {
+            tryPick(n, sc, TaskKind.COLLECT_SEEN, i);
+        }
+    }
+    if (!auto) {
+        tryPick(n, sc, TaskKind.COLLECT_LOADING_ZONE, 0);
+    }
+}
+if (pickRate > 0.0) {
             out.copyFrom(pick);
             return true;
         }
-        if (haveShot) {
-            out.copyFrom(best);
-            return true;
-        }
-        if (auto) {
+if (haveShot) {
+    return true;
+}
+if (auto) {
             int k = sc.bestPark(n.x, n.y, n.h);
             if (k < 0) {
                 return false;
             }
             set(out, TaskKind.PARK, k, PlanField.parkX(k), PlanField.parkY(k), PlanField.parkH(k), false);
-            if (sc.apply(n, out, tmp, null, false) != TaskScorer.INFEASIBLE) {
-                fillTimes(n, out, sc);
-                return true;
-            }
-            // too late for the guard's margin: park anyway (never refuse the park)
-            return true;
-        }
-        return shotEnd < Double.MAX_VALUE;
+if (sc.apply(n, out, tmp, null, false) != TaskScorer.INFEASIBLE) {
+    out.durationS = tmp.t - n.t;
+    out.expectedPts = tmp.pts - n.pts;
+    out.deadlineS = sc.parkDeadline();
+}
+return true;
+}
+return false;
     }
 
     private final Task pick = new Task();
-    private double lastRate;
+    /** Balls per second of {@link #pick}; 0 for none. */ private double pickRate;
 
-    private boolean tryPick(PlanNode n, TaskScorer sc, TaskKind kind, int target, double beat) {
+/** Keeps the pickup in {@link #pick} when it beats the best so far. */
+private void tryPick(PlanNode n, TaskScorer sc, TaskKind kind, int target) {
         set(cand, kind, target, Double.NaN, Double.NaN, Double.NaN, false);
         if (kind == TaskKind.FLOWER_PULL) {
             set(cand, kind, target, PlanField.preX(target), PlanField.preY(target), PlanField.dockH(target), false);
@@ -110,36 +85,27 @@ public final class PlannerFallback {
         } else if (kind == TaskKind.COLLECT_LOADING_ZONE) {
             set(cand, kind, target, PlanField.parkX(1), PlanField.parkY(1), StrictMath.PI, false);
         }
-        if (sc.apply(n, cand, tmp, null, false) == TaskScorer.INFEASIBLE) {
-            return false;
-        }
-        int gained = tmp.held() - n.held();
-        if (gained <= 0) {
-            return false;
-        }
-        double r = gained / (tmp.t - n.t + 0.3);
-        if (r <= beat) {
-            return false;
-        }
-        lastRate = r;
+if (sc.apply(n, cand, tmp, null, false) == TaskScorer.INFEASIBLE) {
+    return;
+}
+int gained = tmp.held() - n.held();
+double r = gained / (tmp.t - n.t + 0.3);
+if (gained <= 0 || r <= pickRate) {
+    return;
+}
+pickRate = r;
         if (Double.isNaN(cand.xM) || kind == TaskKind.COLLECT_SEEN) {
             cand.xM = tmp.x;
             cand.yM = tmp.y;
             cand.headingRad = tmp.h;
         }
-        cand.count = gained;
-        cand.durationS = tmp.t - n.t;
-        cand.expectedPts = tmp.pts - n.pts;
-        cand.deadlineS = tmp.t;
-        pick.copyFrom(cand);
-        return true;
+keep(n, gained, pick);
     }
 
-    /** The SHOOT whose last release comes first (into {@link #best}; {@link #tmp} holds its child). */
+    /** The SHOOT whose last release comes first, into {@link #best}. */
     private boolean bestShot(PlanNode n, TaskScorer sc) {
         double bestEnd = Double.MAX_VALUE;
         boolean found = false;
-        double endTmp = 0.0;
         for (int s = -1; s < PlanField.PLANNER_SPOTS; s++) {
             if (s >= 0 && PlanField.spotAudience(s) != n.upAudience) {
                 continue;
@@ -157,43 +123,34 @@ public final class PlannerFallback {
                 continue;
             }
             if (tmp.t < bestEnd) {
-                bestEnd = tmp.t;
-                endTmp = tmp.t;
-                cand.count = sc.lastFired;
-                cand.durationS = tmp.t - n.t;
-                cand.expectedPts = tmp.pts - n.pts;
-                cand.deadlineS = tmp.t;
-                best.copyFrom(cand);
-                found = true;
+bestEnd = tmp.t;
+keep(n, sc.lastFired, best);
+found = true;
             }
         }
-        if (sc.auto()) {
+        if (!found && sc.auto()) {
             int k = sc.bestPark(n.x, n.y, n.h);
             if (k >= 0) {
                 set(cand, TaskKind.SHOOT, TaskScorer.SHOT_INTO_PARK + k, PlanField.parkX(k), PlanField.parkY(k),
                         PlanField.parkH(k), true);
-                if (!found && sc.apply(n, cand, tmp, null, false) != TaskScorer.INFEASIBLE) {
-                    endTmp = tmp.t;
-                    cand.count = sc.lastFired;
-                    cand.durationS = tmp.t - n.t;
-                    cand.expectedPts = tmp.pts - n.pts;
-                    cand.deadlineS = tmp.t;
-                    best.copyFrom(cand);
-                    found = true;
+if (sc.apply(n, cand, tmp, null, false) != TaskScorer.INFEASIBLE) {
+    keep(n, sc.lastFired, best);
+    found = true;
                 }
             }
         }
-        tmp.t = endTmp;
         return found;
     }
 
-    private void fillTimes(PlanNode n, Task t, TaskScorer sc) {
-        t.durationS = tmp.t - n.t;
-        t.expectedPts = tmp.pts - n.pts;
-        t.deadlineS = sc.parkDeadline();
-    }
-
-    static void set(Task t, TaskKind kind, int target, double x, double y, double h, boolean onTheMove) {
+/** Copies {@link #cand} into {@code to} with the outcome in {@link #tmp}. */
+private void keep(PlanNode n, int count, Task to) {
+    cand.count = count;
+    cand.durationS = tmp.t - n.t;
+    cand.expectedPts = tmp.pts - n.pts;
+    cand.deadlineS = tmp.t;
+    to.copyFrom(cand);
+}
+static void set(Task t, TaskKind kind, int target, double x, double y, double h, boolean onTheMove) {
         t.clear();
         t.kind = kind;
         t.targetId = target;

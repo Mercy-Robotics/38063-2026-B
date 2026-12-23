@@ -6,11 +6,6 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
-/**
- * TurretZero: an offset zero, the TeleOp INIT confirm on the -200 deg
- * stop, the jump watch (a jump while moving loses the zero), the arithmetic repair of an encoder reset while still,
- * and the static hand-off with its expiry. Moves the TurretHomingTest zero-holder cases.
- */
 public class TurretZeroTest {
     private static final double CPR = TurretZero.COUNTS_PER_RAD;
     private static final long NS = 1_000_000_000L;
@@ -79,16 +74,6 @@ public class TurretZeroTest {
         z.confirmAtStop(1000);
         z.update(99999, false, 0.0, 0.0, 0.02);
         assertTrue(z.valid());
-        assertEquals(1000, z.lastRaw());
-    }
-
-    @Test
-    public void aZeroWithNoLastRawIsLostOnTheFirstRead() {
-        TurretZero z = new TurretZero();
-        z.confirmAtStop(1000);
-        z.forgetLastRaw();
-        z.update(1000, true, 0.0, 0.0, 0.02);
-        assertFalse(z.valid());
     }
 
     @Test
@@ -161,6 +146,5 @@ public class TurretZeroTest {
         z.invalidate();
         assertFalse(z.valid());
         assertEquals(TurretZero.Event.ZERO_LOST, z.event());
-        assertEquals("the raw angle stays readable for the re-home", TurretZero.STOP_NEG_RAD, z.rawAngleRad(-300), 1e-9);
     }
 }

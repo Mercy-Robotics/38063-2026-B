@@ -1,11 +1,10 @@
-"""Commit-metadata guard. Standard library only.
+"""Commit-metadata guard.
 
-    python tools/guards/check_authors.py --report         # prints the author and committer addresses; exit 0
-    python tools/guards/check_authors.py                  # exit 1 if any address is not a GitHub noreply address
-    python tools/guards/check_authors.py --range A..B     # only the commits in a range (the pre-push hook)
+    python tools/guards/check_authors.py --report       # prints the author and committer addresses; exit 0
+    python tools/guards/check_authors.py                # exit 1 if any address is not a GitHub noreply address
+    python tools/guards/check_authors.py --range A..B   # only the commits in a range (the pre-push hook)
 
-Report only (the user's decision, 2026-12-14: the public repo keeps its author addresses): CI runs it with --report.
-This file holds no address.
+CI runs --report: the public repo keeps its author addresses. This file holds no address.
 """
 
 import argparse

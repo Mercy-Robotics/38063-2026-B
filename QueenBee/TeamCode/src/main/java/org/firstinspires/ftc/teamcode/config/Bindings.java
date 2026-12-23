@@ -1,5 +1,3 @@
-// STUDENTS: the one controls table. Change a row here; BindingsTest, ControlsCarryOverTest, and
-// ControlsDocsTest then say what else moved (run the docs writer: -Pqb.writeControls=true).
 package org.firstinspires.ftc.teamcode.config;
 
 import org.firstinspires.ftc.teamcode.core.EdgeButton;
@@ -11,37 +9,22 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * The one controls table: one {@link Row} per (OpMode, phase, mode, control)
- * with the pad, the kind (hold, press, 1 s hold, axis), the job, a label of 12 characters or fewer, the booklet text,
- * and the StarterBot job it replaces. Everything about the controls comes from here: the TeleOp mapping
- * ({@link Reader}, the only class that reads gamepads), the {@code Kinetic.controls} labels ({@link #labels}), and
- * {@code docs/CONTROLS.md} plus the golden sheet ({@link #controlsMarkdown}, {@link #goldenSheet}; written by
- * {@code ControlsDocsTest} under {@code -Pqb.writeControls=true}). It replaces the skeleton's {@code Controls} and
- * {@code ControlSheet}.
- * <p>
- * Rules: the StarterBot layout is kept; new jobs only on D-pad left, D-pad right, the
- * stick presses, and the free gamepad 2 controls (the target picker and the forced-park cancel); every action after PLAY
- * is a hold, except Menu (field or robot centric, P9), the two picker presses (6.2.6), and the three MANUAL preset steps
- * (the StarterBot Manual layout, P4); mode changes are 1 s holds; A, B, and Menu are never used in INIT; intake and
- * indexer jobs are gamepad 1 only.
- * <p>
- * Pure Java. The table is built once (class init); the {@link Reader} allocates nothing per loop.
+ * The one controls table: a {@link Row} per control, with its pad, kind, job, label, and help text. The {@link Reader},
+ * the Kinetic labels, and {@code docs/CONTROLS.md} all come from it. After a change, rerun the tests with
+ * {@code -Pqb.writeControls=true} and review the diff.
+ * Rules: every action after PLAY is a hold, except Menu, the target picker, the MANUAL presets, and the gamepad 2
+ * hints. Mode changes are 1 s holds. A, B, and Menu are never used in INIT. Intake and indexer jobs are on gamepad 1
+ * only.
  */
 public final class Bindings {
-    /** Trigger travel that counts as a press. */
     private static final double TRIGGER_THRESHOLD = 0.3;
 
     private Bindings() {
     }
 
-    /** A 1 s hold (mode changes, the INIT confirm, the forced-park cancel). */
-    public static final double LONG_HOLD_S = 1.0; // FINAL
-    /** The heading reset hold (View, gamepad 1; StarterBot Driving.HEADING_RESET_HOLD_SEC). */
-    public static final double HEADING_HOLD_S = 0.5; // FINAL (StarterBot value)
-    /** Labels on the Controllers page and the Driver Station help line: at most this many characters. */
-    public static final int LABEL_MAX = 12;
+    public static final double LONG_HOLD_S = 1.0;
+    public static final double HEADING_HOLD_S = 0.5;
 
-    /** The OpModes whose controls live here, with their Driver Station names. */
     public enum OpMode {
         QB_TELEOP("QB TeleOp"),
         QB_MANUAL_TELEOP("QB Manual TeleOp"),
@@ -54,10 +37,8 @@ public final class Bindings {
         }
     }
 
-    /** When a row works. */
     public enum Phase { INIT, PLAY }
 
-    /** Which gamepad: 1 only, 2 only, or either. */
     public enum Pad {
         ONE("1"),
         TWO("2"),
@@ -69,24 +50,19 @@ public final class Bindings {
             this.text = text;
         }
 
-        /** True when gamepad index {@code pad} (0 or 1) works this row. */
         public boolean covers(int pad) {
             return this == EITHER || (pad == 0 ? this == ONE : this == TWO);
         }
     }
 
-    /** How a control is used. */
     public enum Kind {
         HOLD("hold", "hold"),
         PRESS("press", "press"),
-        /** Held {@link #LONG_HOLD_S}: acts once per hold. */
         HOLD_1S("hold 1 s", "hold"),
-        /** Held {@link #HEADING_HOLD_S}: acts once per hold. */
         HOLD_HALF_S("hold 0.5 s", "hold"),
         AXIS("axis", "axis");
 
         public final String text;
-        /** The {@code KineticControls} mode word. */
         public final String kinetic;
 
         Kind(String text, String kinetic) {
@@ -94,18 +70,11 @@ public final class Bindings {
             this.kinetic = kinetic;
         }
 
-        /** A hold of any length (or a stick): the house rule's "hold, not toggle". */
-        public boolean isHoldLike() {
-            return this == HOLD || this == HOLD_1S || this == HOLD_HALF_S || this == AXIS;
-        }
-
-        /** The hold time that fires a timed hold (0 for the others). */
         public double holdS() {
             return this == HOLD_1S ? LONG_HOLD_S : this == HOLD_HALF_S ? HEADING_HOLD_S : 0.0;
         }
     }
 
-    /** Every control of an Xbox-style pad, with its {@link GamepadInputs} bit (0 for sticks and triggers). */
     public enum Control {
         LEFT_STICK("Left stick", "left_stick", 0),
         RIGHT_STICK_X("Right stick X", "right_stick_x", 0),
@@ -128,7 +97,7 @@ public final class Bindings {
         GUIDE("Xbox button", "guide", GamepadInputs.GUIDE);
 
         public final String shortName;
-        /** The Kinetic control id (the SDK field name). */
+        /** The SDK field name. */
         public final String kineticId;
         public final int bit;
 
@@ -138,51 +107,36 @@ public final class Bindings {
             this.bit = bit;
         }
 
-        /** A stick (an axis, never a button). */
         public boolean isStick() {
             return this == LEFT_STICK || this == RIGHT_STICK_X;
         }
     }
 
-    /** What a row does. {@code teleop/DriverIntent} turns each into a {@code Requests} field. */
     public enum Job {
-        // after PLAY, every mode
         DRIVE, TURN, SLOW, COLLECT, INDEXER_BACK, FLYWHEEL_BACK, ROLLER_BACK, GENTLE_REVERSE, DRIVE_FRAME,
         HEADING_RESET, CANCEL_FORCED_PARK,
-        // after PLAY, AUTO_SCORE and AIM_ASSIST
         SCORE_ASSIST, FIRE, ELEMENT_ASSIST, HAND_SHOT, PARK, HOLD_FIRE, TO_MANUAL, PICK_PREVIOUS, PICK_NEXT,
-        // after PLAY, MANUAL
         FIRE_PRESET, SHOVEL_BY_HAND, PRESET_FARTHER, PRESET_NEARER, PRESET_RESET, LIFT_UP, BACK_FROM_MANUAL,
-        // INIT (TeleOp)
         ALLIANCE_RED, ALLIANCE_BLUE, START_POSE_NEXT, MODE_AUTO_SCORE, MODE_AIM_ASSIST, MODE_MANUAL, COUNT_UP,
         COUNT_DOWN, INIT_CONFIRM,
-        // INIT
         SET_PREVIOUS, SET_NEXT, ROUTE_PREVIOUS, ROUTE_NEXT, OPTIONS_PAGE, CHECKER_LINES, PLACED_OVERRIDE,
-        // (appended): the AUTONOMOUS mode's INIT pick and the gamepad 2 intent hints
         MODE_AUTONOMOUS, HINT_PARTNER_FLOWER, HINT_PARTNER_FACE, HINT_DEFENDER, HINT_FLOWER_TAKEN
     }
 
-    /** One row of the table. */
     public static final class Row {
         public final OpMode opMode;
         public final Phase phase;
-        /** The TeleOp modes it works in, a bit mask over {@link TeleOpMode#ordinal()} (INIT rows: every mode). */
+        /** A bit mask over {@link TeleOpMode}; INIT rows work in every mode. */
         public final int modes;
         public final Control control;
         public final Pad pad;
         public final Kind kind;
         public final Job job;
-        /** The Controllers page and Driver Station label (12 characters or fewer). */
         public final String label;
-        /** The booklet and {@code docs/CONTROLS.md} text. */
         public final String booklet;
-        /** The StarterBot job on this control in the matching OpMode and phase, or "" (the control was free). */
-        public final String starterBot;
-        /** Why this row differs from the StarterBot (place, pad, or kind), or "" when it does not. */
-        public final String reason;
 
         Row(OpMode opMode, Phase phase, int modes, Control control, Pad pad, Kind kind, Job job, String label,
-            String booklet, String starterBot, String reason) {
+            String booklet) {
             this.opMode = opMode;
             this.phase = phase;
             this.modes = modes;
@@ -192,11 +146,8 @@ public final class Bindings {
             this.job = job;
             this.label = label;
             this.booklet = booklet;
-            this.starterBot = starterBot;
-            this.reason = reason;
         }
 
-        /** True in mode {@code m}. */
         public boolean in(TeleOpMode m) {
             return (modes & bit(m)) != 0;
         }
@@ -208,7 +159,7 @@ public final class Bindings {
         }
     }
 
-    /** One {@code Kinetic.controls} label: gamepad (1 or 2), control id, action, mode word, INIT only. */
+    /** One Kinetic controls label; gamepad is 1 or 2. */
     public static final class Label {
         public final int gamepad;
         public final String control;
@@ -230,22 +181,19 @@ public final class Bindings {
         }
     }
 
-    // ------------------------------------------------------------------------------------------------ mode masks
-
-    /** The mask bit of one mode. */
     public static int bit(TeleOpMode m) {
         return 1 << m.ordinal();
     }
 
-    static final int AS = 1 << TeleOpMode.AUTO_SCORE.ordinal();
-    static final int AA = 1 << TeleOpMode.AIM_ASSIST.ordinal();
-    static final int MN = 1 << TeleOpMode.MANUAL.ordinal();
-    static final int AU = 1 << TeleOpMode.AUTONOMOUS.ordinal();
-    static final int ALL = AS | AA | MN | AU;
-    /** The aiming modes: the assists, the hand shot, HOLD FIRE, and the picker work here. */
-    static final int AUTO_MODES = AS | AA | AU;
-    /** RT is the score spot assist (the robot fires on its own). */
-    static final int SCORE_MODES = AS | AU;
+    private static final int AS = bit(TeleOpMode.AUTO_SCORE);
+    private static final int AA = bit(TeleOpMode.AIM_ASSIST);
+    private static final int MN = bit(TeleOpMode.MANUAL);
+    private static final int AU = bit(TeleOpMode.AUTONOMOUS);
+    private static final int ALL = AS | AA | MN | AU;
+    /** The modes where the robot aims. */
+    private static final int AUTO_MODES = AS | AA | AU;
+    /** RT drives to the score spot, and the robot fires on its own. */
+    private static final int SCORE_MODES = AS | AU;
 
     static String modeText(int modes) {
         if (modes == ALL) {
@@ -263,10 +211,6 @@ public final class Bindings {
         return sb.toString();
     }
 
-    // ------------------------------------------------------------------------------------------------ the table
-
-    private static final String SB_PAD = "intake and indexer jobs on gamepad 1 only (user decision 2026-12-12)";
-    private static final String SB_HOLD_MODE = "mode changes are 1 s holds (PORT-MAP.md 6.1, decision 3)";
     private static final List<Row> ROWS;
 
     static {
@@ -278,184 +222,153 @@ public final class Bindings {
     }
 
     private static void add(List<Row> t, OpMode o, Phase ph, int modes, Control c, Pad p, Kind k, Job j, String label,
-                            String booklet, String sb, String reason) {
-        t.add(new Row(o, ph, modes, c, p, k, j, label, booklet, sb, reason));
+                            String booklet) {
+        t.add(new Row(o, ph, modes, c, p, k, j, label, booklet));
     }
 
-    /** The PLAY and INIT rows of a TeleOp; the MANUAL TeleOp (P7) runs MANUAL only. */
+    /** The Manual TeleOp has only the MANUAL rows. */
     private static void teleOp(List<Row> t, OpMode o) {
         boolean full = o == OpMode.QB_TELEOP;
         int all = full ? ALL : MN;
         Phase p = Phase.PLAY;
-        // StarterBot jobs: the competition TeleOp (BioBuzzRobot) for AUTO_SCORE and AIM_ASSIST rows, the Manual TeleOp
-        // for MANUAL rows
         add(t, o, p, all, Control.LEFT_STICK, Pad.ONE, Kind.AXIS, Job.DRIVE, "Drive",
-                "Drive, field-centric by default. A hard push (over 0.6 for 0.15 s) takes over from any assist except the"
-                        + " forced park; you then drive robot-centric until you let go of the assist button.",
-                "Drive (field-centric by default)", "");
+                "Drive, field-centric by default. A hard push (over 0.6 for 0.15 s) takes over from any assist"
+                        + " except the forced park; you then drive robot-centric until you let go of the assist button.");
         add(t, o, p, all, Control.RIGHT_STICK_X, Pad.ONE, Kind.AXIS, Job.TURN, "Turn",
-                "Turn (right = clockwise). The turret keeps aiming while the robot turns.", "Turn (right = clockwise)", "");
+                "Turn (right = clockwise). The turret keeps aiming while the robot turns.");
         if (full) {
             add(t, o, p, SCORE_MODES, Control.RIGHT_TRIGGER, Pad.ONE, Kind.HOLD, Job.SCORE_ASSIST, "Score spot",
-                    "Score assist: drive to the best score spot; the robot keeps firing on its own. Let go: you drive.",
-                    "Auto-score: drive, aim, shoot until you let go", "");
+                    "Score assist: drive to the best score spot; the robot keeps firing on its own. Let go: you"
+                            + " drive.");
             add(t, o, p, AA, Control.RIGHT_TRIGGER, Pad.ONE, Kind.HOLD, Job.FIRE, "Fire",
-                    "Fire one ball per passing gate check while held.",
-                    "Auto-score: drive, aim, shoot until you let go", "AIM_ASSIST: the driver fires (ARCHITECTURE.md 12)");
+                    "Fire one ball per passing gate check while held.");
         }
         add(t, o, p, MN, Control.RIGHT_TRIGGER, Pad.ONE, Kind.HOLD, Job.FIRE_PRESET, "Fire preset",
-                "Fire the preset: wheel and hood from the preset, turret at 0 deg (out the back); feeds when at speed"
-                        + " and the robot is still.",
-                "SHOOT: flywheel spins up, feeds when fast enough", "RT on gamepad 1 only (PORT-MAP.md 6.2)");
+                "Fire the preset: wheel and hood from the preset, turret at 0 deg (out the back); feeds when at"
+                        + " speed and the robot is still.");
         if (full) {
             add(t, o, p, AUTO_MODES, Control.LEFT_TRIGGER, Pad.ONE, Kind.HOLD, Job.ELEMENT_ASSIST, "FLOWER pull",
-                    "Element assist at the nearest element: the FLOWER pull (M5; GARDEN corner and LOADING ZONE catch"
-                            + " come with M7). Empty robot, lift down. Let go: the shovel holds, then backs off.",
-                    "FLOWER assist: line up, wiggle the POLLEN out", "");
+                    "Element assist: the FLOWER pull at the nearest FLOWER. Empty robot, lift down. Let go: the"
+                            + " shovel holds, then backs off.");
         }
         add(t, o, p, MN, Control.LEFT_TRIGGER, Pad.ONE, Kind.HOLD, Job.SHOVEL_BY_HAND, "Shovel",
-                "Shovel by hand at a FLOWER only (never a floor scoop): hold = deploy and insert; still 0.3 s = drain;"
-                        + " let go = retract and stow. Empty robot only.",
-                "", "new job on the StarterBot Manual TeleOp's free LT (PORT-MAP.md 6.2, shovel v2)");
+                "Shovel by hand at a FLOWER only (never a floor scoop): hold = deploy and insert; still 0.3 s ="
+                        + " drain; let go = retract and stow. Empty robot only.");
         add(t, o, p, all, Control.LEFT_BUMPER, Pad.ONE, Kind.HOLD, Job.SLOW, "Slow drive",
-                "Slow drive (40%).", "Slow drive (40% speed)",
-                "gamepad 1 only in every mode (PORT-MAP.md 6.2; the Manual TeleOp had either pad)");
+                "Slow drive (40%).");
         add(t, o, p, all, Control.RIGHT_BUMPER, Pad.ONE, Kind.HOLD, Job.COLLECT, "Collect",
-                "COLLECT: intake and index; stops at 4 held (G407); opponent NECTAR is rejected at the mouth (G408).",
-                "INTAKE: roller and corner servos pull POLLEN in", SB_PAD);
+                "COLLECT: intake and index; stops at 4 held (G407); opponent NECTAR is rejected at the mouth (G408).");
         if (full) {
             add(t, o, p, AUTO_MODES, Control.DPAD_UP, Pad.EITHER, Kind.HOLD, Job.HAND_SHOT, "Hand shot",
                     "Hand shot: turret to 0 deg, preset wheel and hood; feeds while held when at speed and still."
-                            + " Still needs a recent fix.",
-                    "SHOOT by hand at 1125 ticks/s", "");
+                            + " Still needs a recent fix.");
             add(t, o, p, AUTO_MODES, Control.DPAD_DOWN, Pad.ONE, Kind.HOLD, Job.PARK, "Park",
-                    "Park assist: lift down and shovel stowed first, then drive into the own LOADING ZONE."
-                            + " Needs Position: KNOWN.",
-                    "Park assist: drive into own LOADING ZONE", "");
+                    "Park assist: lift down and shovel stowed first, then drive into the own LOADING ZONE. Needs"
+                            + " Position: KNOWN.");
             add(t, o, p, AUTO_MODES, Control.DPAD_LEFT, Pad.ONE, Kind.HOLD, Job.HOLD_FIRE, "Hold fire",
-                    "HOLD FIRE: no shot while held (vetoes auto-fire and RT).", "", "");
+                    "HOLD FIRE: no shot while held (vetoes auto-fire and RT).");
         }
         add(t, o, p, MN, Control.DPAD_UP, Pad.EITHER, Kind.PRESS, Job.PRESET_FARTHER, "Preset far",
-                "Preset one step farther.", "Shoot speed +25 ticks/s", "");
+                "Preset one step farther.");
         add(t, o, p, MN, Control.DPAD_DOWN, Pad.EITHER, Kind.PRESS, Job.PRESET_NEARER, "Preset near",
-                "Preset one step nearer.", "Shoot speed -25 ticks/s", "");
+                "Preset one step nearer.");
         add(t, o, p, MN, Control.DPAD_LEFT, Pad.EITHER, Kind.PRESS, Job.PRESET_RESET, "Preset 39in",
-                "Preset back to 39 in.", "Shoot speed back to 1125 ticks/s", "");
+                "Preset back to 39 in.");
         add(t, o, p, MN, Control.DPAD_RIGHT, Pad.ONE, Kind.HOLD, Job.LIFT_UP, "Lift up",
-                "Lift up while held (only under 0.3 m/s); let go = down.", "", "");
+                "Lift up while held (only under 0.3 m/s); let go = down.");
         if (full) {
             add(t, o, p, AUTO_MODES, Control.RIGHT_STICK_BUTTON, Pad.ONE, Kind.HOLD_1S, Job.TO_MANUAL, "To MANUAL",
-                    "Hold 1 s: switch to MANUAL (one long rumble).", "", "");
+                    "Hold 1 s: switch to MANUAL (one long rumble).");
             add(t, o, p, MN, Control.RIGHT_STICK_BUTTON, Pad.ONE, Kind.HOLD_1S, Job.BACK_FROM_MANUAL, "Back to mode",
-                    "Hold 1 s: back to the mode picked in INIT.", "", "");
+                    "Hold 1 s: back to the mode picked in INIT.");
         }
         add(t, o, p, all, Control.Y, Pad.ONE, Kind.HOLD, Job.INDEXER_BACK, "Indexer back",
-                "Indexer backward (jam); beats shooting and holds fire.", "Feeder backward slowly (clear a jam)", SB_PAD);
+                "Indexer backward (jam); beats shooting and holds fire.");
         add(t, o, p, all, Control.B, Pad.EITHER, Kind.HOLD, Job.FLYWHEEL_BACK, "Wheel back",
-                "Flywheel backward (jam, both rollers through the belt); brakes on release; holds fire.",
-                "Flywheel backward slowly (clear a jam)", "");
+                "Flywheel backward (jam, both rollers through the belt); brakes on release; holds fire.");
         add(t, o, p, all, Control.A, Pad.ONE, Kind.HOLD, Job.ROLLER_BACK, "Roller back",
-                "Intake roller backward (a ball out of the mouth); a GATE shovel goes to STOW first.",
-                "Intake roller backward (push POLLEN out)", SB_PAD);
+                "Intake roller backward (a ball out of the mouth); a GATE shovel goes to STOW first.");
         add(t, o, p, all, Control.X, Pad.ONE, Kind.HOLD, Job.GENTLE_REVERSE, "Gentle rev",
-                "Gentle reverse: roller and vectoring wheels backward at 0.3 (pushes a pocket ball out).",
-                "Corner servos backward (push POLLEN out)", SB_PAD);
+                "Gentle reverse: roller and vectoring wheels backward at 0.3 (pushes a pocket ball out).");
         add(t, o, p, all, Control.MENU, Pad.ONE, Kind.PRESS, Job.DRIVE_FRAME, "Field/robot",
-                "Press: field-centric or robot-centric (1 buzz = field, 2 blips = robot).",
-                "Switch field-centric / robot-centric", "");
+                "Press: field-centric or robot-centric (1 buzz = field, 2 blips = robot).");
         add(t, o, p, all, Control.VIEW, Pad.ONE, Kind.HOLD_HALF_S, Job.HEADING_RESET, "Set heading",
-                "Hold 0.5 s with the front away from you: set the field heading. Only when no assist runs.",
-                "Set heading: robot faces away from you (hold 0.5 s)", "");
+                "Hold 0.5 s with the front away from you: set the field heading. Only when no assist runs.");
         add(t, o, p, all, Control.VIEW, Pad.TWO, Kind.HOLD_1S, Job.CANCEL_FORCED_PARK, "Cancel park",
-                "Hold 1 s after 1:00: cancel the forced park for this match (U2a); the PARK NOW cue still fires.",
-                "", "");
+                "Hold 1 s after 1:00: cancel the forced park for this match; the PARK NOW cue still fires.");
         if (full) {
             add(t, o, p, AUTO_MODES, Control.LEFT_BUMPER, Pad.TWO, Kind.PRESS, Job.PICK_PREVIOUS, "Pick prev",
-                    "Target picker: previous target (shown on line 5); RT, LT, or D-pad down runs it.", "", "");
+                    "Target picker: previous target (shown on line 5); RT, LT, or D-pad down runs it.");
             add(t, o, p, AUTO_MODES, Control.RIGHT_BUMPER, Pad.TWO, Kind.PRESS, Job.PICK_NEXT, "Pick next",
-                    "Target picker: next target; clears after 10 s unused or when its action ends.", "",
-                    "gamepad 2 RB is free once intake is gamepad 1 only (user decision 2026-12-12)");
-        }
-        if (full) {
-            // Gamepad 2 tells the AUTONOMOUS robot what the drive team sees (TeleOp only)
+                    "Target picker: next target; clears after 10 s unused or when its action ends.");
             add(t, o, p, AU, Control.DPAD_LEFT, Pad.TWO, Kind.PRESS, Job.HINT_PARTNER_FLOWER, "Partner FLWR",
-                    "AUTONOMOUS hint: the partner is going to the FLOWER nearest it; the robot leaves that FLOWER and"
-                            + " its lane alone for a while.", "", "new (AUTONOMY.md 9, decision AU-2)");
+                    "AUTONOMOUS hint: the partner is going to the FLOWER nearest it; the robot leaves that FLOWER"
+                            + " and its lane alone for a while.");
             add(t, o, p, AU, Control.DPAD_RIGHT, Pad.TWO, Kind.PRESS, Job.HINT_PARTNER_FACE, "Partner face",
                     "AUTONOMOUS hint: the partner is shooting at our up CELL's face; the robot scores from the other"
-                            + " spots for a while.", "", "new (AUTONOMY.md 9, decision AU-2)");
+                            + " spots for a while.");
             add(t, o, p, AU, Control.DPAD_DOWN, Pad.TWO, Kind.PRESS, Job.HINT_DEFENDER, "Defender",
                     "AUTONOMOUS hint: a defender is on us; the robot treats the nearest opponent as a hard keep-out"
-                            + " for a while.", "", "new (AUTONOMY.md 9, decision AU-2)");
+                            + " for a while.");
             add(t, o, p, AU, Control.Y, Pad.TWO, Kind.PRESS, Job.HINT_FLOWER_TAKEN, "FLOWER taken",
-                    "AUTONOMOUS hint: the FLOWER nearest the robot has been pulled; it is skipped for a while.", "",
-                    "new (AUTONOMY.md 9, decision AU-2)");
+                    "AUTONOMOUS hint: the FLOWER nearest the robot has been pulled; it is skipped for a while.");
         }
-        // INIT; A, B, and Menu are never used in INIT
         Phase i = Phase.INIT;
         add(t, o, i, ALL, Control.DPAD_LEFT, Pad.ONE, Kind.PRESS, Job.ALLIANCE_RED, "RED",
-                "Alliance RED (the gamepad light shows it).", full ? "Alliance RED" : "", full ? "" : "new in the MANUAL TeleOp");
+                "Alliance RED (the gamepad light shows it).");
         add(t, o, i, ALL, Control.DPAD_RIGHT, Pad.ONE, Kind.PRESS, Job.ALLIANCE_BLUE, "BLUE",
-                "Alliance BLUE (the gamepad light shows it).", full ? "Alliance BLUE" : "",
-                full ? "" : "new in the MANUAL TeleOp");
+                "Alliance BLUE (the gamepad light shows it).");
         add(t, o, i, ALL, Control.RIGHT_TRIGGER, Pad.ONE, Kind.PRESS, Job.START_POSE_NEXT, "Start pose",
-                "Next start pose: NONE, START PLACE (AUTO comes with the M6 hand-off).",
-                full ? "Next START POSE choice" : "", full ? "" : "new in the MANUAL TeleOp");
+                "Next start pose: NONE, START PLACE.");
         if (full) {
             add(t, o, i, ALL, Control.Y, Pad.ONE, Kind.HOLD_1S, Job.MODE_AUTO_SCORE, "AUTO_SCORE",
-                    "Hold 1 s: mode AUTO_SCORE (default; 1 blip).", "", SB_HOLD_MODE);
+                    "Hold 1 s: mode AUTO_SCORE (default; 1 blip).");
             add(t, o, i, ALL, Control.X, Pad.ONE, Kind.HOLD_1S, Job.MODE_AIM_ASSIST, "AIM_ASSIST",
-                    "Hold 1 s: mode AIM_ASSIST (2 blips).", "", SB_HOLD_MODE);
+                    "Hold 1 s: mode AIM_ASSIST (2 blips).");
             add(t, o, i, ALL, Control.LEFT_BUMPER, Pad.ONE, Kind.HOLD_1S, Job.MODE_MANUAL, "MANUAL",
-                    "Hold 1 s: mode MANUAL (1 long rumble).", "", SB_HOLD_MODE);
+                    "Hold 1 s: mode MANUAL (1 long rumble).");
             add(t, o, i, ALL, Control.RIGHT_BUMPER, Pad.ONE, Kind.HOLD_1S, Job.MODE_AUTONOMOUS, "AUTONOMOUS",
                     "Hold 1 s: mode AUTONOMOUS (only when Autonomy.ENABLED): the robot drives, collects, scores, and"
-                            + " parks; a hard stick push takes over, sticks idle hands it back.", "", SB_HOLD_MODE);
+                            + " parks; a hard stick push takes over, sticks idle hands it back.");
         }
         add(t, o, i, ALL, Control.DPAD_UP, Pad.ONE, Kind.PRESS, Job.COUNT_UP, "Balls +1",
-                "Ball count +1 (only when no fresh AUTO hand-off).", "", "skeleton INIT count entry (PORT-MAP.md 6.3)");
+                "Ball count +1 (only when no fresh AUTO hand-off).");
         add(t, o, i, ALL, Control.DPAD_DOWN, Pad.ONE, Kind.PRESS, Job.COUNT_DOWN, "Balls -1",
-                "Ball count -1 (only when no fresh AUTO hand-off).", "", "skeleton INIT count entry (PORT-MAP.md 6.3)");
+                "Ball count -1 (only when no fresh AUTO hand-off).");
         add(t, o, i, ALL, Control.RIGHT_STICK_BUTTON, Pad.ONE, Kind.HOLD_1S, Job.INIT_CONFIRM, "Zero confirm",
                 "Hold 1 s, hands off, turret on its ZERO stop: store the turret zero and arm the gyro zero (taken on"
-                        + " the first still second).",
-                "", "the INIT confirm (TurretZero, GyroGuard; AUTO-SPIN)");
+                        + " the first still second).");
     }
 
-    /** The AUTO INIT rows. */
     private static void auto(List<Row> t) {
         OpMode o = OpMode.QB_AUTO;
         Phase i = Phase.INIT;
         add(t, o, i, ALL, Control.LEFT_BUMPER, Pad.ONE, Kind.PRESS, Job.SET_PREVIOUS, "Set prev",
-                "Previous set: ADAPTIVE (Mode 1), SELF TIP, PARTNER TIP, NO TIP.", "Previous set", "");
+                "Previous set: ADAPTIVE (Mode 1), SELF TIP, PARTNER TIP, NO TIP.");
         add(t, o, i, ALL, Control.RIGHT_BUMPER, Pad.ONE, Kind.PRESS, Job.SET_NEXT, "Set next",
-                "Next set.", "Next set", "");
+                "Next set.");
         add(t, o, i, ALL, Control.DPAD_UP, Pad.ONE, Kind.PRESS, Job.ROUTE_PREVIOUS, "Route prev",
-                "Previous route in the set (ADAPTIVE: previous start spot).", "Previous route", "");
+                "Previous route in the set (ADAPTIVE: previous start spot).");
         add(t, o, i, ALL, Control.DPAD_DOWN, Pad.ONE, Kind.PRESS, Job.ROUTE_NEXT, "Route next",
-                "Next route in the set (ADAPTIVE: next start spot).", "Next route", "");
+                "Next route in the set (ADAPTIVE: next start spot).");
         add(t, o, i, ALL, Control.DPAD_LEFT, Pad.ONE, Kind.PRESS, Job.ALLIANCE_RED, "RED",
-                "Alliance RED.", "Alliance RED", "");
+                "Alliance RED.");
         add(t, o, i, ALL, Control.DPAD_RIGHT, Pad.ONE, Kind.PRESS, Job.ALLIANCE_BLUE, "BLUE",
-                "Alliance BLUE.", "Alliance BLUE", "");
+                "Alliance BLUE.");
         add(t, o, i, ALL, Control.Y, Pad.ONE, Kind.PRESS, Job.OPTIONS_PAGE, "Options",
-                "Options page on or off (partner preset, task switches, PARK or HIDE end).", "",
-                "new AUTO options page (PORT-MAP.md 6.4)");
+                "Options page on or off (partner preset, task switches, PARK or HIDE end).");
         add(t, o, i, ALL, Control.RIGHT_STICK_BUTTON, Pad.ONE, Kind.HOLD_1S, Job.INIT_CONFIRM, "Zero confirm",
-                "Hold 1 s on the ZERO stop: store the turret zero; arms the gyro zero on the first still second.", "",
-                "the INIT confirm (TurretZero, GyroGuard; AUTO-SPIN)");
+                "Hold 1 s on the ZERO stop: store the turret zero; arms the gyro zero on the first still second.");
         add(t, o, i, ALL, Control.X, Pad.ONE, Kind.HOLD_1S, Job.CHECKER_LINES, "Route check",
-                "Hold 1 s: show the route's checker lines (WARN and ERROR).", "", "new (PORT-MAP.md 6.4)");
+                "Hold 1 s: show the route's checker lines (WARN and ERROR).");
         add(t, o, i, ALL, Control.LEFT_STICK_BUTTON, Pad.ONE, Kind.HOLD_1S, Job.PLACED_OVERRIDE, "Override",
-                "Hold 1 s: arm despite a failed PLACED check (logged with the offset).", "", "new (PORT-MAP.md 6.4)");
+                "Hold 1 s: arm despite a failed PLACED check (logged with the offset).");
     }
 
-    /** Every row, in table order. */
     public static List<Row> rows() {
         return ROWS;
     }
 
-    /** The rows of one OpMode and phase. */
     public static List<Row> rows(OpMode o, Phase ph) {
         List<Row> out = new ArrayList<>();
         for (Row r : ROWS) {
@@ -466,7 +379,7 @@ public final class Bindings {
         return out;
     }
 
-    /** The row that does {@code job} in this OpMode, phase, and mode, or null. */
+    /** The row for a job, or null. */
     public static Row rowFor(OpMode o, Phase ph, TeleOpMode m, Job job) {
         for (Row r : ROWS) {
             if (r.opMode == o && r.phase == ph && r.in(m) && r.job == job) {
@@ -476,12 +389,9 @@ public final class Bindings {
         return null;
     }
 
-    // ------------------------------------------------------------------------------------------------ Kinetic labels
-
     /**
-     * The {@code Kinetic.controls} labels of one OpMode in one mode (INIT rows first marked INIT only, then PLAY), one per
-     * gamepad: an "either" row gives a gamepad 1 and a gamepad 2 label. {@code KineticSetup} declares them at INIT and on a
-     * mode change only (it allocates).
+     * INIT labels first; a row for either pad gives one label per gamepad. Allocates: call at INIT and on a mode
+     * change.
      */
     public static List<Label> labels(OpMode o, TeleOpMode m) {
         List<Label> out = new ArrayList<>();
@@ -500,74 +410,10 @@ public final class Bindings {
         return out;
     }
 
-    // ------------------------------------------------------------------------------------------------ docs
-
-    /** The text of {@code docs/CONTROLS.md} (ControlsDocsTest keeps the file equal to it). */
-    public static String controlsMarkdown() {
-        StringBuilder sb = new StringBuilder();
-        sb.append("# Queen Bee controls\n\n");
-        sb.append("Generated from `QueenBee/TeamCode/src/main/java/org/firstinspires/ftc/teamcode/config/Bindings.java`")
-                .append(" by `ControlsDocsTest`; do not edit by hand. Rewrite it with\n")
-                .append("`.\\gradlew.bat --offline :TeamCode:testDebugUnitTest --tests \"*ControlsDocsTest\"")
-                .append(" -Pqb.writeControls=true`.\n\n");
-        sb.append("Xbox names: Menu = START, View = BACK. Pad \"either\" = gamepad 1 or 2. Every action after PLAY is a")
-                .append(" hold, except Menu,\nthe gamepad 2 target picker presses, and the MANUAL preset steps.")
-                .append(" Mode changes are 1 s holds. A, B, and Menu are never\nused in INIT.")
-                .append(" QB Auto is Queen Bee's own OpMode, not a Kinetic auto OpMode, so Kinetic's competition-mode\n")
-                .append("INIT picker (gamepad 1 D-pad up and down for the auto, X for blue, B for red) never runs in it;")
-                .append(" its INIT rows below are\nthe only INIT controls.\n");
-        for (OpMode o : OpMode.values()) {
-            sb.append("\n## ").append(o.driverStationName).append("\n");
-            for (Phase ph : Phase.values()) {
-                List<Row> rs = rows(o, ph);
-                if (rs.isEmpty()) {
-                    continue;
-                }
-                sb.append("\n### ").append(ph == Phase.INIT ? "INIT" : "After PLAY").append("\n\n");
-                sb.append("| Control | Pad | Kind | Modes | Label | What it does |\n");
-                sb.append("|---|---|---|---|---|---|\n");
-                for (Row r : rs) {
-                    sb.append("| ").append(r.control.shortName)
-                            .append(" | ").append(r.pad.text)
-                            .append(" | ").append(r.kind.text)
-                            .append(" | ").append(o == OpMode.QB_AUTO || ph == Phase.INIT ? "" : modeText(r.modes))
-                            .append(" | ").append(r.label)
-                            .append(" | ").append(r.booklet)
-                            .append(" |\n");
-                }
-            }
-        }
-        return sb.toString();
-    }
-
     /**
-     * The golden label sheet: every {@link #labels} line of every OpMode and mode, one per line
-     * ({@code test/resources/controls/golden-sheet.txt}).
-     */
-    public static String goldenSheet() {
-        StringBuilder sb = new StringBuilder();
-        for (OpMode o : OpMode.values()) {
-            for (TeleOpMode m : TeleOpMode.values()) {
-                if (o != OpMode.QB_TELEOP && m != TeleOpMode.MANUAL) {
-                    continue; // the MANUAL TeleOp runs MANUAL only; AUTO has one INIT sheet
-                }
-                for (Label l : labels(o, m)) {
-                    sb.append(o.driverStationName).append(" | ").append(o == OpMode.QB_AUTO ? "-" : m.name())
-                            .append(" | ").append(l).append('\n');
-                }
-            }
-        }
-        return sb.toString();
-    }
-
-    // ------------------------------------------------------------------------------------------------ the reader
-
-    /**
-     * The only gamepad reader. Each loop {@link #update} reads both pads once; the getters answer for
-     * a {@link Job} by its row in the current OpMode, phase, and mode (a job with no row there is never down). A button
-     * held when the OpMode starts needs a release first ({@link EdgeButton}). Triggers count as pressed past
-     * {@code TRIGGER_THRESHOLD} (the step-3 tuning view). A disconnected pad reads as released and centered.
-     * Allocation-free after construction.
+     * The only gamepad reader; allocation-free after construction. A job with no row in the current phase and mode is
+     * never down. A button held when the OpMode starts needs a release first. A disconnected pad reads as released and
+     * centered.
      */
     public static final class Reader {
         private static final Control[] CONTROLS = Control.values();
@@ -575,8 +421,7 @@ public final class Bindings {
         private static final Phase[] PHASES = Phase.values();
         private static final TeleOpMode[] MODES = TeleOpMode.values();
 
-        private final OpMode opMode;
-        /** [phase][mode][job] the row, or null. */
+        /** [phase][mode][job]; null = no row. */
         private final Row[][][] table;
         private final EdgeButton[][] edges = new EdgeButton[2][CONTROLS.length];
         private final GamepadInputs last = new GamepadInputs();
@@ -585,7 +430,6 @@ public final class Bindings {
         private double lastTS;
 
         public Reader(OpMode opMode) {
-            this.opMode = opMode;
             table = new Row[PHASES.length][MODES.length][JOBS.length];
             for (Row r : ROWS) {
                 if (r.opMode != opMode) {
@@ -605,16 +449,10 @@ public final class Bindings {
             active = table[Phase.INIT.ordinal()][TeleOpMode.AUTO_SCORE.ordinal()];
         }
 
-        public OpMode opMode() {
-            return opMode;
-        }
-
-        /** One loop: both pads, this phase and mode, the loop time. */
         public void update(GamepadInputs g, Phase phase, TeleOpMode mode, double nowS) {
             lastTS = tS;
             tS = nowS;
             active = table[phase.ordinal()][mode.ordinal()];
-            double thr = TRIGGER_THRESHOLD;
             for (int p = 0; p < 2; p++) {
                 boolean on = g.connected[p];
                 last.connected[p] = on;
@@ -629,9 +467,9 @@ public final class Bindings {
                     Control ctl = CONTROLS[c];
                     boolean down;
                     if (ctl == Control.LEFT_TRIGGER) {
-                        down = last.leftTrigger[p] > thr;
+                        down = last.leftTrigger[p] > TRIGGER_THRESHOLD;
                     } else if (ctl == Control.RIGHT_TRIGGER) {
-                        down = last.rightTrigger[p] > thr;
+                        down = last.rightTrigger[p] > TRIGGER_THRESHOLD;
                     } else if (ctl.isStick()) {
                         down = false;
                     } else {
@@ -643,15 +481,14 @@ public final class Bindings {
         }
 
         private static double finite(double v) {
-            return Double.isNaN(v) || Double.isInfinite(v) ? 0.0 : Math.max(-1.0, Math.min(1.0, v));
+            return Double.isFinite(v) ? Math.max(-1.0, Math.min(1.0, v)) : 0.0;
         }
 
-        /** The row for {@code j} now, or null. */
         public Row row(Job j) {
             return active[j.ordinal()];
         }
 
-        /** True while the job's control is held (any pad its row allows). */
+        /** The job's control is held. */
         public boolean down(Job j) {
             Row r = active[j.ordinal()];
             if (r == null || r.control.isStick()) {
@@ -661,7 +498,7 @@ public final class Bindings {
             return (r.pad.covers(0) && edges[0][c].down()) || (r.pad.covers(1) && edges[1][c].down());
         }
 
-        /** True on the loop the job's control went down (a press edge; either pad its row allows). */
+        /** The one loop where the job's control went down. */
         public boolean pressed(Job j) {
             Row r = active[j.ordinal()];
             if (r == null || r.control.isStick()) {
@@ -671,7 +508,7 @@ public final class Bindings {
             return (r.pad.covers(0) && edges[0][c].pressed()) || (r.pad.covers(1) && edges[1][c].pressed());
         }
 
-        /** Seconds the job's control has been held (the longest of the pads its row allows; 0 when up). */
+        /** The longest hold of the pads its row allows (s); 0 when up. */
         public double heldS(Job j) {
             Row r = active[j.ordinal()];
             if (r == null || r.control.isStick()) {
@@ -688,25 +525,13 @@ public final class Bindings {
             return h;
         }
 
-        /**
-         * True on the one loop a timed hold ({@link Kind#HOLD_1S}, {@link Kind#HOLD_HALF_S}) reaches its time; a press
-         * row fires on its press edge; a plain hold fires on its press edge too.
-         */
+        /** The one loop where a timed hold reaches its time; other rows fire on the press edge. */
         public boolean fired(Job j) {
-            Row r = active[j.ordinal()];
-            return r != null && fired(j, r.kind.holdS());
-        }
-
-        /**
-         * As {@link #fired(Job)} with the hold time {@code needS} (a tunable such as {@code MODE_HOLD_S}) in place
-         * of the row's documented time; 0 or less fires on the press edge.
-         */
-        public boolean fired(Job j, double needS) {
             Row r = active[j.ordinal()];
             if (r == null || r.control.isStick()) {
                 return false;
             }
-            double need = Double.isNaN(needS) ? r.kind.holdS() : needS;
+            double need = r.kind.holdS();
             if (need <= 0.0) {
                 return pressed(j);
             }
@@ -723,27 +548,26 @@ public final class Bindings {
             return f;
         }
 
-        /** Gamepad {@code pad} (0 or 1) is connected. */
         public boolean connected(int pad) {
             return last.connected[pad];
         }
 
-        /** Drive stick forward (+1 = up), robot or field frame as the mixer decides; 0 without a DRIVE row. */
+        /** +1 = up */
         public double driveForward() {
             return row(Job.DRIVE) == null ? 0.0 : -last.leftY[0];
         }
 
-        /** Drive stick left (+1 = left). */
+        /** +1 = left */
         public double driveLeft() {
             return row(Job.DRIVE) == null ? 0.0 : -last.leftX[0];
         }
 
-        /** Turn stick, counter-clockwise positive (+1 = full left). */
+        /** +1 = full left */
         public double turnCcw() {
             return row(Job.TURN) == null ? 0.0 : -last.rightX[0];
         }
 
-        /** Any button or trigger of pad {@code pad} other than {@code except} is down (the tuning stop rule). */
+        /** Any other button or trigger on the pad is down. */
         public boolean anyDown(int pad, Control except) {
             for (int c = 0; c < CONTROLS.length; c++) {
                 if (CONTROLS[c] != except && !CONTROLS[c].isStick() && edges[pad][c].down()) {
@@ -752,11 +576,5 @@ public final class Bindings {
             }
             return false;
         }
-
-        /** The raw down state of one control on one pad (tests and the INIT screen). */
-        public boolean controlDown(int pad, Control c) {
-            return edges[pad][c.ordinal()].down();
-        }
     }
-
 }

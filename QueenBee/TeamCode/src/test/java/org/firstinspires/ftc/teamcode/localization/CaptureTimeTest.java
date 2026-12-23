@@ -5,11 +5,7 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
-/**
- * A fix 60 ms old, taken while the robot turns at 180 deg/s and the turret at
- * 300 deg/s, is solved at its capture time from the odometry and mechanism histories (100 Hz samples, interpolated)
- * within 2 mm and 0.1 deg of the truth at capture.
- */
+/** A 60 ms old fix, taken while the robot and the turret turn, is solved at its capture time. */
 public class CaptureTimeTest {
     private static final double DEG = Math.PI / 180.0;
     private static final long MS = 1_000_000L;
@@ -46,12 +42,7 @@ public class CaptureTimeTest {
         TagSolver.TagObs obs = new TagSolver.TagObs();
         LocFixtures.observe(ll, true, false, obs);
         TagSolver solver = new TagSolver(CameraChain.fromConfig());
-        TagSolver.Noise noise = new TagSolver.Noise();
-        noise.sigmaAngRad = 0.1 * DEG;
-        noise.sigmaMapM = 0.005;
-        noise.sigmaTimeS = 0.005;
-        noise.exposureS = 0.004;
-        noise.sigmaPitchRad = 0.3 * DEG;
+        TagSolver.Noise noise = LocFixtures.tagNoise();
         noise.omegaCamRadPerS = omega + psiDot;
         TagSolver.SolveResult res = new TagSolver.SolveResult();
         assertTrue(solver.solve(obs, m.turretRad, m.liftM, odo[0] + 0.03, odo[1] - 0.02, odo[2], TagSolver.Mode.FULL,

@@ -4,11 +4,6 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.rules.TemporaryFolder;
-
-import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -16,11 +11,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.TimeZone;
 
-/**
- * {@code LogFolderTest}: the oldest Queen Bee logs go first until the folder is under
- * its byte cap and its file count; the file being written and every other file in the folder are never touched; and the
- * cap runs once on the writer thread before the first write, where a failure never stops the log.
- */
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
+
+/** The oldest Queen Bee logs go first until under the caps; the file being written and all other files stay. */
 public class LogFolderTest {
     private static final TimeZone UTC = TimeZone.getTimeZone("UTC");
 
@@ -102,26 +97,13 @@ public class LogFolderTest {
     @Test
     public void housekeepingRunsOnceOnTheWriterBeforeTheFirstWrite() {
         ByteRing ring = new ByteRing(1024);
-        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        LogWriterThreadTest.MemorySink sink = new LogWriterThreadTest.MemorySink();
         int[] runs = new int[1];
         long[] bytesAtRun = {-1};
-        LogWriterThread w = new LogWriterThread(ring, new LogWriterThread.Sink() {
-            @Override
-            public void write(byte[] b, int off, int n) {
-                out.write(b, off, n);
-            }
-
-            @Override
-            public void sync() {
-            }
-
-            @Override
-            public void close() {
-            }
-        }, null, () -> 0L, 0.25);
+        LogWriterThread w = new LogWriterThread(ring, sink, null, () -> 0L, 0.25);
         w.housekeeping(() -> {
             runs[0]++;
-            bytesAtRun[0] = out.size();
+            bytesAtRun[0] = sink.out.size();
             throw new IllegalStateException("a delete the file system refused");
         });
         assertTrue(ring.offer(new byte[] {1, 2, 3}, 0, 3));
@@ -131,6 +113,6 @@ public class LogFolderTest {
         assertEquals("before the first write", 0, bytesAtRun[0]);
         assertTrue(w.housekeepingFailed());
         assertFalse("the log keeps going", w.failed());
-        assertEquals(3, out.size());
+        assertEquals(3, sink.out.size());
     }
 }

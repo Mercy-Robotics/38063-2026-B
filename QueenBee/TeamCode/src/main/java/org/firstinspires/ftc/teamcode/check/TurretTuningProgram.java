@@ -3,11 +3,9 @@ package org.firstinspires.ftc.teamcode.check;
 import org.firstinspires.ftc.teamcode.io.GamepadInputs;
 
 /**
- * QB Turret Tuning, the pure program behind the thin SDK shell (robot on
- * blocks). Declared keys: D-pad right and left queue a step of +30 or -30 deg; Y queues the sweep -170 to +170 deg; A
- * confirms each queued move. The power is clamped to {@link #POWER_CLAMP}. The turret needs a valid zero (the INIT
- * confirm on the -200 deg stop): without one nothing moves. <b>The one button rule</b>: X, B, BACK, or any undeclared
- * button stops every output the same loop; A starts again. Each move times out. Pure, allocation-free.
+ * The QB Turret Tuning program (robot on blocks). D-pad right and left queue a 30 deg step, Y queues a full sweep, and
+ * A starts the queued move. Without a valid zero nothing moves. A stop key turns the output off in the same loop, and A
+ * starts again. Every move times out.
  */
 public final class TurretTuningProgram {
     public static final int DECLARED = GamepadInputs.A | GamepadInputs.DPAD_RIGHT | GamepadInputs.DPAD_LEFT
@@ -18,10 +16,10 @@ public final class TurretTuningProgram {
     public static final double POWER_CLAMP = 0.6;
     /** Arrived inside this band (deg). */
     public static final double ARRIVE_DEG = 2.0;
-    /** A move times out after its travel at this speed plus a margin. */
+    /** A move times out after its travel at this speed plus the margin. */
     public static final double MIN_SPEED_DEG_PER_S = 30.0;
     public static final double TIMEOUT_MARGIN_S = 2.0;
-    /** The soft limit the steps stay inside. */
+    /** The soft limit that the steps stay inside. */
     public static final double SOFT_LIMIT_DEG = 190.0;
 
     public enum Phase { IDLE, QUEUED, MOVING, SWEEP_LOW, SWEEP_HIGH, STOPPED, TIMED_OUT }
@@ -34,7 +32,7 @@ public final class TurretTuningProgram {
     private double timeoutS;
     private int lastButtons;
 
-    /** One loop: the buttons, the measured angle (deg; NaN without a valid zero), the time. */
+    /** {@code angleDeg}: NaN without a valid zero. */
     public void update(GamepadInputs g, double angleDeg, double tS) {
         int now = g.buttons[0] | g.buttons[1];
         int pressed = now & ~lastButtons;
@@ -44,7 +42,6 @@ public final class TurretTuningProgram {
             return;
         }
         if (Double.isNaN(angleDeg)) {
-            // no zero: nothing moves
             if (phase != Phase.STOPPED) {
                 phase = Phase.IDLE;
             }
@@ -109,23 +106,17 @@ public final class TurretTuningProgram {
         return phase;
     }
 
-    /** The turret target (deg) to hold this loop, NaN = no power. */
+    /** The angle to hold this loop (deg); NaN = no power. */
     public double targetDeg() {
         return targetDeg;
     }
 
-    /** True when the turret should be driven this loop. */
     public boolean active() {
         return !Double.isNaN(targetDeg);
     }
 
-    /** The queued move (deg), NaN when none. */
+    /** The queued move (deg); NaN when none. */
     public double queuedDeg() {
         return phase == Phase.QUEUED ? queuedDeg : Double.NaN;
-    }
-
-    /** The power clamp the shell gives the turret control. */
-    public double powerClamp() {
-        return POWER_CLAMP;
     }
 }

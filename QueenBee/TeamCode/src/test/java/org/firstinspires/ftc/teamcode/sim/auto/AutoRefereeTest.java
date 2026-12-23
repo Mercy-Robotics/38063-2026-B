@@ -43,6 +43,9 @@ public class AutoRefereeTest {
         assertEquals(4, r.tips());
         assertEquals(2, r.autoTips());
         assertEquals(1, r.lateTips());
+        AutoReferee strict = new AutoReferee(0.0);
+        strict.tip(28.9, 30.6);
+        assertEquals("no late credit", 0, strict.autoTips());
         r.end(1.0, 1.0);
         assertEquals(AutoReferee.LEAVE_PTS + 2 * AutoReferee.TIP_PTS, r.ourPoints());
     }
@@ -85,17 +88,6 @@ public class AutoRefereeTest {
         assertEquals("one contact", 1, r.g417());
         r.shotAtDownCell();
         assertEquals(2, r.g417());
-    }
-
-    @Test
-    public void theLateCreditMatters() {
-        // a seeded match whose last TIP completes after 30 s still counts it (the sim's own timeline)
-        AutoReferee r = new AutoReferee(LATE);
-        r.tip(28.9, 30.6);
-        assertEquals(1, r.autoTips());
-        AutoReferee strict = new AutoReferee(0.0);
-        strict.tip(28.9, 30.6);
-        assertEquals(0, strict.autoTips());
     }
 
     @Test

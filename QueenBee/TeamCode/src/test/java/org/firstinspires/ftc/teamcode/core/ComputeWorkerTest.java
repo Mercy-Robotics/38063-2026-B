@@ -17,15 +17,8 @@ import org.firstinspires.ftc.teamcode.logging.AllocMeter;
 import org.junit.Assume;
 import org.junit.Test;
 
-/**
- * and M4 plan 1.1 (`ComputeWorkerTest`): the priority order (a plan runs before a rebuild, between the
- * rebuild's chunks); the cancel flag is checked between chunks and a re-posted job resumes where it stopped; a job over
- * its time limit is abandoned and reported; a thrown job reports the throw; the inline mode (sim and replay) gives the
- * same bytes as the thread; the loop-side calls allocate nothing. review: a stop whose join times out followed by a
- * start never runs two threads on one job, and a chunk that throws an {@code Error} ends its job as THREW.
- */
 public class ComputeWorkerTest {
-    /** A job of {@code rows} chunks; each chunk writes one deterministic row and logs its name. */
+    /** A job of {@code rows} chunks; each writes one deterministic row and logs its name. */
     static final class RowJob implements ComputeWorker.Job {
         final String name;
         final long[] out;
@@ -189,7 +182,7 @@ public class ComputeWorkerTest {
         assertEquals(0, meter.steadyState(loop, 10, null));
     }
 
-    /** A job whose chunks take {@code chunkMs} each and count how many threads are inside a chunk at once. */
+    /** A job of slow chunks that counts how many threads are inside a chunk at once. */
     static final class SlowJob implements ComputeWorker.Job {
         final AtomicInteger inside = new AtomicInteger();
         final AtomicInteger maxInside = new AtomicInteger();
@@ -236,7 +229,7 @@ public class ComputeWorkerTest {
             assertTrue("the first chunk started", job.inside.get() > 0);
             assertFalse("the join times out inside a 60 ms chunk", w.stop(1));
             assertEquals(1, w.stopTimeouts());
-            w.start(); // the carried job is still posted: the new thread must wait for the old one
+            w.start(); // the job is still posted: the new thread must wait for the old one
             for (int i = 0; i < 2000 && job.chunks.get() < 6; i++) {
                 Thread.sleep(1);
             }

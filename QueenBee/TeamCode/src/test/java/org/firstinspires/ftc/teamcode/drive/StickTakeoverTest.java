@@ -3,10 +3,8 @@ package org.firstinspires.ftc.teamcode.drive;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
-import org.firstinspires.ftc.teamcode.config.TuningShadow;
 import org.junit.Test;
 
-/** A push over 0.6 for 0.15 s takes over from an assist until its button is released. */
 public class StickTakeoverTest {
     private static final double DT = 0.01;
 

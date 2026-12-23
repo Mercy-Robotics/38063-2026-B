@@ -1,24 +1,8 @@
-"""Safe evaluator for CAD module constants. Standard library only.
+"""Safe evaluator for CAD module constants: the modules are read as text and never imported.
 
-The CAD modules in cad/assemblies/*.py are read as TEXT and never imported. This walks each module's top-level
-Assign and AnnAssign statements in file order and keeps a table of the names it could evaluate.
-
-Allowed: number, string, bool, and None constants; tuples, lists, dicts (literals and dict(...) with keyword
-arguments); names already in the table; unary - and +; binary + - * / // ** %; calls to math.sin cos tan atan2
-radians degrees sqrt hypot pi, round, abs, min, max, float, int, tuple, list, len; tuple(<expr> for k in range(n))
-and the same over a literal tuple; subscripts of evaluated values; tuple unpacking (HOOD_STOW, HOOD_MIN = 80.0, 45.0).
-Also allowed, because they stay pure over evaluated values: comparisons, `a if c else b`, and `and` / `or`.
-
-CAD variant switches: exactly the pattern os.environ.get("QB_X", "d").strip().lower() or "d" returns the default "d"
-and records the variant.
-
-Record functions: a top-level `def f(a, b, c=""):` whose body is only a docstring and one `return <expr>` (for example
-wiring.py's `def C(cid, what, a, b, fn, cond, gpm, note=""): return dict(id=cid, ...)`) may be called; its return
-expression is evaluated with the same rules over its arguments, so CABLES = [C(...), ...] evaluates.
-
-Anything else (attribute calls, other function calls, Path, np.*) marks the assigned name UNREACHABLE; asking for an
-UNREACHABLE name raises Unreachable ("use cad_call or carried"). The variant pattern also accepts `_os` (turret.py
-imports os as _os).
+Top-level assignments are walked in order. Allowed: constants, containers, known names, arithmetic, comparisons, a few
+math and builtin calls, simple comprehensions, one-return record functions, and the QB_* variant switch pattern (which
+yields its default and records the variant). Anything else marks the name UNREACHABLE; asking for it raises.
 """
 
 import ast
@@ -356,11 +340,6 @@ def evaluate_source(text, filename="<cad>"):
         for target in targets:
             _assign_targets(table, target, value, ok, reason)
     return table
-
-
-def evaluate_file(path, display_name=None):
-    with open(path, "r", encoding="utf-8") as handle:
-        return evaluate_source(handle.read(), display_name or path)
 
 
 def lookup(table, name, path=None):

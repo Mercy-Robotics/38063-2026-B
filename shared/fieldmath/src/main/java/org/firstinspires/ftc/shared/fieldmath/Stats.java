@@ -3,18 +3,15 @@ package org.firstinspires.ftc.shared.fieldmath;
 import java.util.Arrays;
 
 /**
- * Plain statistics for FieldLab: exact nearest-rank percentiles, mean, standard deviation, median,
- * fixed-bin histograms, a least-squares line, and a first-order (exponential) fit. Pure Java, no Android. The
- * {@code ...Sorted} and {@code ...InPlace} methods allocate nothing, so a hub card can call them on its own preallocated
- * buffers after the timed part; the convenience forms sort a copy.
+ * Plain statistics. The {@code ...Sorted} and {@code ...InPlace} methods allocate nothing, so a hub card can call them.
  */
 public final class Stats {
     private Stats() {
     }
 
     /**
-     * The nearest-rank percentile of the first {@code n} values of an ascending array: the value at rank
-     * {@code ceil(q * n)} (1-based, clamped to 1..n). {@code q} is a fraction (0.95 for p95). NaN when {@code n} is 0.
+     * Nearest-rank percentile of the first {@code n} ascending values; {@code q} is a fraction. NaN when {@code n} is
+     * 0.
      */
     public static double nearestRankSorted(double[] sorted, int n, double q) {
         if (n <= 0) {
@@ -99,10 +96,7 @@ public final class Stats {
         return m;
     }
 
-    /**
-     * The fixed-bin index of a value: {@code floor(x / binWidth)} clamped to {@code [0, binCount - 1]}, so a negative value
-     * lands in bin 0 and the last bin also holds every longer value (the {@code LoopTimer} rule).
-     */
+    /** {@code floor(x / binWidth)} clamped to {@code [0, binCount - 1]}. */
     public static int binOf(double x, double binWidth, int binCount) {
         if (!(x > 0)) {
             return 0;
@@ -173,10 +167,7 @@ public final class Stats {
         return fitLine(x, y, Math.min(x.length, y.length));
     }
 
-    /**
-     * A first-order response {@code y(t) = finalValue + (initialValue - finalValue) * exp(-t / tau)}, with the root mean
-     * square residual of the fit.
-     */
+    /** {@code y(t) = finalValue + (initialValue - finalValue) * exp(-t / tau)}, with the fit's RMS residual. */
     public static final class FirstOrder {
         public final double finalValue;
         public final double initialValue;
@@ -196,9 +187,8 @@ public final class Stats {
     }
 
     /**
-     * Fits a first-order response to the first {@code n} points ({@code t} ascending from about 0). For each trial
-     * {@code tau} the two linear terms are solved exactly by least squares; {@code tau} itself is found by a log-spaced
-     * scan over {@code [span / 1000, span * 10]} and a golden-section refinement. At least 3 points over a positive span.
+     * Fits {@link FirstOrder} to {@code n >= 3} points with {@code t} ascending from about 0: scan tau, then
+     * golden-section refine.
      */
     public static FirstOrder fitFirstOrder(double[] t, double[] y, int n) {
         if (n < 3) {

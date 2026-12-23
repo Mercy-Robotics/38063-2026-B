@@ -5,6 +5,8 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import org.firstinspires.ftc.teamcode.auto.plan.LegTimes;
+import org.firstinspires.ftc.teamcode.auto.plan.Task;
+import org.firstinspires.ftc.teamcode.auto.plan.TaskKind;
 import org.firstinspires.ftc.teamcode.auto.plan.WorldSnapshot;
 import org.firstinspires.ftc.teamcode.game.Alliance;
 import org.firstinspires.ftc.teamcode.game.ParkSpots;
@@ -14,9 +16,9 @@ import org.junit.Before;
 import org.junit.Test;
 
 /**
- * The alternate park spot: Pmid while it is free; a robot on it (or right beside it)
- * sends the PARK to the free one of Plow and Phigh; a spot a blocked PARK left stays out for
- * {@link RulePlanner#PARK_BLOCK_S}; the chosen spot is kept while it stays free.
+ * The alternate park spot: Pmid while it is free; a robot on it (or right beside it) sends the PARK to the free one of
+ * Plow and Phigh; a spot a blocked PARK left stays out for {@link RulePlanner#PARK_BLOCK_S}; the chosen spot is kept
+ * while it stays free.
  */
 public class RulePlannerParkTest {
     private RulePlanner rules;
@@ -26,8 +28,7 @@ public class RulePlannerParkTest {
     @Before
     public void setUp() {
         rules = new RulePlanner(LegTimes.STRAIGHT, new ShotSpots());
-        rules.context(Alliance.RED, 20.0, 0.0, null, 0.0);
-        rules.reset();
+        rules.context(Alliance.RED, 20.0, null);
         w = new WorldSnapshot();
         w.xM = 1.2;
         w.yM = 2.4;
@@ -98,9 +99,9 @@ public class RulePlannerParkTest {
 
     @Test
     public void aBlockedParkMarksTheTasksOwnSpot() {
-        // the spot a PARK task drives to is its own target (lane A's PARK, or one posted before choosePark moved)
-        org.firstinspires.ftc.teamcode.auto.plan.Task t = new org.firstinspires.ftc.teamcode.auto.plan.Task();
-        t.kind = org.firstinspires.ftc.teamcode.auto.plan.TaskKind.PARK;
+        // the spot a PARK task drives to is its own target
+        Task t = new Task();
+        t.kind = TaskKind.PARK;
         t.targetId = ParkSpots.HIGH;
         assertEquals(ParkSpots.HIGH, AutonomousTeleOp.parkSpotOf(t, ParkSpots.MID));
         t.targetId = -1;

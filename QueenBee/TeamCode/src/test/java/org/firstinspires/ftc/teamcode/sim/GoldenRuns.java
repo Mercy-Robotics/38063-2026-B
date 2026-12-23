@@ -19,17 +19,9 @@ import org.firstinspires.ftc.teamcode.logging.LogWriterThread;
 import org.firstinspires.ftc.teamcode.logging.PoseSource;
 
 /**
- * The golden log {@code g00-m1-square.wpilog}, made by {@link MatchRunner} with a fixed seed in
- * CHARGED timing: {@value #INIT_LOOPS} loops of INIT (2 s), START, the 1.2 m square driven by {@link SquareRoute}, one
- * tuning change mid-run (the leg settle time, at loop {@value #TUNING_LOOP}), then {@value #STOP_LOOPS} loops of STOPPED.
- * The log is a SIM log, so it carries {@code /Field/Truth} (the sim's true pose, from {@link MatchRunner#truthSink}),
- * and, like every input log, the viewer entries, wired as on the robot.
- * <p>
- * Replay rebuilds the same robot with {@link #hooks}: the route object is the only thing not in the log (it is code).
- * The start pose ({@code MatchRunner} seeds it) is a logged input ({@code MatchInputs.seed*}), so replay needs no setup
- * hook. No wall clock anywhere, so the same code makes the same bytes ({@code DeterminismTest}). {@code QbTuning} is
- * restored after the run. The run pins {@link IoCostTable#middleCase()}, so filling
- * {@code data/fieldlab.json} never changes {@code g00}.
+ * The golden log {@code g00-m1-square.wpilog}: fixed seed, CHARGED timing, INIT, START, the 1.2 m square, one
+ * mid-run tuning change, then STOPPED. Uses {@link IoCostTable#middleCase()} so {@code data/fieldlab.json} never
+ * changes it; no wall clock, so the bytes are deterministic.
  */
 public final class GoldenRuns {
     /** The golden's seed (the team number). */
@@ -159,14 +151,11 @@ public final class GoldenRuns {
         return out;
     }
 
-    // =================================================================== The localization golden
+    // ---- the localization golden
 
     /**
-     * The localization golden ({@code g01-m3-loc}): the L route in AUTO with tags and field blockers on,
-     * CHARGED timing, and four events: a red HIVE TIP 1 s after START (frames mid-swing are TAG_ON_MOVING_CELL), a
-     * 0.4 m Pinpoint slip at 3 s (tag frames refused as JUMP, then the recovery frames), the L's second leg toward the
-     * red wall (wall readings gated by distance and squareness), and a stop with the front at the wall (a contact
-     * anchor). CORE records it in phase B once the localizer is wired; until then nothing checks its bytes.
+     * {@code g01-m3-loc}: the L route in AUTO with tags and blockers, plus a red HIVE TIP, a 0.4 m Pinpoint slip
+     * (refused as JUMP, then recovered), gated wall readings, and a front-wall contact anchor.
      */
     public static final String LOC_MODE = "g01-m3-loc";
     public static final long LOC_SEED = 38064L;
@@ -175,9 +164,9 @@ public final class GoldenRuns {
     /** The slip (mm) that makes the tag poses disagree by more than the estimator's jump gate. */
     public static final double LOC_JUMP_MM = 400.0;
 
-    /** The route: the straight leg, then toward the red wall until the front bumper meets it (the anchor). */
+    /** Straight leg, then toward the red wall until the front bumper meets it (the anchor). */
     public static double[][] locRoute() {
-        double[][] p = Scenarios.lShape();
+        double[][] p = LocScenarios.lShape();
         p[2][1] = FieldBlockers.ROBOT_SIDE_M / 2.0 + 0.005;
         return p;
     }
@@ -213,7 +202,7 @@ public final class GoldenRuns {
         log.open();
 
         SimKineticPort kinetic = new SimKineticPort();
-        Scenarios.LocRun run = Scenarios.locRoute(locOptions(), locRoute(), false, kinetic, SimTiming.Mode.CHARGED,
+        LocScenarios.LocRun run = LocScenarios.locRoute(locOptions(), locRoute(), false, kinetic, SimTiming.Mode.CHARGED,
                 log);
         MatchRunner r = run.runner;
         SimWorld w = r.world;
@@ -222,7 +211,7 @@ public final class GoldenRuns {
         log.setPredictedArc(r.robot.shotStep().solver().arc);
         r.truthSink((nowNs, x, y, h, vx, vy, om) -> log.recordTruth(x, y, h));
 
-        for (int i = 0; i < Scenarios.INIT_LOOPS; i++) {
+        for (int i = 0; i < LocScenarios.INIT_LOOPS; i++) {
             loop(r, writer, NONE);
         }
         double start = w.nowS();
@@ -258,7 +247,7 @@ public final class GoldenRuns {
         pacer.between(r.loopCount());
     }
 
-    /** {@code /Field/Robot} from the robot's state (the wiring's adapter; {@code logging} cannot import RobotState). */
+    /** {@code /Field/Robot} from the robot state ({@code logging} cannot import RobotState). */
     public static PoseSource poseOf(RobotState s) {
         return new PoseSource() {
             @Override

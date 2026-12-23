@@ -14,12 +14,7 @@ import org.firstinspires.ftc.teamcode.logging.LogRecord;
 import org.firstinspires.ftc.teamcode.teleop.TeleOpMode;
 import org.junit.Test;
 
-/**
- * {@code SuperStateLogTest}: {@link SuperState} round-trips through a {@link LogRecord} in a fixed layout
- * (the same size at its start state and fully set), every field survives, every enum value of every sub-machine
- * survives, a bad code reads as the start state, {@code clearEvents} clears only the one-loop events, and
- * {@code copyFrom} copies everything.
- */
+/** {@link SuperState} round-trips through a {@link LogRecord} in a fixed layout. */
 public class SuperStateLogTest {
     static SuperState full() {
         SuperState s = new SuperState();
@@ -241,20 +236,8 @@ public class SuperStateLogTest {
     }
 
     @Test
-    public void copyFromCopiesEverything() {
-        SuperState s = full();
-        SuperState c = new SuperState();
-        c.copyFrom(s);
-        assertArrayEquals(bytes(s), bytes(c));
-        c.jam[0].tries = 99;
-        assertEquals("deep copy of the jam records", 1, s.jam[0].tries);
-        c.queue.clear();
-        assertEquals("deep copy of the queue", 3, s.queue.size());
-    }
-
-    @Test
     public void anUnknownCountActsAsFour() {
-        // G407: doubt keeps the count high; the count never reads below the queue.
+        // G407: doubt keeps the count high; the count never reads below the queue
         SuperState s = new SuperState();
         assertEquals(BallQueue.CAPACITY, s.limitCount());
         s.countKnown = true;

@@ -7,7 +7,6 @@ import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.junit.Test;
 
-/**: Plow, Pmid, Phigh from the zone keys, inside the field, partly in the zone, mirrored for BLUE. */
 public class ParkSpotsTest {
     private static final double EPS = 1e-9;
 

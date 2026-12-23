@@ -11,24 +11,10 @@ import org.junit.Test;
 import java.util.Arrays;
 import java.util.Locale;
 
-/**
- * The timing modes: IDEAL is a fixed 20 ms loop; CHARGED charges each
- * transaction by the cost table with jitter and spikes. Each repeats bit for bit per seed.
- *
- * <p>Tests that assert estimate numbers pin {@link IoCostTable#middleCase()}, so they hold when
- * {@code data/fieldlab.json} fills. M2 adds: the estimate path repeats M1's loop starts bit for bit (a stored hash of
- * the  CHARGED idle run); the measured path repeats per seed; measured draws follow the fixture histogram within 2%
- * at p50 and p95 over 20,000 draws.
- */
+/** IDEAL is a fixed 20 ms loop; CHARGED repeats bit for bit per seed and matches measured histograms within 2%. */
 public class TimingModesTest {
     static final int LOOPS = 300;
-    /**
-     * The hash of M1's CHARGED idle loop starts (seed 5, {@value #LOOPS} loops), recorded on the code at
-     * {@code 343be98} before any M2 change: the estimate path must make exactly these. Re-taken in the integration
-     * (was {@code 0x27970149426874bf}): the robot's INIT loops now carry M3's own I2C traffic (PinpointSetup's settings
-     * write and read-back, the IMU fast-heading slot), so the same estimate path sees different transactions; the
-     * timing model itself did not change.
-     */
+    /** Hash of the CHARGED idle run's loop starts (seed 5): the estimate path must produce exactly these. */
     static final long M1_CHARGED_IDLE_HASH = 0x9459f25b3f49468eL;
     static final int DRAWS = 20_000;
 
@@ -167,7 +153,7 @@ public class TimingModesTest {
                 0.03 * expect + 0.05);
     }
 
-    // ------------------------------------------------------------------------------------------------ helpers
+    // ---- helpers
 
     private static long[] loopStarts(SimTiming.Mode mode, long seed, IoCostTable costs) {
         MatchRunner r = Scenarios.idle(new SimWorld.Options().seed(seed).costTable(costs), mode, new SimKineticPort());

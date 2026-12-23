@@ -4,10 +4,7 @@ import org.firstinspires.ftc.teamcode.sim.SimWorld;
 import org.firstinspires.ftc.teamcode.sim.world.SimAgent;
 import org.firstinspires.ftc.teamcode.sim.world.SimArena;
 
-/**
- * A minimal arena for the perception tests (lane D owns the real one): up to 3 agents that stand still or move at a
- * constant velocity inside a box, bouncing off its edges, heading along their motion. No contact physics.
- */
+/** A minimal arena for the perception tests: up to 3 agents, still or bouncing about in a box, with no contact physics. */
 public final class ScriptedArena implements SimArena {
     private final SimAgent[] agents = new SimAgent[3];
     private final double[] box = new double[4 * 3];

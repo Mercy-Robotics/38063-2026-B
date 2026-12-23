@@ -5,23 +5,17 @@ import org.firstinspires.ftc.teamcode.io.DriveOutputs;
 import org.firstinspires.ftc.teamcode.io.ImuInputs;
 
 /**
- * The spin watchdog: it catches a frozen or wrong heading that the fault rules
- * miss, and only in AUTO (a TeleOp spin is the driver's). Two trip rules:
+ * The AUTO spin watchdog: it catches a frozen or wrong heading that the fault rules miss. Two rules trip it, and a trip
+ * holds for the rest of AUTO:
  * <ol>
- *   <li><b>No progress</b>: the drive asks for nearly full turn ({@code |turn| > Loc.SPIN_TURN_CMD} of the heading
- *       controller's output) for {@code SPIN_NO_PROGRESS_S} while the heading error does not shrink by
- *       {@link #PROGRESS_RAD}. Each shrink of that size restarts the time, so a planned 180 deg pre-turn or any hard turn
- *       that makes progress never trips.</li>
- *   <li><b>Turning in place</b>: the healthy hub IMU measures more than {@code SPIN_IMU_DPS} of turn for
- *       {@code SPIN_IMU_S} while the commanded path turns less than {@code SPIN_PATH_TURN_DPS} (15) and the
- *       robot translates under {@code SPIN_TRANSLATE_MPS} (0.1).</li>
+ *   <li>No progress: nearly full turn command for {@code SPIN_NO_PROGRESS_S} without the heading error shrinking by
+ *       {@link #PROGRESS_RAD}. Each such shrink restarts the time.</li>
+ *   <li>Turning in place: the healthy hub IMU turns fast while the path asks for little turn and the robot barely
+ *       moves.</li>
  * </ol>
- * A trip is {@link RejectReason#SPIN_WATCHDOG} and the hold for the rest of AUTO. The turn command comes from the four
- * drive powers ({@link #turnOf}, the {@code drive/MecanumMath} mix: {@code turn = (fr + br - fl - bl) / 4}, counter-clockwise
- * positive). Pure Java, SI, no allocation after construction.
  */
 public final class SpinWatchdog {
-    /** Turn command over this (of the heading output) for the no-progress time trips. */
+    /** Turn command over this (of full) counts as saturated. */
     private static final double SPIN_TURN_CMD = 0.8;
     /** Time at full turn with no heading progress that trips. */
     private static final double SPIN_NO_PROGRESS_S = 1.5;
@@ -34,22 +28,17 @@ public final class SpinWatchdog {
     /** The robot translates less than this in the turning-in-place test. */
     private static final double SPIN_TRANSLATE_MPS = 0.1;
 
-    /** A heading-error shrink that counts as progress (rad) [est, TUNE]. */
+    /** A heading-error shrink that counts as progress (rad). */
     public static final double PROGRESS_RAD = Math.toRadians(5.0);
 
     /** One loop's result, filled in place. */
     public static final class Out {
         /** Tripped (latched for the OpMode). */
         public boolean tripped;
-        /** This loop: the trip ({@code SPIN_WATCHDOG}). */
+        /** Tripped on this loop. */
         public boolean tripEvent;
         /** Rule 1 tripped (false: rule 2). */
         public boolean byNoProgress;
-        /** The turn command this loop (-1 to 1, counter-clockwise positive). */
-        public double turnCmd;
-        /** Seconds rule 1 and rule 2 have held. */
-        public double saturatedS;
-        public double inPlaceS;
     }
 
     private final Out out = new Out();
@@ -62,16 +51,10 @@ public final class SpinWatchdog {
     private boolean lastImuInPlace;
     private boolean tripped;
 
-    /** A watchdog over this tuning view (slots looked up once here). */
-    public SpinWatchdog() {
-    }
-
-    /** This watchdog's result (filled in place by {@link #process}). */
     public Out out() {
         return out;
     }
 
-    /** A new OpMode. */
     public void reset() {
         saturated = false;
         inPlace = false;
@@ -79,7 +62,7 @@ public final class SpinWatchdog {
         tripped = false;
     }
 
-    /** The turn part of the four drive powers ({@code MecanumMath} order and signs; counter-clockwise positive). */
+    /** The turn part of the four drive powers (-1 to 1, counter-clockwise positive). */
     public static double turnOf(DriveOutputs cmd) {
         return (cmd.power(DriveOutputs.FR) + cmd.power(DriveOutputs.BR) - cmd.power(DriveOutputs.FL)
                 - cmd.power(DriveOutputs.BL)) / 4.0;
@@ -88,34 +71,26 @@ public final class SpinWatchdog {
     /**
      * One loop.
      *
-     * @param cmd               last loop's drive command
-     * @param headingErrRad     the heading controller's error (target minus heading, rad)
-     * @param pathTurnRadPerS   the turn rate the path commands (rad/s)
-     * @param speedMps          the measured translation speed (m/s)
-     * @param imu               this loop's hub IMU inputs (rule 2 uses fresh samples)
-     * @param imuHealthy        the IMU passes the 6.4 health rules
-     * @param auto              AUTO is running (the watchdog is off otherwise)
-     * @param ctx               this loop's time
-     * @param sig               the guards' signals (may be null in a bare test)
+     * @param cmd             last loop's drive command
+     * @param headingErrRad   target minus heading
+     * @param pathTurnRadPerS the turn rate the path commands
+     * @param speedMps        the measured translation speed
+     * @param auto            AUTO is running (the watchdog is off otherwise)
      * @return true once tripped
      */
     public boolean process(DriveOutputs cmd, double headingErrRad, double pathTurnRadPerS, double speedMps, ImuInputs imu,
                            boolean imuHealthy, boolean auto, LoopContext ctx, LocSignals sig) {
         out.tripEvent = false;
         double turn = cmd == null ? 0.0 : turnOf(cmd);
-        out.turnCmd = turn;
         if (!auto) {
             saturated = false;
             inPlace = false;
             lastImuInPlace = false;
-            out.saturatedS = 0.0;
-            out.inPlaceS = 0.0;
             out.tripped = tripped;
             return tripped;
         }
         double now = ctx.tS;
 
-        // Rule 1: a saturated turn command with no heading progress.
         double err = Math.abs(headingErrRad);
         if (Math.abs(turn) > SPIN_TURN_CMD) {
             if (!saturated || err <= satErr0 - PROGRESS_RAD) {
@@ -126,11 +101,10 @@ public final class SpinWatchdog {
         } else {
             saturated = false;
         }
-        out.saturatedS = saturated ? now - satStartS : 0.0;
-        boolean rule1 = saturated && out.saturatedS + 1e-9 >= SPIN_NO_PROGRESS_S;
+        boolean rule1 = saturated && now - satStartS + 1e-9 >= SPIN_NO_PROGRESS_S;
 
-        // Rule 2: turning in place on the healthy IMU (judged on fresh samples, held between them).
-        boolean imuOk = imu != null && imu.connected && imuHealthy;
+        // The IMU rate is judged on fresh samples and held between them.
+        boolean imuOk = imu.connected && imuHealthy;
         if (imuOk && imu.fresh) {
             lastImuInPlace = Math.abs(imu.yawRateRadPerS) > Math.toRadians(SPIN_IMU_DPS);
         } else if (!imuOk) {
@@ -146,18 +120,15 @@ public final class SpinWatchdog {
         } else {
             inPlace = false;
         }
-        out.inPlaceS = inPlace ? now - inPlaceStartS : 0.0;
-        boolean rule2 = inPlace && out.inPlaceS + 1e-9 >= imuTripS;
+        boolean rule2 = inPlace && now - inPlaceStartS + 1e-9 >= imuTripS;
 
         if (!tripped && (rule1 || rule2)) {
             tripped = true;
             out.tripEvent = true;
             out.byNoProgress = rule1;
-            if (sig != null) {
-                sig.raise(LocSignals.EVT_SPIN_WATCHDOG);
-                sig.tripReason = RejectReason.SPIN_WATCHDOG;
-                sig.latchHold(RejectReason.SPIN_WATCHDOG);
-            }
+            sig.raise(LocSignals.EVT_SPIN_WATCHDOG);
+            sig.tripReason = RejectReason.SPIN_WATCHDOG;
+            sig.latchHold(RejectReason.SPIN_WATCHDOG);
         }
         out.tripped = tripped;
         return tripped;

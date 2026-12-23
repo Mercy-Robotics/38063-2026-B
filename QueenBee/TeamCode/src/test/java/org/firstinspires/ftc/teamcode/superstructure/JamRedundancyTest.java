@@ -7,13 +7,10 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 /**
- * JamWatch: the encoder (E) and current (C) redundancy table, for
- * every EH motor (intake, indexer, lift, flywheel). E and C agree: JAM, reverse burst. E alone at a power too low to
- * trip C: JAM. E alone otherwise: SUSPECT, then JAM after the one-source time. C alone: SUSPECT, then OVERLOAD (power
- * capped, no reverse). Both stale: nothing decided. Lone episodes count as disagreements.
+ * The encoder (E) and current (C) table. Both: JAM with a reverse burst. E alone: JAM at a power too low to trip C,
+ * else SUSPECT, then JAM. C alone: SUSPECT, then OVERLOAD (power capped, no reverse). Stale: nothing decided.
  */
 public class JamRedundancyTest {
-    private static final String[] MOTORS = {"Intake", "Indexer", "Lift", "Flywheel"};
     private static final double DT = 0.02;
     private static final double EXPECTED = 100.0;
 
@@ -27,123 +24,109 @@ public class JamRedundancyTest {
         return t;
     }
 
-    private static JamWatch settled(String name) {
-        JamWatch j = new JamWatch(name, 9.2);
+    private static JamWatch settled() {
+        JamWatch j = new JamWatch();
         run(j, 0.0, 1.0, 1.0, EXPECTED, false);
         return j;
     }
 
     @Test
     public void bothSourcesAgreeIsAJamAndAReverseBurst() {
-        for (String m : MOTORS) {
-            JamWatch j = settled(m);
-            assertEquals(m, j.name());
-            boolean jam = false;
-            double t = 1.0;
-            while (t < 2.0 && !jam) {
-                t += DT;
-                j.update(t, 1.0, EXPECTED, 0.0, true, 12.0, false, false);
-                jam = j.event() == JamWatch.Event.JAM_BOTH;
-            }
-            assertTrue(m, jam);
-            assertEquals(m, JamWatch.Clear.REVERSE, j.clear());
-            assertTrue(m, j.clearing());
-            assertEquals(m, -j.unjamMaxPower, j.apply(t, 1.0), 0.0);
+        JamWatch j = settled();
+        boolean jam = false;
+        double t = 1.0;
+        while (t < 2.0 && !jam) {
+            t += DT;
+            j.update(t, 1.0, EXPECTED, 0.0, true, 12.0, false, false);
+            jam = j.event() == JamWatch.Event.JAM_BOTH;
         }
+        assertTrue(jam);
+        assertEquals(JamWatch.Clear.REVERSE, j.clear());
+ assertEquals(-j.unjamMaxPower, j.apply(t, 1.0), 0.0);
     }
 
     @Test
     public void encoderAloneAtLowPowerIsAJam() {
-        for (String m : MOTORS) {
-            JamWatch j = new JamWatch(m, 9.2);
-            run(j, 0.0, 1.0, 0.3, EXPECTED, false);
-            boolean jam = false;
-            double t = 1.0;
-            while (t < 2.0 && !jam) {
-                t += DT;
-                j.update(t, 0.3, EXPECTED, 0.0, false, 12.0, false, false);
-                jam = j.event() == JamWatch.Event.JAM_ENC_LOW_POWER;
-            }
-            assertTrue(m, jam);
-            assertEquals(m, 0, j.disagreements());
+        JamWatch j = new JamWatch();
+        run(j, 0.0, 1.0, 0.3, EXPECTED, false);
+        boolean jam = false;
+        double t = 1.0;
+        while (t < 2.0 && !jam) {
+            t += DT;
+            j.update(t, 0.3, EXPECTED, 0.0, false, 12.0, false, false);
+            jam = j.event() == JamWatch.Event.JAM_ENC_LOW_POWER;
         }
+        assertTrue(jam);
+        assertEquals(0, j.disagreements());
     }
 
     @Test
     public void encoderAloneIsSuspectThenAJam() {
-        for (String m : MOTORS) {
-            JamWatch j = settled(m);
-            double t = 1.0;
-            boolean suspect = false;
-            boolean jam = false;
-            while (t < 3.0 && !jam) {
-                t += DT;
-                j.update(t, 1.0, EXPECTED, 0.0, false, 12.0, false, false);
-                suspect |= j.result() == JamWatch.Result.SUSPECT_ENC;
-                jam = j.event() == JamWatch.Event.JAM_ONE_SOURCE_ENC;
-            }
-            assertTrue(m, suspect);
-            assertTrue(m, jam);
-            assertTrue(m, t - 1.0 >= j.encOnlyEscalateS - 1e-6);
+        JamWatch j = settled();
+        double t = 1.0;
+        boolean suspect = false;
+        boolean jam = false;
+        while (t < 3.0 && !jam) {
+            t += DT;
+            j.update(t, 1.0, EXPECTED, 0.0, false, 12.0, false, false);
+            suspect |= j.result() == JamWatch.Result.SUSPECT_ENC;
+            jam = j.event() == JamWatch.Event.JAM_ONE_SOURCE_ENC;
         }
+        assertTrue(suspect);
+        assertTrue(jam);
+        assertTrue(t - 1.0 >= j.encOnlyEscalateS - 1e-6);
     }
 
     @Test
     public void currentAloneIsAnOverloadThatCapsPowerAndNeverReverses() {
-        for (String m : MOTORS) {
-            JamWatch j = settled(m);
-            double t = 1.0;
-            boolean overload = false;
-            while (t < 4.0 && !overload) {
-                t += DT;
-                j.update(t, 1.0, EXPECTED, EXPECTED, true, 12.0, false, false);
-                assertFalse(m, j.clearing());
-                overload = j.result() == JamWatch.Result.OVERLOAD;
-            }
-            assertTrue(m, overload);
-            assertEquals(m, j.overloadCapFrac, j.apply(t, 1.0), 1e-12);
-            assertEquals(m, -j.overloadCapFrac, j.apply(t, -1.0), 1e-12);
-            assertEquals(m, 1.0, j.apply(t + j.overloadCapS + 0.1, 1.0), 0.0);
+        JamWatch j = settled();
+        double t = 1.0;
+        boolean overload = false;
+        while (t < 4.0 && !overload) {
+            t += DT;
+            j.update(t, 1.0, EXPECTED, EXPECTED, true, 12.0, false, false);
+            assertEquals(JamWatch.Clear.NONE, j.clear());
+            overload = j.result() == JamWatch.Result.OVERLOAD;
         }
+        assertTrue(overload);
+        assertEquals(j.overloadCapFrac, j.apply(t, 1.0), 1e-12);
+        assertEquals(-j.overloadCapFrac, j.apply(t, -1.0), 1e-12);
+        assertEquals(1.0, j.apply(t + j.overloadCapS + 0.1, 1.0), 0.0);
     }
 
     @Test
     public void neitherIsNormalAndStaleDecidesNothing() {
-        for (String m : MOTORS) {
-            JamWatch j = settled(m);
+        JamWatch j = settled();
+        assertEquals(JamWatch.Result.NORMAL, j.result());
+        assertTrue(Double.isNaN(j.overridePower()));
+        double t = 1.0;
+        for (int k = 0; k < 200; k++) {
+            t += DT;
+            j.update(t, 1.0, EXPECTED, 0.0, true, 12.0, true, false);
             assertEquals(JamWatch.Result.NORMAL, j.result());
-            assertTrue(Double.isNaN(j.overridePower()));
-            double t = 1.0;
-            for (int k = 0; k < 200; k++) {
-                t += DT;
-                j.update(t, 1.0, EXPECTED, 0.0, true, 12.0, true, false);
-                assertEquals(m, JamWatch.Result.NORMAL, j.result());
-            }
-            for (int k = 0; k < 5; k++) {
-                t += DT;
-                j.update(t, 1.0, EXPECTED, Double.NaN, true, 12.0, false, false);
-                assertEquals(m, JamWatch.Result.NORMAL, j.result());
-            }
+        }
+        for (int k = 0; k < 5; k++) {
+            t += DT;
+            j.update(t, 1.0, EXPECTED, Double.NaN, true, 12.0, false, false);
+            assertEquals(JamWatch.Result.NORMAL, j.result());
         }
     }
 
     @Test
     public void inrushAfterAPowerStepIsMasked() {
-        for (String m : MOTORS) {
-            JamWatch j = new JamWatch(m, 9.2);
-            run(j, 0.0, 0.5, 0.0, 0.0, false);
-            double t = 0.5;
-            for (double end = t + j.ignoreAfterStepS - DT; t < end; ) {
-                t += DT;
-                j.update(t, 1.0, EXPECTED, EXPECTED, true, 12.0, false, false);
-                assertEquals(m, JamWatch.Result.NORMAL, j.result());
-            }
+        JamWatch j = new JamWatch();
+        run(j, 0.0, 0.5, 0.0, 0.0, false);
+        double t = 0.5;
+        for (double end = t + j.ignoreAfterStepS - DT; t < end; ) {
+            t += DT;
+            j.update(t, 1.0, EXPECTED, EXPECTED, true, 12.0, false, false);
+            assertEquals(JamWatch.Result.NORMAL, j.result());
         }
     }
 
     @Test
     public void spinUpIgnoresTheCurrentBit() {
-        JamWatch j = settled("Flywheel");
+        JamWatch j = settled();
         double t = 1.0;
         for (int k = 0; k < 200; k++) {
             t += DT;
@@ -154,7 +137,7 @@ public class JamRedundancyTest {
 
     @Test
     public void loneEpisodesAreDisagreementsAndRaiseOnce() {
-        JamWatch j = settled("Intake");
+        JamWatch j = settled();
         double t = 1.0;
         int raised = 0;
         for (int e = 0; e < j.disagreeLimit + 2; e++) {
@@ -170,21 +153,19 @@ public class JamRedundancyTest {
         }
         assertTrue(j.disagreeRaised());
         assertEquals(1, raised);
-        assertEquals(JamWatch.Lone.CURRENT, j.lone());
     }
 
     @Test
     public void aBitStuckWhileStoppedIsIgnoredFromThenOn() {
-        JamWatch j = new JamWatch("Lift", 9.2);
+        JamWatch j = new JamWatch();
         double t = run(j, 0.0, j.stuckS + 0.1, 0.0, 0.0, true);
-        assertTrue(j.currentIgnored());
         t = run(j, t, 2.0, 1.0, EXPECTED, true);
         assertEquals("the stuck bit never trips an overload", JamWatch.Result.NORMAL, j.result());
     }
 
     @Test
     public void aBurstThatSeesNoMotionAndNoCurrentMarksTheEncoder() {
-        JamWatch j = settled("Indexer");
+        JamWatch j = settled();
         double t = 1.0;
         while (j.clear() != JamWatch.Clear.REVERSE && t < 3.0) {
             t += DT;
@@ -203,7 +184,7 @@ public class JamRedundancyTest {
 
     @Test
     public void tooManyTriesIsAFaultWithZeroPowerUntilInit() {
-        JamWatch j = settled("Intake");
+        JamWatch j = settled();
         double t = 1.0;
         while (!j.faulted() && t < 30.0) {
             t += DT;

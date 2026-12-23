@@ -6,14 +6,8 @@ import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 
 /**
- * The AUTO referee of the task-level sim (manual 10.5): LEAVE (no longer touching the perimeter at
- * the end of AUTO), AUTO PARK (partly inside the own LOADING ZONE), AUTO TIPs including the ones that complete in the
- * transition (the late credit: the tipping ball left by the late-release time), and the AUTO fouls the sim can see:
- * G402 (the robot's edge past the center line), G407 (more than 4 controlled), G417 (the robot body on the HIVE frame,
- * or a ball launched at a CELL that is not up), and G409 as the planner's spill fall keep-out sees it
- * ({@link SpillFallZone}: the robot moves while its footprint is inside the tipping CELL's keep-out during the fall
- * window; standing where it was when the window opened is allowed). RED frame, meters, seconds. The partner's own
- * LEAVE and PARK are the P6 donor's 8 points, added to the alliance total when the partner parks. Desktop only.
+ * The AUTO referee of the task-level sim (manual 10.5): LEAVE, PARK, the TIPs with the late credit (released in time,
+ * completed in the transition), and the fouls G402, G407, G409, and G417. RED frame, meters, seconds.
  */
 public final class AutoReferee {
     public static final double AUTO_END_S = 30.0;
@@ -52,8 +46,6 @@ public final class AutoReferee {
     private boolean overCenter;
     private boolean onFrame;
     private boolean partnerParks;
-    private double endX;
-    private double endY;
 
     public AutoReferee(double lateReleaseS) {
         this.lateReleaseS = lateReleaseS;
@@ -63,7 +55,6 @@ public final class AutoReferee {
         partnerParks = on;
     }
 
-    /** A pose during AUTO (the sim calls it every step). */
     public void pose(double x, double y) {
         boolean over = x + HALF_X > PlanField.HALF_M;
         if (over && !overCenter) {
@@ -87,10 +78,8 @@ public final class AutoReferee {
     }
 
     /**
-     * A timed pose during AUTO (the sim calls it every step): {@link #pose(double, double)} plus G409. The pose at or
-     * before a fall window's start is the anchor; inside the window, a footprint inside the keep-out that has moved
-     * from the anchor by more than {@link #FALL_MOVE_M} or turned more than {@link #FALL_TURN_RAD} is one G409 (at most
-     * one per window).
+     * {@link #pose(double, double)} plus G409: in a fall window, a move from where the robot stood at its start that is
+     * inside the keep-out counts once. Standing still is allowed.
      */
     public void pose(double tS, double x, double y, double h) {
         pose(x, y);
@@ -132,10 +121,8 @@ public final class AutoReferee {
         }
     }
 
-    /** The end of AUTO: the robot's pose (LEAVE and PARK). */
+    /** The pose at the end of AUTO. */
     public void end(double x, double y) {
-        endX = x;
-        endY = y;
         double s = PlanField.SIZE_M;
         left = x - HALF_X > WALL_CLEAR_M && y - HALF_Y > WALL_CLEAR_M && x + HALF_X < s - WALL_CLEAR_M
                 && y + HALF_Y < s - WALL_CLEAR_M;
@@ -148,20 +135,17 @@ public final class AutoReferee {
                 && y - HALF_Y < FieldConfig.ZONE_LOADING_RED_Y_MAX_M && y + HALF_Y > FieldConfig.ZONE_LOADING_RED_Y_MIN_M;
     }
 
-    /** TIPs that count as AUTO: complete by the end of AUTO, or released by the late-release time and complete in the
-     *  transition. */
+    /** Completed in AUTO, or by the late credit. */
     public int autoTips() {
         int n = 0;
         for (int i = 0; i < tipCount; i++) {
-            if (tipCompleteS[i] <= AUTO_END_S + 1e-9
-                    || tipReleaseS[i] <= lateReleaseS + 1e-9 && tipCompleteS[i] <= TRANSITION_END_S) {
+            if (tipCompleteS[i] <= AUTO_END_S + 1e-9) {
                 n++;
             }
         }
-        return n;
+        return n + lateTips();
     }
 
-    /** TIPs whose credit needs the late rule (complete after 30 s). */
     public int lateTips() {
         int n = 0;
         for (int i = 0; i < tipCount; i++) {
@@ -175,10 +159,6 @@ public final class AutoReferee {
 
     public int tips() {
         return tipCount;
-    }
-
-    public double tipCompleteS(int i) {
-        return tipCompleteS[i];
     }
 
     public boolean left() {
@@ -205,21 +185,12 @@ public final class AutoReferee {
         return g409;
     }
 
-    /** Our AUTO points. */
     public int ourPoints() {
         return (left ? LEAVE_PTS : 0) + (parked ? PARK_PTS : 0) + TIP_PTS * autoTips();
     }
 
-    /** The alliance's AUTO points: ours plus the partner's LEAVE and PARK. */
+    /** Ours plus the partner's LEAVE and PARK. */
     public int alliancePoints() {
         return ourPoints() + (partnerParks ? LEAVE_PTS + PARK_PTS : 0);
-    }
-
-    public double endX() {
-        return endX;
-    }
-
-    public double endY() {
-        return endY;
     }
 }

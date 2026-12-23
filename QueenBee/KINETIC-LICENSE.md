@@ -8,7 +8,7 @@ at the commit named in `kinetic.pin`).
   `LICENSE` (the full Apache 2.0 text) and `NOTICE` inside `com/kinetic`, and each source file carries an
   `SPDX-License-Identifier: Apache-2.0` header. Both files are part of the pinned tree and are kept unchanged in the
   copy, as the license's redistribution terms (section 4) require.
-- **Never edit the copy.** Re-pin it instead (`docs/design/KINETIC-PLAN.md` 3.2): `KineticManifestTest` and
+- **Never edit the copy.** Re-pin it instead (`docs/KINETIC.md`): `KineticManifestTest` and
   `tools/kinetic/pin.py --check` fail on any change, added file, or missing file under `com/kinetic`.
 - Nothing is added inside `com/kinetic` (this note and `kinetic.pin` live outside it), so the copy's git tree hash
   equals the pin's `tree=`.

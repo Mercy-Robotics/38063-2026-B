@@ -10,8 +10,8 @@ import org.firstinspires.ftc.teamcode.io.MatchInputs;
 import org.firstinspires.ftc.teamcode.io.Outputs;
 
 /**
- * A whole-superstructure test rig: steps 9 and 11 on plain inputs, every device connected, the EH link up, the
- * battery at 12 V, the QbTuning start values through a {@link TuningShadow}. Tests change the inputs between loops.
+ * Steps 9 and 11 on plain inputs: every device connected, the EH link up, the battery at 12 V. Tests change the inputs
+ * between loops.
  */
 final class SuperRig {
     static final double DT = 0.02;
@@ -67,7 +67,7 @@ final class SuperRig {
         in.match.started = true;
     }
 
-    /** One loop: step 9 then step 11, at {@link #DT}. */
+    /** One loop of {@link #DT}. */
     void loop() {
         ctx.loopIndex++;
         ctx.dtS = DT;

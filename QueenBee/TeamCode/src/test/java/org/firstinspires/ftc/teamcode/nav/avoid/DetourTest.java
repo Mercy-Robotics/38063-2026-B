@@ -6,13 +6,8 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
-/**
- * The HIVE detour: straight when clear, around the padded frame corners otherwise, every leg clear of
- * the grown frame; around robot circles when a route clears them, the shortest frame-clear route (flagged) when none
- * does; a circle holding the start counts only out to just inside it; bounded points.
- */
 public class DetourTest {
-    static final double GROW = StaticKeepOuts.hiveGrowM(StaticKeepOuts.DEFAULT_HIVE_MARGIN_M);
+    static final double GROW = StaticKeepOuts.hiveGrowM(StaticKeepOuts.HIVE_MARGIN_M);
 
     private static void assertLegsClear(Detour d, double sx, double sy) {
         double px = sx;
@@ -84,7 +79,7 @@ public class DetourTest {
         d.circleY[1] = 0.8;
         d.circleR[1] = 0.2;
         d.useCircles(2);
-        // the goal sits in a pocket the two circles close from the west and the north
+        // The goal sits in a pocket the two circles close from the west and the north.
         d.plan(0.5, 0.5, 3.45, 0.5, GROW);
         assertFalse(d.circlesClear());
         assertTrue("still a frame-clear route", d.count() > 0);
@@ -107,13 +102,12 @@ public class DetourTest {
     }
 
     /**
-     * A start inside the grown frame beside a leg whose straight line out keeps the half side off the frame but not the
-     * half diagonal (the drive-team SCORE_SPOT assist that clipped a leg while it turned):
-     * it leaves through the nearest face first.
+     * A start beside a leg whose straight line out clears the half side but not the half diagonal: a turning corner
+     * could clip the leg, so it leaves through the nearest face first.
      */
     @Test
     public void aStartBesideALegLeavesThroughTheFaceWhenATurningCornerCouldReachIt() {
-        double grow = StaticKeepOuts.hiveGrowM(StaticKeepOuts.DEFAULT_HIVE_MARGIN_M);
+        double grow = StaticKeepOuts.hiveGrowM(StaticKeepOuts.HIVE_MARGIN_M);
         double sx = 0.912;
         double sy = 1.541;
         double gx = 1.040;
@@ -124,7 +118,7 @@ public class DetourTest {
         Detour d = new Detour();
         assertTrue("it leaves through the face first", d.plan(sx, sy, gx, gy, grow) >= 2);
         assertFalse(d.direct());
-        // a start whose straight line keeps the half diagonal off still goes straight
+        // A start whose straight line keeps the half diagonal off still goes straight.
         double far = StaticKeepOuts.HIVE_CX_M - StaticKeepOuts.HIVE_HALF_X_M - StaticKeepOuts.HALF_DIAGONAL_M - 0.01;
         assertTrue(StaticKeepOuts.insideHive(far, StaticKeepOuts.HIVE_CY_M, grow));
         assertEquals(1, d.plan(far, StaticKeepOuts.HIVE_CY_M, far - 0.5, 0.4, grow));

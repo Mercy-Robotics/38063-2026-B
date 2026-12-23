@@ -24,35 +24,10 @@ import java.util.List;
 import java.util.Random;
 
 /**
- * The task-level AUTO sim (lane A): the robot's own {@link AutoDirector} (Mode 1 with the
- * planner on an inline {@link ComputeWorker}, or a Mode 2 {@link TaskScript}) decides; this class plays the truth.
- * <ul>
- *   <li>Drive legs take the planner's {@link DetourLegTimes} time times {@link Options#legScale} times a seeded factor
- *   (mean 1, sd {@link #LEG_NOISE_SD}, at least 0.9); the pose moves along the detour corners.</li>
- *   <li>Each ball hits at the truth's rate ({@link Options#truthHit}, by default the planner's) times the spot quality
- *   (times the on-the-move factor while driving); oracle shots always hit a good spot. The up CELL tips when its fill
- *   reaches its seeded threshold in the ramp; the tipping ball lands after the flight, and the robot's fire gate holds
- *   for the post-TIP dead time ({@link #tipDeadS}: the tag latency plus the robot's HIVE mid-tip window,
- *   {@code PlannerConfig.tipDeadS}, the one source the planner uses too); balls that land in it are lost, then the
- *   other CELL is up and empty. An audience TIP spills {@link TaskScorer#SPILL_SHARE} of its POLLEN to the
- *   audience-wall row, ready {@link TaskScorer#SPILL_READY_S} later.</li>
- *   <li>Sources: our GARDEN (4), the P6 donor's staged row (4), our two FLOWERs (4 each, pulled in the seeded pull
- *   time, {@link Options#truthPullS}), the spill row. Pick chances are the planner's rates.</li>
- *   <li>The world the director sees is perfect perception of those sources (the camera stand-in), the HIVE as the
- *   robot sees it (mid-tip from the tag latency after the tipping ball lands, the new up side only when the mid-tip
- *   window closes), and a fill belief updated per ball with the planner's hit rate and reset at each seen TIP (a
- *   stand-in for the robot's {@code HiveBelief}, not that class).</li>
- *   <li>Model mismatch: by default the truth is the planner's own model (hit rate, pull time, leg times, tip window);
- *   {@link Options#truthHit}, {@link Options#truthPullS}, {@link Options#legScale}, and {@link Options#truthTipWindowS}
- *   make the truth differ from what the planner believes.</li>
- *   <li>The G409 spill fall keep-out: each TIP opens a fall window at the
- *   tipping ball's landing. With {@link Options#spillKeepOut} on, a move (leg, sweep, pull, lane) that would put the
- *   footprint inside the tipping CELL's keep-out during the window waits where the robot stands until the window ends
- *   (the sim knows the window from the tipping ball's release, as a planned TIP). Off, the robot drives through, as
- *   the record robot did. {@link AutoReferee} flags G409 either way.</li>
- *   <li>The end of AUTO: no release after the late-release time; the robot stops at 30.0 s.</li>
- * </ul>
- * {@link AutoReferee} scores. Deterministic per seed (a fixed clock for the worker). Desktop only.
+ * The task-level AUTO sim: the robot's own {@link AutoDirector} decides, and this class plays the truth. By default the
+ * truth is the planner's own model (leg times, hit rate, pull time, tip window); {@link Options} can make it differ.
+ * The world that the director sees is perfect perception of the sources, the HIVE after the tag latency, and a fill
+ * belief updated per ball. {@link AutoReferee} scores. Deterministic per seed.
  */
 public final class AutoMatchSim {
     public static final double DT = 0.05;
@@ -61,40 +36,31 @@ public final class AutoMatchSim {
     /** The executor's arrive hold at each leg end (s). */
     public static final double ARRIVE_HOLD_S = 0.10;
 
-    /** One run's knobs. */
     public static final class Options {
         public long seed = 1;
-        /** The sim's shot truth (and the planner's believed rate). */
+        /** The planner's hit rate; also the truth's unless {@link #truthHit} is set. */
         public double hit = 0.95;
         /** The oracle world: every ball from a good spot hits and every pickup takes every ball it reaches. */
         public boolean oracle;
-        /** Mode 1 (planner) or Mode 2 (script). */
         public int mode = AutoDirector.MODE_PLANNER;
         public TaskScript script;
         /** The planner's pull time from the pre-dock (s); also the truth's unless {@link #truthPullS} is set. */
         public double pullS = 2.5;
-        /** The truth's shot rate when it differs from the planner's {@link #hit} (NaN: the same). */
+        /** NaN: the same as the planner's. */
         public double truthHit = Double.NaN;
-        /** The truth's pull time when it differs from the planner's {@link #pullS} (NaN: the same). */
+        /** NaN: the same as the planner's. */
         public double truthPullS = Double.NaN;
         /** The truth's drive legs and sweeps over the planner's times (1: the planner's model). */
         public double legScale = 1.0;
-        /** The truth's HIVE mid-tip window (s) when it differs from the planner's (NaN: the same). */
+        /** The HIVE mid-tip window (s). NaN: the same as the planner's. */
         public double truthTipWindowS = Double.NaN;
-        /** Keep a timeline of the run (allocates; the report). */
         public boolean timeline;
-        /** Planner overrides (null: defaults with the hit rate and pull time above). */
-        public PlannerConfig cfg;
-        /** Honor the planner's G409 spill fall keep-out: moves into it wait out the fall window (off: drive
-         *  through). */
+        /** Moves into a tipping CELL's G409 keep-out wait out the fall window (off: drive through). */
         public boolean spillKeepOut;
     }
 
-    /** One run's outcome. */
     public static final class Result {
         public int alliancePts;
-        public int ourPts;
-        public int tips;
         public int autoTips;
         public int lateTips;
         public boolean left;
@@ -104,15 +70,11 @@ public final class AutoMatchSim {
         public int g402;
         public int g407;
         public int g417;
-        /** G409: moves inside a tipping CELL's fall keep-out during its fall window (the referee's count). */
         public int g409;
         /** Moves held for a fall window, and the time they waited (s). */
         public int fallHolds;
         public double fallWaitS;
-        public int plansUsed;
         public int fallbacksUsed;
-        public int tasks;
-        public int pulls;
         public final List<String> timeline = new ArrayList<>();
     }
 
@@ -129,7 +91,7 @@ public final class AutoMatchSim {
     private final Task next = new Task();
     private final Result res = new Result();
 
-    // ---- truth
+    // The truth.
     private double t;
     private double velX = Double.NaN;
     private double velY;
@@ -143,7 +105,6 @@ public final class AutoMatchSim {
     private final int[] cellPollen = new int[2];
     private final int[] thr = new int[2];
     private boolean upAud = true;
-    private boolean firstTipDone;
     private double tipLandS = Double.NaN;
     private double tipCompleteS = Double.NaN;
     /** The last TIP's fall window (s) and its CELL. */
@@ -155,32 +116,25 @@ public final class AutoMatchSim {
     private final int[] flowerLeft = {4, 4};
     private int wallRow;
     private double wallRowReadyS;
-    // ---- belief (the world model stand-in)
+    // What the robot believes.
     private final double[] belief = new double[VolleyModel.BINS];
     private boolean beliefUpAud = true;
-    // ---- the running task
     private final Run run = new Run();
     private boolean running;
 
     public AutoMatchSim(Options opts) {
         this.o = opts;
-        this.cfg = opts.cfg != null ? opts.cfg : new PlannerConfig.Builder().hitRate(opts.oracle ? 1.0 : opts.hit)
-                .flowerPullS(opts.pullS).flowerPullAllowed(true).build();
+        this.cfg = PlannerConfig.withRates(opts.oracle ? 1.0 : opts.hit, opts.pullS);
         this.rng = new Random(opts.seed * 7919L + 17L);
         NanoSource fixed = () -> 0L;
         this.worker = ComputeWorker.inline(fixed);
         PlannerService planner = new PlannerService(worker, fixed, cfg, legs);
         this.director = new AutoDirector(planner, legs, cfg);
         this.ref = new AutoReferee(cfg.lateTipReleaseS);
-        this.run.sim = this;
-    }
-
-    public PlannerConfig config() {
-        return cfg;
     }
 
     /** The truth's post-TIP dead time: from the tipping ball's landing until the robot's fire gate opens (s). */
-    public double tipDeadS() {
+    private double tipDeadS() {
         return Double.isNaN(o.truthTipWindowS) ? cfg.tipDeadS() : PlannerConfig.TIP_SEEN_LATENCY_S + o.truthTipWindowS;
     }
 
@@ -194,10 +148,8 @@ public final class AutoMatchSim {
 
     /** Runs the AUTO and the transition; returns the scored result. */
     public Result run() {
-        int low = (int) StrictMath.round(cfg.rampLowThirds());
-        int top = (int) StrictMath.round(cfg.thresholdThirds());
-        thr[0] = low + 1 + rng.nextInt(Math.max(1, top - low));
-        thr[1] = low + 1 + rng.nextInt(Math.max(1, top - low));
+        thr[0] = tipThreshold();
+        thr[1] = tipThreshold();
         cellFill[0] = 15; // the starting CELL: 3 NECTAR = 5 eq
         x = PlanField.START_X;
         y = PlanField.START_Y;
@@ -234,22 +186,26 @@ public final class AutoMatchSim {
             log(String.format("%5.1f-%5.1f %-22s cut at the end of AUTO (%s)", run.t0, t, label(run.task), run.note));
         }
         ref.end(x, y);
-        // the transition: a TIP in its swing completes
+        // A TIP in its swing completes in the transition.
         truthTo(AutoReferee.TRANSITION_END_S);
-        res.tips = ref.tips();
         res.autoTips = ref.autoTips();
         res.lateTips = ref.lateTips();
         res.left = ref.left();
         res.parked = ref.parked();
-        res.ourPts = ref.ourPoints();
         res.alliancePts = ref.alliancePoints();
         res.g402 = ref.g402();
         res.g407 = ref.g407();
         res.g417 = ref.g417();
         res.g409 = ref.g409();
-        res.plansUsed = director.plansUsed;
         res.fallbacksUsed = director.fallbacksUsed;
         return res;
+    }
+
+    /** The fill (thirds of a ball) that tips a CELL, drawn from the ramp. */
+    private int tipThreshold() {
+        int low = (int) StrictMath.round(cfg.rampLowThirds());
+        int top = (int) StrictMath.round(cfg.thresholdThirds());
+        return low + 1 + rng.nextInt(Math.max(1, top - low));
     }
 
     private void decide() {
@@ -259,15 +215,6 @@ public final class AutoMatchSim {
             if (d == AutoDirector.START) {
                 if (running) {
                     log(String.format("%5.1f-%5.1f %-22s replaced (%s)", run.t0, t, label(run.task), run.note));
-                }
-                if (o.timeline && o.mode == AutoDirector.MODE_PLANNER && Boolean.getBoolean("autosim.plans")) {
-                    org.firstinspires.ftc.teamcode.auto.plan.PlanResult pr = director.lastResult();
-                    StringBuilder b = new StringBuilder(String.format("%5.1f       plan obj %.1f fb %s:", t,
-                            pr.objective, director.lastFallback));
-                    for (int i = 0; i < pr.sequenceLength; i++) {
-                        b.append(' ').append(label(pr.sequence(i)));
-                    }
-                    log(b.toString());
                 }
                 startRun(next);
                 drain();
@@ -287,8 +234,6 @@ public final class AutoMatchSim {
         }
     }
 
-    // ------------------------------------------------------------------------------------------------ the world
-
     private void buildSnap() {
         snap.clearToStart();
         snap.tS = t;
@@ -306,10 +251,9 @@ public final class AutoMatchSim {
         }
         snap.heldCount = held;
         snap.heldPollen = held;
-        snap.countKnown = true;
         snap.spun = spun;
         snap.ourUpIsAudience = beliefUpAud;
-        // the robot's view: the mid-tip window opens a tag latency after the tipping ball lands
+        // The robot's view: the mid-tip window opens a tag latency after the tipping ball lands
         snap.midTip = !Double.isNaN(tipLandS) && t >= tipLandS + PlannerConfig.TIP_SEEN_LATENCY_S && t < tipCompleteS;
         System.arraycopy(belief, 0, snap.fillPmf, 0, VolleyModel.BINS);
         snap.partnerPreset = PartnerPreset.P6_DONOR.ordinal();
@@ -341,14 +285,11 @@ public final class AutoMatchSim {
         if (!Double.isNaN(tipCompleteS) && tipCompleteS <= tEnd) {
             int old = upAud ? 0 : 1;
             if (upAud) {
-                int pollen = cellPollen[0];
-                int spill = 0;
-                for (int i = 0; i < pollen; i++) {
+                for (int i = 0; i < cellPollen[0]; i++) {
                     if (rng.nextDouble() < TaskScorer.SPILL_SHARE) {
-                        spill++;
+                        wallRow++;
                     }
                 }
-                wallRow += spill;
                 wallRowReadyS = tipCompleteS + TaskScorer.SPILL_READY_S;
             }
             cellFill[old] = 0;
@@ -357,16 +298,13 @@ public final class AutoMatchSim {
             int nu = upAud ? 0 : 1;
             cellFill[nu] = 0;
             cellPollen[nu] = 0;
-            int low = (int) StrictMath.round(cfg.rampLowThirds());
-            int top = (int) StrictMath.round(cfg.thresholdThirds());
-            thr[nu] = low + 1 + rng.nextInt(Math.max(1, top - low));
+            thr[nu] = tipThreshold();
             beliefUpAud = upAud;
             VolleyModel.delta(belief, 0);
             log(String.format("%5.1f       TIP %d complete (%s CELL now up)", tipCompleteS, ref.tips(),
                     upAud ? "audience" : "rear"));
             tipLandS = Double.NaN;
             tipCompleteS = Double.NaN;
-            firstTipDone = true;
         }
     }
 
@@ -379,7 +317,7 @@ public final class AutoMatchSim {
         double p = o.oracle ? (q >= TaskScorer.MIN_QUALITY ? 1.0 : 0.0)
                 : truthHit() * q * (onMove ? cfg.onMoveHitFactor : 1.0);
         boolean hit = rng.nextDouble() < p;
-        // the believed fill: one ball at the planner's rate, no TIP seen
+        // The believed fill: one ball at the planner's rate, no TIP seen
         vm.volley(belief, 1, 0, 1, cfg.pollenHit * q * (onMove ? cfg.onMoveHitFactor : 1.0), cfg.nectarHit, cfg, false,
                 pmfTmp);
         System.arraycopy(pmfTmp, 0, belief, 0, VolleyModel.BINS);
@@ -413,14 +351,10 @@ public final class AutoMatchSim {
         }
     }
 
-    // ------------------------------------------------------------------------------------------------ tasks
-
     private void startRun(Task task) {
         Run r = run;
         r.reset(task, t, x, y, h);
         running = true;
-        res.tasks++;
-        double releaseCut = cfg.lateTipReleaseS;
         switch (task.kind) {
             case SHOOT: {
                 int spot = task.targetId;
@@ -456,9 +390,9 @@ public final class AutoMatchSim {
                     }
                     r.fireFrom = Math.max(arrive + cfg.settleS, spin);
                     r.fireUntil = Double.POSITIVE_INFINITY;
-                    r.endT = Double.NaN; // after the last ball
+                    r.endT = Double.POSITIVE_INFINITY; // until the last ball
                 }
-                r.nextRelease = Math.min(r.fireFrom, releaseCut + 1.0);
+                r.nextRelease = Math.min(r.fireFrom, cfg.lateTipReleaseS + 1.0);
                 break;
             }
             case COLLECT_GARDEN:
@@ -522,23 +456,20 @@ public final class AutoMatchSim {
                 r.finishAt(t + DT, false, "not in this sim");
                 break;
         }
-        if (task.kind == TaskKind.SHOOT && Double.isNaN(r.endT)) {
-            r.endT = Double.POSITIVE_INFINITY;
-        }
     }
 
-    /**
-     * The G409 keep-out on a straight move from the run's last point to (ex, ey, eh) that would start at {@code tStart}
-     * and take {@code durS}: with {@link Options#spillKeepOut} on, a move that overlaps the last fall window in time
-     * and puts the footprint inside that CELL's keep-out waits where the robot stands until the window ends. Returns
-     * the move's start time (a hold point is added when it waits).
-     */
-    double fallHold(Run r, double tStart, double durS, double ex, double ey, double eh) {
+    /** {@link #fallHoldPath} on a straight move. */
+    private double fallHold(Run r, double tStart, double durS, double ex, double ey, double eh) {
         return fallHoldPath(r, tStart, durS, 0, null, ex, ey, eh);
     }
 
-    /** {@link #fallHold} through {@code nCorners} corners ({@code cs}: x, y pairs) before the end point. */
-    double fallHoldPath(Run r, double tStart, double durS, int nCorners, double[] cs, double ex, double ey, double eh) {
+    /**
+     * The start time of a move from the run's last point through {@code nCorners} corners ({@code cs}: x, y pairs) to
+     * (ex, ey, eh): with {@link Options#spillKeepOut} on, a move that enters the tipping CELL's keep-out during its
+     * fall window waits in place until the window ends.
+     */
+    private double fallHoldPath(Run r, double tStart, double durS, int nCorners, double[] cs, double ex, double ey,
+                                double eh) {
         if (!o.spillKeepOut || Double.isNaN(fallW0) || tStart >= fallW1 - 1e-9 || tStart + durS <= fallW0 + 1e-9) {
             return tStart;
         }
@@ -576,21 +507,20 @@ public final class AutoMatchSim {
             return;
         }
         Run r = run;
-        // shots, picks, pulls in time order
         while (!r.done) {
             double te = r.nextEvent();
             if (te > tn + 1e-9) {
                 break;
             }
             truthTo(te);
-            r.pose(te, this);
-            r.handle(te, this);
+            r.pose(te);
+            r.handle(te);
         }
         truthTo(tn);
         if (!r.done && r.waitTip && beliefUpAud != r.upAtStart) {
             r.finishAt(tn, true, "TIP seen");
         }
-        r.pose(Math.min(tn, r.lastPointT()), this);
+        r.pose(Math.min(tn, r.lastPointT()));
         t = tn;
         if (r.done && r.endT > tn) {
             r.endT = tn;
@@ -619,10 +549,9 @@ public final class AutoMatchSim {
         return s;
     }
 
-    /** The running task's truth timeline (one per sim; reset per task). */
-    static final class Run {
+    /** The running task's truth timeline, reset per task. */
+    private final class Run {
         static final int MAX_PTS = 10;
-        AutoMatchSim sim;
         final Task task = new Task();
         double t0;
         final double[] pt = new double[MAX_PTS];
@@ -708,12 +637,9 @@ public final class AutoMatchSim {
             double fx = px[n - 1];
             double fy = py[n - 1];
             double fh = ph[n - 1];
-            LegTimes legs = new DetourLegTimes(LegTimes.STRAIGHT);
             double total = legs.legTimeS(fx, fy, fh, x, y, hh, false) * factor;
             int c = DetourLegTimes.route(fx, fy, x, y, corners);
-            if (sim != null) {
-                tStart = sim.fallHoldPath(this, tStart, total, c, corners, x, y, hh);
-            }
+            tStart = fallHoldPath(this, tStart, total, c, corners, x, y, hh);
             double len = 0.0;
             double ax = fx;
             double ay = fy;
@@ -769,43 +695,43 @@ public final class AutoMatchSim {
             return e;
         }
 
-        void pose(double t, AutoMatchSim sim) {
+        void pose(double t) {
             if (t <= pt[0]) {
-                sim.x = px[0];
-                sim.y = py[0];
-                sim.h = ph[0];
+                x = px[0];
+                y = py[0];
+                h = ph[0];
                 return;
             }
             for (int i = 1; i < n; i++) {
                 if (t <= pt[i]) {
                     double u = pt[i] > pt[i - 1] ? (t - pt[i - 1]) / (pt[i] - pt[i - 1]) : 1.0;
-                    sim.x = px[i - 1] + u * (px[i] - px[i - 1]);
-                    sim.y = py[i - 1] + u * (py[i] - py[i - 1]);
-                    sim.h = u < 1.0 ? (onMove ? StrictMath.atan2(py[i] - py[i - 1], px[i] - px[i - 1]) : ph[i]) : ph[i];
+                    x = px[i - 1] + u * (px[i] - px[i - 1]);
+                    y = py[i - 1] + u * (py[i] - py[i - 1]);
+                    h = u < 1.0 ? (onMove ? StrictMath.atan2(py[i] - py[i - 1], px[i] - px[i - 1]) : ph[i]) : ph[i];
                     return;
                 }
             }
-            sim.x = px[n - 1];
-            sim.y = py[n - 1];
-            sim.h = ph[n - 1];
+            x = px[n - 1];
+            y = py[n - 1];
+            h = ph[n - 1];
         }
 
-        void handle(double te, AutoMatchSim sim) {
+        void handle(double te) {
             if (task.kind == TaskKind.SHOOT && fired < want && te >= nextRelease - 1e-9 && te < endT + 1e-9) {
                 // the fire gate: never past the late-release time, never while the CELL swings
-                if (te > sim.cfg.lateTipReleaseS + 1e-9 || te > fireUntil + 1e-9) {
+                if (te > cfg.lateTipReleaseS + 1e-9 || te > fireUntil + 1e-9) {
                     want = fired;
                     if (Double.isInfinite(endT)) {
                         endT = te;
                     }
                     return;
                 }
-                if (!Double.isNaN(sim.tipLandS) && te >= sim.tipLandS && te < sim.tipCompleteS) {
-                    nextRelease = sim.tipCompleteS;
+                if (!Double.isNaN(tipLandS) && te >= tipLandS && te < tipCompleteS) {
+                    nextRelease = tipCompleteS;
                     return;
                 }
-                if (PlanField.shotQuality(sim.x, sim.y, sim.h, sim.beliefUpAud) < TaskScorer.MIN_QUALITY) {
-                    // no shot from here at the up CELL (it flipped, or the lane left the cone): the gate refuses
+                if (PlanField.shotQuality(x, y, h, beliefUpAud) < TaskScorer.MIN_QUALITY) {
+                    // No shot from here: the CELL flipped, or the lane left the cone.
                     if (onMove && te < fireUntil) {
                         nextRelease = te + DT;
                         return;
@@ -817,9 +743,9 @@ public final class AutoMatchSim {
                     }
                     return;
                 }
-                sim.release(te, sim.x, sim.y, sim.h, onMove);
+                release(te, x, y, h, onMove);
                 fired++;
-                if (sim.held <= 0) {
+                if (held <= 0) {
                     want = fired;
                 }
                 if (fired >= want) {
@@ -828,50 +754,49 @@ public final class AutoMatchSim {
                         endT = te + 0.05;
                     }
                 } else {
-                    nextRelease = te + sim.cfg.cadencePollenS;
+                    nextRelease = te + cfg.cadencePollenS;
                 }
                 return;
             }
             if (source >= 0 && pickIdx < pickN && te >= sweepFrom + sweepS * (pickIdx + 0.5) / pickN - 1e-9
                     && te < endT + 1e-9) {
                 pickIdx++;
-                if (sim.held < 4 && (sim.o.oracle || sim.rng.nextDouble() < pickRate)) {
-                    sim.held++;
+                if (held < 4 && (o.oracle || rng.nextDouble() < pickRate)) {
+                    held++;
                     picked++;
                     if (source == Lanes.GARDEN) {
-                        sim.gardenLeft--;
+                        gardenLeft--;
                     } else if (source == Lanes.PARTNER_DROP) {
-                        sim.dropLeft--;
+                        dropLeft--;
                     } else {
-                        sim.wallRow--;
+                        wallRow--;
                     }
-                    sim.ref.held(sim.held);
+                    ref.held(held);
                 }
                 return;
             }
             if (!Double.isNaN(parkAt) && te >= parkAt - 1e-9) {
                 parkAt = Double.NaN;
-                if (parkSpot && Double.isNaN(sim.res.parkS)) {
-                    sim.res.parkS = te;
+                if (parkSpot && Double.isNaN(res.parkS)) {
+                    res.parkS = te;
                 }
                 return;
             }
             if (te >= endT - 1e-9) {
                 if (flower >= 0) {
                     int f = flower;
-                    int gain = Math.min(sim.flowerLeft[f], 4 - sim.held);
-                    if (gain > 0 && !sim.o.oracle && sim.rng.nextDouble() > sim.cfg.flowerDrainAll) {
+                    int gain = Math.min(flowerLeft[f], 4 - held);
+                    if (gain > 0 && !o.oracle && rng.nextDouble() > cfg.flowerDrainAll) {
                         gain--;
                     }
-                    sim.flowerLeft[f] -= gain;
-                    sim.held += gain;
-                    sim.res.pulls++;
+                    flowerLeft[f] -= gain;
+                    held += gain;
                     finishAt(te, gain > 0, "pulled " + gain);
                     return;
                 }
                 if (task.kind == TaskKind.SHOOT) {
-                    if (parkSpot && Double.isNaN(sim.res.parkS)) {
-                        sim.res.parkS = te;
+                    if (parkSpot && Double.isNaN(res.parkS)) {
+                        res.parkS = te;
                     }
                     finishAt(te, fired > 0, note.isEmpty() ? "fired " + fired + " hit " + hits : note);
                     return;

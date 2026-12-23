@@ -24,9 +24,8 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
 /**
- * Pedro 3.0.1's wall-time sources. The list below is every class in the Pedro core jar that calls
- * {@code System.nanoTime} or {@code System.currentTimeMillis}, with how Queen Bee's configuration reaches it. The
- * test fails when a Pedro upgrade adds or removes one, so the verdict is re-checked at every move.
+ * Every Pedro core class that reads the wall clock, and how Queen Bee's configuration reaches it. A Pedro upgrade that
+ * adds or removes one fails here, so each move gets a new check.
  */
 public class PedroTimeSourcesTest {
     /** {class in the jar, the wall-time use, how Queen Bee reaches it, whether it reaches the wheel powers}. */
@@ -75,12 +74,12 @@ public class PedroTimeSourcesTest {
         for (String[] s : SOURCES) {
             listed.add(s[0]);
         }
-        assertEquals("Pedro core wall-time classes (update SOURCES and docs/m1/PEDRO-SPIKE.md)", listed, found);
+        assertEquals("Pedro core wall-time classes (update SOURCES)", listed, found);
         assertTrue("the jar checked is Pedro core 3.0.1, got " + jar.getName(), jar.getName().equals("core-3.0.1.jar"));
     }
 
     /**
-     * The spike's core check (verdict V1): the same run with back-to-back loops and with wall-clock sleeps between
+     * The same run with back-to-back loops and with wall-clock sleeps between
      * loops gives the same four wheel powers, bit for bit, on every loop, through the path, the brake, and the end hold.
      */
     @Test

@@ -4,10 +4,8 @@ import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 import org.firstinspires.ftc.teamcode.game.Alliance;
 
 /**
- * The human players' NECTAR (manual 10.1, G426, G427): each alliance has 5 NECTAR in its ALLIANCE
- * AREA; one may be entered for each TIP of the alliance's own HIVE, and all that remain from 1:00 left. An entered
- * NECTAR is set down at rest inside the alliance's LOADING ZONE ({@code FieldConfig} zone, the blue one the half-turn
- * image of the red one) after the player's reaction time [est].
+ * Human players' NECTAR (manual 10.1, G426, G427): one per own-HIVE TIP, all from 1:00; set down in the LOADING
+ * ZONE after a reaction time [est].
  */
 public final class HumanPlayer {
     /** NECTAR per ALLIANCE AREA (manual 10.3.1). */

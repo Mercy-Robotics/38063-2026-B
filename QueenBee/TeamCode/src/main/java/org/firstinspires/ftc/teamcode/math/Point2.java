@@ -15,7 +15,6 @@ public final class Point2 {
         this.y = y;
     }
 
-    /** Straight-line distance in inches. */
     public double distanceTo(Point2 other) {
         return StrictMath.hypot(other.x - x, other.y - y);
     }

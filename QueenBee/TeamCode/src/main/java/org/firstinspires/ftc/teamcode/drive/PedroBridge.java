@@ -23,93 +23,53 @@ import org.firstinspires.ftc.teamcode.io.hardware.PedroLocalizerShim;
 import org.firstinspires.ftc.teamcode.math.Angles;
 
 /**
- * The Pedro drive step: the single owner of Pedro's follower, and the only
- * {@code drive} class that imports Pedro.
- *
+ * The Pedro drive step: the one owner of Pedro's follower and the only {@code drive} class that imports Pedro.
  * <ul>
- * <li>Each loop it copies {@code RobotState}'s pose view into {@link PedroLocalizerShim}, then calls
- * {@code follower.update(dt)} with the <b>logged</b> loop dt ({@code LoopContext.dtS}), never {@code update()}
- * (which reads the wall clock); {@link PedroDrivetrainShim} writes the four powers into {@link DriveOutputs}, whose
- * setter is the NaN guard. Source {@code PEDRO} while a path runs; zero power when idle. The zero-power behavior stays
- * BRAKE always: Pedro's FLOAT request on every {@code drive()} is recorded by the shim but never copied, so no path start
- * or stop costs a mode write and every later zero brakes.</li>
- * <li><b>A held pose is never followed</b>: while a path is active and
- * {@code RobotState.poseTrusted} is false (the odometry reading was refused this loop), the follower and the leg are not
- * updated and the output is zero power (source {@code POSE_HOLD}, logged); the path resumes on the next trusted loop.
- * After {@link #UNTRUSTED_STOP_LOOPS} untrusted loops in a row the path stops and the leg ends ABORTED.</li>
- * <li>A path is started only through {@link #follow}. The start waits (the request is kept, not dropped) on the loop
- * the start pose was seeded, while the Pinpoint status is not READY, while the pose is not seeded, and outside
- * RUNNING (the AUTO-SPIN start rule), and with {@link Refusal#HOLD} while the localizer holds the drive or the AUTO
- * START assert and heading gate have not passed ({@code RobotState.loc.driveHold}, {@code RobotState.pathStartAllowed}).
- * See {@link Refusal}.</li>
- * <li><b>The drive hold</b>: while {@code loc.driveHold} or {@code loc.pathBlocked} is
- * set an active path is not updated and the output is exactly 0 on all four wheels (source {@code POSE_HOLD});
- * {@code Robot} also writes the zeros after this step in AUTO. A hold that lasts for the rest of AUTO
- * ({@code loc.holdLatched}) stops the follower and ends the leg {@code HELD}; a hold that clears (the path block: an
- * unreliable or lost Pinpoint, trust not back, an unconfirmed SUSPECT heading) only freezes the path, which resumes
- * when it clears. The follower is fed the Pedro view ({@code RobotState.pedro*}, slewed).</li>
- * <li><b>For {@code SpinWatchdog}</b> (6.6.6): {@link #headingErrorRad()} is Foresight's own heading error (the
- * closest point's target heading minus the heading), and {@link #pathTurnRadPerS()} the turn the path asks for: the
- * rate of the closest point's target heading plus the heading error over {@link #PATH_TURN_TAU_S}, so a planned turn
- * in place (a large heading error being closed) is never read as an unasked turn.</li>
- * <li>Each leg ends on {@link LegEnd} (logged pose, velocity, loop clock), never on {@code isBusy()} or a Pedro
- * timeout.</li>
- * <li>A Pedro exception stops the follower for the rest of the OpMode and is rethrown once, so the caller's
- * {@code PhaseGuard} raises {@code PHASE_DRIVE} (logged) and switches the drive to sticks-only; a failure caught in
- * {@link #stop()} is rethrown by the next {@link #step}.</li>
- * <li>The Kinetic Pedro adapter ({@code KineticPort.pedroAdapter}) runs at 10 Hz on the loop clock and never in
- * competition mode.</li>
+ * <li>It updates the follower with the logged loop dt; {@code follower.update()} without one reads the wall clock and
+ * would not replay.</li>
+ * <li>While the pose is not trusted, or the localizer holds the drive, the path is frozen at exactly zero power. It
+ * resumes when that clears, or stops after {@link #UNTRUSTED_STOP_LOOPS} untrusted loops or on a hold that lasts for
+ * the rest of AUTO.</li>
+ * <li>The zero-power behavior stays BRAKE; Pedro's FLOAT requests are not passed on.</li>
+ * <li>After a Pedro exception the step is sticks-only for the rest of the OpMode.</li>
  * </ul>
  */
 public final class PedroBridge implements DriveStep {
-    /** Foresight brake feedforward. */
+    /**
+     * Foresight settings in Pedro units (inches, seconds): a starting point to retune on Queen Bee with Pedro's tuners.
+     */
     private static final double BRAKE_KF = 0.014526527017641266;
-    /** Foresight coast feedforward. */
     private static final double COAST_KF = 0.017090031785460313;
-    /** Foresight forward brake coefficient, linear term. */
     private static final double FORWARD_BRAKE_LINEAR = 0.08545190171248285;
-    /** Foresight forward brake coefficient, quadratic term. */
     private static final double FORWARD_BRAKE_QUADRATIC = 7.867748276082713E-4;
-    /** Natural forward deceleration with zero power. */
     private static final double FORWARD_DECEL_IPS2 = 31.244187272286222;
-    /** Foresight forward gain past the switch distance. */
     private static final double FORWARD_KP_FAR = 0.21947691209783385;
-    /** Foresight heading brake coefficient, linear term. */
     private static final double HEADING_BRAKE_LINEAR = 0.04404318438977835;
-    /** Foresight heading brake coefficient, quadratic term. */
     private static final double HEADING_BRAKE_QUADRATIC = 0.005062298345053596;
-    /** Error where the far gains take over. */
+    /** Error (in) where the far gains take over. */
     private static final double KP_SWITCH_IN = 2.5;
-    /** Largest power Foresight uses to brake. */
     private static final double MAX_BRAKING_POWER = 0.5;
-    /** Fastest forward speed Foresight plans for. */
     private static final double MAX_FORWARD_VELOCITY_IPS = 62.965180376536885;
-    /** Fastest sideways speed Foresight plans for. */
     private static final double MAX_STRAFE_VELOCITY_IPS = 52.76981865144997;
-    /** Constant power added on both translational axes. */
+    /** Just under the drive's 0.06 dead zone, so a hold can close the last centimeters. */
     private static final double STATIC_PUSH = 0.055;
-    /** Foresight strafe brake coefficient, linear term. */
     private static final double STRAFE_BRAKE_LINEAR = 0.03776262216454572;
-    /** Foresight strafe brake coefficient, quadratic term. */
     private static final double STRAFE_BRAKE_QUADRATIC = 0.0016683811214108432;
-    /** Natural sideways deceleration with zero power. */
     private static final double STRAFE_DECEL_IPS2 = 61.53369793155477;
-    /** Foresight strafe gain past the switch distance. */
     private static final double STRAFE_KP_FAR = 0.2625500610094982;
 
     /** Why a requested path has not started yet. */
     public enum Refusal { NONE, NOT_RUNNING, NOT_READY, POSE_NOT_SEEDED, SEED_LOOP, HOLD, UNTRUSTED, FAILED }
 
-    /** The Kinetic Pedro adapter period on the loop clock, s (10 Hz). */
+    /** The Kinetic Pedro adapter's period. */
     public static final double ADAPTER_PERIOD_S = 0.1;
 
-    /** Untrusted-pose loops in a row that stop an active path [TUNE]. */
+    /** Untrusted loops in a row that stop a path. */
     public static final int UNTRUSTED_STOP_LOOPS = 5;
 
     /**
-     * The time over which the heading controller is taken to close its error (s) [est]: the path asks for at least
-     * {@code |heading error| / PATH_TURN_TAU_S} of turn. 15 deg of error is 60 deg/s, well over SpinWatchdog's
-     * {@code SPIN_PATH_TURN_DPS} (15); 3 deg is 12 deg/s, under it.
+     * The time to close a heading error (s, est): the path asks for at least error / this of turn, so SpinWatchdog does
+     * not read a planned turn in place as an unasked one.
      */
     public static final double PATH_TURN_TAU_S = 0.25;
 
@@ -144,7 +104,6 @@ public final class PedroBridge implements DriveStep {
     private long holdLoops;
     private long heldStops;
 
-    /** A bridge with Queen Bee's Foresight settings ({@link #foresightConfig()}). */
     public PedroBridge(KineticPort kinetic) {
         this(kinetic, foresightConfig());
     }
@@ -155,28 +114,19 @@ public final class PedroBridge implements DriveStep {
         this.algorithm = follower.algorithm();
     }
 
-    /**
-     * Builds a follower on the two shims (no hardware map; Pedro's {@code PinpointLocalizer} and {@code Mecanum} are
-     * never built). In team main code only this class calls it; the sim's Pedro spike rig calls it too.
-     */
+    /** No hardware map: Pedro's {@code PinpointLocalizer} and {@code Mecanum} are never built. */
     public static Follower newFollower(PedroLocalizerShim localizer, PedroDrivetrainShim drivetrain,
                                        ForesightConfig config) {
         return new Follower(localizer, drivetrain, new Foresight(config));
     }
 
-    /** Queen Bee's Foresight settings (Pedro units: inches, inches per second, radians). */
     public static ForesightConfig foresightConfig() {
         return new ForesightConfig(PedroBridge::applyTuning);
     }
 
     /**
-     * Fills a Foresight configuration from {@code QbTuning.DrivePath} (read once, when the follower is built). Placeholders
-     * [TUNE on Queen Bee with Pedro's tuners]: the StarterBot's Foresight Tuner result (2026-11-30) as the start, plus
-     * a static push of 0.055 power on both translational axes (just under the 0.06 dead zone, so a hold can close the last
-     * centimeters) and a braking power cap of 0.5 for the heavier robot; both checked against the sim's drive plants by
-     * {@code SimSquareTest}. Proportional, static, and feedforward controllers only: a {@code Controller.pid},
-     * {@code integral}, or {@code derivative} here would read the wall clock (verdict V1 rests on it;
-     * {@code PedroTimeSourcesTest}).
+     * Read once, when the follower is built. Proportional, static, and feedforward controllers only: Pedro's integral
+     * and derivative controllers read the wall clock.
      */
     public static void applyTuning(ForesightConfig c) {
         Controller forwardPrimary = Controller.proportional(FORWARD_KP_FAR);
@@ -205,8 +155,8 @@ public final class PedroBridge implements DriveStep {
     }
 
     /**
-     * Requests a path that ends at (x, y, heading) in frame F, with a time budget on the loop clock. It starts on the
-     * first loop no {@link Refusal} applies. A newer request replaces a waiting one.
+     * Requests a path that ends at (x, y, heading) in frame F. It starts on the first loop with no {@link Refusal}; a
+     * newer request replaces a waiting one.
      */
     public void follow(Path path, double endXM, double endYM, double endHeadingRad, double budgetS) {
         pendingPath = path;
@@ -216,7 +166,7 @@ public final class PedroBridge implements DriveStep {
         pendingBudgetS = budgetS;
     }
 
-    /** Drops a waiting request and stops following (zero power from the next loop). */
+    /** Drops a waiting request and stops following. */
     public void stop() {
         pendingPath = null;
         if (active && !failed) {
@@ -260,7 +210,7 @@ public final class PedroBridge implements DriveStep {
             boolean hold = false;
             boolean updated = false;
             if (active && state.loc.driveHold && state.loc.holdLatched) {
-                // A hold for the rest of AUTO: stop the follower and end the leg HELD; exactly 0 power.
+                // a hold for the rest of AUTO
                 follower.stop();
                 active = false;
                 leg.held();
@@ -270,14 +220,13 @@ public final class PedroBridge implements DriveStep {
                 untrustedLoops = 0;
                 drivetrain.stop(true);
             } else if (active && (state.loc.driveHold || state.loc.pathBlocked)) {
-                // A hold that clears (the START wait, a gate retry, the path block): exactly 0 power with BRAKE, the
-                // follower not updated; the path resumes when it clears.
+                // a hold that clears: the path resumes then
                 holdLoops++;
                 hold = true;
                 untrustedLoops = 0;
                 drivetrain.stop(true);
             } else if (active && !state.poseTrusted) {
-                // The pose is held (a refused reading): never drive on it. Zero power with BRAKE; stop after too many.
+                // never drive on a held pose
                 untrustedLoops++;
                 poseHoldLoops++;
                 hold = true;
@@ -303,14 +252,14 @@ public final class PedroBridge implements DriveStep {
             if (hold) {
                 out.setAll(0.0, 0.0, 0.0, 0.0, DriveOutputs.Source.POSE_HOLD);
             } else if (drivetrain.nanThisLoop) {
-                // Pedro produced a NaN: the shim zeroed all four; the guard's setter latches DRIVE_NAN with source PEDRO.
+                // the shim zeroed all four; NaN here latches DRIVE_NAN with source PEDRO
                 out.setAll(Double.NaN, Double.NaN, Double.NaN, Double.NaN, DriveOutputs.Source.PEDRO);
             } else {
                 double[] p = drivetrain.power;
                 out.setAll(p[PedroDrivetrainShim.FL], p[PedroDrivetrainShim.BL], p[PedroDrivetrainShim.FR],
                         p[PedroDrivetrainShim.BR], active ? DriveOutputs.Source.PEDRO : DriveOutputs.Source.NONE);
             }
-            out.brake = true; // BRAKE is the drive's zero-power behavior; Pedro's FLOAT request is not mirrored
+            out.brake = true;
             if (!kinetic.isCompetitionMode() && ctx.tS - lastAdapterS >= ADAPTER_PERIOD_S - 1e-9) {
                 kinetic.pedroAdapter(follower);
                 lastAdapterS = ctx.tS;
@@ -319,7 +268,7 @@ public final class PedroBridge implements DriveStep {
         } catch (RuntimeException | LinkageError e) {
             fail(e);
             failureReported = true;
-            throw e; // PhaseGuard: PHASE_DRIVE (logged once), zero drive this loop, sticks-only after
+            throw e; // PhaseGuard logs PHASE_DRIVE and goes sticks-only
         }
     }
 
@@ -337,21 +286,18 @@ public final class PedroBridge implements DriveStep {
             return Refusal.SEED_LOOP;
         }
         if (!state.poseTrusted) {
-            return Refusal.NOT_READY; // READY, but this loop's reading was refused (not finite): the pose is held
+            return Refusal.NOT_READY; // this loop's reading was refused
         }
         if (state.loc.driveHold || !state.pathStartAllowed) {
-            return Refusal.HOLD; // the AUTO hold, the START assert, or the heading gate
+            return Refusal.HOLD;
         }
         if (state.loc.pathBlocked) {
-            return Refusal.UNTRUSTED; // 6.2, 6.6.7: the Pinpoint is unreliable or lost, trust is not back, or SUSPECT
+            return Refusal.UNTRUSTED;
         }
         return Refusal.NONE;
     }
 
-    /**
-     * The SpinWatchdog terms of this loop: Foresight's heading error and the path's asked-for turn (0 when idle or not
-     * updated this loop). Reads only the follower's cached fields (no allocation).
-     */
+    /** The SpinWatchdog terms of this loop. Reads only the follower's cached fields. */
     private void headingTerms(boolean updated, double dtS) {
         if (!active) {
             headingErrorRad = 0.0;
@@ -386,22 +332,19 @@ public final class PedroBridge implements DriveStep {
         failure = e.getClass().getSimpleName() + ": " + e.getMessage();
     }
 
-    /** A Pedro exception happened; the step is sticks-only for the rest of the OpMode. */
     public boolean failed() {
         return failed;
     }
 
-    /** What the failure was ("" when none). */
     public String failure() {
         return failure;
     }
 
-    /** Why the waiting path has not started (NONE once it started or when nothing waits). */
+    /** NONE once the path started or when nothing waits. */
     public Refusal refusal() {
         return pendingPath == null && refusal != Refusal.FAILED ? Refusal.NONE : refusal;
     }
 
-    /** A path request is waiting. */
     public boolean pending() {
         return pendingPath != null;
     }
@@ -411,17 +354,15 @@ public final class PedroBridge implements DriveStep {
         return active;
     }
 
-    /** The current leg's state ({@link LegEnd}). */
     public LegEnd.State legState() {
         return leg.state();
     }
 
-    /** Loops an active path held zero power on an untrusted pose. */
+    /** Loops with zero power on an untrusted pose. */
     public long poseHoldLoops() {
         return poseHoldLoops;
     }
 
-    /** Paths stopped after {@link #UNTRUSTED_STOP_LOOPS} untrusted loops in a row. */
     public long poseStops() {
         return poseStops;
     }
@@ -441,32 +382,28 @@ public final class PedroBridge implements DriveStep {
         return pathTurnRadPerS;
     }
 
-    /** Paths stopped by a hold that lasts for the rest of AUTO (each leg ended HELD). */
     public long heldStops() {
         return heldStops;
     }
 
-    /** Loops an active path held exactly 0 power on the localizer's drive hold. */
     public long holdLoops() {
         return holdLoops;
     }
 
-    /** Paths started in this OpMode. */
     public long pathsStarted() {
         return pathsStarted;
     }
 
-    /** Kinetic Pedro adapter calls made. */
     public long adapterCalls() {
         return adapterCalls;
     }
 
-    /** NaN or infinite drive commands Pedro produced (each written as 0 by the guard). */
+    /** Bad drive commands from Pedro, each written as 0. */
     public int pedroNanCount() {
         return drivetrain.nanCount;
     }
 
-    /** Pose writes and resets Pedro asked the localizer for (recorded only; the device is never written). */
+    /** Pose writes and resets Pedro asked for; the Pinpoint is never written. */
     public int localizerRequests() {
         return localizer.poseRequests + localizer.resetRequests;
     }

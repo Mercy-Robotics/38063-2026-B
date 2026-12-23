@@ -12,20 +12,9 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Adds the viewer-contract entries to a WPILOG that has only Kinetic's
- * {@code double[3]} poses: a robot's input log, a replay's output, or an older sim log (SIM-3D-DESIGN 3.4, 7 "fallback
- * replay"). Every entry and record is copied as is; then each {@code /Field/Robot} record (x, y m, heading rad, frame P)
- * gets an {@code AScope/Field/Robot} {@code struct:Pose2d} record at the same time, and each {@code /Field/Truth} record
- * an {@code AScope/Field/Truth} one, in the FTC center frame ({@link AScopeFrame}), with the contract's metadata. A
- * real-robot log has no truth, so its belief is the robot (belief-main, D3). Each {@code practice} mark in
- * {@code Kinetic/Marks} whose phase is a contract phase ({@code auto}, {@code transition}, {@code teleop},
- * {@code endgame}, {@code ended}) gets an {@code AScope/Match/Phase} record; a log with no such mark gets no phase
- * entry. A log that already has an entry is not given a second one.
- * <p>
- * Each struct schema the poses need is added unless the log already has it. A finished entry is finished again at the
- * same time. An entry's metadata is written once, at its start, with its latest value (what AdvantageScope shows). A log
- * that reuses an entry id is refused; records the reader cannot use (a payload that does not fit its type, a record for
- * an entry that is not open) are left out and counted in {@link Result#badRecords}.
+ * Adds viewer-contract entries (Pose2d in the FTC center frame, match phase) to a WPILOG that has only Kinetic's
+ * {@code double[3]} poses. Keeps every original record, adds nothing twice, refuses a reused entry id, and counts
+ * unreadable records.
  */
 public final class AScopeLogConvert {
     private AScopeLogConvert() {
@@ -49,10 +38,7 @@ public final class AScopeLogConvert {
     /** System property for a real field's center offset (m), read by {@code ascopeConvert} only. */
     public static final String CENTER_PROPERTY = "qb.ascopeCenterM";
 
-    /**
-     * The manual frame unless {@link #CENTER_PROPERTY} is set (a local override, for real-robot logs only; the sim and
-     * the robot's own writer never take it, {@link AScopeFrame}).
-     */
+    /** Manual frame unless {@link #CENTER_PROPERTY} is set (real-robot logs only). */
     public static AScopeFrame frameFromSystem() {
         String v = System.getProperty(CENTER_PROPERTY, "").trim();
         return v.isEmpty() ? AScopeFrame.manual() : new AScopeFrame(Double.parseDouble(v));

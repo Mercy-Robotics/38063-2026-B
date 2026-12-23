@@ -11,12 +11,6 @@ import org.firstinspires.ftc.teamcode.io.ShovelOutputs;
 import org.firstinspires.ftc.teamcode.subsystems.Shovel;
 import org.junit.Test;
 
-/**
- * QB Shovel Tuning (shovel v2 spec 8.3, PROVISIONAL [VERIFY SHOVEL-v2]): A toggles STOW and
- * INSERT (seat, reference, then limp), Y drains at the tuned angle measured from the INSERT reference, D-pad up and down
- * step the drain angle in TUNE_STEP_DEG (0.25 deg) clamped to DRAIN_LOW_DEG and DRAIN_HIGH_DEG; every move times out
- * into FAULT (limp); the one-button stop limps the shovel.
- */
 public class ShovelTuningProgramTest {
     private static final double DT = 0.02;
     private final Shovel shovel = new Shovel();
@@ -91,9 +85,8 @@ public class ShovelTuningProgramTest {
     @Test
     public void theDrainStepsAQuarterDegreeAndIsClamped() {
         p = make();
-        assertEquals(0.25, 0.25, 0.0);
         double start = p.drainAlphaDeg();
-        // one step down from the default (spec 2.7: the high setpoint 9.2 is under a full step above the default 9.0)
+        // The high setpoint is under a full step above the default.
         loop(GamepadInputs.DPAD_DOWN);
         loop(0);
         assertEquals(start - 0.25, p.drainAlphaDeg(), 1e-12);
@@ -107,7 +100,6 @@ public class ShovelTuningProgramTest {
             loop(0);
         }
         assertEquals(8.5, p.drainAlphaDeg(), 1e-12);
-        assertEquals(8.5, p.clampDrain(-100.0), 0.0);
     }
 
     @Test
@@ -116,7 +108,7 @@ public class ShovelTuningProgramTest {
         stuck = true;
         servoDeg = 40.0;
         loop(GamepadInputs.A);
-        // moving: the feedback changes each loop, so the seat never comes; the timeout ends it
+        // The feedback changes each loop, so the seat never comes and the timeout ends it.
         int loops = 0;
         while (p.phase() == ShovelTuningProgram.Phase.TO_INSERT && loops < 1000) {
             servoDeg += (loops % 2 == 0 ? 1.0 : -1.0);

@@ -24,32 +24,20 @@ import java.util.Arrays;
 import java.util.Locale;
 
 /**
- * The timing harness: runs {@code Robot.update()} on {@code SimParts} in a fixed scenario with the
- * real clock in {@link LoopTimer} ({@link SimWorld.Options#loopTimerNanos}, the robot's {@link MonotonicClock}),
- * {@value #WARM_UP} warm-up loops, then {@value #TIMED} timed loops, and keeps each loop's per-section nanoseconds.
- * The sim's own timing is IDEAL, so every transaction is free and the plants are advanced before {@code update()}: the
- * sections hold the robot's compute plus the sim IOs' bookkeeping, never physics sub-steps.
- *
- * <p>Scenarios: {@code idle} (TeleOp RUNNING, still), {@code driveQuiet} (the Pedro
- * serpentine, started again whenever it ends), and {@code driveSquare} (laps of the 1.2 m square). Kinetic runs in
- * competition mode. M4 adds two shot scenarios: {@code shotStill} (TeleOp
- * RUNNING, still, 1.1 m in front of our up CELL with the HIVE state known, so step 8 solves and gates every loop) and
- * {@code shotMoving} (the square laps with the HIVE state known: the solver tracks a moving robot, warm and cold, in and
- * out of range). The other busy scenarios of need M5 and.
- * Times are diagnostics: nothing here is a decision input.
+ * Times {@code Robot.update()} on the sim parts with the real clock, per section. The sim's own timing is IDEAL and the
+ * plants advance before {@code update()}, so the sections hold the robot's compute plus the sim IOs' bookkeeping, never
+ * physics. {@code shotStill} and {@code shotMoving} have the HIVE state known, so the shot step solves every loop.
  */
 public final class BudgetHarness {
-    /** Warm-up loops (JIT) before timing. */
+    /** JIT warm-up loops before timing. */
     public static final int WARM_UP = 2000;
-    /** Timed loops. */
     public static final int TIMED = 10000;
-    /** The report file, under {@code TeamCode/}. */
+    /** Under {@code TeamCode/}. */
     public static final String REPORT = "build/reports/budget.md";
-    /** The scenarios that exist and. */
     public static final String[] SCENARIOS = {"idle", "driveQuiet", "driveSquare", "shotStill", "shotMoving"};
-    /** The shot scenarios' range in front of the CELL (m) [est]. */
+    /** In front of the CELL (m). */
     static final double SHOT_RANGE_M = 1.1;
-    /** Loops per driveQuiet run before it starts again (the serpentine takes about 1,100 loops) [est]. */
+    /** Loops per driveQuiet run before it starts again (the serpentine takes about 1,100). */
     static final int QUIET_RUN_MAX = 1500;
 
     private static final LoopSection[] SECTIONS = LoopSection.values();
@@ -57,7 +45,7 @@ public final class BudgetHarness {
     private BudgetHarness() {
     }
 
-    /** One scenario's timed loops: per section, per loop, ns. */
+    /** One scenario's timed loops. */
     public static final class Run {
         public final String scenario;
         public final int loops;
@@ -98,25 +86,43 @@ public final class BudgetHarness {
         return sorted[Math.max(0, Math.min(sorted.length - 1, r - 1))];
     }
 
-    /** Runs a scenario with the default loop counts. */
     public static Run run(String scenario) {
-        return run(scenario, WARM_UP, TIMED);
-    }
-
-    /** Runs a scenario: {@code warmUp} loops, then {@code timed} loops recorded. */
-    public static Run run(String scenario, int warmUp, int timed) {
         Source src = new Source(scenario);
-        for (int i = 0; i < warmUp; i++) {
+        for (int i = 0; i < WARM_UP; i++) {
             src.loop();
         }
-        Run out = new Run(scenario, timed);
-        for (int i = 0; i < timed; i++) {
+        Run out = new Run(scenario, TIMED);
+        for (int i = 0; i < TIMED; i++) {
             LoopTimer t = src.loop();
             for (LoopSection s : SECTIONS) {
                 out.ns[s.ordinal()][i] = t.sectionNs(s);
             }
         }
         return out;
+    }
+
+    /**
+     * {p50, p95} ns of {@code timed}, each call after an untimed {@code prepare}: the pass with the lowest p95, so a machine
+     * busy during one pass does not fail a gate, while a real regression is slow in every pass.
+     */
+    public static long[] bestPass(Runnable prepare, Runnable timed, int loops, int passes) {
+        long[] best = {Long.MAX_VALUE, Long.MAX_VALUE};
+        long[] ns = new long[loops];
+        for (int pass = 0; pass < passes; pass++) {
+            for (int k = 0; k < loops; k++) {
+                prepare.run();
+                long t0 = System.nanoTime();
+                timed.run();
+                ns[k] = System.nanoTime() - t0;
+            }
+            Arrays.sort(ns);
+            long p95 = ns[(int) (loops * 0.95)];
+            if (p95 < best[1]) {
+                best[0] = ns[loops / 2];
+                best[1] = p95;
+            }
+        }
+        return best;
     }
 
     /** Writes the report to {@code TeamCode/build/reports/budget.md}; returns the file. */
@@ -132,7 +138,7 @@ public final class BudgetHarness {
         return String.format(Locale.ROOT, "%.1f", ns / 1000.0);
     }
 
-    /** A scenario's runner(s): driveQuiet starts a fresh serpentine whenever the last one ends. */
+    /** A scenario's runner; driveQuiet starts a fresh serpentine whenever the last one ends. */
     private static final class Source {
         private final String scenario;
         private MatchRunner runner;
@@ -160,15 +166,9 @@ public final class BudgetHarness {
                     pedro = Scenarios.driveQuiet(options(8), SimTiming.Mode.IDEAL, kinetic);
                     runner = pedro.runner;
                     break;
-                case "driveSquare": {
-                    SquareRoute route = new SquareRoute(kinetic, true);
-                    runner = new MatchRunner(options(11).start(Scenarios.SQUARE_X0, Scenarios.SQUARE_Y0, 0.0),
-                            SimTiming.Mode.IDEAL, kinetic, new RobotHooks().withDrive(route));
-                    runner.kind(MatchInputs.Kind.TELEOP);
-                    runner.loops(20);
-                    runner.phase(MatchInputs.Phase.RUNNING);
+                case "driveSquare":
+                    runner = square(kinetic, 11);
                     break;
-                }
                 case "shotStill": {
                     double x = FieldConfig.HIVE_RED_CENTER_X_M;
                     double y = 0.5 * FieldConfig.FIELD_SIZE_M - FieldConfig.HIVE_AIM_OUT_M - SHOT_RANGE_M;
@@ -176,19 +176,23 @@ public final class BudgetHarness {
                     runner.robot.localization().hives().assume(TagMap.HIVE_RED, true);
                     break;
                 }
-                case "shotMoving": {
-                    SquareRoute route = new SquareRoute(kinetic, true);
-                    runner = new MatchRunner(options(13).start(Scenarios.SQUARE_X0, Scenarios.SQUARE_Y0, 0.0),
-                            SimTiming.Mode.IDEAL, kinetic, new RobotHooks().withDrive(route));
+                case "shotMoving":
+                    runner = square(kinetic, 13);
                     runner.robot.localization().hives().assume(TagMap.HIVE_RED, true);
-                    runner.kind(MatchInputs.Kind.TELEOP);
-                    runner.loops(20);
-                    runner.phase(MatchInputs.Phase.RUNNING);
                     break;
-                }
                 default:
                     throw new IllegalArgumentException("unknown scenario " + scenario);
             }
+        }
+
+        /** Laps of the 1.2 m square in TeleOp. */
+        private MatchRunner square(SimKineticPort kinetic, long seed) {
+            MatchRunner r = new MatchRunner(options(seed).start(Scenarios.SQUARE_X0, Scenarios.SQUARE_Y0, 0.0),
+                    SimTiming.Mode.IDEAL, kinetic, new RobotHooks().withDrive(new SquareRoute(kinetic, true)));
+            r.kind(MatchInputs.Kind.TELEOP);
+            r.loops(20);
+            r.phase(MatchInputs.Phase.RUNNING);
+            return r;
         }
 
         LoopTimer loop() {

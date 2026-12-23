@@ -6,7 +6,7 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
-/** The 128-slot odometry ring (interpolation, heading wrap, overwrite, window maxima). */
+/** The odometry ring: interpolation, heading wrap, overwrite, and window maxima. */
 public class OdomHistoryTest {
     private static final long MS = 1_000_000L;
 
@@ -49,8 +49,6 @@ public class OdomHistoryTest {
             th += i == 10 ? 0.05 : 0.001; // one 5 rad/s segment ending at 100 ms
             h.push(i * 10 * MS, 0.01 * i, 0, th);
         }
-        assertEquals(5.0, h.maxTurnRateRadPerS(50 * MS, 150 * MS), 1e-9);
-        assertEquals(0.1, h.maxTurnRateRadPerS(120 * MS, 200 * MS), 1e-9);
         assertEquals(1.0, h.maxSpeedMps(0, 200 * MS), 1e-9);
     }
 }

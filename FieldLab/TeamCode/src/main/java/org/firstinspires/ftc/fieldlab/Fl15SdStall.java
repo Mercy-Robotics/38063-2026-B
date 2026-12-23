@@ -10,13 +10,8 @@ import java.io.File;
 import java.util.Locale;
 
 /**
- * FL-15 SD Stall (Read, nothing moves): 600-byte and
- * then 2,000-byte records at 50 Hz for 10 minutes each through {@link SdWriterCopy} (the log writer's write and
- * {@code fsync} pattern), {@code fsync} every 1 s, to {@code /sdcard} (the Control Hub's internal storage, where
- * Queen Bee logs: the {@code good} case; it has no card slot, so the {@code slow} case runs only if the team ever logs
- * to other storage). One FL-15 file per record size (mode {@code good/600}, {@code good/2000}); each row is one writer
- * pass: {@code card} = the storage case, {@code tNs} from the phase start, the bytes written, the write and the
- * {@code fsync} time (0 when the pass did not sync). The scratch file is deleted after each phase.
+ * FL-15 (nothing moves): 600 then 2,000 byte records at 50 Hz for 10 min each, {@code fsync} every 1 s, to the hub's
+ * internal storage.
  */
 @TeleOp(name = "FL-15 SD Stall", group = "FieldLab")
 public class Fl15SdStall extends FieldLabOpMode {

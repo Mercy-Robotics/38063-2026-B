@@ -1,54 +1,43 @@
 package org.firstinspires.ftc.teamcode.io.hardware;
 
-import com.pedropathing.drivetrain.DrivePowers;
-import com.pedropathing.drivetrain.Drivetrain;
-
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.Map;
 
+import com.pedropathing.drivetrain.DrivePowers;
+import com.pedropathing.drivetrain.Drivetrain;
+
 /**
- * Pedro's drivetrain, writing into Queen Bee's drive outputs instead of the motors. Pedro's forward, strafe (left positive), and turn (counterclockwise positive) are mixed into four wheel powers
- * the way Pedro's own {@code Mecanum} does (scaled so none passes 1), and stored in {@link #power} in {@code Ports}
- * order, the order of {@code io/DriveOutputs} (FL, BL, FR, BR). {@code drive/PedroBridge} copies them into {@code DriveOutputs}, so the write cache, the
- * acceleration caps, the sim, and the transaction counter all see them; this class sends nothing.
- *
- * <p>NaN guard: Pedro's {@code CachedMotor} keeps the last power on a NaN; here a
- * NaN or infinite input makes all four powers 0 and counts in {@link #nanCount} (the bridge latches {@code DRIVE_NAN}).
+ * Pedro's drivetrain, writing into {@link #power} instead of the motors; {@code drive/PedroBridge} copies it into the drive
+ * outputs, so the caps, the write cache, and the sim all see it. A NaN or infinite command makes all four powers 0
+ * (Pedro's own motor class would keep the last power).
  */
 public final class PedroDrivetrainShim implements Drivetrain {
-    /** Front left, back left, front right, back right ({@code Ports} order, as {@code DriveOutputs}). */
+    /** The {@code DriveOutputs} order. */
     public static final int FL = 0;
-    /** See {@link #FL}. */
     public static final int BL = 1;
-    /** See {@link #FL}. */
     public static final int FR = 2;
-    /** See {@link #FL}. */
     public static final int BR = 3;
 
-    /** The four wheel powers Pedro asked for this loop, in {@code Ports} order (FL, BL, FR, BR), each in [-1, 1]. */
+    /** The wheel powers Pedro asked for this loop, each in [-1, 1]. */
     public final double[] power = new double[4];
     /** True when Pedro asked for a brake stop (BRAKE zero-power behavior) rather than a coast. */
     public boolean brake;
     /** Calls since construction that carried a NaN or infinite value (each one wrote zeros). */
     public int nanCount;
-    /** Calls to {@link #drive} or {@link #stop} since the last {@link #clearWritten}. */
-    public int writes;
     /** A NaN or infinite command arrived since the last {@link #clearWritten}. */
     public boolean nanThisLoop;
 
     private final double[] scratch = new double[4];
-    private final double[] scratchA = new double[4];
-    private final double[] scratchB = new double[4];
+    private final double[] scratchDelta = new double[4];
 
     /** Marks this loop's powers as not yet written by Pedro (the bridge calls it before {@code follower.update}). */
     public void clearWritten() {
-        writes = 0;
         nanThisLoop = false;
     }
 
     @Override
     public void drive(DrivePowers powers, boolean manual) {
-        writes++;
         brake = false;
         double f = powers.forward();
         double s = powers.strafe();
@@ -80,8 +69,8 @@ public final class PedroDrivetrainShim implements Drivetrain {
     @Override
     public double maxScaling(DrivePowers current, DrivePowers delta) {
         // Pedro's own Mecanum.maxScaling: the largest step along delta that keeps every wheel in [-1, 1].
-        double[] a = scratchA;
-        double[] b = scratchB;
+        double[] a = scratch;
+        double[] b = scratchDelta;
         mix(current.forward(), current.strafe(), current.turn(), a);
         mix(delta.forward(), delta.strafe(), delta.turn(), b);
         double lambda = 1.0;
@@ -108,7 +97,6 @@ public final class PedroDrivetrainShim implements Drivetrain {
 
     @Override
     public void stop(boolean brake) {
-        writes++;
         zero();
         this.brake = brake;
     }
@@ -125,9 +113,7 @@ public final class PedroDrivetrainShim implements Drivetrain {
     }
 
     private void zero() {
-        for (int i = 0; i < 4; i++) {
-            power[i] = 0.0;
-        }
+        Arrays.fill(power, 0.0);
     }
 
     private static boolean finite(double v) {

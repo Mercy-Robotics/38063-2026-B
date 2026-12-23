@@ -2,17 +2,13 @@ package org.firstinspires.ftc.teamcode.sim.world;
 
 import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 
-/**
- * Driving helpers for the agent policies: a proportional go-to with a speed cap, an arrival check,
- * and a detour around the HIVE frame (the agents drive around it, not under it). Field frame F, m and rad. Static
- * helpers only; no state, no allocation.
- */
+/** Driving helpers for the agent policies: a proportional go-to, an arrival check, and a detour around the HIVE frame. */
 public final class Steer {
     /** Position gain (1/s) and heading gain (1/s). */
     public static final double KP = 3.0;
     public static final double KTH = 4.0;
     /** Detour margin past the HIVE frame (m). */
-    public static final double HIVE_MARGIN_M = 0.08;
+    private static final double HIVE_MARGIN_M = 0.08;
 
     private Steer() {
     }
@@ -49,7 +45,6 @@ public final class Steer {
         to(a, tx, ty, th, maxMps, out);
     }
 
-    /** Stopped: zero command. */
     public static void hold(double[] out) {
         out[0] = 0.0;
         out[1] = 0.0;
@@ -62,12 +57,11 @@ public final class Steer {
     }
 
     /**
-     * When the segment (x0, y0) to (x1, y1) crosses the HIVE frame inflated by the robot's half side plus
-     * {@link #HIVE_MARGIN_M}, writes the frame corner that gives the shortest way around into {@code out[0..1]} and
-     * returns true. A start or a target inside the inflated frame gets no detour (a spot at a HIVE face, or a robot
-     * that drives out on its own; the contact physics keeps it off the legs).
+     * When the segment (x0, y0) to (x1, y1) crosses the HIVE frame inflated by the robot, writes the frame corner of the
+     * shortest way around into {@code out} and returns true. A start or a target inside the inflated frame gets no detour:
+     * the contact physics keeps the robot off the legs.
      */
-    public static boolean detour(double x0, double y0, double x1, double y1, double halfSideM, double[] out) {
+    private static boolean detour(double x0, double y0, double x1, double y1, double halfSideM, double[] out) {
         double mid = FieldConfig.FIELD_SIZE_M / 2.0;
         double infl = halfSideM + HIVE_MARGIN_M;
         double xl = mid - FieldConfig.HIVE_FRAME_WIDTH_M / 2.0 - infl;
@@ -98,32 +92,14 @@ public final class Steer {
     }
 
     /** Liang-Barsky: true when the open segment passes through the rectangle's interior. */
-    static boolean crosses(double x0, double y0, double x1, double y1, double xl, double xh, double yl, double yh) {
+    private static boolean crosses(double x0, double y0, double x1, double y1, double xl, double xh, double yl, double yh) {
         double dx = x1 - x0;
         double dy = y1 - y0;
         double t0 = 0.0;
         double t1 = 1.0;
         for (int i = 0; i < 4; i++) {
-            double p;
-            double q;
-            switch (i) {
-                case 0:
-                    p = -dx;
-                    q = x0 - xl;
-                    break;
-                case 1:
-                    p = dx;
-                    q = xh - x0;
-                    break;
-                case 2:
-                    p = -dy;
-                    q = y0 - yl;
-                    break;
-                default:
-                    p = dy;
-                    q = yh - y0;
-                    break;
-            }
+            double p = i == 0 ? -dx : i == 1 ? dx : i == 2 ? -dy : dy;
+            double q = i == 0 ? x0 - xl : i == 1 ? xh - x0 : i == 2 ? y0 - yl : yh - y0;
             if (p == 0.0) {
                 if (q <= 0.0) {
                     return false;

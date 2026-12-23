@@ -5,14 +5,8 @@ import org.firstinspires.ftc.teamcode.io.OutputCache;
 import org.firstinspires.ftc.teamcode.io.SlowWriteQueue;
 
 /**
- * One DC motor behind the write cache: a power within
- * {@link OutputCache#MOTOR_THRESHOLD} of the last sent value is skipped; an exact 0 is sent the same loop; the cache's
- * round-robin keep-alive resends; while the motor's hub is quarantined nothing is sent and each skip is counted.
- * <p>
- * The direction is set once at build time (the SDK keeps it on the motor object and negates power and position itself,
- * so it costs no hub transaction [VERIFY FL-01]). The zero-power behavior, the run mode, and the current alert are hub
- * commands, so they go through the {@link SlowWriteQueue} (one per loop), at INIT and again after a hub recovery. Reads
- * come from the MANUAL bulk cache; the IO that reads catches any exception and calls {@link #fault()}.
+ * One DC motor behind the write cache. The zero-power behavior, the run mode, and the current alert are hub commands, so
+ * they go through the {@link SlowWriteQueue}.
  */
 final class CachedMotor extends CachedOutput {
     /** {@code MOTOR_MODE} argument bits. */
@@ -24,28 +18,13 @@ final class CachedMotor extends CachedOutput {
     private boolean brake;
     private boolean runModePending;
 
-    /**
-     * @param reversed the configured direction (from {@code QbConfig.Directions})
-     * @param currentAlertA the over-current alert level (A) written at INIT, NaN for none
-     */
+    /** {@code currentAlertA}: the over-current alert level (A) written at INIT, NaN for none. */
     CachedMotor(Dev.Motor dev, String name, int hub, boolean reversed, boolean brake, double currentAlertA,
             OutputCache cache, Faults faults, SlowWriteQueue slow) {
-        super(name, dev != null, hub, OutputCache.MOTOR_THRESHOLD, cache, faults, slow);
+        super(dev, name, hub, reversed, OutputCache.MOTOR_THRESHOLD, cache, faults, slow);
         this.dev = dev;
         this.brake = brake;
         this.currentAlertA = currentAlertA;
-        if (dev != null) {
-            try {
-                dev.setReversed(reversed);
-            } catch (Throwable t) {
-                fault();
-            }
-        }
-    }
-
-    @Override
-    boolean present() {
-        return dev != null;
     }
 
     /** The device, for reads (null when missing). */
@@ -53,7 +32,7 @@ final class CachedMotor extends CachedOutput {
         return dev;
     }
 
-    /** Sends a power; a NaN or infinite power is sent as an exact 0 and counted as a fault (AUTO-SPIN C5). */
+    /** A NaN or infinite power is sent as an exact 0 and counted as a fault, so the motor never keeps its last power. */
     void setPower(double power) {
         if (Double.isNaN(power) || Double.isInfinite(power)) {
             fault();
@@ -68,7 +47,7 @@ final class CachedMotor extends CachedOutput {
         dev.setPower(value);
     }
 
-    /** A brake-mode change is a slow write, queued only when the mode changes. */
+    /** A slow write, queued only when the mode changes. */
     void setBrake(boolean on) {
         if (on != brake) {
             brake = on;
@@ -76,13 +55,9 @@ final class CachedMotor extends CachedOutput {
         }
     }
 
-    boolean brake() {
-        return brake;
-    }
-
     @Override
     void queueSetup() {
-        if (dev == null) {
+        if (!present()) {
             return;
         }
         runModePending = true;
@@ -93,38 +68,22 @@ final class CachedMotor extends CachedOutput {
     }
 
     private void offerMode() {
-        if (dev == null) {
-            return;
+        if (present()) {
+            int arg = (brake ? MODE_BRAKE : 0) | (runModePending ? MODE_RUN_WITHOUT_ENCODER : 0);
+            slow.offer(SlowWriteQueue.Kind.MOTOR_MODE, id, arg, 0.0);
         }
-        int arg = (brake ? MODE_BRAKE : 0) | (runModePending ? MODE_RUN_WITHOUT_ENCODER : 0);
-        slow.offer(SlowWriteQueue.Kind.MOTOR_MODE, id, arg, 0.0);
     }
 
     @Override
-    public void slowWrite(SlowWriteQueue.Kind kind, int arg, double value) {
-        if (dev == null || cache.quarantined(hub)) {
-            return; // a quarantined hub would cost a timeout here; the recovery re-queues the setup writes
-        }
-        try {
-            switch (kind) {
-                case MOTOR_MODE:
-                    if ((arg & MODE_RUN_WITHOUT_ENCODER) != 0) {
-                        dev.setRunWithoutEncoder();
-                        runModePending = false;
-                    }
-                    dev.setBrake((arg & MODE_BRAKE) != 0);
-                    break;
-                case DIRECTION:
-                    dev.setReversed(arg != 0);
-                    break;
-                case CURRENT_ALERT:
-                    dev.setCurrentAlertAmps(value);
-                    break;
-                default:
-                    break;
+    void callSlow(SlowWriteQueue.Kind kind, int arg, double value) {
+        if (kind == SlowWriteQueue.Kind.MOTOR_MODE) {
+            if ((arg & MODE_RUN_WITHOUT_ENCODER) != 0) {
+                dev.setRunWithoutEncoder();
+                runModePending = false;
             }
-        } catch (Throwable t) {
-            fault();
+            dev.setBrake((arg & MODE_BRAKE) != 0);
+        } else if (kind == SlowWriteQueue.Kind.CURRENT_ALERT) {
+            dev.setCurrentAlertAmps(value);
         }
     }
 }

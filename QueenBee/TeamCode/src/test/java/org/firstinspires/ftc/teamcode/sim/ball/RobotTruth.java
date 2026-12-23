@@ -1,9 +1,6 @@
 package org.firstinspires.ftc.teamcode.sim.ball;
 
-/**
- * What the ball world reads from, and pushes back into, the sim robot's plants ({@code SimWorld} implements it; tests
- * use {@link Simple}). All truth: robot code never reads it. Frame F (m, rad), the same frame as {@code SimChassis}.
- */
+/** What the ball world reads from and pushes into the robot's plants (truth only, frame F). */
 public interface RobotTruth {
     double xM();
 
@@ -43,10 +40,7 @@ public interface RobotTruth {
     /** Shovel bail angle (deg: 0 INSERT, 180 STOW) [VERIFY SHOVEL-v2]. */
     double shovelAlphaDeg();
 
-    /**
-     * Ball loads on the rollers this step: the share of free speed the balls take (0 to 1) and whether the roller is held
-     * by a wedged ball (speed held at 10% of command, stall current, the over-current bit).
-     */
+    /** Roller ball loads: share of free speed taken (0 to 1), and whether a wedged ball holds it. */
     void rollerLoads(double intakeLoad, boolean intakeJam, double indexerLoad, boolean indexerJam);
 
     /** Any actuator powered this step (a motor power not 0, or a servo moving): the referee's G403 and G404 check. */

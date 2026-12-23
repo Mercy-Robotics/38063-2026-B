@@ -11,12 +11,7 @@ import org.firstinspires.ftc.teamcode.subsystems.Shovel;
 import org.junit.Before;
 import org.junit.Test;
 
-/**
- * ShovelMachine v2 (SHOVEL-SPEC-v2, PROVISIONAL [VERIFY SHOVEL-v2]): STOW seats then
- * goes limp, GATE holds alpha 29 and is never docked; the FLOWER pull runs SWEEP_OUT, DOCK, SEAT (the INSERT
- * reference), the staged DRAIN, HOLD, BACK_OFF, SWEEP_IN; the pocket interlock (a); every wait timed out; FLOWER only.
- * Runs on a small servo model with an analog feedback.
- */
+/** Runs on a small servo model with an analog feedback. */
 public class ShovelMachineTest {
     private static final double DT = 0.02;
     private static final double SERVO_DEG_PER_S = 300.0;
@@ -157,7 +152,6 @@ public class ShovelMachineTest {
             in.ballAtRoller = false;
             step();
         }
-        assertFalse(Double.isNaN(m.stackStartAlphaRad()));
         runUntil(SuperState.Shovel.HOLD, 2.0);
         runUntil(SuperState.Shovel.BACK_OFF, 2.0);
         step();
@@ -166,7 +160,7 @@ public class ShovelMachineTest {
         in.held = 3;
         in.ballsAboard = true;
         step();
-        assertEquals(ShovelMachine.RETURN_SWEEP, m.state());
+        assertEquals(SuperState.Shovel.SWEEP_IN, m.state());
         runUntil(SuperState.Shovel.GATE, 3.0);
         assertFalse(m.faulted());
     }
@@ -360,7 +354,7 @@ public class ShovelMachineTest {
         step();
         in.pullAsked = false;
         step();
-        assertEquals(ShovelMachine.RETURN_SWEEP, m.state());
+        assertEquals(SuperState.Shovel.SWEEP_IN, m.state());
         runUntil(SuperState.Shovel.STOW, 3.0);
     }
 
@@ -409,7 +403,7 @@ public class ShovelMachineTest {
     public void aSlippedHubAtTheStowReferenceFaults() {
         servoDeg = 30.0;
         shovel.fbVAtStow = V_STOW;
-        // the model reads 30 deg off while the servo holds the STOW command: a slipped hub
+        // the model reads 30 deg off while the servo holds the STOW command
         double end = t + 3.0;
         while (t < end && !m.faulted()) {
             t += DT;

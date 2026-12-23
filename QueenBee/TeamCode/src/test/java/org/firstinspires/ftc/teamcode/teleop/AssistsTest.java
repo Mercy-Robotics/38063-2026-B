@@ -7,6 +7,7 @@ import static org.junit.Assert.assertTrue;
 
 import org.firstinspires.ftc.teamcode.config.Bindings;
 import org.firstinspires.ftc.teamcode.drive.DockController;
+import org.firstinspires.ftc.teamcode.drive.DockControllerTest;
 import org.firstinspires.ftc.teamcode.game.Alliance;
 import org.firstinspires.ftc.teamcode.io.DriveOutputs;
 import org.firstinspires.ftc.teamcode.io.GamepadInputs;
@@ -18,10 +19,6 @@ import org.firstinspires.ftc.teamcode.superstructure.Requests;
 import org.firstinspires.ftc.teamcode.superstructure.SuperState;
 import org.junit.Test;
 
-/**
- * {@code AssistsTest}: the RT score spot, the
- * LT FLOWER pull, the D-pad park, and the AUTO-SPIN refusals (zero assist power, the sticks still drive).
- */
 public class AssistsTest {
     /** A spot range that fits the field. */
     private static TestView view() {
@@ -35,11 +32,10 @@ public class AssistsTest {
     }
 
     /** Nose-in to our FLOWER {@code i}, {@code d} m from its axis. */
-    private static void atFlower(TeleOpRig r, int i, double d) {
+    static void atFlower(TeleOpRig r, int i, double d) {
         double[] axis = new double[2];
-        double[] n = new double[2];
         Assists.flowerAxis(r.intent().alliance(), i, axis);
-        DockController.wallNormal(axis[0], axis[1], n);
+        double[] n = DockControllerTest.wallNormal(axis);
         r.pose(axis[0] - n[0] * d, axis[1] - n[1] * d, Math.atan2(n[1], n[0]));
     }
 

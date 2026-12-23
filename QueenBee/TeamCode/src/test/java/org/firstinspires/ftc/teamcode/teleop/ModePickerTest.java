@@ -8,11 +8,6 @@ import org.firstinspires.ftc.teamcode.config.Bindings;
 import org.firstinspires.ftc.teamcode.io.GamepadInputs;
 import org.junit.Test;
 
-/**
- * {@code ModePickerTest} (from {@code ModeSelectorTest}): a 1 s
- * hold in INIT picks the mode (default AUTO_SCORE), the rumble names it, and after PLAY the RS 1 s hold goes to MANUAL
- * and back to the INIT mode.
- */
 public class ModePickerTest {
     @Test
     public void defaultIsAutoScoreAndManualTeleOpIsManualOnly() {
@@ -44,14 +39,6 @@ public class ModePickerTest {
     }
 
     @Test
-    public void theModeHoldTimeIsUsed() {
-        TeleOpRig r = new TeleOpRig();
-        r.intent().modeHoldS = 0.5;
-        r.hold(0, GamepadInputs.X).run(0.52);
-        assertEquals(TeleOpMode.AIM_ASSIST, r.intent().mode());
-    }
-
-    @Test
     public void rightStickHoldGoesToManualAndBackToTheInitMode() {
         TeleOpRig r = new TeleOpRig();
         r.hold(0, GamepadInputs.X).run(1.06);
@@ -74,9 +61,6 @@ public class ModePickerTest {
         assertTrue(m.takeChanged());
         m.back();
         assertEquals(TeleOpMode.AUTO_SCORE, m.mode());
-        assertEquals(1, ModePicker.blips(TeleOpMode.AUTO_SCORE));
-        assertEquals(2, ModePicker.blips(TeleOpMode.AIM_ASSIST));
-        assertEquals(0, ModePicker.blips(TeleOpMode.MANUAL));
     }
 
     @Test

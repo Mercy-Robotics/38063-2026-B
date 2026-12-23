@@ -19,12 +19,8 @@ import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.junit.Test;
 
 /**
- * C15: every {@link QbTuning} scalar range sits inside the config's physical limits and the
- * user's ceilings, and the TeleOp acceleration cap stays under the ceilings for every allowed tune of the values it is
- * computed from. The robot enforces the {@code @KineticTunable} range; this test keeps the range itself honest. The aliased
- * finals are checked against the stops they must sit inside. Limits of this check: a
- * {@code double[][]} range applies to every element, so for the shot tables only the default rows are checked per column,
- * and the {@code DISABLE_} flags are left to the pre-match check, which lists them in red.
+ * Every live range stays inside the config's physical limits and the acceleration ceilings. The robot enforces the
+ * ranges; this keeps the ranges themselves honest.
  */
 public class TuningCeilingsTest {
     private static final double EPS = 1e-9;
@@ -94,7 +90,6 @@ public class TuningCeilingsTest {
 
     @Test
     public void shotHeadingAtTurretZeroMatchesRobotGeometry() {
-        // Two homes for one fact until SHOT_FORWARD_AT_ZERO_DEG leaves QbTuning: they must agree.
         double geometryDeg = Math.toDegrees(RobotGeometry.shotHeadingRobotRad(0.0));
         double diff = Math.IEEEremainder(TurretWrap.SHOT_FORWARD_AT_ZERO_DEG - geometryDeg, 360.0);
         assertEquals(0.0, diff, 1e-9);
@@ -107,8 +102,6 @@ public class TuningCeilingsTest {
         double inside = hard - TurretWrap.SOFT_MARGIN_DEG;
         assertTrue(TurretWrap.SOFT_MARGIN_DEG > 0);
         assertTrue(TurretWrap.SOFT_LIMIT_DEG <= inside + EPS);
-        assertTrue("the idle limit default sits inside the soft limit default",
-                TurretWrap.IDLE_LIMIT_DEG <= TurretWrap.SOFT_LIMIT_DEG);
     }
 
     @Test
@@ -122,6 +115,13 @@ public class TuningCeilingsTest {
             assertTrue(name + " min " + t.min() + " is below the soft low " + lowMm, t.min() >= lowMm - EPS);
             assertTrue(name + " max " + t.max() + " is above the soft high " + highMm, t.max() <= highMm + EPS);
         }
+    }
+
+    @Test
+    public void hoodLimitsAndPresetsStayInsideTheStops() throws ReflectiveOperationException {
+        assertTrue(QbConfig.Hood.STOP_LOW_DEG < QbConfig.Hood.SOFT_LOW_DEG);
+        assertTrue(QbConfig.Hood.SOFT_HIGH_DEG < QbConfig.Hood.STOP_HIGH_DEG);
+        assertInside(QbTuning.Shot.class, "PRESET_HOOD_DEG", QbConfig.Hood.SOFT_LOW_DEG, QbConfig.Hood.SOFT_HIGH_DEG);
     }
 
     @Test

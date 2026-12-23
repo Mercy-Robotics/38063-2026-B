@@ -1,20 +1,8 @@
 package org.firstinspires.ftc.teamcode.sim;
 
 /**
- * The Control Hub IMU: the true heading since power-up times (1 + a scale error), plus a
- * random-walk bias (0.1 deg/min) and white noise (0.05 deg) [est until FL-07], the tilt a bump sets (flat field
- * otherwise), and the matching quaternion. Faults:
- * <ul>
- * <li>{@link Fault#FROZEN}: holds the last values, bit for bit;</li>
- * <li>{@link Fault#IDENTITY}: the SDK's identity-quaternion fallback (yaw 0, quaternion 1, 0, 0, 0) after a static
- * reset;</li>
- * <li>{@link Fault#ZERO}: a reset by static re-zeros the yaw where the robot points: it reads exactly 0 at the fault,
- * then follows the robot from there;</li>
- * <li>{@link Fault#JUMP}: the yaw steps by {@link #jumpRad} at the fault, then follows the robot.</li>
- * </ul>
- * A re-initialize ({@code IMU_REINIT}) clears the fault label; the new zero of {@code ZERO} and the step of
- * {@code JUMP} stay (the chip does not know the old heading). Scale error and tilt are 0 unless a scenario sets them,
- * so the and runs read the same bits.
+ * True heading times a scale error, plus random-walk bias (0.1 deg/min) and noise (0.05 deg) [est], and the bump
+ * tilt. A re-initialize clears the fault label, but a ZERO or JUMP offset stays.
  */
 final class ImuPlant {
     /** Injectable faults. */
@@ -26,7 +14,7 @@ final class ImuPlant {
     private final double walkSigma;
     private final double whiteSigma;
     private final SimNoise noise;
-    /** Heading scale error (0.01 = 1%), set by a scenario. */
+    /** Heading scale error (0.01 = 1%). */
     double scaleError;
     /** The step a {@link Fault#JUMP} adds, rad. */
     double jumpRad = StrictMath.toRadians(30.0);
@@ -58,7 +46,7 @@ final class ImuPlant {
         biasRad = 0.0;
     }
 
-    /** Injects {@code f} now (ZERO re-zeros at the robot's present heading; JUMP adds {@link #jumpRad}). */
+    /** Injects {@code f} now: ZERO re-zeros at the present heading; JUMP adds {@link #jumpRad}. */
     void inject(Fault f) {
         fault = f;
         if (f == Fault.ZERO) {

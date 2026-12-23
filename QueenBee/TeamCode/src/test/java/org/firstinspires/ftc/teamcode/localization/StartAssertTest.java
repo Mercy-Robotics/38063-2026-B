@@ -9,8 +9,8 @@ import org.junit.Before;
 import org.junit.Test;
 
 /**
- *: read first, re-send until a clean READY reading is within 3 in and 5 deg, never on the path-start
- * loop, 0.5 s then START_POSE_NOT_SEEN and the hold, and a reset seen through resetCount re-takes the offset.
+ * START reads first and re-sends until a clean reading is within 3 in and 5 deg of the seed; after 0.5 s without one it
+ * holds. A path never starts on the assert loop, and a reset seen through {@code resetCount} re-takes the offset.
  */
 public class StartAssertTest {
     private SpinFixtures.Trace t;
@@ -117,10 +117,10 @@ public class StartAssertTest {
         resends = 0;
         assertFalse(startLoop());
         assertTrue(sa.out().resend);
-        while (sa.out().state == LocSignals.StartState.WAITING) {
+        while (t.sig.startState == LocSignals.StartState.WAITING) {
             loop();
         }
-        assertEquals(LocSignals.StartState.NOT_SEEN, sa.out().state);
+        assertEquals(LocSignals.StartState.NOT_SEEN, t.sig.startState);
         assertTrue(resends >= 20);
         assertTrue(t.sig.hold);
         assertEquals(RejectReason.START_POSE_NOT_SEEN, t.sig.holdReason);
@@ -165,7 +165,7 @@ public class StartAssertTest {
         assertFalse(sa.out().pathAllowed);
         t.odo.status = OdometryInputs.Status.READY;
         loop();
-        assertEquals("given up: stays NOT_SEEN", LocSignals.StartState.NOT_SEEN, sa.out().state);
+        assertEquals("given up: stays NOT_SEEN", LocSignals.StartState.NOT_SEEN, t.sig.startState);
     }
 
     @Test
@@ -184,7 +184,7 @@ public class StartAssertTest {
             loop();
         }
         assertTrue(sa.out().assertedEvent);
-        assertTrue("the offset is re-taken (M1 R9)", sa.out().retaken);
+        assertTrue("the offset is re-taken", sa.out().retaken);
         assertEquals(0.0, sa.out().odoXM, 1e-12);
         assertTrue(n <= 3);
         assertFalse(t.sig.hold);

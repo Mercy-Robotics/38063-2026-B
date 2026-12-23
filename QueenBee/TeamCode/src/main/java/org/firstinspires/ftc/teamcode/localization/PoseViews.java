@@ -3,20 +3,9 @@ package org.firstinspires.ftc.teamcode.localization;
 import org.firstinspires.ftc.teamcode.math.Angles;
 
 /**
- * The pose views consumers read: the Pedro view (11.3) and the driver's field-centric heading
- * (11.6). The solver view is the best pose itself, unslewed ({@code PoseState}).
- *
- * <pre>
- * each loop:  p_ped <- p_ped + Rz(theta_ped - theta_o) * do;   theta_ped <- theta_ped + dth     (follow the odometry)
- *             e = best - pedro;  p_ped += clamp(e_xy, PEDRO_SLEW_MPS * dt);  theta_ped += clamp(e_th, PEDRO_SLEW * dt)
- * velocity:   v_ped = Rz(theta_ped - theta_o) * v_odo
- * </pre>
- *
- * Pedro never sees a jump: between paths (not following) an error over {@code snapM} or {@code snapRad} snaps the view
- * to the best pose; during a path it keeps slewing. The driver heading is {@code theta_o + c_drv}: tags, walls, and
- * anchors never move it (StarterBot and 9143-A rule); only {@link #setDriverForward} (INIT confirm, hand-off, the
- * driver's View hold) and the IMU heading mode (6.4, the caller passes the IMU heading as the source) do. No allocation.
- * Pure Java.
+ * The pose views: Pedro's pose and the driver's field-centric heading. Pedro's view follows the odometry and slews toward
+ * the best pose, so a correction never jumps it during a path; between paths a large error snaps it. Tags, walls, and
+ * anchors never move the driver's heading: only {@link #setDriverForward} does.
  */
 public final class PoseViews {
     private double slewMps = 0.0508;
@@ -29,7 +18,6 @@ public final class PoseViews {
     private double pedY;
     private double pedH;
     private double pedVx;
-    private double pedVy;
     private double lastOdoX;
     private double lastOdoY;
     private double lastOdoH;
@@ -37,7 +25,7 @@ public final class PoseViews {
     private double driverOffsetRad;
     private double lastDriverSourceRad;
 
-    /** The slew and snap limits (m/s, rad/s, m, rad), from {@code QbTuning.Loc} through the view. */
+    /** The slew and snap limits (m/s, rad/s, m, rad). */
     public void setLimits(double slewMps, double slewRadPerS, double snapM, double snapRad) {
         this.slewMps = slewMps;
         this.slewRadPerS = slewRadPerS;
@@ -45,7 +33,7 @@ public final class PoseViews {
         this.snapRad = snapRad;
     }
 
-    /** Forgets the Pedro view: the next update starts it at the best pose (a seed, a re-seed). */
+    /** The next update starts Pedro's view at the best pose. */
     public void reset() {
         init = false;
     }
@@ -53,11 +41,9 @@ public final class PoseViews {
     /**
      * One loop.
      *
-     * @param odoX            this loop's odometry pose in the odometry frame (m)
-     * @param odoVx           odometry-frame velocity (m/s)
-     * @param dtS             the loop's capped dt
+     * @param odoVx           odometry-frame velocity
      * @param following       Pedro is following a path (no snap)
-     * @param driverSourceRad the heading the driver's view follows: the odometry heading, or the IMU heading in IMU mode
+     * @param driverSourceRad the heading the driver's view follows: the odometry's, or the IMU's in IMU mode
      */
     public void update(double bestX, double bestY, double bestH, double odoX, double odoY, double odoH, double odoVx,
                        double odoVy, double dtS, boolean following, double driverSourceRad) {
@@ -105,22 +91,17 @@ public final class PoseViews {
             }
         }
         double rot = pedH - odoH;
-        double c = StrictMath.cos(rot);
-        double s = StrictMath.sin(rot);
-        pedVx = c * odoVx - s * odoVy;
-        pedVy = s * odoVx + c * odoVy;
+        pedVx = StrictMath.cos(rot) * odoVx - StrictMath.sin(rot) * odoVy;
         lastOdoX = odoX;
         lastOdoY = odoY;
         lastOdoH = odoH;
     }
 
-    /** Sets the driver's forward: the field heading the driver's "up" points along now. */
     public void setDriverForward(double fieldHeadingRad, double driverSourceRad) {
         driverOffsetRad = Angles.normalize(fieldHeadingRad - driverSourceRad);
         lastDriverSourceRad = driverSourceRad;
     }
 
-    /** The driver's field-centric heading ({@code theta_source + c_drv}). */
     public double driverHeadingRad() {
         return Angles.normalize(lastDriverSourceRad + driverOffsetRad);
     }
@@ -139,10 +120,6 @@ public final class PoseViews {
 
     public double pedroVxMps() {
         return pedVx;
-    }
-
-    public double pedroVyMps() {
-        return pedVy;
     }
 
     /** The view snapped (or started) this loop. */

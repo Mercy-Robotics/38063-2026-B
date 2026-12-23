@@ -9,13 +9,7 @@ import com.kinetic.KineticPoseEstimator;
 import org.firstinspires.ftc.teamcode.game.FieldFrames;
 import org.junit.Test;
 
-/**
- * against the real pinned estimator (every Kinetic setup comes from
- * {@link LocFixtures#estimator()}, built exactly as {@link QbLocalizer} builds it): XY mode's 10 rad heading std keeps
- * the heading; a 0.4 m error is refused as JUMP for {@code EST_RECOVER_FRAMES} frames and accepted after; a 4 deg heading
- * error alone is not refused; the field bounds refuse a pose 3 in past the wall; and through the localizer, a reset
- * jump moves nothing, the range layer skips the loop after a fold, and the time arguments come from the loop clock.
- */
+/** The pinned estimator as {@link QbLocalizer} builds it, and through the localizer: resets, folds, and time arguments. */
 public class EstimatorWiringTest {
     private static final double DEG = Math.PI / 180.0;
     private static final long MS = 1_000_000L;
@@ -118,6 +112,7 @@ public class EstimatorWiringTest {
         for (int i = 0; i < 40; i++) {
             rig.frame();
             rig.step(0.02);
+            assertFalse(rig.sig.raised(LocSignals.EVT_EST_FOLD_MISSED));
             if (foldLast) {
                 assertEquals("loop after a fold", 0, rig.loc.lastImuUpdates() + rig.loc.lastRangeUpdates());
             }
@@ -125,7 +120,6 @@ public class EstimatorWiringTest {
             folds += foldLast ? 1 : 0;
         }
         assertTrue(folds > 0);
-        assertEquals(0L, rig.loc.foldsMissed());
         assertEquals(rig.x, rig.pose.xM, 0.01);
     }
 

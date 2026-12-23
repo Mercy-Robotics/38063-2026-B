@@ -12,9 +12,8 @@ import org.junit.Test;
 import java.util.SplittableRandom;
 
 /**
- * The Pinpoint plant's M3 faults (and the auto-spin runs): slip, lifted pods, runtime loss and return, restart with settings lost or kept, failed reads per
- * firmware and CRC state, the reset count, the pod-heading fault, the scale error, and the gyro-zero model kept.
- * Plants only: no localization code runs.
+ * Pinpoint plant faults: slip, lifted pods, loss, restart, failed reads per firmware and CRC, scale error, and gyro
+ * zero.
  */
 public class PinpointFaultPlantTest {
     private static final double H = 0.002;
@@ -167,7 +166,7 @@ public class PinpointFaultPlantTest {
         for (int fw = 1; fw <= 4; fw++) {
             boolean crc = fw == 4;
             int version = Math.min(fw, 3);
-            // the robot's PinpointSetup turns CRC on at firmware 3 (6.6.2); the CRC-off case is a unit that ignores it
+            // PinpointSetup turns CRC on at firmware 3; the CRC-off case is a unit that ignores it.
             MatchRunner r = runner(new SimWorld.Options().seed(21).pinpointFirmware(version).pinpointCrcIgnored(!crc));
             if (crc) {
                 r.parts.odometry.execute(SlowWriteQueue.Kind.PINPOINT_CRC);

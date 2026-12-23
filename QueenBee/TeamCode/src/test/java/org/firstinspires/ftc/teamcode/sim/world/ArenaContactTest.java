@@ -12,12 +12,7 @@ import org.firstinspires.ftc.teamcode.sim.SimWorld;
 import org.firstinspires.ftc.teamcode.sim.ball.Referee;
 import org.junit.Test;
 
-/**
- * Our chassis in the arena: a push from an agent moves it, and the robot's own Pinpoint and
- * IMU see the motion (the change goes through the drive plant, not around it); a wall and the HIVE base stop it; and its
- * contacts reach the referee: touching the HIVE base flags G417, a ram into an opponent G420, a PIN held past 3 s G421
- * (with the MAJOR every 3 s), while the same push on a partner flags nothing.
- */
+/** Our chassis in contact: pushes reach the Pinpoint and the IMU, walls and the HIVE hold, and the referee hears of it. */
 public class ArenaContactTest {
     static final double H = 0.002;
 

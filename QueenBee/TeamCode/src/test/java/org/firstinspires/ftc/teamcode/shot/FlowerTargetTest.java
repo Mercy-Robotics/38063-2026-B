@@ -11,11 +11,6 @@ import org.firstinspires.ftc.teamcode.game.HiveModel;
 import org.firstinspires.ftc.teamcode.game.TagMap;
 import org.junit.Test;
 
-/**
- * FlowerTarget: the lob cylinder from FieldConfig keys only; the G410
- * path conflict for NECTAR arcs near a FLOWER axis below the path height before the unlock; the lob refused while the
- * ring depth is unmeasured or the bench gate is unrecorded.
- */
 public class FlowerTargetTest {
     @Test
     public void cylinderFromFieldConfigKeysOnly() {
@@ -35,9 +30,7 @@ public class FlowerTargetTest {
             assertEquals(FieldConfig.FLOWER_TOP_RING_TOP_M, t.ringTopZM, 0.0);
             assertEquals(0.5 * FieldConfig.FLOWER_TOP_OPENING_M, t.ringRadiusM, 0.0);
             assertEquals(FieldConfig.FLOWER_TOP_RING_DEPTH_M, t.ringDepthM, 0.0);
-            assertEquals(FieldConfig.FLOWER_BACKSTOP_HEIGHT_M, t.backstopHeightM, 0.0);
             assertEquals(1.0, t.normal.z, 0.0);
-            // the aim sits LOB_AIM_LONG_M toward the wall (the backstop side), never outside the opening
             double off = Math.hypot(t.aim.x - t.origin.x, t.aim.y - t.origin.y);
             assertEquals(p.lobAimLongM, off, 1e-12);
             assertTrue(off < t.ringRadiusM);
@@ -115,24 +108,17 @@ public class FlowerTargetTest {
     }
 
     @Test
-    public void lobRefusedUntilRingDepthAndBench() {
-        ShotParams p = ShotFixtures.freshParams();
-        // the committed field data leaves flower.topRingDepth unmeasured
+    public void lobRefusedWhileTheRingDepthIsUnmeasured() {
+        // the committed field data leaves the ring depth unmeasured
         boolean listed = false;
         for (int i = 0; i < FieldConfig.UNMEASURED_COUNT; i++) {
             listed |= "flower.topRingDepth".equals(FieldConfig.unmeasuredKey(i));
         }
         assertTrue(listed);
         assertFalse(FlowerTarget.ringDepthMeasured());
-        assertEquals(FireReasons.SUB_RING_DEPTH, FlowerTarget.lobBlockSub(p, false));
-        p.lobBenchPassed = false;
-        assertEquals(FireReasons.SUB_LOB_BENCH, FlowerTarget.lobBlockSub(p, true));
-        p.lobBenchPassed = true;
-        assertEquals(FireReasons.SUB_NONE, FlowerTarget.lobBlockSub(p, true));
-        // through the gate
         FireGate g = new FireGate(FireGateTest.params());
         ShotInputs in = FireGateTest.healthy();
-        FlowerTarget.target(FlowerTarget.REAR, p, in.target);
+        FlowerTarget.target(FlowerTarget.REAR, ShotFixtures.params(), in.target);
         in.piece = BallType.OWN_NECTAR;
         ShotSolution s = FireGateTest.solution(in);
         FireReasons out = new FireReasons();

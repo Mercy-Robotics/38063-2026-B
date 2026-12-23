@@ -13,12 +13,7 @@ import org.junit.Test;
 
 import java.util.Arrays;
 
-/**
- * The planner allocates nothing once built: the main thread's side (the director's
- * update with its post and poll, the projection, the rule fallback, the park guard) over a changing world, and one full
- * search on a pre-warmed pool, measured with {@link AllocMeter} (the first window that allocates nothing counts, as in
- * {@code ZeroAllocTest}).
- */
+/** The planner allocates nothing once built: the director's loop side and one full search. */
 public class PlannerZeroAllocTest {
     static final int WINDOWS = 6;
 
@@ -35,7 +30,7 @@ public class PlannerZeroAllocTest {
         return s;
     }
 
-    /** A synthetic AUTO: the director over a world whose held count, up side, and pose change, with the worker run. */
+    /** A synthetic AUTO: the held count, the up side, and the pose change while the worker runs. */
     static final class Loop implements Runnable {
         final PlannerConfig cfg = PlannerConfig.defaults();
         final ComputeWorker worker;

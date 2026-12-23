@@ -10,14 +10,8 @@ import org.firstinspires.ftc.teamcode.shot.Crossing;
 import org.firstinspires.ftc.teamcode.shot.FlightModel;
 import org.junit.Test;
 
-/**
- * The truth flight is its own integrator (it carries the spin as state and keeps flying through contacts), so it is
- * pinned to the robot's {@link FlightModel}: with the same coefficients and the same 0.5 ms step, the two agree within
- * 0.1 mm along a whole flight and at the plane crossing. Never the robot's fitted values in the sim: the
- * comparison is the only place the two share a ball.
- */
+/** With the same coefficients and step, the truth flight agrees with the robot's {@link FlightModel} within 0.1 mm. */
 public class TruthFlightTest {
-    /** Sea-level air at 20 C, from the robot's own formula. */
     private static final double RHO = org.firstinspires.ftc.teamcode.shot.AirSpec.seaLevel().rhoKgM3;
 
     private static final double TOL_M = 1.0e-4;
@@ -93,7 +87,6 @@ public class TruthFlightTest {
         }
     }
 
-    /** The lift curve is 's (the same as {@code BallSpec.clCurve}). */
     @Test
     public void liftCurveMatches() {
         for (double s = 0.0; s < 0.5; s += 0.013) {
@@ -101,7 +94,6 @@ public class TruthFlightTest {
         }
     }
 
-    /** Buoyancy is in: g_eff = g (1 - rho V / m). */
     @Test
     public void buoyancyIsIn() {
         TruthFlight tf = new TruthFlight().ball(0.025, 0.07112, 0.5, 0.0, 0.0, 0.635, RHO, 9.80665);

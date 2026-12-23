@@ -4,47 +4,34 @@ import org.firstinspires.ftc.teamcode.game.BallType;
 import org.firstinspires.ftc.teamcode.logging.LogRecord;
 
 /**
- * One loop's shot answer: what to command (turret, hood, wheel, with the turret
- * feedforward), where the ball would go (release point and time, launch vector, predicted crossing and margins from run
- * B of the check), how good it is (P(make), confidence), and the solver's own state (nudge, lift advice, counts).
- * Preallocated, SI, field frame F; written by {@code MovingShotSolver}, read by {@code FireGate}, logged every loop.
- * <p>
- * {@link #write} logs it in 156 bytes: the flags and counts as ints, every real value as a float32 (7 significant
- * digits: 0.1 mm at 4 m). {@link #read} therefore restores float-rounded values; replay recomputes the solution from the
- * logged inputs, so the log copy is for review only.
+ * One loop's shot answer: the commands, the predicted flight, the check's result, and why there is no shot. SI units,
+ * frame F.
  */
 public final class ShotSolution {
-    /** Real-valued fields in log order (the float block of {@link #write}). */
-    static final int FLOAT_COUNT = 36;
-
     public boolean feasible;
-    /** Run B of the check ran this loop. */
+    /** The flight check ran this loop. */
     public boolean verified;
-    /** The release-point fixed point settled (9.5). */
+    /** The release point settled. */
     public boolean converged;
-    /** This loop was a cold start. */
     public boolean coldStart;
-    /** {@link NoShotReason} bits (0 when feasible). */
+    /** {@link NoShotReason} bits; 0 when feasible. */
     public int noShotBits;
-    /** The piece solved for (UNKNOWN: both were solved, 9.9). */
+    /** The piece solved for; UNKNOWN when both were solved. */
     public BallType piece = BallType.UNKNOWN;
 
-    // ---- command
-    /** Ground-frame launch elevation of the chosen candidate. */
+    // Commands.
+    /** Ground-frame launch elevation. */
     public double thetaGRad;
-    /** Main-shaft wheel speed to command. */
+    /** Main shaft. */
     public double wheelRadPerS;
-    /** Hood angle to command. */
     public double hoodRad;
-    /** Turret angle to command (inside the soft limits). */
     public double turretRad;
-    /** Turret feedforward rate (9.3 step 5). */
+    /** Feedforward. */
     public double turretRateRadPerS;
     /** Shooter-frame launch speed. */
     public double shooterSpeedMps;
 
-    // ---- release and flight
-    /** Predicted release point (F) and command-to-release time tau. */
+    // Release and flight. {@code releaseTimeS} is the predicted release on the loop clock.
     public double releaseX;
     public double releaseY;
     public double releaseZ;
@@ -56,19 +43,17 @@ public final class ShotSolution {
     public double tofS;
     public double descentRad;
     public double arriveMps;
-    /** Entry angle to the opening plane (7.2). */
+    /** Entry angle to the opening plane. */
     public double betaRad;
 
-    // ---- check (run B) and quality
-    /** Predicted crossing point (F). */
+    // The flight check: crossing point, then the miss from the aim point in the plane across the path.
     public double crossX;
     public double crossY;
     public double crossZ;
-    /** Distance from the crossing to the aim point in the projected plane, and its signed parts. */
     public double missM;
     public double biasLatM;
     public double biasVertM;
-    /** Margins to the shrunk opening's edges (7.2). */
+    /** Margins to the opening's edges, less the ball radius. */
     public double mLatPlus;
     public double mLatMinus;
     public double mVertPlus;
@@ -79,20 +64,16 @@ public final class ShotSolution {
     public double confidence;
     public double liftAdviceScore;
 
-    // ---- run A and the persistent nudge (9.6)
+    // The surface-only flight's bias and the slow nudge it feeds.
     public double biasLatA;
     public double biasVertA;
     public double nudgeV;
     public double nudgePsi;
 
-    // ---- counts (ShotOpCountTest) and timing
     public int lookups;
     public int rk4Steps;
     public int passes;
-    /** Solve time (s), diagnostics only (never logged as an input). */
-    public double solveS;
 
-    /** No shot: every field to 0, infeasible with no reasons. */
     public void clear() {
         feasible = false;
         verified = false;
@@ -139,63 +120,11 @@ public final class ShotSolution {
         lookups = 0;
         rk4Steps = 0;
         passes = 0;
-        solveS = 0.0;
-    }
-
-    /** Copies every field of {@code o}. */
-    public void copyFrom(ShotSolution o) {
-        feasible = o.feasible;
-        verified = o.verified;
-        converged = o.converged;
-        coldStart = o.coldStart;
-        noShotBits = o.noShotBits;
-        piece = o.piece;
-        thetaGRad = o.thetaGRad;
-        wheelRadPerS = o.wheelRadPerS;
-        hoodRad = o.hoodRad;
-        turretRad = o.turretRad;
-        turretRateRadPerS = o.turretRateRadPerS;
-        shooterSpeedMps = o.shooterSpeedMps;
-        releaseX = o.releaseX;
-        releaseY = o.releaseY;
-        releaseZ = o.releaseZ;
-        releaseTimeS = o.releaseTimeS;
-        launchVx = o.launchVx;
-        launchVy = o.launchVy;
-        launchVz = o.launchVz;
-        tofS = o.tofS;
-        descentRad = o.descentRad;
-        arriveMps = o.arriveMps;
-        betaRad = o.betaRad;
-        crossX = o.crossX;
-        crossY = o.crossY;
-        crossZ = o.crossZ;
-        missM = o.missM;
-        biasLatM = o.biasLatM;
-        biasVertM = o.biasVertM;
-        mLatPlus = o.mLatPlus;
-        mLatMinus = o.mLatMinus;
-        mVertPlus = o.mVertPlus;
-        mVertMinus = o.mVertMinus;
-        sigmaLat = o.sigmaLat;
-        sigmaVert = o.sigmaVert;
-        pMake = o.pMake;
-        confidence = o.confidence;
-        liftAdviceScore = o.liftAdviceScore;
-        biasLatA = o.biasLatA;
-        biasVertA = o.biasVertA;
-        nudgeV = o.nudgeV;
-        nudgePsi = o.nudgePsi;
-        lookups = o.lookups;
-        rk4Steps = o.rk4Steps;
-        passes = o.passes;
-        solveS = o.solveS;
     }
 
     /**
-     * Writes the solution (156 bytes): one flags int (feasible, verified, converged, cold start, piece), the no-shot
-     * bits, one packed counts int, then {@value #FLOAT_COUNT} float32 values. {@link #solveS} is diagnostics and is not
-     * written.
+     * One flags int, the noShotBits, one packed counts int, then 36 float32 values. The replay log compares these
+     * bytes.
      */
     public void write(LogRecord r) {
         int flags = (feasible ? 1 : 0) | (verified ? 2 : 0) | (converged ? 4 : 0) | (coldStart ? 8 : 0)
@@ -241,66 +170,7 @@ public final class ShotSolution {
         f(r, biasVertA);
     }
 
-    private static final BallType[] BALL_TYPES = BallType.values();
-
-    /** Reads what {@link #write} wrote (real values come back float-rounded; {@link #solveS} becomes 0). */
-    public void read(LogRecord r) {
-        int flags = r.getInt();
-        feasible = (flags & 1) != 0;
-        verified = (flags & 2) != 0;
-        converged = (flags & 4) != 0;
-        coldStart = (flags & 8) != 0;
-        int p = (flags >>> 4) & 0xF;
-        piece = p < BALL_TYPES.length ? BALL_TYPES[p] : BallType.UNKNOWN;
-        noShotBits = r.getInt();
-        int counts = r.getInt();
-        lookups = counts & 0x3FF;
-        rk4Steps = (counts >>> 10) & 0x3FF;
-        passes = (counts >>> 20) & 0x3FF;
-        thetaGRad = g(r);
-        wheelRadPerS = g(r);
-        hoodRad = g(r);
-        turretRad = g(r);
-        turretRateRadPerS = g(r);
-        shooterSpeedMps = g(r);
-        releaseX = g(r);
-        releaseY = g(r);
-        releaseZ = g(r);
-        releaseTimeS = g(r);
-        launchVx = g(r);
-        launchVy = g(r);
-        launchVz = g(r);
-        tofS = g(r);
-        descentRad = g(r);
-        arriveMps = g(r);
-        betaRad = g(r);
-        crossX = g(r);
-        crossY = g(r);
-        crossZ = g(r);
-        missM = g(r);
-        biasLatM = g(r);
-        biasVertM = g(r);
-        mLatPlus = g(r);
-        mLatMinus = g(r);
-        mVertPlus = g(r);
-        mVertMinus = g(r);
-        sigmaLat = g(r);
-        sigmaVert = g(r);
-        pMake = g(r);
-        confidence = g(r);
-        liftAdviceScore = g(r);
-        nudgeV = g(r);
-        nudgePsi = g(r);
-        biasLatA = g(r);
-        biasVertA = g(r);
-        solveS = 0.0;
-    }
-
     private static void f(LogRecord r, double v) {
         r.putInt(Float.floatToRawIntBits((float) v));
-    }
-
-    private static double g(LogRecord r) {
-        return Float.intBitsToFloat(r.getInt());
     }
 }

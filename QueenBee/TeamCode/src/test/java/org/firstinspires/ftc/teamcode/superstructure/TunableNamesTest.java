@@ -8,20 +8,14 @@ import java.util.List;
 
 import org.firstinspires.ftc.teamcode.config.QbTuning;
 import org.firstinspires.ftc.teamcode.config.TuningShadow;
-import org.firstinspires.ftc.teamcode.subsystems.ColorClassifier;
 import org.firstinspires.ftc.teamcode.subsystems.Indexer;
-import org.firstinspires.ftc.teamcode.subsystems.Intake;
 import org.firstinspires.ftc.teamcode.subsystems.Lift;
 import org.firstinspires.ftc.teamcode.subsystems.Shooter;
 import org.firstinspires.ftc.teamcode.subsystems.Shovel;
 import org.firstinspires.ftc.teamcode.subsystems.Turret;
 import org.junit.Test;
 
-/**
- * Every tunable name a SUPER class reads resolves to a QbTuning field, so a typo is a test
- * failure, not a silent start value. PENDING names are read with their start value until CORE adds the QbTuning field;
- * a PENDING name that now resolves fails too, so the list only shrinks.
- */
+/** Every tunable name resolves to a QbTuning field: a typo would silently keep the start value. */
 public class TunableNamesTest {
     private static final Class<?>[] CLASSES = {
             AimMachine.class, DegradedModes.class, Escapement.class, GateCrank.class, IndexMachine.class,

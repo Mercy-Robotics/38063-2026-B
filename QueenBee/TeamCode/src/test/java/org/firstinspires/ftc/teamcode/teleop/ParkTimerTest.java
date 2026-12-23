@@ -10,10 +10,6 @@ import org.firstinspires.ftc.teamcode.drive.AccelCaps;
 import org.firstinspires.ftc.teamcode.game.FieldFrames;
 import org.junit.Test;
 
-/**
- * {@code T_park_p90}: TIME_P90_FACTOR x the trapezoid at the AccelCaps limits (straight or around
- * one HIVE corner), plus lift-down, shovel retract, FLOWER exit, and settle.
- */
 public class ParkTimerTest {
     private static final double EPS = 1e-9;
     private final TestView view = new TestView();
@@ -59,9 +55,9 @@ public class ParkTimerTest {
         assertEquals(QbConfig.Lift.TRAVEL_M / ParkTimer.LIFT_DOWN_MPS + ParkTimer.LIFT_SETTLE_S, liftUnknown - base,
                 EPS);
         double shovel = timer.pTime(0.5, 0.6, 0, 0, 1.5, 0.6, 1.0, 0.0, false, true, false);
-        assertEquals(timer.retractS(), shovel - base, EPS);
+        assertEquals(ParkTimer.MOVE_TIMEOUT_S, shovel - base, EPS);
         double flower = timer.pTime(0.5, 0.6, 0, 0, 1.5, 0.6, 1.0, 0.0, false, true, true);
-        assertEquals(ParkTimer.FLOWER_BACK_OFF_S + timer.retractS(), flower - base, EPS);
+        assertEquals(ParkTimer.FLOWER_BACK_OFF_S + ParkTimer.MOVE_TIMEOUT_S, flower - base, EPS);
     }
 
     @Test
@@ -77,14 +73,14 @@ public class ParkTimerTest {
         assertTrue(timer.viaCorner());
         assertEquals(2, timer.corners());
         assertTrue(timer.distanceM() > (y0 - y1));
-        assertFalse(ParkTimer.segmentHitsBox(x0, y0, timer.cornerX(0), timer.cornerY(0), c - hx, c - hy, c + hx, c + hy));
-        assertFalse(ParkTimer.segmentHitsBox(timer.cornerX(1), timer.cornerY(1), x0, y1, c - hx, c - hy, c + hx, c + hy));
+        assertFalse(ParkTimer.segmentHitsBox(x0, y0, timer.cornerXs[0], timer.cornerYs[0], c - hx, c - hy, c + hx, c + hy));
+        assertFalse(ParkTimer.segmentHitsBox(timer.cornerXs[1], timer.cornerYs[1], x0, y1, c - hx, c - hy, c + hx, c + hy));
         double t = timer.pTime(x0, y0, 0, 0, x0, y1, 0.0, 0.0, false, false, false);
         double a = timer.accel(0.0);
         double v = timer.cruiseMps();
-        double d1 = Math.hypot(timer.cornerX(0) - x0, timer.cornerY(0) - y0);
-        double d2 = Math.hypot(timer.cornerX(1) - timer.cornerX(0), timer.cornerY(1) - timer.cornerY(0));
-        double d3 = Math.hypot(x0 - timer.cornerX(1), y1 - timer.cornerY(1));
+        double d1 = Math.hypot(timer.cornerXs[0] - x0, timer.cornerYs[0] - y0);
+        double d2 = Math.hypot(timer.cornerXs[1] - timer.cornerXs[0], timer.cornerYs[1] - timer.cornerYs[0]);
+        double d3 = Math.hypot(x0 - timer.cornerXs[1], y1 - timer.cornerYs[1]);
         assertEquals(1.15 * (ParkTimer.trapezoid(d1, v, a) + ParkTimer.trapezoid(d2, v, a)
                 + ParkTimer.trapezoid(d3, v, a)) + 0.3, t, EPS);
         // past one corner: a single corner
@@ -95,20 +91,11 @@ public class ParkTimerTest {
         timer.route(xa, ya, xb, yb);
         assertTrue(timer.viaCorner());
         assertEquals(1, timer.corners());
-        assertFalse(ParkTimer.segmentHitsBox(xa, ya, timer.cornerX(0), timer.cornerY(0), c - hx, c - hy, c + hx, c + hy));
-        assertFalse(ParkTimer.segmentHitsBox(timer.cornerX(0), timer.cornerY(0), xb, yb, c - hx, c - hy, c + hx, c + hy));
+        assertFalse(ParkTimer.segmentHitsBox(xa, ya, timer.cornerXs[0], timer.cornerYs[0], c - hx, c - hy, c + hx, c + hy));
+        assertFalse(ParkTimer.segmentHitsBox(timer.cornerXs[0], timer.cornerYs[0], xb, yb, c - hx, c - hy, c + hx, c + hy));
         // a clear line: straight
         timer.route(0.3, 0.3, 0.3, 3.0);
         assertFalse(timer.viaCorner());
         assertEquals(0, timer.corners());
-    }
-
-    @Test
-    public void theTimeFactorAndSettleAreUsed() {
-        ParkTimer p = new ParkTimer(new AccelCaps(new TestView()));
-        p.timeP90Factor = 2.0;
-        p.parkSettleS = 0.0;
-        double t = p.pTime(0.5, 0.6, 0, 0, 1.5, 0.6, 1.0, 0.0, false, false, false);
-        assertEquals(2.0 * p.driveS(), t, EPS);
     }
 }

@@ -6,43 +6,32 @@ import static org.junit.Assert.assertTrue;
 
 import java.util.Arrays;
 
-import org.firstinspires.ftc.teamcode.core.Faults;
-import org.firstinspires.ftc.teamcode.core.TxCounter;
-import org.firstinspires.ftc.teamcode.core.TxKind;
-import org.firstinspires.ftc.teamcode.io.OdometryInputs;
-import org.firstinspires.ftc.teamcode.io.OdometryOutputs;
-import org.firstinspires.ftc.teamcode.io.SlowWriteQueue;
 import org.junit.Before;
 import org.junit.Test;
 
-/**
- * {@code OdometryIOHardwareTest};: one read per loop,
- * the version read once, every request through the slow queue one write per loop, CRC only at firmware 3 or newer, a
- * thrown read sets {@code connected} false and never throws.
- */
-public class OdometryIOHardwareTest {
-    private Fakes.FakeClock clock;
-    private TxCounter tx;
-    private Faults faults;
-    private SlowWriteQueue slow;
-    private Fakes.Pinpoint dev;
-    private OdometryIOHardware odo;
-    private HardwareLoop loop;
+import org.firstinspires.ftc.teamcode.core.TxKind;
+import org.firstinspires.ftc.teamcode.io.OdometryInputs;
+import org.firstinspires.ftc.teamcode.io.OdometryOutputs;
+
+/** One read per loop, every request one slow write, CRC only at firmware 3 or newer, and a thrown read never throws. */
+public class OdometryIOHardwareTest extends HardwareTestBase {
+    private final Fakes.Pinpoint dev = new Fakes.Pinpoint();
+    private final OdometryIOHardware odo = new OdometryIOHardware(dev, loop, tx, faults, slow);
     private final OdometryInputs in = new OdometryInputs();
     private final OdometryOutputs out = new OdometryOutputs();
 
     @Before
     public void setUp() {
-        clock = new Fakes.FakeClock();
-        tx = new TxCounter();
-        faults = new Faults();
-        slow = new SlowWriteQueue(tx, (k, d, a, v) -> odo.slowWrite(k, a, v));
-        dev = new Fakes.Pinpoint();
-        loop = new HardwareLoop(clock);
-        odo = new OdometryIOHardware(dev, loop, tx, faults, slow);
+        target = odo;
     }
 
-    /** One robot loop as {@code Robot} runs it: read, logic (here: the caller's request), write, one slow write. */
+    private void steps(int n) {
+        for (int i = 0; i < n; i++) {
+            step();
+        }
+    }
+
+    /** One robot loop: read, write, one slow write. */
     private void step() {
         tx.beginLoop();
         loop.loopIndex++;
@@ -51,7 +40,7 @@ public class OdometryIOHardwareTest {
         slow.beginLoop();
         odo.applyOutputs(out);
         slow.runOne();
-        out.safe(); // Robot's safe defaults at the next step 9: every request is a one-loop flag
+        out.safe(); // every request is a one-loop flag
     }
 
     @Test
@@ -61,10 +50,10 @@ public class OdometryIOHardwareTest {
         dev.h = 0.5;
         dev.ex = 100;
         dev.ey = -50;
-        for (int i = 0; i < 5; i++) {
-            step();
-        }
+        steps(5);
         assertEquals(5, dev.updates);
+        assertEquals("the version is read once", 1, dev.versionReads);
+        assertEquals(3, in.deviceVersion);
         assertTrue(in.connected);
         assertEquals(OdometryInputs.Status.READY, in.status);
         assertEquals(12, in.xMm, 0.0);
@@ -84,24 +73,11 @@ public class OdometryIOHardwareTest {
     }
 
     @Test
-    public void theVersionIsReadOnce() {
-        for (int i = 0; i < 10; i++) {
-            step();
-        }
-        assertEquals(1, dev.versionReads);
-        assertEquals(3, in.deviceVersion);
-    }
-
-    @Test
     public void aThrowingVersionReadIsRetriedPacedAndCapped() {
         dev.throwOnVersion = true;
-        for (int i = 0; i < OdometryIOHardware.VERSION_RETRY_LOOPS; i++) {
-            step();
-        }
+        steps(OdometryIOHardware.VERSION_RETRY_LOOPS);
         assertEquals("one try per retry period", 1, dev.versionReads);
-        for (int i = 0; i < 40 * OdometryIOHardware.VERSION_RETRY_LOOPS; i++) {
-            step();
-        }
+        steps(40 * OdometryIOHardware.VERSION_RETRY_LOOPS);
         assertEquals(OdometryIOHardware.MAX_VERSION_TRIES, dev.versionReads);
         assertEquals(0, in.deviceVersion);
     }
@@ -109,33 +85,24 @@ public class OdometryIOHardwareTest {
     @Test
     public void aZeroVersionIsNoAnswerSoCrcIsNotLockedOut() {
         dev.version = 0; // a Pinpoint still booting: the failed REV I2C read returns zeros, no throw
-        for (int i = 0; i < 3 * OdometryIOHardware.VERSION_RETRY_LOOPS; i++) {
-            step();
-        }
+        steps(3 * OdometryIOHardware.VERSION_RETRY_LOOPS);
         assertEquals(0, in.deviceVersion);
         assertEquals(3, dev.versionReads);
         dev.version = 3;
-        for (int i = 0; i < OdometryIOHardware.VERSION_RETRY_LOOPS; i++) {
-            step();
-        }
+        steps(OdometryIOHardware.VERSION_RETRY_LOOPS);
         assertEquals(3, in.deviceVersion);
         int reads = dev.versionReads;
-        for (int i = 0; i < 3 * OdometryIOHardware.VERSION_RETRY_LOOPS; i++) {
-            step();
-        }
+        steps(3 * OdometryIOHardware.VERSION_RETRY_LOOPS);
         assertEquals("an answered version is not read again", reads, dev.versionReads);
         out.requestCrc = true;
-        step();
-        step();
+        steps(2);
         assertEquals(1, dev.crc);
         assertTrue(in.crcOn);
     }
 
     @Test
     public void noRequestMeansNoWriteEver() {
-        for (int i = 0; i < 200; i++) {
-            step();
-        }
+        steps(200);
         assertTrue(dev.writes.isEmpty());
         assertEquals(0, tx.txCumulative(TxKind.SLOW_WRITE));
     }
@@ -147,9 +114,7 @@ public class OdometryIOHardwareTest {
         out.settingsYOffsetMm = -195;
         step();
         assertEquals(Arrays.asList("offsets"), dev.writes);
-        step();
-        step();
-        step();
+        steps(3);
         assertEquals(Arrays.asList("offsets", "fourBar", "directions", "yawScalar"), dev.writes);
         step();
         assertEquals(4, dev.writes.size());
@@ -163,7 +128,6 @@ public class OdometryIOHardwareTest {
             step();
         }
         assertEquals(1, dev.resets);
-        assertEquals(1, odo.resets());
     }
 
     @Test
@@ -171,12 +135,9 @@ public class OdometryIOHardwareTest {
         out.requestWriteSettings = true;
         out.settingsXOffsetMm = -84;
         out.settingsYOffsetMm = -195;
-        for (int i = 0; i < 4; i++) {
-            step();
-        }
+        steps(4);
         out.requestReadback = true;
-        step();
-        step();
+        steps(2);
         assertTrue(in.readbackValid);
         assertEquals(-84, in.readbackXOffsetMm, 0.0);
         assertEquals(-195, in.readbackYOffsetMm, 0.0);
@@ -187,21 +148,10 @@ public class OdometryIOHardwareTest {
         dev.version = 2;
         step();
         out.requestCrc = true;
-        step();
-        step();
+        steps(2);
         assertEquals(0, dev.crc);
         assertFalse(in.crcOn);
         assertEquals("never even tried", 0, faults.count(odo.id()));
-    }
-
-    @Test
-    public void crcAtFirmwareThree() {
-        step();
-        out.requestCrc = true;
-        step();
-        step();
-        assertEquals(1, dev.crc);
-        assertTrue(in.crcOn);
     }
 
     @Test
@@ -218,19 +168,8 @@ public class OdometryIOHardwareTest {
     }
 
     @Test
-    public void resetAndRecalibrateAreSeparateOneShots() {
-        out.requestResetPosAndImu = true;
-        out.requestRecalibrateImu = true;
-        step();
-        step();
-        step();
-        assertEquals(1, dev.resets);
-        assertEquals(1, dev.recalibrations);
-    }
-
-    @Test
     public void aMissingPinpointIsDisconnectedAndSilent() {
-        OdometryIOHardware none = new OdometryIOHardware(null, new HardwareLoop(clock), tx, faults, slow);
+        OdometryIOHardware none = new OdometryIOHardware(null, loop, tx, faults, slow);
         out.requestResetPosAndImu = true;
         none.updateInputs(in);
         none.applyOutputs(out);
@@ -240,58 +179,29 @@ public class OdometryIOHardwareTest {
 
     @Test
     public void resetCountCountsLandedResetsAndRecalibrations() {
-        // OdometryInputs.resetCount counts reset and recalibrate writes that returned, reported from the next read.
         step();
         assertEquals(0, in.resetCount);
         out.requestResetPosAndImu = true;
-        step();
-        step(); // the write lands in the slow queue of the loop it was requested in, or the next
-        step();
+        steps(3);
         assertEquals(1, dev.resets);
         assertEquals(1, in.resetCount);
         out.requestRecalibrateImu = true;
-        step();
-        step();
-        step();
+        steps(3);
         assertEquals(1, dev.recalibrations);
         assertEquals(2, in.resetCount);
-        for (int i = 0; i < 5; i++) {
-            step();
-        }
+        steps(5);
         assertEquals("only landed writes count", 2, in.resetCount);
     }
 
     @Test
     public void aThrownResetIsNotCounted() {
-        final Fakes.Pinpoint real = dev;
-        Dev.Pinpoint throwing = (Dev.Pinpoint) java.lang.reflect.Proxy.newProxyInstance(
-                Dev.Pinpoint.class.getClassLoader(), new Class<?>[]{Dev.Pinpoint.class}, (proxy, m, args) -> {
-                    if (m.getName().equals("resetPosAndImu") || m.getName().equals("recalibrateImu")) {
-                        throw new RuntimeException("i2c failed");
-                    }
-                    try {
-                        return m.invoke(real, args);
-                    } catch (java.lang.reflect.InvocationTargetException e) {
-                        throw e.getCause();
-                    }
-                });
-        final OdometryIOHardware[] holder = new OdometryIOHardware[1];
-        SlowWriteQueue q2 = new SlowWriteQueue(tx, (k, d, a, v) -> holder[0].slowWrite(k, a, v));
-        OdometryIOHardware odo3 = new OdometryIOHardware(throwing, loop, tx, faults, q2);
-        holder[0] = odo3;
-        OdometryInputs in3 = new OdometryInputs();
-        for (int i = 0; i < 6; i++) {
-            tx.beginLoop();
-            loop.loopIndex++;
-            clock.nowNs += 10_000_000L;
-            odo3.updateInputs(in3);
-            q2.beginLoop();
-            out.requestResetPosAndImu = i == 1;
-            out.requestRecalibrateImu = i == 2;
-            odo3.applyOutputs(out);
-            q2.runOne();
-        }
-        assertEquals(0, in3.resetCount);
-        assertTrue("the thrown writes are faults", faults.count(odo3.id()) >= 2);
+        step();
+        dev.throwOnZero = true;
+        out.requestResetPosAndImu = true;
+        steps(2);
+        out.requestRecalibrateImu = true;
+        steps(3);
+        assertEquals(0, in.resetCount);
+        assertEquals("the thrown writes are faults", 2, faults.count(odo.id()));
     }
 }

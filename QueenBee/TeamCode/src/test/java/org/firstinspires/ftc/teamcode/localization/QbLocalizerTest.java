@@ -6,19 +6,16 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
-/**
- * With every source switched off the fused pose is M1's
- * {@link OdometryOnlyPose} bit for bit; the seed lands on the first accepted reading; a held reading holds the pose;
- * the IMU heading mode pulls the heading (5d); tag fixes lock the trust; the views and drift meter run every loop.
- */
+/** The whole localizer: sources off, the seed, held readings, the IMU heading mode, and tag fixes. */
 public class QbLocalizerTest {
     private static final double DEG = Math.PI / 180.0;
 
-    /** Drives the truth along a curve with uneven loop periods; {@code check} runs after each loop. */
+    /** Runs after each loop of {@link #drive}. */
     private interface Check {
         void after(LocFixtures.Rig rig, int i);
     }
 
+    /** Drives the truth along a curve with uneven loop periods. */
     private static void drive(LocFixtures.Rig rig, int loops, Check check) {
         for (int i = 0; i < loops; i++) {
             double dt = 0.010 + 0.005 * (i % 11);
@@ -35,17 +32,17 @@ public class QbLocalizerTest {
     }
 
     @Test
-    public void allSourcesOffIsOdometryOnlyPoseBitForBit() {
+    public void withEverySourceOffThePoseIsOdometryOnlyBitForBit() {
         LocFixtures.Rig rig = new LocFixtures.Rig(new LocFixtures.View().sourcesOff());
         rig.wallsOn = true;
         rig.at(1.0, 1.2, 2.9).seedAtTruth().hivesConfirmed();
-        OdometryOnlyPose m1 = new OdometryOnlyPose();
-        m1.requestSeed(rig.x, rig.y, rig.h);
+        OdometryOnlyPose plain = new OdometryOnlyPose();
+        plain.requestSeed(rig.x, rig.y, rig.h);
         drive(rig, 3000, (r, i) -> {
-            m1.update(r.odo, r.ctx);
-            assertEquals("x at loop " + i, m1.xM(), r.pose.xM, 0.0);
-            assertEquals("y at loop " + i, m1.yM(), r.pose.yM, 0.0);
-            assertEquals("h at loop " + i, m1.headingRad(), r.pose.headingRad, 0.0);
+            plain.update(r.odo);
+            assertEquals("x at loop " + i, plain.xM(), r.pose.xM, 0.0);
+            assertEquals("y at loop " + i, plain.yM(), r.pose.yM, 0.0);
+            assertEquals("h at loop " + i, plain.headingRad(), r.pose.headingRad, 0.0);
             assertFalse(r.loc.tagOut().sent);
             assertEquals(0, r.loc.lastRangeUpdates() + r.loc.lastAnchorUpdates());
         });
@@ -79,7 +76,7 @@ public class QbLocalizerTest {
         rig.odoErrH = 3 * DEG; // the Pinpoint heading is off; the IMU is right
         rig.warm(100);
         assertEquals(0.5, rig.pose.headingRad, 0.5 * DEG);
-        assertTrue(rig.loc.lastImuUpdates() == 1);
+        assertEquals(1, rig.loc.lastImuUpdates());
         assertEquals(PoseState.HeadingSource.IMU, rig.pose.headingSource);
     }
 
@@ -94,7 +91,6 @@ public class QbLocalizerTest {
         assertEquals(Trust.LOCKED, rig.pose.trust);
         assertTrue(rig.pose.fixAgeS < 0.1);
         assertEquals(rig.pose.xM, rig.loc.views().pedroXM(), 0.01);
-        assertTrue(rig.loc.driftMeter().fixCoverage() > 0.0);
         assertEquals(UpdateRecord.SOURCE_TAG, rig.loc.record(QbLocalizer.REC_TAG).source);
     }
 }

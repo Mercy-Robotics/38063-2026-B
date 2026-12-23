@@ -12,10 +12,8 @@ import org.firstinspires.ftc.teamcode.sim.ball.BallWorld;
 import org.junit.Test;
 
 /**
- * The arena's acceptance run: the world-record DONOR partner, a CYCLER opponent, and a
- * DEFENDER opponent run a full 150 s match slice with 40 balls over 20 seeds: no NaN anywhere, no robot or ball through a
- * wall, no robot through the HIVE base or another robot (overlap never past 3 cm), every ball accounted for, the
- * contact table never full, and the DONOR's pre-loads staged.
+ * The three standard agents through a full match with 40 balls over 20 seeds: no NaN, nothing through a wall, the HIVE base,
+ * or another robot, and every ball accounted for.
  */
 public class ArenaMatchTest {
     static final int SEEDS = 20;
@@ -64,7 +62,7 @@ public class ArenaMatchTest {
             assertTrue("seed " + seed + ": deepest robot overlap " + a.maxDepthM, a.maxDepthM < 0.03);
             assertEquals("seed " + seed + ": contact table never full", 0, a.solver.overflow);
             assertEquals("seed " + seed + ": no NaN command", 0, a.nanCommands);
-            capturesTotal += a.agentCaptures;
+            capturesTotal += a.agentCaptures();
             shotsTotal += a.agentShots;
         }
         assertTrue("the cycler worked: " + capturesTotal + " captures", capturesTotal > SEEDS * 4);

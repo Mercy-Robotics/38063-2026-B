@@ -1,12 +1,7 @@
 package org.firstinspires.ftc.teamcode.math;
 
-
-/**
- * Angle helpers. The logic packages use RADIANS, counter-clockwise positive, range (-PI, PI]; hardware adapters convert once.
- * Pedro gives 0 to 2*PI and the Limelight degrees. Never subtract headings directly: use {@link #error}. Pure Java (no FTC SDK).
- */
+/** Angle helpers in radians, counter-clockwise positive. Never subtract headings directly: use {@link #error}. */
 public final class Angles {
-    /** A full turn, in radians (360 degrees). */
     public static final double TWO_PI = 2.0 * Math.PI;
 
     private Angles() {

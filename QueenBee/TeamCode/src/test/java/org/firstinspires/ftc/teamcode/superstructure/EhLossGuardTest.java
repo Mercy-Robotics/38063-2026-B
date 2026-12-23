@@ -8,9 +8,8 @@ import org.firstinspires.ftc.teamcode.io.HubInputs;
 import org.junit.Test;
 
 /**
- * EhLossGuard: an EH loss is stale data, never data: no decision is
- * made on zeroed encoders, the EH outputs are zero while lost and for the settle loop after, and on resume the lift
- * re-zeros (REZERO) because its encoder restarted at 0. The turret (CH servos, a CH encoder) keeps its zero.
+ * An EH loss is stale data: nothing is decided on zeroed encoders, the EH outputs are zero until one loop after the
+ * resume, and then the lift re-zeros. The turret (all on the CH) keeps its zero.
  */
 public class EhLossGuardTest {
     private static HubInputs hub(HubInputs.Link link, boolean bulk) {
@@ -42,18 +41,17 @@ public class EhLossGuardTest {
     }
 
     @Test
-    public void aFailedBulkReadIsALossAndFinalIsKnown() {
+    public void aFailedBulkReadIsALoss() {
         EhLossGuard g = new EhLossGuard();
         g.update(hub(HubInputs.Link.LINK_OK, false));
         assertTrue(g.lost());
         g.update(hub(HubInputs.Link.LOST_FINAL, false));
-        assertTrue(g.finalLoss());
+        assertTrue(g.lost());
         g.update(null);
         assertTrue(g.lost());
         g.reset();
         assertFalse(g.lost());
         assertFalse(g.stale());
-        assertFalse(g.finalLoss());
     }
 
     @Test
@@ -67,7 +65,7 @@ public class EhLossGuardTest {
         assertTrue(r.sup.zero.valid());
         r.in.hub.ehLink = HubInputs.Link.QUARANTINE;
         r.in.hub.ehBulkOk = false;
-        // the EH encoders read zero while lost: nothing may be decided from them
+        // the EH encoders read zero while lost
         r.in.lift.rawCounts = 0;
         r.in.lift.rawCountsPerS = 0.0;
         r.in.intake.rollerCountsPerS = 0.0;

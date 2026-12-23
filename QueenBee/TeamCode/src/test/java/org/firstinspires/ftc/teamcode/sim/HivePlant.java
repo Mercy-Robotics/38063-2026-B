@@ -5,28 +5,10 @@ import org.firstinspires.ftc.teamcode.game.Alliance;
 import org.firstinspires.ftc.teamcode.sim.ball.Hives;
 
 /**
- * The two HIVEs' tilt states and where their 16 AprilTags are. Built from the same {@code FieldConfig} rows {@code game/TagMap} reads, but computed here on its own,
- * so a {@code TagMap} mistake shows up as a disagreement instead of being copied:
- * <pre>
- * HIVE 0 red (x = HIVE_RED_CENTER_X_M), HIVE 1 blue (x = HIVE_BLUE_CENTER_X_M); pivot axis along x at y = S/2,
- *   z = HIVE_PIVOT_Z_M
- * CELLs: audience (y = S/2 - out) and rear (y = S/2 + out); UP row (HIVE_TAG_ROW_UP_*), DOWN row (HIVE_TAG_ROW_DOWN_*)
- * AUD UP: audience CELL up, rear CELL down; REAR UP: the other way
- * ids: red rear 30-33, red audience 34-37, blue audience 38-41, blue rear 42-45 (TAG_ID_FIRST_*, manual 9.9)
- * tag i x = row x + s_i, s_i = (-outer, -inner, +inner, +outer) in id order, toward +x on audience CELLs and -x on
- *   rear CELLs (so the two HIVEs are half-turn images)
- * face normal: down, tipped toward the raised CELL's side by the face tilt
- * </pre>
- * A TIP ({@link #tip}) swings the CELLs about the pivot to the other state over {@link #SWING_S} with a smooth
- * profile, then wobbles for {@link #SETTLE_S} with a decaying {@link #WOBBLE_DEG} [est, FL-11]; the tags move with
- * them. Time is the sim clock, so a camera frame asks for the tags at its own capture time. Up to
- * {@link #MAX_TIPS} tips per HIVE; nothing allocates after construction.
- *
- * <p>M5 ball world ({@link Hives}): each CELL keeps its contents (POLLEN, red NECTAR, blue NECTAR). The starting up CELL
- * of each HIVE holds 3 NECTAR of its HIVE's color (manual 10.3.1). A ball resting in the up CELL adds to it; at 8
- * POLLEN-equivalents (NECTAR 5/3,  [VERIFY on a real HIVE, FL-11]) the HIVE tips at that time, the old
- * up CELL's contents spill, and it empties. Only the ball world calls {@link #addToUpCell}; with balls off the contents
- * are never read, so the runs are unchanged.
+ * The two HIVEs' tilt states and 16 AprilTags, computed independently from the {@code FieldConfig} rows so a {@code
+ * game/TagMap} mistake shows as a disagreement. HIVE 0 is red, 1 blue (half-turn images); ids 30-37 red, 38-45
+ * blue. A TIP swings over {@link #SWING_S}, then wobbles for {@link #SETTLE_S} [est]. With balls on, a CELL tips at
+ * 8 POLLEN-equivalents (NECTAR 5/3) [VERIFY].
  */
 final class HivePlant implements Hives {
     static final int RED = 0;
@@ -37,10 +19,7 @@ final class HivePlant implements Hives {
     static final double WOBBLE_PERIOD_S = 0.5;                 // [est]
     static final double WOBBLE_TAU_S = 0.4;                    // [est]
     static final int MAX_TIPS = 8;
-    /**
-     * Face tilt from straight down, toward the raised CELL: {@code hive.tagFaceTilt} [MEASURE FL-LOC-5], 0 by default
-     * (a planning placeholder, which only changes how edge-on the sim's tags look).
-     */
+    /** Tag face tilt from straight down toward the raised CELL [MEASURE], 0 by default. */
     static final double TAG_FACE_TILT_RAD = FieldConfig.HIVE_TAG_FACE_TILT_RAD;
 
     private static final int[] FIRSTS = {FieldConfig.TAG_ID_FIRST_RED_REAR, FieldConfig.TAG_ID_FIRST_RED_AUDIENCE,
@@ -48,7 +27,7 @@ final class HivePlant implements Hives {
 
     /** NECTAR in each starting up CELL (manual 10.3.1). */
     static final int START_NECTAR = 3;
-    /** The tip threshold in thirds of a POLLEN: 8 POLLEN-equivalents; a POLLEN is 3, a NECTAR 5 [VERIFY FL-11]. */
+    /** Tip threshold in thirds of a POLLEN: a POLLEN is 3, a NECTAR 5 [VERIFY]. */
     static final int TIP_THIRDS = 24;
     static final int POLLEN_THIRDS = 3;
     static final int NECTAR_THIRDS = 5;
@@ -110,9 +89,8 @@ final class HivePlant implements Hives {
     }
 
     /**
-     * The tip state s (SIM-3D-DESIGN 3.3): settled at +1 (AUD UP) or -1 (REAR UP); during a TIP the same smooth
-     * profile as the tags over {@link #SWING_S}; while it settles, the wobble as a bounce back from the stop by
-     * {@link #WOBBLE_DEG} over the half swing at most (|s| never passes 1).
+     * Tip state: +1 settled AUD UP, -1 REAR UP; during a TIP the tags' profile, then a wobble off the stop that
+     * never passes 1.
      */
     @Override
     public double tipStateAt(int hive, long tNs) {
@@ -137,7 +115,7 @@ final class HivePlant implements Hives {
         return to;
     }
 
-    /** Schedules a TIP of {@code hive} starting at {@code atNs} (sim clock); tips must be added in time order. */
+    /** Schedules a TIP starting at {@code atNs} (sim clock); add tips in time order. */
     void tip(int hive, long atNs) {
         tipNs[hive][tips[hive]++] = atNs;
     }
@@ -197,10 +175,7 @@ final class HivePlant implements Hives {
         return n > 0 && tNs < tipNs[hive][n - 1] + (long) ((SWING_S + SETTLE_S) * 1e9);
     }
 
-    /**
-     * Fills the tag's center and face normal (team frame, m) at {@code tNs}; false for an unknown id. During a TIP the
-     * tags sweep about the pivot between the two states' rows.
-     */
+    /** Tag center and face normal (team frame, m) at {@code tNs}; false for an unknown id. */
     boolean tagPose(int id, long tNs, double[] center, double[] normal) {
         int hive = hiveOf(id);
         if (hive < 0) {
@@ -254,7 +229,7 @@ final class HivePlant implements Hives {
         center[0] = rowX + (aud ? along : -along);
         center[1] = mid + r * StrictMath.cos(a);
         center[2] = FieldConfig.HIVE_PIVOT_Z_M + r * StrictMath.sin(a);
-        // Normal angle in the y-z plane: straight down is -90 deg, tipped toward the raised CELL's side (audience = -y).
+        // Normal angle in the y-z plane: -90 deg is straight down, tipped toward the raised CELL (audience = -y).
         double nBefore = -StrictMath.PI / 2.0 + (audUpBefore ? -TAG_FACE_TILT_RAD : TAG_FACE_TILT_RAD);
         double nAfter = -StrictMath.PI / 2.0 + (audUpAfter ? -TAG_FACE_TILT_RAD : TAG_FACE_TILT_RAD);
         // Mid-swing the plates turn with the CELLs (half the row's swing at the middle) [est].

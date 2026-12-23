@@ -1,14 +1,13 @@
 package org.firstinspires.ftc.teamcode.perception;
 
+import java.util.Arrays;
+
 import org.firstinspires.ftc.teamcode.io.WebcamInputs;
 
 /**
- * The webcam's free-space scan as rays on the floor: per column bin, the lowest non-floor,
- * non-ball pixel row ({@code WebcamInputs.freeRowPx}) projected to the floor with the pose at capture time. A bin is a
- * ray from the lens to its end point; the end is an obstacle ({@link #hit}) unless the static map explains it (a wall,
- * the HIVE frame, a FLOWER, tape) or it lies beyond {@link #MAX_RANGE_M}. Adjacent hit bins at about the same range form
- * a cluster; a cluster wide enough to be a robot becomes a robot observation (its center pushed back by half a robot
- * from the near face). Pure, allocation-free.
+ * The webcam's free-space scan as floor rays: per column bin, the lowest non-floor, non-ball pixel row projected with the
+ * capture pose. The end of a ray is an obstacle unless the static map explains it or it lies past {@link #MAX_RANGE_M}.
+ * Adjacent hit bins at about the same range form a cluster, and a wide enough cluster is a robot observation.
  */
 public final class FreeSpace {
     public static final int BINS = WebcamInputs.FREE_BINS;
@@ -16,9 +15,9 @@ public final class FreeSpace {
     public static final double MAX_RANGE_M = 2.6;
     /** Adjacent bins whose end points differ by less than this are one obstacle. */
     public static final double CLUSTER_JUMP_M = 0.30;
-    /** A cluster at least this wide across the view is a robot (the manual's smallest face is still wider). */
+    /** A cluster at least this wide across the view is a robot. */
     public static final double MIN_ROBOT_WIDTH_M = 0.12;
-    /** From the near face to the robot center: between half an 18 in side (0.23) and half its diagonal (0.32) [est]. */
+    /** From the near face to the robot center: between half an 18 in side (0.23) and half its diagonal (0.32). */
     public static final double ROBOT_HALF_DEPTH_M = 0.25;
     /** Static-map pad around obstacle points. */
     public static final double STATIC_PAD_M = 0.08;
@@ -26,7 +25,6 @@ public final class FreeSpace {
     public static final int MAX_OBS = 4;
 
     private final CameraModel camera;
-    // Per bin.
     private final boolean[] valid = new boolean[BINS];
     private final boolean[] hit = new boolean[BINS];
     private final double[] endX = new double[BINS];
@@ -34,7 +32,6 @@ public final class FreeSpace {
     private final double[] range = new double[BINS];
     private double lensX;
     private double lensY;
-    // Robot observations.
     private int obsCount;
     private final double[] obsX = new double[MAX_OBS];
     private final double[] obsY = new double[MAX_OBS];
@@ -57,10 +54,8 @@ public final class FreeSpace {
         lensX = lens[0];
         lensY = lens[1];
         if (!f.freeValid) {
-            for (int b = 0; b < BINS; b++) {
-                valid[b] = false;
-                hit[b] = false;
-            }
+            Arrays.fill(valid, false);
+            Arrays.fill(hit, false);
             return false;
         }
         double horizon = camera.horizonRowPx();
@@ -78,20 +73,19 @@ public final class FreeSpace {
             double ex = xy[0] - lensX;
             double ey = xy[1] - lensY;
             double r = Math.sqrt(ex * ex + ey * ey);
-            boolean isHit = obstacle;
             if (r > MAX_RANGE_M) {
                 double s = MAX_RANGE_M / r;
                 xy[0] = lensX + ex * s;
                 xy[1] = lensY + ey * s;
                 r = MAX_RANGE_M;
-                isHit = false;
+                obstacle = false;
             }
-            if (isHit && (StaticMap.explainsObstacle(xy[0], xy[1], STATIC_PAD_M)
+            if (obstacle && (StaticMap.explainsObstacle(xy[0], xy[1], STATIC_PAD_M)
                     || !StaticMap.insideField(xy[0], xy[1], 0.0))) {
-                isHit = false;
+                obstacle = false;
             }
             valid[b] = true;
-            hit[b] = isHit;
+            hit[b] = obstacle;
             endX[b] = xy[0];
             endY[b] = xy[1];
             range[b] = r;
@@ -135,31 +129,22 @@ public final class FreeSpace {
                     mx += dx / d * ROBOT_HALF_DEPTH_M;
                     my += dy / d * ROBOT_HALF_DEPTH_M;
                 }
-                double meanRange = sr / cnt;
-                obsX[obsCount] = mx;
-                obsY[obsCount] = my;
-                obsSigma[obsCount] = 0.08 + 0.04 * meanRange;
-                obsBinLo[obsCount] = lo;
-                obsBinHi[obsCount] = hi;
-                obsKind[obsCount] = -1;
-                obsCount++;
+                addObservation(mx, my, 0.08 + 0.04 * (sr / cnt), -1, lo, hi);
             }
             b = hi + 1;
         }
     }
 
-    /**
-     * Adds a robot observation from elsewhere (a ROBOT SIGN with no obstacle cluster under it). False when full.
-     */
-    public boolean addObservation(double xM, double yM, double sigmaM, int kindOrdinal, int bin) {
+    /** Adds a robot observation covering bins {@code binLo} to {@code binHi}; false when full. */
+    public boolean addObservation(double xM, double yM, double sigmaM, int kindOrdinal, int binLo, int binHi) {
         if (obsCount >= MAX_OBS) {
             return false;
         }
         obsX[obsCount] = xM;
         obsY[obsCount] = yM;
         obsSigma[obsCount] = sigmaM;
-        obsBinLo[obsCount] = bin;
-        obsBinHi[obsCount] = bin;
+        obsBinLo[obsCount] = binLo;
+        obsBinHi[obsCount] = binHi;
         obsKind[obsCount] = kindOrdinal;
         obsCount++;
         return true;
@@ -195,10 +180,6 @@ public final class FreeSpace {
         return endY[b];
     }
 
-    public double range(int b) {
-        return range[b];
-    }
-
     public double lensX() {
         return lensX;
     }
@@ -225,9 +206,5 @@ public final class FreeSpace {
 
     public int obsKind(int i) {
         return obsKind[i];
-    }
-
-    public CameraModel camera() {
-        return camera;
     }
 }

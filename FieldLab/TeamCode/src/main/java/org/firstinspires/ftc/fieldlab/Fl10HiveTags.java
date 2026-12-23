@@ -14,19 +14,14 @@ import java.util.Locale;
 import java.util.TreeSet;
 
 /**
- * FL-10 HIVE Tags (Read at each taped pose, nothing moves). Declared keys: D-pad up and down pick the pose number, D-pad left red and right blue for the HIVE, LB and RB
- * the HIVE state ({@code audUp} or {@code rearUp}); A records 200 frames of every tag in view. In INIT, D-pad up and
- * down pick the Limelight pipeline instead (default 0). The screen shows the frames left and the tag ids seen. The file
- * is saved again after every pose (one run per session), so a crash loses at most one pose. Rows: the Limelight's
- * target pose in camera space ({@code camX..camZ} in m, {@code camRoll..camYaw} in deg; the axis convention is a
- * [VERIFY] item the tape check catches).
+ * FL-10 (nothing moves): D-pad picks pose and HIVE, LB and RB the HIVE state, A records 200 frames. Saved after every
+ * pose.
  */
 @TeleOp(name = "FL-10 HIVE Tags", group = "FieldLab")
 public class Fl10HiveTags extends FieldLabOpMode {
     public static final int FRAMES = 200;
     /**
-     * Poses per HIVE state: 1 to 12 face the raised CELL, 13 to 15 the lowered CELL from the
-     * other side (without them the lowered row, {@code rowFit.tagRowDown}, cannot be solved).
+     * Poses 1 to 12 face the raised CELL; 13 to 15 face the lowered CELL (needed to solve {@code rowFit.tagRowDown}).
      */
     static final int MAX_POSE = 15;
 

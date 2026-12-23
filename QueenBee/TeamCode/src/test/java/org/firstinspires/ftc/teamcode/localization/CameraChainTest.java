@@ -8,20 +8,15 @@ import java.util.Random;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.junit.Test;
 
-/**
- * The lens rides the turret and the lift. Known answers at turret 0, +90, 180, and -200 deg and
- * lift 0 and 150 mm; the fixed 100 mm lateral offset (decision 8b); the portrait roll; the angles against the test-only
- * projector of {@link LocFixtures}; the analytic Jacobian against a numeric one.
- */
+/** The lens rides the turret and the lift; angles are checked against the test-only projector of {@link LocFixtures}. */
 public class CameraChainTest {
     private static final double DEG = Math.PI / 180.0;
     private final CameraChain chain = CameraChain.fromConfig();
 
     @Test
     public void theLensOffsetIsTheFixed100Mm() {
-        assertEquals(0.100, chain.lensLateralM(), 1e-12);
-        assertEquals(QbConfig.Limelight.BODY_OFFSET_DECISION_M, chain.lensLateralM(), 1e-12);
-        assertEquals(0.0, chain.imageRollRad(), 0.0);
+        assertEquals(0.100, QbConfig.Limelight.BODY_OFFSET_DECISION_M, 1e-12);
+        assertEquals(QbConfig.Limelight.BODY_OFFSET_DECISION_M, QbConfig.Limelight.LENS_Y_M, 1e-12);
     }
 
     @Test

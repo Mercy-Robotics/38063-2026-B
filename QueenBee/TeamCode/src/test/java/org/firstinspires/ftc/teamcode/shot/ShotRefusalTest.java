@@ -8,18 +8,13 @@ import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.firstinspires.ftc.teamcode.game.Alliance;
 import org.junit.Test;
 
-/**
- * Refusals: out of range is refused, never clamped; the wrong side of the
- * CELL, the descent and arrival windows, no target, and non-finite inputs each refuse with their bit; a refusal writes
- * no command and keeps no warm start.
- */
 public class ShotRefusalTest {
     private static final double DEG = Math.PI / 180.0;
 
     private static void refused(ShotSolution s, int bit) {
         assertFalse(s.feasible);
         assertTrue(NoShotReason.name(bit) + " in " + s.noShotBits, (s.noShotBits & bit) != 0);
-        // refused, never clamped (9.7): no wheel command yet, the hood held mid-range, the turret along the bearing
+        // refused, never clamped: no wheel command, the hood held mid-range, the turret along the bearing
         assertEquals(0.0, s.wheelRadPerS, 0.0);
         assertEquals(0.5 * (QbConfig.Hood.SOFT_LOW_RAD + QbConfig.Hood.SOFT_HIGH_RAD), s.hoodRad, 1e-12);
         assertTrue(Math.abs(s.turretRad) <= QbConfig.Turret.SOFT_LIMIT_RAD);
@@ -44,7 +39,7 @@ public class ShotRefusalTest {
 
     @Test
     public void wrongSideOfTheCell() {
-        // behind the CELL (beyond the pivot plane): the ball would hit the back of the opening
+        // behind the CELL the ball would hit the back of the opening
         refused(new MovingShotSolverTest.Rig().at(2.0, Math.PI, 0.0).loop(), NoShotReason.WRONG_SIDE);
     }
 

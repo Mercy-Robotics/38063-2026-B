@@ -57,8 +57,8 @@ hardware -> io/*Inputs -> localization, world, game -> shot, superstructure, dri
 | `teleop` | TeleOp program, driver intent, assists, forced park |
 | `logging`, `telemetry` | WPILOG input log; Kinetic topics and Driver Station text |
 | `kinetic` | The one place Kinetic is set up |
-| `check` | Gate, turret, and shovel tuning programs (no OpMode yet) |
-| `opmodes` | Thin OpMode shells |
+| `check` | Gate, turret, and shovel tuning programs |
+| `opmodes` | Thin OpMode shells, including the tuning OpModes |
 
 Most packages are plain Java: no FTC SDK, Android, or Pedro imports. `arch/ArchitectureTest` enforces this.
 

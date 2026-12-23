@@ -2,7 +2,6 @@ package org.firstinspires.ftc.teamcode.auto.routes;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
@@ -16,24 +15,37 @@ import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.firstinspires.ftc.teamcode.game.FieldPoints;
 import org.firstinspires.ftc.teamcode.game.ParkSpots;
 import org.firstinspires.ftc.teamcode.game.RuleGuards;
+import org.firstinspires.ftc.teamcode.math.Pose2;
 import org.junit.Test;
 
-/** The record shape's re-orders and the AW node. */
+/** The Mode 2 scripts and the AW node. */
 public class TaskScriptsTest {
     private static final int SHOOT_AUD = 100;
     private static final int SHOOT_REAR = 101;
 
     @Test
-    public void theReordersFollowTheRecordShapeInTheInitMenu() {
-        assertEquals(TaskScripts.THREE_TIP_WALL_SWEEP, TaskScripts.all().get(0).id());
-        assertEquals(TaskScripts.THREE_TIP_GARDEN_FIRST, TaskScripts.all().get(1).id());
-        assertEquals(TaskScripts.THREE_TIP_PARTNER_FIRST, TaskScripts.all().get(2).id());
-        for (String id : new String[]{TaskScripts.THREE_TIP_GARDEN_FIRST, TaskScripts.THREE_TIP_PARTNER_FIRST}) {
-            TaskScript s = TaskScripts.byId(id);
-            assertNotNull(id, s);
-            assertSame("starts at the record start", FieldPoints.GL_START, TaskScripts.startPoseIn(s));
+public void theInitMenuOrderAndTheStarts() {
+    String[] ids = {TaskScripts.THREE_TIP_WALL_SWEEP, TaskScripts.THREE_TIP_GARDEN_FIRST,
+            TaskScripts.THREE_TIP_PARTNER_FIRST, TaskScripts.TWO_TIPS_GARDEN_FLOWER_PARK, TaskScripts.GARDEN_SHOOT_PARK,
+            TaskScripts.FLOWER_SHOOT_PARK, TaskScripts.SHOOT_LEAVE_PARK, TaskScripts.LEAVE_PARK};
+    assertEquals(ids.length, TaskScripts.all().size());
+    Task t = new Task();
+    for (int i = 0; i < ids.length; i++) {
+        TaskScript s = TaskScripts.all().get(i);
+        assertEquals(ids[i], s.id());
+        assertSame(s, TaskScripts.byId(ids[i]));
+        s.step(s.length() - 1, t);
+        assertEquals(ids[i] + " ends parked", TaskKind.PARK, t.kind);
+        Pose2 start = TaskScripts.startPoseIn(s);
+        if (i < 3) {
+            assertSame(FieldPoints.GL_START, start);
+        } else {
+            assertEquals("front on the audience wall", -Math.PI / 2.0, start.heading, 1e-9);
+            assertEquals(FieldPoints.CONTACT_IN, start.y, 0.1);
         }
     }
+    assertSame(FieldPoints.GL_START, TaskScripts.startPoseIn(null));
+}
 
     @Test
     public void gardenFirstIsTheStudysOrder() {
@@ -98,7 +110,7 @@ public class TaskScriptsTest {
         assertTrue("AW clears the wall row: " + side,
                 side >= (FieldPoints.POLLEN_DIAMETER_IN + FieldPoints.SPILL_ROW_GAP_IN - 0.01) * PlanField.M_PER_IN);
         assertEquals("inside the team cone", 1.0, PlanField.shotQuality(x, y, h, true), 1e-9);
-        assertTrue(PlanField.ownHalf(x));
+        assertTrue(x <= PlanField.CENTER_X_LIMIT_M);
         assertFalse(PlanField.inKeepOut(x, y));
         assertEquals("faces the red wall", StrictMath.PI, Math.abs(h), 1e-9);
         assertTrue("AW is a script node: not in the planner's menu", PlanField.SPOT_AW >= PlanField.PLANNER_SPOTS);

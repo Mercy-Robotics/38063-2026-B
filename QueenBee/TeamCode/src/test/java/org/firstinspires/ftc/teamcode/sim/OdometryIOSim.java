@@ -7,17 +7,8 @@ import org.firstinspires.ftc.teamcode.io.OdometryOutputs;
 import org.firstinspires.ftc.teamcode.io.SlowWriteQueue;
 
 /**
- * The goBILDA Pinpoint: one I2C read per loop with the status, the
- * pose, the velocities, the pod ticks, and the read time. Every request (settings, read-back, CRC, reset, recalibrate)
- * goes through the {@code SlowWriteQueue}; no position write exists. Device version 3 by default [est until FL-16];
- * {@link SimWorld.Options#pinpointFirmware} sets 1, 2, or 3.
- *
- * <p><b>Failed reads</b>: with probability
- * {@link SimWorld.Options#pinpointReadFailP}, or while the plant is {@link PinpointPlant#unreachable}, a read returns
- * zero bytes, which the driver turns into: (0, 0, 0) and status 0 (NOT_READY) at firmware 3 without CRC;
- * {@code FAULT_BAD_READ} with the old pose when CRC is on (the CRC8 of zero bytes is not 0); the old pose, silently,
- * at firmware 1 and 2. A link loss or a powered-off device ({@link PinpointPlant#injectLoss}) reads NOT_READY with the
- * frozen values. Each landed reset or recalibrate counts in {@link #resetCount}.
+ * goBILDA Pinpoint IO: one I2C read per loop; requests go through the {@code SlowWriteQueue}, and no position write
+ * exists. A failed read returns zero bytes, handled per firmware and CRC state.
  */
 public final class OdometryIOSim implements OdometryIO {
     static final int DEVICE_VERSION = 3;
@@ -132,7 +123,7 @@ public final class OdometryIOSim implements OdometryIO {
         lastYTicks = in.yPodTicks;
     }
 
-    /** The last delivered values with {@code status} (the driver's behavior on a failed or refused read). */
+    /** The last delivered values with {@code status}, as the driver does on a failed read. */
     private void frozen(OdometryInputs in, OdometryInputs.Status status) {
         in.status = status;
         in.xMm = lastX;

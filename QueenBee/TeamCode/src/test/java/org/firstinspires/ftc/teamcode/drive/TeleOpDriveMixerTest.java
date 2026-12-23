@@ -5,7 +5,6 @@ import static org.junit.Assert.assertEquals;
 import org.firstinspires.ftc.teamcode.config.TuningShadow;
 import org.junit.Test;
 
-/** Field- and robot-centric, the turn halved while collecting, skew compensation, the speed scale. */
 public class TeleOpDriveMixerTest {
     private static final double EPS = 1e-9;
 

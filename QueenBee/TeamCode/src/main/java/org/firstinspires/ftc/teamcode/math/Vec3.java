@@ -1,10 +1,6 @@
 package org.firstinspires.ftc.teamcode.math;
 
-/**
- * A plain mutable 3-vector: preallocated once, filled in place, so the shot loop allocates
- * nothing. Units are the caller's (SI in the shot code). Every method writes {@code this} and returns it for chaining;
- * an argument may be {@code this}.
- */
+/** A mutable 3-vector filled in place (no allocation). Every method writes {@code this}; an argument may be this. */
 public final class Vec3 {
     public double x;
     public double y;
@@ -78,10 +74,6 @@ public final class Vec3 {
         return Math.sqrt(x * x + y * y + z * z);
     }
 
-    public double normSq() {
-        return x * x + y * y + z * z;
-    }
-
     /** Length of the horizontal part (x, y). */
     public double normXy() {
         return Math.sqrt(x * x + y * y);
@@ -98,25 +90,14 @@ public final class Vec3 {
         return n;
     }
 
-    /** True when every component is finite. */
     public boolean isFinite() {
         return Double.isFinite(x) && Double.isFinite(y) && Double.isFinite(z);
     }
 
-    /** Distance to {@code o}. */
     public double distanceTo(Vec3 o) {
         double dx = x - o.x;
         double dy = y - o.y;
         double dz = z - o.z;
         return Math.sqrt(dx * dx + dy * dy + dz * dz);
-    }
-
-    /** Rotates the horizontal part about +z (counter-clockwise) by the angle whose cosine and sine are given; z kept. */
-    public Vec3 rotateZ(double cos, double sin) {
-        double nx = x * cos - y * sin;
-        double ny = x * sin + y * cos;
-        x = nx;
-        y = ny;
-        return this;
     }
 }

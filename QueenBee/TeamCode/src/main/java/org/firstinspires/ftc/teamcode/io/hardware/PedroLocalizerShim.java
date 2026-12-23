@@ -8,18 +8,9 @@ import com.pedropathing.math.Velocity;
 import org.firstinspires.ftc.teamcode.game.FieldFrames;
 
 /**
- * Pedro's localizer, fed from Queen Bee's own pose. It reads no hardware: each
- * loop, before {@code follower.update(dt)}, {@code drive/PedroBridge} copies the pose view of {@code RobotState} (frame
- * F, meters, radians, field-frame velocity) in with {@link #set}; Pedro then reads it back in inches (frame "pedro",
- * {@link FieldFrames}).
- *
- * <p>The start pose lives in the odometry offset of {@code localization/OdometryOnlyPose}, never in a device write
- * ("reset once, never write"). So {@link #setPose} and {@link #reset} touch no device: they only
- * record the request ({@link #poseRequests}, {@link #resetRequests}) so a test and the log can see that Pedro asked.
- * Pedro's own {@code PinpointLocalizer} (its INIT zero and 500 ms sleep, AUTO-SPIN C1) is never built.
- *
- * <p>Allocation: one {@link MotionState} (with its pose and velocity) per {@link #update}, inside Pedro's allowance
- * ({@code pedro-alloc.json}), and only when the pose changed.
+ * Pedro's localizer, fed from Queen Bee's own pose (frame F, SI) and read back in inches. The start pose lives in the
+ * odometry offset, never in a device write, so {@link #setPose} and {@link #reset} only count that Pedro asked.
+ * Allocates one {@link MotionState} per {@link #update}, and only when the pose changed.
  */
 public final class PedroLocalizerShim implements Localizer {
     private double xM;
@@ -31,23 +22,11 @@ public final class PedroLocalizerShim implements Localizer {
     private boolean dirty = true;
     private MotionState state = MotionState.zero();
 
-    /** Pedro called {@link #setPose} this many times (recorded, never sent to a device). */
+    /** Pedro's requests, counted and never sent to a device. */
     public int poseRequests;
-    /** Pedro called {@link #reset} this many times (recorded, never sent to a device). */
     public int resetRequests;
-    /** The last pose Pedro asked for, inches and radians (frame "pedro"); NaN until asked. */
-    public double requestedXIn = Double.NaN;
-    /** See {@link #requestedXIn}. */
-    public double requestedYIn = Double.NaN;
-    /** See {@link #requestedXIn}. */
-    public double requestedHeadingRad = Double.NaN;
 
-    /**
-     * Copies Queen Bee's pose view in (frame F, SI). Called once per loop by {@code PedroBridge} before the follower runs.
-     *
-     * @param vxMps field-frame velocity along +x, m/s
-     * @param vyMps field-frame velocity along +y, m/s
-     */
+    /** Copies the pose view in, once per loop before the follower runs; the velocity is field-frame. */
     public void set(double xM, double yM, double headingRad, double vxMps, double vyMps, double omegaRadPerS) {
         if (xM != this.xM || yM != this.yM || headingRad != this.headingRad || vxMps != this.vxMps
                 || vyMps != this.vyMps || omegaRadPerS != this.omegaRadPerS) {
@@ -61,13 +40,9 @@ public final class PedroLocalizerShim implements Localizer {
         }
     }
 
-    /** Records the request only; the device is never written (see the class note). */
     @Override
     public void setPose(Pose pose) {
         poseRequests++;
-        requestedXIn = pose.x();
-        requestedYIn = pose.y();
-        requestedHeadingRad = pose.heading();
     }
 
     @Override
@@ -75,7 +50,6 @@ public final class PedroLocalizerShim implements Localizer {
         return state;
     }
 
-    /** Builds Pedro's view from the values {@link #set} copied in. Reads no hardware. */
     @Override
     public void update() {
         if (dirty) {
@@ -86,7 +60,6 @@ public final class PedroLocalizerShim implements Localizer {
         }
     }
 
-    /** Records the request only; the device is never reset from here (see the class note). */
     @Override
     public void reset() {
         resetRequests++;

@@ -11,18 +11,16 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.util.TimeZone;
 
-import org.firstinspires.ftc.teamcode.io.MatchInputs;
-import org.firstinspires.ftc.teamcode.logging.HubLogName;
-import org.firstinspires.ftc.teamcode.logging.LogMetadata;
-import org.firstinspires.ftc.teamcode.logging.WpilogReader;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 
-/**
- * {@code HubLogFilesTest}: the opener numbers a taken name ({@code -2}, ...) and never overwrites a
- * log: with every name of that second taken it opens nothing. An opened log carries its OpMode kind in the header.
- */
+import org.firstinspires.ftc.teamcode.io.MatchInputs;
+import org.firstinspires.ftc.teamcode.logging.HubLogName;
+import org.firstinspires.ftc.teamcode.logging.LogMetadata;
+import org.firstinspires.ftc.teamcode.logging.WpilogReader;
+
+/** A log never overwrites another, and it carries its OpMode kind. */
 public class HubLogFilesTest {
     private static final TimeZone UTC = TimeZone.getTimeZone("UTC");
     private static final long NOW = 1_797_345_125_000L; // 2026-12-15 14:32:05 UTC

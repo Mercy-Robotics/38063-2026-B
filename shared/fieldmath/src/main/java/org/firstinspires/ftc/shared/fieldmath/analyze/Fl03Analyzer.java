@@ -10,18 +10,8 @@ import org.firstinspires.ftc.shared.fieldmath.FieldLabKeys.Cpu;
 import org.firstinspires.ftc.shared.fieldmath.Stats;
 
 /**
- * FL-03 CPU Factor to {@code cpuFactor}. Card rows {@code kernel,run,calls,ns,bytes}:
- * one row per timed run of a kernel ({@code ns} for all {@code calls}, {@code bytes} allocated in the run). K7's grid
- * build is the row kernel {@link #K7_GRID} ({@code ns} for {@code calls} builds). {@code bytes} below 0 means the hub
- * had no allocation meter. The header {@code checksums} ({@link CardFormat#H_CHECKSUMS}) is {@code ok} when every
- * kernel's checksum equalled the laptop's pin; anything else is warned (the hub did not run the same work).
- * <ul>
- *   <li>{@code hubNsPerCall}: per kernel, the median over runs of ns per call (3 significant digits).</li>
- *   <li>{@code spreadPct}: (max - min) / median of the runs' ns per call, percent; warns over
- *   {@link #SPREAD_LIMIT_PCT} [est].</li>
- *   <li>{@code k7}: the grid build (median, ms), the call time (ms), and bytes per call (median).</li>
- * </ul>
- * {@code surfaceRebuildEstimateS} needs the laptop's rebuild time and is left to the test that has it.
+ * FL-03 to {@code cpuFactor}; rows {@code kernel,run,calls,ns,bytes} ({@code ns} for all {@code calls}; {@code bytes}
+ * below 0 = no meter). Medians over runs; a checksum mismatch warns.
  */
 public final class Fl03Analyzer extends CardAnalyzer {
     public static final double SPREAD_LIMIT_PCT = 10.0;

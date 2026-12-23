@@ -4,10 +4,7 @@ import org.firstinspires.ftc.teamcode.io.IntakeIO;
 import org.firstinspires.ftc.teamcode.io.IntakeInputs;
 import org.firstinspires.ftc.teamcode.io.IntakeOutputs;
 
-/**
- * The intake: the roller 5203 (EH motor 2; counts, velocity, over-current bit from the EH bulk
- * data) and the S3 laser (CH analog 0). The analog read comes from the CH bulk data. Never throws.
- */
+/** The intake roller (EH motor 2) and the S3 laser (CH analog 0). */
 public final class IntakeIOHardware implements IntakeIO {
     private final CachedMotor roller;
     private final Dev.Analog s3;
@@ -37,11 +34,9 @@ public final class IntakeIOHardware implements IntakeIO {
         } else {
             ok = false;
         }
-        if (loop.chOk) {
+        if (s3 != null && loop.chOk) {
             try {
-                if (s3 != null) {
-                    in.s3V = s3.volts();
-                }
+                in.s3V = s3.volts();
             } catch (Throwable t) {
                 ok = false;
             }

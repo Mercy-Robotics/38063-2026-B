@@ -4,38 +4,24 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
-import org.firstinspires.ftc.teamcode.core.Faults;
-import org.firstinspires.ftc.teamcode.core.TxCounter;
-import org.firstinspires.ftc.teamcode.core.TxKind;
-import org.firstinspires.ftc.teamcode.io.OutputCache;
-import org.firstinspires.ftc.teamcode.io.SlowWriteQueue;
 import org.junit.Before;
 import org.junit.Test;
 
-/** {@code CachedMotorTest}. */
-public class CachedMotorTest {
-    private TxCounter tx;
-    private Faults faults;
-    private OutputCache cache;
-    private SlowWriteQueue slow;
-    private Fakes.Motor dev;
-    private CachedMotor motor;
-    private long loop;
+import org.firstinspires.ftc.teamcode.core.TxKind;
+import org.firstinspires.ftc.teamcode.io.OutputCache;
+
+public class CachedMotorTest extends HardwareTestBase {
+    private final Fakes.Motor dev = new Fakes.Motor();
+    private final CachedMotor motor = new CachedMotor(dev, "flywheel", OutputCache.HUB_EH, true, false, 6.0, cache, faults,
+            slow);
 
     @Before
     public void setUp() {
-        tx = new TxCounter();
-        faults = new Faults();
-        cache = new OutputCache(tx, 8);
-        slow = new SlowWriteQueue(tx, (k, d, a, v) -> motor.slowWrite(k, a, v));
-        dev = new Fakes.Motor();
-        motor = new CachedMotor(dev, "flywheel", OutputCache.HUB_EH, true, false, 6.0, cache, faults, slow);
-        loop = 1;
+        target = motor;
     }
 
     private void step(double power) {
-        tx.beginLoop();
-        cache.beginLoop(loop++);
+        nextLoop();
         motor.setPower(power);
     }
 
@@ -116,13 +102,11 @@ public class CachedMotorTest {
     public void setupGoesThroughTheSlowQueueOnePerLoop() {
         motor.queueSetup();
         assertEquals(2, slow.pending());
-        slow.beginLoop();
-        slow.runOne();
+        runSlowWrite();
         assertEquals(1, dev.runWithoutEncoder);
         assertEquals(Boolean.FALSE, dev.brake);
         assertTrue(Double.isNaN(dev.alertA));
-        slow.beginLoop();
-        slow.runOne();
+        runSlowWrite();
         assertEquals(6.0, dev.alertA, 0.0);
     }
 
@@ -132,8 +116,7 @@ public class CachedMotorTest {
         assertEquals(0, slow.pending());
         motor.setBrake(true);
         assertEquals(1, slow.pending());
-        slow.beginLoop();
-        slow.runOne();
+        runSlowWrite();
         assertEquals(Boolean.TRUE, dev.brake);
         assertEquals(0, dev.runWithoutEncoder);
     }
@@ -144,5 +127,13 @@ public class CachedMotorTest {
         motor.markDirty();
         step(0.4);
         assertEquals(2, dev.powers.size());
+    }
+
+    @Test
+    public void aNanPowerIsSentAsAnExactZero() {
+        step(0.8);
+        step(Double.NaN);
+        assertEquals("the motor does not keep 0.8", 0.0, dev.powers.get(1), 0.0);
+        assertEquals(1, motor.faultCount());
     }
 }

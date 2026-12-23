@@ -7,13 +7,9 @@ import org.junit.Assume;
 import org.junit.Test;
 
 /**
- * Runs {@link ShotFit} on a session folder of tracked shots (data/shotfit/README.md):
- * <pre>
- * .\gradlew.bat --offline :TeamCode:testDebugUnitTest --tests "*ShotFitCli" -Pqb.shotFitDir=data/shotfit/2026-12-20-c1
- * </pre>
- * A relative folder is taken from the repository root (the folder above {@code QueenBee}). Prints the report and writes
- * {@code fit-report.txt} into the folder. Does nothing (skipped) when {@code qb.shotFitDir} is empty, as in the normal
- * test run. Never fails on a bad session: an unaccepted fit is a result, written to the report.
+ * Runs {@link ShotFit} on a session folder (data/shotfit/README.md): <pre> gradlew :TeamCode:testDebugUnitTest --tests
+ * "*ShotFitCli" -Pqb.shotFitDir=data/shotfit/2026-12-20-c1 </pre> Skipped when {@code qb.shotFitDir} is empty. Prints
+ * the report and writes {@code fit-report.txt} into the folder. An unaccepted fit is a result, not a failure.
  */
 public class ShotFitCli {
     @Test
@@ -42,15 +38,15 @@ public class ShotFitCli {
         if (!new File(dir, "shots.csv").isFile()) {
             throw new IOException("no shots.csv in " + dir);
         }
-        ShotFit.Session s = ShotFit.read(dir);
+        ShotFit.Session s = ShotFitIo.read(dir);
         ShotFit.Result r = ShotFit.fit(s, o);
-        File rep = ShotFit.writeReport(r, dir);
+        File rep = ShotFitIo.writeReport(r, dir);
         System.out.println(r.report());
         System.out.println("Report written to " + rep.getName() + " in the session folder.");
         return r;
     }
 
-    /** An absolute folder as is; a relative one from the repository root (above the folder with settings.gradle). */
+    /** A relative folder is taken from the repository root (above the folder with settings.gradle). */
     static File resolve(String path) {
         File f = new File(path);
         if (f.isAbsolute()) {

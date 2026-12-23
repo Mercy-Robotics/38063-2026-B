@@ -16,18 +16,13 @@ import org.firstinspires.ftc.teamcode.sim.world.SimAgent;
 import org.firstinspires.ftc.teamcode.world.WorldView;
 
 /**
- * The sim webcam (lane B): projects the true floor balls ({@code SimWorld.balls()}), the other robots
- * ({@code SimWorld.arena} agents and the scenario partner), and the FLOWER stacks through the same {@link CameraModel}
- * the world model uses, and fills {@link WebcamInputs} the way {@code BallColorProcessor} would: blob boxes with touching
- * balls merged (count estimate and group shape), ROBOT SIGN boxes on two faces of each robot, the free-space scan (the
- * lowest image row whose floor ray enters a robot, a wall, the HIVE frame, or a FLOWER), and the FLOWER column counts for
- * the box the loop asked for. Errors: pixel noise, a per-frame pitch jitter, a size-dependent miss rate, occlusion by
- * robots (ray test), seeded false positives (plausible floor blobs, and people behind the walls), a frame rate (capped by
- * the loop's {@code fpsCap}), and a capture-to-delivery latency. Seeded from {@code SimWorld.arenaSeed}; no wall clock.
- * Truth only; robot code sees only the frame.
+ * The sim webcam: projects the true floor balls, the other robots, and the FLOWER stacks through the same
+ * {@link CameraModel} the world model uses, and fills {@link WebcamInputs} the way {@code BallColorProcessor} would. Its
+ * errors are pixel noise, pitch jitter, misses of small balls, occlusion by robots, false positives, a frame rate, and a
+ * latency, all from one seeded stream: the order of the draws matters.
  */
 public final class GeometricWebcam implements SimWebcamModel {
-    /** The knobs (defaults: the research's estimates for a C270 at 320 x 240). */
+    /** The knobs (defaults: estimates for a C270 at 320 x 240). */
     public static final class Options {
         public double fps = 30.0;
         public long latencyNs = 70_000_000L;
@@ -40,24 +35,11 @@ public final class GeometricWebcam implements SimWebcamModel {
         /** Plausible false floor blobs per frame, and people behind the walls per frame. */
         public double falseFloorPerFrame = 0.01;
         public double falsePeoplePerFrame = 0.05;
-        public boolean signs = true;
-        public boolean freeSpace = true;
         /** Share of a staged POLLEN the FLOWER pipes leave visible. */
         public double flowerVisible = 0.6;
 
-        public Options fps(double f) {
-            fps = f;
-            return this;
-        }
-
         public Options latencyMs(double ms) {
             latencyNs = (long) (ms * 1e6);
-            return this;
-        }
-
-        public Options noFalsePositives() {
-            falseFloorPerFrame = 0.0;
-            falsePeoplePerFrame = 0.0;
             return this;
         }
 
@@ -66,16 +48,18 @@ public final class GeometricWebcam implements SimWebcamModel {
             pitchJitterRad = 0.0;
             missBase = 0.0;
             missSmall = 0.0;
-            return noFalsePositives();
+            falseFloorPerFrame = 0.0;
+            falsePeoplePerFrame = 0.0;
+            return this;
         }
     }
 
-    /** Sign size on a robot face (m) and its center height [est; R401 minimum 6.5 x 2.5 in]. */
-    public static final double SIGN_W_M = 0.20;
-    public static final double SIGN_H_M = 0.0762;
-    public static final double SIGN_Z_M = 0.20;
+    /** Sign size on a robot face (m) and its center height. */
+    private static final double SIGN_W_M = 0.20;
+    private static final double SIGN_H_M = 0.0762;
+    private static final double SIGN_Z_M = 0.20;
     /** Balls closer than this share of a diameter merge into one blob. */
-    public static final double TOUCH_SHARE = 1.15;
+    private static final double TOUCH_SHARE = 1.15;
     private static final int PENDING = 8;
     private static final int MAX_VISIBLE = 96;
 
@@ -88,7 +72,7 @@ public final class GeometricWebcam implements SimWebcamModel {
     private int pendCount;
     private long nextCaptureNs = Long.MIN_VALUE;
     private long frameKey;
-    // Loop outputs.
+    // the loop's outputs
     private boolean enabled = true;
     private int mode = WebcamOutputs.MODE_FIELD;
     private int fpsCap;
@@ -97,11 +81,13 @@ public final class GeometricWebcam implements SimWebcamModel {
     private double boxY;
     private double boxW;
     private double boxH;
-    // Scratch.
+    // scratch
     private final double[] uv = new double[2];
     private final double[] xy = new double[2];
     private final double[] lens = new double[2];
     private final double[] partner = new double[3];
+    /** One robot: x, y, heading, half side, 1 for red. */
+    private final double[] rb = new double[5];
     private final double[] vu = new double[MAX_VISIBLE];
     private final double[] vv = new double[MAX_VISIBLE];
     private final double[] vd = new double[MAX_VISIBLE];
@@ -109,9 +95,6 @@ public final class GeometricWebcam implements SimWebcamModel {
     private final double[] vy = new double[MAX_VISIBLE];
     private final int[] vcls = new int[MAX_VISIBLE];
     private final int[] parent = new int[MAX_VISIBLE];
-    /** Truth for tests: frames rendered, balls projected, false positives added. */
-    private long rendered;
-    private long falseAdded;
 
     public GeometricWebcam(CameraModel camera, long seed, Options options) {
         this.camera = camera;
@@ -129,10 +112,6 @@ public final class GeometricWebcam implements SimWebcamModel {
         return g;
     }
 
-    public CameraModel camera() {
-        return camera;
-    }
-
     @Override
     public void apply(WebcamOutputs out) {
         enabled = out.enabled;
@@ -143,17 +122,6 @@ public final class GeometricWebcam implements SimWebcamModel {
         boxY = out.flowerBoxY;
         boxW = out.flowerBoxW;
         boxH = out.flowerBoxH;
-    }
-
-    /** Sets the loop outputs directly (open-loop tests without a robot). */
-    public void apply(boolean on, int fieldMode, int key, double x, double y, double w, double h) {
-        enabled = on;
-        mode = fieldMode;
-        boxKey = key;
-        boxX = x;
-        boxY = y;
-        boxW = w;
-        boxH = h;
     }
 
     @Override
@@ -190,7 +158,6 @@ public final class GeometricWebcam implements SimWebcamModel {
     /** Renders one frame of the world's truth at sim time {@code tNs}. */
     public void render(SimWorld world, long tNs, WebcamInputs f) {
         PixelRules.clearFrame(f);
-        rendered++;
         f.connected = true;
         f.captureNs = tNs;
         f.frameKey = ++frameKey;
@@ -203,23 +170,19 @@ public final class GeometricWebcam implements SimWebcamModel {
         double dv = opt.pitchJitterRad > 0.0 ? camera.fyPx() * opt.pitchJitterRad * gauss() : 0.0;
         balls(world, rx, ry, cosH, sinH, dv, f);
         falsePositives(f);
-        if (opt.signs && mode != WebcamOutputs.MODE_MOUTH) {
+        if (mode != WebcamOutputs.MODE_MOUTH) {
             signs(world, rx, ry, cosH, sinH, f);
-        }
-        if (opt.freeSpace && mode != WebcamOutputs.MODE_MOUTH) {
             freeSpace(world, rx, ry, cosH, sinH, dv, f);
         }
         flower(world, rx, ry, cosH, sinH, f);
     }
 
     private double gauss() {
-        // Box-Muller from the seeded stream (StrictMath for repeatable bits).
+        // Box-Muller
         double u1 = Math.max(1e-12, rng.nextDouble());
         double u2 = rng.nextDouble();
         return StrictMath.sqrt(-2.0 * StrictMath.log(u1)) * StrictMath.cos(2.0 * Math.PI * u2);
     }
-
-    // ------------------------------------------------------------------------------------------------- balls
 
     private void balls(SimWorld world, double rx, double ry, double cosH, double sinH, double dv, WebcamInputs f) {
         BallWorld bw = world.balls();
@@ -357,36 +320,31 @@ public final class GeometricWebcam implements SimWebcamModel {
         f.detScore[k] = 0.7;
         f.countEst[k] = 1;
         f.groupShape[k] = WorldView.GROUP_SINGLE;
-        falseAdded++;
     }
-
-    // ------------------------------------------------------------------------------------------------- robots
 
     private int robotCount(SimWorld world) {
         return world.arena.agentCount() + (world.partnerPose(partner) ? 1 : 0);
     }
 
-    /** Robot {@code i}: fills (x, y, heading, half side, red) into {@code out5}; arena agents first, then the partner. */
-    private void robot(SimWorld world, int i, double[] out5) {
+    /** Fills {@link #rb} with robot {@code i}: the arena's agents first, then the scenario partner. */
+    private void robot(SimWorld world, int i) {
         int agents = world.arena.agentCount();
         if (i < agents) {
             SimAgent a = world.arena.agent(i);
-            out5[0] = a.xM;
-            out5[1] = a.yM;
-            out5[2] = a.headingRad;
-            out5[3] = a.halfSideM;
-            out5[4] = a.red ? 1.0 : 0.0;
+            rb[0] = a.xM;
+            rb[1] = a.yM;
+            rb[2] = a.headingRad;
+            rb[3] = a.halfSideM;
+            rb[4] = a.red ? 1.0 : 0.0;
             return;
         }
         world.partnerPose(partner);
-        out5[0] = partner[0];
-        out5[1] = partner[1];
-        out5[2] = partner[2];
-        out5[3] = SimAgent.MAX_HALF_SIDE_M;
-        out5[4] = world.options.alliance == Alliance.RED ? 1.0 : 0.0;
+        rb[0] = partner[0];
+        rb[1] = partner[1];
+        rb[2] = partner[2];
+        rb[3] = SimAgent.MAX_HALF_SIDE_M;
+        rb[4] = world.options.alliance == Alliance.RED ? 1.0 : 0.0;
     }
-
-    private final double[] rb = new double[5];
 
     private boolean hiddenByRobot(SimWorld world, double bx, double by) {
         double sx = bx - lens[0];
@@ -394,7 +352,7 @@ public final class GeometricWebcam implements SimWebcamModel {
         double len2 = sx * sx + sy * sy;
         int n = robotCount(world);
         for (int i = 0; i < n; i++) {
-            robot(world, i, rb);
+            robot(world, i);
             double px = rb[0] - lens[0];
             double py = rb[1] - lens[1];
             double s = (px * sx + py * sy) / len2;
@@ -413,7 +371,7 @@ public final class GeometricWebcam implements SimWebcamModel {
     private void signs(SimWorld world, double rx, double ry, double cosH, double sinH, WebcamInputs f) {
         int n = robotCount(world);
         for (int i = 0; i < n && f.signCount < WebcamInputs.MAX_SIGNS; i++) {
-            robot(world, i, rb);
+            robot(world, i);
             double c = StrictMath.cos(rb[2]);
             double s = StrictMath.sin(rb[2]);
             // Two faces 90 deg apart (R402): the front and the left.
@@ -471,7 +429,7 @@ public final class GeometricWebcam implements SimWebcamModel {
             return true;
         }
         for (int i = 0; i < n; i++) {
-            robot(world, i, rb);
+            robot(world, i);
             double c = StrictMath.cos(rb[2]);
             double s = StrictMath.sin(rb[2]);
             double ex = x - rb[0];
@@ -484,8 +442,6 @@ public final class GeometricWebcam implements SimWebcamModel {
         }
         return false;
     }
-
-    // ------------------------------------------------------------------------------------------------- FLOWERs
 
     private void flower(SimWorld world, double rx, double ry, double cosH, double sinH, WebcamInputs f) {
         int key = boxKey;
@@ -521,13 +477,5 @@ public final class GeometricWebcam implements SimWebcamModel {
         double noise = 1.0 + 0.08 * gauss();
         f.flowerYellowPx = (int) Math.max(0.0, Math.round(px * noise));
         f.flowerBlobs = blobs;
-    }
-
-    public long rendered() {
-        return rendered;
-    }
-
-    public long falseAdded() {
-        return falseAdded;
     }
 }

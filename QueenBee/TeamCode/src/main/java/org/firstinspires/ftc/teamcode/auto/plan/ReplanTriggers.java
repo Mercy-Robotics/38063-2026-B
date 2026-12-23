@@ -1,11 +1,8 @@
 package org.firstinspires.ftc.teamcode.auto.plan;
 
 /**
- * When to re-plan while a task runs: a pose jump, the held count
- * or the up side changing, a source seen missing or a new one seen, the AUTO time marks (20 s and 25 s), and in TeleOp
- * a robot track appearing and the 2 s insurance. Rate-limited to {@code replanMinIntervalS} and quiet within
- * {@code noReplanM} of the running leg's goal; the park deadline is never limited (the director handles it before
- * this). Call {@link #posted} at every post and {@link #check} once per loop. Pure, allocation-free.
+ * When to re-plan while a task runs. Rate-limited to {@code replanMinIntervalS} and quiet within {@code noReplanM} of
+ * the running leg's goal. Call {@link #posted} at every post and {@link #check} once per loop. Pure, allocation-free.
  */
 public final class ReplanTriggers {
     public static final int NONE = 0;
@@ -17,12 +14,10 @@ public final class ReplanTriggers {
     public static final int TIME_MARK = 6;
     public static final int NEW_TRACK = 7;
     public static final int INSURANCE = 8;
-    private static final String[] NAMES = {"NONE", "POSE_JUMP", "HELD_CHANGED", "UP_FLIPPED", "SOURCE_GONE",
-            "SOURCE_NEW", "TIME_MARK", "NEW_TRACK", "INSURANCE"};
-    /** The AUTO time marks (s). */
+    /** AUTO times that force a re-plan (s). */
     public static final double MARK_1_S = 20.0;
     public static final double MARK_2_S = 25.0;
-    /** TeleOp insurance re-plan period (s). */
+    /** TeleOp insurance period (s). */
     public static final double INSURANCE_S = 2.0;
     /** A source change worth a re-plan (balls). */
     public static final double SOURCE_STEP = 0.9;
@@ -42,11 +37,6 @@ public final class ReplanTriggers {
     private double prevT;
     private boolean jumped;
 
-    public static String name(int reason) {
-        return reason >= 0 && reason < NAMES.length ? NAMES[reason] : "?";
-    }
-
-    /** Resets for a new match. */
     public void reset() {
         lastPostS = -1e9;
         prevX = Double.NaN;
@@ -54,7 +44,6 @@ public final class ReplanTriggers {
         jumped = false;
     }
 
-    /** Notes the state a plan was posted for. */
     public void posted(WorldSnapshot s, double tS) {
         lastPostS = tS;
         heldAtPost = s.heldCount;
@@ -66,10 +55,7 @@ public final class ReplanTriggers {
         robotsAtPost = s.robotCount;
     }
 
-    /**
-     * Watches the pose each loop: a move between loops that the last velocity does not explain by more than
-     * {@code poseJumpM} is a relocalization.
-     */
+    /** A move between loops that the last velocity does not explain is a relocalization. */
     public void watchPose(double x, double y, double vx, double vy, double tS, PlannerConfig c) {
         if (!Double.isNaN(prevX)) {
             double dt = tS - prevT;
@@ -87,11 +73,7 @@ public final class ReplanTriggers {
         prevT = tS;
     }
 
-    /**
-     * The reason to re-plan now, or {@link #NONE}.
-     *
-     * @param distToGoalM the running leg's distance to its goal (NaN: no leg)
-     */
+    /** The reason to re-plan now, or {@link #NONE}. {@code distToGoalM} is the running leg's (NaN: no leg). */
     public int check(WorldSnapshot s, double tS, PlannerConfig c, double distToGoalM) {
         if (tS - lastPostS < c.replanMinIntervalS) {
             return NONE;
@@ -103,9 +85,8 @@ public final class ReplanTriggers {
             jumped = false;
             return POSE_JUMP;
         }
-        // the running task's own progress is no news: a pickup raises the count and empties its source, a volley
-        // lowers the count; a TIP settling while the robot picks up changes nothing until the pickup ends (the next
-        // plan reads it, and a pickup cut short is costed as a fresh one)
+        // the running task's own progress is no news: a pickup raises the count and empties its source, a volley lowers
+        // the count, and a TIP that settles during a pickup can wait for the next plan
         int k = s.commitKind;
         boolean picking = k == TaskKind.COLLECT_GARDEN.ordinal() || k == TaskKind.COLLECT_LANE.ordinal()
                 || k == TaskKind.COLLECT_SPILL.ordinal() || k == TaskKind.COLLECT_SEEN.ordinal()

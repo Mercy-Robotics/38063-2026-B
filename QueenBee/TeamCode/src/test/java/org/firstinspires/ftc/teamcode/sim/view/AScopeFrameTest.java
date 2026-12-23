@@ -9,11 +9,7 @@ import org.junit.Test;
 
 import java.util.SplittableRandom;
 
-/**
- * {@code AScopeFrameTest} (SIM-3D-DESIGN 3.1): the P to A transform at known points (corners, the center, the wall
- * middles, a robot near the red-audience corner facing blue), headings, and rotations: a P-axes rotation turned into
- * A with {@code q_z(+90) * q_P} moves a vector the same way as moving it in P and then changing its axes.
- */
+/** The P to A transform at known points, headings, and rotations. */
 public class AScopeFrameTest {
     private static final double S = FieldConfig.FIELD_SIZE_M;
     private static final double C = S / 2.0;

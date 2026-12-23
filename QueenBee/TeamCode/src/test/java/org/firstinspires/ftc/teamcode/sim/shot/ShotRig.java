@@ -10,35 +10,19 @@ import org.firstinspires.ftc.teamcode.io.MatchInputs;
 import org.firstinspires.ftc.teamcode.shot.ShotInputs;
 
 /**
- * The shot rig: scripted robot kinematics, sensor noise, and the truth launch, flight, and contact
- * of {@link TruthLaunch}, {@link TruthFlight}, and {@link CellContact}, around one {@link ShotPolicy}. It runs the shot
- * sim gates of now, before M5's {@code FireMachine} brings shots into the match sim.
- * <p>
- * One shot ({@link #shoot}): the robot is put at a spot (range and bearing from the aim point, a heading, and for a
- * moving shot a constant field velocity and yaw rate); a new ball is drawn from the world; the wheel starts at its idle
- * speed, the turret at 0, the hood at mid. Each 20 ms loop the rig moves the truth robot and the mechanism plants,
- * fills {@link ShotInputs} from the truth plus sensor noise, and asks the policy. When the policy fires, the ball leaves
- * after the command-to-release time plus jitter, from the truth state then; the truth flight runs with contacts until
- * the ball settles in the cup or lands away from it. A policy that never fires within {@link #MAX_WAIT_S} is a
- * refusal (recorded with its last reason), never a guess.
- * <p>
- * Plants [est]: the turret servoes its encoder reading to the command (first order 0.04 s, 300 deg/s) plus the
- * feedforward rate; the hood servoes its feedback (0.05 s, 200 deg/s); the wheel (0.08 s, at most 250 rad/s^2 of
- * spin-up). Sensor noise [est, matching the defaults]: pose 25 mm and heading 0.5 deg per shot
- * (as if just after a fix), velocity 0.02 m/s + 3%, the wheel observer 0.5% per shot plus 0.3% per loop. The shot's own
- * scatter (exit speed, angle, yaw, spin, release, gate jitter) is the world's ({@link ShotTruthWorld}).
- * <p>
- * The rig is not the field: it places the robot by range and bearing from the CELL and ignores the walls (the grid's
- * 3.5 m spots do not fit in front of a CELL on the real field).
+ * One robot at a spot, its sensor noise, and the truth launch, flight, and contacts, around one {@link ShotPolicy}. <p>
+ * {@link #shoot} draws a new ball and runs 20 ms loops until the policy fires; the ball then leaves after the
+ * command-to-release time plus jitter, from the truth state at that time. A policy that never fires within {@link
+ * #MAX_WAIT_S} is a refusal. <p> The plants and the sensor noise are [est]. The rig places the robot by range and
+ * bearing from the CELL and ignores the field walls.
  */
 public final class ShotRig {
     private static final ShotParams SHIPPED = new ShotParams();
     public static final double LOOP_S = 0.020;
     public static final double MAX_WAIT_S = 3.0;
-    /** Sub-step for the truth robot and plants between loops and during the release delay. */
+    /** Sub-step of the truth robot and plants. */
     private static final double PLANT_DT_S = 0.002;
 
-    // ---- plants [est]
     public static final double TURRET_TAU_S = 0.04;
     public static final double TURRET_RATE_MAX = StrictMath.toRadians(300.0);
     public static final double HOOD_TAU_S = 0.05;
@@ -46,20 +30,16 @@ public final class ShotRig {
     public static final double WHEEL_TAU_S = 0.08;
     public static final double WHEEL_ACCEL_MAX = 250.0;
     public static final double WHEEL_IDLE_RAD_PER_S = 1500.0 * 2.0 * StrictMath.PI / 60.0;
-    // ---- sensor noise [est]
     public double sigmaPosM = 0.025;
     public double sigmaHeadingRad = StrictMath.toRadians(0.5);
     public double sigmaVelMps = 0.02;
     public double sigmaVelRel = 0.03;
     public double sigmaWheelBiasRel = 0.005;
     public double sigmaWheelLoopRel = 0.003;
-    /** Read-to-write time the rig reports and uses (s). */
     public double readToWriteS = 0.015;
     public double fixAgeS = 0.2;
 
-    /** The world (truth). */
     public final ShotTruthWorld world;
-    /** The target CELL and its scene. */
     public final CellContact.Cell cell;
     public final CellContact scene = new CellContact();
     public final TruthLaunch launch;
@@ -67,7 +47,6 @@ public final class ShotRig {
     public final Known known = new Known();
     private final ShotTruthWorld.Rng rigRng;
 
-    // ---- truth state (the oracle may read these; nothing else should)
     public double tS;
     public double xM;
     public double yM;
@@ -75,7 +54,7 @@ public final class ShotRig {
     public double vxMps;
     public double vyMps;
     public double omegaRadPerS;
-    /** Turret and hood as their sensors read them; the truth angles add the per-shot biases. */
+    /** As their sensors read them; the truth angles add the per-shot biases. */
     public double turretSensorRad;
     public double turretRateRadPerS;
     public double turretBiasRad;
@@ -90,7 +69,7 @@ public final class ShotRig {
     private double poseBiasT;
     private double wheelBias;
 
-    private final ShotInputs in = new ShotInputs();
+    private ShotInputs in;
     private final ShotPolicy.Decision dec = new ShotPolicy.Decision();
     private final TruthLaunch.Mech mech = new TruthLaunch.Mech();
     private final CellContact.Result result = new CellContact.Result();
@@ -99,7 +78,7 @@ public final class ShotRig {
         this.world = world;
         this.cell = fieldCell(HiveModel.FIT_AUD_UP);
         cell.addTo(scene, world.corCell, world.muCell);
-        scene.add(new CellContact.Ground(0.0, ShotTruthWorld.COR_TILE, ShotTruthWorld.MU_TILE));
+        scene.add(new ContactShape.Ground(0.0, ShotTruthWorld.COR_TILE, ShotTruthWorld.MU_TILE));
         this.launch = RobotModel.truthLaunch();
         this.rigRng = new ShotTruthWorld.Rng(world.seed * 31L + 7L);
         known.alliance = 0;
@@ -107,11 +86,9 @@ public final class ShotRig {
     }
 
     /**
-     * The red HIVE's up CELL from {@code FieldConfig} (audience-side CELL up for {@code FIT_AUD_UP}). The opening plane
-     * passes through the aim point ({@code hive.aimOut}, {@code hive.aimZ}) with the lip where that plane meets
-     * {@code hive.cellLipZ}, the same anchor as the robot's {@code HiveModel.target} (INTEGRATE: the SIM handoff's
-     * "the CELL anchor must match", else every grid shot carries a fixed vertical bias of about 90 mm along the normal).
-     * Both are [MEASURE] defaults until a real CELL is measured.
+     * The red HIVE's up CELL from {@code FieldConfig}. The opening plane passes through the aim point, with the lip
+     * where that plane meets {@code hive.cellLipZ}: the same anchor as the robot's {@code HiveModel.target}, or every
+     * shot carries a fixed vertical bias. [MEASURE on a real CELL]
      */
     public static CellContact.Cell fieldCell(int tiltCode) {
         int outSign = tiltCode == HiveModel.FIT_AUD_UP ? -1 : 1;
@@ -126,26 +103,22 @@ public final class ShotRig {
                 FieldConfig.HIVE_CELL_DEPTH_M, cx, aimY, FieldConfig.HIVE_AIM_Z_M);
     }
 
-    /** What a policy other than the oracle may know. */
     public static final class Known {
-        /** 0 red, 1 blue. */
         public int alliance;
-        /** Our HIVE's tilt state ({@code HiveModel.FIT_*}). */
+        /** {@code HiveModel.FIT_*}. */
         public int hiveTiltCode;
         public BallType piece = BallType.POLLEN;
         public double tNowS;
         public int loop;
-        /** Shots this policy has fired in this run (calibration counts). */
         public int shotsFired;
     }
 
-    /** Where and how the robot is for one shot. */
     public static final class Spot {
-        /** Horizontal range from the turret axis to the aim point, m. */
+        /** Turret axis to aim point, horizontal (m). */
         public double rangeM;
-        /** Bearing off the CELL's outward axis, rad (0 = straight out). */
+        /** Off the CELL's outward axis (rad); 0 = straight out. */
         public double bearingRad;
-        /** Turret angle the robot's heading leaves for the shot, rad (0 = shooting rearward). */
+        /** The turret angle the heading leaves for the shot (rad); 0 = shooting rearward. */
         public double turretNeedRad;
         public double vxMps;
         public double vyMps;
@@ -173,7 +146,6 @@ public final class ShotRig {
         }
     }
 
-    /** One shot's record. */
     public static final class ShotRecord {
         public int piece;
         public double rangeM;
@@ -200,7 +172,7 @@ public final class ShotRig {
         public double wheelAtReleaseRadPerS;
         public double gripShare;
         public int contacts;
-        /** Descent angle and speed at the opening-plane crossing, and the first and last shapes touched. */
+        /** At the opening-plane crossing. */
         public double descentRad;
         public double arriveMps;
         public String firstShape;
@@ -224,7 +196,6 @@ public final class ShotRig {
         }
     }
 
-    /** The CELL's aim point and outward horizontal normal angle (the rig's frame for spots). */
     public double aimX() {
         return cell.aimX;
     }
@@ -237,12 +208,12 @@ public final class ShotRig {
         return cell.aimZ;
     }
 
-    /** Angle of the CELL's outward horizontal normal (the direction from the CELL toward a shooter in front). */
+    /** From the CELL toward a shooter in front. */
     public double outwardAngleRad() {
         return StrictMath.atan2(cell.ny, cell.nx);
     }
 
-    /** Places the truth robot for a spot at time 0 (turret axis at the spot). */
+    /** Places the truth robot at time 0. */
     public void place(Spot spot) {
         double a = outwardAngleRad() + spot.bearingRad;
         double tx = aimX() + spot.rangeM * StrictMath.cos(a);
@@ -262,9 +233,7 @@ public final class ShotRig {
         liftM = spot.liftM;
     }
 
-    /**
-     * Fires one shot from {@code spot} with {@code policy}. The record is reused (the caller copies what it keeps).
-     */
+    /** The record is reused: copy what you keep. */
     public ShotRecord shoot(ShotPolicy policy, Spot spot, ShotRecord rec) {
         rec.clear();
         rec.piece = spot.piece;
@@ -290,6 +259,7 @@ public final class ShotRig {
         known.loop = 0;
         known.tNowS = 0;
         policy.reset(known);
+        in = policy.inputs();
         dec.clear();
         dec.turretRad = turretSensorRad;
         dec.hoodRad = hoodSensorRad;
@@ -330,7 +300,7 @@ public final class ShotRig {
         return rec;
     }
 
-    /** The command-to-release delay the truth uses (before jitter): the robot's nominal value (5.6). */
+    /** The nominal command-to-release delay (s), before jitter. */
     public double nominalTauS(int piece) {
         return readToWriteS + RobotModel.cmdToReleaseS(piece) + 0.5 * SHIPPED.servoFrameS;
     }
@@ -376,7 +346,6 @@ public final class ShotRig {
         rec.arriveMps = Math.sqrt(vh * vh + result.crossVz * result.crossVz);
     }
 
-    /** Moves the truth robot and the plants forward by {@code dt}. */
     public void advance(double dt) {
         int n = Math.max(1, (int) Math.ceil(dt / PLANT_DT_S - 1e-9));
         double h = dt / n;
@@ -432,7 +401,6 @@ public final class ShotRig {
         in.turretRad = turretSensorRad;
         in.turretRateRadPerS = turretRateRadPerS;
         in.turretZeroValid = true;
-        in.turretLimitRoomRad = QbConfig.Turret.SOFT_LIMIT_RAD - Math.abs(turretSensorRad);
         in.turretAgeS = 0;
         in.hoodFeedbackValid = true;
         in.hoodRad = hoodSensorRad;
@@ -491,7 +459,7 @@ public final class ShotRig {
         return r;
     }
 
-    /** The robot's shipped shot values, from QbConfig and QbTuning.Shot (what the robot believes). */
+    /** What the robot believes, from QbConfig and QbTuning.Shot. */
     public static final class RobotModel {
         private RobotModel() {
         }
@@ -536,7 +504,7 @@ public final class ShotRig {
             return v;
         }
 
-        /** Computed here on its own (not through the robot's AirSpec). */
+        /** Independent of the robot's AirSpec. */
         public static double airDensity(double elevationM, double tempC) {
             double p = 101325.0 * StrictMath.pow(1.0 - 2.25577e-5 * elevationM, 5.25588);
             return p / (287.05 * (tempC + 273.15));
@@ -547,12 +515,10 @@ public final class ShotRig {
                     : QbTuning.Shot.CMD_TO_RELEASE_NECTAR_S;
         }
 
-        /** Feed speed by lift state: down below 1 cm, else raised. */
         public static double feedMps(double liftM) {
             return liftM < 0.01 ? SHIPPED.feedDownMps : SHIPPED.feedRaisedMps;
         }
 
-        /** The truth launch on Queen Bee's geometry (turret axis, main shaft, pinch). */
         public static TruthLaunch truthLaunch() {
             TruthLaunch t = new TruthLaunch(QbConfig.Turret.AXIS_X_M, -QbConfig.Shooter.MAIN_SHAFT_X_M,
                     QbConfig.Shooter.MAIN_SHAFT_Z_M);

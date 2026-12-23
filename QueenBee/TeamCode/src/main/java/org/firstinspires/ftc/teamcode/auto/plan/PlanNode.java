@@ -3,9 +3,8 @@ package org.firstinspires.ftc.teamcode.auto.plan;
 import org.firstinspires.ftc.teamcode.world.WorldView;
 
 /**
- * One state of the search: time, pose, what is held, the up CELL's side and fill belief, what
- * the sources still hold, and the points earned so far on this branch. Preallocated in the {@link HorizonSearch}
- * pool; {@link #copyFrom} and {@link #fromSnapshot} never allocate. RED frame, meters, seconds.
+ * One state of the search: time, pose, what is held, the up CELL, what the sources still hold, and the points earned on
+ * this branch. Pooled; copying never allocates. RED frame, meters, seconds.
  */
 public final class PlanNode {
     public double t;
@@ -15,21 +14,21 @@ public final class PlanNode {
     public int heldPollen;
     public int heldNectar;
     public boolean upAudience;
-    /** The earliest time the up CELL takes a shot (a TIP in progress swings it for a while). */
+    /** The earliest time the up CELL takes a shot (s). */
     public double cellReadyS;
     public final double[] pmf = new double[VolleyModel.BINS];
-    /** Expected balls still in the GARDEN, the partner row, and the wall row (own NECTAR of it apart). */
+    /** Expected balls still in the GARDEN, the partner row, and the wall row, and the row's share of own NECTAR. */
     public double garden;
     public double drop;
     public double wallRow;
     public double wallRowNectar;
-    /** When the wall row is ready (s; a spill rolls for a while). */
+    /** When a spill has stopped rolling (s). */
     public double wallRowReadyS;
     public double wallRowXMin;
     public double wallRowXMax;
     /** Expected POLLEN in our two FLOWERs (0 alliance wall, 1 rear). */
     public final double[] flower = new double[PlanField.OUR_FLOWERS];
-    /** Seen singles already taken on this branch (bit i = seen ball i). */
+    /** Bit i: seen ball i was taken on this branch. */
     public int seenTaken;
     public int pullsDone;
     public boolean parked;
@@ -38,21 +37,17 @@ public final class PlanNode {
     public boolean poseTrusted;
     /** TeleOp: the wall row has been scanned on this branch. */
     public boolean scanned;
-    /** The partner's volley into our CELL has been applied on this branch. */
     public boolean partnerVolleyDone;
     /** Expected points on this branch (AUTO: TIPs, LEAVE, PARK; TeleOp: TIPs, elements). */
     public double pts;
     /** Expected TIPs on this branch. */
     public double tips;
-    /** The probability of this branch from its chance split (1 without a split). */
-    public double prob;
-    /** Chance splits used on the path to this node. */
+    /** Chance splits on the path to this node. */
     public int splits;
-    /** Commitment: the running task's kind ordinal and target (-1: none). */
+    /** The running task's kind ordinal and target (-1: none). */
     public int commitKind;
     public int commitTarget;
 
-    /** The root from a snapshot (the planner's own copy). */
     public void fromSnapshot(WorldSnapshot s, PlannerConfig c) {
         t = s.tS;
         x = s.xM;
@@ -65,7 +60,7 @@ public final class PlanNode {
             heldPollen += extra;
         }
         upAudience = s.ourUpIsAudience;
-        // mid-tip now: the window may have just opened, so the rest of it is at most the whole window
+        // the window may have just opened, so allow all of it
         cellReadyS = s.midTip ? s.tS + c.hiveTipWindowS : s.tS;
         double sum = 0.0;
         for (int i = 0; i < VolleyModel.BINS; i++) {
@@ -87,7 +82,7 @@ public final class PlanNode {
         }
         drop = s.partnerDropExp;
         if (drop < 0.5 && PartnerModel.hasDropRow(preset) && !s.dropRowTaken && s.ballCount == 0) {
-            drop = Lanes.ROW_BALLS; // the world gave no priors (nothing seen yet): the INIT declaration stands
+            drop = Lanes.ROW_BALLS; // nothing seen yet: the INIT declaration stands
         }
         wallRow = s.wallRowExp;
         wallRowNectar = s.wallRowNectar;
@@ -106,7 +101,6 @@ public final class PlanNode {
         partnerVolleyDone = Double.isNaN(PartnerModel.volleyTimeS(preset)) || s.tS >= PartnerModel.volleyTimeS(preset);
         pts = 0.0;
         tips = 0.0;
-        prob = 1.0;
         splits = 0;
         commitKind = s.commitKind;
         commitTarget = s.commitTarget;
@@ -155,7 +149,6 @@ public final class PlanNode {
         partnerVolleyDone = o.partnerVolleyDone;
         pts = o.pts;
         tips = o.tips;
-        prob = o.prob;
         splits = o.splits;
         commitKind = o.commitKind;
         commitTarget = o.commitTarget;

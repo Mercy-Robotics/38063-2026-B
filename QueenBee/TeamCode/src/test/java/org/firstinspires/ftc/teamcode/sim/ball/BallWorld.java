@@ -7,19 +7,9 @@ import org.firstinspires.ftc.teamcode.sim.shot.ShotTruthWorld;
 import java.util.SplittableRandom;
 
 /**
- * The match sim's balls: every POLLEN and NECTAR on the floor, in our robot's
- * path, on the shovel bed, in flight, and in the HIVE CELLs, stepped with the physics step by {@code SimWorld} when its
- * ball-world option is on. Truth only: robot code sees the balls through S1, S2, the roller currents, and the wheel
- * dip.
- *
- * <p>Each step, in order: the gate crank turns; floor balls roll, bounce off the walls, meet the intake mouth
- * ({@link IntakeCapture}), and are pushed by the robot; the path moves ({@link IndexerPath}) and hands launches to
- * {@link BallLaunch} and ejections to the floor; flights land (a CELL arrival goes to the HIVE, which may tip and spill);
- * the FLOWER drain feeds the path ({@link FlowerDrain}); the human players enter NECTAR ({@link HumanPlayer}); the
- * roller loads go back to the plants; the referee checks the step ({@link Referee}).
- *
- * <p>Seeded: one root seed splits into fixed streams for capture, S1, the gate, the drain, the shot truth, and the spill.
- * Preallocated: {@link #CAPACITY} balls, no allocation per step.
+ * All balls in the match sim, stepped by {@code SimWorld}; truth only. Order each step: gate, floor balls, capture,
+ * path, flights, FLOWER drain, human players, roller loads, referee. Fixed random streams, preallocated to {@link
+ * #CAPACITY}.
  */
 public final class BallWorld {
     /** Ball slots (40 POLLEN, 16 NECTAR, spares for spills). */
@@ -35,8 +25,8 @@ public final class BallWorld {
     /** Ejected balls leave the mouth at this speed (m/s) [est]. */
     public static final double EJECT_MPS = 0.6;
 
-    // physical mode (lane D; off by default, so every older run is unchanged)
-    /** Rolling resistance coefficient on the tiles (a share of g) [est, MEASURE: roll-out on foam tiles]. */
+    // physical mode (off by default)
+    /** Rolling resistance on the tiles, share of g [est, MEASURE]. */
     public static final double ROLL_CRR = 0.05;
     /** Speed-proportional rolling loss (1/s) [est]: the tile foam's damping. */
     public static final double ROLL_VISCOUS_PER_S = 0.15;
@@ -47,10 +37,8 @@ public final class BallWorld {
     static final double G = 9.80665;
 
     /**
-     * The physical mode (set by the sim arena): floor balls lose speed by rolling resistance plus a
-     * speed-proportional loss instead of the fixed slide, and our robot's sides bounce them with {@link #ROBOT_COR}
-     * instead of carrying them at the surface speed. Capture, the path, launches, the drain, the human players, and the
-     * referee are the same in both modes. The arena adds ball-ball, ball-agent, and ball-HIVE contact on top.
+     * Physical mode (set by the arena): floor balls lose speed by rolling resistance and speed loss, and the
+     * robot's sides bounce them.
      */
     public boolean physical;
 
@@ -69,8 +57,6 @@ public final class BallWorld {
     private final Referee referee;
     private final SplittableRandom spillRng;
     private long nowNs;
-    /** Balls that left the field. */
-    public int outOfField;
 
     private final IndexerPath.Sink sink = new IndexerPath.Sink() {
         @Override
@@ -133,12 +119,9 @@ public final class BallWorld {
     };
 
     /**
-     * @param seed   the ball world's root seed (split after every other sim stream)
-     * @param robot  the robot's truth
-     * @param hives  the HIVEs (the {@code HivePlant})
-     * @param ours   our alliance (the referee's side)
-     * @param kind   the shot truth world (NOMINAL or DRAWN)
-     * @param spread per-seed spreads on (gate rate, release angle, drain slope and interval)
+     * @param seed   the ball world's root seed @param robot  the robot's truth @param hives  the HIVEs @param ours
+     * our alliance (the referee's side) @param kind   the shot truth world (NOMINAL or DRAWN) @param spread
+     * per-seed spreads on
      */
     public BallWorld(long seed, RobotTruth robot, Hives hives, Alliance ours, ShotTruthWorld.Kind kind, boolean spread) {
         this.robot = robot;
@@ -157,7 +140,7 @@ public final class BallWorld {
         }
     }
 
-    // ---------------------------------------------------------------- set-up
+    // ---- set-up
 
     /** A free slot (NONE, CELL, or OUT), or null. */
     private Ball free() {
@@ -202,7 +185,7 @@ public final class BallWorld {
         }
     }
 
-    // ---------------------------------------------------------------- step
+    // ---- step
 
     /** One physics step of {@code h} seconds ending at {@code endNs}. */
     public void step(double h, long endNs) {
@@ -293,7 +276,7 @@ public final class BallWorld {
                 double sx = robot.vxMps() - robot.omegaRadPerS() * ry;
                 double sy = robot.vyMps() + robot.omegaRadPerS() * rx;
                 if (physical) {
-                    // a bounce off the robot's side: the ball leaves at the surface speed plus ROBOT_COR of the approach
+                    // the ball leaves at the surface speed plus ROBOT_COR of the approach
                     bounce(b, c * nlx - s * nly, s * nlx + c * nly, sx, sy, ROBOT_COR);
                     keepInFieldPhysical(b);
                 } else {
@@ -307,8 +290,8 @@ public final class BallWorld {
     }
 
     /**
-     * A ball bouncing off a moving surface with outward unit normal (nx, ny) and surface velocity (sx, sy): the
-     * approach part of the relative velocity is reversed with restitution {@code cor}; the slide along it is kept.
+     * Bounce off a moving surface (normal n, velocity s): reverse the approach part with restitution {@code cor},
+     * keep the slide.
      */
     public static void bounce(Ball b, double nx, double ny, double sx, double sy, double cor) {
         double rvx = b.vx - sx;
@@ -352,9 +335,9 @@ public final class BallWorld {
         }
     }
 
-    // ---------------------------------------------------------------- agents
+    // ---- agents
 
-    /** An arena agent took {@code b} off the floor (its intake): the slot is freed. Returns false when not on the floor. */
+    /** An arena agent's intake took {@code b}; false when it was not on the floor. */
     public boolean agentCapture(Ball b) {
         if (b.where != Ball.Where.FLOOR) {
             return false;
@@ -365,10 +348,7 @@ public final class BallWorld {
         return true;
     }
 
-    /**
-     * An arena agent's shot landed in {@code hive}'s up CELL at {@code tNs}: the HIVE counts it and may tip (a tip spills
-     * the old up CELL the same way our shots do). Returns true when it tipped.
-     */
+    /** An agent's shot landed in {@code hive}'s up CELL; returns true when it tips. */
     public boolean agentShotInCell(int hive, int piece, Alliance color, long tNs) {
         return hives.addToUpCell(hive, piece, color, tNs, spill);
     }
@@ -392,7 +372,7 @@ public final class BallWorld {
         }
     }
 
-    // ---------------------------------------------------------------- reads
+    // ---- reads
 
     /** Balls CONTROLLED by our robot: the path plus the shovel bed (G407). */
     public int controlled() {

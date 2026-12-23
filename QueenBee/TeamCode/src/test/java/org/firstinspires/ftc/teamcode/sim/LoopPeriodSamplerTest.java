@@ -17,9 +17,8 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * {@link LoopPeriodSampler}: FL-02's QUIET mix charged through {@link SimTiming}
- * against the histogram. A self-consistent fixture passes; a fixture whose costs are doubled is flagged "stale cost
- * table"; the real empty file reports "no histogram [est]" and passes; with a real histogram the check is hard.
+ * A self-consistent fixture passes, doubled costs are flagged "stale cost table", and the empty file passes with
+ * "no histogram".
  */
 public class LoopPeriodSamplerTest {
 
@@ -63,8 +62,8 @@ public class LoopPeriodSamplerTest {
 
     @Test
     public void theMixIsChargedOpByOpWithNoCompute() {
-        // Middle case, compute 0, floor 0: a QUIET loop is 2 bulk (5 ms) + the Pinpoint (3 ms) + 6 writes (6 ms) =
-        // 14 ms, plus a paced I2C read on some loops (3 or 6 ms); log-normal jitter around each median.
+        // Middle case QUIET loop: 2 bulk (5 ms) + Pinpoint (3 ms) + 6 writes (6 ms) = 14 ms, plus a paced I2C read
+        // on some loops.
         Distribution d = LoopPeriodSampler.simulate(IoCostTable.middleCase(), TxMix.QUIET, 1, 3000);
         assertTrue(d.toString(), d.p50 > 13.0 && d.p50 < 17.0);
         Distribution e = LoopPeriodSampler.simulate(IoCostTable.middleCase(), TxMix.EMPTY, 1, 3000);
@@ -80,7 +79,7 @@ public class LoopPeriodSamplerTest {
         assertEquals(LoopPeriodSampler.check(t, 7, 5000).report, LoopPeriodSampler.check(t, 7, 5000).report);
     }
 
-    // ------------------------------------------------------------------- an independent expectation
+    // ---- an independent expectation
 
     /** Each fine cost of the hand table, ms, at a 0.1 ms bin center (synthetic, not a measurement). */
     private static double handCostMs(int fine) {
@@ -91,10 +90,8 @@ public class LoopPeriodSamplerTest {
     static final double HAND_OVERHEAD_MS = 5.0;
 
     /**
-     * A fieldlab.json built by hand: every fine cost a narrow distribution at {@link #handCostMs}, the EMPTY and QUIET
-     * histograms of the competition variant written from the mix's own ops (not from the sampler): a QUIET loop is the
-     * sum of its ops' costs plus the loop body {@code overheadMs}; no spikes (rate 0). {@code withEmpty} false leaves
-     * out the EMPTY run and the floor (the loop body is then unknown to the sim).
+     * A hand-built fieldlab.json: narrow fine costs and histograms summed from the mix's ops, not from the sampler.
+     * {@code withEmpty} false omits the EMPTY run and floor.
      */
     @SuppressWarnings("unchecked")
     static IoCostTable handTable(double overheadMs, boolean withEmpty) {
@@ -162,7 +159,7 @@ public class LoopPeriodSamplerTest {
 
     @Test
     public void withoutTheLoopBodyTheSameTableLooksStale() {
-        // The hub's QUIET loops hold a 5 ms loop body; a sim without it runs about 5 ms short (over 20% here).
+        // The hub's QUIET loops hold a 5 ms loop body; a sim without it runs about 5 ms short.
         IoCostTable t = handTable(HAND_OVERHEAD_MS, false);
         assertEquals(0.0, t.loopOverheadMs(), 0.0);
         LoopPeriodSampler.Result r = LoopPeriodSampler.check(t);

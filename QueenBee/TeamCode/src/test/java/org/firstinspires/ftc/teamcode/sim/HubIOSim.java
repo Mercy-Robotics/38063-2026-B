@@ -6,10 +6,8 @@ import org.firstinspires.ftc.teamcode.io.HubInputs;
 import org.firstinspires.ftc.teamcode.io.OutputCache;
 
 /**
- * Both hubs in the sim: {@link #beginLoop} clears the MANUAL bulk caches and plans
- * this loop's paced I2C reads with the robot's {@code I2cSchedule}; {@link #updateInputs} makes the two bulk reads
- * (the EH one only while the link is usable), the EH link watch with the robot's {@code LinkWatch} (the 2 Hz probe in
- * its slot while quarantined), and the battery read in its slot. The battery is {@code V = Voc - I R}.
+ * Both hubs: clears bulk caches, runs the robot's {@code I2cSchedule} and {@code LinkWatch}, and reads bulk data
+ * and the battery ({@code V = Voc - I R}).
  */
 public final class HubIOSim implements HubIO {
     private final SimBus bus;

@@ -3,11 +3,8 @@ package org.firstinspires.ftc.shared.bench;
 import java.util.Arrays;
 
 /**
- * Times a {@link Kernel}: {@code setup()}, the warm-up calls, then {@code runs} runs of
- * {@code callsPerRun()} calls each, nanoseconds per run. The one {@code System.nanoTime} user in {@code shared/}. The
- * timed loop allocates nothing: every result array is made before the first run. Bytes per run come from an optional
- * {@link AllocMeter} the caller supplies (the laptop's ThreadMXBean, the hub's own counter), because
- * {@code java.lang.management} does not exist on the hub.
+ * Times a {@link Kernel}. The timed loop allocates nothing; bytes come from an optional {@link AllocMeter} because the
+ * hub has no {@code java.lang.management}.
  */
 public final class BenchRunner {
     private BenchRunner() {
@@ -98,18 +95,6 @@ public final class BenchRunner {
             }
             return true;
         }
-
-        /** The smallest bytes per call over the runs, or -1 without a meter. */
-        public double minBytesPerCall() {
-            long best = Long.MAX_VALUE;
-            for (long b : runBytes) {
-                if (b < 0) {
-                    return -1;
-                }
-                best = Math.min(best, b);
-            }
-            return (double) best / callsPerRun;
-        }
     }
 
     /** Sets up and times {@code k}: its warm-up calls, then {@code runs} runs. {@code meter} may be null. */
@@ -118,9 +103,8 @@ public final class BenchRunner {
     }
 
     /**
-     * As {@link #run(Kernel, int, AllocMeter)}, but {@code cancel} (may be null) is asked before each run and during
-     * the warm-up: once it says true, the result holds only the runs completed so far (possibly none), so a stopped
-     * FL-03 ends within one run instead of one kernel.
+     * {@code cancel} (may be null) is asked before each run and during warm-up; once true, the result holds only the
+     * completed runs.
      */
     public static Result run(Kernel k, int runs, AllocMeter meter, Cancel cancel) {
         if (runs < 1) {

@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.localization;
 
+import java.util.Arrays;
 import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.firstinspires.ftc.teamcode.io.WallSensorInputs;
@@ -8,45 +9,36 @@ import org.firstinspires.ftc.teamcode.math.Kalman3;
 import org.firstinspires.ftc.teamcode.subsystems.WallSensors;
 
 /**
- * Wall range updates: for each face in the fixed order FRONT, LEFT, REAR, RIGHT, the facing wall,
- * the 9.3 gates in order (the first that fails is the face's reason), the innovation median (9.5), and a one-row
- * update through {@link RangeLayer} (9.4).
+ * Wall range updates: for each face, the wall it looks at, the gates in order (the first that fails is the reason), the
+ * median innovation, and a one-row update through {@link RangeLayer}.
  *
  * <pre>
  * walls (outward normal n, plane n . q = w):  red (-1, 0) 0;  blue (1, 0) L;  audience (0, -1) 0;  rear (0, 1) L
- * predicted reading:  r_hat = w - n . (p + Rz(theta) l) - WALL_BIAS
- * row:                dr/dp = -n;  dr/dtheta = -n . (J Rz(theta) l);  through H_cap at the newest sample's time
- * R:                  WALL_SIGMA^2 + (biasRange / sqrt 3)^2 + (d (1 / cos(beta) - 1))^2
+ * predicted reading:  w - n . (p + Rz(theta) lens) - bias
  * </pre>
  *
- * The user's +/-30 mm gate has no escape by default (L1, {@link Params#escapeEnabled} false); the consistency gate is
- * chi-square 9.0 for one value. A still robot facing the same spot gives at most one update per face until it moves
- * ({@code STILL_REPEAT}, 9.7). Field geometry comes from {@link FieldConfig} (game-manual values and [MEASURE]
- * defaults); sensor geometry from {@code QbConfig.WallSensors}. No allocation after construction. Pure Java.
+ * A still robot facing the same spot gives at most one update per face until it moves.
  */
 public final class WallUpdate {
-    /** Faces in {@link WallSensorInputs} order, processed in the order (FRONT, LEFT, REAR, RIGHT). */
+    /** The processing order. */
     private static final int[] ORDER = {WallSensorInputs.FRONT, WallSensorInputs.LEFT, WallSensorInputs.REAR,
             WallSensorInputs.RIGHT};
-    /** Wall indices. */
     public static final int WALL_RED = 0;
     public static final int WALL_BLUE = 1;
     public static final int WALL_AUDIENCE = 2;
     public static final int WALL_REAR = 3;
     private static final int FACES = WallSensorInputs.FACES;
     private static final int RING = 8;
-    /** The 1-value chi-square limit at 99.7 % (7.4). */
+    /** The 1-value chi-square limit at 99.7 %. */
     public static final double CHI2_1 = 9.0;
-    /** The 2-value chi-square limit at 99.7 % (7.4). */
-    public static final double CHI2_2 = 11.8;
 
-    /** The wall tunables (SI), filled from {@code QbTuning.Loc} through the tuning view by {@link QbLocalizer}. */
+    /** The wall limits (SI). */
     public static final class Params {
         public boolean enabled = true;
         public double biasM = 0.0011; // MEASURE
-        /** The spread of the bias (m; the reading lands between the panel and the rail face, 9.2) [est]. */
+        /** The spread of the bias: the reading lands between the panel and the rail face. */
         public double biasRangeM = 0.0023;
-        public final double[] rCleanM = {0.18, 0.18, 0.18, 0.28}; // VERIFY // VERIFY
+        public final double[] rCleanM = {0.18, 0.18, 0.18, 0.28}; // VERIFY
         public final double[] minM = {0.05, 0.05, 0.05, 0.05};
         public double squareRad = StrictMath.toRadians(10.0);
         public double tiltMaxRad = StrictMath.toRadians(3.0);
@@ -63,16 +55,17 @@ public final class WallUpdate {
         public double sigmaM = 0.006; // MEASURE
         public double stuckS = 0.5;
         public double stuckMoveM = 0.020;
+        /** Off: nothing passes the {@link #gateM} gate unless the escape is on. */
         public boolean escapeEnabled;
         public double stillSpeedMps = 0.02;
         public double stillTurnRadPerS = StrictMath.toRadians(2.0);
         public double stillMoveM = 0.03;
         public double stillTurnRad = StrictMath.toRadians(2.0);
-        /** Half-width of the FLOWER reject zone along its wall (axis +/-160 mm [est]). */
+        /** Half-width of the FLOWER reject zone along its wall. */
         public double flowerZoneHalfM = 0.16;
-        /** The margin added to the cone's spot (9.3: 30 mm). */
+        /** The margin added to the cone's spot. */
         public double spotMarginM = 0.030;
-        /** The escape (9.6): medians, span, agreement, the sigma the pose must admit, the R factor. */
+        /** The escape: medians, span, agreement, the sigma the pose must admit, the R factor. */
         public int escapeMedians = 10;
         public double escapeSpanS = 0.5;
         public double escapeAgreeM = 0.010;
@@ -80,7 +73,7 @@ public final class WallUpdate {
         public double escapeRFactor = 4.0;
     }
 
-    /** The robot's motion this loop (frame F). */
+    /** The robot's motion this loop (field frame). */
     public static final class Motion {
         public double vxMps;
         public double vyMps;
@@ -102,7 +95,6 @@ public final class WallUpdate {
     private final int[] wallOf = {-1, -1, -1, -1};
     private final long[][] nuT = new long[FACES][RING];
     private final double[][] nu = new double[FACES][RING];
-    private final double[][] nuR = new double[FACES][RING];
     private final double[][] nuX = new double[FACES][RING];
     private final double[][] nuY = new double[FACES][RING];
     private final int[] nuHead = {-1, -1, -1, -1};
@@ -110,7 +102,6 @@ public final class WallUpdate {
     private final double[] lastRaw = {Double.NaN, Double.NaN, Double.NaN, Double.NaN};
     private final double[] dAtRawChange = new double[FACES];
     private final long[] rawSinceNs = new long[FACES];
-    private final boolean[] clean = new boolean[FACES];
     private final boolean[] stillUsed = new boolean[FACES];
     private final double[] stillX = new double[FACES];
     private final double[] stillY = new double[FACES];
@@ -124,7 +115,7 @@ public final class WallUpdate {
     private final RejectReason[] reason = new RejectReason[FACES];
     private long escapes;
 
-    // geometry of the current face (scratch)
+    // geometry of the current face
     private int gWall;
     private double gNx;
     private double gNy;
@@ -137,37 +128,33 @@ public final class WallUpdate {
 
     public WallUpdate(Params params) {
         this.params = params;
-        lensX[WallSensorInputs.FRONT] = QbConfig.WallSensors.FRONT_LENS_X_M;
-        lensY[WallSensorInputs.FRONT] = QbConfig.WallSensors.FRONT_LENS_Y_M;
-        lensX[WallSensorInputs.LEFT] = QbConfig.WallSensors.LEFT_LENS_X_M;
-        lensY[WallSensorInputs.LEFT] = QbConfig.WallSensors.LEFT_LENS_Y_M;
-        lensX[WallSensorInputs.RIGHT] = QbConfig.WallSensors.RIGHT_LENS_X_M;
-        lensY[WallSensorInputs.RIGHT] = QbConfig.WallSensors.RIGHT_LENS_Y_M;
-        lensX[WallSensorInputs.REAR] = QbConfig.WallSensors.REAR_LENS_X_M;
-        lensY[WallSensorInputs.REAR] = QbConfig.WallSensors.REAR_LENS_Y_M;
-        dirX[WallSensorInputs.FRONT] = QbConfig.WallSensors.FRONT_DIR_X;
-        dirY[WallSensorInputs.FRONT] = QbConfig.WallSensors.FRONT_DIR_Y;
-        dirX[WallSensorInputs.LEFT] = QbConfig.WallSensors.LEFT_DIR_X;
-        dirY[WallSensorInputs.LEFT] = QbConfig.WallSensors.LEFT_DIR_Y;
-        dirX[WallSensorInputs.RIGHT] = QbConfig.WallSensors.RIGHT_DIR_X;
-        dirY[WallSensorInputs.RIGHT] = QbConfig.WallSensors.RIGHT_DIR_Y;
-        dirX[WallSensorInputs.REAR] = QbConfig.WallSensors.REAR_DIR_X;
-        dirY[WallSensorInputs.REAR] = QbConfig.WallSensors.REAR_DIR_Y;
+        mount(WallSensorInputs.FRONT, QbConfig.WallSensors.FRONT_LENS_X_M, QbConfig.WallSensors.FRONT_LENS_Y_M,
+                QbConfig.WallSensors.FRONT_DIR_X, QbConfig.WallSensors.FRONT_DIR_Y);
+        mount(WallSensorInputs.LEFT, QbConfig.WallSensors.LEFT_LENS_X_M, QbConfig.WallSensors.LEFT_LENS_Y_M,
+                QbConfig.WallSensors.LEFT_DIR_X, QbConfig.WallSensors.LEFT_DIR_Y);
+        mount(WallSensorInputs.RIGHT, QbConfig.WallSensors.RIGHT_LENS_X_M, QbConfig.WallSensors.RIGHT_LENS_Y_M,
+                QbConfig.WallSensors.RIGHT_DIR_X, QbConfig.WallSensors.RIGHT_DIR_Y);
+        mount(WallSensorInputs.REAR, QbConfig.WallSensors.REAR_LENS_X_M, QbConfig.WallSensors.REAR_LENS_Y_M,
+                QbConfig.WallSensors.REAR_DIR_X, QbConfig.WallSensors.REAR_DIR_Y);
         halfConeRad = 0.5 * QbConfig.WallSensors.CONE_FULL_RAD;
         size = FieldConfig.FIELD_SIZE_M;
-        for (int f = 0; f < FACES; f++) {
-            reason[f] = RejectReason.NONE;
-        }
+        Arrays.fill(reason, RejectReason.NONE);
     }
 
-    /** Forgets every face's samples and marks (a new OpMode, a re-seed). */
+    private void mount(int face, double x, double y, double ux, double uy) {
+        lensX[face] = x;
+        lensY[face] = y;
+        dirX[face] = ux;
+        dirY[face] = uy;
+    }
+
+    /** Forgets every face's samples and marks. */
     public void clear() {
         for (int f = 0; f < FACES; f++) {
             clearFace(f);
             wallOf[f] = -1;
             lastRaw[f] = Double.NaN;
             stillUsed[f] = false;
-            clean[f] = false;
             reason[f] = RejectReason.NONE;
         }
     }
@@ -183,22 +170,12 @@ public final class WallUpdate {
         return reason[face];
     }
 
-    /** The face passed every geometric gate this loop (9.8; for docking). */
-    public boolean cleanNow(int face) {
-        return clean[face];
-    }
-
-    /** Escapes applied (9.6). */
+    /** Escapes applied. */
     public long escapes() {
         return escapes;
     }
 
-    /**
-     * One loop, step 5e (after the anchors).
-     *
-     * @param recs one record per face, {@link WallSensorInputs} order
-     * @return the updates applied
-     */
+    /** One loop, after the anchors; {@code recs} are in {@link WallSensorInputs} order. Returns the updates applied. */
     public int process(WallSensorInputs in, WallSensors sensors, boolean ehLost, long nowNs, Motion m,
                        OdomHistory oh, RangeLayer rl, PoseUncertainty u, UpdateRecord[] recs) {
         sensors.update(in);
@@ -208,8 +185,6 @@ public final class WallUpdate {
             UpdateRecord rec = recs[f];
             rec.clear();
             rec.source = UpdateRecord.SOURCE_WALL;
-            rec.face = f;
-            clean[f] = false;
             RejectReason r = gates(f, in, sensors, ehLost, nowNs, m, oh, rl, u, rec);
             reason[f] = r;
             if (r != RejectReason.NONE) {
@@ -241,7 +216,7 @@ public final class WallUpdate {
         double py = rl.bestY();
         double ph = rl.bestH();
         boolean haveWall = facing(f, px, py, ph);
-        // STUCK: the same raw value for WALL_STUCK_S while the predicted range changed
+        // the same raw value while the predicted range changed
         double raw = in.raw[f];
         if (in.fresh[f] && (raw != lastRaw[f] || Double.isNaN(lastRaw[f]))) {
             lastRaw[f] = raw;
@@ -288,12 +263,11 @@ public final class WallUpdate {
         if (hitsElement(f, lo, hi, tx, ty)) {
             return RejectReason.CONE_HITS_FIELD_ELEMENT;
         }
-        clean[f] = true;
         double vn = m.vxMps * gNx + m.vyMps * gNy;
         if (Math.abs(vn) > params.maxNormalSpeedMps || Math.abs(m.omegaRadPerS) > params.maxTurnRadPerS) {
             return RejectReason.WALL_MOVING_TOO_FAST;
         }
-        // store this loop's fresh sample as an innovation at its own time
+        // store this loop's fresh sample as an innovation at its own time, against its current wall (with the bias)
         if (sensors.freshThisLoop(f)) {
             long ts = sensors.timeAtNs(f, 0);
             double sx = px;
@@ -306,11 +280,10 @@ public final class WallUpdate {
                 sh = pose3[2];
             }
             double rHat = predicted(f, sx, sy, sh);
-            pushNu(f, ts, sensors.rangeAtM(f, 0) - rHat, sensors.rangeAtM(f, 0), sx, sy);
+            pushNu(f, ts, sensors.rangeAtM(f, 0) - rHat, sx, sy);
         }
         double window = f == WallSensorInputs.FRONT ? params.windowFrontS : params.windowS;
         int n = 0;
-        long newest = Long.MIN_VALUE;
         double newestX = px;
         double newestY = py;
         double mn = Double.POSITIVE_INFINITY;
@@ -321,7 +294,6 @@ public final class WallUpdate {
                 break;
             }
             if (k == 0) {
-                newest = nuT[f][i];
                 newestX = nuX[f][i];
                 newestY = nuY[f][i];
             }
@@ -337,16 +309,14 @@ public final class WallUpdate {
             return RejectReason.NOT_STEADY;
         }
         double median = WallSensors.median(med, n);
-        rec.z = median;
         rec.nu = median;
-        rec.captureNs = newest;
         if (median < -params.blockedM) {
             return RejectReason.BLOCKED;
         }
         if (median > params.readThroughM) {
             return RejectReason.READ_THROUGH;
         }
-        // the row at the newest sample's time, through H_cap (7.3)
+        // the row at the newest sample's time
         double h0 = -gNx;
         double h1 = -gNy;
         double c = StrictMath.cos(ph);
@@ -369,7 +339,7 @@ public final class WallUpdate {
         } else {
             escapeCount[f] = 0;
         }
-        double sVar = rowVar(u, h0, h1, h2) + r;
+        double sVar = Kalman3.rowVariance(u.matrix(), h0, h1, h2) + r;
         double d2 = median * median / sVar;
         rec.d2 = d2;
         if (!escape && !(d2 <= CHI2_1)) {
@@ -388,16 +358,14 @@ public final class WallUpdate {
             }
         }
         if (rl.blockedThisLoop()) {
-            return RejectReason.NONE; // the loop after an APPLY fold takes no range update (12.3); not a refusal
+            return RejectReason.NONE; // the loop after an APPLY fold takes no range update; not a refusal
         }
         gate.set(escape ? Double.POSITIVE_INFINITY : params.gateM, RejectReason.OUTSIDE_GATE,
                 escape ? Double.POSITIVE_INFINITY : CHI2_1, RejectReason.INCONSISTENT);
         if (!rl.update1(median, 0.0, h0, h1, h2, r, gate, rec)) {
             return rec.reason;
         }
-        rec.source = UpdateRecord.SOURCE_WALL;
-        rec.face = f;
-        // the samples now describe the old pose: shift the stored innovations by the applied correction
+        // the stored samples describe the old pose: shift them by the applied correction
         double shift = -(h0 * rec.dxM + h1 * rec.dyM + h2 * rec.dHRad);
         for (int k = 0; k < nuSize[f]; k++) {
             nu[f][(nuHead[f] - k + RING) % RING] += shift;
@@ -415,9 +383,9 @@ public final class WallUpdate {
         return RejectReason.NONE;
     }
 
-    /** The escape (9.6): off unless enabled; true when this median may be applied outside the gate. */
+    /** True when this median may be applied outside the gate. */
     private boolean escapeCheck(int f, double median, long nowNs, PoseUncertainty u) {
-        if (!params.escapeEnabled || !clean[f]) {
+        if (!params.escapeEnabled) {
             escapeCount[f] = 0;
             return false;
         }
@@ -433,11 +401,7 @@ public final class WallUpdate {
                 && sigmaAlong > params.escapeSigmaM;
     }
 
-    private static double rowVar(PoseUncertainty u, double h0, double h1, double h2) {
-        return Kalman3.rowVariance(u.matrix(), h0, h1, h2);
-    }
-
-    private void pushNu(int f, long ts, double v, double range, double x, double y) {
+    private void pushNu(int f, long ts, double v, double x, double y) {
         if (nuSize[f] > 0 && ts <= nuT[f][nuHead[f]]) {
             return;
         }
@@ -445,7 +409,6 @@ public final class WallUpdate {
         int i = nuHead[f];
         nuT[f][i] = ts;
         nu[f][i] = v;
-        nuR[f][i] = range;
         nuX[f][i] = x;
         nuY[f][i] = y;
         if (nuSize[f] < RING) {
@@ -453,7 +416,7 @@ public final class WallUpdate {
         }
     }
 
-    /** The predicted reading of face {@code f} at pose (x, y, h) against its current wall (with the bias). */
+    /** The reading of face {@code f} at pose (x, y, h) against its current wall. */
     private double predicted(int f, double x, double y, double h) {
         double c = StrictMath.cos(h);
         double s = StrictMath.sin(h);
@@ -462,10 +425,7 @@ public final class WallUpdate {
         return gW - (gNx * wx + gNy * wy) - params.biasM;
     }
 
-    /**
-     * Picks the wall the face's beam points at most squarely; sets the scratch geometry. False when the lens is
-     * outside the field or no wall is ahead.
-     */
+    /** Picks the wall the face's beam points at most squarely and sets the scratch geometry; false if none is ahead. */
     private boolean facing(int f, double x, double y, double h) {
         double c = StrictMath.cos(h);
         double s = StrictMath.sin(h);
@@ -499,9 +459,8 @@ public final class WallUpdate {
         return gD > 0;
     }
 
-    /** True when the spot [lo, hi] (tangent coordinate) overlaps a reject zone on the current wall. */
+    /** True when the spot [lo, hi] along the current wall overlaps a FLOWER or a GARDEN. */
     private boolean hitsElement(int f, double lo, double hi, double tx, double ty) {
-        // FLOWER axes, one per wall (game manual positions in FieldConfig)
         double axis;
         switch (gWall) {
             case WALL_RED:
@@ -520,8 +479,7 @@ public final class WallUpdate {
         if (overlaps(lo, hi, axis - params.flowerZoneHalfM, axis + params.flowerZoneHalfM)) {
             return true;
         }
-        // the rear sensor also rejects a GARDEN (balls in its low cone): red on the audience wall, blue (the half-turn
-        // image) on the rear wall
+        // the rear sensor's low cone also sees the balls in a GARDEN: red's on the audience wall, blue's on the rear wall
         if (f == WallSensorInputs.REAR) {
             if (gWall == WALL_AUDIENCE) {
                 return overlapsSpan(lo, hi, tx * FieldConfig.ZONE_GARDEN_RED_X_MIN_M,
@@ -551,20 +509,15 @@ public final class WallUpdate {
         return w == WALL_REAR ? size : 0.0;
     }
 
-    /** Outward normal x of wall {@code w}. */
     public static double normalX(int w) {
         return w == WALL_RED ? -1.0 : w == WALL_BLUE ? 1.0 : 0.0;
     }
 
-    /** Outward normal y of wall {@code w}. */
     public static double normalY(int w) {
         return w == WALL_AUDIENCE ? -1.0 : w == WALL_REAR ? 1.0 : 0.0;
     }
 
-    /**
-     * The predicted reading of face {@code f} (m) at pose (x, y, h) against the wall it faces most squarely, with the
-     * bias; NaN when no wall is ahead. For tests and docking.
-     */
+    /** The predicted reading of face {@code f} (m) at a pose against the wall it faces; NaN when no wall is ahead. */
     public double predictedReadingM(int f, double x, double y, double h) {
         if (!facing(f, x, y, h)) {
             return Double.NaN;

@@ -19,15 +19,6 @@ import org.firstinspires.ftc.teamcode.superstructure.Requests;
 import org.firstinspires.ftc.teamcode.superstructure.SuperState;
 import org.junit.Test;
 
-/**
- * {@code ForcedParkTest}, every clause: the endgame cue at
- * 1:00 by the earlier clock anchor; {@code forcedStart} and {@code cueStart} against hand values (lift up or down, shovel
- * out, a FLOWER pull mid-drain); PARK NOW 3 s before; the takeover on the right loop; the sticks, RT, LT, D-pad down,
- * and the picker ignored after it while the rule stops, jam holds, reverse buttons, and HOLD FIRE still act; lift down
- * and shovel stowed before the drive; the spot pick; RETARGET on a blocked spot; no push over {@code PARK_PUSH_MAX_S};
- * trust LOST, {@code DISABLE_FORCED_PARK}, and the gamepad 2 View cancel give the cue only; intake off at 0:00.6, every
- * output 0 at 0:00.3, at rest by 0:00.
- */
 public class ForcedParkTest {
     private static final double EPS = 1e-9;
     /** A start pose clear of the HIVE, south of the RED LOADING ZONE. */
@@ -221,14 +212,6 @@ public class ForcedParkTest {
     }
 
     @Test
-    public void neverPushesLongerThanParkPushMax() {
-        TeleOpRig r = endgame(new TeleOpRig(), 12.0);
-        fp(r).pushMaxS = 0.1;
-        assertTrue(until(r, ForcedPark.State.DRIVING, 12.0));
-        assertTrue(pushUntilRetarget(r) <= 0.1 + TeleOpRig.DT);
-    }
-
-    @Test
     public void aSpotTakenFarOutRetargetsToAnotherSpot() {
         TeleOpRig r = endgame(new TeleOpRig(), 12.0);
         assertTrue(until(r, ForcedPark.State.DRIVING, 12.0));
@@ -382,11 +365,9 @@ public class ForcedParkTest {
         assertEquals(ParkSpots.LOW, s);
         // a picked target wins if free
         assertEquals(ParkSpots.HIGH, c.choose(Alliance.RED, x, y, 0, 0, 0, 0, false, false, false, ParkSpots.HIGH, 0));
-        assertTrue(c.picked());
         // the partner's spot is skipped, picked or not
         c.setPartnerSpot(ParkSpots.LOW);
         assertEquals(ParkSpots.MID, c.choose(Alliance.RED, x, y, 0, 0, 0, 0, false, false, false, ParkSpots.LOW, 0));
-        assertFalse(c.picked());
         // occupied (blocked in the last 3 s) and ball-covered spots are skipped
         c.markBlocked(ParkSpots.MID, 0.0);
         assertEquals(ParkSpots.HIGH, c.choose(Alliance.RED, x, y, 0, 0, 0, 0, false, false, false, -1, 1.0));

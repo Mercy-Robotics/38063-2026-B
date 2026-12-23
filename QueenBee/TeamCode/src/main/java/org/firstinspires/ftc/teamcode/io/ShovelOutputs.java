@@ -1,43 +1,36 @@
 package org.firstinspires.ftc.teamcode.io;
 
+import org.firstinspires.ftc.teamcode.logging.LogFields;
 import org.firstinspires.ftc.teamcode.logging.LogRecord;
 
 /**
- * FLOWER shovel v2 command: one position per loop, sent on change.
- * {@code commanded} false (the safe default) sends nothing, so nothing moves. Only the shovel owner sets these fields
- * ({@code ShovelOwnerTest}): only {@code subsystems/Shovel}, driven by {@code ShovelMachine}, whose FLOWER-target
- * and empty-robot checks then cannot be bypassed. FLOWER only, never a floor scoop.
+ * FLOWER shovel command: one position per loop. Only {@code subsystems/Shovel} sets these fields
+ * ({@code ShovelOwnerTest}), so its FLOWER-target and empty-robot checks cannot be bypassed.
  * <p>
- * <b>Limp</b> ({@link #pwmEnabled} false; SHOVEL-SPEC-v2 8.1 and F6, R203, provisional [VERIFY SHOVEL-v2]): the servo
- * gets no signal, so it holds no torque: after the seat at INSERT (shoes on the tile) and at the STOW contact (lugs on
- * the pads). No position is sent while limp, and the hardware turns the PWM off once, through the slow-write queue. The
- * limp state stays until the next loop with {@link #pwmEnabled} true <i>and</i> {@link #commanded} true: that position
- * write turns the signal on again. So the safe default ({@code commanded} false, {@code pwmEnabled} true) changes
- * nothing: a limp shovel stays limp, a held one keeps its last pulse.
+ * Limp ({@link #pwmEnabled} false) removes the servo signal, so it holds no torque [VERIFY SHOVEL-v2]. It lasts until a
+ * loop with {@link #commanded} and {@link #pwmEnabled} both true, so the safe default leaves a limp shovel limp and a held
+ * one held.
  */
-public final class ShovelOutputs {
-    /** Send {@link #positionCmd} this loop (false = nothing sent). */
-    public boolean commanded;
-    /** Shovel position (servo units); the hardware maps it to a second corner-pivot servo if the spec has one [WAIT SHOVEL-SPEC-v2]. */
-    public double positionCmd;
-    /** False = limp: no signal, no position sent (see the class comment). True (the default) = normal. */
-    public boolean pwmEnabled = true;
+public final class ShovelOutputs implements LogFields {
+    public boolean commanded; // false = nothing is sent
+    public double positionCmd; // servo units
+    public boolean pwmEnabled = true; // false = limp
 
-    /** Writes every field in the fixed order. */
+    @Override
     public void write(LogRecord r) {
         r.putBool(commanded);
         r.putDouble(positionCmd);
         r.putBool(pwmEnabled);
     }
 
-    /** Reads every field in the order {@link #write} wrote them. */
+    @Override
     public void read(LogRecord r) {
         commanded = r.getBool();
         positionCmd = r.getDouble();
         pwmEnabled = r.getBool();
     }
 
-    /** The safe default: nothing moves, nothing is sent that could move anything, the PWM state unchanged. */
+    /** The safe default: nothing moves. */
     public void safe() {
         commanded = false;
         pwmEnabled = true;
@@ -49,10 +42,13 @@ public final class ShovelOutputs {
     }
 
     /**
-     * The servo channels this loop's position goes to: 0 while limp, else {@link ShovelIO#channelsToSend}. Every world
-     * uses this, so a limp shovel never gets a position (which would turn its signal back on).
+     * The servo channels this loop's position goes to: 0 while limp, not commanded, or not finite; otherwise the shovel's
+     * channel count clamped to 1 to {@link ShovelInputs#MAX_CHANNELS}.
      */
     public int channelsToSend(int channels) {
-        return pwmEnabled ? ShovelIO.channelsToSend(this, channels) : 0;
+        if (!pwmEnabled || !commanded || Double.isNaN(positionCmd) || Double.isInfinite(positionCmd)) {
+            return 0;
+        }
+        return Math.max(1, Math.min(ShovelInputs.MAX_CHANNELS, channels));
     }
 }

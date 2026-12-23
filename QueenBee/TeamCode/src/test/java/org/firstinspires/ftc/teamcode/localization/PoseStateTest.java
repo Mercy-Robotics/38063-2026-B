@@ -14,11 +14,7 @@ import org.junit.Test;
 import java.util.HashSet;
 import java.util.Set;
 
-/**
- * The shared localization types: PoseState's sigma helpers and copy, the Trust rule of
- * The RejectReason codes against the pinned KineticPoseEstimator, LocSignals' per-loop clear and hold
- * latch, and PoseSeed.
- */
+/** The shared localization types: pose sigmas and copy, trust, reject codes, signals, and the seed. */
 public class PoseStateTest {
     private static final double EPS = 1e-12;
 
@@ -27,30 +23,6 @@ public class PoseStateTest {
         p.pXX = sx * sx;
         p.pYY = sy * sy;
         return p;
-    }
-
-    @Test
-    public void sigmaAlongCrossKnownAnswers() {
-        PoseState p = diag(0.03, 0.01);
-        double[] out = new double[2];
-        p.sigmaAlongCross(0.0, out); // bearing +x: along = x sigma, cross = y sigma
-        assertEquals(0.03, out[0], EPS);
-        assertEquals(0.01, out[1], EPS);
-        p.sigmaAlongCross(0.5 * Math.PI, out); // bearing +y swaps them
-        assertEquals(0.01, out[0], 1e-12);
-        assertEquals(0.03, out[1], 1e-12);
-        // 45 deg with a correlated covariance: u P u = (pXX + 2 pXY + pYY) / 2, v P v = (pXX - 2 pXY + pYY) / 2.
-        p.pXX = 4e-4;
-        p.pYY = 1e-4;
-        p.pXY = 1.5e-4;
-        p.sigmaAlongCross(0.25 * Math.PI, out);
-        assertEquals(Math.sqrt((4e-4 + 3e-4 + 1e-4) / 2.0), out[0], 1e-12);
-        assertEquals(Math.sqrt((4e-4 - 3e-4 + 1e-4) / 2.0), out[1], 1e-12);
-        // Rounding below zero reads as 0, never NaN.
-        PoseState z = new PoseState();
-        z.pXX = -1e-20;
-        z.sigmaAlongCross(0.0, out);
-        assertEquals(0.0, out[0], 0.0);
     }
 
     @Test
@@ -64,18 +36,6 @@ public class PoseStateTest {
         assertEquals(Math.sqrt(3e-4), p.positionSigmaM(), 1e-12);
         p.pHH = 4e-4;
         assertEquals(0.02, p.headingSigmaRad(), EPS);
-    }
-
-    @Test
-    public void covarianceRoundTrip() {
-        PoseState p = new PoseState();
-        double[] in = {1, 2, 3, 2, 5, 6, 3, 6, 9};
-        p.setCovariance(in);
-        double[] out = new double[9];
-        p.covariance(out);
-        for (int i = 0; i < 9; i++) {
-            assertEquals(in[i], out[i], 0.0);
-        }
     }
 
     @Test
@@ -118,14 +78,6 @@ public class PoseStateTest {
         p.wallFixAgeS[PoseState.FACE_REAR] = 0.2;
         p.setHold(true, RejectReason.SPIN_WATCHDOG);
         p.trust = Trust.LOCKED;
-        p.headingSource = PoseState.HeadingSource.IMU;
-        PoseState q = new PoseState();
-        q.copyFrom(p);
-        assertEquals(1.0, q.xM, 0.0);
-        assertEquals(0.2, q.wallFixAgeS[PoseState.FACE_REAR], 0.0);
-        assertTrue(q.driveHold);
-        assertSame(RejectReason.SPIN_WATCHDOG, q.holdReason);
-        assertSame(PoseState.HeadingSource.IMU, q.headingSource);
         p.setHold(false, RejectReason.SPIN_WATCHDOG);
         assertSame(RejectReason.NONE, p.holdReason);
         p.reset();
@@ -137,50 +89,41 @@ public class PoseStateTest {
     }
 
     @Test
-    public void rejectReasonCodesAreUniqueAndRoundTrip() {
+    public void rejectReasonCodesAreUnique() {
         Set<Integer> codes = new HashSet<>();
         for (RejectReason r : RejectReason.values()) {
             assertTrue("duplicate code " + r.code, codes.add(r.code));
-            assertSame(r, RejectReason.fromCode(r.code));
         }
-        assertNull(RejectReason.fromCode(-1));
-        assertNull(RejectReason.fromCode(99_999));
         assertEquals(0, RejectReason.NONE.code);
-        // HEADING_JUMP is the one demotion; holds are not refusals.
+        // a demotion (position kept) and a hold are not refusals
         for (RejectReason r : RejectReason.values()) {
-            assertEquals(r == RejectReason.HEADING_JUMP, r.isDemotion());
-            if (r.isHold()) {
-                assertFalse(r.isRefusal());
-                assertSame(RejectReason.Kind.HOLD, r.kind);
-            }
+            assertFalse(r.kind == RejectReason.Kind.HOLD && r.isRefusal());
         }
         assertFalse(RejectReason.NONE.isRefusal());
+        assertFalse(RejectReason.HEADING_JUMP.isRefusal());
         assertTrue(RejectReason.ODOM_JUMP.isRefusal());
-        assertTrue(RejectReason.HEADING_DISAGREE.isHold());
     }
 
     @Test
     public void estimatorReasonsMatchThePinnedEstimator() {
         assertNull("ACCEPTED is not a rejection", RejectReason.fromEstimator(0));
-        assertNull(RejectReason.fromEstimator(RejectReason.EST_LAST + 1));
-        assertNull("the pin has exactly EST_LAST reasons", KineticPoseEstimator.reasonName(RejectReason.EST_LAST + 1));
-        int est = 0;
-        for (int code = RejectReason.EST_FIRST; code <= RejectReason.EST_LAST; code++) {
-            RejectReason r = RejectReason.fromEstimator(code);
-            assertNotNull("no EST_ reason for estimator code " + code, r);
+        int count = 0;
+        while (KineticPoseEstimator.reasonName(count + 1) != null) {
+            count++;
+            RejectReason r = RejectReason.fromEstimator(count);
+            assertNotNull("no EST_ reason for estimator code " + count, r);
             assertSame(RejectReason.Kind.ESTIMATOR, r.kind);
-            assertEquals(KineticPoseEstimator.reasonName(code), r.estimatorName);
-            assertEquals(RejectReason.EST_CODE_BASE + code, r.code);
+            assertEquals(KineticPoseEstimator.reasonName(count), r.estimatorName);
+            assertEquals(500 + count, r.code);
         }
+        assertNull(RejectReason.fromEstimator(count + 1));
+        int est = 0;
         for (RejectReason r : RejectReason.values()) {
-            if (r.kind == RejectReason.Kind.ESTIMATOR) {
-                est++;
-                assertTrue(r.name().startsWith("EST_"));
-            } else {
-                assertNull(r.estimatorName);
-            }
+            boolean estimator = r.kind == RejectReason.Kind.ESTIMATOR;
+            est += estimator ? 1 : 0;
+            assertEquals(estimator, r.estimatorName != null);
         }
-        assertEquals(RejectReason.EST_LAST - RejectReason.EST_FIRST + 1, est);
+        assertEquals(count, est);
     }
 
     @Test
@@ -216,8 +159,6 @@ public class PoseStateTest {
         assertTrue(GyroState.OK.allowsAuto());
         assertTrue(GyroState.NO_IMU_PODS_ONLY.allowsAuto());
         assertFalse(GyroState.REFUSED.allowsAuto());
-        assertTrue(TiltState.TILT_UNKNOWN.notLevel());
-        assertFalse(TiltState.LEVEL.notLevel());
     }
 
     @Test

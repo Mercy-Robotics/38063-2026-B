@@ -6,7 +6,7 @@ import com.kinetic.KineticPoseEstimator;
 import java.util.ArrayList;
 import java.util.List;
 
-/** A {@link KineticPort} that counts and records every call (UpdateOrderTest, PublisherTest, batch sims). */
+/** A {@link KineticPort} that counts and records every call. */
 public final class CountingKineticPort implements KineticPort {
     public final List<String> calls = new ArrayList<>();
     public final List<String> inputGroups = new ArrayList<>();
@@ -16,7 +16,6 @@ public final class CountingKineticPort implements KineticPort {
     public int afterOpMode;
     public int loops;
     public int poses;
-    /** {@link #estimator} calls (EstimatorPublishTest: only from step 15). */
     public int estimators;
     public KineticPoseEstimator lastEstimator;
     public boolean competition;
@@ -25,7 +24,6 @@ public final class CountingKineticPort implements KineticPort {
     public String lastPoseTopic;
     public String lastPoseFrame;
     public RuntimeException throwOnLoop;
-    /** {@link #mechanismControl} calls (made once at construction, never per loop). */
     public int mechanismControls;
 
     @Override
@@ -96,7 +94,6 @@ public final class CountingKineticPort implements KineticPort {
         calls.add("pedroAdapter");
     }
 
-    /** A plain controller (the same control math as the live one, not registered with Kinetic). */
     @Override
     public KineticMechanismControl mechanismControl(String name, KineticMechanismControl.Type type) {
         mechanismControls++;

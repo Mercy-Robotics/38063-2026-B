@@ -9,10 +9,8 @@ import org.firstinspires.ftc.teamcode.game.ParkSpots;
 import org.firstinspires.ftc.teamcode.math.Pose2;
 
 /**
- * The planner's node table, in the RED field frame F, meters and radians.
- * The planner works in RED only: {@link WorldSnapshot#fill} turns a BLUE world half a turn first. Every number comes from
- * {@link FieldPoints} and {@link ParkSpots} (game-manual field values and team spot choices) or {@code FieldConfig}.
- * Tables are built once at class load; every query is pure and allocation-free.
+ * The planner's node table, in the RED field frame, meters and radians. Built once at class load; every query is pure
+ * and allocation-free.
  */
 public final class PlanField {
     private PlanField() {
@@ -22,39 +20,35 @@ public final class PlanField {
     public static final double SIZE_M = FieldFrames.SIZE_M;
     public static final double HALF_M = FieldFrames.HALF_M;
 
-    // ---------------------------------------------------------------- robot
     /** Half the footprint's diagonal (m): the keep-out inflation. */
-    public static final double HALF_DIAG_M = StrictMath.hypot(QbConfig.Size.EXTENT_FRONT_M, QbConfig.Size.EXTENT_LEFT_M);
+    public static final double HALF_DIAG_M = StrictMath.hypot(QbConfig.Size.EXTENT_FRONT_M,
+            QbConfig.Size.EXTENT_LEFT_M);
     /** The turret axis along the robot's x (m, negative = behind the center). */
     public static final double TURRET_X_M = QbConfig.Turret.AXIS_X_M;
 
-    // ---------------------------------------------------------------- HIVE and shots
-    /** The red aim column x (m) and the two up-CELL aim points' y (audience below the pivot plane, rear above). */
+    /** The red up-CELL aim points (m). */
     public static final double AIM_X_M = FieldConfig.HIVE_RED_CENTER_X_M;
     public static final double AIM_AUD_Y_M = HALF_M - FieldConfig.HIVE_AIM_OUT_M;
     public static final double AIM_REAR_Y_M = HALF_M + FieldConfig.HIVE_AIM_OUT_M;
-    /** Shot range from the turret axis to the aim point [est, shot table]. */
+    /** Shot range from the turret axis to the aim point [est]. */
     public static final double SHOT_MIN_M = 30.0 * M_PER_IN;
     public static final double SHOT_MAX_M = 72.0 * M_PER_IN;
     /** The team cone about the CELL's outward axis, and the turret's hard limit. */
     public static final double TEAM_CONE_RAD = StrictMath.toRadians(30.0);
     public static final double HARD_CONE_RAD = StrictMath.toRadians(70.0);
-    /** Margin kept around the HIVE frame on top of the robot's half diagonal (m) [TUNE]. */
-    public static final double HIVE_MARGIN_M = 0.0;
-    /** The HIVE keep-out (m): the frame (centered on the field) grown by the half diagonal and the margin (G417). */
-    public static final double HIVE_X_MIN = HALF_M - FieldConfig.HIVE_FRAME_WIDTH_M / 2.0 - HALF_DIAG_M - HIVE_MARGIN_M;
-    public static final double HIVE_X_MAX = HALF_M + FieldConfig.HIVE_FRAME_WIDTH_M / 2.0 + HALF_DIAG_M + HIVE_MARGIN_M;
-    public static final double HIVE_Y_MIN = HALF_M - FieldConfig.HIVE_FRAME_DEPTH_M / 2.0 - HALF_DIAG_M - HIVE_MARGIN_M;
-    public static final double HIVE_Y_MAX = HALF_M + FieldConfig.HIVE_FRAME_DEPTH_M / 2.0 + HALF_DIAG_M + HIVE_MARGIN_M;
-    /** The HIVE frame itself (m), for the G417 referee. */
+    /** The HIVE keep-out for the robot's center (m, G417): the frame grown by the half diagonal. */
+    public static final double HIVE_X_MIN = HALF_M - FieldConfig.HIVE_FRAME_WIDTH_M / 2.0 - HALF_DIAG_M;
+    public static final double HIVE_X_MAX = HALF_M + FieldConfig.HIVE_FRAME_WIDTH_M / 2.0 + HALF_DIAG_M;
+    public static final double HIVE_Y_MIN = HALF_M - FieldConfig.HIVE_FRAME_DEPTH_M / 2.0 - HALF_DIAG_M;
+    public static final double HIVE_Y_MAX = HALF_M + FieldConfig.HIVE_FRAME_DEPTH_M / 2.0 + HALF_DIAG_M;
+    /** The HIVE frame itself (m). */
     public static final double FRAME_X_MIN = HALF_M - FieldConfig.HIVE_FRAME_WIDTH_M / 2.0;
     public static final double FRAME_X_MAX = HALF_M + FieldConfig.HIVE_FRAME_WIDTH_M / 2.0;
     public static final double FRAME_Y_MIN = HALF_M - FieldConfig.HIVE_FRAME_DEPTH_M / 2.0;
     public static final double FRAME_Y_MAX = HALF_M + FieldConfig.HIVE_FRAME_DEPTH_M / 2.0;
-    /** G402 in AUTO: the robot's center stays at or below this x (half the field less the half diagonal and 0.5 in). */
+    /** G402 in AUTO: the robot's center stays at or below this x. */
     public static final double CENTER_X_LIMIT_M = HALF_M - HALF_DIAG_M - 0.5 * M_PER_IN;
 
-    // ---------------------------------------------------------------- shot spots
     public static final int SPOT_GL = 0;
     public static final int SPOT_S1 = 1;
     public static final int SPOT_A2 = 2;
@@ -62,45 +56,40 @@ public final class PlanField {
     public static final int SPOT_FR_DOCK = 4;
     public static final int SPOT_FR_PRE = 5;
     public static final int SPOT_R2 = 6;
-    /** AW: the audience CELL off the audience wall (a Mode 2 script node; not in the planner's menu yet). */
+    /** Off the audience wall; for scripts only. */
     public static final int SPOT_AW = 7;
     public static final int SPOT_COUNT = 8;
-    /** The spots the planner's menus offer: the first {@code PLANNER_SPOTS} ids (AW is for scripts only). */
+    /** The planner's menus offer the ids below this. */
     public static final int PLANNER_SPOTS = 7;
-    /** "Shoot from where the robot is" (no move): the spot id a SHOOT task carries for it. */
+    /** "Shoot from where the robot is". */
     public static final int SPOT_HERE = -1;
 
     private static final String[] SPOT_NAMES = {"GL", "S1", "A2", "LA", "FRdock", "FRpre", "R2", "AW"};
     static final double[] SPOT_X = new double[SPOT_COUNT];
     static final double[] SPOT_Y = new double[SPOT_COUNT];
     static final double[] SPOT_H = new double[SPOT_COUNT];
-    /** True: the spot is for the audience CELL. */
+    /** Whether the spot is for the audience CELL. */
     static final boolean[] SPOT_AUD = new boolean[SPOT_COUNT];
-    /** The on-the-move lane's start (LA0); the spot itself is the lane's end (LA1). */
+    /** The on-the-move lane's start; the spot itself is the lane's end. */
     public static final double LA0_X;
     public static final double LA0_Y;
 
-    // ---------------------------------------------------------------- FLOWERs, GARDEN, park
-    /** Our FLOWERs in the planner: 0 the alliance-wall one, 1 the rear one (WorldView FLOWER_OUR_WALL, FLOWER_OUR_REAR). */
+    /** 0 the alliance-wall FLOWER, 1 the rear one. */
     public static final int OUR_FLOWERS = 2;
     static final double[] DOCK_X = new double[OUR_FLOWERS];
     static final double[] DOCK_Y = new double[OUR_FLOWERS];
     static final double[] DOCK_H = new double[OUR_FLOWERS];
     static final double[] PRE_X = new double[OUR_FLOWERS];
     static final double[] PRE_Y = new double[OUR_FLOWERS];
-    public static final double[] FLOWER_AXIS_X = {FieldConfig.FLOWER_RED_WALL_AXIS_X_M, FieldConfig.FLOWER_REAR_AXIS_X_M};
-    public static final double[] FLOWER_AXIS_Y = {FieldConfig.FLOWER_RED_WALL_AXIS_Y_M, FieldConfig.FLOWER_REAR_AXIS_Y_M};
-    /** The GARDEN wall sweep: from the GL start pose to the corner. */
     public static final double GARDEN_START_X;
     public static final double GARDEN_START_Y;
     public static final double GARDEN_END_X;
     public static final double GARDEN_END_Y;
     public static final double GARDEN_H;
-    /** The park spots (Plow, Pmid, Phigh) at heading index 0 (heading 0, rear to the wall). */
+    /** At heading index 0 (rear to the wall). */
     static final double[] PARK_X = new double[ParkSpots.COUNT];
     static final double[] PARK_Y = new double[ParkSpots.COUNT];
     static final double[] PARK_H = new double[ParkSpots.COUNT];
-    /** The start pose of the record shape (GL). */
     public static final double START_X;
     public static final double START_Y;
     public static final double START_H;
@@ -170,7 +159,6 @@ public final class PlanField {
         return SPOT_AUD[spot];
     }
 
-    /** True for the on-the-move lane spot. */
     public static boolean spotOnTheMove(int spot) {
         return spot == SPOT_LA;
     }
@@ -207,15 +195,9 @@ public final class PlanField {
         return PARK_H[spot];
     }
 
-    /** The turret axis for a robot pose (writes x, y into out[0..1]). */
-    public static void turret(double x, double y, double h, double[] out) {
-        out[0] = x + TURRET_X_M * StrictMath.cos(h);
-        out[1] = y + TURRET_X_M * StrictMath.sin(h);
-    }
-
     /**
-     * The shot quality from a robot pose at the up CELL: 1 inside the range and the team cone, 0 outside the range or the
-     * hard cone, and a linear fade between the cones (the planner's hit factor). Allocation-free.
+     * The hit factor from a robot pose at the up CELL: 1 inside the range and the team cone, fading linearly to 0 at
+     * the hard cone, 0 outside the range.
      */
     public static double shotQuality(double x, double y, double h, boolean audience) {
         double tx = x + TURRET_X_M * StrictMath.cos(h);
@@ -227,7 +209,7 @@ public final class PlanField {
         if (d < SHOT_MIN_M || d > SHOT_MAX_M) {
             return 0.0;
         }
-        // the shot runs toward the CELL's outward axis: +y for the audience CELL (shot from the audience side), -y rear
+        // the shot runs toward the CELL's outward axis: +y for the audience CELL, -y for the rear one
         double along = audience ? dy : -dy;
         if (along <= 0.0) {
             return 0.0;
@@ -242,12 +224,11 @@ public final class PlanField {
         return 1.0 - (off - TEAM_CONE_RAD) / (HARD_CONE_RAD - TEAM_CONE_RAD);
     }
 
-    /** True when a point (robot center) is inside the HIVE keep-out. */
+    /** Whether a robot center is inside the HIVE keep-out. */
     public static boolean inKeepOut(double x, double y) {
         return x > HIVE_X_MIN && x < HIVE_X_MAX && y > HIVE_Y_MIN && y < HIVE_Y_MAX;
     }
 
-    /** True when a center path segment crosses the HIVE keep-out (slab test). */
     public static boolean segmentHitsKeepOut(double ax, double ay, double bx, double by) {
         return segmentHitsBox(ax, ay, bx, by, HIVE_X_MIN, HIVE_Y_MIN, HIVE_X_MAX, HIVE_Y_MAX);
     }
@@ -259,7 +240,7 @@ public final class PlanField {
         double t1 = 1.0;
         double dx = bx - ax;
         double dy = by - ay;
-        // four clip planes, unrolled (no array)
+        // the four clip planes, unrolled so there is no array
         double pk;
         double qk;
         for (int k = 0; k < 4; k++) {
@@ -305,15 +286,5 @@ public final class PlanField {
             }
         }
         return t1 - t0 > 1e-9;
-    }
-
-    /** The half-turn image of a RED pose for BLUE (or back): writes x, y, heading into out[0..2]. */
-    public static void mirror(double x, double y, double h, double[] out) {
-        FieldFrames.flip(x, y, h, out);
-    }
-
-    /** The robot's swept center x stays on our half in AUTO (G402). */
-    public static boolean ownHalf(double x) {
-        return x <= CENTER_X_LIMIT_M;
     }
 }

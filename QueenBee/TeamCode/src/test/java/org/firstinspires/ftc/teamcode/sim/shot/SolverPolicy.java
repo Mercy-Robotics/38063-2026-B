@@ -1,6 +1,5 @@
 package org.firstinspires.ftc.teamcode.sim.shot;
 
-import org.firstinspires.ftc.teamcode.config.QbTuning;
 import org.firstinspires.ftc.teamcode.core.Alerts;
 import org.firstinspires.ftc.teamcode.core.ComputeWorker;
 import org.firstinspires.ftc.teamcode.game.Alliance;
@@ -20,29 +19,11 @@ import org.firstinspires.ftc.teamcode.shot.ShotTrim;
 import org.firstinspires.ftc.teamcode.sim.SimShotSurfaces;
 
 /**
- * The robot's shot code as a {@link ShotPolicy}: the same {@link ShotStep} the robot runs at
- * step 8 ({@code MovingShotSolver} on the committed surfaces, its check, {@code ShotRules}, and {@code FireGate}), fed
- * the rig's noisy {@link ShotInputs} and only what {@link ShotRig.Known} says (never the rig's truth fields).
- * <ul>
- *   <li>The target is the policy's own: a {@link HiveModel} told our HIVE's tilt state ({@code Known.hiveTiltCode}),
- *       asked for our up CELL each loop, as the robot asks its localizer's HIVE model.</li>
- *   <li>The gate runs in AUTO_SCORE (the TeleOp default). The parameters are the committed ones with the calibration
- *       stage at C2: in the drawn and nominal worlds the robot's model values are the world's nominal values, which is
- *       what C2 certifies on the real robot. Under the committed C0 the gate refuses {@code UNCALIBRATED} for every
- *       auto-fire mode, as it must.</li>
- *   <li>It fires on the gate's permit and tells the gate ({@code noteFired}, the volley hysteresis). The decision
- *       carries the solver's P(make), the first blocking reason, and run B's predicted crossing.</li>
- *   <li>It learns from each fired shot ({@code onResult}) the way the practice trims do: the seen offset of the crossing from run B's predicted crossing, on the opening's
- *       right and up axes, with run B's vertical sensitivity. The rig measures the crossing exactly; on the robot the
- *       offset comes from tracked video or a marked board. This is what follows the drawn world's efficiency drift.</li>
- *   <li>When a trim passes half its bound ({@code ShotTrim.refitNeeded}, the "Refit the shot model" alert)
- * it stands in for the team's refit: like {@code ShotFit} on the shots since the last refit,
- *       the piece's efficiency terms (eta0 to eta4 and spinEta, so the spin ratio and the surface stay) are scaled by
- *       the trim at the bin that tripped times the mean speed residual left over those shots (up to
- *       {@link #REFIT_WINDOW}), and that piece's trims are re-seeded around it. V3's "trims plus refit" calibration is the same step. Without it a 200-shot set in the
- *       drawn world drifts past the 3% trim bound by design (-10% eta by shot 200) and the grid fails on LOW
- *       misses.</li>
- * </ul>
+ * The robot's own {@link ShotStep}, fed the rig's noisy inputs and only what {@link ShotRig.Known} says. The gate runs
+ * in AUTO_SCORE at calibration stage C2. <p> It learns from each fired shot as the practice trims do. When a trim
+ * passes half its bound it stands in for the team's refit: the piece's efficiency terms are scaled by that trim times
+ * the mean residual left, and the trims are re-seeded. Without it the drawn world's efficiency drift passes the trim
+ * bound within 200 shots.
  */
 public final class SolverPolicy implements ShotPolicy {
     private final ShotStep step;
@@ -50,33 +31,33 @@ public final class SolverPolicy implements ShotPolicy {
     private final ShotSolution sol = new ShotSolution();
     private final FireReasons fire = new FireReasons();
     private Alliance alliance = Alliance.RED;
-    /** The shot in flight: its inputs and solution at the fire loop, run B's sensitivity, and the opening's axes. */
+    /** The shot in flight: its solution, sensitivity, and the opening's axes. */
     private final ShotRecord pending = new ShotRecord();
     private boolean pendingValid;
     private double pendingVertPerV;
     private double pendingRangeM;
     private boolean pendingRaised;
+    private double predX;
+    private double predY;
+    private double predZ;
     private double rightX;
     private double rightY;
     private double upX;
     private double upY;
     private double upZ;
-    /** Shots per piece the stand-in refit averages (the last ones since the previous refit). */
+    /** Shots per piece the refit averages. */
     public static final int REFIT_WINDOW = 20;
     /**
-     * Shots of a piece since its last refit before another may run: a team refits after a batch of shots, never after
-     * every shot. Without it a second bin still over half its bound tripped a refit on every shot, each folding a
-     * one-shot residual, and the etas ran away (the nightly still grid lost every NECTAR shot to it).
+     * Shots of a piece between refits. Without it a second bin over half its bound refits on every shot, each folding
+     * in a one-shot residual, and the etas run away.
      */
     public static final int REFIT_MIN_SHOTS = 10;
     private final double[][] resid = new double[2][REFIT_WINDOW];
     private final int[] residN = new int[2];
-    /** Trim updates taken, and refits stood in for (tests and reports). */
     public int learned;
     public int refits;
     private final ShotParams p;
 
-    /** The rig is not read (only {@link ShotRig.Known} and the inputs are); the constructor form is the rig's. */
     public SolverPolicy(ShotRig rig) {
         p = ShotParams.defaults();
         p.calStage = ShotParams.STAGE_C2;
@@ -85,9 +66,13 @@ public final class SolverPolicy implements ShotPolicy {
         hive.setShotParams(p);
     }
 
-    /** The shot step (tests read its solver and gate). */
     public ShotStep step() {
         return step;
+    }
+
+    @Override
+    public ShotInputs inputs() {
+        return step.inputs();
     }
 
     @Override
@@ -106,16 +91,12 @@ public final class SolverPolicy implements ShotPolicy {
 
     @Override
     public void decide(ShotRig.Known known, ShotInputs in, Decision out) {
-        ShotInputs mine = step.inputs();
-        mine.copyFrom(in);
-        hive.target(alliance, (long) (known.tNowS * 1e9), mine.target);
-        in.target.copyFrom(mine.target);
+        hive.target(alliance, (long) (known.tNowS * 1e9), in.target);
         step.solveAndGate(alliance, FireMode.AUTO_SCORE, 0.0, sol, fire);
         out.feasible = sol.feasible;
         if (sol.feasible || sol.turretRad != 0.0) {
-            // As M5's AimMachine must: the solver's turret is the angle needed AT RELEASE, so the turret is led by the
-            // feedforward rate over tau and reaches it at release (the gate and run B push the turret forward by tau)
-            double tau = sol.releaseTimeS - mine.tNowS;
+            // the solver's turret is the angle needed at release, so lead it by the feedforward over tau
+            double tau = sol.releaseTimeS - in.tNowS;
             out.turretRad = sol.feasible && tau > 0.0 ? sol.turretRad - sol.turretRateRadPerS * tau : sol.turretRad;
             out.turretRateRadPerS = sol.turretRateRadPerS;
         }
@@ -129,25 +110,30 @@ public final class SolverPolicy implements ShotPolicy {
         out.pMake = sol.feasible ? sol.pMake : Double.NaN;
         out.fire = fire.permit;
         if (fire.permit) {
-            step.gate().noteFired(mine.tNowS, mine.target, mine.piece);
-            pending.capture(mine, sol);
+            step.gate().noteFired(in.tNowS, in.target, in.piece);
+            pending.solution.piece = sol.piece;
+            pending.solution.sigmaLat = sol.sigmaLat;
+            pending.solution.sigmaVert = sol.sigmaVert;
+            predX = sol.crossX;
+            predY = sol.crossY;
+            predZ = sol.crossZ;
             pendingValid = true;
-            pendingVertPerV = step.solver().vertPerVRel;
-            pendingRangeM = step.solver().verifyRangeM;
-            pendingRaised = KickerFeed.raised(mine.liftM);
-            // right of the shot as the shooter sees it: the shot runs against the opening's outward normal
-            double nx = mine.target.normal.x;
-            double ny = mine.target.normal.y;
+            pendingVertPerV = step.solver().vertPerVRel();
+            pendingRangeM = step.solver().verifyRangeM();
+            pendingRaised = KickerFeed.raised(in.liftM);
+            // right of the shot as the shooter sees it
+            double nx = in.target.normal.x;
+            double ny = in.target.normal.y;
             double h = Math.hypot(nx, ny);
             rightX = h > 1e-9 ? -ny / h : 0.0;
             rightY = h > 1e-9 ? nx / h : 0.0;
-            upX = mine.target.heightAxis.x;
-            upY = mine.target.heightAxis.y;
-            upZ = mine.target.heightAxis.z;
+            upX = in.target.heightAxis.x;
+            upY = in.target.heightAxis.y;
+            upZ = in.target.heightAxis.z;
         } else {
             FireReason r = fire.first();
             out.reasonCode = r == null ? -1 : r.code;
-            // NO_SOLUTION names the solver's first reason too (the reports' outcome table)
+            // NO_SOLUTION names the solver's first reason too
             out.reasonName = r == null ? "" : r == FireReason.NO_SOLUTION
                     ? r.name() + "/" + NoShotReason.name(NoShotReason.first(sol.noShotBits)) : r.name();
         }
@@ -160,12 +146,12 @@ public final class SolverPolicy implements ShotPolicy {
             return;
         }
         pendingValid = false;
-        double dx = rec.crossX - pending.solution.crossX;
-        double dy = rec.crossY - pending.solution.crossY;
-        double dz = rec.crossZ - pending.solution.crossZ;
+        double dx = rec.crossX - predX;
+        double dy = rec.crossY - predY;
+        double dz = rec.crossZ - predZ;
         pending.seenLatM = dx * rightX + dy * rightY;
         pending.seenVertM = dx * upX + dy * upY + dz * upZ;
-        pending.mark(rec.made ? ShotRecord.RESULT_MADE : ShotRecord.RESULT_MISS, 0);
+        pending.result = rec.made ? ShotRecord.RESULT_MADE : ShotRecord.RESULT_MISS;
         ShotTrim trim = step.trim();
         if (trim.addRecord(pending, pendingRangeM, pendingRaised, pendingVertPerV)) {
             learned++;
@@ -186,7 +172,7 @@ public final class SolverPolicy implements ShotPolicy {
         }
     }
 
-    /** The stand-in refit: fold {@code m} into the piece's efficiency, keep every other trim (see the class comment). */
+    /** Folds {@code m} into the piece's efficiency and keeps every other trim. */
     private void refit(ShotTrim trim, int piece, double m, double tripped) {
         double k = 1.0 + m;
         if (piece == ShotParams.NECTAR) {

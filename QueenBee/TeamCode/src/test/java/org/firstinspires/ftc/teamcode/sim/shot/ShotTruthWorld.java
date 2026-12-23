@@ -3,27 +3,10 @@ package org.firstinspires.ftc.teamcode.sim.shot;
 import java.util.SplittableRandom;
 
 /**
- * The shot sim's "true" world: the values the balls really fly
- * with, drawn per seed, so the sim tests the robot's reduced model instead of agreeing with it.
- * <p>
- * Kinds:
- * <ul>
- *   <li>{@link Kind#NOMINAL}: true = the robot's values, shot-to-shot noise on, per-ball variation on (the solver's
- *   best case); the launch is the robot's reduced form so "true = the solver's values" holds.</li>
- *   <li>{@link Kind#NOISE_OFF}: true = the robot's values, no noise, no per-ball variation (V1).</li>
- *   <li>{@link Kind#DRAWN}: every 6.4 value drawn per seed from its range (Cd 0.40 to 0.60, CL -0.05 to +0.10, eta
- *   x(1 +/- 3%), air x(1 +/- 3%), drift -1% per 20 shots); the launch is FRC 449 with slip.</li>
- *   <li>{@link Kind#MISMATCH}: every value at the far end of its range in the same (short) direction: Cd 0.60,
- *   CL -0.05, eta -3%, air +3%, mass +4%, drift on (the nightly {@code shots-mismatch}).</li>
- *   <li>{@link Kind#MODEL_ERROR}: V3: Cd x1.2, clScale sign flipped (the shipped 0 flips to
- *   -1, the baseball fit's sign reversed), eta -3%, air density -10%.</li>
- * </ul>
- * Randomness: one {@link SplittableRandom} root per seed, split into a world stream (the true means, drawn once at
- * construction), a ball stream (each ball's mass, diameter, Cd, clScale, and grip, drawn <b>once</b> when the ball is
- * created), and a shot stream (shot-to-shot noise). Adding a draw to one stream never moves
- * another's numbers. Gaussians by Box-Muller with {@code StrictMath}.
- * <p>
- * Every [est] value below is a first guess until the team's measurements () replace it.
+ * The values the balls really fly with, drawn per seed, so the sim tests the robot's model instead of agreeing with it.
+ * <p> Each seed splits into a world stream (true means), a ball stream (drawn once per ball), and a shot stream
+ * (shot-to-shot noise), so a new draw in one never moves another's numbers. Gaussians use Box-Muller with {@code
+ * StrictMath}. [est] values wait for measurements.
  */
 public final class ShotTruthWorld {
     public static final int POLLEN = 0;
@@ -33,41 +16,34 @@ public final class ShotTruthWorld {
 
     /** How the truth launches a ball ({@link TruthLaunch}). */
     public enum LaunchForm {
-        /** The robot's reduced eta model with the world's true coefficients (V1 and the nominal world). */
+        /** The robot's reduced eta model with the world's true coefficients. */
         REDUCED,
-        /** FRC 449's dual-wheel model with the feed speed, inertia, the slip limit, and a per-piece slip factor. */
+        /** The dual-wheel model with feed speed, inertia, a slip limit, and a per-piece slip factor. */
         FRC449
     }
 
-    // ---- shot-to-shot noise [est] ----
     public static final double SIGMA_EXIT_REL = 0.010;
     public static final double SIGMA_ANGLE_RAD = StrictMath.toRadians(0.5);
     public static final double SIGMA_YAW_RAD = StrictMath.toRadians(0.5);
     public static final double SIGMA_SPIN_REL = 0.10;
-    /** Gate timing jitter, s: the 50 Hz PWM frame phase plus the rest [est]. */
+    /** Gate timing jitter (s): the 50 Hz PWM frame phase plus the rest [est]. */
     public static final double SIGMA_TAU_S = 0.008;
-    /** Release point scatter per axis, m [est]. */
+    /** Per axis (m) [est]. */
     public static final double SIGMA_RELEASE_M = 0.002;
-    // ---- per-ball variation [est until P1] ----
     public static final double MASS_SPREAD_REL = 0.04;
     public static final double DIAMETER_SPREAD_M = 0.0015;
-    /** Per-ball Cd spread around the true mean [est]. */
+    /** Around the true mean [est]. */
     public static final double CD_SPREAD_REL = 0.05;
-    /** Per-ball clScale spread, absolute [est]. */
+    /** Absolute [est]. */
     public static final double CL_SCALE_SPREAD = 0.10;
-    // ---- launch grip [est, VERIFY with P2] ----
-    /** Gecko on polyethylene friction (about 0.8 [est]). */
+    /** Gecko on polyethylene [est]. */
     public static final double GRIP_MU_MEAN = 0.8;
     public static final double GRIP_MU_SPREAD = 0.1;
-    /** Shell material density for the inertia factor [est]. */
+    /** [est] */
     public static final double SHELL_DENSITY_KG_M3 = 950.0;
-    // ---- contact (appendix B, P2) [est, MEASURE] ----
     /**
-     * CELL restitution [est, MEASURE P2b on a real CELL]. The capture is very sensitive to it: with the oracle on the
-     * still grid (the 7.2 rule's arrivals of 2 to 4.8 m/s), e 0.30 keeps about 99% in the cup, e 0.40 about 68%, and
-     * e 0.55 about 36% (the ball hits the cup back nearly square and comes straight out). 0.30 is the value at which
-     * 7.2's ARRIVE_MAX of 5.5 m/s holds; a measured e above it means 7.2's arrival rule is wrong, not the solver.
-     * {@link ShotMismatchReportTest} reports the make rate across e.
+     * CELL restitution [est, MEASURE on a real CELL]. The make rate is very sensitive to it: the oracle keeps about 99%
+     * at 0.30, 68% at 0.40, and 36% at 0.55.
      */
     public static final double COR_CELL = 0.30;
     public static final double MU_CELL = 0.35;
@@ -75,24 +51,21 @@ public final class ShotTruthWorld {
     public static final double MU_TILE = 0.50;
     public static final double COR_FLOWER = 0.50;
     public static final double MU_FLOWER = 0.30;
-    /** Efficiency drift in the drawn and mismatch worlds: -1% per 20 shots [est]. */
+    /** -1% per 20 shots [est]. */
     public static final double ETA_DRIFT_PER_SHOT = -0.01 / 20.0;
 
-    /** What the robot believes (filled from the robot's shipped values, {@link RobotValues#fromRobot()}). */
     public final RobotValues robot;
     public final Kind kind;
     public LaunchForm launchForm;
     public final long seed;
 
-    // ---- true means, per piece ----
     public final double[] cdMean = new double[2];
     public final double[] clScaleMean = new double[2];
     public final double[] massMeanKg = new double[2];
     public final double[] diameterMeanM = new double[2];
     public final double[] spinDecayTauS = new double[2];
-    /** True launch efficiency relative to the robot's model: true = robot x (1 + etaScale). */
+    /** True = robot x (1 + etaScale). */
     public final double[] etaScale = new double[2];
-    /** True launch-angle offset (the robot's dAlpha is its fit of this). */
     public final double[] dAlphaRad = new double[2];
     public double dPsiRad;
     public double rhoKgM3;
@@ -100,10 +73,8 @@ public final class ShotTruthWorld {
     public boolean noise;
     public boolean perBall;
     public boolean drift;
-    /** The CELL's restitution and friction in this world (the constants unless a report sweeps them). */
     public double corCell = COR_CELL;
     public double muCell = MU_CELL;
-    /** Shots fired so far (for the drift). */
     public int shots;
 
     private final Rng worldRng;
@@ -190,7 +161,7 @@ public final class ShotTruthWorld {
         return f > 0.0 ? cl / f : 0.0;
     }
 
-    /** The true launch-efficiency multiplier for the next shot, drift included. */
+    /** For the next shot, drift included. */
     public double etaMultiplier(int piece) {
         double m = 1.0 + etaScale[piece];
         if (drift) {
@@ -199,7 +170,6 @@ public final class ShotTruthWorld {
         return m;
     }
 
-    /** Creates a ball: its mass, diameter, Cd, clScale, and grip are drawn once, here. */
     public Ball newBall(int piece, Ball out) {
         double m = massMeanKg[piece];
         double d = diameterMeanM[piece];
@@ -224,19 +194,13 @@ public final class ShotTruthWorld {
         return out;
     }
 
-    /** The shot-to-shot noise stream (gate jitter, release scatter, exit speed, angle, yaw, spin). */
-    public Rng shotNoise() {
-        return shotRng;
-    }
-
-    /** A normal draw from the shot stream, or 0 with noise off. */
+    /** 0 with noise off. */
     public double shotGaussian(double sigma) {
         return noise ? shotRng.gaussian(sigma) : 0.0;
     }
 
     /**
-     * Thick-shell inertia factor {@code 0.4 (1 - q^5) / (1 - q^3)}, q = inner / outer radius, from the mass and the
-     * shell density.
+     * Thick shell: {@code 0.4 (1 - q^5) / (1 - q^3)}, q = inner / outer radius, from the mass and the shell density.
      */
     public static double shellInertiaFactor(double massKg, double diameterM) {
         double r = 0.5 * diameterM;
@@ -251,7 +215,6 @@ public final class ShotTruthWorld {
         return 0.4 * (1.0 - q5) / (1.0 - q3);
     }
 
-    /** One ball, drawn once. */
     public static final class Ball {
         public int piece;
         public double massKg;
@@ -260,7 +223,7 @@ public final class ShotTruthWorld {
         public double clScale;
         public double spinDecayTauS;
         public double inertiaFactor;
-        /** Friction of this ball against the wheels (the launch slip limit). */
+        /** Against the wheels (the slip limit). */
         public double gripMu;
 
         public double radiusM() {
@@ -268,10 +231,7 @@ public final class ShotTruthWorld {
         }
     }
 
-    /**
-     * The robot's own shot values: what the solver and the gate believe. The sim never flies a ball with these unless
-     * the world's kind says true = robot ({@link Kind#NOMINAL}, {@link Kind#NOISE_OFF}).
-     */
+    /** What the solver and the gate believe. */
     public static final class RobotValues {
         public final double[] massKg = new double[2];
         public final double[] diameterM = new double[2];
@@ -289,34 +249,31 @@ public final class ShotTruthWorld {
         public double dPsiRad;
         public double rhoKgM3;
         public double gMps2;
-        /** Main wheel and top roller radii, roller-to-main ratio, main-shaft inertia. */
         public double r1M;
         public double r2M;
         public double rollerPerMain;
         public double inertiaMainKgM2;
-        /** Kicker feed speed lift down and raised, m/s. */
+        /** Lift down and raised (m/s). */
         public double feedDownMps;
         public double feedRaisedMps;
 
-        /** The nominal spin ratio against the exit speed, {@code spinEta (r1 - G r2) / (2 eta0 r1)} (8.1). */
+        /** {@code spinEta (r1 - G r2) / (2 eta0 r1)}. */
         public double nominalSpinRatio(int piece) {
             return Math.abs(spinEta[piece] * (r1M - rollerPerMain * r2M) / (2.0 * eta0[piece] * r1M));
         }
 
-        /** The robot's eta, with V_m = main-wheel surface speed and V_feed in m/s. */
+        /** {@code vm} is the main-wheel surface speed (m/s). */
         public double eta(int piece, double vmMps, double feedMps) {
             double dv = vmMps - 7.0;
             double df = feedMps - 3.9;
             return eta0[piece] + eta1[piece] * dv + eta2[piece] * df + eta3[piece] * dv * dv + eta4[piece] * dv * df;
         }
 
-        /** The robot's shipped values (QbConfig and QbTuning.Shot, through {@link ShotRig.RobotModel}). */
         public static RobotValues fromRobot() {
             return ShotRig.RobotModel.robotValues();
         }
     }
 
-    /** Seeded draws (SplittableRandom, Box-Muller with StrictMath). */
     public static final class Rng {
         private final SplittableRandom rng;
         private boolean haveSpare;

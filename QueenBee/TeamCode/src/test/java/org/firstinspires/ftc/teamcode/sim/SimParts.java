@@ -22,12 +22,7 @@ import org.firstinspires.ftc.teamcode.io.TurretIO;
 import org.firstinspires.ftc.teamcode.io.WallSensorIO;
 import org.firstinspires.ftc.teamcode.io.WebcamIO;
 
-/**
- * The sim world's {@link Parts}: the 16 sim IOs over one {@link SimWorld} and
- * one {@link SimTiming} plan, sharing the robot's policies through {@link SimBus}. Robot code sees only the
- * {@code io} interfaces; the truth stays in the world. With the ball world on ({@code SimWorld.Options.balls}) the
- * indexer, intake, and shooter IOs read it, and the health report lists its estimates.
- */
+/** The 16 sim IOs over one world and timing plan. Robot code sees only the {@code io} interfaces. */
 public final class SimParts implements Parts {
     final SimBus bus;
     final HubIOSim hub;

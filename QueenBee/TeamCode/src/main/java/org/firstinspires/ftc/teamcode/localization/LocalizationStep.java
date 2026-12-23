@@ -14,32 +14,17 @@ import org.firstinspires.ftc.teamcode.io.OdometryInputs;
 import org.firstinspires.ftc.teamcode.io.OdometryOutputs;
 
 /**
- * Step 5 as {@code Robot} runs it: the auto-spin guards, then
- * {@link QbLocalizer}, then the AUTO gates, all reading only this loop's logged inputs, last loop's drive command, the
- * loop time, and the step-3 tuning view, so a replay repeats it bit for bit.
- * <ol>
- *   <li>The seed request ({@code MatchInputs.seedSeq}, from {@code Robot.seedPose}) is the INIT confirm until
- *       AutoSelector owns the right-stick hold: it seeds {@code QbLocalizer} (7.6 sigmas), arms {@link GyroGuard},
- *       takes the tilt level reference, and re-seeds {@link HeadingCheck}'s seed check.</li>
- *   <li>Guards, in the SPIN order: {@link OdometryGuard}, {@link PinpointSetup}, {@link GyroGuard}, {@link TiltWatch},
- *       {@link HeadingCheck}, {@link StartAssert} (a re-taken START seed is passed to the localizer on the same loop).</li>
- *   <li>{@link QbLocalizer#update} fills {@link #pose()}.</li>
- *   <li>The path block ({@link PoseState#pathBlocked}, any OpMode, not latched): {@code ODOM_UNRELIABLE} while the
- *       refusals go on, {@code PINPOINT_LOST}, {@code POSE_UNTRUSTED} after a loss until trust is LOCKED or COASTING
- *       (6.2), and {@code HEADING_SUSPECT} until a healthy IMU or a tag lock confirms the heading (6.6.7).</li>
- *   <li>AUTO only: {@link HeadingGate} (before the first path, and while a failed gate stands latched) and
- *       {@link SpinWatchdog}. The drive hold of {@link PoseState#driveHold} is set while the latched hold, the START wait,
- *       a failing gate, or the path block stands ({@link PoseState#holdLatched} when it lasts for the rest of AUTO: a
- *       latched trip or gate); {@link #pathStartAllowed()} says when a path may start.</li>
- * </ol>
- * The Pinpoint and IMU requests go into this class's own {@link #odometryRequests()} and {@link #imuRequests()}
- * ({@code Robot} copies them into the outputs after step 9's safe defaults). Nothing allocates after construction.
+ * Step 5 as {@code Robot} runs it: the auto-spin guards, then {@link QbLocalizer}, then the path block and the AUTO gates.
+ * It reads only logged inputs, last loop's drive command, and the loop time, so a replay repeats it bit for bit. The
+ * Pinpoint and IMU requests go into its own {@link #odometryRequests()} and {@link #imuRequests()}, which {@code Robot}
+ * copies after its safe defaults.
  */
 public final class LocalizationStep {
-    /** The 7.6 start sigmas (normal to the start wall, along it, heading). */
+    /** The sigmas of a start seed: normal to the start wall, along it, and heading. */
     private final double[] startSigmas = new double[3];
+    /** How long before START an accepted FULL tag fix still counts for the heading gate (s). */
+    private static final double GATE_TAG_INIT_WINDOW_S = 2.0;
 
-    private final TuningView view;
     private final LocSignals sig = new LocSignals();
     private final LocFrame frame = new LocFrame();
     private final PoseState pose;
@@ -57,22 +42,16 @@ public final class LocalizationStep {
     private final ImuOutputs imuReq = new ImuOutputs();
     private final PoseSeed initSeed = new PoseSeed();
 
-    /** No other owner asks TiltWatch for a burst yet (collect legs, spill sweeps, an armed shot come in  and). */
-    private static final int NO_BURST_REQUESTS = 0;
-    /** How long before START an accepted FULL tag fix still counts for the 6.6.5 tag rule (s). */
-    private static final double GATE_TAG_INIT_WINDOW_S = 2.0;
-
     private int seedSeqApplied;
     private boolean started;
-    /** The zeros come from the superstructure. */
     private boolean zerosOwned;
     private boolean ownTurretZeroValid;
     private double ownTurretZeroRad;
     private boolean ownLiftZeroValid;
     private long ownLiftZeroCounts;
-    /** A TeleOp INIT confirm without a seed waits for the next step 5. */
+    /** A TeleOp INIT confirm without a seed waits for the next loop. */
     private boolean confirmPending;
-    /** The INIT confirm asked for the tilt level reference; it is taken on the next still window. */
+    /** The tilt level reference is taken on the next still window. */
     private boolean tiltRefPending;
     private long startNs;
     private boolean odomHolding;
@@ -88,15 +67,10 @@ public final class LocalizationStep {
     private boolean auto;
     private boolean running;
     private boolean firstPathStarted;
-    private boolean gateChecked;
     private boolean pathStartAllowed = true;
 
-    /**
-     * @param view the step-3 tuning view ({@code Robot}'s {@code TuningShadow})
-     * @param pose the state to fill each loop ({@code RobotState.loc})
-     */
+    /** Fills {@code pose} each loop, with the limits of {@code view} (null: the defaults). */
     public LocalizationStep(TuningView view, PoseState pose) {
-        this.view = view;
         this.pose = pose;
         odom = new OdometryGuard();
         setup = new PinpointSetup();
@@ -110,11 +84,10 @@ public final class LocalizationStep {
         ContactAnchors.startSigmas(startSigmas);
         frame.signals = sig;
         frame.hives = hives;
-        frame.tuning = view;
         reset();
     }
 
-    /** A new OpMode: every guard, the localizer, the signals, and the pose back to their start state. */
+    /** A new OpMode. */
     public void reset() {
         confirmPending = false;
         tiltRefPending = false;
@@ -145,19 +118,16 @@ public final class LocalizationStep {
         lastResetExpected = false;
         lastBlockHold = false;
         firstPathStarted = false;
-        gateChecked = false;
         pathStartAllowed = true;
     }
 
     /**
-     * One loop of step 5.
+     * One loop.
      *
-     * @param in            this loop's logged inputs
-     * @param lastDrive     last loop's drive command (step 5 runs before step 9 clears it)
-     * @param following     the drive step was following a path on the last loop
-     * @param headingErrRad the drive's heading error on the last loop (0 when idle; {@link SpinWatchdog} rule 1)
-     * @param pathTurnRadPerS the turn rate the path asked for on the last loop ({@link SpinWatchdog} rule 2)
-     * @param ctx           this loop's time
+     * @param lastDrive       last loop's drive command
+     * @param following       the drive step was following a path on the last loop
+     * @param headingErrRad   the drive's heading error on the last loop (0 when idle)
+     * @param pathTurnRadPerS the turn rate the path asked for on the last loop
      */
     public void update(Inputs in, DriveOutputs lastDrive, boolean following, double headingErrRad,
                        double pathTurnRadPerS, LoopContext ctx) {
@@ -170,7 +140,6 @@ public final class LocalizationStep {
         odoReq.safe();
         imuReq.safe();
 
-        // the seed request: the INIT confirm (and any later seed request)
         if (m.seedSeq != seedSeqApplied) {
             seedSeqApplied = m.seedSeq;
             if (m.seedSeq != 0) {
@@ -178,11 +147,11 @@ public final class LocalizationStep {
                         startSigmas[1], startSigmas[2], nearestWallNormalRad(m.seedXM, m.seedYM), ctx.nowNs);
                 loc.seed(initSeed);
                 gyro.initConfirm();
-                tiltRefPending = true; // taken on the gyro guard's still window (AUTO-SPIN: only when still)
+                tiltRefPending = true;
                 heading.setSeed();
             }
         }
-        // the TeleOp INIT confirm with no start pose: arms the still-only gyro zero, seeds nothing
+        // the TeleOp INIT confirm with no start pose: arms the gyro zero, seeds nothing
         if (confirmPending) {
             confirmPending = false;
             if (!running) {
@@ -190,7 +159,7 @@ public final class LocalizationStep {
                 tiltRefPending = true;
             }
         }
-        // START: nothing is zeroed after it (6.6.1); AUTO re-asserts the start pose (6.6.4)
+        // nothing is zeroed after START; AUTO re-asserts the start pose
         boolean startLoop = running && !started;
         if (startLoop) {
             started = true;
@@ -201,22 +170,20 @@ public final class LocalizationStep {
             }
         }
 
-        // --- the guards (SPIN order)
         odom.accept(o, ctx, sig);
         setup.process(o, gyro, ctx, odoReq, sig);
-        gyro.process(o, imu, heading.imuHealthy(), lastDrive == null || lastDrive.isZero(), ctx, odoReq, sig);
-        // the tilt level reference waits for the same still window as the gyro zero; a confirm that
-        // never saw a still window before START takes it at START (the robot stands on its start tile)
+        boolean driveZero = lastDrive == null || lastDrive.isZero();
+        gyro.process(o, imu, heading.imuHealthy(), driveZero, ctx, odoReq, sig);
+        // The tilt level reference waits for the same still window as the gyro zero. A confirm that never saw one before
+        // START takes it at START, when the robot stands on its start tile.
         if (tiltRefPending && imu.connected && (gyro.stillNow() || startLoop)) {
             tilt.setLevelReference(imu.pitchRad, imu.rollRad);
             tiltRefPending = false;
         }
         boolean bump = tilt.bump(o, sig.odomAccepted);
-        tilt.process(imu, bump, NO_BURST_REQUESTS, ctx, sig);
-        // After START a Pinpoint reset (expected after a zero request, or confirmed) moves the Pinpoint heading without a
-        // turn, and T absorbs it: the heading check re-bases on it instead of counting the step (6.2, 6.6.7). Before
-        // START the step is kept: the START assert rebuilds T from the raw reading (6.6.4), so an INIT reset after the
-        // robot was turned is exactly what the 6.6.5 IMU rule must see (race R3).
+        tilt.process(imu, bump, 0, ctx, sig);
+        // After START a Pinpoint reset moves its heading without a turn, so the heading check re-bases on it. Before
+        // START the step is kept: the heading gate's IMU rule must see an INIT reset after the robot was turned.
         boolean resetExpected = odom.out().resetExpected;
         boolean rebase = started && (sig.resetSeen || resetExpected || lastResetExpected);
         lastResetExpected = resetExpected;
@@ -227,14 +194,12 @@ public final class LocalizationStep {
         if (sa.assertedEvent) {
             heading.setSeed();
             if (sa.retaken) {
-                loc.seed(sa.request); // a reset landed since the seed: rebuild T from the START seed (6.6.4)
+                loc.seed(sa.request); // a reset landed since the seed: rebuild T from the START seed
             }
         }
-        // 6.6.3: ODOM_UNRELIABLE stops the path with zero power while the refusals go on, and the path resumes once
-        // the guard counts the link reliable again (6.2: a 0.3 s loss is a coast, not the end of AUTO). It starts only on
-        // a refused reading (the window of a zero that just ended is not a fault), and not while START waits for its
-        // clean reading (6.6.4 owns that wait and its 0.5 s give-up: a PLAY during a zero is CALIBRATING).
-        // Outside AUTO, PedroBridge's own untrusted-pose stop covers it (6.6.3).
+        // ODOM_UNRELIABLE stops the path with zero power while the refusals go on; the path resumes once the link counts
+        // as reliable again. It starts only on a refused reading (the window of a zero that just ended is not a fault),
+        // and not while START waits for its clean reading.
         if (auto && running && sig.odomUnreliable && !sig.odomAccepted
                 && sig.startState != LocSignals.StartState.WAITING && sig.startState != LocSignals.StartState.IDLE) {
             odomHolding = true;
@@ -242,7 +207,6 @@ public final class LocalizationStep {
             odomHolding = false;
         }
 
-        // --- the localizer
         frame.odometry = o;
         frame.imu = imu;
         frame.turret = in.turret;
@@ -251,9 +215,8 @@ public final class LocalizationStep {
         frame.limelight = in.limelight;
         frame.match = m;
         frame.ehLost = in.hub.ehLink != HubInputs.Link.LINK_OK;
-        // TurretZero and LiftMachine own the zero flags (M5, through setMechanismZeros after step 9, so this loop reads
-        // last loop's zeros); with no superstructure wired the turret is taken to start on its stop (raw count 0) and the
-        // lift on its lower stop, as M1 does.
+        // The superstructure's zeros are last loop's. With none wired, the turret and lift are taken to start on their
+        // stops.
         if (zerosOwned) {
             frame.turretZeroValid = in.turret.connected && ownTurretZeroValid;
             frame.liftZeroKnown = in.lift.connected && ownLiftZeroValid;
@@ -267,23 +230,23 @@ public final class LocalizationStep {
         loc.setPedroFollowing(following);
         loc.update(frame, pose);
 
-        // --- the path block (6.2, 6.6.7): not latched; in AUTO it is a drive hold, in TeleOp PedroBridge refuses paths
+        // the path block: not latched
         boolean lost = loc.pinpointLost();
         if (lost) {
-            resumeNeedsTrust = true; // 6.2: after PINPOINT_BACK, paths resume only at LOCKED or COASTING
+            resumeNeedsTrust = true;
         } else if (resumeNeedsTrust && pose.trust.pathsAllowed()) {
             resumeNeedsTrust = false;
         }
         TagUpdate.Out t = loc.tagOut();
         boolean fullFix = t.accepted && t.mode == TagSolver.Mode.FULL && !t.demoted;
         if (pose.headingSuspect && (!lastSuspect || sig.resetSeen || sig.raised(LocSignals.EVT_PINPOINT_BACK))) {
-            suspectConfirmed = false; // a new SUSPECT (or a new re-seed while SUSPECT) needs a new confirmation
+            suspectConfirmed = false; // a new doubt needs a new confirmation
         }
         if (sig.raised(LocSignals.EVT_PINPOINT_BACK)) {
-            heading.restartHistory(); // the re-seed: the IMU's turn during the loss is not a disagreement
+            heading.restartHistory();
         }
         if (pose.headingSuspect && !suspectConfirmed) {
-            suspectConfirmed = heading.confirmsHeading() || fullFix; // a healthy-IMU seed check, or a tag lock
+            suspectConfirmed = heading.confirmsHeading() || fullFix;
         }
         lastSuspect = pose.headingSuspect;
         RejectReason block = RejectReason.NONE;
@@ -298,14 +261,13 @@ public final class LocalizationStep {
         }
         pose.setPathBlock(running && block != RejectReason.NONE, block);
 
-        // --- the AUTO gates
+        // the AUTO gates
         gate.observe(sig.odomAccepted);
         if (following) {
             firstPathStarted = true;
         }
         if (fullFix) {
-            // 6.6.5 tag rule: the last FULL fix, its solved heading against the heading it was predicted at (before
-            // the frame's own update)
+            // the solved heading against the heading it was predicted at (before the frame's own update)
             haveTagFix = true;
             tagFixNs = t.captureNs;
             tagFixHeadingRad = t.hRad;
@@ -313,31 +275,25 @@ public final class LocalizationStep {
         }
         boolean gateHold = false;
         RejectReason gateReason = RejectReason.NONE;
-        gateChecked = false;
         if (auto && running) {
-            // From START until the first path starts (and while a failed gate stands latched). The 6.6.5 re-check before
-            // a later path inside the first 3 s is not run: between legs the start-heading and turning-at-rest rules do
-            // not hold (the robot turns to the next leg and slows with zero power); HeadingCheck and SpinWatchdog cover
-            // those paths.
+            // Only until the first path starts (and while a failed gate stands latched): between legs the start-heading
+            // and turning-at-rest rules do not hold. HeadingCheck and SpinWatchdog cover the later paths.
             if (!firstPathStarted || gate.out().latched) {
                 HeadingGate.In g = gate.in();
                 HeadingCheck.Out hc = heading.out();
                 g.odomAccepted = sig.odomAccepted;
                 g.gyro = sig.gyroState;
-                g.drivePowerZero = lastDrive == null || lastDrive.isZero();
+                g.drivePowerZero = driveZero;
                 g.turnRateRadPerS = odom.out().omegaRadPerS;
                 g.headingRad = pose.headingRad;
                 g.startHeadingRad = initSeed.valid() ? initSeed.headingRad : pose.headingRad;
                 g.imuHealthy = heading.imuHealthy() && hc.seedValid;
                 g.imuChangeSinceSeedRad = hc.imuSinceSeedRad;
                 g.pinpointChangeSinceSeedRad = hc.pinpointSinceSeedRad;
-                // a FULL fix accepted since START, or in the last 2 s of INIT
-                g.tagFixValid = haveTagFix
-                        && (tagFixNs - startNs) * 1e-9 >= -GATE_TAG_INIT_WINDOW_S;
+                g.tagFixValid = haveTagFix && (tagFixNs - startNs) * 1e-9 >= -GATE_TAG_INIT_WINDOW_S;
                 g.tagHeadingRad = tagFixHeadingRad;
                 g.fusedHeadingRad = tagFixPredHeadingRad;
                 gate.check(ctx, sig);
-                gateChecked = true;
                 gateHold = gate.out().hold;
                 gateReason = gate.out().reason;
             }
@@ -345,7 +301,7 @@ public final class LocalizationStep {
             spin.process(lastDrive, headingErrRad, pathTurnRadPerS, speed, imu, heading.imuHealthy(), true, ctx, sig);
         }
 
-        // --- the hold and the path-start permit
+        // the hold and the path-start permit
         boolean waiting = auto && running && sig.startState == LocSignals.StartState.WAITING;
         boolean blocked = auto && pose.pathBlocked;
         boolean hold = auto && running && (sig.hold || waiting || gateHold || blocked);
@@ -361,15 +317,13 @@ public final class LocalizationStep {
         pose.holdLatched = hold && (sig.hold || gate.out().latched);
         pathStartAllowed = !auto || !running || (sa.pathAllowed && !hold);
 
-        // --- the requests (Robot copies them after step 9)
         imuReq.requestReinit = heading.out().wantReinit;
-        // the fast slot also while a SUSPECT heading waits for the IMU to confirm it (6.6.7)
         imuReq.fastHeading = sig.fastHeadingWanted || (auto && running)
                 || pose.pathBlockReason == RejectReason.HEADING_SUSPECT;
         imuReq.burstRequested = tilt.burstWanted();
     }
 
-    /** The inward normal of the field wall nearest to (x, y), frame F (the start wall of the 7.6 seed). */
+    /** The inward normal of the field wall nearest to (x, y). */
     static double nearestWallNormalRad(double xM, double yM) {
         double s = FieldConfig.FIELD_SIZE_M;
         double dx0 = xM;
@@ -387,14 +341,10 @@ public final class LocalizationStep {
         return -0.5 * Math.PI;
     }
 
-    // ------------------------------------------------------------------------------------------------ views
-
-    /** The filled pose ({@code RobotState.loc}). */
     public PoseState pose() {
         return pose;
     }
 
-    /** The guards' signals of this loop. */
     public LocSignals signals() {
         return sig;
     }
@@ -403,19 +353,11 @@ public final class LocalizationStep {
         return loc;
     }
 
-    public OdometryGuard odometryGuard() {
-        return odom;
-    }
-
     public PinpointSetup pinpointSetup() {
         return setup;
     }
 
-    /**
-     * The superstructure's turret and lift zeros ({@code SuperState}'s "zeros for localization", closes  S13). Robot
-     * calls it after step 9, so step 5 uses last loop's zeros. Once called, the zero flags come from here, never from
-     * the M1 "started on the stops" stand-in.
-     */
+    /** The superstructure's turret and lift zeros, for the next loop. */
     public void setMechanismZeros(boolean turretZeroValid, double turretZeroRad, boolean liftZeroValid,
                                   long liftZeroCounts) {
         zerosOwned = true;
@@ -425,34 +367,13 @@ public final class LocalizationStep {
         ownLiftZeroCounts = liftZeroCounts;
     }
 
-    /**
-     * The TeleOp INIT confirm with no start pose to seed (the right stick 1 s hands-off hold): the next
-     * step 5 arms {@link GyroGuard} (zero only on a still second) and takes the tilt level reference; nothing is seeded.
-     * Ignored after START. A confirm with a start pose goes through {@code Robot.seedPose} instead (it arms the gyro too).
-     * Robot calls it from step 7's requests, which come from logged inputs, so replay arms on the same loop.
-     */
+    /** The TeleOp INIT confirm with no start pose. Ignored after START; one with a start pose goes through a seed. */
     public void initConfirm() {
         confirmPending = true;
     }
 
     public GyroGuard gyroGuard() {
         return gyro;
-    }
-
-    public TiltWatch tiltWatch() {
-        return tilt;
-    }
-
-    public HeadingCheck headingCheck() {
-        return heading;
-    }
-
-    public StartAssert startAssert() {
-        return startAssert;
-    }
-
-    public HeadingGate headingGate() {
-        return gate;
     }
 
     public SpinWatchdog spinWatchdog() {
@@ -468,19 +389,12 @@ public final class LocalizationStep {
         return initSeed;
     }
 
-    /** The Pinpoint requests of this loop (GyroGuard's zero pulses, PinpointSetup's settings and read-backs). */
     public OdometryOutputs odometryRequests() {
         return odoReq;
     }
 
-    /** The IMU requests of this loop (re-init, fast heading, burst). */
     public ImuOutputs imuRequests() {
         return imuReq;
-    }
-
-    /** The heading gate ran this loop (AUTO, before the first path or within its first seconds). */
-    public boolean gateChecked() {
-        return gateChecked;
     }
 
     /** A path may start this loop: always outside AUTO; in AUTO from the loop after the START assert, with no hold. */
@@ -488,15 +402,7 @@ public final class LocalizationStep {
         return pathStartAllowed;
     }
 
-    /** The localization view of the tuning (for tests). */
-    public TuningView tuningView() {
-        return view;
-    }
-
-    /**
-     * The INIT screen lines (the AUTO-SPIN lessons: the gyro status, moved-after-seed, the Pinpoint firmware and
-     * CRC, the IMU health, the tilt, and the start-assert state), one per line. The caller owns {@code sb}.
-     */
+    /** The INIT screen lines. */
     public void initLines(OdometryInputs odo, StringBuilder sb) {
         gyro.statusLine(sb);
         sb.append('\n');

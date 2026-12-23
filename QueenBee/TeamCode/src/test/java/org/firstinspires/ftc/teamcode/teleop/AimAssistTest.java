@@ -10,7 +10,6 @@ import org.firstinspires.ftc.teamcode.superstructure.Goal;
 import org.firstinspires.ftc.teamcode.superstructure.Requests;
 import org.junit.Test;
 
-/** {@code AimAssistTest}: fires only while RT is held (the hard gates are SHOT's), HOLD FIRE vetoes. */
 public class AimAssistTest {
     private static TeleOpRig aimAssist() {
         TeleOpRig r = new TeleOpRig();

@@ -15,14 +15,8 @@ import java.io.File;
 import java.util.Locale;
 
 /**
- * FL-02 Loop Histogram (Stand-back, robot on blocks).
- * One run = one mix and one variant, picked in INIT with the D-pad (up and down: EMPTY, QUIET, BUSY; left: laptop,
- * right: competition). The loop runs exactly the {@link TxMix} ops (QUIET and BUSY turn the wheels slowly through
- * the guard's clamp) for 2 minutes (EMPTY) or 10 minutes (QUIET, BUSY), with Driver Station telemetry at 5 Hz. In BUSY a
- * Limelight poller runs at the camera's frame rate and a worker thread runs K5 every 0.5 s and K7 (the pathfinder)
- * every 2 s. Every loop's period and the ART GC deltas are recorded; the header names the thread priorities and CPU
- * groups. Variant {@code competition} turns Kinetic competition mode on for the run (and clears this code's request at
- * the end); {@code laptop} expects the Kinetic laptop connected.
+ * FL-02 (robot on blocks): one mix and variant per run, 2 min (EMPTY) or 10 min. BUSY adds a Limelight poller and a
+ * planner worker; {@code competition} turns Kinetic competition mode on.
  */
 @TeleOp(name = "FL-02 Loop Histogram", group = "FieldLab")
 public class Fl02LoopHistogram extends FieldLabOpMode {

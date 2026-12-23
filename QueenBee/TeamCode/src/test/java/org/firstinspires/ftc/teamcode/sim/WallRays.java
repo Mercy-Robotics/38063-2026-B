@@ -4,27 +4,9 @@ import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 
 /**
- * The four wall sensors. Each lens
- * ({@code QbConfig.WallSensors}) casts a 25 deg cone of 9 columns by 3 rows of rays (elevation -, 0, + half cone).
- * A ray returns from the nearest of:
- * <ul>
- * <li>the clear wall panel (inner faces at 0 and {@code FIELD_SIZE_M}), only below {@code FIELD_WALL_TOP_M}: a ray that
- * passes over the wall top returns nothing from the perimeter;</li>
- * <li>the opaque top rail band ({@link #RAIL_BAND_M} below the wall top), {@code FIELD_RAIL_INSET_M} nearer, once the
- * cone's upper edge reaches it ({@link #railFrom}, the  rule);</li>
- * <li>a {@link FieldBlockers} element (balls, robots, HIVE legs, FLOWERs), when blockers are set.</li>
- * </ul>
- * The floor returns nothing [est]. With no blockers, the middle row gives exactly the planar reading (the upper
- * and lower rows are slant and never nearer on the perimeter), so every M1 and run reads the same bits.
- *
- * <p>Clear-panel read-through ({@link #readThrough}): for a scripted window a face reads through the clear panel (the
- * beam passes and returns from beyond the wall), reporting the panel range plus a far distance. Per sensor bias
- * N(0, 5 mm), noise 3 mm + 1% of range, 0.5% dropouts, a new value every 20 ms (goBILDA analog) or 33 ms (front REV
- * 2m) [est, VERIFY in FL-08].
- *
- * <p>Truth labels per face (never robot inputs): the clean perimeter range ({@link #wallRangeM}), whether the latest
- * sample came from a blocker ({@link #blockedKind}) or through the panel ({@link #readThroughNow}). {@code LocTruth}
- * reads them to count accepted bad wall updates.
+ * Four wall sensors, each a 25 deg cone of 27 rays against the clear panel (below the wall top), the top rail band,
+ * and blockers; the floor returns nothing [est]. Read-through reports a range beyond the wall. Truth labels per
+ * face are never robot inputs.
  */
 final class WallRays {
     /** Faces in {@code WallSensorIO} order. */
@@ -34,10 +16,7 @@ final class WallRays {
     static final int REAR = 3;
     static final int RAYS = 9;
     static final int ROWS = 3;
-    /**
-     * Height of the top rail band below {@code FIELD_WALL_TOP_M}: a 1 in placeholder [est]. The manual gives no rail
-     * size, so FL-04 measures the band on the team's own field with {@code field.wallTop} [MEASURE].
-     */
+    /** Rail band height below the wall top, 1 in placeholder [MEASURE]. */
     static final double RAIL_BAND_M = 0.0254;
     static final double ANALOG_PERIOD_S = 0.020;
     static final double REV_PERIOD_S = 0.033;

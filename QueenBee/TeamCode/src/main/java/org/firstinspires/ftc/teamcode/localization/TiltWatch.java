@@ -5,25 +5,14 @@ import org.firstinspires.ftc.teamcode.io.ImuInputs;
 import org.firstinspires.ftc.teamcode.io.OdometryInputs;
 
 /**
- * The tilt watch and the IMU burst. The Pinpoint pods are unpowered
- * dead wheels: a bump or a ball under a wheel lifts a pod, which then under-counts. So a tilt raises the odometry's process
- * noise and pauses tag frames; it never scales the odometry steps.
+ * The tilt watch and the IMU burst. The odometry pods are dead wheels: a bump or a ball under a drive wheel lifts a pod,
+ * which then under-counts. A tilt raises the odometry's process noise and pauses tag frames; it never scales the odometry.
  * <ul>
- *   <li><b>Bump</b> ({@link #bump}): the Pinpoint velocity changes faster than {@code BUMP_ACCEL_MPS2} or its turn rate
- *       faster than {@code BUMP_ALPHA_RADPS2} between two readings (6.2).</li>
- *   <li><b>Burst</b>: the IMU is read every loop for {@code IMU_BURST_S} after a bump, after a routine sample over
- *       {@code TILT_ON_RAD}, and while any other owner asks ({@code burstRequests}); it is extended while the robot is
- *       not level. {@link #burstWanted()} is read by the IMU slot logic for the next loop.</li>
- *   <li><b>Tilt</b> = {@code acos(cos(dPitch) cos(dRoll))} from the level reference (INIT confirm, hand-off);
- *       {@code tiltRate} = the largest pitch or roll rate between burst samples over the last {@link #RATE_WINDOW_S}.</li>
- *   <li><b>States</b>: {@link TiltState#TILTED} over {@code TILT_ON_RAD}; back to {@link TiltState#LEVEL} only after
- *       {@code TILT_OFF_HOLD_S} under {@code TILT_OFF_RAD}; {@link TiltState#TILT_UNKNOWN} when a burst saw no fresh IMU
- *       sample for {@link #SILENT_S}, or a burst is wanted with no IMU. Never LEVEL from silence: leaving TILT_UNKNOWN
- *       takes the same level hold on fresh samples (fails closed).</li>
- *   <li><b>Tilt factor</b> (0 to 1, {@code PoseUncertainty.predict}): {@code min(1, tilt / TILT_FULL_RAD)} while TILTED, 1
- *       while TILT_UNKNOWN, 0 when LEVEL; {@link #positionVarianceM2} is the per-step noise {@code (ds x factor)^2}.</li>
+ *   <li>The IMU is read every loop for {@code IMU_BURST_S} after a bump or a routine sample over {@code TILT_ON_RAD}, and
+ *       for as long as the robot is not level.</li>
+ *   <li>A burst with no fresh sample for {@link #SILENT_S}, or with no IMU, gives {@link TiltState#TILT_UNKNOWN}: silence
+ *       never reads as LEVEL.</li>
  * </ul>
- * Pure Java, SI, {@code StrictMath} for the trigonometry, no allocation after construction.
  */
 public final class TiltWatch {
     /** IMU read every loop this long after a bump. */
@@ -41,9 +30,9 @@ public final class TiltWatch {
     /** Tilt must stay under the off limit this long. */
     private static final double TILT_OFF_HOLD_S = 0.2;
 
-    /** Fresh-sample silence during a burst that makes the tilt unknown (s; 6.5). */
+    /** Fresh-sample silence during a burst that makes the tilt unknown (s). */
     public static final double SILENT_S = 0.5;
-    /** The tilt-rate window (s; 6.5). */
+    /** The tilt-rate window (s). */
     public static final double RATE_WINDOW_S = 0.3;
     /** Ring size for the rate window (burst samples arrive at most once a loop). */
     static final int RATE_RING = 32;
@@ -92,22 +81,16 @@ public final class TiltWatch {
     private double lastOmega;
     private long lastVelNs;
 
-    /** A watch over this tuning view (slots looked up once here). */
-    public TiltWatch() {
-    }
-
-    /** This watch's result (filled in place by {@link #process}). */
     public Out out() {
         return out;
     }
 
-    /** The level reference: pitch and roll with the robot still on the tiles (INIT confirm, hand-off). */
+    /** Sets the level reference; call with the robot still on the tiles. */
     public void setLevelReference(double pitchRad, double rollRad) {
         levelPitch = pitchRad;
         levelRoll = rollRad;
     }
 
-    /** A new OpMode. */
     public void reset() {
         state = TiltState.LEVEL;
         tilt = 0.0;
@@ -122,13 +105,7 @@ public final class TiltWatch {
         levelRoll = 0.0;
     }
 
-    /**
-     * The bump test of 6.2 on an accepted Pinpoint reading: the velocity changed faster than {@code BUMP_ACCEL_MPS2} or the
-     * turn rate faster than {@code BUMP_ALPHA_RADPS2} since the last accepted reading.
-     *
-     * @param odo      this loop's Pinpoint inputs
-     * @param accepted {@code OdometryGuard} accepted it (a refused reading is never a bump)
-     */
+    /** True when the velocity or turn rate changed faster than the bump limits since the last accepted reading. */
     public boolean bump(OdometryInputs odo, boolean accepted) {
         if (!accepted) {
             return false;
@@ -158,20 +135,14 @@ public final class TiltWatch {
     /**
      * One loop: the burst window, the tilt from a fresh sample, and the state. Writes the tilt fields of {@code sig}.
      *
-     * @param imu           this loop's logged hub IMU inputs
-     * @param bump          a bump was seen this loop ({@link #bump})
-     * @param burstRequests other owners asking for a burst this loop (collect legs, spill sweeps, an armed shot)
-     * @param ctx           this loop's time
-     * @param sig           the guards' signals (may be null in a bare test)
+     * @param burstRequests other owners asking for a burst this loop
      */
     public void process(ImuInputs imu, boolean bump, int burstRequests, LoopContext ctx, LocSignals sig) {
         long now = ctx.nowNs;
         long burstNs = (long) (IMU_BURST_S * 1e9);
-        double on = TILT_ON_RAD;
-        double off = TILT_OFF_RAD;
         out.bumpEvent = bump;
 
-        boolean imuThere = imu != null && imu.connected;
+        boolean imuThere = imu.connected;
         boolean fresh = imuThere && imu.fresh;
         if (fresh) {
             tilt = tiltOf(imu.pitchRad, imu.rollRad);
@@ -180,17 +151,16 @@ public final class TiltWatch {
             haveFresh = true;
         }
 
-        boolean trigger = bump || burstRequests > 0 || (fresh && !burst && tilt > on);
-        if (trigger) {
+        if (bump || burstRequests > 0 || (fresh && !burst && tilt > TILT_ON_RAD)) {
             startBurst(now, burstNs);
         }
 
-        // State from the fresh sample (hysteresis), then the silence rule (fails closed).
+        // The state from the fresh sample, then the silence rule.
         if (fresh) {
-            if (tilt > on) {
+            if (tilt > TILT_ON_RAD) {
                 state = TiltState.TILTED;
                 below = false;
-            } else if (tilt < off) {
+            } else if (tilt < TILT_OFF_RAD) {
                 if (!below) {
                     below = true;
                     belowSinceNs = now;
@@ -203,8 +173,7 @@ public final class TiltWatch {
             }
         }
         if (burst) {
-            boolean silent = !imuThere || !haveFresh || (now - Math.max(lastFreshNs, burstStartNs)) * 1e-9 >= SILENT_S;
-            if (!imuThere || silent) {
+            if (!imuThere || !haveFresh || (now - Math.max(lastFreshNs, burstStartNs)) * 1e-9 >= SILENT_S) {
                 state = TiltState.TILT_UNKNOWN;
                 below = false;
             }
@@ -221,38 +190,28 @@ public final class TiltWatch {
         out.tiltRateRadPerS = maxRate(now);
         out.tiltFactor = factor();
         out.burst = burst;
-        if (sig != null) {
-            sig.tiltState = state;
-            sig.tiltRad = tilt;
-            sig.tiltRateRadPerS = out.tiltRateRadPerS;
-            sig.tiltFactor = out.tiltFactor;
-            sig.imuBurst = fresh && imu.burst;
-            sig.burstWanted = burst;
-        }
+        sig.tiltState = state;
+        sig.tiltRad = tilt;
+        sig.tiltRateRadPerS = out.tiltRateRadPerS;
+        sig.tiltFactor = out.tiltFactor;
+        sig.imuBurst = fresh && imu.burst;
     }
 
-    /** True while the burst is on: the IMU slot logic reads the IMU every loop next loop. */
+    /** The IMU should be read every loop next loop. */
     public boolean burstWanted() {
         return burst;
     }
 
-    /** The odometry noise factor (0 to 1) for {@code PoseUncertainty.predict}. */
+    /** The odometry noise factor: 0 when LEVEL, up to 1 at {@code TILT_FULL_RAD}, and 1 when unknown. */
     public double factor() {
         switch (state) {
             case TILTED:
-                double full = TILT_FULL_RAD;
-                return full > 0.0 ? Math.min(1.0, tilt / full) : 1.0;
+                return Math.min(1.0, tilt / TILT_FULL_RAD);
             case TILT_UNKNOWN:
                 return 1.0;
             default:
                 return 0.0;
         }
-    }
-
-    /** The extra position variance of one odometry step of {@code stepM} meters: {@code (ds x factor)^2} (m^2). */
-    public double positionVarianceM2(double stepM) {
-        double e = stepM * factor();
-        return e * e;
     }
 
     private void startBurst(long now, long burstNs) {

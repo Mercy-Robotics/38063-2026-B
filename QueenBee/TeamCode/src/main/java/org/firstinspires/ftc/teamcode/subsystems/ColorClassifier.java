@@ -2,14 +2,8 @@ package org.firstinspires.ftc.teamcode.subsystems;
 
 import org.firstinspires.ftc.teamcode.game.Alliance;
 import org.firstinspires.ftc.teamcode.game.BallType;
-import org.firstinspires.ftc.teamcode.superstructure.Superstructure;
 
-/**
- * Types a ball from one S1 color sample (concept-: one sample with a short integration at peak proximity; the vote
- * over a pass is {@code Indexer}'s). POLLEN is yellow; NECTAR is red or blue, and "own" depends on the alliance. The hue
- * bands are {@code QbTuning.BallColor} tunables read through the step-3 view ({@link #fill}) [TUNE, bench items].
- * Allocation-free.
- */
+/** Types a ball from one S1 color sample: POLLEN is yellow, and NECTAR is red or blue. */
 public final class ColorClassifier {
     public double yellowHueMin = 40.0;
     public double yellowHueMax = 90.0;
@@ -20,7 +14,7 @@ public final class ColorClassifier {
     public double minSaturation = 0.25;
 
     /**
-     * @param hue        hue 0 to 360 (degrees of the color wheel)
+     * @param hue 0 to 360
      * @param saturation 0 to 1
      */
     public BallType classify(double hue, double saturation, Alliance alliance) {
@@ -42,7 +36,7 @@ public final class ColorClassifier {
         return BallType.UNKNOWN;
     }
 
-    /** One RGB sample (any scale) typed, allocation-free. */
+    /** RGB in any scale. */
     public BallType classifyRgb(double r, double g, double b, Alliance alliance) {
         double max = Math.max(r, Math.max(g, b));
         double min = Math.min(r, Math.min(g, b));
@@ -64,31 +58,5 @@ public final class ColorClassifier {
             h += 360.0;
         }
         return classify(h, d / max, alliance);
-    }
-
-    /** RGB (any scale) to hue in degrees and saturation 0 to 1: {hue, saturation}. Allocates (tests and tools only). */
-    public static double[] hueSaturation(double r, double g, double b) {
-        double max = Math.max(r, Math.max(g, b));
-        double min = Math.min(r, Math.min(g, b));
-        double d = max - min;
-        if (max <= 0) {
-            return new double[]{Double.NaN, 0.0};
-        }
-        double sat = d / max;
-        if (d == 0) {
-            return new double[]{0.0, 0.0};
-        }
-        double h;
-        if (max == r) {
-            h = 60.0 * (((g - b) / d) % 6.0);
-        } else if (max == g) {
-            h = 60.0 * (((b - r) / d) + 2.0);
-        } else {
-            h = 60.0 * (((r - g) / d) + 4.0);
-        }
-        if (h < 0) {
-            h += 360.0;
-        }
-        return new double[]{h, sat};
     }
 }

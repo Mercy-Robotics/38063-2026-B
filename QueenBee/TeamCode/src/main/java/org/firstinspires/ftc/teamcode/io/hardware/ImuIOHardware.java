@@ -10,13 +10,9 @@ import org.firstinspires.ftc.teamcode.io.MatchInputs;
 import org.firstinspires.ftc.teamcode.io.SlowWriteQueue;
 
 /**
- * The Control Hub IMU: read in its paced slot (loop mod 25 = 2; loop mod 5 = 2
- * while {@code ImuOutputs.fastHeading} is set) or every loop during a burst ({@code I2cSchedule}); each read is two I2C transactions, counted as two: the quaternion (the
- * frozen and identity-quaternion checks of  need it; yaw, pitch, and roll are computed from it, so they share its
- * sample) and the yaw rate. Timed into {@code readNs}. Initialization at INIT and every {@code requestReinit} go through
- * the slow-write queue; {@code IMU.initialize} blocks far longer than a slow write [VERIFY FL-01], so a
- * {@code requestReinit} while RUNNING is refused and counted ({@link #reinitRefusals()}). Never throws; a thrown read
- * keeps the last values with {@code connected} false.
+ * The Control Hub IMU: two I2C transactions (the quaternion, then the yaw rate) in its paced slot, or every loop during a
+ * burst. {@code IMU.initialize} blocks far longer than a slow write [VERIFY FL-01], so a {@code requestReinit} while
+ * RUNNING is refused.
  */
 public final class ImuIOHardware implements ImuIO, SlowTarget {
     private final Dev.Imu dev;
@@ -27,7 +23,6 @@ public final class ImuIOHardware implements ImuIO, SlowTarget {
     private final int id;
     private final double[] sample = new double[8];
     private boolean lastReinit;
-    private long reinitRefusals;
 
     ImuIOHardware(Dev.Imu dev, HardwareLoop loop, TxCounter tx, Faults faults, SlowWriteQueue slow) {
         this.dev = dev;
@@ -93,19 +88,10 @@ public final class ImuIOHardware implements ImuIO, SlowTarget {
     public void applyOutputs(ImuOutputs out) {
         loop.imuBurst = out.burstRequested;
         loop.imuFast = out.fastHeading;
-        if (out.requestReinit && !lastReinit) {
-            if (loop.phase == MatchInputs.Phase.RUNNING) {
-                reinitRefusals++; // IMU.initialize blocks: never while RUNNING
-            } else {
-                queueSetup();
-            }
+        if (out.requestReinit && !lastReinit && loop.phase != MatchInputs.Phase.RUNNING) {
+            queueSetup();
         }
         lastReinit = out.requestReinit;
-    }
-
-    /** {@code requestReinit} edges refused while RUNNING. */
-    long reinitRefusals() {
-        return reinitRefusals;
     }
 
     @Override

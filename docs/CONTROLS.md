@@ -1,13 +1,12 @@
 # Queen Bee controls
 
-Generated from `QueenBee/TeamCode/src/main/java/org/firstinspires/ftc/teamcode/config/Bindings.java` by `ControlsDocsTest`; do not edit by hand. Rewrite it with
+Generated from `config/Bindings.java` by `ControlsDocsTest`; do not edit by hand. Rewrite it with
 `.\gradlew.bat --offline :TeamCode:testDebugUnitTest --tests "*ControlsDocsTest" -Pqb.writeControls=true`.
 
 Xbox names: Menu = START, View = BACK. Pad "either" = gamepad 1 or 2. Every action after PLAY is a hold, except Menu,
-the gamepad 2 target picker presses, and the MANUAL preset steps. Mode changes are 1 s holds. A, B, and Menu are never
-used in INIT. QB Auto is Queen Bee's own OpMode, not a Kinetic auto OpMode, so Kinetic's competition-mode
-INIT picker (gamepad 1 D-pad up and down for the auto, X for blue, B for red) never runs in it; its INIT rows below are
-the only INIT controls.
+the gamepad 2 target picker and hint presses, and the MANUAL preset steps. Mode changes are 1 s holds. A, B, and
+Menu are never used in INIT. Kinetic's competition-mode auto picker does not run in QB Auto; the INIT rows below are its
+only INIT controls.
 
 ## QB TeleOp
 
@@ -17,7 +16,7 @@ the only INIT controls.
 |---|---|---|---|---|---|
 | D-pad left | 1 | press |  | RED | Alliance RED (the gamepad light shows it). |
 | D-pad right | 1 | press |  | BLUE | Alliance BLUE (the gamepad light shows it). |
-| RT | 1 | press |  | Start pose | Next start pose: NONE, START PLACE (AUTO comes with the M6 hand-off). |
+| RT | 1 | press |  | Start pose | Next start pose: NONE, START PLACE. |
 | Y | 1 | hold 1 s |  | AUTO_SCORE | Hold 1 s: mode AUTO_SCORE (default; 1 blip). |
 | X | 1 | hold 1 s |  | AIM_ASSIST | Hold 1 s: mode AIM_ASSIST (2 blips). |
 | LB | 1 | hold 1 s |  | MANUAL | Hold 1 s: mode MANUAL (1 long rumble). |
@@ -35,7 +34,7 @@ the only INIT controls.
 | RT | 1 | hold | AUTO_SCORE, AUTONOMOUS | Score spot | Score assist: drive to the best score spot; the robot keeps firing on its own. Let go: you drive. |
 | RT | 1 | hold | AIM_ASSIST | Fire | Fire one ball per passing gate check while held. |
 | RT | 1 | hold | MANUAL | Fire preset | Fire the preset: wheel and hood from the preset, turret at 0 deg (out the back); feeds when at speed and the robot is still. |
-| LT | 1 | hold | AUTO_SCORE, AIM_ASSIST, AUTONOMOUS | FLOWER pull | Element assist at the nearest element: the FLOWER pull (M5; GARDEN corner and LOADING ZONE catch come with M7). Empty robot, lift down. Let go: the shovel holds, then backs off. |
+| LT | 1 | hold | AUTO_SCORE, AIM_ASSIST, AUTONOMOUS | FLOWER pull | Element assist: the FLOWER pull at the nearest FLOWER. Empty robot, lift down. Let go: the shovel holds, then backs off. |
 | LT | 1 | hold | MANUAL | Shovel | Shovel by hand at a FLOWER only (never a floor scoop): hold = deploy and insert; still 0.3 s = drain; let go = retract and stow. Empty robot only. |
 | LB | 1 | hold | all modes | Slow drive | Slow drive (40%). |
 | RB | 1 | hold | all modes | Collect | COLLECT: intake and index; stops at 4 held (G407); opponent NECTAR is rejected at the mouth (G408). |
@@ -54,7 +53,7 @@ the only INIT controls.
 | X | 1 | hold | all modes | Gentle rev | Gentle reverse: roller and vectoring wheels backward at 0.3 (pushes a pocket ball out). |
 | Menu | 1 | press | all modes | Field/robot | Press: field-centric or robot-centric (1 buzz = field, 2 blips = robot). |
 | View | 1 | hold 0.5 s | all modes | Set heading | Hold 0.5 s with the front away from you: set the field heading. Only when no assist runs. |
-| View | 2 | hold 1 s | all modes | Cancel park | Hold 1 s after 1:00: cancel the forced park for this match (U2a); the PARK NOW cue still fires. |
+| View | 2 | hold 1 s | all modes | Cancel park | Hold 1 s after 1:00: cancel the forced park for this match; the PARK NOW cue still fires. |
 | LB | 2 | press | AUTO_SCORE, AIM_ASSIST, AUTONOMOUS | Pick prev | Target picker: previous target (shown on line 5); RT, LT, or D-pad down runs it. |
 | RB | 2 | press | AUTO_SCORE, AIM_ASSIST, AUTONOMOUS | Pick next | Target picker: next target; clears after 10 s unused or when its action ends. |
 | D-pad left | 2 | press | AUTONOMOUS | Partner FLWR | AUTONOMOUS hint: the partner is going to the FLOWER nearest it; the robot leaves that FLOWER and its lane alone for a while. |
@@ -70,7 +69,7 @@ the only INIT controls.
 |---|---|---|---|---|---|
 | D-pad left | 1 | press |  | RED | Alliance RED (the gamepad light shows it). |
 | D-pad right | 1 | press |  | BLUE | Alliance BLUE (the gamepad light shows it). |
-| RT | 1 | press |  | Start pose | Next start pose: NONE, START PLACE (AUTO comes with the M6 hand-off). |
+| RT | 1 | press |  | Start pose | Next start pose: NONE, START PLACE. |
 | D-pad up | 1 | press |  | Balls +1 | Ball count +1 (only when no fresh AUTO hand-off). |
 | D-pad down | 1 | press |  | Balls -1 | Ball count -1 (only when no fresh AUTO hand-off). |
 | RS press | 1 | hold 1 s |  | Zero confirm | Hold 1 s, hands off, turret on its ZERO stop: store the turret zero and arm the gyro zero (taken on the first still second). |
@@ -95,7 +94,7 @@ the only INIT controls.
 | X | 1 | hold | MANUAL | Gentle rev | Gentle reverse: roller and vectoring wheels backward at 0.3 (pushes a pocket ball out). |
 | Menu | 1 | press | MANUAL | Field/robot | Press: field-centric or robot-centric (1 buzz = field, 2 blips = robot). |
 | View | 1 | hold 0.5 s | MANUAL | Set heading | Hold 0.5 s with the front away from you: set the field heading. Only when no assist runs. |
-| View | 2 | hold 1 s | MANUAL | Cancel park | Hold 1 s after 1:00: cancel the forced park for this match (U2a); the PARK NOW cue still fires. |
+| View | 2 | hold 1 s | MANUAL | Cancel park | Hold 1 s after 1:00: cancel the forced park for this match; the PARK NOW cue still fires. |
 
 ## QB Auto
 

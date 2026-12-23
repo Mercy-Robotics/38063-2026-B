@@ -13,10 +13,7 @@ import java.util.Map;
 
 import org.junit.Test;
 
-/**
- * The section writer: only the section's bytes change, {@code values} stays an object, a new section is
- * inserted after the others, and the per-key changes against the old section are listed (the FL-01 two-day check).
- */
+/** Only the replaced section's bytes change, and the per-key changes are listed. */
 public class FieldLabWriterTest {
     private static final String ONE_LINE = "{\"schema\": 1, \"note\": \"n\", \"values\": {}}\n";
 

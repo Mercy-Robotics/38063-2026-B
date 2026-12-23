@@ -4,27 +4,13 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
-import org.junit.Before;
 import org.junit.Test;
 
-/**
- * Robot tracks kept alive briefly when the webcam loses them, and kept honest: a
- * confirmed track whose confidence fell under the publish level still publishes for the hold; a beam sample on a
- * camera track refreshes it without a new track; a beam-only track lives only its short life; a prediction run into
- * the wall is dropped, not parked on the wall.
- */
+/** How long robot tracks outlive their last sighting: camera tracks, beam-only tracks, and predictions into a wall. */
 public class RobotTracksKeepAliveTest {
-    private RobotTracks tracks;
-    private WorldTable out;
+    private final RobotTracks tracks = new RobotTracks();
+    private final WorldTable out = new WorldTable();
     private double t;
-
-    @Before
-    public void setUp() {
-        tracks = new RobotTracks();
-        tracks.setHold(1.0, 0.5);
-        out = new WorldTable();
-        t = 0.0;
-    }
 
     private void frame(double x, double y, boolean seen, boolean inView) {
         t += 0.05;
@@ -64,7 +50,7 @@ public class RobotTracksKeepAliveTest {
         for (int i = 0; i < 3; i++) {
             frame(1.5, 1.5, true, true);
         }
-        int k = tracks.observeBeam(1.55, 1.5, 0.1, t);
+        int k = tracks.observeBeam(1.55, 1.5, 0.1, 0.0, t);
         assertEquals("the same track", 0, k);
         assertEquals(1, tracks.size());
         assertFalse("still a camera track", tracks.beamOnly(0));
@@ -74,7 +60,7 @@ public class RobotTracksKeepAliveTest {
     @Test
     public void aBeamOnlyTrackIsShortLived() {
         t = 1.0;
-        int k = tracks.observeBeam(1.0, 2.0, 0.1, t);
+        int k = tracks.observeBeam(1.0, 2.0, 0.1, 0.0, t);
         assertEquals(0, k);
         assertTrue(tracks.beamOnly(0));
         assertEquals(TrackKind.UNKNOWN, tracks.kind(0));

@@ -4,17 +4,12 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
-import org.firstinspires.ftc.teamcode.config.TuningShadow;
 import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 import org.firstinspires.ftc.teamcode.io.WebcamInputs;
 import org.firstinspires.ftc.teamcode.world.WorldView;
 import org.junit.Test;
 
-/**
- * The processor's pure pixel rules: ball blobs by shape, fill, and size versus row;
- * merged rows and clumps with their counts; nothing above the horizon; ROBOT SIGN boxes; the free-space column scan with
- * ball boxes cleared; box counts; the floor color.
- */
+/** The webcam processor's pixel rules on made-up blobs and masks. */
 public class PixelRulesTest {
     private final CameraModel cam = CameraModel.fromConfigAtPitch(Math.toRadians(25.0));
     private final double[] lut = new double[CameraModel.HEIGHT_PX];
@@ -99,9 +94,7 @@ public class PixelRulesTest {
         int w = 10;
         int h = 10;
         byte[] m = new byte[w * h];
-        for (int i = 0; i < m.length; i++) {
-            m[i] = 1;
-        }
+        java.util.Arrays.fill(m, (byte) 1);
         assertEquals(9, PixelRules.countBox(m, w, h, -5, -5, 2, 2));
         assertEquals(100, PixelRules.countBox(m, w, h, 0, 0, 99, 99));
     }

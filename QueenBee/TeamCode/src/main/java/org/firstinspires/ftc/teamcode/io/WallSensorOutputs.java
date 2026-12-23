@@ -1,29 +1,26 @@
 package org.firstinspires.ftc.teamcode.io;
 
+import org.firstinspires.ftc.teamcode.logging.LogFields;
 import org.firstinspires.ftc.teamcode.logging.LogRecord;
 
-/**
- * Front REV 2m pacing: armed only near a wall or FLOWER; docking moves it to every 2nd loop.
- */
-public final class WallSensorOutputs {
-    /** Poll the front REV 2m in its slot. */
-    public boolean frontArmed;
-    /** Docking: the front slot is loop mod 2 instead of mod 3. */
-    public boolean docking;
+/** Front REV 2m pacing: armed only near a wall or FLOWER. */
+public final class WallSensorOutputs implements LogFields {
+    public boolean frontArmed; // poll the front REV 2m in its slot
+    public boolean docking; // poll every 2nd loop instead of every 3rd
 
-    /** Writes every field in the fixed order. */
+    @Override
     public void write(LogRecord r) {
         r.putBool(frontArmed);
         r.putBool(docking);
     }
 
-    /** Reads every field in the order {@link #write} wrote them. */
+    @Override
     public void read(LogRecord r) {
         frontArmed = r.getBool();
         docking = r.getBool();
     }
 
-    /** The safe default: nothing moves, nothing is sent that could move anything. */
+    /** The safe default: nothing moves. */
     public void safe() {
         frontArmed = false;
         docking = false;

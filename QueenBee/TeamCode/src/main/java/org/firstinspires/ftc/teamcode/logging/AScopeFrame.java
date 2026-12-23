@@ -3,39 +3,26 @@ package org.firstinspires.ftc.teamcode.logging;
 import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 
 /**
- * The fixed transform from the sim's field frame P (Pedro: the red-alliance-wall and audience-wall corner on the tile
- * top, +x toward blue, +y away from the audience, +z up, m) to AdvantageScope's frame A for 2026-27 FTC fields
- * (SIM-3D-DESIGN 3.1: the field center, the Center/Rotated axes, m and rad):
+ * The sim's and robot's field frame P (Pedro: the corner of the red alliance wall and the audience wall on the tile top, +x
+ * toward blue, +y away from the audience, +z up) to AdvantageScope's field-center frame A, m and rad:
  * <pre>
- * X_A = c - y_P,   Y_A = x_P - c,   Z_A = z_P,   heading_A = heading_P + 90 deg,   R_A = Rz(+90 deg) R_P
+ * X_A = c - y_P,   Y_A = x_P - c,   Z_A = z_P,   heading_A = heading_P + 90 deg
  * </pre>
- * with c the field center's offset from the corner along each axis. By default c is half of {@code field.size}
- * (data/field.json, the manual's nominal FIELD), so every number here is a game-manual value.
- * <p>
- * {@code -Dqb.ascopeCenterM=<m>} (read by the test-side {@code ascopeConvert} only, {@code AScopeLogConvert}) overrides
- * c: a real-robot log's P origin is the real wall faces, so a real field whose center is not at half of
- * {@code field.size} needs its own c. The sim and the robot's input log never take it: the sim world (the HIVE pivot at
- * y = field.size / 2, the HIVEs' x) is built on {@code field.size}, so moving c alone would move every sim object off
- * center. Lining a sim run up with a local field asset waits for the local field model ({@code -Dqb.fieldCad},
- * SIM-3D-DESIGN 5.3). [VERIFY the axis map on the install, 13]
- * <p>
- * Main code since the hub writer: the robot's input log and the sim view share this one frame.
- * Allocation-free.
+ * with c the field center's offset from the corner. [VERIFY the axis map on the install]
  */
 public final class AScopeFrame {
-    /** The center's offset from the P corner (m). */
+    /** c (m). */
     public final double centerM;
 
     public AScopeFrame(double centerM) {
         this.centerM = centerM;
     }
 
-    /** The manual-value frame: c = field.size / 2. */
+    /** The manual's nominal FIELD: c = field.size / 2. */
     public static AScopeFrame manual() {
         return new AScopeFrame(FieldConfig.FIELD_SIZE_M / 2.0);
     }
 
-    /** True when this frame uses the manual center. */
     public boolean isManual() {
         return centerM == FieldConfig.FIELD_SIZE_M / 2.0;
     }
@@ -53,10 +40,7 @@ public final class AScopeFrame {
         return wrap(headingP + 0.5 * StrictMath.PI);
     }
 
-    /**
-     * {@code q_A = q_z(+90 deg) * q_P} for a P-axes rotation {@code q_P = (w, x, y, z)}, written into {@code out} (w, x,
-     * y, z) at {@code off}. With {@code q_z(90) = (c, 0, 0, c)}, c = sqrt(1/2).
-     */
+    /** {@code q_A = q_z(+90 deg) * q_P} for {@code q_P = (w, x, y, z)}, written into {@code out} (w, x, y, z) at {@code off}. */
     public static void rotation(double w, double x, double y, double z, double[] out, int off) {
         double c = StrictMath.sqrt(0.5);
         out[off] = c * (w - z);

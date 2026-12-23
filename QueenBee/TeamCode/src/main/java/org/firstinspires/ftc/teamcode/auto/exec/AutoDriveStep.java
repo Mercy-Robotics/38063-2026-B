@@ -26,33 +26,19 @@ import org.firstinspires.ftc.teamcode.superstructure.SuperState;
 import org.firstinspires.ftc.teamcode.world.WorldStep;
 
 /**
- * The AUTO drive step (step 10): follows the shared {@link DriveGoal} the executor wrote at step 7.
- * {@code MODE_POSE} and {@code MODE_PATH} drive with {@link DriveToPose} to the goal (the executor walks the HIVE detour
- * corners as successive goals); a {@code MODE_POSE} goal tagged FLOWER_PULL within {@link #DOCK_MATCH_M} of a FLOWER
- * axis is the dock, run by {@link DockController} (LINE_UP, the shovel's sweep, the straight-in approach, contact, the
- * back-off); {@code MODE_HOLD} and {@code MODE_NONE} stop with BRAKE. Every command then passes
- * the {@link LocalAvoider} ({@link #setAvoidance}; default {@link LocalAvoider#PASS}; {@code AutoWiring} wires the rule
- * avoider on the world step's robot tracks): the robot-frame powers become a field velocity, the filter slows, stops,
- * yields to the partner or an unknown track, slides along the HIVE frame, or backs off, and the result goes back to
- * powers. <b>G409 fall hold:</b> when the world sees our HIVE start a TIP ({@code WorldView.midTip} rises), for
- * {@link SpillFallZone#FALL_S} the step holds still with BRAKE whenever our footprint is inside the tipping CELL's fall
- * keep-out ({@link SpillFallZone}: under the CELL that was up before the TIP) or would enter it within
- * {@link #FALL_LOOKAHEAD_S} at the commanded speed, so no leg moves through the falling balls; a dock already running
- * is left alone. The window starts at the tip the world sees (a tag latency after the ball lands), so it runs a little
- * later than the sim's window from the landing. The keep-out's size and window are placeholders [VERIFY: film a first
- * tip]. With no seeded pose or pose trust LOST the step holds still with BRAKE (the TeleOp autonomy's
- * HOLD_LOST_TRUST) until trust returns; the executor's own leg timeouts end the task. The outputs go through
- * {@link AccelCaps} and the mecanum mix. Pedro path following for the long legs is lane C's (it needs a PedroBridge
- * entry that takes a field-meter polyline; see the lane report); until then the legs are point-to-point.
- * Allocation-free.
+ * The AUTO drive step: follows the shared {@link DriveGoal} the executor wrote. A {@code MODE_POSE} goal tagged
+ * FLOWER_PULL near a FLOWER axis is the dock, run by {@link DockController}; every other command passes the {@link
+ * LocalAvoider}.
+ * <b>G409 fall hold:</b> for {@link SpillFallZone#FALL_S} after the world sees our HIVE start a TIP, the robot brakes
+ * rather than stand in or drive into the falling balls; a dock already running is left alone.
+ * With no seeded pose, or pose trust LOST, the robot brakes until trust returns. Allocation-free.
  */
 public final class AutoDriveStep implements DriveStep {
-
     /** A dock goal lies this close to a FLOWER axis (m): the pre-dock is farther, the dock nearer. */
     public static final double DOCK_MATCH_M = 0.45;
-    /** Timeout per DriveToPose goal (s): the executor's own leg timeouts end a task first. */
+    /** Longer than the executor's own leg timeouts (s), which end a task first. */
     public static final double POSE_TIMEOUT_S = 10.0;
-    /** The G409 fall hold looks this far ahead at the commanded speed (s). */
+    /** How far ahead the fall hold looks at the commanded speed (s). */
     public static final double FALL_LOOKAHEAD_S = 0.4;
 
     private final DriveGoal goal;
@@ -65,7 +51,6 @@ public final class AutoDriveStep implements DriveStep {
     private final AvoidResult avoid = new AvoidResult();
     private LocalAvoider avoider = LocalAvoider.PASS;
     private WorldStep world = WorldStep.NONE;
-    private boolean holdLostTrust;
     private boolean haveGoal;
     private double gx;
     private double gy;
@@ -79,8 +64,6 @@ public final class AutoDriveStep implements DriveStep {
     private boolean upAudBeforeTip = true;
     private double tipSeenS = Double.NaN;
     private boolean fallHold;
-    private long fallHoldLoops;
-
     public AutoDriveStep(DriveGoal goal, TuningView view) {
         this.goal = goal;
         this.caps = new AccelCaps(view);
@@ -90,9 +73,7 @@ public final class AutoDriveStep implements DriveStep {
         this.view = view;
     }
 
-    /**
-     * The avoidance filter and the world it reads (null: {@link LocalAvoider#PASS}, an empty world). Setup only.
-     */
+    /** The avoidance filter and the world it reads; null for none. Setup only. */
     public void setAvoidance(LocalAvoider a, WorldStep w) {
         avoider = a != null ? a : LocalAvoider.PASS;
         world = w != null ? w : WorldStep.NONE;
@@ -103,22 +84,11 @@ public final class AutoDriveStep implements DriveStep {
         return avoid;
     }
 
-    /** The last loop held still for lost pose trust. */
-    public boolean holdingLostTrust() {
-        return holdLostTrust;
-    }
-
     /** The last loop held still for the G409 fall keep-out. */
     public boolean fallHolding() {
         return fallHold;
     }
 
-    /** Loops held for the G409 fall keep-out since construction (logs, tests). */
-    public long fallHoldLoops() {
-        return fallHoldLoops;
-    }
-
-    /** The dock controller (the request source fills the shovel's dock facts from it). */
     public DockController dock() {
         return dock;
     }
@@ -133,8 +103,7 @@ public final class AutoDriveStep implements DriveStep {
         double h = finite(s.headingRad) ? s.headingRad : 0.0;
         following = false;
         headingErr = 0.0;
-        holdLostTrust = false;
-        fallHold = false;
+fallHold = false;
         trackTip(world.view().midTip(), world.view().ourUpIsAudience(), ctx.tS);
         if (in.match.phase != MatchInputs.Phase.RUNNING || goal.mode == DriveGoal.MODE_NONE
                 || goal.mode == DriveGoal.MODE_HOLD) {
@@ -142,9 +111,7 @@ public final class AutoDriveStep implements DriveStep {
             return;
         }
         if (!s.poseValid || s.loc.trust == Trust.LOST) {
-            // no pose-relative leg on a pose we do not trust: hold still until trust returns
-            holdLostTrust = true;
-            stop(out, h);
+stop(out, h);
             return;
         }
         SuperState sup = s.sup;
@@ -192,35 +159,29 @@ public final class AutoDriveStep implements DriveStep {
             following = toPose.active() && !toPose.done();
             headingErr = FieldFrames.wrapRad(gh - h);
         }
-        if (!docking && fallWindow(ctx.tS)) {
-            double vFull = AccelCaps.FULL_POWER_SPEED_MPS;
-            double c = StrictMath.cos(h);
-            double sn = StrictMath.sin(h);
-            double fz = zeroNaN(f);
-            double lz = zeroNaN(l);
-            double ax = s.xM + (c * fz - sn * lz) * vFull * FALL_LOOKAHEAD_S;
-            double ay = s.yM + (sn * fz + c * lz) * vFull * FALL_LOOKAHEAD_S;
+double vFull = AccelCaps.FULL_POWER_SPEED_MPS;
+double c = StrictMath.cos(h);
+double sn = StrictMath.sin(h);
+double fz = zeroNaN(f);
+double lz = zeroNaN(l);
+double vx = (c * fz - sn * lz) * vFull;
+double vy = (sn * fz + c * lz) * vFull;
+if (!docking && fallWindow(ctx.tS)) {
+    double ax = s.xM + vx * FALL_LOOKAHEAD_S;
+    double ay = s.yM + vy * FALL_LOOKAHEAD_S;
             boolean red = in.match.alliance != Alliance.BLUE;
             if (inFallZone(red, upAudBeforeTip, s.xM, s.yM, h) || inFallZone(red, upAudBeforeTip, ax, ay, h)) {
-                // G409: no move through the falling balls; the goal is kept and resumes after the window
+                // the goal is kept and resumes after the window
                 fallHold = true;
-                fallHoldLoops++;
-                avoid.clear();
+avoid.clear();
                 out.setAll(0.0, 0.0, 0.0, 0.0, DriveOutputs.Source.ASSIST);
                 out.brake = true;
                 caps.reset(0.0, 0.0, 0.0, h);
                 return;
             }
         }
-        if (avoider != LocalAvoider.PASS) {
-            // AUTONOMY.md 8: robot-frame powers -> field velocity -> the filter -> powers
-            double vFull = AccelCaps.FULL_POWER_SPEED_MPS;
-            double c = StrictMath.cos(h);
-            double sn = StrictMath.sin(h);
-            double fz = zeroNaN(f);
-            double lz = zeroNaN(l);
-            avoider.filter(s, world.view(), ctx.tS, (c * fz - sn * lz) * vFull, (sn * fz + c * lz) * vFull, zeroNaN(t),
-                    avoid);
+if (avoider != LocalAvoider.PASS) {
+    avoider.filter(s, world.view(), ctx.tS, vx, vy, zeroNaN(t), avoid);
             double ax = avoid.vxMps / vFull;
             double ay = avoid.vyMps / vFull;
             f = c * ax + sn * ay;
@@ -234,7 +195,7 @@ public final class AutoDriveStep implements DriveStep {
         out.setAll(zeroNaN(w[0]), zeroNaN(w[1]), zeroNaN(w[2]), zeroNaN(w[3]), DriveOutputs.Source.ASSIST);
     }
 
-    /** Follows the world's mid-tip flag: the rising edge opens the fall window; the up side before it names the CELL. */
+    /** The up side before the rising edge names the CELL that tips. */
     private void trackTip(boolean midTip, boolean upAud, double tS) {
         if (midTip && !lastMidTip) {
             tipSeenS = tS;
@@ -249,8 +210,7 @@ public final class AutoDriveStep implements DriveStep {
     }
 
     /**
-     * True when our footprint at (x, y, h) (field frame) is inside the fall keep-out of our HIVE's {@code audienceCell}
-     * (the floor point under that CELL's aim point; {@link SpillFallZone} in the field frame).
+     * Whether our footprint at (x, y, h) (field frame) is inside the fall keep-out of our HIVE's {@code audienceCell}.
      */
     static boolean inFallZone(boolean red, boolean audienceCell, double x, double y, double h) {
         double cx = red ? FieldConfig.HIVE_RED_CENTER_X_M : FieldConfig.HIVE_BLUE_CENTER_X_M;

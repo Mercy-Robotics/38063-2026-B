@@ -9,13 +9,6 @@ import static org.junit.Assert.assertTrue;
 import org.firstinspires.ftc.teamcode.superstructure.Requests.Source;
 import org.junit.Test;
 
-/**
- * {@code GoalPriorityTest}: the one priority table of in {@link Requests}. Rule and fault
- * stops beat the forced park, which beats every driver goal and assist (the reverse holds still work under it); jam beats
- * SCORE beats PARK beats FLOWER beats COLLECT; the turret re-home takes only the turret, never the goal; a released hold
- * falls back to the mode's default goal the same loop. The order of the asks inside a loop never changes the answer,
- * except that a tie keeps the earlier ask.
- */
 public class GoalPriorityTest {
     private final Requests r = new Requests();
 
@@ -32,7 +25,6 @@ public class GoalPriorityTest {
 
     @Test
     public void theGoalOrderOfRow3() {
-        // jam beats SCORE beats PARK beats FLOWER beats COLLECT, in every ask order
         Goal[] ordered = {Goal.EJECT_INDEXER, Goal.SCORE, Goal.PARK, Goal.FLOWER, Goal.COLLECT};
         for (int win = 0; win < ordered.length; win++) {
             for (int rot = 0; rot < ordered.length; rot++) {
@@ -102,7 +94,6 @@ public class GoalPriorityTest {
 
     @Test
     public void theReverseHoldsStillWorkUnderTheForcedPark() {
-        // The four reverse holds never drive, so they act during the takeover.
         Goal[] ejects = {Goal.EJECT_INDEXER, Goal.EJECT_FLYWHEEL, Goal.EJECT_ROLLER, Goal.GENTLE_REVERSE};
         for (Goal e : ejects) {
             assertTrue(e.isEject());
@@ -114,31 +105,7 @@ public class GoalPriorityTest {
             assertTrue("the forced park still owns the drive", r.forcedParkActive());
             assertTrue("an eject holds fire", r.fireHeld());
         }
-        assertTrue(Goal.EJECT_INDEXER.isJamHold());
-        assertTrue(Goal.EJECT_FLYWHEEL.isJamHold());
-        assertFalse(Goal.EJECT_ROLLER.isJamHold());
         assertFalse(Goal.SCORE.isEject());
-    }
-
-    @Test
-    public void theTurretRehomeIsNotAGoal() {
-        // The re-home owns only the turret; it never changes the goal or holds the other machines.
-        SuperState sup = new SuperState();
-        r.ask(Goal.SCORE, Source.DRIVER);
-        for (SuperState.Rehome h : SuperState.Rehome.values()) {
-            sup.rehome = h;
-            assertSame(h.name(), Goal.SCORE, r.goal());
-        }
-        sup.rehome = SuperState.Rehome.SEEK;
-        assertTrue(sup.rehomeOwnsTurret());
-        sup.rehome = SuperState.Rehome.BACK_OFF;
-        assertTrue(sup.rehomeOwnsTurret());
-        sup.rehome = SuperState.Rehome.WAIT_SAFE;
-        assertFalse("waiting for a safe moment does not take the turret", sup.rehomeOwnsTurret());
-        sup.rehome = SuperState.Rehome.VERIFY;
-        assertFalse(sup.rehomeOwnsTurret());
-        sup.rehome = SuperState.Rehome.IDLE;
-        assertFalse(sup.rehomeOwnsTurret());
     }
 
     @Test

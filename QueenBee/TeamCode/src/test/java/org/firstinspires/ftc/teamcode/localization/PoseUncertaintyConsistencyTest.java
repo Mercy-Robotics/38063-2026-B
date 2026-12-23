@@ -8,9 +8,8 @@ import org.firstinspires.ftc.teamcode.math.Kalman3;
 import org.junit.Test;
 
 /**
- * With odometry noise drawn from the same model the filter assumes (7.2) and position and heading
- * measurements with the R the filter is given, the mean NIS over 2000 updates is 0.8 to 1.2 times the measurement's
- * degrees of freedom.
+ * With odometry noise drawn from the filter's own model, and measurements with the R it is given, the mean NIS over 2000
+ * updates is 0.8 to 1.2 times the degrees of freedom.
  */
 public class PoseUncertaintyConsistencyTest {
     private static final double K_ALONG = 0.015;
@@ -45,7 +44,7 @@ public class PoseUncertaintyConsistencyTest {
         double sum2 = 0;
         int n2 = 0;
         for (int k = 0; k < 20000 && (n1 < 2000 || n2 < 2000); k++) {
-            // true motion in the robot frame, then odometry with noise per 7.2
+            // true motion in the robot frame, then noisy odometry
             double ds = 0.02;
             double dth = 0.02 * Math.sin(k * 0.01);
             double along = ds + Math.sqrt(K_ALONG * K_ALONG * ds) * rnd.nextGaussian();
@@ -83,7 +82,7 @@ public class PoseUncertaintyConsistencyTest {
                 double[] r4 = {r, 0, 0, r};
                 double nx = tx + 0.006 * rnd.nextGaussian() - rl.bestX();
                 double ny = ty + 0.006 * rnd.nextGaussian() - rl.bestY();
-                rl.update2(nx, ny, r4, 0, 0, open, rec);
+                rl.update2(nx, ny, r4, open, rec);
                 sum2 += rec.d2;
                 n2++;
             }

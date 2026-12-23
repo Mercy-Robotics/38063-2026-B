@@ -10,11 +10,6 @@ import java.lang.reflect.Modifier;
 import org.firstinspires.ftc.teamcode.io.TuningInputs;
 import org.junit.Test;
 
-/**
- * The tuning shadow diffs only when the counter moved, logs each change as (slot, bits), and
- * {@code apply} puts logged changes back so replay sees the same values. QbTuning: one shadowed field per public static
- * non-final field, none unsupported. Every QbTuning value this test changes is restored.
- */
 public class TuningShadowTest {
     /** A private root so the counter and diff logic are tested without touching QbTuning. */
     public static final class Root {
@@ -43,7 +38,7 @@ public class TuningShadowTest {
 
     @Test
     public void bumpsFromTwoThreadsAreAllCounted() throws InterruptedException {
-        // Review finding 2: Kinetic's listener can run on two threads; a volatile ++ could lose a bump.
+        // Kinetic's listener can run on two threads; a volatile ++ could lose a bump.
         final int each = 50_000;
         int before = TuningShadow.changeCount();
         Runnable r = () -> {
@@ -62,7 +57,7 @@ public class TuningShadowTest {
 
     @Test
     public void anEditAfterTheDiffIsReadNextLoopNotThisOne() {
-        // Review R3: loop logic reads the view, so an edit landing after step 3 is used and logged on the same loop.
+        // Loop logic reads the view, so an edit landing after step 3 is used and logged on the same loop.
         TuningShadow t = new TuningShadow(Root.class);
         TuningInputs in = new TuningInputs();
         int slot = t.slotOf("A.GAIN", 0);

@@ -6,36 +6,19 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Comparator;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * The tuning shadow: one primitive slot per {@link QbTuning}
- * field (arrays element by element), built once by reflection at construction. Kinetic changes a tunable on its own
- * thread at any moment, so <b>loop logic reads the shadow, never the live static</b> (through {@link TuningView},
- * {@code RobotState.tuning}): the listener only calls {@link #bump()}, step 3 runs {@link #diff} when that counter moved,
- * and the shadow changes only there, on the loop whose {@link TuningInputs} log the change (step 4). A value Kinetic
- * writes after step 3 is used from the next loop, the loop that logs it; changes past {@link TuningInputs#CAPACITY} stay
- * out of the shadow until the loop that logs them. Replay writes the logged changes back with {@link #apply} at the same
- * loop, so robot and replay read the same values on every loop.
- * <p>
- * KINETIC-GAP G23: remove when a Kinetic pin applies tunable changes at a loop boundary with a sequence number (the
- * counter, {@link #bump()}, and this per-loop copy are the team's adapter).
- * <p>
- * {@code config} stays pure: it cannot name Kinetic's listener type, so {@code kinetic/KineticSetup} (HARDWARE)
- * registers a listener that calls {@link #bump()}. Slot order is fixed (nested classes, then fields, by name), so a log
- * slot index means the same field in every run of the same build. A diff reads primitives through cached
- * {@link Field}s and allocates nothing.
+ * The copy of {@link QbTuning} that the loop reads. Kinetic writes the fields from its own threads, and its listener
+ * only calls {@link #bump}. Step 3 copies the changes ({@link #diff}) and logs them, so a replay ({@link #apply}) sees
+ * the same values on the same loop.
  */
 public final class TuningShadow implements TuningView {
-    /**
-     * Added to every slot number in the log. It keeps the number of {@code DrivePath.LEG_SETTLE_S}, which recorded replay
-     * files change mid-run, the same as when they were recorded.
-     */
+    /** Added to every slot number in the log, so that recorded replay files keep their slot numbers. */
     static final int LOG_SLOT_OFFSET = 72;
 
-    /** Kinetic's listener can run on two threads, so atomic. */
+    /** Kinetic's listener can run on two threads. */
     private static final AtomicInteger CHANGES = new AtomicInteger();
 
     private final Field[] fields;
@@ -45,7 +28,7 @@ public final class TuningShadow implements TuningView {
     private int seen;
     private boolean pending;
 
-    /** Tells the loop a tunable changed (any thread). */
+    /** Any thread. */
     public static void bump() {
         CHANGES.incrementAndGet();
     }
@@ -58,25 +41,15 @@ public final class TuningShadow implements TuningView {
         this(QbTuning.class);
     }
 
-    /** Copies every public static non-final field of {@code root}'s nested classes (tests pass their own root). */
+    /** Slots are ordered by group name, then field name. */
     public TuningShadow(Class<?> root) {
         List<Field> f = new ArrayList<>();
         List<Integer> e = new ArrayList<>();
         Class<?>[] groups = root.getDeclaredClasses();
-        Arrays.sort(groups, new Comparator<Class<?>>() {
-            @Override
-            public int compare(Class<?> a, Class<?> b) {
-                return a.getName().compareTo(b.getName());
-            }
-        });
+        Arrays.sort(groups, (a, b) -> a.getName().compareTo(b.getName()));
         for (Class<?> group : groups) {
             Field[] own = group.getDeclaredFields();
-            Arrays.sort(own, new Comparator<Field>() {
-                @Override
-                public int compare(Field a, Field b) {
-                    return a.getName().compareTo(b.getName());
-                }
-            });
+            Arrays.sort(own, (a, b) -> a.getName().compareTo(b.getName()));
             for (Field x : own) {
                 int m = x.getModifiers();
                 if (Modifier.isPublic(m) && Modifier.isStatic(m) && !Modifier.isFinal(m) && !x.isSynthetic()) {
@@ -99,10 +72,7 @@ public final class TuningShadow implements TuningView {
         seen = CHANGES.get();
     }
 
-    /**
-     * Step 3: copies the changes since the last call into the shadow and into {@code out}. Past
-     * {@link TuningInputs#CAPACITY} the rest wait for the next loop ({@code pending}).
-     */
+    /** Step 3. Past {@link TuningInputs#CAPACITY} the rest wait for the next loop. */
     public void diff(TuningInputs out) {
         out.count = 0;
         out.pending = false;
@@ -129,7 +99,7 @@ public final class TuningShadow implements TuningView {
         out.pending = pending;
     }
 
-    /** Replay: writes the logged changes into {@link QbTuning} and the shadow. */
+    /** Replay. */
     public void apply(TuningInputs in) {
         int n = Math.min(in.count, TuningInputs.CAPACITY);
         for (int k = 0; k < n; k++) {
@@ -150,7 +120,6 @@ public final class TuningShadow implements TuningView {
         return shadow.length;
     }
 
-    /** The slot of {@code "Group.FIELD"} plus an array element; -1 if absent. Setup only. */
     @Override
     public int slotOf(String name, int element) {
         for (int s = 0; s < names.length; s++) {
@@ -176,7 +145,7 @@ public final class TuningShadow implements TuningView {
         return 1;
     }
 
-    /** The live value as raw bits. An element past the end of a replaced, shorter array keeps its last value. */
+    /** Raw bits. An element past the end of a replaced, shorter array keeps its last value. */
     private long live(int s) {
         Field f = fields[s];
         Class<?> t = f.getType();

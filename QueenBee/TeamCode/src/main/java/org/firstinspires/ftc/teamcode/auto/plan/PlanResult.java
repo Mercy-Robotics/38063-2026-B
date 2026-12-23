@@ -1,28 +1,25 @@
 package org.firstinspires.ftc.teamcode.auto.plan;
 
 /**
- * One finished plan: the chosen first task, the best sequence (for the preview), the top
- * candidates, and the bookkeeping that decides whether the result is still usable. Preallocated;
- * the worker fills a Mailbox slot, the loop copies it. Contract file: only the integrator changes it.
+ * One finished plan: the first task, the best sequence, the top candidates, and its bookkeeping. Preallocated; the
+ * worker fills a Mailbox slot, the loop copies it.
  */
 public final class PlanResult {
     public static final int MAX_SEQUENCE = 4;
     public static final int MAX_CANDIDATES = 3;
 
     public boolean valid;
-    /** Result sequence number (0 = none). */
+    /** 0 = none. */
     public long seq;
-    /** The snapshot it was planned from, and that snapshot's world version. */
+    /** The snapshot it was planned from. */
     public long snapshotSeq;
-    public long worldVersion;
     public Horizon horizon = Horizon.AUTO;
-    /** True when the rule fallback made it (no search). */
+    /** Made by the rules, without a search. */
     public boolean fallback;
-    /** The first task (the one to run). */
     public final Task first = new Task();
     private final Task[] sequence = new Task[MAX_SEQUENCE];
     public int sequenceLength;
-    /** The sequence's objective value J (points). */
+    /** Points. */
     public double objective;
     public final int[] candidateKind = new int[MAX_CANDIDATES];
     public final double[] candidateObjective = new double[MAX_CANDIDATES];
@@ -37,7 +34,7 @@ public final class PlanResult {
         }
     }
 
-    /** Task {@code i} of the best sequence (0 is {@link #first}'s copy). */
+    /** Task 0 is {@link #first}'s copy. */
     public Task sequence(int i) {
         return sequence[i];
     }
@@ -46,7 +43,6 @@ public final class PlanResult {
         valid = false;
         seq = 0;
         snapshotSeq = 0;
-        worldVersion = 0;
         horizon = Horizon.AUTO;
         fallback = false;
         first.clear();
@@ -65,12 +61,10 @@ public final class PlanResult {
         computeNs = 0;
     }
 
-    /** Copies every field of {@code o}. No allocation. */
     public void copyFrom(PlanResult o) {
         valid = o.valid;
         seq = o.seq;
         snapshotSeq = o.snapshotSeq;
-        worldVersion = o.worldVersion;
         horizon = o.horizon;
         fallback = o.fallback;
         first.copyFrom(o.first);

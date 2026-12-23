@@ -8,11 +8,6 @@ import org.firstinspires.ftc.teamcode.io.ShovelInputs;
 import org.firstinspires.ftc.teamcode.io.ShovelOutputs;
 import org.junit.Test;
 
-/**
- * Shovel (shovel v2 spec, PROVISIONAL [VERIFY SHOVEL-v2]): the only ShovelOutputs writer;
- * limp clears pwmEnabled; the bed angle to servo map; the feedback map invalid until both points are set; the STOW
- * reference and the INSERT reference that every DRAIN angle is measured from.
- */
 public class ShovelTest {
     private static Shovel mapped() {
         Shovel s = new Shovel();
@@ -89,7 +84,7 @@ public class ShovelTest {
         assertTrue(m.referenceStowHere());
         m.read(volts(0.6), 0.02);
         assertEquals(m.stowAlphaDeg, m.alphaDeg(), 1e-9);
-        assertFalse(new Shovel().referenceStow(volts(0.6)));
+        assertFalse("no map, no reference", new Shovel().referenceStowHere());
     }
 
     @Test

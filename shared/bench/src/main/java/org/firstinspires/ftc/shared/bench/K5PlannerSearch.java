@@ -1,11 +1,6 @@
 package org.firstinspires.ftc.shared.bench;
 
-/**
- * K5: a worst-case planner search on a synthetic task table: a full depth-first search with
- * branching 6, 3, 8, 3, so 6 + 18 + 144 + 432 = 600 nodes and 432 complete sequences, each node charged travel time
- * (a square root) and task time against a time budget, the best sequence by points minus a small time cost. The task
- * table (24 tasks on a synthetic 3 by 3 square, durations, points) is filled once in setup.
- */
+/** K5: worst-case planner search (branching 6, 3, 8, 3: 600 nodes, 432 sequences) on a synthetic task table. */
 public final class K5PlannerSearch implements Kernel {
     static final int TASKS = 24;
     static final int[] BRANCHING = {6, 3, 8, 3};

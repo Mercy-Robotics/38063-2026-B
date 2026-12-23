@@ -1,9 +1,7 @@
 package org.firstinspires.ftc.teamcode.nav;
 
 /**
- * One planned path: Pedro-free cubic Bezier segments as control points (4 per segment, end points
- * shared), which {@code drive/PedroBridge} turns into a chain. Preallocated. Field meters, radians. Contract file: only
- * the integrator changes it.
+ * One planned path: cubic Bezier segments as control points (end points shared). Preallocated. Field meters, radians.
  */
 public final class PathResult {
     public static final int MAX_SEGMENTS = 8;
@@ -18,7 +16,6 @@ public final class PathResult {
     public boolean valid;
     /** The request's sequence number. */
     public long seq;
-    /** {@link #OK}, {@link #NO_PATH}, {@link #LATE}, {@link #FROM_CACHE}, or {@link #THREW}. */
     public int reason;
     public int segmentCount;
     public final double[] pointX = new double[MAX_POINTS];

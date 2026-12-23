@@ -1,11 +1,7 @@
 package org.firstinspires.ftc.teamcode.core;
 
-/**
- * The one time source of the loop. {@code Robot} reads it exactly once per loop, at step 1;
- * logic never reads a clock. The robot passes {@link MonotonicClock}; the sim and replay pass their own clock (the sim
- * time, or the logged time), so a replayed loop sees the same numbers.
- */
+/** The loop's one time source, read exactly once per loop at step 1; logic never reads a clock. */
 public interface Clock {
-    /** Nanoseconds on one monotonic base (any origin; only differences matter). */
+    /** Nanoseconds on one monotonic base; only differences matter. */
     long nowNs();
 }

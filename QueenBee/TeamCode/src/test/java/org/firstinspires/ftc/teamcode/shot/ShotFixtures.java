@@ -3,12 +3,10 @@ package org.firstinspires.ftc.teamcode.shot;
 import org.firstinspires.ftc.teamcode.game.BallType;
 
 /**
- * Shared shot fixtures: the committed tunables, both balls, the event air, the launch model, and the
- * surfaces, each built once per test JVM. The full HIVE grid is for the accuracy and shape
- * gates; the coarse grid (R by 0.20 m, dz by 0.25 m, elevation by 5 deg, speed by 0.05 m/s) is for fast tests.
+ * Shared shot fixtures on the committed tunables. The surfaces are built once per test JVM; the coarse grid is for fast
+ * tests.
  */
 public final class ShotFixtures {
-    /** The desktop build step (8.2) and the per-loop check's step (6.2). */
     public static final double BUILD_STEP_S = 0.002;
     public static final double CHECK_STEP_S = 0.005;
 
@@ -24,7 +22,7 @@ public final class ShotFixtures {
     private ShotFixtures() {
     }
 
-    /** The committed tunables (one snapshot per JVM; never modify it, take {@link #freshParams} to change values). */
+    /** Shared: never modify it; take {@link #freshParams} to change values. */
     public static synchronized ShotParams params() {
         if (params == null) {
             params = ShotParams.defaults();
@@ -32,7 +30,6 @@ public final class ShotFixtures {
         return params;
     }
 
-    /** A new snapshot of the committed tunables that a test may change. */
     public static ShotParams freshParams() {
         return ShotParams.defaults();
     }
@@ -53,12 +50,10 @@ public final class ShotFixtures {
         return AirSpec.of(params());
     }
 
-    /** The launch model with the robot's geometry (QbConfig.Shooter). */
     public static LaunchModel launch() {
         return new LaunchModel(params(), pollen(), nectar());
     }
 
-    /** Sspin0 for a piece with the robot's geometry. */
     public static double spinRatio(int piece) {
         return launch().spinRatio0(piece);
     }
@@ -68,7 +63,6 @@ public final class ShotFixtures {
         return new SurfaceGrid(0.60, 0.20, 20, 0.70, 0.25, 3, 15 * DEG, 5 * DEG, 15, 2.0, 0.05, 181);
     }
 
-    /** The full HIVE surface for a piece (built once). */
     public static synchronized ShotSurface hive(int piece) {
         if (piece == ShotParams.NECTAR) {
             if (hiveNectar == null) {
@@ -82,7 +76,6 @@ public final class ShotFixtures {
         return hivePollen;
     }
 
-    /** The NECTAR lob surface (built once). */
     public static synchronized ShotSurface lob() {
         if (lobNectar == null) {
             lobNectar = build(ShotParams.NECTAR, SurfaceGrid.lob());
@@ -90,7 +83,6 @@ public final class ShotFixtures {
         return lobNectar;
     }
 
-    /** The coarse surface for a piece (built once). */
     public static synchronized ShotSurface coarse(int piece) {
         if (piece == ShotParams.NECTAR) {
             if (coarseNectar == null) {
@@ -104,14 +96,13 @@ public final class ShotFixtures {
         return coarsePollen;
     }
 
-    /** A new surface for a piece on a grid at the desktop step. */
     public static ShotSurface build(int piece, SurfaceGrid grid) {
         return ShotSurfaceBuilder.build(piece, ball(piece), air(), spinRatio(piece), grid, BUILD_STEP_S);
     }
 
     /**
-     * Flies a ball from the origin at elevation {@code thetaRad} and speed {@code vMps} along +x with the surface's
-     * backspin and returns the height where it crosses x = {@code rangeM} (NaN if it never does), with the check's step.
+     * The height (m) where a ball launched from the origin with the surface's backspin crosses x = {@code rangeM}; NaN
+     * if it never does.
      */
     public static double heightAtRange(ShotSurface s, double thetaRad, double vMps, double rangeM, double stepS) {
         FlightModel f = new FlightModel(s.ball(), s.air(), stepS, 2000);

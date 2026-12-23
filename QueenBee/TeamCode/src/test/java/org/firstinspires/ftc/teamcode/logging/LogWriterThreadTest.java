@@ -16,15 +16,12 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 
-/**
- * The ring and the writer thread: whole records or nothing, wrap-around, the sync
- * cadence (every period, and once at stop), the QB-AUTO channel, and a failing sink that turns the log off.
- */
+/** The ring and the writer thread: whole records or nothing, the sync cadence, the QB-AUTO channel, and failing sinks. */
 public class LogWriterThreadTest {
     @Rule
     public TemporaryFolder tmp = new TemporaryFolder();
 
-    /** A memory sink that counts syncs and can fail on demand. */
+    /** Counts syncs and can fail on demand. */
     static final class MemorySink implements LogWriterThread.Sink {
         final ByteArrayOutputStream out = new ByteArrayOutputStream();
         int syncs;

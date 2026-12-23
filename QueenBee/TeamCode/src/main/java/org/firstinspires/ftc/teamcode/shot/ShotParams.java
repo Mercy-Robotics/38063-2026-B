@@ -3,17 +3,10 @@ package org.firstinspires.ftc.teamcode.shot;
 import org.firstinspires.ftc.teamcode.config.TuningShadow;
 import org.firstinspires.ftc.teamcode.config.TuningView;
 
-/**
- * Every tunable value the shot model, solver, check, aperture, fire gate, and trims read, in SI: the {@code Shot.*} tunables of the tuning view, one field each, degrees turned to radians (a
- * {@code _DEG} tunable becomes a {@code ...Rad} field, {@code _DEG_PER_S} becomes {@code ...RadPerS}). Loop code reads
- * these fields and never a tunable: {@code ShotStep} calls {@link #bind} once per tuning view (setup) and {@link #fill}
- * every loop after step 3 (allocation-free). {@link #defaults} is a snapshot of the committed values for tests and the
- * surface builder. Field names follow the tunable names; {@code ShotParamsTest} checks the mapping one by one.
- */
+/** The shot model's values in SI units: constants, plus the live ones {@link #fill} reads. */
 public final class ShotParams {
     public static final int STAGE_C2 = 2;
 
-    /** Trim range bins (QbTuning.Shot.TRIM_BINS). */
     public static final int TRIM_BINS = 8;
     /** Piece index of the per-piece accessors. */
     public static final int POLLEN = 0;
@@ -137,7 +130,6 @@ public final class ShotParams {
     public double volleyGapS = 0.5;
     public double tiltFireMaxRad = 5.0 * DEG;
     public double rockingMaxRadPerS = 0.3;
-    public double rockingWindowS = 0.3;
     public double imuStaleFactor = 1.5;
     public double liftMovingMps = 0.005;
     public double lowBatteryV = 10.5;
@@ -182,16 +174,15 @@ public final class ShotParams {
     public double presetPollenHoodRad = 55.0 * DEG;
     public double presetNectarWheelRadPerS = 246.0;
     public double presetNectarHoodRad = 55.0 * DEG;
-    /** The oldest mechanism reading the fire gate accepts (s; M4 handoff: CORE phase B moves {@code FireGate}'s read here). */
+    /** The oldest mechanism reading the fire gate accepts (s). */
     public double mechMaxAgeS = 0.040;
-    /** The MANUAL preset wheel-speed step (fraction per D-pad step; {@code AimMachine}). */
+    /** The MANUAL preset wheel-speed step (fraction per D-pad step). */
     public double presetStepFrac = 0.03;
 
-    /** The constant values; {@link #fill} adds the live ones. */
     public ShotParams() {
     }
 
-    /** The values with the live tunables as they are now (tests, the surface builder, setup). Not for the loop path. */
+    /** The values with the live tunables as they are now. Allocates: not for the loop. */
     public static ShotParams defaults() {
         ShotParams p = new ShotParams();
         p.fill(new TuningShadow());
@@ -209,12 +200,7 @@ public final class ShotParams {
         view = v;
     }
 
-    /** The view {@link #bind} used, or null. */
-    public TuningView boundView() {
-        return view;
-    }
-
-    /** Reads the live values from {@code v} (binds it first if needed: setup only). Allocation-free once bound. */
+    /** Reads the live values. The first call with a view binds it (setup); later calls are allocation-free. */
     public void fill(TuningView v) {
         if (v != view) {
             bind(v);
@@ -234,239 +220,66 @@ public final class ShotParams {
         presetNectarHoodRad = v.getDouble(slots[10]) * DEG;
     }
 
-    /** Copies every value of {@code o} (not its binding). */
-    public void copyFrom(ShotParams o) {
-        flowerLobEnabled = o.flowerLobEnabled;
-        lobBenchPassed = o.lobBenchPassed;
-        calStage = o.calStage;
-        handShotIgnoresFix = o.handShotIgnoresFix;
-        surfaceRebuildEnabled = o.surfaceRebuildEnabled;
-        cdPollen = o.cdPollen;
-        cdNectar = o.cdNectar;
-        clScalePollen = o.clScalePollen;
-        clScaleNectar = o.clScaleNectar;
-        spinDecayTauS = o.spinDecayTauS;
-        massPollenKg = o.massPollenKg;
-        massNectarKg = o.massNectarKg;
-        massSdPollenKg = o.massSdPollenKg;
-        massSdNectarKg = o.massSdNectarKg;
-        diameterSdPollenM = o.diameterSdPollenM;
-        diameterSdNectarM = o.diameterSdNectarM;
-        inertiaFactorPollen = o.inertiaFactorPollen;
-        inertiaFactorNectar = o.inertiaFactorNectar;
-        eventElevationM = o.eventElevationM;
-        eventTempC = o.eventTempC;
-        eventG = o.eventG;
-        eta0Pollen = o.eta0Pollen;
-        eta0Nectar = o.eta0Nectar;
-        eta1Pollen = o.eta1Pollen;
-        eta1Nectar = o.eta1Nectar;
-        eta2Pollen = o.eta2Pollen;
-        eta2Nectar = o.eta2Nectar;
-        eta3Pollen = o.eta3Pollen;
-        eta3Nectar = o.eta3Nectar;
-        eta4Pollen = o.eta4Pollen;
-        eta4Nectar = o.eta4Nectar;
-        spinEtaPollen = o.spinEtaPollen;
-        spinEtaNectar = o.spinEtaNectar;
-        dalphaPollenRad = o.dalphaPollenRad;
-        dalphaNectarRad = o.dalphaNectarRad;
-        dpsiRad = o.dpsiRad;
-        releaseCompressionM = o.releaseCompressionM;
-        feedDownMps = o.feedDownMps;
-        feedRaisedMps = o.feedRaisedMps;
-        cmdToReleasePollenS = o.cmdToReleasePollenS;
-        cmdToReleaseNectarS = o.cmdToReleaseNectarS;
-        servoFrameS = o.servoFrameS;
-        motorStallNm = o.motorStallNm;
-        flywheelDragNm = o.flywheelDragNm;
-        obsReadTimeSdS = o.obsReadTimeSdS;
-        obsHubVelSdCps = o.obsHubVelSdCps;
-        obsSpeedQ = o.obsSpeedQ;
-        obsLoadQ = o.obsLoadQ;
-        wheelMaxFrac = o.wheelMaxFrac;
-        wheelAtSpeedRel = o.wheelAtSpeedRel;
-        aimBiasLongM = o.aimBiasLongM;
-        betaMinRad = o.betaMinRad;
-        descentMinRad = o.descentMinRad;
-        descentMaxRad = o.descentMaxRad;
-        arriveMaxMps = o.arriveMaxMps;
-        approachLimitRad = o.approachLimitRad;
-        lobDescentMinRad = o.lobDescentMinRad;
-        lobAimLongM = o.lobAimLongM;
-        lobSeatSdM = o.lobSeatSdM;
-        flowerUnlockMarginS = o.flowerUnlockMarginS;
-        flowerPathRadiusM = o.flowerPathRadiusM;
-        flowerPathZM = o.flowerPathZM;
-        sigmaPosFixM = o.sigmaPosFixM;
-        sigmaPosPerM = o.sigmaPosPerM;
-        sigmaHeadingRad = o.sigmaHeadingRad;
-        sigmaVelMps = o.sigmaVelMps;
-        sigmaVelRel = o.sigmaVelRel;
-        sigmaAccMps2 = o.sigmaAccMps2;
-        sigmaAccRel = o.sigmaAccRel;
-        sigmaTauS = o.sigmaTauS;
-        sigmaTurretRad = o.sigmaTurretRad;
-        sigmaHoodRad = o.sigmaHoodRad;
-        sigmaWheelRel = o.sigmaWheelRel;
-        sigmaEtaRelPollen = o.sigmaEtaRelPollen;
-        sigmaEtaRelNectar = o.sigmaEtaRelNectar;
-        sigmaModelLatM = o.sigmaModelLatM;
-        sigmaModelVertM = o.sigmaModelVertM;
-        sigmaCamPosM = o.sigmaCamPosM;
-        fixMaxAgeS = o.fixMaxAgeS;
-        fixFullAgeS = o.fixFullAgeS;
-        qPoseDegraded = o.qPoseDegraded;
-        autoFireMinConf = o.autoFireMinConf;
-        autoFireMinP = o.autoFireMinP;
-        autoFireKeepP = o.autoFireKeepP;
-        autoFireLoops = o.autoFireLoops;
-        assistMinP = o.assistMinP;
-        autoMinP = o.autoMinP;
-        autoKeepDrop = o.autoKeepDrop;
-        camAimMinP = o.camAimMinP;
-        camAimMaxAgeS = o.camAimMaxAgeS;
-        aimXcheckRad = o.aimXcheckRad;
-        aimXcheckRangeM = o.aimXcheckRangeM;
-        turretOnEnterRad = o.turretOnEnterRad;
-        turretOnStayRad = o.turretOnStayRad;
-        turretClampMarginRad = o.turretClampMarginRad;
-        hoodOnRad = o.hoodOnRad;
-        volleyGapS = o.volleyGapS;
-        tiltFireMaxRad = o.tiltFireMaxRad;
-        rockingMaxRadPerS = o.rockingMaxRadPerS;
-        rockingWindowS = o.rockingWindowS;
-        imuStaleFactor = o.imuStaleFactor;
-        liftMovingMps = o.liftMovingMps;
-        lowBatteryV = o.lowBatteryV;
-        verifyMaxAgeS = o.verifyMaxAgeS;
-        sotmMaxSpeedMps = o.sotmMaxSpeedMps;
-        sotmMaxRadialMps = o.sotmMaxRadialMps;
-        sotmMaxYawRadPerS = o.sotmMaxYawRadPerS;
-        sotmMaxAccelMps2 = o.sotmMaxAccelMps2;
-        sotmMaxTurretRateFrac = o.sotmMaxTurretRateFrac;
-        sotmLeadDeadbandMps = o.sotmLeadDeadbandMps;
-        sotmLeadDeadbandRadPerS = o.sotmLeadDeadbandRadPerS;
-        velTauS = o.velTauS;
-        hysteresisScore = o.hysteresisScore;
-        tieScore = o.tieScore;
-        snapHoodRad = o.snapHoodRad;
-        snapWheelRel = o.snapWheelRel;
-        warmSpanRad = o.warmSpanRad;
-        warmStepRad = o.warmStepRad;
-        coldCount = o.coldCount;
-        poseJumpColdM = o.poseJumpColdM;
-        releaseTolM = o.releaseTolM;
-        nudgeTauS = o.nudgeTauS;
-        nudgeRateVRel = o.nudgeRateVRel;
-        nudgeRatePsiRad = o.nudgeRatePsiRad;
-        nudgeMaxVRel = o.nudgeMaxVRel;
-        nudgeMaxPsiRad = o.nudgeMaxPsiRad;
-        liftAdvicePeriod = o.liftAdvicePeriod;
-        trimVMaxRel = o.trimVMaxRel;
-        trimPsiMaxRad = o.trimPsiMaxRad;
-        trimRateVRel = o.trimRateVRel;
-        trimRatePsiRad = o.trimRatePsiRad;
-        trimHuberSigma = o.trimHuberSigma;
-        System.arraycopy(o.trimVPollenDown, 0, trimVPollenDown, 0, TRIM_BINS);
-        System.arraycopy(o.trimVPollenRaised, 0, trimVPollenRaised, 0, TRIM_BINS);
-        System.arraycopy(o.trimVNectarDown, 0, trimVNectarDown, 0, TRIM_BINS);
-        System.arraycopy(o.trimVNectarRaised, 0, trimVNectarRaised, 0, TRIM_BINS);
-        System.arraycopy(o.trimPsiPollenDownRad, 0, trimPsiPollenDownRad, 0, TRIM_BINS);
-        System.arraycopy(o.trimPsiPollenRaisedRad, 0, trimPsiPollenRaisedRad, 0, TRIM_BINS);
-        System.arraycopy(o.trimPsiNectarDownRad, 0, trimPsiNectarDownRad, 0, TRIM_BINS);
-        System.arraycopy(o.trimPsiNectarRaisedRad, 0, trimPsiNectarRaisedRad, 0, TRIM_BINS);
-        presetPollenWheelRadPerS = o.presetPollenWheelRadPerS;
-        presetPollenHoodRad = o.presetPollenHoodRad;
-        presetNectarWheelRadPerS = o.presetNectarWheelRadPerS;
-        presetNectarHoodRad = o.presetNectarHoodRad;
-        mechMaxAgeS = o.mechMaxAgeS;
-        presetStepFrac = o.presetStepFrac;
-    }
-
-    /** Drag coefficient. {@code piece}: {@link #POLLEN} or {@link #NECTAR}. */
     public double cd(int piece) {
         return piece == NECTAR ? cdNectar : cdPollen;
     }
 
-    /** Magnus lift scale. {@code piece}: {@link #POLLEN} or {@link #NECTAR}. */
     public double clScale(int piece) {
         return piece == NECTAR ? clScaleNectar : clScalePollen;
     }
 
-    /** Mass (kg). {@code piece}: {@link #POLLEN} or {@link #NECTAR}. */
     public double massKg(int piece) {
         return piece == NECTAR ? massNectarKg : massPollenKg;
     }
 
-    /** Mass spread (kg). {@code piece}: {@link #POLLEN} or {@link #NECTAR}. */
     public double massSdKg(int piece) {
         return piece == NECTAR ? massSdNectarKg : massSdPollenKg;
     }
 
-    /** Diameter spread (m). {@code piece}: {@link #POLLEN} or {@link #NECTAR}. */
     public double diameterSdM(int piece) {
         return piece == NECTAR ? diameterSdNectarM : diameterSdPollenM;
     }
 
-    /** Inertia over m r^2. {@code piece}: {@link #POLLEN} or {@link #NECTAR}. */
     public double inertiaFactor(int piece) {
         return piece == NECTAR ? inertiaFactorNectar : inertiaFactorPollen;
     }
 
-    /** eta0. {@code piece}: {@link #POLLEN} or {@link #NECTAR}. */
     public double eta0(int piece) {
         return piece == NECTAR ? eta0Nectar : eta0Pollen;
     }
 
-    /** eta1. {@code piece}: {@link #POLLEN} or {@link #NECTAR}. */
     public double eta1(int piece) {
         return piece == NECTAR ? eta1Nectar : eta1Pollen;
     }
 
-    /** eta2. {@code piece}: {@link #POLLEN} or {@link #NECTAR}. */
     public double eta2(int piece) {
         return piece == NECTAR ? eta2Nectar : eta2Pollen;
     }
 
-    /** eta3. {@code piece}: {@link #POLLEN} or {@link #NECTAR}. */
     public double eta3(int piece) {
         return piece == NECTAR ? eta3Nectar : eta3Pollen;
     }
 
-    /** eta4. {@code piece}: {@link #POLLEN} or {@link #NECTAR}. */
     public double eta4(int piece) {
         return piece == NECTAR ? eta4Nectar : eta4Pollen;
     }
 
-    /** Spin eta. {@code piece}: {@link #POLLEN} or {@link #NECTAR}. */
     public double spinEta(int piece) {
         return piece == NECTAR ? spinEtaNectar : spinEtaPollen;
     }
 
-    /** Launch-angle offset (rad). {@code piece}: {@link #POLLEN} or {@link #NECTAR}. */
+    /** rad. */
     public double dalphaRad(int piece) {
         return piece == NECTAR ? dalphaNectarRad : dalphaPollenRad;
     }
 
-    /** Gate command to release (s). {@code piece}: {@link #POLLEN} or {@link #NECTAR}. */
+    /** s. */
     public double cmdToReleaseS(int piece) {
         return piece == NECTAR ? cmdToReleaseNectarS : cmdToReleasePollenS;
     }
 
-    /** Ball-to-ball exit speed spread. {@code piece}: {@link #POLLEN} or {@link #NECTAR}. */
     public double sigmaEtaRel(int piece) {
         return piece == NECTAR ? sigmaEtaRelNectar : sigmaEtaRelPollen;
-    }
-
-    /** Hand-shot wheel speed (rad/s). {@code piece}: {@link #POLLEN} or {@link #NECTAR}. */
-    public double presetWheelRadPerS(int piece) {
-        return piece == NECTAR ? presetNectarWheelRadPerS : presetPollenWheelRadPerS;
-    }
-
-    /** Hand-shot hood angle (rad). {@code piece}: {@link #POLLEN} or {@link #NECTAR}. */
-    public double presetHoodRad(int piece) {
-        return piece == NECTAR ? presetNectarHoodRad : presetPollenHoodRad;
     }
 
     /** The speed trim table for a piece and lift state. */
@@ -477,11 +290,15 @@ public final class ShotParams {
         return raised ? trimVPollenRaised : trimVPollenDown;
     }
 
-    /** The azimuth trim table (rad) for a piece and lift state. */
     public double[] trimPsiRad(int piece, boolean raised) {
         if (piece == NECTAR) {
             return raised ? trimPsiNectarRaisedRad : trimPsiNectarDownRad;
         }
         return raised ? trimPsiPollenRaisedRad : trimPsiPollenDownRad;
+    }
+
+    /** The hood angle rounded to the command step. */
+    public double snapHood(double hoodRad) {
+        return snapHoodRad > 0.0 ? Math.rint(hoodRad / snapHoodRad) * snapHoodRad : hoodRad;
     }
 }

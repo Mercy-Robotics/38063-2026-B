@@ -5,19 +5,19 @@ import static org.junit.Assert.assertTrue;
 import java.util.Random;
 
 import org.firstinspires.ftc.teamcode.game.BallType;
+import org.firstinspires.ftc.teamcode.sim.shot.TruthLaunch;
 import org.junit.Test;
 
 /**
- *: energy bounds of FRC 449's ideal launch over 1,000 seeded cases. A ball fed from
- * rest never gains more than half the energy the wheels lose (a plastic, no-slip capture); a fed ball never more than
- * all of it. The fixture rows (Iw 3.05e-4, G 1.35, 2,454 rpm, fed 3.9 m/s) sit at 0.70 to 0.71 (NECTAR 0.710, POLLEN
- * 0.714): the plan's band 0.69 to 0.71 is widened to 0.72.
+ * Energy bounds of the ideal launch: a ball fed from rest gains at most half the energy the wheels lose, a fed ball at
+ * most all of it.
  */
 public class LaunchEnergyPropertyTest {
     private static double ratio(BallSpec b, double w, double feed, double iw, double g) {
-        double[] out = new double[2];
-        double v = LaunchModel.ideal449(b, w, feed, 0.0, iw, 0.036, 0.024, g, out);
-        double gained = 0.5 * b.massKg * (v * v - feed * feed) + 0.5 * b.inertiaKgM2() * out[1] * out[1];
+        double[] out = new double[3];
+        TruthLaunch.ideal449(w, feed, 0.0, b.massKg, b.radiusM, b.inertiaFactor, 0.036, 0.024, g, iw, out);
+        double v = out[1];
+        double gained = 0.5 * b.massKg * (v * v - feed * feed) + 0.5 * b.inertiaKgM2() * out[2] * out[2];
         double lost = 0.5 * iw * (w * w - out[0] * out[0]);
         return gained / lost;
     }
@@ -39,7 +39,7 @@ public class LaunchEnergyPropertyTest {
             double rest = ratio(b, w, 0.0, iw, g);
             worstRest = Math.max(worstRest, rest);
             assertTrue("case " + i + " from rest " + rest, rest > 0 && rest <= 0.5 + 1e-12);
-            // a feed slower than the pinch surface (the ball is sped up, as on the robot)
+            // slower than the pinch surface, as on the robot
             double feed = (0.2 + 0.4 * rnd.nextDouble()) * w * 0.036;
             double fed = ratio(b, w, feed, iw, g);
             worstFed = Math.max(worstFed, fed);

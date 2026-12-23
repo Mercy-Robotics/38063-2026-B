@@ -6,24 +6,20 @@ import static org.junit.Assert.assertTrue;
 import java.io.File;
 import java.util.Map;
 
-import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.junit.Test;
 
-/**
- * {@code LogMetadataTest}: the header holds build hash, Kinetic pin, config hash, surface hashes, route
- * hashes, alliance, mode, and seed (plus world, OpMode kind, timing mode, and the format version), and reads back
- * unchanged.
- */
+import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
+
+/** The log header holds every key and reads back unchanged. */
 public class LogMetadataTest {
     @Test
     public void everyHeaderKeyIsPresentAndReadsBack() {
         LogMetadata m = LogMetadata.builder().buildHash("abc123").alliance("RED").world(LogMetadata.World.SIM)
-                .mode("drive-square").kind("teleop").timing("CHARGED").seed(-42L).surfaceHashes("").routeHashes("")
-                .build();
+                .mode("drive-square").kind("teleop").timing("CHARGED").seed(-42L).build();
         String json = m.toJson();
         Map<String, String> flat = LogMetadata.parseFlat(json);
-        for (int k = 0; k < LogMetadata.keyCount(); k++) {
-            String key = LogMetadata.key(k);
+        for (String key : new String[] {"source", "format", "build", "kineticPin", "configHash", "surfaceHashes",
+                "routeHashes", "alliance", "world", "mode", "kind", "timing", "seed"}) {
             assertTrue("header has " + key + ": " + json, flat.containsKey(key));
         }
         assertEquals("queenbee", flat.get("source"));
@@ -59,14 +55,5 @@ public class LogMetadataTest {
         }
         assertEquals("LogMetadata.KINETIC_PIN must name the kinetic.pin commit (update it at every re-pin)", commit,
                 LogMetadata.KINETIC_PIN);
-    }
-
-    @Test
-    public void theHeaderIsTheWpilogExtraHeader() throws Exception {
-        LogMetadata m = LogMetadata.builder().seed(7).build();
-        WpilogWriter w = WpilogWriter.growable();
-        w.header(m.toJson());
-        WpilogReader.Log log = WpilogReader.read(w.toBytes());
-        assertEquals(7L, LogMetadata.parse(log.extraHeader).seed);
     }
 }

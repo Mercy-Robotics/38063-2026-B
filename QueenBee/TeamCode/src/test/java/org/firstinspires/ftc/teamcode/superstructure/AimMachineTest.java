@@ -9,11 +9,6 @@ import org.firstinspires.ftc.teamcode.shot.ShotSolution;
 import org.junit.Before;
 import org.junit.Test;
 
-/**
- * AimMachine: the led track psiC - psiDotFF*tau,
- * READY only with the turret, hood, wheel, and lift all inside their bands for the hold time; BLOCKED without a valid
- * zero or while the re-home owns the turret; MANUAL presets with the +/-3 wheel steps.
- */
 public class AimMachineTest {
     private AimMachine a;
     private AimMachine.In in;
@@ -80,7 +75,6 @@ public class AimMachineTest {
         in.wheelRadPerS = a.wheelCmdRadPerS() * (1.0 - 2.0 * a.readyBandPollen);
         in.tS += 0.02;
         a.update(in);
-        assertFalse(a.wheelInBand());
         assertEquals(SuperState.Aim.TRACKING, a.state());
     }
 
@@ -92,7 +86,9 @@ public class AimMachineTest {
         onTarget();
         in.wheelRadPerS = a.wheelCmdRadPerS() * (1.0 - 0.5 * (a.readyBandPollen + a.readyBandNectar));
         a.update(in);
-        assertTrue(a.wheelInBand());
+        in.tS += a.readyHoldS;
+        a.update(in);
+        assertEquals(SuperState.Aim.READY, a.state());
     }
 
     @Test
@@ -101,7 +97,9 @@ public class AimMachineTest {
         onTarget();
         in.turretRad += 2.0 * a.aimTolRad;
         a.update(in);
-        assertFalse(a.turretInBand());
+        in.tS += a.readyHoldS;
+        a.update(in);
+        assertFalse("the turret is off target", a.ready());
         onTarget();
         in.hoodRad += 2.0 * a.hoodTolRad;
         a.update(in);

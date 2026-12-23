@@ -10,10 +10,8 @@ import org.firstinspires.ftc.teamcode.sim.world.Arena;
 import org.junit.Test;
 
 /**
- * {@code BallRollTest}: the ball world's physical mode. A rolling ball stops within the distance the
- * rolling resistance and the speed loss give in closed form; a ball bounces off a wall with the wall restitution and
- * keeps most of its slide; two balls in the arena exchange momentum (the struck one leaves faster, momentum kept); a
- * ball meets a HIVE leg and bounces back. With the physical mode off the old fixed slide is unchanged.
+ * Physical mode: rolling loss, wall and HIVE-leg bounces, and momentum between balls; off, the fixed slide is
+ * unchanged.
  */
 public class BallRollTest {
     static final double H = 0.002;
@@ -118,7 +116,7 @@ public class BallRollTest {
         }
         assertTrue("they met", hit);
         assertTrue("the struck ball leaves faster than the striker: " + a.vx + " " + b.vx, b.vx > a.vx);
-        // momentum right after the hit: what reached the hit (the roll loss before it) is shared, none made
+        // momentum right after the hit: what reached it is shared, none made
         assertTrue("momentum kept: " + pAfter + " of " + p0, pAfter <= p0 && pAfter > 0.85 * p0);
         assertEquals("no sideways kick on a straight hit", 0.0, a.vy + b.vy, 1e-9);
     }

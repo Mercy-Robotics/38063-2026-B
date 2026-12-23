@@ -31,18 +31,15 @@ import org.firstinspires.ftc.teamcode.world.WorldStep;
 import java.util.List;
 
 /**
- * The AUTO request source (step 7): every loop it snapshots the world (RED frame), lets the
- * {@link AutoDirector} pick the task (Mode 1 planner or a Mode 2 {@link TaskScript}), ticks the {@link TaskExecutor}
- * (which writes the {@link Requests} and the shared {@link DriveGoal}), and fills the shovel's dock facts for the
- * superstructure (Robot fills them only in TeleOp). INIT: gamepad 1 D-pad up and down pick Mode 1 or one of the Mode 2
- * scripts (choice 0 is Mode 1); the planner plans from the start snapshot while the robot waits. The end of AUTO: no new
- * shot and no intake from {@code lateTipRelease} (29.4 s), everything IDLE from {@link #STOP_ALL_S}. Allocation-free
- * per loop; the planner config is re-read only in INIT, when a tunable changed.
+ * The AUTO request source: each loop it snapshots the world (RED frame), lets the {@link AutoDirector} pick the task
+ * (Mode 1: the planner; Mode 2: a {@link TaskScript}), and ticks the {@link TaskExecutor}. In INIT, gamepad 1 D-pad up
+ * and down pick the mode while the planner plans from the start snapshot. The planner config is re-read only in INIT.
+ * Allocation-free per loop.
  */
 public final class AutoRequestSource implements RequestSource {
     /** Everything IDLE from here (s of AUTO). */
     public static final double STOP_ALL_S = 29.7;
-    /** The drain needs this long before the park guard (s), as in TeleOp. */
+    /** The drain must fit this long before the park guard (s). */
     public static final double DRAIN_FIT_S = 2.0;
 
     private final WorldStep world;
@@ -70,10 +67,7 @@ public final class AutoRequestSource implements RequestSource {
     private boolean taskOpen;
     private int tasksStarted;
 
-    /**
-     * @param superstructure the production superstructure (its dock facts), or null
-     * @param drive          the AUTO drive step (its dock controller), or null
-     */
+    /** {@code superstructure} (its dock facts) and {@code drive} (its dock controller) may be null. */
     public AutoRequestSource(WorldStep world, AutoDirector director, TaskExecutor exec, DriveGoal goal,
                              Superstructure superstructure, AutoDriveStep drive, KineticPort kinetic, TuningView view) {
         this.world = world;
@@ -87,7 +81,7 @@ public final class AutoRequestSource implements RequestSource {
         this.scripts = TaskScripts.all();
     }
 
-    /** INIT choices: 0 = Mode 1 (the planner), k = Mode 2 script {@code k - 1}. */
+    /** 0 = Mode 1 (the planner), k = Mode 2 script {@code k - 1}. */
     public int choices() {
         return scripts.size() + 1;
     }
@@ -96,7 +90,6 @@ public final class AutoRequestSource implements RequestSource {
         return choice;
     }
 
-    /** Picks a choice (INIT; the shell's chooser and the tests). */
     public void setChoice(int c) {
         choice = Math.max(0, Math.min(choices() - 1, c));
     }
@@ -106,7 +99,7 @@ public final class AutoRequestSource implements RequestSource {
         return choice == 0 ? null : scripts.get(choice - 1);
     }
 
-    /** "Mode 1: planner" or "Mode 2: <title>" (INIT telemetry; allocates, not for the loop). */
+    /** For INIT telemetry; allocates, so not for the loop. */
     public String choiceTitle() {
         TaskScript s = choiceScript();
         return s == null ? "Mode 1: planner" : "Mode 2: " + s.title();
@@ -120,12 +113,11 @@ public final class AutoRequestSource implements RequestSource {
         return exec;
     }
 
-    /** The match time of AUTO (s since START; 0 before). */
+    /** Seconds since START; 0 before. */
     public double matchTimeS() {
         return matchT;
     }
 
-    /** Tasks started this match. */
     public int tasksStarted() {
         return tasksStarted;
     }
@@ -155,13 +147,10 @@ public final class AutoRequestSource implements RequestSource {
                 if (appliedChoice != choice) {
                     applyChoice();
                 }
-                director.initPlan(snap);
-            }
-            goal.clear();
-            goal.mode = DriveGoal.MODE_HOLD;
-            fillDock(state);
-            publish();
-            return;
+        director.initPlan(snap);
+    }
+    holdStill(state);
+    return;
         }
         PlannerConfig cfg = director.config();
         if (matchT >= STOP_ALL_S) {
@@ -169,12 +158,9 @@ public final class AutoRequestSource implements RequestSource {
                 exec.abort();
             }
             out.ask(Goal.IDLE, Requests.Source.RULE);
-            out.holdFire = true;
-            goal.clear();
-            goal.mode = DriveGoal.MODE_HOLD;
-            fillDock(state);
-            publish();
-            return;
+    out.holdFire = true;
+    holdStill(state);
+    return;
         }
         boolean taskRunning = exec.status() == TaskExecution.Status.RUNNING;
         int d = director.update(snap, matchT, taskRunning, exec.current(), exec.distanceToGoal(), next);
@@ -189,7 +175,7 @@ public final class AutoRequestSource implements RequestSource {
             director.taskEnded(exec.current(), st == TaskExecution.Status.SUCCEEDED);
         }
         if (matchT >= cfg.lateTipReleaseS) {
-            // the end of AUTO: no new shot, no intake (the park drive still runs)
+            // the park drive still runs
             out.holdFire = true;
             out.fireAsked = false;
         }
@@ -197,7 +183,13 @@ public final class AutoRequestSource implements RequestSource {
         publish();
     }
 
-    private void initLoop(Inputs in) {
+private void holdStill(RobotState state) {
+    goal.clear();
+    goal.mode = DriveGoal.MODE_HOLD;
+    fillDock(state);
+    publish();
+}
+private void initLoop(Inputs in) {
         started = false;
         matchT = 0.0;
         int b = in.gamepad.buttons[0];

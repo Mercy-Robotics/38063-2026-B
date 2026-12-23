@@ -1,52 +1,27 @@
 package org.firstinspires.ftc.teamcode.logging;
 
-import org.firstinspires.ftc.teamcode.game.MatchClock;
+import java.util.Arrays;
+
 import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
+import org.firstinspires.ftc.teamcode.game.MatchClock;
 import org.firstinspires.ftc.teamcode.io.MatchInputs;
 import org.firstinspires.ftc.teamcode.shot.ShotArc;
 import org.firstinspires.ftc.teamcode.world.BallKind;
 import org.firstinspires.ftc.teamcode.world.WorldView;
 
 /**
- * The hub writer: the viewer-contract entries that
- * {@link InputLog} adds to every frame, so Kinetic and AdvantageScope play a real match log with no conversion. Kinetic
- * writes no log on the hub, so the robot's own input log carries them.
+ * The viewer entries that {@link InputLog} adds to every frame, so Kinetic and AdvantageScope play a hub log as written
+ * ({@link AScopeContract} names them). Meters and radians, FTC center frame. No allocation and no I/O.
  * <p>
- * <b>ADAPTER, remove when Kinetic's {@code KineticView} API (1.10.0) writes these entries on the hub.</b>
+ * Every frame with a valid pose writes the robot pose. The predicted arc is written at 10 Hz, and the match phase and the
+ * two Driver Station booleans on change. The robot has no field timer, so the phase comes from the OpMode kind and the
+ * time since its first RUNNING frame: {@code transition} is never written, and PIT and TUNING runs write no phase.
  * <p>
- * What the robot knows, and so writes (meters and radians, FTC center frame, {@link AScopeFrame#manual()}):
- * <ul>
- *   <li>{@code AScope/Field/Robot} ({@code struct:Pose2d}): the pose belief, every frame with a valid pose (the same
- *       moment as {@code /Field/Robot}); with no truth in a robot log, Kinetic draws it as the robot;</li>
- *   <li>{@code AScope/Field/Truth} ({@code struct:Pose2d}): sim input logs only (the schema has truth);</li>
- *   <li>{@code AScope/Field/Shots/Predicted} ({@code struct:Translation3d[]}): the shot solver's arc while it has one,
- *       at most every {@link #ARC_PERIOD_US} (10 Hz), and one empty record when it ends;</li>
- *   <li>{@code AScope/Match/Phase} ({@code string}, on change) from the OpMode kind, its phase, and the time since the
- *       first RUNNING frame: {@code auto} (an AUTO OpMode running), {@code teleop}, then {@code endgame} from
- *       {@link AScopeContract#ENDGAME_LEFT_S} of {@link QbTuning.Match#TELEOP_SEC} left (a TELEOP OpMode running), and
- *       {@code ended} once a phase was written and the OpMode stopped. The robot has no field timer, so it never writes
- *       {@code transition}; PIT and TUNING runs write no phase. At 1:00 left (FLOWER scoring opens,
- *       {@link AScopeContract#FLOWER_OPENS_LEFT_S}) {@link InputLog} queues one {@code Kinetic/Marks} mark instead
- *       ({@link #flowerOpens()});</li>
- *   <li>{@code /DriverStation/Enabled} and {@code /DriverStation/Autonomous} ({@code boolean}), AdvantageScope's
- *       timeline bands, from the phase ({@link AScopeContract#enabled}, {@link AScopeContract#autonomous}): written at
- *       the first frame and on change.</li>
- * </ul>
- * The autonomy entries ({@link Autonomy}): once a source is set, {@code AScope/Field/Tracks/Robots}
- * and {@code Tracks/Balls/<kind>} from the world model ({@link #setWorld}), {@code AScope/Field/Path/Active} from the
- * active path ({@link #setPath}), and {@code AScope/Field/Robot/Components} from the joints ({@link #joints}) through an
- * installed component rig ({@link #setRig}; none by default, as robot-CAD joint poses stay local until R1). Each entry
- * is started late, in the frame where its source first appears, so a log with no source set is byte for byte the older
- * form; one group is written per frame, in turn, at most every {@link Autonomy#TRACK_PERIOD_US} (tracks, balls),
- * {@link Autonomy#COMPONENT_PERIOD_US} (components, on change), or on change (the path).
- * HIVE angles and pieces are not known on the robot, so those entries are absent (Kinetic keeps its staged pieces and
- * the start tilt). After a dropped frame the phase, the booleans, and the arc are written again in the next frame, so a
- * drop never leaves a stale value. Everything is encoded into the frame buffer {@code InputLog} already fills: no
- * allocation, no I/O.
+ * The {@link Autonomy} entries appear only once a source is set.
  */
 public final class AScopeView {
-    /** The predicted arc's period while it is shown (10 Hz, as the sim view). */
+    /** 10 Hz: the solver's arc moves every loop while a ball is held. */
     public static final long ARC_PERIOD_US = 100_000L;
 
     /** The longest phase string ({@code transition}). */
@@ -69,55 +44,50 @@ public final class AScopeView {
     private boolean resend = true;
     private final Autonomy autonomy = new Autonomy(LogSchema.ID_SCHEMA_POSE3D, false, frame);
 
-    /** @param truth true for a sim log (writes {@code AScope/Field/Truth}) */
+    /** @param truth true for a sim log (writes the true pose) */
     public AScopeView(boolean truth) {
         this.truth = truth;
     }
 
-    /** The world model the tracks and the ball map are read from at every frame (null: none). */
+    /** Source of the tracks and the ball map (null: none). */
     public void setWorld(WorldView w) {
         autonomy.setWorld(w);
     }
 
-    /** The active path read at every frame (null: none). */
+    /** The active path (null: none). */
     public void setPath(PathSource p) {
         autonomy.setPath(p);
     }
 
-    /** The component rig (null, the default: no components entry; robot-CAD joint poses stay local until R1). */
+    /** The component rig (null, the default: no components entry). */
     public void setRig(Rig r) {
         autonomy.setRig(r);
     }
 
     /**
-     * This loop's joints for the components entry (call before {@link #write}): turret and hood (rad, the subsystems'
-     * measured angles), lift (m above its low stop), shovel tilt (rad), intake (m; 0, no moving joint since the visor retired).
+     * This loop's joints for the components entry (call before {@link #write}): turret and hood (rad), lift (m above its low
+     * stop), shovel (rad), intake (m).
      */
     public void joints(double turretRad, double hoodRad, double liftM, double shovelRad, double intakeM) {
         autonomy.joints(turretRad, hoodRad, liftM, shovelRad, intakeM);
     }
 
-    /** The autonomy entries' writer (tests). */
     public Autonomy autonomy() {
         return autonomy;
     }
 
-    /** The solver's arc read at the end of every loop (INIT; null: no arc entry records). */
+    /** The solver's arc, read at the end of every loop (null: none). */
     public void setArc(ShotArc a) {
         arc = a;
     }
 
-    /**
-     * The bytes one frame adds at most: both poses, a full arc, the longest phase, both booleans, and the largest one
-     * autonomy group ({@link Autonomy#worstBytes}).
-     */
+    /** The most bytes one frame adds. */
     public static int worstFrameBytes() {
         int r = LogSchema.RECORD_OVERHEAD;
         return 2 * (WpiStruct.POSE2D_BYTES + r) + ShotArc.POINTS * WpiStruct.TRANSLATION3D_BYTES + r
                 + PHASE_MAX_BYTES + r + 2 * (1 + r) + Autonomy.worstBytes(false);
     }
 
-    /** Starts the four struct schemas and the view entries (ids from {@link LogSchema#FIRST_VIEW_ID}). */
     static void writeHeader(WpilogWriter w, boolean truth) {
         WpiStruct.writeSchemas(w, LogSchema.FIRST_VIEW_ID, WpiStruct.POSE2D_AND_TRANSLATION3D_SCHEMAS);
         w.start(LogSchema.ID_ASCOPE_ROBOT, AScopeContract.ROBOT, WpiStruct.POSE2D, AScopeContract.META_ROBOT, 0);
@@ -132,7 +102,7 @@ public final class AScopeView {
         }
     }
 
-    /** Step 4: this loop's match phase from the logged {@link MatchInputs} at log time {@code us}. */
+    /** Step 4: this loop's match phase. */
     public void match(MatchInputs m, long us) {
         boolean running = m.phase == MatchInputs.Phase.RUNNING;
         if (running && runStartUs < 0) {
@@ -156,18 +126,12 @@ public final class AScopeView {
         return phase;
     }
 
-    /**
-     * True for the one frame where a running TELEOP reaches {@link AScopeContract#FLOWER_OPENS_LEFT_S} (1:00 left):
-     * {@link InputLog} then queues the FLOWER-opens mark (a mark, not a phase).
-     */
+    /** True for the one frame where a running TELEOP reaches 1:00 left, when FLOWER scoring opens. */
     public boolean flowerOpens() {
         return flowerOpens;
     }
 
-    /**
-     * Step 14: appends this frame's view records to {@code f} at {@code us}: the pose when {@code pose}, the truth when
-     * {@code truthSet} (sim logs), the arc, the phase, and the booleans.
-     */
+    /** Step 14: appends this frame's viewer records. */
     public void write(WpilogWriter f, long us, boolean pose, double xM, double yM, double headingRad, boolean truthSet,
                       double txM, double tyM, double tHeadingRad) {
         if (pose) {
@@ -218,27 +182,23 @@ public final class AScopeView {
         lastArcUs = us;
     }
 
-    /** A frame was dropped: the next frame writes the phase, the booleans, and the arc again. */
+    /** A frame was dropped: the next frame writes the on-change values again. */
     public void resend() {
         resend = true;
         autonomy.resend();
     }
 
-    // ------------------------------------------------------------------------------------------------ autonomy entries
-
     /**
-     * The active path as the view reads it: cubic Bezier segments sharing their end points (control point {@code 3s}
-     * to {@code 3s + 3} for segment {@code s}), field meters in frame P. {@code nav.PathResult} has exactly this shape;
-     * the logging package is pure and cannot import {@code nav}, so the wiring passes an adapter (allocation-free
-     * reads).
+     * The active path: cubic Bezier segments sharing their end points (control points {@code 3s} to {@code 3s + 3} for
+     * segment {@code s}), meters in the Pedro frame. This pure package cannot import {@code nav.PathResult}, so the wiring
+     * passes an adapter.
      */
     public interface PathSource {
-        /** Segments at most ({@code nav.PathResult.MAX_SEGMENTS}). */
         int MAX_SEGMENTS = 8;
 
         boolean pathValid();
 
-        /** Bumped on every new path (the view writes on change). */
+        /** Bumped on every new path. */
         long pathSeq();
 
         int pathSegments();
@@ -249,30 +209,23 @@ public final class AScopeView {
     }
 
     /**
-     * The autonomy view entries for one WPILOG writer: the hub's input log ({@link AScopeView}) and the
-     * sim's view recorder each hold one, on their own ids ({@code idBase}: the three 3D struct schemas, then the robot
-     * tracks, the four ball kinds, the path, and the components; {@link #IDS} in all).
+     * The belief entries: robot tracks, balls by kind, the active path, and the robot's moving parts, on ids from
+     * {@code idBase}. The hub log and the sim's view recorder each hold one.
      * <p>
-     * Every entry is started in the frame where its source first appears (with the Pose3d schemas, unless the log's
-     * header has them), so a log with no source set gets nothing. One group is written per frame, the next due one in
-     * turn (tracks, balls, path, components); a frame that starts a group writes no data. After a dropped frame
-     * ({@link #resend}) a group started in that frame is started again and every group is written again. Bounded work
-     * and no allocation per frame: at most {@link WorldView#MAX_BALLS} balls, {@link WorldView#MAX_ROBOTS} tracks,
-     * {@link #PATH_MAX_POINTS} path points, and 5 components.
+     * Each entry is started in the frame where its source first appears, so a log with no source set gets nothing. At most
+     * one group is started or written per frame, in turn, which bounds the work. No allocation per frame.
      */
     public static final class Autonomy {
-        /** Ids from {@code idBase}: 3 schemas, tracks, 4 ball kinds, path, components. */
+        /** 3 schemas, tracks, 4 ball kinds, path, components. */
         public static final int IDS = 10;
-        /** The tracks' and the ball map's period (10 Hz). */
         public static final long TRACK_PERIOD_US = 100_000L;
-        /** The components' shortest period (20 Hz, on change). */
+        /** The shortest period; written on change. */
         public static final long COMPONENT_PERIOD_US = 50_000L;
-        /** Points sampled per path segment (the last point closes the path). */
         public static final int PATH_SAMPLES_PER_SEGMENT = 4;
         public static final int PATH_MAX_POINTS = PathSource.MAX_SEGMENTS * PATH_SAMPLES_PER_SEGMENT + 1;
-        /** A joint change below this (rad or m) is not written again. */
+        /** Smaller joint changes (rad or m) are not written again. */
         public static final double JOINT_EPS = 1e-4;
-        /** A track faster than this (m/s) is drawn facing its motion; slower, facing +X of the FTC frame. */
+        /** A slower track is drawn facing +X instead of along its motion. */
         public static final double TRACK_HEADING_MIN_MPS = 0.1;
 
         static final int SLOT_TRACKS = 0;
@@ -281,6 +234,8 @@ public final class AScopeView {
         static final int SLOT_COMPONENTS = 3;
         static final int SLOTS = 4;
         static final int KINDS = 4;
+        /** Offsets from {@code idBase}; the first three ids are the schemas. */
+        private static final int[] SLOT_ID = {3, 4, 8, 9};
         private static final int SCHEMA_FIRST = 4; // Quaternion, Rotation3d, Pose3d in WpiStruct.NAMES
         private static final String[] SCHEMA_NAMES = {WpiStruct.SCHEMA_PREFIX + WpiStruct.NAMES[SCHEMA_FIRST],
                 WpiStruct.SCHEMA_PREFIX + WpiStruct.NAMES[SCHEMA_FIRST + 1],
@@ -315,18 +270,12 @@ public final class AScopeView {
         public long writes;
         public long starts;
 
-        /**
-         * @param idBase          the first of {@link #IDS} free entry ids
-         * @param schemasInHeader true when the log's header already has the Quaternion, Rotation3d, and Pose3d schemas
-         * @param frame           the FTC center frame conversion
-         */
+        /** @param schemasInHeader true when the log's header already has the Quaternion, Rotation3d, and Pose3d schemas */
         public Autonomy(int idBase, boolean schemasInHeader, AScopeFrame frame) {
             this.idBase = idBase;
             this.schemasInHeader = schemasInHeader;
             this.frame = frame;
-            for (int k = 0; k < SLOTS; k++) {
-                dirty[k] = true;
-            }
+            Arrays.fill(dirty, true);
         }
 
         public void setWorld(WorldView w) {
@@ -341,7 +290,6 @@ public final class AScopeView {
             rig = r;
         }
 
-        /** As {@link AScopeView#joints}. */
         public void joints(double turretRad, double hoodRad, double liftM, double shovelRad, double intakeM) {
             joint[AScopeContract.COMPONENT_TURRET] = turretRad;
             joint[AScopeContract.COMPONENT_HOOD] = hoodRad;
@@ -352,29 +300,16 @@ public final class AScopeView {
         }
 
         /** The entry id of a slot's first entry. */
-        int id(int slot) {
-            switch (slot) {
-                case SLOT_TRACKS:
-                    return idBase + 3;
-                case SLOT_BALLS:
-                    return idBase + 4;
-                case SLOT_PATH:
-                    return idBase + 8;
-                default:
-                    return idBase + 9;
-            }
+        private int id(int slot) {
+            return idBase + SLOT_ID[slot];
         }
 
-        /** True when the entries of a slot were started. */
         public boolean started(int slot) {
             return started[slot];
         }
 
-        /** Appends this frame's autonomy records (at most one group) at {@code us}. */
         public void write(WpilogWriter f, long us) {
-            for (int k = 0; k < SLOTS; k++) {
-                startedNow[k] = false;
-            }
+            Arrays.fill(startedNow, false);
             schemasNow = false;
             for (int k = 0; k < SLOTS; k++) {
                 int s = (next + k) % SLOTS;
@@ -396,7 +331,7 @@ public final class AScopeView {
             }
         }
 
-        /** The frame just written was dropped: groups started in it start again, and every group is written again. */
+        /** The frame just written was dropped: start its new groups again, and write every group again. */
         public void resend() {
             for (int k = 0; k < SLOTS; k++) {
                 if (startedNow[k]) {
@@ -599,9 +534,17 @@ public final class AScopeView {
         }
 
         private static int dataBufBytes() {
-            return Math.max(Math.max(WorldView.MAX_BALLS * WpiStruct.TRANSLATION3D_BYTES,
-                            PATH_MAX_POINTS * WpiStruct.TRANSLATION3D_BYTES),
-                    Math.max(WorldView.MAX_ROBOTS, Rig.COMPONENTS) * WpiStruct.POSE3D_BYTES);
+            return max(WorldView.MAX_BALLS * WpiStruct.TRANSLATION3D_BYTES,
+                    PATH_MAX_POINTS * WpiStruct.TRANSLATION3D_BYTES,
+                    WorldView.MAX_ROBOTS * WpiStruct.POSE3D_BYTES, Rig.COMPONENTS * WpiStruct.POSE3D_BYTES);
+        }
+
+        private static int max(int... values) {
+            int m = 0;
+            for (int v : values) {
+                m = Math.max(m, v);
+            }
+            return m;
         }
 
         private static int startBytes(String name, String type, String meta) {
@@ -610,8 +553,8 @@ public final class AScopeView {
         }
 
         /**
-         * The most bytes one frame's autonomy records take: the largest of one group's data and one group's start
-         * records (with the three schemas unless {@code schemasInHeader}).
+         * The most bytes one frame takes: one group's data or its start records, with the schemas unless
+         * {@code schemasInHeader}.
          */
         public static int worstBytes(boolean schemasInHeader) {
             int r = LogSchema.RECORD_OVERHEAD;
@@ -627,58 +570,47 @@ public final class AScopeView {
                 ballStarts += startBytes(AScopeContract.trackBallName(k), WpiStruct.TRANSLATION3D_ARRAY,
                         AScopeContract.trackBallMeta(k));
             }
-            int worst = ballStarts;
-            worst = Math.max(worst, schemaBytes + startBytes(AScopeContract.TRACK_ROBOTS, WpiStruct.POSE3D_ARRAY,
-                    AScopeContract.META_TRACK_ROBOTS));
-            worst = Math.max(worst, startBytes(AScopeContract.PATH_ACTIVE, WpiStruct.TRANSLATION3D_ARRAY,
-                    AScopeContract.META_PATH));
-            worst = Math.max(worst, schemaBytes + startBytes(AScopeContract.COMPONENTS, WpiStruct.POSE3D_ARRAY,
-                    AScopeContract.META_COMPONENTS));
-            worst = Math.max(worst, WorldView.MAX_ROBOTS * WpiStruct.POSE3D_BYTES + r);
-            worst = Math.max(worst, WorldView.MAX_BALLS * WpiStruct.TRANSLATION3D_BYTES + KINDS * r);
-            worst = Math.max(worst, PATH_MAX_POINTS * WpiStruct.TRANSLATION3D_BYTES + r);
-            worst = Math.max(worst, Rig.COMPONENTS * WpiStruct.POSE3D_BYTES + r);
-            return worst;
+            return max(ballStarts,
+                    schemaBytes + startBytes(AScopeContract.TRACK_ROBOTS, WpiStruct.POSE3D_ARRAY,
+                            AScopeContract.META_TRACK_ROBOTS),
+                    startBytes(AScopeContract.PATH_ACTIVE, WpiStruct.TRANSLATION3D_ARRAY, AScopeContract.META_PATH),
+                    schemaBytes + startBytes(AScopeContract.COMPONENTS, WpiStruct.POSE3D_ARRAY,
+                            AScopeContract.META_COMPONENTS),
+                    WorldView.MAX_ROBOTS * WpiStruct.POSE3D_BYTES + r,
+                    WorldView.MAX_BALLS * WpiStruct.TRANSLATION3D_BYTES + KINDS * r,
+                    PATH_MAX_POINTS * WpiStruct.TRANSLATION3D_BYTES + r,
+                    Rig.COMPONENTS * WpiStruct.POSE3D_BYTES + r);
         }
     }
 
-    // ------------------------------------------------------------------------------------------------ component rig
-
     /**
-     * The robot model's joints for {@code AScope/Field/Robot/Components}: one robot-relative pose per
-     * component (robot frame: +x forward, +y left, +z up, m), in {@link AScopeContract#componentName} order. Each
-     * component turns or slides about its own pivot by (joint - zero) x sign and rides on its parent: the turret on the
-     * lift, the hood on the turret. The model's component origins are the robot origin (AdvantageScope's zeroed
-     * position 0), so a pose is the full robot-relative motion of that part.
-     * <p>
-     * {@link #standard()} takes the pivots that the generated config already has (the turret axis, the hood about the
-     * shooter's main shaft [VERIFY]); the shovel pivot and every zero are placeholders until the local robot model's
-     * config sets them ({@link #pivot}, {@link #zero}). No rig is installed by default.
+     * Joint values to one robot-relative pose per moving part (robot frame: +x forward, +y left, +z up, m), in
+     * {@link AScopeContract#componentName} order. Each part turns or slides about its own pivot by (joint - zero) x sign and
+     * rides on its parent: the turret on the lift, the hood on the turret.
      */
     public static final class Rig {
         public static final int COMPONENTS = 5;
         public static final int YAW = 0;
         public static final int PITCH = 1;
         public static final int SLIDE_Z = 2;
-        /** Evaluation order: parents first (lift, turret, hood, shovel, intake). */
+        /** Parents first. */
         private static final int[] ORDER = {AScopeContract.COMPONENT_LIFT, AScopeContract.COMPONENT_TURRET,
                 AScopeContract.COMPONENT_HOOD, AScopeContract.COMPONENT_SHOVEL, AScopeContract.COMPONENT_INTAKE};
 
-        final int[] type = {YAW, PITCH, SLIDE_Z, PITCH, SLIDE_Z};
-        final int[] parent = {AScopeContract.COMPONENT_LIFT, AScopeContract.COMPONENT_TURRET, -1, -1, -1};
-        final double[] px = new double[COMPONENTS];
-        final double[] py = new double[COMPONENTS];
-        final double[] pz = new double[COMPONENTS];
-        final double[] zero = new double[COMPONENTS];
-        final double[] sign = {1.0, 1.0, 1.0, 1.0, 1.0};
+        private final int[] type = {YAW, PITCH, SLIDE_Z, PITCH, SLIDE_Z};
+        private final int[] parent = {AScopeContract.COMPONENT_LIFT, AScopeContract.COMPONENT_TURRET, -1, -1, -1};
+        private final double[] px = new double[COMPONENTS];
+        private final double[] py = new double[COMPONENTS];
+        private final double[] pz = new double[COMPONENTS];
+        private final double[] zero = new double[COMPONENTS];
+        private final double[] sign = {1.0, 1.0, 1.0, 1.0, 1.0};
         /** Per component: translation (3) and quaternion w, x, y, z (4). */
         private final double[] all = new double[7 * COMPONENTS];
 
-        /** A rig with every pivot and zero at 0 (a template). */
-        public Rig() {
-        }
-
-        /** The pivots the generated config has; the rest are placeholders (see the class comment). */
+        /**
+         * The pivots the generated config has (the hood turns about the shooter's main shaft [VERIFY]); the shovel pivot and
+         * every other zero are placeholders at 0.
+         */
         public static Rig standard() {
             Rig r = new Rig();
             r.pivot(AScopeContract.COMPONENT_TURRET, QbConfig.Turret.AXIS_X_M, QbConfig.Turret.AXIS_Y_M, 0.0);
@@ -689,7 +621,7 @@ public final class AScopeView {
             return r;
         }
 
-        /** Sets a component's pivot (robot frame at every joint zero, m); returns this. */
+        /** A component's pivot in the robot frame with every joint at zero (m). */
         public Rig pivot(int component, double x, double y, double z) {
             px[component] = x;
             py[component] = y;
@@ -697,40 +629,26 @@ public final class AScopeView {
             return this;
         }
 
-        /** Sets a component's joint value in the model's pose (rad or m); returns this. */
+        /** A component's joint value in the model's pose (rad or m). */
         public Rig zero(int component, double value) {
             zero[component] = value;
             return this;
         }
 
-        /** Sets a component's joint direction (+1 or -1); returns this. */
-        public Rig sign(int component, double s) {
-            sign[component] = s;
-            return this;
-        }
-
-        /** The joint type of a component ({@link #YAW}, {@link #PITCH}, {@link #SLIDE_Z}). */
-        public int type(int component) {
-            return type[component];
-        }
-
-        /**
-         * Component {@code c}'s robot-relative pose for {@code joints} (in {@link AScopeContract#componentName}
-         * order) into {@code out}: x, y, z, then the quaternion w, x, y, z. No allocation.
-         */
+        /** Component {@code c}'s pose for {@code joints} into {@code out}: x, y, z, then the quaternion w, x, y, z. */
         public void pose(int c, double[] joints, double[] out) {
             update(joints);
             get(c, out);
         }
 
-        /** Computes every component's pose for {@code joints} (read them with {@link #get}). */
+        /** Computes every component's pose (read them with {@link #get}). */
         public void update(double[] joints) {
             for (int k = 0; k < COMPONENTS; k++) {
                 local(ORDER[k], joints);
             }
         }
 
-        /** Component {@code c}'s pose from the last {@link #update} into {@code out} (7 values, as {@link #pose}). */
+        /** Component {@code c}'s pose from the last {@link #update}, as {@link #pose} orders it. */
         public void get(int c, double[] out) {
             System.arraycopy(all, 7 * c, out, 0, 7);
         }
@@ -748,19 +666,18 @@ public final class AScopeView {
             if (type[i] == SLIDE_Z) {
                 tz = a;
             } else {
+                qw = StrictMath.cos(a / 2.0);
                 double c = StrictMath.cos(a);
                 double s = StrictMath.sin(a);
                 double rx;
                 double ry;
                 double rz;
                 if (type[i] == YAW) {
-                    qw = StrictMath.cos(a / 2.0);
                     qz = StrictMath.sin(a / 2.0);
                     rx = c * px[i] - s * py[i];
                     ry = s * px[i] + c * py[i];
                     rz = pz[i];
                 } else {
-                    qw = StrictMath.cos(a / 2.0);
                     qy = StrictMath.sin(a / 2.0);
                     rx = c * px[i] + s * pz[i];
                     ry = py[i];

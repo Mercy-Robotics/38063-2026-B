@@ -3,9 +3,8 @@ package org.firstinspires.ftc.teamcode.sim;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 
 /**
- * The lift: a 5203 13.7:1 motor on an 80 mm-per-turn belt pulley lifts the
- * carriage (3.4 kg [est]) against a net load of 3.2 N after the constant-force springs [est]; hard stops at 0 and
- * 150 mm clamp the position and keep drawing stall current; 4.81 counts per mm ({@code QbConfig.Lift}) [VERIFY].
+ * A 5203 13.7:1 motor lifting a 3.4 kg carriage on an 80 mm/turn belt against 3.2 N net [est]; hard stops at 0 and
+ * 150 mm keep drawing stall current; 4.81 counts/mm [VERIFY].
  */
 final class LiftPlant {
     static final double STALL_TORQUE_NM = 1.834;     // goBILDA 435 rpm sheet [VERIFY]

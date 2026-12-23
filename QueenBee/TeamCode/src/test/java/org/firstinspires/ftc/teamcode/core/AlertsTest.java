@@ -7,7 +7,6 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
-/** Edge-triggered (one line on raise, one on clear); levels sorted; the event ring. */
 public class AlertsTest {
     @Test
     public void oneLineOnRaiseAndOneOnClear() {

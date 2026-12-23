@@ -13,13 +13,9 @@ import org.firstinspires.ftc.teamcode.subsystems.Shovel;
 import org.firstinspires.ftc.teamcode.subsystems.Turret;
 
 /**
- * The mechanism controllers and step 11: each controller comes from
- * {@link KineticPort#mechanismControl} (the live port registers it with Kinetic so the app's mechanism and tuning
- * pages find it; tests and the sim get a plain controller), and {@link #run} calls each one's
- * {@code update(pos, vel, batteryV, dt)} with the loop's <b>measured, uncapped</b> {@code dt} ({@link LoopContext#dtS}),
- * writing the powers into {@link Outputs}. Step 9 ({@link Superstructure}) sets the setpoints and the per-loop drive
- * values below; step 11 only runs the controllers on them. A false {@link #enabled} (INIT, a rule stop, a FATAL) or a
- * stale EH reading writes the safe outputs. Allocation-free per loop.
+ * The mechanism controllers and step 11. Step 9 sets the setpoints and the fields below; {@link #run} updates every
+ * controller with the measured, uncapped {@code dt} and writes {@link Outputs}. When not {@link #enabled}, or on stale
+ * Expansion Hub data, the outputs are safe.
  */
 public final class Mechanisms {
     public final Turret turret;
@@ -29,15 +25,14 @@ public final class Mechanisms {
     public final Intake intake;
     public final Shovel shovel = new Shovel();
 
-    // ---- step 9's decisions for step 11
-    /** Every mechanism may run this loop (false in INIT, after a rule stop, or on a FATAL). */
+    /** False in INIT, after a rule stop, or on a FATAL. */
     public boolean enabled;
-    /** The EH readings are stale this loop (EH_LOST, or the settle loop after it): EH outputs safe. */
+    /** Expansion Hub outputs stay safe; the turret and the hood are on the Control Hub and keep working. */
     public boolean ehStale;
     public double intakePower;
     public double indexerPower;
     public double gatePower;
-    /** The escapement pad angle ({@link Escapement#commandRad}, rad from the open stop); NaN sends nothing. */
+    /** From the open stop (rad); NaN sends nothing. */
     public double escapementRad = Double.NaN;
     public boolean turretZeroValid;
     public double turretOffsetCounts;
@@ -52,15 +47,6 @@ public final class Mechanisms {
         intake = Intake.create(port);
     }
 
-    /** Looks every controller's tunable slots up once (setup). The shovel binds through its machine. */
-    public void bind(TuningView v) {
-        turret.bind(v);
-        shooter.bind(v);
-        lift.bind(v);
-        indexer.bind(v);
-    }
-
-    /** Reads every controller's tunables (step 9; allocation-free). */
     public void fill(TuningView v) {
         turret.fill(v);
         shooter.fill(v);
@@ -68,24 +54,21 @@ public final class Mechanisms {
         indexer.fill(v);
     }
 
-    /** Step 11: every controller with the measured, uncapped {@code dt}; the outputs into {@code out}. */
     public void run(Inputs in, LoopContext ctx, Outputs out) {
         double dt = ctx.dtS;
         double v = in.hub.batteryV;
         if (!enabled) {
             out.safeMechanisms();
-            shovel.apply(out.shovel); // the shovel's NONE or LIMP only (INIT never commands a position)
+            shovel.apply(out.shovel); // the shovel's NONE or LIMP only
             return;
         }
-        // turret and hood are on the Control Hub: they keep working through an EH loss
         out.turret.power = turret.update(in.turret.rawCounts, turretOffsetCounts, in.turret.rawCountsPerS,
                 turretZeroValid, v, dt);
         if (ehStale) {
-            out.shooter.wheelPower = 0.0;
             out.lift.power = 0.0;
             out.intake.rollerPower = 0.0;
             out.indexer.rollerPower = 0.0;
-            out.indexer.gatePower = clamp1(gatePower);
+            out.indexer.gatePower = Double.isNaN(gatePower) ? 0.0 : Math.max(-1.0, Math.min(1.0, gatePower));
             indexer.applyEscapement(escapementRad, out.indexer);
             out.indexer.s1Enabled = true;
             shooter.apply(in.shooter, v, dt, out.shooter);
@@ -99,9 +82,5 @@ public final class Mechanisms {
             intake.apply(in.intake, intakePower, v, dt, out.intake);
         }
         shovel.apply(out.shovel);
-    }
-
-    private static double clamp1(double p) {
-        return Double.isNaN(p) ? 0.0 : Math.max(-1.0, Math.min(1.0, p));
     }
 }

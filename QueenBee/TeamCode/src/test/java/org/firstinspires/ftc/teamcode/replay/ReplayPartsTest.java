@@ -2,7 +2,6 @@ package org.firstinspires.ftc.teamcode.replay;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
@@ -10,23 +9,20 @@ import static org.junit.Assert.assertTrue;
 import java.util.Arrays;
 import java.util.SplittableRandom;
 
+import org.junit.Test;
+
 import org.firstinspires.ftc.teamcode.core.LoopContext;
 import org.firstinspires.ftc.teamcode.io.Inputs;
 import org.firstinspires.ftc.teamcode.io.Outputs;
 import org.firstinspires.ftc.teamcode.io.Parts;
-import org.firstinspires.ftc.teamcode.io.replay.LogBackedIO;
 import org.firstinspires.ftc.teamcode.io.replay.ReplayLog;
 import org.firstinspires.ftc.teamcode.io.replay.ReplayParts;
 import org.firstinspires.ftc.teamcode.logging.LogFixtures;
 import org.firstinspires.ftc.teamcode.logging.LogMetadata;
 import org.firstinspires.ftc.teamcode.logging.LogRecord;
 import org.firstinspires.ftc.teamcode.logging.LogSchema;
-import org.junit.Test;
 
-/**
- * {@code ReplayPartsTest}: a logged loop fills every Inputs class through the
- * log-backed IOs, bit for bit; outputs are recorded, not sent; the replay clock returns the logged clock reading.
- */
+/** The log-backed IOs return the logged inputs bit for bit, record outputs, and run on the logged clock. */
 public class ReplayPartsTest {
     static final int LOOPS = 120;
 
@@ -49,12 +45,12 @@ public class ReplayPartsTest {
             m.pump();
             for (int g = 0; g < m.schema.inputGroups(); g++) {
                 r.clear();
-                m.schema.writeInput(g, in, r);
+                in.group(g).write(r);
                 inBytes[i][g] = Arrays.copyOf(r.bytes(), r.length());
             }
             for (int g = 0; g < m.schema.outputGroups(); g++) {
                 r.clear();
-                m.schema.writeOutput(g, out, r);
+                out.group(g).write(r);
                 outBytes[i][g] = Arrays.copyOf(r.bytes(), r.length());
             }
         }
@@ -72,7 +68,6 @@ public class ReplayPartsTest {
         while (parts.advance()) {
             Inputs in = new Inputs();
             Parts p = parts;
-            p.hub().beginLoop(parts.loopIndex(), parts.loggedContext().tS);
             p.hub().updateInputs(in.hub);
             p.drive().updateInputs(in.drive);
             p.odometry().updateInputs(in.odometry);
@@ -93,7 +88,7 @@ public class ReplayPartsTest {
             p.readExtras(in.timing, in.tuning, in.worker);
             for (int g = 0; g < s.inputGroups(); g++) {
                 r.clear();
-                s.writeInput(g, in, r);
+                in.group(g).write(r);
                 assertArrayEquals("loop " + loop + " " + s.inputGroupName(g), inBytes[loop][g],
                         Arrays.copyOf(r.bytes(), r.length()));
             }
@@ -102,7 +97,6 @@ public class ReplayPartsTest {
             loop++;
         }
         assertEquals(LOOPS, loop);
-        assertEquals("", parts.validity());
     }
 
     @Test
@@ -110,53 +104,21 @@ public class ReplayPartsTest {
         LogSchema s = LogSchema.standard(LogMetadata.World.ROBOT);
         byte[][][] inBytes = new byte[LOOPS][s.inputGroups()][];
         byte[][][] outBytes = new byte[LOOPS][s.outputGroups()][];
-        ReplayParts parts = new ReplayParts(busyLog(inBytes, outBytes));
+        ReplayLog log = busyLog(inBytes, outBytes);
+        ReplayParts parts = new ReplayParts(log);
         assertTrue(parts.advance());
-        Outputs logged = new Outputs();
-        parts.fillLoggedOutputs(logged);
         int g = s.outputGroupIndex("Turret");
+        assertArrayEquals(outBytes[0][g], log.output(0, g));
+        Outputs logged = new Outputs();
+        LogRecord r = new LogRecord();
+        r.load(outBytes[0][g], 0, outBytes[0][g].length);
+        logged.turret.read(r);
         assertNull("nothing recorded before the IO is called", parts.replayedOutput(g));
         parts.turret().applyOutputs(logged.turret);
         LogRecord rec = parts.replayedOutput(g);
         assertNotNull(rec);
         assertArrayEquals(outBytes[0][g], Arrays.copyOf(rec.bytes(), rec.length()));
-        assertArrayEquals(outBytes[0][g], parts.loggedOutput(g));
-        // Every IO with outputs records them; none has a device to send to.
-        parts.drive().applyOutputs(logged.drive);
-        parts.shovel().applyOutputs(logged.shovel);
-        for (LogBackedIO io : parts.all()) {
-            if (io.outputGroup() >= 0 && (io.outputGroup() == g || io.outputGroup() == s.outputGroupIndex("Drive")
-                    || io.outputGroup() == s.outputGroupIndex("Shovel"))) {
-                assertEquals(1, io.outputsRecorded());
-            }
-        }
         assertTrue(parts.advance());
         assertNull("recorded outputs are per loop", parts.replayedOutput(g));
-    }
-
-    @Test
-    public void everyIoIsNamedForItsInterface() {
-        LogSchema s = LogSchema.standard(LogMetadata.World.ROBOT);
-        ReplayParts parts = new ReplayParts(emptyLog(s));
-        for (LogBackedIO io : parts.all()) {
-            String name = io.getClass().getSimpleName();
-            assertTrue(name, name.endsWith("IOReplay"));
-            boolean implementsIo = false;
-            for (Class<?> c : io.getClass().getInterfaces()) {
-                implementsIo |= (c.getSimpleName() + "Replay").equals(name);
-            }
-            assertTrue(name + " implements " + name.replace("Replay", ""), implementsIo);
-        }
-        assertEquals(16, parts.all().length);
-        assertFalse(parts.advance());
-    }
-
-    static ReplayLog emptyLog(LogSchema s) {
-        LogFixtures.MemoryLog m = new LogFixtures.MemoryLog(LogMetadata.World.ROBOT, 0);
-        try {
-            return ReplayLog.parse(m.finish(), s);
-        } catch (Exception e) {
-            throw new AssertionError(e);
-        }
     }
 }

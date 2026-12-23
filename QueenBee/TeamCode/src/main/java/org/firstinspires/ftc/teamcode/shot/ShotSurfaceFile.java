@@ -1,53 +1,30 @@
 package org.firstinspires.ftc.teamcode.shot;
 
+import java.io.ByteArrayOutputStream;
 import java.io.DataInputStream;
 import java.io.EOFException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 
 /**
- * The shot-surface file format: {@code assets/queenbee/shot-pollen.bin}, {@code shot-nectar.bin},
- * and {@code shot-lob.bin}. Little-endian throughout:
- *
- * <pre>
- * offset  size        field
- * 0       8           magic "QBSHOT1" and a zero byte
- * 8       4           format version ({@link #FORMAT_VERSION})
- * 12      4           builder code version ({@link #BUILDER_VERSION})
- * 16      4           piece (ShotParams.POLLEN or NECTAR)
- * 20      3 x 20      the R, dz, and thetaG grids: start (double), step (double), count (int)
- * 80      4           input-block length n (ShotSurface.BLOCK_SIZE)
- * 84      8 n         the input block: every input value as a double, in ShotSurface's fixed order
- * ..      32          inputHash: SHA-256 of the input block (8-byte little-endian doubles)
- * ..      4           contentCrc: CRC-32 of the float data (4-byte little-endian floats)
- * ..      4           float count m (thetaCount x dzCount x rCount x ShotSurface.FIELDS)
- * ..      4 m         the data, float32, in the order [thetaG][dz][R][field]
- * </pre>
- *
- * The three grids are written for a reader that does not parse the block; the block carries them too (with the speed
- * sweep) and a read checks that both agree. {@link #read} checks the magic, the versions, the sizes, the hash of the
- * stored block, and the CRC of the data, and refuses the file with a {@link FormatException} on any mismatch; it never
- * boxes (one {@code float[]}). The stored input values are what the surface (and so the solver) uses: the loader builds
- * the surface from them, never from the live tunables.
+ * The committed shot-surface files. Little-endian: the 8-byte magic; int format version, builder version, and piece;
+ * the R, dz, and theta axes (double start, double step, int count); int block length and the block's doubles; the
+ * block's SHA-256; int CRC-32 of the data, int float count, and the float32 data. {@link #read} checks every part and
+ * throws a {@link FormatException} on any mismatch.
  */
 public final class ShotSurfaceFile {
-    /** The magic, 8 bytes with the trailing zero ({@link #magic()} gives a copy). */
     private static final byte[] MAGIC = {'Q', 'B', 'S', 'H', 'O', 'T', '1', 0};
-    /** Bytes of the magic. */
     public static final int MAGIC_BYTES = 8;
-    /** The layout above. */
     public static final int FORMAT_VERSION = 1;
-    /** The builder's code version: bump with any change to {@code ShotSurfaceBuilder}'s math (with the block version). */
+    /** Bump with any change to {@code ShotSurfaceBuilder}'s math. */
     public static final int BUILDER_VERSION = 1;
     /** Bytes before the input block. */
     public static final int FIXED_HEADER_BYTES = 84;
-    /** SHA-256 length. */
     public static final int HASH_BYTES = 32;
 
-    /** The asset folder and names (under {@code TeamCode/src/main/assets}). */
+    /** Under {@code TeamCode/src/main/assets}. */
     public static final String ASSET_DIR = "queenbee";
     public static final String POLLEN_ASSET = "shot-pollen.bin";
     public static final String NECTAR_ASSET = "shot-nectar.bin";
@@ -56,14 +33,13 @@ public final class ShotSurfaceFile {
     private ShotSurfaceFile() {
     }
 
-    /** A file that is not a valid surface: bad magic, version, size, hash, or CRC. */
     public static final class FormatException extends IOException {
         public FormatException(String message) {
             super(message);
         }
     }
 
-    /** What {@link #read} found: the header values and the data, before any surface is made. */
+    /** A checked file, before a surface is made. */
     public static final class Contents {
         public int formatVersion;
         public int builderVersion;
@@ -73,29 +49,24 @@ public final class ShotSurfaceFile {
         public int contentCrc;
         public float[] data;
 
-        /** The grid stored in the block. */
         public SurfaceGrid grid() {
             return SurfaceGrid.fromBlock(block, ShotSurface.B_GRID);
         }
     }
 
-    /** Total bytes of a file for this surface. */
     public static long sizeBytes(ShotSurface s) {
         return FIXED_HEADER_BYTES + 8L * ShotSurface.BLOCK_SIZE + HASH_BYTES + 4 + 4
                 + 4L * s.grid().cells() * ShotSurface.FIELDS;
     }
 
-    // ---------------------------------------------------------------------------------------------------------- write
-
-    /** Writes a surface (the desktop writer and the tests). Does not close the stream. */
+    /** Does not close the stream. */
     public static void write(ShotSurface s, OutputStream out) throws IOException {
         double[] block = s.inputBlock();
         SurfaceGrid g = s.grid();
         float[] data = s.data();
         byte[] buf = new byte[1 << 16];
-        int n = 0;
-        System.arraycopy(MAGIC, 0, buf, 0, MAGIC.length);
-        n += MAGIC.length;
+        int n = MAGIC.length;
+        System.arraycopy(MAGIC, 0, buf, 0, n);
         n = putInt(buf, n, FORMAT_VERSION);
         n = putInt(buf, n, BUILDER_VERSION);
         n = putInt(buf, n, s.piece());
@@ -122,21 +93,12 @@ public final class ShotSurfaceFile {
         out.flush();
     }
 
-    /** The whole file as bytes. */
     public static byte[] toBytes(ShotSurface s) throws IOException {
-        java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream((int) sizeBytes(s));
+        ByteArrayOutputStream bo = new ByteArrayOutputStream((int) sizeBytes(s));
         write(s, bo);
         return bo.toByteArray();
     }
 
-    // ----------------------------------------------------------------------------------------------------------- read
-
-    /**
-     * Reads and checks a file. Refuses (throws {@link FormatException}) on a bad magic, an unknown format or builder
-     * version, a block of the wrong length, grids that disagree with the block, a float count that does not match the
-     * grid, a stored hash that is not the hash of the stored block, a CRC that does not match the data, a short file,
-     * or bytes after the data. Does not close the stream.
-     */
     public static Contents read(InputStream in) throws IOException {
         DataInputStream din = new DataInputStream(in);
         byte[] head = new byte[FIXED_HEADER_BYTES];
@@ -221,9 +183,8 @@ public final class ShotSurfaceFile {
     }
 
     /**
-     * Makes the surface from checked contents and the stored input values: the diameter, mass, drag, lift scale, spin
-     * decay, air density, gravity, spin ratio, and step come from the block; the fields the block does not hold (type,
-     * inertia factor, spreads) come from {@code like}. Refuses when the rebuilt identity differs from the stored one.
+     * Makes the surface from the stored inputs, never the live ones. {@code like} gives the ball fields the file does
+     * not hold (type, inertia, and spreads).
      */
     public static ShotSurface toSurface(Contents c, BallSpec like) throws FormatException {
         double[] b = c.block;
@@ -242,7 +203,6 @@ public final class ShotSurfaceFile {
         return s;
     }
 
-    /** The asset name for a slot of {@link ShotSurfaceRebuild}. */
     public static String assetName(int slot) {
         switch (slot) {
             case ShotSurfaceRebuild.SLOT_POLLEN:
@@ -255,8 +215,6 @@ public final class ShotSurfaceFile {
                 throw new IllegalArgumentException("no surface slot " + slot);
         }
     }
-
-    // -------------------------------------------------------------------------------------------------------- helpers
 
     private static void readFully(DataInputStream in, byte[] b, String what) throws IOException {
         readFully(in, b, b.length, what);
@@ -306,15 +264,5 @@ public final class ShotSurfaceFile {
             v = (v << 8) | (b[o + k] & 0xFFL);
         }
         return v;
-    }
-
-    /** A copy of the 8 magic bytes. */
-    public static byte[] magic() {
-        return MAGIC.clone();
-    }
-
-    /** The magic as text ("QBSHOT1"). */
-    public static String magicText() {
-        return new String(MAGIC, 0, MAGIC_BYTES - 1, StandardCharsets.US_ASCII);
     }
 }

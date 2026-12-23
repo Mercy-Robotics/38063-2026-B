@@ -4,7 +4,6 @@ import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
-import org.firstinspires.ftc.teamcode.config.TuningShadow;
 import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 import org.firstinspires.ftc.teamcode.game.Alliance;
 import org.firstinspires.ftc.teamcode.io.WebcamInputs;
@@ -16,11 +15,7 @@ import org.firstinspires.ftc.teamcode.sim.ball.FieldBalls;
 import org.firstinspires.ftc.teamcode.world.WorldView;
 import org.junit.Test;
 
-/**
- * The sim webcam: a ball's detection lands back on the ball through the same camera model, touching
- * balls merge into one blob with their count, frames arrive at the frame rate (capped by the loop) after the latency,
- * robots hide what is behind them and show their signs, and the same seed draws the same frames.
- */
+/** The sim webcam: projection, blob merging, frame timing, occlusion and signs, and repeatability. */
 public class GeometricWebcamTest {
     private final CameraModel cam = CameraModel.fromConfigAtPitch(Math.toRadians(25.0));
     private final double[] xy = new double[2];

@@ -3,13 +3,8 @@ package org.firstinspires.ftc.teamcode.game;
 import org.firstinspires.ftc.teamcode.logging.LogRecord;
 
 /**
- * The balls in the robot in physical order (the queue part of the skeleton {@code BallCounter}):
- * index 0 is the head (at the gate, fired next), the last index is nearest the mouth. Up to {@link #CAPACITY} typed balls
- * (G407), each with its type, entry time, and source; UNKNOWN is kept as a ball (it counts and fires on both piece
- * checks). Preallocated, no allocation per loop; {@link #write} and {@link #read} give a fixed-size log record.
- * <p>
- * This class only keeps the order. Who counts (S2 is the count authority), who types (S1, and the second sample at P1),
- * and when a ball leaves are {@code IndexMachine}'s decisions.
+ * The balls in the robot in physical order: index 0 is the head (at the gate, fired next), the last is nearest the
+ * mouth. {@code IndexMachine} decides what enters and leaves.
  */
 public final class BallQueue {
     /** G407: never CONTROL more than 4 balls. */
@@ -19,15 +14,15 @@ public final class BallQueue {
     public enum Source {
         /** S1 saw it enter past the roller. */
         S1,
-        /** The left corner pocket sensor (S3) saw it before S1. */
+        /** S3, the left corner pocket sensor, saw it before S1. */
         POCKET,
-        /** Pulled from a FLOWER by the shovel (the transitive stack). */
+        /** Pulled from a FLOWER by the shovel. */
         FLOWER,
         /** A pre-load seeded at INIT. */
         PRELOAD,
-        /** Carried over from AUTO (the hand-off). */
+        /** Carried over from AUTO. */
         HANDOFF,
-        /** The driver's INIT count entry (types UNKNOWN). */
+        /** The driver's INIT count entry. */
         DRIVER;
 
         private static final Source[] VALUES = values();
@@ -48,14 +43,17 @@ public final class BallQueue {
         clear();
     }
 
-    /** Empties the queue. */
     public void clear() {
         for (int i = 0; i < CAPACITY; i++) {
-            type[i] = BallType.UNKNOWN;
-            entryS[i] = 0.0;
-            source[i] = Source.S1;
+            clearSlot(i);
         }
         size = 0;
+    }
+
+    private void clearSlot(int i) {
+        type[i] = BallType.UNKNOWN;
+        entryS[i] = 0.0;
+        source[i] = Source.S1;
     }
 
     public int size() {
@@ -66,14 +64,7 @@ public final class BallQueue {
         return size == 0;
     }
 
-    public boolean isFull() {
-        return size >= CAPACITY;
-    }
-
-    /**
-     * A ball entered at the mouth end (the tail). False when full: the queue never holds a 5th ball (the count
-     * authority decides what a 5th edge means). A null type is kept as UNKNOWN.
-     */
+    /** False when full. A null type is kept as UNKNOWN. */
     public boolean addAtMouth(BallType t, double nowS, Source from) {
         if (size >= CAPACITY) {
             return false;
@@ -85,7 +76,6 @@ public final class BallQueue {
         return true;
     }
 
-    /** The head ball left through the gate (fired). Returns its type, or null when empty. */
     public BallType removeHead() {
         if (size == 0) {
             return null;
@@ -96,32 +86,24 @@ public final class BallQueue {
             entryS[i - 1] = entryS[i];
             source[i - 1] = source[i];
         }
-        size--;
-        type[size] = BallType.UNKNOWN;
-        entryS[size] = 0.0;
-        source[size] = Source.S1;
+        clearSlot(--size);
         return t;
     }
 
-    /** The mouth-end ball left backward (a reverse or a reject). Returns its type, or null when empty. */
     public BallType removeAtMouth() {
         if (size == 0) {
             return null;
         }
-        size--;
-        BallType t = type[size];
-        type[size] = BallType.UNKNOWN;
-        entryS[size] = 0.0;
-        source[size] = Source.S1;
+        BallType t = type[size - 1];
+        clearSlot(--size);
         return t;
     }
 
-    /** The head ball's type (the one at the gate), or null when empty. */
+    /** Null when empty. */
     public BallType head() {
         return size == 0 ? null : type[0];
     }
 
-    /** The type at {@code i} (0 = head), or null outside the queue. */
     public BallType type(int i) {
         return i >= 0 && i < size ? type[i] : null;
     }
@@ -134,7 +116,7 @@ public final class BallQueue {
         return i >= 0 && i < size ? source[i] : null;
     }
 
-    /** Types the ball at {@code i} (typing recovery: the second S1 sample at P1 types the head). False outside the queue. */
+    /** False outside the queue. */
     public boolean setType(int i, BallType t) {
         if (i < 0 || i >= size || t == null) {
             return false;
@@ -143,18 +125,6 @@ public final class BallQueue {
         return true;
     }
 
-    /** Balls still UNKNOWN. */
-    public int unknownCount() {
-        int n = 0;
-        for (int i = 0; i < size; i++) {
-            if (type[i] == BallType.UNKNOWN) {
-                n++;
-            }
-        }
-        return n;
-    }
-
-    /** Replaces the contents with {@code n} UNKNOWN balls (0 to 4) from {@code from} (an INIT entry or a fallback). */
     public void fillUnknown(int n, double nowS, Source from) {
         clear();
         int m = Math.max(0, Math.min(CAPACITY, n));
@@ -163,7 +133,6 @@ public final class BallQueue {
         }
     }
 
-    /** Copies every field of {@code o}. */
     public void copyFrom(BallQueue o) {
         for (int i = 0; i < CAPACITY; i++) {
             type[i] = o.type[i];
@@ -173,10 +142,7 @@ public final class BallQueue {
         size = o.size;
     }
 
-    /**
-     * The Driver Station line 2 letters in physical order, head first, one per slot:
-     * the type's letter for a ball, {@code '.'} for an empty slot. No allocation.
-     */
+    /** One letter per slot, head first; '.' for an empty slot. */
     public void appendLetters(StringBuilder sb) {
         for (int i = 0; i < CAPACITY; i++) {
             if (i > 0) {
@@ -186,7 +152,7 @@ public final class BallQueue {
         }
     }
 
-    /** Writes the count, then all {@link #CAPACITY} slots (type, entry time, source): a fixed size. */
+    /** A fixed size: every slot is written. */
     public void write(LogRecord r) {
         r.putInt(size);
         for (int i = 0; i < CAPACITY; i++) {
@@ -196,7 +162,6 @@ public final class BallQueue {
         }
     }
 
-    /** Reads what {@link #write} wrote. */
     public void read(LogRecord r) {
         size = r.getCount(CAPACITY);
         for (int i = 0; i < CAPACITY; i++) {

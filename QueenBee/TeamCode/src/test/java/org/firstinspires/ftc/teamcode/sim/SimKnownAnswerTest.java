@@ -8,9 +8,8 @@ import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.junit.Test;
 
 /**
- * Known answers for the simple plants, with the spread off: the drive's free speed
- * and its first push against the traction cap, the flywheel's spin-up to its free speed, and energy that never rises
- * with no input (BRAKE and FLOAT), and where the wall rays start to see the top rail.
+ * Known answers with spread off: free speed, traction cap, flywheel spin-up, no energy gain, and wall-ray rail
+ * range.
  */
 public class SimKnownAnswerTest {
     private static SimWorld world() {
@@ -27,7 +26,7 @@ public class SimKnownAnswerTest {
     public void wallRaysSeeTheRailOnlyPastTheConeReach() {
         double z = QbConfig.WallSensors.FRONT_LENS_Z_M;
         double band = FieldConfig.FIELD_WALL_TOP_M - WallRays.RAIL_BAND_M;
-        // Known answer: a lens 0.1 m under the band reaches it 0.1 / tan 12.5 deg out (the 25 deg cone), by hand.
+        // A lens 0.1 m under the band reaches it 0.1 / tan 12.5 deg out.
         assertEquals("reach 0.1 m under the band", 0.45107085036620576, WallRays.railFrom(band - 0.1), 1e-12);
         assertEquals("a lens at the band sees it at once", 0.0, WallRays.railFrom(band), 0.0);
         assertEquals("a lens over the band sees it at once", 0.0, WallRays.railFrom(band + 0.05), 0.0);

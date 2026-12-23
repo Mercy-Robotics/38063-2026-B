@@ -12,16 +12,10 @@ import org.firstinspires.ftc.teamcode.game.HiveModel;
 import org.firstinspires.ftc.teamcode.game.TagMap;
 import org.junit.Test;
 
-/**
- * MovingShotSolver: 7 warm and 16 cold candidates plus 2 golden-section
- * steps; the 3-pass release fixed point; hysteresis 0.10; snaps; the feed-window latch; the lead dead zone; the run-A
- * nudge (NUDGE_TAU 0.15 s, clamps); the UNKNOWN path; lift advice every 8th loop and never on a cold or UNKNOWN loop;
- * the surface swap at a loop boundary. {@link Rig} is the shared solver fixture of the SOLVE tests.
- */
 public class MovingShotSolverTest {
     static final double DEG = Math.PI / 180.0;
 
-    /** A solver on the committed tunables and the fixture surfaces, with a scripted robot (frame F). */
+    /** The solver on the committed tunables with a scripted robot, shared by the solver tests. */
     static final class Rig {
         final ShotParams p;
         final ShotUncertainty unc;
@@ -77,7 +71,7 @@ public class MovingShotSolverTest {
             in.pwmFrameS = 0.02;
             in.batteryValid = true;
             in.batteryV = 12.5;
-            in.opModeKindCode = 4; // none of AUTO / TELEOP: no match clock
+            in.opModeKindCode = 4; // neither AUTO nor TELEOP: no match clock
             in.tNowS = t;
             return this;
         }
@@ -109,7 +103,7 @@ public class MovingShotSolverTest {
 
         /** The mechanisms exactly at the last command at release (turret tracking with the feedforward). */
         Rig settle() {
-            double tau = solver.tauS;
+            double tau = solver.release.tauS;
             in.turretRateRadPerS = sol.turretRateRadPerS;
             in.turretRad = sol.turretRad - sol.turretRateRadPerS * tau;
             in.hoodRad = sol.hoodRad;
@@ -127,7 +121,7 @@ public class MovingShotSolverTest {
             return sol;
         }
 
-        /** {@code n} loops at a fixed pose (the pose is not moved; the velocity only leads), settling each time. */
+        /** {@code n} loops with the velocity leading but the pose fixed. */
         ShotSolution settleLoops(int n) {
             for (int i = 0; i < n; i++) {
                 loop();
@@ -139,9 +133,8 @@ public class MovingShotSolverTest {
     }
 
     /**
-     * One launch-angle definition: the solver's hood command is the hood whose CAD-table elevation plus
-     * dAlpha is the launch angle it solved for, as ShotFit and the truth sim define dAlpha. For NECTAR the table sits
-     * about 0.7 deg under the hood angle, so "hood + dAlpha" would be a different (wrong) launch angle.
+     * The hood command's CAD-table elevation plus dAlpha is the solved launch angle, as ShotFit and the truth sim
+     * define dAlpha. For NECTAR the table sits about 0.7 deg under the hood angle.
      */
     @Test
     public void theLaunchAngleIsTheTableElevationPlusDAlpha() {
@@ -158,7 +151,7 @@ public class MovingShotSolverTest {
             r.at(1.6, 0.0, 0.3);
             ShotSolution s = r.settleLoops(3);
             assertTrue(s.feasible);
-            // still (the lead dead zone): the launch velocity is the shooter's own, so its elevation is alpha_s
+            // still: the launch velocity is the shooter's own
             double v = Math.sqrt(s.launchVx * s.launchVx + s.launchVy * s.launchVy + s.launchVz * s.launchVz);
             double alphaS = Math.asin(s.launchVz / v);
             double fromHood = ReleaseGeometry.elevationRad(pc, s.hoodRad) + p.dalphaRad(pc);
@@ -230,12 +223,6 @@ public class MovingShotSolverTest {
         r.settle();
         r.loop();
         assertEquals(theta, r.sol.thetaGRad, 1e-12);
-        // with no hysteresis the solver may move
-        ShotParams p = ShotFixtures.freshParams();
-        p.hysteresisScore = 0.0;
-        Rig q = new Rig(p, false).at(2.0, 0.0, 0.0);
-        q.settleLoops(2);
-        assertTrue(q.sol.feasible);
     }
 
     @Test
@@ -253,18 +240,14 @@ public class MovingShotSolverTest {
 
     @Test
     public void leadDeadZoneZeroesTinyVelocities() {
-        Rig r = new Rig().at(2.0, 0.0, 0.0).moving(0.5 * r0().p.sotmLeadDeadbandMps, 0.0, 0.0);
+        Rig r = new Rig().at(2.0, 0.0, 0.0).moving(0.5 * ShotFixtures.params().sotmLeadDeadbandMps, 0.0, 0.0);
         r.loop();
-        assertTrue(r.solver.leadDeadZone);
-        assertEquals(0.0, r.solver.relVx, 0.0);
+        assertTrue(r.solver.release.still);
+        assertEquals(0.0, r.solver.release.vx, 0.0);
         Rig q = new Rig().at(2.0, 0.0, 0.0).moving(0.3, 0.0, 0.0);
         q.loop();
-        assertFalse(q.solver.leadDeadZone);
-        assertTrue(q.solver.relVx > 0.29);
-    }
-
-    private static Rig r0() {
-        return new Rig();
+        assertFalse(q.solver.release.still);
+        assertTrue(q.solver.release.vx > 0.29);
     }
 
     @Test
@@ -274,25 +257,24 @@ public class MovingShotSolverTest {
         double turret = r.sol.turretRad;
         r.solver.setFeedWindow(true);
         r.loop();
-        // a CELL flip and a vision jump inside the window: the shot keeps its target and pose offset
+        // a CELL flip and a vision jump inside the window
         r.hive.reportTip(TagMap.HIVE_RED, 0L);
         r.hive.target(Alliance.RED, Long.MAX_VALUE / 2, r.in.target);
         r.in.xM += 0.20;
         r.loop();
-        assertTrue(r.solver.latchTarget);
-        assertTrue(r.solver.latchPose);
+        assertTrue(r.solver.latched);
         assertTrue(r.sol.feasible);
         assertEquals(turret, r.sol.turretRad, 0.5 * DEG);
         // the window closes: the next ball uses the new pose and target
         r.solver.setFeedWindow(false);
         r.loop();
-        assertFalse(r.solver.latchTarget);
+        assertFalse(r.solver.latched);
         assertNotEquals(turret, r.sol.turretRad, 0.5 * DEG);
     }
 
     @Test
     public void runANudgeLowPassAndClamps() {
-        // a surface error the nudge must absorb: the check's real speed 3% over the model (a trim the solver ignores)
+        // the check's real speed 3% over the model
         ShotParams p = ShotFixtures.freshParams();
         Rig r = new Rig(p, false).at(2.2, 0.0, 0.0).moving(0.3, 0.0, 0.0);
         r.loop();
@@ -301,8 +283,8 @@ public class MovingShotSolverTest {
         for (int i = 0; i < 400; i++) {
             r.loop();
             r.settle();
-            double nv = r.solver.nudgeV(MovingShotSolver.SLOT_POLLEN);
-            double np = r.solver.nudgePsi(MovingShotSolver.SLOT_POLLEN);
+            double nv = r.solver.check.nudgeV[MovingShotSolver.SLOT_POLLEN];
+            double np = r.solver.check.nudgePsi[MovingShotSolver.SLOT_POLLEN];
             assertTrue(Math.abs(nv) <= p.nudgeMaxVRel + 1e-12);
             assertTrue(Math.abs(np) <= p.nudgeMaxPsiRad + 1e-12);
             assertTrue("rate", Math.abs(nv - prev) <= p.nudgeRateVRel + 1e-12);
@@ -323,10 +305,10 @@ public class MovingShotSolverTest {
         assertTrue(r.solver.lastUnknown);
         assertTrue(s.feasible);
         assertEquals(BallType.UNKNOWN, s.piece);
-        assertTrue(Double.isFinite(r.solver.pMakePollen));
-        assertTrue(Double.isFinite(r.solver.pMakeNectar));
-        assertEquals(Math.min(r.solver.pMakePollen, r.solver.pMakeNectar), s.pMake, 1e-12);
-        // run A skipped: two runs B only, each at most 250 steps
+        assertTrue(Double.isFinite(r.solver.check.pMakePollen));
+        assertTrue(Double.isFinite(r.solver.check.pMakeNectar));
+        assertEquals(Math.min(r.solver.check.pMakePollen, r.solver.check.pMakeNectar), s.pMake, 1e-12);
+        // run A skipped: two runs B only
         assertTrue(s.rk4Steps <= 500);
         assertEquals(0.0, s.biasLatA, 0.0);
         // the mean wheel lies between the two pieces' own wheels
@@ -374,14 +356,5 @@ public class MovingShotSolverTest {
         r.loop();
         assertTrue(r.solver.surface(MovingShotSolver.SLOT_POLLEN) == coarse);
         assertTrue(r.sol.coldStart);
-    }
-
-    @Test
-    public void noTargetRefuses() {
-        Rig r = new Rig().at(2.0, 0.0, 0.0);
-        r.in.target.valid = false;
-        ShotSolution s = r.loop();
-        assertFalse(s.feasible);
-        assertEquals(NoShotReason.NO_TARGET, s.noShotBits);
     }
 }

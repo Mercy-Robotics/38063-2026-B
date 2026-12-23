@@ -12,13 +12,15 @@ import org.firstinspires.ftc.teamcode.sim.SimWorld;
 import org.firstinspires.ftc.teamcode.sim.perception.GeometricWebcam;
 
 /**
- * An open-loop bench for the world model: a {@link SimWorld} (balls on) seen by a {@link GeometricWebcam}, the robot pose
- * taken from the sim chassis truth (the world's input is the fused pose; here it is exact unless a test adds error), the
- * webcam outputs from {@link WorldModel#webcamRequest}, and {@link WorldModel#update} at a fixed 20 ms loop. No robot,
- * superstructure, or localization: those are the integrator's runs.
+ * An open-loop bench for the world model: a {@link SimWorld} with balls, seen by a {@link GeometricWebcam}, at a fixed
+ * 20 ms loop. The robot pose is the sim chassis truth; there is no robot, superstructure, or localization.
  */
 final class WorldBench {
     static final long PERIOD_NS = 20_000_000L;
+    static final double LAP_X = 0.95;
+    static final double LAP_Y = 1.7;
+    static final double LAP_HALF_X = 0.55;
+    static final double LAP_HALF_Y = 1.1;
 
     final SimWorld sim;
     final CameraModel camera;
@@ -30,10 +32,6 @@ final class WorldBench {
     final WebcamOutputs camOut = new WebcamOutputs();
     final TuningShadow tuning = new TuningShadow();
     long loop;
-    /** A pose error the bench adds to the truth (m, m, rad). */
-    double poseErrX;
-    double poseErrY;
-    double poseErrH;
 
     WorldBench(Alliance alliance, long seed, double pitchDownDeg, GeometricWebcam.Options options,
                PartnerPreset preset) {
@@ -72,11 +70,23 @@ final class WorldBench {
         stepAt(t);
     }
 
+    /**
+     * Moves the sim on one loop and places the robot at angle {@code ang} of a lap of the red half, heading along it;
+     * returns the new sim time for {@link #stepAt}.
+     */
+    long lap(double ang) {
+        long tNs = sim.nowNs() + PERIOD_NS;
+        sim.advanceToNs(tNs);
+        sim.chassis.place(LAP_X + LAP_HALF_X * Math.cos(ang), LAP_Y + LAP_HALF_Y * Math.sin(ang),
+                Math.atan2(LAP_HALF_Y * Math.cos(ang), -LAP_HALF_X * Math.sin(ang)));
+        return tNs;
+    }
+
     /** One loop at sim time {@code tNs} (the sim already there, the chassis already placed). */
     void stepAt(long tNs) {
-        state.xM = sim.chassis.xM + poseErrX;
-        state.yM = sim.chassis.yM + poseErrY;
-        state.headingRad = sim.chassis.headingRad + poseErrH;
+        state.xM = sim.chassis.xM;
+        state.yM = sim.chassis.yM;
+        state.headingRad = sim.chassis.headingRad;
         state.omegaRadPerS = sim.chassis.omegaRadPerS;
         state.poseValid = true;
         state.matchPhase = in.match.phase;

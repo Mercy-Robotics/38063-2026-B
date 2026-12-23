@@ -8,11 +8,7 @@ import org.firstinspires.ftc.teamcode.config.TuningShadow;
 import org.firstinspires.ftc.teamcode.subsystems.Shovel;
 import org.junit.Test;
 
-/**
- * ShovelV2ValuesTest: every shovel number comes from QbTuning.Shovel (SHOVEL-SPEC-v2,
- * PROVISIONAL [VERIFY SHOVEL-v2]); the machine's and the subsystem's start values equal QbTuning's, the view fills
- * them from their own slots, and the spec's geometry holds (servo degrees from STOW = (STOW_ALPHA - alpha) / 1.1).
- */
+/** The shovel's numbers come from QbTuning.Shovel, and its geometry holds. */
 public class ShovelV2ValuesTest {
     private static final double E = 1e-12;
 
@@ -21,7 +17,6 @@ public class ShovelV2ValuesTest {
         TuningShadow v = new TuningShadow();
         Shovel s = new Shovel();
         ShovelMachine m = new ShovelMachine(s);
-        m.bind(v);
         m.fill(v);
         assertEquals(Math.toRadians(QbTuning.Shovel.GATE_ALPHA_DEG), m.gateAlphaRad, 1e-9);
         assertEquals(Math.toRadians(QbTuning.Shovel.DRAIN_DEG), m.drainRad, 1e-9);

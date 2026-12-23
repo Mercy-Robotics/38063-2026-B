@@ -4,6 +4,8 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import org.firstinspires.ftc.teamcode.config.QbTuning;
+import org.firstinspires.ftc.teamcode.config.TuningShadow;
 import org.firstinspires.ftc.teamcode.core.CountingKineticPort;
 import org.firstinspires.ftc.teamcode.core.LoopContext;
 import org.firstinspires.ftc.teamcode.core.LoopSection;
@@ -17,23 +19,14 @@ import org.firstinspires.ftc.teamcode.io.Outputs;
 import org.firstinspires.ftc.teamcode.logging.InputRecorder;
 import org.junit.Test;
 
-/**
- *: nothing moves in INIT; staggered enables at START; a drive-step exception
- * leaves the robot on SticksDrive for the OpMode; a failed step applies its safe action; Kinetic's lifecycle; the pose
- * seed loop is marked (never start a move on the loop the pose is seeded).
- */
 public class RobotLoopTest {
     private final FakeParts parts = new FakeParts();
     private final TestClock clock = new TestClock();
     private final CountingKineticPort kinetic = new CountingKineticPort();
 
-    /** A drive step and mechanism writer that always asks for full power: what must not reach the robot in INIT. */
-    private static final DriveStep FULL_POWER = new DriveStep() {
-        @Override
-        public void step(Inputs in, RobotState state, LoopContext ctx, DriveOutputs out) {
-            out.setAll(1.0, 1.0, 1.0, 1.0, DriveOutputs.Source.PEDRO);
-        }
-    };
+    /** Asks for full power every loop: what must not reach the robot in INIT. */
+    private static final DriveStep FULL_POWER =
+            (in, state, ctx, out) -> out.setAll(1.0, 1.0, 1.0, 1.0, DriveOutputs.Source.PEDRO);
 
     private Robot robot(DriveStep drive) {
         return new Robot(parts, clock, clock, kinetic, new RobotHooks().withDrive(drive));
@@ -70,7 +63,7 @@ public class RobotLoopTest {
         loops(r, 3);
         parts.script.match.phase = MatchInputs.Phase.RUNNING;
 
-        loops(r, 1); // k = 1: drive and turret
+        loops(r, 1); // drive and turret
         assertEquals(1, r.state().loopsSinceStart);
         assertEquals(4, parts.writes("drive"));
         assertEquals(1, parts.writes("turret"));
@@ -79,7 +72,7 @@ public class RobotLoopTest {
             assertEquals(io, 0, parts.writes(io));
         }
 
-        loops(r, 1); // k = 2: servos, with the big motors held at 0
+        loops(r, 1); // servos, with the big motors held at 0
         assertEquals(1, parts.writes("shooter"));
         assertEquals(1, parts.writes("indexer"));
         assertEquals(1, parts.writes("intake"));
@@ -89,7 +82,7 @@ public class RobotLoopTest {
         assertEquals(0.0, parts.written.intake.rollerPower, 0.0);
         assertEquals(0.0, parts.written.indexer.rollerPower, 0.0);
 
-        loops(r, 1); // k = 3: everything
+        loops(r, 1); // everything
         assertEquals(1, parts.writes("lift"));
         assertEquals(2, parts.writes("shooter"));
         loops(r, 10);
@@ -99,14 +92,10 @@ public class RobotLoopTest {
     @Test
     public void aDriveExceptionLeavesTheRobotOnSticks() {
         parts.script.gamepad.leftY[0] = -0.5; // forward
-        DriveStep broken = new DriveStep() {
-            @Override
-            public void step(Inputs in, RobotState state, LoopContext ctx, DriveOutputs out) {
-                out.setAll(0.9, 0.9, 0.9, 0.9, DriveOutputs.Source.PEDRO);
-                throw new IllegalStateException("follower");
-            }
-        };
-        Robot r = robot(broken);
+        Robot r = robot((in, state, ctx, out) -> {
+            out.setAll(0.9, 0.9, 0.9, 0.9, DriveOutputs.Source.PEDRO);
+            throw new IllegalStateException("follower");
+        });
         loops(r, 1);
         assertTrue(r.phaseGuard().sticksOnly());
         assertTrue("the failing loop sends zero drive", parts.written.drive.isZero());
@@ -119,18 +108,15 @@ public class RobotLoopTest {
         assertEquals(0.5, parts.written.drive.power(DriveOutputs.BR), 1e-12);
     }
 
-    /** A drive step that asks for FLOAT (as Pedro's drivetrain does on every path) with full power. */
-    private static final DriveStep FLOAT_FULL_POWER = new DriveStep() {
-        @Override
-        public void step(Inputs in, RobotState state, LoopContext ctx, DriveOutputs out) {
-            out.setAll(1.0, 1.0, 1.0, 1.0, DriveOutputs.Source.PEDRO);
-            out.brake = false;
-        }
+    /** Asks for FLOAT, as Pedro's drivetrain does on every path. */
+    private static final DriveStep FLOAT_FULL_POWER = (in, state, ctx, out) -> {
+        out.setAll(1.0, 1.0, 1.0, 1.0, DriveOutputs.Source.PEDRO);
+        out.brake = false;
     };
 
     @Test
     public void everySafeDriveIsBrake() {
-        // Review finding 3: a FLOAT left by a path must not make a fault, a NaN, INIT, or STOP coast the robot.
+        // A FLOAT left by a path must not let a fault or STOP coast the robot.
         Robot r = robot(FLOAT_FULL_POWER);
         loops(r, 3);
         assertFalse("the step's FLOAT reaches the drive while it drives", parts.written.drive.brake);
@@ -154,7 +140,7 @@ public class RobotLoopTest {
         parts.script.gamepad.leftY[0] = -1.0;
         Robot r = new Robot(parts, clock, clock, kinetic, new RobotHooks());
         loops(r, 5);
-        assertTrue("review R10: no stick drive in AUTO, default or fallback", parts.written.drive.isZero());
+        assertTrue("no stick drive in AUTO, default or fallback", parts.written.drive.isZero());
         assertTrue(parts.written.drive.brake);
     }
 
@@ -180,24 +166,20 @@ public class RobotLoopTest {
 
     @Test
     public void aTunableEditDuringTheLoopIsUsedAndLoggedTogether() {
-        // Review R3: a Kinetic edit that lands after step 3 (here: inside the drive step) is not seen by the loop logic
-        // until the next step 3, which also logs it, so replay applies it on the same loop.
-        double old = org.firstinspires.ftc.teamcode.config.QbTuning.DrivePath.LEG_SETTLE_S;
+        // An edit that lands after step 3 is not seen until the next step 3, which also logs it, so replay matches.
+        double old = QbTuning.DrivePath.LEG_SETTLE_S;
         final double[] seen = new double[2];
         final int[] calls = new int[1];
-        DriveStep editing = new DriveStep() {
-            @Override
-            public void step(Inputs in, RobotState state, LoopContext ctx, DriveOutputs out) {
-                int slot = state.tuning.slotOf("DrivePath.LEG_SETTLE_S", 0);
-                if (calls[0] == 0) {
-                    org.firstinspires.ftc.teamcode.config.QbTuning.DrivePath.LEG_SETTLE_S = old + 0.5;
-                    org.firstinspires.ftc.teamcode.config.TuningShadow.bump();
-                }
-                if (calls[0] < 2) {
-                    seen[calls[0]] = state.tuning.getDouble(slot);
-                }
-                calls[0]++;
+        DriveStep editing = (in, state, ctx, out) -> {
+            int slot = state.tuning.slotOf("DrivePath.LEG_SETTLE_S", 0);
+            if (calls[0] == 0) {
+                QbTuning.DrivePath.LEG_SETTLE_S = old + 0.5;
+                TuningShadow.bump();
             }
+            if (calls[0] < 2) {
+                seen[calls[0]] = state.tuning.getDouble(slot);
+            }
+            calls[0]++;
         };
         try {
             Robot r = robot(editing);
@@ -208,8 +190,8 @@ public class RobotLoopTest {
             assertEquals("logged on the next loop", 1, r.inputs().tuning.count);
             assertEquals("and used from that loop", old + 0.5, seen[1], 0.0);
         } finally {
-            org.firstinspires.ftc.teamcode.config.QbTuning.DrivePath.LEG_SETTLE_S = old;
-            org.firstinspires.ftc.teamcode.config.TuningShadow.bump();
+            QbTuning.DrivePath.LEG_SETTLE_S = old;
+            TuningShadow.bump();
         }
     }
 
@@ -231,13 +213,8 @@ public class RobotLoopTest {
 
     @Test
     public void aNanDrivePowerIsZeroAndRaisesDriveNanOnce() {
-        DriveStep nan = new DriveStep() {
-            @Override
-            public void step(Inputs in, RobotState state, LoopContext ctx, DriveOutputs out) {
-                out.setAll(Double.NaN, 0.2, 0.2, 0.2, DriveOutputs.Source.PEDRO);
-            }
-        };
-        Robot r = robot(nan);
+        Robot r = robot((in, state, ctx, out) ->
+                out.setAll(Double.NaN, 0.2, 0.2, 0.2, DriveOutputs.Source.PEDRO));
         loops(r, 10);
         assertEquals(0.0, parts.written.drive.power(DriveOutputs.FL), 0.0);
         assertEquals(0.2, parts.written.drive.power(DriveOutputs.BL), 0.0);

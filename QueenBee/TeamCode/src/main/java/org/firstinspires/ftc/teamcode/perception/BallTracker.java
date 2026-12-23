@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.perception;
 
+import java.util.Arrays;
+
 import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 import org.firstinspires.ftc.teamcode.io.WebcamInputs;
 import org.firstinspires.ftc.teamcode.world.BallKind;
@@ -7,27 +9,17 @@ import org.firstinspires.ftc.teamcode.world.WorldTable;
 import org.firstinspires.ftc.teamcode.world.WorldView;
 
 /**
- * Webcam detections to ball tracks (lane B). At most {@link #MAX_TRACKS} tracks and
- * {@link #MAX_SUB} sub-detections per frame (a merged blob of n touching balls becomes n sub-detections along its long
- * axis). Pure, zero allocation after construction.
- * <ul>
- *   <li><b>Projection:</b> each detection's pixel center goes to the plane z = ball radius with the pose at the frame's
- *       capture time; a size-versus-range check (the blob must be about as wide as a ball at that depth) and the in-field
- *       check ({@link StaticMap#ballPossible}) reject tape, robot parts, and people behind the walls.</li>
- *   <li><b>Association:</b> global nearest pair first, same kind only, gate {@code BALL_GATE_M} plus 2 sigma.</li>
- *   <li><b>Confirmation:</b> a new track opens at 0.5 and is published only after a second frame confirms it (0.8); an
- *       unconfirmed track that misses two frames in view is deleted.</li>
- *   <li><b>Decay:</b> in view and not detected, half-life {@code BALL_IN_VIEW_HALF_LIFE_S} per frame; out of view,
- *       {@code BALL_OUT_OF_VIEW_HALF_LIFE_S} per loop in TeleOp and none in AUTO on our half (G402); sigma grows at
- *       {@code BALL_SIGMA_GROWTH_MPS} while unseen. Dropped below {@code BALL_DROP_CONF}.</li>
- *   <li><b>Priors</b> ({@link #addPrior}) are tracks with their own source; a detection that matches one refines it.</li>
- * </ul>
+ * Webcam detections to ball tracks. A detection's pixel center goes to the plane z = ball radius with the pose at the
+ * frame's capture time, must be about ball-sized at that depth and physically possible there, and joins the nearest track
+ * of its kind. A new track is published after a second frame confirms it. Unseen tracks lose confidence: fast in view,
+ * slowly out of view, and not at all in AUTO on our half, where nobody else may take them (G402).
  */
 public final class BallTracker {
     /** ln 2: half-life decays use exp(-LN2 t / T), which allocates nothing on any JVM (StrictMath.pow does). */
     private static final double LN2 = 0.6931471805599453;
 
     public static final int MAX_TRACKS = WorldView.MAX_BALLS;
+    /** Sub-detections per frame: a merged blob of n balls becomes n. */
     public static final int MAX_SUB = 24;
     /** Confidence of a new track, a confirmed one, and the cap beyond the target range (a hint to re-look). */
     public static final double CONF_NEW = 0.5;
@@ -35,19 +27,30 @@ public final class BallTracker {
     public static final double CONF_HINT_CAP = 0.5;
     /** Image margin for "in view" (px). */
     public static final double VIEW_MARGIN_PX = 4.0;
-    /** Pitch residual behind the measurement sigma (0.25 deg) [est, MEASURE FL-VIS-7], plus a floor. */
-    public static final double PITCH_SIGMA_RAD = 0.25 * Math.PI / 180.0;
+    /** The pitch residual behind the measurement sigma, plus a floor. */
+    public static final double PITCH_SIGMA_RAD = 0.25 * Math.PI / 180.0; // MEASURE
     public static final double MEAS_SIGMA_FLOOR_M = 0.02;
     /** A track within this of a wall is a WALL_ROW lane member. */
     public static final double WALL_ROW_BAND_M = 0.12;
     public static final double POLLEN_R_M = FieldConfig.PIECE_POLLEN_DIAMETER_M / 2.0;
     public static final double NECTAR_R_M = FieldConfig.PIECE_NECTAR_DIAMETER_M / 2.0;
+    /** Detection-to-track gate, plus 2 sigma. */
+    private static final double GATE_M = 0.10;
+    private static final double IN_VIEW_HALF_LIFE_S = 0.3;
+    private static final double OUT_OF_VIEW_HALF_LIFE_S = 8.0;
+    private static final double SIGMA_GROWTH_MPS = 0.05;
+    private static final double DROP_CONF = 0.08;
+    private static final double MAX_TARGET_RANGE_M = 2.3;
+    /** Allowed size error against the expected size at that depth. */
+    private static final double SIZE_TOL = 0.45;
+    /** How far beyond a wall a detection may project and still count. */
+    private static final double FIELD_SLACK_M = 0.08;
+    /** By {@code WebcamInputs.CLASS_*}. */
     private static final BallKind[] KINDS = {BallKind.UNKNOWN, BallKind.POLLEN, BallKind.NECTAR_RED,
             BallKind.NECTAR_BLUE};
 
     private final CameraModel camera;
 
-    // ---- tracks
     private int n;
     private final double[] x = new double[MAX_TRACKS];
     private final double[] y = new double[MAX_TRACKS];
@@ -63,7 +66,7 @@ public final class BallTracker {
     private final boolean[] inView = new boolean[MAX_TRACKS];
     private final boolean[] matched = new boolean[MAX_TRACKS];
 
-    // ---- one frame's sub-detections
+    // one frame's sub-detections
     private int m;
     private final double[] dx = new double[MAX_SUB];
     private final double[] dy = new double[MAX_SUB];
@@ -77,46 +80,14 @@ public final class BallTracker {
     private final double[] uv = new double[2];
     private final double[] lens = new double[2];
 
-    // ---- parameters (set every loop from the tuning view)
-    private double gateM = 0.10;
-    private double inViewHalfLifeS = 0.3;
-    private double outHalfLifeS = 8.0;
-    private double sigmaGrowthMps = 0.05;
-    private double dropConf = 0.08;
-    private double maxTargetRangeM = 2.3;
-    private double sizeTol = 0.45;
-    private double fieldSlackM = 0.08;
-
     private int nextGroup = 1000;
     private double lastFrameS = Double.NaN;
-    /** Detections refused this frame by size, in-field, or range (a diagnostic). */
     private int rejected;
 
     public BallTracker(CameraModel camera) {
         this.camera = camera;
-        for (int i = 0; i < MAX_TRACKS; i++) {
-            kind[i] = BallKind.UNKNOWN;
-        }
-        for (int i = 0; i < MAX_SUB; i++) {
-            dKind[i] = BallKind.UNKNOWN;
-        }
-    }
-
-    public CameraModel camera() {
-        return camera;
-    }
-
-    /** This loop's tunables. Allocation-free. */
-    public void setParams(double gateM, double inViewHalfLifeS, double outHalfLifeS, double sigmaGrowthMps,
-                          double dropConf, double maxTargetRangeM, double sizeTol, double fieldSlackM) {
-        this.gateM = gateM;
-        this.inViewHalfLifeS = Math.max(1e-3, inViewHalfLifeS);
-        this.outHalfLifeS = Math.max(1e-3, outHalfLifeS);
-        this.sigmaGrowthMps = sigmaGrowthMps;
-        this.dropConf = dropConf;
-        this.maxTargetRangeM = maxTargetRangeM;
-        this.sizeTol = sizeTol;
-        this.fieldSlackM = fieldSlackM;
+        Arrays.fill(kind, BallKind.UNKNOWN);
+        Arrays.fill(dKind, BallKind.UNKNOWN);
     }
 
     /** No tracks (a new match). */
@@ -128,36 +99,21 @@ public final class BallTracker {
     }
 
     /**
-     * Folds one frame into the tracks and publishes them into {@code out}'s ball arrays (the skeleton contract).
-     * {@code poseAtCapture} is (x, y, heading) at the frame's capture time; {@code nowS} is match time. Returns the
-     * number of sub-detections associated.
-     */
-    public int update(WebcamInputs frame, double[] poseAtCapture, double nowS, WorldTable out) {
-        int a = ingest(frame, poseAtCapture[0], poseAtCapture[1], poseAtCapture[2], nowS, nowS, null);
-        publish(out);
-        return a;
-    }
-
-    /**
-     * Folds one frame in: project, associate, update, open, then decay the tracks in view that were not seen.
-     * {@code nowS} is the loop clock (s) for decay, {@code stampS} the match time stamped on the tracks seen.
-     * {@code robots} (nullable) are the current robot tracks, which hide balls behind them. Returns the number of
-     * sub-detections associated.
+     * Folds one frame in. {@code nowS} is the loop clock, {@code stampS} the match time stamped on the tracks seen;
+     * {@code robots} (nullable) hide balls behind them. Returns the number of sub-detections associated.
      */
     public int ingest(WebcamInputs frame, double rx, double ry, double rh, double nowS, double stampS,
                       WorldView robots) {
         double cosH = StrictMath.cos(rh);
         double sinH = StrictMath.sin(rh);
         project(frame, rx, ry, cosH, sinH);
-        for (int i = 0; i < n; i++) {
-            matched[i] = false;
-        }
+        Arrays.fill(matched, false);
         int associated = associate(stampS);
         openNew(stampS);
         double dtFrame = Double.isNaN(lastFrameS) ? 0.0 : Math.min(0.25, Math.max(0.0, nowS - lastFrameS));
         lastFrameS = nowS;
         camera.lensCs(rx, ry, cosH, sinH, lens);
-        double keep = StrictMath.exp(-LN2 * (dtFrame / inViewHalfLifeS));
+        double keep = StrictMath.exp(-LN2 * (dtFrame / IN_VIEW_HALF_LIFE_S));
         int i = 0;
         while (i < n) {
             inView[i] = visible(i, rx, ry, cosH, sinH, robots);
@@ -169,7 +125,7 @@ public final class BallTracker {
                     continue;
                 }
             }
-            if (conf[i] < dropConf) {
+            if (conf[i] < DROP_CONF) {
                 remove(i);
                 continue;
             }
@@ -179,31 +135,28 @@ public final class BallTracker {
         return associated;
     }
 
-    /** Out-of-view decay for one loop of {@code dtS}: TeleOp half-life, none in AUTO on our half (G402). */
+    /** Out-of-view decay for one loop of {@code dtS}. */
     public void decay(double dtS, boolean auto, boolean ourHalfIsLowX, boolean cameraActive) {
         if (dtS <= 0.0) {
             return;
         }
-        double keep = StrictMath.exp(-LN2 * (dtS / outHalfLifeS));
+        double keep = StrictMath.exp(-LN2 * (dtS / OUT_OF_VIEW_HALF_LIFE_S));
         int i = 0;
         while (i < n) {
-            boolean viewed = cameraActive && inView[i];
-            if (!viewed) {
+            if (!(cameraActive && inView[i])) {
                 boolean ourHalf = ourHalfIsLowX ? x[i] < StaticMap.MID_M : x[i] > StaticMap.MID_M;
                 if (!(auto && ourHalf)) {
                     conf[i] *= keep;
                 }
-                sigma[i] += sigmaGrowthMps * dtS;
+                sigma[i] += SIGMA_GROWTH_MPS * dtS;
             }
-            if (conf[i] < dropConf) {
+            if (conf[i] < DROP_CONF) {
                 remove(i);
                 continue;
             }
             i++;
         }
     }
-
-    // --------------------------------------------------------------------------------------------- frame steps
 
     private void project(WebcamInputs f, double rx, double ry, double cosH, double sinH) {
         m = 0;
@@ -220,22 +173,22 @@ public final class BallTracker {
             int parts = Math.max(1, Math.min(4, f.countEst[k]));
             double w = f.detW[k];
             double hgt = f.detH[k];
-            // The blob's short side is about one ball across; check it against the ball size at that depth.
             if (!camera.pixelToFloorCs(f.detX[k], f.detY[k], r, rx, ry, cosH, sinH, xy)) {
                 rejected++;
                 continue;
             }
             double depth = camera.depthCs(xy[0], xy[1], r, rx, ry, cosH, sinH);
+            // the short side is about one ball across
             double expect = depth > 1e-6 ? camera.fxPx() * 2.0 * r / depth : 0.0;
             double shortSide = Math.min(w, hgt);
-            if (expect <= 0.0 || shortSide < expect * (1.0 - sizeTol) || shortSide > expect * (1.0 + sizeTol)) {
+            if (expect <= 0.0 || shortSide < expect * (1.0 - SIZE_TOL) || shortSide > expect * (1.0 + SIZE_TOL)) {
                 rejected++;
                 continue;
             }
             double ex = xy[0] - lens[0];
             double ey = xy[1] - lens[1];
             double range = Math.sqrt(ex * ex + ey * ey);
-            if (range > maxTargetRangeM * 1.5) {
+            if (range > MAX_TARGET_RANGE_M * 1.5) {
                 rejected++;
                 continue;
             }
@@ -261,7 +214,7 @@ public final class BallTracker {
                         continue;
                     }
                 }
-                if (!StaticMap.ballPossible(xy[0], xy[1], fieldSlackM)) {
+                if (!StaticMap.ballPossible(xy[0], xy[1], FIELD_SLACK_M)) {
                     rejected++;
                     continue;
                 }
@@ -301,7 +254,7 @@ public final class BallTracker {
                     double ex = dx[d] - x[t];
                     double ey = dy[d] - y[t];
                     double dist2 = ex * ex + ey * ey;
-                    double gate = gateM + 2.0 * sigma[t];
+                    double gate = GATE_M + 2.0 * sigma[t];
                     if (dist2 <= gate * gate && dist2 < best) {
                         best = dist2;
                         bd = d;
@@ -336,7 +289,7 @@ public final class BallTracker {
         } else {
             conf[t] = Math.max(conf[t], CONF_NEW);
         }
-        if (dRange[d] > maxTargetRangeM) {
+        if (dRange[d] > MAX_TARGET_RANGE_M) {
             conf[t] = Math.min(conf[t], CONF_HINT_CAP);
         }
         if (group[t] < 0 && dGroup[d] >= 0) {
@@ -354,17 +307,8 @@ public final class BallTracker {
             if (t < 0) {
                 continue; // full of trusted tracks: drop the detection
             }
-            x[t] = dx[d];
-            y[t] = dy[d];
-            kind[t] = dKind[d];
-            conf[t] = CONF_NEW;
-            sigma[t] = dSigma[d];
-            source[t] = WorldView.SOURCE_SEEN;
-            group[t] = dGroup[d];
-            shape[t] = dShape[d];
-            lastSeenS[t] = nowS;
+            open(t, dx[d], dy[d], dKind[d], CONF_NEW, dSigma[d], WorldView.SOURCE_SEEN, dGroup[d], dShape[d], nowS);
             hits[t] = 1;
-            misses[t] = 0;
             inView[t] = true;
             matched[t] = true;
             dUsed[d] = true;
@@ -393,7 +337,7 @@ public final class BallTracker {
         double ex = x[i] - lens[0];
         double ey = y[i] - lens[1];
         double range2 = ex * ex + ey * ey;
-        if (range2 > maxTargetRangeM * maxTargetRangeM * 1.69) {
+        if (range2 > MAX_TARGET_RANGE_M * MAX_TARGET_RANGE_M * 1.69) {
             return false;
         }
         return robots == null || !hiddenByRobot(x[i], y[i], robots);
@@ -437,11 +381,9 @@ public final class BallTracker {
         }
     }
 
-    // --------------------------------------------------------------------------------------------- priors, pickups
-
     /**
-     * Adds a prior track (a GARDEN slot, a spill ball, a partner drop, a LOADING ZONE NECTAR) unless a track of that
-     * kind already sits within {@code sigmaM}. Returns its index, or -1 (full, or already covered).
+     * Adds a prior track unless a track of that kind already sits within {@code sigmaM}. Returns its index, or -1
+     * (full, or already covered).
      */
     public int addPrior(double xM, double yM, BallKind k, double c, double sigmaM, int src, int grp, int shp,
                         double nowS) {
@@ -456,6 +398,12 @@ public final class BallTracker {
         if (t < 0) {
             return -1;
         }
+        open(t, xM, yM, k, c, sigmaM, src, grp, shp, nowS);
+        return t;
+    }
+
+    private void open(int t, double xM, double yM, BallKind k, double c, double sigmaM, int src, int grp, int shp,
+                      double nowS) {
         x[t] = xM;
         y[t] = yM;
         kind[t] = k;
@@ -469,29 +417,22 @@ public final class BallTracker {
         misses[t] = 0;
         inView[t] = false;
         matched[t] = false;
-        return t;
     }
 
-    /** Removes every track of source {@code src} (a re-seeded prior). Returns how many. */
-    public int removeSource(int src) {
-        int removed = 0;
+    /** Removes every track of source {@code src}. */
+    public void removeSource(int src) {
         int i = 0;
         while (i < n) {
             if (source[i] == src) {
                 remove(i);
-                removed++;
             } else {
                 i++;
             }
         }
-        return removed;
     }
 
-    /**
-     * A pickup counted by S2: removes the track nearest (x, y) within {@code radiusM} (the mouth). Returns its kind's
-     * ordinal, or -1 when none was near.
-     */
-    public int removeNearest(double xM, double yM, double radiusM) {
+    /** Removes the track nearest (x, y) within {@code radiusM}, if any. */
+    public void removeNearest(double xM, double yM, double radiusM) {
         int best = -1;
         double b = radiusM * radiusM;
         for (int i = 0; i < n; i++) {
@@ -503,12 +444,9 @@ public final class BallTracker {
                 best = i;
             }
         }
-        if (best < 0) {
-            return -1;
+        if (best >= 0) {
+            remove(best);
         }
-        int k = kind[best].ordinal();
-        remove(best);
-        return k;
     }
 
     private void remove(int i) {
@@ -531,13 +469,11 @@ public final class BallTracker {
         n = last;
     }
 
-    // --------------------------------------------------------------------------------------------- output
-
     /** Copies the published tracks (confirmed, or priors) into {@code out}. */
     public void publish(WorldTable out) {
         int k = 0;
         for (int i = 0; i < n; i++) {
-            if (source[i] == WorldView.SOURCE_SEEN && hits[i] < 2) {
+            if (!confirmed(i)) {
                 continue;
             }
             out.ballX[k] = x[i];
@@ -554,20 +490,13 @@ public final class BallTracker {
         out.ballCount = k;
     }
 
+    private boolean confirmed(int i) {
+        return hits[i] >= 2 || source[i] != WorldView.SOURCE_SEEN;
+    }
+
     /** Tracks held, tentative ones included. */
     public int size() {
         return n;
-    }
-
-    /** Published tracks (confirmed or prior). */
-    public int publishedCount() {
-        int k = 0;
-        for (int i = 0; i < n; i++) {
-            if (source[i] != WorldView.SOURCE_SEEN || hits[i] >= 2) {
-                k++;
-            }
-        }
-        return k;
     }
 
     public double x(int i) {
@@ -586,25 +515,8 @@ public final class BallTracker {
         return conf[i];
     }
 
-    public int source(int i) {
-        return source[i];
-    }
-
-    public boolean confirmed(int i) {
-        return hits[i] >= 2 || source[i] != WorldView.SOURCE_SEEN;
-    }
-
-    public boolean inView(int i) {
-        return inView[i];
-    }
-
     /** Sub-detections refused in the last frame. */
     public int rejected() {
         return rejected;
-    }
-
-    /** Sub-detections of the last frame. */
-    public int subDetections() {
-        return m;
     }
 }

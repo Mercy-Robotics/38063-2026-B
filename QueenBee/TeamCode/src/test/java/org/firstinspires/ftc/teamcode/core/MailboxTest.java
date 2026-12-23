@@ -11,12 +11,8 @@ import org.firstinspires.ftc.teamcode.logging.AllocMeter;
 import org.junit.Assume;
 import org.junit.Test;
 
-/**
- * (`MailboxStressTest`, fast version) and M4 plan 1.1 (`MailboxTest`): the sequence-number publish is
- * never torn, the newest result is never lost, and the reader's sequence never goes backward; one thread or two.
- */
 public class MailboxTest {
-    /** A payload whose words all derive from its sequence number, so a torn read shows as a bad checksum. */
+    /** Every word derives from the sequence number, so a torn read shows as a bad checksum. */
     static final class Payload {
         final long[] words = new long[16];
         long seq;
@@ -49,7 +45,6 @@ public class MailboxTest {
         Mailbox<Payload> m = new Mailbox<>(Payload::new);
         assertFalse(m.poll());
         assertEquals(0, m.readSeq());
-        assertEquals(0, m.publishedSeq());
     }
 
     @Test

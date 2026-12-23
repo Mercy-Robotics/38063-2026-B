@@ -1,11 +1,8 @@
 package org.firstinspires.ftc.teamcode.world;
 
 /**
- * The read-only face of the world model: balls by kind with confidence, robot tracks, the occupancy
- * grid, the HIVE fill belief of our up CELL, the FLOWER beliefs, and the partner preset. The planner copies what it
- * needs into its own {@code WorldSnapshot} at post time (never reads a view from the worker); the autonomy and the
- * avoidance read it on the loop thread. Positions are field meters, times match seconds. Every accessor is
- * allocation-free. Contract file: only the integrator changes it.
+ * The read-only face of the world model. Positions are field meters, times match seconds; no accessor allocates. Read it on
+ * the loop thread only: the planner copies what it needs into its own snapshot.
  */
 public interface WorldView {
     /** Ball tracks held at most. */
@@ -38,7 +35,7 @@ public interface WorldView {
     int GROUP_LANE = 1;
     int GROUP_CLUSTER = 2;
 
-    // ---- balls ----
+    // balls
     int ballCount();
 
     double ballXM(int i);
@@ -62,7 +59,7 @@ public interface WorldView {
 
     double ballLastSeenS(int i);
 
-    // ---- robots ----
+    // robots
     int robotCount();
 
     double robotXM(int i);
@@ -85,11 +82,11 @@ public interface WorldView {
     /** Time the track has been still (s); a parked defender becomes a hard keep-out. */
     double robotStationaryS(int i);
 
-    // ---- grid ----
+    // grid
     /** Occupancy of cell (ix, iy), 0 to 1 (static elements masked out). */
     double occupancy(int ix, int iy);
 
-    // ---- HIVE (our HIVE's up CELL) ----
+    // HIVE (our HIVE's up CELL)
     boolean ourUpIsAudience();
 
     /** The fill table of our up CELL: P(fill = bin / 3 POLLEN-equivalents). */
@@ -99,7 +96,7 @@ public interface WorldView {
 
     long allianceTips();
 
-    // ---- FLOWERs ----
+    // FLOWERs
     FlowerState flowerState(int f);
 
     double flowerPollenMean(int f);
@@ -109,7 +106,7 @@ public interface WorldView {
 
     double flowerLastCheckS(int f);
 
-    // ---- partner and bookkeeping ----
+    // partner and bookkeeping
     PartnerPreset partnerPreset();
 
     /** Bumped on every change the planner cares about (a re-plan trigger). */

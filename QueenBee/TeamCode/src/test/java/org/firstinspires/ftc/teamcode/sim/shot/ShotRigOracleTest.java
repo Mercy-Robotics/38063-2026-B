@@ -9,13 +9,11 @@ import java.util.Locale;
 import org.junit.Test;
 
 /**
- * Proves the shot rig: the perfect-knowledge {@link OraclePolicy} makes at least
- * 98% of the still grid in the nominal world (the world's own shot-to-shot noise is all that is left). If the oracle
- * cannot, the rig, the truth, or the scoring is wrong, and no solver result on this rig means anything. Also checks
- * that the rig is deterministic per seed and that a noise-free world gives every oracle shot.
+ * If the perfect-knowledge policy misses, the rig, the truth, or the scoring is wrong, and no solver result on this rig
+ * means anything.
  */
 public class ShotRigOracleTest {
-    /** PR set: 36 spots per piece (every range, bearing, and two turret needs); nightly: 200 per piece. */
+    /** The small set covers every range, bearing, and two turret needs. */
     private static final int PR_PER_PIECE = 36;
 
     @Test

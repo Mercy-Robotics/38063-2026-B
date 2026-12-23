@@ -1,10 +1,6 @@
 package org.firstinspires.ftc.teamcode.shot;
 
-/**
- * Why the solver found no shot: 14 bits in {@code ShotSolution.noShotBits}, each set when it
- * blocked every candidate. The fire gate shows {@code NO_SOLUTION} with {@link #first} as its sub-reason. Out of range
- * is refused, never clamped.
- */
+/** Why the solver found no shot: the bits of {@code ShotSolution.noShotBits}, logged. Never renumber. */
 public final class NoShotReason {
     public static final int OUT_OF_RANGE_NEAR = 1;
     public static final int OUT_OF_RANGE_FAR = 1 << 1;
@@ -17,31 +13,20 @@ public final class NoShotReason {
     public static final int OFF_AXIS = 1 << 8;
     public static final int DESCENT = 1 << 9;
     public static final int ARRIVAL = 1 << 10;
-    /** The arc hits an obstacle (the HIVE frame). */
+    /** The arc hits the HIVE frame. */
     public static final int BLOCKED = 1 << 11;
-    /** The release-point fixed point did not settle in 3 passes. */
+    /** The release point did not settle in 3 passes. */
     public static final int NOT_CONVERGED = 1 << 12;
     public static final int NO_TARGET = 1 << 13;
-
-    /** The number of bits. */
-    public static final int COUNT = 14;
-    /** Every bit. */
-    public static final int ALL = (1 << COUNT) - 1;
 
     private NoShotReason() {
     }
 
-    /** The lowest set bit of {@code bits} (0 when none). */
+    /** The lowest set bit, or 0. */
     public static int first(int bits) {
         return bits & -bits;
     }
 
-    /** The bit at index {@code i} (0 to 13). */
-    public static int bit(int i) {
-        return 1 << i;
-    }
-
-    /** The name of one bit (a constant string, no allocation); "NONE" for 0, "?" for anything else. */
     public static String name(int bit) {
         switch (bit) {
             case 0:

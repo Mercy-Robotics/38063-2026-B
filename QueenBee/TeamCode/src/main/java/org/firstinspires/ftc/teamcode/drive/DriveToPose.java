@@ -5,49 +5,31 @@ import org.firstinspires.ftc.teamcode.nav.avoid.Detour;
 import org.firstinspires.ftc.teamcode.nav.avoid.StaticKeepOuts;
 
 /**
- * Drive to a field pose ("DriveToPose", the five-team recipe),
- * used by the TeleOp assists, the dock's LINE_UP, and the park. {@code GoToPose} stays for the AUTO skeleton.
- * <ol>
- *   <li>Distance profile: speed = min(v_max, sqrt(2 a d)) on the remaining distance d, a from the {@link AccelCaps}
- *   box along the direction of travel.</li>
- *   <li>Seed: the profile starts from the measured speed toward the goal, so a moving hand-off has no jerk.</li>
- *   <li>Fading feedforward: the profile speed fades to 0 over the last {@link #FADE_M}; a P term on the error takes
- *   over.</li>
- *   <li>Friction floor: at least {@link #KS_POWER} while outside the position tolerance.</li>
- *   <li>Settle window: done when inside the tolerances for {@link #SETTLE_S}, not on the first touch.</li>
- *   <li>Timeout per goal.</li>
- * </ol>
- * Plus the approach: with an approach heading, the robot first goes to an entry point {@code straightInRadius} behind
- * the goal on that heading's line, then straight in (the dock and the park spot). Field frame F, SI units; outputs are
- * robot-frame powers ({@link #forward()}, {@link #left()}, {@link #turn()}) before the caps. Pure, allocation-free.
- * <p>
- * With {@link #useDetour} on, the point it drives at is the first waypoint of a {@link Detour} around the
- * HIVE frame grown by our half diagonal plus {@code Avoid.HIVE_MARGIN_M} (the straight assist drives crossed a HIVE
- * leg, G417); the profile then runs on the whole route's length. Off (the default) it drives straight, as before.
+ * Drives to a field pose: speed = min(v_max, sqrt(2 a d)) starting from the measured speed, fading into a P term near
+ * the goal, with a friction floor, a settle window, and a timeout. With an approach heading it first goes to a point
+ * {@code straightInRadius} behind the goal, then straight in. Outputs are robot-frame powers before the caps. Field
+ * frame, SI.
  */
 public final class DriveToPose {
-
-    /** The feedforward fades over this last distance (3 in) [TUNE]. */
+    /** The profile fades to the P term over this last distance. */
     public static final double FADE_M = 0.0762;
-    /** Position P gain (m/s per m) [TUNE]. */
+    /** m/s per m */
     public static final double KP_POS = 3.0;
-    /** Heading P gain (power per rad) [TUNE]. */
+    /** power per rad */
     public static final double KP_HEADING = 1.2;
-    /** Largest turn power [TUNE]. */
     public static final double MAX_TURN = 0.6;
-    /** Friction floor (power) outside the tolerance [TUNE, the same kS as the sim and Pedro]. */
+    /** Friction floor (power) outside the tolerance. */
     public static final double KS_POWER = 0.06;
-    /** Settle window (s) [TUNE]. */
+    /** Time inside the tolerances before {@link #done()}. */
     public static final double SETTLE_S = 0.15;
-    /** Off the approach line by more than this fraction of the distance behind the goal: go to the entry point first. */
+    /**
+     * Farther off the approach line than this fraction of the distance behind the goal: go to the entry point first.
+     */
     public static final double LINE_SLOPE = 0.25;
 
     private final AccelCaps caps;
     private final Detour detour = new Detour();
     private boolean detourOn;
-    private boolean detouring;
-
-    // goal
     private double gx;
     private double gy;
     private double gh;
@@ -59,7 +41,6 @@ public final class DriveToPose {
     private double maxPower = 1.0;
     private boolean active;
 
-    // run state
     private double elapsedS;
     private double insideS;
     private double vCmd;
@@ -76,36 +57,15 @@ public final class DriveToPose {
         this.caps = caps;
     }
 
-    /** Routes every goal around the HIVE frame; false (the default) drives straight. Setup only. */
+    /** Routes every goal around the HIVE frame (G417); off by default. */
     public DriveToPose useDetour(boolean on) {
         detourOn = on;
         return this;
     }
 
-    /** The HIVE detour is on. */
-    public boolean detourOn() {
-        return detourOn;
-    }
-
-    /** The last step drove at a detour waypoint, not at the target itself. */
-    public boolean detouring() {
-        return detouring;
-    }
-
-    /** The detour of the last step (its waypoints; meaningful while {@link #detouring()}). */
-    public Detour detour() {
-        return detour;
-    }
-
     /**
-     * A new goal (F: m, m, rad).
-     *
-     * @param approachRad      the heading of the final straight-in leg (NaN: straight to the goal)
-     * @param straightInRadius the length of the straight-in leg (m)
-     * @param tolPosM          position tolerance (m)
-     * @param tolHeadRad       heading tolerance (rad)
-     * @param timeout          s
-     * @param maxPowerScale    the largest translation power (0..1)
+     * @param approachRad the heading of the straight-in leg (NaN: straight to the goal)
+     * @param maxPowerScale the largest translation power (0 to 1)
      */
     public void setGoal(double x, double y, double headingRad, double approachRad, double straightInRadius,
                         double tolPosM, double tolHeadRad, double timeout, double maxPowerScale) {
@@ -130,32 +90,30 @@ public final class DriveToPose {
         turn = 0.0;
     }
 
-    /** Stops: no goal, zero output. */
     public void cancel() {
         active = false;
-        detouring = false;
         fwd = 0.0;
         left = 0.0;
         turn = 0.0;
     }
 
     /**
-     * One loop from the pose (F) and the field velocity, at lift key {@code s}, over {@code dtS}. A non-finite pose
-     * gives zero output.
+     * One loop at lift key {@code s}; {@code vx} and {@code vy} are field velocity. A non-finite pose gives zero
+     * output.
      */
     public void step(double x, double y, double h, double vx, double vy, double s, double dtS) {
         fwd = 0.0;
         left = 0.0;
         turn = 0.0;
-        if (!active || !finite(x) || !finite(y) || !finite(h)) {
+        if (!active || !Double.isFinite(x) || !Double.isFinite(y) || !Double.isFinite(h)) {
             return;
         }
-        double dt = finite(dtS) ? Math.max(0.0, dtS) : 0.0;
+        double dt = Double.isFinite(dtS) ? Math.max(0.0, dtS) : 0.0;
         elapsedS += dt;
         if (elapsedS > timeoutS) {
             timedOut = true;
         }
-        // the target point: the entry point until on the approach line, then the goal
+        // the entry point until on the approach line, then the goal
         double tx = gx;
         double ty = gy;
         double extra = 0.0;
@@ -174,7 +132,6 @@ public final class DriveToPose {
                 extra = radius;
             }
         }
-        detouring = false;
         if (detourOn) {
             detour.plan(x, y, tx, ty, StaticKeepOuts.hiveGrowM(StaticKeepOuts.HIVE_MARGIN_M));
             if (!detour.direct()) {
@@ -183,7 +140,6 @@ public final class DriveToPose {
                 extra += Math.max(0.0, detour.length() - StrictMath.hypot(nx - x, ny - y));
                 tx = nx;
                 ty = ny;
-                detouring = true;
             }
         }
         double ex = tx - x;
@@ -203,7 +159,7 @@ public final class DriveToPose {
         double vMax = maxPower * vFull;
         double remaining = d + extra;
         double vProfile = Math.min(vMax, StrictMath.sqrt(2.0 * a * remaining));
-        double vToward = finite(vx) && finite(vy) ? vx * dirX + vy * dirY : 0.0;
+        double vToward = Double.isFinite(vx) && Double.isFinite(vy) ? vx * dirX + vy * dirY : 0.0;
         if (!seeded) {
             vCmd = Math.max(0.0, Math.min(vMax, vToward));
             seeded = true;
@@ -236,15 +192,10 @@ public final class DriveToPose {
         }
     }
 
-    private static boolean finite(double v) {
-        return !Double.isNaN(v) && !Double.isInfinite(v);
-    }
-
     public boolean active() {
         return active;
     }
 
-    /** Inside the tolerances for the settle window. */
     public boolean done() {
         return done;
     }
@@ -253,19 +204,12 @@ public final class DriveToPose {
         return timedOut;
     }
 
-    /** On the straight-in leg (or no approach). */
     public boolean straightIn() {
         return straightIn;
     }
 
-    /** Distance to the goal on the last step (m; NaN before). */
     public double distance() {
         return distance;
-    }
-
-    /** The profile speed command on the last step (m/s). */
-    public double speedCommand() {
-        return vCmd;
     }
 
     public double forward() {

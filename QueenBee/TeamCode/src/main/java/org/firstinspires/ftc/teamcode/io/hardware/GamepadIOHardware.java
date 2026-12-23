@@ -5,11 +5,7 @@ import org.firstinspires.ftc.teamcode.io.GamepadIO;
 import org.firstinspires.ftc.teamcode.io.GamepadInputs;
 import org.firstinspires.ftc.teamcode.io.GamepadOutputs;
 
-/**
- * The two Driver Station gamepads: sticks, triggers (analog), and the button bits of
- * {@link GamepadInputs}, copied once at step 3 so every later step sees one consistent snapshot. Rumble is sent when
- * {@code rumbleMs > 0}; the LED color when it changes. No hub transaction. Never throws.
- */
+/** The two Driver Station gamepads, copied once per loop so every step sees one snapshot. */
 public final class GamepadIOHardware implements GamepadIO {
     private final Dev.Pad[] pads;
     private final int[] sentRgb = {-1, -1};

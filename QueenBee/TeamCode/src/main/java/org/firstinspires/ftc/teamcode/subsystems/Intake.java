@@ -5,32 +5,23 @@ import com.kinetic.KineticMechanismControl;
 import org.firstinspires.ftc.teamcode.core.KineticPort;
 import org.firstinspires.ftc.teamcode.io.IntakeInputs;
 import org.firstinspires.ftc.teamcode.io.IntakeOutputs;
-import org.firstinspires.ftc.teamcode.superstructure.Superstructure;
 
 /**
- * The intake: the roller (a Kinetic {@code ROLLER} in power mode, encoder
- * velocity published for {@code JamWatch}) and the left corner-pocket laser S3. The roller's power comes from
- * {@code IndexMachine}; the shovel's GATE pose is the ball gate (the visor was retired with shovel v2,
- * and its servo port went to the indexer's escapement). S3 reads a ball in the left
- * pocket when its voltage is inside {@link #s3BallLowV} to {@link #s3BallHighV} [TUNE on the bench]; a non-finite or
- * missing reading leaves the pocket unknown (unknown refuses SEAT and DRAIN). Allocation-free apart from the
- * Kinetic {@code update} allowance.
+ * The intake roller and the left corner-pocket laser S3. A missing S3 reading leaves the pocket UNKNOWN, which blocks
+ * SEAT and DRAIN.
  */
 public final class Intake {
-    /** The left pocket from S3. */
     public enum Pocket { UNKNOWN, EMPTY, HELD }
 
-    /** S3 volts with a ball in the pocket: low end [TUNE]. */
-    public double s3BallLowV = 0.2; // MEASURE
-    /** ... and high end [TUNE]. */
-    public double s3BallHighV = 1.2; // MEASURE
-    /** The roller's free speed at full power (counts/s) for {@code JamWatch} [VERIFY]. */
+    /** S3 reads inside this band (V) with a ball in the pocket. MEASURE */
+    public double s3BallLowV = 0.2;
+    public double s3BallHighV = 1.2;
+    /** The roller's free speed at full power (counts/s). VERIFY */
     public double freeCountsPerS = 1150.0 / 60.0 * 145.1;
 
     private final KineticMechanismControl ctl;
     private Pocket pocket = Pocket.UNKNOWN;
 
-    /** The robot's {@code Intake}: its control from {@code KineticPort.mechanismControl("Intake", ROLLER)}. */
     public static Intake create(KineticPort port) {
         return new Intake(port.mechanismControl("Intake", KineticMechanismControl.Type.ROLLER));
     }
@@ -40,7 +31,6 @@ public final class Intake {
         this.ctl.units("ticks").maxPower(1.0);
     }
 
-    /** Step 9's sensor pass: the left pocket. */
     public void read(IntakeInputs in) {
         double v = in.s3V;
         if (!in.connected || Double.isNaN(v) || Double.isInfinite(v)) {
@@ -50,13 +40,12 @@ public final class Intake {
         }
     }
 
-    /** Step 11: the roller through its control (power mode, the measured uncapped {@code dt}). */
     public void apply(IntakeInputs in, double rollerPower, double batteryV, double dtS, IntakeOutputs out) {
         ctl.power(Double.isNaN(rollerPower) ? 0.0 : rollerPower);
         out.rollerPower = ctl.update(in.rollerCounts, in.rollerCountsPerS, batteryV, dtS);
     }
 
-    /** The expected roller speed at a power (counts/s, magnitude). */
+    /** counts/s, magnitude */
     public double expectedSpeed(double power) {
         return Math.abs(power) * freeCountsPerS;
     }

@@ -8,10 +8,8 @@ import org.junit.Before;
 import org.junit.Test;
 
 /**
- *: the hub IMU health
- * rules. A frozen, identity, exactly-0, or jumping IMU ({@code IMU_FROZEN}, {@code IMU_IDENTITY}, {@code IMU_ZERO},
- * {@code IMU_JUMP}) turns the cross-check off, never trips it, and is never followed; it is re-initialized at most once
- * every 2 s, and believed again after 10 healthy samples with a new seed.
+ * The hub IMU health rules: a frozen, identity, exactly-0, or jumping IMU turns the cross-check off, never trips it, and
+ * is never followed; it is re-initialized at most every 2 s and believed again after 10 healthy samples.
  */
 public class ImuCrossCheckTest {
     private SpinFixtures.Trace t;
@@ -42,16 +40,16 @@ public class ImuCrossCheckTest {
 
     /** The check on this loop's inputs (a test may change the IMU inputs between the step and this). */
     private void process() {
-        hc.process(t.sig.odomHeadingRad, t.sig.odomAccepted, 0.0, t.imu, true, auto, t.ctx, t.sig);
+        hc.process(t.sig.odomHeadingRad, t.sig.odomAccepted, false, 0.0, t.imu, true, auto, t.ctx, t.sig);
         if (hc.out().tripEvent) {
             trips++;
         }
         if (hc.out().wantReinit) {
             reinits++;
         }
-        if (hc.out().imuReason != RejectReason.NONE) {
+        if (t.sig.imuReason != RejectReason.NONE) {
             refusals++;
-            lastRefusal = hc.out().imuReason;
+            lastRefusal = t.sig.imuReason;
             assertTrue(t.sig.raised(LocSignals.EVT_IMU_REFUSED));
         }
         if (t.sig.imuHeadingFresh && (!hc.imuHealthy() || t.imuFrozen)) {
@@ -173,12 +171,12 @@ public class ImuCrossCheckTest {
         seconds(3.0);
         t.pinpointErrRad = Math.toRadians(8.0);
         seconds(3.0);
-        assertTrue(hc.imuMode());
+        assertTrue(hc.out().imuMode);
         t.imuFrozen = true;
         t.turnRadPerS = Math.toRadians(30.0);
         seconds(10.0);
         assertFalse(hc.imuHealthy());
         assertFalse("a frozen IMU is never followed, also before the freeze is named", followedUnhealthy);
-        assertTrue("IMU mode stays", hc.imuMode());
+        assertTrue("IMU mode stays", hc.out().imuMode);
     }
 }

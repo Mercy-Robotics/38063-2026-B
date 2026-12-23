@@ -9,7 +9,6 @@ import org.firstinspires.ftc.teamcode.config.TuningView;
 import org.firstinspires.ftc.teamcode.game.FieldFrames;
 import org.junit.Test;
 
-/** DriveToPose: profile, seed, fade, friction floor, settle window, timeout, and the straight-in approach. */
 public class DriveToPoseTest {
     /** A kinematic test plant: robot-frame powers times the full-power speed, an optional wall it cannot pass. */
     static final class Plant {
@@ -63,10 +62,6 @@ public class DriveToPoseTest {
     static final double DT = 0.02;
     private final TuningView view = new TuningShadow();
 
-    private static double vFull(TuningView v) {
-        return AccelCaps.FULL_POWER_SPEED_MPS;
-    }
-
     private boolean drive(DriveToPose d, Plant p, double maxS) {
         for (double t = 0; t < maxS; t += DT) {
             d.step(p.x, p.y, p.h, p.vx, p.vy, 0.0, DT);
@@ -81,7 +76,7 @@ public class DriveToPoseTest {
     @Test
     public void reachesAndSettlesOnTheGoal() {
         DriveToPose d = new DriveToPose(new AccelCaps(view));
-        Plant p = new Plant(vFull(view), 1.0, 1.0, 0.0);
+        Plant p = new Plant(AccelCaps.FULL_POWER_SPEED_MPS, 1.0, 1.0, 0.0);
         d.setGoal(2.2, 1.6, 0.5, Double.NaN, 0.0, 0.02, Math.toRadians(3), 6.0, 0.8);
         assertTrue(drive(d, p, 6.0));
         assertEquals(2.2, p.x, 0.02);
@@ -94,7 +89,7 @@ public class DriveToPoseTest {
     public void theStraightInApproachEndsAlongItsHeading() {
         DriveToPose d = new DriveToPose(new AccelCaps(view));
         // goal at (1, 2), entering along -x (toward the wall), starting off to the side
-        Plant p = new Plant(vFull(view), 2.0, 2.6, Math.PI);
+        Plant p = new Plant(AccelCaps.FULL_POWER_SPEED_MPS, 2.0, 2.6, Math.PI);
         d.setGoal(1.0, 2.0, Math.PI, Math.PI, 0.3, 0.02, Math.toRadians(3), 8.0, 0.8);
         boolean sawStraightIn = false;
         double maxLateralInLeg = 0.0;
@@ -146,7 +141,7 @@ public class DriveToPoseTest {
         assertTrue(d.forward() >= DriveToPose.KS_POWER - 1e-12);
         d.setGoal(3.0, 1.0, 0.0, Double.NaN, 0.0, 0.01, 0.1, 5, 0.5);
         for (int i = 0; i < 200; i++) {
-            d.step(1.0, 1.0, 0.0, 0.5 * vFull(view), 0, 0, DT);
+            d.step(1.0, 1.0, 0.0, 0.5 * AccelCaps.FULL_POWER_SPEED_MPS, 0, 0, DT);
             assertTrue(Math.hypot(d.forward(), d.left()) <= 0.5 + 1e-9);
         }
     }
@@ -156,6 +151,6 @@ public class DriveToPoseTest {
         DriveToPose d = new DriveToPose(new AccelCaps(view));
         d.setGoal(3.0, 1.0, 0.0, Double.NaN, 0.0, 0.01, 0.1, 5, 1.0);
         d.step(1.0, 1.0, 0.0, 1.0, 0.0, 0.0, DT);
-        assertTrue(d.speedCommand() >= 1.0 - 1e-9);
+        assertTrue(d.forward() >= 1.0 / AccelCaps.FULL_POWER_SPEED_MPS - 1e-9);
     }
 }

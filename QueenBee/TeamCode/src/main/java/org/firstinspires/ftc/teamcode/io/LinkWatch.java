@@ -1,29 +1,18 @@
 package org.firstinspires.ftc.teamcode.io;
 
-
 /**
- * The Expansion Hub link watch, shared by the hardware and sim hub IOs:
- * <ul>
- *   <li>{@code EH_LOST} when an EH transaction throws or times out, or every EH value is bit-identical for
- *       {@link #FROZEN_LOOPS} loops [TUNE] while an EH motor is commanded (no false alarm with nothing commanded);</li>
- *   <li>then QUARANTINE: no EH read or write (the {@link OutputCache} skips and counts), one probe every
- *       {@link #PROBE_PERIOD_S} s in a paced slot;</li>
- *   <li>a good probe ends it only after every EH output is dirty-marked and every EH mode and PIDF is re-queued
- *       ({@link Recovery}), in that order (no servo PWM enable: a dirty servo's next position write enables it);</li>
- *   <li>one probe longer than {@code EH_PROBE_MAX_MS} ({@link #PROBE_MAX_NS} [VERIFY in FL-01]) is {@code LOST_FINAL}:
- *       probing stops for the rest of the OpMode.</li>
- * </ul>
- * Inputs are the loop time, logged flags, a fingerprint of the EH values, and the measured probe time, so replay repeats every decision. Allocation-free.
+ * The Expansion Hub link watch, shared by the hardware and sim hub IOs. A failed EH transaction, or EH values that stay
+ * bit-identical while an EH motor is commanded, starts a quarantine: no EH read or write but one paced probe. A good
+ * probe ends it, only after every EH output is dirty-marked and every EH mode is re-queued. One slow probe ends probing
+ * for the OpMode ({@code LOST_FINAL}). Inputs are logged values and the measured probe time, so replay repeats it.
  */
 public final class LinkWatch {
+    /** A probe slower than this ends probing. */
     public static final int PROBE_MAX_MS = 25; // VERIFY
-
-    /** Bit-identical EH loops, while an EH motor is commanded, that mean the link is lost [TUNE]. */
-    public static final int FROZEN_LOOPS = 5; // VERIFY
-    /** One probe every this many seconds while quarantined (2 Hz) [TUNE]. */
-    public static final double PROBE_PERIOD_S = 0.5; // VERIFY
-    /** {@code EH_PROBE_MAX_MS}: a slower probe ends probing (ns; start 25 ms [est, VERIFY in FL-01]). */
     public static final long PROBE_MAX_NS = PROBE_MAX_MS * 1_000_000L;
+    /** Bit-identical EH loops, while an EH motor is commanded, that mean the link is lost. */
+    public static final int FROZEN_LOOPS = 5; // VERIFY
+    public static final double PROBE_PERIOD_S = 0.5; // VERIFY
 
     /** Re-queues every EH motor mode and PIDF through the {@link SlowWriteQueue}. */
     public interface Recovery {
@@ -36,16 +25,12 @@ public final class LinkWatch {
     private long lastFingerprint;
     private int sameCount;
     private double lastProbeS;
-    private long losses;
-    private long probes;
-    private long recoveries;
 
     public LinkWatch(OutputCache cache, Recovery recovery) {
         this.cache = cache;
         this.recovery = recovery;
     }
 
-    /** A new OpMode: link OK, nothing quarantined. */
     public void reset() {
         state = HubInputs.Link.LINK_OK;
         sameCount = 0;
@@ -53,8 +38,8 @@ public final class LinkWatch {
     }
 
     /**
-     * One normal loop's EH evidence: {@code ehFailed} (a throw or timeout), the fingerprint of every EH encoder and
-     * analog value, and whether an EH motor is commanded above the threshold.
+     * One normal loop's EH evidence: a throw or timeout, a fingerprint of every EH encoder and analog value, and whether
+     * an EH motor is commanded.
      */
     public void update(double tS, boolean ehFailed, long ehFingerprint, boolean ehCommanded) {
         if (state != HubInputs.Link.LINK_OK) {
@@ -77,7 +62,7 @@ public final class LinkWatch {
         }
     }
 
-    /** True while quarantined and a probe is due (every {@link #PROBE_PERIOD_S} s, the first one a period after the loss). */
+    /** True while quarantined and a probe is due (the first one a period after the loss). */
     public boolean probeWanted(double tS) {
         return state == HubInputs.Link.QUARANTINE && tS - lastProbeS >= PROBE_PERIOD_S;
     }
@@ -88,7 +73,6 @@ public final class LinkWatch {
             return;
         }
         lastProbeS = tS;
-        probes++;
         if (probeNs > PROBE_MAX_NS) {
             state = HubInputs.Link.LOST_FINAL;
             return;
@@ -99,7 +83,6 @@ public final class LinkWatch {
             cache.setQuarantined(OutputCache.HUB_EH, false);
             state = HubInputs.Link.LINK_OK;
             sameCount = 0;
-            recoveries++;
         }
     }
 
@@ -112,23 +95,10 @@ public final class LinkWatch {
         return state != HubInputs.Link.LINK_OK;
     }
 
-    public long losses() {
-        return losses;
-    }
-
-    public long probes() {
-        return probes;
-    }
-
-    public long recoveries() {
-        return recoveries;
-    }
-
     private void quarantine(double tS) {
         state = HubInputs.Link.QUARANTINE;
         cache.setQuarantined(OutputCache.HUB_EH, true);
         lastProbeS = tS;
         sameCount = 0;
-        losses++;
     }
 }

@@ -1,10 +1,6 @@
 package org.firstinspires.ftc.teamcode.sim;
 
-/**
- * The chassis truth (truth kept apart from the sensors). Frame F: meters, radians, the heading
- * counterclockwise from +x; velocities in the field frame. Only plants and the truth sink read it; robot code never
- * does ({@code SimTruthIsolationTest}).
- */
+/** Chassis truth, frame F (m, rad, CCW from +x; field-frame velocities). Only plants and the truth sink read it. */
 public final class SimChassis {
     /** True pose, frame F. */
     public double xM;
@@ -23,8 +19,7 @@ public final class SimChassis {
     /** See {@link #axMps2}. */
     public double ayMps2;
 
-    // (lane D): contact from the sim arena, applied by the drive plant on its next step so the push
-    // moves the chassis through the same integration the Pinpoint and the IMU read. Zero and unflagged without an arena.
+    // Arena contact, applied by the drive plant on its next step.
     /** True while a contact change waits for the drive plant. */
     public boolean contactPending;
     /** Pending velocity change (field frame, m/s and rad/s). */
@@ -54,10 +49,7 @@ public final class SimChassis {
         ayMps2 = 0.0;
     }
 
-    /**
-     * Adds a contact change from the arena: a velocity change and a position correction (field frame), applied by the
-     * drive plant on its next step as an acceleration over that step and a displacement inside it.
-     */
+    /** Adds an arena velocity change and position correction (field frame). */
     public void addContact(double dvx, double dvy, double domega, double dx, double dy, double dheading) {
         contactDvx += dvx;
         contactDvy += dvy;

@@ -1,49 +1,73 @@
 package org.firstinspires.ftc.teamcode.io.replay;
 
+import java.util.Arrays;
+
 import org.firstinspires.ftc.teamcode.core.Clock;
 import org.firstinspires.ftc.teamcode.core.Faults;
 import org.firstinspires.ftc.teamcode.core.HealthReport;
 import org.firstinspires.ftc.teamcode.core.LoopContext;
 import org.firstinspires.ftc.teamcode.core.TxCounter;
 import org.firstinspires.ftc.teamcode.io.DriveIO;
+import org.firstinspires.ftc.teamcode.io.DriveInputs;
+import org.firstinspires.ftc.teamcode.io.DriveOutputs;
 import org.firstinspires.ftc.teamcode.io.GamepadIO;
+import org.firstinspires.ftc.teamcode.io.GamepadInputs;
+import org.firstinspires.ftc.teamcode.io.GamepadOutputs;
 import org.firstinspires.ftc.teamcode.io.HubIO;
+import org.firstinspires.ftc.teamcode.io.HubInputs;
 import org.firstinspires.ftc.teamcode.io.ImuIO;
+import org.firstinspires.ftc.teamcode.io.ImuInputs;
+import org.firstinspires.ftc.teamcode.io.ImuOutputs;
 import org.firstinspires.ftc.teamcode.io.IndexerIO;
-import org.firstinspires.ftc.teamcode.io.Inputs;
+import org.firstinspires.ftc.teamcode.io.IndexerInputs;
+import org.firstinspires.ftc.teamcode.io.IndexerOutputs;
 import org.firstinspires.ftc.teamcode.io.IntakeIO;
+import org.firstinspires.ftc.teamcode.io.IntakeInputs;
+import org.firstinspires.ftc.teamcode.io.IntakeOutputs;
 import org.firstinspires.ftc.teamcode.io.LedIO;
+import org.firstinspires.ftc.teamcode.io.LedInputs;
+import org.firstinspires.ftc.teamcode.io.LedOutputs;
 import org.firstinspires.ftc.teamcode.io.LiftIO;
+import org.firstinspires.ftc.teamcode.io.LiftInputs;
+import org.firstinspires.ftc.teamcode.io.LiftOutputs;
 import org.firstinspires.ftc.teamcode.io.LimelightIO;
+import org.firstinspires.ftc.teamcode.io.LimelightInputs;
+import org.firstinspires.ftc.teamcode.io.LimelightOutputs;
 import org.firstinspires.ftc.teamcode.io.MatchIO;
+import org.firstinspires.ftc.teamcode.io.MatchInputs;
 import org.firstinspires.ftc.teamcode.io.OdometryIO;
-import org.firstinspires.ftc.teamcode.io.Outputs;
+import org.firstinspires.ftc.teamcode.io.OdometryInputs;
+import org.firstinspires.ftc.teamcode.io.OdometryOutputs;
 import org.firstinspires.ftc.teamcode.io.Parts;
 import org.firstinspires.ftc.teamcode.io.ShooterIO;
+import org.firstinspires.ftc.teamcode.io.ShooterInputs;
+import org.firstinspires.ftc.teamcode.io.ShooterOutputs;
 import org.firstinspires.ftc.teamcode.io.ShovelIO;
+import org.firstinspires.ftc.teamcode.io.ShovelInputs;
+import org.firstinspires.ftc.teamcode.io.ShovelOutputs;
 import org.firstinspires.ftc.teamcode.io.SlowWriteQueue;
 import org.firstinspires.ftc.teamcode.io.TimingInputs;
 import org.firstinspires.ftc.teamcode.io.TuningInputs;
 import org.firstinspires.ftc.teamcode.io.TurretIO;
+import org.firstinspires.ftc.teamcode.io.TurretInputs;
+import org.firstinspires.ftc.teamcode.io.TurretOutputs;
 import org.firstinspires.ftc.teamcode.io.WallSensorIO;
+import org.firstinspires.ftc.teamcode.io.WallSensorInputs;
+import org.firstinspires.ftc.teamcode.io.WallSensorOutputs;
 import org.firstinspires.ftc.teamcode.io.WebcamIO;
+import org.firstinspires.ftc.teamcode.io.WebcamInputs;
+import org.firstinspires.ftc.teamcode.io.WebcamOutputs;
 import org.firstinspires.ftc.teamcode.io.WorkerInputs;
+import org.firstinspires.ftc.teamcode.logging.LogFields;
 import org.firstinspires.ftc.teamcode.logging.LogRecord;
 import org.firstinspires.ftc.teamcode.logging.LogSchema;
 
 /**
- * The replay world: one log-backed IO per interface, each named for its IO
- * ({@code TurretIOReplay} for {@code TurretIO}), all reading the current loop of one {@link ReplayLog}; outputs are
- * recorded, never sent; the replay {@link #clock()} returns the logged clock reading of the current loop, so
- * {@code DtGuard} rebuilds the same {@code LoopContext}.
+ * The replay world: every IO reads the current loop of one {@link ReplayLog}, records its outputs for comparison, and
+ * sends nothing. {@link #clock()} returns the logged clock reading, so {@code DtGuard} rebuilds the same
+ * {@code LoopContext}.
  * <p>
- * Driving it: {@link #advance()} moves to the next loop (false at the end of the valid part of the log, see
- * {@link ReplayLog#validity()}), then one {@code Robot.update()} runs that loop. The inputs that are not an IO (timing,
- * tuning, worker) come from the log through {@link #readExtras} ({@link #replaysExtras()} is true, so {@code Robot}
- * applies the logged tuning changes instead of diffing); {@link #fillLoggedInputs(Inputs)} and
- * {@link #fillLoggedOutputs(Outputs)} give a whole logged loop for comparisons.
- * <p>
- * Slow writes go to a queue whose executor does nothing (recorded by the queue as the last write, never sent).
+ * To drive it, call {@link #advance()} and then one {@code Robot.update()} per loop.
  */
 public final class ReplayParts implements Parts {
     private final ReplayLog log;
@@ -59,24 +83,24 @@ public final class ReplayParts implements Parts {
     private final LoopContext loggedCtx = new LoopContext();
     private final LogRecord[] recorded;
     private final boolean[] recordedThisLoop;
-    private final Clock clock = this::loggedNowNs;
+    private final Clock clock = () -> loggedCtx.nowNs;
 
-    private final HubIOReplay hub;
-    private final DriveIOReplay drive;
-    private final OdometryIOReplay odometry;
-    private final ImuIOReplay imu;
-    private final TurretIOReplay turret;
-    private final ShooterIOReplay shooter;
-    private final LiftIOReplay lift;
-    private final IndexerIOReplay indexer;
-    private final IntakeIOReplay intake;
-    private final ShovelIOReplay shovel;
-    private final WallSensorIOReplay walls;
-    private final LimelightIOReplay limelight;
-    private final WebcamIOReplay webcam;
-    private final LedIOReplay led;
-    private final GamepadIOReplay gamepads;
-    private final MatchIOReplay match;
+    private final HubIO hub;
+    private final DriveIO drive;
+    private final OdometryIO odometry;
+    private final ImuIO imu;
+    private final TurretIO turret;
+    private final ShooterIO shooter;
+    private final LiftIO lift;
+    private final IndexerIO indexer;
+    private final IntakeIO intake;
+    private final ShovelIO shovel;
+    private final WallSensorIO walls;
+    private final LimelightIO limelight;
+    private final WebcamIO webcam;
+    private final LedIO led;
+    private final GamepadIO gamepads;
+    private final MatchIO match;
 
     public ReplayParts(ReplayLog log) {
         this.log = log;
@@ -86,44 +110,32 @@ public final class ReplayParts implements Parts {
         for (int g = 0; g < recorded.length; g++) {
             recorded[g] = new LogRecord();
         }
-        hub = new HubIOReplay(this);
-        drive = new DriveIOReplay(this);
-        odometry = new OdometryIOReplay(this);
-        imu = new ImuIOReplay(this);
-        turret = new TurretIOReplay(this);
-        shooter = new ShooterIOReplay(this);
-        lift = new LiftIOReplay(this);
-        indexer = new IndexerIOReplay(this);
-        intake = new IntakeIOReplay(this);
-        shovel = new ShovelIOReplay(this);
-        walls = new WallSensorIOReplay(this);
-        limelight = new LimelightIOReplay(this);
-        webcam = new WebcamIOReplay(this);
-        led = new LedIOReplay(this);
-        gamepads = new GamepadIOReplay(this);
-        match = new MatchIOReplay(this);
+        hub = new Hub();
+        drive = new Drive();
+        odometry = new Odometry();
+        imu = new Imu();
+        turret = new Turret();
+        shooter = new Shooter();
+        lift = new Lift();
+        indexer = new Indexer();
+        intake = new Intake();
+        shovel = new Shovel();
+        walls = new WallSensor();
+        limelight = new Limelight();
+        webcam = new Webcam();
+        led = new Led();
+        gamepads = new Gamepad();
+        match = new Match();
     }
 
-    public ReplayLog log() {
-        return log;
-    }
-
-    public LogSchema schema() {
-        return schema;
-    }
-
-    // ------------------------------------------------------------------------------------------------ the cursor
-
-    /** Moves to the next loop; false when the valid part of the log is used up (the end, or the loop before a gap). */
+    /** Moves to the next loop; false when the valid part of the log is used up. */
     public boolean advance() {
         if (cursor + 1 >= log.validLoops()) {
             cursor = log.validLoops();
             return false;
         }
         cursor++;
-        for (int g = 0; g < recordedThisLoop.length; g++) {
-            recordedThisLoop[g] = false;
-        }
+        Arrays.fill(recordedThisLoop, false);
         byte[] ctx = log.loopContext(cursor);
         scratch.load(ctx, 0, ctx.length);
         loggedCtx.read(scratch);
@@ -140,89 +152,162 @@ public final class ReplayParts implements Parts {
         return log.loopIndex(cursor);
     }
 
-    /** Empty while the whole log replays, else "replay not valid after loop N". */
-    public String validity() {
-        return log.validity();
-    }
-
-    /** The replay clock: the logged clock reading of the current loop. */
     public Clock clock() {
         return clock;
     }
 
-    /** The current loop's logged {@code LoopContext} (read only). */
-    public LoopContext loggedContext() {
-        return loggedCtx;
-    }
-
-    private long loggedNowNs() {
-        return loggedCtx.nowNs;
-    }
-
-    // ------------------------------------------------------------------------------------------------ logged data
-
-    /** The current loop's logged record of input group {@code g} (null if never logged). */
-    byte[] currentInput(int g) {
-        return g < 0 || cursor < 0 || cursor >= log.loops() ? null : log.input(cursor, g);
-    }
-
-    /** The current loop's logged record of output group {@code g} (null if never logged). */
-    public byte[] loggedOutput(int g) {
-        return g < 0 || cursor < 0 || cursor >= log.loops() ? null : log.output(cursor, g);
-    }
-
-    void outputRecorded(int g, LogRecord out) {
-        if (g < 0) {
-            return;
-        }
-        LogRecord r = recorded[g];
-        r.load(out.bytes(), 0, out.length());
-        recordedThisLoop[g] = true;
-    }
-
     /** What the replayed code gave output group {@code g} this loop (null when its IO was not called this loop). */
     public LogRecord replayedOutput(int g) {
-        if (g < 0 || !recordedThisLoop[g]) {
+        if (!recordedThisLoop[g]) {
             return null;
         }
         recorded[g].rewind();
         return recorded[g];
     }
 
-    /** Fills the inputs that are not an IO (timing, tuning, worker) from the current loop. */
-    public void fillLoggedNonIo(Inputs in) {
-        fillInputGroup(in, schema.inputGroupIndex("Timing"));
-        fillInputGroup(in, schema.inputGroupIndex("Tuning"));
-        fillInputGroup(in, schema.inputGroupIndex("Worker"));
-    }
-
-    /** Fills every input group from the current loop (groups never logged are left as they are). */
-    public void fillLoggedInputs(Inputs in) {
-        for (int g = 0; g < schema.inputGroups(); g++) {
-            fillInputGroup(in, g);
-        }
-    }
-
-    /** Fills every output group from the current loop's logged outputs. */
-    public void fillLoggedOutputs(Outputs out) {
-        for (int g = 0; g < schema.outputGroups(); g++) {
-            byte[] b = loggedOutput(g);
-            if (b != null) {
-                scratch.load(b, 0, b.length);
-                schema.readOutput(g, out, scratch);
-            }
-        }
-    }
-
-    private void fillInputGroup(Inputs in, int g) {
-        byte[] b = currentInput(g);
+    /** Fills {@code in} from the current loop's record of a group; left as it was when the log never wrote the group. */
+    private void fill(int group, LogFields in) {
+        byte[] b = cursor < 0 || cursor >= log.loops() ? null : log.input(cursor, group);
         if (b != null) {
             scratch.load(b, 0, b.length);
-            schema.readInput(g, in, scratch);
+            in.read(scratch);
         }
     }
 
-    // ------------------------------------------------------------------------------------------------ Parts
+    @Override
+    public boolean replaysExtras() {
+        return true;
+    }
+
+    @Override
+    public void readExtras(TimingInputs timing, TuningInputs tuning, WorkerInputs worker) {
+        fill(schema.inputGroupIndex("Timing"), timing);
+        fill(schema.inputGroupIndex("Tuning"), tuning);
+        fill(schema.inputGroupIndex("Worker"), worker);
+    }
+
+    /** The IO of one log group. */
+    private abstract class LogBacked<I extends LogFields, O extends LogFields> {
+        private final int inputGroup;
+        private final int outputGroup;
+
+        LogBacked(String group) {
+            inputGroup = schema.inputGroupIndex(group);
+            outputGroup = schema.outputGroupIndex(group);
+        }
+
+        public void updateInputs(I in) {
+            fill(inputGroup, in);
+        }
+
+        public void applyOutputs(O out) {
+            LogRecord r = recorded[outputGroup];
+            r.clear();
+            out.write(r);
+            r.flip();
+            recordedThisLoop[outputGroup] = true;
+        }
+    }
+
+    private final class Hub extends LogBacked<HubInputs, LogFields> implements HubIO {
+        Hub() {
+            super("Hub");
+        }
+
+        @Override
+        public void beginLoop(long loopIndex, double tS) {
+        }
+    }
+
+    private final class Drive extends LogBacked<DriveInputs, DriveOutputs> implements DriveIO {
+        Drive() {
+            super("Drive");
+        }
+    }
+
+    private final class Odometry extends LogBacked<OdometryInputs, OdometryOutputs> implements OdometryIO {
+        Odometry() {
+            super("Odometry");
+        }
+    }
+
+    private final class Imu extends LogBacked<ImuInputs, ImuOutputs> implements ImuIO {
+        Imu() {
+            super("Imu");
+        }
+    }
+
+    private final class Turret extends LogBacked<TurretInputs, TurretOutputs> implements TurretIO {
+        Turret() {
+            super("Turret");
+        }
+    }
+
+    private final class Shooter extends LogBacked<ShooterInputs, ShooterOutputs> implements ShooterIO {
+        Shooter() {
+            super("Shooter");
+        }
+    }
+
+    private final class Lift extends LogBacked<LiftInputs, LiftOutputs> implements LiftIO {
+        Lift() {
+            super("Lift");
+        }
+    }
+
+    private final class Indexer extends LogBacked<IndexerInputs, IndexerOutputs> implements IndexerIO {
+        Indexer() {
+            super("Indexer");
+        }
+    }
+
+    private final class Intake extends LogBacked<IntakeInputs, IntakeOutputs> implements IntakeIO {
+        Intake() {
+            super("Intake");
+        }
+    }
+
+    private final class Shovel extends LogBacked<ShovelInputs, ShovelOutputs> implements ShovelIO {
+        Shovel() {
+            super("Shovel");
+        }
+    }
+
+    private final class WallSensor extends LogBacked<WallSensorInputs, WallSensorOutputs> implements WallSensorIO {
+        WallSensor() {
+            super("WallSensor");
+        }
+    }
+
+    private final class Limelight extends LogBacked<LimelightInputs, LimelightOutputs> implements LimelightIO {
+        Limelight() {
+            super("Limelight");
+        }
+    }
+
+    private final class Webcam extends LogBacked<WebcamInputs, WebcamOutputs> implements WebcamIO {
+        Webcam() {
+            super("Webcam");
+        }
+    }
+
+    private final class Led extends LogBacked<LedInputs, LedOutputs> implements LedIO {
+        Led() {
+            super("Led");
+        }
+    }
+
+    private final class Gamepad extends LogBacked<GamepadInputs, GamepadOutputs> implements GamepadIO {
+        Gamepad() {
+            super("Gamepad");
+        }
+    }
+
+    private final class Match extends LogBacked<MatchInputs, LogFields> implements MatchIO {
+        Match() {
+            super("Match");
+        }
+    }
 
     @Override
     public HubIO hub() {
@@ -304,37 +389,6 @@ public final class ReplayParts implements Parts {
         return match;
     }
 
-    /** Replay takes timing, tuning, and worker inputs from the log: {@code Robot} reads them here. */
-    @Override
-    public boolean replaysExtras() {
-        return true;
-    }
-
-    @Override
-    public void readExtras(TimingInputs timing, TuningInputs tuning, WorkerInputs worker) {
-        LogRecord r = loggedRecord(schema.inputGroupIndex("Timing"));
-        if (r != null) {
-            timing.read(r);
-        }
-        r = loggedRecord(schema.inputGroupIndex("Tuning"));
-        if (r != null) {
-            tuning.read(r);
-        }
-        r = loggedRecord(schema.inputGroupIndex("Worker"));
-        if (r != null) {
-            worker.read(r);
-        }
-    }
-
-    private LogRecord loggedRecord(int g) {
-        byte[] b = currentInput(g);
-        if (b == null) {
-            return null;
-        }
-        scratch.load(b, 0, b.length);
-        return scratch;
-    }
-
     @Override
     public SlowWriteQueue slowWrites() {
         return slowWrites;
@@ -353,11 +407,5 @@ public final class ReplayParts implements Parts {
     @Override
     public HealthReport health() {
         return health;
-    }
-
-    /** Every log-backed IO, in input group order of the 16 IOs (tests and the harness). */
-    public LogBackedIO[] all() {
-        return new LogBackedIO[] {hub, drive, odometry, imu, turret, shooter, lift, indexer, intake, shovel, walls,
-            limelight, webcam, led, gamepads, match};
     }
 }

@@ -2,10 +2,8 @@ package org.firstinspires.ftc.teamcode.shot;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import java.io.ByteArrayInputStream;
@@ -17,11 +15,6 @@ import org.firstinspires.ftc.teamcode.logging.AllocMeter;
 import org.junit.Assume;
 import org.junit.Test;
 
-/**
- * Plan 1.1 ({@code ShotSurfaceLoaderTest}): write then read is bit-identical; the sizes
- * (about 1.44 MB per HIVE piece; the lob grid of CORE's 25 mm range step is about 14 KB, see the handoff); a bad magic,
- * version, CRC, hash, size, or a short file is refused with the ERROR alert and gives no surface; the data is one {@code float[]} (no boxing).
- */
 public class ShotSurfaceLoaderTest {
     private static byte[] bytes(ShotSurface s) {
         try {
@@ -51,7 +44,7 @@ public class ShotSurfaceLoaderTest {
             byte[] file = bytes(s);
             ShotSurfaceLoader loader = new ShotSurfaceLoader(new Alerts());
             ShotSurface back = load(loader, file, piece);
-            assertNotNull(loader.lastError(), back);
+            assertNotNull(back);
             assertBitIdentical(s.data(), back.data());
             assertArrayEquals(s.inputHashBytes(), back.inputHashBytes());
             assertArrayEquals(s.inputBlock(), back.inputBlock(), 0.0);
@@ -68,8 +61,8 @@ public class ShotSurfaceLoaderTest {
     public void theHeaderLayoutIsTheDocumentedOne() throws IOException {
         ShotSurface s = ShotFixtures.coarse(ShotParams.NECTAR);
         byte[] f = bytes(s);
-        assertEquals("QBSHOT1", ShotSurfaceFile.magicText());
-        assertArrayEquals(ShotSurfaceFile.magic(), Arrays.copyOf(f, ShotSurfaceFile.MAGIC_BYTES));
+        assertArrayEquals("QBSHOT1\0".getBytes(java.nio.charset.StandardCharsets.US_ASCII),
+                Arrays.copyOf(f, ShotSurfaceFile.MAGIC_BYTES));
         assertEquals(ShotSurfaceFile.FORMAT_VERSION, ShotSurfaceFile.getInt(f, 8));
         assertEquals(ShotSurfaceFile.BUILDER_VERSION, ShotSurfaceFile.getInt(f, 12));
         assertEquals(ShotParams.NECTAR, ShotSurfaceFile.getInt(f, 16));
@@ -96,7 +89,6 @@ public class ShotSurfaceLoaderTest {
         assertTrue("about 1.44 MB per piece: " + hive, hive > 1_440_000 && hive < 1_450_000);
         long lob = header + 24L * SurfaceGrid.lob().cells();
         assertTrue("the lob is a small file (about 14 KB with the 25 mm range step): " + lob, lob < 16 * 1024);
-        // the built HIVE surface writes exactly that many bytes
         assertEquals(hive, bytes(ShotFixtures.hive(ShotParams.POLLEN)).length);
         assertEquals(lob, bytes(ShotFixtures.lob()).length);
         assertTrue(hive < ShotSurfaceWriter.MAX_ASSET_BYTES);
@@ -116,75 +108,45 @@ public class ShotSurfaceLoaderTest {
         Assume.assumeTrue("this JVM cannot report per-thread allocation", meter != null);
         long bytes = meter.measure(work);
         long floats = 4L * s.data().length;
-        // the one float[] plus small buffers; a boxed Float per value would be about 4 times the data
+        // one float[] plus small buffers; boxed values would be about 4 times the data
         assertTrue("load allocated " + bytes + " bytes for " + floats + " bytes of floats",
                 bytes < floats + 512 * 1024);
     }
 
-    @Test
-    public void aBadMagicIsRefusedWithAnAlertAndNoSurface() {
+    /** Flips bits of one byte of a good file. */
+    private static void assertFlipRefused(int at, int bits, String why) {
         byte[] f = bytes(ShotFixtures.coarse(ShotParams.POLLEN));
-        f[0] = 'X';
-        assertRefused(f, "bad magic");
+        f[at < 0 ? f.length + at : at] ^= (byte) bits;
+        assertRefused(f, ShotParams.POLLEN, why);
     }
 
     @Test
-    public void aBadFormatVersionIsRefused() {
-        byte[] f = bytes(ShotFixtures.coarse(ShotParams.POLLEN));
-        f[8] = 9;
-        assertRefused(f, "format version");
+    public void aChangedByteIsRefused() {
+        int block = ShotSurfaceFile.FIXED_HEADER_BYTES;
+        int crc = block + 8 * ShotSurface.BLOCK_SIZE + 32;
+        assertFlipRefused(0, 0x1f, "bad magic");
+        assertFlipRefused(8, 8, "format version");
+        assertFlipRefused(12, 8, "builder version");
+        assertFlipRefused(36, 1, "grids differ"); // the header's R count
+        assertFlipRefused(80, 3, "input block of"); // the block length
+        assertFlipRefused(block + 8 * ShotSurface.B_CD, 1, "inputHash");
+        assertFlipRefused(crc, 1, "contentCrc");
+        assertFlipRefused(crc + 4, 4, "floats"); // the float count
+        assertFlipRefused(-7, 0x10, "contentCrc"); // one data bit
     }
 
     @Test
-    public void aBadBuilderVersionIsRefused() {
+    public void aWrongLengthIsRefused() {
         byte[] f = bytes(ShotFixtures.coarse(ShotParams.POLLEN));
-        f[12] = 9;
-        assertRefused(f, "builder version");
-    }
-
-    @Test
-    public void aBadCrcIsRefused() {
-        byte[] f = bytes(ShotFixtures.coarse(ShotParams.POLLEN));
-        f[f.length - 7] ^= 0x10; // one data bit
-        assertRefused(f, "contentCrc");
-        byte[] g = bytes(ShotFixtures.coarse(ShotParams.POLLEN));
-        int crcAt = ShotSurfaceFile.FIXED_HEADER_BYTES + 8 * ShotSurface.BLOCK_SIZE + 32;
-        g[crcAt] ^= 1; // the stored CRC itself
-        assertRefused(g, "contentCrc");
-    }
-
-    @Test
-    public void anEditedInputValueWithoutItsHashIsRefused() {
-        byte[] f = bytes(ShotFixtures.coarse(ShotParams.POLLEN));
-        int cdAt = ShotSurfaceFile.FIXED_HEADER_BYTES + 8 * ShotSurface.B_CD;
-        f[cdAt] ^= 1;
-        assertRefused(f, "inputHash");
-    }
-
-    @Test
-    public void wrongSizesAndShortFilesAreRefused() {
-        byte[] f = bytes(ShotFixtures.coarse(ShotParams.POLLEN));
-        assertRefused(Arrays.copyOf(f, f.length - 4), "ends inside");
-        assertRefused(Arrays.copyOf(f, 40), "ends inside");
-        assertRefused(Arrays.copyOf(f, f.length + 1), "bytes after");
-        byte[] g = f.clone();
-        g[80] = 3; // block length
-        assertRefused(g, "input block of");
-        byte[] h = f.clone();
-        int countAt = ShotSurfaceFile.FIXED_HEADER_BYTES + 8 * ShotSurface.BLOCK_SIZE + 36;
-        h[countAt] ^= 4; // float count
-        assertRefused(h, "floats");
-        byte[] k = f.clone();
-        k[36] ^= 1; // the header's R count no longer matches the block
-        assertRefused(k, "grids differ");
+        assertRefused(Arrays.copyOf(f, f.length - 4), ShotParams.POLLEN, "ends inside");
+        assertRefused(Arrays.copyOf(f, 40), ShotParams.POLLEN, "ends inside");
+        assertRefused(Arrays.copyOf(f, f.length + 1), ShotParams.POLLEN, "bytes after");
     }
 
     @Test
     public void aFileForTheOtherPieceIsRefused() {
         byte[] f = bytes(ShotFixtures.coarse(ShotParams.POLLEN));
-        ShotSurfaceLoader loader = new ShotSurfaceLoader(new Alerts());
-        assertNull(load(loader, f, ShotParams.NECTAR));
-        assertTrue(loader.lastError(), loader.lastError().contains("piece"));
+        assertRefused(f, ShotParams.NECTAR, "piece");
     }
 
     @Test
@@ -192,22 +154,16 @@ public class ShotSurfaceLoaderTest {
         Alerts alerts = new Alerts();
         ShotSurfaceLoader loader = new ShotSurfaceLoader(alerts);
         assertNotNull(load(loader, bytes(ShotFixtures.coarse(ShotParams.POLLEN)), ShotParams.POLLEN));
-        assertFalse(alerts.isActive(loader.loadFailedAlert()));
-        assertNull(loader.lastError());
         assertEquals(0, alerts.activeCount());
     }
 
-    private static void assertRefused(byte[] file, String why) {
+    private static void assertRefused(byte[] file, int piece, String why) {
         Alerts alerts = new Alerts();
-        ShotSurfaceLoader loader = new ShotSurfaceLoader(alerts);
-        ShotSurface s = load(loader, file, ShotParams.POLLEN);
-        assertNull("refused: " + why, s);
-        int id = loader.loadFailedAlert();
-        assertSame(alerts.find(ShotSurfaceLoader.LOAD_FAILED), id);
+        assertNull("refused: " + why, load(new ShotSurfaceLoader(alerts), file, piece));
+        int id = alerts.find(ShotSurfaceLoader.LOAD_FAILED);
         assertTrue(alerts.isActive(id));
         assertEquals(Alerts.Level.ERROR, alerts.level(id));
         assertTrue(alerts.detail(id), alerts.detail(id).startsWith(ShotSurfaceLoader.LOAD_FAILED_TEXT));
-        assertNotNull(loader.lastError());
-        assertTrue("'" + loader.lastError() + "' names " + why, loader.lastError().contains(why));
+        assertTrue("'" + alerts.detail(id) + "' names " + why, alerts.detail(id).contains(why));
     }
 }

@@ -5,9 +5,6 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assume.assumeTrue;
 
-import java.lang.reflect.Field;
-import java.lang.reflect.Modifier;
-
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.firstinspires.ftc.teamcode.io.DriveOutputs;
 import org.firstinspires.ftc.teamcode.io.OdometryInputs;
@@ -15,11 +12,7 @@ import org.firstinspires.ftc.teamcode.logging.AllocMeter;
 import org.junit.Before;
 import org.junit.Test;
 
-/**
- *: every refusal alone, the
- * held pose, both fault-count rules, and the reset confirmation. Also the two checks every SPIN guard shares: the
- * fixture's tunables match {@code QbTuning.Loc} (name, type, default), and a loop of all eight guards allocates nothing.
- */
+/** Every refusal alone, the held pose, both fault counts, the reset confirmation, and the guards' zero allocation. */
 public class OdometryGuardTest {
     private SpinFixtures.Trace t;
     private OdometryGuard g;
@@ -135,7 +128,7 @@ public class OdometryGuardTest {
         boolean seen = false;
         for (int i = 0; i < 10; i++) {
             t.headingRad += Math.toRadians(0.5);
-            assertTrue("logged only (6.6.3 table), never a refusal", loop());
+            assertTrue("logged only, never a refusal", loop());
             if (g.out().gyroOnlyTurn) {
                 seen = true;
                 assertEquals(RejectReason.ODOM_GYRO_ONLY_TURN, t.sig.odomReason);
@@ -164,12 +157,12 @@ public class OdometryGuardTest {
             t.step();
             t.odo.status = OdometryInputs.Status.NOT_READY;
             g.accept(t.odo, t.ctx, t.sig);
-            assertFalse(g.unreliable());
+            assertFalse(g.out().unreliable);
         }
         t.step();
         t.odo.status = OdometryInputs.Status.NOT_READY;
         g.accept(t.odo, t.ctx, t.sig);
-        assertTrue(g.unreliable());
+        assertTrue(g.out().unreliable);
         assertTrue(t.sig.odomUnreliable);
         assertTrue(t.sig.raised(LocSignals.EVT_ODOM_UNRELIABLE));
         assertEquals(RejectReason.ODOM_UNRELIABLE, t.sig.tripReason);
@@ -188,9 +181,9 @@ public class OdometryGuardTest {
                 }
             }
             g.accept(t.odo, t.ctx, t.sig);
-            tripped |= g.unreliable();
+            tripped |= g.out().unreliable;
             if (i < 15) {
-                assertFalse("not before the sixth", g.unreliable());
+                assertFalse("not before the sixth", g.out().unreliable);
             }
         }
         assertTrue(tripped);
@@ -208,7 +201,7 @@ public class OdometryGuardTest {
                 }
             }
             g.accept(t.odo, t.ctx, t.sig);
-            assertFalse(g.unreliable());
+            assertFalse(g.out().unreliable);
         }
     }
 
@@ -221,7 +214,7 @@ public class OdometryGuardTest {
                 t.odo.status = OdometryInputs.Status.NOT_READY; // 4 in every 20: never 6
             }
             g.accept(t.odo, t.ctx, t.sig);
-            assertFalse(g.unreliable());
+            assertFalse(g.out().unreliable);
         }
     }
 
@@ -241,10 +234,8 @@ public class OdometryGuardTest {
         }
         assertTrue("the third agreeing READY reading confirms", loop());
         assertTrue(g.out().resetConfirmed);
-        assertTrue(g.out().resetNearZero);
         assertTrue(t.sig.resetSeen);
         assertTrue(t.sig.raised(LocSignals.EVT_ODOM_RESET));
-        assertEquals(beforeX, g.out().beforeXM, 1e-12);
         assertEquals(0.0, t.sig.odomXM, 1e-12);
         assertTrue("then normal", loop());
         assertFalse(g.out().resetConfirmed);
@@ -302,17 +293,6 @@ public class OdometryGuardTest {
     }
 
     @Test
-    public void refusedForCountsTheTimeSinceTheLastGoodReading() {
-        warm();
-        for (int i = 0; i < 3; i++) {
-            t.step();
-            t.odo.status = OdometryInputs.Status.NOT_READY;
-            g.accept(t.odo, t.ctx, t.sig);
-        }
-        assertEquals(3 * t.loopS, g.out().refusedForS, 1e-6);
-    }
-
-    @Test
     public void everySpinGuardAllocatesNothingPerLoop() {
         AllocMeter meter = AllocMeter.create();
         assumeTrue("this JVM cannot report per-thread allocation", meter != null);
@@ -339,7 +319,7 @@ public class OdometryGuardTest {
             gyro.process(r.odo, r.imu, heading.imuHealthy(), true, r.ctx, r.req, r.sig);
             boolean bump = tilt.bump(r.odo, r.sig.odomAccepted);
             tilt.process(r.imu, bump, 0, r.ctx, r.sig);
-            heading.process(r.sig.odomHeadingRad, r.sig.odomAccepted, 0.0, r.imu, true, false, r.ctx, r.sig);
+            heading.process(r.sig.odomHeadingRad, r.sig.odomAccepted, false, 0.0, r.imu, true, false, r.ctx, r.sig);
             start.process(r.odo, gyro.zeroInProgress(), seed, r.ctx, r.sig);
             gate.observe(r.sig.odomAccepted);
             gate.in().gyro = r.sig.gyroState;

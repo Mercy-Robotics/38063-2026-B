@@ -3,8 +3,7 @@ package org.firstinspires.ftc.teamcode.logging;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 
-import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
+import org.junit.Test;
 
 import org.firstinspires.ftc.teamcode.core.LoopContext;
 import org.firstinspires.ftc.teamcode.core.LoopSection;
@@ -14,13 +13,8 @@ import org.firstinspires.ftc.teamcode.core.TxKind;
 import org.firstinspires.ftc.teamcode.io.Inputs;
 import org.firstinspires.ftc.teamcode.io.Outputs;
 import org.firstinspires.ftc.teamcode.io.SlowWriteQueue;
-import org.junit.Test;
 
-/**
- * The step-14 diagnostics in the log: a loop that ran a slow write carries
- * {@code /Loop/SlowWrite} {@code [kind, device, writes]}; a new {@code LoopTimer} overrun record is written once as
- * {@code /Loop/Overrun} {@code [loop, periodMs, slowest, transactions, hard, (kind, device)...]}.
- */
+/** A slow write and a new overrun record are each logged once, on their loop. */
 public class LogDiagnosticsTest {
     @Test
     public void slowWritesAndOverrunRecordsAreLoggedOnce() throws Exception {
@@ -56,7 +50,7 @@ public class LogDiagnosticsTest {
         WpilogReader.Entry sw = log.entry(LogSchema.LOOP_SLOW_WRITE);
         assertNotNull(sw);
         assertEquals("one loop ran a slow write", 1, sw.records.size());
-        double[] v = doubles(sw.records.get(0).payload);
+        double[] v = sw.records.get(0).asDoubles();
         assertEquals(SlowWriteQueue.Kind.MOTOR_MODE.ordinal(), v[0], 0);
         assertEquals(5, v[1], 0);
         assertEquals(1, v[2], 0);
@@ -64,7 +58,7 @@ public class LogDiagnosticsTest {
         WpilogReader.Entry ov = log.entry(LogSchema.LOOP_OVERRUN);
         assertNotNull(ov);
         assertEquals("the record is written once, on the loop after it was made", 1, ov.records.size());
-        double[] o = doubles(ov.records.get(0).payload);
+        double[] o = ov.records.get(0).asDoubles();
         assertEquals("loop", 2, o[0], 0);
         assertEquals("period ms", 45.0, o[1], 1e-9);
         assertEquals("hard", 1, o[4], 0);
@@ -73,14 +67,5 @@ public class LogDiagnosticsTest {
         assertEquals(TxKind.BULK.ordinal(), o[5], 0);
         assertEquals(TxKind.WRITE.ordinal(), o[7], 0);
         assertEquals(3, o[8], 0);
-    }
-
-    private static double[] doubles(byte[] payload) {
-        ByteBuffer b = ByteBuffer.wrap(payload).order(ByteOrder.LITTLE_ENDIAN);
-        double[] v = new double[payload.length / 8];
-        for (int i = 0; i < v.length; i++) {
-            v[i] = b.getDouble();
-        }
-        return v;
     }
 }

@@ -7,10 +7,7 @@ import com.qualcomm.hardware.limelightvision.Limelight3A;
 import java.util.List;
 
 /**
- * New-frame polling of the Limelight for FL-09 and FL-10: {@link #poll()} is true once per new frame (its timestamp
- * changed), and the frame's fields stay readable until the next new frame. The pipeline index is picked in INIT with the
- * D-pad (default 0 [VERIFY which of the team's pipelines is AprilTag 36h11]); FieldLab switches to it at START and never
- * changes a Limelight setting (the session ends with a power cycle, so the camera is back on its default pipeline).
+ * New-frame polling. The pipeline is picked in INIT [VERIFY which is AprilTag 36h11]; no Limelight setting is changed.
  */
 final class LimelightFrames {
     static final int MAX_PIPELINE = 9;

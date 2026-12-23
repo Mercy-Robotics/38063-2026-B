@@ -11,7 +11,6 @@ import org.firstinspires.ftc.teamcode.game.FieldFrames;
 import org.firstinspires.ftc.teamcode.io.GamepadInputs;
 import org.junit.Test;
 
-/** RT in INIT;: NONE and START PLACE (AUTO waits for the  hand-off). */
 public class StartChoiceTest {
     private static final double EPS = 1e-9;
 

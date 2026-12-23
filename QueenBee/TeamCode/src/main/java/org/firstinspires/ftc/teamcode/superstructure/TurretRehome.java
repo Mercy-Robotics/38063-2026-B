@@ -3,37 +3,21 @@ package org.firstinspires.ftc.teamcode.superstructure;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 
 /**
- * The turret re-home after START. Never in INIT. Always on: with the zero INVALID after START it waits until nothing is
- * firing, turns the turret onto the -200 deg hard stop, re-zeros there, backs off to -185 deg, and checks the tag
- * residual.
- * <ol>
- *   <li><b>WAIT_SAFE</b>: no volley and no shot pending ({@link In#shotPending}: FireMachine not IDLE, the gate crank
- *       open, a ball between S2 and the wheels, or a feed granted), the shovel at STOW or GATE
- *       [VERIFY SHOVEL-v2: the spec's sweep clears the turret group at GATE], the lift in the full-sweep band, not in
- *       G403 and not after 0:00. Nothing turns the turret while it waits.</li>
- *   <li><b>SEEK</b>: toward -200 deg (never +200) with the power at most {@code REHOME_POWER_MAX}, speed-limited from
- *       the relative counts: fast to within {@code REHOME_SLOW_ZONE_RAD} of the predicted stop when the last angle is
- *       trusted ({@code REHOME_TRUST_RAD}), then slow; slow all the way with no known angle.</li>
- *   <li><b>DETECT</b>: under {@code REHOME_DETECT_COUNTS} in {@code REHOME_DETECT_WINDOW_S} with power applied, after
- *       {@code REHOME_SPINUP_S} of motion, held {@code REHOME_DEBOUNCE_S}. With a trusted angle the stop must be within
- *       {@code REHOME_PREDICT_WINDOW_RAD} of the prediction, else REHOME_SUSPECT, a back-off of
- *       {@code REHOME_SUSPECT_BACKOFF_RAD}, and one more seek.</li>
- *   <li><b>SET</b> (one loop): power 0 at once; the superstructure stores the offset from -200 deg
- *       ({@link TurretZero#setFromRehome}) and clears the turret's range latch ({@link #setNow}).</li>
- *   <li><b>BACK_OFF</b>: slowly to {@code REHOME_BACKOFF_TARGET_RAD} (-185 deg).</li>
- *   <li><b>VERIFY</b>: aim and shots resume; a tag residual over {@code REHOME_TAG_RESIDUAL_RAD} within
- *       {@code REHOME_VERIFY_WINDOW_S} is REHOME_MISMATCH (the zero INVALID again, one more try). After
- *       {@code REHOME_MAX_TRIES} failed tries, FAULT for the OpMode.</li>
- * </ol>
- * A G403 or G404 stop, a lost safe condition, or a CH reset mid-seek returns it to WAIT_SAFE. Each try times out
- * after the travel time at the planned speeds plus {@code REHOME_TIMEOUT_MARGIN_S} (about 5 s with a known angle,
- * about 21 s without); a timeout is a failed try. Pure, allocation-free.
+ * Re-homes the turret after START when its zero is INVALID: it turns onto the -200 deg hard stop, re-zeros there, and
+ * backs off.
+ * <ul>
+ * <li>WAIT_SAFE: no shot pending, the shovel at STOW or GATE [VERIFY SHOVEL-v2], the lift down, not in G403, and not
+ * after 0:00. Losing one of the last four aborts a try.</li>
+ * <li>SEEK, DETECT: always toward -200 deg, speed-limited. The stop is a stall; with a trusted start angle it must also
+ * be near the predicted count, else the turret backs off and seeks once more.</li>
+ * <li>SET (one loop), then BACK_OFF to {@link #backoffTargetRad}.</li>
+ * <li>VERIFY: aim and shots resume; a large tag residual makes the zero INVALID again.</li>
+ * </ul>
+ * Each try has a timeout. After {@link #maxTries} failed tries it is FAULT for the OpMode.
  */
 public final class TurretRehome {
-    /** What happened this loop. */
     public enum Event { NONE, STARTED, SUSPECT, SET, MISMATCH, TIMEOUT, ABORTED, RESUMED, FAULT }
 
-    /** Inputs, filled by the superstructure each loop. */
     public static final class In {
         public double tS;
         public double dtS;
@@ -41,18 +25,18 @@ public final class TurretRehome {
         public boolean zeroValid;
         public long raw;
         public boolean rawValid;
-        /** Turret speed from the relative counts (counts/s). */
+        /** From the relative counts (counts/s). */
         public double countsPerS;
-        /** The turret angle estimate (rad) when trusted to {@code REHOME_TRUST_RAD}, else NaN. */
+        /** The turret angle (rad) when trusted, else NaN. */
         public double estAngleRad = Double.NaN;
-        /** The angle from the new zero (rad), for BACK_OFF and VERIFY. */
+        /** The angle from the new zero (rad). */
         public double angleRad = Double.NaN;
         public boolean shotPending;
         public boolean shovelSafe;
         public boolean liftInSweepBand;
         public boolean g403;
         public boolean afterEnd;
-        /** The camera yaw residual (rad) when our HIVE's tags are seen, else NaN. */
+        /** The camera yaw residual (rad); NaN with no tag in view. */
         public double tagResidualRad = Double.NaN;
     }
 
@@ -60,7 +44,6 @@ public final class TurretRehome {
     private static final double STOP_RAD = QbConfig.Turret.ZERO_STOP_RAD;
     private static final int RING = 32;
 
-    // ------------------------------------------------------------------------------------------- tunables
     public double powerMax = 0.2;
     public double fastRadPerS = 2.094;
     public double slowRadPerS = 0.349;
@@ -77,7 +60,7 @@ public final class TurretRehome {
     public double verifyWindowS = 5.0;
     public int maxTries = 2;
     public double timeoutMarginS = 1.0;
-    /** Speed-loop gain (power per rad/s of speed error per second) [est]. */
+    /** Power per rad/s of speed error per second. */
     public double speedGain = 0.6;
 
     private SuperState.Rehome state = SuperState.Rehome.IDLE;
@@ -93,7 +76,6 @@ public final class TurretRehome {
     private double stallSinceS = Double.NaN;
     private double backoffFromRaw;
     private boolean setNow;
-    /** BACK_OFF after a SUSPECT stall (then SEEK again), not after SET. */
     private boolean suspectInFlight;
     private long setRaw;
     private final double[] ringT = new double[RING];
@@ -101,7 +83,6 @@ public final class TurretRehome {
     private int ringN;
     private int ringHead;
 
-    /** A new OpMode (INIT): IDLE, no tries. */
     public void reset() {
         state = SuperState.Rehome.IDLE;
         event = Event.NONE;
@@ -111,15 +92,6 @@ public final class TurretRehome {
         setNow = false;
         stallSinceS = Double.NaN;
         ringN = 0;
-    }
-
-    /** A CH reset mid-seek (the relative counts restarted): back to WAIT_SAFE. */
-    public void chReset(double tS) {
-        if (state == SuperState.Rehome.SEEK || state == SuperState.Rehome.DETECT
-                || state == SuperState.Rehome.BACK_OFF) {
-            go(SuperState.Rehome.WAIT_SAFE, tS);
-            event = Event.ABORTED;
-        }
     }
 
     public void update(In in) {
@@ -148,14 +120,9 @@ public final class TurretRehome {
                 break;
             case SEEK:
             case DETECT:
-                if (!stillSafe(in) || !in.rawValid) {
-                    abort(in.tS);
-                    break;
+                if (mayMove(in)) {
+                    seek(in);
                 }
-                if (timedOut(in)) {
-                    break;
-                }
-                seek(in);
                 break;
             case SET:
                 go(SuperState.Rehome.BACK_OFF, in.tS);
@@ -163,14 +130,9 @@ public final class TurretRehome {
                 backOff(in);
                 break;
             case BACK_OFF:
-                if (!stillSafe(in) || !in.rawValid) {
-                    abort(in.tS);
-                    break;
+                if (mayMove(in)) {
+                    backOff(in);
                 }
-                if (timedOut(in)) {
-                    break;
-                }
-                backOff(in);
                 break;
             case VERIFY:
                 if (!in.zeroValid) {
@@ -186,7 +148,6 @@ public final class TurretRehome {
                 }
                 break;
             default:
-                // FAULT: INVALID for the OpMode
                 break;
         }
     }
@@ -239,7 +200,6 @@ public final class TurretRehome {
         if (in.tS - stallSinceS < debounceS - 1e-9) {
             return;
         }
-        // the stop is recognized
         power = 0.0;
         if (!Double.isNaN(predictedStopRaw) && Math.abs(in.raw - predictedStopRaw) / CPR > predictWindowRad) {
             event = Event.SUSPECT;
@@ -262,7 +222,7 @@ public final class TurretRehome {
     private void backOff(In in) {
         double v = in.countsPerS / CPR;
         if (!suspectInFlight) {
-            // after SET: to -185 deg on the new zero
+            // after SET: back off on the new zero
             if (!Double.isNaN(in.angleRad) && in.angleRad >= backoffTargetRad - 1e-6) {
                 power = 0.0;
                 go(SuperState.Rehome.VERIFY, in.tS);
@@ -270,7 +230,7 @@ public final class TurretRehome {
                 return;
             }
         } else if ((in.raw - backoffFromRaw) / CPR >= suspectBackoffRad) {
-            // after a SUSPECT stall: back off, then seek again (slow, nothing trusted)
+            // after a SUSPECT stall: back off, then seek again
             power = 0.0;
             go(SuperState.Rehome.SEEK, in.tS);
             stallSinceS = Double.NaN;
@@ -292,12 +252,18 @@ public final class TurretRehome {
         }
     }
 
-    private boolean timedOut(In in) {
-        if (in.tS - tryStartS < tryTimeoutS - 1e-9) {
+    /** Aborts the try when it is no longer safe, and fails it on its timeout. */
+    private boolean mayMove(In in) {
+        if (!stillSafe(in) || !in.rawValid) {
+            go(SuperState.Rehome.WAIT_SAFE, in.tS);
+            event = Event.ABORTED;
             return false;
         }
-        event = Event.TIMEOUT;
-        failTry(in.tS);
+        if (in.tS - tryStartS >= tryTimeoutS - 1e-9) {
+            event = Event.TIMEOUT;
+            failTry(in.tS);
+            return false;
+        }
         return true;
     }
 
@@ -313,14 +279,7 @@ public final class TurretRehome {
         }
     }
 
-    private void abort(double tS) {
-        go(SuperState.Rehome.WAIT_SAFE, tS);
-        event = Event.ABORTED;
-        power = 0.0;
-    }
-
     private double speedLoop(double want, double v, double dtS) {
-        // an integrating speed loop: it starts at half the cap each move and keeps its power between loops
         double p = drivePower == 0.0 || Math.signum(drivePower) != Math.signum(want)
                 ? 0.5 * powerMax * Math.signum(want) : drivePower;
         double dt = dtS > 0.0 && !Double.isNaN(dtS) ? dtS : 0.0;
@@ -344,7 +303,7 @@ public final class TurretRehome {
         }
     }
 
-    /** Counts moved over the detect window (a large number until the window is covered). */
+    /** Counts moved over the detect window; infinite until the window is covered. */
     private double windowMoved(double tS, long raw) {
         for (int i = 1; i <= ringN; i++) {
             int k = (ringHead - i + RING * 2) % RING;
@@ -355,7 +314,6 @@ public final class TurretRehome {
         return Double.POSITIVE_INFINITY;
     }
 
-    // ------------------------------------------------------------------------------------------- outputs
     public SuperState.Rehome state() {
         return state;
     }
@@ -364,18 +322,17 @@ public final class TurretRehome {
         return event;
     }
 
-    /** The re-home drives the turret this loop (its power replaces every other turret command). */
+    /** The re-home's power then replaces every other turret command. */
     public boolean ownsTurret() {
         return state == SuperState.Rehome.SEEK || state == SuperState.Rehome.DETECT || state == SuperState.Rehome.SET
                 || state == SuperState.Rehome.BACK_OFF;
     }
 
-    /** Turret power this loop (|p| at most {@code REHOME_POWER_MAX}). */
     public double power() {
         return power;
     }
 
-    /** True on the SET loop: store the offset from {@link #setRaw} and clear the turret's range latch. */
+    /** The SET loop: the superstructure stores the offset from {@link #setRaw} and clears the range latch. */
     public boolean setNow() {
         return setNow;
     }
@@ -392,7 +349,6 @@ public final class TurretRehome {
         return state == SuperState.Rehome.FAULT;
     }
 
-    /** This try's timeout (s). */
     public double tryTimeoutS() {
         return tryTimeoutS;
     }

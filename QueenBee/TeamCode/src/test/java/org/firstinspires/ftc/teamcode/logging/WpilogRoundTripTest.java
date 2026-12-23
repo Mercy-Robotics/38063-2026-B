@@ -10,11 +10,9 @@ import java.util.Map;
 import org.junit.Test;
 
 /**
- * {@code WpilogRoundTripTest}: a written WPILOG reads back with every entry, type, and
- * metadata JSON; and the writer's bytes equal a fixture that Kinetic's own writer made ({@code logging/kinetic-fixture
- * .wpilog}, from {@code make-kinetic-fixture.mjs} over the app's {@code wpilog.ts} and {@code wpilogMap.ts}): entry names
- * with a leading '/', the types, pose metadata, and {@code Kinetic/Marks} with the kinds robot, shot, and diag. The app's
- * own import of those bytes is {@code kinetic-fixture.import.json}. Re-made at M8 and every Kinetic re-pin.
+ * A written WPILOG reads back exactly, and its bytes equal {@code logging/kinetic-fixture.wpilog}, which Kinetic's own writer
+ * made ({@code make-kinetic-fixture.mjs}; {@code kinetic-fixture.import.json} is the app's import of it). Re-make both at
+ * every Kinetic re-pin.
  */
 public class WpilogRoundTripTest {
     private static final String EXTRA = "{\"source\":\"queenbee\",\"format\":1,\"fixture\":\"kinetic-import\"}";
@@ -51,13 +49,7 @@ public class WpilogRoundTripTest {
     public void writerBytesEqualKineticFixture() throws Exception {
         byte[] fixture = LogTestFiles.readBytes(LogTestFiles.resource("logging/kinetic-fixture.wpilog"));
         byte[] ours = queenBeeFixture();
-        assertEquals("fixture length", fixture.length, ours.length);
-        for (int i = 0; i < fixture.length; i++) {
-            if (fixture[i] != ours[i]) {
-                throw new AssertionError("first byte difference at offset " + i + ": Kinetic " + (fixture[i] & 0xFF)
-                        + ", Queen Bee " + (ours[i] & 0xFF));
-            }
-        }
+        assertArrayEquals(fixture, ours);
     }
 
     @Test

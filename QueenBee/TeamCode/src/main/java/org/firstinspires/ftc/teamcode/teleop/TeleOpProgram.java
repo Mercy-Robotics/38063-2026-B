@@ -23,44 +23,24 @@ import org.firstinspires.ftc.teamcode.superstructure.SuperState;
 import org.firstinspires.ftc.teamcode.superstructure.Superstructure;
 
 /**
- * The pure TeleOp program behind the {@code QbTeleOp} and {@code QbManualTeleOp} shells:
- * it builds and owns the TeleOp parts, so a shell (or a test) only wires them into {@code Robot}:
- * <ul>
- *   <li>{@link #requestSource()}: step 7, {@link DriverIntent} (with {@link Assists}, {@link ForcedPark}, the pickers);</li>
- *   <li>{@link #driveStep()}: step 10, {@link TeleOpDrive};</li>
- *   <li>{@link #outputs}: after step 9, the rumble ({@link Feedback}) and the LED ({@link Leds}); both allowed in INIT;</li>
- *   <li>the Driver Station text: {@code telemetry/DsScreen} reads this program (5 Hz);</li>
- *   <li>{@link #startAllowed}: START is refused on a FATAL Robot Check finding;</li>
- *   <li>{@link #labels()}: the Kinetic controls overlay of the current mode ({@link Bindings#labels});</li>
- *   <li>{@link #fillDock}: before step 9, the FLOWER dock facts the shovel machine reads.</li>
- * </ul>
- * No hardware, no SDK class: it runs the same on the robot, in SIM, and in a unit test. Allocation-free after
- * construction except {@link #labels()} (called on a mode change only).
+ * Builds and owns the TeleOp parts of the {@code QbTeleOp} and {@code QbManualTeleOp} OpModes, with no hardware or SDK
+ * class, so SIM and the tests run the same program. {@code RobotHooks} wires it into {@code Robot}.
  */
 public final class TeleOpProgram {
-    /** Length of the 1:00 white flash. */
+    /** Length of the white flash at 1:00 left. */
     private static final double ENDGAME_CUE_S = 2.0;
 
-    /**
-     * The FLOWER drain must end at least this long before the forced park's start to run at the takeover (s; * 12.3: after SEAT the drain finishes only if it fits) [est: two stage waits plus the sweep in].
-     */
+    /** The FLOWER drain must end this long before the forced park's start (est: two stage waits plus the sweep in). */
     public static final double DRAIN_FIT_S = 2.0;
-    /** The last 20 s "go park" LED runs this long. */
+    /** Length of the "go park" LED. */
     public static final double GO_PARK_S = 5.0;
-    /** "Go park" starts with this much TeleOp left (s). */
+    /** "Go park" starts with this much TeleOp left. */
     public static final double GO_PARK_LEFT_S = 20.0;
 
     private final Bindings.OpMode opMode;
-    private final TuningView view;
-    private final AccelCaps caps;
-    private final TargetPicker picker;
-    private final ShotSpots spots;
-    private final ParkTimer timer;
-    private final ParkSpotChooser chooser;
-    private final Assists assists;
-    private final ForcedPark park;
+    private final ShotSpots spots = new ShotSpots();
     private final Feedback feedback = new Feedback();
-    private final Leds leds;
+    private final Leds leds = new Leds();
     private final DriverIntent intent;
     private final TeleOpDrive drive;
     private TeleOpMode labelsMode;
@@ -68,17 +48,14 @@ public final class TeleOpProgram {
 
     public TeleOpProgram(Bindings.OpMode opMode, TuningView view) {
         this.opMode = opMode;
-        this.view = view;
-        caps = new AccelCaps(view);
-        picker = new TargetPicker();
-        spots = new ShotSpots();
-        timer = new ParkTimer(caps);
-        chooser = new ParkSpotChooser(timer);
-        // AUTONOMY.md 7: every assist drive and the forced park route around the HIVE frame (G417)
-        assists = new Assists(view, caps, new DriveToPose(caps).useDetour(true),
-                new DockController(new DriveToPose(caps).useDetour(true)), spots, chooser, picker);
-        park = new ForcedPark(view, timer, new ParkSpotChooser(timer), new DriveToPose(caps).useDetour(true));
-        leds = new Leds();
+        AccelCaps caps = new AccelCaps(view);
+        TargetPicker picker = new TargetPicker();
+        ParkTimer timer = new ParkTimer(caps);
+        // every assist drive and the forced park route around the HIVE frame (G417)
+        Assists assists = new Assists(view, caps, new DriveToPose(caps).useDetour(true),
+                new DockController(new DriveToPose(caps).useDetour(true)), spots, new ParkSpotChooser(timer), picker);
+        ForcedPark park = new ForcedPark(view, timer, new ParkSpotChooser(timer),
+                new DriveToPose(caps).useDetour(true));
         intent = new DriverIntent(new Bindings.Reader(opMode),
                 new ModePicker(opMode == Bindings.OpMode.QB_MANUAL_TELEOP), new StartChoice(), picker, assists, park,
                 feedback, view);
@@ -90,7 +67,7 @@ public final class TeleOpProgram {
         return fatal;
     }
 
-    /** A new OpMode: every part back to its start. */
+    /** A new OpMode. */
     public void reset() {
         intent.reset();
         drive.reset();
@@ -114,17 +91,15 @@ public final class TeleOpProgram {
         return drive;
     }
 
-    public Bindings.OpMode opMode() {
-        return opMode;
-    }
-
-    /** START is allowed unless Robot Check found a FATAL problem. */
+    /** START is refused on a FATAL Robot Check finding. */
     public boolean startAllowed(HealthReport report) {
         fatal = report != null && report.hasFatal();
         return !fatal;
     }
 
-    /** The Kinetic controls overlay for the current mode; null when it has not changed since the last call. */
+    /**
+     * The Kinetic controls overlay for the current mode; null when it has not changed since the last call. Allocates.
+     */
     public List<Bindings.Label> labels() {
         TeleOpMode m = intent.mode();
         if (m == labelsMode) {
@@ -134,11 +109,10 @@ public final class TeleOpProgram {
         return Bindings.labels(opMode, m);
     }
 
-    /** After step 9: the rumble and the LED from this loop's state. */
+    /** After step 9: the rumble and the LED. */
     public void outputs(Inputs in, RobotState s, LoopContext ctx, GamepadOutputs pads, LedOutputs led) {
         double tS = ctx.tS;
         SuperState sup = s.sup;
-        // rumble from the superstructure's events
         int r = sup.rumbleFlags;
         if ((r & SuperState.RUMBLE_FAULT) != 0) {
             feedback.cue(Feedback.Cue.FAULT, Feedback.BOTH, tS);
@@ -148,7 +122,6 @@ public final class TeleOpProgram {
             feedback.cue(Feedback.Cue.FIRED, Feedback.PAD1, tS);
         }
         feedback.update(tS, pads);
-        // the LED
         LedPattern.In li = leds.in();
         li.clear();
         li.alliance = intent.alliance();
@@ -178,9 +151,8 @@ public final class TeleOpProgram {
     }
 
     /**
-     * Before step 9: what the LT dock knows about the FLOWER this loop, for the shovel machine's gates (deploy standoff,
-     * dock lateral and yaw gates, the forced park's drain fit). The webcam facts (FLOWER stack, NECTAR on the column, the
-     * sweep check, the abort) stay at their fail-closed defaults until the webcam detector exists.
+     * Before step 9: the FLOWER dock facts for the shovel machine. The webcam facts (FLOWER stack, NECTAR, sweep check,
+     * abort) stay at their fail-closed defaults: no detector fills them yet.
      */
     public void fillDock(RobotState s, double tS, Superstructure.DockFacts f) {
         Assists a = intent.assists();
@@ -198,10 +170,6 @@ public final class TeleOpProgram {
 
     public Feedback feedback() {
         return feedback;
-    }
-
-    public Leds leds() {
-        return leds;
     }
 
     public ShotSpots shotSpots() {

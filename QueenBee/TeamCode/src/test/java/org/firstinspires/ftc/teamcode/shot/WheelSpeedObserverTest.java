@@ -9,15 +9,11 @@ import java.util.Random;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.junit.Test;
 
-/**
- *: the 2-state filter on synthetic 42-count positions (with read-time jitter)
- * settles inside the at-speed band; the hub velocity register sharpens it; it tracks a ball's load step;
- * {@code predictAtRelease} matches the plant over tau; an input older than one loop is refused (fails closed).
- */
 public class WheelSpeedObserverTest {
     private static final double LOOP_S = 0.02;
+    private static final double NO_HUB = Double.NaN;
 
-    /** The same flywheel model as the observer, integrated finely; positions in exact radians. */
+    /** The observer's flywheel model, integrated finely. */
     private static final class Plant {
         final ShotParams p = ShotFixtures.params();
         final double j = QbConfig.Shooter.INERTIA_MAIN_KG_M2;
@@ -55,11 +51,11 @@ public class WheelSpeedObserverTest {
             double dt = LOOP_S + 0.001 * rnd.nextGaussian();
             plant.run(volts, dt);
             t += dt;
-            assertTrue(obs.update(volts, plant.counts(), dt, t));
+            assertTrue(obs.update(volts, plant.counts(), NO_HUB, dt, t));
         }
         double band = ShotFixtures.params().wheelAtSpeedRel;
         assertEquals("speed", plant.omega, obs.radPerS(), band * plant.omega);
-        // position alone stays noisy (5.4: the read-time jitter is position noise); the register is what sharpens it
+        // position alone stays noisy from the read-time jitter; the register sharpens it
         assertTrue("varRel " + obs.varRel(), obs.varRel() > 0 && Double.isFinite(obs.varRel()));
         positionOnlyVarRel = obs.varRel();
     }
@@ -114,29 +110,26 @@ public class WheelSpeedObserverTest {
         assertTrue(predicted > start);
         assertEquals(plant.omega, predicted, 0.005 * plant.omega);
         assertEquals(start, obs.predictAtRelease(11.0, 0.0), 0.0);
-        // the model's time constant is about 0.6 s
         assertEquals(0.6, 1.0 / obs.decayRatePerS(), 0.06);
     }
 
     @Test
     public void staleOrBadInputFailsClosed() {
         WheelSpeedObserver obs = new WheelSpeedObserver(ShotFixtures.params());
-        assertFalse(obs.fresh(0.0, LOOP_S));
+        assertEquals(0, obs.updates());
         assertEquals(Double.POSITIVE_INFINITY, obs.inputAgeS(0.0), 0.0);
-        assertTrue(obs.update(9.0, 0, LOOP_S, 0.00));
-        assertTrue(obs.update(9.0, 5, LOOP_S, 0.02));
-        assertTrue(obs.fresh(0.03, LOOP_S));
-        // an input older than one loop is refused
-        assertFalse(obs.fresh(0.02 + 1.5 * LOOP_S, LOOP_S));
+        assertTrue(obs.update(9.0, 0, NO_HUB, LOOP_S, 0.00));
+        assertTrue(obs.update(9.0, 5, NO_HUB, LOOP_S, 0.02));
+        assertEquals(0.01, obs.inputAgeS(0.03), 1e-12);
         double before = obs.radPerS();
-        assertFalse(obs.update(Double.NaN, 9, LOOP_S, 0.04));
-        assertFalse(obs.update(9.0, 9, Double.POSITIVE_INFINITY, 0.04));
-        assertFalse(obs.update(9.0, 9, 0.0, 0.04));
-        assertFalse(obs.update(9.0, 9, -0.01, 0.04));
+        assertFalse(obs.update(Double.NaN, 9, NO_HUB, LOOP_S, 0.04));
+        assertFalse(obs.update(9.0, 9, NO_HUB, Double.POSITIVE_INFINITY, 0.04));
+        assertFalse(obs.update(9.0, 9, NO_HUB, 0.0, 0.04));
+        assertFalse(obs.update(9.0, 9, NO_HUB, -0.01, 0.04));
         assertEquals(before, obs.radPerS(), 0.0);
         assertEquals(0.02, obs.inputAgeS(0.04), 1e-12);
         obs.reset(100.0);
         assertEquals(100.0, obs.radPerS(), 0.0);
-        assertFalse(obs.fresh(0.04, LOOP_S));
+        assertEquals(Double.POSITIVE_INFINITY, obs.inputAgeS(0.04), 0.0);
     }
 }

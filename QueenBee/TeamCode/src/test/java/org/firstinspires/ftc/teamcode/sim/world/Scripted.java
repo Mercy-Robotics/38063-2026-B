@@ -3,58 +3,44 @@ package org.firstinspires.ftc.teamcode.sim.world;
 import org.firstinspires.ftc.teamcode.sim.SimWorld;
 
 /**
- * SCRIPTED: time-stamped waypoints in match seconds (x, y m, heading rad, frame F); the agent tracks
- * the pose interpolated at the match time (feed-forward along the segment plus a proportional correction), holds the
- * first pose before the first time and the last pose after the last. Used for the world-record partner's route (with
- * {@link Donor}) and any hand-written traffic. Deterministic; no allocation per step.
+ * Follows time-stamped waypoints (match s, x and y m, heading rad): feed-forward along the segment plus a proportional
+ * correction. It stands where it is before the first time and holds the last pose after the last.
  */
 public final class Scripted implements AgentPolicy {
     private final double[] t;
     private final double[] x;
     private final double[] y;
     private final double[] h;
-    /** Speed cap (m/s). */
-    public double maxMps = Arena.AGENT_MAX_MPS;
 
-    /** Waypoints: times strictly increasing; all four arrays the same length (at least 1). */
-    public Scripted(double[] t, double[] x, double[] y, double[] h) {
-        if (t.length == 0 || x.length != t.length || y.length != t.length || h.length != t.length) {
-            throw new IllegalArgumentException("waypoint arrays must be non-empty and the same length");
-        }
-        for (int i = 1; i < t.length; i++) {
-            if (!(t[i] > t[i - 1])) {
+    private Scripted(int n) {
+        t = new double[n];
+        x = new double[n];
+        y = new double[n];
+        h = new double[n];
+    }
+
+    /** One waypoint per row of (t, x, y, heading), the times increasing. */
+    public static Scripted of(double[][] rows) {
+        Scripted s = new Scripted(rows.length);
+        for (int i = 0; i < rows.length; i++) {
+            if (i > 0 && !(rows[i][0] > rows[i - 1][0])) {
                 throw new IllegalArgumentException("waypoint times must increase");
             }
+            s.t[i] = rows[i][0];
+            s.x[i] = rows[i][1];
+            s.y[i] = rows[i][2];
+            s.h[i] = rows[i][3];
         }
-        this.t = t.clone();
-        this.x = x.clone();
-        this.y = y.clone();
-        this.h = h.clone();
+        return s;
     }
 
-    /** One waypoint list from rows of (t, x, y, heading). */
-    public static Scripted of(double[][] rows) {
-        int n = rows.length;
-        double[] t = new double[n];
-        double[] x = new double[n];
-        double[] y = new double[n];
-        double[] h = new double[n];
-        for (int i = 0; i < n; i++) {
-            t[i] = rows[i][0];
-            x[i] = rows[i][1];
-            y[i] = rows[i][2];
-            h[i] = rows[i][3];
+    /** The segment (from waypoint k to k + 1) that match time {@code tS} falls in. */
+    private int segment(double tS) {
+        int k = 0;
+        while (k < t.length - 2 && tS >= t[k + 1]) {
+            k++;
         }
-        return new Scripted(t, x, y, h);
-    }
-
-    public int size() {
-        return t.length;
-    }
-
-    /** The last waypoint's time (s). */
-    public double endS() {
-        return t[t.length - 1];
+        return k;
     }
 
     @Override
@@ -65,25 +51,16 @@ public final class Scripted implements AgentPolicy {
         double th;
         double fx = 0.0;
         double fy = 0.0;
-        if (tS <= t[0] || n == 1) {
-            tx = x[0];
-            ty = y[0];
-            th = h[0];
-            if (n == 1 || tS < t[0]) {
-                // before the route: hold the start pose
-                tx = n == 1 ? x[0] : self.xM;
-                ty = n == 1 ? y[0] : self.yM;
-                th = n == 1 ? h[0] : self.headingRad;
-            }
+        if (tS < t[0]) {
+            tx = self.xM;
+            ty = self.yM;
+            th = self.headingRad;
         } else if (tS >= t[n - 1]) {
             tx = x[n - 1];
             ty = y[n - 1];
             th = h[n - 1];
         } else {
-            int k = 0;
-            while (k < n - 2 && tS >= t[k + 1]) {
-                k++;
-            }
+            int k = segment(tS);
             double dt = t[k + 1] - t[k];
             double u = (tS - t[k]) / dt;
             tx = x[k] + u * (x[k + 1] - x[k]);
@@ -92,11 +69,8 @@ public final class Scripted implements AgentPolicy {
         }
         // the feed-forward leads by the drive's time constant, so the lagging drive meets each waypoint on time
         double lead = tS + Arena.AGENT_TAU_S;
-        if (n > 1 && lead > t[0] && lead < t[n - 1]) {
-            int k = 0;
-            while (k < n - 2 && lead >= t[k + 1]) {
-                k++;
-            }
+        if (lead > t[0] && lead < t[n - 1]) {
+            int k = segment(lead);
             double dt = t[k + 1] - t[k];
             fx = (x[k + 1] - x[k]) / dt;
             fy = (y[k + 1] - y[k]) / dt;
@@ -104,9 +78,9 @@ public final class Scripted implements AgentPolicy {
         double vx = fx + Steer.KP * (tx - self.xM);
         double vy = fy + Steer.KP * (ty - self.yM);
         double v = Math.sqrt(vx * vx + vy * vy);
-        if (v > maxMps) {
-            vx *= maxMps / v;
-            vy *= maxMps / v;
+        if (v > Arena.AGENT_MAX_MPS) {
+            vx *= Arena.AGENT_MAX_MPS / v;
+            vy *= Arena.AGENT_MAX_MPS / v;
         }
         out[0] = vx;
         out[1] = vy;

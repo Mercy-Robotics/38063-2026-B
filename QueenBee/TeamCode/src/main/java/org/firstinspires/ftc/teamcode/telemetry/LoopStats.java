@@ -7,10 +7,7 @@ import org.firstinspires.ftc.teamcode.core.LoopSection;
 import org.firstinspires.ftc.teamcode.core.LoopTimer;
 import org.firstinspires.ftc.teamcode.core.TxCounter;
 
-/**
- * The {@code Loop/*} group (ARCHITECTURE.md 5.7): loop health from {@link LoopTimer} and {@link TxCounter}, published by
- * {@link Publisher} every loop with {@code Kinetic.inputs}. Diagnostics only. Filled in place; allocation-free.
- */
+/** The {@code Loop/*} group: loop health. Diagnostics only: robot code never reads it. */
 public final class LoopStats {
     public long loopIndex;
     @KineticInput(units = "ms") public double dtMs;
@@ -24,7 +21,6 @@ public final class LoopStats {
     public LoopSection slowest = LoopSection.CLOCK;
     public int txTotal;
 
-    /** Copies this loop's numbers. */
     public void fill(LoopContext ctx, LoopTimer timer, TxCounter tx) {
         loopIndex = ctx.loopIndex;
         dtMs = ctx.dtS * 1000.0;

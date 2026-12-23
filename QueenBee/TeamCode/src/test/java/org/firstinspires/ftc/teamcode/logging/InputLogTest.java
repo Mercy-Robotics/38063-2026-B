@@ -6,20 +6,19 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
+import java.util.Arrays;
 import java.util.SplittableRandom;
 
+import org.junit.Assume;
+import org.junit.Test;
+
+import org.firstinspires.ftc.teamcode.core.Alerts;
 import org.firstinspires.ftc.teamcode.core.LoopContext;
 import org.firstinspires.ftc.teamcode.io.Inputs;
 import org.firstinspires.ftc.teamcode.io.Outputs;
 import org.firstinspires.ftc.teamcode.io.replay.ReplayLog;
-import org.junit.Assume;
-import org.junit.Test;
 
-/**
- * {@code InputLogTest}: the ring is sized for 1 to 2 s of worst-case loops; on an SD
- * stall it fills, drops whole loops, and counts, never stalling the loop; every loop's records carry its loop index, so a
- * drop leaves a visible gap; records are fixed layout and read back bit for bit; no allocation per loop.
- */
+/** The input log: lossless frames in loop order, whole-loop drops on an SD stall, and no allocation per loop. */
 public class InputLogTest {
     private static void runLoops(LogFixtures.MemoryLog m, int from, int to, Inputs in, Outputs out, SplittableRandom rng,
             boolean pump, byte[][][] keepIn) {
@@ -33,8 +32,8 @@ public class InputLogTest {
             if (keepIn != null) {
                 for (int g = 0; g < m.schema.inputGroups(); g++) {
                     r.clear();
-                    m.schema.writeInput(g, in, r);
-                    keepIn[i][g] = java.util.Arrays.copyOf(r.bytes(), r.length());
+                    in.group(g).write(r);
+                    keepIn[i][g] = Arrays.copyOf(r.bytes(), r.length());
                 }
             }
             if (pump) {
@@ -48,7 +47,6 @@ public class InputLogTest {
         LogSchema s = LogSchema.standard(LogMetadata.World.ROBOT);
         double seconds = s.ringBytes() / (s.worstFrameBytes() * LogSchema.DESIGN_LOOP_HZ);
         assertTrue("ring holds " + seconds + " s of worst-case loops", seconds >= 1.0 && seconds <= 2.0);
-        assertTrue("frame buffer holds the worst case", s.frameBytes() >= s.worstFrameBytes());
     }
 
     @Test
@@ -134,7 +132,7 @@ public class InputLogTest {
     @Test
     public void alertEdgesAndMarksAreKineticMarks() throws Exception {
         LogFixtures.MemoryLog m = new LogFixtures.MemoryLog(LogMetadata.World.ROBOT, 0);
-        int gap = m.alerts.register("LONG_GAP", org.firstinspires.ftc.teamcode.core.Alerts.Level.WARNING);
+        int gap = m.alerts.register("LONG_GAP", Alerts.Level.WARNING);
         Inputs in = new Inputs();
         Outputs out = new Outputs();
         LoopContext ctx = new LoopContext();
@@ -184,21 +182,10 @@ public class InputLogTest {
     @Test
     public void poseSourcesAreReadAtStep14AndOnlyOneAlertsIsUsed() throws Exception {
         LogFixtures.MemoryLog m = new LogFixtures.MemoryLog(LogMetadata.World.SIM, 0);
-        double[] fused = {0.5, 0.25, 0.1};
         boolean[] valid = {false};
-        m.log.setPoseSource(new PoseSource() {
-            @Override public boolean poseValid() { return valid[0]; }
-            @Override public double poseXM() { return fused[0]; }
-            @Override public double poseYM() { return fused[1]; }
-            @Override public double poseHeadingRad() { return fused[2]; }
-        });
-        m.log.setTruthSource(new PoseSource() {
-            @Override public boolean poseValid() { return true; }
-            @Override public double poseXM() { return 0.5; }
-            @Override public double poseYM() { return 0.26; }
-            @Override public double poseHeadingRad() { return 0.1; }
-        });
-        org.firstinspires.ftc.teamcode.core.Alerts other = new org.firstinspires.ftc.teamcode.core.Alerts();
+        m.log.setPoseSource(pose(valid, 0.5, 0.25, 0.1));
+        m.log.setTruthSource(pose(new boolean[] {true}, 0.5, 0.26, 0.1));
+        Alerts other = new Alerts();
         m.log.attachAlerts(other);
         assertTrue("the first Alerts wins", other.find(InputLog.ALERT_LOG_OFF) < 0);
         assertTrue(m.alerts.find(InputLog.ALERT_LOG_OFF) >= 0);
@@ -213,6 +200,30 @@ public class InputLogTest {
         assertEquals("no pose until the source is valid", 2, log.entry(LogSchema.FIELD_ROBOT).records.size());
         assertEquals(3, log.entry(LogSchema.FIELD_TRUTH).records.size());
         assertArrayEquals(new double[] {0.5, 0.26, 0.1}, log.entry(LogSchema.FIELD_TRUTH).records.get(0).asDoubles(), 0);
+    }
+
+    private static PoseSource pose(boolean[] valid, double xM, double yM, double headingRad) {
+        return new PoseSource() {
+            @Override
+            public boolean poseValid() {
+                return valid[0];
+            }
+
+            @Override
+            public double poseXM() {
+                return xM;
+            }
+
+            @Override
+            public double poseYM() {
+                return yM;
+            }
+
+            @Override
+            public double poseHeadingRad() {
+                return headingRad;
+            }
+        };
     }
 
     @Test
@@ -238,7 +249,7 @@ public class InputLogTest {
         Outputs out = new Outputs();
         LoopContext ctx = new LoopContext();
         SplittableRandom rng = new SplittableRandom(11);
-        int gap = m.alerts.register("LONG_GAP", org.firstinspires.ftc.teamcode.core.Alerts.Level.WARNING);
+        int gap = m.alerts.register("LONG_GAP", Alerts.Level.WARNING);
         for (int i = 0; i < 2000; i++) {
             LogFixtures.context(ctx, i, 0);
             LogFixtures.busy(in, out, i, rng);
@@ -265,10 +276,10 @@ public class InputLogTest {
             }
         };
         long[] windows = new long[5];
-        java.util.Arrays.fill(windows, -1);
+        Arrays.fill(windows, -1);
         long steady = meter.steadyState(tenThousand, windows.length, windows);
         System.out.println("InputLogTest: bytes per 10,000 logged loops after 2,000 warm-up, by window: "
-                + java.util.Arrays.toString(windows));
+                + Arrays.toString(windows));
         assertEquals("steady-state bytes allocated by 10,000 logged loops (InputLog and the inline writer)", 0, steady);
         assertTrue(m.discarded > 0);
     }

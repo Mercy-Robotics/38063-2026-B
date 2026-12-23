@@ -8,11 +8,7 @@ import org.firstinspires.ftc.teamcode.math.Angles;
 import org.firstinspires.ftc.teamcode.math.Kalman3;
 import org.junit.Test;
 
-/**
- * {@code T} (the seed arithmetic of  {@code OdometryOnlyPose}),
- * corrections turn about the robot, an APPLY fold moves {@code T} by exactly the estimator's correction and blocks the
- * next loop's range updates, a reset jump keeps the best pose, and nothing applies before a seed.
- */
+/** The odometry offset: seed arithmetic, corrections about the robot, estimator folds, and gates. */
 public class RangeLayerTest {
     private final Kalman3 k3 = new Kalman3();
     private final PoseUncertainty u = new PoseUncertainty(k3);
@@ -25,7 +21,7 @@ public class RangeLayerTest {
     }
 
     @Test
-    public void theSeedIsM1sArithmetic() {
+    public void theSeedArithmeticIsExact() {
         double ox = 0.123;
         double oy = -0.456;
         double oh = 0.789;
@@ -77,20 +73,6 @@ public class RangeLayerTest {
     }
 
     @Test
-    public void aResetJumpKeepsTheBestPose() {
-        rl.beginLoop(0.5, 0.5, 0.2);
-        rl.seed(2, 1, 1);
-        double bx = rl.bestX();
-        double by = rl.bestY();
-        double bh = rl.bestH();
-        rl.beginLoop(0, 0, 0); // the Pinpoint re-zeroed
-        rl.absorbOdometryJump(bx, by, bh);
-        assertEquals(bx, rl.bestX(), 1e-12);
-        assertEquals(by, rl.bestY(), 1e-12);
-        assertEquals(bh, rl.bestH(), 1e-12);
-    }
-
-    @Test
     public void nothingAppliesBeforeASeedAndGatesRefuse() {
         rl.beginLoop(0, 0, 0);
         assertFalse(rl.update1(0.01, 0, 1, 0, 0, 1e-4, open, rec));
@@ -101,7 +83,5 @@ public class RangeLayerTest {
         assertFalse(rl.update1(0.04, 0, 1, 0, 0, 1e-4, g, rec));
         assertEquals(RejectReason.OUTSIDE_GATE, rec.reason);
         assertTrue(rl.update1(0.02, 0, 1, 0, 0, 1e-4, g, rec));
-        assertEquals(1, rl.updatesThisLoop());
-        assertEquals(rec.dxM, rl.loopDxM(), 0.0);
     }
 }

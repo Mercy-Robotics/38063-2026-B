@@ -1,20 +1,15 @@
 package org.firstinspires.ftc.teamcode.io;
 
-/**
- * Both hubs: MANUAL bulk caching, battery voltage, link health. {@link #beginLoop} clears both
- * bulk caches at step 2, before any read; a read with no clear that loop returns last loop's values (the sim models
- * that exactly). The EH link watch runs through the shared {@code LinkWatch} policy.
- */
+/** Both hubs: MANUAL bulk caching, battery voltage, and link health. Never throws. */
 public interface HubIO {
-    static final double JAM_CURRENT_ALERT_A = 6.0; // MEASURE
+    double JAM_CURRENT_ALERT_A = 6.0; // MEASURE
 
-    /** Fills {@code in} from hardware, a sim plant, or a log record. Never throws. */
+    /** Fills {@code in} from hardware, a sim plant, or a log record. */
     void updateInputs(HubInputs in);
 
     /**
-     * Step 2: clear both bulk caches (MANUAL) for this loop and plan its paced reads. {@code tS} is the loop's one logged
-     * clock reading ({@code LoopContext.tS}): the EH probe period and the front-sensor measurement period run on it, so
-     * no IO needs a clock of its own for them. Never throws.
+     * Clears both bulk caches before any read (without it a read returns last loop's values) and plans this loop's paced
+     * reads. {@code tS} is the loop's one logged clock reading.
      */
     void beginLoop(long loopIndex, double tS);
 }

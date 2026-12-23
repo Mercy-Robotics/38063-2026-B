@@ -1,34 +1,24 @@
 package org.firstinspires.ftc.teamcode.io;
 
+import org.firstinspires.ftc.teamcode.logging.LogFields;
 import org.firstinspires.ftc.teamcode.logging.LogRecord;
 
 /**
- * The compute worker's result copied at step 3: sequence number and job kind; the payload stays
- * empty until. M4 adds the shot-surface rebuild state: which job and piece, the new
- * surface's identity (input-hash prefix and content CRC), whether it was swapped in at this loop boundary, and the rows
- * done, so replay rebuilds the same surface from the logged input block and swaps it on the same loop.
+ * The compute worker's result and shot-surface rebuild state. Replay rebuilds the same surface from the logged input
+ * block and swaps it on the same loop.
  */
-public final class WorkerInputs {
-    /** Result sequence number (0 = none). */
-    public long seq;
-    /** Job kind id (0 = none). */
-    public int jobKind;
-    /** Payload entries. */
+public final class WorkerInputs implements LogFields {
+    public long seq; // result sequence number (0 = none)
+    public int jobKind; // 0 = none
     public int payloadCount;
-    /** Shot-surface rebuild job sequence number (0 = none). */
-    public long surfaceJobSeq;
-    /** Its piece: {@code ShotParams.POLLEN}, {@code ShotParams.NECTAR}, or -1 (none). */
-    public int surfacePiece = -1;
-    /** The first 8 bytes of the rebuilt surface's input hash (0 = none). */
-    public long surfaceInputHash;
-    /** The rebuilt surface's content CRC-32 (0 = none). */
-    public int surfaceContentCrc;
-    /** The rebuilt surface was swapped in at this loop boundary. */
-    public boolean surfaceSwapped;
-    /** Elevation rows done in the running (or last) rebuild. */
-    public int surfaceRowsDone;
+    public long surfaceJobSeq; // 0 = none
+    public int surfacePiece = -1; // ShotParams.POLLEN or NECTAR; -1 = none
+    public long surfaceInputHash; // first 8 bytes of the rebuilt surface's input hash (0 = none)
+    public int surfaceContentCrc; // CRC-32 of the rebuilt surface (0 = none)
+    public boolean surfaceSwapped; // swapped in at this loop boundary
+    public int surfaceRowsDone; // elevation rows done in the running or last rebuild
 
-    /** Writes every field in the fixed order. */
+    @Override
     public void write(LogRecord r) {
         r.putLong(seq);
         r.putInt(jobKind);
@@ -41,7 +31,7 @@ public final class WorkerInputs {
         r.putInt(surfaceRowsDone);
     }
 
-    /** Reads every field in the order {@link #write} wrote them. */
+    @Override
     public void read(LogRecord r) {
         seq = r.getLong();
         jobKind = r.getInt();

@@ -13,7 +13,6 @@ import org.firstinspires.ftc.teamcode.teleop.TestView;
 import org.firstinspires.ftc.teamcode.config.Bindings;
 import org.junit.Test;
 
-/** PORT-MAP.md 6.8: 6 lines after PLAY at 5 Hz from one StringBuilder; INIT adds the gyro, turret zero, surface, and DISABLE_ lines. */
 public class DsScreenTest {
     private static String[] lines(DsScreen d) {
         return d.text().toString().split("\n", -1);
@@ -21,7 +20,7 @@ public class DsScreenTest {
 
     @Test
     public void playIsSixLines() {
-        DsScreen d = new DsScreen();
+        DsScreen d = new DsScreen(null);
         DsScreen.In in = d.in();
         in.init = false;
         in.mode = TeleOpMode.AIM_ASSIST;
@@ -36,7 +35,7 @@ public class DsScreenTest {
         d.update(0.0);
         String[] l = lines(d);
         assertEquals(DsScreen.PLAY_LINES, l.length);
-        assertEquals(DsScreen.PLAY_LINES, d.lines());
+        assertEquals(DsScreen.PLAY_LINES, lines(d).length);
         assertEquals("AIM_ASSIST  RED  1:06", l[0]);
         assertTrue(l[1], l[1].startsWith("Balls ") && l[1].endsWith("0/4"));
         assertEquals("Shot: WHEEL_NOT_AT_SPEED", l[2]);
@@ -58,18 +57,16 @@ public class DsScreenTest {
 
     @Test
     public void rebuildsAtFiveHertz() {
-        DsScreen d = new DsScreen();
+        DsScreen d = new DsScreen(null);
         d.in().init = false;
         assertTrue(d.update(0.0));
         assertFalse(d.update(0.1));
-        assertFalse(d.rebuilt());
         assertTrue(d.update(0.2));
-        assertTrue(d.rebuilt());
     }
 
     @Test
     public void initShowsGyroTurretZeroSurfaceAndDisabledSwitches() {
-        DsScreen d = new DsScreen();
+        DsScreen d = new DsScreen(null);
         DsScreen.In in = d.in();
         in.init = true;
         in.sup = new SuperState();
@@ -84,7 +81,7 @@ public class DsScreenTest {
         assertTrue(text, text.contains("Surface: OK"));
         assertTrue(text, text.contains("Balls: 3"));
         assertTrue(text, text.contains("OFF: DISABLE_SHOVEL, DISABLE_FORCED_PARK"));
-        assertTrue(d.lines() <= DsScreen.MAX_LINES);
+        assertTrue(lines(d).length <= 12);
     }
 
     @Test
@@ -97,7 +94,7 @@ public class DsScreenTest {
         assertTrue(d.text().toString(), d.text().toString().contains("OFF: DISABLE_FORCED_PARK"));
         r.play().run(0.24);
         d.update(r.prog, r.in, r.s, r.ctx);
-        assertEquals(DsScreen.PLAY_LINES, d.lines());
+        assertEquals(DsScreen.PLAY_LINES, lines(d).length);
         assertTrue(lines(d)[0], lines(d)[0].endsWith("2:00"));
     }
 
@@ -105,7 +102,7 @@ public class DsScreenTest {
     public void noAllocationAfterWarmUp() {
         AllocMeter meter = AllocMeter.create();
         assumeTrue(meter != null);
-        DsScreen d = new DsScreen();
+        DsScreen d = new DsScreen(null);
         DsScreen.In in = d.in();
         in.init = false;
         in.sup = new SuperState();

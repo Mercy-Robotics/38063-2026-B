@@ -10,11 +10,7 @@ import org.junit.Test;
 
 import java.util.SplittableRandom;
 
-/**
- * The wall cones: 9 rays by 3 rows
- * across 25 deg, blocked by balls, a partner robot, the HIVE, and FLOWERs, with a clear-panel read-through. Noise off,
- * so each reading is the geometric nearest return. Plants only.
- */
+/** Wall cones blocked by balls, a robot, the HIVE, and FLOWERs, plus read-through; noise off. */
 public class WallRaysBlockTest {
     private static final double L = FieldConfig.FIELD_SIZE_M;
 

@@ -5,24 +5,12 @@ import com.kinetic.KineticPoseEstimator;
 import org.firstinspires.ftc.teamcode.io.LimelightInputs;
 
 /**
- * Limelight frame bookkeeping: which result is new ({@code frameKey}), both
- * capture-time forms, the frame's age, per-tag image size from the corners, and the counts the log shows (new frames,
- * duplicates, frames the loop missed). It never solves a pose; {@code TagUpdate} does.
- *
- * <pre>
- * HUB_STAMP:  t_cap = hubStampNs - (captureLatencyMs + targetingLatencyMs) 1e6 + trimMs 1e6
- * STALENESS:  t_cap = readNs - (stalenessMs + captureLatencyMs + targetingLatencyMs) 1e6 + trimMs 1e6
- * </pre>
- *
- * <p>
- * It is also the seam to the pinned {@link KineticPoseEstimator}'s setup ({@link #newEstimator}, {@link #configure}):
- * the estimator's builder takes FTC-frame inches and degrees per second, so the unit names live here, outside the SI
- * packages; {@code QbLocalizer} passes converted values and never names an inch or degree setter itself.
- * <p>
- * Pure Java; no allocation after construction ({@link #newEstimator} runs once, at INIT).
+ * Limelight frame bookkeeping: which result is new, its capture time in both forms, its age, tag sizes, and the counts
+ * for the log. It never solves a pose. It also holds the setup of {@link KineticPoseEstimator}, whose API is in inches
+ * and degrees.
  */
 public final class Vision {
-    /** {@link #setTimeSource} values. */
+    /** Capture time from the hub's receive stamp, or from the read time less the reported staleness. */
     public static final int TIME_HUB_STAMP = 0;
     public static final int TIME_STALENESS = 1;
 
@@ -42,13 +30,12 @@ public final class Vision {
     private long lastNewReadNs;
     private long lastNewCaptureNs;
 
-    /** The capture-time form used ({@link #TIME_HUB_STAMP} or {@link #TIME_STALENESS}) and the trim (ms). */
     public void setTimeSource(int source, double trimMs) {
         timeSource = source == TIME_STALENESS ? TIME_STALENESS : TIME_HUB_STAMP;
         trimNs = (long) (trimMs * 1e6);
     }
 
-    /** Forgets the last frame and the counts (a new OpMode). */
+    /** A new OpMode. */
     public void clear() {
         haveKey = false;
         lastKey = 0L;
@@ -64,17 +51,15 @@ public final class Vision {
         lastNewCaptureNs = 0L;
     }
 
-    /** The HUB_STAMP capture time of a result (ns). */
     public static long captureHubStampNs(LimelightInputs in, long trimNs) {
         return in.hubStampNs - (long) ((in.captureLatencyMs + in.targetingLatencyMs) * 1e6) + trimNs;
     }
 
-    /** The STALENESS capture time of a result (ns). */
     public static long captureStalenessNs(LimelightInputs in, long trimNs) {
         return in.readNs - (long) ((in.stalenessMs + in.captureLatencyMs + in.targetingLatencyMs) * 1e6) + trimNs;
     }
 
-    /** One loop: classifies this loop's result. Call once per loop, before any gate. */
+    /** Call once per loop, before any gate. */
     public void update(LimelightInputs in) {
         newFrame = false;
         duplicate = false;
@@ -91,7 +76,7 @@ public final class Vision {
             return;
         }
         if (haveKey && lastNewCaptureNs != 0L && meanFrameNs > 0) {
-            // frames the loop never saw: the gap in capture time over the frame period, less one
+            // frames the loop never saw: the capture-time gap over the frame period, less one
             double gap = (captureNs - lastNewCaptureNs) / meanFrameNs;
             if (gap > 1.5) {
                 missed += (long) (gap - 0.5);
@@ -111,27 +96,24 @@ public final class Vision {
         frames++;
     }
 
-    /** This loop's result is a new frame (not a duplicate, Limelight connected). */
     public boolean newFrame() {
         return newFrame;
     }
 
-    /** This loop's result has the same frame key as the last processed one. */
     public boolean duplicate() {
         return duplicate;
     }
 
-    /** The capture time in the chosen form (ns). */
     public long captureNs() {
         return captureNs;
     }
 
-    /** The other form (logged beside it, 8.3). */
+    /** The other form, for the log. */
     public long captureAltNs() {
         return captureAltNs;
     }
 
-    /** The frame's age at its read (ns): {@code readNs - t_cap}; negative means captured after read (STALE, L7). */
+    /** Negative means captured after the read: stale. */
     public long ageNs(LimelightInputs in) {
         return in.readNs - captureNs;
     }
@@ -148,20 +130,17 @@ public final class Vision {
         return missed;
     }
 
-    /** Tag {@code i}'s horizontal no-crosshair angle (rad, right positive). */
+    /** Right positive. */
     public static double txRad(LimelightInputs in, int i) {
         return StrictMath.toRadians(in.txNcDeg[i]);
     }
 
-    /** Tag {@code i}'s vertical no-crosshair angle (rad, up positive). */
+    /** Up positive. */
     public static double tyRad(LimelightInputs in, int i) {
         return StrictMath.toRadians(in.tyNcDeg[i]);
     }
 
-    /**
-     * Tag {@code i}'s size across in the image (px): the mean of its two diagonals over sqrt(2), from the corners; NaN
-     * when the corners are all zero (not reported).
-     */
+    /** The tag's size in the image (px): the mean diagonal over sqrt(2); NaN with no corners reported. */
     public static double tagSizePx(LimelightInputs in, int i) {
         int k = 4 * i;
         double x0 = in.cornerX[k];
@@ -180,7 +159,6 @@ public final class Vision {
         return 0.5 * (d1 + d2) / Math.sqrt(2.0);
     }
 
-    /** The tag IDs the estimator accepts (30 to 45, Competition Manual TU13 9.9; built once). */
     private static int[] allowedIds(int first, int count) {
         int[] ids = new int[count];
         for (int i = 0; i < count; i++) {
@@ -189,27 +167,14 @@ public final class Vision {
         return ids;
     }
 
-    /**
-     * Builds the fused-pose estimator: "Fused", frame and vision frame "ftc", a 1.5 s buffer, the
-     * allowed tags, the field bounds (half the field size each way plus a 2 in margin, S from {@code FieldConfig}, never a
-     * literal), and {@code tunable(false)}: every gate value comes from {@link #configure}. {@code minArea} and
-     * {@code minIntervalMs} stay 0 (off). Setup only (it allocates).
-     *
-     * @param halfFieldInches half the field size (in), from {@code FieldConfig.FIELD_SIZE_M}
-     * @param firstTagId      the first HIVE tag ID
-     * @param tagCount        the number of HIVE tags
-     */
+    /** Setup only; it allocates. {@code tunable(false)}: every gate value comes from {@link #configure}. */
     public static KineticPoseEstimator newEstimator(double halfFieldInches, int firstTagId, int tagCount) {
         return new KineticPoseEstimator("Fused").frame("ftc").visionFrame("ftc").bufferSeconds(1.5)
                 .allowedTags(allowedIds(firstTagId, tagCount)).fieldBounds(halfFieldInches, halfFieldInches, 2)
                 .tunable(false);
     }
 
-    /**
-     * Pushes the estimator's gate values (each change of a shadowed {@code EST_*} tunable).
-     *
-     * @param mode {@code KineticPoseEstimator.SHADOW} or {@code APPLY}
-     */
+    /** @param mode {@code KineticPoseEstimator.SHADOW} or {@code APPLY} */
     public static void configure(KineticPoseEstimator est, int mode, double maxAgeMs, double maxJumpInches,
                                  int recoverFrames, double maxSpinDegPerSec, double maxSpeedInchesPerSec,
                                  double maxRangeInches, double odoStdInches, double odoStdRad) {

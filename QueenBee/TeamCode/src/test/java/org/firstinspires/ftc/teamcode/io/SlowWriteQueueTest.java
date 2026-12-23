@@ -7,20 +7,16 @@ import static org.junit.Assert.assertTrue;
 import java.util.ArrayList;
 import java.util.List;
 
-import org.firstinspires.ftc.teamcode.core.TxCounter;
-import org.firstinspires.ftc.teamcode.core.TxKind;
 import org.junit.Test;
 
-/** At most one slow write per loop; logged; a stop never waits in the queue. */
+import org.firstinspires.ftc.teamcode.core.TxCounter;
+import org.firstinspires.ftc.teamcode.core.TxKind;
+
 public class SlowWriteQueueTest {
     private final TxCounter tx = new TxCounter();
     private final List<String> done = new ArrayList<>();
-    private final SlowWriteQueue q = new SlowWriteQueue(tx, new SlowWriteQueue.Executor() {
-        @Override
-        public void execute(SlowWriteQueue.Kind kind, int device, int arg, double value) {
-            done.add(kind + "/" + device + "/" + arg);
-        }
-    });
+    private final SlowWriteQueue q = new SlowWriteQueue(tx,
+            (kind, device, arg, value) -> done.add(kind + "/" + device + "/" + arg));
 
     @Test
     public void atMostOnePerLoopInOrder() {
@@ -54,12 +50,12 @@ public class SlowWriteQueueTest {
     }
 
     @Test
-    public void aFullQueueDropsAndCounts() {
+    public void aFullQueueRefuses() {
         for (int i = 0; i < SlowWriteQueue.CAPACITY; i++) {
             assertTrue(q.offer(SlowWriteQueue.Kind.MOTOR_MODE, i, 0, 0));
         }
         assertFalse(q.offer(SlowWriteQueue.Kind.MOTOR_MODE, 999, 0, 0));
-        assertEquals(1, q.dropped());
+        assertEquals(SlowWriteQueue.CAPACITY, q.pending());
     }
 
     @Test
@@ -85,16 +81,13 @@ public class SlowWriteQueueTest {
     }
 
     @Test
-    public void aThrowingExecutorIsCountedNotPropagated() {
-        SlowWriteQueue bad = new SlowWriteQueue(tx, new SlowWriteQueue.Executor() {
-            @Override
-            public void execute(SlowWriteQueue.Kind kind, int device, int arg, double value) {
-                throw new IllegalStateException("bus");
-            }
+    public void aThrowingExecutorDoesNotPropagate() {
+        SlowWriteQueue bad = new SlowWriteQueue(tx, (kind, device, arg, value) -> {
+            throw new IllegalStateException("bus");
         });
         bad.offer(SlowWriteQueue.Kind.PINPOINT_SETTINGS, 0, 0, 0);
         bad.beginLoop();
         assertTrue(bad.runOne());
-        assertEquals(1, bad.failed());
+        assertEquals(0, bad.pending());
     }
 }

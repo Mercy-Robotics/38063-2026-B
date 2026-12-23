@@ -10,11 +10,6 @@ import org.firstinspires.ftc.teamcode.superstructure.Goal;
 import org.firstinspires.ftc.teamcode.superstructure.Requests;
 import org.junit.Test;
 
-/**
- * {@code AutoScoreTest} (the TeleOp side; {@code FireGate} itself is SHOT's): in AUTO_SCORE the robot
- * asks to fire every loop in {@link FireMode#AUTO_SCORE}, so it fires only when the gate passes; HOLD FIRE (D-pad left)
- * vetoes; FLOWER, park, and eject holds also veto (their goals hold fire).
- */
 public class AutoScoreTest {
     private static TeleOpRig playing() {
         TeleOpRig r = new TeleOpRig().play();
@@ -54,11 +49,8 @@ public class AutoScoreTest {
         assertTrue(r.releaseAll().hold(0, GamepadInputs.Y).step().fireHeld());
         assertTrue(r.releaseAll().hold(0, GamepadInputs.B).step().fireHeld());
         // LT at a FLOWER: the pull's goal holds fire
-        double[] axis = new double[2];
-        Assists.flowerAxis(r.intent().alliance(), 0, axis);
-        double[] n = new double[2];
-        org.firstinspires.ftc.teamcode.drive.DockController.wallNormal(axis[0], axis[1], n);
-        r.releaseAll().pose(axis[0] - n[0] * 0.6, axis[1] - n[1] * 0.6, Math.atan2(n[1], n[0]));
+        r.releaseAll();
+        AssistsTest.atFlower(r, 0, 0.6);
         Requests q = r.lt(1.0).step();
         assertSame(Goal.FLOWER, q.goal());
         assertTrue(q.fireHeld());

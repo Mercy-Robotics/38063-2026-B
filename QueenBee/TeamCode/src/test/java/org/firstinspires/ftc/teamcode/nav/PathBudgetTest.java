@@ -12,12 +12,9 @@ import org.firstinspires.ftc.teamcode.nav.avoid.StaticKeepOuts;
 import org.junit.Test;
 
 /**
- * The live path job's time (in the {@code WorkerBudgetTest} style): the PATH job runs the way the robot
- * runs it, one {@link PathService} request per chunk on a {@link ComputeWorker} (inline here), over a mix of TeleOp
- * requests (around the HIVE, along the walls, with zero to three robot circles). The hub estimate is the laptop p95
- * times {@link HubFactor} (family PLANNER); the gate is 30 ms (the TeleOp re-path deadline is
- * {@code Nav.PATH_TIMEOUT_MS}, and a late path is replaced by the cached leg, so the gate is about freshness, not
- * safety). {@code qb.timing}: {@code strict}, {@code ci} (3x), {@code report} (never fails).
+ * The path job's time on the compute worker over a mix of requests with up to three robot circles: the laptop p95 times
+ * {@link HubFactor} must stay under {@link #HUB_MS} (freshness, not safety: a late path is replaced by the cached leg).
+ * {@code qb.timing}: {@code strict}, {@code ci} (3x), {@code report} (never fails).
  */
 public class PathBudgetTest {
     static final double HUB_MS = 30.0;

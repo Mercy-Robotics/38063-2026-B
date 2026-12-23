@@ -1,11 +1,8 @@
 package org.firstinspires.ftc.teamcode.sim.view;
 
 /**
- * The drawn roll of each floor ball (SIM-3D-DESIGN 3.5): the RULE-mode ball world slides balls in 2D, so the view
- * derives the orientation from the motion as rolling without slip. A floor move by {@code d} turns the ball by
- * {@code |d| / r} about the axis {@code z_hat x d_hat}. One quaternion per ball slot (w, x, y, z, P axes),
- * preallocated; integrated once per view frame from the position change since the last frame (a frame's move is short
- * and straight, so this matches the per-step integral within the frame's curvature).
+ * Drawn roll of floor balls: the ball world slides in 2D, so rolling without slip is integrated per view frame,
+ * turning {@code |d| / r} about {@code z x d}.
  */
 public final class RollIntegrator {
     private final double[] q;

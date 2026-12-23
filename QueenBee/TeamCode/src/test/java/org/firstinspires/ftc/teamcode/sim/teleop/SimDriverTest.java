@@ -20,11 +20,6 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.util.SplittableRandom;
 
-/**
- * {@code SimDriverTest}: the sim driver presses only through {@code GamepadIOSim} with the robot's
- * bindings table, with a seeded reaction delay (0.25 s +/- 0.05 s) and seeded 5% stick noise; and its hands steer the
- * sim robot (the  robot-centric sticks) to a pose. Ungated: it needs no superstructure.
- */
 public class SimDriverTest {
     private static final long LOOP_NS = 20_000_000L;
 
@@ -225,7 +220,6 @@ public class SimDriverTest {
 
     @Test
     public void theDriversHandsSteerTheSimRobotToAPose() {
-        // the robot-centric sticks (the test's own hooks, not the TeleOp seam): checks the stick senses and driveTo
         SimWorld.Options o = Scenarios.teleopOptions(21L);
         o.start(0.6, 0.6, 0.0);
         MatchRunner r = new MatchRunner(o, SimTiming.Mode.IDEAL, KineticPort.NONE, new RobotHooks());

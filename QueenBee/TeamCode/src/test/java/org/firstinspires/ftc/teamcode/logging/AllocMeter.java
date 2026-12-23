@@ -3,9 +3,8 @@ package org.firstinspires.ftc.teamcode.logging;
 import java.lang.reflect.Method;
 
 /**
- * Bytes allocated by the current thread (the template's ThreadMXBean method, read by reflection
- * because the Android compile classpath lacks {@code java.lang.management}). The reflective read itself allocates about
- * 1.6 KB, so {@link #measure} subtracts the calibrated cost of an empty measurement.
+ * Bytes allocated by the current thread, read by reflection because the Android compile classpath lacks
+ * {@code java.lang.management}. The read itself allocates about 1.6 KB, which {@link #measure} subtracts.
  */
 public final class AllocMeter {
     private final Object bean;
@@ -48,15 +47,14 @@ public final class AllocMeter {
         }
     }
 
-    /** Bytes {@code work} allocated on this thread, the meter's own cost removed. */
+    /** Bytes {@code work} allocated on this thread. */
     public long measure(Runnable work) {
         return Math.max(0, window(work) - overhead);
     }
 
     /**
-     * Steady-state bytes of {@code work}: measures up to {@code maxWindows} windows and returns the first that allocated
-     * nothing, or the smallest. The desktop JVM's tiered JIT can allocate while it compiles and deoptimizes during the
-     * first windows after a warm-up (seen: tens of KB once, then 0); {@code windows} receives every window's bytes.
+     * The first window of {@code work} that allocated nothing, or the smallest: the desktop JIT can allocate while it compiles in
+     * the first windows. {@code windows} receives every window's bytes.
      */
     public long steadyState(Runnable work, int maxWindows, long[] windows) {
         long best = Long.MAX_VALUE;

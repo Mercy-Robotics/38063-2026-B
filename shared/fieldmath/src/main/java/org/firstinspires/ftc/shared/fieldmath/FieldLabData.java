@@ -13,9 +13,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The typed read view of {@code data/fieldlab.json}: {@code {"schema": 1, "note": ..., "values":
- * {section: {...}}}}. An absent section reads as null and an absent number as NaN, so every consumer can fall back to
- * its [est] default and say so. Immutable after parse.
+ * Typed view of {@code data/fieldlab.json}. An absent section reads null and an absent number NaN, so consumers use
+ * their [est] default.
  */
 public final class FieldLabData {
     private static final Charset UTF8 = Charset.forName("UTF-8");

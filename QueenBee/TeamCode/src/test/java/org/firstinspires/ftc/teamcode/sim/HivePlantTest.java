@@ -8,9 +8,8 @@ import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 import org.junit.Test;
 
 /**
- * The HIVE plant: the 16 tags sit where the
- * {@code FieldConfig} rows put them for each tilt state, the blue HIVE is the half-turn image of the red one, and a
- * TIP moves the tags smoothly through its swing and settle window, after which they sit in the other state.
+ * Tags sit on the {@code FieldConfig} rows in each tilt state, blue is the half-turn image of red, and a TIP moves
+ * them smoothly into the other state.
  */
 public class HivePlantTest {
     private static final double L = FieldConfig.FIELD_SIZE_M;
@@ -55,7 +54,7 @@ public class HivePlantTest {
 
     @Test
     public void blueIsTheHalfTurnImageOfRed() {
-        // Red AUD UP maps onto blue REAR UP: red audience slot k <-> blue rear slot k, red rear <-> blue audience.
+        // Red AUD UP maps onto blue REAR UP: red audience slot k to blue rear slot k, red rear to blue audience.
         HivePlant h = new HivePlant(true, false);
         double[] red = new double[3];
         double[] rn = new double[3];

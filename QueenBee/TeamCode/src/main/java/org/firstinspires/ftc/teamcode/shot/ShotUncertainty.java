@@ -3,31 +3,10 @@ package org.firstinspires.ftc.teamcode.shot;
 import org.firstinspires.ftc.teamcode.math.NormalCdf;
 
 /**
- * The error budget and P(make).
- * <p>
- * <b>Budget (11.2).</b> One standard deviation each, from {@link ShotParams} defaults or the live sources: the pose
- * sigma along and across the shot (fusion covariance when present, else 25 mm after a fix plus 1% of the distance
- * driven; the tag solve's spread for camera-relative aim), heading, velocity, acceleration, the tau jitter, turret,
- * hood, wheel (never below {@code sigmaWheelRel}), ball-to-ball launch scatter, and the model terms:
- * <pre>
- * sigmaV/V  = sqrt(sigmaEtaRel^2 + sigmaWheelRel^2)
- * sigmaR    = sqrt(sigmaPosPar^2 + (T sigmaVel)^2 + (v_par sigmaTau)^2 + (0.5 tau^2 sigmaAcc)^2 + (tau T sigmaAcc)^2)
- * sigmaPerp = sqrt(sigmaPosPerp^2 + (T sigmaVel)^2 + (v_perp sigmaTau)^2 + (R sigmaAz)^2 + (0.5 tau^2 sigmaAcc)^2
- *                  + (tau T sigmaAcc)^2),  sigmaAz = sqrt(sigmaTurret^2 + sigmaHeading^2)
- * sigmaZatR = sqrt((dzdvS V sigmaV/V)^2 + (dzdthM sigmaHood)^2)
- * sigmaLat  = sqrt(sigmaPerp^2 + sigmaModelLat^2)
- * sigmaVert = sqrt((cos delta sigmaZatR)^2 + (sin delta sigmaR)^2 + sigmaModelVert^2)
- * </pre>
- * The live aim cross-check (11.3) inflates sigmaAz and sigmaR by the disagreement; the lob adds the dock seat spread
- * [VERIFY SHOVEL-v2].
- * <p>
- * <b>P(make) (12.1).</b> The chance that a 2D normal error (sigmaLat across, sigmaVert up, centered on the predicted
- * crossing p*) lands the ball center inside the projected opening shrunk by r_b (every edge moved in by r_b, so a
- * sloped roof edge loses r_b / cos(slope) of height). Integrated over the shrunk polygon's own lateral extent only,
- * split at its vertices (each piece smooth), clipped to p* +/- 6 sigmaLat, and the widest piece halved while there are
- * fewer than 4: 8-point Gauss-Legendre per piece, at most 4 pieces, so at most 96 transcendental calls per integral
- * (one exp for the density and one inside each of the two Phi calls per node). Phi is A&amp;S 26.2.17
- * ({@link NormalCdf}). Allocation-free; deterministic.
+ * The shot's error budget and P(make). The budget adds independent 1-sigma sources in quadrature: pose, heading,
+ * velocity, acceleration, release timing, turret, hood, wheel, ball scatter, and the model. P(make) is the chance that
+ * a 2D normal error centered on the predicted crossing lands the ball's center inside the projected opening shrunk by
+ * the ball radius.
  */
 public final class ShotUncertainty {
     /** 8-point Gauss-Legendre nodes and weights on [-1, 1]. */
@@ -37,14 +16,12 @@ public final class ShotUncertainty {
     private static final double[] GL_W = {
             0.1012285362903763, 0.2223810344533745, 0.3137066458778873, 0.3626837833783620,
             0.3626837833783620, 0.3137066458778873, 0.2223810344533745, 0.1012285362903763};
-    /** At most this many pieces per integral (12.1). */
     public static final int MAX_PIECES = 4;
-    /** Lateral clip: nothing past p* +/- this many sigmaLat is integrated (its weight is under 2e-9). */
+    /** Nothing past this many sigmas is integrated (its weight is under 2e-9). */
     static final double CLIP_SIGMAS = 6.0;
-    /** The most polygon points the integral takes (the FLOWER ellipse arrives as a 4-point rectangle). */
     static final int MAX_POINTS = ApertureCheck.MAX_PROJECTED;
 
-    /** One loop's budget (m, rad, relative). */
+    /** One candidate's 1-sigma values. Lateral is across the path, vertical is up the projected plane. */
     public static final class Budget {
         public double sigmaPosParM;
         public double sigmaPosPerpM;
@@ -62,57 +39,24 @@ public final class ShotUncertainty {
 
     private final ShotParams p;
 
-    // scratch
     private final double[] su = new double[MAX_POINTS];
     private final double[] sv = new double[MAX_POINTS];
     private final double[] brk = new double[MAX_POINTS + 2];
     private final double[] pa = new double[MAX_PIECES];
     private final double[] pb = new double[MAX_PIECES];
-    private int calls;
-    private int integrals;
 
     public ShotUncertainty(ShotParams params) {
         this.p = params;
     }
 
-    /** Transcendental calls in the integrals since the last {@link #resetCounts} (ShotOpCountTest). */
-    public int transcendentalCalls() {
-        return calls;
-    }
-
-    /** Integrals since the last {@link #resetCounts}. */
-    public int integrals() {
-        return integrals;
-    }
-
-    public void resetCounts() {
-        calls = 0;
-        integrals = 0;
-    }
-
-    // ------------------------------------------------------------------------------------------------- budget
-
     /**
-     * Fills {@code out} for one candidate (11.2). Angles come as cosines and sines (the solver has them), so this costs no
-     * transcendental call.
-     *
-     * @param piece       {@link ShotParams#POLLEN} or {@link ShotParams#NECTAR}
-     * @param tauS        command-to-release time
-     * @param tofS        flight time T
-     * @param rangeM      horizontal range R
-     * @param cosPhi      the shot azimuth's cosine and sine (field frame)
-     * @param cosDescent  the descent's cosine and sine at the aim point
-     * @param speedMps    ground launch speed V
-     * @param vLx         launcher velocity (F), split along and across the shot
-     * @param cameraAim   the camera-relative vector is in use (the pose sigma is the tag solve's spread)
-     * @param extraAzRad  cross-check inflation of the azimuth (0 when it agrees)
-     * @param extraRangeM cross-check inflation of the range
-     * @param lob         the FLOWER lob (adds the dock seat spread across the path)
+     * Fills {@code out} for one candidate. {@code phi} is the shot's ground heading, {@code vLx, vLy} the launcher's
+     * velocity, and {@code dzdvS}, {@code dzdthM} the height change at the target per m/s and per rad. The extras are
+     * the aim cross-check's disagreement.
      */
     public void budget(ShotInputs in, int piece, double tauS, double tofS, double rangeM, double cosPhi, double sinPhi,
                        double cosDescent, double sinDescent, double speedMps, double dzdvS, double dzdthM, double vLx,
                        double vLy, boolean cameraAim, double extraAzRad, double extraRangeM, boolean lob, Budget out) {
-        // pose
         double par2;
         double perp2;
         if (cameraAim) {
@@ -166,16 +110,10 @@ public final class ShotUncertainty {
         out.sigmaVertM = Math.sqrt(zc * zc + rs * rs + p.sigmaModelVertM * p.sigmaModelVertM);
     }
 
-    // ------------------------------------------------------------------------------------------------- P(make)
-
-    /**
-     * P(make) of a check result: its projected opening (relative to p*), shrunk by r_b unless already shrunk, under a
-     * 2D normal with the given spreads. 0 for an empty or degenerate region or a bad spread.
-     */
+    /** P(make) of a check result, whose opening is relative to the predicted crossing. */
     public double pMake(ApertureCheck.Result r, double ballRadiusM, double sigLatM, double sigVertM) {
         int n = r.polyCount;
         if (n < 3) {
-            integrals++;
             return 0.0;
         }
         if (r.shrunk) {
@@ -184,18 +122,13 @@ public final class ShotUncertainty {
                 sv[i] = r.polyV[i];
             }
         } else if (!shrink(r.polyU, r.polyV, n, ballRadiusM, su, sv)) {
-            integrals++;
             return 0.0;
         }
         return pMakeRegion(su, sv, n, sigLatM, sigVertM);
     }
 
-    /**
-     * P(make) over a convex counter-clockwise region given relative to p* (lateral u, vertical v), already shrunk.
-     * Allocation-free; at most {@value #MAX_PIECES} pieces of 8 nodes.
-     */
+    /** P(make) over a convex counter-clockwise region already shrunk by the ball radius. */
     public double pMakeRegion(double[] u, double[] v, int n, double sigLatM, double sigVertM) {
-        integrals++;
         if (n < 3 || !(sigLatM > 0.0) || !(sigVertM > 0.0) || !Double.isFinite(sigLatM) || !Double.isFinite(sigVertM)) {
             return 0.0;
         }
@@ -210,7 +143,7 @@ public final class ShotUncertainty {
         if (!(hi > lo)) {
             return 0.0;
         }
-        // breakpoints: the clip ends and every vertex strictly inside, sorted, unique (n is small: insertion sort)
+        // breakpoints: the clip ends and every vertex between them, sorted
         int k = 0;
         brk[k++] = lo;
         brk[k++] = hi;
@@ -237,11 +170,11 @@ public final class ShotUncertainty {
                     pb[pieces] = brk[i + 1];
                     pieces++;
                 } else {
-                    pb[pieces - 1] = brk[i + 1]; // a fifth piece (an unusual shear) merges into the last
+                    pb[pieces - 1] = brk[i + 1]; // a fifth piece merges into the last
                 }
             }
         }
-        // halve the widest piece while there is room (keeps every piece near 3 sigma or less)
+        // halve the widest piece while there is room
         while (pieces < MAX_PIECES) {
             int w = 0;
             for (int i = 1; i < pieces; i++) {
@@ -275,16 +208,14 @@ public final class ShotUncertainty {
                 if (top > bot) {
                     vert = NormalCdf.cdf(top / sigVertM) - NormalCdf.cdf(bot / sigVertM);
                 }
-                calls += 2;
                 s += GL_W[j] * NormalCdf.pdf(x / sigLatM) * vert;
-                calls++;
             }
             sum += half * s / sigLatM;
         }
         return sum < 0.0 ? 0.0 : (sum > 1.0 ? 1.0 : sum);
     }
 
-    /** The region's upper ({@code top}) or lower boundary height at lateral x (convex polygon). */
+    /** The height of a convex region's upper or lower boundary at {@code x}. */
     static double edgeAt(double[] u, double[] v, int n, double x, boolean top) {
         double best = top ? Double.NEGATIVE_INFINITY : Double.POSITIVE_INFINITY;
         for (int i = 0; i < n; i++) {
@@ -300,15 +231,12 @@ public final class ShotUncertainty {
         return best;
     }
 
-    /**
-     * Moves every edge of a convex counter-clockwise polygon in by {@code d} and intersects neighboring edges; false
-     * when the polygon collapses. Writes {@code n} points to {@code ou, ov}.
-     */
+    /** Moves every edge of a convex counter-clockwise polygon in by {@code d}. False when nothing is left. */
     static boolean shrink(double[] u, double[] v, int n, double d, double[] ou, double[] ov) {
         for (int i = 0; i < n; i++) {
             int prev = i == 0 ? n - 1 : i - 1;
             int next = i + 1 == n ? 0 : i + 1;
-            // edge prev -> i and edge i -> next, each as n . x = o with n the inward unit normal
+            // each edge as n . x = o, with n the inward unit normal
             double ax = u[i] - u[prev];
             double ay = v[i] - v[prev];
             double la = Math.sqrt(ax * ax + ay * ay);
@@ -326,7 +254,7 @@ public final class ShotUncertainty {
             double o2 = n2x * u[i] + n2y * v[i] + d;
             double det = n1x * n2y - n1y * n2x;
             if (Math.abs(det) < 1e-12) {
-                // collinear neighbors: move the point straight in
+                // collinear neighbors
                 ou[i] = u[i] + d * n1x;
                 ov[i] = v[i] + d * n1y;
             } else {
@@ -337,10 +265,7 @@ public final class ShotUncertainty {
         return ApertureCheck.signedArea(ou, ov, n) > 0.0 && stillConvexInside(u, v, ou, ov, n);
     }
 
-    /**
-     * Every shrunk edge keeps its direction and every shrunk point lies inside the original polygon (else the shrink
-     * collapsed it, or an edge vanished: then the region is refused, a conservative P(make) of 0).
-     */
+    /** False when an edge flipped or a point left the original polygon. */
     private static boolean stillConvexInside(double[] u, double[] v, double[] ou, double[] ov, int n) {
         for (int i = 0; i < n; i++) {
             int j = i + 1 == n ? 0 : i + 1;
@@ -359,17 +284,5 @@ public final class ShotUncertainty {
             }
         }
         return true;
-    }
-
-    /** P of the axis-aligned rectangle [-mLatMinus, mLatPlus] x [-mVertMinus, mVertPlus] (a product of Phi spans). */
-    public double pRect(double mLatMinus, double mLatPlus, double mVertMinus, double mVertPlus, double sigLatM,
-                        double sigVertM) {
-        integrals++;
-        calls += 4;
-        if (!(sigLatM > 0.0) || !(sigVertM > 0.0)) {
-            return 0.0;
-        }
-        return NormalCdf.interval(-mLatMinus / sigLatM, mLatPlus / sigLatM)
-                * NormalCdf.interval(-mVertMinus / sigVertM, mVertPlus / sigVertM);
     }
 }

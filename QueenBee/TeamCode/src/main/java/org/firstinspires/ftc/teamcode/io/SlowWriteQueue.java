@@ -1,18 +1,16 @@
 package org.firstinspires.ftc.teamcode.io;
 
+import java.util.Arrays;
+
 import org.firstinspires.ftc.teamcode.core.TxCounter;
 import org.firstinspires.ftc.teamcode.core.TxKind;
 
 /**
- * Slow writes: mode, PIDF, direction, current-alert, servo PWM-enable, and Pinpoint
- * setting writes, each about 4 to 8 ms. At most one per loop, run by {@code Robot} at the end of step 13 through the
- * world's {@link Executor}; each is counted as one {@link TxKind#SLOW_WRITE} and kept as the last write for the log.
- * <b>A stop never waits here</b>: there is no power or position kind; a stop is a plain power-0 write through
- * {@link OutputCache}, sent the same loop. A second offer of the same kind and device replaces the waiting one.
- * Allocation-free.
+ * Slow writes (modes, current alerts, servo PWM enable, Pinpoint settings: about 4 to 8 ms each), at most one per loop.
+ * A stop never waits here: there is no power or position kind, on purpose; a stop goes through {@link OutputCache} the
+ * same loop.
  */
 public final class SlowWriteQueue {
-    /** Slow write kinds. No power or position kind exists, on purpose. */
     public enum Kind {
         MOTOR_MODE, PIDF, DIRECTION, CURRENT_ALERT, SERVO_PWM_ENABLE, PINPOINT_SETTINGS, PINPOINT_READBACK,
         PINPOINT_CRC, PINPOINT_RESET_POS_AND_IMU, PINPOINT_RECALIBRATE_IMU, IMU_REINIT
@@ -37,15 +35,13 @@ public final class SlowWriteQueue {
     private Kind lastKind;
     private int lastDevice = -1;
     private long written;
-    private long dropped;
-    private long failed;
 
     public SlowWriteQueue(TxCounter tx, Executor executor) {
         this.tx = tx;
         this.executor = executor;
     }
 
-    /** Queues a write; a waiting write of the same kind and device is replaced. False when full (dropped and counted). */
+    /** Queues a write; a waiting write of the same kind and device is replaced. False when full. */
     public boolean offer(Kind kind, int device, int arg, double value) {
         for (int i = 0; i < size; i++) {
             int j = (head + i) % CAPACITY;
@@ -56,7 +52,6 @@ public final class SlowWriteQueue {
             }
         }
         if (size >= CAPACITY) {
-            dropped++;
             return false;
         }
         int j = (head + size) % CAPACITY;
@@ -68,7 +63,6 @@ public final class SlowWriteQueue {
         return true;
     }
 
-    /** Starts a loop: one write may run again. */
     public void beginLoop() {
         ranThisLoop = false;
     }
@@ -93,16 +87,13 @@ public final class SlowWriteQueue {
         try {
             executor.execute(k, d, a, v);
         } catch (Throwable t) {
-            failed++;
+            // counted by the target; a slow write never breaks the loop
         }
         return true;
     }
 
-    /** Drops every waiting write (a new OpMode). */
     public void clear() {
-        for (int i = 0; i < CAPACITY; i++) {
-            kinds[i] = null;
-        }
+        Arrays.fill(kinds, null);
         head = 0;
         size = 0;
         ranThisLoop = false;
@@ -127,13 +118,5 @@ public final class SlowWriteQueue {
 
     public long written() {
         return written;
-    }
-
-    public long dropped() {
-        return dropped;
-    }
-
-    public long failed() {
-        return failed;
     }
 }

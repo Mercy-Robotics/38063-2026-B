@@ -12,17 +12,7 @@ import org.junit.Test;
 
 import java.lang.reflect.Method;
 
-/**
- * The Pedro-on-JVM spike:
- * <ol>
- * <li>Pedro core 3.0.1's follower runs on the desktop JVM through {@code PedroLocalizerShim} and
- * {@code PedroDrivetrainShim}, with no hardware map, and drives a 1.2 m square on both drive plants.</li>
- * <li>Pedro never asks the shims for a pose write or a reset (the start pose lives in Queen Bee's odometry offset).</li>
- * <li>Pedro's allocation per {@code update(dt)} and per path start, measured with the ThreadMXBean (read by
- * reflection: the Android compile classpath lacks {@code java.lang.management}); the numbers seed LOG's
- * {@code pedro-alloc.json}.</li>
- * </ol>
- */
+/** Pedro's follower on the desktop JVM through the shims: it drives a square, and its allocation stays bounded. */
 public class PedroSpikeTest {
     private static final double SIDE_M = 1.2;
     private static final double X0 = 0.9;
@@ -42,7 +32,6 @@ public class PedroSpikeTest {
         PedroRig rig = new PedroRig(new SimWorld.Options().seed(3).drive(model).start(X0, Y0, 0.0));
         double[][] corners = {{X0, Y0}, {X0 + SIDE_M, Y0}, {X0 + SIDE_M, Y0 + SIDE_M}, {X0, Y0 + SIDE_M}, {X0, Y0}};
         LegEnd leg = new LegEnd();
-        int loops = 0;
         for (int i = 0; i < 4; i++) {
             double[] a = corners[i];
             double[] b = corners[i + 1];
@@ -52,7 +41,6 @@ public class PedroSpikeTest {
             LegEnd.State s;
             do {
                 rig.loop();
-                loops++;
                 s = leg.update(rig.world.chassis.xM, rig.world.chassis.yM, rig.world.chassis.headingRad,
                         rig.world.chassis.vxMps, rig.world.chassis.vyMps, rig.world.chassis.omegaRadPerS,
                         rig.world.nowS());
@@ -62,12 +50,11 @@ public class PedroSpikeTest {
         double err = Math.hypot(rig.world.chassis.xM - X0, rig.world.chassis.yM - Y0);
         double headingErrDeg = Math.toDegrees(Math.abs(rig.world.chassis.headingRad));
         System.out.println("PEDRO-SQUARE " + model + ": end " + Math.round(err * 10000) / 10.0 + " mm, "
-                + Math.round(headingErrDeg * 100) / 100.0 + " deg, " + loops + " loops");
+                + Math.round(headingErrDeg * 100) / 100.0 + " deg");
         assertTrue(model + ": square ends " + err * 1000 + " mm from the start", err <= 0.025);
         assertTrue(model + ": square ends " + headingErrDeg + " deg off", headingErrDeg <= 2.0);
         assertEquals("Pedro asked for a pose write", 0, rig.localizer.poseRequests);
         assertEquals("Pedro asked for a localizer reset", 0, rig.localizer.resetRequests);
-        assertTrue("loops", loops > 0);
     }
 
     /** Pedro's allocation per update(dt) while following, and per path start. */
@@ -107,7 +94,7 @@ public class PedroSpikeTest {
         long perStart = startBytes / m;
         System.out.println("PEDRO-ALLOC per update(dt) = " + perUpdate + " bytes; per path start = " + perStart + " bytes");
         assertTrue("Pedro allocates per update (expected: it does, inside its allowance) " + perUpdate, perUpdate > 0);
-        assertTrue("per update under 64 KB (a gross regression check only; the ratchet is LOG's pedro-alloc.json) "
+        assertTrue("per update under 64 KB "
                 + perUpdate, perUpdate < 64 * 1024);
         assertTrue("per path start under 1 MB " + perStart, perStart < 1024 * 1024);
     }

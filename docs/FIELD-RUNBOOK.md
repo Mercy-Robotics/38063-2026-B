@@ -12,7 +12,7 @@ What still has to be done on the robot and the field. Enter each result, then ru
 
 ## 1. Robot measurements (in this order)
 
-Write each value into `config/QbTuning` and change its mark. See [TUNING.md](TUNING.md) for live tuning.
+Write each value into `config/QbTuning`, or into the class that holds the constant, and change its mark. See [TUNING.md](TUNING.md) for live tuning.
 
 1. Drive: Pedro follower gains and pod offsets. A 2 m run and a 90 deg turn should end inside the goal.
 2. Intake and indexer: motor directions, S1 and S2 debounce, ball typing speed, pass lengths, purge baseline currents,
@@ -27,25 +27,26 @@ Write each value into `config/QbTuning` and change its mark. See [TUNING.md](TUN
 8. Lift: ticks per mm, gains, and travel without touching a hard stop.
 9. Shovel: feedback volts, servo range and sign, drain angle, pull test. Every shovel value is provisional until the
    shovel design is approved.
-10. Left pocket sensor band (`S3_BALL_LOW_V`, `S3_BALL_HIGH_V`), loaded full-power speed, LED colors.
+10. Left pocket sensor band (`s3BallLowV`, `s3BallHighV` in `Intake`), loaded full-power speed, LED colors.
 
-The gate, turret, and shovel tuning programs in `check/` have no OpMode yet; write thin shells for them first.
+For the gate, turret, and shovel, use the `QB Gate Tuning`, `QB Turret Tuning`, and `QB Shovel Tuning` OpModes (robot on
+blocks).
 
 ## 2. Shot calibration
 
 `Shot.CAL_STAGE` starts at 0. AUTO_SCORE and AUTO will not fire until it reaches 2.
 
-| Stage | Do | Sets (in `QbTuning.Shot`) |
+| Stage | Do | Sets (in `QbTuning.Shot` or `ShotParams`) |
 |---|---|---|
 | 0 | Weigh and measure at least 10 of each ball; squish and bounce tests | Mass, diameter, spreads |
-| 1 | Film ball flight; a tall drop as a drag check | `CD_*`, `CL_SCALE_*`, `SPIN_DECAY_TAU_S` |
+| 1 | Film ball flight; a tall drop as a drag check | `cd*`, `clScale*`, `spinDecayTauS` |
 | 2 | Shooter on blocks into a net: 3 spin-ups and coast-downs, then 240 fps video at several speeds and hood angles; measure gate-to-ball delay | Flywheel inertia, exit speed fit, release timing |
 | 3 | Still shots at the real HIVE from several spots | Sigmas, trims, aim height |
 | 4 | Moving shots, 20 per level, raising speed only while the make rate holds | Moving-shot limits |
 
 After changing drag or lift, run `.\gradlew.bat buildShotSurface` and commit the new `shot-*.bin`.
 
-The FLOWER lob stays off (`LOB_BENCH_PASSED = false`) until the top ring depth is measured and 16 of 20 docked lobs on
+The FLOWER lob stays off (`lobBenchPassed = false` in `ShotParams`) until the top ring depth is measured and 16 of 20 docked lobs on
 a real FLOWER go in. Rerun this after any change to the shovel, dock stop, or hood stop.
 
 ## 3. Field measurements

@@ -7,11 +7,6 @@ import static org.junit.Assert.assertTrue;
 import org.firstinspires.ftc.teamcode.io.GamepadInputs;
 import org.junit.Test;
 
-/**
- * QB Gate Tuning: A one turn, Y a slow quarter, D-pad right a
- * timed run that measures the rate from S2 edges, left bumper a short reverse, D-pad up and down step the rate. Any
- * undeclared button stops everything (the one-button stop); every action ends in a bounded time.
- */
 public class GateTuningProgramTest {
     private static final double DT = 0.02;
     private final GamepadInputs g = new GamepadInputs();
@@ -71,7 +66,7 @@ public class GateTuningProgramTest {
         press(GamepadInputs.DPAD_RIGHT);
         assertEquals(GateTuningProgram.Action.TIMED, p.action());
         assertTrue(p.indexerPower() > 0.0);
-        // edges every 0.4 s: 2.5 turns/s
+        // Edges every 0.4 s: 2.5 turns/s.
         double nextEdge = t + 0.4;
         int loops = 0;
         while (p.action() == GateTuningProgram.Action.TIMED && loops < 1000) {

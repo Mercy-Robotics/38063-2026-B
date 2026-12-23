@@ -24,7 +24,6 @@ public class NormalCdfTest {
         };
         for (double[] r : ref) {
             assertEquals("Phi(" + r[0] + ")", r[1], NormalCdf.cdf(r[0]), 7.5e-8);
-            assertEquals(NormalCdf.cdf(r[0]), NormalCdf.phi(r[0]), 0.0);
         }
     }
 
@@ -48,7 +47,7 @@ public class NormalCdfTest {
 
     @Test
     public void densityAndInterval() {
-        assertEquals(NormalCdf.INV_SQRT_2PI, NormalCdf.pdf(0.0), 0.0);
+        assertEquals(0.3989422804014327, NormalCdf.pdf(0.0), 0.0);
         assertEquals(0.24197072451914337, NormalCdf.pdf(1.0), 1e-15);
         assertEquals(0.6826894921370859, NormalCdf.interval(-1.0, 1.0), 1.5e-7);
         assertEquals(0.0, NormalCdf.interval(1.0, -1.0), 0.0);

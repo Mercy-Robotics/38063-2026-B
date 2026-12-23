@@ -7,7 +7,6 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import org.firstinspires.ftc.teamcode.RobotHooks;
-import org.firstinspires.ftc.teamcode.config.QbTuning;
 import org.firstinspires.ftc.teamcode.config.TuningShadow;
 import org.firstinspires.ftc.teamcode.config.TuningSnapshot;
 import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
@@ -31,15 +30,7 @@ import org.firstinspires.ftc.teamcode.sim.SimTiming;
 import org.firstinspires.ftc.teamcode.sim.SimWorld;
 import org.junit.Test;
 
-/**
- * ({@code RobotShotWiringTest}): {@code Robot} step 8 runs {@link ShotStep} after localization on
- * the sim robot. It builds the shot inputs once per loop, writes {@code RobotState.shot} and {@code RobotState.fire}
- * every loop and hands both to the recorder, never writes a gate command, refuses field aim on an untrusted pose
- * with the {@code POSE_UNTRUSTED} sub-reason for each cause, and not on a trusted one, sets the localizer's goal cell
- * from the armed target, binds the tuning view's values to the HIVE target, predicts run B's wheel speed at
- * release from the observer, and shows the surface state on the INIT screen. The camera-relative half of G23 waits for
- * localization to fill the camera fields of {@code ShotInputs}.
- */
+/** The robot loop runs {@link ShotStep} after localization on the sim robot. */
 public class RobotShotWiringTest {
     /** Loops recorded and the last records seen by the recorder. */
     static final class Recorder implements InputRecorder {
@@ -87,10 +78,10 @@ public class RobotShotWiringTest {
         assertEquals(ShotTarget.KIND_HIVE_CELL, in.target.kind);
         assertEquals("every loop recorded its shot records", rec.outputs, rec.shots);
         assertEquals(80, rec.shots);
-        // the state carries this loop's answer and the gate's record (the same objects the recorder was handed)
+        // the same objects the recorder was handed
         assertEquals(FireMode.AUTO_SCORE.ordinal(), r.robot.state().fire.modeCode);
         assertEquals(rec.lastFeasible, r.robot.state().shot.feasible);
-        // compute-only: the gate is shut, and the committed C0 stage refuses auto-fire
+        // the committed C0 stage refuses auto-fire
         assertFalse(r.robot.state().fire.permit);
         assertTrue(r.robot.state().fire.isBlocked(FireReason.UNCALIBRATED));
         assertEquals(0.0, r.robot.outputs().indexer.gatePower, 0.0);
@@ -109,7 +100,6 @@ public class RobotShotWiringTest {
         ShotStep shot = r.robot.shotStep();
         assertEquals(TagMap.HIVE_RED, shot.goalHive());
         assertEquals(shot.inputs().target.id, HiveModel.cellTargetId(shot.goalHive(), shot.goalCell()));
-        // the localizer itself holds the goal, not only the shot step
         TagUpdate tags = r.robot.localization().localizer().tagUpdate();
         assertEquals(shot.goalHive(), tags.goalHive());
         assertEquals(shot.goalCell(), tags.goalCell());
@@ -124,7 +114,7 @@ public class RobotShotWiringTest {
         r.phase(MatchInputs.Phase.RUNNING);
         r.loops(5);
         ShotStep shot = r.robot.shotStep();
-        // the precondition, stated (the target arms at ASSUMED, so UNKNOWN is the case under test)
+        // the target arms at ASSUMED, so UNKNOWN is the case under test
         assertEquals(HiveModel.UNKNOWN, r.robot.localization().hives().confidence(TagMap.HIVE_RED), 0.0);
         assertFalse("no target while the HIVE state is unknown", shot.inputs().target.valid);
         assertEquals(-1, shot.inputs().hiveTiltCode);
@@ -150,7 +140,6 @@ public class RobotShotWiringTest {
             double nz = in.target.normal.z;
             r.robot.shotStep().params().aimBiasLongM += 0.02;
             r.loops(1);
-            // the aim moved 20 mm further along -n on the loop the edit landed
             assertEquals(aim0.x - 0.02 * nx, in.target.aim.x, 1e-9);
             assertEquals(aim0.y - 0.02 * ny, in.target.aim.y, 1e-9);
             assertEquals(aim0.z - 0.02 * nz, in.target.aim.z, 1e-9);
@@ -198,15 +187,15 @@ public class RobotShotWiringTest {
         assertTrue(b.step.inputs().poseTrusted);
         assertFalse(b.fire.isBlocked(FireReason.NO_RECENT_FIX));
         assertFalse(b.step.solver().usedCameraAim);
-        // each untrusted cause refuses field aim with POSE_UNTRUSTED (no camera aim on the robot yet)
-        b.update(false, false); // the localizer's trust
+        // each untrusted cause refuses field aim (no camera aim on the robot yet)
+        b.update(false, false);
         assertUntrusted(b, "poseTrusted false");
-        b.pose.headingSuspect = true; // heading SUSPECT
+        b.pose.headingSuspect = true;
         b.update(true, false);
         assertUntrusted(b, "heading SUSPECT");
         assertTrue(b.step.inputs().headingSuspect);
         b.pose.headingSuspect = false;
-        b.pose.driveHold = true; // the HEADING_DISAGREE hold
+        b.pose.driveHold = true;
         b.update(true, false);
         assertUntrusted(b, "HEADING_DISAGREE hold");
         b.pose.driveHold = false;
@@ -216,7 +205,6 @@ public class RobotShotWiringTest {
         b.pose.trust = Trust.LOST; // a trust state paths may not run on
         b.update(true, false);
         assertUntrusted(b, "trust LOST");
-        // back to trusted: the refusal goes
         b.pose.trust = Trust.LOCKED;
         b.update(true, false);
         assertFalse(b.fire.isBlocked(FireReason.NO_RECENT_FIX));
@@ -248,16 +236,16 @@ public class RobotShotWiringTest {
         ShotInputs in = b.step.inputs();
         assertTrue(in.wheelValid);
         assertEquals("the age is the sample's, not zero", 0.002, in.wheelAgeS, 1e-9);
-        double tau = Math.max(b.step.solver().tau(in, ShotParams.POLLEN), b.step.solver().tau(in, ShotParams.NECTAR));
+        double tau = Math.max(b.step.solver().release.tau(in, ShotParams.POLLEN), b.step.solver().release.tau(in, ShotParams.NECTAR));
         assertEquals(b.step.observer().predictAtRelease(12.0, tau + in.wheelAgeS), in.wheelAtReleaseRadPerS, 1e-9);
         assertTrue("spinning up: the ball meets a faster wheel", in.wheelAtReleaseRadPerS > in.wheelRadPerS);
-        // the same bulk-read stamp again: not a new sample, so the wheel ages and the gate refuses it as stale
+        // the same bulk-read stamp again is not a new sample, so the gate sees it as stale
         for (int i = 0; i < 3; i++) {
             b.ctx.nowNs += 20_000_000L;
             b.ctx.tS += 0.02;
             b.step.update(b.io, b.pose, true, true, false, b.hives, b.ctx, false, 12.0, b.sol, b.fire);
         }
-        assertTrue(in.wheelAgeS > FireGate.MECH_MAX_AGE_S);
+        assertTrue(in.wheelAgeS > b.p.mechMaxAgeS);
         assertTrue(b.fire.isBlocked(FireReason.WHEEL_NOT_AT_SPEED));
         assertEquals(FireReasons.SUB_STALE, b.fire.subOf(FireReason.WHEEL_NOT_AT_SPEED));
     }

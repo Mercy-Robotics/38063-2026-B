@@ -13,13 +13,8 @@ import java.util.Locale;
 import java.util.concurrent.atomic.AtomicReferenceArray;
 
 /**
- * FL-03 CPU Factor (Read, nothing moves): K1 to K7 (and K7's grid
- * build) by {@link BenchRunner} with the same per-kernel call counts as the laptop's {@code BenchKernelsTest}, 20 runs
- * each after the kernel's warm-up. The kernels run on a background thread so the OpMode loop stays responsive; X, B,
- * BACK, or the Driver Station's stop ends the run after the current run of the current kernel (never a whole kernel),
- * and the bench thread itself writes the partial file, so {@code stop()} never waits on the bench (it joins for at most
- * {@link #STOP_JOIN_MS}). Rows {@code kernel,run,calls,ns,bytes} (bytes per run from the hub's allocation counter when
- * it works, else -1).
+ * FL-03 (nothing moves): K1 to K7 on a background thread. A stop ends after the current run, and the bench thread
+ * writes the partial file, so {@code stop()} never waits on the bench.
  */
 @TeleOp(name = "FL-03 CPU Factor", group = "FieldLab")
 public class Fl03CpuFactor extends FieldLabOpMode {

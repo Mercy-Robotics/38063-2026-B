@@ -11,10 +11,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The FieldLab card file format: {@code # key=value} header lines, one column header line, then
- * comma rows, {@code \n} line ends. No quoting: a text cell never holds a comma or a line break (the writer turns a comma
- * into ';' and a line break into a space). A {@link Writer} on the hub buffers rows in preallocated primitive columns, so
- * a card times its work and writes the file after the timed part; the laptop reads a file with {@link #parse}.
+ * The card file format: {@code # key=value} lines, a column line, then comma rows with {@code \n} ends. No quoting: a
+ * comma in text becomes ';'.
  */
 public final class CsvTable {
     /** Column types for {@link Writer}: a long, a double, or a text cell (stored by reference, never copied). */
@@ -44,9 +42,8 @@ public final class CsvTable {
     }
 
     /**
-     * Reads a card file: {@code # key=value} lines (a {@code #} line without '=' is a comment), then the column line,
-     * then rows. Blank lines are skipped. A row with a different cell count than the column line is an error naming the
-     * line. A file with no {@code #} lines (the FL-10 laptop files) is fine.
+     * Reads a card file. A row with the wrong cell count is an error naming the line; a file with no {@code #} lines is
+     * fine.
      */
     public static CsvTable read(Reader in) throws IOException {
         BufferedReader r = new BufferedReader(in);
@@ -170,9 +167,8 @@ public final class CsvTable {
     // ---------------------------------------------------------------------------------------------------- the writer
 
     /**
-     * The hub writer: rows buffered in preallocated typed columns. {@link #row()}, the {@code set} calls, and
-     * {@link #dropped()} never allocate, so they may sit inside a timed loop; {@link #write} runs after the timed part.
-     * Not thread-safe. A full buffer drops the row (counted) instead of growing.
+     * Rows buffered in preallocated columns: {@link #row()} and the setters never allocate; a full buffer drops and
+     * counts. Not thread-safe.
      */
     public static final class Writer {
         private final String[] names;
@@ -300,8 +296,7 @@ public final class CsvTable {
         }
 
         /**
-         * Writes the header lines (in map order), the column line, and every row. A NaN double and a null text are
-         * written as an empty cell. Allocates; call it after the timed part.
+         * Writes header, column line, and rows; NaN and null are empty cells. Allocates: call it after the timed part.
          */
         public void write(java.io.Writer out, Map<String, String> header) throws IOException {
             if (header != null) {

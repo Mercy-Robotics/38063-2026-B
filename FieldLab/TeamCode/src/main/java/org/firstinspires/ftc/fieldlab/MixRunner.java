@@ -10,12 +10,8 @@ import org.firstinspires.ftc.shared.bench.MixOp;
 import org.firstinspires.ftc.shared.bench.TxMix;
 
 /**
- * Runs one loop of an FL-02 synthetic mix ({@link TxMix}) on the StarterBot's hubs: each {@link MixOp} becomes the
- * matching hardware call. CH motor writes go round the four drive motors (on blocks, through the guard's clamp,
- * alternating 0.05 and 0.06 so no layer skips a write); EH motor, servo, and CR servo writes go to the spare ports.
- * In spares-only mode (FL-02 First Two Seconds, a Read card) the CH motor writes go to the CH spare CR servo
- * instead, so nothing moves. A missing device skips its op and is named by {@link #missing()}. Allocation-free per loop
- * except what the SDK calls allocate.
+ * One {@link TxMix} loop on the hubs. Motor powers alternate 0.05 and 0.06 so no write is skipped; spares-only mode
+ * moves nothing.
  */
 final class MixRunner {
     static final int RANGE_STATUS_REG = 0x13;

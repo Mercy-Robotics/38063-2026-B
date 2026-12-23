@@ -3,43 +3,36 @@ package org.firstinspires.ftc.teamcode.auto.plan;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 
 /**
- * The planner's G409 spill fall keep-out: while a CELL tips, its balls fall and roll out from
- * under it, and G409 bans catching or deflecting them. The keep-out is a circle of {@link #REACH_M} plus
- * {@link #MARGIN_M} about the floor point under the tipping CELL's aim point, from the tip start (the tipping ball
- * lands) for {@link #FALL_S}. A drive leg must not move the robot's footprint inside it during that window; a robot
- * that is standing where it just shot may stay. RED frame, meters. Pure and allocation-free.
+ * The G409 spill keep-out: while a CELL tips, its balls fall and roll out from under it, and a robot may not catch or
+ * deflect them. A circle about the floor point under the tipping CELL's aim point, from the tip start for {@link
+ * #FALL_S}. RED frame, meters. Pure and allocation-free.
  */
 public final class SpillFallZone {
-    /** How far the falling balls reach from under the CELL (40 in, StarterBot value) [VERIFY: film a first tip]. */
+    /** How far the balls reach from under the CELL (40 in) [VERIFY: film a first tip]. */
     public static final double REACH_M = 40.0 * PlanField.M_PER_IN;
     /** Margin on the reach (6 in) [VERIFY]. */
     public static final double MARGIN_M = 6.0 * PlanField.M_PER_IN;
-    /** The keep-out radius (m). */
     public static final double RADIUS_M = REACH_M + MARGIN_M;
     /** The fall window from the tip start (s) [VERIFY: film a first tip]. */
     public static final double FALL_S = 1.0;
-    /** The robot footprint's half extents (m): front and side. */
+    /** The footprint's half extents (m): front and side. */
     public static final double HALF_X_M = QbConfig.Size.EXTENT_FRONT_M;
     public static final double HALF_Y_M = QbConfig.Size.EXTENT_LEFT_M;
-    /** Path sampling step for {@link #pathEnters} (m). */
+    /** Path sampling step (m). */
     public static final double SAMPLE_M = 0.02;
 
     private SpillFallZone() {
     }
 
-    /** The keep-out center's x (m): under the red aim column. */
     public static double centerX() {
         return PlanField.AIM_X_M;
     }
 
-    /** The keep-out center's y (m) for the tipping CELL (audience below the pivot plane, rear above). */
     public static double centerY(boolean audienceCell) {
         return audienceCell ? PlanField.AIM_AUD_Y_M : PlanField.AIM_REAR_Y_M;
     }
 
-    /**
-     * Distance (m) from a point to the robot's footprint at pose (x, y, h): 0 when the point is under the footprint.
-     */
+    /** Distance (m) from a point to the robot's footprint at pose (x, y, h); 0 under it. */
     public static double footprintDistance(double px, double py, double x, double y, double h) {
         double c = StrictMath.cos(h);
         double s = StrictMath.sin(h);
@@ -59,9 +52,8 @@ public final class SpillFallZone {
     }
 
     /**
-     * True when a straight move from (ax, ay) to (bx, by) at heading h puts any part of the footprint inside the
-     * keep-out of the tipping CELL. Both end points count, so a robot already inside that drives out is caught too (it
-     * moves inside the circle). A move shorter than 1 mm is no move (false).
+     * Whether a straight move at heading h puts any part of the footprint inside the keep-out. Both end points count,
+     * so a robot already inside that drives out is caught too; a move under 1 mm is no move.
      */
     public static boolean pathEnters(boolean audienceCell, double ax, double ay, double bx, double by, double h) {
         double dx = bx - ax;

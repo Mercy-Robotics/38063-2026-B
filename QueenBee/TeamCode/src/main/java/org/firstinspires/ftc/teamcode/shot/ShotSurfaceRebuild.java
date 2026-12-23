@@ -7,31 +7,11 @@ import org.firstinspires.ftc.teamcode.core.Mailbox;
 import org.firstinspires.ftc.teamcode.io.WorkerInputs;
 
 /**
- * The one rebuild rule, for the three surfaces
- * (POLLEN and NECTAR into the HIVE, the NECTAR lob into the FLOWER):
- * <ul>
- *   <li>The committed surface always loads and is used until a rebuilt one is swapped in; a rebuild is never a required
- *   INIT step.</li>
- *   <li>Only the rebuild triggers count ({@link ShotSurfaceLoader#triggers}: Cd, clScale, spin decay, mass, diameter,
- *   the event air, and a spin-ratio change over 0.003, which is how spinEta and eta0 reach the surface). Efficiencies,
- *   offsets, and trims act after the lookup and never rebuild.</li>
- *   <li>Practice (no {@code MATCH_LOCK}): a trigger posts one rebuild job to the {@link ComputeWorker} at the lowest
- *   priority, one elevation row per chunk, only while no AUTO or TeleOp OpMode is RUNNING (the INIT wait, or
- *   {@code QbShotCalibration}). START cancels it and the old surface stays in use; the job keeps its finished rows (in
- *   the {@link Carry}), and the next INIT resumes from the first unfinished row. {@link #rebuilding()} (the
- *   {@code SURFACE_REBUILDING} fire reason; auto-fire waits) is true from the post to the last swap.</li>
- *   <li>The swap happens only at a loop boundary and is a logged input: {@link #collect} (step 3) takes a finished
- *   surface from the {@link Mailbox} and writes its identity into {@link WorkerInputs}; {@link #apply} swaps it from
- *   those logged values, so replay (which never runs the worker) swaps on the same loop with a surface rebuilt from the
- *   logged input block ({@link #provideReplaySurface}).</li>
- *   <li>{@code MATCH_LOCK} (injected): never a rebuild. A mismatch is the WARNING "Saved shot tuning not applied: write it
- *   to code or clear it"; the committed surface is used and scoring stays on ({@link #rebuilding()} false). Never FATAL.
- *   The same WARNING shows in practice when {@code SURFACE_REBUILD_ENABLED} is off, a live value is not finite, there is
- *   no worker (null: no practice rebuild), or the rebuild job threw (the alert {@code SHOT_SURFACE_REBUILD_FAILED}
- *   carries the throw; the job is not posted again until the live values move).</li>
- * </ul>
- * Main-thread object; the worker side is the private job. {@link #collect}, {@link #apply}, and {@link #update}
- * allocate nothing on a loop without a new post (a post allocates the job, and the worker allocates the builders).
+ * Keeps the three shot surfaces in step with the live tuning. In practice a changed input posts one rebuild job, one
+ * elevation row per chunk, which runs only while no AUTO or TeleOp is running and resumes at the next INIT. A finished
+ * surface swaps in at a loop boundary through logged values, so a replay swaps on the same loop. Under MATCH_LOCK, or
+ * when a rebuild cannot run, the committed surface stays and a WARNING shows; scoring stays on. Main thread only,
+ * except {@link Job#runChunk}. Allocates only when it posts.
  */
 public final class ShotSurfaceRebuild {
     /** Surface slots. */
@@ -40,32 +20,23 @@ public final class ShotSurfaceRebuild {
     public static final int SLOT_LOB = 2;
     public static final int SLOTS = 3;
 
-    /** The WARNING of and its text. */
     public static final String NOT_APPLIED = "SHOT_TUNING_NOT_APPLIED";
     public static final String NOT_APPLIED_TEXT = "Saved shot tuning not applied: write it to code or clear it";
-    /** INFO while a practice rebuild runs (post to swap). */
+    /** Shown from the post to the swap. */
     public static final String REBUILDING = "SURFACE_REBUILDING";
-    /** WARNING: the rebuild job threw; the committed (or last swapped) surface stays in use. */
     public static final String REBUILD_FAILED = "SHOT_SURFACE_REBUILD_FAILED";
 
     private static final int V = ShotSurfaceLoader.V_SIZE;
 
-    /** The piece a slot flies. */
     public static int slotPiece(int slot) {
         return slot == SLOT_POLLEN ? ShotParams.POLLEN : ShotParams.NECTAR;
     }
 
-    /** The grid a slot uses (the committed one). */
     public static SurfaceGrid slotGrid(int slot) {
         return slot == SLOT_LOB ? SurfaceGrid.lob() : SurfaceGrid.hive();
     }
 
-    // ------------------------------------------------------------------------------------------------------ live
-
-    /**
-     * The live trigger values, per piece and the event air; filled once per loop from the tuning view by
-     * {@link #fill(ShotParams, LaunchModel)} (allocation-free unless the event air changed) or set directly (tests).
-     */
+    /** The live values the triggers compare, per piece, plus the event air. */
     public static final class Live {
         final double[] diameterM = new double[2];
         final double[] massKg = new double[2];
@@ -78,26 +49,7 @@ public final class ShotSurfaceRebuild {
         private double airTempC = Double.NaN;
         private double airG = Double.NaN;
 
-        /** Sets one piece from a ball and its nominal spin ratio. */
-        public Live set(int piece, BallSpec b, double spinRatio0) {
-            diameterM[piece] = b.diameterM;
-            massKg[piece] = b.massKg;
-            cd[piece] = b.cd;
-            clScale[piece] = b.clScale;
-            spinDecayTauS[piece] = b.spinDecayTauS;
-            spinRatio[piece] = spinRatio0;
-            return this;
-        }
-
-        public Live setAir(AirSpec a) {
-            air = a;
-            airElevationM = a.elevationM;
-            airTempC = a.tempC;
-            airG = a.gMps2;
-            return this;
-        }
-
-        /** Fills both pieces and the air from the loop's shot parameters (the step-3 tuning view). */
+        /** Fills both pieces and the air from the loop's shot parameters. */
         public void fill(ShotParams p, LaunchModel launch) {
             for (int piece = 0; piece < 2; piece++) {
                 diameterM[piece] = piece == ShotParams.POLLEN ? FieldConfig.PIECE_POLLEN_DIAMETER_M
@@ -127,44 +79,32 @@ public final class ShotSurfaceRebuild {
             out[ShotSurfaceLoader.V_SPIN_RATIO] = spinRatio[piece];
         }
 
-        /** The live ball of a piece; the fields the triggers do not cover come from {@code like}. */
+        /** {@code like} gives the fields the triggers do not cover. */
         BallSpec ball(int piece, BallSpec like) {
             return new BallSpec(like.type, diameterM[piece], massKg[piece], like.inertiaFactor, cd[piece], clScale[piece],
                     spinDecayTauS[piece], like.massSdKg, like.diameterSdM);
         }
     }
 
-    // ----------------------------------------------------------------------------------------------- carry and job
-
-    /**
-     * What outlives one OpMode: the unfinished job (its finished rows) and its mailbox. The caller keeps one per robot
-     * process (a static in the OpMode base) so the next INIT resumes; stop the old worker (it finishes its chunk) before
-     * a new OpMode posts the carried job again.
-     */
+    /** What outlives one OpMode: the unfinished job and its mailbox. */
     public static final class Carry {
         final Mailbox<Result> box = new Mailbox<>(Result::new);
         Job job;
         long nextSeq = 1;
 
-        /** Rows done in the carried job (0 = none). */
         public int rowsDone() {
             Job j = job;
             return j == null ? 0 : j.rowsDoneVolatile;
         }
-
-        public boolean hasJob() {
-            return job != null;
-        }
     }
 
-    /** One mailbox slot: the job's progress and the surfaces it has finished so far. */
     static final class Result {
         long jobSeq;
         int rowsDone;
         final ShotSurface[] surfaces = new ShotSurface[SLOTS];
     }
 
-    /** The worker job: rebuilds the stale slots one elevation row per chunk; publishes after every chunk. */
+    /** The worker job: rebuilds the stale slots one row per chunk and publishes after each. */
     static final class Job implements ComputeWorker.Job {
         final long seq;
         final int slots;
@@ -174,10 +114,10 @@ public final class ShotSurfaceRebuild {
         final AirSpec air;
         final double[] spinRatio = new double[SLOTS];
         final double stepS;
-        /** The trigger values the job builds to (main thread compares the live values with them). */
+        /** The trigger values the job builds to. */
         final double[][] target = new double[SLOTS][V];
         private final Mailbox<Result> box;
-        // Worker side.
+        // worker side
         private final ShotSurfaceBuilder[] builders = new ShotSurfaceBuilder[SLOTS];
         private final ShotSurface[] finished = new ShotSurface[SLOTS];
         volatile int rowsDoneVolatile;
@@ -236,20 +176,7 @@ public final class ShotSurfaceRebuild {
             allDone = done;
             return done;
         }
-
-        /** Total rows of the job. */
-        int rowsTotal() {
-            int n = 0;
-            for (int s = 0; s < SLOTS; s++) {
-                if ((slots & (1 << s)) != 0) {
-                    n += grid[s].thetaCount;
-                }
-            }
-            return n;
-        }
     }
-
-    // ----------------------------------------------------------------------------------------------- main thread
 
     private final Alerts alerts;
     private final ComputeWorker worker;
@@ -259,7 +186,7 @@ public final class ShotSurfaceRebuild {
     private final int notAppliedId;
     private final int rebuildingId;
     private final int failedId;
-    /** The job that threw (kept for its targets: not posted again until the live values move), or null. */
+    /** The job that threw: not posted again until the live values move. */
     private Job failedJob;
     private long threwSeen;
 
@@ -268,23 +195,15 @@ public final class ShotSurfaceRebuild {
     private final ShotSurface[] ready = new ShotSurface[SLOTS];
     private final double[] ref = new double[V];
     private final double[] live = new double[V];
-    private final int[] lastTriggers = new int[SLOTS];
     private boolean rebuilding;
     private boolean warning;
     private int swappedSlot = -1;
     private long posts;
-    private long swaps;
     private long swapMisses;
     private long jobSeqSeen;
     private int rowsSeen;
 
-    /**
-     * @param matchLock {@code QbConfig.MATCH_LOCK}, injected so both branches are tested
-     * @param worker    the rebuild worker, or null for none (no practice rebuild; the WARNING shows on a mismatch)
-     * @param stepS     the practice rebuild's RK4 step (ShotStep uses 2 ms on
-     *                  both, the only step that has passed the accuracy gate)
-     * @param carry     the process-wide carry (null = a fresh one, no resume across OpModes)
-     */
+    /** {@code worker} null = no rebuilds; {@code carry} null = a new one. */
     public ShotSurfaceRebuild(Alerts alerts, ComputeWorker worker, boolean matchLock, double stepS, Carry carry) {
         this.alerts = alerts;
         this.worker = worker;
@@ -297,14 +216,14 @@ public final class ShotSurfaceRebuild {
         this.threwSeen = worker == null ? 0L : worker.threwCount(ComputeWorker.Priority.REBUILD);
     }
 
-    /** Sets a slot's committed surface (the loaded asset; null when it failed to load). INIT only. */
+    /** The loaded asset, or null when it failed to load. INIT only. */
     public void setCommitted(int slot, ShotSurface s) {
         committed[slot] = s;
         current[slot] = s;
         ready[slot] = null;
     }
 
-    /** The surface in use for a slot (null = none: MANUAL preset only). */
+    /** The surface in use; null = MANUAL preset only. */
     public ShotSurface surface(int slot) {
         return current[slot];
     }
@@ -313,63 +232,32 @@ public final class ShotSurfaceRebuild {
         return committed[slot];
     }
 
-    /** {@code SURFACE_REBUILDING}: a practice rebuild is posted, paused, or not yet swapped in. */
+    /** A practice rebuild is posted, paused, or not yet swapped in; auto-fire waits. */
     public boolean rebuilding() {
         return rebuilding;
     }
 
-    /** The "Saved shot tuning not applied" WARNING is up. */
+    /** The {@link #NOT_APPLIED} warning is up. */
     public boolean notApplied() {
         return warning;
     }
 
-    /** The slot swapped at this loop's boundary (-1 = none). */
-    public int swappedSlot() {
-        return swappedSlot;
-    }
-
-    /** The triggers that differed at the last {@link #update} for a slot. */
-    public int lastTriggers(int slot) {
-        return lastTriggers[slot];
-    }
-
+    /** Jobs posted since construction. */
     public long postCount() {
         return posts;
     }
 
-    public long swapCount() {
-        return swaps;
+    /** The slot swapped at this loop's boundary, or -1. */
+    public int swappedSlot() {
+        return swappedSlot;
     }
 
-    /** Logged swaps with no matching surface (replay without the rebuilt surface: "surface not bit-identical"). */
+    /** Logged swaps with no matching surface; a replay with any is not exact. */
     public long swapMisses() {
         return swapMisses;
     }
 
-    public boolean matchLock() {
-        return matchLock;
-    }
-
-    public Carry carry() {
-        return carry;
-    }
-
-    /**
-     * One loop at step 3: {@link #collect}, {@link #apply}, then {@link #update}.
-     *
-     * @param matchOpModeRunning an AUTO or TeleOp OpMode is RUNNING (false in INIT and in {@code QbShotCalibration})
-     * @param rebuildEnabled     {@code SURFACE_REBUILD_ENABLED} from the tuning view
-     */
-    public void step(boolean matchOpModeRunning, boolean rebuildEnabled, Live liveValues, WorkerInputs w) {
-        collect(w);
-        apply(w);
-        update(matchOpModeRunning, rebuildEnabled, liveValues);
-    }
-
-    /**
-     * Live robot and sim, step 3: takes the newest job progress from the mailbox and writes the surface fields of
-     * {@code w} (the logged input), at most one swap per loop. Replay skips this and feeds the logged fields.
-     */
+    /** Live: takes the newest job progress and writes the surface to swap into the logged fields. */
     public void collect(WorkerInputs w) {
         w.surfaceSwapped = false;
         w.surfacePiece = -1;
@@ -408,7 +296,7 @@ public final class ShotSurfaceRebuild {
         ready[slot] = s;
     }
 
-    /** Every loop, live and replay: swaps the surface the logged fields name, at this loop boundary. */
+    /** Live and replay: swaps in the surface the logged fields name. */
     public void apply(WorkerInputs w) {
         swappedSlot = -1;
         if (!w.surfaceSwapped) {
@@ -421,25 +309,20 @@ public final class ShotSurfaceRebuild {
                 current[s] = f;
                 ready[s] = null;
                 swappedSlot = s;
-                swaps++;
                 return;
             }
         }
         swapMisses++;
     }
 
-    /**
-     * The policy, every loop after {@link #apply}: compares the live values with the surfaces in use, then warns, posts,
-     * cancels, or resumes by the one rebuild rule.
-     */
+    /** After {@link #apply}: compares the live values with the surfaces in use, and posts, pauses, or drops the job. */
     public void update(boolean matchOpModeRunning, boolean rebuildEnabled, Live liveValues) {
         int stale = 0;
         boolean finite = true;
         for (int s = 0; s < SLOTS; s++) {
-            lastTriggers[s] = 0;
             ShotSurface c = current[s];
             if (c == null) {
-                continue; // a failed load stays failed: no surface, no rebuild
+                continue; // a failed load stays failed
             }
             liveValues.values(slotPiece(s), live);
             if (!allFinite(live)) {
@@ -447,9 +330,7 @@ public final class ShotSurfaceRebuild {
                 continue;
             }
             ShotSurfaceLoader.values(c, ref);
-            int t = ShotSurfaceLoader.triggers(ref, live);
-            lastTriggers[s] = t;
-            if (t != 0) {
+            if (ShotSurfaceLoader.differ(ref, live)) {
                 stale |= 1 << s;
             }
         }
@@ -459,7 +340,7 @@ public final class ShotSurfaceRebuild {
             if (threw != threwSeen) {
                 threwSeen = threw;
                 if (worker.lastOutcome(ComputeWorker.Priority.REBUILD) == ComputeWorker.Outcome.THREW) {
-                    failedJob = job; // keep its targets; the committed (or last swapped) surface stays
+                    failedJob = job;
                     alerts.raise(failedId, worker.lastThrow());
                     dropJob();
                     job = null;
@@ -467,7 +348,7 @@ public final class ShotSurfaceRebuild {
             }
         }
         if (failedJob != null && !jobTargetsLive(failedJob, liveValues)) {
-            failedJob = null; // the live values moved: a new job may try again
+            failedJob = null;
             alerts.clear(failedId);
         }
         if (matchLock || !rebuildEnabled || !finite || worker == null || failedJob != null) {
@@ -480,7 +361,7 @@ public final class ShotSurfaceRebuild {
         }
         setWarning(false);
         if (job != null && (stale == 0 || (stale & ~job.slots) != 0 || !jobTargetsLive(job, liveValues))) {
-            // Finished and all swapped in, the live values went back, or they moved again: a new job (or none).
+            // finished and swapped in, or the live values moved
             dropJob();
             job = null;
         }
@@ -494,7 +375,7 @@ public final class ShotSurfaceRebuild {
         setRebuilding(true);
         if (matchOpModeRunning) {
             if (worker.pending(ComputeWorker.Priority.REBUILD)) {
-                worker.cancel(ComputeWorker.Priority.REBUILD); // START cancels; the job keeps its rows for next INIT
+                worker.cancel(ComputeWorker.Priority.REBUILD); // START pauses; the job keeps its rows for the next INIT
             }
         } else if (!job.allDone && !worker.pending(ComputeWorker.Priority.REBUILD)) {
             worker.post(ComputeWorker.Priority.REBUILD, job, 0L);
@@ -526,7 +407,7 @@ public final class ShotSurfaceRebuild {
                 continue;
             }
             liveValues.values(slotPiece(s), live);
-            if (ShotSurfaceLoader.triggers(job.target[s], live) != 0) {
+            if (ShotSurfaceLoader.differ(job.target[s], live)) {
                 return false;
             }
         }

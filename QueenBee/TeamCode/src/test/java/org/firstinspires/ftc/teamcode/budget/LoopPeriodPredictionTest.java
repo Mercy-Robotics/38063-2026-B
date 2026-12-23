@@ -4,45 +4,37 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import java.io.File;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
 import org.firstinspires.ftc.shared.fieldmath.FieldLabData;
 import org.firstinspires.ftc.shared.fieldmath.FieldLabJson;
 import org.firstinspires.ftc.shared.fieldmath.FieldLabKeys;
+import org.junit.Test;
+
 import org.firstinspires.ftc.teamcode.core.TxKind;
 import org.firstinspires.ftc.teamcode.sim.IoCostTable;
 import org.firstinspires.ftc.teamcode.sim.IoCostTableTest;
 import org.firstinspires.ftc.teamcode.sim.SimFiles;
-import org.junit.Test;
-
-import java.io.File;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
 
 /**
- * The sim prediction: for each case of {@code budget/tx-golden.json}, the
- * predicted loop period is the golden transaction counts per loop times the cost table's per-kind p50 costs plus the
- * hub compute p50, and the same with p95 costs plus the compute p95 gate (4.0 ms); never
- * below the loop floor T. It must meet 's gate targets: <b>p50 20 ms or less, p95 28 ms or less</b>.
- * A failing case names the levers that would close the gap (each lever's saving in transactions is
- * a fixed number here [est]).
- *
- * <p>Report only while the table is estimated (the empty {@code data/fieldlab.json}). <b>Hard</b> once every
- * transaction kind the golden cases use has at least one measured fine cost: an optional bracket sensor
- * that FL-01 could not time (the Color V3, the REV 2m) keeps its middle-case value inside its kind's mixture, and the
- * report names it, but it no longer keeps the gate soft. When FL-01 data exists and a used kind has no measured cost
- * at all, the test fails and names the kind, so the gate never stays soft without a word. The hard path is proven on
- * the synthetic measured fixture (passes), on the same fixture without {@code i2cColorV3} (still hard), and on the
- * doubled-cost twin (fails and names levers).
+ * Predicts the hub loop period of each {@code tx-golden.json} case: its transactions per loop times the measured costs, plus
+ * the compute time. The gate is p50 20 ms and p95 28 ms; a failing case names the changes that would close the gap.
+ * <p>
+ * Report only while the costs are estimated. Hard once every transaction kind in use has a measured cost; a used kind with
+ * none then fails by name, so the gate never stays soft in silence.
  */
 public class LoopPeriodPredictionTest {
     static final double GATE_P50_MS = 20.0;
     static final double GATE_P95_MS = 28.0;
-    /** Whole compute p95 gate, ms. */
     static final double COMPUTE_P95_MS = 4.0;
 
-    /** levers, in order, with their saving per loop [est]. */
+    /** Changes in the order to try them, with what each saves per loop [est]. */
     static final String[] LEVERS = {
             "1 one signal for both turret servos (1 write per loop)",
             "2 raise the drive write threshold while Pedro follows (2 writes per loop) [est]",
@@ -51,7 +43,6 @@ public class LoopPeriodPredictionTest {
             "5 webcam pipeline only while collecting (hub CPU; not counted here)",
             "6 an asynchronous hardware library (not counted here)"};
 
-    /** One case's prediction. */
     static final class Prediction {
         String name;
         double txPerLoop;
@@ -62,16 +53,15 @@ public class LoopPeriodPredictionTest {
         double[] perLoop;
     }
 
-    /** Whether the gate is hard on a table, and the fine costs it leaves at the middle case. */
+    /** Whether the gate is hard on a table. */
     static final class Hardness {
         boolean hard;
         /** Used kinds with no measured fine cost at all. */
         final List<String> unmeasuredKinds = new ArrayList<>();
-        /** Fine costs of used kinds that stay at the middle case (named in the report). */
+        /** Costs of used kinds that stay estimated (named in the report). */
         final List<String> middleCaseFine = new ArrayList<>();
     }
 
-    /** Hard when every kind any golden case uses has at least one measured fine cost. */
     static Hardness hardness(IoCostTable t, List<Prediction> out) {
         Hardness h = new Hardness();
         for (TxKind k : TxKind.values()) {
@@ -99,11 +89,9 @@ public class LoopPeriodPredictionTest {
 
     @Test
     public void goldenCasesMeetTheGateOnceCostsAreMeasured() {
-        IoCostTable t = IoCostTable.load();
-        assertHardOrReportOnly(t);
+        assertHardOrReportOnly(IoCostTable.load());
     }
 
-    /** The gate on one table: report only without FL-01 data, hard once every used kind is measured. */
     static void assertHardOrReportOnly(IoCostTable t) {
         List<Prediction> out = predictAll(t);
         Hardness h = hardness(t, out);
@@ -131,7 +119,7 @@ public class LoopPeriodPredictionTest {
         assertTrue(report, hardness(t, out).hard);
         for (Prediction p : out) {
             assertTrue(report, p.pass);
-            assertTrue(p.name + " p50 <= p95", p.p50Ms <= p95(p));
+            assertTrue(p.name + " p50 <= p95", p.p50Ms <= p.p95Ms);
         }
     }
 
@@ -191,20 +179,12 @@ public class LoopPeriodPredictionTest {
     }
 
     @Test
-    public void theEstimatedMiddleCaseMatchesArchitecture57() {
-        // A quiet loop of about 10 transactions is about 19 ms in the middle case. The golden
-        // driving case has about 6 per loop (no turret, flywheel, or paced front sensor yet), so it is lower.
+    public void theEstimatedQuietLoopIsPlausible() {
         IoCostTable t = IoCostTable.middleCase();
         Prediction q = byName(predictAll(t), "DRIVING_QUIET");
         assertTrue(q.txPerLoop + " transactions", q.txPerLoop > 5.0 && q.txPerLoop < 7.0);
         assertTrue(q.p50Ms + " ms", q.p50Ms > 12.0 && q.p50Ms < 19.0);
         assertTrue(q.pass);
-    }
-
-    // ------------------------------------------------------------------------------------------------ prediction
-
-    static double p95(Prediction p) {
-        return p.p95Ms;
     }
 
     static Prediction byName(List<Prediction> out, String name) {
@@ -216,11 +196,10 @@ public class LoopPeriodPredictionTest {
         throw new AssertionError("no case " + name);
     }
 
-    /** Every case of {@code tx-golden.json}. */
     static List<Prediction> predictAll(IoCostTable t) {
         String text = SimFiles.read(new File(SimFiles.testResources(), TxBudgetTest.GOLDEN));
         int window = TxBudgetTest.WINDOW;
-        java.util.regex.Matcher m = java.util.regex.Pattern.compile("\"window\"\\s*:\\s*(\\d+)").matcher(text);
+        Matcher m = Pattern.compile("\"window\"\\s*:\\s*(\\d+)").matcher(text);
         if (m.find()) {
             window = Integer.parseInt(m.group(1));
         }
@@ -239,7 +218,6 @@ public class LoopPeriodPredictionTest {
         return out;
     }
 
-    /** One case from its transactions per loop by kind. */
     static Prediction predict(String name, double[] perLoop, IoCostTable t) {
         Prediction p = new Prediction();
         p.name = name;
@@ -262,7 +240,7 @@ public class LoopPeriodPredictionTest {
         return p;
     }
 
-    /** The levers, in order, until their savings close both gaps (or all of them, if they cannot). */
+    /** The levers, in order, until their savings close both gaps. */
     static String levers(double[] perLoop, IoCostTable t, double gap50, double gap95) {
         double s50 = 0;
         double s95 = 0;
@@ -281,7 +259,7 @@ public class LoopPeriodPredictionTest {
                 + " %.1f ms): the loop needs a design change", used, gap50, gap95, s50, s95);
     }
 
-    /** One lever's saving per loop, {p50 ms, p95 ms} [est]. */
+    /** {p50 ms, p95 ms} per loop [est]. */
     static double[] leverSaving(int lever, double[] perLoop, IoCostTable t) {
         double w50 = t.costMs(TxKind.WRITE);
         double w95 = t.costP95Ms(TxKind.WRITE);
@@ -319,14 +297,10 @@ public class LoopPeriodPredictionTest {
         if (!h.unmeasuredKinds.isEmpty() && (t.measured || t.partly)) {
             b.append("  used kinds with no measured cost: ").append(h.unmeasuredKinds).append('\n');
         }
-        Map<String, String> rows = new LinkedHashMap<>();
         for (Prediction p : out) {
-            rows.put(p.name, String.format(Locale.ROOT, "  %-14s %5.2f tx/loop  p50 %5.1f ms  p95 %5.1f ms  %s%s",
-                    p.name, p.txPerLoop, p.p50Ms, p.p95Ms, p.pass ? "meets the gate" : "FAILS the gate (20 / 28 ms)",
+            b.append(String.format(Locale.ROOT, "  %-14s %5.2f tx/loop  p50 %5.1f ms  p95 %5.1f ms  %s%s%n", p.name,
+                    p.txPerLoop, p.p50Ms, p.p95Ms, p.pass ? "meets the gate" : "FAILS the gate (20 / 28 ms)",
                     p.levers.isEmpty() ? "" : ": " + p.levers));
-        }
-        for (String r : rows.values()) {
-            b.append(r).append('\n');
         }
         return b.toString();
     }

@@ -9,10 +9,7 @@ import java.io.OutputStream;
 
 import org.junit.Test;
 
-/**
- * Keeps {@code fieldlab/full-fixture.json} equal to {@link FullFixture}'s output, so the shared fixture never drifts from
- * its generator. {@code -PupdateGolden=full-fixture} rewrites the resource (then rerun the tests).
- */
+/** The committed fixture matches its generator ({@code -PupdateGolden=full-fixture} rewrites it). */
 public class FullFixtureTest {
     static final String GOLDEN_NAME = "full-fixture";
 

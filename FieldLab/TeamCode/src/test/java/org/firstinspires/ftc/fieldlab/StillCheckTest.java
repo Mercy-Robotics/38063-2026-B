@@ -6,7 +6,7 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
-/** A Pinpoint re-zero only after 1 s still (AUTO-SPIN lesson). */
+/** A Pinpoint re-zero only after 1 s still. */
 public class StillCheckTest {
     private static final long MS = 1_000_000L;
 

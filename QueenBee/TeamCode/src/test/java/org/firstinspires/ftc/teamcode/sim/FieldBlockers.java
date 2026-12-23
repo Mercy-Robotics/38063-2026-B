@@ -3,30 +3,9 @@ package org.firstinspires.ftc.teamcode.sim;
 import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 
 /**
- * Things on the field that block a wall-sensor ray or a camera line of sight (wall-ray and Limelight
- * rows): balls (spheres), robots (oriented boxes, a partner or a defender), the HIVE's legs (upright
- * boxes), and the FLOWERs (a base plate box and an upright pipe). Fixed capacity, filled at setup; a ray query
- * allocates nothing.
- *
- * <p>Field elements use {@code FieldConfig} values and game-manual values only, never field-CAD numbers. What the
- * manual does not give is a stated placeholder [est] until FieldLab measures it (FL-04):
- * <ul>
- * <li>HIVE: the frame is {@code HIVE_FRAME_WIDTH_M} wide along x and {@code HIVE_FRAME_DEPTH_M} deep along y
- * (Competition Manual TU13 9.6), centered on the field; a leg at each frame corner, {@code HIVE_LEG_SIZE_M} square
- * ([MEASURE] placeholder), from the floor to the pivot height.</li>
- * <li>FLOWER: a base plate {@code FLOWER_BRACKET_ALONG_WALL_M} along the wall by {@code 2 x FLOWER_AXIS_FROM_WALL_M} out,
- * up to {@code FLOWER_BASE_PLATE_TOP_M}; a pipe on the axis, half the top opening in radius [est], up to the top
- * ring.</li>
- * <li>Robots: an 18 in square box (Competition Manual TU13 R102 starting size), 18 in tall.</li>
- * <li>Balls: spheres of the manual diameters ({@code PIECE_POLLEN_DIAMETER_M}, {@code PIECE_NECTAR_DIAMETER_M}) resting
- * on the tiles.</li>
- * </ul>
- *
- * <p>(lane D): the sim arena's agents register here as moving robot boxes ({@link #of},
- * {@link #addRobot}, {@link #moveBox}), so a driving partner or opponent blocks the wall cones and the camera; and the
- * arena's contact solver takes its static HIVE geometry from {@link #hiveContactBoxes} and {@link #flowerPipes}, the same
- * game-manual numbers as the ray blockers. The HIVE base adds a foot bar between the audience and rear legs on each side
- * (TU13 9.6 shows the bars; their width here is the leg size [MEASURE placeholder, FL-04]).
+ * What blocks a wall-sensor ray or camera line of sight: balls, robot boxes, HIVE legs and foot bars, FLOWERs.
+ * Dimensions come from {@code FieldConfig} and the game manual, never field CAD; the rest are placeholders
+ * [MEASURE]. A ray query allocates nothing.
  */
 public final class FieldBlockers {
     /** What a blocker is (the truth label a ray reports). */
@@ -77,7 +56,7 @@ public final class FieldBlockers {
     /** The kind of the nearest blocker the last {@link #hit} found ({@link Kind#NONE} for none). */
     public Kind lastKind = Kind.NONE;
 
-    /** The world's blockers, created and wired to the wall rays on first use (the arena registers its agents here). */
+    /** The world's blockers, created and wired to the wall rays on first use. */
     public static FieldBlockers of(SimWorld world) {
         return world.blockers();
     }
@@ -104,8 +83,7 @@ public final class FieldBlockers {
     }
 
     /**
-     * Turns off every robot box registered so far (a scenario's static partner box, {@code SimWorld.partnerRobot}):
-     * the arena replaces it with a driving agent. Returns how many it turned off.
+     * Turns off every robot box registered so far (the arena replaces them with driving agents); returns the count.
      */
     public int robotsOff() {
         int n = 0;
@@ -118,10 +96,7 @@ public final class FieldBlockers {
         return n;
     }
 
-    /**
-     * The HIVE base as static contact boxes (center x, y, half x, half y; 4 doubles each) into {@code out}: the four legs
-     * and the two foot bars (along y, between the audience and the rear leg on each side). Returns the box count (6).
-     */
+    /** HIVE base as static contact boxes (center x, y, half x, half y) into {@code out}; returns 6. */
     public static int hiveContactBoxes(double[] out) {
         double mid = FieldConfig.FIELD_SIZE_M / 2.0;
         double hx = HIVE_FRAME_HALF_X_M - HIVE_LEG_M / 2.0;
@@ -139,7 +114,7 @@ public final class FieldBlockers {
         return n;
     }
 
-    /** The four FLOWER pipes as static contact circles (x, y, r; 3 doubles each) into {@code out}; returns 4. */
+    /** FLOWER pipes as static contact circles (x, y, r) into {@code out}; returns 4. */
     public static int flowerPipes(double[] out) {
         double r = FieldConfig.FLOWER_TOP_OPENING_M / 2.0;
         double[] xy = {FieldConfig.FLOWER_RED_WALL_AXIS_X_M, FieldConfig.FLOWER_RED_WALL_AXIS_Y_M,
@@ -199,13 +174,6 @@ public final class FieldBlockers {
         return i;
     }
 
-    /** Moves or removes ball {@code i}. */
-    void moveBall(int i, double x, double y, boolean on) {
-        sx[i] = x;
-        sy[i] = y;
-        son[i] = on;
-    }
-
     /** Adds an upright cylinder; returns its id. */
     int addCylinder(double x, double y, double r, double zLo, double zHi, Kind kind) {
         int i = cylinders++;
@@ -219,13 +187,13 @@ public final class FieldBlockers {
         return i;
     }
 
-    /** A partner robot box (18 in, R102) centered at (x, y) facing {@code headingRad}; returns its box id. */
+    /** A partner robot box (18 in, R102) centered at (x, y); returns its box id. */
     public int addRobot(double x, double y, double headingRad) {
         double h = ROBOT_SIDE_M / 2.0;
         return addBox(x, y, h, h, headingRad, 0.0, ROBOT_SIDE_M, Kind.ROBOT);
     }
 
-    /** A robot box of half side {@code halfSideM} (an arena agent; at most the 18 in start size); returns its box id. */
+    /** A robot box of half side {@code halfSideM}; returns its box id. */
     public int addRobot(double x, double y, double headingRad, double halfSideM) {
         return addBox(x, y, halfSideM, halfSideM, headingRad, 0.0, ROBOT_SIDE_M, Kind.ROBOT);
     }
@@ -262,8 +230,8 @@ public final class FieldBlockers {
     }
 
     /**
-     * The nearest blocker along the ray from (ox, oy, oz) in the unit direction (dx, dy, dz), up to {@code maxT}
-     * meters; returns the distance or {@code +inf}, and sets {@link #lastKind}.
+     * Distance to the nearest blocker along the unit ray, up to {@code maxT} m ({@code +inf} if none); sets {@link
+     * #lastKind}.
      */
     public double hit(double ox, double oy, double oz, double dx, double dy, double dz, double maxT) {
         double best = maxT;

@@ -4,11 +4,7 @@ import static org.junit.Assert.assertEquals;
 
 import org.junit.Test;
 
-/**
- * {@code RollIntegratorTest} (SIM-3D-DESIGN 10.2): a floor ball's orientation advances by distance / radius about
- * {@code z x v}: rolling pi r along +x is a half turn about +y (the top goes forward); a full turn comes back (q = -1);
- * a carried ball keeps its orientation; a reset slot starts at identity.
- */
+/** Orientation advances by distance / radius about {@code z x v}; carried balls keep theirs. */
 public class RollIntegratorTest {
     private static final double EPS = 1e-9;
 

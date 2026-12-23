@@ -9,10 +9,8 @@ import java.util.Arrays;
 import java.util.Locale;
 
 /**
- * and , in the style of {@code WorkerBudgetTest}: one search at the default depth 3 and
- * 6 candidates, over a set of AUTO, TELEOP, and ENDGAME states, timed on the laptop and scaled by {@link HubFactor}
- * (PLANNER family). The gate: the hub estimate of the p95 search is at most 150 ms (a fresh plan inside the time the
- * robot takes to finish a short leg; the worker runs it off the loop thread or in 8-chunk slices).
+ * One default search over AUTO, TELEOP, and ENDGAME states, timed here and scaled by {@link HubFactor}: the hub
+ * estimate of the p95 must stay inside the plan timeout.
  */
 public class PlannerBudgetTest {
     static final double GATE_MS = 150.0;
@@ -53,6 +51,6 @@ public class PlannerBudgetTest {
                         + " (factor %.1f, gate %.0f ms)", f.source, p50, p95, max, maxNodes, p95 * factor, factor,
                 GATE_MS));
         assertTrue("hub p95 " + p95 * factor + " ms", p95 * factor <= GATE_MS);
-        assertTrue("the node pool bounds the work", maxNodes <= cfg.maxNodes);
+        assertTrue("the node pool bounds the work", maxNodes <= PlannerConfig.MAX_NODES);
     }
 }

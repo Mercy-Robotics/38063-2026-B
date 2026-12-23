@@ -8,23 +8,9 @@ import org.firstinspires.ftc.teamcode.core.TxKind;
 import java.io.File;
 
 /**
- * The hub cost table: per-transaction costs and the main-thread compute time that
- * {@link SimTiming} charges in CHARGED mode, read from {@code data/fieldlab.json}.
- *
- * <p><b>Fine kinds</b> are the {@code txCostsMs} keys ({@link #FINE_KEYS}). The sim charges by {@link TxKind}, so each
- * kind is a fixed mixture of fine kinds [est]: BULK = {@code bulkCH} and {@code bulkEH} half and half;
- * WRITE = {@code writeMotorCH}, {@code writeMotorEH}, {@code writeServo}, {@code writeCrServo} equal weights;
- * I2C_READ = {@code i2cPinpoint}, {@code i2cImu}, {@code i2cColorV3}, {@code batteryRead} equal weights;
- * I2C_STATUS_POLL = {@code i2cRev2mStatus}; I2C_RANGE_READ = {@code i2cRev2mRange}; SLOW_WRITE = {@code modeChange};
- * EH_PROBE = {@code bulkEH}; CURRENT_READ = {@code currentRead}. A fine kind with no measured distribution keeps its
- * middle-case value.
- *
- * <p>While {@code values} is empty the <b>middle case</b> is used (bulk 2.5 ms, I2C
- * 3.0 ms, write 1.0 ms) and every run summary says "estimated costs". {@link #source} says "partly measured costs (k of
- * 8 kinds)" when only some kinds have every fine cost measured, and "measured costs (FieldLab FL-01 date)" when all do.
- * The loop floor T and the spike process come from {@code loopPeriodMs} when it is present (FL-02). The QUIET and EMPTY
- * histograms the loop-period check uses come from one variant ({@link #loopVariant()}: {@code competition} when FL-02
- * ran it, else {@code laptop}), the same one the analyzer takes the floor and the spikes from.
+ * Per-transaction hub costs and main-thread compute time charged in CHARGED mode, from {@code data/fieldlab.json}.
+ * Each {@link TxKind} is an equal-weight mixture of the fine {@code txCostsMs} kinds [est]; unmeasured ones keep
+ * the middle case. Loop floor, spikes, and histograms come from {@code loopPeriodMs}.
  */
 public final class IoCostTable {
     /** Middle case, ms [est, MEASURE in FieldLab FL-01]. */
@@ -192,16 +178,16 @@ public final class IoCostTable {
                 ? "measured loop periods (" + sourceOf(loop, "FL-02") + ")" : "no histogram [est]";
     }
 
-    // ------------------------------------------------------------------------------------------------ factories
+    // ---- factories
 
     /** The estimated middle case, without reading a file. */
     public static IoCostTable middleCase() {
-        return new IoCostTable("estimated costs (ARCHITECTURE.md 5.7 middle case)", null);
+        return new IoCostTable("estimated costs (middle case)", null);
     }
 
     /**
-     * Reads {@code data/fieldlab.json} (found by walking up from the working folder). An empty {@code values} block
-     * gives the middle case; a missing or unreadable file gives the middle case and says so.
+     * Reads {@code data/fieldlab.json}, searching upward; empty, missing, or unreadable gives the middle case and
+     * says so.
      */
     public static IoCostTable load() {
         File f = FieldLabData.find();
@@ -227,21 +213,18 @@ public final class IoCostTable {
         if (data == null || data.isEmpty()) {
             return middleCase();
         }
-        return new IoCostTable("estimated costs (ARCHITECTURE.md 5.7 middle case; no txCostsMs in data/fieldlab.json)",
+        return new IoCostTable("estimated costs (middle case; no txCostsMs in data/fieldlab.json)",
                 data);
     }
 
-    // ------------------------------------------------------------------------------------------------ per kind
+    // ---- per kind
 
-    /** One transaction's cost by kind, ms: the middle case, or the mixture's mean of fine medians when measured. */
+    /** One transaction's cost by kind, ms: the middle case, or the mean of measured fine medians. */
     public double costMs(TxKind kind) {
         return costMs[kind.ordinal()];
     }
 
-    /**
-     * The p95 cost of one transaction of a kind, ms: the mixture's mean of fine p95s (a measured p95, or the middle
-     * case times the log-normal p95 factor exp(1.645 x 0.2)) [est: a mean of p95s, not the mixture's own p95].
-     */
+    /** p95 cost by kind, ms: the mean of fine p95s (measured, or middle case times exp(1.645 x 0.2)) [est]. */
     public double costP95Ms(TxKind kind) {
         int[] mix = MIX[kind.ordinal()];
         if (!kindDrawn[kind.ordinal()]) {
@@ -291,7 +274,7 @@ public final class IoCostTable {
         return mix[Math.min(mix.length - 1, Math.max(0, i))];
     }
 
-    // ------------------------------------------------------------------------------------------------ per fine kind
+    // ---- per fine kind
 
     /** The index of a {@code txCostsMs} key, or -1. */
     public static int fineIndex(String key) {
@@ -341,7 +324,7 @@ public final class IoCostTable {
         return fine[f].sample(u);
     }
 
-    // ------------------------------------------------------------------------------------------------ loop (FL-02)
+    // ---- loop
 
     /** The EH call timeout, ms: {@code txCostsMs.ehTimeout.bulk} p50 when measured, else 100 [est]. */
     public double ehTimeoutMs() {
@@ -366,14 +349,14 @@ public final class IoCostTable {
         return spikesMeasured;
     }
 
-    /** Spikes per loop: FL-02's {@code spikes.ratePerLoop}, else M1's 0.3% [est]. */
+    /** Spikes per loop: FL-02's {@code spikes.ratePerLoop}, else a default 0.3% [est]. */
     public double spikeRate() {
         return spikeRate;
     }
 
     /**
      * One measured spike size, ms, from a uniform {@code u}: a draw from {@code spikes.sizeMs} (ms over the QUIET p50,
-     * {@code FieldLabKeys.Loop}), added to the loop's end as M1's spike is.
+     * {@code FieldLabKeys.Loop}), added to the loop's end as the default spike is.
      */
     public double spikeSizeMs(double u) {
         return spikeSize != null ? spikeSize.sample(u) : spikeSizeConstMs;
@@ -394,17 +377,7 @@ public final class IoCostTable {
         return quietVariant;
     }
 
-    /** FL-02's EMPTY loop-period histogram of the same variant as {@link #quietPeriods()}, or null. */
-    public Distribution emptyPeriods() {
-        return empty;
-    }
-
-    /**
-     * The per-loop overhead of FL-02's own loop, ms: the EMPTY p50 of the QUIET histogram's variant (the SDK's loop plus
-     * FieldLab's loop body: the guard, the GC-stat reads, the 5 Hz screen, {@code Kinetic.loop()}), charged on top of
-     * the mix's ops by {@code LoopPeriodSampler}; the measured floor T when that variant has no EMPTY
-     * run; 0 with neither.
-     */
+    /** Per-loop overhead of the measuring loop, ms: the EMPTY p50 of the QUIET variant, else the floor, else 0. */
     public double loopOverheadMs() {
         if (empty != null) {
             return empty.p50;

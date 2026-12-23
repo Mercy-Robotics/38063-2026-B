@@ -3,16 +3,8 @@ package org.firstinspires.ftc.fieldlab;
 import java.util.Locale;
 
 /**
- * FL-09 part d's turn (pure logic, so its failure handling is tested): a heading-rate loop on the hub IMU that sweeps
- * back and forth {@link #SWEEP_DEG} each side of the start heading at a nominal rate.
- * <ul>
- *   <li>The sweep stays inside the Limelight's view: the design's camera model is about 54.5 deg wide (*       the Limelight row of the sim table), about 27 deg each side, and the tags spread along the CELL, so the sweep
- *       is 15 deg each side and a frame counts toward the detection rate only within {@link #IN_VIEW_DEG} (the
- *       overshoot at a reversal) [est].</li>
- *   <li>A non-finite IMU offset or rate, or a non-finite power, gives {@link Double#NaN}: the card halts (zero power)
- *       instead of turning one way with the check off.</li>
- *   <li>The probe's gain must be finite and at least {@link #PROBE_MIN_DPS} per the probe power.</li>
- * </ul>
+ * FL-09 part d's back-and-forth turn, {@link #SWEEP_DEG} each side to stay in the camera view [est]. A non-finite IMU
+ * reading or power gives NaN and the card must halt.
  */
 public final class TurnSweep {
     /** Each side of the start heading, deg [est]. */
@@ -29,9 +21,7 @@ public final class TurnSweep {
     private double dir = 1.0;
     private double best;
 
-    /**
-     * The probe's problem, or null when its turn rate {@code dps} (deg/s over the probe, signed) gives a usable gain.
-     */
+    /** The probe's problem, or null when its turn rate (deg/s) gives a usable gain. */
     public static String probeProblem(double dps, double probePower) {
         if (Double.isNaN(dps) || Double.isInfinite(dps)) {
             return "the hub IMU gave no heading during the probe";
@@ -47,11 +37,7 @@ public final class TurnSweep {
         best = 0.0;
     }
 
-    /**
-     * One loop of the sweep. {@code offDeg}: the IMU heading's offset from the start heading; {@code rateDps}: the IMU
-     * rate; {@code gain}: the probed deg/s per unit power (signed). Returns the power before the guard's clamp, or NaN
-     * when an input is not finite (the card must halt).
-     */
+    /** Power before the clamp; {@code offDeg} from start, {@code gain} deg/s per unit power. NaN: halt. */
     public double power(double offDeg, double rateDps, double nominalDps, double gain) {
         if (!finite(offDeg) || !finite(rateDps) || !finite(gain) || gain == 0.0) {
             return Double.NaN;

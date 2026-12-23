@@ -14,7 +14,7 @@ import java.util.Map;
 
 import org.junit.Test;
 
-/** The JSON model: byte-for-byte round trips, the deterministic writer, the parser's errors, and G17's precision rules. */
+/** Byte-for-byte round trips, deterministic writer, parser errors, and precision rules. */
 public class FieldLabJsonTest {
     private static final String CANONICAL = "{\n"
             + "  \"schema\": 1,\n"

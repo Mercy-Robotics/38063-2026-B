@@ -8,11 +8,6 @@ import org.firstinspires.ftc.teamcode.config.generated.ClearanceMap;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.junit.Test;
 
-/**
- * ClearanceClamp: two-way over ClearanceMap (a lift move checks the
- * shovel's pose and, while it may be moving, its commanded pose; a turret or hood move checks the lift now and its
- * command), the farthest passing grid point inside the window, and it fails closed (NaN input = hold).
- */
 public class ClearanceClampTest {
     private static final double HOOD = Math.toRadians(60.0);
     private static final double LOW = 0.002;
@@ -106,9 +101,7 @@ public class ClearanceClampTest {
         c.beginLoop();
         c.clampLift(0.14, LOW, 0.0, HOOD, ShovelPose.STOW, ShovelPose.GATE);
         assertTrue(c.checks() > 0);
-        int n = c.checks();
         c.beginLoop();
         assertEquals(0, c.checks());
-        assertTrue(c.maxChecks() >= n);
     }
 }

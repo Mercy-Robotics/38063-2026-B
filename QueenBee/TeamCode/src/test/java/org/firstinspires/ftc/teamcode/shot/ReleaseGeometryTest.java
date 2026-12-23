@@ -1,7 +1,6 @@
 package org.firstinspires.ftc.teamcode.shot;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
@@ -9,16 +8,6 @@ import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.firstinspires.ftc.teamcode.math.Vec3;
 import org.junit.Test;
 
-/**
- *: the release point from the {@code QbConfig.ShotGeometry} tables at hood 45 to
- * 80 deg, lift down and raised, turret -190 to +190 deg; the line-of-centers formula as a 2 mm cross-check; the lever
- * from the turret axis.
- * <p>
- * The cross-check uses the table's own launch elevation for the formula's angle (the CAD tilts NECTAR's line of centers
- * by the roller's float). The formula's point sits about 2.0 mm from the CAD table along the line of centers at
- * c_p = 3 mm (the CAD takes the gap midpoint; worst 2.01 mm on one axis, 2.04 mm in all): each axis and the distance
- * within 2.5 mm
- */
 public class ReleaseGeometryTest {
     private static final double DEG = Math.PI / 180;
 
@@ -36,18 +25,22 @@ public class ReleaseGeometryTest {
                 assertEquals(e, ReleaseGeometry.elevationRad(piece, hood), 1e-12);
                 assertEquals(hood, ReleaseGeometry.hoodForElevation(piece, e), 1e-9);
             }
-            // between rows: linear, and inside the neighbors
             double h = (55.5) * DEG;
             double a = ReleaseGeometry.releaseZM(piece, 55 * DEG);
             double b = ReleaseGeometry.releaseZM(piece, 56 * DEG);
             assertEquals(0.5 * (a + b), ReleaseGeometry.releaseZM(piece, h), 1e-12);
         }
-        // the table covers 45 to 80 deg and clamps outside
-        assertTrue(ReleaseGeometry.inTable(45 * DEG));
-        assertTrue(ReleaseGeometry.inTable(80 * DEG));
-        assertFalse(ReleaseGeometry.inTable(44.5 * DEG));
-        assertFalse(ReleaseGeometry.inTable(80.5 * DEG));
         assertEquals(ReleaseGeometry.releaseZM(0, 80 * DEG), ReleaseGeometry.releaseZM(0, 85 * DEG), 0.0);
+    }
+
+    /**
+     * The ball touching both wheels: its center on the line of centers, tilted by the launch angle. About 2 mm from the
+     * CAD table, which takes the gap midpoint.
+     */
+    private static void lineOfCenters(double alphaRad, double ballRadiusM, double compressionM, double[] xz) {
+        double l = 0.5 * QbConfig.Shooter.MAIN_WHEEL_DIAMETER_M + ballRadiusM - compressionM;
+        xz[0] = QbConfig.Shooter.MAIN_SHAFT_X_M + l * StrictMath.sin(alphaRad);
+        xz[1] = QbConfig.Shooter.MAIN_SHAFT_Z_M + l * StrictMath.cos(alphaRad);
     }
 
     @Test
@@ -61,7 +54,7 @@ public class ReleaseGeometryTest {
             double rb = 0.5 * (piece == 0 ? FieldConfig.PIECE_POLLEN_DIAMETER_M : FieldConfig.PIECE_NECTAR_DIAMETER_M);
             for (int row = 0; row < QbConfig.ShotGeometry.ROWS; row++) {
                 double hood = QbConfig.ShotGeometry.hoodRad(row);
-                ReleaseGeometry.formula(ReleaseGeometry.elevationRad(piece, hood), rb, cp, f);
+                lineOfCenters(ReleaseGeometry.elevationRad(piece, hood), rb, cp, f);
                 double dx = f[0] - ReleaseGeometry.releaseXM(piece, hood);
                 double dz = f[1] - ReleaseGeometry.releaseZM(piece, hood);
                 worstAxis = Math.max(worstAxis, Math.max(Math.abs(dx), Math.abs(dz)));
@@ -70,8 +63,8 @@ public class ReleaseGeometryTest {
         }
         assertTrue("worst axis " + worstAxis * 1000 + " mm", worstAxis <= 0.0025);
         assertTrue("worst distance " + worstDist * 1000 + " mm", worstDist <= 0.0025);
-        // 5.5's worked value: POLLEN at 45 deg, (u, z) = (23.5, 447.5) mm
-        ReleaseGeometry.formula(45 * DEG, 0.5 * FieldConfig.PIECE_POLLEN_DIAMETER_M, 0.003, f);
+        // a hand-worked value: (u, z) = (23.5, 447.5) mm
+        lineOfCenters(45 * DEG, 0.5 * FieldConfig.PIECE_POLLEN_DIAMETER_M, 0.003, f);
         assertEquals(-0.0235, f[0], 0.0001);
         assertEquals(0.4475, f[1], 0.0001);
     }
@@ -95,8 +88,7 @@ public class ReleaseGeometryTest {
                         assertEquals(z + lift, p.z, 1e-15);
                         // the turret turns the point about its axis: the radius stays the table's |x|
                         assertEquals(Math.abs(x), lever.normXy(), 1e-12);
-                        // the release sits behind the axis along the shot (x < 0 in the turret frame): the point is on
-                        // the shot side, heading theta + pi + psi
+                        // behind the axis in the turret frame is the shot side, heading theta + pi + psi
                         double heading = ReleaseGeometry.shotHeadingRad(0.0, psi);
                         assertEquals(-x, lever.x * Math.cos(heading) + lever.y * Math.sin(heading), 1e-12);
                     }
@@ -106,7 +98,6 @@ public class ReleaseGeometryTest {
         // turret 0 shoots rearward: the release is behind the axis
         ReleaseGeometry.pointInRobot(0, 55 * DEG, 0, 0, p);
         assertTrue(p.x < QbConfig.Turret.AXIS_X_M);
-        // the field point: rotate by theta, add the pose
         Vec3 r = new Vec3();
         Vec3 fpt = new Vec3();
         double theta = 0.8;

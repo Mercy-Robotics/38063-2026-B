@@ -9,11 +9,8 @@ import org.firstinspires.ftc.teamcode.logging.AllocMeter;
 import org.junit.Test;
 
 /**
- * for the world step: after construction {@code WorldModel.update} (and the webcam request)
- * allocate nothing, on a busy tape (frames with balls, robots, signs, free space, FLOWER checks, pickups, volleys).
- * Measured the {@code ZeroAllocTest} way: warm up, then windows of 1,000 loops; the first window that allocates nothing
- * counts. The warm-up and the window count are long because, after the class-scanning arch tests in the same JVM, the
- * JIT takes a few windows to settle (seen: about 260 KB per window for 3 windows, then 0).
+ * The world step and its webcam request allocate nothing after warm-up, on a busy tape. The first window of 1,000 loops
+ * with no allocation passes: the JIT needs a few windows to settle after the arch tests.
  */
 public class WorldZeroAllocTest {
     private static final int WARM_UP = 5_000;

@@ -5,21 +5,11 @@ import java.security.NoSuchAlgorithmException;
 import java.util.zip.CRC32;
 
 /**
- * One piece's precomputed shot surface: for each ground elevation, height gain, and range, the 6
- * float32 values of 8.1 for a ball passing down through the aim point, in one {@code float[]} in the order
- * [thetaG][dz][R][field]. Immutable once built; read by the solver every loop, allocation-free.
- * <p>
- * Lookup (8.4): R and dz bilinear (weights prepared once per pass), elevation Catmull-Rom over 4 rows. A NaN among the
- * 8 inner corners (the two rows around the elevation) refuses with {@link NoShotReason#OUT_OF_SURFACE}; an outer row
- * that is off the grid or has a NaN corner is replaced by the quadratic through the other three rows (the straight-line
- * continuation of the inner two when both outer rows are missing), so the end intervals keep quadratic precision. Outside the R or dz grid there is no answer and no extrapolation (R below the grid is
- * {@code OUT_OF_RANGE_NEAR}, above it {@code OUT_OF_RANGE_FAR}).
- * <p>
- * The input block (every input value as a double, fixed order, {@link #BLOCK_SIZE}) and its SHA-256
- * {@link #inputHashBytes} identify the surface; {@link #contentCrc} is the CRC-32 of the floats (little-endian).
+ * One piece's precomputed shots: for each ground elevation, height gain, and range, six values of a ball coming down
+ * through the aim point, as float32 in the order [theta][dz][R][field]. Immutable. The
+ * input block (every build input as a double) and its SHA-256 identify the surface.
  */
 public final class ShotSurface {
-    /** Values per cell. */
     public static final int FIELDS = 6;
     public static final int F_VG = 0;
     public static final int F_TOF = 1;
@@ -28,7 +18,7 @@ public final class ShotSurface {
     public static final int F_DZDV = 4;
     public static final int F_DZDTH = 5;
 
-    /** Input-block version: bump when the block layout or the builder's math changes. */
+    /** Bump when the block layout or the builder's math changes. */
     public static final double BLOCK_VERSION = 1.0;
     /** Input-block layout. */
     public static final int B_VERSION = 0;
@@ -59,12 +49,8 @@ public final class ShotSurface {
     private final int strideR;
     private final int strideDz;
     private final int strideTheta;
-    private long lookups;
 
-    /**
-     * Wraps built or loaded data (not copied: the caller hands it over). {@code piece} is {@link ShotParams#POLLEN} or
-     * {@link ShotParams#NECTAR}.
-     */
+    /** Takes over {@code data}. {@code piece} is a {@link ShotParams} piece index. */
     public ShotSurface(int piece, SurfaceGrid grid, BallSpec ball, AirSpec air, double spinRatio, double stepS,
                        float[] data) {
         if (data.length != grid.cells() * FIELDS) {
@@ -86,7 +72,6 @@ public final class ShotSurface {
         strideTheta = grid.dzCount * strideDz;
     }
 
-    /** The input block of 8.3: every input value as a double, in a fixed order. */
     public static double[] inputBlock(int piece, BallSpec b, AirSpec a, double spinRatio, double stepS, SurfaceGrid g) {
         double[] out = new double[BLOCK_SIZE];
         out[B_VERSION] = BLOCK_VERSION;
@@ -105,7 +90,7 @@ public final class ShotSurface {
         return out;
     }
 
-    /** SHA-256 of a block as little-endian doubles. */
+    /** The doubles hash as little-endian bytes. */
     public static byte[] sha256(double[] block) {
         byte[] bytes = new byte[block.length * 8];
         for (int i = 0; i < block.length; i++) {
@@ -121,7 +106,7 @@ public final class ShotSurface {
         }
     }
 
-    /** CRC-32 of floats as little-endian bytes. */
+    /** The floats hash as little-endian bytes. */
     public static int crc32(float[] values) {
         CRC32 c = new CRC32();
         byte[] buf = new byte[4096];
@@ -142,16 +127,11 @@ public final class ShotSurface {
         return (int) c.getValue();
     }
 
-    // -------------------------------------------------------------------------------------------- lookup
-
     /**
-     * Prepares the R and dz weights for a solve pass (8.4). Out of the grid sets the cursor's refusal: R below the grid
-     * {@code OUT_OF_RANGE_NEAR}, above it {@code OUT_OF_RANGE_FAR}, dz outside {@code OUT_OF_SURFACE}.
+     * Sets the R and dz weights of a solve pass, or the refusal when they are off the grid. Nothing is extrapolated.
      */
     public void prepare(double rangeM, double dzM, SurfaceSample cur) {
         cur.prepared = true;
-        cur.rangeM = rangeM;
-        cur.dzM = dzM;
         cur.prepReason = 0;
         if (!(rangeM >= grid.rStartM)) {
             cur.prepReason = Double.isNaN(rangeM) ? NoShotReason.OUT_OF_SURFACE : NoShotReason.OUT_OF_RANGE_NEAR;
@@ -181,15 +161,17 @@ public final class ShotSurface {
         cur.fdz = d - idz;
     }
 
-    /** One read at (R, dz, thetaG): {@link #prepare} then {@link #lookup(SurfaceSample, double)}. False = infeasible. */
+    /** {@link #prepare}, then {@link #lookup(SurfaceSample, double)}. */
     public boolean lookup(double rangeM, double dzM, double thetaGRad, SurfaceSample out) {
         prepare(rangeM, dzM, out);
         return lookup(out, thetaGRad);
     }
 
-    /** A read at an elevation with the prepared cursor in {@code cur} (which also takes the values). */
+    /**
+     * Reads the prepared cursor at an elevation: bilinear in R and dz, Catmull-Rom over 4 elevation rows. False (with
+     * the reason) when an inner corner has no value.
+     */
     public boolean lookup(SurfaceSample cur, double thetaGRad) {
-        lookups++;
         if (!cur.prepared) {
             cur.refuse(NoShotReason.OUT_OF_SURFACE);
             return false;
@@ -223,7 +205,7 @@ public final class ShotSurface {
         boolean prevOk = it - 1 >= 0;
         boolean nextOk = it + 2 <= grid.thetaCount - 1;
         for (int f = 0; f < FIELDS; f++) {
-            double p1 = bilinear((it) * strideTheta + base + f, w00, w10, w01, w11);
+            double p1 = bilinear(it * strideTheta + base + f, w00, w10, w01, w11);
             double p2 = bilinear((it + 1) * strideTheta + base + f, w00, w10, w01, w11);
             if (p1 != p1 || p2 != p2) {
                 cur.refuse(NoShotReason.OUT_OF_SURFACE);
@@ -231,8 +213,7 @@ public final class ShotSurface {
             }
             double p0 = prevOk ? bilinear((it - 1) * strideTheta + base + f, w00, w10, w01, w11) : Double.NaN;
             double p3 = nextOk ? bilinear((it + 2) * strideTheta + base + f, w00, w10, w01, w11) : Double.NaN;
-            // a missing outer row (grid end, or NaN past the descending branch) is extrapolated: quadratically from the
-            // three known rows when it can be (Catmull-Rom then keeps its quadratic precision at the ends), else linearly
+            // a missing outer row continues the other three as a parabola, or the inner two as a line
             boolean p0Ok = p0 == p0;
             boolean p3Ok = p3 == p3;
             if (!p0Ok) {
@@ -271,12 +252,10 @@ public final class ShotSurface {
         return w00 * data[i] + w10 * data[i + strideR] + w01 * data[i + strideDz] + w11 * data[i + strideDz + strideR];
     }
 
-    /** The stored value of one cell (NaN where the ball cannot pass down through it). */
+    /** NaN where the ball cannot come down through the cell. */
     public float cell(int thetaIndex, int dzIndex, int rIndex, int field) {
         return data[thetaIndex * strideTheta + dzIndex * strideDz + rIndex * strideR + field];
     }
-
-    // -------------------------------------------------------------------------------------------- identity
 
     public int piece() {
         return piece;
@@ -294,7 +273,7 @@ public final class ShotSurface {
         return air;
     }
 
-    /** The nominal spin ratio Sspin0 the surface was flown with (8.1). */
+    /** Ball surface speed over launch speed. */
     public double spinRatio() {
         return spinRatio;
     }
@@ -303,22 +282,22 @@ public final class ShotSurface {
         return stepS;
     }
 
-    /** The data array itself (the loader and writer only; never modify it). */
+    /** The array itself, for the file writer: never modify it. */
     public float[] data() {
         return data;
     }
 
-    /** A copy of the input block. */
+    /** A copy. */
     public double[] inputBlock() {
         return block.clone();
     }
 
-    /** A copy of the 32-byte SHA-256 of the input block. */
+    /** A copy. */
     public byte[] inputHashBytes() {
         return hash.clone();
     }
 
-    /** The first 8 bytes of the input hash, big-endian (the log's prefix). */
+    /** The first 8 bytes of the hash, big-endian (logged). */
     public long inputHash() {
         long v = 0L;
         for (int i = 0; i < 8; i++) {
@@ -327,17 +306,11 @@ public final class ShotSurface {
         return v;
     }
 
-    /** CRC-32 of the float data (little-endian). */
+    /** CRC-32 of the data. */
     public int contentCrc() {
         return crc;
     }
 
-    /** Lookups since construction (ShotOpCountTest). */
-    public long lookupCount() {
-        return lookups;
-    }
-
-    /** Cells with a value (not NaN in the speed field). */
     public int feasibleCells() {
         int n = 0;
         for (int i = F_VG; i < data.length; i += FIELDS) {

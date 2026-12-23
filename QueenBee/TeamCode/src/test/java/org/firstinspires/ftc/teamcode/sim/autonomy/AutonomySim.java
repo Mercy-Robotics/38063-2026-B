@@ -1,8 +1,7 @@
 package org.firstinspires.ftc.teamcode.sim.autonomy;
 
+import java.util.Locale;
 import org.firstinspires.ftc.teamcode.RobotHooks;
-import org.firstinspires.ftc.teamcode.auto.exec.TaskExecution;
-import org.firstinspires.ftc.teamcode.auto.exec.TaskExecutor;
 import org.firstinspires.ftc.teamcode.auto.plan.DetourLegTimes;
 import org.firstinspires.ftc.teamcode.auto.plan.LegTimes;
 import org.firstinspires.ftc.teamcode.auto.plan.PlannerConfig;
@@ -43,10 +42,9 @@ import org.firstinspires.ftc.teamcode.world.WorldModel;
 import org.firstinspires.ftc.teamcode.world.WorldStep;
 
 /**
- * The autonomy sim runs: the TeleOp field of {@code Scenarios.teleopAutoScoreSolo} (both GARDENs,
- * the loose POLLEN, 2 preloaded, RED), the production TeleOp program with {@link AutonomyWiring}, the oracle
- * {@link TruthWorld}, an inline compute worker (the path jobs run at step 12), and optionally the {@link StaticBoxes}
- * robots. The AUTONOMOUS mode is picked in INIT by its 1 s hold with {@code Autonomy.ENABLED} on for the run.
+ * The autonomy sim runs: the TeleOp field of {@code Scenarios.teleopAutoScoreSolo}, the production TeleOp program with
+ * {@link AutonomyWiring}, an inline compute worker, and optional other robots. The AUTONOMOUS mode is picked in INIT
+ * with {@code Autonomy.ENABLED} on for the run: call {@link #restore} after each run.
  */
 public final class AutonomySim {
     static final long DRIVER_SALT = 0x5D1F7E0BL;
@@ -54,47 +52,24 @@ public final class AutonomySim {
     private AutonomySim() {
     }
 
-    /**
-     * Where the arena robots stand: none, a parked partner plus a patrolling defender on our half (static boxes), or
-     * lane D's driving agents (a partner CYCLER on our half, an opponent CYCLER, and an opponent DEFENDER that parks at
-     * our HIVE's audience face 40 s into TELEOP) with contact physics.
-     */
+    /** No robots; a parked partner and a patrolling defender on our half; or driving agents with contact physics. */
     public enum Arena { NONE, PARTNER_AND_DEFENDER, AGENTS }
 
     /**
-     * What decides and what it sees: lane C's rule planner on the oracle world (oracle perception: an upper bound),
-     * lane A's planner and executor on the oracle world, lane A's planner and executor on lane B's world model fed by
-     * the sim webcam (25 deg mount), or lane C's rule planner on that webcam world model: the stack
-     * {@code RobotFactory.teleopHooks} ships ({@code AutonomyWiring.attach} on {@code WorldWiring.create}).
+     * Who decides (the rule planner or the search planner) and what it sees (the sim's truth, or the world model on the
+     * sim webcam). RULES_WEBCAM is what {@code RobotFactory.teleopHooks} ships.
      */
     public enum Stack { RULES_TRUTH, PLANNER_TRUTH, PLANNER_WEBCAM, RULES_WEBCAM }
 
-    /** The stack perceives through the sim webcam and lane B's world model (not the oracle). */
-    public static boolean webcam(Stack s) {
-        return s == Stack.PLANNER_WEBCAM || s == Stack.RULES_WEBCAM;
-    }
-
-    /** The stack decides with lane A's planner (not lane C's rule planner alone). */
-    public static boolean planner(Stack s) {
-        return s == Stack.PLANNER_TRUTH || s == Stack.PLANNER_WEBCAM;
-    }
-
-    /**
-     * The planner stacks' task runner: lane A's {@code TaskExecutor} (true) or lane C's {@code BasicTaskExecution}
-     * (false, the default: lane A's executor fails every TeleOp SHOOT).
-     */
-    public static boolean EXECUTOR_LANE_A = false;
-
-    /** The webcam mount pitch the full-stack runs use (deg down; the P1 decision). */
+    /** The webcam mount pitch (deg down). */
     public static final double WEBCAM_PITCH_DEG = 25.0;
 
-    /** A run and its autonomy. */
     public static final class Run {
         public final TeleOpRun run;
         /** Null for the baseline. */
         public final AutonomousTeleOp autonomy;
         public final ContactJudge judge = new ContactJudge();
-        /** The autonomous run's drive team (null for the baseline): {@link Autonomous#push} for the override check. */
+        /** Null for the baseline. */
         public Autonomous policy;
 
         Run(TeleOpRun run, AutonomousTeleOp autonomy) {
@@ -104,7 +79,7 @@ public final class AutonomySim {
                     machine()));
         }
 
-        /** A machine drive is in charge: an assist, the forced park, or the autonomy planning or running a task. */
+        /** An assist, the forced park, or the autonomy is driving. */
         public boolean machine() {
             TeleOpProgram p = run.runner.robot.teleop();
             if (p.intent().assists().kind() != Assists.Kind.NONE || p.intent().forcedPark().active()) {
@@ -114,7 +89,7 @@ public final class AutonomySim {
                     || autonomy.state() == AutonomousTeleOp.State.PLANNING);
         }
 
-        /** INIT, START, and PLAY to the end. */
+        /** INIT, START, and play to the end. */
         public Run play() {
             run.init(Scenarios.TELEOP_INIT_S);
             run.start();
@@ -131,21 +106,19 @@ public final class AutonomySim {
         }
     }
 
-    /** An autonomous TeleOp run in INIT (call {@link #restore} after; it sets {@code Autonomy.ENABLED}). */
+    /** The rule planner on the sim's truth. */
     public static Run autonomous(long seed, Arena arena, KineticPort kinetic) {
         return autonomous(seed, arena, kinetic, null, true);
     }
 
-    /**
-     * As {@link #autonomous(long, Arena, KineticPort)}, with steps 7 and 10 wrapped by {@code meter} (null: none) and
-     * {@code Autonomy.ENABLED} set to {@code enabled} (off: the plain TeleOp program with the same wiring, the sticks
-     * idle; the loop-budget baseline).
-     */
     public static Run autonomous(long seed, Arena arena, KineticPort kinetic, StepMeter meter, boolean enabled) {
         return autonomous(seed, arena, kinetic, meter, enabled, Stack.RULES_TRUTH);
     }
 
-    /** As above with the decision and perception {@code stack} chosen (the integration benchmark). */
+    /**
+     * {@code meter} (or null) wraps steps 7 and 10; {@code enabled} off gives the plain TeleOp program with the same
+     * wiring and the sticks idle.
+     */
     public static Run autonomous(long seed, Arena arena, KineticPort kinetic, StepMeter meter, boolean enabled,
                                  Stack stack) {
         matchWallSensorPlant();
@@ -156,29 +129,25 @@ public final class AutonomySim {
         TruthWorld truth = new TruthWorld();
         CameraModel camera = null;
         WorldStep world = truth;
-        if (webcam(stack)) {
+        if (stack == Stack.PLANNER_WEBCAM || stack == Stack.RULES_WEBCAM) {
             camera = CameraModel.fromConfigAtPitch(Math.toRadians(WEBCAM_PITCH_DEG));
             world = new WorldModel(view, camera, PartnerPreset.P1_LEAVE_PARK);
         }
-        // Robot binds an inline worker to the sim's loop clock (never the host's wall clock), so the path and plan jobs'
-        // time limits, and so the run, are the same for a seed every time
+        // On the sim's loop clock, never the host's: the job time limits, and so the run, repeat for a seed.
         ComputeWorker worker = ComputeWorker.inline(MonotonicClock.INSTANCE);
-        TaskPlanner primary = null;
-        TaskExecution exec = null;
-        if (planner(stack)) {
-            PlannerConfig cfg = PlannerConfig.from(view);
-            primary = new PlannerService(worker, () -> 0L, cfg, new DetourLegTimes(LegTimes.STRAIGHT));
-            exec = EXECUTOR_LANE_A ? new TaskExecutor(cfg) : null;
-        }
+        TaskPlanner primary = stack == Stack.PLANNER_TRUTH || stack == Stack.PLANNER_WEBCAM
+                ? new PlannerService(worker, () -> 0L, PlannerConfig.from(view),
+                        new DetourLegTimes(LegTimes.STRAIGHT))
+                : null;
         RobotHooks hooks = AutonomyWiring.attach(new RobotHooks().withWorker(worker).withTeleOp(program, view)
-                .withSuperstructure(sup), view, world, primary, exec);
+                .withSuperstructure(sup), view, world, primary, null);
         AutonomousTeleOp autonomy = (AutonomousTeleOp) hooks.requests;
         if (meter != null) {
             hooks = hooks.withRequests(meter.requests(hooks.requests)).withDrive(meter.drive(hooks.drive));
         }
         SimWorld.Options o = Scenarios.teleopOptions(seed);
         Autonomous policy = new Autonomous();
-        TeleOpRun run = build("teleop-autonomous-" + arena.name().toLowerCase(java.util.Locale.ROOT) + "-" + seed,
+        TeleOpRun run = build("teleop-autonomous-" + arena.name().toLowerCase(Locale.ROOT) + "-" + seed,
                 seed, o, hooks, policy, 2, kinetic);
         truth.bind(run.world, Alliance.RED, o.redHiveAudUp);
         if (camera != null) {
@@ -188,12 +157,7 @@ public final class AutonomySim {
             agents(run.world);
         }
         if (arena == Arena.PARTNER_AND_DEFENDER) {
-            StaticBoxes boxes = new StaticBoxes();
-            // the partner parked by the audience wall next to our GARDEN; a defender patrolling the lane between it and
-            // the HIVE, across the audience score spots
-            boxes.add(true, true, 1.10, 0.25, 0.0, null);
-            boxes.add(false, false, 1.25, 0.75, 0.0, StaticBoxes.patrol(1.25, 0.75, 2.40, 0.75, 0.6, 3.0));
-            run.world.arena = boxes;
+            run.world.arena = partnerAndDefender();
         }
         Run out = new Run(run, autonomy);
         out.policy = policy;
@@ -201,10 +165,8 @@ public final class AutonomySim {
     }
 
     /**
-     * Lane D's agents on {@code w} for a TELEOP-only run (match time 38 s now): a red partner CYCLER that shoots from
-     * our audience side and parks at the rear end of our LOADING ZONE (partly in it, as the record partner did) 6 s
-     * before the end, leaving the rest of the zone to us, the standard opponent CYCLER,
-     * and the standard opponent DEFENDER (shadows our audience face from 40 s into TELEOP).
+     * Driving agents for a TELEOP-only run: a partner that parks partly in our LOADING ZONE, an opponent cycler, and an
+     * opponent defender at our audience face from 40 s in.
      */
     static org.firstinspires.ftc.teamcode.sim.world.Arena agents(SimWorld w) {
         org.firstinspires.ftc.teamcode.sim.world.Arena a = org.firstinspires.ftc.teamcode.sim.world.Arena.attach(w);
@@ -219,26 +181,27 @@ public final class AutonomySim {
         return a;
     }
 
-    /** The {@code Scenarios.teleopAutoScoreSolo} baseline (the sim driver's collectThenScore and the 0:20 park). */
+    /** The {@code Scenarios.teleopAutoScoreSolo} drive team. */
     public static Run baseline(long seed, Arena arena, KineticPort kinetic) {
         matchWallSensorPlant();
         TeleOpRun run = Scenarios.teleopAutoScoreSolo(seed, kinetic);
         if (arena == Arena.PARTNER_AND_DEFENDER) {
-            StaticBoxes boxes = new StaticBoxes();
-            boxes.add(true, true, 1.10, 0.25, 0.0, null);
-            boxes.add(false, false, 1.25, 0.75, 0.0, StaticBoxes.patrol(1.25, 0.75, 2.40, 0.75, 0.6, 3.0));
-            run.world.arena = boxes;
+            run.world.arena = partnerAndDefender();
         }
         return new Run(run, null);
     }
 
+    /** The partner parks by our GARDEN; the defender patrols across our audience score spots. */
+    private static StaticBoxes partnerAndDefender() {
+        StaticBoxes boxes = new StaticBoxes();
+        boxes.add(true, true, 1.10, 0.25, 0.0, null);
+        boxes.add(false, false, 1.25, 0.75, 0.0, StaticBoxes.patrol(1.25, 0.75, 2.40, 0.75, 0.6, 3.0));
+        return boxes;
+    }
+
     /**
-     * The analog wall lasers' gain set to the sim plant's own ({@code SimBus.WallVolts}: 1 V per m, 0 to 3.3 m). The
-     * tuning default (1000 / 3.3 mm per V: 0 to 1 m, [MEASURE] FL-LOC-6) does not match the plant, so in every match sim
-     * the three lasers read 0.3 of the true range: localization refuses them and the wall-beam robot evidence would see
-     * a robot in every beam (reported to the integrator). Both the autonomous run and the baseline get the same gain.
-     * With the gain matched, the wall-beam robot evidence is turned on at {@link #SIM_WALL_ROBOT_RANGE_M} (the robot's
-     * default is off until FL-LOC-6 and FL-08 are measured), so the benchmark measures it as it would run calibrated.
+     * Matches the wall lasers' gain to the sim plant (the robot default is still to MEASURE), and turns on the wall-
+     * beam robot evidence that needs it.
      */
     static void matchWallSensorPlant() {
         for (int f = 1; f < QbTuning.Loc.WALL_GAIN.length; f++) {
@@ -247,22 +210,17 @@ public final class AutonomySim {
         QbTuning.World.WALL_ROBOT_RANGE_M = SIM_WALL_ROBOT_RANGE_M;
     }
 
-    /** The wall-beam robot range the harness runs at (m; the round-2 TeleOp lane's value). */
     static final double SIM_WALL_ROBOT_RANGE_M = 0.6;
-    /** The tuning default of the wall-beam robot range (off). */
-    static final double DEFAULT_WALL_ROBOT_RANGE_M = 0.0;
-
-    /** The sim plant's analog laser scale (mm per V): {@code SimBus.WallVolts.V_PER_M} = 1 V per m. */
+    /** The sim plant's laser scale: 1 V per m. */
     static final double SIM_LASER_MM_PER_V = 1000.0;
-    /** The tuning default of the analog lasers' gain (mm per V). */
+    /** The tuning default. */
     static final double DEFAULT_LASER_MM_PER_V = 303.0303;
 
-    /** {@code Autonomy.ENABLED}, the laser gain, and the wall-beam robot range back to their defaults. */
     public static void restore() {
         for (int f = 1; f < QbTuning.Loc.WALL_GAIN.length; f++) {
             QbTuning.Loc.WALL_GAIN[f] = DEFAULT_LASER_MM_PER_V;
         }
-        QbTuning.World.WALL_ROBOT_RANGE_M = DEFAULT_WALL_ROBOT_RANGE_M;
+        QbTuning.World.WALL_ROBOT_RANGE_M = 0.0;
         QbTuning.Autonomy.ENABLED = false;
     }
 
@@ -286,10 +244,7 @@ public final class AutonomySim {
         return run;
     }
 
-    /**
-     * The drive team of an AUTONOMOUS run: the INIT routine (alliance RED, the AUTONOMOUS hold, the count of 2, the
-     * hands-off confirm), then hands off for the whole match.
-     */
+    /** Hands off for the whole match after the INIT routine. */
     public static final class Autonomous implements DriverPolicy {
         private int step;
 
@@ -324,7 +279,7 @@ public final class AutonomySim {
 
         private double pushFwd;
 
-        /** From the next loop on, gamepad 1's forward stick at {@code forward} (0: idle again). */
+        /** From the next loop on, gamepad 1's forward stick (0: idle again). */
         public void push(double forward) {
             pushFwd = forward;
         }

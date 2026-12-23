@@ -3,24 +3,17 @@ package org.firstinspires.ftc.teamcode.io;
 import com.kinetic.KineticInput;
 import com.kinetic.KineticRoles;
 
+import org.firstinspires.ftc.teamcode.logging.LogFields;
 import org.firstinspires.ftc.teamcode.logging.LogRecord;
 
-/**
- * Turret Through Bore, read through {@code frontLeft}'s encoder port in the CH bulk read.
- * Raw counts as read (the hardware undoes the drive motor's direction first); the zero offset is
- * {@code TurretZero}'s.
- */
-public final class TurretInputs {
-    /** Raw encoder counts. */
+/** Turret Through Bore from the CH bulk read. Raw counts; {@code TurretZero} owns the zero offset. */
+public final class TurretInputs implements LogFields {
     @KineticInput(role = KineticRoles.POSITION, units = "counts") public long rawCounts;
-    /** Raw encoder velocity (counts/s). */
     @KineticInput(role = KineticRoles.VELOCITY, units = "counts/s") public double rawCountsPerS;
-    /** The bulk read carrying it succeeded. */
     public boolean connected;
-    /** CH bulk-read stamp (ns). */
-    public long sampleNs;
+    public long sampleNs; // CH bulk-read stamp
 
-    /** Writes every field in the fixed order. */
+    @Override
     public void write(LogRecord r) {
         r.putLong(rawCounts);
         r.putDouble(rawCountsPerS);
@@ -28,7 +21,7 @@ public final class TurretInputs {
         r.putLong(sampleNs);
     }
 
-    /** Reads every field in the order {@link #write} wrote them. */
+    @Override
     public void read(LogRecord r) {
         rawCounts = r.getLong();
         rawCountsPerS = r.getDouble();

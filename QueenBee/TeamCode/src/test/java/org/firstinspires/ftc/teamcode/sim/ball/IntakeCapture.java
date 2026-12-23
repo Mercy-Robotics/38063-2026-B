@@ -1,19 +1,12 @@
 package org.firstinspires.ftc.teamcode.sim.ball;
 
 import org.firstinspires.ftc.teamcode.game.FieldPoints;
-import org.firstinspires.ftc.teamcode.config.QbTuning;
 
 import java.util.SplittableRandom;
 
 /**
- * The intake mouth: a floor ball whose center enters the capture zone in front of the
- * robot, with the mouth open (the shovel at STOW: GATE closes it since the visor retired), the roller
- * pulling in, and a relative speed under 1.5 m/s, is captured with probability 0.9 [est]: one draw per contact, so a
- * missed ball is pushed aside until it leaves the zone and comes back. A captured ball enters the path at the mouth when
- * the path has room.
- *
- * <p>Zone [est, VERIFY with the CAD]: from 30 mm inside the front face to one ball radius plus 20 mm past it, across
- * the mouth's half width.
+ * A floor ball entering the mouth zone with the shovel at STOW, the roller pulling, and under 1.5 m/s is captured
+ * with probability 0.9 [est]. Zone [VERIFY with CAD].
  */
 public final class IntakeCapture {
     /** Capture probability per contact [est, intake bench test]. */
@@ -68,10 +61,7 @@ public final class IntakeCapture {
         return Math.hypot(b.vx - vx, b.vy - vy);
     }
 
-    /**
-     * Tries to capture {@code b} (a floor ball in the zone); returns true when it enters the path. A failed draw marks
-     * it until it leaves the zone.
-     */
+    /** Tries to capture {@code b}; a failed draw marks it until it leaves the zone. */
     boolean tryCapture(Ball b, RobotTruth r, IndexerPath path, long nowNs) {
         if (!mouthOpen(r.shovelAlphaDeg()) || r.intakeSurfaceMps() < MIN_ROLLER_MPS || b.missedCapture) {
             return false;

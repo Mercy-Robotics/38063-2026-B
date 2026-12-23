@@ -1,10 +1,8 @@
-"""Print data/field.json in the frames a person compares against field measurements. LOCAL ONLY, PRINT ONLY.
+"""Print data/field.json dimensions for comparison with field measurements. LOCAL ONLY, PRINT ONLY.
 
     python tools/qbdata/check_field.py
 
-For each named dimension: the value in frame F (mm), in the field-center frame (center origin, mm), and in Pedro inches,
-with MEASURE beside the manual-derived defaults the team has not measured yet (). It opens nothing
-outside data/ and writes nothing: the official field CAD never enters the repo.
+Frame F (mm), field-center frame (mm), and Pedro inches, with MEASURE on unmeasured defaults. Writes nothing.
 """
 
 import os

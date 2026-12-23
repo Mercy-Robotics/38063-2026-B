@@ -4,25 +4,21 @@ import org.firstinspires.ftc.teamcode.core.TxCounter;
 import org.firstinspires.ftc.teamcode.core.TxKind;
 
 /**
- * The write rules shared by the hardware and sim IOs, so the sim counts writes exactly as the
- * robot sends them. One cache per world holds every output channel (motor, servo, CR servo, LED):
+ * The write rules shared by the hardware and sim IOs, one channel per motor, servo, CR servo, and LED:
  * <ul>
- *   <li>skip a value within the channel's threshold of the last sent value (motor 0.005, servo 0.001 [est]);</li>
- *   <li>an exact 0 is always sent the same loop (stops are never late; no write cap, no deferral);</li>
- *   <li>a round-robin keep-alive resends one channel every 5th loop;</li>
+ *   <li>skip a value within the channel's threshold of the last sent value;</li>
+ *   <li>an exact 0 is always sent the same loop, so a stop is never late;</li>
+ *   <li>a round-robin keep-alive resends one channel every {@link #KEEP_ALIVE_PERIOD}th loop;</li>
  *   <li>a dirty channel (after a hub recovery or a reset) is sent next time, whatever its value;</li>
- *   <li>while the owning hub is quarantined, nothing is sent; each skipped write is counted.</li>
+ *   <li>while the owning hub is quarantined, nothing is sent and each skipped write is counted.</li>
  * </ul>
- * Every sent write is one {@link TxKind#WRITE} in the {@link TxCounter}. Allocation-free after registration.
  */
 public final class OutputCache {
     public static final int HUB_CH = 0;
     public static final int HUB_EH = 1;
-    /** Motor and CR servo power threshold [est]. */
+    /** Motor and CR servo power. */
     public static final double MOTOR_THRESHOLD = 0.005; // VERIFY
-    /** Servo position threshold [est]. */
     public static final double SERVO_THRESHOLD = 0.001; // VERIFY
-    /** One keep-alive resend every this many loops. */
     public static final int KEEP_ALIVE_PERIOD = 5; // VERIFY
 
     private final TxCounter tx;
@@ -37,7 +33,6 @@ public final class OutputCache {
     private int size;
     private int keepAliveNext;
     private int keepAliveChannel = -1;
-    private long skippedTotal;
 
     public OutputCache(TxCounter tx, int capacity) {
         this.tx = tx;
@@ -61,7 +56,7 @@ public final class OutputCache {
         return size++;
     }
 
-    /** Starts a loop: picks this loop's keep-alive channel (every {@link #KEEP_ALIVE_PERIOD}th loop, round robin). */
+    /** Picks this loop's keep-alive channel. */
     public void beginLoop(long loopIndex) {
         keepAliveChannel = -1;
         if (size > 0 && loopIndex % KEEP_ALIVE_PERIOD == 0) {
@@ -71,8 +66,8 @@ public final class OutputCache {
     }
 
     /**
-     * True when {@code value} must be sent on channel {@code ch} this loop; the caller then makes the call. Records the
-     * value as sent and counts one write. NaN or infinite is never sent (the drive guard turns it into 0 first).
+     * True when {@code value} must be sent on channel {@code ch} now; the value is then recorded as sent and counted as
+     * one write. NaN or infinite is never sent.
      */
     public boolean shouldSend(int ch, double value) {
         if (Double.isNaN(value) || Double.isInfinite(value)) {
@@ -80,7 +75,6 @@ public final class OutputCache {
         }
         if (quarantined[hub[ch]]) {
             skipped[ch]++;
-            skippedTotal++;
             return false;
         }
         boolean send = dirty[ch]
@@ -98,12 +92,10 @@ public final class OutputCache {
         return true;
     }
 
-    /** The next {@link #shouldSend} of this channel sends, whatever the value. */
     public void markDirty(int ch) {
         dirty[ch] = true;
     }
 
-    /** Every channel of a hub is dirty. */
     public void markHubDirty(int hubId) {
         for (int i = 0; i < size; i++) {
             if (hub[i] == hubId) {
@@ -133,17 +125,9 @@ public final class OutputCache {
         return skipped[ch];
     }
 
-    public long skippedTotal() {
-        return skippedTotal;
-    }
-
     /** This loop's keep-alive channel, or -1. */
     public int keepAliveChannel() {
         return keepAliveChannel;
-    }
-
-    public int size() {
-        return size;
     }
 
     public int hubOf(int ch) {

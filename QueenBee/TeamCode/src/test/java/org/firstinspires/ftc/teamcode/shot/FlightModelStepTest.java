@@ -7,10 +7,6 @@ import java.util.Random;
 
 import org.junit.Test;
 
-/**
- *: the check's 5 ms step against the 0.5 ms reference at a CELL-like plane, 50 shots
- * across the surface, within 0.5 mm; the plane crossing is the cubic Hermite curve with 3 secant steps.
- */
 public class FlightModelStepTest {
     @Test
     public void fiveMillisecondStepsMatchTheReference() {
@@ -25,7 +21,7 @@ public class FlightModelStepTest {
             double theta = Math.toRadians(30 + 45 * rnd.nextDouble());
             double v = 5.0 + 5.5 * rnd.nextDouble();
             double w = 0.11 * v / b.radiusM;
-            // a 60 deg CELL-like plane 1.0 m above the release, facing back toward the shooter
+            // a CELL-like plane 1.0 m above the release, facing back toward the shooter
             double cx = 1.0 + 3.0 * rnd.nextDouble();
             double nx = -Math.cos(Math.toRadians(30));
             double nz = Math.sin(Math.toRadians(30));
@@ -33,7 +29,6 @@ public class FlightModelStepTest {
             FlightModel f05 = new FlightModel(b, AirSpec.seaLevel(), 0.0005, 4000);
             f5.setLaunch(0, 0, 0, v * Math.cos(theta), 0, v * Math.sin(theta), 0, -w, 0);
             f05.setLaunch(0, 0, 0, v * Math.cos(theta), 0, v * Math.sin(theta), 0, -w, 0);
-            // the ball enters going down and forward: normal (cos 30 back, sin 30 up) faces it from above
             boolean a = f5.runToPlane(cx, 0, 1.0, nx, 0, nz, 2.0, coarse);
             boolean bb = f05.runToPlane(cx, 0, 1.0, nx, 0, nz, 2.0, fine);
             assertEquals(a, bb);
@@ -51,8 +46,7 @@ public class FlightModelStepTest {
 
     @Test
     public void hermiteCrossingSolvesTheCubicBetweenSteps() {
-        // a state pair on a known, gently curved cubic path (as a flight step is) x(t) = t, z(t) = 1 - t - 0.05 t^3 over
-        // [0, 1]: the Hermite curve is that cubic; it crosses z = 0.5 where t + 0.05 t^3 = 0.5
+        // the path x(t) = t, z(t) = 1 - t - 0.05 t^3 over [0, 1] crosses z = 0.5 where t + 0.05 t^3 = 0.5
         double[] a = {0, 0, 1, 1, 0, -1};
         double[] b = {1, 0, -0.05, 1, 0, -1.15};
         Crossing c = new Crossing();
@@ -80,7 +74,7 @@ public class FlightModelStepTest {
         assertTrue(!f.runToPlane(100, 0, 0, -1, 0, 0, 10, c));
         assertTrue(f.pz() < 0);
         assertTrue(f.lastStepCount() < FlightModel.DEFAULT_MAX_STEPS);
-        // with the floor off, the 250-step cap ends it
+        // with the floor off, the step cap ends it
         f.setStopBelowFloor(false);
         f.setLaunch(0, 0, 0.4, 3, 0, 3, 0, 0, 0);
         assertTrue(!f.runToPlane(100, 0, 0, -1, 0, 0, 10, c));
@@ -101,7 +95,7 @@ public class FlightModelStepTest {
         assertEquals(0.45, xyz[2], 1e-6);
         assertEquals(c.x, xyz[59 * 3], 1e-4);
         assertEquals(c.z, xyz[59 * 3 + 2], 1e-4);
-        // every sample against a 0.5 ms reference run, read linearly between its steps: within 1 mm (ShotArc)
+        // against a 0.5 ms reference run, read linearly between its steps
         double[] a = new double[6];
         double[] b = new double[6];
         for (int i = 1; i < 60; i++) {

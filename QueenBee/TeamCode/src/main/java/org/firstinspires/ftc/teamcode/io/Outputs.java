@@ -1,12 +1,12 @@
 package org.firstinspires.ftc.teamcode.io;
 
+import org.firstinspires.ftc.teamcode.logging.LogFields;
 import org.firstinspires.ftc.teamcode.logging.LogRecord;
 
-/**
- * Every output of one loop: what the logic asked for. Reset to safe defaults at step 9, set by
- * the logic in steps 9 to 11, sent at step 13 (each IO's cache decides what goes out), logged whole at step 14.
- */
-public final class Outputs {
+/** What the logic asked for this loop, in the order of {@code LogSchema}; each IO's write cache decides what goes out. */
+public final class Outputs implements LogFields {
+    public static final int GROUPS = 14;
+
     public final DriveOutputs drive = new DriveOutputs();
     public final OdometryOutputs odometry = new OdometryOutputs();
     public final ImuOutputs imu = new ImuOutputs();
@@ -22,7 +22,30 @@ public final class Outputs {
     public final LedOutputs led = new LedOutputs();
     public final GamepadOutputs gamepad = new GamepadOutputs();
 
-    /** Every mechanism output safe: zero powers, no servo position sent (the shovel's {@code commanded} false). */
+    private final transient LogFields[] groups = {
+            drive, odometry, imu, turret, shooter, lift, indexer, intake, shovel, walls, limelight, webcam,
+            led, gamepad};
+
+    /** Group {@code i} (0 to {@link #GROUPS} - 1), in log order. */
+    public LogFields group(int i) {
+        return groups[i];
+    }
+
+    @Override
+    public void write(LogRecord r) {
+        for (int i = 0; i < GROUPS; i++) {
+            groups[i].write(r);
+        }
+    }
+
+    @Override
+    public void read(LogRecord r) {
+        for (int i = 0; i < GROUPS; i++) {
+            groups[i].read(r);
+        }
+    }
+
+    /** Every mechanism output safe: zero powers, no servo position sent. */
     public void safeMechanisms() {
         turret.safe();
         shooter.safe();
@@ -33,8 +56,8 @@ public final class Outputs {
     }
 
     /**
-     * Step 9's defaults: zero drive, every mechanism safe, every one-shot request off. The LED, the Limelight
-     * pipeline, and the gamepad LED color keep their last value (they are displays, not motion).
+     * Zero drive, every mechanism safe, every one-shot request off. The LED, the Limelight pipeline, and the gamepad LED
+     * color keep their last value (displays, not motion).
      */
     public void safeDefaults() {
         drive.safe();
@@ -44,39 +67,5 @@ public final class Outputs {
         walls.safe();
         webcam.safe();
         gamepad.safe();
-    }
-
-    public void write(LogRecord r) {
-        drive.write(r);
-        odometry.write(r);
-        imu.write(r);
-        turret.write(r);
-        shooter.write(r);
-        lift.write(r);
-        indexer.write(r);
-        intake.write(r);
-        shovel.write(r);
-        walls.write(r);
-        limelight.write(r);
-        webcam.write(r);
-        led.write(r);
-        gamepad.write(r);
-    }
-
-    public void read(LogRecord r) {
-        drive.read(r);
-        odometry.read(r);
-        imu.read(r);
-        turret.read(r);
-        shooter.read(r);
-        lift.read(r);
-        indexer.read(r);
-        intake.read(r);
-        shovel.read(r);
-        walls.read(r);
-        limelight.read(r);
-        webcam.read(r);
-        led.read(r);
-        gamepad.read(r);
     }
 }

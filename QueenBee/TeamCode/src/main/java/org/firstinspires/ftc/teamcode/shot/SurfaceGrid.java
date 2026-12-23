@@ -1,9 +1,8 @@
 package org.firstinspires.ftc.teamcode.shot;
 
 /**
- * A shot-surface grid: horizontal range R, height gain dz (aim minus release), and ground
- * elevation thetaG, each a start, a step, and a count; plus the launch-speed sweep the builder flies (8.2). Immutable;
- * part of the surface's input block. {@link #hive()} is the one HIVE grid of the design; {@link #lob()} the FLOWER lob.
+ * A shot surface's grid: range R, height gain dz (aim minus release), and ground elevation theta, plus the builder's
+ * launch-speed sweep. Immutable; part of the surface's input block.
  */
 public final class SurfaceGrid {
     private static final double DEG = Math.PI / 180.0;
@@ -42,20 +41,12 @@ public final class SurfaceGrid {
         this.vCount = vCount;
     }
 
-    /**
-     * The HIVE grid: R 0.60 to 4.40 m by 0.05 (77), dz 0.70 to 1.20 m by 0.05 (11), thetaG 15 to 85 deg by 1 (71);
-     * launch speeds 2.00 to 11.00 m/s by 0.02 (451). 60,137 cells.
-     */
+    /** 0.60 to 4.40 m, 0.70 to 1.20 m, and 15 to 85 deg. */
     public static SurfaceGrid hive() {
         return new SurfaceGrid(0.60, 0.05, 77, 0.70, 0.05, 11, 15 * DEG, DEG, 71, 2.0, 0.02, 451);
     }
 
-    /**
-     * The FLOWER lob grid (7.5): thetaG 73 to 82 deg by 1 (10), R 0.25 to 0.60 m by 0.025 (15), height -0.10 to +0.20 m
-     * by 0.10 (4); the same speed sweep. 600 cells, about 14 KB: the design's 8 KB (R by 0.05) misses the 2 mm surface
-     * gate at the steep lob (p99 2.1 mm), so R is halved. [VERIFY SHOVEL-v2]: the range
-     * span depends on where the provisional shovel's dock stop puts the robot against a FLOWER.
-     */
+    /** The FLOWER lob: 0.25 to 0.60 m, -0.10 to 0.20 m, and 73 to 82 deg. */
     public static SurfaceGrid lob() {
         return new SurfaceGrid(0.25, 0.025, 15, -0.10, 0.10, 4, 73 * DEG, DEG, 10, 2.0, 0.02, 451);
     }
@@ -88,12 +79,11 @@ public final class SurfaceGrid {
         return theta(thetaCount - 1);
     }
 
-    /** Cells (R x dz x thetaG). */
     public int cells() {
         return rCount * dzCount * thetaCount;
     }
 
-    /** The grid's 12 numbers in input-block order. */
+    /** The 12 numbers in input-block order. */
     public void toBlock(double[] out, int offset) {
         out[offset] = rStartM;
         out[offset + 1] = rStepM;
@@ -109,13 +99,11 @@ public final class SurfaceGrid {
         out[offset + 11] = vCount;
     }
 
-    /** The grid of 12 block numbers written by {@link #toBlock}. */
     public static SurfaceGrid fromBlock(double[] b, int o) {
         return new SurfaceGrid(b[o], b[o + 1], (int) b[o + 2], b[o + 3], b[o + 4], (int) b[o + 5], b[o + 6], b[o + 7],
                 (int) b[o + 8], b[o + 9], b[o + 10], (int) b[o + 11]);
     }
 
-    /** True when every number matches exactly. */
     public boolean sameAs(SurfaceGrid o) {
         return rStartM == o.rStartM && rStepM == o.rStepM && rCount == o.rCount && dzStartM == o.dzStartM
                 && dzStepM == o.dzStepM && dzCount == o.dzCount && thetaStartRad == o.thetaStartRad

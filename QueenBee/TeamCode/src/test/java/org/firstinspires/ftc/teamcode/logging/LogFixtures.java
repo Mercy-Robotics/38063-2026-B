@@ -12,19 +12,14 @@ import org.firstinspires.ftc.teamcode.io.MatchInputs;
 import org.firstinspires.ftc.teamcode.io.OdometryInputs;
 import org.firstinspires.ftc.teamcode.io.Outputs;
 
-/**
- * Scripted loops for the logging and replay tests: a typical busy TeleOp loop (driving, turret tracking, flywheel at
- * speed, intake running, two tags in view, every wall sensor reading, sticks moving) from a seeded random source, and a
- * memory-backed log (ring plus writer pumped inline).
- */
+/** A typical busy TeleOp loop from a seeded random source, and a memory-backed log, for the logging and replay tests. */
 public final class LogFixtures {
     private LogFixtures() {
     }
 
-    /** 20 ms loops. */
     public static final long LOOP_NS = 20_000_000L;
 
-    /** Fills a loop context for loop {@code i} on a 20 ms period from {@code startNs}. */
+    /** Loop {@code i} on a 20 ms period from {@code startNs}. */
     public static void context(LoopContext ctx, long i, long startNs) {
         ctx.nowNs = startNs + i * LOOP_NS;
         ctx.loopIndex = i;
@@ -36,7 +31,6 @@ public final class LogFixtures {
         ctx.longGap = false;
     }
 
-    /** One typical busy loop: every changing sensor changes as it would on the robot. */
     public static void busy(Inputs in, Outputs out, long i, SplittableRandom rng) {
         long ns = 1_000_000_000L + i * LOOP_NS;
         double t = i * 0.02;
@@ -151,7 +145,7 @@ public final class LogFixtures {
         out.led.pos = 0.5;
     }
 
-    /** A memory-backed log: ring, inline writer (pumped by {@link #pump()}), and the bytes written. */
+    /** The ring, its writer (pumped inline by {@link #pump()}), and the bytes written. */
     public static final class MemoryLog {
         public final ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         public final LogSchema schema;
@@ -161,14 +155,16 @@ public final class LogFixtures {
         public final Alerts alerts = new Alerts();
         public final InputLog log;
         public boolean failWrites;
-        /** Bytes a discarding log threw away (allocation tests). */
         public long discarded;
 
         public MemoryLog(LogMetadata.World world, int ringBytes) {
             this(world, ringBytes, false);
         }
 
-        /** {@code discard}: count the bytes instead of keeping them (no sink growth, for allocation tests). */
+        /**
+         * @param ringBytes 0 for the schema's size
+         * @param discard count the bytes instead of keeping them (allocation tests)
+         */
         public MemoryLog(LogMetadata.World world, int ringBytes, boolean discard) {
             schema = LogSchema.standard(world);
             meta = LogMetadata.builder().world(world).mode("test").seed(1).build();

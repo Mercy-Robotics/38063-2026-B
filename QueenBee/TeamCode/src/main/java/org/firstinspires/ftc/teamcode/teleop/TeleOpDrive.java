@@ -19,49 +19,23 @@ import org.firstinspires.ftc.teamcode.superstructure.SuperState;
 import org.firstinspires.ftc.teamcode.world.WorldStep;
 
 /**
- * The TeleOp {@link DriveStep} (step 10): one command, in this order,
- * <ol>
- *   <li>the end of TeleOp (0:00.3, G404) and a phase other than RUNNING: zero;</li>
- *   <li>the forced park's command ({@link ForcedPark}, no takeover by the sticks);</li>
- *   <li>a running assist ({@link Assists}: score spot, FLOWER dock, park), unless a hard stick push took over;</li>
- *   <li>the sticks ({@link TeleOpDriveMixer}: radial deadband, squared, turn scale, halved while collecting, skew
- *   compensation; field-centric in the driver's frame unless Menu chose robot-centric or a takeover stands);</li>
- * </ol>
- * then {@link SpeedBudget} (named limits, lowest wins, slewed) and {@link AccelCaps} (the robot-frame box at the lift
- * key), the wheel mix, and NaN powers to 0. The driver's frame is the driver's heading view less the offset the View
- * hold stores (it never zeroes the gyro). The driver's heading view is {@code RobotState.driverHeadingRad}
- * (vision never rotates the sticks; the IMU heading on {@code HEADING_DISAGREE}), the fused heading
- * only before the seed. The offset starts at the INIT alliance's driver wall: 0 for RED, pi for BLUE (the half-turn flip,
- * {@code FieldFrames.flip}; AUTO hand-off sets it from AUTO). Every decision is made in step 7
- * ({@link DriverIntent}); this step only applies it. Allocation-free after construction.
- * <p>
- * An {@link External} command (the AUTONOMOUS mode's navigation drive step) ranks after the forced
- * park and the assists and before the sticks, and drives only while it is active; the driver's hard push and every
- * assist hold win over it (the autonomy clears it then). In the AUTONOMOUS mode only, every machine-made command (the
- * forced park until it is PARKED, an assist, the external one) then passes the {@link LocalAvoider}
- * ({@link #setAvoidance}; default {@link LocalAvoider#PASS}): the robot-frame powers become a field velocity, the filter
- * slows, stops, slides along the HIVE frame, or backs off, and the result goes back to powers. The other modes (the
- * default competition TeleOp included) keep their commands unfiltered until the webcam robot tracks are validated on
- * the robot, and a PARKED hold is never filtered (a partner parked against us must not move us off the spot). The
- * sticks are never filtered: the driver drives.
+ * The TeleOp {@link DriveStep} (step 10). The first of these that applies drives: zero (not RUNNING, or the G404 end
+ * cut), the forced park, a running assist, the {@link External} command, the sticks. Then {@link SpeedBudget}, the
+ * avoider (AUTONOMOUS mode only, never on the sticks or a PARKED hold), and {@link AccelCaps}. <p> The sticks' frame is
+ * {@code RobotState.driverHeadingRad} less an offset, so vision never rotates the sticks and the View hold never zeroes
+ * the gyro. The offset starts at the alliance's driver wall.
  */
 public final class TeleOpDrive implements DriveStep {
-    /** Speed limit with the lift raised. */
     private static final double SPEED_LIFT_UP = 0.6;
-    /** Speed limit while a shot is armed (1 = off). */
     private static final double SPEED_SHOT_ARMED = 1.0;
-    /** Speed limit near a wall. */
     private static final double SPEED_WALL_NEAR = 0.5;
-    /** A wall closer than this limits the speed. */
     private static final double WALL_NEAR_M = 0.25;
-    /** Speed limit while an assist drives. */
     private static final double SPEED_ASSIST = 0.8;
-    /** How fast the speed limit changes. */
+    /** Scale per second. */
     private static final double SPEED_SLEW_PER_S = 4.0;
 
-    /** A machine-made drive command (robot-frame powers before the caps), read at step 10 (AUTONOMY.md 9). */
+    /** The autonomy's drive command: robot-frame powers before the caps. */
     public interface External {
-        /** The command drives this loop. */
         boolean active();
 
         double forward();
@@ -70,7 +44,7 @@ public final class TeleOpDrive implements DriveStep {
 
         double turn();
 
-        /** Speed cap (fraction of full, 0 to 1). */
+        /** Fraction of full, 0 to 1. */
         double speedCap();
     }
 
@@ -98,16 +72,12 @@ public final class TeleOpDrive implements DriveStep {
         slotSlow = view.slotOf("TeleOp.SPEED_SLOW_HOLD", 0);
     }
 
-    /**
-     * The avoidance filter for machine-made commands and the world it reads (null: {@link LocalAvoider#PASS}, an empty
-     * world). Setup only.
-     */
+    /** The filter for machine-made commands and the world it reads (null: none). Setup only. */
     public void setAvoidance(LocalAvoider a, WorldStep w) {
         avoider = a != null ? a : LocalAvoider.PASS;
         world = w != null ? w : WorldStep.NONE;
     }
 
-    /** The AUTONOMOUS mode's command (null: none). Setup only. */
     public void setExternal(External e) {
         external = e;
     }
@@ -117,16 +87,11 @@ public final class TeleOpDrive implements DriveStep {
         return avoid;
     }
 
-    /** The external command drove on the last step. */
+    /** The {@link External} command drove on the last step. */
     public boolean externalDrove() {
         return externalDrove;
     }
 
-    private double tuned(int s, double fallback) {
-        return s >= 0 ? view.getDouble(s) : fallback;
-    }
-
-    /** A new OpMode. */
     public void reset() {
         budget.reset();
         caps.reset(0.0, 0.0, 0.0, 0.0);
@@ -138,9 +103,9 @@ public final class TeleOpDrive implements DriveStep {
     @Override
     public void step(Inputs in, RobotState s, LoopContext ctx, DriveOutputs out) {
         double tS = ctx.tS;
-        double heading = finite(s.headingRad) ? s.headingRad : 0.0;
-        // the sticks' frame: the driver's heading view (vision never rotates it), the fused heading before the seed
-        double driverHeading = finite(s.driverHeadingRad) ? s.driverHeadingRad : heading;
+        double heading = Double.isFinite(s.headingRad) ? s.headingRad : 0.0;
+        // the fused heading only before the seed
+        double driverHeading = Double.isFinite(s.driverHeadingRad) ? s.driverHeadingRad : heading;
         if (!frameSet) {
             frameOffsetRad = startFrameOffsetRad(intent.alliance());
         }
@@ -158,12 +123,13 @@ public final class TeleOpDrive implements DriveStep {
         double key = Assists.liftKey(sup);
         budget.begin();
         if (intent.slowHeld()) {
-            budget.ask(SpeedBudget.Limit.SLOW_HOLD, tuned(slotSlow, 0.4));
+            budget.ask(SpeedBudget.Limit.SLOW_HOLD, slotSlow >= 0 ? view.getDouble(slotSlow) : 0.4);
         }
         if (sup.lift != SuperState.Lift.DOWN) {
             budget.ask(SpeedBudget.Limit.LIFT_BAND, SPEED_LIFT_UP);
         }
-        if (s.requests.fireAsked && (intent.mode() == TeleOpMode.AUTO_SCORE || intent.mode() == TeleOpMode.AUTONOMOUS)) {
+        if (s.requests.fireAsked && (intent.mode() == TeleOpMode.AUTO_SCORE
+                || intent.mode() == TeleOpMode.AUTONOMOUS)) {
             budget.ask(SpeedBudget.Limit.SHOT_ARMED, SPEED_SHOT_ARMED);
         }
         if (wallNear(in)) {
@@ -173,33 +139,27 @@ public final class TeleOpDrive implements DriveStep {
         double f;
         double l;
         double t;
-        DriveOutputs.Source src;
+        DriveOutputs.Source src = DriveOutputs.Source.ASSIST;
         externalDrove = false;
         boolean machine = true;
         if (park.active()) {
-            f = park.forward();
-            l = park.left();
-            t = park.turn();
-            src = DriveOutputs.Source.ASSIST;
             budget.ask(SpeedBudget.Limit.FORCED_PARK, 1.0);
             double k = budget.update(ctx.dtS, SPEED_SLEW_PER_S);
-            f *= k;
-            l *= k;
-            t *= k;
+            f = park.forward() * k;
+            l = park.left() * k;
+            t = park.turn() * k;
         } else if (a.driving()) {
             budget.ask(SpeedBudget.Limit.ASSIST, SPEED_ASSIST);
             double k = budget.update(ctx.dtS, SPEED_SLEW_PER_S);
             f = a.forward() * k;
             l = a.left() * k;
             t = a.turn() * k;
-            src = DriveOutputs.Source.ASSIST;
         } else if (external != null && external.active() && !a.takenOver()) {
             budget.ask(SpeedBudget.Limit.ASSIST, Math.max(0.0, Math.min(1.0, external.speedCap())));
             double k = budget.update(ctx.dtS, SPEED_SLEW_PER_S);
             f = external.forward() * k;
             l = external.left() * k;
             t = external.turn() * k;
-            src = DriveOutputs.Source.ASSIST;
             externalDrove = true;
         } else {
             machine = false;
@@ -213,7 +173,7 @@ public final class TeleOpDrive implements DriveStep {
             src = DriveOutputs.Source.STICKS;
         }
         if (machine && avoider != LocalAvoider.PASS && intent.mode() == TeleOpMode.AUTONOMOUS && !park.parked()) {
-            // AUTONOMY.md 8: robot-frame powers -> field velocity -> the filter -> powers
+            // robot-frame powers -> field velocity -> the filter -> powers
             double vFull = AccelCaps.FULL_POWER_SPEED_MPS;
             double c = StrictMath.cos(heading);
             double sn = StrictMath.sin(heading);
@@ -236,7 +196,7 @@ public final class TeleOpDrive implements DriveStep {
         lastSource = src;
     }
 
-    /** The driver's frame offset at START: the field heading that points away from the alliance's driver wall. */
+    /** The field heading that points away from the alliance's driver wall. */
     public static double startFrameOffsetRad(Alliance a) {
         return a == Alliance.BLUE ? Math.PI : 0.0;
     }
@@ -257,28 +217,17 @@ public final class TeleOpDrive implements DriveStep {
             return false;
         }
         double mm = wl.raw[fr];
-        return mm > 0.0 && finite(mm) && mm / 1000.0 < WALL_NEAR_M;
-    }
-
-    private static boolean finite(double v) {
-        return !Double.isNaN(v) && !Double.isInfinite(v);
+        return mm > 0.0 && Double.isFinite(mm) && mm / 1000.0 < WALL_NEAR_M;
     }
 
     private static double zeroNaN(double v) {
-        return finite(v) ? v : 0.0;
+        return Double.isFinite(v) ? v : 0.0;
     }
 
-    /** The speed budget (the Driver Station names its reason). */
     public SpeedBudget budget() {
         return budget;
     }
 
-    /** The driver's frame offset (rad): the field heading at the last View hold. */
-    public double frameOffsetRad() {
-        return frameOffsetRad;
-    }
-
-    /** Who drove on the last step. */
     public DriveOutputs.Source lastSource() {
         return lastSource;
     }

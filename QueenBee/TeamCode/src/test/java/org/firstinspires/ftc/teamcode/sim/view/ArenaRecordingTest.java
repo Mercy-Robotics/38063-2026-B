@@ -32,12 +32,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * A recorded TeleOp run with the sim arena: a scripted partner, a CYCLER, and a DEFENDER, a world
- * table fed from the arena's truth as a stand-in for the robot's world model, a two-segment path, and the standard
- * component rig. The recording has {@code AScope/Field/Partner} and {@code Opponents} equal to the agents' truth through
- * the frame transform, {@code Sim/Partner/Pose} following the partner agent, the tracks, the ball map by kind, the path,
- * and the five component poses (unit quaternions); every struct payload whole and every timestamp rising; and the
- * recorder changes nothing in the world (the same world and arena hash with it off).
+ * A recorded arena run matches the agents' truth through the frame transform, and the recorder changes nothing in
+ * the world.
  */
 public class ArenaRecordingTest {
     static final long SEED = 11L;

@@ -1,33 +1,21 @@
 package org.firstinspires.ftc.teamcode.sim.shot;
 
 /**
- * The truth sim's ball flight: RK4 at 0.5 ms on a
- * 9-number state (position, velocity, spin vector in the field frame F, SI), with drag, Magnus lift along
- * {@code w_hat x v}, buoyancy, and spin decay:
- * <pre>
- * dp/dt = v
- * dv/dt = -g_eff z_hat - k Cd |v| v + k CL(S) |v| (w_hat x v),   k = rho A / (2 m), A = pi r_b^2
- * dw/dt = -w / tau_w                    (tau_w > 0 only)
- * g_eff = g (1 - rho V_ball / m)        (buoyancy)
- * CL(S) = clScale f(S), S = r_b |w| / |v|, f(S) = 1.5 S below 0.1, 0.09 + 0.6 S above (4.4)
- * </pre>
- * The equations are the robot's {@code shot/FlightModel} equations, but this class is its own integrator: the truth
- * flight must keep going through contacts ({@link CellContact}), past the target plane, and down to the floor, and it
- * must never be handed the robot's fitted coefficients. Each ball carries its own drawn values
- * ({@link ShotTruthWorld.Ball}); {@code TruthFlightTest} pins this integrator against {@code FlightModel} with the same
- * coefficients within 0.1 mm. Only {@code + - * /} and {@code Math.sqrt} in the step, so a seed is bit-identical
- * everywhere. Nothing allocates after construction.
+ * RK4 ball flight on a 9-number state in the field frame F (SI), with drag, Magnus lift, buoyancy, and spin decay:
+ * <pre> dv/dt = -g_eff z_hat - k Cd |v| v + k CL(S) |v| (w_hat x v),   k = rho A / (2 m) dw/dt = -w / tau_w </pre> The
+ * robot's {@code FlightModel} equations in a separate integrator, because the truth must keep flying through contacts
+ * and must never use the robot's fitted coefficients. Only basic arithmetic and {@code sqrt}, so a seed is
+ * bit-identical everywhere. Nothing allocates after construction.
  */
 public final class TruthFlight {
-    /** The truth step (truth sim and ShotFit at 0.5 ms). */
     public static final double STEP_S = 0.0005;
 
-    /** The step {@link #flyToHeightDescending} and {@link #flyToPlane} use (the truth step unless a caller changes it). */
+    /** The step of {@link #flyToHeightDescending} and {@link #flyToPlane}. */
     public double stepS = STEP_S;
 
-    /** State: x, y, z, vx, vy, vz, wx, wy, wz (m, m/s, rad/s, field frame F). */
+    /** x, y, z, vx, vy, vz, wx, wy, wz (m, m/s, rad/s). */
     public final double[] s = new double[9];
-    /** Time since release, s. */
+    /** Since release (s). */
     public double tS;
 
     private double radiusM;
@@ -46,10 +34,8 @@ public final class TruthFlight {
     private final double[] tmp = new double[9];
 
     /**
-     * Sets the ball and the air.
-     *
-     * @param inertiaFactor I / (m r^2); used by the contact law only
-     * @param spinDecayTauS 0 or less means no spin decay
+     * {@code inertiaFactor} is I / (m r^2), for the contact law only. {@code spinDecayTauS} of 0 or less means no
+     * decay.
      */
     public TruthFlight ball(double massKg, double diameterM, double cd, double clScale, double spinDecayTauS,
                             double inertiaFactor, double rhoKgM3, double gMps2) {
@@ -66,12 +52,11 @@ public final class TruthFlight {
         return this;
     }
 
-    /** Sets the ball from a drawn truth ball and the world's air. */
     public TruthFlight ball(ShotTruthWorld.Ball b, double rhoKgM3, double gMps2) {
         return ball(b.massKg, b.diameterM, b.cd, b.clScale, b.spinDecayTauS, b.inertiaFactor, rhoKgM3, gMps2);
     }
 
-    /** Sets the state at release and resets the clock. */
+    /** Also resets the clock. */
     public TruthFlight launch(double x, double y, double z, double vx, double vy, double vz,
                               double wx, double wy, double wz) {
         s[0] = x;
@@ -99,7 +84,7 @@ public final class TruthFlight {
         return inertiaFactor;
     }
 
-    /** Effective gravity after buoyancy, m/s^2. */
+    /** After buoyancy (m/s^2). */
     public double gEff() {
         return gEff;
     }
@@ -108,17 +93,15 @@ public final class TruthFlight {
         return Math.sqrt(s[3] * s[3] + s[4] * s[4] + s[5] * s[5]);
     }
 
-    /** Copies the state into {@code out} (9 numbers). */
     public void save(double[] out) {
         System.arraycopy(s, 0, out, 0, 9);
     }
 
-    /** Restores a saved state (time is the caller's). */
+    /** Restores a state; time is the caller's. */
     public void restore(double[] in) {
         System.arraycopy(in, 0, s, 0, 9);
     }
 
-    /** One classic RK4 step of {@code h} seconds. */
     public void step(double h) {
         deriv(s, k1);
         for (int i = 0; i < 9; i++) {
@@ -139,12 +122,11 @@ public final class TruthFlight {
         tS += h;
     }
 
-    /** The lift curve f(S) of (the baseball fit, scaled by clScale). */
+    /** The lift curve, before clScale. */
     public static double liftCurve(double spinRatio) {
         return spinRatio < 0.1 ? 1.5 * spinRatio : 0.09 + 0.6 * spinRatio;
     }
 
-    /** The state derivative (6.1). */
     void deriv(double[] in, double[] out) {
         double vx = in[3];
         double vy = in[4];
@@ -176,10 +158,8 @@ public final class TruthFlight {
     }
 
     /**
-     * Flies in plain steps of {@link #stepS} until the ball passes down through height {@code zPlane} (descending) or
-     * {@code maxS} passes, and returns the crossing (x, y, t, vx, vy, vz) found by a cubic Hermite through the last
-     * step's ends with 3 secant iterations (the same crossing rule as). No contacts. Returns false
-     * if the ball never crossed.
+     * Flies without contacts until the ball passes down through {@code zPlane} or {@code maxS} passes. {@code out} is
+     * x, y, t, vx, vy, vz at the crossing. False if it never crossed.
      */
     public boolean flyToHeightDescending(double zPlane, double maxS, double[] out6) {
         double[] a = tmp9a;
@@ -202,10 +182,7 @@ public final class TruthFlight {
         return false;
     }
 
-    /**
-     * Flies until the signed distance {@code (p - c) . n} changes from positive to non-positive (the ball passes the
-     * plane against its normal), with the Hermite and secant crossing. Out: x, y, z, t, vx, vy, vz.
-     */
+    /** Flies until {@code (p - c) . n} turns non-positive. {@code out} is x, y, z, t, vx, vy, vz. */
     public boolean flyToPlane(double cx, double cy, double cz, double nx, double ny, double nz, double maxS,
                               double[] out7) {
         double[] a = tmp9a;
@@ -236,7 +213,7 @@ public final class TruthFlight {
     private final double[] hp = new double[3];
     private final double[] hv = new double[3];
 
-    /** Hermite position and velocity at fraction u of a step of length h. */
+    /** At fraction u of a step of length h. */
     private void hermite(double[] a, double[] da, double[] b, double[] db, double h, double u) {
         double u2 = u * u;
         double u3 = u2 * u;

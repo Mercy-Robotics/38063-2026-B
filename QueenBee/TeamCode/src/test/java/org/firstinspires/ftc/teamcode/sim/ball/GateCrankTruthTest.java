@@ -6,11 +6,7 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
-/**
- * {@code GateCrankTruthTest}: the continuous
- * crank's true angle, one opening per turn, the dead zone, the per-seed and per-turn spreads, the stuck-crank fault, and
- * an out-of-phase start. The rates are estimates until the gate bench test [est].
- */
+/** The crank's angle, one opening per turn, dead zone, spreads, stuck fault, and out-of-phase start [est]. */
 public class GateCrankTruthTest {
     private static final double H = 0.002;
 

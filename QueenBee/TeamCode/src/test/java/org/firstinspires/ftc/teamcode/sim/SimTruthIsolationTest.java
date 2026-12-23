@@ -10,9 +10,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The truth stays apart: no team main class names the {@code sim} package or the
- * truth topic, and the sim publishes the true pose every loop as {@code Field/Truth} (frame {@code pedro}, no role)
- * and hands it to the optional truth sink.
+ * No main class names the {@code sim} package or the truth topic; the sim publishes the true pose as {@code
+ * Field/Truth} and to the truth sink.
  */
 public class SimTruthIsolationTest {
     @Test

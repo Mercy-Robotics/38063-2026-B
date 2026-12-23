@@ -7,15 +7,8 @@ import java.util.concurrent.locks.LockSupport;
 import java.util.function.LongSupplier;
 
 /**
- * FL-15's writer: a FieldLab copy of the write and {@code fsync} pattern of Queen Bee's log writer
- * thread (FieldLab cannot compile Queen Bee's code). The OpMode thread copies each record into a byte ring
- * ({@link #offer(long)}, never blocks: a full ring drops the record and counts it); a background thread drains every
- * readable byte in one {@code write}, then flushes and {@code fsync}s once the sync period has passed, and once more on
- * stop. Every pass that wrote is timed (the write call and the sync call) into preallocated arrays, so the card writes
- * its CSV after the timed part.
- * <p>
- * Thread priority one step below normal and a daemon thread, like the log writer. {@link #pump()} runs one pass on the
- * caller's thread (tests).
+ * A copy of the log writer's pattern (ring, background write and {@code fsync}): a full ring drops and counts, never
+ * blocks. Passes are timed into preallocated arrays.
  */
 public final class SdWriterCopy {
     /** Where the bytes go. */
@@ -84,14 +77,7 @@ public final class SdWriterCopy {
     private boolean dirty;
     private Thread thread;
 
-    /**
-     * @param sink where the bytes go
-     * @param recordBytes bytes per record (600 or 2,000 in FL-15)
-     * @param ringBytes the ring size (a power of two is not required)
-     * @param maxPasses timed passes kept (later passes are written but not timed)
-     * @param nanos a monotonic nanosecond source
-     * @param syncPeriodS flush and fsync period in seconds (1 s in FL-15)
-     */
+    /** {@code maxPasses} timed passes are kept; {@code nanos} is monotonic; {@code syncPeriodS} in seconds. */
     public SdWriterCopy(Sink sink, int recordBytes, int ringBytes, int maxPasses, LongSupplier nanos,
             double syncPeriodS) {
         this.sink = sink;
@@ -122,10 +108,7 @@ public final class SdWriterCopy {
         thread.start();
     }
 
-    /**
-     * OpMode thread: copies one record (its first 8 bytes carry the time) into the ring. False when the ring is full:
-     * the record is dropped and counted. Allocation-free.
-     */
+    /** OpMode thread: copies one record into the ring; false (counted) when full. Allocation-free. */
     public boolean offer(long tNs) {
         offered = offered + 1;
         long w = writePos;

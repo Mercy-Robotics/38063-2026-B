@@ -12,20 +12,9 @@ import org.firstinspires.ftc.teamcode.sim.ball.IndexerPath;
 import org.firstinspires.ftc.teamcode.sim.ball.IntakeCapture;
 
 /**
- * Where the view draws every ball (SIM-3D-DESIGN 3.5), per kind (POLLEN, red NECTAR, blue NECTAR), with view-assigned
- * ids and a state code. Frame P, meters; orientation as a quaternion in the P axes.
- * <ul>
- * <li>FLOOR: the ball world's x, y, z = radius, rolled by {@link RollIntegrator}.</li>
- * <li>FLIGHT: on its true path ({@link FlightTrack}); the ball world keeps only the landing point.</li>
- * <li>PATH: the 1-D path position mapped through a robot-frame polyline (mouth, elbow, column top) and the true
- * chassis pose [est: the polyline heights are {@code QbConfig.Indexer} CAD values, VERIFY; the lift is not added].</li>
- * <li>BED, CELL, FLOWER: synthesized from counts (RULE mode keeps no ball slot for them): the shovel bed as a stack at
- * the robot's front; each CELL's contents on rest spots on the CELL bottom, turned with the HIVE about its pivot
- * ({@link HiveView#ride}); each FLOWER's POLLEN stacked on its axis. Rest spots are manual-value placements [est].</li>
- * </ul>
- * Ids: a ball slot keeps one view id while it stays in play; a slot that lands in a CELL hands its id to that CELL's
- * synthesized ball of its kind; spilled, drained, and new balls get fresh ids; synthesized balls beyond the handed ids
- * get fresh ids from {@link #SYNTH_ID_BASE}. A viewer must not smooth across an id change. Ids are unique per frame.
+ * Where the view draws every ball (frame P, m), with view ids a viewer must not smooth across: floor balls roll,
+ * flight balls follow their true path, path balls map onto a robot-frame polyline [VERIFY], and BED, CELL, and
+ * FLOWER balls are synthesized from counts.
  */
 public final class PieceLayout {
     public static final int POLLEN = 0;
@@ -34,7 +23,7 @@ public final class PieceLayout {
     public static final int KINDS = 3;
     public static final String[] KIND_NAMES = {"Pollen", "NectarRed", "NectarBlue"};
 
-    /** State codes (SIM-3D-DESIGN 3.3 {@code Sim/Pieces/<Kind>State}). */
+    /** State codes ({@code Sim/Pieces/<Kind>State}). */
     public static final int FLOOR = 1;
     public static final int PATH = 2;
     public static final int BED = 3;
@@ -100,11 +89,7 @@ public final class PieceLayout {
         return w == Ball.Where.FLOOR || w == Ball.Where.PATH || w == Ball.Where.BED || w == Ball.Where.FLIGHT;
     }
 
-    /**
-     * Lays out every ball at {@code tNs}: the ball world's slots, then the synthesized CELL, FLOWER, and bed balls.
-     * {@code chassis} is the true robot pose (PATH and bed balls ride it); {@code tracks} may be null (FLIGHT balls are
-     * then drawn at their landing point).
-     */
+    /** Lays out every ball at {@code tNs}; {@code tracks} null draws flight balls at their landing point. */
     public void layout(BallWorld w, Hives hives, SimChassis chassis, FlightTrack tracks, long tNs) {
         for (int k = 0; k < KINDS; k++) {
             n[k] = 0;
@@ -244,8 +229,8 @@ public final class PieceLayout {
     }
 
     /**
-     * A PATH ball at path position {@code s} (m from the mouth): mouth (front edge, floor ball height) to the elbow
-     * (column shaft) along the lane, then up the column to the top, in the robot frame; then the true chassis pose.
+     * A PATH ball at {@code s} (m from the mouth): mouth to elbow to column top in the robot frame, then the true
+     * pose.
      */
     static void pathPoint(double s, double r, SimChassis c, double[] out) {
         double x0 = IntakeCapture.HALF_LENGTH_M;
@@ -281,10 +266,8 @@ public final class PieceLayout {
     }
 
     /**
-     * The {@code j}-th rest spot in a CELL at tip state {@code s}: rows of {@link #CELL_ROW} along x across the CELL,
-     * centered on the HIVE, resting on the CELL bottom (the up tag row's height, {@code hive.tagRowUp}) when that CELL
-     * is up, layers stacked by one NECTAR diameter; then turned with the HIVE from its up stop to {@code s}. The blue
-     * HIVE's spots are the half-turn image of the red one's (a row fills from the other end), as the field is.
+     * The {@code j}-th rest spot in a CELL: rows along x, layers one NECTAR apart, turned with the HIVE; blue is
+     * the half-turn image.
      */
     void cellPoint(int hive, boolean audience, int j, double r, double s, double[] out) {
         double[] pivot = tmpPivot;

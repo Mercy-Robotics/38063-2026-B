@@ -17,12 +17,7 @@ import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
 
-/**
- * One card run's file: {@code /sdcard/FIRST/fieldlab/FL-xx_<yyyymmdd>_<run>.csv}, the next free run
- * number of the day, the required header keys of {@link CardFormat}, and the card's columns. The card buffers its rows
- * in {@link #rows()} (preallocated, allocation-free while timing) and calls {@link #write(String)} after the timed part,
- * so writing never lands inside a measurement. Raw files are pulled to the laptop's {@code fieldlab-runs/}.
- */
+/** One card run's CSV in {@code /sdcard/FIRST/fieldlab/}. Rows are buffered and written after the timed part. */
 public final class CardFile {
     /** The card procedure version written as {@code method = FL-xx/N}; raise it when a card's steps change. */
     public static final int METHOD_VERSION = 1;
@@ -47,13 +42,7 @@ public final class CardFile {
                 new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US).format(now), capacity);
     }
 
-    /**
-     * @param dir the folder (created on write)
-     * @param card the card id, for example {@code FL-01}
-     * @param yyyymmdd the date in the file name
-     * @param start the start time for the header (ISO local date and time)
-     * @param capacity rows to preallocate
-     */
+    /** {@code dir} is created on write; {@code capacity} rows are preallocated. */
     public CardFile(File dir, String card, String yyyymmdd, String start, int capacity) {
         this.dir = dir;
         this.card = card;
@@ -133,10 +122,7 @@ public final class CardFile {
         return h;
     }
 
-    /**
-     * Writes the header and every buffered row (after the timed part; allocates). Takes the next free run number if
-     * another file took this one meanwhile. Returns the file. Writing twice writes a second run.
-     */
+    /** Writes header and rows under the next free run number (allocates). Writing twice writes a second run. */
     public File write(String mode) throws IOException {
         if (!dir.isDirectory() && !dir.mkdirs()) {
             throw new IOException("cannot create " + dir);
@@ -149,10 +135,7 @@ public final class CardFile {
         return f;
     }
 
-    /**
-     * Writes the file again under the same run (FL-10 saves after each pose so a crash loses at most one pose); the
-     * first call picks the run as {@link #write(String)} does.
-     */
+    /** Writes again under the same run, so a crash between FL-10 poses loses at most one pose. */
     public File save(String mode) throws IOException {
         if (written == null) {
             File f = write(mode);
@@ -163,10 +146,7 @@ public final class CardFile {
         return written;
     }
 
-    /**
-     * Writes the header and rows, then flushes and fsyncs, so a power cycle right after (the runbook's session end) or a
-     * crash between FL-10 poses never loses a file the screen called written.
-     */
+    /** Flushes and fsyncs, so a power cycle right after never loses a file the screen called written. */
     private void writeSynced(File f, String mode) throws IOException {
         try (FileOutputStream out = new FileOutputStream(f);
              Writer w = new OutputStreamWriter(out, StandardCharsets.UTF_8)) {

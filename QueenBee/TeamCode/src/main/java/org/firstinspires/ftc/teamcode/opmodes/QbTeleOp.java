@@ -7,13 +7,7 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import org.firstinspires.ftc.teamcode.config.Bindings;
 import org.firstinspires.ftc.teamcode.config.MatchLock;
 
-/**
- * Queen Bee TeleOp (M5): a shell over {@link TeleOpRunner} (the production {@code Robot} with the TeleOp program and
- * the superstructure; mode picked in INIT, AUTO_SCORE by default). It follows the match rules that
- * {@code arch/MatchOpModeCompetitionTest} locks: in a {@link MatchLock#MATCH_LOCK} build, {@code init()} turns on Kinetic
- * competition mode first (R704, ), and this TeleOp's {@code stop()} may turn it off again. {@code loop()} calls
- * {@code Kinetic.loop()} last.
- */
+/** The main TeleOp: the mode is picked in INIT, AUTO_SCORE by default. */
 @TeleOp(name = "QB TeleOp", group = "Queen Bee")
 public class QbTeleOp extends OpMode {
     private final TeleOpRunner run = new TeleOpRunner(Bindings.OpMode.QB_TELEOP, "QB TeleOp");
@@ -47,7 +41,7 @@ public class QbTeleOp extends OpMode {
     public void stop() {
         run.stop();
         if (MatchLock.MATCH_LOCK) {
-            // The match is over: clear only this code's own competition-mode request (the Driver Station flag file stays).
+            // The match is over: clears only this code's own request.
             Kinetic.competitionMode(false);
         }
     }

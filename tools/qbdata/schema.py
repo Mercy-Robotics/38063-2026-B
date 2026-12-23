@@ -277,7 +277,7 @@ def validate_fieldlab(doc, errors):
         return
     for k in doc:
         if k not in ("schema", "note", "values"):
-            errors.append("%s: unknown top-level key %s (sections go under values, M2-PLAN.md G1)" % (n, k))
+            errors.append("%s: unknown top-level key %s (sections go under values)" % (n, k))
     values = doc.get("values")
     if not isinstance(values, dict):
         errors.append("%s: values must be an object" % n)
@@ -287,7 +287,7 @@ def validate_fieldlab(doc, errors):
         where = "%s %s" % (n, name)
         if name in FIELDLAB_RESERVED:
             if sec not in ({}, None):
-                errors.append("%s: reserved for a later card, must stay empty in M2" % where)
+                errors.append("%s: reserved for a later card, must stay empty" % where)
             continue
         if name not in FIELDLAB_SECTIONS:
             errors.append("%s: unknown section" % where)

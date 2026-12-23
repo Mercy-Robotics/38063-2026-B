@@ -12,10 +12,6 @@ import org.firstinspires.ftc.teamcode.io.ShooterInputs;
 import org.firstinspires.ftc.teamcode.io.ShooterOutputs;
 import org.junit.Test;
 
-/**
- * Shooter: the Kinetic FLYWHEEL control fed by FlywheelSpeed, never reverse, the at-speed
- * band per piece; the hood's two-point feedback map, invalid until both points are set.
- */
 public class ShooterTest {
     private static final double DT = 0.02;
     private static final double FREE = QbConfig.Shooter.MOTOR_FREE_RAD_PER_S * QbConfig.Shooter.MAIN_PER_MOTOR_RATIO;
@@ -55,7 +51,7 @@ public class ShooterTest {
         for (int k = 0; k < 250; k++) {
             loop();
             assertTrue(out.wheelPower >= 0.0);
-            ready |= s.atSpeed();
+            ready |= s.control().atTarget();
         }
         assertTrue(ready);
         assertEquals(want, s.wheelRadPerS(), want * s.readyBandPollen);
@@ -64,7 +60,6 @@ public class ShooterTest {
             loop();
             assertEquals(0.0, out.wheelPower, 0.0);
         }
-        assertFalse(s.atSpeed());
     }
 
     @Test
@@ -114,7 +109,6 @@ public class ShooterTest {
         assertTrue(out.hoodCommanded);
         assertTrue(out.hoodPos >= 0.0 && out.hoodPos <= 1.0);
         s.stowHood();
-        assertTrue(s.hoodStowed());
         assertEquals(Shooter.HOOD_HIGH_RAD, s.hoodCommandRad(), 0.0);
         s.hood(Double.NaN);
         loop();

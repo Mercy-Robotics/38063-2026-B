@@ -11,13 +11,12 @@ import org.firstinspires.ftc.teamcode.game.FieldFrames;
 
 /** The live {@link KineticPort}. Every call is caught: Kinetic is optional and never stops the loop. */
 public final class KineticPortLive implements KineticPort {
-    /** Pedro's pose and path topics; {@code Field/Robot} is the localizer's pose. */
+    /** Topics; {@code Field/Robot} is the localizer's pose. */
     static final String PEDRO_POSE = "Pedro";
     static final String PEDRO_PATH = "Path";
 
     private final boolean robotLoops;
 
-    /** {@code Robot} calls {@code Kinetic.loop()} as its last step. */
     public KineticPortLive() {
         this(true);
     }
@@ -31,7 +30,6 @@ public final class KineticPortLive implements KineticPort {
         try {
             call.run();
         } catch (Throwable ignored) {
-            // Kinetic is optional
         }
     }
 
@@ -62,14 +60,13 @@ public final class KineticPortLive implements KineticPort {
         }
     }
 
-    // The per-loop calls below keep their own try blocks: a capturing lambda would allocate every loop.
+    // The per-loop calls keep their own try blocks: a capturing lambda would allocate every loop.
 
     @Override
     public void inputs(String group, Object inputs) {
         try {
             Kinetic.inputs(group, inputs);
         } catch (Throwable ignored) {
-            // Kinetic is optional
         }
     }
 
@@ -78,7 +75,6 @@ public final class KineticPortLive implements KineticPort {
         try {
             Kinetic.pose(topic, FieldFrames.toInches(xM), FieldFrames.toInches(yM), headingRad, frame);
         } catch (Throwable ignored) {
-            // Kinetic is optional
         }
     }
 
@@ -103,7 +99,6 @@ public final class KineticPortLive implements KineticPort {
                 est.send();
             }
         } catch (Throwable ignored) {
-            // Kinetic is optional
         }
     }
 
@@ -115,7 +110,6 @@ public final class KineticPortLive implements KineticPort {
                 return c;
             }
         } catch (Throwable ignored) {
-            // Kinetic is optional
         }
         return new KineticMechanismControl(name, type);
     }

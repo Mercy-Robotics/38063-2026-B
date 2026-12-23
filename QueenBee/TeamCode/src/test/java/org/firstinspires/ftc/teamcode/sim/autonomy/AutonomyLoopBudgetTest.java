@@ -16,19 +16,10 @@ import org.junit.BeforeClass;
 import org.junit.Test;
 
 /**
- * (lane C acceptance): the autonomous TeleOp adds under 0.3 ms on the hub to steps 7 (the request
- * source: {@code DriverIntent}, the override, the planner hand-off, the task runner) and 10 (the drive: the
- * {@code NavDriveStep} follower, the path request copy, the rule avoider), and allocates nothing there once warm.
- * <ul>
- *   <li><b>Time:</b> the p95 of steps 7 plus 10 over a full 120 s autonomous match, minus the same p95 with
- *   {@code Autonomy.ENABLED} off (the plain TeleOp program, the same wiring, the sticks idle), times
- *   {@link HubFactor} (family OTHER), under 0.3 ms. The path jobs run on the worker (inline at step 12 in the sim),
- *   not in these steps. {@code qb.timing}: {@code strict}, {@code ci} (3x), {@code report} (never fails), as
- *   {@code CpuBudgetTest}; the best of {@link #PASSES} matches counts.</li>
- *   <li><b>Allocation:</b> after a warm match in the same JVM, the loops whose steps 7 and 10 allocated anything over a
- *   second full match: at most {@link #MAX_ALLOC_LOOPS} (the desktop JIT can allocate once while it recompiles; a
- *   per-loop allocation shows in thousands of loops).</li>
- * </ul>
+ * The autonomy adds under {@link #HUB_MS} on the hub to steps 7 and 10: the p95 over a full match minus the same with
+ * {@code Autonomy.ENABLED} off, times {@link HubFactor}, best of {@link #PASSES}. Once warm it allocates nothing there;
+ * {@link #MAX_ALLOC_LOOPS} loops may, because the desktop JIT allocates when it recompiles. {@code qb.timing}: {@code
+ * strict}, {@code ci} (3x), {@code report} (never fails).
  */
 public class AutonomyLoopBudgetTest {
     static final double HUB_MS = 0.3;

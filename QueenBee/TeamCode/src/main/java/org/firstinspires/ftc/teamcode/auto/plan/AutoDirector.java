@@ -1,22 +1,13 @@
 package org.firstinspires.ftc.teamcode.auto.plan;
 
 /**
- * The element-aware AUTO's decisions: which task runs next, in Mode 1
- * (the planner) or Mode 2 (a {@link TaskScript}). The robot's AUTO request source and the desktop task sim both drive
- * it, so the benchmark runs the same decision code as the robot. Main thread only; bounded work per call; zero
- * allocation after construction.
- * <ul>
- *   <li><b>Predictive post:</b> when a task starts, the state expected at its end is posted, so the next plan is
- *   usually ready when the task ends. It is used only when the real end state matches the projection (held count, up
- *   side, pose within {@code stalePoseM}, time within {@link #STALE_TIME_S}); otherwise the real state is posted.</li>
- *   <li><b>Fallback:</b> no usable plan within {@code planTimeoutMs} (match time): the {@link PlannerFallback} rules
- *   answer at once.</li>
- *   <li><b>Re-plans:</b> {@link ReplanTriggers} while a task runs; a fresh plan whose first task differs from the running
- *   one replaces it (the commitment bonus keeps a running task unless the gain is real).</li>
- *   <li><b>Park guard:</b> {@link ParkGuard} preempts in both modes; once parked, nothing more runs.</li>
- *   <li><b>Mode 2 reflexes:</b> a SHOOT goes to the nearest spot of the actual up CELL; a step that cannot run is
- *   skipped; a FLOWER pull with balls aboard shoots them first.</li>
- * </ul>
+ * The AUTO's decisions: which task runs next, in Mode 1 (the planner) or Mode 2 (a {@link TaskScript}). The robot and
+ * the desktop task sim both drive it. <ul> <li><b>Predictive post:</b> when a task starts, the state expected at its
+ * end is posted, so the next plan is usually ready in time. It is used only if the real end state matches; otherwise
+ * the real state is posted.</li> <li><b>Fallback:</b> with no usable plan within {@code planTimeoutMs}, the {@link
+ * PlannerFallback} rules answer.</li> <li><b>Re-plans:</b> on a {@link ReplanTriggers} reason; a fresh plan with
+ * another first task replaces the running one.</li> <li><b>Park guard:</b> preempts in both modes; once parked, nothing
+ * more runs.</li> </ul> Main thread only; no allocation after construction.
  */
 public final class AutoDirector {
     public static final int KEEP = 0;
@@ -24,7 +15,7 @@ public final class AutoDirector {
     public static final int HOLD = 2;
     public static final int MODE_PLANNER = 1;
     public static final int MODE_SCRIPT = 2;
-    /** A projection older or younger than this (s) is stale. */
+    /** A projection off by more than this (s) is stale. */
     public static final double STALE_TIME_S = 2.0;
     /** Moved this far from the start pose (m): LEAVE is under way. */
     public static final double LEFT_START_M = 0.15;
@@ -65,14 +56,12 @@ public final class AutoDirector {
     private double startY;
     private boolean leftStart;
     private boolean initPosted;
-    // ---- for logging
-    /** The last started task came from the rule fallback. */
+    /** Whether the last started task came from the rule fallback. */
     public boolean lastFallback;
     /** The last re-plan reason ({@link ReplanTriggers} code). */
     public int lastReason;
-    /** The last plan's node count, objective, and compute time. */
+    /** The last plan's node count and compute time. */
     public int lastNodes;
-    public double lastObjective;
     public long lastComputeNs;
     /** Plans used, fallbacks used, and plans that arrived (counters). */
     public int plansUsed;
@@ -93,11 +82,7 @@ public final class AutoDirector {
         return cfg;
     }
 
-    public TimingModel timing() {
-        return timing;
-    }
-
-    /** Mode 1 (planner) or Mode 2 (the script; null keeps Mode 1). */
+    /** Mode 2 needs a script; without one it stays Mode 1. */
     public void select(int m, TaskScript s) {
         mode = m == MODE_SCRIPT && s != null ? MODE_SCRIPT : MODE_PLANNER;
         script = s;
@@ -107,11 +92,6 @@ public final class AutoDirector {
         return mode;
     }
 
-    public TaskScript script() {
-        return script;
-    }
-
-    /** INIT: forget the last match. */
     public void reset() {
         scriptIdx = 0;
         projectedSeq = -1;
@@ -136,7 +116,7 @@ public final class AutoDirector {
         plansReceived = 0;
     }
 
-    /** INIT: plans from the start snapshot once (the plan is ready at START when nothing moved). */
+    /** INIT: plans from the start snapshot once, so the plan is ready at START. */
     public void initPlan(WorldSnapshot snap) {
         if (mode != MODE_PLANNER || initPosted) {
             return;
@@ -148,7 +128,7 @@ public final class AutoDirector {
         waitingActual = true;
     }
 
-    /** Bookkeeping when a task ends (the owner calls it once per ended task). */
+    /** Call once per ended task. */
     public void taskEnded(Task t, boolean succeeded) {
         if (!succeeded) {
             return;
@@ -186,7 +166,7 @@ public final class AutoDirector {
         return parking;
     }
 
-    /** The scorer bound to the last snapshot (the executor's lane geometry and the guard read it). */
+    /** The scorer, bound to the last snapshot. */
     public TaskScorer scorer() {
         return scorer;
     }
@@ -213,9 +193,9 @@ public final class AutoDirector {
     }
 
     /**
-     * One decision. {@code running}: a task is running ({@code current}); {@code distToGoalM}: its leg's distance to
-     * goal (NaN when none). Returns {@link #KEEP} (let it run), {@link #START} ({@code out} holds the task to start, the
-     * running one, if any, is replaced), or {@link #HOLD} (nothing to run: stand still).
+     * One decision while {@code current} runs ({@code running}) or idle. {@code distToGoalM} is its leg's distance to
+     * go (NaN when none). Returns {@link #KEEP}, {@link #START} ({@code out} is the task to start, replacing any
+     * running one), or {@link #HOLD} (nothing to run: stand still).
      */
     public int update(WorldSnapshot snap, double tS, boolean running, Task current, double distToGoalM, Task out) {
         bookkeep(snap, running, current);
@@ -286,7 +266,6 @@ public final class AutoDirector {
     private void received(boolean running, Task current) {
         plansReceived++;
         lastNodes = result.nodes;
-        lastObjective = result.objective;
         lastComputeNs = result.computeNs;
         if (result.snapshotSeq == projectedSeq) {
             next.copyFrom(result);
@@ -295,14 +274,13 @@ public final class AutoDirector {
             if (running && current != null) {
                 if (result.valid && (result.first.kind != current.kind || result.first.targetId != current.targetId)) {
                     switchTask.copyFrom(result.first);
-                    pendingSwitch = true;
-                }
-                waitingActual = false;
-            } else {
-                actual.copyFrom(result);
-                haveActual = true;
-                waitingActual = false;
-            }
+    pendingSwitch = true;
+}
+} else {
+actual.copyFrom(result);
+haveActual = true;
+}
+waitingActual = false;
         }
     }
 
@@ -322,14 +300,13 @@ public final class AutoDirector {
         actualSnap.copyFrom(snap);
         actualSnap.seq = ++seq;
         actualSnap.tS = tS;
-        actualSnap.projected = false;
         actualSeq = actualSnap.seq;
         planner.post(actualSnap, actualSnap.horizon);
         triggers.posted(snap, tS);
         postedAtS = tS;
     }
 
-    /** A task starts: post the state expected at its end (Mode 1). */
+    /** In Mode 1, posts the state expected at the task's end. */
     private void began(Task t, WorldSnapshot snap, double tS, boolean fromFallback) {
         lastFallback = fromFallback;
         if (fromFallback) {
@@ -369,12 +346,11 @@ public final class AutoDirector {
         projSnap.wallRowXMax = proj.wallRowXMax;
         projSnap.flowerPollen[0] = proj.flower[0];
         projSnap.flowerPollen[1] = proj.flower[1];
-        if (proj.flower[0] <= 0.0) {
-            projSnap.flowerState[0] = 2;
-        }
-        if (proj.flower[1] <= 0.0) {
-            projSnap.flowerState[1] = 2;
-        }
+for (int f = 0; f < PlanField.OUR_FLOWERS; f++) {
+    if (proj.flower[f] <= 0.0) {
+        projSnap.flowerState[f] = 2;
+    }
+}
         projSnap.pullsDone = proj.pullsDone;
         projSnap.dropRowTaken = dropRowTaken || t.kind == TaskKind.COLLECT_LANE && t.targetId == Lanes.PARTNER_DROP;
         projSnap.gardenTaken = gardenTaken || t.kind == TaskKind.COLLECT_GARDEN;
@@ -382,10 +358,9 @@ public final class AutoDirector {
         projSnap.spun = proj.spun;
         projSnap.commitKind = -1;
         projSnap.commitTarget = -1;
-        projSnap.projected = true;
         projectedSeq = projSnap.seq;
         planner.post(projSnap, projSnap.horizon);
-        triggers.posted(snap, tS); // the triggers watch for news against the real state at the task's start
+        triggers.posted(snap, tS); // watch for news against the real state at the task's start
     }
 
     private int startFallback(WorldSnapshot snap, double tS, Task out) {
@@ -417,8 +392,6 @@ public final class AutoDirector {
         return START;
     }
 
-    // ------------------------------------------------------------------------------------------------ Mode 2
-
     private int scriptStep(WorldSnapshot snap, double tS, Task out) {
         node.fromSnapshot(snap, cfg);
         while (script != null && scriptIdx < script.length()) {
@@ -438,7 +411,7 @@ public final class AutoDirector {
                 int s = out.targetId;
                 if (s >= 0 && PlanField.spotAudience(s) != upAfterTip(snap)) {
                     int count = out.count; // a fire-all step stays fire-all
-                    nearestShot(snap, out); // the reflex: the actual up CELL
+                    nearestShot(snap, out); // the actual up CELL
                     out.count = count;
                 }
             }
@@ -453,7 +426,7 @@ public final class AutoDirector {
             finishScript(out);
             return START;
         }
-        // the script ran out: park
+        // the script ran out
         parking = true;
         return startPark(snap, out);
     }
@@ -472,16 +445,12 @@ public final class AutoDirector {
         lastFallback = false;
     }
 
-    /**
-     * The CELL a shot can score in next: the up CELL, or while a TIP is under way ({@code midTip}) the other one, which
-     * is up once the TIP completes (as {@code PlanNode} sees it). Without this a script step ending in a TIP's swing
-     * would be sent to the old CELL and refused there.
-     */
+    /** The CELL a shot can score in next: while a TIP is under way, the other one. */
     private static boolean upAfterTip(WorldSnapshot snap) {
         return snap.midTip ? !snap.ourUpIsAudience : snap.ourUpIsAudience;
     }
 
-    /** The SHOOT spot of the actual up CELL (after a TIP under way) whose leg is shortest (into {@code out}). */
+    /** The SHOOT spot of that CELL with the shortest leg, into {@code out}. */
     private boolean nearestShot(WorldSnapshot snap, Task out) {
         int best = -1;
         double bestT = Double.MAX_VALUE;
@@ -505,12 +474,6 @@ public final class AutoDirector {
         return true;
     }
 
-    /** The last plan that arrived (logging and the sim's report; overwritten by the next poll). */
-    public PlanResult lastResult() {
-        return result;
-    }
-
-    /** The current script step index (logging). */
     public int scriptIndex() {
         return scriptIdx;
     }

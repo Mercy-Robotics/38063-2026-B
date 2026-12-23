@@ -9,11 +9,8 @@ import org.junit.Assume;
 import org.junit.Test;
 
 /**
- * {@code ArenaBudgetTest}: the arena keeps the sim fast and allocation-free. A 150 s match
- * slice with 3 agents and 40 balls (75,000 physics steps) runs the arena within {@link #ARENA_STEP_BUDGET_US} per step
- * on average and the whole world (plants, balls, arena) within {@link #MATCH_BUDGET_S} of wall time, so a TeleOp
- * benchmark of 200 seeds stays a desktop job; and a steady-state second of arena steps allocates nothing. Wall-clock
- * time is read here only to check the budget; the sim itself never reads it.
+ * The arena keeps the sim fast enough for benchmarks of 200 seeds, and a steady-state step allocates nothing. Wall-clock
+ * time is read only to check the budget.
  */
 public class ArenaBudgetTest {
     /**

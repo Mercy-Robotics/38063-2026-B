@@ -39,8 +39,8 @@ python -m unittest discover -s tools/guards -p "test_*.py"
 python -m unittest discover -s tools/fieldlab -p "test_*.py"
 ```
 
-The snapshot test in `tools/qbdata` runs only on a machine that has the CAD folder. It fails when the CAD has moved
-on since `data/queen-bee.json` was last extracted.
+The snapshot test in `tools/qbdata` runs only on a machine that has the CAD folder. It skips when the CAD has moved on
+since `data/queen-bee.json` was last extracted.
 
 ## Before you push
 

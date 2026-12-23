@@ -24,14 +24,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * {@code SimRecordingSmokeTest} (SIM-3D-DESIGN 10.4, the viewer contract): a short recorded TeleOp run (INIT, then
- * TELEOP with AUTO_SCORE and one forced TIP of the red HIVE) gives a WPILOG that an independent reader parses, with
- * every contract entry ({@link AScopeContract}) under its name and type, its role and frame metadata, and its schemas,
- * no other {@code AScope/*} entry, rising timestamps, 45 to 55 frames per second, struct payloads of whole structs, the
- * contract poses equal to the frame-P truth through the frame transform, the HIVE angles starting at the match start
- * (red -0.5236 rad, blue +0.5236) and following the tip state to the other stop, the phase strings, the unit rules (pose
- * entries in m with pose metadata, {@code Sim/*} in inches with no pose kind), the {@code practice} phase marks, a size
- * that extrapolates to 40 MB or less per match, and the same world state hash with the recorder on or off.
+ * A short recorded TeleOp run gives a WPILOG with every contract entry, correct values and units, under 40 MB per
+ * match, and the same state hash with the recorder off.
  */
 public class SimRecordingSmokeTest {
     static final long SEED = 7L;
@@ -49,7 +43,7 @@ public class SimRecordingSmokeTest {
         SimCalibration.apply();
         try {
             TeleOpRun run = Scenarios.teleopAutoScoreSolo(SEED, KineticPort.NONE);
-            // the manual view, not HiveView.fromSystem: a local -Pqb.hiveHalfSwingDeg must not fail the contract checks
+            // manual view: a local half-swing override must not fail the contract checks
             recorder = new SimRecorder(run.runner, "smoke", AScopeFrame.manual(), HiveView.manual());
             run.perLoop(recorder::tick);
             long t0 = run.world.nowNs();
@@ -76,10 +70,7 @@ public class SimRecordingSmokeTest {
         run.play(PLAY_S);
     }
 
-    /**
-     * AdvantageScope's timeline booleans (leading slash) agree with {@code AScope/Match/Phase} at every record, are
-     * written at the first frame, and change exactly where the phase changes what they say.
-     */
+    /** DS booleans agree with the phase at every record and change only with it. */
     @Test
     public void driverStationBooleansFollowThePhase() {
         IndependentWpilog log = new IndependentWpilog(bytes);
@@ -245,7 +236,7 @@ public class SimRecordingSmokeTest {
         assertEquals(1, blue.payloads.size());
         assertEquals("the blue HIVE never moved", +stop, log.doubles(blue.payloads.get(0))[0], 1e-12);
         assertEquals(-1.0, log.doubles(log.entry("Sim/Hive/Blue/Tip").payloads.get(0))[0], 0.0);
-        // the forced TIP takes red to the other stop (rear CELL up, positive), and every angle is s times the stop
+        // the forced TIP takes red to the other stop, and every angle is s times the stop
         IndependentWpilog.Entry tip = log.entry("Sim/Hive/Red/Tip");
         assertEquals("one angle per tip-state change", tip.payloads.size(), red.payloads.size());
         double max = -1.0;

@@ -8,10 +8,7 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
-/**
- * FL-09 part d's sweep: it stays inside the camera's view, a failed IMU read or a bad probe gain
- * halts instead of turning one way, and a step that never reaches its rate says so.
- */
+/** The sweep stays in view, halts on a failed IMU read or bad probe gain, and reports an unreached rate. */
 public class TurnSweepTest {
     private static final double GAIN = 400.0; // deg/s per unit power, synthetic
 

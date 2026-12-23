@@ -8,10 +8,8 @@ import static org.junit.Assert.assertTrue;
 import org.firstinspires.ftc.teamcode.config.QbTuning;
 import org.firstinspires.ftc.teamcode.config.TuningShadow;
 import org.firstinspires.ftc.teamcode.config.TuningView;
-import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 import org.junit.Test;
 
-/** Each example lands in its level with its fix text, sorted. */
 public class HealthReportTest {
     @Test
     public void theDesignExamplesLandInTheirLevelsWithTheirFixText() {
@@ -95,31 +93,23 @@ public class HealthReportTest {
     }
 
     @Test
-    public void theShovelAndFieldPlaceholdersAndTheBenchWarning() {
+    public void theShovelPlaceholderAndTheBenchWarning() {
         HealthReport r = new HealthReport();
         r.addShovelV2Placeholder();
-        r.addFieldMeasurePlaceholder();
         assertNull(r.addPullBenchWarning(true));
         r.addPullBenchWarning(false);
-        assertEquals(2, r.count(HealthReport.Level.PLACEHOLDER));
+        assertEquals(1, r.count(HealthReport.Level.PLACEHOLDER));
         assertEquals(1, r.count(HealthReport.Level.WARNING));
         assertEquals(HealthReport.Level.WARNING, r.worst());
         assertTrue(r.get(0).fix.contains("PULL_BENCH_PASSED"));
-        boolean shovel = false;
-        boolean field = false;
-        for (int i = 0; i < r.size(); i++) {
-            shovel |= r.get(i).line().contains("[VERIFY SHOVEL-v2]");
-            field |= r.get(i).what.startsWith(FieldConfig.UNMEASURED_COUNT + " field values");
-        }
-        assertTrue(shovel);
-        assertTrue(field);
+        assertTrue(r.get(1).line().contains("[VERIFY SHOVEL-v2]"));
         assertTrue("placeholders and warnings never block START", r.startAllowed());
         r.missingDevice(HealthReport.Level.FATAL, "Turret encoder", "CH motor port 3");
         assertFalse(r.startAllowed());
         assertEquals(HealthReport.Level.FATAL, r.get(0).level);
     }
 
-    /** Bench calibrations measured (a tuning root of its own: none holds its shipped placeholder). */
+    /** A tuning root with every bench calibration measured. */
     public static final class Measured {
         public static final class Count {
             public static double PASS_LEN_POLLEN_TICKS = 98.0;
@@ -137,18 +127,16 @@ public class HealthReportTest {
 
     @Test
     public void theBenchCalibrationsShowWhileTheyHoldTheirPlaceholders() {
-        // the shipped tuning: the S1 pass lengths, the laser gain, and the shovel servo map are placeholders
         assertEquals("the shipped pass length", HealthReport.PLACEHOLDER_PASS_LEN_POLLEN_TICKS,
-                org.firstinspires.ftc.teamcode.config.QbTuning.Count.PASS_LEN_POLLEN_TICKS, 0.0);
+                QbTuning.Count.PASS_LEN_POLLEN_TICKS, 0.0);
         HealthReport r = new HealthReport();
-        assertEquals(3, r.addBenchCalibrationPlaceholders(new org.firstinspires.ftc.teamcode.config.TuningShadow()));
+        assertEquals(3, r.addBenchCalibrationPlaceholders(new TuningShadow()));
         assertEquals(3, r.count(HealthReport.Level.PLACEHOLDER));
         assertTrue(r.get(0).fix.contains("PASS_LEN"));
         assertTrue(r.get(1).fix.contains("FL-LOC-6"));
         assertTrue(r.startAllowed());
-        // measured: no line
         HealthReport m = new HealthReport();
-        assertEquals(0, m.addBenchCalibrationPlaceholders(new org.firstinspires.ftc.teamcode.config.TuningShadow(
+        assertEquals(0, m.addBenchCalibrationPlaceholders(new TuningShadow(
                 Measured.class)));
         assertEquals(0, new HealthReport().addBenchCalibrationPlaceholders(null));
     }

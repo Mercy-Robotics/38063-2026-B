@@ -10,27 +10,9 @@ import org.firstinspires.ftc.teamcode.sim.shot.ShotTruthWorld;
 import java.util.SplittableRandom;
 
 /**
- * The desktop world: plain Java, a fixed 2 ms physics step (the last sub-step
- * shortened to land exactly on a read, write, or capture time), seeded {@code SplittableRandom} only, no wall clock,
- * and the truth ({@link #chassis}) kept apart from the sensors. Time is held in integer nanoseconds so every step
- * boundary is exact.
- *
- * <p>Plants: drive (full or simple check), Pinpoint at tick level, hub IMU, turret, flywheel, hood,
- * lift, indexer roller, gate crank, escapement servo, intake roller, the FLOWER shovel, wall rays against the perimeter,
- * battery, Expansion Hub link. The Limelight (connected, no tags), webcam (empty), and LED (records) need no plant.
- *
- * <p>M3: the {@link HivePlant} (tilt states and TIPs), {@link FieldBlockers}
- * (balls, robots, the HIVE, FLOWERs) in the wall cones and the camera's view, the {@link TagCamera} behind the
- * Limelight ({@link Options#tags}), a truth history (pose, turret, lift; {@link #truthAt}) for the camera's capture
- * time, and scripted disturbances that land exactly on their times ({@link #at}): a hand on the robot ({@link #hand}:
- * a shove, a turn by hand, a carry with the pods off the tiles) and a bump ({@link #bump}: pods lifted and the IMU
- * tilted). All off by default, and the new plants draw from streams split after the ones, so every M1 and run
- * reads the same bits.
- *
- * <p>M5: the ball world ({@link Options#balls}, off by default) steps after the
- * plants each physics step: it reads the robot's truth through {@link BallRobot} and pushes back the roller loads, the
- * wheel dip, S1, and S2. Its stream is split after every M1 one, and with it off nothing new is drawn or mixed,
- * so every golden reads the same bits.
+ * The desktop world: a fixed 2 ms step (cut short to land exactly on reads, writes, and captures), seeded
+ * randomness, integer nanoseconds, and truth kept apart from the sensors. Optional layers draw from streams split
+ * after the older ones, so turning them off never shifts a golden.
  */
 public final class SimWorld {
     /** The physics step, ns (2 ms). */
@@ -42,7 +24,7 @@ public final class SimWorld {
         public DrivePlant.Model drive = DrivePlant.Model.FULL;
         /** Draw the per-seed spreads and sensor noise of (off = nominal, noise-free plants). */
         public boolean spread = true;
-        /** Start the Pinpoint with its settings already matching {@code QbConfig} (no code writes them yet). */
+        /** Start the Pinpoint with settings already matching {@code QbConfig}. */
         public boolean pinpointPreconfigured = true;
         /** Shovel feedback channels, 1 or 2 [WAIT SHOVEL-SPEC-v2]. */
         public int shovelChannels = 1;
@@ -50,12 +32,9 @@ public final class SimWorld {
         public double startXM = 0.6;
         public double startYM = 0.6;
         public double startHeadingRad = 0.0;
-        /** The cost table CHARGED charges; null = {@link IoCostTable#load()} (the golden runs pin the middle case). */
+        /** CHARGED cost table; null = {@link IoCostTable#load()}. */
         public IoCostTable costTable;
-        /**
-         * The {@code LoopTimer}'s nanosecond source; null = the sim's transaction cursor ({@code BudgetHarness} passes
-         * the real clock).
-         */
+        /** {@code LoopTimer} time source; null = the sim's transaction cursor. */
         public NanoSource loopTimerNanos;
 
         public Options seed(long s) {
@@ -90,32 +69,21 @@ public final class SimWorld {
             return this;
         }
 
-        // M3 (all off by default).
+        // all off by default
         /** Serve AprilTag frames from a {@link TagCamera} (off: the  Limelight with no tags). */
         public boolean tags;
-        /**
-         * Each HIVE's start state, true for AUD UP: the match start (Competition Manual TU13 10.3: the down CELL is the
-         * one that points at a FLOWER; Event Field Setup Guide 11.1: the red HIVE's up CELL on the audience side, the
-         * blue HIVE's on the rear, scoring, side), so red AUD UP and blue REAR UP.
-         */
+        /** HIVE start states (true = AUD UP): red AUD UP, blue REAR UP (manual TU13 10.3). */
         public boolean redHiveAudUp = true;
         public boolean blueHiveAudUp = false;
         /** Put the HIVE legs and the FLOWERs in the wall cones and the camera's view. */
         public boolean fieldBlockers;
         /** The Pinpoint's firmware version (1, 2, or 3), which decides what a failed read looks like. */
         public int pinpointFirmware = OdometryIOSim.DEVICE_VERSION;
-        /**
-         * The Pinpoint ignores the CRC enable (a firmware 3 unit whose CRC write never lands), so a failed read stays the
-         * no-CRC (0, 0, 0) NOT_READY case even after the robot's {@code PinpointSetup} asks for CRC.
-         */
+        /** The CRC write never lands, so a failed read stays the no-CRC NOT_READY case. */
         public boolean pinpointCrcIgnored;
         /** Probability that one Pinpoint read fails (zero bytes from the bus). */
         public double pinpointReadFailP;
-        /**
-         * About every Nth Pinpoint read fails (0 = off; the gap is N +/- N/2 reads, mean N), from read
-         * {@link #pinpointReadFailPhase}: the TEST-PLAN 6.7 "every 2nd or 3rd read" pattern (R8's fault rates 1 in 10,
-         * 1 in 3, 1 in 2).
-         */
+        /** About every Nth Pinpoint read fails (0 = off), from read {@link #pinpointReadFailPhase}. */
         public int pinpointReadFailEvery;
         public int pinpointReadFailPhase;
         /** An extra pod scale error on both pods (0.01 = 1%). */
@@ -123,14 +91,12 @@ public final class SimWorld {
         /** The hub IMU's heading scale error. */
         public double imuScaleError;
         /**
-         * {@code QbTuning.Loc.EST_MODE} for this run (0 SHADOW, 1 APPLY), set by {@link MatchRunner} before the
-         * robot is built and before each of its loops, so two runners can run side by side ({@link ModeCompare}); -1
-         * (the default, every  and  run) sets the shipping default ({@code MatchRunner.EST_DEFAULT}, SHADOW) when the
-         * runner is built and leaves the tunable alone in its loops, so an APPLY run never leaks into a later test.
+         * {@code QbTuning.Loc.EST_MODE} for this run (0 SHADOW, 1 APPLY), set before each loop so runs can
+         * interleave; -1 sets the default once, so APPLY never leaks into a later test.
          */
         public int estMode = -1;
 
-        // M5 (off by default).
+        // off by default
         /** Run the ball world ({@link BallWorld}): balls, S1 and S2 truth, ball loads, the referee. */
         public boolean balls;
         /** Our alliance for the ball world's referee and human players. */
@@ -243,16 +209,13 @@ public final class SimWorld {
     final SimNoise pinpointReads;
     /** The ball world (null: balls off, the  to  form). */
     final BallWorld balls;
-    /**
-     * The contact and agent layer (lane D), stepped after the ball world; {@code SimArena.NONE} (the
-     * default) changes nothing. Its seed comes from a stream split after every older one ({@link #arenaSeed}).
-     */
+    /** Contact and agent layer, stepped after the ball world; {@code SimArena.NONE} changes nothing. */
     public org.firstinspires.ftc.teamcode.sim.world.SimArena arena =
             org.firstinspires.ftc.teamcode.sim.world.SimArena.NONE;
-    /** The webcam model (lane B); {@code SimWebcamModel.NONE} (the default) reports no frames. */
+    /** The webcam model; {@code SimWebcamModel.NONE} (the default) reports no frames. */
     public org.firstinspires.ftc.teamcode.sim.perception.SimWebcamModel webcamModel =
             org.firstinspires.ftc.teamcode.sim.perception.SimWebcamModel.NONE;
-    /** The seed for the arena and the webcam model (split after the  ball stream, so older runs draw the same). */
+    /** Seed for the arena and webcam model, split after the ball stream. */
     public final long arenaSeed;
 
     // Truth history ring (sim time ns and the HISTORY_FIELDS values).
@@ -304,8 +267,7 @@ public final class SimWorld {
         hood = new ServoPlant(new SimNoise(root.split()), QbConfig.Hood.STOP_LOW_RAD, QbConfig.Hood.STOP_HIGH_RAD,
                 StrictMath.toRadians(140.0), 0.04, 0.0, spread ? 0.005 : 0.0);
         lift = new LiftPlant(new SimNoise(root.split()), spread);
-        // the gearmotors' rated speeds are at their gearbox output, where the encoder counts 103.8 (3.7:1) and 145.1
-        // (5.2:1) per turn: the same free counts per second the robot's jam watch expects (Indexer and Intake)
+        // Encoder counts per turn are at the gearbox output (103.8 and 145.1), matching the robot's jam watch.
         indexer = new RollerPlant(QbConfig.Indexer.MOTOR_FREE_RAD_PER_S, 103.8, 0.05, 9.2);
         gate = new RollerPlant(StrictMath.toRadians(300.0), 0.0, 0.03, 0.0);
         intake = new RollerPlant(QbConfig.Intake.MOTOR_FREE_RAD_PER_S, 145.1, 0.05, 9.2);
@@ -314,7 +276,7 @@ public final class SimWorld {
         shovel = new ShovelPlant(new SimNoise(root.split()), options.shovelChannels);
         walls = new WallRays(new SimNoise(root.split()), spread);
         battery = new BatteryPlant(new SimNoise(root.split()), spread);
-        // Streams, split after every M1 one so the plants draw the same numbers.
+        // Streams split after all older ones, so those plants draw the same numbers.
         pinpointReads = new SimNoise(root.split());
         long cameraSeed = root.split().nextLong();
         hives = new HivePlant(options.redHiveAudUp, options.blueHiveAudUp);
@@ -323,11 +285,11 @@ public final class SimWorld {
             walls.blockers = blockers;
         }
         tagCamera = options.tags ? new TagCamera(this, cameraSeed) : null;
-        // Stream, split after every M1 one.
+        // Stream, split after all older ones.
         long ballSeed = root.split().nextLong();
         balls = options.balls ? new BallWorld(ballSeed, new BallRobot(), hives, options.alliance, options.ballTruth,
                 spread) : null;
-        // AUTONOMY stream, split after every M1 one.
+        // AUTONOMY stream, split after all older ones.
         arenaSeed = root.split().nextLong();
         if (options.pinpointScaleError != 0.0) {
             pinpointScaleErrorApply(options.pinpointScaleError);
@@ -360,10 +322,7 @@ public final class SimWorld {
         return blockers;
     }
 
-    /**
-     * Runs {@code r} at sim time {@code atS} exactly (the physics step is cut to land on it). Events must be added in
-     * time order, before the run passes their time.
-     */
+    /** Runs {@code r} exactly at {@code atS}; add events in time order. */
     public void at(double atS, Runnable r) {
         long ns = (long) StrictMath.rint(atS * 1e9);
         int i = eventCount++;
@@ -372,9 +331,8 @@ public final class SimWorld {
     }
 
     /**
-     * A hand on the robot for {@code seconds}: the chassis moves at the robot-frame velocity ({@code fwd},
-     * {@code left}, m/s) and turn rate ({@code omega}, rad/s) whatever the wheels do; {@code carried}: the pods are off
-     * the tiles (they read nothing while the Pinpoint's gyro still turns).
+     * A hand moves the chassis for {@code seconds} at robot-frame velocity and turn rate, whatever the wheels do;
+     * {@code carried} lifts the pods.
      */
     public void hand(double fwd, double left, double omega, double seconds, boolean carried) {
         handFwd = fwd;
@@ -387,10 +345,7 @@ public final class SimWorld {
         handRanS = 0.0;
     }
 
-    /**
-     * A hand that moves the robot for {@code seconds / 2} and then back the same way for as long, so it ends on the spot
-     * it started from (a driver's hands on the robot at the INIT confirm: it is jostled, then left where it was placed).
-     */
+    /** A hand moves the robot and then back, so it ends where it started. */
     public void handAndBack(double fwd, double left, double omega, double seconds) {
         hand(fwd, left, omega, seconds / 2.0, false);
         handBack = true;
@@ -401,9 +356,7 @@ public final class SimWorld {
         turretSlewLeftS = seconds;
     }
 
-    /**
-     * The turret encoder loses its zero by {@code rad} (a skipped count burst or a hub encoder reset): {@code TurretPlant.zeroLossRad} shifts the counts the robot reads.
-     */
+    /** The turret encoder loses its zero by {@code rad}. */
     public void turretZeroLoss(double rad) {
         turret.zeroLossRad += rad;
     }
@@ -415,8 +368,7 @@ public final class SimWorld {
     }
 
     /**
-     * The truth at sim time {@code tNs}, interpolated in the history (2 s): x, y, heading, turn rate, turret angle,
-     * turret rate, lift height. Older than the history: the oldest sample; later than now: the newest.
+     * Truth at {@code tNs}, interpolated from a 2 s history: x, y, heading, turn rate, turret angle and rate, lift.
      */
     void truthAt(long tNs, double[] out) {
         int newest = histHead;
@@ -469,10 +421,7 @@ public final class SimWorld {
         hist[o + 6] = lift.posM;
     }
 
-    /**
-     * The team's INIT setup: the turret set by hand on its ZERO stop, where the INIT confirm reads it
-     * ({@code TurretZero.confirmAtStop}); the plant otherwise starts at 0.
-     */
+    /** The team sets the turret on its ZERO stop before the INIT confirm; the plant otherwise starts at 0. */
     public void placeTurretAtZeroStop() {
         turret.placeAt(QbConfig.Turret.ZERO_STOP_RAD);
     }
@@ -633,10 +582,7 @@ public final class SimWorld {
         return hives;
     }
 
-    /**
-     * A forced TIP of {@code hive} ({@code Hives.RED} or {@code BLUE}) starting at {@code atNs} of sim time, as a
-     * scenario hook (SIM-3D-DESIGN 10.4); TIPs must be added in time order. Changes no CELL contents.
-     */
+    /** A forced TIP at {@code atNs}; add in time order. Changes no CELL contents. */
     public void forceTip(int hive, long atNs) {
         hives.tip(hive, atNs);
     }
@@ -646,7 +592,7 @@ public final class SimWorld {
         return hood.angleRad;
     }
 
-    // ---- scenario hooks (sim/teleop): faults and truth reads; robot code never calls them
+    // ---- scenario hooks: faults and truth reads; robot code never calls them
 
     /** The Expansion Hub's RS-485 cable pulled: every EH call times out until {@link #ehRestored()}. */
     public void ehPulled() {
@@ -668,7 +614,7 @@ public final class SimWorld {
         return hubLink.downCalls;
     }
 
-    /** A partner robot standing at (x, y, heading): it blocks the wall cones and the camera (not the chassis). */
+    /** A standing partner robot: it blocks the wall cones and camera, not the chassis. */
     public void partnerRobot(double xM, double yM, double headingRad) {
         blockers().addRobot(xM, yM, headingRad);
         partner = true;
@@ -677,10 +623,7 @@ public final class SimWorld {
         partnerHeadingRad = headingRad;
     }
 
-    /**
-     * The partner robot's pose (x, y m, heading rad, frame F) into {@code out}; false (and {@code out} untouched) when
-     * the run has no partner. A scenario's partner stands still today (SIM-3D-DESIGN 3.3, {@code Sim/Partner/Pose}).
-     */
+    /** Partner pose (x, y m, heading rad) into {@code out}; false when there is none. */
     public boolean partnerPose(double[] out) {
         if (!partner) {
             return false;
@@ -689,11 +632,6 @@ public final class SimWorld {
         out[1] = partnerYM;
         out[2] = partnerHeadingRad;
         return true;
-    }
-
-    /** The commanded powers the plants hold now (-1 to 1). */
-    public double liftPower() {
-        return lift.power.value;
     }
 
     public double flywheelPower() {
@@ -819,10 +757,7 @@ public final class SimWorld {
         }
     }
 
-    /**
-     * A hash of the whole physical state (truth, plants, battery, clock): equal hashes mean the same world, bit for bit
-     * ({@code SimStateHashTest}).
-     */
+    /** Hash of the whole physical state: equal means the same world bit for bit. */
     public long stateHash() {
         long h = 1125899906842597L;
         h = mix(h, tNs);

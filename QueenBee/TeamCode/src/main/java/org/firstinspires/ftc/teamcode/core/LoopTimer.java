@@ -1,24 +1,15 @@
 package org.firstinspires.ftc.teamcode.core;
 
-
 /**
- * Loop health: per-section times from an injected
- * {@link NanoSource}, a 1 ms-bin histogram of the loop period (p50, p95, p99, max), soft overruns (period over 20 ms)
- * and hard overruns (over 40 ms, the {@code LOOP_OVERRUN} line), each with the slowest section, and the last overrun
- * record with that loop's transaction list.
- * <p>
- * Diagnostics only: never read by a decision. A value a decision needs (the read-to-write median, the loop period) is
- * copied by {@code Robot} into {@code io/TimingInputs} at step 3, logged, and replayed.
- * Allocation-free after construction.
+ * Loop health: per-section times, a 1 ms-bin histogram of the loop period, and overruns with their slowest section and
+ * transactions. Diagnostics only, never read by a decision. Allocation-free after construction.
  */
 public final class LoopTimer {
-    /** Soft overrun: a loop period over this (ns). */
     public static final long SOFT_OVERRUN_NS = 20 * 1_000_000L; // VERIFY
-    /** Hard overrun ({@code LOOP_OVERRUN}): a loop period over this (ns). */
     public static final long HARD_OVERRUN_NS = 40 * 1_000_000L; // VERIFY
-    /** Histogram bins of 1 ms; the last bin also holds every longer loop. */
+    /** 1 ms bins; the last bin also holds every longer loop. */
     public static final int BINS = 200;
-    /** Earlier loops kept for the read-to-write and period medians. */
+    /** Loops kept for the medians. */
     public static final int MEDIAN_WINDOW = 25;
 
     private static final LoopSection[] SECTIONS = LoopSection.values();
@@ -60,7 +51,7 @@ public final class LoopTimer {
         this.nanos = nanos;
     }
 
-    /** Starts a loop: the period of the previous loop is the time between two starts. */
+    /** The previous loop's period is the time between two starts. */
     public void beginLoop() {
         long now = nanos.nanos();
         if (hasLastStart) {
@@ -83,8 +74,7 @@ public final class LoopTimer {
     }
 
     /**
-     * Ends a loop (step 17): records the read-to-write time of this loop and, if the period that just closed was an
-     * overrun, the overrun record with this loop's transaction list.
+     * Records this loop's read-to-write time and, if the period that just closed was an overrun, the overrun record.
      */
     public void endLoop(long loopIndex, TxCounter tx) {
         long rtw = 0;
@@ -111,7 +101,6 @@ public final class LoopTimer {
         }
     }
 
-    /** Records one loop period directly (tests and the sim's timing plan use it too). */
     public void addPeriod(long periodNs) {
         int bin = (int) Math.min(BINS - 1, Math.max(0, periodNs / NS_PER_MS));
         histogram[bin]++;
@@ -135,9 +124,7 @@ public final class LoopTimer {
         }
     }
 
-    // ------------------------------------------------------------------------------------------------ readers
-
-    /** Period percentile in ms (the lower edge of the 1 ms bin that holds it); 0 with no samples. */
+    /** The lower edge of the 1 ms bin holding the percentile; 0 with no samples. */
     public int percentileMs(double p) {
         if (samples == 0) {
             return 0;
@@ -168,7 +155,6 @@ public final class LoopTimer {
         return percentileMs(0.99);
     }
 
-    /** The longest period so far (ns). */
     public long maxNs() {
         return maxNs;
     }
@@ -185,37 +171,33 @@ public final class LoopTimer {
         return hardOverruns;
     }
 
-    /** True when the period that closed at the last {@link #beginLoop} was over 40 ms. */
     public boolean lastWasHardOverrun() {
         return lastHard;
     }
 
-    /** The last loop period (ns; 0 before the second loop). */
     public long lastPeriodNs() {
         return lastPeriodNs;
     }
 
-    /** Time spent in a section in the current or last loop (ns). */
     public long sectionNs(LoopSection s) {
         return sectionNs[s.ordinal()];
     }
 
-    /** The slowest section of the last ended loop. */
     public LoopSection lastSlowest() {
         return lastSlowest;
     }
 
-    /** The last ended loop's read-to-write time, steps 3 to 13 (ns). */
+    /** Steps 3 to 13 of the last ended loop (ns). */
     public long lastReadToWriteNs() {
         return lastRtwNs;
     }
 
-    /** Median read-to-write time (steps 3 to 13) of earlier loops (s); 0 before the first ended loop. */
+    /** Median over steps 3 to 13 (s); 0 before the first ended loop. */
     public double readToWriteMedianS() {
         return median(rtwRing, rtwCount) * 1e-9;
     }
 
-    /** Median loop period of earlier loops (s); 0 before the second loop. */
+    /** Median loop period (s); 0 before the second loop. */
     public double periodMedianS() {
         return median(periodRing, periodCount) * 1e-9;
     }
@@ -233,12 +215,10 @@ public final class LoopTimer {
         return overrunSlowest;
     }
 
-    /** Transactions of the overrun loop (all kinds). */
     public int overrunTxTotal() {
         return overrunTxTotal;
     }
 
-    /** Entries in the overrun loop's transaction list. */
     public int overrunTxCount() {
         return overrunTxCount;
     }
@@ -251,8 +231,6 @@ public final class LoopTimer {
         return overrunDevices[i];
     }
 
-    // ------------------------------------------------------------------------------------------------ helpers
-
     private LoopSection slowestSection() {
         int best = 0;
         for (int i = 1; i < sectionNs.length; i++) {
@@ -263,7 +241,7 @@ public final class LoopTimer {
         return SECTIONS[best];
     }
 
-    /** Median of the first {@code n} ring entries (the lower middle for an even count); insertion sort, no allocation. */
+    /** The lower middle for an even count; insertion sort, no allocation. */
     private long median(long[] ring, int n) {
         if (n == 0) {
             return 0;

@@ -10,26 +10,9 @@ import org.firstinspires.ftc.shared.fieldmath.FieldLabKeys.Loop;
 import org.firstinspires.ftc.shared.fieldmath.Stats;
 
 /**
- * FL-02 Loop Histogram (and FL-02 First Two Seconds) to {@code loopPeriodMs}. Card rows
- * {@code mix,variant,loop,tNs,periodNs,gcCountDelta,gcBlockMsDelta,workerNs,pathNs}; {@code mix} is {@code EMPTY},
- * {@code QUIET}, or {@code BUSY} (any case) with {@code variant} {@code laptop} or {@code competition}, or
- * {@code FIRST2S} ({@link CardFormat#FL02_MIX_FIRST_TWO_S}) with {@code variant} {@code warm} or {@code cold}.
- * {@code tNs} is the loop's start, {@code periodNs} its period (0 on each run's first row, {@code loop} 0, which only
- * starts the clock and is left out); {@code workerNs} and {@code pathNs} are 0 or empty unless the worker finished a plan or
- * a pathfinder call in that loop. Header keys {@code mainCgroup}, {@code workerCgroup}, {@code mainPriority},
- * {@code workerPriority} give the thread facts.
- * <ul>
- *   <li>Per mix and variant: a Dist of the periods (1 ms bins).</li>
- *   <li>{@code floorMs}: the EMPTY p50 of the loop variant ({@code competition}, the match loop, when FL-02 ran it,
- *   else {@code laptop}).</li>
- *   <li>{@code spikes}: the loop variant's QUIET loops over its p50 + {@link #SPIKE_THRESHOLD_MS} [est]: the rate per
- *   loop and a Dist of the size over the p50. The floor, the spikes, and the sim's QUIET histogram
- *   ({@code IoCostTable}) all come from one variant.</li>
- *   <li>{@code gc}: one pause per GC (the loop's blocking time over its GC count) and the loops over
- *   {@link #OVERRUN_MS} that start within {@link #GC_NEAR_MS} of a GC loop.</li>
- *   <li>{@code worker}: the plan and pathfinder times. {@code threads}: the header facts. {@code firstTwoS}: warm and
- *   cold.</li>
- * </ul>
+ * FL-02 to {@code loopPeriodMs}; rows {@code
+ * mix,variant,loop,tNs,periodNs,gcCountDelta,gcBlockMsDelta,workerNs,pathNs}. Row {@code loop} 0 is not a period;
+ * floor, spikes, and the sim's QUIET histogram come from one variant.
  */
 public final class Fl02Analyzer extends CardAnalyzer {
     /** A spike is a QUIET loop this far over its p50 [est]. */
@@ -241,10 +224,7 @@ public final class Fl02Analyzer extends CardAnalyzer {
     /** A header value the hub could not read. */
     static final String UNKNOWN = "?";
 
-    /**
-     * The Linux priority from a header value: a whole number, or FIELDLAB's {@code nice <n> java <p>} form (the nice
-     * value counts); null when neither.
-     */
+    /** A whole number, or {@code nice <n> java <p>} (the nice value counts); null when neither. */
     static Long nicePriority(String v) {
         String s = v.trim();
         if (s.startsWith("nice ")) {

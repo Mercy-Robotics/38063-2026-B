@@ -4,36 +4,32 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
-import org.firstinspires.ftc.teamcode.core.TxCounter;
-import org.firstinspires.ftc.teamcode.core.TxKind;
-import org.firstinspires.ftc.teamcode.io.MatchInputs;
-import org.firstinspires.ftc.teamcode.sim.SimKineticPort;
-import org.firstinspires.ftc.teamcode.sim.MatchRunner;
-import org.firstinspires.ftc.teamcode.sim.Scenarios;
-import org.firstinspires.ftc.teamcode.sim.SimFiles;
-import org.firstinspires.ftc.teamcode.sim.SimTiming;
-import org.firstinspires.ftc.teamcode.sim.SimWorld;
-import org.junit.Test;
-
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import org.junit.Test;
+
+import org.firstinspires.ftc.teamcode.core.TxCounter;
+import org.firstinspires.ftc.teamcode.core.TxKind;
+import org.firstinspires.ftc.teamcode.io.MatchInputs;
+import org.firstinspires.ftc.teamcode.sim.MatchRunner;
+import org.firstinspires.ftc.teamcode.sim.Scenarios;
+import org.firstinspires.ftc.teamcode.sim.SimFiles;
+import org.firstinspires.ftc.teamcode.sim.SimKineticPort;
+import org.firstinspires.ftc.teamcode.sim.SimTiming;
+import org.firstinspires.ftc.teamcode.sim.SimWorld;
+
 /**
- * Exact transactions per state (cases INIT, IDLE, DRIVING_QUIET). Each case
- * runs the real {@code Robot} on {@code SimParts} (the robot's own {@code OutputCache}, {@code I2cSchedule},
- * {@code LinkWatch}, and {@code SlowWriteQueue}), 150 warm-up loops, then counts one 150-loop window (the paced reads
- * repeat every 150 loops) per {@link TxKind}. The counts must equal {@code budget/tx-golden.json} exactly, and the
- * average per loop must stay under the case's ceiling. Updating the golden file needs {@code -PupdateTxGolden="reason"}
- * (passed to the test JVM as {@code qb.updateTxGolden}); the reason is written into the file.
- *
- * <p>M1 note: no turret or flywheel controller exists yet, so DRIVING_QUIET is Pedro driving with every
- * mechanism at its safe output.
+ * Exact hardware transactions per state, counted over one 150-loop window (the paced reads repeat every 150 loops) against
+ * {@code budget/tx-golden.json}, plus a per-loop ceiling. {@code -PupdateTxGolden="reason"} rewrites the golden file.
  */
 public class TxBudgetTest {
     static final int WARM_UP = 150;
@@ -50,9 +46,9 @@ public class TxBudgetTest {
     @Test
     public void initIdleAndDrivingQuietMatchTheGoldenCounts() throws IOException {
         Map<String, long[]> counts = new LinkedHashMap<>();
-        counts.put("INIT", run("INIT"));
-        counts.put("IDLE", run("IDLE"));
-        counts.put("DRIVING_QUIET", run("DRIVING_QUIET"));
+        for (String which : CEILING.keySet()) {
+            counts.put(which, run(which));
+        }
 
         StringBuilder report = new StringBuilder();
         for (Map.Entry<String, long[]> e : counts.entrySet()) {
@@ -61,7 +57,7 @@ public class TxBudgetTest {
                 total += n;
             }
             double avg = total / (double) WINDOW;
-            report.append(e.getKey()).append(' ').append(String.format(java.util.Locale.ROOT, "%.3f", avg))
+            report.append(e.getKey()).append(' ').append(String.format(Locale.ROOT, "%.3f", avg))
                     .append(" per loop ").append(json(e.getValue())).append('\n');
             assertTrue(e.getKey() + " averages " + avg + " transactions per loop, over the ceiling "
                     + CEILING.get(e.getKey()), avg <= CEILING.get(e.getKey()));
@@ -80,14 +76,10 @@ public class TxBudgetTest {
         Map<String, Map<String, Long>> want = parse(SimFiles.read(golden));
         StringBuilder diff = new StringBuilder();
         for (Map.Entry<String, long[]> e : counts.entrySet()) {
-            Map<String, Long> w = want.get(e.getKey());
-            if (w == null) {
-                diff.append(e.getKey()).append(": missing from the golden file\n");
-                continue;
-            }
+            Map<String, Long> w = want.getOrDefault(e.getKey(), Collections.emptyMap());
             for (TxKind k : TxKind.values()) {
                 long got = e.getValue()[k.ordinal()];
-                long exp = w.containsKey(k.name()) ? w.get(k.name()) : 0L;
+                long exp = w.getOrDefault(k.name(), 0L);
                 if (got != exp) {
                     diff.append(e.getKey()).append(' ').append(k).append(": golden ").append(exp).append(", now ")
                             .append(got).append('\n');
@@ -97,7 +89,7 @@ public class TxBudgetTest {
         assertEquals("transaction counts changed (update with -PupdateTxGolden=\"reason\")", "", diff.toString());
     }
 
-    /** Runs one case and returns the window's count per kind, checking the per-loop rules on the way. */
+    /** One case's window count per kind; checks the per-loop rules on the way. */
     static long[] run(String which) {
         SimKineticPort kinetic = new SimKineticPort();
         SimWorld.Options o = new SimWorld.Options().seed(38063);
@@ -177,7 +169,7 @@ public class TxBudgetTest {
         Files.write(f.toPath(), sb.toString().getBytes(StandardCharsets.UTF_8));
     }
 
-    /** Reads {@code "CASE": {"KIND": n, ...}} entries from the golden file's {@code cases} block. */
+    /** The {@code "CASE": {"KIND": n, ...}} entries of the golden file. */
     static Map<String, Map<String, Long>> parse(String text) {
         Map<String, Map<String, Long>> out = new LinkedHashMap<>();
         int at = text.indexOf("\"cases\"");

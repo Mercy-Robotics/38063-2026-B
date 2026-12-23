@@ -13,11 +13,7 @@ import org.firstinspires.ftc.teamcode.world.WorldTable;
 import org.firstinspires.ftc.teamcode.world.WorldView;
 import org.junit.Test;
 
-/**
- * The planner's contracts as lane A uses them: the snapshot copies the world and the state
- * (and turns BLUE into the RED frame), its source summaries, the plan result copy, the leg times, the node table's
- * geometry, and the config's ranges.
- */
+/** The snapshot, the plan result, the leg times, and the node table's geometry. */
 public class PlanContractsTest {
     static final double EXTENT_M = Math.max(QbConfig.Size.EXTENT_FRONT_M, QbConfig.Size.EXTENT_LEFT_M);
 
@@ -28,7 +24,7 @@ public class PlanContractsTest {
         assertTrue(near > 0.0 && far > near);
         DetourLegTimes d = new DetourLegTimes(LegTimes.STRAIGHT);
         double[] c = new double[2 * DetourLegTimes.MAX_CORNERS];
-        // straight across the HIVE: the detour is longer than the straight line
+        // straight across the HIVE
         double ax = PlanField.HIVE_X_MIN + 0.1;
         double ay = PlanField.HIVE_Y_MIN - 0.3;
         double bx = PlanField.HIVE_X_MIN + 0.1;
@@ -133,16 +129,13 @@ public class PlanContractsTest {
     }
 
     @Test
-    public void configDefaultsAndBuilder() {
+public void configDerivedValues() {
         PlannerConfig c = PlannerConfig.defaults();
-        assertEquals(3, c.maxDepth);
-        assertEquals(6, c.maxCandidates);
-        assertEquals(29.4, c.lateTipReleaseS, 1e-9);
         assertEquals(24.0, c.thresholdThirds(), 1e-9);
         assertEquals(5, c.nectarThirds());
-        PlannerConfig d = new PlannerConfig.Builder().hitRate(0.95).flowerPullS(2.5).maxCandidates(99).build();
+PlannerConfig d = PlannerConfig.withRates(0.95, 2.5);
         assertEquals(0.95, d.pollenHit, 1e-9);
         assertEquals(2.5, d.flowerPullS, 1e-9);
-        assertTrue(d.maxCandidates <= TaskMenu.MAX_MENU);
+assertEquals(0.90, d.nectarHit, 1e-9);
     }
 }

@@ -17,12 +17,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-/**
- * {@code CommittedLogsStayManualTest} (SIM-3D-DESIGN 10.6): every WPILOG in the test resources (the logs this repo
- * commits) that has a {@code Sim/Meta} was recorded with the manual field model and no robot model, and none holds an
- * {@code AScope/Field/Robot/Components} entry (nor the older {@code AScope/Components}: robot-CAD joint poses stay local
- * until R1).
- */
+/** Committed sim WPILOGs use the manual field model and hold no robot-CAD joint poses. */
 public class CommittedLogsStayManualTest {
     @Test
     public void committedLogsAreManual() throws IOException {

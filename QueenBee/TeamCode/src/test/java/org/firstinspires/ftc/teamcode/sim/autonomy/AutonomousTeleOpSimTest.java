@@ -5,9 +5,9 @@ import static org.junit.Assert.assertTrue;
 
 import java.util.Locale;
 
+import java.util.stream.IntStream;
 import org.firstinspires.ftc.teamcode.autonomy.AutonomousTeleOp;
 import org.firstinspires.ftc.teamcode.config.Bindings;
-import org.firstinspires.ftc.teamcode.config.QbTuning;
 import org.firstinspires.ftc.teamcode.core.KineticPort;
 import org.firstinspires.ftc.teamcode.io.DriveOutputs;
 import org.firstinspires.ftc.teamcode.sim.Scenarios;
@@ -18,25 +18,13 @@ import org.junit.Ignore;
 import org.junit.Test;
 
 /**
- * The lane C acceptance runs: the autonomous TeleOp over the full 120 s TeleOp at 20 seeds, alone and
- * with the static-box robots (a parked partner and a patrolling defender, until lane D's agents land), against the
- * {@code Scenarios.teleopAutoScoreSolo} drive team at the same seeds. Contacts by the true HIVE frame and our true
- * footprint ({@link ContactJudge}).
- * <ul>
- *   <li>zero HIVE leg contacts and zero robot contacts started by us in every autonomous run, no pin over 3 s;</li>
- *   <li>the forced park parks every seed;</li>
- *   <li>the autonomous TeleOp scores at least the drive team's points over the 20 seeds (ignored: open item);</li>
- *   <li>in the drive-team runs, no HIVE leg contact started under an assist or the forced park (the assists drive
- *   through {@code DriveToPose}'s detour and the rule avoider);</li>
- *   <li>a hard push gives the driver the drive in the loop that reads it; idle sticks hand it back.</li>
- * </ul>
+ * The autonomous TeleOp over the full 120 s at 20 seeds, alone and among robots, judged by {@link ContactJudge}: no
+ * HIVE leg contact, no robot contact or pin started by us, every seed parked, and a hard push gives the driver the
+ * drive in the loop that reads it.
  */
 public class AutonomousTeleOpSimTest {
     static final int SEEDS = 20;
     static final long FIRST_SEED = 5101L;
-    /** Among robots too, every seed parks (the rule stops still win over the park). */
-    static final int MIN_PARKED_AMONG_ROBOTS = SEEDS;
-
     private static final int[] autoPts = new int[SEEDS];
     private static final int[] basePts = new int[SEEDS];
     private static final int[] autoLegs = new int[SEEDS];
@@ -56,7 +44,7 @@ public class AutonomousTeleOpSimTest {
         SimCalibration.restore();
     }
 
-    /** The 20 autonomous runs alone, run once for both tests that need them. */
+    /** The 20 autonomous runs alone, run once. */
     private static synchronized void runAlone() {
         if (ran) {
             return;
@@ -106,10 +94,10 @@ public class AutonomousTeleOpSimTest {
         System.out.println(String.format(Locale.ROOT, "autonomous+robots: parked %d of %d, %d points", parked, SEEDS,
                 points));
         assertEquals("HIVE contacts, contacts started by us, or pins:" + bad, 0, bad.length());
-        assertTrue("parked " + parked + " of " + SEEDS + " among robots", parked >= MIN_PARKED_AMONG_ROBOTS);
+        assertEquals("parked among robots", SEEDS, parked);
     }
 
-    /** The 20 drive-team runs alone, run once for both tests that need them. */
+    /** The 20 drive-team runs alone, run once. */
     private static synchronized void runBaseline() {
         if (baseRan) {
             return;
@@ -130,30 +118,18 @@ public class AutonomousTeleOpSimTest {
     public void driveTeamAssistsStartNoHiveContact() {
         runAlone();
         runBaseline();
-        int autoSum = 0;
-        int baseSum = 0;
-        for (int i = 0; i < SEEDS; i++) {
-            autoSum += autoPts[i];
-            baseSum += basePts[i];
-        }
-        System.out.println(String.format(Locale.ROOT, "autonomous %d vs drive team %d points over %d seeds (%.2f vs %.2f"
-                + " a match)", autoSum, baseSum, SEEDS, autoSum / (double) SEEDS, baseSum / (double) SEEDS));
+        System.out.println("autonomous " + IntStream.of(autoPts).sum() + " vs drive team " + IntStream.of(basePts).sum()
+                + " points over " + SEEDS + " seeds");
         assertEquals("HIVE leg contacts started under an assist or the forced park", 0, baseMachineLegs);
     }
 
-    @Ignore("Open (AUTONOMY-BENCHMARK.md 5): with the round-2 plant fixes the sim driver's baseline collects (30.3 a"
-            + " match over the 20 seeds, alone and in the full suite) and the autonomy, which still makes about 4 balls"
-            + " a seed alone, scores 29.4; the autonomy's collecting is the autonomy lane's item")
+    @Ignore("Open: the autonomy scores 29.4 a match and the sim drive team 30.3; its collecting needs work")
     @Test
     public void autonomyScoresAtLeastAsMuchAsTheDriveTeam() {
         runAlone();
         runBaseline();
-        int autoSum = 0;
-        int baseSum = 0;
-        for (int i = 0; i < SEEDS; i++) {
-            autoSum += autoPts[i];
-            baseSum += basePts[i];
-        }
+        int autoSum = IntStream.of(autoPts).sum();
+        int baseSum = IntStream.of(basePts).sum();
         assertTrue("autonomous " + autoSum + " vs drive team " + baseSum, autoSum >= baseSum);
     }
 
@@ -166,7 +142,7 @@ public class AutonomousTeleOpSimTest {
         assertTrue("the autonomy drives before the push: " + a.autonomy.state(), a.autonomy.state()
                 == AutonomousTeleOp.State.RUNNING || a.autonomy.state() == AutonomousTeleOp.State.PLANNING);
         a.policy.push(0.9);
-        // the first loop whose gamepad reads the hard push: the sticks own the drive in that same loop
+        // The first loop whose gamepad reads the push: the sticks own the drive in that same loop.
         Bindings.Reader r = a.autonomy.intent().reader();
         int loops = 0;
         while (Math.hypot(r.driveForward(), r.driveLeft()) < 0.6) {
@@ -177,7 +153,6 @@ public class AutonomousTeleOpSimTest {
         assertEquals(AutonomousTeleOp.State.DRIVER, a.autonomy.state());
         assertTrue(a.autonomy.overrideNow());
         assertEquals(DriveOutputs.Source.STICKS, a.autonomy.drive().lastSource());
-        // idle sticks hand it back after Autonomy.RESUME_IDLE_S
         a.policy.push(0.0);
         a.run.play(1.0 + 0.5);
         AutonomousTeleOp.State back = a.autonomy.state();

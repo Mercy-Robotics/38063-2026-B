@@ -1,13 +1,8 @@
 apply plugin: 'com.android.application'
 
-//
-// build.gradle in FieldLab's TeamCode
-//
-// FieldLab: the test-only field app for the StarterBot's hub. It compiles only its own
-// package org.firstinspires.ftc.fieldlab, the pure-Java shared folders (shared/fieldmath and shared/bench, the same
-// sources Queen Bee's tests use), and the pinned Kinetic copy (a byte copy made by tools/kinetic/pin.py
-// --copy-fieldlab; never edited by hand). No Queen Bee robot code. No kinetic.gradle: FieldLab packs no source snapshot.
-// The namespace stays org.firstinspires.ftc.teamcode, as in the stock SDK, so the app id and the R class match.
+// FieldLab, the field test app for the StarterBot hub: its own package, shared/fieldmath, shared/bench, and the pinned
+// Kinetic copy (never edit). No Queen Bee robot code. The namespace stays the stock SDK's so the app id and R class
+// match.
 
 // Include common definitions from above.
 apply from: '../build.common.gradle'
@@ -83,19 +78,15 @@ tasks.named('preBuild') {
     dependsOn fieldLabBuildInfo
 }
 
-// Kinetic's own hardware OpModes stay out of the FieldLab APK (review;: no Kinetic
-// test runs on the StarterBot or in FieldLab). They register in the Driver Station's "Kinetic" group
-// and drive raw device power, so FieldLab's only OpModes are its own FL-xx cards. The pinned copy itself is never edited:
-// these files are left out of the compile instead (only a Javadoc link refers to one). FieldLabOpModesTest checks that
-// every OpMode in the sources is an FL-xx card or listed here, and that the compiled classes leave these out.
+// Kinetic's hardware OpModes drive raw device power, so they are left out of the FieldLab compile (the pinned copy is
+// never edited). FieldLabOpModesTest checks the list.
 def kineticOpModesOutOfFieldLab = [
         'com/kinetic/ftc/KineticCompetitionMode.java',
         'com/kinetic/ftc/KineticDeviceTester.java',
         'com/kinetic/ftc/KineticDriveTuning.java',
         'com/kinetic/ftc/KineticMechanismTuning.java',
 ]
-// The laptop analyzer (shared/fieldmath's analyze package: file I/O and System.exit) has no use on the hub either
-//; FieldLab's tests do not use it.
+// The laptop analyzer (file I/O and System.exit) has no use on the hub.
 def laptopOnlyOutOfFieldLab = ['org/firstinspires/ftc/shared/fieldmath/analyze/**']
 tasks.withType(JavaCompile).configureEach {
     exclude(kineticOpModesOutOfFieldLab)

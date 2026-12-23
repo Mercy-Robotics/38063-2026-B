@@ -3,16 +3,8 @@ package org.firstinspires.ftc.fieldlab;
 import java.util.Locale;
 
 /**
- * Cross-checks the Pinpoint heading against the hub IMU (hold).
- * Each sensor's heading change since {@link #reference(double, double)} is compared; when they disagree by more than
- * {@link #LIMIT_DEG} (10 deg [est]) the check trips and stays tripped until {@link #reset()}, and the card stops every
- * motor at zero power ({@link FieldLabGuard#stop(String)}). While the robot moves, losing either heading counts as a
- * disagreement ({@link #updateWhileMoving}): a check that cannot run is not a pass. Pure logic: headings are passed in,
- * in radians.
- * <p>
- * Deviation from AUTO-SPIN patch 04 (must not copy this class): it
- * trips on one loop over the limit, not after 3 loops, and has no rule that turns the check off on an IMU fault (an IMU
- * that jumps, reads exactly 0, or freezes). Both differences fail toward a stop, which suits a test card.
+ * Pinpoint against hub IMU: a change differing by more than {@link #LIMIT_DEG} [est] trips on one loop and stays
+ * tripped. While moving, a lost heading also trips (fail toward a stop). Radians.
  */
 public final class HeadingCheck {
     /** The disagreement that stops the card [est]. */
@@ -47,10 +39,7 @@ public final class HeadingCheck {
         disagreementRad = 0.0;
     }
 
-    /**
-     * One comparison. Returns true when the check is (or now becomes) tripped. Before a reference, or with a
-     * non-finite heading (the read guards reject those), nothing is compared.
-     */
+    /** Returns true when tripped. Nothing is compared before a reference or with a non-finite heading. */
     public boolean update(double pinpointRad, double imuRad) {
         if (tripped) {
             return true;
@@ -70,10 +59,7 @@ public final class HeadingCheck {
         return tripped;
     }
 
-    /**
-     * One comparison while the robot moves: as {@link #update}, but after the reference a non-finite heading from either
-     * sensor trips the check (the cross-check would otherwise be off without a word).
-     */
+    /** As {@link #update}, but a non-finite heading after the reference trips the check. */
     public boolean updateWhileMoving(double pinpointRad, double imuRad) {
         if (tripped) {
             return true;

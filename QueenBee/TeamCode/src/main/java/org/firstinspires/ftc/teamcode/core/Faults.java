@@ -1,10 +1,8 @@
 package org.firstinspires.ftc.teamcode.core;
 
 /**
- * Per-device fault counters and connected flags. A hardware IO registers its device once at
- * build time, then counts every caught SDK exception here and sets {@code connected} false; it never throws. The
- * Inputs carry their own {@code connected} flag for the log; this table is the whole-robot view for the INIT report,
- * Robot Check, and the Driver Station. Allocation-free after registration.
+ * Per-device fault counters and connected flags for the INIT report, Robot Check, and the Driver Station. A hardware IO
+ * counts every caught SDK exception here instead of throwing. Allocation-free after registration.
  */
 public final class Faults {
     public static final int CAPACITY = 64;
@@ -14,7 +12,7 @@ public final class Faults {
     private final boolean[] connected = new boolean[CAPACITY];
     private int size;
 
-    /** Registers a device (connected until told otherwise); returns its id. Not for the loop path. */
+    /** Registers a device as connected and returns its id. Not for the loop path. */
     public int register(String device) {
         for (int i = 0; i < size; i++) {
             if (names[i].equals(device)) {
@@ -29,7 +27,6 @@ public final class Faults {
         return size++;
     }
 
-    /** Counts one fault and marks the device disconnected. */
     public void fault(int id) {
         counts[id]++;
         connected[id] = false;

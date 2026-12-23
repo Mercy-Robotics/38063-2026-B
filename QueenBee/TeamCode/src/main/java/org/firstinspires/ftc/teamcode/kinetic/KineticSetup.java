@@ -19,24 +19,10 @@ import org.firstinspires.ftc.teamcode.core.Clock;
 
 import java.util.List;
 
-/**
- * Kinetic setup once per app process (KINETIC-PLAN.md 5). Calls the public {@code com.kinetic} API directly (no reflection;
- * the skeleton's {@code KineticBridge} is gone). Kinetic's own SDK hooks start its server; this class only registers Queen
- * Bee's pieces. Never throws into the app: every Kinetic call is already no-throw, and this class adds a catch-all.
- * <p>
- * M0: registers {@link QbTuning} as the one tunables class (CONFIG-GEN.md 10.2), so saved values apply before any OpMode
- * reads them; sets the Pedro field frame and the robot extents (front, rear, left, right, in) from the generated
- * {@link QbConfig} start box (CONFIG-GEN.md 2). M1: registers {@link #LISTENER} (a dashboard edit only bumps
- * {@link TuningShadow}'s counter; the copy is taken at loop step 3, M1-PLAN.md G15), and the per-OpMode clock pair
- * {@link #forOpMode} and {@link #afterOpMode}, called from {@link KineticPortLive}. M5: {@link #controls} declares the
- * controller labels of {@code Bindings.labels(mode)} at INIT and on a mode change only. Pin de5542d: {@link #testSettings}
- * sets the output cap and hold-to-run of Kinetic's own tests from {@link QbTuning.KineticTests} (KINETIC-PLAN.md 0.6).
- */
+/** Registers Queen Bee with Kinetic once per app process. Kinetic is optional, so nothing here throws. */
 public final class KineticSetup {
-    /** Static on purpose: one registration per app process. */
     private static boolean done;
 
-    /** Meters to inches. */
     private static final double IN_PER_M = 1.0 / 0.0254;
 
     /** Runs on Kinetic's server thread, so it only bumps a counter; {@code TuningShadow} takes the copy in the loop. */
@@ -45,13 +31,11 @@ public final class KineticSetup {
     private KineticSetup() {
     }
 
-    /** SDK hook: runs when the Robot Controller creates its event loop. */
     @OnCreateEventLoop
     public static void onCreateEventLoop(Context context, FtcEventLoop eventLoop) {
         once();
     }
 
-    /** Registers Queen Bee with Kinetic once per app process; later calls do nothing. Never throws. */
     public static synchronized void once() {
         if (done) {
             return;
@@ -65,35 +49,32 @@ public final class KineticSetup {
             Kinetic.setRobotExtents(QbConfig.Size.EXTENT_FRONT_M * IN_PER_M, QbConfig.Size.EXTENT_REAR_M * IN_PER_M,
                     QbConfig.Size.EXTENT_LEFT_M * IN_PER_M, QbConfig.Size.EXTENT_RIGHT_M * IN_PER_M);
         } catch (Throwable ignored) {
-            // Kinetic is optional: the robot runs the same without it
         }
     }
 
-    /** The output cap and hold-to-run of Kinetic's own tests and of {@code KineticTestGuard}. */
+    /** The output cap and hold-to-run of Kinetic's own tests. */
     static void testSettings() {
         Kinetic.tuning.maxPower(QbTuning.KineticTests.MAX_POWER).requireHold(QbTuning.KineticTests.REQUIRE_HOLD);
     }
 
-    /** Every OpMode's INIT: Kinetic's timers run on the robot's loop clock. */
+    /** Kinetic's timers run on the robot's loop clock. */
     public static void forOpMode(Clock loopClock) {
         try {
             KineticCommands.setClock(clockOf(loopClock));
         } catch (Throwable ignored) {
-            // Kinetic is optional
         }
     }
 
-    /** Every OpMode's stop: back to {@code System.nanoTime()}, and named commands are cleared. */
+    /** Back to Kinetic's default clock, with the named commands cleared. */
     public static void afterOpMode() {
         try {
             KineticCommands.setClock(null);
             KineticNamedCommands.clear();
         } catch (Throwable ignored) {
-            // Kinetic is optional
         }
     }
 
-    /** The Controllers page labels. Null does nothing; call it on a change only (it allocates). */
+    /** The Controllers page labels; null does nothing. Call it on a change only (it allocates). */
     public static void controls(String opModeName, List<Bindings.Label> labels) {
         if (labels == null) {
             return;
@@ -107,7 +88,6 @@ public final class KineticSetup {
                 }
             }
         } catch (Throwable ignored) {
-            // Kinetic is optional
         }
     }
 
@@ -118,11 +98,10 @@ public final class KineticSetup {
                     .driver("b", "Red alliance").initOnly().driver("dpad_up", "Previous auto").initOnly()
                     .driver("dpad_down", "Next auto").initOnly();
         } catch (Throwable ignored) {
-            // Kinetic is optional
         }
     }
 
-    /** Queen Bee's clock as Kinetic's (seconds); null stays null (Kinetic's default clock). */
+    /** In seconds; null stays null (Kinetic's default clock). */
     static KineticClock clockOf(final Clock c) {
         if (c == null) {
             return null;

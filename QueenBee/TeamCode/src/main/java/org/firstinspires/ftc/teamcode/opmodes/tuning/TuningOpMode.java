@@ -16,8 +16,8 @@ import org.firstinspires.ftc.teamcode.kinetic.KineticPortLive;
 
 /**
  * The shell of the mechanism tuning programs in {@code check}. {@link KineticTestGuard} owns the start and the stop: A
- * arms a run, and X, B, BACK, an undeclared button, a stall, or the time limit ends it with every output off. Refused in
- * competition mode. Only the outputs a subclass writes are ever sent.
+ * arms a run, and X, B, BACK, an undeclared button, a stall, or the time limit ends it with every output off. Refused
+ * in competition mode. Only the outputs a subclass writes are ever sent.
  */
 abstract class TuningOpMode extends OpMode implements MatchSource {
     private static final double RUN_LIMIT_S = 120.0;

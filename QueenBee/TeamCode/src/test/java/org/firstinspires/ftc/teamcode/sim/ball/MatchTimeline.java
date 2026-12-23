@@ -1,11 +1,6 @@
 package org.firstinspires.ftc.teamcode.sim.ball;
 
-/**
- * The match clock the referee and the human player read (manual 10.4: AUTO 30 s, transition 8 s, TELEOP 2:00; the
- * FLOWER and all-NECTAR cue at 1:00; ENDGAME the final 0:20). A scenario sets the times on the sim clock (ns); unset
- * times are {@link #UNSET}. TeleOp-only runs mark the TeleOp INIT as the transition, since nothing may move then
- * (G403).
- */
+/** Match clock (manual 10.4). TeleOp-only runs mark TeleOp INIT as the transition (G403). */
 public final class MatchTimeline {
     public static final long UNSET = Long.MIN_VALUE;
     /** TELEOP length, s (manual 10.4). */

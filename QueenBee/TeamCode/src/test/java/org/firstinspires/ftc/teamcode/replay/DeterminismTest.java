@@ -12,15 +12,14 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
-import org.firstinspires.ftc.teamcode.sim.GoldenRuns;
-import org.firstinspires.ftc.teamcode.sim.SquareRoute;
 import org.junit.Test;
 
+import org.firstinspires.ftc.teamcode.sim.GoldenRuns;
+import org.firstinspires.ftc.teamcode.sim.SquareRoute;
+
 /**
- * {@code DeterminismTest}: the same seed gives the same log bytes twice in one
- * JVM and once in a freshly started JVM, and replaying {@code g00} with the real pacing changed (test-only wall-clock
- * sleeps between loops, 10x and 0.1x wall speed) gives the same decisions. The 0.1x pass covers the 30 loops around
- * the first path start (where Pedro's own timers start), so it costs 6 s instead of the whole log's 2 minutes.
+ * The same seed gives the same log bytes twice in one JVM and once in a new JVM, and replay at 10x and 0.1x wall speed
+ * gives the same decisions. The 0.1x pass covers only the 30 loops around the first path start, where Pedro's timers start.
  */
 public class DeterminismTest {
     /** The loop period the golden runs at (s): 10x = 2 ms of wall time per loop, 0.1x = 200 ms. */

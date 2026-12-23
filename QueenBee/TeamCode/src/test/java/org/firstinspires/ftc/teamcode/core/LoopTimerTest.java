@@ -6,7 +6,6 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
-/** P50, p95, p99, max on known series; overruns; the overrun record keeps the transaction list. */
 public class LoopTimerTest {
     private static final long MS = 1_000_000L;
 
@@ -14,15 +13,15 @@ public class LoopTimerTest {
     public void percentilesOnAKnownSeries() {
         LoopTimer t = new LoopTimer(new TestClock());
         for (int ms = 1; ms <= 100; ms++) {
-            t.addPeriod(ms * MS + MS / 2); // 1.5 ms ... 100.5 ms, bins 1 ... 100
+            t.addPeriod(ms * MS + MS / 2); // bins 1 to 100
         }
         assertEquals(50, t.p50Ms());
         assertEquals(95, t.p95Ms());
         assertEquals(99, t.p99Ms());
         assertEquals(100 * MS + MS / 2, t.maxNs());
         assertEquals(100, t.samples());
-        assertEquals(81, t.softOverruns()); // over 20 ms: 20.5 ... 100.5
-        assertEquals(61, t.hardOverruns()); // over 40 ms: 40.5 ... 100.5
+        assertEquals(81, t.softOverruns());
+        assertEquals(61, t.hardOverruns());
     }
 
     @Test

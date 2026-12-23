@@ -3,10 +3,13 @@ package org.firstinspires.ftc.teamcode.sim.autonomy;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
+import java.util.function.Consumer;
 import org.firstinspires.ftc.teamcode.auto.plan.AutoDirector;
+import org.firstinspires.ftc.teamcode.auto.plan.PlannerConfig;
 import org.firstinspires.ftc.teamcode.auto.plan.TaskScript;
 import org.firstinspires.ftc.teamcode.auto.routes.TaskScripts;
 import org.firstinspires.ftc.teamcode.core.KineticPort;
+import org.firstinspires.ftc.teamcode.sim.Scenarios;
 import org.firstinspires.ftc.teamcode.sim.teleop.SimCalibration;
 import org.firstinspires.ftc.teamcode.sim.auto.AutoMatchSim;
 import org.firstinspires.ftc.teamcode.sim.ball.Referee;
@@ -22,20 +25,9 @@ import java.util.Arrays;
 import java.util.Locale;
 
 /**
- * The integrated autonomy benchmark, run after the four lanes merged:
- * <ol>
- *   <li><b>AUTO:</b> the world-record route as a script (Mode 2, {@link TaskScripts#THREE_TIP_WALL_SWEEP}) against the
- *   element-aware planner (Mode 1) on the same start, at hit rates 0.85 and 0.95 and with oracle shots, for two FLOWER
- *   pull times (2.5 s, the v2 target, and 3.1 s, today's estimate), in lane A's task-level sim with the P6 donor
- *   partner. Alliance AUTO points, 3-TIP share, park time, volley-to-volley cycle, fouls.</li>
- *   <li><b>TeleOp:</b> the autonomous TeleOp over the full 120 s on the production robot loop with lane D's driving agents
- *   (a partner CYCLER, an opponent CYCLER, an opponent DEFENDER) and contact physics, for three stacks: lane C's rule
- *   planner on the oracle world, lane A's planner and executor on the oracle world, and lane A's planner on lane B's
- *   world model fed by the sim webcam at 25 deg. Points, balls made, TIPs, volley cycle, contacts and fouls, park, and
- *   the steps 7 plus 10 loop time.</li>
- * </ol>
- * Report-first: it prints the tables (and writes them to {@code build/reports/autonomy-benchmark.txt}); it fails only on
- * a broken run (no points at all, a NaN) and on the AUTO pass line lane A set (Mode 1 at least the script minus 1).
+ * The autonomy benchmark. AUTO: the three-tip script against the planner on the same start; the planner must score at
+ * least the script minus 1. TeleOp: the autonomous TeleOp among driving agents for each {@link AutonomySim.Stack}.
+ * Prints its tables and writes them to {@code build/reports/autonomy-benchmark.txt}.
  */
 public class AutonomyBenchmarkTest {
     static final int AUTO_SEEDS = 20;
@@ -59,15 +51,14 @@ public class AutonomyBenchmarkTest {
         SimCalibration.restore();
         File dir = new File("build/reports");
         dir.mkdirs();
-        Files.write(new File(dir, "autonomy-benchmark.txt").toPath(), REPORT.toString().getBytes(StandardCharsets.UTF_8));
+        Files.write(new File(dir, "autonomy-benchmark.txt").toPath(),
+                REPORT.toString().getBytes(StandardCharsets.UTF_8));
     }
 
     private static void out(String s) {
         System.out.println(s);
         REPORT.append(s).append('\n');
     }
-
-    // ------------------------------------------------------------------------------------------------------- AUTO
 
     static final class AutoStats {
         double pts;
@@ -81,13 +72,9 @@ public class AutonomyBenchmarkTest {
         int cycleN;
     }
 
-    static AutoStats auto(int mode, TaskScript script, double rate, boolean oracle, double pullS) {
-        return auto(mode, script, rate, oracle, pullS, null);
-    }
-
-    /** As above with the truth changed by {@code truth} (null: the planner's own model is the truth). */
+    /** {@code truth} changes the truth away from the planner's model (null: they agree). */
     static AutoStats auto(int mode, TaskScript script, double rate, boolean oracle, double pullS,
-                          java.util.function.Consumer<AutoMatchSim.Options> truth) {
+                          Consumer<AutoMatchSim.Options> truth) {
         AutoStats st = new AutoStats();
         int parked = 0;
         for (int seed = 1; seed <= AUTO_SEEDS; seed++) {
@@ -146,8 +133,8 @@ public class AutonomyBenchmarkTest {
             for (int ri = 0; ri <= RATES.length; ri++) {
                 boolean oracle = ri == RATES.length;
                 double rate = oracle ? 1.0 : RATES[ri];
-                AutoStats s = auto(AutoDirector.MODE_SCRIPT, script, rate, oracle, pull);
-                AutoStats m = auto(AutoDirector.MODE_PLANNER, null, rate, oracle, pull);
+                AutoStats s = auto(AutoDirector.MODE_SCRIPT, script, rate, oracle, pull, null);
+                AutoStats m = auto(AutoDirector.MODE_PLANNER, null, rate, oracle, pull, null);
                 out(String.format(Locale.ROOT,
                         "%-5.1f %-7s | %7.1f %7.1f | %5.2f %5.2f | %6.1f %6.1f | %6.1f | %5.1f %5.1f | %3d %3d",
                         pull, oracle ? "oracle" : String.valueOf(rate), s.pts, m.pts, s.p3, m.p3, s.meanPark,
@@ -161,11 +148,7 @@ public class AutonomyBenchmarkTest {
         out("(cyc = mean volley-to-volley time in s; fb = planner fallbacks used; flt = G402/G407/G417)");
     }
 
-    /**
-     * The same benchmark with the truth off the planner's model: the planner believes hit
-     * 0.95, pull 2.5 s, its own leg times, and the default HIVE mid-tip window; the truth differs in one of them, or
-     * in all. Report only (no pass line): it shows how much of Mode 1's margin is calibration.
-     */
+    /** Report only: how much of the planner's margin depends on its model being right. */
     @Test
     public void autoPlannerAgainstScriptWithModelMismatch() {
         TaskScript script = TaskScripts.byId(TaskScripts.THREE_TIP_WALL_SWEEP);
@@ -176,7 +159,7 @@ public class AutonomyBenchmarkTest {
         String[] names = {"as believed", "hit 0.85", "pull 3.1 s", "legs x1.15", "tip window +0.6 s", "all four"};
         for (int k = 0; k < names.length; k++) {
             final int c = k;
-            java.util.function.Consumer<AutoMatchSim.Options> truth = o -> {
+            Consumer<AutoMatchSim.Options> truth = o -> {
                 if (c == 1 || c == 5) {
                     o.truthHit = 0.85;
                 }
@@ -187,7 +170,7 @@ public class AutonomyBenchmarkTest {
                     o.legScale = 1.15;
                 }
                 if (c == 4 || c == 5) {
-                    o.truthTipWindowS = org.firstinspires.ftc.teamcode.auto.plan.PlannerConfig.defaults().hiveTipWindowS
+                    o.truthTipWindowS = PlannerConfig.defaults().hiveTipWindowS
                             + 0.6;
                 }
             };
@@ -200,8 +183,6 @@ public class AutonomyBenchmarkTest {
         }
         out("(unparked = seeds not parked by 30.0 s, script / Mode 1; flt = G402/G407/G417)");
     }
-
-    // ------------------------------------------------------------------------------------------------------ TELEOP
 
     static final class TeleStats {
         int pts;
@@ -233,24 +214,23 @@ public class AutonomyBenchmarkTest {
             final double[] lastShot = {Double.NaN};
             final int[] lastMade = {0};
             final double[] volleyStart = {Double.NaN};
-            final TeleStats acc = st;
             a.run.perLoop(() -> {
                 int made = a.run.balls.launcher().made;
                 if (made > lastMade[0]) {
                     double t = a.run.sinceStartS();
                     if (Double.isNaN(lastShot[0]) || t - lastShot[0] > VOLLEY_GAP_S) {
                         if (!Double.isNaN(volleyStart[0])) {
-                            acc.cycleSum += t - volleyStart[0];
-                            acc.cycleN++;
+                            st.cycleSum += t - volleyStart[0];
+                            st.cycleN++;
                         }
                         volleyStart[0] = t;
-                        acc.volleys++;
+                        st.volleys++;
                     }
                     lastShot[0] = t;
                     lastMade[0] = made;
                 }
             });
-            a.run.init(org.firstinspires.ftc.teamcode.sim.Scenarios.TELEOP_INIT_S);
+            a.run.init(Scenarios.TELEOP_INIT_S);
             meter.arm();
             a.run.start();
             a.run.playToEnd();
@@ -273,7 +253,8 @@ public class AutonomyBenchmarkTest {
             p95s[i] = s.length == 0 ? 0L : s[Math.min(s.length - 1, (int) (s.length * 0.95))];
             st.maxNs = Math.max(st.maxNs, s.length == 0 ? 0L : s[s.length - 1]);
             out(String.format(Locale.ROOT, "  %-6s %-14s seed %d: %3d pts, %2d made, %d TIPs, parked %b, %s, G417 %d"
-                            + " G420 %d G421 %d", arena, stack, seed, a.points(), a.made(), ref.tips, ref.parked, a.judge,
+                            + " G420 %d G421 %d", arena, stack, seed, a.points(), a.made(), ref.tips, ref.parked,
+                            a.judge,
                     ref.fouls(Referee.Rule.G417), ref.fouls(Referee.Rule.G420), ref.fouls(Referee.Rule.G421)));
         }
         Arrays.sort(p95s);
@@ -283,7 +264,7 @@ public class AutonomyBenchmarkTest {
 
     @Test
     public void autonomousTeleOpAmongAgents() {
-        out("TeleOp benchmark: autonomous TeleOp, 120 s, alone (NONE) and among lane D agents (AGENTS: partner CYCLER, "
+        out("TeleOp benchmark: autonomous TeleOp, 120 s, alone (NONE) and among driving agents (AGENTS: partner CYCLER, "
                 + "opponent CYCLER, opponent DEFENDER), " + TELEOP_SEEDS + " seeds");
         AutonomySim.Arena[] arenas = {AutonomySim.Arena.NONE, AutonomySim.Arena.AGENTS};
         int nStacks = AutonomySim.Stack.values().length;
@@ -301,7 +282,8 @@ public class AutonomyBenchmarkTest {
             out(String.format(Locale.ROOT,
                     "%-22s | %6.1f %5.1f %5.1f | %6.1f %6.1f | %3d/%-2d | %4d %4d %4d %4d | %4d %4d %4d | %6.1fus %6.1fms"
                             + " | %3d",
-                    arenas[i / nStacks] + "/" + AutonomySim.Stack.values()[i % nStacks], s.pts / (double) TELEOP_SEEDS, s.made / (double) TELEOP_SEEDS, s.tips / (double) TELEOP_SEEDS,
+                    arenas[i / nStacks] + "/" + AutonomySim.Stack.values()[i % nStacks], s.pts / (double) TELEOP_SEEDS,
+                    s.made / (double) TELEOP_SEEDS, s.tips / (double) TELEOP_SEEDS,
                     s.volleys / (double) TELEOP_SEEDS, s.cycleN > 0 ? s.cycleSum / s.cycleN : Double.NaN, s.parked,
                     TELEOP_SEEDS, s.hive, s.byUs, s.pins, s.contacts, s.g417, s.g420, s.g421, s.p95Ns / 1e3,
                     s.maxNs / 1e6, s.fallbacks));

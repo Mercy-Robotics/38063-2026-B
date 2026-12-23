@@ -27,21 +27,10 @@ import org.firstinspires.ftc.teamcode.sim.GoldenRuns;
 import org.firstinspires.ftc.teamcode.sim.SimShotSurfaces;
 
 /**
- * Replays a Queen Bee log through the real {@link Robot} on {@link ReplayParts} and compares every output bit for bit.
- * Each loop: the logged inputs (and the logged timing, tuning,
- * and worker inputs, applied by {@code Robot} through {@code Parts.readExtras}) go in, one {@code Robot.update()} runs, and
- * the robot's {@link Outputs} and {@link LoopContext}, and the shot step's {@code /Shot/Solution} and {@code /Shot/Fire}
- * records, must equal the logged records byte for byte. On the first
- * difference it stops and reports the loop, the output field, both values, and the last 5 input groups that changed.
- * <p>
- * The code the log does not hold (the robot hooks) is passed in; for the golden {@code g00} that is
- * {@link GoldenRuns#hooks}. The start-pose seed and the alliance are logged inputs ({@code MatchInputs}), so no setup
- * hook is needed (a {@code Robot.seedPose} call during a replay is ignored). A CLI entry ({@link #main}) replays a file
- * the same way.
- * <p>
- * The robot flies the committed shot surfaces ({@link SimShotSurfaces}); a logged surface swap is rebuilt from the
- * logged tuning by the shot step's replay path, and a swap it cannot match bit for bit is reported as
- * "surface not bit-identical".
+ * Replays a log through the real {@link Robot} on {@link ReplayParts}: each loop's {@link LoopContext}, {@link Outputs},
+ * and {@code /Shot} records must equal the logged ones byte for byte. It stops at the first difference and reports the
+ * loop, the field, both values, and the last 5 input changes. The robot hooks are not in the log, so they are passed in;
+ * the start-pose seed and the alliance are logged inputs.
  */
 public final class ReplayHarness {
     private ReplayHarness() {
@@ -52,24 +41,18 @@ public final class ReplayHarness {
         void between(int loop);
     }
 
-    /** The shot step's records compared after the outputs (not in {@link Result#outputHash}). */
-    static final String[] SHOT_NAMES = {LogSchema.SHOT_SOLUTION, LogSchema.SHOT_FIRE};
+    private static final String[] SHOT_NAMES = {LogSchema.SHOT_SOLUTION, LogSchema.SHOT_FIRE};
 
-    /** No pacing. */
-    public static final Pacer NONE = loop -> {
-    };
+    public static final Pacer NONE = loop -> { };
 
-    /** A replay's outcome. */
     public static final class Result {
         /** Loops replayed (up to and including a differing loop). */
         public int loops;
-        /** Loops in the valid part of the log. */
         public int validLoops;
         /** Empty when every output matched, else the report of the first difference. */
         public String difference = "";
         /** SHA-256 (hex) over every replayed loop's output records: equal hashes mean equal decisions. */
         public String outputHash = "";
-        /** {@code ReplayLog.validity()}. */
         public String validity = "";
 
         public boolean matched() {
@@ -82,10 +65,7 @@ public final class ReplayHarness {
         return replay(wpilog, LogMetadata.World.SIM, GoldenRuns.hooks(KineticPort.NONE, null), null, pacer);
     }
 
-    /**
-     * Replays {@code wpilog} (a log of {@code world}) with {@code hooks} (no recorder needed) after {@code setup} ran on
-     * the new robot.
-     */
+    /** Replays {@code wpilog} after {@code setup} (may be null) ran on the new robot. */
     public static Result replay(byte[] wpilog, LogMetadata.World world, RobotHooks hooks, Consumer<Robot> setup,
                                 Pacer pacer) throws Exception {
         TuningSnapshot tuning = TuningSnapshot.take();  // replay writes the logged tuning changes into QbTuning
@@ -101,10 +81,8 @@ public final class ReplayHarness {
         LogSchema schema = LogSchema.standard(world);
         ReplayLog log = ReplayLog.parse(wpilog, schema);
         ReplayParts parts = new ReplayParts(log);
-        RobotHooks h = hooks != null ? hooks : new RobotHooks();
-        if (h.shotSurfaces == ShotSurfaceSource.NONE) {
-            h = h.withShotSurfaces(SimShotSurfaces.COMMITTED); // the committed surfaces, as the live run had
-        }
+        RobotHooks h = hooks.shotSurfaces == ShotSurfaceSource.NONE
+                ? hooks.withShotSurfaces(SimShotSurfaces.COMMITTED) : hooks; // the committed surfaces, as the live run had
         Robot robot = new Robot(parts, parts.clock(), KineticPort.NONE, h);
         if (setup != null) {
             setup.accept(robot);
@@ -113,70 +91,21 @@ public final class ReplayHarness {
         res.validLoops = log.validLoops();
         res.validity = log.validity();
         MessageDigest md = MessageDigest.getInstance("SHA-256");
-        LogRecord rec = new LogRecord();
         Deque<String> changed = new ArrayDeque<>();
         byte[][] lastIn = new byte[schema.inputGroups()][];
         try {
-            while (parts.advance()) {
+            while (res.matched() && parts.advance()) {
                 int i = parts.cursor();
-                for (int g = 0; g < schema.inputGroups(); g++) {
-                    byte[] b = log.input(i, g);
-                    if (b != null && !Arrays.equals(b, lastIn[g])) {
-                        if (lastIn[g] != null) {
-                            changed.addLast("loop " + log.loopIndex(i) + " Inputs/" + schema.inputGroupName(g));
-                            if (changed.size() > 5) {
-                                changed.removeFirst();
-                            }
-                        }
-                        lastIn[g] = b;
-                    }
-                }
+                noteInputChanges(log, i, lastIn, changed);
                 robot.update();
                 res.loops++;
-                rec.clear();
-                robot.loopContext().write(rec);
-                byte[] ctxBytes = Arrays.copyOf(rec.bytes(), rec.length());
-                if (!Arrays.equals(ctxBytes, log.loopContext(i))) {
-                    res.difference = "loop " + log.loopIndex(i) + ": the replayed LoopContext differs from the logged one"
-                            + lastChanges(changed);
-                    break;
+                String difference = compareLoop(robot, log, i, md);
+                if (!difference.isEmpty()) {
+                    res.difference = "loop " + log.loopIndex(i) + ": " + difference + "; last input changes: "
+                            + (changed.isEmpty() ? "none" : String.join(", ", changed));
+                } else {
+                    pacer.between(i);
                 }
-                for (int g = 0; g < schema.outputGroups(); g++) {
-                    rec.clear();
-                    schema.writeOutput(g, robot.outputs(), rec);
-                    byte[] mine = Arrays.copyOf(rec.bytes(), rec.length());
-                    byte[] logged = log.output(i, g);
-                    md.update(mine);
-                    if (!Arrays.equals(mine, logged)) {
-                        res.difference = "loop " + log.loopIndex(i) + ": Outputs/" + schema.outputGroupName(g) + " "
-                                + fieldDifference(schema, g, robot.outputs(), logged) + lastChanges(changed);
-                        break;
-                    }
-                }
-                if (!res.difference.isEmpty()) {
-                    break;
-                }
-                for (int k = 0; k < SHOT_NAMES.length; k++) {
-                    byte[] logged = log.shot(i, k);
-                    if (logged == null) {
-                        continue; // a log from before the shot step logged it
-                    }
-                    rec.clear();
-                    if (k == 0) {
-                        robot.state().shot.write(rec);
-                    } else {
-                        robot.state().fire.write(rec);
-                    }
-                    if (!Arrays.equals(Arrays.copyOf(rec.bytes(), rec.length()), logged)) {
-                        res.difference = "loop " + log.loopIndex(i) + ": " + SHOT_NAMES[k]
-                                + " differs from the logged record" + lastChanges(changed);
-                        break;
-                    }
-                }
-                if (!res.difference.isEmpty()) {
-                    break;
-                }
-                pacer.between(i);
             }
         } finally {
             robot.stop();
@@ -191,27 +120,72 @@ public final class ReplayHarness {
         return res;
     }
 
-    private static String lastChanges(Deque<String> changed) {
-        return "; last input changes: " + (changed.isEmpty() ? "none" : String.join(", ", changed));
+    /** Keeps the last 5 input groups that changed. */
+    private static void noteInputChanges(ReplayLog log, int i, byte[][] last, Deque<String> changed) {
+        for (int g = 0; g < last.length; g++) {
+            byte[] b = log.input(i, g);
+            if (b == null || Arrays.equals(b, last[g])) {
+                continue;
+            }
+            if (last[g] != null) {
+                changed.addLast("loop " + log.loopIndex(i) + " Inputs/" + log.schema().inputGroupName(g));
+                if (changed.size() > 5) {
+                    changed.removeFirst();
+                }
+            }
+            last[g] = b;
+        }
+    }
+
+    /** The first difference of this loop, or empty. Every compared output also goes into {@code md}. */
+    private static String compareLoop(Robot robot, ReplayLog log, int i, MessageDigest md) {
+        LogRecord rec = new LogRecord();
+        robot.loopContext().write(rec);
+        if (!Arrays.equals(written(rec), log.loopContext(i))) {
+            return "the replayed LoopContext differs from the logged one";
+        }
+        LogSchema schema = log.schema();
+        for (int g = 0; g < schema.outputGroups(); g++) {
+            rec.clear();
+            robot.outputs().group(g).write(rec);
+            byte[] mine = written(rec);
+            md.update(mine);
+            if (!Arrays.equals(mine, log.output(i, g))) {
+                return "Outputs/" + schema.outputGroupName(g) + " " + fieldDifference(g, robot.outputs(), log.output(i, g));
+            }
+        }
+        for (int k = 0; k < SHOT_NAMES.length; k++) {
+            byte[] logged = log.shot(i, k);
+            rec.clear();
+            if (k == 0) {
+                robot.state().shot.write(rec);
+            } else {
+                robot.state().fire.write(rec);
+            }
+            if (logged != null && !Arrays.equals(written(rec), logged)) {
+                return SHOT_NAMES[k] + " differs from the logged record";
+            }
+        }
+        return "";
+    }
+
+    private static byte[] written(LogRecord r) {
+        return Arrays.copyOf(r.bytes(), r.length());
     }
 
     /** Names the first field of group {@code g} whose replayed value differs from the logged one, with both values. */
-    static String fieldDifference(LogSchema schema, int g, Outputs replayed, byte[] logged) {
+    private static String fieldDifference(int g, Outputs replayed, byte[] logged) {
         if (logged == null) {
             return "was never logged";
         }
         Outputs fromLog = new Outputs();
         LogRecord r = new LogRecord();
         r.load(logged, 0, logged.length);
-        schema.readOutput(g, fromLog, r);
+        fromLog.group(g).read(r);
         try {
-            for (Field top : Outputs.class.getFields()) {
-                Object a = top.get(replayed);
-                Object b = top.get(fromLog);
-                String d = firstFieldDiff(top.getName(), a, b);
-                if (d != null) {
-                    return d;
-                }
+            String d = firstFieldDiff("group", replayed.group(g), fromLog.group(g));
+            if (d != null) {
+                return d;
             }
         } catch (IllegalAccessException e) {
             return "differs (fields not readable: " + e + ")";

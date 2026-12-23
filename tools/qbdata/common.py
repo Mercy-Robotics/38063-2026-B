@@ -15,8 +15,7 @@ OPEN_STATUSES = {"LAYOUT", "CHANGING", "CONFLICT"}
 
 
 def find_work_folder(start=REPO):
-    """The Queen Bee work folder: the nearest folder at or above `start`'s parent that holds cad/ (it also holds
-    review/, proposal/, and code/). Returns None when there is none (CI)."""
+    """The nearest folder above `start` that holds cad/; None when there is none (CI)."""
     cur = os.path.dirname(os.path.abspath(start))
     while True:
         if os.path.isdir(os.path.join(cur, "cad")):

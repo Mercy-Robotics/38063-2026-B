@@ -12,10 +12,8 @@ import org.firstinspires.ftc.teamcode.io.Outputs;
 import org.junit.Test;
 
 /**
- * DegradedModes: each of the 16 IOs missing in turn, 1,000 loops
- * of seeded random goals: the robot keeps running, a goal the missing device needs is never taken and its refusal is
- * named, every output stays finite and inside its range, IDLE is always allowed. FATAL allows only IDLE; the pit
- * switches refuse with PIT_DISABLED.
+ * Each device missing in turn: the robot keeps running, a goal that needs the device is refused with a named reason,
+ * and every output stays finite and in range. FATAL allows only IDLE.
  */
 public class DegradedModesTest {
     private static final Goal[] GOALS = Goal.values();
@@ -68,7 +66,6 @@ public class DegradedModesTest {
             assertEquals(g.name(), g == Goal.IDLE, m.allowed(g));
         }
         assertEquals(Refusal.DEVICE_MISSING, m.why(Goal.SCORE));
-        assertEquals(1 << Goal.IDLE.ordinal(), m.allowedMask());
     }
 
     @Test

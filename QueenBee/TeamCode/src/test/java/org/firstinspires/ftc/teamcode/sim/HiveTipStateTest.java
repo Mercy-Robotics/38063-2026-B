@@ -9,9 +9,8 @@ import org.firstinspires.ftc.teamcode.sim.ball.Hives;
 import org.junit.Test;
 
 /**
- * {@code HiveTipStateTest} (SIM-3D-DESIGN 10.3): {@code tipStateAt} is exactly +1 or -1 when settled (+1 when
- * {@code audUpAt} is true), moves monotonically between them within {@code SWING_S}, stays within the wobble bound
- * while it settles and never passes a stop, and the CELL contents read per side.
+ * {@code tipStateAt} is exactly +1 or -1 when settled, monotonic during the swing, and never passes a stop; CELL
+ * contents read per side.
  */
 public class HiveTipStateTest {
     private static final long S = 1_000_000_000L;

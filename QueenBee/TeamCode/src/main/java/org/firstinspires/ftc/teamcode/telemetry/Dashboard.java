@@ -37,10 +37,9 @@ import org.firstinspires.ftc.teamcode.superstructure.Superstructure;
 import org.firstinspires.ftc.teamcode.world.WorldView;
 
 /**
- * The robot on Kinetic's pages: field pose, drive, cameras, wall sensors, mechanism drawings, game counts, and alerts.
- * Practice only: {@code Robot} never calls it in competition mode (R704). It reads the robot and changes nothing. The
- * pose, drive, cameras, and one-loop events go out every loop, the rest in four rotating slices. The five controllers
- * publish themselves (Kinetic.mechanismControl), and the Pedro adapter publishes the path.
+ * The robot on Kinetic's pages. Practice only: {@code Robot} never calls it in competition mode (R704). It changes
+ * nothing on the robot. The pose, drive, cameras, and one-loop events go out every loop, the rest in four rotating
+ * slices.
  */
 public final class Dashboard {
     private static final double IN_PER_M = 1.0 / 0.0254;
@@ -65,7 +64,8 @@ public final class Dashboard {
     private final KineticRangeSensor[] walls = new KineticRangeSensor[WallSensorInputs.FACES];
     private final KineticMechanism hood = Kinetic.mechanism("Hood").units("deg").describe("servo", "deg",
             Math.toDegrees(QbConfig.Hood.STOP_LOW_RAD), Math.toDegrees(QbConfig.Hood.STOP_HIGH_RAD)).tolerance(1.0);
-    private final KineticMechanism shovel = Kinetic.mechanism("Shovel").units("deg").describe("servo", "deg", 0.0, 180.0)
+    private final KineticMechanism shovel
+            = Kinetic.mechanism("Shovel").units("deg").describe("servo", "deg", 0.0, 180.0)
             .tolerance(1.0);
 
     private final KineticMechanismView side = Kinetic.mechanismView("Side", 36.0, 32.0);
@@ -128,7 +128,6 @@ public final class Dashboard {
                 .meta("alliance", alliance);
     }
 
-    /** Step 15, practice only. */
     public void publish() {
         drive();
         limelight();
@@ -268,7 +267,7 @@ public final class Dashboard {
             }
         }
         hasPiece.put(sup.heldCount > 0);
-        heldPollen.put(Math.max(0, sup.heldCount - nectar)); // a ball of unknown type counts as POLLEN
+        heldPollen.put(Math.max(0, sup.heldCount - nectar)); // A ball of unknown type counts as POLLEN.
         heldNectar.put(nectar);
         shotsPollen.put(pollenShots);
         shotsNectar.put(nectarShots);
@@ -292,7 +291,6 @@ public final class Dashboard {
         return level == Alerts.Level.ERROR ? "error" : level == Alerts.Level.WARNING ? "warn" : "info";
     }
 
-    /** One-loop events: shots, alerts, the alliance, and the match phase. */
     private void events() {
         if (s.sup.ballFired) {
             if (s.sup.firedPiece == BallType.OWN_NECTAR || s.sup.firedPiece == BallType.OPPONENT_NECTAR) {
@@ -325,7 +323,6 @@ public final class Dashboard {
         }
     }
 
-    /** The world model's balls and robots, and the solved shot. */
     private void field() {
         FieldDraw d = Kinetic.field("World", Topics.FRAME_PEDRO);
         WorldView w = robot.hooks().world.view();

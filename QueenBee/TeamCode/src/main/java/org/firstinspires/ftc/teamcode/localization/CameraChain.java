@@ -3,27 +3,21 @@ package org.firstinspires.ftc.teamcode.localization;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 
 /**
- * The camera chain: the Limelight lens rides the turret and the lift, so its pose in the field is
- * built for each frame from the robot pose, the turret angle, and the lift height at the capture time.
+ * The camera chain: the Limelight lens rides the turret and the lift, so its field pose is built for each frame from the
+ * robot pose, the turret angle, and the lift height at the capture time.
  *
  * <pre>
- * lens in the robot frame:  l(psi, h) = a + Rz(psi) l0 + (0, 0, z0 + h)
+ * lens in the robot frame:  l(psi, h) = axis + Rz(psi) lens + (0, 0, z0 + h)
  * lens in the field:        C = (x, y, 0) + Rz(theta) l(psi, h)
- * camera axes in the field: R_fc = Rz(theta + yaw0 + psi + dpsiMount) Ry(-(phi0 + dphi)) Rx(rho)
+ * camera axes in the field: R_fc = Rz(theta + yaw0 + psi) Ry(-(phi0 + dphi)) Rx(rho)
  * image angles of a point:  v = R_fc^T (P - C);  tx = atan2(-v_y, v_x) (right positive);  ty = atan2(v_z, v_x) (up)
  * </pre>
  *
- * {@code a} is the turret axis ({@code QbConfig.Turret.AXIS_X_M}, {@code AXIS_Y_M}); {@code l0} and {@code z0} are the
- * lens in the turret frame from {@code QbConfig.Limelight.LENS_*_M}, whose lateral value is the user's fixed 100 mm
- * (decision 8b; the CAD's 95.0 mm is only a note, {@code LENS_CAD_Y_M}); {@code yaw0} is
- * {@code QbConfig.Limelight.YAW_AT_TURRET0_RAD} (the camera looks along the shot, -x at turret 0) and {@code phi0} its
- * pitch {@code PITCH_RAD}. {@code rho} is the image roll the code undoes: 0 when the Limelight UI turns the portrait
- * image upright (the default [VERIFY in the Limelight UI and the Robot Check tilt step]); the mounting roll itself is
- * {@code QbConfig.Limelight.ROLL_RAD}. {@link #predictWithJacobian} gives the analytic Jacobian the tag solve uses
- * (unknowns x, y, theta, dphi). SI; no allocation. Pure Java.
+ * {@code rho} is the image roll the code undoes: 0 while the Limelight itself turns the portrait image upright (VERIFY in
+ * the Limelight UI).
  */
 public final class CameraChain {
-    /** One camera pose in the field: the lens point and the camera axes (columns of R_fc: forward, left, up). */
+    /** One camera pose in the field. */
     public static final class CamPose {
         public double xM;
         public double yM;
@@ -40,22 +34,17 @@ public final class CameraChain {
     private final double yaw0Rad;
     private final double pitch0Rad;
     private final double imageRollRad;
-    private double mountYawTrimRad;
 
-    // scratch for predictWithJacobian
     private final double[] dw = new double[3];
 
-    /** The chain from the generated config (fixed 100 mm lateral lens offset) with the image already upright. */
+    /** The chain from the generated config, with the image already upright. */
     public static CameraChain fromConfig() {
         return new CameraChain(QbConfig.Turret.AXIS_X_M, QbConfig.Turret.AXIS_Y_M, QbConfig.Limelight.LENS_X_M,
                 QbConfig.Limelight.LENS_Y_M, QbConfig.Limelight.LENS_Z_M, QbConfig.Limelight.YAW_AT_TURRET0_RAD,
                 QbConfig.Limelight.PITCH_RAD, 0.0);
     }
 
-    /**
-     * A chain with explicit geometry (meters, radians): the turret axis in the robot frame, the lens in the turret frame
-     * at turret 0 and lift 0, the camera yaw at turret 0, its pitch up, and the image roll to undo.
-     */
+    /** The turret axis in the robot frame, and the lens and camera angles in the turret frame at turret 0 and lift 0. */
     public CameraChain(double axisXM, double axisYM, double lensXM, double lensYM, double lensZM, double yaw0Rad,
                        double pitch0Rad, double imageRollRad) {
         this.axisXM = axisXM;
@@ -68,24 +57,7 @@ public final class CameraChain {
         this.imageRollRad = imageRollRad;
     }
 
-    /** The mount yaw trim (calibrated, 8.9; 0 until measured). */
-    public void setMountYawTrimRad(double trimRad) {
-        mountYawTrimRad = trimRad;
-    }
-
-    /** The image roll this chain undoes (rad). */
-    public double imageRollRad() {
-        return imageRollRad;
-    }
-
-    /** The lens lateral offset from the turret axis at turret 0 (m): the fixed 100 mm (decision 8b). */
-    public double lensLateralM() {
-        return lensYM;
-    }
-
-    /**
-     * The lens point and camera axes in the field for a robot pose, turret angle, lift height, and pitch error.
-     */
+    /** The camera pose for a robot pose, turret angle, lift height, and pitch error. */
     public void cameraInField(double xM, double yM, double hRad, double turretRad, double liftM, double dPitchRad,
                               CamPose out) {
         double cp = StrictMath.cos(turretRad);
@@ -97,7 +69,7 @@ public final class CameraChain {
         out.xM = xM + ch * lx - sh * ly;
         out.yM = yM + sh * lx + ch * ly;
         out.zM = lensZM + liftM;
-        double alpha = hRad + yaw0Rad + turretRad + mountYawTrimRad;
+        double alpha = hRad + yaw0Rad + turretRad;
         double ca = StrictMath.cos(alpha);
         double sa = StrictMath.sin(alpha);
         double beta = pitch0Rad + dPitchRad;
@@ -105,8 +77,7 @@ public final class CameraChain {
         double sb = StrictMath.sin(beta);
         double cr = StrictMath.cos(imageRollRad);
         double sr = StrictMath.sin(imageRollRad);
-        // Rz(alpha) * Ry(-beta) = [[ca cb, -sa, -ca sb], [sa cb, ca, -sa sb], [sb, 0, cb]]... with Ry(-beta) =
-        // [[cb, 0, -sb], [0, 1, 0], [sb, 0, cb]]; then times Rx(rho) = [[1, 0, 0], [0, cr, -sr], [0, sr, cr]].
+        // Rz(alpha) Ry(-beta), then times Rx(rho)
         double m00 = ca * cb;
         double m01 = -sa;
         double m02 = -ca * sb;
@@ -128,10 +99,7 @@ public final class CameraChain {
         r[8] = -m21 * sr + m22 * cr;
     }
 
-    /**
-     * The image angles (tx right-positive, ty up-positive, rad) of field point {@code p} seen from {@code cam}, into
-     * {@code out2}; NaN when the point is behind the camera.
-     */
+    /** The image angles of field point {@code p} seen from {@code cam}; NaN when it is behind the camera. */
     public static void predictAngles(CamPose cam, double px, double py, double pz, double[] out2) {
         double dx = px - cam.xM;
         double dy = py - cam.yM;
@@ -150,12 +118,8 @@ public final class CameraChain {
     }
 
     /**
-     * The image angles of field point {@code p} for the robot pose (x, y, theta), turret, lift, and pitch error, with
-     * the analytic Jacobian of (tx, ty) with respect to (x, y, theta, dphi).
-     *
-     * @param out2  receives tx, ty (rad); NaN when the point is behind the camera
-     * @param jac8  receives the 2 x 4 Jacobian, row-major (row 0 = tx, row 1 = ty)
-     * @return the slant range from the lens (m)
+     * The image angles (NaN behind the camera) of field point {@code p} into {@code out2}, with their row-major 2 x 4
+     * Jacobian in (x, y, theta, dphi) into {@code jac8}. Returns the slant range from the lens (m).
      */
     public double predictWithJacobian(double xM, double yM, double hRad, double turretRad, double liftM,
                                       double dPitchRad, double px, double py, double pz, double[] out2, double[] jac8) {
@@ -168,7 +132,7 @@ public final class CameraChain {
         double dx = px - (xM + ch * lx - sh * ly);
         double dy = py - (yM + sh * lx + ch * ly);
         double dz = pz - (lensZM + liftM);
-        double alpha = hRad + yaw0Rad + turretRad + mountYawTrimRad;
+        double alpha = hRad + yaw0Rad + turretRad;
         double ca = StrictMath.cos(alpha);
         double sa = StrictMath.sin(alpha);
         double beta = pitch0Rad + dPitchRad;

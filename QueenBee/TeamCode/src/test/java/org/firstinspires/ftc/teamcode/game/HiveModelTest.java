@@ -10,16 +10,11 @@ import org.firstinspires.ftc.teamcode.shot.ShotParams;
 import org.firstinspires.ftc.teamcode.shot.ShotTarget;
 import org.junit.Test;
 
-/**
- * HiveModel: state, confidence, confirmation, mid-tip window, TIP hook.
- *: our up CELL per tilt state, the flip after a TIP, the aim point from
- * FieldConfig plus AIM_BIAS_LONG_M, the pentagon, the 30 deg normal, the frame legs as obstacles, the tag-to-aim offset,
- * and never the opponent's CELL (G417).
- */
 public class HiveModelTest {
     private static final int RED = TagMap.HIVE_RED;
     private static final int BLUE = TagMap.HIVE_BLUE;
     private static final long MS = 1_000_000L;
+    private static final double TOL = 1e-9;
 
     @Test
     public void startsUnknown() {
@@ -151,10 +146,6 @@ public class HiveModelTest {
         assertFalse(m.midTip(RED, 0L));
     }
 
-    // ------------------------------------------------------------------------------------------------- M4 target
-
-    private static final double TOL = 1e-9;
-
     @Test
     public void targetIsOurUpCellPerTiltState() {
         for (boolean aud : new boolean[]{true, false}) {
@@ -248,7 +239,7 @@ public class HiveModelTest {
         assertEquals(0.0, t.heightAxis.dot(t.normal), TOL);
         assertTrue(t.heightAxis.z > 0.0);
         // the unbiased aim point lies in the opening plane
-        double ux = t.aim.x + 0.0;
+        double ux = t.aim.x;
         double uy = t.aim.y + ShotParams.defaults().aimBiasLongM * t.normal.y;
         double uz = t.aim.z + ShotParams.defaults().aimBiasLongM * t.normal.z;
         double off = (ux - t.origin.x) * t.normal.x + (uy - t.origin.y) * t.normal.y + (uz - t.origin.z) * t.normal.z;

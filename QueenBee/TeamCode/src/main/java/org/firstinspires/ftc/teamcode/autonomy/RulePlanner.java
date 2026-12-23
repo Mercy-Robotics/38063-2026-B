@@ -14,32 +14,21 @@ import org.firstinspires.ftc.teamcode.nav.avoid.StaticKeepOuts;
 import org.firstinspires.ftc.teamcode.teleop.ShotSpots;
 import org.firstinspires.ftc.teamcode.world.BallKind;
 import org.firstinspires.ftc.teamcode.world.TrackKind;
+import org.firstinspires.ftc.teamcode.world.WorldView;
 
 /**
- * The rule-based TeleOp planner ("worker failure: rule-based fallback"): the AUTONOMOUS mode's
- * {@link TaskPlanner} until lane A's {@code HorizonSearch} lands, and its fallback after. One task per post, on the
- * {@link Horizon#TELEOP} and {@link Horizon#ENDGAME} horizons, chosen by {@link LegTimes}:
- * <ol>
- *   <li>Full (4 held), or holding with nothing worth collecting, or the endgame cut-off: <b>SHOOT</b> from the score spot
- *   with the shortest drive (a spot with a robot within {@link #SPOT_BUSY_M} or claimed by a hint is skipped);</li>
- *   <li>else <b>COLLECT_SEEN</b> the reachable ball (POLLEN or our NECTAR, confidence over {@link #MIN_BALL_CONF}) with
- *   the best value per second (a cluster within {@link #CLUSTER_M} counts more; a ball near an opponent, or near any
- *   robot while the defender hint is on, costs more);</li>
- *   <li>else in the endgame <b>PARK</b> (the forced park drives; the task only holds); else <b>SCAN</b> (hold and look).</li>
- * </ol>
- * <b>The park spot</b> is Pmid, or when a robot track stands on or right beside it ({@link #PARK_CLEAR_M}) or a
- * blocked PARK marked it ({@link #blockPark}, {@link #PARK_BLOCK_S}), the free one of Plow and Phigh with the shorter
- * drive: all three are legal spots in our LOADING ZONE ({@code ParkSpots}). The chosen spot is kept while it stays free;
- * with none free, the spot whose block ends first.
- * FLOWER pulls are left to the driver's LT assist (the shovel sim is not trusted yet). The plan runs inside
- * {@link #post} on the caller's thread: bounded (at most 64 balls by 3 spots), allocation-free. One instance per robot.
+ * The rule-based TeleOp planner: the default for the AUTONOMOUS mode, and the fallback when a primary planner goes
+ * silent. One task per post: PARK once it is due; SHOOT when full, out of worthwhile balls, or near the end; else
+ * COLLECT_SEEN the ball with the best value per second; else PARK (endgame) or SCAN. FLOWER pulls are left to the
+ * driver's assist.
+ * Runs on the caller's thread: bounded and allocation-free.
  */
 public final class RulePlanner implements TaskPlanner {
     /** Robot capacity (G407). */
     public static final int CAPACITY = 4;
     /** A score spot is busy with a robot this close beyond both footprints (m). */
     public static final double SPOT_BUSY_M = 0.10;
-    /** What a busy spot costs (s): a standing robot on it, a moving one (it is passing) [est]. */
+    /** What a busy spot costs (s): a standing robot on it, or a passing one [est]. */
     public static final double SPOT_BUSY_STILL_S = 8.0;
     public static final double SPOT_BUSY_MOVING_S = 2.0;
     /** Balls below this confidence are not targets. */
@@ -61,21 +50,23 @@ public final class RulePlanner implements TaskPlanner {
     public static final double CELL_PTS = 2.0;
     /** Failed targets are skipped this long (s). */
     public static final double SKIP_S = 4.0;
+    /** No new pickups this long before the end: shoot what is held, then park (s) [est]. */
+    static final double SHOOT_BY_LEFT_S = 14.0;
+    private static final double HIVE_GROW_M = StaticKeepOuts.hiveGrowM(StaticKeepOuts.HIVE_MARGIN_M);
     static final int MAX_SKIPS = 8;
-    /** The park leg starts this far out from the spot, on the straight-in line (m; {@code ForcedPark.STRAIGHT_IN_M}). */
+    /**
+     * The park leg starts this far out from the spot, on the straight-in line (m; {@code ForcedPark.STRAIGHT_IN_M}).
+     */
     public static final double PARK_STAGE_M = 0.30;
     /** The park is due when the time left is under the park drive plus this (s) [est]. */
     public static final double PARK_LEAD_S = 6.0;
-    /** The park is due at this time left at the latest (s): the baseline drive team leaves at 0:20 [est]. */
+    /** The park is due at this time left at the latest (s) [est]. */
     public static final double PARK_MIN_LEFT_S = 12.0;
-    /** The time the park's straight-in and settle take after the staging point (s) [est]. */
+    /** The straight-in and settle after the staging point (s) [est]. */
     public static final double PARK_FINISH_S = 2.0;
-    /** A park spot a blocked PARK left stays out of the choice this long (s) [est]. */
+    /** A blocked park spot stays out of the choice this long (s) [est]. */
     public static final double PARK_BLOCK_S = 6.0;
-    /**
-     * A robot square closer than this to our footprint on a park spot takes it (m) [est]: a robot right beside the spot
-     * keeps the avoider from driving in, so the spot is no use to us.
-     */
+    /** A robot closer than this to our footprint on a park spot takes it (m) [est]: the avoider would keep us out. */
     public static final double PARK_CLEAR_M = 0.05;
 
     private final LegTimes legs;
@@ -89,38 +80,27 @@ public final class RulePlanner implements TaskPlanner {
     private long polledSeq;
     private Alliance alliance = Alliance.RED;
     private double timeLeftS = Double.POSITIVE_INFINITY;
-    private double shootByLeftS = 12.0;
     private IntentHints hints;
-    /** Extra clearance from the grown HIVE box for a score spot (the spot pose jitters while the turret settles). */
+    /** Extra clearance from the grown HIVE box for a score spot (the pose jitters while the turret settles). */
     static final double SPOT_HIVE_PAD_M = 0.05;
-    private double hiveGrow = StaticKeepOuts.hiveGrowM(StaticKeepOuts.DEFAULT_HIVE_MARGIN_M);
-    private final double[] parkPose = new double[3];
     private final double[] spotPose = new double[3];
     private final double[] parkBlockedUntil = new double[ParkSpots.COUNT];
     private int parkSpot = ParkSpots.MID;
     private double failedAtS = Double.NEGATIVE_INFINITY;
 
-    /** {@code legs}: the drive-time model ({@code nav/LegGraph}); {@code spots}: the score spots. Setup only. */
     public RulePlanner(LegTimes legs, ShotSpots spots) {
         this.legs = legs;
         this.spots = spots;
     }
 
-    /** This loop's facts the snapshot does not carry: alliance, time left in TeleOp, the hints. */
-    public void context(Alliance a, double timeLeftS, double shootByLeftS, IntentHints hints, double hiveGrow) {
+    /** This loop's facts that the snapshot does not carry. */
+    public void context(Alliance a, double timeLeftS, IntentHints hints) {
         this.alliance = a == null ? Alliance.RED : a;
         this.timeLeftS = timeLeftS;
-        this.shootByLeftS = shootByLeftS;
         this.hints = hints;
-        this.hiveGrow = hiveGrow;
     }
 
-    /** Skips targets near (x, y) for {@link #SKIP_S} (a failed pickup or a blocked spot). */
-    public void skip(double x, double y, double tS) {
-        skip(x, y, tS, SKIP_S);
-    }
-
-    /** Skips targets near (x, y) for {@code durS} (a blocked task: the robot that blocked it may stay). */
+    /** Skips targets near (x, y) for {@code durS}. */
     public void skip(double x, double y, double tS, double durS) {
         skipX[skipNext] = x;
         skipY[skipNext] = y;
@@ -145,33 +125,26 @@ public final class RulePlanner implements TaskPlanner {
         result.valid = true;
         result.seq = seq;
         result.snapshotSeq = w.seq;
-        result.worldVersion = w.worldVersion;
         result.horizon = horizon;
         result.fallback = true;
         Task t = result.first;
         t.clear();
         int held = w.heldCount;
-        boolean late = timeLeftS <= shootByLeftS;
-        // a failed task while holding: score what we hold first (a jammed or blocked pickup does not hold the balls)
+        boolean late = timeLeftS <= SHOOT_BY_LEFT_S;
+        // After a failed task while holding, score first: a jammed or blocked pickup must not strand the balls.
         boolean recentFail = held > 0 && w.tS - failedAtS < SKIP_S;
         boolean collect = held < CAPACITY && !late && !recentFail && pickBall(w, t);
-        int nodes = w.ballCount;
         if (collect && held > 0) {
-            // holding some: collect only if the ball is close enough to be worth the detour before shooting
-            double shootS = bestSpot(w, null);
-            if (t.durationS > Math.max(4.0, shootS)) {
-                collect = false;
-            }
+            collect = !(t.durationS > Math.max(4.0, bestSpot(w, null)));
         }
         if (!collect && held > 0) {
-            Task s = t;
-            s.clear();
-            if (bestSpot(w, s) < Double.POSITIVE_INFINITY) {
-                s.kind = TaskKind.SHOOT;
-                s.count = held;
-                s.expectedPts = held * CELL_PTS;
+            t.clear();
+            if (bestSpot(w, t) < Double.POSITIVE_INFINITY) {
+                t.kind = TaskKind.SHOOT;
+                t.count = held;
+                t.expectedPts = held * CELL_PTS;
             } else {
-                s.kind = TaskKind.SCAN;
+                t.kind = TaskKind.SCAN;
             }
         } else if (!collect) {
             t.clear();
@@ -182,44 +155,34 @@ public final class RulePlanner implements TaskPlanner {
         }
         if (parkDue(w.xM, w.yM, w.headingRad, timeLeftS)) {
             t.clear();
-            t.kind = TaskKind.PARK;                        // the park beats every other task once it is due
+            t.kind = TaskKind.PARK;
         }
         if (t.kind == TaskKind.PARK) {
             choosePark(w);
-            parkPose(parkPose);
-            t.xM = parkPose[0];
-            t.yM = parkPose[1];
-            t.headingRad = parkPose[2];
+            t.durationS = parkTimeS(w.xM, w.yM, w.headingRad, parkSpot);
+            t.xM = spotPose[0];
+            t.yM = spotPose[1];
+            t.headingRad = spotPose[2];
             t.targetId = parkSpot;
-            t.durationS = parkTimeS(w.xM, w.yM, w.headingRad);
             t.expectedPts = 0.0;
         }
         result.sequenceLength = 1;
         result.candidateCount = 0;
-        result.nodes = nodes;
+        result.nodes = w.ballCount;
         result.leaves = 1;
         result.objective = t.durationS > 0.0 ? t.expectedPts / t.durationS : 0.0;
     }
 
-    /**
-     * A park spot's pose (F) for an alliance, facing the wall, into
-     * {@code out[0..2]}. The forced park re-chooses its own spot at its takeover and finishes from there.
-     */
+    /** A park spot's pose (F), facing the wall, into {@code out[0..2]}. */
     public static void parkPose(Alliance a, int spot, double[] out) {
         ParkSpots.pose(a, spot, 1, out);
     }
 
-    /** The autonomy's park pose: the chosen spot ({@link #parkSpot}) facing the wall, into {@code out[0..2]}. */
-    public void parkPose(double[] out) {
-        parkPose(alliance, parkSpot, out);
-    }
-
-    /** The park spot the autonomy drives to ({@code ParkSpots.LOW}, MID, or HIGH). */
     public int parkSpot() {
         return parkSpot;
     }
 
-    /** Marks a park spot blocked for {@link #PARK_BLOCK_S} (a PARK that could not reach it). */
+    /** Marks a park spot that a PARK could not reach. */
     public void blockPark(int spot, double tS) {
         if (spot >= 0 && spot < ParkSpots.COUNT) {
             parkBlockedUntil[spot] = tS + PARK_BLOCK_S;
@@ -227,13 +190,12 @@ public final class RulePlanner implements TaskPlanner {
     }
 
     /**
-     * Picks the park spot from the snapshot: the current spot while it stays free, else Pmid if free, else the free one
-     * of Plow and Phigh with the shorter drive; with none free, the spot whose block ends first (Pmid on a tie). Free:
-     * not blocked and no robot track on it. {@link #reset} starts on Pmid.
+     * Keeps the current spot while it is free (no switching back and forth); else Pmid, else the closer of Plow and
+     * Phigh; with none free, the spot whose block ends first.
      */
     void choosePark(WorldSnapshot w) {
         if (w.tS >= parkBlockedUntil[parkSpot] && !spotTaken(w, parkSpot)) {
-            return;                                        // kept while free: no switching back and forth
+            return;
         }
         int pick = -1;
         double best = Double.POSITIVE_INFINITY;
@@ -263,7 +225,7 @@ public final class RulePlanner implements TaskPlanner {
         parkSpot = pick;
     }
 
-    /** A robot track in the snapshot overlaps our footprint on park spot {@code spot}. */
+    /** A robot track overlaps our footprint on park spot {@code spot}. */
     boolean spotTaken(WorldSnapshot w, int spot) {
         parkPose(alliance, spot, spotPose);
         for (int r = 0; r < w.robotCount; r++) {
@@ -274,10 +236,9 @@ public final class RulePlanner implements TaskPlanner {
         return false;
     }
 
-    /** A robot track in the world view overlaps our footprint on park spot {@code spot} (the running PARK's check). */
-    public boolean spotTaken(org.firstinspires.ftc.teamcode.world.WorldView w, int spot) {
+    public boolean spotTaken(WorldView w, int spot) {
         parkPose(alliance, spot, spotPose);
-        int n = Math.min(w.robotCount(), org.firstinspires.ftc.teamcode.world.WorldView.MAX_ROBOTS);
+        int n = Math.min(w.robotCount(), WorldView.MAX_ROBOTS);
         for (int r = 0; r < n; r++) {
             if (overlapsSpot(w.robotXM(r), w.robotYM(r), w.robotRadiusM(r))) {
                 return true;
@@ -286,18 +247,13 @@ public final class RulePlanner implements TaskPlanner {
         return false;
     }
 
-    /** A robot square (its circle's inscribed square) at (x, y) within {@link #PARK_CLEAR_M} of ours on the spot. */
+    /** The robot's square (inscribed in its track circle) within {@link #PARK_CLEAR_M} of ours on the spot. */
     private boolean overlapsSpot(double x, double y, double radius) {
         double reach = radius / StrictMath.sqrt(2.0) + StaticKeepOuts.HALF_SIDE_M + PARK_CLEAR_M;
         return Math.abs(x - spotPose[0]) < reach && Math.abs(y - spotPose[1]) < reach;
     }
 
-    /** The drive time from (x, y, h) to the chosen park spot's staging point plus the straight-in and settle (s). */
-    public double parkTimeS(double x, double y, double h) {
-        return parkTimeS(x, y, h, parkSpot);
-    }
-
-    /** The drive time from (x, y, h) to park spot {@code spot}'s staging point plus the straight-in and settle (s). */
+    /** Drive time to the spot's staging point plus the straight-in and settle (s). */
     double parkTimeS(double x, double y, double h, int spot) {
         parkPose(alliance, spot, spotPose);
         double ap = ParkSpots.approachRad(alliance);
@@ -306,12 +262,9 @@ public final class RulePlanner implements TaskPlanner {
         return legs.legTimeS(x, y, h, sx, sy, spotPose[2], false) + PARK_FINISH_S;
     }
 
-    /** The park is due: time left at most the park time plus {@link #PARK_LEAD_S}, or {@link #PARK_MIN_LEFT_S}. */
     public boolean parkDue(double x, double y, double h, double leftS) {
-        if (!(leftS < Double.POSITIVE_INFINITY)) {
-            return false;
-        }
-        return leftS <= PARK_MIN_LEFT_S || leftS <= parkTimeS(x, y, h) + PARK_LEAD_S;
+        return leftS < Double.POSITIVE_INFINITY
+                && (leftS <= PARK_MIN_LEFT_S || leftS <= parkTimeS(x, y, h, parkSpot) + PARK_LEAD_S);
     }
 
     /** The best pickup into {@code t}; false when none. */
@@ -331,9 +284,7 @@ public final class RulePlanner implements TaskPlanner {
             if (skipped(bx, by, w.tS) || !approach(w, bx, by, null)) {
                 continue;
             }
-            double ax = approachX;
-            double ay = approachY;
-            double time = legs.legTimeS(w.xM, w.yM, w.headingRad, ax, ay, approachH, false) + PICKUP_S;
+            double time = legs.legTimeS(w.xM, w.yM, w.headingRad, approachX, approachY, approachH, false) + PICKUP_S;
             int near = 1;
             for (int j = 0; j < w.ballCount; j++) {
                 if (j != i && StrictMath.hypot(w.ballX[j] - bx, w.ballY[j] - by) < CLUSTER_M
@@ -375,9 +326,8 @@ public final class RulePlanner implements TaskPlanner {
     private double approachH;
 
     /**
-     * The approach pose for a ball at (bx, by): our center {@link #APPROACH_M} behind it, facing it, from our side, or
-     * straight off a wall or the HIVE frame when the ball is close to one. False when no approach is clear. Writes the
-     * pose into {@code t} (x, y, heading = the approach direction) when given.
+     * The approach pose for a ball: {@link #APPROACH_M} behind it on our side, or straight off a wall or the HIVE frame
+     * when the ball is close to one. False when none is clear. Also written into {@code t} when given.
      */
     private boolean approach(WorldSnapshot w, double bx, double by, Task t) {
         if (StaticKeepOuts.insideHive(bx, by, StaticKeepOuts.HALF_SIDE_M * 0.5)) {
@@ -388,7 +338,6 @@ public final class RulePlanner implements TaskPlanner {
         double d = StrictMath.hypot(dx, dy);
         double ux = d > 1e-6 ? dx / d : 1.0;
         double uy = d > 1e-6 ? dy / d : 0.0;
-        // near a wall: straight at the wall; near the HIVE: straight at the frame
         double wall = StaticKeepOuts.HALF_SIDE_M + 0.12;
         double size = FieldFrames.SIZE_M;
         if (bx < wall) {
@@ -408,7 +357,7 @@ public final class RulePlanner implements TaskPlanner {
             double ax = bx - ux * APPROACH_M;
             double ay = by - uy * APPROACH_M;
             if (StaticKeepOuts.insideField(ax, ay, StaticKeepOuts.HALF_SIDE_M + 0.02)
-                    && !StaticKeepOuts.insideHive(ax, ay, hiveGrow)) {
+                    && !StaticKeepOuts.insideHive(ax, ay, HIVE_GROW_M)) {
                 approachX = ax;
                 approachY = ay;
                 approachH = StrictMath.atan2(uy, ux);
@@ -419,16 +368,12 @@ public final class RulePlanner implements TaskPlanner {
                 }
                 return true;
             }
-            // try straight in toward the HIVE frame's center from outside
+            // Then straight in toward the HIVE frame's nearest face.
             double hx = StaticKeepOuts.HIVE_CX_M - bx;
             double hy = StaticKeepOuts.HIVE_CY_M - by;
-            double hd = StrictMath.hypot(hx, hy);
-            if (!(hd > 1e-6)) {
+            if (!(StrictMath.hypot(hx, hy) > 1e-6)) {
                 return false;
             }
-            ux = hx / hd;
-            uy = hy / hd;
-            // the nearest face's normal instead of the diagonal
             double fx = Math.abs(bx - StaticKeepOuts.HIVE_CX_M) - StaticKeepOuts.HIVE_HALF_X_M;
             double fy = Math.abs(by - StaticKeepOuts.HIVE_CY_M) - StaticKeepOuts.HIVE_HALF_Y_M;
             if (fx > fy) {
@@ -442,7 +387,7 @@ public final class RulePlanner implements TaskPlanner {
         return false;
     }
 
-    /** The fastest free score spot; writes it into {@code t} (when given); returns its drive time (+inf: none). */
+    /** The fastest free score spot, written into {@code t} when given; returns its drive time (+inf: none). */
     private double bestSpot(WorldSnapshot w, Task t) {
         spots.setAudienceUp(w.ourUpIsAudience);
         spots.update(alliance);
@@ -451,14 +396,13 @@ public final class RulePlanner implements TaskPlanner {
         boolean faceClaimed = hints != null && hints.partnerFace(w.tS);
         for (int i = 0; i < ShotSpots.COUNT; i++) {
             if (!spots.usable(i) || faceClaimed && i == 1 || skipped(spots.x(i), spots.y(i), w.tS)
-                    || StaticKeepOuts.hiveDistance(spots.x(i), spots.y(i), 0.0) < hiveGrow + SPOT_HIVE_PAD_M) {
-                continue;                                  // the turn at the spot sweeps the half-diagonal: keep it off
+                    || StaticKeepOuts.hiveDistance(spots.x(i), spots.y(i), 0.0) < HIVE_GROW_M + SPOT_HIVE_PAD_M) {
+                continue;                                  // The turn at the spot sweeps the half diagonal.
             }
             double time = legs.legTimeS(w.xM, w.yM, w.headingRad, spots.x(i), spots.y(i), spots.heading(i), false);
             for (int r = 0; r < w.robotCount; r++) {
                 double d = StrictMath.hypot(w.robotX[r] - spots.x(i), w.robotY[r] - spots.y(i));
                 if (d < StaticKeepOuts.HALF_SIDE_M + w.robotR[r] + SPOT_BUSY_M) {
-                    // a robot on the spot: a standing one costs the wait for it to leave, a moving one half of that
                     time += w.robotStationaryS[r] > 0.5 ? SPOT_BUSY_STILL_S : SPOT_BUSY_MOVING_S;
                 }
             }
@@ -490,18 +434,5 @@ public final class RulePlanner implements TaskPlanner {
     @Override
     public boolean busy() {
         return false;
-    }
-
-    public void reset() {
-        seq = 0;
-        polledSeq = 0;
-        for (int i = 0; i < MAX_SKIPS; i++) {
-            skipUntil[i] = Double.NEGATIVE_INFINITY;
-        }
-        failedAtS = Double.NEGATIVE_INFINITY;
-        for (int i = 0; i < ParkSpots.COUNT; i++) {
-            parkBlockedUntil[i] = Double.NEGATIVE_INFINITY;
-        }
-        parkSpot = ParkSpots.MID;
     }
 }

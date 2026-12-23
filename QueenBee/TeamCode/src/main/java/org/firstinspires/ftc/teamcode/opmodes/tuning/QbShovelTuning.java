@@ -3,6 +3,7 @@ package org.firstinspires.ftc.teamcode.opmodes.tuning;
 import com.kinetic.KineticTestGuard;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
+import java.util.Locale;
 import org.firstinspires.ftc.teamcode.check.ShovelTuningProgram;
 import org.firstinspires.ftc.teamcode.config.QbTuning;
 import org.firstinspires.ftc.teamcode.subsystems.Shovel;
@@ -18,7 +19,7 @@ public final class QbShovelTuning extends TuningOpMode {
 
     @Override
     void setUp() {
-        shovel.bind(view);
+        shovel.fill(view);
         ShovelMachine m = new ShovelMachine(shovel);
         program = new ShovelTuningProgram(shovel,
                 m.ridingSet ? Math.toDegrees(m.ridingDrainRad) : QbTuning.Shovel.DRAIN_DEG,
@@ -73,7 +74,7 @@ public final class QbShovelTuning extends TuningOpMode {
 
     @Override
     String status() {
-        return program.phase() + String.format(java.util.Locale.US, "  alpha %.2f  DRAIN %.2f deg", shovel.alphaDeg(),
+        return program.phase() + String.format(Locale.US, "  alpha %.2f  DRAIN %.2f deg", shovel.alphaDeg(),
                 program.drainAlphaDeg()) + "\nA: STOW or INSERT, Y: DRAIN, D-pad up or down: DRAIN angle";
     }
 }

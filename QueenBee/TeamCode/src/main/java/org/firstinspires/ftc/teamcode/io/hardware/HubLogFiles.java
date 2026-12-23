@@ -1,5 +1,9 @@
 package org.firstinspires.ftc.teamcode.io.hardware;
 
+import java.io.File;
+import java.io.IOException;
+import java.util.TimeZone;
+
 import org.firstinspires.ftc.teamcode.io.MatchInputs;
 import org.firstinspires.ftc.teamcode.logging.ByteRing;
 import org.firstinspires.ftc.teamcode.logging.HubLogName;
@@ -9,35 +13,22 @@ import org.firstinspires.ftc.teamcode.logging.LogMetadata;
 import org.firstinspires.ftc.teamcode.logging.LogSchema;
 import org.firstinspires.ftc.teamcode.logging.LogWriterThread;
 
-import java.io.File;
-import java.io.IOException;
-import java.util.TimeZone;
-
 /**
- * Opens one OpMode's match log on the hub, at INIT: the file
- * {@code /sdcard/FIRST/queenbee/logs/qb-<yyyyMMdd>-<HHmmss>-<kind>.wpilog} ({@link HubLogName}: the hub clock's date
- * and time in the hub's default time zone (which may be UTC), read once here, plus the OpMode kind, also written as
- * the header's {@code kind}, so a reader can pair the AUTO and TELEOP files of one match), the
- * {@link InputLog} with the viewer entries when {@code ASCOPE_VIEW} is on, and its writer thread, which
- * first deletes the oldest logs past {@code DISK_CAP_MB} and {@code MAX_FILES} ({@link LogFolder}) and
- * then does every write, stopping the file at {@code FILE_CAP_MB} or when the card's usable space falls under
- * {@code MIN_FREE_MB} ({@link LogWriterThread#limit}). File-only: nothing here streams, so competition mode (R704)
- * changes nothing.
- * <p>
- * The wall-clock read lives here because {@code logging} is pure and reads no clock; it names the
- * file only and never reaches a decision or the log's timestamps.
+ * Opens one OpMode's match log on the hub at INIT ({@link HubLogName} names it from the hub clock and the OpMode kind) and
+ * starts its writer thread, which prunes the oldest logs first. File-only: nothing here streams, so competition mode
+ * (R704) changes nothing. The wall clock is read here only to name the file.
  */
 public final class HubLogFiles {
     /** Writes the Kinetic and AdvantageScope entries (robot pose, predicted arc, match phase) into the match log. */
     public static final boolean ASCOPE_VIEW = true;
     /** Oldest match logs are deleted at INIT past this total. */
-    private static final int DISK_CAP_MB = 512;
+    private static final long DISK_CAP_BYTES = 512L * 1024 * 1024;
     /** Oldest match logs are deleted at INIT past this count. */
     private static final int MAX_FILES = 400;
     /** One match log stops growing past this size (LOG_OFF alert). */
-    private static final int FILE_CAP_MB = 64;
+    private static final long FILE_CAP_BYTES = 64L * 1024 * 1024;
     /** The match log stops writing when the card has less free space than this (LOG_OFF alert). */
-    private static final int MIN_FREE_MB = 64;
+    private static final long MIN_FREE_BYTES = 64L * 1024 * 1024;
 
     private HubLogFiles() {
     }
@@ -80,12 +71,7 @@ public final class HubLogFiles {
             if (file == null) {
                 return null;
             }
-            boolean view = ASCOPE_VIEW;
-            long capBytes = DISK_CAP_MB * 1024L * 1024L;
-            int maxFiles = MAX_FILES;
-            long fileCapBytes = FILE_CAP_MB * 1024L * 1024L;
-            long minFreeBytes = MIN_FREE_MB * 1024L * 1024L;
-            LogSchema schema = LogSchema.standard(LogMetadata.World.ROBOT, view);
+            LogSchema schema = LogSchema.standard(LogMetadata.World.ROBOT, ASCOPE_VIEW);
             LogMetadata meta = LogMetadata.builder().world(LogMetadata.World.ROBOT).mode(opModeName)
                     .kind(HubLogName.kind(kind)).build();
             ByteRing ring = new ByteRing(schema.ringBytes());
@@ -93,8 +79,8 @@ public final class HubLogFiles {
             LogWriterThread writer = new LogWriterThread(ring, sink, null, System::nanoTime,
                     LogWriterThread.DEFAULT_SYNC_PERIOD_S);
             String keep = file.getName();
-            writer.housekeeping(() -> LogFolder.prune(dir, keep, capBytes, maxFiles, tz));
-            writer.limit(fileCapBytes, dir::getUsableSpace, minFreeBytes);
+            writer.housekeeping(() -> LogFolder.prune(dir, keep, DISK_CAP_BYTES, MAX_FILES, tz));
+            writer.limit(FILE_CAP_BYTES, dir::getUsableSpace, MIN_FREE_BYTES);
             InputLog log = new InputLog(schema, meta, ring, writer, null);
             log.open();
             writer.start();

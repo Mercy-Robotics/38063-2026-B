@@ -5,27 +5,9 @@ import org.firstinspires.ftc.teamcode.core.TxKind;
 import java.util.SplittableRandom;
 
 /**
- * The robot loop's time in the sim (IDEAL and CHARGED in , TRACE and
- * STRESS later).
- *
- * <p>Lockstep by program order: the sim IOs call {@link #charge} for each transaction as the real code makes it. The
- * call returns the transaction's own time (a read samples the plant there, a write lands there) and moves the loop's
- * cursor on by the transaction's cost. The first write of a loop first adds the compute time ({@link #writePhase}),
- * so every write lands after the reads and the decisions. The next loop starts at
- * {@code max(start + T, end + spike)}.
- *
- * <ul>
- * <li>{@link Mode#IDEAL}: every call is free and the period is a fixed 20 ms (logic tests that must not depend on
- * timing).</li>
- * <li>{@link Mode#CHARGED}: the {@link IoCostTable} cost of each call, compute with +/-20% uniform jitter, a spike
- * process (garbage collection, system pauses), and the SDK's loop floor T. A kind with no FieldLab cost (every
- * kind while {@code data/fieldlab.json} is empty) costs its middle-case median with log-normal
- * jitter (sigma 0.2), drawn with exactly M1's random-number use, so the estimate path repeats M1 bit for bit. A kind
- * with FieldLab costs (FL-01) picks one of its fine kinds by the {@link IoCostTable} mixture and draws that fine kind's
- * cost from its measured {@code Distribution}. The spike process and T are FL-02's when measured, else a 10 to 30 ms
- * spike on 0.3% of loops and T = 0 [est].</li>
- * </ul>
- * Both are seeded or fixed, so a seed repeats bit for bit ({@code TimingModesTest}).
+ * Loop time in the sim. The sim IOs call {@link #charge} per transaction in program order; the first write adds
+ * compute time; the next loop starts at {@code max(start + T, end + spike)}. IDEAL: calls are free, 20 ms period.
+ * CHARGED: table costs with jitter and spikes, seeded.
  */
 public final class SimTiming {
     /** Timing modes built in. */
@@ -38,7 +20,7 @@ public final class SimTiming {
     static final double SPIKE_RATE = 0.003;
     static final double SPIKE_MIN_MS = 10.0;
     static final double SPIKE_MAX_MS = 30.0;
-    /** The SDK's own per-loop floor T (FieldLab measures it; 0 until then: Queen Bee's loop has no sleep) [est]. */
+    /** The SDK's per-loop floor T [est]. */
     static final long FLOOR_NS = 0L;
 
     public final Mode mode;
@@ -66,20 +48,13 @@ public final class SimTiming {
         this.floorNs = costs.floorMeasured() ? (long) (costs.floorMs() * 1e6) : FLOOR_NS;
     }
 
-    /**
-     * Overrides the main-thread compute per loop, ms ({@code LoopPeriodSampler} charges FL-02's synthetic mix with
-     * compute 0: that loop does no robot work). Call before the first loop.
-     */
+    /** Overrides main-thread compute per loop, ms; call before the first loop. */
     public SimTiming computeMs(double ms) {
         computeMs = ms;
         return this;
     }
 
-    /**
-     * Adds a fixed per-loop overhead, ms, to every loop's end (no random draw, so a run without it repeats bit for
-     * bit). {@code LoopPeriodSampler} charges FL-02's own loop body this way: the hub's QUIET periods hold it on top of
-     * the mix's ops, so it is additive, not a floor. Call before the first loop.
-     */
+    /** Adds a fixed overhead to every loop (no random draw); call before the first loop. */
     public SimTiming overheadMs(double ms) {
         overheadNs = (long) (ms * 1e6);
         return this;
@@ -107,11 +82,7 @@ public final class SimTiming {
         return at;
     }
 
-    /**
-     * The time of one transaction of a fine kind ({@link IoCostTable#FINE_KEYS} index, the {@code txCostsMs} keys), and
-     * moves the cursor on by its cost: the measured draw when FieldLab measured it, else its middle-case median with
-     * log-normal jitter. {@code LoopPeriodSampler} charges FL-02's mixes this way.
-     */
+    /** Time of one transaction of a fine kind ({@link IoCostTable#FINE_KEYS} index); advances the cursor. */
     public long chargeCost(int fineKind) {
         long at = cursorNs;
         if (mode == Mode.CHARGED) {
@@ -129,7 +100,7 @@ public final class SimTiming {
         return at;
     }
 
-    /** Enters the write phase once per loop: the compute time of steps 4 to 12 is added before the first write. */
+    /** Adds the compute time once per loop, before the first write. */
     public void writePhase() {
         if (inWritePhase) {
             return;
@@ -183,7 +154,7 @@ public final class SimTiming {
         return mode == Mode.IDEAL ? "ideal (no costs)" : costs.source;
     }
 
-    /** One transaction's cost, ns. An unmeasured kind takes M1's single log-normal draw. */
+    /** One transaction's cost, ns. */
     private long costNs(TxKind kind) {
         if (!costs.kindMeasured(kind)) {
             return jittered(costs.costMs(kind));

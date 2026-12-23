@@ -8,10 +8,7 @@ import org.firstinspires.ftc.teamcode.localization.QbLocalizer;
 import org.firstinspires.ftc.teamcode.localization.TagUpdate;
 import org.junit.Test;
 
-/**
- * Per loop at most one tag solve of exactly 3 Gauss-Newton iterations over at most
- * 8 tags, at most one {@code addVision}, at most one anchor, and at most 4 wall updates.
- */
+/** Per loop at most one tag solve (3 iterations, 8 tags), one vision update, one anchor, 4 wall updates, and one IMU update. */
 public class LocOpCountTest {
     @Test
     public void perLoopCountsStayInsideTheirLimits() {

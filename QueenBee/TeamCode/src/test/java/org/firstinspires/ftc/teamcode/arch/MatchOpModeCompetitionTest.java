@@ -4,7 +4,6 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -12,27 +11,20 @@ import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import org.firstinspires.ftc.teamcode.arch.SourceScan.JavaFile;
 import org.junit.Test;
 
+import org.firstinspires.ftc.teamcode.arch.SourceScan.JavaFile;
+
 /**
- * Kinetic competition mode in the match OpModes (R704; ).
- * Source-scan form, replaced by the counting-{@code KineticPort} form:
- * <ul>
- *   <li>{@code QbAuto.init()} and {@code QbTeleOp.init()} call {@code Kinetic.competitionMode(true)} inside
- *       {@code if (MatchLock.MATCH_LOCK)}, before anything else in {@code init()} talks to Kinetic.</li>
- *   <li>{@code QbAuto} never calls {@code competitionMode(false)}: the AUTO-to-TeleOp transition is part of the match.</li>
- *   <li>In all team main code, {@code competitionMode(false)} appears only in {@code QbTeleOp.stop()} and
- *       {@code QbManualTeleOp.stop()} (later also the pit
- *       OpMode {@code QbPitUnlock} and  {@code QbBeta_55_B1Check}, added to {@link #MAY_CLEAR} with them).</li>
- *   <li>Each match OpMode's {@code loop()} calls {@code Kinetic.loop()} as its last statement.</li>
- * </ul>
+ * Kinetic competition mode in the match OpModes (R704): on under {@code MATCH_LOCK} before any other Kinetic call in
+ * {@code init()}, cleared only by a TeleOp's {@code stop()} (the AUTO-to-TeleOp transition is part of the match), and
+ * {@code Kinetic.loop()} last in {@code loop()}.
  */
 public class MatchOpModeCompetitionTest {
     static final List<String> MATCH_OPMODES = Arrays.asList("opmodes/QbAuto.java", "opmodes/QbTeleOp.java",
             "opmodes/QbManualTeleOp.java");
 
-    /** "file#method" places that may call competitionMode(false). */
+    /** The "file#method" places that may turn it off. */
     static final List<String> MAY_CLEAR = Arrays.asList("opmodes/QbTeleOp.java#stop", "opmodes/QbManualTeleOp.java#stop");
 
     private static final Pattern COMPETITION_ON = Pattern.compile("\\bKinetic\\s*\\.\\s*competitionMode\\s*\\(\\s*true\\s*\\)");
@@ -44,7 +36,7 @@ public class MatchOpModeCompetitionTest {
     @Test
     public void matchOpModesTurnCompetitionModeOnFirstInInitUnderMatchLock() {
         for (String rel : MATCH_OPMODES) {
-            JavaFile f = matchOpMode(rel);
+            JavaFile f = SourceScan.mainFile(rel);
             String init = methodBody(f, "init");
             assertNotNull(rel + " has no init()", init);
             assertTrue(rel + ": init() must call Kinetic.competitionMode(true) inside if (MatchLock.MATCH_LOCK)",
@@ -59,7 +51,7 @@ public class MatchOpModeCompetitionTest {
 
     @Test
     public void autoNeverClearsCompetitionMode() {
-        JavaFile auto = matchOpMode("opmodes/QbAuto.java");
+        JavaFile auto = SourceScan.mainFile("opmodes/QbAuto.java");
         assertFalse("QbAuto must never call competitionMode(false): the AUTO-to-TeleOp transition is part of the match",
                 COMPETITION_OFF.matcher(auto.code).find());
         assertNotNull("QbAuto.stop() must exist, so the rule is visible where a student would add a clear", methodBody(auto, "stop"));
@@ -67,8 +59,8 @@ public class MatchOpModeCompetitionTest {
 
     @Test
     public void onlyTeleOpStopClearsCompetitionMode() {
-        List<String> bad = new ArrayList<>();
-        for (JavaFile f : SourceScan.teamMainFiles()) {
+        SourceScan.assertClean(f -> {
+            List<String> bad = new ArrayList<>();
             Matcher m = COMPETITION_OFF.matcher(f.code);
             while (m.find()) {
                 String where = f.rel + "#" + enclosingMethod(f.code, m.start());
@@ -76,12 +68,10 @@ public class MatchOpModeCompetitionTest {
                     bad.add(f.at(m.start()) + " calls competitionMode(false) in " + where + " (only " + MAY_CLEAR + " may)");
                 }
             }
-        }
-        if (!bad.isEmpty()) {
-            fail(String.join("\n", bad));
-        }
+            return bad;
+        });
         for (String rel : new String[]{"opmodes/QbTeleOp.java", "opmodes/QbManualTeleOp.java"}) {
-            String stop = methodBody(matchOpMode(rel), "stop");
+            String stop = methodBody(SourceScan.mainFile(rel), "stop");
             assertNotNull(rel + ": stop() is missing", stop);
             assertTrue(rel + ": stop() clears competition mode only under MATCH_LOCK",
                     Pattern.compile("MatchLock\\s*\\.\\s*MATCH_LOCK").matcher(stop).find());
@@ -91,7 +81,7 @@ public class MatchOpModeCompetitionTest {
     @Test
     public void loopCallsKineticLoopLast() {
         for (String rel : MATCH_OPMODES) {
-            String loop = methodBody(matchOpMode(rel), "loop");
+            String loop = methodBody(SourceScan.mainFile(rel), "loop");
             assertNotNull(rel + " has no loop()", loop);
             String[] statements = loop.trim().split(";");
             String last = statements[statements.length - 1].trim().isEmpty() && statements.length > 1
@@ -109,18 +99,6 @@ public class MatchOpModeCompetitionTest {
         assertEquals("if (a) { b(); }\n    c();", methodBody(f, "init").trim());
         assertEquals("stop", enclosingMethod(f.code, f.code.indexOf("d()")));
         assertEquals("init", enclosingMethod(f.code, f.code.indexOf("b()")));
-    }
-
-    // ------------------------------------------------------------------------------------------------------- helpers
-
-    private static JavaFile matchOpMode(String rel) {
-        for (JavaFile f : SourceScan.teamMainFiles()) {
-            if (f.rel.equals(rel)) {
-                return f;
-            }
-        }
-        fail(rel + " is missing: the match OpModes are QbAuto and QbTeleOp in opmodes/");
-        return null;
     }
 
     /** Body (between the braces) of the first method with this name and no parameters, or null. */

@@ -1,44 +1,31 @@
 package org.firstinspires.ftc.teamcode.superstructure;
 
 import org.firstinspires.ftc.teamcode.config.MatchLock;
+import org.firstinspires.ftc.teamcode.config.Tunables;
 import org.firstinspires.ftc.teamcode.config.TuningView;
 import org.firstinspires.ftc.teamcode.subsystems.Shovel;
 
 /**
- * The FLOWER shovel v2 sub-machine (SHOVEL-SPEC-v2 8 and 16, PROVISIONAL: every number
- * [VERIFY SHOVEL-v2], read from {@code QbTuning.Shovel} through the tuning view). FLOWER only: it never takes a ball
- * from anywhere but a FLOWER column, and no state, name, or request uses it any other way.
+ * The FLOWER shovel (PROVISIONAL [VERIFY SHOVEL-v2]). It takes balls only from a FLOWER column.
  * <ul>
- *   <li><b>STOW</b> (alpha {@code STOW_ALPHA_DEG}): the default with 0 balls; commands the STOW contact, waits for the
- *       feedback to be still for {@code SEAT_STILL_S}, re-reads the STOW reference, then goes limp (PWM off).</li>
- *   <li><b>TO_GATE, GATE</b> (alpha {@code GATE_ALPHA_DEG}): the mouth closed: 4 held (G407), an opponent NECTAR at
- *       the mouth (G408), driving with balls aboard, a ball in a corner pocket. Never while docked.</li>
- *   <li><b>DEPLOY</b>: SWEEP_OUT (to INSERT, over the front face), DOCK (wait for contact and the dock gates), SEAT
- *       (INSERT under the seat power until still, read the INSERT reference, limp), DRAIN (the staged drain from the
- *       reference: the stored DRAIN alpha, then {@code DRAIN_STAGE_STEP_DEG} more each {@code DRAIN_STAGE_WAIT_S}
- *       with no ball at the roller, to the cap first, then to {@code DRAIN_STAGE_MAX_RAD}), HOLD (U1: LT released, 4
- *       held, a webcam abort, the forced park; no bail move but DRAIN to INSERT), BACK_OFF (the drive backs to the
- *       deploy standoff), SWEEP_IN (to GATE with balls aboard, STOW when empty).</li>
- *   <li><b>FAULT</b>: hold and limp; feedback missing or outside its band, a seat or move timeout, a slipped hub seen at
- *       the next reference.</li>
- *   <li><b>TUNE</b>: only from {@code ShovelTuningProgram}, never in a match OpMode.</li>
+ * <li>STOW: seats on its contact, re-reads the reference there, then goes limp.</li>
+ * <li>TO_GATE, GATE: the mouth closed with balls aboard, at 4 held (G407), or with an opponent NECTAR (G408). Never
+ * while docked.</li>
+ * <li>A pull: SWEEP_OUT, DOCK, SEAT (reads the INSERT reference), DRAIN (tilts up in steps until the balls stop), HOLD,
+ * BACK_OFF, SWEEP_IN. While docked the only move is DRAIN to INSERT.</li>
+ * <li>FAULT: hold and limp, on missing feedback, a timeout, or a slipped hub.</li>
  * </ul>
- * The pull's rule checks and the shovel interlock rows (5.3) refuse with their named
- * {@link Refusal}; {@code PULL_BENCH_PASSED} is required under {@link MatchLock#MATCH_LOCK}. Every wait has a
- * timeout. Pure, allocation-free; it decides, {@link Shovel} writes.
+ * It decides; {@link Shovel} writes.
  */
 public final class ShovelMachine {
-    /** Inputs, filled by the superstructure each loop. */
     public static final class In {
         public double tS;
         public boolean started;
-        /** A FLOWER pull asked this loop (LT held, or MANUAL by hand). */
+        /** LT held, or MANUAL by hand. */
         public boolean pullAsked;
         public boolean collectAsked;
-        /** A reverse hold (A or X): the mouth to STOW when not docked. */
         public boolean reverseAsked;
         public int held;
-        /** Balls aboard that are not yet released (GATE while driving). */
         public boolean ballsAboard;
         public boolean opponentNectarAtMouth;
         public boolean pocketBall;
@@ -46,7 +33,6 @@ public final class ShovelMachine {
         public boolean atFlowerTarget;
         public boolean flowerNectarSeen;
         public boolean opponentNectarOnColumn;
-        /** Not in the last 60 s plus the margin (QA-05 open). */
         public boolean flowerWindowOpen = true;
         public boolean forcedPark;
         /** Under the forced park: the drain fits before the forced start. */
@@ -54,68 +40,61 @@ public final class ShovelMachine {
         public boolean disabled;
         public boolean liftDown;
         public boolean s2Fault;
-        /** Distance beyond the docked range (m) from the front sensor, NaN when unknown. */
+        /** Distance beyond the docked range (m); NaN when unknown. */
         public double beyondDockM = Double.NaN;
-        /** No loose ball in the sweep (the webcam, or the LT hold in TeleOp). */
+        /** No loose ball in the sweep. */
         public boolean sweepClear;
-        /** The drive reports contact with the FLOWER (DockController). */
+        /** Contact with the FLOWER. */
         public boolean docked;
         public double lateralOffsetM = Double.NaN;
         public double yawErrRad = Double.NaN;
-        /** The intake roller runs forward. */
         public boolean intakeForward;
-        /** A ball reached the roller this loop (S1 or the intake current). */
+        /** A ball reached the roller this loop. */
         public boolean ballAtRoller;
         public boolean rollerJam;
-        /** The webcam abort (G408 NECTAR seen while docked). */
+        /** An opponent NECTAR seen while docked (G408). */
         public boolean webcamAbort;
     }
 
-    // ------------------------------------------------------------------------------------------- tunables
-    // Start values (SHOVEL-SPEC-v2 16 [VERIFY SHOVEL-v2]); every one is read from QbTuning.Shovel through the view
-    // (degrees there, radians here: the superstructure is SI). ShovelV2ValuesTest checks they match QbTuning.
-    public double stowAlphaRad = Math.toRadians(180.0); // VERIFY
+    // All start values: VERIFY. The riding set, the standoff, and the sensor tolerance: MEASURE.
+    public double stowAlphaRad = Math.toRadians(180.0);
     public double gateAlphaRad = Math.toRadians(29.0);
-    public double insertAlphaRad = 0.0; // VERIFY
-    public double drainLowRad = Math.toRadians(8.5); // VERIFY
+    public double insertAlphaRad = 0.0;
+    public double drainLowRad = Math.toRadians(8.5);
     public double drainRad = Math.toRadians(9.0);
-    public double drainHighRad = Math.toRadians(9.2); // VERIFY
-    public double drainCapRad = Math.toRadians(9.9); // VERIFY
-    public boolean ridingSet = false; // MEASURE
-    public double ridingDrainRad = Math.toRadians(9.0); // VERIFY MEASURE
-    public double ridingDrainHighRad = Math.toRadians(9.2); // VERIFY MEASURE
-    public double ridingDrainCapRad = Math.toRadians(9.9); // VERIFY MEASURE
-    public double stageStepRad = Math.toRadians(1.0); // VERIFY
-    public double stageWaitS = 0.4; // VERIFY
-    public double seatStillS = 0.15; // VERIFY
-    public double seatStillBandRad = Math.toRadians(0.3); // VERIFY
-    public double seatTimeoutS = 1.0; // VERIFY
-    public double dockLateralTolM = 0.050; // VERIFY
-    public double dockYawTolRad = Math.toRadians(2.0); // VERIFY
-    public double deployStandoffM = 0.20; // VERIFY MEASURE
-    public double frontSensorTolM = 0.02; // MEASURE
-    public double moveTimeoutS = 1.0; // VERIFY
-    public double arriveBandRad = Math.toRadians(2.0); // VERIFY
-    public double fbFaultBandRad = Math.toRadians(5.0); // VERIFY
+    public double drainHighRad = Math.toRadians(9.2);
+    public double drainCapRad = Math.toRadians(9.9);
+    public boolean ridingSet = false;
+    public double ridingDrainRad = Math.toRadians(9.0);
+    public double ridingDrainHighRad = Math.toRadians(9.2);
+    public double ridingDrainCapRad = Math.toRadians(9.9);
+    public double stageStepRad = Math.toRadians(1.0);
+    public double stageWaitS = 0.4;
+    public double seatStillS = 0.15;
+    public double seatStillBandRad = Math.toRadians(0.3);
+    public double seatTimeoutS = 1.0;
+    public double dockLateralTolM = 0.050;
+    public double dockYawTolRad = Math.toRadians(2.0);
+    public double deployStandoffM = 0.20;
+    public double frontSensorTolM = 0.02;
+    public double moveTimeoutS = 1.0;
+    public double arriveBandRad = Math.toRadians(2.0);
+    public double fbFaultBandRad = Math.toRadians(5.0);
     public boolean benchPassed;
-    /** The whole pull, DOCK to SWEEP_IN, times out after this ({@code FLOWER_TIMEOUT_S}). */
+    /** The whole pull, DOCK to SWEEP_IN (s). */
     public double flowerTimeoutS = 8.0;
-    /** {@code FLOWER_PULL_ENABLED} (the rule flag, default on; a CORE handoff names the tunable). */
     public boolean pullEnabled = true;
-    /** The match-build switch; a field so tests can set it. */
+    /** A field so that tests can set it. */
     public boolean matchLock = MatchLock.MATCH_LOCK;
 
-    /** The staged drain's ceiling, a code constant (spec 8.3 step 5; {@code DRAIN_STAGE_MAX_DEG}, 13 deg; ShovelV2ValuesTest checks it). */
+    /** The staged drain's ceiling. */
     public static final double STAGE_MAX_RAD = Math.toRadians(13.0);
-
-    /** {@code SuperState.Shovel}'s return sweep ({@code SWEEP_IN} is a reviewed SI-rule exception, {@code ArchitectureTest}). */
-    static final SuperState.Shovel RETURN_SWEEP = SuperState.Shovel.SWEEP_IN;
 
     private static final String[] NAMES = {
             "Shovel.GATE_ALPHA_DEG", "Shovel.DRAIN_DEG", "Shovel.PULL_BENCH_PASSED"};
 
     public final Shovel shovel;
-    private int[] slots;
+    private final Tunables tunables = new Tunables(NAMES);
     private SuperState.Shovel state = SuperState.Shovel.STOW;
     private double sinceS;
     private double pullStartS;
@@ -125,8 +104,6 @@ public final class ShovelMachine {
     private double drainAlphaRad;
     private double stageSinceS;
     private boolean stackStarted;
-    private double stackStartAlphaRad = Double.NaN;
-    private boolean drainCommandedInsert;
     private Refusal refusal = Refusal.NONE;
     private boolean faultLatched;
     private boolean wantsDock;
@@ -138,27 +115,15 @@ public final class ShovelMachine {
         this.shovel = shovel;
     }
 
-    public void bind(TuningView v) {
-        slots = Superstructure.slots(v, NAMES);
-        shovel.bind(v);
-    }
-
     public void fill(TuningView v) {
         shovel.fill(v);
-        if (slots == null || v == null) {
-            return;
+        if (tunables.use(v)) {
+            gateAlphaRad = Math.toRadians(tunables.get(0, Math.toDegrees(gateAlphaRad)));
+            drainRad = Math.toRadians(tunables.get(1, Math.toDegrees(drainRad)));
+            benchPassed = tunables.getBoolean(2, benchPassed);
         }
-        gateAlphaRad = rad(v, 0, gateAlphaRad);
-        drainRad = rad(v, 1, drainRad);
-        benchPassed = Superstructure.readBool(v, slots[2], benchPassed);
     }
 
-    /** A degree tunable read as radians (an unbound slot keeps the start value). */
-    private double rad(TuningView v, int i, double startRad) {
-        return Math.toRadians(Superstructure.read(v, slots[i], Math.toDegrees(startRad)));
-    }
-
-    /** A new OpMode: STOW, not seated, no fault. */
     public void reset(double tS) {
         go(SuperState.Shovel.STOW, tS);
         stowSeated = false;
@@ -167,38 +132,37 @@ public final class ShovelMachine {
         shovel.none();
     }
 
-    /** The stored DRAIN alpha, clamped to the active set's low and high setpoints. */
     public double storedDrainRad() {
         double d = ridingSet ? ridingDrainRad : drainRad;
         double hi = ridingSet ? ridingDrainHighRad : drainHighRad;
         return Math.max(drainLowRad, Math.min(hi, d));
     }
 
-    /** The active set's DRAIN cap (the first ceiling of the staged drain). */
+    /** The first ceiling of the staged drain. */
     public double drainCap() {
         return ridingSet ? ridingDrainCapRad : drainCapRad;
     }
 
-    /** The next staged-drain angle from {@code alpha}: the cap first, then one step, never past the ceiling. */
+    /** The cap first, then one step at a time, never past the ceiling. */
     public double nextStage(double alpha) {
         double cap = drainCap();
         double next = alpha < cap - 1e-9 ? Math.min(cap, alpha + stageStepRad) : alpha + stageStepRad;
         return Math.min(STAGE_MAX_RAD, next);
     }
 
-    /** The deploy standoff gate (spec 16: the standoff plus the front sensor's tolerance). */
+    /** Far enough from the FLOWER to swing. */
     public boolean standoffOk(In in) {
         return !Double.isNaN(in.beyondDockM) && in.beyondDockM >= deployStandoffM + frontSensorTolM;
     }
 
-    /** The dock gate (spec F8): lateral and yaw within their tolerances. */
+    /** Lateral and yaw within tolerance. */
     public boolean dockAligned(In in) {
         return !Double.isNaN(in.lateralOffsetM) && !Double.isNaN(in.yawErrRad)
                 && Math.abs(in.lateralOffsetM) <= dockLateralTolM
                 && Math.abs(in.yawErrRad) <= dockYawTolRad;
     }
 
-    /** The pull's rule checks (5.2) and the deploy interlocks (5.3), named; NONE when a pull may start. */
+    /** The pull's rule checks and interlocks; NONE when a pull may start. */
     public Refusal pullRefusal(In in) {
         if (in.disabled) {
             return Refusal.PIT_DISABLED;
@@ -254,7 +218,7 @@ public final class ShovelMachine {
         wantsBackOff = false;
         feedbackLess = !shovel.feedbackOk();
         if (in.disabled) {
-            // the pit switch: limp at STOW, every pull refused
+            // the pit switch
             shovel.limp();
             state = SuperState.Shovel.STOW;
             pose = ShovelPose.STOW;
@@ -268,7 +232,7 @@ public final class ShovelMachine {
             return;
         }
         if (feedbackLess && (docked() || state == SuperState.Shovel.SWEEP_OUT)) {
-            // the feedback went missing out of STOW and GATE: hold, limp, FAULT
+            // the feedback went missing out of STOW and GATE
             fault(in.tS);
         }
         switch (state) {
@@ -291,12 +255,7 @@ public final class ShovelMachine {
                 if (abortSweep(in)) {
                     break;
                 }
-                shovel.commandAlphaRad(insertAlphaRad);
-                if (arrived(insertAlphaRad, in.tS)) {
-                    go(SuperState.Shovel.DOCK, in.tS);
-                } else if (in.tS - sinceS >= moveTimeoutS - 1e-9 && !feedbackLess) {
-                    fault(in.tS);
-                }
+                moveTo(in, insertAlphaRad, SuperState.Shovel.DOCK);
                 break;
             case DOCK:
                 shovel.commandAlphaRad(insertAlphaRad);
@@ -329,11 +288,10 @@ public final class ShovelMachine {
                 hold(in);
                 break;
             case BACK_OFF:
-                // the only docked move is DRAIN to INSERT: the bail holds INSERT while the drive backs off
                 shovel.commandAlphaRad(insertAlphaRad);
                 wantsBackOff = true;
                 if (standoffOk(in) && !in.docked) {
-                    go(RETURN_SWEEP, in.tS);
+                    go(SuperState.Shovel.SWEEP_IN, in.tS);
                 } else if (in.tS - sinceS >= flowerTimeoutS - 1e-9) {
                     refusal = Refusal.WAIT_TIMEOUT;
                     fault(in.tS);
@@ -342,34 +300,24 @@ public final class ShovelMachine {
             case FAULT:
                 shovel.limp();
                 break;
-            case TUNE:
-                // only the tuning program drives TUNE; in a match it is never entered
-                shovel.none();
+            case SWEEP_IN:
+                sweepBack(in);
                 break;
             default:
-                if (state == RETURN_SWEEP) {
-                    sweepBack(in);
-                } else {
-                    shovel.none();
-                }
+                shovel.none();
                 break;
         }
         classify();
     }
 
-    /** SWEEP_IN: back to GATE with balls aboard (or a pocket ball), else STOW. */
     private void sweepBack(In in) {
-        double back = in.held > 0 || in.ballsAboard || in.pocketBall ? gateAlphaRad : stowAlphaRad;
-        shovel.commandAlphaRad(back);
-        if (arrived(back, in.tS)) {
-            if (back == gateAlphaRad) {
-                go(SuperState.Shovel.GATE, in.tS);
-            } else {
-                go(SuperState.Shovel.STOW, in.tS);
-                stowSeated = false;
-            }
-        } else if (in.tS - sinceS >= moveTimeoutS - 1e-9 && !feedbackLess) {
-            fault(in.tS);
+        if (in.held > 0 || in.ballsAboard || in.pocketBall) {
+            moveTo(in, gateAlphaRad, SuperState.Shovel.GATE);
+            return;
+        }
+        moveTo(in, stowAlphaRad, SuperState.Shovel.STOW);
+        if (state == SuperState.Shovel.STOW) {
+            stowSeated = false;
         }
     }
 
@@ -391,7 +339,6 @@ public final class ShovelMachine {
         }
         shovel.commandAlphaRad(stowAlphaRad);
         if (feedbackLess) {
-            // no feedback (bring-up): seat by time, then limp
             if (in.tS - sinceS >= moveTimeoutS - 1e-9) {
                 stowSeated = true;
                 shovel.limp();
@@ -401,10 +348,10 @@ public final class ShovelMachine {
         if (still(in.tS)) {
             double a = shovel.alphaRad();
             if (Math.abs(a - stowAlphaRad) > fbFaultBandRad) {
-                fault(in.tS); // a slipped hub, seen at the reference
+                fault(in.tS); // a slipped hub
                 return;
             }
-            shovel.referenceStowHere(); // the STOW reference is re-read at each seat (spec 8.3)
+            shovel.referenceStowHere();
             stowSeated = true;
             shovel.limp();
         } else if (in.tS - sinceS >= moveTimeoutS + seatTimeoutS - 1e-9) {
@@ -439,7 +386,6 @@ public final class ShovelMachine {
         }
         pullStartS = in.tS;
         stackStarted = false;
-        stackStartAlphaRad = Double.NaN;
         shovel.forgetInsertReference();
         go(SuperState.Shovel.SWEEP_OUT, in.tS);
         shovel.commandAlphaRad(insertAlphaRad);
@@ -447,8 +393,8 @@ public final class ShovelMachine {
 
     private boolean abortSweep(In in) {
         if (!in.pullAsked || in.forcedPark || in.webcamAbort || !in.liftDown) {
-            // before SEAT the pull is cancelled at once: back the way it came
-            go(RETURN_SWEEP, in.tS);
+            // before SEAT a cancelled pull goes back the way it came
+            go(SuperState.Shovel.SWEEP_IN, in.tS);
             if (in.forcedPark) {
                 refusal = Refusal.SHOVEL_FORCED_PARK;
             }
@@ -476,7 +422,6 @@ public final class ShovelMachine {
             }
             shovel.limp();
             drainAlphaRad = storedDrainRad();
-            drainCommandedInsert = false;
             go(SuperState.Shovel.DRAIN, in.tS);
             stageSinceS = Double.NaN;
         } else if (in.tS - sinceS >= seatTimeoutS - 1e-9) {
@@ -510,14 +455,11 @@ public final class ShovelMachine {
             stageSinceS = in.tS;
         }
         if (in.ballAtRoller) {
-            if (!stackStarted) {
-                stackStarted = true;
-                stackStartAlphaRad = drainAlphaRad;
-            }
+            stackStarted = true;
             stageSinceS = in.tS;
         } else if (in.tS - stageSinceS >= stageWaitS - 1e-9) {
             if (stackStarted || drainAlphaRad >= STAGE_MAX_RAD - 1e-9) {
-                // the stack ran out, or the ceiling gave nothing: finish (DRAIN to INSERT, then back off)
+                // the stack ran out, or the ceiling gave nothing
                 go(SuperState.Shovel.HOLD, in.tS);
                 hold(in);
                 return;
@@ -533,7 +475,6 @@ public final class ShovelMachine {
     }
 
     private void hold(In in) {
-        // no bail move except DRAIN to INSERT, then the drive backs off
         shovel.commandAlphaRad(insertAlphaRad);
         if (arrived(insertAlphaRad, in.tS) || in.tS - sinceS >= moveTimeoutS - 1e-9) {
             go(SuperState.Shovel.BACK_OFF, in.tS);
@@ -573,7 +514,7 @@ public final class ShovelMachine {
         stillSinceS = Double.NaN;
     }
 
-    /** The measured pose for the clamps; the swing (SWEEP) whenever it is not known to be at a pose. */
+    /** The measured pose; SWEEP whenever it is not known to be at a pose. */
     private void classify() {
         if (state == SuperState.Shovel.FAULT) {
             pose = ShovelPose.SWEEP;
@@ -606,19 +547,17 @@ public final class ShovelMachine {
         } else if (stowAlphaRad > gateAlphaRad && a > gateAlphaRad && a < stowAlphaRad
                 && (state == SuperState.Shovel.STOW || state == SuperState.Shovel.TO_GATE
                 || state == SuperState.Shovel.GATE)) {
-            // between STOW and GATE: the arc above the front face (the TO_GATE swing)
+            // the arc above the front face
             pose = ShovelPose.GATE;
         } else {
             pose = ShovelPose.SWEEP;
         }
     }
 
-    // ------------------------------------------------------------------------------------------- outputs
     public SuperState.Shovel state() {
         return state;
     }
 
-    /** Where this state drives the bail (the clamp checks the move to it; SWEEP_IN checks the swing). */
     public ShovelPose targetPose() {
         switch (state) {
             case STOW:
@@ -639,21 +578,20 @@ public final class ShovelMachine {
         }
     }
 
-    /** The measured pose (the clamp's shovel axis). */
     public ShovelPose pose() {
         return pose;
     }
 
-    /** DOCK, SEAT, DRAIN, HOLD, or BACK_OFF: the only bail move is DRAIN to INSERT. */
+    /** DOCK, SEAT, DRAIN, HOLD, or BACK_OFF. */
     public boolean docked() {
         return state == SuperState.Shovel.DOCK || state == SuperState.Shovel.SEAT || state == SuperState.Shovel.DRAIN
                 || state == SuperState.Shovel.HOLD || state == SuperState.Shovel.BACK_OFF;
     }
 
-    /** The shovel is STOW or GATE and not moving out: feeds, the lift, and the re-home may run. */
+    /** Feeds, the lift, and the re-home may run. */
     public boolean clearForShots() {
         return !docked() && (pose == ShovelPose.STOW || pose == ShovelPose.GATE)
-                && state != SuperState.Shovel.SWEEP_OUT && state != RETURN_SWEEP
+                && state != SuperState.Shovel.SWEEP_OUT && state != SuperState.Shovel.SWEEP_IN
                 && state != SuperState.Shovel.FAULT;
     }
 
@@ -665,32 +603,21 @@ public final class ShovelMachine {
         return faultLatched;
     }
 
-    /** DOCK: the drive is asked to dock on the FLOWER (DockController). */
+    /** The drive should dock on the FLOWER. */
     public boolean wantsDock() {
         return wantsDock;
     }
 
-    /** BACK_OFF: the drive is asked to back off to the deploy standoff. */
+    /** The drive should back off to the deploy standoff. */
     public boolean wantsBackOff() {
         return wantsBackOff;
     }
 
-    /** The drain angle commanded now (deg). */
     public double drainAlphaRad() {
         return drainAlphaRad;
     }
 
-    /** The drain angle at which the stack started this pull (NaN until a ball came), logged to tune the default. */
-    public double stackStartAlphaRad() {
-        return stackStartAlphaRad;
-    }
-
     public boolean stowSeated() {
         return stowSeated;
-    }
-
-    /** The tuning program owns the shovel (never in a match OpMode). */
-    public void enterTune(double tS) {
-        go(SuperState.Shovel.TUNE, tS);
     }
 }

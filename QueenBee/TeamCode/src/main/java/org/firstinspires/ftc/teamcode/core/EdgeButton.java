@@ -2,10 +2,7 @@ package org.firstinspires.ftc.teamcode.core;
 
 import org.firstinspires.ftc.teamcode.io.GamepadInputs;
 
-/**
- * Press edge and hold time for one button. A button held when the OpMode starts needs a release first. Pure Java.
- * From M1 it reads a {@link GamepadInputs} bit on the loop clock, so replay sees the same edges.
- */
+/** Press edge and hold time for one button. A button held when the OpMode starts needs a release first. */
 public final class EdgeButton {
     private boolean last = true;
     private boolean pressed;
@@ -22,7 +19,7 @@ public final class EdgeButton {
         last = down;
     }
 
-    /** Reads one button bit ({@code GamepadInputs.A} and so on) of one pad (0 or 1) at the loop time {@code tS}. */
+    /** Reads one {@code GamepadInputs} button bit of pad 0 or 1. */
     public void update(GamepadInputs pads, int pad, int buttonBit, double tS) {
         update(pads.down(pad, buttonBit), tS);
     }
@@ -35,7 +32,7 @@ public final class EdgeButton {
         return last;
     }
 
-    /** Seconds held since the press (0 if up or never pressed in this OpMode). */
+    /** Seconds held since the press; 0 if up. */
     public double heldFor(double nowSec) {
         return Double.isNaN(downSinceSec) ? 0.0 : nowSec - downSinceSec;
     }

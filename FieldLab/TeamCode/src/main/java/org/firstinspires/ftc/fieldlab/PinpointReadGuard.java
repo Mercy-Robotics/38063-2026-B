@@ -2,13 +2,7 @@ package org.firstinspires.ftc.fieldlab;
 
 import java.util.Locale;
 
-/**
- * Rejects bad Pinpoint reads (AUTO-SPIN patch 03's PoseGuard): a read whose device
- * status is not READY, a NaN or infinite x, y, or heading, and a read of exactly (0, 0, 0) (what a failed I2C read
- * returns when CRC is off). Each rejection is counted by reason, so FL-16 and the screens can show them. A read rejected
- * only for (0, 0, 0) still carries usable pod counts ({@link #countsUsable(Reject)}): a freshly zeroed, still Pinpoint
- * reads exactly that, so the still check keeps counting through it. Pure logic.
- */
+/** Rejects reads that are not READY, non-finite, or exactly (0, 0, 0) (a failed I2C read with CRC off). */
 public final class PinpointReadGuard {
     /** Why a read was rejected. */
     public enum Reject {
@@ -63,10 +57,7 @@ public final class PinpointReadGuard {
         return Reject.NONE;
     }
 
-    /**
-     * True when a read with this result still has trustworthy pod counts for {@link StillCheck}: accepted, or rejected
-     * only for reading exactly (0, 0, 0) (the status was READY and every value finite).
-     */
+    /** True when pod counts are still trustworthy: accepted, or rejected only for exactly (0, 0, 0). */
     public static boolean countsUsable(Reject r) {
         return r == Reject.NONE || r == Reject.ZERO;
     }

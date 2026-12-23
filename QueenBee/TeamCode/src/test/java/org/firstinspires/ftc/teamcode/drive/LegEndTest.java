@@ -8,14 +8,9 @@ import org.junit.Test;
 
 import java.io.File;
 
-/**
- * {@link LegEnd}: a leg ends on Queen Bee conditions from logged inputs, never on
- * Pedro's {@code isBusy()} or a Pedro timeout.
- */
 public class LegEndTest {
     private static final double DT = 0.02;
 
-    /** Situation: the robot reaches the end and stays still. Expected: ARRIVED only after the settle time. */
     @Test
     public void arrivesAfterSettlingInsideEveryWindow() {
         LegEnd leg = new LegEnd();
@@ -34,7 +29,6 @@ public class LegEndTest {
         assertEquals(6, loops);
     }
 
-    /** Situation: in position but still moving or turning, or turned wrong. Expected: never arrives. */
     @Test
     public void movingTurningOrMisalignedNeverArrives() {
         double[][] cases = {
@@ -54,7 +48,6 @@ public class LegEndTest {
         }
     }
 
-    /** Situation: one loop outside the window in the middle of settling. Expected: the settle time starts again. */
     @Test
     public void leavingTheWindowRestartsTheSettleTime() {
         LegEnd leg = new LegEnd();
@@ -73,7 +66,6 @@ public class LegEndTest {
         assertEquals(5, loops);
     }
 
-    /** Situation: the budget runs out on the loop clock. Expected: TIMED_OUT, latched; a new start clears it. */
     @Test
     public void theBudgetIsOnTheLoopClock() {
         LegEnd leg = new LegEnd();
@@ -85,7 +77,6 @@ public class LegEndTest {
         assertEquals(LegEnd.State.RUNNING, leg.state());
     }
 
-    /** Situation: the source of LegEnd and PedroBridge. Expected: neither asks Pedro whether a path is done. */
     @Test
     public void noLegDecisionReadsPedroBusyOrPedroTimeouts() throws Exception {
         File drive = new File(SimFiles.teamMainDir(), "drive");

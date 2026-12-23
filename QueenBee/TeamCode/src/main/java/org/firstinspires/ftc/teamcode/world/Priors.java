@@ -5,42 +5,37 @@ import org.firstinspires.ftc.teamcode.perception.BallTracker;
 import org.firstinspires.ftc.teamcode.perception.StaticMap;
 
 /**
- * Ball priors: tracks seeded where balls are known to be before the camera
- * sees them. Positions are game-manual values for red and the half turn for blue.
- * <ul>
- *   <li><b>GARDEN</b>: our 4 POLLEN in a line against the audience wall from the GARDEN corner (manual 10.3.1), a lane;
- *       a GARDEN the partner claims (P5) starts at {@code CLAIM_AVAIL}.</li>
- *   <li><b>Partner drop</b> (P6 donor): its 4 pre-loads in a row at the INIT spot ({@code World.P6_DROP_*}), ready at
- *       0 s, a lane.</li>
- *   <li><b>Spill</b>: after each TIP, the tipped CELL's expected POLLEN and NECTAR in a cluster under the CELL that went
- *       down (center about 30.5 in out from the pivot plane on the HIVE's axis [est]), once the spill has settled.</li>
- *   <li><b>LOADING ZONE</b> (TeleOp): one own NECTAR per alliance TIP, and every remaining one with 60 s left (G426).</li>
- * </ul>
- * Pure, allocation-free.
+ * Ball priors: tracks seeded where balls are known to be before the camera sees them. Our GARDEN's 4 POLLEN, a donor
+ * partner's 4 staged pre-loads, the spill under a tipped CELL, and in TeleOp our NECTAR in the LOADING ZONE. Positions are
+ * for red; blue is the half turn.
  */
 public final class Priors {
-    public static final int GROUP_GARDEN = 1;
-    public static final int GROUP_PARTNER_DROP = 2;
-    public static final int GROUP_LOADING_ZONE = 3;
-    public static final int GROUP_SPILL_BASE = 10;
-    /** Spill center: out from the pivot plane (y = S/2) toward the tipped side [est]. */
-    public static final double SPILL_OUT_M = 30.5 * 0.0254;
-    /** Spill cluster radius (m) and the sigma and confidence of each spill prior [est]. */
-    public static final double SPILL_RADIUS_M = 0.30;
-    public static final double SPILL_SIGMA_M = 0.25;
-    public static final double SPILL_CONF = 0.35;
-    /** At most this many priors per spill. */
-    public static final int SPILL_MAX = 10;
-    /** NECTAR an alliance can enter in all (manual 10.1). */
-    public static final int LOADING_ZONE_NECTAR = 5;
-    public static final double LOADING_CONF = 0.6;
-    /** TeleOp time (s) after which every remaining NECTAR may enter (60 s left of 120). */
-    public static final double LOADING_ALL_AFTER_S = 60.0;
+    private static final int GROUP_GARDEN = 1;
+    private static final int GROUP_PARTNER_DROP = 2;
+    private static final int GROUP_LOADING_ZONE = 3;
+    private static final int GROUP_SPILL_BASE = 10;
+    /** Spill center: out from the pivot plane (y = S/2) toward the tipped side. */
+    private static final double SPILL_OUT_M = 30.5 * 0.0254;
+    /** Spill cluster radius, and the sigma and confidence of each of its balls. */
+    private static final double SPILL_RADIUS_M = 0.30;
+    private static final double SPILL_SIGMA_M = 0.125;
+    private static final double SPILL_CONF = 0.35;
+    private static final int SPILL_MAX = 10;
+    /** NECTAR an alliance can enter in all. */
+    private static final int LOADING_ZONE_NECTAR = 5;
+    private static final double LOADING_CONF = 0.6;
+    /** TeleOp time (s) after which every remaining NECTAR may enter (G426). */
+    private static final double LOADING_ALL_AFTER_S = 60.0;
+
+    /** The donor's staged row: the first ball and the row's direction (red). */
+    private static final double DROP_X_M = 0.04;
+    private static final double DROP_Y_M = 0.70;
+    private static final double DROP_HEADING_RAD = StrictMath.toRadians(90.0);
 
     private final BallTracker tracker;
     private boolean red = true;
     private int loadingSeeded;
-    // A pending spill (one at a time; a second TIP before the first settles replaces it after seeding the first).
+    // one pending spill: a TIP before it settles seeds it early
     private boolean spillPending;
     private double spillReadyS;
     private double spillX;
@@ -54,9 +49,8 @@ public final class Priors {
         this.tracker = tracker;
     }
 
-    /** Seeds the start of a match (GARDEN, partner drop). Removes earlier start priors (INIT may change the answers). */
-    public void seedStart(boolean redAlliance, PartnerPreset p, double claimAvail, double dropXM, double dropYM,
-                          double dropHeadingRad, double tS) {
+    /** Seeds the start of a match in place of every earlier prior (INIT may change the answers). */
+    public void seedStart(boolean redAlliance, PartnerPreset p) {
         red = redAlliance;
         tracker.removeSource(WorldView.SOURCE_PRIOR_GARDEN);
         tracker.removeSource(WorldView.SOURCE_PRIOR_PARTNER_DROP);
@@ -66,19 +60,19 @@ public final class Priors {
         spillPending = false;
         double r = FieldConfig.PIECE_POLLEN_DIAMETER_M / 2.0;
         double d = FieldConfig.PIECE_POLLEN_DIAMETER_M;
-        double gardenConf = p == PartnerPreset.P5_TAKES_GARDEN ? claimAvail : 1.0;
+        double gardenConf = p == PartnerPreset.P5_TAKES_GARDEN ? FlowerBelief.CLAIM_AVAIL : 1.0;
         for (int k = 0; k < 4; k++) {
             double x = FieldConfig.ZONE_GARDEN_RED_X_MIN_M + r + k * d;
             double y = FieldConfig.ZONE_GARDEN_RED_Y_MIN_M + r;
             seed(x, y, BallKind.POLLEN, gardenConf, 0.03, WorldView.SOURCE_PRIOR_GARDEN, GROUP_GARDEN,
-                    WorldView.GROUP_LANE, tS);
+                    WorldView.GROUP_LANE, 0.0);
         }
         if (p == PartnerPreset.P6_DONOR) {
-            double cx = StrictMath.cos(dropHeadingRad);
-            double sy = StrictMath.sin(dropHeadingRad);
+            double cx = StrictMath.cos(DROP_HEADING_RAD);
+            double sy = StrictMath.sin(DROP_HEADING_RAD);
             for (int k = 0; k < 4; k++) {
-                seed(dropXM + cx * k * d, dropYM + sy * k * d, BallKind.POLLEN, 0.9, 0.05,
-                        WorldView.SOURCE_PRIOR_PARTNER_DROP, GROUP_PARTNER_DROP, WorldView.GROUP_LANE, tS);
+                seed(DROP_X_M + cx * k * d, DROP_Y_M + sy * k * d, BallKind.POLLEN, 0.9, 0.05,
+                        WorldView.SOURCE_PRIOR_PARTNER_DROP, GROUP_PARTNER_DROP, WorldView.GROUP_LANE, 0.0);
             }
         }
     }
@@ -92,8 +86,8 @@ public final class Priors {
     }
 
     /**
-     * A TIP of HIVE {@code redHive} whose up side was the audience side ({@code audience}): its spill of about
-     * {@code pollen} POLLEN and {@code nectar} NECTAR of that HIVE's color is seeded at {@code readyS}.
+     * A TIP of the red or blue HIVE, {@code audience} its up side before the tip: its spill, with that HIVE's NECTAR color,
+     * is seeded at {@code readyS}.
      */
     public void onTip(boolean redHive, boolean audience, double pollen, double nectar, double readyS) {
         if (spillPending) {
@@ -108,17 +102,13 @@ public final class Priors {
         spillNectarRed = redHive;
     }
 
-    /** Time passes: a settled spill is seeded; LOADING ZONE NECTAR appear in TeleOp. */
     public void tick(double tS, boolean auto, long allianceTipsInTeleop) {
         if (spillPending && tS >= spillReadyS) {
             seedSpill();
         }
         if (!auto) {
-            long allowed = allianceTipsInTeleop;
-            if (tS >= LOADING_ALL_AFTER_S) {
-                allowed = LOADING_ZONE_NECTAR;
-            }
-            allowed = Math.min(allowed, LOADING_ZONE_NECTAR);
+            long allowed = tS >= LOADING_ALL_AFTER_S ? LOADING_ZONE_NECTAR
+                    : Math.min(allianceTipsInTeleop, LOADING_ZONE_NECTAR);
             while (loadingSeeded < allowed) {
                 double xRed = (FieldConfig.ZONE_LOADING_RED_X_MIN_M + FieldConfig.ZONE_LOADING_RED_X_MAX_M) / 2.0;
                 double y0 = FieldConfig.ZONE_LOADING_RED_Y_MIN_M + 0.08;
@@ -136,7 +126,7 @@ public final class Priors {
         int grp = spillGroup;
         spillGroup = spillGroup >= GROUP_SPILL_BASE + 80 ? GROUP_SPILL_BASE : spillGroup + 1;
         for (int k = 0; k < total; k++) {
-            // A sunflower layout: even cover of the disc, the same every time.
+            // a sunflower layout covers the disc evenly
             double rr = SPILL_RADIUS_M * Math.sqrt((k + 0.5) / total);
             double a = k * 2.399963229728653;
             double x = spillX + rr * StrictMath.cos(a);
@@ -146,16 +136,8 @@ public final class Priors {
             if (!StaticMap.ballPossible(x, y, 0.0)) {
                 continue;
             }
-            tracker.addPrior(x, y, kind, SPILL_CONF, SPILL_SIGMA_M * 0.5, WorldView.SOURCE_PRIOR_SPILL, grp,
+            tracker.addPrior(x, y, kind, SPILL_CONF, SPILL_SIGMA_M, WorldView.SOURCE_PRIOR_SPILL, grp,
                     WorldView.GROUP_CLUSTER, spillReadyS);
         }
-    }
-
-    public boolean spillPending() {
-        return spillPending;
-    }
-
-    public int loadingSeeded() {
-        return loadingSeeded;
     }
 }

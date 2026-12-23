@@ -1,24 +1,14 @@
 package org.firstinspires.ftc.teamcode.teleop;
 
-
 /**
- * The gamepad 2 target picker: LB steps to the previous
- * target, RB to the next (both wrap; the first press from nothing picks the first or the last). The list is the three
- * score spots of {@link ShotSpots}, our two FLOWERs, and the three park spots of {@code game/ParkSpots}. RT, LT, or
- * D-pad down then runs that button's job for the picked target when the kinds match, and its normal job otherwise; the
- * forced park uses a picked park spot if it is free. The pick clears when the action it started ends, or after
- * {@code Assist.clearS} (10 s) unused. MANUAL ignores the pick (presses and the pick itself). Pure,
- * allocation-free.
+ * The gamepad 2 target picker: LB and RB step through the list, wrapping. A held assist button runs the picked target
+ * when the kinds match, and its normal job otherwise. The pick clears when its action ends, or after {@link #CLEAR_S}
+ * unused.
  */
 public final class TargetPicker {
-    /** A target pick clears after this long. */
-    double clearS = 10.0;
-
-
-    /** What a target is for. */
     public enum Kind { SCORE, FLOWER, PARK }
 
-    /** The list, in step order. Code order is the log order: append only. */
+    /** Step order. Code order is the log order: append only. */
     public enum Target {
         SCORE_SPOT_1(Kind.SCORE, 0, "score spot 1"),
         SCORE_SPOT_2(Kind.SCORE, 1, "score spot 2"),
@@ -30,7 +20,7 @@ public final class TargetPicker {
         PARK_HIGH(Kind.PARK, 2, "park Phigh");
 
         public final Kind kind;
-        /** The index inside its kind: the {@link ShotSpots} spot, the FLOWER (0 wall, 1 rear), or the park spot. */
+        /** Index inside its kind: the {@link ShotSpots} spot, the FLOWER (0 wall, 1 rear), or the park spot. */
         public final int index;
         /** The Driver Station text after "PICK: ". */
         public final String label;
@@ -40,35 +30,21 @@ public final class TargetPicker {
             this.index = index;
             this.label = label;
         }
-
-        private static final Target[] VALUES = values();
-
-        /** The target of a logged ordinal ({@code Requests.targetPick}), or null. */
-        public static Target of(int ordinal) {
-            return ordinal >= 0 && ordinal < VALUES.length ? VALUES[ordinal] : null;
-        }
     }
 
+    static final double CLEAR_S = 10.0;
     private static final Target[] ALL = Target.values();
-
-
-    /** The clear time now (s). */
-    public double clearS() {
-        return clearS;
-    }
 
     private Target pick;
     private double lastUseS;
     private boolean inUse;
     private boolean changed;
 
-    /** Gamepad 2 LB press. */
     public void previous(double nowS) {
         int i = pick == null ? ALL.length - 1 : (pick.ordinal() + ALL.length - 1) % ALL.length;
         set(ALL[i], nowS);
     }
 
-    /** Gamepad 2 RB press. */
     public void next(double nowS) {
         int i = pick == null ? 0 : (pick.ordinal() + 1) % ALL.length;
         set(ALL[i], nowS);
@@ -81,11 +57,7 @@ public final class TargetPicker {
         changed = true;
     }
 
-    /**
-     * One loop: {@code actionKind} is the kind of the assist running for a held button this loop (null: none). While
-     * that matches the pick, the pick is in use; when such an action ends, the pick clears. Unused for
-     * {@link #clearS()}, it clears.
-     */
+    /** One loop. {@code actionKind} is the kind of the running assist (null: none). */
     public void update(Kind actionKind, double nowS) {
         if (pick == null) {
             return;
@@ -95,16 +67,11 @@ public final class TargetPicker {
             lastUseS = nowS;
             return;
         }
-        if (inUse) {
-            clear();
-            return;
-        }
-        if (nowS - lastUseS >= clearS()) {
+        if (inUse || nowS - lastUseS >= CLEAR_S) {
             clear();
         }
     }
 
-    /** Clears the pick. */
     public void clear() {
         if (pick != null) {
             changed = true;
@@ -113,29 +80,28 @@ public final class TargetPicker {
         inUse = false;
     }
 
-    /** The pick (null: none). */
     public Target pick() {
         return pick;
     }
 
-    /** The pick if it matches {@code kind}, else null (the button runs its normal job). */
+    /** The pick if it matches {@code kind}, else null. */
     public Target pickFor(Kind kind) {
         return pick != null && pick.kind == kind ? pick : null;
     }
 
-    /** The pick as {@code Requests.targetPick} (its ordinal, or -1). */
+    /** The pick's ordinal, or -1. */
     public int pickIndex() {
         return pick == null ? -1 : pick.ordinal();
     }
 
-    /** True once after the pick changed (gamepad 2 blip). */
+    /** True once after the pick changed. */
     public boolean takeChanged() {
         boolean c = changed;
         changed = false;
         return c;
     }
 
-    /** A new OpMode: nothing picked. */
+    /** A new OpMode. */
     public void reset() {
         pick = null;
         inUse = false;

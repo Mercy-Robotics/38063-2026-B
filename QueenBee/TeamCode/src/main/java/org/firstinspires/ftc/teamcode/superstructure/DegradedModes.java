@@ -1,41 +1,22 @@
 package org.firstinspires.ftc.teamcode.superstructure;
 
+import org.firstinspires.ftc.teamcode.config.Tunables;
 import org.firstinspires.ftc.teamcode.config.TuningView;
 import org.firstinspires.ftc.teamcode.io.Inputs;
 import org.firstinspires.ftc.teamcode.io.WallSensorInputs;
 
 /**
- * Which goals each missing or faulted device blocks. One bit per IO group of {@link Inputs} (the 16 IOs), set when the device is
- * missing at INIT, disconnected now, or switched off by its {@code DISABLE_} pit switch; the Expansion Hub bit is
- * {@link EhLossGuard}'s EH_LOST. {@link #allowed} answers per goal from the fixed {@link #blocks} table:
- * <ul>
- *   <li>A FATAL health finding (no drive motors, no Pinpoint at INIT) is the drive-only safe mode: only IDLE.</li>
- *   <li>EH lost: every goal that runs an EH motor (COLLECT, SCORE, FLOWER, the four reverse holds).</li>
- *   <li>Turret, shooter, or hood off: SCORE (no turret shot without a zero, no wheel, no hood); the shooter also blocks
- *       the B hold.</li>
- *   <li>Intake or indexer: COLLECT, FLOWER, and their reverse holds; the indexer also blocks SCORE (no feed).</li>
- *   <li>Lift, shovel, or the front wall sensor: FLOWER (CI-1 needs the lift known down; the deploy gate needs the
- *       front range).</li>
- *   <li>Odometry lost at runtime: the pose-driven goals PARK and FLOWER (the dock); intake, feed, turret, hood, and
- *       wheel keep running (7.2 "Pinpoint lost at runtime").</li>
- *   <li>IMU, Limelight, webcam, LED, gamepad, match: no goal is blocked here (their consumers degrade on their own:
- *       the fire gate's tilt and fix terms, the TeleOp LT hold standing for the webcam).</li>
- * </ul>
- * IDLE, HOLD, MANUAL, and CHECK are never blocked except by a FATAL; inside MANUAL each mechanism's own refusal still
- * applies. Pure, allocation-free.
+ * Which goals a missing, disconnected, or switched-off device blocks. A FATAL allows only IDLE; otherwise IDLE, HOLD,
+ * MANUAL, and CHECK are never blocked (MANUAL's own interlocks still apply).
  */
 public final class DegradedModes {
-    /** The 16 IO groups (the order of {@link Inputs}, the timing, tuning, and worker records excluded). */
+    /** The IO groups of {@link Inputs}. */
     public enum Device {
         HUB, DRIVE, ODOMETRY, IMU, TURRET, SHOOTER, LIFT, INDEXER, INTAKE, SHOVEL, WALLS, LIMELIGHT, WEBCAM, LED,
         GAMEPAD, MATCH
     }
 
-    /** The pit switches that mark a device off (the hood shares the shooter IO, so it has its own bit). */
-    public static final int PIT_HOOD = 1 << 16;
-
     private static final Device[] DEVICES = Device.values();
-    private static final Goal[] GOALS = Goal.values();
 
     private static int g(Goal... goals) {
         int m = 0;
@@ -45,9 +26,8 @@ public final class DegradedModes {
         return m;
     }
 
-    /** Goals each device blocks (bit = goal ordinal), by {@link Device} ordinal. */
+    /** Goals each device blocks (bit = goal ordinal). */
     private static final int[] BLOCKS = new int[DEVICES.length];
-    /** Goals the hood pit switch blocks. */
     private static final int HOOD_BLOCKS = g(Goal.SCORE);
 
     static {
@@ -70,10 +50,9 @@ public final class DegradedModes {
     }
 
     private static final String[] NAMES = {
-            "Pit.DISABLE_LIFT", "Pit.DISABLE_SHOVEL", "Pit.DISABLE_INTAKE", "Pit.DISABLE_INDEXER", "Pit.DISABLE_SHOOTER",
-            "Pit.DISABLE_TURRET", "Pit.DISABLE_HOOD", "Pit.DISABLE_WEBCAM"};
+            "Pit.DISABLE_LIFT", "Pit.DISABLE_SHOVEL", "Pit.DISABLE_INTAKE", "Pit.DISABLE_INDEXER",
+            "Pit.DISABLE_SHOOTER", "Pit.DISABLE_TURRET", "Pit.DISABLE_HOOD", "Pit.DISABLE_WEBCAM"};
 
-    /** The pit switches this loop (from the view). */
     public boolean disableLift;
     public boolean disableShovel;
     public boolean disableIntake;
@@ -83,42 +62,37 @@ public final class DegradedModes {
     public boolean disableHood;
     public boolean disableWebcam;
 
-    private int[] slots;
+    private final Tunables tunables = new Tunables(NAMES);
     private int mask;
     private int initMask;
     private boolean fatal;
     private int blocked;
 
-    public void bind(TuningView v) {
-        slots = Superstructure.slots(v, NAMES);
-    }
-
     public void fill(TuningView v) {
-        if (slots == null || v == null) {
+        if (!tunables.use(v)) {
             return;
         }
-        disableLift = Superstructure.readBool(v, slots[0], disableLift);
-        disableShovel = Superstructure.readBool(v, slots[1], disableShovel);
-        disableIntake = Superstructure.readBool(v, slots[2], disableIntake);
-        disableIndexer = Superstructure.readBool(v, slots[3], disableIndexer);
-        disableShooter = Superstructure.readBool(v, slots[4], disableShooter);
-        disableTurret = Superstructure.readBool(v, slots[5], disableTurret);
-        disableHood = Superstructure.readBool(v, slots[6], disableHood);
-        disableWebcam = Superstructure.readBool(v, slots[7], disableWebcam);
+        disableLift = tunables.getBoolean(0, disableLift);
+        disableShovel = tunables.getBoolean(1, disableShovel);
+        disableIntake = tunables.getBoolean(2, disableIntake);
+        disableIndexer = tunables.getBoolean(3, disableIndexer);
+        disableShooter = tunables.getBoolean(4, disableShooter);
+        disableTurret = tunables.getBoolean(5, disableTurret);
+        disableHood = tunables.getBoolean(6, disableHood);
+        disableWebcam = tunables.getBoolean(7, disableWebcam);
     }
 
-    /** Devices missing at INIT (from {@code HealthReport}): they stay off for the OpMode. */
+    /** A device missing at INIT stays off for the OpMode. */
     public void setInitMissing(Device d, boolean missing) {
         int bit = 1 << d.ordinal();
         initMask = missing ? initMask | bit : initMask & ~bit;
     }
 
-    /** A FATAL health finding: the drive-only safe mode (only IDLE). */
+    /** The drive-only safe mode. */
     public void setFatal(boolean f) {
         fatal = f;
     }
 
-    /** This loop's device states. */
     public void update(Inputs in, boolean ehLost) {
         int m = initMask;
         m |= bit(Device.HUB, ehLost);
@@ -150,7 +124,6 @@ public final class DegradedModes {
         return on ? 1 << d.ordinal() : 0;
     }
 
-    /** True when {@code goal} may run with this loop's devices. */
     public boolean allowed(Goal goal) {
         if (goal == null) {
             return false;
@@ -161,7 +134,7 @@ public final class DegradedModes {
         return (blocked & (1 << goal.ordinal())) == 0;
     }
 
-    /** The refusal for a blocked goal ({@link Refusal#NONE} when allowed). */
+    /** The refusal for a blocked goal; NONE when allowed. */
     public Refusal why(Goal goal) {
         if (allowed(goal)) {
             return Refusal.NONE;
@@ -186,28 +159,15 @@ public final class DegradedModes {
         return (b & (1 << goal.ordinal())) != 0;
     }
 
-    /** True when {@code d} is missing, faulted, or switched off this loop. */
     public boolean off(Device d) {
         return (mask & (1 << d.ordinal())) != 0;
     }
 
-    /** The device mask (bit = {@link Device} ordinal) for AUTO's task menu. */
     public int mask() {
         return mask;
     }
 
     public boolean fatal() {
         return fatal;
-    }
-
-    /** Goals allowed this loop (bit = goal ordinal). */
-    public int allowedMask() {
-        int m = 0;
-        for (Goal x : GOALS) {
-            if (allowed(x)) {
-                m |= 1 << x.ordinal();
-            }
-        }
-        return m;
     }
 }

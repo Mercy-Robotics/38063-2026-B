@@ -1,13 +1,10 @@
 """Turn FieldLab card files into a data/fieldlab.json section.
-Standard library only.
 
-    python tools/fieldlab/analyze.py --card FL-01 --runs fieldlab-runs/<date>/cards --date <date> --by <initials> \\
+    python tools/fieldlab/analyze.py --card FL-01 --runs fieldlab-runs/<date>/cards --date <date> --by <initials> \
         --field <label> [--runs <another folder>] [--data data/fieldlab.json] [--dry-run]
 
-Finds JDK 17 (JAVA_HOME, else javac on the PATH), compiles shared/fieldmath/src/main/java into build/fieldlab-analyze/
-with javac, runs org.firstinspires.ftc.shared.fieldmath.analyze.FieldLabAnalyze with the same arguments, then checks
-the result with tools/qbdata/schema.py (validate_fieldlab). --dry-run prints the section and writes nothing (the
-would-be file is checked from a temporary copy). Exit 0 on success, 1 on any error or schema problem.
+Compiles shared/fieldmath with JDK 17 into build/fieldlab-analyze/, runs FieldLabAnalyze, then validates the result with
+tools/qbdata/schema.py. --dry-run writes nothing. Exit 0 on success, 1 on any error or schema problem.
 """
 
 import json

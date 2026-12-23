@@ -7,33 +7,26 @@ import org.firstinspires.ftc.teamcode.io.LimelightOutputs;
 import org.firstinspires.ftc.teamcode.io.MatchInputs;
 
 /**
- * The Limelight 3A (CH USB 3.0). The SDK's poller thread holds the latest
- * result; step 3 copies its primitives into the preallocated arrays of {@link LimelightInputs} (at most
- * {@link LimelightInputs#MAX_TAGS} tags, 4 corners each) [MEASURE in FL-01 that the SDK getters do not allocate on the
- * loop thread]. No hub transaction (USB). The frame key is the result's {@code getTimestamp()}, kept bit-exact (only
- * equality is used: the {@code DUPLICATE} gate). Never throws.
+ * The Limelight 3A (CH USB): copies the SDK poller thread's latest result, no hub transaction [MEASURE FL-01 that the SDK
+ * getters do not allocate]. The frame key is the result's timestamp, kept bit-exact because only equality is used.
  * <p>
- * <b>Pipeline switch.</b> The SDK's {@code pipelineSwitch} is a blocking HTTP POST on the calling thread (a 100 ms connect
- * timeout and a 15 s read timeout), so it runs only when a pipeline is asked for ({@code pipeline >= 0}), only in INIT
- * (refused while RUNNING and after STOP: the  worker owns a switch in a match), at most once per
- * {@link #SWITCH_PERIOD_S} on the loop clock, and at most {@link #SWITCH_MAX_TRIES} times per requested pipeline; a
- * failed or thrown try counts a fault.
+ * {@code pipelineSwitch} is a blocking HTTP POST on the calling thread (a 15 s read timeout), so it runs only in INIT, once
+ * per {@link #SWITCH_PERIOD_S}, and at most {@link #SWITCH_MAX_TRIES} times per requested pipeline.
  */
 public final class LimelightIOHardware implements LimelightIO {
     private final Dev.Limelight dev;
     private final HardwareLoop loop;
     private final Faults faults;
     private final int id;
-    /** Seconds between two pipeline-switch tries (loop clock) [TUNE]. */
+    /** Seconds between two pipeline-switch tries (loop clock). */
     static final double SWITCH_PERIOD_S = 1.0;
-    /** Tries per requested pipeline before giving up for the OpMode [TUNE]. */
+    /** Tries per requested pipeline before giving up for the OpMode. */
     static final int SWITCH_MAX_TRIES = 3;
 
     private int sentPipeline = -1;
     private int triedPipeline = -1;
     private int tries;
     private double lastTryS = Double.NEGATIVE_INFINITY;
-    private long switchCalls;
 
     LimelightIOHardware(Dev.Limelight dev, HardwareLoop loop, Faults faults) {
         this.dev = dev;
@@ -50,15 +43,13 @@ public final class LimelightIOHardware implements LimelightIO {
         in.readNs = loop.nowNs();
         if (dev == null) {
             in.connected = false;
-            in.valid = false;
-            in.tagCount = 0;
+            clear(in);
             return;
         }
         try {
             in.connected = dev.connected();
             if (!dev.poll()) {
-                in.valid = false;
-                in.tagCount = 0;
+                clear(in);
                 return;
             }
             in.valid = dev.valid();
@@ -92,10 +83,14 @@ public final class LimelightIOHardware implements LimelightIO {
             faults.setConnected(id, in.connected);
         } catch (Throwable t) {
             in.connected = false;
-            in.valid = false;
-            in.tagCount = 0;
+            clear(in);
             faults.fault(id);
         }
+    }
+
+    private static void clear(LimelightInputs in) {
+        in.valid = false;
+        in.tagCount = 0;
     }
 
     @Override
@@ -113,7 +108,6 @@ public final class LimelightIOHardware implements LimelightIO {
         }
         tries++;
         lastTryS = loop.tS;
-        switchCalls++;
         try {
             if (dev.pipelineSwitch(out.pipeline)) {
                 sentPipeline = out.pipeline;
@@ -123,10 +117,5 @@ public final class LimelightIOHardware implements LimelightIO {
         } catch (Throwable t) {
             faults.fault(id);
         }
-    }
-
-    /** {@code pipelineSwitch} calls made (tests). */
-    long switchCalls() {
-        return switchCalls;
     }
 }

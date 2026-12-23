@@ -5,25 +5,16 @@ import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.firstinspires.ftc.teamcode.game.Alliance;
 import org.firstinspires.ftc.teamcode.game.FieldFrames;
 
-/**
- * The TeleOp start pose (StarterBot {@code StartChoice}): NONE, AUTO, or
- * START PLACE, stepped by RT presses. AUTO (the AUTO hand-off) is, so it is skipped while
- * {@link #setAutoAvailable} is false. A driver's press keeps the choice through an alliance change.
- * <p>
- * START PLACE is the hand placement the drivers can repeat without a jig: the robot's back against the alliance wall
- * rail, centered on the LOADING ZONE, facing away from the wall (from the {@code FieldConfig} zone and rail keys and the
- * robot's rear extent) [VERIFY with the drivers]. NONE seeds nothing (the localizer waits for a fix; the assists refuse
- * until the pose is trusted). Field frame F, meters, radians. Pure, allocation-free.
- */
+/** The TeleOp start pose, stepped by RT in INIT. NONE seeds nothing: the assists refuse until the pose is trusted. */
 public final class StartChoice {
-    /** The choices in press order. Code order is the log order: append only. */
+    /** Press order. Code order is the log order: append only. */
     public enum Option { NONE, AUTO, START_PLACE }
 
     private Option option = Option.NONE;
     private boolean driverChose;
     private boolean autoAvailable;
 
-    /** Whether a fresh AUTO hand-off exists; with one and no driver press, AUTO is the default. */
+    /** Whether an AUTO hand-off exists; with one and no driver press, AUTO is the default. */
     public void setAutoAvailable(boolean available) {
         autoAvailable = available;
         if (!driverChose) {
@@ -35,23 +26,16 @@ public final class StartChoice {
 
     private static final Option[] OPTIONS = Option.values();
 
-    /** RT pressed in INIT: the next choice (AUTO skipped when there is no hand-off). */
+    /** The next choice; AUTO is skipped without a hand-off. */
     public void next() {
         driverChose = true;
-        Option[] all = OPTIONS;
-        int i = option.ordinal();
         do {
-            i = (i + 1) % all.length;
-        } while (all[i] == Option.AUTO && !autoAvailable);
-        option = all[i];
+            option = OPTIONS[(option.ordinal() + 1) % OPTIONS.length];
+        } while (option == Option.AUTO && !autoAvailable);
     }
 
     public Option option() {
         return option;
-    }
-
-    public boolean autoAvailable() {
-        return autoAvailable;
     }
 
     /** A new OpMode. */
@@ -61,7 +45,10 @@ public final class StartChoice {
         autoAvailable = false;
     }
 
-    /** START PLACE for {@code alliance} into {@code out[0..2]} (F: x, y, heading). */
+    /**
+     * Back against the alliance wall rail, centered on the LOADING ZONE, facing away from the wall: a placement the
+     * drivers can repeat without a jig (VERIFY with them). {@code out} receives x, y, heading (F).
+     */
     public static void startPlace(Alliance alliance, double[] out) {
         double x = FieldConfig.FIELD_RAIL_INSET_M + QbConfig.Size.EXTENT_REAR_M;
         double y = 0.5 * (FieldConfig.ZONE_LOADING_RED_Y_MIN_M + FieldConfig.ZONE_LOADING_RED_Y_MAX_M);
@@ -74,12 +61,10 @@ public final class StartChoice {
         }
     }
 
-    /** True when the choice seeds a pose (START PLACE). */
     public boolean seeds() {
         return option == Option.START_PLACE;
     }
 
-    /** The short INIT label. */
     public String label() {
         switch (option) {
             case AUTO:

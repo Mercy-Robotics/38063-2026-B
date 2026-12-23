@@ -4,18 +4,15 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
-import org.junit.Assume;
-import org.junit.Before;
 import org.junit.Test;
 
 import java.io.File;
 import java.util.Map;
 
 /**
- * Truth scoring: ATE, NEES, and the per-reason confusion
- * matrix over three 60 s stretches of the match, written to {@code build/reports/loc-truth.md}. The matrix is what
- * decides {@code TAG_D2_GATE_ENABLED} (8.6 [C]). The scorer's own arithmetic is checked first on known answers (always
- * runs); the robot part is gated until CORE phase B.
+ * ATE, NEES, and the per-reason confusion matrix over three 60 s stretches, written to {@code
+ * build/reports/loc-truth.md}. The matrix decides {@code TAG_D2_GATE_ENABLED}. The scorer is first checked on known
+ * answers.
  */
 public class FusionTruthScoreTest {
     @Test
@@ -40,7 +37,7 @@ public class FusionTruthScoreTest {
         assertEquals(0.5, t.acceptedBadFraction("tag"), 1e-12);
         t.nis("wall", 2.0, 1);
         assertEquals(2.0, t.nis.get("wall").mean(), 1e-12);
-        // The turned-in-place detector: 1.2 s at 120 deg/s, still, plan 0: trips; a planned turn does not.
+        // 1.2 s at 120 deg/s while still with no planned turn trips the detector; a planned turn does not.
         for (int i = 0; i < 60; i++) {
             t.spin(i * 0.02, 0.02, StrictMath.toRadians(120.0), 0.0, 0.0);
         }
@@ -55,11 +52,10 @@ public class FusionTruthScoreTest {
 
     @Test
     public void matchStretchesAreScoredAndReported() {
-        Assume.assumeTrue("LocSimGate.WIRED (CORE phase B)", LocTruth.wired());
         LocTruth all = new LocTruth();
         for (long seed = 1; seed <= 3; seed++) {
-            Scenarios.LocRun run = Scenarios.locMatch(seed, new SimKineticPort());
-            Scenarios.runAuto(run, 60.0);
+            LocScenarios.LocRun run = LocScenarios.locMatch(seed, new SimKineticPort());
+            LocScenarios.runAuto(run, 60.0);
             all.merge(run.truth);
         }
         File f = all.writeReport("FusionTruthScoreTest: 3 seeds, 60 s");

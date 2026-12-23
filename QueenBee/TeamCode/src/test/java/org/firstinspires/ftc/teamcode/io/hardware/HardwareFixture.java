@@ -4,10 +4,7 @@ import org.firstinspires.ftc.teamcode.core.Clock;
 import org.firstinspires.ftc.teamcode.io.OdometryIO;
 import org.firstinspires.ftc.teamcode.io.Parts;
 
-/**
- * The real hardware world over plain fakes, for tests outside this package (the device adapters are package-private):
- * {@code arch/OdometryWrittenOnceTest} counts what reaches the fake Pinpoint.
- */
+/** The real hardware world over fakes, for tests outside this package. */
 public final class HardwareFixture {
     private final Fakes.Source src = new Fakes.Source();
     private final Fakes.FakeClock clock = new Fakes.FakeClock();

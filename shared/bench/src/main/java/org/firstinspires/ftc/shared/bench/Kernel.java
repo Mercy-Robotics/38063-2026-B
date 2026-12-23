@@ -1,17 +1,11 @@
 package org.firstinspires.ftc.shared.bench;
 
 /**
- * One benchmark kernel: the same code timed on the hub (FL-03) and on the
- * laptop ({@code BenchKernelsTest}), so the hub factor F = hub ns / laptop ns compares the same work.
- * <p>
- * Contract: {@link #setup()} allocates everything once; {@link #call(int)} is a pure function of {@code i} given the
- * setup state (it resets any working state it uses), allocates nothing (K7 excepted: the pathfinder allocates, and its
- * bytes are reported), and returns a checksum so the JIT cannot drop the work. The checksum of one run is the wrapping
- * sum of {@code call(i)} for {@code i = 0 .. callsPerRun() - 1}; it equals {@link #expectedChecksum()} on every JVM,
- * because the kernels use only IEEE arithmetic, {@code Math.sqrt}, and {@code StrictMath}.
+ * A benchmark kernel. {@link #call} is a pure, allocation-free function of {@code i} (K7 excepted); IEEE arithmetic
+ * only, so checksums match on every JVM.
  */
 public interface Kernel {
-    /** The id ({@code K1} ... {@code K7}, or {@code K7grid} for the pathfinder's grid build). */
+    /** {@code K1} ... {@code K7}, or {@code K7grid}. */
     String id();
 
     /** Allocates every buffer and table once. */

@@ -13,11 +13,6 @@ import org.firstinspires.ftc.teamcode.io.IndexerInputs;
 import org.firstinspires.ftc.teamcode.io.IndexerOutputs;
 import org.junit.Test;
 
-/**
- * Indexer (moves the IndexerLogicTest sensor cases): a Kinetic ROLLER, the S2 debounce
- * (rise and fall times, one edge each), the S1 pass with its type vote (an opponent sample wins ties), the gate crank
- * power passed through clamped.
- */
 public class IndexerTest {
     private final Indexer ix = new Indexer(null);
     private final IndexerInputs in = new IndexerInputs();
@@ -41,23 +36,23 @@ public class IndexerTest {
     @Test
     public void s2IsDebouncedWithOneEdgeEachWay() {
         double t = 0.0;
-        ix.read(in, Alliance.RED, t, false);
+        ix.read(in, Alliance.RED, t);
         in.s2Blocked = true;
-        ix.read(in, Alliance.RED, t += 0.001, false);
+        ix.read(in, Alliance.RED, t += 0.001);
         assertFalse("not yet held for the rise time", ix.s2Blocked());
         in.s2Blocked = false;
-        ix.read(in, Alliance.RED, t += 0.001, false);
+        ix.read(in, Alliance.RED, t += 0.001);
         in.s2Blocked = true;
-        ix.read(in, Alliance.RED, t += 0.001, false);
-        ix.read(in, Alliance.RED, t += ix.s2RiseS, false);
+        ix.read(in, Alliance.RED, t += 0.001);
+        ix.read(in, Alliance.RED, t += ix.s2RiseS);
         assertTrue(ix.s2Blocked());
         assertTrue(ix.s2Rising());
-        ix.read(in, Alliance.RED, t += 0.001, false);
+        ix.read(in, Alliance.RED, t += 0.001);
         assertFalse("one edge", ix.s2Rising());
         in.s2Blocked = false;
-        ix.read(in, Alliance.RED, t += 0.001, false);
+        ix.read(in, Alliance.RED, t += 0.001);
         assertTrue(ix.s2Blocked());
-        ix.read(in, Alliance.RED, t += ix.s2FallS, false);
+        ix.read(in, Alliance.RED, t += ix.s2FallS);
         assertFalse(ix.s2Blocked());
         assertTrue(ix.s2Falling());
     }
@@ -65,27 +60,27 @@ public class IndexerTest {
     @Test
     public void s1VotesAType() {
         color(200, 180, 10, 20.0);
-        ix.read(in, Alliance.RED, 0.0, false);
+        ix.read(in, Alliance.RED, 0.0);
         assertTrue(ix.s1PassStart());
         assertTrue(ix.freshSampleThisLoop());
         assertEquals(BallType.POLLEN, ix.lastSampleType());
-        ix.read(in, Alliance.RED, 0.01, false);
+        ix.read(in, Alliance.RED, 0.01);
         assertEquals(BallType.POLLEN, ix.vote());
         color(200, 10, 10, 20.0);
-        ix.read(in, Alliance.RED, 0.02, false);
-        ix.read(in, Alliance.RED, 0.03, false);
+        ix.read(in, Alliance.RED, 0.02);
+        ix.read(in, Alliance.RED, 0.03);
         assertEquals("2 of 4 is no majority", BallType.UNKNOWN, ix.vote());
         color(10, 10, 200, 20.0);
-        ix.read(in, Alliance.RED, 0.04, false);
+        ix.read(in, Alliance.RED, 0.04);
         assertEquals(BallType.UNKNOWN, ix.vote());
-        ix.read(in, Alliance.RED, 0.045, false);
+        ix.read(in, Alliance.RED, 0.045);
         assertEquals("opponent samples win ties (2, 2, 2)", BallType.OPPONENT_NECTAR, ix.vote());
         color(0, 0, 0, 200.0);
-        ix.read(in, Alliance.RED, 0.05, false);
+        ix.read(in, Alliance.RED, 0.05);
         assertTrue(ix.s1PassEnd());
         assertFalse(ix.s1Present());
         color(10, 10, 200, 20.0);
-        ix.read(in, Alliance.BLUE, 0.06, false);
+        ix.read(in, Alliance.BLUE, 0.06);
         assertEquals("a new pass resets the vote", 1, ix.voteSamples());
         assertEquals(BallType.OWN_NECTAR, ix.vote());
     }
@@ -94,10 +89,10 @@ public class IndexerTest {
     public void staleOrFarReadsAreNotSamples() {
         in.s1Fresh = false;
         in.s1DistMm = 10.0;
-        ix.read(in, Alliance.RED, 0.0, false);
+        ix.read(in, Alliance.RED, 0.0);
         assertFalse(ix.s1Present());
         color(200, 180, 10, Double.NaN);
-        ix.read(in, Alliance.RED, 0.01, false);
+        ix.read(in, Alliance.RED, 0.01);
         assertFalse(ix.s1Present());
         assertEquals(BallType.UNKNOWN, ix.vote());
     }

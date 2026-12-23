@@ -20,11 +20,8 @@ import org.firstinspires.ftc.shared.fieldmath.FieldLabKeys.Sd;
 import org.firstinspires.ftc.shared.fieldmath.FieldLabKeys.Tx;
 
 /**
- * The generator of {@code fieldlab/full-fixture.json}: every M2 section filled with clearly synthetic
- * numbers (round costs such as 2 ms, tag rows such as 400 mm; never a measurement or a field dimension). Each
- * distribution is built from samples placed so its p50, p95, p99, and max are exactly the round values given, so the
- * bins agree with the percentiles. {@code FullFixtureTest} keeps the resource equal to this output; regenerate with
- * {@code -PupdateGolden=full-fixture}. SHARED, ANALYZE, and SIM tests read the resource.
+ * Generates {@code fieldlab/full-fixture.json} from synthetic round numbers; regenerate with {@code
+ * -PupdateGolden=full-fixture}.
  */
 final class FullFixture {
     static final String RESOURCE = "fieldlab/full-fixture.json";
@@ -353,10 +350,7 @@ final class FullFixture {
         return Distribution.fromSamples(samples, FieldLabKeys.SLOW_BIN_MS, FieldLabKeys.SLOW_BINS).toJson();
     }
 
-    /**
-     * {@code n} samples whose nearest-rank p50, p95, p99, and max are exactly {@code p[0..3]}: evenly spaced in
-     * (0.8 p50, p50], (p50, p95], (p95, p99], and (p99, max], each segment ending on its value.
-     */
+    /** {@code n} samples whose nearest-rank p50, p95, p99, and max are exactly {@code p}. */
     static Map<String, Object> dist(int n, double[] p, double binWidth, int bins) {
         return Distribution.fromSamples(samples(n, p), binWidth, bins).toJson();
     }

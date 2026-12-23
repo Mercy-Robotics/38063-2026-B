@@ -1,7 +1,6 @@
 package org.firstinspires.ftc.teamcode.localization;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
@@ -10,11 +9,7 @@ import org.firstinspires.ftc.teamcode.game.Alliance;
 import org.firstinspires.ftc.teamcode.math.Kalman3;
 import org.junit.Test;
 
-/**
- * Decision 15 and (ported from the skeleton test, SI): contact anchors at the GARDEN corner and the
- * LOADING ZONE through the range layer; each anchor reason; FLOWER_DOCK refused while SHOVEL-SPEC-v2 is unapproved.
- * The skeleton's drift record ({@code PoseDrift}) was removed phase B; {@code DriftMeterTest} covers drift.
- */
+/** Contact anchors at the GARDEN corner and the LOADING ZONE through the range layer, and each refusal reason. */
 public class ContactAnchorsTest {
     private static final double DEG = Math.PI / 180.0;
     private static final long DT_NS = 20_000_000L;
@@ -45,7 +40,7 @@ public class ContactAnchorsTest {
             for (double t = 0; t < seconds - 1e-9; t += 0.02) {
                 now += DT_NS;
                 rl.beginLoop(0, 0, 0);
-                if (a.process(now, al, speed, omega, fwd, left, false, rl, rec)) {
+                if (a.process(now, al, speed, omega, fwd, left, rl, rec)) {
                     n++;
                 }
             }
@@ -111,7 +106,7 @@ public class ContactAnchorsTest {
         assertEquals(expectX, b.rl.bestX(), 0.001);
         assertTrue(b.rl.bestX() > INSET + FRONT + 0.02);
         assertEquals(y, b.rl.bestY(), 1e-9);
-        assertEquals(188.0 * DEG, Angles2.wrapPositive(b.rl.bestH()), 1e-9);
+        assertEquals(188.0 * DEG, Math.PI * 2 + b.rl.bestH(), 1e-9);
         // outside the zone along the wall: stalled and pushing, but NOT_AT_STATION
         Bed out = new Bed(INSET + FRONT, FieldConfig.ZONE_LOADING_RED_Y_MIN_M - 0.3, Math.PI);
         assertEquals(0, out.run(1.0, 0.01, 0.0, 0.2, 0.0, Alliance.RED));
@@ -158,33 +153,11 @@ public class ContactAnchorsTest {
     }
 
     @Test
-    public void flowerDockIsRefusedWhileShovelV2IsUnapproved() {
-        Bed b = new Bed(1.0, 1.0, 0.0);
-        assertFalse(b.p.flowerDockEnabled);
-        b.now += DT_NS;
-        assertFalse(b.a.process(b.now, Alliance.RED, 0.0, 0.0, 0.2, 0.0, true, b.rl, b.rec));
-        assertEquals(RejectReason.ANCHORS_DISABLED, b.a.lastReason());
-        assertEquals(ContactAnchors.Station.FLOWER_DOCK, b.a.lastStation());
-        // even switched on, M3 has no dock stop to anchor to [VERIFY SHOVEL-v2]
-        b.p.flowerDockEnabled = true;
-        assertFalse(b.a.process(b.now + DT_NS, Alliance.RED, 0.0, 0.0, 0.2, 0.0, true, b.rl, b.rec));
-        assertEquals(RejectReason.ANCHORS_DISABLED, b.a.lastReason());
-    }
-
-    @Test
-    public void theStartSeedSigmasAreSection76() {
+    public void theStartSeedSigmas() {
         double[] s = new double[3];
         ContactAnchors.startSigmas(s);
         assertEquals(0.003, s[0], 1e-12);
         assertEquals(0.025, s[1], 1e-12);
         assertEquals(1.5 * DEG, s[2], 1e-12);
-    }
-
-    /** Angles in [0, 2 pi). */
-    static final class Angles2 {
-        static double wrapPositive(double a) {
-            double t = a % (2 * Math.PI);
-            return t < 0 ? t + 2 * Math.PI : t;
-        }
     }
 }

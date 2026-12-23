@@ -7,11 +7,7 @@ import static org.junit.Assert.fail;
 import org.junit.Assume;
 import org.junit.Test;
 
-/**
- * {@code GoldenGuardTest} (SIM-3D-DESIGN 10.6, committed logs stay manual): {@code -PupdateGolden=<name>} is refused
- * while any local field or model override is set ({@code qb.fieldCad}, {@code qb.robotModel},
- * {@code qb.hiveHalfSwingDeg}, {@code qb.ascopeCenterM}), and a name that was not asked for is simply false.
- */
+/** {@code -PupdateGolden=<name>} is refused while any local field or model override is set, so committed logs stay manual. */
 public class GoldenGuardTest {
     private static final String NAME = "guard-test";
 

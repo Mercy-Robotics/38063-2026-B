@@ -7,11 +7,7 @@ import static org.junit.Assert.assertTrue;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.junit.Test;
 
-/**
- * Override scope: each override clears exactly one named reason;
- * {@code HAND_SHOT_IGNORES_FIX} clears only {@code NO_RECENT_FIX}; nothing clears {@code HOLD_FIRE} or
- * {@code RULE_LOCK}.
- */
+/** Each override clears exactly one reason; nothing clears {@code HOLD_FIRE} or {@code RULE_LOCK}. */
 public class FireOverrideScopeTest {
     private static final double DEG = Math.PI / 180.0;
 
@@ -65,7 +61,6 @@ public class FireOverrideScopeTest {
         a.fixAgeS = 4.0;
         g.evaluate(a, FireGateTest.solution(a), FireMode.AIM_ASSIST, Double.NaN, out);
         assertTrue(out.isBlocked(FireReason.NO_RECENT_FIX));
-        // nor an untrusted pose (it clears the reason, so check the hand shot permits and the sub-reason is gone)
         ShotInputs b = FireGateTest.healthy();
         b.fixAgeS = 4.0;
         g.evaluate(b, new ShotSolution(), FireMode.HAND_SHOT, Double.NaN, out);

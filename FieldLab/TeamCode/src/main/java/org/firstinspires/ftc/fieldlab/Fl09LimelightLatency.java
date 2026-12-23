@@ -14,25 +14,8 @@ import java.io.File;
 import java.util.Locale;
 
 /**
- * FL-09 Limelight Latency. Part picked in INIT with
- * D-pad left and right, the pipeline index with D-pad up and down (default 0):
- * <ul>
- *   <li><b>a</b> (Read, on blocks): 60 s of frames: capture, targeting, and staleness latencies and the hub stamp
- *       against the read time;</li>
- *   <li><b>c</b> (Read, on blocks): frames per second over 60 s with 1, 2, then 4 tags in view (the screen asks;
- *       {@code part} = {@code c1}, {@code c2}, {@code c4});</li>
- *   <li><b>d</b> (Stand-back, floor, user present, clamp 0.4): turning in place back and forth
- *       {@link TurnSweep#SWEEP_DEG} each side (inside the camera's view) at 30, 60, 90, then 180 deg/s with a
- *       heading-rate loop on the hub IMU: detection rate and bearing noise. Each row carries the IMU's measured rate
- *       and heading offset, so the analyzer files frames by the rate reached and leaves out frames outside the view.
- *       {@code HeadingCheck} (Pinpoint against the hub IMU) is active: a disagreement over 10 deg [est], a bad or
- *       not-READY Pinpoint read, an unreadable IMU heading or rate, or the guard's stall stop (power at least 0.3 for
- *       0.75 s while turning under 5 deg/s) stops the wheels at zero power. The Pinpoint is referenced only after
- *       1 s still.</li>
- * </ul>
- * Part (b), light to detection, waits for a light setup. Rows: one per tag per new frame (a frame with no tag
- * gives one row with {@code id} -1); {@code turnDps} is the part-d nominal rate (0 otherwise), {@code measuredDps} and
- * {@code offDeg} the IMU rate and heading offset at the read (part d only).
+ * FL-09: a latencies, c frames per second by tag count, d turning detection (floor, clamp 0.4, user present). Part d
+ * stops on a heading disagreement, bad read, or stall. {@code id} -1 marks a frame with no tag.
  */
 @TeleOp(name = "FL-09 Limelight Latency", group = "FieldLab")
 public class Fl09LimelightLatency extends FieldLabOpMode {
@@ -225,7 +208,7 @@ public class Fl09LimelightLatency extends FieldLabOpMode {
         }
     }
 
-    /** Reads the Pinpoint and the IMU and runs the AUTO-SPIN checks; false when the card stopped. */
+    /** Reads the Pinpoint and the IMU and runs the heading checks; false when the card stopped. */
     private boolean sense(long nowNs) {
         try {
             dev.pinpoint.update();

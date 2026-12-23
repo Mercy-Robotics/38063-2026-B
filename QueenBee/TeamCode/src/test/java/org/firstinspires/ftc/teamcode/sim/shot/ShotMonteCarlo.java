@@ -10,16 +10,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-/**
- * Monte Carlo tables over shot records: the reliability table (make rate, fired share, refusal
- * share per piece and range bin), the P(make) calibration table, and a make map
- * (range by bearing cells) written as CSV and Markdown under {@code TeamCode/build/reports/shot-sim/}. No WPILOG (the
- * sim has no log writer for shot records yet).
- */
+/** Tables over shot records, written under {@code TeamCode/build/reports/shot-sim/}. */
 public final class ShotMonteCarlo {
     public static final String REPORT_DIR = "build/reports/shot-sim";
 
-    /** One kept shot (a copy of the rig's reused record). */
     public static final class Row {
         public int piece;
         public double rangeM;
@@ -98,18 +92,17 @@ public final class ShotMonteCarlo {
         return n;
     }
 
-    /** Makes over fired shots (refusals are not misses). NaN when nothing fired. */
+    /** Makes over fired shots; NaN when nothing fired. */
     public double makeRateOfFired() {
         int f = fired();
         return f == 0 ? Double.NaN : made() / (double) f;
     }
 
-    /** Makes over all attempts (a refusal counts as no make). */
+    /** Makes over all attempts; a refusal counts as no make. */
     public double makeRateOfAll() {
         return rows.isEmpty() ? Double.NaN : made() / (double) rows.size();
     }
 
-    /** The share of attempts the policy fired. */
     public double firedShare() {
         return rows.isEmpty() ? Double.NaN : fired() / (double) rows.size();
     }
@@ -125,7 +118,7 @@ public final class ShotMonteCarlo {
         return s;
     }
 
-    /** P(make) calibration over fired shots: per 0.1 bin, {count, mean predicted, observed}. */
+    /** Over fired shots, per 0.1 bin: {count, mean predicted, observed}. */
     public double[][] calibration() {
         double[][] t = new double[10][3];
         for (Row r : rows) {
@@ -147,7 +140,7 @@ public final class ShotMonteCarlo {
         return t;
     }
 
-    /** The reliability table as Markdown: per piece and range bin (bin width in m). */
+    /** Per piece and range bin (bin width in m). */
     public String reliabilityMarkdown(double binM) {
         StringBuilder sb = new StringBuilder();
         sb.append("| piece | range (m) | attempts | fired | made | make of fired | make of all |\n");
@@ -166,7 +159,6 @@ public final class ShotMonteCarlo {
         return sb.toString();
     }
 
-    /** The calibration table as Markdown. */
     public String calibrationMarkdown() {
         StringBuilder sb = new StringBuilder();
         sb.append("| P(make) bin | shots | mean predicted | observed |\n|---|---|---|---|\n");
@@ -181,7 +173,6 @@ public final class ShotMonteCarlo {
         return sb.toString();
     }
 
-    /** Refusal and outcome counts. */
     public String outcomesMarkdown() {
         java.util.TreeMap<String, Integer> m = new java.util.TreeMap<>();
         for (Row r : rows) {
@@ -195,7 +186,7 @@ public final class ShotMonteCarlo {
         return sb.toString();
     }
 
-    /** Writes {@code <name>.csv} (every row) and {@code <name>.md} (the tables) to the report folder. */
+    /** Writes {@code <name>.csv} (every row) and {@code <name>.md} (the tables). */
     public File write(String header) throws IOException {
         File dir = new File(REPORT_DIR);
         if (!dir.isDirectory() && !dir.mkdirs()) {
@@ -226,7 +217,7 @@ public final class ShotMonteCarlo {
         return md;
     }
 
-    /** Make map: range rows by bearing columns (the distinct values in the rows). */
+    /** Range rows by bearing columns. */
     public String makeMapMarkdown() {
         java.util.TreeSet<Double> ranges = new java.util.TreeSet<>();
         java.util.TreeSet<Double> bearings = new java.util.TreeSet<>();

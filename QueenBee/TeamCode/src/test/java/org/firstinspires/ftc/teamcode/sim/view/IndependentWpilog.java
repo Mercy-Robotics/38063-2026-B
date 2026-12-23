@@ -10,11 +10,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * A second WPILOG reader for the sim view tests, written from the format spec (wpiutil {@code datalog.adoc}) with
- * {@link ByteBuffer} and no code shared with {@code logging/WpilogReader} or {@code WpilogWriter}, so a round trip
- * through it checks the bytes rather than one class against its own inverse. It also decodes WPILib struct entries the
- * way AdvantageScope does: from the {@code /.schema/struct:<Name>} records in the file itself (field list
- * {@code <type> <name>} separated by {@code ;}, {@code double} = 8 bytes little-endian, nested structs by name).
+ * A second WPILOG reader written from the format spec, sharing no code with the writer, so round trips check the
+ * bytes; decodes structs from the file's schemas.
  */
 final class IndependentWpilog {
     static final class Entry {
@@ -104,7 +101,7 @@ final class IndependentWpilog {
         return byName.get(name);
     }
 
-    // ------------------------------------------------------------------------------------------------ structs
+    // ---- structs
 
     /** Bytes of one struct of {@code name}, from the file's schemas. */
     int structSize(String name) {

@@ -1,9 +1,6 @@
 package org.firstinspires.ftc.teamcode.nav.avoid;
 
-/**
- * The avoidance filter's answer for one loop: the filtered field velocity command, the speed scale it
- * applied, and why. Preallocated. Contract file: only the integrator changes it.
- */
+/** The avoidance filter's answer for one loop. Preallocated. */
 public final class AvoidResult {
     public static final int CLEAR = 0;
     public static final int SLOW_NEAR_ROBOT = 1;
@@ -20,13 +17,13 @@ public final class AvoidResult {
     public double omegaRadPerS;
     /** Speed scale applied, 0 to 1. */
     public double scale = 1.0;
-    /** The strongest rule that acted ({@link #CLEAR} when none). */
+    /** The strongest rule that acted ({@link #CLEAR}: none). */
     public int reason = CLEAR;
     /** The robot track that caused it (-1 = none). */
     public int track = -1;
     /** Time to contact with that track (s; infinite when none). */
     public double timeToContactS = Double.POSITIVE_INFINITY;
-    /** Ask the path layer for a re-path (blocked lane, yield timeout, push limit). */
+    /** Ask the path layer for a new path. */
     public boolean repath;
 
     public void clear() {

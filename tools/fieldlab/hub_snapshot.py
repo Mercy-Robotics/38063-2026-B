@@ -1,20 +1,14 @@
-"""Back up, check, and restore the Control Hub files FieldLab must leave exactly as it found them. Standard library only.
+"""Back up, check, and restore the Control Hub files FieldLab must leave as it found them.
 
     python tools/fieldlab/hub_snapshot.py backup --out fieldlab-runs/<date>/before
     python tools/fieldlab/hub_snapshot.py pull-cards --out fieldlab-runs/<date>/cards
     python tools/fieldlab/hub_snapshot.py restore --from fieldlab-runs/<date>/before [--cards <folder>] [--discard-cards]
     python tools/fieldlab/hub_snapshot.py check --against fieldlab-runs/<date>/before
 
-, and Kinetic's K8 rules: the files
-are the robot configurations (/sdcard/FIRST/*.xml), Kinetic's storage folder (/sdcard/FIRST/kinetic/), and the
-competition flag file (/sdcard/FIRST/kinetic.competition, which may be absent: deleting it turns competition mode off,
-so it is restored exactly, present or absent). Kinetic's tunables.json and server.json are never written except as the
-byte copy from the backup; a restore that gave an old file a new modification time could make it win over a newer
-APK copy, so every restored file gets its time back.
-
-The hub side uses only `adb pull -a`, `adb push`, and `adb shell` with sha256sum, stat -c, ls, find, rm, and touch -d
-(toybox on the Control Hub). Times are whole seconds (stat %Y); `touch -d @<seconds>` [VERIFY on the hub: toybox
-touch accepts the @seconds form].
+The files are the robot configurations, Kinetic's storage folder, and the competition flag (deleting it turns
+competition mode off, so it is restored exactly, present or absent). tunables.json and server.json are only ever written
+as the byte copy from the backup, and restored files get their times back so an old file never wins over a newer APK
+copy. [VERIFY on the hub: toybox touch accepts -d @seconds.]
 """
 
 import argparse
@@ -30,7 +24,7 @@ KINETIC_DIR = FIRST + "/kinetic"
 FLAG_FILE = FIRST + "/kinetic.competition"
 FIELDLAB_DIR = FIRST + "/fieldlab"
 FIELDLAB_XML = FIRST + "/FieldLab.xml"
-NEVER_WRITTEN = ("tunables.json", "server.json")  # Kinetic K8: only ever the byte copy from the backup
+NEVER_WRITTEN = ("tunables.json", "server.json")  # only ever the byte copy from the backup
 SNAPSHOT = "snapshot.json"
 FILES = "files"
 CONFIRM_WORD = "RESTORE"

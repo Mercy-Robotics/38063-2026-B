@@ -16,12 +16,11 @@ import org.firstinspires.ftc.teamcode.teleop.TeleOpMode;
 import org.junit.Test;
 
 /**
- * {@code RequestsLogTest}: {@link Requests} round-trips through a {@link LogRecord} in a fixed layout (the
- * same size empty or full), every field survives, the replayed asks give the same goal and source, and {@code copyFrom}
- * copies everything. Replay feeds the logged requests back, so a lost field would change a decision in replay.
+ * {@link Requests} round-trips through a {@link LogRecord} in a fixed layout; a lost field would change a decision in
+ * replay.
  */
 public class RequestsLogTest {
-    /** The documented size: ask count, 16 ask slots of two bytes, then 20 bytes of flags and values. */
+    /** Ask count, 16 ask slots of two bytes, then 20 bytes of flags and values. */
     private static final int SIZE = 4 + 2 * Requests.MAX_ASKS + 20;
 
     static Requests full() {
@@ -132,19 +131,8 @@ public class RequestsLogTest {
     }
 
     @Test
-    public void copyFromCopiesEverything() {
-        Requests q = full();
-        Requests c = new Requests();
-        c.ask(Goal.CHECK, Source.AUTO);
-        c.copyFrom(q);
-        assertArrayEquals(bytes(q), bytes(c));
-        assertSame(q.goal(), c.goal());
-        assertSame(q.goalSource(), c.goalSource());
-    }
-
-    @Test
     public void readingTwiceGivesTheSameState() {
-        // read() starts from a cleared state, so a reused object never keeps an ask from an earlier record.
+        // read() starts from a cleared state, so a reused object never keeps an ask from an earlier record
         Requests target = new Requests();
         LogRecord r = new LogRecord();
         full().write(r);

@@ -14,10 +14,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The sim Limelight's camera: projected corners and
- * no-crosshair angles match a camera built here by hand (basis vectors, not the plant's rotation matrices), at the
- * capture-time pose; the latency fields, hub stamp, and frame key line up; dropouts, reboots, latency spikes,
- * occlusion, range, and a TIP behave; and no sim file calls the robot's tag solver or camera chain.
+ * Checks the camera against projections built by hand, plus latency, faults, occlusion, range, and TIPs; no sim
+ * file may call the robot's tag solver.
  */
 public class TagCameraTest {
     private static final double MID = FieldConfig.FIELD_SIZE_M / 2.0;
@@ -98,7 +96,7 @@ public class TagCameraTest {
         double cy = MID - FieldConfig.HIVE_TAG_ROW_UP_OUT_M;
         double cz = FieldConfig.HIVE_TAG_ROW_UP_Z_M;
         double h = 3.25 * 0.0254 / 2.0;            // Competition Manual TU13 9.9
-        // Face straight down (tilt placeholder 0): in-plane axes +x and n x (+x) = -y... corners in the plant's order.
+        // Face straight down: corners in the plant's order.
         double[][] out = new double[5][];
         out[0] = new double[]{cx, cy, cz};
         double[][] signs = {{-h, -h}, {h, -h}, {h, h}, {-h, h}};

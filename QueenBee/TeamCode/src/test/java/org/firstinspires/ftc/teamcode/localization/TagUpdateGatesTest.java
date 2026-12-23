@@ -10,11 +10,7 @@ import org.firstinspires.ftc.teamcode.game.TagMap;
 import org.firstinspires.ftc.teamcode.io.MatchInputs;
 import org.junit.Test;
 
-/**
- * (one class for both gate lists): every tag reason alone, the order when
- * two hold at once, STALE from a capture time after the read, TURNING_TOO_FAST from a spike inside the window,
- * HEADING_JUMP at the AUTO and TeleOp limits, the {@code EST_} reasons, INIT refinement, and the first lock.
- */
+/** Every tag refusal alone, the order when two hold at once, INIT refinement, and the first lock. */
 public class TagUpdateGatesTest {
     private static final double DEG = Math.PI / 180.0;
 
@@ -141,7 +137,6 @@ public class TagUpdateGatesTest {
                 assertEquals(cell, TagMap.cellOf(id));
             }
         }
-        assertTrue(rig.loc.tagUpdate().notGoalDrops() > 0);
     }
 
     @Test
@@ -196,7 +191,7 @@ public class TagUpdateGatesTest {
     public void aCenterInsideTheHiveFrameIsOutOfBounds() {
         TagUpdate t = new TagUpdate(new TagUpdate.Params(), CameraChain.fromConfig());
         double mid = FieldConfig.FIELD_SIZE_M / 2.0;
-        assertTrue("under the HIVE frame (9.6)", t.outOfBounds(mid, mid, 0.0));
+        assertTrue("under the HIVE frame", t.outOfBounds(mid, mid, 0.0));
         assertTrue(t.outOfBounds(mid + FieldConfig.HIVE_FRAME_WIDTH_M / 2.0 - 0.01, mid, 0.0));
         assertFalse("beside the frame", t.outOfBounds(mid + FieldConfig.HIVE_FRAME_WIDTH_M / 2.0 + 0.30, mid, 0.0));
         assertFalse("in front of the frame", t.outOfBounds(mid, mid - FieldConfig.HIVE_FRAME_DEPTH_M / 2.0 - 0.30, 0.0));

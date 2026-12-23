@@ -7,10 +7,8 @@ import org.firstinspires.ftc.teamcode.sim.ShovelPlant;
 import org.junit.Test;
 
 /**
- * {@code ShovelPlantV2Test}: the v2 bail angle alpha, the INSERT shoes and STOW pads as
- * hard stops, the slip hub (and that the feedback, read before the hub, cannot see a slip), gravity about the
- * over-center angle, the feedback volts, and limp with the PWM off. Every number is from the provisional SHOVEL-SPEC-v2
- * or an estimate [VERIFY SHOVEL-v2]; the test checks the plant's behavior against its own constants.
+ * Bail stops, slip hub (feedback cannot see a slip), gravity, feedback volts, and limp, against the plant's
+ * constants [VERIFY SHOVEL-v2].
  */
 public class ShovelPlantV2Test {
     private static final double H = 0.002;

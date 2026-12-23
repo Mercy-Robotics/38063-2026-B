@@ -9,14 +9,7 @@ import org.firstinspires.ftc.teamcode.logging.AScopeFrame;
 import org.firstinspires.ftc.teamcode.sim.ball.Hives;
 import org.junit.Test;
 
-/**
- * {@code HiveViewTest} (SIM-3D-DESIGN 3.4, 5.3, 10.3): each HIVE's angle
- * ({@code AScope/Field/Elements/hive*}) at both stops and level is {@code phi = -s * halfSwing}, a right-hand rotation
- * about the axis from the red HIVE's pivot toward the blue one's, so -0.5236 rad raises the audience-side CELL and
- * +0.5236 the rear one; a HIVE model's pose (for a custom viewer asset) is the manual pivot in frame A and
- * {@code Rotation3d(phi, 0, PI / 2)}. The half swing is {@code hive.halfSwing} from data/field.json
- * ({@link Hives#HALF_SWING_RAD}, 30 deg) unless the local override names another.
- */
+/** Each HIVE's angle is {@code -s * halfSwing}, and its pose is the manual pivot with that rotation. */
 public class HiveViewTest {
     private static final double EPS = 1e-12;
 
@@ -138,7 +131,7 @@ public class HiveViewTest {
         double[] out = new double[3];
         double mid = FieldConfig.FIELD_SIZE_M / 2.0;
         double z = FieldConfig.HIVE_PIVOT_Z_M;
-        // a point at the pivot height on the audience side, placed at s = 0, at s = +1 rises by r sin(half)
+        // a point at pivot height on the audience side rises by r sin(half) at s = +1
         v.ride(Hives.RED, 0.0, 1.0, 1.5, mid - 0.4, z, out, 0);
         assertEquals(1.5, out[0], EPS);
         assertEquals(mid - 0.4 * StrictMath.cos(Hives.HALF_SWING_RAD), out[1], EPS);

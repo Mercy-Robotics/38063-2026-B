@@ -1,19 +1,13 @@
 package org.firstinspires.ftc.teamcode.core;
 
-
 /**
- * Step 1 of the loop: one clock reading becomes {@code t}, the measured
- * {@code dt}, the capped {@code dt}, and the loop index. The cap is 0.05 s [TUNE]; a gap over 0.15 s [TUNE] is
- * {@code LONG_GAP}: every derivative and filter re-seeds ({@link LoopContext#reseed}) and the capped {@code dt} is 0
- * for that loop. An EH probe loop (up to about 65 ms) is therefore capped, not a gap. Pure; no clock of its own.
- * <p>
- * The Kinetic explicit-step checks of {@code DtGuardTest} (measured, uncapped {@code dt} into mechanism control) wait
- * for the mechanisms.
+ * Turns the loop's one clock reading into {@code t}, the measured and capped {@code dt}, and the loop index. After a
+ * long gap every derivative and filter re-seeds and the capped {@code dt} is 0.
  */
 public final class DtGuard {
-    /** The largest {@code dt} limiters and integrators see (s) [TUNE]. */
+    /** The largest {@code dt} that limiters and integrators see (s). */
     public static final double DT_CAP_S = 0.05; // VERIFY
-    /** A loop gap over this is LONG_GAP (s) [TUNE]. */
+    /** A loop gap over this re-seeds (s). */
     public static final double LONG_GAP_S = 150 / 1000.0; // VERIFY
     private static final long LONG_GAP_NS = 150 * 1_000_000L; // VERIFY
 
@@ -24,13 +18,11 @@ public final class DtGuard {
     private long longGaps;
     private long lastNs;
 
-    /** Starts a new OpMode: the next {@link #update} is loop 0. */
     public void reset() {
         started = false;
         longGaps = 0;
     }
 
-    /** Fills {@code ctx} from this loop's one clock reading. */
     public void update(LoopContext ctx, long nowNs) {
         if (!started) {
             started = true;
@@ -54,7 +46,7 @@ public final class DtGuard {
         long dtNs = nowNs - lastNs;
         lastNs = nowNs;
         if (dtNs < 0L) {
-            dtNs = 0L; // a clock that steps back is treated as no time passing
+            dtNs = 0L; // a clock that steps back counts as no time passing
         }
         double dt = dtNs * S_PER_NS;
         ctx.dtS = dt;
@@ -68,7 +60,6 @@ public final class DtGuard {
         }
     }
 
-    /** LONG_GAP loops so far in this OpMode. */
     public long longGaps() {
         return longGaps;
     }

@@ -1,37 +1,30 @@
 package org.firstinspires.ftc.teamcode.auto.plan;
 
-
 /**
- * The receding-horizon search: depth-first over the {@link TaskMenu} to
- * {@code maxDepth} tasks with at most {@code maxCandidates} per node and {@code maxChanceSplits} chance splits per path,
- * the leaves valued by a {@link PlannerFallback} rollout to the end of the horizon plus the {@link TaskScorer#terminal}
- * value. A path's value is its expected points; the first task also gets the commitment bonus when it is the running
- * one. Ties keep menu order (then the task id, through the menu's generation order).
- * <p>
- * Work is bounded by a fixed node budget ({@code PlannerConfig.MAX_NODES}): past it, nodes are valued as leaves
- * without expanding. The nodes live in a fixed pool used as a stack, so a search allocates nothing. The search runs in
- * chunks, one root candidate per chunk ({@link #begin}, {@link #expandRoot}, {@link #finish}), so a plan job yields to
- * the worker between candidates. One instance per thread.
+ * The receding-horizon search: depth-first over the {@link TaskMenu}, the leaves valued by a {@link PlannerFallback}
+ * rollout plus {@link TaskScorer#terminal}. A path's value is its expected points; the first task also gets the
+ * commitment bonus. Ties keep menu order.
+ * Past the node budget, nodes are valued as leaves. The nodes live in a fixed pool used as a stack, so a search
+ * allocates nothing. It runs one root candidate per chunk ({@link #begin}, {@link #expandRoot}, {@link #finish}), so a
+ * plan job yields to the worker between them. One instance per thread.
  */
 public final class HorizonSearch {
     public static final int MAX_DEPTH = 4;
-    /** Candidates kept per node at most (the tunable's ceiling). */
     public static final int MAX_KEEP = 8;
     /** Rollout steps past the depth at most. */
     public static final int ROLLOUT_STEPS = 10;
-    /** The tie-breaker: points per second of the leaf's time (small against any real gain). */
+    /** The tie-breaker (points per second of the leaf's time), small against any real gain. */
     public static final double TIE_PTS_PER_S = 0.02;
 
     private final PlanNode[] pool;
     private int top;
     final Task[][] menus = new Task[MAX_DEPTH + 1][MAX_KEEP];
-    /** best[d]: the best task sequence from the node being expanded at depth d (set by {@link #expand}). */
+    /** best[d]: the best task sequence from the node being expanded at depth d. */
     private final Task[][] best = new Task[MAX_DEPTH + 2][PlanResult.MAX_SEQUENCE];
     private final int[] bestLen = new int[MAX_DEPTH + 2];
-    /** cont[d]: the continuation after the task {@link #valueOf} applied at depth d (the likelier branch's). */
+    /** cont[d]: the continuation after the task applied at depth d (the likelier branch's). */
     private final Task[][] cont = new Task[MAX_DEPTH + 2][PlanResult.MAX_SEQUENCE];
     private final int[] contLen = new int[MAX_DEPTH + 2];
-    /** The best root sequence so far. */
     private final Task[] rootSeq = new Task[PlanResult.MAX_SEQUENCE];
     private int rootSeqLen;
     private final TaskMenu menu = new TaskMenu();
@@ -48,7 +41,6 @@ public final class HorizonSearch {
     private int rootCount;
     private int bestRoot;
     private double bestValue;
-    /** Nodes expanded and leaves valued in the current search. */
     public int nodes;
     /** The node count the running root candidate may reach. */
     private int rootLimit;
@@ -80,11 +72,7 @@ public final class HorizonSearch {
         }
     }
 
-    public TaskScorer scorer() {
-        return scorer;
-    }
-
-    /** Starts a search on {@code snap} (the job's own copy) and builds the root menu. */
+    /** Starts a search on the job's own copy {@code snap}. */
     public void begin(WorldSnapshot snap, PlannerConfig c, TimingModel timing) {
         cfg = c;
         scorer.bind(c, timing, snap);
@@ -108,14 +96,13 @@ public final class HorizonSearch {
         return rootCount;
     }
 
-    /** Values root candidate {@code i} (one chunk). */
     public void expandRoot(int i) {
         if (i < 0 || i >= rootCount) {
             return;
         }
         Task t = menus[0][i];
-        // each root candidate gets an equal share of the nodes left, so a late candidate is never cut to a leaf
-        rootLimit = nodes + (cfg.maxNodes - nodes) / (rootCount - i);
+        // an equal share of the nodes left, so a late candidate is never cut to a leaf
+        rootLimit = nodes + (PlannerConfig.MAX_NODES - nodes) / (rootCount - i);
         double v = valueOf(root, t, 0);
         if (Double.isNaN(v)) {
             return;
@@ -130,10 +117,7 @@ public final class HorizonSearch {
         }
     }
 
-    /**
-     * The value of applying {@code t} at {@code node} (depth {@code d} of the node), NaN when infeasible. On return
-     * {@code cont[d]} holds the best continuation after {@code t} (the likelier branch's after a chance split).
-     */
+    /** The value of applying {@code t} at {@code node} (depth {@code d}), NaN when infeasible. Sets {@code cont[d]}. */
     private double valueOf(PlanNode node, Task t, int d) {
         contLen[d] = 0;
         if (top + 2 > pool.length) {
@@ -183,7 +167,7 @@ public final class HorizonSearch {
         return n + 1;
     }
 
-    /** The value of a node at depth {@code d}; on return {@code best[d]} is its best task sequence. */
+    /** The value of a node at depth {@code d}. Sets {@code best[d]}. */
     private double expand(PlanNode n, int d) {
         nodes++;
         bestLen[d] = 0;
@@ -210,7 +194,6 @@ public final class HorizonSearch {
         return bestV;
     }
 
-    /** A leaf: the rollout's points past this node plus the terminal value. */
     private double leaf(PlanNode n) {
         leaves++;
         rollA.copyFrom(n);
@@ -230,21 +213,18 @@ public final class HorizonSearch {
         return rollA.pts + scorer.terminal(rollA) - TIE_PTS_PER_S * rollA.t;
     }
 
-    /** Writes the result (call after the last {@link #expandRoot}). */
-    public void finish(PlanResult out, long snapshotSeq, long worldVersion, Horizon h, long computeNs) {
+    /** Writes the result, after the last {@link #expandRoot}. */
+    public void finish(PlanResult out, long snapshotSeq, Horizon h, long computeNs) {
         out.clear();
         out.snapshotSeq = snapshotSeq;
-        out.worldVersion = worldVersion;
         out.horizon = h;
         out.nodes = nodes;
         out.leaves = leaves;
         out.computeNs = computeNs;
-        if (bestRoot < 0) {
-            out.valid = false;
-            return;
-        }
-        out.valid = true;
-        out.fallback = false;
+if (bestRoot < 0) {
+    return;
+}
+out.valid = true;
         out.first.copyFrom(rootSeq[0]);
         int n = Math.min(rootSeqLen, PlanResult.MAX_SEQUENCE);
         for (int k = 0; k < n; k++) {
@@ -252,7 +232,7 @@ public final class HorizonSearch {
         }
         out.sequenceLength = n;
         out.objective = bestValue;
-        // the top candidates by value (ties: menu order)
+        // the top candidates by value; ties keep menu order
         int c = 0;
         for (int pass = 0; pass < PlanResult.MAX_CANDIDATES; pass++) {
             int bi = -1;
@@ -286,12 +266,12 @@ public final class HorizonSearch {
         return false;
     }
 
-    /** The whole search in one call (tests, the fallback check, the desktop sim). */
+    /** The whole search in one call (tests). */
     public void search(WorldSnapshot snap, PlannerConfig c, TimingModel timing, PlanResult out) {
         begin(snap, c, timing);
         for (int i = 0; i < rootCount; i++) {
             expandRoot(i);
         }
-        finish(out, snap.seq, snap.worldVersion, snap.horizon, 0L);
+        finish(out, snap.seq, snap.horizon, 0L);
     }
 }

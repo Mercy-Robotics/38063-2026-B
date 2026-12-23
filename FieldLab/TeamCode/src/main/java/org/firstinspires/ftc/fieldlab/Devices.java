@@ -22,17 +22,8 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Every device of {@code robot-config/FieldLab.xml}, looked up optionally (a missing device is null and never throws),
- * plus the hubs in MANUAL bulk caching and their firmware strings.
- * <p>
- * <b>What FieldLab may command.</b> Only the four drive motors (on blocks, or on the floor where a card says so), the
- * spare ports ({@link #motorEhSpare}, {@link #servoSpare}, {@link #crServoSpare}), and the
- * Pinpoint's own settings. The StarterBot's mechanisms (intake, flywheel, feeder, corner servos, gate) are looked up
- * for FL-00's presence list only and never written. {@link #zeroAll()} zeroes what FieldLab
- * commands.
- * <p>
- * The drive motors keep the SDK's default FORWARD direction: turning in place is then the same raw power on all four
- * (the two sides are mounted mirrored) [VERIFY on the StarterBot; FL-09 part d checks the turn sign with the IMU first].
+ * Every device of {@code robot-config/FieldLab.xml}, optional. Only the drive motors, spare ports, and Pinpoint
+ * settings are ever commanded. Drive motors stay FORWARD, so equal power turns in place [VERIFY].
  */
 public final class Devices {
     // The StarterBot's names (its public README) and FieldLab's spare and bracket names (FieldLab.xml).
@@ -308,10 +299,7 @@ public final class Devices {
         }
     }
 
-    /**
-     * One Pinpoint read for an INIT screen: update, then its status, firmware, and the pose through the read guard.
-     * "Pinpoint: READY, firmware 3, pose ok" or "Pinpoint: absent".
-     */
+    /** One Pinpoint read for an INIT screen line. */
     public String pinpointLine(PinpointReadGuard guard) {
         if (pinpoint == null) {
             return "Pinpoint: absent (add pinpoint on CH I2C bus 3)";

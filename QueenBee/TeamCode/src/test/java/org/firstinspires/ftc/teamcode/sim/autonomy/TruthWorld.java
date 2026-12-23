@@ -15,10 +15,8 @@ import org.firstinspires.ftc.teamcode.world.WorldTable;
 import org.firstinspires.ftc.teamcode.world.WorldView;
 
 /**
- * Oracle perception for the autonomy sims (until lane B's world model and sim cameras land): the
- * world step reads the sim's truth (floor balls, the arena's robots) instead of the cameras. Every ball on the floor is
- * seen with confidence 1, every robot with its true pose and velocity. The scores this gives are an upper bound on what
- * real perception gives; the report says so. Bound to its sim after the runner is built ({@link #bind}).
+ * Perfect perception for the autonomy sims: the world step reads the sim's floor balls and robots, so its scores are an
+ * upper bound. {@link #bind} it once the runner is built.
  */
 public final class TruthWorld implements WorldStep {
     private final WorldTable table = new WorldTable();
@@ -29,7 +27,6 @@ public final class TruthWorld implements WorldStep {
     private final double[] stillS = new double[WorldView.MAX_ROBOTS];
     private double lastS = Double.NaN;
 
-    /** The sim this world reads. */
     public void bind(SimWorld w, Alliance ours, boolean ourUpIsAudience) {
         this.world = w;
         this.balls = w.balls();
@@ -69,7 +66,7 @@ public final class TruthWorld implements WorldStep {
             table.robotY[r] = a.yM;
             table.robotVx[r] = a.vxMps;
             table.robotVy[r] = a.vyMps;
-            table.robotRadius[r] = a.halfSideM * Math.sqrt(2.0);   // the circle around the square: any heading
+            table.robotRadius[r] = a.halfSideM * Math.sqrt(2.0);   // The circle around the square, for any heading.
             table.robotSigma[r] = 0.02;
             table.robotKind[r] = a.partner ? TrackKind.PARTNER : TrackKind.OPPONENT;
             table.robotConf[r] = 1.0;

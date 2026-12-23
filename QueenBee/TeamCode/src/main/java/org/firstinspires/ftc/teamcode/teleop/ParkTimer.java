@@ -6,48 +6,35 @@ import org.firstinspires.ftc.teamcode.drive.AccelCaps;
 import org.firstinspires.ftc.teamcode.game.FieldFrames;
 
 /**
- * The TeleOp park-time estimate {@code T_park_p90} (until the  {@code LegGraph}
- * and {@code RoadPlanner}):
- * <pre>
- * T_park_p90 = TIME_P90_FACTOR x drive(route from p + 0.8 s x v to the spot)
- *            + lift-down time (lift up) + shovel retract (shovel out) + FLOWER exit (a pull running) + PARK_SETTLE_S
- * </pre>
- * The drive time is a trapezoid per leg at the {@link AccelCaps} limit (the smallest side of the box at the lift key,
- * so the estimate never undercounts) and the park cruise speed {@link #CRUISE_POWER} x {@code AccelCaps.FULL_POWER_SPEED_MPS}.
- * The route is straight, or around the HIVE frame keep-out (grown by the robot's swept radius) when the straight line
- * crosses it: by one corner (two legs), or by two corners of one side when the spot is across the keep-out (three
- * legs); each leg a full trapezoid (a stop at each corner, so again never an undercount).
- * Tunables through the step-3 view ({@code TIME_P90_FACTOR}, {@code PARK_SETTLE_S},
- * {@code FULL_POWER_SPEED_MPS}, {@code MOVE_TIMEOUT_S}). Field frame F, SI. Pure, allocation-free.
+ * The p90 park time: TIME_P90_FACTOR times the drive time from the predicted pose, plus lift-down, shovel retract,
+ * FLOWER exit, and settle. The drive is straight or around the HIVE frame by one or two corners, with a full stop at
+ * each corner and the weakest {@link AccelCaps} side, so it never undercounts. Field frame F, SI.
  */
 public final class ParkTimer {
-    /** Park-time estimate multiplier (p90). */
-    double timeP90Factor = 1.15;
-    /** At rest this long counts as parked. */
-    double parkSettleS = 0.3;
-    /** A pose move that takes longer is a fault. */
-    private static final double MOVE_TIMEOUT_S = 1.0; // VERIFY
+    static final double TIME_P90_FACTOR = 1.15;
+    static final double PARK_SETTLE_S = 0.3;
+    /** The shovel retract is counted at its move timeout: a bound on a good move. */
+    static final double MOVE_TIMEOUT_S = 1.0; // VERIFY
 
-    /** The pose is predicted this far ahead from the measured velocity (AUTO-PLANNER.md 12.3). */
+    /** The pose is predicted this far ahead from the measured velocity. */
     public static final double PREDICT_S = 0.8;
-    /** The park drive's cruise power [TUNE with the forced park's speed cap]. */
+    /** Fraction of full power. */
     public static final double CRUISE_POWER = 0.8;
-    /** Lift-down speed used for the estimate (m/s): half the lift's free speed [est]. */
+    /** Half the lift's free speed (est). */
     public static final double LIFT_DOWN_MPS = 0.5 * QbConfig.Lift.FREE_SPEED_MPS;
-    /** Lift settle after it reads down (s) [est]. */
     public static final double LIFT_SETTLE_S = 0.2;
-    /** Backing a docked robot off the FLOWER before the retract (s) [est, VERIFY SHOVEL-v2]. */
+    /** Backing a docked robot off the FLOWER before the retract (est, VERIFY). */
     public static final double FLOWER_BACK_OFF_S = 0.8;
-    /** The robot's swept radius used to grow the HIVE keep-out (m). */
+    /** Grows the HIVE keep-out. */
     public static final double SWEPT_M = ShotSpots.HALF_DIAGONAL_M;
 
     private final AccelCaps caps;
 
-    // the last route (for the forced park's drive and tests)
+    // the last route
     private boolean viaCorner;
     private int corners;
-    private final double[] cornerXs = new double[2];
-    private final double[] cornerYs = new double[2];
+    final double[] cornerXs = new double[2];
+    final double[] cornerYs = new double[2];
     private double driveS;
     private double distanceM;
 
@@ -55,27 +42,11 @@ public final class ParkTimer {
         this.caps = caps;
     }
 
-
-    /** The time-of-flight factor (1.15). */
-    public double factor() {
-        return timeP90Factor;
-    }
-
-    public double settleS() {
-        return parkSettleS;
-    }
-
-    /** The shovel retract time used for the estimate: its move timeout (s; a bound on a good move). */
-    public double retractS() {
-        return MOVE_TIMEOUT_S;
-    }
-
-    /** The cruise speed (m/s). */
     public double cruiseMps() {
         return CRUISE_POWER * AccelCaps.FULL_POWER_SPEED_MPS;
     }
 
-    /** The acceleration used (m/s^2): the smallest side of the box at lift key {@code s}. */
+    /** The smallest side of the acceleration box (m/s^2) at lift key {@code s}. */
     public double accel(double s) {
         double a = Double.POSITIVE_INFINITY;
         a = Math.min(a, caps.alongRobot(s, 1.0, 0.0));
@@ -85,7 +56,7 @@ public final class ParkTimer {
         return a;
     }
 
-    /** Rest-to-rest trapezoid time over {@code d} at speed {@code v} and acceleration {@code a} (s). */
+    /** Rest-to-rest time (s) over {@code d}. */
     public static double trapezoid(double d, double v, double a) {
         if (!(d > 0.0)) {
             return 0.0;
@@ -93,7 +64,7 @@ public final class ParkTimer {
         if (!(a > 0.0) || !(v > 0.0)) {
             return Double.POSITIVE_INFINITY;
         }
-        double dRamp = v * v / a; // accelerate plus brake
+        double dRamp = v * v / a;
         if (d <= dRamp) {
             return 2.0 * StrictMath.sqrt(d / a);
         }
@@ -101,18 +72,14 @@ public final class ParkTimer {
     }
 
     /**
-     * The p90 park time (s) from pose (x, y) moving at (vx, vy) to the spot (sx, sy).
-     *
-     * @param liftKey      the {@link AccelCaps#liftKey} (1 when the lift is up or unknown)
-     * @param liftM        the lift height (m; NaN: unknown, the full travel is assumed)
-     * @param liftUp       the lift is not down
-     * @param shovelOut    the shovel is out of STOW and GATE
-     * @param flowerActive a FLOWER pull is docked or draining (the back-off comes first)
+     * The p90 park time (s) from (x, y) moving at (vx, vy) to (sx, sy).
+     * @param liftM NaN: the full travel is assumed
+     * @param flowerActive a FLOWER pull is docked or draining, so the back-off comes first
      */
     public double pTime(double x, double y, double vx, double vy, double sx, double sy, double liftKey, double liftM,
                         boolean liftUp, boolean shovelOut, boolean flowerActive) {
-        double px = x + (finite(vx) ? vx : 0.0) * PREDICT_S;
-        double py = y + (finite(vy) ? vy : 0.0) * PREDICT_S;
+        double px = x + (Double.isFinite(vx) ? vx : 0.0) * PREDICT_S;
+        double py = y + (Double.isFinite(vy) ? vy : 0.0) * PREDICT_S;
         route(px, py, sx, sy);
         double a = accel(liftKey);
         double v = cruiseMps();
@@ -126,20 +93,20 @@ public final class ParkTimer {
         }
         t += trapezoid(StrictMath.hypot(sx - fx, sy - fy), v, a);
         driveS = t;
-        double total = factor() * t + settleS();
+        double total = TIME_P90_FACTOR * t + PARK_SETTLE_S;
         if (liftUp) {
-            double h = finite(liftM) ? Math.max(0.0, liftM) : QbConfig.Lift.TRAVEL_M;
+            double h = Double.isFinite(liftM) ? Math.max(0.0, liftM) : QbConfig.Lift.TRAVEL_M;
             total += h / LIFT_DOWN_MPS + LIFT_SETTLE_S;
         }
         if (flowerActive) {
-            total += FLOWER_BACK_OFF_S + retractS();
+            total += FLOWER_BACK_OFF_S + MOVE_TIMEOUT_S;
         } else if (shovelOut) {
-            total += retractS();
+            total += MOVE_TIMEOUT_S;
         }
         return total;
     }
 
-    /** Plans the straight, one-corner, or two-corner route from (px, py) to (sx, sy); read with {@link #viaCorner()}. */
+    /** Plans the straight, one-corner, or two-corner route. */
     public void route(double px, double py, double sx, double sy) {
         double hx = 0.5 * FieldConfig.HIVE_FRAME_WIDTH_M + SWEPT_M;
         double hy = 0.5 * FieldConfig.HIVE_FRAME_DEPTH_M + SWEPT_M;
@@ -156,7 +123,6 @@ public final class ParkTimer {
         }
         double eps = 1e-6;
         double best = Double.POSITIVE_INFINITY;
-        // one corner
         for (int i = 0; i < 4; i++) {
             double kx = cornerX(i, x0, x1, eps);
             double ky = cornerY(i, y0, y1, eps);
@@ -171,12 +137,12 @@ public final class ParkTimer {
                 cornerYs[0] = ky;
             }
         }
-        // two corners of one side (the spot across the keep-out)
+        // two corners of one side: the spot is across the keep-out
         for (int i = 0; i < 4; i++) {
             for (int j = 0; j < 4; j++) {
                 int diff = i ^ j;
                 if (diff != 1 && diff != 2) {
-                    continue; // adjacent corners only (one side of the box)
+                    continue; // only adjacent corners
                 }
                 double ax = cornerX(i, x0, x1, eps);
                 double ay = cornerY(i, y0, y1, eps);
@@ -214,7 +180,7 @@ public final class ParkTimer {
         return (i & 2) == 0 ? y0 - eps : y1 + eps;
     }
 
-    /** True when the open segment (x0, y0)-(x1, y1) passes through the inside of the box (Liang-Barsky). */
+    /** True when the open segment (x0, y0)-(x1, y1) passes inside the box (Liang-Barsky). */
     static boolean segmentHitsBox(double x0, double y0, double x1, double y1, double minX, double minY, double maxX,
                                   double maxY) {
         double dx = x1 - x0;
@@ -258,11 +224,6 @@ public final class ParkTimer {
         return t1 - t0 > 1e-9;
     }
 
-    private static boolean finite(double v) {
-        return !Double.isNaN(v) && !Double.isInfinite(v);
-    }
-
-    /** The last route went around a corner. */
     public boolean viaCorner() {
         return viaCorner;
     }
@@ -272,21 +233,11 @@ public final class ParkTimer {
         return corners;
     }
 
-    /** Corner {@code i} of the last route (F). */
-    public double cornerX(int i) {
-        return cornerXs[i];
-    }
-
-    public double cornerY(int i) {
-        return cornerYs[i];
-    }
-
-    /** The last route's length (m). */
+    /** The last route's length. */
     public double distanceM() {
         return distanceM;
     }
 
-    /** The last route's drive time before the factor (s). */
     public double driveS() {
         return driveS;
     }

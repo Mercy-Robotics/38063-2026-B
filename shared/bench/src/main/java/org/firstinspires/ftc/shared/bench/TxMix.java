@@ -1,22 +1,8 @@
 package org.firstinspires.ftc.shared.bench;
 
 /**
- * FL-02's synthetic loops: the hub card runs them, and the sim's
- * {@code LoopPeriodSampler} charges the same ops at the measured costs. Every mix starts each loop with its reads and
- * ends with its writes:
- * <ul>
- *   <li><b>EMPTY</b>: no hardware call (the SDK loop floor);</li>
- *   <li><b>QUIET</b>: CH and EH bulk reads, the Pinpoint, the paced I2C slots of with the front
- *       REV 2m armed (status poll on loop mod 3 = 0; battery due on loop mod 10 = 1; IMU due on loop mod 25 = 2, two
- *       transactions; no two paced reads in one loop: a due read waits for the next free loop, the IMU before the
- *       battery), and 6 writes (4 CH motors, 1 EH motor, 1 servo [est]);</li>
- *   <li><b>BUSY</b>: QUIET plus the Color V3 every loop and 10 writes (4 CH motors, 2 EH motors, 2 servos, 2 CR servos
- *       [est]); on the hub the Limelight poller and the worker run beside it (not ops of the loop).</li>
- * </ul>
- * The paced slots copy {@code QbTuning.Io} ({@code TxMixSyncTest} keeps them equal and checks the schedule against
- * Queen Bee's {@code I2cSchedule} loop by loop). The front range read is not in the mix: it follows a ready status, which
- * a synthetic loop cannot know; FL-01 times it on its own. {@link #ops} is a pure function of the loop index and
- * allocation-free.
+ * FL-02's synthetic loops (EMPTY, QUIET, BUSY). The paced I2C slots copy {@code QbTuning.Io}; {@code TxMixSyncTest}
+ * keeps them equal. {@link #ops} is allocation-free.
  */
 public final class TxMix {
     /** slots (equal to {@code QbTuning.Io}; checked by {@code TxMixSyncTest}). */
@@ -75,14 +61,9 @@ public final class TxMix {
         return colorEveryLoop;
     }
 
-    /** Writes per loop (0, 6, or 10). */
-    public int writesPerLoop() {
-        return writes.length;
-    }
-
     /**
-     * Fills {@code out} (at least {@link #MAX_OPS} long) with loop {@code loop}'s ops in order and returns their count.
-     * Loop indices start at 0, as {@code I2cSchedule.plan}'s. Allocation-free.
+     * Fills {@code out} (length {@link #MAX_OPS} or more) with loop {@code loop}'s ops and returns their count.
+     * Allocation-free.
      */
     public int ops(long loop, MixOp[] out) {
         if (!hardware) {

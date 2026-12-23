@@ -3,23 +3,9 @@ package org.firstinspires.ftc.teamcode.sim.ball;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 
 /**
- * The robot's ball path as one dimension (indexer-and-gate row): each ball is a position {@code s}
- * (m from the mouth) along mouth, lane, elbow, column, P1 under the gate, kicker, and wheels. Balls move at the driven
- * surface speed while driven (the intake roller under the mouth, the indexer's lane, elbow, pinch, and kicker after
- * it), never overlap (centers at least the sum of their radii apart), and stop at the gate finger unless the crank has it
- * clear. The escapement lets one ball by per opening: once a ball is through, the pads hold the balls behind it one
- * ball pitch under P1 ({@link #escapementHold}) until the finger closes, so S2 clears between two balls fed back to
- * back. The pads have their own servo now (the code clamps them before each gate turn and releases them after it); this
- * path models their effect from the gate's opening, not from the escapement servo's command. A ball reaching the wheels is launched; a ball pushed back out past the mouth is ejected to
- * the tiles.
- *
- * <p>Geometry: the lane length and the S1 station are [est]; the column heights are the CAD's ({@code QbConfig.Indexer}:
- * column shaft, gate finger, S2 beam, column top), unverified until the CAD approval. A ball rests at P1 with its top
- * under the gate finger, so S2 (blocked while a ball center is within one radius of the beam, 6.3) sees every staged
- * ball, POLLEN or NECTAR.
- *
- * <p>S2 edges are exact to the physics step: the state is updated each step and every change is kept with its step's
- * end time ({@link #s2BlockedAt}), so a read at any time gets the state then.
+ * The ball path as one dimension from mouth to wheels: balls move at the driven surface speed, never overlap, and
+ * stop at the gate. One ball passes per gate opening. Lane length and S1 station are [est]; column heights are CAD
+ * [VERIFY]. S2 edges are exact to the step.
  */
 public final class IndexerPath {
     /** Lane length from the mouth to the elbow (m) [est]. */
@@ -34,8 +20,6 @@ public final class IndexerPath {
     /** The wheels' pinch: a ball reaching this is launched (the column top). */
     public static final double LAUNCH_S = LANE_END_S + (QbConfig.Indexer.COLUMN_TOP_Z_M
             - QbConfig.Indexer.COLUMN_SHAFT_Z_M);
-    /** Indexer surface speed at full command (m/s, CAD). */
-    public static final double INDEXER_FULL_MPS = QbConfig.Indexer.BALL_SPEED_MPS;
     /** Most balls the path can hold. */
     public static final int MAX = 8;
     /** Edges kept for {@link #s2BlockedAt}. */
@@ -50,10 +34,7 @@ public final class IndexerPath {
         return LANE_END_S + (QbConfig.Indexer.GATE_FINGER_Z_LOW_M - r - QbConfig.Indexer.COLUMN_SHAFT_Z_M);
     }
 
-    /**
-     * Where the escapement holds a ball of radius {@code r} behind the one it let through, while the finger is open: one
-     * ball pitch under P1 (the rest position behind a staged ball).
-     */
+    /** Where the escapement holds the next ball: one pitch under P1. */
     public static double escapementHold(double r) {
         return p1(r) - 2.0 * r;
     }

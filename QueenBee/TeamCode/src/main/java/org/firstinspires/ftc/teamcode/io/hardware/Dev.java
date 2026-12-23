@@ -4,13 +4,8 @@ import org.firstinspires.ftc.teamcode.io.GamepadInputs;
 import org.firstinspires.ftc.teamcode.io.OdometryInputs;
 
 /**
- * Thin device adapters: package-private interfaces around the SDK devices, so the hardware IOs are
- * tested with plain fakes and no mocking library. The live versions are in {@link SdkDev}; each adapter method is one SDK
- * call (one transaction where the SDK makes one), so a test that counts adapter calls counts transactions. Every method
- * may throw whatever the SDK throws; the IOs catch it.
- * <p>
- * Units are what the SDK gives (counts, volts, mm, rad); the IOs pass them through as raw readings and the subsystems
- * convert.
+ * Package-private interfaces around the SDK devices, so the hardware IOs run on plain fakes. Each method of the live
+ * versions ({@link SdkDev}) is one SDK call, may throw, and keeps the SDK's units (counts, volts, mm, rad).
  */
 final class Dev {
     private Dev() {
@@ -18,10 +13,8 @@ final class Dev {
 
     /** One Lynx module (Control Hub or Expansion Hub). */
     interface Hub {
-        /** {@code setBulkCachingMode(MANUAL)}. */
         void setManualBulkCaching();
 
-        /** {@code clearBulkCache()}. */
         void clearBulkCache();
 
         /** One bulk read ({@code getBulkData()}); false when the SDK returned its placeholder (a failed read). */
@@ -37,8 +30,12 @@ final class Dev {
         boolean notResponding();
     }
 
+    interface Reversible {
+        void setReversed(boolean reverse);
+    }
+
     /** A DC motor (goBILDA 5203) on a hub port. Reads come from the MANUAL bulk cache after {@link Hub#bulkRead()}. */
-    interface Motor {
+    interface Motor extends Reversible {
         void setPower(double power);
 
         /** Encoder count with the motor object's own direction applied (the SDK negates it for REVERSE). */
@@ -47,14 +44,10 @@ final class Dev {
         /** Encoder counts per second with the motor object's own direction applied. */
         double velocity();
 
-        /** True when the motor object is set to REVERSE. */
         boolean reversed();
 
         /** The hub port of the motor (for the over-current bit of the bulk data). */
         int port();
-
-        // Slow writes.
-        void setReversed(boolean reverse);
 
         void setBrake(boolean brake);
 
@@ -64,21 +57,15 @@ final class Dev {
     }
 
     /** A positional servo (Axon, goBILDA LED). */
-    interface Servo {
+    interface Servo extends Reversible {
         void setPosition(double position);
-
-        void setReversed(boolean reverse);
 
         void setPwmEnabled(boolean enabled);
     }
 
     /** A continuous-rotation servo (turret 25-4s, gate crank). */
-    interface CrServo {
+    interface CrServo extends Reversible {
         void setPower(double power);
-
-        void setReversed(boolean reverse);
-
-        void setPwmEnabled(boolean enabled);
     }
 
     /** An analog input (Axon feedback, goBILDA lasers, S3). From the bulk cache. */
@@ -95,7 +82,6 @@ final class Dev {
     interface Pinpoint {
         void update();
 
-        /** The device status of the last update (the driver's {@code DeviceStatus}). */
         OdometryInputs.Status status();
 
         double frequencyHz();
@@ -124,10 +110,8 @@ final class Dev {
 
         void setOffsetsMm(double xOffsetMm, double yOffsetMm);
 
-        /** {@code setEncoderResolution(goBILDA_4_BAR_POD)}. */
         void setFourBarPods();
 
-        /** {@code setEncoderResolution(ticksPerMm, MM)}. */
         void setTicksPerMm(double ticksPerMm);
 
         void setEncoderDirections(boolean xReversed, boolean yReversed);

@@ -17,67 +17,51 @@ import org.firstinspires.ftc.teamcode.teleop.TeleOpMode;
 import org.firstinspires.ftc.teamcode.teleop.TeleOpProgram;
 
 /**
- * The Driver Station screen of the TeleOps (PORT-MAP.md 6.8; M5-PLAN.md 6 TELEOP): one reused {@link StringBuilder},
- * rebuilt at {@link #RATE_HZ} (5 Hz) and at most {@link #MAX_LINES} lines.
- * <ul>
- *   <li><b>After PLAY</b>, exactly {@link #PLAY_LINES} lines: 1 mode, alliance, and time left; 2 the balls (the queue
- *   letters from the mouth, P POLLEN, N own NECTAR, ? unknown, . empty) and the count; 3 SHOT READY or the first reason
- *   that blocks it; 4 Position KNOWN or UNKNOWN with the fix age; 5 the LT preview or the gamepad 2 pick; 6 the newest
- *   alert, or the endgame line.</li>
- *   <li><b>In INIT</b>: the mode and alliance, the start choice, the ball count entry, the gyro line
- *   ({@link GyroGuard#statusLine}, AUTO-SPIN: the gyro status in INIT), the turret zero, the shot surface line, every
- *   {@code DISABLE_} switch that is on, and the newest alert.</li>
- * </ul>
- * The shell calls {@link #update(TeleOpProgram, Inputs, RobotState, LoopContext)} each loop (or a test fills
- * {@link #in()} and calls {@link #update(double)}) and prints {@link #text()} when {@link #rebuilt()} says it changed. Numbers go through {@link GyroGuard#appendFixed} and {@code append(int)}: no
- * allocation after construction.
+ * The Driver Station screen of the TeleOps, rebuilt at {@link #RATE_HZ}. After PLAY: mode, alliance, and time left; the
+ * balls; the shot; the position; the LT preview or the pick; the newest alert or the endgame line. In INIT: the picks,
+ * the gyro, the turret zero, the shot surface, and every {@code DISABLE_} switch that is on. No allocation after
+ * construction.
  */
 public final class DsScreen {
-    /** Rebuilds per second. */
     public static final double RATE_HZ = 5.0;
     /** Lines after PLAY. */
     public static final int PLAY_LINES = 6;
-    /** Most lines on any screen. */
-    public static final int MAX_LINES = 12;
-    /** At most this many DISABLE_ switches are named on the INIT screen (the rest counted). */
+    /** The Pit switches that the INIT screen names when they are on. */
+    private static final String[] DISABLES = {
+        "DISABLE_FORCED_PARK", "DISABLE_LIFT", "DISABLE_SHOVEL", "DISABLE_WEBCAM", "DISABLE_INTAKE",
+        "DISABLE_INDEXER", "DISABLE_SHOOTER", "DISABLE_TURRET", "DISABLE_HOOD"
+    };
+    /** More DISABLE_ switches than this are only counted. */
     public static final int MAX_DISABLE_NAMES = 4;
 
-    /** This loop's facts, filled in place by {@code TeleOpProgram}. */
+    /** What the screen shows; tests fill it directly. */
     public static final class In {
         public boolean init = true;
         public TeleOpMode mode = TeleOpMode.AUTO_SCORE;
         public Alliance alliance = Alliance.RED;
         /** TeleOp time left (s; NaN: not running). */
         public double timeLeftS = Double.NaN;
-        /** The superstructure state (the balls, the turret zero); null before the first loop. */
+        /** Null before the first loop. */
         public SuperState sup;
-        /** Shot ready, else the first blocking reason's name (null: none known). */
+        /** The first reason that blocks the shot, or null. */
         public boolean shotReady;
         public String fireReason;
-        /** The pose is known (seeded and not LOST), and the last fix age (s). */
+        /** Seeded and not LOST. */
         public boolean positionKnown;
         public double fixAgeS = Double.POSITIVE_INFINITY;
-        /** Line 5: "LT: " and this, or "PICK: " and the pick when one stands (null: no pick). */
         public String ltText = "nothing near";
         public String pickText;
-        /** Line 6: the newest alert (null: none), else the endgame line (null: none). */
+        /** An alert beats the endgame line. */
         public CharSequence alert;
         public CharSequence endgame;
-        // INIT only
         public String startChoice = "NONE";
         /** The ball count entered in INIT (-1: none). */
         public int countEntry = -1;
-        /** The gyro guard (null: not wired yet: "Gyro: --"). */
+        /** Null shows "Gyro: --". */
         public GyroGuard gyro;
-        /** The shot surface line (null: none). */
         public String surface;
-        /** The DISABLE_ switch names that are on (the first {@link #disableCount}). */
         public final String[] disabled = new String[16];
         public int disableCount;
-
-        public void clearDisabled() {
-            disableCount = 0;
-        }
 
         public void addDisabled(String name) {
             if (disableCount < disabled.length) {
@@ -89,62 +73,34 @@ public final class DsScreen {
     private final In in = new In();
     private final StringBuilder sb = new StringBuilder(640);
     private final TuningView view;
-    private final int[] disableSlots;
-    private final String[] disableNames;
-    private GyroGuard gyro;
-    private String surface;
+    private final int[] disableSlots = new int[DISABLES.length];
     private CharSequence alert;
     private double nextS = Double.NEGATIVE_INFINITY;
-    private boolean rebuilt;
-    private int lines;
-
-    /** A screen without the DISABLE_ lines (tests that fill {@link #in()}). */
-    public DsScreen() {
-        this(null);
-    }
-
     public DsScreen(TuningView view) {
         this.view = view;
-        // every Pit.DISABLE_ switch the INIT screen names when on
-        String[] all = {
-            "DISABLE_FORCED_PARK", "DISABLE_LIFT", "DISABLE_SHOVEL", "DISABLE_WEBCAM", "DISABLE_INTAKE",
-            "DISABLE_INDEXER", "DISABLE_SHOOTER", "DISABLE_TURRET", "DISABLE_HOOD"
-        };
-        int n = 0;
-        int[] slots = new int[all.length];
-        String[] names = new String[all.length];
-        for (String name : all) {
-            int sl = view == null ? -1 : view.slotOf("Pit." + name, 0);
-            if (sl >= 0) {
-                slots[n] = sl;
-                names[n] = name;
-                n++;
-            }
+        for (int i = 0; i < DISABLES.length; i++) {
+            disableSlots[i] = view == null ? -1 : view.slotOf("Pit." + DISABLES[i], 0);
         }
-        disableSlots = java.util.Arrays.copyOf(slots, n);
-        disableNames = java.util.Arrays.copyOf(names, n);
     }
 
     public In in() {
         return in;
     }
 
-    /** The gyro guard for the INIT line (CORE phase B passes {@code LocalizationStep.gyroGuard()}; null: "Gyro: --"). */
     public void setGyro(GyroGuard g) {
-        gyro = g;
+        in.gyro = g;
     }
 
-    /** The shot surface line for the INIT screen (null: none). */
     public void setSurface(String s) {
-        surface = s;
+        in.surface = s;
     }
 
-    /** The newest alert for line 6 (null: none); an assist's refusal comes first. */
+    /** The newest alert (or null); an assist's refusal comes first. */
     public void setAlert(CharSequence a) {
         alert = a;
     }
 
-    /** Fills {@link #in()} from the TeleOp program and the shared state, then {@link #update(double)}. */
+    /** Fills {@link #in()}, then rebuilds the text when due. Returns true when it did. */
     public boolean update(TeleOpProgram p, Inputs inputs, RobotState s, LoopContext ctx) {
         DriverIntent intent = p.intent();
         In d = in;
@@ -169,53 +125,40 @@ public final class DsScreen {
         d.endgame = line.length() > 0 ? line : null;
         d.startChoice = intent.startChoice().label();
         d.countEntry = intent.countEntry();
-        d.gyro = gyro;
-        d.surface = surface;
-        d.clearDisabled();
-        for (int i = 0; i < disableSlots.length; i++) {
-            if (view.getBoolean(disableSlots[i])) {
-                d.addDisabled(disableNames[i]);
+        d.disableCount = 0;
+        for (int i = 0; i < DISABLES.length; i++) {
+            if (disableSlots[i] >= 0 && view.getBoolean(disableSlots[i])) {
+                d.addDisabled(DISABLES[i]);
             }
         }
         return update(ctx.tS);
     }
 
-    /** Rebuilds the text when due (5 Hz); returns true on the loop it rebuilt. */
+    /** Rebuilds the text when due. Returns true when it did. */
     public boolean update(double tS) {
-        rebuilt = false;
         if (tS < nextS) {
             return false;
         }
         nextS = tS + 1.0 / RATE_HZ;
-        build();
-        rebuilt = true;
-        return true;
-    }
-
-    /** Rebuilds now (a phase change). */
-    public void build() {
         sb.setLength(0);
-        lines = 0;
         if (in.init) {
             buildInit();
         } else {
             buildPlay();
         }
+        return true;
     }
 
     private void newLine() {
         if (sb.length() > 0) {
             sb.append('\n');
         }
-        lines++;
     }
 
     private void buildPlay() {
-        // 1
         newLine();
         sb.append(in.mode.name()).append("  ").append(in.alliance.name()).append("  ");
         time(in.timeLeftS);
-        // 2
         newLine();
         sb.append("Balls ");
         SuperState s = in.sup;
@@ -230,14 +173,12 @@ public final class DsScreen {
                 sb.append("count ?");
             }
         }
-        // 3
         newLine();
         if (in.shotReady) {
             sb.append("SHOT READY");
         } else {
             sb.append("Shot: ").append(in.fireReason == null ? "waiting" : in.fireReason);
         }
-        // 4
         newLine();
         sb.append("Position ").append(in.positionKnown ? "KNOWN" : "UNKNOWN");
         if (in.fixAgeS < 1e6) {
@@ -247,14 +188,12 @@ public final class DsScreen {
         } else {
             sb.append(", no fix yet");
         }
-        // 5
         newLine();
         if (in.pickText != null) {
             sb.append("PICK: ").append(in.pickText);
         } else {
             sb.append("LT: ").append(in.ltText == null ? "nothing near" : in.ltText);
         }
-        // 6
         newLine();
         if (present(in.alert)) {
             sb.append(in.alert);
@@ -336,22 +275,5 @@ public final class DsScreen {
     /** The screen text (valid until the next rebuild). */
     public CharSequence text() {
         return sb;
-    }
-
-    /** The text was rebuilt on the last {@link #update}. */
-    public boolean rebuilt() {
-        return rebuilt;
-    }
-
-    /** Lines in the text. */
-    public int lines() {
-        return lines;
-    }
-
-    /** A new OpMode: rebuild on the next update. */
-    public void reset() {
-        nextS = Double.NEGATIVE_INFINITY;
-        sb.setLength(0);
-        lines = 0;
     }
 }

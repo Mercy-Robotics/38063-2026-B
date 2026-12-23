@@ -21,7 +21,7 @@ A relative folder is read from the repository root (the folder above `QueenBee`)
 `ShotFitCli` does nothing when `qb.shotFitDir` is empty (the normal test run). With a folder it fits every usable shot
 in it, prints the results, the 95% intervals, the residual spreads, and the acceptance checks, and writes
 `fit-report.txt` into the same folder. Commit the report with the tables. A failed acceptance check means the session is
-repeated do not copy its numbers into `QbTuning`.
+repeated; do not copy its numbers into `QbTuning`.
 
 ## Folder layout
 
@@ -29,7 +29,7 @@ repeated do not copy its numbers into `QbTuning`.
 data/shotfit/<YYYY-MM-DD>-<label>/     one filming session (label: c1, c2-pollen, drop, ...)
   session.csv                          key,value lines (below)
   shots.csv                            one row per shot (below)
-  points/<shot_id>.csv                 tracked points of one shot (data sheet C-3)
+  points/<shot_id>.csv                 tracked points of one shot
   fit-report.txt                       written by ShotFitCli
 ```
 
@@ -47,7 +47,7 @@ Empty cells mean "not known". Lines starting with `#` are comments.
 | `resolution` | Width x height in pixels | `1920x1080` |
 | `camera_distance_m` | Lens to the shot plane | `6.5` |
 | `scale_bar_a_m`, `scale_bar_b_m` | Measured bar lengths (bar A in the plane, bar B 0.30 m nearer) | `1.000`, `1.000` |
-| `scale_ratio_b_over_a` | Bar B's pixels per meter over bar A's (the depth check, C.2) | `1.047` |
+| `scale_ratio_b_over_a` | Bar B's pixels per meter over bar A's (depth check) | `1.047` |
 | `temp_c` | Room temperature | `20` |
 | `elevation_m` | Site elevation above sea level (event air) | `250` |
 | `g_mps2` | Local gravity if known, else blank (9.80665 is used) | |
@@ -58,7 +58,7 @@ Empty cells mean "not known". Lines starting with `#` are comments.
 
 ### `shots.csv`
 
-One row per shot, filled from data sheet C-2 and the robot log.
+One row per shot, filled from the filming notes and the robot log.
 
 ```
 shot_id,ball_id,piece,mass_g,diameter_mm,part,wheel_feed_rpm,hood_meas_deg,lift_mm,feed_mps,spin_rad_s,off_line_mm,use,notes
@@ -69,21 +69,21 @@ S2026-12-21-003,N05,NECTAR,43.20,91.30,1,2205,52.1,0,3.9,15.8,6,yes,
 | Column | Meaning |
 |---|---|
 | `shot_id` | Unique id; the point file is `points/<shot_id>.csv` |
-| `ball_id` | The labeled ball (P1 labels: P01, NR01, NB01, ...) |
+| `ball_id` | The labeled ball (P01, NR01, NB01, ...) |
 | `piece` | `POLLEN` or `NECTAR` |
-| `mass_g`, `diameter_mm` | That ball's P1 means (required: drag depends on them) |
-| `part` | P3 part: `1` (close-up exit, Queen Bee only) or `2` (whole flight) |
+| `mass_g`, `diameter_mm` | That ball's means (required: drag depends on them) |
+| `part` | Test part: `1` (close-up exit, Queen Bee only) or `2` (whole flight) |
 | `wheel_feed_rpm` | Main-shaft speed at feed from the log (observer), rpm. Blank for any other launcher |
 | `hood_meas_deg` | Hood feedback at the gate command, degrees. Blank for any other launcher |
 | `lift_mm` | Lift height. Blank for any other launcher |
 | `feed_mps` | Kicker feed speed (3.9 lift down, 3.5 raised [est], or the bench value). Blank: from `lift_mm` |
-| `spin_rad_s` | Backspin from the stripe count (C.5), positive = backspin. Blank: fitted from `stripe_deg` if present, else the spin model |
+| `spin_rad_s` | Backspin from the stripe count, positive = backspin. Blank: fitted from `stripe_deg` if present, else the spin model |
 | `off_line_mm` | How far the ball landed from the taped shot line |
 | `use` | `yes` or `no` (a shot that failed a quality check stays in the table with `no` and a note) |
 
 `ShotFit` drops any shot with `use` = `no`, `off_line_mm` over 50, or fewer than 15 usable points.
 
-### `points/<shot_id>.csv` (data sheet C-3)
+### `points/<shot_id>.csv`
 
 ```
 shot_id,frame,t_s,x_m,z_m,stripe_deg,flag
@@ -97,7 +97,7 @@ S2026-12-20-014,1,0.004167,0.0291,0.4712,35,ok
 | `t_s` | Time from the first tracked frame, s (frame / true fps) |
 | `x_m` | Distance along the taped shot line from the origin mark, m (the shot travels toward +x) |
 | `z_m` | Height of the ball center above the tile top, m |
-| `stripe_deg` | Optional: the stripe's angle in the image when visible (spin, C.5) |
+| `stripe_deg` | Optional: the stripe's angle in the image when visible (spin) |
 | `flag` | `ok`, `hand-fixed` (both used), or `blur` (dropped) |
 
 Track the ball **center**, not an edge. Keep every frame from the first clear frame after the exit (part 1) or after the

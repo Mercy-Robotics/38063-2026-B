@@ -1,14 +1,13 @@
 package org.firstinspires.ftc.teamcode.perception;
 
+import java.util.Arrays;
+
 import org.firstinspires.ftc.teamcode.io.WebcamInputs;
 import org.firstinspires.ftc.teamcode.world.WorldView;
 
 /**
- * The webcam processor's pixel rules, kept pure so they are tested on the desktop: blob
- * classification from connected-component stats (shape, fill, size versus image row, above the horizon), merged-ball
- * count estimates and group shapes, ROBOT SIGN boxes, the free-space column scan, box pixel counts, and the floor color
- * learned from the patch ahead. No field geometry: the size-versus-row tables come from {@link CameraModel} at INIT.
- * Static methods over caller-owned arrays; allocation-free.
+ * The webcam processor's pixel rules, kept free of OpenCV so they run on the desktop. Static methods over caller-owned
+ * arrays; allocation-free.
  */
 public final class PixelRules {
     private PixelRules() {
@@ -24,7 +23,7 @@ public final class PixelRules {
     public static final double SIGN_MIN_FILL = 0.65;
     /** Smallest sign width (px). */
     public static final int SIGN_MIN_W_PX = 8;
-    /** Bottom-center patch (px) for the floor color: rows from the bottom, half width. */
+    /** Bottom-center patch (px) for the floor color. */
     public static final int FLOOR_PATCH_ROWS = 16;
     public static final int FLOOR_PATCH_HALF_W = 30;
 
@@ -35,7 +34,7 @@ public final class PixelRules {
 
     /**
      * Fills {@code lut[v]} with the expected diameter (px) of a ball of {@code diameterM} centered on image row v
-     * (0 above the horizon). Setup only.
+     * (0 above the horizon).
      */
     public static void sizeTable(CameraModel cam, double diameterM, double[] lut) {
         for (int v = 0; v < lut.length; v++) {
@@ -44,9 +43,8 @@ public final class PixelRules {
     }
 
     /**
-     * Classifies one color blob as balls: box (left, top, w, h px), its pixel area, the expected diameter table of its
-     * color, the horizon row, the minimum fill, and the size tolerance. Writes count, shape, and score into {@code out};
-     * returns the count (0 = not a ball).
+     * Classifies one color blob (box and pixel area, px) as balls; {@code lut} is its color's {@link #sizeTable}. Fills
+     * {@code out} and returns the count (0 = not a ball).
      */
     public static int classifyBall(int left, int top, int w, int h, int area, double[] lut, double horizonRow,
                                    double minFill, double sizeTol, double[] out) {
@@ -103,7 +101,7 @@ public final class PixelRules {
         return count;
     }
 
-    /** True when a red or blue blob is a ROBOT SIGN box (solid, wide, at least {@link #SIGN_MIN_W_PX} wide). */
+    /** True when a red or blue blob is a ROBOT SIGN: a solid, wide box. */
     public static boolean isSign(int w, int h, int area, double minAspect, double maxAspect) {
         if (w < SIGN_MIN_W_PX || h <= 0) {
             return false;
@@ -114,11 +112,9 @@ public final class PixelRules {
     }
 
     /**
-     * The free-space scan: per column bin, from the bottom row up to just below the horizon, the first run of
-     * {@code minRun} rows in which at least half the bin's columns are obstacle pixels ({@code obstacle[v * w + u] != 0})
-     * outside every ball box; that run's lowest row goes to {@code outRows[b]}, or -1 when the bin is floor to the top.
-     * Ball boxes are {@code (x0, y0, x1, y1)} quadruples in {@code boxes}, {@code boxCount} of them; their pixels are
-     * cleared in {@code obstacle} first (it is the caller's scratch copy), so the scan itself is one pass per bin.
+     * Per column bin, from the bottom row up to just below the horizon, the lowest row of the first run of
+     * {@code minRun} rows with at least half the bin's columns obstacle goes to {@code outRows[b]}, or -1 when all floor.
+     * {@code boxes} are ball boxes (x0, y0, x1, y1); their pixels are cleared in {@code obstacle} first.
      */
     public static void freeScan(byte[] obstacle, int w, int h, double horizonRow, int minRun, int[] boxes,
                                 int boxCount, double[] outRows) {
@@ -191,48 +187,29 @@ public final class PixelRules {
      * running floor color {@code stats} = (mean Y, Cr, Cb, std Y, Cr, Cb) with weight {@code alpha} (1 = replace).
      */
     public static void learnFloor(byte[] ycc, int w, int h, double alpha, double[] stats) {
-        double[] s = stats;
-        double sum0 = 0.0;
-        double sum1 = 0.0;
-        double sum2 = 0.0;
-        double sq0 = 0.0;
-        double sq1 = 0.0;
-        double sq2 = 0.0;
-        int n = 0;
         int v0 = Math.max(0, h - FLOOR_PATCH_ROWS - 4);
         int v1 = Math.max(0, h - 4);
         int u0 = Math.max(0, w / 2 - FLOOR_PATCH_HALF_W);
         int u1 = Math.min(w, w / 2 + FLOOR_PATCH_HALF_W);
-        for (int v = v0; v < v1; v++) {
-            for (int u = u0; u < u1; u++) {
-                int i = 3 * (v * w + u);
-                int a = ycc[i] & 0xFF;
-                int b = ycc[i + 1] & 0xFF;
-                int c = ycc[i + 2] & 0xFF;
-                sum0 += a;
-                sum1 += b;
-                sum2 += c;
-                sq0 += (double) a * a;
-                sq1 += (double) b * b;
-                sq2 += (double) c * c;
-                n++;
-            }
-        }
-        if (n == 0) {
+        int n = (v1 - v0) * (u1 - u0);
+        if (n <= 0) {
             return;
         }
-        double m0 = sum0 / n;
-        double m1 = sum1 / n;
-        double m2 = sum2 / n;
-        double d0 = Math.sqrt(Math.max(0.0, sq0 / n - m0 * m0));
-        double d1 = Math.sqrt(Math.max(0.0, sq1 / n - m1 * m1));
-        double d2 = Math.sqrt(Math.max(0.0, sq2 / n - m2 * m2));
-        s[0] += alpha * (m0 - s[0]);
-        s[1] += alpha * (m1 - s[1]);
-        s[2] += alpha * (m2 - s[2]);
-        s[3] += alpha * (d0 - s[3]);
-        s[4] += alpha * (d1 - s[4]);
-        s[5] += alpha * (d2 - s[5]);
+        for (int c = 0; c < 3; c++) {
+            double sum = 0.0;
+            double sq = 0.0;
+            for (int v = v0; v < v1; v++) {
+                for (int u = u0; u < u1; u++) {
+                    int p = ycc[3 * (v * w + u) + c] & 0xFF;
+                    sum += p;
+                    sq += (double) p * p;
+                }
+            }
+            double mean = sum / n;
+            double std = Math.sqrt(Math.max(0.0, sq / n - mean * mean));
+            stats[c] += alpha * (mean - stats[c]);
+            stats[c + 3] += alpha * (std - stats[c + 3]);
+        }
     }
 
     /** The class id ({@code WebcamInputs.CLASS_*}) of mask index 0 yellow, 1 red, 2 blue. */
@@ -246,16 +223,12 @@ public final class PixelRules {
         f.count = 0;
         f.signCount = 0;
         f.freeValid = false;
-        for (int b = 0; b < WebcamInputs.FREE_BINS; b++) {
-            f.freeRowPx[b] = -1.0;
-        }
-        for (int k = 0; k < WebcamInputs.MAX_SIGNS; k++) {
-            f.signX[k] = 0.0;
-            f.signY[k] = 0.0;
-            f.signW[k] = 0.0;
-            f.signH[k] = 0.0;
-            f.signColor[k] = WebcamInputs.CLASS_NONE;
-        }
+        Arrays.fill(f.freeRowPx, -1.0);
+        Arrays.fill(f.signX, 0.0);
+        Arrays.fill(f.signY, 0.0);
+        Arrays.fill(f.signW, 0.0);
+        Arrays.fill(f.signH, 0.0);
+        Arrays.fill(f.signColor, WebcamInputs.CLASS_NONE);
         f.flowerKey = -1;
         f.flowerYellowPx = 0;
         f.flowerRedPx = 0;
@@ -263,35 +236,29 @@ public final class PixelRules {
         f.flowerBlobs = 0;
     }
 
-    /** Copies every field of {@code src} into {@code dst} (the loop's step-3 copy of a published frame). */
+    /** Copies every field of {@code src} into {@code dst}. */
     public static void copyFrame(WebcamInputs src, WebcamInputs dst) {
         dst.connected = src.connected;
         dst.frameKey = src.frameKey;
         dst.captureNs = src.captureNs;
         dst.count = src.count;
-        for (int k = 0; k < WebcamInputs.MAX_DETECTIONS; k++) {
-            dst.detX[k] = src.detX[k];
-            dst.detY[k] = src.detY[k];
-            dst.detW[k] = src.detW[k];
-            dst.detH[k] = src.detH[k];
-            dst.detClass[k] = src.detClass[k];
-            dst.detScore[k] = src.detScore[k];
-            dst.groupShape[k] = src.groupShape[k];
-            dst.countEst[k] = src.countEst[k];
-        }
+        System.arraycopy(src.detX, 0, dst.detX, 0, WebcamInputs.MAX_DETECTIONS);
+        System.arraycopy(src.detY, 0, dst.detY, 0, WebcamInputs.MAX_DETECTIONS);
+        System.arraycopy(src.detW, 0, dst.detW, 0, WebcamInputs.MAX_DETECTIONS);
+        System.arraycopy(src.detH, 0, dst.detH, 0, WebcamInputs.MAX_DETECTIONS);
+        System.arraycopy(src.detClass, 0, dst.detClass, 0, WebcamInputs.MAX_DETECTIONS);
+        System.arraycopy(src.detScore, 0, dst.detScore, 0, WebcamInputs.MAX_DETECTIONS);
+        System.arraycopy(src.groupShape, 0, dst.groupShape, 0, WebcamInputs.MAX_DETECTIONS);
+        System.arraycopy(src.countEst, 0, dst.countEst, 0, WebcamInputs.MAX_DETECTIONS);
         dst.procNs = src.procNs;
         dst.signCount = src.signCount;
-        for (int k = 0; k < WebcamInputs.MAX_SIGNS; k++) {
-            dst.signX[k] = src.signX[k];
-            dst.signY[k] = src.signY[k];
-            dst.signW[k] = src.signW[k];
-            dst.signH[k] = src.signH[k];
-            dst.signColor[k] = src.signColor[k];
-        }
+        System.arraycopy(src.signX, 0, dst.signX, 0, WebcamInputs.MAX_SIGNS);
+        System.arraycopy(src.signY, 0, dst.signY, 0, WebcamInputs.MAX_SIGNS);
+        System.arraycopy(src.signW, 0, dst.signW, 0, WebcamInputs.MAX_SIGNS);
+        System.arraycopy(src.signH, 0, dst.signH, 0, WebcamInputs.MAX_SIGNS);
+        System.arraycopy(src.signColor, 0, dst.signColor, 0, WebcamInputs.MAX_SIGNS);
         dst.freeValid = src.freeValid;
-        for (int b = 0; b < WebcamInputs.FREE_BINS; b++) {
-            dst.freeRowPx[b] = src.freeRowPx[b];
-        }
+        System.arraycopy(src.freeRowPx, 0, dst.freeRowPx, 0, WebcamInputs.FREE_BINS);
         dst.flowerKey = src.flowerKey;
         dst.flowerYellowPx = src.flowerYellowPx;
         dst.flowerRedPx = src.flowerRedPx;

@@ -1,12 +1,5 @@
 package org.firstinspires.ftc.teamcode.io;
 
-/**
- * Intake 5203 5.2:1 (EH motor 2), S3 laser (CH analog 0).
- */
-public interface IntakeIO {
-    /** Fills {@code in} from hardware, a sim plant, or a log record. Never throws. */
-    void updateInputs(IntakeInputs in);
-
-    /** Sends (hardware), integrates (sim), or records only (replay). Never throws. */
-    void applyOutputs(IntakeOutputs out);
+/** Intake 5203 5.2:1 (EH motor 2), S3 laser (CH analog 0). */
+public interface IntakeIO extends LoggedDevice<IntakeInputs, IntakeOutputs> {
 }

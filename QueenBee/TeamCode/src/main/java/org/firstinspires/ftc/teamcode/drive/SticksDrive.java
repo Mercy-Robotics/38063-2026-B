@@ -8,13 +8,8 @@ import org.firstinspires.ftc.teamcode.io.Inputs;
 import org.firstinspires.ftc.teamcode.io.MatchInputs;
 
 /**
- * Robot-centric sticks on gamepad 1: the default {@link DriveStep} and the LEGACY fallback
- * after a drive-step exception. Left stick drives (up = forward, left = left), right stick x turns (left =
- * counter-clockwise). The wheel mix is {@link MecanumMath#wheels(double, double, double, double[])} into a reused array, so the loop
- * allocates nothing. It
- * reads gamepad 1 directly, so it works when every other layer has failed. A disconnected pad gives zero power, and so
- * does an AUTO program: in AUTO no stick moves the robot (a worn, drifting stick or a touch), so the AUTO fallback after
- * a drive failure is a zero-power hold with BRAKE. TeleOp, pit, and tuning programs drive on the sticks.
+ * Robot-centric sticks on gamepad 1: the default {@link DriveStep} and the fallback after a drive exception, so it
+ * reads the gamepad directly. In AUTO it holds zero power: a drifting stick must not move the robot.
  */
 public final class SticksDrive implements DriveStep {
     private final double[] w = new double[4];

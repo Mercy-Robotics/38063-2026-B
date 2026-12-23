@@ -8,8 +8,8 @@ import org.firstinspires.ftc.teamcode.localization.RejectReason;
 import org.junit.Test;
 
 /**
- * G12 and the AUTO-SPIN lessons: {@code Robot.initLines} shows the gyro status (waiting, zeroing, OK), the Pinpoint
- * firmware and CRC, the IMU, the tilt, and the start-assert state, and a hold names its reason.
+ * {@code Robot.initLines} shows gyro, Pinpoint firmware and CRC, IMU, tilt, and start-assert state, and a hold
+ * names its reason.
  */
 public class InitStatusTest {
     private static String lines(MatchRunner r) {

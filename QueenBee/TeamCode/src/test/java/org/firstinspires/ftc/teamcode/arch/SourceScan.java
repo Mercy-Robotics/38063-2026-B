@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.arch;
 
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
@@ -11,17 +13,15 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
+import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-/**
- * Source-scan helpers for the {@code arch} tests (no extra library). Unit tests run with {@code TeamCode/} as the working
- * directory, so the Android project root is found by walking up to {@code settings.gradle}, and the repo root (with
- * {@code docs/design/}) is its parent.
- */
+/** Source-scan helpers for the {@code arch} tests. Unit tests run with {@code TeamCode/} as the working directory. */
 final class SourceScan {
     static final String ROOT_PACKAGE = "org.firstinspires.ftc.teamcode";
     private static final Pattern IMPORT = Pattern.compile("(?m)^\\s*import\\s+(static\\s+)?([\\w.]+(?:\\.\\*)?)\\s*;");
@@ -29,17 +29,15 @@ final class SourceScan {
     private SourceScan() {
     }
 
-    /** One Java source file of the team code (never the pinned {@code com/kinetic} copy). */
+    /** One Java source file. */
     static final class JavaFile {
-        /** Path under {@code org/firstinspires/ftc/teamcode/}, with '/', for example {@code shot/FireGate.java}. */
+        /** Path under the scanned root with '/', for example {@code shot/FireGate.java}. */
         final String rel;
-        /** Package path under the root package, for example {@code shot} or {@code config/generated}; "" for the root. */
+        /** Package path under the root, for example {@code config/generated}; "" for the root. */
         final String pkg;
-        /** Simple class name (the file name without {@code .java}). */
         final String name;
-        /** The file text with CR removed. */
         final String text;
-        /** The text with comments and string and char literals blanked; newlines kept, so line numbers still match. */
+        /** The text with comments and string and char literals blanked, so indexes and line numbers still match. */
         final String code;
 
         JavaFile(String rel, String text) {
@@ -51,12 +49,11 @@ final class SourceScan {
             this.code = stripCommentsAndStrings(text);
         }
 
-        /** Fully qualified class name of the file's top-level class. */
         String className() {
             return ROOT_PACKAGE + "." + (pkg.isEmpty() ? "" : pkg.replace('/', '.') + ".") + name;
         }
 
-        /** Imported names (static imports included), in file order. */
+        /** Imported names, static imports included. */
         List<String> imports() {
             List<String> out = new ArrayList<>();
             Matcher m = IMPORT.matcher(code);
@@ -66,20 +63,23 @@ final class SourceScan {
             return out;
         }
 
-        /** 1-based line number of a character index. */
-        int lineOf(int index) {
-            int line = 1;
-            for (int i = 0; i < index && i < text.length(); i++) {
-                if (text.charAt(i) == '\n') {
-                    line++;
+        /** {@link #code} with the package and import lines blanked too. */
+        String body() {
+            StringBuilder out = new StringBuilder(code);
+            Matcher m = Pattern.compile("(?m)^[ \\t]*(import|package)\\s[^;]*;").matcher(code);
+            while (m.find()) {
+                for (int i = m.start(); i < m.end(); i++) {
+                    if (out.charAt(i) != '\n') {
+                        out.setCharAt(i, ' ');
+                    }
                 }
             }
-            return line;
+            return out.toString();
         }
 
-        /** "rel:line" for a failure message. */
+        /** "rel:line" of a character index. */
         String at(int index) {
-            return rel + ":" + lineOf(index);
+            return rel + ":" + (1 + code.substring(0, index).replaceAll("[^\n]", "").length());
         }
     }
 
@@ -93,7 +93,7 @@ final class SourceScan {
         return d;
     }
 
-    /** The git repo root ({@code code/}), the folder that holds {@code docs/}. */
+    /** The git repo root. */
     static File repoRoot() {
         File r = projectRoot().getParentFile();
         assertTrue("repo root with docs/ not found above " + projectRoot(),
@@ -101,12 +101,10 @@ final class SourceScan {
         return r;
     }
 
-    /** {@code TeamCode/src/main/java/org/firstinspires/ftc/teamcode}. */
     static File teamMainDir() {
         return new File(projectRoot(), "TeamCode/src/main/java/" + ROOT_PACKAGE.replace('.', '/'));
     }
 
-    /** {@code TeamCode/src/test/java/org/firstinspires/ftc/teamcode}. */
     static File teamTestDir() {
         return new File(projectRoot(), "TeamCode/src/test/java/" + ROOT_PACKAGE.replace('.', '/'));
     }
@@ -131,8 +129,52 @@ final class SourceScan {
         for (Path p : paths) {
             out.add(new JavaFile(root.relativize(p).toString().replace('\\', '/'), read(p)));
         }
-        out.sort((a, b) -> a.rel.compareTo(b.rel));
+        out.sort(Comparator.comparing(f -> f.rel));
         return out;
+    }
+
+    /** The team main file at {@code rel}. */
+    static JavaFile mainFile(String rel) {
+        File f = new File(teamMainDir(), rel);
+        assertTrue(rel + " is missing", f.isFile());
+        return new JavaFile(rel, read(f.toPath()));
+    }
+
+    /** One violation per match of {@code p} in {@code code} (the file's code or body). */
+    static List<String> matches(JavaFile f, String code, Pattern p, String why) {
+        List<String> out = new ArrayList<>();
+        Matcher m = p.matcher(code);
+        while (m.find()) {
+            out.add(f.at(m.start()) + " '" + m.group().trim() + "' " + why);
+        }
+        return out;
+    }
+
+    /** No team main file breaks {@code rule}. */
+    static void assertClean(Function<JavaFile, List<String>> rule) {
+        List<String> bad = new ArrayList<>();
+        for (JavaFile f : teamMainFiles()) {
+            bad.addAll(rule.apply(f));
+        }
+        assertNoViolations(bad);
+    }
+
+    static void assertNoViolations(List<String> bad) {
+        assertTrue(bad.size() + " violation(s)\n  " + String.join("\n  ", bad), bad.isEmpty());
+    }
+
+    /** {@code rule} refuses each piece of code in a file at {@code rel}. */
+    static void assertCaught(Function<JavaFile, List<String>> rule, String rel, String... codes) {
+        for (String code : codes) {
+            assertFalse(rel + " must be refused: " + code, rule.apply(new JavaFile(rel, code)).isEmpty());
+        }
+    }
+
+    /** {@code rule} accepts each piece of code in a file at {@code rel}. */
+    static void assertPasses(Function<JavaFile, List<String>> rule, String rel, String... codes) {
+        for (String code : codes) {
+            assertEquals(rel + " must pass: " + code, Collections.emptyList(), rule.apply(new JavaFile(rel, code)));
+        }
     }
 
     static String read(Path p) {

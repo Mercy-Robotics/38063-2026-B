@@ -1,67 +1,47 @@
 package org.firstinspires.ftc.teamcode.subsystems;
 
+import org.firstinspires.ftc.teamcode.config.Tunables;
 import org.firstinspires.ftc.teamcode.config.TuningView;
 import org.firstinspires.ftc.teamcode.io.ShovelInputs;
 import org.firstinspires.ftc.teamcode.io.ShovelOutputs;
-import org.firstinspires.ftc.teamcode.superstructure.Superstructure;
 
 /**
- * The FLOWER shovel v2 actuator (SHOVEL-SPEC-v2 8 and 16, PROVISIONAL [VERIFY SHOVEL-v2]): the
- * full-width bed on the front-corner pivots, turned by one Axon, the shaft at {@code SHAFT_PER_SERVO} x the servo.
- * FLOWER only, never a floor scoop. This class is the <b>only writer of {@link ShovelOutputs}</b>
- * ({@code ShovelOwnerTest}); {@code ShovelMachine} decides, this class maps and writes. Every number comes from
- * {@code QbTuning.Shovel} through the tuning view (each value [VERIFY SHOVEL-v2]); the fields below hold the start
- * values only until {@link #fill} runs.
- * <ul>
- *   <li><b>Bed angle alpha to servo degrees from the STOW contact</b>: {@code s = (STOW_ALPHA - alpha) /
- *       SHAFT_PER_SERVO} (STOW 0, GATE 137.27, INSERT 163.64 with the spec values).</li>
- *   <li><b>DRAIN</b> from the INSERT reading taken on this dock: {@code s = s_INSERT_read - alpha / SHAFT_PER_SERVO}
- *       (spec 16, F2), so backlash, pot offset, and a slipped hub stay out of the DRAIN angle.</li>
- *   <li><b>Servo degrees to servo position</b>: {@code pos = STOW_SERVO_POS + SERVO_SIGN x s / SERVO_DEG_PER_UNIT}
- *       [VERIFY the Axon's programmed range].</li>
- *   <li><b>Feedback</b>: the Axon's volts to servo degrees by the two-point map {@code FB_V_AT_STOW} (s = 0) and
- *       {@code FB_V_AT_INSERT} (s at INSERT) [MEASURE]; the STOW volts are re-read at each STOW seat
- *       ({@link #referenceStow}). The map is invalid until both points are set and apart; a missing or non-finite
- *       reading is NaN, never a value.</li>
- *   <li><b>Limp</b> ({@link #limp}): {@code pwmEnabled} false, nothing commanded (the INSERT seat and the STOW seat:
- *       spec 8.1, F2, F6, R203).</li>
- * </ul>
- * Allocation-free per loop.
+ * The FLOWER shovel actuator, one Axon (PROVISIONAL [VERIFY SHOVEL-v2]). {@code ShovelMachine} decides; this class maps
+ * and is the only writer of {@link ShovelOutputs}. Servo degrees count from the STOW contact, and alpha is the bed
+ * angle (0 at INSERT).
+ * DRAIN is commanded from the INSERT reading taken on this dock, so backlash, pot offset, and a slipped hub stay out of
+ * the angle. The feedback is NaN until both map voltages are measured.
  */
 public final class Shovel {
-    /** Servo direction from STOW toward INSERT, +1 or -1. */
-    public static final int SERVO_SIGN = -1; // VERIFY
-    /** Servo degrees per 0-to-1 position. */
-    public static final double SERVO_DEG_PER_UNIT = 355.0; // VERIFY
+    /** From STOW toward INSERT, +1 or -1. VERIFY */
+    public static final int SERVO_SIGN = -1;
+    /** Servo degrees per unit of position. VERIFY */
+    public static final double SERVO_DEG_PER_UNIT = 355.0;
 
-    /** What the shovel sends this loop. */
     public enum Drive { NONE, HOLD_POSITION, LIMP }
 
-    // ------------------------------------------------------------------------------------------- tunables (Shovel.*)
-    /** Alpha at the STOW contact (deg) [VERIFY SHOVEL-v2]. */
-    public double stowAlphaDeg = 180.0; // VERIFY
-    /** Alpha at INSERT, the shoes on the tile (deg) [VERIFY SHOVEL-v2]. */
-    public double insertAlphaDeg = 0.0; // VERIFY
-    /** Shaft degrees per servo degree [VERIFY SHOVEL-v2]. */
+    /** Alpha at the STOW contact (deg). VERIFY */
+    public double stowAlphaDeg = 180.0;
+    /** Alpha at INSERT, the shoes on the tile (deg). VERIFY */
+    public double insertAlphaDeg = 0.0;
+    /** Shaft degrees per servo degree. VERIFY */
     public double shaftPerServo = 1.1;
-    /** Servo degrees per servo unit (the Axon's programmed range) [VERIFY SHOVEL-v2]. */
     public double servoDegPerUnit = SERVO_DEG_PER_UNIT;
-    /** Servo position at the STOW contact [MEASURE]. */
+    /** Servo position at the STOW contact. MEASURE */
     public double stowServoPos = 0.95;
-    /** +1 or -1: the servo position direction from STOW toward INSERT [VERIFY SHOVEL-v2]. */
     public double servoSign = SERVO_SIGN;
-    /** Feedback volts at the STOW contact (0 = not measured) [MEASURE]. */
+    /** Feedback volts at the STOW contact; 0 = not measured. MEASURE */
     public double fbVAtStow = 0.0;
-    /** Feedback volts at INSERT (0 = not measured) [MEASURE]. */
+    /** Feedback volts at INSERT; 0 = not measured. MEASURE */
     public double fbVAtInsert = 0.0;
 
-    /** The smallest span between the two map volts that counts as set. */
+    /** A smaller span between the two counts as not measured (V). */
     public static final double FB_MIN_SPAN_V = 0.05;
 
     private static final String[] NAMES = {
             "Shovel.STOW_SERVO_POS", "Shovel.FB_V_AT_STOW", "Shovel.FB_V_AT_INSERT"};
 
-    private int[] slots;
+    private final Tunables tunables = new Tunables(NAMES);
     private Drive drive = Drive.NONE;
     private double cmdServoDeg = Double.NaN;
     private double stowRefV = Double.NaN;
@@ -72,49 +52,37 @@ public final class Shovel {
     private double volts = Double.NaN;
     private boolean feedbackOk;
 
-    /** Looks the tunable slots up once (setup). */
-    public void bind(TuningView v) {
-        slots = Superstructure.slots(v, NAMES);
-    }
-
-    /** Reads the bound tunables (each loop; allocation-free). */
     public void fill(TuningView v) {
-        if (slots == null || v == null) {
-            return;
+        if (tunables.use(v)) {
+            stowServoPos = tunables.get(0, stowServoPos);
+            fbVAtStow = tunables.get(1, fbVAtStow);
+            fbVAtInsert = tunables.get(2, fbVAtInsert);
         }
-        stowServoPos = Superstructure.read(v, slots[0], stowServoPos);
-        fbVAtStow = Superstructure.read(v, slots[1], fbVAtStow);
-        fbVAtInsert = Superstructure.read(v, slots[2], fbVAtInsert);
     }
 
-    // ------------------------------------------------------------------------------------------- geometry
-    /** Servo degrees from the STOW contact for a bed angle alpha (deg). */
     public double servoDegFor(double alphaDeg) {
         return (stowAlphaDeg - alphaDeg) / shaftPerServo;
     }
 
-    /** Bed angle alpha (deg) for servo degrees from the STOW contact. */
     public double alphaFor(double servoDegFromStow) {
         return stowAlphaDeg - servoDegFromStow * shaftPerServo;
     }
 
-    /** Servo degrees at INSERT (the nominal, before the seat reading). */
+    /** The nominal, before the seat reading. */
     public double insertServoDeg() {
         return servoDegFor(insertAlphaDeg);
     }
 
-    /** DRAIN: servo degrees for a drain alpha above INSERT, from this dock's INSERT reading; NaN without a reading. */
+    /** Servo degrees for a drain alpha above INSERT; NaN without this dock's INSERT reading. */
     public double drainServoDeg(double drainAlphaDeg) {
         return Double.isNaN(insertRefServoDeg) ? Double.NaN : insertRefServoDeg - drainAlphaDeg / shaftPerServo;
     }
 
-    /** The two-point feedback map is set (both volts measured and apart). */
     public boolean feedbackMapSet() {
         return fbVAtStow > 0.0 && fbVAtInsert > 0.0 && Math.abs(fbVAtInsert - fbVAtStow) >= FB_MIN_SPAN_V;
     }
 
-    // ------------------------------------------------------------------------------------------- per loop
-    /** Step 9 start: the feedback to servo degrees from the STOW contact (NaN when missing, non-finite, or unmapped). */
+    /** Step 9. */
     public void read(ShovelInputs in, double dtS) {
         double v = in.connected ? in.feedback(0) : Double.NaN;
         volts = v;
@@ -130,7 +98,7 @@ public final class Shovel {
         lastServoDeg = servoDeg;
     }
 
-    /** Hold a servo angle (degrees from the STOW contact). A non-finite angle sends nothing. */
+    /** Holds a servo angle; a non-finite angle sends nothing. */
     public void command(double servoDegFromStow) {
         if (Double.isNaN(servoDegFromStow) || Double.isInfinite(servoDegFromStow)) {
             none();
@@ -140,33 +108,21 @@ public final class Shovel {
         drive = Drive.HOLD_POSITION;
     }
 
-    /** Hold a bed angle alpha (deg). */
     public void commandAlpha(double alphaDeg) {
         command(servoDegFor(alphaDeg));
     }
 
-    /** No signal (the seat at INSERT and at STOW). */
+    /** No signal: the seats at INSERT and STOW are limp. */
     public void limp() {
         drive = Drive.LIMP;
     }
 
-    /** Nothing sent this loop (the last pulse, or limp, stays). */
+    /** Nothing sent this loop; the last pulse, or limp, stays. */
     public void none() {
         drive = Drive.NONE;
     }
 
-    /** Re-reads the STOW contact volts (seated on the pads). Returns false with no usable reading. */
-    public boolean referenceStow(ShovelInputs in) {
-        double v = in.connected ? in.feedback(0) : Double.NaN;
-        if (Double.isNaN(v) || Double.isInfinite(v) || !feedbackMapSet()) {
-            return false;
-        }
-        stowRefV = v;
-        return true;
-    }
-
-    /** Reads the INSERT reference (shoes seated) from this loop's feedback. Returns false with no reading. */
-    /** Re-reads the STOW reference from this loop's feedback (the bail seated on its STOW contact). */
+    /** Re-reads the STOW voltage while seated; false with no usable reading. */
     public boolean referenceStowHere() {
         if (Double.isNaN(volts) || Double.isInfinite(volts) || !feedbackMapSet()) {
             return false;
@@ -188,13 +144,12 @@ public final class Shovel {
         insertRefServoDeg = Double.NaN;
     }
 
-    /** Servo position for servo degrees from the STOW contact, clamped to the servo range. */
+    /** Clamped to the servo range. */
     public double positionFor(double servoDegFromStow) {
         double p = stowServoPos + servoSign * servoDegFromStow / servoDegPerUnit;
         return p < 0.0 ? 0.0 : (p > 1.0 ? 1.0 : p);
     }
 
-    /** Step 11: writes this loop's drive (the only shovel writer). */
     public void apply(ShovelOutputs out) {
         switch (drive) {
             case HOLD_POSITION:
@@ -221,12 +176,11 @@ public final class Shovel {
         return cmdServoDeg;
     }
 
-    /** Measured servo degrees from the STOW contact (NaN when the feedback is missing or unmapped). */
     public double servoDeg() {
         return servoDeg;
     }
 
-    /** Measured bed angle (deg), NaN when unknown. */
+    /** NaN when unknown. */
     public double alphaDeg() {
         return Double.isNaN(servoDeg) ? Double.NaN : alphaFor(servoDeg);
     }
@@ -239,40 +193,26 @@ public final class Shovel {
         return feedbackOk;
     }
 
-    /** This loop's feedback volts (NaN when missing). */
-    public double volts() {
-        return volts;
-    }
-
     public double insertReferenceServoDeg() {
         return insertRefServoDeg;
     }
 
-    // ------------------------------------------------------------------------------------------- the SI view
-    // The superstructure is an SI package: it reads and commands the bed angle in radians.
-
-    /** Measured bed angle (rad), NaN when unknown. */
+    /** NaN when unknown. */
     public double alphaRad() {
         return Math.toRadians(alphaDeg());
     }
 
-    /** Hold a bed angle (rad). */
     public void commandAlphaRad(double alphaRad) {
         commandAlpha(Math.toDegrees(alphaRad));
     }
 
-    /** Hold DRAIN at a drain alpha (rad) from this dock's INSERT reading; nothing sent without a reading. */
+    /** From this dock's INSERT reading; nothing is sent without one. */
     public void commandDrainRad(double drainAlphaRad) {
         command(drainServoDeg(Math.toDegrees(drainAlphaRad)));
     }
 
-    /** Measured servo angle from the STOW contact (rad), NaN when unknown. */
+    /** From the STOW contact; NaN when unknown. */
     public double servoRad() {
         return Math.toRadians(servoDeg);
-    }
-
-    /** The INSERT reference of this dock (servo rad from the STOW contact), NaN when none. */
-    public double insertReferenceServoRad() {
-        return Math.toRadians(insertRefServoDeg);
     }
 }

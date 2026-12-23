@@ -10,11 +10,7 @@ import org.junit.Test;
 import java.util.List;
 import java.util.Map;
 
-/**
- * {@code WpiStructTest} (SIM-3D-DESIGN 3.4): the struct schemas are WPILib's exact texts, every nested type has its own
- * schema entry, the sizes the schemas give match the encoders (Pose2d 24, Translation3d 24, Pose3d 56 bytes), and an
- * encoded Pose3d array reads back field by field through the independent reader's schema decoder.
- */
+/** Struct schemas are WPILib's exact texts, sizes match the encoders, and Pose3d arrays decode back. */
 public class WpiStructTest {
     /** WPILib's {@code wpimath} struct schemas (geometry/struct), as AdvantageScope expects them. */
     private static final String[][] WPILIB = {

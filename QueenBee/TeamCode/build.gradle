@@ -54,16 +54,15 @@ android {
             }
             // Transaction golden: -PupdateTxGolden rewrites budget/tx-golden.json (reason line in the file).
             systemProperty 'qb.updateTxGolden', project.findProperty('updateTxGolden') ?: ''
-            // Localization sim seed sets: pr (default: auto-spin R1, R5, R8 at 10 seeds, LocSimTest at 20 seeds) or
-            // nightly (every auto-spin scenario at 50 seeds): -Pqb.simSet=nightly..
+            // Sim seed sets: pr (default) or nightly (every scenario at 50 seeds): -Pqb.simSet=nightly.
             systemProperty 'qb.simSet', project.findProperty('qb.simSet') ?: 'pr'
             // Shot surfaces: -Pqb.writeShotSurface=true lets ShotSurfaceWriter rewrite assets/queenbee/shot-*.bin
             //; the buildShotSurface task below sets it.
             systemProperty 'qb.writeShotSurface', project.findProperty('qb.writeShotSurface') ?: 'false'
             // ShotFit input folder of tracked shots: -Pqb.shotFitDir=<folder>.
             systemProperty 'qb.shotFitDir', project.findProperty('qb.shotFitDir') ?: ''
-            // Controls sheet: -Pqb.writeControls=true lets the Bindings test rewrite docs/CONTROLS.md and the golden
-            // controls sheet from config/Bindings; off by default, so a test run never rewrites them.
+            // -Pqb.writeControls=true lets the Bindings test rewrite docs/CONTROLS.md and the golden controls sheet;
+            // off by default.
             systemProperty 'qb.writeControls', project.findProperty('qb.writeControls') ?: 'false'
         }
     }
@@ -81,9 +80,7 @@ dependencies {
 // Kinetic dashboard: packs the source code and git commit into the app (see kinetic.gradle).
 apply from: 'kinetic.gradle'
 
-// ./gradlew :TeamCode:buildShotSurface: runs ShotSurfaceWriter on the unit-test
-// classpath with qb.writeShotSurface=true, which rebuilds and writes the committed shot surfaces. No matching test is not
-// a failure until the writer lands (SURFACE package). Never part of check.
+// buildShotSurface rebuilds and writes the committed shot surfaces. Never part of check.
 afterEvaluate {
     def unit = tasks.named('testDebugUnitTest').get()
     tasks.register('buildShotSurface', Test) {
@@ -124,10 +121,8 @@ afterEvaluate {
         }
         outputs.upToDateWhen { false }
     }
-    // ./gradlew :TeamCode:simMatch: one TeleOp sim match at full speed with the view recorder on;
-    // writes QueenBee/build/sim-runs/<yyyymmdd-hhmmss>-<scenario>-s<seed>.wpilog for Kinetic or AdvantageScope
-    // -Pqb.seed=7, -Pqb.scenario=teleop-autoscore-solo|teleop-manual, -Pqb.playS=<s> (TELEOP seconds; default the
-    // whole match). Local-asset override: -Pqb.hiveHalfSwingDeg=<deg>. Never part of check.
+    // simMatch: one TeleOp sim match with the view recorder, written to QueenBee/build/sim-runs/. -Pqb.seed,
+    // -Pqb.scenario, -Pqb.playS, -Pqb.hiveHalfSwingDeg. Never part of check.
     tasks.register('simMatch', Test) {
         group = 'queen bee'
         description = 'Runs one recorded TeleOp sim match and writes its WPILOG under build/sim-runs.'
@@ -149,10 +144,8 @@ afterEvaluate {
         testLogging.showStandardStreams = true
         outputs.upToDateWhen { false }
     }
-    // ./gradlew :TeamCode:ascopeConvert -Pqb.log=<in.wpilog> [-Pqb.out=<out.wpilog>]: copies a log and
-    // adds AScope/Field/Robot (and AScope/Field/Truth) struct poses from its /Field/Robot (and /Field/Truth) entries, and
-    // AScope/Match/Phase from its practice marks (the Kinetic viewer contract). -Pqb.ascopeCenterM=<m>
-    // moves the frame center for a real field whose center is not at half of field.size (convert only). Never part of check.
+    // ascopeConvert -Pqb.log=<in.wpilog> [-Pqb.out] [-Pqb.ascopeCenterM]: adds AdvantageScope pose and phase entries to
+    // a copy of a log. Never part of check.
     tasks.register('ascopeConvert', Test) {
         group = 'queen bee'
         description = 'Adds the viewer-contract struct poses to a WPILOG that has only the Kinetic double[] poses.'

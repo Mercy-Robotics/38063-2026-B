@@ -13,9 +13,8 @@ import org.firstinspires.ftc.teamcode.world.WorldTable;
 import org.junit.Test;
 
 /**
- * The rule avoider allocates nothing per loop, over every rule: three tracks that
- * close in, touch, and pin us, a stationary defender, the HIVE slide, push-out and legs, lost trust, and the back-off.
- * Measured the {@code ZeroAllocTest} way: warm up, then windows; the first window that allocates nothing counts.
+ * The avoider allocates nothing per loop over every rule. Warm up, then windows; the first window that allocates
+ * nothing counts.
  */
 public class AvoidZeroAllocTest {
     private static final int WARM_UP = 4_000;

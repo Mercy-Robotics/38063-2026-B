@@ -9,10 +9,8 @@ import org.firstinspires.ftc.teamcode.config.generated.ClearanceMap;
 import org.junit.Test;
 
 /**
- * ClearanceFuzzTest: 10,000 seeded sequences of 500 loops each, the
- * lift, turret, hood, and shovel driven through the clamps the way step 9 drives them, with mid-move interrupts (new
- * targets at random) and a stepped clock (random loop times). The robot never stands in a forbidden cell, and the
- * last legal target of every sequence, held to its end, is reached: every legal move pair completes.
+ * 10,000 seeded sequences of 500 loops drive the lift, turret, hood, and shovel through the clamps, with new targets at
+ * random and random loop times. The robot never stands in a forbidden cell, and the last target is reached.
  */
 public class ClearanceFuzzTest {
     static final int SEQUENCES = 10_000;
@@ -30,7 +28,7 @@ public class ClearanceFuzzTest {
     private static final double HOOD_LO = Math.toRadians(45.0);
     private static final double HOOD_HI = Math.toRadians(80.0);
 
-    /** The robot: positions, the shovel's pose (SWEEP while in transit), and its transit. */
+    /** The shovel reads SWEEP while in transit. */
     private static final class Bot {
         double lift = LIFT_LO;
         double turret;
@@ -40,7 +38,6 @@ public class ClearanceFuzzTest {
         int transitLeft;
     }
 
-    /** One target state. */
     private static final class Goal {
         double lift;
         double turret;
@@ -70,7 +67,7 @@ public class ClearanceFuzzTest {
         return Math.abs(d) <= maxStep ? set : now + Math.signum(d) * maxStep;
     }
 
-    /** One loop: the clamps as step 9 runs them (lift, turret, hood, shovel), then the robot moves. */
+    /** The clamps as step 9 runs them, then the robot moves. */
     private static void loop(ClearanceClamp c, Bot b, Goal g, double dt) {
         c.beginLoop();
         ShovelPose cmd = b.transitTo != null ? b.transitTo : g.shovel;
@@ -96,7 +93,7 @@ public class ClearanceFuzzTest {
             }
         }
         assertTrue("checks per loop", c.checks() <= ClearanceClamp.MAX_CHECKS_PER_LOOP);
-        // the robot moves, never past its clamped setpoint
+        // never past its clamped setpoint
         b.lift = toward(b.lift, liftCmd, LIFT_MPS * dt);
         b.turret = toward(b.turret, turretCmd, TURRET_RAD_PER_S * dt);
         b.hood = toward(b.hood, hoodCmd, HOOD_RAD_PER_S * dt);

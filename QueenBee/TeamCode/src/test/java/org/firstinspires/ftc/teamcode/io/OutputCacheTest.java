@@ -1,14 +1,15 @@
 package org.firstinspires.ftc.teamcode.io;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
-import org.firstinspires.ftc.teamcode.core.TxCounter;
-import org.firstinspires.ftc.teamcode.core.TxKind;
 import org.junit.Test;
 
-/** Threshold skip, exact 0 always sent, keep-alive round robin, dirty marks, quarantine skip. */
+import org.firstinspires.ftc.teamcode.core.TxCounter;
+import org.firstinspires.ftc.teamcode.core.TxKind;
+
 public class OutputCacheTest {
     private final TxCounter tx = new TxCounter();
     private final OutputCache cache = new OutputCache(tx, 8);
@@ -55,29 +56,23 @@ public class OutputCacheTest {
         cache.shouldSend(a, 0.2);
         cache.shouldSend(b, 0.3);
         cache.shouldSend(c, 0.4);
+        int[] channels = {a, b, c};
+        double[] values = {0.2, 0.3, 0.4};
         int[] resent = new int[3];
         for (long loop = 2; loop <= 31; loop++) {
             tx.beginLoop();
             cache.beginLoop(loop);
             int sent = 0;
-            if (cache.shouldSend(a, 0.2)) {
-                resent[a]++;
-                sent++;
-            }
-            if (cache.shouldSend(b, 0.3)) {
-                resent[b]++;
-                sent++;
-            }
-            if (cache.shouldSend(c, 0.4)) {
-                resent[c]++;
-                sent++;
+            for (int i = 0; i < 3; i++) {
+                if (cache.shouldSend(channels[i], values[i])) {
+                    resent[i]++;
+                    sent++;
+                }
             }
             assertEquals("loop " + loop, loop % OutputCache.KEEP_ALIVE_PERIOD == 0 ? 1 : 0, sent);
             assertEquals(sent, tx.txOf(TxKind.WRITE));
         }
-        assertEquals(2, resent[a]);
-        assertEquals(2, resent[b]);
-        assertEquals(2, resent[c]);
+        assertArrayEquals(new int[] {2, 2, 2}, resent);
     }
 
     @Test
@@ -108,7 +103,6 @@ public class OutputCacheTest {
         assertFalse(cache.shouldSend(eh, 0.0));
         assertTrue(cache.shouldSend(ch, 0.7));
         assertEquals(2, cache.skipped(eh));
-        assertEquals(2, cache.skippedTotal());
         assertEquals(1, tx.txOf(TxKind.WRITE));
         cache.setQuarantined(OutputCache.HUB_EH, false);
         assertTrue(cache.shouldSend(eh, 0.7));

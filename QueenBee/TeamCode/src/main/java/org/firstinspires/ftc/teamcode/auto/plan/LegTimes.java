@@ -1,19 +1,12 @@
 package org.firstinspires.ftc.teamcode.auto.plan;
 
-/**
- * Drive time between two poses. Lane C implements it from the leg library and
- * the live paths ({@code nav/LegGraph}); {@link #STRAIGHT} is the stand-in until then. Pure, allocation-free. Contract
- * file: only the integrator changes it.
- */
+/** Drive time between two poses. Pure, allocation-free. */
 public interface LegTimes {
-    /** Mean drive time (s) from pose (fx, fy, fh) to (tx, ty, th), with the lift up or down (the acceleration cap). */
+    /** Mean drive time (s), with the lift up or down (the acceleration cap). */
     double legTimeS(double fromXM, double fromYM, double fromHeadingRad, double toXM, double toYM, double toHeadingRad,
                     boolean liftUp);
 
-    /**
-     * Straight-line trapezoid: cruise 1.4 m/s, acceleration 0.328 g lift down or 0.284 g lift up, turn at
-     * 180 deg/s in parallel; ignores keep-outs (starting values [est]).
-     */
+    /** A straight-line trapezoid with the turn in parallel; ignores keep-outs [est]. */
     LegTimes STRAIGHT = new LegTimes() {
         private static final double CRUISE_MPS = 1.4;
         private static final double G = 9.80665;

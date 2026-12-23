@@ -11,9 +11,8 @@ import org.junit.Before;
 import org.junit.Test;
 
 /**
- *: AUTO-SPIN patch
- * 04's rule, not FieldLab's one-loop rule. The window check needs two checks in a row, the seed check three; a TeleOp
- * trip is IMU mode for good, an AUTO trip is {@code HEADING_DISAGREE} and the hold on the same loop.
+ * The Pinpoint and hub IMU heading cross-check. The window check needs two checks in a row and the seed check three; a
+ * TeleOp trip is IMU mode for good, and an AUTO trip is {@code HEADING_DISAGREE} with the hold on the same loop.
  */
 public class HeadingCheckTest {
     private SpinFixtures.Trace t;
@@ -72,10 +71,13 @@ public class HeadingCheckTest {
 
     @Test
     public void theWindowLimitIsFiveDegreesPlusThreePercentOfTheImuTurn() {
-        assertEquals(Math.toRadians(5.0), hc.windowLimitRad(0.0), 1e-12);
-        assertEquals(Math.toRadians(5.0) + 0.03 * Math.toRadians(100.0), hc.windowLimitRad(Math.toRadians(100.0)),
-                1e-12);
-        assertEquals(hc.windowLimitRad(1.0), hc.windowLimitRad(-1.0), 0.0);
+        teleOp();
+        seconds(3.0);
+        assertEquals(Math.toRadians(5.0), hc.out().windowLimitRad, 1e-9);
+        t.turnRadPerS = Math.toRadians(20.0);
+        seconds(4.0);
+        double turnedDeg = (Math.toDegrees(hc.out().windowLimitRad) - 5.0) / 0.03;
+        assertTrue("turned in the window: " + turnedDeg, turnedDeg > 35.0 && turnedDeg < 60.0);
     }
 
     @Test
@@ -90,7 +92,7 @@ public class HeadingCheckTest {
         }
         assertTrue("checks ran", checks > 200);
         assertEquals(0, trips);
-        assertFalse(hc.imuMode());
+        assertFalse(hc.out().imuMode);
         assertEquals(PoseState.HeadingSource.PINPOINT, t.sig.headingMode);
     }
 
@@ -123,7 +125,7 @@ public class HeadingCheckTest {
         assertEquals(1, trips);
         assertTrue("within 2 checks", checks - at <= 2);
         assertFalse(hc.out().tripBySeed);
-        assertTrue(hc.imuMode());
+        assertTrue(hc.out().imuMode);
         assertEquals(PoseState.HeadingSource.IMU, t.sig.headingMode);
         assertTrue(t.sig.raised(LocSignals.EVT_HEADING_SOURCE_IMU));
         assertTrue(t.sig.raised(LocSignals.EVT_HEADING_DISAGREE));
@@ -149,10 +151,10 @@ public class HeadingCheckTest {
         seconds(3.0);
         t.pinpointErrRad = Math.toRadians(8.0);
         seconds(3.0);
-        assertTrue(hc.imuMode());
+        assertTrue(hc.out().imuMode);
         t.pinpointErrRad = 0.0; // the sources agree again
         seconds(30.0);
-        assertTrue("no switching back, so it cannot flap", hc.imuMode());
+        assertTrue("no switching back, so it cannot flap", hc.out().imuMode);
         assertEquals(1, trips);
     }
 
@@ -166,7 +168,7 @@ public class HeadingCheckTest {
         }
         assertEquals(1, trips);
         assertTrue(hc.out().autoTripped);
-        assertFalse("AUTO never follows the IMU (R-SPIN-1 HOLD)", hc.imuMode());
+        assertFalse("AUTO never follows the IMU", hc.out().imuMode);
         assertEquals(PoseState.HeadingSource.PINPOINT, t.sig.headingMode);
         assertTrue(t.sig.hold);
         assertEquals(RejectReason.HEADING_DISAGREE, t.sig.holdReason);
@@ -267,7 +269,7 @@ public class HeadingCheckTest {
 
     /**
      * A Pinpoint restart or reset button mid-OpMode: the pose falls to (0, 0, 0) while the robot is still, a heading
-     * step of 0.7 rad (40 deg) that OdometryGuard confirms as a reset (6.2).
+     * step of 0.7 rad (40 deg) that OdometryGuard confirms as a reset.
      */
     private void resetStepWhileStill() {
         seconds(3.0);
@@ -296,7 +298,7 @@ public class HeadingCheckTest {
         rebaseOnReset = true;
         resetStepWhileStill();
         assertEquals(0, trips);
-        assertFalse("no IMU mode after a reset", hc.imuMode());
+        assertFalse("no IMU mode after a reset", hc.out().imuMode);
     }
 
     @Test

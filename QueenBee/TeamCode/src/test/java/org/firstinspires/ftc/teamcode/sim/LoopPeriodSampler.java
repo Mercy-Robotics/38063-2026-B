@@ -8,15 +8,8 @@ import org.firstinspires.ftc.shared.fieldmath.FieldLabKeys;
 import java.util.Locale;
 
 /**
- * The loop-period check of and , in its form: it produces
- * nothing; it charges FL-02's own synthetic mix ({@link TxMix}, the loop the hub ran) through {@link SimTiming} in
- * CHARGED mode (fine kinds at their {@link IoCostTable} costs, compute 0, FL-02's own loop body as a fixed additive
- * overhead per loop ({@link IoCostTable#loopOverheadMs()}: the EMPTY p50 of the same variant as the QUIET histogram),
- * the measured loop floor T and spike process) for {@value #LOOPS} loops, and compares the p50 and p95 of the loop periods with FL-02's histogram in
- * {@code data/fieldlab.json}: QUIET is hard, BUSY is reported only (the Limelight poller and worker contention are not
- * in the mix). Either QUIET percentile more than 20% [est] off flags a <b>stale cost table</b>. With no histogram (the
- * empty file) it reports "no histogram [est]" and passes. No Queen Bee code runs on the StarterBot's hub, so only a
- * matching loop can test the cost table.
+ * Charges FL-02's synthetic loop mix through {@link SimTiming} and compares p50 and p95 with the measured
+ * histogram: QUIET more than 20% off flags a stale cost table (BUSY is only reported); no histogram passes.
  */
 public final class LoopPeriodSampler {
     /** Loops charged per mix. */
@@ -109,10 +102,7 @@ public final class LoopPeriodSampler {
         return new Result(t, simulate(t, QUIET, seed, loops), simulate(t, BUSY, seed + 1, loops));
     }
 
-    /**
-     * The loop-period distribution of {@code loops} loops of {@code mix} charged at {@code t}'s costs (1 ms bins, 200,
-     * as {@code LoopTimer} and FL-02).
-     */
+    /** Loop-period histogram (1 ms bins, 200) of {@code loops} loops of {@code mix} at {@code t}'s costs. */
     public static Distribution simulate(IoCostTable t, TxMix mix, long seed, int loops) {
         SimTiming timing = new SimTiming(SimTiming.Mode.CHARGED, t, seed).computeMs(0.0)
                 .overheadMs(t.loopOverheadMs());

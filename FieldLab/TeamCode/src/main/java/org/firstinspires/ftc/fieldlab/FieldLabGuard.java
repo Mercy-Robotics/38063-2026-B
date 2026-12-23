@@ -3,32 +3,8 @@ package org.firstinspires.ftc.fieldlab;
 import com.qualcomm.robotcore.hardware.Gamepad;
 
 /**
- * The one prompt and stop rule of every FieldLab card (the beta-prompt rule; a
- * FieldLab-local guard with the same rule until Queen Bee's beta prompts exist).
- * <p>
- * KINETIC-GAP G42: remove when a pin carries a public KineticTestGuard (FieldLab then follows Queen Bee's
- * {@code BetaPrompts} swap). Deviation from the proposed signature, recorded.md "Review
- * fixes": the two gamepads are merged by {@link #buttons(Gamepad, Gamepad)} before {@link #update(long, int)}, and the
- * stall check is {@link #mustStop(long, double, double, double)} with the measured speed passed in.
- * <ul>
- *   <li><b>Start kinds</b>: {@link Kind#READ} (nothing moves, one press starts it), {@link Kind#HAND}
- *       (robot unpowered, the person moves it), {@link Kind#STAND_BACK} (powered, a 3 s countdown after A, stand clear),
- *       {@link Kind#WALK_UP} (powered, hands on the robot, a 10 s countdown, the Driver Hub in hand as the stop).</li>
- *   <li><b>Place prompts:</b> "Robot on blocks? (A to confirm)" or "Floor test, user present? (A to confirm)".</li>
- *   <li><b>Buttons:</b> the two gamepads act as one ({@link #buttons(Gamepad, Gamepad)}, : X, B,
- *       and BACK on either gamepad always stop). A confirms; X, B, and BACK always stop; any other button stops unless
- *       the card declares it as a key. Buttons held when the card starts are ignored until every button has been
- *       released once (so a gamepad bind press never counts), except X, B, and BACK, which stop at once.</li>
- *   <li><b>Power:</b> every power goes through {@link #clamp(double)}: zero unless running, then limited to 0.6 or the
- *       card's own clamp (0.4 for FL-09's turning part, {@link #TURN_CLAMP}). Zero power on every stop: the
- *       {@link Outputs} hook is called on the stop and on every later update.</li>
- *   <li><b>Floor runs:</b> the stall and frozen-localizer stop with Phase C's numbers ({@link #mustStop}: power at
- *       least {@link #STALL_POWER} for {@link #STALL_S} while the measured speed stays under the card's floor, or is
- *       unreadable).</li>
- * </ul>
- * The place prompt can be confirmed in INIT; nothing runs before START ({@link #begin(long)}), and a Stand-back or
- * Walk-up countdown starts only after both. Pure logic (time and buttons are passed in); the thin adapter is
- * {@link #buttons(Gamepad)}.
+ * The prompt and stop rule of every card: A confirms; X, B, BACK, and undeclared buttons stop; power is zero unless
+ * running, then clamped. Both gamepads act as one. Pure logic; stopped is final.
  */
 public final class FieldLabGuard {
     /** The default power clamp of a moving card. */
@@ -134,10 +110,7 @@ public final class FieldLabGuard {
     private long stallSinceNs;
 
     /**
-     * @param kind the card's start kind
-     * @param place the place prompt ({@link Place#NONE}: none)
-     * @param declaredKeys the card's own keys (button bits); A and the stop keys need no declaring
-     * @param outputs zeroes every output on a stop (may be null in tests)
+     * {@code declaredKeys}: the card's own button bits; {@code outputs} zeroes every output on a stop (null in tests).
      */
     public FieldLabGuard(Kind kind, Place place, int declaredKeys, Outputs outputs) {
         this.outputs = outputs;
@@ -145,10 +118,7 @@ public final class FieldLabGuard {
         configure(kind, place, declaredKeys);
     }
 
-    /**
-     * Re-arms the guard for a new step (a new start kind, place, or key set): back to the prompt, unless stopped. A
-     * stopped guard stays stopped (restart the OpMode).
-     */
+    /** Re-arms for a new step, back to the prompt. A stopped guard stays stopped. */
     public void configure(Kind kind, Place place, int declaredKeys) {
         this.kind = kind;
         this.place = place;
@@ -183,10 +153,7 @@ public final class FieldLabGuard {
         return State.RUNNING;
     }
 
-    /**
-     * START was pressed (the OpMode's {@code start()}): a confirmed guard goes to its countdown or runs; an unconfirmed
-     * one keeps asking. Called once.
-     */
+    /** START pressed: a confirmed guard counts down or runs; an unconfirmed one keeps asking. */
     public State begin(long nowNs) {
         this.nowNs = nowNs;
         begun = true;
@@ -196,9 +163,7 @@ public final class FieldLabGuard {
         return tick();
     }
 
-    /**
-     * One update with the time and the gamepad's buttons ({@link #buttons(Gamepad)}). Returns the state after it.
-     */
+    /** One update with the time and {@link #buttons(Gamepad)}. */
     public State update(long nowNs, int buttons) {
         this.nowNs = nowNs;
         int edges = buttons & ~last;
@@ -265,11 +230,8 @@ public final class FieldLabGuard {
     }
 
     /**
-     * The floor-run stall and frozen-localizer stop:
-     * when the commanded power is at least {@link #STALL_POWER} and the measured speed stays under {@code minSpeed} (or
-     * is not finite: a frozen or failed sensor) for {@link #STALL_S}, the guard stops with zero power. Call it every
-     * running loop of a floor run with the power just commanded and the speed just measured (any unit, the same as
-     * {@code minSpeed}). Returns true when the guard is stopped.
+     * Floor-run stall and frozen-localizer stop: power at least {@link #STALL_POWER} with speed under {@code minSpeed}
+     * or unreadable for {@link #STALL_S} stops. Call every running loop; true when stopped.
      */
     public boolean mustStop(long nowNs, double power, double speed, double minSpeed) {
         if (state == State.STOPPED) {
@@ -293,10 +255,7 @@ public final class FieldLabGuard {
         return false;
     }
 
-    /**
-     * Asks the person a step question ("Pull the RS-485 cable, then A"): {@link #answered()} turns true on the next A
-     * press. Outputs keep their own rule (the card decides what runs while it waits).
-     */
+    /** Asks a step question; {@link #answered()} turns true on the next A press. */
     public void ask(String text) {
         question = text;
         answered = false;
@@ -393,10 +352,7 @@ public final class FieldLabGuard {
         return "?";
     }
 
-    /**
-     * Both gamepads as one set of buttons (X, B, and BACK on either gamepad always stop; the other
-     * buttons act the same from either pad, so a second person's pad never starts anything the first pad could not).
-     */
+    /** X, B, and BACK stop from either gamepad; a second pad never starts anything the first could not. */
     public static int buttons(Gamepad g1, Gamepad g2) {
         return merge(buttons(g1), buttons(g2));
     }

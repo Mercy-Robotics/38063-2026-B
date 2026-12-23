@@ -7,10 +7,8 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * The card files: where they live, how they are named, the header keys every hub file carries, and the
- * exact columns of each card. FIELDLAB writes them through {@link CsvTable.Writer} (with {@link #types}); ANALYZE reads
- * them with {@link CsvTable#parse} and checks them with {@link #missingHeader} and {@link #columnsMatch}. Times are ns
- * unless the column name says otherwise.
+ * Card file names, header keys, and column lists, shared by FieldLab and ANALYZE. Times are ns unless a column says
+ * otherwise.
  */
 public final class CardFormat {
     private CardFormat() {
@@ -30,7 +28,6 @@ public final class CardFormat {
     /** The cards that write a hub file, in order. */
     public static final String[] CARDS = {FL00, FL01, FL02, FL03, FL09, FL10, FL15, FL16};
 
-    // ---------------------------------------------------------------------------------------------------- the header
 
     public static final String H_CARD = "card";
     /** {@code FL-xx/N}: the card and its procedure version. */
@@ -62,8 +59,8 @@ public final class CardFormat {
     /** FL-09 part d: the probed turn rate per unit power. */
     public static final String H_PROBE_DPS_PER_POWER = "probeDpsPerPower";
     /**
-     * FL-09 part d: the heading offset from the sweep center (deg) within which the tags are in the camera's view; a
-     * part-d frame farther out is not counted as a missed detection.
+     * FL-09 part d: heading offset from the sweep center (deg) within which the tags are in view; frames farther out
+     * are not misses.
      */
     public static final String H_IN_VIEW_DEG = "inViewDeg";
     /** Rows a full buffer dropped ({@link CsvTable.Writer#dropped()}); present only when above 0. */
@@ -106,15 +103,11 @@ public final class CardFormat {
     public static final String FL10_TAPE_FILE = "FL-10_tape.csv";
     public static final String[] FL10_TAPE_COLUMNS = {"hive", "hiveState", "id", "dxMm", "dyMm", "zMm"};
 
-    // ---------------------------------------------------------------------------------------- the row vocabulary
-    // The words FIELDLAB writes into the rows and ANALYZE reads back (the cross-package contract; FieldLabRowsTest in
-    // analyze/ writes rows the way the cards do and checks the analysis). Section keys come from FieldLabKeys; the
-    // words below never reach fieldlab.json.
+    // Row words FieldLab writes and ANALYZE reads back. They never reach fieldlab.json.
 
     /**
-     * FL-01: a row with {@code i} = {@value} is not a sample: a missing device (the note starts with
-     * {@link #FL01_NOTE_ABSENT}) or a step that stopped early. A sample row whose {@code note} is not empty is a failed
-     * call (the note names the exception); the analyzer counts it and leaves it out of the times.
+     * FL-01: a row with this {@code i} is not a sample (missing device or early stop). A sample with a note is a failed
+     * call.
      */
     public static final long FL01_NOT_A_SAMPLE = -1L;
     public static final String FL01_NOTE_ABSENT = "absent";
@@ -133,10 +126,7 @@ public final class CardFormat {
             FL01_BULK_CH_REF, FL01_OVER_CURRENT_AFTER_BULK};
 
     /**
-     * FL-02: the {@code mix} column is a {@code TxMix} name ({@code EMPTY}, {@code QUIET}, {@code BUSY}) with the
-     * variant {@code laptop} or {@code competition}, or {@value} (FL-02 First Two Seconds) with {@code warm} or
-     * {@code cold}. Each run's first row ({@code loop} 0) has {@code periodNs} 0: it starts the clock and is not a
-     * period.
+     * FL-02 First Two Seconds mix name. Each run's row with {@code loop} 0 only starts the clock ({@code periodNs} 0).
      */
     public static final String FL02_MIX_FIRST_TWO_S = "FIRST2S";
 
@@ -150,8 +140,8 @@ public final class CardFormat {
     /** FL-09: the {@code id} of the one row a frame with no tag gets. */
     public static final long FL09_NO_TAG = -1L;
     /**
-     * FL-09 part d: the nominal turn rates, deg/s, in run order. The analyzer files each frame under the rate its
-     * measured rate ({@code measuredDps}, the hub IMU's at the read) is within {@link #FL09_RATE_BAND} of.
+     * FL-09 part d: nominal turn rates (deg/s) in run order; a frame files under the rate its hub-IMU rate is within
+     * the band of.
      */
     public static final double[] FL09_TURN_RATES = {30.0, 60.0, 90.0, 180.0};
     /** FL-09 part d: a measured rate within this fraction of a nominal rate counts as that rate [est]. */
@@ -204,11 +194,7 @@ public final class CardFormat {
         return spec(card, true).clone();
     }
 
-    /**
-     * The {@link CsvTable.Writer} column types of a hub card: {@code present} and FL-15's {@code card} are text
-     * ({@code true}/{@code false}, the storage case); FL-09's {@code valid} is 0 or 1; {@code turnDps} and the ms and deg
-     * columns are doubles; every other count, index, and ns column is a long.
-     */
+    /** CsvTable.Writer column types of a hub card. */
     public static char[] types(String card) {
         String[] cols = spec(card, true);
         char[] t;

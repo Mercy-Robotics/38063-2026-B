@@ -12,6 +12,17 @@ import org.junit.Test;
 public class Kalman3Test {
     private final Kalman3 k = new Kalman3();
 
+    /** Symmetric within {@code tol} and positive definite (Sylvester's leading minors). */
+    private static boolean symmetricPositive(double[] p, double tol) {
+        if (Math.abs(p[1] - p[3]) > tol || Math.abs(p[2] - p[6]) > tol || Math.abs(p[5] - p[7]) > tol) {
+            return false;
+        }
+        double m2 = p[0] * p[4] - p[1] * p[3];
+        double m3 = p[0] * (p[4] * p[8] - p[5] * p[7]) - p[1] * (p[3] * p[8] - p[5] * p[6])
+                + p[2] * (p[3] * p[7] - p[4] * p[6]);
+        return p[0] > 0 && m2 > 0 && m3 > 0;
+    }
+
     @Test
     public void josephUpdateMatchesTheTextbookFormAndStaysSymmetricPositive() {
         double[] p = {0.04, 0.01, 0.002, 0.01, 0.09, -0.003, 0.002, -0.003, 0.01};
@@ -28,7 +39,7 @@ public class Kalman3Test {
                 assertEquals(ref[3 * i + j] - ph[i] * ph[j] / s, p[3 * i + j], 1e-12);
             }
         }
-        assertTrue(Kalman3.symmetricPositive(p, 1e-12));
+        assertTrue(symmetricPositive(p, 1e-12));
     }
 
     @Test
@@ -57,7 +68,7 @@ public class Kalman3Test {
                 h[5] = r.nextGaussian() * 0.2;
                 k.update2(p, h, r4, 1e-3, -1e-3, d);
             }
-            assertTrue("step " + i, Kalman3.symmetricPositive(p, 1e-15));
+            assertTrue("step " + i, symmetricPositive(p, 1e-15));
         }
     }
 

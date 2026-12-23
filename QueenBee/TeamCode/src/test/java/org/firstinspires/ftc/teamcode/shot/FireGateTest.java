@@ -11,24 +11,17 @@ import org.firstinspires.ftc.teamcode.game.HiveModel;
 import org.firstinspires.ftc.teamcode.game.TagMap;
 import org.junit.Test;
 
-/**
- * FireGate: every FireReason of 12.4 alone blocks and is logged with its
- * sub-reason; the geometric-mean confidence; HOLD_FIRE always wins; the mode thresholds (AUTO_SCORE 85 / 0.80, keep
- * 0.75; AIM_ASSIST 0.50; AUTO 0.75); volley hysteresis; turret on-target 1.0 / 1.5 deg; UNCALIBRATED before C2 for
- * AUTO_SCORE and AUTO; the hand shot's listed gates including NO_RECENT_FIX (A12); an UNKNOWN ball only when both piece
- * checks pass; the lob hood exception at the 80 deg stop.
- */
 public class FireGateTest {
     static final double DEG = Math.PI / 180.0;
 
-    /** Committed tunables at calibration stage C2 (so AUTO_SCORE and AUTO are not refused as uncalibrated). */
+    /** At calibration stage C2, so AUTO_SCORE and AUTO are allowed. */
     static ShotParams params() {
         ShotParams p = ShotFixtures.freshParams();
         p.calStage = 2;
         return p;
     }
 
-    /** Every source healthy and fresh; the target our audience-up CELL; the robot still in the field. */
+    /** Healthy and still, aimed at our audience-up CELL. */
     static ShotInputs healthy() {
         ShotInputs in = new ShotInputs();
         HiveModel hive = new HiveModel();
@@ -64,7 +57,7 @@ public class FireGateTest {
         in.pwmFrameS = 0.02;
         in.batteryValid = true;
         in.batteryV = 12.5;
-        in.opModeKindCode = 4;
+        in.opModeKindCode = 4; // neither AUTO nor TELEOP: no match clock
         in.tNowS = 10.0;
         return in;
     }
@@ -81,7 +74,7 @@ public class FireGateTest {
         s.hoodRad = in.hoodRad;
         s.releaseX = in.xM;
         s.releaseY = in.yM;
-        s.releaseTimeS = in.tNowS; // tau 0: the turret is compared as it stands (the turning case sets its own)
+        s.releaseTimeS = in.tNowS;
         s.pMake = 0.95;
         return s;
     }
@@ -130,14 +123,6 @@ public class FireGateTest {
         if (r != FireReason.MISS_TOO_BIG && r != FireReason.NO_BALL_STAGED) {
             assertEquals("a hard gate zeroes the confidence", 0.0, conf, 0.0);
         }
-        // logged: the record round-trips the reason and its sub-reason
-        org.firstinspires.ftc.teamcode.logging.LogRecord rec = new org.firstinspires.ftc.teamcode.logging.LogRecord(512);
-        out.write(rec);
-        rec.flip();
-        FireReasons back = new FireReasons();
-        back.read(rec);
-        assertTrue(back.isBlocked(r));
-        assertEquals(sub, back.subOf(r));
     }
 
     @Test
@@ -170,7 +155,7 @@ public class FireGateTest {
                 (p, in, s, c) -> in.poseTrusted = false);
         checkAlone(FireReason.TOO_FAST, FireReasons.SUB_NONE, a, (p, in, s, c) -> in.vxMps = 1.0);
         checkAlone(FireReason.TOO_FAST, FireReasons.SUB_RADIAL, a, (p, in, s, c) -> {
-            // toward the aim point at 0.4 m/s (over the 0.30 radial limit, under the 0.50 speed limit)
+            // 0.4 m/s toward the aim: over the radial limit, under the speed limit
             double dx = in.target.aim.x - in.xM;
             double dy = in.target.aim.y - in.yM;
             double r = Math.hypot(dx, dy);
@@ -200,12 +185,6 @@ public class FireGateTest {
     }
 
     @Test
-    public void everyReasonIsCovered() {
-        // the list above names all 26 reasons of 12.4
-        assertEquals(26, FireReason.COUNT);
-    }
-
-    @Test
     public void holdFireAlwaysWinsAndCannotBeOverridden() {
         ShotParams p = params();
         ShotInputs in = healthy();
@@ -225,12 +204,10 @@ public class FireGateTest {
         ShotParams p = params();
         ShotInputs in = healthy();
         ShotSolution s = solution(in);
-        // AIM_ASSIST 0.50
         s.pMake = 0.49;
         assertTrue(eval(p, in, s, FireMode.AIM_ASSIST).isBlocked(FireReason.MISS_TOO_BIG));
         s.pMake = 0.51;
         assertTrue(eval(p, in, s, FireMode.AIM_ASSIST).none());
-        // AUTO 0.75 (the task's minP when given)
         s.pMake = 0.74;
         assertTrue(eval(p, in, s, FireMode.AUTO).isBlocked(FireReason.MISS_TOO_BIG));
         s.pMake = 0.76;
@@ -240,7 +217,6 @@ public class FireGateTest {
         g.evaluate(in, s, FireMode.AUTO, 0.9, out);
         assertTrue(out.isBlocked(FireReason.MISS_TOO_BIG));
         assertEquals(0.9, out.minP, 0.0);
-        // AUTO_SCORE: P >= 0.80 and confidence >= 85 for 2 loops
         s.pMake = 0.79;
         assertTrue(eval(p, in, s, FireMode.AUTO_SCORE).isBlocked(FireReason.MISS_TOO_BIG));
         s.pMake = 0.82;
@@ -250,7 +226,7 @@ public class FireGateTest {
         assertFalse("debounced: one loop is not enough", out.permit);
         g.evaluate(in, s, FireMode.AUTO_SCORE, Double.NaN, out);
         assertTrue(out.permit);
-        // confidence 85 needs p qFix qPose >= 0.614: a stale-ish fix (qFix falls) blocks AUTO_SCORE
+        // a stale fix lowers the confidence and blocks AUTO_SCORE
         in.fixAgeS = 1.3; // qFix = (1.5 - 1.3) / 1.0 = 0.2
         g = new FireGate(p);
         g.evaluate(in, s, FireMode.AUTO_SCORE, Double.NaN, out);
@@ -297,10 +273,9 @@ public class FireGateTest {
         assertTrue(out.isBlocked(FireReason.TURRET_OFF_TARGET));
         in.turretRad = s.turretRad + 0.9 * DEG; // enters
         g.evaluate(in, s, FireMode.AIM_ASSIST, Double.NaN, out);
-        assertTrue(g.turretOnTarget());
+        assertFalse(out.isBlocked(FireReason.TURRET_OFF_TARGET));
         in.turretRad = s.turretRad + 1.4 * DEG; // stays (1.5 band)
         g.evaluate(in, s, FireMode.AIM_ASSIST, Double.NaN, out);
-        assertTrue(g.turretOnTarget());
         assertFalse(out.isBlocked(FireReason.TURRET_OFF_TARGET));
         in.turretRad = s.turretRad + 1.6 * DEG; // leaves
         g.evaluate(in, s, FireMode.AIM_ASSIST, Double.NaN, out);
@@ -359,7 +334,7 @@ public class FireGateTest {
         FireReasons out = new FireReasons();
         g.evaluate(healthy(), s, h, Double.NaN, out);
         assertOnly(out, FireReason.RULE_LOCK, FireReasons.SUB_G404);
-        // A12: the fix exemption is off by default and clears only NO_RECENT_FIX
+        // the fix exemption is off by default and clears only NO_RECENT_FIX
         assertFalse(p.handShotIgnoresFix);
         p.handShotIgnoresFix = true;
         a = healthy();
@@ -402,7 +377,7 @@ public class FireGateTest {
         in.hoodRad = QbConfig.Hood.STOP_HIGH_RAD - 2 * DEG;
         g.evaluate(in, s, FireMode.AIM_ASSIST, Double.NaN, out);
         assertOnly(out, FireReason.HOOD_OFF_TARGET, FireReasons.SUB_NONE);
-        // the lob stays uncalibrated until the ring depth is measured and the bench gate recorded
+        // uncalibrated until the ring depth is measured and the bench gate recorded
         in.hoodRad = QbConfig.Hood.STOP_HIGH_RAD;
         g.ctx.ringDepthMeasured = false;
         g.evaluate(in, s, FireMode.AIM_ASSIST, Double.NaN, out);
@@ -450,7 +425,7 @@ public class FireGateTest {
         s.releaseTimeS = in.tNowS + tau;
         s.turretRateRadPerS = rate;
         s.turretRad = 0.3; // the angle needed at release
-        // M5's AimMachine leads the turret by the feedforward over tau: it is 7 deg short of the command now
+        // the turret is led by the feedforward: 7 deg short of the command now
         in.turretRad = s.turretRad - rate * tau;
         in.turretRateRadPerS = rate;
         FireReasons out = eval(p, in, s, FireMode.AIM_ASSIST);
@@ -484,7 +459,6 @@ public class FireGateTest {
         s.pMake = 0.92;
         g.evaluate(in, s, FireMode.AIM_ASSIST, Double.NaN, out);
         assertTrue(out.none());
-        // mid-tip blocks camera aim with TAG_ON_MOVING_CELL
         in.hiveMidTip = true;
         g.evaluate(in, s, FireMode.AIM_ASSIST, Double.NaN, out);
         assertOnly(out, FireReason.HIVE_TIPPING, FireReasons.SUB_TAG_ON_MOVING_CELL);

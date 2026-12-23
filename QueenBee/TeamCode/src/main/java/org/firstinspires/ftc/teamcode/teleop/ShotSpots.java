@@ -6,38 +6,25 @@ import org.firstinspires.ftc.teamcode.game.Alliance;
 import org.firstinspires.ftc.teamcode.game.FieldFrames;
 
 /**
- * The TeleOp score spots (until the  {@code ShotSpotPlanner}): a short list of
- * {@link #COUNT} spots at {@code Assist.SCORE_SPOT_RANGE_M} from our up CELL's aim point, at the middle bearing
- * {@code Assist.SCORE_SPOT_BEARING_RAD} and that bearing plus and minus {@code Assist.SCORE_SPOT_SPREAD_RAD} [TUNE].
- * Bearing 0 points straight out of the CELL (along the field y axis, away from the HIVE); a positive bearing turns
- * toward our alliance wall. Each spot faces away from the aim point, so the turret (0 deg = out the back) needs the
- * least travel. A spot is usable only with the whole footprint (its half diagonal) inside the field, off the HIVE frame
- * keep-out, and off every FLOWER keep-out ({@link #isClear}).
- * <p>
- * The aim point comes from the {@code FieldConfig} HIVE keys (Competition Manual TU13 9.6; [MEASURE] items):
- * our HIVE's center x, and the field center y plus or minus {@code hive.aimOut} for the CELL
- * that is up ({@link #setAudienceUp}; which one is up comes from the HIVE tracker, CORE phase B). Written for RED and
- * turned half a turn for BLUE. Field frame F, meters, radians. Pure, allocation-free after construction.
+ * The TeleOp score spots: {@link #COUNT} spots around our up CELL's aim point, facing away from it so the turret (0 deg
+ * = out the back) needs the least travel. Bearing 0 points straight out of the CELL; a positive one turns toward our
+ * alliance wall. Written for RED and flipped for BLUE. Field frame F, SI.
  */
 public final class ShotSpots {
-    /** Distance of the score spots from the aim point. */
+    /** Distance of the spots from the aim point. */
     double rangeM = 0.99;
-    /** Bearing of the middle score spot. */
+    /** Bearing of the middle spot. */
     private static final double SCORE_SPOT_BEARING_RAD = 0.0;
-    /** Angle between the middle spot and each side spot. */
     private static final double SCORE_SPOT_SPREAD_RAD = 0.5;
 
-    /** Spots in the list. */
     public static final int COUNT = 3;
-    /** Keep-out margin added to the half diagonal off the HIVE frame (1.5 in, PORT-MAP.md 8.5). */
+    /** Off the HIVE frame, on top of the half diagonal. */
     public static final double HIVE_MARGIN_M = 0.0381;
-    /** Keep-out margin off walls and FLOWERs. */
+    /** Off walls and FLOWERs. */
     public static final double WALL_MARGIN_M = 0.00635;
-    /**
-     * The FLOWER keep-out radius about each axis: half the {@code flower.bracketAlongWall} default (* [MEASURE] on a real FLOWER).
-     */
+    /** MEASURE on a real FLOWER. */
     public static final double FLOWER_KEEP_OUT_M = FieldConfig.FLOWER_BRACKET_ALONG_WALL_M / 2.0;
-    /** The robot's half diagonal (m): the swept radius of the footprint. */
+    /** The swept radius of the footprint. */
     public static final double HALF_DIAGONAL_M = StrictMath.hypot(
             Math.max(QbConfig.Size.EXTENT_FRONT_M, QbConfig.Size.EXTENT_REAR_M),
             Math.max(QbConfig.Size.EXTENT_LEFT_M, QbConfig.Size.EXTENT_RIGHT_M));
@@ -51,48 +38,33 @@ public final class ShotSpots {
     private double aimX;
     private double aimY;
 
-    public ShotSpots() {
-    }
-
-
-
-    /** Which CELL of our HIVE is up (the audience-side one, or the rear-side one). */
     public void setAudienceUp(boolean up) {
         audienceUp = up;
     }
 
-    public boolean audienceUp() {
-        return audienceUp;
-    }
+    /** Rebuilds the list. */
 
-    /** Rebuilds the list for an alliance (cheap: three points; call when the tunables or the up CELL change). */
     public void update(Alliance alliance) {
-        update(alliance, rangeM, SCORE_SPOT_BEARING_RAD, SCORE_SPOT_SPREAD_RAD);
-    }
-
-    /** Rebuilds the list from explicit values (range m, middle bearing rad, spread rad). */
-    public void update(Alliance alliance, double range, double mid, double spread) {
         double out = FieldConfig.HIVE_AIM_OUT_M;
         double rx = FieldConfig.HIVE_RED_CENTER_X_M;
         double ry = audienceUp ? FieldFrames.HALF_M - out : FieldFrames.HALF_M + out;
-        // straight out of the CELL: -y for the audience-side CELL, +y for the rear-side one; our wall is -x for RED
+        // straight out of the CELL: -y for the audience-side CELL, +y for the rear-side one
         double outAngle = audienceUp ? -0.5 * Math.PI : 0.5 * Math.PI;
-        double towardWall = audienceUp ? -1.0 : 1.0; // a positive bearing turns the out direction toward -x
+        double towardWall = audienceUp ? -1.0 : 1.0;
         for (int i = 0; i < COUNT; i++) {
-            double b = mid + (i - 1) * spread;
+            double b = SCORE_SPOT_BEARING_RAD + (i - 1) * SCORE_SPOT_SPREAD_RAD;
             double ang = outAngle + towardWall * b;
-            double sx = rx + range * StrictMath.cos(ang);
-            double sy = ry + range * StrictMath.sin(ang);
-            double heading = ang;
+            double sx = rx + rangeM * StrictMath.cos(ang);
+            double sy = ry + rangeM * StrictMath.sin(ang);
             if (alliance == Alliance.BLUE) {
-                FieldFrames.flip(sx, sy, heading, tmp);
+                FieldFrames.flip(sx, sy, ang, tmp);
                 x[i] = tmp[0];
                 y[i] = tmp[1];
                 h[i] = FieldFrames.wrapRad(tmp[2]);
             } else {
                 x[i] = sx;
                 y[i] = sy;
-                h[i] = FieldFrames.wrapRad(heading);
+                h[i] = FieldFrames.wrapRad(ang);
             }
             ok[i] = isClear(x[i], y[i]);
         }
@@ -105,7 +77,6 @@ public final class ShotSpots {
         }
     }
 
-    /** True when a robot center at (x, y) keeps its whole swept footprint in the field and off the keep-outs. */
     public static boolean isClear(double cx, double cy) {
         double r = HALF_DIAGONAL_M + WALL_MARGIN_M;
         double s = FieldFrames.SIZE_M - FieldConfig.FIELD_RAIL_INSET_M;
@@ -123,7 +94,7 @@ public final class ShotSpots {
                 && !near(cx, cy, FieldConfig.FLOWER_AUDIENCE_AXIS_X_M, FieldConfig.FLOWER_AUDIENCE_AXIS_Y_M, fr);
     }
 
-    /** True inside the HIVE frame (centered on the field, Competition Manual TU13 9.6) grown by {@code grow}. */
+    /** Inside the HIVE frame grown by {@code grow}. */
     public static boolean insideHive(double cx, double cy, double grow) {
         double hx = 0.5 * FieldConfig.HIVE_FRAME_WIDTH_M + grow;
         double hy = 0.5 * FieldConfig.HIVE_FRAME_DEPTH_M + grow;
@@ -148,12 +119,12 @@ public final class ShotSpots {
         return h[i];
     }
 
-    /** The spot is inside the field and off the keep-outs. */
+    /** The whole swept footprint is in the field and off the HIVE and every FLOWER. */
     public boolean usable(int i) {
         return ok[i];
     }
 
-    /** The aim point the list was built around (F). */
+    /** The aim point the list was built around. */
     public double aimX() {
         return aimX;
     }
@@ -162,7 +133,7 @@ public final class ShotSpots {
         return aimY;
     }
 
-    /** The nearest usable spot to (px, py), or -1 when none is usable. */
+    /** The nearest usable spot, or -1. */
     public int nearest(double px, double py) {
         int best = -1;
         double bestD = Double.POSITIVE_INFINITY;

@@ -10,13 +10,7 @@ import org.firstinspires.ftc.teamcode.io.IndexerOutputs;
 import org.firstinspires.ftc.teamcode.subsystems.Indexer;
 import org.junit.Test;
 
-/**
- * Escapement (the approved CAD of 2026-12-20, option B: the pads on their own Axon MINI MK2 through SPM 4, CH servo 4):
- * the commands 0.5 deg inside each stop (open 0.5 deg, clamped 12.3 deg against the 0 and 12.81 deg stops), the Axon
- * map through its programmed range ({@code subsystems.Indexer}), the clamp before the gate opens and the release after
- * it shuts, and the safe state: OPEN at INIT, nothing sent in INIT or after a stop. {@code FireMachineTest} covers the
- * order around a real gate turn.
- */
+/** {@link FireMachineTest} covers the order around a real gate turn. */
 public class EscapementTest {
     private static final double DT = 0.01;
 
@@ -35,7 +29,6 @@ public class EscapementTest {
 
     @Test
     public void theCommandsSitHalfADegreeInsideTheCadStops() {
-        assertEquals(0.5, 0.5, 0.0);
         assertEquals(12.3, QbTuning.Escapement.CLAMPED_DEG, 0.0);
         assertEquals(12.81, SoftLimits.ESCAPEMENT_CLAMPED_STOP_DEG, 0.0);
         assertEquals(SoftLimits.ESCAPEMENT_OPEN_STOP_DEG + SoftLimits.ESCAPEMENT_STOP_MARGIN_DEG,
@@ -94,7 +87,7 @@ public class EscapementTest {
             e.update(t, false, false);
             assertTrue(e.clamped());
         }
-        // the gate shuts: the clamp holds through the release delay, then the pads open, even if a shot is still asked
+        // the gate shuts: clamped through the release delay, then open, even if a shot is still asked
         t += DT;
         e.update(t, true, true);
         assertEquals(Escapement.State.RELEASING, e.state());

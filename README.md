@@ -1,7 +1,7 @@
 # Queen Bee robot code
 
 Robot code for Queen Bee (FTC BIOBUZZ 2026-27): a Java app for two REV hubs, built on the FTC SDK, Pedro Pathing, and
-the Kinetic dashboard. No part of it has run on the finished robot yet. Values marked `VERIFY`, `MEASURE`, or `TUNE`
+the Kinetic dashboard. No part of it has run on the finished robot yet. Values marked `VERIFY` or `MEASURE`
 are estimates until someone checks them.
 
 ## Build

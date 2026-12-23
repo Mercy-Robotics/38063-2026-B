@@ -1,12 +1,10 @@
 package org.firstinspires.ftc.teamcode.io;
 
+import org.firstinspires.ftc.teamcode.logging.LogFields;
 import org.firstinspires.ftc.teamcode.logging.LogRecord;
 
-/**
- * Both Driver Station gamepads: per pad, 4 stick axes, 2 triggers, a button bit mask, and connected.
- * Index 0 is gamepad 1. Sticks as the SDK gives them (up is negative y).
- */
-public final class GamepadInputs {
+/** Both Driver Station gamepads; index 0 is gamepad 1. Sticks as the SDK gives them (up is negative y). */
+public final class GamepadInputs implements LogFields {
     public static final int PADS = 2;
     public static final int A = 1;
     public static final int B = 1 << 1;
@@ -25,45 +23,37 @@ public final class GamepadInputs {
     public static final int RIGHT_STICK_BUTTON = 1 << 14;
     public static final int TOUCHPAD = 1 << 15;
 
-    /** Per pad: left stick x, -1 to 1. */
-    public final double[] leftX = new double[2];
-    /** Per pad: left stick y, -1 to 1 (up is negative). */
-    public final double[] leftY = new double[2];
-    /** Per pad: right stick x. */
-    public final double[] rightX = new double[2];
-    /** Per pad: right stick y. */
-    public final double[] rightY = new double[2];
-    /** Per pad: left trigger, 0 to 1. */
-    public final double[] leftTrigger = new double[2];
-    /** Per pad: right trigger, 0 to 1. */
-    public final double[] rightTrigger = new double[2];
-    /** Per pad: button bits ({@link #A} and so on). */
-    public final int[] buttons = new int[2];
-    /** Per pad: connected. */
-    public final boolean[] connected = new boolean[2];
+    public final double[] leftX = new double[PADS];
+    public final double[] leftY = new double[PADS];
+    public final double[] rightX = new double[PADS];
+    public final double[] rightY = new double[PADS];
+    public final double[] leftTrigger = new double[PADS];
+    public final double[] rightTrigger = new double[PADS];
+    public final int[] buttons = new int[PADS]; // bits: A, B, and so on
+    public final boolean[] connected = new boolean[PADS];
 
-    /** Writes every field in the fixed order. */
+    @Override
     public void write(LogRecord r) {
-        r.putDoubles(leftX, 2);
-        r.putDoubles(leftY, 2);
-        r.putDoubles(rightX, 2);
-        r.putDoubles(rightY, 2);
-        r.putDoubles(leftTrigger, 2);
-        r.putDoubles(rightTrigger, 2);
-        r.putInts(buttons, 2);
-        r.putBools(connected, 2);
+        r.putDoubles(leftX, PADS);
+        r.putDoubles(leftY, PADS);
+        r.putDoubles(rightX, PADS);
+        r.putDoubles(rightY, PADS);
+        r.putDoubles(leftTrigger, PADS);
+        r.putDoubles(rightTrigger, PADS);
+        r.putInts(buttons, PADS);
+        r.putBools(connected, PADS);
     }
 
-    /** Reads every field in the order {@link #write} wrote them. */
+    @Override
     public void read(LogRecord r) {
-        r.getDoubles(leftX, 2);
-        r.getDoubles(leftY, 2);
-        r.getDoubles(rightX, 2);
-        r.getDoubles(rightY, 2);
-        r.getDoubles(leftTrigger, 2);
-        r.getDoubles(rightTrigger, 2);
-        r.getInts(buttons, 2);
-        r.getBools(connected, 2);
+        r.getDoubles(leftX, PADS);
+        r.getDoubles(leftY, PADS);
+        r.getDoubles(rightX, PADS);
+        r.getDoubles(rightY, PADS);
+        r.getDoubles(leftTrigger, PADS);
+        r.getDoubles(rightTrigger, PADS);
+        r.getInts(buttons, PADS);
+        r.getBools(connected, PADS);
     }
 
     /** True when every bit of {@code button} is down on pad {@code pad} (0 or 1). */

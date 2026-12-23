@@ -6,10 +6,8 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 /**
- *: the pinned test shots (R = 3.556 m, the 4.3 height gain, POLLEN, sea level, Cd 0.50, no
- * lift, buoyancy on, h 0.5 ms; 52.1 deg at 7.37 m/s and 49 deg at 7.40 m/s) and the height change at the CELL range for
- * each change of the table, within 10% of each number. Near the minimum-speed angle the +/-1 deg values swing with a
- * 0.1 deg shift of the optimum, so at 52.1 deg they are pinned only as "both negative, each under 5 mm".
+ * Height changes at the CELL range against reference values, within 10%. Near the minimum-speed angle the 1 deg changes
+ * are too sensitive to pin closer than a sign and 5 mm.
  */
 public class FlightModelSensitivityTest {
     private static final double R = 3.556;

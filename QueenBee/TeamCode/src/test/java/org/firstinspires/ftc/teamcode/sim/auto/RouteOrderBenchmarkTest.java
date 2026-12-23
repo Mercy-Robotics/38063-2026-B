@@ -1,10 +1,8 @@
 package org.firstinspires.ftc.teamcode.sim.auto;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
 
 import org.firstinspires.ftc.teamcode.auto.plan.AutoDirector;
-import org.firstinspires.ftc.teamcode.auto.plan.TaskScript;
 import org.firstinspires.ftc.teamcode.auto.routes.TaskScripts;
 import org.junit.Test;
 
@@ -13,12 +11,8 @@ import java.io.FileWriter;
 import java.io.IOException;
 
 /**
- * The record shape against its two re-orders and Mode 1, with the planner's G409 spill fall
- * keep-out off (drive through, as the record robot did) and on (moves into it wait out the fall window). Same start
- * (GL), partner P6, the same seeds per row. Report-first: it prints the table and writes it to
- * {@code build/reports/auto-route-orders.txt}. Hard lines: no G402, G407, or G417 anywhere; with the keep-out on, no
- * G409 from any stop-and-shoot script; with oracle shots and the shovel v2 pull, every script reaches 3 TIPs with the
- * keep-out off.
+ * The three-tip scripts and the planner (null) on the same start and seeds, with the G409 spill fall keep-out off and
+ * on. Prints its table and writes it to {@code build/reports/auto-route-orders.txt}.
  */
 public class RouteOrderBenchmarkTest {
     static final int SEEDS = 20;
@@ -35,28 +29,33 @@ public class RouteOrderBenchmarkTest {
         int unparked;
         int g409;
         double meanWaitS;
+        /** G402, G407, and G417. */
         int fouls;
+        int fallbacks;
     }
 
-    static Stats run(String id, boolean keepOut, double rate, double pullS) {
-        TaskScript script = id == null ? null : TaskScripts.byId(id);
-        boolean oracle = rate >= 1.0;
+    /** {@code id} null: the planner. A {@code rate} of 1 is the oracle: every good shot and pickup works. */
+    private static AutoMatchSim.Options options(int seed, String id, boolean keepOut, double rate, double pullS) {
+        AutoMatchSim.Options o = new AutoMatchSim.Options();
+        o.seed = seed;
+        o.hit = rate;
+        o.oracle = rate >= 1.0;
+        o.mode = id == null ? AutoDirector.MODE_PLANNER : AutoDirector.MODE_SCRIPT;
+        o.script = id == null ? null : TaskScripts.byId(id);
+        o.pullS = pullS;
+        o.spillKeepOut = keepOut;
+        return o;
+    }
+
+    static Stats run(String id, boolean keepOut, double rate, double pullS, int seeds) {
         Stats st = new Stats();
         double sum = 0.0;
         double park = 0.0;
         int parked = 0;
         int three = 0;
         double wait = 0.0;
-        for (int seed = 1; seed <= SEEDS; seed++) {
-            AutoMatchSim.Options o = new AutoMatchSim.Options();
-            o.seed = seed;
-            o.hit = rate;
-            o.oracle = oracle;
-            o.mode = id == null ? AutoDirector.MODE_PLANNER : AutoDirector.MODE_SCRIPT;
-            o.script = script;
-            o.pullS = pullS;
-            o.spillKeepOut = keepOut;
-            AutoMatchSim.Result r = new AutoMatchSim(o).run();
+        for (int seed = 1; seed <= seeds; seed++) {
+            AutoMatchSim.Result r = new AutoMatchSim(options(seed, id, keepOut, rate, pullS)).run();
             sum += r.alliancePts;
             if (r.autoTips >= 3) {
                 three++;
@@ -71,11 +70,12 @@ public class RouteOrderBenchmarkTest {
             st.g409 += r.g409;
             wait += r.fallWaitS;
             st.fouls += r.g402 + r.g407 + r.g417;
+            st.fallbacks += r.fallbacksUsed;
         }
-        st.meanPts = sum / SEEDS;
-        st.p3 = three / (double) SEEDS;
+        st.meanPts = sum / seeds;
+        st.p3 = three / (double) seeds;
         st.meanParkS = parked > 0 ? park / parked : Double.NaN;
-        st.meanWaitS = wait / SEEDS;
+        st.meanWaitS = wait / seeds;
         return st;
     }
 
@@ -105,7 +105,7 @@ public class RouteOrderBenchmarkTest {
             for (int k = 0; k < 2; k++) {
                 for (int pi = 0; pi < PULLS.length; pi++) {
                     for (int hi = 0; hi < RATES.length; hi++) {
-                        Stats s = run(ROWS[ri], k == 1, RATES[hi], PULLS[pi]);
+                        Stats s = run(ROWS[ri], k == 1, RATES[hi], PULLS[pi], SEEDS);
                         all[ri][k][pi][hi] = s;
                         rep.append(String.format("%-20s %-4s %5.1f %5.2f %7.1f %6.2f %10.1f %9.1f %7d %6d %7.2f%n",
                                 name(ROWS[ri]), k == 1 ? "on" : "off", PULLS[pi], RATES[hi], s.meanPts, s.p3,
@@ -144,26 +144,18 @@ public class RouteOrderBenchmarkTest {
             assertEquals("oracle, pull 2.5, keep-out off: 3 TIPs on every seed: " + name(ROWS[ri]), 1.0,
                     all[ri][0][0][RATES.length - 1].p3, 1e-9);
         }
-        assertTrue(rep.length() > 0);
     }
 
     static String timeline(String id, boolean keepOut, double rate, double pullS) {
-        AutoMatchSim.Options o = new AutoMatchSim.Options();
-        o.seed = 1;
-        o.hit = rate;
-        o.oracle = rate >= 1.0;
-        o.mode = id == null ? AutoDirector.MODE_PLANNER : AutoDirector.MODE_SCRIPT;
-        o.script = id == null ? null : TaskScripts.byId(id);
-        o.pullS = pullS;
-        o.spillKeepOut = keepOut;
+        AutoMatchSim.Options o = options(1, id, keepOut, rate, pullS);
         o.timeline = true;
         AutoMatchSim.Result r = new AutoMatchSim(o).run();
         StringBuilder b = new StringBuilder();
         for (String line : r.timeline) {
             b.append("  ").append(line).append('\n');
         }
-        b.append(String.format("  => %d alliance pts, %d AUTO TIPs (%d late), PARK %s at %.1f s, G409 %d, held %d "
-                + "times for %.2f s%n", r.alliancePts, r.autoTips, r.lateTips, r.parked, r.parkS, r.g409, r.fallHolds,
+        b.append(String.format("  => %d alliance pts, %d AUTO TIPs (%d late), LEAVE %s, PARK %s at %.1f s, G409 %d, held %d "
+                + "times for %.2f s%n", r.alliancePts, r.autoTips, r.lateTips, r.left, r.parked, r.parkS, r.g409, r.fallHolds,
                 r.fallWaitS));
         return b.toString();
     }

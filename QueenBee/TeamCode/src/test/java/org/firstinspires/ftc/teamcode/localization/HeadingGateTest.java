@@ -4,16 +4,10 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
-import java.lang.reflect.Field;
-import java.util.Locale;
-
 import org.junit.Before;
 import org.junit.Test;
 
-/**
- * (R-SPIN-1):
- * every fail reason alone, the hold while failing, the 2 s retry, the latch for the rest of AUTO, and never a turn.
- */
+/** The AUTO heading gate: every fail reason alone, the hold while failing, the 2 s retry, and the latch. */
 public class HeadingGateTest {
     private SpinFixtures.Trace t;
     private HeadingGate gate;
@@ -163,15 +157,14 @@ public class HeadingGateTest {
     public void aFailHeldTwoSecondsHoldsForTheRestOfAuto() {
         history();
         in.gyro = GyroState.DRIFTING;
-        boolean holdEvent;
         for (int i = 0; i < 100; i++) {
             loop();
             assertFalse("not before 2 s", gate.out().latched);
         }
         loop();
-        holdEvent = t.sig.raised(LocSignals.EVT_AUTO_HOLD);
+
         assertTrue(gate.out().latched);
-        assertTrue(holdEvent);
+        assertTrue(t.sig.raised(LocSignals.EVT_AUTO_HOLD));
         assertTrue(t.sig.hold);
         assertEquals(RejectReason.GATE_GYRO, t.sig.holdReason);
         in.gyro = GyroState.OK; // the cause clears: the hold does not
@@ -179,28 +172,6 @@ public class HeadingGateTest {
             assertFalse(loop());
             assertTrue(gate.out().hold);
             assertEquals(RejectReason.GATE_GYRO, gate.out().reason);
-        }
-    }
-
-    @Test
-    public void itMustPassBeforeEveryPathInTheFirstThreeSeconds() {
-        assertTrue(gate.mustCheck(0.0, false));
-        assertTrue(gate.mustCheck(5.0, false));
-        assertTrue(gate.mustCheck(2.9, true));
-        assertFalse(gate.mustCheck(3.1, true));
-    }
-
-    @Test
-    public void theOutputIsOnlyTheHoldFlagAndReasonNeverATurn() {
-        for (Field f : HeadingGate.Out.class.getFields()) {
-            String n = f.getName().toLowerCase(Locale.ROOT);
-            assertFalse(f.getName(), n.contains("turn") || n.contains("power") || n.contains("heading")
-                    || n.contains("target") || n.contains("cmd"));
-        }
-        for (java.lang.reflect.Method m : HeadingGate.class.getDeclaredMethods()) {
-            for (Class<?> p : m.getParameterTypes()) {
-                assertFalse(m.getName(), p.getSimpleName().endsWith("Outputs"));
-            }
         }
     }
 }

@@ -2,25 +2,16 @@ package org.firstinspires.ftc.teamcode.subsystems;
 
 import org.firstinspires.ftc.teamcode.io.LedOutputs;
 
-/**
- * The goBILDA RGB indicator (CH servo 5): the only writer of {@link LedOutputs}. It runs
- * {@link LedPattern} on this loop's conditions and writes the position and the pattern id (the {@link LedPattern.Light}
- * ordinal shown). The LED is one of the outputs allowed in INIT. Allocation-free.
- */
+/** The RGB indicator: the only writer of {@link LedOutputs}. It is allowed in INIT. */
 public final class Leds {
-    private final LedPattern pattern;
+    private final LedPattern pattern = new LedPattern();
     private final LedPattern.In in = new LedPattern.In();
 
-    public Leds() {
-        pattern = new LedPattern();
-    }
-
-    /** This loop's conditions: clear them, fill them, then {@link #write}. */
+    /** Clear and fill this each loop, then call {@link #write}. */
     public LedPattern.In in() {
         return in;
     }
 
-    /** Runs the table and the limiter and writes the indicator. */
     public void write(double tS, LedOutputs out) {
         out.pos = pattern.update(in, tS);
         out.pattern = pattern.shownLight().ordinal();

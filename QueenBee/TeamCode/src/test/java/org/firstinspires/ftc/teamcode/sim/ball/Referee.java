@@ -9,30 +9,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 
 /**
- * The match sim's referee for the TeleOp scenarios: a subset of Table 10-2 and the foul flags the
- * Gates name. Truth only.
- *
- * <p>Points (manual Table 10-2): HIVE TIP 20 (each TIP of the alliance's HIVE caused by a ball, all match), 2 for each
- * POLLEN or NECTAR in the alliance HIVE's up CELL at 0:00, TELEOP PARK 5 (the robot at least partly in its own LOADING
- * ZONE at 0:00), GARDEN 1 for each ball at least partly in the alliance's GARDEN at 0:00. FLOWER ownership and the
- * Bottom NECTAR Bonus are not modeled (the scenarios place no NECTAR in a FLOWER): 0, and the report says so.
- *
- * <p>Fouls, flagged with the time of the first step of each episode:
- * <ul>
- * <li><b>G403</b>: any powered motion in the transition (a TeleOp-only run marks its INIT as the transition);</li>
- * <li><b>G404</b>: any powered motion, or the chassis still moving, at or after 0:00;</li>
- * <li><b>G407</b>: more than 4 balls CONTROLLED: the path plus the shovel bed (a lifted FLOWER stack counts in full,
- * transitive CONTROL);</li>
- * <li><b>G408</b>: an opponent NECTAR in the path or on the bed;</li>
- * <li><b>G417</b>: the robot's footprint on a HIVE leg (only a launch into the up CELL may move a HIVE), or, with the
- * sim arena on, instead the robot in contact with the HIVE base (legs or foot bars) as the contact solver reports it;</li>
- * <li><b>G420</b> (arena only): a ram into an opponent at {@code RAM_MPS} or more, the sim's stand-in for a tipping or
- * entangling hit (2D physics cannot tip a robot);</li>
- * <li><b>G421</b> (arena only): a PIN of an opponent held longer than 3 s (the arena's {@code PinWatch} times it with the
- * manual's release rules); one episode per pin, and {@link #pinMajors} counts the MAJOR every 3 s.</li>
- * </ul>
- * The arena reports its robot contact once per physics step through {@link #contact}; without an arena G420 and G421
- * stay 0 and G417 is the footprint check alone; with one, G417 is the arena's HIVE contact alone.
+ * Match referee, truth only: Table 10-2 points (TIP 20, up-CELL balls 2, TELEOP PARK 5, GARDEN 1; no FLOWER
+ * scoring) and fouls G403, G404, G407, G408, G417, plus G420 and G421 with the arena.
  */
 public final class Referee {
     /** Table 10-2 values (manual). */
@@ -59,14 +37,11 @@ public final class Referee {
     public int maxControlled;
     /** The arena saw our robot touching the HIVE base in its last step (read by the next {@link #step}). */
     private boolean hiveContact;
-    /**
-     * An arena reports contact: G417 then comes from its solver alone (the true frame legs and foot bars), not from the
-     * footprint check, whose legs sit at each HIVE's CELL center rather than the shared frame's corners.
-     */
+    /** With an arena, G417 comes from its contact solver, not the footprint check. */
     private boolean arena;
     /** Steps (arena) with our robot touching the HIVE base. */
     public long hiveContactSteps;
-    /** MAJOR fouls from PINs over the limit: one per 3 s past it (manual G421). */
+    /** One MAJOR per 3 s of PIN past the limit (G421). */
     public int pinMajors;
 
     // End-of-match assessment (filled by assessEnd).
@@ -96,9 +71,7 @@ public final class Referee {
     }
 
     /**
-     * The sim arena's robot contact for its physics step ending at {@code nowNs}: our robot touches the HIVE base
-     * ({@code hive}, checked as G417 from the next step on), rams an opponent ({@code ram}, G420), and holds a PIN past the
-     * limit ({@code pinOver}, G421); {@code majors} is the PIN watch's MAJOR count so far.
+     * Arena contact for the step ending at {@code nowNs}: HIVE base (G417), ram (G420), pin over the limit (G421).
      */
     public void contact(long nowNs, boolean hive, boolean ram, boolean pinOver, int majors) {
         arena = true;
@@ -130,15 +103,6 @@ public final class Referee {
     /** First time a rule was flagged (ns), or {@link Long#MIN_VALUE}. */
     public long firstNs(Rule rule) {
         return firstNs[rule.ordinal()];
-    }
-
-    /** Episodes of every rule. */
-    public int totalFouls() {
-        int n = 0;
-        for (int e : episodes) {
-            n += e;
-        }
-        return n;
     }
 
     private static final double[] LEG_CENTERS_X = {FieldConfig.HIVE_RED_CENTER_X_M, FieldConfig.HIVE_BLUE_CENTER_X_M};
@@ -179,7 +143,7 @@ public final class Referee {
         double half = IntakeCapture.HALF_LENGTH_M * Math.sqrt(2.0);   // the footprint's far corner, any heading
         double c = StrictMath.cos(r.headingRad());
         double s = StrictMath.sin(r.headingRad());
-        // any footprint corner inside the zone rectangle, or the zone's nearest point inside the footprint
+        // a footprint corner inside the zone, or the zone's nearest point inside the footprint
         double h = IntakeCapture.HALF_LENGTH_M;
         for (int i = 0; i < 4; i++) {
             double lx = (i & 1) == 0 ? -h : h;

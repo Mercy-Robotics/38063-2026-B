@@ -1,9 +1,6 @@
 package org.firstinspires.ftc.shared.bench;
 
-/**
- * K1: 500 RK4 steps of a ball in flight with drag and Magnus lift. Synthetic ball constants,
- * not team measurements: the point is the arithmetic, the same on the hub and the laptop.
- */
+/** K1: 500 RK4 ball-flight steps with drag and Magnus lift. Synthetic constants. */
 public final class K1Rk4Flight implements Kernel {
     static final int STEPS = 500;
     static final double DT = 0.002;

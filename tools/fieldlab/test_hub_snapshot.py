@@ -1,6 +1,4 @@
-"""hub_snapshot.py against a fake adb (no hub, no real adb call): command lists, parsing, comparison, and the K8 rules
-(restore exactly, file times back, the flag file present or absent as it was, tunables.json and server.json only ever
-the byte copy from the backup)."""
+"""hub_snapshot.py against a fake adb: commands, parsing, comparison, and the exact-restore rules."""
 
 import hashlib
 import io
@@ -187,7 +185,7 @@ class HubSnapshotTest(unittest.TestCase):
         self.assertIn("restore complete", out)
         self.assertEqual(fake.files, original)
         self.assertEqual(quiet(hs.check, hub, self.before)[0], [])
-        # K8: tunables.json and server.json are written only as the byte copy from the backup.
+        # tunables.json and server.json are written only as the byte copy from the backup.
         for local, remote in hs.pushed_targets(hub.log):
             self.assertEqual(os.path.normcase(os.path.abspath(local)),
                              os.path.normcase(os.path.abspath(hs.local_path(self.before, remote))))

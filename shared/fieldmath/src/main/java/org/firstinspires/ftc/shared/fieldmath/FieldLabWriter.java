@@ -9,10 +9,8 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Replaces one section of a {@code fieldlab.json} text and keeps every other byte: only the bytes of
- * that section's value change (or, for a new section, the bytes inserted into {@code values}). {@code values} must be an
- * object and stays one. The new section is written by {@link FieldLabJson#write(Object, int)} at the indent of its key's
- * line. {@link #replace} also lists every changed key against the old section, which is the FL-01 two-day repeat check.
+ * Replaces one section of a {@code fieldlab.json} text, keeping every other byte, and lists the changed keys (the FL-01
+ * repeat check).
  */
 public final class FieldLabWriter {
     private FieldLabWriter() {
@@ -84,11 +82,7 @@ public final class FieldLabWriter {
         }
     }
 
-    /**
-     * Puts {@code value} as section {@code section} of {@code values} in {@code fileText}. Throws
-     * IllegalArgumentException when the text is not a {@code fieldlab.json} shape (an object with an object
-     * {@code values}).
-     */
+    /** Puts {@code value} as {@code values.section}. Throws IllegalArgumentException on a wrong-shaped file. */
     public static Result replace(String fileText, String section, Map<String, Object> value) {
         if (section == null || section.isEmpty()) {
             throw new IllegalArgumentException("a section name is needed");

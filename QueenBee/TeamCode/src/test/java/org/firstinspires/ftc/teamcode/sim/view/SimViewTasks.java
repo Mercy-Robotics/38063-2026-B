@@ -7,14 +7,8 @@ import java.io.File;
 import java.nio.file.Files;
 
 /**
- * The Gradle entry points of the sim view (SIM-3D-DESIGN 7). Each runs only from its task, never in the unit tests:
- * <pre>
- * gradlew :TeamCode:simMatch [-Pqb.seed=7] [-Pqb.scenario=teleop-autoscore-solo|teleop-manual] [-Pqb.playS=30]
- * gradlew :TeamCode:ascopeConvert -Pqb.log=&lt;in.wpilog&gt; [-Pqb.out=&lt;out.wpilog&gt;]
- * </pre>
- * {@code simMatch} writes {@code QueenBee/build/sim-runs/<yyyymmdd-hhmmss>-<scenario>-s<seed>.wpilog} (and its
- * {@code .summary.txt}); {@code ascopeConvert} adds the viewer-contract poses to a log that has only
- * Kinetic's poses.
+ * Gradle entry points: {@code :TeamCode:simMatch [-Pqb.seed] [-Pqb.scenario] [-Pqb.playS]} and {@code
+ * :TeamCode:ascopeConvert -Pqb.log=<in> [-Pqb.out=<out>]}. Not run by unit tests.
  */
 public class SimViewTasks {
     @Test

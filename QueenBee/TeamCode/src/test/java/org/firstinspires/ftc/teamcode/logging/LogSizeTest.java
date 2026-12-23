@@ -12,16 +12,8 @@ import org.firstinspires.ftc.teamcode.io.Outputs;
 import org.firstinspires.ftc.teamcode.shot.ShotArc;
 import org.junit.Test;
 
-/**
- * {@code LogSizeTest} for the fields: the worst-case loop from {@link LogSchema}
- * (16 tags in view, 16 detections, a full tuning batch, every alert edge, a full mark queue) fits the frame buffer and the
- * ring holds at least 1 s of it; the typical busy loop is under 800 bytes. Shot loops ({@code Shot/Arc3d}) and plan
- * results join the worst case when they exist. The viewer entries are in both: the worst
- * case adds the truth, a full predicted arc, and a phase change; the typical loop adds the {@code AScope/Field/Robot}
- * pose every loop.
- */
+/** The worst-case loop fits the frame buffer, the ring holds at least 1 s of it, and a typical busy loop stays small. */
 public class LogSizeTest {
-    /** The typical busy loop gate. */
     static final int TYPICAL_GATE_BYTES = 800;
 
     @Test
@@ -34,7 +26,7 @@ public class LogSizeTest {
         }
         Inputs in = new Inputs();
         Outputs out = new Outputs();
-        LogSchema.fillWorstCase(in, out);
+        LogSchema.fillWorstCase(in);
         in.match.phase = MatchInputs.Phase.RUNNING; // a phase string and both booleans in the same frame
         in.match.opModeKind = MatchInputs.Kind.TELEOP;
         ShotArc arc = new ShotArc();
@@ -53,7 +45,7 @@ public class LogSizeTest {
         m.log.recordTruth(1, 2, 3);
         m.log.recordOutputs(ctx, out);
         int worst = m.log.lastFrameBytes();
-        System.out.println("LogSizeTest: worst-case M1 loop " + worst + " bytes (bound " + s.worstFrameBytes()
+        System.out.println("LogSizeTest: worst-case loop " + worst + " bytes (bound " + s.worstFrameBytes()
                 + "), ring " + s.ringBytes() + " bytes = "
                 + String.format("%.2f", s.ringBytes() / (worst * LogSchema.DESIGN_LOOP_HZ)) + " s of measured worst case at "
                 + LogSchema.DESIGN_LOOP_HZ + " Hz");

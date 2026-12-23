@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.sim.autonomy;
 
+import java.util.Arrays;
+import java.util.Locale;
 import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 import org.firstinspires.ftc.teamcode.game.FieldFrames;
 import org.firstinspires.ftc.teamcode.sim.ball.IntakeCapture;
@@ -7,17 +9,9 @@ import org.firstinspires.ftc.teamcode.sim.world.SimAgent;
 import org.firstinspires.ftc.teamcode.sim.world.SimArena;
 
 /**
- * The autonomy sims' contact judge: per loop, our true footprint (a square of half side
- * {@code IntakeCapture.HALF_LENGTH_M}, turned with the heading) against
- * <ul>
- *   <li>the four legs of the one HIVE frame (49.46 x 38.95 in, centered, manual 9.6; 2 in legs): <b>G417</b> episodes on
- *   the true frame (the ball referee's {@code onHiveLeg} places legs per HIVE piece, see the lane C report);</li>
- *   <li>every arena robot (its square): a <b>contact</b> episode, <b>started by us</b> when our move this loop against
- *   where it stood last loop already overlaps (and, if its own move did too, we closed faster); a <b>pin</b> (G421, ours) is a contact we started
- *   that lasts longer than {@link #PIN_S}. {@link #longestContactS} counts every contact, a box that follows us
- *   included.</li>
- * </ul>
- * Oriented squares by the separating-axis test.
+ * Judges contact per loop from our true footprint: G417 episodes on the four legs of the HIVE frame, and contact
+ * episodes with every arena robot. A contact is ours when our move closed the gap (the faster closer when both did); a
+ * pin (G421) is a contact of ours longer than {@link #PIN_S}.
  */
 public final class ContactJudge {
     /** The G421 pin limit (s). */
@@ -27,16 +21,16 @@ public final class ContactJudge {
     static final double LEG_X = FieldConfig.HIVE_FRAME_WIDTH_M / 2.0 - LEG / 2.0;
     static final double LEG_Y = FieldConfig.HIVE_FRAME_DEPTH_M / 2.0 - LEG / 2.0;
 
-    /** A machine drive (an assist, the forced park, the autonomy) owns a contact it drove for at least this long (s). */
+    /** A machine drive owns a contact when it has driven for at least this long (s). */
     public static final double MACHINE_OWN_S = 0.3;
 
     public int hiveEpisodes;
-    /** HIVE episodes that started with a machine drive in charge for {@link #MACHINE_OWN_S} or more. */
+    /** Started under a machine drive. */
     public int hiveByMachine;
     private double machineSinceS = Double.NaN;
     public int contacts;
     public int contactsByUs;
-    /** Contacts started by us with a machine drive in charge for {@link #MACHINE_OWN_S} or more. */
+    /** Started by us under a machine drive. */
     public int contactsByMachine;
     public int pins;
     public double longestContactS;
@@ -55,12 +49,7 @@ public final class ContactJudge {
     private double lastH = Double.NaN;
     private double lastS = Double.NaN;
 
-    /** One loop with the autonomy in charge the whole time. */
-    public void step(double x, double y, double h, SimArena arena, double tS) {
-        step(x, y, h, arena, tS, true);
-    }
-
-    /** One loop: our truth pose at match time {@code tS}; {@code machine}: a machine drive is in charge this loop. */
+    /** Our true pose at match time {@code tS}; {@code machine}: a machine drive is in charge this loop. */
     public void step(double x, double y, double h, SimArena arena, double tS, boolean machine) {
         if (!machine) {
             machineSinceS = Double.NaN;
@@ -96,8 +85,8 @@ public final class ContactJudge {
                 contacts++;
                 contactSinceS[i] = tS;
                 pinned[i] = false;
-                // who closed the gap: our move against where they were, or their move against where we were (both:
-                // the faster closer); a first loop with no history counts as ours
+                // Who closed the gap: our move against where they were, or theirs against where we were. A first loop
+                // with no history counts as ours.
                 boolean usMoved = Double.isNaN(lastX) || Double.isNaN(lastAx[i])
                         || overlap(x, y, h, HALF, lastAx[i], lastAy[i], lastAh[i], a.halfSideM);
                 boolean theyMoved = !Double.isNaN(lastX) && !Double.isNaN(lastAx[i])
@@ -159,14 +148,14 @@ public final class ContactJudge {
     }
 
     public ContactJudge() {
-        java.util.Arrays.fill(lastAx, Double.NaN);
-        java.util.Arrays.fill(lastAy, Double.NaN);
+        Arrays.fill(lastAx, Double.NaN);
+        Arrays.fill(lastAy, Double.NaN);
     }
 
     @Override
     public String toString() {
         return "HIVE legs " + hiveEpisodes + " (machine " + hiveByMachine + "), contacts " + contacts + " (by us "
                 + contactsByUs + ", machine " + contactsByMachine + "), pins " + pins
-                + ", longest contact " + String.format(java.util.Locale.ROOT, "%.2f s", longestContactS);
+                + ", longest contact " + String.format(Locale.ROOT, "%.2f s", longestContactS);
     }
 }

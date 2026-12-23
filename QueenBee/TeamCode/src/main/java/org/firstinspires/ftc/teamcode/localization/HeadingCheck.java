@@ -5,36 +5,14 @@ import org.firstinspires.ftc.teamcode.io.ImuInputs;
 import org.firstinspires.ftc.teamcode.math.Angles;
 
 /**
- * The Pinpoint heading against the hub IMU. This is
- * patch 04's rule with the IMU health rules, <b>not</b> FieldLab's one-loop rule: a trip needs agreeing checks in
- * a row, and an unhealthy IMU never trips and is never followed. It runs on each fresh IMU sample while the OpMode runs.
+ * The Pinpoint heading against the hub IMU, on each fresh IMU sample while the OpMode runs. Two rules trip it, each only
+ * after agreeing checks in a row: the window check (fast faults) and the seed check (a slow drift that stays under the
+ * window limit forever). An unhealthy IMU never trips it and is never followed.
  * <ul>
- *   <li><b>Window check</b> (fast faults): the heading change over the last {@code HEADING_WINDOW_S} from both sources;
- *       more than {@code HEADING_SWITCH_RAD + HEADING_SWITCH_FRAC x |IMU turn|} ({@link #windowLimitRad}) on
- *       {@link #WINDOW_CHECKS} checks in a row trips.</li>
- *   <li><b>Seed check</b> (slow drift): the change since the seed ({@link #setSeed}: the INIT zero, a re-seed, the START
- *       assert) from both sources; more than {@code HEADING_SEED_TRIP_RAD} on {@code HEADING_SEED_CHECKS} checks in a row
- *       trips. A bad zero of 2 deg/s stays under the window limit forever but not under this one.</li>
- *   <li><b>IMU health</b>: a sample is refused, and the check is off until {@code IMU_HEALTHY_SAMPLES} (10) healthy
- *       samples in a row (then a new seed), when the yaw is bit-identical for {@code IMU_FROZEN_SAMPLES} (10) samples
- *       while the Pinpoint turned more than {@code IMU_FROZEN_TURN_RAD} (5) ({@link RejectReason#IMU_FROZEN}); the quaternion is the identity
- *       ({@link RejectReason#IMU_IDENTITY}); the yaw is exactly 0 after being elsewhere ({@link RejectReason#IMU_ZERO}); or
- *       it moved more than {@code ODOM_MAX_TURN_DPS} allows since the last sample ({@link RejectReason#IMU_JUMP}).
- *       A sample whose yaw is bit-identical to the last one is never checked (it may be the start of a freeze).
- *       While unhealthy, a re-initialize is asked at most once every {@code IMU_REINIT_PERIOD_S} (6.6.7).</li>
- *   <li><b>A trip in AUTO</b>: {@link RejectReason#HEADING_DISAGREE} and the hold, on the same loop, for the rest of AUTO
- *       (HOLD). {@code Loc.AUTO_HEADING_DISAGREE_ACTION} = IMU (continue on the IMU heading) needs a
- *       healthy IMU and a tag lock first, which only {@code QbLocalizer} knows; it is not built, so a trip always holds.</li>
- *   <li><b>A trip in TeleOp</b>: IMU heading mode for the rest of the OpMode (no switching back): every fresh healthy
- *       sample is a heading measurement {@code z = imuYawRad + imuOffsetRad} in {@code LocSignals}, where the offset
- *       ({@code c_imu}, IMU yaw to field heading) was saved at the last agreeing check.</li>
- *   <li><b>Fast heading</b>: {@code LocSignals.fastHeadingWanted} (the IMU slot every 5th loop) while AUTO runs and in IMU
- *       mode.</li>
- *   <li><b>A Pinpoint reset is not a turn</b> (6.2, 6.6.7): while a reset is expected or on the loop it is confirmed
- *       ({@code rebase}), the Pinpoint heading is re-based without adding the step, the history is cleared, and the seed is
- *       re-taken; {@link #restartHistory} does the same after a {@code PINPOINT_BACK} re-seed.</li>
+ *   <li>A trip in AUTO holds for the rest of AUTO.</li>
+ *   <li>A trip in TeleOp switches to IMU heading mode for the rest of the OpMode: every fresh healthy sample is a heading
+ *       measurement {@code imuYawRad + imuOffsetRad}, with the offset saved at the last agreeing check.</li>
  * </ul>
- * Pure Java, SI, no allocation after construction.
  */
 public final class HeadingCheck {
     /** Window check trips over this plus the fraction of the IMU turn. */
@@ -58,23 +36,18 @@ public final class HeadingCheck {
     /** An unhealthy IMU is re-initialized at most this often. */
     private static final double IMU_REINIT_PERIOD_S = 2.0;
 
-    /** Window checks in a row that trip (6.4: two). */
+    /** Window checks in a row that trip. */
     public static final int WINDOW_CHECKS = 2;
-    /** Slack on the jump rule for the IMU's own noise and stamp jitter (rad) [est]. */
+    /** Slack on the jump rule for the IMU's own noise and stamp jitter (rad). */
     public static final double JUMP_SLACK_RAD = Math.toRadians(2.0);
-    /** History ring (fresh samples; a burst gives one per loop, so 2 s at 100 Hz fits). */
+    /** History ring of fresh samples: a burst gives one per loop, so 2 s at 100 Hz fits. */
     static final int RING = 256;
 
     /** One loop's result, filled in place. */
     public static final class Out {
-        /** The IMU passed the health rules on its last sample (false with no IMU). */
-        public boolean imuHealthy;
-        /** The health refusal of this loop's sample (NONE when healthy or no sample). */
-        public RejectReason imuReason = RejectReason.NONE;
         /** A check ran this loop. */
         public boolean checked;
-        /** The last window difference and its limit (rad). */
-        public double windowDiffRad;
+        /** The last window limit (rad). */
         public double windowLimitRad;
         /** The last seed difference (rad). */
         public double seedDiffRad;
@@ -85,20 +58,15 @@ public final class HeadingCheck {
         public boolean tripEvent;
         /** The trip was the seed check (false: the window check). */
         public boolean tripBySeed;
-        /** IMU heading mode (TeleOp, after a trip; no switching back). */
         public boolean imuMode;
-        /** AUTO tripped: HEADING_DISAGREE and the hold. Latched for the OpMode. */
+        /** AUTO tripped (latched for the OpMode). */
         public boolean autoTripped;
-        /** Ask the IMU to re-initialize (to {@code ImuOutputs.requestReinit}). */
+        /** Ask the IMU to re-initialize. */
         public boolean wantReinit;
-        /** {@code c_imu}: the IMU-to-field heading offset from the last agreeing check (rad). */
-        public double imuOffsetRad;
-        /** The seed exists, and the heading changes since it from the Pinpoint and the IMU (rad; HeadingGate). */
+        /** The seed exists, and the heading changes since it from the Pinpoint and the IMU (rad). */
         public boolean seedValid;
         public double pinpointSinceSeedRad;
         public double imuSinceSeedRad;
-        /** Checks in a row since the seed with both rules inside their limits (the 6.6.7 SUSPECT confirmation). */
-        public int agreeSinceSeed;
     }
 
     private final Out out = new Out();
@@ -138,16 +106,10 @@ public final class HeadingCheck {
     private boolean autoTripped;
     private double imuOffset;
 
-    /** A check over this tuning view (slots looked up once here). */
-    public HeadingCheck() {
-    }
-
-    /** This check's result (filled in place by {@link #process}). */
     public Out out() {
         return out;
     }
 
-    /** A new OpMode: IMU mode, the trip, the history, and the seed all clear. */
     public void reset() {
         ringHead = 0;
         ringSize = 0;
@@ -169,15 +131,14 @@ public final class HeadingCheck {
         imuOffset = 0.0;
     }
 
-    /** Re-seeds the seed check from the next healthy sample (INIT zero, re-seed, START assert). */
+    /** Re-takes the seed from the next healthy sample. */
     public void setSeed() {
         seedPending = true;
     }
 
     /**
-     * A re-seed of the pose (6.2 {@code PINPOINT_BACK}): the window history is cleared, the counts start again, and the
-     * seed is re-taken from the next healthy sample, so the turn the IMU saw while the Pinpoint was down is not read as a
-     * disagreement.
+     * Clears the window history and re-takes the seed, so a Pinpoint reset, or the turn the IMU saw while the Pinpoint was
+     * down, is not read as a disagreement.
      */
     public void restartHistory() {
         ringSize = 0;
@@ -186,22 +147,9 @@ public final class HeadingCheck {
         seedOver = 0;
     }
 
-    /** The window limit for an IMU turn of {@code imuTurnRad}: {@code HEADING_SWITCH_RAD + HEADING_SWITCH_FRAC x |turn|}. */
-    public double windowLimitRad(double imuTurnRad) {
-        return HEADING_SWITCH_RAD + HEADING_SWITCH_FRAC * Math.abs(imuTurnRad);
-    }
-
-    /**
-     * A healthy IMU confirms the Pinpoint heading (6.6.7, SUSPECT): {@code HEADING_SEED_CHECKS} checks in a row since the
-     * last seed, with both rules inside their limits.
-     */
+    /** A healthy IMU confirms a SUSPECT Pinpoint heading: enough agreeing checks in a row since the last seed. */
     public boolean confirmsHeading() {
-        return healthy && seedValid && agreeSinceSeed >= Math.max(1, HEADING_SEED_CHECKS);
-    }
-
-    /** IMU heading mode (TeleOp, after a trip). */
-    public boolean imuMode() {
-        return imuMode;
+        return healthy && seedValid && agreeSinceSeed >= HEADING_SEED_CHECKS;
     }
 
     /** The IMU passed the health rules on its last sample. */
@@ -212,33 +160,17 @@ public final class HeadingCheck {
     /**
      * One loop.
      *
-     * @param pinpointHeadingRad the Pinpoint heading {@code OdometryGuard} passed or held (Pinpoint frame)
+     * @param pinpointHeadingRad the heading {@code OdometryGuard} passed or held (Pinpoint frame)
      * @param pinpointValid      that heading is from an accepted reading this loop
-     * @param fieldOffsetRad     the field heading minus the Pinpoint heading as of last loop ({@code T}'s rotation), so
-     *                           {@code c_imu} maps IMU yaw to the field heading
-     * @param imu                this loop's logged hub IMU inputs
-     * @param running            the OpMode is running (after START)
-     * @param auto               the running OpMode is AUTO (a trip holds); false is TeleOp (a trip switches to IMU mode)
-     * @param ctx                this loop's time
-     * @param sig                the guards' signals (may be null in a bare test)
-     */
-    public void process(double pinpointHeadingRad, boolean pinpointValid, double fieldOffsetRad, ImuInputs imu,
-                        boolean running, boolean auto, LoopContext ctx, LocSignals sig) {
-        process(pinpointHeadingRad, pinpointValid, false, fieldOffsetRad, imu, running, auto, ctx, sig);
-    }
-
-    /**
-     * One loop, with the reset flag.
-     *
-     * @param rebase a Pinpoint reset is expected or was confirmed this loop ({@code OdometryGuard}): the heading step it
-     *               brings is not a turn, so the Pinpoint heading is re-based, the history cleared, and the seed re-taken
+     * @param rebase             a Pinpoint reset is expected or was confirmed: its heading step is not a turn
+     * @param fieldOffsetRad     the field heading minus the Pinpoint heading as of last loop
      */
     public void process(double pinpointHeadingRad, boolean pinpointValid, boolean rebase, double fieldOffsetRad,
                         ImuInputs imu, boolean running, boolean auto, LoopContext ctx, LocSignals sig) {
         out.tripEvent = false;
         out.checked = false;
         out.wantReinit = false;
-        out.imuReason = RejectReason.NONE;
+        RejectReason imuReason = RejectReason.NONE;
         boolean imuHeadingFresh = false;
 
         if (rebase) {
@@ -254,14 +186,12 @@ public final class HeadingCheck {
             lastPinRaw = pinpointHeadingRad;
         }
 
-        boolean connected = imu != null && imu.connected;
-        if (!connected) {
+        if (!imu.connected) {
             healthy = false;
             healthyRun = 0;
         } else if (imu.fresh) {
-            RejectReason bad = health(imu, ctx);
-            out.imuReason = bad;
-            if (bad != RejectReason.NONE) {
+            imuReason = health(imu, ctx);
+            if (imuReason != RejectReason.NONE) {
                 if (healthy || !everHealthy) {
                     windowOver = 0;
                     seedOver = 0;
@@ -270,13 +200,10 @@ public final class HeadingCheck {
                 healthyRun = 0;
             } else if (!healthy) {
                 healthyRun++;
-                if (healthyRun >= (everHealthy ? Math.max(1, IMU_HEALTHY_SAMPLES) : 1)) {
+                if (healthyRun >= (everHealthy ? IMU_HEALTHY_SAMPLES : 1)) {
                     healthy = true;
                     everHealthy = true;
-                    ringSize = 0; // a new history and a new seed after a recovery
-                    seedPending = true;
-                    windowOver = 0;
-                    seedOver = 0;
+                    restartHistory(); // a new history and a new seed after a recovery
                 }
             }
             if (haveImuU) {
@@ -297,51 +224,46 @@ public final class HeadingCheck {
                     agreeSinceSeed = 0;
                     imuOffset = Angles.normalize(pinpointHeadingRad + fieldOffsetRad - imu.yawRad);
                 }
-                // A yaw bit-identical to the last sample may be the start of a freeze (IMU_FROZEN needs 10): it is
-                // never judged, so a frozen IMU cannot trip the check before the freeze is named (6.4).
+                // A yaw bit-identical to the last sample may be the start of a freeze: it is never judged and never
+                // followed, so a frozen IMU cannot trip the check before the freeze is named.
                 if (running && !autoTripped && !imuMode && sameYaw == 0) {
                     check(ctx, auto, pinpointHeadingRad, fieldOffsetRad, imu.yawRad, sig);
                 }
                 if (imuMode && sameYaw == 0) {
-                    imuHeadingFresh = true; // a repeated yaw is never followed (it may be a freeze not yet named)
+                    imuHeadingFresh = true;
                 }
             }
         }
-        if (!healthy && connected && (ctx.nowNs - lastReinitNs) * 1e-9 >= IMU_REINIT_PERIOD_S && everHealthy) {
+        if (!healthy && imu.connected && (ctx.nowNs - lastReinitNs) * 1e-9 >= IMU_REINIT_PERIOD_S && everHealthy) {
             out.wantReinit = true;
             lastReinitNs = ctx.nowNs;
         }
 
-        out.imuHealthy = healthy;
         out.windowOver = windowOver;
         out.seedOver = seedOver;
         out.imuMode = imuMode;
         out.autoTripped = autoTripped;
-        out.imuOffsetRad = imuOffset;
         out.seedValid = seedValid;
-        out.agreeSinceSeed = seedValid ? agreeSinceSeed : 0;
         out.pinpointSinceSeedRad = seedValid ? pinU - seedPin : 0.0;
         out.imuSinceSeedRad = seedValid ? imuU - seedImu : 0.0;
-        if (sig != null) {
-            sig.imuHealthy = healthy;
-            sig.imuReason = out.imuReason;
-            if (out.imuReason != RejectReason.NONE) {
-                sig.raise(LocSignals.EVT_IMU_REFUSED);
-            }
-            sig.headingMode = imuMode ? PoseState.HeadingSource.IMU : PoseState.HeadingSource.PINPOINT;
-            sig.imuHeadingFresh = imuHeadingFresh;
-            if (imuHeadingFresh) {
-                sig.imuYawRad = imu.yawRad;
-            }
-            sig.imuOffsetRad = imuOffset;
-            sig.fastHeadingWanted = (running && auto) || imuMode;
+        sig.imuHealthy = healthy;
+        sig.imuReason = imuReason;
+        if (imuReason != RejectReason.NONE) {
+            sig.raise(LocSignals.EVT_IMU_REFUSED);
         }
+        sig.headingMode = imuMode ? PoseState.HeadingSource.IMU : PoseState.HeadingSource.PINPOINT;
+        sig.imuHeadingFresh = imuHeadingFresh;
+        if (imuHeadingFresh) {
+            sig.imuYawRad = imu.yawRad;
+        }
+        sig.imuOffsetRad = imuOffset;
+        sig.fastHeadingWanted = (running && auto) || imuMode;
     }
 
     private void check(LoopContext ctx, boolean auto, double pinRaw, double fieldOffsetRad, double imuRaw,
                        LocSignals sig) {
         out.checked = true;
-        // Window check: the newest sample at or before now - window (the oldest one while the history is shorter).
+        // The newest sample at or before now - window (the oldest one while the history is shorter).
         long from = ctx.nowNs - (long) (HEADING_WINDOW_S * 1e9);
         int ref = -1;
         for (int i = 0; i < ringSize; i++) {
@@ -354,8 +276,7 @@ public final class HeadingCheck {
         double dPin = pinU - ringPin[ref];
         double dImu = imuU - ringImu[ref];
         double windowDiff = Math.abs(dPin - dImu);
-        double limit = windowLimitRad(dImu);
-        out.windowDiffRad = windowDiff;
+        double limit = HEADING_SWITCH_RAD + HEADING_SWITCH_FRAC * Math.abs(dImu);
         out.windowLimitRad = limit;
         windowOver = windowDiff > limit ? windowOver + 1 : 0;
 
@@ -364,32 +285,26 @@ public final class HeadingCheck {
         seedOver = seedDiff > HEADING_SEED_TRIP_RAD ? seedOver + 1 : 0;
 
         if (windowOver == 0 && seedOver == 0) {
-            imuOffset = Angles.normalize(pinRaw + fieldOffsetRad - imuRaw); // c_imu at the last agreeing check
+            imuOffset = Angles.normalize(pinRaw + fieldOffsetRad - imuRaw);
             agreeSinceSeed++;
         } else {
             agreeSinceSeed = 0;
         }
         boolean windowTrip = windowOver >= WINDOW_CHECKS;
-        boolean seedTrip = seedOver >= Math.max(1, HEADING_SEED_CHECKS);
+        boolean seedTrip = seedOver >= HEADING_SEED_CHECKS;
         if (!windowTrip && !seedTrip) {
             return;
         }
         out.tripEvent = true;
         out.tripBySeed = seedTrip && !windowTrip;
-        if (sig != null) {
-            sig.raise(LocSignals.EVT_HEADING_DISAGREE);
-        }
+        sig.raise(LocSignals.EVT_HEADING_DISAGREE);
         if (auto) {
             autoTripped = true;
-            if (sig != null) {
-                sig.tripReason = RejectReason.HEADING_DISAGREE;
-                sig.latchHold(RejectReason.HEADING_DISAGREE);
-            }
+            sig.tripReason = RejectReason.HEADING_DISAGREE;
+            sig.latchHold(RejectReason.HEADING_DISAGREE);
         } else {
             imuMode = true;
-            if (sig != null) {
-                sig.raise(LocSignals.EVT_HEADING_SOURCE_IMU);
-            }
+            sig.raise(LocSignals.EVT_HEADING_SOURCE_IMU);
         }
     }
 

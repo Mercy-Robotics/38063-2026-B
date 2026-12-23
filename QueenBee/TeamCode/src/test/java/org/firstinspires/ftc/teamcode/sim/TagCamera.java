@@ -4,35 +4,9 @@ import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.firstinspires.ftc.teamcode.io.LimelightInputs;
 
 /**
- * The Limelight 3A as a camera: it outputs
- * what a 3A outputs (per-tag corners, tx, ty, the no-crosshair angles, area, the capture and targeting latencies, the
- * hub stamp, and the frame key) and never solves a pose: the sim never calls {@code TagSolver} or {@code CameraChain},
- * so the solver is tested, not copied ({@code TagCameraTest} scans for it).
- *
- * <p><b>Frames.</b> A frame is captured every {@link #frameNs} at {@code t_k = k frameNs}; its result arrives after a
- * latency of N(25 ms, 5 ms) [est] (a quarter capture, three quarters targeting [est]), plus any scripted spike. A read
- * returns the newest result that has arrived. A frame's content is drawn from its own seeded stream (the run seed and
- * {@code k}), so it never depends on when the robot reads it, and it is computed once and cached.
- *
- * <p><b>Projection.</b> The camera pose at {@code t_k} comes from the world's own truth history (chassis pose, turret
- * angle, lift height), never from the robot: lens in the robot frame {@code a + Rz(psi) l0 + (0, 0, z0 + h)} with the
- * turret axis {@code a} ({@code QbConfig.Turret}), the lens offset {@code l0} (default the CAD's
- * {@code QbConfig.Limelight.LENS_CAD_*}, the robot as built; the code's fixed 100 mm is decision 8b),
- * and camera axes {@code Rz(theta + yaw0 + psi) Ry(-pitch) Rx(roll)} ({@code QbConfig.Limelight}). A point's camera
- * coordinates {@code v} give the pinhole angles {@code tx = atan(-v_y / v_x)} (right positive) and
- * {@code ty = atan(v_z / v_x)} (up positive) and pixels {@code px = W/2 + f tan(tx)}, {@code py = H/2 - f tan(ty)} on a
- * 640 x 480 sensor with a 54.5 deg horizontal field of view [VERIFY from Limelight's docs].
- *
- * <p><b>What is dropped</b> [est]: a tag behind the camera or with a corner out of frame; edge-on beyond
- * {@link #edgeOnMaxDeg}; farther than {@link #maxRangeM} or under {@link #minPx} across; occluded (the line from the
- * lens to the tag center hits a {@link FieldBlockers} element); every tag when the camera turns faster than
- * {@link #maxCamRateDps}; a whole frame with probability {@link #frameDropP}. Corner noise sigma {@link #cornerSigmaPx}
- * grows with the camera's turn rate (blur). The reported tx and ty are the no-crosshair angles less the crosshair
- * offset ({@link #crosshairXDeg}, {@link #crosshairYDeg}; 0 by default), so a crosshair nudge shows up only in tx, ty.
- *
- * <p><b>Faults</b>: {@link #dropout} (no new frames), {@link #reboot} (disconnected, then frame keys start over),
- * {@link #latencySpike}. Truth for scoring (never a robot input): the capture time and the true pose of the last
- * frame served, and the ids on a moving CELL ({@link #truthMovingMask}).
+ * The Limelight 3A: outputs what a 3A does and never solves a pose, so the robot's solver is tested, not copied.
+ * Frames use their own seeded stream, so content does not depend on read time. Poses come from the world's truth
+ * history. Tags drop when behind, out of frame, edge-on, far, occluded, or during fast turns [est].
  */
 final class TagCamera {
     static final int W = 640;
@@ -67,11 +41,7 @@ final class TagCamera {
     double mountYawRad;
     double mountPitchRad;
     final double f = (W / 2.0) / StrictMath.tan(StrictMath.toRadians(54.5) / 2.0);
-    /**
-     * The Limelight UI turns the portrait image upright (rho = 0, as {@code CameraChain.fromConfig}
-     * assumes) [VERIFY in the Limelight UI]: the reported angles are those of a camera with no roll, and the image is
-     * portrait ({@link #H} wide, {@link #W} tall) when the mount roll is +/-90 deg. False: the raw rolled image.
-     */
+    /** The Limelight UI turns the portrait image upright [VERIFY in the UI]; false gives the raw rolled image. */
     boolean uprightImage = true;
 
     private final SimWorld world;
@@ -108,15 +78,9 @@ final class TagCamera {
     final double[] truthPose = new double[3];
     /** Truth: ids (bit {@code id - 30}) in the last frame served that sat on a moving CELL. */
     int truthMovingMask;
-    /**
-     * Truth: the largest distance (m) of a served tag on a moving CELL from the nearer of its two rest positions (TagMap
-     * AUD UP and REAR UP); 0 when no tag is on a moving CELL.
-     */
+    /** Truth: max distance (m) of a served moving-CELL tag from its nearer rest position. */
     double truthOffStateM;
-    /**
-     * Truth: a served tag on a moving CELL sits nearer the rest row of the state its HIVE is not settled in (past the
-     * middle of a swing): a frame that, used with the settled state, is a wrong-state update.
-     */
+    /** Truth: a served moving-CELL tag sits nearer the rest row of the unsettled state. */
     boolean truthWrongSide;
     private final double[] restA = new double[3];
     private final double[] restB = new double[3];

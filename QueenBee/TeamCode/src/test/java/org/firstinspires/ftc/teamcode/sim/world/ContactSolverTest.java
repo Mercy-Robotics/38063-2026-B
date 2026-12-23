@@ -7,12 +7,7 @@ import java.util.SplittableRandom;
 
 import org.junit.Test;
 
-/**
- * {@code ContactSolverTest}: the 2D solver on its own. Head-on and glancing box collisions keep
- * momentum and never gain energy; a box driven into a wall stops at the wall with the overlap held under a few mm and
- * no energy pumped in; a box meets a static HIVE leg and a static pipe; a crowd of boxes bouncing in the field for 10 s
- * with full restitution and no friction never gains energy, never tunnels, and stays finite.
- */
+/** The 2D solver on its own: momentum, energy, and no tunneling. */
 public class ContactSolverTest {
     static final double H = 0.002;
     static final double S = 3.6576;
@@ -109,7 +104,7 @@ public class ContactSolverTest {
     public void aBoxDrivenIntoTheWallStopsThereWithoutPumpingEnergy() {
         ContactSolver s = new ContactSolver(S);
         int a = s.addBox(0.6, 1.8, 0.2, HALF, HALF, M, I);
-        double force = 0.9 * M * 9.80665;     // traction-limited push toward the red wall (x = 0)
+        double force = 0.9 * M * 9.80665; // traction-limited push toward the red wall (x = 0)
         double maxDepth = 0.0;
         double eAtWall = -1.0;
         double maxLater = 0.0;
@@ -141,8 +136,8 @@ public class ContactSolverTest {
     @Test
     public void staticLegAndPipeStopABox() {
         ContactSolver s = new ContactSolver(S);
-        s.addBox(1.5, 1.8, 0.0, 0.0254, 0.0254, 0.0, 0.0);     // a HIVE leg
-        s.addCircle(1.5, 0.8, 0.0508, 0.0);                      // a FLOWER pipe
+        s.addBox(1.5, 1.8, 0.0, 0.0254, 0.0254, 0.0, 0.0); // a HIVE leg
+        s.addCircle(1.5, 0.8, 0.0508); // a FLOWER pipe
         int a = s.addBox(0.8, 1.8, 0.0, HALF, HALF, M, I);
         int b = s.addBox(0.8, 0.8, 0.0, HALF, HALF, M, I);
         s.vx[a] = 1.0;

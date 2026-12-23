@@ -10,19 +10,9 @@ import org.firstinspires.ftc.teamcode.io.OutputCache;
 import org.firstinspires.ftc.teamcode.io.SlowWriteQueue;
 
 /**
- * What every sim IO shares: the {@link SimWorld}, the
- * {@link SimTiming} plan, and the world's {@link TxCounter}, plus the robot's own pure policies ({@link OutputCache},
- * {@link I2cSchedule}, {@link LinkWatch}, {@link SlowWriteQueue}), so the sim counts transactions by exactly the robot's
- * rules.
- *
- * <p>Every transaction goes through {@link #read} or a write helper: it is counted, charged in the timing plan, and
- * (for a read) the physics advances to the call's time before the plant is sampled; a write lands on the plant at its
- * own time.
- *
- * <p><b>The MANUAL bulk cache, exactly</b> (5.4, {@code ManualBulkCacheTest}): {@code HubIO.beginLoop} clears each
- * hub's cache; the first bulk-backed read after a clear makes one {@link TxKind#BULK} and snapshots every bulk value of
- * that hub; every bulk-backed read until the next clear returns the snapshot. With no clear, a read returns the last
- * snapshot (last loop's values) and costs nothing.
+ * What every sim IO shares. Every transaction goes through {@link #read} or a write helper, so it is counted and
+ * charged by the robot's own cache and schedule rules. The bulk cache is MANUAL: one BULK per hub after a clear;
+ * with no clear, reads return the last snapshot free.
  */
 final class SimBus {
     // Output channels (OutputCache), in a fixed order so the keep-alive round robin is the robot's.
@@ -153,10 +143,7 @@ final class SimBus {
         return at;
     }
 
-    /**
-     * Sends {@code value} on a channel if the robot's cache rules say so; returns the land time, or -1 when nothing
-     * is sent. The first write of a loop starts the write phase (compute time first).
-     */
+    /** Sends {@code value} if the robot's cache rules say so; returns the land time, or -1. */
     long write(int ch, double value) {
         if (!cache.shouldSend(ch, value)) {
             return -1L;
@@ -188,10 +175,7 @@ final class SimBus {
         return ch;
     }
 
-    /**
-     * The EH bulk snapshot: one BULK when cleared this loop and the link is usable. While quarantined no EH read is
-     * made (the probe is the hub IO's); a FROZEN link returns the old snapshot bit for bit; THROWING or TIMEOUT fail.
-     */
+    /** EH bulk snapshot: no read while quarantined; a FROZEN link repeats the old one; THROWING or TIMEOUT fail. */
     EhSnapshot eh() {
         if (ehCleared) {
             ehCleared = false;
@@ -293,7 +277,7 @@ final class SimBus {
         }
     }
 
-    /** The goBILDA analog laser's output: 0 to 3.3 V over 0 to 3.3 m [est until FL-08]; a dropout reads 0 V. */
+    /** goBILDA analog laser: 0 to 3.3 V over 0 to 3.3 m [est]; a dropout reads 0 V. */
     static final class WallVolts {
         static final double V_PER_M = 1.0;
         static final double FULL_V = 3.3;
