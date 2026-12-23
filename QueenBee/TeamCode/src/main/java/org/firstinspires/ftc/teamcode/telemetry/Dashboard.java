@@ -58,7 +58,7 @@ public final class Dashboard {
     private final Mechanisms mech;
 
     private final KineticOdometry odometry = Kinetic.odometry("Robot").inMeters().radians().frame(Topics.FRAME_PEDRO);
-    private final KineticDrive drive = Kinetic.drive("Drive").inMeters().radians();
+    private final KineticDrive drive = Kinetic.drive("Drive").type(KineticDrive.Type.MECANUM).inMeters().radians();
     private final KineticVision limelight = Kinetic.vision("Limelight").inMeters().frame(Topics.FRAME_PEDRO);
     private final KineticVision webcam = Kinetic.vision("Front");
     private final KineticRangeSensor[] walls = new KineticRangeSensor[WallSensorInputs.FACES];

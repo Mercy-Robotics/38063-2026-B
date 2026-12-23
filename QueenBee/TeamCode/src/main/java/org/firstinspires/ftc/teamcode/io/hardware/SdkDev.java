@@ -2,6 +2,7 @@ package org.firstinspires.ftc.teamcode.io.hardware;
 
 import java.util.List;
 
+import com.kinetic.Kinetic;
 import com.qualcomm.hardware.limelightvision.LLResult;
 import com.qualcomm.hardware.limelightvision.LLResultTypes;
 import com.qualcomm.hardware.limelightvision.Limelight3A;
@@ -422,14 +423,18 @@ final class SdkDev {
 
     static final class PadImpl implements Dev.Pad {
         private final Gamepad g;
+        /** Kinetic's gamepad number, 1 or 2. */
+        private final int number;
 
-        PadImpl(Gamepad g) {
+        PadImpl(Gamepad g, int number) {
             this.g = g;
+            this.number = number;
         }
 
         @Override
         public boolean connected() {
-            return g.getGamepadId() != Gamepad.ID_UNASSOCIATED;
+            // The id is only about the Driver Station's gamepad; Kinetic's answer is always false in competition mode.
+            return g.getGamepadId() != Gamepad.ID_UNASSOCIATED || Kinetic.laptopGamepadActive(number);
         }
 
         @Override

@@ -103,7 +103,9 @@ public class KineticApiSurfaceTest {
         // Pedro adapter
         KineticAdapters.pedro(new Object(), "Field/Pedro", "Path/Pedro");
         // Drive topics
-        KineticDrive drive = Kinetic.drive("Drive");
+        KineticDrive drive = Kinetic.drive("Drive").type(KineticDrive.Type.MECANUM);
+        // Laptop gamepad
+        boolean laptop = Kinetic.laptopGamepadActive(1);
         // Odometry display
         KineticOdometry odo = Kinetic.odometry("Odometry").inInches().radians().frame("pedro").pose(0, 0, 0);
         odo.send();

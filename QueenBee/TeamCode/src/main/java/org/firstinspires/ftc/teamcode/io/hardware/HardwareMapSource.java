@@ -119,6 +119,6 @@ final class HardwareMapSource implements DeviceSource {
     @Override
     public Dev.Pad pad(int index) {
         Gamepad g = index == 0 ? g1 : g2;
-        return g == null ? null : new SdkDev.PadImpl(g);
+        return g == null ? null : new SdkDev.PadImpl(g, index + 1);
     }
 }

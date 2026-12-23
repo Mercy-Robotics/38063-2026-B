@@ -22,6 +22,7 @@ shells turn competition mode on first thing in INIT.
 | Roles: held, launch, and score counts, game piece | Shot, Logs | `telemetry/Dashboard` |
 | Shot solution and fire gate values | Shot | `telemetry/Publisher` |
 | Log inputs, status, alerts, marks, battery, alliance | Logs, Overview | `telemetry/Publisher`, `telemetry/Dashboard` |
+| Laptop gamepad (counts as connected, never in competition mode) | Driver Station | `io/hardware/SdkDev` |
 | Button labels | Controllers | `KineticSetup.controls`, from `config/Bindings` |
 | Test guard (arm, stop keys, stall, time limit) | Driver Station | `opmodes/tuning/` |
 | Field frame, robot size, test power cap, command clock | all | `kinetic/KineticSetup` |
