@@ -47,7 +47,8 @@ public final class TagUpdate {
         public double maxSpeedMps = 1.2;
         public double pitchSolveOffK = 3.0;
         public double tiltMaxRad = StrictMath.toRadians(3.0);
-        public boolean headingJumpEnabled;
+        /** Off-heading FULL fixes are used as XY: a turret that lost its zero must not turn the pose. */
+        public boolean headingJumpEnabled = true;
         public double headingJumpAutoRad = StrictMath.toRadians(4.0);
         public double headingJumpTeleopRad = StrictMath.toRadians(10.0);
         public boolean preferGoalTags;

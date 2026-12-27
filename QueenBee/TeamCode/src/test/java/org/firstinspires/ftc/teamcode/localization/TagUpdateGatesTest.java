@@ -199,14 +199,13 @@ public class TagUpdateGatesTest {
 
     @Test
     public void headingJumpAtTheAutoAndTeleopLimits() {
-        LocFixtures.View on = new LocFixtures.View().with(l -> l.tagParams.headingJumpEnabled = true);
-        LocFixtures.Rig tele = ready(on);
+        LocFixtures.Rig tele = ready(); // on by default
         tele.odoErrH = 5 * DEG; // the odometry heading is 5 deg off: under the 10 deg TeleOp limit
         tele.warm(10); // the step leaves the rate window
         assertEquals(RejectReason.NONE, after(tele, r -> { }));
         assertFalse(tele.loc.tagOut().demoted);
 
-        LocFixtures.Rig auto = ready(new LocFixtures.View().with(l -> l.tagParams.headingJumpEnabled = true));
+        LocFixtures.Rig auto = ready();
         auto.match.opModeKind = MatchInputs.Kind.AUTO;
         auto.odoErrH = 5 * DEG; // over the 4 deg AUTO limit: demoted to XY, heading held
         auto.warm(10);
@@ -216,12 +215,12 @@ public class TagUpdateGatesTest {
         assertTrue(o.sent);
         assertEquals(10.0, o.sHRad, 0.0);
 
-        LocFixtures.Rig tele11 = ready(new LocFixtures.View().with(l -> l.tagParams.headingJumpEnabled = true));
+        LocFixtures.Rig tele11 = ready();
         tele11.odoErrH = 11 * DEG;
         tele11.warm(10);
         assertEquals(RejectReason.HEADING_JUMP, after(tele11, r -> { }));
 
-        LocFixtures.Rig off = ready(); // off by default until the first floor drive
+        LocFixtures.Rig off = ready(new LocFixtures.View().with(l -> l.tagParams.headingJumpEnabled = false));
         off.match.opModeKind = MatchInputs.Kind.AUTO;
         off.odoErrH = 5 * DEG;
         off.warm(10);
