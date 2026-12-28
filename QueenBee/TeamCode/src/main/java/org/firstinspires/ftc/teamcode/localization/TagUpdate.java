@@ -64,6 +64,8 @@ public final class TagUpdate {
         public double initAgreeM = 0.020;
         public double initAgreeRad = StrictMath.toRadians(1.0);
         public double initSeedM = 0.100;
+        /** Sent again until the heading is this close: under {@link #headingJumpAutoRad}, which stops it after START. */
+        public double initDoneRad = StrictMath.toRadians(3.0);
         /** The footprint may be this far outside the field. */
         public double boundsMarginM = 0.050;
         /** A tilt state fits when its mean elevation residual is under this share of the state gap. */
@@ -230,6 +232,7 @@ public final class TagUpdate {
     private final Recent initFrames = new Recent();
     private int initSeq = -1;
     private boolean initDone;
+    private boolean initSent;
     private HiveModel hives;
     /** The largest tag area of the frame (percent of the image). */
     private double areaPct;
@@ -251,6 +254,7 @@ public final class TagUpdate {
         initFrames.n = 0;
         initSeq = -1;
         initDone = false;
+        initSent = false;
         goalHive = -1;
         goalCell = -1;
         fit.clear();
@@ -580,7 +584,7 @@ public final class TagUpdate {
         rec.accepted = true;
     }
 
-    /** In INIT: the mean of enough agreeing FULL frames near the seed goes to the estimator, once per seed. */
+    /** In INIT: the mean of enough agreeing FULL frames near the seed goes to the estimator until its heading fits. */
     private RejectReason initRefine(boolean full, Context ctx, long tCap, double sx, double sy, double sh,
                                     PoseUncertainty u, KineticPoseEstimator est, Out out, UpdateRecord rec) {
         Recent f = initFrames;
@@ -588,6 +592,7 @@ public final class TagUpdate {
             initSeq = ctx.seedSeq;
             f.n = 0;
             initDone = false;
+            initSent = false;
         }
         if (initDone || !full || !ctx.seeded) {
             return RejectReason.NONE;
@@ -615,10 +620,15 @@ public final class TagUpdate {
         mx /= need;
         my /= need;
         mh = Angles.normalize(f.h[first] + mh / need);
-        initDone = true;
-        out.initRefined = true;
+        if (initSent && Math.abs(Angles.normalize(mh - pred3[2])) <= p.initDoneRad) {
+            initDone = true;
+            return RejectReason.NONE;
+        }
         // one frame's std devs: frames from a still robot are not independent
-        return send(est, mx, my, mh, tCap, 0.0, sx, sy, sh, true, u, out, rec);
+        RejectReason why = send(est, mx, my, mh, tCap, 0.0, sx, sy, sh, true, u, out, rec);
+        initSent |= out.accepted;
+        out.initRefined = out.accepted;
+        return why;
     }
 
     /** The squared Mahalanobis distance of the solve from the prediction. */

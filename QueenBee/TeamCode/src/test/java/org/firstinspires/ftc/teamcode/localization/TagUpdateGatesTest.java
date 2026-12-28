@@ -300,6 +300,27 @@ public class TagUpdateGatesTest {
     }
 
     @Test
+    public void initRefinementRepeatsUntilTheHeadingFits() {
+        for (double errDeg : new double[] {-15.0, -6.0, 6.0, 15.0}) {
+            LocFixtures.Rig rig = new LocFixtures.Rig();
+            rig.match.phase = MatchInputs.Phase.INIT;
+            rig.at(LocFixtures.VIEW[0], LocFixtures.VIEW[1], LocFixtures.VIEW[2]);
+            rig.seed.set(PoseSeed.Kind.START, rig.x, rig.y, rig.h + errDeg * DEG, 0.003, 0.025, 1.5 * DEG, 0.0,
+                    rig.ctx.nowNs);
+            rig.loc.seed(rig.seed);
+            rig.hivesConfirmed().warm(5);
+            for (int i = 0; i < 25; i++) {
+                after(rig, r -> { });
+            }
+            assertFalse(errDeg + ": it stops once the heading fits", rig.loc.tagOut().sent);
+            // under the 4 deg AUTO heading gate, so the cameras can still correct the rest after START
+            assertEquals(errDeg + "", 0.0, LocFixtures.wrap(rig.pose.headingRad - rig.h), 3.5 * DEG);
+            assertEquals(rig.x, rig.pose.xM, 0.02);
+            assertEquals(rig.y, rig.pose.yM, 0.02);
+        }
+    }
+
+    @Test
     public void firstLockFromLost() {
         LocFixtures.Rig rig = new LocFixtures.Rig();
         rig.at(LocFixtures.VIEW[0], LocFixtures.VIEW[1], LocFixtures.VIEW[2]).hivesConfirmed().warm(5); // never seeded
