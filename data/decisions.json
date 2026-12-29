@@ -12,10 +12,12 @@
   "16": {"date": "2026-12-09", "what": "Turret zeroed by hand on one hard stop; no homing in INIT",
          "values": {"turret.zeroStop": [-200.0, "deg"]}},
   "1": {"date": "2026-12-09", "what": "Mass cap raised", "values": {"mass.cap": [20000.0, "g"]}},
-  "shovel-tilt": {"date": "2026-12-11", "what": "Shovel tilt tunable on a real field without reprinting (a v1 blade decision; re-confirm for v2 [WAIT SHOVEL-SPEC-v2])",
-                  "values": {"shovel.tiltMin": [4.0, "deg"], "shovel.tiltMax": [16.0, "deg"]}},
+  "shovel-tilt": {"date": "2026-12-11", "what": "Shovel tilt tunable on a real field without reprinting. The v1 blade range (4 to 16 deg) went with the v1 blade; the v2 range is in the CAD record",
+                  "values": {}},
   "shovel-v2": {"date": "2026-12-13", "what": "Shovel v2: full robot width, front-corner pivots, FLOWER ONLY, never a floor scoop",
-                "values": {"shovel.flowerOnly": [true, "bool"]}}
+                "values": {"shovel.flowerOnly": [true, "bool"]}},
+  "cad-final": {"date": "2026-12-20", "what": "The user approved the final CAD. approval.cad_approved stays false until every match-critical value is measured on the robot (check C20)",
+                "values": {}}
  },
  "interim": {
   "lift.softLow": {"value": 2.0, "unit": "mm", "why": "Open question CG2: 2 and 148 (both ends off the stops) until the user decides"},

@@ -6,7 +6,7 @@ extractor checks that each witness still matches. Change a line only when the CA
 | `size.turretSweepLimit` | 131.3 | mm | carried: LR section 7, witness `131\.3` | LAYOUT |
 | `size.ruleStartCube`, `ruleMaxLength`, `ruleMaxWidth`, `ruleMaxHeight` | 457.2, 609.6, 457.2, 736.6 | mm | carried: `research/01-biobuzz-rules.md` R102, R105 (18 x 24 x 29 in in play; unchanged in TU13, `MANUAL-TU13.md` 3) | FINAL |
 
-| `mass.liftCarried` | 3,538 | g | cad_call (requested in `code_export.json` `carriers.lift.mass_g`); fallback carried: CJ `mass_plan` "Lift-carried (H)" | LAYOUT [est] |
+| `mass.liftCarried` | 4,267 | g | final CAD 2026-12-20 mass table: shooter 1,964 + turret 1,366 + the moving share of lift 786, wiring 85, and cable wrap 66 (from each CG rise over 150 mm) | LAYOUT [est] |
 | `mass.yawInertia` | 0.75 | kg m^2 | cad_call (`code_export.json` `inertia.izz`); fallback carried [est] upper bound (uniform 452 mm square) | [est] |
 
 | `drive.wheelDiameter`, `wheelWidth` | 104.0, 40.0 | mm | ast: `drive_corner_fl.py` `DEFAULTS["wheel_d"]`, `["wheel_w"]` | FINAL (part); rolling diameter [MEASURE] |
@@ -16,7 +16,7 @@ extractor checks that each witness still matches. Change a line only when the CA
 | `drive.beltTeethFront`, `beltTeethRear`, `motorToWheel` | 72, 55, 1.0 (24T:24T) | count | ast: `DEFAULTS["belt_teeth"]`; ast `drive_parts.py` `REAR_BELT_TEETH`; carried 24T:24T | LAYOUT |
 | `drive.motorRpm`, `drive.motorPart` | 312, "5203-2402-0019" | rpm | carried: CJ actuators "Drive FL", witness `312 rpm` | FINAL (confirm after weighing) |
 
-| `drive.tipThreshold.*` (6) | stowed 0.457 fwd, 0.783 rear, 1.02 side; deployed 0.358, 0.716, 0.895 | g | carried: LR section 8 | LAYOUT [est] |
+| `drive.tipThreshold.*` (6) | stowed 0.502 fwd, 0.753 rear, 1.036 side; deployed 0.414, 0.664, 0.897 | g | final CAD 2026-12-20 CG over the wheel contacts: (65 - x)/z, (x + 160)/z, (188 - abs(y))/z | LAYOUT [est] |
 
 | `odometry.pinpointCenter` | -167.0, -80.0, 15.0 | mm | ast: `electronics.py` `PINPOINT_C` | LAYOUT |
 | `odometry.podKind` | "goBILDA 4-bar pod" | text | carried: `drive.py` comment at `POD_FWD_C` | FINAL; SDK preset `GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD` (SDK 12.0 Hardware library) |
@@ -47,8 +47,8 @@ extractor checks that each witness still matches. Change a line only when the CA
 | `shooter.rollerRest` | -52.8, 420.0 | mm (x, z) | ast: `shooter.py` `ROLLER_XZ` | LAYOUT |
 | `shooter.rollerDiameter` | 48 | mm | carried: witness `3613-4008-0048` | LAYOUT |
 | `shooter.gearG1Teeth`, `gearG2Teeth` | 36, 40 | count | carried: `shooter.py` witness `36 \* 0\.8, 40 \* 0\.8` | LAYOUT |
-| `shooter.rollerPerMain`, `surfaceRatio` | 1.35, 0.900 (the CAD's 16T pulley R); **1.20, 0.800 once the CAD integration pass fits the 18T** (decision S3, `SHOT-PHYSICS.md` 5.8) | ratio | carried: SS section 4, then the CAD export; check: `surfaceRatio = rollerPerMain x 48 / 72` within 0.005 | CHANGING (S3: the 18T decided 2026-12-12; the CAD still shows the 16T); spin [VERIFY on video] |
-| `shooter.inertiaMain` | 3.05e-4 | kg m^2 | carried: SS section 6 | [est] (recompute at 16:24) |
+| `shooter.rollerPerMain`, `surfaceRatio` | 1.21765, 0.8118 (G1 36T to G2 40T, J2 23T, pulley R 17T, belt 46T) | ratio | final CAD 2026-12-20 `shooter.py` `PULLEY_J2_TEETH`, `PULLEY_R_TEETH`: 0.9 x 23/17; check: `surfaceRatio = rollerPerMain x 48 / 72` | LAYOUT |
+| `shooter.inertiaMain` | 3.23e-4 | kg m^2 | S3 study 3.216e-4 at a 1.20 roller ratio and the 16:24 belt; the roller share (0.32e-4) scaled to 1.21765 | [est] |
 
 | `shooter.floatMax`, `floatDegAtMax` | 27.0, 24.07 | mm, deg | ast: `shooter_parts.py` `FLOAT_DEG_27`; carried 27 (`float_matrix` range) | LAYOUT |
 | `shooter.floatPollen`, `floatNectar` | 0.0, 20.4 | mm | carried: SS sections 3.1 and 5 | [VERIFY: bench squeeze test] |
@@ -65,7 +65,7 @@ extractor checks that each witness still matches. Change a line only when the CA
 
 | `limelight.yawAtTurret0`, `roll` | 180.0, 90.0 | deg | cad_call `ll_extrinsics()` `yaw_deg`, `roll_deg`; fallback carried | FINAL; image rotation [VERIFY] |
 
-| `webcam.center`, `yaw`, `pitch` | (200, 0, 352), 0, -50 | mm, deg | concept: CJ `extrinsics.webcam` | CHANGING; lens [VERIFY] |
+| `webcam.center`, `yaw`, `pitch` | (207.07, 0, 334.0), 0, -25 | mm, deg | final CAD 2026-12-20 webcam mount (user decision P1, 2026-12-18: 25 deg down) | LAYOUT; lens [VERIFY] |
 
 | `lift.deckZ` | 249.0, 255.0 | mm | ast: `Z_DECK` | LAYOUT |
 | `lift.motorAxis`, `motorPart` | (50.0, 230.0), "5203-2402-0014" | mm | ast: `MOTOR_C`; carried CJ actuators "Lift" | LAYOUT |
@@ -77,29 +77,29 @@ extractor checks that each witness still matches. Change a line only when the CA
 
 | `indexer.motorPart`, `motorRpm` | "5203-2402-0003", 1,620 | rpm | carried: CJ actuators "Indexer" | LAYOUT |
 | `indexer.laneShaft`, `columnShaft` | (42, 113), (-66, 60) | mm | ast: `indexer.py` `LANE_SHAFT`, `COL_SHAFT` | LAYOUT |
-| `indexer.kickerZ`, `columnTopZ` | 222.5, 247.0 | mm | ast: `KICK_Z`, `TOP` | LAYOUT |
+| `indexer.kickerZ`, `columnTopZ` | 221.59, 247.0 | mm | final CAD 2026-12-20 `indexer.py` `KICK_Z`, `TOP` | LAYOUT |
 | `indexer.gateSpline` | -2.0, -55.5, 204.5 | mm | ast: `GATE_SPLINE` | LAYOUT |
 | `indexer.gateCrankRadius`, `gateStroke` | 34, 68 | mm | carried: `indexer.py` docstring, witness `34 mm crank` | LAYOUT |
 | `indexer.gateFingerZ` | 202.0, 208.0 | mm | ast: `FINGER_Z` | LAYOUT |
 | `indexer.ballSpeed` | 4.07 | m/s | carried: CH 2.3 | FINAL as designed |
 
-| `indexer.s2Beam` | -134, +/-53, 150 | mm | carried: `indexer.py` S2 mates | LAYOUT |
+| `indexer.s2Beam` | -134, +/-57.6, 149 | mm | final CAD 2026-12-20 `indexer.py` `S2_HALF` (housing faces and LED center) | LAYOUT |
 | `indexer.cadencePollen`, `cadenceNectar` | 0.35, 0.5 | s | carried: CH 2.6 | [est] |
 
 | `intake.motorPart`, `motorRpm` | "5203-2402-0005", 1,150 | rpm | carried: CJ actuators "Intake" | FINAL |
-| `intake.jackshaftToRollerTeeth` | 20, 40 (belt 57T) | count | ast: `intake.py` `RL_N1, RL_N2, RL_BELT_T` | LAYOUT |
+| `intake.jackshaftToRollerTeeth` | 19, 38 (belt 55T) | count | final CAD 2026-12-20 `intake.py` | LAYOUT |
 
 | `intake.s3Center`, `s3LensX` | (111.5, 154.0, 40.0), 116 | mm | ast: `S3_C`; derived lens face | LAYOUT |
 | `intake.vectorWheelZ` | 38.0, 56.0 | mm | ast: `VEC_Z` | LAYOUT |
 
-| `shovel.insertUndersideZ`, `tipX` | v1: 11.73, 310 | mm | GR "poses" (v1 blade) | CHANGING (v1 placeholder) [WAIT SHOVEL-SPEC-v2] |
-| `shovel.tiltNominal` | v1: 10 | deg | SE section 1 (v1 drain tilt) | CHANGING (v1 placeholder) [WAIT SHOVEL-SPEC-v2] |
-| `shovel.tiltMin`, `shovel.tiltMax` | v1: 4, 16 | deg | decision (2026-12-11, for the v1 blade: tunable 4 to 16 without reprinting) | v1 decision; re-confirm for v2 [WAIT SHOVEL-SPEC-v2] |
-| `shovel.dockSlowSpeed`, `dockSlowDistance` | v1: 0.2 to 0.25, 80 | m/s, mm | SE section 7 | CHANGING (v1 placeholder) [WAIT SHOVEL-SPEC-v2] |
-| `shovel.dockLateralTol`, `dockYawTol` | v1: 10, 2 | mm, deg | SE section 7 | CHANGING (v1 placeholder) [WAIT SHOVEL-SPEC-v2] |
-| `shovel.secondsPerFlower` | v1: 3.1 | s | SE | [est] (v1 placeholder) [WAIT SHOVEL-SPEC-v2] |
+| `shovel.insertUndersideZ`, `tipX` | 11.913, 278.97 | mm | final CAD 2026-12-20 `flower_shovel.py` (bed underside and tip at INSERT) | LAYOUT |
+| `shovel.tiltNominal` | 9.0 | deg | shovel v2 spec 16: DRAIN default | LAYOUT [VERIFY on a real FLOWER] |
+| `shovel.tiltMin`, `shovel.tiltMax` | 8.5, 13.0 | deg | shovel v2 spec 16: DRAIN low and the staged ceiling (the set cap is 9.9) | LAYOUT [VERIFY on a real FLOWER] |
+| `shovel.dockSlowSpeed`, `dockSlowDistance` | 0.2, 80 | m/s, mm | the drive code's approach (`DockController`) | [VERIFY on the robot] |
+| `shovel.dockLateralTol`, `dockYawTol` | 50, 2 | mm, deg | shovel v2 spec 16: docking gate F8 | LAYOUT |
+| `shovel.secondsPerFlower` | 3.1 | s | estimate from the v1 shovel; time it on the robot | [est] |
 
-| `wall.<front,left,right,rear>.lens` | (210, 0, 256), (0, 205, 256), (0, -205, 256), (-210, 0, 153.5) | mm | ast: `chassis.py` `WALL_LENS` | LAYOUT |
+| `wall.<front,left,right,rear>.lens` | (210, 0, 253.3), (0, 205, 256), (0, -205, 256), (-210, 0, 153.5) | mm | final CAD 2026-12-20 `chassis.py` `WALL_LENS` | LAYOUT |
 
 | `wall.coneFull` | 25 | deg | carried: SR | FINAL (part) |
 | `wall.cleanRange` | 253 (front, left, right), 280 (rear) | mm | carried: SR, LR section 15 | LAYOUT |

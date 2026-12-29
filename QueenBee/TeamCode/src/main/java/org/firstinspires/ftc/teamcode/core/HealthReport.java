@@ -117,8 +117,8 @@ public final class HealthReport {
     }
 
     public Finding addShovelV2Placeholder() {
-        return add(Level.PLACEHOLDER, "Shovel v2 values provisional",
-                "SHOVEL-SPEC-v2 is not approved; every shovel value is [VERIFY SHOVEL-v2]");
+        return add(Level.PLACEHOLDER, "Shovel angles not checked on the robot",
+                "check STOW, GATE, INSERT, and DRAIN on the robot [VERIFY SHOVEL-v2]");
     }
 
     /** The shipped placeholders of the bench calibrations. */

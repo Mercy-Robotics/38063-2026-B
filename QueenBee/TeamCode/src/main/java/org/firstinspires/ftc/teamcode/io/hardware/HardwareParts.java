@@ -128,13 +128,12 @@ public final class HardwareParts implements Parts {
         CachedMotor intakeMotor = motor(Ports.INTAKE, QbConfig.Directions.INTAKE, false, Level.WARNING);
         intake = new IntakeIOHardware(intakeMotor, analog(Ports.S3_LASER, Level.WARNING), ehDev, loop);
 
-        // The second shovel channel's ports are not decided, so it is built missing and never sent.
+        // The shovel has one servo; the second channel is built missing and never sent.
         CachedServo shovel0 = servo(Ports.SHOVEL, QbConfig.Directions.SHOVEL, Level.PLACEHOLDER);
         Dev.Analog shovelFeedback0 = analog(Ports.SHOVEL_FEEDBACK, Level.PLACEHOLDER);
-        CachedServo shovel1 = new CachedServo(null, "shovel channel 1 [WAIT SHOVEL-SPEC-v2]", OutputCache.HUB_EH,
+        CachedServo shovel1 = new CachedServo(null, "shovel channel 1 (not fitted)", OutputCache.HUB_EH,
                 false, cache, faults, slow);
         shovel = new ShovelIOHardware(shovel0, shovel1, shovelFeedback0, null, ShovelIO.CHANNELS, loop);
-        health.placeholder("FLOWER shovel v2 channels and ports [WAIT SHOVEL-SPEC-v2]");
         for (int i = 0; i < FieldConfig.UNMEASURED_COUNT; i++) {
             health.placeholder("field " + FieldConfig.unmeasuredKey(i) + " [MEASURE]");
         }

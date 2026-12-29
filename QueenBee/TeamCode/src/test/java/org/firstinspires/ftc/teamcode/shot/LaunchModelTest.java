@@ -23,10 +23,21 @@ public class LaunchModelTest {
         return out;
     }
 
+    /** The study's 16T roller pulley (1.35 roller turns per main turn), not the robot's. */
+    private static LaunchModel launch16T() {
+        return new LaunchModel(ShotFixtures.params(), ShotFixtures.pollen(), ShotFixtures.nectar(), 0.036, 0.024, 1.35);
+    }
+
+    @Test
+    public void theRobotHasThe23To17RollerBelt() {
+        assertEquals(36.0 / 40.0 * 23.0 / 17.0, QbConfig.Shooter.ROLLER_PER_MAIN_RATIO, 1e-5);
+        assertEquals(QbConfig.Shooter.ROLLER_PER_MAIN_RATIO, ShotFixtures.launch().gRatio, 0.0);
+    }
+
     /** Exit speed (m/s), wheel drop (%), and spin (rad/s) of a reference row for the 16T pulley. */
     private static void fixtureRow(BallSpec b, double rpm, double feed, double exit, double dropPct, double spin) {
         double wi = rpm * RPM;
-        double[] out = ideal(ShotFixtures.launch(), b, wi, feed, IW_16T);
+        double[] out = ideal(launch16T(), b, wi, feed, IW_16T);
         String row = b.type + " " + rpm + " rpm feed " + feed;
         pct(row + " exit", exit, out[1], 0.01);
         pct(row + " drop", dropPct, 100 * (1 - out[0] / wi), 0.01 + 0.05 / dropPct);
@@ -35,8 +46,6 @@ public class LaunchModelTest {
 
     @Test
     public void the449FixtureOf52() {
-        assertEquals(1.35, QbConfig.Shooter.ROLLER_PER_MAIN_RATIO, 0.0); // VERIFY
-        assertEquals(IW_16T, QbConfig.Shooter.INERTIA_MAIN_KG_M2, 0.0);
         BallSpec p = ShotFixtures.pollen();
         BallSpec n = ShotFixtures.nectar();
         fixtureRow(p, 2454, 3.9, 8.36, 4.9, 12.4);
@@ -48,7 +57,7 @@ public class LaunchModelTest {
         fixtureRow(p, 2000, 3.9, 6.88, 4.0, 10.2);
         fixtureRow(n, 2000, 3.9, 6.70, 6.5, 7.7);
         // the ideal spin ratio
-        LaunchModel lm = ShotFixtures.launch();
+        LaunchModel lm = launch16T();
         assertEquals(0.0526, (lm.r1 - lm.gRatio * lm.r2) / (lm.r1 + lm.gRatio * lm.r2), 0.0001);
     }
 
@@ -78,7 +87,7 @@ public class LaunchModelTest {
         pct("POLLEN backspin", 23.0, lm18.spinRadPerS(ShotParams.POLLEN, wp), 0.01);
         pct("NECTAR backspin", 17.9, lm18.spinRadPerS(ShotParams.NECTAR, wn), 0.01);
         // the 16T pulley spins the ball about half as much
-        assertEquals(0.0555, ShotFixtures.launch().spinRatio0(ShotParams.POLLEN), 0.001);
+        assertEquals(0.0555, launch16T().spinRatio0(ShotParams.POLLEN), 0.001);
     }
 
     @Test

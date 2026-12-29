@@ -26,7 +26,7 @@ public final class SimWorld {
         public boolean spread = true;
         /** Start the Pinpoint with settings already matching {@code QbConfig}. */
         public boolean pinpointPreconfigured = true;
-        /** Shovel feedback channels, 1 or 2 [WAIT SHOVEL-SPEC-v2]. */
+        /** Shovel feedback channels, 1 or 2. */
         public int shovelChannels = 1;
         /** Start pose, frame F (m, rad). */
         public double startXM = 0.6;

@@ -93,7 +93,7 @@ CLASS_DOCS = {
     "Indexer": "Indexer: lane, column, gate crank, S2 beam. Robot frame. Read by IndexMachine, the sim.",
     "Intake": "Intake roller, S3. Robot frame. Read by Intake, the sim.",
     "Shovel": "FLOWER shovel v2: full robot width, front-corner pivots, FLOWER ONLY, never a floor scoop (the user, "
-              "2026-12-13). Every value is a v1 placeholder [WAIT SHOVEL-SPEC-v2]. Read through ShovelIO by Shovel "
+              "2026-12-13). Read through ShovelIO by Shovel "
               "and ShovelMachine.",
     "WallSensors": "Four wall distance sensors on the side midlines: lens points, ray directions, insets. Robot frame. "
                    "Read by WallUpdate, RobotGeometry.",
@@ -1091,8 +1091,8 @@ def write_hardware(ports, chash, inputs_line):
                "devices through a Y lead carries both names joined with \" + \". There are no limit or zero switches "
                "(rule 20: hard stops only). CH is the Control Hub; EH is the Expansion Hub.\n\n")
     out.append("Hub ports are carried from the port plan and marked VERIFY: the stable CAD "
-               "wiring snapshot lists the cables and their runs, not their hub ends. The FLOWER shovel's v2 actuator "
-               "and port wait for SHOVEL-SPEC-v2; the shovel is used at a FLOWER only, never as a floor scoop.\n\n")
+               "wiring snapshot lists the cables and their runs, not their hub ends. The FLOWER shovel "
+               "is used at a FLOWER only, never as a floor scoop.\n\n")
     shared = {}
     for p in ports:
         if p["kind"] == "ANALOG":
@@ -1157,13 +1157,7 @@ def write_report(values, ports, plc, chash, stamp_vals, warnings, appr, docs, fi
     out.append("| `limelight.lens` lateral | 95.0 mm (CAD lens, vendor STEP) vs 100 mm (decision 8b) | 100 mm in the "
                "code (`Limelight.LENS_Y_M`), fixed by the user | Check C13: a note, never an error; the "
                "mount calibration warns if it disagrees |\n")
-    out.append("| `shooter.rollerPerMain`, `surfaceRatio` | 1.35 / 0.900 (CAD 16T) vs 1.20 / 0.800 (decision S3, "
-               "18T) | CAD 16T values until the CAD fits the 18T | CHANGING, not CONFLICT: the decision waits for "
-               "the CAD pass |\n")
-    out.append("| `shovel.*` | not in the v2 CAD | v1 placeholders | [WAIT SHOVEL-SPEC-v2]; FLOWER only, never a floor "
-               "scoop |\n")
-    out.append("| S2 emitter port | CH D4-5 vs an EH digital port (R16 a) | CH D4-5 | CHANGING (the CAD wiring "
-               "update) |\n\n")
+    out.append("\n")
     out.append("## Placeholders (%d)\n\nMatch-critical values that are still LAYOUT, CHANGING, CONFLICT, or "
                "verify (`QbConfig.Meta.PLACEHOLDER_COUNT`). Every one must close before the CAD approval gate (C20).\n\n"
                % len(plc))

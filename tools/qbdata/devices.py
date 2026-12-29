@@ -60,7 +60,7 @@ HUB_PORTS = {
     "W-LED": "CH S5", "W-SPM-IN5": "EH S0",
     "W-S3": "CH A0", "W-HOOD-FB": "CH A2", "W-WALL-L": "CH A3",
     "W-SWING-FB": "EH A0", "W-WALL-R": "EH A1", "W-WALL-B": "EH A3",
-    "W-S2-RX": "CH D3", "W-S2-TX": "CH D4-5",
+    "W-S2-RX": "CH D3", "W-S2-TX": "EH D0-1",
     "W-S1": "CH I2C1", "W-WALL-F": "CH I2C2", "W-PINPOINT": "CH I2C3",
     "W-LL-USB": "CH USB3", "W-CAM-USB": "CH USB2",
 }
@@ -69,6 +69,7 @@ HUB_PORTS = {
 NOT_HUB_LEADS = {
     "W-BAT": "battery to the switch (power)", "W-SW": "main switch (power)", "W-FUSE": "fused light-bar feed (power)",
     "W-PWR-CH": "Control Hub power", "W-PWR-EH": "Expansion Hub power", "W-PWR-SPM": "Servo Power Module power",
+    "W-ESD": "Control Hub XT30 port 2 to the ESD strap ring",
     "W-RS485": "hub-to-hub RS-485 link",
     "W-MOT-FL": "drive motor lead, motor to its module disconnect", "W-MOT-BL": "drive motor lead, motor to its module disconnect",
     "W-MOT-FR": "drive motor lead, motor to its module disconnect", "W-MOT-BR": "drive motor lead, motor to its module disconnect",
@@ -77,9 +78,6 @@ NOT_HUB_LEADS = {
     "W-HOOD-SRV": "SPM output 3 to the hood servo", "W-ESC-SRV": "SPM output 4 to the escapement servo (indexer joint J-IDX-ESC)",
     "W-SWING-SRV": "SPM output 5 to the shovel servo (CAD name: FLOWER swing)",
 }
-
-# Rows whose port and actuator wait for the v2 shovel spec.
-WAIT_SHOVEL = "[WAIT SHOVEL-SPEC-v2]"
 
 
 def _d(cable, name, const, xml, java, module, disconnect, part, job, note="", **extra):
@@ -150,17 +148,15 @@ DEVICES = [
     _d("W-S2-RX", "s2Beam", "S2_BEAM", DIGITAL, "DigitalChannel", "INDEXER", "QB-INDEXER",
        "IR break-beam receiver", "S2: ball staged, shot edges", "Signal on the connector's second channel; pull-up"),
     _d("W-S2-TX", "", "", None, "", "INDEXER", "QB-INDEXER", "IR break-beam emitter", "S2 emitter power (3.3 V)",
-       "No configuration entry (power only); CHANGING: R16 (a) moves it to an EH digital port", power_only=True,
-       status="CHANGING"),
+       "No configuration entry (power only); R16 (a): moved from CH D4-5, which is now free", power_only=True),
     # ---- FLOWER shovel (renamed from the retired swing-rake's swing servo)
     _d("W-SPM-IN5", "shovel", "SHOVEL", SERVO, "Servo", "SHOVEL", "QB-SHOVEL",
-       "Axon MINI MK2 (v1; the v2 actuator " + WAIT_SHOVEL + ")", "FLOWER shovel, FLOWER only (through SPM 5)",
-       "CAD name: FLOWER swing; the v2 actuator and port " + WAIT_SHOVEL, spm=5, renamed_from="flowerSwing",
-       status="CHANGING"),
+       "Axon MINI MK2 2004-0025-0001", "FLOWER shovel, FLOWER only (through SPM 5)",
+       "CAD name: FLOWER swing", spm=5, renamed_from="flowerSwing"),
     _d("W-SWING-FB", "shovelFeedback", "SHOVEL_FEEDBACK", ANALOG, "AnalogInput", "SHOVEL", "QB-SHOVEL",
-       "Axon feedback (v1)", "Shovel angle",
-       "Y lead with wallRight on EH analog 0-1; CAD name: FLOWER swing feedback; v2 feedback " + WAIT_SHOVEL,
-       renamed_from="flowerSwingFeedback", status="CHANGING"),
+       "Axon feedback", "Shovel angle",
+       "Y lead with wallRight on EH analog 0-1; CAD name: FLOWER swing feedback",
+       renamed_from="flowerSwingFeedback"),
     # ---- electronics and sensing on the chassis (leads plug straight into the hubs)
     _d("W-PINPOINT", "pinpoint", "PINPOINT", "goBILDAPinpoint", "GoBildaPinpointDriver", "ELECTRONICS", "",
        "goBILDA Pinpoint, 2 pods", "Pose", "On the belly; the pods plug into the Pinpoint"),

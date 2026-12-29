@@ -32,9 +32,9 @@ TURRET_CLASSES = {"Turret", "Shooter", "Hood", "ShotGeometry", "Limelight"}
 # The few robot-frame points allowed in a turret class (the axis itself is where the turret frame starts).
 ROBOT_FRAME_IN_TURRET_CLASS = {"turret.axis"}
 
-CLASHES = "cad/test/layout/clashes.json"
-REVIEW_PARTS = "review/design-review-2026-12/onshape/queen_bee_robot_stowed_parts.json"
-WIRING_PARTS = "cad/test/layout/wiring/queen_bee_wiring_parts.json"
+CLASHES = "cad/test/layout/final/clashes.json"
+DRIVE_PARTS = "cad/test/layout/final/drive_parts.json"
+WIRING_PARTS = "cad/test/layout/final/wiring_parts.json"
 
 XYZ = ("X", "Y", "Z")
 XY = ("X", "Y")
@@ -85,9 +85,7 @@ RECORDS = [
     D("size.extentLeft", "mm", "Size.EXTENT_LEFT", "extent_left", ["size.startLo", "size.startHi"], critical=True),
     D("size.extentRight", "mm", "Size.EXTENT_RIGHT", "extent_right", ["size.startLo", "size.startHi"], critical=True),
     J("size.playLength", "mm", "Size.PLAY_LENGTH", ["size", {"field": "check", "has": "R105 in play", "all": True},
-      "length"], reduce="max", status="CHANGING",
-      note="R105 in play, the longest pose; the CAD still has the v1 shovel blade (INSERT reach); the v2 shovel sets "
-      "a new front reach [WAIT SHOVEL-SPEC-v2]"),
+      "length"], reduce="max", note="R105 in play, the longest point of the shovel sweep"),
     J("size.playWidth", "mm", "Size.PLAY_WIDTH", ["size", {"field": "check", "has": "R105 in play", "all": True},
       "width"], reduce="max"),
     J("size.playHeight", "mm", "Size.PLAY_HEIGHT", ["size", {"field": "check", "has": "R105 in play", "all": True},
@@ -109,8 +107,7 @@ RECORDS = [
     J("mass.module.shooter", "g", None, ["mass", "stowed", "modules", "shooter", "mass_g"]),
     J("mass.module.lift", "g", None, ["mass", "stowed", "modules", "lift", "mass_g"]),
     J("mass.module.drive", "g", None, ["mass", "stowed", "modules", "drive", "mass_g"]),
-    J("mass.module.flowerShovel", "g", None, ["mass", "stowed", "modules", "flower_shovel", "mass_g"],
-      status="CHANGING", note="v1 shovel front end in the CAD; the v2 shovel replaces it [WAIT SHOVEL-SPEC-v2]"),
+    J("mass.module.flowerShovel", "g", None, ["mass", "stowed", "modules", "flower_shovel", "mass_g"]),
     Dec("mass.cap", "g", "Mass.CAP", "1"),
     C("mass.liftCarried", "g", "Mass.LIFT_CARRIED"),
     C("mass.yawInertia", "kg_m2", "Mass.YAW_INERTIA"),
@@ -150,13 +147,13 @@ RECORDS = [
 
     # ------------------------------------------------------------------------------------------------ odometry, IMU
     J("odometry.podForwardCenter", "mm", "Odometry.POD_FORWARD_CENTER",
-      ["printed/QB-DRIVE-21", "connectors", {"field": "name", "has": "center"}, "origin"], file=REVIEW_PARTS, shape=XYZ,
-      frame="robot", status="CHANGING", critical=True,
-      note="Forward pod enclosure block center (design review snapshot); R19 (b) may move the pods"),
+      ["printed/QB-DRIVE-21", "connectors", {"field": "name", "has": "center"}, "origin"], file=DRIVE_PARTS, shape=XYZ,
+      frame="robot", critical=True,
+      note="Forward pod enclosure block center"),
     J("odometry.podStrafeCenter", "mm", "Odometry.POD_STRAFE_CENTER",
-      ["printed/QB-DRIVE-22", "connectors", {"field": "name", "has": "center"}, "origin"], file=REVIEW_PARTS, shape=XYZ,
-      frame="robot", status="CHANGING", critical=True,
-      note="Strafe pod enclosure block center (design review snapshot); R19 (b) may move the pods"),
+      ["printed/QB-DRIVE-22", "connectors", {"field": "name", "has": "center"}, "origin"], file=DRIVE_PARTS, shape=XYZ,
+      frame="robot", critical=True,
+      note="Strafe pod enclosure block center"),
     D("odometry.xPodOffset", "mm", "Odometry.X_POD_OFFSET", "second", ["odometry.podForwardCenter"], critical=True,
       note="goBILDA: how far LEFT of the tracking point the forward (X) pod is; [MEASURE] by the spin test"),
     D("odometry.yPodOffset", "mm", "Odometry.Y_POD_OFFSET", "first", ["odometry.podStrafeCenter"], critical=True,
@@ -303,8 +300,7 @@ RECORDS = [
     C("intake.vectorWheelZ", "mm", "Intake.VECTOR_WHEEL_Z", shape=("LOW", "HIGH")),
 
     # ------------------------------------------------------------------------------------------------ shovel v2
-    # FLOWER ONLY, never a floor scoop (the user, 2026-12-13). Every value below is a v1 placeholder
-    # [WAIT SHOVEL-SPEC-v2]: proposal/h/shovel-v2/did not exist when this was written.
+    # FLOWER ONLY, never a floor scoop (the user, 2026-12-13).
     Dec("shovel.flowerOnly", "bool", "Shovel.FLOWER_ONLY", "shovel-v2", critical=True,
         note="The shovel is used at a FLOWER only and is never a floor scoop (the user, 2026-12-13)"),
     C("shovel.insertUndersideZ", "mm", "Shovel.INSERT_UNDERSIDE_Z", critical=True),

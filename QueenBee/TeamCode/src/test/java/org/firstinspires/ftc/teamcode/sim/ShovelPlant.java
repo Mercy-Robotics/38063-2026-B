@@ -16,15 +16,15 @@ public final class ShovelPlant {
     public static final double GATE_ALPHA_DEG = 29.0;
     /** INSERT: the shoes on the tile. [VERIFY SHOVEL-v2] */
     public static final double INSERT_ALPHA_DEG = 0.0;
-    /** Shaft degrees per servo degree (22T-20T-20T). [VERIFY SHOVEL-v2] */
-    public static final double SHAFT_PER_SERVO = 1.1;
+    /** Shaft degrees per servo degree (24T-20T-20T). */
+    public static final double SHAFT_PER_SERVO = 1.2;
     // ---- servo [est, VERIFY SHOVEL-v2]
     /** Servo output rate, deg/s (a full stow or deploy in about 0.45 s) [est]. */
     public static final double SERVO_RATE_DEG_PER_S = 400.0;
     /** Servo lag, s [est]. */
     public static final double SERVO_LAG_S = 0.04;
     /** Shaft torque at the SPM's 3 A cap, N m [VERIFY SHOVEL-v2]. */
-    public static final double TAU_MAX_NM = 1.59;
+    public static final double TAU_MAX_NM = 1.46;
     /** Position-loop stiffness at the shaft, N m per servo degree [est]. */
     public static final double KP_NM_PER_DEG = 0.32;
     public static final double SLIP_NOMINAL_NM = 1.40;

@@ -255,12 +255,11 @@ public class PortsTest {
     }
 
     @Test
-    public void theShovelLeadsAreFlowerOnlyAndWaitForTheV2Spec() {
+    public void theShovelLeadsAreOnTheShovelDisconnect() {
         for (String n : new String[] {Ports.SHOVEL, Ports.SHOVEL_FEEDBACK}) {
             int i = row(n);
             assertEquals("SHOVEL", Ports.module(i));
             assertEquals("QB-SHOVEL", Ports.disconnect(i));
-            assertEquals("CHANGING", Ports.status(i));
         }
     }
 

@@ -6,8 +6,8 @@ import org.firstinspires.ftc.teamcode.io.ShovelOutputs;
 import org.firstinspires.ftc.teamcode.io.SlowWriteQueue;
 
 /**
- * The FLOWER shovel v2, <b>used at a FLOWER only, never a floor scoop</b>. Channel 0 is EH servo 0 with EH analog 0; the
- * second corner-pivot servo's ports are [WAIT SHOVEL-SPEC-v2], so it is built missing.
+ * The FLOWER shovel v2, <b>used at a FLOWER only, never a floor scoop</b>. One servo: channel 0 is EH servo 0 with EH
+ * analog 0; channel 1 is not fitted.
  * <p>
  * Limp ([VERIFY SHOVEL-v2]) turns each servo's PWM off once through the {@link SlowWriteQueue} and sends no position. The
  * next commanded position ends it: the position goes out that loop, and a PWM enable replaces a disable still waiting in

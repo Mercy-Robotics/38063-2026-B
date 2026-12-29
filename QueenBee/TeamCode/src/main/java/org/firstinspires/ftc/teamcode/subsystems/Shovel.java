@@ -24,8 +24,8 @@ public final class Shovel {
     public double stowAlphaDeg = 180.0;
     /** Alpha at INSERT, the shoes on the tile (deg). VERIFY */
     public double insertAlphaDeg = 0.0;
-    /** Shaft degrees per servo degree. VERIFY */
-    public double shaftPerServo = 1.1;
+    /** Shaft degrees per servo degree: 24T servo gear, 20T shaft gear. */
+    public double shaftPerServo = 24.0 / 20.0;
     public double servoDegPerUnit = SERVO_DEG_PER_UNIT;
     /** Servo position at the STOW contact. MEASURE */
     public double stowServoPos = 0.95;

@@ -123,5 +123,5 @@ Re-run a card that warns. Raw files in `fieldlab-runs/` are never committed.
 - AUTO has no way to re-mark the right corner pocket empty after collecting, so a later FLOWER pull is refused.
 - The moving-shot sim grid does not meet its pass mark.
 - Some match sim tests are skipped with `@Ignore`; each gives its reason.
-- `data/decisions.json` still says the CAD is not approved; update it and re-extract `data/queen-bee.json` when the CAD
-  is final.
+- The values match the final CAD (2026-12-20). `cad_approved` in `data/decisions.json` stays false until every
+  match-critical value is measured on the robot.

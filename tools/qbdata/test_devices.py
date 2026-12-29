@@ -63,13 +63,11 @@ class JoinTest(unittest.TestCase):
         rows = devices.join(cad)[0]
         self.assertTrue(devices.limelight_rides_turret(rows, cad))
 
-    def test_the_shovel_rows_wait_for_the_v2_spec(self):
-        rows = devices.join(full_cad())[0]
+    def test_the_shovel_is_one_servo_and_its_feedback_and_never_a_floor_scoop(self):
+        rows = [r for r in devices.join(full_cad())[0] if r["module"] == "SHOVEL"]
+        self.assertEqual([r["hub_port"] for r in rows], ["EH S0", "EH A0"])
         for r in rows:
-            if r["module"] == "SHOVEL":
-                self.assertEqual(r["status"], "CHANGING")
-                self.assertIn(devices.WAIT_SHOVEL, r["note"] + r["part"])
-                self.assertNotIn("floor", (r["job"] + r["note"]).lower())
+            self.assertNotIn("floor", (r["job"] + r["note"]).lower())
 
 
 class WiringRulesTest(unittest.TestCase):

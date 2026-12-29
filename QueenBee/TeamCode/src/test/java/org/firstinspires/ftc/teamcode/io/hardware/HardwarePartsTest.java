@@ -70,13 +70,11 @@ public class HardwarePartsTest {
     }
 
     @Test
-    public void aFullRobotHasOnlyTheShovelAndFieldPlaceholders() {
+    public void aFullRobotHasOnlyTheFieldPlaceholders() {
         HardwareParts parts = build(new Fakes.Source(), new Fakes.FakeClock(), null);
-        assertEquals(1 + FieldConfig.UNMEASURED_COUNT, parts.health().size());
-        assertEquals(HealthReport.Level.PLACEHOLDER, parts.health().get(0).level);
-        assertTrue(parts.health().get(0).what.contains("WAIT SHOVEL-SPEC-v2"));
+        assertEquals(FieldConfig.UNMEASURED_COUNT, parts.health().size());
         for (int i = 0; i < FieldConfig.UNMEASURED_COUNT; i++) {
-            HealthReport.Finding f = parts.health().get(1 + i);
+            HealthReport.Finding f = parts.health().get(i);
             assertEquals(HealthReport.Level.PLACEHOLDER, f.level);
             assertEquals("field " + FieldConfig.unmeasuredKey(i) + " [MEASURE]", f.what);
         }

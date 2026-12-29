@@ -156,16 +156,16 @@ public class ShotSurfaceRebuildTest {
         r.live.fill(p, launch);
         r.loops(3);
         assertEquals("the committed tunables match the committed surfaces", 0, r.rebuild.postCount());
-        p.eta0Pollen *= 1.02; // acts after the lookup: moves the spin ratio about 0.001
+        p.eta0Pollen *= 1.01; // acts after the lookup: moves the spin ratio about 0.001
         r.live.fill(p, launch);
         r.loops(3);
         assertEquals(0, r.rebuild.postCount());
-        p.eta0Pollen /= 1.02;
-        p.spinEtaPollen *= 1.03; // about +0.0017: the check's nudge, not a rebuild
+        p.eta0Pollen /= 1.01;
+        p.spinEtaPollen *= 1.015; // about +0.0016: the check's nudge, not a rebuild
         r.live.fill(p, launch);
         r.loops(3);
         assertEquals(0, r.rebuild.postCount());
-        p.spinEtaPollen *= 1.10 / 1.03; // about +0.0055: a rebuild
+        p.spinEtaPollen *= 1.05 / 1.015; // about +0.0054: a rebuild
         r.live.fill(p, launch);
         r.loops(3);
         assertEquals(1, r.rebuild.postCount());

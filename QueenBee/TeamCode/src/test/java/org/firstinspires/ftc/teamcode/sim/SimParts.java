@@ -64,7 +64,7 @@ public final class SimParts implements Parts {
         gamepads.world = world;
         match = new MatchIOSim();
         bus.slowEffects = this::executeSlow;
-        health.placeholder("sim shovel range, rate, and channel count [WAIT SHOVEL-SPEC-v2]");
+        health.placeholder("sim shovel range, rate, and channel count");
         if (world.balls != null) {
             // Ball world: every capture, S1, gate, and drain value is an estimate until the bench tests.
             health.placeholder("sim ball world: capture, S1 window, gate crank, FLOWER drain [est, M9 bench]");

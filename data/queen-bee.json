@@ -30,9 +30,9 @@
  ],
  "generator": {
   "derive_sha256": "66fc67ed94cc9c557a0d011b9372497b5e58843f1952cf6b44f2825d8753a65a",
-  "devices_sha256": "9b438ce56b11e4b73c94303a6a00aa1ca743256bf50e8d9bc2806de4381cf1b9",
+  "devices_sha256": "2c8d67b0590cdbe95f772082625635cc6524b72302a8530052c0fab5eb22ac47",
   "extract": "1.0-m0-snapshot",
-  "manifest_sha256": "04f58c01411562d9e7d13a6deb61996b4d8d1591490d1a9a98ac3b348dca8e30",
+  "manifest_sha256": "391dda40fcaf23e10aa2be0af3c0abe5d811e08e9a8c40a3d13afd5f130ab3b0",
   "mode": "static-snapshot",
   "posemath_sha256": "b963edb51052c7743fc35d91f8211e3cc2547fdb0e55aa4f0d4c8dd60c639db4"
  },
@@ -528,27 +528,27 @@
   "source": "posemath"
  },
  "inputs": {
-  "carried_sha256": "170afa8d1b4d1a3051884f9ff1cf33a14c3cdaa20b43de98546501437522de98",
+  "carried_sha256": "0a9ba571c87430bfb37bb1f88f28d20fa022349ca81ddda676791637b9415f54",
   "files": {
-   "cad/test/layout/clashes.json": {
-    "bytes": 6733,
-    "sha256": "a2656f2af6a30ec47cc0c766d2c632dffb6fc9eba9033044885f713ebd75fcfd"
+   "cad/test/layout/final/clashes.json": {
+    "bytes": 115222,
+    "sha256": "e90b6585477c14e02498ea85c93c6573386571fb1cb946597b4a7199b05cbe23"
    },
-   "cad/test/layout/wiring/queen_bee_wiring_parts.json": {
-    "bytes": 747200,
-    "sha256": "16f66b76e513cac860a1c4df2191fa554cbacde43db8a426f64668a1500d63bb"
+   "cad/test/layout/final/drive_parts.json": {
+    "bytes": 359441,
+    "sha256": "90ee763f20bd2ba99fce033f05451df56d1d9a00234b8166e856cb0fea10044f"
+   },
+   "cad/test/layout/final/wiring_parts.json": {
+    "bytes": 138002,
+    "sha256": "ed9712287790fb9537bc2bed6468c452404def7844a98a1a0e6df4a1293cd5ec"
    },
    "code/data/cad-record.md": {
-    "bytes": 9718,
-    "sha256": "d6dc66b80b967ffb22cf19fe7600073bd7fa74345276357daaf362312aa19ed5"
+    "bytes": 9841,
+    "sha256": "69d714275b6b4ca15ce79f2898e58ccf55b36d3cef89f31d77ccb9e2dcede1da"
    },
    "review/design-review-2026-12/DESIGN-REVIEW.md": {
     "bytes": 18079,
     "sha256": "7cfe7458b9edc477aaeafb8679693c5fcb86e98a9bc1bbe6b57a873854e9562b"
-   },
-   "review/design-review-2026-12/onshape/queen_bee_robot_stowed_parts.json": {
-    "bytes": 1160506,
-    "sha256": "24d5f9c9162bb6a9160f7a3798db3f033384dd6a7cbd3adc9eed18b11d3f68e8"
    }
   }
  },
@@ -556,7 +556,8 @@
   {
    "cable": "W-DRV-FL",
    "cad_runs": [
-    "Run R-DRV-FL"
+    "Run R-DRV-FL",
+    "Run R-MOT-FL"
    ],
    "const": "FRONT_LEFT",
    "disconnect": "frontLeft",
@@ -586,7 +587,8 @@
   {
    "cable": "W-DRV-BL",
    "cad_runs": [
-    "Run R-DRV-BL"
+    "Run R-DRV-BL",
+    "Run R-MOT-BL"
    ],
    "const": "BACK_LEFT",
    "disconnect": "backLeft",
@@ -616,7 +618,8 @@
   {
    "cable": "W-DRV-FR",
    "cad_runs": [
-    "Run R-DRV-FR"
+    "Run R-DRV-FR",
+    "Run R-MOT-FR"
    ],
    "const": "FRONT_RIGHT",
    "disconnect": "frontRight",
@@ -646,7 +649,8 @@
   {
    "cable": "W-DRV-BR",
    "cad_runs": [
-    "Run R-DRV-BR"
+    "Run R-DRV-BR",
+    "Run R-MOT-BR"
    ],
    "const": "BACK_RIGHT",
    "disconnect": "backRight",
@@ -827,7 +831,6 @@
   {
    "cable": "W-SPM-IN4",
    "cad_runs": [
-    "Run R-ESC",
     "Run R-SPM-CH"
    ],
    "const": "ESCAPEMENT",
@@ -888,7 +891,8 @@
   {
    "cable": "W-S3",
    "cad_runs": [
-    "Run R-S3"
+    "Run R-S3",
+    "Run R-S3-L"
    ],
    "const": "S3_LASER",
    "disconnect": "QB-INTAKE",
@@ -919,6 +923,7 @@
    "cable": "W-HOOD-FB",
    "cad_runs": [
     "Run R-HOOD",
+    "Run R-HOOD-M",
     "Run R-LIFTDECK",
     "Run R-LX-CHS"
    ],
@@ -1006,36 +1011,6 @@
    "spm": null,
    "status": "LAYOUT",
    "xml": "DigitalDevice"
-  },
-  {
-   "cable": "W-S2-TX",
-   "cad_runs": [
-    "Run R-S2-TX"
-   ],
-   "const": "",
-   "disconnect": "QB-INDEXER",
-   "flags": [
-    "verify"
-   ],
-   "hub": "CH",
-   "hub_port": "CH D4-5",
-   "internal": false,
-   "java": "",
-   "job": "S2 emitter power (3.3 V)",
-   "kind": "DIGITAL",
-   "module": "INDEXER",
-   "name": "",
-   "note": "No configuration entry (power only); CHANGING: R16 (a) moves it to an EH digital port",
-   "part": "IR break-beam emitter",
-   "port": 4,
-   "port_hi": 5,
-   "power_only": true,
-   "renamed_from": "",
-   "retired": false,
-   "role": "",
-   "spm": null,
-   "status": "CHANGING",
-   "xml": null
   },
   {
    "cable": null,
@@ -1221,6 +1196,7 @@
    "cable": "W-FLY-PWR",
    "cad_runs": [
     "Run R-FLY",
+    "Run R-FLY-M",
     "Run R-LIFTDECK",
     "Run R-LX-EH"
    ],
@@ -1343,6 +1319,7 @@
    "cable": "W-FLY-ENC",
    "cad_runs": [
     "Run R-FLY",
+    "Run R-FLY-M",
     "Run R-LIFTDECK",
     "Run R-LX-EH"
    ],
@@ -1374,7 +1351,7 @@
   {
    "cable": "W-LIFT-ENC",
    "cad_runs": [
-    "Run R-LIFT"
+    "Run R-LIFT-ENC"
    ],
    "const": "LIFT",
    "disconnect": "QB-LIFT",
@@ -1479,8 +1456,8 @@
    "kind": "SERVO",
    "module": "SHOVEL",
    "name": "shovel",
-   "note": "CAD name: FLOWER swing; the v2 actuator and port [WAIT SHOVEL-SPEC-v2]",
-   "part": "Axon MINI MK2 (v1; the v2 actuator [WAIT SHOVEL-SPEC-v2])",
+   "note": "CAD name: FLOWER swing",
+   "part": "Axon MINI MK2 2004-0025-0001",
    "port": 0,
    "port_hi": 0,
    "power_only": false,
@@ -1488,17 +1465,14 @@
    "retired": false,
    "role": "",
    "spm": 5,
-   "status": "CHANGING",
+   "status": "LAYOUT",
    "xml": "Servo"
   },
   {
    "cable": "W-SWING-FB",
    "cad_runs": [
     "Run R-SWING-FB",
-    "Shovel lead 1",
-    "Shovel lead 2",
-    "Shovel lead 3",
-    "corridor_shovel_loop"
+    "Run shovel_lead"
    ],
    "const": "SHOVEL_FEEDBACK",
    "disconnect": "QB-SHOVEL",
@@ -1513,8 +1487,8 @@
    "kind": "ANALOG",
    "module": "SHOVEL",
    "name": "shovelFeedback",
-   "note": "Y lead with wallRight on EH analog 0-1; CAD name: FLOWER swing feedback; v2 feedback [WAIT SHOVEL-SPEC-v2]",
-   "part": "Axon feedback (v1)",
+   "note": "Y lead with wallRight on EH analog 0-1; CAD name: FLOWER swing feedback",
+   "part": "Axon feedback",
    "port": 0,
    "port_hi": 0,
    "power_only": false,
@@ -1522,7 +1496,7 @@
    "retired": false,
    "role": "",
    "spm": null,
-   "status": "CHANGING",
+   "status": "LAYOUT",
    "xml": "AnalogInput"
   },
   {
@@ -1584,11 +1558,46 @@
    "spm": null,
    "status": "LAYOUT",
    "xml": "AnalogInput"
+  },
+  {
+   "cable": "W-S2-TX",
+   "cad_runs": [
+    "Run R-S2-TX"
+   ],
+   "const": "",
+   "disconnect": "QB-INDEXER",
+   "flags": [
+    "verify"
+   ],
+   "hub": "EH",
+   "hub_port": "EH D0-1",
+   "internal": false,
+   "java": "",
+   "job": "S2 emitter power (3.3 V)",
+   "kind": "DIGITAL",
+   "module": "INDEXER",
+   "name": "",
+   "note": "No configuration entry (power only); R16 (a): moved from CH D4-5, which is now free",
+   "part": "IR break-beam emitter",
+   "port": 0,
+   "port_hi": 1,
+   "power_only": true,
+   "renamed_from": "",
+   "retired": false,
+   "role": "",
+   "spm": null,
+   "status": "LAYOUT",
+   "xml": null
   }
  ],
  "report": {
   "unreachable_asked": [],
   "warnings": [
+   "C5: non-hub lead W-FUSE is not in the CAD wiring snapshot (dropped by the CAD?)",
+   "C5: non-hub lead W-MOT-BL is not in the CAD wiring snapshot (dropped by the CAD?)",
+   "C5: non-hub lead W-MOT-BR is not in the CAD wiring snapshot (dropped by the CAD?)",
+   "C5: non-hub lead W-MOT-FL is not in the CAD wiring snapshot (dropped by the CAD?)",
+   "C5: non-hub lead W-MOT-FR is not in the CAD wiring snapshot (dropped by the CAD?)",
    "limelight.lens: shooter.ll_extrinsics not available (no cad/out/code_export.json): using the carried fallback limelight.lensCarried",
    "snapshot mode: CAD variant switches (QB_LL, QB_R21, QB_M09, QB_U3) live in cad/assemblies and were not read; check C7 for variants runs when cad/assemblies is a stable input"
   ]
@@ -1743,11 +1752,11 @@
    "source": {
     "file": "code/data/cad-record.md",
     "kind": "carried",
-    "witness": "deployed\\ 0\\.358,\\ 0\\.716,\\ 0\\.895"
+    "witness": "deployed\\ 0\\.414,\\ 0\\.664,\\ 0\\.897"
    },
    "status": "LAYOUT",
    "unit": "accel_g",
-   "value": 0.358
+   "value": 0.414
   },
   "drive.tipDeployedRear": {
    "flags": [
@@ -1758,11 +1767,11 @@
    "source": {
     "file": "code/data/cad-record.md",
     "kind": "carried",
-    "witness": "deployed\\ 0\\.358,\\ 0\\.716,\\ 0\\.895"
+    "witness": "deployed\\ 0\\.414,\\ 0\\.664,\\ 0\\.897"
    },
    "status": "LAYOUT",
    "unit": "accel_g",
-   "value": 0.716
+   "value": 0.664
   },
   "drive.tipDeployedSide": {
    "flags": [
@@ -1773,11 +1782,11 @@
    "source": {
     "file": "code/data/cad-record.md",
     "kind": "carried",
-    "witness": "deployed\\ 0\\.358,\\ 0\\.716,\\ 0\\.895"
+    "witness": "deployed\\ 0\\.414,\\ 0\\.664,\\ 0\\.897"
    },
    "status": "LAYOUT",
    "unit": "accel_g",
-   "value": 0.895
+   "value": 0.897
   },
   "drive.tipStowedForward": {
    "flags": [
@@ -1788,11 +1797,11 @@
    "source": {
     "file": "code/data/cad-record.md",
     "kind": "carried",
-    "witness": "stowed\\ 0\\.457\\ fwd,\\ 0\\.783\\ rear,\\ 1\\.02\\ side"
+    "witness": "stowed\\ 0\\.502\\ fwd,\\ 0\\.753\\ rear,\\ 1\\.036\\ side"
    },
    "status": "LAYOUT",
    "unit": "accel_g",
-   "value": 0.457
+   "value": 0.502
   },
   "drive.tipStowedRear": {
    "flags": [
@@ -1803,11 +1812,11 @@
    "source": {
     "file": "code/data/cad-record.md",
     "kind": "carried",
-    "witness": "stowed\\ 0\\.457\\ fwd,\\ 0\\.783\\ rear,\\ 1\\.02\\ side"
+    "witness": "stowed\\ 0\\.502\\ fwd,\\ 0\\.753\\ rear,\\ 1\\.036\\ side"
    },
    "status": "LAYOUT",
    "unit": "accel_g",
-   "value": 0.783
+   "value": 0.753
   },
   "drive.tipStowedSide": {
    "flags": [
@@ -1818,11 +1827,11 @@
    "source": {
     "file": "code/data/cad-record.md",
     "kind": "carried",
-    "witness": "stowed\\ 0\\.457\\ fwd,\\ 0\\.783\\ rear,\\ 1\\.02\\ side"
+    "witness": "stowed\\ 0\\.502\\ fwd,\\ 0\\.753\\ rear,\\ 1\\.036\\ side"
    },
    "status": "LAYOUT",
    "unit": "accel_g",
-   "value": 1.02
+   "value": 1.036
   },
   "drive.trackWidth": {
    "flags": [
@@ -2167,7 +2176,7 @@
    "source": {
     "file": "code/data/cad-record.md",
     "kind": "carried",
-    "witness": "\\|\\ 222\\.5,\\ 247\\.0\\ \\|"
+    "witness": "\\|\\ 221\\.59,\\ 247\\.0\\ \\|"
    },
    "status": "LAYOUT",
    "unit": "mm",
@@ -2246,11 +2255,11 @@
    "source": {
     "file": "code/data/cad-record.md",
     "kind": "carried",
-    "witness": "\\|\\ 222\\.5,\\ 247\\.0\\ \\|"
+    "witness": "\\|\\ 221\\.59,\\ 247\\.0\\ \\|"
    },
    "status": "LAYOUT",
    "unit": "mm",
-   "value": 222.5
+   "value": 221.59
   },
   "indexer.laneShaft": {
    "flags": [
@@ -2301,11 +2310,11 @@
    "source": {
     "file": "code/data/cad-record.md",
     "kind": "carried",
-    "witness": "\\|\\ `indexer\\.s2Beam`\\ \\|\\ \\-134,\\ \\+/\\-53,\\ 150\\ \\|"
+    "witness": "\\|\\ \\-134,\\ \\+/\\-57\\.6,\\ 149\\ \\|"
    },
    "status": "LAYOUT",
    "unit": "mm",
-   "value": 53.0
+   "value": 57.6
   },
   "indexer.s2BeamX": {
    "flags": [
@@ -2315,7 +2324,7 @@
    "source": {
     "file": "code/data/cad-record.md",
     "kind": "carried",
-    "witness": "\\|\\ `indexer\\.s2Beam`\\ \\|\\ \\-134,\\ \\+/\\-53,\\ 150\\ \\|"
+    "witness": "\\|\\ \\-134,\\ \\+/\\-57\\.6,\\ 149\\ \\|"
    },
    "status": "LAYOUT",
    "unit": "mm",
@@ -2329,11 +2338,11 @@
    "source": {
     "file": "code/data/cad-record.md",
     "kind": "carried",
-    "witness": "\\|\\ `indexer\\.s2Beam`\\ \\|\\ \\-134,\\ \\+/\\-53,\\ 150\\ \\|"
+    "witness": "\\|\\ \\-134,\\ \\+/\\-57\\.6,\\ 149\\ \\|"
    },
    "status": "LAYOUT",
    "unit": "mm",
-   "value": 150.0
+   "value": 149.0
   },
   "intake.jackshaftTeeth": {
    "flags": [
@@ -2343,11 +2352,11 @@
    "source": {
     "file": "code/data/cad-record.md",
     "kind": "carried",
-    "witness": "\\|\\ `intake\\.jackshaftToRollerTeeth`\\ \\|\\ 20,\\ 40\\ \\(belt\\ 57T\\)\\ \\|"
+    "witness": "\\|\\ 19,\\ 38\\ \\(belt\\ 55T\\)\\ \\|"
    },
    "status": "LAYOUT",
    "unit": "count",
-   "value": 20
+   "value": 19
   },
   "intake.motorPart": {
    "flags": [],
@@ -2379,13 +2388,13 @@
    ],
    "frame": null,
    "source": {
-    "file": "review/design-review-2026-12/DESIGN-REVIEW.md",
+    "file": "code/data/cad-record.md",
     "kind": "carried",
-    "witness": "The\\s+roller belt is 56T"
+    "witness": "\\|\\ 19,\\ 38\\ \\(belt\\ 55T\\)\\ \\|"
    },
    "status": "LAYOUT",
    "unit": "count",
-   "value": 56
+   "value": 55
   },
   "intake.rollerDiameter": {
    "flags": [
@@ -2461,11 +2470,11 @@
    "source": {
     "file": "code/data/cad-record.md",
     "kind": "carried",
-    "witness": "\\|\\ `intake\\.jackshaftToRollerTeeth`\\ \\|\\ 20,\\ 40\\ \\(belt\\ 57T\\)\\ \\|"
+    "witness": "\\|\\ 19,\\ 38\\ \\(belt\\ 55T\\)\\ \\|"
    },
    "status": "LAYOUT",
    "unit": "count",
-   "value": 40
+   "value": 38
   },
   "intake.s3Center": {
    "flags": [
@@ -2841,16 +2850,16 @@
    ],
    "frame": "robot",
    "source": {
-    "file": "cad/test/layout/clashes.json",
+    "file": "cad/test/layout/final/clashes.json",
     "key": "mass.deployed.cg_mm",
     "kind": "json"
    },
    "status": "LAYOUT",
    "unit": "mm",
    "value": [
-    -15.4,
-    -0.3,
-    208.0
+    -21.4,
+    -0.9,
+    208.6
    ]
   },
   "mass.cgStowed": {
@@ -2859,16 +2868,16 @@
    ],
    "frame": "robot",
    "source": {
-    "file": "cad/test/layout/clashes.json",
+    "file": "cad/test/layout/final/clashes.json",
     "key": "mass.stowed.cg_mm",
     "kind": "json"
    },
    "status": "LAYOUT",
    "unit": "mm",
    "value": [
-    -19.7,
-    -1.1,
-    179.0
+    -25.0,
+    -2.3,
+    179.2
    ]
   },
   "mass.liftCarried": {
@@ -2880,11 +2889,11 @@
    "source": {
     "file": "code/data/cad-record.md",
     "kind": "carried",
-    "witness": "\\|\\ `mass\\.liftCarried`\\ \\|\\ 3,538\\ \\|"
+    "witness": "\\|\\ `mass\\.liftCarried`\\ \\|\\ 4,267\\ \\|"
    },
    "status": "LAYOUT",
    "unit": "g",
-   "value": 3538.0
+   "value": 4267.0
   },
   "mass.module.drive": {
    "flags": [
@@ -2892,28 +2901,27 @@
    ],
    "frame": null,
    "source": {
-    "file": "cad/test/layout/clashes.json",
+    "file": "cad/test/layout/final/clashes.json",
     "key": "mass.stowed.modules.drive.mass_g",
     "kind": "json"
    },
    "status": "LAYOUT",
    "unit": "g",
-   "value": 5980.1
+   "value": 6058.4
   },
   "mass.module.flowerShovel": {
    "flags": [
     "verify"
    ],
    "frame": null,
-   "note": "v1 shovel front end in the CAD; the v2 shovel replaces it [WAIT SHOVEL-SPEC-v2]",
    "source": {
-    "file": "cad/test/layout/clashes.json",
+    "file": "cad/test/layout/final/clashes.json",
     "key": "mass.stowed.modules.flower_shovel.mass_g",
     "kind": "json"
    },
-   "status": "CHANGING",
+   "status": "LAYOUT",
    "unit": "g",
-   "value": 203.0
+   "value": 718.5
   },
   "mass.module.lift": {
    "flags": [
@@ -2921,13 +2929,13 @@
    ],
    "frame": null,
    "source": {
-    "file": "cad/test/layout/clashes.json",
+    "file": "cad/test/layout/final/clashes.json",
     "key": "mass.stowed.modules.lift.mass_g",
     "kind": "json"
    },
    "status": "LAYOUT",
    "unit": "g",
-   "value": 1828.1
+   "value": 1959.0
   },
   "mass.module.shooter": {
    "flags": [
@@ -2935,13 +2943,13 @@
    ],
    "frame": null,
    "source": {
-    "file": "cad/test/layout/clashes.json",
+    "file": "cad/test/layout/final/clashes.json",
     "key": "mass.stowed.modules.shooter.mass_g",
     "kind": "json"
    },
    "status": "LAYOUT",
    "unit": "g",
-   "value": 1879.4
+   "value": 1963.8
   },
   "mass.module.turret": {
    "flags": [
@@ -2949,13 +2957,13 @@
    ],
    "frame": null,
    "source": {
-    "file": "cad/test/layout/clashes.json",
+    "file": "cad/test/layout/final/clashes.json",
     "key": "mass.stowed.modules.turret.mass_g",
     "kind": "json"
    },
    "status": "LAYOUT",
    "unit": "g",
-   "value": 1394.5
+   "value": 1366.4
   },
   "mass.total": {
    "flags": [
@@ -2963,13 +2971,13 @@
    ],
    "frame": null,
    "source": {
-    "file": "cad/test/layout/clashes.json",
+    "file": "cad/test/layout/final/clashes.json",
     "key": "mass.stowed.total_g",
     "kind": "json"
    },
    "status": "LAYOUT",
    "unit": "g",
-   "value": 22009.4
+   "value": 22935.2
   },
   "mass.yawInertia": {
    "flags": [
@@ -3009,13 +3017,13 @@
     "verify"
    ],
    "frame": "robot",
-   "note": "Forward pod enclosure block center (design review snapshot); R19 (b) may move the pods",
+   "note": "Forward pod enclosure block center",
    "source": {
-    "file": "review/design-review-2026-12/onshape/queen_bee_robot_stowed_parts.json",
+    "file": "cad/test/layout/final/drive_parts.json",
     "key": "printed/QB-DRIVE-21.connectors[name~'center'].origin",
     "kind": "json"
    },
-   "status": "CHANGING",
+   "status": "LAYOUT",
    "unit": "mm",
    "value": [
     -120.0,
@@ -3040,13 +3048,13 @@
     "verify"
    ],
    "frame": "robot",
-   "note": "Strafe pod enclosure block center (design review snapshot); R19 (b) may move the pods",
+   "note": "Strafe pod enclosure block center",
    "source": {
-    "file": "review/design-review-2026-12/onshape/queen_bee_robot_stowed_parts.json",
+    "file": "cad/test/layout/final/drive_parts.json",
     "key": "printed/QB-DRIVE-22.connectors[name~'center'].origin",
     "kind": "json"
    },
-   "status": "CHANGING",
+   "status": "LAYOUT",
    "unit": "mm",
    "value": [
     -195.0,
@@ -3067,7 +3075,7 @@
     ],
     "kind": "derived"
    },
-   "status": "CHANGING",
+   "status": "LAYOUT",
    "unit": "mm",
    "value": -84.0
   },
@@ -3084,7 +3092,7 @@
     ],
     "kind": "derived"
    },
-   "status": "CHANGING",
+   "status": "LAYOUT",
    "unit": "mm",
    "value": -195.0
   },
@@ -3257,11 +3265,11 @@
    "source": {
     "file": "code/data/cad-record.md",
     "kind": "carried",
-    "witness": "\\|\\ `shooter\\.inertiaMain`\\ \\|\\ 3\\.05e\\-4\\ \\|"
+    "witness": "\\|\\ `shooter\\.inertiaMain`\\ \\|\\ 3\\.23e\\-4\\ \\|"
    },
    "status": "LAYOUT",
    "unit": "kg_m2",
-   "value": 0.000305
+   "value": 0.000323
   },
   "shooter.mainCountsPerRev": {
    "flags": [
@@ -3339,7 +3347,7 @@
     "kind": "carried",
     "witness": "72 mm Gecko main wheels"
    },
-   "status": "CHANGING",
+   "status": "LAYOUT",
    "unit": "mm",
    "value": 72.0
   },
@@ -3408,7 +3416,7 @@
     ],
     "kind": "derived"
    },
-   "status": "CHANGING",
+   "status": "LAYOUT",
    "unit": "mm",
    "value": 61.035697213673
   },
@@ -3434,11 +3442,11 @@
    "source": {
     "file": "code/data/cad-record.md",
     "kind": "carried",
-    "witness": "\\|\\ 1\\.35,\\ 0\\.900\\ \\(the\\ CAD's\\ 16T\\ pulley\\ R\\)"
+    "witness": "\\|\\ 1\\.21765,\\ 0\\.8118\\ \\("
    },
-   "status": "CHANGING",
+   "status": "LAYOUT",
    "unit": "ratio",
-   "value": 1.35
+   "value": 1.21765
   },
   "shooter.rollerRest": {
    "flags": [
@@ -3465,11 +3473,11 @@
    "source": {
     "file": "code/data/cad-record.md",
     "kind": "carried",
-    "witness": "\\|\\ 1\\.35,\\ 0\\.900\\ \\(the\\ CAD's\\ 16T\\ pulley\\ R\\)"
+    "witness": "\\|\\ 1\\.21765,\\ 0\\.8118\\ \\("
    },
-   "status": "CHANGING",
+   "status": "LAYOUT",
    "unit": "ratio",
-   "value": 0.9
+   "value": 0.8118
   },
   "shot.releaseConceptZ": {
    "flags": [
@@ -3497,11 +3505,11 @@
    "source": {
     "file": "code/data/cad-record.md",
     "kind": "carried",
-    "witness": "\\|\\ `shovel\\.dockLateralTol`,\\ `dockYawTol`\\ \\|\\ v1:\\ 10,\\ 2\\ \\|"
+    "witness": "\\|\\ 50,\\ 2\\ \\|"
    },
-   "status": "CHANGING",
+   "status": "LAYOUT",
    "unit": "mm",
-   "value": 10.0
+   "value": 50.0
   },
   "shovel.dockSlowDistance": {
    "flags": [
@@ -3511,9 +3519,9 @@
    "source": {
     "file": "code/data/cad-record.md",
     "kind": "carried",
-    "witness": "\\|\\ `shovel\\.dockSlowSpeed`,\\ `dockSlowDistance`\\ \\|\\ v1:\\ 0\\.2\\ to\\ 0\\.25,\\ 80\\ \\|"
+    "witness": "\\|\\ 0\\.2,\\ 80\\ \\|"
    },
-   "status": "CHANGING",
+   "status": "LAYOUT",
    "unit": "mm",
    "value": 80.0
   },
@@ -3525,9 +3533,9 @@
    "source": {
     "file": "code/data/cad-record.md",
     "kind": "carried",
-    "witness": "\\|\\ `shovel\\.dockSlowSpeed`,\\ `dockSlowDistance`\\ \\|\\ v1:\\ 0\\.2\\ to\\ 0\\.25,\\ 80\\ \\|"
+    "witness": "\\|\\ 0\\.2,\\ 80\\ \\|"
    },
-   "status": "CHANGING",
+   "status": "LAYOUT",
    "unit": "m/s",
    "value": 0.2
   },
@@ -3539,9 +3547,9 @@
    "source": {
     "file": "code/data/cad-record.md",
     "kind": "carried",
-    "witness": "\\|\\ `shovel\\.dockLateralTol`,\\ `dockYawTol`\\ \\|\\ v1:\\ 10,\\ 2\\ \\|"
+    "witness": "\\|\\ 50,\\ 2\\ \\|"
    },
-   "status": "CHANGING",
+   "status": "LAYOUT",
    "unit": "deg",
    "value": 2.0
   },
@@ -3553,11 +3561,11 @@
    "source": {
     "file": "code/data/cad-record.md",
     "kind": "carried",
-    "witness": "\\|\\ `shovel\\.insertUndersideZ`,\\ `tipX`\\ \\|\\ v1:\\ 11\\.73,\\ 310\\ \\|"
+    "witness": "\\|\\ 11\\.913,\\ 278\\.97\\ \\|"
    },
-   "status": "CHANGING",
+   "status": "LAYOUT",
    "unit": "mm",
-   "value": 11.73
+   "value": 11.913
   },
   "shovel.secondsPerFlower": {
    "flags": [
@@ -3568,9 +3576,9 @@
    "source": {
     "file": "code/data/cad-record.md",
     "kind": "carried",
-    "witness": "\\|\\ `shovel\\.secondsPerFlower`\\ \\|\\ v1:\\ 3\\.1\\ \\|"
+    "witness": "\\|\\ `shovel\\.secondsPerFlower`\\ \\|\\ 3\\.1\\ \\|"
    },
-   "status": "CHANGING",
+   "status": "LAYOUT",
    "unit": "s",
    "value": 3.1
   },
@@ -3582,11 +3590,11 @@
    "source": {
     "file": "code/data/cad-record.md",
     "kind": "carried",
-    "witness": "\\|\\ `shovel\\.tiltMin`,\\ `shovel\\.tiltMax`\\ \\|\\ v1:\\ 4,\\ 16\\ \\|"
+    "witness": "\\|\\ 8\\.5,\\ 13\\.0\\ \\|"
    },
-   "status": "CHANGING",
+   "status": "LAYOUT",
    "unit": "deg",
-   "value": 16.0
+   "value": 13.0
   },
   "shovel.tiltMin": {
    "flags": [
@@ -3596,11 +3604,11 @@
    "source": {
     "file": "code/data/cad-record.md",
     "kind": "carried",
-    "witness": "\\|\\ `shovel\\.tiltMin`,\\ `shovel\\.tiltMax`\\ \\|\\ v1:\\ 4,\\ 16\\ \\|"
+    "witness": "\\|\\ 8\\.5,\\ 13\\.0\\ \\|"
    },
-   "status": "CHANGING",
+   "status": "LAYOUT",
    "unit": "deg",
-   "value": 4.0
+   "value": 8.5
   },
   "shovel.tiltNominal": {
    "flags": [
@@ -3610,11 +3618,11 @@
    "source": {
     "file": "code/data/cad-record.md",
     "kind": "carried",
-    "witness": "\\|\\ `shovel\\.tiltNominal`\\ \\|\\ v1:\\ 10\\ \\|"
+    "witness": "\\|\\ `shovel\\.tiltNominal`\\ \\|\\ 9\\.0\\ \\|"
    },
-   "status": "CHANGING",
+   "status": "LAYOUT",
    "unit": "deg",
-   "value": 10.0
+   "value": 9.0
   },
   "shovel.tipX": {
    "flags": [
@@ -3624,11 +3632,11 @@
    "source": {
     "file": "code/data/cad-record.md",
     "kind": "carried",
-    "witness": "\\|\\ `shovel\\.insertUndersideZ`,\\ `tipX`\\ \\|\\ v1:\\ 11\\.73,\\ 310\\ \\|"
+    "witness": "\\|\\ 11\\.913,\\ 278\\.97\\ \\|"
    },
-   "status": "CHANGING",
+   "status": "LAYOUT",
    "unit": "mm",
-   "value": 310.0
+   "value": 278.97
   },
   "size.extentFront": {
    "flags": [
@@ -3646,7 +3654,7 @@
    },
    "status": "LAYOUT",
    "unit": "mm",
-   "value": 226.2
+   "value": 226.6
   },
   "size.extentLeft": {
    "flags": [
@@ -3663,7 +3671,7 @@
    },
    "status": "LAYOUT",
    "unit": "mm",
-   "value": 226.0
+   "value": 226.5
   },
   "size.extentRear": {
    "flags": [
@@ -3697,7 +3705,7 @@
    },
    "status": "LAYOUT",
    "unit": "mm",
-   "value": 226.0
+   "value": 226.5
   },
   "size.playHeight": {
    "flags": [
@@ -3705,28 +3713,28 @@
    ],
    "frame": null,
    "source": {
-    "file": "cad/test/layout/clashes.json",
+    "file": "cad/test/layout/final/clashes.json",
     "key": "size[check~'R105 in play' all].height",
     "kind": "json"
    },
    "status": "LAYOUT",
    "unit": "mm",
-   "value": 683.7
+   "value": 691.9
   },
   "size.playLength": {
    "flags": [
     "verify"
    ],
    "frame": null,
-   "note": "R105 in play, the longest pose; the CAD still has the v1 shovel blade (INSERT reach); the v2 shovel sets a new front reach [WAIT SHOVEL-SPEC-v2]",
+   "note": "R105 in play, the longest point of the shovel sweep",
    "source": {
-    "file": "cad/test/layout/clashes.json",
+    "file": "cad/test/layout/final/clashes.json",
     "key": "size[check~'R105 in play' all].length",
     "kind": "json"
    },
-   "status": "CHANGING",
+   "status": "LAYOUT",
    "unit": "mm",
-   "value": 536.2
+   "value": 608.6
   },
   "size.playWidth": {
    "flags": [
@@ -3734,13 +3742,13 @@
    ],
    "frame": null,
    "source": {
-    "file": "cad/test/layout/clashes.json",
+    "file": "cad/test/layout/final/clashes.json",
     "key": "size[check~'R105 in play' all].width",
     "kind": "json"
    },
    "status": "LAYOUT",
    "unit": "mm",
-   "value": 452.0
+   "value": 453.0
   },
   "size.ruleClearance": {
    "flags": [],
@@ -3819,8 +3827,8 @@
    "status": "LAYOUT",
    "unit": "mm",
    "value": [
-    452.2,
-    452.0,
+    452.6,
+    453.0,
     455.2
    ]
   },
@@ -3830,15 +3838,15 @@
    ],
    "frame": "robot",
    "source": {
-    "file": "cad/test/layout/clashes.json",
+    "file": "cad/test/layout/final/clashes.json",
     "key": "size[check~'R102 start, 18 in cube (stowed)'].hi",
     "kind": "json"
    },
    "status": "LAYOUT",
    "unit": "mm",
    "value": [
-    226.2,
-    226.0,
+    226.6,
+    226.5,
     455.2
    ]
   },
@@ -3848,7 +3856,7 @@
    ],
    "frame": "robot",
    "source": {
-    "file": "cad/test/layout/clashes.json",
+    "file": "cad/test/layout/final/clashes.json",
     "key": "size[check~'R102 start, 18 in cube (stowed)'].lo",
     "kind": "json"
    },
@@ -3856,7 +3864,7 @@
    "unit": "mm",
    "value": [
     -226.0,
-    -226.0,
+    -226.5,
     0.0
    ]
   },
@@ -3866,15 +3874,15 @@
    ],
    "frame": null,
    "source": {
-    "file": "cad/test/layout/clashes.json",
+    "file": "cad/test/layout/final/clashes.json",
     "key": "size[check~'R102 start, 18 in cube (stowed)'].margins",
     "kind": "json"
    },
    "status": "LAYOUT",
    "unit": "mm",
    "value": [
-    2.4,
-    2.6,
+    2.0,
+    2.1,
     2.0
    ]
   },
@@ -3884,13 +3892,13 @@
    ],
    "frame": null,
    "source": {
-    "file": "cad/test/layout/clashes.json",
+    "file": "cad/test/layout/final/clashes.json",
     "key": "size[check~'R105 full turret sweep'].length",
     "kind": "json"
    },
    "status": "LAYOUT",
    "unit": "mm",
-   "value": 607.3
+   "value": 456.9
   },
   "size.turretSweepLimit": {
    "flags": [
@@ -3912,7 +3920,7 @@
    ],
    "frame": null,
    "source": {
-    "file": "cad/test/layout/clashes.json",
+    "file": "cad/test/layout/final/clashes.json",
     "key": "size[check~'R105 full turret sweep'].radius",
     "kind": "json"
    },
@@ -4141,7 +4149,7 @@
    },
    "status": "LAYOUT",
    "unit": "g",
-   "value": 3273.9
+   "value": 3330.2
   },
   "turret.servoTopSpeed": {
    "flags": [
@@ -4287,7 +4295,7 @@
    },
    "status": "LAYOUT",
    "unit": "mm",
-   "value": 16.2
+   "value": 16.6
   },
   "wall.front.lens": {
    "flags": [
@@ -4297,14 +4305,14 @@
    "source": {
     "file": "code/data/cad-record.md",
     "kind": "carried",
-    "witness": "\\|\\ \\(210,\\ 0,\\ 256\\),\\ \\(0,\\ 205,\\ 256\\),\\ \\(0,\\ \\-205,\\ 256\\),\\ \\(\\-210,\\ 0,\\ 153\\.5\\)\\ \\|"
+    "witness": "\\|\\ \\(210,\\ 0,\\ 253\\.3\\),\\ \\(0,\\ 205,\\ 256\\),\\ \\(0,\\ \\-205,\\ 256\\),\\ \\(\\-210,\\ 0,\\ 153\\.5\\)\\ \\|"
    },
    "status": "LAYOUT",
    "unit": "mm",
    "value": [
     210.0,
     0.0,
-    256.0
+    253.3
    ]
   },
   "wall.left.direction": {
@@ -4342,7 +4350,7 @@
    },
    "status": "LAYOUT",
    "unit": "mm",
-   "value": 21.0
+   "value": 21.5
   },
   "wall.left.lens": {
    "flags": [
@@ -4352,7 +4360,7 @@
    "source": {
     "file": "code/data/cad-record.md",
     "kind": "carried",
-    "witness": "\\|\\ \\(210,\\ 0,\\ 256\\),\\ \\(0,\\ 205,\\ 256\\),\\ \\(0,\\ \\-205,\\ 256\\),\\ \\(\\-210,\\ 0,\\ 153\\.5\\)\\ \\|"
+    "witness": "\\|\\ \\(210,\\ 0,\\ 253\\.3\\),\\ \\(0,\\ 205,\\ 256\\),\\ \\(0,\\ \\-205,\\ 256\\),\\ \\(\\-210,\\ 0,\\ 153\\.5\\)\\ \\|"
    },
    "status": "LAYOUT",
    "unit": "mm",
@@ -4407,7 +4415,7 @@
    "source": {
     "file": "code/data/cad-record.md",
     "kind": "carried",
-    "witness": "\\|\\ \\(210,\\ 0,\\ 256\\),\\ \\(0,\\ 205,\\ 256\\),\\ \\(0,\\ \\-205,\\ 256\\),\\ \\(\\-210,\\ 0,\\ 153\\.5\\)\\ \\|"
+    "witness": "\\|\\ \\(210,\\ 0,\\ 253\\.3\\),\\ \\(0,\\ 205,\\ 256\\),\\ \\(0,\\ \\-205,\\ 256\\),\\ \\(\\-210,\\ 0,\\ 153\\.5\\)\\ \\|"
    },
    "status": "LAYOUT",
    "unit": "mm",
@@ -4452,7 +4460,7 @@
    },
    "status": "LAYOUT",
    "unit": "mm",
-   "value": 21.0
+   "value": 21.5
   },
   "wall.right.lens": {
    "flags": [
@@ -4462,7 +4470,7 @@
    "source": {
     "file": "code/data/cad-record.md",
     "kind": "carried",
-    "witness": "\\|\\ \\(210,\\ 0,\\ 256\\),\\ \\(0,\\ 205,\\ 256\\),\\ \\(0,\\ \\-205,\\ 256\\),\\ \\(\\-210,\\ 0,\\ 153\\.5\\)\\ \\|"
+    "witness": "\\|\\ \\(210,\\ 0,\\ 253\\.3\\),\\ \\(0,\\ 205,\\ 256\\),\\ \\(0,\\ \\-205,\\ 256\\),\\ \\(\\-210,\\ 0,\\ 153\\.5\\)\\ \\|"
    },
    "status": "LAYOUT",
    "unit": "mm",
@@ -4508,14 +4516,14 @@
    "source": {
     "file": "code/data/cad-record.md",
     "kind": "carried",
-    "witness": "\\|\\ `webcam\\.center`,\\ `yaw`,\\ `pitch`\\ \\|\\ \\(200,\\ 0,\\ 352\\),\\ 0,\\ \\-50\\ \\|"
+    "witness": "\\|\\ \\(207\\.07,\\ 0,\\ 334\\.0\\),\\ 0,\\ \\-25\\ \\|"
    },
-   "status": "CHANGING",
+   "status": "LAYOUT",
    "unit": "mm",
    "value": [
-    200.0,
+    207.07,
     0.0,
-    352.0
+    334.0
    ]
   },
   "webcam.pitch": {
@@ -4526,11 +4534,11 @@
    "source": {
     "file": "code/data/cad-record.md",
     "kind": "carried",
-    "witness": "\\|\\ `webcam\\.center`,\\ `yaw`,\\ `pitch`\\ \\|\\ \\(200,\\ 0,\\ 352\\),\\ 0,\\ \\-50\\ \\|"
+    "witness": "\\|\\ \\(207\\.07,\\ 0,\\ 334\\.0\\),\\ 0,\\ \\-25\\ \\|"
    },
-   "status": "CHANGING",
+   "status": "LAYOUT",
    "unit": "deg",
-   "value": -50.0
+   "value": -25.0
   },
   "webcam.yaw": {
    "flags": [
@@ -4540,9 +4548,9 @@
    "source": {
     "file": "code/data/cad-record.md",
     "kind": "carried",
-    "witness": "\\|\\ `webcam\\.center`,\\ `yaw`,\\ `pitch`\\ \\|\\ \\(200,\\ 0,\\ 352\\),\\ 0,\\ \\-50\\ \\|"
+    "witness": "\\|\\ \\(207\\.07,\\ 0,\\ 334\\.0\\),\\ 0,\\ \\-25\\ \\|"
    },
-   "status": "CHANGING",
+   "status": "LAYOUT",
    "unit": "deg",
    "value": 0.0
   }
