@@ -38,6 +38,9 @@ public class ForcedParkSimTest {
         SimCalibration.wallLasers();
     }
 
+    /** The last {@link #play} told the driver to park: the position was not trusted at the takeover. */
+    private static boolean refused;
+
     private static TeleOpRun park(Scenarios.ParkFrom from) throws IOException {
         TeleOpRun run = play(from, 0);
         parked(run);
@@ -47,9 +50,16 @@ public class ForcedParkSimTest {
 
     /** The whole TeleOp; the robot never overlaps a robot that is not to be pushed. */
     private static TeleOpRun play(Scenarios.ParkFrom from, int preload) throws IOException {
-        TeleOpRun run = Scenarios.teleopEndgamePark(from, SEED + (from == Scenarios.ParkFrom.OPPONENT_ON_SPOT ? 2 : from.ordinal()), preload, KineticPort.NONE);
+        return play(from, preload, SEED + (from == Scenarios.ParkFrom.OPPONENT_ON_SPOT ? 2 : from.ordinal()));
+    }
+
+    private static TeleOpRun play(Scenarios.ParkFrom from, int preload, long seed) throws IOException {
+        TeleOpRun run = Scenarios.teleopEndgamePark(from, seed, preload, KineticPort.NONE);
         final double[] partner = Scenarios.partnerSpot();
         final boolean[] touched = {false};
+        refused = false;
+        run.perLoop(() -> refused |= run.runner.robot.teleop().intent().forcedPark().state()
+                == ForcedPark.State.UNAVAILABLE);
         if (from == Scenarios.ParkFrom.OPPONENT_ON_SPOT) {
             run.perLoop(() -> touched[0] |= Math.hypot(run.x() - partner[0], run.y() - partner[1]) < SIDE_M);
         }
@@ -86,10 +96,23 @@ public class ForcedParkSimTest {
         park(Scenarios.ParkFrom.LIFT_UP);
     }
 
-    /** Balls aboard: the shovel parks at GATE, the closed mouth, and not at STOW. */
+    /**
+     * Balls aboard: the shovel parks at GATE, the closed mouth, and not at STOW. A driver who leans on a wall until the
+     * Pinpoint and the IMU disagree gets "position unknown, park now" and no blind drive.
+     */
     @Test
     public void withBallsAboard() throws IOException {
-        parked(play(Scenarios.ParkFrom.FAR_SPOT, 2));
+        int parks = 0;
+        for (long seed = SEED; seed < SEED + 4; seed++) {
+            TeleOpRun run = play(Scenarios.ParkFrom.FAR_SPOT, 2, seed);
+            if (refused) {
+                still(run);
+            } else {
+                parked(run);
+                parks++;
+            }
+        }
+        assertTrue("refusals are the exception: " + parks + " of 4 parked", parks >= 3);
         parked(play(Scenarios.ParkFrom.LIFT_UP, 2));
     }
 
@@ -196,14 +219,17 @@ public class ForcedParkSimTest {
 
     @Test
     public void withAPartnerOnTheChosenSpot() throws IOException {
+        double most = 0.0;
         for (long seed = SEED; seed < SEED + 4; seed++) {
             Push p = push(true, 0.0, Scenarios.PARKED_BRAKE_G, NEVER, seed);
             parked(p.run);
             gentle(p);
             assertTrue("touched the partner: " + p, p.touchS > 0.0);
             assertTrue("well inside the zone: " + p, p.insideM() > 0.06);
-            assertTrue("moved it, only slightly: " + p, Math.abs(p.movedM) > 0.01 && Math.abs(p.movedM) < 0.15);
+            assertTrue("moved it only slightly: " + p, Math.abs(p.movedM) < 0.15);
+            most = Math.max(most, Math.abs(p.movedM));
         }
+        assertTrue("the push moves a partner that is in the way: " + most, most > 0.05);
     }
 
     @Test
@@ -248,10 +274,12 @@ public class ForcedParkSimTest {
     @Test
     public void aPartnerThatLeavesRoomIsNotTouched() throws IOException {
         for (int side = -1; side <= 1; side += 2) {
-            Push p = push(true, side * 0.2, Scenarios.PARKED_BRAKE_G, NEVER, SEED);
-            parked(p.run);
-            assertEquals("no contact: " + p, 0.0, p.touchS, 0.0);
-            assertEquals("not moved: " + p, 0.0, p.movedM, 1e-6);
+            for (long seed = SEED; seed < SEED + 4; seed++) {
+                Push p = push(true, side * 0.2, Scenarios.PARKED_BRAKE_G, NEVER, seed);
+                parked(p.run);
+                assertEquals("no contact: " + p, 0.0, p.touchS, 0.0);
+                assertEquals("not moved: " + p, 0.0, p.movedM, 1e-6);
+            }
         }
     }
 

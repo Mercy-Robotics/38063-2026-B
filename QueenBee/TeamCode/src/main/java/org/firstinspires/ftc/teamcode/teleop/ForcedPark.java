@@ -207,7 +207,10 @@ public final class ForcedPark {
             chooser.choose(alliance, s.xM, s.yM, s.vxMPerS, s.vyMPerS, key, sup.liftM, liftUp, shovelOut,
                     flowerActive, pickedPark, tS);
             spot = chooser.spot();
-            if (spot != ParkSpotChooser.NONE) {
+            if (besideSeenPartner(tS)) {
+                push.plan(alliance, takenX, takenY, s, spot);
+                tPark = push.time(timer, s, key, sup.liftM, liftUp, shovelOut, flowerActive);
+            } else if (spot != ParkSpotChooser.NONE) {
                 push.clear();
                 tPark = chooser.time();
             } else if (pushable(tS)) {
@@ -368,11 +371,17 @@ public final class ForcedPark {
         return !takenOpponent && (push.on() || tS - takenAtS < ParkSpotChooser.BLOCK_HOLD_S);
     }
 
+    /** The free low or high spot is next to a partner: the straight way in would cut across its front. */
+    private boolean besideSeenPartner(double tS) {
+        return (spot == ParkSpots.LOW || spot == ParkSpots.HIGH) && !takenOpponent
+                && tS - takenAtS < ParkSpotChooser.BLOCK_HOLD_S;
+    }
+
     private void setGoal(Alliance alliance, RobotState s, double tS) {
         replan = false;
         approach = ParkSpots.approachRad(alliance);
-        if (spot == ParkSpotChooser.NONE && pushable(tS)) {
-            push.plan(alliance, takenX, takenY, s);
+        if (spot == ParkSpotChooser.NONE && pushable(tS) || besideSeenPartner(tS)) {
+            push.plan(alliance, takenX, takenY, s, spot);
             goalX = push.goalX();
             goalY = push.goalY();
             goalH = push.goalH();
@@ -586,7 +595,8 @@ public final class ForcedPark {
             takenOpponent = opponent;
             takenAtS = tS;
         }
-        if (state == State.DRIVING && spot == this.spot
+        // on the way in beside that robot already: no back-off
+        if (state == State.DRIVING && spot == this.spot && !push.on()
                 && StrictMath.hypot(s.xM - goalX, s.yM - goalY) > TAKEN_RETARGET_M) {
             retargetEvent = true;
             enter(State.RETARGET);

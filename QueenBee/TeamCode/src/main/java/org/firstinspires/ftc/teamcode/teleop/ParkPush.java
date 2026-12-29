@@ -15,7 +15,7 @@ import org.firstinspires.ftc.teamcode.nav.avoid.StaticKeepOuts;
  */
 final class ParkPush {
     /** Sideways speed, contact included (m/s). */
-    static final double PUSH_MPS = 0.25;
+    static final double PUSH_MPS = 0.22;
     /** The most drive power while pushing. */
     static final double PUSH_MAX_POWER = 0.4;
     /** The power climbs this fast while the robot is much slower than asked, and drops this fast near the speed (per s). */
@@ -41,6 +41,9 @@ final class ParkPush {
     static final double LANE_POWER = 0.5;
     /** The gap when passing in front of the partner (m). */
     private static final double FRONT_GAP_M = 0.15;
+    /** On a free spot: the gap left to the partner, and the most the spot moves out for it (m). */
+    private static final double FREE_GAP_M = 0.04;
+    private static final double FREE_SHIFT_MAX_M = 0.08;
     private static final double LANE_HEADING_RAD = Math.toRadians(8.0);
     private static final double STAGED_M = 0.03;
     /** The push starts this far short of the lane's end, already in the zone: it finishes the way in too (m). */
@@ -113,6 +116,11 @@ final class ParkPush {
 
     /** Plans the way in beside a robot at (px, py); a side once picked stays unless the other is clearly roomier. */
     void plan(Alliance a, double px, double py, RobotState s) {
+        plan(a, px, py, s, ParkSpotChooser.NONE);
+    }
+
+    /** The same, or to the free spot {@code freeSpot} (LOW or HIGH) beside that robot, without a push. */
+    void plan(Alliance a, double px, double py, RobotState s, int freeSpot) {
         boolean blue = a == Alliance.BLUE;
         alliance = a;
         partnerX = red(px);
@@ -121,7 +129,9 @@ final class ParkPush {
         rightSideS = Double.NaN;
         double off = offMiddle(partnerY);
         int roomier = off > 0.0 ? ParkSpots.LOW : ParkSpots.HIGH;
-        if (side == ParkSpotChooser.NONE) {
+        if (freeSpot != ParkSpotChooser.NONE) {
+            side = freeSpot;
+        } else if (side == ParkSpotChooser.NONE) {
             side = Math.abs(off) > TIE_M ? roomier : red(s.yM) < partnerY ? ParkSpots.LOW : ParkSpots.HIGH;
         } else if (Math.abs(off) > 2.0 * TIE_M) {
             side = roomier;
@@ -132,6 +142,12 @@ final class ParkPush {
         goalY = pose[1];
         goalH = pose[2];
         laneX = red(goalX);
+        if (freeSpot != ParkSpotChooser.NONE) {
+            double most = REACH_M + FREE_GAP_M;
+            double y = red(goalY);
+            goalY = red(side == ParkSpots.LOW ? Math.max(y - FREE_SHIFT_MAX_M, Math.min(y, partnerY - most))
+                    : Math.min(y + FREE_SHIFT_MAX_M, Math.max(y, partnerY + most)));
+        }
         setLaneY();
         mouthX = Math.max(laneX + ForcedPark.STRAIGHT_IN_M, partnerX + REACH_M + FRONT_GAP_M);
         on = true;
