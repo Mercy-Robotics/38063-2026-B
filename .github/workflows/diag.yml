@@ -5,24 +5,21 @@ on:
 permissions:
   contents: read
 jobs:
-  park:
+  diag:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        ref: [cadc3c80, hub-check]
+        tests: ['*DiagPresetTmpTest', '*AutoSpinSimTest.r2BumpedAfterTheZero']
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - run: git checkout ${{ matrix.ref == 'cadc3c80' && 'cadc3c80' || 'HEAD' }} -- QueenBee/TeamCode/src && git checkout HEAD -- .github && git show ${{ github.sha }}:QueenBee/TeamCode/src/test/java/org/firstinspires/ftc/teamcode/sim/teleop/DiagParkTmpTest.java > QueenBee/TeamCode/src/test/java/org/firstinspires/ftc/teamcode/sim/teleop/DiagParkTmpTest.java
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
       - working-directory: QueenBee
-        run: chmod +x gradlew && ./gradlew --no-daemon :TeamCode:testDebugUnitTest --tests '*DiagParkTmpTest'
+        run: chmod +x gradlew && ./gradlew --no-daemon :TeamCode:testDebugUnitTest --tests '${{ matrix.tests }}' -Pqb.simSet=nightly
       - if: always()
-        run: grep -h DIAG QueenBee/TeamCode/build/test-results/testDebugUnitTest/*Diag*.xml
+        run: python3 tools/ci/test_summary.py QueenBee/TeamCode/build/test-results/testDebugUnitTest QueenBee/TeamCode/src/test/java; grep -h DIAG QueenBee/TeamCode/build/test-results/testDebugUnitTest/*.xml || true
