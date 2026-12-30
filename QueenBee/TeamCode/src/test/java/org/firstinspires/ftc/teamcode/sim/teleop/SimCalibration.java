@@ -7,6 +7,7 @@ import org.firstinspires.ftc.teamcode.config.QbTuning;
 import org.firstinspires.ftc.teamcode.config.TuningShadow;
 import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
+import org.firstinspires.ftc.teamcode.sim.ShovelPlant;
 import org.firstinspires.ftc.teamcode.sim.SimTiming;
 import org.firstinspires.ftc.teamcode.subsystems.Indexer;
 
@@ -47,6 +48,15 @@ public final class SimCalibration {
         for (int f = 1; f < QbTuning.Loc.WALL_GAIN.length; f++) {
             QbTuning.Loc.WALL_GAIN[f] = 1000.0;
         }
+        TuningShadow.bump();
+    }
+
+    /** After {@link #apply}: the shovel's feedback volts and its bench test, which a FLOWER pull needs. */
+    public static void shovel() {
+        QbTuning.Shovel.FB_V_AT_STOW = ShovelPlant.voltsAtServo(0.0);
+        QbTuning.Shovel.FB_V_AT_INSERT = ShovelPlant.voltsAtServo(
+                (ShovelPlant.STOW_ALPHA_DEG - ShovelPlant.INSERT_ALPHA_DEG) / ShovelPlant.SHAFT_PER_SERVO);
+        QbTuning.Shovel.PULL_BENCH_PASSED = true;
         TuningShadow.bump();
     }
 
