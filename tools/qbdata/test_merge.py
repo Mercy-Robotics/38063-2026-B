@@ -76,6 +76,9 @@ class MergeTest(unittest.TestCase):
 
     def test_c20_the_approval_gate_lists_every_open_value(self):
         with DataCopy() as d:
+            dec = d.load("decisions.json")
+            dec["decisions"]["1"]["values"]["mass.cap"] = [10000.0, "g"]  # over the cap: I14
+            d.save("decisions.json", dec)
             with self.assertRaises(emit.EmitError) as ctx:
                 emit.build(d.root, approved=True)
             self.assertIn("C20", str(ctx.exception))

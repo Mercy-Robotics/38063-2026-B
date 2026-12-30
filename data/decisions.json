@@ -11,7 +11,7 @@
                     "limelight.bodyOffsetDecision": [100.0, "mm"]}},
   "16": {"date": "2026-12-09", "what": "Turret zeroed by hand on one hard stop; no homing in INIT",
          "values": {"turret.zeroStop": [-200.0, "deg"]}},
-  "1": {"date": "2026-12-09", "what": "Mass cap raised", "values": {"mass.cap": [20000.0, "g"]}},
+  "1": {"date": "2026-12-29", "what": "Mass cap raised to 23 kg (20 kg from 2026-12-09)", "values": {"mass.cap": [23000.0, "g"]}},
   "shovel-tilt": {"date": "2026-12-11", "what": "Shovel tilt tunable on a real field without reprinting. The v1 blade range (4 to 16 deg) went with the v1 blade; the v2 range is in the CAD record",
                   "values": {}},
   "shovel-v2": {"date": "2026-12-13", "what": "Shovel v2: full robot width, front-corner pivots, FLOWER ONLY, never a floor scoop",
