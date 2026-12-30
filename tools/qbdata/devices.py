@@ -103,7 +103,7 @@ DEVICES = [
        "Same configuration entry as the frontLeft motor; never reset this encoder", role="enc: turret"),
     # ---- shooter (rides the lift and the turret)
     _d("W-FLY-PWR", "flywheel", "FLYWHEEL", MOTOR, "DcMotorEx", "SHOOTER", "QB-SHOOTER",
-       "goBILDA 5203-2402-0001 (1:1, 6000 rpm)", "Flywheel (main shaft 16T:24T; top roller at 0.900)"),
+       "goBILDA 5203-2402-0001 (1:1, 6000 rpm)", "Flywheel (main shaft 16T:24T; top roller at 0.8118)"),
     _d("W-FLY-ENC", "flywheel", "FLYWHEEL", None, "DcMotorEx (encoder)", "SHOOTER", "QB-SHOOTER",
        "goBILDA 5203 encoder", "Flywheel speed", "Same configuration entry as the motor", role="enc"),
     _d("W-SPM-IN3", "hood", "HOOD", SERVO, "Servo", "SHOOTER", "QB-SHOOTER",
@@ -148,7 +148,7 @@ DEVICES = [
     _d("W-S2-RX", "s2Beam", "S2_BEAM", DIGITAL, "DigitalChannel", "INDEXER", "QB-INDEXER",
        "IR break-beam receiver", "S2: ball staged, shot edges", "Signal on the connector's second channel; pull-up"),
     _d("W-S2-TX", "", "", None, "", "INDEXER", "QB-INDEXER", "IR break-beam emitter", "S2 emitter power (3.3 V)",
-       "No configuration entry (power only); R16 (a): moved from CH D4-5, which is now free", power_only=True),
+       "No configuration entry (power only)", power_only=True),
     # ---- FLOWER shovel (renamed from the retired swing-rake's swing servo)
     _d("W-SPM-IN5", "shovel", "SHOVEL", SERVO, "Servo", "SHOVEL", "QB-SHOVEL",
        "Axon MINI MK2 2004-0025-0001", "FLOWER shovel, FLOWER only (through SPM 5)",
