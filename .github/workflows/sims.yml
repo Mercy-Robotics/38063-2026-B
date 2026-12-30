@@ -1,0 +1,80 @@
+# The simulation tests, split over parallel jobs: nightly at the nightly seed set, or by hand (Run workflow). The
+# shards are in tools/ci/sim_shards.py. A scheduled run uses the default branch. No secrets; nothing is deployed.
+name: Sims
+
+on:
+  workflow_dispatch:
+    inputs:
+      tests:
+        description: 'Gradle --tests filter (empty: every simulation class)'
+        type: string
+        default: ''
+      sim_set:
+        description: 'Seed set'
+        type: choice
+        options: [nightly, pr]
+        default: nightly
+  schedule:
+    - cron: '17 8 * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sims-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Inputs reach the shell only through these, never inside a script line.
+  TESTS: ${{ inputs.tests }}
+  SIM_SET: ${{ inputs.sim_set || 'nightly' }}
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      shards: ${{ steps.matrix.outputs.shards }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: matrix
+        run: echo "shards=$(python3 tools/ci/sim_shards.py --matrix)" >> "$GITHUB_OUTPUT"
+
+  sims:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.plan.outputs.shards) }}
+    env:
+      SHARD: ${{ matrix.shard }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Run the simulation tests
+        working-directory: QueenBee
+        run: |
+          args=()
+          if [ "$SHARD" = filter ]; then
+            args=(--tests "$TESTS")
+          else
+            list=$(python3 ../tools/ci/sim_shards.py "$SHARD")
+            while read -r class; do args+=(--tests "$class"); done <<< "$list"
+          fi
+          chmod +x gradlew
+          ./gradlew --no-daemon :TeamCode:testDebugUnitTest "${args[@]}" -Pqb.simSet="$SIM_SET" -Pqb.timing=ci
+      - name: Test summary
+        if: always()
+        run: python3 tools/ci/test_summary.py QueenBee/TeamCode/build/test-results/testDebugUnitTest QueenBee/TeamCode/src/test/java
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sim-xml-${{ matrix.shard }}
+          path: QueenBee/TeamCode/build/test-results/testDebugUnitTest/*.xml
+          retention-days: 7

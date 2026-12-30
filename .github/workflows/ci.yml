@@ -1,7 +1,8 @@
 # Queen Bee CI. Run the same checks before a push: sh tools/precheck
 # guard failed: a file must not be public, config/generated does not match data/ (run tools/qbdata/emit.py), a Python
-# test failed, or the Kinetic copy does not match its pin (never edit com/kinetic). build-test failed: see the
-# test-reports artifact. Never fix a red run by deleting or skipping a test. No secrets; nothing is deployed.
+# test failed, or the Kinetic copy does not match its pin (never edit com/kinetic). queenbee or fieldlab failed: see the
+# step summary and the test-reports artifacts. Never fix a red run by deleting or skipping a test. No secrets; nothing is
+# deployed.
 name: CI
 
 on:
@@ -38,13 +39,15 @@ jobs:
         run: python -m unittest discover -s tools/guards -p "test_*.py"
       - name: FieldLab analysis tool tests
         run: python -m unittest discover -s tools/fieldlab -p "test_*.py"
+      - name: CI script tests
+        run: python -m unittest discover -s tools/ci -p "test_*.py"
       - name: Generated config matches data/ (run python tools/qbdata/emit.py if this fails)
         run: python tools/qbdata/emit.py --check
       - name: Kinetic copy matches the pin
         run: python tools/kinetic/pin.py --check
 
-  build-test:
-    # A red X here is a compile error or a failing unit test; the test-reports artifact says which.
+  queenbee:
+    # A red X here is a compile error or a failing unit test; the summary and the test-reports artifact say which.
     needs: guard
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -57,18 +60,56 @@ jobs:
       # The hosted image ships an Android SDK [VERIFY on the first run]. If the build cannot find platform 34, add
       # android-actions/setup-android@v3 here.
       - uses: gradle/actions/setup-gradle@v4
-      - name: Make the Gradle wrappers runnable
-        run: chmod +x QueenBee/gradlew FieldLab/gradlew
+      - name: Make the Gradle wrapper runnable
+        run: chmod +x QueenBee/gradlew
       - name: Build Queen Bee and run every unit test (timing budgets use the CI margin)
         working-directory: QueenBee
         run: ./gradlew --no-daemon :TeamCode:assembleDebug :TeamCode:testDebugUnitTest -Pqb.timing=ci
-      - name: Build FieldLab (the StarterBot hub test app) and run its unit tests
-        working-directory: FieldLab
-        run: ./gradlew --no-daemon :TeamCode:assembleDebug :TeamCode:testDebugUnitTest
+      - name: Test summary
+        if: always()
+        run: python3 tools/ci/test_summary.py QueenBee/TeamCode/build/test-results/testDebugUnitTest QueenBee/TeamCode/src/test/java
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: queenbee-test-xml
+          path: QueenBee/TeamCode/build/test-results/testDebugUnitTest/*.xml
+          retention-days: 7
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: test-reports
-          path: |
-            QueenBee/TeamCode/build/reports/tests/**
-            FieldLab/TeamCode/build/reports/tests/**
+          name: queenbee-test-reports
+          path: QueenBee/TeamCode/build/reports/tests/**
+
+  fieldlab:
+    # The StarterBot hub test app.
+    needs: guard
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      # The hosted image ships an Android SDK [VERIFY on the first run]. If the build cannot find platform 34, add
+      # android-actions/setup-android@v3 here.
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Make the Gradle wrapper runnable
+        run: chmod +x FieldLab/gradlew
+      - name: Build FieldLab and run its unit tests
+        working-directory: FieldLab
+        run: ./gradlew --no-daemon :TeamCode:assembleDebug :TeamCode:testDebugUnitTest
+      - name: Test summary
+        if: always()
+        run: python3 tools/ci/test_summary.py FieldLab/TeamCode/build/test-results/testDebugUnitTest FieldLab/TeamCode/src/test/java
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fieldlab-test-xml
+          path: FieldLab/TeamCode/build/test-results/testDebugUnitTest/*.xml
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: fieldlab-test-reports
+          path: FieldLab/TeamCode/build/reports/tests/**

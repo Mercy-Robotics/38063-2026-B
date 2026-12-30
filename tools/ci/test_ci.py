@@ -1,0 +1,57 @@
+import os
+import tempfile
+import unittest
+
+import sim_shards
+import test_summary
+
+XML = """<testsuite><testcase classname="a.BTest" name="ok"/>
+<testcase classname="a.BTest" name="off"><skipped/></testcase>
+<testcase classname="a.BTest" name="bad"><failure message="x"/></testcase>
+<system-out>noise
+EHLOSS probe loops 3</system-out></testsuite>"""
+SOURCE = """class BTest {
+    @Ignore("first "
+            + "second")
+    @Test
+    public void off() {}
+}"""
+
+
+def write(folder, name, text):
+    os.makedirs(folder, exist_ok=True)
+    with open(os.path.join(folder, name), "w", encoding="utf-8") as f:
+        f.write(text)
+
+
+class SummaryTest(unittest.TestCase):
+    def test_counts_reasons_and_ehloss(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            write(tmp, "TEST-a.BTest.xml", XML)
+            write(os.path.join(tmp, "src", "a"), "BTest.java", SOURCE)
+            text, ok = test_summary.summarize(tmp, os.path.join(tmp, "src"))
+            self.assertTrue(ok)
+            self.assertIn("total 3, failed 1, skipped 1", text)
+            self.assertIn("SKIPPED a.BTest.off: first second", text)
+            self.assertIn("EHLOSS probe loops 3", text)
+
+    def test_missing_empty_or_broken_xml_fails(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertFalse(test_summary.summarize(tmp, tmp)[1])
+            for text in ("", "<testsuite>", "<testsuite/>"):
+                write(tmp, "TEST-x.xml", text)
+                self.assertFalse(test_summary.summarize(tmp, tmp)[1], text)
+
+
+class ShardTest(unittest.TestCase):
+    def test_every_shard_has_classes_and_each_class_is_in_one(self):
+        found = sim_shards.classes()
+        by_shard = [sim_shards.shard_of(c) for c in found]
+        self.assertEqual(set(by_shard), set(sim_shards.SHARDS) | {sim_shards.REST})
+        for name, pattern in sim_shards.SHARDS.items():
+            matching = [c for c in found if sim_shards.shard_of(c) == name]
+            self.assertTrue(matching, pattern)
+
+
+if __name__ == "__main__":
+    unittest.main()
