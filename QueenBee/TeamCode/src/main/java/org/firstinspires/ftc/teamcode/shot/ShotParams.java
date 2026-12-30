@@ -171,9 +171,9 @@ public final class ShotParams {
     public final double[] trimPsiNectarDownRad = new double[TRIM_BINS];
     public final double[] trimPsiNectarRaisedRad = new double[TRIM_BINS];
     public double presetPollenWheelRadPerS = 237.0;
-    public double presetPollenHoodRad = 55.0 * DEG;
+    public double presetPollenHoodRad = 60.0 * DEG;
     public double presetNectarWheelRadPerS = 246.0;
-    public double presetNectarHoodRad = 55.0 * DEG;
+    public double presetNectarHoodRad = 60.0 * DEG;
     /** The oldest mechanism reading the fire gate accepts (s). */
     public double mechMaxAgeS = 0.040;
     /** The MANUAL preset wheel-speed step (fraction per D-pad step). */

@@ -176,6 +176,6 @@ public class ShotParamsTest {
         assertEquals(p.eta0Nectar, p.eta0(ShotParams.NECTAR), 0.0);
         assertTrue(p.trimV(ShotParams.NECTAR, true) == p.trimVNectarRaised);
         assertTrue(p.trimPsiRad(ShotParams.POLLEN, false) == p.trimPsiPollenDownRad);
-        assertEquals(55 * DEG, p.presetPollenHoodRad, 1e-15);
+        assertEquals(60 * DEG, p.presetPollenHoodRad, 1e-15);
     }
 }

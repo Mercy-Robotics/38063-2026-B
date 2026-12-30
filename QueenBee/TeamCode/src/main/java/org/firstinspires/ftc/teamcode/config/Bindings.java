@@ -273,7 +273,7 @@ public final class Bindings {
         add(t, o, p, MN, Control.DPAD_DOWN, Pad.EITHER, Kind.PRESS, Job.PRESET_NEARER, "Preset near",
                 "Preset one step nearer.");
         add(t, o, p, MN, Control.DPAD_LEFT, Pad.EITHER, Kind.PRESS, Job.PRESET_RESET, "Preset 39in",
-                "Preset back to 39 in.");
+                "Preset back to 39 in, robot center to the CELL aim point.");
         add(t, o, p, MN, Control.DPAD_RIGHT, Pad.ONE, Kind.HOLD, Job.LIFT_UP, "Lift up",
                 "Lift up while held (only under 0.3 m/s); let go = down.");
         if (full) {

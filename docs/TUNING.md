@@ -104,7 +104,7 @@ OpMode runs. Every other number is a constant in the class that uses it.
 
 **16. Shot.** After steps 1 to 14. Presets first, then exit speed (range), launch angle, and azimuth, then release time while moving. Raise the calibration stage as each stage passes.
 
-- `PRESET_HOOD_DEG` Preset hood: 55.0 deg, range 46 to 79
+- `PRESET_HOOD_DEG` Preset hood: 60.0 deg, range 46 to 79
 - `PRESET_POLLEN_WHEEL_RAD_PER_S` Preset wheel, POLLEN: 237.0 rad/s, range 50 to 400
 - `PRESET_NECTAR_WHEEL_RAD_PER_S` Preset wheel, NECTAR: 246.0 rad/s, range 50 to 400
 - `ETA0_POLLEN` Exit speed ratio, POLLEN: 0.758, range 0.5 to 1.0, MEASURE

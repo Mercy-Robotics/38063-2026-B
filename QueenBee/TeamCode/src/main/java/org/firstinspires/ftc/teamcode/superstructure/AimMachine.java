@@ -39,9 +39,9 @@ public final class AimMachine {
     public double readyHoldS = 0.04;
     public double stowDelayS = 0.5;
     public double presetPollenWheel = 237.0;
-    public double presetPollenHoodRad = Math.toRadians(55.0);
+    public double presetPollenHoodRad = Math.toRadians(60.0);
     public double presetNectarWheel = 246.0;
-    public double presetNectarHoodRad = Math.toRadians(55.0);
+    public double presetNectarHoodRad = Math.toRadians(60.0);
     /** The longest release time the led track accepts (s). */
     public double maxTauS = 0.5;
     /** Wheel speed change per preset step. */

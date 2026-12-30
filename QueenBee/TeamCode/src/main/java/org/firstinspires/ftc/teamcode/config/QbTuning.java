@@ -298,7 +298,7 @@ public final class QbTuning {
 
         @KineticTunable(label = "Preset hood", units = "deg", min = 46, max = 79, step = 0.5,
                 description = "Hand-shot hood angle. Higher = a steeper shot.")
-        public static double PRESET_HOOD_DEG = 55.0;
+        public static double PRESET_HOOD_DEG = 60.0;
 
         @KineticTunable(label = "Preset wheel, POLLEN", units = "rad/s", min = 50, max = 400, step = 1,
                 description = "Hand-shot main-shaft speed for POLLEN. Higher = a longer shot.")
