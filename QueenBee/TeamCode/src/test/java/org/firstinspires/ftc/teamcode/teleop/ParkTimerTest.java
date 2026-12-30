@@ -98,4 +98,23 @@ public class ParkTimerTest {
         assertFalse(timer.viaCorner());
         assertEquals(0, timer.corners());
     }
+
+    @Test
+    public void aStartBesideTheHiveCountsTheWayOut() {
+        double c = FieldFrames.HALF_M;
+        double hx = 0.5 * FieldConfig.HIVE_FRAME_WIDTH_M;
+        double hy = 0.5 * FieldConfig.HIVE_FRAME_DEPTH_M;
+        // inside the grown keep-out, just clear of the frame; the goal is past the frame's far side
+        double x = c + hx - 0.1;
+        double y = c - hy - 0.2;
+        double sx = c - hx - 0.8;
+        double sy = c + 0.6;
+        timer.route(x, y, sx, sy);
+        assertTrue(timer.viaCorner());
+        assertTrue("out first", timer.cornerYs[0] < y);
+        assertTrue(timer.distanceM() > Math.hypot(sx - x, sy - y) + 0.2);
+        // a goal straight away from the frame counts no extra distance
+        timer.route(x, y, x, 0.3);
+        assertEquals(y - 0.3, timer.distanceM(), EPS);
+    }
 }
