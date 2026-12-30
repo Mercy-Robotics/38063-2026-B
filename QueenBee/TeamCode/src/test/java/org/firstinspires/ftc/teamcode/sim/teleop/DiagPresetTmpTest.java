@@ -26,7 +26,7 @@ public class DiagPresetTmpTest {
                     tr.append(String.format(" G417@%.2fleft(%.2f,%.2f h%.0f v%.2f spot %.2f,%.2f)", run.leftS(), run.x(), run.y(),
                             Math.toDegrees(run.heading()), run.speed(), p[0], p[1]));
                 }
-                int fired = run.balls.launcher().fired;
+                int fired = run.balls.launcher().launches;
                 if (fired > n[1]) {
                     int made = run.balls.launcher().made;
                     tr.append(String.format(" shot%d@%.1f(%.2f,%.2f)", fired, run.leftS(), run.x(), run.y()));
@@ -37,7 +37,7 @@ public class DiagPresetTmpTest {
             run.init(Scenarios.TELEOP_INIT_S);
             run.start();
             run.playToEnd();
-            System.out.println("DIAG PRESET " + seed + " fired " + run.balls.launcher().fired + " made "
+            System.out.println("DIAG PRESET " + seed + " fired " + run.balls.launcher().launches + " made "
                     + run.balls.launcher().made + " G417 " + n[0] + " G407 "
                     + run.balls.referee().fouls(Referee.Rule.G407) + tr);
         }
