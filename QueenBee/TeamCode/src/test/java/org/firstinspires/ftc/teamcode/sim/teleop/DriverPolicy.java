@@ -297,7 +297,7 @@ public interface DriverPolicy {
             }
             if (!atStandoff) {
                 double[] p = standoff(run, fd, flower);
-                double dist = run.driveTo(p[0], p[1], p[2], 0.7);
+                double dist = run.driveOnto(p[0], p[1], p[2], 0.7);
                 if (dist < 0.04 && Math.abs(TeleOpRun.wrap(p[2] - run.heading())) < StrictMath.toRadians(3.0)
                         && run.speed() < 0.05) {
                     atStandoff = true;
@@ -390,7 +390,7 @@ public interface DriverPolicy {
             double[] spot = presetSpot(run);
             if (!atSpot) {
                 d.release("FIRE_PRESET");
-                double dist = run.driveTo(spot[0], spot[1], spot[2], 0.7);
+                double dist = run.driveOnto(spot[0], spot[1], spot[2], 0.7);
                 if (dist < 0.04 && Math.abs(TeleOpRun.wrap(spot[2] - run.heading())) < StrictMath.toRadians(2.0)
                         && run.speed() < 0.03) {
                     atSpot = true;

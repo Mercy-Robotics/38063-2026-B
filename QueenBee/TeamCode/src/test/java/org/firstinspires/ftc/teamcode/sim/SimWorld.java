@@ -745,6 +745,9 @@ public final class SimWorld {
             indexer.jammed = indexerJam;
         }
 
+        /** The servo model settles forever; slower than this nobody sees it move (0.1 deg in 0.1 s). */
+        private static final double SERVO_STILL_DEG_PER_S = 1.0;
+
         @Override public boolean anyPowered() {
             for (int i = 0; i < 4; i++) {
                 if (drive.power[i].value != 0.0) {
@@ -753,7 +756,7 @@ public final class SimWorld {
             }
             return turret.power.value != 0.0 || flywheel.power.value != 0.0 || lift.power.value != 0.0
                     || indexer.power.value != 0.0 || gate.power.value != 0.0 || intake.power.value != 0.0
-                    || shovel.alphaRateDegPerS != 0.0 && shovel.powered();
+                    || Math.abs(shovel.alphaRateDegPerS) > SERVO_STILL_DEG_PER_S && shovel.powered();
         }
     }
 

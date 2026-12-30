@@ -8,8 +8,8 @@ import org.firstinspires.ftc.teamcode.sim.Scenarios;
 import org.firstinspires.ftc.teamcode.sim.ShovelPlant;
 import org.firstinspires.ftc.teamcode.sim.ball.FlowerDrain;
 import org.firstinspires.ftc.teamcode.sim.ball.Referee;
-import org.junit.Rule;
 import org.junit.Ignore;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.ExternalResource;
 
@@ -23,9 +23,10 @@ public class FlowerPullSimTest {
     @Rule
     public final ExternalResource calibration = SimCalibration.rule();
 
-    @Ignore("Sim driver, not a plant: driveTo's proportional push squares under the drive's 0.06 power dead zone, so the robot stops about 0.2 m short of the FLOWER standoff and never holds LT")
+    @Ignore("Robot, not the sim driver: the dock line-up stops 1.8 cm short and times out. DriveToPose.KS_POWER 0.07 to 0.10 did not fix it; cause still open")
     @Test
     public void anEmptyRobotPullsAStackInOrder() {
+        SimCalibration.shovel();
         TeleOpRun run = Scenarios.teleopFlowerPull(SEED, 0, true, KineticPort.NONE);
         final long[] swept = {Long.MIN_VALUE};
         final long[] docked = {Long.MIN_VALUE};

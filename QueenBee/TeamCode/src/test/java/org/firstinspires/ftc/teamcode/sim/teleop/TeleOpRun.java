@@ -209,6 +209,15 @@ public final class TeleOpRun {
      * keep-outs; returns the distance left (m). {@code maxPush} caps the push (0 to 1).
      */
     public double driveTo(double tx, double ty, double th, double maxPush) {
+        return driveTo(tx, ty, th, maxPush, false);
+    }
+
+    /** {@link #driveTo} right onto the pose: a driver who sees the robot stand short pushes it on. */
+    public double driveOnto(double tx, double ty, double th, double maxPush) {
+        return driveTo(tx, ty, th, maxPush, true);
+    }
+
+    private double driveTo(double tx, double ty, double th, double maxPush, boolean onto) {
         double[] wp = Nav.waypoint(x(), y(), tx, ty);
         double dx = wp[0] - x();
         double dy = wp[1] - y();
@@ -217,10 +226,20 @@ public final class TeleOpRun {
         double fx = c * dx + s * dy;
         double fy = -s * dx + c * dy;
         double d = Math.hypot(fx, fy);
-        double push = Math.min(maxPush, Nav.K_POS * d);
+        boolean stalled = onto && speed() < Nav.STALLED_MPS && Math.abs(world.chassis.omegaRadPerS) < Nav.STALLED_RAD_PER_S;
+        double push = Nav.K_POS * d;
+        if (stalled && d > Nav.ARRIVED_M) {
+            push = Math.max(push, Nav.MIN_PUSH);
+        }
+        push = Math.min(maxPush, push);
         double f = d > 1e-6 ? push * fx / d : 0.0;
         double l = d > 1e-6 ? push * fy / d : 0.0;
-        double turn = Math.max(-Nav.MAX_TURN, Math.min(Nav.MAX_TURN, Nav.K_HEADING * wrap(th - heading())));
+        double err = wrap(th - heading());
+        double turn = Nav.K_HEADING * Math.abs(err);
+        if (stalled && Math.abs(err) > Nav.ARRIVED_RAD) {
+            turn = Math.max(turn, Nav.MIN_PUSH);
+        }
+        turn = Math.copySign(Math.min(Nav.MAX_TURN, turn), err);
         driver.sticks(f, l, turn);
         return Math.hypot(tx - x(), ty - y());
     }
@@ -265,6 +284,17 @@ public final class TeleOpRun {
         public static final double K_HEADING = 0.6;
         /** The largest turn push the driver uses (a 0.25 s reaction makes a harder turn overshoot) [est]. */
         public static final double MAX_TURN = 0.4;
+        /**
+         * The smallest push that still moves the robot: the robot squares the stick (0.35 gives about 0.1 power) and the
+         * drive does not move under 0.06. A driver who sees the robot stand short pushes this much [est].
+         */
+        public static final double MIN_PUSH = 0.35;
+        /** Slower than this the robot looks stopped to the driver [est]. */
+        public static final double STALLED_MPS = 0.03;
+        public static final double STALLED_RAD_PER_S = 0.1;
+        /** Close enough: no push against a stall (m, rad) [est]. */
+        public static final double ARRIVED_M = 0.02;
+        public static final double ARRIVED_RAD = StrictMath.toRadians(1.0);
         /** The robot's half diagonal plus a margin: how far the robot's center keeps off a HIVE frame (m) [est]. */
         public static final double ROBOT_PAD_M = IntakeCapture.HALF_LENGTH_M * Math.sqrt(2.0) + 0.08;
         /** Balls this close to a frame are left alone (m). */

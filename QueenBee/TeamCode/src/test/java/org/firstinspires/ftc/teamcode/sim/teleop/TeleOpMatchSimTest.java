@@ -7,12 +7,14 @@ import org.firstinspires.ftc.teamcode.core.KineticPort;
 import org.firstinspires.ftc.teamcode.sim.MatchRunner;
 import org.firstinspires.ftc.teamcode.sim.Scenarios;
 import org.firstinspires.ftc.teamcode.sim.ball.Referee;
-import org.junit.Rule;
 import org.junit.Ignore;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.ExternalResource;
 
 import java.io.IOException;
+import java.util.EnumSet;
+import java.util.Set;
 
 /** Whole TeleOp matches driven through the gamepads only; each writes its referee report. */
 public class TeleOpMatchSimTest {
@@ -33,10 +35,10 @@ public class TeleOpMatchSimTest {
         run.writeReport();
     }
 
-    static void assertNoFouls(TeleOpRun run) {
+    static void assertNoFouls(TeleOpRun run, Set<Referee.Rule> rules) {
         Referee ref = run.balls.referee();
         String rep = ref.report(run.name, run.balls);
-        for (Referee.Rule r : Referee.Rule.values()) {
+        for (Referee.Rule r : rules) {
             assertEquals(run.name + " " + r + "\n" + rep, 0, ref.fouls(r));
         }
     }
@@ -50,20 +52,40 @@ public class TeleOpMatchSimTest {
             int made = run.balls.launcher().made;
             assertTrue(run.name + ": " + made + " in our CELL\n" + run.balls.referee().report(run.name, run.balls),
                     made >= AUTOSCORE_MIN_MADE);
-            assertNoFouls(run);
+            assertNoFouls(run, EnumSet.allOf(Referee.Rule.class));
         }
     }
 
-    @Ignore("Sim driver, not a plant: the MANUAL preset run fires no shot into the CELL and has G417 episodes near the HIVE legs; not yet diagnosed past the plant fixes")
-    @Test
-    public void manualPresetsScoreEverySeed() throws IOException {
+    /** The MANUAL preset match on every seed: at least {@code minMade} in our CELL and no foul in {@code clean}. */
+    private void playManualSeeds(int minMade, Set<Referee.Rule> clean) throws IOException {
         for (int i = 0; i < SEEDS; i++) {
             TeleOpRun run = Scenarios.teleopManual(SEED0 + 100 + i, KineticPort.NONE);
             playMatch(run);
             int made = run.balls.launcher().made;
             assertTrue(run.name + ": " + made + " in our CELL\n" + run.balls.referee().report(run.name, run.balls),
-                    made >= MANUAL_MIN_MADE);
-            assertNoFouls(run);
+                    made >= minMade);
+            assertNoFouls(run, clean);
         }
+    }
+
+    /**
+     * Shots on every seed, and every foul except G407 and G417, which have their own ignored tests below. Green here
+     * does not mean "no fouls".
+     */
+    @Test
+    public void manualPresetsScoreEverySeed() throws IOException {
+        playManualSeeds(MANUAL_MIN_MADE, EnumSet.complementOf(EnumSet.of(Referee.Rule.G407, Referee.Rule.G417)));
+    }
+
+    @Ignore("Contact with the HIVE base on the way to the preset, 4 episodes from 8.2 s on seed 5201, untraced")
+    @Test
+    public void manualPresetsHaveNoG417() throws IOException {
+        playManualSeeds(0, EnumSet.of(Referee.Rule.G417));
+    }
+
+    @Ignore("finding 11, possible robot fault, open: 5 balls CONTROLLED at 77.2 s on seed 5201; enable it with the fix")
+    @Test
+    public void manualPresetsHaveNoG407() throws IOException {
+        playManualSeeds(0, EnumSet.of(Referee.Rule.G407));
     }
 }

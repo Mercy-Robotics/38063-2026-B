@@ -55,8 +55,6 @@ public class AutoSpinSimTest {
         race(LocScenarios.Race.R1);
     }
 
-    @Ignore("holds on GATE_HEADING_OFF and START_POSE_NOT_SEEN after the 10 deg nudge; is the hold right"
-            + " (user decision) or the expectation?")
     @Test
     public void r2BumpedAfterTheZero() {
         race(LocScenarios.Race.R2);
