@@ -113,8 +113,9 @@ public class ParkTimerTest {
         assertTrue(timer.viaCorner());
         assertTrue("out first", timer.cornerYs[0] < y);
         assertTrue(timer.distanceM() > Math.hypot(sx - x, sy - y) + 0.2);
-        // a goal straight away from the frame counts no extra distance
+        // a goal straight away from the frame stays straight
         timer.route(x, y, x, 0.3);
+        assertFalse(timer.viaCorner());
         assertEquals(y - 0.3, timer.distanceM(), EPS);
     }
 }

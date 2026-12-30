@@ -10,8 +10,8 @@ import org.firstinspires.ftc.teamcode.nav.avoid.StaticKeepOuts;
 /**
  * The p90 park time: TIME_P90_FACTOR times the drive time from the predicted pose, plus lift-down, shovel retract,
  * FLOWER exit, and settle. The drive is straight or around the HIVE frame by one or two corners, with a full stop at
- * each corner and the weakest {@link AccelCaps} side, so it never undercounts. From inside the grown keep-out it counts
- * the {@link Detour} the drive takes, out through the nearest face first. Field frame F, SI.
+ * each corner and the weakest {@link AccelCaps} side, so it never undercounts. From inside the grown keep-out, with the
+ * frame itself in the way, it counts the {@link Detour} the drive takes. Field frame F, SI.
  */
 public final class ParkTimer {
     static final double TIME_P90_FACTOR = 1.15;
@@ -111,7 +111,7 @@ public final class ParkTimer {
         return total;
     }
 
-    /** Plans the straight, one-corner, or two-corner route, or the drive's detour from inside the grown keep-out. */
+    /** Plans the straight, one-corner, or two-corner route, or the drive's detour. */
     public void route(double px, double py, double sx, double sy) {
         double hx = 0.5 * FieldConfig.HIVE_FRAME_WIDTH_M + SWEPT_M;
         double hy = 0.5 * FieldConfig.HIVE_FRAME_DEPTH_M + SWEPT_M;
@@ -168,8 +168,15 @@ public final class ParkTimer {
                 }
             }
         }
-        if (best == Double.POSITIVE_INFINITY) {
-            // the start or the spot is inside the grown keep-out: count the way DriveToPose takes
+        if (best != Double.POSITIVE_INFINITY) {
+            distanceM = best;
+            return;
+        }
+        // the start or the spot is inside the grown keep-out: count it straight, unless the frame itself is in the way
+        // shortcut: a line that only grazes the frame stays counted straight; count its way out if such starts run late
+        viaCorner = false;
+        corners = 0;
+        if (StaticKeepOuts.segmentHitsHive(px, py, sx, sy, 0.0)) {
             detour.plan(px, py, sx, sy, StaticKeepOuts.hiveGrowM(StaticKeepOuts.HIVE_MARGIN_M));
             corners = detour.count() - 1;
             for (int i = 0; i < corners; i++) {
@@ -178,8 +185,6 @@ public final class ParkTimer {
             }
             viaCorner = corners > 0;
             distanceM = detour.length();
-        } else {
-            distanceM = best;
         }
     }
 
@@ -239,7 +244,7 @@ public final class ParkTimer {
         return viaCorner;
     }
 
-    /** Turns on the last route (0 to 2; more from inside the grown keep-out). */
+    /** Turns on the last route (0 to 2; more on a detour). */
     public int corners() {
         return corners;
     }
