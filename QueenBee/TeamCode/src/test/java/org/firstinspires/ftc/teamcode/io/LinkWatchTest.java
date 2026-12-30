@@ -21,7 +21,7 @@ public class LinkWatchTest {
         assertTrue("dirty-marked before the re-queue", cache.dirty(ehMotor));
         assertFalse(cache.dirty(chMotor));
         assertTrue("still quarantined during the re-queue", cache.quarantined(OutputCache.HUB_EH));
-        assertEquals(HubInputs.Link.QUARANTINE, watch.state());
+        assertTrue("not OK until the re-queue is done", watch.ehLost());
     }
 
     @Test
@@ -82,6 +82,32 @@ public class LinkWatchTest {
         assertEquals(0, requeues);
         watch.update(11.0, false, 1, true);
         assertEquals(HubInputs.Link.LOST_FINAL, watch.state());
+    }
+
+    @Test
+    public void inTeleOpASlowProbeRetriesAndAGoodOneRecovers() {
+        watch.retryAfterSlow(true);
+        watch.update(0.0, true, 0, true);
+        watch.probeResult(0.5, false, 113_000_000L);
+        assertEquals(HubInputs.Link.LOST_FINAL, watch.state());
+        assertFalse("the next one waits 3 s", watch.probeWanted(3.4));
+        assertTrue(watch.probeWanted(3.5));
+        watch.probeResult(3.5, false, 113_000_000L);
+        assertEquals(HubInputs.Link.LOST_FINAL, watch.state());
+        assertFalse(watch.probeWanted(6.4));
+        assertEquals(0, requeues);
+        watch.probeResult(6.5, true, LinkWatch.PROBE_MAX_NS + 1);
+        assertEquals("a slow good answer is not trusted yet", HubInputs.Link.LOST_FINAL, watch.state());
+        assertTrue("the next loop asks again", watch.probeWanted(6.52));
+        watch.probeResult(6.52, true, LinkWatch.PROBE_MAX_NS + 1);
+        assertEquals("a link that stays slow stays lost", HubInputs.Link.LOST_FINAL, watch.state());
+        assertFalse(watch.probeWanted(6.54));
+        assertEquals(0, requeues);
+        watch.probeResult(9.6, true, LinkWatch.PROBE_MAX_NS + 1);
+        watch.probeResult(9.62, true, 5_000_000L);
+        assertEquals("a fast answer restores it", HubInputs.Link.LINK_OK, watch.state());
+        assertFalse(cache.quarantined(OutputCache.HUB_EH));
+        assertEquals(1, requeues);
     }
 
     @Test

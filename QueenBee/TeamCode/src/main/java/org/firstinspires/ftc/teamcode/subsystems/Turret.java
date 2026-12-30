@@ -42,7 +42,7 @@ public final class Turret {
     /** The longest loop (s). */
     public double loopWorstS = 0.040;
     /** Added while the Expansion Hub is lost and probed (s). VERIFY */
-    public double ehProbeMaxS = LinkWatch.PROBE_MAX_MS / 1000.0;
+    public double ehProbeMaxS = LinkWatch.PROBE_STALL_S;
 
     private static final String[] NAMES = {"Turret.KP", "Turret.KD", "Turret.KS", "Turret.KV_V_PER_DEG_S"};
     private final Tunables tunables = new Tunables(NAMES);
@@ -194,6 +194,11 @@ public final class Turret {
         double brake = Math.sqrt(2.0 * Math.abs(brakeDegPerS2) * Math.max(0.0, dSoft));
         double worst = Math.max(0.0, dHard - 2.0) / Math.max(1e-3, tWorst);
         double lim = Math.min(brake, worst);
+        if (ehLost) {
+            // a probe may stall the loop: run on for tWorst, then brake, all inside the soft limit
+            double b = Math.abs(brakeDegPerS2);
+            lim = Math.min(lim, b * (Math.sqrt(tWorst * tWorst + 2.0 * Math.max(0.0, dSoft) / b) - tWorst));
+        }
         if (dSoft <= taperZoneDeg) {
             lim = Math.min(lim, taperMaxDegPerS);
         }

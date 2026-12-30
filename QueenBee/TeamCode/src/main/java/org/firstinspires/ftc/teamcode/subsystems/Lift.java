@@ -45,7 +45,7 @@ public final class Lift {
     public double ehWatchdogS = 2.5;
     /** The longest loop (s). */
     public double loopWorstS = 0.040;
-    public double ehProbeMaxS = LinkWatch.PROBE_MAX_MS / 1000.0;
+    public double ehProbeMaxS = LinkWatch.PROBE_STALL_S;
     /** Travel the end cap keeps in reserve (m). */
     public double endMarginM = 0.002;
 

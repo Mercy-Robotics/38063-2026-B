@@ -3,6 +3,7 @@ package org.firstinspires.ftc.teamcode.sim;
 import org.firstinspires.ftc.teamcode.core.TxKind;
 import org.firstinspires.ftc.teamcode.io.HubIO;
 import org.firstinspires.ftc.teamcode.io.HubInputs;
+import org.firstinspires.ftc.teamcode.io.MatchInputs;
 import org.firstinspires.ftc.teamcode.io.OutputCache;
 
 /**
@@ -18,8 +19,12 @@ public final class HubIOSim implements HubIO {
         ehMotors = new int[]{bus.chFlywheel, bus.chLift, bus.chIntake, bus.chIndexer};
     }
 
+    /** The OpMode kind, as the hardware's match IO shares it. */
+    MatchIOSim match;
+
     @Override
     public void beginLoop(long loopIndex, double tS) {
+        bus.link.retryAfterSlow(match != null && match.kind == MatchInputs.Kind.TELEOP);
         bus.chCleared = true;
         bus.ehCleared = true;
         bus.cache.beginLoop(loopIndex);

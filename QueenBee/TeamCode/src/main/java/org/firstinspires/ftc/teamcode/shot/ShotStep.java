@@ -407,7 +407,7 @@ public final class ShotStep {
         in.readToWriteS = io.timing.readToWriteS;
         in.pwmFrameS = params.servoFrameS;
         in.loopOverrun = lastLoopOverrun;
-        in.ehLost = io.hub.ehLink == HubInputs.Link.LOST_FINAL;
+        in.ehLost = io.hub.ehLink != HubInputs.Link.LINK_OK;
         in.batteryV = io.hub.batteryV;
         in.batteryValid = io.hub.batteryV > 0.0;
 

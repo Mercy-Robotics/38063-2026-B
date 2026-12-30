@@ -69,8 +69,16 @@ public class TurretTest {
         Turret t = new Turret(null);
         double base = t.tWorstS();
         t.ehLost(true);
-        assertEquals(base + LinkWatch.PROBE_MAX_MS / 1000.0, t.tWorstS(), 1e-12);
+        assertEquals(base + LinkWatch.PROBE_STALL_S, t.tWorstS(), 1e-12);
         assertTrue(t.speedLimitDegPerS(150.0, true, t.tWorstS()) <= t.speedLimitDegPerS(150.0, true, base));
+        // a 113 ms probe on top of the longest loop, then braking: it comes to rest short of the hard stops
+        double runS = t.loopWorstS + 0.113;
+        for (double a = 0.0; a < Turret.HARD_STOP_DEG; a += 0.5) {
+            double hi = t.speedLimitDegPerS(a, true, t.tWorstS());
+            double lo = t.speedLimitDegPerS(-a, false, t.tWorstS());
+            assertTrue("at " + a, a + hi * runS + hi * hi / (2.0 * t.brakeDegPerS2) < Turret.HARD_STOP_DEG);
+            assertTrue("at " + -a, a + lo * runS + lo * lo / (2.0 * t.brakeDegPerS2) < Turret.HARD_STOP_DEG);
+        }
     }
 
     @Test

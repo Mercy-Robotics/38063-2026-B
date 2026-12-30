@@ -58,6 +58,7 @@ public final class HubIOHardware implements HubIO {
         ch.clear();
         eh.clear();
         cache.beginLoop(loopIndex);
+        link.retryAfterSlow(loop.teleOp);
         boolean probe = eh.present() && link.probeWanted(loop.tS);
         loop.schedule.plan(loopIndex, loop.frontArmed, loop.docking, loop.imuBurst, loop.imuFast, probe);
     }
