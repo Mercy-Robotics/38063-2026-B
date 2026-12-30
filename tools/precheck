@@ -29,6 +29,7 @@ step "guard tests" "$PY" -m unittest discover -s tools/guards -p "test_*.py"
 if [ -d tools/fieldlab ]; then
     step "FieldLab analysis tool tests" "$PY" -m unittest discover -s tools/fieldlab -p "test_*.py"
 fi
+step "CI script tests" "$PY" -m unittest discover -s tools/ci -p "test_*.py"
 step "generated config matches data/" "$PY" tools/qbdata/emit.py --check
 step "Kinetic copy matches the pin" "$PY" tools/kinetic/pin.py --check
 
