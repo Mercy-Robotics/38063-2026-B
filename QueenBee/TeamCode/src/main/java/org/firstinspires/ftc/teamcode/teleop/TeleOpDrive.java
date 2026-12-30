@@ -142,6 +142,15 @@ public final class TeleOpDrive implements DriveStep {
         DriveOutputs.Source src = DriveOutputs.Source.ASSIST;
         externalDrove = false;
         boolean machine = true;
+        if (park.takeoverEvent()) {
+            // slew from the robot's own motion, not from the driver's command: a robot held against a wall by the sticks
+            // would otherwise sit still while that command ramps down, and the park would call it a stall
+            double c = StrictMath.cos(heading);
+            double sn = StrictMath.sin(heading);
+            double vx = zeroNaN(s.vxMPerS) / AccelCaps.FULL_POWER_SPEED_MPS;
+            double vy = zeroNaN(s.vyMPerS) / AccelCaps.FULL_POWER_SPEED_MPS;
+            caps.reset(c * vx + sn * vy, -sn * vx + c * vy, caps.turn(), heading);
+        }
         if (park.active()) {
             budget.ask(SpeedBudget.Limit.FORCED_PARK, 1.0);
             double k = budget.update(ctx.dtS, SPEED_SLEW_PER_S);

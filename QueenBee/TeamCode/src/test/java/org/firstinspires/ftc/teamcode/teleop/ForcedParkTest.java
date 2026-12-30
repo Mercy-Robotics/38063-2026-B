@@ -142,6 +142,22 @@ public class ForcedParkTest {
     }
 
     @Test
+    public void theTakeoverSlewsFromTheRobotsMotionNotTheDriversCommand() {
+        TeleOpRig r = endgame(new TeleOpRig(), 12.0);
+        // full forward sticks, and the robot held still (a wall)
+        r.sticks(1.0, 0.0, 0.0);
+        for (int i = 0; i < 600 && !fp(r).takeoverEvent(); i++) {
+            r.step();
+        }
+        assertTrue(fp(r).takeoverEvent());
+        double forward = 0.0;
+        for (int i = 0; i < DriveOutputs.WHEELS; i++) {
+            forward += r.drive.power(i) / DriveOutputs.WHEELS;
+        }
+        assertEquals(0.0, forward, 1e-9);
+    }
+
+    @Test
     public void afterTheTakeoverDriverInputsAreIgnoredButStopsJamsAndHoldFireAct() {
         TeleOpRig r = endgame(new TeleOpRig(), 12.0);
         assertTrue(until(r, ForcedPark.State.DRIVING, 12.0));
