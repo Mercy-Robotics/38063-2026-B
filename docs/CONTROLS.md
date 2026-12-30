@@ -43,7 +43,7 @@ only INIT controls.
 | D-pad left | 1 | hold | AUTO_SCORE, AIM_ASSIST, AUTONOMOUS | Hold fire | HOLD FIRE: no shot while held (vetoes auto-fire and RT). |
 | D-pad up | either | press | MANUAL | Preset far | Preset one step farther. |
 | D-pad down | either | press | MANUAL | Preset near | Preset one step nearer. |
-| D-pad left | either | press | MANUAL | Preset 39in | Preset back to 39 in. |
+| D-pad left | either | press | MANUAL | Preset 39in | Preset back to 39 in, robot center to the CELL aim point. |
 | D-pad right | 1 | hold | MANUAL | Lift up | Lift up while held (only under 0.3 m/s); let go = down. |
 | RS press | 1 | hold 1 s | AUTO_SCORE, AIM_ASSIST, AUTONOMOUS | To MANUAL | Hold 1 s: switch to MANUAL (one long rumble). |
 | RS press | 1 | hold 1 s | MANUAL | Back to mode | Hold 1 s: back to the mode picked in INIT. |
@@ -84,7 +84,7 @@ only INIT controls.
 | RB | 1 | hold | MANUAL | Collect | COLLECT: intake and index; stops at 4 held (G407); opponent NECTAR is rejected at the mouth (G408). |
 | D-pad up | either | press | MANUAL | Preset far | Preset one step farther. |
 | D-pad down | either | press | MANUAL | Preset near | Preset one step nearer. |
-| D-pad left | either | press | MANUAL | Preset 39in | Preset back to 39 in. |
+| D-pad left | either | press | MANUAL | Preset 39in | Preset back to 39 in, robot center to the CELL aim point. |
 | D-pad right | 1 | hold | MANUAL | Lift up | Lift up while held (only under 0.3 m/s); let go = down. |
 | Y | 1 | hold | MANUAL | Indexer back | Indexer backward (jam); beats shooting and holds fire. |
 | B | either | hold | MANUAL | Wheel back | Flywheel backward (jam, both rollers through the belt); brakes on release; holds fire. |
