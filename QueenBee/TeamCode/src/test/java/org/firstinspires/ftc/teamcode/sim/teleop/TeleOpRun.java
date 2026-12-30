@@ -227,7 +227,8 @@ public final class TeleOpRun {
         double fy = -s * dx + c * dy;
         double d = Math.hypot(fx, fy);
         boolean stalled = onto && speed() < Nav.STALLED_MPS && Math.abs(world.chassis.omegaRadPerS) < Nav.STALLED_RAD_PER_S;
-        double push = Nav.K_POS * d;
+        // a corner on the way is not a place to slow down for
+        double push = Nav.K_POS * (d + Math.hypot(tx - wp[0], ty - wp[1]));
         if (stalled && d > Nav.ARRIVED_M) {
             push = Math.max(push, Nav.MIN_PUSH);
         }
@@ -240,7 +241,7 @@ public final class TeleOpRun {
             turn = Math.max(turn, Nav.MIN_PUSH);
         }
         turn = Math.copySign(Math.min(Nav.MAX_TURN, turn), err);
-        driver.sticks(f, l, turn);
+        driver.sticks(f, l, wp[2] > 0.0 ? 0.0 : turn);
         return Math.hypot(tx - x(), ty - y());
     }
 
@@ -258,7 +259,13 @@ public final class TeleOpRun {
         if (driver.holding("COLLECT")) {
             turn /= StrictMath.sqrt(TeleOpDriveMixer.COLLECT_TURN_SCALE);
         }
-        driver.sticks(fwd * StrictMath.cos(err), 0.0, turn);
+        if (wp[2] > 0.0) {
+            // out of the keep-out first, without turning
+            double push = Math.min(maxPush, Nav.K_POS * d + 0.25);
+            driver.sticks(push * StrictMath.cos(err), push * StrictMath.sin(err), 0.0);
+        } else {
+            driver.sticks(fwd * StrictMath.cos(err), 0.0, turn);
+        }
         return Math.hypot(tx - x(), ty - y());
     }
 
@@ -317,35 +324,70 @@ public final class TeleOpRun {
             return false;
         }
 
-        /** The next point to drive at: the target, or a keep-out corner when the straight line crosses a frame. */
+        /** A corner this close is reached (m). */
+        private static final double REACHED_M = 0.10;
+        /** A line may graze the keep-out this far (m): from within {@link #REACHED_M} of a corner the next one is seen. */
+        private static final double GRAZE_M = 0.06;
+
+        /**
+         * The next point to drive at, as (x, y, escape). The two HIVE keep-outs overlap, so together they are one box:
+         * the target itself when the straight line misses it, else the corner on the shortest way around. From inside,
+         * the nearest point straight out (escape 1: move without turning). A target inside pulls its face in to it.
+         */
         static double[] waypoint(double x0, double y0, double x1, double y1) {
-            for (double cx : CX) {
-                double hx = FieldConfig.HIVE_FRAME_WIDTH_M / 2.0 + ROBOT_PAD_M;
-                double hy = FieldConfig.HIVE_FRAME_DEPTH_M / 2.0 + ROBOT_PAD_M;
-                if (!segmentHitsBox(x0, y0, x1, y1, cx, MID, hx - 0.02, hy - 0.02)) {
-                    continue;
+            double cx = 0.5 * (CX[0] + CX[1]);
+            double hx = 0.5 * (CX[1] - CX[0]) + FieldConfig.HIVE_FRAME_WIDTH_M / 2.0 + ROBOT_PAD_M;
+            double hy = FieldConfig.HIVE_FRAME_DEPTH_M / 2.0 + ROBOT_PAD_M;
+            double inX = hx - Math.abs(x1 - cx);
+            double inY = hy - Math.abs(y1 - MID);
+            if (inX > 0.0 && inY > 0.0) {
+                if (inX < inY) {
+                    hx -= inX;
+                } else {
+                    hy -= inY;
                 }
-                double best = Double.MAX_VALUE;
-                double bx = x1;
-                double by = y1;
-                for (int sx = -1; sx <= 1; sx += 2) {
-                    for (int sy = -1; sy <= 1; sy += 2) {
-                        double px = cx + sx * (hx + 0.05);
-                        double py = MID + sy * (hy + 0.05);
-                        if (segmentHitsBox(x0, y0, px, py, cx, MID, hx - 0.02, hy - 0.02)) {
-                            continue;
-                        }
-                        double c = Math.hypot(px - x0, py - y0) + Math.hypot(x1 - px, y1 - py);
-                        if (c < best) {
-                            best = c;
-                            bx = px;
-                            by = py;
-                        }
+            }
+            double ix = hx - GRAZE_M;
+            double iy = hy - GRAZE_M;
+            if (!segmentHitsBox(x0, y0, x1, y1, cx, MID, ix, iy)) {
+                return new double[]{x1, y1, 0.0};
+            }
+            double dx = ix - Math.abs(x0 - cx);
+            double dy = iy - Math.abs(y0 - MID);
+            if (dx > 0.0 && dy > 0.0) {
+                return dx < dy ? new double[]{cx + Math.copySign(hx + 0.05, x0 - cx), y0, 1.0}
+                        : new double[]{x0, MID + Math.copySign(hy + 0.05, y0 - MID), 1.0};
+            }
+            // the corners in ring order, and the way from each to the target: straight, or by its neighbors
+            double[] px = new double[4];
+            double[] py = new double[4];
+            double[] rest = new double[4];
+            for (int i = 0; i < 4; i++) {
+                px[i] = cx + (i == 1 || i == 2 ? hx + 0.05 : -(hx + 0.05));
+                py[i] = MID + (i >= 2 ? hy + 0.05 : -(hy + 0.05));
+                rest[i] = segmentHitsBox(px[i], py[i], x1, y1, cx, MID, ix, iy) ? Double.POSITIVE_INFINITY
+                        : Math.hypot(x1 - px[i], y1 - py[i]);
+            }
+            for (int pass = 0; pass < 3; pass++) {
+                for (int i = 0; i < 4; i++) {
+                    for (int j = (i + 1) % 4, k = 0; k < 2; j = (i + 3) % 4, k++) {
+                        rest[i] = Math.min(rest[i], Math.hypot(px[j] - px[i], py[j] - py[i]) + rest[j]);
                     }
                 }
-                return new double[]{bx, by};
             }
-            return new double[]{x1, y1};
+            double best = Double.MAX_VALUE;
+            double[] w = {x1, y1, 0.0};
+            for (int i = 0; i < 4; i++) {
+                double d = Math.hypot(px[i] - x0, py[i] - y0);
+                if (d < REACHED_M || segmentHitsBox(x0, y0, px[i], py[i], cx, MID, ix, iy)) {
+                    continue;
+                }
+                if (d + rest[i] < best) {
+                    best = d + rest[i];
+                    w = new double[]{px[i], py[i], 0.0};
+                }
+            }
+            return w;
         }
 
         /** Liang-Barsky: does the segment cross the box (center, half sizes)? */
