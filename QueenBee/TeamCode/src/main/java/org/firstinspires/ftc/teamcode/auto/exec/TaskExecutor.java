@@ -254,7 +254,7 @@ public final class TaskExecutor implements TaskExecution {
         if (!intoPark || here || phase != P_LEG) {
             req.ask(Goal.SCORE, Requests.Source.AUTO);
         }
-        int want = task.count > 0 ? task.count : 4;
+        int want = spillAboard ? Lanes.SPILL_BALLS : task.count > 0 ? task.count : 4; // a hole counts a NECTAR twice
         // a fire-all stop in front of the rear FLOWER comes right before its pull: the shovel is out first
         boolean ready = !here && !undocking && task.targetId == PlanField.SPOT_FR_PRE && task.count >= RuleGuards.MAX_CONTROL
                 && readyS <= READY_WAIT_S && (snap == null || snap.flowerPollen[1] >= 1.0); // no pull follows at an empty one
