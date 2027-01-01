@@ -60,6 +60,8 @@ public final class DsScreen {
         public CharSequence alert;
         public CharSequence endgame;
         public String startChoice = "NONE";
+        /** The forced park will drive the robot at the end of this OpMode. */
+        public boolean forcedPark;
         /** The ball count entered in INIT (-1: none). */
         public int countEntry = -1;
         /** Null shows "Gyro: --". */
@@ -133,6 +135,7 @@ public final class DsScreen {
         d.alert = ref != Assists.Refusal.NONE ? ref.alert : alert;
         CharSequence line = intent.forcedPark().line();
         d.endgame = line.length() > 0 ? line : null;
+        d.forcedPark = !intent.forcedPark().disabled();
         d.startChoice = intent.startChoice().label();
         d.countEntry = intent.countEntry();
         d.disableCount = 0;
@@ -267,6 +270,8 @@ public final class DsScreen {
         }
         newLine();
         sb.append("Surface: ").append(in.surface == null ? "--" : in.surface);
+        newLine();
+        sb.append(in.forcedPark ? "Forced park ON: drives itself at the end" : "Forced park OFF: park by hand");
         if (in.disableCount > 0) {
             newLine();
             sb.append("OFF: ");

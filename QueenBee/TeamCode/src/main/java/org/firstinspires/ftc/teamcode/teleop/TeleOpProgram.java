@@ -58,7 +58,8 @@ public final class TeleOpProgram {
         Assists assists = new Assists(view, caps, new DriveToPose(caps).useDetour(true),
                 new DockController(new DriveToPose(caps).useDetour(true)), spots, new ParkSpotChooser(timer), picker);
         ForcedPark park = new ForcedPark(view, timer, new ParkSpotChooser(timer),
-                new DriveToPose(caps).useDetour(true));
+                new DriveToPose(caps).useDetour(true))
+                .benchOpMode(opMode == Bindings.OpMode.QB_MANUAL_TELEOP);
         intent = new DriverIntent(new Bindings.Reader(opMode),
                 new ModePicker(opMode == Bindings.OpMode.QB_MANUAL_TELEOP), new StartChoice(), picker, assists, park,
                 feedback, view);

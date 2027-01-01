@@ -113,6 +113,20 @@ public class DsScreenTest {
     }
 
     @Test
+    public void initSaysWhetherTheForcedParkIsOn() {
+        String[] want = {"Forced park ON", "Forced park OFF"};
+        Bindings.OpMode[] modes = {Bindings.OpMode.QB_TELEOP, Bindings.OpMode.QB_MANUAL_TELEOP};
+        for (int i = 0; i < modes.length; i++) {
+            TestView v = new TestView();
+            TeleOpRig r = new TeleOpRig(modes[i], v);
+            DsScreen d = new DsScreen(v);
+            r.step();
+            d.update(r.prog, r.in, r.s, r.ctx);
+            assertTrue(d.text().toString(), d.text().toString().contains(want[i]));
+        }
+    }
+
+    @Test
     public void noAllocationAfterWarmUp() {
         AllocMeter meter = AllocMeter.create();
         assumeTrue(meter != null);

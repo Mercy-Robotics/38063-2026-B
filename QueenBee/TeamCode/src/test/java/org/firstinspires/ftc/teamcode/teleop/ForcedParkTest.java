@@ -606,6 +606,19 @@ public class ForcedParkTest {
     }
 
     @Test
+    public void qbManualTeleOpNeverDrivesItself() {
+        TeleOpRig m = endgame(new TeleOpRig(Bindings.OpMode.QB_MANUAL_TELEOP, new TestView()), 12.0);
+        while (m.ctx.tS < fp(m).teleEndS() - 1.0) {
+            m.step();
+            assertFalse(fp(m).active());
+            assertFalse(m.s.requests.forcedParkActive());
+            assertEquals(0.0, m.maxPower(), 0);
+        }
+        // the match TeleOp parks with no switch set
+        assertTrue(until(endgame(new TeleOpRig(), 12.0), ForcedPark.State.DRIVING, 12.0));
+    }
+
+    @Test
     public void theCancelIsRefusedBeforeOneMinute() {
         TeleOpRig r = endgame(new TeleOpRig(), 90.0);
         r.hold(1, GamepadInputs.BACK).run(1.06);
