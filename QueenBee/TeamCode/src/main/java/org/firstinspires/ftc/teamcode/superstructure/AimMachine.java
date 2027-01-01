@@ -1,6 +1,5 @@
 package org.firstinspires.ftc.teamcode.superstructure;
 
-import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.firstinspires.ftc.teamcode.config.Tunables;
 import org.firstinspires.ftc.teamcode.config.TuningView;
 import org.firstinspires.ftc.teamcode.game.BallType;
@@ -34,10 +33,6 @@ public final class AimMachine {
         /** The shot from the spot the robot is on its way to. */
         public ShotSolution ahead;
         public double turretRad = Double.NaN;
-        /** The turn still to go to the planned spot's heading; NaN = none, or not soon. */
-        public double aheadTurnRad = Double.NaN;
-        /** The robot brakes to the planned spot. */
-        public boolean stopping;
         public double hoodRad = Double.NaN;
         public boolean hoodFeedbackValid;
         public double wheelRadPerS;
@@ -50,10 +45,6 @@ public final class AimMachine {
     public double readyHoldS = 0.04;
     /** The fire gate's moving-shot speed limit (m/s). */
     public double maxShotSpeedMps = 0.8;
-    /** Shots while rolling go below this speed; faster, the robot is still on its way (m/s). */
-    private static final double ROLL_MPS = 0.45;
-    private static final double STILL_MPS = 0.03;
-    private static final double TURRET_LIMIT_RAD = QbConfig.Turret.SOFT_LIMIT_RAD;
     public double stowDelayS = 0.5;
     public double presetPollenWheel = 237.0;
     public double presetPollenHoodRad = Math.toRadians(60.0);
@@ -118,14 +109,10 @@ public final class AimMachine {
         spin = false;
         decide(in);
         haveTurret = have;
-        boolean fast = in.robotSpeedMps > maxShotSpeedMps;
-        boolean atStop = forTheStop(in);
         // too fast for a shot: face the HIVE, not the large lead of a shot that cannot be taken
-        if ((!have || fast || atStop) && in.track && in.zeroValid && !in.rehomeOwnsTurret && !in.preset && in.sol != null
+        if ((!have || in.robotSpeedMps > maxShotSpeedMps) && in.track && in.zeroValid && !in.rehomeOwnsTurret && !in.preset && in.sol != null
                 && Double.isFinite(in.sol.trackRad)) {
-            // close to the planned spot: the angle the shot there needs, so the turret is there before the robot
-            double there = atStop ? in.ahead.turretRad + in.aheadTurnRad : Double.NaN;
-            turretCmdRad = Math.abs(there) <= TURRET_LIMIT_RAD ? there : in.sol.trackRad;
+            turretCmdRad = in.sol.trackRad;
             turretRateRadPerS = Double.isFinite(in.omegaRadPerS) ? -in.omegaRadPerS : 0.0;
             haveTurret = true;
         }
@@ -171,8 +158,6 @@ public final class AimMachine {
                     wheelCmdRadPerS = s.wheelRadPerS;
                     hoodCmdRad = s.hoodRad;
                     spin = true;
-                } else {
-                    spin = in.held && wheelCmdRadPerS > 0.0; // with a ball aboard the wheel never runs down
                 }
                 return;
             }
@@ -183,8 +168,8 @@ public final class AimMachine {
             turretRateRadPerS = rate;
             hoodCmdRad = s.hoodRad;
             wheelCmdRadPerS = s.wheelRadPerS;
-            if (in.robotSpeedMps > maxShotSpeedMps && ahead(in) || forTheStop(in)) {
-                hoodCmdRad = in.ahead.hoodRad; // no shot from here at this speed
+            if (in.robotSpeedMps > maxShotSpeedMps && ahead(in)) {
+                hoodCmdRad = in.ahead.hoodRad; // too fast for a shot from here
                 wheelCmdRadPerS = in.ahead.wheelRadPerS;
             }
             nectarBand = (s.piece != null && s.piece.isNectar()) || in.piece.isNectar();
@@ -205,16 +190,6 @@ public final class AimMachine {
             inBandSinceS = Double.NaN;
             state = SuperState.Aim.TRACKING;
         }
-    }
-
-    /**
-     * Aim for the planned spot, at rest: while too fast for a shot, and through the braking. The lead for a speed that is
-     * going away swings the turret off and back.
-     */
-    private static boolean forTheStop(In in) {
-        return ahead(in) && !Double.isNaN(in.aheadTurnRad)
-                && Math.abs(in.ahead.turretRad + in.aheadTurnRad) <= TURRET_LIMIT_RAD
-                && (in.robotSpeedMps > ROLL_MPS || in.stopping && in.robotSpeedMps > STILL_MPS);
     }
 
     private static boolean ahead(In in) {

@@ -285,16 +285,21 @@ public class HoleBeamTest {
     }
 
     @Test
-    public void eachGateTurnWithNothingOutTakesOneBallOffTheCount() {
+    public void twoGateTurnsWithNothingOutMakeTheCountUnknownThenAPurgeEmptiesIt() {
         known(2);
-        for (int left = 1; left >= 0; left--) {
-            run(0.5);
-            assertTrue(s.ballStaged);
-            feed(0.4);
-            run(0.1);
-            assertTrue(s.countKnown);
-            assertEquals(left, s.heldCount);
-        }
+        run(0.5);
+        feed(0.4);
+        assertTrue(s.countKnown);
+        run(0.5);
+        assertTrue("one more try", s.ballStaged);
+        feed(0.4);
+        assertFalse(s.countKnown);
+        assertFalse(s.ballStaged);
+        step();
+        assertEquals("the purge runs by itself, the intake does not", 0.0, m.intakePower(), 0.0);
+        run(m.purgeS + 0.1);
+        assertTrue(s.countKnown);
+        assertEquals(0, s.heldCount);
         run(1.0);
         assertFalse(s.ballStaged);
     }
@@ -303,8 +308,14 @@ public class HoleBeamTest {
     public void thePurgeFirstTurnsTheLaneBackAndKeepsABallItSees() {
         known(2);
         run(0.5);
-        s.countKnown = false;
-        step();
+        feed(0.4);
+        run(0.5);
+        in.feeding = true;
+        run(0.4);
+        in.feeding = false;
+        for (int i = 0; i < 100 && s.countKnown; i++) {
+            step();
+        }
         assertEquals(m.indexerReversePower, m.indexerPower(), 0.0);
         run(m.purgeBackS);
         assertEquals(m.indexerForwardPower, m.indexerPower(), 0.0);
