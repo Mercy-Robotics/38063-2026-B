@@ -104,14 +104,14 @@ public final class FullMatch {
         final String[] last = {""};
         final double[] said = {-9};
         t.run.perLoop(() -> {
-            String now = w.controlled() + "/" + w.launcher().made + "/" + w.hives().tipsBy(0) + "/" + w.launcher().launches;
+            String now = w.controlled() + "/" + w.launcher().made + "/" + w.hives().tipsBy(0) + "/" + w.launcher().launches + "/" + t.run.sup().heldCount + t.run.sup().s2Fault;
             if (!now.equals(last[0]) || t.run.sinceStartS() - said[0] > 3.0) {
                 last[0] = now;
                 said[0] = t.run.sinceStartS();
                 org.firstinspires.ftc.teamcode.superstructure.SuperState u = t.run.sup();
                 System.out.printf("  T%6.2f at (%.2f, %.2f, %.0f) est (%.2f, %.2f) ctl %d held %d made %d/%d tips %d up %d shovel %.0f %s auto %s pts %d zero %s turret %.0f %s%n", t.run.sinceStartS(), t.run.x(), t.run.y(),
                         Math.toDegrees(t.run.heading()), t.run.runner.robot.state().xM, t.run.runner.robot.state().yM, w.controlled(), u.heldCount, w.launcher().made, w.launcher().launches, w.hives().tipsBy(0),
-                        w.hives().upCellCount(0, r.world.nowNs()), r.world.shovelAlphaDeg(), u.goal, t.autonomy.state(), w.referee().points(), u.turretZeroValid, Math.toDegrees(r.world.turretRad()), u.aim + " " + why(t.run.runner.robot.state().fire) + " | fire " + u.fire + " gate " + u.gate + " known " + u.countKnown + " staged " + u.ballStaged + " gf " + u.gateFault + " idx " + u.index + " ask " + t.run.runner.robot.state().requests.fireAsked + " hf " + t.run.runner.robot.state().requests.holdFire + " permit " + t.run.runner.robot.state().fire.permit + " ref " + java.util.Arrays.toString(u.refusal) + " lift " + u.lift + " pose " + u.shovelPose);
+                        w.hives().upCellCount(0, r.world.nowNs()), r.world.shovelAlphaDeg(), u.goal, t.autonomy.state(), w.referee().points(), u.turretZeroValid, Math.toDegrees(r.world.turretRad()), u.aim + " " + why(t.run.runner.robot.state().fire) + " | fire " + u.fire + " gate " + u.gate + " known " + u.countKnown + " staged " + u.ballStaged + " gf " + u.gateFault + " idx " + u.index + " ask " + t.run.runner.robot.state().requests.fireAsked + " hf " + t.run.runner.robot.state().requests.holdFire + " permit " + t.run.runner.robot.state().fire.permit + " ref " + java.util.Arrays.toString(u.refusal) + " lift " + u.lift + " pose " + u.shovelPose + " s2f " + u.s2Fault + " fired " + u.ballFired + " n " + u.launchCount);
             }
         });
         final int[] n = {w.launcher().launches, 0, 0, 0, 0};
