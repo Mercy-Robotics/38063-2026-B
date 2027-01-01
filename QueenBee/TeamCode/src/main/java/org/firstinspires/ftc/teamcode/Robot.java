@@ -40,6 +40,7 @@ import org.firstinspires.ftc.teamcode.telemetry.Dashboard;
 import org.firstinspires.ftc.teamcode.telemetry.Publisher;
 import org.firstinspires.ftc.teamcode.teleop.StartChoice;
 import org.firstinspires.ftc.teamcode.teleop.TeleOpProgram;
+import org.firstinspires.ftc.teamcode.world.HiveCarry;
 
 /**
  * One robot in any world. {@link #update()} runs the 17 {@link LoopSection} steps in order, each inside {@link
@@ -119,6 +120,7 @@ public final class Robot {
     private double seedRequestHeadingRad;
     private long seededLoop = -1;
     private TurretZero.Carry turretCarry;
+    private HiveCarry hiveCarry;
 
     // In LoopSection order.
     private final Runnable[] steps = {this::stepClock, this::stepBulkClear, this::stepRead, this::stepRecordInputs,
@@ -231,6 +233,10 @@ public final class Robot {
      */
     public void turretCarry(TurretZero.Carry c) {
         turretCarry = c;
+    }
+
+    public void hiveCarry(HiveCarry c) {
+        hiveCarry = c;
     }
 
     public Inputs inputs() {
@@ -380,6 +386,7 @@ public final class Robot {
             inputs.match.seedYM = seedRequestYM;
             inputs.match.seedHeadingRad = seedRequestHeadingRad;
             readTurretCarry(inputs.match);
+            readHiveCarry(inputs.match);
         }
         if (parts.replaysExtras()) {
             parts.readExtras(inputs.timing, inputs.tuning, inputs.worker);
@@ -481,6 +488,9 @@ public final class Robot {
         }
         state.sticksOnly = guard.sticksOnly();
         hooks.world.update(inputs, state, ctx);
+        if (hiveCarry != null && inputs.match.opModeKind == MatchInputs.Kind.AUTO) {
+            hooks.world.writeCarry(hiveCarry);
+        }
     }
 
     private void stepIntent() {
@@ -563,6 +573,16 @@ public final class Robot {
             }
             worker.runInline(1);
         }
+    }
+
+    private void readHiveCarry(MatchInputs m) {
+        if (hiveCarry == null || m.opModeKind != MatchInputs.Kind.TELEOP) {
+            return;
+        }
+        if (m.phase != MatchInputs.Phase.INIT) {
+            hiveCarry.valid = false; // used up: a later OpMode knows nothing
+        }
+        m.hiveCarry.copyFrom(hiveCarry);
     }
 
     private void readTurretCarry(MatchInputs m) {

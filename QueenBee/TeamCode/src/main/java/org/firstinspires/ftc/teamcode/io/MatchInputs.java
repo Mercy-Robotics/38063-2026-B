@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.io;
 
+import org.firstinspires.ftc.teamcode.world.HiveCarry;
 import org.firstinspires.ftc.teamcode.game.Alliance;
 import org.firstinspires.ftc.teamcode.logging.LogFields;
 import org.firstinspires.ftc.teamcode.logging.LogRecord;
@@ -33,6 +34,8 @@ public final class MatchInputs implements LogFields {
     public double turretCarryOffsetCounts;
     public long turretCarryRaw;
     public long turretCarryNs;
+    /** AUTO's view of our HIVE, handed to TeleOp in INIT. */
+    public final HiveCarry hiveCarry = new HiveCarry();
 
     @Override
     public void write(LogRecord r) {
@@ -49,6 +52,7 @@ public final class MatchInputs implements LogFields {
         r.putDouble(turretCarryOffsetCounts);
         r.putLong(turretCarryRaw);
         r.putLong(turretCarryNs);
+        hiveCarry.write(r);
     }
 
     @Override
@@ -66,5 +70,6 @@ public final class MatchInputs implements LogFields {
         turretCarryOffsetCounts = r.getDouble();
         turretCarryRaw = r.getLong();
         turretCarryNs = r.getLong();
+        hiveCarry.read(r);
     }
 }

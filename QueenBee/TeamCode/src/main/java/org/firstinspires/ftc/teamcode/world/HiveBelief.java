@@ -24,7 +24,7 @@ public final class HiveBelief {
     /** The end of the AUTO-to-TeleOp transition (s of match time): a later TIP is never an AUTO TIP. */
     public static final double TRANSITION_END_S = 38.0;
     /** Wait after our last release before "no tip" is believed. */
-    private static final double TIP_CONFIRM_S = 1.6; // MEASURE
+    static final double TIP_CONFIRM_S = 1.6; // MEASURE
     /** The partner's assumed TeleOp rate into our up CELL, added in steps. */
     private static final double PARTNER_EQ_PER_S = 0.5;
     private static final double PARTNER_HIT_P = 0.6;
@@ -173,12 +173,31 @@ public final class HiveBelief {
             autoTips++;
         }
         ourUpIsAudience = !upWasAudience;
+        emptyCell();
+        awaitingTip = false;
+        releasedInAutoWindow = false;
+    }
+
+    /** Our up CELL is a fresh one. */
+    public void emptyCell() {
         Arrays.fill(pmf, 0.0);
         pmf[0] = 1.0;
         pollenIn = 0.0;
         nectarIn = 0.0;
-        awaitingTip = false;
-        releasedInAutoWindow = false;
+    }
+
+    public void save(HiveCarry c) {
+        c.upAudience = ourUpIsAudience;
+        copyPmf(c.fill);
+        c.pollenIn = pollenIn;
+        c.nectarIn = nectarIn;
+    }
+
+    public void restore(HiveCarry c) {
+        ourUpIsAudience = c.upAudience;
+        System.arraycopy(c.fill, 0, pmf, 0, BINS);
+        pollenIn = c.pollenIn;
+        nectarIn = c.nectarIn;
     }
 
     /** Time passes. {@code tagsWatching}: the tags would have shown a TIP by now. */
