@@ -301,6 +301,11 @@ public final class Shovel {
         return Math.toRadians(alphaDeg());
     }
 
+    /** {@link #STOW_HOLD_SHORT_DEG} as alpha. */
+    public double stowHoldShortRad() {
+        return Math.toRadians(STOW_HOLD_SHORT_DEG * shaftPerServo);
+    }
+
     /** Alpha averaged over the last {@link #MEAN_READINGS}; NaN before that many. */
     public double meanAlphaRad() {
         if (recentCount < MEAN_READINGS) {

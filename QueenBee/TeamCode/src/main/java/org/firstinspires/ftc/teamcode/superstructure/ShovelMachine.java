@@ -570,7 +570,7 @@ public final class ShovelMachine {
         double a = shovel.alphaRad();
         double mean = shovel.meanAlphaRad();
         // the seated bail is held this far short of STOW, give or take the seat's error
-        double stowExtra = Math.toRadians(Shovel.STOW_HOLD_SHORT_DEG * shovel.shaftPerServo);
+        double stowExtra = shovel.stowHoldShortRad();
         if (at(ShovelPose.STOW, a - stowAlphaRad, mean - stowAlphaRad, stowExtra)) {
             pose = ShovelPose.STOW;
         } else if (at(ShovelPose.GATE, a - gateAlphaRad, mean - gateAlphaRad, 0.0)) {
