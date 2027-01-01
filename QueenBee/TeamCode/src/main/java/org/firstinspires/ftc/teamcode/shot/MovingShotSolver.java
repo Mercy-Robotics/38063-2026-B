@@ -121,6 +121,11 @@ public final class MovingShotSolver {
         return surfaces[slot];
     }
 
+    /** Scores the other lift state on the next solve that can. */
+    public void adviseLift() {
+        liftAdviceDue = true;
+    }
+
     /** True holds the target and the pose offset, so a late fix cannot move a shot that is under way. */
     public void setFeedWindow(boolean open) {
         feedWindow = open;

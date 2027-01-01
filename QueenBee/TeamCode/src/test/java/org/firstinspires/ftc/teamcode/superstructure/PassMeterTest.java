@@ -89,4 +89,53 @@ public class PassMeterTest {
         p.reset();
         assertFalse(p.open());
     }
+
+    /** A row of touching balls at a steady speed past S1's 30 mm window, sampled every loop, from every phase. */
+    @Test
+    public void rowsOfTouchingBallsAreNeverCountedLow() {
+        StringBuilder bad = new StringBuilder();
+        int high = 0;
+        int all = 0;
+        for (double d : new double[] {FieldConfig.PIECE_POLLEN_DIAMETER_M, FieldConfig.PIECE_NECTAR_DIAMETER_M}) {
+            BallType type = d == FieldConfig.PIECE_POLLEN_DIAMETER_M ? BallType.POLLEN : BallType.OWN_NECTAR;
+            for (double mps : new double[] {0.3, 0.7, 1.0, 1.2, 1.4}) {
+                for (int n = 1; n <= 4; n++) {
+                    for (int phase = 0; phase < 10; phase++) {
+                        int got = countRow(n, d, type, mps, 0.02, phase / 10.0);
+                        all++;
+                        high += got > n ? 1 : 0;
+                        if (got < n) {
+                            bad.append(type).append(' ').append(mps).append(" m/s ").append(n).append(" -> ").append(got).append('\n');
+                        }
+                    }
+                }
+            }
+        }
+        assertEquals("counted low", "", bad.toString());
+        assertTrue("counted high " + high + " of " + all, high <= all / 10);
+    }
+
+    private static int countRow(int n, double d, BallType type, double mps, double loopS, double phase) {
+        PassMeter p = new PassMeter();
+        int count = 0;
+        boolean was = false;
+        for (double x = -0.1 + phase * mps * loopS; x < 0.1 + n * d; x += mps * loopS) {
+            boolean now = false;
+            for (int i = 0; i < n; i++) {
+                now |= Math.abs(x - i * d) <= 0.015;
+            }
+            double lane = x * p.ticksPerM;
+            double roller = x * p.intakeTicksPerM;
+            if (now && !was && !p.resume(lane, roller)) {
+                p.onStart(lane, roller);
+            } else if (!now && was) {
+                count += p.onEnd(lane, roller, type);
+            }
+            if (now) {
+                p.seen(lane, roller);
+            }
+            was = now;
+        }
+        return count;
+    }
 }

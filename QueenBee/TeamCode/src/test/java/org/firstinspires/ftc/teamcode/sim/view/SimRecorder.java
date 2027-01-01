@@ -112,6 +112,12 @@ public final class SimRecorder {
     private final int idTagsSeen;
     private final int idTagsUsed;
     private final int[] idHiveBelief = new int[2];
+    private final int idBoxes;
+    private final int idTask;
+    private final double[] boxes = new double[1 + 6 * org.firstinspires.ftc.teamcode.io.WebcamInputs.MAX_DETECTIONS];
+    private long lastFrameKey = -1;
+    private java.util.function.Supplier<String> task;
+    private String lastTask = "";
     private final double[] belief = new double[LimelightInputs.MAX_TAGS];
     private final int idPartner3d;
     private final int idOpponents;
@@ -246,6 +252,8 @@ public final class SimRecorder {
         idTagsUsed = start("Belief/Tags/Used", WpilogWriter.TYPE_DOUBLE_ARRAY, LogMetadataJson.value(null, "Belief", null));
         idHiveBelief[TagMap.HIVE_RED] = start("Belief/Hive/Red", WpilogWriter.TYPE_DOUBLE_ARRAY, LogMetadataJson.value(null, "Belief", null));
         idHiveBelief[TagMap.HIVE_BLUE] = start("Belief/Hive/Blue", WpilogWriter.TYPE_DOUBLE_ARRAY, LogMetadataJson.value(null, "Belief", null));
+        idBoxes = start("Belief/Webcam/Boxes", WpilogWriter.TYPE_DOUBLE_ARRAY, LogMetadataJson.value(null, "Belief", null));
+        idTask = start("Belief/Task", WpilogWriter.TYPE_STRING, LogMetadataJson.value(null, "Belief", null));
         idPartner3d = nextId++; // started with the first agents
         idOpponents = nextId++;
         autonomy = new AScopeView.Autonomy(nextId, true, frame); // the header has every struct schema
@@ -255,6 +263,35 @@ public final class SimRecorder {
     /** The robot's world model for the tracks and the ball map (null: none). */
     public void setWorld(WorldView view) {
         autonomy.setWorld(view);
+    }
+
+    /** What the robot is doing now, as text. */
+    public void setTask(java.util.function.Supplier<String> now) {
+        task = now;
+    }
+
+    /** The webcam frame's boxes: capture time (us), then x, y, w, h (px), class, and ball count for each. */
+    private void writeBoxes(long us) {
+        org.firstinspires.ftc.teamcode.io.WebcamInputs c = runner.robot.inputs().webcam;
+        if (c.connected && c.frameKey != lastFrameKey) {
+            lastFrameKey = c.frameKey;
+            int n = 0;
+            boxes[n++] = (c.captureNs - startNs) / 1000L;
+            for (int i = 0; i < c.count; i++) {
+                boxes[n++] = c.detX[i];
+                boxes[n++] = c.detY[i];
+                boxes[n++] = c.detW[i];
+                boxes[n++] = c.detH[i];
+                boxes[n++] = c.detClass[i];
+                boxes[n++] = c.countEst[i];
+            }
+            w.appendDoubles(idBoxes, us, boxes, n);
+        }
+        String now = task == null ? "" : task.get();
+        if (!now.equals(lastTask)) {
+            lastTask = now;
+            w.appendString(idTask, us, now);
+        }
     }
 
     /** The robot's active path (null: none). */
@@ -321,6 +358,7 @@ public final class SimRecorder {
             w.appendPose(idFieldRobot, us, rs.xM, rs.yM, rs.headingRad);
         }
 
+        writeBoxes(us);
         LimelightInputs ll = runner.robot.inputs().limelight;
         int seen = ll.valid ? ll.tagCount : 0;
         for (int i = 0; i < seen; i++) {

@@ -540,6 +540,10 @@ public final class Robot {
         m.liftM = s.liftM;
         m.liftSpeedMps = s.liftSpeedMps;
         m.liftMoving = s.lift == SuperState.Lift.MOVING || s.lift == SuperState.Lift.REZERO;
+        m.ahead = r.ahead;
+        m.aheadXM = r.aheadXM;
+        m.aheadYM = r.aheadYM;
+        m.aheadHeadingRad = r.aheadHeadingRad;
         m.turretZeroValid = s.turretZeroValid;
         m.turretZeroRad = s.turretZeroRad;
         m.hoodFeedbackValid = s.hoodFeedbackValid;
@@ -561,6 +565,7 @@ public final class Robot {
         double volts = appliedWheelPower * inputs.hub.batteryV;
         shot.update(inputs, state.loc, state.poseValid, state.poseTrusted, q.pinpointLost(), loc.hives(), ctx, overrun,
                 volts, state.shot, state.fire);
+        shot.ahead(state.shotAhead);
         // Set every loop, so a localizer reset never leaves a stale goal.
         q.setGoalCell(shot.goalHive(), shot.goalCell());
     }
