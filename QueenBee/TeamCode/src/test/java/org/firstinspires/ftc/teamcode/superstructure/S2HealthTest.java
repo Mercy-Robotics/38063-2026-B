@@ -45,14 +45,76 @@ public class S2HealthTest {
     }
 
     @Test
-    public void blockedAcrossAGateTurnFaults() {
+    public void blockedAfterTheGateGaveUpFaults() {
         S2Health h = new S2Health();
         h.update(0.0, false, false, true, true, true, false);
-        h.update(h.stuckBlockedS - 0.01, false, false, true, true, false, false);
+        h.update(h.stuckBlockedS - 0.01, false, false, true, true, true, false);
         assertFalse(h.faulted());
-        h.update(h.stuckBlockedS, false, false, true, true, false, false);
+        h.update(h.stuckBlockedS, false, false, true, true, true, false);
         assertTrue(h.faulted());
         assertEquals(S2Health.Why.STUCK_BLOCKED, h.why());
+    }
+
+    /**
+     * The real crank with {@code balls} touching balls, so no loop sees a gap between them: each turn or retry passes one
+     * at the release phase and S2 reads clear only once the last has left. {@code balls} below 0 is a stuck beam. A turn
+     * halted at {@code haltS} is not fed again.
+     */
+    private static S2Health crank(double dt, int balls, double haltS) {
+        GateCrank gate = new GateCrank();
+        S2Health h = new S2Health();
+        boolean blocked = true;
+        boolean passed = false;
+        boolean halted = false;
+        double last = 0.0;
+        for (double t = 0.0; t < 20.0; t += dt) {
+            if (balls != 0 && !halted) {
+                gate.feed(t, false);
+            }
+            if (!halted && t >= haltS) {
+                gate.halt();
+                halted = true;
+            }
+            boolean edge = false;
+            if (gate.phase() < last) {
+                passed = false;
+            }
+            last = gate.phase();
+            if (balls > 0 && !passed && last >= gate.releasePhase) {
+                passed = true;
+                if (--balls == 0) {
+                    blocked = false;
+                    edge = true;
+                }
+            }
+            gate.update(t, dt, edge, blocked);
+            h.update(t, false, false, blocked, true, gate.faulted(), false);
+        }
+        return h;
+    }
+
+    private static final double[] LOOPS = {0.015, 0.02, 0.025};
+
+    @Test
+    public void aTouchingPairWhoseGapNoLoopSeesIsNotAFault() {
+        for (double dt : LOOPS) {
+            assertFalse("loop " + dt, crank(dt, 2, Double.POSITIVE_INFINITY).faulted());
+        }
+    }
+
+    /** HOLD FIRE just after the turn starts: the staged ball stays on S2 for as long as the driver holds. */
+    @Test
+    public void aHaltedTurnThatLeavesItsBallOnTheBeamIsNotAFault() {
+        for (double dt : LOOPS) {
+            assertFalse("loop " + dt, crank(dt, 1, 0.05).faulted());
+        }
+    }
+
+    @Test
+    public void aStuckBeamFaults() {
+        for (double dt : LOOPS) {
+            assertEquals("loop " + dt, S2Health.Why.STUCK_BLOCKED, crank(dt, -1, Double.POSITIVE_INFINITY).why());
+        }
     }
 
     @Test
@@ -61,23 +123,9 @@ public class S2HealthTest {
         for (double t = 0.0; t < 10.0; t += 0.5) {
             h.update(t, false, false, true, false, false, false);   // staged, waiting for its shot
         }
-        h.update(10.0, false, false, true, true, true, false);      // the feed turn starts
-        h.update(10.3, false, false, false, true, true, false);     // the ball leaves the beam
-        assertFalse("the blocked time runs from the turn, not from the staging", h.faulted());
-    }
-
-    @Test
-    public void aBallStagedLongThatStaysThroughATurnFaults() {
-        S2Health h = new S2Health();
-        for (double t = 0.0; t < 10.0; t += 0.5) {
-            h.update(t, false, false, true, false, false, false);
-        }
-        h.update(10.0, false, false, true, true, true, false);
-        h.update(10.0 + h.stuckBlockedS - 0.01, false, false, true, true, false, false);
+        h.update(10.0, false, false, true, true, false, false);     // the feed turn starts
+        h.update(10.3, false, false, false, true, false, false);    // the ball leaves the beam
         assertFalse(h.faulted());
-        h.update(10.0 + h.stuckBlockedS, false, false, true, true, false, false);
-        assertTrue(h.faulted());
-        assertEquals(S2Health.Why.STUCK_BLOCKED, h.why());
     }
 
     @Test
