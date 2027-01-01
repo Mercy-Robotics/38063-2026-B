@@ -424,7 +424,7 @@ public final class Superstructure implements SuperStep {
         r.countsPerS = in.turret.rawCountsPerS;
         r.angleRad = turretNow;
         r.shotPending = fire.state() != SuperState.Fire.IDLE && fire.state() != SuperState.Fire.DONE
-                || !gate.closed() || fire.feeding();
+                || zero.valid() && !gate.closed() || fire.feeding(); // a lost zero stops the turn that would close the gate
         // VERIFY SHOVEL-v2
         r.shovelSafe = (shovel.pose() == ShovelPose.STOW || shovel.pose() == ShovelPose.GATE) && !shovel.docked();
         r.liftInSweepBand = lift.zeroValid() && lift.down();

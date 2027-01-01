@@ -48,6 +48,8 @@ public class GateDipTest {
         int turns;
         int retries;
         boolean beamStuck;
+        /** The next ball waits behind the pads, off S2, until the gate says it is closed. */
+        boolean behindPads;
         boolean beam;
         boolean dipShot;
         double launchS = Double.NaN;
@@ -90,7 +92,7 @@ public class GateDipTest {
         void plant() {
             boolean closed = !crank.open();
             crank.step(fire.gate.power(), STEP);
-            if (closed && crank.open() && lane > 0) {
+            if (closed && crank.open() && lane > 0 && !behindPads) {
                 lane--;
                 launchS = t + climbS;
             }
@@ -105,6 +107,7 @@ public class GateDipTest {
         }
 
         void loop() {
+            behindPads &= !fire.gate.closed();
             assertFalse("closed, with the finger open at " + Math.toDegrees(crank.phaseRad()) + ", " + this,
                     !crank.stuck && fire.gate.closed() && crank.open());
             for (double end = t + dt - 1e-9; t < end;) {
@@ -114,7 +117,7 @@ public class GateDipTest {
             s.clearEvents();
             // the lane turned back takes the balls off S2, and no edge is reported for it
             boolean back = fire.gate.indexerOverride() < 0.0;
-            boolean now = beamStuck || lane > 0 && !back;
+            boolean now = beamStuck || lane > 0 && !back && !behindPads;
             ix.s2Rising = now && !beam;
             ix.s2Falling = beam && !now && !back;
             ix.s2Blocked = now;
@@ -341,6 +344,59 @@ public class GateDipTest {
             r.play(10.0);
             assertEquals(r.toString(), 3, r.out);
             assertFalse(r.toString(), r.s.gateFault);
+        });
+    }
+
+    /** Held open, then the driver's press: the gate is not closed until a turn has ended, and that turn can start. */
+    @Test
+    public void aClearedFaultIsNotAClosedGate() {
+        each((dt, type, dip) -> {
+            for (boolean faultedBeam : new boolean[] {false, true}) {
+                Rig r = new Rig(dt, 3, type, dip);
+                r.beamStuck = true;
+                if (faultedBeam) {
+                    r.s2.stuckBlocked();
+                }
+                r.crank.angleRad = Math.PI;
+                r.crank.stuck = true;
+                r.play(10.0);
+                assertTrue(r.toString(), r.s.gateFault);
+                r.in.fireAsked = false;
+                r.fire.clearFaultByDriver(r.s);
+                for (double end = r.t + 1.0; r.t < end;) {
+                    assertFalse("idle, " + r, r.fire.gate.closed());
+                    r.loop();
+                }
+                int turns = r.turns;
+                r.in.fireAsked = true;
+                for (double end = r.t + 1.0; r.t < end && !r.fire.feeding();) {
+                    assertFalse("before the turn, " + r, r.fire.gate.closed());
+                    r.loop();
+                }
+                assertEquals("the turn starts, " + r, turns + 1, r.turns);
+                while (r.fire.gate.state() != GateCrank.State.IDLE && r.fire.gate.state() != GateCrank.State.FAULT) {
+                    assertFalse("in the turn, " + r, r.fire.gate.closed());
+                    r.loop();
+                }
+                assertEquals(r.toString(), !r.fire.gate.faulted(), r.fire.gate.closed());
+            }
+        });
+    }
+
+    /** The held gate let its ball out, and the closed pads keep the next one off S2: the turn still starts. */
+    @Test
+    public void afterAClearedFaultTheBallBehindThePadsStillGoes() {
+        each((dt, type, dip) -> {
+            Rig r = new Rig(dt, 3, type, dip);
+            r.crank.stuck = true;
+            r.play(6.0);
+            assertTrue(r.toString(), r.s.gateFault);
+            r.crank.stuck = false;
+            r.behindPads = true;
+            r.fire.clearFaultByDriver(r.s);
+            r.play(15.0);
+            assertEquals(r.toString(), 3, r.out);
+            assertTrue(r.toString(), r.fire.gate.closed());
         });
     }
 

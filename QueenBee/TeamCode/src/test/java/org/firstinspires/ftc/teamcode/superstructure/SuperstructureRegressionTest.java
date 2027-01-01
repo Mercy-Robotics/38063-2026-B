@@ -501,6 +501,24 @@ public class SuperstructureRegressionTest {
         }
     }
 
+    /** The gate closes with the next shot, and a lost turret can't shoot: the re-home must not wait for the gate. */
+    @Test
+    public void aClearedGateFaultDoesNotHoldUpALostTurret() {
+        LostTurret t = new LostTurret(0.0);
+        t.r.sup.fire.gate.fault();
+        t.loop();
+        t.r.sup.fire.clearFaultByDriver(t.r.s());
+        assertFalse(t.r.sup.gate.closed());
+        t.zeroCounts += 5000.0;
+        t.count(0.0);
+        t.loop();
+        assertFalse("the jump", t.r.sup.zero.valid());
+        for (int k = 0; k < 3000 && !t.r.sup.zero.valid(); k++) {
+            t.loop();
+        }
+        assertTrue("no re-home", t.r.sup.zero.valid());
+    }
+
     @Test
     public void anObstacleTakenForTheStopNeverSlamsTheOtherStop() {
         for (double shortDeg : new double[] {12.0, 20.0, 60.0, 120.0}) {

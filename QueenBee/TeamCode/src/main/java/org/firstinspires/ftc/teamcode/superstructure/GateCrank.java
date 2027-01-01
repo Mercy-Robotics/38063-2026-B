@@ -258,10 +258,11 @@ public final class GateCrank {
         event = Event.GATE_FAULT;
     }
 
-    /** The driver wants another try; the next turn finds the phase again. */
+    /** The driver wants another try. Nobody knows where the finger is: {@link #closed} stays false until a turn ends. */
     public void clearFault() {
         if (state == State.FAULT) {
             state = State.IDLE;
+            phase = releasePhase;
             phaseKnown = false;
         }
     }
@@ -320,7 +321,7 @@ public final class GateCrank {
         return state == State.FAULT;
     }
 
-    /** IDLE with the finger closed; a turn halted part way is not closed. */
+    /** IDLE with the finger closed; a turn halted part way or a cleared fault is not closed. */
     public boolean closed() {
         return state == State.IDLE && phase <= 1e-6;
     }
