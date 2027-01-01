@@ -21,7 +21,6 @@ final class TimeBudget {
     private final double[] useS = new double[Use.values().length];
     private final int[] tasks = new int[TaskKind.values().length];
     private double stillS;
-    private double searchStillS;
     private double lastS = Double.NaN;
     private double lastShotS = -9.0;
     private int launches = -1;
@@ -134,7 +133,6 @@ final class TimeBudget {
             u = Math.hypot(t.xM - s.xM, t.yM - s.yM) < 0.3 ? Use.COLLECT : Use.TO_BALL;
         }
         useS[u.ordinal()] += dt;
-        searchStillS += u == Use.SEARCH && v < 0.05 ? dt : 0.0;
         String now = (pull ? "PULL " + a.intent().assists().kind() : t.kind + " " + t.targetId) + (t.onTheMove ? " moving" : "")
                 + String.format(Locale.ROOT, " -> (%.2f, %.2f, %.0f)", t.xM, t.yM, Math.toDegrees(t.headingRad));
         if (!now.equals(task)) {
@@ -215,7 +213,6 @@ final class TimeBudget {
             b.append(String.format(Locale.ROOT, " %s %.1f", u, useS[u.ordinal()]));
         }
         b.append(String.format(Locale.ROOT, " | first shot %.2f s after the stop, %.2f s after the leg starts, %d legs", arriveWaitS / Math.max(1, legs), toShotS / Math.max(1, legs), legs));
-        System.out.printf(Locale.ROOT, "SCANSTAT searchStill %.1f standing %.1f load %d%n", searchStillS, stillS, load);
         b.append(String.format(Locale.ROOT, " | count off %.1f of %.1f s | standing %.1f | %.1f balls per trip, %d trips | %d TELEOP TIPs, %.1f s each | tasks", offS, settledS, stillS, load / (double) Math.max(1, trips), trips, teleTips, 120.0 / Math.max(1, teleTips)));
         for (TaskKind k : TaskKind.values()) {
             if (tasks[k.ordinal()] > 0) {

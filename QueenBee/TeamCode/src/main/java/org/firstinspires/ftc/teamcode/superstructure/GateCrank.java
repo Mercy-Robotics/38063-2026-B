@@ -105,7 +105,9 @@ public final class GateCrank {
                     edgeSeen = true;
                     event = Event.RELEASED;
                 }
-                if (edgeSeen && phase >= 1.0) {
+                // a ball that rests with a hole on S2 shows no edge; with a known phase the turn still ends after one turn,
+                // since running on to the timeout is a second turn that can push out another ball
+                if (phase >= 1.0 && (edgeSeen || phaseKnown && !ballStaged)) {
                     finishTurn(tS);
                 } else if (!edgeSeen && tS - stateSinceS >= timeoutS - 1e-9) {
                     suspect = true;
