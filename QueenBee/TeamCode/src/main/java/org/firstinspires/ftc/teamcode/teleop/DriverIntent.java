@@ -2,6 +2,7 @@ package org.firstinspires.ftc.teamcode.teleop;
 
 import org.firstinspires.ftc.teamcode.RobotState;
 import org.firstinspires.ftc.teamcode.config.Bindings;
+import org.firstinspires.ftc.teamcode.config.TuningShadow;
 import org.firstinspires.ftc.teamcode.config.TuningView;
 import org.firstinspires.ftc.teamcode.core.LoopContext;
 import org.firstinspires.ftc.teamcode.game.Alliance;
@@ -143,6 +144,9 @@ public final class DriverIntent implements RequestSource {
         }
         if (reader.pressed(Bindings.Job.START_POSE_NEXT)) {
             start.next();
+        }
+        if (reader.pressed(Bindings.Job.FLOWER_CHECK)) {
+            TuningShadow.toggleFlowerCheck();
         }
         TeleOpMode before = modes.mode();
         if (reader.fired(Bindings.Job.MODE_AUTO_SCORE)) {

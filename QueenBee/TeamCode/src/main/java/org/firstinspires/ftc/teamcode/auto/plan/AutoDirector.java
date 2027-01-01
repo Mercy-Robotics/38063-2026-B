@@ -427,7 +427,7 @@ for (int f = 0; f < PlanField.OUR_FLOWERS; f++) {
         return START;
     }
 
-    /** The script's next volley still completes a TIP in time: worth more than the PARK it may cost. */
+    /** The script's next volley still completes a TIP, and the robot then parks in time at its usual speed (not the p90). */
     private boolean tipFirst(WorldSnapshot snap, double tS, boolean running) {
         if (mode != MODE_SCRIPT) {
             return false;
@@ -449,7 +449,7 @@ for (int f = 0; f < PlanField.OUR_FLOWERS; f++) {
                 continue; // skipped by the script step too
             }
             if (step.kind == TaskKind.COLLECT_LANE && Lanes.lane(step.targetId, snap, cfg, lane)) {
-                t += timing.leg(x, y, h, lane[Lanes.EX], lane[Lanes.EY], lane[Lanes.H]) + (running && i == scriptIdx - 1 ? 0.5 * LANE_S : LANE_S);
+                t += timing.leg(x, y, h, lane[Lanes.EX], lane[Lanes.EY], lane[Lanes.H]) + (running && i == scriptIdx - 1 ? balls > 0 ? 0.0 : 0.5 * LANE_S : LANE_S);
                 x = lane[Lanes.EX];
                 y = lane[Lanes.EY];
                 h = lane[Lanes.H];
@@ -458,10 +458,11 @@ for (int f = 0; f < PlanField.OUR_FLOWERS; f++) {
                 load = spill ? balls * NECTAR_BALLS : balls;
             } else if (step.kind == TaskKind.SHOOT && step.targetId >= 0 && step.targetId < PlanField.PLANNER_SPOTS) {
                 if (PlanField.shotQuality(x, y, h, PlanField.spotAudience(step.targetId)) < 1.0) {
-                    t += timing.leg(x, y, h, step.xM, step.yM, step.headingRad); // else it stops to shoot right there
+                    t += timing.leg(x, y, h, step.xM, step.yM, step.headingRad) + AIM_S; // else it shoots right there, aimed already
                 }
-                t += AIM_S + SHOT_S * balls;
-                return balls > 0 && fill + load >= TIP_FILL && t <= ParkGuard.latestStartS(scorer, x, y, h);
+                t += SHOT_S * balls;
+                return balls > 0 && fill + load >= TIP_FILL
+                        && t + (scorer.parkCostP90(x, y, h) - cfg.parkSettleS) / cfg.timeP90Factor <= TaskScorer.AUTO_END_S - cfg.endStopMarginS;
             } else {
                 return false;
             }

@@ -5,6 +5,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import org.firstinspires.ftc.teamcode.game.BallType;
+import org.firstinspires.ftc.teamcode.io.IndexerOutputs;
 import org.junit.Before;
 import org.junit.Test;
 
@@ -23,6 +24,13 @@ public class IndexMachineTest {
         m.reset(s);
         t = 0.0;
         ticks = 0.0;
+    }
+
+    @Test
+    public void ballsAreTypedAt036Power() {
+        // under the volt limit on any battery, so the limit never changes the sorting speed
+        assertEquals(0.36, m.indexerForwardPower * m.typeSpeedFrac, 1e-9);
+        assertTrue(0.36 < IndexerOutputs.FALLBACK_FORWARD_POWER);
     }
 
     private void step() {
@@ -87,6 +95,31 @@ public class IndexMachineTest {
         pass(BallType.POLLEN, 2.0 * m.pass.passLenPollenTicks);
         assertEquals(2, s.heldCount);
         assertEquals(BallType.POLLEN, s.queue.type(1));
+    }
+
+    @Test
+    public void theFourthBallOfATrainStopsTheIntakeWhileItStillPasses() {
+        known(2);
+        in.collect = true;
+        in.s1PassStart = true;
+        step();
+        assertEquals("the last ball comes in slowly", m.lastBallPower, m.intakePower(), 1e-9);
+        ticks += 3.0 * m.pass.passLenPollenTicks;
+        step();
+        assertEquals(4, s.heldCount);
+        assertEquals(0.0, m.intakePower(), 0.0);
+    }
+
+    @Test
+    public void aHoleInABallIsNotASecondBall() {
+        known(0);
+        in.collect = true;
+        in.intakeTicks = 0.0;
+        pass(BallType.POLLEN, 5.0);
+        in.s1PassStart = true;
+        ticks += 5.0;
+        step();
+        assertEquals(1, s.heldCount);
     }
 
     @Test
@@ -207,11 +240,30 @@ public class IndexMachineTest {
         t += m.stageTimeoutS;
         step();
         assertEquals(0.0, m.indexerPower(), 0.0);
+        assertFalse("a ball may be stuck aboard", s.countKnown);
         in.s2Blocked = true;
         in.s2Rising = true;
         step();
         assertEquals(SuperState.Index.HOLDING, m.state());
         assertTrue(s.ballStaged);
+        assertTrue("S2 found it", s.countKnown);
+        assertEquals(1, s.heldCount);
+    }
+
+    @Test
+    public void aFailedStagingIsPurgedToZeroWithoutACollect() {
+        known(2);
+        step();
+        t += m.stageTimeoutS;
+        step();
+        assertFalse(s.countKnown);
+        step();
+        assertEquals("the lane runs", m.indexerForwardPower, m.indexerPower(), 0.0);
+        assertEquals("the intake does not", 0.0, m.intakePower(), 0.0);
+        t += m.purgeS;
+        step();
+        assertTrue(s.countKnown);
+        assertEquals(0, s.heldCount);
     }
 
     @Test
@@ -221,7 +273,7 @@ public class IndexMachineTest {
         assertEquals(0.0, m.intakePower(), 0.0);
         t += m.throatS;
         step();
-        assertEquals(m.intakePower, m.intakePower(), 0.0);
+        assertTrue(m.intakePower() > 0.0);
     }
 
     @Test
@@ -266,6 +318,7 @@ public class IndexMachineTest {
         in.collect = true;
         step();
         assertEquals(SuperState.Index.COLLECTING, m.state());
+        assertEquals("no new ball while the count is unknown", 0.0, m.intakePower(), 0.0);
         t += m.purgeS;
         step();
         assertTrue(s.countKnown);

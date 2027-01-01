@@ -38,12 +38,12 @@ public final class CellCount {
     private double midTipSinceS = Double.NaN;
     private boolean flipped;
 
-    /** A new OpMode. {@code staged}: the up CELL holds the 3 staged NECTAR; else nothing is known to be in it. */
-    public void reset(boolean staged) {
-        thirds = staged ? STAGED_THIRDS : 0;
-        counted = staged;
-        auto = staged;
-        preloads = staged ? RuleGuards.MAX_CONTROL : 0;
+    /** A new OpMode with {@code inCell} thirds in the up CELL; below 0: nothing is known to be in it. */
+    public void reset(int inCell) {
+        thirds = Math.max(0, inCell);
+        counted = inCell >= 0;
+        auto = inCell == STAGED_THIRDS;
+        preloads = inCell == STAGED_THIRDS ? RuleGuards.MAX_CONTROL : 0;
         lastReleaseS = Double.NEGATIVE_INFINITY;
         showsByS = Double.NEGATIVE_INFINITY;
         lastSide = -1;
@@ -53,7 +53,10 @@ public final class CellCount {
 
     /** One of our balls left toward the up CELL. */
     public void fired(BallType piece, double releaseS, double flightS) {
-        thirds += piece != null && piece.isNectar() ? NECTAR_THIRDS : POLLEN_THIRDS;
+        boolean nectar = piece != null && piece.isNectar();
+        // an untyped ball that would fill it as NECTAR may have: wait for the tags instead of wasting the next one
+        boolean maybe = (piece == null || piece == BallType.UNKNOWN) && thirds + NECTAR_THIRDS >= TIP_THIRDS;
+        thirds += nectar || maybe ? NECTAR_THIRDS : POLLEN_THIRDS;
         preloads--;
         lastReleaseS = releaseS;
         showsByS = releaseS + flightS + TIP_SHOWS_S;
@@ -107,6 +110,11 @@ public final class CellCount {
     /** The tags have confirmed this swing's TIP. */
     public boolean flipped() {
         return flipped;
+    }
+
+    /** What the next OpMode starts with: unknown when a TIP is due or under way, or balls were never counted. */
+    public int carry() {
+        return counted && !full() && Double.isNaN(midTipSinceS) ? thirds : -1;
     }
 
     public int thirds() {

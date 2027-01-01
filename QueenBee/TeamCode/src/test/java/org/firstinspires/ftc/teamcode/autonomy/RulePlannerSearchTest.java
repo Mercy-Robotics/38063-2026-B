@@ -126,6 +126,10 @@ public class RulePlannerSearchTest {
         assertTrue(plan().yM > 1.8);
         rules.aim(true, false, true, 100.1 + RulePlanner.LOOK_OTHER_S);
         assertTrue(plan().yM < 1.8);
+        rules.lookFromOtherSide(120.0);
+        rules.lookFromOtherSide(123.0);
+        rules.aim(true, false, true, 123.1);
+        assertTrue("none there either: back to the believed side", plan().yM < 1.8);
     }
 
     @Test
@@ -138,18 +142,21 @@ public class RulePlannerSearchTest {
         ball(3.0, 1.2);
         Task t = plan();
         assertEquals(TaskKind.COLLECT_SEEN, t.kind);
-        assertEquals(1, t.targetId);
+        // one capture drive now lines up through several balls, so the group of three can start at any of them
+        assertNotEquals("not the single ball", 0, t.targetId);
+        assertTrue("the drive takes more than one of them", t.count >= 2);
     }
 
     @Test
     public void aGoodShotIsTakenOnTheWayToTheNextBall() {
         w.heldCount = 4;
-        ball(0.9, 0.6);
+        ball(0.7, 0.6); // at x 0.9 the approach is inside the official HIVE's keep-out (it is wider than the old one)
         assertFalse(plan().onTheMove);
         rules.shotGood(true);
         Task t = plan();
         assertEquals(TaskKind.SHOOT, t.kind);
         assertTrue(t.onTheMove);
-        assertEquals("the approach pose of the ball", 0.6 + RulePlanner.APPROACH_M, t.yM, 1e-6);
+        // the approach may turn to stay clear, so its distance from the ball is checked, not its y
+        assertEquals("the approach pose of the ball", RulePlanner.APPROACH_M, Math.hypot(t.xM - 0.7, t.yM - 0.6), 1e-6);
     }
 }

@@ -8,12 +8,14 @@ import org.firstinspires.ftc.teamcode.subsystems.Shovel;
 /**
  * The FLOWER shovel (PROVISIONAL [VERIFY SHOVEL-v2]). It takes balls only from a FLOWER column.
  * <ul>
- * <li>STOW: seats on its contact, re-reads the reference there, then goes limp.</li>
+ * <li>STOW: seats on its contact, re-reads the reference there, then holds just short of it (the CAD has no detent).
+ * Limp if the contact was never measured, or while STOW_SERVO_POS is the placeholder.</li>
  * <li>TO_GATE, GATE: the mouth closed with balls aboard, at 4 held (G407), or with an opponent NECTAR (G408). Never
  * while docked.</li>
  * <li>A pull: SWEEP_OUT, DOCK, SEAT (reads the INSERT reference), DRAIN (tilts up in steps until the balls stop), HOLD,
  * BACK_OFF, SWEEP_IN. While docked the only move is DRAIN to INSERT.</li>
- * <li>FAULT: hold and limp, on missing feedback, a timeout, or a slipped hub.</li>
+ * <li>STOP: a move is stopped where it is; no state runs.</li>
+ * <li>FAULT: hold and limp, on missing feedback, a timeout, or a servo off its spline or gear.</li>
  * </ul>
  * It decides; {@link Shovel} writes.
  */
@@ -42,6 +44,8 @@ public final class ShovelMachine {
         /** Under the forced park: the drain fits before the forced start. */
         public boolean drainFitsBeforePark;
         public boolean disabled;
+        /** STOP, a rule stop, or a FATAL: nothing new moves, and nothing is let fall. */
+        public boolean stopped;
         public boolean liftDown;
         public boolean s2Fault;
         /** Distance beyond the docked range (m); NaN when unknown. */
@@ -65,14 +69,14 @@ public final class ShovelMachine {
     public double gateAlphaRad = Math.toRadians(29.0);
     public double insertAlphaRad = 0.0;
     public double drainLowRad = Math.toRadians(8.5);
-    // straight to the ceiling: 57 of 60 simulated pulls give all 4 there, and the steps up to it only cost time
-    public double drainRad = Math.toRadians(13.0);
-    public double drainHighRad = Math.toRadians(13.0);
-    public double drainCapRad = Math.toRadians(13.0);
+    // straight to the CAD's 2 mm line to the wall bracket: in the sim 40 of 40 AUTO pulls give all 4 there, as at 11 to 13
+    public double drainRad = Math.toRadians(9.9);
+    public double drainHighRad = Math.toRadians(9.9);
+    public double drainCapRad = Math.toRadians(9.9);
     public boolean ridingSet = false;
-    public double ridingDrainRad = Math.toRadians(9.0);
-    public double ridingDrainHighRad = Math.toRadians(9.2);
-    public double ridingDrainCapRad = Math.toRadians(9.9);
+    public double ridingDrainRad = Math.toRadians(11.0);
+    public double ridingDrainHighRad = Math.toRadians(11.5);
+    public double ridingDrainCapRad = Math.toRadians(12.22);
     public double stageStepRad = Math.toRadians(1.0);
     public double stageWaitS = 0.10;
     /** With no ball: the stack ran out, or the ceiling gives nothing. The first ball takes up to 0.9 s from the tilt to S1. MEASURE */
@@ -99,7 +103,7 @@ public final class ShovelMachine {
     public boolean matchLock = MatchLock.MATCH_LOCK;
 
     /** The staged drain's ceiling. */
-    public static final double STAGE_MAX_RAD = Math.toRadians(13.0);
+    public static final double STAGE_MAX_RAD = Math.toRadians(Double.parseDouble(System.getProperty("dm", "9.9")));
 
     private static final String[] NAMES = {
             "Shovel.GATE_ALPHA_DEG", "Shovel.DRAIN_DEG", "Shovel.PULL_BENCH_PASSED"};
@@ -126,6 +130,7 @@ public final class ShovelMachine {
     /** READY reached INSERT (latched: the feedback noise crosses the arrive band). */
     private boolean atInsert;
     private boolean shotsOut;
+    private boolean wasStopped;
 
     public ShovelMachine(Shovel shovel) {
         this.shovel = shovel;
@@ -143,6 +148,7 @@ public final class ShovelMachine {
     public void reset(double tS) {
         go(SuperState.Shovel.STOW, tS);
         stowSeated = false;
+        wasStopped = false;
         faultLatched = false;
         refusal = Refusal.NONE;
         shovel.none();
@@ -233,12 +239,13 @@ public final class ShovelMachine {
         wantsDock = false;
         wantsBackOff = false;
         feedbackLess = !shovel.feedbackOk();
-        if (in.disabled) {
-            // the pit switch
+        if (in.disabled || !shovel.stowMeasured()) {
+            // the pit switch, or STOW_SERVO_POS never measured (find it with Kinetic's Device Tester first)
             shovel.limp();
             state = SuperState.Shovel.STOW;
+            stowSeated = false;
             pose = ShovelPose.STOW;
-            refusal = in.pullAsked ? Refusal.PIT_DISABLED : Refusal.NONE;
+            refusal = !in.pullAsked ? Refusal.NONE : in.disabled ? Refusal.PIT_DISABLED : Refusal.SHOVEL_FAULT;
             return;
         }
         if (!in.started) {
@@ -247,6 +254,23 @@ public final class ShovelMachine {
             shovel.none();
             classify();
             return;
+        }
+        if (in.stopped) {
+            // once: a move is stopped where it is; GATE, DRAIN, and a seated STOW keep their command
+            boolean settled = state == SuperState.Shovel.GATE || state == SuperState.Shovel.DRAIN
+                    || (state == SuperState.Shovel.STOW && stowSeated);
+            if (!wasStopped && !settled) {
+                shovel.freeze();
+            }
+            wasStopped = true;
+            classify();
+            return;
+        }
+        if (wasStopped) {
+            // released: the same state, its timers started again
+            wasStopped = false;
+            go(state, in.tS);
+            stageSinceS = Double.NaN;
         }
         if (feedbackLess && (docked() || state == SuperState.Shovel.SWEEP_OUT)) {
             // the feedback went missing out of STOW and GATE
@@ -280,14 +304,18 @@ public final class ShovelMachine {
                 break;
             case DOCK:
                 shovel.commandAlphaRad(insertAlphaRad);
+                still(in.tS); // it settles at its stop on the way in
                 wantsDock = true;
                 if (holdAsked(in)) {
                     go(SuperState.Shovel.HOLD, in.tS);
                 } else if (in.docked) {
                     if (dockAligned(in)) {
                         if (in.pocketsKnownEmpty && !in.pocketBall) {
+                            double ref = stillRefRad;
+                            double since = stillSinceS;
                             go(SuperState.Shovel.SEAT, in.tS);
-                            stillSinceS = Double.NaN;
+                            stillRefRad = ref;
+                            stillSinceS = since;
                         } else {
                             refusal = Refusal.SHOVEL_POCKET;
                         }
@@ -392,14 +420,14 @@ public final class ShovelMachine {
             return;
         }
         if (stowSeated) {
-            shovel.limp();
+            shovel.holdStow();
             return;
         }
         shovel.commandAlphaRad(stowAlphaRad);
         if (feedbackLess) {
             if (in.tS - sinceS >= moveTimeoutS - 1e-9) {
                 stowSeated = true;
-                shovel.limp();
+                shovel.holdStow();
             }
             return;
         }
@@ -407,13 +435,13 @@ public final class ShovelMachine {
             double a = shovel.alphaRad();
             if (Math.abs(a - stowAlphaRad) > fbFaultBandRad) {
                 if (in.tS - sinceS >= moveTimeoutS - 1e-9) {
-                    fault(in.tS); // a slipped hub: before that the servo has not started to move
+                    fault(in.tS); // the servo moved on its spline or gear: before that it has not started to move
                 }
                 return;
             }
             shovel.referenceStowHere();
             stowSeated = true;
-            shovel.limp();
+            shovel.holdStow();
         } else if (in.tS - sinceS >= moveTimeoutS + seatTimeoutS - 1e-9) {
             fault(in.tS);
         }

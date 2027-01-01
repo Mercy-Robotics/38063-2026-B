@@ -32,7 +32,7 @@ public final class GateCrank {
     public double firstTimeoutFactor = 2.0;
     /** Recovery's indexer reverse (s). */
     public double reverseS = 0.15;
-    public double reversePower = -0.35;
+    public double reversePower = -0.4;
     /** Added to the slow finish's estimated time (s). */
     public double finishMarginS = 0.3;
 

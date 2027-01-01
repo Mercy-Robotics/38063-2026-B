@@ -641,6 +641,10 @@ public final class SimWorld {
         return flywheel.power.value;
     }
 
+    public double batteryVolts() {
+        return battery.volts;
+    }
+
     public double indexerPower() {
         return indexer.power.value;
     }

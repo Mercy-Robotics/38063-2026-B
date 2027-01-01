@@ -71,6 +71,8 @@ public final class AutoRequestSource implements RequestSource {
     private int lastButtons;
     private double confirmFromS = Double.NaN;
     private int tuningSeen = -1;
+    /** True at first: a trigger already down is not a press. */
+    private boolean lastLeftTrigger = true;
     private long seq;
     private boolean started;
     private double startTS;
@@ -232,6 +234,11 @@ private void initLoop(Inputs in) {
         } else if ((pressed & GamepadInputs.DPAD_UP) != 0) {
             setChoice(choice - 1 < 0 ? choices() - 1 : choice - 1);
         }
+        boolean lt = in.gamepad.leftTrigger[0] > 0.5;
+        if (lt && !lastLeftTrigger) {
+            TuningShadow.toggleFlowerCheck();
+        }
+        lastLeftTrigger = lt;
         int t = TuningShadow.changeCount();
         if (t != tuningSeen && view != null) {
             tuningSeen = t;
