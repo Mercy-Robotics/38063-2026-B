@@ -87,6 +87,7 @@ public class QbAuto extends OpMode {
         @Override
         void init(OpMode op) {
             super.init(op);
+            ALLIANCE_CARRY.picked = null; // a new match
             source = (AutoRequestSource) robot.hooks().requests;
             KineticSetup.autoControls(name);
             show();
@@ -101,6 +102,9 @@ public class QbAuto extends OpMode {
                 }
                 // on a press or a change only: a seed every loop would block the gyro zero
                 boolean pressed = op.gamepad1.x || op.gamepad1.b;
+                if (pressed) {
+                    ALLIANCE_CARRY.picked = alliance;
+                }
                 if (seededChoice != source.choice() || seededAlliance != alliance || pressed && !lastPressed) {
                     seed();
                 }

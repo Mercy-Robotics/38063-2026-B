@@ -8,6 +8,7 @@ import org.firstinspires.ftc.teamcode.RobotHooks;
 import org.firstinspires.ftc.teamcode.core.Alerts;
 import org.firstinspires.ftc.teamcode.core.ComputeWorker;
 import org.firstinspires.ftc.teamcode.core.MonotonicClock;
+import org.firstinspires.ftc.teamcode.game.Alliance;
 import org.firstinspires.ftc.teamcode.logging.InputRecorder;
 import org.firstinspires.ftc.teamcode.io.MatchInputs;
 import org.firstinspires.ftc.teamcode.io.hardware.HardwareParts;
@@ -29,6 +30,14 @@ abstract class RobotRunner implements MatchSource {
     /** AUTO's turret zero, kept for the TeleOp that follows in the same app process. */
     private static final TurretZero.Carry TURRET_CARRY = new TurretZero.Carry();
     private static final HiveCarry HIVE_CARRY = new HiveCarry();
+    /** The alliance picked in AUTO INIT, for the TeleOp that follows. */
+    static final AllianceCarry ALLIANCE_CARRY = new AllianceCarry();
+
+    static final class AllianceCarry {
+        /** Null: nobody picked one. */
+        Alliance picked;
+    }
+
     private final MatchInputs.Kind kind;
     final String name;
     private final ShotSurfaceRebuild.Carry shotCarry;

@@ -427,6 +427,11 @@ public final class DriverIntent implements RequestSource {
         return alliance;
     }
 
+    /** The driver picked the alliance in this INIT. */
+    public boolean allianceSet() {
+        return allianceSet;
+    }
+
     public TeleOpMode mode() {
         return modes.mode();
     }

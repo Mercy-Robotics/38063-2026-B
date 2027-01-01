@@ -61,6 +61,8 @@ public final class DsScreen {
         public CharSequence alert;
         public CharSequence endgame;
         public String startChoice = "NONE";
+        /** AUTO or this INIT picked the alliance. */
+        public boolean allianceChosen;
         /** The turret zero confirm was refused: AUTO's zero is kept. */
         public boolean keptTurretZero;
         /** The forced park will drive the robot at the end of this OpMode. */
@@ -86,6 +88,7 @@ public final class DsScreen {
     private final int[] disableSlots = new int[DISABLES.length];
     private CharSequence alert;
     private Superstructure machines;
+    private boolean allianceFromAuto;
     private double nextS = Double.NEGATIVE_INFINITY;
     private double loopSumS;
     private double loopMaxS;
@@ -108,6 +111,10 @@ public final class DsScreen {
     /** The machines whose refusals the screen names; null without them. */
     public void setSuperstructure(Superstructure m) {
         machines = m;
+    }
+
+    public void setAllianceFromAuto(boolean picked) {
+        allianceFromAuto = picked;
     }
 
     public void setSurface(String s) {
@@ -146,6 +153,7 @@ public final class DsScreen {
                 : alert;
         CharSequence line = intent.forcedPark().line();
         d.endgame = line.length() > 0 ? line : null;
+        d.allianceChosen = allianceFromAuto || intent.allianceSet();
         d.keptTurretZero = machines != null && machines.zero.keptCarry();
         d.forcedPark = !intent.forcedPark().disabled();
         d.startChoice = intent.startChoice().label();
@@ -256,6 +264,10 @@ public final class DsScreen {
     private void buildInit() {
         newLine();
         sb.append("INIT  ").append(in.mode.name()).append("  ").append(in.alliance.name());
+        if (!in.allianceChosen) {
+            newLine();
+            sb.append("NO ALLIANCE PICKED: D-pad left RED, right BLUE");
+        }
         newLine();
         sb.append("Start: ").append(in.startChoice).append("  Balls: ");
         if (in.countEntry >= 0) {
