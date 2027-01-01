@@ -43,6 +43,8 @@ public final class Shovel {
 
     private final Tunables tunables = new Tunables(NAMES);
     private Drive drive = Drive.NONE;
+    /** The last apply() that sent anything sent a position, not limp. */
+    private boolean powered;
     private double cmdServoDeg = Double.NaN;
     private double stowRefV = Double.NaN;
     private double insertRefServoDeg = Double.NaN;
@@ -131,6 +133,18 @@ public final class Shovel {
         return true;
     }
 
+    /** The measured angle in the command's frame (the tuned STOW volts, not the re-read ones). */
+    private double commandedFrameDeg() {
+        return (volts - fbVAtStow) / (fbVAtInsert - fbVAtStow) * insertServoDeg();
+    }
+
+    /** Stops a move where the bail is. A limp servo stays limp; without feedback nothing new is sent. */
+    public void freeze() {
+        if (powered) {
+            command(feedbackOk ? commandedFrameDeg() : Double.NaN);
+        }
+    }
+
     public boolean referenceInsert() {
         if (Double.isNaN(servoDeg)) {
             return false;
@@ -153,11 +167,13 @@ public final class Shovel {
     public void apply(ShovelOutputs out) {
         switch (drive) {
             case HOLD_POSITION:
+                powered = true;
                 out.commanded = true;
                 out.positionCmd = positionFor(cmdServoDeg);
                 out.pwmEnabled = true;
                 break;
             case LIMP:
+                powered = false;
                 out.commanded = false;
                 out.pwmEnabled = false;
                 break;

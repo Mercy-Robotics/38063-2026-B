@@ -4,6 +4,9 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import org.firstinspires.ftc.teamcode.config.QbTuning;
+import org.firstinspires.ftc.teamcode.config.TuningShadow;
+import org.firstinspires.ftc.teamcode.config.TuningSnapshot;
 import org.firstinspires.ftc.teamcode.io.MatchInputs;
 import org.junit.Test;
 
@@ -56,6 +59,25 @@ public class SuperstructureRegressionTest {
         }
         assertTrue("the intake never ran forward", ran);
         assertEquals(SuperState.Pocket.UNKNOWN, r.s().pocketRight);
+    }
+
+    @Test
+    public void aRuleStopSendsTheShovelNothingNew() {
+        TuningSnapshot saved = TuningSnapshot.take();
+        try {
+            QbTuning.Shovel.STOW_SERVO_POS = 0.93; // a measured robot
+            TuningShadow.bump();
+            SuperRig r = new SuperRig();
+            r.startTeleOp();
+            r.loop();
+            assertTrue("moving to STOW", r.out.shovel.commanded);
+            r.req.ask(Goal.IDLE, Requests.Source.RULE);
+            r.loop();
+            assertFalse("a stop sent the shovel a move", r.out.shovel.commanded);
+        } finally {
+            saved.restore();
+            TuningShadow.bump();
+        }
     }
 
     @Test

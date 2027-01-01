@@ -105,6 +105,54 @@ public class ShovelMachineTest {
     }
 
     @Test
+    public void stopFreezesAMoveAndReleaseFinishesIt() {
+        seatStow();
+        in.held = 4;
+        in.ballsAboard = true;
+        for (int k = 0; k < 5; k++) {
+            step();
+        }
+        assertEquals(SuperState.Shovel.TO_GATE, m.state());
+        double at = servoDeg;
+        in.stopped = true;
+        for (int k = 0; k < 100; k++) {
+            step();
+        }
+        assertEquals(at, servoDeg, 0.5);
+        assertEquals(SuperState.Shovel.TO_GATE, m.state());
+        assertEquals(Shovel.Drive.HOLD_POSITION, shovel.drive());
+        in.stopped = false;
+        runUntil(SuperState.Shovel.GATE, 3.0);
+    }
+
+    @Test
+    public void stopCancelsAPullAndKeepsASettledShovelAsItIs() {
+        seatStow();
+        step();
+        Shovel.Drive seated = shovel.drive();
+        in.stopped = true;
+        in.pullAsked = true;
+        step();
+        assertEquals(SuperState.Shovel.STOW, m.state());
+        assertEquals(seated, shovel.drive());
+        in.stopped = false;
+        in.pullAsked = false;
+        in.held = 4;
+        in.ballsAboard = true;
+        runUntil(SuperState.Shovel.GATE, 3.0);
+        step();
+        double cmd = shovel.commandServoDeg();
+        in.stopped = true;
+        in.held = 0;
+        in.ballsAboard = false;
+        in.collectAsked = true;
+        step();
+        assertEquals(SuperState.Shovel.GATE, m.state());
+        assertEquals(cmd, shovel.commandServoDeg(), 0.0);
+        assertEquals(Shovel.Drive.HOLD_POSITION, shovel.drive());
+    }
+
+    @Test
     public void fourHeldGoesToGateAndHoldsIt() {
         seatStow();
         in.held = 4;

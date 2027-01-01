@@ -54,6 +54,24 @@ public class ShovelTest {
     }
 
     @Test
+    public void freezeHoldsTheMeasuredAngleAndNeverPowersALimpServo() {
+        Shovel s = mapped();
+        ShovelOutputs out = new ShovelOutputs();
+        s.read(volts(1.5), 0.02); // halfway
+        s.limp();
+        s.apply(out);
+        s.none(); // the superstructure's guard does this to a limp servo
+        s.apply(out);
+        s.freeze();
+        assertEquals(Shovel.Drive.NONE, s.drive());
+        s.command(10.0);
+        s.apply(out);
+        s.freeze();
+        assertEquals(Shovel.Drive.HOLD_POSITION, s.drive());
+        assertEquals(s.insertServoDeg() / 2.0, s.commandServoDeg(), 1e-9);
+    }
+
+    @Test
     public void theServoPositionIsClamped() {
         Shovel s = new Shovel();
         assertEquals(s.stowServoPos, s.positionFor(0.0), 1e-12);

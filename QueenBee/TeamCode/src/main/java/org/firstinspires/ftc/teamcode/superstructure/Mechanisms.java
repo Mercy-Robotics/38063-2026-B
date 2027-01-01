@@ -59,7 +59,7 @@ public final class Mechanisms {
         double v = in.hub.batteryV;
         if (!enabled) {
             out.safeMechanisms();
-            shovel.apply(out.shovel); // the shovel's NONE or LIMP only
+            shovel.apply(out.shovel); // NONE, LIMP, or a hold: ShovelMachine starts no move when stopped
             return;
         }
         out.turret.power = turret.update(in.turret.rawCounts, turretOffsetCounts, in.turret.rawCountsPerS,

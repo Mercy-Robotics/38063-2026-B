@@ -13,6 +13,7 @@ import org.firstinspires.ftc.teamcode.subsystems.Shovel;
  * while docked.</li>
  * <li>A pull: SWEEP_OUT, DOCK, SEAT (reads the INSERT reference), DRAIN (tilts up in steps until the balls stop), HOLD,
  * BACK_OFF, SWEEP_IN. While docked the only move is DRAIN to INSERT.</li>
+ * <li>STOP: a move is stopped where it is; no state runs.</li>
  * <li>FAULT: hold and limp, on missing feedback, a timeout, or a slipped hub.</li>
  * </ul>
  * It decides; {@link Shovel} writes.
@@ -38,6 +39,8 @@ public final class ShovelMachine {
         /** Under the forced park: the drain fits before the forced start. */
         public boolean drainFitsBeforePark;
         public boolean disabled;
+        /** STOP, a rule stop, or a FATAL: nothing new moves, and nothing is let fall. */
+        public boolean stopped;
         public boolean liftDown;
         public boolean s2Fault;
         /** Distance beyond the docked range (m); NaN when unknown. */
@@ -110,6 +113,7 @@ public final class ShovelMachine {
     private boolean wantsBackOff;
     private ShovelPose pose = ShovelPose.STOW;
     private boolean feedbackLess;
+    private boolean wasStopped;
 
     public ShovelMachine(Shovel shovel) {
         this.shovel = shovel;
@@ -127,6 +131,7 @@ public final class ShovelMachine {
     public void reset(double tS) {
         go(SuperState.Shovel.STOW, tS);
         stowSeated = false;
+        wasStopped = false;
         faultLatched = false;
         refusal = Refusal.NONE;
         shovel.none();
@@ -230,6 +235,23 @@ public final class ShovelMachine {
             shovel.none();
             classify();
             return;
+        }
+        if (in.stopped) {
+            // once: a move is stopped where it is; GATE, DRAIN, and a seated STOW keep their command
+            boolean settled = state == SuperState.Shovel.GATE || state == SuperState.Shovel.DRAIN
+                    || (state == SuperState.Shovel.STOW && stowSeated);
+            if (!wasStopped && !settled) {
+                shovel.freeze();
+            }
+            wasStopped = true;
+            classify();
+            return;
+        }
+        if (wasStopped) {
+            // released: the same state, its timers started again
+            wasStopped = false;
+            go(state, in.tS);
+            stageSinceS = Double.NaN;
         }
         if (feedbackLess && (docked() || state == SuperState.Shovel.SWEEP_OUT)) {
             // the feedback went missing out of STOW and GATE

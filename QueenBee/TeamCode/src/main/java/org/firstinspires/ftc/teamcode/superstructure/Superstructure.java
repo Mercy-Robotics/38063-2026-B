@@ -305,7 +305,9 @@ public final class Superstructure implements SuperStep {
         setTurret(state, s, turretNow, liftNow, hoodValid);
         double liftCmd = setLift(turretNow, liftNow, hoodValid);
         setHoodAndWheel(s, g, turretNow, liftNow, liftCmd, hoodValid);
-        guardShovel(liftNow, liftCmd, turretNow, hoodValid);
+        if (!shovelArgs.stopped) { // the guard's none() would cancel the freeze
+            guardShovel(liftNow, liftCmd, turretNow, hoodValid);
+        }
         setRollers(s, g, t);
         mech.turretZeroValid = zero.valid();
         mech.turretOffsetCounts = zero.offsetCounts();
@@ -639,6 +641,7 @@ public final class Superstructure implements SuperStep {
         x.forcedPark = req.forcedParkActive();
         x.drainFitsBeforePark = dock.drainFitsBeforePark;
         x.disabled = degraded.disableShovel;
+        x.stopped = stopAll || degraded.fatal();
         x.liftDown = lift.zeroValid() && lift.down();
         x.s2Fault = s.s2Fault;
         x.intakeForward = index.intakePower() > 0.0;
