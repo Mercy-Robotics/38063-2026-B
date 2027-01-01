@@ -265,6 +265,10 @@ public final class DsScreen {
                 sb.append(" (hold RS 1 s on the ZERO stop)");
             }
         }
+        if (s != null && s.gatePhaseRad > 0.0) {
+            newLine();
+            sb.append("Gate not closed: check the finger by eye");
+        }
         newLine();
         sb.append("Surface: ").append(in.surface == null ? "--" : in.surface);
         if (in.disableCount > 0) {

@@ -4,6 +4,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import org.firstinspires.ftc.teamcode.shot.FireMode;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.firstinspires.ftc.teamcode.config.QbTuning;
 import org.firstinspires.ftc.teamcode.config.TuningShadow;
@@ -12,6 +13,7 @@ import org.firstinspires.ftc.teamcode.io.MatchInputs;
 import org.firstinspires.ftc.teamcode.subsystems.Shovel;
 import org.firstinspires.ftc.teamcode.subsystems.Turret;
 import org.firstinspires.ftc.teamcode.teleop.TeleOpMode;
+import org.firstinspires.ftc.teamcode.telemetry.DsScreen;
 import org.junit.Test;
 
 public class SuperstructureRegressionTest {
@@ -48,6 +50,12 @@ public class SuperstructureRegressionTest {
         first.loop();
         next.sup.reset(next.state, 0.0);
         assertFalse(next.sup.gate.closed());
+        next.loop();
+        DsScreen screen = new DsScreen(next.state.tuning);
+        screen.in().init = true;
+        screen.in().sup = next.s();
+        screen.update(0.0);
+        assertTrue("INIT says so", screen.text().toString().contains("Gate not closed"));
         next.startTeleOp();
         for (int i = 0; i < 30; i++) {
             next.req.clear();
@@ -69,6 +77,55 @@ public class SuperstructureRegressionTest {
         }
         assertTrue("after the retry the lane feeds", fed);
         GateCrank.forgetLeftOpen();
+    }
+
+    /** A turn halted by a hub dropout after its ball left: a self-driving robot turns the finger home itself. */
+    @Test
+    public void aSelfDrivingRobotClosesAGateLeftPartOpen() {
+        for (boolean auto : new boolean[] {true, false}) {
+            TuningSnapshot saved = TuningSnapshot.take();
+            SuperRig r = new SuperRig();
+            QbTuning.Pit.DISABLE_TURRET = true; // the rig's turret does not move: driven, it would lose its zero
+            r.state.tuning = new TuningShadow();
+            r.in.match.opModeKind = auto ? MatchInputs.Kind.AUTO : MatchInputs.Kind.TELEOP;
+            r.req.initConfirm = true;
+            r.req.countEntry = 3;
+            r.loop();
+            r.req.initConfirm = false;
+            r.req.countEntry = Requests.NO_COUNT_ENTRY;
+            r.in.match.phase = MatchInputs.Phase.RUNNING;
+            r.in.match.started = true;
+            r.loop();
+            GateCrank gate = r.sup.gate;
+            assertTrue(gate.feed(r.ctx.tS, false));
+            gate.update(r.ctx.tS, DT, true, false);
+            gate.halt();
+            assertFalse(gate.closed());
+            double turns = gate.releasePhase;
+            boolean fed = false;
+            for (int i = 0; i < 100 && !fed; i++) {
+                r.req.clear();
+                r.req.fireMode = FireMode.HAND_SHOT; // a preset, so that the held balls spin the wheel
+                if (!auto) {
+                    r.req.mode = TeleOpMode.AUTONOMOUS;
+                }
+                r.req.ask(Goal.COLLECT, Requests.Source.DRIVER);
+                r.loop();
+                assertFalse(r.s().gateFault);
+                assertTrue("no push while open", gate.closed() || r.out.indexer.rollerPower <= 0.0);
+                if (!gate.closed()) {
+                    assertEquals("the wheel is off", 0.0, r.out.shooter.wheelPower, 0.0);
+                    assertTrue("slowly", gate.power() <= gate.slowPower);
+                }
+                turns += gate.rateTurnsPerS * gate.power() / gate.feedPower * DT;
+                fed = r.out.indexer.rollerPower > 0.0;
+            }
+            assertTrue("shooting goes on", fed);
+            assertTrue("the wheel spins again", r.out.shooter.wheelPower > 0.0);
+            assertEquals(1.0, turns, gate.rateTurnsPerS * DT);
+            GateCrank.forgetLeftOpen();
+            saved.restore();
+        }
     }
 
     @Test

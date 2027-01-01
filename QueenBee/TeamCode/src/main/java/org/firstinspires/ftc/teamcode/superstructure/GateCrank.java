@@ -65,6 +65,7 @@ public final class GateCrank {
     private double phase;
     private boolean phaseKnown;
     private boolean edgeSeen;
+    private boolean closing;
     /** A turn showed no ball leaving and none has left since: the next such turn faults, across feeds. */
     private boolean failedTurn;
     private boolean lastTurnDone;
@@ -130,6 +131,7 @@ public final class GateCrank {
 
     private void startTurn(double tS) {
         driverRetry = false;
+        closing = false;
         state = State.TURNING;
         stateSinceS = tS;
         edgeSeen = false;
@@ -141,6 +143,26 @@ public final class GateCrank {
         if (!phaseKnown) {
             phase = 0.0;
         }
+    }
+
+    /**
+     * Turns a halted finger slowly home, with no ball at the gate and no retry or fault after it; false when nobody knows
+     * where the finger is.
+     */
+    public boolean close(double tS) {
+        if (state != State.IDLE || !phaseKnown || closed()) {
+            return false;
+        }
+        closing = true;
+        edgeSeen = true;
+        enter(State.FINISH_SLOW, tS);
+        finishLimitS = (1.0 - phase) / Math.max(1e-6, rate(slowPower)) + finishMarginS;
+        power = slowPower;
+        return true;
+    }
+
+    public boolean closing() {
+        return closing && state == State.FINISH_SLOW;
     }
 
     /**
@@ -238,7 +260,7 @@ public final class GateCrank {
                 if (phase >= 1.0 || tS - stateSinceS >= finishLimitS - 1e-9) {
                     phase = 0.0;
                     if (edgeSeen || ballLeft || !ballStaged) {
-                        failedTurn &= ballStaged;
+                        failedTurn &= ballStaged || closing; // closing an empty gate shows no ball leaving
                         finishTurn(tS);
                     } else if (unreadInTurn) {
                         endUnseen(tS);
