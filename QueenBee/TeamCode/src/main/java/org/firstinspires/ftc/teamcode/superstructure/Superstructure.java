@@ -590,6 +590,7 @@ public final class Superstructure implements SuperStep {
         a.sol = state.shot;
         a.ahead = state.shotAhead;
         a.stopping = req.aheadStop;
+        a.feeding = s.feedWindowOpen;
         a.aheadTurnRad = req.ahead && req.aheadS <= PRE_AIM_S
                 ? FieldFrames.wrapRad(req.aheadHeadingRad - state.headingRad) : Double.NaN;
         a.track = true;

@@ -294,6 +294,12 @@ public class AimMachineTest {
             }
             assertEquals(1.2, a.hoodCmdRad(), 0.01);
             assertEquals(195.0, a.wheelCmdRadPerS(), 0.7);
+            if (i == 55) { // a ball let go at 0.1 m/s was judged on the moving shot: nothing may turn away from it
+                in.feeding = true;
+                a.update(in);
+                assertEquals(sol.turretRad, a.turretCmdRad(), 1e-6);
+                in.feeding = false;
+            }
         }
         assertTrue("on target " + (onTargetS - stopS) + " s after the stop", onTargetS <= stopS);
     }

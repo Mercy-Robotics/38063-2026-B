@@ -42,6 +42,10 @@ public final class ShotStep {
     private final MovingShotSolver solver;
     private final MovingShotSolver aheadSolver;
     private int aheadLoops;
+    /** The planned spot has moved this far: solve it at once (m). */
+    private static final double AHEAD_MOVED_M = 0.03;
+    private double aheadX;
+    private double aheadY;
     private final FireGate gate;
     private final CellCount cells = new CellCount();
     private final ShotRules rules;
@@ -292,9 +296,14 @@ public final class ShotStep {
             out.clear();
             return;
         }
+        if (Math.abs(src.aheadXM - aheadX) + Math.abs(src.aheadYM - aheadY) > AHEAD_MOVED_M) {
+            aheadLoops = 0; // another spot: the old one's aim is wrong now
+        }
         if (aheadLoops++ % AHEAD_PERIOD != 0) {
             return;
         }
+        aheadX = src.aheadXM;
+        aheadY = src.aheadYM;
         double x = in.xM;
         double y = in.yM;
         double th = in.thetaRad;

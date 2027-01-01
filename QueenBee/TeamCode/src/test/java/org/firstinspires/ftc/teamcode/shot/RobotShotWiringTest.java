@@ -92,6 +92,12 @@ public class RobotShotWiringTest {
         assertEquals(here.wheelRadPerS, ahead.wheelRadPerS, 0.005 * here.wheelRadPerS);
         assertEquals(here.hoodRad, ahead.hoodRad, Math.toRadians(0.3));
         assertTrue("the lift is still advised", ahead.liftAdviceScore != 0.0);
+        // another spot: no loop may aim with the old one's angle
+        double old = ahead.turretRad;
+        shot.ahead(ahead);
+        src.aheadXM += 0.25;
+        shot.ahead(ahead);
+        assertTrue(Math.abs(ahead.turretRad - old) > Math.toRadians(4.0));
     }
 
     @Test

@@ -38,6 +38,8 @@ public final class AimMachine {
         public double aheadTurnRad = Double.NaN;
         /** The robot brakes to the planned spot. */
         public boolean stopping;
+        /** A ball is on its way out: it was let go for {@link #sol}. */
+        public boolean feeding;
         public double hoodRad = Double.NaN;
         public boolean hoodFeedbackValid;
         public double wheelRadPerS;
@@ -50,7 +52,6 @@ public final class AimMachine {
     public double readyHoldS = 0.04;
     /** The fire gate's moving-shot speed limit (m/s). */
     public double maxShotSpeedMps = 0.8;
-    private static final boolean PRE_AIM = !"false".equals(System.getProperty("preAim"));
     /** Shots while rolling go below this speed; faster, the robot is still on its way (m/s). */
     private static final double ROLL_MPS = 0.45;
     private static final double STILL_MPS = 0.03;
@@ -213,11 +214,12 @@ public final class AimMachine {
      * going away swings the turret off and back.
      */
     private static boolean forTheStop(In in) {
-        return PRE_AIM && ahead(in) && !Double.isNaN(in.aheadTurnRad)
+        return PRE_AIM && !in.feeding && ahead(in) && !Double.isNaN(in.aheadTurnRad)
                 && Math.abs(in.ahead.turretRad + in.aheadTurnRad) <= TURRET_LIMIT_RAD
                 && (in.robotSpeedMps > ROLL_MPS || in.stopping && in.robotSpeedMps > STILL_MPS);
     }
 
+    private static final boolean PRE_AIM = !"false".equals(System.getProperty("preAim"));
     private static boolean ahead(In in) {
         return in.ahead != null && in.ahead.feasible && in.ahead.wheelRadPerS > 0.0 && Double.isFinite(in.ahead.hoodRad);
     }
