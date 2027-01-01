@@ -34,6 +34,7 @@ This table starts at version 30730ead. If the robot ran an older version, or you
 | Limelight pipeline and warning (17) | None. Look for a Limelight line in INIT |
 | Self-driving TELEOP looks for balls (16) | None |
 | Shovel orders and indexer reads after a hub dropout (19) | 11a and 13 |
+| Official field sizes, wall sensors, and parking (9) | None |
 
 ## On blocks, no balls, low power
 
