@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.teleop;
 
+import java.util.Arrays;
+
 import java.util.List;
 
 import org.firstinspires.ftc.teamcode.RobotState;
@@ -12,6 +14,7 @@ import org.firstinspires.ftc.teamcode.drive.DockController;
 import org.firstinspires.ftc.teamcode.drive.DriveStep;
 import org.firstinspires.ftc.teamcode.drive.DriveToPose;
 import org.firstinspires.ftc.teamcode.drive.TeleOpDriveMixer;
+import org.firstinspires.ftc.teamcode.game.Alliance;
 import org.firstinspires.ftc.teamcode.io.GamepadOutputs;
 import org.firstinspires.ftc.teamcode.io.Inputs;
 import org.firstinspires.ftc.teamcode.io.LedOutputs;
@@ -122,6 +125,7 @@ public final class TeleOpProgram {
             feedback.cue(Feedback.Cue.FIRED, Feedback.PAD1, tS);
         }
         feedback.update(tS, pads);
+        Arrays.fill(pads.ledRgb, intent.alliance() == Alliance.RED ? 0xFF0000 : 0x0000FF); // unset is black: off
         LedPattern.In li = leds.in();
         li.clear();
         li.alliance = intent.alliance();

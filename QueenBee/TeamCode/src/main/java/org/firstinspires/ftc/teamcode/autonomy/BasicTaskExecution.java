@@ -88,6 +88,8 @@ public final class BasicTaskExecution implements TaskExecution {
                 park(s, req, goal);
                 break;
             case SCAN:
+                scan(s, tS, goal);
+                break;
             case YIELD:
             case WAIT_FOR_TIP:
             case HIDE:
@@ -101,6 +103,28 @@ public final class BasicTaskExecution implements TaskExecution {
                 break;
         }
         return status;
+    }
+
+    /**
+     * Drives to the look point nose first. It ends every half second, so a ball that comes into view is planned at once;
+     * the planner keeps the point until the robot is there.
+     */
+    private void scan(RobotState s, double tS, DriveGoal goal) {
+        double d = StrictMath.hypot(task.xM - s.xM, task.yM - s.yM);
+        if (d < APPROACH_TOL_M && Math.abs(FieldFrames.wrapRad(task.headingRad - s.headingRad)) < 0.15) {
+            to(goal, DriveGoal.MODE_HOLD, s.xM, s.yM, s.headingRad);
+        } else if (d < APPROACH_TOL_M) {
+            to(goal, DriveGoal.MODE_POSE, s.xM, s.yM, task.headingRad); // turn to face the place
+        } else {
+            double nose = d > 0.6 ? StrictMath.atan2(task.yM - s.yM, task.xM - s.xM) : task.headingRad;
+            to(goal, DriveGoal.MODE_PATH, task.xM, task.yM, nose);
+            goal.tolM = APPROACH_TOL_M;
+            goal.tolRad = 0.15;
+            goal.speedCap = 0.8;
+        }
+        if (tS - startS > 0.5) {
+            status = Status.SUCCEEDED;
+        }
     }
 
     private static void to(DriveGoal goal, int mode, double xM, double yM, double headingRad) {

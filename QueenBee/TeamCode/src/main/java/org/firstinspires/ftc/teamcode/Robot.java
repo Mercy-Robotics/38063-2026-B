@@ -456,6 +456,7 @@ public final class Robot {
     /** The INIT screen's localization and shot lines. */
     public void initLines(StringBuilder sb) {
         loc.initLines(inputs.odometry, sb);
+        loc.cameraLine(inputs.limelight, sb);
         shot.initLine(sb);
         int s = tuning.slotOf("Pit.DISABLE_FLOWER_CHECK", 0);
         sb.append("\nFLOWER camera check: ").append(tuning.getBoolean(s) ? "OFF" : "ON")
@@ -668,6 +669,7 @@ public final class Robot {
         parts.odometry().applyOutputs(outputs.odometry);
         parts.imu().applyOutputs(outputs.imu);
         parts.walls().applyOutputs(outputs.walls);
+        outputs.limelight.pipeline = loc.pipelineRequest(inputs.limelight);
         parts.limelight().applyOutputs(outputs.limelight);
         hooks.world.webcamRequest(inputs, state, outputs.webcam);
         parts.webcam().applyOutputs(outputs.webcam);
