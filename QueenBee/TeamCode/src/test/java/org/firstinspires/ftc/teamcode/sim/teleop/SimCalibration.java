@@ -36,7 +36,7 @@ public final class SimCalibration {
         QbTuning.Shooter.KS = 0.17;   // the sim plant's friction (V)
         QbTuning.Shooter.KP = 0.05;
         QbTuning.Shovel.STOW_SERVO_POS = 0.93; // any measured value: the placeholder is never powered
-        QbTuning.Turret.FREE_DEG_PER_S = 1.1 * QbConfig.Turret.SERVO_TOP_SPEED_DEG_PER_S; // the fastest sim plant
+        QbTuning.Turret.FREE_DEG_PER_S = 520.0; // the fastest sim plant, as a bench run would read it
         // the sim gate opens at 120 deg of a 0.30 s turn, then the ball leaves the column 85 mm later
         // and climbs 113 mm to the wheels with the lift down
         double v = QbConfig.Indexer.BALL_SPEED_MPS * IndexerOutputs.MAX_FORWARD_V / 12.0;
