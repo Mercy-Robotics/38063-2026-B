@@ -4,6 +4,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import org.firstinspires.ftc.teamcode.config.TuningShadow;
 import org.firstinspires.ftc.teamcode.core.HealthReport;
 import org.firstinspires.ftc.teamcode.core.KineticPort;
 import org.firstinspires.ftc.teamcode.sim.teleop.SimCalibration;
@@ -48,7 +49,9 @@ public class UntunedRobotTest {
 
     @Test
     public void theDriverStationSaysWhy() {
-        HealthReport h = matches()[0].runner.parts.health();
+        // what the hardware build puts on the INIT screen; the sim parts list only their own placeholders
+        HealthReport h = new HealthReport();
+        h.addConfigLines(new TuningShadow());
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < h.size(); i++) {
             sb.append(h.get(i).line()).append('\n');
