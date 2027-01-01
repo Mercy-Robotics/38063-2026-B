@@ -1,6 +1,6 @@
 # Tuning Queen Bee
 
-75 values are live in Kinetic, all in `config/QbTuning.java`. Work down the list: each step relies on the ones above it.
+76 values are live in Kinetic, all in `config/QbTuning.java`. Work down the list: each step relies on the ones above it.
 
 1. Open the Tunables panel in Kinetic and pick the group.
 2. Change one value, watch the graph, and repeat. An edit applies at the start of the next robot loop.
