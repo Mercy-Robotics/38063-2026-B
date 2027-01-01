@@ -111,7 +111,7 @@ public final class FullMatch {
                 org.firstinspires.ftc.teamcode.superstructure.SuperState u = t.run.sup();
                 System.out.printf("  T%6.2f at (%.2f, %.2f, %.0f) est (%.2f, %.2f) ctl %d held %d made %d/%d tips %d up %d shovel %.0f %s auto %s pts %d zero %s turret %.0f %s%n", t.run.sinceStartS(), t.run.x(), t.run.y(),
                         Math.toDegrees(t.run.heading()), t.run.runner.robot.state().xM, t.run.runner.robot.state().yM, w.controlled(), u.heldCount, w.launcher().made, w.launcher().launches, w.hives().tipsBy(0),
-                        w.hives().upCellCount(0, r.world.nowNs()), r.world.shovelAlphaDeg(), u.goal, t.autonomy.state(), w.referee().points(), u.turretZeroValid, Math.toDegrees(r.world.turretRad()), u.aim + " " + why(t.run.runner.robot.state().fire));
+                        w.hives().upCellCount(0, r.world.nowNs()), r.world.shovelAlphaDeg(), u.goal, t.autonomy.state(), w.referee().points(), u.turretZeroValid, Math.toDegrees(r.world.turretRad()), u.aim + " " + why(t.run.runner.robot.state().fire) + " | fire " + u.fire + " gate " + u.gate + " known " + u.countKnown + " staged " + u.ballStaged + " gf " + u.gateFault + " idx " + u.index + " ask " + t.run.runner.robot.state().requests.fireAsked + " hf " + t.run.runner.robot.state().requests.holdFire + " permit " + t.run.runner.robot.state().fire.permit + " ref " + java.util.Arrays.toString(u.refusal) + " lift " + u.lift + " pose " + u.shovelPose);
             }
         });
         final int[] n = {w.launcher().launches, 0, 0, 0, 0};
