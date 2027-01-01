@@ -606,7 +606,8 @@ public final class Superstructure implements SuperStep {
         f.tS = t;
         f.dtS = dt;
         boolean shotGoal = g == Goal.SCORE || g == Goal.MANUAL || autoShot(req, g);
-        f.fireAsked = req.fireAsked && shotGoal && aim.ready();
+        // a refused SCORE turns into HOLD, which AUTO_SCORE also fires under
+        f.fireAsked = req.fireAsked && shotGoal && aim.ready() && degraded.allowed(Goal.SCORE);
         f.permit = state.fire.permit && !rules.noShot() && !rules.noGateTurn();
         f.holdFire = req.holdFire || req.fireHeld() || g.holdsFire;
         Refusal r = interlocks.feed(facts);

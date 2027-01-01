@@ -81,6 +81,20 @@ public class GateFaultSimTest {
         }
     }
 
+    /** AUTO_SCORE fires under HOLD: a disabled indexer must stop that shot too. */
+    @Test
+    public void aDisabledIndexerTurnsNoGateInAutoScore() {
+        TeleOpRun run = Scenarios.teleopGateStuck(SEED, KineticPort.NONE);
+        final double[] maxGate = {0.0};
+        QbTuning.Pit.DISABLE_INDEXER = true;
+        TuningShadow.bump();
+        run.perLoop(() -> maxGate[0] = Math.max(maxGate[0], Math.abs(run.world.gatePower())));
+        run.init(Scenarios.TELEOP_INIT_S);
+        run.start();
+        run.play(20.0);
+        assertEquals(0.0, maxGate[0], 0.0);
+    }
+
     /** An indexer switched off or unplugged in a feed: the gate's recovery leaves it off. */
     @Test
     public void theRecoveryDoesNotReverseADisabledIndexer() {
