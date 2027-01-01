@@ -49,6 +49,29 @@ public final class GateBenchTest {
         }
     }
 
+    /**
+     * At 10 m/s^2 a ball gains speed so slowly that the finger often catches the second one. The other reading holds more of
+     * them (POLLEN, NECTAR at every speed): it steps the finger by 2 degrees and the balls by 2 mm and stops a ball dead at
+     * every touch, and the same rules on fine steps give these.
+     */
+    @Test
+    public void slowBallsAreCaughtByTheFinger() {
+        String[][] all = {{"PP", "h22222", "h22222"}, {"PN", "h22222", "hhhhhh"}, {"NP", "h22222", "hhhhhh"}, {"NN", "hhhhhh", "hhhhhh"}};
+        double[] v = {0.5, 1.0, 1.5, 2.0, 2.6, 3.0};
+        for (String[] q : all) {
+            for (int t = 0; t < 2; t++) {
+                StringBuilder got = new StringBuilder();
+                for (double mps : v) {
+                    double turnS = t == 0 ? SLOW : FAST;
+                    GateBench.Result r = GateBench.run(GateBench.profile("" + mps), 10.0,
+                            GateBench.profile("0:0, " + turnS + ":360"), q[0], turnS, 0.0, 1.0);
+                    got.append(held(r) ? "h" : "" + r.pastFingerS.size());
+                }
+                assertEquals(q[0] + (t == 0 ? " slow" : " fast"), q[t + 1], got.toString());
+            }
+        }
+    }
+
     @Test
     public void oneBallAloneIsClean() {
         for (String q : new String[] {"P", "N"}) {
@@ -81,6 +104,17 @@ public final class GateBenchTest {
         assertEquals("it stays behind", 2, out("PPP", "4"));
         assertEquals("a fourth ball pushes it", 4, out("PPPP", "4"));
         assertEquals("wheels always touch a NECTAR", 3, out("PPN", "4"));
+    }
+
+    @Test
+    public void reversingTheWholeQueueBeforeTheGateOpensBringsAllThree() {
+        for (String q : new String[] {"PPP", "NPP", "PNP"}) {
+            for (String fwd : new String[] {"2", "4"}) {
+                int n = GateBench.run(GateBench.profile("0:-1, 0.3:-1, 0.35:" + fwd), Double.NaN,
+                        GateBench.profile("0:0, 0.3:0, 0.46:180"), q, SLOW, 0.0, 2.5).pastFingerS.size();
+                assertEquals(q + " at " + fwd + " m/s", 3, n);
+            }
+        }
     }
 
     @Test

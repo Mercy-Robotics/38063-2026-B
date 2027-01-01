@@ -223,7 +223,7 @@ public final class IndexerPath {
     double benchAccel = Double.NaN;
     /** {@link #FINGER_SLIDE}; the bench also runs 1: any touch holds the finger. */
     double slide = FINGER_SLIDE;
-    /** Bench only: the balls touch in a straight column, not around the elbow. */
+    /** Bench only: the balls touch in a straight column, not around the elbow, and nothing kicks them: they keep their speed. */
     boolean straight;
     /** {@link RobotTruth#padsClamped}. */
     boolean padsClamped;
@@ -350,7 +350,7 @@ public final class IndexerPath {
             int sides = mouth ? 1 : drivenSides(b.s, b.radius());
             double v = Double.isNaN(benchAccel) ? driven(b, mouth ? intakeMps : indexerMps, sides, h)
                     : b.pathMps + Math.max(-benchAccel * h, Math.min(benchAccel * h, indexerMps - b.pathMps));
-            if (pinchS > LAUNCH_S && b.s >= kickS(b.radius())) {
+            if (!straight && pinchS > LAUNCH_S && b.s >= kickS(b.radius())) {
                 b.riseMps = rise(Double.isNaN(b.riseMps) ? kickShare * v : b.riseMps, b.piece, h);
                 v = b.riseMps;                           // too slow a kick falls back onto the kicker
             } else if (mouth) {

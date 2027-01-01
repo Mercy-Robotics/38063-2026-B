@@ -51,17 +51,9 @@ final class BallContacts {
                 agentsOnBall(b, agents, agentCount, it == 0);
             }
             balls.mouthBalls(false);
-            for (int i = 0; i < n; i++) {
-                Ball p = balls.ball(i);
-                if (p.where != Ball.Where.FLOOR || p.live()) {
-                    continue;
-                }
-                for (int j = i + 1; j < n; j++) {
-                    Ball q = balls.ball(j);
-                    if (q.where == Ball.Where.FLOOR && !q.live()) {
-                        ballOnBall(p, q);
-                    }
-                }
+            findPairs(n);
+            for (int k = 0; k < pairs; k++) {
+                ballOnBall(balls.ball(pairA[k]), balls.ball(pairB[k]));
             }
             for (int i = 0; i < n; i++) {
                 Ball b = balls.ball(i);
@@ -108,6 +100,46 @@ final class BallContacts {
     }
 
     private static final int PASSES = 12;
+    /** Balls with this gap (m) or less are a pair; the list is made again once a ball moved half of it. */
+    private static final double PAIR_GAP_M = 0.03;
+    private final int[] pairA = new int[BallWorld.CAPACITY * (BallWorld.CAPACITY - 1) / 2];
+    private final int[] pairB = new int[pairA.length];
+    private int pairs;
+    private int pairedCount = -1;
+    /** Where each rolling ball was when the pairs were made; NaN when it was not one. */
+    private final double[] pairX = new double[BallWorld.CAPACITY];
+    private final double[] pairY = new double[BallWorld.CAPACITY];
+
+    /** The pairs of rolling balls near enough to touch, in index order. */
+    private void findPairs(int n) {
+        boolean same = n == pairedCount;
+        for (int i = 0; i < n && same; i++) {
+            Ball b = balls.ball(i);
+            boolean rolls = b.where == Ball.Where.FLOOR && !b.live();
+            same = rolls ? Math.abs(b.x - pairX[i]) + Math.abs(b.y - pairY[i]) <= 0.5 * PAIR_GAP_M : Double.isNaN(pairX[i]);
+        }
+        if (same) {
+            return;
+        }
+        pairedCount = n;
+        pairs = 0;
+        for (int i = 0; i < n; i++) {
+            Ball b = balls.ball(i);
+            boolean rolls = b.where == Ball.Where.FLOOR && !b.live();
+            pairX[i] = rolls ? b.x : Double.NaN;
+            pairY[i] = b.y;
+        }
+        for (int i = 0; i < n; i++) {
+            for (int j = i + 1; j < n; j++) {
+                double reach = balls.ball(i).radius() + balls.ball(j).radius() + PAIR_GAP_M;
+                if (Math.abs(pairX[i] - pairX[j]) < reach && Math.abs(pairY[i] - pairY[j]) < reach) {
+                    pairA[pairs] = i;
+                    pairB[pairs++] = j;
+                }
+            }
+        }
+    }
+
     private final double[] fromX = new double[BallWorld.CAPACITY];
     private final double[] fromY = new double[BallWorld.CAPACITY];
     private final double[] out = new double[3];
@@ -171,14 +203,14 @@ final class BallContacts {
         double r = b.radius();
         for (int j = 0; j < count; j++) {
             SimAgent a = agents[j];
-            double c = StrictMath.cos(a.headingRad);
-            double s = StrictMath.sin(a.headingRad);
             double dx = b.x - a.xM;
             double dy = b.y - a.yM;
             double lim = a.halfSideM + r;
             if (Math.abs(dx) > lim * 1.5 || Math.abs(dy) > lim * 1.5) {
                 continue;
             }
+            double c = StrictMath.cos(a.headingRad);
+            double s = StrictMath.sin(a.headingRad);
             double fx = c * dx + s * dy;
             double fy = -s * dx + c * dy;
             // the intake mouth on the front face

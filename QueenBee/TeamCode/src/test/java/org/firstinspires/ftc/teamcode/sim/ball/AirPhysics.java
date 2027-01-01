@@ -49,9 +49,12 @@ public final class AirPhysics {
             }
         }
 
-        /** Distance from p; the unit vector from the wall to p goes to {@code out}. */
-        double dist(double px, double py, double pz, double[] out) {
+        /** Distance from p; the unit vector from the wall to p goes to {@code out}. Past {@code far}: some distance over it. */
+        double dist(double px, double py, double pz, double[] out, double far) {
             double d = (px - v[0][0]) * n[0] + (py - v[0][1]) * n[1] + (pz - v[0][2]) * n[2];
+            if (Math.abs(d) > far) {
+                return Math.abs(d);
+            }
             double best = Double.MAX_VALUE;
             boolean in = true;
             for (int i = 0; i < v.length; i++) {
@@ -494,7 +497,8 @@ public final class AirPhysics {
             }
         }
         for (Ball o : balls) {
-            if (o == b || o.where != Ball.Where.FLOOR && !o.live()) {
+            double reach = r + o.radius() + m + h * (v + FASTEST_MPS);
+            if (Math.abs(b.x - o.x) > reach || Math.abs(b.y - o.y) > reach || o == b || o.where != Ball.Where.FLOOR && !o.live()) {
                 continue;
             }
             double vo = o.speedMps();
@@ -506,6 +510,9 @@ public final class AirPhysics {
         }
         return false;
     }
+
+    /** No ball goes faster (m/s): a ball farther away than this brings it cannot be met in this step. */
+    private static final double FASTEST_MPS = 25.0;
 
     /** How deep a ball is in any solid now (m; 0: in none). Other balls are not counted. */
     double depth(Ball b, RobotTruth robot) {
@@ -701,7 +708,8 @@ public final class AirPhysics {
             for (Plate w : PLATES) {
                 double y = SimTruth.toFrameY(q[0], q[1]);
                 double z = q[2] - SimTruth.pivotZ;
-                double gap = w.dist(SimTruth.toFrameX(q[0], q[1]) - centerX(h), y * c - z * s, y * s + z * c, nb) - b.radius() - SKIN_M;
+                double gap = w.dist(SimTruth.toFrameX(q[0], q[1]) - centerX(h), y * c - z * s, y * s + z * c, nb,
+                        b.radius() + 2.0 * SKIN_M) - b.radius() - SKIN_M;
                 if (gap < 0.0) {
                     double nx = nb[0];
                     double ny = nb[1] * c + nb[2] * s;
@@ -752,6 +760,9 @@ public final class AirPhysics {
             double dx = q[0] - SimTruth.flowerX[f];
             double dy = q[1] - SimTruth.flowerY[f];
             double d = Math.sqrt(dx * dx + dy * dy);
+            if (d > Math.max(PLATE_REACH, SimTruth.RING_R) + r) {
+                continue;
+            }
             double tc = StrictMath.cos(SimTruth.flowerTurn[f]);
             double ts = StrictMath.sin(SimTruth.flowerTurn[f]);
             if (d > SimTruth.LOW_R && d < PLATE_REACH + r && q[2] < FieldConfig.FLOWER_BASE_PLATE_TOP_M + r) {
@@ -997,7 +1008,7 @@ public final class AirPhysics {
             }
         }
         for (Plate w : PANELS) {
-            double d = w.dist(x, y, q[2], nb);
+            double d = w.dist(x, y, q[2], nb, Double.POSITIVE_INFINITY);
             if (d < r) {
                 still(b, nb[0], nb[1], nb[2], r - d);
             }
