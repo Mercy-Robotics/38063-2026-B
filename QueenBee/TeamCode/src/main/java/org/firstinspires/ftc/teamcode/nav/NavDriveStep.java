@@ -38,6 +38,8 @@ public final class NavDriveStep implements TeleOpDrive.External {
     static final double POSE_MOVED_M = 0.02;
     /** Tracks below this confidence are not obstacles. */
     public static final double MIN_TRACK_CONF = 0.3;
+    /** The power of the way out from under a spill (G409). */
+    private static final double SPILL_POWER = 0.9;
     /** The per-goal timeout of the finishing move (s). */
     public static final double POSE_TIMEOUT_S = 6.0;
     /** The acceleration-cap key: the autonomy always drives with the lift down. */
@@ -73,14 +75,13 @@ public final class NavDriveStep implements TeleOpDrive.External {
     private boolean finishing;
     private long repaths;
     private SpillKeepOut spill;
-    private final double[] out = new double[2];
     public NavDriveStep(TuningView view, PathService paths) {
         this.paths = paths;
         caps = new AccelCaps(view);
         pose = new DriveToPose(caps).useDetour(true);
     }
 
-    /** Every later {@link #update} keeps out of it, whatever the goal. */
+    /** Every later {@link #update} takes the robot out from under it when it would stop there. */
     public void keepOut(SpillKeepOut k) {
         spill = k;
     }
@@ -106,18 +107,17 @@ public final class NavDriveStep implements TeleOpDrive.External {
                        double dtS) {
         follow(goal, s, world, lastAvoid, red, tS, dtS);
         // PARK is exempt: its spots are out of the way, and a late park is not worth risking
-        if (spill != null && goal.taskKind != TaskKind.PARK.ordinal() && finite(s.xM) && finite(s.yM) && finite(s.headingRad)) {
-            double c = StrictMath.cos(s.headingRad);
-            double sn = StrictMath.sin(s.headingRad);
-            out[0] = c * fwd - sn * left;
-            out[1] = sn * fwd + c * left;
-            double speed = StrictMath.hypot(s.vxMPerS, s.vyMPerS);
-            if (spill.steer(s.xM, s.yM, s.headingRad, finite(speed) ? speed : 0.0, out)) {
-                fwd = c * out[0] + sn * out[1];
-                left = -sn * out[0] + c * out[1];
-                cap = 1.0;
-                active = true;
-            }
+        if (spill == null || goal.taskKind == TaskKind.PARK.ordinal() || !finite(s.xM) || !finite(s.yM)
+                || !finite(s.headingRad)) {
+            return;
+        }
+        int way = spill.wayOut(s.xM, s.yM, s.headingRad,
+                goal.mode == DriveGoal.MODE_NONE || goal.mode == DriveGoal.MODE_HOLD, goal.goalXM, goal.goalYM);
+        if (way != 0) {
+            fwd = way * StrictMath.cos(s.headingRad) * SPILL_POWER;
+            left = -way * StrictMath.sin(s.headingRad) * SPILL_POWER;
+            cap = 1.0;
+            active = true;
         }
     }
 

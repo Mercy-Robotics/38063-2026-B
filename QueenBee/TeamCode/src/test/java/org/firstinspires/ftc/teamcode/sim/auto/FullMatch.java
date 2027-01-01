@@ -144,6 +144,19 @@ public final class FullMatch {
         TimeBudget budget = new TimeBudget();
         t.run.perLoop(() -> budget.tick(t.run.runner, t.autonomy, t.seen, t.run.sinceStartS()));
         t.run.perLoop(() -> SHOTS.tick(r.world, t.run.runner.robot.state()));
+        // G409 touches split: standing or waiting (under 0.2 m/s for 0.5 s before) against moving through
+        final double[] slow = {Double.NaN};
+        final int[] touch = {0, 0};
+        t.run.perLoop(() -> {
+            double now = t.run.sinceStartS();
+            boolean still = Math.hypot(r.world.chassis.vxMps, r.world.chassis.vyMps) < 0.2;
+            int seenSoFar = w.referee().fouls(org.firstinspires.ftc.teamcode.sim.ball.Referee.Rule.G409);
+            if (seenSoFar > touch[0]) {
+                touch[1] += now - slow[0] >= 0.5 ? seenSoFar - touch[0] : 0;
+                touch[0] = seenSoFar;
+            }
+            slow[0] = !still ? Double.NaN : Double.isNaN(slow[0]) ? now : slow[0];
+        });
         t.run.init(7.9);
         System.out.println("AUTO TIPs settled in the transition (10.5.B): " + (w.hives().tipsBy(0) - autoTips));
         t.run.start();
@@ -154,6 +167,9 @@ public final class FullMatch {
             if (f.fouls(x) > 0) {
                 b.append(x).append(" x").append(f.fouls(x)).append(' ');
             }
+        }
+        if (f.fouls(org.firstinspires.ftc.teamcode.sim.ball.Referee.Rule.G409) > 0) {
+            b.append("G409waiting=").append(touch[1]).append(' ');
         }
         int total = f.points() + (left ? 3 : 0) + (parked ? 5 : 0);
         sense.print("TELEOP");

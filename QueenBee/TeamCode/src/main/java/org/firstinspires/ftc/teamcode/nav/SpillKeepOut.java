@@ -4,50 +4,56 @@ import org.firstinspires.ftc.teamcode.auto.plan.SpillFallZone;
 import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 
 /**
- * G409 in TeleOp: from our HIVE seen to move until {@link SpillFallZone#FALL_S} after it has settled, the footprint (shovel included) stays out of where that CELL's balls fall: a strip as wide as the HIVE frame
- * and the balls' scatter, from its middle to the wall on that side. The way out is sideways; toward the wall there is
- * none. Field frame. Only what the robot knows: the tags. Our count is not a trigger: it leads the swing by seconds and
- * cost a third of a TIP a match [fit to the sim]. No allocation.
+ * G409 in TeleOp: while our CELL's balls fall, the robot may drive through where they land but does not stop there. From
+ * our HIVE seen to move until {@link #HOLD_S} after the tags show the other CELL up. The strip is on the tipping side,
+ * as wide as the HIVE frame and the balls' scatter, from the HIVE's middle to the wall; the way out is sideways. Field
+ * frame. Only what the robot knows: the tags. No allocation.
  */
 public final class SpillKeepOut {
+    /** A ball's fall from the CELL's lip, and a margin [est]: the balls leave as the other CELL comes up. */
+    static final double HOLD_S = Math.sqrt(2.0 * FieldConfig.HIVE_CELL_LIP_Z_M / 9.81) + 0.2;
+    /** A mid-tip shorter than this is the tags' glitch, not a swing (s). */
+    static final double SWING_S = 0.4;
+    /** Half the width the balls fall in: half the frame and their sideways drift (m). */
+    static final double FALL_HALF_M = 0.5 * FieldConfig.HIVE_FRAME_WIDTH_M + 0.30;
     /** The shovel swung out reaches this far past the front of the footprint (m). */
     static final double SHOVEL_M = 0.18;
     /** The robot's center this far past the HIVE's middle cannot meet a falling ball (m). */
     static final double SIDE_M = 0.30;
-    /** The chassis needs this long to stop a move toward the zone (s). */
-    static final double LOOK_S = 0.4;
-    /** The power of the way out for a robot already under it. */
-    static final double ESCAPE = 0.9;
-    /** Half the width the balls fall in: half the frame and their sideways drift (m). */
-    static final double FALL_HALF_M = 0.5 * FieldConfig.HIVE_FRAME_WIDTH_M + 0.30;
 
-    /** A mid-tip shorter than this is the tags' glitch, not a swing (s); a real one lasts until the CELL is down. */
-    static final double SWING_S = 0.4;
     private double midSinceS = Double.NaN;
+    private double flipS = Double.NaN;
     private boolean red = true;
     private boolean audience;
     private boolean upBefore;
     private double untilS = Double.NEGATIVE_INFINITY;
     private boolean on;
+    private boolean stay;
 
     /** Each loop. */
     public void update(double tS, boolean redAlliance, boolean upAudience, boolean midTip) {
         red = redAlliance;
         midSinceS = !midTip ? Double.NaN : Double.isNaN(midSinceS) ? tS : midSinceS;
-        if (tS - midSinceS >= SWING_S) {
-            if (!on) {
-                audience = upBefore; // the tags may flip in the very loop the swing is seen
-            }
-            untilS = tS + SpillFallZone.FALL_S;
-        }
-        on = tS <= untilS;
         if (!on && !midTip) {
             upBefore = upAudience;
+            flipS = Double.NaN;
+        } else if (upAudience != upBefore && Double.isNaN(flipS)) {
+            flipS = tS;
         }
+        if (tS - midSinceS >= SWING_S) {
+            audience = upBefore; // the tags may flip in the very loop the swing is seen
+            untilS = (Double.isNaN(flipS) ? tS : flipS) + HOLD_S;
+        }
+        on = tS <= untilS;
     }
 
     public boolean on() {
         return on;
+    }
+
+    /** What runs now is about to end, or must not be pushed: it may stay this loop. */
+    public void stay(boolean s) {
+        stay = s;
     }
 
     /** The CELL that spills is the audience one; read only while {@link #on}. */
@@ -81,35 +87,13 @@ public final class SpillKeepOut {
     }
 
     /**
-     * Keeps the field-frame drive powers {@code v} out: under it, straight out sideways; about to enter, only along its
-     * edge. True when {@code v} changed.
+     * The sideways direction (-1 or 1) a robot at (x, y, h) leaves in, or 0. It leaves only when it would stop there:
+     * it holds, or its goal is under the balls too.
      */
-    boolean steer(double x, double y, double h, double speedMps, double[] v) {
-        if (!on) {
-            return false;
+    int wayOut(double x, double y, double h, boolean holds, double goalX, double goalY) {
+        if (stay || !covers(x, y, h) || !holds && !covers(goalX, goalY, h)) {
+            return 0;
         }
-        double dx = x - centerX();
-        double way = dx < 0.0 ? -1.0 : 1.0;
-        double beside = Math.abs(dx) - half(x, h);
-        double before = -SIDE_M - out(y);
-        if (beside < 0.0 && before < 0.0) {
-            v[0] = way * ESCAPE;
-            v[1] = 0.0;
-            return true;
-        }
-        if (before < 0.0) {
-            double in = -v[0] * way;
-            if (in > 0.0 && beside <= Math.max(speedMps, in) * LOOK_S) {
-                v[0] = 0.0;
-                return true;
-            }
-        } else if (beside < 0.0) {
-            double in = (audience ? -1.0 : 1.0) * v[1];
-            if (in > 0.0 && before <= Math.max(speedMps, in) * LOOK_S) {
-                v[1] = 0.0;
-                return true;
-            }
-        }
-        return false;
+        return x < centerX() ? -1 : 1;
     }
 }
