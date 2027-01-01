@@ -63,6 +63,8 @@ public final class LocSignals {
     public double odomHeadingRad;
     /** A Pinpoint reset was confirmed this loop. */
     public boolean resetSeen;
+    /** That reset can be the robot's own INIT gyro zero, taken on a still robot: the pose is as good as before it. */
+    public boolean ownInitZero;
     public boolean odomUnreliable;
 
     // GyroGuard and PinpointSetup
@@ -116,6 +118,7 @@ public final class LocSignals {
         odomAccepted = false;
         odomReason = RejectReason.NONE;
         resetSeen = false;
+        ownInitZero = false;
         imuHeadingFresh = false;
         tripReason = RejectReason.NONE;
         events = 0L;

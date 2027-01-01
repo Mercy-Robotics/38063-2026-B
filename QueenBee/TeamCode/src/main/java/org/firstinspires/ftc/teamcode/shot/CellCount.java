@@ -2,6 +2,7 @@ package org.firstinspires.ftc.teamcode.shot;
 
 import org.firstinspires.ftc.teamcode.game.HiveModel;
 import org.firstinspires.ftc.teamcode.game.BallType;
+import org.firstinspires.ftc.teamcode.game.RuleGuards;
 
 /**
  * How many more balls our up CELL needs, from the robot's own shots: a volley ends with the ball that should tip it, and
@@ -24,6 +25,10 @@ public final class CellCount {
     /** A mid-tip window this long is a real swing, not a bad frame (s) [est]. */
     public static final double SWING_SURE_S = 0.4;
 
+    /** The pre-loads are one burst: the last one goes with the rest when it follows this soon (s), well before the swing. */
+    public static final double BURST_S = 1.0;
+
+    private int preloads;
     private int thirds = STAGED_THIRDS;
     /** False until the first TIP of an OpMode that took over a CELL with unknown balls in it. */
     private boolean counted = true;
@@ -34,10 +39,11 @@ public final class CellCount {
     private double midTipSinceS = Double.NaN;
     private boolean flipped;
 
-    /** A new OpMode. {@code staged}: the up CELL holds the 3 staged NECTAR; else nothing is known to be in it. */
-    public void reset(boolean staged) {
-        thirds = staged ? STAGED_THIRDS : 0;
-        counted = staged;
+    /** A new OpMode with {@code inCell} thirds in the up CELL; below 0: nothing is known to be in it. */
+    public void reset(int inCell) {
+        thirds = Math.max(0, inCell);
+        counted = inCell >= 0;
+        preloads = inCell == STAGED_THIRDS ? RuleGuards.MAX_CONTROL : 0;
         lastReleaseS = Double.NEGATIVE_INFINITY;
         showsByS = Double.NEGATIVE_INFINITY;
         likelyByS = Double.NEGATIVE_INFINITY;
@@ -48,7 +54,11 @@ public final class CellCount {
 
     /** One of our balls left toward the up CELL. */
     public void fired(BallType piece, double releaseS, double flightS) {
-        thirds += piece != null && piece.isNectar() ? NECTAR_THIRDS : POLLEN_THIRDS;
+        boolean nectar = piece != null && piece.isNectar();
+        // an untyped ball that would fill it as NECTAR may have: wait for the tags instead of wasting the next one
+        boolean maybe = (piece == null || piece == BallType.UNKNOWN) && thirds + NECTAR_THIRDS >= TIP_THIRDS;
+        thirds += nectar || maybe ? NECTAR_THIRDS : POLLEN_THIRDS;
+        preloads--;
         lastReleaseS = releaseS;
         showsByS = releaseS + HiveModel.TIP_WAIT_S;
         likelyByS = releaseS + flightS + TIP_LIKELY_S;
@@ -95,7 +105,8 @@ public final class CellCount {
      * time, so a held ball is worth nothing, and one that stays in scores.
      */
     public boolean hold(double tS, boolean teleop, double timeLeftS) {
-        return full() && !(teleop && tS + timeLeftS < lastReleaseS + NEXT_CELL_S);
+        boolean burst = preloads > 0 && tS - lastReleaseS < BURST_S;
+        return full() && !burst && !(teleop && tS + timeLeftS < lastReleaseS + NEXT_CELL_S);
     }
 
     /** Aim at the CELL that is down now: it is the next one up. */
@@ -106,6 +117,11 @@ public final class CellCount {
     /** The tags have confirmed this swing's TIP. */
     public boolean flipped() {
         return flipped;
+    }
+
+    /** What the next OpMode starts with: unknown when a TIP is due or under way, or balls were never counted. */
+    public int carry() {
+        return counted && !full() && Double.isNaN(midTipSinceS) ? thirds : -1;
     }
 
     public int thirds() {

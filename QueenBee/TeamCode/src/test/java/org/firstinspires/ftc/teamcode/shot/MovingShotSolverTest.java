@@ -296,7 +296,7 @@ public class MovingShotSolverTest {
     }
 
     @Test
-    public void unknownPieceSolvesBothWithTheMeanWheel() {
+    public void unknownPieceSolvesBothWithOneWheelSpeed() {
         Rig r = new Rig().at(1.8, 0.0, 0.0);
         r.healthy(BallType.UNKNOWN);
         r.loop();
@@ -311,7 +311,7 @@ public class MovingShotSolverTest {
         // run A skipped: two runs B only
         assertTrue(s.rk4Steps <= 500);
         assertEquals(0.0, s.biasLatA, 0.0);
-        // the mean wheel lies between the two pieces' own wheels
+        // the shared wheel lies between the two pieces' own wheels
         Rig pol = new Rig().at(1.8, 0.0, 0.0);
         pol.settleLoops(1);
         Rig nec = new Rig().at(1.8, 0.0, 0.0);
@@ -320,6 +320,47 @@ public class MovingShotSolverTest {
         double lo = Math.min(pol.sol.wheelRadPerS, nec.sol.wheelRadPerS);
         double hi = Math.max(pol.sol.wheelRadPerS, nec.sol.wheelRadPerS);
         assertTrue(s.wheelRadPerS >= lo * 0.99 && s.wheelRadPerS <= hi * 1.01);
+    }
+
+    /** The one speed for an unknown piece gives the worse piece at least the chance that the mean speed would. */
+    @Test
+    public void theSharedWheelIsNoWorseThanTheMean() {
+        for (double range = 1.2; range < 3.3; range += 0.2) {
+            double[] own = new double[2];
+            for (int i = 0; i < 2; i++) {
+                Rig one = new Rig().at(range, 0.0, 0.0);
+                one.healthy(i == 0 ? BallType.POLLEN : BallType.OWN_NECTAR);
+                own[i] = one.settleLoops(1).wheelRadPerS;
+            }
+            Rig r = new Rig().at(range, 0.0, 0.0);
+            r.healthy(BallType.UNKNOWN);
+            r.settleLoops(3);
+            double shared = r.sol.pMake;
+            r.settle();
+            r.in.wheelRadPerS = 0.5 * (own[0] + own[1]);
+            r.in.wheelAtReleaseRadPerS = r.in.wheelRadPerS;
+            assertTrue("range " + range + ": " + shared + " under " + r.loop().pMake, shared >= r.sol.pMake - 0.01);
+        }
+    }
+
+    /** A still robot with 0.1 deg of hood noise, whose rate is the difference of two readings, keeps its P(make). */
+    @Test
+    public void hoodNoiseDoesNotReadAsAMiss() {
+        for (BallType piece : new BallType[] {BallType.UNKNOWN, BallType.POLLEN, BallType.OWN_NECTAR}) {
+            for (double range = 1.2; range < 3.3; range += 0.2) {
+                Rig r = new Rig().at(range, 0.0, 0.0);
+                r.healthy(piece);
+                double steady = r.settleLoops(20).pMake;
+                for (int i = 0; i < 20; i++) {
+                    r.settle();
+                    double side = i % 2 == 0 ? 0.1 * DEG : -0.1 * DEG;
+                    r.in.hoodRad += side;
+                    r.in.hoodRateRadPerS = 2.0 * side / 0.02;
+                    double noisy = r.loop().pMake;
+                    assertTrue(piece + " at " + range + " m: " + steady + " to " + noisy, noisy >= 0.9 * steady);
+                }
+            }
+        }
     }
 
     @Test

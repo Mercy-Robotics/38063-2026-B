@@ -66,6 +66,7 @@ public class PinpointLossTest {
         double x = rig.pose.xM;
         double y = rig.pose.yM;
         double h = rig.pose.headingRad;
+        double driver = rig.loc.views().driverHeadingRad();
         rig.odomOk = false;
         gap(rig, 1.0);
         rig.h += 30 * DEG; // the robot turned while the Pinpoint was out; the IMU saw it
@@ -83,6 +84,9 @@ public class PinpointLossTest {
         assertEquals(y, rig.pose.yM, 1e-6);
         assertEquals(LocFixtures.wrap(h + 30 * DEG), rig.pose.headingRad, 1e-6);
         assertTrue(rig.pose.headingSuspect);
+        assertEquals("Pedro's view", x, rig.loc.views().pedroXM(), 1e-6);
+        assertEquals(LocFixtures.wrap(h + 30 * DEG), rig.loc.views().pedroHeadingRad(), 1e-6);
+        assertEquals("the driver's heading", LocFixtures.wrap(driver + 30 * DEG), rig.loc.views().driverHeadingRad(), 1e-6);
         assertEquals(0.3, rig.loc.uncertainty().sigmaXM(), 0.01);
         assertEquals(5 * DEG, rig.loc.uncertainty().sigmaHeadingRad(), 0.2 * DEG);
         assertTrue(rig.pose.trust != Trust.LOCKED && rig.pose.trust != Trust.COASTING);

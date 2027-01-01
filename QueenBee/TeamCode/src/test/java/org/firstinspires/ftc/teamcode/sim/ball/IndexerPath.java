@@ -19,7 +19,7 @@ public final class IndexerPath {
     public static final double MOUTH_DRIVE_END_S = IntakeCapture.HALF_LENGTH_M
             - 0.5 * (QbConfig.Intake.S3_CENTER_X_M + QbConfig.Indexer.LANE_SHAFT_X_M);
     /** S1's window center (m; CAD x 40.5 mm) and half width (a 30 mm window,  [est]). */
-    public static final double S1_S = IntakeCapture.HALF_LENGTH_M - 0.0405;
+    public static final double S1_S = IntakeCapture.HALF_LENGTH_M - 0.0495;
     public static final double S1_HALF_WINDOW_M = 0.015;
     /** S2's beam on the path (the CAD beam height up the column). */
     public static final double S2_S = LANE_END_S + (QbConfig.Indexer.S2_BEAM_Z_M - QbConfig.Indexer.COLUMN_SHAFT_Z_M);
@@ -130,6 +130,8 @@ public final class IndexerPath {
     // A wedged ball: the ball at index 0 of the back half stops, and the indexer is held.
     /** A wedge is in the lane: the rearmost ball in the indexer's drive cannot move forward. */
     public boolean wedged;
+    /** The wedge holds the indexer backward too. */
+    public boolean wedgedBothWays;
     /** Reverse bursts that free the wedge (0 = never). */
     public int wedgeFreesAfter;
     private int wedgeReverses;
@@ -168,6 +170,7 @@ public final class IndexerPath {
         b.s = s;
         b.riseMps = Double.NaN;
         b.lively = false;
+        BallHoles.turn(b, nowNs);
         b.s1EnterNs = Long.MIN_VALUE;
         b.s1ExitNs = Long.MIN_VALUE;
         // insert keeping the order (front first)
@@ -224,7 +227,7 @@ public final class IndexerPath {
         }
         intakeLoad = 0.0;
         indexerLoad = 0.0;
-        indexerJam = wedged && indexerMps > 0.05 && count > 0;
+        indexerJam = wedged && indexerMps > 0.05 && count > 0 || wedgedBothWays && Math.abs(indexerMps) > 0.05;
         long stepNs = (long) (h * 1e9);
         // 1. desired positions
         for (int i = 0; i < count; i++) {
@@ -313,7 +316,7 @@ public final class IndexerPath {
         // 5. S2 state and its edges
         boolean blocked = false;
         for (int i = 0; i < count; i++) {
-            if (Math.abs(balls[i].s - S2_S) < balls[i].radius()) {
+            if (BallHoles.blocks(balls[i], S2_S - balls[i].s)) {
                 blocked = true;
                 break;
             }

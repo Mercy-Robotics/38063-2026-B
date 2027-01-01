@@ -66,4 +66,24 @@ public class RulePlannerLaneTest {
         assertEquals(TaskKind.SHOOT, plan());
         assertEquals("also when a TIP interrupts the shooting", TaskKind.SHOOT, plan());
     }
+
+    @Test
+    public void oneDriveTakesTwoBallsInALine() {
+        w.ballX[0] = 2.0;
+        w.ballY[0] = 0.6;
+        w.ballX[1] = 2.6;
+        w.ballY[1] = 0.6;
+        for (int i = 0; i < 2; i++) {
+            w.ballKind[i] = BallKind.POLLEN.ordinal();
+            w.ballConf[i] = 1.0;
+        }
+        w.ballCount = 2;
+        PlanResult out = new PlanResult();
+        rules.post(w, Horizon.TELEOP);
+        rules.poll(out);
+        assertEquals(TaskKind.COLLECT_SEEN, out.first.kind);
+        assertEquals(2, out.first.count);
+        assertEquals("to the far ball", 0.6, out.first.laneM, 1e-9);
+        assertEquals("the near ball first", 2.0 - RulePlanner.APPROACH_M, out.first.xM, 1e-9);
+    }
 }

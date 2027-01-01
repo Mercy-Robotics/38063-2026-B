@@ -1,12 +1,12 @@
 {
-  "reason": "Escapement servo on CH servo 4 (approved CAD 2026-12-20): IndexerOutputs gains the escapement fields, the visor IO fields are gone",
+  "reason": "A gyro zero in INIT no longer raises the heading uncertainty, and the trusted heading limit is 1.8 degrees: the fire gate trusts the start pose.",
   "mode": "g00-m1-square",
   "seed": 38063,
   "timing": "CHARGED",
-  "loops": 606,
-  "bytes": 386482,
-  "sha256": "e1ea8e9dad145186dedba245d47a3305e88200b08c2723e03b67493071098d1b",
+  "loops": 610,
+  "bytes": 388745,
+  "sha256": "5ff79fe902b8734ebedf9cc5817b0990f7dbfba06eacf715eaed41d118620fc2",
   "squareDone": true,
   "legEnds": ["ARRIVED", "ARRIVED", "ARRIVED", "ARRIVED"],
-  "endTruthM": [0.9002, 0.8968, 0.0011]
+  "endTruthM": [0.9000, 0.8952, 0.0003]
 }

@@ -68,10 +68,10 @@ public final class ShotParams {
     public double dalphaNectarRad = 0.0 * DEG; // MEASURE
     public double dpsiRad = 0.0 * DEG; // MEASURE
     public double releaseCompressionM = 0.003; // MEASURE
-    public double feedDownMps = 3.9; // MEASURE
-    public double feedRaisedMps = 3.5; // MEASURE
-    public double cmdToReleasePollenS = 0.12; // MEASURE
-    public double cmdToReleaseNectarS = 0.12; // MEASURE
+    public double feedDownMps = KickerFeed.noDragMps(false); // MEASURE
+    public double feedRaisedMps = KickerFeed.noDragMps(true); // MEASURE
+    public double cmdToReleasePollenS = 0.15; // MEASURE
+    public double cmdToReleaseNectarS = 0.15; // MEASURE
     public double servoFrameS = 0.020; // VERIFY
     public double motorStallNm = 0.144; // VERIFY
     public double flywheelDragNm = 0.015; // MEASURE

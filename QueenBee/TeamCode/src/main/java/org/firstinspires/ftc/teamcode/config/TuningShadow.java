@@ -33,6 +33,12 @@ public final class TuningShadow implements TuningView {
         CHANGES.incrementAndGet();
     }
 
+    /** The INIT key for {@code Pit.DISABLE_FLOWER_CHECK}. It holds for every later OpMode until the app restarts. */
+    public static void toggleFlowerCheck() {
+        QbTuning.Pit.DISABLE_FLOWER_CHECK = !QbTuning.Pit.DISABLE_FLOWER_CHECK;
+        bump();
+    }
+
     public static int changeCount() {
         return CHANGES.get();
     }

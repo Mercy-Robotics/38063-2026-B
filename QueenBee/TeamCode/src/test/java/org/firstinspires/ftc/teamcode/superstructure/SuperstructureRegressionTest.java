@@ -4,6 +4,9 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import org.firstinspires.ftc.teamcode.config.QbTuning;
+import org.firstinspires.ftc.teamcode.config.TuningShadow;
+import org.firstinspires.ftc.teamcode.config.TuningSnapshot;
 import org.firstinspires.ftc.teamcode.io.MatchInputs;
 import org.junit.Test;
 
@@ -76,6 +79,25 @@ public class SuperstructureRegressionTest {
     }
 
     @Test
+    public void aRuleStopSendsTheShovelNothingNew() {
+        TuningSnapshot saved = TuningSnapshot.take();
+        try {
+            QbTuning.Shovel.STOW_SERVO_POS = 0.93; // a measured robot
+            TuningShadow.bump();
+            SuperRig r = new SuperRig();
+            r.startTeleOp();
+            r.loop();
+            assertTrue("moving to STOW", r.out.shovel.commanded);
+            r.req.ask(Goal.IDLE, Requests.Source.RULE);
+            r.loop();
+            assertFalse("a stop sent the shovel a move", r.out.shovel.commanded);
+        } finally {
+            saved.restore();
+            TuningShadow.bump();
+        }
+    }
+
+    @Test
     public void aSlowSpinUpIsNoJam() {
         JamWatch j = new JamWatch();
         double expected = 100.0;
@@ -133,7 +155,7 @@ public class SuperstructureRegressionTest {
         }
         assertTrue(j.faulted());
         assertEquals(0.0, j.apply(t, 1.0), 0.0);
-        j.clearFaultByDriver();
+        j.clearFaultByDriver(Double.POSITIVE_INFINITY);
         assertFalse(j.faulted());
         assertEquals(JamWatch.Clear.NONE, j.clear());
         assertEquals(1.0, j.apply(t + DT, 1.0), 0.0);

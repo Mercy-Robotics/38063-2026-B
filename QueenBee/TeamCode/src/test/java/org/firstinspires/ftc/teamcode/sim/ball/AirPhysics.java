@@ -268,6 +268,9 @@ public final class AirPhysics {
                     b.where = Ball.Where.HIVE;
                     made += b.shot ? 1 : 0;
                     b.shot = false;
+                } else if (b.shot && b.where == Ball.Where.FLIGHT && cell >= 0 && moving(cell / 2)) {
+                    made++; // it went in, and the HIVE swung before it came to rest
+                    b.shot = false;
                 } else if (b.where == Ball.Where.HIVE && cell < 0) {
                     b.where = Ball.Where.FLIGHT;
                 }

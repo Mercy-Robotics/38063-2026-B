@@ -248,8 +248,8 @@ public final class TaskExecutor implements TaskExecution {
         boolean intoPark = task.targetId >= TaskScorer.SHOT_INTO_PARK;
         boolean here = task.targetId == PlanField.SPOT_HERE || Double.isNaN(task.xM);
         req.ownNectar = spillAboard;
-        req.liftEarly = spillAboard; // it is up already
-        req.liftLow = task.targetId == PlanField.SPOT_A2; // its shots go in from there too: no 0.4 s wait for the rise
+        // every AUTO spot scores from the low height: no wait for the rise, and the kick of a full lane reaches the wheels
+        req.liftLow = true;
         req.fireMode = FireMode.AUTO_SCORE;
         if (!intoPark || here || phase != P_LEG) {
             req.ask(Goal.SCORE, Requests.Source.AUTO);
@@ -329,7 +329,8 @@ public final class TaskExecutor implements TaskExecution {
             finish(Status.SUCCEEDED);
             return;
         }
-        if (cellDone && fired > 0 && !nextCellHere) {
+        // the pre-loads all go: one left aboard makes five with the GARDEN's four (G407), and the first TIP is surer
+        if (cellDone && fired > 0 && !nextCellHere && sup.launchCount >= RuleGuards.MAX_CONTROL) {
             req.fireAsked = false;
             finish(Status.SUCCEEDED);
             return;
@@ -372,7 +373,6 @@ public final class TaskExecutor implements TaskExecution {
             }
             if (phase == P_LEG) {
                 if (retried) {
-                    req.liftEarly = id == Lanes.SPILL_ROW;
                     req.ask(Goal.COLLECT, Requests.Source.AUTO);
                 }
                 return;
@@ -386,7 +386,6 @@ public final class TaskExecutor implements TaskExecution {
         boolean arrived = pose(goal, ex, ey, eh, cfg.laneSweepMps / FULL_MPS, TOL_M);
         boolean full = sup.countKnown && sup.heldCount >= (id == Lanes.SPILL_ROW ? Lanes.SPILL_BALLS : 4);
         req.ownNectar = id == Lanes.SPILL_ROW;
-        req.liftEarly = id == Lanes.SPILL_ROW && (retried || insideS > 0.0);
         // at a wall the last balls may still bounce in front of the intake
         boolean wall = (id == Lanes.GARDEN || id == Lanes.SPILL_ROW) && !retried;
         boolean bounce = wall && insideS < WALL_DWELL_S;
