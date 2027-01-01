@@ -184,6 +184,32 @@ public class CountClearTest {
         assertClearsAfterAFullRunOfEmptyTurns();
     }
 
+    /** Nobody corrects the count of a self-driving robot: without this it turns the gate on nothing until 0:00. */
+    @Test
+    public void selfDrivingAFaultedBeamClearsAPhantomCountOnce() {
+        known(1);
+        in.s2Fault = true;
+        in.selfDriving = true;
+        assertClearsAfterAFullRunOfEmptyTurns();
+        known(1);
+        for (int i = 0; i < 12; i++) {
+            turn(1.0);
+        }
+        assertEquals("once", 1, s.heldCount);
+    }
+
+    @Test
+    public void selfDrivingABlockedBeamIsNeverCleared() {
+        known(1);
+        in.s2Fault = true;
+        in.selfDriving = true;
+        in.s2Blocked = true;
+        for (int i = 0; i < 12; i++) {
+            turn(1.0);
+        }
+        assertEquals(1, s.heldCount);
+    }
+
     @Test
     public void aFaultedBeamNeverClears() {
         known(2);
