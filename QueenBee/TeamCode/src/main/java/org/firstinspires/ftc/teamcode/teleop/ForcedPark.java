@@ -328,7 +328,11 @@ public final class ForcedPark {
                 stepDrive(s, key, dt, leftS);
                 if (stalled(s, dt) && !heldBeside(s, alliance, tS)) {
                     chooser.markBlocked(spot, tS);
-                    if (push.on()) {
+                    if (push.on() && tS - takenAtS >= GONE_S) {
+                        // blocked beside a partner we no longer see: it is not where we think, so a spot again
+                        push.clear();
+                        takenAtS = Double.NEGATIVE_INFINITY;
+                    } else if (push.on()) {
                         push.widen();
                     }
                     retargetEvent = true;
