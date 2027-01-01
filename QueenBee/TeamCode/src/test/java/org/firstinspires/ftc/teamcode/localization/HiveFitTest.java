@@ -28,6 +28,50 @@ public class HiveFitTest {
         return audUp ? HiveModel.FIT_AUD_UP : HiveModel.FIT_REAR_UP;
     }
 
+    /**
+     * Frames of the red HIVE with both CELLs in view and 0.1 deg of noise, fed to the fit in its CONFIRMED state.
+     * {@code drivenM} is driven over the run; after 3 s the tilt moves by {@code swingDegPerFrame}. Returns the first
+     * frame whose tags are dropped, or -1.
+     */
+    private static int firstDrop(TagUpdate.Params params, double drivenM, double swingDegPerFrame) {
+        LocFixtures.Rig rig = offBy(0.0, 0.0, true, false);
+        rig.camera.noiseRad = 0.1 * DEG;
+        HiveTagFit fit = new HiveTagFit(params, CameraChain.fromConfig());
+        for (int k = 0; k < 250; k++) {
+            rig.at(LocFixtures.VIEW[0] - drivenM * k / 250.0, LocFixtures.VIEW[1], LocFixtures.VIEW[2]);
+            rig.frame();
+            double swing = 0.5 * swingDegPerFrame * Math.max(0, k - 150);
+            for (int i = 0; i < rig.ll.tagCount; i++) {
+                if (TagMap.hiveOf(rig.ll.tagId[i]) == TagMap.HIVE_RED) {
+                    rig.ll.tyNcDeg[i] += TagMap.cellOf(rig.ll.tagId[i]) == TagMap.CELL_AUDIENCE ? swing : -swing;
+                }
+            }
+            fit.begin(rig.ll, rig.ll.tagCount, rig.x, rig.y, rig.h, 0, 0, k * 20_000_000L);
+            assertEquals("both CELLs in view, frame " + k, 3, fit.cells(TagMap.HIVE_RED));
+            if (fit.fitState(TagMap.HIVE_RED, false, HiveModel.FIT_AUD_UP) != HiveModel.FIT_AUD_UP) {
+                return k;
+            }
+        }
+        return -1;
+    }
+
+    @Test
+    public void theSwingWatchDropsNoGoodTagsStillOrDriving() {
+        assertEquals("still", -1, firstDrop(new TagUpdate.Params(), 0.0, 0.0));
+        assertEquals("driving 0.4 m", -1, firstDrop(new TagUpdate.Params(), 0.4, 0.0));
+    }
+
+    @Test
+    public void theSwingWatchDropsASlowSwingTheStateFitStillAccepts() {
+        double swing = 0.02;
+        int drop = firstDrop(new TagUpdate.Params(), 0.0, swing);
+        assertTrue("dropped after the swing starts: " + drop, drop > 150 && drop < 200);
+        TagUpdate.Params off = new TagUpdate.Params();
+        off.swingShare = Double.POSITIVE_INFINITY;
+        int byFit = firstDrop(off, 0.0, swing);
+        assertTrue("the state fit alone is later: " + byFit, byFit == -1 || byFit > drop);
+    }
+
     @Test
     public void thirtyCentimetersNeverConfusesTheStates() {
         // both CELLs of the red HIVE and one of the blue: on the official field the viewing pose has part of both blue

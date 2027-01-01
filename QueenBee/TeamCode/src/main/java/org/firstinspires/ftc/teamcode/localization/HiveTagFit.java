@@ -45,7 +45,6 @@ final class HiveTagFit {
     private final double[] creepY = new double[2];
     private final long[] creepNs = new long[2];
     private final long[] creepTips = new long[2];
-    /** The HIVE whose single CELL fed this loop's frame, or -1. */
     /**
      * The swing watch: with both CELLs in view the tilt, as a share of the gap between the states, against its slow
      * mean. A full CELL starts to swing too slowly for the state fit, which allows a third of the gap.
@@ -58,6 +57,7 @@ final class HiveTagFit {
     private final long[] swingNs = {Long.MIN_VALUE, Long.MIN_VALUE};
     private final int[] tiltState = {-1, -1};
 
+    /** The HIVE whose single CELL fed this loop's frame, or -1. */
     private int singleCellHive = -1;
 
     HiveTagFit(TagUpdate.Params params, CameraChain chain) {
