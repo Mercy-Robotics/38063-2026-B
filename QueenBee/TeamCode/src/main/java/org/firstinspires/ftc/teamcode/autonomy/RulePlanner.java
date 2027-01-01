@@ -7,6 +7,7 @@ import org.firstinspires.ftc.teamcode.auto.plan.Task;
 import org.firstinspires.ftc.teamcode.auto.plan.TaskKind;
 import org.firstinspires.ftc.teamcode.auto.plan.TaskPlanner;
 import org.firstinspires.ftc.teamcode.auto.plan.WorldSnapshot;
+import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 import org.firstinspires.ftc.teamcode.game.Alliance;
 import org.firstinspires.ftc.teamcode.game.FieldFrames;
 import org.firstinspires.ftc.teamcode.game.ParkSpots;
@@ -16,11 +17,13 @@ import org.firstinspires.ftc.teamcode.world.BallKind;
 import org.firstinspires.ftc.teamcode.world.TrackKind;
 import org.firstinspires.ftc.teamcode.world.WorldView;
 
+import java.util.Arrays;
+
 /**
  * The rule-based TeleOp planner: the default for the AUTONOMOUS mode, and the fallback when a primary planner goes
  * silent. One task per post: PARK once it is due; SHOOT when full, out of worthwhile balls, or near the end; else
- * COLLECT_SEEN the ball with the best value per second; else PARK (endgame) or SCAN. FLOWER pulls are left to the
- * driver's assist.
+ * COLLECT_SEEN the ball with the best value per second; else PARK (endgame) or SCAN, which drives to look where balls
+ * should be. FLOWER pulls are left to the driver's assist.
  * Runs on the caller's thread: bounded and allocation-free.
  */
 public final class RulePlanner implements TaskPlanner {
@@ -69,6 +72,29 @@ public final class RulePlanner implements TaskPlanner {
     /** A robot closer than this to our footprint on a park spot takes it (m) [est]: the avoider would keep us out. */
     public static final double PARK_CLEAR_M = 0.05;
 
+    /**
+     * Where to look for balls (RED, m): the place to stand, the spot to look at, and its weight [est]. They face outward,
+     * so the HIVE stays behind the robot. In order: our GARDEN, our wall FLOWER, the LOADING ZONE, their GARDEN, their
+     * wall FLOWER, and the audience FLOWER.
+     */
+    private static final double[][] LOOK = {
+            {1.0, 0.6, 0.33, 0.07, 1.5},
+            {0.6, 1.8, FieldConfig.FLOWER_RED_WALL_AXIS_X_M, FieldConfig.FLOWER_RED_WALL_AXIS_Y_M, 1.0},
+            {1.0, 3.0, 0.18, 2.72, 1.5},
+            {2.6, 3.0, 3.33, 3.58, 1.0},
+            {3.0, 1.8, FieldConfig.FLOWER_BLUE_WALL_AXIS_X_M, FieldConfig.FLOWER_BLUE_WALL_AXIS_Y_M, 1.0},
+            {2.6, 0.6, FieldConfig.FLOWER_AUDIENCE_AXIS_X_M, FieldConfig.FLOWER_AUDIENCE_AXIS_Y_M, 1.0}};
+    /** This close to the place to stand, the look is over (m). */
+    static final double LOOK_TOL_M = 0.35;
+    /** A look point that cannot be reached is given up after this (s). */
+    static final double LOOK_BOX_S = 6.0;
+    /** A look point is worth no more after this long (s). */
+    static final double LOOK_AGE_S = 30.0;
+
+    private final double[] lookedS = new double[LOOK.length];
+    private int look = -1;
+    private double lookSinceS;
+
     private final LegTimes legs;
     private final ShotSpots spots;
     private final PlanResult result = new PlanResult();
@@ -91,6 +117,7 @@ public final class RulePlanner implements TaskPlanner {
     public RulePlanner(LegTimes legs, ShotSpots spots) {
         this.legs = legs;
         this.spots = spots;
+        Arrays.fill(lookedS, Double.NEGATIVE_INFINITY);
     }
 
     /** This loop's facts that the snapshot does not carry. */
@@ -116,6 +143,42 @@ public final class RulePlanner implements TaskPlanner {
             }
         }
         return false;
+    }
+
+    /** SCAN: drive to the look point with the most to find per second, not one just looked at. */
+    private void lookAround(WorldSnapshot w, Task t) {
+        boolean blue = alliance == Alliance.BLUE;
+        double size = FieldFrames.SIZE_M;
+        if (look >= 0) {
+            double sx = blue ? size - LOOK[look][0] : LOOK[look][0];
+            double sy = blue ? size - LOOK[look][1] : LOOK[look][1];
+            if (StrictMath.hypot(sx - w.xM, sy - w.yM) < LOOK_TOL_M || w.tS - lookSinceS > LOOK_BOX_S) {
+                lookedS[look] = w.tS;
+                look = -1;
+            }
+        }
+        if (look < 0) {
+            double best = -1.0;
+            for (int i = 0; i < LOOK.length; i++) {
+                double sx = blue ? size - LOOK[i][0] : LOOK[i][0];
+                double sy = blue ? size - LOOK[i][1] : LOOK[i][1];
+                double score = Math.min(LOOK_AGE_S, w.tS - lookedS[i]) * LOOK[i][4]
+                        / (1.0 + legs.legTimeS(w.xM, w.yM, w.headingRad, sx, sy, w.headingRad, false));
+                if (score > best) {
+                    best = score;
+                    look = i;
+                }
+            }
+            lookSinceS = w.tS;
+        }
+        t.clear();
+        t.kind = TaskKind.SCAN;
+        t.targetId = look;
+        t.xM = blue ? size - LOOK[look][0] : LOOK[look][0];
+        t.yM = blue ? size - LOOK[look][1] : LOOK[look][1];
+        double atX = blue ? size - LOOK[look][2] : LOOK[look][2];
+        double atY = blue ? size - LOOK[look][3] : LOOK[look][3];
+        t.headingRad = StrictMath.atan2(atY - t.yM, atX - t.xM);
     }
 
     @Override
@@ -144,14 +207,15 @@ public final class RulePlanner implements TaskPlanner {
                 t.count = held;
                 t.expectedPts = held * CELL_PTS;
             } else {
-                t.kind = TaskKind.SCAN;
+                lookAround(w, t);
             }
         } else if (!collect) {
-            t.clear();
-            t.kind = horizon == Horizon.ENDGAME || late ? TaskKind.PARK : TaskKind.SCAN;
-            t.xM = w.xM;
-            t.yM = w.yM;
-            t.headingRad = w.headingRad;
+            if (horizon == Horizon.ENDGAME || late) {
+                t.clear();
+                t.kind = TaskKind.PARK;
+            } else {
+                lookAround(w, t);
+            }
         }
         if (parkDue(w.xM, w.yM, w.headingRad, timeLeftS)) {
             t.clear();
