@@ -509,7 +509,9 @@ public final class GeometricWebcam implements SimWebcamModel {
         double x1 = boxX + boxW / 2.0;
         double y0 = boxY - boxH / 2.0;
         double y1 = boxY + boxH / 2.0;
-        double px = 0.0;
+        double px = 0.0; // the yellow in the box's middle, which the robot counts
+        double m0 = boxX - 0.5 * PixelRules.FLOWER_MIDDLE * boxW;
+        double m1 = boxX + 0.5 * PixelRules.FLOWER_MIDDLE * boxW;
         int blobs = 0;
         double d = FieldConfig.PIECE_POLLEN_DIAMETER_M;
         Arrays.fill(perColumn, 0.0);
@@ -524,7 +526,7 @@ public final class GeometricWebcam implements SimWebcamModel {
             double dp = camera.fxPx() * d / camera.depthCs(ax, ay, z, rx, ry, cosH, sinH);
             double ball = opt.flowerVisible * Math.PI / 4.0 * dp * dp;
             px += ball;
-            bar(uv[0], opt.flowerVisible * dp, ball, x0, x1);
+            bar(uv[0], opt.flowerVisible * dp, ball, x0, x1, x0, x1);
             blobs++;
         }
         // the pipes, in slices of height
@@ -538,7 +540,7 @@ public final class GeometricWebcam implements SimWebcamModel {
                     continue;
                 }
                 double perM = camera.fxPx() / camera.depthCs(bx, by, z, rx, ry, cosH, sinH);
-                double seen = bar(uv[0], PIPE_WIDE_M * perM, PIPE_WIDE_M * perM * dz * perM, x0, x1);
+                double seen = bar(uv[0], PIPE_WIDE_M * perM, PIPE_WIDE_M * perM * dz * perM, x0, x1, m0, m1);
                 px += opt.yellowPipes ? seen : 0.0;
             }
         }
@@ -551,14 +553,14 @@ public final class GeometricWebcam implements SimWebcamModel {
     }
 
     /** Spreads {@code px} pixels over the columns of a bar {@code wide} across; returns those inside the box and image. */
-    private double bar(double u, double wide, double px, double x0, double x1) {
+    private double bar(double u, double wide, double px, double x0, double x1, double m0, double m1) {
         int parts = 16;
         double in = 0.0;
         for (int k = 0; k < parts; k++) {
             int c = (int) Math.floor(u + wide * ((k + 0.5) / parts - 0.5));
             if (c >= Math.max(0.0, x0) && c <= Math.min(CameraModel.WIDTH_PX - 1, x1)) {
                 perColumn[c] += px / parts;
-                in += px / parts;
+                in += c >= m0 && c <= m1 ? px / parts : 0.0;
             }
         }
         return in;

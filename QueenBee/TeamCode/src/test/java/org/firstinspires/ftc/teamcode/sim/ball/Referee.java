@@ -11,7 +11,8 @@ import java.nio.file.Files;
 
 /**
  * Match referee, truth only: Table 10-2 points (TIP 20, up-CELL balls 2, TELEOP PARK 5, GARDEN 1; no FLOWER
- * scoring) and fouls G403, G404, G407, G408, G417, plus G420 and G421 with the arena.
+ * scoring) and fouls G403, G404, G407, G408, G417, plus G420 and G421 with the arena and G405, G409, G410, and G418
+ * with the live balls.
  */
 public final class Referee {
     /** Table 10-2 values (manual). */
@@ -26,7 +27,10 @@ public final class Referee {
     public static final double MOVING_RAD_PER_S = 0.05;
 
     /** Foul rules flagged. */
-    public enum Rule { G403, G404, G407, G408, G417, G420, G421 }
+    public enum Rule { G403, G404, G405, G407, G408, G409, G410, G417, G418, G420, G421 }
+
+    /** Table 10-4: a MAJOR FOUL, to the opponent. */
+    public static final int MAJOR = 20;
 
     private static final Rule[] RULES = Rule.values();
 
@@ -94,6 +98,58 @@ public final class Referee {
             }
         }
         active[i] = on;
+    }
+
+    /** The live balls' fouls for the step ending at {@code nowNs}. */
+    void balls(long nowNs, MatchTimeline clock, AirPhysics air) {
+        flag(Rule.G409, air.caughtSpill, nowNs);
+        count(Rule.G405, air.ejected, nowNs);
+        count(Rule.G418, air.nectarOut, nowNs);
+        long end = clock.endNs();
+        if (end == MatchTimeline.UNSET || nowNs < end - 60_000_000_000L) {
+            count(Rule.G410, episodes[Rule.G410.ordinal()] + air.nectarIn - nectarIn, nowNs);
+        }
+        nectarIn = air.nectarIn;
+    }
+
+    private int nectarIn;
+
+    private void count(Rule rule, int n, long nowNs) {
+        int i = rule.ordinal();
+        if (n > episodes[i] && firstNs[i] == Long.MIN_VALUE) {
+            firstNs[i] = nowNs;
+        }
+        episodes[i] = n;
+    }
+
+    /**
+     * Points to the opponent (manual TU16, section 11.4): a MAJOR for each G410 NECTAR and each 3 s of PIN. G403, G404,
+     * G407, G417, G418, and G420 are a verbal warning, then one MAJOR per MATCH if STRATEGIC, read strictly as the
+     * second time. G408 and G409 only bring a YELLOW CARD ({@link #yellowCard}). G405 is for a deliberate ejection, and
+     * {@code AirPhysics.ejected} counts balls swept out by driving, so it costs nothing.
+     */
+    public int penalty() {
+        int n = fouls(Rule.G410) + Math.max(fouls(Rule.G421), pinMajors);
+        for (Rule r : RULES) {
+            if (warnsFirst(r) && r != Rule.G408 && r != Rule.G409 && fouls(r) > 1) {
+                n++;
+            }
+        }
+        return MAJOR * n;
+    }
+
+    /** A YELLOW CARD is likely: a rule that warns first was broken again. */
+    public boolean yellowCard() {
+        for (Rule r : RULES) {
+            if (warnsFirst(r) && fouls(r) > 1) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean warnsFirst(Rule r) {
+        return r != Rule.G405 && r != Rule.G410 && r != Rule.G421;
     }
 
     /** Episodes of a rule so far. */

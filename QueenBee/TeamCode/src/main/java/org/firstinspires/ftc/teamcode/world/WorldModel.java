@@ -261,7 +261,7 @@ public final class WorldModel implements WorldStep {
             lastAudTheir = !lastAudTheir;
             lastTipsTheir = tTheir;
         }
-        if (hives.confident(ours)) {
+        if (hives.confidence(ours) > HiveModel.UNKNOWN) {
             hive.setOurUpIsAudience(hives.audUp(ours));
         }
         if (hives.confident(theirs)) {

@@ -44,6 +44,11 @@ public final class IndexerPath {
         return Math.sqrt(d * d - x * x) - (QbConfig.Shooter.ROLLER_REST_Z_M - QbConfig.Shooter.MAIN_SHAFT_Z_M);
     }
 
+    /** The climb above the kicker, set from the match's truth: its grip, the guides' rub (m/s^2), and the air (1/m). */
+    double kickShare = 1.0;
+    double rubMps2;
+    final double[] airPerM = new double[2];
+
     /** Where the wheels take a ball now: {@link #LAUNCH_S}, or the real height with the lift in the physical mode. */
     double pinchS = LAUNCH_S;
 
@@ -101,6 +106,14 @@ public final class IndexerPath {
     /** The P1 rest position of a ball of radius {@code r} (top of the ball under the finger). */
     public static double p1(double r) {
         return LANE_END_S + (QbConfig.Indexer.GATE_FINGER_Z_LOW_M - r - QbConfig.Indexer.COLUMN_SHAFT_Z_M);
+    }
+
+    /** How much of a ball's top or bottom the closing finger pushes aside; deeper, it presses on the side [est]. */
+    static final double FINGER_BITE_M = 0.005;
+
+    /** Where a ball of radius {@code r} rests on top of the closed finger. */
+    static double overFinger(double r) {
+        return p1(r) + 2.0 * r + QbConfig.Indexer.GATE_FINGER_Z_HIGH_M - QbConfig.Indexer.GATE_FINGER_Z_LOW_M;
     }
 
     /** Where the escapement holds the next ball: one pitch under P1. */
@@ -201,6 +214,12 @@ public final class IndexerPath {
         return n;
     }
 
+    /** A free ball's climb speed after {@code h}: weight, the air, and the guides' rub. */
+    double rise(double up, int piece, double h) {
+        double slow = airPerM[piece] * Math.abs(up) + rubMps2 / Math.max(Math.abs(up), 0.05);
+        return up - (BallWorld.G + slow * up) * h;
+    }
+
     /**
      * One physics step ending at {@code nowNs}: move the balls, apply the gate and the contacts, record S1 and S2, and
      * hand launches and ejections to {@code sink}.
@@ -234,7 +253,7 @@ public final class IndexerPath {
             Ball b = balls[i];
             double v = b.s < MOUTH_DRIVE_END_S ? intakeMps : indexerMps;
             if (pinchS > LAUNCH_S && b.s >= kickS(b.radius())) {
-                b.riseMps = (Double.isNaN(b.riseMps) ? v : b.riseMps) - BallWorld.G * h;
+                b.riseMps = rise(Double.isNaN(b.riseMps) ? kickShare * v : b.riseMps, b.piece, h);
                 v = b.riseMps;                           // too slow a kick falls back onto the kicker
             } else if (b.s < MOUTH_DRIVE_END_S) {
                 intakeLoad += LOAD_PER_BALL;
@@ -284,6 +303,10 @@ public final class IndexerPath {
                     want = Math.max(Math.min(want, lim), Math.min(old, lim));
                 }
             }
+            if (!open && old > p1 + 1e-9) {              // the closed finger pushes a grazed ball off and carries one above it
+                want = old <= p1 + FINGER_BITE_M ? Math.min(want, p1)
+                        : old >= overFinger(r) - FINGER_BITE_M ? Math.max(want, overFinger(r)) : want;
+            }
             b.s = want;
         }
         // 3. backward pass, back to front: a ball pushed back cannot pass the one behind it
@@ -294,6 +317,11 @@ public final class IndexerPath {
             if (b.s < lim) {
                 b.s = lim;
             }
+        }
+        gate.ballInWay = false;
+        for (int i = 0; i < count; i++) {
+            double r = balls[i].radius();
+            gate.ballInWay |= balls[i].s > p1(r) + FINGER_BITE_M && balls[i].s < overFinger(r) - FINGER_BITE_M;
         }
         // 4. S1 window, launches and ejections
         for (int i = 0; i < count; i++) {

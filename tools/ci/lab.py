@@ -56,8 +56,10 @@ def run():
 
 
 def penalty(fouls):
-    """20 (MAJOR) for a rule broken twice or more in one match: once is a verbal warning (G407, G408, G417)."""
-    return 20 * sum(int(x) >= 2 for x in re.findall(r'G4\d\d x(\d+)', fouls))
+    """Manual TU16: 20 a MATCH for a rule broken again after its warning, 20 per G410 ball and G421 PIN. G408 and G409
+    only bring a YELLOW CARD, and G405 counts balls swept out by driving, which is no foul."""
+    n = {r: int(x) for r, x in re.findall(r'(G4\d\d) x(\d+)', fouls)}
+    return 20 * (n.get('G410', 0) + n.get('G421', 0) + sum(n.get(r, 0) > 1 for r in ('G403', 'G404', 'G407', 'G417', 'G418', 'G420')))
 
 
 def table():
