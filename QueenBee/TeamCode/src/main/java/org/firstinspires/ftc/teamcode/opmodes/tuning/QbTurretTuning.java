@@ -67,7 +67,7 @@ public final class QbTurretTuning extends TuningOpMode {
             turret.off();
         }
         out.turret.power = guard.clamp(turret.update(in.turret.rawCounts, zero.offsetCounts(), in.turret.rawCountsPerS,
-                zero.valid(), in.hub.batteryV, dtS));
+                zero.valid() && in.turret.connected, in.hub.batteryV, dtS)); // a failed read: stop, the count is old
     }
 
     @Override

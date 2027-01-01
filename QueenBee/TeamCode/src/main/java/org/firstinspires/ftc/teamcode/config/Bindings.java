@@ -118,7 +118,7 @@ public final class Bindings {
         SCORE_ASSIST, FIRE, ELEMENT_ASSIST, HAND_SHOT, PARK, HOLD_FIRE, TO_MANUAL, PICK_PREVIOUS, PICK_NEXT,
         FIRE_PRESET, SHOVEL_BY_HAND, PRESET_FARTHER, PRESET_NEARER, PRESET_RESET, LIFT_UP, BACK_FROM_MANUAL,
         ALLIANCE_RED, ALLIANCE_BLUE, START_POSE_NEXT, MODE_AUTO_SCORE, MODE_AIM_ASSIST, MODE_MANUAL, COUNT_UP,
-        COUNT_DOWN, INIT_CONFIRM,
+        COUNT_DOWN, INIT_CONFIRM, FLOWER_CHECK,
         SET_PREVIOUS, SET_NEXT, ROUTE_PREVIOUS, ROUTE_NEXT, OPTIONS_PAGE, CHECKER_LINES, PLACED_OVERRIDE,
         MODE_AUTONOMOUS, HINT_PARTNER_FACE, HINT_DEFENDER
     }
@@ -333,6 +333,13 @@ public final class Bindings {
         add(t, o, i, ALL, Control.RIGHT_STICK_BUTTON, Pad.ONE, Kind.HOLD_1S, Job.INIT_CONFIRM, "Zero confirm",
                 "Hold 1 s, hands off, turret on its ZERO stop: store the turret zero and arm the gyro zero (taken on"
                         + " the first still second).");
+        flowerCheck(t, o);
+    }
+
+    private static void flowerCheck(List<Row> t, OpMode o) {
+        add(t, o, Phase.INIT, ALL, Control.LEFT_TRIGGER, Pad.ONE, Kind.PRESS, Job.FLOWER_CHECK, "FLOWER check",
+                "Camera FLOWER check on or off (shown in INIT): off if any FLOWER pipe is yellow. Kept until the app"
+                        + " restarts.");
     }
 
     private static void auto(List<Row> t) {
@@ -358,6 +365,7 @@ public final class Bindings {
                 "Hold 1 s: show the route's checker lines (WARN and ERROR).");
         add(t, o, i, ALL, Control.LEFT_STICK_BUTTON, Pad.ONE, Kind.HOLD_1S, Job.PLACED_OVERRIDE, "Override",
                 "Hold 1 s: arm despite a failed PLACED check (logged with the offset).");
+        flowerCheck(t, o);
     }
 
     public static List<Row> rows() {

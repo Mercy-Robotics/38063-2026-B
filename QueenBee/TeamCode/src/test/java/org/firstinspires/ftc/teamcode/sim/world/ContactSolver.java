@@ -341,21 +341,21 @@ public final class ContactSolver {
     }
 
     private void wallContacts(int i) {
-        double size = fieldSizeM;
+        double[] w = org.firstinspires.ftc.teamcode.sim.SimTruth.wall;
         for (int c = 0; c < 4; c++) {
             double lx = (c & 1) == 0 ? -hx[i] : hx[i];
             double ly = (c & 2) == 0 ? -hy[i] : hy[i];
             double px = x[i] + cs[i] * lx - sn[i] * ly;
             double py = y[i] + sn[i] * lx + cs[i] * ly;
-            if (px < 0.0) {
-                add(WALL_X0, i, 1.0, 0.0, px, py, -px, wallFriction);
-            } else if (px > size) {
-                add(WALL_XS, i, -1.0, 0.0, px, py, px - size, wallFriction);
+            if (px < w[0]) {
+                add(WALL_X0, i, 1.0, 0.0, px, py, w[0] - px, wallFriction);
+            } else if (px > w[1]) {
+                add(WALL_XS, i, -1.0, 0.0, px, py, px - w[1], wallFriction);
             }
-            if (py < 0.0) {
-                add(WALL_Y0, i, 0.0, 1.0, px, py, -py, wallFriction);
-            } else if (py > size) {
-                add(WALL_YS, i, 0.0, -1.0, px, py, py - size, wallFriction);
+            if (py < w[2]) {
+                add(WALL_Y0, i, 0.0, 1.0, px, py, w[2] - py, wallFriction);
+            } else if (py > w[3]) {
+                add(WALL_YS, i, 0.0, -1.0, px, py, py - w[3], wallFriction);
             }
         }
     }

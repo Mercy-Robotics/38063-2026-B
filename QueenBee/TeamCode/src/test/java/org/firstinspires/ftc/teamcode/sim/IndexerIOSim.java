@@ -56,9 +56,10 @@ public final class IndexerIOSim implements IndexerIO {
 
     @Override
     public void applyOutputs(IndexerOutputs out) {
-        long at = bus.write(bus.chIndexer, out.rollerPower);
+        double roller = out.limited(out.rollerPower);
+        long at = bus.write(bus.chIndexer, roller);
         if (at >= 0) {
-            bus.world.indexer.power.schedule(out.rollerPower, at);
+            bus.world.indexer.power.schedule(roller, at);
         }
         long g = bus.write(bus.chGate, out.gatePower);
         if (g >= 0) {

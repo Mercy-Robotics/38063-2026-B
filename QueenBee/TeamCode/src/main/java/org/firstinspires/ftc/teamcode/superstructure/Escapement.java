@@ -5,7 +5,8 @@ import org.firstinspires.ftc.teamcode.config.TuningView;
 import org.firstinspires.ftc.teamcode.core.SoftLimits;
 
 /**
- * The escapement pads, on their own servo. The clamp must hold {@link #clampSettleS} before the gate opens and stays on
+ * The escapement pads, on their own servo. The clamp must hold {@link #clampSettleS} before the finger clears the ball
+ * (the crank may already turn: {@link #clampedWithin}) and stays on
  * until the gate is shut again (a stalled turn, a retry, and a fault included). {@link #releaseDelayS} later the pads
  * open and the next ball drops to the gate.
  */
@@ -105,6 +106,11 @@ public final class Escapement {
     /** The gate may open. */
     public boolean clamped() {
         return state == State.CLAMPED;
+    }
+
+    /** The clamp is settled, or will be within {@code leadS}. */
+    public boolean clampedWithin(double tS, double leadS) {
+        return clamped() || state == State.CLAMPING && tS - sinceS + leadS >= clampSettleS - 1e-9;
     }
 
     /** The only state in which a ball can move past the pads. */

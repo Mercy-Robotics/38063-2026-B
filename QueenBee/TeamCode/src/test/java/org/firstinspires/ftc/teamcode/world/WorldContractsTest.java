@@ -100,6 +100,50 @@ public class WorldContractsTest {
         }
     }
 
+    /** AUTO's masks reach TeleOp's belief; without them (none, or too old) TeleOp starts as it always has. */
+    @Test
+    public void teleOpKnowsWhichFlowersAutoPulled() {
+        WorldModel auto = new WorldModel(PartnerPreset.P0_UNKNOWN);
+        FlowerBelief.Carry c = new FlowerBelief.Carry();
+        in.match.phase = MatchInputs.Phase.INIT;
+        in.match.opModeKind = MatchInputs.Kind.AUTO;
+        state.sup.countKnown = true;
+        state.sup.heldCount = 0;
+        state.poseValid = true;
+        loop(auto, 1);
+        auto.writeCarry(c, 1L);
+        assertFalse("AUTO has not run", c.valid);
+        in.match.phase = MatchInputs.Phase.RUNNING;
+        loop(auto, 1);
+        state.headingRad = 0.0;
+        state.xM = StaticMap.flowerX(0) - QbConfig.Size.EXTENT_FRONT_M - WorldModel.MOUTH_AHEAD_M;
+        state.yM = StaticMap.flowerY(0);
+        state.sup.heldCount = 1;
+        loop(auto, 1);
+        auto.writeCarry(c, 2L);
+        assertTrue(c.valid);
+        assertEquals("red's wall FLOWER", 1, c.pulled);
+        assertEquals(0b1110, c.left);
+
+        in.match.phase = MatchInputs.Phase.INIT;
+        in.match.opModeKind = MatchInputs.Kind.TELEOP;
+        WorldModel none = new WorldModel(PartnerPreset.P0_UNKNOWN);
+        loop(none, 1);
+        assertEquals(FlowerState.FULL, none.view().flowerState(WorldView.FLOWER_OUR_WALL));
+        assertEquals(2.8, none.view().flowerPollenMean(WorldView.FLOWER_OUR_REAR), 1e-12);
+        assertFalse(none.view().flowerLeftByAuto(WorldView.FLOWER_OUR_REAR));
+
+        in.match.flowersPulled = c.pulled;
+        in.match.flowersLeft = c.left;
+        WorldModel tele = new WorldModel(PartnerPreset.P0_UNKNOWN);
+        loop(tele, 2);
+        assertEquals(FlowerState.RELEASED, tele.view().flowerState(WorldView.FLOWER_OUR_WALL));
+        assertFalse(tele.view().flowerLeftByAuto(WorldView.FLOWER_OUR_WALL));
+        assertEquals(FlowerState.FULL, tele.view().flowerState(WorldView.FLOWER_OUR_REAR));
+        assertEquals(4.0, tele.view().flowerPollenMean(WorldView.FLOWER_OUR_REAR), 0.0);
+        assertTrue(tele.view().flowerLeftByAuto(WorldView.FLOWER_OUR_REAR));
+    }
+
     @Test
     public void pickupsVolleysAndPullsUpdateTheWorld() {
         WorldModel w = new WorldModel(PartnerPreset.P1_LEAVE_PARK);
@@ -174,5 +218,13 @@ public class WorldContractsTest {
         w.webcamRequest(in, state, out);
         assertFalse(out.enabled);
         assertEquals(WebcamOutputs.MODE_OFF, out.mode);
+    }
+
+    @Test
+    public void aNoShowLeavesFourPollenInOurLoadingZone() {
+        WorldModel w = new WorldModel(PartnerPreset.P7_NO_SHOW);
+        loop(w, 1);
+        assertEquals(4, countSource(w.view(), WorldView.SOURCE_PRIOR_LOADING_ZONE));
+        assertEquals(4, countSource(w.view(), WorldView.SOURCE_PRIOR_GARDEN));
     }
 }
