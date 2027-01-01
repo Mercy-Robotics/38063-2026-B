@@ -108,12 +108,15 @@ public final class AutonomousTeleOp implements RequestSource {
 
     @Override
     public void update(Inputs in, RobotState s, LoopContext ctx, Requests out) {
+        WorldView w = world.view();
+        if (w.worldVersion() != 0) {
+            intent.assists().setOurUpIsAudience(w.ourUpIsAudience());
+        }
         intent.update(in, s, ctx, out);
         double tS = ctx.tS;
         overrideNow = false;
         boolean teleOp = in.match.phase == MatchInputs.Phase.RUNNING
                 && in.match.opModeKind != MatchInputs.Kind.AUTO;
-        WorldView w = world.view();
         if (teleOp) {
             reportTakenSpots(s, w, tS);
         }
