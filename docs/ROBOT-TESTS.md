@@ -7,7 +7,7 @@ hands stay clear. Values marked placeholder or MEASURE in the code come from her
 Until the version with the STOP, indexer, turret, and shovel fixes is on the robot, keep the **indexer motor** and the
 **shovel servo** unplugged.
 
-No match OpMode (`QB TeleOp`, `QB Manual TeleOp`, `QB Auto`) is started before step 11: on START the lift drives down,
+No match OpMode (`QB TeleOp`, `QB Manual TeleOp`, `QB Auto`, `QB Shot Practice`) is started before step 11: on START the lift drives down,
 the turret may seek its stop, and the hood, escapement, and shovel move by themselves.
 
 ## On blocks, no balls, low power

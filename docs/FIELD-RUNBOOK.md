@@ -54,7 +54,8 @@ No automatic shot is fired more than 1.5 s after the last AprilTag fix (`ShotPar
 
 **Exit speed comes first (stage 2).** In the simulator, no other wrong value costs nearly as many shots. Still shots go in
 while the real exit speed is from 5% below to 2% above what the robot expects. At 5% above, a third go in, and at 10% off
-either way, none. Get both `ETA0_*` within 2% on video before shooting at the HIVE.
+either way, none. Get both `ETA0_*` within 2% on video before shooting at the HIVE, then run
+[QB Shot Practice](SHOT-PRACTICE.md).
 
 **Reading a miss.** Film from the side and note where the ball was heading before it touched anything. A ball that hits
 the top edge and drops in front is a high shot, not a low one; read as low, the correction goes the wrong way.
@@ -75,8 +76,8 @@ robot expects to make 91% of its still shots and makes 98%. It still fires nearl
 3. For each axis, take the standard deviation seen per ball and spot, and the logged `sigmaLat` or `sigmaVert`. The
    extra spread is sqrt(seen^2 - logged^2), or 0 if that is negative. Enter the largest of the six.
 
-**Wheel wear.** The first calibration is separate for each piece. Later, when shots fall short, fit the exit speed ratio
-again and multiply `ETA0_POLLEN` and `ETA0_NECTAR` by the same correction, even if only one piece was shot: it is one
+**Wheel wear.** The first calibration is separate for each piece. Later, when shots fall short, run
+[QB Shot Practice](SHOT-PRACTICE.md) with one piece: it corrects `ETA0_POLLEN` and `ETA0_NECTAR` alike, because it is one
 wheel. Fit new wheels when the ratio is under 75% of the new wheels' value and the robot refuses shots with `WHEEL_LIMIT`.
 If the ratio is still good, `WHEEL_LIMIT` means a weak battery or a wrong value, not worn wheels. The simulator assumes 1%
 lost per 20 shots: 75% comes after about 500 shots, and the far spots run out of wheel speed after about 840 (estimates:

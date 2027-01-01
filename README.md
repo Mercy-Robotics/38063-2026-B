@@ -20,11 +20,12 @@ In Git Bash use `./gradlew`. Drop `--offline` the first time, or when Gradle rep
 
 Connect the Control Hub (USB-C, or Wi-Fi with `adb connect 192.168.43.1:5555`), then run
 `.\gradlew.bat :TeamCode:installDebug`. Copy `QueenBee/robot-config/QueenBee.xml` to the hub's `/sdcard/FIRST/` and
-activate it on the Driver Station. The OpModes are `QB TeleOp`, `QB Manual TeleOp`, and `QB Auto`.
+activate it on the Driver Station. The OpModes are `QB TeleOp`, `QB Manual TeleOp`, `QB Auto`, and
+`QB Shot Practice` ([docs/SHOT-PRACTICE.md](docs/SHOT-PRACTICE.md)).
 
 ## Before the first run on the robot
 
-Follow [docs/ROBOT-TESTS.md](docs/ROBOT-TESTS.md) in order, on blocks first. START none of the three OpModes before its
+Follow [docs/ROBOT-TESTS.md](docs/ROBOT-TESTS.md) in order, on blocks first. START none of these OpModes before its
 step 11: the lift, turret, hood, escapement, and shovel can move by themselves.
 
 **With any build older than this section, keep the indexer motor and the shovel servo unplugged.** Those builds can
