@@ -36,7 +36,7 @@ public class IndexerPowerLimitTest {
 
     @Test
     public void theVoltsAreTheSameOnEveryBattery() {
-        for (double v : new double[] {11.0, 12.0, 13.8}) {
+        for (double v : new double[] {12.0, 13.0, 13.8}) {
             IndexerPowerLimit fresh = new IndexerPowerLimit();
             hub.batteryV = v;
             hub.batteryFresh = true;
@@ -63,12 +63,14 @@ public class IndexerPowerLimitTest {
         for (int i = 0; i < 12; i++) {
             read(10.5);
         }
-        assertEquals("a lasting 10.5 V is the battery", 10.0, out.limited(1.0) * 10.5, 1e-9);
+        assertEquals("a lasting 10.5 V counts as 12 V, it may recover", 10.0 / 12.0,
+                out.limited(1.0), 1e-9);
+        assertEquals(-3.0 / 12.0, out.limited(-1.0), 1e-9);
     }
 
     @Test
     public void missingStaleAndImplausibleReadingsUseTheFallback() {
-        limit.apply(out);
+        quiet(0.02);
         fallback();
         for (double bad : new double[] {Double.NaN, 0.0, 5.0, 20.0, Double.POSITIVE_INFINITY}) {
             read(bad);
@@ -76,9 +78,9 @@ public class IndexerPowerLimitTest {
         }
         read(11.0);
         read(Double.NaN);
-        assertEquals("one bad reading changes nothing", 10.0 / 11.0, out.limited(1.0), 1e-9);
+        assertEquals("one bad reading changes nothing", 10.0 / 12.0, out.limited(1.0), 1e-9);
         quiet(0.5);
-        assertEquals(10.0 / 11.0, out.limited(1.0), 1e-9);
+        assertEquals(10.0 / 12.0, out.limited(1.0), 1e-9);
         quiet(1.0);
         fallback();
     }
