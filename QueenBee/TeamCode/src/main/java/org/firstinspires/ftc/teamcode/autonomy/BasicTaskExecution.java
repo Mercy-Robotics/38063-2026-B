@@ -78,7 +78,6 @@ public final class BasicTaskExecution implements TaskExecution {
         hereFailed = false;
         hereS = Double.NaN;
         lostS = Double.NaN;
-        ghostS = Double.NaN;
         blindS = Double.NaN;
     }
 
@@ -244,14 +243,6 @@ public final class BasicTaskExecution implements TaskExecution {
     private int hereHeld;
     private boolean hereFailed;
 
-    /** From the first good shot on it rolls toward the next pickup, and stops where the shot is about to get lost. */
-    private static final boolean ROLL_ON = !"false".equals(System.getProperty("rollOn"));
-    private boolean rollOn;
-    /** No ball at the gate this long, with a good shot and the count over 0 (s) [est]. Between two balls it is 0.3 to 0.5. */
-    static final double GHOST_S = 0.6;
-    private static final boolean GHOST_GO = !"false".equals(System.getProperty("ghostGo"));
-    private double ghostS = Double.NaN;
-
     /** Stops and shoots at the first place with a good shot, so a pickup spot that can score needs no drive. */
     private boolean shootHere(RobotState s, int held, double tS) {
         if (Double.isNaN(hereX) && !hereFailed && held > 0 && s.shot.feasible && s.shot.pMake >= HERE_P
@@ -261,7 +252,6 @@ public final class BasicTaskExecution implements TaskExecution {
             hereH = s.headingRad;
             hereS = tS;
             hereHeld = held;
-            rollOn = ROLL_ON && !Double.isNaN(task.nextXM);
         }
         if (Double.isNaN(hereX)) {
             return false;
@@ -328,31 +318,12 @@ public final class BasicTaskExecution implements TaskExecution {
 
     private void shoot(RobotState s, int held, double tS, Requests req, DriveGoal goal) {
         boolean here = !task.onTheMove && shootHere(s, held, tS);
-        if (s.shot.feasible && s.shot.pMake >= MOVE_P || s.shot.nextCell) {
-            lostS = Double.NaN;
-        } else if (Double.isNaN(lostS)) {
-            lostS = tS;
-        }
-        if (here && rollOn && tS - lostS > MOVE_LOST_S) {
-            rollOn = false; // the shot is going: stand here
-            hereX = s.xM;
-            hereY = s.yM;
-        }
-        // the count says a ball, but none comes to the gate: drive on while the indexer finds out
-        if (held == 0 || !s.fire.isBlocked(FireReason.NO_BALL_STAGED)) {
-            ghostS = Double.NaN;
-        } else if (Double.isNaN(ghostS)) {
-            ghostS = tS;
-        }
-        boolean ghost = GHOST_GO && here && !Double.isNaN(task.nextXM) && tS - ghostS > GHOST_S;
-        if (here && (rollOn || ghost)) {
-            to(goal, DriveGoal.MODE_PATH, task.nextXM, task.nextYM, hereH);
-        } else if (here) {
+        if (here) {
             to(goal, DriveGoal.MODE_POSE, hereX, hereY, hereH);
         } else {
             to(goal, DriveGoal.MODE_PATH, task.xM, task.yM, KEEP_HEADING ? shootHeading(s) : task.headingRad);
         }
-        if (!task.onTheMove && !(here && rollOn) && !ghost && held > 0) {
+        if (!task.onTheMove && held > 0) {
             req.ahead = true;
             req.aheadXM = goal.goalXM;
             req.aheadYM = goal.goalYM;
@@ -372,7 +343,7 @@ public final class BasicTaskExecution implements TaskExecution {
         // the last stretch to the spot is driven slowly enough to shoot on the move
         boolean roll = !here && ROLL_M > 0.0 && s.shot.feasible && held > 0
                 && StrictMath.hypot(task.xM - s.xM, task.yM - s.yM) < ROLL_M;
-        goal.speedCap = (roll || here && rollOn && held > 0) && !ghost ? ROLL_CAP : DRIVE_CAP;
+        goal.speedCap = roll ? ROLL_CAP : DRIVE_CAP;
         if (task.onTheMove) {
             shootOnTheMove(s, held, tS, goal);
         }

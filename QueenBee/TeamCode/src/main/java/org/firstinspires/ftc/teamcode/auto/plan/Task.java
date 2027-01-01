@@ -15,9 +15,6 @@ public final class Task {
     public double laneM;
     /** SHOOT while driving to the goal. */
     public boolean onTheMove;
-    /** SHOOT: where the next pickup starts, to roll toward while shooting; NaN = none. */
-    public double nextXM = Double.NaN;
-    public double nextYM = Double.NaN;
     /** Latest end time (s). */
     public double deadlineS;
     /** Planned mean (s). */
@@ -33,8 +30,6 @@ public final class Task {
         count = 0;
         laneM = 0.0;
         onTheMove = false;
-        nextXM = Double.NaN;
-        nextYM = Double.NaN;
         deadlineS = 0.0;
         durationS = 0.0;
         expectedPts = 0.0;
@@ -49,8 +44,6 @@ public final class Task {
         count = o.count;
         laneM = o.laneM;
         onTheMove = o.onTheMove;
-        nextXM = o.nextXM;
-        nextYM = o.nextYM;
         deadlineS = o.deadlineS;
         durationS = o.durationS;
         expectedPts = o.expectedPts;

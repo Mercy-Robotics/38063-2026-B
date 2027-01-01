@@ -214,12 +214,11 @@ public final class AimMachine {
      * going away swings the turret off and back.
      */
     private static boolean forTheStop(In in) {
-        return PRE_AIM && !in.feeding && ahead(in) && !Double.isNaN(in.aheadTurnRad)
+        return !in.feeding && ahead(in) && !Double.isNaN(in.aheadTurnRad)
                 && Math.abs(in.ahead.turretRad + in.aheadTurnRad) <= TURRET_LIMIT_RAD
                 && (in.robotSpeedMps > ROLL_MPS || in.stopping && in.robotSpeedMps > STILL_MPS);
     }
 
-    private static final boolean PRE_AIM = !"false".equals(System.getProperty("preAim"));
     private static boolean ahead(In in) {
         return in.ahead != null && in.ahead.feasible && in.ahead.wheelRadPerS > 0.0 && Double.isFinite(in.ahead.hoodRad);
     }

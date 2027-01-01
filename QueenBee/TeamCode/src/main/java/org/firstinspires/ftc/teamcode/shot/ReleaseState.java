@@ -8,7 +8,6 @@ final class ReleaseState {
     private static final double ALPHA_CLAMP_RAD_PER_S2 = 6.0;
     /** Times {@code sotmMaxAccelMps2}. */
     private static final double ACCEL_CLAMP_FACTOR = 1.25;
-    private static final boolean BRAKE_TO_REST = !"false".equals(System.getProperty("brakeRest"));
 
     /** From the sensor read to the release. */
     double tauS;
@@ -68,7 +67,7 @@ final class ReleaseState {
         tauS = tau;
         // braking takes the speed to 0 and not through it to the other side
         double along = vx0 * ax + vy0 * ay;
-        double stopS = BRAKE_TO_REST && along < 0.0 ? (vx0 * vx0 + vy0 * vy0) / -along : Double.POSITIVE_INFINITY;
+        double stopS = along < 0.0 ? (vx0 * vx0 + vy0 * vy0) / -along : Double.POSITIVE_INFINITY;
         double ta = Math.min(tau, stopS);
         x = x0 + vx0 * ta + 0.5 * ax * ta * ta;
         y = y0 + vy0 * ta + 0.5 * ay * ta * ta;

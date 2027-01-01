@@ -22,7 +22,10 @@ final class ShotLog {
     private double lastS;
     private double offS;
 
+    private final BallLog balls = new BallLog();
+
     void tick(SimWorld w, RobotState q) {
+        balls.tick(w, q);
         double t = w.nowNs() * 1e-9;
         double dt = Math.min(0.1, t - lastS);
         lastS = t;
