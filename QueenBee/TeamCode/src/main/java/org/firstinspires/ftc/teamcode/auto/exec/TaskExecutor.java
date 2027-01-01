@@ -254,7 +254,7 @@ public final class TaskExecutor implements TaskExecution {
         if (!intoPark || here || phase != P_LEG) {
             req.ask(Goal.SCORE, Requests.Source.AUTO);
         }
-        int want = task.count > 0 ? task.count : 4;
+        int want = spillAboard ? Lanes.SPILL_BALLS : task.count > 0 ? task.count : 4; // a hole counts a NECTAR twice
         // a fire-all stop in front of the rear FLOWER comes right before its pull: the shovel is out first
         boolean ready = !here && !undocking && task.targetId == PlanField.SPOT_FR_PRE && task.count >= RuleGuards.MAX_CONTROL
                 && readyS <= READY_WAIT_S && (snap == null || snap.flowerPollen[1] >= 1.0); // no pull follows at an empty one
@@ -306,6 +306,7 @@ public final class TaskExecutor implements TaskExecution {
                 readyS += distToGoal < PASS_TOL_M ? lastDt : 0.0;
                 return;
             }
+            ahead(req, task.xM, task.yM, task.headingRad);
             // any good shot of that CELL on the way will do: stop there
             boolean good = !ready && task.targetId >= 0
                     && PlanField.shotQuality(rx, ry, rh, PlanField.spotAudience(task.targetId)) >= 1.0;
@@ -317,6 +318,7 @@ public final class TaskExecutor implements TaskExecution {
             enter(P_ACT);
         }
         hold(goal);
+        ahead(req, rx, ry, rh); // still braking: the shot from a stop, not the moving one
         if (undocking) {
             req.shovel = Requests.ShovelAsk.READY; // balls left from a pull go from the dock too
         }
@@ -702,9 +704,27 @@ legTimeoutS = TIMEOUT_FACTOR * (dist(x, y) / (FULL_MPS * 0.8) + 0.5) + TIMEOUT_P
     private double undockY;
     private double undockH;
 
+    /** The mean speed of a short leg, for the time to get there (m/s) [est]. */
+    private static final double AHEAD_MPS = 1.0;
+
     private void hold(DriveGoal goal) {
         goal.mode = DriveGoal.MODE_HOLD;
         out(goal, rx, ry, rh);
+    }
+
+    /** Names the RED-frame spot this leg will shoot from, so that the aim gets ready on the way. */
+    private void ahead(Requests req, double x, double y, double h) {
+        req.ahead = true;
+        req.aheadS = Math.hypot(x - rx, y - ry) / AHEAD_MPS;
+        if (blue) {
+            FieldFrames.flip(x, y, h, flip);
+            x = flip[0];
+            y = flip[1];
+            h = flip[2];
+        }
+        req.aheadXM = x;
+        req.aheadYM = y;
+        req.aheadHeadingRad = h;
     }
 
     /** Writes a RED-frame goal into the field-frame drive goal. */

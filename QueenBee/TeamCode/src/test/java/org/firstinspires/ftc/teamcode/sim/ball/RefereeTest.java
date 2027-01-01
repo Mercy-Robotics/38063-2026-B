@@ -66,6 +66,25 @@ public class RefereeTest {
         assertEquals(1, ref.fouls(Referee.Rule.G408));
     }
 
+    /** Manual TU16, section 11.4: five balls twice or more is one MAJOR per MATCH; opponent NECTAR is a card only. */
+    @Test
+    public void repeatsCostOneMajorPerMatchAndG408OnlyACard() {
+        RobotTruth.Simple r = new RobotTruth.Simple();
+        MatchTimeline clock = new MatchTimeline();
+        Referee five = new Referee(Alliance.RED);
+        Referee nectar = new Referee(Alliance.RED);
+        for (int i = 1; i <= 3; i++) {
+            five.step(2 * i * S, clock, r, Referee.MAX_CONTROLLED + 1, 0);
+            five.step((2 * i + 1) * S, clock, r, 0, 0);
+            nectar.step(2 * i * S, clock, r, 1, 1);
+            nectar.step((2 * i + 1) * S, clock, r, 0, 0);
+            assertEquals("a warning first", i > 1, five.yellowCard());
+            assertEquals(i > 1 ? Referee.MAJOR : 0, five.penalty());
+        }
+        assertEquals(0, nectar.penalty());
+        assertEquals(true, nectar.yellowCard());
+    }
+
     @Test
     public void theBallWorldCountsOpponentNectarInThePath() {
         RobotTruth.Simple r = new RobotTruth.Simple();

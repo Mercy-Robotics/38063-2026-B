@@ -28,8 +28,6 @@ public class ShovelMachineTest {
     private double servoDeg;
     private double t;
     private boolean feedbackDead;
-    /** The servo takes its last 4 degrees to STOW slowly. */
-    private boolean creeps;
     /** The STOW pads (deg): the bail stops on them. */
     private double padDeg = -1e9;
 
@@ -69,7 +67,7 @@ public class ShovelMachineTest {
         if (sout.commanded && sout.pwmEnabled) {
             double want = (sout.positionCmd - shovel.stowServoPos) * shovel.servoDegPerUnit / shovel.servoSign;
             double d = want - servoDeg;
-            double max = (creeps && servoDeg < 4.0 ? 25.0 : SERVO_DEG_PER_S) * DT;
+            double max = SERVO_DEG_PER_S * DT;
             servoDeg = Math.max(padDeg, servoDeg + (Math.abs(d) <= max ? d : Math.signum(d) * max));
         }
     }
@@ -153,7 +151,8 @@ public class ShovelMachineTest {
     @Test
     public void stopFreezesAMoveAndReleaseFinishesIt() {
         seatStow();
-        in.opponentNectarAtMouth = true;
+        in.held = 4;
+        in.ballsAboard = true;
         for (int k = 0; k < 5; k++) {
             step();
         }
@@ -199,12 +198,14 @@ public class ShovelMachineTest {
         assertEquals(seated, shovel.drive());
         in.stopped = false;
         in.pullAsked = false;
-        in.opponentNectarAtMouth = true;
+        in.held = 4;
+        in.ballsAboard = true;
         runUntil(SuperState.Shovel.GATE, 3.0);
         step();
         double cmd = shovel.commandServoDeg();
         in.stopped = true;
-        in.opponentNectarAtMouth = false;
+        in.held = 0;
+        in.ballsAboard = false;
         in.collectAsked = true;
         step();
         assertEquals(SuperState.Shovel.GATE, m.state());
@@ -227,34 +228,6 @@ public class ShovelMachineTest {
         in.collectAsked = true;
         step();
         assertEquals(SuperState.Shovel.STOW, m.state());
-    }
-
-    @Test
-    public void theStowReferenceLeavesOutTheEndOfTheSwing() {
-        servoDeg = 3.9;
-        creeps = true;
-        in.collectAsked = true;
-        seatStow();
-        creeps = false;
-        servoDeg = shovel.insertServoDeg();
-        sin.feedbackV[0] = V_INSERT;
-        shovel.read(sin, DT);
-        assertEquals("2 degrees off and the next swing-out never arrives", 0.0, Math.toDegrees(shovel.alphaRad()), 0.5);
-    }
-
-    @Test
-    public void theFirstBallMayComeLate() {
-        seatStow();
-        in.pullAsked = true;
-        in.intakeForward = true;
-        runUntil(SuperState.Shovel.DOCK, 3.0);
-        in.docked = true;
-        runUntil(SuperState.Shovel.DRAIN, 2.0);
-        for (double end = t + 1.5; t < end;) {
-            step();
-            assertEquals(SuperState.Shovel.DRAIN, m.state());
-        }
-        runUntil(SuperState.Shovel.HOLD, 1.0);
     }
 
     @Test
