@@ -9,6 +9,7 @@ import org.firstinspires.ftc.teamcode.config.TuningShadow;
 import org.firstinspires.ftc.teamcode.config.TuningSnapshot;
 import org.firstinspires.ftc.teamcode.io.MatchInputs;
 import org.firstinspires.ftc.teamcode.subsystems.Shovel;
+import org.firstinspires.ftc.teamcode.teleop.TeleOpMode;
 import org.junit.Test;
 
 public class SuperstructureRegressionTest {
@@ -109,6 +110,7 @@ public class SuperstructureRegressionTest {
                     double want = (r.out.shovel.positionCmd - map.stowServoPos) * map.servoDegPerUnit / map.servoSign;
                     servoDeg += Math.max(-6.0, Math.min(6.0, want - servoDeg));
                 }
+                r.in.turret.rawCounts += Math.round(r.out.turret.power * 300.0);
             }
             assertTrue("the lift never found its zero", r.sup.lift.zeroValid());
             assertEquals(300, r.sup.lift.zeroCounts());
@@ -119,6 +121,34 @@ public class SuperstructureRegressionTest {
             saved.restore();
             TuningShadow.bump();
         }
+    }
+
+    /** The encoder cable comes off while the turret turns: the count freezes, and the error never shrinks. */
+    @Test
+    public void anUnpluggedTurretEncoderCutsThePowerForGood() {
+        SuperRig r = new SuperRig();
+        r.req.initConfirm = true;
+        r.loop();
+        r.req.initConfirm = false;
+        r.in.match.phase = MatchInputs.Phase.RUNNING;
+        r.in.match.started = true;
+        r.req.mode = TeleOpMode.MANUAL;
+        double poweredS = 0.0;
+        double onS = 0.0;
+        for (int k = 0; k < 500; k++) {
+            r.req.ask(Goal.MANUAL, Requests.Source.DRIVER);
+            r.req.fireAsked = true;
+            r.loop();
+            boolean on = Math.abs(r.out.turret.power) > 0.2;
+            onS = on ? onS + SuperRig.DT : 0.0;
+            poweredS = Math.max(poweredS, onS);
+        }
+        assertTrue("the turret was never driven", poweredS > 0.1);
+        assertTrue("power for " + poweredS + " s with no counts", poweredS <= 0.3);
+        assertEquals(0.0, r.out.turret.power, 0.0);
+        assertFalse(r.sup.zero.valid());
+        assertTrue("no re-home by a dead count", r.sup.rehome.faulted());
+        assertEquals(SuperState.Zero.FAULT, r.s().zero);
     }
 
     @Test
