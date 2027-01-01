@@ -36,6 +36,27 @@ public class TurretZeroTest {
         }
     }
 
+    /** {@code gap} missing readings, then a count as if the turret had turned at top speed all along. */
+    private static TurretZero afterGap(int gap, long raw) {
+        TurretZero z = new TurretZero();
+        z.confirmAtStop(1000);
+        z.update(1300, true, 5.0, 1.0, 0.02);
+        for (int k = 0; k < gap; k++) {
+            z.update(0, false, Double.NaN, 1.0, 0.02);
+        }
+        z.update(raw, true, 5.0, 1.0, 0.02);
+        return z;
+    }
+
+    @Test
+    public void aTurnThroughAShortReadGapIsNoJump() {
+        long turned = 1300 + Math.round(6 * 0.02 * 5.0 * CPR);
+        assertTrue(afterGap(5, turned).valid());
+        assertFalse("one loop is too short for it", afterGap(0, turned).valid());
+        assertFalse("a long gap may hide a hub reset", afterGap(20, turned).valid());
+        assertFalse("back at 0: a reset", afterGap(5, 10).valid());
+    }
+
     @Test
     public void aJumpWhileMovingLosesTheZero() {
         TurretZero z = new TurretZero();

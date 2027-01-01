@@ -51,6 +51,11 @@ public final class TurretZero {
     public double maxRadPerS = QbConfig.Turret.SERVO_TOP_SPEED_RAD_PER_S * 1.5;
     /** Added to the speed bound each loop (counts). */
     public double jumpMarginCounts = 60.0;
+    /**
+     * The turret may have turned through missing readings up to this long (s). After a longer gap, or back at about 0, the
+     * Control Hub may have reset, so only one loop's turn is allowed. MEASURE: shorter than a hub restart.
+     */
+    public double maxGapS = 0.15;
     /** "Still": the last velocity and the command are under these. */
     public double stillRadPerS = 0.05;
     public double stillPower = 0.05;
@@ -77,6 +82,8 @@ public final class TurretZero {
     private double offsetCounts;
     private long lastRaw;
     private boolean haveLastRaw;
+    /** Time of the missing readings since {@link #lastRaw} (s). */
+    private double gapS;
     private boolean checked;
     /** The highest count the turret was at since the last jump. */
     private long highRaw;
@@ -193,12 +200,15 @@ public final class TurretZero {
      */
     public void update(long raw, boolean rawValid, double velRadPerS, double commandPower, double dtS) {
         event = Event.NONE;
+        double loopS = dtS > 0.0 && !Double.isNaN(dtS) ? dtS : 0.0;
         if (!rawValid) {
+            gapS += loopS;
             return;
         }
+        double dt = gapS <= maxGapS && Math.abs(raw) > zeroRawTolCounts ? loopS + gapS : loopS;
+        gapS = 0.0;
         highRaw = haveLastRaw ? Math.max(highRaw, raw) : raw;
         if (haveLastRaw) {
-            double dt = dtS > 0.0 && !Double.isNaN(dtS) ? dtS : 0.0;
             double maxMove = maxRadPerS * dt * COUNTS_PER_RAD + jumpMarginCounts;
             long move = raw - lastRaw;
             if (Math.abs(move) > maxMove) {
