@@ -182,6 +182,21 @@ public class JamRedundancyTest {
         assertEquals(JamWatch.Clear.RETRY, j.clear());
     }
 
+    /** At 3 V a stalled indexer draws too little to trip the alert: its silence says nothing about the encoder. */
+    @Test
+    public void aWeakBurstWithoutMotionDoesNotBlameTheEncoder() {
+        for (double burst : new double[] {0.25, 1.0}) {
+            JamWatch j = settled();
+            j.unjamMaxPower = burst;
+            double t = 1.0;
+            while (!j.bursting() && t < 3.0) {
+                t = run(j, t, DT, 1.0, 0.0, true);
+            }
+            run(j, t, 0.4, -burst, 0.0, false);
+            assertEquals("burst " + burst, burst == 1.0, j.encoderSuspect());
+        }
+    }
+
     /** Feeding on and off with long rests: a motor that never turned gets no new tries, one that turned does. */
     @Test
     public void restsAloneGiveNoNewTries() {

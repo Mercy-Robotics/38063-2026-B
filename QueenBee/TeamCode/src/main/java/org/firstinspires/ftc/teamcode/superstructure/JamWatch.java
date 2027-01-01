@@ -152,8 +152,10 @@ public final class JamWatch {
         }
         boolean reverseStalled = still && tS - reverseStillSinceS >= reverseStallS - 1e-9;
 
+        double v = batteryV > 0.0 && !Double.isNaN(batteryV) ? batteryV : 12.0;
+        boolean lowPower = Math.abs(cmd) * v / 12.0 * stall12vA < armRatio * alertA;
         if (clear == Clear.REVERSE) {
-            runBurst(tS, measuredSpeed, expectedSpeed, overCurrent, reverseStalled);
+            runBurst(tS, measuredSpeed, expectedSpeed, overCurrent, reverseStalled, lowPower);
             return;
         }
         if (reverseStalled) {
@@ -180,8 +182,6 @@ public final class JamWatch {
             turnedSinceBurst = true;
         }
         boolean slowNow = commanded && !encMasked && Math.abs(measuredSpeed) < slowFrac * Math.abs(expectedSpeed);
-        double v = batteryV > 0.0 && !Double.isNaN(batteryV) ? batteryV : 12.0;
-        boolean lowPower = Math.abs(cmd) * v / 12.0 * stall12vA < armRatio * alertA;
         boolean curMasked = curIgnored || spinningUp || stepMasked;
         boolean armed = !curMasked && !lowPower;
         boolean bitNow = armed && overCurrent;
@@ -275,14 +275,14 @@ public final class JamWatch {
     }
 
     private void runBurst(double tS, double measuredSpeed, double expectedSpeed, boolean overCurrent,
-                          boolean stalled) {
+                          boolean stalled, boolean lowPower) {
         if (Math.abs(measuredSpeed) >= slowFrac * Math.max(Math.abs(expectedSpeed), 1.0)) {
             burstSawMotion = true;
         }
         result = Result.JAM;
         if (stalled || tS - clearSinceS >= burstS - 1e-9) {
-            if (!burstSawMotion && !overCurrent && !encoderSuspect) {
-                // no motion in the burst and no over-current: the encoder is suspect
+            if (!burstSawMotion && !overCurrent && !encoderSuspect && !lowPower) {
+                // no motion, and no over-current where a stall would show it: the encoder is suspect
                 encoderSuspect = true;
                 event = Event.ENCODER_SUSPECT;
             }
