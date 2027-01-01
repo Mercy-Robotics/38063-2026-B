@@ -9,7 +9,8 @@ hands stay clear. Values marked placeholder or MEASURE in the code come from her
 "Write to code", then rebuild and reinstall.
 
 **In every step where the flywheel turns or a ball can leave the robot:** safety glasses for everyone near it, nobody in the
-shot line or behind the robot, and a hand on STOP. **In every step where the shovel, lift, or turret can move, which starts
+shot line or behind the robot, and a hand on STOP. With the version for steps 1 to 25, this holds
+whenever the robot is switched on, not only in the shooting steps: it can start a shot for a ball that is gone. **In every step where the shovel, lift, or turret can move, which starts
 at the moment of START:** everyone stays outside its reach, except where a step has you move
 a part by hand, with that part unpowered. Nobody reaches into an intake, lane, or gate that can turn.
 
