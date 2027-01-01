@@ -57,4 +57,37 @@ public class ShotOnTheWayTest {
         assertEquals(DriveGoal.MODE_PATH, goal.mode);
         assertEquals(ShotOnTheWay.CAP, goal.speedCap, 1e-9);
     }
+
+    @Test
+    public void atTheFirstGoodShotItRollsTowardTheNextPickupAndStandsWhereTheShotGoes() {
+        s.sup.countKnown = true;
+        s.sup.heldCount = 2;
+        s.shot.feasible = true;
+        s.shot.pMake = 0.9;
+        s.xM = 2.0;
+        s.yM = 0.5;
+        Task t = new Task();
+        t.clear();
+        t.kind = TaskKind.SHOOT;
+        t.xM = 0.8;
+        t.yM = 0.5;
+        t.nextXM = 3.0;
+        t.nextYM = 0.6;
+        exec.start(t);
+        Inputs in = new Inputs();
+        in.limelight.connected = true;
+        LoopContext ctx = new LoopContext();
+        exec.tick(in, s, ctx, new Requests(), goal);
+        assertEquals(DriveGoal.MODE_PATH, goal.mode);
+        assertEquals(3.0, goal.goalXM, 1e-9);
+        assertEquals(ShotOnTheWay.CAP, goal.speedCap, 1e-9);
+        s.shot.feasible = false;
+        s.xM = 2.3;
+        ctx.tS = 0.1;
+        exec.tick(in, s, ctx, new Requests(), goal);
+        ctx.tS = 1.0;
+        exec.tick(in, s, ctx, new Requests(), goal);
+        assertEquals(DriveGoal.MODE_POSE, goal.mode);
+        assertEquals(2.3, goal.goalXM, 1e-9);
+    }
 }

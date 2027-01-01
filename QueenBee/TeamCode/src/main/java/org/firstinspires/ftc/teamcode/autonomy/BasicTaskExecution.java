@@ -244,6 +244,8 @@ public final class BasicTaskExecution implements TaskExecution {
     private int hereHeld;
     private boolean hereFailed;
 
+    private boolean rollOn;
+
     /** Stops and shoots at the first place with a good shot, so a pickup spot that can score needs no drive. */
     private boolean shootHere(RobotState s, int held, double tS) {
         if (Double.isNaN(hereX) && !hereFailed && held > 0 && s.shot.feasible && s.shot.pMake >= HERE_P
@@ -253,6 +255,7 @@ public final class BasicTaskExecution implements TaskExecution {
             hereH = s.headingRad;
             hereS = tS;
             hereHeld = held;
+            rollOn = ShotOnTheWay.NEXT && !Double.isNaN(task.nextXM); // [shotmap hook]
         }
         if (Double.isNaN(hereX)) {
             return false;
@@ -315,12 +318,26 @@ public final class BasicTaskExecution implements TaskExecution {
 
     private void shoot(RobotState s, int held, double tS, Requests req, DriveGoal goal) {
         boolean here = !task.onTheMove && shootHere(s, held, tS);
-        if (here) {
+        // [shotmap hook] from the first good shot it rolls toward the next pickup, and stands where the shot is going
+        if (s.shot.feasible && s.shot.pMake >= ShotOnTheWay.MIN_P || s.shot.nextCell) {
+            lostS = Double.NaN;
+        } else if (Double.isNaN(lostS)) {
+            lostS = tS;
+        }
+        if (here && rollOn && tS - lostS > MOVE_LOST_S) {
+            rollOn = false;
+            hereX = s.xM;
+            hereY = s.yM;
+        }
+        boolean rolls = here && rollOn && held > 0;
+        if (rolls) {
+            to(goal, DriveGoal.MODE_PATH, task.nextXM, task.nextYM, hereH);
+        } else if (here) {
             to(goal, DriveGoal.MODE_POSE, hereX, hereY, hereH);
         } else {
             to(goal, DriveGoal.MODE_PATH, task.xM, task.yM, KEEP_HEADING ? shootHeading(s) : task.headingRad);
         }
-        if (!task.onTheMove && held > 0) {
+        if (!task.onTheMove && !rolls && held > 0) {
             req.ahead = true;
             req.aheadXM = goal.goalXM;
             req.aheadYM = goal.goalYM;
@@ -330,7 +347,7 @@ public final class BasicTaskExecution implements TaskExecution {
         goal.tolM = 0.05;
         goal.tolRad = 0.1;
         // [shotmap hook] a good shot on the way: driven slowly enough that the gate passes it
-        goal.speedCap = !here && ShotOnTheWay.good(s, held) ? ShotOnTheWay.CAP : DRIVE_CAP;
+        goal.speedCap = rolls || !here && ShotOnTheWay.good(s, held) ? ShotOnTheWay.CAP : DRIVE_CAP;
         if (task.onTheMove) {
             shootOnTheMove(s, held, tS, goal);
         }

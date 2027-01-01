@@ -13,6 +13,8 @@ import org.firstinspires.ftc.teamcode.superstructure.Requests;
 public final class ShotOnTheWay {
     /** -Dqb.roll=false drives at full speed and stops to shoot, for comparison. */
     static final boolean ON = !"false".equals(System.getProperty("qb.roll"));
+    /** -Dqb.next=false: a shot drive stops at its first good shot instead of rolling toward the next pickup. */
+    static final boolean NEXT = ON && !"false".equals(System.getProperty("qb.next"));
     static final double MIN_P = 0.75;
     /** Fraction of full speed: 0.68 m/s, under the gate's 0.80 with room for noise. */
     static final double CAP = 0.4;
