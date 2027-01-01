@@ -1,12 +1,12 @@
 {
-  "reason": "the indexer gets 3 V until its direction is checked",
+  "reason": "official field aim point, walls, and CELL, shared shot wheel at equal P(make), main through PR 10",
   "mode": "g00-m1-square",
   "seed": 38063,
   "timing": "CHARGED",
-  "loops": 610,
-  "bytes": 474049,
-  "sha256": "154fbe67534543889777ed6fc57460c4274f743c0ea254f8bd56a96903c377d8",
+  "loops": 609,
+  "bytes": 473534,
+  "sha256": "7d39140c339f93818d271c8c0d10c066692a9f7b14a6e654dafa4d4430416b3e",
   "squareDone": true,
   "legEnds": ["ARRIVED", "ARRIVED", "ARRIVED", "ARRIVED"],
-  "endTruthM": [0.9000, 0.8952, 0.0003]
+  "endTruthM": [0.8997, 0.8970, 0.0001]
 }
