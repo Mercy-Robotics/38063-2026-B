@@ -101,7 +101,7 @@ public final class AirPhysics {
     private static final Plate[] PANELS = {new Plate(SimTruth.PANELS[0]), new Plate(SimTruth.PANELS[1])};
 
     private static Plate[] plates() {
-        Plate[] out = new Plate[13];
+        Plate[] out = new Plate[21];
         int k = 0;
         double w = SimTruth.HALF_W;
         for (int s = -1; s <= 1; s += 2) {
@@ -111,6 +111,11 @@ public final class AirPhysics {
             out[k++] = new Plate(p(-w, in, SimTruth.FLOOR_B), p(w, in, SimTruth.FLOOR_B), p(w, lip, SimTruth.FLOOR_B), p(-w, lip, SimTruth.FLOOR_B));
             out[k++] = new Plate(p(-w, in, SimTruth.FLOOR_B), p(w, in, SimTruth.FLOOR_B), p(w, in, SimTruth.SIDE_B), p(0.0, in, SimTruth.PEAK_B), p(-w, in, SimTruth.SIDE_B));
             for (int e = -1; e <= 1; e += 2) {
+                out[k++] = new Plate(p(e * w, roof, SimTruth.CAP_SIDE_B), p(e * w, lip, SimTruth.CAP_SIDE_B), p(0.0, lip, SimTruth.CAP_PEAK_B), p(0.0, roof, SimTruth.CAP_PEAK_B));
+                double[][] bar = SimTruth.CORNER_BAR;
+                double[] end = SimTruth.CORNER_BAR_A;
+                out[k++] = new Plate(p(e * bar[0][0], s * end[0], bar[0][1]), p(e * bar[0][0], s * end[1], bar[0][1]),
+                        p(e * bar[1][0], s * end[1], bar[1][1]), p(e * bar[1][0], s * end[0], bar[1][1]));
                 out[k++] = new Plate(p(e * w, in, SimTruth.FLOOR_B), p(e * w, lip, SimTruth.FLOOR_B), p(e * w, lip, SimTruth.SIDE_B), p(e * w, in, SimTruth.SIDE_B));
                 out[k++] = new Plate(p(e * w, in, SimTruth.SIDE_B), p(e * w, roof, SimTruth.SIDE_B), p(0.0, roof, SimTruth.PEAK_B), p(0.0, in, SimTruth.PEAK_B));
             }
@@ -391,7 +396,8 @@ public final class AirPhysics {
             b.spilling = false;
             b.missedCapture = false;
         }
-        if (b.where == Ball.Where.FLOOR && b.z < r + 0.001 && Math.abs(b.fly.s[5]) < 0.05 && !stirred(b, 0.03, h, robot)) {
+        if (b.where == Ball.Where.FLOOR && b.z < r + 0.001 && Math.abs(b.fly.s[5]) < 0.05 && !stirred(b, 0.03, h, robot)
+                && !BallWorld.meetsWall(b, h)) {
             b.lively = false;
             b.z = r;
             b.ux = b.fly.s[7] * r;
@@ -844,6 +850,9 @@ public final class AirPhysics {
 
     /** Our robot touches it. */
     private void touched(Ball b) {
+        if (probe >= 0.0) {
+            return;
+        }
         b.driven = true;
         b.swept = true;
         caughtSpill |= b.spilling;
@@ -862,12 +871,59 @@ public final class AirPhysics {
         return out[2] > 0.0;
     }
 
+    /** The side wall of the shovel bed on the ball's side; it turns with the bail. */
+    private void bedWall(Ball b, RobotTruth t, int pass) {
+        double r = b.radius();
+        double ly = aside(b, t);
+        if (Math.abs(ly) < SimTruth.BED_HALF_Y_M - r || Math.abs(ly) > SimTruth.BED_WALL_OUT_Y_M + r) {
+            return;
+        }
+        double c = StrictMath.cos(StrictMath.toRadians(bailDeg));
+        double s = StrictMath.sin(StrictMath.toRadians(bailDeg));
+        double x = ahead(b, t) - SimTruth.BAIL_X_M;
+        double z = b.fly.s[2] - SimTruth.BAIL_Z_M;
+        double u = x * c + z * s;                            // along the bed, and up from it, about the bail's pivot
+        double v = z * c - x * s;
+        double pu = Math.max(SimTruth.BED_WALL_REAR_M, Math.min(SimTruth.BED_WALL_TIP_M, u));
+        double up = Math.min(1.0, (pu - SimTruth.BED_WALL_REAR_M) / (SimTruth.BED_WALL_KNEE_M - SimTruth.BED_WALL_REAR_M));
+        double top = SimTruth.BED_WALL_REAR_TOP_M + up * (SimTruth.BED_WALL_TOP_M - SimTruth.BED_WALL_REAR_TOP_M);
+        double pv = Math.max(SimTruth.BED_DOWN_M, Math.min(top, v));
+        double side = Math.signum(ly);
+        double py = Math.max(SimTruth.BED_HALF_Y_M, Math.min(SimTruth.BED_WALL_OUT_Y_M, Math.abs(ly)));
+        double eu = u - pu;
+        double ev = v - pv;
+        double ey = (Math.abs(ly) - py) * side;
+        double d = Math.sqrt(eu * eu + ev * ev + ey * ey);
+        if (d >= r || d < 1e-9) {
+            return;
+        }
+        touched(b);
+        double ex = (eu * c - ev * s) / d;
+        double ez = (eu * s + ev * c) / d;
+        ey /= d;
+        double hc = StrictMath.cos(t.headingRad());
+        double hs = StrictMath.sin(t.headingRad());
+        double bx = -(pu * s + pv * c) * bailRate;
+        double nx = hc * ex - hs * ey;
+        double ny = hs * ex + hc * ey;
+        contact(b, nx, ny, ez, t.vxMps() - t.omegaRadPerS() * (b.fly.s[1] - t.yM()) + hc * bx,
+                t.vyMps() + t.omegaRadPerS() * (b.fly.s[0] - t.xM()) + hs * bx, (pu * c - pv * s) * bailRate, 0.0,
+                0.5 * truth.corPlastic, truth.muPlastic, pass);
+        shove(b, nx, ny, ez, r - d);
+    }
+
     /** The shovel bed (a thin plate that turns with the bail) and the intake roller behind it. */
     private void bed(Ball b, RobotTruth t, int pass) {
         double lx = ahead(b, t);
         double z = b.fly.s[2];
         double r = b.radius();
-        if (lx > 0.45 || lx < 0.15 || z > 0.3 || Math.abs(aside(b, t)) > SimTruth.BED_HALF_Y_M) {
+        if (lx > 0.45 || lx < 0.15 || z > 0.3) {
+            return;
+        }
+        if (bedOut == null) {
+            bedWall(b, t, pass);
+        }
+        if (Math.abs(aside(b, t)) > SimTruth.BED_HALF_Y_M) {
             return;
         }
         double a = StrictMath.toRadians(bailDeg);
@@ -1156,7 +1212,7 @@ public final class AirPhysics {
             nz = 1.0;
             by = b.radius() + top - q[2];
         }
-        b.driven = true;
+        b.driven |= !(probe >= 0.0);
         if (t == ours) {
             touched(b);
         }

@@ -224,4 +224,32 @@ public class HiveTipTest {
             SimTruth.draw(0L);
         }
     }
+
+    /** Speed kept (share) by a POLLEN 0.15 m after it flies straight in along the CELL, at x and a height over the lip. */
+    private static double keptGoingIn(double x, double up) {
+        Run run = new Run(0, 0, 3L);
+        Ball b = run.balls[0];
+        run.put(b, 0.0);
+        double c = StrictMath.cos(FieldConfig.HIVE_HALF_SWING_RAD);
+        double s = StrictMath.sin(FieldConfig.HIVE_HALF_SWING_RAD);
+        double a = -SimTruth.LIP_A - 0.04;
+        double hb = SimTruth.FLOOR_B + AirPhysics.SKIN_M + up;
+        double y = a * c + hb * s;
+        double at = AirPhysics.centerX(0) + x;
+        b.fly.launch(SimTruth.fieldX(at, y), SimTruth.fieldY(at, y), SimTruth.pivotZ - a * s + hb * c, 0.0, 6.0 * c, -6.0 * s, 0, 0, 0);
+        for (int i = 0; i < 12; i++) {
+            run.air.step(0.002, 40_000_000_000L + i * 2_000_000L, null);
+        }
+        return (b.fly.s[4] * c - b.fly.s[5] * s) / 6.0;
+    }
+
+    /** The official CELL: bars cap its upper side corners, so a ball there comes back; beside and under them it goes in. */
+    @Test
+    public void theBarsCloseTheUpperSideCorners() {
+        for (int side = -1; side <= 1; side += 2) {
+            assertTrue("corner: " + keptGoingIn(0.215 * side, 0.181), keptGoingIn(0.215 * side, 0.181) < 0.8);
+            assertTrue("under it: " + keptGoingIn(0.205 * side, 0.12), keptGoingIn(0.205 * side, 0.12) > 0.9);
+            assertTrue("beside it: " + keptGoingIn(0.12 * side, 0.18), keptGoingIn(0.12 * side, 0.18) > 0.9);
+        }
+    }
 }

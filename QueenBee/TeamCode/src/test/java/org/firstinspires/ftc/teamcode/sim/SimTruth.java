@@ -66,11 +66,17 @@ public final class SimTruth {
     // ---- HIVE shape, MODEL (m); body frame: a along the beam from the pivot, b up
     public static final double BACK_A = 0.242;
     public static final double LIP_A = 0.544;
-    public static final double ROOF_A = 0.534;
+    public static final double ROOF_A = 0.5178;
     public static final double FLOOR_B = -0.038;
     public static final double HALF_W = 0.256;
     public static final double SIDE_B = 0.171;
     public static final double PEAK_B = 0.3176;
+    /** The front frame under the roof's edge, from ROOF_A to LIP_A: it is lower than the roof at the sides. */
+    public static final double CAP_SIDE_B = 0.171;
+    public static final double CAP_PEAK_B = 0.3176;
+    /** The bar along each upper side corner: its lower inner face (two edges: x, b), and its ends. */
+    public static final double[][] CORNER_BAR = {{0.2415, 0.9}, {0.2453, 0.95}};
+    public static final double[] CORNER_BAR_A = {0.2583, 0.5245};
     /** Frame bars {ax, ay, az, bx, by, bz, radius}: two feet, four leaning legs, the pivot tube. */
     public static final double[][] BARS = {
             {-0.603, -0.470, 0.027, -0.603, 0.470, 0.027, 0.0265}, {0.603, -0.470, 0.027, 0.603, 0.470, 0.027, 0.0265},
@@ -173,6 +179,13 @@ public final class SimTruth {
     public static final double BED_TIP_M = 0.0627;
     public static final double BED_DOWN_M = -0.1343;
     public static final double BED_HALF_Y_M = 0.205;
+    /** The bed's side walls: outer face, rear and front end, and the top edge (it rises from the rear to BED_WALL_KNEE_M). */
+    public static final double BED_WALL_OUT_Y_M = 0.21045;
+    public static final double BED_WALL_REAR_M = -0.0093;
+    public static final double BED_WALL_KNEE_M = 0.0237;
+    public static final double BED_WALL_TIP_M = 0.0637;
+    public static final double BED_WALL_REAR_TOP_M = -0.1117;
+    public static final double BED_WALL_TOP_M = -0.1017;
     /** The mouth roller reaches this far to each side. CAD: the outer faces of its two mecanum wheels. */
     public static final double ROLLER_HALF_Y_M = 0.1986;
     /** Beside the roller, only the side skirts reach ball height: their front end and inner face. CAD, +/- 1.5 mm. */

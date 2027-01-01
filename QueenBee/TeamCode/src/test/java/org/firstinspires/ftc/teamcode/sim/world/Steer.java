@@ -58,8 +58,8 @@ public final class Steer {
 
     /**
      * When the segment (x0, y0) to (x1, y1) crosses the HIVE frame inflated by the robot, writes the frame corner of the
-     * shortest way around into {@code out} and returns true. A start or a target inside the inflated frame gets no detour:
-     * the contact physics keeps the robot off the legs.
+     * shortest way around into {@code out} and returns true. A start inside the inflated frame leaves it by the nearest
+     * side first. A target inside gets no detour: the contact physics keeps the robot off the legs.
      */
     private static boolean detour(double x0, double y0, double x1, double y1, double halfSideM, double[] out) {
         double mid = FieldConfig.FIELD_SIZE_M / 2.0;
@@ -68,8 +68,20 @@ public final class Steer {
         double xh = mid + FieldConfig.HIVE_FRAME_WIDTH_M / 2.0 + infl;
         double yl = mid - FieldConfig.HIVE_FRAME_DEPTH_M / 2.0 - infl;
         double yh = mid + FieldConfig.HIVE_FRAME_DEPTH_M / 2.0 + infl;
-        if (x0 > xl && x0 < xh && y0 > yl && y0 < yh || x1 > xl && x1 < xh && y1 > yl && y1 < yh) {
+        if (x1 > xl && x1 < xh && y1 > yl && y1 < yh) {
             return false;
+        }
+        if (x0 > xl && x0 < xh && y0 > yl && y0 < yh) {
+            double m = HIVE_MARGIN_M;
+            if (!crosses(x0, y0, x1, y1, xl + m, xh - m, yl + m, yh - m)) {
+                return false;
+            }
+            boolean west = x0 - xl < xh - x0;
+            boolean south = y0 - yl < yh - y0;
+            boolean alongX = Math.min(x0 - xl, xh - x0) < Math.min(y0 - yl, yh - y0);
+            out[0] = alongX ? west ? xl - 0.01 : xh + 0.01 : x0;
+            out[1] = alongX ? y0 : south ? yl - 0.01 : yh + 0.01;
+            return true;
         }
         if (!crosses(x0, y0, x1, y1, xl, xh, yl, yh)) {
             return false;

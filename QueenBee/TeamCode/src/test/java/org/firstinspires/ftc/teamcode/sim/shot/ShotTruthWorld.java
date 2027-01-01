@@ -190,6 +190,10 @@ public final class ShotTruthWorld {
         }
     }
 
+    double inertiaFactor(int piece) {
+        return kind == Kind.NOISE_OFF ? robot.inertiaFactor[piece] : SimTruth.BALL_K[piece];
+    }
+
     /** A value of this match, likeliest at {@code range[1]}; {@code -Dball.<name>=} fixes it for a study. */
     private double draw(String name, double[] range) {
         double u = worldRng.uniform();
@@ -235,7 +239,7 @@ public final class ShotTruthWorld {
         out.cd = cd;
         out.clScale = cl;
         out.spinDecayTauS = spinDecayTauS[piece];
-        out.inertiaFactor = kind == Kind.NOISE_OFF ? robot.inertiaFactor[piece] : SimTruth.BALL_K[piece];
+        out.inertiaFactor = inertiaFactor(piece);
         out.clBack = clBack;
         out.clTop = clTop;
         out.gripMu = mu;

@@ -324,7 +324,7 @@ public final class BallWorld {
         return launcher.truth;
     }
 
-    private static boolean meetsWall(Ball b, double h) {
+    static boolean meetsWall(Ball b, double h) {
         double r = b.radius() + 2.0 * h * Math.hypot(b.vx, b.vy);
         double[] w = SimTruth.wall;
         return b.vx < -WALL_LIVE_MPS && b.x < w[0] + r || b.vx > WALL_LIVE_MPS && b.x > w[1] - r
@@ -719,32 +719,37 @@ public final class BallWorld {
         }
     }
 
-    /** The physical mode's stop at a wall; a faster ball meets it in 3D ({@link #meetsWall}). */
+    /** The physical mode's wall: a bounce with friction along it. With live balls a fast one never gets here ({@link #meetsWall}). */
     public static void keepInFieldPhysical(Ball b) {
         double r = b.radius();
         double[] w = SimTruth.wall;
-        if (b.x < w[0] + r) {
-            b.x = w[0] + r;
-            if (b.vx < 0.0) {
-                b.vx = 0.0;
-            }
-        } else if (b.x > w[1] - r) {
-            b.x = w[1] - r;
-            if (b.vx > 0.0) {
-                b.vx = 0.0;
+        if (b.x < w[0] + r || b.x > w[1] - r) {
+            boolean in = b.x < w[0] + r ? b.vx < 0.0 : b.vx > 0.0;
+            b.x = b.x < w[0] + r ? w[0] + r : w[1] - r;
+            if (in) {
+                b.vy = alongWall(b, b.vx, b.vy);
+                b.vx = offWall(b.vx);
             }
         }
-        if (b.y < w[2] + r) {
-            b.y = w[2] + r;
-            if (b.vy < 0.0) {
-                b.vy = 0.0;
-            }
-        } else if (b.y > w[3] - r) {
-            b.y = w[3] - r;
-            if (b.vy > 0.0) {
-                b.vy = 0.0;
+        if (b.y < w[2] + r || b.y > w[3] - r) {
+            boolean in = b.y < w[2] + r ? b.vy < 0.0 : b.vy > 0.0;
+            b.y = b.y < w[2] + r ? w[2] + r : w[3] - r;
+            if (in) {
+                b.vx = alongWall(b, b.vy, b.vx);
+                b.vy = offWall(b.vy);
             }
         }
+    }
+
+    private static double offWall(double v) {
+        return Math.abs(v) > WALL_LIVE_MPS ? -SimTruth.PLASTIC_COR[1] * v : 0.0;
+    }
+
+    /** The speed along a wall after a hit at {@code across}: friction slows it, at most until it rolls on the wall. */
+    private static double alongWall(Ball b, double across, double along) {
+        double k = SimTruth.BALL_K[b.piece];
+        double grip = SimTruth.WALL_MU[1] * Math.abs(across - offWall(across));
+        return along - Math.signum(along) * Math.min(grip, Math.abs(along) * k / (1.0 + k));
     }
 
     // ---- agents
