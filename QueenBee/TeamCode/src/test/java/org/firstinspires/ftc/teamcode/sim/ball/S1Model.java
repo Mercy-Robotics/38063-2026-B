@@ -51,8 +51,6 @@ public final class S1Model {
     private final double colorPhase;
     private long proximityIndex = Long.MIN_VALUE;
     private long colorIndex = Long.MIN_VALUE;
-    /** True when the last read found a new color measurement (the SDK then reads the data, one more transaction). */
-    public boolean newColors;
 
     public S1Model(long seed) {
         rng = new SplittableRandom(seed);
@@ -67,8 +65,7 @@ public final class S1Model {
         long lsNs = (long) (colorPeriodS * 1e9);
         long ps = Math.floorDiv(tNs - (long) (proximityPhase * psNs), psNs);
         long ls = Math.floorDiv(tNs - (long) (colorPhase * lsNs), lsNs);
-        newColors = ls != colorIndex;
-        if (newColors) {
+        if (ls != colorIndex) {
             colorIndex = ls;
             measureColor(path, ls * lsNs + (long) (colorPhase * lsNs), tNs);
         }

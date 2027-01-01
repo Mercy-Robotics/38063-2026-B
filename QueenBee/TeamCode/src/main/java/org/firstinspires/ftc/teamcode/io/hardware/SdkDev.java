@@ -19,8 +19,6 @@ import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.DigitalChannel;
 import com.qualcomm.robotcore.hardware.DistanceSensor;
-import com.qualcomm.robotcore.hardware.NormalizedColorSensor;
-import com.qualcomm.robotcore.hardware.NormalizedRGBA;
 import com.qualcomm.robotcore.hardware.Gamepad;
 import com.qualcomm.robotcore.hardware.I2cDeviceSynch;
 import com.qualcomm.robotcore.hardware.IMU;
@@ -409,12 +407,14 @@ final class SdkDev {
     static final class ColorImpl implements Dev.Color {
         private final ColorSensor c;
         private final DistanceSensor d;
-        private final boolean fast;
+        private final RevColorSensorV3 v3;
+        private boolean fast;
 
         ColorImpl(ColorSensor c) {
             this.c = c;
             this.d = c instanceof DistanceSensor ? (DistanceSensor) c : null;
-            this.fast = !(c instanceof RevColorSensorV3) || setFastRates((RevColorSensorV3) c);
+            this.v3 = c instanceof RevColorSensorV3 ? (RevColorSensorV3) c : null;
+            this.fast = v3 == null || setFastRates(v3);
         }
 
         @Override
@@ -432,32 +432,52 @@ final class SdkDev {
                 BroadcomColorSensor.Parameters p = v3.getParameters().clone();
                 p.proximityMeasRate = BroadcomColorSensor.PSMeasurementRate.R6_25ms;
                 p.lightSensorMeasRate = BroadcomColorSensor.LSMeasurementRate.R25ms;
-                return v3.initialize(p)
+                boolean set = v3.initialize(p)
                         && v3.read8(BroadcomColorSensor.Register.PS_MEAS_RATE) == 0x19  // 11 bit, 6.25 ms
                         && v3.read8(BroadcomColorSensor.Register.LS_MEAS_RATE) == 0x40; // 16 bit, 25 ms
+                v3.read8(BroadcomColorSensor.Register.MAIN_STATUS); // clears the power-on bit, which read() watches
+                return set;
             } catch (RuntimeException e) {
                 return false;
             }
         }
 
+        /**
+         * A V3 takes one I2C transaction: status (0x07), proximity (0x08), and the four color channels (0x0A to 0x15)
+         * are one run of registers. The SDK's own calls would make one each. The power-on bit says the chip restarted (a
+         * cable or a power dip) and runs at the slow defaults again, so it is set up and read back once more.
+         */
         @Override
         public void read(double[] out) {
-            if (c instanceof NormalizedColorSensor) {
-                // one status read for all four channels; red() and the others each make their own
-                NormalizedRGBA n = ((NormalizedColorSensor) c).getNormalizedColors();
-                out[0] = Math.round(n.red * 65535f); // gain 1: the raw counts again
-                out[1] = Math.round(n.green * 65535f);
-                out[2] = Math.round(n.blue * 65535f);
-                // not n.alpha: the SDK normalizes that one as 1 - 65535 / (mean^2 + 65535). alpha() is the mean
-                out[3] = ((int) out[0] + (int) out[1] + (int) out[2]) / 3;
-            } else {
-                out[0] = c.red();
-                out[1] = c.green();
-                out[2] = c.blue();
-                out[3] = c.alpha();
+            if (v3 != null) {
+                byte[] b = v3.read(BroadcomColorSensor.Register.MAIN_STATUS, BLOCK);
+                if ((b[0] & 0x20) != 0) {
+                    fast = setFastRates(v3);
+                }
+                decode(b, out);
+                return;
             }
-            out[4] = d == null ? Double.NaN : c instanceof RevColorSensorV3
-                    ? mmOfRaw(((RevColorSensorV3) c).rawOptical()) : d.getDistance(DistanceUnit.MM);
+            out[0] = c.red();
+            out[1] = c.green();
+            out[2] = c.blue();
+            out[3] = c.alpha();
+            out[4] = d == null ? Double.NaN : d.getDistance(DistanceUnit.MM);
+        }
+
+        /** MAIN_STATUS up to the last color byte. */
+        static final int BLOCK = 15;
+
+        /** The block as {@link Dev.Color#read} gives it, colors scaled as SDK 12.0 does. A failed read is all zeros. */
+        static void decode(byte[] b, double[] out) {
+            out[1] = counts(b, 6, 1.0);
+            out[2] = counts(b, 9, 1.55);
+            out[0] = counts(b, 12, 1.07);
+            out[3] = ((int) out[0] + (int) out[1] + (int) out[2]) / 3;
+            out[4] = mmOfRaw((b[1] & 0xFF | (b[2] & 0xFF) << 8) & 0x7FF);
+        }
+
+        private static int counts(byte[] b, int at, double scale) {
+            return Math.min(0xFFFF, (int) (scale * (b[at] & 0xFF | (b[at + 1] & 0xFF) << 8)));
         }
 
         /**

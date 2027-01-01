@@ -14,6 +14,20 @@ import org.firstinspires.ftc.teamcode.config.Bindings;
 import org.junit.Test;
 
 public class DsScreenTest {
+    @Test
+    public void theLoopLineShowsTheAverageAndTheWorstOfTheLastWindow() {
+        DsScreen d = new DsScreen(null);
+        d.in().init = false;
+        d.update(0.0);
+        assertTrue(d.text().toString().endsWith("Loop --"));
+        d.loop(0.5);
+        for (int i = 0; i < 125; i++) {
+            d.loop(0.020);
+        }
+        d.update(1.0);
+        assertTrue(d.text().toString(), d.text().toString().endsWith("Loop 24 ms, worst 500"));
+    }
+
     private static String[] lines(DsScreen d) {
         return d.text().toString().split("\n", -1);
     }

@@ -42,13 +42,8 @@ public final class IndexerIOSim implements IndexerIO {
             in.s1Fresh = true;
             in.s1DistMm = Double.NaN;
         } else if (bus.s1Enabled) {
-            // the hardware class's transactions: the status, the color data when new, the proximity
-            long at = bus.read(TxKind.I2C_READ, bus.devS1);
-            S1Model s1 = balls != null ? balls.readS1(at) : null;
-            if (s1 == null || s1.newColors) {
-                bus.read(TxKind.I2C_READ, bus.devS1);
-            }
-            in.s1ReadNs = bus.read(TxKind.I2C_READ, bus.devS1);
+            in.s1ReadNs = bus.read(TxKind.I2C_READ, bus.devS1); // one block read, as the hardware class makes
+            S1Model s1 = balls != null ? balls.readS1(in.s1ReadNs) : null;
             in.s1Fresh = true;
             if (s1 != null) {
                 in.s1Red = s1.red;
