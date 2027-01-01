@@ -92,7 +92,8 @@ public class MatchDefaultsTest {
                 "TeamCode/src/main/java/org/firstinspires/ftc/teamcode/config/QbTuning.java").toPath());
         assertTrue(src.contains("public static boolean PULL_BENCH_PASSED = false;"));
         String[] pit = {"DISABLE_LIFT", "DISABLE_SHOVEL", "DISABLE_WEBCAM", "DISABLE_FORCED_PARK", "DISABLE_INTAKE",
-                "DISABLE_INDEXER", "DISABLE_SHOOTER", "DISABLE_TURRET", "DISABLE_HOOD"};
+                "DISABLE_INDEXER", "DISABLE_SHOOTER", "DISABLE_TURRET", "DISABLE_HOOD",
+                "DISABLE_FLOWER_CHECK"};
         for (String name : pit) {
             assertTrue(name, src.contains("public static boolean " + name + " = false;"));
         }

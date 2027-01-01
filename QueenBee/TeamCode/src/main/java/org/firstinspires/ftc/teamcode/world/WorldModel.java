@@ -62,10 +62,11 @@ public final class WorldModel implements WorldStep {
     private final FlowerBelief flowers = new FlowerBelief();
     private final FlowerCheck flowerCheck;
     /**
-     * Off: the check counts yellow pixels, and a FLOWER's own pipes may be yellow (Team Update 15), so an empty one could
-     * read as full. Turn on only after it counts ball shapes and passes with a real yellow pipe.
+     * On unless {@code Pit.DISABLE_FLOWER_CHECK}. The check counts yellow pixels, so turn it off where a FLOWER pipe is
+     * yellow (Team Update 15 allows it): an empty FLOWER could read as full.
      */
-    public boolean flowerCheckOn = false;
+    private boolean flowerCheckOn;
+    private final int sNoFlowerCheck;
     private final Priors priors;
     private final PartnerPreset fixedPreset;
     private final int sPreset;
@@ -119,6 +120,8 @@ public final class WorldModel implements WorldStep {
         flowerCheck = new FlowerCheck(this.camera, flowers);
         priors = new Priors(balls);
         sPreset = ownView.slotOf("World.PARTNER_PRESET", 0);
+        sNoFlowerCheck = ownView.slotOf("Pit.DISABLE_FLOWER_CHECK", 0);
+        flowerCheckOn = !ownView.getBoolean(sNoFlowerCheck);
         beams = new WallEvidence(ownView);
         preset = presetNow(ownView);
         out.partnerPreset = preset;
@@ -146,6 +149,7 @@ public final class WorldModel implements WorldStep {
         boolean auto = match.opModeKind == MatchInputs.Kind.AUTO;
         boolean nowRed = match.alliance != Alliance.BLUE;
         PartnerPreset p = presetNow(v);
+        flowerCheckOn = !v.getBoolean(sNoFlowerCheck);
 
         // INIT may change the alliance or the preset; a new INIT is a new match
         MatchInputs.Phase phase = match.phase;

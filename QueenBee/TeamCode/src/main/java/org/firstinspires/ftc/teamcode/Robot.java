@@ -456,6 +456,9 @@ public final class Robot {
     public void initLines(StringBuilder sb) {
         loc.initLines(inputs.odometry, sb);
         shot.initLine(sb);
+        int s = tuning.slotOf("Pit.DISABLE_FLOWER_CHECK", 0);
+        sb.append("\nFLOWER camera check: ").append(tuning.getBoolean(s) ? "OFF" : "ON")
+                .append(" (LT; off if a pipe is yellow)");
     }
 
     public LocalizationStep localization() {

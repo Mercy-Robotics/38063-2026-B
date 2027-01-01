@@ -161,9 +161,6 @@ public class WorldContractsTest {
         state.headingRad = Math.PI;
         loop(w, 1);
         w.webcamRequest(in, state, out);
-        assertEquals("off by default", WebcamOutputs.MODE_FIELD, out.mode);
-        w.flowerCheckOn = true;
-        w.webcamRequest(in, state, out);
         assertTrue(out.enabled);
         // The configured (as-built) pitch may not see the FLOWER column; then it is a plain field request.
         if (out.mode == WebcamOutputs.MODE_FLOWER_CHECK) {

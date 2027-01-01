@@ -1,6 +1,6 @@
 # Tuning Queen Bee
 
-70 values are live in Kinetic, all in `config/QbTuning.java`. Work down the list: each step relies on the ones above it.
+72 values are live in Kinetic, all in `config/QbTuning.java`. Work down the list: each step relies on the ones above it.
 
 1. Open the Tunables panel in Kinetic and pick the group.
 2. Change one value, watch the graph, and repeat. An edit applies at the start of the next robot loop.
@@ -121,7 +121,7 @@ OpMode runs. Every other number is a constant in the class that uses it.
 
 - `ENABLED` Autonomous TeleOp: false, range on/off (INIT only)
 
-**18. Pit.** Turns a broken mechanism off. All false for a match.
+**18. Pit.** Turns a broken mechanism off. All false for a match, except `DISABLE_FLOWER_CHECK` where a FLOWER pipe is yellow.
 
 - `DISABLE_LIFT` Disable lift: false, range on/off (INIT only)
 - `DISABLE_SHOVEL` Disable shovel: false, range on/off (INIT only)
@@ -132,3 +132,4 @@ OpMode runs. Every other number is a constant in the class that uses it.
 - `DISABLE_SHOOTER` Disable shooter: false, range on/off (INIT only)
 - `DISABLE_TURRET` Disable turret: false, range on/off (INIT only)
 - `DISABLE_HOOD` Disable hood: false, range on/off (INIT only)
+- `DISABLE_FLOWER_CHECK` Disable FLOWER check: false, range on/off (INIT only; LT in INIT also flips it)

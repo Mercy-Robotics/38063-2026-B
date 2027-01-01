@@ -398,6 +398,10 @@ public final class QbTuning {
         @KineticTunable(label = "Disable hood",
                 description = "Hood held at stow (shots refused). false = normal; true = off.", whileRunning = false)
         public static boolean DISABLE_HOOD = false;
+
+        @KineticTunable(label = "Disable FLOWER check",
+                description = "Camera FLOWER check off, for yellow FLOWER pipes. LT in INIT also flips it. false = normal; true = off.", whileRunning = false)
+        public static boolean DISABLE_FLOWER_CHECK = false;
     }
 
     /** Kinetic's built-in tests, read once at startup by {@code kinetic/KineticSetup}. */
