@@ -28,6 +28,7 @@ public final class SimCalibration {
             saved = TuningSnapshot.take();
         }
         QbTuning.Shot.CAL_STAGE = ShotParams.STAGE_C2;
+        QbTuning.Indexer.DIRECTION_VERIFIED = true;
         QbTuning.Hood.SERVO_AT_LOW_STOP = 0.0;
         QbTuning.Hood.SERVO_AT_HIGH_STOP = 1.0;
         QbTuning.Hood.FB_V_AT_MIN = 1e-6;   // the feedback map needs both volts positive

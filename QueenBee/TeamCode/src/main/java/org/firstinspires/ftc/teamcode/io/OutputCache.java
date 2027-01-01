@@ -10,7 +10,8 @@ import org.firstinspires.ftc.teamcode.core.TxKind;
  *   <li>an exact 0 is always sent the same loop, so a stop is never late;</li>
  *   <li>a round-robin keep-alive resends one channel every {@link #KEEP_ALIVE_PERIOD}th loop;</li>
  *   <li>a dirty channel (after a hub recovery or a reset) is sent next time, whatever its value;</li>
- *   <li>while the owning hub is quarantined, nothing is sent and each skipped write is counted.</li>
+ *   <li>while the owning hub is quarantined, nothing is sent here and each skipped write is counted;
+ *   {@link LinkWatch#sendStops} stops its motors.</li>
  * </ul>
  */
 public final class OutputCache {

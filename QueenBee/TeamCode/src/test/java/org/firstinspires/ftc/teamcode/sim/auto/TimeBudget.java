@@ -40,12 +40,6 @@ final class TimeBudget {
     private int load;
     private String lane = "";
     private int lastOpp;
-    /** From the start of each SHOOT leg, and from its last stop, to its first shot. */
-    private boolean legWaits;
-    private double arriveS = Double.NaN;
-    private int legs;
-    private double toShotS;
-    private double arriveWaitS;
 
     void tick(MatchRunner r, AutonomousTeleOp a, WorldView seen, double tS) {
         if (!(tS > 0.0)) {
@@ -57,23 +51,9 @@ final class TimeBudget {
         if (n != launches) {
             lastShotS = launches < 0 ? lastShotS : tS;
             launches = n;
-            if (legWaits) {
-                legWaits = false;
-                legs++;
-                toShotS += tS - taskS;
-                arriveWaitS += Double.isNaN(arriveS) ? 0.0 : tS - arriveS;
-                if (TASKS) {
-                    System.out.printf(Locale.ROOT, "      first shot %.2f s after the leg starts, %.2f s after it stops%n", tS - taskS, Double.isNaN(arriveS) ? 0.0 : tS - arriveS);
-                }
-            }
         }
         RobotState s = r.robot.state();
         double v = Math.hypot(r.world.chassis.vxMps, r.world.chassis.vyMps);
-        if (v > 0.15) {
-            arriveS = Double.NaN; // still on the way
-        } else if (Double.isNaN(arriveS)) {
-            arriveS = tS;
-        }
         int truth = r.world.balls().controlled();
         int opp = r.world.balls().opponentNectar();
         if (TASKS && opp != lastOpp) {
@@ -150,8 +130,6 @@ final class TimeBudget {
                     t.targetId >= 0 ? seen.ballConf(t.targetId) : 0.0);
             task = now;
             taskS = tS;
-            legWaits = t.kind == TaskKind.SHOOT && !pull;
-            arriveS = Double.NaN;
             taskHeld = s.sup.heldCount;
         }
         if (TASKS && v > 0.05 && !pull && (int) (tS * 2.0) != (int) ((tS - dt) * 2.0)) {
@@ -211,7 +189,6 @@ final class TimeBudget {
         for (Use u : Use.values()) {
             b.append(String.format(Locale.ROOT, " %s %.1f", u, useS[u.ordinal()]));
         }
-        b.append(String.format(Locale.ROOT, " | first shot %.2f s after the stop, %.2f s after the leg starts, %d legs", arriveWaitS / Math.max(1, legs), toShotS / Math.max(1, legs), legs));
         b.append(String.format(Locale.ROOT, " | count off %.1f of %.1f s | standing %.1f | %.1f balls per trip, %d trips | %d TELEOP TIPs, %.1f s each | tasks", offS, settledS, stillS, load / (double) Math.max(1, trips), trips, teleTips, 120.0 / Math.max(1, teleTips)));
         for (TaskKind k : TaskKind.values()) {
             if (tasks[k.ordinal()] > 0) {

@@ -204,6 +204,8 @@ public final class ShotMonteCarlo {
                         r.loopsToFire, r.descentDeg, r.arriveMps, r.shapes));
             }
         }
+        System.out.printf(Locale.ROOT, "KEY %s: %d tries, %d fired, %d made, %.3f of fired, %.3f of all%n", name, count(),
+                fired(), made(), makeRateOfFired(), makeRateOfAll());
         File md = new File(dir, name + ".md");
         try (Writer w = new OutputStreamWriter(Files.newOutputStream(md.toPath()), StandardCharsets.UTF_8)) {
             w.write("# Shot sim: " + name + "\n\n" + header + "\n\n");

@@ -34,10 +34,31 @@ public class HiveTipTest {
 
         /** {@code gapS} apart; a gap under 1 s is a burst that keeps coming while the HIVE swings. */
         Run(int nectar, int pollen, long seed, double gapS) {
+            this(nectar, pollen, seed, gapS, false);
+        }
+
+        /** A bouncing shot in the up CELL's mouth, moving out along the field's y at {@code vy}. */
+        void put(Ball b, double vy) {
+            b.set(Ball.POLLEN, Alliance.RED, Ball.Where.FLIGHT, 0, 0);
+            ShotTruthWorld.Ball tb = new ShotTruthWorld.Ball();
+            world.newBall(ShotTruthWorld.POLLEN, tb);
+            b.fly.ball(tb, world.rhoKgM3, world.gMps2);
+            air.stage(b, 0, 0.0, 0.15);
+            b.where = Ball.Where.FLIGHT;
+            b.shot = true;
+            b.fly.s[4] = vy;
+            b.fly.s[5] = 1.0;
+        }
+
+        private ShotTruthWorld world;
+
+        /** {@code toSwing}: stops as the HIVE starts to swing. */
+        Run(int nectar, int pollen, long seed, double gapS, boolean toSwing) {
             for (int i = 0; i < balls.length; i++) {
                 balls[i] = new Ball(i);
             }
             ShotTruthWorld w = new ShotTruthWorld(ShotTruthWorld.Kind.NOMINAL, seed, ShotRig.RobotModel.robotValues());
+            world = w;
             air = new AirPhysics(balls, new Start(), 0L, w.corCell, w.muCell);
             ShotTruthWorld.Ball tb = new ShotTruthWorld.Ball();
             SplittableRandom r = new SplittableRandom(seed);
@@ -55,6 +76,7 @@ public class HiveTipTest {
                     if (n < nectar) {
                         air.stage(b, 0, (n - 1) * FieldConfig.PIECE_NECTAR_DIAMETER_M, 0.0);
                     } else {
+                        b.shot = true;
                         b.fly.launch(FieldConfig.HIVE_RED_CENTER_X_M + 0.1 * (r.nextDouble() - 0.5), 1.15, 1.75,
                                 0.3 * (r.nextDouble() - 0.5), 2.4, -1.2, 0, 0, 0);
                         next = t + gapS;
@@ -63,6 +85,9 @@ public class HiveTipTest {
                     }
                     n++;
                     e0 = Double.NaN;
+                }
+                if (toSwing && air.swinging(0)) {
+                    break;
                 }
                 int tips = air.tips(0);
                 air.step(0.002, (long) (t * 1e9), null);
@@ -140,6 +165,33 @@ public class HiveTipTest {
             }
             assertTrue("seed " + s + ": energy never grows, " + r.maxGainJ, r.maxGainJ < 0.01);
         }
+    }
+
+    @Test
+    public void aShotThatWentInCountsOnce() {
+        for (long s = 1; s <= SEEDS; s++) {
+            Run r = new Run(0, 12, s);
+            assertEquals("seed " + s + ": with the one that tips it", r.thrown, r.air.made);
+            Run burst = new Run(0, 10, s, 0.2);
+            assertTrue("seed " + s + ": " + burst.air.made, burst.air.made >= 8 && burst.air.made <= burst.thrown);
+        }
+        // one still bouncing in the CELL as the swing starts
+        Run r = new Run(0, 12, 1L, 1.5, true);
+        Ball late = r.balls[20];
+        int before = r.air.made;
+        r.put(late, 0.0);
+        for (int i = 0; i < 3000; i++) {
+            r.air.step(0.002, 0L, null);
+        }
+        assertEquals(1, r.air.tips(0));
+        assertEquals(before + 1, r.air.made);
+        // one that goes back out through the mouth of a HIVE at rest
+        r = new Run(0, 0, 1L);
+        r.put(r.balls[20], -3.0);
+        for (int i = 0; i < 1000; i++) {
+            r.air.step(0.002, 0L, null);
+        }
+        assertEquals(0, r.air.made);
     }
 
     @Test

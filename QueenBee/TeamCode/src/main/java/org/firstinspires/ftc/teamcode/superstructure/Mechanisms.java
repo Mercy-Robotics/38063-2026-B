@@ -54,6 +54,8 @@ public final class Mechanisms {
         shooter.fill(v);
         lift.fill(v);
         indexer.fill(v);
+        int slot = v.slotOf("Indexer.DIRECTION_VERIFIED", 0);
+        indexerLimit.directionVerified = slot >= 0 && v.getBoolean(slot);
     }
 
     public void run(Inputs in, LoopContext ctx, Outputs out) {
