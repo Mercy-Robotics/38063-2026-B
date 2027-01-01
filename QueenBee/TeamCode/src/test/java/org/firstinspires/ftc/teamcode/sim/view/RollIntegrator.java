@@ -55,6 +55,15 @@ public final class RollIntegrator {
         known[i] = true;
     }
 
+    /** Slot {@code i} spins at (wx, wy, wz) (rad/s) for {@code dt} s. */
+    public void spin(int i, double wx, double wy, double wz, double dt) {
+        double w = Math.sqrt(wx * wx + wy * wy + wz * wz);
+        if (w * dt > 1e-9) {
+            double sn = StrictMath.sin(0.5 * w * dt) / w;
+            rotate(i, StrictMath.cos(0.5 * w * dt), wx * sn, wy * sn, wz * sn);
+        }
+    }
+
     public double w(int i) {
         return q[4 * i];
     }

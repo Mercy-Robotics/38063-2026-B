@@ -4,8 +4,9 @@ import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 import org.firstinspires.ftc.teamcode.game.Alliance;
 
 /**
- * Human players' NECTAR (manual 10.1, G426, G427): one per own-HIVE TIP, all from 1:00; set down in the LOADING
- * ZONE after a reaction time [est].
+ * Human players' NECTAR (manual 10.1, G401, G426, G427): one per own-HIVE TIP, all from 1:00; set down in the LOADING
+ * ZONE after a reaction time [est]. Nothing enters before TELEOP; a TIP in AUTO is owed from the TELEOP start. NECTAR that
+ * left the field comes back the same way.
  */
 public final class HumanPlayer {
     /** NECTAR per ALLIANCE AREA (manual 10.3.1). */
@@ -15,6 +16,12 @@ public final class HumanPlayer {
     /** Time between two entries of the 1:00 batch (s) [est]. */
     public static final double BATCH_GAP_S = 1.5;
 
+    /** From the TELEOP start until a hand can be over the tile (s) [est]. */
+    public static final double START_S = 0.5;
+
+    /** NECTAR of each alliance that left the field and may come back. */
+    final int[] returned = new int[2];
+    private final int[] spot = new int[2];
     /** NECTAR still in each area (RED, BLUE). */
     public final int[] inArea = {AREA_NECTAR, AREA_NECTAR};
     /** Entries owed (by TIPs or the 1:00 batch) and the time the next may go (ns). */
@@ -48,14 +55,22 @@ public final class HumanPlayer {
                 }
             }
         }
+        if (!clock.inTeleop(nowNs) || nowNs < clock.teleopNs + (long) (START_S * 1e9)) {
+            return;
+        }
         for (int a = 0; a < 2; a++) {
-            if (owed[a] > 0 && inArea[a] > 0 && nowNs >= nextNs[a]) {
+            boolean own = owed[a] > 0 && inArea[a] > 0;
+            if ((own || returned[a] > 0) && nowNs >= nextNs[a]) {
                 Alliance al = a == 0 ? Alliance.RED : Alliance.BLUE;
-                double[] p = slot(al, entered[a]);
+                double[] p = slot(al, spot[a]++);       // a spot under a robot is skipped
                 if (place.place(al, p[0], p[1], nowNs)) {
-                    owed[a]--;
-                    inArea[a]--;
-                    entered[a]++;
+                    if (own) {
+                        owed[a]--;
+                        inArea[a]--;
+                        entered[a]++;
+                    } else {
+                        returned[a]--;
+                    }
                     nextNs[a] = nowNs + (long) (BATCH_GAP_S * 1e9);
                 }
             }
@@ -87,7 +102,7 @@ public final class HumanPlayer {
         return new double[]{x, y};
     }
 
-    /** Puts an entered NECTAR on the field; false when there is no free ball slot. */
+    /** Puts an entered NECTAR on the field; false with no free ball slot or a robot there. */
     interface Place {
         boolean place(Alliance a, double x, double y, long nowNs);
     }

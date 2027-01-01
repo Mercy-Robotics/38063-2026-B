@@ -187,6 +187,19 @@ public class AssistsTest {
     }
 
     @Test
+    public void aDoubtedHeadingDoesNotStopTheBackOffFromAFlower() {
+        TeleOpRig r = playing(view());
+        atFlower(r, 0, 0.4);
+        r.lt(1.0).step();
+        r.s.sup.shovel = SuperState.Shovel.BACK_OFF;
+        r.s.loc.headingSuspect = true;
+        r.run(0.2);
+        Assists a = r.intent().assists();
+        assertTrue(a.driving());
+        assertTrue("straight back", a.forward() < 0.0);
+    }
+
+    @Test
     public void aBadPoseMidRunStopsTheAssistPower() {
         TeleOpRig r = playing(view());
         r.pose(1.0, 0.7, 0.0);

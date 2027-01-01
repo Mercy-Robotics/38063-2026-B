@@ -65,6 +65,8 @@ public final class AutonomySim {
     public static final double WEBCAM_PITCH_DEG = 25.0;
 
     public static final class Run {
+        /** The world the robot decides on (null: not set). */
+        public org.firstinspires.ftc.teamcode.world.WorldView seen;
         public final TeleOpRun run;
         /** Null for the baseline. */
         public final AutonomousTeleOp autonomy;
@@ -200,26 +202,15 @@ public final class AutonomySim {
     }
 
     /**
-     * Matches the wall lasers' gain to the sim plant (the robot default is still to MEASURE), and turns on the wall-
-     * beam robot evidence that needs it.
+     * Turns on the wall-beam robot evidence. The lasers keep the gain the robot ships with.
      */
     static void matchWallSensorPlant() {
-        for (int f = 1; f < QbTuning.Loc.WALL_GAIN.length; f++) {
-            QbTuning.Loc.WALL_GAIN[f] = SIM_LASER_MM_PER_V;
-        }
         QbTuning.World.WALL_ROBOT_RANGE_M = SIM_WALL_ROBOT_RANGE_M;
     }
 
     static final double SIM_WALL_ROBOT_RANGE_M = 0.6;
-    /** The sim plant's laser scale: 1 V per m. */
-    static final double SIM_LASER_MM_PER_V = 1000.0;
-    /** The tuning default. */
-    static final double DEFAULT_LASER_MM_PER_V = 303.0303;
 
     public static void restore() {
-        for (int f = 1; f < QbTuning.Loc.WALL_GAIN.length; f++) {
-            QbTuning.Loc.WALL_GAIN[f] = DEFAULT_LASER_MM_PER_V;
-        }
         QbTuning.World.WALL_ROBOT_RANGE_M = 0.0;
         QbTuning.Autonomy.ENABLED = false;
     }
@@ -247,6 +238,8 @@ public final class AutonomySim {
     /** Hands off for the whole match after the INIT routine. */
     public static final class Autonomous implements DriverPolicy {
         private int step;
+        /** Balls aboard at INIT (the operator counts them). */
+        int preload = 2;
 
         @Override
         public String name() {
@@ -265,13 +258,16 @@ public final class AutonomySim {
             }
             if (step == 1 && t >= 0.6) {
                 d.holdTimed("MODE_AUTONOMOUS");
+                if (preload == 0) {
+                    d.press("COUNT_DOWN"); // enters 0
+                }
                 step = 2;
             }
-            if (step >= 2 && step < 4 && t >= 2.0 + 0.3 * (step - 2)) {
+            if (step >= 2 && step < 2 + preload && t >= 2.0 + 0.3 * (step - 2)) {
                 d.press("COUNT_UP");
                 step++;
             }
-            if (step == 4 && t >= 4.0) {
+            if (step == 2 + preload && t >= 4.0 && !run.sup().turretZeroValid) {
                 d.holdTimed("INIT_CONFIRM");
                 step++;
             }

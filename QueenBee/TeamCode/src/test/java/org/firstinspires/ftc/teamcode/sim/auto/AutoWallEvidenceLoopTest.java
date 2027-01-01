@@ -18,12 +18,10 @@ import org.junit.Test;
  * half is the partner, so every track there from the wall lasers alone must be the PARTNER, never an UNKNOWN robot.
  */
 public class AutoWallEvidenceLoopTest {
-    private final double[] gain = QbTuning.Loc.WALL_GAIN.clone();
     private final double range = QbTuning.World.WALL_ROBOT_RANGE_M;
 
     @After
     public void restore() {
-        System.arraycopy(gain, 0, QbTuning.Loc.WALL_GAIN, 0, gain.length);
         QbTuning.World.WALL_ROBOT_RANGE_M = range;
         TuningShadow.bump();
     }
@@ -68,10 +66,7 @@ public class AutoWallEvidenceLoopTest {
         double[] p = {px, py, lane[2]};
         assertTrue("the partner stands on our half", px < FieldConfig.FIELD_SIZE_M / 2.0);
 
-        // a calibrated robot: the sim plant's laser scale, the evidence on at the sim's range
-        for (int f = 1; f < QbTuning.Loc.WALL_GAIN.length; f++) {
-            QbTuning.Loc.WALL_GAIN[f] = 1000.0;
-        }
+        // the evidence on at the sim's range
         QbTuning.World.WALL_ROBOT_RANGE_M = 0.6;
         TuningShadow.bump();
         int[] tasks = new int[1];

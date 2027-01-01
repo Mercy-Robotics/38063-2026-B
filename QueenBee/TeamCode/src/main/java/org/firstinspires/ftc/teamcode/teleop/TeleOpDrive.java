@@ -76,6 +76,7 @@ public final class TeleOpDrive implements DriveStep {
     public void setAvoidance(LocalAvoider a, WorldStep w) {
         avoider = a != null ? a : LocalAvoider.PASS;
         world = w != null ? w : WorldStep.NONE;
+        intent.assists().setWorld(world);
     }
 
     public void setExternal(External e) {

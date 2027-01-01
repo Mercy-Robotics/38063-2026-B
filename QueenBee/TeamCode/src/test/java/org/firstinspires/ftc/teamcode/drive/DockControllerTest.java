@@ -163,4 +163,19 @@ public class DockControllerTest {
         d.cancel();
         assertSame(DockController.State.IDLE, d.state());
     }
+
+    @Test
+    public void theMeasuredAxisMovesTheGoalUntilTheContact() {
+        TestView view = new TestView();
+        double[] axis = new double[2];
+        Assists.flowerAxis(Alliance.RED, 0, axis);
+        DockController d = new DockController(new DriveToPose(new AccelCaps(view)));
+        d.start(axis[0], axis[1]);
+        d.aim(axis[0], axis[1] + 0.04);
+        d.step(axis[0] + 1.0, axis[1] + 0.04, Math.PI, 0, 0, 0.0, 0.02, Double.NaN, false, false, 1.0);
+        assertEquals("centered on the measured axis", 0.0, d.lateralM(), 1e-9);
+        d.cancel();
+        d.aim(axis[0], axis[1]);
+        assertEquals(DockController.State.IDLE, d.state());
+    }
 }

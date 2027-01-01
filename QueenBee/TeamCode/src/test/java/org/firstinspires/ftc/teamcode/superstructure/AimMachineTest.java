@@ -178,4 +178,48 @@ public class AimMachineTest {
         a.reset();
         assertEquals(SuperState.Aim.STOWED, a.state());
     }
+
+    @Test
+    public void aWheelBackAtSpeedIsReadyAtOnce() {
+        a.update(in);
+        onTarget();
+        a.update(in);
+        in.tS = a.readyHoldS;
+        in.wheelRadPerS = a.wheelCmdRadPerS() * 0.95;
+        a.update(in);
+        assertFalse("the last ball slowed the wheel", a.ready());
+        in.tS += 0.01;
+        onTarget();
+        a.update(in);
+        assertTrue("the servos never left their bands", a.ready());
+    }
+
+    @Test
+    public void withNoShotTheWheelKeepsSpinningAndTheTurretFacesTheHive() {
+        in.track = true;
+        sol.feasible = false;
+        sol.trackRad = -0.7;
+        a.update(in);
+        assertEquals(SuperState.Aim.BLOCKED, a.state());
+        assertFalse(a.hasSetpoints());
+        assertTrue(a.hasShooterSetpoints());
+        assertEquals(250.0, a.wheelCmdRadPerS(), 0.0);
+        assertTrue(a.hasTurretSetpoint());
+        assertEquals(-0.7, a.turretCmdRad(), 0.0);
+        in.held = false;
+        a.update(in);
+        assertFalse("empty: the wheel may stop", a.hasShooterSetpoints() && !a.hasSetpoints());
+    }
+
+    @Test
+    public void tooFastForAShotFacesTheHiveAndSlowEnoughLeads() {
+        in.track = true;
+        sol.trackRad = 0.9;
+        in.robotSpeedMps = 2.0 * a.maxShotSpeedMps;
+        a.update(in);
+        assertEquals(0.9, a.turretCmdRad(), 0.0);
+        in.robotSpeedMps = 0.5 * a.maxShotSpeedMps;
+        a.update(in);
+        assertEquals(0.25, a.turretCmdRad(), 1e-12);
+    }
 }
