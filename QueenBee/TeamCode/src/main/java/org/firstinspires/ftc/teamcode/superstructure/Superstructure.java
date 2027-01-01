@@ -615,7 +615,6 @@ public final class Superstructure implements SuperStep {
         f.wheelRadPerS = mech.shooter.wheelRadPerS();
         f.wheelTargetRadPerS = aim.wheelCmdRadPerS();
         f.presetShot = req.fireMode != null && req.fireMode.isPreset();
-        f.wheelComingUp = state.shot.wheelComingUp;
         f.robotSpeedMps = StrictMath.hypot(state.vxMPerS, state.vyMPerS);
         f.yawRateRadPerS = state.omegaRadPerS;
         if (req.fireAsked && shotGoal) {

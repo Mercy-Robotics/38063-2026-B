@@ -11,7 +11,7 @@ import org.firstinspires.ftc.teamcode.shot.DriftLead;
  * started turn is never cut, because the finger must close.</li>
  * <li>The ball counts as fired on the S2 falling edge. A wheel dip in the turn confirms it, and also counts it when S2
  * shows nothing (then S2 is suspect).</li>
- * <li>RECOVER waits for the closed gate, the wheel back in its band (or rising into it by the release), and the minimum time.</li>
+ * <li>RECOVER waits for the closed gate, the wheel back in its band, and the minimum time.</li>
  * </ul>
  */
 public final class FireMachine {
@@ -35,8 +35,6 @@ public final class FireMachine {
         /** rad/s */
         public double wheelTargetRadPerS;
         public boolean presetShot;
-        /** {@code RobotState.shot.wheelComingUp}. */
-        public boolean wheelComingUp;
         public double robotSpeedMps;
         public double yawRateRadPerS;
     }
@@ -141,7 +139,6 @@ public final class FireMachine {
             case RECOVER:
                 double need = piece == BallType.POLLEN ? recoverPollenS : recoverNectarS;
                 boolean inBand = !(in.wheelTargetRadPerS > 0.0)
-                        || in.wheelComingUp && !in.presetShot
                         || Math.abs(in.wheelRadPerS - in.wheelTargetRadPerS) <= recoverBand * in.wheelTargetRadPerS;
                 if ((gate.closed() && inBand && t - sinceS >= need - 1e-9) || t - sinceS >= recoverTimeoutS - 1e-9) {
                     enter(in.countKnown && in.held == 0 ? SuperState.Fire.DONE : SuperState.Fire.IDLE, t);

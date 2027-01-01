@@ -114,6 +114,9 @@ public final class BasicTaskExecution implements TaskExecution {
                     // a floor pickup may have left a ball in the corner pocket: push it out on the way
                     req.ask(Goal.GENTLE_REVERSE, Requests.Source.ASSIST);
                 }
+                if (held == 0 && s.sup.countKnown) {
+                    req.shovel = Requests.ShovelAsk.READY; // it swings out on the way, as in AUTO
+                }
                 to(goal, DriveGoal.MODE_PATH, task.xM, task.yM, task.headingRad);
                 goal.tolM = APPROACH_TOL_M;
                 goal.tolRad = 0.1;

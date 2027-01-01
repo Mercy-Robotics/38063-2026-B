@@ -44,7 +44,6 @@ public final class FireGate {
     private final KickerFeed feed;
 
     private boolean turretOn;
-    private double lastWheelRadPerS = Double.NaN;
     private int loopsOk;
     private boolean fired;
     private double lastFireS;
@@ -59,7 +58,6 @@ public final class FireGate {
 
     public void reset() {
         turretOn = false;
-        lastWheelRadPerS = Double.NaN;
         loopsOk = 0;
         fired = false;
         lastFireS = 0.0;
@@ -102,11 +100,6 @@ public final class FireGate {
         boolean preset = mode.isPreset();
         boolean lob = in.target.valid && in.target.kind == ShotTarget.KIND_FLOWER_TOP;
         boolean volley = inVolley(in);
-        // on a fresh, rising reading the speed at the release counts; the hit chance is flown with that speed too
-        s.wheelComingUp = !preset && s.feasible && in.wheelValid && in.wheelAgeS <= p.mechMaxAgeS
-                && in.wheelRadPerS > lastWheelRadPerS && in.wheelAtReleaseRadPerS > in.wheelRadPerS
-                && Math.abs(in.wheelAtReleaseRadPerS - s.wheelRadPerS) <= p.wheelAtSpeedRel * s.wheelRadPerS;
-        lastWheelRadPerS = in.wheelRadPerS;
 
         // always: the driver's veto and the rule and safety gates
         if (in.holdFire) {
@@ -274,13 +267,13 @@ public final class FireGate {
         }
     }
 
-    /** The measured speed, or the one predicted from it at the release; never the setpoint. */
+    /** The measured speed, never the setpoint. */
     private void wheelGate(ShotInputs in, ShotSolution s, FireReasons out) {
         if (!in.wheelValid) {
             out.block(FireReason.WHEEL_NOT_AT_SPEED, FireReasons.SUB_MISSING);
         } else if (!(in.wheelAgeS <= p.mechMaxAgeS)) {
             out.block(FireReason.WHEEL_NOT_AT_SPEED, FireReasons.SUB_STALE);
-        } else if (s.feasible && !s.wheelComingUp && (!(Math.abs(in.wheelRadPerS - s.wheelRadPerS)
+        } else if (s.feasible && (!(Math.abs(in.wheelRadPerS - s.wheelRadPerS)
                 <= p.wheelAtSpeedRel * Math.abs(s.wheelRadPerS)) || !(s.wheelRadPerS > 0.0))) {
             out.block(FireReason.WHEEL_NOT_AT_SPEED);
         }
