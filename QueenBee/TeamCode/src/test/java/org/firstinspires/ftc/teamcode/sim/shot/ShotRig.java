@@ -39,6 +39,7 @@ public final class ShotRig {
     public double sigmaWheelLoopRel = 0.003;
     public double readToWriteS = 0.015;
     public double fixAgeS = 0.2;
+    public double batteryV = 12.6;
 
     public final ShotTruthWorld world;
     public final CellContact.Cell cell;
@@ -462,7 +463,7 @@ public final class ShotRig {
         in.loopOverrun = false;
         in.ehLost = false;
         in.batteryValid = true;
-        in.batteryV = 12.6;
+        in.batteryV = batteryV;
         in.holdFire = false;
         in.matchPhaseCode = MatchInputs.Phase.RUNNING.ordinal();
         in.opModeKindCode = MatchInputs.Kind.TELEOP.ordinal();
