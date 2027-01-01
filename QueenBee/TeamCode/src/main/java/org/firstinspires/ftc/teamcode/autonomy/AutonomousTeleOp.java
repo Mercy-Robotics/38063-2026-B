@@ -220,6 +220,10 @@ public final class AutonomousTeleOp implements RequestSource {
         if (!park.watching()) {
             return;
         }
+        int n = Math.min(w.robotCount(), WorldView.MAX_ROBOTS);
+        for (int r = 0; r < n; r++) {
+            park.robotSeen(w.robotXM(r), w.robotYM(r), w.robotVxMps(r), w.robotVyMps(r), intent.alliance(), s, tS);
+        }
         for (int spot = 0; spot < ParkSpots.COUNT; spot++) {
             int robot = rules.robotOnSpot(w, intent.alliance(), spot);
             // a track held at the field's edge is a wall seen through a pose error

@@ -32,9 +32,29 @@ public final class ForcedPark {
      * <li>PUSHING: a partner leaves no free spot; slowly sideways into the zone beside it ({@link ParkPush}).</li>
      * <li>UNAVAILABLE: no trusted pose; the cue only, until the pose returns while a park still fits. Standing in the zone
      * it is PARKED instead.</li>
+     * <li>YIELD: a robot moves toward us or our spot: stop, step out of its path if the floor is free, hold, then park
+     * again ({@link #robotSeen}).</li>
      * </ul> Code order is the log order: append only.
      */
-    public enum State { OFF, ARMED, CUE, TAKEOVER, DRIVING, RETARGET, PARKED, STOPPED, UNAVAILABLE, PUSHING }
+    public enum State { OFF, ARMED, CUE, TAKEOVER, DRIVING, RETARGET, PARKED, STOPPED, UNAVAILABLE, PUSHING, YIELD }
+
+    /**
+     * A robot seen this fast is moving: about twice the speed a robot track calls still (0.08 m/s); a standing partner's
+     * track stays under 0.02 m/s in the sim. VERIFY on the robot.
+     */
+    public static final double YIELD_MPS = 0.15;
+    /**
+     * Its path closes the gap when within this long it comes beside us with less than this free: more than the camera and
+     * pose errors together ({@link ParkSpots#BESIDE_GAP_M}).
+     */
+    private static final double YIELD_LOOK_S = 1.0;
+    private static final double YIELD_REACH_M = 2.0 * StaticKeepOuts.HALF_SIDE_M + ParkSpots.BESIDE_GAP_M;
+    /** Seen closing this long before we act: one bad look is not a move (s). */
+    private static final double YIELD_CONFIRM_S = 0.1;
+    /** The way is clear when no robot has closed on us this long (s). */
+    private static final double YIELD_CLEAR_S = 0.5;
+    /** The step out of its path (m). */
+    private static final double YIELD_STEP_M = 0.3;
 
     public static final double TELE_LENGTH_S = 120.0;
     /** The endgame begins with this much left. */
@@ -121,6 +141,8 @@ public final class ForcedPark {
     private boolean takenOpponent;
     private final ParkPush push = new ParkPush();
     private boolean replan;
+    private double closingSinceS = Double.NaN;
+    private double closingS = Double.NEGATIVE_INFINITY;
 
     public ForcedPark(TuningView view, ParkTimer timer, ParkSpotChooser chooser, DriveToPose toPose) {
         this.view = view;
@@ -151,6 +173,8 @@ public final class ForcedPark {
         takenOpponent = false;
         push.clear();
         replan = false;
+        closingSinceS = Double.NaN;
+        closingS = Double.NEGATIVE_INFINITY;
         toPose.cancel();
         zero();
         clearEvents();
@@ -363,6 +387,25 @@ public final class ForcedPark {
                     driveGoal(s);
                 }
                 break;
+            case YIELD: {
+                stepDrive(s, key, dt, leftS);
+                boolean clear = tS - closingS >= YIELD_CLEAR_S;
+                boolean in = standingInZone(s, alliance);
+                // out of the zone, PARK comes first once only the way back is left
+                boolean must = !in && leftS <= parkAgainLeftS(s, alliance, key, sup, liftUp, shovelOut, flowerActive);
+                if (clear && !in || must || clear && leftS > parkAgainLeftS(s, alliance, key, sup, liftUp, shovelOut,
+                        flowerActive)) {
+                    chooser.unblock(); // the reports mark a spot again if a robot is still on it
+                    takenAtS = Double.NEGATIVE_INFINITY;
+                    chooser.choose(alliance, s.xM, s.yM, s.vxMPerS, s.vyMPerS, key, sup.liftM, liftUp, shovelOut,
+                            false, pickedPark, tS);
+                    spot = chooser.spot();
+                    setGoal(alliance, s, tS);
+                    enter(State.DRIVING);
+                    driveGoal(s);
+                }
+                break;
+            }
             case PARKED:
                 stepDrive(s, key, dt, leftS);
                 if (push.on()) {
@@ -377,6 +420,66 @@ public final class ForcedPark {
                 break;
         }
         buildLine(leftS);
+    }
+
+    /**
+     * A robot seen at (x, y) moving at (vx, vy), field frame. One whose path closes on us, or on where we are headed,
+     * makes the park give way.
+     */
+    public void robotSeen(double x, double y, double vx, double vy, Alliance alliance, RobotState s, double tS) {
+        if (!(state == State.DRIVING || state == State.RETARGET || state == State.PUSHING || state == State.PARKED
+                || state == State.YIELD) || !(StrictMath.hypot(vx, vy) >= YIELD_MPS)) {
+            return;
+        }
+        boolean us = closes(x, y, vx, vy, s.xM, s.yM);
+        if (!us && (state == State.PARKED || !closes(x, y, vx, vy, goalX, goalY))) {
+            return;
+        }
+        if (tS - closingS > YIELD_CONFIRM_S || Double.isNaN(closingSinceS)) {
+            closingSinceS = tS;
+        }
+        closingS = tS;
+        if (state == State.YIELD || tS - closingSinceS < YIELD_CONFIRM_S
+                || teleEndS - tS <= ShotRules.END_STOP_MARGIN_S + PARK_MARGIN_TELE_S) {
+            return;
+        }
+        push.clear();
+        takenAtS = Double.NEGATIVE_INFINITY;
+        double holdX = s.xM;
+        double holdY = s.yM;
+        if (us) {
+            double v = StrictMath.hypot(vx, vy);
+            double side = -vy * (s.xM - x) + vx * (s.yM - y) < 0.0 ? -1.0 : 1.0;
+            double awayX = s.xM - side * vy / v * YIELD_STEP_M;
+            double awayY = s.yM + side * vx / v * YIELD_STEP_M;
+            // never off the floor, and never out of the zone from a park
+            if (StaticKeepOuts.insideField(awayX, awayY, StaticKeepOuts.HALF_SIDE_M)
+                    && (!ParkSpots.partlyInZone(alliance, s.xM, s.yM)
+                    || ParkSpots.partlyInZone(alliance, awayX, awayY))) {
+                holdX = awayX;
+                holdY = awayY;
+            }
+        }
+        toPose.setGoal(holdX, holdY, s.headingRad, Double.NaN, 0.0, PARKED_TOL_M, PARKED_TOL_RAD, DRIVE_TIMEOUT_S,
+                MAX_POWER);
+        enter(State.YIELD);
+    }
+
+    /** The robot at (x, y) moving at (vx, vy) comes within reach of (px, py) within the look-ahead. */
+    private static boolean closes(double x, double y, double vx, double vy, double px, double py) {
+        double toward = vx * (px - x) + vy * (py - y);
+        if (!(toward > 0.0)) {
+            return false;
+        }
+        double t = Math.min(YIELD_LOOK_S, toward / (vx * vx + vy * vy));
+        return Math.max(Math.abs(x + vx * t - px), Math.abs(y + vy * t - py)) < YIELD_REACH_M;
+    }
+
+    /** With this much left, a robot at rest out of the zone has to start back now (s). */
+    private double parkAgainLeftS(RobotState s, Alliance alliance, double key, SuperState sup, boolean liftUp,
+                                  boolean shovelOut, boolean flowerActive) {
+        return ShotRules.END_STOP_MARGIN_S + PARK_MARGIN_TELE_S
+                + fallbackTime(s, alliance, key, sup, liftUp, shovelOut, flowerActive);
     }
 
     private double fallbackTime(RobotState s, Alliance alliance, double key, SuperState sup, boolean liftUp,
@@ -593,6 +696,9 @@ public final class ForcedPark {
             case PARKED:
                 line.append("AUTO PARK: parked");
                 break;
+            case YIELD:
+                line.append("AUTO PARK: giving a robot way");
+                break;
             case UNAVAILABLE:
                 line.append("AUTO PARK off: position unknown, park now");
                 break;
@@ -682,7 +788,7 @@ public final class ForcedPark {
     /** The forced park owns the drive, the lift, and the shovel this loop. */
     public boolean active() {
         return state == State.TAKEOVER || state == State.DRIVING || state == State.RETARGET || state == State.PARKED
-                || state == State.PUSHING;
+                || state == State.PUSHING || state == State.YIELD;
     }
 
     /** Lining up beside a partner or pushing it: the avoider must not hold the drive off. */
