@@ -34,8 +34,8 @@ public class SimKnownAnswerTest {
                 WallRays.railFrom(QbConfig.WallSensors.REAR_LENS_Z_M) >= WallRays.railFrom(z));
         // Head-on, the nearest hit is the panel or the rail face, whichever is nearer once the rail is in reach.
         SimWorld w = world();
-        double panel = FieldConfig.FIELD_SIZE_M - (1.8 + QbConfig.WallSensors.FRONT_LENS_X_M);
-        double rail = panel - FieldConfig.FIELD_RAIL_INSET_M;
+        double panel = FieldConfig.FIELD_SIZE_M - FieldConfig.FIELD_RAIL_INSET_M - (1.8 + QbConfig.WallSensors.FRONT_LENS_X_M);
+        double rail = panel - WallRays.RAIL_STEP_M;
         double expected = rail >= WallRays.railFrom(z) ? Math.min(panel, rail) : panel;
         assertEquals("front range (m)", expected, w.walls.nearest(w.chassis, WallRays.FRONT), 1e-9);
     }

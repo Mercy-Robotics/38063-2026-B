@@ -76,6 +76,14 @@ public final class FireGate {
         lastFirePiece = piece;
     }
 
+    /** A volley at this target is under way and the robot stands still: every ball keeps the first one's aim. */
+    public boolean stillVolley(ShotInputs in) {
+        return fired && in.tNowS >= lastFireS && in.tNowS - lastFireS <= p.volleyGapS && in.target.id == lastFireTargetId
+                && in.target.kind == lastFireTargetKind && in.velocityValid
+                && Math.sqrt(in.vxMps * in.vxMps + in.vyMps * in.vyMps) < DriftLead.STILL_MAX_SPEED_MPS
+                && Math.abs(in.omegaRadPerS) < DriftLead.STILL_MAX_YAW_RAD_PER_S;
+    }
+
     /** The last gate turn was at most {@code volleyGapS} ago, at the same target and piece. */
     public boolean inVolley(ShotInputs in) {
         return fired && in.tNowS - lastFireS <= p.volleyGapS && in.tNowS >= lastFireS
@@ -105,6 +113,8 @@ public final class FireGate {
         }
         if (in.hiveMidTip) {
             out.block(FireReason.HIVE_TIPPING, ctx.cameraAim ? FireReasons.SUB_TAG_ON_MOVING_CELL : FireReasons.SUB_NONE);
+        } else if (in.tipDue && !preset) {
+            out.block(FireReason.HIVE_TIPPING, FireReasons.SUB_TIP_DUE); // the driver's preset shot overrides the count
         }
         if (in.ehLost) {
             out.block(FireReason.EH_LOST);

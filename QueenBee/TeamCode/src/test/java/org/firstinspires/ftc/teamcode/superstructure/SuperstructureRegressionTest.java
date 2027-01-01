@@ -64,6 +64,23 @@ public class SuperstructureRegressionTest {
     }
 
     @Test
+    public void aReverseWithAnEmptyLaneClearsTheRightPocket() {
+        SuperRig r = new SuperRig();
+        r.startTeleOp(); // entry 0
+        r.req.ask(Goal.COLLECT, Requests.Source.AUTO);
+        for (int i = 0; i < 30; i++) {
+            r.loop();
+        }
+        assertEquals(SuperState.Pocket.UNKNOWN, r.s().pocketRight);
+        r.req.clear();
+        r.req.ask(Goal.GENTLE_REVERSE, Requests.Source.AUTO);
+        for (int i = 0; i < 30; i++) {
+            r.loop();
+        }
+        assertEquals(SuperState.Pocket.EMPTY, r.s().pocketRight);
+    }
+
+    @Test
     public void aRuleStopSendsTheShovelNothingNew() {
         TuningSnapshot saved = TuningSnapshot.take();
         try {
