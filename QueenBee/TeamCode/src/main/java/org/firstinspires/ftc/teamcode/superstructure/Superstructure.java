@@ -13,6 +13,7 @@ import org.firstinspires.ftc.teamcode.io.Outputs;
 import org.firstinspires.ftc.teamcode.shot.FireMode;
 import org.firstinspires.ftc.teamcode.subsystems.Intake;
 import org.firstinspires.ftc.teamcode.subsystems.Shooter;
+import org.firstinspires.ftc.teamcode.teleop.TeleOpMode;
 
 /**
  * Steps 9 and 11: turns the goal into machine states and setpoints, passes the setpoints through the
@@ -555,6 +556,7 @@ public final class Superstructure implements SuperStep {
         x.countCap = s2.cap(RuleGuards.MAX_CONTROL);
         x.dipShot = dipShotPending;
         x.s2Fault = s.s2Fault;
+        x.selfDriving = req.mode == TeleOpMode.AUTONOMOUS;
         dipShotPending = false;
     }
 
