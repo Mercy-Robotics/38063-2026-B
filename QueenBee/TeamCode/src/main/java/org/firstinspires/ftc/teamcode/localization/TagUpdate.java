@@ -685,8 +685,9 @@ public final class TagUpdate {
             double ay = (k & 2) == 0 ? QbConfig.Size.EXTENT_LEFT_M : -QbConfig.Size.EXTENT_RIGHT_M;
             double cx = x + c * ax - s * ay;
             double cy = y + s * ax + c * ay;
-            if (cx < -p.boundsMarginM || cy < -p.boundsMarginM || cx > size + p.boundsMarginM
-                    || cy > size + p.boundsMarginM) {
+            double lo = FieldFrames.WALL_LOW_M - p.boundsMarginM;
+            double hi = FieldFrames.WALL_HIGH_M + p.boundsMarginM;
+            if (cx < lo || cy < lo || cx > hi || cy > hi) {
                 return true;
             }
         }

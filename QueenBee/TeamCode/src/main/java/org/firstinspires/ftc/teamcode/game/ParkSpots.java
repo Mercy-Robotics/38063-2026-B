@@ -115,7 +115,8 @@ public final class ParkSpots {
         double ours = alliance == Alliance.BLUE ? FieldFrames.SIZE_M - ourY : ourY;
         double off = ry - redY(MID);
         boolean low = Math.abs(off) > CENTERED_M ? off > 0.0 : ours < ry;
-        double goalY = Math.max(half, Math.min(FieldFrames.SIZE_M - half, low ? ry - apart : ry + apart));
+        double goalY = Math.max(FieldFrames.WALL_LOW_M + half,
+                Math.min(FieldFrames.WALL_HIGH_M - half, low ? ry - apart : ry + apart));
         double goalX = FieldConfig.ZONE_LOADING_RED_X_MAX_M + QbConfig.Size.EXTENT_REAR_M - FALLBACK_OVERLAP_M;
         double psi = StrictMath.cos(redHeading) >= 0.0 ? 0.0 : Math.PI;
         if (alliance == Alliance.BLUE) {

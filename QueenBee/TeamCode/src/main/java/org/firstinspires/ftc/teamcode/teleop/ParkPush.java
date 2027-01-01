@@ -160,8 +160,8 @@ final class ParkPush {
         double half = StaticKeepOuts.HALF_SIDE_M;
         double apart = REACH_M + gap;
         double spotY = red(goalY);
-        laneY = side == ParkSpots.LOW ? Math.max(half, Math.min(spotY, partnerY - apart))
-                : Math.min(FieldFrames.SIZE_M - half, Math.max(spotY, partnerY + apart));
+        laneY = side == ParkSpots.LOW ? Math.max(FieldFrames.WALL_LOW_M + half, Math.min(spotY, partnerY - apart))
+                : Math.min(FieldFrames.WALL_HIGH_M - half, Math.max(spotY, partnerY + apart));
     }
 
     /** How far a RED-frame y is above the zone's middle (m). */

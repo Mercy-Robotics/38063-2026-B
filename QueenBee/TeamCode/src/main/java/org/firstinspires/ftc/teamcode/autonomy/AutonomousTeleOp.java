@@ -231,7 +231,8 @@ public final class AutonomousTeleOp implements RequestSource {
     }
 
     private static boolean atEdge(double fieldM) {
-        return fieldM <= RobotTracks.FIELD_CLAMP_M || fieldM >= FieldFrames.SIZE_M - RobotTracks.FIELD_CLAMP_M;
+        return fieldM <= FieldFrames.WALL_LOW_M + RobotTracks.FIELD_CLAMP_M
+                || fieldM >= FieldFrames.WALL_HIGH_M - RobotTracks.FIELD_CLAMP_M;
     }
 
     private void idle(State st) {

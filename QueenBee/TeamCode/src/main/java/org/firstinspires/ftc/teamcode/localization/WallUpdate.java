@@ -3,6 +3,7 @@ package org.firstinspires.ftc.teamcode.localization;
 import java.util.Arrays;
 import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
+import org.firstinspires.ftc.teamcode.game.FieldFrames;
 import org.firstinspires.ftc.teamcode.io.WallSensorInputs;
 import org.firstinspires.ftc.teamcode.math.Angles;
 import org.firstinspires.ftc.teamcode.math.Kalman3;
@@ -90,9 +91,8 @@ public final class WallUpdate {
     private final double[] dirY = new double[FACES];
     private final double halfConeRad;
     private final double size;
-    /** The wall faces, like the contacts and keep-outs: inset from the TILE grid's edge. */
-    private final double lowFace = FieldConfig.FIELD_RAIL_INSET_M;
-    private final double highFace = FieldConfig.FIELD_SIZE_M - FieldConfig.FIELD_RAIL_INSET_M;
+    private final double lowFace = FieldFrames.WALL_LOW_M;
+    private final double highFace = FieldFrames.WALL_HIGH_M;
 
     // per-face state
     private final int[] wallOf = {-1, -1, -1, -1};

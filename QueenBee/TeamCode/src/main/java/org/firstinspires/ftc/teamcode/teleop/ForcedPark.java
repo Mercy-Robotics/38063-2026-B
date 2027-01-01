@@ -490,16 +490,18 @@ public final class ForcedPark {
         double px = c * fwd - sn * left;
         double py = sn * fwd + c * left;
         double off = WALL_OFF_SHARE * StrictMath.hypot(px, py);
-        boolean atX = s.xM < near || s.xM > FieldFrames.SIZE_M - near;
-        boolean atY = s.yM < near || s.yM > FieldFrames.SIZE_M - near;
+        double lo = FieldFrames.WALL_LOW_M + near;
+        double hi = FieldFrames.WALL_HIGH_M - near;
+        boolean atX = s.xM < lo || s.xM > hi;
+        boolean atY = s.yM < lo || s.yM > hi;
         if (!atX && !atY) {
             return;
         }
         if (atX) {
-            px = s.xM < near ? Math.max(px, off) : Math.min(px, -off);
+            px = s.xM < lo ? Math.max(px, off) : Math.min(px, -off);
         }
         if (atY) {
-            py = s.yM < near ? Math.max(py, off) : Math.min(py, -off);
+            py = s.yM < lo ? Math.max(py, off) : Math.min(py, -off);
         }
         fwd = c * px + sn * py;
         left = -sn * px + c * py;
