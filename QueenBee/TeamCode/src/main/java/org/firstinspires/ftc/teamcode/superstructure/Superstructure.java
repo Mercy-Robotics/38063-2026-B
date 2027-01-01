@@ -774,7 +774,7 @@ public final class Superstructure implements SuperStep {
         double ip = index.intakePower();
         double xp = index.indexerPower();
         double ov = gate.indexerOverride();
-        if (!Double.isNaN(ov)) {
+        if (!Double.isNaN(ov) && indexArgs.indexerOk) {
             xp = ov;
         }
         if (g.isEject() && t - goalSinceS >= EJECT_MAX_S - 1e-9) {
