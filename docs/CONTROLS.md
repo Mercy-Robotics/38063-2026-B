@@ -94,7 +94,7 @@ only INIT controls.
 | X | 1 | hold | MANUAL | Gentle rev | Gentle reverse: roller and vectoring wheels backward at 0.3 (pushes a pocket ball out). |
 | Menu | 1 | press | MANUAL | Field/robot | Press: field-centric or robot-centric (1 buzz = field, 2 blips = robot). |
 | View | 1 | hold 0.5 s | MANUAL | Set heading | Hold 0.5 s with the front away from you: set the field heading. Only when no assist runs. |
-| View | 2 | hold 1 s | MANUAL | Cancel park | Hold 1 s after 1:00: cancel the forced park for this match; the PARK NOW cue still fires. |
+| View | 2 | hold 1 s | MANUAL | Cancel park | Nothing to cancel: QB Manual TeleOp never forced parks. |
 
 ## QB Auto
 
