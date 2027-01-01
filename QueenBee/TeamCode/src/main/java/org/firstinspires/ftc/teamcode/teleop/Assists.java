@@ -128,7 +128,7 @@ public final class Assists {
         public boolean rtHeld;
         public boolean ltHeld;
         public boolean parkHeld;
-        /** The raw left-stick magnitude. */
+        /** The larger of the raw left-stick magnitude and the turn stick. */
         public double stickMagnitude;
         /** The forced park owns the drive: no assist runs. */
         public boolean forcedPark;

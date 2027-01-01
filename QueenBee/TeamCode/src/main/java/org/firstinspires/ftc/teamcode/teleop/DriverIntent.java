@@ -236,7 +236,8 @@ public final class DriverIntent implements RequestSource {
         assistIn.rtHeld = reader.down(Bindings.Job.SCORE_ASSIST);
         assistIn.ltHeld = reader.down(Bindings.Job.ELEMENT_ASSIST);
         assistIn.parkHeld = reader.down(Bindings.Job.PARK);
-        assistIn.stickMagnitude = StrictMath.hypot(reader.driveForward(), reader.driveLeft());
+        assistIn.stickMagnitude = Math.max(StrictMath.hypot(reader.driveForward(), reader.driveLeft()),
+                Math.abs(reader.turnCcw()));
         assistIn.forcedPark = forced || outCut;
         assistIn.frontRangeM = frontRangeM(in);
         assistIn.tS = tS;

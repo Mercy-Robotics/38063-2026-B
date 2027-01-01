@@ -62,6 +62,18 @@ public class AssistsTest {
     }
 
     @Test
+    public void aHardTurnTakesTheDriveFromAnAssist() {
+        TeleOpRig r = playing(view());
+        r.pose(1.0, 0.7, 0.0);
+        r.rt(1.0).step();
+        assertSame(Assists.Kind.SCORE_SPOT, r.intent().assists().kind());
+        r.sticks(0, 0, 1.0).run(1.0);
+        assertSame(Assists.Kind.NONE, r.intent().assists().kind());
+        assertTrue(r.intent().assists().takenOver());
+        assertSame(DriveOutputs.Source.STICKS, r.drive.source);
+    }
+
+    @Test
     public void rtDrivesToTheNearestScoreSpot() {
         TeleOpRig r = playing(view());
         r.pose(1.0, 0.7, 0.0);
