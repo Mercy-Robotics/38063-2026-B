@@ -18,7 +18,7 @@ public class IndexerIOHardwareTest extends HardwareTestBase {
         // each step changes the sent value, so the write cache passes every one
         // no battery reading yet: the fallback limits
         double[] asked = {-1.0, 0.9, -0.4, 0.5, -0.2, Double.NaN};
-        double[] sent = {-0.35, 0.72, -0.35, 0.5, -0.2, 0.0};
+        double[] sent = {-0.21, 0.72, -0.21, 0.5, -0.2, 0.0};
         for (int k = 0; k < asked.length; k++) {
             nextLoop();
             out.rollerPower = asked[k];
