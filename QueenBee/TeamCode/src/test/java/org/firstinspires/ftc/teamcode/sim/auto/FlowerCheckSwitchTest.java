@@ -97,7 +97,6 @@ public class FlowerCheckSwitchTest {
         for (MatchRunner r : new MatchRunner[] {auto(), teleop()}) {
             r.loops(5);
             key(r, 0.7);
-            key(r, 0.7);
             check(r, 0, true);
         }
     }
