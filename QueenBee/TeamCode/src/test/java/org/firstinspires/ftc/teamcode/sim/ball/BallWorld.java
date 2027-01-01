@@ -366,7 +366,6 @@ public final class BallWorld {
         if (endNs >= climbEndNs) {
             reachWheels(endNs);
         }
-        s1.sample(path, endNs);
         for (Ball b : balls) {
             if (air == null && b.where == Ball.Where.FLIGHT && endNs >= b.landNs) {
                 land(b);
@@ -563,16 +562,16 @@ public final class BallWorld {
             return false;
         }
         double touch = IntakeCapture.touchX(r);
+        double side = Math.abs(fy) - IntakeCapture.MOUTH_HALF_WIDTH_M;
         boolean mouth = IntakeCapture.openTo(b, robot) && fx > touch - r;
-        if (mouth) {
-            boolean skirt = IntakeCapture.outOfSkirt(fx, fy, r, out);
-            if (Math.abs(fy) <= IntakeCapture.MOUTH_HALF_WIDTH_M && (!skirt || touch - fx > out[2])) {
-                out[0] = 1.0;                            // in the open mouth a ball goes in to the roller
-                out[1] = 0.0;
-                out[2] = touch - fx;
-            } else if (!skirt) {
-                return false;
-            }
+        if (mouth && side <= 0.0) {
+            out[0] = 1.0;                                // in the open mouth a ball goes in to the roller
+            out[1] = 0.0;
+            out[2] = touch - fx;
+        } else if (mouth && side < lim - fx) {
+            out[0] = 0.0;                                // against the mouth's side
+            out[1] = -Math.signum(fy);
+            out[2] = side;
         } else if (!outOfBox(fx, fy, IntakeCapture.HALF_LENGTH_M, r, out)) {
             return false;
         }
@@ -790,8 +789,9 @@ public final class BallWorld {
         return path.countOf(Ball.NECTAR, opp);
     }
 
-    /** S1's last finished measurement. */
-    public S1Model readS1() {
+    /** S1 read at {@code tNs} (fills {@link #s1()}). */
+    public S1Model readS1(long tNs) {
+        s1.read(path, tNs);
         return s1;
     }
 

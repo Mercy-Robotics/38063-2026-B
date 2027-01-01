@@ -976,8 +976,6 @@ public final class AirPhysics {
         push(o, -nx, -ny, -nz, 0.5 * (r - d));
     }
 
-    private final double[] skirtOut = new double[3];
-
     private void field(Ball b, RobotTruth robot, double dt) {
         double[] q = b.fly.s;
         double r = b.radius();
@@ -987,21 +985,22 @@ public final class AirPhysics {
             double lx = ahead(b, robot);
             double ly = aside(b, robot);
             double front = half;
-            boolean skirt = false;
+            double out = 0.0;
             if (IntakeCapture.openTo(b, robot) && lx > 0.0 && q[2] < 0.1) {
-                // the open mouth: a ball goes in to the roller, between the side skirts
-                front = IntakeCapture.touchX(r) - r;
-                skirt = lx > front && IntakeCapture.outOfSkirt(lx, ly, r, skirtOut);
+                // the open mouth: a ball goes in to the roller, between the mouth's sides
+                double touch = IntakeCapture.touchX(r);
+                out = Math.abs(ly) - IntakeCapture.MOUTH_HALF_WIDTH_M;
+                front = out <= 0.0 ? touch - r : half;
+                out = lx > touch - r && out < half + r - lx ? out : 0.0;
             }
-            if (skirt) {
+            if (out > 0.0) {
                 b.driven = true;
-                double c = StrictMath.cos(robot.headingRad());
-                double s = StrictMath.sin(robot.headingRad());
-                double nx = c * skirtOut[0] - s * skirtOut[1];
-                double ny = s * skirtOut[0] + c * skirtOut[1];
+                double n = -Math.signum(ly);
+                double nx = -n * StrictMath.sin(robot.headingRad());
+                double ny = n * StrictMath.cos(robot.headingRad());
                 contact(b, nx, ny, 0.0, robot.vxMps() - robot.omegaRadPerS() * (q[1] - robot.yM()),
                         robot.vyMps() + robot.omegaRadPerS() * (q[0] - robot.xM()), 0.0, 0.0, BallWorld.ROBOT_COR, 0.3, 0);
-                push(b, nx, ny, 0.0, skirtOut[2]);
+                push(b, nx, ny, 0.0, out);
             } else {
                 box(b, robot, -half, front, half, SimTruth.BASE_TOP_M);
                 box(b, robot, SimTruth.FRONT_X0_M, front, half, SimTruth.FRONT_TOP_M);
