@@ -82,6 +82,10 @@ public final class QbTuning {
         @KineticTunable(label = "Field-lock kV", units = "V/(deg/s)", min = 0, max = 0.2, step = 0.001,
                 description = "Turret volts per deg/s of the field-lock rate. Higher = leads the chassis turn more.")
         public static double KV_V_PER_DEG_S = 0.0;
+
+        @KineticTunable(label = "Full-power speed", units = "deg/s", min = 250, max = 700, step = 5,
+                description = "Measured turret speed at power 1.0. Too low = the turret can hit its hard stops.")
+        public static double FREE_DEG_PER_S = 507.0; // MEASURE
     }
 
     /** kG first (it should hold still), then kP, then the heights. */

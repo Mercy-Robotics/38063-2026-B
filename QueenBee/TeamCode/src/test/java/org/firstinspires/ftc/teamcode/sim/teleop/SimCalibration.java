@@ -34,6 +34,7 @@ public final class SimCalibration {
         QbTuning.Hood.FB_V_AT_MAX = SIM_FB_V_FULL;
         QbTuning.Shooter.KS = 0.17;   // the sim plant's friction (V)
         QbTuning.Shooter.KP = 0.05;
+        QbTuning.Turret.FREE_DEG_PER_S = 1.1 * QbConfig.Turret.SERVO_TOP_SPEED_DEG_PER_S; // the fastest sim plant
         // one ball measures about two loops of lane travel; NECTAR adds its larger diameter
         double ticksPerS = new Indexer(null).freeCountsPerS;
         double pollen = 2.0 * SimTiming.IDEAL_PERIOD_NS * 1e-9 * QbTuning.Indexer.FORWARD_POWER * ticksPerS;

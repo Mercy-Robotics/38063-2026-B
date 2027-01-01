@@ -24,7 +24,7 @@ OpMode runs. Every other number is a constant in the class that uses it.
 - `FB_V_AT_MIN` Feedback volts at low stop: 0.0 V, range 0 to 3.3, MEASURE (INIT only)
 - `FB_V_AT_MAX` Feedback volts at high stop: 0.0 V, range 0 to 3.3, MEASURE (INIT only)
 
-**3. Turret.** Raise kP until it holds, add kD to stop overshoot, then kS. Set the field-lock kV while turning the chassis.
+**3. Turret.** Measure its full-power speed first and enter it (the default 507 deg/s keeps it slow). Raise kP until it holds, add kD to stop overshoot, then kS. Set the field-lock kV while turning the chassis.
 
 - `KP` kP: 0.02 power/deg, range 0 to 0.1
 - `KD` kD: 0.0006 power/(deg/s), range 0 to 0.005
