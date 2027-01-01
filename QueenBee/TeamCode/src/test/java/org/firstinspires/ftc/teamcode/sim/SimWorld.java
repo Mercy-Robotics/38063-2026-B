@@ -72,6 +72,8 @@ public final class SimWorld {
         // all off by default
         /** Serve AprilTag frames from a {@link TagCamera} (off: the  Limelight with no tags). */
         public boolean tags;
+        /** The pipeline the Limelight was left on (0 is the AprilTag one). */
+        public int limelightPipeline;
         /** HIVE start states (true = AUD UP): red AUD UP, blue REAR UP (manual TU13 10.3). */
         public boolean redHiveAudUp = true;
         public boolean blueHiveAudUp = false;
