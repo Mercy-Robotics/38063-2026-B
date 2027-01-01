@@ -19,15 +19,13 @@ public final class S2Health {
      * a ball rests with a hole on it, at most 9 of 100 times. Four in a row is under 1 match in 100 at 50 shots.
      */
     public int dipFaultCount = 4;
-    /** Blocked this long after a gate turn means "stuck blocked" (s). */
+    /** Blocked this long after the gate crank gave up (GATE_FAULT) means "stuck blocked" (s). */
     public double stuckBlockedS = 3.0;
 
     private double passAtS = Double.NaN;
     private int misses;
     private int dips;
-    /** The start of the first gate turn that found S2 blocked, while it has stayed blocked; NaN when none. */
-    private double turnBlockedSinceS = Double.NaN;
-    private boolean turning;
+    private double blockedSinceS = Double.NaN;
     private boolean faulted;
     private boolean raisedThisLoop;
     private Why why = Why.NONE;
@@ -35,11 +33,11 @@ public final class S2Health {
     /**
      * One loop.
      * @param s1Pass a ball entered at S1 this loop
-     * @param gateTurned the gate crank turned this loop
+     * @param gateGaveUp the gate crank is in its fault: the turn and the retry never saw the beam clear
      * @param dipWithoutEdge the wheel dipped for a shot that S2 never saw
      */
     public void update(double tS, boolean s1Pass, boolean s2Rising, boolean s2Blocked, boolean indexerForward,
-                       boolean gateTurned, boolean dipWithoutEdge) {
+                       boolean gateGaveUp, boolean dipWithoutEdge) {
         raisedThisLoop = false;
         if (faulted) {
             return;
@@ -69,18 +67,17 @@ public final class S2Health {
         if (s1Pass && !s2Blocked && Double.isNaN(passAtS)) {
             passAtS = tS;
         }
-        // the next ball that slides up during a turn and waits there is not a stuck beam
-        boolean turnStarts = gateTurned && !turning;
-        turning = gateTurned;
-        if (s2Blocked) {
-            if (turnStarts && Double.isNaN(turnBlockedSinceS)) {
-                turnBlockedSinceS = tS;
+        // Only the crank's own giving up blames the beam: a ball stays on S2 fairly after a halted turn, and one that
+        // slid up touching the ball ahead leaves a gap too short (4 to 24 ms) for a loop to see
+        if (s2Blocked && gateGaveUp) {
+            if (Double.isNaN(blockedSinceS)) {
+                blockedSinceS = tS;
             }
-            if (!Double.isNaN(turnBlockedSinceS) && tS - turnBlockedSinceS >= stuckBlockedS - 1e-9) {
+            if (tS - blockedSinceS >= stuckBlockedS - 1e-9) {
                 raise(Why.STUCK_BLOCKED);
             }
         } else {
-            turnBlockedSinceS = Double.NaN;
+            blockedSinceS = Double.NaN;
         }
     }
 
@@ -97,8 +94,7 @@ public final class S2Health {
         passAtS = Double.NaN;
         misses = 0;
         dips = 0;
-        turnBlockedSinceS = Double.NaN;
-        turning = false;
+        blockedSinceS = Double.NaN;
     }
 
     public boolean faulted() {
