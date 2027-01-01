@@ -398,4 +398,46 @@ public class MovingShotSolverTest {
         assertTrue(r.solver.surface(MovingShotSolver.SLOT_POLLEN) == coarse);
         assertTrue(r.sol.coldStart);
     }
+
+    @Test
+    public void aStillVolleyKeepsOneAimAndAMovingOneIsCorrected() {
+        Rig r = new Rig().at(2.0, 0.0, 0.0);
+        r.settleLoops(2);
+        r.solver.setFeedWindow(true); // ShotStep holds it through a still volley
+        r.loop();
+        double turret = r.sol.turretRad;
+        double theta = r.sol.thetaGRad;
+        for (int k = 0; k < 20; k++) {
+            r.in.xM += k % 2 == 0 ? 0.02 : -0.02; // fix noise
+            r.loop();
+            assertEquals(turret, r.sol.turretRad, 0.05 * DEG);
+            assertEquals(theta, r.sol.thetaGRad, 1e-9);
+        }
+        r.solver.setFeedWindow(false);
+        r.in.vxMps = 0.4;
+        r.loop();
+        assertTrue("leads the robot's own motion", Math.abs(r.sol.turretRad - turret) > 2.0 * DEG);
+    }
+
+    @Test
+    public void theNextBallTypeKeepsTheElevation() {
+        Rig r = new Rig().at(2.0, 0.0, 0.0);
+        r.settleLoops(2);
+        double theta = r.sol.thetaGRad;
+        r.in.piece = BallType.OWN_NECTAR;
+        r.loop();
+        assertFalse(r.sol.coldStart);
+        assertEquals(theta, r.sol.thetaGRad, 2.0 * DEG);
+    }
+
+    @Test
+    public void withNoCellTheTurretStillFacesTheHive() {
+        Rig r = new Rig().at(2.0, 0.0, 0.0);
+        r.settleLoops(2);
+        double track = r.sol.trackRad;
+        r.in.target.clear();
+        r.loop();
+        assertFalse(r.sol.feasible);
+        assertEquals(track, r.sol.trackRad, 25.0 * DEG);
+    }
 }

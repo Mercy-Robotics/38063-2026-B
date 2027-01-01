@@ -214,4 +214,11 @@ public class AccelCapsTest {
         // diagonal: the box allows more, the user's cap bounds the vector
         assertEquals(a.userCap(0.0), a.alongRobot(0.0, 1, 1), 1e-9);
     }
+
+    /** A lower or farther center of mass takes a faster stop to tip; this one sits 208.6 mm high, 86.4 mm from the axle. */
+    @Test
+    public void theBumpSpeedComesFromTheCenterOfMass() {
+        assertEquals(0.63, AccelCaps.BUMP_LIFT_UP_MPS, 0.02);
+        assertTrue(AccelCaps.bumpSpeed(0.0, 0.15) > AccelCaps.bumpSpeed(0.0, 0.25));
+    }
 }

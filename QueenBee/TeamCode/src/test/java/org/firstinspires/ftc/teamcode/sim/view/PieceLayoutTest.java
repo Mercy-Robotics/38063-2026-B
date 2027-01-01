@@ -95,9 +95,9 @@ public class PieceLayoutTest {
         if (!b.landsInCell) {
             // the ball world keeps the end of the flight, held inside the walls, as the landing point
             double rb = b.radius();
-            double size = FieldConfig.FIELD_SIZE_M;
-            assertEquals("ends at the landing point x", b.x, Math.max(rb, Math.min(size - rb, p[3 * (n - 1)])), 1e-9);
-            assertEquals("ends at the landing point y", b.y, Math.max(rb, Math.min(size - rb, p[3 * (n - 1) + 1])),
+            double[] wall = org.firstinspires.ftc.teamcode.sim.SimTruth.wall;
+            assertEquals("ends at the landing point x", b.x, Math.max(wall[0] + rb, Math.min(wall[1] - rb, p[3 * (n - 1)])), 1e-9);
+            assertEquals("ends at the landing point y", b.y, Math.max(wall[2] + rb, Math.min(wall[3] - rb, p[3 * (n - 1) + 1])),
                     1e-9);
         }
         // re-flying gives the same path

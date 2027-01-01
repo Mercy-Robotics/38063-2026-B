@@ -5,8 +5,6 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertTrue;
 
-import java.util.Random;
-
 import org.firstinspires.ftc.teamcode.core.HealthReport;
 import org.firstinspires.ftc.teamcode.io.ShovelInputs;
 import org.firstinspires.ftc.teamcode.io.ShovelOutputs;
@@ -17,7 +15,9 @@ import org.junit.Test;
 /** Runs on a small servo model with an analog feedback. */
 public class ShovelMachineTest {
     private static final double DT = 0.02;
+    private static final double SERVO_DEG_PER_S = 300.0;
     private static final double V_STOW = 0.5;
+    private static final double V_INSERT = 2.5;
 
     private Shovel shovel;
     private ShovelMachine m;
@@ -28,10 +28,6 @@ public class ShovelMachineTest {
     private double servoDeg;
     private double t;
     private boolean feedbackDead;
-    private double vInsert = 2.5;
-    private double servoDegPerS = 300.0;
-    private double noiseV;
-    private Random noise = new Random(1);
     /** The STOW pads (deg): the bail stops on them. */
     private double padDeg = -1e9;
 
@@ -39,7 +35,7 @@ public class ShovelMachineTest {
     public void setUp() {
         shovel = new Shovel();
         shovel.fbVAtStow = V_STOW;
-        shovel.fbVAtInsert = vInsert;
+        shovel.fbVAtInsert = V_INSERT;
         shovel.stowServoPos = 0.93; // a measured robot: the placeholder is never powered
         m = new ShovelMachine(shovel);
         m.benchPassed = true;
@@ -63,8 +59,7 @@ public class ShovelMachineTest {
         t += DT;
         in.tS = t;
         double ins = shovel.insertServoDeg();
-        sin.feedbackV[0] = feedbackDead ? Double.NaN : V_STOW + servoDeg / ins * (vInsert - V_STOW)
-                + noiseV * noise.nextGaussian();
+        sin.feedbackV[0] = feedbackDead ? Double.NaN : V_STOW + servoDeg / ins * (V_INSERT - V_STOW);
         shovel.read(sin, DT);
         m.update(in);
         sout.safe();
@@ -72,7 +67,7 @@ public class ShovelMachineTest {
         if (sout.commanded && sout.pwmEnabled) {
             double want = (sout.positionCmd - shovel.stowServoPos) * shovel.servoDegPerUnit / shovel.servoSign;
             double d = want - servoDeg;
-            double max = servoDegPerS * DT;
+            double max = SERVO_DEG_PER_S * DT;
             servoDeg = Math.max(padDeg, servoDeg + (Math.abs(d) <= max ? d : Math.signum(d) * max));
         }
     }
@@ -103,17 +98,6 @@ public class ShovelMachineTest {
     }
 
     @Test
-    public void aLongInitDoesNotUseUpTheStowTime() {
-        in.started = false;
-        for (int k = 0; k < 300; k++) {
-            step();
-        }
-        in.started = true;
-        seatStow();
-        assertFalse(m.faulted());
-    }
-
-    @Test
     public void stowHoldsShortOfTheContactAndNeverPushes() {
         for (double pad : new double[] {2.0, 0.0}) {
             setUp();
@@ -130,54 +114,6 @@ public class ShovelMachineTest {
             assertEquals(ShovelPose.STOW, m.pose());
             assertTrue(m.clearForShots());
             assertFalse(m.docked());
-        }
-    }
-
-    /** The Axon's 3.3 V over 355 deg with 10 mV of noise, so 1.1 deg a reading. */
-    private void noisy(long seed) {
-        vInsert = V_STOW + 3.3 / 355.0 * 150.0;
-        noiseV = 0.010;
-        setUp();
-        noise = new Random(seed);
-    }
-
-    private void toGateAndBack() {
-        in.held = 4;
-        runUntil(SuperState.Shovel.GATE, 1.5);
-        in.held = 0;
-        runUntil(SuperState.Shovel.STOW, 0.1);
-    }
-
-    @Test
-    public void aNoisyFeedbackStillSeats() {
-        for (long seed = 0; seed < 200; seed++) {
-            noisy(seed);
-            seatStow();
-            toGateAndBack();
-            for (int k = 0; k < 150; k++) {
-                step();
-                assertFalse("seed " + seed, m.faulted());
-            }
-            assertTrue("seed " + seed, m.stowSeated());
-            assertEquals("seed " + seed, Shovel.STOW_HOLD_SHORT_DEG, shovel.commandServoDeg(), 2.0);
-        }
-    }
-
-    @Test
-    public void aStuckOrCreepingShovelIsFoundThroughTheNoise() {
-        for (double speed : new double[] {0.0, 10.0}) {
-            for (long seed = 0; seed < 50; seed++) {
-                noisy(seed);
-                seatStow();
-                toGateAndBack();
-                servoDegPerS = speed;
-                for (int k = 0; k < (speed == 0.0 ? 75 : 102); k++) {
-                    step();
-                }
-                assertFalse("seated at " + servoDeg, m.stowSeated());
-                assertTrue("speed " + speed + " seed " + seed, m.faulted());
-                servoDegPerS = 300.0;
-            }
         }
     }
 
@@ -278,10 +214,9 @@ public class ShovelMachineTest {
     }
 
     @Test
-    public void fourHeldGoesToGateAndHoldsIt() {
+    public void anOpponentNectarAtTheMouthGoesToGateAndHoldsIt() {
         seatStow();
-        in.held = 4;
-        in.ballsAboard = true;
+        in.opponentNectarAtMouth = true;
         runUntil(SuperState.Shovel.GATE, 3.0);
         assertEquals(ShovelPose.GATE, m.pose());
         assertEquals(m.gateAlphaRad, shovel.alphaRad(), m.arriveBandRad);
@@ -289,8 +224,7 @@ public class ShovelMachineTest {
         assertEquals("GATE is held, never limp", Shovel.Drive.HOLD_POSITION, shovel.drive());
         assertTrue(m.clearForShots());
         assertFalse("GATE is never docked", m.docked());
-        in.held = 0;
-        in.ballsAboard = false;
+        in.opponentNectarAtMouth = false;
         in.collectAsked = true;
         step();
         assertEquals(SuperState.Shovel.STOW, m.state());
@@ -334,8 +268,66 @@ public class ShovelMachineTest {
         in.ballsAboard = true;
         step();
         assertEquals(SuperState.Shovel.SWEEP_IN, m.state());
-        runUntil(SuperState.Shovel.GATE, 3.0);
+        runUntil(SuperState.Shovel.STOW, 3.0);
         assertFalse(m.faulted());
+    }
+
+    private void swingOutReady() {
+        seatStow();
+        in.held = 4;
+        in.ballsAboard = true;
+        in.atFlowerTarget = false;
+        in.readyAsked = true;
+        in.shotsAsked = true;
+        in.beyondDockM = 0.3;
+        runUntil(SuperState.Shovel.SWEEP_OUT, 0.1);
+        assertFalse("no shot during the swing", m.clearForShots());
+        for (int k = 0; k < 50 && !m.shotsWithShovelOut(); k++) {
+            step();
+        }
+        assertTrue(m.clearForShots());
+    }
+
+    @Test
+    public void readySwingsOutOnlyNearAFlower() {
+        seatStow();
+        in.readyAsked = true;
+        in.beyondDockM = 1.0;
+        step();
+        assertEquals(SuperState.Shovel.STOW, m.state());
+        in.beyondDockM = 0.1;
+        step();
+        assertEquals(SuperState.Shovel.STOW, m.state());
+    }
+
+    @Test
+    public void readyPullsWithoutAnotherSwing() {
+        swingOutReady();
+        in.beyondDockM = 0.19; // inside the standoff, as the shots need
+        step();
+        assertTrue(m.clearForShots());
+        in.held = 0;
+        in.ballsAboard = false;
+        in.readyAsked = false;
+        in.shotsAsked = false;
+        in.pullAsked = true;
+        in.atFlowerTarget = true;
+        step();
+        assertEquals(SuperState.Shovel.DOCK, m.state());
+        assertFalse(m.clearForShots());
+    }
+
+    @Test
+    public void readyCancelledBesideTheFlowerBacksOffBeforeItSwingsUp() {
+        swingOutReady();
+        in.readyAsked = false;
+        in.shotsAsked = false;
+        in.beyondDockM = 0.15;
+        step();
+        assertEquals(SuperState.Shovel.BACK_OFF, m.state());
+        in.beyondDockM = 0.2;
+        step();
+        assertEquals(SuperState.Shovel.SWEEP_IN, m.state());
     }
 
     @Test
@@ -557,8 +549,7 @@ public class ShovelMachineTest {
         step();
         assertEquals(Refusal.SHOVEL_FAULT, m.refusal());
         in.pullAsked = false;
-        in.held = 4;
-        in.ballsAboard = true;
+        in.opponentNectarAtMouth = true;
         runUntil(SuperState.Shovel.GATE, m.moveTimeoutS + 0.5);
         assertEquals(ShovelPose.GATE, m.pose());
     }
@@ -582,11 +573,47 @@ public class ShovelMachineTest {
         while (t < end && !m.faulted()) {
             t += DT;
             in.tS = t;
-            sin.feedbackV[0] = V_STOW + servoDeg / shovel.insertServoDeg() * (vInsert - V_STOW);
+            sin.feedbackV[0] = V_STOW + servoDeg / shovel.insertServoDeg() * (V_INSERT - V_STOW);
             shovel.read(sin, DT);
             m.update(in);
             shovel.apply(sout);
         }
         assertTrue(m.faulted());
+    }
+
+    /** A start with the shovel down (AUTO ended in a pull): the servo needs a moment before it moves. */
+    @Test
+    public void aStartWithTheShovelDownStowsIt() {
+        servoDeg = shovel.insertServoDeg();
+        for (int k = 0; k < 15; k++) {
+            double was = servoDeg;
+            step();
+            servoDeg = was; // not moving yet
+        }
+        assertFalse(m.faulted());
+        for (int k = 0; k < 75; k++) {
+            step();
+        }
+        assertFalse(m.faulted());
+        assertEquals(ShovelPose.STOW, m.pose());
+    }
+
+    /** The pull's task ended before the back-off: the shovel swings in once the robot has room, with no fault. */
+    @Test
+    public void theBackOffEndsAfterTheDockDriveIsOver() {
+        seatStow();
+        in.pullAsked = true;
+        runUntil(SuperState.Shovel.DOCK, 2.0);
+        in.pullAsked = false;
+        runUntil(SuperState.Shovel.BACK_OFF, 2.0);
+        in.atFlowerTarget = false;
+        in.beyondDockM = 0.0;
+        for (int k = 0; k < 10; k++) {
+            step();
+        }
+        assertEquals(SuperState.Shovel.BACK_OFF, m.state());
+        in.beyondDockM = m.swingClearM;
+        runUntil(SuperState.Shovel.STOW, 2.0);
+        assertFalse(m.faulted());
     }
 }

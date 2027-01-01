@@ -29,14 +29,16 @@ public final class Lift {
     public double kI = 0.0;
     public double kD = 0.0;
     public double kS = 0.0;
-    public double kV = 0.0;
-    public double kA = 0.0;
+    /** V per in/s: without it the lift trails its profile and peaks near 60% of the motor's speed. */
+    public double kV = 0.9 * 12.0 * 0.0254 / FREE_SPEED_MPS;
+    /** V per in/s^2: the 3.4 kg carriage [est] on the 80 mm/turn pulley, 1.834 N m at 12 V. MEASURE */
+    public double kA = 0.0072;
     /** V */
     public double kG = 0.04 * 12.0;
-    public double maxPower = 0.9;
+    public double maxPower = 1.0;
     /** m/s */
     public double profileVelMps = 0.254;
-    public double profileAccMps2 = 2.0;
+    public double profileAccMps2 = Double.parseDouble(System.getProperty("liftA", "6.0"));
     /** m */
     public double toleranceM = 0.004;
     /** The end cap works within this of an end (m). */

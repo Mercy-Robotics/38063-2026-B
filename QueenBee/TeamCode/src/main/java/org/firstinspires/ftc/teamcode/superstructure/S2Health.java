@@ -14,13 +14,21 @@ public final class S2Health {
     public double passToEdgeS = 1.5;
     /** Misses in a row that mean "stuck clear". */
     public int stuckClearCount = 2;
+    /**
+     * Shots by the wheel dip alone, with no S2 edge between them, that mean "stuck clear". One happens on a healthy beam:
+     * a ball rests with a hole on it, at most 9 of 100 times. Four in a row is under 1 match in 100 at 50 shots.
+     */
+    public int dipFaultCount = 4;
     /** Blocked this long after a gate turn means "stuck blocked" (s). */
     public double stuckBlockedS = 3.0;
 
     private double passAtS = Double.NaN;
     private int misses;
+    private int dips;
     /** The first gate turn while S2 has stayed blocked; NaN when none. */
     private double turnBlockedSinceS = Double.NaN;
+    /** This gate turn has seen S2 clear. */
+    private boolean turnPassed;
     private boolean faulted;
     private boolean raisedThisLoop;
     private Why why = Why.NONE;
@@ -37,7 +45,10 @@ public final class S2Health {
         if (faulted) {
             return;
         }
-        if (dipWithoutEdge) {
+        if (s2Rising) {
+            dips = 0;
+        }
+        if (dipWithoutEdge && ++dips >= dipFaultCount) {
             raise(Why.DIP_WITHOUT_EDGE);
             return;
         }
@@ -59,8 +70,10 @@ public final class S2Health {
         if (s1Pass && !s2Blocked && Double.isNaN(passAtS)) {
             passAtS = tS;
         }
+        // A ball that arrives while the turn finishes only waits for the next one: it is not stuck.
+        turnPassed = gateTurned && (turnPassed || s2Rising || !s2Blocked);
         if (s2Blocked) {
-            if (gateTurned && Double.isNaN(turnBlockedSinceS)) {
+            if (gateTurned && !turnPassed && Double.isNaN(turnBlockedSinceS)) {
                 turnBlockedSinceS = tS;
             }
             if (!Double.isNaN(turnBlockedSinceS) && tS - turnBlockedSinceS >= stuckBlockedS - 1e-9) {
@@ -83,6 +96,7 @@ public final class S2Health {
         why = Why.NONE;
         passAtS = Double.NaN;
         misses = 0;
+        dips = 0;
         turnBlockedSinceS = Double.NaN;
     }
 

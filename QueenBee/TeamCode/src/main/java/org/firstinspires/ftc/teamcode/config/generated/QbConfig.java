@@ -272,8 +272,8 @@ public final class QbConfig {
         public static final double COUNTS_PER_DEG = 62.577777777778;
         public static final double COUNTS_PER_RAD = 3585.442557974231;
         /** turret.servoTopSpeed: 300.0 deg/s. LAYOUT, verify, est. carried: code/data/cad-record.md. */
-        public static final double SERVO_TOP_SPEED_RAD_PER_S = 5.235987755982989;
-        public static final double SERVO_TOP_SPEED_DEG_PER_S = 300.0;
+        public static final double SERVO_TOP_SPEED_RAD_PER_S = 7.9762880150140872;
+        public static final double SERVO_TOP_SPEED_DEG_PER_S = 457.0;
         /** turret.wrapSpareMin: 26.0 deg. LAYOUT, verify. carried: code/data/cad-record.md. */
         public static final double WRAP_SPARE_MIN_RAD = 0.4537856055185257;
         public static final double WRAP_SPARE_MIN_DEG = 26.0;

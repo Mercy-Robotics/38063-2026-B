@@ -15,7 +15,7 @@ import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 public final class ClearanceClamp {
     /** Grid steps walked per loop. */
     public static final int LIFT_WINDOW = 8;
-    public static final int TURRET_WINDOW = 6;
+    public static final int TURRET_WINDOW = 12;
     public static final int HOOD_WINDOW = 4;
     /** Lift heights sampled for a shovel move. */
     public static final int SHOVEL_LIFT_SAMPLES = 4;

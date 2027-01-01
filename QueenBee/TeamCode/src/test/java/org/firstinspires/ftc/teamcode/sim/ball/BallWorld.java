@@ -2,6 +2,7 @@ package org.firstinspires.ftc.teamcode.sim.ball;
 
 import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 import org.firstinspires.ftc.teamcode.game.Alliance;
+import org.firstinspires.ftc.teamcode.sim.SimTruth;
 import org.firstinspires.ftc.teamcode.sim.shot.ShotTruthWorld;
 
 import java.util.SplittableRandom;
@@ -27,9 +28,16 @@ public final class BallWorld {
 
     // physical mode (off by default)
     /** Rolling resistance on the tiles, share of g [est, MEASURE]. */
-    public static final double ROLL_CRR = 0.05;
+    public static final double ROLL_CRR = 0.02;
+    /** Sliding friction, ball on tile [est, MEASURE]. */
+    public static final double SLIDE_MU = 0.5;
+    /** Inertia of a thin hollow ball, as a share of m r^2. */
+    public static final double SHELL_K = 2.0 / 3.0;
+    /** A tipped CELL's balls leave the HIVE's side at this speed (m/s), least and most [est]. */
+    public static final double SPILL_MIN_MPS = 0.3;
+    public static final double SPILL_MAX_MPS = 1.0;
     /** Speed-proportional rolling loss (1/s) [est]: the tile foam's damping. */
-    public static final double ROLL_VISCOUS_PER_S = 0.15;
+    public static final double ROLL_VISCOUS_PER_S = 0.05;
     /** A ball's restitution off a robot's side [est]. */
     public static final double ROBOT_COR = 0.3;
     /** Share of a ball's speed along a wall kept after a wall bounce [est]. */
@@ -73,6 +81,10 @@ public final class BallWorld {
     private final IndexerPath.Sink sink = new IndexerPath.Sink() {
         @Override
         public void launch(Ball b, long t) {
+            if (!Double.isNaN(b.riseMps)) { // the column already worked out its climb
+                robot.flywheelAfterLaunch(launcher.launch(b, robot, hives, t, Math.max(0.0, b.riseMps)));
+                return;
+            }
             // thrown at the column top, a ball slows while it climbs to the wheels
             reachWheels(t);
             double v = Math.max(0.0, robot.indexerSurfaceMps());
@@ -94,10 +106,14 @@ public final class BallWorld {
         public void eject(Ball b, long t) {
             double c = StrictMath.cos(robot.headingRad());
             double s = StrictMath.sin(robot.headingRad());
-            double ahead = IntakeCapture.HALF_LENGTH_M + b.radius() + 0.005;
+            double ahead = IntakeCapture.HALF_LENGTH_M + b.radius() + 0.005 + Math.max(0.0, b.offX);
             b.where = Ball.Where.FLOOR;
-            b.x = robot.xM() + ahead * c;
-            b.y = robot.yM() + ahead * s;
+            b.lively = false;
+            b.x = robot.xM() + ahead * c - b.offY * s;
+            b.y = robot.yM() + ahead * s + b.offY * c;
+            b.z = b.radius();
+            b.ux = 0.0;
+            b.uy = 0.0;
             b.vx = robot.vxMps() + EJECT_MPS * c;
             b.vy = robot.vyMps() + EJECT_MPS * s;
             b.missedCapture = true;
@@ -139,7 +155,16 @@ public final class BallWorld {
     private final HumanPlayer.Place place = new HumanPlayer.Place() {
         @Override
         public boolean place(Alliance a, double x, double y, long t) {
-            return spawn(Ball.NECTAR, a, x, y) != null;
+            if (air == null) {
+                return spawn(Ball.NECTAR, a, x, y) != null;
+            }
+            Ball b = taken(x, y) ? null : free();
+            if (b == null) {
+                return false;
+            }
+            b.set(Ball.NECTAR, a, Ball.Where.FLIGHT, x, y);
+            handDown(b);
+            return true;
         }
     };
 
@@ -170,7 +195,7 @@ public final class BallWorld {
     /** A free slot (NONE, CELL, or OUT), or null. */
     private Ball free() {
         for (Ball b : balls) {
-            if (b.where == Ball.Where.NONE || b.where == Ball.Where.CELL || b.where == Ball.Where.OUT) {
+            if (b.where == Ball.Where.NONE || b.where == Ball.Where.CELL) {
                 return b;
             }
         }
@@ -203,10 +228,111 @@ public final class BallWorld {
         double mid = FieldConfig.FIELD_SIZE_M / 2.0;
         double side = audienceSide ? -1.0 : 1.0;
         double x = cx + (spillRng.nextDouble() - 0.5) * FieldConfig.HIVE_FRAME_WIDTH_M;
-        double y = mid + side * (FieldConfig.HIVE_FRAME_DEPTH_M / 2.0 + spillRng.nextDouble() * SPILL_REACH_M);
+        double y = mid + side * (FieldConfig.HIVE_FRAME_DEPTH_M / 2.0 + spillRng.nextDouble() * (physical ? 0.2 : SPILL_REACH_M));
         Ball b = spawn(piece, color, x, y);
         if (b != null) {
+            if (physical) {
+                b.vy = side * (SPILL_MIN_MPS + spillRng.nextDouble() * (SPILL_MAX_MPS - SPILL_MIN_MPS));
+                b.vx = (spillRng.nextDouble() - 0.5) * 0.6;
+            }
             keepInField(b);
+        }
+    }
+
+    // ---- other robots and people
+
+    private final RobotTruth.Simple[] others = {new RobotTruth.Simple(), new RobotTruth.Simple(),
+            new RobotTruth.Simple(), new RobotTruth.Simple()};
+    private final double[] otherHalf = new double[4];
+    private int otherCount;
+
+    /** Another robot's place and motion now: a solid box to every ball. */
+    public void other(int i, double x, double y, double headingRad, double vx, double vy, double omega, double halfM) {
+        RobotTruth.Simple o = others[i];
+        o.x = x;
+        o.y = y;
+        o.heading = headingRad;
+        o.vx = vx;
+        o.vy = vy;
+        o.omega = omega;
+        otherHalf[i] = halfM;
+        otherCount = Math.max(otherCount, i + 1);
+    }
+
+    private boolean robotOver(double x, double y) {
+        double r = 0.5 * FieldConfig.PIECE_NECTAR_DIAMETER_M + 0.01;
+        boolean over = AirPhysics.inside(robot, x, y, IntakeCapture.HALF_LENGTH_M + r);
+        for (int i = 0; i < otherCount; i++) {
+            over |= AirPhysics.inside(others[i], x, y, otherHalf[i] + r);
+        }
+        return over;
+    }
+
+    /** True with a robot or another ball in the way of a hand over (x, y). */
+    private boolean taken(double x, double y) {
+        for (Ball b : balls) {
+            if ((b.where == Ball.Where.FLOOR || b.where == Ball.Where.FLIGHT)
+                    && Math.hypot(b.x - x, b.y - y) < b.radius() + 0.5 * FieldConfig.PIECE_NECTAR_DIAMETER_M) {
+                return true;
+            }
+        }
+        return robotOver(x, y);
+    }
+
+    /** A person lets {@code b} go just above the tiles at its x and y. */
+    private void handDown(Ball b) {
+        b.where = Ball.Where.FLIGHT;
+        rise(b);
+        b.fly.launch(b.x, b.y, b.radius() + SimTruth.HAND_M, 0, 0, 0, 0, 0, 0);
+        b.fly.tS = 1.0;
+        b.z = b.fly.s[2];
+    }
+
+    /** Balls that left the field: NECTAR goes back to its human player, POLLEN is put down where it left by field staff. */
+    private void bringBack() {
+        double[] w = SimTruth.wall;
+        for (Ball b : balls) {
+            if (b.where != Ball.Where.OUT) {
+                continue;
+            }
+            if (b.piece == Ball.NECTAR) {
+                b.where = Ball.Where.NONE;
+                human.returned[b.color == Alliance.RED ? 0 : 1]++;
+                continue;
+            }
+            double in = b.radius() + 0.01;
+            double x = Math.max(w[0] + in, Math.min(w[1] - in, b.x));
+            double y = Math.max(w[2] + in, Math.min(w[3] - in, b.y));
+            if (!taken(x, y)) {
+                b.set(b.piece, b.color, Ball.Where.FLIGHT, x, y);
+                handDown(b);
+            }
+        }
+    }
+
+    /** Gives {@code b} a live body where it is, with its floor motion. */
+    private void rise(Ball b) {
+        if (b.bodyPiece != b.piece) {
+            launcher.body(b);
+            b.bodyPiece = b.piece;
+        }
+        double r = b.radius();
+        b.fly.launch(b.x, b.y, r, b.vx, b.vy, 0.0, -b.uy / r, b.ux / r, 0.0);
+        b.fly.tS = 1.0;
+        b.z = r;
+        b.asleep = false;
+    }
+
+    /** Floor balls about to touch a ball, a FLOWER, or the HIVE frame become live bodies, so every hit is in 3D. */
+    private void stirFloor(double h) {
+        for (Ball b : balls) {
+            if (b.where != Ball.Where.FLOOR || b.lively) {
+                continue;
+            }
+            if (air.stirred(b, 0.02, h, robot)) {
+                rise(b);
+                b.lively = true;
+            }
         }
     }
 
@@ -230,24 +356,96 @@ public final class BallWorld {
     public void step(double h, long endNs) {
         nowNs = endNs;
         gate.step(robot.gatePower(), h);
+        open();
         stepFloor(h);
+        if (air != null) {
+            stirFloor(h);
+            path.pinchS = IndexerPath.pinchS(robot.liftM());
+        }
         path.step(h, endNs, robot.intakeSurfaceMps(), robot.indexerSurfaceMps(), gate, sink);
         if (endNs >= climbEndNs) {
             reachWheels(endNs);
         }
+        s1.sample(path, endNs);
         for (Ball b : balls) {
-            if (b.where == Ball.Where.FLIGHT && endNs >= b.landNs) {
+            if (air == null && b.where == Ball.Where.FLIGHT && endNs >= b.landNs) {
                 land(b);
             }
         }
-        drain.step(h, endNs, robot, path, feed);
+        if (air != null) {
+            air.step(h, endNs, robot);
+            bringBack();
+            launcher.made = air.made;
+            drain.count(balls, robot, path, endNs);
+        } else {
+            drain.step(h, endNs, robot, path, feed);
+        }
         human.step(endNs, clock, hives, place);
         robot.rollerLoads(Math.min(1.0, path.intakeLoad), false, Math.min(1.0, path.indexerLoad), path.indexerJam);
         referee.step(endNs, clock, robot, controlled(), opponentNectar());
+        if (air != null) {
+            referee.balls(endNs, clock, air);
+        }
         long end = clock.endNs();
         if (end != MatchTimeline.UNSET && !referee.assessed && endNs >= end + (long) (REST_S * 1e9)) {
             referee.assessEnd(this, endNs);
         }
+    }
+
+    private AirPhysics air;
+
+    /** The live 3D bodies, or null outside the physical mode. */
+    public AirPhysics air() {
+        return air;
+    }
+
+    /** Gives a test ball its live body. */
+    void body(Ball b) {
+        launcher.body(b);
+        b.bodyPiece = b.piece;
+        b.asleep = false;
+    }
+
+    /** Sets the staged balls in place before the first step or the first look, whichever comes first. */
+    public void open() {
+        if (physical && air == null) {
+            startAir(nowNs);
+        }
+    }
+
+    /** How deep a ball in play is in a solid (m), for the checks; only in the physical mode. */
+    public double depth(Ball b) {
+        return air.depth(b, robot);
+    }
+
+    private void startAir(long tNs) {
+        air = new AirPhysics(balls, hives, tNs, launcher.truth.corCell, launcher.truth.muCell);
+        air.others = others;
+        air.otherHalf = otherHalf;
+        launcher.live = true;
+        int[] in = new int[3];
+        for (int h = 0; h < 2; h++) {
+            hives.cellContents(h, hives.audUpAt(h, tNs), tNs, in);
+            int all = in[0] + in[1] + in[2];
+            for (int i = 0; i < all; i++) {
+                Ball b = free();
+                b.set(i < in[0] ? Ball.POLLEN : Ball.NECTAR, i < in[0] + in[1] ? Alliance.RED : Alliance.BLUE,
+                        Ball.Where.HIVE, 0.0, 0.0);
+                body(b);
+                air.stage(b, h, (h == Hives.RED ? 1.0 : -1.0) * (SimTruth.STAGE_X0 + i % 5 * SimTruth.STAGE_PITCH),
+                        i / 5 * SimTruth.STAGE_PITCH);
+            }
+        }
+        for (int f = 0; f < FlowerDrain.FLOWERS; f++) {
+            for (int i = 0; i < drain.pollen[f]; i++) {
+                Ball b = free();
+                b.set(Ball.POLLEN, Alliance.RED, Ball.Where.FLOWER, 0.0, 0.0);
+                body(b);
+                air.stack(b, f, i);
+            }
+        }
+        air.settle(tNs);
+        hives.attach(air);
     }
 
     private void land(Ball b) {
@@ -257,25 +455,58 @@ public final class BallWorld {
         } else {
             b.where = Ball.Where.FLOOR;
             b.missedCapture = false;
+            if (physical) {
+                b.vx = b.landVx;
+                b.vy = b.landVy;
+            }
             keepInField(b);
         }
     }
 
+    /** Floor friction on a sliding ball: it slows the slide and spins the ball up until it rolls. */
+    static void slide(Ball b, double h) {
+        double sx = b.vx - b.ux;
+        double sy = b.vy - b.uy;
+        double slip = Math.hypot(sx, sy);
+        double dv = SLIDE_MU * G * h;
+        if (slip <= dv * (1.0 + 1.0 / SHELL_K)) {
+            b.vx = (b.vx + SHELL_K * b.ux) / (1.0 + SHELL_K);
+            b.vy = (b.vy + SHELL_K * b.uy) / (1.0 + SHELL_K);
+            b.ux = b.vx;
+            b.uy = b.vy;
+        } else {
+            b.vx -= dv * sx / slip;
+            b.vy -= dv * sy / slip;
+            b.ux += dv / SHELL_K * sx / slip;
+            b.uy += dv / SHELL_K * sy / slip;
+        }
+    }
+
     private void stepFloor(double h) {
-        double c = StrictMath.cos(robot.headingRad());
-        double s = StrictMath.sin(robot.headingRad());
-        double half = IntakeCapture.HALF_LENGTH_M;
         for (Ball b : balls) {
             if (b.where != Ball.Where.FLOOR) {
                 continue;
             }
+            if (b.lively) {
+                if (IntakeCapture.clear(b, robot)) {
+                    b.missedCapture = false;
+                } else if (IntakeCapture.inZone(b, robot) && b.z < b.radius() + 0.03) {
+                    capture.tryCapture(b, robot, path, nowNs);
+                }
+                continue;
+            }
             // roll
+            if (physical) {
+                slide(b, h);
+            }
             double v = Math.hypot(b.vx, b.vy);
             if (v > 0.0) {
                 double decel = physical ? ROLL_CRR * G + ROLL_VISCOUS_PER_S * v : ROLL_DECEL;
                 double nv = Math.max(0.0, v - decel * h);
                 b.vx *= nv / v;
                 b.vy *= nv / v;
+                b.ux *= nv / v;
+                b.uy *= nv / v;
                 b.x += b.vx * h;
                 b.y += b.vy * h;
             }
@@ -285,47 +516,181 @@ public final class BallWorld {
                 keepInField(b);
             }
             // the intake mouth
-            boolean inZone = IntakeCapture.inZone(b, robot);
-            if (inZone) {
+            if (IntakeCapture.inZone(b, robot)) {
                 if (capture.tryCapture(b, robot, path, nowNs)) {
                     continue;
                 }
-            } else {
+            } else if (IntakeCapture.clear(b, robot)) {
                 b.missedCapture = false;
             }
-            // the robot's footprint pushes the ball out
-            double dx = b.x - robot.xM();
-            double dy = b.y - robot.yM();
-            double fx = c * dx + s * dy;
-            double fy = -s * dx + c * dy;
-            double lim = half + b.radius();
-            if (Math.abs(fx) < lim && Math.abs(fy) < lim) {
-                double px = lim - Math.abs(fx);
-                double py = lim - Math.abs(fy);
-                double nlx = 0.0;
-                double nly = 0.0;
-                if (px < py) {
-                    nlx = Math.signum(fx == 0.0 ? 1.0 : fx);
-                    fx = nlx * lim;
-                } else {
-                    nly = Math.signum(fy == 0.0 ? 1.0 : fy);
-                    fy = nly * lim;
+            robotOnBall(b);
+        }
+    }
+
+    // ---- the robots against the balls
+
+    private final double[] out = new double[3];
+
+    /** Out of a robot's square of half side {@code half} for a ball at (fx, fy) in its frame: the direction and the depth. */
+    public static boolean outOfBox(double fx, double fy, double half, double r, double[] out) {
+        double ex = fx - Math.max(-half, Math.min(half, fx));
+        double ey = fy - Math.max(-half, Math.min(half, fy));
+        double e = Math.sqrt(ex * ex + ey * ey);
+        if (e >= r) {
+            return false;
+        }
+        if (e > 1e-9) {
+            out[0] = ex / e;
+            out[1] = ey / e;
+            out[2] = r - e;
+        } else {
+            boolean x = half - Math.abs(fx) < half - Math.abs(fy);
+            out[0] = !x ? 0.0 : fx < 0.0 ? -1.0 : 1.0;
+            out[1] = x ? 0.0 : fy < 0.0 ? -1.0 : 1.0;
+            out[2] = r + half - Math.abs(x ? fx : fy);
+        }
+        return true;
+    }
+
+    /** The same for our robot, whose open mouth lets a ball in to the roller; field-frame direction. */
+    private boolean outOfUs(Ball b) {
+        double c = StrictMath.cos(robot.headingRad());
+        double s = StrictMath.sin(robot.headingRad());
+        double dx = b.x - robot.xM();
+        double dy = b.y - robot.yM();
+        double fx = c * dx + s * dy;
+        double fy = -s * dx + c * dy;
+        double r = b.radius();
+        double lim = IntakeCapture.HALF_LENGTH_M + r;
+        if (Math.abs(fx) >= lim || Math.abs(fy) >= lim) {
+            return false;
+        }
+        double touch = IntakeCapture.touchX(r);
+        boolean mouth = IntakeCapture.openTo(b, robot) && fx > touch - r;
+        if (mouth) {
+            boolean skirt = IntakeCapture.outOfSkirt(fx, fy, r, out);
+            if (Math.abs(fy) <= IntakeCapture.MOUTH_HALF_WIDTH_M && (!skirt || touch - fx > out[2])) {
+                out[0] = 1.0;                            // in the open mouth a ball goes in to the roller
+                out[1] = 0.0;
+                out[2] = touch - fx;
+            } else if (!skirt) {
+                return false;
+            }
+        } else if (!outOfBox(fx, fy, IntakeCapture.HALF_LENGTH_M, r, out)) {
+            return false;
+        }
+        double nx = c * out[0] - s * out[1];
+        out[1] = s * out[0] + c * out[1];
+        out[0] = nx;
+        return out[2] > 0.0;
+    }
+
+    /** Our robot pushes plain floor ball {@code b} out of its footprint. */
+    public void robotOnBall(Ball b) {
+        if (!outOfUs(b)) {
+            return;
+        }
+        b.driven = true;
+        b.x += out[2] * out[0];
+        b.y += out[2] * out[1];
+        double sx = robot.vxMps() - robot.omegaRadPerS() * (b.y - robot.yM());
+        double sy = robot.vyMps() + robot.omegaRadPerS() * (b.x - robot.xM());
+        if (physical) {
+            // the ball leaves at the surface speed plus ROBOT_COR of the approach
+            bounce(b, out[0], out[1], sx, sy, ROBOT_COR);
+            keepInFieldPhysical(b);
+        } else {
+            b.vx = sx;                                   // the ball takes the robot's surface velocity at the contact
+            b.vy = sy;
+            keepInField(b);
+        }
+    }
+
+    /** Balls held against something: each presses on a robot with its squash. */
+    public int presses;
+    /** The robot each presses on: 0 ours, 1 and up the agents. */
+    public final int[] pressOn = new int[8 * CAPACITY];
+    /** Direction it pushes the robot, the point, and the squash (m), five per press. */
+    public final double[] press = new double[5 * 8 * CAPACITY];
+
+    /** Records a press. */
+    public void press(int on, double nx, double ny, double px, double py, double depth) {
+        if (depth < 1e-5 || presses >= pressOn.length) {
+            return;
+        }
+        pressOn[presses] = on;
+        int k = 5 * presses++;
+        press[k] = nx;
+        press[k + 1] = ny;
+        press[k + 2] = px;
+        press[k + 3] = py;
+        press[k + 4] = depth;
+    }
+
+    /** What floor ball {@code b} could not be moved out of our robot presses back on it. */
+    public void pressUs(Ball b) {
+        if (b.z < SimTruth.BASE_TOP_M && outOfUs(b)) {
+            press(0, -out[0], -out[1], b.x - b.radius() * out[0], b.y - b.radius() * out[1], out[2]);
+        }
+        if (air != null && air.bedPress(b, robot, out)) {
+            press(0, -out[0], -out[1], b.x - b.radius() * out[0], b.y - b.radius() * out[1], out[2]);
+        }
+    }
+
+    /** The balls in our mouth within reach of one outside: they move with the robot, and push what they touch. */
+    public void mouthBalls(boolean press) {
+        double c = StrictMath.cos(robot.headingRad());
+        double s = StrictMath.sin(robot.headingRad());
+        double[] w = SimTruth.wall;
+        for (int i = path.count - 1; i >= 0; i--) {
+            Ball p = path.balls[i];
+            double r = p.radius();
+            double off = 1.0 - Math.max(0.0, Math.min(1.0, p.s / IndexerPath.MOUTH_DRIVE_END_S));
+            double fx = IndexerPath.xAt(p.s) + off * p.offX;
+            if (fx + 3.0 * r <= IntakeCapture.HALF_LENGTH_M) {
+                break;
+            }
+            double x = robot.xM() + c * fx - s * off * p.offY;
+            double y = robot.yM() + s * fx + c * off * p.offY;
+            if (press) {
+                press(0, 1.0, 0.0, x - r, y, w[0] + r - x);
+                press(0, -1.0, 0.0, x + r, y, x + r - w[1]);
+                press(0, 0.0, 1.0, x, y - r, w[2] + r - y);
+                press(0, 0.0, -1.0, x, y + r, y + r - w[3]);
+            }
+            for (Ball b : balls) {
+                if (b.where != Ball.Where.FLOOR) {
+                    continue;
                 }
-                b.x = robot.xM() + c * fx - s * fy;
-                b.y = robot.yM() + s * fx + c * fy;
-                double rx = b.x - robot.xM();
-                double ry = b.y - robot.yM();
-                double sx = robot.vxMps() - robot.omegaRadPerS() * ry;
-                double sy = robot.vyMps() + robot.omegaRadPerS() * rx;
-                if (physical) {
-                    // the ball leaves at the surface speed plus ROBOT_COR of the approach
-                    bounce(b, c * nlx - s * nly, s * nlx + c * nly, sx, sy, ROBOT_COR);
-                    keepInFieldPhysical(b);
-                } else {
-                    // the ball takes the robot's surface velocity at the contact
-                    b.vx = sx;
-                    b.vy = sy;
-                    keepInField(b);
+                double dx = b.x - x;
+                double dy = b.y - y;
+                double dz = b.z - r;
+                double rr = r + b.radius();
+                double flat = Math.sqrt(dx * dx + dy * dy);
+                double in = Math.sqrt(Math.max(0.0, rr * rr - dz * dz)) - flat;
+                if (in <= 0.0 || flat < 1e-9) {
+                    continue;
+                }
+                double nx = dx / flat;
+                double ny = dy / flat;
+                if (press) {
+                    press(0, -nx, -ny, x + r * nx, y + r * ny, in);
+                    continue;
+                }
+                b.driven = true;
+                b.x += in * nx;
+                b.y += in * ny;
+                if (b.lively) {
+                    b.fly.s[0] = b.x;
+                    b.fly.s[1] = b.y;
+                    b.vx = b.fly.s[3];
+                    b.vy = b.fly.s[4];
+                }
+                bounce(b, nx, ny, robot.vxMps() - robot.omegaRadPerS() * (y - robot.yM()),
+                        robot.vyMps() + robot.omegaRadPerS() * (x - robot.xM()), SimTruth.BALL_COR);
+                if (b.lively) {
+                    b.fly.s[3] = b.vx;
+                    b.fly.s[4] = b.vy;
                 }
             }
         }
@@ -348,28 +713,28 @@ public final class BallWorld {
     /** The physical mode's wall bounce: {@link #WALL_COR} across the wall, {@link #WALL_TANGENT_KEEP} along it. */
     public static void keepInFieldPhysical(Ball b) {
         double r = b.radius();
-        double size = FieldConfig.FIELD_SIZE_M;
-        if (b.x < r) {
-            b.x = r;
+        double[] w = SimTruth.wall;
+        if (b.x < w[0] + r) {
+            b.x = w[0] + r;
             if (b.vx < 0.0) {
                 b.vx = -b.vx * WALL_COR;
                 b.vy *= WALL_TANGENT_KEEP;
             }
-        } else if (b.x > size - r) {
-            b.x = size - r;
+        } else if (b.x > w[1] - r) {
+            b.x = w[1] - r;
             if (b.vx > 0.0) {
                 b.vx = -b.vx * WALL_COR;
                 b.vy *= WALL_TANGENT_KEEP;
             }
         }
-        if (b.y < r) {
-            b.y = r;
+        if (b.y < w[2] + r) {
+            b.y = w[2] + r;
             if (b.vy < 0.0) {
                 b.vy = -b.vy * WALL_COR;
                 b.vx *= WALL_TANGENT_KEEP;
             }
-        } else if (b.y > size - r) {
-            b.y = size - r;
+        } else if (b.y > w[3] - r) {
+            b.y = w[3] - r;
             if (b.vy > 0.0) {
                 b.vy = -b.vy * WALL_COR;
                 b.vx *= WALL_TANGENT_KEEP;
@@ -385,6 +750,7 @@ public final class BallWorld {
             return false;
         }
         b.where = Ball.Where.NONE;
+        b.lively = false;
         b.vx = 0.0;
         b.vy = 0.0;
         return true;
@@ -397,19 +763,19 @@ public final class BallWorld {
 
     private static void keepInField(Ball b) {
         double r = b.radius();
-        double size = FieldConfig.FIELD_SIZE_M;
-        if (b.x < r) {
-            b.x = r;
+        double[] w = SimTruth.wall;
+        if (b.x < w[0] + r) {
+            b.x = w[0] + r;
             b.vx = Math.abs(b.vx) * WALL_COR;
-        } else if (b.x > size - r) {
-            b.x = size - r;
+        } else if (b.x > w[1] - r) {
+            b.x = w[1] - r;
             b.vx = -Math.abs(b.vx) * WALL_COR;
         }
-        if (b.y < r) {
-            b.y = r;
+        if (b.y < w[2] + r) {
+            b.y = w[2] + r;
             b.vy = Math.abs(b.vy) * WALL_COR;
-        } else if (b.y > size - r) {
-            b.y = size - r;
+        } else if (b.y > w[3] - r) {
+            b.y = w[3] - r;
             b.vy = -Math.abs(b.vy) * WALL_COR;
         }
     }
@@ -427,9 +793,8 @@ public final class BallWorld {
         return path.countOf(Ball.NECTAR, opp);
     }
 
-    /** S1 read at {@code tNs} (fills {@link #s1()}). */
-    public S1Model readS1(long tNs) {
-        s1.read(path, tNs);
+    /** S1's last finished measurement. */
+    public S1Model readS1() {
         return s1;
     }
 

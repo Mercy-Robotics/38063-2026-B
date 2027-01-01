@@ -25,6 +25,23 @@ public final class HiveModel {
     public static final double DEFAULT_CONFIRM_S = 0.15;
     public static final double DEFAULT_TIP_WINDOW_S = 2.1;
 
+    /** Frames that fit the confirmed state for this long end the mid-tip window early: the CELL has come to rest [est]. */
+    public static final double SETTLED_S = 0.3;
+
+    /**
+     * From our last release until the tags may say "no TIP" (s): at its tipping weight a real HIVE creeps first, and the
+     * films settle 3.9 to 6.5 s after the release, the last part of it with the other CELL plainly up. MEASURE
+     */
+    public static final double TIP_WAIT_S = 5.5;
+    /** After a ball that may tip the CELL lands, its HIVE may be moving unseen for this long (s) [est]. */
+    public static final double MAY_TIP_S = 3.5;
+    /** The HIVE's tags gone for this long mean it went over, when our shots made a TIP due or a swing was seen (s). */
+    public static final double GONE_S = 0.2;
+    /** The same with no state known yet, as at the TELEOP start: the other CELL is taken to be up until a tag tells (s). */
+    public static final double GONE_UNKNOWN_S = 0.5;
+    /** Tags face away from about level on; the CELL rests this long after (s). MEASURE */
+    public static final double GONE_TO_REST_S = 1.3;
+
     private static final int HIVES = 2;
 
     private final boolean[] audUp = new boolean[HIVES];
@@ -35,6 +52,16 @@ public final class HiveModel {
     private final int[] candidateFrames = new int[HIVES];
     private final long[] candidateFirstNs = new long[HIVES];
     private final long[] tipCount = new long[HIVES];
+    /** The first of the unbroken run of frames that fit the confirmed state. */
+    private final long[] agreeFirstNs = new long[HIVES];
+    private final int[] agreeFrames = new int[HIVES];
+    /** The last frame that fit the confirmed state. */
+    private final long[] agreeLastNs = {Long.MIN_VALUE, Long.MIN_VALUE};
+    private final long[] mayTipFromNs = {Long.MAX_VALUE, Long.MAX_VALUE};
+    private final long[] mayTipToNs = {Long.MIN_VALUE, Long.MIN_VALUE};
+    private final int[] goneFrames = new int[HIVES];
+    private final long[] goneFirstNs = new long[HIVES];
+    private final long[] goneLastNs = new long[HIVES];
 
     public static int cellTargetId(int hive, int cell) {
         return hive * 2 + cell;
@@ -66,6 +93,10 @@ public final class HiveModel {
             candidateFrames[h] = 0;
             candidateFirstNs[h] = 0L;
             tipCount[h] = 0L;
+            goneFrames[h] = 0;
+            agreeLastNs[h] = Long.MIN_VALUE;
+            mayTipFromNs[h] = Long.MAX_VALUE;
+            mayTipToNs[h] = Long.MIN_VALUE;
         }
     }
 
@@ -78,6 +109,85 @@ public final class HiveModel {
         confidence[hive] = ASSUMED;
     }
 
+    /** One of our balls lands at {@code landNs} that may tip this HIVE: its tags are no fix until it has shown a TIP or not. */
+    public void expectTip(int hive, long landNs) {
+        if (!validHive(hive)) {
+            return;
+        }
+        if (landNs > mayTipToNs[hive]) {
+            mayTipFromNs[hive] = landNs;
+        }
+        mayTipToNs[hive] = landNs + secondsToNs(MAY_TIP_S);
+    }
+
+    /** Our own shots may have set this HIVE moving, whatever its tags show. */
+    public boolean mayTip(int hive, long nowNs) {
+        return validHive(hive) && nowNs >= mayTipFromNs[hive] && nowNs <= mayTipToNs[hive];
+    }
+
+    /**
+     * A frame without one tag of this HIVE, from where the believed state would show them plainly and the other state shows
+     * none: every tag faces the raised side. Enough of these are a TIP when one was due or seen to start; alone they are not,
+     * because the view may be blocked. With no state known, {@code shownUp} is the one that would show tags.
+     */
+    public void reportGone(int hive, boolean shownUp, long nowNs) {
+        noteTime(nowNs);
+        if (!validHive(hive)) {
+            return;
+        }
+        boolean known = confidence[hive] > UNKNOWN;
+        if (known && !midTip(hive, nowNs) && nowNs < mayTipFromNs[hive]) {
+            goneFrames[hive] = 0;
+            return;
+        }
+        if (goneFrames[hive] == 0 || nowNs - goneLastNs[hive] > secondsToNs(GONE_S)) {
+            goneFrames[hive] = 0;
+            goneFirstNs[hive] = nowNs;
+        }
+        goneFrames[hive]++;
+        goneLastNs[hive] = nowNs;
+        if (goneFrames[hive] < confirmFrames || nowNs - goneFirstNs[hive] < secondsToNs(known ? GONE_S : GONE_UNKNOWN_S)) {
+            return;
+        }
+        if (!known) {
+            assume(hive, !shownUp);
+            return;
+        }
+        if (confidence[hive] >= CONFIRMED) {
+            turnedOver(hive);
+        }
+        audUp[hive] = !audUp[hive];
+        confidence[hive] = CONFIRMED;
+        windowOpen[hive] = true;
+        windowEndNs[hive] = goneFirstNs[hive] + secondsToNs(GONE_TO_REST_S);
+        goneFrames[hive] = 0;
+        candidate[hive] = -1;
+        candidateFrames[hive] = 0;
+        agreeFrames[hive] = 0;
+    }
+
+    /**
+     * A TIP by our count alone, when no tag can show it: enough balls went in, and the other CELL has come up since. The
+     * state is ASSUMED from here on, and the window stays open for {@code restS} more.
+     */
+    public void countedTip(int hive, long nowNs, double restS) {
+        noteTime(nowNs);
+        if (!validHive(hive) || confidence[hive] <= UNKNOWN) {
+            return;
+        }
+        turnedOver(hive);
+        audUp[hive] = !audUp[hive];
+        confidence[hive] = ASSUMED;
+        windowOpen[hive] = true;
+        windowEndNs[hive] = nowNs + secondsToNs(restS);
+    }
+
+    private void turnedOver(int hive) {
+        tipCount[hive]++;
+        mayTipFromNs[hive] = Long.MAX_VALUE;
+        mayTipToNs[hive] = Long.MIN_VALUE;
+    }
+
     /**
      * One frame's fit for one HIVE: {@link #FIT_AUD_UP}, {@link #FIT_REAR_UP}, or {@link #FIT_NEITHER}.
      * @param nowNs the frame's capture time
@@ -87,9 +197,11 @@ public final class HiveModel {
         if (!validHive(hive)) {
             return;
         }
+        goneFrames[hive] = 0;
         if (fit != FIT_AUD_UP && fit != FIT_REAR_UP) {
             candidate[hive] = -1;
             candidateFrames[hive] = 0;
+            agreeFrames[hive] = 0;
             if (confidence[hive] >= CONFIRMED) {
                 openWindow(hive, nowNs);
             }
@@ -98,9 +210,19 @@ public final class HiveModel {
         boolean fitsAudUp = fit == FIT_AUD_UP;
         if (confidence[hive] >= CONFIRMED && fitsAudUp == audUp[hive]) {
             candidate[hive] = -1; // agrees with the confirmed state
+            agreeLastNs[hive] = nowNs;
+            if (nowNs > mayTipToNs[hive]) {
+                mayTipFromNs[hive] = Long.MAX_VALUE; // no TIP came
+            }
             candidateFrames[hive] = 0;
+            if (agreeFrames[hive]++ == 0) {
+                agreeFirstNs[hive] = nowNs;
+            } else if (agreeFrames[hive] >= confirmFrames && nowNs - agreeFirstNs[hive] >= secondsToNs(SETTLED_S)) {
+                windowOpen[hive] = false;
+            }
             return;
         }
+        agreeFrames[hive] = 0;
         if (confidence[hive] >= CONFIRMED) {
             openWindow(hive, nowNs); // fits the other state: the HIVE may be tipping
         }
@@ -112,13 +234,20 @@ public final class HiveModel {
         candidateFrames[hive]++;
         if (candidateFrames[hive] >= confirmFrames && nowNs - candidateFirstNs[hive] >= confirmNs) {
             if (confidence[hive] >= CONFIRMED) {
-                tipCount[hive]++;
+                turnedOver(hive);
             }
             audUp[hive] = fitsAudUp;
             confidence[hive] = CONFIRMED;
+            agreeLastNs[hive] = nowNs;
             candidate[hive] = -1;
             candidateFrames[hive] = 0;
         }
+    }
+
+    /** How long ago the tags last showed the confirmed state (s); infinite when they never did. */
+    public double seenAgeS(int hive, long nowNs) {
+        return confident(hive) && agreeLastNs[hive] != Long.MIN_VALUE ? (nowNs - agreeLastNs[hive]) * 1e-9
+                : Double.POSITIVE_INFINITY;
     }
 
     public boolean audUp(int hive) {
@@ -165,6 +294,7 @@ public final class HiveModel {
         }
         int hive = hiveOf(alliance);
         if (confidence[hive] <= UNKNOWN) {
+            out.aim.set(hiveX(hive), 0.5 * FieldConfig.FIELD_SIZE_M, FieldConfig.HIVE_AIM_Z_M); // where to look
             return false;
         }
         ShotParams p = params();

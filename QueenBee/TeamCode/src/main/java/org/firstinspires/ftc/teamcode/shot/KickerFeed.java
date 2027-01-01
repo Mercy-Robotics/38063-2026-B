@@ -15,10 +15,22 @@ public final class KickerFeed {
     /** Column top to the wheels with the lift down (m) [CAD layout]. */
     static final double CLIMB_M = 0.113;
 
+    /** Each ball aboard slows the indexer rollers by this share of their free speed [est]. MEASURE */
+    static final double DRAG_PER_BALL = 0.04;
+    /** The belt slips under the balls that wait: the next one at the escapement, and each one behind it [est]. MEASURE */
+    static final double DRAG_NEXT_HELD = 0.10;
+    static final double DRAG_BEHIND_HELD = 0.05;
+
     private final ShotParams params;
 
     public KickerFeed(ShotParams params) {
         this.params = params;
+    }
+
+    /** The throw of the first of {@code balls} aboard, with the others dragging on the rollers, under the forward volt limit (m/s). */
+    public static double throwMps(int balls, double batteryV) {
+        double held = balls > 1 ? DRAG_NEXT_HELD + DRAG_BEHIND_HELD * (balls - 2) : 0.0;
+        return THROW_MPS * Math.min(1.0, batteryV / 12.0) * (1.0 - DRAG_PER_BALL * balls - held);
     }
 
     /** m/s; 0 = the ball falls short of the wheels. */
