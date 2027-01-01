@@ -429,7 +429,7 @@ for (int f = 0; f < PlanField.OUR_FLOWERS; f++) {
 
     /** The script's next volley still completes a TIP in time: worth more than the PARK it may cost. */
     private boolean tipFirst(WorldSnapshot snap, double tS, boolean running) {
-        if (mode != MODE_SCRIPT) {
+        if (mode != MODE_SCRIPT || running && snap.tipDue) { // its TIP is on the way: the rest may leave with the robot
             return false;
         }
         double fill = shotFill(snap);
