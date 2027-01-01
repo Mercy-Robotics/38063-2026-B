@@ -6,8 +6,8 @@ Do these in order; do not skip ahead. Each step makes the next one safe. An adul
 hands stay clear. Values marked placeholder or MEASURE in the code come from here. Save live values with Kinetic
 "Write to code", then rebuild and reinstall.
 
-Keep the **shovel servo** unplugged until step 5a has passed (it is first powered in step 6), and the **indexer motor**
-unplugged until step 7, except for its low-power check in step 1.
+Keep the **shovel servo** unplugged through step 5a; plug it in at step 6, only after 5a has passed. Keep the **indexer
+motor** unplugged until step 7, except for its low-power check in step 1.
 
 If the robot loses its position and the turret then finds its zero again by itself, the next position can be wrong by the
 turret's error, more the farther the HIVE is. Drive by eye, and zero the turret again in INIT before the next run.
