@@ -153,12 +153,6 @@ public final class AirPhysics {
     private double grow;
     private final Ball[] act;
     private int nAct;
-    /** NECTAR our robot put in a FLOWER (G410), NECTAR it took out of one (G418), and balls it pushed off the field (G405). */
-    int nectarIn;
-    int nectarOut;
-    int ejected;
-    /** Our robot touches a ball that fell out of a tipped HIVE and has touched nothing else (G409). */
-    boolean caughtSpill;
     /** Balls that came to rest in a red or blue up CELL after a launch. */
     public int made;
 
@@ -251,8 +245,6 @@ public final class AirPhysics {
 
     void step(double h, long endNs, RobotTruth robot) {
         int n = Math.max(1, (int) Math.ceil(h / STEP_S - 1e-9));
-        ours = robot;
-        caughtSpill = false;
         double to = robot == null ? 180.0 : robot.shovelAlphaDeg();
         bailRate = Double.isNaN(bailDeg) ? 0.0 : StrictMath.toRadians(to - bailDeg) / h;
         bailDeg = to;
@@ -287,6 +279,7 @@ public final class AirPhysics {
                 q[3] = keep * vx;
                 q[4] = keep * vy;
             }
+            b.driven &= !b.live();
         }
         for (Ball b : balls) {
             if (b.where == Ball.Where.HIVE || b.where == Ball.Where.FLIGHT) {
@@ -301,17 +294,13 @@ public final class AirPhysics {
                     b.shot = false;
                 } else if (b.where == Ball.Where.HIVE && cell < 0) {
                     b.where = Ball.Where.FLIGHT;
-                    b.spilling = true;
                 }
                 publish(b);
             }
             boolean floor = b.where == Ball.Where.FLOOR && b.lively;
             if (floor || b.where == Ball.Where.FLIGHT || b.where == Ball.Where.FLOWER || b.where == Ball.Where.BED) {
                 int f = tubeOf(b);
-                boolean was = b.where == Ball.Where.FLOWER;
                 if (f >= 0) {
-                    nectarIn += !was && b.where != Ball.Where.BED && b.piece == Ball.NECTAR && (b.shot || b.driven) ? 1 : 0;
-                    b.spilling = false;
                     b.where = Ball.Where.FLOWER;
                     b.lively = false;
                     b.flower = f;
@@ -321,13 +310,9 @@ public final class AirPhysics {
                             && Math.abs(aside(b, robot)) < SimTruth.BED_HALF_Y_M ? Ball.Where.BED : Ball.Where.FLIGHT;
                     b.asleep = false;
                 }
-                nectarOut += was && f < 0 && b.piece == Ball.NECTAR && b.where == Ball.Where.BED ? 1 : 0;
                 publish(b);
                 ground(b, h, endNs, robot);
             }
-        }
-        for (Ball b : balls) {
-            b.driven &= !b.live();
         }
         for (int f = 0; f < 4; f++) {
             boolean still = robot == null || Math.hypot(robot.xM() - SimTruth.flowerX[f], robot.yM() - SimTruth.flowerY[f]) > 0.5;
@@ -352,8 +337,6 @@ public final class AirPhysics {
         if (b.x < w[0] || b.x > w[1] || b.y < w[2] || b.y > w[3]) {
             if (down && b.outNs == Long.MIN_VALUE) {
                 b.outNs = endNs;
-                ejected += b.shot || !b.swept ? 0 : 1;
-                b.swept = false;
             }
             if (b.outNs != Long.MIN_VALUE && endNs >= b.outNs + (long) (SimTruth.RETURN_S * 1e9)) {
                 b.where = Ball.Where.OUT;                 // a person picks it up
@@ -365,7 +348,6 @@ public final class AirPhysics {
             b.where = Ball.Where.FLOOR;
             b.lively = true;
             b.shot = false;
-            b.spilling = false;
             b.missedCapture = false;
         }
         if (b.where == Ball.Where.FLOOR && b.z < r + 0.001 && Math.abs(b.fly.s[5]) < 0.05 && !stirred(b, 0.03, h, robot)) {
@@ -778,8 +760,6 @@ public final class AirPhysics {
 
     private void tile(Ball b, int pass) {
         if (b.fly.s[2] < b.radius()) {
-            b.spilling = false;
-            b.swept = false;
             onTile(b, pass);
             push(b, 0.0, 0.0, 1.0, b.radius() - b.fly.s[2]);
         }
@@ -791,15 +771,6 @@ public final class AirPhysics {
     }
 
     private double[] bedOut;
-    private RobotTruth ours;
-
-    /** Our robot touches it. */
-    private void touched(Ball b) {
-        b.driven = true;
-        b.swept = true;
-        caughtSpill |= b.spilling;
-        b.spilling = false;
-    }
 
     /** How far {@code b} is pressed into the shovel bed, and the level way out of it. */
     boolean bedPress(Ball b, RobotTruth t, double[] out) {
@@ -838,7 +809,7 @@ public final class AirPhysics {
         double vx = t.vxMps() - t.omegaRadPerS() * (b.fly.s[1] - t.yM());
         double vy = t.vyMps() + t.omegaRadPerS() * (b.fly.s[0] - t.xM());
         if (d < r && d > 1e-9) {
-            touched(b);
+            b.driven = true;
             ex /= d;
             ez /= d;
             if (bedOut != null) {
@@ -1023,7 +994,7 @@ public final class AirPhysics {
                 skirt = lx > front && IntakeCapture.outOfSkirt(lx, ly, r, skirtOut);
             }
             if (skirt) {
-                touched(b);
+                b.driven = true;
                 double c = StrictMath.cos(robot.headingRad());
                 double s = StrictMath.sin(robot.headingRad());
                 double nx = c * skirtOut[0] - s * skirtOut[1];
@@ -1098,9 +1069,6 @@ public final class AirPhysics {
             by = b.radius() + top - q[2];
         }
         b.driven = true;
-        if (t == ours) {
-            touched(b);
-        }
         double l = Math.sqrt(nx * nx + ny * ny + nz * nz);
         nx /= l;
         ny /= l;
