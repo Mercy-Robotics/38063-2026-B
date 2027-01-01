@@ -91,7 +91,10 @@ public final class ShotParams {
     public double descentMinRad = 20.0 * DEG;
     public double descentMaxRad = 65.0 * DEG;
     public double arriveMaxMps = 5.5;
-    public double approachLimitRad = 55.0 * DEG;
+    /** Steepest shot off the CELL's axis, robot still: contact-simulated balls hold to 65 deg (70 deg: few fire). */
+    public double approachLimitRad = 65.0 * DEG; // MEASURE
+    /** The same while driving: past 55 deg the simulated moving shot misses more (0.82 made at 55 to 65 deg). */
+    public double sotmApproachLimitRad = 55.0 * DEG; // MEASURE
     public double lobDescentMinRad = 78.0 * DEG;
     public double lobAimLongM = 0.0075; // VERIFY
     public double lobSeatSdM = 0.002; // VERIFY
@@ -118,8 +121,8 @@ public final class ShotParams {
     public double fixFullAgeS = 0.5;
     public double qPoseDegraded = 0.7;
     public double autoFireMinConf = 85.0;
-    public double autoFireMinP = 0.80;
-    public double autoFireKeepP = 0.75;
+    public double autoFireMinP = 0.70;
+    public double autoFireKeepP = 0.65;
     public int autoFireLoops = 2;
     public double assistMinP = 0.50;
     public double autoMinP = 0.75;
@@ -131,7 +134,7 @@ public final class ShotParams {
     public double turretOnEnterRad = 1.0 * DEG;
     public double turretOnStayRad = 1.5 * DEG;
     public double turretClampMarginRad = 2.0 * DEG;
-    public double hoodOnRad = 0.8 * DEG;
+    public double hoodOnRad = 1.5 * DEG;
     public double volleyGapS = 0.5;
     public double tiltFireMaxRad = 5.0 * DEG;
     public double rockingMaxRadPerS = 0.3;
@@ -139,8 +142,8 @@ public final class ShotParams {
     public double liftMovingMps = 0.005;
     public double lowBatteryV = 10.5;
     public double verifyMaxAgeS = 0.060; // VERIFY
-    public double sotmMaxSpeedMps = 0.50;
-    public double sotmMaxRadialMps = 0.30;
+    public double sotmMaxSpeedMps = Double.parseDouble(System.getProperty("sotmV", "0.80"));
+    public double sotmMaxRadialMps = Double.parseDouble(System.getProperty("sotmR", "0.60"));
     public double sotmMaxYawRadPerS = 60.0 * DEG;
     public double sotmMaxAccelMps2 = 1.0;
     public double sotmMaxTurretRateFrac = 0.6;

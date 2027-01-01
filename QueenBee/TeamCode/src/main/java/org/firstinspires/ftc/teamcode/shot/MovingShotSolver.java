@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.shot;
 
+import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.firstinspires.ftc.teamcode.game.BallType;
 import org.firstinspires.ftc.teamcode.math.Vec3;
@@ -53,6 +54,7 @@ public final class MovingShotSolver {
     private boolean forceCold = true;
     private final ShotTarget lastTarget = new ShotTarget();
     private BallType lastPiece;
+    private int lastSlot;
     private boolean haveLast;
     private double lastPoseX;
     private double lastPoseY;
@@ -79,6 +81,7 @@ public final class MovingShotSolver {
     private final PieceSolve first = new PieceSolve();
     private final PieceSolve second = new PieceSolve();
     private final PieceSolve advice = new PieceSolve();
+    private final ShotTarget hiveMiddle = new ShotTarget();
     private final ShotTarget shifted = new ShotTarget();
     private final Vec3 rel = new Vec3();
     private final Vec3 camD = new Vec3();
@@ -116,6 +119,11 @@ public final class MovingShotSolver {
 
     public ShotSurface surface(int slot) {
         return surfaces[slot];
+    }
+
+    /** Scores the other lift state on the next solve that can. */
+    public void adviseLift() {
+        liftAdviceDue = true;
     }
 
     /** True holds the target and the pose offset, so a late fix cannot move a shot that is under way. */
@@ -192,6 +200,12 @@ public final class MovingShotSolver {
         int pieceIdx = slot == SLOT_POLLEN ? ShotParams.POLLEN : ShotParams.NECTAR;
         boolean hasTarget = target.valid && target.kind != ShotTarget.KIND_NONE;
         if (!hasTarget || surfaces[slot] == null) {
+            if ((haveLast || target.aim.x > 0.0) && in.poseValid) {
+                // the CELL is tipping or unknown: face the HIVE's middle, ready for either CELL, so the camera can tell
+                hiveMiddle.copyFrom(haveLast ? lastTarget : target);
+                hiveMiddle.aim.y = 0.5 * FieldConfig.FIELD_SIZE_M;
+                out.trackRad = faceTarget(hiveMiddle, in.xM, in.yM, in.thetaRad, in.turretRad);
+            }
             out.noShotBits = hasTarget ? NoShotReason.OUT_OF_SURFACE : NoShotReason.NO_TARGET;
             forceCold = true;
             return;
@@ -206,6 +220,15 @@ public final class MovingShotSolver {
             th = latchTheta + (odoTheta - latchOdoTheta);
         }
 
+        out.trackRad = faceTarget(target, x, y, th, in.turretRad);
+        if (haveLast && piece != lastPiece && !forceCold && !lob && warmValid[lastSlot]) {
+            // the next ball of a volley keeps the elevation: only the wheel changes with its type
+            warmTheta[slot] = warmTheta[lastSlot];
+            lastPsiCmd[slot] = lastPsiCmd[lastSlot];
+            lastHoodCmd[slot] = lastHoodCmd[lastSlot];
+            warmValid[slot] = true;
+            lastPiece = piece;
+        }
         boolean cold = forceCold || swapped || !warmValid[slot] || !haveLast || !target.sameTargetAs(lastTarget)
                 || piece != lastPiece || poseJumped(in, x, y, dt);
         if (cold) {
@@ -218,6 +241,7 @@ public final class MovingShotSolver {
         cameraAimNow = cam != null && !lob && cam.active(in);
         usedCameraAim = cameraAimNow;
         search.beginLoop(in, release.tauS, cameraAimNow);
+        search.lockElevation = latched;
 
         PieceSolve s = first;
         solvePiece(in, target, slot, pieceIdx, cold, MAX_PASSES, s, in.turretRad, in.hoodRad);
@@ -242,8 +266,8 @@ public final class MovingShotSolver {
         double wheel = s.wheel * (1.0 + check.nudgeV[slot]);
         if (unknown) {
             if (second.feasible) {
-                wheel = sharedWheel(s, s.wheel * (1.0 + check.nudgeV[SLOT_POLLEN]), second,
-                        second.wheel * (1.0 + check.nudgeV[SLOT_NECTAR]));
+                wheel = 0.5 * (s.wheel * (1.0 + check.nudgeV[SLOT_POLLEN])
+                        + second.wheel * (1.0 + check.nudgeV[SLOT_NECTAR]));
             } else {
                 feasible = false;
                 bits |= second.bits;
@@ -310,29 +334,11 @@ public final class MovingShotSolver {
 
         lastTarget.copyFrom(target);
         lastPiece = piece;
+        lastSlot = slot;
         lastPoseX = x;
         lastPoseY = y;
         haveLast = true;
         out.lookups = search.lookups;
-    }
-
-    /**
-     * One wheel speed for either piece: both as many sigmas from the edge they would hit, the slower piece's top edge and
-     * the faster one's bottom edge. The plain mean favors the piece with more room.
-     */
-    private double sharedWheel(PieceSolve a, double wa, PieceSolve b, double wb) {
-        PieceSolve slow = wa <= wb ? a : b;
-        PieceSolve fast = slow == a ? b : a;
-        double lo = Math.min(wa, wb);
-        double hi = Math.max(wa, wb);
-        double kSlow = slow.vertPerVRel(scratch) / (lo * slow.sigVert);
-        double kFast = fast.vertPerVRel(scratch) / (hi * fast.sigVert);
-        if (!(kSlow > 0.0) || !(kFast > 0.0)) {
-            return 0.5 * (lo + hi);
-        }
-        double w = (slow.mVertPlus / slow.sigVert + kSlow * lo - fast.mVertMinus / fast.sigVert + kFast * hi)
-                / (kSlow + kFast);
-        return Math.max(lo, Math.min(hi, w));
     }
 
     private boolean applySwaps() {
@@ -388,7 +394,8 @@ public final class MovingShotSolver {
         boolean raised = KickerFeed.raised(in.liftM);
         s.begin(slot, pieceIdx, surfaces[slot], raised, feed.speed(raised, in.feedFrac));
         double lift = in.liftKnown ? in.liftM : 0.0;
-        cosApproach = StrictMath.cos(t.approachLimitRad);
+        boolean rolling = Math.hypot(in.vxMps, in.vyMps) > DriftLead.STILL_MAX_SPEED_MPS;
+        cosApproach = StrictMath.cos(rolling ? Math.min(t.approachLimitRad, p.sotmApproachLimitRad) : t.approachLimitRad);
         search.beginPiece(t, s, in.hoodFeedbackValid ? in.hoodRad : hood0);
 
         double psi = psi0;
@@ -440,7 +447,8 @@ public final class MovingShotSolver {
                 s.bits |= NoShotReason.WRONG_SIDE;
                 return false;
             }
-            if (cosAng < cosApproach) {
+            // a ball already in the feed keeps its aim: dropping the solution there points the turret without its lead
+            if (cosAng < cosApproach && !latched) {
                 s.bits |= NoShotReason.OFF_AXIS;
                 return false;
             }
@@ -484,6 +492,22 @@ public final class MovingShotSolver {
         }
         search.fillSigmas(s);
         return true;
+    }
+
+    /** The turret angle (0 is the robot's rear) toward the target's aim point, the turn nearest {@code nowRad} inside the limits. */
+    static double faceTarget(ShotTarget t, double x, double y, double th, double nowRad) {
+        double a = StrictMath.atan2(t.aim.y - y, t.aim.x - x) - th - Math.PI;
+        double turn = 2.0 * Math.PI;
+        a -= turn * Math.floor((a + Math.PI) / turn);
+        double best = a;
+        double now = Double.isFinite(nowRad) ? nowRad : 0.0;
+        for (int k = -1; k <= 1; k++) {
+            double c = a + k * turn;
+            if (Math.abs(c) <= QbConfig.Turret.SOFT_LIMIT_RAD && Math.abs(c - now) < Math.abs(best - now)) {
+                best = c;
+            }
+        }
+        return best;
     }
 
     /** Scores the other lift state with one warm search. */

@@ -5,18 +5,28 @@ import org.firstinspires.ftc.teamcode.game.Alliance;
 import java.util.SplittableRandom;
 
 /**
- * S1 color sensor: types a ball only if it was in the window for half the integration period, then right with
- * probability 0.98 [est]; else washed out. Fast balls are often missed.
+ * S1, a REV Color Sensor V3 behind the window in wall L. It measures by itself at a fixed rate: the distance in one short
+ * flash, the color over {@link #INTEGRATION_S}; a read gets the last finished measurement. It looks along seven rays at the
+ * ball's wall, or through a hole at the far wall. A color is right with probability 0.98 [est], or washed out when too
+ * little light came back.
  */
 public final class S1Model {
-    /** Integration period (s): about 24 ms [VERIFY the Color V3 setting]. */
-    public static final double INTEGRATION_S = 0.024;
+    /** The color's integration at 16 bits (s, chip data sheet). */
+    public static final double INTEGRATION_S = 0.025;
+    /** Time between measurements (s): the robot sets 25 ms; the SDK's own default is 100 ms. */
+    public static final double PERIOD_S = Double.parseDouble(System.getProperty("s1Period", "0.025"));
+    /** The chip: 2.2 mm behind wall L's face, this far left of and above the lane (m, CAD). */
+    private static final double CHIP_Y_M = 0.0545;
+    private static final double CHIP_Z_M = 0.0475;
+    /** The lane's floor (m) and half the sensor's view (rad) [est]. */
+    private static final double LANE_Z_M = 0.006;
+    private static final double VIEW_RAD = 0.21;
+    /** The color needs this share of the light an unbroken wall gives back [est]. */
+    private static final double MIN_LIGHT = 0.5;
     /** Right color when seen [est]. */
     public static final double P_CORRECT = 0.98;
     /** What S1 reports with nothing in front of it [est]. */
     public static final double EMPTY_DIST_MM = 200.0;
-    /** Proximity with a ball at the window (mm) [est]. */
-    public static final double BALL_DIST_MM = 12.0;
     /** Hues (deg) of the pieces under S1's light [est, S1 bench test]. */
     public static final double HUE_POLLEN = 62.0;
     public static final double HUE_RED = 5.0;
@@ -41,52 +51,92 @@ public final class S1Model {
     public int typedCount;
     public int washedCount;
 
+    private long lastNs = Long.MIN_VALUE;
+    private long startNs;
+    private double got;
+    private Ball lit;
+    private Ball near;
+    private double share;
+
     public S1Model(long seed) {
         rng = new SplittableRandom(seed);
     }
 
-    /** One read at {@code tNs} over the path's balls. */
-    public void read(IndexerPath path, long tNs) {
-        long periodNs = (long) (INTEGRATION_S * 1e9);
-        long from = tNs - periodNs;
-        Ball best = null;
-        long bestNs = 0L;
-        boolean anyAtWindow = false;
+    /** One physics step: the chip measures on its own clock. */
+    public void sample(IndexerPath path, long tNs) {
+        if (lastNs == Long.MIN_VALUE) {
+            lastNs = tNs;
+            startNs = tNs;
+            return;
+        }
+        double h = (tNs - lastNs) * 1e-9;
+        lastNs = tNs;
+        double in = (tNs - startNs) * 1e-9;
+        if (in <= INTEGRATION_S + 1e-9) {
+            near = null;
+            light(path);
+            if (near != null && near != lit) {
+                if (got * 2.0 < in) {
+                    got = 0.0; // the newer ball has most of the time left
+                    lit = near;
+                }
+            }
+            got += near == lit && near != null ? h * Math.min(1.0, share) : 0.0;
+        }
+        if (in >= PERIOD_S - 1e-9) {
+            startNs = tNs;
+            near = null;
+            publish(light(path));
+            got = 0.0;
+            lit = null;
+        }
+    }
+
+    /** The mean of 1/d^2 over the view; {@link #near} is the ball in it, {@link #share} its light against a whole wall's. */
+    private double light(IndexerPath path) {
+        double best = 0.0;
         for (int i = 0; i < path.count; i++) {
             Ball b = path.balls[i];
-            if (b.s1EnterNs == Long.MIN_VALUE) {
+            double x = IndexerPath.S1_S - b.s;
+            if (Math.abs(x) > b.radius()) {
                 continue;
             }
-            long exit = b.s1ExitNs == Long.MAX_VALUE ? tNs : b.s1ExitNs;
-            long in = Math.min(exit, tNs) - Math.max(b.s1EnterNs, from);
-            if (b.s1ExitNs == Long.MAX_VALUE) {
-                anyAtWindow = true;
+            double z = CHIP_Z_M - LANE_Z_M - b.radius();
+            double sum = 0.0;
+            for (int k = 0; k < 7; k++) {
+                double a = k * Math.PI / 3.0;
+                double w = k == 6 ? 0.0 : Math.sin(VIEW_RAD);
+                double d = BallHoles.range(b, x, CHIP_Y_M, z, w * Math.cos(a), -Math.sqrt(1.0 - w * w), w * Math.sin(a));
+                sum += 1.0 / (d * d) / 7.0;
             }
-            if (in > bestNs) {
-                bestNs = in;
-                best = b;
+            if (sum > best) {
+                best = sum;
+                near = b;
+                double whole = CHIP_Y_M - b.radius();
+                share = sum * whole * whole;
             }
         }
+        return best;
+    }
+
+    private void publish(double inv) {
         typed = null;
         typedRight = false;
-        if (best != null && bestNs * 2 >= periodNs) {
+        distMm = inv > 0.0 ? Math.min(EMPTY_DIST_MM, 1000.0 / Math.sqrt(inv)) : EMPTY_DIST_MM;
+        if (lit != null && got >= MIN_LIGHT * INTEGRATION_S) {
             boolean right = rng.nextDouble() < P_CORRECT;
-            double hue = right ? hueOf(best) : wrongHue(best);
-            set(hue, SAT_SEEN, 0.8);
-            distMm = BALL_DIST_MM;
-            typed = best;
+            set(right ? hueOf(lit) : wrongHue(lit), SAT_SEEN, 0.8);
+            typed = lit;
             typedRight = right;
             typedCount++;
-        } else if (best != null || anyAtWindow) {
+        } else if (lit != null || inv > 0.0) {
             set(HUE_POLLEN, SAT_WASHED, 0.5);
-            distMm = BALL_DIST_MM + 10.0;
             washedCount++;
         } else {
             red = 0;
             green = 0;
             blue = 0;
             alpha = 0;
-            distMm = EMPTY_DIST_MM;
         }
     }
 

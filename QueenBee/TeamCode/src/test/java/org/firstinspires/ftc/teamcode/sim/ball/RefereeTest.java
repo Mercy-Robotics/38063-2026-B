@@ -66,6 +66,25 @@ public class RefereeTest {
         assertEquals(1, ref.fouls(Referee.Rule.G408));
     }
 
+    /** Manual TU16, section 11.4: five balls twice or more is one MAJOR per MATCH; opponent NECTAR is a card only. */
+    @Test
+    public void repeatsCostOneMajorPerMatchAndG408OnlyACard() {
+        RobotTruth.Simple r = new RobotTruth.Simple();
+        MatchTimeline clock = new MatchTimeline();
+        Referee five = new Referee(Alliance.RED);
+        Referee nectar = new Referee(Alliance.RED);
+        for (int i = 1; i <= 3; i++) {
+            five.step(2 * i * S, clock, r, Referee.MAX_CONTROLLED + 1, 0);
+            five.step((2 * i + 1) * S, clock, r, 0, 0);
+            nectar.step(2 * i * S, clock, r, 1, 1);
+            nectar.step((2 * i + 1) * S, clock, r, 0, 0);
+            assertEquals("a warning first", i > 1, five.yellowCard());
+            assertEquals(i > 1 ? Referee.MAJOR : 0, five.penalty());
+        }
+        assertEquals(0, nectar.penalty());
+        assertEquals(true, nectar.yellowCard());
+    }
+
     @Test
     public void theBallWorldCountsOpponentNectarInThePath() {
         RobotTruth.Simple r = new RobotTruth.Simple();
@@ -82,13 +101,13 @@ public class RefereeTest {
     public void g417FlagsTheFootprintOnAHiveLeg() {
         RobotTruth.Simple r = new RobotTruth.Simple();
         double mid = FieldConfig.FIELD_SIZE_M / 2.0;
-        r.x = FieldConfig.HIVE_RED_CENTER_X_M + FieldConfig.HIVE_FRAME_WIDTH_M / 2.0;
+        r.x = mid + FieldConfig.HIVE_FRAME_WIDTH_M / 2.0;
         r.y = mid + FieldConfig.HIVE_FRAME_DEPTH_M / 2.0;
         assertTrue(Referee.onHiveLeg(r));
         r.x = 0.5;
         r.y = 0.5;
         assertFalse(Referee.onHiveLeg(r));
-        r.x = FieldConfig.HIVE_RED_CENTER_X_M + FieldConfig.HIVE_FRAME_WIDTH_M / 2.0 + IntakeCapture.HALF_LENGTH_M
+        r.x = mid + FieldConfig.HIVE_FRAME_WIDTH_M / 2.0 + IntakeCapture.HALF_LENGTH_M
                 + FieldConfig.HIVE_LEG_SIZE_M + 0.02;
         r.y = mid + FieldConfig.HIVE_FRAME_DEPTH_M / 2.0;
         assertFalse("clear of the leg by 2 cm", Referee.onHiveLeg(r));
@@ -154,6 +173,25 @@ public class RefereeTest {
         assertEquals(floor, w.floorCount());
         BallWorldTest.run(w, 0.2);
         assertEquals("one NECTAR on the LOADING ZONE tile", floor + 1, w.floorCount());
+        assertEquals(1, w.human().entered[0]);
+    }
+
+    @Test
+    public void aTipInAutoBringsNoNectarBeforeTeleop() {
+        RobotTruth.Simple r = new RobotTruth.Simple();
+        BallWorld w = BallWorldTest.world(r);
+        int floor = w.floorCount();
+        for (int i = 0; i < 3; i++) {
+            w.hives().addToUpCell(Hives.RED, Ball.POLLEN, Alliance.RED, 0L, null);
+        }
+        BallWorldTest.run(w, 8.0);
+        w.clock.transition(w.nowNs());
+        BallWorldTest.run(w, 8.0);
+        assertEquals("hands off in AUTO and the transition (G401)", floor, w.floorCount());
+        assertEquals(HumanPlayer.AREA_NECTAR, w.human().inArea[0]);
+        w.clock.teleop(w.nowNs());
+        BallWorldTest.run(w, HumanPlayer.START_S + 0.1);
+        assertEquals("the one it earned, from the TELEOP start", floor + 1, w.floorCount());
         assertEquals(1, w.human().entered[0]);
     }
 

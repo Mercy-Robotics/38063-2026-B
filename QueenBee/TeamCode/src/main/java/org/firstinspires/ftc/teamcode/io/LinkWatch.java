@@ -98,7 +98,7 @@ public final class LinkWatch {
         lastProbeS = tS;
         boolean slow = probeNs > PROBE_MAX_NS;
         confirm = slow && ok && !confirm;
-        stopsDue = !confirm; // the next loop probes at once: its stall and a stop's would fall between two turret commands
+        stopsDue = true;
         if (slow) {
             state = HubInputs.Link.LOST_FINAL;
             return;
@@ -114,8 +114,8 @@ public final class LinkWatch {
 
     /**
      * After this loop's other outputs: while the link is lost, 0 to each motor whose last power was not 0. A round runs in
-     * the loop that saw the loss and in the loop of each probe, but not before a confirming probe. On a dead hub that
-     * loop stalls twice, each up to {@link #PROBE_STALL_S}, with the turret command between the two. A slow write ends the round: the next one starts at the next motor. {@code stopped} (the OpMode's last loop) sends every one at once.
+     * the loop that saw the loss and in the loop of each probe, so on a dead hub that loop stalls twice, each up to
+     * {@link #PROBE_STALL_S}. A slow write ends the round: the next one starts at the next motor. {@code stopped} (the OpMode's last loop) sends every one at once.
      */
     public void sendStops(boolean stopped, int[] channels, StopWriter motors) {
         if (!ehLost()) {

@@ -1,0 +1,6 @@
+Base: fullmatch/base7/src
+Item 1 (AUTO ball count hand-off), the G409 spill facts, and the shared wheel speed as the plain mean.
+The hole fix is separate: ../../hole-fix-match.patch (applies on top).
+
+main: Robot.java, io/MatchInputs.java, world/FlowerBelief.java, teleop/DriverIntent.java, superstructure/Superstructure.java, shot/MovingShotSolver.java
+test: AutoCountHandoffTest.java (new), SpillHoldTest.java (new)

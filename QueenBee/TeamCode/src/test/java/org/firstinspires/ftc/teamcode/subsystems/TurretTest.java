@@ -155,4 +155,24 @@ public class TurretTest {
         assertEquals(TurretWrap.turretForBearing(0.0), Turret.fieldLockDeg(Math.toRadians(90.0), Math.toRadians(90.0)),
                 1e-9);
     }
+
+    /** A velocity servo with a 30 ms lag: the turret stays on a target that turns at 100 deg/s. */
+    @Test
+    public void theTurretKeepsUpWithATurningRobot() {
+        Turret t = new Turret(null);
+        t.kP = 12.0 * org.firstinspires.ftc.teamcode.config.QbTuning.Turret.KP;
+        t.kV = org.firstinspires.ftc.teamcode.config.QbTuning.Turret.KV_V_PER_DEG_S;
+        double angle = -60.0;
+        double speed = 0.0;
+        for (int k = 0; k < 50; k++) {
+            double goal = -60.0 + 100.0 * 0.02 * k;
+            t.track(Math.toRadians(goal), 0.0, Math.toRadians(-100.0));
+            double p = t.update(raw(angle), 0.0, speed * Turret.COUNTS_PER_DEG, true, 12.0, 0.02);
+            speed += (p * Turret.TOP_DEG_PER_S - speed) * 0.02 / 0.05;
+            angle += speed * 0.02;
+            if (k > 25) {
+                assertEquals(goal, angle, 5.0);
+            }
+        }
+    }
 }

@@ -13,6 +13,8 @@ import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 import org.firstinspires.ftc.teamcode.core.Alerts;
 import org.firstinspires.ftc.teamcode.core.ComputeWorker;
 import org.firstinspires.ftc.teamcode.core.LoopContext;
+import org.firstinspires.ftc.teamcode.game.Alliance;
+import org.firstinspires.ftc.teamcode.game.BallType;
 import org.firstinspires.ftc.teamcode.game.HiveModel;
 import org.firstinspires.ftc.teamcode.game.TagMap;
 import org.firstinspires.ftc.teamcode.io.Inputs;
@@ -210,25 +212,86 @@ public class RobotShotWiringTest {
         assertFalse(b.fire.isBlocked(FireReason.NO_RECENT_FIX));
     }
 
-    /** Also with the pose LOST, where the tags never check the zero: a fix by it agrees with it, so shots go again. */
+    private static void fire(Bench b) {
+        b.step.sources().ballFired = true;
+        b.step.sources().firedPiece = BallType.POLLEN;
+        b.step.sources().firedTimeS = b.step.inputs().tNowS;
+        b.update(true, false);
+        b.step.sources().ballFired = false;
+        b.update(true, false);
+    }
+
     @Test
-    public void anUncheckedZeroBlocksUntilAFixNewerThanItsReHome() {
+    public void aFullCellHoldsTheRestAndAimsAtTheNextOne() {
         Bench b = new Bench();
-        b.io.turret.connected = true;
-        MechSources m = b.step.sources();
-        m.wired = true;
-        m.turretZeroValid = true;
-        m.turretZeroAgeS = 0.5;
-        b.pose.fixAgeS = 0.6;
+        b.step.sources().wired = true;
+        b.io.match.opModeKind = MatchInputs.Kind.AUTO;
+        b.io.match.phase = MatchInputs.Phase.INIT;
         b.update(true, false);
-        assertTrue(b.fire.isBlocked(FireReason.ZERO_INVALID));
-        b.pose.fixAgeS = 0.4;
+        b.io.match.phase = MatchInputs.Phase.RUNNING;
         b.update(true, false);
-        assertFalse(b.fire.isBlocked(FireReason.ZERO_INVALID));
-        m.turretZeroAgeS = Double.POSITIVE_INFINITY; // checked
-        b.pose.fixAgeS = Double.POSITIVE_INFINITY;
+        int up = b.step.inputs().target.id;
+        fire(b);
+        fire(b);
+        assertFalse(b.step.inputs().tipDue);
+        assertFalse(b.sol.nextCell);
+        assertEquals(up, b.step.inputs().target.id);
+        b.step.sources().feedWindowOpen = true;
+        fire(b);
+        assertTrue(b.step.inputs().tipDue);
+        assertEquals("the aim stays while the ball leaves", up, b.step.inputs().target.id);
+        b.step.sources().feedWindowOpen = false;
         b.update(true, false);
-        assertFalse(b.fire.isBlocked(FireReason.ZERO_INVALID));
+        assertEquals(up ^ 1, b.step.inputs().target.id);
+        assertTrue(b.sol.nextCell);
+        assertEquals("the localizer keeps the real up CELL", up % 2, b.step.goalCell());
+        assertTrue(b.fire.isBlocked(FireReason.HIVE_TIPPING));
+        assertEquals(FireReasons.SUB_TIP_DUE, b.fire.subOf(FireReason.HIVE_TIPPING));
+    }
+
+    @Test
+    public void noShotInASwingAndTheAimGoesToTheNextCell() {
+        Bench b = new Bench();
+        b.step.sources().wired = true;
+        for (int i = 0; i < 4; i++) {
+            b.hives.reportFit(TagMap.HIVE_RED, HiveModel.FIT_AUD_UP, b.ctx.nowNs);
+            b.ctx.nowNs += 80_000_000L;
+        }
+        b.hives.reportFit(TagMap.HIVE_RED, HiveModel.FIT_NEITHER, b.ctx.nowNs);
+        b.update(true, false);
+        int up = b.step.goalHive() < 0 ? b.step.inputs().target.id : -1;
+        assertTrue(b.fire.isBlocked(FireReason.HIVE_TIPPING));
+        for (int i = 0; i < 25; i++) {
+            b.update(true, false);
+            assertTrue("loop " + i, b.fire.isBlocked(FireReason.HIVE_TIPPING));
+        }
+        assertEquals(up ^ 1, b.step.inputs().target.id);
+        assertTrue(b.sol.nextCell);
+    }
+
+    @Test
+    public void theOtherCellIsTheTargetTheModelGivesAfterATip() {
+        HiveModel aud = new HiveModel();
+        HiveModel rear = new HiveModel();
+        aud.assume(TagMap.HIVE_RED, true);
+        rear.assume(TagMap.HIVE_RED, false);
+        ShotTarget a = new ShotTarget();
+        ShotTarget r = new ShotTarget();
+        aud.target(Alliance.RED, 0L, a);
+        rear.target(Alliance.RED, 0L, r);
+        a.toOtherCell();
+        assertEquals(r.id, a.id);
+        assertSameVec(r.aim, a.aim);
+        assertSameVec(r.origin, a.origin);
+        assertSameVec(r.normal, a.normal);
+        assertSameVec(r.widthAxis, a.widthAxis);
+        assertSameVec(r.heightAxis, a.heightAxis);
+    }
+
+    private static void assertSameVec(Vec3 want, Vec3 got) {
+        assertEquals(want.x, got.x, 1e-9);
+        assertEquals(want.y, got.y, 1e-9);
+        assertEquals(want.z, got.z, 1e-9);
     }
 
     private static void assertUntrusted(Bench b, String what) {

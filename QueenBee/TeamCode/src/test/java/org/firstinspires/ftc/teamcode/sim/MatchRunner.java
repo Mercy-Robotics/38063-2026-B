@@ -2,7 +2,6 @@ package org.firstinspires.ftc.teamcode.sim;
 
 import org.firstinspires.ftc.teamcode.Robot;
 import org.firstinspires.ftc.teamcode.RobotHooks;
-import org.firstinspires.ftc.teamcode.RobotState;
 import org.firstinspires.ftc.teamcode.config.Topics;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.firstinspires.ftc.teamcode.core.KineticPort;
@@ -31,6 +30,8 @@ public final class MatchRunner {
     public final Robot robot;
     private final KineticPort kinetic;
     private TruthSink truthSink;
+    private org.firstinspires.ftc.teamcode.superstructure.TurretZero.Carry carry = new org.firstinspires.ftc.teamcode.superstructure.TurretZero.Carry();
+    private org.firstinspires.ftc.teamcode.world.FlowerBelief.Carry flowerCarry = new org.firstinspires.ftc.teamcode.world.FlowerBelief.Carry();
     private long loopStartNs;
     private long loops;
 
@@ -52,6 +53,8 @@ public final class MatchRunner {
             h = h.withInlineRebuild(true); // the sim runs practice rebuilds inline, one row per INIT loop
         }
         robot = new Robot(parts, () -> loopStartNs, loopTimerNanos, this.kinetic, h);
+        robot.turretCarry(carry);
+        robot.flowerCarry(flowerCarry);
         if (options.estMode >= 0) {
             robot.localization().localizer().setEstimatorMode(options.estMode);
         }
@@ -66,9 +69,13 @@ public final class MatchRunner {
         parts = prior.parts;
         kinetic = prior.kinetic;
         loopStartNs = prior.loopStartNs;
-        robot = new Robot(parts, () -> loopStartNs, timing::cursorNs, kinetic,
-                h.withShotSurfaces(SimShotSurfaces.COMMITTED));
-        RobotState s = prior.robot.state();
+        h = h.withShotSurfaces(SimShotSurfaces.COMMITTED);
+        robot = new Robot(parts, () -> loopStartNs, timing::cursorNs, kinetic, h);
+        carry = prior.carry;
+        flowerCarry = prior.flowerCarry;
+        robot.turretCarry(carry);
+        robot.flowerCarry(flowerCarry);
+        org.firstinspires.ftc.teamcode.RobotState s = prior.robot.state();
         robot.seedPose(s.xM, s.yM, s.headingRad);
     }
 

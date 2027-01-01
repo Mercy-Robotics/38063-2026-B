@@ -361,16 +361,6 @@ public final class SimWorld {
         turret.zeroLossRad += rad;
     }
 
-    /** Something holds the turret off its -200 deg stop, {@code shortRad} before it. */
-    public void turretObstacle(double shortRad) {
-        turret.lowStopRad = -turret.stopRad + shortRad;
-    }
-
-    /** No tag is seen for {@code seconds}. */
-    public void hideTags(double seconds) {
-        tagCamera.dropout(nowNs() * 1e-9, nowNs() * 1e-9 + seconds);
-    }
-
     /** A bump: the pods are lifted for {@code seconds} and the hub IMU reads {@code tiltRad} of pitch meanwhile. */
     public void bump(double seconds, double tiltRad) {
         bumpLeftS = seconds;
@@ -627,6 +617,9 @@ public final class SimWorld {
     /** A standing partner robot: it blocks the wall cones and camera, not the chassis. */
     public void partnerRobot(double xM, double yM, double headingRad) {
         blockers().addRobot(xM, yM, headingRad);
+        if (balls != null) {
+            balls.other(3, xM, yM, headingRad, 0.0, 0.0, 0.0, FieldBlockers.ROBOT_SIDE_M / 2.0);
+        }
         partner = true;
         partnerXM = xM;
         partnerYM = yM;
@@ -654,6 +647,12 @@ public final class SimWorld {
 
     public double indexerPower() {
         return indexer.power.value;
+    }
+
+    /** Runs the roller and the indexer without a robot program (contact tests). */
+    public void runIntake(double roller, double feed) {
+        intake.power.schedule(roller, nowNs());
+        indexer.power.schedule(feed, nowNs());
     }
 
     public double intakePower() {

@@ -7,7 +7,7 @@ import java.util.SplittableRandom;
  * sizes are made up for the test (a cube's faces, edges, and corners), not a maker's model. A ball at rest reads
  * clear in about 6% (POLLEN) and 10% (NECTAR) of the ways it can lie, as the real balls do (about 6% and 9%).
  */
-public final class BeamHoles {
+final class BeamHoles {
     private static final double WALL_M = 0.002;
     private static final double[] HOLE_R_M = {0.0055, 0.009};
     private static final double[][] AXES = axes();
@@ -35,7 +35,7 @@ public final class BeamHoles {
     }
 
     /** A way a ball can lie: a random turn, as a unit quaternion (x, y, z, w). */
-    public static double[] turn(int seed) {
+    static double[] turn(int seed) {
         SplittableRandom r = new SplittableRandom(seed);
         double u = r.nextDouble();
         double a = 2.0 * Math.PI * r.nextDouble();
@@ -48,7 +48,7 @@ public final class BeamHoles {
      * True if the ball stops all of the beam, {@code ds} ahead of its center, rolled by {@code roll} about the beam's
      * axis. A few percent of the light is enough to read clear. {@code piece}: 0 POLLEN, 1 NECTAR.
      */
-    public static boolean blocks(int piece, double r, double[] q, double roll, double ds) {
+    static boolean blocks(int piece, double r, double[] q, double roll, double ds) {
         for (double[] ray : RAYS) {
             if (clear(piece, r, q, roll, ds + ray[0] * LENS_R_M, ray[1] * LENS_R_M)) {
                 return false;

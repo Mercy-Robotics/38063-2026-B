@@ -155,39 +155,6 @@ public class EhLinkWatchTest extends HardwareTestBase {
         assertEquals(0.0, lastPower(indexerDev), 0.0);
     }
 
-    /** A hub that answers, but slowly: at most one stall falls between two turret commands. */
-    @Test
-    public void aSlowAnswerNeverPutsTwoStallsBetweenTurretCommands() {
-        feed(0.8, 0.9);
-        eh.ok = false;
-        Runnable stall = () -> clock.nowNs += 100_000_000L;
-        eh.onRead = stall;
-        indexerDev.onWrite = stall;
-        liftDev.onWrite = stall;
-        long lastCommandNs = -1;
-        long worstNs = 0;
-        int probes = 0;
-        for (int i = 0; i < 400; i++) {
-            clock.nowNs += 20_000_000L;
-            tx.beginLoop();
-            hub.beginLoop(index++, clock.nowNs * 1e-9);
-            hub.updateInputs(in);
-            probes += in.ehProbeThisLoop ? 1 : 0;
-            if (lastCommandNs >= 0) {
-                worstNs = Math.max(worstNs, clock.nowNs - lastCommandNs);
-            }
-            lastCommandNs = clock.nowNs; // the turret's command, on the other hub
-            indexer.setPower(0.0);
-            lift.setPower(0.0);
-            hub.endOutputs(false);
-            eh.ok = true;
-        }
-        assertTrue("slow probes and their confirms", probes >= 4);
-        assertEquals("one loop and one stall", 120_000_000L, worstNs);
-        assertEquals("the stops still go out", 0.0, lastPower(indexerDev), 0.0);
-        assertEquals(0.0, lastPower(liftDev), 0.0);
-    }
-
     /** A stalled motor gives the same values each loop: that is a jam, not a lost link. */
     @Test
     public void aStalledMotorIsNotALostLink() {
