@@ -804,7 +804,8 @@ public final class RulePlanner implements TaskPlanner {
 
     /** The fastest free score spot from (x, y, h), written into {@code t} when given; returns its drive time (+inf: none). */
     private double bestSpot(WorldSnapshot w, double x, double y, double h, Task t) {
-        spots.setAudienceUp(w.ourUpIsAudience != otherSide);
+        // The spots are built for RED and turned half a turn for BLUE, which swaps the audience side and the rear.
+        spots.setAudienceUp((w.ourUpIsAudience != otherSide) != (alliance == Alliance.BLUE));
         spots.update(alliance);
         double best = Double.POSITIVE_INFINITY;
         int pick = -1;

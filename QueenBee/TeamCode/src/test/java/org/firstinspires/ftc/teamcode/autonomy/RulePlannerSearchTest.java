@@ -46,6 +46,18 @@ public class RulePlannerSearchTest {
     }
 
     @Test
+    public void blueShootsFromTheSideItsCellIsUpOn() {
+        rules.context(Alliance.BLUE, 100.0, null);
+        w.xM = 2.7;
+        w.yM = 1.8;
+        w.heldCount = 4;
+        w.ourUpIsAudience = true;
+        Task t = plan();
+        assertTrue("audience side, not " + t.yM, t.yM < 1.8);
+        assertTrue("our HIVE's half, not " + t.xM, t.xM > 1.8);
+    }
+
+    @Test
     public void withNoBallsItGoesFromOneLookPointToTheNext() {
         Task a = plan();
         assertEquals(TaskKind.SCAN, a.kind);
