@@ -123,6 +123,7 @@ public class TaskExecutorTest {
     public void shootStopsAtAGoodShotOnTheWay() {
         task(TaskKind.SHOOT, PlanField.SPOT_FR_PRE, PlanField.spotX(PlanField.SPOT_FR_PRE),
                 PlanField.spotY(PlanField.SPOT_FR_PRE), PlanField.spotH(PlanField.SPOT_FR_PRE));
+        snap.ourUpIsAudience = false;
         s.xM = 0.8;
         s.yM = 2.8;
         s.headingRad = Math.PI / 2.0;
@@ -261,6 +262,17 @@ public class TaskExecutorTest {
     }
 
     @Test
+    public void aStopForTheNextCellEndsWhenTheTipDoesNotCome() {
+        snap.ourUpIsAudience = true;
+        snap.tipDue = true;
+        task(TaskKind.SHOOT, PlanField.SPOT_FR_PRE, PlanField.spotX(PlanField.SPOT_FR_PRE),
+                PlanField.spotY(PlanField.SPOT_FR_PRE), PlanField.spotH(PlanField.SPOT_FR_PRE));
+        assertEquals(TaskExecution.Status.RUNNING, tick());
+        snap.tipDue = false;
+        assertEquals(TaskExecution.Status.FAILED, tick());
+    }
+
+    @Test
     public void aBlockedLegFailsSoonInsteadOfWaitingForItsTimeout() {
         s.sup.heldCount = 0;
         s.poseValid = true;
@@ -331,6 +343,7 @@ public class TaskExecutorTest {
         task(TaskKind.SHOOT, PlanField.SPOT_FR_PRE, PlanField.spotX(PlanField.SPOT_FR_PRE),
                 PlanField.spotY(PlanField.SPOT_FR_PRE), PlanField.spotH(PlanField.SPOT_FR_PRE));
         t.count = 4;
+        snap.ourUpIsAudience = false;
         ex.start(t);
         tick();
         assertEquals(Requests.ShovelAsk.READY, req.shovel);
