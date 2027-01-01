@@ -43,7 +43,7 @@ public final class BallColorProcessor implements VisionProcessor {
     private static final double SIGN_MIN_ASPECT = 1.7;
     private static final double SIGN_MAX_ASPECT = 4.5;
     /** YCrCb ranges of POLLEN, RED NECTAR, and BLUE NECTAR. */
-    private static final Scalar[] LO = {new Scalar(90, 135, 0), new Scalar(30, 165, 60), new Scalar(20, 50, 150)};
+    private static final Scalar[] LO = {new Scalar(70, 135, 0), new Scalar(30, 165, 60), new Scalar(20, 50, 150)};
     private static final Scalar[] HI = {new Scalar(255, 190, 95), new Scalar(210, 255, 135), new Scalar(210, 125, 255)};
     private static final Scalar GREEN_LO = scalar(PixelRules.PIPE_GREEN_LO);
     private static final Scalar GREEN_HI = scalar(PixelRules.PIPE_GREEN_HI);
@@ -66,6 +66,7 @@ public final class BallColorProcessor implements VisionProcessor {
     private final byte[] yccBytes = new byte[W * H * 3];
     private final byte[] obstacleBytes = new byte[W * H];
     private final byte[] maskBytes = new byte[W * H];
+    private final int[] labelInts = new int[W * H];
     private final int[] stat = new int[5];
     private final double[] cls = new double[3];
     private final int[] ballBoxes = new int[4 * WebcamInputs.MAX_DETECTIONS];
@@ -191,7 +192,8 @@ public final class BallColorProcessor implements VisionProcessor {
                 out.flowerBlobs++;
             }
             if (m != WebcamOutputs.MODE_MOUTH && c > 0
-                    && PixelRules.isSign(w, h, area, SIGN_MIN_ASPECT, SIGN_MAX_ASPECT)) {
+                    && PixelRules.isSign(w, h, area, SIGN_MIN_ASPECT, SIGN_MAX_ASPECT)
+                    && !pinched(label, left, top, w, h)) {
                 if (out.signCount < WebcamInputs.MAX_SIGNS) {
                     int s = out.signCount++;
                     out.signX[s] = left + w / 2.0;
@@ -218,13 +220,19 @@ public final class BallColorProcessor implements VisionProcessor {
         }
     }
 
+    private boolean pinched(int label, int left, int top, int w, int h) {
+        labels.get(0, 0, labelInts);
+        return PixelRules.isPinched(labelInts, W, label, left, top, w, h);
+    }
+
     private boolean inFlowerBox(int x, int y) {
         return x >= boxLeft && x <= boxRight && y >= boxTop && y <= boxBottom;
     }
 
     private void countFlowerPixels(WebcamInputs out, Mat mask, int c) {
         mask.get(0, 0, maskBytes);
-        int px = PixelRules.countBox(maskBytes, W, H, boxLeft, boxTop, boxRight, boxBottom);
+        double half = 0.5 * PixelRules.FLOWER_MIDDLE * boxW;
+        int px = PixelRules.countBox(maskBytes, W, H, (int) (boxX - half), boxTop, (int) (boxX + half), boxBottom);
         if (c == 0) {
             out.flowerYellowPx = px;
         } else if (c == 1) {
