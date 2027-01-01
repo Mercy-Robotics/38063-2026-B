@@ -21,6 +21,9 @@ public final class SpillKeepOut {
     /** Half the width the balls fall in: half the frame and their sideways drift (m). */
     static final double FALL_HALF_M = 0.5 * FieldConfig.HIVE_FRAME_WIDTH_M + 0.30;
 
+    /** A mid-tip shorter than this is the tags' glitch, not a swing (s); a real one lasts until the CELL is down. */
+    static final double SWING_S = 0.4;
+    private double midSinceS = Double.NaN;
     private boolean red = true;
     private boolean audience;
     private boolean upBefore;
@@ -30,14 +33,16 @@ public final class SpillKeepOut {
     /** Each loop. {@code tipDue}: the count says the next ball down tips it, or already did. */
     public void update(double tS, boolean redAlliance, boolean upAudience, boolean midTip, boolean tipDue) {
         red = redAlliance;
-        if (midTip || tipDue) {
+        midSinceS = !midTip ? Double.NaN : Double.isNaN(midSinceS) ? tS : midSinceS;
+        tipDue &= !"false".equals(System.getProperty("ko.due"));
+        if (tS - midSinceS >= SWING_S || tipDue) {
             if (!on) {
                 audience = upBefore; // the tags may flip in the very loop the swing is seen
             }
             untilS = tS + SpillFallZone.FALL_S;
         }
         on = tS <= untilS;
-        if (!on) {
+        if (!on && !midTip) {
             upBefore = upAudience;
         }
     }

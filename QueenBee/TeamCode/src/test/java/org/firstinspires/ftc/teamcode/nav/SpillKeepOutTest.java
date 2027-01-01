@@ -15,8 +15,9 @@ public class SpillKeepOutTest {
     @Test
     public void itHoldsTheSideThatTipsUntilTheBallsAreDown() {
         k.update(1.0, true, true, false, false);
+        k.update(1.5, true, true, true, false); // a mid-tip this short is the tags' glitch
         assertFalse(k.covers(x, mid - 1.0, 0.0));
-        k.update(2.0, true, false, true, false); // the tags flip with the swing
+        k.update(2.0, true, false, true, false); // it lasts, and the tags have flipped
         assertTrue(k.covers(x, mid - 1.0, 0.0));
         assertFalse("the other side is free", k.covers(x, mid + 1.0, 0.0));
         k.update(2.9, true, false, false, false);
