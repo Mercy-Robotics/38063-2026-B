@@ -280,8 +280,22 @@ public class AvoidRuleTableTest {
         s.yM = StaticKeepOuts.HIVE_CY_M;
         filter(0.5, 0.3, 0.0);
         assertEquals(AvoidResult.HIVE_SLIDE, r.reason);
-        assertTrue("no speed into the frame: " + r.vxMps, r.vxMps <= 1e-9);
+        assertTrue("slowed, so the look-ahead ends at the edge: " + r.vxMps,
+                r.vxMps * RuleAvoider.HIVE_LOOKAHEAD_S <= 0.05 + 1e-9);
         assertEquals("the part along the frame is kept", 0.3, r.vyMps, 1e-9);
+        s.xM += 0.05;
+        filter(0.5, 0.3, 0.0);
+        assertTrue("no speed into the frame at its edge: " + r.vxMps, r.vxMps <= 1e-9);
+    }
+
+    @Test
+    public void aSpotJustOutsideTheHiveFrameIsReached() {
+        double edge = StaticKeepOuts.HIVE_CX_M + StaticKeepOuts.HIVE_HALF_X_M
+                + StaticKeepOuts.hiveGrowM(StaticKeepOuts.HIVE_MARGIN_M);
+        s.xM = edge + 0.20;
+        s.yM = StaticKeepOuts.HIVE_CY_M;
+        filter(-0.8, 0.0, 0.0);
+        assertTrue("it used to stop dead here: " + r.vxMps, r.vxMps < -0.5);
     }
 
     @Test

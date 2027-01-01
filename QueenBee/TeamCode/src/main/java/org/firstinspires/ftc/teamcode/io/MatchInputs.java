@@ -37,6 +37,8 @@ public final class MatchInputs implements LogFields {
     /** TeleOp: AUTO's {@code FlowerBelief.Carry} masks; both 0 = none, or too old. */
     public int flowersPulled;
     public int flowersLeft;
+    /** TeleOp: the thirds of a POLLEN AUTO left in our up CELL; below 0 = unknown. */
+    public int cellThirds = -1;
 
     @Override
     public void write(LogRecord r) {
@@ -55,6 +57,7 @@ public final class MatchInputs implements LogFields {
         r.putLong(turretCarryNs);
         r.putInt(flowersPulled);
         r.putInt(flowersLeft);
+        r.putInt(cellThirds);
     }
 
     @Override
@@ -74,5 +77,6 @@ public final class MatchInputs implements LogFields {
         turretCarryNs = r.getLong();
         flowersPulled = r.getInt();
         flowersLeft = r.getInt();
+        cellThirds = r.getInt();
     }
 }

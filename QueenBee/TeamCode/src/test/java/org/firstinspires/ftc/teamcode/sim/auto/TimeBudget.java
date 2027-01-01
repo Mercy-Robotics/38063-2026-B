@@ -27,6 +27,19 @@ final class TimeBudget {
     private String task = "";
     private double taskS;
     private int taskHeld;
+    private boolean shooting;
+    private String ball = "";
+    private int trips;
+    private int lastTruth;
+    private double truthS;
+    private double offAtS;
+    private double settledS;
+    private double offS;
+    private int cell = -9;
+    private boolean side;
+    private int load;
+    private String lane = "";
+    private int lastOpp;
 
     void tick(MatchRunner r, AutonomousTeleOp a, WorldView seen, double tS) {
         if (!(tS > 0.0)) {
@@ -41,6 +54,47 @@ final class TimeBudget {
         }
         RobotState s = r.robot.state();
         double v = Math.hypot(r.world.chassis.vxMps, r.world.chassis.vyMps);
+        int truth = r.world.balls().controlled();
+        int opp = r.world.balls().opponentNectar();
+        if (TASKS && opp != lastOpp) {
+            System.out.printf(Locale.ROOT, "OPPONENT %.3f %d%n", tS, opp);
+            lastOpp = opp;
+        }
+        if (TASKS && truth != lastTruth) {
+            System.out.printf(Locale.ROOT, "TRUE %.3f %d held %d%n", tS, truth, s.sup.heldCount);
+        }
+        if (TASKS && truth > 0 && (truth != s.sup.heldCount || r.world.balls().path().ball(truth > r.world.balls().path().count() ? 0 : r.world.balls().path().count() - 1) != null)) {
+            StringBuilder b = new StringBuilder();
+            for (int i = 0; i < r.world.balls().path().count(); i++) {
+                b.append(String.format(Locale.ROOT, " %.3f%s", r.world.balls().path().ball(i).s, r.world.balls().path().ball(i).piece == 0 ? "" : "n"));
+            }
+            String p = b.toString();
+            if (!p.equals(lane)) {
+                System.out.printf(Locale.ROOT, "LANE %.3f held %d s1 %b s2 %b %s%n", tS, s.sup.heldCount, s.sup.s2Fault, s.sup.ballStaged, p);
+                lane = p;
+            }
+        }
+        if (truth != lastTruth) {
+            lastTruth = truth;
+            truthS = tS;
+        } else if (tS - truthS > 1.0) {
+            settledS += dt;
+            if (truth != s.sup.heldCount) {
+                offS += dt;
+                if (TASKS && offAtS != truthS) {
+                    offAtS = truthS;
+                    System.out.printf(Locale.ROOT, "      miscount %.1f true %d held %d known %b%n", tS, truth, s.sup.heldCount, s.sup.countKnown);
+                }
+            }
+        }
+        int c = r.robot.shotStep().cells().thirds();
+        boolean up = seen.ourUpIsAudience();
+        if (TASKS && (c != cell || up != side)) {
+            System.out.printf(Locale.ROOT, "      count %.2f %d -> %d believes %s up, true %s%n", tS, cell, c, up ? "audience" : "rear",
+                    r.world.hives().audUpAt(0, r.world.nowNs()) ? "audience" : "rear");
+            cell = c;
+            side = up;
+        }
         stillS += v < 0.05 ? dt : 0.0;
         TaskExecution e = a.executor();
         Task t = e.current();
@@ -64,22 +118,30 @@ final class TimeBudget {
         if (!now.equals(task)) {
             tasks[t.kind.ordinal()]++;
             if (TASKS) {
-                System.out.printf(Locale.ROOT, "    %5.1f %4.1fs %s %s held %d->%d | now at (%.2f, %.2f) balls %d%n", taskS, tS - taskS, task,
-                        e.status(), taskHeld, s.sup.heldCount, s.xM, s.yM, known(seen));
+                System.out.printf(Locale.ROOT, "    %5.1f %4.1fs %s %s held %d->%d true %d | now at (%.2f, %.2f) balls %d%s%n", taskS, tS - taskS, task,
+                        e.status(), taskHeld, s.sup.heldCount, r.world.balls().controlled(), s.xM, s.yM, known(seen), ball);
             }
+            if (t.kind == TaskKind.SHOOT && !shooting && s.sup.heldCount > 0) {
+                trips++;
+                load += r.world.balls().controlled();
+            }
+            shooting = t.kind == TaskKind.SHOOT;
+            ball = t.kind != TaskKind.COLLECT_SEEN ? "" : String.format(Locale.ROOT, " | plan %.1f s, ball was %.2f off, conf %.2f", t.durationS, off(r, t),
+                    t.targetId >= 0 ? seen.ballConf(t.targetId) : 0.0);
             task = now;
             taskS = tS;
             taskHeld = s.sup.heldCount;
         }
+        if (TASKS && v > 0.05 && !pull && (int) (tS * 2.0) != (int) ((tS - dt) * 2.0)) {
+            org.firstinspires.ftc.teamcode.nav.avoid.AvoidResult av = a.drive().avoid();
+            System.out.printf(Locale.ROOT, "      go %.1f %s %s (%.2f, %.2f, %.0f) v %.2f goal mode %d cmd f %.2f l %.2f t %.2f avoid %d x%.2f path %d repaths %d |%s%n", tS, t.kind, u, s.xM, s.yM,
+                    Math.toDegrees(s.headingRad), v, a.nav().path().segmentCount, a.nav().forward(), a.nav().left(), a.nav().turn(), av.reason, av.scale, a.nav().path().segmentCount, a.nav().repaths(), tracks(seen));
+        }
         if (TASKS && v < 0.05 && !pull && u != Use.SHOOTING && (int) (tS * 2.0) != (int) ((tS - dt) * 2.0)) {
             org.firstinspires.ftc.teamcode.nav.avoid.AvoidResult av = a.drive().avoid();
-            StringBuilder b = new StringBuilder();
-            for (int i = 0; i < seen.robotCount(); i++) {
-                b.append(String.format(Locale.ROOT, " %s (%.2f, %.2f) %.2f", seen.robotKind(i), seen.robotXM(i), seen.robotYM(i), seen.robotConf(i)));
-            }
             System.out.printf(Locale.ROOT, "      still %.1f avoid %d x%.2f nav %b f %.2f l %.2f t %.2f cap %.2f path %d | believed (%.2f, %.2f, %.0f) %s blocked %b %s | true (%.2f, %.2f, %.0f) | lift %s %.3f |%s%n", tS, av.reason, av.scale,
                     a.nav().active(), a.nav().forward(), a.nav().left(), a.nav().turn(), a.nav().speedCap(), a.nav().path().segmentCount, s.xM, s.yM, Math.toDegrees(s.headingRad), s.loc.trust,
-                    s.loc.pathBlocked, s.loc.pathBlockReason, r.world.chassis.xM, r.world.chassis.yM, Math.toDegrees(r.world.chassis.headingRad), s.sup.lift, s.sup.liftM, b);
+                    s.loc.pathBlocked, s.loc.pathBlockReason, r.world.chassis.xM, r.world.chassis.yM, Math.toDegrees(r.world.chassis.headingRad), s.sup.lift, s.sup.liftM, tracks(seen));
         }
         if (TASKS && t.kind == TaskKind.SHOOT && u != Use.SHOOTING && s.sup.heldCount > 0 && (int) (tS * 2.0) != (int) ((tS - dt) * 2.0)) {
             System.out.printf(Locale.ROOT, "      shot %.1f held %d at (%.2f, %.2f, %.0f) v %.2f %s feasible %b p %.2f next %b bits %x turret %.0f | %s lift %.3f index %s shovel %s refuse %s true held %d | believes %s up, true %s up, tip left %.1f%n", tS, s.sup.heldCount, s.xM, s.yM,
@@ -92,6 +154,26 @@ final class TimeBudget {
                     a.intent().assists().dock().state() + String.format(" lat %.3f yaw %.2f", a.intent().assists().dock().lateralM(), Math.toDegrees(a.intent().assists().dock().yawRad())), q.pocketLeft, q.pocketRight,
                     q.index, q.heldCount, a.intent().assists().refusal(), s.xM, s.yM, Math.toDegrees(s.headingRad), v);
         }
+    }
+
+    /** From a pickup's ball to the nearest real one on the floor (m). */
+    private static double off(MatchRunner r, Task t) {
+        double bx = t.xM + RulePlanner.APPROACH_M * Math.cos(t.headingRad);
+        double by = t.yM + RulePlanner.APPROACH_M * Math.sin(t.headingRad);
+        double best = 9.0;
+        for (int i = 0; i < r.world.balls().size(); i++) {
+            org.firstinspires.ftc.teamcode.sim.ball.Ball b = r.world.balls().ball(i);
+            best = b.where == org.firstinspires.ftc.teamcode.sim.ball.Ball.Where.FLOOR ? Math.min(best, Math.hypot(b.x - bx, b.y - by)) : best;
+        }
+        return best;
+    }
+
+    private static String tracks(WorldView seen) {
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < seen.robotCount(); i++) {
+            b.append(String.format(Locale.ROOT, " %s (%.2f, %.2f) %.2f", seen.robotKind(i), seen.robotXM(i), seen.robotYM(i), seen.robotConf(i)));
+        }
+        return b.toString();
     }
 
     private static int known(WorldView w) {
@@ -107,7 +189,7 @@ final class TimeBudget {
         for (Use u : Use.values()) {
             b.append(String.format(Locale.ROOT, " %s %.1f", u, useS[u.ordinal()]));
         }
-        b.append(String.format(Locale.ROOT, " | standing %.1f | %d TELEOP TIPs, %.1f s each | tasks", stillS, teleTips, 120.0 / Math.max(1, teleTips)));
+        b.append(String.format(Locale.ROOT, " | count off %.1f of %.1f s | standing %.1f | %.1f balls per trip, %d trips | %d TELEOP TIPs, %.1f s each | tasks", offS, settledS, stillS, load / (double) Math.max(1, trips), trips, teleTips, 120.0 / Math.max(1, teleTips)));
         for (TaskKind k : TaskKind.values()) {
             if (tasks[k.ordinal()] > 0) {
                 b.append(' ').append(k).append('=').append(tasks[k.ordinal()]);

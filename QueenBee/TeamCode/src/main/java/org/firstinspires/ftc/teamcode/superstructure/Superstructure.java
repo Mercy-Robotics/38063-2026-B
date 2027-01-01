@@ -537,6 +537,7 @@ public final class Superstructure implements SuperStep {
         x.s2Falling = mech.indexer.s2Falling();
         x.s2Blocked = mech.indexer.s2Blocked();
         x.rollerTicks = eh.stale() ? Double.NaN : in.indexer.rollerCounts;
+        x.intakeTicks = eh.stale() ? Double.NaN : in.intake.rollerCounts;
         x.feeding = fire.state() == SuperState.Fire.FEED_ONE;
         x.spinUp = req.fireAsked && !req.holdFire && (g == Goal.SCORE || g == Goal.MANUAL || autoShot(req, g))
                 && aim.wheelCmdRadPerS() > 0.0 && mech.shooter.wheelRadPerS() > SPIN_UP_WHEEL * aim.wheelCmdRadPerS();

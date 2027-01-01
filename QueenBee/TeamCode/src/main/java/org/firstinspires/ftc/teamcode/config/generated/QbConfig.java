@@ -261,7 +261,7 @@ public final class QbConfig {
         public static final double SOFT_LIMIT_RAD = 3.3161255787892263;
         public static final double SOFT_LIMIT_DEG = 190.0;
         /** turret.zeroStop: -200.0 deg. FINAL. decision 16 (2026-12-09). */
-        public static final double ZERO_STOP_RAD = 3.490658503988659;
+        public static final double ZERO_STOP_RAD = -3.490658503988659;
         public static final double ZERO_STOP_DEG = -200.0;
         /** turret.idleTrackLimit: 185.0 deg. FINAL. carried: code/data/cad-record.md. */
         public static final double IDLE_TRACK_LIMIT_RAD = 3.2288591161895095;

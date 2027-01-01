@@ -120,7 +120,7 @@ public final class QbTuning {
 
         @KineticTunable(label = "Roller power", units = "power", min = 0, max = 1, step = 0.05,
                 description = "Intake roller power while collecting. Higher = a faster roller.")
-        public static double ROLLER_POWER = 1.0;
+        public static double ROLLER_POWER = 0.65;
     }
 
     public static final class Indexer {

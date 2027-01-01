@@ -9,7 +9,6 @@ import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.firstinspires.ftc.teamcode.io.IndexerOutputs;
 import org.firstinspires.ftc.teamcode.sim.ShovelPlant;
-import org.firstinspires.ftc.teamcode.sim.SimTiming;
 import org.firstinspires.ftc.teamcode.subsystems.Indexer;
 
 /**
@@ -43,9 +42,9 @@ public final class SimCalibration {
         double release = 0.1 + 0.085 / v + 2.0 * 0.113 / (v + Math.sqrt(v * v - 2.0 * 9.81 * 0.113));
         QbTuning.Shot.CMD_TO_RELEASE_POLLEN_S = release;
         QbTuning.Shot.CMD_TO_RELEASE_NECTAR_S = release;
-        // one ball measures about two loops of lane travel; NECTAR adds its larger diameter
+        // one POLLEN measured 37 to 82 counts in the full-match logs; NECTAR adds its larger diameter
         double ticksPerS = new Indexer(null).freeCountsPerS;
-        double pollen = 2.0 * SimTiming.IDEAL_PERIOD_NS * 1e-9 * IndexerOutputs.MAX_FORWARD_V / 12.0 * ticksPerS;
+        double pollen = 60.0;
         QbTuning.Count.PASS_LEN_POLLEN_TICKS = pollen;
         QbTuning.Count.PASS_LEN_NECTAR_TICKS = pollen + (FieldConfig.PIECE_NECTAR_DIAMETER_M
                 - FieldConfig.PIECE_POLLEN_DIAMETER_M) * ticksPerS / QbConfig.Indexer.BALL_SPEED_MPS;

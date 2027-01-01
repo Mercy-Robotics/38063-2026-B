@@ -98,6 +98,31 @@ public class IndexMachineTest {
     }
 
     @Test
+    public void theFourthBallOfATrainStopsTheIntakeWhileItStillPasses() {
+        known(2);
+        in.collect = true;
+        in.s1PassStart = true;
+        step();
+        assertEquals("the last ball comes in slowly", m.lastBallPower, m.intakePower(), 1e-9);
+        ticks += 3.0 * m.pass.passLenPollenTicks;
+        step();
+        assertEquals(4, s.heldCount);
+        assertEquals(0.0, m.intakePower(), 0.0);
+    }
+
+    @Test
+    public void aHoleInABallIsNotASecondBall() {
+        known(0);
+        in.collect = true;
+        in.intakeTicks = 0.0;
+        pass(BallType.POLLEN, 5.0);
+        in.s1PassStart = true;
+        ticks += 5.0;
+        step();
+        assertEquals(1, s.heldCount);
+    }
+
+    @Test
     public void aLongPassNeverCountsPastTheFreeSpace() {
         known(2);
         in.collect = true;
@@ -215,11 +240,30 @@ public class IndexMachineTest {
         t += m.stageTimeoutS;
         step();
         assertEquals(0.0, m.indexerPower(), 0.0);
+        assertFalse("a ball may be stuck aboard", s.countKnown);
         in.s2Blocked = true;
         in.s2Rising = true;
         step();
         assertEquals(SuperState.Index.HOLDING, m.state());
         assertTrue(s.ballStaged);
+        assertTrue("S2 found it", s.countKnown);
+        assertEquals(1, s.heldCount);
+    }
+
+    @Test
+    public void aFailedStagingIsPurgedToZeroWithoutACollect() {
+        known(2);
+        step();
+        t += m.stageTimeoutS;
+        step();
+        assertFalse(s.countKnown);
+        step();
+        assertEquals("the lane runs", m.indexerForwardPower, m.indexerPower(), 0.0);
+        assertEquals("the intake does not", 0.0, m.intakePower(), 0.0);
+        t += m.purgeS;
+        step();
+        assertTrue(s.countKnown);
+        assertEquals(0, s.heldCount);
     }
 
     @Test
@@ -274,6 +318,7 @@ public class IndexMachineTest {
         in.collect = true;
         step();
         assertEquals(SuperState.Index.COLLECTING, m.state());
+        assertEquals("no new ball while the count is unknown", 0.0, m.intakePower(), 0.0);
         t += m.purgeS;
         step();
         assertTrue(s.countKnown);
