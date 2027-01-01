@@ -18,7 +18,7 @@ import java.util.Set;
  * 10 wrong, then every distance, still and moving. The small set runs one seed.
  */
 public class ShotPracticeSimTest {
-    private static final long FIRST_SEED = Long.getLong("qb.practiceSeed", 9001L);
+    private static final long FIRST_SEED = 9001L;
     private static final int SEEDS = ShotScenarios.nightly() ? 20 : 1;
     private static final double WRONG_PRESS = 0.10;
     private static final int STILL_PER_PIECE = 36;
