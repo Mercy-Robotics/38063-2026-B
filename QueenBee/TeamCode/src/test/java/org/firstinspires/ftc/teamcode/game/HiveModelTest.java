@@ -32,6 +32,20 @@ public class HiveModelTest {
     }
 
     @Test
+    public void aCountedTipTurnsAKnownStateAndStaysAssumed() {
+        HiveModel m = new HiveModel();
+        m.countedTip(RED, 0L, 1.0);
+        assertEquals("nothing known, nothing to turn", HiveModel.UNKNOWN, m.confidence(RED), 0.0);
+        m.assume(RED, true);
+        m.countedTip(RED, 1000 * MS, 1.6);
+        assertFalse(m.audUp(RED));
+        assertEquals(HiveModel.ASSUMED, m.confidence(RED), 0.0);
+        assertEquals(1, m.tips(RED));
+        assertTrue("it still settles", m.midTip(RED, 2000 * MS));
+        assertFalse(m.midTip(RED, 2700 * MS));
+    }
+
+    @Test
     public void assumeIsAssumedAndFramesConfirm() {
         HiveModel m = new HiveModel();
         m.assume(RED, true);
@@ -299,6 +313,67 @@ public class HiveModelTest {
     private static void tip(HiveModel m, int hive, boolean audUp, long t) {
         for (int i = 0; i < 3; i++) {
             m.reportFit(hive, audUp ? HiveModel.FIT_AUD_UP : HiveModel.FIT_REAR_UP, t + i * 100 * MS);
+        }
+    }
+
+    @Test
+    public void tagsThatVanishAfterAFillingShotAreATip() {
+        HiveModel m = confirmed(RED, true);
+        m.expectTip(RED, 1000 * MS);
+        assertFalse(m.mayTip(RED, 999 * MS));
+        assertTrue(m.mayTip(RED, 1000 * MS));
+        assertTrue(m.mayTip(RED, 4400 * MS));
+        assertFalse(m.mayTip(BLUE, 2000 * MS));
+        gone(m, RED, true, 2000, 2180);
+        assertTrue("not yet long enough", m.audUp(RED));
+        m.reportGone(RED, true, 2200 * MS);
+        assertFalse(m.audUp(RED));
+        assertTrue(m.confident(RED));
+        assertEquals(1, m.tips(RED));
+        assertFalse("the TIP came", m.mayTip(RED, 2300 * MS));
+        assertTrue("it has yet to settle", m.midTip(RED, 3000 * MS));
+        assertFalse(m.midTip(RED, 3400 * MS));
+    }
+
+    @Test
+    public void aBlockedViewAloneIsNoTip() {
+        HiveModel m = confirmed(RED, true);
+        gone(m, RED, true, 1000, 9000);
+        assertTrue(m.audUp(RED));
+        assertEquals(0, m.tips(RED));
+        // a shot that made no TIP: its tags still stood well after
+        m.expectTip(RED, 10_000 * MS);
+        m.reportFit(RED, HiveModel.FIT_AUD_UP, 14_000 * MS);
+        gone(m, RED, true, 15_000, 20_000);
+        assertTrue(m.audUp(RED));
+    }
+
+    @Test
+    public void aTagInBetweenStartsTheWaitAgain() {
+        HiveModel m = confirmed(RED, true);
+        m.expectTip(RED, 1000 * MS);
+        gone(m, RED, true, 1500, 1680);
+        m.reportFit(RED, HiveModel.FIT_AUD_UP, 1690 * MS);
+        gone(m, RED, true, 1700, 1880);
+        assertTrue(m.audUp(RED));
+    }
+
+    @Test
+    public void withNoStateKnownMissingTagsGiveAnAssumedOne() {
+        HiveModel m = new HiveModel();
+        ShotTarget t = new ShotTarget();
+        assertFalse(m.target(Alliance.RED, 0L, t));
+        assertTrue("where to look", t.aim.x > 0.0);
+        gone(m, RED, true, 1000, 1480);
+        assertEquals(HiveModel.UNKNOWN, m.confidence(RED), 0.0);
+        m.reportGone(RED, true, 1500 * MS);
+        assertEquals(HiveModel.ASSUMED, m.confidence(RED), 0.0);
+        assertFalse(m.audUp(RED));
+    }
+
+    private static void gone(HiveModel m, int hive, boolean shownUp, int fromMs, int toMs) {
+        for (int t = fromMs; t <= toMs; t += 20) {
+            m.reportGone(hive, shownUp, t * MS);
         }
     }
 

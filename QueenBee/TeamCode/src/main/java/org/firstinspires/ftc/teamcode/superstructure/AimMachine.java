@@ -20,12 +20,18 @@ public final class AimMachine {
         /** Or the count is unknown. */
         public boolean held;
         public boolean scoreAsked;
+        /** Keep the turret on the HIVE with no shot to make. */
+        public boolean track;
+        public double omegaRadPerS;
+        public double robotSpeedMps;
         /** MANUAL or the hand shot. */
         public boolean preset;
         public int presetStep;
         public boolean presetReset;
         public BallType piece = BallType.UNKNOWN;
         public ShotSolution sol;
+        /** The shot from the spot the robot is on its way to. */
+        public ShotSolution ahead;
         public double turretRad = Double.NaN;
         public double hoodRad = Double.NaN;
         public boolean hoodFeedbackValid;
@@ -37,6 +43,8 @@ public final class AimMachine {
     public double readyBandPollen = 0.02;
     public double readyBandNectar = 0.03;
     public double readyHoldS = 0.04;
+    /** The fire gate's moving-shot speed limit (m/s). */
+    public double maxShotSpeedMps = 0.8;
     public double stowDelayS = 0.5;
     public double presetPollenWheel = 237.0;
     public double presetPollenHoodRad = Math.toRadians(60.0);
@@ -57,10 +65,12 @@ public final class AimMachine {
     private double inBandSinceS = Double.NaN;
     private int presetIndex;
     private boolean have;
+    private boolean haveTurret;
     private double turretCmdRad = Double.NaN;
     private double turretRateRadPerS;
     private double hoodCmdRad = Double.NaN;
     private double wheelCmdRadPerS;
+    private boolean spin;
     private boolean nectarBand;
     private boolean hoodBandOk;
     private boolean wheelBandOk;
@@ -96,6 +106,19 @@ public final class AimMachine {
         } else if (in.presetStep != 0) {
             presetIndex = Math.max(-PRESET_STEPS, Math.min(PRESET_STEPS, presetIndex + Integer.signum(in.presetStep)));
         }
+        spin = false;
+        decide(in);
+        haveTurret = have;
+        // too fast for a shot: face the HIVE, not the large lead of a shot that cannot be taken
+        if ((!have || in.robotSpeedMps > maxShotSpeedMps) && in.track && in.zeroValid && !in.rehomeOwnsTurret && !in.preset && in.sol != null
+                && Double.isFinite(in.sol.trackRad)) {
+            turretCmdRad = in.sol.trackRad;
+            turretRateRadPerS = Double.isFinite(in.omegaRadPerS) ? -in.omegaRadPerS : 0.0;
+            haveTurret = true;
+        }
+    }
+
+    private void decide(In in) {
         boolean want = in.held || in.scoreAsked;
         if (want) {
             lastWantS = in.tS;
@@ -126,6 +149,16 @@ public final class AimMachine {
             ShotSolution s = in.sol;
             if (s == null || !s.feasible || !Double.isFinite(s.turretRad) || !Double.isFinite(s.hoodRad) || !Double.isFinite(s.wheelRadPerS)) {
                 block();
+                if (ahead(in)) {
+                    wheelCmdRadPerS = in.ahead.wheelRadPerS;
+                    hoodCmdRad = in.ahead.hoodRad;
+                    spin = true;
+                } else if (s != null && s.wheelRadPerS > 0.0 && Double.isFinite(s.hoodRad)) {
+                    // no shot from here yet: keep the last shot's wheel speed and hood, so the next place can fire at once
+                    wheelCmdRadPerS = s.wheelRadPerS;
+                    hoodCmdRad = s.hoodRad;
+                    spin = true;
+                }
                 return;
             }
             // releaseTimeS is on the loop clock
@@ -135,6 +168,10 @@ public final class AimMachine {
             turretRateRadPerS = rate;
             hoodCmdRad = s.hoodRad;
             wheelCmdRadPerS = s.wheelRadPerS;
+            if (in.robotSpeedMps > maxShotSpeedMps && ahead(in)) {
+                hoodCmdRad = in.ahead.hoodRad; // too fast for a shot from here
+                wheelCmdRadPerS = in.ahead.wheelRadPerS;
+            }
             nectarBand = (s.piece != null && s.piece.isNectar()) || in.piece.isNectar();
         }
         have = true;
@@ -143,15 +180,20 @@ public final class AimMachine {
         // with no feedback a preset trusts the hood command; a solved shot is never READY
         hoodBandOk = in.hoodFeedbackValid ? Math.abs(in.hoodRad - hoodCmdRad) <= hoodTolRad : in.preset;
         wheelBandOk = wheelCmdRadPerS > 0.0 && Math.abs(in.wheelRadPerS - wheelCmdRadPerS) <= band * wheelCmdRadPerS;
-        if (turretBandOk && hoodBandOk && wheelBandOk) {
+        // the hold is for the servos to settle; a wheel back at speed is ready at once
+        if (turretBandOk && hoodBandOk) {
             if (Double.isNaN(inBandSinceS)) {
                 inBandSinceS = in.tS;
             }
-            state = in.tS - inBandSinceS >= readyHoldS - 1e-9 ? SuperState.Aim.READY : SuperState.Aim.TRACKING;
+            state = wheelBandOk && in.tS - inBandSinceS >= readyHoldS - 1e-9 ? SuperState.Aim.READY : SuperState.Aim.TRACKING;
         } else {
             inBandSinceS = Double.NaN;
             state = SuperState.Aim.TRACKING;
         }
+    }
+
+    private static boolean ahead(In in) {
+        return in.ahead != null && in.ahead.feasible && in.ahead.wheelRadPerS > 0.0 && Double.isFinite(in.ahead.hoodRad);
     }
 
     private void block() {
@@ -168,9 +210,24 @@ public final class AimMachine {
         return state == SuperState.Aim.READY;
     }
 
+    /** Burst: the turret and the hood are in their bands and held; only the wheel may be out. */
+    public boolean settled() {
+        return inBandSinceS >= 0.0 && state != SuperState.Aim.BLOCKED;
+    }
+
     /** The setpoints below are valid this loop. */
     public boolean hasSetpoints() {
         return have;
+    }
+
+    /** The wheel and hood setpoints are valid: also with no shot yet, while balls are aboard. */
+    public boolean hasShooterSetpoints() {
+        return have || spin;
+    }
+
+    /** The turret setpoint alone: also with no shot, while the turret tracks the HIVE. */
+    public boolean hasTurretSetpoint() {
+        return haveTurret;
     }
 
     public double turretCmdRad() {

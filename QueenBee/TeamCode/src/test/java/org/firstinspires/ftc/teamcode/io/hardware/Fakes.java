@@ -35,7 +35,6 @@ final class Fakes {
         int bulkReads;
         boolean ok = true;
         boolean throwOnRead;
-        Runnable onRead = () -> { };
         double volts = 12.5;
         final Set<Integer> overCurrent = new HashSet<>();
 
@@ -52,7 +51,6 @@ final class Fakes {
         @Override
         public boolean bulkRead() {
             bulkReads++;
-            onRead.run();
             if (throwOnRead) {
                 throw new RuntimeException("hub gone");
             }

@@ -22,6 +22,16 @@ public final class GateCrank {
     public double slowPower = 0.3;
     /** The phase (turns) where a ball leaves the gate (the S2 edge). MEASURE */
     public double releasePhase = 3.14 / TWO_PI;
+    /** The finger still blocks the ball up to this phase (turns). MEASURE */
+    public double fingerClearPhase = 0.25;
+    /**
+     * With more balls to fire, a turn goes on to here (turns past closed) and waits with the finger still blocking, so the
+     * next ball leaves without the opening travel. Keep it well under {@link #fingerClearPhase}: nothing senses the
+     * phase. MEASURE
+     */
+    public double parkPhase = 0.12;
+    /** From here (turns) the finger blocks again on the way back, so the pads may let the next ball up. MEASURE */
+    public double fingerBackPhase = 0.85;
     /** Nominal turn time (s). */
     public double nominalPollenS = 0.35;
     public double nominalNectarS = 0.5;
@@ -51,6 +61,8 @@ public final class GateCrank {
     private boolean nectar;
     private double power;
     private double indexerOverride = Double.NaN;
+    private boolean another;
+    private boolean parked;
 
 
     public void fill(TuningView v) {
@@ -74,7 +86,13 @@ public final class GateCrank {
         return true;
     }
 
+    /** More balls wait behind this one: the turn ends at {@link #parkPhase}. */
+    public void another(boolean more) {
+        another = more;
+    }
+
     private void startTurn(double tS) {
+        parked = false;
         state = State.TURNING;
         stateSinceS = tS;
         edgeSeen = false;
@@ -105,7 +123,9 @@ public final class GateCrank {
                     edgeSeen = true;
                     event = Event.RELEASED;
                 }
-                if (edgeSeen && phase >= 1.0) {
+                // a ball that rests with a hole on S2 shows no edge; with a known phase the turn still ends after one turn,
+                // since running on to the timeout is a second turn that can push out another ball
+                if (phase >= turnEnd() && (edgeSeen || phaseKnown && !ballStaged)) {
                     finishTurn(tS);
                 } else if (!edgeSeen && tS - stateSinceS >= timeoutS - 1e-9) {
                     suspect = true;
@@ -156,8 +176,12 @@ public final class GateCrank {
         }
         if (state == State.TURNING || state == State.RETRY || state == State.FINISH_SLOW) {
             // the phase estimate never runs away
-            phase = Math.min(phase, 1.0);
+            phase = Math.min(phase, state == State.FINISH_SLOW ? 1.0 : turnEnd());
         }
+    }
+
+    private double turnEnd() {
+        return another ? 1.0 + parkPhase : 1.0;
     }
 
     private double rate(double cmd) {
@@ -171,7 +195,8 @@ public final class GateCrank {
     private void finishTurn(double tS) {
         state = State.IDLE;
         stateSinceS = tS;
-        phase = 0.0;
+        parked = another && phase > 1.0;
+        phase = parked ? phase - 1.0 : 0.0;
         power = 0.0;
         if (event != Event.RELEASED) {
             event = Event.TURN_DONE;
@@ -242,9 +267,19 @@ public final class GateCrank {
         return state == State.FAULT;
     }
 
-    /** IDLE with the finger closed; a turn halted part way is not closed. */
+    /** IDLE with the finger closed (at 0 or parked); a turn halted part way is not closed. */
     public boolean closed() {
-        return state == State.IDLE && phase <= 1e-6;
+        return state == State.IDLE && (phase <= 1e-6 || parked);
+    }
+
+    /** Closed, or a ball has left and the finger is back: the next ball may come up while the crank finishes. */
+    public boolean blocking() {
+        return closed() || state == State.TURNING && another && edgeSeen && phase >= fingerBackPhase;
+    }
+
+    /** Time from the start of a turn until the finger can let a ball by (s). */
+    public double fingerClearS() {
+        return Math.max(0.0, fingerClearPhase - phase) / rateTurnsPerS;
     }
 
     public double timeoutS() {

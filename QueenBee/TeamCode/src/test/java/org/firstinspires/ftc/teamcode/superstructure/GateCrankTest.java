@@ -65,6 +65,19 @@ public class GateCrankTest {
     }
 
     @Test
+    public void anUnseenBallTakesOneTurnOnceThePhaseIsKnown() {
+        GateCrank g = new GateCrank();
+        g.feed(0.0, false);
+        run(g, 0.0, 1.0, 0.1, false);
+        g.feed(1.0, true);
+        run(g, 1.0, 1.0 + 1.0 / g.rateTurnsPerS + 2.0 * DT, Double.NaN, false);
+        assertTrue(g.closed());
+        g.feed(2.0, true);
+        run(g, 2.0, 2.0 + 1.0 / g.rateTurnsPerS + 2.0 * DT, Double.NaN, true);
+        assertFalse("a ball still on S2 is stuck", g.closed());
+    }
+
+    @Test
     public void aStuckBallReversesAndRetriesOnceThenFaults() {
         GateCrank g = new GateCrank();
         g.feed(0.0, false);
@@ -150,5 +163,21 @@ public class GateCrankTest {
         assertTrue(g.closed());
         assertEquals(0.0, g.power(), 0.0);
         assertTrue(Double.isNaN(g.indexerOverride()));
+    }
+
+    /** Burst: with more balls waiting the turn goes on past closed and waits there, still blocking. */
+    @Test
+    public void withMoreBallsTheTurnParksPastClosedAndStillBlocks() {
+        GateCrank g = new GateCrank();
+        g.another(true);
+        g.feed(0.0, false);
+        double turnS = 1.0 / g.rateTurnsPerS;
+        run(g, 0.0, turnS * g.releasePhase, turnS * g.releasePhase, false);
+        run(g, turnS * g.releasePhase, turnS * 1.3, Double.NaN, false);
+        assertEquals(GateCrank.State.IDLE, g.state());
+        assertEquals(g.parkPhase, g.phase(), g.rateTurnsPerS * DT);
+        assertTrue(g.phase() < g.fingerClearPhase);
+        assertTrue("the finger blocks: the pads may release", g.closed());
+        assertTrue("less opening travel than from 0", g.fingerClearS() < g.fingerClearPhase / g.rateTurnsPerS);
     }
 }

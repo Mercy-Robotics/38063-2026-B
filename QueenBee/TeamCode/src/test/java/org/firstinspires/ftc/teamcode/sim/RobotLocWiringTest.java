@@ -130,14 +130,16 @@ public class RobotLocWiringTest {
     public void aHiveTipSeenByTheTagsIsCountedOnce() {
         double x = FieldConfig.HIVE_RED_CENTER_X_M; // the camera in front of the red HIVE's audience tags
         LocScenarios.LocRun run = LocScenarios.locRoute(new SimWorld.Options().seed(1L),
-                new double[][] {{x, LocScenarios.ROUTE_Y}, {x + 0.3, LocScenarios.ROUTE_Y}}, false,
+                // in to where the rear CELL's tags show once it is up: from farther out their faces lean away
+                new double[][] {{x, LocScenarios.ROUTE_Y}, {x, FieldConfig.FIELD_SIZE_M / 2.0 - 0.273}}, false,
                 new SimKineticPort());
         HiveModel hives = run.runner.robot.localization().hives();
-        run.loops(100);
+        run.loops(LocScenarios.INIT_LOOPS);
         assertTrue("the audience tags confirm the start state", hives.confident(TagMap.HIVE_RED));
         assertTrue(hives.audUp(TagMap.HIVE_RED));
         assertEquals("the start state is no TIP", 0L, hives.tips(TagMap.HIVE_RED));
         run.world().hives.tip(HivePlant.RED, run.world().nowNs());
+        run.start();
         run.loops(300);
         assertFalse(hives.audUp(TagMap.HIVE_RED));
         assertEquals(1L, hives.tips(TagMap.HIVE_RED));
