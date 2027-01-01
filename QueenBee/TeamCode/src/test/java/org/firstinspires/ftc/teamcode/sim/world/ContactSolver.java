@@ -75,9 +75,6 @@ public final class ContactSolver {
     private final double[] ckn = new double[MAX_CONTACTS];
     private final double[] ckt = new double[MAX_CONTACTS];
     private final double[] cmu = new double[MAX_CONTACTS];
-    /** Softness of a spring contact (1/kg; 0: rigid). */
-    private final double[] cgam = new double[MAX_CONTACTS];
-    private int springs;
     /** Contacts dropped because the table was full. */
     public long overflow;
 
@@ -158,7 +155,6 @@ public final class ContactSolver {
     /** Finds every contact among the bodies and with the walls (fills the working table). */
     public void detect() {
         contacts = 0;
-        springs = 0;
         for (int i = 0; i < n; i++) {
             cs[i] = StrictMath.cos(th[i]);
             sn[i] = StrictMath.sin(th[i]);
@@ -204,26 +200,6 @@ public final class ContactSolver {
         cpy[k] = py;
         cdepth[k] = depth;
         cmu[k] = mu;
-        cgam[k] = 0.0;
-    }
-
-    /**
-     * After {@link #detect}: a ball held against something presses on body {@code b} at (px, py) like a spring of
-     * {@code stiffness} (N/m) squashed by {@code depth}, with the loss of restitution {@code cor}; no friction, it rolls.
-     */
-    public void addSpring(int b, double nx, double ny, double px, double py, double depth, double stiffness, double cor,
-                          double h) {
-        if (contacts >= MAX_CONTACTS) {
-            overflow++;
-            return;
-        }
-        double ln = -StrictMath.log(cor);
-        double c = 2.0 * ln / Math.sqrt(Math.PI * Math.PI + ln * ln) * Math.sqrt(stiffness / invM[b]);
-        int k = contacts;
-        add(WALL_X0, b, nx, ny, px, py, depth, 0.0);
-        cgam[k] = 1.0 / (h * (c + h * stiffness));
-        cbias[k] = depth * stiffness / (c + h * stiffness);
-        springs++;
     }
 
     private boolean inBox(int k, double px, double py, double tol) {
@@ -414,9 +390,7 @@ public final class ContactSolver {
             ckn[k] = ma + mb + ia * ran * ran + ib * rbn * rbn;
             ckt[k] = ma + mb + ia * rat * rat + ib * rbt * rbt;
             double vn = relNormal(k);
-            if (cgam[k] == 0.0) {
-                cbias[k] = vn < -restitutionThresholdMps ? -restitution * vn : 0.0;
-            }
+            cbias[k] = vn < -restitutionThresholdMps ? -restitution * vn : 0.0;
             cjn[k] = 0.0;
             cjt[k] = 0.0;
             reportImpactMps[k] = vn < 0.0 ? -vn : 0.0;
@@ -429,7 +403,7 @@ public final class ContactSolver {
                 double nx = cnx[k];
                 double ny = cny[k];
                 double vn = relNormal(k);
-                double dj = (cbias[k] - vn - cgam[k] * cjn[k]) / (ckn[k] + cgam[k]);
+                double dj = (cbias[k] - vn) / ckn[k];
                 double jn = Math.max(cjn[k] + dj, 0.0);
                 dj = jn - cjn[k];
                 cjn[k] = jn;
@@ -445,8 +419,8 @@ public final class ContactSolver {
                 impulse(k, djt * tx, djt * ty);
             }
         }
-        reportCount = contacts - springs;                // the springs come last, and are not robot contacts
-        for (int k = 0; k < reportCount; k++) {
+        reportCount = contacts;
+        for (int k = 0; k < contacts; k++) {
             reportA[k] = ca[k];
             reportB[k] = cb[k];
             reportNx[k] = cnx[k];
