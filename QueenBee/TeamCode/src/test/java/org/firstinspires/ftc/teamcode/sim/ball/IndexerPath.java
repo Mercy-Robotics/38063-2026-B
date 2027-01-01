@@ -115,8 +115,11 @@ public final class IndexerPath {
         return LANE_END_S + (QbConfig.Indexer.GATE_FINGER_Z_LOW_M - r - QbConfig.Indexer.COLUMN_SHAFT_Z_M);
     }
 
-    /** The wheels on one side of the lane and elbow (x, z of their axles at rest, m) and the pinch wheels (|y|, z); CAD. */
-    private static final double[][] LANE_WHEELS = {{0.07062, 0.09869}, {0.01259, 0.10040}, {-0.04972, 0.11723}};
+    /**
+     * The wheels on one side of the lane and elbow (x, z of their axles at rest, and how far off the middle the nearest
+     * wheel's edge is, m) and the pinch wheels (|y|, z); CAD.
+     */
+    private static final double[][] LANE_WHEELS = {{0.07062, 0.09869, 0.0}, {0.01259, 0.10040, 0.0115}, {-0.04972, 0.11723, 0.009}};
     private static final double PINCH_Y_M = 0.0555;
     private static final double PINCH_Z_M = 0.160;
     private static final double WHEEL_R_M = 0.024;
@@ -148,7 +151,8 @@ public final class IndexerPath {
         for (double[] w : LANE_WHEELS) {
             double dx = x - w[0];
             double dz = z - w[1];
-            if (dx * dx + dz * dz < reach * reach) {
+            double touch = WHEEL_R_M + Math.sqrt(r * r - w[2] * w[2]);
+            if (dx * dx + dz * dz < touch * touch) {
                 return 1;
             }
         }
@@ -190,11 +194,20 @@ public final class IndexerPath {
         return a >= r ? 0.0 : a <= 0.0 ? r : Math.sqrt(r * r - a * a);
     }
 
+    /** The finger's force (N) that pushes off a ball whose wheels hold it with {@code gripN}, touched {@code d} up its side. */
+    static double pushOffN(double r, double d, double slide, double gripN) {
+        double q = d / r;
+        double c = Math.sqrt(Math.max(0.0, 1.0 - q * q));
+        double mu = Math.tan(0.5 * Math.asin(Math.min(1.0, slide)));
+        double along = q * (1.0 - mu * mu) - 2.0 * mu * c;       // the share of the force left after friction on both sides
+        return along <= 0.0 ? Double.POSITIVE_INFINITY : gripN * (c + mu * q) / along;
+    }
+
     /** The tip position a ball at {@code s} leaves free, or -infinity when the finger passes it or can push it off. */
-    static double fingerStop(double r, double s, double slide) {
+    static double fingerStop(double r, double s, double slide, double gripN, double fingerN) {
         double up = s - p1(r) - r;                       // the center above the finger's underside
         double d = Math.max(0.0, Math.max(-up, up - FINGER_THICK_M));
-        return d >= slide * r ? Double.NEGATIVE_INFINITY : REAR_WALL_X_M + r + Math.sqrt(r * r - d * d);
+        return d >= r || d >= slide * r && fingerN >= pushOffN(r, d, slide, gripN) ? Double.NEGATIVE_INFINITY : REAR_WALL_X_M + r + Math.sqrt(r * r - d * d);
     }
 
     /** Balls on the path, front (nearest the wheels) first. */
@@ -390,6 +403,9 @@ public final class IndexerPath {
                     want = Math.max(Math.min(want, lim), Math.min(old, lim));
                 }
             }
+            if (gate.noPower && b.vx > 0.0) {
+                gate.pushedOpenBy(r, want - p1(r) - r, slide);
+            }
             double off = fingerStandoff(r, gate.tipX());
             if (off > 0.0) {                             // the finger reaches over the ball's path
                 double face = p1(r) + r;
@@ -427,8 +443,15 @@ public final class IndexerPath {
             }
         }
         gate.ballAtX = Double.NEGATIVE_INFINITY;
-        for (int i = 0; i < count; i++) {
-            gate.ballAtX = Math.max(gate.ballAtX, fingerStop(balls[i].radius(), balls[i].s, slide));
+        double behindN = 0.0;
+        for (int i = count - 1; i >= 0; i--) {
+            Ball b = balls[i];
+            double r = b.radius();
+            if (i < count - 1 && b.s > near(balls[i + 1].s, r + balls[i + 1].radius(), 1) + 1e-3) {
+                behindN = 0.0;                           // nothing behind touches it
+            }
+            behindN += GRIP_N * (b.s < MOUTH_DRIVE_END_S ? 1 : drivenSides(b.s, r));
+            gate.ballAtX = Math.max(gate.ballAtX, fingerStop(r, b.s, slide, b.s > p1(r) + r ? 0.0 : behindN, gate.fingerN()));
         }
         // 4. S1 window, launches and ejections
         for (int i = 0; i < count; i++) {

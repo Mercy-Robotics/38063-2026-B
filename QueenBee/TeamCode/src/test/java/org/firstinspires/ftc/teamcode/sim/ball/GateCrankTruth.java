@@ -4,7 +4,7 @@ import java.util.SplittableRandom;
 
 /**
  * Continuous gate crank, one turn per ball, no phase sensor: the finger is clear between the release angle and its
- * mirror. Rate and angle have seeded spreads [est]; faults: stuck, out of phase.
+ * mirror. With {@link #command} the same servo is positional: it goes to an angle and back. Rate and angle have seeded spreads [est]; faults: stuck, out of phase.
  */
 public final class GateCrankTruth {
     /**
@@ -43,6 +43,59 @@ public final class GateCrankTruth {
     /** The finger cannot close past this tip position (robot x, m): a ball is there. */
     double ballAtX = Double.NEGATIVE_INFINITY;
     private boolean wasOpen;
+
+    // the servo as a positional one
+    /** Stall torque at 5 V (N m), between the 25-4's ratings at 4.8 and 6 V (0.461 at 6 V) [est]. */
+    static final double STALL_NM = 0.404;
+    /** Half a turn at 5 V without load (s). */
+    static final double HALF_TURN_S = 0.16;
+    /** The servo's ends of the gate's travel (0 to 1), read as a speed when it is in continuous mode: 0.5 stops. */
+    static final double SERVO_CLOSED = 0.167;
+    static final double SERVO_OPEN = 0.833;
+    /** This servo's speed against the nominal one (0.7 to 1.3). */
+    public double speedScale = 1.0;
+    public double stallNm = STALL_NM;
+    /** Faults: no power (a ball may push the finger open), a horn set off by this angle, and a servo left in continuous mode. */
+    public boolean noPower;
+    public double hornOffsetDeg;
+    public boolean continuousMode;
+    /** A ball holds the finger now, how long this stall has lasted, and the longest one (s). */
+    public boolean heldByBall;
+    public double stallS;
+    public double longestStallS;
+    private double askedDeg = Double.NaN;
+    private boolean torqueLimited;
+
+    /** Asks for a crank angle (deg, 0 closed, 180 open): from then on the servo is positional. NaN keeps the last one. */
+    public void command(double deg) {
+        if (!Double.isNaN(deg)) {
+            askedDeg = deg;
+            torqueLimited = true;
+        }
+    }
+
+    /** The most force the crank can put on the finger here (N); the power-only crank has no limit, as before. */
+    double fingerN() {
+        double arm = CRANK_M * Math.abs(StrictMath.sin(angleRad - releaseRad + StrictMath.toRadians(RELEASE_NOMINAL_DEG)));
+        return noPower ? 0.0 : !torqueLimited ? Double.POSITIVE_INFINITY : arm < 1e-9 ? Double.POSITIVE_INFINITY : stallNm / arm;
+    }
+
+    /**
+     * Without power a ball's side moves the finger back when it is steep enough, {@code up} being its center over the
+     * finger's underside (m).
+     * shortcut: the servo's own drag is ignored, use it when someone has measured it.
+     */
+    void pushedOpenBy(double r, double up, double slide) {
+        double off = IndexerPath.fingerStandoff(r, tipX());
+        if (up <= -off || off <= 0.0 || up >= 0.0 || off >= r * Math.sqrt(1.0 - slide * slide)) {
+            return;
+        }
+        double tip = IndexerPath.REAR_WALL_X_M + r + Math.sqrt(r * r - up * up);
+        double c = Math.max(-1.0, 1.0 - (tip - TIP_X_M) / CRANK_M);
+        double a = StrictMath.acos(c);
+        double lead = StrictMath.toRadians(RELEASE_NOMINAL_DEG) - releaseRad;
+        angleRad = (phaseRad() > StrictMath.PI ? 2.0 * StrictMath.PI - a : a) - lead;
+    }
     /** Openings so far (each is one chance to release one ball). */
     public int openings;
 
@@ -77,7 +130,17 @@ public final class GateCrankTruth {
 
     /** One physics step at command {@code power}. */
     public void step(double power, double h) {
-        turn(stuck ? 0.0 : rateAt(power), h);
+        double rate = rateAt(power);
+        if (!Double.isNaN(askedDeg)) {
+            if (continuousMode) {
+                rate = rateAt(2.0 * (SERVO_CLOSED + (SERVO_OPEN - SERVO_CLOSED) * askedDeg / 180.0 - 0.5));
+            } else {
+                double most = StrictMath.PI / HALF_TURN_S * speedScale;
+                double err = StrictMath.toRadians(askedDeg + hornOffsetDeg) - angleRad;
+                rate = Math.max(-most, Math.min(most, err / h));
+            }
+        }
+        turn(stuck || noPower ? 0.0 : rate, h);
     }
 
     /** One step at a crank rate (rad/s), unless a ball holds the finger. */
@@ -89,6 +152,12 @@ public final class GateCrankTruth {
         if (tipX() < tip && tipX() < ballAtX) {
             angleRad = before;                           // the finger presses on the ball and the servo stalls
             rateRadPerS = 0.0;
+            heldByBall = true;
+            stallS += h;
+            longestStallS = Math.max(longestStallS, stallS);
+        } else {
+            heldByBall = false;
+            stallS = 0.0;
         }
         double twoPi = 2.0 * StrictMath.PI;
         if (StrictMath.floor(angleRad / twoPi) > StrictMath.floor(before / twoPi)) {
@@ -100,6 +169,9 @@ public final class GateCrankTruth {
         boolean o = open();
         if (o && !wasOpen) {
             openings++;
+        }
+        if (!o && wasOpen && !Double.isNaN(askedDeg) && !continuousMode) {
+            turns++;                                     // a positional gate's turn ends when it closes
         }
         wasOpen = o;
     }

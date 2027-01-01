@@ -23,6 +23,11 @@ public interface RobotTruth {
     /** The gate crank CR servo's command, -1 to 1. */
     double gatePower();
 
+    /** The gate servo's asked crank angle when it is a positional servo (deg, 0 closed, 180 open); NaN: none asked. */
+    default double gateDeg() {
+        return Double.NaN;
+    }
+
     /** The escapement pads are on the robot and clamped. */
     default boolean padsClamped() {
         return false;

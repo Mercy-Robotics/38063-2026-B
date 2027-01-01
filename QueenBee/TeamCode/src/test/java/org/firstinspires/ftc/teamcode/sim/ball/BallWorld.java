@@ -363,6 +363,7 @@ public final class BallWorld {
     /** One physics step of {@code h} seconds ending at {@code endNs}. */
     public void step(double h, long endNs) {
         nowNs = endNs;
+        gate.command(robot.gateDeg());
         gate.step(robot.gatePower(), h);
         open();
         stepFloor(h);

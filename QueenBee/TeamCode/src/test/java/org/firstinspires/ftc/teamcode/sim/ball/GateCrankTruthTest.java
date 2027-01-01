@@ -100,4 +100,90 @@ public class GateCrankTruthTest {
         assertTrue("open after about 5 deg, not a full turn", g.open());
         assertEquals(1, g.openings);
     }
+
+    private static GateCrankTruth servo() {
+        GateCrankTruth g = new GateCrankTruth(3L, false);
+        g.command(0.0);
+        return g;
+    }
+
+    @Test
+    public void aPositionalServoOpensAndComesBackTheSameWay() {
+        GateCrankTruth g = servo();
+        g.command(180.0);
+        run(g, 0.0, 0.5 * GateCrankTruth.HALF_TURN_S);
+        assertEquals(90.0, StrictMath.toDegrees(g.angleRad), 3.0);
+        g.command(Double.NaN);                           // keeps the last one
+        run(g, 0.0, GateCrankTruth.HALF_TURN_S);
+        assertEquals(180.0, StrictMath.toDegrees(g.angleRad), 1e-6);
+        assertEquals(0, g.turns);
+        g.speedScale = 0.7;
+        g.command(0.0);
+        run(g, 0.0, 0.5 * GateCrankTruth.HALF_TURN_S);
+        assertEquals(117.0, StrictMath.toDegrees(g.angleRad), 3.0);
+        run(g, 0.0, GateCrankTruth.HALF_TURN_S);
+        assertEquals(0.0, g.angleRad, 1e-6);
+        assertEquals(1, g.openings);
+        assertEquals(1, g.turns);
+    }
+
+    @Test
+    public void aBallHoldsTheFingerUntilItIsGone() {
+        GateCrankTruth g = servo();
+        g.startPhaseDeg(180.0);
+        g.ballAtX = -0.08;
+        run(g, 0.0, 0.3);
+        assertTrue(g.heldByBall);
+        assertTrue(g.tipX() >= -0.08);
+        assertTrue(g.longestStallS > 0.1);
+        g.ballAtX = Double.NEGATIVE_INFINITY;
+        run(g, 0.0, 0.3);
+        assertFalse(g.heldByBall);
+        assertEquals(0.0, g.angleRad, 1e-6);
+    }
+
+    @Test
+    public void theFingersForceIsTheTorqueOverTheCranksArm() {
+        GateCrankTruth g = servo();
+        g.startPhaseDeg(90.0);
+        assertEquals(11.9, g.fingerN(), 0.1);
+        g.startPhaseDeg(30.0);
+        assertEquals(23.8, g.fingerN(), 0.2);
+        g.noPower = true;
+        assertEquals(0.0, g.fingerN(), 0.0);
+    }
+
+    @Test
+    public void thePositionalFaults() {
+        GateCrankTruth g = servo();
+        g.hornOffsetDeg = 20.0;
+        run(g, 0.0, 0.3);
+        assertEquals(20.0, StrictMath.toDegrees(g.angleRad), 1e-6);
+        g.stuck = true;
+        g.command(180.0);
+        run(g, 0.0, 0.3);
+        assertEquals(20.0, StrictMath.toDegrees(g.angleRad), 1e-6);
+        g = servo();
+        g.continuousMode = true;
+        g.command(90.0);
+        run(g, 0.0, 0.3);
+        assertEquals("the middle stops it", 0.0, g.angleRad, 1e-9);
+        g.command(180.0);
+        run(g, 0.0, 2.0);
+        assertTrue("open never stops turning", g.turns >= 2);
+    }
+
+    @Test
+    public void withoutPowerABallPushesAPartOpenFingerAwayButNotAClosedOne() {
+        double r = 0.5 * org.firstinspires.ftc.teamcode.config.generated.FieldConfig.PIECE_POLLEN_DIAMETER_M;
+        GateCrankTruth g = servo();
+        g.noPower = true;
+        g.pushedOpenBy(r, -0.5 * r, 0.51);
+        assertEquals(0.0, g.angleRad, 0.0);
+        g.startPhaseDeg(80.0);
+        double off = IndexerPath.fingerStandoff(r, g.tipX());
+        g.pushedOpenBy(r, -0.5 * off, 0.51);
+        assertTrue(StrictMath.toDegrees(g.angleRad) > 80.0);
+        assertEquals(0.5 * off, IndexerPath.fingerStandoff(r, g.tipX()), 1e-6);
+    }
 }
