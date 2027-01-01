@@ -67,6 +67,7 @@ public final class HardwareParts implements Parts {
     private final WallSensorIOHardware walls;
     private final LimelightIOHardware limelight;
     private final WebcamIOHardware webcam;
+    private boolean webcamWarned;
     private final LedIOHardware led;
     private final GamepadIOHardware gamepads;
     private final MatchIOHardware match;
@@ -354,8 +355,15 @@ public final class HardwareParts implements Parts {
         return faults;
     }
 
+    /** The INIT screen reads this every loop, so a webcam that fails to open later is still named. */
     @Override
     public HealthReport health() {
+        if (!webcamWarned && webcam.failed()) {
+            webcamWarned = true;
+            health.add(Level.WARNING, Ports.WEBCAM + " did not start",
+                    "no balls or FLOWER check by camera; replug " + where(Ports.WEBCAM, Ports.Kind.USB)
+                            + " and restart the OpMode");
+        }
         return health;
     }
 

@@ -16,6 +16,9 @@ public final class WallSensorIOHardware implements WallSensorIO {
     /** The VL53L0X out-of-range code (8190 or 8191 mm; 65535 from a dead sensor) [VERIFY FL-01]. */
     static final int RANGE_INVALID_MM = 8190;
 
+    /** An unplugged sensor reads as zeros with no error, so this long with no new result counts as unplugged (s). */
+    static final double FRONT_SILENT_S = 1.0;
+
     private final Dev.Range front;
     private final Dev.Analog left;
     private final Dev.Analog right;
@@ -24,6 +27,9 @@ public final class WallSensorIOHardware implements WallSensorIO {
     private final TxCounter tx;
     private final Faults faults;
     private final int frontId;
+    /** When the front sensor was first polled with no result since its last one, and its last poll; NaN for none (s). */
+    private double quietSinceS = Double.NaN;
+    private double lastPollS = Double.NaN;
 
     WallSensorIOHardware(Dev.Range front, Dev.Analog left, Dev.Analog right, Dev.Analog rear, HardwareLoop loop,
             TxCounter tx, Faults faults) {
@@ -71,8 +77,18 @@ public final class WallSensorIOHardware implements WallSensorIO {
                 in.fresh[f] = true;
                 in.sampleNs[f] = loop.nowNs();
             }
-            in.connected[f] = true;
-            faults.setConnected(frontId, true);
+            if (ready) {
+                quietSinceS = Double.NaN;
+            } else if (Double.isNaN(quietSinceS) || loop.tS - lastPollS > FRONT_SILENT_S) {
+                quietSinceS = loop.tS;
+            }
+            boolean first = Double.isNaN(lastPollS);
+            lastPollS = loop.tS;
+            boolean answers = !(loop.tS - quietSinceS >= FRONT_SILENT_S);
+            if (ready || !answers || first) {
+                in.connected[f] = answers;
+                faults.setConnected(frontId, answers);
+            }
         } catch (Throwable t) {
             in.connected[f] = false;
             faults.fault(frontId);

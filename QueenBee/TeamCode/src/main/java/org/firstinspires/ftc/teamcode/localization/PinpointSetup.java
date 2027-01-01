@@ -211,6 +211,16 @@ public final class PinpointSetup {
             sb.append('?');
         }
         sb.append(", CRC ").append(odo.crcOn ? "on" : "off");
+        switch (odo.status) {
+            case FAULT_X_POD_NOT_DETECTED:
+            case FAULT_Y_POD_NOT_DETECTED:
+            case FAULT_NO_PODS_DETECTED:
+            case FAULT_IMU_RUNAWAY:
+                sb.append(", ").append(odo.status.name()).append(": check the Pinpoint's pod cables, then re-INIT");
+                break;
+            default:
+                break;
+        }
         if (configFailed) {
             sb.append(", PINPOINT_CONFIG_FAILED: check the Pinpoint cable, then re-INIT");
         } else if (!configured) {

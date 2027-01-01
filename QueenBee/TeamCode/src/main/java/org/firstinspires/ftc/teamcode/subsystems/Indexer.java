@@ -76,6 +76,11 @@ public final class Indexer {
 
     /** Step 9. */
     public void read(IndexerInputs in, Alliance alliance, double tS) {
+        read(in, alliance, tS, true);
+    }
+
+    /** {@code s2Read}: S2 was read this loop; without that its last level proves nothing and its debounce starts over. */
+    public void read(IndexerInputs in, Alliance alliance, double tS, boolean s2Read) {
         s2Rising = false;
         s2Falling = false;
         s1PassStart = false;
@@ -86,7 +91,7 @@ public final class Indexer {
         if (reversing) {
             reversedS = tS;
         }
-        if (raw != s2Raw || Double.isNaN(s2ChangeS)) {
+        if (!s2Read || raw != s2Raw || Double.isNaN(s2ChangeS)) {
             s2Raw = raw;
             s2ChangeS = tS;
         }

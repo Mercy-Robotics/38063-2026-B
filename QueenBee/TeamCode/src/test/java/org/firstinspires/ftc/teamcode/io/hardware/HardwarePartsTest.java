@@ -4,11 +4,13 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import java.lang.reflect.Proxy;
 import java.util.Map;
 import java.util.function.Predicate;
 
 import org.junit.Test;
 
+import org.firstinspires.ftc.robotcore.external.hardware.camera.WebcamName;
 import org.firstinspires.ftc.teamcode.Robot;
 import org.firstinspires.ftc.teamcode.RobotHooks;
 import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
@@ -149,6 +151,22 @@ public class HardwarePartsTest {
         assertFalse(missing + " reads disconnected", connected.test(robot.inputs()));
     }
 
+    /** In the configuration, but no portal can be built (here: no Android camera). */
+    @Test
+    public void aWebcamWhosePipelineFailedReadsDisconnectedAndIsNamed() {
+        Fakes.Source src = new Fakes.Source();
+        src.webcamName = (WebcamName) Proxy.newProxyInstance(WebcamName.class.getClassLoader(),
+                new Class<?>[] {WebcamName.class}, (p, m, a) -> null);
+        Fakes.FakeClock clock = new Fakes.FakeClock();
+        HardwareParts parts = build(src, clock, null);
+        Robot robot = run(parts, clock, 5);
+        assertFalse(robot.inputs().webcam.connected);
+        assertEquals(1, parts.health().count(HealthReport.Level.WARNING));
+        HealthReport.Finding f = parts.health().get(0);
+        assertEquals("Webcam 1 did not start", f.what);
+        assertTrue("a robot without a camera may still start", parts.health().startAllowed());
+    }
+
     @Test
     public void theFatalDevicesAreFatal() {
         for (String fatal : new String[] {Ports.FRONT_LEFT, Ports.BACK_LEFT, Ports.FRONT_RIGHT, Ports.BACK_RIGHT,
@@ -218,6 +236,7 @@ public class HardwarePartsTest {
         assertFalse(robot.inputs().walls.connected[0]);
         assertEquals("a slow retry: one poll in 60 loops", polls + 1, src.range.polls);
         src.range.fail = false;
+        src.range.status = 4; // a new reading: an unplugged sensor reads as 0
         loops(robot, clock, 60);
         assertTrue("back after one good poll", robot.inputs().walls.connected[0]);
         loops(robot, clock, 120);

@@ -46,6 +46,8 @@ public final class IndexMachine {
         public boolean s2Rising;
         public boolean s2Falling;
         public boolean s2Blocked;
+        /** S2 was read this loop; without that no ball on S2 is no proof of an empty gate. */
+        public boolean s2Read = true;
         /** Lane roller travel (counts); NaN when stale. */
         public double rollerTicks = Double.NaN;
         /** The gate crank is turning a feed. */
@@ -262,7 +264,7 @@ public final class IndexMachine {
                 purgeStartS = t;
                 purgeDirty = false;
             }
-            if (in.s2Blocked || (in.overCurrent && t - purgeStartS >= purgeSkipS)) {
+            if (in.s2Blocked || !in.s2Read || (in.overCurrent && t - purgeStartS >= purgeSkipS)) {
                 purgeDirty = true;
             }
             if (t - purgeStartS >= purgeS) {
@@ -321,6 +323,8 @@ public final class IndexMachine {
         }
         if (in.feeding) {
             indexerOut = indexerForwardPower;
+        } else if (!in.s2Read) {
+            indexerOut = Math.min(indexerOut, 0.0); // a ball may wait at the closed gate
         }
         if (!in.intakeOk) {
             intakeOut = 0.0;
@@ -348,7 +352,7 @@ public final class IndexMachine {
         fedOut |= ballOut;
         // any sign of a ball, in a turn or between turns; a dead beam or a driver's entry proves nothing either
         if (ballOut || ballIn || in.s2Rising || in.s2Falling || in.s2Blocked || in.s1PassStart || in.s1PassEnd
-                || in.s1Present || in.countEntry >= 0) {
+                || in.s1Present || in.countEntry >= 0 || !in.s2Read) {
             quietTurns = 0;
             turnQuiet = false;
         }
@@ -374,7 +378,7 @@ public final class IndexMachine {
             }
         }
         wasFeeding = in.feeding;
-        if (in.s2Blocked || in.feeding || ballIn || !s.countKnown || s.heldCount == 0
+        if (in.s2Blocked || !in.s2Read || in.feeding || ballIn || !s.countKnown || s.heldCount == 0
                 || in.reverseRoller || in.gentleReverse || in.reverseIndexer || in.jamClearing) {
             clearRunS = 0.0;
         } else if (driven) {

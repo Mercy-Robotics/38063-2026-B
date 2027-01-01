@@ -175,7 +175,7 @@ public final class Superstructure implements SuperStep {
             lift.invalidate();
         }
         mech.shooter.read(in.shooter, t, dt);
-        mech.indexer.read(in.indexer, m.alliance, t);
+        mech.indexer.read(in.indexer, m.alliance, t, in.hub.chBulkOk);
         mech.intake.read(in.intake);
         mech.shovel.read(in.shovel, dt);
         s.pocketLeft = pocketOf(mech.intake.pocket());
@@ -231,7 +231,7 @@ public final class Superstructure implements SuperStep {
             }
             rehome.reset();
         }
-        zero.update(raw, rawValid, in.turret.rawCountsPerS / TURRET_CPR, lastTurretCmd, dt);
+        zero.update(raw, rawValid, in.turret.rawCountsPerS / TURRET_CPR, lastTurretCmd, dt, ctx.dtS);
         double turretNow = zero.valid() && rawValid ? zero.angleRad(raw) : Double.NaN;
         rehomeArgs.tagResidualRad = state.turretResidRad;
         fillRehome(in, s, started, raw, rawValid, turretNow, t, dt);
@@ -290,8 +290,12 @@ public final class Superstructure implements SuperStep {
         fillIndex(in, req, s, t, collect, jamClearing, g);
         index.update(indexArgs, s);
         // only a lone ball must reach S2: one ahead of it may rest there with a hole on the beam
-        s2.update(t, mech.indexer.s1PassStart() && s.heldCount <= 1, mech.indexer.s2Rising(),
-                mech.indexer.s2Blocked(), index.indexerPower() > 0.0, gate.faulted());
+        if (in.hub.chBulkOk) {
+            s2.update(t, mech.indexer.s1PassStart() && s.heldCount <= 1, mech.indexer.s2Rising(),
+                    mech.indexer.s2Blocked(), index.indexerPower() > 0.0, gate.faulted());
+        } else {
+            s2.unread();
+        }
         s.s2Fault = s2.faulted();
 
         fillAim(state, req, s, g, t, turretNow, hoodValid);
@@ -551,7 +555,8 @@ public final class Superstructure implements SuperStep {
         x.vote = mech.indexer.vote();
         x.s2Rising = mech.indexer.s2Rising();
         x.s2Falling = mech.indexer.s2Falling();
-        x.s2Blocked = mech.indexer.s2Blocked();
+        x.s2Read = in.hub.chBulkOk;
+        x.s2Blocked = in.hub.chBulkOk && mech.indexer.s2Blocked(); // an old reading shows no ball
         x.rollerTicks = eh.stale() ? Double.NaN : in.indexer.rollerCounts;
         x.feeding = fire.state() == SuperState.Fire.FEED_ONE;
         x.overCurrent = in.intake.overCurrent || in.indexer.overCurrent;
@@ -614,11 +619,12 @@ public final class Superstructure implements SuperStep {
         }
         f.ballStaged = s.ballStaged;
         f.s2Fault = s.s2Fault;
-        f.beamDoubt = s2.doubt(mech.indexer.s2Blocked());
+        f.beamDoubt = indexArgs.s2Read && s2.doubt(mech.indexer.s2Blocked());
         f.held = s.heldCount;
         f.countKnown = s.countKnown;
         f.headType = s.queue.size() > 0 ? s.queue.type(0) : BallType.UNKNOWN;
         f.s2Falling = mech.indexer.s2Falling();
+        f.s2Read = indexArgs.s2Read;
         f.wheelRadPerS = mech.shooter.wheelRadPerS();
         f.sampledRadPerS = mech.shooter.sampledRadPerS();
         f.wheelTargetRadPerS = aim.wheelCmdRadPerS();

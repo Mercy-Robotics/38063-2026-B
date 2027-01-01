@@ -36,6 +36,41 @@ public class SuperstructureRegressionTest {
     }
 
     @Test
+    public void aBeamReadingFromBeforeTheControlHubWasLostShowsNoBall() {
+        SuperRig r = new SuperRig();
+        r.startTeleOp();
+        r.in.indexer.s2Blocked = true;
+        for (int i = 0; i < 10; i++) {
+            r.loop();
+        }
+        assertTrue(r.s().ballStaged);
+        r.in.hub.chBulkOk = false; // the input keeps its last value
+        r.loop();
+        assertFalse(r.s().ballStaged);
+        r.in.hub.chBulkOk = true;
+        r.loop();
+        assertTrue("read again", r.s().ballStaged);
+    }
+
+    /** The last read before the loss fell in a ball's hole: that alone must not count the ball as fired. */
+    @Test
+    public void aLostControlHubMakesNoBeamEdge() {
+        SuperRig r = new SuperRig();
+        r.startTeleOp();
+        r.in.indexer.s2Blocked = true;
+        for (int i = 0; i < 10; i++) {
+            r.loop();
+        }
+        r.in.indexer.s2Blocked = false;
+        r.loop();
+        r.in.hub.chBulkOk = false;
+        for (int i = 0; i < 10; i++) {
+            r.loop();
+            assertFalse(r.sup.mech.indexer.s2Falling());
+        }
+    }
+
+    @Test
     public void theRightPocketIsEmptyOnlyForAnInitEntryOfZero() {
         SuperRig zero = new SuperRig();
         zero.startTeleOp(); // entry 0
@@ -88,6 +123,29 @@ public class SuperstructureRegressionTest {
     @Test
     public void aBailThatFellBeforeTeleOpIsStowedOnceTheLiftFindsItsZero() {
         bailFell(true);
+    }
+
+    /** Two or three failed reads of 150 ms: a hub restart fits in, though the capped loop time says 0.1 or 0.15 s. */
+    @Test
+    public void aReadGapIsMeasuredInRealTime() {
+        readGap(2);
+        readGap(3);
+    }
+
+    private static void readGap(int failed) {
+        SuperRig r = new SuperRig();
+        r.in.turret.rawCounts = 20000;
+        r.startTeleOp();
+        r.loop();
+        assertTrue(r.sup.zero.valid());
+        r.in.turret.connected = false;
+        for (int k = 0; k < failed; k++) {
+            r.loop(0.15);
+        }
+        r.in.turret.connected = true;
+        r.in.turret.rawCounts = 23000;
+        r.loop();
+        assertFalse(failed + " failed reads", r.sup.zero.valid());
     }
 
     /** The hand-off was refused too: the turret re-homes, but only after the bail is in. */

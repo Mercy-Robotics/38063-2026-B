@@ -69,10 +69,14 @@ final class SuperRig {
 
     /** One loop of {@link #DT}. */
     void loop() {
+        loop(DT);
+    }
+
+    void loop(double dtS) {
         ctx.loopIndex++;
-        ctx.dtS = DT;
-        ctx.dtCappedS = DT;
-        ctx.tS += DT;
+        ctx.dtS = dtS;
+        ctx.dtCappedS = Math.min(dtS, 0.05);
+        ctx.tS += dtS;
         ctx.nowNs = (long) (ctx.tS * 1e9);
         out.safeDefaults();
         sup.update(in, state, req, ctx, out);

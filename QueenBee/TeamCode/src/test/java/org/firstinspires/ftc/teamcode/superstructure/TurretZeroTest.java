@@ -36,6 +36,41 @@ public class TurretZeroTest {
         }
     }
 
+    /** Turning at {@code last}, then {@code gap} missing readings, then the count {@code raw}. */
+    private static TurretZero afterGap(long last, int gap, long raw) {
+        TurretZero z = new TurretZero();
+        z.confirmAtStop(last - 300);
+        z.update(last, true, 5.0, 1.0, 0.02);
+        for (int k = 0; k < gap; k++) {
+            z.update(0, false, Double.NaN, 1.0, 0.02);
+        }
+        z.update(raw, true, 5.0, 1.0, 0.02);
+        return z;
+    }
+
+    @Test
+    public void aTurnThroughAShortReadGapIsNoJump() {
+        long turned = 9000 + Math.round(6 * 0.02 * 5.0 * CPR);
+        assertTrue(afterGap(9000, 5, turned).valid());
+        assertFalse("one loop is too short for it", afterGap(9000, 0, turned).valid());
+        assertFalse("a long gap may hide a hub reset", afterGap(9000, 20, turned).valid());
+        assertFalse("back at 0: a reset", afterGap(9000, 5, 10).valid());
+    }
+
+    /** The hub reset in the gap, then the turret coasted on: the new count alone can't tell that from a turn. */
+    @Test
+    public void aHubResetInAShortGapWhileMovingLosesTheZero() {
+        for (int gap = 0; gap <= 7; gap++) {
+            // no farther than it can turn in that time
+            long most = Math.min(2000, (long) (new TurretZero().maxRadPerS * (gap + 1) * 0.02 * CPR));
+            for (long coast = -most; coast <= most; coast += 20) {
+                TurretZero z = afterGap(3000, gap, coast);
+                assertFalse("gap " + gap + ", count " + coast, z.valid());
+                assertEquals(TurretZero.Event.ZERO_LOST, z.event());
+            }
+        }
+    }
+
     @Test
     public void aJumpWhileMovingLosesTheZero() {
         TurretZero z = new TurretZero();
