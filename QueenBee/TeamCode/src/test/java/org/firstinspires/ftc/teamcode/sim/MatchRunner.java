@@ -2,6 +2,7 @@ package org.firstinspires.ftc.teamcode.sim;
 
 import org.firstinspires.ftc.teamcode.Robot;
 import org.firstinspires.ftc.teamcode.RobotHooks;
+import org.firstinspires.ftc.teamcode.RobotState;
 import org.firstinspires.ftc.teamcode.config.Topics;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.firstinspires.ftc.teamcode.core.KineticPort;
@@ -56,6 +57,19 @@ public final class MatchRunner {
         }
         robot.seedPose(options.startXM, options.startYM, options.startHeadingRad);
         loopStartNs = world.nowNs();
+    }
+
+    /** The next OpMode on the same robot, field, and clock (TELEOP after AUTO). */
+    public MatchRunner(MatchRunner prior, RobotHooks h) {
+        world = prior.world;
+        timing = prior.timing;
+        parts = prior.parts;
+        kinetic = prior.kinetic;
+        loopStartNs = prior.loopStartNs;
+        robot = new Robot(parts, () -> loopStartNs, timing::cursorNs, kinetic,
+                h.withShotSurfaces(SimShotSurfaces.COMMITTED));
+        RobotState s = prior.robot.state();
+        robot.seedPose(s.xM, s.yM, s.headingRad);
     }
 
     /** An optional truth sink (null for none). */
