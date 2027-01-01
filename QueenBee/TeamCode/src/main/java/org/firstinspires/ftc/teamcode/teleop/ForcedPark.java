@@ -39,8 +39,8 @@ public final class ForcedPark {
     public enum State { OFF, ARMED, CUE, TAKEOVER, DRIVING, RETARGET, PARKED, STOPPED, UNAVAILABLE, PUSHING, YIELD }
 
     /**
-     * A robot seen this fast is moving: about twice the speed a robot track calls still (0.08 m/s); a standing partner's
-     * track stays under 0.02 m/s in the sim. VERIFY on the robot.
+     * A robot seen this fast is moving: about twice the speed a robot track calls still (0.08 m/s). A standing robot's
+     * track reached 0.17 at the wall in the sim, hence YIELD_MOVE_M too. VERIFY.
      */
     public static final double YIELD_MPS = 0.15;
     /**
@@ -49,8 +49,11 @@ public final class ForcedPark {
      */
     private static final double YIELD_LOOK_S = 1.0;
     private static final double YIELD_REACH_M = 2.0 * StaticKeepOuts.HALF_SIDE_M + ParkSpots.BESIDE_GAP_M;
-    /** Seen closing this long before we act: one bad look is not a move (s). */
-    private static final double YIELD_CONFIRM_S = 0.1;
+    /** The longest gap between two sightings of one approach (s). */
+    private static final double YIELD_GAP_S = 0.1;
+    /** How far the robot must really come before we move (m): in the sim a standing one's track drifted 0.04 at the
+     * wall, a leaving one's 0.12 to 0.30. VERIFY */
+    private static final double YIELD_MOVE_M = 0.08;
     /** The way is clear when no robot has closed on us this long (s). */
     private static final double YIELD_CLEAR_S = 0.5;
     /** The step out of its path (m). */
@@ -141,7 +144,8 @@ public final class ForcedPark {
     private boolean takenOpponent;
     private final ParkPush push = new ParkPush();
     private boolean replan;
-    private double closingSinceS = Double.NaN;
+    private double closingFromX = Double.NaN;
+    private double closingFromY;
     private double closingS = Double.NEGATIVE_INFINITY;
 
     public ForcedPark(TuningView view, ParkTimer timer, ParkSpotChooser chooser, DriveToPose toPose) {
@@ -173,7 +177,7 @@ public final class ForcedPark {
         takenOpponent = false;
         push.clear();
         replan = false;
-        closingSinceS = Double.NaN;
+        closingFromX = Double.NaN;
         closingS = Double.NEGATIVE_INFINITY;
         toPose.cancel();
         zero();
@@ -435,11 +439,12 @@ public final class ForcedPark {
         if (!us && (state == State.PARKED || !closes(x, y, vx, vy, goalX, goalY))) {
             return;
         }
-        if (tS - closingS > YIELD_CONFIRM_S || Double.isNaN(closingSinceS)) {
-            closingSinceS = tS;
+        if (tS - closingS > YIELD_GAP_S || Double.isNaN(closingFromX)) {
+            closingFromX = x;
+            closingFromY = y;
         }
         closingS = tS;
-        if (state == State.YIELD || tS - closingSinceS < YIELD_CONFIRM_S
+        if (state == State.YIELD || StrictMath.hypot(x - closingFromX, y - closingFromY) < YIELD_MOVE_M
                 || teleEndS - tS <= ShotRules.END_STOP_MARGIN_S + PARK_MARGIN_TELE_S) {
             return;
         }
