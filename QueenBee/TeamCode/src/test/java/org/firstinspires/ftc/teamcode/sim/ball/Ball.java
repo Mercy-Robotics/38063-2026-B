@@ -92,10 +92,6 @@ public final class Ball {
     public int flower;
     /** Launched and not yet down. */
     public boolean shot;
-    /** Fell out of a tipped HIVE and has touched nothing since (G409). */
-    boolean spilling;
-    /** Our robot touched it, and it has not been on a tile since (G405). */
-    boolean swept;
     /** This ball already had its capture draw in the current contact with the mouth (and it failed). */
     public boolean missedCapture;
     /** Captures so far (a ball can be shot, land, and be picked up again). */
@@ -155,7 +151,6 @@ public final class Ball {
         this.lively = false;
         this.wasX = Double.NaN;
         this.shot = false;
-        this.spilling = false;
         this.outNs = Long.MIN_VALUE;
         this.offX = 0.0;
         this.offY = 0.0;
