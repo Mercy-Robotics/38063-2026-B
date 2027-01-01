@@ -30,7 +30,7 @@ public final class TaskScripts {
     public static final String LEAVE_PARK = "leave_park";
 
     /** Robot center to a wall its face touches (in). */
-    private static final double ON_WALL_IN = FieldPoints.ROBOT_LENGTH_MM / 2.0 / 25.4 + 0.05;
+    private static final double ON_WALL_IN = FieldPoints.WALL_IN + 0.05;
     private static final Pose2 AUDIENCE_START = Pose2.ofDegrees(35.0, ON_WALL_IN, -90.0);
     private static final Pose2 AUDIENCE_SHOT = Pose2.ofDegrees(44.0, 22.0, 90.0);
     /** Partly in the LOADING ZONE, 1.5 in off the red wall. */

@@ -904,8 +904,8 @@ def write_clearance(cl, chash, inputs_line):
 def write_field(field, chash, inputs_line):
     out = [header("java", inputs_line, chash), "package %s;\n\n" % PKG]
     out.append("/**\n * Field dimensions in frame F for the RED alliance: meters and "
-               "radians. F's origin is the\n * red-alliance-wall and audience-wall corner at the walls' inside faces, "
-               "on the tile top; +x toward the blue wall,\n * +y away from the audience. Game-manual values only "
+               "radians. F's origin is the\n * red-alliance-wall and audience-wall corner of the TILE grid, "
+               "on the tile top (the walls stand FIELD_RAIL_INSET_M inside);\n * +x toward the blue wall, +y away from the audience. Official sizes only "
                "(data/field.json); game/FieldFrames applies the alliance\n * flip. A value marked [MEASURE] is a "
                "planning default until the team measures its own field\n * (docs/FIELD-RUNBOOK.md); "
                "{@link #UNMEASURED_COUNT} and {@link #unmeasuredKey} list them for Robot Check. HIVE tag poses\n * "
