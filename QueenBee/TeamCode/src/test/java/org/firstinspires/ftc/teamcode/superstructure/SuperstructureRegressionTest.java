@@ -4,6 +4,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.firstinspires.ftc.teamcode.config.QbTuning;
 import org.firstinspires.ftc.teamcode.config.TuningShadow;
 import org.firstinspires.ftc.teamcode.config.TuningSnapshot;
@@ -134,6 +135,56 @@ public class SuperstructureRegressionTest {
             saved.restore();
             TuningShadow.bump();
         }
+    }
+
+    /** A ball or a robot holds the turret for a moment: one slow re-home proves the encoder, and the zero comes back. */
+    @Test
+    public void aTurretHeldForAMomentGetsItsZeroBack() {
+        SuperRig r = heldTurret(Double.NEGATIVE_INFINITY);
+        assertFalse("no FAULT", r.sup.rehome.faulted());
+        assertTrue(r.sup.zero.valid());
+        assertEquals(TurretZero.Source.REHOMED, r.sup.zero.source());
+        assertEquals("the same zero as before", HELD_OFFSET, r.sup.zero.offsetCounts(), 100.0);
+    }
+
+    /** It can turn a little, then meets the same obstacle: that is not the stop. */
+    @Test
+    public void anObstacleOnTheWayBackIsNotTakenForTheStop() {
+        SuperRig r = heldTurret(Math.toRadians(-80.0));
+        assertTrue(r.sup.rehome.faulted());
+        assertFalse(r.sup.zero.valid());
+        assertEquals(0.0, r.out.turret.power, 0.0);
+    }
+
+    private static final double HELD_OFFSET = -TurretZero.STOP_NEG_RAD * TurretZero.COUNTS_PER_RAD;
+
+    /** The turret at -60 deg is held until the encoder looks dead, then is free down to {@code lowRad}; 20 s in all. */
+    private static SuperRig heldTurret(double lowRad) {
+        SuperRig r = new SuperRig();
+        r.in.match.phase = MatchInputs.Phase.RUNNING;
+        r.in.match.started = true;
+        r.req.mode = TeleOpMode.MANUAL;
+        long start = Math.round(HELD_OFFSET + Math.toRadians(-60.0) * TurretZero.COUNTS_PER_RAD);
+        double low = Math.max(0.0, HELD_OFFSET + lowRad * TurretZero.COUNTS_PER_RAD);
+        r.sup.zero.confirmAtStop(0);
+        r.sup.zero.update(start, true, 0.0, 0.0, 1.0);
+        r.in.turret.rawCounts = start;
+        boolean dead = false;
+        for (int k = 0; k < 1000; k++) {
+            r.req.fireAsked = !dead;
+            r.req.ask(dead ? Goal.IDLE : Goal.MANUAL, Requests.Source.DRIVER);
+            long before = r.in.turret.rawCounts;
+            r.loop();
+            if (dead) {
+                double next = before + r.out.turret.power * QbConfig.Turret.SERVO_TOP_SPEED_RAD_PER_S * SuperRig.DT
+                        * TurretZero.COUNTS_PER_RAD;
+                r.in.turret.rawCounts = Math.round(Math.max(low, Math.min(2.0 * HELD_OFFSET, next)));
+            }
+            r.in.turret.rawCountsPerS = (r.in.turret.rawCounts - before) / SuperRig.DT;
+            dead |= r.sup.zero.encoderDead();
+        }
+        assertTrue("the turret was never seen as held", dead);
+        return r;
     }
 
     /** The encoder cable comes off while the turret turns: the count freezes, and the error never shrinks. */
