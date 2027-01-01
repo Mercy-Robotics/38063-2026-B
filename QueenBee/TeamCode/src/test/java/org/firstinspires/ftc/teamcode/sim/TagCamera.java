@@ -1,6 +1,5 @@
 package org.firstinspires.ftc.teamcode.sim;
 
-import org.firstinspires.ftc.teamcode.game.FieldFrames;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.firstinspires.ftc.teamcode.io.LimelightInputs;
 
@@ -162,10 +161,7 @@ final class TagCamera {
         in.targetingLatencyMs = cachedTl;
         in.tagCount = count;
         in.valid = count > 0;
-        // the camera's own fix, as the hardware class logs it: x, y, yaw (FTC frame, m and rad), the rest NaN
-        in.botposeTagCount = count;
-        FieldFrames.fToFtc(truthPose[0], truthPose[1], truthPose[2], in.botpose);
-        in.botpose[3] = in.botpose[4] = in.botpose[5] = Double.NaN;
+        in.botposeTagCount = 0;
         for (int i = 0; i < count; i++) {
             in.tagId[i] = id[i];
             in.txNcDeg[i] = txNc[i];
