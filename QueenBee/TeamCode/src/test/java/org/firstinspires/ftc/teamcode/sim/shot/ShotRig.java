@@ -78,7 +78,7 @@ public final class ShotRig {
         this.world = world;
         this.cell = fieldCell(HiveModel.FIT_AUD_UP);
         cell.addTo(scene, world.corCell, world.muCell);
-        scene.add(new ContactShape.Ground(0.0, ShotTruthWorld.COR_TILE, ShotTruthWorld.MU_TILE));
+        scene.add(new ContactShape.Ground(0.0, world.corTile, world.muTile));
         this.launch = RobotModel.truthLaunch();
         this.rigRng = new ShotTruthWorld.Rng(world.seed * 31L + 7L);
         known.alliance = 0;
