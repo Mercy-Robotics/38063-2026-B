@@ -1,13 +1,16 @@
 # First tests on the real robot
 
-**This version may be used for every step, in order.**
+**This version may be used for steps 1 to 24, in order. Stop before step 25.**
 
 Do these in order; do not skip ahead. Each step makes the next one safe. An adult is present with a hand on STOP, and
 hands stay clear. Values marked placeholder or MEASURE in the code come from here. Save live values with Kinetic
 "Write to code", then rebuild and reinstall.
 
-Until the version with the STOP, indexer, turret, and shovel fixes is on the robot, keep the **indexer motor** and the
-**shovel servo** unplugged.
+Keep the **shovel servo** unplugged until step 5a has passed (it is first powered in step 6), and the **indexer motor**
+unplugged until step 7, except for its low-power check in step 1.
+
+If the robot loses its position and the turret then finds its zero again by itself, the next position can be wrong by the
+turret's error, more the farther the HIVE is. Drive by eye, and zero the turret again in INIT before the next run.
 
 No match OpMode (`QB TeleOp`, `QB Manual TeleOp`, `QB Auto`) is started before step 11: on START the lift drives down,
 the turret may seek its stop, and the hood, escapement, and shovel move by themselves.
