@@ -13,6 +13,7 @@ import org.firstinspires.ftc.teamcode.io.Outputs;
 import org.firstinspires.ftc.teamcode.shot.FireMode;
 import org.firstinspires.ftc.teamcode.subsystems.Intake;
 import org.firstinspires.ftc.teamcode.subsystems.Shooter;
+import org.firstinspires.ftc.teamcode.teleop.TeleOpMode;
 
 /**
  * Steps 9 and 11: turns the goal into machine states and setpoints, passes the setpoints through the
@@ -287,7 +288,7 @@ public final class Superstructure implements SuperStep {
         index.update(indexArgs, s);
         // only a lone ball must reach S2: one ahead of it may rest there with a hole on the beam
         s2.update(t, mech.indexer.s1PassStart() && s.heldCount <= 1, mech.indexer.s2Rising(),
-                mech.indexer.s2Blocked(), index.indexerPower() > 0.0, gate.state() != GateCrank.State.IDLE,
+                mech.indexer.s2Blocked(), index.indexerPower() > 0.0, gate.faulted(),
                 fire.dipWithoutEdge());
         s.s2Fault = s2.faulted();
 
@@ -555,6 +556,7 @@ public final class Superstructure implements SuperStep {
         x.countCap = s2.cap(RuleGuards.MAX_CONTROL);
         x.dipShot = dipShotPending;
         x.s2Fault = s.s2Fault;
+        x.selfDriving = req.mode == TeleOpMode.AUTONOMOUS;
         dipShotPending = false;
     }
 
