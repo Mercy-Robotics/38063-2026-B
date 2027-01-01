@@ -34,6 +34,8 @@ public final class GateCrankTruth {
     public int turns;
     /** The crank cannot turn (a stuck crank). */
     public boolean stuck;
+    /** A ball is where the finger goes: the finger cannot enter the column. */
+    public boolean ballInWay;
     private boolean wasOpen;
     /** Openings so far (each is one chance to release one ball). */
     public int openings;
@@ -71,7 +73,12 @@ public final class GateCrankTruth {
     public void step(double power, double h) {
         rateRadPerS = stuck ? 0.0 : rateAt(power);
         double before = angleRad;
+        boolean was = open();
         angleRad += rateRadPerS * h;
+        if (ballInWay && was && !open()) {
+            angleRad = before;                           // the finger presses on the ball and the servo stalls
+            rateRadPerS = 0.0;
+        }
         double twoPi = 2.0 * StrictMath.PI;
         if (StrictMath.floor(angleRad / twoPi) > StrictMath.floor(before / twoPi)) {
             turns++;

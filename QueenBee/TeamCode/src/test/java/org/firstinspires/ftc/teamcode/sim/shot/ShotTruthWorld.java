@@ -1,5 +1,8 @@
 package org.firstinspires.ftc.teamcode.sim.shot;
 
+import org.firstinspires.ftc.teamcode.sim.SimTruth;
+
+import java.util.Arrays;
 import java.util.SplittableRandom;
 
 /**
@@ -30,8 +33,9 @@ public final class ShotTruthWorld {
     public static final double SIGMA_TAU_S = 0.008;
     /** Per axis (m) [est]. */
     public static final double SIGMA_RELEASE_M = 0.002;
-    public static final double MASS_SPREAD_REL = 0.04;
-    public static final double DIAMETER_SPREAD_M = 0.0015;
+    /** Ball to ball within a match, GUESS. */
+    public static final double MASS_SPREAD_REL = 0.02;
+    public static final double DIAMETER_SPREAD_M = 0.0003;
     /** Around the true mean [est]. */
     public static final double CD_SPREAD_REL = 0.05;
     /** Absolute [est]. */
@@ -39,16 +43,14 @@ public final class ShotTruthWorld {
     /** Gecko on polyethylene [est]. */
     public static final double GRIP_MU_MEAN = 0.8;
     public static final double GRIP_MU_SPREAD = 0.1;
-    /** [est] */
-    public static final double SHELL_DENSITY_KG_M3 = 950.0;
     /**
      * CELL restitution [est, MEASURE on a real CELL]. The make rate is very sensitive to it: the oracle keeps about 99%
      * at 0.30, 68% at 0.40, and 36% at 0.55.
      */
     public static final double COR_CELL = 0.30;
     public static final double MU_CELL = 0.35;
-    public static final double COR_TILE = 0.60;
-    public static final double MU_TILE = 0.50;
+    public static final double COR_TILE = SimTruth.TILE_COR[1];
+    public static final double MU_TILE = SimTruth.TILE_MU[1];
     public static final double COR_FLOWER = 0.50;
     public static final double MU_FLOWER = 0.30;
     /** -1% per 20 shots [est]. */
@@ -75,6 +77,17 @@ public final class ShotTruthWorld {
     public boolean drift;
     public double corCell = COR_CELL;
     public double muCell = MU_CELL;
+    public double corPlastic = SimTruth.PLASTIC_COR[1];
+    public double muPlastic = SimTruth.PLASTIC_MU[1];
+    public double muWall = SimTruth.WALL_MU[1];
+    public double corTile = COR_TILE;
+    public double muTile = MU_TILE;
+    public double crrTile = SimTruth.TILE_CRR[1];
+    public double kickShare = SimTruth.KICK_SHARE[1];
+    public double climbRub = SimTruth.CLIMB_RUB[1];
+    /** The lift caps for backspin and topspin; NaN = {@link #clScaleMean}, the robot's own law. */
+    public double clBack = Double.NaN;
+    public double clTop = Double.NaN;
     public int shots;
 
     private final Rng worldRng;
@@ -92,8 +105,9 @@ public final class ShotTruthWorld {
         for (int p = 0; p < 2; p++) {
             cdMean[p] = robot.cd[p];
             clScaleMean[p] = robot.clScale[p];
-            massMeanKg[p] = robot.massKg[p];
-            diameterMeanM[p] = robot.diameterM[p];
+            boolean same = kind == Kind.NOISE_OFF;                 // the robot's own model, to check the math
+            massMeanKg[p] = same ? robot.massKg[p] : SimTruth.BALL_KG[p][1];
+            diameterMeanM[p] = same ? robot.diameterM[p] : SimTruth.BALL_D_M[p][1];
             spinDecayTauS[p] = robot.spinDecayTauS[p];
             etaScale[p] = 0.0;
             dAlphaRad[p] = robot.dAlphaRad[p];
@@ -120,9 +134,30 @@ public final class ShotTruthWorld {
                 drift = true;
                 launchForm = LaunchForm.FRC449;
                 for (int p = 0; p < 2; p++) {
-                    cdMean[p] = worldRng.uniform(0.40, 0.60);
-                    clScaleMean[p] = clScaleForCl(worldRng.uniform(-0.05, 0.10), p);
+                    String n = p == POLLEN ? "P" : "N";
+                    cdMean[p] = draw("cd" + n, SimTruth.BALL_CD[p]);
+                    massMeanKg[p] = draw("kg" + n, SimTruth.BALL_KG[p]);
+                    diameterMeanM[p] = draw("d" + n, SimTruth.BALL_D_M[p]);
+                    spinDecayTauS[p] = 1.0 / draw("spin" + n, SimTruth.SPIN_LOSS);
                     etaScale[p] = worldRng.uniform(-0.03, 0.03);
+                }
+                clBack = draw("clBack", SimTruth.LIFT_BACK);
+                clTop = draw("clTop", SimTruth.LIFT_TOP);
+                corPlastic = draw("corPlastic", SimTruth.PLASTIC_COR);
+                corCell = Double.parseDouble(System.getProperty("ball.corCell", "" + corPlastic));
+                muPlastic = draw("muPlastic", SimTruth.PLASTIC_MU);
+                muCell = muPlastic;
+                muWall = draw("muWall", SimTruth.WALL_MU);
+                corTile = draw("corTile", SimTruth.TILE_COR);
+                muTile = draw("muTile", SimTruth.TILE_MU);
+                crrTile = draw("crrTile", SimTruth.TILE_CRR);
+                kickShare = draw("kickShare", SimTruth.KICK_SHARE);
+                climbRub = draw("climbRub", SimTruth.CLIMB_RUB);
+                String kicker = System.getProperty("ball.kicker", "middle"); // nobody has measured it: best, middle, or worst
+                if (!kicker.equals("middle")) {
+                    int k = Arrays.asList("worst", "best").indexOf(kicker);
+                    kickShare = SimTruth.KICK_SHARE[2 * k];
+                    climbRub = SimTruth.CLIMB_RUB[2 - 2 * k];
                 }
                 rhoKgM3 = robot.rhoKgM3 * (1.0 + worldRng.uniform(-0.03, 0.03));
                 break;
@@ -135,7 +170,7 @@ public final class ShotTruthWorld {
                     cdMean[p] = 0.60;
                     clScaleMean[p] = clScaleForCl(-0.05, p);
                     etaScale[p] = -0.03;
-                    massMeanKg[p] = robot.massKg[p] * 1.04;
+                    massMeanKg[p] *= 1.04;
                 }
                 rhoKgM3 = robot.rhoKgM3 * 1.03;
                 break;
@@ -153,6 +188,17 @@ public final class ShotTruthWorld {
                 rhoKgM3 = robot.rhoKgM3 * 0.90;
                 break;
         }
+    }
+
+    /** A value of this match, likeliest at {@code range[1]}; {@code -Dball.<name>=} fixes it for a study. */
+    private double draw(String name, double[] range) {
+        double u = worldRng.uniform();
+        double lo = range[0];
+        double hi = range[2];
+        double at = (range[1] - lo) / (hi - lo);
+        double v = u < at ? lo + StrictMath.sqrt(u * (hi - lo) * (range[1] - lo))
+                : hi - StrictMath.sqrt((1.0 - u) * (hi - lo) * (hi - range[1]));
+        return Double.parseDouble(System.getProperty("ball." + name, "" + v));
     }
 
     /** The clScale that gives lift coefficient {@code cl} at the robot's nominal spin ratio. */
@@ -189,7 +235,9 @@ public final class ShotTruthWorld {
         out.cd = cd;
         out.clScale = cl;
         out.spinDecayTauS = spinDecayTauS[piece];
-        out.inertiaFactor = shellInertiaFactor(m, d);
+        out.inertiaFactor = kind == Kind.NOISE_OFF ? robot.inertiaFactor[piece] : SimTruth.BALL_K[piece];
+        out.clBack = clBack;
+        out.clTop = clTop;
         out.gripMu = mu;
         return out;
     }
@@ -197,22 +245,6 @@ public final class ShotTruthWorld {
     /** 0 with noise off. */
     public double shotGaussian(double sigma) {
         return noise ? shotRng.gaussian(sigma) : 0.0;
-    }
-
-    /**
-     * Thick shell: {@code 0.4 (1 - q^5) / (1 - q^3)}, q = inner / outer radius, from the mass and the shell density.
-     */
-    public static double shellInertiaFactor(double massKg, double diameterM) {
-        double r = 0.5 * diameterM;
-        double r3 = r * r * r;
-        double inner3 = r3 - 3.0 * massKg / (4.0 * StrictMath.PI * SHELL_DENSITY_KG_M3);
-        if (inner3 <= 0.0) {
-            return 0.4;
-        }
-        double q = StrictMath.cbrt(inner3) / r;
-        double q3 = q * q * q;
-        double q5 = q3 * q * q;
-        return 0.4 * (1.0 - q5) / (1.0 - q3);
     }
 
     public static final class Ball {
@@ -223,6 +255,8 @@ public final class ShotTruthWorld {
         public double clScale;
         public double spinDecayTauS;
         public double inertiaFactor;
+        public double clBack = Double.NaN;
+        public double clTop = Double.NaN;
         /** Against the wheels (the slip limit). */
         public double gripMu;
 
