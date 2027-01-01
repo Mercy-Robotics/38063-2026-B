@@ -46,6 +46,8 @@ public final class AutoDirector {
     private static final double LANE_S = 0.8;
     private static final double AIM_S = 0.5;
     private static final double SHOT_S = 0.4;
+    /** A last volley that has begun may end this much later than one that has not (s). */
+    private static final double COMMIT_S = 0.4;
     private static final double TIP_FILL = 7.5;
     /** A NECTAR's weight in POLLEN. */
     private static final double NECTAR_BALLS = 5.0 / 3.0;
@@ -461,6 +463,9 @@ for (int f = 0; f < PlanField.OUR_FLOWERS; f++) {
                     t += timing.leg(x, y, h, step.xM, step.yM, step.headingRad) + AIM_S; // else it shoots right there, aimed already
                 }
                 t += SHOT_S * balls;
+                if (running && i == scriptIdx - 1 && snap.heldCount < RuleGuards.MAX_CONTROL - 1) {
+                    t -= COMMIT_S; // under way: the last balls tip it
+                }
                 return balls > 0 && fill + load >= TIP_FILL
                         && t + (scorer.parkCostP90(x, y, h) - cfg.parkSettleS) / cfg.timeP90Factor <= TaskScorer.AUTO_END_S - cfg.endStopMarginS;
             } else {

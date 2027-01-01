@@ -81,6 +81,8 @@ public final class ShovelMachine {
     public double stageWaitS = 0.10;
     /** With no ball: the stack ran out, or the ceiling gives nothing. The first ball takes up to 0.9 s from the tilt to S1. MEASURE */
     public double drainEndS = 1.3;
+    /** The first ball takes up to 1.5 s to roll down at 9.9 degrees: this long with none is an empty FLOWER (s). */
+    public double drainFirstS = 2.0;
     public double seatStillS = 0.15;
     public double seatStillBandRad = Math.toRadians(4.0); // about 4 sigma of the feedback noise
     public double seatTimeoutS = 1.0;
@@ -546,7 +548,7 @@ public final class ShovelMachine {
             stackStarted = true;
             stageSinceS = in.tS;
         } else if (stackStarted || drainAlphaRad >= STAGE_MAX_RAD - 1e-9) {
-            if (in.tS - stageSinceS >= drainEndS - 1e-9) {
+            if (in.tS - stageSinceS >= (stackStarted ? drainEndS : drainFirstS) - 1e-9) {
                 // the stack ran out, or the ceiling gave nothing
                 go(SuperState.Shovel.HOLD, in.tS);
                 hold(in);
