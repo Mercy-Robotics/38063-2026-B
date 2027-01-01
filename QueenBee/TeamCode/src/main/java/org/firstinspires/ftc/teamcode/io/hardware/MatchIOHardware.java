@@ -43,6 +43,5 @@ public final class MatchIOHardware implements MatchIO {
             // keep the last good phase (INIT before the first good read)
         }
         loop.phase = in.phase;
-        loop.teleOp = in.opModeKind == MatchInputs.Kind.TELEOP;
     }
 }

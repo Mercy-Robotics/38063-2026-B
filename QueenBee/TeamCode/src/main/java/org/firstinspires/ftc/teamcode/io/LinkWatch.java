@@ -2,19 +2,20 @@ package org.firstinspires.ftc.teamcode.io;
 
 /**
  * The Expansion Hub link watch, shared by the hardware and sim hub IOs. A failed EH transaction, or EH values that stay
- * bit-identical while an EH motor is commanded, starts a quarantine: no EH read or write but one paced probe. A good
- * probe ends it, only after every EH output is dirty-marked and every EH mode is re-queued. A slow probe
- * ({@code LOST_FINAL}) ends probing for the OpMode, but in TeleOp a probe still runs every {@link #RETRY_PERIOD_S}, so a
- * cable that comes back is used again. Inputs are logged values and the measured probe time, so replay repeats it.
+ * bit-identical while an EH motor turns, starts a quarantine: no EH read or write but one paced probe, and an exact 0 to
+ * each EH motor after the loss and after each probe ({@link #sendStops}). A good probe ends it, only after every EH output
+ * is dirty-marked and every EH mode is re-queued. After a slow probe ({@code LOST_FINAL}) the next one waits
+ * {@link #RETRY_PERIOD_S}, so a cable that comes back is used again. Inputs are logged values and the measured probe time,
+ * so replay repeats it.
  */
 public final class LinkWatch {
-    /** A probe slower than this ends probing, or in TeleOp slows it to {@link #RETRY_PERIOD_S}. */
+    /** A probe slower than this slows probing to {@link #RETRY_PERIOD_S}; a stop this slow ends its round. */
     public static final int PROBE_MAX_MS = 25; // VERIFY
     public static final long PROBE_MAX_NS = PROBE_MAX_MS * 1_000_000L;
-    /** Bit-identical EH loops, while an EH motor is commanded, that mean the link is lost. */
+    /** Bit-identical EH loops, while an EH motor turns, that mean the link is lost. */
     public static final int FROZEN_LOOPS = 5; // VERIFY
     public static final double PROBE_PERIOD_S = 0.5; // VERIFY
-    /** The time between probes after a slow one, in TeleOp: each may stall the loop by up to {@link #PROBE_STALL_S}. */
+    /** The time between probes after a slow one: each may stall the loop by up to {@link #PROBE_STALL_S}. */
     public static final double RETRY_PERIOD_S = 3.0; // VERIFY
     /**
      * The longest a probe of a dead hub stalls the loop (s). The first failed read, before the hub is known lost, can
@@ -27,13 +28,21 @@ public final class LinkWatch {
         void requeueEhSetup();
     }
 
+    /** Sends an exact 0 to EH motor {@code k} past the cache. */
+    public interface StopWriter {
+        /** The time the write took (ns). */
+        long stop(int k);
+    }
+
     private final OutputCache cache;
     private final Recovery recovery;
     private HubInputs.Link state = HubInputs.Link.LINK_OK;
     private long lastFingerprint;
     private int sameCount;
     private double lastProbeS;
-    private boolean retry;
+    /** Loops until the next round of stops; 0 when none is due. */
+    private int stopsIn;
+    private int nextStop;
     /** The last probe answered, but slowly: the next loop probes again, and only a fast answer restores the link. */
     private boolean confirm;
 
@@ -42,21 +51,17 @@ public final class LinkWatch {
         this.recovery = recovery;
     }
 
-    /** True in TeleOp: keep probing after a slow probe. */
-    public void retryAfterSlow(boolean on) {
-        retry = on;
-    }
-
     public void reset() {
         state = HubInputs.Link.LINK_OK;
         sameCount = 0;
         confirm = false;
+        stopsIn = 0;
         cache.setQuarantined(OutputCache.HUB_EH, false);
     }
 
     /**
      * One normal loop's EH evidence: a throw or timeout, a fingerprint of every EH encoder and analog value, and whether
-     * an EH motor is commanded.
+     * an EH motor is commanded and turns (a stalled one also gives the same values each loop).
      */
     public void update(double tS, boolean ehFailed, long ehFingerprint, boolean ehCommanded) {
         if (state != HubInputs.Link.LINK_OK) {
@@ -82,21 +87,18 @@ public final class LinkWatch {
     /** True while the link is lost and a probe is due (the first one a period after the loss). */
     public boolean probeWanted(double tS) {
         double period = state == HubInputs.Link.QUARANTINE ? PROBE_PERIOD_S : RETRY_PERIOD_S;
-        return probing() && (confirm || tS - lastProbeS >= period);
-    }
-
-    private boolean probing() {
-        return state == HubInputs.Link.QUARANTINE || (retry && state == HubInputs.Link.LOST_FINAL);
+        return ehLost() && (confirm || tS - lastProbeS >= period);
     }
 
     /** The result of a probe that ran this loop. */
     public void probeResult(double tS, boolean ok, long probeNs) {
-        if (!probing()) {
+        if (!ehLost()) {
             return;
         }
         lastProbeS = tS;
         boolean slow = probeNs > PROBE_MAX_NS;
-        confirm = slow && ok && retry && !confirm;
+        confirm = slow && ok && !confirm;
+        stopsIn = 2;
         if (slow) {
             state = HubInputs.Link.LOST_FINAL;
             return;
@@ -107,6 +109,36 @@ public final class LinkWatch {
             cache.setQuarantined(OutputCache.HUB_EH, false);
             state = HubInputs.Link.LINK_OK;
             sameCount = 0;
+        }
+    }
+
+    /**
+     * After this loop's other outputs: while the link is lost, 0 to each motor whose last power was not 0. A round runs the
+     * loop after the loss and after each probe, so its stall does not add to theirs, and a slow write ends it: the next
+     * round starts at the next motor. {@code stopped} (the OpMode's last loop) sends every one at once.
+     */
+    public void sendStops(boolean stopped, int[] channels, StopWriter motors) {
+        if (!ehLost()) {
+            return;
+        }
+        if (stopsIn > 0) {
+            stopsIn--;
+        }
+        if (stopsIn != 1 && !stopped) {
+            return;
+        }
+        stopsIn = 0;
+        int first = nextStop;
+        for (int i = 0; i < channels.length; i++) {
+            int k = (first + i) % channels.length;
+            double last = cache.lastSent(channels[k]);
+            if (Double.isNaN(last) || last == 0.0) {
+                continue;
+            }
+            nextStop = k + 1;
+            if (motors.stop(k) > PROBE_MAX_NS && !stopped) {
+                return;
+            }
         }
     }
 
@@ -124,5 +156,6 @@ public final class LinkWatch {
         cache.setQuarantined(OutputCache.HUB_EH, true);
         lastProbeS = tS;
         sameCount = 0;
+        stopsIn = 2;
     }
 }

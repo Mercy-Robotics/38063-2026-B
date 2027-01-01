@@ -42,6 +42,15 @@ final class CachedMotor extends CachedOutput {
         send(power);
     }
 
+    /** An exact 0 past the cache, for a hub that may be lost: not recorded as sent. */
+    void stopNow() {
+        try {
+            dev.setPower(0.0);
+        } catch (Throwable t) {
+            fault();
+        }
+    }
+
     @Override
     void call(double value) {
         dev.setPower(value);

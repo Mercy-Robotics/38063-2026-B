@@ -16,6 +16,10 @@ public class EhLinkWatchTest extends HardwareTestBase {
     private Fakes.Hub eh;
     private Fakes.Motor flyDev;
     private CachedMotor flywheel;
+    private Fakes.Motor indexerDev;
+    private CachedMotor indexer;
+    private Fakes.Motor liftDev;
+    private CachedMotor lift;
     private HubIOHardware hub;
     private final HubInputs in = new HubInputs();
     private long index = 1;
@@ -26,7 +30,11 @@ public class EhLinkWatchTest extends HardwareTestBase {
         hub = new HubIOHardware(new Fakes.Hub(), eh, loop, tx, faults, cache);
         flyDev = new Fakes.Motor();
         flywheel = new CachedMotor(flyDev, "flywheel", OutputCache.HUB_EH, false, false, 6.0, cache, faults, slow);
-        hub.attach(new CachedOutput[0], new CachedOutput[] {flywheel}, new CachedMotor[] {flywheel},
+        indexerDev = new Fakes.Motor();
+        indexer = new CachedMotor(indexerDev, "indexer", OutputCache.HUB_EH, false, true, 6.0, cache, faults, slow);
+        liftDev = new Fakes.Motor();
+        lift = new CachedMotor(liftDev, "lift", OutputCache.HUB_EH, false, true, 6.0, cache, faults, slow);
+        hub.attach(new CachedOutput[0], new CachedOutput[] {flywheel}, new CachedMotor[] {flywheel, indexer, lift},
                 new Dev.Analog[0]);
     }
 
@@ -52,9 +60,96 @@ public class EhLinkWatchTest extends HardwareTestBase {
         assertFalse("EH readings are not trusted", loop.ehOk);
     }
 
+    /** The robot's loop: it commands 0 from the loop that sees the loss. */
+    private void feed(double indexerPower, double liftPower) {
+        clock.nowNs += 20_000_000L;
+        tx.beginLoop();
+        hub.beginLoop(index++, clock.nowNs * 1e-9);
+        hub.updateInputs(in);
+        boolean lost = in.ehLink != HubInputs.Link.LINK_OK;
+        indexer.setPower(lost ? 0.0 : indexerPower);
+        lift.setPower(lost ? 0.0 : liftPower);
+        hub.endOutputs(false);
+    }
+
+    private static double lastPower(Fakes.Motor m) {
+        return m.powers.get(m.powers.size() - 1);
+    }
+
+    /** One read fails and the hub still takes writes: the indexer and the lift stop, and nothing else is written. */
+    @Test
+    public void aLostLinkStopsAFeedAndALiftMoveAtOnce() {
+        feed(0.8, 0.9);
+        eh.ok = false;
+        feed(0.8, 0.9);
+        feed(0.8, 0.9);
+        assertEquals(0.0, lastPower(indexerDev), 0.0);
+        assertEquals(0.0, lastPower(liftDev), 0.0);
+        for (int i = 0; i < 20; i++) {
+            feed(0.8, 0.9);
+        }
+        assertEquals("one stop each before the first probe", 2, indexerDev.powers.size());
+        assertEquals(2, liftDev.powers.size());
+        while (!in.ehProbeThisLoop) {
+            feed(0.8, 0.9);
+        }
+        feed(0.8, 0.9);
+        assertEquals("and one more with the probe", 3, indexerDev.powers.size());
+        assertEquals(3, liftDev.powers.size());
+    }
+
+    /** STOP repeats the 0 to every motor that may still run, all in its one loop. */
+    @Test
+    public void stopReachesALostHub() {
+        feed(0.8, 0.9);
+        eh.ok = false;
+        for (int i = 0; i < 10; i++) {
+            feed(0.8, 0.9);
+        }
+        int before = indexerDev.powers.size() + liftDev.powers.size();
+        hub.beginLoop(index++, clock.nowNs * 1e-9);
+        hub.updateInputs(in);
+        indexer.setPower(0.0);
+        lift.setPower(0.0);
+        flywheel.setPower(0.0);
+        hub.endOutputs(true);
+        assertEquals(before + 2, indexerDev.powers.size() + liftDev.powers.size());
+        assertEquals("never ran: no write to a dead hub", 0, flyDev.powers.size());
+    }
+
+    /** A dead hub stalls the loop on each write: one stop, then the other motor waits for the next probe. */
+    @Test
+    public void aStopThatStallsEndsTheRound() {
+        feed(0.8, 0.9);
+        eh.ok = false;
+        indexerDev.onWrite = () -> clock.nowNs += 100_000_000L;
+        liftDev.onWrite = indexerDev.onWrite;
+        for (int i = 0; i < 10; i++) {
+            feed(0.8, 0.9);
+        }
+        assertEquals(3, indexerDev.powers.size() + liftDev.powers.size());
+        while (!in.ehProbeThisLoop) {
+            feed(0.8, 0.9);
+        }
+        feed(0.8, 0.9);
+        assertEquals("the other one is next", 0.0, lastPower(liftDev), 0.0);
+        assertEquals(0.0, lastPower(indexerDev), 0.0);
+    }
+
+    /** A stalled motor gives the same values each loop: that is a jam, not a lost link. */
+    @Test
+    public void aStalledMotorIsNotALostLink() {
+        indexerDev.position = 100;
+        for (int i = 0; i < 20; i++) {
+            feed(0.8, 0.0);
+        }
+        assertEquals(HubInputs.Link.LINK_OK, in.ehLink);
+    }
+
     @Test
     public void frozenValuesWhileCommandedQuarantine() {
         flyDev.position = 100;
+        flyDev.velocity = 500.0;
         step(0.8);
         for (int i = 0; i < 6; i++) {
             step(0.8);

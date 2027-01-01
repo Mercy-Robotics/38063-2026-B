@@ -81,6 +81,7 @@ final class Fakes {
         int port;
         boolean throwOnWrite;
         boolean throwOnRead;
+        Runnable onWrite = () -> { };
         Boolean brake;
         int runWithoutEncoder;
         double alertA = Double.NaN;
@@ -91,6 +92,7 @@ final class Fakes {
                 throw new RuntimeException("write failed");
             }
             powers.add(power);
+            onWrite.run();
         }
 
         /** The SDK negates the count of a REVERSE motor ({@code DcMotorImpl}). */

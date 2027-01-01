@@ -3,7 +3,6 @@ package org.firstinspires.ftc.teamcode.sim;
 import org.firstinspires.ftc.teamcode.core.TxKind;
 import org.firstinspires.ftc.teamcode.io.HubIO;
 import org.firstinspires.ftc.teamcode.io.HubInputs;
-import org.firstinspires.ftc.teamcode.io.MatchInputs;
 import org.firstinspires.ftc.teamcode.io.OutputCache;
 
 /**
@@ -19,17 +18,27 @@ public final class HubIOSim implements HubIO {
         ehMotors = new int[]{bus.chFlywheel, bus.chLift, bus.chIntake, bus.chIndexer};
     }
 
-    /** The OpMode kind, as the hardware's match IO shares it. */
-    MatchIOSim match;
-
     @Override
     public void beginLoop(long loopIndex, double tS) {
-        bus.link.retryAfterSlow(match != null && match.kind == MatchInputs.Kind.TELEOP);
         bus.chCleared = true;
         bus.ehCleared = true;
         bus.cache.beginLoop(loopIndex);
         bus.slow.beginLoop();
         bus.schedule.plan(loopIndex, bus.frontArmed, bus.docking, bus.imuBurst, bus.imuFast, bus.link.probeWanted(tS));
+    }
+
+    @Override
+    public void endOutputs(boolean stopped) {
+        bus.link.sendStops(stopped, ehMotors, k -> {
+            long before = bus.timing.cursorNs();
+            bus.tx.add(TxKind.WRITE, ehMotors[k]);
+            long at = bus.writeNow(ehMotors[k]);
+            if (at >= 0) {
+                SimWorld w = bus.world;
+                new SimCommand[] {w.flywheel.power, w.lift.power, w.intake.power, w.indexer.power}[k].schedule(0.0, at);
+            }
+            return bus.timing.cursorNs() - before;
+        });
     }
 
     @Override
@@ -74,7 +83,7 @@ public final class HubIOSim implements HubIO {
             in.ehSampleNs = eh.sampleNs;
             boolean failed = bus.ehFailedThisLoop || !eh.ok;
             bus.ehFailedThisLoop = false;
-            bus.link.update(tS, failed, eh.fingerprint(), ehCommanded());
+            bus.link.update(tS, failed, eh.fingerprint(), ehTurning(eh));
         }
         in.ehLink = bus.link.state();
         if (bus.schedule.battery) {
@@ -86,10 +95,11 @@ public final class HubIOSim implements HubIO {
         }
     }
 
-    private boolean ehCommanded() {
-        for (int m : ehMotors) {
-            double v = bus.cache.lastSent(m);
-            if (!Double.isNaN(v) && Math.abs(v) > OutputCache.MOTOR_THRESHOLD) {
+    private boolean ehTurning(SimBus.EhSnapshot eh) {
+        double[] speed = {eh.flywheelCountsPerS, eh.liftCountsPerS, eh.intakeCountsPerS, eh.indexerCountsPerS};
+        for (int k = 0; k < ehMotors.length; k++) {
+            double v = bus.cache.lastSent(ehMotors[k]);
+            if (!Double.isNaN(v) && Math.abs(v) > OutputCache.MOTOR_THRESHOLD && speed[k] != 0.0) {
                 return true;
             }
         }

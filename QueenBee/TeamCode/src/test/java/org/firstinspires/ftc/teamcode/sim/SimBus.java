@@ -148,6 +148,11 @@ final class SimBus {
         if (!cache.shouldSend(ch, value)) {
             return -1L;
         }
+        return writeNow(ch);
+    }
+
+    /** One write past the cache rules; returns the land time, or -1 when it never reaches the hub. */
+    long writeNow(int ch) {
         timing.writePhase();
         boolean ehDown = cache.hubOf(ch) == OutputCache.HUB_EH && !world.hubLink.ehFresh()
                 && world.hubLink.eh != HubLinkPlant.Mode.FROZEN;

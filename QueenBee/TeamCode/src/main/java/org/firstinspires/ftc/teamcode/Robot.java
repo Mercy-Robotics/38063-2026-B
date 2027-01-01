@@ -659,6 +659,7 @@ public final class Robot {
                 parts.lift().applyOutputs(outputs.lift);
             }
         }
+        parts.hub().endOutputs(phase == MatchInputs.Phase.STOPPED);
         parts.odometry().applyOutputs(outputs.odometry);
         parts.imu().applyOutputs(outputs.imu);
         parts.walls().applyOutputs(outputs.walls);
