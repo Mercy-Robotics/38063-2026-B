@@ -123,7 +123,6 @@ public class AutonomousTeleOpSimTest {
         assertEquals("HIVE leg contacts started under an assist or the forced park", 0, baseMachineLegs);
     }
 
-    @Ignore("Open: the autonomy scores 29.4 a match and the sim drive team 30.3; its collecting needs work")
     @Test
     public void autonomyScoresAtLeastAsMuchAsTheDriveTeam() {
         runAlone();

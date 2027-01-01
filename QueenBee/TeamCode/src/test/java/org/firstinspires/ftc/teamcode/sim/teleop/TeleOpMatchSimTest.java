@@ -43,7 +43,6 @@ public class TeleOpMatchSimTest {
         }
     }
 
-    @Ignore("Sim driver, not a plant: the intake now captures and counts right (seeds 5101-5105 make 3 to 8, every shot fired lands) but the driver's turns near the HIVE legs give G417 episodes")
     @Test
     public void autoScoreSoloScoresEverySeedWithoutAFoul() throws IOException {
         for (int i = 0; i < SEEDS; i++) {
@@ -77,13 +76,11 @@ public class TeleOpMatchSimTest {
         playManualSeeds(MANUAL_MIN_MADE, EnumSet.complementOf(EnumSet.of(Referee.Rule.G407, Referee.Rule.G417)));
     }
 
-    @Ignore("Contact with the HIVE base on the way to the preset, 4 episodes from 8.2 s on seed 5201, untraced")
     @Test
     public void manualPresetsHaveNoG417() throws IOException {
         playManualSeeds(0, EnumSet.of(Referee.Rule.G417));
     }
 
-    @Ignore("finding 11, possible robot fault, open: 5 balls CONTROLLED at 77.2 s on seed 5201; enable it with the fix")
     @Test
     public void manualPresetsHaveNoG407() throws IOException {
         playManualSeeds(0, EnumSet.of(Referee.Rule.G407));

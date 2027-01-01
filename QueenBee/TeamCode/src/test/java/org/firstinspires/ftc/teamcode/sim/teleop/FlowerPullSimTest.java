@@ -23,7 +23,6 @@ public class FlowerPullSimTest {
     @Rule
     public final ExternalResource calibration = SimCalibration.rule();
 
-    @Ignore("Robot, not the sim driver: the dock line-up stops 1.8 cm short and times out. DriveToPose.KS_POWER 0.07 to 0.10 did not fix it; cause still open")
     @Test
     public void anEmptyRobotPullsAStackInOrder() {
         SimCalibration.shovel();

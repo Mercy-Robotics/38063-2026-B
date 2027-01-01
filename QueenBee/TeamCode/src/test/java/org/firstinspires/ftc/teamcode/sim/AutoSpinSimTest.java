@@ -98,8 +98,6 @@ public class AutoSpinSimTest {
     }
 
     /** R4, the control run: with the guard off the spin appears, so the race is real. */
-    @Ignore("with only GyroGuard off, HeadingCheck and the gate still stop the spin (0 of 50); the"
-            + " control must bypass every heading guard to prove the race")
     @Test
     public void r4GuardBypassedShowsTheSpin() throws Exception {
         Assume.assumeTrue("R4 runs nightly", LocTruth.nightly());
