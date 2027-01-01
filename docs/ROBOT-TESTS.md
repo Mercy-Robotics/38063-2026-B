@@ -1,6 +1,8 @@
 # First tests on the real robot
 
-**This version may be used for steps 1 to 24, in order. Stop before step 25.**
+**This version may be used for steps 1 to 25, in order. Stop before step 26.** Step 25 is only
+tape measuring: it can be done at any time, also before the steps above, with any version. Step 26 waits until the measured
+values are in the code and that version is checked.
 
 Do these in order; do not skip ahead. Each step makes the next one safe. An adult is present with a hand on STOP, and
 hands stay clear. Values marked placeholder or MEASURE in the code come from here. Save live values with Kinetic
@@ -124,13 +126,13 @@ the gate finger is fully closed. Then start the OpMode again. The code cannot se
 | 22 | **Weigh the robot** | 23.0 kg or less. Enter the measured mass |
 | 23 | Drive in slow mode, then 2 m and a 90 deg turn | Every stick direction right, pods count the right way, ends inside the goal, no wheel lifts |
 | 24 | 20 hard starts and stops each way, lift down, then lift up | The shovel stays within 2 deg of STOW |
-| 25 | Measure the field ([FIELD-RUNBOOK.md](FIELD-RUNBOOK.md) section 3), the wall inside faces and FLOWER centers first | Values entered with their source |
+| 25 | Measure the field with the form [FIELD-FORM.md](FIELD-FORM.md), walls and FLOWERs first | The form is filled in and sent to the team. The values are entered with their source ([FIELD-RUNBOOK.md](FIELD-RUNBOOK.md) section 3) |
 | 26 | Tags and webcam under event light. First note the pipeline shown in the Limelight web page, set it to another one, and start INIT | The Limelight returns to pipeline 0 (the AprilTag pipeline) and tags appear. Pose matches a taped spot and does not jump |
 | 27 | Shovel at a real FLOWER, slowly, lift down | Clears everything, balls drain. Set `PULL_BENCH_PASSED` only after this |
 | 28 | **Look at the FLOWER pipes before the first match.** The camera check is on and counts yellow pixels. If any pipe is yellow, hold LT for 1 s in INIT to turn it off, because an empty FLOWER could look full | INIT shows `FLOWER camera check: OFF` with yellow pipes, `ON` with green ones. With green pipes, an empty and a full FLOWER both read right |
 | 29 | Still shots, then moving shots | Raise `CAL_STAGE` only as each stage passes |
 | 30 | Film the first HIVE tips | Tip time and spill reach taken from the video |
 | 30a | On the same film, and five hand pushes of a CELL as hard as a bumped robot would: time each from the HIVE's first movement until the CELL is at rest | Write down the longest time in seconds. It goes in `swingS` in `localization/TagUpdate.java` (3.0 now, from the simulator) |
-| 30b | QB Manual TeleOp, robot still, one CELL's three tags in view, Field page open. First 60 s with nobody near the HIVE, then push the CELL slowly about 10 mm and let it swing | Write down how far the drawn pose moves in each part (cm). Still: tag fixes keep coming. Swinging: the pose moves 3 cm or less. If fixes stop on a still HIVE, raise `swingShare` in `localization/TagUpdate.java` by 0.005; if the pose follows the swing, lower it by 0.005 (0.025 now, from the simulator) |
+| 30b | QB Manual TeleOp, flywheel stopped, robot still, tags of both CELLs of one HIVE in view (four on each), Field page open. First 60 s with nobody near the HIVE, then push one CELL slowly about 10 mm and let it swing, hands clear of the tags | Write down how far the drawn pose moves in each part (cm). Still: tag fixes keep coming. Swinging: the pose moves 3 cm or less. If fixes stop on a still HIVE, raise `swingShare` in `localization/TagUpdate.java` by 0.005; if the pose follows the swing, lower it by 0.005 (0.025 now, from the simulator) |
 | 31 | QB Auto on both alliances, then the forced park | No contact, ends parked before 0:00 |
 | 31a | Forced park beside a second robot, five tries each: it stands still for the whole park; then it drives slowly at ours once ours is parked | Write down, standing: how often the Driver Station says `AUTO PARK: giving a robot way` (must be 0); driving: the gap when it says so, from video. False yields: raise `YIELD_MPS` or `YIELD_MOVE_M` in `teleop/ForcedPark.java`; a yield after contact: lower them (0.15 m/s and 0.08 m now, from the simulator) |
