@@ -28,6 +28,8 @@ public class CellCountTest {
         c.fired(BallType.POLLEN, 1.6, FLIGHT_S);
         assertFalse("the 4th goes with the rest", c.hold(1.9, false, 20.0));
         assertTrue("not once the burst is over", c.hold(1.6 + CellCount.BURST_S, false, 20.0));
+        c.fired(BallType.POLLEN, 1.9, FLIGHT_S);
+        assertTrue("never a 5th", c.hold(1.9, false, 20.0));
         assertTrue("the turret goes to the CELL that is next", c.aimAtOther(1.6, true));
     }
 
@@ -70,7 +72,7 @@ public class CellCountTest {
     }
 
     @Test
-    public void withoutATipOneMoreVolleyIsAllowedAndThenItHoldsAgain() {
+    public void withoutATipOneMoreBallIsAllowedAndThenItHoldsAgain() {
         CellCount c = staged();
         for (int i = 0; i < 3; i++) {
             c.fired(BallType.POLLEN, 1.0, FLIGHT_S);
@@ -80,12 +82,9 @@ public class CellCountTest {
         assertTrue(c.hold(showsBy - 0.05, false, 20.0));
         c.update(showsBy + 0.01, true, false);
         assertFalse(c.hold(showsBy + 0.01, false, 20.0));
-        for (int i = 0; i < 4; i++) {
-            assertFalse("ball " + i, c.hold(7.0, false, 20.0));
-            c.fired(BallType.POLLEN, 7.0, FLIGHT_S);
-        }
+        c.fired(BallType.POLLEN, 7.0, FLIGHT_S);
         c.update(7.02, true, false);
-        assertTrue("one volley only", c.hold(7.02, false, 20.0));
+        assertTrue("one ball only", c.hold(7.02, false, 20.0));
     }
 
     /** At its tipping weight the HIVE creeps for 4 s before it swings: no ball into that CELL, and one TIP. */
@@ -97,7 +96,7 @@ public class CellCountTest {
         for (int k = 0; k < 10; k++) {
             m.reportFit(red, HiveModel.FIT_AUD_UP, k * 50_000_000L);
         }
-        for (int i = 0; i < 3; i++) {
+        for (int i = 0; i < 4; i++) { // the whole burst
             c.fired(BallType.POLLEN, 0.5, FLIGHT_S);
         }
         for (double t = 0.5; t < 8.0; t += 0.05) {

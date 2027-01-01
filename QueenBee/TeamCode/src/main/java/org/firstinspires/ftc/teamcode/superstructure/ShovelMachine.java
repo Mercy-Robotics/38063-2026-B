@@ -107,7 +107,7 @@ public final class ShovelMachine {
     public boolean matchLock = MatchLock.MATCH_LOCK;
 
     /** The staged drain's ceiling. */
-    public static final double STAGE_MAX_RAD = Math.toRadians(Double.parseDouble(System.getProperty("dm", "9.9")));
+    public static final double STAGE_MAX_RAD = Math.toRadians(9.9);
 
     private static final String[] NAMES = {
             "Shovel.GATE_ALPHA_DEG", "Shovel.DRAIN_DEG", "Shovel.PULL_BENCH_PASSED"};

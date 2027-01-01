@@ -57,6 +57,8 @@ public final class RobotState {
      */
     public TuningView tuning;
     public final ShotSolution shot = new ShotSolution();
+    /** The shot from the scoring spot a planned drive is on its way to; infeasible with none. */
+    public final ShotSolution shotAhead = new ShotSolution();
     public final FireReasons fire = new FireReasons();
     public final Requests requests = new Requests();
     public final SuperState sup = new SuperState();

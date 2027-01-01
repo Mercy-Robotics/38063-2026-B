@@ -30,6 +30,8 @@ public final class AimMachine {
         public boolean presetReset;
         public BallType piece = BallType.UNKNOWN;
         public ShotSolution sol;
+        /** The shot from the spot the robot is on its way to. */
+        public ShotSolution ahead;
         public double turretRad = Double.NaN;
         public double hoodRad = Double.NaN;
         public boolean hoodFeedbackValid;
@@ -147,7 +149,11 @@ public final class AimMachine {
             ShotSolution s = in.sol;
             if (s == null || !s.feasible || !Double.isFinite(s.turretRad) || !Double.isFinite(s.hoodRad) || !Double.isFinite(s.wheelRadPerS)) {
                 block();
-                if (s != null && s.wheelRadPerS > 0.0 && Double.isFinite(s.hoodRad)) {
+                if (ahead(in)) {
+                    wheelCmdRadPerS = in.ahead.wheelRadPerS;
+                    hoodCmdRad = in.ahead.hoodRad;
+                    spin = true;
+                } else if (s != null && s.wheelRadPerS > 0.0 && Double.isFinite(s.hoodRad)) {
                     // no shot from here yet: keep the last shot's wheel speed and hood, so the next place can fire at once
                     wheelCmdRadPerS = s.wheelRadPerS;
                     hoodCmdRad = s.hoodRad;
@@ -162,6 +168,10 @@ public final class AimMachine {
             turretRateRadPerS = rate;
             hoodCmdRad = s.hoodRad;
             wheelCmdRadPerS = s.wheelRadPerS;
+            if (in.robotSpeedMps > maxShotSpeedMps && ahead(in)) {
+                hoodCmdRad = in.ahead.hoodRad; // too fast for a shot from here
+                wheelCmdRadPerS = in.ahead.wheelRadPerS;
+            }
             nectarBand = (s.piece != null && s.piece.isNectar()) || in.piece.isNectar();
         }
         have = true;
@@ -180,6 +190,10 @@ public final class AimMachine {
             inBandSinceS = Double.NaN;
             state = SuperState.Aim.TRACKING;
         }
+    }
+
+    private static boolean ahead(In in) {
+        return in.ahead != null && in.ahead.feasible && in.ahead.wheelRadPerS > 0.0 && Double.isFinite(in.ahead.hoodRad);
     }
 
     private void block() {

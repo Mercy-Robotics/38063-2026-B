@@ -236,6 +236,8 @@ public class RobotShotWiringTest {
         assertFalse(b.step.inputs().tipDue);
         assertFalse(b.sol.nextCell);
         assertEquals(up, b.step.inputs().target.id);
+        fire(b);
+        assertFalse("the 4th pre-load goes with the burst", b.step.inputs().tipDue);
         b.step.sources().feedWindowOpen = true;
         fire(b);
         assertTrue(b.step.inputs().tipDue);

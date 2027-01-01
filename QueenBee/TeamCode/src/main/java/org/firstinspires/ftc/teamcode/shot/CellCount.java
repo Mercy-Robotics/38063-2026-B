@@ -29,7 +29,6 @@ public final class CellCount {
     public static final double BURST_S = 1.0;
 
     private int preloads;
-    private boolean auto;
     private int thirds = STAGED_THIRDS;
     /** False until the first TIP of an OpMode that took over a CELL with unknown balls in it. */
     private boolean counted = true;
@@ -44,7 +43,6 @@ public final class CellCount {
     public void reset(int inCell) {
         thirds = Math.max(0, inCell);
         counted = inCell >= 0;
-        auto = inCell == STAGED_THIRDS;
         preloads = inCell == STAGED_THIRDS ? RuleGuards.MAX_CONTROL : 0;
         lastReleaseS = Double.NEGATIVE_INFINITY;
         showsByS = Double.NEGATIVE_INFINITY;
@@ -88,8 +86,7 @@ public final class CellCount {
         }
         // out of sight, twice the wait: a held ball must not wait for a frame that never comes
         if (full() && !midTip && (seenS >= showsByS || tS >= showsByS + HiveModel.TIP_WAIT_S)) {
-            // no TIP: some missed. AUTO has no time to come back for the rest: a whole volley more; TELEOP: any one ball
-            thirds = TIP_THIRDS - (auto ? RuleGuards.MAX_CONTROL * POLLEN_THIRDS : 1);
+            thirds = TIP_THIRDS - 1; // no TIP: any one ball fills it again
         }
     }
 
