@@ -13,6 +13,9 @@ public final class Priors {
     private static final int GROUP_GARDEN = 1;
     private static final int GROUP_PARTNER_DROP = 2;
     private static final int GROUP_LOADING_ZONE = 3;
+    private static final int GROUP_THEIR_GARDEN = 4;
+    /** How sure the other GARDEN is still untouched at the start of TELEOP [est]. */
+    private static final double THEIR_GARDEN_CONF = 0.6;
     /** NECTAR an alliance can enter in all. */
     private static final int LOADING_ZONE_NECTAR = 5;
     private static final double LOADING_CONF = 0.6;
@@ -27,6 +30,7 @@ public final class Priors {
     private final BallTracker tracker;
     private boolean red = true;
     private int loadingSeeded;
+    private boolean theirGarden;
 
     public Priors(BallTracker tracker) {
         this.tracker = tracker;
@@ -39,6 +43,7 @@ public final class Priors {
         tracker.removeSource(WorldView.SOURCE_PRIOR_PARTNER_DROP);
         tracker.removeSource(WorldView.SOURCE_PRIOR_LOADING_ZONE);
         loadingSeeded = 0;
+        theirGarden = false;
         double r = FieldConfig.PIECE_POLLEN_DIAMETER_M / 2.0;
         double d = FieldConfig.PIECE_POLLEN_DIAMETER_M;
         double gardenConf = p == PartnerPreset.P5_TAKES_GARDEN ? FlowerBelief.CLAIM_AVAIL : 1.0;
@@ -76,6 +81,15 @@ public final class Priors {
 
     public void tick(double tS, boolean auto, long allianceTipsInTeleop) {
         if (!auto) {
+            if (!theirGarden && !Boolean.getBoolean("bGardenOff")) {
+                theirGarden = true; // 4 POLLEN started there, and nobody has to take them; either alliance may (10.5.3)
+                double r = FieldConfig.PIECE_POLLEN_DIAMETER_M / 2.0;
+                for (int k = 0; k < 4; k++) {
+                    seed(StaticMap.SIZE_M - FieldConfig.ZONE_GARDEN_RED_X_MIN_M - r * (1 + 2 * k),
+                            StaticMap.SIZE_M - FieldConfig.ZONE_GARDEN_RED_Y_MIN_M - r, BallKind.POLLEN, THEIR_GARDEN_CONF, 0.05,
+                            WorldView.SOURCE_PRIOR_WALL_ROW, GROUP_THEIR_GARDEN, WorldView.GROUP_LANE, tS);
+                }
+            }
             long allowed = tS >= LOADING_ALL_AFTER_S ? LOADING_ZONE_NECTAR
                     : Math.min(allianceTipsInTeleop, LOADING_ZONE_NECTAR);
             while (loadingSeeded < allowed) {

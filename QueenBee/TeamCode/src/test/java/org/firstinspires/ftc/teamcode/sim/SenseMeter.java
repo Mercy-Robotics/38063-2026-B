@@ -100,7 +100,7 @@ public final class SenseMeter {
             frames++;
         }
         lastAge = w.frameAgeS();
-        look(r.world.balls(), r.world);
+        look(r.world.balls(), r.world, Double.isNaN(lastS) ? 0 : t - lastS);
         if (t >= nextBallS) {
             nextBallS = t + 0.5;
             balls(r.world.balls(), w, r.world);
@@ -147,11 +147,16 @@ public final class SenseMeter {
     }
 
     /** Why a loose ball is not remembered: what the webcam had of it since it came to rest. */
-    private static final String[] WHY = {"rolling", "never in view", "seen only past 2.3 m", "in view, never tracked", "forgotten",
-        "in view now, lost"};
+    private static final String[] WHY = {"rolling", "never in view", "seen only past 2.3 m", "in view under 0.25 s", "in view only in fast turns",
+        "in view, never tracked", "forgotten", "in view now, lost"};
+    /** False tracks: assumed in the LOADING ZONE, in the GARDEN, seen with a ball within 0.5 m, or with none. */
+    private final int[] falseBy = new int[4];
+    private long ballTruthOurs;
+    private long ballFoundOurs;
     private final int[] why = new int[WHY.length];
-    private final int[] viewed = new int[256];
-    private final int[] viewedNear = new int[256];
+    private final double[] viewed = new double[256];
+    private final double[] steady = new double[256];
+    private final double[] viewedNear = new double[256];
     private final boolean[] known = new boolean[256];
     private final double[] atX = new double[256];
     private final double[] atY = new double[256];
@@ -159,21 +164,23 @@ public final class SenseMeter {
             org.firstinspires.ftc.teamcode.perception.CameraModel.fromConfig();
     private final double[] px = new double[2];
 
-    private void look(BallWorld bw, SimWorld world) {
+    private void look(BallWorld bw, SimWorld world, double dt) {
         double c = Math.cos(world.chassis.headingRad);
         double s = Math.sin(world.chassis.headingRad);
         for (int i = 0; i < bw.size(); i++) {
             Ball b = bw.ball(i);
             if (b.where != Ball.Where.FLOOR || Math.hypot(b.x - atX[i], b.y - atY[i]) > 0.10) {
                 viewed[i] = 0;
+                steady[i] = 0;
                 viewedNear[i] = 0;
                 known[i] = false;
                 atX[i] = b.x;
                 atY[i] = b.y;
             }
             if (b.where == Ball.Where.FLOOR && inView(b, world, c, s)) {
-                viewed[i]++;
-                viewedNear[i] += Math.hypot(b.x - world.chassis.xM, b.y - world.chassis.yM) < 2.5 ? 1 : 0;
+                viewed[i] += dt;
+                steady[i] += Math.abs(world.chassis.omegaRadPerS) < Math.toRadians(120) ? dt : 0;
+                viewedNear[i] += Math.hypot(b.x - world.chassis.xM, b.y - world.chassis.yM) < 2.5 ? dt : 0;
             }
         }
     }
@@ -187,8 +194,12 @@ public final class SenseMeter {
     private void miss(int i, Ball b, SimWorld world) {
         double c = Math.cos(world.chassis.headingRad);
         double s = Math.sin(world.chassis.headingRad);
-        why[Math.hypot(b.vx, b.vy) > 0.15 ? 0 : viewed[i] < 5 ? 1 : known[i] ? inView(b, world, c, s) ? 5 : 4
-                : viewedNear[i] < 5 ? 2 : 3]++;
+        why[Math.hypot(b.vx, b.vy) > 0.15 ? 0 : viewed[i] <= 0 ? 1 : known[i] ? inView(b, world, c, s) ? 7 : 6
+                : viewedNear[i] <= 0 ? 2 : viewed[i] < 0.25 ? 3 : steady[i] < 0.25 ? 4 : 5]++;
+        if (viewed[i] > 1 && steady[i] > 0.25 && !known[i] && Boolean.getBoolean("trackTrace")) {
+            System.out.printf("UNTRACKED %.1f ball %.2f %.2f robot %.2f %.2f near %.2f%n", world.nowNs() * 1e-9, b.x, b.y,
+                    world.chassis.xM, world.chassis.yM, viewedNear[i]);
+        }
     }
 
     private void balls(BallWorld bw, WorldView w, SimWorld world) {
@@ -198,7 +209,9 @@ public final class SenseMeter {
             if (b.where != Ball.Where.FLOOR) {
                 continue;
             }
+            boolean ours = b.piece == Ball.POLLEN || b.color == Alliance.RED; // what the robot may pick up
             ballTruth++;
+            ballTruthOurs += ours ? 1 : 0;
             BallKind k = b.piece == Ball.POLLEN ? BallKind.POLLEN
                     : b.color == Alliance.RED ? BallKind.NECTAR_RED : BallKind.NECTAR_BLUE;
             int best = -1;
@@ -213,14 +226,25 @@ public final class SenseMeter {
             if (best >= 0) {
                 used[best] = true;
                 ballFound++;
+                ballFoundOurs += ours ? 1 : 0;
                 known[i] = true;
-            } else {
+            } else if (ours) {
                 miss(i, b, world);
             }
         }
         for (int j = 0; j < used.length; j++) {
             tracks += w.ballConf(j) >= 0.3 ? 1 : 0;
-            tracksFalse += w.ballConf(j) >= 0.3 && !used[j] ? 1 : 0;
+            if (w.ballConf(j) >= 0.3 && !used[j]) {
+                tracksFalse++;
+                int src = w.ballSource(j);
+                boolean near = false;
+                for (int i = 0; i < bw.size(); i++) {
+                    Ball b = bw.ball(i);
+                    near |= b.where == Ball.Where.FLOOR && Math.hypot(w.ballXM(j) - b.x, w.ballYM(j) - b.y) < 0.5;
+                }
+                falseBy[src == WorldView.SOURCE_PRIOR_LOADING_ZONE ? 0 : src == WorldView.SOURCE_PRIOR_GARDEN ? 1
+                        : near ? 2 : 3]++;
+            }
         }
     }
 
@@ -240,10 +264,13 @@ public final class SenseMeter {
         System.out.printf("SENSE %s balls found %.0f%% of %d, false tracks %.0f%% of %d, webcam frames %d%n", name,
                 100.0 * ballFound / Math.max(1, ballTruth), ballTruth, 100.0 * tracksFalse / Math.max(1, tracks), tracks,
                 frames);
-        StringBuilder sb = new StringBuilder("SENSE " + name + " balls missed, share of all:");
+        StringBuilder sb = new StringBuilder("SENSE " + name + " balls missed, share of those we may take:");
         for (int i = 0; i < WHY.length; i++) {
-            sb.append(String.format(" %s %.1f%%,", WHY[i], 100.0 * why[i] / Math.max(1, ballTruth)));
+            sb.append(String.format(" %s %.1f%%,", WHY[i], 100.0 * why[i] / Math.max(1, ballTruthOurs)));
         }
+        System.out.printf("SENSE %s our balls found %.1f%% of %d; false tracks: LOADING ZONE guess %d, GARDEN guess %d, near a ball %d, "
+                + "no ball %d%n", name, 100.0 * ballFoundOurs / Math.max(1, ballTruthOurs), ballTruthOurs, falseBy[0], falseBy[1],
+                falseBy[2], falseBy[3]);
         System.out.println(sb);
         System.out.printf("SENSE %s ball count wrong %.1f%% of loops (too high %.1f%%), types wrong %.1f%%, staged ball not seen %.1f%% of %d%n",
                 name, 100.0 * countOff / Math.max(1, this.n), 100.0 * countOver / Math.max(1, this.n),
