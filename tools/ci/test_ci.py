@@ -9,7 +9,8 @@ XML = """<testsuite><testcase classname="a.BTest" name="ok"/>
 <testcase classname="a.BTest" name="off"><skipped/></testcase>
 <testcase classname="a.BTest" name="bad"><failure message="x"/></testcase>
 <system-out>noise
-EHLOSS probe loops 3</system-out></testsuite>"""
+EHLOSS probe loops 3
+KEY grid: 4 tries</system-out></testsuite>"""
 SOURCE = """class BTest {
     @Ignore("first "
             + "second")
@@ -34,6 +35,7 @@ class SummaryTest(unittest.TestCase):
             self.assertIn("total 3, failed 1, skipped 1", text)
             self.assertIn("SKIPPED a.BTest.off: first second", text)
             self.assertIn("EHLOSS probe loops 3", text)
+            self.assertIn("KEY grid: 4 tries", text)
 
     def test_a_failure_shows_its_message_and_own_stack_line(self):
         xml = ('<testsuite><testcase classname="a.B" name="bad"><failure message="R7 seed 3">R7 seed 3\n'
