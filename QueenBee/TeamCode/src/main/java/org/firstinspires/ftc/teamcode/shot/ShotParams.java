@@ -70,6 +70,8 @@ public final class ShotParams {
     public double releaseCompressionM = 0.003; // MEASURE
     public double feedDownMps = KickerFeed.noDragMps(false); // MEASURE
     public double feedRaisedMps = KickerFeed.noDragMps(true); // MEASURE
+    /** Slower than this at the wheels, a small error in the throw leaves the ball short (m/s). */
+    public double feedMinMps = 0.5; // MEASURE
     public double cmdToReleasePollenS = 0.15; // MEASURE
     public double cmdToReleaseNectarS = 0.15; // MEASURE
     public double servoFrameS = 0.020; // VERIFY
