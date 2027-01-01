@@ -852,7 +852,8 @@ public final class ForcedPark {
                 enter(State.DRIVING); // an opponent after all: off it
                 replan = true;
             }
-            takenOpponent = opponent;
+            // one robot seen twice, or its opponent track dropped: a second report never makes it pushable
+            takenOpponent = opponent || same && takenOpponent;
             takenAtS = tS;
         }
         // on the way in beside that robot already: no back-off

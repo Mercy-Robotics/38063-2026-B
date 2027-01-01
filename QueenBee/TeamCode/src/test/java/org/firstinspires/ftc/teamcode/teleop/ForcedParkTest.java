@@ -509,6 +509,42 @@ public class ForcedParkTest {
         assertEquals("nobody reports any more", free, fp(r).tParkS(), 1e-6);
     }
 
+    /** Each loop reports the robot on every spot once per entry of {@code kinds} (true: an opponent), in that order. */
+    private static void neverPushed(boolean[] first, boolean[] later) {
+        TeleOpRig r = endgame(new TeleOpRig(), 12.0);
+        double end = r.ctx.tS + 12.0;
+        int loops = 0;
+        while (r.ctx.tS < end) {
+            boolean[] kinds = fp(r).active() && ++loops > 5 ? later : first;
+            for (int k = 0; k < kinds.length; k++) {
+                for (int spot = 0; spot < ParkSpots.COUNT; spot++) {
+                    fp(r).spotTaken(spot, PARTNER_X + 0.1 * k, ZONE_MID_Y, kinds[k], r.s, r.ctx.tS);
+                }
+            }
+            r.step();
+            assertTrue("pushing an opponent", fp(r).state() != ForcedPark.State.PUSHING);
+            if (fp(r).state() == ForcedPark.State.DRIVING) {
+                assertTrue("beside it, not into it: " + fp(r).goalY(), Math.abs(fp(r).goalY() - ZONE_MID_Y) > 0.6);
+            }
+        }
+        assertTrue(loops > 5);
+    }
+
+    @Test
+    public void anOpponentSeenAlsoAsUnknownIsNotPushed() {
+        neverPushed(new boolean[] {true, false}, new boolean[] {true, false});
+    }
+
+    @Test
+    public void anUnknownTrackReportedBeforeTheOpponentIsNotPushed() {
+        neverPushed(new boolean[] {false, true}, new boolean[] {false, true});
+    }
+
+    @Test
+    public void anOpponentWhoseTrackDropsOutIsStillNotPushed() {
+        neverPushed(new boolean[] {true, false}, new boolean[] {false});
+    }
+
     @Test
     public void aStallRetargetsAndMarksTheSpotBlocked() {
         TeleOpRig r = endgame(new TeleOpRig(), 12.0);
