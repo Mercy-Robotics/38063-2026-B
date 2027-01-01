@@ -396,7 +396,7 @@ public final class ForcedPark {
         if (spot != ParkSpotChooser.NONE) {
             ParkSpots.pose(alliance, spot, chooser.headingIdx(), pose);
         } else if (tS - takenAtS < ParkSpotChooser.BLOCK_HOLD_S) {
-            ParkSpots.beside(alliance, takenX, takenY, s.headingRad, pose);
+            ParkSpots.beside(alliance, takenX, takenY, s.yM, s.headingRad, pose);
         } else {
             ParkSpots.fallback(alliance, pose);
         }
