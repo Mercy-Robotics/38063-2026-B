@@ -595,7 +595,7 @@ public final class Superstructure implements SuperStep {
         boolean shotGoal = g == Goal.SCORE || g == Goal.MANUAL || autoShot(req, g);
         f.fireAsked = req.fireAsked && shotGoal && aim.ready();
         f.permit = state.fire.permit && !rules.noShot() && !rules.noGateTurn();
-        f.holdFire = req.holdFire || req.fireHeld() || g.holdsFire;
+        f.holdFire = req.holdFire || req.fireHeld() || g.holdsFire && !(g == Goal.PARK && req.parkedAtSpot);
         Refusal r = interlocks.feed(facts);
         f.shovelClear = shovel.clearForShots();
         f.gateOk = !s.gateFault && r != Refusal.GATE_FAULT;

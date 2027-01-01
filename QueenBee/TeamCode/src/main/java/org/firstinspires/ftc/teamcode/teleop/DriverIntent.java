@@ -293,6 +293,11 @@ public final class DriverIntent implements RequestSource {
         if (forced) {
             out.ask(Goal.PARK, Requests.Source.FORCED_PARK);
             out.parkedAtSpot = park.parked();
+            // parked with balls aboard, the automatic modes shoot them off; the end cuts above stop it by 0:00
+            if (out.parkedAtSpot && (mode == TeleOpMode.AUTO_SCORE || mode == TeleOpMode.AUTONOMOUS)) {
+                out.fireAsked = true;
+                out.fireMode = FireMode.AUTO_SCORE;
+            }
             return;
         }
         if (reader.down(Bindings.Job.COLLECT) && !intakeCut) {
