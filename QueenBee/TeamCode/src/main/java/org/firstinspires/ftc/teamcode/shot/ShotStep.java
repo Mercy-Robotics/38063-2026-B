@@ -346,6 +346,7 @@ public final class ShotStep {
         in.turretRad = io.turret.rawCounts / QbConfig.Turret.COUNTS_PER_RAD + (src.wired ? src.turretZeroRad : 0.0);
         in.turretRateRadPerS = io.turret.rawCountsPerS / QbConfig.Turret.COUNTS_PER_RAD;
         in.turretZeroValid = src.wired && src.turretZeroValid;
+        in.turretZeroUnchecked = src.turretZeroAgeS < pose.fixAgeS;
         in.turretAgeS = ageS(ctx.nowNs, io.turret.sampleNs, io.turret.connected);
 
         in.hoodFeedbackValid = src.wired && src.hoodFeedbackValid;
