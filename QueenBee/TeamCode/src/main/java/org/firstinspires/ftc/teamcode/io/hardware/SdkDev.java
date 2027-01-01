@@ -411,6 +411,7 @@ final class SdkDev {
         private final DistanceSensor d;
         private final RevColorSensorV3 v3;
         private final Setup setup;
+        private int badReads;
 
         ColorImpl(ColorSensor c) {
             this.c = c;
@@ -421,7 +422,7 @@ final class SdkDev {
 
         @Override
         public boolean fast() {
-            return setup == null || setup.done;
+            return setup == null || setup.done && badReads == 0;
         }
 
         /** Sets the chip up, and again after each restart until it holds: one setup is about a dozen transactions. */
@@ -467,15 +468,17 @@ final class SdkDev {
         }
 
         /**
-         * A V3 takes one I2C transaction: status (0x07), proximity (0x08), and the four color channels (0x0A to 0x15)
-         * are one run of registers. The SDK's own calls would make one each. The power-on bit says the chip restarted (a
-         * cable or a power dip) with its sensors off or at the slow defaults, so it is set up again.
+         * A V3 takes one I2C transaction: part ID (0x06), status (0x07), proximity (0x08), and the four color channels
+         * (0x0A to 0x15) are one run of registers. The SDK's own calls would make one each. A failed read returns zeros
+         * without a throw: the ID tells it from an empty lane. The power-on bit says the chip restarted (a cable or a
+         * power dip) with its sensors off or at the slow defaults, so it is set up again.
          */
         @Override
         public void read(double[] out) {
             if (v3 != null) {
-                byte[] b = v3.read(BroadcomColorSensor.Register.MAIN_STATUS, BLOCK);
-                setup.update((b[0] & 0x20) != 0, MonotonicClock.INSTANCE.nowNs());
+                byte[] b = v3.read(BroadcomColorSensor.Register.PART_ID, BLOCK);
+                badReads = good(b) ? 0 : badReads + 1;
+                setup.update(badReads >= LOST_READS || badReads == 0 && (b[1] & 0x20) != 0, MonotonicClock.INSTANCE.nowNs());
                 decode(b, out);
                 return;
             }
@@ -486,16 +489,22 @@ final class SdkDev {
             out[4] = d == null ? Double.NaN : d.getDistance(DistanceUnit.MM);
         }
 
-        /** MAIN_STATUS up to the last color byte. */
-        static final int BLOCK = 15;
+        /** PART_ID up to the last color byte. */
+        static final int BLOCK = 16;
+        /** This many failed reads in a row are a lost chip, which may come back with its setup gone. */
+        private static final int LOST_READS = 3;
 
-        /** The block as {@link Dev.Color#read} gives it, colors scaled as SDK 12.0 does. A failed read is all zeros. */
+        static boolean good(byte[] b) {
+            return b[0] == BroadcomColorSensor.BROADCOM_APDS9151_ID;
+        }
+
+        /** The block as {@link Dev.Color#read} gives it, colors scaled as SDK 12.0 does. A failed read has no distance. */
         static void decode(byte[] b, double[] out) {
-            out[1] = counts(b, 6, 1.0);
-            out[2] = counts(b, 9, 1.55);
-            out[0] = counts(b, 12, 1.07);
+            out[1] = counts(b, 7, 1.0);
+            out[2] = counts(b, 10, 1.55);
+            out[0] = counts(b, 13, 1.07);
             out[3] = ((int) out[0] + (int) out[1] + (int) out[2]) / 3;
-            out[4] = mmOfRaw((b[1] & 0xFF | (b[2] & 0xFF) << 8) & 0x7FF);
+            out[4] = good(b) ? mmOfRaw((b[2] & 0xFF | (b[3] & 0xFF) << 8) & 0x7FF) : Double.NaN;
         }
 
         private static int counts(byte[] b, int at, double scale) {
@@ -503,13 +512,9 @@ final class SdkDev {
         }
 
         /**
-         * The Color V3's own {@code getDistance} (SDK 12.0) in mm, except that raw 0 is NaN: a failed I2C read returns
-         * zeros without a throw, and the SDK would report them as its 6 in maximum. MEASURE: the empty lane reads above 0.
+         * The Color V3's own {@code getDistance} (SDK 12.0) in mm: nothing near is its 6 in maximum.
          */
         static double mmOfRaw(int raw) {
-            if (raw <= 0) {
-                return Double.NaN;
-            }
             double in = raw <= 26.98 ? 6.0 : Math.min(6.0, Math.pow((raw - 26.98) / 325.961, -0.75934));
             return in * 25.4;
         }
