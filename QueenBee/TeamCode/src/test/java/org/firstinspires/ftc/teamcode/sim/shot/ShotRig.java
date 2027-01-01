@@ -39,6 +39,7 @@ public final class ShotRig {
     public double sigmaWheelLoopRel = 0.003;
     public double readToWriteS = 0.015;
     public double fixAgeS = 0.2;
+    public double batteryV = 12.6;
 
     public final ShotTruthWorld world;
     public final CellContact.Cell cell;
@@ -68,7 +69,7 @@ public final class ShotRig {
     private double poseBiasX;
     private double poseBiasY;
     private double poseBiasT;
-    private double wheelBias;
+    public double wheelBias;
 
     private ShotInputs in;
     private final ShotPolicy.Decision dec = new ShotPolicy.Decision();
@@ -112,6 +113,8 @@ public final class ShotRig {
         public double tNowS;
         public int loop;
         public int shotsFired;
+        /** The ball is on its way to the wheel: the policy keeps aiming but decides nothing. */
+        public boolean feeding;
     }
 
     public static final class Spot {
@@ -258,6 +261,7 @@ public final class ShotRig {
         world.newBall(spot.piece, ball);
         known.piece = spot.piece == ShotTruthWorld.POLLEN ? BallType.POLLEN : BallType.OWN_NECTAR;
         known.loop = 0;
+        known.feeding = false;
         known.tNowS = 0;
         policy.reset(known);
         in = policy.inputs();
@@ -289,7 +293,7 @@ public final class ShotRig {
                 rec.predX = dec.predX;
                 rec.predY = dec.predY;
                 rec.predZ = dec.predZ;
-                release(spot, rec);
+                release(policy, spot, rec);
                 known.shotsFired++;
                 world.shots++;
                 policy.onResult(rec);
@@ -306,10 +310,20 @@ public final class ShotRig {
         return readToWriteS + RobotModel.cmdToReleaseS(piece) + RobotModel.lateS(liftM) + 0.5 * SHIPPED.servoFrameS;
     }
 
-    private void release(Spot spot, ShotRecord rec) {
+    private void release(ShotPolicy policy, Spot spot, ShotRecord rec) {
         double tau = nominalTauS(spot.piece) + world.shotGaussian(ShotTruthWorld.SIGMA_TAU_S);
         if (tau < 0.0) {
             tau = 0.0;
+        }
+        // the robot's loop aims on through the feed, as AimMachine does
+        known.feeding = true;
+        while (tau > LOOP_S) {
+            advance(LOOP_S);
+            tau -= LOOP_S;
+            known.loop++;
+            known.tNowS = tS;
+            fillInputs(spot);
+            policy.decide(known, in, dec);
         }
         advance(tau);
         mech.piece = spot.piece;
@@ -366,10 +380,19 @@ public final class ShotRig {
             } else if (hoodSensorRad < QbConfig.Hood.STOP_LOW_RAD) {
                 hoodSensorRad = QbConfig.Hood.STOP_LOW_RAD;
             }
-            double wr = clamp((dec.wheelRadPerS - wheelRadPerS) / WHEEL_TAU_S, WHEEL_ACCEL_MAX);
+            // the speed loop settles on what its sensor reads, so the sensor's bias lands in the true speed
+            double wr = clamp((dec.wheelRadPerS - wheelRadPerS * (1.0 + wheelBias)) / WHEEL_TAU_S, WHEEL_ACCEL_MAX);
             wheelRadPerS += wr * h;
             tS += h;
         }
+    }
+
+    /** The wheel speed after {@code dt} through the plant's own lag, as the robot's observer predicts it. */
+    private static double wheelAfter(double w, double target, double dt) {
+        for (double t = 0.0; t < dt; t += PLANT_DT_S) {
+            w += clamp((target - w) / WHEEL_TAU_S, WHEEL_ACCEL_MAX) * PLANT_DT_S;
+        }
+        return w;
     }
 
     private void fillInputs(Spot spot) {
@@ -412,8 +435,7 @@ public final class ShotRig {
         double wObs = wheelRadPerS * (1.0 + wheelBias + rigRng.gaussian(sigmaWheelLoopRel));
         in.wheelRadPerS = wObs;
         in.wheelVarRel = sigmaWheelBiasRel * sigmaWheelBiasRel + sigmaWheelLoopRel * sigmaWheelLoopRel;
-        double accel = clamp((dec.wheelRadPerS - wheelRadPerS) / WHEEL_TAU_S, WHEEL_ACCEL_MAX);
-        in.wheelAtReleaseRadPerS = wObs + accel * nominalTauS(spot.piece);
+        in.wheelAtReleaseRadPerS = wheelAfter(wObs, dec.wheelRadPerS, nominalTauS(spot.piece));
         in.wheelAgeS = 0;
         in.liftKnown = true;
         in.liftM = liftM;
@@ -441,7 +463,7 @@ public final class ShotRig {
         in.loopOverrun = false;
         in.ehLost = false;
         in.batteryValid = true;
-        in.batteryV = 12.6;
+        in.batteryV = batteryV;
         in.holdFire = false;
         in.matchPhaseCode = MatchInputs.Phase.RUNNING.ordinal();
         in.opModeKindCode = MatchInputs.Kind.TELEOP.ordinal();

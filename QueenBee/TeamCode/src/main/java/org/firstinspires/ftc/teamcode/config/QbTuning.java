@@ -347,6 +347,18 @@ public final class QbTuning {
         @KineticTunable(label = "Auto-fire min P", min = 0, max = 1, step = 0.01,
                 description = "AUTO_SCORE fires at or above this P(make). Higher = fires less often, surer.")
         public static double AUTO_FIRE_MIN_P = 0.80;
+
+        @KineticTunable(label = "Wheel speed spread", min = 0, max = 0.05, step = 0.001,
+                description = "Least share of error assumed in the measured wheel speed. Higher = fires less often.")
+        public static double SIGMA_WHEEL_REL = 0.01; // MEASURE
+
+        @KineticTunable(label = "Extra spread, sideways", units = "m", min = 0, max = 0.1, step = 0.001,
+                description = "Sideways spread at the CELL that the other terms do not explain. Higher = fires less often.")
+        public static double SIGMA_MODEL_LAT_M = 0.020; // MEASURE
+
+        @KineticTunable(label = "Extra spread, height", units = "m", min = 0, max = 0.1, step = 0.001,
+                description = "Height spread at the CELL that the other terms do not explain. Higher = fires less often.")
+        public static double SIGMA_MODEL_VERT_M = 0.030; // MEASURE
     }
 
     public static final class Autonomy {
