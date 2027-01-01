@@ -154,6 +154,35 @@ public class BallTruthTest {
         assertTrue("the crank was held by a ball", stalled);
     }
 
+    /** A slow lane leaves the last POLLEN in the stretch no wheel reaches; a fast one throws it across. */
+    @Test
+    public void aSlowLaneStrandsTheLastPollen() {
+        assertEquals(1, leftAfter(0.8));
+        assertEquals(0, leftAfter(2.0));
+    }
+
+    private static int leftAfter(double wheelMps) {
+        IndexerPath p = new IndexerPath();
+        for (int i = 0; i < 3; i++) {
+            Ball b = new Ball(i);
+            b.set(Ball.POLLEN, org.firstinspires.ftc.teamcode.game.Alliance.RED, Ball.Where.PATH, 0.0, 0.0);
+            p.preload(b, 0L);
+        }
+        GateCrankTruth gate = new GateCrankTruth(1L, false);
+        gate.startPhaseDeg(180.0);
+        IndexerPath.Sink none = new IndexerPath.Sink() {
+            @Override public void launch(Ball b, long nowNs) {
+            }
+
+            @Override public void eject(Ball b, long nowNs) {
+            }
+        };
+        for (int i = 1; i < 2500; i++) {
+            p.step(0.002, i * 2_000_000L, wheelMps, wheelMps, gate, none);
+        }
+        return p.count;
+    }
+
     /** The speed (m/s) at the lifted wheels of a POLLEN kicked at {@code mps}; 0 when it fell back. */
     private static double climb(double mps) {
         IndexerPath p = new IndexerPath();

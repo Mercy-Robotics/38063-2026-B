@@ -3,8 +3,8 @@ package org.firstinspires.ftc.teamcode.sim.ball;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 
 /**
- * The ball path as one dimension from the robot's front to the wheels: balls move at the driven surface speed, never
- * overlap, and stop at the gate. One ball passes per gate opening. It follows the CAD: the level lane, the elbow's arc,
+ * The ball path as one dimension from the robot's front to the wheels: the wheels drive a ball only where they touch it,
+ * touching balls push each other, and the gate's finger stops them. It follows the CAD: the level lane, the elbow's arc,
  * and the column. S2 edges are exact to the step.
  */
 public final class IndexerPath {
@@ -106,6 +106,66 @@ public final class IndexerPath {
     /** The P1 rest position of a ball of radius {@code r} (top of the ball under the finger). */
     public static double p1(double r) {
         return LANE_END_S + (QbConfig.Indexer.GATE_FINGER_Z_LOW_M - r - QbConfig.Indexer.COLUMN_SHAFT_Z_M);
+    }
+
+    /** The wheels on one side of the lane and elbow (x, z of their axles at rest, m) and the pinch wheels (|y|, z); CAD. */
+    private static final double[][] LANE_WHEELS = {{0.07062, 0.09869}, {0.01259, 0.10040}, {-0.04972, 0.11723}};
+    private static final double PINCH_Y_M = 0.0555;
+    private static final double PINCH_Z_M = 0.160;
+    private static final double WHEEL_R_M = 0.024;
+    /** The lane's floor and the elbow's outer wall: its center (x, z) and radius (m; CAD). */
+    private static final double FLOOR_Z_M = 0.012;
+    private static final double WALL_X_M = -0.015;
+    private static final double WALL_Z_M = 0.1425;
+    private static final double WALL_R_M = 0.1305;
+    /** One wheel's pull on a ball before it slips (N): a 6 N float spring (3 to 10) times friction 0.6 (0.4 to 0.9) [est]. */
+    static final double GRIP_N = Double.parseDouble(System.getProperty("ball.grip", "3.6"));
+    /** A ball nothing drives loses this much speed rubbing along the lane, in g [est, 0.05 to 0.3]. */
+    static final double LANE_RUB_G = Double.parseDouble(System.getProperty("ball.laneRub", "0.15"));
+
+    /** How many of a ball's sides a wheel drives at {@code s}: 1 in the lane and elbow, 2 in the column's wheels, or 0. */
+    static int drivenSides(double s, double r) {
+        double reach = WHEEL_R_M + r;
+        if (s >= ELBOW_END_S - 0.02) {
+            double z = s - LANE_END_S + QbConfig.Indexer.COLUMN_SHAFT_Z_M;
+            if (Math.abs(z - PINCH_Z_M) < Math.sqrt(reach * reach - PINCH_Y_M * PINCH_Y_M)
+                    || Math.abs(z - QbConfig.Indexer.KICKER_Z_M)
+                    < Math.sqrt(reach * reach - KICKER_HALF_GAP_M * KICKER_HALF_GAP_M)) {
+                return 2;
+            }
+        }
+        double x = IntakeCapture.HALF_LENGTH_M - s;
+        double z = FLOOR_Z_M + r;
+        if (s > ELBOW_START_S) {
+            double a = Math.min(1.0, (s - ELBOW_START_S) / (ELBOW_END_S - ELBOW_START_S)) * 0.5 * Math.PI;
+            x = WALL_X_M - (WALL_R_M - r) * StrictMath.sin(a);
+            z = WALL_Z_M - (WALL_R_M - r) * StrictMath.cos(a) + Math.max(0.0, s - ELBOW_END_S);
+        }
+        for (double[] w : LANE_WHEELS) {
+            double dx = x - w[0];
+            double dz = z - w[1];
+            if (dx * dx + dz * dz < reach * reach) {
+                return 1;
+            }
+        }
+        return 0;
+    }
+
+    /** The path's slope at {@code s}: the sine of its climb. */
+    private static double slope(double s) {
+        return s <= ELBOW_START_S ? 0.0 : s >= ELBOW_END_S ? 1.0 : StrictMath.sin((s - ELBOW_START_S) / ELBOW_R_M);
+    }
+
+    /** A ball's path speed after {@code h}: a wheel on one side rolls it along the wall at half the wheel's speed. */
+    private static double driven(Ball b, double wheelMps, int sides, double h) {
+        double v = b.pathMps;
+        if (sides > 0) {
+            double most = sides * GRIP_N / b.massKg() * h;
+            return v + Math.max(-most, Math.min(most, 0.5 * sides * wheelMps - v));
+        }
+        v -= BallWorld.G * slope(b.s) * h;
+        double rub = LANE_RUB_G * BallWorld.G * h;
+        return v > rub ? v - rub : v < -rub ? v + rub : 0.0;
     }
 
     /** The column's rear wall, which the balls ride (robot x, m; CAD). */
@@ -263,13 +323,15 @@ public final class IndexerPath {
         // 1. desired positions
         for (int i = 0; i < count; i++) {
             Ball b = balls[i];
-            double v = b.s < MOUTH_DRIVE_END_S ? intakeMps : indexerMps;
+            boolean mouth = b.s < MOUTH_DRIVE_END_S;
+            int sides = mouth ? 1 : drivenSides(b.s, b.radius());
+            double v = driven(b, mouth ? intakeMps : indexerMps, sides, h);
             if (pinchS > LAUNCH_S && b.s >= kickS(b.radius())) {
                 b.riseMps = rise(Double.isNaN(b.riseMps) ? kickShare * v : b.riseMps, b.piece, h);
                 v = b.riseMps;                           // too slow a kick falls back onto the kicker
-            } else if (b.s < MOUTH_DRIVE_END_S) {
+            } else if (mouth) {
                 intakeLoad += LOAD_PER_BALL;
-            } else {
+            } else if (sides > 0) {
                 indexerLoad += LOAD_PER_BALL;
             }
             if (wedged && b.s >= MOUTH_DRIVE_END_S && b.s < LANE_END_S + 0.05 && v > 0.0) {
@@ -279,6 +341,19 @@ public final class IndexerPath {
                 b.riseMps = Double.NaN;
             }
             b.vx = v;                                    // reuse vx as the path speed this step
+        }
+        // a faster ball behind a touching one pushes it: they go on together
+        for (int i = count - 1; i > 0; i--) {
+            Ball b = balls[i];
+            Ball a = balls[i - 1];
+            if (b.vx > a.vx && a.s <= next(b.s, a.radius() + b.radius(), 1) + 1e-4) {
+                double v = (a.massKg() * a.vx + b.massKg() * b.vx) / (a.massKg() + b.massKg());
+                a.vx = v;
+                b.vx = v;
+                if (!Double.isNaN(a.riseMps)) {
+                    a.riseMps = v;
+                }
+            }
         }
         // 2. forward pass, front to back: the gate, then contact with the ball ahead
         for (int i = 0; i < count; i++) {
@@ -324,6 +399,7 @@ public final class IndexerPath {
             double past = p1(r) + r + FINGER_THICK_M;
             fedThisTurn += want > past && old <= past ? 1 : want <= past && old > past ? -1 : 0;
             b.s = want;
+            b.pathMps = Math.abs(want - old - b.vx * h) < 1e-9 ? b.vx : (want - old) / h;
         }
         if (gate.turns != feedTurn) {
             feeds[Math.max(0, Math.min(3, fedThisTurn))]++;

@@ -145,6 +145,7 @@ public class BallWorldTest {
     public void oneGateTurnLetsExactlyOneBallByAndTheWheelDips() {
         RobotTruth.Simple r = new RobotTruth.Simple();
         BallWorld w = world(r);
+        w.path().idealPads = true;                  // without pads, the balls behind follow through the open finger
         for (int i = 0; i < 4; i++) {
             w.preload(Ball.POLLEN, Alliance.RED);
         }

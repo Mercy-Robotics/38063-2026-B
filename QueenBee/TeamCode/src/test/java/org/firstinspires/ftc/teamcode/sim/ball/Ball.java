@@ -94,6 +94,8 @@ public final class Ball {
     public double offZ;
     /** Vertical speed as this substep began (m/s): a ball already standing on the tiles is pressed, and does not bounce. */
     double inVz;
+    /** Speed along the robot's ball path (m/s). */
+    double pathMps;
     /** Speed in free flight from the kicker to the wheels (m/s; NaN: driven). */
     double riseMps = Double.NaN;
     /** The FLOWER that holds it (red wall, rear, blue wall, audience). */
@@ -169,6 +171,7 @@ public final class Ball {
         this.offY = 0.0;
         this.offZ = 0.0;
         this.riseMps = Double.NaN;
+        this.pathMps = 0.0;
         this.piece = piece;
         this.color = color;
         this.where = where;
