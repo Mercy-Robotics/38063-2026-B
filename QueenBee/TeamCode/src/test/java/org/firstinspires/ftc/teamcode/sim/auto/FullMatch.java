@@ -259,7 +259,7 @@ public final class FullMatch {
                 st = src.executor().status();
                 System.out.printf("%5.2f DV %s held %d pocket %s%n", src.matchTimeS(), st, r.robot.state().sup.heldCount, r.robot.state().sup.pocketRight);
             }
-            if (Boolean.getBoolean("ptrace") && r.loopCount() % 8 == 0) {
+            if (Boolean.getBoolean("ptrace") && r.loopCount() % 25 == 0) {
                 org.firstinspires.ftc.teamcode.auto.exec.AutoDriveStep ds = (org.firstinspires.ftc.teamcode.auto.exec.AutoDriveStep) hooks.drive;
                 org.firstinspires.ftc.teamcode.superstructure.SuperState u = r.robot.state().sup;
                 System.out.printf("   DT %.2f (%.2f, %.2f, %.0f) v %.2f dist %.2f fall %s avoid %.2f shovel %s/%s next %s feas %s up %s mid %s goal %s aim %s ref %s%n", src.matchTimeS(), r.world.chassis.xM, r.world.chassis.yM, Math.toDegrees(r.world.chassis.headingRad), Math.hypot(r.world.chassis.vxMps, r.world.chassis.vyMps),
