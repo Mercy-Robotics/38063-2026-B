@@ -43,6 +43,8 @@ public final class GateCrank {
     public double dipFromPhase = 0.6;
     /** After one turn with S2 still blocked, the finger waits closed this long for the wheel dip (s). */
     public double dipWaitS = 0.12;
+    /** The turn is over and S2 is not read: this long until the gate gives up (s). MEASURE: a real hub gap. */
+    public double unreadWaitS = 0.5;
 
     /** Two dips farther apart than this have a missed ball between them. */
     private static final double MAX_RATE_ERROR = 0.3;
@@ -65,6 +67,10 @@ public final class GateCrank {
     private double indexerOverride = Double.NaN;
     private boolean ballLeft;
     private boolean blind;
+    private boolean unread;
+    /** S2 was not read in some loop of this turn: the ball may have left unseen. */
+    private boolean unreadInTurn;
+    private double unreadSinceS;
     /** The crank's rate over {@link #rateTurnsPerS}, from the turning between two dips. */
     private double rateScale = 1.0;
     /** Turns at the set rate since the last dip. */
@@ -100,6 +106,8 @@ public final class GateCrank {
         stateSinceS = tS;
         edgeSeen = false;
         closedAtS = Double.NaN;
+        unreadInTurn = false;
+        unreadSinceS = Double.NaN;
         double nominal = nectar ? nominalNectarS : nominalPollenS;
         timeoutS = nominal * (phaseKnown ? timeoutFactor : firstTimeoutFactor);
         if (!phaseKnown) {
@@ -119,6 +127,11 @@ public final class GateCrank {
         beamDoubt = doubt;
     }
 
+    /** S2 was not read this loop; call before {@link #update} and pass a staged ball there: it is not proven gone. */
+    public void unread(boolean missing) {
+        unread = missing;
+    }
+
     /**
      * @param dtS the loop's capped step (s)
      * @param s2Edge a ball left the gate this loop
@@ -129,6 +142,7 @@ public final class GateCrank {
         beamStuck = false;
         indexerOverride = Double.NaN;
         double dt = dtS > 0.0 && !Double.isNaN(dtS) ? dtS : 0.0;
+        unreadInTurn |= unread;
         switch (state) {
             case TURNING:
             case RETRY:
@@ -160,6 +174,8 @@ public final class GateCrank {
                     power = 0.0;
                 } else if (!edgeSeen && tS - closedAtS < dipWaitS - 1e-9) {
                     power = 0.0; // running on now would push out the next of two touching balls
+                } else if (!edgeSeen && phase >= 1.0 && unreadInTurn && ballStaged) {
+                    endUnseen(tS);
                 } else if (!edgeSeen && (phase >= 1.0 && (phaseKnown || blind) || tS - stateSinceS >= timeoutS - 1e-9)) {
                     suspect = true;
                     event = Event.SUSPECT;
@@ -183,6 +199,8 @@ public final class GateCrank {
                     phase = 0.0;
                     if (edgeSeen || ballLeft || !ballStaged) {
                         finishTurn(tS);
+                    } else if (unreadInTurn) {
+                        endUnseen(tS);
                     } else if (!retried) {
                         retried = true;
                         beamMoved = false;
@@ -204,7 +222,9 @@ public final class GateCrank {
                     finishTurn(tS);
                 } else if (tS - stateSinceS >= reverseS - 1e-9) {
                     indexerOverride = Double.NaN;
-                    if (beamDoubt && !beamMoved) {
+                    if (unreadInTurn) {
+                        endUnseen(tS);
+                    } else if (beamDoubt && !beamMoved) {
                         beamStuck = true; // a last ball would have rolled back off S2
                         finishTurn(tS);
                     } else {
@@ -220,6 +240,27 @@ public final class GateCrank {
         if (state == State.TURNING || state == State.RETRY || state == State.FINISH_SLOW) {
             // the phase estimate never runs away
             phase = Math.min(phase, 1.0);
+        }
+    }
+
+    /**
+     * The turn is over, but the ball may have left while S2 was not read: a retry could push out the next one. Waits for a
+     * reading with the finger closed; then only a known phase proves that it is closed.
+     */
+    private void endUnseen(double tS) {
+        power = 0.0;
+        if (unread) {
+            phase = 1.0;
+            if (Double.isNaN(unreadSinceS)) {
+                unreadSinceS = tS;
+            }
+            if (tS - unreadSinceS >= unreadWaitS - 1e-9) {
+                fault();
+            }
+        } else if (phaseKnown) {
+            finishTurn(tS);
+        } else {
+            fault();
         }
     }
 

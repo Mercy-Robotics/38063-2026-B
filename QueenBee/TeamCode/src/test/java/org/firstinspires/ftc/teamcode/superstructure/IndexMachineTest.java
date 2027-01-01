@@ -270,4 +270,30 @@ public class IndexMachineTest {
         assertEquals(SuperState.Index.JAM_CLEAR, m.state());
         assertEquals(SuperState.Index.JAM_CLEAR, s.index);
     }
+
+    @Test
+    public void aPurgeWithoutABeamReadingProvesNothing() {
+        in.collect = true;
+        step();
+        in.s2Read = false;
+        step();
+        in.s2Read = true;
+        t += m.purgeS;
+        step();
+        assertFalse(s.countKnown);
+    }
+
+    @Test
+    public void withoutABeamReadingTheIndexerPushesNothingAtTheClosedGate() {
+        known(2);
+        in.collect = true;
+        in.s2Read = false;
+        for (int i = 0; i < 20; i++) {
+            step();
+            assertEquals(0.0, m.indexerPower(), 0.0);
+        }
+        in.feeding = true;
+        step();
+        assertEquals(m.indexerForwardPower, m.indexerPower(), 0.0);
+    }
 }

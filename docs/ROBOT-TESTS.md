@@ -61,6 +61,7 @@ This table starts at version 30730ead. If the robot ran an older version, or you
 | The flywheel's gains have their own step (26) | 15a, then 16 again |
 | INIT names a webcam that did not start and a lost Pinpoint pod (26) | None. Look for both lines in INIT |
 | INIT lists the values not measured yet, the most important first. Nothing in the list stops START (26) | None. Read the list before START, and do the step that names the value |
+| While the Control Hub is not read, the gate sensor (S2) proves nothing: no shot starts, and no ball is counted as gone (28) | 20 |
 
 ## On blocks, no balls, low power
 
