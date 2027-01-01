@@ -461,7 +461,7 @@ for (int f = 0; f < PlanField.OUR_FLOWERS; f++) {
                     t += timing.leg(x, y, h, step.xM, step.yM, step.headingRad); // else it stops to shoot right there
                 }
                 t += AIM_S + SHOT_S * balls;
-                return balls > 0 && fill + load >= TIP_FILL && t <= cfg.lateTipReleaseS;
+                return balls > 0 && fill + load >= TIP_FILL && t <= ParkGuard.latestStartS(scorer, x, y, h);
             } else {
                 return false;
             }

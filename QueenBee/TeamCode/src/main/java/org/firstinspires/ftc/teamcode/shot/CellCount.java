@@ -28,6 +28,7 @@ public final class CellCount {
     public static final double BURST_S = 1.0;
 
     private int preloads;
+    private boolean auto;
     private int thirds = STAGED_THIRDS;
     /** False until the first TIP of an OpMode that took over a CELL with unknown balls in it. */
     private boolean counted = true;
@@ -41,6 +42,7 @@ public final class CellCount {
     public void reset(boolean staged) {
         thirds = staged ? STAGED_THIRDS : 0;
         counted = staged;
+        auto = staged;
         preloads = staged ? RuleGuards.MAX_CONTROL : 0;
         lastReleaseS = Double.NEGATIVE_INFINITY;
         showsByS = Double.NEGATIVE_INFINITY;
@@ -73,7 +75,8 @@ public final class CellCount {
             midTipSinceS = tS;
         }
         if (full() && !midTip && tS >= showsByS) {
-            thirds = TIP_THIRDS - RuleGuards.MAX_CONTROL * POLLEN_THIRDS; // no TIP: some missed, so a whole volley more
+            // no TIP: some missed. AUTO has no time to come back for the rest: a whole volley more; TELEOP: any one ball
+            thirds = TIP_THIRDS - (auto ? RuleGuards.MAX_CONTROL * POLLEN_THIRDS : 1);
         }
     }
 

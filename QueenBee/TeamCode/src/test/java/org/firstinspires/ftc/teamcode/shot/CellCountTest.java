@@ -47,7 +47,7 @@ public class CellCountTest {
     }
 
     @Test
-    public void withoutATipOneMoreBallIsAllowedAndThenItHoldsAgain() {
+    public void withoutATipOneMoreVolleyIsAllowedAndThenItHoldsAgain() {
         CellCount c = staged();
         for (int i = 0; i < 3; i++) {
             c.fired(BallType.POLLEN, 1.0, FLIGHT_S);
@@ -57,9 +57,12 @@ public class CellCountTest {
         assertTrue(c.hold(showsBy - 0.05, false, 20.0));
         c.update(showsBy + 0.01, true, false);
         assertFalse(c.hold(showsBy + 0.01, false, 20.0));
-        c.fired(BallType.POLLEN, 4.0, FLIGHT_S);
-        c.update(4.02, true, false);
-        assertTrue("one ball only", c.hold(4.02, false, 20.0));
+        for (int i = 0; i < 4; i++) {
+            assertFalse("ball " + i, c.hold(5.0, false, 20.0));
+            c.fired(BallType.POLLEN, 5.0, FLIGHT_S);
+        }
+        c.update(5.02, true, false);
+        assertTrue("one volley only", c.hold(5.02, false, 20.0));
     }
 
     @Test
