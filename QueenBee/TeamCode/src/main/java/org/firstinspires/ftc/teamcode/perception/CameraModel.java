@@ -14,6 +14,8 @@ public final class CameraModel {
     public static final int WIDTH_PX = 320;
     public static final int HEIGHT_PX = 240;
 
+    private final int widthPx;
+    private final int heightPx;
     private final double fxPx;
     private final double fyPx;
     private final double cxPx;
@@ -36,6 +38,14 @@ public final class CameraModel {
     /** Intrinsics (px) and the mount in the robot frame (m, +x forward, +y left, +z up; pitch down positive). */
     public CameraModel(double fxPx, double fyPx, double cxPx, double cyPx, double mountXM, double mountYM, double mountZM,
                        double pitchDownRad, double yawRad) {
+        this(WIDTH_PX, HEIGHT_PX, fxPx, fyPx, cxPx, cyPx, mountXM, mountYM, mountZM, pitchDownRad, yawRad);
+    }
+
+    /** As above, for an image of another size. */
+    public CameraModel(int widthPx, int heightPx, double fxPx, double fyPx, double cxPx, double cyPx, double mountXM,
+                       double mountYM, double mountZM, double pitchDownRad, double yawRad) {
+        this.widthPx = widthPx;
+        this.heightPx = heightPx;
         this.fxPx = fxPx;
         this.fyPx = fyPx;
         this.cxPx = cxPx;
@@ -68,6 +78,14 @@ public final class CameraModel {
         // QbConfig pitch is negative nose down
         return new CameraModel(fx, fy, cx, cy, QbConfig.Webcam.CENTER_X_M, QbConfig.Webcam.CENTER_Y_M,
                 QbConfig.Webcam.CENTER_Z_M, -QbConfig.Webcam.PITCH_RAD, QbConfig.Webcam.YAW_RAD);
+    }
+
+    /** The configured rear webcam: 480 x 640 upright, with the FTC SDK's C270 calibration. */
+    public static CameraModel rearFromConfig() {
+        double f = 822.3; // VERIFY
+        return new CameraModel(480, 640, f, f, 240.0, 320.0, QbConfig.RearWebcam.CENTER_X_M,
+                QbConfig.RearWebcam.CENTER_Y_M, QbConfig.RearWebcam.CENTER_Z_M, -QbConfig.RearWebcam.PITCH_RAD,
+                QbConfig.RearWebcam.YAW_RAD);
     }
 
     /** The configured camera at another pitch. */
@@ -186,6 +204,19 @@ public final class CameraModel {
     /** True when pixel (u, v) lies inside the image with {@code marginPx} to spare. */
     public static boolean inImage(double uPx, double vPx, double marginPx) {
         return uPx >= marginPx && uPx <= WIDTH_PX - 1 - marginPx && vPx >= marginPx && vPx <= HEIGHT_PX - 1 - marginPx;
+    }
+
+    /** As {@link #inImage}, for this camera's image. */
+    public boolean sees(double uPx, double vPx, double marginPx) {
+        return uPx >= marginPx && uPx <= widthPx - 1 - marginPx && vPx >= marginPx && vPx <= heightPx - 1 - marginPx;
+    }
+
+    public int widthPx() {
+        return widthPx;
+    }
+
+    public int heightPx() {
+        return heightPx;
     }
 
     public double fxPx() {

@@ -13,6 +13,7 @@ import org.firstinspires.ftc.teamcode.Robot;
 import org.firstinspires.ftc.teamcode.RobotHooks;
 import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 import org.firstinspires.ftc.teamcode.config.generated.Ports;
+import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.firstinspires.ftc.teamcode.core.HealthReport;
 import org.firstinspires.ftc.teamcode.core.KineticPort;
 import org.firstinspires.ftc.teamcode.core.TxKind;
@@ -72,9 +73,10 @@ public class HardwarePartsTest {
     @Test
     public void aFullRobotHasOnlyTheFieldPlaceholders() {
         HardwareParts parts = build(new Fakes.Source(), new Fakes.FakeClock(), null);
-        assertEquals(FieldConfig.UNMEASURED_COUNT, parts.health().size());
+        int noPose = QbConfig.RearWebcam.CENTER_Z_M > 0.0 ? 0 : 1; // the back webcam's mount pose
+        assertEquals(FieldConfig.UNMEASURED_COUNT + noPose, parts.health().size());
         for (int i = 0; i < FieldConfig.UNMEASURED_COUNT; i++) {
-            HealthReport.Finding f = parts.health().get(i);
+            HealthReport.Finding f = parts.health().get(i + noPose);
             assertEquals(HealthReport.Level.PLACEHOLDER, f.level);
             assertEquals("field " + FieldConfig.unmeasuredKey(i) + " [MEASURE]", f.what);
         }

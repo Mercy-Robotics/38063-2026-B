@@ -64,7 +64,7 @@ final class FlowerAlign {
         }
         camera.lensCs(rx, ry, cosH, sinH, lens);
         // the robot moves between the request and the frame
-        if (Math.hypot(StaticMap.flowerX(key) - lens[0], StaticMap.flowerY(key) - lens[1]) > MAX_M + 0.05) {
+        if (StrictMath.hypot(StaticMap.flowerX(key) - lens[0], StaticMap.flowerY(key) - lens[1]) > MAX_M + 0.05) {
             return false;
         }
         if (!outline(key, rx, ry, cosH, sinH) || w.flowerColumnPx <= 0 || Math.abs(omegaRadPerS) > MAX_TURN_RAD_S) {

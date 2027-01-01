@@ -212,6 +212,9 @@ public final class SimWorld {
     /** Contact and agent layer, stepped after the ball world; {@code SimArena.NONE} changes nothing. */
     public org.firstinspires.ftc.teamcode.sim.world.SimArena arena =
             org.firstinspires.ftc.teamcode.sim.world.SimArena.NONE;
+    /** The rear webcam's; NONE: not fitted. */
+    public org.firstinspires.ftc.teamcode.sim.perception.SimWebcamModel rearWebcamModel =
+            org.firstinspires.ftc.teamcode.sim.perception.SimWebcamModel.NONE;
     /** The webcam model; {@code SimWebcamModel.NONE} (the default) reports no frames. */
     public org.firstinspires.ftc.teamcode.sim.perception.SimWebcamModel webcamModel =
             org.firstinspires.ftc.teamcode.sim.perception.SimWebcamModel.NONE;

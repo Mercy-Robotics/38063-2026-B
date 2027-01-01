@@ -555,6 +555,22 @@ public final class QbConfig {
         public static final double PITCH_DEG = -25.0;
     }
 
+    /**
+     * Rear UVC webcam, upright (portrait). Robot frame. CENTER_Z_M 0: no mount pose yet, so the camera stays off.
+     */
+    public static final class RearWebcam {
+        private RearWebcam() {
+        }
+        public static final double CENTER_X_M = 0.0;
+        public static final double CENTER_Y_M = 0.0;
+        public static final double CENTER_Z_M = 0.0;
+        public static final double YAW_RAD = Math.PI;
+        public static final double YAW_DEG = 180.0;
+        /** Negative nose down. */
+        public static final double PITCH_RAD = 0.0;
+        public static final double PITCH_DEG = 0.0;
+    }
+
     /** Lift: 150 mm between hard stops. Read by Lift, ClearanceClamp, TuningCeilingsTest. */
     public static final class Lift {
         private Lift() {

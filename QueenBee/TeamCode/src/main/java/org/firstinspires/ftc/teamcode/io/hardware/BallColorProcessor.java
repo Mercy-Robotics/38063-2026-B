@@ -26,8 +26,10 @@ import org.firstinspires.ftc.teamcode.perception.PixelRules;
  * the frame-rate cap skips frames to save hub CPU.
  */
 public final class BallColorProcessor implements VisionProcessor {
-    private static final int W = CameraModel.WIDTH_PX;
-    private static final int H = CameraModel.HEIGHT_PX;
+    private final int W;
+    private final int H;
+    /** The image is upright but the camera lies on its side: each frame is turned first. */
+    private final boolean onItsSide;
     /** Rows of obstacle in a column bin before it counts (tape and specks are thinner). */
     private static final int FREE_MIN_RUN = 4;
     /** Frames that learn the floor color at start, then one in this many re-learns it slowly. */
@@ -38,8 +40,8 @@ public final class BallColorProcessor implements VisionProcessor {
 
     private final Mailbox<WebcamInputs> mailbox = new Mailbox<>(WebcamInputs::new);
     private final double horizonRow;
-    private final double[] lutPollen = new double[H];
-    private final double[] lutNectar = new double[H];
+    private final double[] lutPollen;
+    private final double[] lutNectar;
     private static final double SIGN_MIN_ASPECT = 1.7;
     private static final double SIGN_MAX_ASPECT = 4.5;
     /** YCrCb ranges of POLLEN, RED NECTAR, and BLUE NECTAR. */
@@ -50,28 +52,28 @@ public final class BallColorProcessor implements VisionProcessor {
     /** The narrowest floor color band (half width, YCrCb). */
     private static final double[] FLOOR_BAND = {40, 12, 12};
 
-    private final Mat rgb = new Mat(H, W, CvType.CV_8UC3);
-    private final Mat ycc = new Mat(H, W, CvType.CV_8UC3);
-    private final Mat[] masks = {new Mat(H, W, CvType.CV_8UC1), new Mat(H, W, CvType.CV_8UC1),
-            new Mat(H, W, CvType.CV_8UC1)};
-    private final Mat floor = new Mat(H, W, CvType.CV_8UC1);
-    private final Mat obstacle = new Mat(H, W, CvType.CV_8UC1);
-    private final Mat labels = new Mat(H, W, CvType.CV_32S);
+    private final Mat rgb;
+    private final Mat ycc;
+    private final Mat[] masks;
+    private final Mat floor;
+    private final Mat obstacle;
+    private final Mat labels;
+    private final Mat turned = new Mat();
     private final Mat stats = new Mat();
     private final Mat centroids = new Mat();
     private final Mat kernel = Imgproc.getStructuringElement(Imgproc.MORPH_RECT, new Size(3, 3));
     private final Scalar floorLo = new Scalar(0, 0, 0);
     private final Scalar floorHi = new Scalar(255, 255, 255);
 
-    private final byte[] yccBytes = new byte[W * H * 3];
-    private final byte[] obstacleBytes = new byte[W * H];
-    private final byte[] maskBytes = new byte[W * H];
-    private final int[] labelInts = new int[W * H];
+    private final byte[] yccBytes;
+    private final byte[] obstacleBytes;
+    private final byte[] maskBytes;
+    private final int[] labelInts;
     private final int[] stat = new int[5];
     private final double[] cls = new double[3];
     private final int[] ballBoxes = new int[4 * WebcamInputs.MAX_DETECTIONS];
     private final double[] floorStats = new double[6];
-    private final double[] perColumn = new double[W];
+    private final double[] perColumn;
 
     // Loop-thread settings (volatile: written by applyOutputs, read here).
     private volatile int mode = WebcamOutputs.MODE_FIELD;
@@ -93,6 +95,23 @@ public final class BallColorProcessor implements VisionProcessor {
     private int floorFrames;
 
     public BallColorProcessor(CameraModel camera) {
+        W = camera.widthPx();
+        H = camera.heightPx();
+        onItsSide = H > W;
+        lutPollen = new double[H];
+        lutNectar = new double[H];
+        rgb = new Mat(H, W, CvType.CV_8UC3);
+        ycc = new Mat(H, W, CvType.CV_8UC3);
+        masks = new Mat[] {new Mat(H, W, CvType.CV_8UC1), new Mat(H, W, CvType.CV_8UC1),
+            new Mat(H, W, CvType.CV_8UC1)};
+        floor = new Mat(H, W, CvType.CV_8UC1);
+        obstacle = new Mat(H, W, CvType.CV_8UC1);
+        labels = new Mat(H, W, CvType.CV_32S);
+        yccBytes = new byte[W * H * 3];
+        obstacleBytes = new byte[W * H];
+        maskBytes = new byte[W * H];
+        labelInts = new int[W * H];
+        perColumn = new double[W];
         horizonRow = camera.horizonRowPx();
         PixelRules.sizeTable(camera, FieldConfig.PIECE_POLLEN_DIAMETER_M, lutPollen);
         PixelRules.sizeTable(camera, FieldConfig.PIECE_NECTAR_DIAMETER_M, lutNectar);
@@ -115,7 +134,7 @@ public final class BallColorProcessor implements VisionProcessor {
 
     @Override
     public void init(int width, int height, CameraCalibration calibration) {
-        // The size tables assume 320 x 240; the portal is built at that resolution.
+        // The size tables assume the camera model's size; the portal is built at that resolution.
     }
 
     @Override
@@ -129,16 +148,21 @@ public final class BallColorProcessor implements VisionProcessor {
                 && captureTimeNanos - lastProcessedNs < 1_000_000_000L / cap) {
             return null;
         }
-        if (frame.cols() != W || frame.rows() != H) {
+        if (frame.cols() != (onItsSide ? H : W) || frame.rows() != (onItsSide ? W : H)) {
             return null;
         }
         lastProcessedNs = captureTimeNanos;
         long t0 = System.nanoTime();
-        if (frame.channels() == 4) {
-            Imgproc.cvtColor(frame, rgb, Imgproc.COLOR_RGBA2RGB);
+        Mat image = frame;
+        if (onItsSide) {
+            Core.rotate(frame, turned, Core.ROTATE_90_CLOCKWISE); // VERIFY on the robot: the floor is at the bottom
+            image = turned;
+        }
+        if (image.channels() == 4) {
+            Imgproc.cvtColor(image, rgb, Imgproc.COLOR_RGBA2RGB);
             Imgproc.cvtColor(rgb, ycc, Imgproc.COLOR_RGB2YCrCb);
         } else {
-            Imgproc.cvtColor(frame, ycc, Imgproc.COLOR_RGB2YCrCb);
+            Imgproc.cvtColor(image, ycc, Imgproc.COLOR_RGB2YCrCb);
         }
         WebcamInputs out = mailbox.writeSlot();
         PixelRules.clearFrame(out);
@@ -159,11 +183,11 @@ public final class BallColorProcessor implements VisionProcessor {
         if (out.flowerKey >= 0) {
             findFlowerColumn(out);
         }
-        if (floorFrames < FLOOR_LEARN_FRAMES || floorFrames % FLOOR_RELEARN_EVERY == 0) {
+        if (m != WebcamOutputs.MODE_BALLS && (floorFrames < FLOOR_LEARN_FRAMES || floorFrames % FLOOR_RELEARN_EVERY == 0)) {
             learnFloor();
         }
         floorFrames++;
-        if (m != WebcamOutputs.MODE_MOUTH && floorFrames > 3) {
+        if (m != WebcamOutputs.MODE_MOUTH && m != WebcamOutputs.MODE_BALLS && floorFrames > 3) {
             scanFreeSpace(out);
         }
         out.connected = true;
@@ -308,6 +332,7 @@ public final class BallColorProcessor implements VisionProcessor {
 
     /** Frees the native Mats (at close). */
     public void release() {
+        turned.release();
         rgb.release();
         ycc.release();
         for (Mat mk : masks) {

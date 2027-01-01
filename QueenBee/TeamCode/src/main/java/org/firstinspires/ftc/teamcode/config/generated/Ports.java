@@ -62,6 +62,8 @@ public final class Ports {
     public static final String PINPOINT = "pinpoint";
     /** CH usb 2, cable W-CAM-USB, added by Scan: Ball finding, G408 guard. LAYOUT, VERIFY. Front frame; add it with Scan on the Driver Station. */
     public static final String WEBCAM = "Webcam 1";
+    /** Optional, on the same powered hub as the Limelight (CH usb 3), added by Scan: balls behind the robot. */
+    public static final String REAR_WEBCAM = "Webcam 2";
     /** CH usb 3, cable W-LL-USB, added by Scan: AprilTags: aim trim, pose fix. LAYOUT, VERIFY. Continuous-flex USB-C through the lift chain and the turret wrap; add it with Scan on the Driver Station. */
     public static final String LIMELIGHT = "limelight";
     /** EH motor 0, cable W-FLY-PWR, goBILDA5202SeriesMotor: Flywheel (main shaft 16T:24T; top roller at 0.8118). LAYOUT, VERIFY. */

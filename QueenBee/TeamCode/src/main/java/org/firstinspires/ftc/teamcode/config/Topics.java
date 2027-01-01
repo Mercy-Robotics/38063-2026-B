@@ -17,7 +17,7 @@ public final class Topics {
     /** In the order of the input groups. */
     private static final String[] INPUTS = {"Hub", "Drive", "Odometry", "Imu", "Turret", "Shooter", "Lift", "Indexer",
             "Intake", "Shovel", "Walls", "Limelight", "Webcam", "Led", "Gamepad", "Match", "Timing", "Tuning",
-            "Worker"};
+            "Worker", "RearWebcam"};
     public static final int INPUTS_GROUPS = INPUTS.length;
 
     static {

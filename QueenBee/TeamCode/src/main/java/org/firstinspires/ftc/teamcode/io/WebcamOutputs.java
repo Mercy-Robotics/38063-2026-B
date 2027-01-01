@@ -9,6 +9,8 @@ public final class WebcamOutputs implements LogFields {
     public static final int MODE_MOUTH = 1;
     public static final int MODE_FIELD = 2;
     public static final int MODE_FLOWER_CHECK = 3;
+    /** Balls only: no floor scan (the rear webcam). */
+    public static final int MODE_BALLS = 4;
 
     public boolean enabled;
     public int mode; // a MODE_ value

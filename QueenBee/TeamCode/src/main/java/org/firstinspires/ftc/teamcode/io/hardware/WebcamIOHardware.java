@@ -84,7 +84,7 @@ public final class WebcamIOHardware implements WebcamIO {
                 processorOn = on;
             }
             if (!controlsLocked && portal.getCameraState() == VisionPortal.CameraState.STREAMING) {
-                lockControls();
+                lockControls(portal);
                 controlsLocked = true;
             }
         } catch (Throwable t) {
@@ -93,7 +93,12 @@ public final class WebcamIOHardware implements WebcamIO {
         }
     }
 
-    private void lockControls() {
+    /** Frames per second; NaN when it is not streaming. */
+    float fps() {
+        return portal != null && portal.getCameraState() == VisionPortal.CameraState.STREAMING ? portal.getFps() : Float.NaN;
+    }
+
+    static void lockControls(VisionPortal portal) {
         ExposureControl exposure = portal.getCameraControl(ExposureControl.class);
         if (exposure != null) {
             exposure.setMode(ExposureControl.Mode.Manual);

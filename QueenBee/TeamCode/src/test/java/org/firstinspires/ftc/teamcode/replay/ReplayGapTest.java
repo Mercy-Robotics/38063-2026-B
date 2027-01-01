@@ -40,7 +40,7 @@ public class ReplayGapTest {
     @Test
     public void replayStopsAtTheFirstMissingLoopIndex() throws Exception {
         // A ring that holds the header, the first key frame, and a few busy loops.
-        LogFixtures.MemoryLog m = new LogFixtures.MemoryLog(LogMetadata.World.ROBOT, 8_000);
+        LogFixtures.MemoryLog m = new LogFixtures.MemoryLog(LogMetadata.World.ROBOT, 8_200);
         byte[] file = logWithDrop(m);
         assertTrue("loops were dropped", m.log.framesDropped() > 0);
         ReplayLog log = ReplayLog.parse(file, m.schema);

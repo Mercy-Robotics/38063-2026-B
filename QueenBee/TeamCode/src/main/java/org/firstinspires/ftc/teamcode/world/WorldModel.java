@@ -10,6 +10,7 @@ import org.firstinspires.ftc.teamcode.game.HiveModel;
 import org.firstinspires.ftc.teamcode.game.TagMap;
 import org.firstinspires.ftc.teamcode.io.Inputs;
 import org.firstinspires.ftc.teamcode.io.MatchInputs;
+import org.firstinspires.ftc.teamcode.io.RearWebcamInputs;
 import org.firstinspires.ftc.teamcode.io.WebcamInputs;
 import org.firstinspires.ftc.teamcode.io.WebcamOutputs;
 import org.firstinspires.ftc.teamcode.perception.BallTracker;
@@ -81,6 +82,8 @@ public final class WorldModel implements WorldStep {
     private double lastTS = Double.NaN;
     private double matchS;
     private long lastFrameKey = Long.MIN_VALUE;
+    private long lastRearKey = Long.MIN_VALUE;
+    private double lastRearTS = Double.NEGATIVE_INFINITY;
     private long lastCaptureNs;
     private double lastFrameTS = Double.NEGATIVE_INFINITY;
     private boolean ballsCarried;
@@ -97,12 +100,12 @@ public final class WorldModel implements WorldStep {
 
     /** A world on the tuning view {@code view} (null: a snapshot of the defaults) with the configured webcam. */
     public WorldModel(TuningView view) {
-        this(view, null, null);
+        this(view, null, null, null);
     }
 
     /** A fresh world on the default tuning with a fixed partner preset. */
     public WorldModel(PartnerPreset partner) {
-        this(null, null, partner);
+        this(null, null, null, partner);
     }
 
     /**
@@ -110,10 +113,15 @@ public final class WorldModel implements WorldStep {
      * partner preset (null: the {@code World.PARTNER_PRESET} tunable).
      */
     public WorldModel(TuningView view, CameraModel camera, PartnerPreset fixedPreset) {
+        this(view, camera, null, fixedPreset);
+    }
+
+    /** As above, with the rear webcam's model (null: the configured one). */
+    public WorldModel(TuningView view, CameraModel camera, CameraModel rear, PartnerPreset fixedPreset) {
         this.ownView = view != null ? view : new TuningShadow();
         this.camera = camera != null ? camera : CameraModel.fromConfig();
         this.fixedPreset = fixedPreset;
-        balls = new BallTracker(this.camera);
+        balls = new BallTracker(this.camera, rear != null ? rear : CameraModel.rearFromConfig());
         free = new FreeSpace(this.camera);
         signs = new SignTracker(this.camera);
         grid = new OccupancyGrid(out.grid);
@@ -187,7 +195,8 @@ public final class WorldModel implements WorldStep {
         }
 
         webcam(in.webcam, state, ctx, auto);
-        balls.decay(dt, auto, red, ctx.tS - lastFrameTS < CAMERA_ACTIVE_S);
+        rearWebcam(in.rearWebcam, state, ctx);
+        balls.decay(dt, auto, red, ctx.tS - lastFrameTS < CAMERA_ACTIVE_S, ctx.tS - lastRearTS < CAMERA_ACTIVE_S);
         if (state.poseTrusted) {
             balls.removeUnder(state.xM, state.yM, state.headingRad, QbConfig.Size.EXTENT_FRONT_M);
         }
@@ -219,6 +228,20 @@ public final class WorldModel implements WorldStep {
             double age = Math.max(0.0, (ctx.nowNs - w.captureNs) * 1e-9);
             useFrame(w, ctx.tS - age, Math.max(0.0, matchS - age), started && auto);
             lastFrameTS = ctx.tS;
+        }
+    }
+
+    /** The balls of a new rear frame, if there is one and its capture pose is known. */
+    private void rearWebcam(RearWebcamInputs in, RobotState state, LoopContext ctx) {
+        WebcamInputs w = in.balls;
+        if (!in.present || !w.connected || w.frameKey == lastRearKey || w.captureNs == 0L) {
+            return;
+        }
+        lastRearKey = w.frameKey;
+        double age = Math.max(0.0, (ctx.nowNs - w.captureNs) * 1e-9);
+        if (age < CAMERA_ACTIVE_S && state.poseValid && poses.at(w.captureNs, pose) && Math.abs(pose[3]) <= MAX_TURN_RAD_S) {
+            balls.ingestRear(w, pose[0], pose[1], pose[2], ctx.tS - age, Math.max(0.0, matchS - age), out);
+            lastRearTS = ctx.tS;
         }
     }
 
@@ -294,6 +317,7 @@ public final class WorldModel implements WorldStep {
         lastTipsTheir = hives != null ? hives.tips(red ? TagMap.HIVE_BLUE : TagMap.HIVE_RED) : 0;
         lastAudTheir = !red;
         lastFrameTS = Double.NEGATIVE_INFINITY;
+        lastRearTS = Double.NEGATIVE_INFINITY;
         out.partnerPreset = p;
     }
 

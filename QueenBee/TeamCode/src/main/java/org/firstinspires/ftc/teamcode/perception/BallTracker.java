@@ -54,7 +54,14 @@ public final class BallTracker {
     private static final BallKind[] KINDS = {BallKind.UNKNOWN, BallKind.POLLEN, BallKind.NECTAR_RED,
             BallKind.NECTAR_BLUE};
 
-    private final CameraModel camera;
+    /** The front webcam, and the rear one (null: none). */
+    private final CameraModel[] cameras;
+    private static final int FRONT = 0;
+    private static final int REAR = 1;
+    private static final double[] RANGE_M = {MAX_TARGET_RANGE_M, 3.0};
+    /** The camera of the frame at hand. */
+    private CameraModel camera;
+    private int cam;
 
     private int n;
     private final double[] x = new double[MAX_TRACKS];
@@ -68,7 +75,8 @@ public final class BallTracker {
     private final double[] lastSeenS = new double[MAX_TRACKS];
     private final int[] hits = new int[MAX_TRACKS];
     private final int[] misses = new int[MAX_TRACKS];
-    private final boolean[] inView = new boolean[MAX_TRACKS];
+    /** By camera: in its last frame. */
+    private final boolean[][] inView = new boolean[2][MAX_TRACKS];
     private final boolean[] matched = new boolean[MAX_TRACKS];
 
     // one frame's sub-detections
@@ -86,11 +94,16 @@ public final class BallTracker {
     private final double[] lens = new double[2];
 
     private int nextGroup = 1000;
-    private double lastFrameS = Double.NaN;
+    private final double[] lastFrameS = {Double.NaN, Double.NaN};
     private int rejected;
 
     public BallTracker(CameraModel camera) {
-        this.camera = camera;
+        this(camera, null);
+    }
+
+    public BallTracker(CameraModel front, CameraModel rear) {
+        cameras = new CameraModel[] {front, rear};
+        camera = front;
         Arrays.fill(kind, BallKind.UNKNOWN);
         Arrays.fill(dKind, BallKind.UNKNOWN);
     }
@@ -99,7 +112,7 @@ public final class BallTracker {
     public void clear() {
         n = 0;
         m = 0;
-        lastFrameS = Double.NaN;
+        Arrays.fill(lastFrameS, Double.NaN);
         nextGroup = 1000;
     }
 
@@ -109,20 +122,33 @@ public final class BallTracker {
      */
     public int ingest(WebcamInputs frame, double rx, double ry, double rh, double nowS, double stampS,
                       WorldView robots) {
+        return ingest(FRONT, frame, rx, ry, rh, nowS, stampS, robots);
+    }
+
+    /** As {@link #ingest}, for a frame of the rear webcam. */
+    public int ingestRear(WebcamInputs frame, double rx, double ry, double rh, double nowS, double stampS,
+                          WorldView robots) {
+        return ingest(REAR, frame, rx, ry, rh, nowS, stampS, robots);
+    }
+
+    private int ingest(int from, WebcamInputs frame, double rx, double ry, double rh, double nowS, double stampS,
+                       WorldView robots) {
+        cam = from;
+        camera = cameras[from];
         double cosH = StrictMath.cos(rh);
         double sinH = StrictMath.sin(rh);
         Arrays.fill(matched, false);
         int associated = project(frame, rx, ry, cosH, sinH, stampS);
         associated += associate(stampS);
         openNew(stampS);
-        double dtFrame = Double.isNaN(lastFrameS) ? 0.0 : Math.min(0.25, Math.max(0.0, nowS - lastFrameS));
-        lastFrameS = nowS;
+        double dtFrame = Double.isNaN(lastFrameS[cam]) ? 0.0 : Math.min(0.25, Math.max(0.0, nowS - lastFrameS[cam]));
+        lastFrameS[cam] = nowS;
         camera.lensCs(rx, ry, cosH, sinH, lens);
         double keep = StrictMath.exp(-LN2 * (dtFrame / IN_VIEW_HALF_LIFE_S));
         int i = 0;
         while (i < n) {
-            inView[i] = visible(i, rx, ry, cosH, sinH, robots);
-            if (!matched[i] && inView[i]) {
+            inView[cam][i] = visible(i, rx, ry, cosH, sinH, robots);
+            if (!matched[i] && inView[cam][i]) {
                 misses[i]++;
                 conf[i] *= keep;
                 if (hits[i] < 2 && source[i] == WorldView.SOURCE_SEEN && misses[i] >= 2) {
@@ -142,13 +168,17 @@ public final class BallTracker {
 
     /** Out-of-view decay for one loop of {@code dtS}. */
     public void decay(double dtS, boolean auto, boolean ourHalfIsLowX, boolean cameraActive) {
+        decay(dtS, auto, ourHalfIsLowX, cameraActive, false);
+    }
+
+    public void decay(double dtS, boolean auto, boolean ourHalfIsLowX, boolean cameraActive, boolean rearActive) {
         if (dtS <= 0.0) {
             return;
         }
         double keep = StrictMath.exp(-LN2 * (dtS / OUT_OF_VIEW_HALF_LIFE_S));
         int i = 0;
         while (i < n) {
-            if (!(cameraActive && inView[i])) {
+            if (!(cameraActive && inView[FRONT][i] || rearActive && inView[REAR][i])) {
                 boolean ourHalf = ourHalfIsLowX ? x[i] < StaticMap.MID_M : x[i] > StaticMap.MID_M;
                 if (!(auto && ourHalf)) {
                     conf[i] *= keep;
@@ -198,7 +228,7 @@ public final class BallTracker {
             double ex = xy[0] - lens[0];
             double ey = xy[1] - lens[1];
             double range = Math.sqrt(ex * ex + ey * ey);
-            if (range > MAX_TARGET_RANGE_M * 1.5) {
+            if (range > RANGE_M[cam] * 1.5) {
                 rejected++;
                 continue;
             }
@@ -298,7 +328,7 @@ public final class BallTracker {
                     double ex = dx[d] - x[t];
                     double ey = dy[d] - y[t];
                     double dist2 = ex * ex + ey * ey;
-                    double gate = GATE_M + 2.0 * sigma[t];
+                    double gate = GATE_M + 2.0 * (cam == FRONT ? sigma[t] : Math.max(sigma[t], dSigma[d]));
                     if (dist2 <= gate * gate && dist2 < best) {
                         best = dist2;
                         bd = d;
@@ -342,7 +372,7 @@ public final class BallTracker {
         } else {
             conf[t] = Math.max(conf[t], CONF_NEW);
         }
-        if (range > MAX_TARGET_RANGE_M) {
+        if (range > RANGE_M[cam]) {
             conf[t] = Math.min(conf[t], CONF_HINT_CAP);
         }
     }
@@ -358,7 +388,7 @@ public final class BallTracker {
             }
             open(t, dx[d], dy[d], dKind[d], CONF_NEW, dSigma[d], WorldView.SOURCE_SEEN, dGroup[d], dShape[d], nowS);
             hits[t] = 1;
-            inView[t] = true;
+            inView[cam][t] = true;
             matched[t] = true;
             dUsed[d] = true;
         }
@@ -380,13 +410,13 @@ public final class BallTracker {
     private boolean visible(int i, double rx, double ry, double cosH, double sinH, WorldView robots) {
         double r = kind[i] == BallKind.POLLEN ? POLLEN_R_M : NECTAR_R_M;
         if (!camera.floorToPixelCs(x[i], y[i], r, rx, ry, cosH, sinH, uv)
-                || !CameraModel.inImage(uv[0], uv[1], VIEW_MARGIN_PX)) {
+                || !camera.sees(uv[0], uv[1], VIEW_MARGIN_PX)) {
             return false;
         }
         double ex = x[i] - lens[0];
         double ey = y[i] - lens[1];
         double range2 = ex * ex + ey * ey;
-        if (range2 > MAX_TARGET_RANGE_M * MAX_TARGET_RANGE_M * 1.69) {
+        if (range2 > RANGE_M[cam] * RANGE_M[cam] * 1.69) {
             return false;
         }
         return robots == null || !hiddenByRobot(x[i], y[i], robots);
@@ -464,7 +494,8 @@ public final class BallTracker {
         lastSeenS[t] = nowS;
         hits[t] = 0;
         misses[t] = 0;
-        inView[t] = false;
+        inView[FRONT][t] = false;
+        inView[REAR][t] = false;
         matched[t] = false;
     }
 
@@ -552,7 +583,8 @@ public final class BallTracker {
             lastSeenS[i] = lastSeenS[last];
             hits[i] = hits[last];
             misses[i] = misses[last];
-            inView[i] = inView[last];
+            inView[FRONT][i] = inView[FRONT][last];
+            inView[REAR][i] = inView[REAR][last];
             matched[i] = matched[last];
         }
         n = last;

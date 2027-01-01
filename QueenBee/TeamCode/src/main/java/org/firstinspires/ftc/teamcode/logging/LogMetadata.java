@@ -11,7 +11,7 @@ import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
  */
 public final class LogMetadata {
     /** Bump when the frame layout of {@link InputLog} or an entry of {@link LogSchema} changes. */
-    public static final int FORMAT_VERSION = 2;
+    public static final int FORMAT_VERSION = 3;
 
     /** The {@code commit=} of {@code QueenBee/kinetic.pin}. */
     public static final String KINETIC_PIN = "4b442fe938d62d46e71af62f05e3e7d7dd436a10";

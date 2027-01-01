@@ -54,6 +54,9 @@ import org.firstinspires.ftc.teamcode.io.TurretOutputs;
 import org.firstinspires.ftc.teamcode.io.WallSensorIO;
 import org.firstinspires.ftc.teamcode.io.WallSensorInputs;
 import org.firstinspires.ftc.teamcode.io.WallSensorOutputs;
+import org.firstinspires.ftc.teamcode.io.RearWebcamIO;
+import org.firstinspires.ftc.teamcode.io.RearWebcamInputs;
+import org.firstinspires.ftc.teamcode.io.RearWebcamOutputs;
 import org.firstinspires.ftc.teamcode.io.WebcamIO;
 import org.firstinspires.ftc.teamcode.io.WebcamInputs;
 import org.firstinspires.ftc.teamcode.io.WebcamOutputs;
@@ -98,6 +101,7 @@ public final class ReplayParts implements Parts {
     private final WallSensorIO walls;
     private final LimelightIO limelight;
     private final WebcamIO webcam;
+    private final RearWebcamIO rearWebcam;
     private final LedIO led;
     private final GamepadIO gamepads;
     private final MatchIO match;
@@ -123,6 +127,7 @@ public final class ReplayParts implements Parts {
         walls = new WallSensor();
         limelight = new Limelight();
         webcam = new Webcam();
+        rearWebcam = new RearWebcam();
         led = new Led();
         gamepads = new Gamepad();
         match = new Match();
@@ -291,6 +296,12 @@ public final class ReplayParts implements Parts {
         }
     }
 
+    private final class RearWebcam extends LogBacked<RearWebcamInputs, RearWebcamOutputs> implements RearWebcamIO {
+        RearWebcam() {
+            super("RearWebcam");
+        }
+    }
+
     private final class Led extends LogBacked<LedInputs, LedOutputs> implements LedIO {
         Led() {
             super("Led");
@@ -372,6 +383,11 @@ public final class ReplayParts implements Parts {
     @Override
     public WebcamIO webcam() {
         return webcam;
+    }
+
+    @Override
+    public RearWebcamIO rearWebcam() {
+        return rearWebcam;
     }
 
     @Override

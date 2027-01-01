@@ -58,12 +58,13 @@ public final class LogSchema {
     /** In {@code Inputs.group} order. */
     private static final String[] INPUT_GROUPS = {
             "Hub", "Drive", "Odometry", "Imu", "Turret", "Shooter", "Lift", "Indexer", "Intake", "Shovel", "WallSensor",
-            "Limelight", "Webcam", "Led", "Gamepad", "Match", "Timing", "Tuning", "Worker"};
+            "Limelight", "Webcam", "Led", "Gamepad", "Match", "Timing", "Tuning", "Worker",
+            "RearWebcam"};
 
     /** In {@code Outputs.group} order. */
     private static final String[] OUTPUT_GROUPS = {
             "Drive", "Odometry", "Imu", "Turret", "Shooter", "Lift", "Indexer", "Intake", "Shovel", "WallSensor",
-            "Limelight", "Webcam", "Led", "Gamepad"};
+            "Limelight", "Webcam", "Led", "Gamepad", "RearWebcam"};
 
     /** The viewer entries, starting with their struct schemas. */
     public static final int FIRST_VIEW_ID = FIRST_GROUP_ID + INPUT_GROUPS.length + OUTPUT_GROUPS.length;
@@ -234,6 +235,8 @@ public final class LogSchema {
     public static void fillWorstCase(Inputs in) {
         in.limelight.tagCount = LimelightInputs.MAX_TAGS;
         in.webcam.count = WebcamInputs.MAX_DETECTIONS;
+        in.rearWebcam.present = true;
+        in.rearWebcam.balls.count = WebcamInputs.MAX_DETECTIONS;
         in.tuning.count = TuningInputs.CAPACITY;
         in.shovel.channels = ShovelInputs.MAX_CHANNELS;
     }

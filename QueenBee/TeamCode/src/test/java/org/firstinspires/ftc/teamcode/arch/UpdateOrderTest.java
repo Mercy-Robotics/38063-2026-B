@@ -30,9 +30,9 @@ import org.junit.Test;
  */
 public class UpdateOrderTest {
     private static final String[] READS = {"hub", "drive", "odometry", "imu", "turret", "shooter", "lift", "indexer",
-            "intake", "shovel", "walls", "limelight", "webcam", "led", "gamepad", "match"};
+            "intake", "shovel", "walls", "limelight", "webcam", "rearWebcam", "led", "gamepad", "match"};
     private static final String[] WRITES = {"drive", "turret", "shooter", "indexer", "intake", "shovel", "lift",
-            "odometry", "imu", "walls", "limelight", "webcam", "led", "gamepad"};
+            "odometry", "imu", "walls", "limelight", "webcam", "rearWebcam", "led", "gamepad"};
 
     @Test
     public void everyCallHappensInItsStepAndInOrder() {

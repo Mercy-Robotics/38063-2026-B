@@ -29,9 +29,8 @@ public final class FullTeleop {
         TruthWorld truth = new TruthWorld();
         ComputeWorker worker = ComputeWorker.inline(MonotonicClock.INSTANCE);
         boolean useTruth = org.firstinspires.ftc.teamcode.sim.auto.FullMatch.TRUTH;
-        org.firstinspires.ftc.teamcode.perception.CameraModel camera = org.firstinspires.ftc.teamcode.perception.CameraModel.fromConfig();
         org.firstinspires.ftc.teamcode.world.WorldStep world = useTruth ? truth
-                : new org.firstinspires.ftc.teamcode.world.WorldModel(view, camera, org.firstinspires.ftc.teamcode.world.PartnerPreset.P1_LEAVE_PARK);
+                : org.firstinspires.ftc.teamcode.sim.perception.SimCameras.world(view, org.firstinspires.ftc.teamcode.world.PartnerPreset.P1_LEAVE_PARK);
         RobotHooks hooks = AutonomyWiring.attach(new RobotHooks().withWorker(worker).withTeleOp(program, view)
                 .withSuperstructure(sup), view, world, null, null);
         MatchRunner r = new MatchRunner(auto, hooks);
@@ -40,7 +39,7 @@ public final class FullTeleop {
         r.robot.localization().hives().assume(org.firstinspires.ftc.teamcode.game.TagMap.HIVE_RED, r.world.hives().audUpAt(0, r.world.nowNs()));
         r.robot.localization().hives().assume(org.firstinspires.ftc.teamcode.game.TagMap.HIVE_BLUE, r.world.hives().audUpAt(1, r.world.nowNs()));
         } else {
-            org.firstinspires.ftc.teamcode.sim.perception.GeometricWebcam.on(r.world, camera, null);
+            org.firstinspires.ftc.teamcode.sim.perception.SimCameras.fit(r.world);
         }
         AutonomySim.Autonomous policy = new AutonomySim.Autonomous();
         SimDriver d = new SimDriver(r.parts.gamepads, new SimBindings(false), seed);

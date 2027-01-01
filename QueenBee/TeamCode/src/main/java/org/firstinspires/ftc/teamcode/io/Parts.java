@@ -35,6 +35,8 @@ public interface Parts {
 
     WebcamIO webcam();
 
+    RearWebcamIO rearWebcam();
+
     LedIO led();
 
     GamepadIO gamepads();

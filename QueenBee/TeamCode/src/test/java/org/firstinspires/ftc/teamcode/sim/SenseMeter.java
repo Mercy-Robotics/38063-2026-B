@@ -180,7 +180,12 @@ public final class SenseMeter {
     private final double[] atY = new double[256];
     private final org.firstinspires.ftc.teamcode.perception.CameraModel cam =
             org.firstinspires.ftc.teamcode.perception.CameraModel.fromConfig();
+    private final org.firstinspires.ftc.teamcode.perception.CameraModel rear =
+            org.firstinspires.ftc.teamcode.sim.perception.SimCameras.rear();
     private final double[] px = new double[2];
+    /** When a webcam last had the ball in view (s). */
+    private final double[] lastViewS = new double[256];
+    private long viewed30;
 
     private void look(BallWorld bw, SimWorld world, double dt) {
         double c = Math.cos(world.chassis.headingRad);
@@ -197,6 +202,7 @@ public final class SenseMeter {
             }
             if (b.where == Ball.Where.FLOOR && inView(b, world, c, s)) {
                 viewed[i] += dt;
+                lastViewS[i] = world.nowNs() * 1e-9;
                 steady[i] += Math.abs(world.chassis.omegaRadPerS) < Math.toRadians(120) ? dt : 0;
                 viewedNear[i] += Math.hypot(b.x - world.chassis.xM, b.y - world.chassis.yM) < 2.5 ? dt : 0;
             }
@@ -204,9 +210,13 @@ public final class SenseMeter {
     }
 
     private boolean inView(Ball b, SimWorld world, double c, double s) {
-        return cam.floorToPixelCs(b.x, b.y, b.radius(), world.chassis.xM, world.chassis.yM, c, s, px)
-                && org.firstinspires.ftc.teamcode.perception.CameraModel.inImage(px[0], px[1], 2.0)
+        return (sees(cam, b, world, c, s) || rear != null && sees(rear, b, world, c, s))
                 && Math.hypot(b.x - world.chassis.xM, b.y - world.chassis.yM) < 3.6;
+    }
+
+    private boolean sees(org.firstinspires.ftc.teamcode.perception.CameraModel m, Ball b, SimWorld world, double c, double s) {
+        return m.floorToPixelCs(b.x, b.y, b.radius(), world.chassis.xM, world.chassis.yM, c, s, px)
+                && m.sees(px[0], px[1], 2.0);
     }
 
     private void miss(int i, Ball b, SimWorld world) {
@@ -229,6 +239,7 @@ public final class SenseMeter {
             }
             boolean ours = b.piece == Ball.POLLEN || b.color == Alliance.RED; // what the robot may pick up
             ballTruth++;
+            viewed30 += lastViewS[i] > 0.0 && world.nowNs() * 1e-9 - lastViewS[i] <= 30.0 ? 1 : 0;
             ballTruthOurs += ours ? 1 : 0;
             BallKind k = b.piece == Ball.POLLEN ? BallKind.POLLEN
                     : b.color == Alliance.RED ? BallKind.NECTAR_RED : BallKind.NECTAR_BLUE;
@@ -291,6 +302,7 @@ public final class SenseMeter {
                 + "no ball %d%n", name, 100.0 * ballFoundOurs / Math.max(1, ballTruthOurs), ballTruthOurs, falseBy[0], falseBy[1],
                 falseBy[2], falseBy[3]);
         System.out.println(sb);
+        System.out.printf("SENSE %s floor balls in view in the last 30 s %.1f%% of %d%n", name, 100.0 * viewed30 / Math.max(1, ballTruth), ballTruth);
         System.out.printf("SENSE %s ball count unknown %.1f%% of loops%n", name, 100.0 * countUnknown / Math.max(1, this.n));
         System.out.printf("SENSE %s ball count wrong %.1f%% of loops (too high %.1f%%), types wrong %.1f%%, staged ball not seen %.1f%% of %d%n",
                 name, 100.0 * countOff / Math.max(1, this.n), 100.0 * countOver / Math.max(1, this.n),

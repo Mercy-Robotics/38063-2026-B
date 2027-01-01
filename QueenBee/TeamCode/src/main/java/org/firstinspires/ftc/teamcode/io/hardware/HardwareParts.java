@@ -29,6 +29,7 @@ import org.firstinspires.ftc.teamcode.io.MatchIO;
 import org.firstinspires.ftc.teamcode.io.OdometryIO;
 import org.firstinspires.ftc.teamcode.io.OutputCache;
 import org.firstinspires.ftc.teamcode.io.Parts;
+import org.firstinspires.ftc.teamcode.io.RearWebcamIO;
 import org.firstinspires.ftc.teamcode.io.ShooterIO;
 import org.firstinspires.ftc.teamcode.io.ShovelIO;
 import org.firstinspires.ftc.teamcode.io.SlowWriteQueue;
@@ -67,6 +68,7 @@ public final class HardwareParts implements Parts {
     private final WallSensorIOHardware walls;
     private final LimelightIOHardware limelight;
     private final WebcamIOHardware webcam;
+    private final RearWebcamIOHardware rearWebcam;
     private final LedIOHardware led;
     private final GamepadIOHardware gamepads;
     private final MatchIOHardware match;
@@ -146,11 +148,19 @@ public final class HardwareParts implements Parts {
 
         limelight = new LimelightIOHardware(
                 found(src.limelight(Ports.LIMELIGHT), Level.WARNING, Ports.LIMELIGHT, Ports.Kind.USB), loop, faults);
+        // built first, so a failure here cannot touch the front webcam
+        boolean backCam = src.webcam(Ports.REAR_WEBCAM);
+        boolean posed = QbConfig.RearWebcam.CENTER_Z_M > 0.0;
+        if (!backCam || !posed) {
+            missing(Level.WARNING, backCam ? Ports.REAR_WEBCAM + " mount pose" : Ports.REAR_WEBCAM, Ports.Kind.USB);
+        }
+        rearWebcam = new RearWebcamIOHardware(backCam && posed ? src.webcamName(Ports.REAR_WEBCAM) : null, loop, faults);
         boolean cam = src.webcam(Ports.WEBCAM);
         if (!cam) {
             missing(Level.WARNING, Ports.WEBCAM, Ports.Kind.USB);
         }
         webcam = new WebcamIOHardware(cam, src.webcamName(Ports.WEBCAM));
+        rearWebcam.yieldTo(webcam);
 
         led = new LedIOHardware(servo(Ports.LED, "FORWARD", Level.WARNING), loop);
         gamepads = new GamepadIOHardware(src.pad(0), src.pad(1), faults);
@@ -322,6 +332,11 @@ public final class HardwareParts implements Parts {
     }
 
     @Override
+    public RearWebcamIO rearWebcam() {
+        return rearWebcam;
+    }
+
+    @Override
     public LedIO led() {
         return led;
     }
@@ -358,6 +373,7 @@ public final class HardwareParts implements Parts {
 
     @Override
     public void close() {
+        rearWebcam.close();
         webcam.close();
     }
 }

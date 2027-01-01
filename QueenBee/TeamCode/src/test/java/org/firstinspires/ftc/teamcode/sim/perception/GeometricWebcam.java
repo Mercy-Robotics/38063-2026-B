@@ -106,13 +106,15 @@ public final class GeometricWebcam implements SimWebcamModel {
     private final double[] vy = new double[MAX_VISIBLE];
     private final int[] vcls = new int[MAX_VISIBLE];
     private final int[] parent = new int[MAX_VISIBLE];
-    private final double[] lutPollen = new double[CameraModel.HEIGHT_PX];
-    private final double[] lutNectar = new double[CameraModel.HEIGHT_PX];
+    private final double[] lutPollen;
+    private final double[] lutNectar;
     private final double[] cls = new double[3];
     private final double[] perColumn = new double[CameraModel.WIDTH_PX];
 
     public GeometricWebcam(CameraModel camera, long seed, Options options) {
         this.camera = camera;
+        lutPollen = new double[camera.heightPx()];
+        lutNectar = new double[camera.heightPx()];
         this.opt = options != null ? options : new Options();
         this.rng = new SplittableRandom(seed);
         PixelRules.sizeTable(camera, FieldConfig.PIECE_POLLEN_DIAMETER_M, lutPollen);
@@ -143,6 +145,9 @@ public final class GeometricWebcam implements SimWebcamModel {
 
     @Override
     public boolean capture(SimWorld world, WebcamInputs in) {
+        if (this == world.webcamModel && "webcam".equals(System.getProperty("off"))) { // dead for the whole match
+            return false;
+        }
         long now = world.nowNs();
         if (enabled && mode != WebcamOutputs.MODE_OFF) {
             double fps = fpsCap > 0 ? Math.min(opt.fps, fpsCap) : opt.fps;
@@ -187,7 +192,7 @@ public final class GeometricWebcam implements SimWebcamModel {
         double dv = opt.pitchJitterRad > 0.0 ? camera.fyPx() * opt.pitchJitterRad * gauss() : 0.0;
         balls(world, rx, ry, cosH, sinH, dv, f);
         falsePositives(f);
-        if (mode != WebcamOutputs.MODE_MOUTH) {
+        if (mode != WebcamOutputs.MODE_MOUTH && mode != WebcamOutputs.MODE_BALLS) {
             signs(world, rx, ry, cosH, sinH, f);
             freeSpace(world, rx, ry, cosH, sinH, dv, f);
         }
@@ -216,7 +221,8 @@ public final class GeometricWebcam implements SimWebcamModel {
                 }
                 double depth = camera.depthCs(b.x, b.y, r, rx, ry, cosH, sinH);
                 double d = camera.fxPx() * 2.0 * r / depth;
-                if (!CameraModel.inImage(uv[0], uv[1], d * 0.25) || hiddenByRobot(world, b.x, b.y)) {
+                if (!camera.sees(uv[0], uv[1], d * 0.25) || hiddenByRobot(world, b.x, b.y)
+                        || hiddenByLeg(b.x, b.y) || hiddenByBall(bw, i, rx, ry, cosH, sinH, depth)) {
                     continue;
                 }
                 double miss = opt.missBase + (d < opt.smallPx ? opt.missSmall * (1.0 - d / opt.smallPx) : 0.0);
@@ -328,9 +334,9 @@ public final class GeometricWebcam implements SimWebcamModel {
     private void falsePositives(WebcamInputs f) {
         if (opt.falseFloorPerFrame > 0.0 && f.count < WebcamInputs.MAX_DETECTIONS
                 && rng.nextDouble() < opt.falseFloorPerFrame) {
-            double u = 20 + rng.nextDouble() * (CameraModel.WIDTH_PX - 40);
-            double v = Math.max(camera.horizonRowPx() + 10, 10) + rng.nextDouble() * 200;
-            v = Math.min(v, CameraModel.HEIGHT_PX - 10);
+            double u = 20 + rng.nextDouble() * (camera.widthPx() - 40);
+            double v = Math.max(camera.horizonRowPx() + 10, 10) + rng.nextDouble() * camera.heightPx() / 1.2;
+            v = Math.min(v, camera.heightPx() - 10);
             double d = camera.expectedDiameterPx(v, FieldConfig.PIECE_POLLEN_DIAMETER_M) * (0.8 + 0.4 * rng.nextDouble());
             if (d > 2.0) {
                 addBlob(f, u, v, d, d, WebcamInputs.CLASS_POLLEN);
@@ -339,7 +345,7 @@ public final class GeometricWebcam implements SimWebcamModel {
         if (opt.falsePeoplePerFrame > 0.0 && f.count < WebcamInputs.MAX_DETECTIONS
                 && rng.nextDouble() < opt.falsePeoplePerFrame) {
             // A yellow vest or red/blue clothes behind the wall: high in the image, ball-sized by chance.
-            double u = 10 + rng.nextDouble() * (CameraModel.WIDTH_PX - 20);
+            double u = 10 + rng.nextDouble() * (camera.widthPx() - 20);
             double v = 4 + rng.nextDouble() * 20;
             double d = camera.expectedDiameterPx(v, FieldConfig.PIECE_POLLEN_DIAMETER_M);
             int cls = 1 + rng.nextInt(3);
@@ -385,6 +391,38 @@ public final class GeometricWebcam implements SimWebcamModel {
         rb[4] = world.options.alliance == Alliance.RED ? 1.0 : 0.0;
     }
 
+    /** A HIVE leg stands between the lens and (bx, by). */
+    private boolean hiddenByLeg(double bx, double by) {
+        double dx = bx - lens[0];
+        double dy = by - lens[1];
+        int n = (int) Math.ceil(Math.sqrt(dx * dx + dy * dy) / 0.01);
+        for (int k = 1; k < n; k++) {
+            if (StaticMap.nearHiveLeg(lens[0] + dx * k / n, lens[1] + dy * k / n, 0.0)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** A nearer ball covers the center of ball {@code i}, whose center is at {@link #uv}. */
+    private boolean hiddenByBall(BallWorld bw, int i, double rx, double ry, double cosH, double sinH, double depth) {
+        double u = uv[0];
+        double v = uv[1];
+        boolean hidden = false;
+        for (int j = 0; j < bw.size() && !hidden; j++) {
+            Ball o = bw.ball(j);
+            double r = o.radius();
+            if (j == i || o.where != Ball.Where.FLOOR || !camera.floorToPixelCs(o.x, o.y, r, rx, ry, cosH, sinH, uv)) {
+                continue;
+            }
+            double od = camera.depthCs(o.x, o.y, r, rx, ry, cosH, sinH);
+            hidden = od > 0.0 && od < depth && Math.hypot(uv[0] - u, uv[1] - v) < camera.fxPx() * r / od;
+        }
+        uv[0] = u;
+        uv[1] = v;
+        return hidden;
+    }
+
     private boolean hiddenByRobot(SimWorld world, double bx, double by) {
         double sx = bx - lens[0];
         double sy = by - lens[1];
@@ -427,7 +465,7 @@ public final class GeometricWebcam implements SimWebcamModel {
                     continue;
                 }
                 if (!camera.floorToPixelCs(fx, fy, SIGN_Z_M, rx, ry, cosH, sinH, uv)
-                        || !CameraModel.inImage(uv[0], uv[1], 4.0)) {
+                        || !camera.sees(uv[0], uv[1], 4.0)) {
                     continue;
                 }
                 double depth = camera.depthCs(fx, fy, SIGN_Z_M, rx, ry, cosH, sinH);
@@ -519,7 +557,7 @@ public final class GeometricWebcam implements SimWebcamModel {
         for (int k = 0; k < Math.min(pollen, StaticMap.FLOWER_SLOTS); k++) {
             double z = StaticMap.flowerSlotBottomZ(k) + d / 2.0;
             if (z < low || !camera.floorToPixelCs(ax, ay, z, rx, ry, cosH, sinH, uv)
-                    || !CameraModel.inImage(uv[0], uv[1], 1.0)
+                    || !camera.sees(uv[0], uv[1], 1.0)
                     || uv[0] < x0 || uv[0] > x1 || uv[1] < y0 || uv[1] > y1) {
                 continue;
             }

@@ -5,7 +5,7 @@ import org.firstinspires.ftc.teamcode.logging.LogRecord;
 
 /** What the logic asked for this loop, in the order of {@code LogSchema}; each IO's write cache decides what goes out. */
 public final class Outputs implements LogFields {
-    public static final int GROUPS = 14;
+    public static final int GROUPS = 15;
 
     public final DriveOutputs drive = new DriveOutputs();
     public final OdometryOutputs odometry = new OdometryOutputs();
@@ -21,10 +21,11 @@ public final class Outputs implements LogFields {
     public final WebcamOutputs webcam = new WebcamOutputs();
     public final LedOutputs led = new LedOutputs();
     public final GamepadOutputs gamepad = new GamepadOutputs();
+    public final RearWebcamOutputs rearWebcam = new RearWebcamOutputs();
 
     private final transient LogFields[] groups = {
             drive, odometry, imu, turret, shooter, lift, indexer, intake, shovel, walls, limelight, webcam,
-            led, gamepad};
+            led, gamepad, rearWebcam};
 
     /** Group {@code i} (0 to {@link #GROUPS} - 1), in log order. */
     public LogFields group(int i) {
@@ -71,6 +72,7 @@ public final class Outputs implements LogFields {
         imu.safe();
         walls.safe();
         webcam.safe();
+        rearWebcam.safe();
         gamepad.safe();
     }
 }

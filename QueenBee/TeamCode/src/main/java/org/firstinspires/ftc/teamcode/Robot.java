@@ -28,6 +28,7 @@ import org.firstinspires.ftc.teamcode.io.Inputs;
 import org.firstinspires.ftc.teamcode.io.MatchInputs;
 import org.firstinspires.ftc.teamcode.io.Outputs;
 import org.firstinspires.ftc.teamcode.io.Parts;
+import org.firstinspires.ftc.teamcode.io.RearWebcamOutputs;
 import org.firstinspires.ftc.teamcode.io.SlowWriteQueue;
 import org.firstinspires.ftc.teamcode.localization.GyroState;
 import org.firstinspires.ftc.teamcode.localization.LocSignals;
@@ -110,6 +111,8 @@ public final class Robot {
     /** The match-log line of each localization event bit; null for the frequent ones. */
     private final String[] eventLines = new String[LocSignals.EVENT_COUNT];
     private final int longGapAlert;
+    private final int rearWebcamAlert;
+    private double rearFailedS = Double.NaN;
     private final int loopOverrunAlert;
 
     private boolean recorderOn = true;
@@ -170,6 +173,7 @@ public final class Robot {
         this.teleop = this.hooks.teleop;
         this.publisher = new Publisher(this.kinetic);
         driveNanAlert = alerts.register("DRIVE_NAN", Alerts.Level.ERROR);
+        rearWebcamAlert = alerts.register("BACK_WEBCAM_OFF", Alerts.Level.WARNING);
         longGapAlert = alerts.register("LONG_GAP", Alerts.Level.WARNING);
         loopOverrunAlert = alerts.register("LOOP_OVERRUN", Alerts.Level.WARNING);
         holdAlert = alerts.register("LOC_AUTO_HOLD", Alerts.Level.ERROR);
@@ -400,6 +404,7 @@ public final class Robot {
         parts.walls().updateInputs(inputs.walls);
         parts.limelight().updateInputs(inputs.limelight);
         parts.webcam().updateInputs(inputs.webcam);
+        parts.rearWebcam().updateInputs(inputs.rearWebcam);
         parts.led().updateInputs(inputs.led);
         parts.gamepads().updateInputs(inputs.gamepad);
         parts.match().updateInputs(inputs.match);
@@ -766,6 +771,13 @@ public final class Robot {
         parts.limelight().applyOutputs(outputs.limelight);
         hooks.world.webcamRequest(inputs, state, outputs.webcam);
         parts.webcam().applyOutputs(outputs.webcam);
+        boolean rearFailed = inputs.rearWebcam.failed;
+        rearFailedS = !rearFailed ? Double.NaN : Double.isNaN(rearFailedS) ? ctx.tS : rearFailedS;
+        // while running only for a moment: an alert hides the driver's endgame line
+        alerts.set(rearWebcamAlert, rearFailed && (inputs.match.phase == MatchInputs.Phase.INIT || ctx.tS - rearFailedS < 5.0));
+        outputs.rearWebcam.enabled = inputs.rearWebcam.present && inputs.match.phase != MatchInputs.Phase.STOPPED;
+        outputs.rearWebcam.ballFpsCap = RearWebcamOutputs.BALL_FPS;
+        parts.rearWebcam().applyOutputs(outputs.rearWebcam);
         parts.led().applyOutputs(outputs.led);
         parts.gamepads().applyOutputs(outputs.gamepad);
         slowWrites.runOne();

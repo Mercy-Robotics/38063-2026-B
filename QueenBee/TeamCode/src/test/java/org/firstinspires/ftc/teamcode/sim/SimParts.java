@@ -20,6 +20,7 @@ import org.firstinspires.ftc.teamcode.io.ShovelIO;
 import org.firstinspires.ftc.teamcode.io.SlowWriteQueue;
 import org.firstinspires.ftc.teamcode.io.TurretIO;
 import org.firstinspires.ftc.teamcode.io.WallSensorIO;
+import org.firstinspires.ftc.teamcode.io.RearWebcamIO;
 import org.firstinspires.ftc.teamcode.io.WebcamIO;
 
 /** The 16 sim IOs over one world and timing plan. Robot code sees only the {@code io} interfaces. */
@@ -38,6 +39,7 @@ public final class SimParts implements Parts {
     final WallSensorIOSim walls;
     final LimelightIOSim limelight;
     final WebcamIOSim webcam;
+    private final RearWebcamIOSim rearWebcam;
     final LedIOSim led;
     /** The scripted gamepads (a scenario sets the sticks). */
     public final GamepadIOSim gamepads;
@@ -59,6 +61,7 @@ public final class SimParts implements Parts {
         walls = new WallSensorIOSim(bus);
         limelight = new LimelightIOSim(bus);
         webcam = new WebcamIOSim(world);
+        rearWebcam = new RearWebcamIOSim(world);
         led = new LedIOSim(bus);
         gamepads = new GamepadIOSim();
         gamepads.world = world;
@@ -140,6 +143,11 @@ public final class SimParts implements Parts {
     @Override
     public WebcamIO webcam() {
         return webcam;
+    }
+
+    @Override
+    public RearWebcamIO rearWebcam() {
+        return rearWebcam;
     }
 
     @Override

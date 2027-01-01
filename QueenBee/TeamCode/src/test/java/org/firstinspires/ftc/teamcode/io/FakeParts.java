@@ -50,6 +50,7 @@ public final class FakeParts implements Parts {
     private final WallSensorIO walls = new WallSensor();
     private final LimelightIO limelight = new Limelight();
     private final WebcamIO webcam = new Webcam();
+    private final RearWebcamIO rearWebcam = new RearWebcam();
     private final LedIO led = new Led();
     private final GamepadIO gamepads = new Gamepad();
     private final MatchIO match = new Match();
@@ -199,6 +200,12 @@ public final class FakeParts implements Parts {
         }
     }
 
+    private final class RearWebcam extends Scripted<RearWebcamInputs, RearWebcamOutputs> implements RearWebcamIO {
+        RearWebcam() {
+            super("rearWebcam", script.rearWebcam, written.rearWebcam);
+        }
+    }
+
     private final class Led extends Scripted<LedInputs, LedOutputs> implements LedIO {
         Led() {
             super("led", script.led, written.led);
@@ -280,6 +287,11 @@ public final class FakeParts implements Parts {
     @Override
     public WebcamIO webcam() {
         return webcam;
+    }
+
+    @Override
+    public RearWebcamIO rearWebcam() {
+        return rearWebcam;
     }
 
     @Override

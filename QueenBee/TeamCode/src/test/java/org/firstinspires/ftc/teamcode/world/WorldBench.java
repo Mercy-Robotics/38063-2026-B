@@ -25,7 +25,7 @@ final class WorldBench {
     final SimWorld sim;
     final CameraModel camera;
     final GeometricWebcam cam;
-    final WorldModel model;
+    WorldModel model;
     final Inputs in = new Inputs();
     final RobotState state = new RobotState();
     final LoopContext ctx = new LoopContext();

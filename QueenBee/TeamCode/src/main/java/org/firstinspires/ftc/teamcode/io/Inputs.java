@@ -5,7 +5,7 @@ import org.firstinspires.ftc.teamcode.logging.LogRecord;
 
 /** Every logged input of one loop, in the order of {@code LogSchema} and {@code config/Topics.inputsGroup}. */
 public final class Inputs implements LogFields {
-    public static final int GROUPS = 19;
+    public static final int GROUPS = 20;
 
     public final HubInputs hub = new HubInputs();
     public final DriveInputs drive = new DriveInputs();
@@ -26,10 +26,11 @@ public final class Inputs implements LogFields {
     public final TimingInputs timing = new TimingInputs();
     public final TuningInputs tuning = new TuningInputs();
     public final WorkerInputs worker = new WorkerInputs();
+    public final RearWebcamInputs rearWebcam = new RearWebcamInputs();
 
     private final transient LogFields[] groups = {
             hub, drive, odometry, imu, turret, shooter, lift, indexer, intake, shovel, walls, limelight,
-            webcam, led, gamepad, match, timing, tuning, worker};
+            webcam, led, gamepad, match, timing, tuning, worker, rearWebcam};
 
     /** Group {@code i} (0 to {@link #GROUPS} - 1), in log order. */
     public LogFields group(int i) {

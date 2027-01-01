@@ -1,12 +1,12 @@
 {
-  "reason": "the indexer gets 3 V until its direction is checked",
+  "reason": "back-webcam-inputs-and-outputs-are-logged",
   "mode": "g00-m1-square",
   "seed": 38063,
   "timing": "CHARGED",
-  "loops": 610,
-  "bytes": 474049,
-  "sha256": "154fbe67534543889777ed6fc57460c4274f743c0ea254f8bd56a96903c377d8",
+  "loops": 611,
+  "bytes": 478424,
+  "sha256": "d9ac00fd72b659e2b71031fd58c928384fe9837e7ac60c381671d4ebedd02863",
   "squareDone": true,
   "legEnds": ["ARRIVED", "ARRIVED", "ARRIVED", "ARRIVED"],
-  "endTruthM": [0.9000, 0.8952, 0.0003]
+  "endTruthM": [0.8995, 0.8972, -0.0003]
 }
