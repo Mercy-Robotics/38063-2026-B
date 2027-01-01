@@ -29,6 +29,7 @@ final class ShotCheck {
     double pMakeNectar = Double.NaN;
     /** Run B's vertical change at the target per unit relative exit speed (m), and its range (m). */
     double vertPerVRel = Double.NaN;
+    double vertPerRad = Double.NaN;
     double rangeM = Double.NaN;
 
     private final ShotParams p;
@@ -105,6 +106,7 @@ final class ShotCheck {
         }
         io.pMake = pMake;
         vertPerVRel = s.vertPerVRel(sc);
+        vertPerRad = s.vertPerRad(sc);
         rangeM = s.rangeM;
         io.crossX = crossing.x;
         io.crossY = crossing.y;

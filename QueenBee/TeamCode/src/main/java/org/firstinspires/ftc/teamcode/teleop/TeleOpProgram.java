@@ -41,6 +41,7 @@ public final class TeleOpProgram {
     private final ShotSpots spots = new ShotSpots();
     private final Feedback feedback = new Feedback();
     private final Leds leds = new Leds();
+    private final PracticeMarks practice;
     private final DriverIntent intent;
     private final TeleOpDrive drive;
     private TeleOpMode labelsMode;
@@ -56,9 +57,15 @@ public final class TeleOpProgram {
                 new DockController(new DriveToPose(caps).useDetour(true)), spots, new ParkSpotChooser(timer), picker);
         ForcedPark park = new ForcedPark(view, timer, new ParkSpotChooser(timer),
                 new DriveToPose(caps).useDetour(true));
+        practice = opMode == Bindings.OpMode.QB_SHOT_PRACTICE ? new PracticeMarks() : null;
+        if (practice != null) {
+            park.never();
+        }
+        TeleOpMode only = opMode == Bindings.OpMode.QB_MANUAL_TELEOP ? TeleOpMode.MANUAL
+                : practice != null ? TeleOpMode.AIM_ASSIST : null;
         intent = new DriverIntent(new Bindings.Reader(opMode),
-                new ModePicker(opMode == Bindings.OpMode.QB_MANUAL_TELEOP), new StartChoice(), picker, assists, park,
-                feedback, view);
+                new ModePicker(only), new StartChoice(), picker, assists, park,
+                feedback, view, practice);
         drive = new TeleOpDrive(intent, new TeleOpDriveMixer(view), caps, view);
     }
 
@@ -167,6 +174,11 @@ public final class TeleOpProgram {
         f.yawErrRad = flower ? d.yawRad() : Double.NaN;
         double fs = intent.forcedPark().forcedStartS();
         f.drainFitsBeforePark = Double.isNaN(fs) || fs - tS >= DRAIN_FIT_S;
+    }
+
+    /** Null except in QB Shot Practice. */
+    public PracticeMarks practice() {
+        return practice;
     }
 
     public Feedback feedback() {

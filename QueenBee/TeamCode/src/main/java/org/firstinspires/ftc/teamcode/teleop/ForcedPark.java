@@ -94,6 +94,7 @@ public final class ForcedPark {
     private double forcedStartS = Double.NaN;
     private double cueStartS = Double.NaN;
     private boolean cancelled;
+    private boolean never;
     private boolean endgameCued;
     private boolean parkNowCued;
     private int spot = ParkSpotChooser.NONE;
@@ -130,8 +131,13 @@ public final class ForcedPark {
         slotDisable = view.slotOf("Pit.DISABLE_FORCED_PARK", 0);
     }
 
+    /** Shot practice: no takeover. The end cuts stay. */
+    public void never() {
+        never = true;
+    }
+
     public boolean disabled() {
-        return slotDisable >= 0 && view.getBoolean(slotDisable);
+        return never || slotDisable >= 0 && view.getBoolean(slotDisable);
     }
 
     /** A new OpMode. */

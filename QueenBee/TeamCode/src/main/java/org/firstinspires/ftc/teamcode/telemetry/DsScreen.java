@@ -12,6 +12,7 @@ import org.firstinspires.ftc.teamcode.shot.FireReason;
 import org.firstinspires.ftc.teamcode.superstructure.SuperState;
 import org.firstinspires.ftc.teamcode.teleop.Assists;
 import org.firstinspires.ftc.teamcode.teleop.DriverIntent;
+import org.firstinspires.ftc.teamcode.teleop.PracticeMarks;
 import org.firstinspires.ftc.teamcode.teleop.TargetPicker;
 import org.firstinspires.ftc.teamcode.teleop.TeleOpMode;
 import org.firstinspires.ftc.teamcode.teleop.TeleOpProgram;
@@ -51,6 +52,8 @@ public final class DsScreen {
         public double fixAgeS = Double.POSITIVE_INFINITY;
         public String ltText = "nothing near";
         public String pickText;
+        /** Null except in QB Shot Practice; replaces the target line. */
+        public PracticeMarks practice;
         /** An alert beats the endgame line. */
         public CharSequence alert;
         public CharSequence endgame;
@@ -117,6 +120,7 @@ public final class DsScreen {
         d.fixAgeS = s.loc.fixAgeS;
         TargetPicker.Target pick = intent.picker().pick();
         d.pickText = pick == null ? null : pick.label;
+        d.practice = p.practice();
         Assists a = intent.assists();
         d.ltText = a.ltText();
         Assists.Refusal ref = a.refusal();
@@ -189,7 +193,9 @@ public final class DsScreen {
             sb.append(", no fix yet");
         }
         newLine();
-        if (in.pickText != null) {
+        if (in.practice != null) {
+            in.practice.line(sb);
+        } else if (in.pickText != null) {
             sb.append("PICK: ").append(in.pickText);
         } else {
             sb.append("LT: ").append(in.ltText == null ? "nothing near" : in.ltText);

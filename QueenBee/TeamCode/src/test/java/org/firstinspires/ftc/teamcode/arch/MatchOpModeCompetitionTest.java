@@ -22,7 +22,7 @@ import org.firstinspires.ftc.teamcode.arch.SourceScan.JavaFile;
  */
 public class MatchOpModeCompetitionTest {
     static final List<String> MATCH_OPMODES = Arrays.asList("opmodes/QbAuto.java", "opmodes/QbTeleOp.java",
-            "opmodes/QbManualTeleOp.java");
+            "opmodes/QbManualTeleOp.java", "opmodes/QbShotPractice.java");
 
     /** The "file#method" places that may turn it off. */
     static final List<String> MAY_CLEAR = Arrays.asList("opmodes/QbTeleOp.java#stop", "opmodes/QbManualTeleOp.java#stop");

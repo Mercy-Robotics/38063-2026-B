@@ -128,6 +128,11 @@ public final class MovingShotSolver {
         return check.vertPerVRel;
     }
 
+    /** The checked height change per rad of launch angle (m). */
+    public double vertPerRad() {
+        return check.vertPerRad;
+    }
+
     /** The checked range (m). */
     public double verifyRangeM() {
         return check.rangeM;

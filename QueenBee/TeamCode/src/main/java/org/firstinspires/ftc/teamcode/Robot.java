@@ -590,6 +590,9 @@ public final class Robot {
         }
         if (teleop != null) {
             teleop.outputs(inputs, state, ctx, outputs.gamepad, outputs.led);
+            if (teleop.practice() != null && inputs.match.phase == MatchInputs.Phase.RUNNING) {
+                teleop.practice().watch(state, shot.params(), shot.solver());
+            }
         }
         if (sup != SuperStep.NONE) {
             SuperState s = state.sup;

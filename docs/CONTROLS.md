@@ -113,3 +113,37 @@ only INIT controls.
 | X | 1 | hold 1 s |  | Route check | Hold 1 s: show the route's checker lines (WARN and ERROR). |
 | LS press | 1 | hold 1 s |  | Override | Hold 1 s: arm despite a failed PLACED check (logged with the offset). |
 | LT | 1 | hold 1 s |  | FLOWER check | Hold 1 s: camera FLOWER check on or off (shown in INIT): off if any FLOWER pipe is yellow. Kept until the app restarts. |
+
+## QB Shot Practice
+
+### INIT
+
+| Control | Pad | Kind | Modes | Label | What it does |
+|---|---|---|---|---|---|
+| D-pad left | 1 | press |  | RED | Alliance RED (the gamepad light shows it). |
+| D-pad right | 1 | press |  | BLUE | Alliance BLUE (the gamepad light shows it). |
+| RT | 1 | press |  | Start pose | Next start pose: NONE, START PLACE. |
+| D-pad up | 1 | press |  | Balls +1 | Ball count +1 (only when no fresh AUTO hand-off). |
+| D-pad down | 1 | press |  | Balls -1 | Ball count -1 (only when no fresh AUTO hand-off). |
+| RS press | 1 | hold 1 s |  | Zero confirm | Hold 1 s, hands off, turret on its ZERO stop: store the turret zero and arm the gyro zero (taken on the first still second). |
+
+### After PLAY
+
+| Control | Pad | Kind | Modes | Label | What it does |
+|---|---|---|---|---|---|
+| Left stick | 1 | axis | AIM_ASSIST | Drive | Drive, field-centric by default. A hard push (over 0.6 for 0.15 s) takes over from any assist except the forced park; you then drive robot-centric until you let go of the assist button. |
+| Right stick X | 1 | axis | AIM_ASSIST | Turn | Turn (right = clockwise). The turret keeps aiming while the robot turns. |
+| RT | 1 | hold | AIM_ASSIST | Fire | Fire one ball per passing gate check while held. |
+| LB | 1 | hold | AIM_ASSIST | Slow drive | Slow drive (40%). |
+| RB | 1 | hold | AIM_ASSIST | Collect | COLLECT: intake and index; stops at 4 held (G407); opponent NECTAR is rejected at the mouth (G408). |
+| Y | 1 | hold | AIM_ASSIST | Indexer back | Indexer backward (jam); beats shooting and holds fire. |
+| B | either | hold | AIM_ASSIST | Wheel back | Flywheel backward (jam, both rollers through the belt); brakes on release; holds fire. |
+| A | 1 | hold | AIM_ASSIST | Roller back | Intake roller backward (a ball out of the mouth); a GATE shovel goes to STOW first. |
+| X | 1 | hold | AIM_ASSIST | Gentle rev | Gentle reverse: roller and vectoring wheels backward at 0.3 (pushes a pocket ball out). |
+| Menu | 1 | press | AIM_ASSIST | Field/robot | Press: field-centric or robot-centric (1 buzz = field, 2 blips = robot). |
+| View | 1 | hold 0.5 s | AIM_ASSIST | Set heading | Hold 0.5 s with the front away from you: set the field heading. Only when no assist runs. |
+| D-pad down | either | press | AIM_ASSIST | Short | The ball fell short or hit below the opening. |
+| D-pad right | either | press | AIM_ASSIST | Good | The ball went in, also when it popped back out. |
+| D-pad up | either | press | AIM_ASSIST | Long | The ball flew over the CELL. |
+| D-pad left | either | press | AIM_ASSIST | Top edge | The ball hit the top edge and dropped in front. It is too fast, not short. |
+| LT | either | press | AIM_ASSIST | Skip | No mark: it missed to the side, hit another ball, or nobody saw it. |

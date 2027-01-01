@@ -6,14 +6,16 @@ import org.firstinspires.ftc.teamcode.teleop.TeleOpMode;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * The one controls table: a {@link Row} per control, with its pad, kind, job, label, and help text. The {@link Reader},
  * the Kinetic labels, and {@code docs/CONTROLS.md} all come from it. After a change, rerun the tests with
  * {@code -Pqb.writeControls=true} and review the diff.
- * Rules: every action after PLAY is a hold, except Menu, the target picker, the MANUAL presets, and the gamepad 2
- * hints. Mode changes are 1 s holds. A, B, and Menu are never used in INIT. Intake and indexer jobs are on gamepad 1
+ * Rules: every action after PLAY is a hold, except Menu, the target picker, the MANUAL presets, the gamepad 2
+ * hints, and the practice marks. Mode changes are 1 s holds. A, B, and Menu are never used in INIT. Intake and indexer jobs are on gamepad 1
  * only.
  */
 public final class Bindings {
@@ -28,7 +30,8 @@ public final class Bindings {
     public enum OpMode {
         QB_TELEOP("QB TeleOp"),
         QB_MANUAL_TELEOP("QB Manual TeleOp"),
-        QB_AUTO("QB Auto");
+        QB_AUTO("QB Auto"),
+        QB_SHOT_PRACTICE("QB Shot Practice");
 
         public final String driverStationName;
 
@@ -120,7 +123,8 @@ public final class Bindings {
         ALLIANCE_RED, ALLIANCE_BLUE, START_POSE_NEXT, MODE_AUTO_SCORE, MODE_AIM_ASSIST, MODE_MANUAL, COUNT_UP,
         COUNT_DOWN, INIT_CONFIRM, FLOWER_CHECK,
         SET_PREVIOUS, SET_NEXT, ROUTE_PREVIOUS, ROUTE_NEXT, OPTIONS_PAGE, CHECKER_LINES, PLACED_OVERRIDE,
-        MODE_AUTONOMOUS, HINT_PARTNER_FACE, HINT_DEFENDER
+        MODE_AUTONOMOUS, HINT_PARTNER_FACE, HINT_DEFENDER,
+        MARK_SHORT, MARK_GOOD, MARK_LONG, MARK_TOP_EDGE, MARK_SKIP
     }
 
     public static final class Row {
@@ -218,6 +222,7 @@ public final class Bindings {
         teleOp(t, OpMode.QB_TELEOP);
         teleOp(t, OpMode.QB_MANUAL_TELEOP);
         auto(t);
+        practice(t);
         ROWS = Collections.unmodifiableList(t);
     }
 
@@ -334,6 +339,31 @@ public final class Bindings {
                 "Hold 1 s, hands off, turret on its ZERO stop: store the turret zero and arm the gyro zero (taken on"
                         + " the first still second).");
         flowerCheck(t, o);
+    }
+
+    /** AIM_ASSIST without its drives, and the D-pad marks each shot. */
+    private static void practice(List<Row> t) {
+        OpMode o = OpMode.QB_SHOT_PRACTICE;
+        Set<Job> kept = EnumSet.of(Job.DRIVE, Job.TURN, Job.SLOW, Job.COLLECT, Job.FIRE, Job.INDEXER_BACK,
+                Job.FLYWHEEL_BACK, Job.ROLLER_BACK, Job.GENTLE_REVERSE, Job.DRIVE_FRAME, Job.HEADING_RESET,
+                Job.ALLIANCE_RED, Job.ALLIANCE_BLUE, Job.START_POSE_NEXT, Job.COUNT_UP, Job.COUNT_DOWN,
+                Job.INIT_CONFIRM);
+        for (Row r : new ArrayList<>(t)) {
+            if (r.opMode == OpMode.QB_TELEOP && r.in(TeleOpMode.AIM_ASSIST) && kept.contains(r.job)) {
+                add(t, o, r.phase, AA, r.control, r.pad, r.kind, r.job, r.label, r.booklet);
+            }
+        }
+        Phase p = Phase.PLAY;
+        add(t, o, p, AA, Control.DPAD_DOWN, Pad.EITHER, Kind.PRESS, Job.MARK_SHORT, "Short",
+                "The ball fell short or hit below the opening.");
+        add(t, o, p, AA, Control.DPAD_RIGHT, Pad.EITHER, Kind.PRESS, Job.MARK_GOOD, "Good",
+                "The ball went in, also when it popped back out.");
+        add(t, o, p, AA, Control.DPAD_UP, Pad.EITHER, Kind.PRESS, Job.MARK_LONG, "Long",
+                "The ball flew over the CELL.");
+        add(t, o, p, AA, Control.DPAD_LEFT, Pad.EITHER, Kind.PRESS, Job.MARK_TOP_EDGE, "Top edge",
+                "The ball hit the top edge and dropped in front. It is too fast, not short.");
+        add(t, o, p, AA, Control.LEFT_TRIGGER, Pad.EITHER, Kind.PRESS, Job.MARK_SKIP, "Skip",
+                "No mark: it missed to the side, hit another ball, or nobody saw it.");
     }
 
     private static void flowerCheck(List<Row> t, OpMode o) {

@@ -39,6 +39,23 @@ public final class TuningShadow implements TuningView {
         bump();
     }
 
+    /** Practice's fitted shot values for one piece. Like a Kinetic edit, they hold until the app restarts. */
+    public static void setShotFit(boolean nectar, double eta0, double dalphaDeg) {
+        if (!Double.isFinite(eta0) || !Double.isFinite(dalphaDeg)) {
+            return;
+        }
+        double eta = Math.max(0.5, Math.min(1.0, eta0));
+        double deg = Math.max(-5.0, Math.min(5.0, dalphaDeg));
+        if (nectar) {
+            QbTuning.Shot.ETA0_NECTAR = eta;
+            QbTuning.Shot.DALPHA_NECTAR_DEG = deg;
+        } else {
+            QbTuning.Shot.ETA0_POLLEN = eta;
+            QbTuning.Shot.DALPHA_POLLEN_DEG = deg;
+        }
+        bump();
+    }
+
     public static int changeCount() {
         return CHANGES.get();
     }

@@ -43,6 +43,8 @@ public final class DriverIntent implements RequestSource {
     private final Feedback feedback;
     private final TuningView view;
     private final int slotAutonomy;
+    /** Null except in QB Shot Practice. */
+    private final PracticeMarks practice;
     private final Assists.In assistIn = new Assists.In();
     private int hintEvents;
 
@@ -59,7 +61,8 @@ public final class DriverIntent implements RequestSource {
     private double lastFullRumbleS = Double.NEGATIVE_INFINITY;
 
     public DriverIntent(Bindings.Reader reader, ModePicker modes, StartChoice start, TargetPicker picker,
-                        Assists assists, ForcedPark park, Feedback feedback, TuningView view) {
+                        Assists assists, ForcedPark park, Feedback feedback, TuningView view, PracticeMarks practice) {
+        this.practice = practice;
         this.reader = reader;
         this.modes = modes;
         this.start = start;
@@ -79,6 +82,9 @@ public final class DriverIntent implements RequestSource {
         assists.reset();
         park.reset();
         feedback.reset();
+        if (practice != null) {
+            practice.reset();
+        }
         alliance = Alliance.RED;
         allianceSet = false;
         countEntry = Requests.NO_COUNT_ENTRY;
@@ -108,6 +114,9 @@ public final class DriverIntent implements RequestSource {
         // the count entry goes out in INIT only: after START the machines own the count
         if (m.phase == MatchInputs.Phase.STOPPED) {
             stopped = true;
+            if (practice != null) {
+                practice.stop();
+            }
             out.setDefault(Goal.IDLE);
             out.ask(Goal.IDLE, Requests.Source.RULE);
             out.holdFire = true;
@@ -278,6 +287,10 @@ public final class DriverIntent implements RequestSource {
         askIf(roller, Goal.EJECT_ROLLER, out);
         askIf(gentle, Goal.GENTLE_REVERSE, out);
         out.holdFire = reader.down(Bindings.Job.HOLD_FIRE) || intakeCut;
+        if (practice != null) {
+            practice.read(reader, feedback, tS);
+            out.holdFire |= practice.waiting();
+        }
         slowHeld = reader.down(Bindings.Job.SLOW);
         collecting = false;
 

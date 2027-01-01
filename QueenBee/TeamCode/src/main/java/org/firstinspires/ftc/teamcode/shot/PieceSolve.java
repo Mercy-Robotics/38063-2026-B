@@ -83,4 +83,10 @@ final class PieceSolve {
         ShotMath.sinCos(descent, scratch);
         return dzdv * scratch[0] * vg;
     }
+
+    /** The same per rad of launch angle (m). */
+    double vertPerRad(double[] scratch) {
+        ShotMath.sinCos(descent, scratch);
+        return dzdth * scratch[0];
+    }
 }

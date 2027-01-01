@@ -11,8 +11,8 @@ import org.junit.Test;
 public class ModePickerTest {
     @Test
     public void defaultIsAutoScoreAndManualTeleOpIsManualOnly() {
-        assertEquals(TeleOpMode.AUTO_SCORE, new ModePicker(false).mode());
-        ModePicker m = new ModePicker(true);
+        assertEquals(TeleOpMode.AUTO_SCORE, new ModePicker(null).mode());
+        ModePicker m = new ModePicker(TeleOpMode.MANUAL);
         assertEquals(TeleOpMode.MANUAL, m.mode());
         m.pickInInit(TeleOpMode.AIM_ASSIST);
         m.back();
@@ -56,7 +56,7 @@ public class ModePickerTest {
 
     @Test
     public void backFromManualPickedInInitGoesToAutoScore() {
-        ModePicker m = new ModePicker(false);
+        ModePicker m = new ModePicker(null);
         m.pickInInit(TeleOpMode.MANUAL);
         assertTrue(m.takeChanged());
         m.back();

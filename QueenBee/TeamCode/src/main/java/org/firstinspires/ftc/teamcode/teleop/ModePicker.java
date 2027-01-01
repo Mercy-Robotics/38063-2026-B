@@ -2,26 +2,26 @@ package org.firstinspires.ftc.teamcode.teleop;
 
 /** The TeleOp mode: picked in INIT, then a 1 s right stick press switches to MANUAL and back. */
 public final class ModePicker {
-    private final boolean manualOnly;
+    private final TeleOpMode only;
     private TeleOpMode mode;
     private TeleOpMode initMode;
     private boolean changed;
 
-    /** @param manualOnly the QB Manual TeleOp: always MANUAL */
-    public ModePicker(boolean manualOnly) {
-        this.manualOnly = manualOnly;
+    /** @param only the one mode of this OpMode, or null for the driver's pick */
+    public ModePicker(TeleOpMode only) {
+        this.only = only;
         reset();
     }
 
     /** A new OpMode. */
     public void reset() {
-        mode = manualOnly ? TeleOpMode.MANUAL : TeleOpMode.AUTO_SCORE;
+        mode = only != null ? only : TeleOpMode.AUTO_SCORE;
         initMode = mode;
         changed = false;
     }
 
     public void pickInInit(TeleOpMode m) {
-        if (manualOnly || m == null) {
+        if (only != null || m == null) {
             return;
         }
         initMode = m;
@@ -29,14 +29,14 @@ public final class ModePicker {
     }
 
     public void toManual() {
-        if (!manualOnly) {
+        if (only == null) {
             set(TeleOpMode.MANUAL);
         }
     }
 
     /** Back to the INIT mode, or to AUTO_SCORE when that was MANUAL. */
     public void back() {
-        if (!manualOnly && mode == TeleOpMode.MANUAL) {
+        if (only == null && mode == TeleOpMode.MANUAL) {
             set(initMode == TeleOpMode.MANUAL ? TeleOpMode.AUTO_SCORE : initMode);
         }
     }

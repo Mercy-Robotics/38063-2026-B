@@ -168,3 +168,31 @@ QB Auto | - | 1 right_stick_button hold init Zero confirm
 QB Auto | - | 1 x hold init Route check
 QB Auto | - | 1 left_stick_button hold init Override
 QB Auto | - | 1 left_trigger hold init FLOWER check
+QB Shot Practice | AIM_ASSIST | 1 dpad_left press init RED
+QB Shot Practice | AIM_ASSIST | 1 dpad_right press init BLUE
+QB Shot Practice | AIM_ASSIST | 1 right_trigger press init Start pose
+QB Shot Practice | AIM_ASSIST | 1 dpad_up press init Balls +1
+QB Shot Practice | AIM_ASSIST | 1 dpad_down press init Balls -1
+QB Shot Practice | AIM_ASSIST | 1 right_stick_button hold init Zero confirm
+QB Shot Practice | AIM_ASSIST | 1 left_stick axis Drive
+QB Shot Practice | AIM_ASSIST | 1 right_stick_x axis Turn
+QB Shot Practice | AIM_ASSIST | 1 right_trigger hold Fire
+QB Shot Practice | AIM_ASSIST | 1 left_bumper hold Slow drive
+QB Shot Practice | AIM_ASSIST | 1 right_bumper hold Collect
+QB Shot Practice | AIM_ASSIST | 1 y hold Indexer back
+QB Shot Practice | AIM_ASSIST | 1 b hold Wheel back
+QB Shot Practice | AIM_ASSIST | 2 b hold Wheel back
+QB Shot Practice | AIM_ASSIST | 1 a hold Roller back
+QB Shot Practice | AIM_ASSIST | 1 x hold Gentle rev
+QB Shot Practice | AIM_ASSIST | 1 start press Field/robot
+QB Shot Practice | AIM_ASSIST | 1 back hold Set heading
+QB Shot Practice | AIM_ASSIST | 1 dpad_down press Short
+QB Shot Practice | AIM_ASSIST | 2 dpad_down press Short
+QB Shot Practice | AIM_ASSIST | 1 dpad_right press Good
+QB Shot Practice | AIM_ASSIST | 2 dpad_right press Good
+QB Shot Practice | AIM_ASSIST | 1 dpad_up press Long
+QB Shot Practice | AIM_ASSIST | 2 dpad_up press Long
+QB Shot Practice | AIM_ASSIST | 1 dpad_left press Top edge
+QB Shot Practice | AIM_ASSIST | 2 dpad_left press Top edge
+QB Shot Practice | AIM_ASSIST | 1 left_trigger press Skip
+QB Shot Practice | AIM_ASSIST | 2 left_trigger press Skip

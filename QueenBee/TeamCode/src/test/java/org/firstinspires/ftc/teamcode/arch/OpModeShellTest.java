@@ -11,7 +11,8 @@ import org.junit.Test;
 public class OpModeShellTest {
     @Test
     public void teleOpShellsOnlyDelegate() {
-        for (String rel : new String[] {"opmodes/QbTeleOp.java", "opmodes/QbManualTeleOp.java"}) {
+        for (String rel : new String[] {"opmodes/QbTeleOp.java", "opmodes/QbManualTeleOp.java",
+                "opmodes/QbShotPractice.java"}) {
             String code = SourceScan.mainFile(rel).code;
             assertTrue(rel + " delegates to TeleOpRunner", code.contains("new TeleOpRunner("));
             assertFalse(rel + " looks up no device", code.contains("hardwareMap"));

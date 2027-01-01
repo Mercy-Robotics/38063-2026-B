@@ -34,7 +34,9 @@ public class BindingsTest {
     static final Set<Job> PRESS_EXCEPTIONS = EnumSet.of(Job.DRIVE_FRAME, Job.PICK_PREVIOUS, Job.PICK_NEXT,
             Job.PRESET_FARTHER, Job.PRESET_NEARER, Job.PRESET_RESET,
             // gamepad 2's hints never drive anything
-            Job.HINT_PARTNER_FACE, Job.HINT_DEFENDER);
+            Job.HINT_PARTNER_FACE, Job.HINT_DEFENDER,
+            // a practice mark moves nothing
+            Job.MARK_SHORT, Job.MARK_GOOD, Job.MARK_LONG, Job.MARK_TOP_EDGE, Job.MARK_SKIP);
 
     /** What fits on the Controllers page and the Driver Station help line. */
     static final int LABEL_MAX = 12;
@@ -141,7 +143,7 @@ public class BindingsTest {
     public void gamepadTwoHasOnlyThePickerTheCancelBAndDpadUp() {
         Set<Job> allowed = EnumSet.of(Job.PICK_PREVIOUS, Job.PICK_NEXT, Job.CANCEL_FORCED_PARK, Job.FLYWHEEL_BACK,
                 Job.HAND_SHOT, Job.PRESET_FARTHER, Job.PRESET_NEARER, Job.PRESET_RESET, Job.HINT_PARTNER_FACE,
-                Job.HINT_DEFENDER);
+                Job.HINT_DEFENDER, Job.MARK_SHORT, Job.MARK_GOOD, Job.MARK_LONG, Job.MARK_TOP_EDGE, Job.MARK_SKIP);
         for (Row r : Bindings.rows()) {
             if (r.pad != Pad.ONE) {
                 assertTrue(r.toString(), allowed.contains(r.job));
@@ -154,6 +156,9 @@ public class BindingsTest {
         for (Row r : Bindings.rows()) {
             if (r.opMode == OpMode.QB_MANUAL_TELEOP && r.phase == Phase.PLAY) {
                 assertEquals(r.toString(), Bindings.bit(TeleOpMode.MANUAL), r.modes);
+            }
+            if (r.opMode == OpMode.QB_SHOT_PRACTICE) {
+                assertEquals(r.toString(), Bindings.bit(TeleOpMode.AIM_ASSIST), r.modes);
             }
             if (r.opMode == OpMode.QB_AUTO) {
                 assertEquals(r.toString(), Phase.INIT, r.phase);
@@ -168,8 +173,9 @@ public class BindingsTest {
         StringBuilder sb = new StringBuilder();
         for (OpMode o : OpMode.values()) {
             for (TeleOpMode m : TeleOpMode.values()) {
-                if (o != OpMode.QB_TELEOP && m != TeleOpMode.MANUAL) {
-                    continue; // the MANUAL TeleOp runs MANUAL only; AUTO has one INIT sheet
+                TeleOpMode only = o == OpMode.QB_SHOT_PRACTICE ? TeleOpMode.AIM_ASSIST : TeleOpMode.MANUAL;
+                if (o != OpMode.QB_TELEOP && m != only) {
+                    continue; // one mode each; AUTO has one INIT sheet
                 }
                 for (Bindings.Label l : Bindings.labels(o, m)) {
                     sb.append(o.driverStationName).append(" | ").append(o == OpMode.QB_AUTO ? "-" : m.name())

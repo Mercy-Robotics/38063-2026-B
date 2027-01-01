@@ -15,14 +15,16 @@ import org.firstinspires.ftc.teamcode.kinetic.KineticSetup;
 import org.firstinspires.ftc.teamcode.logging.AScopeView;
 import org.firstinspires.ftc.teamcode.logging.PoseSource;
 import org.firstinspires.ftc.teamcode.nav.PathResult;
+import org.firstinspires.ftc.teamcode.shot.ShotPractice;
 import org.firstinspires.ftc.teamcode.shot.ShotSurfaceRebuild;
 import org.firstinspires.ftc.teamcode.config.Bindings;
 import org.firstinspires.ftc.teamcode.teleop.TeleOpProgram;
 import org.firstinspires.ftc.teamcode.telemetry.DsScreen;
 
-/** Runs {@code QbTeleOp} and {@code QbManualTeleOp}: its log views, controls page, and {@link DsScreen}. */
+/** Runs {@code QbTeleOp}, {@code QbManualTeleOp}, and {@code QbShotPractice}: its log views, controls page, and {@link DsScreen}. */
 final class TeleOpRunner extends RobotRunner {
     private static final ShotSurfaceRebuild.Carry SHOT_CARRY = new ShotSurfaceRebuild.Carry();
+    private static final ShotPractice PRACTICE = new ShotPractice();
     private final Bindings.OpMode bindings;
     private TeleOpProgram program;
     private DsScreen screen;
@@ -48,6 +50,9 @@ final class TeleOpRunner extends RobotRunner {
             }
         }
         program = robot.teleop();
+        if (program.practice() != null) {
+            program.practice().resume(PRACTICE);
+        }
         screen = new DsScreen(robot.tuningShadow());
         screen.setGyro(robot.localization().gyroGuard());
         KineticSetup.controls(name, program.labels());
