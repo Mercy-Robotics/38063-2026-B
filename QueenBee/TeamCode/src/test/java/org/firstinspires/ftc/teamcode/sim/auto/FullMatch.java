@@ -220,9 +220,7 @@ public final class FullMatch {
         Arena arena = Arena.attach(r.world);
         RecordPartner partner = PARTNER ? RecordPartner.add(arena) : null;
         src.setChoice(choice);
-        r.parts.gamepads.script.buttons[0] = org.firstinspires.ftc.teamcode.io.GamepadInputs.RIGHT_STICK_BUTTON; // the crew confirms the zeros and the pre-loads
         for (int i = 0; i < 300; i++) { r.loop();  }
-        r.parts.gamepads.script.buttons[0] = 0;
         System.out.println("INIT end: " + loc(r) + why(r.robot.state().fire));
         r.phase(MatchInputs.Phase.RUNNING);
         arena.matchStartS = r.world.nowS();
