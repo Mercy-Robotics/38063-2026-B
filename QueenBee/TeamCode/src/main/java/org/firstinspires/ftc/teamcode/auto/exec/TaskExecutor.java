@@ -69,6 +69,8 @@ public final class TaskExecutor implements TaskExecution {
     private static final double RETRY_BACK_M = 0.23;
     /** Later in AUTO a second try (1.5 s) ends too late for the TIP: the balls aboard go at once (s). */
     private static final double RETRY_UNTIL_S = 25.7;
+    /** The spill's second drive only starts when it completes the TIP, and that is worth more than PARK (match time, s). */
+    private static final double SPILL_RETRY_UNTIL_S = 26.8;
     private static final double PARTNER_HIGH_M = PARTNER_LOW_M + 0.45;
 
     /** With the shovel out, the dock takes over this near the pre-dock (m). */
@@ -146,6 +148,7 @@ public final class TaskExecutor implements TaskExecution {
         readyS = 0.0;
         shovelOut = false;
         retried = false;
+        spillX[0] = Lanes.SPILL_X_M;
         purgeS = 0.0;
         undockX = Double.NaN;
     }
@@ -363,12 +366,23 @@ public final class TaskExecutor implements TaskExecution {
     private void lanePickup(SuperState sup, Requests req, DriveGoal goal) {
         int id = task.kind == TaskKind.COLLECT_GARDEN ? Lanes.GARDEN : task.targetId;
         goal.besidePartner = id == Lanes.PARTNER_DROP;
+        int most = id == Lanes.SPILL_ROW ? Lanes.SPILL_BALLS : 4;
+        boolean full = sup.countKnown && sup.heldCount >= most;
         if (phase == P_LEG) {
+            if (retried && full) {
+                rowDone(id); // the last ball was only counted late
+                hold(goal);
+                return;
+            }
             if (!Lanes.lane(id, snap, cfg, lane)) {
                 // no geometry (the row is gone)
                 finish(Status.FAILED);
                 hold(goal);
                 return;
+            }
+            if (id == Lanes.SPILL_ROW) {
+                lane[Lanes.SX] = spillX[0];
+                lane[Lanes.EX] = spillX[0];
             }
             double sx = lane[Lanes.SX];
             double sy = lane[Lanes.SY];
@@ -394,23 +408,28 @@ public final class TaskExecutor implements TaskExecution {
         double eh = Double.isNaN(task.headingRad) ? lane[Lanes.H] : task.headingRad;
         double sweepS = id == Lanes.GARDEN ? cfg.gardenSweepS : lane[Lanes.LEN] / cfg.laneSweepMps;
         boolean arrived = pose(goal, ex, ey, eh, cfg.laneSweepMps / FULL_MPS, TOL_M);
-        boolean full = sup.countKnown && sup.heldCount >= (id == Lanes.SPILL_ROW ? Lanes.SPILL_BALLS : 4);
         req.ownNectar = id == Lanes.SPILL_ROW;
         // at a wall the last balls may still bounce in front of the intake
         boolean wall = (id == Lanes.GARDEN || id == Lanes.SPILL_ROW) && !retried;
         boolean bounce = wall && insideS < WALL_DWELL_S;
-        if (wall && arrived && !bounce && !full && snap.tS < RETRY_UNTIL_S) {
+        if (wall && arrived && !bounce && !full && (id == Lanes.SPILL_ROW
+                ? snap.tS < SPILL_RETRY_UNTIL_S && sup.heldCount + Lanes.spillLeft(snap, spillX) >= most
+                : snap.tS < RETRY_UNTIL_S)) {
             retried = true; // one was missed: back off once and take it again
             enter(P_LEG);
             return;
         }
         if (arrived && !bounce || full) {
-            spillAboard = id == Lanes.SPILL_ROW;
-            rowAboard = true;
-            finish(Status.SUCCEEDED);
+            rowDone(id);
         } else if (phaseS > sweepS * TIMEOUT_FACTOR + TIMEOUT_PAD_S) {
             finish(sup.heldCount > heldAtStart ? Status.SUCCEEDED : Status.FAILED);
         }
+    }
+
+    private void rowDone(int id) {
+        spillAboard = id == Lanes.SPILL_ROW;
+        rowAboard = true;
+        finish(Status.SUCCEEDED);
     }
 
     private void ballPickup(SuperState sup, Requests req, DriveGoal goal) {
@@ -694,6 +713,8 @@ legTimeoutS = TIMEOUT_FACTOR * (dist(x, y) / (FULL_MPS * 0.8) + 0.5) + TIMEOUT_P
     private boolean laneDown;
     /** The sweep into a wall was driven again. */
     private boolean retried;
+    /** Where the drive onto the spill goes: its usual place, then where the cameras show the rest (m). */
+    private final double[] spillX = {Lanes.SPILL_X_M};
     private boolean placed;
     private double stallX;
     private double stallY;

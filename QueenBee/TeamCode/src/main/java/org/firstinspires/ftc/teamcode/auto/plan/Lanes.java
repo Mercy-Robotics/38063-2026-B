@@ -24,6 +24,10 @@ public final class Lanes {
     private static final double ROW_DEPTH_M = 0.25;
     /** Half the mouth's width less a ball's radius (m). */
     private static final double MOUTH_HALF_M = 0.13;
+    /** The same for the spill: a ball that only touches the mouth's edge still comes in (m). */
+    private static final double SPILL_HALF_M = 0.15;
+    /** Nearer the red wall the robot does not fit in front of a ball (m). */
+    private static final double SPILL_MIN_X_M = 0.35;
     /** Run-up before a lane (m). */
     public static final double APPROACH_M = 0.25;
     /** The partner row's run-in (m): from the field side, as the red-wall FLOWER stands right behind the end pose. */
@@ -87,6 +91,32 @@ case WALL_ROW:
             default:
                 return false;
         }
+    }
+
+    /** Where along the audience wall one front-on drive takes the most tracked own NECTAR: x into out[0]; returns how many. */
+    public static int spillLeft(WorldSnapshot s, double[] out) {
+        int most = 0;
+        for (int i = 0; i < s.ballCount; i++) {
+            double far = 0.0;
+            int n = 0;
+            for (int j = 0; inSpill(s, i) && j < s.ballCount; j++) {
+                double right = s.ballX[j] - s.ballX[i];
+                if (inSpill(s, j) && right >= 0.0 && right <= 2.0 * SPILL_HALF_M) {
+                    far = Math.max(far, right);
+                    n++;
+                }
+            }
+            if (n > most) {
+                most = n;
+                out[0] = s.ballX[i] + far / 2.0;
+            }
+        }
+        return most;
+    }
+
+    private static boolean inSpill(WorldSnapshot s, int i) {
+        return s.ballKind[i] == WorldSnapshot.KIND_NECTAR_RED && s.ballY[i] < ROW_DEPTH_M
+                && s.ballX[i] > SPILL_MIN_X_M && s.ballX[i] < PlanField.HALF_M;
     }
 
     /** The front-on drive onto the LOADING ZONE's wall row, and how many of its balls the mouth spans. */
