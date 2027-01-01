@@ -40,7 +40,7 @@ public final class FireMachine {
     }
 
     /** The wheel dips by this fraction as a ball leaves. */
-    public double dipFracPollen = 0.04;
+    public double dipFracPollen = 0.03;
     public double dipFracNectar = 0.04;
     /** The dip may still come this long after the turn (s). */
     public double dipLateS = 0.08;
@@ -197,7 +197,7 @@ public final class FireMachine {
     private void startFeed(In in, double t) {
         piece = in.headType == null ? BallType.UNKNOWN : in.headType;
         refRadPerS = in.wheelRadPerS;
-        dipFrac = piece == BallType.POLLEN ? dipFracPollen : dipFracNectar;
+        dipFrac = piece.isNectar() ? dipFracNectar : dipFracPollen; // untyped: the smaller dip
         lowSamples = 0;
         dipSeen = false;
         counted = false;
