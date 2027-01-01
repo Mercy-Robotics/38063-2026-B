@@ -13,6 +13,8 @@ import org.firstinspires.ftc.teamcode.auto.routes.TaskScripts;
 import org.firstinspires.ftc.teamcode.config.Topics;
 import org.firstinspires.ftc.teamcode.config.TuningShadow;
 import org.firstinspires.ftc.teamcode.config.TuningView;
+import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
+import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.firstinspires.ftc.teamcode.core.KineticPort;
 import org.firstinspires.ftc.teamcode.core.LoopContext;
 import org.firstinspires.ftc.teamcode.drive.DockController;
@@ -57,9 +59,14 @@ public final class AutoRequestSource implements RequestSource {
     private final AutoLog.TaskStatus taskLog = new AutoLog.TaskStatus();
 
     private int choice;
+    /** Robot center to the shovel's farthest reach in its swing (m), from CAD. */
+    private static final double SWEEP_REACH_M = 0.374;
+    private static final double BALL_R_M = 0.5 * FieldConfig.PIECE_POLLEN_DIAMETER_M;
     private int appliedChoice = -1;
     private int lastButtons;
     private int tuningSeen = -1;
+    /** True at first: a trigger already down is not a press. */
+    private boolean lastLeftTrigger = true;
     private long seq;
     private boolean started;
     private double startTS;
@@ -131,6 +138,12 @@ public final class AutoRequestSource implements RequestSource {
         out.setDefault(sup.heldCount > 0 || !sup.countKnown ? Goal.HOLD : Goal.IDLE);
         if (phase == MatchInputs.Phase.INIT) {
             initLoop(in);
+            if (!sup.countKnown) {
+                out.countEntry = org.firstinspires.ftc.teamcode.game.RuleGuards.MAX_CONTROL;
+            }
+            if (!sup.turretZeroValid) {
+                out.initConfirm = true;
+            }
         }
         if (running && !started) {
             started = true;
@@ -179,8 +192,25 @@ public final class AutoRequestSource implements RequestSource {
             out.holdFire = true;
             out.fireAsked = false;
         }
+        out.sweepClearByDriver = sweepClear();
         fillDock(state);
         publish();
+    }
+
+    /** No tracked ball where the shovel swings: ahead of the front face, as far as it reaches plus a ball. */
+    private boolean sweepClear() {
+        double c = StrictMath.cos(snap.headingRad);
+        double s = StrictMath.sin(snap.headingRad);
+        for (int i = 0; i < snap.ballCount; i++) {
+            double dx = snap.ballX[i] - snap.xM;
+            double dy = snap.ballY[i] - snap.yM;
+            double ahead = c * dx + s * dy;
+            double side = Math.abs(c * dy - s * dx);
+            if (ahead > 0.0 && ahead < SWEEP_REACH_M + BALL_R_M && side < QbConfig.Size.EXTENT_FRONT_M + BALL_R_M) {
+                return false;
+            }
+        }
+        return true;
     }
 
 private void holdStill(RobotState state) {
@@ -200,6 +230,11 @@ private void initLoop(Inputs in) {
         } else if ((pressed & GamepadInputs.DPAD_UP) != 0) {
             setChoice(choice - 1 < 0 ? choices() - 1 : choice - 1);
         }
+        boolean lt = in.gamepad.leftTrigger[0] > 0.5;
+        if (lt && !lastLeftTrigger) {
+            TuningShadow.toggleFlowerCheck();
+        }
+        lastLeftTrigger = lt;
         int t = TuningShadow.changeCount();
         if (t != tuningSeen && view != null) {
             tuningSeen = t;
@@ -232,7 +267,7 @@ private void initLoop(Inputs in) {
                 && (t.kind == TaskKind.FLOWER_PULL || t.kind == TaskKind.FLOWER_NECTAR) && exec.phase() == 1;
         DockController d = drive != null ? drive.dock() : null;
         f.atFlowerTarget = flower;
-        boolean measured = flower && d.active() && !Double.isNaN(d.alongM());
+        boolean measured = flower && (d.active() || d.state() == DockController.State.CLEAR) && !Double.isNaN(d.alongM());
         f.beyondDockM = measured ? d.alongM() - d.depthM() : Double.NaN;
         f.docked = flower && d.docked();
         f.lateralOffsetM = flower ? d.lateralM() : Double.NaN;

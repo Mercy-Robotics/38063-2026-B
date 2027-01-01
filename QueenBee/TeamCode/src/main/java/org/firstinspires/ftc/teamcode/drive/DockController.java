@@ -25,28 +25,36 @@ public final class DockController {
     public enum Refuse { NONE, NO_POSE, TIMEOUT, OFF_CENTER }
 
     /** VERIFY */
-    public static final double APPROACH_MPS = 0.22;
-    public static final double BACK_MPS = 0.20;
+    public static final double APPROACH_MPS = 0.70;
+    /** Touch-down speed, and the braking toward it (m/s^2), from {@link #CONTACT_EARLY_M} before the expected contact. */
+    public static final double CONTACT_MPS = 0.20;
+    public static final double CONTACT_BRAKE = 1.5;
+    public static final double CONTACT_EARLY_M = 0.03;
+    /** Static friction (power): the motors' dead zone. */
+    public static final double KS_POWER = 0.06;
+    public static final double BACK_MPS = 0.50;
     /** Corrections stop over this last distance. */
     public static final double FREEZE_M = 0.08;
     public static final double PRE_EXTRA_M = 0.05;
-    public static final double KP_LATERAL = 2.0;
+    public static final double KP_LATERAL = 3.0;
     public static final double KP_YAW = 1.5;
     public static final double MAX_TURN = 0.3;
-    /** Stalled: slower than this toward the FLOWER for {@link #STALL_S}. */
-    public static final double STALL_MPS = 0.0127;
-    public static final double STALL_S = 0.2;
+    /** Stalled: slower than this toward the FLOWER for {@link #STALL_S}, within {@link #FREEZE_M} of the depth. */
+    public static final double STALL_MPS = 0.05; // a quarter of the touch-down speed
+    public static final double STALL_S = 0.1;
     public static final double STALL_ARM_S = 0.3;
     public static final double HOLD_POWER = 0.05;
     public static final double LINE_UP_TIMEOUT_S = 4.0;
     public static final double SWEEP_TIMEOUT_S = 2.5;
     public static final double APPROACH_TIMEOUT_S = 3.0;
-    public static final double LINE_UP_TOL_M = 0.015;
-    public static final double LINE_UP_TOL_RAD = Math.toRadians(1.0);
-    public static final double LINE_UP_RADIUS_M = 0.25;
+    public static final double LINE_UP_TOL_M = 0.07; // the approach takes out the rest
+    public static final double LINE_UP_ACROSS_MPS = 0.15;
+    public static final double LINE_UP_TOL_RAD = Math.toRadians(1.5);
     public static final int MAX_RETRIES = 1;
+    /** Smaller changes of the measured axis are noise. */
+    private static final double AIM_STEP_M = 0.005;
     /** The depth while the axis offset is unmeasured: the front extent plus half the FLOWER's top opening. */
-    public static final double ESTIMATE_DEPTH_M = QbConfig.Size.EXTENT_FRONT_M + 0.5 * FieldConfig.FLOWER_TOP_OPENING_M;
+    public static final double ESTIMATE_DEPTH_M = QbConfig.Size.EXTENT_FRONT_M + FieldConfig.FLOWER_RING_RADIUS_M + 0.002;
     /** The front face at the axis: deeper is a stall. */
     public static final double MIN_DEPTH_M = QbConfig.Size.EXTENT_FRONT_M;
 
@@ -105,6 +113,26 @@ public final class DockController {
         enter(State.LINE_UP);
     }
 
+    /** The axis as the camera now measures it: followed until the approach freezes its steering. */
+    public void aim(double axisX, double axisY) {
+        boolean lining = state == State.LINE_UP || state == State.WAIT_SWEEP;
+        if (!lining && !(state == State.APPROACH && along - depth > FREEZE_M)
+                || Math.hypot(axisX - ax, axisY - ay) < AIM_STEP_M) {
+            return;
+        }
+        ax = axisX;
+        ay = axisY;
+        if (lining) {
+            lineUp();
+        }
+    }
+
+    private void lineUp() {
+        double pre = depth + standoffM() + PRE_EXTRA_M;
+        toPose.setGoal(ax - nx * pre, ay - ny * pre, noseRad, noseRad, 0.0, LINE_UP_TOL_M, LINE_UP_TOL_RAD,
+                LINE_UP_TIMEOUT_S, 0.6);
+    }
+
     public void cancel() {
         state = State.IDLE;
         toPose.cancel();
@@ -116,9 +144,7 @@ public final class DockController {
         stateS = 0.0;
         stallS = 0.0;
         if (s == State.LINE_UP) {
-            double pre = depth + standoffM() + PRE_EXTRA_M;
-            toPose.setGoal(ax - nx * pre, ay - ny * pre, noseRad, noseRad, LINE_UP_RADIUS_M, LINE_UP_TOL_M,
-                    LINE_UP_TOL_RAD, LINE_UP_TIMEOUT_S, 0.6);
+            lineUp();
         }
         if (s == State.APPROACH || s == State.BACK_OFF) {
             vCmd = 0.0;
@@ -177,13 +203,16 @@ public final class DockController {
                 left = toPose.left();
                 turn = toPose.turn();
                 if (state == State.LINE_UP) {
-                    if (toPose.done()) {
+                    // on the line outside the standoff is enough: no settling at the pre-dock point
+                    if (toPose.done() || along - depth >= standoffM() && Math.abs(lateral) <= LINE_UP_TOL_M
+                            && Math.abs(-vx * ny + vy * nx) <= LINE_UP_ACROSS_MPS && Math.abs(yaw) <= LINE_UP_TOL_RAD) {
                         enter(State.WAIT_SWEEP);
                     } else if (toPose.timedOut()) {
                         fail(Refuse.TIMEOUT);
                     }
                 } else if (sweptOut) {
                     enter(State.APPROACH);
+                    vCmd = Math.max(0.0, Math.min(APPROACH_MPS, vAlongIn));
                 } else if (stateS > SWEEP_TIMEOUT_S) {
                     fail(Refuse.TIMEOUT);
                 }
@@ -193,6 +222,9 @@ public final class DockController {
                 double vWant = APPROACH_MPS;
                 if (measured) {
                     vWant = Math.min(vWant, StrictMath.sqrt(2.0 * a * Math.max(0.0, remaining)));
+                } else {
+                    vWant = Math.min(vWant, StrictMath.sqrt(CONTACT_MPS * CONTACT_MPS
+                            + 2.0 * CONTACT_BRAKE * Math.max(0.0, remaining - CONTACT_EARLY_M)));
                 }
                 vCmd = Math.min(vWant, vCmd + a * dt);
                 boolean frozen = remaining <= FREEZE_M;
@@ -204,7 +236,7 @@ public final class DockController {
                 robot(fvx, fvy, h, vFull);
                 turn = t;
                 boolean deep = measured ? remaining <= 0.005 : along <= MIN_DEPTH_M;
-                if (stateS >= STALL_ARM_S && vAlongIn < STALL_MPS) {
+                if (frozen && stateS >= STALL_ARM_S && vAlongIn < STALL_MPS) {
                     stallS += dt;
                 } else {
                     stallS = 0.0;
@@ -243,7 +275,8 @@ public final class DockController {
                 } else {
                     clear = StrictMath.hypot(x - contactX, y - contactY) >= standoffM() || stateS > 3.0;
                 }
-                if (clear) {
+                // the shovel swings by the distance from the axis
+                if (clear && (along - depth >= standoffM() || stateS > 3.0)) {
                     zero();
                     if (retrying && !backOffAsked) {
                         retrying = false;
@@ -271,8 +304,10 @@ public final class DockController {
     private void robot(double fvx, double fvy, double h, double vFull) {
         double c = StrictMath.cos(h);
         double s = StrictMath.sin(h);
-        fwd = (fvx * c + fvy * s) / vFull;
-        left = (-fvx * s + fvy * c) / vFull;
+        double v = StrictMath.hypot(fvx, fvy);
+        double k = v > 1e-9 ? (KS_POWER / v + (1.0 - KS_POWER) / vFull) : 0.0;
+        fwd = (fvx * c + fvy * s) * k;
+        left = (-fvx * s + fvy * c) * k;
     }
 
     private static double clamp(double v, double m) {

@@ -166,3 +166,10 @@ afterEvaluate {
         outputs.upToDateWhen { false }
     }
 }
+afterEvaluate {
+    tasks.register('printCp') {
+        def t = tasks.named('simMatch')
+        dependsOn 'compileDebugUnitTestJavaWithJavac', 'processDebugUnitTestJavaRes', 'bundleDebugClassesToRuntimeJar'
+        doLast { new File(rootProject.projectDir, 'cp.txt').text = (t.get().testClassesDirs + t.get().classpath).files.join(';') }
+    }
+}

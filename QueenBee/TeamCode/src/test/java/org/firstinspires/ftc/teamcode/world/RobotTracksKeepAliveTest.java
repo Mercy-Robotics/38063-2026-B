@@ -87,4 +87,13 @@ public class RobotTracksKeepAliveTest {
         }
         assertEquals("dropped, not parked on the wall", 0, tracks.size());
     }
+
+    @Test
+    public void aTrackAtTheFieldsEdgeIsAWallAndNotPublished() {
+        for (int i = 0; i < 4; i++) {
+            frame(1.5, RobotTracks.FIELD_CLAMP_M - 0.05, true, true);
+        }
+        assertEquals("held at the clamp", 1, tracks.size());
+        assertEquals("but it blocks nobody", 0, out.robotCount());
+    }
 }

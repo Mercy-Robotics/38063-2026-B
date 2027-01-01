@@ -2,6 +2,7 @@ package org.firstinspires.ftc.teamcode.sim.view;
 
 import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 import org.firstinspires.ftc.teamcode.logging.AScopeFrame;
+import org.firstinspires.ftc.teamcode.sim.SimTruth;
 import org.firstinspires.ftc.teamcode.sim.ball.Hives;
 
 /**
@@ -40,9 +41,11 @@ public final class HiveView {
 
     /** The pivot of {@code hive} in frame P (m): x, y, z into {@code out}. */
     public static void pivotP(int hive, double[] out) {
-        out[0] = hive == Hives.RED ? FieldConfig.HIVE_RED_CENTER_X_M : FieldConfig.HIVE_BLUE_CENTER_X_M;
-        out[1] = FieldConfig.FIELD_SIZE_M / 2.0;
-        out[2] = FieldConfig.HIVE_PIVOT_Z_M;
+        double u = (hive == Hives.RED ? FieldConfig.HIVE_RED_CENTER_X_M : FieldConfig.HIVE_BLUE_CENTER_X_M)
+                - FieldConfig.FIELD_SIZE_M / 2.0;
+        out[0] = SimTruth.fieldX(u, 0.0);
+        out[1] = SimTruth.fieldY(u, 0.0);
+        out[2] = SimTruth.pivotZ;
     }
 
     /** The tilt about +x_P for tip state {@code s} (rad). */

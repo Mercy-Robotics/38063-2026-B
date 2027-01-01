@@ -3,6 +3,7 @@ package org.firstinspires.ftc.teamcode.teleop;
 import org.firstinspires.ftc.teamcode.RobotState;
 import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 import org.firstinspires.ftc.teamcode.drive.AccelCaps;
+import org.firstinspires.ftc.teamcode.drive.DockController;
 import org.firstinspires.ftc.teamcode.drive.DriveToPose;
 import org.firstinspires.ftc.teamcode.game.Alliance;
 import org.firstinspires.ftc.teamcode.game.FieldFrames;
@@ -30,7 +31,7 @@ final class ParkPush {
     static final double PUSH_MAX_S = 2.5;
     private static final double REACHED_M = 0.02;
     /** The most power that holds the place after the push: the push speed on a free floor. */
-    static final double HOLD_POWER = DriveToPose.KS_POWER + PUSH_MPS / AccelCaps.FULL_POWER_SPEED_MPS;
+    static final double HOLD_POWER = DockController.KS_POWER + PUSH_MPS / AccelCaps.FULL_POWER_SPEED_MPS;
     /** Partners closer to the zone's middle than this count as centered: the nearer side wins (m). */
     static final double TIE_M = 0.03;
     /** The lane's gap to the partner, more than the camera and pose errors together (m). */
@@ -289,7 +290,7 @@ final class ParkPush {
             boost = Math.max(0.0, boost - POWER_FALL_PER_S * dt);
         }
         double full = AccelCaps.FULL_POWER_SPEED_MPS;
-        double base = DriveToPose.KS_POWER + want / full;
+        double base = DockController.KS_POWER + want / full;
         boost = Math.min(boost, PUSH_MAX_POWER - base);
         powerY = v <= LET_GO_MPS ? dir * (base + boost) : 0.0; // an unknown speed also lets go
         powerX = clamp(DriveToPose.KP_POS * (goalX - s.xM) / full, SIDE_POWER_X);

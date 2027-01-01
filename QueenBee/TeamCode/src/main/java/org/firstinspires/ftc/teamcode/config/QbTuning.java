@@ -69,7 +69,7 @@ public final class QbTuning {
 
         @KineticTunable(label = "kP", units = "power/deg", min = 0, max = 0.1, step = 0.001,
                 description = "Turret position gain. Higher = a stronger correction.")
-        public static double KP = 0.02;
+        public static double KP = 0.04;
 
         @KineticTunable(label = "kD", units = "power/(deg/s)", min = 0, max = 0.005, step = 0.0001,
                 description = "Turret damping gain. Higher = more damping.")
@@ -81,7 +81,11 @@ public final class QbTuning {
 
         @KineticTunable(label = "Field-lock kV", units = "V/(deg/s)", min = 0, max = 0.2, step = 0.001,
                 description = "Turret volts per deg/s of the field-lock rate. Higher = leads the chassis turn more.")
-        public static double KV_V_PER_DEG_S = 0.0;
+        public static double KV_V_PER_DEG_S = 0.038;
+
+        @KineticTunable(label = "Full-power speed", units = "deg/s", min = 250, max = 700, step = 5,
+                description = "Measured turret speed at power 1.0. Too low = the turret can hit its hard stops.")
+        public static double FREE_DEG_PER_S = 507.0; // MEASURE
     }
 
     /** kG first (it should hold still), then kP, then the heights. */
@@ -103,11 +107,11 @@ public final class QbTuning {
 
         @KineticTunable(label = "Up height", units = "mm", min = 2, max = 148, step = 1,
                 description = "Lift target when raised. Higher = raises higher.", whileRunning = false)
-        public static double UP_MM = 148.0;
+        public static double UP_MM = 125.0;
 
         @KineticTunable(label = "Profile speed", units = "m/s", min = 0.05, max = 1.5, step = 0.01,
                 description = "Lift motion-profile cruise speed. Higher = a faster move.")
-        public static double PROFILE_MAX_MPS = 0.5;
+        public static double PROFILE_MAX_MPS = 0.56;
     }
 
     public static final class Intake {
@@ -116,7 +120,7 @@ public final class QbTuning {
 
         @KineticTunable(label = "Roller power", units = "power", min = 0, max = 1, step = 0.05,
                 description = "Intake roller power while collecting. Higher = a faster roller.")
-        public static double ROLLER_POWER = 1.0;
+        public static double ROLLER_POWER = 0.65;
     }
 
     public static final class Indexer {
@@ -124,8 +128,8 @@ public final class QbTuning {
         }
 
         @KineticTunable(label = "Forward power", units = "power", min = 0, max = 1, step = 0.05,
-                description = "Indexer power forward. Higher = feeds faster.")
-        public static double FORWARD_POWER = 0.9;
+                description = "Indexer power forward. Higher = feeds faster, up to the motor's 10 V limit.")
+        public static double FORWARD_POWER = 1.0;
     }
 
     /** Run one ball of each type past S1 and copy the pass length. */
@@ -200,7 +204,7 @@ public final class QbTuning {
 
         @KineticTunable(label = "DRAIN", units = "deg", min = 4, max = 13, step = 0.25,
                 description = "DRAIN tilt from INSERT. Higher = a steeper tilt, balls roll sooner.")
-        public static double DRAIN_DEG = 9.0; // VERIFY
+        public static double DRAIN_DEG = 13.0; // VERIFY
 
         @KineticTunable(label = "Pull bench passed",
                 description = "Set true only after the shovel bench test passes. false = FLOWER pulls refused under match lock.", whileRunning = false)
@@ -286,8 +290,8 @@ public final class QbTuning {
                 description = "A wall laser reading up to this range can be a robot. 0 = off (until the lasers are calibrated).")
         public static double WALL_ROBOT_RANGE_M = 0.0; // MEASURE
 
-        @KineticTunable(label = "Partner preset", min = 0, max = 6, step = 1,
-                description = "Partner preset P0 to P6 (0 = unknown, the safe default).", whileRunning = false)
+        @KineticTunable(label = "Partner preset", min = 0, max = 7, step = 1,
+                description = "Partner preset P0 to P7 (0 = unknown, the safe default).", whileRunning = false)
         public static int PARTNER_PRESET = 0;
     }
 
@@ -329,12 +333,12 @@ public final class QbTuning {
         public static double DPSI_DEG = 0.0; // MEASURE
 
         @KineticTunable(label = "Command to release, POLLEN", units = "s", min = 0.02, max = 0.4, step = 0.005,
-                description = "POLLEN time from the gate command to release. Higher = more lead for motion.")
-        public static double CMD_TO_RELEASE_POLLEN_S = 0.12; // MEASURE
+                description = "POLLEN time from the gate command to release, lift down. Higher = more lead for motion.")
+        public static double CMD_TO_RELEASE_POLLEN_S = 0.15; // MEASURE
 
         @KineticTunable(label = "Command to release, NECTAR", units = "s", min = 0.02, max = 0.4, step = 0.005,
-                description = "NECTAR time from the gate command to release. Higher = more lead for motion.")
-        public static double CMD_TO_RELEASE_NECTAR_S = 0.12; // MEASURE
+                description = "NECTAR time from the gate command to release, lift down. Higher = more lead for motion.")
+        public static double CMD_TO_RELEASE_NECTAR_S = 0.15; // MEASURE
 
         @KineticTunable(label = "Calibration stage", min = 0, max = 4, step = 1,
                 description = "Shot calibration stage reached, 0 (C0) to 4 (C4). AUTO_SCORE and AUTO fire from 2 (C2).", whileRunning = false)
@@ -342,7 +346,7 @@ public final class QbTuning {
 
         @KineticTunable(label = "Auto-fire min P", min = 0, max = 1, step = 0.01,
                 description = "AUTO_SCORE fires at or above this P(make). Higher = fires less often, surer.")
-        public static double AUTO_FIRE_MIN_P = 0.80;
+        public static double AUTO_FIRE_MIN_P = 0.70;
     }
 
     public static final class Autonomy {
@@ -394,6 +398,10 @@ public final class QbTuning {
         @KineticTunable(label = "Disable hood",
                 description = "Hood held at stow (shots refused). false = normal; true = off.", whileRunning = false)
         public static boolean DISABLE_HOOD = false;
+
+        @KineticTunable(label = "Disable FLOWER check",
+                description = "Camera FLOWER check off, for yellow FLOWER pipes. LT in INIT also flips it. false = normal; true = off.", whileRunning = false)
+        public static boolean DISABLE_FLOWER_CHECK = false;
     }
 
     /** Kinetic's built-in tests, read once at startup by {@code kinetic/KineticSetup}. */
