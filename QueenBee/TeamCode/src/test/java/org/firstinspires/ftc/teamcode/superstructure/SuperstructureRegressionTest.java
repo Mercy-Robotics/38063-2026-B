@@ -19,6 +19,25 @@ public class SuperstructureRegressionTest {
 
     /** START in MANUAL with no count entered: the wheel waits for a counted ball or an asked shot. */
     /** An OpMode that ends in a turn: the next one pushes no ball at the gate until the driver has looked. */
+    /** The gate's servo turns on through a slow loop: the finger still ends shut. */
+    @Test
+    public void aSlowLoopDoesNotCarryTheFingerPastClosed() {
+        SuperRig r = new SuperRig();
+        r.startTeleOp();
+        r.loop();
+        GateCrank gate = r.sup.gate;
+        assertTrue(gate.feed(r.ctx.tS, false));
+        gate.update(r.ctx.tS, 0.0, true, false); // the ball's edge sets the phase
+        double turns = gate.releasePhase;
+        for (int k = 0; k < 50 && gate.state() != GateCrank.State.IDLE; k++) {
+            double dt = k == 2 ? 0.12 : DT;
+            turns += gate.rateTurnsPerS * gate.power() / gate.feedPower * dt; // the command held over the loop
+            r.loop(dt);
+        }
+        assertEquals(GateCrank.State.IDLE, gate.state());
+        assertEquals("one loop's travel at most", 1.0, turns, 1.05 * gate.rateTurnsPerS * DT);
+    }
+
     @Test
     public void aGateLeftOpenIsNotClosedInTheNextOpMode() {
         SuperRig first = new SuperRig();

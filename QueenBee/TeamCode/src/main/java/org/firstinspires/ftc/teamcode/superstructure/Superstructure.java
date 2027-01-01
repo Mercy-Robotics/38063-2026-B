@@ -303,7 +303,7 @@ public final class Superstructure implements SuperStep {
         aim.update(aimArgs);
         s.aim = aim.state();
 
-        fillFire(state, req, s, g, t, dt);
+        fillFire(state, req, s, g, t, ctx.dtS); // the gate servo turns in real time
         fireArgs.batteryV = in.hub.batteryV;
         fire.update(fireArgs, s);
         if (fire.dipWithoutEdge()) {
