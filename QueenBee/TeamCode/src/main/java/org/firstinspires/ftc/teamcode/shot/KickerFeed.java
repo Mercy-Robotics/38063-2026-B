@@ -27,6 +27,11 @@ public final class KickerFeed {
         return Math.sqrt(Math.max(0.0, full * full - THROW_MPS * THROW_MPS * (1.0 - frac * frac)));
     }
 
+    /** False: do not fire. The lift goes down for a score (see {@code LiftMachine}), which speeds the feed up. */
+    public boolean reaches(double liftM, double frac) {
+        return speed(raised(liftM), frac) >= params.feedMinMps;
+    }
+
     /** Added to the measured command-to-release time, which is taken with the lift down and no sag (s). */
     public double lateS(boolean raised, double frac) {
         return climbS(raised, frac) - climbS(false, 1.0);

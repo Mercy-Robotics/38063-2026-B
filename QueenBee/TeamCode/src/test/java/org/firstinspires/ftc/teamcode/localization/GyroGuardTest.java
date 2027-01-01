@@ -125,6 +125,57 @@ public class GyroGuardTest {
         assertFalse(t.sig.ownInitZero);
     }
 
+    /** START and sticks right after the zero was asked for: the gyro calibrates on the move. */
+    @Test
+    public void drivingOffBeforeTheZeroLandsIsSuspectUntilAStillZero() {
+        loops(5);
+        g.initConfirm();
+        while (zeroStarts == 0) {
+            loop();
+        }
+        loops(5);
+        g.start();
+        loop();
+        assertFalse("START alone is no reason", t.sig.headingSuspect);
+        commandedStill = false;
+        for (int k = 0; k < 100; k++) {
+            t.move(0.01, 0.0);
+            loop();
+            assertTrue("loop " + k, t.sig.headingSuspect);
+            assertFalse("loop " + k + ": trusted as a still zero", t.sig.resetSeen && t.sig.ownInitZero);
+        }
+        commandedStill = true;
+        while (zeroStarts == 1) {
+            loop();
+        }
+        commandedStill = false;
+        seconds(1.0);
+        assertTrue("the recovery zero was driven off too", t.sig.headingSuspect);
+        commandedStill = true;
+        seconds(3.0);
+        assertFalse(t.sig.headingSuspect);
+    }
+
+    @Test
+    public void drivingOffAfterTheZeroLandedKeepsTheHeading() {
+        loops(5);
+        g.initConfirm();
+        while (zeroStarts == 0) {
+            loop();
+        }
+        g.start();
+        while (g.zeroInProgress()) {
+            loop();
+        }
+        commandedStill = false;
+        for (int k = 0; k < 100; k++) {
+            t.move(0.01, 0.0);
+            loop();
+            assertFalse(t.sig.headingSuspect);
+        }
+        assertEquals(GyroState.OK, g.state());
+    }
+
     @Test
     public void podsOverEightTicksInASecondAreNotStill() {
         g.initConfirm();

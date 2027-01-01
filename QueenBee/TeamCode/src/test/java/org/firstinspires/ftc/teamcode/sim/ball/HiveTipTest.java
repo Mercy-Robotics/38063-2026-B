@@ -59,7 +59,7 @@ public class HiveTipTest {
             }
             ShotTruthWorld w = new ShotTruthWorld(ShotTruthWorld.Kind.NOMINAL, seed, ShotRig.RobotModel.robotValues());
             world = w;
-            air = new AirPhysics(balls, new Start(), 0L, w);
+            air = new AirPhysics(balls, new Start(), 0L, w.corCell, w.muCell);
             ShotTruthWorld.Ball tb = new ShotTruthWorld.Ball();
             SplittableRandom r = new SplittableRandom(seed);
             int n = 0;

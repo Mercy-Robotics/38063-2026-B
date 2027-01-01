@@ -39,6 +39,7 @@ public final class ShotRig {
     public double sigmaWheelLoopRel = 0.003;
     public double readToWriteS = 0.015;
     public double fixAgeS = 0.2;
+    public double batteryV = 12.6;
 
     public final ShotTruthWorld world;
     public final CellContact.Cell cell;
@@ -79,7 +80,7 @@ public final class ShotRig {
         this.world = world;
         this.cell = fieldCell(HiveModel.FIT_AUD_UP);
         cell.addTo(scene, world.corCell, world.muCell);
-        scene.add(new ContactShape.Ground(0.0, world.corTile, world.muTile));
+        scene.add(new ContactShape.Ground(0.0, ShotTruthWorld.COR_TILE, ShotTruthWorld.MU_TILE));
         this.launch = RobotModel.truthLaunch();
         this.rigRng = new ShotTruthWorld.Rng(world.seed * 31L + 7L);
         known.alliance = 0;
@@ -462,7 +463,7 @@ public final class ShotRig {
         in.loopOverrun = false;
         in.ehLost = false;
         in.batteryValid = true;
-        in.batteryV = 12.6;
+        in.batteryV = batteryV;
         in.holdFire = false;
         in.matchPhaseCode = MatchInputs.Phase.RUNNING.ordinal();
         in.opModeKindCode = MatchInputs.Kind.TELEOP.ordinal();
