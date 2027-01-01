@@ -82,7 +82,7 @@ public final class PassMeter {
         if (pushed < more) { // not when NaN
             more = pushed;
         }
-        return 1 + Math.max(0, (int) Math.round(more)); // NaN rounds to 0
+        return 1 + Math.max(0, (int) Math.floor(more + nextBallFrac)); // NaN gives 0
     }
 
     public int onEnd(double ticks, double intakeTicks, BallType type) {
@@ -97,6 +97,9 @@ public final class PassMeter {
         startTicks = Double.NaN;
         seenTicks = Double.NaN;
     }
+
+    /** A further ball counts from {@code 1 - nextBallFrac} of its diameter on: more than half counts a doubtful one. */
+    public double nextBallFrac = 0.5;
 
     public boolean open() {
         return open;

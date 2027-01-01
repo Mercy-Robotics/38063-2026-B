@@ -81,6 +81,9 @@ public final class IndexMachine {
     public double nextBallPower = 0.4;
     public double lastBallPower = 0.25;
 
+    /** The last ball that fits is counted this early, so the intake stops before one too many. */
+    public double lastBallFrac = 0.8;
+
     public final PassMeter pass = new PassMeter();
     private static final String[] NAMES = {"Intake.ROLLER_POWER", "Indexer.FORWARD_POWER"};
     private final Tunables tunables = new Tunables(NAMES);
@@ -137,6 +140,7 @@ public final class IndexMachine {
         }
 
         boolean reversing = in.reverseRoller || in.gentleReverse || in.reverseIndexer;
+        pass.nextBallFrac = s.heldCount >= in.countCap - 1 ? lastBallFrac : 0.5;
         if (in.s1PassStart && !reversing && !reverseSeen && pass.resume(in.rollerTicks, in.intakeTicks)) {
             purgeDirty = true; // the same ball, seen again past one of its holes
         } else if (in.s1PassStart) {
