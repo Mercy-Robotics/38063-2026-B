@@ -45,6 +45,7 @@ public class FlowerHandoffTest {
         carry.pulled = 0b0001;
         carry.left = 0b1110;
         carry.cellThirds = 18;
+        carry.hiveSide = 0;
         carry.writtenNs = clock.nowNs();
     }
 
@@ -59,6 +60,7 @@ public class FlowerHandoffTest {
         MatchInputs m = teleOp(1600, true); // 32 s of INIT
         assertMasks(0b0001, 0b1110, m);
         assertEquals(18, m.cellThirds);
+        assertEquals("the up CELL comes over, for a dead Limelight", 0, m.hiveSide);
         assertFalse("used up", carry.valid);
         assertMasks(0, 0, teleOp(2, false));
     }
@@ -68,6 +70,7 @@ public class FlowerHandoffTest {
         MatchInputs m = teleOp(2, false);
         assertMasks(0, 0, m);
         assertEquals(-1, m.cellThirds);
+        assertEquals(-1, m.hiveSide);
         autoEnded();
         clock.advanceMs(31_000);
         assertMasks(0, 0, teleOp(2, true));

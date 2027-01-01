@@ -86,14 +86,14 @@ public class LiftMachineTest {
     }
 
     @Test
-    public void raiseOnlyWhenStill() {
+    public void aFastRobotRaisesOnlyOnAPlannedDrive() {
         m.setZero(0);
         in.started = true;
         in.upHold = true;
-        in.robotSpeedMps = 2.0 * m.manualStillMps;
+        in.robotSpeedMps = 2.0 * m.upMaxMps;
         at(0.0);
         assertEquals(m.downM, m.goalM(), 0.0);
-        in.robotSpeedMps = 0.0;
+        in.planned = true;
         at(0.02);
         assertEquals(m.upM, m.goalM(), 0.0);
         assertEquals(SuperState.Lift.MOVING, m.state());
@@ -227,10 +227,10 @@ public class LiftMachineTest {
         in.upHold = true;
         at(0.0);
         assertEquals(m.upM, m.goalM(), 0.0);
-        in.robotSpeedMps = 0.9 * m.stayUpMps;
+        in.robotSpeedMps = 0.9 * m.upMaxMps;
         at(0.02);
         assertEquals(m.upM, m.goalM(), 0.0);
-        in.robotSpeedMps = 1.1 * m.stayUpMps;
+        in.robotSpeedMps = 1.1 * m.upMaxMps;
         at(0.04);
         assertEquals(m.downM, m.goalM(), 0.0);
     }

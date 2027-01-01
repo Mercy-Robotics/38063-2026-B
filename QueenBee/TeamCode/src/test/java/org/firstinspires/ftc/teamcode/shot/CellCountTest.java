@@ -115,7 +115,7 @@ public class CellCountTest {
             int fit = t < 5.0 ? HiveModel.FIT_AUD_UP : t < 5.8 ? HiveModel.FIT_NEITHER : HiveModel.FIT_REAR_UP;
             m.reportFit(red, fit, ns);
             c.update(t, m.audUp(red), m.midTip(red, ns), t - m.seenAgeS(red, ns));
-            if (m.audUp(red) && t > 0.5 + CellCount.BURST_S) { // the pre-loads go as one burst
+            if (m.audUp(red)) {
                 assertTrue("held at " + t, c.hold(t, false, 20.0));
             }
         }

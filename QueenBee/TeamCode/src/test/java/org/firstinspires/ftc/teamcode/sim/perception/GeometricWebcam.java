@@ -144,9 +144,6 @@ public final class GeometricWebcam implements SimWebcamModel {
     @Override
     public boolean capture(SimWorld world, WebcamInputs in) {
         long now = world.nowNs();
-        if ("webcam".equals(System.getProperty("off"))) { // dead for the whole match
-            return false;
-        }
         if (enabled && mode != WebcamOutputs.MODE_OFF) {
             double fps = fpsCap > 0 ? Math.min(opt.fps, fpsCap) : opt.fps;
             long period = (long) (1e9 / Math.max(1.0, fps));

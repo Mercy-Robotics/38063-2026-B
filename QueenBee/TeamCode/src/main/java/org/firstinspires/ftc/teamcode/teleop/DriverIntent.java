@@ -49,6 +49,7 @@ public final class DriverIntent implements RequestSource {
     private Alliance alliance = Alliance.RED;
     private boolean allianceSet;
     private int countEntry = Requests.NO_COUNT_ENTRY;
+    private boolean countByDriver;
     private boolean fieldCentric = true;
     private boolean running;
     private boolean stopped;
@@ -90,6 +91,7 @@ public final class DriverIntent implements RequestSource {
         alliance = Alliance.RED;
         allianceSet = false;
         countEntry = Requests.NO_COUNT_ENTRY;
+        countByDriver = false;
         fieldCentric = true;
         running = false;
         stopped = false;
@@ -164,11 +166,17 @@ public final class DriverIntent implements RequestSource {
         if (modes.mode() != before) {
             feedback.cue(Feedback.modeCue(modes.mode()), Feedback.PAD1, tS);
         }
+        // AUTO's hand-off stands until the driver enters a count, which starts from it
+        if (!countByDriver) {
+            countEntry = in.match.heldCount;
+        }
         if (reader.pressed(Bindings.Job.COUNT_UP)) {
             countEntry = Math.min(COUNT_MAX, (countEntry < 0 ? 0 : countEntry) + 1);
+            countByDriver = true;
         }
         if (reader.pressed(Bindings.Job.COUNT_DOWN)) {
             countEntry = Math.max(0, (countEntry < 0 ? 0 : countEntry) - 1);
+            countByDriver = true;
         }
         out.countEntry = countEntry;
         out.mode = modes.mode();

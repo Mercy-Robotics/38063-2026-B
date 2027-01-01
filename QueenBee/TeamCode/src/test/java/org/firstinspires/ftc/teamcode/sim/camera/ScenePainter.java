@@ -52,6 +52,9 @@ final class ScenePainter {
         double spin;
     }
 
+    /** The pipes stand on the FLOWER's ring (the official model), above the opening. */
+    private static final double PIPE_FROM_M = 0.108;
+
     private static final class Pipe {
         double x;
         double y;
@@ -141,7 +144,7 @@ final class ScenePainter {
             }
             double t = (-b - Math.sqrt(q)) / a;
             double z = o[2] + t * d[2];
-            if (t > 0.0 && t < best && z >= 0.0 && z <= p.height) {
+            if (t > 0.0 && t < best && z >= PIPE_FROM_M && z <= p.height) {
                 best = t;
                 color = shade(p.color, unit(ox + t * d[0], oy + t * d[1], 0.0), d, light);
             }

@@ -22,6 +22,8 @@ final class FlowerCheck {
     /** The pipes beside the POLLEN, both together: their width (m), and the share of them a readable frame shows. */
     private static final double PIPES_WIDE_M = 0.053;
     private static final double MIN_PIPES = 0.7; // MEASURE
+    /** The pipes start above the ring, the official model (m): a view of the opening below it alone cannot be judged. */
+    private static final double PIPES_FROM_M = 0.108;
 
     private final CameraModel camera;
     private final FlowerBelief flowers;
@@ -54,8 +56,10 @@ final class FlowerCheck {
         if (depth <= 1e-3) {
             return;
         }
-        double pipesPx = MIN_PIPES * PIPES_WIDE_M * camera.fxPx() / depth * box[3];
-        if (w.flowerColumnPx - w.flowerYellowPx < pipesPx) {
+        double top = StaticMap.flowerSlotBottomZ(slots);
+        double pipes = (top - PIPES_FROM_M) / (top - StaticMap.flowerSlotBottomZ(0));
+        double pipesPx = MIN_PIPES * PIPES_WIDE_M * camera.fxPx() / depth * box[3] * pipes;
+        if (pipes <= 0.0 || w.flowerColumnPx - w.flowerYellowPx < pipesPx) {
             return; // too dark, or something is in front: nothing yellow does not mean empty
         }
         double dPx = camera.fxPx() * FieldConfig.PIECE_POLLEN_DIAMETER_M / depth;

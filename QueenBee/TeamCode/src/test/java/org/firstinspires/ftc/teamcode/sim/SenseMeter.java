@@ -103,7 +103,6 @@ public final class SenseMeter {
             frames++;
         }
         lastAge = w.frameAgeS();
-        tooMany(r.world.balls(), w, r.world, r.robot.state());
         look(r.world.balls(), r.world, Double.isNaN(lastS) ? 0 : t - lastS);
         if (t >= nextBallS) {
             nextBallS = t + 0.5;
@@ -182,31 +181,6 @@ public final class SenseMeter {
     private final org.firstinspires.ftc.teamcode.perception.CameraModel cam =
             org.firstinspires.ftc.teamcode.perception.CameraModel.fromConfig();
     private final double[] px = new double[2];
-
-    private int tooMany;
-
-    /** One line per G407: what the robot believed when a fifth ball came in. */
-    private void tooMany(BallWorld bw, WorldView w, SimWorld world, org.firstinspires.ftc.teamcode.RobotState s) {
-        int now = bw.referee().fouls(org.firstinspires.ftc.teamcode.sim.ball.Referee.Rule.G407);
-        if (now > tooMany) {
-            int known = 0;
-            int there = 0;
-            double c = Math.cos(world.chassis.headingRad);
-            double sn = Math.sin(world.chassis.headingRad);
-            double mx = world.chassis.xM + 0.35 * c;
-            double my = world.chassis.yM + 0.35 * sn;
-            for (int i = 0; i < w.ballCount(); i++) {
-                known += Math.hypot(w.ballXM(i) - mx, w.ballYM(i) - my) < 0.4 && w.ballConf(i) >= 0.3 ? 1 : 0;
-            }
-            for (int i = 0; i < bw.size(); i++) {
-                there += bw.ball(i).where == Ball.Where.FLOOR && Math.hypot(bw.ball(i).x - mx, bw.ball(i).y - my) < 0.4 ? 1 : 0;
-            }
-            System.out.printf("G407AT %.1f robot %.2f %.2f %.0f true %d believed held %d limit %d index %s shovel %s, balls by the mouth: %d, known %d%n",
-                    world.nowNs() * 1e-9, world.chassis.xM, world.chassis.yM, Math.toDegrees(world.chassis.headingRad), bw.controlled(),
-                    s.sup.heldCount, s.sup.limitCount(), s.sup.index, s.sup.shovel, there, known);
-        }
-        tooMany = now;
-    }
 
     private void look(BallWorld bw, SimWorld world, double dt) {
         double c = Math.cos(world.chassis.headingRad);

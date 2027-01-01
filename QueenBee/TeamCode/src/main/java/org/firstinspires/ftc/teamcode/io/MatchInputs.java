@@ -41,6 +41,8 @@ public final class MatchInputs implements LogFields {
     public int cellThirds = -1;
     /** TeleOp: the side of our HIVE that was up after AUTO, 1 = audience, 0 = rear; below 0 = unknown. Used without a Limelight. */
     public int hiveSide = -1;
+    /** TeleOp: the balls AUTO left aboard; below 0 = unknown, or too old. */
+    public int heldCount = -1;
     /** TeleOp: how many loose balls AUTO hands over in {@link #looseBalls}; below 0 = no hand-over. */
     public int looseCount = -1;
     /** Each ball as {@code BallTracker.pack} makes it. */
@@ -66,6 +68,7 @@ public final class MatchInputs implements LogFields {
         r.putInt(flowersLeft);
         r.putInt(cellThirds);
         r.putInt(hiveSide);
+        r.putInt(heldCount);
         r.putInt(looseCount);
         r.putInts(looseBalls, MAX_LOOSE);
     }
@@ -89,6 +92,7 @@ public final class MatchInputs implements LogFields {
         flowersLeft = r.getInt();
         cellThirds = r.getInt();
         hiveSide = r.getInt();
+        heldCount = r.getInt();
         looseCount = r.getInt();
         r.getInts(looseBalls, MAX_LOOSE);
     }

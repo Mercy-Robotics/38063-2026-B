@@ -71,6 +71,22 @@ public class IndexMachineTest {
     }
 
     @Test
+    public void theFourthBallTurnsTheRollerBackForAMoment() {
+        known(3);
+        in.collect = true;
+        step();
+        assertTrue(m.intakePower() > 0.0);
+        in.s1PassStart = true;
+        step();
+        assertEquals(4, s.heldCount);
+        assertEquals(m.intakeReversePower, m.intakePower(), 1e-9);
+        for (int i = 0; i < 15; i++) {
+            step();
+        }
+        assertEquals(0.0, m.intakePower(), 1e-9);
+    }
+
+    @Test
     public void s1CountsAtTheStartAndTypesAtTheEnd() {
         known(0);
         in.collect = true;
@@ -107,7 +123,7 @@ public class IndexMachineTest {
         ticks += 3.0 * m.pass.passLenPollenTicks;
         step();
         assertEquals(4, s.heldCount);
-        assertEquals(0.0, m.intakePower(), 0.0);
+        assertEquals("a fifth that touches it goes back out", m.intakeReversePower, m.intakePower(), 0.0);
     }
 
     @Test
@@ -233,6 +249,7 @@ public class IndexMachineTest {
 
     @Test
     public void stagingRunsTheIndexerUntilS2OrTheTimeout() {
+        m.holeS = 10.0; // the timeout alone: by itself the ball is taken to be at the gate long before it
         known(1);
         step();
         assertEquals(SuperState.Index.STAGING, m.state());
@@ -252,11 +269,14 @@ public class IndexMachineTest {
 
     @Test
     public void aFailedStagingIsPurgedToZeroWithoutACollect() {
+        m.holeS = 10.0; // the timeout alone: by itself the ball is taken to be at the gate long before it
         known(2);
         step();
         t += m.stageTimeoutS;
         step();
         assertFalse(s.countKnown);
+        step();
+        t += m.purgeBackS; // first a moment backward
         step();
         assertEquals("the lane runs", m.indexerForwardPower, m.indexerPower(), 0.0);
         assertEquals("the intake does not", 0.0, m.intakePower(), 0.0);
@@ -273,7 +293,21 @@ public class IndexMachineTest {
         assertEquals(0.0, m.intakePower(), 0.0);
         t += m.throatS;
         step();
-        assertEquals(m.intakePower, m.intakePower(), 0.0);
+        assertEquals(m.nextBallPower, m.intakePower(), 0.0);
+    }
+
+    @Test
+    public void theRollerClearsTheThroatAfterCollecting() {
+        known(1);
+        in.s2Blocked = true;
+        in.collect = true;
+        step();
+        in.collect = false;
+        step();
+        assertEquals(m.nextBallPower, m.intakePower(), 0.0);
+        t += m.throatClearS;
+        step();
+        assertEquals(0.0, m.intakePower(), 0.0);
     }
 
     @Test
