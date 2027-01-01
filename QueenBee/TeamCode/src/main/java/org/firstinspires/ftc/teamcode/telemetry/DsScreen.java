@@ -25,7 +25,9 @@ import org.firstinspires.ftc.teamcode.teleop.TeleOpProgram;
 public final class DsScreen {
     public static final double RATE_HZ = 5.0;
     /** Lines after PLAY. */
-    public static final int PLAY_LINES = 6;
+    public static final int PLAY_LINES = 7;
+    /** The loop line covers this long (s). */
+    private static final double LOOP_WINDOW_S = 3.0;
     /** The Pit switches that the INIT screen names when they are on. */
     private static final String[] DISABLES = {
         "DISABLE_FORCED_PARK", "DISABLE_LIFT", "DISABLE_SHOVEL", "DISABLE_WEBCAM", "DISABLE_INTAKE",
@@ -43,6 +45,9 @@ public final class DsScreen {
         public double timeLeftS = Double.NaN;
         /** Null before the first loop. */
         public SuperState sup;
+        /** The loop period over the last full window (ms; NaN: none yet). */
+        public double loopAvgMs = Double.NaN;
+        public double loopWorstMs;
         /** The first reason that blocks the shot, or null. */
         public boolean shotReady;
         public String fireReason;
@@ -76,6 +81,9 @@ public final class DsScreen {
     private final int[] disableSlots = new int[DISABLES.length];
     private CharSequence alert;
     private double nextS = Double.NEGATIVE_INFINITY;
+    private double loopSumS;
+    private double loopMaxS;
+    private int loops;
     public DsScreen(TuningView view) {
         this.view = view;
         for (int i = 0; i < DISABLES.length; i++) {
@@ -108,6 +116,7 @@ public final class DsScreen {
         d.mode = intent.mode();
         d.alliance = intent.alliance();
         d.sup = s.sup;
+        loop(ctx.dtS);
         double end = intent.forcedPark().teleEndS();
         d.timeLeftS = Double.isNaN(end) ? Double.NaN : end - ctx.tS;
         d.shotReady = (s.sup.ledFlags & SuperState.LED_SHOT_READY) != 0;
@@ -132,6 +141,23 @@ public final class DsScreen {
             }
         }
         return update(ctx.tS);
+    }
+
+    /** One loop period (s); every full window replaces the average and the worst. */
+    void loop(double dtS) {
+        if (!(dtS > 0.0)) {
+            return;
+        }
+        loopSumS += dtS;
+        loopMaxS = Math.max(loopMaxS, dtS);
+        loops++;
+        if (loopSumS >= LOOP_WINDOW_S) {
+            in.loopAvgMs = 1000.0 * loopSumS / loops;
+            in.loopWorstMs = 1000.0 * loopMaxS;
+            loopSumS = 0.0;
+            loopMaxS = 0.0;
+            loops = 0;
+        }
     }
 
     /** Rebuilds the text when due. Returns true when it did. */
@@ -201,6 +227,13 @@ public final class DsScreen {
             sb.append(in.endgame);
         } else {
             sb.append("OK");
+        }
+        newLine();
+        sb.append("Loop ");
+        if (Double.isNaN(in.loopAvgMs)) {
+            sb.append("--");
+        } else {
+            sb.append(Math.round(in.loopAvgMs)).append(" ms, worst ").append(Math.round(in.loopWorstMs));
         }
     }
 

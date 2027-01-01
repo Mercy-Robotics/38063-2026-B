@@ -526,6 +526,12 @@ final class Fakes {
 
     static final class Color implements Dev.Color {
         int reads;
+        boolean fast = true;
+
+        @Override
+        public boolean fast() {
+            return fast;
+        }
 
         @Override
         public void read(double[] out) {

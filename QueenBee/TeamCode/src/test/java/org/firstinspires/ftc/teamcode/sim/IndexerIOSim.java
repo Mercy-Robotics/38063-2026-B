@@ -13,7 +13,7 @@ import org.firstinspires.ftc.teamcode.sim.ball.S1Model;
  */
 public final class IndexerIOSim implements IndexerIO {
     /** What S1 reports with nothing in front of it [est]. */
-    static final double EMPTY_DIST_MM = 200.0;
+    private final java.util.SplittableRandom empty = new java.util.SplittableRandom(1L);
 
     private final SimBus bus;
 
@@ -32,11 +32,20 @@ public final class IndexerIOSim implements IndexerIO {
         in.overCurrent = balls != null && eh.ok && bus.world.indexer.overCurrent;
         in.s2Blocked = balls != null ? balls.s2BlockedAt(ch.sampleNs) : ch.s2Blocked;
         in.sampleNs = eh.sampleNs;
-        if (bus.s1Enabled) {
+        if (bus.s1Enabled && bus.world.s1Fault == SimWorld.S1Fault.THROWS) {
+            in.s1ReadNs = bus.read(TxKind.I2C_READ, bus.devS1);
+            in.s1Fresh = false;
+            in.connected = false;
+        } else if (bus.s1Enabled && bus.world.s1Fault == SimWorld.S1Fault.ZEROS) {
+            // what the hardware class reports for the SDK's zeros: no distance, the colors it had
             in.s1ReadNs = bus.read(TxKind.I2C_READ, bus.devS1);
             in.s1Fresh = true;
-            if (balls != null) {
-                S1Model s1 = balls.readS1(in.s1ReadNs);
+            in.s1DistMm = Double.NaN;
+        } else if (bus.s1Enabled) {
+            in.s1ReadNs = bus.read(TxKind.I2C_READ, bus.devS1); // one block read, as the hardware class makes
+            S1Model s1 = balls != null ? balls.readS1(in.s1ReadNs) : null;
+            in.s1Fresh = true;
+            if (s1 != null) {
                 in.s1Red = s1.red;
                 in.s1Green = s1.green;
                 in.s1Blue = s1.blue;
@@ -47,7 +56,7 @@ public final class IndexerIOSim implements IndexerIO {
                 in.s1Green = 0;
                 in.s1Blue = 0;
                 in.s1Alpha = 0;
-                in.s1DistMm = EMPTY_DIST_MM;
+                in.s1DistMm = S1Model.emptyMm(empty);
             }
         } else {
             in.s1Fresh = false;

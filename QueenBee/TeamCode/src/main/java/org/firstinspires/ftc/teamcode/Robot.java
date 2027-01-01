@@ -19,6 +19,7 @@ import org.firstinspires.ftc.teamcode.drive.DriveStep;
 import org.firstinspires.ftc.teamcode.drive.SticksDrive;
 import org.firstinspires.ftc.teamcode.io.DriveOutputs;
 import org.firstinspires.ftc.teamcode.io.I2cSchedule;
+import org.firstinspires.ftc.teamcode.io.IndexerIO;
 import org.firstinspires.ftc.teamcode.io.Inputs;
 import org.firstinspires.ftc.teamcode.io.MatchInputs;
 import org.firstinspires.ftc.teamcode.io.Outputs;
@@ -108,6 +109,8 @@ public final class Robot {
     private final int pinpointLostAlert;
     private final int headingImuAlert;
     private final int pinpointConfigAlert;
+    private final int s1Alert;
+    private final int s1Device;
     /** The match-log line of each localization event bit; null for the frequent ones. */
     private final String[] eventLines = new String[LocSignals.EVENT_COUNT];
     private final int longGapAlert;
@@ -164,6 +167,8 @@ public final class Robot {
         pinpointLostAlert = alerts.register("LOC_PINPOINT_LOST", Alerts.Level.ERROR);
         headingImuAlert = alerts.register("LOC_HEADING_SOURCE_IMU", Alerts.Level.WARNING);
         pinpointConfigAlert = alerts.register("LOC_PINPOINT_CONFIG_FAILED", Alerts.Level.WARNING);
+        s1Alert = alerts.register("S1_NOT_WORKING_COUNT_THE_BALLS", Alerts.Level.WARNING);
+        s1Device = parts.faults().register(IndexerIO.S1_DEVICE);
         for (int b = 0; b < LocSignals.EVENT_COUNT; b++) {
             long bit = 1L << b;
             boolean frequent = bit == LocSignals.EVT_ODOM_REFUSED || bit == LocSignals.EVT_IMU_REFUSED
@@ -460,6 +465,7 @@ public final class Robot {
         alerts.set(pinpointLostAlert, q.pinpointLost());
         alerts.set(headingImuAlert, p.headingSource == PoseState.HeadingSource.IMU);
         alerts.set(pinpointConfigAlert, loc.pinpointSetup().configFailed());
+        alerts.set(s1Alert, !parts.faults().connected(s1Device));
         long events = sig.events;
         if (events != 0L && recorderOn) {
             for (int b = 0; b < LocSignals.EVENT_COUNT; b++) {

@@ -37,7 +37,7 @@ public final class IndexerIOHardware implements IndexerIO {
         this.loop = loop;
         this.tx = tx;
         this.faults = faults;
-        this.s1Id = faults.register("S1 Color V3");
+        this.s1Id = faults.register(S1_DEVICE);
         if (s1 == null) {
             faults.setConnected(s1Id, false);
         }
@@ -72,7 +72,7 @@ public final class IndexerIOHardware implements IndexerIO {
                 in.s1Alpha = (int) color[3];
                 in.s1DistMm = color[4];
                 in.s1Fresh = true;
-                faults.setConnected(s1Id, true);
+                faults.setConnected(s1Id, s1.fast());
             } catch (Throwable t) {
                 ok = false;
                 faults.fault(s1Id);
