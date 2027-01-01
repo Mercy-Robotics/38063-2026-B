@@ -33,8 +33,10 @@ def one(seed):
     root = os.getcwd()
     cp = os.pathsep.join(f'{root}/lab/{n}' for n in open('lab/cp.txt').read().split('\n'))
     cmd = ['java', '-Xmx3g', '-Dqb.timing=report', *shlex.split(E['FLAGS'])]
-    if E.get('REC') == 'true':
-        cmd.append(f'-Drec={root}/out/s{seed}.wpilog')
+    # the ball check needs a recording, kept only when asked for
+    keep = 'out' if E.get('REC') == 'true' else 'tmp-rec'
+    os.makedirs(keep, exist_ok=True)
+    cmd.append(f'-Drec={root}/{keep}/s{seed}.wpilog')
     cmd += ['-cp', cp, 'org.firstinspires.ftc.teamcode.sim.auto.' + E['CLS'],
             *shlex.split(E['ARGS'].replace('{s}', str(seed)))]
     with open(f'out/s{seed}.txt', 'w') as f:
