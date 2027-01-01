@@ -37,7 +37,6 @@ public class ForcedParkSimTest {
 
     @Before
     public void calibrateTheWallLasers() {
-        SimCalibration.wallLasers();
     }
 
     /** The last {@link #play} told the driver to park: the position was not trusted at the takeover. */

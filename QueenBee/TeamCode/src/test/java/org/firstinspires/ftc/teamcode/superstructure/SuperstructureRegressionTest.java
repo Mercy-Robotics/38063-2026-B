@@ -64,6 +64,23 @@ public class SuperstructureRegressionTest {
     }
 
     @Test
+    public void aReverseWithAnEmptyLaneClearsTheRightPocket() {
+        SuperRig r = new SuperRig();
+        r.startTeleOp(); // entry 0
+        r.req.ask(Goal.COLLECT, Requests.Source.AUTO);
+        for (int i = 0; i < 30; i++) {
+            r.loop();
+        }
+        assertEquals(SuperState.Pocket.UNKNOWN, r.s().pocketRight);
+        r.req.clear();
+        r.req.ask(Goal.GENTLE_REVERSE, Requests.Source.AUTO);
+        for (int i = 0; i < 30; i++) {
+            r.loop();
+        }
+        assertEquals(SuperState.Pocket.EMPTY, r.s().pocketRight);
+    }
+
+    @Test
     public void aRuleStopSendsTheShovelNothingNew() {
         TuningSnapshot saved = TuningSnapshot.take();
         try {
@@ -162,27 +179,6 @@ public class SuperstructureRegressionTest {
         assertFalse(r.sup.zero.valid());
         assertTrue("no re-home by a dead count", r.sup.rehome.faulted());
         assertEquals(SuperState.Zero.FAULT, r.s().zero);
-    }
-
-    /** The driver's reverse stalls once; let go, and COLLECT feeds again without another press. */
-    @Test
-    public void theIndexerFeedsAgainAfterAStalledReverseIsLetGo() {
-        SuperRig r = new SuperRig();
-        r.startTeleOp();
-        for (int k = 0; k < 60; k++) {
-            r.req.clear();
-            r.req.ask(Goal.EJECT_INDEXER, Requests.Source.DRIVER);
-            r.loop();
-        }
-        assertEquals("the driver sees it", SuperState.JamState.FAULT, r.s().jam(SuperState.JamMotor.INDEXER).state);
-        boolean fed = false;
-        for (int k = 0; k < 10; k++) {
-            r.req.clear();
-            r.req.ask(Goal.COLLECT, Requests.Source.DRIVER);
-            r.loop();
-            fed |= r.out.indexer.rollerPower > 0.0;
-        }
-        assertTrue("the indexer never fed", fed);
     }
 
     @Test

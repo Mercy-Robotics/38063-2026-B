@@ -47,7 +47,7 @@ public class HivePlantTest {
                 assertEquals("y of " + id, e[1], c[1], 1e-9);
                 assertEquals("z of " + id, e[2], c[2], 1e-9);
                 assertEquals(HivePlant.RED, HivePlant.hiveOf(id));
-                assertEquals("the face points down", -1.0, n[2], 1e-9);
+                assertEquals("the face points down, tipped by its tilt", -StrictMath.cos(FieldConfig.HIVE_TAG_FACE_TILT_RAD), n[2], 1e-9);
             }
         }
     }
