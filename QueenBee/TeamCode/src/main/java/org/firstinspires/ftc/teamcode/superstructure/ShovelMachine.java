@@ -87,6 +87,15 @@ public final class ShovelMachine {
     public double frontSensorTolM = 0.02;
     public double moveTimeoutS = 1.0;
     public double arriveBandRad = Math.toRadians(2.0);
+    /**
+     * A rest at STOW or GATE ends at the first reading this far off, five times the noise at 10 mV. Thrown from rest at
+     * the slip hub's torque (35000 deg/s2, then the servo's 800 deg/s alpha) the bail is here in 20 ms, so a 20 ms loop
+     * sees it within 40 ms, or 60 if noise hides it once. In the CAD no swing meets the turret (48 mm at the nearest)
+     * or the lift. The first thing below GATE is a ball in a front pocket at alpha 9.1, 37 ms away. VERIFY
+     */
+    public double poseLeaveRad = Math.toRadians(7.0);
+    /** Or when the average is this far off: a small push. GATE still closes the mouth down to alpha 25.5. */
+    public double poseMeanLeaveRad = Math.toRadians(3.5);
     public double fbFaultBandRad = Math.toRadians(5.0);
     public boolean benchPassed;
     /** The whole pull, DOCK to SWEEP_IN (s). */
@@ -534,7 +543,10 @@ public final class ShovelMachine {
         shovel.restartStill();
     }
 
-    /** The measured pose; SWEEP whenever it is not known to be at a pose. */
+    /**
+     * The measured pose; SWEEP whenever it is not known to be at a pose. STOW and GATE are entered by the average and
+     * then held through the noise, so entering is slower than leaving.
+     */
     private void classify() {
         if (state == SuperState.Shovel.FAULT) {
             pose = ShovelPose.SWEEP;
@@ -556,15 +568,19 @@ public final class ShovelMachine {
             return;
         }
         double a = shovel.alphaRad();
-        if (Math.abs(a - stowAlphaRad) <= arriveBandRad) {
+        double mean = shovel.meanAlphaRad();
+        // the seated bail is held this far short of STOW, give or take the seat's error
+        double stowExtra = shovel.stowHoldShortRad();
+        if (at(ShovelPose.STOW, a - stowAlphaRad, mean - stowAlphaRad, stowExtra)) {
             pose = ShovelPose.STOW;
-        } else if (Math.abs(a - gateAlphaRad) <= arriveBandRad) {
+        } else if (at(ShovelPose.GATE, a - gateAlphaRad, mean - gateAlphaRad, 0.0)) {
             pose = ShovelPose.GATE;
         } else if (Math.abs(a - insertAlphaRad) <= arriveBandRad) {
             pose = ShovelPose.INSERT;
         } else if (state == SuperState.Shovel.DRAIN && a > insertAlphaRad && a <= STAGE_MAX_RAD + arriveBandRad) {
             pose = ShovelPose.DRAIN;
-        } else if (stowAlphaRad > gateAlphaRad && a > gateAlphaRad && a < stowAlphaRad
+        } else if (stowAlphaRad > gateAlphaRad && a > gateAlphaRad - (pose == ShovelPose.GATE ? poseLeaveRad : 0.0)
+                && !(mean <= gateAlphaRad) && a < stowAlphaRad + poseLeaveRad + 2.0 * stowExtra
                 && (state == SuperState.Shovel.STOW || state == SuperState.Shovel.TO_GATE
                 || state == SuperState.Shovel.GATE)) {
             // the arc above the front face
@@ -572,6 +588,15 @@ public final class ShovelMachine {
         } else {
             pose = ShovelPose.SWEEP;
         }
+    }
+
+    /** From the offsets of one reading and of the average; {@code extra} widens the bands for leaving. */
+    private boolean at(ShovelPose p, double offRad, double meanOffRad, double extra) {
+        // a commanded move leaves at the first sign; only a rest is held through the noise
+        if (Math.abs(offRad) > (targetPose() == p ? poseLeaveRad + 2.0 * extra : arriveBandRad)) {
+            return false;
+        }
+        return pose == p ? !(Math.abs(meanOffRad) > poseMeanLeaveRad + extra) : Math.abs(meanOffRad) <= arriveBandRad;
     }
 
     public SuperState.Shovel state() {
