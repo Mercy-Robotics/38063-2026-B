@@ -35,6 +35,8 @@ public final class HiveModel {
     private final int[] candidateFrames = new int[HIVES];
     private final long[] candidateFirstNs = new long[HIVES];
     private final long[] tipCount = new long[HIVES];
+    private final long[] seenNs = new long[HIVES];
+    private final long[] fitNs = new long[HIVES];
 
     public static int cellTargetId(int hive, int cell) {
         return hive * 2 + cell;
@@ -66,6 +68,8 @@ public final class HiveModel {
             candidateFrames[h] = 0;
             candidateFirstNs[h] = 0L;
             tipCount[h] = 0L;
+            seenNs[h] = 0L;
+            fitNs[h] = 0L;
         }
     }
 
@@ -87,6 +91,7 @@ public final class HiveModel {
         if (!validHive(hive)) {
             return;
         }
+        fitNs[hive] = nowNs;
         if (fit != FIT_AUD_UP && fit != FIT_REAR_UP) {
             candidate[hive] = -1;
             candidateFrames[hive] = 0;
@@ -97,6 +102,7 @@ public final class HiveModel {
         }
         boolean fitsAudUp = fit == FIT_AUD_UP;
         if (confidence[hive] >= CONFIRMED && fitsAudUp == audUp[hive]) {
+            seenNs[hive] = nowNs;
             candidate[hive] = -1; // agrees with the confirmed state
             candidateFrames[hive] = 0;
             return;
@@ -116,6 +122,7 @@ public final class HiveModel {
             }
             audUp[hive] = fitsAudUp;
             confidence[hive] = CONFIRMED;
+            seenNs[hive] = nowNs;
             candidate[hive] = -1;
             candidateFrames[hive] = 0;
         }
@@ -136,6 +143,16 @@ public final class HiveModel {
 
     public boolean midTip(int hive, long nowNs) {
         return validHive(hive) && windowOpen[hive] && nowNs < windowEndNs[hive];
+    }
+
+    /** Capture time of the last frame that showed the confirmed state; 0 before one. */
+    public long seenNs(int hive) {
+        return validHive(hive) ? seenNs[hive] : 0L;
+    }
+
+    /** The latest frame of this HIVE showed the confirmed state, not a swing. */
+    public boolean seenLatest(int hive) {
+        return confident(hive) && fitNs[hive] == seenNs[hive];
     }
 
     /** TIPs seen: frames confirmed the other state. */

@@ -45,6 +45,7 @@ This table starts at version 30730ead. If the robot ran an older version, or you
 | Front distance sensor (14) | 14, the tape check of the front sensor |
 | The intake ball sensor measures faster, loop time on the screen (18) | 11 and 16 for the loop time, 14 for the ball sensor, and 17, then do 17b and 17c |
 | No false gate beam fault, and no wait on a ball that is not there (22) | 19, 20, and 20a |
+| TELEOP takes the HIVE's side from AUTO (24) | None |
 
 ## On blocks, no balls, low power
 
@@ -144,5 +145,5 @@ the gate finger is fully closed. Then start the OpMode again. The code cannot se
 | 30 | Film the first HIVE tips | Tip time and spill reach taken from the video |
 | 30a | On the same film, and five hand pushes of a CELL as hard as a bumped robot would: time each from the HIVE's first movement until the CELL is at rest | Write down the longest time in seconds. It goes in `swingS` in `localization/TagUpdate.java` (3.0 now, from the simulator) |
 | 30b | QB Manual TeleOp, flywheel stopped, robot still, tags of both CELLs of one HIVE in view (four on each), Field page open. First 60 s with nobody near the HIVE, then push one CELL slowly about 10 mm and let it swing, hands clear of the tags | Write down how far the drawn pose moves in each part (cm). Still: tag fixes keep coming. Swinging: the pose moves 3 cm or less. If fixes stop on a still HIVE, raise `swingShare` in `localization/TagUpdate.java` by 0.005; if the pose follows the swing, lower it by 0.005 (0.025 now, from the simulator) |
-| 31 | **Safety glasses, shot line clear.** QB Auto on both alliances, then the forced park | No contact, ends parked before 0:00 |
+| 31 | **Not yet, and no matches: the forced park can drive into an opponent that stands on our spot. Wait for the version that fixes it.** Then, with safety glasses and the shot line clear: QB Auto on both alliances, then the forced park | No contact, ends parked before 0:00 |
 | 31a | Forced park beside a second robot, five tries each: it stands still for the whole park; then it drives slowly at ours once ours is parked | Write down, standing: how often the Driver Station says `AUTO PARK: giving a robot way` (must be 0); driving: the gap when it says so, from video. False yields: raise `YIELD_MPS` or `YIELD_MOVE_M` in `teleop/ForcedPark.java`; a yield after contact: lower them (0.15 m/s and 0.08 m now, from the simulator) |

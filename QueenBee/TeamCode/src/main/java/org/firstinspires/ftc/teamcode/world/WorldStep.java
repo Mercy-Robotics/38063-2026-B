@@ -24,6 +24,10 @@ public interface WorldStep {
     default void attachHives(HiveModel hives) {
     }
 
+    /** AUTO: what TeleOp may take over about our HIVE; {@code valid} false when this world can't say. */
+    default void writeCarry(HiveCarry c) {
+    }
+
     /** No world model: an empty world. */
     WorldStep NONE = new WorldStep() {
         private final WorldTable empty = new WorldTable();
