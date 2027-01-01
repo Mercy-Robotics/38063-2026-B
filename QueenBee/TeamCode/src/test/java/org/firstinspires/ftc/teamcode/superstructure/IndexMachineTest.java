@@ -46,6 +46,22 @@ public class IndexMachineTest {
         t += 0.02;
     }
 
+    private void run(double seconds) {
+        for (double end = t + seconds; t < end; ) {
+            step();
+        }
+    }
+
+    /** One gate turn that lets nothing out. */
+    private void emptyTurn() {
+        in.feeding = true;
+        run(0.1);
+        in.feeding = false;
+        for (int i = 0; i < 10 && s.countKnown; i++) {
+            step();
+        }
+    }
+
     private void known(int n) {
         in.countEntry = n;
         step();
@@ -253,9 +269,11 @@ public class IndexMachineTest {
         step();
         assertEquals(SuperState.Index.STAGING, m.state());
         assertEquals(m.indexerForwardPower, m.indexerPower(), 0.0);
-        t += m.stageTimeoutS;
-        step();
+        run(m.holeS);
         assertEquals(0.0, m.indexerPower(), 0.0);
+        assertTrue("it may rest with a hole on the beam", s.ballStaged);
+        assertTrue(s.countKnown);
+        emptyTurn();
         assertFalse("a ball may be stuck aboard", s.countKnown);
         in.s2Blocked = true;
         in.s2Rising = true;
@@ -269,11 +287,11 @@ public class IndexMachineTest {
     @Test
     public void aFailedStagingIsPurgedToZeroWithoutACollect() {
         known(2);
-        step();
-        t += m.stageTimeoutS;
-        step();
+        run(m.holeS + 0.04);
+        emptyTurn();
         assertFalse(s.countKnown);
-        step();
+        assertEquals("back first, so a hole leaves the beam", m.indexerReversePower, m.indexerPower(), 0.0);
+        run(m.purgeBackS);
         assertEquals("the lane runs", m.indexerForwardPower, m.indexerPower(), 0.0);
         assertEquals("the intake does not", 0.0, m.intakePower(), 0.0);
         t += m.purgeS;
@@ -400,5 +418,56 @@ public class IndexMachineTest {
         step();
         assertEquals(SuperState.Index.JAM_CLEAR, m.state());
         assertEquals(SuperState.Index.JAM_CLEAR, s.index);
+    }
+
+    /** Four at rest, the last one on S1 so its pass stays open, and the front one with a hole on the beam. */
+    @Test
+    public void aFullLaneWithAHoleOnTheBeamIsStagedAndStaysFour() {
+        known(3);
+        in.s1PassStart = true;
+        in.s1Present = true;
+        for (int i = 0; i < 100; i++) {
+            step();
+            ticks += 20.0; // the lane slips under the held balls
+            assertEquals(4, s.heldCount);
+            assertTrue(s.countKnown);
+        }
+        assertEquals(SuperState.Index.TYPING, m.state());
+        assertTrue(s.ballStaged);
+    }
+
+    @Test
+    public void twoHolesOfOneBallAreOneShotAndTwoBallsAreTwo() {
+        for (double gapS : new double[] {0.04, 0.12}) {
+            known(4);
+            in.feeding = true;
+            in.s2Falling = true;
+            step();
+            run(gapS - 0.03);
+            in.s2Falling = true;
+            step();
+            assertEquals(gapS < m.sameBallS ? 3 : 2, s.heldCount);
+            in.feeding = false;
+            run(0.2);
+        }
+    }
+
+    @Test
+    public void anUnseenBallGetsThreeGateTurnsAtMost() {
+        known(1);
+        int turns = 0;
+        for (int i = 0; i < 20; i++) {
+            run(m.holeS + 0.1);
+            if (!s.ballStaged) {
+                break;
+            }
+            emptyTurn();
+            turns++;
+            in.s2Blocked = true; // the back turn shows it
+            step();
+            in.s2Blocked = false;
+            assertEquals("the old count comes back", 1, s.heldCount);
+        }
+        assertEquals(IndexMachine.MAX_EMPTY_TURNS, turns);
     }
 }

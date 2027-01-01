@@ -132,6 +132,9 @@ public final class IndexMachine {
     private double fellS = Double.NaN;
     private boolean wasUnseen;
     private boolean unseenFeed;
+    /** Gate turns in a row for an unseen ball that let nothing out. */
+    private int emptyTurns;
+    static final int MAX_EMPTY_TURNS = 3;
     private double feedEndS = Double.NaN;
 
 
@@ -158,6 +161,7 @@ public final class IndexMachine {
         unseenAtGate = false;
         fellS = Double.NaN;
         unseenFeed = false;
+        emptyTurns = 0;
         feedEndS = Double.NaN;
         purgeDirty = false;
         pass.reset();
@@ -288,7 +292,8 @@ public final class IndexMachine {
         } else if (indexerOut > 0.0 && dt > 0.0) { // last loop's power
             clearRunS += dt;
         }
-        unseenAtGate = clearRunS >= holeS;
+        emptyTurns = ballOut ? 0 : emptyTurns;
+        unseenAtGate = clearRunS >= holeS && emptyTurns < MAX_EMPTY_TURNS;
         if (in.feeding) {
             unseenFeed |= Double.isNaN(feedEndS) && wasUnseen;
             feedEndS = t;
@@ -299,6 +304,7 @@ public final class IndexMachine {
             unseenFeed = false;
         } else if (unseenFeed && t - feedEndS > sameBallS) {
             unseenFeed = false;
+            emptyTurns++;
             s.countKnown = false; // the gate turned and nothing left: the purge finds out
         }
         if (!in.feeding && t - feedEndS > sameBallS) {
@@ -310,6 +316,7 @@ public final class IndexMachine {
 
         if (!s.countKnown && s.heldCount > 0 && in.s2Blocked) {
             s.countKnown = true;
+            purgeStartS = Double.NaN; // or the next purge ends at once, at 0
         }
         // the purge check
         boolean purging = false;
