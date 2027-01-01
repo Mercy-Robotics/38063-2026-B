@@ -180,6 +180,11 @@ public final class SimWorld {
     static final int MAX_EVENTS = 64;
 
     public final Options options;
+    /** S1 fault: {@code ZEROS} is a failed I2C read (no throw), {@code THROWS} a read that throws. */
+    public enum S1Fault { NONE, ZEROS, THROWS }
+
+    public S1Fault s1Fault = S1Fault.NONE;
+
     /** The truth. Robot code never reads it. */
     public final SimChassis chassis = new SimChassis();
 

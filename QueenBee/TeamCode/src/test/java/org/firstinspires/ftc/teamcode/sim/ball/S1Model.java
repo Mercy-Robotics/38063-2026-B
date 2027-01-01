@@ -5,16 +5,21 @@ import org.firstinspires.ftc.teamcode.game.Alliance;
 import java.util.SplittableRandom;
 
 /**
- * S1 color sensor: types a ball only if it was in the window for half the integration period, then right with
- * probability 0.98 [est]; else washed out. Fast balls are often missed.
+ * S1 color sensor: the chip measures once per period (random phase) and holds the value. Proximity is an instant, color
+ * is typed only if a ball was in the window for half the integration, then right with probability 0.98 [est]; else
+ * washed out.
  */
 public final class S1Model {
-    /** Integration period (s): about 24 ms [VERIFY the Color V3 setting]. */
-    public static final double INTEGRATION_S = 0.024;
+    /** Color integration (s): 25 ms at the SDK's 16 bit, whatever the rate [datasheet]. */
+    public static final double INTEGRATION_S = 0.025;
+    /** Measurement periods (s) as the robot code sets them; the SDK's own default is 0.1 for both. */
+    public double proximityPeriodS = 0.00625;
+    public double colorPeriodS = 0.025;
     /** Right color when seen [est]. */
     public static final double P_CORRECT = 0.98;
     /** What S1 reports with nothing in front of it [est]. */
-    public static final double EMPTY_DIST_MM = 200.0;
+    public static final double EMPTY_MIN_MM = 100.0;
+    public static final double EMPTY_MAX_MM = 6.0 * 25.4; // the SDK's 6 in ceiling
     /** Proximity with a ball at the window (mm) [est]. */
     public static final double BALL_DIST_MM = 12.0;
     /** Hues (deg) of the pieces under S1's light [est, S1 bench test]. */
@@ -33,7 +38,8 @@ public final class S1Model {
     public int green;
     public int blue;
     public int alpha;
-    public double distMm = EMPTY_DIST_MM;
+    public double distMm = EMPTY_MAX_MM;
+    private final SplittableRandom empty = new SplittableRandom(1L); // apart from rng: color draws stay put
     /** The ball the last reading typed (null: none typed), and whether its color was right. */
     public Ball typed;
     public boolean typedRight;
@@ -41,27 +47,56 @@ public final class S1Model {
     public int typedCount;
     public int washedCount;
 
+    private final double proximityPhase;
+    private final double colorPhase;
+    private long proximityIndex = Long.MIN_VALUE;
+    private long colorIndex = Long.MIN_VALUE;
+    /** True when the last read found a new color measurement (the SDK then reads the data, one more transaction). */
+    public boolean newColors;
+
     public S1Model(long seed) {
         rng = new SplittableRandom(seed);
+        SplittableRandom phase = new SplittableRandom(~seed);
+        proximityPhase = phase.nextDouble();
+        colorPhase = phase.nextDouble();
     }
 
-    /** One read at {@code tNs} over the path's balls. */
+    /** One read at {@code tNs} over the path's balls: the last finished measurement of each kind. */
     public void read(IndexerPath path, long tNs) {
+        long psNs = (long) (proximityPeriodS * 1e9);
+        long lsNs = (long) (colorPeriodS * 1e9);
+        long ps = Math.floorDiv(tNs - (long) (proximityPhase * psNs), psNs);
+        long ls = Math.floorDiv(tNs - (long) (colorPhase * lsNs), lsNs);
+        newColors = ls != colorIndex;
+        if (newColors) {
+            colorIndex = ls;
+            measureColor(path, ls * lsNs + (long) (colorPhase * lsNs), tNs);
+        }
+        if (ps != proximityIndex) {
+            proximityIndex = ps;
+            long at = ps * psNs + (long) (proximityPhase * psNs);
+            distMm = emptyMm(empty);
+            for (int i = 0; i < path.count; i++) {
+                Ball b = path.balls[i];
+                if (b.s1EnterNs != Long.MIN_VALUE && b.s1EnterNs <= at && at < b.s1ExitNs) {
+                    distMm = BALL_DIST_MM;
+                }
+            }
+        }
+    }
+
+    private void measureColor(IndexerPath path, long endNs, long tNs) {
         long periodNs = (long) (INTEGRATION_S * 1e9);
-        long from = tNs - periodNs;
+        long from = endNs - periodNs;
         Ball best = null;
         long bestNs = 0L;
-        boolean anyAtWindow = false;
         for (int i = 0; i < path.count; i++) {
             Ball b = path.balls[i];
             if (b.s1EnterNs == Long.MIN_VALUE) {
                 continue;
             }
             long exit = b.s1ExitNs == Long.MAX_VALUE ? tNs : b.s1ExitNs;
-            long in = Math.min(exit, tNs) - Math.max(b.s1EnterNs, from);
-            if (b.s1ExitNs == Long.MAX_VALUE) {
-                anyAtWindow = true;
-            }
+            long in = Math.min(exit, endNs) - Math.max(b.s1EnterNs, from);
             if (in > bestNs) {
                 bestNs = in;
                 best = b;
@@ -73,21 +108,23 @@ public final class S1Model {
             boolean right = rng.nextDouble() < P_CORRECT;
             double hue = right ? hueOf(best) : wrongHue(best);
             set(hue, SAT_SEEN, 0.8);
-            distMm = BALL_DIST_MM;
             typed = best;
             typedRight = right;
             typedCount++;
-        } else if (best != null || anyAtWindow) {
+        } else if (best != null) {
             set(HUE_POLLEN, SAT_WASHED, 0.5);
-            distMm = BALL_DIST_MM + 10.0;
             washedCount++;
         } else {
             red = 0;
             green = 0;
             blue = 0;
             alpha = 0;
-            distMm = EMPTY_DIST_MM;
         }
+    }
+
+    /** One empty-lane proximity reading. MEASURE the lane's real range. */
+    public static double emptyMm(SplittableRandom r) {
+        return r.nextDouble(EMPTY_MIN_MM, EMPTY_MAX_MM);
     }
 
     /** The hue a ball shows. */
