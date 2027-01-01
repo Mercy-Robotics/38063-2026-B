@@ -170,7 +170,7 @@ public final class DriveToPose {
         double a = caps.alongRobot(s, rdx, rdy);
         double vMax = maxPower * vFull;
         double remaining = d + extra;
-        double lag = LAG_S;
+        double lag = Double.isNaN(approach) ? 0.0 : LAG_S;
         double vProfile = Math.min(vMax, a * (StrictMath.sqrt(lag * lag + 2.0 * remaining / a) - lag));
         double vToward = Double.isFinite(vx) && Double.isFinite(vy) ? vx * dirX + vy * dirY : 0.0;
         if (!seeded) {

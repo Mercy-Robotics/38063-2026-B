@@ -53,7 +53,6 @@ public final class BasicTaskExecution implements TaskExecution {
     private Status status = Status.IDLE;
     private double startS = Double.NaN;
     private double phaseS = Double.NaN;
-    private double movedS = Double.NEGATIVE_INFINITY;
     private int startHeld;
     private boolean capturing;
     private boolean staged;
@@ -258,12 +257,22 @@ public final class BasicTaskExecution implements TaskExecution {
         return true;
     }
 
+    /** The mean speed of a short leg, for the time to get there (m/s) [est]. */
+    static final double AHEAD_MPS = 1.0;
+
     private void shoot(RobotState s, int held, double tS, Requests req, DriveGoal goal) {
         boolean here = !task.onTheMove && shootHere(s, held, tS);
         if (here) {
             to(goal, DriveGoal.MODE_POSE, hereX, hereY, hereH);
         } else {
             to(goal, DriveGoal.MODE_PATH, task.xM, task.yM, KEEP_HEADING ? shootHeading(s) : task.headingRad);
+        }
+        if (!task.onTheMove && held > 0) {
+            req.ahead = true;
+            req.aheadXM = goal.goalXM;
+            req.aheadYM = goal.goalYM;
+            req.aheadHeadingRad = goal.goalHeadingRad;
+            req.aheadS = StrictMath.hypot(goal.goalXM - s.xM, goal.goalYM - s.yM) / AHEAD_MPS;
         }
         goal.tolM = 0.05;
         goal.tolRad = 0.1;
@@ -363,10 +372,7 @@ public final class BasicTaskExecution implements TaskExecution {
         goal.tolRad = 0.1;
         goal.speedCap = CAPTURE_CAP;
         req.ask(Goal.COLLECT, Requests.Source.ASSIST);
-        if (!(StrictMath.hypot(s.vxMPerS, s.vyMPerS) < CAPTURE_STOP_MPS)) {
-            movedS = tS; // against the balls or the wall the roller still needs its time to take them in
-        }
-        boolean stopped = tS - Math.max(phaseS, movedS) > CAPTURE_STOP_S;
+        boolean stopped = tS - phaseS > CAPTURE_STOP_S && StrictMath.hypot(s.vxMPerS, s.vyMPerS) < CAPTURE_STOP_MPS;
         if (stopped || tS - phaseS > CAPTURE_BOX_S + task.laneM / RulePlanner.CHAIN_MPS) {
             status = held > startHeld ? Status.SUCCEEDED : Status.FAILED;
         }

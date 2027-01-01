@@ -3,6 +3,7 @@ package org.firstinspires.ftc.teamcode.superstructure;
 import org.firstinspires.ftc.teamcode.config.Tunables;
 import org.firstinspires.ftc.teamcode.config.TuningView;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
+import org.firstinspires.ftc.teamcode.drive.AccelCaps;
 
 /**
  * The lift's states: ZERO_UNKNOWN, DOWN, MOVING, UP, REZERO. Heights in meters.
@@ -10,7 +11,8 @@ import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
  * <li>Zero: the INIT confirm takes it on the bottom stop. Otherwise REZERO, only after START, pushes down gently until
  * the lift is still.</li>
  * <li>The lift moves only with the shovel at STOW or GATE.</li>
- * <li>It stays down except for the MANUAL raise hold from a nearly still robot.</li>
+ * <li>It stays down except for the MANUAL raise hold and a volley, and over {@link #upMaxMps} only on a planned
+ * drive.</li>
  * <li>A move up that times out goes back down and is not retried until the ask changes.</li>
  * <li>A move down that stalls near the bottom stop, where the controller's end cap leaves too little power to finish,
  * ends as a REZERO.</li>
@@ -35,8 +37,9 @@ public final class LiftMachine {
         public boolean shovelClear = true;
         /** MANUAL D-pad right. */
         public boolean upHold;
-        /** For the manual raise rule (m/s). */
         public double robotSpeedMps;
+        /** A planned drive is on its way to a scoring spot: its path brakes before every wall and robot. */
+        public boolean planned;
         /** PARK, FLOWER, or the forced park. */
         public boolean forceDown;
         public boolean rezeroAsked;
@@ -46,9 +49,13 @@ public final class LiftMachine {
     /** Below the top's slow zone: inside it the power cap cannot lift the carriage, so a higher goal never settles. */
     public double upM = 0.125;
     public double downM = SOFT_LOW_M;
-    public double manualStillMps = 0.3;
-    /** Once raised it stays up to this speed, the fire gate's moving-shot limit (m/s). */
-    public double stayUpMps = 0.8;
+    /**
+     * Up only to this speed unless a planned drive asks for it (m/s). On the open field the limit is not speed but the
+     * acceleration, and {@code AccelCaps} holds that under the raised robot's tipping limit at any speed. This is the
+     * bump: a driver may hit a wall or a robot at this speed with the lift up and the robot rocks back.
+     * VERIFY on the robot: drive, brake, and turn hard with the lift at each height.
+     */
+    public double upMaxMps = AccelCaps.BUMP_LIFT_UP_MPS;
     public double moveTimeoutS = 2.0;
     public double rezeroPower = -0.2;
     public double rezeroStillS = 0.3;
@@ -166,8 +173,7 @@ public final class LiftMachine {
     }
 
     private void move(In in, double t) {
-        boolean up = in.upHold && !in.forceDown && Math.abs(in.robotSpeedMps)
-                <= (goalM > downM + atTolM ? stayUpMps : manualStillMps);
+        boolean up = in.upHold && !in.forceDown && (in.planned || Math.abs(in.robotSpeedMps) <= upMaxMps);
         double want = up ? upM : downM;
         want = Math.max(SOFT_LOW_M, Math.min(SOFT_HIGH_M, want));
         if (!Double.isNaN(failedWantM)) {

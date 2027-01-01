@@ -13,6 +13,7 @@ import org.firstinspires.ftc.teamcode.io.MatchInputs;
 import org.firstinspires.ftc.teamcode.io.Outputs;
 import org.firstinspires.ftc.teamcode.nav.avoid.StaticKeepOuts;
 import org.firstinspires.ftc.teamcode.shot.FireMode;
+import org.firstinspires.ftc.teamcode.shot.ShotSolution;
 import org.firstinspires.ftc.teamcode.subsystems.Intake;
 import org.firstinspires.ftc.teamcode.subsystems.Shooter;
 
@@ -575,6 +576,7 @@ public final class Superstructure implements SuperStep {
         a.presetReset = req.presetReset;
         a.piece = s.queue.size() > 0 ? s.queue.type(0) : BallType.UNKNOWN;
         a.sol = state.shot;
+        a.ahead = state.shotAhead;
         a.track = true;
         a.omegaRadPerS = state.omegaRadPerS;
         a.robotSpeedMps = StrictMath.hypot(state.vxMPerS, state.vyMPerS);
@@ -635,6 +637,8 @@ public final class Superstructure implements SuperStep {
     public static double LIFT_GAIN = Double.parseDouble(System.getProperty("liftGain", "-9"));
     /** A full lane's drag slows the kicker too much to throw a ball up to the raised wheels (simulator). MEASURE */
     static final int RAISE_MAX_HELD = 3;
+    /** The rise and the settling (s) [est]. */
+    static final double LIFT_LEAD_S = Double.parseDouble(System.getProperty("liftLead", "1.5"));
     private boolean liftUpChosen;
     private int volleyStartLaunches;
 
@@ -645,11 +649,17 @@ public final class Superstructure implements SuperStep {
         if (!volley || state.shot.nextCell) {
             volleyStartLaunches = s.launchCount; // the held balls are a new volley, at the other CELL
         }
-        liftUpChosen = volley && (liftUpChosen || s.launchCount == volleyStartLaunches && state.shot.feasible
+        liftUpChosen = volley && (liftUpChosen || s.launchCount == volleyStartLaunches
+                && (soon(state.shotAhead, req) || state.shot.feasible && state.shot.liftAdviceScore > LIFT_GAIN)
                 && s.limitCount() <= RAISE_MAX_HELD
-                && interlocks.liftMove(facts) == Refusal.NONE
-                && state.shot.liftAdviceScore > LIFT_GAIN);
+                && interlocks.liftMove(facts) == Refusal.NONE);
         return liftUpChosen;
+    }
+
+    /** The planned spot has a raised shot, and the robot is there in about the time the lift needs. */
+    private static boolean soon(ShotSolution ahead, Requests req) {
+        return req.ahead && ahead.feasible && req.aheadS <= LIFT_LEAD_S && ahead.liftAdviceScore != 0.0
+                && ahead.liftAdviceScore > LIFT_GAIN;
     }
 
     private void fillLift(Inputs in, RobotState state, Requests req, SuperState s, Goal g, double t, boolean started,
@@ -665,6 +675,7 @@ public final class Superstructure implements SuperStep {
         l.shovelClear = r == Refusal.NONE && !fire.feeding();
         l.upHold = req.liftUpHold && g == Goal.MANUAL || autoLift(state, req, s, g);
         l.robotSpeedMps = StrictMath.hypot(state.vxMPerS, state.vyMPerS);
+        l.planned = req.ahead;
         l.forceDown = g == Goal.FLOWER || req.forcedParkActive() || g == Goal.PARK;
         l.rezeroAsked = eh.rezeroLift();
         l.disabled = degraded.disableLift || liftRange.latched() || liftJam.faulted();
