@@ -105,6 +105,8 @@ public final class Superstructure implements SuperStep {
     private boolean dipShotPending;
     /** A rule stop (G403, G404) or a stop ask. */
     private boolean stopAll;
+    /** The clearance guard held the shovel back last loop. */
+    private boolean shovelBlocked;
     private double loopTS;
 
     public Superstructure(KineticPort port) {
@@ -145,6 +147,7 @@ public final class Superstructure implements SuperStep {
         goalSinceS = tS;
         dipShotPending = false;
         carryTried = false;
+        shovelBlocked = false;
         wheelOverride = Double.NaN;
     }
 
@@ -618,7 +621,9 @@ public final class Superstructure implements SuperStep {
         l.countsPerS = in.lift.rawCountsPerS;
         l.fresh = !stale && in.lift.connected;
         Refusal r = interlocks.liftMove(facts);
-        l.shovelClear = r == Refusal.NONE && !fire.feeding();
+        // a bail that fell waits for the lift zero, so the zero cannot wait for the bail: down is toward clearance
+        boolean shovelWaits = r == Refusal.LIFT_SHOVEL_OUT && !lift.zeroValid() && shovelBlocked && !shovel.docked();
+        l.shovelClear = (r == Refusal.NONE || shovelWaits) && !fire.feeding();
         l.upHold = req.liftUpHold && g == Goal.MANUAL;
         l.robotSpeedMps = StrictMath.hypot(state.vxMPerS, state.vyMPerS);
         l.forceDown = g == Goal.FLOWER || req.forcedParkActive() || g == Goal.PARK;
@@ -650,6 +655,7 @@ public final class Superstructure implements SuperStep {
         x.drainFitsBeforePark = dock.drainFitsBeforePark;
         x.disabled = degraded.disableShovel;
         x.stopped = stopAll || degraded.fatal();
+        x.blocked = shovelBlocked;
         x.liftDown = lift.zeroValid() && lift.down();
         x.s2Fault = s.s2Fault;
         x.intakeForward = index.intakePower() > 0.0;
@@ -760,6 +766,7 @@ public final class Superstructure implements SuperStep {
     private void guardShovel(double liftNow, double liftCmd, double turretNow, boolean hoodValid) {
         ShovelPose target = shovel.targetPose();
         ShovelPose now = shovel.pose();
+        shovelBlocked = false;
         if (target == now && !now.isOut()) {
             return;
         }
@@ -767,6 +774,7 @@ public final class Superstructure implements SuperStep {
         if (!clamp.shovelAllowed(target, now, liftNow, liftCmd, turretNow, hoodNowRad(hoodValid))) {
             // send nothing new; the last pulse (or limp) stays
             mech.shovel.none();
+            shovelBlocked = true;
         }
     }
 

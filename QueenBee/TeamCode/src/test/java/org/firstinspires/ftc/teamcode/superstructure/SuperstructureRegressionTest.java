@@ -8,6 +8,7 @@ import org.firstinspires.ftc.teamcode.config.QbTuning;
 import org.firstinspires.ftc.teamcode.config.TuningShadow;
 import org.firstinspires.ftc.teamcode.config.TuningSnapshot;
 import org.firstinspires.ftc.teamcode.io.MatchInputs;
+import org.firstinspires.ftc.teamcode.subsystems.Shovel;
 import org.junit.Test;
 
 public class SuperstructureRegressionTest {
@@ -74,6 +75,46 @@ public class SuperstructureRegressionTest {
             r.req.ask(Goal.IDLE, Requests.Source.RULE);
             r.loop();
             assertFalse("a stop sent the shovel a move", r.out.shovel.commanded);
+        } finally {
+            saved.restore();
+            TuningShadow.bump();
+        }
+    }
+
+    /** The servo lost power between AUTO and TELEOP: the bail lies at 4 deg, and nobody confirmed the lift zero again. */
+    @Test
+    public void aBailThatFellBeforeTeleOpIsStowedOnceTheLiftFindsItsZero() {
+        TuningSnapshot saved = TuningSnapshot.take();
+        try {
+            QbTuning.Shovel.STOW_SERVO_POS = 0.93;
+            QbTuning.Shovel.FB_V_AT_STOW = 0.5;
+            QbTuning.Shovel.FB_V_AT_INSERT = 2.5;
+            TuningShadow.bump();
+            SuperRig r = new SuperRig();
+            Shovel map = r.sup.shovel.shovel;
+            r.in.lift.rawCounts = 300;
+            r.startTeleOp();
+            r.sup.lift.invalidate();
+            double servoDeg = map.servoDegFor(4.0);
+            boolean sent = false;
+            for (int k = 0; k < 150; k++) {
+                r.in.shovel.feedbackV[0] = 0.5 + servoDeg / map.insertServoDeg() * 2.0;
+                r.loop();
+                assertFalse("loop " + k + ": FAULT", r.sup.shovel.faulted());
+                if (!r.sup.lift.zeroValid()) {
+                    assertFalse("loop " + k + ": the bail moved with the lift height unknown", r.out.shovel.commanded);
+                }
+                if (r.out.shovel.commanded) {
+                    sent = true;
+                    double want = (r.out.shovel.positionCmd - map.stowServoPos) * map.servoDegPerUnit / map.servoSign;
+                    servoDeg += Math.max(-6.0, Math.min(6.0, want - servoDeg));
+                }
+            }
+            assertTrue("the lift never found its zero", r.sup.lift.zeroValid());
+            assertEquals(300, r.sup.lift.zeroCounts());
+            assertTrue(sent);
+            assertEquals(ShovelPose.STOW, r.s().shovelPose);
+            assertTrue("shots still blocked", r.sup.shovel.clearForShots());
         } finally {
             saved.restore();
             TuningShadow.bump();
