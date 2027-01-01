@@ -298,6 +298,12 @@ public class ForcedParkSimTest {
         }
     }
 
+    /** Seed 5204: a track at the wall edge hid the opponent's other track, and the park drove into it. */
+    @Test
+    public void aWallEdgeTrackDoesNotHideTheOpponent() throws IOException {
+        play(Scenarios.ParkFrom.OPPONENT_ON_SPOT, 0, 5204);
+    }
+
     @Test
     public void withAnOpponentInTheZoneItStandsBesideIt() throws IOException {
         TeleOpRun run = play(Scenarios.ParkFrom.OPPONENT_ON_SPOT, 0);
