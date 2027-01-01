@@ -18,8 +18,8 @@ public final class DriveToPose {
     /** The share of the speed across the line that is commanded back; 1 would ring on a chassis with no lag. */
     public static final double K_CROSS = 0.5;
     /** power per rad */
-    public static final double KP_HEADING = Double.parseDouble(System.getProperty("kh","1.2"));
-    public static final double MAX_TURN = Double.parseDouble(System.getProperty("mt","0.6"));
+    public static final double KP_HEADING = 1.2;
+    public static final double MAX_TURN = 0.6;
     /** Friction floor (power) outside the tolerance: the motors' dead zone (0.06) plus the rolling drag. */
     public static final double KS_POWER = 0.10;
     /** Time inside the tolerances before {@link #done()}. */

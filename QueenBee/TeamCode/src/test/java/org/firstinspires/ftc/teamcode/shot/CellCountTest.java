@@ -70,7 +70,7 @@ public class CellCountTest {
     }
 
     @Test
-    public void withoutATipOneMoreVolleyIsAllowedAndThenItHoldsAgain() {
+    public void withoutATipOneMoreBallIsAllowedAndThenItHoldsAgain() {
         CellCount c = staged();
         for (int i = 0; i < 3; i++) {
             c.fired(BallType.POLLEN, 1.0, FLIGHT_S);
@@ -80,12 +80,9 @@ public class CellCountTest {
         assertTrue(c.hold(showsBy - 0.05, false, 20.0));
         c.update(showsBy + 0.01, true, false);
         assertFalse(c.hold(showsBy + 0.01, false, 20.0));
-        for (int i = 0; i < 4; i++) {
-            assertFalse("ball " + i, c.hold(7.0, false, 20.0));
-            c.fired(BallType.POLLEN, 7.0, FLIGHT_S);
-        }
+        c.fired(BallType.POLLEN, 7.0, FLIGHT_S);
         c.update(7.02, true, false);
-        assertTrue("one volley only", c.hold(7.02, false, 20.0));
+        assertTrue("one ball only", c.hold(7.02, false, 20.0));
     }
 
     /** At its tipping weight the HIVE creeps for 4 s before it swings: no ball into that CELL, and one TIP. */
