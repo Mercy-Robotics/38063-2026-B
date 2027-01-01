@@ -38,7 +38,7 @@ public final class BallTracker {
     private static final double GATE_M = 0.10;
     private static final double IN_VIEW_HALF_LIFE_S = 0.3;
     /** A ball at rest stays where it is: only another robot or a new spill moves it [est]. */
-    private static final double OUT_OF_VIEW_HALF_LIFE_S = Double.parseDouble(System.getProperty("bHalf", "30"));
+    private static final double OUT_OF_VIEW_HALF_LIFE_S = 30.0;
     /** An unseen ball at rest is not lost further than this: a wider gate would take its neighbor for it. */
     private static final double SIGMA_MAX_M = 0.12;
     private static final double SIGMA_GROWTH_MPS = 0.05;
@@ -47,7 +47,7 @@ public final class BallTracker {
     /** Allowed size error against the expected size at that depth. */
     private static final double SIZE_TOL = 0.45;
     /** The longest row one blob is split into: two robots' pre-loads side by side. */
-    private static final int MAX_ROW = Integer.getInteger("bRow", 8);
+    private static final int MAX_ROW = 8;
     /** How far beyond a wall a detection may project and still count. */
     private static final double FIELD_SLACK_M = 0.08;
     /** By {@code WebcamInputs.CLASS_*}. */

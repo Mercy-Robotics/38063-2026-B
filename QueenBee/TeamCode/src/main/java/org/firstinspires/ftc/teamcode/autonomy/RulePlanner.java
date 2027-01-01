@@ -259,6 +259,53 @@ public final class RulePlanner implements TaskPlanner {
         laneHeld = 0;
     }
 
+    /** Half the webcam's view (rad), and how near and far it finds a ball on the floor (m from our center) [est]. */
+    static final double VIEW_HALF_RAD = 0.37;
+    static final double VIEW_NEAR_M = 0.45;
+    static final double VIEW_FAR_M = 2.4;
+    /** The floor in squares: when the webcam last had each in view (s). */
+    static final int SEEN_N = 6;
+    static final double SEEN_CELL_M = FieldFrames.SIZE_M / SEEN_N;
+    /** A square not seen for this long may hold new balls (s) [est]. */
+    static final double SEEN_AGE_S = Double.parseDouble(System.getProperty("seenAge", "30"));
+    /** What a quarter turn must show: this many such squares more [est]. */
+    static final double TURN_CELLS = Double.parseDouble(System.getProperty("turnCells", "1.5"));
+    private final double[] seenS = new double[SEEN_N * SEEN_N];
+
+    private static boolean inView(int cell, double x, double y, double h) {
+        double dx = (cell % SEEN_N + 0.5) * SEEN_CELL_M - x;
+        double dy = (cell / SEEN_N + 0.5) * SEEN_CELL_M - y;
+        double d = StrictMath.hypot(dx, dy);
+        return d > VIEW_NEAR_M && d < VIEW_FAR_M && Math.abs(FieldFrames.wrapRad(StrictMath.atan2(dy, dx) - h)) < VIEW_HALF_RAD;
+    }
+
+    private void watchFloor(WorldSnapshot w) {
+        for (int i = 0; i < seenS.length; i++) {
+            if (w.frameAgeS < 0.3 && inView(i, w.xM, w.yM, w.headingRad)) {
+                seenS[i] = w.tS;
+            }
+        }
+    }
+
+    /** The heading to shoot with at (x, y), squared to the walls: the turret aims, so the webcam may look for balls. */
+    private double lookHeading(WorldSnapshot w, double x, double y) {
+        double keep = 0.5 * Math.PI * Math.rint(w.headingRad / (0.5 * Math.PI));
+        double best = Double.NEGATIVE_INFINITY;
+        double pick = keep;
+        for (int q = -1; q <= 2; q++) {
+            double h = FieldFrames.wrapRad(keep + 0.5 * Math.PI * q);
+            double value = -TURN_CELLS * Math.abs(q);
+            for (int i = 0; i < seenS.length; i++) {
+                value += inView(i, x, y, h) ? Math.min(1.0, (w.tS - seenS[i]) / SEEN_AGE_S) : 0.0;
+            }
+            if (value > best + 1e-9) {
+                best = value;
+                pick = h;
+            }
+        }
+        return pick;
+    }
+
     private boolean skipped(double x, double y, double tS) {
         for (int i = 0; i < MAX_SKIPS; i++) {
             if (tS < skipUntil[i] && StrictMath.hypot(x - skipX[i], y - skipY[i]) < CLUSTER_M) {
@@ -285,6 +332,7 @@ public final class RulePlanner implements TaskPlanner {
         }
         lastHeld = w.heldCount;
         watchTip(w);
+        watchFloor(w);
         // the pickup runs to the end of its lane, so its missing balls are still out there; but two that go in together
         // can count as one
         laneHeld = Math.min(laneHeld, w.heldCount + HIDDEN);
@@ -312,6 +360,9 @@ public final class RulePlanner implements TaskPlanner {
             }
             if (roll || bestSpot(w, w.xM, w.yM, w.headingRad, t) < Double.POSITIVE_INFINITY) {
                 t.kind = TaskKind.SHOOT;
+                if (!roll) {
+                    t.headingRad = lookHeading(w, t.xM, t.yM);
+                }
                 t.count = held;
                 t.expectedPts = held * CELL_PTS;
             } else {

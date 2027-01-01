@@ -175,7 +175,7 @@ public final class BasicTaskExecution implements TaskExecution {
         goal.goalHeadingRad = headingRad;
     }
 
-    static final boolean KEEP_HEADING = !"false".equals(System.getProperty("keepH"));
+    static final boolean KEEP_HEADING = !"false".equals(System.getProperty("keepH", "false"));
     private double shootH = Double.NaN;
 
     /** The turret does the aiming: the robot keeps the heading it starts the leg with, squared to the walls. */

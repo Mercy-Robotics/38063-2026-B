@@ -94,10 +94,10 @@ public class BallTrackerTest {
             u.decay(0.02, true, true, false);
         }
         assertEquals("AUTO, our half: no out-of-view decay", 1.0, u.conf(0), 1e-12);
-        for (int k = 0; k < 400; k++) {
+        for (int k = 0; k < 1500; k++) {
             u.decay(0.02, false, true, false);
         }
-        assertEquals("TeleOp: one 8 s half-life", 0.5, u.conf(0), 1e-6);
+        assertEquals("TeleOp: one 30 s half-life", 0.5, u.conf(0), 1e-6);
     }
 
     @Test

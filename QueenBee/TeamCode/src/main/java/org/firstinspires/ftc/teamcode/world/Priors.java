@@ -81,7 +81,7 @@ public final class Priors {
 
     public void tick(double tS, boolean auto, long allianceTipsInTeleop) {
         if (!auto) {
-            if (!theirGarden && !Boolean.getBoolean("bGardenOff")) {
+            if (!theirGarden) {
                 theirGarden = true; // 4 POLLEN started there, and nobody has to take them; either alliance may (10.5.3)
                 double r = FieldConfig.PIECE_POLLEN_DIAMETER_M / 2.0;
                 for (int k = 0; k < 4; k++) {

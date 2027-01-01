@@ -35,7 +35,7 @@ public final class WorldModel implements WorldStep {
     private static final double MAX_TURN_RAD_S = StrictMath.toRadians(120.0);
     /** Webcam frame-rate caps. */
     private static final int FPS_COLLECT = 30;
-    private static final int FPS_IDLE = Integer.getInteger("bFps", 30);
+    private static final int FPS_IDLE = 30;
     /** The mouth point: this far ahead of the front face. */
     public static final double MOUTH_AHEAD_M = 0.05;
     /** A pickup within this of the mouth removes that ball track. */
@@ -188,7 +188,7 @@ public final class WorldModel implements WorldStep {
 
         webcam(in.webcam, state, ctx, auto);
         balls.decay(dt, auto, red, ctx.tS - lastFrameTS < CAMERA_ACTIVE_S);
-        if (state.poseTrusted && !Boolean.getBoolean("bUnderOff")) {
+        if (state.poseTrusted) {
             balls.removeUnder(state.xM, state.yM, state.headingRad, QbConfig.Size.EXTENT_FRONT_M);
         }
         countBalls(state, auto);
