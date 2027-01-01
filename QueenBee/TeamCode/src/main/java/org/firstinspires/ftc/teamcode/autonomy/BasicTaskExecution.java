@@ -4,7 +4,10 @@ import org.firstinspires.ftc.teamcode.RobotState;
 import org.firstinspires.ftc.teamcode.auto.exec.TaskExecution;
 import org.firstinspires.ftc.teamcode.auto.plan.Task;
 import org.firstinspires.ftc.teamcode.auto.plan.TaskKind;
+import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
+import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.firstinspires.ftc.teamcode.core.LoopContext;
+import org.firstinspires.ftc.teamcode.game.Alliance;
 import org.firstinspires.ftc.teamcode.game.FieldFrames;
 import org.firstinspires.ftc.teamcode.io.Inputs;
 import org.firstinspires.ftc.teamcode.nav.DriveGoal;
@@ -100,6 +103,9 @@ public final class BasicTaskExecution implements TaskExecution {
         goal.taskKind = task.kind.ordinal();
         switch (task.kind) {
             case SHOOT:
+                if (wallFix(in, s, held, tS, goal)) {
+                    break;
+                }
                 shoot(s, held, tS, req, goal);
                 break;
             case COLLECT_GARDEN:
@@ -237,6 +243,10 @@ public final class BasicTaskExecution implements TaskExecution {
     private int hereHeld;
     private boolean hereFailed;
 
+    /** From the first good shot on it rolls toward the next pickup, and stops where the shot is about to get lost. */
+    private static final boolean ROLL_ON = !"false".equals(System.getProperty("rollOn"));
+    private boolean rollOn;
+
     /** Stops and shoots at the first place with a good shot, so a pickup spot that can score needs no drive. */
     private boolean shootHere(RobotState s, int held, double tS) {
         if (Double.isNaN(hereX) && !hereFailed && held > 0 && s.shot.feasible && s.shot.pMake >= HERE_P
@@ -246,6 +256,7 @@ public final class BasicTaskExecution implements TaskExecution {
             hereH = s.headingRad;
             hereS = tS;
             hereHeld = held;
+            rollOn = ROLL_ON && !Double.isNaN(task.nextXM);
         }
         if (Double.isNaN(hereX)) {
             return false;
@@ -261,29 +272,95 @@ public final class BasicTaskExecution implements TaskExecution {
         return true;
     }
 
+    /** The rear and left lasers' gaps to the walls at the corner spot (m): inside both clean ranges, clear of the bumps. */
+    static final double WALL_REAR_M = 0.15;
+    static final double WALL_LEFT_M = 0.12;
+    /** The corner has done its work below this position sigma (m), and is given up after this long there (s) [est]. */
+    static final double WALL_SIGMA_M = 0.025;
+    static final double WALL_WAIT_S = 3.0;
+    private boolean toWall;
+    private double atWallS = Double.NaN;
+    private final double[] corner = new double[3];
+
+    /**
+     * With a dead Limelight, a pose too uncertain for a shot is fixed in the corner behind our LOADING ZONE, where the rear
+     * and the left laser each read a wall. True while it drives or waits there.
+     */
+    private boolean wallFix(Inputs in, RobotState s, int held, double tS, DriveGoal goal) {
+        if (in.limelight.connected || held == 0) {
+            toWall = false;
+        } else if (!toWall) {
+            toWall = s.fire.isBlocked(FireReason.NO_RECENT_FIX);
+            atWallS = Double.NaN;
+        } else if (s.loc.positionSigmaM() <= WALL_SIGMA_M || tS - atWallS > WALL_WAIT_S) {
+            toWall = false;
+        }
+        if (!toWall) {
+            return false;
+        }
+        double inset = FieldConfig.FIELD_RAIL_INSET_M;
+        corner[0] = inset + WALL_REAR_M - QbConfig.WallSensors.REAR_LENS_X_M;
+        corner[1] = FieldFrames.SIZE_M - inset - WALL_LEFT_M - QbConfig.WallSensors.LEFT_LENS_Y_M;
+        corner[2] = 0.0;
+        if (in.match.alliance == Alliance.BLUE) {
+            FieldFrames.flip(corner[0], corner[1], corner[2], corner);
+        }
+        to(goal, DriveGoal.MODE_PATH, corner[0], corner[1], corner[2]);
+        goal.tolM = 0.03;
+        goal.tolRad = 0.05;
+        goal.speedCap = DRIVE_CAP;
+        if (Double.isNaN(atWallS) && StrictMath.hypot(corner[0] - s.xM, corner[1] - s.yM) < 0.10) {
+            atWallS = tS;
+        }
+        return true;
+    }
     /** The mean speed of a short leg, for the time to get there (m/s) [est]. */
     static final double AHEAD_MPS = 1.0;
+    /** This close to the spot, or slower than this, the robot brakes to its stop; it rolls on for its speed times STOP_S [est]. */
+    static final double STOP_NEAR_M = 0.15;
+    static final double STOP_SLOW_MPS = 0.3;
+    static final double STOP_S = 0.1;
 
     private void shoot(RobotState s, int held, double tS, Requests req, DriveGoal goal) {
         boolean here = !task.onTheMove && shootHere(s, held, tS);
-        if (here) {
+        if (s.shot.feasible && s.shot.pMake >= MOVE_P || s.shot.nextCell) {
+            lostS = Double.NaN;
+        } else if (Double.isNaN(lostS)) {
+            lostS = tS;
+        }
+        if (here && rollOn && tS - lostS > MOVE_LOST_S) {
+            rollOn = false; // the shot is going: stand here
+            hereX = s.xM;
+            hereY = s.yM;
+        }
+        if (here && rollOn) {
+            to(goal, DriveGoal.MODE_PATH, task.nextXM, task.nextYM, hereH);
+        } else if (here) {
             to(goal, DriveGoal.MODE_POSE, hereX, hereY, hereH);
         } else {
             to(goal, DriveGoal.MODE_PATH, task.xM, task.yM, KEEP_HEADING ? shootHeading(s) : task.headingRad);
         }
-        if (!task.onTheMove && held > 0) {
+        if (!task.onTheMove && !(here && rollOn) && held > 0) {
             req.ahead = true;
             req.aheadXM = goal.goalXM;
             req.aheadYM = goal.goalYM;
             req.aheadHeadingRad = goal.goalHeadingRad;
             req.aheadS = StrictMath.hypot(goal.goalXM - s.xM, goal.goalYM - s.yM) / AHEAD_MPS;
+            if (here || req.aheadS * AHEAD_MPS < STOP_NEAR_M) {
+                req.aheadStop = true;
+                if (StrictMath.hypot(s.vxMPerS, s.vyMPerS) < STOP_SLOW_MPS) {
+                    // the last of the braking: it stops here, not exactly on the goal
+                    req.aheadXM = s.xM + STOP_S * s.vxMPerS;
+                    req.aheadYM = s.yM + STOP_S * s.vyMPerS;
+                }
+            }
         }
         goal.tolM = 0.05;
         goal.tolRad = 0.1;
         // the last stretch to the spot is driven slowly enough to shoot on the move
         boolean roll = !here && ROLL_M > 0.0 && s.shot.feasible && held > 0
                 && StrictMath.hypot(task.xM - s.xM, task.yM - s.yM) < ROLL_M;
-        goal.speedCap = roll ? ROLL_CAP : DRIVE_CAP;
+        goal.speedCap = roll || here && rollOn && held > 0 ? ROLL_CAP : DRIVE_CAP;
         if (task.onTheMove) {
             shootOnTheMove(s, held, tS, goal);
         }

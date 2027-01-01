@@ -98,6 +98,8 @@ public final class Requests {
     public double aheadYM;
     public double aheadHeadingRad;
     public double aheadS;
+    /** The robot brakes to its stop: aim for the stop, not for the speed it still has. */
+    public boolean aheadStop;
     /** AUTO took these balls where only our NECTAR lies: one the color sensor could not type is a NECTAR. */
     public boolean ownNectar;
 
@@ -145,6 +147,7 @@ public final class Requests {
         liftUpHold = false;
         liftLow = false;
         ahead = false;
+        aheadStop = false;
         ownNectar = false;
         shovel = ShovelAsk.NONE;
         sweepClearByDriver = false;

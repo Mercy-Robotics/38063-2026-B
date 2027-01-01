@@ -37,6 +37,7 @@ public final class MechSources {
     public FireMode fireMode = FireMode.AUTO_SCORE;
     /** Last loop's fire events. */
     public boolean feedWindowOpen;
+    public int ballsAboard = 1;
     public boolean ballFired;
     public BallType firedPiece = BallType.UNKNOWN;
     public double firedTimeS;

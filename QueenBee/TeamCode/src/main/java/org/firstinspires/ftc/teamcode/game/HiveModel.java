@@ -166,6 +166,22 @@ public final class HiveModel {
         agreeFrames[hive] = 0;
     }
 
+    /**
+     * A TIP by our count alone, when no tag can show it: enough balls went in, and the other CELL has come up since. The
+     * state is ASSUMED from here on, and the window stays open for {@code restS} more.
+     */
+    public void countedTip(int hive, long nowNs, double restS) {
+        noteTime(nowNs);
+        if (!validHive(hive) || confidence[hive] <= UNKNOWN) {
+            return;
+        }
+        turnedOver(hive);
+        audUp[hive] = !audUp[hive];
+        confidence[hive] = ASSUMED;
+        windowOpen[hive] = true;
+        windowEndNs[hive] = nowNs + secondsToNs(restS);
+    }
+
     private void turnedOver(int hive) {
         tipCount[hive]++;
         mayTipFromNs[hive] = Long.MAX_VALUE;

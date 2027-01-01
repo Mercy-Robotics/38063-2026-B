@@ -1,6 +1,11 @@
 package org.firstinspires.ftc.teamcode;
 
+import org.firstinspires.ftc.teamcode.auto.plan.SpillFallZone;
+import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
+import org.firstinspires.ftc.teamcode.game.Alliance;
 import org.firstinspires.ftc.teamcode.game.BallType;
+import org.firstinspires.ftc.teamcode.game.HiveModel;
+import org.firstinspires.ftc.teamcode.game.TagMap;
 import org.firstinspires.ftc.teamcode.config.MatchLock;
 import org.firstinspires.ftc.teamcode.config.TuningShadow;
 import org.firstinspires.ftc.teamcode.core.Alerts;
@@ -17,6 +22,7 @@ import org.firstinspires.ftc.teamcode.core.PhaseGuard;
 import org.firstinspires.ftc.teamcode.core.TxCounter;
 import org.firstinspires.ftc.teamcode.drive.DriveStep;
 import org.firstinspires.ftc.teamcode.drive.SticksDrive;
+import org.firstinspires.ftc.teamcode.game.TagMap;
 import org.firstinspires.ftc.teamcode.io.DriveOutputs;
 import org.firstinspires.ftc.teamcode.io.Inputs;
 import org.firstinspires.ftc.teamcode.io.MatchInputs;
@@ -128,7 +134,15 @@ public final class Robot {
     private int flowersPulled;
     private int flowersLeft;
     private int cellThirds = -1;
+    private int hiveSide = -1;
+    private int heldCount = -1;
     private int looseCount = -1;
+    /** A swing seen again this soon is the same one (s). */
+    private static final double SAME_TIP_S = 3.0;
+    /** Our up side before the swing names the CELL that spills. */
+    private boolean upAudBeforeTip = true;
+    private boolean lastMidTip;
+    private double tipSeenS = Double.NEGATIVE_INFINITY;
 
     // In LoopSection order.
     private final Runnable[] steps = {this::stepClock, this::stepBulkClear, this::stepRead, this::stepRecordInputs,
@@ -497,6 +511,13 @@ public final class Robot {
         hooks.world.update(inputs, state, ctx);
         if (flowerCarry != null && inputs.match.opModeKind == MatchInputs.Kind.AUTO) {
             flowerCarry.cellThirds = shot.cells().carry();
+            HiveModel h = loc.hives();
+            int ours = inputs.match.alliance == Alliance.BLUE ? TagMap.HIVE_BLUE : TagMap.HIVE_RED;
+            flowerCarry.hiveSide = h.confidence(ours) > HiveModel.UNKNOWN ? (h.audUp(ours) ? 1 : 0) : -1;
+            if (!inputs.limelight.connected && shot.cells().full() && flowerCarry.hiveSide >= 0) {
+                flowerCarry.hiveSide ^= 1; // the last volley's TIP comes before TELEOP
+                flowerCarry.cellThirds = 0;
+            }
             hooks.world.writeCarry(flowerCarry, ctx.nowNs);
         }
     }
@@ -528,6 +549,7 @@ public final class Robot {
         Requests r = state.requests;
         m.wired = true;
         m.ballStaged = s.ballStaged;
+        m.ballsAboard = s.limitCount();
         m.piece = s.queue.head();
         if (r.ownNectar && m.piece == BallType.UNKNOWN) {
             m.piece = BallType.OWN_NECTAR;
@@ -617,6 +639,8 @@ public final class Robot {
                 flowersPulled = flowerCarry.pulled;
                 flowersLeft = flowerCarry.left;
                 cellThirds = flowerCarry.cellThirds;
+                hiveSide = flowerCarry.hiveSide;
+                heldCount = flowerCarry.heldCount;
                 looseCount = flowerCarry.looseCount;
                 System.arraycopy(flowerCarry.looseBalls, 0, m.looseBalls, 0, looseCount);
             }
@@ -624,7 +648,27 @@ public final class Robot {
         m.flowersPulled = flowersPulled;
         m.flowersLeft = flowersLeft;
         m.cellThirds = cellThirds;
+        m.hiveSide = hiveSide;
+        m.heldCount = heldCount;
         m.looseCount = looseCount;
+    }
+
+    /** G409: our HIVE's balls fall for a moment after its swing starts, and we may stand under them. */
+    private void fillSpill(Superstructure.DockFacts f) {
+        boolean red = inputs.match.alliance != Alliance.BLUE;
+        int hive = red ? TagMap.HIVE_RED : TagMap.HIVE_BLUE;
+        boolean midTip = loc.hives().midTip(hive, ctx.nowNs);
+        if (!midTip) {
+            upAudBeforeTip = loc.hives().audUp(hive);
+        } else if (!lastMidTip && ctx.tS - tipSeenS > SAME_TIP_S) {
+            tipSeenS = ctx.tS;
+        }
+        lastMidTip = midTip;
+        f.hiveFalling = ctx.tS - tipSeenS <= SpillFallZone.FALL_S;
+        double x = red ? FieldConfig.HIVE_RED_CENTER_X_M : FieldConfig.HIVE_BLUE_CENTER_X_M;
+        double y = FieldConfig.FIELD_SIZE_M / 2.0 + (upAudBeforeTip ? -1.0 : 1.0) * FieldConfig.HIVE_AIM_OUT_M;
+        f.nearHive = !state.poseValid || SpillFallZone.footprintDistance(x, y, state.xM, state.yM, state.headingRad)
+                < SpillFallZone.RADIUS_M;
     }
 
     private void stepSuperstructure() {
@@ -635,9 +679,15 @@ public final class Robot {
         if (superstructure != null && teleop != null) {
             teleop.fillDock(state, ctx.tS, superstructure.dock);
         }
+        if (superstructure != null) {
+            fillSpill(superstructure.dock);
+        }
         sup.update(inputs, state, state.requests, ctx, outputs);
         if (turretCarry != null && superstructure != null && inputs.match.opModeKind == MatchInputs.Kind.AUTO) {
             superstructure.zero.writeCarry(turretCarry, ctx.nowNs);
+        }
+        if (flowerCarry != null && inputs.match.opModeKind == MatchInputs.Kind.AUTO) {
+            flowerCarry.heldCount = state.sup.countKnown ? state.sup.limitCount() : -1;
         }
         if (teleop != null) {
             teleop.outputs(inputs, state, ctx, outputs.gamepad, outputs.led);

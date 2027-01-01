@@ -35,10 +35,10 @@ public class FlowerTargetTest {
             assertEquals(p.lobAimLongM, off, 1e-12);
             assertTrue(off < t.ringRadiusM);
             assertEquals(p.lobDescentMinRad, t.descentMinRad, 0.0);
-            // the axis lies one axis-from-wall distance inside its wall
+            // the axis lies one axis-from-wall distance inside its wall's inner face
             double toWall = Math.min(Math.min(t.origin.x, FieldConfig.FIELD_SIZE_M - t.origin.x),
                     Math.min(t.origin.y, FieldConfig.FIELD_SIZE_M - t.origin.y));
-            assertEquals(FieldConfig.FLOWER_AXIS_FROM_WALL_M, toWall, 1e-9);
+            assertEquals(FieldConfig.FIELD_RAIL_INSET_M + FieldConfig.FLOWER_AXIS_FROM_WALL_M, toWall, 1e-9);
             // toward the wall: the aim is nearer the wall than the axis
             double aimToWall = Math.min(Math.min(t.aim.x, FieldConfig.FIELD_SIZE_M - t.aim.x),
                     Math.min(t.aim.y, FieldConfig.FIELD_SIZE_M - t.aim.y));

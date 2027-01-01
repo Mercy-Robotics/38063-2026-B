@@ -61,6 +61,8 @@ public final class IndexMachine {
         public int countCap = BallQueue.CAPACITY;
         /** The fire machine counted a shot by the wheel dip alone last loop. */
         public boolean dipShot;
+        /** The ball in the feed still climbs to the raised wheels: only the wheel dip tells that it got there. */
+        public boolean feedRaised;
         public boolean s2Fault;
     }
 
@@ -272,6 +274,8 @@ public final class IndexMachine {
         }
         if (fell && !sameBall) {
             purgeDirty = true;
+        }
+        if (fell && !sameBall && !in.feedRaised) {
             if (s.countKnown) {
                 s.queue.removeHead();
                 s.heldCount = Math.max(0, s.heldCount - 1);

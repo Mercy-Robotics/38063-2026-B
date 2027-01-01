@@ -36,6 +36,10 @@ public final class FlowerBelief {
         public int left;
         /** {@code CellCount.carry()}. */
         public int cellThirds = -1;
+        /** {@code MatchInputs.hiveSide}. */
+        public int hiveSide = -1;
+        /** Balls aboard when AUTO ended; below 0 = unknown. */
+        public int heldCount = -1;
         /** The loose balls AUTO still remembers, as {@code MatchInputs.looseBalls}. */
         public int looseCount;
         public final int[] looseBalls = new int[org.firstinspires.ftc.teamcode.io.MatchInputs.MAX_LOOSE];

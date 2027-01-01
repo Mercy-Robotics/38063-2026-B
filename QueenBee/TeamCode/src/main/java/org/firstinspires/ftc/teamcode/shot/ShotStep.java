@@ -67,6 +67,13 @@ public final class ShotStep {
     private boolean runningSeen;
     private double runningStartS;
     private int goalHive = -1;
+    /**
+     * The largest pose sigma for a shot without tags (m): two of them, a HIVE 50 mm off its place, and 60 mm of scatter still
+     * leave a NECTAR inside the 508 mm opening.
+     */
+    private static final double BLIND_SIGMA_M = 0.05;
+    private static final double BLIND_HEAD_RAD = Math.toRadians(1.8);
+    private boolean limelightDead;
     private int goalCell = -1;
     private final MechSources src = new MechSources();
     private final IndexerPowerLimit indexerLimit = new IndexerPowerLimit();
@@ -332,11 +339,16 @@ public final class ShotStep {
             cells.reset(m.opModeKind == MatchInputs.Kind.TELEOP ? m.cellThirds : CellCount.STAGED_THIRDS);
         }
         int hive = alliance == Alliance.BLUE ? TagMap.HIVE_BLUE : TagMap.HIVE_RED;
+        cells.blind(limelightDead);
         if (src.ballFired) {
             cells.fired(src.firedPiece, src.firedTimeS, lastTofS);
             if (cells.mayTip()) {
                 hives.expectTip(hive, nowNs + (long) ((src.firedTimeS - in.tNowS + lastTofS) * 1e9));
             }
+        }
+        if (limelightDead && cells.tippedByCount(in.tNowS)) {
+            hives.countedTip(hive, nowNs, HiveModel.TIP_WAIT_S - CellCount.NEXT_CELL_S);
+            in.hiveMidTip = hives.midTip(hive, nowNs);
         }
         if (hives.confidence(hive) > HiveModel.UNKNOWN) { // before that the side is only a start value, not a TIP
             cells.update(in.tNowS, hives.audUp(hive), in.hiveMidTip, in.tNowS - hives.seenAgeS(hive, nowNs));
@@ -442,7 +454,13 @@ public final class ShotStep {
         in.covTT = pose.pHH;
         in.headingSuspect = pose.headingSuspect || pose.driveHold;
         in.poseTrusted = poseValid && poseTrusted && pose.trust.pathsAllowed() && !in.headingSuspect && !pinpointLost;
+        limelightDead = !io.limelight.connected;
         in.fixAgeS = pose.fixAgeS;
+        if (limelightDead) { // no fix can come: odometry and lasers hold the pose, and its sigma, which grows with every meter, is the limit
+            in.poseTrusted = poseValid && poseTrusted && !in.headingSuspect && !pinpointLost
+                    && pose.positionSigmaM() <= BLIND_SIGMA_M && pose.headingSigmaRad() <= BLIND_HEAD_RAD;
+            in.fixAgeS = in.poseTrusted ? 0.0 : pose.fixAgeS;
+        }
 
         in.turretValid = io.turret.connected;
         in.turretRad = io.turret.rawCounts / QbConfig.Turret.COUNTS_PER_RAD + (src.wired ? src.turretZeroRad : 0.0);
@@ -481,6 +499,7 @@ public final class ShotStep {
         }
         if (src.wired) {
             in.ballStaged = src.ballStaged;
+            in.ballsAboard = src.ballsAboard;
             in.piece = src.piece != null ? src.piece : BallType.UNKNOWN;
             in.gateKnown = src.gateKnown;
             in.gatePhaseRad = src.gatePhaseRad;

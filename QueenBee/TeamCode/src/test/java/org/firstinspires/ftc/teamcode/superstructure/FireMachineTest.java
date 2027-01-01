@@ -371,4 +371,57 @@ public class FireMachineTest {
         double turnS = 1.0 / f.gate.rateTurnsPerS;
         assertTrue("4 balls in " + (firedS[3] - firedS[0]), firedS[3] - firedS[0] <= 3.0 * (turnS + 0.10));
     }
+
+    /** The throw that falls back passes S2 too: with the lift up only the wheel dip is a shot. */
+    @Test
+    public void aRaisedThrowThatFallsBackIsNoShot() {
+        in.raised = true;
+        feed();
+        in.fireAsked = false;
+        in.s2Falling = true;
+        int guard = 0;
+        while (f.state() == SuperState.Fire.FEED_ONE && guard++ < 500) {
+            step();
+        }
+        assertEquals(SuperState.Fire.RECOVER, f.state());
+        assertEquals(0, s.launchCount);
+
+        while (f.state() != SuperState.Fire.IDLE && guard++ < 1000) {
+            step();
+        }
+        feed();
+        in.fireAsked = false;
+        in.s2Falling = true;
+        for (int i = 0; i < 12; i++) {
+            step(); // the climb
+        }
+        assertEquals("not before the wheel feels it", 0, s.launchCount);
+        dip();
+        while (f.state() == SuperState.Fire.FEED_ONE && guard++ < 1500) {
+            step();
+            if (f.fired()) {
+                assertTrue(f.dipShot());
+                assertFalse("S2 saw its edge: it is not at fault", f.dipWithoutEdge());
+            }
+        }
+        assertEquals(1, s.launchCount);
+    }
+
+    /** A POLLEN slows the wheel by about 3% in 1% of noise: no two samples in a row are 4% down. */
+    @Test
+    public void aSmallDipInTheNoiseIsStillARaisedShot() {
+        for (int ball = 0; ball < 2; ball++) { // one that reaches the wheels, and one that does not
+            setUp();
+            in.raised = true;
+            double[] noise = {0.01, -0.012, 0.004, -0.006, 0.012, -0.008};
+            feed();
+            in.fireAsked = false;
+            for (int i = 0; f.state() == SuperState.Fire.FEED_ONE && i < 500; i++) {
+                in.s2Falling = i == 8;
+                in.wheelRadPerS = W * (1.0 + noise[i % 6] - (ball == 0 && i > 18 ? 0.025 : 0.0));
+                step();
+            }
+            assertEquals(ball == 0 ? 1 : 0, s.launchCount);
+        }
+    }
 }

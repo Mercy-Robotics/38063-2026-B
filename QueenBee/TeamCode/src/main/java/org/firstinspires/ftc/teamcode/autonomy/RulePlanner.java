@@ -147,6 +147,7 @@ public final class RulePlanner implements TaskPlanner {
     private int laneHeld;
     private int lastHeld;
     private boolean shotGood;
+    private final Task next = new Task();
     private double pickScore;
     /** After the up side turns over, the next CELL is the up CELL itself, settling, for this long (s) [est]. */
     static final double FLIP_SETTLE_S = 3.0;
@@ -314,6 +315,10 @@ public final class RulePlanner implements TaskPlanner {
                 t.kind = TaskKind.SHOOT;
                 t.count = held;
                 t.expectedPts = held * CELL_PTS;
+                if (!roll && !late && pickBall(w, 0, next)) {
+                    t.nextXM = next.xM;
+                    t.nextYM = next.yM;
+                }
             } else {
                 lookAround(w, t);
             }

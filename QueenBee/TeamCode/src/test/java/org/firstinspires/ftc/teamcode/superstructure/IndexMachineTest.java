@@ -405,4 +405,18 @@ public class IndexMachineTest {
         assertEquals(SuperState.Index.JAM_CLEAR, m.state());
         assertEquals(SuperState.Index.JAM_CLEAR, s.index);
     }
+
+    @Test
+    public void withTheLiftUpTheDipCountsTheBallOutNotS2() {
+        known(4);
+        in.feeding = true;
+        in.feedRaised = true;
+        in.s2Falling = true;
+        step();
+        assertEquals("it can still fall back", 4, s.heldCount);
+        in.dipShot = true;
+        step();
+        in.dipShot = false;
+        assertEquals(3, s.heldCount);
+    }
 }
