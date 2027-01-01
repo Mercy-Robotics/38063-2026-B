@@ -70,7 +70,6 @@ public final class FullMatch {
     static boolean left;
     static final ShotLog SHOTS = new ShotLog();
     static boolean parked;
-    static int autoG402;
 
     /** AUTO, the 8 s transition, and the self-driving TELEOP on one field. */
     static void full(long seed, int choice) {
@@ -157,8 +156,6 @@ public final class FullMatch {
         System.out.println("MOVING " + why + " lift top " + top[0]);
         System.out.printf("FULL seed %d choice %d: %d points = %d TIPs (%d in AUTO), %d in the up CELL, GARDEN %d, LEAVE %s, AUTO PARK %s, PARK %s | made %d/%d | TELEOP shots lift up %d, moving %d, turret on HIVE %d%% | fouls %s%n", seed, choice, total, f.tips, autoTips,
                 f.cellBalls, f.gardenBalls, left, parked, f.parked, w.launcher().made, w.launcher().launches, n[1], n[2], 100 * n[4] / n[3], b.length() == 0 ? "none" : b);
-        // G402 is one MAJOR FOUL a match
-        System.out.println("NET " + (total - f.penalty() - (autoG402 > 0 ? 20 : 0)));
         if (rec != null) {
             try {
                 rec.write(new java.io.File(System.getProperty("rec")));
@@ -260,7 +257,6 @@ public final class FullMatch {
         }
         sense.print("AUTO");
         legs.print(src.choiceScript());
-        autoG402 = legs.ref.g402();
         System.out.printf("AUTO fouls: G409 %d (waited %.2f s in %d holds), G407 %d (most controlled %d), G402 %d, G417 %d%n", legs.ref.g409(), legs.fallWaitS, legs.fallHolds,
                 w.referee().fouls(org.firstinspires.ftc.teamcode.sim.ball.Referee.Rule.G407), w.referee().maxControlled, legs.ref.g402(), w.referee().fouls(org.firstinspires.ftc.teamcode.sim.ball.Referee.Rule.G417));
         System.out.println(partner == null ? "PARTNER none: its pre-loads lie in the LOADING ZONE" : partner.report());

@@ -53,8 +53,15 @@ public final class SimTruth {
     public static final double LOW_R = 0.0381;
     public static final double MID_LO_Z = 0.104;
     public static final double MID_HI_Z = 0.108;
-    /** What the wall-side bracket leaves free in the retrieval opening. */
-    public static final double BRACKET_R = 0.0427;
+    /**
+     * The two 1 in square posts on the wall side of the retrieval opening: center from the axis toward the wall and along
+     * it, turn (rad), and half the side without the rounded corners and their radius. The sides and the front are open.
+     */
+    public static final double POST_BACK_M = 0.04635;
+    public static final double POST_ALONG_M = 0.03185;
+    public static final double POST_TURN_RAD = 0.4817;
+    public static final double POST_HALF_M = 0.0090;
+    public static final double POST_ROUND_M = 0.0037;
 
     // ---- HIVE shape, MODEL (m); body frame: a along the beam from the pivot, b up
     public static final double BACK_A = 0.242;
@@ -84,10 +91,9 @@ public final class SimTruth {
     // ---- HIVE motion
     /** Turning inertia about the pivot (kg m^2). Range 0.15 to 0.8, GUESS; with the drag it gives the filmed
      * release-to-settled times (MEASURED from films: 3.9 s at tipping weight, 2.2 to 2.5 s with 9 or more). */
-    public static final double HIVE_INERTIA = Double.parseDouble(System.getProperty("hiveI", "0.37"));
-    /** Weight times center height (N m). Range 0.88 to 0.93, GUESS fitted with the makers' ball masses to the official checklist:
-     * 7 POLLEN stay, 8 tip, and 3 NECTAR + 3 POLLEN tip. */
-    public static final double HIVE_TOPPLE_NM = Double.parseDouble(System.getProperty("hiveK", "0.89"));
+    public static final double HIVE_INERTIA = Double.parseDouble(System.getProperty("hiveI", "0.35"));
+    /** Weight times center height (N m). Range 0.90 to 1.05, GUESS fitted to "7 POLLEN stay, 8 tip". */
+    public static final double HIVE_TOPPLE_NM = Double.parseDouble(System.getProperty("hiveK", "0.95"));
     /** Pivot drag (N m s). Range 0 to 1.5, GUESS. */
     public static final double PIVOT_DRAG = Double.parseDouble(System.getProperty("hiveD", "0.4"));
     /** End damper spring (N m / rad, range 30 to 200) and damping (N m s / rad, range 2 to 10), GUESS. */
@@ -95,43 +101,21 @@ public final class SimTruth {
     public static final double STOP_C = 5.0;
 
     // ---- balls
-    // Arrays are {POLLEN, NECTAR}; triples are {least, likely, most}, drawn per match by ShotTruthWorld. Nobody has measured
-    // the real balls: sizes and weights are the maker's, the rest comes from similar balls with holes or is a GUESS.
-    /** Mass (kg). DATASHEET (0.055 and 0.091 lb). */
-    public static final double POLLEN_KG = 0.0249;
-    public static final double NECTAR_KG = 0.0413;
-    public static final double[][] BALL_KG = {{0.024, POLLEN_KG, 0.027}, {0.040, NECTAR_KG, 0.043}};
-    /** Diameter (m). MODEL (the maker's); NECTAR is 91.44 mm in the MANUAL, which is the size other bodies meet. */
-    public static final double[][] BALL_D_M = {{0.0706, 0.07112, 0.0716}, {0.09144, 0.0917, 0.09195}};
-    /** Inertia over m r^2 of a hollow ball with its 26 holes. MODEL (0.628 to 0.638 and 0.635 to 0.637). */
-    public static final double[] BALL_K = {0.633, 0.636};
-    /** Drag coefficient, constant over 3 to 12 m/s. MEASURED on an indoor pickleball (26 holes); NECTAR GUESS. */
-    public static final double[][] BALL_CD = {{0.40, 0.47, 0.60}, {0.42, 0.52, 0.65}};
-    /** Lift grows by this per spin ratio (r w / v) up to a cap for backspin and one for topspin. GUESS from two pickleball
-     * studies that disagree; neither goes past a spin ratio of 0.3. */
-    public static final double LIFT_SLOPE = 0.4;
-    public static final double[] LIFT_BACK = {0.0, 0.18, 0.30};
-    public static final double[] LIFT_TOP = {0.05, 0.25, 0.35};
-    /** Spin lost in flight (1/s). GUESS. */
-    public static final double[] SPIN_LOSS = {0.01, 0.05, 0.15};
-    /** Restitution on the foam tiles, and on plastic sheet: walls, CELL, FLOWER, and frame. GUESS from pickleball and floorball rules. */
-    public static final double[] TILE_COR = {0.45, 0.55, 0.70};
-    public static final double[] PLASTIC_COR = {0.55, 0.65, 0.75};
-    /** Friction on the tiles, on the polycarbonate walls, and on other plastic. GUESS. */
-    public static final double[] TILE_MU = {0.35, 0.5, 0.8};
-    public static final double[] WALL_MU = {0.2, 0.3, 0.4};
-    public static final double[] PLASTIC_MU = {0.15, 0.25, 0.35};
-    /** Rolling resistance on the tiles, share of weight. GUESS. */
-    public static final double[] TILE_CRR = {0.02, 0.04, 0.12};
-    /** From the kicker to the shooter's wheels: the ball's speed as a share of the kicker's surface (it slips), and the rub on
-     * the guides as a share of g. GUESS. */
-    public static final double[] KICK_SHARE = {0.85, 0.95, 1.0};
-    public static final double[] CLIMB_RUB = {0.0, 0.1, 0.3};
-    /** Rolling resistance on plastic and between balls. GUESS, 0.002 to 0.01. */
+    /** Ball on ball restitution, range 0.3 to 0.7, and friction, range 0.2 to 0.5, GUESS. */
+    public static final double BALL_COR = 0.5;
+    public static final double BALL_MU = 0.3;
+    /** Rolling resistance on plastic and between balls. GUESS, 0.002 to 0.01 (the soft tiles: BallWorld.ROLL_CRR). */
     public static final double HARD_CRR = 0.005;
+    /** Ball on a FLOWER, the HIVE frame, or the shovel bed: restitution 0.2 to 0.6, friction 0.15 to 0.5, GUESS. */
+    public static final double PART_COR = 0.4;
+    public static final double PART_MU = 0.3;
+    /** NECTAR mass (kg). Range 0.041 to 0.045, DATASHEET (0.091 lb, a seller's page quoted by others); not weighed. */
+    public static final double NECTAR_KG = 0.0413;
+    /** POLLEN mass (kg). Range 0.024 to 0.026, DATASHEET (as above). */
+    public static final double POLLEN_KG = 0.025;
     /** Stiffness of a ball squeezed between two flats (N/m). CALC: a thin polyethylene shell (Reissner, two poles in
-     * series) with the maker's 1.8 and 2.2 mm walls, modulus 250 MPa, gives 28000 to 32000, less for the holes. Range 15000
-     * to 90000 (150 to 900 MPa); nobody has squeezed one. */
+     * series) of the ball's mass and size, 1.7 mm thick, modulus 250 MPa. Range 15000 to 90000 (150 to 900 MPa); nobody
+     * has squeezed one. */
     public static final double BALL_STIFFNESS = Double.parseDouble(System.getProperty("ballK", "25000"));
     /** A squeezed ball that gets free leaves no faster than this (m/s). GUESS, 1 to 4: most of the squeeze is lost in
      * friction on the way out. */
