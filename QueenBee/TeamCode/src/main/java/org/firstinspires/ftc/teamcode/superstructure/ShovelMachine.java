@@ -76,8 +76,10 @@ public final class ShovelMachine {
     public double ridingDrainCapRad = Math.toRadians(12.22);
     public double stageStepRad = Math.toRadians(1.0);
     public double stageWaitS = 0.4;
-    public double seatStillS = 0.15;
-    public double seatStillBandRad = Math.toRadians(0.3);
+    /** Each of the two windows compared by {@link Shovel#still}. */
+    public double seatStillS = 0.2;
+    /** Between the windows' means: twice the spread at 10 mV and 20 ms loops. A move over 5 deg/s is not still. */
+    public double seatStillBandRad = Math.toRadians(1.0);
     public double seatTimeoutS = 1.0;
     public double dockLateralTolM = 0.050;
     public double dockYawTolRad = Math.toRadians(2.0);
@@ -105,8 +107,6 @@ public final class ShovelMachine {
     private double sinceS;
     private double pullStartS;
     private boolean stowSeated;
-    private double stillSinceS = Double.NaN;
-    private double stillRefRad = Double.NaN;
     private double drainAlphaRad;
     private double stageSinceS;
     private boolean stackStarted;
@@ -228,15 +228,16 @@ public final class ShovelMachine {
         if (in.disabled || !shovel.stowMeasured()) {
             // the pit switch, or STOW_SERVO_POS never measured (find it with Kinetic's Device Tester first)
             shovel.limp();
-            state = SuperState.Shovel.STOW;
+            go(SuperState.Shovel.STOW, in.tS);
             stowSeated = false;
             pose = ShovelPose.STOW;
             refusal = !in.pullAsked ? Refusal.NONE : in.disabled ? Refusal.PIT_DISABLED : Refusal.SHOVEL_FAULT;
             return;
         }
         if (!in.started) {
-            // INIT: no motion
+            // INIT: no motion, and the move's time starts at START
             shovel.none();
+            go(state, in.tS);
             classify();
             return;
         }
@@ -296,7 +297,6 @@ public final class ShovelMachine {
                     if (dockAligned(in)) {
                         if (in.pocketsKnownEmpty && !in.pocketBall) {
                             go(SuperState.Shovel.SEAT, in.tS);
-                            stillSinceS = Double.NaN;
                         } else {
                             refusal = Refusal.SHOVEL_POCKET;
                         }
@@ -376,7 +376,7 @@ public final class ShovelMachine {
             return;
         }
         if (still(in.tS)) {
-            double a = shovel.alphaRad();
+            double a = shovel.restAlphaRad();
             if (Math.abs(a - stowAlphaRad) > fbFaultBandRad) {
                 fault(in.tS); // the servo moved on its spline or gear
                 return;
@@ -445,7 +445,7 @@ public final class ShovelMachine {
             return;
         }
         if (still(in.tS)) {
-            double a = shovel.alphaRad();
+            double a = shovel.restAlphaRad();
             if (Math.abs(a - insertAlphaRad) > fbFaultBandRad || !shovel.referenceInsert()) {
                 fault(in.tS);
                 return;
@@ -519,16 +519,7 @@ public final class ShovelMachine {
     }
 
     private boolean still(double tS) {
-        if (feedbackLess) {
-            return false;
-        }
-        double s = shovel.servoRad();
-        if (Double.isNaN(stillRefRad) || Math.abs(s - stillRefRad) > seatStillBandRad) {
-            stillRefRad = s;
-            stillSinceS = tS;
-            return false;
-        }
-        return tS - stillSinceS >= seatStillS - 1e-9;
+        return shovel.still(tS, seatStillS, Math.toDegrees(seatStillBandRad));
     }
 
     private void fault(double tS) {
@@ -540,8 +531,7 @@ public final class ShovelMachine {
     private void go(SuperState.Shovel s, double tS) {
         state = s;
         sinceS = tS;
-        stillRefRad = Double.NaN;
-        stillSinceS = Double.NaN;
+        shovel.restartStill();
     }
 
     /** The measured pose; SWEEP whenever it is not known to be at a pose. */
