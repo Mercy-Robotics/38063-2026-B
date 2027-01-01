@@ -236,6 +236,7 @@ public class HardwarePartsTest {
         assertFalse(robot.inputs().walls.connected[0]);
         assertEquals("a slow retry: one poll in 60 loops", polls + 1, src.range.polls);
         src.range.fail = false;
+        src.range.status = 4; // a new reading: an unplugged sensor reads as 0
         loops(robot, clock, 60);
         assertTrue("back after one good poll", robot.inputs().walls.connected[0]);
         loops(robot, clock, 120);
