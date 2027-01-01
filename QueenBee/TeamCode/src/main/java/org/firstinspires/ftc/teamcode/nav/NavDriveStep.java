@@ -33,6 +33,8 @@ public final class NavDriveStep implements TeleOpDrive.External {
     public static final double REPATH_MIN_S = 0.5;
     /** The goal moved by more than this: a new path (m). */
     public static final double GOAL_MOVED_M = 0.10;
+    /** The same for a pose goal, which needs no new path: under the smallest tolerance asked for. */
+    static final double POSE_MOVED_M = 0.02;
     /** Tracks below this confidence are not obstacles. */
     public static final double MIN_TRACK_CONF = 0.3;
     /** The per-goal timeout of the finishing move (s). */
@@ -107,7 +109,8 @@ public final class NavDriveStep implements TeleOpDrive.External {
         }
         active = true;
         cap = Math.max(0.0, Math.min(1.0, goal.speedCap));
-        boolean moved = mode != m || !(StrictMath.hypot(goal.goalXM - goalX, goal.goalYM - goalY) < GOAL_MOVED_M)
+        boolean moved = mode != m || !(StrictMath.hypot(goal.goalXM - goalX, goal.goalYM - goalY)
+                < (m == DriveGoal.MODE_PATH ? GOAL_MOVED_M : POSE_MOVED_M))
                 || m != DriveGoal.MODE_PATH && Math.abs(FieldFrames.wrapRad(goal.goalHeadingRad - goalH)) > 0.2;
         if (!moved && m == DriveGoal.MODE_PATH) {
             goalH = goal.goalHeadingRad;
