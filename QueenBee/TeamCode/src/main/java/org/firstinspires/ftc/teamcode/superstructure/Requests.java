@@ -89,6 +89,15 @@ public final class Requests {
     public boolean liftUpHold;
     /** AUTO's ask: the volley goes from the low height, without the wait for the rise. */
     public boolean liftLow;
+    /**
+     * The scoring spot a planned drive is on its way to: the wheels, hood, and lift get ready for it. {@code aheadS} is the
+     * time to get there. Not logged: replay works it out again.
+     */
+    public boolean ahead;
+    public double aheadXM;
+    public double aheadYM;
+    public double aheadHeadingRad;
+    public double aheadS;
     /** AUTO took these balls where only our NECTAR lies: one the color sensor could not type is a NECTAR. */
     public boolean ownNectar;
 
@@ -135,6 +144,7 @@ public final class Requests {
         presetReset = false;
         liftUpHold = false;
         liftLow = false;
+        ahead = false;
         ownNectar = false;
         shovel = ShovelAsk.NONE;
         sweepClearByDriver = false;
