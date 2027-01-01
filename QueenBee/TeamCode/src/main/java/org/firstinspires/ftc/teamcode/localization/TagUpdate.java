@@ -485,11 +485,11 @@ public final class TagUpdate {
 
     /** Fills {@link #pred3} with {@code T o odo(t_cap)} plus the estimator's offset. */
     private void predictPose(LimelightInputs ll, RangeLayer rl, Context ctx) {
-        double botpose = ll.botpose[0] + ll.botpose[1] + ll.botpose[5];
+        double botpose = ll.botpose[0] + ll.botpose[1] + ll.botpose[2];
         if (ctx.lost && ll.botposeTagCount > 0 && !Double.isNaN(botpose) && !Double.isInfinite(botpose)) {
-            // the Limelight's own fix (FTC field frame, m and deg; VERIFY) starts the first lock's solve, because 3
+            // the Limelight's own fix (FTC field frame, m and rad; VERIFY) starts the first lock's solve, because 3
             // Gauss-Newton steps need a start near the truth
-            FieldFrames.ftcToF(ll.botpose[0], ll.botpose[1], StrictMath.toRadians(ll.botpose[5]), pred3);
+            FieldFrames.ftcToF(ll.botpose[0], ll.botpose[1], ll.botpose[2], pred3);
             return;
         }
         rl.toField(odo3[0], odo3[1], odo3[2], pred3);

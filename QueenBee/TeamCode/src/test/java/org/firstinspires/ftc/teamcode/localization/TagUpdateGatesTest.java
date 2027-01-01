@@ -338,6 +338,25 @@ public class TagUpdateGatesTest {
         assertEquals(0.0, LocFixtures.wrap(rig.pose.headingRad - rig.h), 1.0 * DEG);
     }
 
+    /** Lost, with odometry far off in position and heading: the Limelight's own fix starts the solve. */
+    @Test
+    public void firstLockStartsFromTheCamerasOwnFix() {
+        LocFixtures.Rig rig = new LocFixtures.Rig();
+        rig.at(LocFixtures.VIEW[0], LocFixtures.VIEW[1], LocFixtures.VIEW[2]).hivesConfirmed();
+        rig.oh0 = LocFixtures.VIEW[2] - 2.5;
+        rig.warm(5);
+        boolean locked = false;
+        for (int i = 0; i < 5 && !locked; i++) {
+            after(rig, r -> { });
+            locked = rig.loc.tagOut().firstLock;
+        }
+        assertTrue(locked);
+        rig.step(0.02);
+        assertEquals(rig.x, rig.pose.xM, 0.03);
+        assertEquals(rig.y, rig.pose.yM, 0.03);
+        assertEquals(0.0, LocFixtures.wrap(rig.pose.headingRad - rig.h), 1.0 * DEG);
+    }
+
     /** An unchecked zero {@code errDeg} below the true angle, after {@code frames} noisy frames at 20 ms. */
     private static LocFixtures.Rig unchecked(double errDeg, int frames, Change each) {
         LocFixtures.Rig rig = ready();

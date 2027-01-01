@@ -431,7 +431,8 @@ public final class LocFixtures {
             FieldFrames.fToFtc(x, y, h, ftc);
             ll.botpose[0] = ftc[0];
             ll.botpose[1] = ftc[1];
-            ll.botpose[5] = Math.toDegrees(ftc[2]);
+            ll.botpose[2] = ftc[2];
+            ll.botpose[3] = ll.botpose[4] = ll.botpose[5] = Double.NaN; // as the hardware class leaves them
         }
     }
 
