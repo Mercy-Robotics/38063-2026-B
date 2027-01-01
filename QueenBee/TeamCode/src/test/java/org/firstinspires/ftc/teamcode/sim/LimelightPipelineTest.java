@@ -83,12 +83,17 @@ public class LimelightPipelineTest {
     /** The switch blocks: a silent camera, or one that already reads tags, is not asked. */
     @Test
     public void onlyAnAnsweringCameraOnAnotherPipelineIsAsked() {
-        MatchRunner silent = inFront(3);
-        silent.world.tagCamera.reboot(0.0, 1000.0);
-        silent.loops(50);
-        assertEquals(-1, silent.robot.outputs().limelight.pipeline);
-        MatchRunner right = inFront(0);
-        right.loops(50);
-        assertEquals(-1, right.robot.outputs().limelight.pipeline);
+        LocalizationStep loc = inFront(0).robot.localization();
+        LimelightInputs in = new LimelightInputs();
+        in.pipeline = 3;
+        assertEquals("never answered", -1, loc.pipelineRequest(in));
+        in.connected = true;
+        in.hubStampNs = 1L;
+        assertEquals("answers", 0, loc.pipelineRequest(in));
+        in.connected = false;
+        assertEquals("answered, then silent", -1, loc.pipelineRequest(in));
+        in.connected = true;
+        in.pipeline = 0;
+        assertEquals("already right", -1, loc.pipelineRequest(in));
     }
 }

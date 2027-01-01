@@ -358,6 +358,15 @@ public final class LocalizationStep {
         return sig;
     }
 
+    /**
+     * The pipeline to ask for, -1 for none. The switch can block longer than the SDK's 5 s limit, so only a camera that
+     * answers now and is on another pipeline is asked; the hardware asks only in INIT.
+     */
+    public int pipelineRequest(LimelightInputs ll) {
+        int tags = loc.aprilTagPipeline();
+        return ll.connected && ll.hubStampNs != 0L && ll.pipeline != tags ? tags : -1;
+    }
+
     /** INIT warning: no tag is used while the Limelight is silent or on another pipeline. */
     public void cameraLine(LimelightInputs ll, StringBuilder sb) {
         if (!ll.connected || ll.hubStampNs == 0L) {
