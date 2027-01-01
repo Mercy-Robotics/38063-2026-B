@@ -7,6 +7,7 @@ import static org.junit.Assert.assertTrue;
 
 import org.firstinspires.ftc.teamcode.config.Bindings;
 import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
+import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.firstinspires.ftc.teamcode.drive.AccelCaps;
 import org.firstinspires.ftc.teamcode.game.Alliance;
 import org.firstinspires.ftc.teamcode.game.FieldFrames;
@@ -448,11 +449,7 @@ public class ForcedParkTest {
         assertTrue(until(r, ForcedPark.State.DRIVING, 12.0));
         int spot = fp(r).spot();
         // a robot 0.6 m to our east, off the spot
-        double rx = r.s.xM + 0.6;
-        double ry = r.s.yM;
-        WorldView w = (WorldView) java.lang.reflect.Proxy.newProxyInstance(WorldView.class.getClassLoader(),
-                new Class<?>[] {WorldView.class}, (p, m, a) -> m.getName().equals("robotCount") ? (Object) 1
-                        : m.getName().equals("robotXM") ? (Object) rx : (Object) ry);
+        WorldView w = robotEast(r);
         double end = r.ctx.tS + 2.0;
         while (r.ctx.tS < end && fp(r).state() == ForcedPark.State.DRIVING) {
             fp(r).robotsAt(w, r.s.xM, r.s.yM);
@@ -462,6 +459,54 @@ public class ForcedParkTest {
         assertSame(ForcedPark.State.RETARGET, fp(r).state());
         assertTrue(until(r, ForcedPark.State.DRIVING, 2.0));
         assertEquals("the spot is not blocked", spot, fp(r).spot());
+    }
+
+    /** Track robot 0.6 m east of the rig, as {@code robotsAt} reads it. */
+    private static WorldView robotEast(TeleOpRig r) {
+        double rx = r.s.xM + 0.6;
+        double ry = r.s.yM;
+        return (WorldView) java.lang.reflect.Proxy.newProxyInstance(WorldView.class.getClassLoader(),
+                new Class<?>[] {WorldView.class}, (p, m, a) -> m.getName().equals("robotCount") ? (Object) 1
+                        : m.getName().equals("robotXM") ? (Object) rx : (Object) ry);
+    }
+
+    @Test
+    public void steppingAroundTriesTheOtherSideThenGivesTheSpotUp() {
+        TeleOpRig r = endgame(new TeleOpRig(), 20.0);
+        // a long way out with the lift up, so the takeover leaves time for every try
+        r.pose(3.0, 0.4, 0.0);
+        r.s.sup.lift = SuperState.Lift.UP;
+        r.s.sup.liftM = QbConfig.Lift.TRAVEL_M;
+        assertTrue(until(r, ForcedPark.State.DRIVING, 20.0));
+        int spot = fp(r).spot();
+        WorldView w = robotEast(r);
+        // we never move (a wall or a second robot on that side): each step's side, from its sideways command
+        StringBuilder sides = new StringBuilder();
+        int inStep = 0;
+        double end = r.ctx.tS + 12.0;
+        while (r.ctx.tS < end && fp(r).spot() == spot) {
+            fp(r).robotsAt(w, r.s.xM, r.s.yM);
+            fp(r).avoiderOn(r.ctx.tS);
+            r.step();
+            inStep = fp(r).state() == ForcedPark.State.RETARGET ? inStep + 1 : 0;
+            if (inStep == 3) {
+                // a step leans away from the robot (west); the back-off of a blocked spot drives east, from the spot
+                sides.append(fp(r).forward() > 0 ? 'B' : fp(r).left() > 0 ? 'L' : 'R');
+            }
+        }
+        assertTrue("two tries, the other side, then blocked: " + sides, sides.toString().matches("(LLR|RRL)B"));
+    }
+
+    @Test
+    public void aRobotNoLongerReportedDoesNotAdvanceTheTakeover() {
+        TeleOpRig r = endgame(new TeleOpRig(), 30.0);
+        r.step();
+        double free = fp(r).tParkS();
+        fp(r).robotsAt(robotEast(r), r.s.xM, r.s.yM);
+        r.step();
+        assertEquals(free + ForcedPark.AROUND_S, fp(r).tParkS(), 1e-6);
+        r.step();
+        assertEquals("nobody reports any more", free, fp(r).tParkS(), 1e-6);
     }
 
     @Test

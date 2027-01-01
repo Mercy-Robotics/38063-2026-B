@@ -89,6 +89,7 @@ public final class ForcedPark {
     /** With one that near, the takeover comes this much sooner, for the way around it (s). VERIFY */
     public static final double AROUND_S = 3.0;
     private static final double AROUND_STEP_M = 0.5;
+    private static final double AROUND_GAIN_M = 0.1;
     /** {@link #avoiderOn} counts this long: its call comes after this loop's update. */
     public static final double AVOIDER_FRESH_S = 0.1;
     public static final double MAX_POWER = 0.8;
@@ -156,6 +157,9 @@ public final class ForcedPark {
     private double closingFromY;
     private double nearX = Double.NaN;
     private double nearY;
+    private boolean nearReported;
+    private int arounds;
+    private double aroundBestM = Double.POSITIVE_INFINITY;
     private double closingS = Double.NEGATIVE_INFINITY;
 
     public ForcedPark(TuningView view, ParkTimer timer, ParkSpotChooser chooser, DriveToPose toPose) {
@@ -189,6 +193,8 @@ public final class ForcedPark {
         replan = false;
         closingFromX = Double.NaN;
         nearX = Double.NaN;
+        arounds = 0;
+        aroundBestM = Double.POSITIVE_INFINITY;
         closingS = Double.NEGATIVE_INFINITY;
         toPose.cancel();
         zero();
@@ -232,6 +238,11 @@ public final class ForcedPark {
     }
 
     public void update(RobotState s, Alliance alliance, int pickedPark, boolean poseKnown, double tS, double dtS) {
+        // nobody reporting robots since the last loop: none is near
+        if (!nearReported) {
+            nearX = Double.NaN;
+        }
+        nearReported = false;
         clearEvents();
         zero();
         if (Double.isNaN(teleEndS)) {
@@ -369,10 +380,20 @@ public final class ForcedPark {
                     if (!push.on() && !Double.isNaN(nearX) && tS - avoiderOnS <= AVOIDER_FRESH_S
                             && StrictMath.hypot(s.xM - goalX, s.yM - goalY) > HELD_NEAR_M) {
                         // held by a robot far from the spot, which is not blocked: step around it, then on
-                        enter(State.RETARGET);
-                        stepAround(s);
-                        break;
+                        double toGo = StrictMath.hypot(s.xM - goalX, s.yM - goalY);
+                        if (toGo < aroundBestM - AROUND_GAIN_M) {
+                            aroundBestM = toGo;
+                            arounds = 0;
+                        }
+                        // two tries to the spot's side, one to the other, then the spot is blocked after all: time is short
+                        if (arounds < 3) {
+                            enter(State.RETARGET);
+                            stepAround(s, arounds++ < 2 ? 1.0 : -1.0);
+                            break;
+                        }
                     }
+                    arounds = 0;
+                    aroundBestM = Double.POSITIVE_INFINITY;
                     chooser.markBlocked(spot, tS);
                     if (push.on() && tS - takenAtS >= GONE_S) {
                         // blocked beside a partner we no longer see: it is not where we think, so a spot again
@@ -446,6 +467,7 @@ public final class ForcedPark {
 
     /** The robots on the field, every loop: remembers the nearest one that can hold us where we are (x, y). */
     public void robotsAt(WorldView w, double x, double y) {
+        nearReported = true;
         nearX = Double.NaN;
         double near = HELD_NEAR_M;
         for (int i = 0; i < w.robotCount(); i++) {
@@ -851,11 +873,11 @@ public final class ForcedPark {
     }
 
     /** A step past the near robot on the spot's side, leaning away: the avoider holds any move toward it. */
-    private void stepAround(RobotState s) {
+    private void stepAround(RobotState s, double turnSide) {
         double d = Math.max(1e-6, StrictMath.hypot(s.xM - nearX, s.yM - nearY));
         double ax = (s.xM - nearX) / d;
         double ay = (s.yM - nearY) / d;
-        double side = -ay * (goalX - s.xM) + ax * (goalY - s.yM) >= 0.0 ? 1.0 : -1.0;
+        double side = -ay * (goalX - s.xM) + ax * (goalY - s.yM) >= 0.0 ? turnSide : -turnSide;
         double ux = -ay * side + 0.4 * ax;
         double uy = ax * side + 0.4 * ay;
         double un = StrictMath.hypot(ux, uy);
