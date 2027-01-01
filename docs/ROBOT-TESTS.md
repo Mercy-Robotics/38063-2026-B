@@ -36,6 +36,7 @@ This table starts at version 30730ead. If the robot ran an older version, or you
 | Self-driving TELEOP looks for balls (16) | None |
 | Shovel orders and indexer reads after a hub dropout (19) | 11a and 13 |
 | Official field sizes, wall sensors, and parking (9) | None |
+| The intake ball sensor measures faster, loop time on the screen (18) | 11 for the loop time, 14 for the ball sensor, and 17, then do 17c |
 
 ## On blocks, no balls, low power
 
