@@ -215,6 +215,7 @@ public final class ForcedPark {
             chooser.choose(alliance, s.xM, s.yM, s.vxMPerS, s.vyMPerS, key, sup.liftM, liftUp, shovelOut,
                     flowerActive, pickedPark, tS);
             spot = chooser.spot();
+            push.unpick(); // nothing moves yet: the side follows the latest sighting
             if (besideSeenPartner(tS)) {
                 push.plan(alliance, takenX, takenY, s, spot);
                 tPark = push.time(timer, s, key, sup.liftM, liftUp, shovelOut, flowerActive);

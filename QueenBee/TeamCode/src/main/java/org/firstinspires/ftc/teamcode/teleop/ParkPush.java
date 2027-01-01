@@ -114,6 +114,11 @@ final class ParkPush {
         reached = false;
     }
 
+    /** The next plan picks its side afresh. */
+    void unpick() {
+        side = ParkSpotChooser.NONE;
+    }
+
     /** Plans the way in beside a robot at (px, py); a side once picked stays unless the other is clearly roomier. */
     void plan(Alliance a, double px, double py, RobotState s) {
         plan(a, px, py, s, ParkSpotChooser.NONE);
