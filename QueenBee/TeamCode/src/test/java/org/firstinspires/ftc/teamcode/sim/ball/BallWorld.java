@@ -382,6 +382,9 @@ public final class BallWorld {
         human.step(endNs, clock, hives, place);
         robot.rollerLoads(Math.min(1.0, path.intakeLoad), false, Math.min(1.0, path.indexerLoad), path.indexerJam);
         referee.step(endNs, clock, robot, controlled(), opponentNectar());
+        if (air != null) {
+            referee.balls(endNs, clock, air);
+        }
         long end = clock.endNs();
         if (end != MatchTimeline.UNSET && !referee.assessed && endNs >= end + (long) (REST_S * 1e9)) {
             referee.assessEnd(this, endNs);
