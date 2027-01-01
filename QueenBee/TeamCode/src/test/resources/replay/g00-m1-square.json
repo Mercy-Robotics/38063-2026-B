@@ -1,12 +1,12 @@
 {
-  "reason": "official field aim point, walls, and CELL, shared shot wheel at equal P(make), main through PR 10",
+  "reason": "the front distance sensor is read in INIT and near walls; no other output group changed",
   "mode": "g00-m1-square",
   "seed": 38063,
   "timing": "CHARGED",
-  "loops": 609,
-  "bytes": 473534,
-  "sha256": "7d39140c339f93818d271c8c0d10c066692a9f7b14a6e654dafa4d4430416b3e",
+  "loops": 608,
+  "bytes": 475675,
+  "sha256": "7bab5bbf70f98d0fa33820a52acc7f881d7bd80ea416545f39dcdea71c0de360",
   "squareDone": true,
   "legEnds": ["ARRIVED", "ARRIVED", "ARRIVED", "ARRIVED"],
-  "endTruthM": [0.8997, 0.8970, 0.0001]
+  "endTruthM": [0.8992, 0.8976, -0.0006]
 }

@@ -18,7 +18,7 @@ public class TimingModesTest {
      * Hash of the CHARGED idle run's loop starts (seed 5): the estimate path must produce exactly these. It includes the
      * front sensor's polls in INIT; without their time it is M1's first value, 0x9459f25b3f49468e.
      */
-    static final long M1_CHARGED_IDLE_HASH = 0xb1ef38ba09c3c64eL;
+    static final long M1_CHARGED_IDLE_HASH = 0xdd49ac00d9502a7bL;
     static final int DRAWS = 20_000;
 
     @Test

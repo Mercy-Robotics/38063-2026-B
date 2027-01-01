@@ -63,8 +63,12 @@ public class RobotLoopTest {
     public void theFrontRangeSensorIsReadInInitAndNearAWall() {
         parts.script.match.phase = MatchInputs.Phase.INIT;
         Robot r = robot(FULL_POWER);
-        loops(r, 3);
-        assertTrue("INIT, for the check with a tape", parts.written.walls.frontArmed);
+        int armed = 0;
+        for (int i = 0; i < 2 * Robot.FRONT_INIT_LOOPS; i++) {
+            loops(r, 1);
+            armed += parts.written.walls.frontArmed ? 1 : 0;
+        }
+        assertEquals("INIT, for the check with a tape: two polls", 2 * I2cSchedule.FRONT_MOD, armed);
         RobotState s = new RobotState();
         s.xM = 0.4;
         s.yM = 1.2;

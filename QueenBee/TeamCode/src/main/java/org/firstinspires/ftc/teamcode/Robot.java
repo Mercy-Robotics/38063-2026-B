@@ -70,6 +70,8 @@ public final class Robot {
     static final double FRONT_ARM_M = 0.8;
     /** A front sensor that reads disconnected is polled once per this many loops, so that one failed read isn't final. */
     static final int FRONT_RETRY_LOOPS = 60;
+    /** In INIT it is polled once per this many loops: enough for a tape check, inside INIT's transaction ceiling. */
+    static final int FRONT_INIT_LOOPS = 9;
     private final RobotState state = new RobotState();
     private final LoopContext ctx = new LoopContext();
     /** Kinetic's command clock: this loop's one reading, never a second live read. */
@@ -685,8 +687,9 @@ public final class Robot {
         parts.imu().applyOutputs(outputs.imu);
         outputs.walls.docking = state.sup.shovel != SuperState.Shovel.STOW;
         // in INIT too, so that the crew can check it against a tape
-        outputs.walls.frontArmed = phase == MatchInputs.Phase.INIT || outputs.walls.docking
-                || wallAheadM(state) < FRONT_ARM_M
+        boolean init = phase == MatchInputs.Phase.INIT;
+        outputs.walls.frontArmed = init && ctx.loopIndex % FRONT_INIT_LOOPS < I2cSchedule.FRONT_MOD
+                || !init && (outputs.walls.docking || wallAheadM(state) < FRONT_ARM_M)
                 || !inputs.walls.connected[WallSensorInputs.FRONT]
                 && ctx.loopIndex % FRONT_RETRY_LOOPS < I2cSchedule.FRONT_MOD;
         parts.walls().applyOutputs(outputs.walls);
