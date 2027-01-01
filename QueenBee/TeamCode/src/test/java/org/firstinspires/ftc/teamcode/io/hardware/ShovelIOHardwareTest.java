@@ -43,6 +43,21 @@ public class ShovelIOHardwareTest extends HardwareTestBase {
     }
 
     @Test
+    public void aLimpOrderDuringAHubDropoutGoesOutAtRecovery() {
+        step(cmd(0.4));
+        loop.ehOk = false;
+        cache.setQuarantined(OutputCache.HUB_EH, true);
+        step(limp());
+        assertEquals("nothing reaches a hub that is gone", 0, dev.pwm.size());
+        loop.ehOk = true;
+        cache.setQuarantined(OutputCache.HUB_EH, false);
+        step(limp());
+        step(limp());
+        assertEquals("sent once at recovery", 1, dev.pwm.size());
+        assertFalse(dev.pwm.get(0));
+    }
+
+    @Test
     public void limpTurnsThePwmOffOnceAndSendsNoPosition() {
         step(cmd(0.4));
         assertEquals(1, dev.positions.size());

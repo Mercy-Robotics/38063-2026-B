@@ -21,6 +21,8 @@ public final class ShovelIOHardware implements ShovelIO {
     private final HardwareLoop loop;
     /** The PWM was turned off (limp) and no position has been sent since. */
     private boolean limp;
+    /** The Expansion Hub dropped out: a PWM order queued meanwhile was thrown away. */
+    private boolean ehDropped;
 
     ShovelIOHardware(CachedServo servo0, CachedServo servo1, Dev.Analog feedback0, Dev.Analog feedback1, int channels,
             HardwareLoop loop) {
@@ -51,6 +53,14 @@ public final class ShovelIOHardware implements ShovelIO {
 
     @Override
     public void applyOutputs(ShovelOutputs out) {
+        if (!loop.ehOk) {
+            ehDropped = true;
+        } else if (ehDropped) {
+            ehDropped = false;
+            if (limp) {
+                offerPwm(false);
+            }
+        }
         if (out.limp()) {
             if (!limp) {
                 limp = true;
