@@ -505,10 +505,14 @@ final class Fakes {
         int rangeReads;
         int status;
         int mm = 300;
+        boolean fail;
 
         @Override
         public int interruptStatus() {
             polls++;
+            if (fail) {
+                throw new RuntimeException("i2c failed");
+            }
             return status;
         }
 

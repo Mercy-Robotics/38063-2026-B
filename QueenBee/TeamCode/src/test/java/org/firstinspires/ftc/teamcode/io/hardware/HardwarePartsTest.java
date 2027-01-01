@@ -203,4 +203,31 @@ public class HardwarePartsTest {
         assertTrue("frontLeft is REVERSE in the generated config", src.motors.get(Ports.FRONT_LEFT).reversed);
         assertEquals(321, robot.inputs().turret.rawCounts);
     }
+
+    @Test
+    public void oneFailedFrontReadAwayFromAWallIsNotFinal() {
+        Fakes.FakeClock clock = new Fakes.FakeClock();
+        Fakes.Source src = new Fakes.Source();
+        Robot robot = run(build(src, clock, null), clock, 70); // no pose: no wall is known to be near
+        assertTrue(robot.inputs().walls.connected[0]);
+        src.range.fail = true;
+        int polls = src.range.polls;
+        // one poll fails, as when it happens at a wall that the robot then leaves
+        robot.inputs().walls.connected[0] = false;
+        loops(robot, clock, 60);
+        assertFalse(robot.inputs().walls.connected[0]);
+        assertEquals("a slow retry: one poll in 60 loops", polls + 1, src.range.polls);
+        src.range.fail = false;
+        loops(robot, clock, 60);
+        assertTrue("back after one good poll", robot.inputs().walls.connected[0]);
+        loops(robot, clock, 120);
+        assertEquals("and no more polls", polls + 2, src.range.polls);
+    }
+
+    private static void loops(Robot robot, Fakes.FakeClock clock, int n) {
+        for (int i = 0; i < n; i++) {
+            clock.nowNs += 15_000_000L;
+            robot.update();
+        }
+    }
 }
