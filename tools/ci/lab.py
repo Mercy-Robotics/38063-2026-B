@@ -55,6 +55,11 @@ def run():
     sys.exit(any(codes))
 
 
+def penalty(fouls):
+    """20 (MAJOR) for a rule broken twice or more in one match: once is a verbal warning (G407, G408, G417)."""
+    return 20 * sum(int(x) >= 2 for x in re.findall(r'G4\d\d x(\d+)', fouls))
+
+
 def table():
     rows, bad = [], []
     for p in sorted(glob.glob('out/s*.txt'), key=lambda x: int(re.search(r's(\d+)', x)[1])):
@@ -85,7 +90,7 @@ def table():
               f'(3 or more: {sum(r[3] >= 3 for r in rows)}, 2: {sum(r[3] == 2 for r in rows)}) | AUTO PARK {sum(r[4] == "true" for r in rows)}/{n} '
               f'| PARK {sum(r[5] == "true" for r in rows)}/{n} | make {sum(r[6] for r in rows) / max(1, sum(r[7] for r in rows)):.3f} '
               f'| wasted {sum(max(0, r[8]) for r in rows)} | MATCHES WITH FOULS {sum(r[11] != "none" for r in rows)}/{n}; points without them: '
-              f'{statistics.mean([r[1] for r in rows if r[11] == "none"] or [0]):.1f}')
+              f'{statistics.mean([r[1] for r in rows if r[11] == "none"] or [0]):.1f} | NET {sum(r[1] - penalty(r[11]) for r in rows) / n:.1f}')
     for b in bad:
         print('NO RESULT seed', *b)
     if not rows:
