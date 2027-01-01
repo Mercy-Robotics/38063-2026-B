@@ -7,11 +7,11 @@ import org.firstinspires.ftc.teamcode.logging.LogRecord;
 public final class IndexerOutputs implements LogFields {
     /**
      * Most volts the roller motor gets each way: a stall can crack the printed bracket QB-IDX-03, and its stress follows
-     * the volts. Linear FE of the final part (PET-CF17, 100% solid) at a 12 V stall: 20.6 MPa forward and 29.8 in
-     * reverse, with 7.3 and 19.7 MPa of tension across the layers. At these limits: 17.2 and 12.2, with 6.1 and 8.1
-     * across. Derated strength: 32.9 MPa in the layers and 13.5 across (Polymaker TDS V1.0: 65.9 and 27.9, less
-     * printing, 45 C, and moisture; its bars were annealed, ours are not known to be, and the heat factor is from
-     * PETG-CF). Forward may go to 12 V only after the stall test, docs/ROBOT-TESTS.md step 7a.
+     * the volts. Linear FE of the final part (PET-CF17, 100% solid) at a 12 V stall: forward 19.9 MPa with 8.3 of
+     * tension across the layers (fine grid), reverse 29.8 with 19.7 (1 mm grid, a finer run is due). At these limits:
+     * 16.6 with 6.9, factors of about 2.0 and 1.95, and 12.2 with 8.1. Derated strength: 32.9 MPa in the layers and
+     * 13.5 across (Polymaker TDS V1.0: 65.9 and 27.9, less printing, 45 C, and moisture; its bars were annealed, ours
+     * are not known to be, and the heat factor is from PETG-CF). Forward may go to 12 V only after the stall test, docs/ROBOT-TESTS.md step 7a.
      */
     public static final double MAX_FORWARD_V = 10.0;
     public static final double MAX_REVERSE_V = 4.92;
