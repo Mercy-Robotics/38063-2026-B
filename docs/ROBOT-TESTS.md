@@ -56,6 +56,7 @@ This table starts at version 30730ead. If the robot ran an older version, or you
 | No false gate beam fault, and no wait on a ball that is not there (22) | 19, 20, and 20a |
 | TELEOP takes the HIVE's side from AUTO (24) | None |
 | A wheel dip with the gate beam still blocked ends the turn: no second turn, and no `GATE_FAULT` (25) | 15, 20, and 20a |
+| The self-driving park keeps off an opponent on the spot, and gives up stepping around a robot after three tries (27) | None |
 
 ## On blocks, no balls, low power
 
