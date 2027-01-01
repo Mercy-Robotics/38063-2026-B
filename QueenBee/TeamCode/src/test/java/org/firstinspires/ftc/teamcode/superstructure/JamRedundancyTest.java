@@ -182,6 +182,44 @@ public class JamRedundancyTest {
         assertEquals(JamWatch.Clear.RETRY, j.clear());
     }
 
+    /** A jam felt by the encoder alone, and no reverse moves it: short bursts, three tries, then a fault. */
+    @Test
+    public void stalledBurstsEndEarlyAndAreLimited() {
+        JamWatch j = settled();
+        j.reverseStallS = 0.2;
+        double t = 1.0;
+        double back = 0.0;
+        double cmd = 1.0;
+        int bursts = 0;
+        while (!j.faulted() && t < 10.0) {
+            t += DT;
+            boolean was = j.bursting();
+            j.update(t, cmd, Math.abs(cmd) * EXPECTED, 0.0, false, 12.0, false, false);
+            cmd = j.apply(t, 1.0);
+            bursts += j.bursting() && !was ? 1 : 0;
+            back = j.bursting() ? back + DT : 0.0;
+            assertTrue("a stalled burst of " + back, back <= j.reverseStallS + 2 * DT + 1e-9);
+        }
+        assertTrue(j.faulted());
+        assertEquals(j.maxTries, bursts);
+    }
+
+    @Test
+    public void aBurstEndsWithNoDataToo() {
+        JamWatch j = settled();
+        double t = 1.0;
+        while (!j.bursting() && t < 3.0) {
+            t += DT;
+            j.update(t, 1.0, EXPECTED, 0.0, true, 12.0, false, false);
+        }
+        assertTrue(j.bursting());
+        for (double end = t + j.burstS + DT; t < end; ) {
+            t += DT;
+            j.update(t, -0.4, EXPECTED, 0.0, false, 12.0, true, false);
+        }
+        assertFalse(j.bursting());
+    }
+
     @Test
     public void tooManyTriesIsAFaultWithZeroPowerUntilInit() {
         JamWatch j = settled();

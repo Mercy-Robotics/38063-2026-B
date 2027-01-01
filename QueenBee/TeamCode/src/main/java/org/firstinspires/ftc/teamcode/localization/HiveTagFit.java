@@ -16,6 +16,14 @@ final class HiveTagFit {
     /** States closer than this cannot be told apart. */
     private static final double MIN_GAP_RAD = StrictMath.toRadians(1.0);
 
+    /** Plainly in view: this far inside the image's 42 by 54.5 deg, this near, and this square to the face. */
+    private static final double PLAIN_X_RAD = StrictMath.toRadians(19.0);
+    private static final double PLAIN_Y_RAD = StrictMath.toRadians(24.5);
+    private static final double PLAIN_M = 2.8;
+    private static final double PLAIN_COS = StrictMath.cos(StrictMath.toRadians(60.0));
+    /** No tag reads this far off square. */
+    private static final double UNREADABLE_COS = StrictMath.cos(StrictMath.toRadians(78.0));
+
     private final TagUpdate.Params p;
     private final CameraChain chain;
     private final CameraChain.CamPose cam = new CameraChain.CamPose();
@@ -42,11 +50,24 @@ final class HiveTagFit {
      * summed per HIVE with a leak.
      */
     private final double[] creepX = new double[2];
+    private double suspectM;
     private final double[] creepY = new double[2];
     private final long[] creepNs = new long[2];
     private final long[] creepTips = new long[2];
+    /**
+     * The swing watch: with both CELLs in view the tilt, as a share of the gap between the states, against its slow
+     * mean. A full CELL starts to swing too slowly for the state fit, which allows a third of the gap.
+     */
+    private double tilt;
+    private final double[] smoothTilt = new double[2];
+    private final double[] stillTilt = {Double.NaN, Double.NaN};
+    private final long[] tiltNs = new long[2];
+    private final int[] tiltFrames = new int[2];
+    private final long[] swingNs = {Long.MIN_VALUE, Long.MIN_VALUE};
+    private final int[] tiltState = {-1, -1};
+
     /** The HIVE whose single CELL fed this loop's frame, or -1. */
-    private int singleCellHive = -1;
+    private final boolean[] oneCell = new boolean[2];
 
     HiveTagFit(TagUpdate.Params params, CameraChain chain) {
         this.p = params;
@@ -59,13 +80,16 @@ final class HiveTagFit {
             creepY[i] = 0.0;
             creepNs[i] = 0L;
             creepTips[i] = 0L;
+            tiltState[i] = -1;
         }
-        singleCellHive = -1;
+        oneCell[0] = false;
+        oneCell[1] = false;
     }
 
     /** No frame yet this loop. */
     void beginLoop() {
-        singleCellHive = -1;
+        oneCell[0] = false;
+        oneCell[1] = false;
     }
 
     /** Takes the first {@code n} tags of a frame, seen from the predicted pose at capture; returns the known tags. */
@@ -130,7 +154,7 @@ final class HiveTagFit {
         if (believed == HiveModel.FIT_AUD_UP || believed == HiveModel.FIT_REAR_UP) {
             double sb = score(hive, place, believed == HiveModel.FIT_AUD_UP);
             if (!Double.isNaN(sb) && gap >= MIN_GAP_RAD && sb < p.hiveFitShare * gap && p.hiveFitShare < 0.5) {
-                return believed;
+                return swings(hive, believed) ? HiveModel.FIT_NEITHER : believed;
             }
         }
         double scoreUp = score(hive, place, true);
@@ -145,6 +169,64 @@ final class HiveTagFit {
             return upFits ? -1 : HiveModel.FIT_NEITHER;
         }
         return upFits ? HiveModel.FIT_AUD_UP : HiveModel.FIT_REAR_UP;
+    }
+
+    /**
+     * The tilt left its slow mean, which takes a new rest place, after a bump, by itself. One CELL cannot
+     * show the tilt, so a swing seen with both counts on for the time it takes.
+     */
+    private boolean swings(int hive, int state) {
+        if (tiltState[hive] != state) {
+            tiltState[hive] = state;
+            stillTilt[hive] = Double.NaN;
+            swingNs[hive] = Long.MIN_VALUE;
+        }
+        if (cells(hive) != 3) {
+            return swingNs[hive] != Long.MIN_VALUE && (captureNs - swingNs[hive]) * 1e-9 < p.swingS;
+        }
+        double dt = (captureNs - tiltNs[hive]) * 1e-9;
+        tiltNs[hive] = captureNs;
+        if (Double.isNaN(stillTilt[hive]) || dt > p.swingStillS) {
+            stillTilt[hive] = tilt; // first seen, or from another place after a while: its error is not the last one's
+            smoothTilt[hive] = tilt;
+            tiltFrames[hive] = 0;
+        }
+        tiltFrames[hive]++;
+        double first = 1.0 / tiltFrames[hive]; // a plain mean at first
+        smoothTilt[hive] += Math.max(first, p.swingSmooth) * (tilt - smoothTilt[hive]);
+        stillTilt[hive] += Math.max(first, dt / p.swingStillS) * (tilt - stillTilt[hive]);
+        boolean swings = Math.abs(smoothTilt[hive] - stillTilt[hive]) > p.swingShare;
+        swingNs[hive] = swings ? captureNs : Long.MIN_VALUE;
+        return swings;
+    }
+
+    /**
+     * From the pose given: the {@code believed} state would show at least two of this HIVE's tags plainly, and the other
+     * none at all.
+     */
+    boolean onlyShowsWhen(int hive, boolean believed, double x, double y, double h, double turretRad, double liftM) {
+        chain.cameraInField(x, y, h, turretRad, liftM, 0.0, cam);
+        int plain = 0;
+        for (int id = TagMap.ID_MIN; id <= TagMap.ID_MAX; id++) {
+            if (TagMap.hiveOf(id) == hive) {
+                plain += inView(id, believed, PLAIN_COS, PLAIN_M) ? 1 : 0;
+                if (inView(id, !believed, UNREADABLE_COS, 2.0 * PLAIN_M)) {
+                    return false;
+                }
+            }
+        }
+        return plain >= 2;
+    }
+
+    private boolean inView(int id, boolean audUp, double minCos, double maxM) {
+        predict(id, audUp);
+        double dx = cam.xM - pt3[0];
+        double dy = cam.yM - pt3[1];
+        double dz = cam.zM - pt3[2];
+        double d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        TagMap.normal(id, audUp, pt3);
+        return d <= maxM && dx * pt3[0] + dy * pt3[1] + dz * pt3[2] > minCos * d
+                && Math.abs(ang2[0]) < PLAIN_X_RAD && Math.abs(ang2[1]) < PLAIN_Y_RAD;
     }
 
     /** Placing the lens needs two tags of one CELL a sticker apart: a horizontal baseline in either state. */
@@ -199,6 +281,7 @@ final class HiveTagFit {
         }
         if (nAud > 0 && nRear > 0) {
             gap = Math.abs(gapAud / nAud - gapRear / nRear);
+            tilt = (sumAud / nAud - sumRear / nRear) / gap;
             return Math.abs(sumAud / nAud - sumRear / nRear);
         }
         int m = nAud + nRear;
@@ -299,22 +382,28 @@ final class HiveTagFit {
         creepNs[hive] = captureNs;
     }
 
-    /** Remembers the HIVE whose one CELL holds every kept tag, if there is one. */
+    /** The HIVE turned out to be moving: the recent corrections its tags made are in doubt. */
+    void suspect(int hive) {
+        suspectM = Math.max(suspectM, Math.sqrt(creepX[hive] * creepX[hive] + creepY[hive] * creepY[hive]));
+    }
+
+    /** How far moving tags may have dragged the pose since the last call (m). */
+    double takeSuspectM() {
+        double m = suspectM;
+        suspectM = 0.0;
+        return m;
+    }
+
+    /** Remembers each HIVE with kept tags on one CELL only. */
     void noteSingleCell() {
-        int first = -1;
+        oneCell[0] = false;
+        oneCell[1] = false;
         for (int i = 0; i < n; i++) {
-            if (dropped[i]) {
-                continue;
-            }
-            if (first < 0) {
-                first = i;
-            } else if (TagMap.hiveOf(ll.tagId[i]) != TagMap.hiveOf(ll.tagId[first])
-                    || TagMap.cellOf(ll.tagId[i]) != TagMap.cellOf(ll.tagId[first])) {
-                singleCellHive = -1;
-                return;
+            if (!dropped[i]) {
+                int h = TagMap.hiveOf(ll.tagId[i]);
+                oneCell[h] = cells(h) != 3;
             }
         }
-        singleCellHive = first < 0 ? -1 : TagMap.hiveOf(ll.tagId[first]);
     }
 
     /**
@@ -322,17 +411,19 @@ final class HiveTagFit {
      * its mid-tip window.
      */
     void noteCorrection(double dx, double dy, HiveModel hives) {
-        int i = singleCellHive;
-        if (i < 0) {
-            return;
-        }
-        singleCellHive = -1;
-        creepX[i] += dx;
-        creepY[i] += dy;
-        if (Math.sqrt(creepX[i] * creepX[i] + creepY[i] * creepY[i]) > p.creepLimitM) {
-            creepX[i] = 0.0;
-            creepY[i] = 0.0;
-            hives.reportFit(i, HiveModel.FIT_NEITHER, captureNs);
+        for (int i = 0; i < 2; i++) {
+            if (!oneCell[i]) {
+                continue;
+            }
+            oneCell[i] = false;
+            creepX[i] += dx;
+            creepY[i] += dy;
+            if (Math.sqrt(creepX[i] * creepX[i] + creepY[i] * creepY[i]) > p.creepLimitM) {
+                suspect(i);
+                creepX[i] = 0.0;
+                creepY[i] = 0.0;
+                hives.reportFit(i, HiveModel.FIT_NEITHER, captureNs);
+            }
         }
     }
 }

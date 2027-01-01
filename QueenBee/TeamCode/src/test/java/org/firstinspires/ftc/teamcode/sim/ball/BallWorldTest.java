@@ -33,10 +33,10 @@ public class BallWorldTest {
         }
     }
 
-    /** A floor ball in the capture zone straight ahead of a robot at heading 0. */
+    /** A floor ball that touches the roller straight ahead of a robot at heading 0. */
     private static Ball ahead(BallWorld w, RobotTruth.Simple r) {
         double rad = 0.5 * org.firstinspires.ftc.teamcode.config.generated.FieldConfig.PIECE_POLLEN_DIAMETER_M;
-        return w.spawn(Ball.POLLEN, Alliance.RED, r.x + IntakeCapture.HALF_LENGTH_M + 0.5 * rad, r.y);
+        return w.spawn(Ball.POLLEN, Alliance.RED, r.x + IntakeCapture.touchX(rad), r.y);
     }
 
     @Test
@@ -86,22 +86,35 @@ public class BallWorldTest {
     }
 
     @Test
-    public void theCaptureRateIsTheEstimate() {
+    public void theRollerTakesWhatItTouchesAndCanHold() {
+        assertEquals("touching", 1, taken(0.0, 0.0, 0.0));
+        assertEquals("5 mm short of the roller", 0, taken(0.005, 0.0, 0.0));
+        assertEquals("beside the mouth", 0, taken(0.0, IntakeCapture.MOUTH_HALF_WIDTH_M + 0.01, 0.0));
+        assertEquals("leaving slowly", 1, taken(0.0, 0.0, 1.0));
+        assertEquals("leaving faster than the roller can hold", 0, taken(0.0, 0.0, 5.0));
+        assertEquals("coming in fast", 1, taken(0.0, 0.0, -2.5));
+    }
+
+    private static int taken(double ahead, double aside, double vx) {
         RobotTruth.Simple r = new RobotTruth.Simple();
         r.intakeMps = 1.0;
         BallWorld w = world(r);
-        int trials = 1000;
-        for (int i = 0; i < trials; i++) {
-            Ball b = ahead(w, r);
-            w.step(H, w.nowNs() + STEP_NS);
-            if (b.where == Ball.Where.PATH) {
-                w.path().remove(b);
+        Ball b = ahead(w, r);
+        b.x += ahead;
+        b.y += aside;
+        b.vx = vx;
+        IntakeCapture cap = w.capture();
+        return IntakeCapture.inZone(b, r) && cap.tryCapture(b, r, w.path(), 0L) ? 1 : 0;
+    }
+
+    @Test
+    public void ballsRoundTheElbowTouchInAStraightLine() {
+        for (double s = 0.1; s < 0.5; s += 0.01) {
+            for (int dir = -1; dir <= 1; dir += 2) {
+                double o = IndexerPath.next(s, 0.08, dir);
+                assertEquals(0.08, Math.hypot(IndexerPath.xAt(s) - IndexerPath.xAt(o), IndexerPath.upAt(s) - IndexerPath.upAt(o)), 1e-6);
             }
-            b.where = Ball.Where.NONE;
         }
-        double rate = w.capture().captured / (double) trials;
-        assertEquals(trials, w.capture().captured + w.capture().missed);
-        assertTrue("capture rate " + rate, Math.abs(rate - IntakeCapture.P_CAPTURE) < 0.04);
     }
 
     @Test

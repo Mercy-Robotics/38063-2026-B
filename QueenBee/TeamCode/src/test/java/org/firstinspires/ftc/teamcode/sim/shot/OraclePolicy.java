@@ -105,7 +105,7 @@ public final class OraclePolicy implements ShotPolicy {
         out.turretRad = psi - rig.turretBiasRad;
         out.turretRateRadPerS = turretFf;
         out.hoodRad = hoodTrue - rig.hoodBiasRad;
-        out.wheelRadPerS = omega;
+        out.wheelRadPerS = omega * (1.0 + rig.wheelBias);
         out.predX = tx;
         out.predY = ty;
         out.predZ = tz;

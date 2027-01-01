@@ -5,6 +5,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import org.firstinspires.ftc.teamcode.config.QbTuning;
+import org.firstinspires.ftc.teamcode.core.HealthReport;
 import org.firstinspires.ftc.teamcode.io.GamepadInputs;
 import org.firstinspires.ftc.teamcode.io.ShovelInputs;
 import org.firstinspires.ftc.teamcode.io.ShovelOutputs;
@@ -23,6 +24,7 @@ public class ShovelTuningProgramTest {
     private boolean stuck;
 
     private ShovelTuningProgram make() {
+        shovel.stowServoPos = 0.93; // measured
         shovel.fbVAtStow = 0.5;
         shovel.fbVAtInsert = 2.5;
         return new ShovelTuningProgram(shovel, QbTuning.Shovel.DRAIN_DEG, 8.5,
@@ -67,6 +69,24 @@ public class ShovelTuningProgramTest {
         assertEquals(ShovelTuningProgram.Phase.IDLE, p.phase());
         assertFalse(p.atInsert());
         assertFalse(out.pwmEnabled);
+    }
+
+    /** Where a command would send the servo is unknown until STOW_SERVO_POS is measured. */
+    @Test
+    public void nothingPowersTheServoUntilStowIsMeasured() {
+        p = make();
+        shovel.stowServoPos = HealthReport.PLACEHOLDER_SHOVEL_STOW_SERVO_POS;
+        for (int b : new int[] {GamepadInputs.A, GamepadInputs.Y, GamepadInputs.A}) {
+            loop(b);
+            assertFalse("key " + b, out.commanded && out.pwmEnabled);
+            loop(0);
+            assertFalse("after key " + b, out.commanded && out.pwmEnabled);
+            assertEquals(ShovelTuningProgram.Phase.IDLE, p.phase());
+        }
+        shovel.stowServoPos = 0.93;
+        loop(GamepadInputs.A);
+        assertEquals(ShovelTuningProgram.Phase.TO_INSERT, p.phase());
+        assertTrue(out.commanded && out.pwmEnabled);
     }
 
     @Test

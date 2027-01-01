@@ -92,7 +92,7 @@ public final class IndexerIOHardware implements IndexerIO {
 
     @Override
     public void applyOutputs(IndexerOutputs out) {
-        roller.setPower(out.rollerPower);
+        roller.setPower(out.limited(out.rollerPower)); // NaN still faults
         gate.setPower(out.gatePower);
         if (out.escapementCommanded) {
             escapement.setPosition(out.escapementPos);

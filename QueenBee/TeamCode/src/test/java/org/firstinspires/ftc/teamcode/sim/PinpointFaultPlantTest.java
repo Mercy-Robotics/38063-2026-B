@@ -31,6 +31,22 @@ public class PinpointFaultPlantTest {
     }
 
     @Test
+    public void aStillRobotsHeadingDriftsAsStated() {
+        double sum = 0.0;
+        int n = 300;
+        for (int seed = 0; seed < n; seed++) {
+            PinpointPlant p = new PinpointPlant(new SimNoise(new SplittableRandom(seed)), true, true);
+            for (int i = 0; i < 6000; i++) {
+                p.step(0.0, 0.0, 0.0, 0.0, 0.01);
+            }
+            sum += p.headingRad * p.headingRad;
+        }
+        double rms = StrictMath.toDegrees(StrictMath.sqrt(sum / n));
+        // the walk's 0.3 deg and the white noise's 0.02 deg/sqrt(s), together over a minute
+        assertEquals(StrictMath.sqrt(0.3 * 0.3 + 0.02 * 0.02 * 60.0), rms, 0.06);
+    }
+
+    @Test
     public void slipStepsTheDevicePoseOnly() {
         PinpointPlant p = plant();
         ready(p);
