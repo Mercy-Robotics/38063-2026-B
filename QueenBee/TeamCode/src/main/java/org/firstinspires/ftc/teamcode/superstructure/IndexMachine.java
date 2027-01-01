@@ -94,7 +94,7 @@ public final class IndexMachine {
     /** The purge first turns the lane back this long, so that a hole leaves the beam (s). */
     public double purgeBackS = 0.06;
     /** Gate turns on an unseen ball with nothing out before the count is unknown. */
-    public int unseenTries = 1;
+    public int unseenTries = 2;
 
     /** S1 and S2 both blocked this long: the balls between them are at rest (s). */
     private static final double PACKED_S = 0.1;
