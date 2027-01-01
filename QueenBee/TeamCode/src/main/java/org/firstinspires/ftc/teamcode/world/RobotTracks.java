@@ -30,11 +30,6 @@ public final class RobotTracks {
     private static final double KIND_DECIDE = 1.5;
     /** A track's center stays this far inside the walls: no robot center can be closer. */
     public static final double FIELD_CLAMP_M = 0.15;
-    /** A track held at the field's edge is a wall seen through a pose error: no robot's center fits there. */
-    private static boolean atEdge(double xM, double yM) {
-        return !(xM > LO_M && xM < HI_M && yM > LO_M && yM < HI_M);
-    }
-
     private static final double LO_M = FIELD_CLAMP_M;
     private static final double HI_M = FieldConfig.FIELD_SIZE_M - FIELD_CLAMP_M;
     /** Unseen this long, a prediction that runs past the clamp is dropped: held there it would block the wall lane. */
@@ -368,7 +363,7 @@ public final class RobotTracks {
     public void publish(WorldTable out, double nowS) {
         int k = 0;
         for (int i = 0; i < n; i++) {
-            if (atEdge(ax.pos[i], ay.pos[i]) || hits[i] < 2 || conf[i] < CONF_PUBLISH && !(nowS - lastSeenS[i] <= HOLD_S)) {
+            if (hits[i] < 2 || conf[i] < CONF_PUBLISH && !(nowS - lastSeenS[i] <= HOLD_S)) {
                 continue;
             }
             out.robotX[k] = ax.pos[i];

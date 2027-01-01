@@ -49,7 +49,6 @@ public final class DriverIntent implements RequestSource {
     private Alliance alliance = Alliance.RED;
     private boolean allianceSet;
     private int countEntry = Requests.NO_COUNT_ENTRY;
-    private boolean countByDriver;
     private boolean fieldCentric = true;
     private boolean running;
     private boolean stopped;
@@ -72,16 +71,8 @@ public final class DriverIntent implements RequestSource {
         slotAutonomy = view.slotOf("Autonomy.ENABLED", 0);
     }
 
-    private int pullAsk = -1;
-
-    /** The autonomy holds the FLOWER assist for this FLOWER ({@code WorldView.FLOWER_*}); -1 lets go. */
-    public void askPull(int flower) {
-        pullAsk = flower;
-    }
-
     /** A new OpMode. */
     public void reset() {
-        pullAsk = -1;
         modes.reset();
         start.reset();
         picker.reset();
@@ -91,7 +82,6 @@ public final class DriverIntent implements RequestSource {
         alliance = Alliance.RED;
         allianceSet = false;
         countEntry = Requests.NO_COUNT_ENTRY;
-        countByDriver = false;
         fieldCentric = true;
         running = false;
         stopped = false;
@@ -166,17 +156,11 @@ public final class DriverIntent implements RequestSource {
         if (modes.mode() != before) {
             feedback.cue(Feedback.modeCue(modes.mode()), Feedback.PAD1, tS);
         }
-        // AUTO's hand-off stands until the driver enters a count, which starts from it
-        if (!countByDriver) {
-            countEntry = in.match.heldCount;
-        }
         if (reader.pressed(Bindings.Job.COUNT_UP)) {
             countEntry = Math.min(COUNT_MAX, (countEntry < 0 ? 0 : countEntry) + 1);
-            countByDriver = true;
         }
         if (reader.pressed(Bindings.Job.COUNT_DOWN)) {
             countEntry = Math.max(0, (countEntry < 0 ? 0 : countEntry) - 1);
-            countByDriver = true;
         }
         out.countEntry = countEntry;
         out.mode = modes.mode();
@@ -250,8 +234,7 @@ public final class DriverIntent implements RequestSource {
         assistIn.mode = mode;
         assistIn.alliance = alliance;
         assistIn.rtHeld = reader.down(Bindings.Job.SCORE_ASSIST);
-        assistIn.flowerAsk = mode == TeleOpMode.AUTONOMOUS ? pullAsk : -1;
-        assistIn.ltHeld = reader.down(Bindings.Job.ELEMENT_ASSIST) || assistIn.flowerAsk >= 0;
+        assistIn.ltHeld = reader.down(Bindings.Job.ELEMENT_ASSIST);
         assistIn.parkHeld = reader.down(Bindings.Job.PARK);
         assistIn.stickMagnitude = StrictMath.hypot(reader.driveForward(), reader.driveLeft());
         assistIn.forcedPark = forced || outCut;

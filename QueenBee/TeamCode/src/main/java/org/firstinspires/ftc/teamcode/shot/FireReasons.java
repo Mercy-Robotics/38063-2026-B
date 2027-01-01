@@ -44,8 +44,6 @@ public final class FireReasons {
     public static final int SUB_TAG_ON_MOVING_CELL = 21;
     /** RULE_LOCK: a lob whose head is not our own NECTAR. */
     public static final int SUB_LOB_PIECE = 22;
-    /** HIVE_TIPPING: enough balls are in the up CELL or in the air. */
-    public static final int SUB_TIP_DUE = 23;
 
     /** Bit {@code FireReason.code} per blocking reason. */
     public long blocking;

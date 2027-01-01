@@ -43,10 +43,6 @@ public final class WebcamInputs implements LogFields {
     public int flowerRedPx;
     public int flowerBluePx;
     public int flowerBlobs;
-    // the box's green and yellow pixels together (pipes and POLLEN): their count, and the columns 5% in from each side
-    public int flowerColumnPx;
-    public double flowerLeftU;
-    public double flowerRightU;
 
     @Override
     public void write(LogRecord r) {
@@ -77,9 +73,6 @@ public final class WebcamInputs implements LogFields {
         r.putInt(flowerRedPx);
         r.putInt(flowerBluePx);
         r.putInt(flowerBlobs);
-        r.putInt(flowerColumnPx);
-        r.putDouble(flowerLeftU);
-        r.putDouble(flowerRightU);
     }
 
     @Override
@@ -110,8 +103,5 @@ public final class WebcamInputs implements LogFields {
         flowerRedPx = r.getInt();
         flowerBluePx = r.getInt();
         flowerBlobs = r.getInt();
-        flowerColumnPx = r.getInt();
-        flowerLeftU = r.getDouble();
-        flowerRightU = r.getDouble();
     }
 }

@@ -63,7 +63,6 @@ public final class SimParts implements Parts {
         gamepads = new GamepadIOSim();
         gamepads.world = world;
         match = new MatchIOSim();
-        match.alliance = world.options.alliance;
         bus.slowEffects = this::executeSlow;
         health.placeholder("sim shovel range, rate, and channel count");
         if (world.balls != null) {

@@ -38,9 +38,6 @@ public final class WorldTable implements WorldView {
     public final double[] flowerPollenMean = new double[FLOWERS];
     public final boolean[] flowerFresh = new boolean[FLOWERS];
     public final double[] flowerLastCheckS = new double[FLOWERS];
-    public final double[] flowerShiftX = new double[FLOWERS];
-    public final double[] flowerShiftY = new double[FLOWERS];
-    public final boolean[] flowerLeftByAuto = new boolean[FLOWERS];
 
     public PartnerPreset partnerPreset = PartnerPreset.P0_UNKNOWN;
     public long worldVersion;
@@ -82,22 +79,9 @@ public final class WorldTable implements WorldView {
         Arrays.fill(flowerPollenMean, FlowerBelief.START_POLLEN);
         Arrays.fill(flowerFresh, false);
         Arrays.fill(flowerLastCheckS, 0.0);
-        Arrays.fill(flowerShiftX, 0.0);
-        Arrays.fill(flowerShiftY, 0.0);
-        Arrays.fill(flowerLeftByAuto, false);
         partnerPreset = PartnerPreset.P0_UNKNOWN;
         worldVersion = 0;
         frameAgeS = Double.POSITIVE_INFINITY;
-    }
-
-    @Override
-    public double flowerShiftXM(int key) {
-        return flowerShiftX[key];
-    }
-
-    @Override
-    public double flowerShiftYM(int key) {
-        return flowerShiftY[key];
     }
 
     @Override
@@ -246,11 +230,6 @@ public final class WorldTable implements WorldView {
     @Override
     public double flowerLastCheckS(int f) {
         return flowerLastCheckS[f];
-    }
-
-    @Override
-    public boolean flowerLeftByAuto(int f) {
-        return flowerLeftByAuto[f];
     }
 
     @Override

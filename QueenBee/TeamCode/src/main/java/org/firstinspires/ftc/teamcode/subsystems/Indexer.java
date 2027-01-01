@@ -108,9 +108,7 @@ public final class Indexer {
             if (present) {
                 lastSampleType = colors.classifyRgb(in.s1Red, in.s1Green, in.s1Blue, alliance);
                 freshSampleThisLoop = true;
-                if (lastSampleType != BallType.UNKNOWN) {
-                    voteSamples++;                         // a washed-out sample says nothing about the color
-                }
+                voteSamples++;
                 if (lastSampleType == BallType.POLLEN) {
                     votePollen++;
                 } else if (lastSampleType == BallType.OWN_NECTAR) {

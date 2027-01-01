@@ -49,6 +49,8 @@ public final class RobotState {
     public MatchInputs.Phase matchPhase = MatchInputs.Phase.INIT;
     /** 0 before START, then 1, 2, 3, ... */
     public long loopsSinceStart;
+    /** {@code TagUpdate.Out.turretResidRad}: NaN unless the tags just measured an unchecked turret zero. */
+    public double turretResidRad = Double.NaN;
     /** The drive is sticks-only for the rest of the OpMode (a drive step threw). */
     public boolean sticksOnly;
     /**
@@ -57,8 +59,6 @@ public final class RobotState {
      */
     public TuningView tuning;
     public final ShotSolution shot = new ShotSolution();
-    /** The shot from the scoring spot a planned drive is on its way to; infeasible with none. */
-    public final ShotSolution shotAhead = new ShotSolution();
     public final FireReasons fire = new FireReasons();
     public final Requests requests = new Requests();
     public final SuperState sup = new SuperState();

@@ -63,8 +63,6 @@ public final class RuleAvoider implements LocalAvoider {
     public static final double TURN_STOP_M = StaticKeepOuts.HALF_DIAGONAL_M;
     /** The reach band's pad (m). */
     public static final double REACH_PAD_M = 0.02;
-    /** In the reach band of a parked robot the command past it is kept up to this speed (m/s). */
-    static final double REACH_PAST_MPS = 0.25;
     /** Under the frame, our center keeps this far from a leg's center (m). */
     public static final double LEG_KEEP_M = StaticKeepOuts.HALF_DIAGONAL_M + StaticKeepOuts.LEG_HALF_M + 0.03;
 
@@ -196,8 +194,7 @@ public final class RuleAvoider implements LocalAvoider {
                 pushS[i] = 0.0;
                 pinS[i] = 0.0;
             }
-            // Within reach, only a move straight away is safe: a slide past could close the gap. A parked robot is
-            // passed slowly, or it and the HIVE would hold us between them for good.
+            // Within reach, only a move straight away is safe: a slide past could close the gap.
             boolean held = false;
             if (edge < REACH_PAD_M) {
                 double away = Math.min(0.0, vx * ux + vy * uy);
@@ -205,10 +202,8 @@ public final class RuleAvoider implements LocalAvoider {
                     reason = AvoidResult.SLOW_NEAR_ROBOT;
                 }
                 held = into > INTO_MPS;
-                double past = world.robotStationaryS(i) >= STATIONARY_S
-                        ? Math.max(-REACH_PAST_MPS, Math.min(REACH_PAST_MPS, vy * ux - vx * uy)) : 0.0;
-                vx = away * ux - past * uy;
-                vy = away * uy + past * ux;
+                vx = away * ux;
+                vy = away * uy;
                 into = away;
             }
             // Only tracks ahead count; one that holds us in the reach band times its wait.
@@ -307,16 +302,14 @@ public final class RuleAvoider implements LocalAvoider {
         if (!StaticKeepOuts.insideHive(fx, fy, grow) && !inside) {
             return;
         }
-        // up to the edge is fine: dropping the whole approach froze the robot beside a goal just outside it
-        double room = Math.max(0.0, StaticKeepOuts.hiveDistance(x, y, grow)) / HIVE_LOOKAHEAD_S;
         for (int k = 0; k < 2; k++) {
             double px = k == 0 ? x : x + out.vxMps * HIVE_LOOKAHEAD_S;
             double py = k == 0 ? y : y + out.vyMps * HIVE_LOOKAHEAD_S;
             StaticKeepOuts.hiveNormal(px, py, grow, n);
             double vn = out.vxMps * n[0] + out.vyMps * n[1];
-            if (vn < -room) {
-                out.vxMps -= (vn + room) * n[0];
-                out.vyMps -= (vn + room) * n[1];
+            if (vn < 0.0) {
+                out.vxMps -= vn * n[0];
+                out.vyMps -= vn * n[1];
                 if (out.reason == AvoidResult.CLEAR || out.reason == AvoidResult.LOST_TRUST) {
                     out.reason = AvoidResult.HIVE_SLIDE;
                 }

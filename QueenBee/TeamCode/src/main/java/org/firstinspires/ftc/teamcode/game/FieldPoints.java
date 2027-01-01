@@ -56,8 +56,7 @@ public final class FieldPoints {
 
     /** Clearance between the robot's side and a wall it runs along. */
     public static final double WALL_RUN_GAP_IN = 0.5;
-    public static final double WALL_IN = CONTACT_IN + FieldConfig.FIELD_RAIL_INSET_M / FieldFrames.M_PER_IN;
-    public static final double ON_WALL_IN = WALL_IN + WALL_RUN_GAP_IN;
+    public static final double ON_WALL_IN = CONTACT_IN + WALL_RUN_GAP_IN;
     /**
      * GL start: left side on the audience wall next to the GARDEN tape, intake toward the red wall. The pre-loads go to
      * the audience CELL with no move.
@@ -72,13 +71,13 @@ public final class FieldPoints {
     public static final Pose2 LA0 = Pose2.ofDegrees(30.0, 20.0, 0.0);
     public static final Pose2 LA1 = Pose2.ofDegrees(56.0, 20.0, 0.0);
     /** Front on the audience wall: the first-volley spot nearest the audience CELL's axis. */
-    public static final Pose2 S1 = Pose2.ofDegrees(58.75, WALL_IN, -90.0);
+    public static final Pose2 S1 = Pose2.ofDegrees(58.75, CONTACT_IN, -90.0);
     /** A rear CELL spot about 1 deg off its axis. */
     public static final Pose2 R2 = Pose2.ofDegrees(60.0, 126.0, 90.0);
     /**
      * Docked depth from a FLOWER axis: half its top opening plus half the footprint (est, MEASURE on a real FLOWER).
      */
-    public static final double DOCK_FROM_AXIS_IN = (FieldConfig.FLOWER_RING_RADIUS_M + 0.002) / FieldFrames.M_PER_IN + CONTACT_IN;
+    public static final double DOCK_FROM_AXIS_IN = FieldConfig.FLOWER_TOP_OPENING_M / 2.0 / FieldFrames.M_PER_IN + CONTACT_IN;
     /** The pre-dock is this much farther out (est). */
     public static final double PREDOCK_EXTRA_IN = 300.0 / 25.4;
     /** Nose in toward the wall, centered on the FLOWER axis. */
@@ -87,11 +86,6 @@ public final class FieldPoints {
     /** Also a rear CELL spot, so a pull needs no move before its shots. */
     public static final Pose2 FR_DOCK = Pose2.ofDegrees(RED_REAR_FLOWER.x, RED_REAR_FLOWER.y - DOCK_FROM_AXIS_IN, 90.0);
     public static final Pose2 FR_PRE = Pose2.ofDegrees(RED_REAR_FLOWER.x, FR_DOCK.y - PREDOCK_EXTRA_IN, 90.0);
-    /**
-     * Shots just before a rear pull, 190 mm short of the dock: past the 30 in minimum range (the pre-dock is not), with
-     * the shovel at INSERT still short of the FLOWER's opening.
-     */
-    public static final Pose2 FR_BANK = Pose2.ofDegrees(RED_REAR_FLOWER.x, FR_DOCK.y - 190.0 / 25.4, 90.0);
     public static final double POLLEN_DIAMETER_IN = FieldConfig.PIECE_POLLEN_DIAMETER_M / FieldFrames.M_PER_IN;
     /** Gap between the robot's side and a row of balls lying against a wall. */
     public static final double SPILL_ROW_GAP_IN = 3.0;
@@ -104,7 +98,7 @@ public final class FieldPoints {
     public static final Pose2 AW;
 
     static {
-        double y = WALL_IN + POLLEN_DIAMETER_IN + SPILL_ROW_GAP_IN;
+        double y = CONTACT_IN + POLLEN_DIAMETER_IN + SPILL_ROW_GAP_IN;
         double aimY = CENTER_IN - UP_CELL_OUT_IN;
         double x = RED_HIVE_AXIS_X_IN - (aimY - y) * StrictMath.tan(StrictMath.toRadians(AW_OFF_AXIS_DEG));
         AW = Pose2.ofDegrees(x, y, 180.0);

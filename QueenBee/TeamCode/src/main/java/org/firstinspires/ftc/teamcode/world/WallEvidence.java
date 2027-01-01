@@ -31,12 +31,8 @@ public final class WallEvidence {
     /** The static-wall check uses expected ranges in this band: far enough to show a gain error, near enough to read. */
     private static final double VERIFY_MIN_M = 0.5;
     private static final double VERIFY_MAX_M = 0.9;
-    /** A laser this near its full scale may only be seeing nothing. */
-    private static final double LASER_MAX_M = QbConfig.WallSensors.ANALOG_FULL_SCALE_M - 0.02;
-    /** A reading agrees with the static field within this. */
-    private static final double AGREE_M = 0.10;
-    /** A reading must be this much shorter than expected: less is the wall itself, seen through a pose error. */
-    static final double WALL_ROBOT_MARGIN_M = FreeSpace.WALL_PAD_M;
+    /** A reading must be this much shorter than expected. */
+    static final double WALL_ROBOT_MARGIN_M = 0.10;
 
     /** The gain when the view lacks {@code Loc.WALL_GAIN}: the front sensor in mm per mm, the lasers in mm per volt. */
     static double defaultGain(int face) {
@@ -147,7 +143,7 @@ public final class WallEvidence {
             lastExpectedM[f] = expected;
             if (!verified[f]) {
                 if (expected >= VERIFY_MIN_M && expected <= VERIFY_MAX_M
-                        && Math.abs(r - expected) <= AGREE_M) {
+                        && Math.abs(r - expected) <= WALL_ROBOT_MARGIN_M) {
                     verified[f] = ++agree[f] >= CONFIRM;
                 } else {
                     agree[f] = 0;
@@ -155,8 +151,7 @@ public final class WallEvidence {
                 confirmed[f] = 0;
                 continue;
             }
-            if (!(r >= 0.0) || r > cap || f != WallSensorInputs.FRONT && r > LASER_MAX_M
-                    || !(r < expected - WALL_ROBOT_MARGIN_M)) {
+            if (!(r >= 0.0) || r > cap || !(r < expected - WALL_ROBOT_MARGIN_M)) {
                 confirmed[f] = 0;
                 continue;
             }

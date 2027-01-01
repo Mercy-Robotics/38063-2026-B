@@ -100,7 +100,7 @@ public final class PlanField {
         setSpot(SPOT_A2, FieldPoints.A2, true);
         setSpot(SPOT_LA, FieldPoints.LA1, true);
         setSpot(SPOT_FR_DOCK, FieldPoints.FR_DOCK, false);
-        setSpot(SPOT_FR_PRE, FieldPoints.FR_BANK, false);
+        setSpot(SPOT_FR_PRE, FieldPoints.FR_PRE, false);
         setSpot(SPOT_R2, FieldPoints.R2, false);
         setSpot(SPOT_AW, FieldPoints.AW, true);
         LA0_X = FieldPoints.LA0.x * M_PER_IN;

@@ -10,10 +10,9 @@ import org.firstinspires.ftc.teamcode.auto.plan.TaskKind;
 import org.firstinspires.ftc.teamcode.auto.plan.TaskPlanner;
 import org.firstinspires.ftc.teamcode.auto.plan.WorldSnapshot;
 import org.firstinspires.ftc.teamcode.config.Bindings;
-import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
-import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.firstinspires.ftc.teamcode.core.LoopContext;
 import org.firstinspires.ftc.teamcode.game.Alliance;
+import org.firstinspires.ftc.teamcode.game.FieldFrames;
 import org.firstinspires.ftc.teamcode.game.ParkSpots;
 import org.firstinspires.ftc.teamcode.io.Inputs;
 import org.firstinspires.ftc.teamcode.io.MatchInputs;
@@ -23,15 +22,14 @@ import org.firstinspires.ftc.teamcode.nav.NavDriveStep;
 import org.firstinspires.ftc.teamcode.nav.avoid.AvoidResult;
 import org.firstinspires.ftc.teamcode.nav.avoid.RuleAvoider;
 import org.firstinspires.ftc.teamcode.nav.avoid.StaticKeepOuts;
-import org.firstinspires.ftc.teamcode.shot.FireReason;
 import org.firstinspires.ftc.teamcode.superstructure.RequestSource;
 import org.firstinspires.ftc.teamcode.superstructure.Requests;
-import org.firstinspires.ftc.teamcode.superstructure.SuperState;
 import org.firstinspires.ftc.teamcode.teleop.Assists;
 import org.firstinspires.ftc.teamcode.teleop.DriverIntent;
 import org.firstinspires.ftc.teamcode.teleop.ForcedPark;
 import org.firstinspires.ftc.teamcode.teleop.TeleOpDrive;
 import org.firstinspires.ftc.teamcode.teleop.TeleOpMode;
+import org.firstinspires.ftc.teamcode.world.RobotTracks;
 import org.firstinspires.ftc.teamcode.world.TrackKind;
 import org.firstinspires.ftc.teamcode.world.WorldStep;
 import org.firstinspires.ftc.teamcode.world.WorldView;
@@ -43,7 +41,6 @@ import org.firstinspires.ftc.teamcode.world.WorldView;
  * task is aborted and planned again when control comes back.
  * With no task running, a {@link WorldSnapshot} goes to the planner; its first task runs on the {@link TaskExecution},
  * which writes this loop's asks and the {@link DriveGoal} for {@link NavDriveStep}.
- * A FLOWER_PULL ends at its staging point; from there this class holds the driver's FLOWER assist for it.
  * A task blocked by a robot (see {@link #blocked}) is dropped and its target skipped, or its park spot marked blocked.
  */
 public final class AutonomousTeleOp implements RequestSource {
@@ -65,8 +62,6 @@ public final class AutonomousTeleOp implements RequestSource {
     public static final double PERCEPTION_STALE_S = 2.0;
     /** A blocked task's target is skipped this long (s). */
     public static final double BLOCKED_SKIP_S = 8.0;
-    /** A ball we could not pick up is skipped this long (s). */
-    public static final double PICKUP_SKIP_S = 20.0;
     /** The drive counts as making no progress while the robot stays within this of where it was (m). */
     public static final double STUCK_M = 0.10;
     /** The avoider's speed scale under which it is holding us (crawl or stop). */
@@ -75,16 +70,6 @@ public final class AutonomousTeleOp implements RequestSource {
     public static final double CONTACT_PAD_M = 0.06;
     /** Within this of the goal beyond its tolerance, the drive has arrived (m). */
     public static final double AT_GOAL_PAD_M = 0.05;
-    /** A FLOWER pull is let go after this (s) [est]. */
-    public static final double PULL_LIMIT_S = 10.0;
-    /** How far the shovel swings ahead of the robot's center, plus a ball (m; {@code AutoRequestSource}). */
-    static final double SWEEP_REACH_M = 0.374 + 0.5 * FieldConfig.PIECE_POLLEN_DIAMETER_M;
-    static final double SWEEP_SIDE_M = QbConfig.Size.EXTENT_FRONT_M + 0.5 * FieldConfig.PIECE_POLLEN_DIAMETER_M;
-    /** A pickup's ball is gone with no track this close to it (m), above this confidence [est]. */
-    static final double GONE_M = 0.25;
-    static final double GONE_CONF = 0.15;
-    /** Closer than this to our center the webcam may lose the ball under its view (m) [est]. */
-    static final double BLIND_M = 0.65;
     private final DriverIntent intent;
     private final TeleOpDrive drive;
     private final WorldStep world;
@@ -104,16 +89,10 @@ public final class AutonomousTeleOp implements RequestSource {
     private long plannerFallbacks;
     private boolean overrideNow;
     private double blockedSinceS = Double.NaN;
-    /** The score spots' side when the running task started. */
-    private boolean upAtStart;
     private double anchorX = Double.NaN;
     private double anchorY = Double.NaN;
     private double anchorS = Double.NaN;
     private int lastAvoidReason = AvoidResult.CLEAR;
-    /** The FLOWER being pulled ({@code WorldView.FLOWER_*}), or -1. */
-    private int pullFlower = -1;
-    private double pullStartS;
-    private boolean shovelLeft;
     /** {@code primary}: null for the rule planner only. */
     public AutonomousTeleOp(DriverIntent intent, TeleOpDrive drive, WorldStep world,
                             TaskPlanner primary, RulePlanner rules, TaskExecution exec, NavDriveStep nav) {
@@ -129,7 +108,6 @@ public final class AutonomousTeleOp implements RequestSource {
 
     @Override
     public void update(Inputs in, RobotState s, LoopContext ctx, Requests out) {
-        intent.askPull(pullFlower);
         intent.update(in, s, ctx, out);
         double tS = ctx.tS;
         overrideNow = false;
@@ -163,14 +141,6 @@ public final class AutonomousTeleOp implements RequestSource {
             idle(State.DRIVER);
             return;
         }
-        if (pullFlower >= 0) {
-            if (pulling(s, tS)) {
-                out.sweepClearByDriver = sweepClear(s, w);
-                state = State.RUNNING;
-                return;
-            }
-            pullFlower = -1;
-        }
         if (intent.assists().kind() != Assists.Kind.NONE) {
             idle(State.ASSIST);
             return;
@@ -188,26 +158,9 @@ public final class AutonomousTeleOp implements RequestSource {
         double leftS = park.teleEndS() - tS;
         boolean perceptionOk = w.frameAgeS() < PERCEPTION_STALE_S || w.worldVersion() == 0;
         rules.context(intent.alliance(), leftS, hints);
-        rules.shotGood(s.shot.feasible && s.shot.pMake >= BasicTaskExecution.MOVE_P);
-        rules.aim(w.ourUpIsAudience(), s.shot.nextCell, s.shot.feasible, tS);
-        for (int f = 0; f < WorldView.FLOWERS; f++) {
-            rules.flowerChecked(f, w.flowerLastCheckS(f) > 0.0 || w.flowerLeftByAuto(f));
-        }
         // The park is due: whatever runs gives way.
         if (exec.status() == TaskExecution.Status.RUNNING && exec.current().kind != TaskKind.PARK
                 && rules.parkDue(s.xM, s.yM, s.headingRad, leftS)) {
-            exec.abort();
-            postedAtS = Double.NaN;
-        }
-        // A TIP happened or is due: the other CELL is next, so the score spot is on the wrong side now.
-        if (exec.status() == TaskExecution.Status.RUNNING && exec.current().kind == TaskKind.SHOOT
-                && (w.ourUpIsAudience() != rules.otherSide()) != upAtStart) {
-            exec.abort();
-            postedAtS = Double.NaN;
-        }
-        // the ball is gone: plan again instead of driving to where it was
-        if (exec.status() == TaskExecution.Status.RUNNING && perceptionOk && isCollect(exec.current().kind)
-                && ballGone(exec.current(), s, w)) {
             exec.abort();
             postedAtS = Double.NaN;
         }
@@ -219,30 +172,19 @@ public final class AutonomousTeleOp implements RequestSource {
             if (cur.kind == TaskKind.PARK) {
                 rules.blockPark(parkSpotOf(cur, rules.parkSpot()), tS);
             } else {
-                skipTarget(cur, tS, BLOCKED_SKIP_S);
+                rules.skip(cur.xM, cur.yM, tS, BLOCKED_SKIP_S);
+                if (isCollect(cur.kind)) {
+                    // A pickup's target is the ball ahead of the approach pose.
+                    rules.skip(cur.xM + RulePlanner.APPROACH_M * StrictMath.cos(cur.headingRad),
+                            cur.yM + RulePlanner.APPROACH_M * StrictMath.sin(cur.headingRad), tS, BLOCKED_SKIP_S);
+                }
             }
             postedAtS = Double.NaN;
             clearBlocked();
         }
-        if (exec.status() == TaskExecution.Status.SUCCEEDED && exec.current().kind == TaskKind.FLOWER_PULL
-                && !rules.isFlowerDone(exec.current().targetId)) {
-            pullFlower = exec.current().targetId;
-            pullStartS = tS;
-            shovelLeft = false;
-            rules.flowerDone(pullFlower);
-            postedAtS = Double.NaN;
-            goal.clear();
-            nav.reset();
-            state = State.RUNNING;
-            return;
-        }
         if (exec.status() != TaskExecution.Status.RUNNING) {
             if (exec.status() == TaskExecution.Status.FAILED) {
-                skipTarget(exec.current(), tS, RulePlanner.SKIP_S);
-                if (exec.current().kind == TaskKind.SHOOT && s.fire.isBlocked(FireReason.NO_RECENT_FIX)) {
-                    rules.lookFromOtherSide(tS);
-                    rules.aim(w.ourUpIsAudience(), s.shot.nextCell, s.shot.feasible, tS);
-                }
+                rules.skip(exec.current().xM, exec.current().yM, tS, RulePlanner.SKIP_S);
             }
             Horizon h = leftS <= ENDGAME_LEFT_S ? Horizon.ENDGAME : Horizon.TELEOP;
             TaskPlanner p = usingRules ? rules : primary;
@@ -255,12 +197,9 @@ public final class AutonomousTeleOp implements RequestSource {
                 postedAtS = Double.NaN;
                 Task t = plan.first;
                 if (!perceptionOk && t.kind != TaskKind.SHOOT && t.kind != TaskKind.PARK) {
-                    t.kind = TaskKind.SCAN; // and hold here: blind
-                    t.xM = s.xM;
-                    t.yM = s.yM;
+                    t.kind = TaskKind.SCAN;
                 }
                 exec.start(t);
-                upAtStart = w.ourUpIsAudience() != rules.otherSide();
                 clearBlocked();
             } else if (!usingRules && tS - postedAtS > PLANNER_STALE_S) {
                 usingRules = true;
@@ -275,59 +214,6 @@ public final class AutonomousTeleOp implements RequestSource {
         nav.update(goal, s, w, drive.avoid(), intent.alliance() == Alliance.RED, tS, ctx.dtS);
     }
 
-    /** The FLOWER assist still has work: not refused, and the shovel has not come back in. */
-    private boolean pulling(RobotState s, double tS) {
-        if (intent.assists().refusal() != Assists.Refusal.NONE || tS - pullStartS > PULL_LIMIT_S) {
-            return false;
-        }
-        // from SWEEP_IN on the robot is clear of the FLOWER, so the next task starts while the shovel stows
-        boolean shovelOut = Assists.shovelOut(s.sup) && s.sup.shovel != SuperState.Shovel.SWEEP_IN;
-        shovelLeft |= shovelOut;
-        return shovelOut || !shovelLeft;
-    }
-
-    /** No tracked ball where the shovel swings out. */
-    static boolean sweepClear(RobotState s, WorldView w) {
-        if (!(w.frameAgeS() < WorldView.FRAME_FRESH_S)) {
-            return false; // no ball seen without a camera is not "no ball"
-        }
-        double c = StrictMath.cos(s.headingRad);
-        double sn = StrictMath.sin(s.headingRad);
-        for (int i = 0; i < w.ballCount(); i++) {
-            double dx = w.ballXM(i) - s.xM;
-            double dy = w.ballYM(i) - s.yM;
-            double ahead = c * dx + sn * dy;
-            if (ahead > 0.0 && ahead < SWEEP_REACH_M && Math.abs(c * dy - sn * dx) < SWEEP_SIDE_M) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    /** No ball is tracked near the one this pickup drives to, and the webcam could still see it. */
-    private static boolean ballGone(Task t, RobotState s, WorldView w) {
-        double bx = t.xM + RulePlanner.APPROACH_M * StrictMath.cos(t.headingRad);
-        double by = t.yM + RulePlanner.APPROACH_M * StrictMath.sin(t.headingRad);
-        if (StrictMath.hypot(bx - s.xM, by - s.yM) < BLIND_M) {
-            return false;
-        }
-        for (int i = 0; i < w.ballCount(); i++) {
-            if (w.ballConf(i) >= GONE_CONF && StrictMath.hypot(w.ballXM(i) - bx, w.ballYM(i) - by) < GONE_M) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    /** Skips a failed task's spot, or for a pickup the ball ahead of the approach pose. */
-    private void skipTarget(Task t, double tS, double durS) {
-        rules.skip(t.xM, t.yM, tS, durS);
-        if (isCollect(t.kind)) {
-            rules.skip(t.xM + RulePlanner.APPROACH_M * StrictMath.cos(t.headingRad),
-                    t.yM + RulePlanner.APPROACH_M * StrictMath.sin(t.headingRad), tS, PICKUP_SKIP_S);
-        }
-    }
-
     /** In every mode: a robot on a park spot sends the forced park to another one, or in beside the robot. */
     private void reportTakenSpots(RobotState s, WorldView w, double tS) {
         ForcedPark park = intent.forcedPark();
@@ -336,18 +222,22 @@ public final class AutonomousTeleOp implements RequestSource {
         }
         for (int spot = 0; spot < ParkSpots.COUNT; spot++) {
             int robot = rules.robotOnSpot(w, intent.alliance(), spot);
-            if (robot >= 0) {
+            // a track held at the field's edge is a wall seen through a pose error
+            if (robot >= 0 && !atEdge(w.robotXM(robot)) && !atEdge(w.robotYM(robot))) {
                 park.spotTaken(spot, w.robotXM(robot), w.robotYM(robot),
                         w.robotKind(robot) == TrackKind.OPPONENT, s, tS);
             }
         }
     }
 
+    private static boolean atEdge(double fieldM) {
+        return fieldM <= RobotTracks.FIELD_CLAMP_M || fieldM >= FieldFrames.SIZE_M - RobotTracks.FIELD_CLAMP_M;
+    }
+
     private void idle(State st) {
         if (exec.status() == TaskExecution.Status.RUNNING) {
             exec.abort();
         }
-        pullFlower = -1;
         postedAtS = Double.NaN;
         goal.clear();
         nav.reset();
@@ -379,7 +269,7 @@ public final class AutonomousTeleOp implements RequestSource {
     private boolean blocked(RobotState s, WorldView w, double tS) {
         Task cur = exec.current();
         boolean parking = cur.kind == TaskKind.PARK;
-        if (cur.kind != TaskKind.SHOOT && cur.kind != TaskKind.FLOWER_PULL && !parking && !isCollect(cur.kind)) {
+        if (cur.kind != TaskKind.SHOOT && !parking && !isCollect(cur.kind)) {
             return false; // the hold tasks end on their own
         }
         if (parking && StrictMath.hypot(cur.xM - s.xM, cur.yM - s.yM) <= RulePlanner.PARK_STAGE_M) {

@@ -45,13 +45,11 @@ public final class FullTeleop {
         AutonomySim.Autonomous policy = new AutonomySim.Autonomous();
         SimDriver d = new SimDriver(r.parts.gamepads, new SimBindings(false), seed);
         TeleOpRun run = new TeleOpRun("full-match-" + seed, seed, r, d, policy);
-        Alliance al = org.firstinspires.ftc.teamcode.sim.auto.FullMatch.AL;
-        int hive = al == Alliance.RED ? 0 : 1;
-        truth.bind(r.world, al, r.world.hives().audUpAt(hive, r.world.nowNs()));
+        truth.bind(r.world, Alliance.RED, r.world.hives().audUpAt(0, r.world.nowNs()));
         AutonomySim.Run out = new AutonomySim.Run(run, (AutonomousTeleOp) hooks.requests);
         out.policy = policy;
         out.seen = world.view();
-        run.perLoop(() -> truth.bind(r.world, al, r.world.hives().audUpAt(hive, r.world.nowNs())));
+        run.perLoop(() -> truth.bind(r.world, Alliance.RED, r.world.hives().audUpAt(0, r.world.nowNs())));
         policy.preload = r.world.balls().controlled();
         return out;
     }

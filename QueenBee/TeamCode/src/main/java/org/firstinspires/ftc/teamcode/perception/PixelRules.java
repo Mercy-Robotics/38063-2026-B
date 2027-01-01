@@ -17,17 +17,8 @@ public final class PixelRules {
     public static final double SINGLE_MAX_ELONGATION = 1.6;
     /** A merged row of balls at least this elongated, wider than tall, is a lane. */
     public static final double LANE_MIN_ELONGATION = 2.5;
-    /** A merged blob fills at least this share of its box: 4 balls in a diagonal row fill 0.32. */
-    public static final double MERGED_MIN_FILL = 0.30;
-    /** A single ball fills at least this share of its box, and its size may be off by this share. */
-    public static final double BALL_MIN_FILL = 0.5;
-    public static final double BALL_SIZE_TOL = 0.45;
-    /** The colors of a FLOWER box are counted in this middle share of its width: the POLLEN, and not the pipes beside it. */
-    public static final double FLOWER_MIDDLE = 0.53;
-    /** YCrCb range of a FLOWER's green pipes. Gray, white, yellow, red, blue, and teal are outside it. */
-    public static final int[] PIPE_GREEN_LO = {25, 0, 50}; // MEASURE
-    public static final int[] PIPE_GREEN_HI = {235, 119, 118}; // MEASURE
-    private static final double EDGE_SHARE = 0.05;
+    /** A merged blob fills at least this share of its box. */
+    public static final double MERGED_MIN_FILL = 0.40;
     /** A sign fills at least this share of its box (a solid rectangle with white digits). */
     public static final double SIGN_MIN_FILL = 0.65;
     /** Smallest sign width (px). */
@@ -121,27 +112,6 @@ public final class PixelRules {
     }
 
     /**
-     * True when the blob {@code label} (in {@code labels}, row-major, width {@code imageW}) narrows to under half its box
-     * height somewhere between its ends: balls side by side are as wide and full as a sign, but pinch where they meet.
-     */
-    public static boolean isPinched(int[] labels, int imageW, int label, int left, int top, int w, int h) {
-        for (int u = left + w / 8; u < left + w - w / 8; u++) {
-            int first = -1;
-            int last = -1;
-            for (int v = top; v < top + h; v++) {
-                if (labels[v * imageW + u] == label) {
-                    first = first < 0 ? v : first;
-                    last = v;
-                }
-            }
-            if (first < 0 || 2 * (last - first + 1) < h) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    /**
      * Per column bin, from the bottom row up to just below the horizon, the lowest row of the first run of
      * {@code minRun} rows with at least half the bin's columns obstacle goes to {@code outRows[b]}, or -1 when all floor.
      * {@code boxes} are ball boxes (x0, y0, x1, y1); their pixels are cleared in {@code obstacle} first.
@@ -212,40 +182,6 @@ public final class PixelRules {
         return n;
     }
 
-    /** Counts the set pixels of a box in each image column. */
-    public static void columns(byte[] mask, int w, int h, int x0, int y0, int x1, int y1, double[] perColumn) {
-        Arrays.fill(perColumn, 0.0);
-        for (int v = Math.max(0, y0); v <= Math.min(h - 1, y1); v++) {
-            for (int u = Math.max(0, x0); u <= Math.min(w - 1, x1); u++) {
-                if (mask[v * w + u] != 0) {
-                    perColumn[u]++;
-                }
-            }
-        }
-    }
-
-    /** Fills the FLOWER column of {@code f} from its pixels per image column: the count, and the columns 5% in. */
-    public static void columnEdges(double[] perColumn, WebcamInputs f) {
-        double all = 0.0;
-        for (double c : perColumn) {
-            all += c;
-        }
-        f.flowerColumnPx = (int) Math.round(all);
-        double sum = 0.0;
-        f.flowerLeftU = 0.0;
-        f.flowerRightU = 0.0;
-        for (int u = 0; u < perColumn.length; u++) {
-            double next = sum + perColumn[u];
-            if (sum <= EDGE_SHARE * all && next > EDGE_SHARE * all) {
-                f.flowerLeftU = u;
-            }
-            if (sum < (1.0 - EDGE_SHARE) * all && next >= (1.0 - EDGE_SHARE) * all) {
-                f.flowerRightU = u;
-            }
-            sum = next;
-        }
-    }
-
     /**
      * Folds the bottom-center patch of a 3-channel YCrCb image ({@code ycc}, interleaved, width w, height h) into the
      * running floor color {@code stats} = (mean Y, Cr, Cb, std Y, Cr, Cb) with weight {@code alpha} (1 = replace).
@@ -295,9 +231,6 @@ public final class PixelRules {
         Arrays.fill(f.signColor, WebcamInputs.CLASS_NONE);
         f.flowerKey = -1;
         f.flowerYellowPx = 0;
-        f.flowerColumnPx = 0;
-        f.flowerLeftU = 0.0;
-        f.flowerRightU = 0.0;
         f.flowerRedPx = 0;
         f.flowerBluePx = 0;
         f.flowerBlobs = 0;
@@ -328,9 +261,6 @@ public final class PixelRules {
         System.arraycopy(src.freeRowPx, 0, dst.freeRowPx, 0, WebcamInputs.FREE_BINS);
         dst.flowerKey = src.flowerKey;
         dst.flowerYellowPx = src.flowerYellowPx;
-        dst.flowerColumnPx = src.flowerColumnPx;
-        dst.flowerLeftU = src.flowerLeftU;
-        dst.flowerRightU = src.flowerRightU;
         dst.flowerRedPx = src.flowerRedPx;
         dst.flowerBluePx = src.flowerBluePx;
         dst.flowerBlobs = src.flowerBlobs;

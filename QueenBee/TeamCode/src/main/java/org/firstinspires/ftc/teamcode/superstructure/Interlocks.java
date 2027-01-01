@@ -11,8 +11,6 @@ public final class Interlocks {
         public ShovelPose shovelPose = ShovelPose.STOW;
         /** DOCK, SEAT, DRAIN, HOLD, or BACK_OFF. */
         public boolean docked;
-        /** The shovel lies at INSERT or DRAIN on request, below and ahead of every shot. */
-        public boolean shotsWithShovelOut;
         public int limitCount;
         public boolean gateFault;
         public boolean ehLost;
@@ -48,7 +46,7 @@ public final class Interlocks {
         if (f.disableShooter) {
             return Refusal.PIT_DISABLED;
         }
-        if ((f.shovelPose.isOut() || f.docked) && !f.shotsWithShovelOut) {
+        if (f.shovelPose.isOut() || f.docked) {
             return Refusal.SHOT_SHOVEL_OUT;
         }
         if (f.liftMoving) {

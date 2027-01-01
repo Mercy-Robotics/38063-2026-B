@@ -10,8 +10,11 @@ import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
  * after 0:00. Losing one of the last four aborts a try.</li>
  * <li>SEEK, DETECT: always toward -200 deg, speed-limited. The stop is a stall; with a trusted start angle it must also
  * be near the predicted count, else the turret backs off and seeks once more.</li>
+ * <li>After a dead or blocked encoder ({@link TurretZero#encoderDead}) a stall with no counts moved, or away from the
+ * predicted count, is FAULT at once: the encoder is dead, or the turret is still blocked. So is a lost old angle: no
+ * stop could be told from an obstacle.</li>
  * <li>SET (one loop), then BACK_OFF to {@link #backoffTargetRad}.</li>
- * <li>VERIFY: aim and shots resume; a large tag residual makes the zero INVALID again.</li>
+ * <li>VERIFY: aim and shots resume. Here and later, a large tag residual makes the zero INVALID again.</li>
  * </ul>
  * Each try has a timeout. After {@link #maxTries} failed tries it is FAULT for the OpMode.
  */
@@ -25,8 +28,10 @@ public final class TurretRehome {
         public boolean zeroValid;
         public long raw;
         public boolean rawValid;
-        /** The count does not follow the turret: no stop can be found, so FAULT. */
+        /** The count did not follow the turret, and has not moved since. */
         public boolean encoderDead;
+        /** The turret was blocked: a stop away from {@link #estAngleRad} is an obstacle, and NaN there is FAULT. */
+        public boolean mustMatch;
         /** From the relative counts (counts/s). */
         public double countsPerS;
         /** The turret angle (rad) when trusted, else NaN. */
@@ -38,7 +43,7 @@ public final class TurretRehome {
         public boolean liftInSweepBand;
         public boolean g403;
         public boolean afterEnd;
-        /** The camera yaw residual (rad); NaN with no tag in view. */
+        /** The turret's error by the tags (rad), filtered over frames; NaN when they can't tell. */
         public double tagResidualRad = Double.NaN;
     }
 
@@ -55,10 +60,19 @@ public final class TurretRehome {
     public double detectWindowS = 0.15;
     public double spinupS = 0.2;
     public double debounceS = 0.15;
-    public double predictWindowRad = 0.262;
+    /**
+     * 2 deg, the spread of a found stop: the 2 mm TPU pad pressed flat at r 118 mm (1.0 deg), {@link #detectCounts} of
+     * creep (0.5 deg), and 0.1 mm of encoder gear backlash (0.1 deg), rounded up. Keep it far under the 10 deg between
+     * the soft limit and the stop. VERIFY
+     */
+    public double predictWindowRad = 0.035;
     public double suspectBackoffRad = 0.262;
     public double backoffTargetRad = -3.229;
-    public double tagResidualRad = 0.052;
+    /**
+     * 6 deg: a good zero is within 2 deg of spread plus the heading's error, and a larger error than this must not pass
+     * with 10 deg between the soft limit and the stop. VERIFY
+     */
+    public double tagResidualRad = 0.105;
     public double verifyWindowS = 5.0;
     public int maxTries = 2;
     public double timeoutMarginS = 1.0;
@@ -107,9 +121,14 @@ public final class TurretRehome {
             }
             return;
         }
-        if (in.encoderDead && state != SuperState.Rehome.FAULT) {
+        if (in.mustMatch && Double.isNaN(in.estAngleRad) && state != SuperState.Rehome.FAULT) {
             go(SuperState.Rehome.FAULT, in.tS);
             event = Event.FAULT;
+            return;
+        }
+        if (in.zeroValid && Math.abs(in.tagResidualRad) > tagResidualRad) {
+            failTry(in.tS);
+            event = Event.MISMATCH; // on the last try too: the zero must go
             return;
         }
         switch (state) {
@@ -145,18 +164,19 @@ public final class TurretRehome {
                 if (!in.zeroValid) {
                     // the jump watch lost it again: a fresh wait
                     go(SuperState.Rehome.WAIT_SAFE, in.tS);
-                } else if (!Double.isNaN(in.tagResidualRad) && Math.abs(in.tagResidualRad) > tagResidualRad) {
-                    event = Event.MISMATCH;
-                    failTry(in.tS);
                 } else if (in.tS - stateSinceS >= verifyWindowS - 1e-9) {
                     go(SuperState.Rehome.IDLE, in.tS);
-                    tries = 0;
                     suspectUsed = false;
                 }
                 break;
             default:
                 break;
         }
+    }
+
+    /** The tags agree with the new zero. */
+    public void tagsAgree() {
+        tries = 0;
     }
 
     private boolean safe(In in) {
@@ -208,7 +228,14 @@ public final class TurretRehome {
             return;
         }
         power = 0.0;
-        if (!Double.isNaN(predictedStopRaw) && Math.abs(in.raw - predictedStopRaw) / CPR > predictWindowRad) {
+        boolean wrongPlace = !Double.isNaN(predictedStopRaw)
+                && Math.abs(in.raw - predictedStopRaw) / CPR > predictWindowRad;
+        if (in.encoderDead || in.mustMatch && wrongPlace) {
+            go(SuperState.Rehome.FAULT, in.tS);
+            event = Event.FAULT;
+            return;
+        }
+        if (wrongPlace) {
             event = Event.SUSPECT;
             if (suspectUsed) {
                 failTry(in.tS);

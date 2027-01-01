@@ -48,7 +48,7 @@ public final class SimTruth {
 
     // ---- FLOWER shape, MODEL (m)
     public static final double TUBE_R = 0.0482;
-    public static final double RING_R = FieldConfig.FLOWER_RING_RADIUS_M;
+    public static final double RING_R = 0.061;
     public static final double MID_R = 0.0443;
     public static final double LOW_R = 0.0381;
     public static final double MID_LO_Z = 0.104;

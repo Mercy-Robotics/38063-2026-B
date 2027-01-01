@@ -85,7 +85,7 @@ public final class ContactAnchors {
     public static void startSigmas(double[] out3) {
         out3[0] = 0.003;
         out3[1] = 0.025;
-        out3[2] = StrictMath.toRadians(1.0);
+        out3[2] = StrictMath.toRadians(1.5);
     }
 
     /** The center's distance from a contact plane: a turned robot touches with a corner. */

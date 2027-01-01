@@ -27,8 +27,6 @@ public final class S2Health {
     private int dips;
     /** The first gate turn while S2 has stayed blocked; NaN when none. */
     private double turnBlockedSinceS = Double.NaN;
-    /** This gate turn has seen S2 clear. */
-    private boolean turnPassed;
     private boolean faulted;
     private boolean raisedThisLoop;
     private Why why = Why.NONE;
@@ -70,10 +68,8 @@ public final class S2Health {
         if (s1Pass && !s2Blocked && Double.isNaN(passAtS)) {
             passAtS = tS;
         }
-        // A ball that arrives while the turn finishes only waits for the next one: it is not stuck.
-        turnPassed = gateTurned && (turnPassed || s2Rising || !s2Blocked);
         if (s2Blocked) {
-            if (gateTurned && !turnPassed && Double.isNaN(turnBlockedSinceS)) {
+            if (gateTurned && Double.isNaN(turnBlockedSinceS)) {
                 turnBlockedSinceS = tS;
             }
             if (!Double.isNaN(turnBlockedSinceS) && tS - turnBlockedSinceS >= stuckBlockedS - 1e-9) {

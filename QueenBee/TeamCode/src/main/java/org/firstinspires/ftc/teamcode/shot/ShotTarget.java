@@ -2,7 +2,6 @@ package org.firstinspires.ftc.teamcode.shot;
 
 import java.util.Arrays;
 
-import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 import org.firstinspires.ftc.teamcode.math.Vec3;
 
 /** What the shot aims at, filled in place by {@code HiveModel.target} or {@link FlowerTarget}. SI units, frame F. */
@@ -136,15 +135,6 @@ public final class ShotTarget {
         descentMaxRad = o.descentMaxRad;
         betaMinRad = o.betaMinRad;
         arriveMaxMps = o.arriveMaxMps;
-    }
-
-    /** A HIVE CELL becomes its HIVE's other CELL, as it is when up: the mirror image about the pivot plane. */
-    public void toOtherCell() {
-        id ^= 1;
-        aim.y = FieldConfig.FIELD_SIZE_M - aim.y;
-        origin.y = FieldConfig.FIELD_SIZE_M - origin.y;
-        normal.y = -normal.y;
-        heightAxis.y = -heightAxis.y;
     }
 
     public boolean sameTargetAs(ShotTarget o) {

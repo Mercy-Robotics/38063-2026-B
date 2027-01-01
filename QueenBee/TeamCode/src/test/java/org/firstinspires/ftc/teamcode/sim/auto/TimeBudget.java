@@ -21,6 +21,7 @@ final class TimeBudget {
     private final double[] useS = new double[Use.values().length];
     private final int[] tasks = new int[TaskKind.values().length];
     private double stillS;
+    private double searchStillS;
     private double lastS = Double.NaN;
     private double lastShotS = -9.0;
     private int launches = -1;
@@ -107,11 +108,11 @@ final class TimeBudget {
                 }
             }
         }
-        int c = r.robot.shotStep().cells().thirds();
+        int c = 0;
         boolean up = seen.ourUpIsAudience();
         if (TASKS && (c != cell || up != side)) {
             System.out.printf(Locale.ROOT, "      count %.2f %d -> %d believes %s up, true %s%n", tS, cell, c, up ? "audience" : "rear",
-                    r.world.hives().audUpAt(FullMatch.HIVE, r.world.nowNs()) ? "audience" : "rear");
+                    r.world.hives().audUpAt(0, r.world.nowNs()) ? "audience" : "rear");
             cell = c;
             side = up;
         }
@@ -128,11 +129,12 @@ final class TimeBudget {
             u = Use.PARK;
         } else if (t.kind == TaskKind.SHOOT) {
             u = tS - lastShotS < 0.5 ? Use.SHOOTING : v > 0.15 ? Use.TO_SPOT
-                    : s.shot.nextCell ? Use.WAIT_NEXT_CELL : Use.WAIT_TO_SHOOT;
+                    : false ? Use.WAIT_NEXT_CELL : Use.WAIT_TO_SHOOT;
         } else if (t.kind == TaskKind.COLLECT_SEEN) {
             u = Math.hypot(t.xM - s.xM, t.yM - s.yM) < 0.3 ? Use.COLLECT : Use.TO_BALL;
         }
         useS[u.ordinal()] += dt;
+        searchStillS += u == Use.SEARCH && v < 0.05 ? dt : 0.0;
         String now = (pull ? "PULL " + a.intent().assists().kind() : t.kind + " " + t.targetId) + (t.onTheMove ? " moving" : "")
                 + String.format(Locale.ROOT, " -> (%.2f, %.2f, %.0f)", t.xM, t.yM, Math.toDegrees(t.headingRad));
         if (!now.equals(task)) {
@@ -166,10 +168,10 @@ final class TimeBudget {
                     s.loc.pathBlocked, s.loc.pathBlockReason, r.world.chassis.xM, r.world.chassis.yM, Math.toDegrees(r.world.chassis.headingRad), s.sup.lift, s.sup.liftM, tracks(seen));
         }
         if (TASKS && t.kind == TaskKind.SHOOT && u != Use.SHOOTING && s.sup.heldCount > 0 && (int) (tS * 2.0) != (int) ((tS - dt) * 2.0)) {
-            System.out.printf(Locale.ROOT, "      ahead %.1f %s cold %b %s asked %b %.2f s, feasible %b raise %.2f bits %x wheel %.0f hood %.0f | now %b raise %.2f wheel %.0f | wheel is %.0f hood %.0f%n", tS, s.shotAhead.piece, s.shotAhead.coldStart, s.sup.lift, s.requests.ahead, s.requests.aheadS, s.shotAhead.feasible, s.shotAhead.liftAdviceScore, s.shotAhead.noShotBits, s.shotAhead.wheelRadPerS, Math.toDegrees(s.shotAhead.hoodRad), s.shot.feasible, s.shot.liftAdviceScore, s.shot.wheelRadPerS, r.robot.shotStep().inputs().wheelRadPerS, Math.toDegrees(s.sup.hoodRad));
+            ;
             System.out.printf(Locale.ROOT, "      shot %.1f held %d at (%.2f, %.2f, %.0f) v %.2f %s feasible %b p %.2f next %b bits %x turret %.0f | %s lift %.3f index %s shovel %s refuse %s true held %d | believes %s up, true %s up, tip left %.1f%n", tS, s.sup.heldCount, s.xM, s.yM,
-                    Math.toDegrees(s.headingRad), v, s.fire.permit ? "PERMIT" : s.fire.first(), s.shot.feasible, s.shot.pMake, s.shot.nextCell, s.shot.noShotBits, Math.toDegrees(s.shot.turretRad), s.sup.aim,
-                    s.sup.liftM, s.sup.index, s.sup.shovel, s.sup.refusal[org.firstinspires.ftc.teamcode.superstructure.Goal.SCORE.ordinal()], r.world.balls().controlled(), seen.ourUpIsAudience() ? "audience" : "rear", r.world.hives().audUpAt(FullMatch.HIVE, r.world.nowNs()) ? "audience" : "rear", 0.0);
+                    Math.toDegrees(s.headingRad), v, s.fire.permit ? "PERMIT" : s.fire.first(), s.shot.feasible, s.shot.pMake, false, s.shot.noShotBits, Math.toDegrees(s.shot.turretRad), s.sup.aim,
+                    s.sup.liftM, s.sup.index, s.sup.shovel, s.sup.refusal[org.firstinspires.ftc.teamcode.superstructure.Goal.SCORE.ordinal()], r.world.balls().controlled(), seen.ourUpIsAudience() ? "audience" : "rear", r.world.hives().audUpAt(0, r.world.nowNs()) ? "audience" : "rear", 0.0);
         }
         if (TASKS && pull && (int) (tS * 5.0) != (int) ((tS - dt) * 5.0)) {
             SuperState q = s.sup;
@@ -213,6 +215,7 @@ final class TimeBudget {
             b.append(String.format(Locale.ROOT, " %s %.1f", u, useS[u.ordinal()]));
         }
         b.append(String.format(Locale.ROOT, " | first shot %.2f s after the stop, %.2f s after the leg starts, %d legs", arriveWaitS / Math.max(1, legs), toShotS / Math.max(1, legs), legs));
+        System.out.printf(Locale.ROOT, "SCANSTAT searchStill %.1f standing %.1f load %d%n", searchStillS, stillS, load);
         b.append(String.format(Locale.ROOT, " | count off %.1f of %.1f s | standing %.1f | %.1f balls per trip, %d trips | %d TELEOP TIPs, %.1f s each | tasks", offS, settledS, stillS, load / (double) Math.max(1, trips), trips, teleTips, 120.0 / Math.max(1, teleTips)));
         for (TaskKind k : TaskKind.values()) {
             if (tasks[k.ordinal()] > 0) {

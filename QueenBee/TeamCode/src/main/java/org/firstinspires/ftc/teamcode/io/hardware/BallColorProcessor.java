@@ -40,13 +40,13 @@ public final class BallColorProcessor implements VisionProcessor {
     private final double horizonRow;
     private final double[] lutPollen = new double[H];
     private final double[] lutNectar = new double[H];
+    private static final double MIN_FILL = 0.5;
+    private static final double SIZE_TOLERANCE = 0.45;
     private static final double SIGN_MIN_ASPECT = 1.7;
     private static final double SIGN_MAX_ASPECT = 4.5;
     /** YCrCb ranges of POLLEN, RED NECTAR, and BLUE NECTAR. */
-    private static final Scalar[] LO = {new Scalar(70, 135, 0), new Scalar(30, 165, 60), new Scalar(20, 50, 150)};
+    private static final Scalar[] LO = {new Scalar(90, 135, 0), new Scalar(30, 165, 60), new Scalar(20, 50, 150)};
     private static final Scalar[] HI = {new Scalar(255, 190, 95), new Scalar(210, 255, 135), new Scalar(210, 125, 255)};
-    private static final Scalar GREEN_LO = scalar(PixelRules.PIPE_GREEN_LO);
-    private static final Scalar GREEN_HI = scalar(PixelRules.PIPE_GREEN_HI);
     /** The narrowest floor color band (half width, YCrCb). */
     private static final double[] FLOOR_BAND = {40, 12, 12};
 
@@ -66,12 +66,10 @@ public final class BallColorProcessor implements VisionProcessor {
     private final byte[] yccBytes = new byte[W * H * 3];
     private final byte[] obstacleBytes = new byte[W * H];
     private final byte[] maskBytes = new byte[W * H];
-    private final int[] labelInts = new int[W * H];
     private final int[] stat = new int[5];
     private final double[] cls = new double[3];
     private final int[] ballBoxes = new int[4 * WebcamInputs.MAX_DETECTIONS];
     private final double[] floorStats = new double[6];
-    private final double[] perColumn = new double[W];
 
     // Loop-thread settings (volatile: written by applyOutputs, read here).
     private volatile int mode = WebcamOutputs.MODE_FIELD;
@@ -156,9 +154,6 @@ public final class BallColorProcessor implements VisionProcessor {
                 countFlowerPixels(out, mask, c);
             }
         }
-        if (out.flowerKey >= 0) {
-            findFlowerColumn(out);
-        }
         if (floorFrames < FLOOR_LEARN_FRAMES || floorFrames % FLOOR_RELEARN_EVERY == 0) {
             learnFloor();
         }
@@ -192,8 +187,7 @@ public final class BallColorProcessor implements VisionProcessor {
                 out.flowerBlobs++;
             }
             if (m != WebcamOutputs.MODE_MOUTH && c > 0
-                    && PixelRules.isSign(w, h, area, SIGN_MIN_ASPECT, SIGN_MAX_ASPECT)
-                    && !pinched(label, left, top, w, h)) {
+                    && PixelRules.isSign(w, h, area, SIGN_MIN_ASPECT, SIGN_MAX_ASPECT)) {
                 if (out.signCount < WebcamInputs.MAX_SIGNS) {
                     int s = out.signCount++;
                     out.signX[s] = left + w / 2.0;
@@ -204,8 +198,7 @@ public final class BallColorProcessor implements VisionProcessor {
                 }
                 continue;
             }
-            int count = PixelRules.classifyBall(left, top, w, h, area, lut, horizonRow,
-                    PixelRules.BALL_MIN_FILL, PixelRules.BALL_SIZE_TOL, cls);
+            int count = PixelRules.classifyBall(left, top, w, h, area, lut, horizonRow, MIN_FILL, SIZE_TOLERANCE, cls);
             int d = count > 0 ? slotFor(out, area) : -1;
             if (d >= 0) {
                 out.detX[d] = left + w / 2.0;
@@ -220,19 +213,13 @@ public final class BallColorProcessor implements VisionProcessor {
         }
     }
 
-    private boolean pinched(int label, int left, int top, int w, int h) {
-        labels.get(0, 0, labelInts);
-        return PixelRules.isPinched(labelInts, W, label, left, top, w, h);
-    }
-
     private boolean inFlowerBox(int x, int y) {
         return x >= boxLeft && x <= boxRight && y >= boxTop && y <= boxBottom;
     }
 
     private void countFlowerPixels(WebcamInputs out, Mat mask, int c) {
         mask.get(0, 0, maskBytes);
-        double half = 0.5 * PixelRules.FLOWER_MIDDLE * boxW;
-        int px = PixelRules.countBox(maskBytes, W, H, (int) (boxX - half), boxTop, (int) (boxX + half), boxBottom);
+        int px = PixelRules.countBox(maskBytes, W, H, boxLeft, boxTop, boxRight, boxBottom);
         if (c == 0) {
             out.flowerYellowPx = px;
         } else if (c == 1) {
@@ -240,21 +227,6 @@ public final class BallColorProcessor implements VisionProcessor {
         } else {
             out.flowerBluePx = px;
         }
-    }
-
-    /** Green or yellow pipes and the POLLEN between them, as one column. */
-    private void findFlowerColumn(WebcamInputs out) {
-        Mat green = obstacle; // free until scanFreeSpace
-        Core.inRange(ycc, GREEN_LO, GREEN_HI, green);
-        Imgproc.morphologyEx(green, green, Imgproc.MORPH_OPEN, kernel);
-        Core.bitwise_or(green, masks[0], green);
-        green.get(0, 0, maskBytes);
-        PixelRules.columns(maskBytes, W, H, boxLeft, boxTop, boxRight, boxBottom, perColumn);
-        PixelRules.columnEdges(perColumn, out);
-    }
-
-    private static Scalar scalar(int[] c) {
-        return new Scalar(c[0], c[1], c[2]);
     }
 
     /** Learns the floor color from the patch ahead: fast at the start, then slowly. */

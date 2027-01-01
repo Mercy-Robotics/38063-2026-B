@@ -31,7 +31,6 @@ public final class MatchRunner {
     private final KineticPort kinetic;
     private TruthSink truthSink;
     private org.firstinspires.ftc.teamcode.superstructure.TurretZero.Carry carry = new org.firstinspires.ftc.teamcode.superstructure.TurretZero.Carry();
-    private org.firstinspires.ftc.teamcode.world.FlowerBelief.Carry flowerCarry = new org.firstinspires.ftc.teamcode.world.FlowerBelief.Carry();
     private long loopStartNs;
     private long loops;
 
@@ -54,7 +53,6 @@ public final class MatchRunner {
         }
         robot = new Robot(parts, () -> loopStartNs, loopTimerNanos, this.kinetic, h);
         robot.turretCarry(carry);
-        robot.flowerCarry(flowerCarry);
         if (options.estMode >= 0) {
             robot.localization().localizer().setEstimatorMode(options.estMode);
         }
@@ -72,9 +70,7 @@ public final class MatchRunner {
         h = h.withShotSurfaces(SimShotSurfaces.COMMITTED);
         robot = new Robot(parts, () -> loopStartNs, timing::cursorNs, kinetic, h);
         carry = prior.carry;
-        flowerCarry = prior.flowerCarry;
         robot.turretCarry(carry);
-        robot.flowerCarry(flowerCarry);
         org.firstinspires.ftc.teamcode.RobotState s = prior.robot.state();
         robot.seedPose(s.xM, s.yM, s.headingRad);
     }

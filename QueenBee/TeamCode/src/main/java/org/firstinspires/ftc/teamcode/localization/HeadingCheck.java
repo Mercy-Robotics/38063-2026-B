@@ -105,7 +105,6 @@ public final class HeadingCheck {
     private boolean imuMode;
     private boolean autoTripped;
     private double imuOffset;
-    private boolean offsetPending;
 
     public Out out() {
         return out;
@@ -130,12 +129,6 @@ public final class HeadingCheck {
         imuMode = false;
         autoTripped = false;
         imuOffset = 0.0;
-        offsetPending = false;
-    }
-
-    /** The tags just set the field heading: re-takes the IMU-to-field offset from the next healthy sample. */
-    public void headingFixed() {
-        offsetPending = true;
     }
 
     /** Re-takes the seed from the next healthy sample. */
@@ -231,14 +224,10 @@ public final class HeadingCheck {
                     agreeSinceSeed = 0;
                     imuOffset = Angles.normalize(pinpointHeadingRad + fieldOffsetRad - imu.yawRad);
                 }
-                if (offsetPending && sameYaw == 0) {
-                    offsetPending = false;
-                    imuOffset = Angles.normalize(pinpointHeadingRad + fieldOffsetRad - imu.yawRad);
-                }
                 // A yaw bit-identical to the last sample may be the start of a freeze: it is never judged and never
                 // followed, so a frozen IMU cannot trip the check before the freeze is named.
                 if (running && !autoTripped && !imuMode && sameYaw == 0) {
-                    check(ctx, auto, sig);
+                    check(ctx, auto, pinpointHeadingRad, fieldOffsetRad, imu.yawRad, sig);
                 }
                 if (imuMode && sameYaw == 0) {
                     imuHeadingFresh = true;
@@ -271,7 +260,8 @@ public final class HeadingCheck {
         sig.fastHeadingWanted = (running && auto) || imuMode;
     }
 
-    private void check(LoopContext ctx, boolean auto, LocSignals sig) {
+    private void check(LoopContext ctx, boolean auto, double pinRaw, double fieldOffsetRad, double imuRaw,
+                       LocSignals sig) {
         out.checked = true;
         // The newest sample at or before now - window (the oldest one while the history is shorter).
         long from = ctx.nowNs - (long) (HEADING_WINDOW_S * 1e9);
@@ -295,7 +285,8 @@ public final class HeadingCheck {
         seedOver = seedDiff > HEADING_SEED_TRIP_RAD ? seedOver + 1 : 0;
 
         if (windowOver == 0 && seedOver == 0) {
-            agreeSinceSeed++; // the offset stays: a slow Pinpoint drift agrees too
+            imuOffset = Angles.normalize(pinRaw + fieldOffsetRad - imuRaw);
+            agreeSinceSeed++;
         } else {
             agreeSinceSeed = 0;
         }
@@ -306,7 +297,6 @@ public final class HeadingCheck {
         }
         out.tripEvent = true;
         out.tripBySeed = seedTrip && !windowTrip;
-        sig.headingDoubtRad = Math.max(windowDiff, seedDiff);
         sig.raise(LocSignals.EVT_HEADING_DISAGREE);
         if (auto) {
             autoTripped = true;

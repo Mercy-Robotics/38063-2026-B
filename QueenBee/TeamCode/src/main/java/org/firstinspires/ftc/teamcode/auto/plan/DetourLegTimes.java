@@ -1,7 +1,5 @@
 package org.firstinspires.ftc.teamcode.auto.plan;
 
-import org.firstinspires.ftc.teamcode.nav.avoid.StaticKeepOuts;
-
 /**
  * Leg times that respect the HIVE keep-out (G417): a straight leg that would cross it goes around the two red-side
  * corners instead, timed as one straight leg of the same length plus a small cost per corner. The executor drives the
@@ -10,8 +8,8 @@ import org.firstinspires.ftc.teamcode.nav.avoid.StaticKeepOuts;
 public final class DetourLegTimes implements LegTimes {
     /** The slow-down at a bend (s) [est]. */
     public static final double CORNER_S = 0.12;
-    /** Corner clearance beyond the keep-out (m): outside the avoider's margin too, or it stops the robot at the corner. */
-    public static final double CORNER_GAP_M = StaticKeepOuts.HIVE_MARGIN_M + 0.03;
+    /** Corner clearance beyond the keep-out (m). */
+    public static final double CORNER_GAP_M = 0.02;
     /** The two red-side corners (audience side, rear side). */
     public static final double C_X = PlanField.HIVE_X_MIN - CORNER_GAP_M;
     public static final double C_AUD_Y = PlanField.HIVE_Y_MIN - CORNER_GAP_M;

@@ -110,16 +110,13 @@ public final class PoseUncertainty {
         applyFloors();
     }
 
-    /**
-     * A tag accept with the variances the estimator got, as three 1-axis updates; an infinite variance skips its axis.
-     * The estimator turns the heading by the heading residual only, so a position says nothing about the heading here.
-     */
+    /** A tag accept with the variances the estimator got, as three 1-axis updates; an infinite variance skips its axis. */
     public void tagAccepted(double rxM2, double ryM2, double rhRad2) {
         if (rxM2 > 0 && !Double.isInfinite(rxM2)) {
-            k3.update1KeepHeading(p, 1, 0, 0, rxM2, 0.0, scratch3);
+            k3.update1(p, 1, 0, 0, rxM2, 0.0, scratch3);
         }
         if (ryM2 > 0 && !Double.isInfinite(ryM2)) {
-            k3.update1KeepHeading(p, 0, 1, 0, ryM2, 0.0, scratch3);
+            k3.update1(p, 0, 1, 0, ryM2, 0.0, scratch3);
         }
         if (rhRad2 > 0 && !Double.isInfinite(rhRad2)) {
             k3.update1(p, 0, 0, 1, rhRad2, 0.0, scratch3);

@@ -58,6 +58,8 @@ public final class ShotInputs {
     public double turretRad;
     public double turretRateRadPerS;
     public boolean turretZeroValid;
+    /** Nothing has checked the zero, and the last vision fix is from before its re-home. */
+    public boolean turretZeroUnchecked;
     public double turretAgeS = MISSING_AGE_S;
 
     // Hood.
@@ -93,8 +95,6 @@ public final class ShotInputs {
     /** HiveModel FIT_* code; -1 unknown. */
     public int hiveTiltCode = -1;
     public boolean hiveMidTip;
-    /** Our up CELL has enough balls in it or in the air. */
-    public boolean tipDue;
 
     // IMU. A silent IMU is never level.
     public boolean imuValid;
@@ -171,6 +171,7 @@ public final class ShotInputs {
         turretRad = 0.0;
         turretRateRadPerS = 0.0;
         turretZeroValid = false;
+        turretZeroUnchecked = false;
         turretAgeS = MISSING_AGE_S;
         hoodFeedbackValid = false;
         hoodRad = 0.0;
@@ -194,7 +195,6 @@ public final class ShotInputs {
         gateFault = false;
         hiveTiltCode = -1;
         hiveMidTip = false;
-        tipDue = false;
         imuValid = false;
         pitchRad = 0.0;
         rollRad = 0.0;

@@ -44,8 +44,7 @@ final class RecordPartner implements AgentPolicy, Arena.Setup {
 
     static RecordPartner add(Arena a) {
         RecordPartner p = new RecordPartner();
-        a.add(FullMatch.AL == Alliance.RED, true, FullMatch.flip(SimAgent.MAX_HALF_SIDE_M), FullMatch.flip(Y_M),
-                FullMatch.flipH(0.0), p);
+        a.add(true, true, SimAgent.MAX_HALF_SIDE_M, Y_M, 0.0, p);
         return p;
     }
 
@@ -56,9 +55,7 @@ final class RecordPartner implements AgentPolicy, Arena.Setup {
         double d = FieldConfig.PIECE_POLLEN_DIAMETER_M;
         for (int k = 0; k < PRELOADS; k++) {
             x0[k] = ROW_GAP_M + 0.5 * d + k * (d + 0.0005);
-            y0[k] = FullMatch.flip(self.yM) - self.halfSideM - 0.5 * d - 0.0005;
-            x0[k] = FullMatch.flip(x0[k]);
-            y0[k] = FullMatch.flip(y0[k]);
+            y0[k] = self.yM - self.halfSideM - 0.5 * d - 0.0005;
             row[k] = arena.balls().spawn(Ball.POLLEN, Alliance.RED, x0[k], y0[k]);
             BallWorld.keepInFieldPhysical(row[k]);
         }
@@ -88,9 +85,9 @@ final class RecordPartner implements AgentPolicy, Arena.Setup {
                 return;
             }
             double[] p = new double[3];
-            ParkSpots.pose(FullMatch.AL, ParkSpots.HIGH, 0, p);
+            ParkSpots.pose(Alliance.RED, ParkSpots.HIGH, 0, p);
             leftS = tS;
-            route = Scripted.of(new double[][]{{tS, self.xM, self.yM, FullMatch.flipH(0.0)}, {tS + PARK_DRIVE_S, p[0], p[1], 0.0}});
+            route = Scripted.of(new double[][]{{tS, self.xM, self.yM, 0.0}, {tS + PARK_DRIVE_S, p[0], p[1], 0.0}});
         }
         route.command(self, world, tS, out);
     }

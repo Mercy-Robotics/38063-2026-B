@@ -202,8 +202,6 @@ public final class QbLocalizer {
     private double lastImuYaw = Double.NaN;
     /** The heading is in doubt after a Pinpoint loss. */
     private boolean ownSuspect;
-    /** The Pinpoint and the IMU disagreed, and no tag fit with its own heading has settled it since. */
-    private boolean headingUnconfirmed;
 
     /** The best pose, {@code T o odo}, and the latter as passed to the estimator (FTC frame, inches). */
     private double bestX;
@@ -453,7 +451,6 @@ public final class QbLocalizer {
         lastAcceptedNs = NEVER;
         lastResetCount = Integer.MIN_VALUE;
         ownSuspect = false;
-        headingUnconfirmed = false;
         vel.reset();
         foldPending = false;
         estFed = false;
@@ -631,7 +628,7 @@ public final class QbLocalizer {
             boolean byImu = newFrame && sig.imuHealthy && finite(seedImuYaw) && finite(lastImuYaw);
             range.seed(tPoseX, tPoseY,
                     byImu ? Angles.normalize(seedH + Angles.normalize(lastImuYaw - seedImuYaw)) : tPoseH);
-            if (resetJump && phase != MatchInputs.Phase.INIT && !sig.ownInitZero) {
+            if (resetJump && !sig.ownInitZero) {
                 unc.inflate(RESET_INFLATE_POS_M, RESET_INFLATE_POS_M, RESET_INFLATE_HEAD_RAD);
             }
         } else {
@@ -664,7 +661,6 @@ public final class QbLocalizer {
         everSeeded = true;
         seedSeq = pendingSeed.seq;
         ownSuspect = false;
-        headingUnconfirmed = false;
         pinpointLost = false;
         clearCorrections();
         seededNow = true;
@@ -688,10 +684,6 @@ public final class QbLocalizer {
     private void predict(OdometryInputs odo, LocSignals sig) {
         if (!range.seeded()) {
             return;
-        }
-        if (sig.raised(LocSignals.EVT_HEADING_DISAGREE)) {
-            headingUnconfirmed = true; // only a tag fit with its own heading settles which one is right
-            unc.inflate(0.0, 0.0, sig.headingDoubtRad);
         }
         if (!accepted) {
             double sp = vel.speed() * dt;
@@ -796,9 +788,6 @@ public final class QbLocalizer {
             if (tagOut.accepted) {
                 lastTagNs = tagOut.captureNs;
                 fixTagMask = tagOut.tagMask;
-                if (tagOut.mode == TagSolver.Mode.FULL && !tagOut.demoted) {
-                    headingUnconfirmed = false;
-                }
                 estRefusingSinceNs = NEVER;
                 starvedRaised = false;
             } else if (estRefusingSinceNs == NEVER) {
@@ -816,7 +805,6 @@ public final class QbLocalizer {
             }
             everSeeded = true;
             ownSuspect = false;
-            headingUnconfirmed = false;
             relocalized = true;
             lastTagNs = tagOut.captureNs;
             fixTagMask = tagOut.tagMask;
@@ -890,10 +878,6 @@ public final class QbLocalizer {
             if (tagOut.accepted) {
                 tags.noteCorrection(cdx, cdy);
             }
-            double drag = tags.takeSuspectM();
-            if (drag > 0.0) {
-                unc.inflate(drag, drag, 0.0); // the claimed sigma covers what the moving tags did
-            }
         }
         prevBestValid = true;
     }
@@ -926,8 +910,7 @@ public final class QbLocalizer {
         out.correctionTotalYM = corrTotY;
         out.correctionTotalHRad = corrTotH;
         out.relocalizedThisLoop = relocalized;
-        out.updateTrust(pinpointLost || !range.seeded(), LOCKED_POS_M,
-                headingUnconfirmed ? -1.0 : LOCKED_HEAD_RAD, FIX_WINDOW_S, LOST_POS_M);
+        out.updateTrust(pinpointLost || !range.seeded(), LOCKED_POS_M, LOCKED_HEAD_RAD, FIX_WINDOW_S, LOST_POS_M);
         out.setHold(sig.hold, sig.holdReason);
     }
 

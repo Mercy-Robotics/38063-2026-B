@@ -49,6 +49,11 @@ public final class Turret {
     /** Added while the Expansion Hub is lost and probed (s). VERIFY */
     public double ehProbeMaxS = LinkWatch.PROBE_STALL_S;
 
+    /** Above {@link #provenRad}: the re-home's cap, so an early +200 deg stop is met no harder than the -200 deg one. */
+    public static final double UNPROVEN_POWER = 0.2;
+    /** {@code TurretZero.provenRad}. */
+    public double provenRad = Double.POSITIVE_INFINITY;
+
     private static final String[] NAMES = {"Turret.KP", "Turret.KD", "Turret.KS", "Turret.KV_V_PER_DEG_S",
             "Turret.FREE_DEG_PER_S"};
     private final Tunables tunables = new Tunables(NAMES);
@@ -225,6 +230,10 @@ public final class Turret {
         }
         boolean high = power > 0.0;
         double lim = speedLimitDegPerS(angle, high, tWorst);
+        if (high) {
+            lim = Math.min(lim, Math.max(UNPROVEN_POWER * freeDegPerS,
+                    runOnLimit(Math.toDegrees(provenRad) - angle, tWorst)));
+        }
         double toward = high ? speedDegPerS : -speedDegPerS;
         if (toward > lim) {
             return 0.0;

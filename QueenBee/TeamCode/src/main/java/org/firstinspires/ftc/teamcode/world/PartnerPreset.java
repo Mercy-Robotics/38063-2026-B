@@ -18,9 +18,7 @@ public enum PartnerPreset {
     /** takes our GARDEN first. */
     P5_TAKES_GARDEN,
     /** Stages its 4 pre-loads on the tiles touching it (G304.G), holds still, then leaves and parks. */
-    P6_DONOR,
-    /** No partner on the field: its 4 pre-loads start in our LOADING ZONE, and nobody shares our half. */
-    P7_NO_SHOW;
+    P6_DONOR;
 
     private static final PartnerPreset[] VALUES = values();
 

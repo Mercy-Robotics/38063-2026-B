@@ -1,7 +1,5 @@
 package org.firstinspires.ftc.teamcode.world;
 
-import org.firstinspires.ftc.teamcode.game.HiveModel;
-
 import java.util.Arrays;
 
 /**
@@ -25,8 +23,8 @@ public final class HiveBelief {
     public static final double LATE_TIP_RELEASE_S = 29.4;
     /** The end of the AUTO-to-TeleOp transition (s of match time): a later TIP is never an AUTO TIP. */
     public static final double TRANSITION_END_S = 38.0;
-    /** In TELEOP, with the tags out of sight this long after our last release, "no tip" is assumed (s) [est]. */
-    private static final double BLIND_S = 2.0 * HiveModel.TIP_WAIT_S;
+    /** Wait after our last release before "no tip" is believed. */
+    private static final double TIP_CONFIRM_S = 1.6; // MEASURE
     /** The partner's assumed TeleOp rate into our up CELL, added in steps. */
     private static final double PARTNER_EQ_PER_S = 0.5;
     private static final double PARTNER_HIT_P = 0.6;
@@ -183,11 +181,10 @@ public final class HiveBelief {
         releasedInAutoWindow = false;
     }
 
-    /** Time passes. {@code seenS}: when the tags last showed the believed state (match time). */
-    public void tick(double tS, double dtS, boolean auto, double seenS) {
-        // mid-tip, a TIP is still in progress; in AUTO only the tags say "no tip"
-        if (awaitingTip && !midTip && (seenS - lastReleaseS >= HiveModel.TIP_WAIT_S
-                || !auto && tS - lastReleaseS >= BLIND_S)) {
+    /** Time passes. {@code tagsWatching}: the tags would have shown a TIP by now. */
+    public void tick(double tS, double dtS, boolean auto, boolean tagsWatching) {
+        // mid-tip, a TIP is still in progress; in AUTO the tags must be watching to say "no tip"
+        if (awaitingTip && tS - lastReleaseS >= TIP_CONFIRM_S && !midTip && (tagsWatching || !auto)) {
             awaitingTip = false;
             releasedInAutoWindow = false; // no late AUTO credit for a later TIP
             conditionNoTip();
@@ -207,7 +204,7 @@ public final class HiveBelief {
                 spreadS = 0.0;
                 add(POLLEN_W, q);
                 pollenIn += q;
-                if (tS - seenS <= SPREAD_STEP_S && !awaitingTip) {
+                if (tagsWatching && !awaitingTip) {
                     conditionNoTip();
                 }
             }

@@ -13,7 +13,6 @@ import org.firstinspires.ftc.teamcode.game.ParkSpots;
 import org.firstinspires.ftc.teamcode.localization.PoseState;
 import org.firstinspires.ftc.teamcode.localization.Trust;
 import org.firstinspires.ftc.teamcode.superstructure.SuperState;
-import org.firstinspires.ftc.teamcode.world.WorldStep;
 
 /**
  * The TeleOp drive assists, each running while its button is held.
@@ -129,8 +128,6 @@ public final class Assists {
         public boolean rtHeld;
         public boolean ltHeld;
         public boolean parkHeld;
-        /** The FLOWER to pull with {@link #ltHeld} ({@code WorldView.FLOWER_*}); -1: the picked or nearest one. */
-        public int flowerAsk = -1;
         /** The raw left-stick magnitude. */
         public double stickMagnitude;
         /** The forced park owns the drive: no assist runs. */
@@ -145,7 +142,6 @@ public final class Assists {
     private final AccelCaps caps;
     private final DriveToPose toPose;
     private final DockController dock;
-    private WorldStep world = WorldStep.NONE;
     private final ShotSpots spots;
     private final ParkSpotChooser chooser;
     private final TargetPicker picker;
@@ -210,15 +206,8 @@ public final class Assists {
         flower = -1;
     }
 
-    /**
-     * A FLOWER's axis: ours are 0 on our alliance wall and 1 on the rear (RED) or audience (BLUE) wall; 2 and 3 are the
-     * other alliance's.
-     */
+    /** One of our FLOWERs' axes: 0 on our alliance wall, 1 on the rear (RED) or audience (BLUE) wall. */
     public static void flowerAxis(Alliance alliance, int i, double[] out) {
-        if (i >= 2) {
-            flowerAxis(alliance == Alliance.BLUE ? Alliance.RED : Alliance.BLUE, i - 2, out);
-            return;
-        }
         double x = i == 0 ? FieldConfig.FLOWER_RED_WALL_AXIS_X_M : FieldConfig.FLOWER_REAR_AXIS_X_M;
         double y = i == 0 ? FieldConfig.FLOWER_RED_WALL_AXIS_Y_M : FieldConfig.FLOWER_REAR_AXIS_Y_M;
         if (alliance == Alliance.BLUE) {
@@ -262,9 +251,6 @@ public final class Assists {
         turn = 0.0;
         SuperState sup = s.sup;
         PoseBlock block = poseBlock(s);
-        if (kind == Kind.FLOWER && sup.shovel == SuperState.Shovel.BACK_OFF && block != PoseBlock.NO_POSE) {
-            block = PoseBlock.NONE; // square at the FLOWER, straight back is safe; staying jams the shovel into a fault
-        }
         ltFlower = block == PoseBlock.NONE ? nearFlower(in.alliance, s.xM, s.yM, s.headingRad) : -1;
 
         boolean autoMode = in.mode != TeleOpMode.MANUAL;
@@ -392,7 +378,7 @@ public final class Assists {
             case FLOWER: {
                 if (!backOffOnly) {
                     TargetPicker.Target t = picker.pickFor(TargetPicker.Kind.FLOWER);
-                    int f = in.flowerAsk >= 0 ? in.flowerAsk : t != null ? t.index : ltFlower;
+                    int f = t != null ? t.index : ltFlower;
                     if (f < 0) {
                         setRefusal(Refusal.NOTHING_NEAR);
                         return;
@@ -422,11 +408,6 @@ public final class Assists {
         startedEvent = true;
     }
 
-    /** The world that measures where the FLOWERs stand. Setup only. */
-    public void setWorld(WorldStep w) {
-        world = w;
-    }
-
     private void drive(In in, RobotState s) {
         SuperState sup = s.sup;
         double key = liftKey(sup);
@@ -437,11 +418,6 @@ public final class Assists {
                     || sup.shovel == SuperState.Shovel.DRAIN;
             boolean backOff = sup.shovel == SuperState.Shovel.BACK_OFF;
             double a = caps.alongRobot(key, 1.0, 0.0);
-            if (flower >= 0) {
-                flowerAxis(in.alliance, flower, pose);
-                int key4 = (flower + (in.alliance == Alliance.BLUE ? 2 : 0)) % 4; // field order
-                dock.aim(pose[0] + world.view().flowerShiftXM(key4), pose[1] + world.view().flowerShiftYM(key4));
-            }
             dock.step(s.xM, s.yM, s.headingRad, s.vxMPerS, s.vyMPerS, key, in.dtS, in.frontRangeM, swept, backOff, a);
             fwd = dock.forward();
             left = dock.left();

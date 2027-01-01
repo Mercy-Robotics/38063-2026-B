@@ -1,6 +1,5 @@
 package org.firstinspires.ftc.teamcode.sim.auto;
 
-import org.firstinspires.ftc.teamcode.game.Alliance;
 import org.firstinspires.ftc.teamcode.RobotState;
 import org.firstinspires.ftc.teamcode.auto.exec.AutoDriveStep;
 import org.firstinspires.ftc.teamcode.auto.exec.AutoRequestSource;
@@ -94,17 +93,17 @@ final class LegClock {
             mark(step, LAST_SHOT, t);
         }
         // a ball landing rocks it a little: a TIP starts once it has left its stop
-        boolean now = w.balls().hives().movingAt(FullMatch.HIVE, w.nowNs()) && Math.abs(w.balls().hives().tipStateAt(FullMatch.HIVE, w.nowNs())) < 0.8;
+        boolean now = w.balls().hives().movingAt(0, w.nowNs()) && Math.abs(w.balls().hives().tipStateAt(0, w.nowNs())) < 0.8;
         if (now && !moving && (tips == 0 || t - tipS[tips - 1] > TIP_AGAIN_S)) { // one swing can stop and go: count it once
             if (tips < tipS.length) {
                 tipS[tips++] = t;
             }
-            ref.fallWindow(t, t + SpillFallZone.FALL_S, FullMatch.AL == Alliance.RED ? audUp : !audUp); // the referee is RED frame
+            ref.fallWindow(t, t + SpillFallZone.FALL_S, audUp);
         } else if (!now) {
-            audUp = w.balls().hives().audUpAt(FullMatch.HIVE, w.nowNs());
+            audUp = w.balls().hives().audUpAt(0, w.nowNs());
         }
         moving = now;
-        ref.pose(t, FullMatch.flip(w.chassis.xM), FullMatch.flip(w.chassis.yM), FullMatch.flipH(w.chassis.headingRad));
+        ref.pose(t, w.chassis.xM, w.chassis.yM, w.chassis.headingRad);
         if (drive.fallHolding()) {
             fallWaitS += t - lastS;
             fallHolds += holding ? 0 : 1;
@@ -122,10 +121,10 @@ final class LegClock {
         if (Double.isNaN(px)) {
             return;
         }
-        double ex = FullMatch.flip(q.xM) - px; // the task is in the RED frame
-        double ey = FullMatch.flip(q.yM) - py;
-        double tx = FullMatch.flip(w.chassis.xM) - px;
-        double ty = FullMatch.flip(w.chassis.yM) - py;
+        double ex = q.xM - px;
+        double ey = q.yM - py;
+        double tx = w.chassis.xM - px;
+        double ty = w.chassis.yM - py;
         double d = Math.hypot(ex, ey);
         if (Double.isNaN(ux)) {
             if (d > 0.30 || d < 1e-6) {
@@ -144,7 +143,7 @@ final class LegClock {
     }
 
     void print(TaskScript script) {
-        boolean record = script != null && TaskScripts.THREE_TIP_RECORD.equals(script.id());
+        boolean record = false;
         System.out.println("LEG                          record         ours          behind at the end");
         if (record) {
             for (int i = 0; i < RECORD.length; i++) {

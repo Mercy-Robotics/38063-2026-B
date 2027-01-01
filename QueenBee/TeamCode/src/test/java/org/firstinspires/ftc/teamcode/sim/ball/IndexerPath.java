@@ -257,7 +257,7 @@ public final class IndexerPath {
             double want = old + b.vx * h;
             double p1 = p1(r);
             double hold = escapementHold(r);
-            if (open && passedThisOpening >= 0 && passedThisOpening != b.id && want > Math.max(hold, old)) {
+            if (open && passedThisOpening >= 0 && passedThisOpening != b.id && want > Math.max(hold, old) && old <= p1 + 1e-9) {
                 if (b.vx > 0.0) {
                     indexerLoad += LOAD_HELD;
                 }

@@ -3,7 +3,6 @@ package org.firstinspires.ftc.teamcode.localization;
 import org.firstinspires.ftc.teamcode.config.TuningView;
 import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 import org.firstinspires.ftc.teamcode.core.LoopContext;
-import org.firstinspires.ftc.teamcode.game.Alliance;
 import org.firstinspires.ftc.teamcode.game.HiveModel;
 import org.firstinspires.ftc.teamcode.game.TagMap;
 import org.firstinspires.ftc.teamcode.io.DriveOutputs;
@@ -139,14 +138,6 @@ public final class LocalizationStep {
         ImuInputs imu = in.imu;
         running = m.phase == MatchInputs.Phase.RUNNING;
         auto = m.opModeKind == MatchInputs.Kind.AUTO;
-        if (auto && m.phase == MatchInputs.Phase.INIT) {
-            // the field is set with red's audience CELL and blue's rear CELL up (EFG 11.1); tags confirm or correct it
-            hives.assume(TagMap.HIVE_RED, true);
-            hives.assume(TagMap.HIVE_BLUE, false);
-        }
-        if (!auto && m.phase == MatchInputs.Phase.INIT && !in.limelight.connected && m.hiveSide >= 0) {
-            hives.assume(m.alliance == Alliance.BLUE ? TagMap.HIVE_BLUE : TagMap.HIVE_RED, m.hiveSide == 1);
-        }
         sig.beginLoop();
         odoReq.safe();
         imuReq.safe();
@@ -162,7 +153,7 @@ public final class LocalizationStep {
                 heading.setSeed();
             }
         }
-        if (auto && m.phase == MatchInputs.Phase.INIT) {
+        if (auto && !running) {
             // field setup puts red's audience CELL and blue's rear CELL up (EFG 11.1); tags confirm or correct it
             hives.assume(TagMap.HIVE_RED, true);
             hives.assume(TagMap.HIVE_BLUE, false);
@@ -199,14 +190,11 @@ public final class LocalizationStep {
         boolean bump = tilt.bump(o, sig.odomAccepted);
         tilt.process(imu, bump, 0, ctx, sig);
         // After START a Pinpoint reset moves its heading without a turn, so the heading check re-bases on it. Before
-        // START the step is kept: the heading gate's IMU rule must see an INIT reset after the robot was turned. TELEOP has
-        // no such gate: its check starts at START, or the INIT reset itself would read as a half-turn disagreement.
+        // START the step is kept: the heading gate's IMU rule must see an INIT reset after the robot was turned.
         boolean resetExpected = odom.out().resetExpected;
+        // TELEOP has no such gate: its check starts at START, or the INIT reset itself would read as a disagreement.
         boolean rebase = started && (sig.resetSeen || resetExpected || lastResetExpected) || startLoop && !auto;
         lastResetExpected = resetExpected;
-        if (startLoop && !auto) {
-            heading.restartHistory(); // TeleOp has no start pose to seed from, and its INIT gyro zero moved the heading
-        }
         heading.process(sig.odomHeadingRad, sig.odomAccepted, rebase, loc.rangeLayer().offsetHeadingRad(), imu,
                 running, auto, ctx, sig);
         startAssert.process(o, gyro.zeroInProgress(), initSeed, ctx, sig);
@@ -259,9 +247,6 @@ public final class LocalizationStep {
         }
         TagUpdate.Out t = loc.tagOut();
         boolean fullFix = t.accepted && t.mode == TagSolver.Mode.FULL && !t.demoted;
-        if (fullFix || t.firstLock) {
-            heading.headingFixed();
-        }
         if (pose.headingSuspect && (!lastSuspect || sig.resetSeen || sig.raised(LocSignals.EVT_PINPOINT_BACK))) {
             suspectConfirmed = false; // a new doubt needs a new confirmation
         }
@@ -388,6 +373,11 @@ public final class LocalizationStep {
         ownTurretZeroRad = turretZeroRad;
         ownLiftZeroValid = liftZeroValid;
         ownLiftZeroCounts = liftZeroCounts;
+    }
+
+    /** {@link LocFrame#turretZeroChecked}, for the next loop. */
+    public void setTurretZeroChecked(boolean checked) {
+        frame.turretZeroChecked = checked;
     }
 
     /** The TeleOp INIT confirm with no start pose. Ignored after START; one with a start pose goes through a seed. */

@@ -39,10 +39,13 @@ public final class Shovel {
     /** A smaller span between the two counts as not measured (V). */
     public static final double FB_MIN_SPAN_V = 0.05;
     /**
-     * The STOW hold, this far (servo deg) on the free side of the measured contact, so it never pushes. Above the seat's
-     * stillness band (0.3); under 1.6, or the pose no longer reads STOW. VERIFY
+     * The STOW hold, this far (servo deg) on the free side of the measured contact, so it never pushes. Above the error
+     * of the averaged contact reading (0.3 at 10 mV of noise); under 1.6, or the pose no longer reads STOW. VERIFY
      */
     public static final double STOW_HOLD_SHORT_DEG = 1.0;
+
+    /** Readings in {@link #meanAlphaRad}: 0.2 s of 20 ms loops. 10 mV of noise drops from 1.3 to 0.4 deg alpha. */
+    public static final int MEAN_READINGS = 10;
 
     private static final String[] NAMES = {
             "Shovel.STOW_SERVO_POS", "Shovel.FB_V_AT_STOW", "Shovel.FB_V_AT_INSERT"};
@@ -60,9 +63,14 @@ public final class Shovel {
     private double servoRateDegPerS;
     private double volts = Double.NaN;
     private boolean feedbackOk;
-    // the references read the mean since the bail came to rest: one sample is off by about 1.3 deg
-    private double sumV;
-    private int countV;
+    /** The last {@link #MEAN_READINGS} volts. */
+    private final double[] recentV = new double[MEAN_READINGS];
+    private int recentCount;
+    private double restSinceS = Double.NaN;
+    private double restSumV;
+    private int restCount;
+    /** The mean volts of the last full window of {@link #still}; NaN before one. */
+    private double restV = Double.NaN;
 
     /** False while STOW_SERVO_POS is the placeholder: where a command would send the servo is unknown, so never power it. */
     public boolean stowMeasured() {
@@ -103,18 +111,66 @@ public final class Shovel {
     public void read(ShovelInputs in, double dtS) {
         double v = in.connected ? in.feedback(0) : Double.NaN;
         volts = v;
-        sumV += v;
-        countV++;
         feedbackOk = !Double.isNaN(v) && !Double.isInfinite(v) && feedbackMapSet();
         if (feedbackOk) {
-            double vStow = Double.isNaN(stowRefV) ? fbVAtStow : stowRefV;
-            servoDeg = (v - vStow) / (fbVAtInsert - fbVAtStow) * insertServoDeg();
+            servoDeg = servoDegAt(v);
+            recentV[recentCount % MEAN_READINGS] = v;
+            recentCount++;
         } else {
             servoDeg = Double.NaN;
+            recentCount = 0;
         }
         servoRateDegPerS = feedbackOk && !Double.isNaN(lastServoDeg) && dtS > 0.0
                 ? (servoDeg - lastServoDeg) / dtS : 0.0;
         lastServoDeg = servoDeg;
+    }
+
+    private double servoDegAt(double v) {
+        double vStow = Double.isNaN(stowRefV) ? fbVAtStow : stowRefV;
+        return (v - vStow) / (fbVAtInsert - fbVAtStow) * insertServoDeg();
+    }
+
+    /** A new move: {@link #still} starts over. */
+    public void restartStill() {
+        restSinceS = Double.NaN;
+        restV = Double.NaN;
+    }
+
+    /**
+     * At rest: the means of two windows in a row agree within {@code bandDeg} (servo deg). Means, because one reading
+     * is too noisy: the hub reads in 1 mV steps, 0.11 deg, but 10 mV of noise is already 1.1 deg. Call it every loop.
+     */
+    public boolean still(double tS, double windowS, double bandDeg) {
+        if (!feedbackOk) {
+            restartStill();
+            return false;
+        }
+        if (Double.isNaN(restSinceS)) {
+            restSinceS = tS;
+            restSumV = 0.0;
+            restCount = 0;
+        }
+        restSumV += volts;
+        restCount++;
+        if (tS - restSinceS < windowS - 1e-9) {
+            return false;
+        }
+        double before = restV;
+        restV = restSumV / restCount;
+        restSinceS = tS;
+        restSumV = 0.0;
+        restCount = 0;
+        return Math.abs(servoDegAt(restV) - servoDegAt(before)) <= bandDeg;
+    }
+
+    /** The averaged volts at rest; the last reading when {@link #still} was not used. */
+    private double restVolts() {
+        return Double.isNaN(restV) ? volts : restV;
+    }
+
+    /** Alpha at rest, from the averaged reading; NaN when unknown. */
+    public double restAlphaRad() {
+        return feedbackOk ? Math.toRadians(alphaFor(servoDegAt(restVolts()))) : Double.NaN;
     }
 
     /** Holds a servo angle; a non-finite angle sends nothing. */
@@ -146,25 +202,14 @@ public final class Shovel {
         if (Double.isNaN(volts) || Double.isInfinite(volts) || !feedbackMapSet()) {
             return false;
         }
-        stowRefV = meanV();
-        stowHoldDeg = Math.max(0.0, commandedFrameDeg()) + STOW_HOLD_SHORT_DEG;
+        stowRefV = restVolts();
+        stowHoldDeg = Math.max(0.0, commandedFrameDeg(stowRefV)) + STOW_HOLD_SHORT_DEG;
         return true;
     }
 
-    /** The bail moved: the mean for the references starts over. */
-    public void restartMean() {
-        sumV = 0.0;
-        countV = 0;
-    }
-
-    private double meanV() {
-        double m = sumV / countV;
-        return Double.isNaN(m) ? volts : m;
-    }
-
     /** The measured angle in the command's frame (the tuned STOW volts, not the re-read ones). */
-    private double commandedFrameDeg() {
-        return (volts - fbVAtStow) / (fbVAtInsert - fbVAtStow) * insertServoDeg();
+    private double commandedFrameDeg(double v) {
+        return (v - fbVAtStow) / (fbVAtInsert - fbVAtStow) * insertServoDeg();
     }
 
     /** Holds just short of the last measured STOW contact; limp if none was measured. */
@@ -179,7 +224,7 @@ public final class Shovel {
     /** Stops a move where the bail is. A limp servo stays limp; without feedback nothing new is sent. */
     public void freeze() {
         if (powered) {
-            command(feedbackOk ? commandedFrameDeg() : Double.NaN);
+            command(feedbackOk ? commandedFrameDeg(volts) : Double.NaN);
         }
     }
 
@@ -187,8 +232,7 @@ public final class Shovel {
         if (Double.isNaN(servoDeg)) {
             return false;
         }
-        double vStow = Double.isNaN(stowRefV) ? fbVAtStow : stowRefV;
-        insertRefServoDeg = (meanV() - vStow) / (fbVAtInsert - fbVAtStow) * insertServoDeg();
+        insertRefServoDeg = servoDegAt(restVolts());
         return true;
     }
 
@@ -255,6 +299,23 @@ public final class Shovel {
     /** NaN when unknown. */
     public double alphaRad() {
         return Math.toRadians(alphaDeg());
+    }
+
+    /** {@link #STOW_HOLD_SHORT_DEG} as alpha. */
+    public double stowHoldShortRad() {
+        return Math.toRadians(STOW_HOLD_SHORT_DEG * shaftPerServo);
+    }
+
+    /** Alpha averaged over the last {@link #MEAN_READINGS}; NaN before that many. */
+    public double meanAlphaRad() {
+        if (recentCount < MEAN_READINGS) {
+            return Double.NaN;
+        }
+        double sum = 0.0;
+        for (double v : recentV) {
+            sum += v;
+        }
+        return Math.toRadians(alphaFor(servoDegAt(sum / MEAN_READINGS)));
     }
 
     public void commandAlphaRad(double alphaRad) {

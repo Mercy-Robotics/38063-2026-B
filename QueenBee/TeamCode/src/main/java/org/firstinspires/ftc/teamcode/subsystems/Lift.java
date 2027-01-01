@@ -36,7 +36,7 @@ public final class Lift {
     public double maxPower = 0.9;
     /** m/s */
     public double profileVelMps = 0.254;
-    public double profileAccMps2 = Double.parseDouble(System.getProperty("liftA", "5.0"));
+    public double profileAccMps2 = 2.0;
     /** m */
     public double toleranceM = 0.004;
     /** The end cap works within this of an end (m). */

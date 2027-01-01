@@ -17,14 +17,6 @@ final class FlowerCheck {
     /** Share of each staged POLLEN the pipes leave visible. */
     private static final double VISIBLE_SHARE = 0.6; // MEASURE
 
-    /** From the axis to past the pipes' outer faces (m). */
-    private static final double HALF_M = 0.057;
-    /** The pipes beside the POLLEN, both together: their width (m), and the share of them a readable frame shows. */
-    private static final double PIPES_WIDE_M = 0.053;
-    private static final double MIN_PIPES = 0.7; // MEASURE
-    /** The pipes start above the ring, the official model (m): a view of the opening below it alone cannot be judged. */
-    private static final double PIPES_FROM_M = 0.108;
-
     private final CameraModel camera;
     private final FlowerBelief flowers;
     private final double[] uv = new double[2];
@@ -55,12 +47,6 @@ final class FlowerCheck {
                 FieldConfig.PIECE_POLLEN_DIAMETER_M, rx, ry, cosH, sinH);
         if (depth <= 1e-3) {
             return;
-        }
-        double top = StaticMap.flowerSlotBottomZ(slots);
-        double pipes = (top - PIPES_FROM_M) / (top - StaticMap.flowerSlotBottomZ(0));
-        double pipesPx = MIN_PIPES * PIPES_WIDE_M * camera.fxPx() / depth * box[3] * pipes;
-        if (pipes <= 0.0 || w.flowerColumnPx - w.flowerYellowPx < pipesPx) {
-            return; // too dark, or something is in front: nothing yellow does not mean empty
         }
         double dPx = camera.fxPx() * FieldConfig.PIECE_POLLEN_DIAMETER_M / depth;
         double perBall = Math.max(1.0, VISIBLE_SHARE * Math.PI / 4.0 * dPx * dPx);
@@ -106,6 +92,7 @@ final class FlowerCheck {
         if (range < MIN_M || range > MAX_M) {
             return 0;
         }
+        double half = FieldConfig.PIECE_POLLEN_DIAMETER_M * 0.5;
         double u0 = Double.POSITIVE_INFINITY;
         double u1 = Double.NEGATIVE_INFINITY;
         double v0 = Double.POSITIVE_INFINITY;
@@ -117,10 +104,10 @@ final class FlowerCheck {
             double sv0 = Double.POSITIVE_INFINITY;
             double sv1 = Double.NEGATIVE_INFINITY;
             boolean ok = true;
-            // the corners of the slot: the pipes' width around the axis, its bottom to its top
+            // the corners of the slot: a ball's width around the axis, its bottom to its top
             for (int c = 0; c < 8 && ok; c++) {
-                double px = fx + ((c & 1) == 0 ? -HALF_M : HALF_M);
-                double py = fy + ((c & 2) == 0 ? -HALF_M : HALF_M);
+                double px = fx + ((c & 1) == 0 ? -half : half);
+                double py = fy + ((c & 2) == 0 ? -half : half);
                 double pz = StaticMap.flowerSlotBottomZ(slots + ((c & 4) == 0 ? 0 : 1));
                 ok = camera.floorToPixelCs(px, py, pz, rx, ry, cosH, sinH, uv);
                 su0 = Math.min(su0, uv[0]);
