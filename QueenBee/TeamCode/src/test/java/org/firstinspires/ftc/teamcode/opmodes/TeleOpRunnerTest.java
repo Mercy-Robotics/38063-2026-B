@@ -1,10 +1,13 @@
 package org.firstinspires.ftc.teamcode.opmodes;
 
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 
 import org.firstinspires.ftc.teamcode.config.Bindings;
 import org.firstinspires.ftc.teamcode.game.Alliance;
 import org.firstinspires.ftc.teamcode.io.GamepadInputs;
+import org.firstinspires.ftc.teamcode.io.hardware.HardwareFixture;
+import org.firstinspires.ftc.teamcode.io.hardware.HardwareParts;
 import org.firstinspires.ftc.teamcode.teleop.TeleOpRig;
 import org.junit.After;
 import org.junit.Test;
@@ -19,6 +22,29 @@ public class TeleOpRunnerTest {
     private static void loop(TeleOpRunner run, TeleOpRig r) {
         r.in.match.alliance = run.alliance();
         r.step();
+    }
+
+    @Test
+    public void startUsesUpAutosAllianceAndKeepsItForThisOpMode() {
+        RobotRunner.ALLIANCE_CARRY.picked = Alliance.BLUE;
+        TeleOpRunner run = new TeleOpRunner(Bindings.OpMode.QB_TELEOP, "QB TeleOp");
+        run.parts = (HardwareParts) new HardwareFixture(run).parts();
+        run.adopt(new TeleOpRig().prog);
+        run.start();
+        assertNull(RobotRunner.ALLIANCE_CARRY.picked);
+        assertSame(Alliance.BLUE, run.alliance());
+    }
+
+    @Test
+    public void onlyAPressInAutoInitPicksTheAlliance() {
+        RobotRunner.AllianceCarry carry = new RobotRunner.AllianceCarry();
+        assertSame(Alliance.RED, carry.initLoop(false, false, Alliance.RED));
+        assertNull(carry.picked);
+        assertSame(Alliance.BLUE, carry.initLoop(true, false, Alliance.RED));
+        assertSame(Alliance.BLUE, carry.initLoop(false, false, Alliance.BLUE));
+        assertSame(Alliance.BLUE, carry.picked);
+        assertSame(Alliance.RED, carry.initLoop(false, true, Alliance.BLUE));
+        assertSame(Alliance.RED, carry.picked);
     }
 
     @Test

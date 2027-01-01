@@ -95,16 +95,9 @@ public class QbAuto extends OpMode {
 
         void loop() {
             if (phase() == MatchInputs.Phase.INIT) {
-                if (op.gamepad1.x) {
-                    alliance = Alliance.BLUE;
-                } else if (op.gamepad1.b) {
-                    alliance = Alliance.RED;
-                }
+                alliance = ALLIANCE_CARRY.initLoop(op.gamepad1.x, op.gamepad1.b, alliance);
                 // on a press or a change only: a seed every loop would block the gyro zero
                 boolean pressed = op.gamepad1.x || op.gamepad1.b;
-                if (pressed) {
-                    ALLIANCE_CARRY.picked = alliance;
-                }
                 if (seededChoice != source.choice() || seededAlliance != alliance || pressed && !lastPressed) {
                     seed();
                 }

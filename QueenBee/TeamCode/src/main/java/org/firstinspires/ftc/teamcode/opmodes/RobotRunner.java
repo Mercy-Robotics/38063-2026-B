@@ -36,6 +36,15 @@ abstract class RobotRunner implements MatchSource {
     static final class AllianceCarry {
         /** Null: nobody picked one. */
         Alliance picked;
+
+        /** QB Auto's INIT, every loop: X is BLUE, B is RED, and a press is a pick. */
+        Alliance initLoop(boolean x, boolean b, Alliance current) {
+            Alliance a = x ? Alliance.BLUE : b ? Alliance.RED : current;
+            if (x || b) {
+                picked = a;
+            }
+            return a;
+        }
     }
 
     private final MatchInputs.Kind kind;
