@@ -4,10 +4,10 @@ import org.firstinspires.ftc.teamcode.auto.plan.SpillFallZone;
 import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 
 /**
- * G409 in TeleOp: from our count having the up CELL full, or our HIVE seen to move, until {@link SpillFallZone#FALL_S}
- * after, the footprint (shovel included) stays out of where that CELL's balls fall: a strip as wide as the HIVE frame
+ * G409 in TeleOp: from our HIVE seen to move until {@link SpillFallZone#FALL_S} after it has settled, the footprint (shovel included) stays out of where that CELL's balls fall: a strip as wide as the HIVE frame
  * and the balls' scatter, from its middle to the wall on that side. The way out is sideways; toward the wall there is
- * none. Field frame. Only what the robot knows: its own count and the tags. No allocation.
+ * none. Field frame. Only what the robot knows: the tags. Our count is not a trigger: it leads the swing by seconds and
+ * cost a third of a TIP a match [fit to the sim]. No allocation.
  */
 public final class SpillKeepOut {
     /** The shovel swung out reaches this far past the front of the footprint (m). */
@@ -30,12 +30,11 @@ public final class SpillKeepOut {
     private double untilS = Double.NEGATIVE_INFINITY;
     private boolean on;
 
-    /** Each loop. {@code tipDue}: the count says the next ball down tips it, or already did. */
-    public void update(double tS, boolean redAlliance, boolean upAudience, boolean midTip, boolean tipDue) {
+    /** Each loop. */
+    public void update(double tS, boolean redAlliance, boolean upAudience, boolean midTip) {
         red = redAlliance;
         midSinceS = !midTip ? Double.NaN : Double.isNaN(midSinceS) ? tS : midSinceS;
-        tipDue &= !"false".equals(System.getProperty("ko.due"));
-        if (tS - midSinceS >= SWING_S || tipDue) {
+        if (tS - midSinceS >= SWING_S) {
             if (!on) {
                 audience = upBefore; // the tags may flip in the very loop the swing is seen
             }

@@ -162,7 +162,8 @@ public final class FullMatch {
         System.out.printf("FULL seed %d choice %d: %d points = %d TIPs (%d in AUTO), %d in the up CELL, GARDEN %d, LEAVE %s, AUTO PARK %s, PARK %s | made %d/%d | TELEOP shots lift up %d, moving %d, turret on HIVE %d%% | fouls %s%n", seed, choice, total, f.tips, autoTips,
                 f.cellBalls, f.gardenBalls, left, parked, f.parked, w.launcher().made, w.launcher().launches, n[1], n[2], 100 * n[4] / n[3], b.length() == 0 ? "none" : b);
         // G402 is one MAJOR FOUL a match
-        System.out.println("NET " + (total - f.penalty() - (autoG402 > 0 ? 20 : 0)));
+        System.out.println("NET " + (total - f.penalty() - (autoG402 > 0 ? 20 : 0))
+                + (f.yellowCard() ? " YELLOW CARD" : ""));
         if (rec != null) {
             try {
                 rec.write(new java.io.File(System.getProperty("rec")));

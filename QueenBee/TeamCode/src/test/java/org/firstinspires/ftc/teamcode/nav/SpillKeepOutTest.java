@@ -14,22 +14,23 @@ public class SpillKeepOutTest {
 
     @Test
     public void itHoldsTheSideThatTipsUntilTheBallsAreDown() {
-        k.update(1.0, true, true, false, false);
-        k.update(1.5, true, true, true, false); // a mid-tip this short is the tags' glitch
+        k.update(1.0, true, true, false);
+        k.update(1.5, true, true, true); // a mid-tip this short is the tags' glitch
         assertFalse(k.covers(x, mid - 1.0, 0.0));
-        k.update(2.0, true, false, true, false); // it lasts, and the tags have flipped
+        k.update(2.0, true, false, true); // it lasts, and the tags have flipped
         assertTrue(k.covers(x, mid - 1.0, 0.0));
         assertFalse("the other side is free", k.covers(x, mid + 1.0, 0.0));
-        k.update(2.9, true, false, false, false);
+        k.update(2.9, true, false, false);
         assertTrue(k.on());
-        k.update(3.1, true, false, false, false);
+        k.update(3.1, true, false, false);
         assertFalse(k.on());
     }
 
     @Test
     public void underItDrivesOutSidewaysAndBesideItStaysOut() {
-        k.update(1.0, true, true, false, false);
-        k.update(2.0, true, true, false, true); // our count says it is due
+        k.update(1.0, true, true, false);
+        k.update(1.5, true, true, true);
+        k.update(2.0, true, true, true); // the swing is seen
         double[] v = {0.0, 0.0};
         assertTrue(k.steer(x - 0.4, 0.3, Math.PI / 2.0, 0.0, v));
         assertTrue("toward the near side, not into the wall", v[0] < -0.5 && v[1] == 0.0);

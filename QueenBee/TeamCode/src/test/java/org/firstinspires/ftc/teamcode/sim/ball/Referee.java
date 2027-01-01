@@ -123,17 +123,33 @@ public final class Referee {
     }
 
     /**
-     * Points to the opponent: a MAJOR for each G405 and G410 ball and each 3 s of PIN; the others are a verbal warning
-     * the first time, and a MAJOR each time after (the strict reading of STRATEGIC).
+     * Points to the opponent (manual TU16, section 11.4): a MAJOR for each G410 NECTAR and each 3 s of PIN. G403, G404,
+     * G407, G417, G418, and G420 are a verbal warning, then one MAJOR per MATCH if STRATEGIC, read strictly as the
+     * second time. G408 and G409 only bring a YELLOW CARD ({@link #yellowCard}). G405 is for a deliberate ejection, and
+     * {@code AirPhysics.ejected} counts balls swept out by driving, so it costs nothing.
      */
     public int penalty() {
-        int n = fouls(Rule.G405) + fouls(Rule.G410) + Math.max(fouls(Rule.G421), pinMajors);
+        int n = fouls(Rule.G410) + Math.max(fouls(Rule.G421), pinMajors);
         for (Rule r : RULES) {
-            if (r != Rule.G405 && r != Rule.G410 && r != Rule.G421) {
-                n += Math.max(0, fouls(r) - 1);
+            if (warnsFirst(r) && r != Rule.G408 && r != Rule.G409 && fouls(r) > 1) {
+                n++;
             }
         }
         return MAJOR * n;
+    }
+
+    /** A YELLOW CARD is likely: a rule that warns first was broken again. */
+    public boolean yellowCard() {
+        for (Rule r : RULES) {
+            if (warnsFirst(r) && fouls(r) > 1) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean warnsFirst(Rule r) {
+        return r != Rule.G405 && r != Rule.G410 && r != Rule.G421;
     }
 
     /** Episodes of a rule so far. */

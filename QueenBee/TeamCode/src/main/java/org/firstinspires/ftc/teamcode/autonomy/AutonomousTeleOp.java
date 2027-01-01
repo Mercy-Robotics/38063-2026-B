@@ -3,7 +3,6 @@ package org.firstinspires.ftc.teamcode.autonomy;
 import org.firstinspires.ftc.teamcode.drive.TeleOpDriveMixer;
 import org.firstinspires.ftc.teamcode.RobotState;
 import org.firstinspires.ftc.teamcode.auto.exec.TaskExecution;
-import org.firstinspires.ftc.teamcode.auto.plan.SpillFallZone;
 import org.firstinspires.ftc.teamcode.auto.plan.Horizon;
 import org.firstinspires.ftc.teamcode.auto.plan.PlanResult;
 import org.firstinspires.ftc.teamcode.auto.plan.Task;
@@ -56,8 +55,6 @@ public final class AutonomousTeleOp implements RequestSource {
     /** A task blocked by a robot this long is dropped and re-planned elsewhere. */
     private static final double BLOCKED_S = 2.0;
 
-    /** Above this turn rate a frame places no ball (WorldModel). */
-    private static final double LOOK_TURN_RAD_S = StrictMath.toRadians(120.0);
 
     /** For logs. Append only. */
     public enum State { OFF, DRIVER, ASSIST, FORCED_PARK, STOPPED, HOLD_LOST_TRUST, PLANNING, RUNNING }
@@ -120,15 +117,6 @@ public final class AutonomousTeleOp implements RequestSource {
     private double pullStartS;
     private boolean shovelLeft;
     private final SpillKeepOut spill = new SpillKeepOut();
-    private final LookMap looks = new LookMap();
-    private boolean lookUpAudience;
-    private boolean lookSideKnown;
-    private double lookH = Double.NaN;
-    private double lookPickS;
-    /** A drive turns to look only this far from its goal: the last stretch has its own heading (m). */
-    static final double LOOK_FROM_M = 1.0;
-    /** The look heading is chosen again after this long (s). */
-    private static final double LOOK_PICK_S = 0.5;
     /** {@code primary}: null for the rule planner only. */
     public AutonomousTeleOp(DriverIntent intent, TeleOpDrive drive, WorldStep world,
                             TaskPlanner primary, RulePlanner rules, TaskExecution exec, NavDriveStep nav) {
@@ -156,7 +144,9 @@ public final class AutonomousTeleOp implements RequestSource {
             reportTakenSpots(s, w, tS);
         }
         boolean spilling = spill.on();
-        spill.update(tS, intent.alliance() != Alliance.BLUE, w.ourUpIsAudience(), w.midTip(), teleOp && s.shot.nextCell);
+        if (!"false".equals(System.getProperty("ko"))) {
+            spill.update(tS, intent.alliance() != Alliance.BLUE, w.ourUpIsAudience(), w.midTip());
+        }
         if (!teleOp || intent.mode() != TeleOpMode.AUTONOMOUS) {
             idle(intent.stopped() ? State.STOPPED : State.OFF);
             return;
@@ -298,38 +288,7 @@ public final class AutonomousTeleOp implements RequestSource {
             state = State.RUNNING;
         }
         exec.tick(in, s, ctx, out, goal);
-        if (Boolean.getBoolean("look")) {
-            lookOnTheWay(s, w, tS);
-        }
         nav.update(goal, s, w, drive.avoid(), intent.alliance() == Alliance.RED, tS, ctx.dtS);
-    }
-
-    /** On the long part of a drive, turn the body so the webcam shows what it has not seen for longest. */
-    private void lookOnTheWay(RobotState s, WorldView w, double tS) {
-        boolean red = intent.alliance() != Alliance.BLUE;
-        if (w.frameAgeS() < WorldView.FRAME_FRESH_S && Math.abs(s.omegaRadPerS) < LOOK_TURN_RAD_S) {
-            looks.see(s.xM, s.yM, s.headingRad, tS);
-        }
-        if (lookSideKnown && w.ourUpIsAudience() != lookUpAudience) {
-            // our CELL that was up has just spilled
-            double x = red ? FieldConfig.HIVE_RED_CENTER_X_M : FieldConfig.HIVE_BLUE_CENTER_X_M;
-            double y = FieldConfig.FIELD_SIZE_M / 2.0 + (lookUpAudience ? -1.0 : 1.0) * FieldConfig.HIVE_AIM_OUT_M;
-            looks.spill(x, y, SpillFallZone.RADIUS_M);
-        }
-        lookSideKnown = true;
-        lookUpAudience = w.ourUpIsAudience();
-        Task cur = exec.current();
-        boolean free = cur.kind == TaskKind.SHOOT && !cur.onTheMove || isCollect(cur.kind);
-        if (!free || goal.mode != DriveGoal.MODE_PATH
-                || StrictMath.hypot(goal.goalXM - s.xM, goal.goalYM - s.yM) < LOOK_FROM_M) {
-            lookH = Double.NaN;
-            return;
-        }
-        if (Double.isNaN(lookH) || tS - lookPickS > LOOK_PICK_S) {
-            lookH = looks.heading(s.xM, s.yM, s.headingRad, tS);
-            lookPickS = tS;
-        }
-        goal.goalHeadingRad = lookH;
     }
 
     /** The FLOWER assist still has work: not refused, and the shovel has not come back in. */

@@ -28,8 +28,9 @@ public class RulePlannerSpillTest {
         w.addBall(under, 0.9, BallKind.POLLEN.ordinal(), 1.0, WorldView.SOURCE_SEEN);
         w.addBall(0.5, 3.0, BallKind.POLLEN.ordinal(), 1.0, WorldView.SOURCE_SEEN);
         SpillKeepOut spill = new SpillKeepOut();
-        spill.update(1.0, true, true, false, false);
-        spill.update(2.0, true, true, false, true);
+        spill.update(1.0, true, true, false);
+        spill.update(1.5, true, true, true);
+        spill.update(2.0, true, true, true);
         w.spill = spill;
         PlanResult out = new PlanResult();
         rules.post(w, Horizon.TELEOP);
