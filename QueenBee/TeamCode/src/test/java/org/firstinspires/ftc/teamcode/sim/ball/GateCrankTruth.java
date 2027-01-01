@@ -34,8 +34,11 @@ public final class GateCrankTruth {
     public int turns;
     /** The crank cannot turn (a stuck crank). */
     public boolean stuck;
-    /** A ball is where the finger goes: the finger cannot enter the column. */
-    public boolean ballInWay;
+    /** Crank radius, and the finger tip's place with the gate closed (robot x, m; CAD). */
+    static final double CRANK_M = 0.5 * org.firstinspires.ftc.teamcode.config.generated.QbConfig.Indexer.GATE_STROKE_M;
+    static final double TIP_X_M = -0.118;
+    /** The finger cannot close past this tip position (robot x, m): a ball is there. */
+    double ballAtX = Double.NEGATIVE_INFINITY;
     private boolean wasOpen;
     /** Openings so far (each is one chance to release one ball). */
     public int openings;
@@ -73,9 +76,9 @@ public final class GateCrankTruth {
     public void step(double power, double h) {
         rateRadPerS = stuck ? 0.0 : rateAt(power);
         double before = angleRad;
-        boolean was = open();
+        double tip = tipX();
         angleRad += rateRadPerS * h;
-        if (ballInWay && was && !open()) {
+        if (tipX() < tip && tipX() < ballAtX) {
             angleRad = before;                           // the finger presses on the ball and the servo stalls
             rateRadPerS = 0.0;
         }
@@ -104,6 +107,12 @@ public final class GateCrankTruth {
     public boolean open() {
         double p = phaseRad();
         return p >= releaseRad && p <= 2.0 * StrictMath.PI - releaseRad;
+    }
+
+    /** The finger tip (robot x, m): over the column closed, drawn back toward +x open; this seed's crank is set a bit off. */
+    double tipX() {
+        return TIP_X_M + CRANK_M
+                * (1.0 - StrictMath.cos(angleRad - releaseRad + StrictMath.toRadians(RELEASE_NOMINAL_DEG)));
     }
 
     /** Finger travel from closed (m) for a crank of {@code radiusM}: {@code R (1 - cos phase)}. */

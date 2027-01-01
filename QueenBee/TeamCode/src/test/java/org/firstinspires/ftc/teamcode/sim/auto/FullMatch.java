@@ -164,6 +164,8 @@ public final class FullMatch {
         // G402 is one MAJOR FOUL a match
         System.out.println("NET " + (total - f.penalty() - (autoG402 > 0 ? 20 : 0))
                 + (f.yellowCard() ? " YELLOW CARD" : ""));
+        System.out.println("FEEDS gate turns with 0, 1, 2, and 3+ balls "
+                + java.util.Arrays.toString(w.path().feeds));
         if (rec != null) {
             try {
                 rec.write(new java.io.File(System.getProperty("rec")));

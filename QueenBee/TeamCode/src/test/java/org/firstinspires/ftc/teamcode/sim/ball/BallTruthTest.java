@@ -142,11 +142,13 @@ public class BallTruthTest {
             gate.step(1.0, 0.002);
             stalled |= gate.rateRadPerS == 0.0;
             p.step(0.002, i * 2_000_000L, 0.0, 1.9, gate, none);
-            for (int k = 0; k < p.count && !gate.open(); k++) {
+            for (int k = 0; k < p.count; k++) {
                 double r = p.balls[k].radius();
                 double s = p.balls[k].s;
-                assertTrue("ball " + k + " at " + s, s <= IndexerPath.p1(r) + 1e-6
-                        || s >= IndexerPath.overFinger(r) - IndexerPath.FINGER_BITE_M - 1e-9);
+                double off = IndexerPath.fingerStandoff(r, gate.tipX());
+                double up = s - IndexerPath.p1(r) - r;
+                assertTrue("ball " + k + " at " + s, off == 0.0 || up <= -off + 1e-4
+                        || up >= IndexerPath.FINGER_THICK_M + off - 1e-4);
             }
         }
         assertTrue("the crank was held by a ball", stalled);

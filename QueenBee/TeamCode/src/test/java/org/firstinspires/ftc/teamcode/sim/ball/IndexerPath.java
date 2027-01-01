@@ -108,27 +108,37 @@ public final class IndexerPath {
         return LANE_END_S + (QbConfig.Indexer.GATE_FINGER_Z_LOW_M - r - QbConfig.Indexer.COLUMN_SHAFT_Z_M);
     }
 
-    /** How much of a ball's top or bottom the closing finger pushes aside; deeper, it presses on the side [est]. */
-    static final double FINGER_BITE_M = 0.005;
+    /** The column's rear wall, which the balls ride (robot x, m; CAD). */
+    static final double REAR_WALL_X_M = -0.147;
+    static final double FINGER_THICK_M = QbConfig.Indexer.GATE_FINGER_Z_HIGH_M - QbConfig.Indexer.GATE_FINGER_Z_LOW_M;
+    /** The closing finger pushes a ball off when it meets it this high up (sine of the contact's slope), else it stalls [est]. */
+    static final double FINGER_SLIDE = 0.7;
+    /** The part of the elbow where the clamped pads squeeze a NECTAR 0 to 3.7 mm (CAD); they miss a POLLEN by 15 mm. */
+    static final double PADS_FROM_S = ELBOW_START_S + 0.278 * (ELBOW_END_S - ELBOW_START_S);
+    static final double PADS_TO_S = ELBOW_START_S + 0.794 * (ELBOW_END_S - ELBOW_START_S);
 
-    /** Where a ball of radius {@code r} rests on top of the closed finger. */
-    static double overFinger(double r) {
-        return p1(r) + 2.0 * r + QbConfig.Indexer.GATE_FINGER_Z_HIGH_M - QbConfig.Indexer.GATE_FINGER_Z_LOW_M;
+    /** How far from the finger's face a ball's center must stay with the tip at {@code tipX}: 0 when the ball clears it. */
+    static double fingerStandoff(double r, double tipX) {
+        double a = tipX - REAR_WALL_X_M - r;
+        return a >= r ? 0.0 : a <= 0.0 ? r : Math.sqrt(r * r - a * a);
     }
 
-    /** Where the escapement holds the next ball: one pitch under P1. */
-    public static double escapementHold(double r) {
-        return p1(r) - 2.0 * r;
+    /** The tip position a ball at {@code s} leaves free, or -infinity when the finger passes it or can push it off. */
+    static double fingerStop(double r, double s) {
+        double up = s - p1(r) - r;                       // the center above the finger's underside
+        double d = Math.max(0.0, Math.max(-up, up - FINGER_THICK_M));
+        return d >= FINGER_SLIDE * r ? Double.NEGATIVE_INFINITY : REAR_WALL_X_M + r + Math.sqrt(r * r - d * d);
     }
 
     /** Balls on the path, front (nearest the wheels) first. */
     final Ball[] balls = new Ball[MAX];
     int count;
-    /** Ball the current gate opening already let by (-1: none yet this opening). */
-    private int passedThisOpening = -1;
-    /** {@link RobotTruth#padsHold}. */
-    int pads = -1;
-    private boolean lastOpen;
+    /** Gate turns that let 0, 1, 2, and 3 or more balls past the finger. */
+    public final int[] feeds = new int[4];
+    private int feedTurn;
+    private int fedThisTurn;
+    /** {@link RobotTruth#padsClamped}. */
+    boolean padsClamped;
 
     // S2 history
     private final long[] edgeNs = new long[EDGE_RING];
@@ -227,11 +237,6 @@ public final class IndexerPath {
      * hand launches and ejections to {@code sink}.
      */
     void step(double h, long nowNs, double intakeMps, double indexerMps, GateCrankTruth gate, Sink sink) {
-        boolean open = gate.open();
-        if (open && !lastOpen) {
-            passedThisOpening = -1;
-        }
-        lastOpen = open;
         // the wedge: reverse bursts may free it
         if (wedged) {
             if (indexerMps < -0.5) {
@@ -276,26 +281,9 @@ public final class IndexerPath {
             double r = b.radius();
             double old = b.s;
             double want = old + b.vx * h;
-            double p1 = p1(r);
-            double hold = escapementHold(r);
-            boolean held = pads >= 0 ? pads == 1 && old < p1 - r
-                    : open && passedThisOpening >= 0 && passedThisOpening != b.id && old <= p1 + 1e-9;
-            if (held && want > Math.max(hold, old)) {
-                if (b.vx > 0.0) {
-                    indexerLoad += LOAD_HELD;
-                }
-                want = Math.max(hold, old);              // the escapement holds the next ball
-            }
-            if (want > p1 && old <= p1 + 1e-9) {
-                boolean free = open && (pads >= 0 || passedThisOpening < 0);
-                if (!free) {
-                    if (b.vx > 0.0 && want > p1) {
-                        indexerLoad += LOAD_HELD;
-                    }
-                    want = Math.min(want, p1);
-                } else {
-                    passedThisOpening = b.id;
-                }
+            if (padsClamped && b.piece == Ball.NECTAR && want > old && old > PADS_FROM_S && old < PADS_TO_S) {
+                want = old;
+                indexerLoad += LOAD_HELD;
             }
             if (i > 0) {
                 Ball a = balls[i - 1];
@@ -307,11 +295,31 @@ public final class IndexerPath {
                     want = Math.max(Math.min(want, lim), Math.min(old, lim));
                 }
             }
-            if (!open && old > p1 + 1e-9) {              // the closed finger pushes a grazed ball off and carries one above it
-                want = old <= p1 + FINGER_BITE_M ? Math.min(want, p1)
-                        : old >= overFinger(r) - FINGER_BITE_M ? Math.max(want, overFinger(r)) : want;
+            double off = fingerStandoff(r, gate.tipX());
+            if (off > 0.0) {                             // the finger reaches over the ball's path
+                double face = p1(r) + r;
+                double top = face - off;
+                if (old <= Math.max(top, face - FINGER_SLIDE * r) + 1e-9) {
+                    if (want > top && b.vx > 0.0) {
+                        indexerLoad += LOAD_HELD;
+                    }
+                    want = Math.min(want, top);          // it stops under the finger, or the closing finger pushes it back
+                } else if (old >= face + FINGER_THICK_M + FINGER_SLIDE * r) {
+                    want = Math.max(want, face + FINGER_THICK_M + off);      // it rides on top
+                } else if (old < face) {
+                    want = Math.min(want, Math.max(old, top));          // the finger presses on its side
+                } else {
+                    want = Math.max(want, Math.min(old, face + FINGER_THICK_M + off));
+                }
             }
+            double past = p1(r) + r + FINGER_THICK_M;
+            fedThisTurn += want > past && old <= past ? 1 : want <= past && old > past ? -1 : 0;
             b.s = want;
+        }
+        if (gate.turns != feedTurn) {
+            feeds[Math.max(0, Math.min(3, fedThisTurn))]++;
+            feedTurn = gate.turns;
+            fedThisTurn = 0;
         }
         // 3. backward pass, back to front: a ball pushed back cannot pass the one behind it
         for (int i = count - 2; i >= 0; i--) {
@@ -322,10 +330,9 @@ public final class IndexerPath {
                 b.s = lim;
             }
         }
-        gate.ballInWay = false;
+        gate.ballAtX = Double.NEGATIVE_INFINITY;
         for (int i = 0; i < count; i++) {
-            double r = balls[i].radius();
-            gate.ballInWay |= balls[i].s > p1(r) + FINGER_BITE_M && balls[i].s < overFinger(r) - FINGER_BITE_M;
+            gate.ballAtX = Math.max(gate.ballAtX, fingerStop(balls[i].radius(), balls[i].s));
         }
         // 4. S1 window, launches and ejections
         for (int i = 0; i < count; i++) {

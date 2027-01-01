@@ -193,6 +193,8 @@ public final class SimWorld {
     final RollerPlant indexer;
     final RollerPlant gate;
     final RollerPlant intake;
+    /** The escapement's servo is on the robot: off until the team buys it, so nothing holds the next ball. */
+    private static final boolean PADS_FITTED = Boolean.getBoolean("ball.pads");
     /** The pads' open stop on their servo, and the turn that brings them onto a ball (CAD: 12.81 deg is 13 mm in). */
     private static final double PADS_OPEN_RAD = StrictMath.toRadians(0.5 * 355.0);
     private static final double PADS_TOUCH_RAD = StrictMath.toRadians(6.0);
@@ -726,8 +728,8 @@ public final class SimWorld {
             return gate.power.value;
         }
 
-        @Override public int padsHold() {
-            return escapement.angleRad - PADS_OPEN_RAD > PADS_TOUCH_RAD ? 1 : 0;
+        @Override public boolean padsClamped() {
+            return PADS_FITTED && escapement.angleRad - PADS_OPEN_RAD > PADS_TOUCH_RAD;
         }
 
         @Override public double flywheelMainRadPerS() {
