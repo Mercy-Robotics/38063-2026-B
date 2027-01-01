@@ -112,6 +112,27 @@ public final class PixelRules {
     }
 
     /**
+     * True when the blob {@code label} (in {@code labels}, row-major, width {@code imageW}) narrows to under half its box
+     * height somewhere between its ends: balls side by side are as wide and full as a sign, but pinch where they meet.
+     */
+    public static boolean isPinched(int[] labels, int imageW, int label, int left, int top, int w, int h) {
+        for (int u = left + w / 8; u < left + w - w / 8; u++) {
+            int first = -1;
+            int last = -1;
+            for (int v = top; v < top + h; v++) {
+                if (labels[v * imageW + u] == label) {
+                    first = first < 0 ? v : first;
+                    last = v;
+                }
+            }
+            if (first < 0 || 2 * (last - first + 1) < h) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
      * Per column bin, from the bottom row up to just below the horizon, the lowest row of the first run of
      * {@code minRun} rows with at least half the bin's columns obstacle goes to {@code outRows[b]}, or -1 when all floor.
      * {@code boxes} are ball boxes (x0, y0, x1, y1); their pixels are cleared in {@code obstacle} first.

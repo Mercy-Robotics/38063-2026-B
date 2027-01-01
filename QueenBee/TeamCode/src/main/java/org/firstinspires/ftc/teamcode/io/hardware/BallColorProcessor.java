@@ -66,6 +66,7 @@ public final class BallColorProcessor implements VisionProcessor {
     private final byte[] yccBytes = new byte[W * H * 3];
     private final byte[] obstacleBytes = new byte[W * H];
     private final byte[] maskBytes = new byte[W * H];
+    private final int[] labelInts = new int[W * H];
     private final int[] stat = new int[5];
     private final double[] cls = new double[3];
     private final int[] ballBoxes = new int[4 * WebcamInputs.MAX_DETECTIONS];
@@ -187,7 +188,8 @@ public final class BallColorProcessor implements VisionProcessor {
                 out.flowerBlobs++;
             }
             if (m != WebcamOutputs.MODE_MOUTH && c > 0
-                    && PixelRules.isSign(w, h, area, SIGN_MIN_ASPECT, SIGN_MAX_ASPECT)) {
+                    && PixelRules.isSign(w, h, area, SIGN_MIN_ASPECT, SIGN_MAX_ASPECT)
+                    && !pinched(label, left, top, w, h)) {
                 if (out.signCount < WebcamInputs.MAX_SIGNS) {
                     int s = out.signCount++;
                     out.signX[s] = left + w / 2.0;
@@ -211,6 +213,11 @@ public final class BallColorProcessor implements VisionProcessor {
                 out.countEst[d] = count;
             }
         }
+    }
+
+    private boolean pinched(int label, int left, int top, int w, int h) {
+        labels.get(0, 0, labelInts);
+        return PixelRules.isPinched(labelInts, W, label, left, top, w, h);
     }
 
     private boolean inFlowerBox(int x, int y) {
