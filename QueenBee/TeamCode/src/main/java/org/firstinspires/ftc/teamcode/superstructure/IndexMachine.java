@@ -15,7 +15,11 @@ import org.firstinspires.ftc.teamcode.game.BallType;
  * <li>S1 types a ball by majority vote over its pass, with the lane slowed; a ball at rest on S1 that is still UNKNOWN
  * gets a second look.</li>
  * <li>An opponent NECTAR reverses the intake for {@link #rejectS} (G408). At 4 held the intake stops (G407).</li>
- * <li>Unknown count: a COLLECT first runs the lane for {@link #purgeS}. If nothing shows, the robot is empty.</li>
+ * <li>The balls have holes, so a clear S2 does not prove an empty gate: after {@link #holeS} of forward lane drive with
+ * balls counted, one is staged all the same. {@link #unseenTries} gate turns on it with nothing out make the count
+ * unknown.</li>
+ * <li>Unknown count: a COLLECT, or by itself with balls counted, first runs the lane back and then forward for
+ * {@link #purgeS}. If S2 sees nothing, the robot is empty.</li>
  * </ul>
  */
 public final class IndexMachine {
@@ -70,6 +74,14 @@ public final class IndexMachine {
     public double purgeS = 1.0;
     /** The purge check ignores the over-current for this start-up time (s). */
     public double purgeSkipS = 0.25;
+    /** This much forward lane drive (s at full power) with S2 clear brings the front ball to the gate. */
+    public double holeS = 0.35;
+    /** S2 moving again this soon after a fall is the same ball's next hole (s). A gate turn takes far longer. */
+    public double sameBallS = 0.06;
+    /** The purge first turns the lane back this long, so that a hole leaves the beam (s). */
+    public double purgeBackS = 0.06;
+    /** Gate turns on an unseen ball with nothing out before the count is unknown. */
+    public int unseenTries = 2;
 
     public final PassMeter pass = new PassMeter();
     private static final String[] NAMES = {"Intake.ROLLER_POWER", "Indexer.FORWARD_POWER"};
@@ -86,6 +98,17 @@ public final class IndexMachine {
     private double intakeOut;
     private double indexerOut;
     private boolean reverseSeen;
+    private double lastS = Double.NaN;
+    /** The lane's forward drive with S2 clear (power x s). */
+    private double clearRunS;
+    private boolean unseenAtGate;
+    private double fellS = Double.NaN;
+    private boolean wasFeeding;
+    /** When the last feed ran, until its outcome is judged; NaN after. */
+    private double feedS = Double.NaN;
+    private boolean fedUnseen;
+    private boolean fedOut;
+    private int unseenMisses;
 
 
     public void fill(TuningView v) {
@@ -103,6 +126,14 @@ public final class IndexMachine {
         packUntilS = Double.NaN;
         purgeStartS = Double.NaN;
         purgeDirty = false;
+        lastS = Double.NaN;
+        clearRunS = 0.0;
+        unseenAtGate = false;
+        fellS = Double.NaN;
+        wasFeeding = false;
+        feedS = Double.NaN;
+        fedUnseen = false;
+        unseenMisses = 0;
         pass.reset();
         s.index = state;
         s.heldCount = 0;
@@ -166,7 +197,17 @@ public final class IndexMachine {
             }
         }
 
-        if (in.s2Falling && in.feeding) {
+        if (in.feeding && !wasFeeding) {
+            fedUnseen = unseenAtGate;
+            fedOut = false;
+        }
+        wasFeeding = in.feeding;
+        boolean fell = in.s2Falling && in.feeding;
+        boolean sameBall = t - fellS < sameBallS; // false when NaN
+        if (fell) {
+            fellS = t;
+        }
+        if (fell && !sameBall) {
             purgeDirty = true;
             if (s.countKnown) {
                 s.queue.removeHead();
@@ -183,7 +224,7 @@ public final class IndexMachine {
         }
         if (in.s2Rising) {
             purgeDirty = true;
-            if (s.countKnown && s.heldCount == 0) {
+            if (s.countKnown && s.heldCount == 0 && !sameBall) {
                 s.queue.addAtMouth(BallType.UNKNOWN, t, BallQueue.Source.S1);
                 s.heldCount = 1;
             }
@@ -191,12 +232,16 @@ public final class IndexMachine {
         if (s.countKnown && s.heldCount < s.queue.size()) {
             s.heldCount = s.queue.size();
         }
+        watchHole(in, s, t);
         // an S2 fault: the count stands in for the staged bit (a gate turn on an empty lane is harmless)
-        s.ballStaged = in.s2Fault ? s.countKnown && s.heldCount > 0 : in.s2Blocked;
+        s.ballStaged = in.s2Fault ? s.countKnown && s.heldCount > 0 : in.s2Blocked || unseenAtGate;
+        if (!s.countKnown && s.heldCount > 0 && in.s2Blocked) {
+            s.countKnown = true;
+        }
 
         // the purge check
         boolean purging = false;
-        if (!s.countKnown && in.collect && in.intakeOk && in.indexerOk && !reversing) {
+        if (!s.countKnown && (in.collect || s.heldCount > 0) && in.intakeOk && in.indexerOk && !reversing) {
             if (Double.isNaN(purgeStartS)) {
                 purgeStartS = t;
                 purgeDirty = false;
@@ -234,13 +279,14 @@ public final class IndexMachine {
             indexerOut = in.reverseIndexer ? indexerReversePower : (in.gentleReverse ? gentleReversePower : 0.0);
         } else if (purging) {
             next = SuperState.Index.COLLECTING;
-            intakeOut = intakePower;
-            indexerOut = indexerForwardPower;
+            intakeOut = in.collect ? intakePower : 0.0;
+            indexerOut = t - purgeStartS < purgeBackS ? indexerReversePower : indexerForwardPower;
         } else if (pass.open()) {
             next = SuperState.Index.TYPING;
             intakeOut = in.collect && !full ? intakePower : 0.0;
             indexerOut = indexerForwardPower * typeSpeedFrac;
-        } else if (s.countKnown && s.heldCount > 0 && !in.s2Blocked && !in.feeding && in.indexerOk) {
+        } else if (s.countKnown && s.heldCount > 0 && !in.s2Blocked && !unseenAtGate && !in.feeding
+                && in.indexerOk) {
             next = SuperState.Index.STAGING;
             if (state != SuperState.Index.STAGING) {
                 stateSinceS = t;
@@ -275,6 +321,32 @@ public final class IndexMachine {
         s.index = state;
     }
 
+    /** A ball can rest at the gate with a hole on the beam: the lane's drive says it is there. */
+    private void watchHole(In in, SuperState s, double t) {
+        double dt = t - lastS;
+        lastS = t;
+        if (in.s2Rising || ballOut) {
+            unseenMisses = 0;
+        }
+        fedOut |= ballOut;
+        if (in.feeding) {
+            feedS = t;
+        } else if (t - feedS >= sameBallS) { // false when NaN; the dip's count comes a loop after the feed
+            feedS = Double.NaN;
+            if (fedUnseen && !fedOut && !in.s2Fault && s.countKnown && ++unseenMisses >= unseenTries) {
+                unseenMisses = 0;
+                s.countKnown = false; // the gate turned and nothing left: the purge finds out
+            }
+        }
+        if (in.s2Blocked || in.feeding || ballIn || !s.countKnown || s.heldCount == 0
+                || in.reverseRoller || in.gentleReverse || in.reverseIndexer) {
+            clearRunS = 0.0;
+        } else if (indexerOut > 0.0 && dt > 0.0) { // last loop's power: a slower lane needs longer
+            clearRunS += indexerOut * dt;
+        }
+        unseenAtGate = clearRunS >= holeS - 1e-9;
+    }
+
     private void reject(SuperState s, double t) {
         rejectUntilS = t + rejectS;
         s.queue.removeAtMouth();
@@ -299,5 +371,10 @@ public final class IndexMachine {
 
     public boolean ballOut() {
         return ballOut;
+    }
+
+    /** A ball is taken to be at the gate although S2 is clear. */
+    public boolean unseenAtGate() {
+        return unseenAtGate;
     }
 }
