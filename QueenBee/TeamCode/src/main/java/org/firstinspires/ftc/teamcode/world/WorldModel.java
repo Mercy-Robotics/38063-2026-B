@@ -90,6 +90,12 @@ public final class WorldModel implements WorldStep {
     private long lastTipsTheir;
     private boolean lastAudTheir;
     private long teleopTips;
+    /** A carried HIVE side is older news than a TIP in the transition: no tag has confirmed it in this OpMode yet. */
+    private boolean sideCarried;
+    /** Loop clock of our last ball fired; 0 before one. */
+    private long lastBallNs;
+    /** A carried side this long after its last tag frame is unknown (s). */
+    private static final double CARRY_MAX_AGE_S = 30.0;
     private long signature = Long.MIN_VALUE;
     private final double[] pose = new double[4];
     private final double[] uv = new double[2];
@@ -162,6 +168,13 @@ public final class WorldModel implements WorldStep {
             startTS = ctx.tS;
         }
         lastPhase = phase;
+        HiveCarry c = match.hiveCarry;
+        double ageS = (ctx.nowNs - c.seenNs) * 1e-9;
+        if (phase == MatchInputs.Phase.INIT && !auto && c.valid && c.red == nowRed && ageS >= 0.0
+                && ageS <= CARRY_MAX_AGE_S) {
+            hive.restore(c);
+            sideCarried = true;
+        }
         matchS = started ? ctx.tS - startTS : 0.0;
         double dt = Double.isNaN(lastTS) ? 0.0 : Math.max(0.0, Math.min(0.25, ctx.tS - lastTS));
         lastTS = ctx.tS;
@@ -172,6 +185,9 @@ public final class WorldModel implements WorldStep {
 
         webcam(in.webcam, state, ctx, auto);
         balls.decay(dt, auto, red, ctx.tS - lastFrameTS < CAMERA_ACTIVE_S);
+        if (lastLaunch >= 0 && state.sup.launchCount > lastLaunch) {
+            lastBallNs = ctx.nowNs;
+        }
         countBalls(state, auto);
         boolean tagsWatching = hives != null && tips(auto, ctx.nowNs);
         if (started) {
@@ -246,6 +262,11 @@ public final class WorldModel implements WorldStep {
         }
         boolean watching = hives.confident(ours);
         if (watching) {
+            // the tags win; another side than carried means a TIP since, so the up CELL is the other, empty one
+            if (sideCarried && hives.audUp(ours) != hive.ourUpIsAudience()) {
+                hive.emptyCell();
+            }
+            sideCarried = false;
             hive.setOurUpIsAudience(hives.audUp(ours));
         }
         if (hives.confident(theirs)) {
@@ -255,7 +276,24 @@ public final class WorldModel implements WorldStep {
         return watching;
     }
 
+    /** A ball fired after the last tag frame may have tipped the HIVE unseen: then the side is unknown. */
+    @Override
+    public void writeCarry(HiveCarry c) {
+        c.valid = false;
+        int ours = red ? TagMap.HIVE_RED : TagMap.HIVE_BLUE;
+        if (!started || hives == null || !hives.seenLatest(ours)
+                || lastBallNs != 0L && (hives.seenNs(ours) - lastBallNs) * 1e-9 < HiveBelief.TIP_CONFIRM_S) {
+            return;
+        }
+        c.valid = true;
+        c.red = red;
+        c.seenNs = hives.seenNs(ours);
+        hive.save(c);
+    }
+
     private void resetMatch(boolean nowRed, PartnerPreset p, double tS) {
+        sideCarried = false;
+        lastBallNs = 0L;
         initialized = true;
         started = false;
         red = nowRed;

@@ -16,6 +16,7 @@ import org.firstinspires.ftc.teamcode.config.generated.Ports;
 import org.firstinspires.ftc.teamcode.core.HealthReport;
 import org.firstinspires.ftc.teamcode.core.KineticPort;
 import org.firstinspires.ftc.teamcode.core.TxKind;
+import org.firstinspires.ftc.teamcode.io.IndexerOutputs;
 import org.firstinspires.ftc.teamcode.io.Inputs;
 import org.firstinspires.ftc.teamcode.io.MatchInputs;
 
@@ -99,6 +100,29 @@ public class HardwarePartsTest {
         HardwareParts empty = new HardwareParts(none, clock, null);
         run(empty, clock, 30).stop();
         assertTrue(empty.health().hasFatal());
+    }
+
+    @Test
+    public void aBallSensorThatIsNotSetUpWarnsTheDriverWhileItLasts() {
+        Fakes.Source src = new Fakes.Source();
+        Fakes.FakeClock clock = new Fakes.FakeClock();
+        HardwareParts parts = build(src, clock, null);
+        Robot robot = run(parts, clock, 30);
+        int id = robot.alerts().find("S1_NOT_WORKING_COUNT_THE_BALLS");
+        assertFalse(robot.alerts().isActive(id));
+        IndexerOutputs on = new IndexerOutputs();
+        on.s1Enabled = true; // the empty robot's outputs leave S1 off
+        src.color.fast = false;
+        parts.indexer().applyOutputs(on);
+        clock.nowNs += 15_000_000L;
+        robot.update();
+        assertTrue(robot.alerts().isActive(id));
+        src.color.fast = true;
+        parts.indexer().applyOutputs(on);
+        clock.nowNs += 15_000_000L;
+        robot.update();
+        assertFalse(robot.alerts().isActive(id));
+        robot.stop();
     }
 
     @Test

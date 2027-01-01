@@ -18,6 +18,9 @@ import org.firstinspires.ftc.teamcode.io.IndexerOutputs;
 public final class Indexer {
     /** S1 sees a ball closer than this (mm). */
     public double s1PresentMm = 40.0;
+    /** This many failed S1 reads in a row are skipped; after them the lane reads empty. */
+    public int s1LostReads = 3;
+    private int lostReads;
     /** S2 must read blocked this long to count as blocked (s). MEASURE */
     public double s2RiseS = 0.004;
     /** S2 must read clear this long to count as clear (s). MEASURE */
@@ -93,8 +96,13 @@ public final class Indexer {
             s2Falling = !s2 && tS - reversedS > REVERSE_TAIL_S;
         }
         double d = in.s1DistMm;
-        boolean present = in.s1Fresh && !Double.isNaN(d) && !Double.isInfinite(d) && d < s1PresentMm;
+        // a failed read (NaN, or 0 mm) is no reading: it must not end or start a pass
         if (in.s1Fresh) {
+            lostReads = d > 0.0 ? 0 : lostReads + 1;
+        }
+        boolean fresh = in.s1Fresh && (d > 0.0 || lostReads > s1LostReads);
+        boolean present = fresh && d > 0.0 && d < s1PresentMm;
+        if (fresh) {
             if (present && !s1Present) {
                 s1PassStart = true;
                 votePollen = 0;

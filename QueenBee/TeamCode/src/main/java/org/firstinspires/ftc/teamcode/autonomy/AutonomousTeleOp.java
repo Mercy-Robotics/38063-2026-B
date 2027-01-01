@@ -240,6 +240,7 @@ public final class AutonomousTeleOp implements RequestSource {
             return;
         }
         int n = Math.min(w.robotCount(), WorldView.MAX_ROBOTS);
+        park.robotsAt(w, s.xM, s.yM);
         for (int r = 0; r < n; r++) {
             park.robotSeen(w.robotXM(r), w.robotYM(r), w.robotVxMps(r), w.robotVyMps(r), w, intent.alliance(), s, tS);
         }

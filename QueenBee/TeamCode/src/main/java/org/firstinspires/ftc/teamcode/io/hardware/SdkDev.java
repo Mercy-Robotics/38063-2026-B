@@ -1,6 +1,7 @@
 package org.firstinspires.ftc.teamcode.io.hardware;
 
 import java.util.List;
+import java.util.function.BooleanSupplier;
 
 import com.kinetic.Kinetic;
 import com.qualcomm.hardware.limelightvision.LLResult;
@@ -8,6 +9,8 @@ import com.qualcomm.hardware.limelightvision.LLResultTypes;
 import com.qualcomm.hardware.limelightvision.Limelight3A;
 import com.qualcomm.hardware.lynx.LynxModule;
 import com.qualcomm.hardware.rev.Rev2mDistanceSensor;
+import com.qualcomm.hardware.broadcom.BroadcomColorSensor;
+import com.qualcomm.hardware.rev.RevColorSensorV3;
 import com.qualcomm.hardware.rev.RevHubOrientationOnRobot;
 import com.qualcomm.robotcore.hardware.AnalogInput;
 import com.qualcomm.robotcore.hardware.CRServo;
@@ -32,6 +35,7 @@ import org.firstinspires.ftc.robotcore.external.navigation.Quaternion;
 import org.firstinspires.ftc.robotcore.external.navigation.VoltageUnit;
 
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
+import org.firstinspires.ftc.teamcode.core.MonotonicClock;
 import org.firstinspires.ftc.teamcode.io.GamepadInputs;
 import org.firstinspires.ftc.teamcode.math.Quaternions;
 
@@ -405,19 +409,114 @@ final class SdkDev {
     static final class ColorImpl implements Dev.Color {
         private final ColorSensor c;
         private final DistanceSensor d;
+        private final RevColorSensorV3 v3;
+        private final Setup setup;
+        private int badReads;
 
         ColorImpl(ColorSensor c) {
             this.c = c;
             this.d = c instanceof DistanceSensor ? (DistanceSensor) c : null;
+            this.v3 = c instanceof RevColorSensorV3 ? (RevColorSensorV3) c : null;
+            this.setup = v3 == null ? null : new Setup(() -> setFastRates(v3), MonotonicClock.INSTANCE.nowNs());
         }
 
         @Override
+        public boolean fast() {
+            return setup == null || setup.done && badReads == 0;
+        }
+
+        /** Sets the chip up, and again after each restart until it holds: one setup is about a dozen transactions. */
+        static final class Setup {
+            private static final long RETRY_NS = 1_000_000_000L;
+            private final BooleanSupplier run;
+            private long triedNs;
+            boolean done;
+
+            Setup(BooleanSupplier run, long nowNs) {
+                this.run = run;
+                triedNs = nowNs;
+                done = run.getAsBoolean();
+            }
+
+            void update(boolean restarted, long nowNs) {
+                done &= !restarted;
+                if (!done && nowNs - triedNs >= RETRY_NS) {
+                    triedNs = nowNs;
+                    done = run.getAsBoolean();
+                }
+            }
+        }
+
+        /**
+         * The SDK starts the chip (APDS-9151) at one proximity and one color measurement per 100 ms; a ball passes S1 in
+         * about 25 ms. The shortest the chip allows at the SDK's resolutions: proximity 6.25 ms (11 bit), color 25 ms
+         * (16 bit takes 25 ms). A failed write does not throw, so both registers are read back.
+         */
+        private static boolean setFastRates(RevColorSensorV3 v3) {
+            try {
+                BroadcomColorSensor.Parameters p = v3.getParameters().clone();
+                p.proximityMeasRate = BroadcomColorSensor.PSMeasurementRate.R6_25ms;
+                p.lightSensorMeasRate = BroadcomColorSensor.LSMeasurementRate.R25ms;
+                boolean set = v3.initialize(p)
+                        && v3.read8(BroadcomColorSensor.Register.PS_MEAS_RATE) == 0x19  // 11 bit, 6.25 ms
+                        && v3.read8(BroadcomColorSensor.Register.LS_MEAS_RATE) == 0x40; // 16 bit, 25 ms
+                v3.read8(BroadcomColorSensor.Register.MAIN_STATUS); // clears the power-on bit, which read() watches
+                return set;
+            } catch (RuntimeException e) {
+                return false;
+            }
+        }
+
+        /**
+         * A V3 takes one I2C transaction: part ID (0x06), status (0x07), proximity (0x08), and the four color channels
+         * (0x0A to 0x15) are one run of registers. The SDK's own calls would make one each. A failed read returns zeros
+         * without a throw: the ID tells it from an empty lane. The power-on bit says the chip restarted (a cable or a
+         * power dip) with its sensors off or at the slow defaults, so it is set up again.
+         */
+        @Override
         public void read(double[] out) {
+            if (v3 != null) {
+                byte[] b = v3.read(BroadcomColorSensor.Register.PART_ID, BLOCK);
+                badReads = good(b) ? 0 : badReads + 1;
+                setup.update(badReads >= LOST_READS || badReads == 0 && (b[1] & 0x20) != 0, MonotonicClock.INSTANCE.nowNs());
+                decode(b, out);
+                return;
+            }
             out[0] = c.red();
             out[1] = c.green();
             out[2] = c.blue();
             out[3] = c.alpha();
             out[4] = d == null ? Double.NaN : d.getDistance(DistanceUnit.MM);
+        }
+
+        /** PART_ID up to the last color byte. */
+        static final int BLOCK = 16;
+        /** This many failed reads in a row are a lost chip, which may come back with its setup gone. */
+        private static final int LOST_READS = 3;
+
+        static boolean good(byte[] b) {
+            return b[0] == BroadcomColorSensor.BROADCOM_APDS9151_ID;
+        }
+
+        /** The block as {@link Dev.Color#read} gives it, colors scaled as SDK 12.0 does. A failed read has no distance. */
+        static void decode(byte[] b, double[] out) {
+            out[1] = counts(b, 7, 1.0);
+            out[2] = counts(b, 10, 1.55);
+            out[0] = counts(b, 13, 1.07);
+            out[3] = ((int) out[0] + (int) out[1] + (int) out[2]) / 3;
+            out[4] = good(b) ? mmOfRaw((b[2] & 0xFF | (b[3] & 0xFF) << 8) & 0x7FF) : Double.NaN;
+        }
+
+        private static int counts(byte[] b, int at, double scale) {
+            return Math.min(0xFFFF, (int) (scale * (b[at] & 0xFF | (b[at + 1] & 0xFF) << 8)));
+        }
+
+        /**
+         * The Color V3's own {@code getDistance} (SDK 12.0) in mm: nothing near is its 6 in maximum.
+         */
+        static double mmOfRaw(int raw) {
+            double in = raw <= 26.98 ? 6.0 : Math.min(6.0, Math.pow((raw - 26.98) / 325.961, -0.75934));
+            return in * 25.4;
         }
     }
 

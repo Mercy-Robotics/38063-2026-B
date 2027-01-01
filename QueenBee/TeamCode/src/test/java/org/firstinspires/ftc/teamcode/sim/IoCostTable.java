@@ -15,6 +15,8 @@ import java.io.File;
 public final class IoCostTable {
     /** Middle case, ms [est, MEASURE in FieldLab FL-01]. */
     static final double BULK_MS = 2.5;
+    // [est] MEASURE (ROBOT-TESTS 17c). An SDK 12 read is a write-read command and at least one status poll, two hub
+    // round trips plus the bus at the SDK's default 100 kHz: about 2 to 7 ms.
     static final double I2C_MS = 3.0;
     static final double WRITE_MS = 1.0;
     static final double SLOW_WRITE_MS = 6.0;     // mode, PIDF, direction: 4 to 8 ms

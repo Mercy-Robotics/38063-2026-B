@@ -122,6 +122,9 @@ public final class HardwareParts implements Parts {
         CachedCrServo gate = crServo(Ports.GATE, QbConfig.Directions.GATE);
         CachedServo escapement = servo(Ports.ESCAPEMENT, QbConfig.Directions.ESCAPEMENT, Level.WARNING);
         Dev.Color s1 = found(src.color(Ports.S1_COLOR), Level.WARNING, Ports.S1_COLOR, Ports.Kind.I2C);
+        if (s1 != null && !s1.fast()) {
+            health.add(Level.WARNING, "S1 color sensor is slow: it misses balls", "Count the balls yourself; INIT again");
+        }
         Dev.Digital s2 = found(src.digital(Ports.S2_BEAM), Level.WARNING, Ports.S2_BEAM, Ports.Kind.DIGITAL);
         indexer = new IndexerIOHardware(indexerMotor, gate, escapement, s1, s2, ehDev, loop, tx, faults);
 
