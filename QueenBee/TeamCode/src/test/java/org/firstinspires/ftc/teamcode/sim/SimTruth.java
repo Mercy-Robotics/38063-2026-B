@@ -53,8 +53,15 @@ public final class SimTruth {
     public static final double LOW_R = 0.0381;
     public static final double MID_LO_Z = 0.104;
     public static final double MID_HI_Z = 0.108;
-    /** What the wall-side bracket leaves free in the retrieval opening. */
-    public static final double BRACKET_R = 0.0427;
+    /**
+     * The two 1 in square posts on the wall side of the retrieval opening: center from the axis toward the wall and along
+     * it, turn (rad), and half the side without the rounded corners and their radius. The sides and the front are open.
+     */
+    public static final double POST_BACK_M = 0.04635;
+    public static final double POST_ALONG_M = 0.03185;
+    public static final double POST_TURN_RAD = 0.4817;
+    public static final double POST_HALF_M = 0.0090;
+    public static final double POST_ROUND_M = 0.0037;
 
     // ---- HIVE shape, MODEL (m); body frame: a along the beam from the pivot, b up
     public static final double BACK_A = 0.242;

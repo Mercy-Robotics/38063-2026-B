@@ -4,7 +4,10 @@ import org.firstinspires.ftc.teamcode.RobotState;
 import org.firstinspires.ftc.teamcode.auto.exec.TaskExecution;
 import org.firstinspires.ftc.teamcode.auto.plan.Task;
 import org.firstinspires.ftc.teamcode.auto.plan.TaskKind;
+import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
+import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.firstinspires.ftc.teamcode.core.LoopContext;
+import org.firstinspires.ftc.teamcode.game.Alliance;
 import org.firstinspires.ftc.teamcode.game.FieldFrames;
 import org.firstinspires.ftc.teamcode.io.Inputs;
 import org.firstinspires.ftc.teamcode.nav.DriveGoal;
@@ -100,6 +103,9 @@ public final class BasicTaskExecution implements TaskExecution {
         goal.taskKind = task.kind.ordinal();
         switch (task.kind) {
             case SHOOT:
+                if (wallFix(in, s, held, tS, goal)) {
+                    break;
+                }
                 shoot(s, held, tS, req, goal);
                 break;
             case COLLECT_GARDEN:
@@ -261,6 +267,48 @@ public final class BasicTaskExecution implements TaskExecution {
         return true;
     }
 
+    /** The rear and left lasers' gaps to the walls at the corner spot (m): inside both clean ranges, clear of the bumps. */
+    static final double WALL_REAR_M = 0.15;
+    static final double WALL_LEFT_M = 0.12;
+    /** The corner has done its work below this position sigma (m), and is given up after this long there (s) [est]. */
+    static final double WALL_SIGMA_M = 0.025;
+    static final double WALL_WAIT_S = 3.0;
+    private boolean toWall;
+    private double atWallS = Double.NaN;
+    private final double[] corner = new double[3];
+
+    /**
+     * With a dead Limelight, a pose too uncertain for a shot is fixed in the corner behind our LOADING ZONE, where the rear
+     * and the left laser each read a wall. True while it drives or waits there.
+     */
+    private boolean wallFix(Inputs in, RobotState s, int held, double tS, DriveGoal goal) {
+        if (in.limelight.connected || held == 0) {
+            toWall = false;
+        } else if (!toWall) {
+            toWall = s.fire.isBlocked(FireReason.NO_RECENT_FIX);
+            atWallS = Double.NaN;
+        } else if (s.loc.positionSigmaM() <= WALL_SIGMA_M || tS - atWallS > WALL_WAIT_S) {
+            toWall = false;
+        }
+        if (!toWall) {
+            return false;
+        }
+        double inset = FieldConfig.FIELD_RAIL_INSET_M;
+        corner[0] = inset + WALL_REAR_M - QbConfig.WallSensors.REAR_LENS_X_M;
+        corner[1] = FieldFrames.SIZE_M - inset - WALL_LEFT_M - QbConfig.WallSensors.LEFT_LENS_Y_M;
+        corner[2] = 0.0;
+        if (in.match.alliance == Alliance.BLUE) {
+            FieldFrames.flip(corner[0], corner[1], corner[2], corner);
+        }
+        to(goal, DriveGoal.MODE_PATH, corner[0], corner[1], corner[2]);
+        goal.tolM = 0.03;
+        goal.tolRad = 0.05;
+        goal.speedCap = DRIVE_CAP;
+        if (Double.isNaN(atWallS) && StrictMath.hypot(corner[0] - s.xM, corner[1] - s.yM) < 0.10) {
+            atWallS = tS;
+        }
+        return true;
+    }
     /** The mean speed of a short leg, for the time to get there (m/s) [est]. */
     static final double AHEAD_MPS = 1.0;
 

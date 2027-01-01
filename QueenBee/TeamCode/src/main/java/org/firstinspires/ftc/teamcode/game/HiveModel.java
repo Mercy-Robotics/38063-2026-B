@@ -166,18 +166,20 @@ public final class HiveModel {
         agreeFrames[hive] = 0;
     }
 
-    /** Our balls made a TIP due and no tag was in view: take it as tipped until the tags say. */
-    public void tipUnseen(int hive) {
-        if (!validHive(hive)) {
+    /**
+     * A TIP by our count alone, when no tag can show it: enough balls went in, and the other CELL has come up since. The
+     * state is ASSUMED from here on, and the window stays open for {@code restS} more.
+     */
+    public void countedTip(int hive, long nowNs, double restS) {
+        noteTime(nowNs);
+        if (!validHive(hive) || confidence[hive] <= UNKNOWN) {
             return;
         }
         turnedOver(hive);
         audUp[hive] = !audUp[hive];
         confidence[hive] = ASSUMED;
-        windowOpen[hive] = false;
-        candidate[hive] = -1;
-        candidateFrames[hive] = 0;
-        agreeFrames[hive] = 0;
+        windowOpen[hive] = true;
+        windowEndNs[hive] = nowNs + secondsToNs(restS);
     }
 
     private void turnedOver(int hive) {
