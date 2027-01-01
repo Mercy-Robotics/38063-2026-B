@@ -121,7 +121,7 @@ public final class AutonomySim {
      */
     public static Run autonomous(long seed, Arena arena, KineticPort kinetic, StepMeter meter, boolean enabled,
                                  Stack stack) {
-        matchWallSensorPlant();
+        enableWallEvidence();
         QbTuning.Autonomy.ENABLED = enabled;
         TuningShadow view = new TuningShadow();
         TeleOpProgram program = new TeleOpProgram(Bindings.OpMode.QB_TELEOP, view);
@@ -183,7 +183,7 @@ public final class AutonomySim {
 
     /** The {@code Scenarios.teleopAutoScoreSolo} drive team. */
     public static Run baseline(long seed, Arena arena, KineticPort kinetic) {
-        matchWallSensorPlant();
+        enableWallEvidence();
         TeleOpRun run = Scenarios.teleopAutoScoreSolo(seed, kinetic);
         if (arena == Arena.PARTNER_AND_DEFENDER) {
             run.world.arena = partnerAndDefender();
@@ -199,27 +199,14 @@ public final class AutonomySim {
         return boxes;
     }
 
-    /**
-     * Matches the wall lasers' gain to the sim plant (the robot default is still to MEASURE), and turns on the wall-
-     * beam robot evidence that needs it.
-     */
-    static void matchWallSensorPlant() {
-        for (int f = 1; f < QbTuning.Loc.WALL_GAIN.length; f++) {
-            QbTuning.Loc.WALL_GAIN[f] = SIM_LASER_MM_PER_V;
-        }
+    /** Turns on the wall-beam robot evidence, off until the real lasers are checked. */
+    static void enableWallEvidence() {
         QbTuning.World.WALL_ROBOT_RANGE_M = SIM_WALL_ROBOT_RANGE_M;
     }
 
     static final double SIM_WALL_ROBOT_RANGE_M = 0.6;
-    /** The sim plant's laser scale: 1 V per m. */
-    static final double SIM_LASER_MM_PER_V = 1000.0;
-    /** The tuning default. */
-    static final double DEFAULT_LASER_MM_PER_V = 303.0303;
 
     public static void restore() {
-        for (int f = 1; f < QbTuning.Loc.WALL_GAIN.length; f++) {
-            QbTuning.Loc.WALL_GAIN[f] = DEFAULT_LASER_MM_PER_V;
-        }
         QbTuning.World.WALL_ROBOT_RANGE_M = 0.0;
         QbTuning.Autonomy.ENABLED = false;
     }

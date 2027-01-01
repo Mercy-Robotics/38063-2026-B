@@ -4,6 +4,7 @@ import org.firstinspires.ftc.teamcode.config.generated.Ports;
 import org.firstinspires.ftc.teamcode.core.Faults;
 import org.firstinspires.ftc.teamcode.core.TxCounter;
 import org.firstinspires.ftc.teamcode.core.TxKind;
+import org.firstinspires.ftc.teamcode.io.HubIO;
 import org.firstinspires.ftc.teamcode.io.I2cSchedule;
 import org.firstinspires.ftc.teamcode.io.LinkWatch;
 import org.firstinspires.ftc.teamcode.io.OutputCache;
@@ -114,14 +115,30 @@ final class SimBus {
     void requeueEhSetup() {
         int[] motors = {chFlywheel, chLift, chIntake, chIndexer};
         for (int m : motors) {
-            slow.offer(SlowWriteQueue.Kind.CURRENT_ALERT, m, 0, FlywheelPlant.OVER_CURRENT_A);
+            slow.offer(SlowWriteQueue.Kind.CURRENT_ALERT, m, 0, HubIO.JAM_CURRENT_ALERT_A);
         }
     }
 
     private void executeSlow(SlowWriteQueue.Kind kind, int device, int arg, double value) {
         long at = timing.charge(TxKind.SLOW_WRITE);
         world.advanceToNs(at);
+        if (kind == SlowWriteQueue.Kind.CURRENT_ALERT) {
+            currentAlert(device, value);
+        }
         slowEffects.execute(kind, device, arg, value);
+    }
+
+    /** The hub holds the alert level it was sent and compares each motor's current with it. */
+    private void currentAlert(int device, double amps) {
+        if (device == chFlywheel) {
+            world.flywheel.alertA = amps;
+        } else if (device == chLift) {
+            world.lift.alertA = amps;
+        } else if (device == chIntake) {
+            world.intake.alertA = amps;
+        } else if (device == chIndexer) {
+            world.indexer.alertA = amps;
+        }
     }
 
     /** One read transaction: counted, charged, and the physics advanced to its time. Returns the call time. */
@@ -277,10 +294,13 @@ final class SimBus {
         }
     }
 
-    /** goBILDA analog laser: 0 to 3.3 V over 0 to 3.3 m [est]; a dropout reads 0 V. */
+    /**
+     * goBILDA 3124-0001-0001 in analog mode: 0 to 3.3 V over 0 to 1 m [DATASHEET, product page]. Past 1 m it holds
+     * full scale and a dropout reads 0 V [GUESS: the page gives neither].
+     */
     static final class WallVolts {
-        static final double V_PER_M = 1.0;
         static final double FULL_V = 3.3;
+        static final double RANGE_M = 1.0;
 
         private WallVolts() {
         }
@@ -289,7 +309,7 @@ final class SimBus {
             if (Double.isNaN(rangeM)) {
                 return 0.0;
             }
-            return Math.max(0.0, Math.min(FULL_V, rangeM * V_PER_M));
+            return Math.max(0.0, Math.min(FULL_V, rangeM * FULL_V / RANGE_M));
         }
     }
 }

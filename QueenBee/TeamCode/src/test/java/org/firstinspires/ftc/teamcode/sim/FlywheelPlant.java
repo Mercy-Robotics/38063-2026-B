@@ -12,7 +12,6 @@ final class FlywheelPlant {
     static final double STALL_CURRENT_A = 9.2;
     static final double VISCOUS_NM_PER_RAD_S = 2.0e-6;     // [est]
     static final double COULOMB_NM = 1.5e-3;               // [est]
-    static final double OVER_CURRENT_A = 8.0;              // the setCurrentAlert level [est]
 
     final SimCommand power = new SimCommand(0);
     final double inertiaMotorKgM2;
@@ -24,6 +23,8 @@ final class FlywheelPlant {
     double countsPerS;
     double currentA;
     boolean overCurrent;
+    /** The hub's current alert (A) as the robot wrote it; none until then [GUESS: the power-on level]. */
+    double alertA = Double.NaN;
     /** Balls launched. */
     int ballsLaunched;
 
@@ -48,7 +49,7 @@ final class FlywheelPlant {
         countsPerS = motorRadPerS / (2.0 * StrictMath.PI) * QbConfig.Shooter.MOTOR_COUNTS_PER_REV;
         currentA = u == 0.0 ? 0.0
                 : Math.abs(u) * Math.abs(STALL_CURRENT_A * (u * batteryV / DrivePlant.V_NOMINAL - motorRadPerS / freeRadPerS));
-        overCurrent = currentA > OVER_CURRENT_A;
+        overCurrent = currentA > alertA;
     }
 
     /** The main shaft speed right now (rad/s). */

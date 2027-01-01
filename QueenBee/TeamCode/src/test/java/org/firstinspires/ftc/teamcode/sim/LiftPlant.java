@@ -25,6 +25,8 @@ final class LiftPlant {
     double countsPerS;
     double currentA;
     boolean overCurrent;
+    /** The hub's current alert (A) as the robot wrote it; none until then [GUESS: the power-on level]. */
+    double alertA = Double.NaN;
 
     LiftPlant(SimNoise noise, boolean spread) {
         massKg = CARRIAGE_KG * (spread ? 1.0 + noise.uniform(-0.1, 0.1) : 1.0);
@@ -60,6 +62,6 @@ final class LiftPlant {
         counts = (long) StrictMath.floor(posM * QbConfig.Lift.COUNTS_PER_M);
         countsPerS = velMps * QbConfig.Lift.COUNTS_PER_M;
         currentA = Math.abs(u) * STALL_CURRENT_A * Math.abs(drive - velMps / freeMps);
-        overCurrent = currentA > FlywheelPlant.OVER_CURRENT_A;
+        overCurrent = currentA > alertA;
     }
 }

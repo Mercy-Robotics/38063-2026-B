@@ -10,8 +10,6 @@ final class RollerPlant {
     final double countsPerRev;
     final double tauS;
     final double stallCurrentA;
-    /** The hub's current alert for a roller motor (A) [est]. */
-    static final double OVER_CURRENT_A = 8.0;
     /** A jammed roller turns at this share of its command [est]. */
     static final double JAM_SPEED_SHARE = 0.10;
 
@@ -26,6 +24,8 @@ final class RollerPlant {
     boolean jammed;
     /** The hub's over-current alert. */
     boolean overCurrent;
+    /** The hub's current alert (A) as the robot wrote it; none until then [GUESS: the power-on level]. */
+    double alertA = Double.NaN;
 
     RollerPlant(double freeRadPerS, double countsPerRev, double tauS, double stallCurrentA) {
         this.freeRadPerS = freeRadPerS;
@@ -51,6 +51,6 @@ final class RollerPlant {
         } else if (loadFrac != 0.0) {
             currentA += Math.abs(u) * stallCurrentA * Math.min(0.9, loadFrac);
         }
-        overCurrent = currentA > OVER_CURRENT_A;
+        overCurrent = currentA > alertA;
     }
 }

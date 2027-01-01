@@ -13,7 +13,6 @@ import org.firstinspires.ftc.teamcode.sim.world.Arena;
 import org.firstinspires.ftc.teamcode.sim.world.SimAgent;
 import org.firstinspires.ftc.teamcode.teleop.Assists;
 import org.firstinspires.ftc.teamcode.teleop.ForcedPark;
-import org.junit.Before;
 import org.junit.Ignore;
 import org.junit.Rule;
 import org.junit.Test;
@@ -34,11 +33,6 @@ public class ForcedParkSimTest {
 
     @Rule
     public final ExternalResource calibration = SimCalibration.rule();
-
-    @Before
-    public void calibrateTheWallLasers() {
-        SimCalibration.wallLasers();
-    }
 
     /** The last {@link #play} told the driver to park: the position was not trusted at the takeover. */
     private static boolean refused;
