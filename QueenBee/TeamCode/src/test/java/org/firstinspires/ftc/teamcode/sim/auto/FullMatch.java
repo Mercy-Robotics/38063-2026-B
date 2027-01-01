@@ -217,7 +217,7 @@ public final class FullMatch {
         RecordPartner partner = PARTNER ? RecordPartner.add(arena) : null;
         src.setChoice(choice);
         r.parts.gamepads.script.buttons[0] = org.firstinspires.ftc.teamcode.io.GamepadInputs.RIGHT_STICK_BUTTON; // the crew confirms the zeros and the pre-loads
-        for (int i = 0; i < 300; i++) { r.loop();  }
+        for (int i = 0; i < 300; i++) { r.loop(); if (i == 150) r.world.turretSlew(0.95); }
         r.parts.gamepads.script.buttons[0] = 0;
         System.out.println("INIT end: " + loc(r) + why(r.robot.state().fire));
         r.phase(MatchInputs.Phase.RUNNING);
