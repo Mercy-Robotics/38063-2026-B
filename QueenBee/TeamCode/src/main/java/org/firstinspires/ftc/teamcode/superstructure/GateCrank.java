@@ -8,6 +8,7 @@ import org.firstinspires.ftc.teamcode.config.TuningView;
  * estimated from the command and set again on each S2 edge.
  * With no S2 edge in time, recovery runs in order: finish the turn slowly (a full turn always closes the finger); if S2
  * still shows a ball, reverse the indexer briefly and retry once; then GATE_FAULT, which stays for the OpMode.
+ * A wheel dip proves that a ball left: then the turn just ends, whatever S2 shows (touching balls, or a dead beam).
  */
 public final class GateCrank {
     private static final double TWO_PI = 2.0 * Math.PI;
@@ -33,6 +34,10 @@ public final class GateCrank {
     public double reversePower = -0.4;
     /** Added to the slow finish's estimated time (s). */
     public double finishMarginS = 0.3;
+    /** The dip is seen about when the finger has closed; before this phase it may still be open. MEASURE */
+    public double dipPhase = 0.7;
+    /** After one turn with S2 still blocked, the finger waits closed this long for the wheel dip (s). */
+    public double dipWaitS = 0.12;
 
     private static final String[] NAMES = {"Gate.FEED_POWER", "Gate.TURN_POLLEN_S", "Gate.TURN_NECTAR_S"};
     private final Tunables tunables = new Tunables(NAMES);
@@ -51,7 +56,11 @@ public final class GateCrank {
     private boolean nectar;
     private double power;
     private double indexerOverride = Double.NaN;
-
+    private boolean ballLeft;
+    private boolean beamDoubt;
+    private boolean beamMoved;
+    private boolean beamStuck;
+    private double closedAtS;
 
     public void fill(TuningView v) {
         if (tunables.use(v)) {
@@ -78,11 +87,22 @@ public final class GateCrank {
         state = State.TURNING;
         stateSinceS = tS;
         edgeSeen = false;
+        closedAtS = Double.NaN;
         double nominal = nectar ? nominalNectarS : nominalPollenS;
         timeoutS = nominal * (phaseKnown ? timeoutFactor : firstTimeoutFactor);
         if (!phaseKnown) {
             phase = 0.0;
         }
+    }
+
+    /**
+     * What the wheel says; call before {@link #update}.
+     * @param dipped the wheel dipped in this turn
+     * @param doubt S2 has not moved since an earlier dip, and at most one ball can be left
+     */
+    public void evidence(boolean dipped, boolean doubt) {
+        ballLeft = dipped;
+        beamDoubt = doubt;
     }
 
     /**
@@ -92,6 +112,7 @@ public final class GateCrank {
      */
     public void update(double tS, double dtS, boolean s2Edge, boolean ballStaged) {
         event = Event.NONE;
+        beamStuck = false;
         indexerOverride = Double.NaN;
         double dt = dtS > 0.0 && !Double.isNaN(dtS) ? dtS : 0.0;
         switch (state) {
@@ -107,8 +128,15 @@ public final class GateCrank {
                 }
                 // a ball that rests with a hole on S2 shows no edge; with a known phase the turn still ends after one turn,
                 // since running on to the timeout is a second turn that can push out another ball
-                if (phase >= 1.0 && (edgeSeen || phaseKnown && !ballStaged)) {
+                if (!edgeSeen && ballLeft && phase >= dipPhase) {
+                    finishTurn(tS); // here, not at 1.0: without S2 edges only the dip keeps the phase from drifting
+                } else if (phase >= 1.0 && (edgeSeen || phaseKnown && !ballStaged)) {
                     finishTurn(tS);
+                } else if (phase >= 1.0 && (ballStaged || !phaseKnown) && Double.isNaN(closedAtS)) {
+                    closedAtS = tS;
+                    power = 0.0;
+                } else if (tS - closedAtS < dipWaitS - 1e-9) {
+                    power = 0.0; // running on now would push out the next of two touching balls
                 } else if (!edgeSeen && tS - stateSinceS >= timeoutS - 1e-9) {
                     suspect = true;
                     event = Event.SUSPECT;
@@ -130,10 +158,11 @@ public final class GateCrank {
                 }
                 if (phase >= 1.0 || tS - stateSinceS >= finishLimitS - 1e-9) {
                     phase = 0.0;
-                    if (edgeSeen || !ballStaged) {
+                    if (edgeSeen || ballLeft || !ballStaged) {
                         finishTurn(tS);
                     } else if (!retried) {
                         retried = true;
+                        beamMoved = false;
                         enter(State.REVERSE, tS);
                         power = 0.0;
                         indexerOverride = reversePower;
@@ -146,10 +175,19 @@ public final class GateCrank {
             case REVERSE:
                 power = 0.0;
                 indexerOverride = reversePower;
-                if (tS - stateSinceS >= reverseS - 1e-9) {
+                beamMoved |= !ballStaged;
+                if (ballLeft) {
                     indexerOverride = Double.NaN;
-                    startTurn(tS);
-                    state = State.RETRY;
+                    finishTurn(tS);
+                } else if (tS - stateSinceS >= reverseS - 1e-9) {
+                    indexerOverride = Double.NaN;
+                    if (beamDoubt && !beamMoved) {
+                        beamStuck = true; // a last ball would have rolled back off S2
+                        finishTurn(tS);
+                    } else {
+                        startTurn(tS);
+                        state = State.RETRY;
+                    }
                 }
                 break;
             default:
@@ -238,6 +276,11 @@ public final class GateCrank {
     /** The last turn timed out. */
     public boolean suspect() {
         return suspect;
+    }
+
+    /** This loop: the lane is empty and S2 still shows a ball. */
+    public boolean beamStuck() {
+        return beamStuck;
     }
 
     public boolean faulted() {

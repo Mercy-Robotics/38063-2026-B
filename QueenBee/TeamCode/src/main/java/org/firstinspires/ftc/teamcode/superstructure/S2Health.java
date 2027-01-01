@@ -34,20 +34,15 @@ public final class S2Health {
      * One loop.
      * @param s1Pass a ball entered at S1 this loop
      * @param gateGaveUp the gate crank is in its fault: the turn and the retry never saw the beam clear
-     * @param dipWithoutEdge the wheel dipped for a shot that S2 never saw
      */
     public void update(double tS, boolean s1Pass, boolean s2Rising, boolean s2Blocked, boolean indexerForward,
-                       boolean gateGaveUp, boolean dipWithoutEdge) {
+                       boolean gateGaveUp) {
         raisedThisLoop = false;
         if (faulted) {
             return;
         }
         if (s2Rising) {
             dips = 0;
-        }
-        if (dipWithoutEdge && ++dips >= dipFaultCount) {
-            raise(Why.DIP_WITHOUT_EDGE);
-            return;
         }
         if (s2Rising) {
             passAtS = Double.NaN;
@@ -78,6 +73,25 @@ public final class S2Health {
             }
         } else {
             blockedSinceS = Double.NaN;
+        }
+    }
+
+    /** The wheel dipped for a shot that S2 never saw. */
+    public void dipWithoutEdge() {
+        if (!faulted && ++dips >= dipFaultCount) {
+            raise(Why.DIP_WITHOUT_EDGE);
+        }
+    }
+
+    /** S2 has not moved since a shot by the dip alone: two touching balls, or a dead beam. */
+    public boolean doubt(boolean s2Blocked) {
+        return dips > 0 && s2Blocked;
+    }
+
+    /** The gate found the lane empty with S2 still blocked. */
+    public void stuckBlocked() {
+        if (!faulted) {
+            raise(Why.STUCK_BLOCKED);
         }
     }
 

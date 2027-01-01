@@ -1,6 +1,7 @@
 package org.firstinspires.ftc.teamcode.sim.teleop;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import org.firstinspires.ftc.teamcode.config.QbTuning;
@@ -8,6 +9,7 @@ import org.firstinspires.ftc.teamcode.config.TuningShadow;
 import org.firstinspires.ftc.teamcode.core.KineticPort;
 import org.firstinspires.ftc.teamcode.io.IndexerOutputs;
 import org.firstinspires.ftc.teamcode.sim.Scenarios;
+import org.firstinspires.ftc.teamcode.superstructure.SuperState;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.ExternalResource;
@@ -52,6 +54,26 @@ public class GateFaultSimTest {
         assertTrue("no GATE_FAULT", faultAt[0] != Long.MIN_VALUE);
         assertEquals("a ball left a stuck gate", 0, run.balls.launcher().launches);
         assertEquals("the gate was fed after the fault", 0.0, gateAfterFault[0], 0.0);
+    }
+
+    /** S2 never clears, but each ball dips the wheel: all four go, one per turn, and the cap falls to 3. */
+    @Test
+    public void aStuckBeamKeepsShootingByCount() {
+        for (long seed = SEED; seed < SEED + 3; seed++) {
+            TeleOpRun run = Scenarios.teleopGateStuck(seed, KineticPort.NONE);
+            run.balls.gate().stuck = false;
+            run.balls.s2StuckBlocked = true;
+            final boolean[] retry = {false};
+            run.perLoop(() -> retry[0] |= run.sup().gate == SuperState.Gate.RETRY);
+            run.init(Scenarios.TELEOP_INIT_S);
+            run.start();
+            run.play(20.0);
+            assertEquals("seed " + seed, 4, run.balls.launcher().launches);
+            assertEquals("seed " + seed, 4, run.sup().launchCount);
+            assertFalse("seed " + seed, run.sup().gateFault);
+            assertFalse("a second turn for one ball, seed " + seed, retry[0]);
+            assertTrue("seed " + seed, run.sup().s2Fault);
+        }
     }
 
     /** An indexer switched off or unplugged in a feed: the gate's recovery leaves it off. */

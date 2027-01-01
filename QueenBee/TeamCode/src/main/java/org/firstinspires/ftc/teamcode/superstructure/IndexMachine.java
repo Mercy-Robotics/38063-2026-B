@@ -240,7 +240,8 @@ public final class IndexMachine {
             purgeDirty = true;
         }
         // a ball that nothing counted: S2 rises, or still shows it when the turn ends (in a turn, holes make S2 rise)
-        if (!in.feeding && (in.s2Rising || wasFeeding && in.s2Blocked) && s.countKnown && s.heldCount == 0) {
+        if (!in.s2Fault && !in.feeding && (in.s2Rising || wasFeeding && in.s2Blocked)
+                && s.countKnown && s.heldCount == 0) {
             s.queue.addAtMouth(BallType.UNKNOWN, t, BallQueue.Source.S1);
             s.heldCount = 1;
         }

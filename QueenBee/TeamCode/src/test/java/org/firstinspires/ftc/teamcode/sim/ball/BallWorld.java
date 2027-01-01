@@ -435,9 +435,12 @@ public final class BallWorld {
         return s1;
     }
 
+    /** S2 reads blocked whatever the lane holds (a dirty or unplugged beam). */
+    public boolean s2StuckBlocked;
+
     /** S2 at {@code tNs} (exact to the physics step). */
     public boolean s2BlockedAt(long tNs) {
-        return path.s2BlockedAt(tNs);
+        return s2StuckBlocked || path.s2BlockedAt(tNs);
     }
 
     /** Floor balls now. */

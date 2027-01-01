@@ -61,6 +61,7 @@ public final class Shooter {
     private double lastHoodRad = Double.NaN;
     private double hoodRateRadPerS;
     private double wheelRadPerS;
+    private final FlywheelSpeed sampled;
 
     public static Shooter create(KineticPort port) {
         return new Shooter(port.mechanismControl("Flywheel", KineticMechanismControl.Type.FLYWHEEL));
@@ -72,6 +73,7 @@ public final class Shooter {
         // the live port hands back a cached control: forget the last OpMode's state
         this.ctl.stop();
         this.speed = new FlywheelSpeed(speedWindowS);
+        this.sampled = new FlywheelSpeed(speedWindowS);
     }
 
     public void fill(TuningView v) {
@@ -118,6 +120,7 @@ public final class Shooter {
     public void read(ShooterInputs in, double tS, double dtS) {
         if (in.connected) {
             speed.add(tS, in.wheelCounts);
+            sampled.add(in.sampleNs * 1e-9, in.wheelCounts);
         }
         wheelRadPerS = speed.valid() ? speed.countsPerS() / MAIN_COUNTS_PER_RAD : 0.0;
         double v = in.hoodFeedbackV;
@@ -154,6 +157,11 @@ public final class Shooter {
 
     public double wheelRadPerS() {
         return wheelRadPerS;
+    }
+
+    /** The speed timed by the encoder's own read: the loop's time moves against it by up to 2% of a reading. */
+    public double sampledRadPerS() {
+        return sampled.valid() ? sampled.countsPerS() / MAIN_COUNTS_PER_RAD : Double.NaN;
     }
 
     public double targetRadPerS() {
