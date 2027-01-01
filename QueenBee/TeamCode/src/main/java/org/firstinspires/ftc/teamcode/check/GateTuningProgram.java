@@ -16,6 +16,11 @@ public final class GateTuningProgram {
     /** The short indexer reverse (s). */
     public static final double REVERSE_S = 0.15;
     public static final double REVERSE_POWER = -0.4;
+    /** This many reverses in a row, then none for {@link #REVERSE_PAUSE_S}: each may be a stall. */
+    public static final int REVERSES = 3;
+    public static final double REVERSE_PAUSE_S = 2.0;
+    /** The timed run ends after this long at any rate: the indexer runs in it (s). */
+    public static final double TIMED_MAX_S = 3.0;
     public static final int TIMED_TURNS = 3;
     /** The timed turns stop after this many nominal times. */
     public static final double TIMEOUT_FACTOR = 2.0;
@@ -28,6 +33,8 @@ public final class GateTuningProgram {
     private double durationS;
     private int lastButtons;
     private int edges;
+    private int reverses;
+    private double reverseEndS = Double.NEGATIVE_INFINITY;
     private double firstEdgeS = Double.NaN;
     private double lastEdgeS = Double.NaN;
     private double measuredTurnsPerS = Double.NaN;
@@ -80,7 +87,7 @@ public final class GateTuningProgram {
             }
             lastEdgeS = tS;
         }
-        boolean timeUp = tS - sinceS >= durationS * (timed ? TIMEOUT_FACTOR : 1.0) - 1e-9;
+        boolean timeUp = tS - sinceS >= (timed ? Math.min(TIMED_MAX_S, durationS * TIMEOUT_FACTOR) : durationS) - 1e-9;
         if (timeUp || timed && s2Edge && edges > TIMED_TURNS) {
             if (timed && edges >= 2 && lastEdgeS > firstEdgeS) {
                 measuredTurnsPerS = (edges - 1) / (lastEdgeS - firstEdgeS);
@@ -106,7 +113,14 @@ public final class GateTuningProgram {
             firstEdgeS = Double.NaN;
             lastEdgeS = Double.NaN;
         } else if ((pressed & GamepadInputs.LEFT_BUMPER) != 0) {
-            start(Action.REVERSE, tS, REVERSE_S);
+            if (tS - reverseEndS >= REVERSE_PAUSE_S) {
+                reverses = 0;
+            }
+            if (reverses < REVERSES) {
+                reverses++;
+                reverseEndS = tS + REVERSE_S;
+                start(Action.REVERSE, tS, REVERSE_S);
+            }
         } else if ((pressed & GamepadInputs.DPAD_UP) != 0) {
             rateTurnsPerS += RATE_STEP_TURNS;
         } else if ((pressed & GamepadInputs.DPAD_DOWN) != 0) {

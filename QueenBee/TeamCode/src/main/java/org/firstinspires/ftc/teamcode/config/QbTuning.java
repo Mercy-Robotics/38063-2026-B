@@ -130,6 +130,10 @@ public final class QbTuning {
         @KineticTunable(label = "Forward power", units = "power", min = 0, max = 1, step = 0.05,
                 description = "Indexer power forward. Higher = feeds faster, up to the motor's 10 V limit.")
         public static double FORWARD_POWER = 1.0;
+
+        @KineticTunable(label = "Direction verified",
+                description = "Set true only after QB Gate Tuning LB turned the indexer backward. false = 3 V at most both ways, too slow to shoot.", whileRunning = false)
+        public static boolean DIRECTION_VERIFIED = false; // MEASURE VERIFY
     }
 
     /** Run one ball of each type past S1 and copy the pass length. */
@@ -412,7 +416,7 @@ public final class QbTuning {
         public static boolean DISABLE_HOOD = false;
 
         @KineticTunable(label = "Disable FLOWER check",
-                description = "Camera FLOWER check off, for yellow FLOWER pipes. LT in INIT also flips it. false = normal; true = off.", whileRunning = false)
+                description = "Camera FLOWER check off, for yellow FLOWER pipes. Holding LT 1 s in INIT also flips it. false = normal; true = off.", whileRunning = false)
         public static boolean DISABLE_FLOWER_CHECK = false;
     }
 

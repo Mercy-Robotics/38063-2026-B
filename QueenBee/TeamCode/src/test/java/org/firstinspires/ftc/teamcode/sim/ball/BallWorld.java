@@ -60,7 +60,7 @@ public final class BallWorld {
 
     /** Column top to the wheels' first contact with the lift down (m) [CAD layout]. */
     private static final double FEED_RISE_M = 0.113;
-    /** Launched balls too slow to reach the wheels on a real robot (the sim still launches them). */
+    /** Balls thrown too slowly to reach the wheels: they fell back onto the column. */
     public int shortFeeds;
     /** The last ball's speed out of the column (m/s). */
     public double lastThrowMps;
@@ -84,6 +84,9 @@ public final class BallWorld {
                 shortFeeds++;
             }
             double climbS = Math.min(CLIMB_LIMIT_S, 2.0 * rise / Math.max(1e-6, v + climbFeedMps));
+            if (climbFeedMps == 0.0) {
+                climbS = 2.0 * v / G;
+            }
             climbEndNs = t + (long) (climbS * 1e9);
         }
 
@@ -207,11 +210,16 @@ public final class BallWorld {
         }
     }
 
-    /** The climbing ball, if any, reaches the wheels. */
+    /** The climbing ball, if any, reaches the wheels, or falls back to the column top. */
     private void reachWheels(long t) {
         if (climbing != null) {
             Ball b = climbing;
             climbing = null;
+            if (climbFeedMps == 0.0) {
+                path.launched--;
+                path.enter(b, IndexerPath.LAUNCH_S - 1e-3, t);
+                return;
+            }
             robot.flywheelAfterLaunch(launcher.launch(b, robot, hives, t, climbFeedMps));
         }
     }

@@ -14,18 +14,19 @@ the turret may seek its stop, and the hood, escapement, and shovel move by thems
 
 | # | With | Do | Pass |
 |---|---|---|---|
-| 1 | Kinetic Device Tester | Move each drive wheel, the intake, indexer, flywheel, gate, and both turret servos, one at a time at 0.2 power or less. Turret at mid-travel. Not the lift, hood, escapement, or shovel yet | Each name moves only its own part, the right way. Both turret servos turn the ring the same way. Nothing creeps at 0. The indexer stays at 0.7 or less forward and 0.35 or less in reverse |
+| 1 | Kinetic Device Tester | Move each drive wheel, the intake, indexer, flywheel, gate, and both turret servos, one at a time at 0.2 power or less. Turret at mid-travel. Not the lift, hood, escapement, or shovel yet | Each name moves only its own part, the right way. Both turret servos turn the ring the same way. Nothing creeps at 0. The indexer stays at 0.2 or less both ways (2.8 V), with power only, never velocity, on `indexer` |
 | 2 | Device Tester, then each tuning OpMode | Press STOP with one wheel turning | Everything stops at once. In the QB tuning OpModes X, B, and BACK stop it too. A positional servo may keep holding after STOP: know where the power switch is |
 | 3 | Axon programmer, servos on the bench | Program the hood, escapement, and shovel servos | Servo mode, the same range on all three, stall current under 3.0 A on the SPM channel (clamp meter) |
 | 4 | Device Tester | Servo scale, no gear fitted: command 0.4, then 0.6. Then find both hood stops in 0.005 steps and record the volts | 0.2 turns about 71 deg (355 deg per unit). About 64 deg means 320: fix the degrees-per-unit constants before going on. No buzzing at a stop |
 | 5 | Device Tester | Command 0.5 before fitting the escapement gear, then find the open stop in 0.002 steps | `OPEN_STOP_SERVO_POS` and `SERVO_SIGN` saved; clamped does not stall |
 | 6 | Device Tester, lift down | Command 0.5 before fitting the shovel gear. Creep to STOW, then INSERT. Record position and volts at both | `STOW_SERVO_POS`, `FB_V_AT_STOW`, and `FB_V_AT_INSERT` saved (volts at least 0.05 apart). Commanding STOW reads the STOW volts. Until `STOW_SERVO_POS` differs from the placeholder 0.95, match code and QB Shovel Tuning never power this servo (if it really measures 0.95, enter 0.951) |
-| 7 | QB Gate Tuning | Tap LB (indexer backward) | Turns backward briefly, never above 3 V (0.25 at 12 V), no strain on bracket QB-IDX-03. If it turns forward, the motor direction is wrong: stop and fix it, because the limit would guard the wrong way |
+| 7 | QB Gate Tuning | Tap LB (indexer backward) | Turns backward briefly, never above 3 V (0.25 at 12 V), no strain on bracket QB-IDX-03. If it turns forward, the motor direction is wrong: stop and fix it, because the limit would guard the wrong way. If it turns backward, set `Indexer.DIRECTION_VERIFIED`: until then the indexer gets 3 V at most both ways, and the robot does not shoot |
 | 7a | Device Tester, two adults, safety glasses | **Supervised stall test of bracket QB-IDX-03**, steps below | No whitening, crack, or lasting bend after five stalls at 12 V forward and five at 3 V in reverse. Until then the forward limit stays at 10 V |
 | 8 | Device Tester, turret unpowered | Turn the turret slowly by hand from stop to stop | Counts change one way by about 25,000. No cable snags |
 | 9 | QB Turret Tuning | Turret on the -200 deg stop, hold the right stick button 1 s, turn by hand to mid-travel, arm, one 30 deg step, then the sweep | Right way, within 2 deg, never touches a stop. Measure the full-power speed and set `Turret.FREE_DEG_PER_S` (the code assumes 507 deg/s, which makes the turret slower than it may need to be) |
 | 10 | Device Tester | Lift: full travel by hand, then taps at 0.15 or less from mid-travel | About 721 counts in 150 mm, rising going up. Moves the commanded way |
 | 11 | QB Manual TeleOp, first START | Zero the turret in INIT as in step 9. START, then lift up and down | INIT moves nothing. Lift runs 2 to 148 mm without touching a stop. No servo buzzes. Turret and USB cables stay free |
+| 11a | QB Manual TeleOp, wheels clear, lift down, no balls | Hold the indexer running forward, then pull the Expansion Hub's data cable. Film it. Press STOP, plug the cable in, and repeat with STOP pressed right after the pull | The roller stops within 3 s both times. Write down how long it ran on: no code can reach a hub with its cable out, so only the hub's own timeout stops it. Then pull the cable and plug it in again in under 1 s, with the roller running: it stops, and it turns again only on a new command |
 | 12 | QB Manual TeleOp | Shovel held at STOW for 10 minutes with a current meter on its lead: note current and case temperature at 0, 2, 5, and 10 minutes | Within 0.05 A of the same servo idling with no load and under 0.25 A, no buzz or hunting, case under 45 C and less than 10 C warmer |
 | 13 | QB Manual TeleOp | End a match clock, or trigger the end cut, while the shovel swings | The bail stops where it is: no drop, no kick back. Film what it does once the OpMode ends and the servo loses power |
 | 14 | QB Manual TeleOp, INIT | Hold a ball at each sensor; compare each wall sensor with a tape | Right type and count; ranges within a few mm |
@@ -70,9 +71,10 @@ do not run the indexer backward, and tell the team.
 |---|---|---|
 | 17 | Feed ten of each ball by hand | Ten counts of the right type, no false jam, stops at 4 held, shovel reaches GATE |
 | 18 | Lift up, feed both balls, fast and then slowly | No ball slips out of the gap above the column, and every ball reaches the wheels, also while driving hard on a low battery (the raised lift needs 2.27 m/s; the 10 V limit gives 3.4 with no drag, and less in a battery sag). Film it: nobody has measured the drag |
-| 19 | Jam the indexer gently | It backs up at 3 V or less and clears. A reverse that cannot turn stops within about 0.3 s, and after three tries the driver sees a jam; each new press of the reverse button tries once more. If 3 V does not clear a real jam, tell the team: after a clean step 7a, `MAX_REVERSE_V` may go up to 4.25, never higher |
+| 19 | Jam the indexer gently | It backs up at 3 V or less and clears. A reverse that cannot turn stops within about 0.3 s, and after three tries the driver sees a jam; each new press of the reverse button tries once more. After three presses in a row that do not turn it, the next press works only after 2 s. If 3 V does not clear a real jam, tell the team: after a clean step 7a, `MAX_REVERSE_V` may go up to 4.25, never higher |
 | 20 | Gate: timed turns, 20 single feeds | No `GATE_FAULT`, no double feed |
 | 21 | Shoot into a net and film at 240 fps | Feed speed (lift down and up) and command-to-release time saved |
+| 21a | Lift up (hold the manual raise), feed by hand at 10 V, film the ball leaving the column at 240 fps: five of each ball at 11, 12, and 13 V | At least 2.27 m/s every time. If not, do not use lift-up shots: the code lowers the lift before it fires, so nothing else changes. Save the speeds |
 
 ## On the floor and field
 
@@ -84,7 +86,7 @@ do not run the indexer backward, and tell the team.
 | 25 | Measure the field ([FIELD-RUNBOOK.md](FIELD-RUNBOOK.md) section 3), the wall inside faces and FLOWER centers first | Values entered with their source |
 | 26 | Tags and webcam under event light | Pose matches a taped spot and does not jump |
 | 27 | Shovel at a real FLOWER, slowly, lift down | Clears everything, balls drain. Set `PULL_BENCH_PASSED` only after this |
-| 28 | **Look at the FLOWER pipes before the first match.** The camera check is on and counts yellow pixels. If any pipe is yellow, press LT in INIT to turn it off, because an empty FLOWER could look full | INIT shows `FLOWER camera check: OFF` with yellow pipes, `ON` with green ones. With green pipes, an empty and a full FLOWER both read right |
+| 28 | **Look at the FLOWER pipes before the first match.** The camera check is on and counts yellow pixels. If any pipe is yellow, hold LT for 1 s in INIT to turn it off, because an empty FLOWER could look full | INIT shows `FLOWER camera check: OFF` with yellow pipes, `ON` with green ones. With green pipes, an empty and a full FLOWER both read right |
 | 29 | Still shots, then moving shots | Raise `CAL_STAGE` only as each stage passes |
 | 30 | Film the first HIVE tips | Tip time and spill reach taken from the video |
 | 31 | QB Auto on both alliances, then the forced park | No contact, ends parked before 0:00 |

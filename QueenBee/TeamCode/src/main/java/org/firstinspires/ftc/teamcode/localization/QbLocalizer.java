@@ -66,7 +66,12 @@ public final class QbLocalizer {
 
     // Trust limits
     private static final double LOCKED_POS_M = 0.050;
-    private static final double LOCKED_HEAD_RAD = 1.5 * DEG;
+    /**
+     * Three of these still put a ball through the CELL opening from the farthest shot, 1.83 m and 30 degrees off square
+     * (NECTAR: 0.174 m each way) and use all of it: this is no margin, P(make) is the real guard. Over the 1.5 degrees of
+     * a start against the wall, which no tag lowers at that range. 1.83 m is only PlanField.SHOT_MAX_M.
+     */
+    private static final double LOCKED_HEAD_RAD = 1.8 * DEG;
     private static final double FIX_WINDOW_S = 5.0;
     private static final double LOST_POS_M = 0.300;
 
@@ -623,7 +628,7 @@ public final class QbLocalizer {
             boolean byImu = newFrame && sig.imuHealthy && finite(seedImuYaw) && finite(lastImuYaw);
             range.seed(tPoseX, tPoseY,
                     byImu ? Angles.normalize(seedH + Angles.normalize(lastImuYaw - seedImuYaw)) : tPoseH);
-            if (resetJump) {
+            if (resetJump && !sig.ownInitZero) {
                 unc.inflate(RESET_INFLATE_POS_M, RESET_INFLATE_POS_M, RESET_INFLATE_HEAD_RAD);
             }
         } else {

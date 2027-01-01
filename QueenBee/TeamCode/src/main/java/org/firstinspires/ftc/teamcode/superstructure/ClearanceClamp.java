@@ -114,6 +114,20 @@ public final class ClearanceClamp {
     }
 
     /**
+     * {@link #shovelAllowed} at every turret angle of the map: for an unknown angle. It goes over the look-up budget,
+     * only while the turret has no zero and the shovel wants to move.
+     */
+    public boolean shovelAllowedAtEveryTurret(ShovelPose target, ShovelPose now, double liftNowM, double liftCmdM,
+                                              double hoodNowRad) {
+        for (int i = 0; i < ClearanceMap.TURRET_STEPS; i++) {
+            if (!shovelAllowed(target, now, liftNowM, liftCmdM, ClearanceMap.turretRad(i), hoodNowRad)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
      * Walks one axis from {@code now} toward {@code target}. Each point is checked at (lift, a), and at (lift2, b) when
      * b is not null.
      */

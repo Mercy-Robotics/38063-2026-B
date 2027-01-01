@@ -68,6 +68,54 @@ public class TurretZeroTest {
         assertFalse(z.valid());
     }
 
+    /** Loops of {@code power} with a count that never changes, until the zero is lost; -1 after 2 s. */
+    private static int loopsToLose(double power) {
+        TurretZero z = new TurretZero();
+        z.confirmAtStop(1000);
+        for (int k = 1; k <= 100; k++) {
+            z.update(1000, true, 0.0, power, 0.02);
+            if (!z.valid()) {
+                assertTrue(z.encoderDead());
+                assertEquals(TurretZero.Event.ZERO_LOST, z.event());
+                return k;
+            }
+        }
+        return -1;
+    }
+
+    @Test
+    public void powerWithNoCountsIsADeadEncoder() {
+        assertEquals(14, loopsToLose(1.0));
+        assertEquals(14, loopsToLose(-0.25));
+        assertEquals("the re-home's cap may stall on the stop", -1, loopsToLose(0.2));
+        assertEquals("friction", -1, loopsToLose(0.1));
+    }
+
+    @Test
+    public void oneLongLoopIsNoDeadEncoder() {
+        TurretZero z = new TurretZero();
+        z.confirmAtStop(0);
+        z.update(0, true, 0.0, 1.0, 0.02);
+        z.update(0, true, 0.0, 1.0, 0.4);
+        assertTrue(z.valid());
+    }
+
+    @Test
+    public void aSlowOrDitheringTurretIsNoDeadEncoder() {
+        TurretZero z = new TurretZero();
+        z.confirmAtStop(0);
+        long raw = 0;
+        for (int k = 0; k < 500; k++) {
+            raw += k % 2 == 0 ? 5 : 0; // 2 deg/s
+            z.update(raw, true, 0.0, 0.25, 0.02);
+            assertTrue("slow, loop " + k, z.valid());
+        }
+        for (int k = 0; k < 500; k++) {
+            z.update(raw, true, 0.0, k % 20 < 10 ? -0.5 : 0.5, 0.02);
+            assertTrue("dither, loop " + k, z.valid());
+        }
+    }
+
     @Test
     public void anInvalidReadIsIgnored() {
         TurretZero z = new TurretZero();

@@ -40,6 +40,8 @@ public final class Superstructure implements SuperStep {
 
     /** An indexer reverse that does not turn the motor ends after this long (s): a stall loads QB-IDX-03. MEASURE */
     public static final double INDEXER_REVERSE_STALL_S = 0.2;
+    /** The next indexer reverse waits this long after three stalled ones in a row (s). */
+    public static final double INDEXER_REVERSE_PAUSE_S = 2.0;
     private static final double TURRET_CPR = QbConfig.Turret.COUNTS_PER_RAD;
     private static final double TURRET_RANGE_RAD = 3.543;
     private static final double LIFT_RANGE_LOW_M = -0.005;
@@ -103,12 +105,15 @@ public final class Superstructure implements SuperStep {
     private boolean dipShotPending;
     /** A rule stop (G403, G404) or a stop ask. */
     private boolean stopAll;
+    /** The clearance guard held the shovel back last loop. */
+    private boolean shovelBlocked;
     private double loopTS;
 
     public Superstructure(KineticPort port) {
         mech = new Mechanisms(port);
         indexerJam.unjamMaxPower = 0.4;
         indexerJam.reverseStallS = INDEXER_REVERSE_STALL_S;
+        indexerJam.reversePauseS = INDEXER_REVERSE_PAUSE_S;
         shovel = new ShovelMachine(mech.shovel);
         rules.setFlowerUnlockMarginS(FLOWER_UNLOCK_MARGIN_S);
     }
@@ -142,6 +147,7 @@ public final class Superstructure implements SuperStep {
         goalSinceS = tS;
         dipShotPending = false;
         carryTried = false;
+        shovelBlocked = false;
         wheelOverride = Double.NaN;
     }
 
@@ -240,13 +246,13 @@ public final class Superstructure implements SuperStep {
 
         // the driver's reverse hold is the jam tool: it clears that motor's fault
         if (g == Goal.EJECT_ROLLER || g == Goal.GENTLE_REVERSE) {
-            intakeJam.clearFaultByDriver();
+            intakeJam.clearFaultByDriver(t);
         }
         if (pressed && (g == Goal.EJECT_INDEXER || g == Goal.GENTLE_REVERSE)) { // one try a press: a stall faults again
-            indexerJam.clearFaultByDriver();
+            indexerJam.clearFaultByDriver(t);
         }
         if (g == Goal.EJECT_FLYWHEEL) {
-            flywheelJam.clearFaultByDriver();
+            flywheelJam.clearFaultByDriver(t);
         }
         updateJams(in, s, t, stale);
         // a burst pauses the lane; a fault stops only its own motor
@@ -391,6 +397,7 @@ public final class Superstructure implements SuperStep {
         r.zeroValid = zero.valid();
         r.raw = raw;
         r.rawValid = rawValid;
+        r.encoderDead = zero.encoderDead();
         r.countsPerS = in.turret.rawCountsPerS;
         r.angleRad = turretNow;
         r.shotPending = fire.state() != SuperState.Fire.IDLE && fire.state() != SuperState.Fire.DONE
@@ -615,7 +622,9 @@ public final class Superstructure implements SuperStep {
         l.countsPerS = in.lift.rawCountsPerS;
         l.fresh = !stale && in.lift.connected;
         Refusal r = interlocks.liftMove(facts);
-        l.shovelClear = r == Refusal.NONE && !fire.feeding();
+        // a bail that fell waits for the lift zero, so the zero cannot wait for the bail: down is toward clearance
+        boolean shovelWaits = r == Refusal.LIFT_SHOVEL_OUT && !lift.zeroValid() && shovelBlocked && !shovel.docked();
+        l.shovelClear = (r == Refusal.NONE || shovelWaits) && !fire.feeding();
         l.upHold = req.liftUpHold && g == Goal.MANUAL;
         l.robotSpeedMps = StrictMath.hypot(state.vxMPerS, state.vyMPerS);
         l.forceDown = g == Goal.FLOWER || req.forcedParkActive() || g == Goal.PARK;
@@ -647,6 +656,7 @@ public final class Superstructure implements SuperStep {
         x.drainFitsBeforePark = dock.drainFitsBeforePark;
         x.disabled = degraded.disableShovel;
         x.stopped = stopAll || degraded.fatal();
+        x.blocked = shovelBlocked;
         x.liftDown = lift.zeroValid() && lift.down();
         x.s2Fault = s.s2Fault;
         x.intakeForward = index.intakePower() > 0.0;
@@ -757,13 +767,19 @@ public final class Superstructure implements SuperStep {
     private void guardShovel(double liftNow, double liftCmd, double turretNow, boolean hoodValid) {
         ShovelPose target = shovel.targetPose();
         ShovelPose now = shovel.pose();
+        shovelBlocked = false;
         if (target == now && !now.isOut()) {
             return;
         }
-        // an unknown turret angle stays NaN: the check fails closed
-        if (!clamp.shovelAllowed(target, now, liftNow, liftCmd, turretNow, hoodNowRad(hoodValid))) {
+        double hoodNow = hoodNowRad(hoodValid);
+        // a lost turret zero must not strand a bail that is out: the re-home and the park wait for it
+        boolean clear = Double.isNaN(turretNow)
+                ? clamp.shovelAllowedAtEveryTurret(target, now, liftNow, liftCmd, hoodNow)
+                : clamp.shovelAllowed(target, now, liftNow, liftCmd, turretNow, hoodNow);
+        if (!clear) {
             // send nothing new; the last pulse (or limp) stays
             mech.shovel.none();
+            shovelBlocked = true;
         }
     }
 
@@ -771,7 +787,7 @@ public final class Superstructure implements SuperStep {
         double ip = index.intakePower();
         double xp = index.indexerPower();
         double ov = gate.indexerOverride();
-        if (!Double.isNaN(ov)) {
+        if (!Double.isNaN(ov) && indexArgs.indexerOk) {
             xp = ov;
         }
         if (g.isEject() && t - goalSinceS >= EJECT_MAX_S - 1e-9) {

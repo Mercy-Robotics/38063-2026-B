@@ -1,6 +1,6 @@
 # Tuning Queen Bee
 
-75 values are live in Kinetic, all in `config/QbTuning.java`. Work down the list: each step relies on the ones above it.
+76 values are live in Kinetic, all in `config/QbTuning.java`. Work down the list: each step relies on the ones above it.
 
 1. Open the Tunables panel in Kinetic and pick the group.
 2. Change one value, watch the graph, and repeat. An edit applies at the start of the next robot loop.
@@ -46,6 +46,7 @@ OpMode runs. Every other number is a constant in the class that uses it.
 **6. Indexer.**
 
 - `FORWARD_POWER` Forward power: 1 power, range 0 to 1 (the motor gets 10 V at most)
+- `DIRECTION_VERIFIED` Direction verified: false, range on/off, MEASURE VERIFY (INIT only). false: 3 V at most both ways, no shots
 
 **7. Count.** Run one ball of each type past S1 and copy the pass length.
 
@@ -135,4 +136,4 @@ OpMode runs. Every other number is a constant in the class that uses it.
 - `DISABLE_SHOOTER` Disable shooter: false, range on/off (INIT only)
 - `DISABLE_TURRET` Disable turret: false, range on/off (INIT only)
 - `DISABLE_HOOD` Disable hood: false, range on/off (INIT only)
-- `DISABLE_FLOWER_CHECK` Disable FLOWER check: false, range on/off (INIT only; LT in INIT also flips it)
+- `DISABLE_FLOWER_CHECK` Disable FLOWER check: false, range on/off (INIT only; holding LT 1 s in INIT also flips it)

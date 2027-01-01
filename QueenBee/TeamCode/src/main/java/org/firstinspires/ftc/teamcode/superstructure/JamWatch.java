@@ -58,11 +58,17 @@ public final class JamWatch {
     public double stuckS = 1.0;
     public double unjamMaxPower = 0.5;
     public double burstS = 0.25;
-    /** A JAM within this long of a burst's end is the next try (s): over ignoreAfterStepS + encOnlyEscalateS. */
+    /**
+     * A JAM within this long of a burst's end is the next try (s): over ignoreAfterStepS + encOnlyEscalateS. Later too,
+     * until the motor has turned.
+     */
     public double retryWindowS = 1.5;
     public int maxTries = 3;
     /** A reverse this long without motion ends (s); infinite: off. */
     public double reverseStallS = Double.POSITIVE_INFINITY;
+    /** This many driver reverses in a row that do not turn the motor refuse the next one for {@link #reversePauseS}. */
+    public int reverseStallLimit = 3;
+    public double reversePauseS = 2.0;
 
     private Result result = Result.NORMAL;
     private Clear clear = Clear.NONE;
@@ -84,10 +90,13 @@ public final class JamWatch {
     private double clearSinceS;
     private double lastBurstEndS = Double.NEGATIVE_INFINITY;
     private int tries;
+    private boolean turnedSinceBurst;
     private double overloadUntilS = Double.NEGATIVE_INFINITY;
     private boolean burstSawMotion;
     private double burstSign;
     private double reverseStillSinceS = Double.NaN;
+    private int reverseStalls;
+    private double reverseRefusedUntilS = Double.NEGATIVE_INFINITY;
 
     /**
      * One loop.
@@ -138,13 +147,21 @@ public final class JamWatch {
 
         boolean still = cmd <= -minCommand && Math.abs(measuredSpeed) < slowFrac * Math.abs(expectedSpeed);
         reverseStillSinceS = still ? (Double.isNaN(reverseStillSinceS) ? tS : reverseStillSinceS) : Double.NaN;
+        if (cmd <= -minCommand && !still) {
+            reverseStalls = 0; // it turned
+        }
         boolean reverseStalled = still && tS - reverseStillSinceS >= reverseStallS - 1e-9;
 
+        double v = batteryV > 0.0 && !Double.isNaN(batteryV) ? batteryV : 12.0;
+        boolean lowPower = Math.abs(cmd) * v / 12.0 * stall12vA < armRatio * alertA;
         if (clear == Clear.REVERSE) {
-            runBurst(tS, measuredSpeed, expectedSpeed, overCurrent, reverseStalled);
+            runBurst(tS, measuredSpeed, expectedSpeed, overCurrent, reverseStalled, lowPower);
             return;
         }
         if (reverseStalled) {
+            if (++reverseStalls >= reverseStallLimit) {
+                reverseRefusedUntilS = tS + reversePauseS;
+            }
             clear = Clear.FAULT;
             event = Event.JAM_FAULT;
             result = Result.JAM;
@@ -160,9 +177,11 @@ public final class JamWatch {
         }
         boolean stepMasked = tS < ignoreUntilS;
         boolean encMasked = stepMasked || (spinningUp && tS - spinUpSinceS < spinUpMaskS - 1e-9);
+        if (commanded && !encMasked && expectedSpeed != 0.0
+                && Math.abs(measuredSpeed) >= slowFrac * Math.abs(expectedSpeed)) {
+            turnedSinceBurst = true;
+        }
         boolean slowNow = commanded && !encMasked && Math.abs(measuredSpeed) < slowFrac * Math.abs(expectedSpeed);
-        double v = batteryV > 0.0 && !Double.isNaN(batteryV) ? batteryV : 12.0;
-        boolean lowPower = Math.abs(cmd) * v / 12.0 * stall12vA < armRatio * alertA;
         boolean curMasked = curIgnored || spinningUp || stepMasked;
         boolean armed = !curMasked && !lowPower;
         boolean bitNow = armed && overCurrent;
@@ -235,9 +254,11 @@ public final class JamWatch {
     }
 
     private void startBurst(double tS, double cmd) {
-        if (tS - lastBurstEndS > retryWindowS) {
+        // time alone is no proof that the jam is gone: the motor must have turned
+        if (turnedSinceBurst && tS - lastBurstEndS > retryWindowS) {
             tries = 0;
         }
+        turnedSinceBurst = false;
         tries++;
         clearEpisode();
         slowSinceS = Double.NaN;
@@ -254,18 +275,22 @@ public final class JamWatch {
     }
 
     private void runBurst(double tS, double measuredSpeed, double expectedSpeed, boolean overCurrent,
-                          boolean stalled) {
+                          boolean stalled, boolean lowPower) {
         if (Math.abs(measuredSpeed) >= slowFrac * Math.max(Math.abs(expectedSpeed), 1.0)) {
             burstSawMotion = true;
         }
         result = Result.JAM;
         if (stalled || tS - clearSinceS >= burstS - 1e-9) {
-            if (!burstSawMotion && !overCurrent && !encoderSuspect) {
-                // no motion in the burst and no over-current: the encoder is suspect
+            if (!burstSawMotion && !overCurrent && !encoderSuspect && !lowPower) {
+                // no motion, and no over-current where a stall would show it: the encoder is suspect
                 encoderSuspect = true;
                 event = Event.ENCODER_SUSPECT;
             }
+            double stillSinceS = reverseStillSinceS;
             endBurst(tS);
+            if (stalled) {
+                reverseStillSinceS = stillSinceS; // a reverse straight after it is the same stall
+            }
             result = Result.NORMAL;
         }
     }
@@ -319,13 +344,19 @@ public final class JamWatch {
         encoderSuspect = false;
         lastBurstEndS = Double.NEGATIVE_INFINITY;
         tries = 0;
+        turnedSinceBurst = false;
         overloadUntilS = Double.NEGATIVE_INFINITY;
         reverseStillSinceS = Double.NaN;
+        reverseStalls = 0;
+        reverseRefusedUntilS = Double.NEGATIVE_INFINITY;
     }
 
-    /** The driver's reverse hold on this motor clears a fault, so the hold runs. A burst in progress finishes. */
-    public void clearFaultByDriver() {
-        if (clear == Clear.FAULT) {
+    /**
+     * The driver's reverse hold on this motor clears a fault, so the hold runs; not in the pause after repeated stalls. A burst
+     * in progress finishes.
+     */
+    public void clearFaultByDriver(double tS) {
+        if (clear == Clear.FAULT && tS >= reverseRefusedUntilS) {
             clear = Clear.NONE;
             result = Result.NORMAL;
             tries = 0;

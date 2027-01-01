@@ -41,6 +41,7 @@ public final class FireGate {
     public final Context ctx = new Context();
 
     private final ShotParams p;
+    private final KickerFeed feed;
 
     private boolean turretOn;
     private int loopsOk;
@@ -52,6 +53,7 @@ public final class FireGate {
 
     public FireGate(ShotParams params) {
         this.p = params;
+        this.feed = new KickerFeed(params);
     }
 
     public void reset() {
@@ -356,6 +358,9 @@ public final class FireGate {
             out.block(FireReason.LIFT_MOVING, FireReasons.SUB_UNKNOWN_STATE);
         } else if (in.liftMoving || !(Math.abs(in.liftSpeedMps) <= p.liftMovingMps)) {
             out.block(FireReason.LIFT_MOVING);
+        }
+        if (in.liftKnown && !feed.reaches(in.liftM, in.feedFrac)) {
+            out.block(FireReason.FEED_SHORT);
         }
         if (!in.ballStaged) {
             out.block(FireReason.NO_BALL_STAGED);
