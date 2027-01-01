@@ -33,6 +33,31 @@ public class RulePlannerScanTest {
     }
 
     @Test
+    public void aLookIsNotOverUntilTheRobotFacesThePlace() {
+        w.xM = 2.06;
+        w.yM = 2.76;
+        w.tS = 100.0;
+        PlanResult out = new PlanResult();
+        rules.context(Alliance.RED, 100.0, null);
+        rules.post(w, Horizon.TELEOP);
+        rules.poll(out);
+        int first = out.first.targetId;
+        w.xM = out.first.xM;
+        w.yM = out.first.yM;
+        double heading = out.first.headingRad;
+        w.headingRad = heading + 2.0;
+        w.tS += 0.5;
+        rules.post(w, Horizon.TELEOP);
+        rules.poll(out);
+        assertEquals("still turning to it", first, out.first.targetId);
+        w.headingRad = heading;
+        w.tS += 0.5;
+        rules.post(w, Horizon.TELEOP);
+        rules.poll(out);
+        assertNotEquals(first, out.first.targetId);
+    }
+
+    @Test
     public void noTwoScansInARowAtTheSamePoseAndHeading() {
         w.xM = 2.06;
         w.yM = 2.76;
