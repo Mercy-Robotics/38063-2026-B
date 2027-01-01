@@ -37,6 +37,11 @@ public final class Shovel {
 
     /** A smaller span between the two counts as not measured (V). */
     public static final double FB_MIN_SPAN_V = 0.05;
+    /**
+     * The STOW hold, this far (servo deg) on the free side of the measured contact, so it never pushes. Above the seat's
+     * stillness band (0.3); under 1.6, or the pose no longer reads STOW. VERIFY
+     */
+    public static final double STOW_HOLD_SHORT_DEG = 1.0;
 
     private static final String[] NAMES = {
             "Shovel.STOW_SERVO_POS", "Shovel.FB_V_AT_STOW", "Shovel.FB_V_AT_INSERT"};
@@ -45,6 +50,7 @@ public final class Shovel {
     private Drive drive = Drive.NONE;
     /** The last apply() that sent anything sent a position, not limp. */
     private boolean powered;
+    private double stowHoldDeg = Double.NaN;
     private double cmdServoDeg = Double.NaN;
     private double stowRefV = Double.NaN;
     private double insertRefServoDeg = Double.NaN;
@@ -114,7 +120,7 @@ public final class Shovel {
         command(servoDegFor(alphaDeg));
     }
 
-    /** No signal: the seats at INSERT and STOW are limp. */
+    /** No signal: the seat at INSERT is limp. */
     public void limp() {
         drive = Drive.LIMP;
     }
@@ -130,12 +136,22 @@ public final class Shovel {
             return false;
         }
         stowRefV = volts;
+        stowHoldDeg = Math.max(0.0, commandedFrameDeg()) + STOW_HOLD_SHORT_DEG;
         return true;
     }
 
     /** The measured angle in the command's frame (the tuned STOW volts, not the re-read ones). */
     private double commandedFrameDeg() {
         return (volts - fbVAtStow) / (fbVAtInsert - fbVAtStow) * insertServoDeg();
+    }
+
+    /** Holds just short of the last measured STOW contact; limp if none was measured. */
+    public void holdStow() {
+        if (Double.isNaN(stowHoldDeg)) {
+            limp();
+        } else {
+            command(stowHoldDeg);
+        }
     }
 
     /** Stops a move where the bail is. A limp servo stays limp; without feedback nothing new is sent. */

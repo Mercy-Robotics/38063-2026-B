@@ -3,12 +3,14 @@ package org.firstinspires.ftc.teamcode.superstructure;
 import org.firstinspires.ftc.teamcode.config.MatchLock;
 import org.firstinspires.ftc.teamcode.config.Tunables;
 import org.firstinspires.ftc.teamcode.config.TuningView;
+import org.firstinspires.ftc.teamcode.core.HealthReport;
 import org.firstinspires.ftc.teamcode.subsystems.Shovel;
 
 /**
  * The FLOWER shovel (PROVISIONAL [VERIFY SHOVEL-v2]). It takes balls only from a FLOWER column.
  * <ul>
- * <li>STOW: seats on its contact, re-reads the reference there, then goes limp.</li>
+ * <li>STOW: seats on its contact, re-reads the reference there, then holds just short of it (the CAD has no detent).
+ * Limp if the contact was never measured, or while STOW_SERVO_POS is the placeholder.</li>
  * <li>TO_GATE, GATE: the mouth closed with balls aboard, at 4 held (G407), or with an opponent NECTAR (G408). Never
  * while docked.</li>
  * <li>A pull: SWEEP_OUT, DOCK, SEAT (reads the INSERT reference), DRAIN (tilts up in steps until the balls stop), HOLD,
@@ -222,12 +224,14 @@ public final class ShovelMachine {
         wantsDock = false;
         wantsBackOff = false;
         feedbackLess = !shovel.feedbackOk();
-        if (in.disabled) {
-            // the pit switch
+        boolean unmeasured = shovel.stowServoPos == HealthReport.PLACEHOLDER_SHOVEL_STOW_SERVO_POS;
+        if (in.disabled || unmeasured) {
+            // the pit switch, or STOW_SERVO_POS never measured (only QB Shovel Tuning may move it then)
             shovel.limp();
             state = SuperState.Shovel.STOW;
+            stowSeated = false;
             pose = ShovelPose.STOW;
-            refusal = in.pullAsked ? Refusal.PIT_DISABLED : Refusal.NONE;
+            refusal = !in.pullAsked ? Refusal.NONE : in.disabled ? Refusal.PIT_DISABLED : Refusal.SHOVEL_FAULT;
             return;
         }
         if (!in.started) {
@@ -356,14 +360,14 @@ public final class ShovelMachine {
             }
         }
         if (stowSeated) {
-            shovel.limp();
+            shovel.holdStow();
             return;
         }
         shovel.commandAlphaRad(stowAlphaRad);
         if (feedbackLess) {
             if (in.tS - sinceS >= moveTimeoutS - 1e-9) {
                 stowSeated = true;
-                shovel.limp();
+                shovel.holdStow();
             }
             return;
         }
@@ -375,7 +379,7 @@ public final class ShovelMachine {
             }
             shovel.referenceStowHere();
             stowSeated = true;
-            shovel.limp();
+            shovel.holdStow();
         } else if (in.tS - sinceS >= moveTimeoutS + seatTimeoutS - 1e-9) {
             fault(in.tS);
         }
