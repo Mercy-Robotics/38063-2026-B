@@ -541,7 +541,7 @@ public final class SimWorld {
         double mid = psi0 + dPsi / 2.0;
         double c = StrictMath.cos(mid);
         double s = StrictMath.sin(mid);
-        pinpoint.step(c * dx + s * dy, -s * dx + c * dy, dPsi, chassis.omegaRadPerS, h);
+        pinpoint.step(c * dx + s * dy, -s * dx + c * dy, dPsi, h);
         imu.step(chassis, h);
         if (turretSlewLeftS > 0.0) {
             // A full-speed slew between the stops whatever the robot asks.

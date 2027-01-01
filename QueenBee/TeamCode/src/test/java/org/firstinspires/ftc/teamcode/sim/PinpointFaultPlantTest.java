@@ -25,7 +25,7 @@ public class PinpointFaultPlantTest {
     /** Steps the plant still until the power-up zero ends. */
     private static void ready(PinpointPlant p) {
         for (int i = 0; i < 200 && p.status != PinpointPlant.Status.READY; i++) {
-            p.step(0.0, 0.0, 0.0, 0.0, H);
+            p.step(0.0, 0.0, 0.0, H);
         }
         assertEquals(PinpointPlant.Status.READY, p.status);
     }
@@ -37,7 +37,7 @@ public class PinpointFaultPlantTest {
         for (int seed = 0; seed < n; seed++) {
             PinpointPlant p = new PinpointPlant(new SimNoise(new SplittableRandom(seed)), true, true);
             for (int i = 0; i < 6000; i++) {
-                p.step(0.0, 0.0, 0.0, 0.0, 0.01);
+                p.step(0.0, 0.0, 0.0, 0.01);
             }
             sum += p.headingRad * p.headingRad;
         }
@@ -55,7 +55,7 @@ public class PinpointFaultPlantTest {
         assertEquals(-20.0, p.yMm, 1e-12);
         assertEquals(3.0, StrictMath.toDegrees(p.headingRad), 1e-9);
         long ticks = p.xTicks;
-        p.step(0.0, 0.0, 0.0, 0.0, H);
+        p.step(0.0, 0.0, 0.0, H);
         assertEquals("no pod motion from a slip", ticks, p.xTicks);
         assertEquals(40.0, p.xMm, 1e-9);
     }
@@ -67,14 +67,14 @@ public class PinpointFaultPlantTest {
         p.podsLifted = true;
         double w = StrictMath.toRadians(20.0);
         for (int i = 0; i < 100; i++) {
-            p.step(0.001, 0.0, w * H, w, H);
+            p.step(0.001, 0.0, w * H, H);
         }
         assertEquals("lifted pods count nothing", 0L, p.xTicks);
         assertEquals(0L, p.yTicks);
         assertEquals("the device gyro still turns", 4.0, StrictMath.toDegrees(p.headingRad), 0.01);
         p.podsLifted = false;
         for (int i = 0; i < 100; i++) {
-            p.step(0.001, 0.0, 0.0, 0.0, H);
+            p.step(0.001, 0.0, 0.0, H);
         }
         assertEquals(100.0 * PinpointPlant.COUNTS_PER_MM, p.xTicks, 2.0);
     }
@@ -85,7 +85,7 @@ public class PinpointFaultPlantTest {
         ready(p);
         p.scaleError(0.01);
         for (int i = 0; i < 500; i++) {
-            p.step(0.002, 0.0, 0.0, 0.0, H);
+            p.step(0.002, 0.0, 0.0, H);
         }
         assertEquals("1 m reads 1.01 m", 1010.0, p.xMm, 0.1);
     }
@@ -96,7 +96,7 @@ public class PinpointFaultPlantTest {
         ready(p);
         p.headingFaultRadPerS = StrictMath.toRadians(2.0);
         for (int i = 0; i < 500; i++) {
-            p.step(0.0, 0.0, 0.0, 0.0, H);
+            p.step(0.0, 0.0, 0.0, H);
         }
         assertEquals("2 deg/s for 1 s", 2.0, StrictMath.toDegrees(p.headingRad), 1e-6);
         assertEquals("the pods are fine", 0L, p.xTicks);
@@ -112,12 +112,12 @@ public class PinpointFaultPlantTest {
         p.requestRecalibrate();
         double w = StrictMath.toRadians(30.0);
         while (p.status == PinpointPlant.Status.CALIBRATING) {
-            p.step(0.0, 0.0, w * H, w, H);
+            p.step(0.0, 0.0, w * H, H);
         }
         assertEquals("the M1 model: bias = the mean true turn rate during the 0.25 s zero", w, p.gyroBiasRadPerS,
                 1e-9);
         for (int i = 0; i < 500; i++) {
-            p.step(0.0, 0.0, 0.0, 0.0, H);
+            p.step(0.0, 0.0, 0.0, H);
         }
         assertEquals("a still robot then reads -30 deg/s", -30.0, StrictMath.toDegrees(p.headingRad), 0.01);
     }
@@ -128,7 +128,7 @@ public class PinpointFaultPlantTest {
             PinpointPlant p = plant();
             ready(p);
             for (int i = 0; i < 100; i++) {
-                p.step(0.002, 0.0, 0.0, 0.0, H);
+                p.step(0.002, 0.0, 0.0, H);
             }
             assertTrue(p.xMm > 150.0);
             p.injectLoss(0.5, true, keep);
@@ -137,7 +137,7 @@ public class PinpointFaultPlantTest {
             double w = StrictMath.toRadians(10.0);
             int steps = 0;
             while (p.status != PinpointPlant.Status.CALIBRATING) {
-                p.step(0.002, 0.0, w * H, w, H);
+                p.step(0.002, 0.0, w * H, H);
                 steps++;
             }
             assertEquals("off for 0.5 s", 250, steps);
@@ -146,7 +146,7 @@ public class PinpointFaultPlantTest {
             assertEquals(keep ? "settings kept" : "settings lost", !keep, p.settingsLost);
             assertEquals(1, p.restarts);
             while (p.status == PinpointPlant.Status.CALIBRATING) {
-                p.step(0.002, 0.0, w * H, w, H);
+                p.step(0.002, 0.0, w * H, H);
             }
             assertEquals("the power-up zero bakes in the turn rate while it ran", w, p.gyroBiasRadPerS, 1e-9);
         }
