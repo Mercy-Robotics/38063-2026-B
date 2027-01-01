@@ -130,7 +130,7 @@ public final class BallWorld {
             if (air == null) {
                 return spawn(Ball.NECTAR, a, x, y) != null;
             }
-            Ball b = taken(x, y) ? null : free();
+            Ball b = robotOver(x, y) ? null : free();
             if (b == null) {
                 return false;
             }
@@ -240,17 +240,6 @@ public final class BallWorld {
         return over;
     }
 
-    /** True with a robot or another ball in the way of a hand over (x, y). */
-    private boolean taken(double x, double y) {
-        for (Ball b : balls) {
-            if ((b.where == Ball.Where.FLOOR || b.where == Ball.Where.FLIGHT)
-                    && Math.hypot(b.x - x, b.y - y) < b.radius() + 0.5 * FieldConfig.PIECE_NECTAR_DIAMETER_M) {
-                return true;
-            }
-        }
-        return robotOver(x, y);
-    }
-
     /** A person lets {@code b} go just above the tiles at its x and y. */
     private void handDown(Ball b) {
         b.where = Ball.Where.FLIGHT;
@@ -275,7 +264,7 @@ public final class BallWorld {
             double in = b.radius() + 0.01;
             double x = Math.max(w[0] + in, Math.min(w[1] - in, b.x));
             double y = Math.max(w[2] + in, Math.min(w[3] - in, b.y));
-            if (!taken(x, y)) {
+            if (!robotOver(x, y)) {
                 b.set(b.piece, b.color, Ball.Where.FLIGHT, x, y);
                 handDown(b);
             }
@@ -434,6 +423,9 @@ public final class BallWorld {
     }
 
     private void stepFloor(double h) {
+        double c = StrictMath.cos(robot.headingRad());
+        double s = StrictMath.sin(robot.headingRad());
+        double half = IntakeCapture.HALF_LENGTH_M;
         for (Ball b : balls) {
             if (b.where != Ball.Where.FLOOR) {
                 continue;
@@ -474,172 +466,45 @@ public final class BallWorld {
             } else if (IntakeCapture.clear(b, robot)) {
                 b.missedCapture = false;
             }
-            robotOnBall(b);
-        }
-    }
-
-    // ---- the robots against the balls
-
-    private final double[] out = new double[3];
-
-    /** Out of a robot's square of half side {@code half} for a ball at (fx, fy) in its frame: the direction and the depth. */
-    public static boolean outOfBox(double fx, double fy, double half, double r, double[] out) {
-        double ex = fx - Math.max(-half, Math.min(half, fx));
-        double ey = fy - Math.max(-half, Math.min(half, fy));
-        double e = Math.sqrt(ex * ex + ey * ey);
-        if (e >= r) {
-            return false;
-        }
-        if (e > 1e-9) {
-            out[0] = ex / e;
-            out[1] = ey / e;
-            out[2] = r - e;
-        } else {
-            boolean x = half - Math.abs(fx) < half - Math.abs(fy);
-            out[0] = !x ? 0.0 : fx < 0.0 ? -1.0 : 1.0;
-            out[1] = x ? 0.0 : fy < 0.0 ? -1.0 : 1.0;
-            out[2] = r + half - Math.abs(x ? fx : fy);
-        }
-        return true;
-    }
-
-    /** The same for our robot, whose open mouth lets a ball in to the roller; field-frame direction. */
-    private boolean outOfUs(Ball b) {
-        double c = StrictMath.cos(robot.headingRad());
-        double s = StrictMath.sin(robot.headingRad());
-        double dx = b.x - robot.xM();
-        double dy = b.y - robot.yM();
-        double fx = c * dx + s * dy;
-        double fy = -s * dx + c * dy;
-        double r = b.radius();
-        double lim = IntakeCapture.HALF_LENGTH_M + r;
-        if (Math.abs(fx) >= lim || Math.abs(fy) >= lim) {
-            return false;
-        }
-        double touch = IntakeCapture.touchX(r);
-        double side = Math.abs(fy) - IntakeCapture.MOUTH_HALF_WIDTH_M;
-        boolean mouth = IntakeCapture.openTo(b, robot) && fx > touch - r;
-        if (mouth && side <= 0.0) {
-            out[0] = 1.0;                                // in the open mouth a ball goes in to the roller
-            out[1] = 0.0;
-            out[2] = touch - fx;
-        } else if (mouth && side < lim - fx) {
-            out[0] = 0.0;                                // against the mouth's side
-            out[1] = -Math.signum(fy);
-            out[2] = side;
-        } else if (!outOfBox(fx, fy, IntakeCapture.HALF_LENGTH_M, r, out)) {
-            return false;
-        }
-        double nx = c * out[0] - s * out[1];
-        out[1] = s * out[0] + c * out[1];
-        out[0] = nx;
-        return out[2] > 0.0;
-    }
-
-    /** Our robot pushes plain floor ball {@code b} out of its footprint. */
-    public void robotOnBall(Ball b) {
-        if (!outOfUs(b)) {
-            return;
-        }
-        b.x += out[2] * out[0];
-        b.y += out[2] * out[1];
-        double sx = robot.vxMps() - robot.omegaRadPerS() * (b.y - robot.yM());
-        double sy = robot.vyMps() + robot.omegaRadPerS() * (b.x - robot.xM());
-        if (physical) {
-            // the ball leaves at the surface speed plus ROBOT_COR of the approach
-            bounce(b, out[0], out[1], sx, sy, ROBOT_COR);
-            keepInFieldPhysical(b);
-        } else {
-            b.vx = sx;                                   // the ball takes the robot's surface velocity at the contact
-            b.vy = sy;
-            keepInField(b);
-        }
-    }
-
-    /** Balls held against something: each presses on a robot with its squash. */
-    public int presses;
-    /** The robot each presses on: 0 ours, 1 and up the agents. */
-    public final int[] pressOn = new int[8 * CAPACITY];
-    /** Direction it pushes the robot, the point, and the squash (m), five per press. */
-    public final double[] press = new double[5 * 8 * CAPACITY];
-
-    /** Records a press. */
-    public void press(int on, double nx, double ny, double px, double py, double depth) {
-        if (depth < 1e-5 || presses >= pressOn.length) {
-            return;
-        }
-        pressOn[presses] = on;
-        int k = 5 * presses++;
-        press[k] = nx;
-        press[k + 1] = ny;
-        press[k + 2] = px;
-        press[k + 3] = py;
-        press[k + 4] = depth;
-    }
-
-    /** What floor ball {@code b} could not be moved out of our robot presses back on it. */
-    public void pressUs(Ball b) {
-        if (b.z < SimTruth.BASE_TOP_M && outOfUs(b)) {
-            press(0, -out[0], -out[1], b.x - b.radius() * out[0], b.y - b.radius() * out[1], out[2]);
-        }
-        if (air != null && air.bedPress(b, robot, out)) {
-            press(0, -out[0], -out[1], b.x - b.radius() * out[0], b.y - b.radius() * out[1], out[2]);
-        }
-    }
-
-    /** The balls in our mouth within reach of one outside: they move with the robot, and push what they touch. */
-    public void mouthBalls(boolean press) {
-        double c = StrictMath.cos(robot.headingRad());
-        double s = StrictMath.sin(robot.headingRad());
-        double[] w = SimTruth.wall;
-        for (int i = path.count - 1; i >= 0; i--) {
-            Ball p = path.balls[i];
-            double r = p.radius();
-            double off = 1.0 - Math.max(0.0, Math.min(1.0, p.s / IndexerPath.MOUTH_DRIVE_END_S));
-            double fx = IndexerPath.xAt(p.s) + off * p.offX;
-            if (fx + 3.0 * r <= IntakeCapture.HALF_LENGTH_M) {
-                break;
-            }
-            double x = robot.xM() + c * fx - s * off * p.offY;
-            double y = robot.yM() + s * fx + c * off * p.offY;
-            if (press) {
-                press(0, 1.0, 0.0, x - r, y, w[0] + r - x);
-                press(0, -1.0, 0.0, x + r, y, x + r - w[1]);
-                press(0, 0.0, 1.0, x, y - r, w[2] + r - y);
-                press(0, 0.0, -1.0, x, y + r, y + r - w[3]);
-            }
-            for (Ball b : balls) {
-                if (b.where != Ball.Where.FLOOR) {
-                    continue;
+            // the robot's footprint pushes the ball out
+            double dx = b.x - robot.xM();
+            double dy = b.y - robot.yM();
+            double fx = c * dx + s * dy;
+            double fy = -s * dx + c * dy;
+            double lim = half + b.radius();
+            double touch = IntakeCapture.openTo(b, robot) ? IntakeCapture.touchX(b.radius()) : lim;
+            double out = Math.abs(fy) - IntakeCapture.MOUTH_HALF_WIDTH_M;
+            double front = fx > 0.0 && out <= 0.0 ? touch : lim;   // in the open mouth a ball goes in to the roller
+            if (Math.abs(fx) < front && Math.abs(fy) < lim) {
+                double px = front - Math.abs(fx);
+                double py = lim - Math.abs(fy);
+                double nlx = 0.0;
+                double nly = 0.0;
+                if (fx > touch && out > 0.0 && out < px) {
+                    nly = -Math.signum(fy);                        // against the mouth's side
+                    fy = -nly * IntakeCapture.MOUTH_HALF_WIDTH_M;
+                } else if (px < py) {
+                    nlx = Math.signum(fx == 0.0 ? 1.0 : fx);
+                    fx = nlx * front;
+                } else {
+                    nly = Math.signum(fy == 0.0 ? 1.0 : fy);
+                    fy = nly * lim;
                 }
-                double dx = b.x - x;
-                double dy = b.y - y;
-                double dz = b.z - r;
-                double rr = r + b.radius();
-                double flat = Math.sqrt(dx * dx + dy * dy);
-                double in = Math.sqrt(Math.max(0.0, rr * rr - dz * dz)) - flat;
-                if (in <= 0.0 || flat < 1e-9) {
-                    continue;
-                }
-                double nx = dx / flat;
-                double ny = dy / flat;
-                if (press) {
-                    press(0, -nx, -ny, x + r * nx, y + r * ny, in);
-                    continue;
-                }
-                b.x += in * nx;
-                b.y += in * ny;
-                if (b.lively) {
-                    b.fly.s[0] = b.x;
-                    b.fly.s[1] = b.y;
-                    b.vx = b.fly.s[3];
-                    b.vy = b.fly.s[4];
-                }
-                bounce(b, nx, ny, robot.vxMps() - robot.omegaRadPerS() * (y - robot.yM()),
-                        robot.vyMps() + robot.omegaRadPerS() * (x - robot.xM()), SimTruth.BALL_COR);
-                if (b.lively) {
-                    b.fly.s[3] = b.vx;
-                    b.fly.s[4] = b.vy;
+                b.x = robot.xM() + c * fx - s * fy;
+                b.y = robot.yM() + s * fx + c * fy;
+                double rx = b.x - robot.xM();
+                double ry = b.y - robot.yM();
+                double sx = robot.vxMps() - robot.omegaRadPerS() * ry;
+                double sy = robot.vyMps() + robot.omegaRadPerS() * rx;
+                if (physical) {
+                    // the ball leaves at the surface speed plus ROBOT_COR of the approach
+                    bounce(b, c * nlx - s * nly, s * nlx + c * nly, sx, sy, ROBOT_COR);
+                    keepInFieldPhysical(b);
+                } else {
+                    // the ball takes the robot's surface velocity at the contact
+                    b.vx = sx;
+                    b.vy = sy;
+                    keepInField(b);
                 }
             }
         }
