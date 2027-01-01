@@ -22,6 +22,7 @@ import org.firstinspires.ftc.teamcode.core.KineticPort;
 import org.firstinspires.ftc.teamcode.core.LoopContext;
 import org.firstinspires.ftc.teamcode.drive.DockController;
 import org.firstinspires.ftc.teamcode.game.Alliance;
+import org.firstinspires.ftc.teamcode.game.RuleGuards;
 import org.firstinspires.ftc.teamcode.io.GamepadInputs;
 import org.firstinspires.ftc.teamcode.io.Inputs;
 import org.firstinspires.ftc.teamcode.io.MatchInputs;
@@ -31,6 +32,7 @@ import org.firstinspires.ftc.teamcode.superstructure.RequestSource;
 import org.firstinspires.ftc.teamcode.superstructure.Requests;
 import org.firstinspires.ftc.teamcode.superstructure.SuperState;
 import org.firstinspires.ftc.teamcode.superstructure.Superstructure;
+import org.firstinspires.ftc.teamcode.teleop.DriverIntent;
 import org.firstinspires.ftc.teamcode.world.WorldStep;
 
 import java.util.List;
@@ -38,7 +40,8 @@ import java.util.List;
 /**
  * The AUTO request source: each loop it snapshots the world (RED frame), lets the {@link AutoDirector} pick the task
  * (Mode 1: the planner; Mode 2: a {@link TaskScript}), and ticks the {@link TaskExecutor}. In INIT, gamepad 1 D-pad up
- * and down pick the mode while the planner plans from the start snapshot. The planner config is re-read only in INIT.
+ * and down pick the mode while the planner plans from the start snapshot, and RS held 1 s confirms the zeros and the
+ * pre-loads: the robot never does that by itself. The planner config is re-read only in INIT.
  * Allocation-free per loop.
  */
 public final class AutoRequestSource implements RequestSource {
@@ -46,6 +49,8 @@ public final class AutoRequestSource implements RequestSource {
     public static final double STOP_ALL_S = 29.7;
     /** The drain must fit this long before the park guard (s). */
     public static final double DRAIN_FIT_S = 2.0;
+    /** Gamepad 1 RS held this long in INIT confirms the zeros and the 4 pre-loads (s), as in TeleOp. */
+    public static final double CONFIRM_HOLD_S = 1.0;
 
     private final WorldStep world;
     private final AutoDirector director;
@@ -67,6 +72,7 @@ public final class AutoRequestSource implements RequestSource {
     private static final double BALL_R_M = 0.5 * FieldConfig.PIECE_POLLEN_DIAMETER_M;
     private int appliedChoice = -1;
     private int lastButtons;
+    private double confirmFromS = Double.NaN;
     private int tuningSeen = -1;
     /** True at first: a trigger already down is not a press. */
     private final EdgeButton flowerKey = new EdgeButton();
@@ -142,11 +148,9 @@ public final class AutoRequestSource implements RequestSource {
         out.setDefault(sup.heldCount > 0 || !sup.countKnown ? Goal.HOLD : Goal.IDLE);
         if (phase == MatchInputs.Phase.INIT) {
             initLoop(in, ctx.tS);
-            if (!sup.countKnown) {
-                out.countEntry = org.firstinspires.ftc.teamcode.game.RuleGuards.MAX_CONTROL;
-            }
-            if (!sup.turretZeroValid) {
+            if (confirmed(in, ctx.tS)) {
                 out.initConfirm = true;
+                out.countEntry = RuleGuards.MAX_CONTROL;
             }
         }
         if (running && !started) {
@@ -252,6 +256,24 @@ private void initLoop(Inputs in, double tS) {
             exec.setConfig(c);
             appliedChoice = -1; // re-plan from the start with the new config
         }
+    }
+
+    /** Once per hold: the crew has the turret on its stop, the lift down, and the pre-loads in the lane. */
+    private boolean confirmed(Inputs in, double tS) {
+        boolean held = (in.gamepad.buttons[0] & GamepadInputs.RIGHT_STICK_BUTTON) != 0
+                && Math.abs(in.gamepad.leftX[0]) < DriverIntent.HANDS_OFF_STICK
+                && Math.abs(in.gamepad.leftY[0]) < DriverIntent.HANDS_OFF_STICK
+                && Math.abs(in.gamepad.rightX[0]) < DriverIntent.HANDS_OFF_STICK
+                && Math.abs(in.gamepad.rightY[0]) < DriverIntent.HANDS_OFF_STICK;
+        if (!held) {
+            confirmFromS = Double.NaN;
+        } else if (Double.isNaN(confirmFromS)) {
+            confirmFromS = tS;
+        } else if (tS - confirmFromS >= CONFIRM_HOLD_S) {
+            confirmFromS = Double.POSITIVE_INFINITY;
+            return true;
+        }
+        return false;
     }
 
     private void applyChoice() {

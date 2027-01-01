@@ -32,6 +32,19 @@ public class CellCountTest {
     }
 
     @Test
+    public void withoutTagsATipIsBelievedOneBallLater() {
+        CellCount c = staged();
+        c.blind(true);
+        for (int i = 0; i < 3; i++) {
+            c.fired(BallType.UNKNOWN, 1.0 + i, FLIGHT_S);
+        }
+        assertFalse("one of the eight may have missed", c.full() || c.tippedByCount(60.0));
+        c.fired(BallType.POLLEN, 5.0, FLIGHT_S);
+        assertFalse(c.tippedByCount(5.0 + CellCount.NEXT_CELL_S - 0.1));
+        assertTrue(c.tippedByCount(5.0 + CellCount.NEXT_CELL_S));
+    }
+
+    @Test
     public void theNextOpModeStartsWithTheCountUnlessATipIsDue() {
         CellCount auto = staged();
         auto.fired(BallType.POLLEN, 1.0, FLIGHT_S);

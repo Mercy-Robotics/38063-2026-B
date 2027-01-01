@@ -1,6 +1,7 @@
 package org.firstinspires.ftc.teamcode.sim.auto;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assume.assumeTrue;
 
@@ -26,6 +27,17 @@ import org.junit.Test;
 
 /** The AUTO on the whole robot loop in the sim, with no world model unless a test gives one. */
 public class AutoRobotLoopTest {
+    @Test
+    public void onlyTheCrewsHoldConfirmsTheZeroAndTheCount() {
+        AutoRig a = new AutoRig(3, new TuningShadow(), WorldStep.NONE);
+        a.r.loops(200);
+        assertFalse(a.r.robot.state().sup.turretZeroValid);
+        assertFalse(a.r.robot.state().sup.countKnown);
+        a.start(200);
+        assertTrue(a.r.robot.state().sup.turretZeroValid);
+        assertEquals(4, a.r.robot.state().sup.heldCount);
+    }
+
     @Test
     public void mode1RunsTasksAndStopsAtTheEndOfAuto() {
         AutoRig a = new AutoRig(3, new TuningShadow(), WorldStep.NONE);

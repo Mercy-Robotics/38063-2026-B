@@ -206,9 +206,9 @@ public final class QbTuning {
                 description = "Bail angle at GATE (the ball gate). Higher = the gate sits higher.", whileRunning = false)
         public static double GATE_ALPHA_DEG = 29.0; // VERIFY
 
-        @KineticTunable(label = "DRAIN", units = "deg", min = 4, max = 13, step = 0.25,
+        @KineticTunable(label = "DRAIN", units = "deg", min = 4, max = 9.9, step = 0.25,
                 description = "DRAIN tilt from INSERT. Higher = a steeper tilt, balls roll sooner.")
-        public static double DRAIN_DEG = 13.0; // VERIFY
+        public static double DRAIN_DEG = 9.9; // VERIFY
 
         @KineticTunable(label = "Pull bench passed",
                 description = "Set true only after the shovel bench test passes. false = FLOWER pulls refused under match lock.", whileRunning = false)

@@ -32,6 +32,20 @@ public class HiveModelTest {
     }
 
     @Test
+    public void aCountedTipTurnsAKnownStateAndStaysAssumed() {
+        HiveModel m = new HiveModel();
+        m.countedTip(RED, 0L, 1.0);
+        assertEquals("nothing known, nothing to turn", HiveModel.UNKNOWN, m.confidence(RED), 0.0);
+        m.assume(RED, true);
+        m.countedTip(RED, 1000 * MS, 1.6);
+        assertFalse(m.audUp(RED));
+        assertEquals(HiveModel.ASSUMED, m.confidence(RED), 0.0);
+        assertEquals(1, m.tips(RED));
+        assertTrue("it still settles", m.midTip(RED, 2000 * MS));
+        assertFalse(m.midTip(RED, 2700 * MS));
+    }
+
+    @Test
     public void assumeIsAssumedAndFramesConfirm() {
         HiveModel m = new HiveModel();
         m.assume(RED, true);
