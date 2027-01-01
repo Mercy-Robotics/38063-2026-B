@@ -126,6 +126,10 @@ public class RulePlannerSearchTest {
         assertTrue(plan().yM > 1.8);
         rules.aim(true, false, true, 100.1 + RulePlanner.LOOK_OTHER_S);
         assertTrue(plan().yM < 1.8);
+        rules.lookFromOtherSide(120.0);
+        rules.lookFromOtherSide(123.0);
+        rules.aim(true, false, true, 123.1);
+        assertTrue("none there either: back to the believed side", plan().yM < 1.8);
     }
 
     @Test

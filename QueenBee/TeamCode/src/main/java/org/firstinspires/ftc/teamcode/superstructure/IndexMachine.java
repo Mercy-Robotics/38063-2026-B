@@ -254,8 +254,7 @@ public final class IndexMachine {
             intakeOut = in.reverseRoller ? intakeReversePower : (in.gentleReverse ? gentleReversePower : 0.0);
             indexerOut = in.reverseIndexer ? indexerReversePower : (in.gentleReverse ? gentleReversePower : 0.0);
         } else if (purging) {
-            next = SuperState.Index.COLLECTING;
-            intakeOut = intakePower;
+            next = SuperState.Index.COLLECTING; // the lane alone: no new ball comes in while the count is unknown
             indexerOut = indexerForwardPower;
         } else if (pass.open()) {
             next = SuperState.Index.TYPING;
@@ -270,9 +269,11 @@ public final class IndexMachine {
             if (t - stateSinceS < stageTimeoutS) {
                 indexerOut = indexerForwardPower;
             } else if (!in.s2Fault && !in.s1Present) {
-                // The lane ran the whole time and nothing reached S2: the count is wrong, the lane is empty.
+                // The lane ran the whole time and nothing reached S2: the count is wrong. A ball may still be stuck
+                // aboard, so it is unknown until a purge shows the lane is empty.
                 s.queue.clear();
                 s.heldCount = 0;
+                s.countKnown = false;
             }
             intakeOut = in.collect && !full ? inward : 0.0;
         } else if (in.collect && !full) {

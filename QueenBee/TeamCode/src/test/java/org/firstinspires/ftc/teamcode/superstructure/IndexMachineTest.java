@@ -232,6 +232,7 @@ public class IndexMachineTest {
         t += m.stageTimeoutS;
         step();
         assertEquals(0.0, m.indexerPower(), 0.0);
+        assertFalse("a ball may be stuck aboard", s.countKnown);
         in.s2Blocked = true;
         step();
         assertEquals(SuperState.Index.HOLDING, m.state());
@@ -243,6 +244,7 @@ public class IndexMachineTest {
         in.collect = true;
         step();
         assertEquals(SuperState.Index.COLLECTING, m.state());
+        assertEquals("no new ball while the count is unknown", 0.0, m.intakePower(), 0.0);
         t += m.purgeS;
         step();
         assertTrue(s.countKnown);

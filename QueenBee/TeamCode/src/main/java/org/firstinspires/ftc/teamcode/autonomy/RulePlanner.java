@@ -215,9 +215,12 @@ public final class RulePlanner implements TaskPlanner {
         otherSide = nextSide || tS < lookOtherUntilS;
     }
 
-    /** No HIVE tag in view from here: the believed up CELL may be wrong. Score from the other side for a while. */
+    /**
+     * No HIVE tag in view from here: the believed up CELL may be wrong. Score from the other side for a while; when that
+     * side shows none either, go back to the believed one.
+     */
     public void lookFromOtherSide(double tS) {
-        lookOtherUntilS = tS + LOOK_OTHER_S;
+        lookOtherUntilS = tS < lookOtherUntilS ? Double.NEGATIVE_INFINITY : tS + LOOK_OTHER_S;
     }
 
     /** The score spots are on the side away from the CELL believed up. */
