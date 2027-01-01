@@ -12,7 +12,7 @@ final class FlywheelPlant {
     static final double STALL_CURRENT_A = 9.2;
     static final double VISCOUS_NM_PER_RAD_S = 2.0e-6;     // [est]
     static final double COULOMB_NM = 1.5e-3;               // [est]
-    static final double OVER_CURRENT_A = 8.0;              // the setCurrentAlert level [est]
+    static final double OVER_CURRENT_A = org.firstinspires.ftc.teamcode.io.HubIO.JAM_CURRENT_ALERT_A; // the level the robot sets
 
     final SimCommand power = new SimCommand(0);
     final double inertiaMotorKgM2;

@@ -17,6 +17,8 @@ final class WallRays {
     static final int RAYS = 9;
     static final int ROWS = 3;
     /** Rail band height below the wall top, 1 in placeholder [MEASURE]. */
+    /** The rail's face stands this far in front of the clear panel (official field model). */
+    static final double RAIL_STEP_M = 0.002;
     static final double RAIL_BAND_M = 0.0254;
     static final double ANALOG_PERIOD_S = 0.020;
     static final double REV_PERIOD_S = 0.033;
@@ -146,7 +148,7 @@ final class WallRays {
             double dy = StrictMath.sin(a);
             // Horizontal distances to the panel and the rail plane along this column.
             double panel = hit(ox, oy, dx, dy, 0.0);
-            double rail = hit(ox, oy, dx, dy, FieldConfig.FIELD_RAIL_INSET_M);
+            double rail = hit(ox, oy, dx, dy, RAIL_STEP_M);
             for (int r = 0; r < ROWS; r++) {
                 double wall = Double.POSITIVE_INFINITY;
                 boolean viaPanel = false;
@@ -200,20 +202,18 @@ final class WallRays {
         return best;
     }
 
-    /** Distance along (dx, dy) from (ox, oy) to the box inset by {@code inset} from the wall panel's inner faces. */
+    /** Distance along (dx, dy) from (ox, oy) to the true walls, {@code inset} in front of their inner faces. */
     private static double hit(double ox, double oy, double dx, double dy, double inset) {
-        double lo = inset;
-        double hi = FieldConfig.FIELD_SIZE_M - inset;
         double t = Double.POSITIVE_INFINITY;
         if (dx > 1e-12) {
-            t = Math.min(t, (hi - ox) / dx);
+            t = Math.min(t, (SimTruth.wall[1] - inset - ox) / dx);
         } else if (dx < -1e-12) {
-            t = Math.min(t, (lo - ox) / dx);
+            t = Math.min(t, (SimTruth.wall[0] + inset - ox) / dx);
         }
         if (dy > 1e-12) {
-            t = Math.min(t, (hi - oy) / dy);
+            t = Math.min(t, (SimTruth.wall[3] - inset - oy) / dy);
         } else if (dy < -1e-12) {
-            t = Math.min(t, (lo - oy) / dy);
+            t = Math.min(t, (SimTruth.wall[2] + inset - oy) / dy);
         }
         return Math.max(0.0, t);
     }
