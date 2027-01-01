@@ -319,6 +319,7 @@ public final class TaskExecutor implements TaskExecution {
         }
         hold(goal);
         ahead(req, rx, ry, rh); // still braking: the shot from a stop, not the moving one
+        req.aheadStop = true;
         if (undocking) {
             req.shovel = Requests.ShovelAsk.READY; // balls left from a pull go from the dock too
         }

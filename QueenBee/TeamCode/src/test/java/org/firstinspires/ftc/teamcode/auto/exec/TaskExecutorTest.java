@@ -105,9 +105,13 @@ public class TaskExecutorTest {
         assertTrue("no shot on the leg", req.holdFire);
         assertEquals(DriveGoal.MODE_POSE, goal.mode);
         assertEquals(TaskKind.SHOOT.ordinal(), goal.taskKind);
+        assertTrue("the aim gets ready for the spot", req.ahead);
+        assertEquals(PlanField.spotX(PlanField.SPOT_A2), req.aheadXM, 1e-9);
+        assertFalse(req.aheadStop);
         untilAction(400);
         assertEquals("at the spot: firing", 1, ex.phase());
         tick();
+        assertTrue("for the stop, not the speed left", req.ahead && req.aheadStop);
         assertTrue(req.fireAsked);
         assertEquals(DriveGoal.MODE_HOLD, goal.mode);
         for (int k = 0; k < 3; k++) {

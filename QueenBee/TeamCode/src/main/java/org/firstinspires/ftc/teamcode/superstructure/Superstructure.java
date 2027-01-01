@@ -7,6 +7,7 @@ import org.firstinspires.ftc.teamcode.core.KineticPort;
 import org.firstinspires.ftc.teamcode.core.LoopContext;
 import org.firstinspires.ftc.teamcode.drive.DockController;
 import org.firstinspires.ftc.teamcode.game.BallType;
+import org.firstinspires.ftc.teamcode.game.FieldFrames;
 import org.firstinspires.ftc.teamcode.game.RuleGuards;
 import org.firstinspires.ftc.teamcode.io.Inputs;
 import org.firstinspires.ftc.teamcode.io.MatchInputs;
@@ -588,6 +589,9 @@ public final class Superstructure implements SuperStep {
         a.piece = s.queue.size() > 0 ? s.queue.type(0) : BallType.UNKNOWN;
         a.sol = state.shot;
         a.ahead = state.shotAhead;
+        a.stopping = req.aheadStop;
+        a.aheadTurnRad = req.ahead && req.aheadS <= PRE_AIM_S
+                ? FieldFrames.wrapRad(req.aheadHeadingRad - state.headingRad) : Double.NaN;
         a.track = true;
         a.omegaRadPerS = state.omegaRadPerS;
         a.robotSpeedMps = StrictMath.hypot(state.vxMPerS, state.vyMPerS);
@@ -655,6 +659,8 @@ public final class Superstructure implements SuperStep {
     /** The rise and the settling (s) [est]. */
     static final double LIFT_LEAD_S = Double.parseDouble(System.getProperty("liftLead", "1.5"));
     private boolean liftUpChosen;
+    /** The turret turns to the planned spot's shot this long before it gets there (s). */
+    private static final double PRE_AIM_S = 1.0;
     private int volleyStartLaunches;
 
     /** The height is chosen before the first ball and kept until the volley ends. */
