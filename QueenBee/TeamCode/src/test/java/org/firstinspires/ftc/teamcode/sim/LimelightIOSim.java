@@ -10,12 +10,14 @@ import org.firstinspires.ftc.teamcode.io.LimelightOutputs;
  */
 public final class LimelightIOSim implements LimelightIO {
     static final long FRAME_NS = 20_000_000L;
+    static final int APRILTAG = 0;
 
     private final SimBus bus;
     private int pipeline;
 
-    LimelightIOSim(SimBus bus) {
+    LimelightIOSim(SimBus bus, int startPipeline) {
         this.bus = bus;
+        pipeline = startPipeline;
     }
 
     @Override
@@ -23,6 +25,11 @@ public final class LimelightIOSim implements LimelightIO {
         long now = bus.world.nowNs();
         if (bus.world.tagCamera != null) {
             bus.world.tagCamera.read(now, pipeline, in);
+            if (pipeline != APRILTAG) {
+                in.valid = false;
+                in.tagCount = 0;
+                in.botposeTagCount = 0;
+            }
             return;
         }
         in.connected = true;

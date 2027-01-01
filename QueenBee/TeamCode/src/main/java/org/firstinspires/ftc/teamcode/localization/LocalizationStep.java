@@ -10,6 +10,7 @@ import org.firstinspires.ftc.teamcode.io.HubInputs;
 import org.firstinspires.ftc.teamcode.io.ImuInputs;
 import org.firstinspires.ftc.teamcode.io.ImuOutputs;
 import org.firstinspires.ftc.teamcode.io.Inputs;
+import org.firstinspires.ftc.teamcode.io.LimelightInputs;
 import org.firstinspires.ftc.teamcode.io.MatchInputs;
 import org.firstinspires.ftc.teamcode.io.OdometryInputs;
 import org.firstinspires.ftc.teamcode.io.OdometryOutputs;
@@ -355,6 +356,16 @@ public final class LocalizationStep {
 
     public LocSignals signals() {
         return sig;
+    }
+
+    /** INIT warning: no tag is used while the Limelight is silent or on another pipeline. */
+    public void cameraLine(LimelightInputs ll, StringBuilder sb) {
+        if (!ll.connected || ll.hubStampNs == 0L) {
+            sb.append("Limelight gives no answer: check its USB cable, then STOP and INIT again\n");
+        } else if (ll.pipeline != loc.aprilTagPipeline()) {
+            sb.append("Limelight on pipeline ").append(ll.pipeline).append(", not ").append(loc.aprilTagPipeline())
+                    .append(": no tags. STOP and INIT again\n");
+        }
     }
 
     public QbLocalizer localizer() {
