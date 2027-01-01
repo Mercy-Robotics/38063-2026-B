@@ -97,6 +97,7 @@ public final class Superstructure implements SuperStep {
     private double lastIndexerCmd;
     private double lastLiftCmd;
     private double lastTurretCmd;
+    private double rehomedS;
     private int lastHeld;
     private double wheelOverride = Double.NaN;
     private final TurretZero.Carry carry = new TurretZero.Carry();
@@ -236,6 +237,7 @@ public final class Superstructure implements SuperStep {
         rehome.update(rehomeArgs);
         if (rehome.setNow()) {
             zero.setFromRehome(rehome.setRaw());
+            rehomedS = t;
             turretRange.clear();
             turretNow = zero.angleRad(raw);
         }
@@ -418,6 +420,11 @@ public final class Superstructure implements SuperStep {
         r.liftInSweepBand = lift.zeroValid() && lift.down();
         r.g403 = rules.g403();
         r.afterEnd = rules.g404() && rules.stopAll();
+    }
+
+    /** {@code MechSources.turretZeroAgeS}. */
+    public double turretZeroAgeS(double tS) {
+        return zero.checked() ? Double.POSITIVE_INFINITY : tS - rehomedS;
     }
 
     private void publishZero(SuperState s) {

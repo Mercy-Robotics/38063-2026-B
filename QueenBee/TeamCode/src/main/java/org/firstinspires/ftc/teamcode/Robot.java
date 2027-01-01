@@ -519,6 +519,7 @@ public final class Robot {
         m.liftSpeedMps = s.liftSpeedMps;
         m.liftMoving = s.lift == SuperState.Lift.MOVING || s.lift == SuperState.Lift.REZERO;
         m.turretZeroValid = s.turretZeroValid;
+        m.turretZeroAgeS = superstructure != null ? superstructure.turretZeroAgeS(ctx.tS) : Double.POSITIVE_INFINITY;
         m.turretZeroRad = s.turretZeroRad;
         m.hoodFeedbackValid = s.hoodFeedbackValid;
         m.hoodRad = s.hoodRad;

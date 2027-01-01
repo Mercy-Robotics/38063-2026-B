@@ -471,13 +471,15 @@ public class SuperstructureRegressionTest {
 
         /** 12 s toward +190 deg by the robot's own zero, through 20 deg so it goes that way round. */
         void sendTo190() {
+            double power = 0.0;
             for (int k = 0; k < 600; k++) {
                 r.sup.mech.turret.hold(Math.toRadians(k < 300 ? 20.0 : 190.0));
                 TurretZero z = r.sup.zero;
-                z.update(r.in.turret.rawCounts, true, 0.0, 0.0, SuperRig.DT);
+                z.update(r.in.turret.rawCounts, true, 0.0, power, SuperRig.DT);
                 r.sup.mech.turret.provenRad = z.provenRad();
-                move(r.sup.mech.turret.update(r.in.turret.rawCounts, z.offsetCounts(), r.in.turret.rawCountsPerS,
-                        z.valid(), 12.0, SuperRig.DT));
+                power = r.sup.mech.turret.update(r.in.turret.rawCounts, z.offsetCounts(), r.in.turret.rawCountsPerS,
+                        z.valid(), 12.0, SuperRig.DT);
+                move(power);
             }
         }
     }
@@ -490,6 +492,9 @@ public class SuperstructureRegressionTest {
             t.sendTo190();
             assertTrue(shortDeg + " deg: it never went there", t.deg > 199.0);
             assertTrue(shortDeg + " deg: power " + t.highStopPower, t.highStopPower <= 0.2 + 1e-9);
+            if (shortDeg > 30.0) { // else it stands so near its goal that it hardly pushes
+                assertFalse(shortDeg + " deg: still pushing", t.r.sup.zero.valid());
+            }
         }
     }
 

@@ -66,6 +66,8 @@ public final class TurretZero {
     public double mustTurnPower = 0.2;
     /** Power one way for this long with fewer than {@link #mustTurnCounts} is a dead encoder (s). VERIFY */
     public double mustTurnS = 0.25;
+    /** As {@link #mustTurnS} at the lower power an unchecked zero allows: an early +200 deg stop (s). VERIFY */
+    public double earlyStopS = 1.0;
     /** About 0.5 deg; the slowest healthy turret moves over ten times as far. */
     public double mustTurnCounts = 30.0;
 
@@ -232,7 +234,8 @@ public final class TurretZero {
     }
 
     private void watchEncoder(long raw, double power, double dtS) {
-        double sign = Math.abs(power) > mustTurnPower ? Math.signum(power) : 0.0;
+        boolean capped = state == State.VALID && !checked && power > 0.9 * mustTurnPower && power <= mustTurnPower + 1e-9;
+        double sign = capped || Math.abs(power) > mustTurnPower ? Math.signum(power) : 0.0;
         if (sign == 0.0 || sign != pushSign || Math.abs(raw - pushRaw) >= mustTurnCounts) {
             pushSign = sign;
             pushRaw = raw;
@@ -241,7 +244,7 @@ public final class TurretZero {
         }
         // a long loop may have sent the power only at its end
         pushS += dtS > 0.0 ? Math.min(dtS, 0.05) : 0.0;
-        if (pushS >= mustTurnS - 1e-9) {
+        if (pushS >= (capped ? earlyStopS : mustTurnS) - 1e-9) {
             oldGood = stuck ? oldGood : state == State.VALID;
             stuck = true;
             encoderDead = true;

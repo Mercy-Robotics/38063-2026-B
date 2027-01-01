@@ -366,6 +366,11 @@ public final class SimWorld {
         turret.lowStopRad = -turret.stopRad + shortRad;
     }
 
+    /** No tag is seen for {@code seconds}. */
+    public void hideTags(double seconds) {
+        tagCamera.dropout(nowNs() * 1e-9, nowNs() * 1e-9 + seconds);
+    }
+
     /** A bump: the pods are lifted for {@code seconds} and the hub IMU reads {@code tiltRad} of pitch meanwhile. */
     public void bump(double seconds, double tiltRad) {
         bumpLeftS = seconds;

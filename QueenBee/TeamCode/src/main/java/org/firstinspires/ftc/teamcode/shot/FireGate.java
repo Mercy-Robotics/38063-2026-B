@@ -119,6 +119,8 @@ public final class FireGate {
             out.block(FireReason.ZERO_INVALID, FireReasons.SUB_MISSING);
         } else if (!in.turretZeroValid) {
             out.block(FireReason.ZERO_INVALID);
+        } else if (in.turretZeroUnchecked && (preset || !ctx.cameraAim)) { // camera aim does not use the zero
+            out.block(FireReason.ZERO_INVALID, FireReasons.SUB_POSE_UNTRUSTED);
         }
         fixTerm(in, preset, out);
 
