@@ -71,6 +71,22 @@ public class IndexMachineTest {
     }
 
     @Test
+    public void theFourthBallTurnsTheRollerBackForAMoment() {
+        known(3);
+        in.collect = true;
+        step();
+        assertTrue(m.intakePower() > 0.0);
+        in.s1PassStart = true;
+        step();
+        assertEquals(4, s.heldCount);
+        assertEquals(m.intakeReversePower, m.intakePower(), 1e-9);
+        for (int i = 0; i < 15; i++) {
+            step();
+        }
+        assertEquals(0.0, m.intakePower(), 1e-9);
+    }
+
+    @Test
     public void s1CountsAtTheStartAndTypesAtTheEnd() {
         known(0);
         in.collect = true;
