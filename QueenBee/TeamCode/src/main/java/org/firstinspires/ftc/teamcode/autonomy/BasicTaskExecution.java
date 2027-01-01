@@ -51,7 +51,14 @@ public final class BasicTaskExecution implements TaskExecution {
 
     /** With this many aboard the capture drive goes slower: S1 sees a ball only 0.19 m in, and two more fit before it. */
     static final int SLOW_HELD = Integer.getInteger("slowHeld", 2);
-    static final double SLOW_CAP = Double.parseDouble(System.getProperty("slowCap", "0.25"));
+    static final double SLOW_CAP = Double.parseDouble(System.getProperty("slowCap", "0.6"));
+
+    /** The third ball in: back off this far for this long with the roller stopped, so no fifth ball follows an unseen fourth. */
+    static final double BACK_OFF_M = Double.parseDouble(System.getProperty("backM", "0.15"));
+    static final double BACK_OFF_S = Double.parseDouble(System.getProperty("backS", "0.4"));
+    private double backS = Double.NaN;
+    private double backX;
+    private double backY;
 
     private final Task task = new Task();
     private Status status = Status.IDLE;
@@ -69,6 +76,7 @@ public final class BasicTaskExecution implements TaskExecution {
         started = false;
         shootH = Double.NaN;
         capturing = false;
+        backS = Double.NaN;
         staged = false;
         emptySinceS = Double.NaN;
         hereX = Double.NaN;
@@ -337,12 +345,27 @@ public final class BasicTaskExecution implements TaskExecution {
     }
 
     private void collect(RobotState s, int held, double tS, Requests req, DriveGoal goal) {
+        double ux = StrictMath.cos(task.headingRad);
+        double uy = StrictMath.sin(task.headingRad);
+        if (Double.isNaN(backS) && BACK_OFF_S > 0.0 && held == RulePlanner.CAPACITY - 1 && held > startHeld) {
+            backS = tS;
+            backX = s.xM - BACK_OFF_M * ux;
+            backY = s.yM - BACK_OFF_M * uy;
+        }
+        if (!Double.isNaN(backS)) {
+            to(goal, DriveGoal.MODE_POSE, backX, backY, task.headingRad);
+            goal.tolM = 0.03;
+            goal.tolRad = 0.1;
+            goal.speedCap = CAPTURE_CAP;
+            if (tS - backS > BACK_OFF_S) {
+                status = Status.SUCCEEDED;
+            }
+            return;
+        }
         if (held >= startHeld + Math.max(1, task.count)) {
             status = Status.SUCCEEDED;
             return;
         }
-        double ux = StrictMath.cos(task.headingRad);
-        double uy = StrictMath.sin(task.headingRad);
         if (!capturing) {
             double behind = (task.xM - s.xM) * ux + (task.yM - s.yM) * uy;
             double off = Math.abs((task.yM - s.yM) * ux - (task.xM - s.xM) * uy);
