@@ -185,9 +185,12 @@ public final class GateCrank {
                 power = feedPower;
                 advance(dt, feedPower);
                 if (s2Edge) {
-                    phase = releasePhase;
-                    phaseKnown = true;
-                    edgeSeen = true;
+                    // only the first ball of a turn is surely at the release point: a later one must not move the phase
+                    if (!edgeSeen) {
+                        phase = releasePhase;
+                        phaseKnown = true;
+                        edgeSeen = true;
+                    }
                     event = Event.RELEASED;
                 }
                 // a ball that rests with a hole on S2 shows no edge; with a known phase the turn still ends after one turn,

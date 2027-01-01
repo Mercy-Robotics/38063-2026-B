@@ -144,6 +144,35 @@ public class GateCrankTest {
         assertTrue("the phase estimate never runs away", g.phase() <= 1.0);
     }
 
+    /**
+     * The turns the crank is sent on after loop {@code edgeLoop}'s S2 edge, until it says CLOSED; {@code balls} edges,
+     * three loops apart.
+     */
+    private static double travelAfterEdge(GateCrank g, int edgeLoop, int balls) {
+        assertTrue(g.feed(0.0, false));
+        double travel = 0.0;
+        for (int k = 1; k < 500 && g.state() != GateCrank.State.IDLE || k == 1; k++) {
+            boolean edge = k >= edgeLoop && (k - edgeLoop) % 3 == 0 && (k - edgeLoop) / 3 < balls;
+            g.update(k * DT, DT, edge, false);
+            if (k >= edgeLoop) {
+                travel += g.rateTurnsPerS * g.power() / g.feedPower * DT;
+            }
+        }
+        assertTrue(g.closed());
+        return travel;
+    }
+
+    /** Only the first ball of a stream is at the release point: a later edge must not move the phase back. */
+    @Test
+    public void aStreamOfBallsInOneTurnStillEndsWithTheFingerClosed() {
+        int edgeLoop = (int) Math.round(new GateCrank().releasePhase / new GateCrank().rateTurnsPerS / DT);
+        for (int balls = 1; balls <= 4; balls++) {
+            GateCrank g = new GateCrank();
+            double turn = g.releasePhase + travelAfterEdge(g, edgeLoop, balls);
+            assertEquals(balls + " balls", 1.0, turn, g.rateTurnsPerS * DT + 1e-9);
+        }
+    }
+
     @Test
     public void aHaltedTurnIsNotClosed() {
         GateCrank g = new GateCrank();
