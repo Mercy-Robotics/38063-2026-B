@@ -24,8 +24,6 @@ final class HardwareLoop {
     boolean imuFast;
     /** This loop's match phase: IOs with blocking calls run them only outside RUNNING. */
     MatchInputs.Phase phase = MatchInputs.Phase.INIT;
-    /** A TeleOp OpMode: the hub IO keeps looking for a lost Expansion Hub. */
-    boolean teleOp;
 
     HardwareLoop(Clock clock) {
         this.clock = clock;

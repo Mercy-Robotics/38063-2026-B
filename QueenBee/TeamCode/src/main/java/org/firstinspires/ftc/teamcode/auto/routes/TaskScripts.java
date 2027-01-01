@@ -110,9 +110,9 @@ public final class TaskScripts {
         // balls are the 3 NECTAR that the first TIP dropped, beside the last shot spot: the partner's row is 3 s farther
         out.add(new Script(THREE_TIP_RECORD, "Three TIPs, record order: GARDEN, rear FLOWER, wall FLOWER, first TIP's NECTAR, PARK",
                 FieldPoints.GL_START)
-                .shootAll(PlanField.SPOT_GL).garden()
-                .shootAll(PlanField.SPOT_FR_PRE).pull(REAR_FLOWER).pull(WALL_FLOWER)
-                .shootAll(PlanField.SPOT_A2).facing(Lanes.SPILL_X_M, 0.46, -StrictMath.PI / 2.0).spillRow()
+                .shootAll(PlanField.SPOT_GL).pull(WALL_FLOWER)
+                .shootAll(PlanField.SPOT_FR_PRE).pull(REAR_FLOWER)
+                .spillRow().shootAll(PlanField.SPOT_A2).facing(Lanes.SPILL_X_M, 0.46, -StrictMath.PI / 2.0).spillRow()
                 .shootAll(PlanField.SPOT_A2).park(ParkSpots.LOW));
         return out;
     }

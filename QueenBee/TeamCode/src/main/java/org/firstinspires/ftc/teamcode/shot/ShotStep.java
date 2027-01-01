@@ -34,6 +34,8 @@ public final class ShotStep {
 
     /** Fire held: the robot stops about this much of its speed farther on (s). */
     private static final double STOP_S = 0.15;
+    /** No tag of the HIVE for this long when a TIP is overdue: the camera looks elsewhere (s). */
+    private static final double UNSEEN_S = 0.5;
     private final ShotParams params;
     private final TuningView view;
     private final ShotInputs in = new ShotInputs();
@@ -68,6 +70,7 @@ public final class ShotStep {
     private int goalCell = -1;
     private final MechSources src = new MechSources();
     private final IndexerPowerLimit indexerLimit = new IndexerPowerLimit();
+    private final int slotDirection;
     private long lastImuSampleNs;
     private double imuPeriodS;
     private long lastWheelSampleNs;
@@ -82,6 +85,7 @@ public final class ShotStep {
                     ShotSurfaceRebuild.Carry carry, ShotSurfaceSource source) {
         this.params = params;
         this.view = view;
+        slotDirection = view == null ? -1 : view.slotOf("Indexer.DIRECTION_VERIFIED", 0);
         if (view != null) {
             params.bind(view);
             params.fill(view);
@@ -278,7 +282,10 @@ public final class ShotStep {
             }
         }
         if (hives.confidence(hive) > HiveModel.UNKNOWN) { // before that the side is only a start value, not a TIP
-            cells.update(in.tNowS, hives.audUp(hive), in.hiveMidTip);
+            if (cells.overdue(in.tNowS)) {
+                hives.tipUnseen(hive, nowNs - (long) (UNSEEN_S * 1e9));
+            }
+            cells.update(in.tNowS, hives.audUp(hive), in.hiveMidTip && hives.midTip(hive, nowNs));
         }
         in.tipDue = cells.hold(in.tNowS, m.opModeKind == MatchInputs.Kind.TELEOP, in.timeLeftS);
         if (src.feedWindowOpen || mode.isPreset() || in.target.kind != ShotTarget.KIND_HIVE_CELL) {
@@ -453,6 +460,7 @@ public final class ShotStep {
         in.ehLost = io.hub.ehLink != HubInputs.Link.LINK_OK;
         in.batteryV = io.hub.batteryV;
         in.batteryValid = io.hub.batteryV > 0.0;
+        indexerLimit.directionVerified = view == null || view.getBoolean(slotDirection);
         indexerLimit.update(t, io.hub);
         in.feedFrac = in.batteryValid ? indexerLimit.feedFrac(io.hub.batteryV) : 1.0;
 

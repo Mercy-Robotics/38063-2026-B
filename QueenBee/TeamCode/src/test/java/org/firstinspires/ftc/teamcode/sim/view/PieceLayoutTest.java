@@ -45,7 +45,7 @@ public class PieceLayoutTest {
     /** Preloads one POLLEN and opens the gate until it is launched; returns the ball. */
     private static Ball launchOne(BallWorld w, RobotTruth.Simple r) {
         Ball b = w.preload(Ball.POLLEN, Alliance.RED);
-        r.indexerMps = 0.5;
+        r.indexerMps = 2.0;
         r.wheelMain = 300.0;
         run(w, 0.5);
         r.gate = 1.0;
@@ -76,7 +76,7 @@ public class PieceLayoutTest {
         int pathId = layout.slotId(b.id);
         assertTrue(pathId > 0);
         assertEquals(PieceLayout.PATH, stateOf(layout, PieceLayout.POLLEN, pathId));
-        r.indexerMps = 0.5;
+        r.indexerMps = 2.0;
         r.wheelMain = 300.0;
         run(w, 0.5);
         r.gate = 1.0;

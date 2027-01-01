@@ -62,7 +62,7 @@ public class FlowerDrainTest {
         r[0].shovelAlpha = 0.0;
         BallWorldTest.run(w, 0.1);
         r[0].intakeMps = 1.0;
-        r[0].indexerMps = 0.5;
+        r[0].indexerMps = 2.0;
         BallWorldTest.run(w, 2.0);
         assertEquals("flat, roller on", 0, w.drain().drainedTotal);
         r[0].intakeMps = 0.0;
@@ -83,7 +83,7 @@ public class FlowerDrainTest {
         r[0].shovelAlpha = 0.0;
         BallWorldTest.run(w, 0.1);
         r[0].intakeMps = 1.0;
-        r[0].indexerMps = 0.5;
+        r[0].indexerMps = 2.0;
         r[0].shovelAlpha = DRAIN_DEG;
         FlowerDrain d = w.drain();
         BallWorldTest.run(w, FlowerDrain.FIRST_S - 0.01);

@@ -106,6 +106,13 @@ public final class SimTruth {
     public static final double NECTAR_KG = 0.0413;
     /** POLLEN mass (kg). Range 0.024 to 0.026, DATASHEET (as above). */
     public static final double POLLEN_KG = 0.025;
+    /** Stiffness of a ball squeezed between two flats (N/m). CALC: a thin polyethylene shell (Reissner, two poles in
+     * series) of the ball's mass and size, 1.7 mm thick, modulus 250 MPa. Range 15000 to 90000 (150 to 900 MPa); nobody
+     * has squeezed one. */
+    public static final double BALL_STIFFNESS = Double.parseDouble(System.getProperty("ballK", "25000"));
+    /** A squeezed ball that gets free leaves no faster than this (m/s). GUESS, 1 to 4: most of the squeeze is lost in
+     * friction on the way out. */
+    public static final double SQUEEZE_MPS = 2.0;
     /** Time for field staff to put back a ball that left the field (s). Range 2 to 10, GUESS. */
     public static final double RETURN_S = 4.0;
 

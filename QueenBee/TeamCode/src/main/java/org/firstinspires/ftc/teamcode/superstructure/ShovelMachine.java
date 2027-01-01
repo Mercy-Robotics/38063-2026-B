@@ -46,6 +46,8 @@ public final class ShovelMachine {
         public boolean disabled;
         /** STOP, a rule stop, or a FATAL: nothing new moves, and nothing is let fall. */
         public boolean stopped;
+        /** The clearance guard sent nothing last loop: the bail stands still because it must. */
+        public boolean blocked;
         public boolean liftDown;
         public boolean s2Fault;
         /** Distance beyond the docked range (m); NaN when unknown. */
@@ -117,6 +119,7 @@ public final class ShovelMachine {
     private double pullStartS;
     private boolean stowSeated;
     private double stillSinceS = Double.NaN;
+    private boolean meanFresh;
     private double stillRefRad = Double.NaN;
     private double drainAlphaRad;
     private double stageSinceS;
@@ -273,6 +276,10 @@ public final class ShovelMachine {
             wasStopped = false;
             go(state, in.tS);
             stageSinceS = Double.NaN;
+        }
+        if (in.blocked && !docked()) {
+            // no stall and no timeout counts against a move that was never sent
+            go(state, in.tS);
         }
         if (feedbackLess && (docked() || state == SuperState.Shovel.SWEEP_OUT)) {
             // the feedback went missing out of STOW and GATE
@@ -587,14 +594,18 @@ public final class ShovelMachine {
         if (Double.isNaN(stillRefRad) || Math.abs(s - stillRefRad) > seatStillBandRad) {
             stillRefRad = s;
             stillSinceS = tS;
-            shovel.restartMean();
+            meanFresh = false;
             return false;
         }
-        return tS - stillSinceS >= seatStillS - 1e-9;
+        if (!meanFresh && tS - stillSinceS >= seatStillS - 1e-9) {
+            // the end of the swing is inside the still band too: a mean with it in is up to 4 servo deg off
+            shovel.restartMean();
+            meanFresh = true;
+        }
+        return tS - stillSinceS >= 2.0 * seatStillS - 1e-9;
     }
 
     private void fault(double tS) {
-        System.out.printf("SHOVELFAULT %.2f %s %s alpha %.1f at %s%n", tS, state, refusal, Math.toDegrees(shovel.alphaRad()), new Throwable().getStackTrace()[1].getLineNumber());
         faultLatched = true;
         go(SuperState.Shovel.FAULT, tS);
         shovel.limp();

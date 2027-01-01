@@ -94,7 +94,7 @@ public class ForcedParkSimTest {
     private static void still(TeleOpRun run) {
         Referee ref = run.balls.referee();
         String rep = ref.report(run.name, run.balls);
-        assertEquals(run.name + ": moving or powered after 0:00\n" + rep, 0, ref.fouls(Referee.Rule.G404));
+        assertEquals(run.name + ": moving or powered after 0:00" + TRAIL + "\n" + rep, 0, ref.fouls(Referee.Rule.G404));
         assertTrue(run.name + ": not at rest", run.speed() < Referee.MOVING_MPS);
         assertTrue(run.name + ": lift up at the end", run.world.liftM() < 0.02);
         assertEquals(run.name + ": a stack left on the bed", 0, run.balls.drain().bedBalls);

@@ -337,9 +337,9 @@ public final class Bindings {
     }
 
     private static void flowerCheck(List<Row> t, OpMode o) {
-        add(t, o, Phase.INIT, ALL, Control.LEFT_TRIGGER, Pad.ONE, Kind.PRESS, Job.FLOWER_CHECK, "FLOWER check",
-                "Camera FLOWER check on or off (shown in INIT): off if any FLOWER pipe is yellow. Kept until the app"
-                        + " restarts.");
+        add(t, o, Phase.INIT, ALL, Control.LEFT_TRIGGER, Pad.ONE, Kind.HOLD_1S, Job.FLOWER_CHECK, "FLOWER check",
+                "Hold 1 s: camera FLOWER check on or off (shown in INIT): off if any FLOWER pipe is yellow. Kept until"
+                        + " the app restarts.");
     }
 
     private static void auto(List<Row> t) {

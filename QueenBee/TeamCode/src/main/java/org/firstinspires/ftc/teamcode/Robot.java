@@ -473,7 +473,7 @@ public final class Robot {
         shot.initLine(sb);
         int s = tuning.slotOf("Pit.DISABLE_FLOWER_CHECK", 0);
         sb.append("\nFLOWER camera check: ").append(tuning.getBoolean(s) ? "OFF" : "ON")
-                .append(" (LT; off if a pipe is yellow)");
+                .append(" (hold LT 1 s; off if a pipe is yellow)");
     }
 
     public LocalizationStep localization() {
@@ -692,7 +692,7 @@ public final class Robot {
             drive.safe();
             parts.drive().applyOutputs(drive);
             if (phase == MatchInputs.Phase.STOPPED) {
-                outputs.safeMechanisms();
+                outputs.safePowers(); // the shovel's stop output holds a moving bail where it is
                 parts.turret().applyOutputs(outputs.turret);
                 parts.shooter().applyOutputs(outputs.shooter);
                 parts.indexer().applyOutputs(outputs.indexer);
@@ -701,6 +701,7 @@ public final class Robot {
                 parts.lift().applyOutputs(outputs.lift);
             }
         }
+        parts.hub().endOutputs(phase == MatchInputs.Phase.STOPPED);
         parts.odometry().applyOutputs(outputs.odometry);
         parts.imu().applyOutputs(outputs.imu);
         parts.walls().applyOutputs(outputs.walls);

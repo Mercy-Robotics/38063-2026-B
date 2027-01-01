@@ -48,7 +48,7 @@ public class ShotSolutionLogTest {
                 "TURRET_CLAMPED", "HOOD_OFF_TARGET", "ZERO_INVALID", "NO_RECENT_FIX", "TOO_FAST", "TURNING_TOO_FAST",
                 "ACCEL_TOO_HIGH", "LIFT_MOVING", "NO_BALL_STAGED", "HIVE_TIPPING", "OUTSIDE_ENVELOPE", "LOOP_OVERRUN",
                 "SURFACE_REBUILDING", "EH_LOST", "GATE_FAULT", "LOW_BATTERY", "HOLD_FIRE", "RULE_LOCK", "VERIFY_STALE",
-                "UNCALIBRATED"};
+                "UNCALIBRATED", "FEED_SHORT"};
         assertEquals(names.length, FireReason.values().length);
         for (int i = 0; i < names.length; i++) {
             FireReason r = FireReason.of(i);

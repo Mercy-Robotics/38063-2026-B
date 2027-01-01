@@ -77,10 +77,15 @@ public final class CellCount {
         } else if (Double.isNaN(midTipSinceS)) {
             midTipSinceS = tS;
         }
-        if (full() && !midTip && tS >= showsByS) {
+        if (overdue(tS) && !midTip) {
             // no TIP: some missed. AUTO has no time to come back for the rest: a whole volley more; TELEOP: any one ball
             thirds = TIP_THIRDS - (auto ? RuleGuards.MAX_CONTROL * POLLEN_THIRDS : 1);
         }
+    }
+
+    /** A due TIP must show by now. */
+    public boolean overdue(double tS) {
+        return full() && tS >= showsByS;
     }
 
     /** Enough balls are in it or in the air: a TIP is due. */

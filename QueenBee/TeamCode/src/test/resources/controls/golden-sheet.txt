@@ -8,7 +8,7 @@ QB TeleOp | AUTO_SCORE | 1 right_bumper hold init AUTONOMOUS
 QB TeleOp | AUTO_SCORE | 1 dpad_up press init Balls +1
 QB TeleOp | AUTO_SCORE | 1 dpad_down press init Balls -1
 QB TeleOp | AUTO_SCORE | 1 right_stick_button hold init Zero confirm
-QB TeleOp | AUTO_SCORE | 1 left_trigger press init FLOWER check
+QB TeleOp | AUTO_SCORE | 1 left_trigger hold init FLOWER check
 QB TeleOp | AUTO_SCORE | 1 left_stick axis Drive
 QB TeleOp | AUTO_SCORE | 1 right_stick_x axis Turn
 QB TeleOp | AUTO_SCORE | 1 right_trigger hold Score spot
@@ -40,7 +40,7 @@ QB TeleOp | AIM_ASSIST | 1 right_bumper hold init AUTONOMOUS
 QB TeleOp | AIM_ASSIST | 1 dpad_up press init Balls +1
 QB TeleOp | AIM_ASSIST | 1 dpad_down press init Balls -1
 QB TeleOp | AIM_ASSIST | 1 right_stick_button hold init Zero confirm
-QB TeleOp | AIM_ASSIST | 1 left_trigger press init FLOWER check
+QB TeleOp | AIM_ASSIST | 1 left_trigger hold init FLOWER check
 QB TeleOp | AIM_ASSIST | 1 left_stick axis Drive
 QB TeleOp | AIM_ASSIST | 1 right_stick_x axis Turn
 QB TeleOp | AIM_ASSIST | 1 right_trigger hold Fire
@@ -72,7 +72,7 @@ QB TeleOp | MANUAL | 1 right_bumper hold init AUTONOMOUS
 QB TeleOp | MANUAL | 1 dpad_up press init Balls +1
 QB TeleOp | MANUAL | 1 dpad_down press init Balls -1
 QB TeleOp | MANUAL | 1 right_stick_button hold init Zero confirm
-QB TeleOp | MANUAL | 1 left_trigger press init FLOWER check
+QB TeleOp | MANUAL | 1 left_trigger hold init FLOWER check
 QB TeleOp | MANUAL | 1 left_stick axis Drive
 QB TeleOp | MANUAL | 1 right_stick_x axis Turn
 QB TeleOp | MANUAL | 1 right_trigger hold Fire preset
@@ -105,7 +105,7 @@ QB TeleOp | AUTONOMOUS | 1 right_bumper hold init AUTONOMOUS
 QB TeleOp | AUTONOMOUS | 1 dpad_up press init Balls +1
 QB TeleOp | AUTONOMOUS | 1 dpad_down press init Balls -1
 QB TeleOp | AUTONOMOUS | 1 right_stick_button hold init Zero confirm
-QB TeleOp | AUTONOMOUS | 1 left_trigger press init FLOWER check
+QB TeleOp | AUTONOMOUS | 1 left_trigger hold init FLOWER check
 QB TeleOp | AUTONOMOUS | 1 left_stick axis Drive
 QB TeleOp | AUTONOMOUS | 1 right_stick_x axis Turn
 QB TeleOp | AUTONOMOUS | 1 right_trigger hold Score spot
@@ -135,7 +135,7 @@ QB Manual TeleOp | MANUAL | 1 right_trigger press init Start pose
 QB Manual TeleOp | MANUAL | 1 dpad_up press init Balls +1
 QB Manual TeleOp | MANUAL | 1 dpad_down press init Balls -1
 QB Manual TeleOp | MANUAL | 1 right_stick_button hold init Zero confirm
-QB Manual TeleOp | MANUAL | 1 left_trigger press init FLOWER check
+QB Manual TeleOp | MANUAL | 1 left_trigger hold init FLOWER check
 QB Manual TeleOp | MANUAL | 1 left_stick axis Drive
 QB Manual TeleOp | MANUAL | 1 right_stick_x axis Turn
 QB Manual TeleOp | MANUAL | 1 right_trigger hold Fire preset
@@ -167,4 +167,4 @@ QB Auto | - | 1 y press init Options
 QB Auto | - | 1 right_stick_button hold init Zero confirm
 QB Auto | - | 1 x hold init Route check
 QB Auto | - | 1 left_stick_button hold init Override
-QB Auto | - | 1 left_trigger press init FLOWER check
+QB Auto | - | 1 left_trigger hold init FLOWER check

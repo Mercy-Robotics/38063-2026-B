@@ -169,6 +169,23 @@ public class ShovelMachineTest {
     }
 
     @Test
+    public void aBlockedMoveNeverFaultsAndStillFaultsOnceItMayMove() {
+        servoDeg = shovel.servoDegFor(4.0);
+        in.blocked = true;
+        for (int k = 0; k < 500; k++) {
+            step();
+            servoDeg = shovel.servoDegFor(4.0); // the guard sends nothing: the bail stays
+            assertEquals(SuperState.Shovel.STOW, m.state());
+        }
+        in.blocked = false;
+        for (int k = 0; k < 200 && !m.faulted(); k++) {
+            step();
+            servoDeg = shovel.servoDegFor(4.0); // a servo that does not turn
+        }
+        assertTrue(m.faulted());
+    }
+
+    @Test
     public void stopCancelsAPullAndKeepsASettledShovelAsItIs() {
         seatStow();
         step();
