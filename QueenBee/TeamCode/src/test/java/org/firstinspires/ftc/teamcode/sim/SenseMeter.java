@@ -88,7 +88,7 @@ public final class SenseMeter {
         }
         ballCount(r.world.balls, s.sup);
         boolean moving = r.world.hives().movingAt(0, r.world.nowNs());
-        movingTags += moving && q.record(QbLocalizer.REC_TAG).accepted && (q.tagOut().tagMask & RED_TAGS) != 0 ? 1 : 0;
+        movingTags += moving && q.record(QbLocalizer.REC_TAG).accepted && (q.tagOut().tagMask & (r.world.options.alliance == Alliance.RED ? RED_TAGS : ~RED_TAGS)) != 0 ? 1 : 0;
         double sig = s.loc.positionSigmaM();
         overclaim += posErr[n - 1] > 3.0 * sig ? 1 : 0;
         if (Boolean.getBoolean("senseLog") && posErr[n - 1] > 0.03 && t > nextLogS) {
@@ -136,31 +136,32 @@ public final class SenseMeter {
 
     private void hives(MatchRunner r, double t) {
         HiveModel m = r.robot.localization().hives();
+        int ours = r.world.options.alliance == Alliance.RED ? 0 : 1;
         for (int h = 0; h < 2; h++) {
             boolean up = r.world.hives().audUpAt(h, r.world.nowNs());
             if (started && up != truthUp[h]) {
-                if (!Double.isNaN(flipS[h]) && h == 0) {
+                if (!Double.isNaN(flipS[h]) && h == ours) {
                     tipsMissed++;
                 }
                 flipS[h] = t;
-                tipsTrue += h == 0 ? 1 : 0;
+                tipsTrue += h == ours ? 1 : 0;
             }
             truthUp[h] = up;
-            if (h == 0) {
-                boolean wrong = m.audUp(0) != up || m.confidence(0) <= HiveModel.UNKNOWN;
+            if (h == ours) {
+                boolean wrong = m.audUp(h) != up || m.confidence(h) <= HiveModel.UNKNOWN;
                 if (wrong && !Double.isNaN(lastS)) {
                     wrongUpS += t - lastS;
                 }
-                if (!wrong && !Double.isNaN(flipS[0])) {
-                    double d = t - flipS[0];
+                if (!wrong && !Double.isNaN(flipS[h])) {
+                    double d = t - flipS[h];
                     tipSumS += d;
                     tipWorstS = Math.max(tipWorstS, d);
                     tipLog.append(String.format("%.2f ", d));
-                    flipS[0] = Double.NaN;
+                    flipS[h] = Double.NaN;
                 }
             }
         }
-        falseTips = m.tips(0);
+        falseTips = m.tips(ours);
         started = true;
     }
 
@@ -227,7 +228,7 @@ public final class SenseMeter {
             if (b.where != Ball.Where.FLOOR) {
                 continue;
             }
-            boolean ours = b.piece == Ball.POLLEN || b.color == Alliance.RED; // what the robot may pick up
+            boolean ours = b.piece == Ball.POLLEN || b.color == world.options.alliance; // what the robot may pick up
             ballTruth++;
             ballTruthOurs += ours ? 1 : 0;
             BallKind k = b.piece == Ball.POLLEN ? BallKind.POLLEN

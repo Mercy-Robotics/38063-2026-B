@@ -70,16 +70,30 @@ public final class FullMatch {
     static boolean left;
     static final ShotLog SHOTS = new ShotLog();
     static boolean parked;
+    /** -Dblue=true: we are BLUE. The field is the RED one turned half a turn, and our HIVE is the other one. */
+    public static final Alliance AL = Boolean.getBoolean("blue") ? Alliance.BLUE : Alliance.RED;
+    private static final Alliance THEM = AL == Alliance.RED ? Alliance.BLUE : Alliance.RED;
+    static final int HIVE = AL == Alliance.RED ? 0 : 1;
+
+    /** A RED-frame x or y in the field frame, and back. */
+    static double flip(double v) {
+        return AL == Alliance.RED ? v : FieldConfig.FIELD_SIZE_M - v;
+    }
+
+    /** The same for a heading (rad). */
+    static double flipH(double h) {
+        return AL == Alliance.RED ? h : h + Math.PI;
+    }
     static int autoG402;
 
     /** AUTO, the 8 s transition, and the self-driving TELEOP on one field. */
     static void full(long seed, int choice) {
         MatchRunner r = auto(seed, choice);
         BallWorld w = r.world.balls();
-        int autoTips = w.hives().tipsBy(0);
-        parked = org.firstinspires.ftc.teamcode.sim.ball.Referee.inOwnLoadingZone(w.robot(), Alliance.RED);
+        int autoTips = w.hives().tipsBy(HIVE);
+        parked = org.firstinspires.ftc.teamcode.sim.ball.Referee.inOwnLoadingZone(w.robot(), AL);
         AutoReferee end = new AutoReferee(0.0);
-        end.end(r.world.chassis.xM, r.world.chassis.yM);
+        end.end(flip(r.world.chassis.xM), flip(r.world.chassis.yM));
         left = end.left();
         r.phase(MatchInputs.Phase.STOPPED);
         r.loop();
@@ -103,14 +117,14 @@ public final class FullMatch {
         final String[] last = {""};
         final double[] said = {-9};
         t.run.perLoop(() -> {
-            String now = w.controlled() + "/" + w.launcher().made + "/" + w.hives().tipsBy(0) + "/" + w.launcher().launches;
+            String now = w.controlled() + "/" + w.launcher().made + "/" + w.hives().tipsBy(HIVE) + "/" + w.launcher().launches;
             if (!now.equals(last[0]) || t.run.sinceStartS() - said[0] > 3.0) {
                 last[0] = now;
                 said[0] = t.run.sinceStartS();
                 org.firstinspires.ftc.teamcode.superstructure.SuperState u = t.run.sup();
                 System.out.printf("  T%6.2f at (%.2f, %.2f, %.0f) est (%.2f, %.2f) ctl %d held %d made %d/%d tips %d up %d shovel %.0f %s auto %s pts %d zero %s turret %.0f %s%n", t.run.sinceStartS(), t.run.x(), t.run.y(),
-                        Math.toDegrees(t.run.heading()), t.run.runner.robot.state().xM, t.run.runner.robot.state().yM, w.controlled(), u.heldCount, w.launcher().made, w.launcher().launches, w.hives().tipsBy(0),
-                        w.hives().upCellCount(0, r.world.nowNs()), r.world.shovelAlphaDeg(), u.goal, t.autonomy.state(), w.referee().points(), u.turretZeroValid, Math.toDegrees(r.world.turretRad()), u.aim + " " + why(t.run.runner.robot.state().fire));
+                        Math.toDegrees(t.run.heading()), t.run.runner.robot.state().xM, t.run.runner.robot.state().yM, w.controlled(), u.heldCount, w.launcher().made, w.launcher().launches, w.hives().tipsBy(HIVE),
+                        w.hives().upCellCount(HIVE, r.world.nowNs()), r.world.shovelAlphaDeg(), u.goal, t.autonomy.state(), w.referee().points(), u.turretZeroValid, Math.toDegrees(r.world.turretRad()), u.aim + " " + why(t.run.runner.robot.state().fire));
             }
         });
         final int[] n = {w.launcher().launches, 0, 0, 0, 0};
@@ -137,28 +151,15 @@ public final class FullMatch {
                 n[1] += r.world.liftM() > 0.075 ? 1 : 0;
                 n[2] += Math.hypot(c.vxMps, c.vyMps) > 0.1 ? 1 : 0;
             }
-            double want = Math.atan2((r.world.hives().audUpAt(0, r.world.nowNs()) ? 1.4 : 2.2) - c.yM, FieldConfig.HIVE_RED_CENTER_X_M - c.xM) - c.headingRad - Math.PI;
+            double want = Math.atan2((r.world.hives().audUpAt(HIVE, r.world.nowNs()) ? 1.4 : 2.2) - c.yM, (AL == Alliance.RED ? FieldConfig.HIVE_RED_CENTER_X_M : FieldConfig.HIVE_BLUE_CENTER_X_M) - c.xM) - c.headingRad - Math.PI;
             n[3]++;
             n[4] += Math.abs(Math.toDegrees(Math.IEEEremainder(want - r.world.turretRad(), 2 * Math.PI))) < 15 ? 1 : 0;
         });
         TimeBudget budget = new TimeBudget();
         t.run.perLoop(() -> budget.tick(t.run.runner, t.autonomy, t.seen, t.run.sinceStartS()));
         t.run.perLoop(() -> SHOTS.tick(r.world, t.run.runner.robot.state()));
-        final String[] g = {""};
-        t.run.perLoop(() -> {
-            org.firstinspires.ftc.teamcode.superstructure.SuperState u = t.run.sup();
-            int ctl = w.controlled();
-            org.firstinspires.ftc.teamcode.sim.ball.RobotTruth q = w.robot();
-            String key = ctl + " bed " + w.drain().bedBalls + " held " + u.heldCount + " known " + u.countKnown + " limit " + u.limitCount() + " index " + u.index
-                    + " goal " + u.goal + " shovel " + u.shovel + " task " + t.autonomy.executor().current().kind + " intake " + Math.signum(Math.round(q.intakeSurfaceMps() * 10)) + " jam " + u.jam[0].state;
-            if (!key.equals(g[0]) && (ctl >= 3 || w.drain().bedBalls > 0)) {
-                System.out.printf("G %.3f ctl %s | at %.2f %.2f h %.0f v %.2f a %.0f turret %.0f%n", r.world.nowNs() * 1e-9, key, t.run.x(), t.run.y(), Math.toDegrees(t.run.heading()),
-                        Math.hypot(r.world.chassis.vxMps, r.world.chassis.vyMps), r.world.shovelAlphaDeg(), Math.toDegrees(r.world.turretRad()));
-                g[0] = key;
-            }
-        });
         t.run.init(7.9);
-        System.out.println("AUTO TIPs settled in the transition (10.5.B): " + (w.hives().tipsBy(0) - autoTips));
+        System.out.println("AUTO TIPs settled in the transition (10.5.B): " + (w.hives().tipsBy(HIVE) - autoTips));
         t.run.start();
         t.run.playToEnd(); SHOTS.end();
         org.firstinspires.ftc.teamcode.sim.ball.Referee f = w.referee();
@@ -170,7 +171,7 @@ public final class FullMatch {
         }
         int total = f.points() + (left ? 3 : 0) + (parked ? 5 : 0);
         sense.print("TELEOP");
-        budget.print(w.hives().tipsBy(0) - autoTips);
+        budget.print(w.hives().tipsBy(HIVE) - autoTips);
         System.out.println("MOVING " + why + " lift top " + top[0]);
         System.out.printf("FULL seed %d choice %d: %d points = %d TIPs (%d in AUTO), %d in the up CELL, GARDEN %d, LEAVE %s, AUTO PARK %s, PARK %s | made %d/%d | TELEOP shots lift up %d, moving %d, turret on HIVE %d%% | fouls %s%n", seed, choice, total, f.tips, autoTips,
                 f.cellBalls, f.gardenBalls, left, parked, f.parked, w.launcher().made, w.launcher().launches, n[1], n[2], 100 * n[4] / n[3], b.length() == 0 ? "none" : b);
@@ -196,7 +197,8 @@ public final class FullMatch {
         RobotHooks hooks = AutoWiring.hooks(null, KineticPort.NONE, new RobotHooks(), world);
         AutoRequestSource src = (AutoRequestSource) hooks.requests;
         SimWorld.Options o = Scenarios.teleopOptions(seed);
-        o.start(PlanField.START_X, PlanField.START_Y, PlanField.START_H);
+        o.alliance(AL);
+        o.start(flip(PlanField.START_X), flip(PlanField.START_Y), flipH(PlanField.START_H));
         MatchRunner r = new MatchRunner(o, SimTiming.Mode.CHARGED, KineticPort.NONE, hooks);
         r.kind(MatchInputs.Kind.AUTO);
         r.phase(MatchInputs.Phase.INIT);
@@ -211,10 +213,10 @@ public final class FullMatch {
         BallWorld w = r.world.balls();
         FieldBalls.matchStart(w, 4);
         if (!PARTNER) {
-            noShow(w, Alliance.RED, 4);
+            noShow(w, AL, 4);
         }
-        noShow(w, Alliance.BLUE, 8);
-        truth.bind(r.world, Alliance.RED, o.redHiveAudUp);
+        noShow(w, THEM, 8);
+        truth.bind(r.world, AL, AL == Alliance.RED ? o.redHiveAudUp : o.blueHiveAudUp);
         Arena arena = Arena.attach(r.world);
         RecordPartner partner = PARTNER ? RecordPartner.add(arena) : null;
         src.setChoice(choice);
@@ -245,7 +247,7 @@ public final class FullMatch {
             if (rec != null) {
                 rec.tick();
             }
-            truth.bind(r.world, Alliance.RED, r.world.hives().audUpAt(0, r.world.nowNs()));
+            truth.bind(r.world, AL, r.world.hives().audUpAt(HIVE, r.world.nowNs()));
             if (TRACE && r.loopCount() % 5 == 0 && src.matchTimeS() < 7) {
                 org.firstinspires.ftc.teamcode.superstructure.SuperState u = r.robot.state().sup;
                 StringBuilder b = new StringBuilder();
@@ -254,9 +256,9 @@ public final class FullMatch {
                 }
                 System.out.printf("   t%.2f ph %d asked %s hold %s goal %s fire %s aim %s shovel %s staged %s ref %s ok %d %s p %.2f dist %.3f%n", src.matchTimeS(), src.executor().phase(), r.robot.state().requests.fireAsked, r.robot.state().requests.holdFire, u.goal, u.fire, u.aim, u.shovel + "/" + u.shovelPose, u.ballStaged, b, r.robot.state().fire.loopsOk, r.robot.state().fire.first(), r.robot.state().fire.pMake, src.executor().distanceToGoal());
             }
-            boolean say = src.tasksStarted() != tasks || w.hives().tipsBy(0) != tips || w.launcher().made != made || w.controlled() != ctl;
+            boolean say = src.tasksStarted() != tasks || w.hives().tipsBy(HIVE) != tips || w.launcher().made != made || w.controlled() != ctl;
             tasks = src.tasksStarted();
-            tips = w.hives().tipsBy(0);
+            tips = w.hives().tipsBy(HIVE);
             made = w.launcher().made;
             ctl = w.controlled();
             if (src.executor().status() != st) {
@@ -275,7 +277,7 @@ public final class FullMatch {
             if (say) {
                 System.out.printf("%5.2f task %d %s:" + src.executor().current().targetId + " h" + r.robot.state().sup.heldCount + " ph" + src.executor().phase() + " | at (%.2f, %.2f, %.0f) ctl %d made %d tips %d up %d shovel %s flower %d/%d%n", src.matchTimeS(), tasks,
                         (src.executor().current() == null ? "-" : src.executor().current().kind), r.world.chassis.xM, r.world.chassis.yM, Math.toDegrees(r.world.chassis.headingRad), ctl, made, tips,
-                        w.hives().upCellCount(0, r.world.nowNs()), String.format("%.0f", r.world.shovelAlphaDeg()), w.drain().pollen[0], w.drain().pollen[1]);
+                        w.hives().upCellCount(HIVE, r.world.nowNs()), String.format("%.0f", r.world.shovelAlphaDeg()), w.drain().pollen[0], w.drain().pollen[1]);
                 org.firstinspires.ftc.teamcode.superstructure.SuperState u = r.robot.state().sup;
                 System.out.printf("        held %d known %s zero %s aim %s fire %s gate %s lift %s why %s%n", u.heldCount, u.countKnown, u.turretZeroValid, u.aim, u.fire, u.gate, u.lift, loc(r) + why(r.robot.state().fire));
             }

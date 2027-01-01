@@ -253,7 +253,7 @@ public final class AutonomySim {
             d.mode("AUTONOMOUS");
             d.sticks(0.0, 0.0, 0.0);
             if (step == 0 && t >= 0.2) {
-                d.press("ALLIANCE_RED");
+                d.press(run.alliance == Alliance.BLUE ? "ALLIANCE_BLUE" : "ALLIANCE_RED");
                 step = 1;
             }
             if (step == 1 && t >= 0.6) {

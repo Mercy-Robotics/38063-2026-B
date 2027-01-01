@@ -48,8 +48,9 @@ final class ShotLog {
             }
             waits.merge(k, dt, Double::sum);
         }
-        double want = Math.atan2((w.hives().audUpAt(0, w.nowNs()) ? 1.4 : 2.2) - w.chassis.yM,
-                org.firstinspires.ftc.teamcode.config.generated.FieldConfig.HIVE_RED_CENTER_X_M - w.chassis.xM) - w.chassis.headingRad - Math.PI;
+        double want = Math.atan2((w.hives().audUpAt(FullMatch.HIVE, w.nowNs()) ? 1.4 : 2.2) - w.chassis.yM,
+                org.firstinspires.ftc.teamcode.config.generated.FieldConfig.HIVE_RED_CENTER_X_M + (FullMatch.HIVE == 0 ? 0.0
+                : org.firstinspires.ftc.teamcode.config.generated.FieldConfig.HIVE_BLUE_CENTER_X_M - org.firstinspires.ftc.teamcode.config.generated.FieldConfig.HIVE_RED_CENTER_X_M) - w.chassis.xM) - w.chassis.headingRad - Math.PI;
         double[] k2 = track.computeIfAbsent(u.goal + "/" + u.aim, z -> new double[2]);
         k2[1] += dt;
         k2[0] += Math.abs(Math.toDegrees(Math.IEEEremainder(want - w.turretRad(), 2 * Math.PI))) < 15 ? 0 : dt;
@@ -61,7 +62,7 @@ final class ShotLog {
         int n = w.balls().launcher().launches;
         if (n != launches) {
             launches = n;
-            boolean tipping = w.hives().movingAt(0, w.nowNs());
+            boolean tipping = w.hives().movingAt(FullMatch.HIVE, w.nowNs());
             boolean full = !tipping && loadedThirds >= 24;
             // a CELL that stood still with 24 for this long may have needed one more: counted apart, never left out
             boolean late = full && t - launchS >= 2.5;
@@ -86,7 +87,7 @@ final class ShotLog {
 
     /** The up CELL's balls plus those in the air, in thirds of a POLLEN. A ball that will miss counts too. */
     private static int loaded(SimWorld w, int[] in) {
-        w.hives().cellContents(0, w.hives().audUpAt(0, w.nowNs()), w.nowNs(), in);
+        w.hives().cellContents(FullMatch.HIVE, w.hives().audUpAt(FullMatch.HIVE, w.nowNs()), w.nowNs(), in);
         int sum = 3 * in[0] + 5 * (in[1] + in[2]);
         for (int i = 0; i < w.balls().size(); i++) {
             Ball b = w.balls().ball(i);

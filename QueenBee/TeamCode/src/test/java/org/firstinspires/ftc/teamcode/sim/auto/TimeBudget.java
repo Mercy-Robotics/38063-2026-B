@@ -111,7 +111,7 @@ final class TimeBudget {
         boolean up = seen.ourUpIsAudience();
         if (TASKS && (c != cell || up != side)) {
             System.out.printf(Locale.ROOT, "      count %.2f %d -> %d believes %s up, true %s%n", tS, cell, c, up ? "audience" : "rear",
-                    r.world.hives().audUpAt(0, r.world.nowNs()) ? "audience" : "rear");
+                    r.world.hives().audUpAt(FullMatch.HIVE, r.world.nowNs()) ? "audience" : "rear");
             cell = c;
             side = up;
         }
@@ -169,7 +169,7 @@ final class TimeBudget {
             System.out.printf(Locale.ROOT, "      ahead %.1f %s cold %b %s asked %b %.2f s, feasible %b raise %.2f bits %x wheel %.0f hood %.0f | now %b raise %.2f wheel %.0f | wheel is %.0f hood %.0f%n", tS, s.shotAhead.piece, s.shotAhead.coldStart, s.sup.lift, s.requests.ahead, s.requests.aheadS, s.shotAhead.feasible, s.shotAhead.liftAdviceScore, s.shotAhead.noShotBits, s.shotAhead.wheelRadPerS, Math.toDegrees(s.shotAhead.hoodRad), s.shot.feasible, s.shot.liftAdviceScore, s.shot.wheelRadPerS, r.robot.shotStep().inputs().wheelRadPerS, Math.toDegrees(s.sup.hoodRad));
             System.out.printf(Locale.ROOT, "      shot %.1f held %d at (%.2f, %.2f, %.0f) v %.2f %s feasible %b p %.2f next %b bits %x turret %.0f | %s lift %.3f index %s shovel %s refuse %s true held %d | believes %s up, true %s up, tip left %.1f%n", tS, s.sup.heldCount, s.xM, s.yM,
                     Math.toDegrees(s.headingRad), v, s.fire.permit ? "PERMIT" : s.fire.first(), s.shot.feasible, s.shot.pMake, s.shot.nextCell, s.shot.noShotBits, Math.toDegrees(s.shot.turretRad), s.sup.aim,
-                    s.sup.liftM, s.sup.index, s.sup.shovel, s.sup.refusal[org.firstinspires.ftc.teamcode.superstructure.Goal.SCORE.ordinal()], r.world.balls().controlled(), seen.ourUpIsAudience() ? "audience" : "rear", r.world.hives().audUpAt(0, r.world.nowNs()) ? "audience" : "rear", 0.0);
+                    s.sup.liftM, s.sup.index, s.sup.shovel, s.sup.refusal[org.firstinspires.ftc.teamcode.superstructure.Goal.SCORE.ordinal()], r.world.balls().controlled(), seen.ourUpIsAudience() ? "audience" : "rear", r.world.hives().audUpAt(FullMatch.HIVE, r.world.nowNs()) ? "audience" : "rear", 0.0);
         }
         if (TASKS && pull && (int) (tS * 5.0) != (int) ((tS - dt) * 5.0)) {
             SuperState q = s.sup;

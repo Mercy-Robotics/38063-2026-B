@@ -69,6 +69,8 @@ public class PlanContractsTest {
         assertEquals(FieldFrames.SIZE_M - 3.0, a.xM, 1e-9);
         assertEquals(FieldFrames.SIZE_M - 3.2, a.yM, 1e-9);
         assertEquals(Math.PI, Math.abs(a.headingRad), 1e-9);
+        // a half turn swaps the audience side and the rear
+        assertEquals(!w.ourUpIsAudience(), a.ourUpIsAudience);
     }
 
     @Test

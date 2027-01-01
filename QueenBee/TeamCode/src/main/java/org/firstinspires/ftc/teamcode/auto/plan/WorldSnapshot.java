@@ -118,7 +118,7 @@ public final class WorldSnapshot {
         poseTrusted = s.poseTrusted;
         heldCount = s.sup.limitCount();
         fillHeld(s.sup.queue);
-        ourUpIsAudience = w.ourUpIsAudience();
+        ourUpIsAudience = blue != w.ourUpIsAudience(); // a half turn swaps the audience side and the rear
         for (int i = 0; i < WorldView.FILL_BINS; i++) {
             fillPmf[i] = w.fillPmf(i);
         }
