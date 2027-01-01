@@ -32,3 +32,5 @@ auto.plan.PlanField#PRE_Y -- planner FLOWER pre-dock table filled in the static 
 auto.plan.PlanField#PARK_X -- planner park table filled in the static initializer; written by no code after class init
 auto.plan.PlanField#PARK_Y -- planner park table filled in the static initializer; written by no code after class init
 auto.plan.PlanField#PARK_H -- planner park table filled in the static initializer; written by no code after class init
+perception.PixelRules#PIPE_GREEN_LO -- final color range of the FLOWER pipes, read by the webcam processor; written by no code
+perception.PixelRules#PIPE_GREEN_HI -- final color range of the FLOWER pipes, read by the webcam processor; written by no code

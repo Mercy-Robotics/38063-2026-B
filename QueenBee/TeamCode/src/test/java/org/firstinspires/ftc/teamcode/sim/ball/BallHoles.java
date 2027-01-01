@@ -129,7 +129,7 @@ public final class BallHoles {
         if (q >= r * r) {
             return true;
         }
-        if (!ON || q >= ri * ri) {
+        if (!ON || Boolean.getBoolean("solidS2") || q >= ri * ri) {
             return false;
         }
         double yo = Math.sqrt(r * r - q);
@@ -148,7 +148,7 @@ public final class BallHoles {
         }
         double ri = b.radius() - WALL_M[b.piece];
         double in = hit(ri, x, y, z, dx, dy, dz, -1);
-        if (!ON || Double.isNaN(in) || !inHole(b, x + out * dx, y + out * dy, z + out * dz)
+        if (!ON || Boolean.getBoolean("solidS1") || Double.isNaN(in) || !inHole(b, x + out * dx, y + out * dy, z + out * dz)
                 || !inHole(b, x + in * dx, y + in * dy, z + in * dz)) {
             return out;
         }

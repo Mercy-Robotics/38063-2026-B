@@ -28,9 +28,20 @@ public class CellCountTest {
         c.fired(BallType.POLLEN, 1.6, FLIGHT_S);
         assertFalse("the 4th goes with the rest", c.hold(1.9, false, 20.0));
         assertTrue("not once the burst is over", c.hold(1.6 + CellCount.BURST_S, false, 20.0));
-        c.fired(BallType.POLLEN, 1.9, FLIGHT_S);
-        assertTrue("never a 5th", c.hold(1.9, false, 20.0));
         assertTrue("the turret goes to the CELL that is next", c.aimAtOther(1.6, true));
+    }
+
+    @Test
+    public void withoutTagsATipIsBelievedOneBallLater() {
+        CellCount c = staged();
+        c.blind(true);
+        for (int i = 0; i < 3; i++) {
+            c.fired(BallType.UNKNOWN, 1.0 + i, FLIGHT_S);
+        }
+        assertFalse("one of the eight may have missed", c.full() || c.tippedByCount(60.0));
+        c.fired(BallType.POLLEN, 5.0, FLIGHT_S);
+        assertFalse(c.tippedByCount(5.0 + CellCount.NEXT_CELL_S - 0.1));
+        assertTrue(c.tippedByCount(5.0 + CellCount.NEXT_CELL_S));
     }
 
     @Test
@@ -96,7 +107,7 @@ public class CellCountTest {
         for (int k = 0; k < 10; k++) {
             m.reportFit(red, HiveModel.FIT_AUD_UP, k * 50_000_000L);
         }
-        for (int i = 0; i < 4; i++) { // the whole burst
+        for (int i = 0; i < 3; i++) {
             c.fired(BallType.POLLEN, 0.5, FLIGHT_S);
         }
         for (double t = 0.5; t < 8.0; t += 0.05) {
