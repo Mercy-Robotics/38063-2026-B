@@ -23,6 +23,8 @@ public final class ShovelIOHardware implements ShovelIO {
     private boolean limp;
     /** The Expansion Hub dropped out: a PWM order queued meanwhile was thrown away. */
     private boolean ehDropped;
+    /** A PWM order was given before: a servo never ordered keeps its PWM untouched at a recovery. */
+    private boolean pwmOrdered;
 
     ShovelIOHardware(CachedServo servo0, CachedServo servo1, Dev.Analog feedback0, Dev.Analog feedback1, int channels,
             HardwareLoop loop) {
@@ -57,8 +59,8 @@ public final class ShovelIOHardware implements ShovelIO {
             ehDropped = true;
         } else if (ehDropped) {
             ehDropped = false;
-            if (limp) {
-                offerPwm(false);
+            if (pwmOrdered) {
+                offerPwm(!limp);
             }
         }
         if (out.limp()) {
@@ -89,6 +91,7 @@ public final class ShovelIOHardware implements ShovelIO {
     }
 
     private void offerPwm(boolean on) {
+        pwmOrdered = true;
         for (int c = 0; c < channels; c++) {
             if (servo[c].present()) {
                 servo[c].slow.offer(SlowWriteQueue.Kind.SERVO_PWM_ENABLE, servo[c].id, on ? 1 : 0, 0.0);
