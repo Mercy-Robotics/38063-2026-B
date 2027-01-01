@@ -73,7 +73,7 @@ do not run the indexer backward, and tell the team.
 |---|---|---|
 | 17 | Feed ten of each ball by hand | Ten counts of the right type, no false jam, stops at 4 held, shovel reaches GATE |
 | 17a | One loose POLLEN on a tile, drive at it at walking speed with the intake on, 10 tries, film from the side | The roller pulls it in every time and does not push it ahead |
-| 18 | Lift up, feed both balls, fast and then slowly | No ball slips out of the gap above the column, and every ball reaches the wheels, also while driving hard on a low battery (the raised lift needs 2.27 m/s; the 10 V limit gives 3.4 with no drag, and less in a battery sag). Film it: nobody has measured the drag |
+| 18 | Lift up, feed both balls, fast and then slowly | No ball slips out of the gap above the column, and every ball reaches the wheels, also while driving hard on a low battery (the raised lift needs about 2.45 m/s for POLLEN; the 10 V limit gives about 3.0 with one ball and 2.6 with four on an 11 V battery, both calculated). Film it: nobody has measured the drag |
 | 19 | Jam the indexer gently | It backs up at 3 V or less and clears. A reverse that cannot turn stops within about 0.3 s, and after three tries the driver sees a jam; each new press of the reverse button tries once more. After three presses in a row that do not turn it, the next press works only after 2 s. If 3 V does not clear a real jam, tell the team: after a clean step 7a, `MAX_REVERSE_V` may go up to 4.25, never higher |
 | 20 | Gate: timed turns, 20 single feeds | No `GATE_FAULT`, no double feed |
 | 21 | Shoot into a net and film at 240 fps | Feed speed (lift down and up) and command-to-release time saved |
