@@ -87,6 +87,10 @@ public final class FullMatch {
             rec.follow(t.run.runner);
             rec.setWorld(t.seen);
             rec.setPath(t.autonomy.nav().path());
+            rec.setTask(() -> {
+                org.firstinspires.ftc.teamcode.auto.exec.TaskExecution e = t.autonomy.executor();
+                return t.autonomy.state() + " " + (e.current() == null ? "-" : e.current().kind + " " + e.current().targetId);
+            });
             t.run.perLoop(rec::tick);
         }
         org.firstinspires.ftc.teamcode.sim.SenseMeter sense = new org.firstinspires.ftc.teamcode.sim.SenseMeter();
@@ -224,6 +228,10 @@ public final class FullMatch {
         org.firstinspires.ftc.teamcode.sim.SenseMeter sense = new org.firstinspires.ftc.teamcode.sim.SenseMeter();
         if (rec != null) {
             rec.setWorld(seen);
+            rec.setTask(() -> {
+                org.firstinspires.ftc.teamcode.auto.exec.TaskExecution e = src.executor();
+                return "AUTO " + (e.current() == null ? "-" : e.current().kind + " " + e.current().targetId);
+            });
         }
         int tasks = -1;
         int tips = 0;

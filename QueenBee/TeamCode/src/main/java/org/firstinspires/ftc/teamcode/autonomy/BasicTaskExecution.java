@@ -49,6 +49,10 @@ public final class BasicTaskExecution implements TaskExecution {
     public static final double CAPTURE_STOP_S = 0.8;
     public static final double CAPTURE_STOP_MPS = 0.05;
 
+    /** With this many aboard the capture drive goes slower: S1 sees a ball only 0.19 m in, and two more fit before it. */
+    static final int SLOW_HELD = Integer.getInteger("slowHeld", 2);
+    static final double SLOW_CAP = Double.parseDouble(System.getProperty("slowCap", "0.6"));
+
     private final Task task = new Task();
     private Status status = Status.IDLE;
     private double startS = Double.NaN;
@@ -257,12 +261,22 @@ public final class BasicTaskExecution implements TaskExecution {
         return true;
     }
 
+    /** The mean speed of a short leg, for the time to get there (m/s) [est]. */
+    static final double AHEAD_MPS = 1.0;
+
     private void shoot(RobotState s, int held, double tS, Requests req, DriveGoal goal) {
         boolean here = !task.onTheMove && shootHere(s, held, tS);
         if (here) {
             to(goal, DriveGoal.MODE_POSE, hereX, hereY, hereH);
         } else {
             to(goal, DriveGoal.MODE_PATH, task.xM, task.yM, KEEP_HEADING ? shootHeading(s) : task.headingRad);
+        }
+        if (!task.onTheMove && held > 0) {
+            req.ahead = true;
+            req.aheadXM = goal.goalXM;
+            req.aheadYM = goal.goalYM;
+            req.aheadHeadingRad = goal.goalHeadingRad;
+            req.aheadS = StrictMath.hypot(goal.goalXM - s.xM, goal.goalYM - s.yM) / AHEAD_MPS;
         }
         goal.tolM = 0.05;
         goal.tolRad = 0.1;
@@ -360,7 +374,7 @@ public final class BasicTaskExecution implements TaskExecution {
         to(goal, DriveGoal.MODE_POSE, task.xM + ux * through, task.yM + uy * through, task.headingRad);
         goal.tolM = 0.03;
         goal.tolRad = 0.1;
-        goal.speedCap = CAPTURE_CAP;
+        goal.speedCap = held >= SLOW_HELD ? SLOW_CAP : CAPTURE_CAP;
         req.ask(Goal.COLLECT, Requests.Source.ASSIST);
         boolean stopped = tS - phaseS > CAPTURE_STOP_S && StrictMath.hypot(s.vxMPerS, s.vyMPerS) < CAPTURE_STOP_MPS;
         if (stopped || tS - phaseS > CAPTURE_BOX_S + task.laneM / RulePlanner.CHAIN_MPS) {
