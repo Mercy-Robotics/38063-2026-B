@@ -58,10 +58,50 @@ public class TurretTest {
         double near = t.speedLimitDegPerS(190.0 - t.taperZoneDeg / 2.0, true, t.tWorstS());
         assertTrue(near <= t.taperMaxDegPerS + 1e-9);
         assertTrue(far > near);
-        assertEquals(t.taperMaxDegPerS / Turret.TOP_DEG_PER_S, t.taper(1.0, 190.0 - t.taperZoneDeg / 2.0, 0.0,
+        assertEquals(near / t.freeDegPerS, t.taper(1.0, 190.0 - t.taperZoneDeg / 2.0, 0.0,
                 t.tWorstS()), 1e-9);
         assertEquals("already faster than the limit: coast", 0.0, t.taper(1.0, 185.0, 200.0, t.tWorstS()), 0.0);
         assertEquals(0.0, t.taper(1.0, Double.NaN, 0.0, t.tWorstS()), 0.0);
+    }
+
+    /** Full power toward a limit from any angle, with an instant speed-up and the slowest loop: inside the soft limit. */
+    @Test
+    public void theWorstLoopStaysInsideTheSoftLimit() {
+        for (boolean lost : new boolean[] {false, true}) {
+            for (double top : new double[] {Turret.TOP_DEG_PER_S, 507.0}) {
+                for (double loopS : new double[] {0.01, 0.02, 0.04}) {
+                    for (double start = 0.0; start < 190.0; start += 0.7) {
+                        for (int dir = -1; dir <= 1; dir += 2) {
+                            Turret t = new Turret(null);
+                            t.ehLost(lost);
+                            double a = dir * start;
+                            double v = 0.0;
+                            for (int k = 0; k < 400; k++) {
+                                double want = Math.abs(t.taper(dir, a, dir * v, t.tWorstS())) * top;
+                                v = Math.max(want, v - t.brakeDegPerS2 * loopS);
+                                a += dir * v * loopS;
+                                assertTrue(top + " deg/s, " + loopS + " s loop, from " + dir * start + ": " + a,
+                                        Math.abs(a) <= TurretWrap.softLimit() + 0.5);
+                                if (v < 0.01) {
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /** The one stall before the Expansion Hub is known lost, at the speed the normal limit allows. */
+    @Test
+    public void theFirstFailedHubReadStaysShortOfTheHardStop() {
+        Turret t = new Turret(null);
+        for (double a = 0.0; a < 190.0; a += 0.5) {
+            double v = t.taper(1.0, a, 0.0, t.tWorstS()) * 507.0;
+            double end = a + v * (t.loopWorstS + t.ehProbeMaxS) + v * v / (2.0 * t.brakeDegPerS2);
+            assertTrue("from " + a + " ends at " + end, end < Turret.HARD_STOP_DEG);
+        }
     }
 
     @Test
@@ -114,5 +154,25 @@ public class TurretTest {
         assertEquals(TurretWrap.turretForBearing(90.0), Turret.fieldLockDeg(Math.toRadians(90.0), 0.0), 1e-9);
         assertEquals(TurretWrap.turretForBearing(0.0), Turret.fieldLockDeg(Math.toRadians(90.0), Math.toRadians(90.0)),
                 1e-9);
+    }
+
+    /** A velocity servo with a 30 ms lag: the turret stays on a target that turns at 100 deg/s. */
+    @Test
+    public void theTurretKeepsUpWithATurningRobot() {
+        Turret t = new Turret(null);
+        t.kP = 12.0 * org.firstinspires.ftc.teamcode.config.QbTuning.Turret.KP;
+        t.kV = org.firstinspires.ftc.teamcode.config.QbTuning.Turret.KV_V_PER_DEG_S;
+        double angle = -60.0;
+        double speed = 0.0;
+        for (int k = 0; k < 50; k++) {
+            double goal = -60.0 + 100.0 * 0.02 * k;
+            t.track(Math.toRadians(goal), 0.0, Math.toRadians(-100.0));
+            double p = t.update(raw(angle), 0.0, speed * Turret.COUNTS_PER_DEG, true, 12.0, 0.02);
+            speed += (p * Turret.TOP_DEG_PER_S - speed) * 0.02 / 0.05;
+            angle += speed * 0.02;
+            if (k > 25) {
+                assertEquals(goal, angle, 5.0);
+            }
+        }
     }
 }

@@ -13,24 +13,29 @@ public class PassMeterTest {
         PassMeter p = new PassMeter();
         p.onStart(100.0);
         assertTrue(p.open());
-        assertFalse(p.onEnd(100.0 + p.passLenPollenTicks, BallType.POLLEN));
+        assertEquals(1, p.onEnd(100.0 + p.passLenPollenTicks, BallType.POLLEN));
         assertFalse(p.open());
     }
 
     @Test
-    public void twoTouchingBallsAreTwo() {
+    public void touchingBallsAreCountedByTheLength() {
         PassMeter p = new PassMeter();
         p.onStart(0.0);
-        assertTrue(p.onEnd(2.0 * p.passLenPollenTicks, BallType.POLLEN));
+        assertEquals(2, p.onEnd(2.0 * p.passLenPollenTicks, BallType.POLLEN));
+        p.onStart(0.0);
+        assertEquals(3, p.onEnd(2.8 * p.passLenPollenTicks, BallType.POLLEN));
+        p.onStart(0.0);
+        assertEquals("a short pass is still a ball", 1, p.onEnd(2.0, BallType.POLLEN));
     }
 
     @Test
     public void nectarUsesItsOwnLongerLength() {
         PassMeter p = new PassMeter();
-        double len = p.doublePassFactor * p.passLenPollenTicks + 1.0;
-        assertTrue("past the pollen double length", len > p.doublePassFactor * p.passLenPollenTicks);
+        double len = 1.5 * p.passLenPollenTicks + 1.0;
         p.onStart(0.0);
-        assertEquals(len > p.doublePassFactor * p.passLenNectarTicks, p.onEnd(len, BallType.OWN_NECTAR));
+        assertEquals(1, p.onEnd(len, BallType.OWN_NECTAR));
+        p.onStart(0.0);
+        assertEquals(2, p.onEnd(len, BallType.POLLEN));
         assertEquals(p.passLenNectarTicks, p.singleLength(BallType.OPPONENT_NECTAR), 0.0);
         assertEquals(p.passLenPollenTicks, p.singleLength(BallType.UNKNOWN), 0.0);
     }
@@ -39,7 +44,7 @@ public class PassMeterTest {
     public void theRollerTurningBackwardStillMeasuresTheLength() {
         PassMeter p = new PassMeter();
         p.onStart(500.0);
-        assertTrue(p.onEnd(500.0 - 3.0 * p.passLenPollenTicks, BallType.POLLEN));
+        assertEquals(3, p.onEnd(500.0 - 3.0 * p.passLenPollenTicks, BallType.POLLEN));
     }
 
     @Test
@@ -47,15 +52,15 @@ public class PassMeterTest {
         PassMeter p = new PassMeter();
         p.onStart(Double.NaN);
         assertFalse("a NaN start opens nothing", p.open());
-        assertFalse(p.onEnd(1000.0, BallType.POLLEN));
+        assertEquals(1, p.onEnd(1000.0, BallType.POLLEN));
         p.onStart(0.0);
-        assertFalse(p.onEnd(Double.NaN, BallType.POLLEN));
+        assertEquals(1, p.onEnd(Double.NaN, BallType.POLLEN));
     }
 
     @Test
     public void anEndWithoutAStartIsIgnoredAndResetCloses() {
         PassMeter p = new PassMeter();
-        assertFalse(p.onEnd(1000.0, BallType.POLLEN));
+        assertEquals(1, p.onEnd(1000.0, BallType.POLLEN));
         p.onStart(0.0);
         p.reset();
         assertFalse(p.open());

@@ -1,11 +1,13 @@
 package org.firstinspires.ftc.teamcode.sim.world;
 
+import org.firstinspires.ftc.teamcode.sim.SimTruth;
 import org.firstinspires.ftc.teamcode.sim.ball.Ball;
 import org.firstinspires.ftc.teamcode.sim.ball.BallWorld;
 
 /**
  * Floor-ball contact in the {@link Arena}: agents push balls (or take them), balls bounce off the HIVE base and the FLOWER
- * pipes, and hit each other. Rolling, the walls, and our own robot's push are the {@link BallWorld}'s.
+ * pipes, and hit each other. Rolling, the walls, and our own robot's push are the {@link BallWorld}'s, and so is every hit
+ * of a live ball: here an agent can only take it.
  */
 final class BallContacts {
     /** Restitution, ball on ball, ball on a static element, and ball on an agent. */
@@ -36,25 +38,25 @@ final class BallContacts {
             if (b.where != Ball.Where.FLOOR) {
                 continue;
             }
-            if (!agentsOnBall(b, agents, agentCount)) {
+            if (!agentsOnBall(b, agents, agentCount) && !b.live()) {
                 hiveOnBall(b);
             }
         }
         for (int i = 0; i < n; i++) {
             Ball p = balls.ball(i);
-            if (p.where != Ball.Where.FLOOR) {
+            if (p.where != Ball.Where.FLOOR || p.live()) {
                 continue;
             }
             for (int j = i + 1; j < n; j++) {
                 Ball q = balls.ball(j);
-                if (q.where == Ball.Where.FLOOR) {
+                if (q.where == Ball.Where.FLOOR && !q.live()) {
                     ballOnBall(p, q);
                 }
             }
         }
         for (int i = 0; i < n; i++) {
             Ball b = balls.ball(i);
-            if (b.where == Ball.Where.FLOOR) {
+            if (b.where == Ball.Where.FLOOR && !b.live()) {
                 BallWorld.keepInFieldPhysical(b);
             }
         }
@@ -119,6 +121,9 @@ final class BallContacts {
                     return true;
                 }
             }
+            if (b.live()) {
+                continue;
+            }
             double h = a.halfSideM;
             double qx = Math.max(-h, Math.min(h, fx));
             double qy = Math.max(-h, Math.min(h, fy));
@@ -172,8 +177,10 @@ final class BallContacts {
             double cy = hiveBox[4 * i + 1];
             double hx = hiveBox[4 * i + 2];
             double hy = hiveBox[4 * i + 3];
-            double fx = b.x - cx;
-            double fy = b.y - cy;
+            double c = SimTruth.frameCos;
+            double s = SimTruth.frameSin;
+            double fx = c * (b.x - cx) + s * (b.y - cy);
+            double fy = -s * (b.x - cx) + c * (b.y - cy);
             if (Math.abs(fx) >= hx + r || Math.abs(fy) >= hy + r) {
                 continue;
             }
@@ -191,22 +198,24 @@ final class BallContacts {
                 }
                 nx = ex / e;
                 ny = ey / e;
-                b.x = cx + qx + nx * r;
-                b.y = cy + qy + ny * r;
+                fx = qx + nx * r;
+                fy = qy + ny * r;
             } else {
                 double px = hx - Math.abs(fx);
                 double py = hy - Math.abs(fy);
                 if (px < py) {
                     nx = fx < 0.0 ? -1.0 : 1.0;
                     ny = 0.0;
-                    b.x = cx + nx * (hx + r);
+                    fx = nx * (hx + r);
                 } else {
                     nx = 0.0;
                     ny = fy < 0.0 ? -1.0 : 1.0;
-                    b.y = cy + ny * (hy + r);
+                    fy = ny * (hy + r);
                 }
             }
-            BallWorld.bounce(b, nx, ny, 0.0, 0.0, STATIC_COR);
+            b.x = cx + c * fx - s * fy;
+            b.y = cy + s * fx + c * fy;
+            BallWorld.bounce(b, c * nx - s * ny, s * nx + c * ny, 0.0, 0.0, STATIC_COR);
         }
         for (int i = 0; i < 4; i++) {
             double dx = b.x - pipes[3 * i];

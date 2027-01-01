@@ -8,6 +8,7 @@ import org.firstinspires.ftc.teamcode.game.Alliance;
 import org.firstinspires.ftc.teamcode.game.FieldFrames;
 import org.firstinspires.ftc.teamcode.game.ParkSpots;
 import org.firstinspires.ftc.teamcode.localization.GyroGuard;
+import org.firstinspires.ftc.teamcode.nav.avoid.StaticKeepOuts;
 import org.firstinspires.ftc.teamcode.shot.ShotRules;
 import org.firstinspires.ftc.teamcode.superstructure.SuperState;
 
@@ -67,6 +68,10 @@ public final class ForcedPark {
     public static final double SAME_ROBOT_M = 18.0 * 0.0254;
     /** Another robot replaces the reported one only after that one is unseen this long (s). */
     private static final double GONE_S = 0.5;
+    /** Flat against a field wall, a turn jams the corner into it: first this far off the wall (m), then the turn. */
+    public static final double WALL_TURN_GAP_M = 0.05;
+    /** Closer to the spot than this the turn never waits (m). */
+    private static final double WALL_TURN_NEAR_M = 0.5;
     /** The turn ramps to 0 over this long (s). */
     public static final double TURN_RAMP_S = 0.3;
     /** The longest TAKEOVER wait for the lift; then the park drives under the lift-up caps, around the HIVE (s). */
@@ -391,7 +396,7 @@ public final class ForcedPark {
         if (spot != ParkSpotChooser.NONE) {
             ParkSpots.pose(alliance, spot, chooser.headingIdx(), pose);
         } else if (tS - takenAtS < ParkSpotChooser.BLOCK_HOLD_S) {
-            ParkSpots.beside(alliance, takenX, takenY, s.headingRad, pose);
+            ParkSpots.beside(alliance, takenX, takenY, s.yM, s.headingRad, pose);
         } else {
             ParkSpots.fallback(alliance, pose);
         }
@@ -453,11 +458,29 @@ public final class ForcedPark {
         toPose.step(s.xM, s.yM, s.headingRad, s.vxMPerS, s.vyMPerS, key, dt);
         fwd = toPose.forward();
         left = toPose.left();
-        turn = toPose.turn();
+        turn = state == State.DRIVING && leavingWall(s) ? 0.0 : toPose.turn();
         if (push.on() && (state == State.DRIVING || state == State.RETARGET)) {
             capWallward(s);
         }
         endCap(key, leftS);
+    }
+
+    /** Against a field wall, far from the spot, and driving off that wall: the turn waits until the corners clear it. */
+    private boolean leavingWall(RobotState s) {
+        double dx = goalX - s.xM;
+        double dy = goalY - s.yM;
+        double d = StrictMath.hypot(dx, dy);
+        if (!(d > WALL_TURN_NEAR_M)) {
+            return false;
+        }
+        double c = Math.abs(StrictMath.cos(s.headingRad));
+        double sn = Math.abs(StrictMath.sin(s.headingRad));
+        double near = StaticKeepOuts.HALF_SIDE_M * (c + sn) + WALL_TURN_GAP_M;
+        return offWall(s.xM, dx / d, near) || offWall(s.yM, dy / d, near);
+    }
+
+    private static boolean offWall(double at, double dir, double near) {
+        return at < near && dir > 0.2 || at > FieldFrames.SIZE_M - near && dir < -0.2;
     }
 
     /** Takes the power toward the wall above {@link ParkPush#wallwardCap} off the command. */

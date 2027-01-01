@@ -155,18 +155,19 @@ public class FireGateTest {
                 (p, in, s, c) -> in.poseTrusted = false);
         checkAlone(FireReason.TOO_FAST, FireReasons.SUB_NONE, a, (p, in, s, c) -> in.vxMps = 1.0);
         checkAlone(FireReason.TOO_FAST, FireReasons.SUB_RADIAL, a, (p, in, s, c) -> {
-            // 0.4 m/s toward the aim: over the radial limit, under the speed limit
+            // 0.7 m/s toward the aim: over the radial limit, under the speed limit
             double dx = in.target.aim.x - in.xM;
             double dy = in.target.aim.y - in.yM;
             double r = Math.hypot(dx, dy);
-            in.vxMps = 0.4 * dx / r;
-            in.vyMps = 0.4 * dy / r;
+            in.vxMps = 0.7 * dx / r;
+            in.vyMps = 0.7 * dy / r;
         });
         checkAlone(FireReason.TURNING_TOO_FAST, FireReasons.SUB_NONE, a, (p, in, s, c) -> in.omegaRadPerS = 2.0);
         checkAlone(FireReason.ACCEL_TOO_HIGH, FireReasons.SUB_NONE, a, (p, in, s, c) -> in.axMps2 = 2.0);
         checkAlone(FireReason.LIFT_MOVING, FireReasons.SUB_NONE, a, (p, in, s, c) -> in.liftMoving = true);
         checkAlone(FireReason.NO_BALL_STAGED, FireReasons.SUB_NONE, a, (p, in, s, c) -> in.ballStaged = false);
         checkAlone(FireReason.HIVE_TIPPING, FireReasons.SUB_NONE, a, (p, in, s, c) -> in.hiveMidTip = true);
+        checkAlone(FireReason.HIVE_TIPPING, FireReasons.SUB_TIP_DUE, a, (p, in, s, c) -> in.tipDue = true);
         checkAlone(FireReason.OUTSIDE_ENVELOPE, FireReasons.SUB_RELEASE_OUTSIDE, a, (p, in, s, c) -> s.releaseX = -0.3);
         checkAlone(FireReason.LOOP_OVERRUN, FireReasons.SUB_NONE, a, (p, in, s, c) -> in.loopOverrun = true);
         checkAlone(FireReason.SURFACE_REBUILDING, FireReasons.SUB_NONE, FireMode.AUTO,
@@ -217,7 +218,7 @@ public class FireGateTest {
         g.evaluate(in, s, FireMode.AUTO, 0.9, out);
         assertTrue(out.isBlocked(FireReason.MISS_TOO_BIG));
         assertEquals(0.9, out.minP, 0.0);
-        s.pMake = 0.79;
+        s.pMake = 0.69;
         assertTrue(eval(p, in, s, FireMode.AUTO_SCORE).isBlocked(FireReason.MISS_TOO_BIG));
         s.pMake = 0.82;
         g = new FireGate(p);
@@ -233,8 +234,8 @@ public class FireGateTest {
         assertTrue(out.isBlocked(FireReason.MISS_TOO_BIG));
         assertTrue(out.confidence < 85.0);
         assertEquals(85.0, p.autoFireMinConf, 0.0);
-        assertEquals(0.80, p.autoFireMinP, 0.0);
-        assertEquals(0.75, p.autoFireKeepP, 0.0);
+        assertEquals(0.70, p.autoFireMinP, 0.0);
+        assertEquals(0.65, p.autoFireKeepP, 0.0);
         assertEquals(0.50, p.assistMinP, 0.0);
         assertEquals(0.75, p.autoMinP, 0.0);
     }
@@ -246,7 +247,7 @@ public class FireGateTest {
         ShotSolution s = solution(in);
         FireGate g = new FireGate(p);
         FireReasons out = new FireReasons();
-        s.pMake = 0.77; // between keep 0.75 and min 0.80
+        s.pMake = 0.67; // between keep 0.65 and min 0.70
         g.evaluate(in, s, FireMode.AUTO_SCORE, Double.NaN, out);
         assertFalse(out.permit);
         g.noteFired(in.tNowS, in.target, in.piece);
@@ -462,5 +463,22 @@ public class FireGateTest {
         in.hiveMidTip = true;
         g.evaluate(in, s, FireMode.AIM_ASSIST, Double.NaN, out);
         assertOnly(out, FireReason.HIVE_TIPPING, FireReasons.SUB_TAG_ON_MOVING_CELL);
+    }
+
+    @Test
+    public void onlyAStillVolleyAtTheSameCellKeepsItsAim() {
+        ShotInputs in = healthy();
+        FireGate g = new FireGate(params());
+        assertFalse("nothing fired yet", g.stillVolley(in));
+        g.noteFired(in.tNowS, in.target, in.piece);
+        in.tNowS += 0.3;
+        assertTrue(g.stillVolley(in));
+        in.piece = BallType.OWN_NECTAR;
+        assertTrue("the next ball's type does not matter", g.stillVolley(in));
+        in.vxMps = 0.3;
+        assertFalse("moving: the aim is corrected every loop", g.stillVolley(in));
+        in.vxMps = 0.0;
+        in.target.id++;
+        assertFalse("the CELL changed", g.stillVolley(in));
     }
 }

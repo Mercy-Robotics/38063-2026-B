@@ -2,6 +2,7 @@ package org.firstinspires.ftc.teamcode.teleop;
 
 import org.firstinspires.ftc.teamcode.RobotState;
 import org.firstinspires.ftc.teamcode.config.Bindings;
+import org.firstinspires.ftc.teamcode.config.TuningShadow;
 import org.firstinspires.ftc.teamcode.config.TuningView;
 import org.firstinspires.ftc.teamcode.core.LoopContext;
 import org.firstinspires.ftc.teamcode.game.Alliance;
@@ -70,8 +71,16 @@ public final class DriverIntent implements RequestSource {
         slotAutonomy = view.slotOf("Autonomy.ENABLED", 0);
     }
 
+    private int pullAsk = -1;
+
+    /** The autonomy holds the FLOWER assist for this FLOWER ({@code WorldView.FLOWER_*}); -1 lets go. */
+    public void askPull(int flower) {
+        pullAsk = flower;
+    }
+
     /** A new OpMode. */
     public void reset() {
+        pullAsk = -1;
         modes.reset();
         start.reset();
         picker.reset();
@@ -135,6 +144,9 @@ public final class DriverIntent implements RequestSource {
         }
         if (reader.pressed(Bindings.Job.START_POSE_NEXT)) {
             start.next();
+        }
+        if (reader.pressed(Bindings.Job.FLOWER_CHECK)) {
+            TuningShadow.toggleFlowerCheck();
         }
         TeleOpMode before = modes.mode();
         if (reader.fired(Bindings.Job.MODE_AUTO_SCORE)) {
@@ -230,7 +242,8 @@ public final class DriverIntent implements RequestSource {
         assistIn.mode = mode;
         assistIn.alliance = alliance;
         assistIn.rtHeld = reader.down(Bindings.Job.SCORE_ASSIST);
-        assistIn.ltHeld = reader.down(Bindings.Job.ELEMENT_ASSIST);
+        assistIn.flowerAsk = mode == TeleOpMode.AUTONOMOUS ? pullAsk : -1;
+        assistIn.ltHeld = reader.down(Bindings.Job.ELEMENT_ASSIST) || assistIn.flowerAsk >= 0;
         assistIn.parkHeld = reader.down(Bindings.Job.PARK);
         assistIn.stickMagnitude = StrictMath.hypot(reader.driveForward(), reader.driveLeft());
         assistIn.forcedPark = forced || outCut;
