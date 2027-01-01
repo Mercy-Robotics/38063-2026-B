@@ -273,7 +273,7 @@ public final class ShotStep {
                 hives.expectTip(hive, nowNs + (long) ((src.firedTimeS - in.tNowS + lastTofS) * 1e9));
             }
         }
-        cells.update(in.tNowS, hives.audUp(hive), in.hiveMidTip);
+        cells.update(in.tNowS, hives.audUp(hive), in.hiveMidTip, in.tNowS - hives.seenAgeS(hive, nowNs));
         in.tipDue = cells.hold(in.tNowS, m.opModeKind == MatchInputs.Kind.TELEOP, in.timeLeftS);
         if (src.feedWindowOpen || mode.isPreset() || in.target.kind != ShotTarget.KIND_HIVE_CELL) {
             return false; // the last ball is still leaving, or the driver may fire a preset at the up CELL

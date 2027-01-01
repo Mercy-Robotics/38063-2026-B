@@ -174,9 +174,9 @@ public final class WorldModel implements WorldStep {
         webcam(in.webcam, state, ctx, auto);
         balls.decay(dt, auto, red, ctx.tS - lastFrameTS < CAMERA_ACTIVE_S);
         countBalls(state, auto);
-        boolean tagsWatching = hives != null && tips(auto, ctx.nowNs);
+        double tagsAgeS = hives != null ? tips(auto, ctx.nowNs) : Double.POSITIVE_INFINITY;
         if (started) {
-            hive.tick(matchS, dt, auto, tagsWatching);
+            hive.tick(matchS, dt, auto, matchS - tagsAgeS);
         }
 
         robots.predict(dt, ctx.tS);
@@ -225,8 +225,8 @@ public final class WorldModel implements WorldStep {
         lastLaunch = sup.launchCount;
     }
 
-    /** New TIPs and the HIVE state; returns true when the tags would show a TIP of ours. */
-    private boolean tips(boolean auto, long nowNs) {
+    /** New TIPs and the HIVE state; returns how long ago the tags last showed ours (s). */
+    private double tips(boolean auto, long nowNs) {
         int ours = red ? TagMap.HIVE_RED : TagMap.HIVE_BLUE;
         int theirs = red ? TagMap.HIVE_BLUE : TagMap.HIVE_RED;
         long tOur = hives.tips(ours);
@@ -243,15 +243,14 @@ public final class WorldModel implements WorldStep {
             lastAudTheir = !lastAudTheir;
             lastTipsTheir = tTheir;
         }
-        boolean watching = hives.confident(ours);
-        if (watching) {
+        if (hives.confident(ours)) {
             hive.setOurUpIsAudience(hives.audUp(ours));
         }
         if (hives.confident(theirs)) {
             lastAudTheir = hives.audUp(theirs);
         }
         hive.setMidTip(hives.midTip(ours, nowNs));
-        return watching;
+        return hives.seenAgeS(ours, nowNs);
     }
 
     private void resetMatch(boolean nowRed, PartnerPreset p, double tS) {

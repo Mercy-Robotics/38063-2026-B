@@ -1,0 +1,221 @@
+INIT end: COASTING trusted true suspect false sig 0.025/0.017 fix Infinitys est (0.86, 0.27, 180.0) WHEEL_NOT_AT_SPEED sub 12 p 0.00 min 0.75 conf 0.00 qFix 0.00 qPose 1.00 ok 0
+ 0.00 DV RUNNING held 4 pocket EMPTY
+ 0.00 task 1 SHOOT:-1 h4 ph1 | at (0.86, 0.27, 180) ctl 4 made 0 tips 0 up 3 shovel 180 flower 4/4
+        held 4 known true zero true aim TRACKING fire IDLE gate UNKNOWN_PHASE lift MOVING why COASTING trusted true suspect false sig 0.025/0.017 fix Infinitys est (0.86, 0.27, 180.0) WHEEL_NOT_AT_SPEED sub 12 p 0.00 min 0.75 conf 0.00 qFix 0.00 qPose 1.00 ok 0
+SHOT 5.491 n 1 UNKNOWN lift 0.125 v 0.00 bearing 64.35 hood 64.62 theta 64.55 wheel 190.2 p 0.23 cross 1.464 1.313 1.300 | AIM-wheel=318 AIM-wheel-hood=36 AIM-wheel-hood-lift=286 AIM-wheel-lift=320 CLAMP=49 FEED_ONE=715 RECOVER=38 WHEEL_NOT_AT_SPEED=23 px=864 py=273 wheelAt=-1
+ 1.68 task 1 SHOOT:-1 h3 ph1 | at (0.86, 0.27, 180) ctl 3 made 0 tips 0 up 3 shovel 180 flower 4/4
+        held 3 known true zero true aim READY fire IDLE gate CLOSED lift UP why LOCKED trusted true suspect false sig 0.005/0.002 fix 0.0s est (0.86, 0.28, 179.7) WHEEL_NOT_AT_SPEED sub 0 p 0.23 min 0.70 conf 0.00 qFix 1.00 qPose 1.00 ok 0
+SHOT 5.563 n 2 UNKNOWN lift 0.125 v 0.00 bearing 64.35 hood 64.68 theta 64.55 wheel 190.2 p 0.00 cross 1.446 1.289 1.259 | AIM-wheel=47 WHEEL_NOT_AT_SPEED=25 px=864 py=273 wheelAt=-46
+ 1.76 task 1 SHOOT:-1 h3 ph1 | at (0.86, 0.27, 180) ctl 2 made 0 tips 0 up 3 shovel 180 flower 4/4
+        held 3 known true zero true aim TRACKING fire IDLE gate CLOSED lift UP why LOCKED trusted true suspect false sig 0.005/0.002 fix 0.0s est (0.86, 0.28, 179.7) WHEEL_NOT_AT_SPEED sub 0 p 0.00 min 0.70 conf 0.00 qFix 1.00 qPose 1.00 ok 0
+SHOT 6.213 n 3 UNKNOWN lift 0.125 v 0.00 bearing 65.49 hood 64.69 theta 64.55 wheel 190.3 p 0.98 cross 1.599 1.191 1.090 | AIM-turret/hold=34 AIM-wheel=266 AIM-wheel-hood=37 FEED_ONE=312 px=864 py=273 wheelAt=-4
+ 2.40 task 1 SHOOT:-1 h2 ph1 | at (0.86, 0.27, 180) ctl 1 made 0 tips 0 up 3 shovel 180 flower 4/4
+        held 2 known true zero true aim READY fire FEED_ONE gate TURNING lift UP why LOCKED trusted true suspect false sig 0.005/0.001 fix 0.4s est (0.86, 0.27, 179.8) HIVE_TIPPING sub 23 p 0.98 min 0.70 conf 0.00 qFix 1.00 qPose 1.00 ok 0
+ 2.46 DV SUCCEEDED held 2 pocket EMPTY
+ 2.47 DV RUNNING held 2 pocket EMPTY
+ 2.47 task 2 COLLECT_GARDEN:0 h2 ph0 | at (0.86, 0.27, 180) ctl 1 made 0 tips 0 up 3 shovel 180 flower 4/4
+        held 2 known true zero true aim BLOCKED fire IDLE gate CLOSED lift MOVING why LOCKED trusted true suspect false sig 0.005/0.001 fix 0.5s est (0.86, 0.27, 179.8) NO_SOLUTION sub 128 p 0.00 min 0.75 conf 0.00 qFix 1.00 qPose 1.00 ok 0
+ 3.68 task 2 COLLECT_GARDEN:0 h2 ph1 | at (0.40, 0.27, 180) ctl 2 made 0 tips 0 up 3 shovel 180 flower 4/4
+        held 2 known true zero true aim BLOCKED fire IDLE gate CLOSED lift REZERO why LOCKED trusted true suspect false sig 0.011/0.002 fix 1.7s est (0.39, 0.27, -180.0) NO_SOLUTION sub 128 p 0.00 min 0.75 conf 0.00 qFix 0.00 qPose 1.00 ok 0
+ 3.88 task 2 COLLECT_GARDEN:0 h2 ph1 | at (0.31, 0.27, 180) ctl 3 made 0 tips 0 up 3 shovel 180 flower 4/4
+        held 2 known true zero true aim BLOCKED fire IDLE gate CLOSED lift REZERO why LOCKED trusted true suspect false sig 0.012/0.002 fix 1.9s est (0.31, 0.27, -180.0) NO_SOLUTION sub 128 p 0.00 min 0.75 conf 0.00 qFix 0.00 qPose 1.00 ok 0
+ 5.63 DV SUCCEEDED held 2 pocket UNKNOWN
+ 5.65 DV RUNNING held 2 pocket UNKNOWN
+ 5.65 task 3 SHOOT:0 h2 ph0 | at (0.30, 0.27, 180) ctl 3 made 0 tips 0 up 3 shovel 180 flower 4/4
+        held 2 known true zero true aim TRACKING fire IDLE gate CLOSED lift MOVING why LOCKED trusted true suspect false sig 0.015/0.002 fix 3.6s est (0.30, 0.27, -180.0) TURRET_OFF_TARGET sub 0 p 0.93 min 0.75 conf 0.00 qFix 0.00 qPose 1.00 ok 0
+SHOT 11.453 n 4 UNKNOWN lift 0.125 v 0.00 bearing 64.31 hood 64.54 theta 64.55 wheel 190.4 p 0.98 cross 1.490 1.373 1.403 | ACCEL_TOO_HIGH=18 AIM-hood=21 AIM-hood-lift=39 AIM-lift-turret/hold=945 AIM-turret/hold=78 AIM-wheel=100 AIM-wheel-hood-lift=70 AIM-wheel-lift=398 FEED_ONE=289 LIFT_MOVING=96 RECOVER=15 px=860 py=271 wheelAt=-1
+ 7.65 task 3 SHOOT:0 h3 ph1 | at (0.86, 0.27, 180) ctl 2 made 0 tips 0 up 3 shovel 180 flower 4/4
+        held 3 known true zero true aim READY fire FEED_ONE gate TURNING lift UP why LOCKED trusted true suspect false sig 0.005/0.001 fix 0.0s est (0.86, 0.27, 179.9) HIVE_TIPPING sub 23 p 0.98 min 0.70 conf 0.00 qFix 1.00 qPose 1.00 ok 0
+ 7.74 DV SUCCEEDED held 3 pocket UNKNOWN
+ 7.76 DV RUNNING held 3 pocket UNKNOWN
+ 7.76 task 4 SHOOT:5 h3 ph0 | at (0.86, 0.27, 180) ctl 2 made 0 tips 0 up 3 shovel 180 flower 4/4
+        held 3 known true zero true aim BLOCKED fire RECOVER gate CLOSED lift MOVING why LOCKED trusted true suspect false sig 0.005/0.001 fix 0.0s est (0.86, 0.27, 179.9) NO_SOLUTION sub 128 p 0.00 min 0.75 conf 0.00 qFix 1.00 qPose 1.00 ok 0
+ 8.38 task 4 SHOOT:5 h3 ph0 | at (0.86, 0.53, 144) ctl 2 made 1 tips 0 up 4 shovel 180 flower 4/4
+        held 3 known true zero true aim BLOCKED fire IDLE gate CLOSED lift MOVING why LOCKED trusted true suspect false sig 0.008/0.003 fix 0.3s est (0.85, 0.52, 144.7) NO_SOLUTION sub 128 p 0.00 min 0.75 conf 0.00 qFix 1.00 qPose 1.00 ok 0
+11.06 DV FAILED held 3 pocket UNKNOWN
+11.08 DV RUNNING held 3 pocket UNKNOWN
+11.08 task 5 SHOOT:2 h3 ph0 | at (0.85, 0.96, 93) ctl 2 made 1 tips 0 up 4 shovel 0 flower 4/4
+        held 3 known true zero true aim READY fire IDLE gate CLOSED lift DOWN why LOCKED trusted true suspect false sig 0.011/0.004 fix 3.0s est (0.85, 0.96, 93.6) NO_RECENT_FIX sub 11 p 0.94 min 0.75 conf 0.00 qFix 0.00 qPose 1.00 ok 0
+SHOT 16.282 n 5 UNKNOWN lift 0.002 v 0.00 bearing 67.16 hood 69.42 theta 69.50 wheel 192.9 p 0.16 cross 1.484 1.388 1.430 | ACCEL_TOO_HIGH=44 AIM-hood=351 AIM-hood1=21 AIM-lift-turret/hold=1205 AIM-turret/hold=1524 AIM-wheel=89 AIM-wheel-hood=240 AIM-wheel-lift=71 FEED_ONE=266 HOOD_OFF_TARGET=45 NO_RECENT_FIX=845 RECOVER=127 px=1112 py=598 wheelAt=-13
+12.47 task 5 SHOOT:2 h2 ph1 | at (1.11, 0.60, 90) ctl 1 made 1 tips 0 up 4 shovel 180 flower 4/4
+        held 2 known true zero true aim TRACKING fire FEED_ONE gate TURNING lift DOWN why LOCKED trusted true suspect false sig 0.005/0.002 fix 0.0s est (1.11, 0.60, 90.2) WHEEL_NOT_AT_SPEED sub 0 p 0.16 min 0.75 conf 0.00 qFix 1.00 qPose 1.00 ok 0
+12.61 DV SUCCEEDED held 2 pocket UNKNOWN
+12.63 DV RUNNING held 2 pocket UNKNOWN
+12.63 task 6 SHOOT:5 h2 ph0 | at (1.11, 0.60, 90) ctl 1 made 1 tips 0 up 4 shovel 180 flower 4/4
+        held 2 known true zero true aim BLOCKED fire RECOVER gate CLOSED lift DOWN why LOCKED trusted true suspect false sig 0.005/0.002 fix 0.0s est (1.11, 0.60, 90.5) NO_SOLUTION sub 128 p 0.00 min 0.75 conf 0.00 qFix 1.00 qPose 1.00 ok 0
+13.22 task 6 SHOOT:5 h2 ph0 | at (0.94, 0.77, 88) ctl 1 made 2 tips 0 up 5 shovel 180 flower 4/4
+        held 2 known true zero true aim BLOCKED fire IDLE gate CLOSED lift DOWN why LOCKED trusted true suspect false sig 0.008/0.002 fix 0.2s est (0.94, 0.77, 88.3) NO_SOLUTION sub 128 p 0.00 min 0.75 conf 0.00 qFix 1.00 qPose 1.00 ok 0
+18.35 DV FAILED held 2 pocket UNKNOWN
+18.36 DV RUNNING held 2 pocket UNKNOWN
+18.36 task 7 SHOOT:2 h2 ph0 | at (1.26, 3.09, 89) ctl 1 made 2 tips 0 up 5 shovel 0 flower 4/4
+        held 2 known true zero true aim BLOCKED fire IDLE gate CLOSED lift DOWN why LOCKED trusted true suspect false sig 0.010/0.003 fix 2.3s est (1.26, 3.08, 89.3) NO_SOLUTION sub 128 p 0.00 min 0.75 conf 0.00 qFix 0.00 qPose 1.00 ok 0
+SHOT 26.419 n 6 UNKNOWN lift 0.002 v 0.00 bearing 72.44 hood 71.03 theta 71.00 wheel 189.8 p 0.81 cross 1.510 1.406 1.462 | AIM-hood=178 AIM-hood1=51 AIM-turret/hold=9410 AIM-wheel=36 AIM-wheel-hood=64 FEED_ONE=302 RECOVER=96 px=1245 py=468 wheelAt=2
+22.61 task 7 SHOOT:2 h1 ph1 | at (1.25, 0.47, -88) ctl 0 made 2 tips 0 up 5 shovel 180 flower 4/4
+        held 1 known true zero true aim TRACKING fire FEED_ONE gate TURNING lift DOWN why LOCKED trusted true suspect false sig 0.005/0.003 fix 0.0s est (1.24, 0.47, -88.6) TURRET_OFF_TARGET sub 0 p 0.81 min 0.70 conf 0.00 qFix 1.00 qPose 1.00 ok 0
+22.79 DV SUCCEEDED held 1 pocket UNKNOWN
+22.81 DV RUNNING held 1 pocket UNKNOWN
+22.81 task 8 COLLECT_LANE:4 h1 ph1 | at (1.25, 0.47, -88) ctl 0 made 2 tips 0 up 5 shovel 180 flower 4/4
+        held 1 known true zero true aim BLOCKED fire IDLE gate CLOSED lift DOWN why LOCKED trusted true suspect false sig 0.005/0.002 fix 0.0s est (1.24, 0.47, -88.3) NO_SOLUTION sub 128 p 0.00 min 0.75 conf 0.00 qFix 1.00 qPose 1.00 ok 0
+23.33 task 8 COLLECT_LANE:4 h1 ph1 | at (1.30, 0.37, -90) ctl 0 made 3 tips 0 up 6 shovel 180 flower 4/4
+        held 1 known true zero true aim BLOCKED fire IDLE gate CLOSED lift DOWN why LOCKED trusted true suspect false sig 0.007/0.002 fix 0.2s est (1.30, 0.37, -89.8) NO_SOLUTION sub 128 p 0.00 min 0.75 conf 0.00 qFix 1.00 qPose 1.00 ok 0
+25.33 DV SUCCEEDED held 0 pocket UNKNOWN
+25.36 DV RUNNING held 0 pocket UNKNOWN
+25.36 task 9 PARK:0 h0 ph0 | at (1.34, 0.30, -90) ctl 0 made 3 tips 0 up 6 shovel 180 flower 4/4
+        held 0 known true zero true aim STOWED fire DONE gate CLOSED lift MOVING why LOCKED trusted true suspect false sig 0.012/0.002 fix 2.3s est (1.34, 0.30, -90.0) NO_SOLUTION sub 128 p 0.00 min 0.75 conf 0.00 qFix 0.00 qPose 1.00 ok 0
+27.10 task 9 PARK:0 h0 ph0 | at (0.58, 1.47, -2) ctl 0 made 3 tips 1 up 0 shovel 180 flower 4/4
+        held 0 known true zero true aim STOWED fire DONE gate CLOSED lift DOWN why LOCKED trusted true suspect false sig 0.019/0.004 fix 4.0s est (0.57, 1.46, -1.6) NO_SOLUTION sub 128 p 0.00 min 0.75 conf 0.00 qFix 0.00 qPose 1.00 ok 0
+28.41 DV SUCCEEDED held 0 pocket UNKNOWN
+SENSE AUTO red HIVE tag fixes used while it moved 0, loops with error over 3 sigma 0.0%
+SENSE AUTO pose mm median 6 p95 13 max 24 | heading deg median 0.21 p95 0.43
+SENSE AUTO TIPs 1 missed 0 open false, delay mean 0.55 worst 0.55 [0.55], wrong up-CELL 0.5 s, TIPs counted by tags 1
+SENSE AUTO balls found 28% of 1247, false tracks 5% of 370, webcam frames 458
+SENSE AUTO tags {CAMERA_POSE_UNKNOWN=46, HIVE_STATE_UNKNOWN=15, MOVING_TOO_FAST=1, NO_TAGS=390, TAG_ON_MOVING_CELL=479, TURNING_TOO_FAST=15, TURRET_MOVING_TOO_FAST=36, USED=322}
+SENSE AUTO walls {front OUT_OF_RANGE=1494, left NOT_NEAR_WALL=906, left NOT_SQUARE=185, left OUT_OF_RANGE=403, rear NOT_NEAR_WALL=1146, rear NOT_SQUARE=183, rear OUT_OF_RANGE=8, rear STILL_REPEAT=104, rear TOO_FEW_SAMPLES=2, rear USED=51, right NOT_NEAR_WALL=1305, right NOT_SQUARE=185, right OUT_OF_RANGE=4}
+LEG                          record         ours          behind at the end
+ 1 pre-loads (TIP 1)          0.4- 3.9     0.0-  2.4    -1.5
+ 2 GARDEN                     3.9- 6.0     2.5-  5.6    -0.4
+ 3 drive to the rear FLOWER   6.0- 7.7     5.6-  7.6    -0.1
+ 4 bank at the rear           7.7- 9.9     7.6- 12.5    +2.6
+ 5 rear pull                 10.1-13.6     NaN-  NaN     NaN
+ 6 rear volley (TIP 2)       14.1-16.1     NaN-  NaN     NaN
+ 7 drive to the wall FLOWER  16.6-18.1     NaN-  NaN     NaN
+ 8 wall pull                 18.1-20.2     NaN-  NaN     NaN
+ 9 back out, audience volley 20.7-23.2    18.4- 22.6    -0.6
+10 partner row               23.7-25.1    22.8- 25.3    +0.2
+11 audience volley (TIP 3)   25.7-28.2     NaN-  NaN     NaN
+12 PARK                      28.6-29.6    25.4- 28.4    -1.2
+   TIP 1 starts               3.9           25.3
+   TIP 2 starts              17.4           none
+   TIP 3 starts              30.9           none
+PARK overshoot 0 mm (0 mm by the robot's own pose), at the end 14 mm from the target
+AUTO fouls: G409 1 (waited 0.00 s in 0 holds), G407 0 (most controlled 4), G402 0, G417 0
+PARTNER none: its pre-loads lie in the LOADING ZONE
+SEED 17 choice 10 (Mode 2: Three TIPs, record order: GARDEN, rear FLOWER, wall FLOWER, first TIP's NECTAR, PARK): tips 1 launched 6 made 3
+  T  0.00 at (0.37, 2.37, 2) est (0.37, 2.36) ctl 0 held 0 made 3/6 tips 1 up 0 shovel 180 IDLE auto OFF pts 0 zero true turret -190 BLOCKED NO_SOLUTION sub 8192 p 0.00 min 0.70 conf 0.00 qFix 0.00 qPose 1.00 ok 0
+AUTO TIPs settled in the transition (10.5.B): 0
+  T  3.01 at (0.53, 2.58, 179) est (0.54, 2.58) ctl 0 held 0 made 3/6 tips 1 up 0 shovel 180 IDLE auto RUNNING pts 0 zero true turret -24 STOWED NO_SOLUTION sub 256 p 0.00 min 0.70 conf 0.00 qFix 1.00 qPose 1.00 ok 0
+  T  5.65 at (0.44, 1.23, 180) est (0.44, 1.23) ctl 4 held 0 made 3/6 tips 1 up 0 shovel 0 FLOWER auto RUNNING pts 0 zero true turret 43 STOWED NO_SOLUTION sub 128 p 0.00 min 0.70 conf 0.00 qFix 0.18 qPose 1.00 ok 0
+  T  8.66 at (0.59, 1.23, 180) est (0.58, 1.24) ctl 4 held 4 made 3/6 tips 1 up 0 shovel 0 FLOWER auto RUNNING pts 0 zero true turret 46 BLOCKED NO_SOLUTION sub 128 p 0.00 min 0.70 conf 0.00 qFix 0.00 qPose 1.00 ok 0
+   OFF want -64 face -19 is -8 deg, rate -86, robot -3 deg/s, 1.56 m/s, feasible true
+   LIFT 0.002 m, state 0.002, turret -61 hood 67 aim TRACKING
+   LIFT 0.121 m, state 0.121, turret -53 hood 67 aim TRACKING
+  T 11.67 at (0.85, 3.11, 177) est (0.85, 3.11) ctl 4 held 4 made 3/6 tips 1 up 0 shovel 180 SCORE auto RUNNING pts 0 zero true turret -54 READY NO_BALL_STAGED sub 0 p 0.94 min 0.65 conf 0.00 qFix 1.00 qPose 1.00 ok 0
+  T 12.59 at (0.85, 3.11, 177) est (0.85, 3.11) ctl 3 held 2 made 3/7 tips 1 up 0 shovel 180 SCORE auto RUNNING pts 0 zero true turret -54 READY null sub 0 p 0.97 min 0.70 conf 99.08 qFix 1.00 qPose 1.00 ok 9
+SHOT 54.329 n 7 UNKNOWN lift 0.125 v 0.00 bearing -57.68 hood 67.39 theta 67.50 wheel 182.8 p 0.97 cross 1.469 2.269 1.431 | AIM-hood=169 AIM-hood-lift=51 AIM-lift-turret/hold=180 AIM-turret/hold=1583 AIM-wheel=72 AIM-wheel-hood=237 AIM-wheel-hood-lift=123 AIM-wheel-lift=177 CLAMP=86 FEED_ONE=1154 LIFT_MOVING=40 RECOVER=87 STAGE=26 null=17 px=849 py=3108 wheelAt=7
+  T 12.64 at (0.85, 3.11, 177) est (0.85, 3.11) ctl 2 held 2 made 3/8 tips 1 up 0 shovel 180 SCORE auto RUNNING pts 0 zero true turret -54 TRACKING WHEEL_NOT_AT_SPEED sub 0 p 0.06 min 0.70 conf 0.00 qFix 1.00 qPose 1.00 ok 0
+SHOT 54.377 n 8 UNKNOWN lift 0.125 v 0.00 bearing -57.68 hood 67.37 theta 67.50 wheel 182.8 p 0.06 cross 1.511 2.417 1.175 | FEED_ONE=48 px=849 py=3108 wheelAt=-37
+  T 12.86 at (0.85, 3.11, 177) est (0.85, 3.11) ctl 1 held 1 made 3/9 tips 1 up 0 shovel 180 SCORE auto RUNNING pts 0 zero true turret -54 TRACKING WHEEL_NOT_AT_SPEED sub 0 p 0.98 min 0.65 conf 0.00 qFix 1.00 qPose 1.00 ok 0
+SHOT 54.595 n 9 UNKNOWN lift 0.125 v 0.00 bearing -57.68 hood 67.47 theta 67.50 wheel 182.8 p 0.98 cross 1.510 2.456 1.108 | FEED_ONE=218 px=849 py=3108 wheelAt=-37
+  T 13.31 at (0.85, 3.11, 177) est (0.86, 3.11) ctl 1 held 1 made 4/9 tips 1 up 1 shovel 180 SCORE auto RUNNING pts 0 zero true turret -55 READY null sub 0 p 0.98 min 0.70 conf 99.45 qFix 1.00 qPose 1.00 ok 9
+  T 13.49 at (0.85, 3.11, 177) est (0.85, 3.11) ctl 0 held 0 made 4/10 tips 1 up 1 shovel 180 SCORE auto RUNNING pts 0 zero true turret -55 TRACKING NO_BALL_STAGED sub 0 p 0.93 min 0.70 conf 0.00 qFix 1.00 qPose 1.00 ok 0
+SHOT 55.224 n 10 UNKNOWN lift 0.125 v 0.00 bearing -58.83 hood 67.44 theta 67.50 wheel 186.5 p 0.93 cross 1.441 2.282 1.409 | AIM-turret/hold=65 FEED_ONE=158 RECOVER=276 px=849 py=3108 wheelAt=-18
+   LIFT 0.125 m, state 0.125, turret -55 hood 67 aim TRACKING
+   LIFT 0.010 m, state 0.010, turret -54 hood 68 aim TRACKING
+  T 14.23 at (0.87, 3.11, 159) est (0.88, 3.12) ctl 0 held 0 made 5/10 tips 1 up 2 shovel 180 IDLE auto RUNNING pts 0 zero true turret -54 TRACKING TURRET_OFF_TARGET sub 0 p 0.00 min 0.70 conf 0.00 qFix 1.00 qPose 1.00 ok 0
+  T 17.24 at (3.11, 2.46, -0) est (3.11, 2.47) ctl 0 held 0 made 5/10 tips 1 up 2 shovel 180 IDLE auto RUNNING pts 0 zero true turret 9 STOWED NO_SOLUTION sub 256 p 0.00 min 0.70 conf 0.00 qFix 1.00 qPose 1.00 ok 0
+  T 20.25 at (2.98, 1.87, -87) est (2.98, 1.86) ctl 0 held 0 made 5/10 tips 1 up 2 shovel 180 IDLE auto RUNNING pts 0 zero true turret 79 STOWED NO_SOLUTION sub 128 p 0.00 min 0.70 conf 0.00 qFix 1.00 qPose 1.00 ok 0
+  T 23.26 at (2.42, 0.59, -90) est (2.43, 0.58) ctl 0 held 0 made 5/10 tips 1 up 2 shovel 0 FLOWER auto RUNNING pts 0 zero true turret 29 STOWED NO_SOLUTION sub 128 p 0.00 min 0.70 conf 0.00 qFix 0.00 qPose 1.00 ok 0
+  T 23.58 at (2.43, 0.44, -90) est (2.43, 0.43) ctl 4 held 0 made 5/10 tips 1 up 2 shovel 0 FLOWER auto RUNNING pts 0 zero true turret 27 STOWED NO_SOLUTION sub 128 p 0.00 min 0.70 conf 0.00 qFix 0.00 qPose 1.00 ok 0
+  T 26.59 at (2.43, 0.66, -90) est (2.43, 0.65) ctl 4 held 3 made 5/10 tips 1 up 2 shovel 46 SCORE auto RUNNING pts 0 zero true turret 31 BLOCKED NO_SOLUTION sub 128 p 0.00 min 0.70 conf 0.00 qFix 0.00 qPose 1.00 ok 0
+   OFF want 154 face 125 is 119 deg, rate 36, robot 3 deg/s, 1.17 m/s, feasible true
+  T 29.61 at (2.60, 3.39, -90) est (2.60, 3.39) ctl 4 held 3 made 5/10 tips 1 up 2 shovel 180 SCORE auto RUNNING pts 0 zero true turret 147 TRACKING WHEEL_NOT_AT_SPEED sub 0 p 0.00 min 0.70 conf 0.00 qFix 1.00 qPose 1.00 ok 0
+   LIFT 0.002 m, state 0.002, turret 148 hood 62 aim TRACKING
+  T 31.12 at (2.46, 3.33, -90) est (2.46, 3.33) ctl 3 held 1 made 5/11 tips 1 up 2 shovel 180 SCORE auto RUNNING pts 0 zero true turret 142 READY NO_BALL_STAGED sub 5 p 0.08 min 0.65 conf 43.08 qFix 1.00 qPose 1.00 ok 0
+SHOT 72.858 n 11 UNKNOWN lift 0.125 v 0.00 bearing -128.36 hood 60.17 theta 60.17 wheel 202.0 p 0.08 cross 1.545 2.272 1.427 | AIM-hood=114 AIM-hood1=139 AIM-lift-turret/hold=89 AIM-turret/hold=2568 AIM-wheel=233 AIM-wheel-hood=264 AIM-wheel-lift=348 CLAMP=43 FEED_ONE=683 LIFT_MOVING=112 NO_BALL_STAGED=18 RECOVER=32 null=19 px=2457 py=3331 wheelAt=1
+  T 31.15 at (2.46, 3.33, -90) est (2.46, 3.33) ctl 2 held 1 made 5/12 tips 1 up 2 shovel 180 SCORE auto RUNNING pts 0 zero true turret 142 READY WHEEL_NOT_AT_SPEED sub 0 p 0.00 min 0.65 conf 0.00 qFix 1.00 qPose 1.00 ok 0
+SHOT 72.893 n 12 UNKNOWN lift 0.125 v 0.00 bearing -128.36 hood 60.24 theta 60.17 wheel 202.0 p 0.00 cross 1.507 2.274 1.423 | WHEEL_NOT_AT_SPEED=35 px=2457 py=3331 wheelAt=-42
+  T 31.76 at (2.46, 3.33, -90) est (2.46, 3.33) ctl 1 held 0 made 5/13 tips 1 up 2 shovel 180 SCORE auto RUNNING pts 0 zero true turret 142 READY WHEEL_NOT_AT_SPEED sub 0 p 0.06 min 0.65 conf 0.00 qFix 0.87 qPose 1.00 ok 0
+WASTED 73.495 n 13 HIVE moving, 12 thirds before it
+SHOT 73.495 n 13 UNKNOWN lift 0.125 v 0.00 bearing -128.36 hood 60.18 theta 60.17 wheel 202.0 p 0.06 cross 1.554 2.270 1.431 | AIM-turret/hold=15 AIM-wheel=291 FEED_ONE=148 WHEEL_NOT_AT_SPEED=15 px=2457 py=3331 wheelAt=-5
+   LIFT 0.125 m, state 0.125, turret 142 hood 60 aim TRACKING
+  T 31.91 at (2.46, 3.33, -90) est (2.46, 3.33) ctl 1 held 0 made 6/13 tips 1 up 3 shovel 180 SCORE auto RUNNING pts 0 zero true turret 147 BLOCKED NO_SOLUTION sub 128 p 0.00 min 0.70 conf 0.00 qFix 0.71 qPose 1.00 ok 0
+  T 31.97 at (2.46, 3.33, -90) est (2.46, 3.33) ctl 1 held 0 made 7/13 tips 1 up 4 shovel 180 SCORE auto RUNNING pts 0 zero true turret 152 BLOCKED NO_SOLUTION sub 128 p 0.00 min 0.70 conf 0.00 qFix 0.65 qPose 1.00 ok 0
+   LIFT 0.011 m, state 0.011, turret 153 hood 60 aim TRACKING
+  T 32.54 at (2.49, 3.30, -67) est (2.49, 3.30) ctl 1 held 0 made 8/13 tips 1 up 5 shovel 180 IDLE auto RUNNING pts 0 zero true turret 153 TRACKING NO_SOLUTION sub 128 p 0.00 min 0.70 conf 0.00 qFix 1.00 qPose 1.00 ok 0
+  T 35.54 at (3.12, 0.59, -2) est (3.09, 0.59) ctl 1 held 1 made 8/13 tips 1 up 5 shovel 180 COLLECT auto RUNNING pts 0 zero true turret -43 BLOCKED NO_SOLUTION sub 128 p 0.00 min 0.70 conf 0.00 qFix 0.00 qPose 1.00 ok 0
+  T 36.87 at (3.38, 0.71, 1) est (3.35, 0.70) ctl 2 held 1 made 8/13 tips 1 up 5 shovel 180 COLLECT auto RUNNING pts 0 zero true turret -39 BLOCKED NO_SOLUTION sub 128 p 0.00 min 0.70 conf 0.00 qFix 0.00 qPose 1.00 ok 0
+  T 36.89 at (3.39, 0.71, 1) est (3.36, 0.70) ctl 3 held 1 made 8/13 tips 1 up 5 shovel 180 COLLECT auto RUNNING pts 0 zero true turret -39 BLOCKED NO_SOLUTION sub 128 p 0.00 min 0.70 conf 0.00 qFix 0.00 qPose 1.00 ok 0
+  T 39.89 at (2.37, 0.90, 120) est (2.34, 0.90) ctl 3 held 1 made 8/13 tips 1 up 5 shovel 180 HOLD auto RUNNING pts 0 zero true turret 176 BLOCKED NO_SOLUTION sub 128 p 0.00 min 0.70 conf 0.00 qFix 0.00 qPose 1.00 ok 0
+  T 42.90 at (3.40, 1.24, -0) est (3.38, 1.22) ctl 3 held 1 made 8/13 tips 1 up 5 shovel 180 HOLD auto RUNNING pts 0 zero true turret -27 BLOCKED NO_SOLUTION sub 128 p 0.00 min 0.70 conf 0.00 qFix 0.00 qPose 1.00 ok 0
+  T 45.92 at (3.22, 2.17, -0) est (3.21, 2.16) ctl 3 held 1 made 8/13 tips 1 up 5 shovel 180 COLLECT auto RUNNING pts 0 zero true turret -2 BLOCKED NO_SOLUTION sub 128 p 0.00 min 0.70 conf 0.00 qFix 1.00 qPose 1.00 ok 0
+  T 48.94 at (3.16, 3.07, 90) est (3.16, 3.07) ctl 3 held 1 made 8/13 tips 1 up 5 shovel 180 COLLECT auto RUNNING pts 0 zero true turret -62 BLOCKED NO_SOLUTION sub 256 p 0.00 min 0.70 conf 0.00 qFix 1.00 qPose 1.00 ok 0
+  T 51.97 at (2.31, 3.14, 89) est (2.33, 3.13) ctl 3 held 1 made 8/13 tips 1 up 5 shovel 180 COLLECT auto RUNNING pts 0 zero true turret -44 TRACKING TURRET_OFF_TARGET sub 0 p 0.00 min 0.70 conf 0.00 qFix 1.00 qPose 1.00 ok 0
+  T 54.98 at (2.36, 3.23, 91) est (2.35, 3.23) ctl 3 held 1 made 8/13 tips 1 up 5 shovel 180 COLLECT auto RUNNING pts 0 zero true turret -66 TRACKING WHEEL_NOT_AT_SPEED sub 0 p 0.83 min 0.70 conf 0.00 qFix 1.00 qPose 1.00 ok 0
+   LIFT 0.002 m, state 0.002, turret -48 hood 62 aim TRACKING
+  T 57.99 at (2.65, 3.40, 90) est (2.65, 3.39) ctl 3 held 1 made 8/13 tips 1 up 5 shovel 180 SCORE auto RUNNING pts 0 zero true turret -48 TRACKING TURRET_OFF_TARGET sub 0 p 0.57 min 0.70 conf 0.00 qFix 1.00 qPose 1.00 ok 0
+  T 58.63 at (2.65, 3.40, 90) est (2.65, 3.39) ctl 4 held 1 made 8/13 tips 1 up 5 shovel 175 SCORE auto RUNNING pts 0 zero true turret -46 READY null sub 0 p 0.88 min 0.70 conf 95.87 qFix 1.00 qPose 1.00 ok 9
+  T 58.79 at (2.65, 3.40, 90) est (2.65, 3.40) ctl 3 held 1 made 8/14 tips 1 up 5 shovel 101 SCORE auto RUNNING pts 0 zero true turret -46 READY HIVE_TIPPING sub 23 p 0.88 min 0.65 conf 0.00 qFix 1.00 qPose 1.00 ok 0
+SHOT 100.525 n 14 UNKNOWN lift 0.125 v 0.00 bearing -136.30 hood 59.68 theta 59.67 wheel 203.2 p 0.88 cross 1.573 2.261 1.445 | AIM-lift-turret/hold=241 AIM-turret/hold=35 FEED_ONE=203 LIFT_MOVING=122 ROCKING=220 null=19 px=2646 py=3397 wheelAt=-1
+  T 58.80 at (2.65, 3.40, 90) est (2.65, 3.39) ctl 2 held 1 made 8/14 tips 1 up 5 shovel 94 SCORE auto RUNNING pts 0 zero true turret -46 READY WHEEL_NOT_AT_SPEED sub 0 p 0.10 min 0.65 conf 0.00 qFix 1.00 qPose 1.00 ok 0
+  T 58.88 at (2.65, 3.40, 90) est (2.65, 3.39) ctl 1 held 1 made 8/14 tips 1 up 5 shovel 56 SCORE auto RUNNING pts 0 zero true turret -46 BLOCKED NO_SOLUTION sub 128 p 0.00 min 0.70 conf 0.00 qFix 1.00 qPose 1.00 ok 0
+  T 59.48 at (2.65, 3.39, 90) est (2.66, 3.39) ctl 1 held 1 made 9/14 tips 1 up 6 shovel 29 SCORE auto RUNNING pts 0 zero true turret -31 BLOCKED NO_SOLUTION sub 128 p 0.00 min 0.70 conf 0.00 qFix 1.00 qPose 1.00 ok 0
+   LIFT 0.125 m, state 0.125, turret -37 hood 60 aim BLOCKED
+   LIFT 0.010 m, state 0.010, turret -47 hood 60 aim BLOCKED
+   LIFT 0.009 m, state 0.009, turret -59 hood 60 aim BLOCKED
+   LIFT 0.009 m, state 0.009, turret -142 hood 60 aim BLOCKED
+   LIFT 0.009 m, state 0.009, turret -187 hood 60 aim BLOCKED
+  T 62.49 at (2.90, 2.46, 181) est (2.90, 2.45) ctl 1 held 1 made 9/14 tips 1 up 6 shovel 29 HOLD auto RUNNING pts 0 zero true turret -174 BLOCKED NO_SOLUTION sub 256 p 0.00 min 0.70 conf 0.00 qFix 1.00 qPose 1.00 ok 0
+  T 65.20 at (0.42, 2.72, 180) est (0.42, 2.72) ctl 2 held 1 made 9/14 tips 1 up 6 shovel 180 COLLECT auto RUNNING pts 0 zero true turret -26 BLOCKED NO_SOLUTION sub 256 p 0.00 min 0.70 conf 0.00 qFix 1.00 qPose 1.00 ok 0
+  T 65.25 at (0.39, 2.71, 180) est (0.39, 2.72) ctl 3 held 1 made 9/14 tips 1 up 6 shovel 180 COLLECT auto RUNNING pts 0 zero true turret -25 BLOCKED NO_SOLUTION sub 256 p 0.00 min 0.70 conf 0.00 qFix 1.00 qPose 1.00 ok 0
+  T 68.25 at (2.62, 3.09, 271) est (2.62, 3.09) ctl 3 held 1 made 9/14 tips 1 up 6 shovel 180 COLLECT auto RUNNING pts 0 zero true turret 62 TRACKING WHEEL_NOT_AT_SPEED sub 0 p 0.00 min 0.70 conf 0.00 qFix 0.14 qPose 1.00 ok 0
+  T 71.26 at (2.17, 2.92, 199) est (2.18, 2.91) ctl 3 held 1 made 9/14 tips 1 up 6 shovel 180 HOLD auto RUNNING pts 0 zero true turret 145 TRACKING TURRET_OFF_TARGET sub 0 p 0.00 min 0.70 conf 0.00 qFix 0.89 qPose 1.00 ok 0
+  T 74.27 at (0.49, 3.01, 245) est (0.50, 3.01) ctl 3 held 1 made 9/14 tips 1 up 6 shovel 180 COLLECT auto RUNNING pts 0 zero true turret -93 TRACKING TURNING_TOO_FAST sub 0 p 0.80 min 0.70 conf 0.00 qFix 0.98 qPose 1.00 ok 0
+  T 77.28 at (0.78, 0.82, 269) est (0.78, 0.82) ctl 3 held 1 made 9/14 tips 1 up 6 shovel 180 HOLD auto RUNNING pts 0 zero true turret -29 BLOCKED NO_SOLUTION sub 128 p 0.00 min 0.70 conf 0.00 qFix 0.73 qPose 1.00 ok 0
+  T 80.30 at (1.45, 0.42, 269) est (1.45, 0.43) ctl 3 held 1 made 9/14 tips 1 up 6 shovel 180 COLLECT auto RUNNING pts 0 zero true turret -1 BLOCKED NO_SOLUTION sub 128 p 0.00 min 0.70 conf 0.00 qFix 0.00 qPose 1.00 ok 0
+  T 83.30 at (1.72, 0.30, 259) est (1.73, 0.30) ctl 3 held 1 made 9/14 tips 1 up 6 shovel 180 HOLD auto RUNNING pts 0 zero true turret 17 BLOCKED NO_SOLUTION sub 128 p 0.00 min 0.70 conf 0.00 qFix 0.00 qPose 1.00 ok 0
+  T 86.31 at (0.69, 2.60, 179) est (0.69, 2.60) ctl 3 held 1 made 9/14 tips 1 up 6 shovel 180 COLLECT auto RUNNING pts 0 zero true turret -23 BLOCKED NO_SOLUTION sub 256 p 0.00 min 0.70 conf 0.00 qFix 1.00 qPose 1.00 ok 0
+  T 89.31 at (0.55, 1.56, 270) est (0.54, 1.58) ctl 3 held 1 made 9/14 tips 1 up 6 shovel 180 HOLD auto RUNNING pts 0 zero true turret -61 BLOCKED NO_SOLUTION sub 128 p 0.00 min 0.70 conf 0.00 qFix 1.00 qPose 1.00 ok 0
+  T 92.33 at (0.75, 1.53, 270) est (0.75, 1.54) ctl 3 held 1 made 9/14 tips 1 up 6 shovel 180 SCORE auto RUNNING pts 0 zero true turret -44 BLOCKED NO_SOLUTION sub 128 p 0.00 min 0.70 conf 0.00 qFix 0.00 qPose 1.00 ok 0
+   OFF want -160 face -123 is -117 deg, rate -55, robot -1 deg/s, 1.25 m/s, feasible true
+   LIFT 0.002 m, state 0.002, turret -154 hood 67 aim TRACKING
+   LIFT 0.121 m, state 0.120, turret -146 hood 68 aim TRACKING
+  T 94.50 at (0.93, 3.03, 270) est (0.94, 3.04) ctl 2 held 2 made 9/15 tips 1 up 6 shovel 180 SCORE auto RUNNING pts 0 zero true turret -148 READY WHEEL_NOT_AT_SPEED sub 0 p 0.07 min 0.65 conf 0.00 qFix 1.00 qPose 1.00 ok 0
+SHOT 136.240 n 15 UNKNOWN lift 0.125 v 0.00 bearing -57.60 hood 66.29 theta 66.31 wheel 187.3 p 0.07 cross 1.488 2.261 1.446 | AIM-hood=162 AIM-hood-lift=90 AIM-hood1=17 AIM-lift-turret/hold=1390 AIM-turret/hold=3182 AIM-wheel=119 AIM-wheel-hood=309 AIM-wheel-lift=56 FEED_ONE=330 RECOVER=118 px=930 py=3034 wheelAt=-0
+   LIFT 0.125 m, state 0.125, turret -160 hood 66 aim BLOCKED
+  T 95.22 at (0.91, 3.01, 253) est (0.93, 3.03) ctl 2 held 2 made 10/15 tips 1 up 7 shovel 180 HOLD auto RUNNING pts 0 zero true turret -142 BLOCKED NO_SOLUTION sub 128 p 0.00 min 0.70 conf 0.00 qFix 1.00 qPose 1.00 ok 0
+   LIFT 0.011 m, state 0.011, turret -119 hood 66 aim BLOCKED
+   LIFT 0.010 m, state 0.010, turret -63 hood 66 aim BLOCKED
+  T 98.23 at (0.75, 0.63, 183) est (0.76, 0.65) ctl 2 held 2 made 10/15 tips 1 up 7 shovel 180 COLLECT auto RUNNING pts 0 zero true turret 61 BLOCKED NO_SOLUTION sub 128 p 0.00 min 0.70 conf 0.00 qFix 0.00 qPose 1.00 ok 0
+  T101.23 at (0.51, 1.48, 180) est (0.52, 1.50) ctl 2 held 2 made 10/15 tips 1 up 7 shovel 180 COLLECT auto RUNNING pts 0 zero true turret 41 BLOCKED NO_SOLUTION sub 128 p 0.00 min 0.70 conf 0.00 qFix 0.00 qPose 1.00 ok 0
+  T104.24 at (0.84, 0.94, 268) est (0.85, 0.97) ctl 3 held 2 made 10/15 tips 1 up 7 shovel 180 COLLECT auto RUNNING pts 0 zero true turret -33 BLOCKED NO_SOLUTION sub 128 p 0.00 min 0.70 conf 0.00 qFix 0.00 qPose 1.00 ok 0
+  T105.74 at (1.15, 0.35, 271) est (1.16, 0.37) ctl 4 held 2 made 10/15 tips 1 up 7 shovel 180 COLLECT auto RUNNING pts 0 zero true turret -12 BLOCKED NO_SOLUTION sub 128 p 0.00 min 0.70 conf 0.00 qFix 0.00 qPose 1.00 ok 0
+  T108.74 at (0.78, 2.97, 270) est (0.78, 2.97) ctl 4 held 2 made 10/15 tips 1 up 7 shovel 180 SCORE auto RUNNING pts 0 zero true turret -147 BLOCKED NO_SOLUTION sub 8192 p 0.00 min 0.70 conf 0.00 qFix 1.00 qPose 1.00 ok 0
+   OFF want -160 face -138 is -147 deg, rate -24, robot -1 deg/s, 0.55 m/s, feasible true
+   LIFT 0.002 m, state 0.002, turret -158 hood 70 aim TRACKING
+   LIFT 0.121 m, state 0.119, turret -149 hood 66 aim TRACKING
+  T110.15 at (0.95, 3.11, 270) est (0.96, 3.11) ctl 3 held 3 made 10/16 tips 1 up 7 shovel 180 SCORE auto RUNNING pts 0 zero true turret -150 READY HIVE_TIPPING sub 23 p 0.89 min 0.65 conf 0.00 qFix 1.00 qPose 1.00 ok 0
+SHOT 151.886 n 16 UNKNOWN lift 0.125 v 0.00 bearing -60.38 hood 65.42 theta 65.33 wheel 189.1 p 0.89 cross 1.468 2.281 1.411 | AIM-hood=126 AIM-hood-lift=154 AIM-hood1=17 AIM-lift-hood1=23 AIM-lift-turret/hold=324 AIM-turret/hold=2418 AIM-wheel=253 AIM-wheel-hood=535 FEED_ONE=377 LIFT_MOVING=22 NO_BALL_STAGED=16 RECOVER=173 null=33 px=951 py=3107 wheelAt=1
+  T110.91 at (0.93, 3.08, 270) est (0.93, 3.08) ctl 3 held 3 made 11/16 tips 1 up 8 shovel 180 SCORE auto RUNNING pts 0 zero true turret -162 BLOCKED NO_SOLUTION sub 128 p 0.00 min 0.70 conf 0.00 qFix 1.00 qPose 1.00 ok 0
+   LIFT 0.125 m, state 0.125, turret -155 hood 65 aim BLOCKED
+   LIFT 0.011 m, state 0.011, turret -142 hood 65 aim BLOCKED
+  T113.26 at (0.73, 1.13, 229) est (0.73, 1.14) ctl 3 held 3 made 11/16 tips 2 up 0 shovel 180 PARK auto RUNNING pts 0 zero true turret -30 BLOCKED NO_SOLUTION sub 256 p 0.00 min 0.70 conf 0.00 qFix 0.55 qPose 1.00 ok 0
+  T116.27 at (0.36, 2.71, 179) est (0.36, 2.72) ctl 3 held 3 made 11/16 tips 2 up 0 shovel 180 PARK auto RUNNING pts 0 zero true turret -47 BLOCKED NO_SOLUTION sub 128 p 0.00 min 0.70 conf 0.00 qFix 1.00 qPose 1.00 ok 0
+  T119.28 at (0.35, 2.71, 179) est (0.36, 2.72) ctl 3 held 3 made 11/16 tips 2 up 0 shovel 180 PARK auto FORCED_PARK pts 0 zero true turret -47 BLOCKED NO_SOLUTION sub 128 p 0.00 min 0.70 conf 0.00 qFix 1.00 qPose 1.00 ok 0
+WASTE 1 of 16: HIVE moving 1, CELL full 0
+OFFHIVE COLLECT/BLOCKED 2.8 of 34.9 s
+OFFHIVE COLLECT/READY 0.1 of 1.0 s
+OFFHIVE COLLECT/STOWED 0.0 of 0.7 s
+OFFHIVE COLLECT/TRACKING 1.8 of 10.4 s
+OFFHIVE FLOWER/BLOCKED 0.0 of 2.6 s
+OFFHIVE FLOWER/STOWED 0.0 of 5.2 s
+OFFHIVE HOLD/BLOCKED 2.8 of 19.7 s
+OFFHIVE HOLD/READY 0.0 of 0.3 s
+OFFHIVE HOLD/TRACKING 1.5 of 4.2 s
+OFFHIVE IDLE/BLOCKED 0.0 of 2.2 s
+OFFHIVE IDLE/STOWED 4.0 of 22.0 s
+OFFHIVE IDLE/TRACKING 0.6 of 1.5 s
+OFFHIVE PARK/BLOCKED 0.4 of 6.9 s
+OFFHIVE PARK/STOWED 0.9 of 3.1 s
+OFFHIVE SCORE/BLOCKED 7.9 of 24.8 s
+OFFHIVE SCORE/READY 0.0 of 6.5 s
+OFFHIVE SCORE/TRACKING 1.9 of 13.2 s
+SENSE TELEOP red HIVE tag fixes used while it moved 2, loops with error over 3 sigma 0.6%
+SENSE TELEOP pose mm median 8 p95 26 max 37 | heading deg median 0.20 p95 0.68
+SENSE TELEOP TIPs 1 missed 0 open false, delay mean 0.00 worst 0.00 [0.00], wrong up-CELL 1.7 s, TIPs counted by tags 1
+SENSE TELEOP balls found 25% of 7560, false tracks 16% of 2236, webcam frames 2049
+SENSE TELEOP tags {CAMERA_POSE_UNKNOWN=101, EST_MOVING=5, EST_SPINNING=9, HIVE_STATE_UNKNOWN=7, MOVING_TOO_FAST=171, NO_TAGS=2473, TAG_ON_MOVING_CELL=142, TURNING_TOO_FAST=372, TURRET_MOVING_TOO_FAST=220, USED=1812}
+SENSE TELEOP walls {front OUT_OF_RANGE=5776, left NOT_NEAR_WALL=5031, left NOT_SQUARE=712, left OUT_OF_RANGE=32, left STUCK=1, rear NOT_NEAR_WALL=4865, rear NOT_SQUARE=707, rear OUT_OF_RANGE=60, rear STILL_REPEAT=96, rear TOO_FEW_SAMPLES=2, rear USED=27, rear WALL_MOVING_TOO_FAST=19, right NOT_NEAR_WALL=5039, right NOT_SQUARE=711, right OUT_OF_RANGE=26}
+BUDGET SEARCH 0.0 TO_BALL 35.2 COLLECT 31.6 FLOWER 21.3 TO_SPOT 15.1 WAIT_NEXT_CELL 0.4 WAIT_TO_SHOOT 5.6 SHOOTING 3.6 PARK 8.3 OTHER 0.0 | standing 24.7 | 1 TELEOP TIPs, 120.0 s each | tasks SHOOT=7 COLLECT_SEEN=19 FLOWER_PULL=6 PARK=1
+MOVING {LIFT_MOVING=14, NO_SOLUTION=556, TURRET_OFF_TARGET=57, WHEEL_NOT_AT_SPEED=103} lift top 0.12514138674662453
+FULL seed 17 choice 10: 56 points = 2 TIPs (1 in AUTO), 0 in the up CELL, GARDEN 3, LEAVE true, AUTO PARK true, PARK true | made 11/16 | TELEOP shots lift up 10, moving 0, turret on HIVE 87% | fouls none
+BALL CHECK 7243 frames: 28 jumps, worst 69.8 mm past its speed (FLOOR ball 20 at 74.92 s, 3.576 0.962 0.036); 556 overlaps over 5 mm, worst 54.1 mm (FLOOR ball 53 at 129.17 s, 0.702 0.080 0.046)

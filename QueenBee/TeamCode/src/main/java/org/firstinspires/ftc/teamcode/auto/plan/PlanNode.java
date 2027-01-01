@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.auto.plan;
 
+import org.firstinspires.ftc.teamcode.shot.CellCount;
 import org.firstinspires.ftc.teamcode.world.WorldView;
 
 /**
@@ -61,7 +62,7 @@ public final class PlanNode {
         }
         upAudience = s.ourUpIsAudience;
         // the window may have just opened, so allow all of it
-        cellReadyS = s.midTip ? s.tS + c.hiveTipWindowS : s.tS;
+        cellReadyS = s.midTip ? s.tS + c.hiveTipWindowS : s.tipDue ? s.tS + CellCount.NEXT_CELL_S : s.tS;
         double sum = 0.0;
         for (int i = 0; i < VolleyModel.BINS; i++) {
             pmf[i] = s.fillPmf[i];
@@ -70,8 +71,8 @@ public final class PlanNode {
         if (sum <= 0.0) {
             VolleyModel.delta(pmf, 0);
         }
-        if (s.midTip) {
-            // a TIP is in progress: once it settles the other CELL is up, and empty
+        if (s.midTip || s.tipDue) {
+            // a TIP is in progress or due: once it settles the other CELL is up, and empty
             upAudience = !s.ourUpIsAudience;
             VolleyModel.delta(pmf, 0);
         }

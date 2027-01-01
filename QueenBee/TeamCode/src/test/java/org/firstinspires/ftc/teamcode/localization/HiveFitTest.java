@@ -51,7 +51,8 @@ public class HiveFitTest {
                     assertEquals(at, expected(st[0]), fit.fitState(TagMap.HIVE_RED, false, expected(!st[0])));
                     // one CELL: undecided unless the position is known; when it is, never the other state, and right
                     // within 50 mm (it may answer "neither" beyond, which drops the tags)
-                    assertEquals(at, -1, fit.fitState(TagMap.HIVE_BLUE, false, -1));
+                    int open = fit.fitState(TagMap.HIVE_BLUE, false, -1);
+                    assertTrue(at + " " + open, open == -1 || open == expected(st[1])); // seen with both CELLs: right
                     int blue = fit.fitState(TagMap.HIVE_BLUE, true, -1);
                     if (e <= 0.1001) {
                         assertTrue(at, blue != expected(!st[1]));

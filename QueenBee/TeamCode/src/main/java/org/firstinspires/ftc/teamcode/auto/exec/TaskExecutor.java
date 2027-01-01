@@ -541,7 +541,7 @@ if (phase == P_LEG && stillOnLeg(goal, 1.0, TOL_M)) {
                 return;
             }
         }
-        double limit = task.durationS > 0.0 ? task.durationS : cfg.tipConfirmS * 3.0;
+        double limit = task.durationS > 0.0 ? task.durationS : cfg.tipConfirmS;
         if (phaseS >= limit) {
             finish(Status.SUCCEEDED);
         }
