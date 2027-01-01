@@ -17,9 +17,6 @@ public final class ShovelTuningProgram {
 
     public enum Phase { IDLE, TO_STOW, TO_INSERT, SEATED, DRAIN, STOPPED, FAULT }
 
-    /** As in the match code ({@code ShovelMachine.fbFaultBandRad}). */
-    private static final double SEAT_BAND_DEG = 5.0;
-
     private final Shovel shovel;
     private final double stepDeg;
     private final double lowDeg;
@@ -33,6 +30,8 @@ public final class ShovelTuningProgram {
     private Phase phase = Phase.IDLE;
     private boolean atInsert;
     private double sinceS;
+    private double stillRef = Double.NaN;
+    private double stillSinceS;
     private int lastButtons;
 
     public ShovelTuningProgram(Shovel shovel, double drainDeg, double lowDeg, double highDeg, double stepDeg,
@@ -93,7 +92,7 @@ public final class ShovelTuningProgram {
         switch (phase) {
             case TO_INSERT:
                 shovel.commandAlpha(insertAlphaDeg);
-                if (seated(tS, insertAlphaDeg)) {
+                if (seated(tS)) {
                     if (shovel.referenceInsert()) {
                         atInsert = true;
                         phase = Phase.SEATED;
@@ -107,7 +106,7 @@ public final class ShovelTuningProgram {
                 break;
             case TO_STOW:
                 shovel.commandAlpha(stowAlphaDeg);
-                if (seated(tS, stowAlphaDeg)) {
+                if (seated(tS)) {
                     shovel.limp();
                     atInsert = false;
                     phase = Phase.IDLE;
@@ -126,16 +125,24 @@ public final class ShovelTuningProgram {
         }
     }
 
-    /** At rest where it was sent: a shovel stuck on the way is at rest too. */
-    private boolean seated(double tS, double alphaDeg) {
-        return shovel.still(tS, seatStillS, seatStillBandDeg)
-                && Math.abs(Math.toDegrees(shovel.restAlphaRad()) - alphaDeg) <= SEAT_BAND_DEG;
+    private boolean seated(double tS) {
+        double s = shovel.servoDeg();
+        if (Double.isNaN(s)) {
+            return false;
+        }
+        if (Double.isNaN(stillRef) || Math.abs(s - stillRef) > seatStillBandDeg) {
+            stillRef = s;
+            stillSinceS = tS;
+            shovel.restartMean(); // the reference is the mean of the still part only
+            return false;
+        }
+        return tS - stillSinceS >= seatStillS - 1e-9;
     }
 
     private void go(Phase p, double tS) {
         phase = p;
         sinceS = tS;
-        shovel.restartStill();
+        stillRef = Double.NaN;
     }
 
     private void fault() {

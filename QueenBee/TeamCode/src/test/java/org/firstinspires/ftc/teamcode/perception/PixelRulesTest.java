@@ -145,4 +145,56 @@ public class PixelRulesTest {
         assertEquals(44, b.flowerYellowPx);
         assertEquals(5, b.procNs);
     }
+
+    @Test
+    public void aDiagonalRowOfFourIsFour() {
+        double[] t = table();
+        int v = 180;
+        int d = (int) Math.round(t[v]);
+        int side = (int) Math.round(d * (1.0 + 3.0 / Math.sqrt(2.0)));
+        int area = (int) (4 * Math.PI / 4.0 * d * d);
+        assertEquals(4, PixelRules.classifyBall(60, v - side / 2, side, side, area, t, cam.horizonRowPx(), 0.5, 0.45, out));
+    }
+
+    @Test
+    public void columnEdgesAreTheOutermostPipes() {
+        byte[] m = new byte[400];
+        for (int v = 0; v < 4; v++) {
+            m[100 * v + 20] = 1;
+            m[100 * v + 60] = 1;
+            m[100 * v + 95] = 1; // outside the box
+        }
+        double[] per = new double[100];
+        WebcamInputs f = new WebcamInputs();
+        PixelRules.columns(m, 100, 4, 0, 0, 80, 3, per);
+        PixelRules.columnEdges(per, f);
+        assertEquals(8, f.flowerColumnPx);
+        assertEquals(20.0, f.flowerLeftU, 0.0);
+        assertEquals(60.0, f.flowerRightU, 0.0);
+    }
+
+    private static boolean green(int r, int g, int b) {
+        double y = 0.299 * r + 0.587 * g + 0.114 * b;
+        double[] c = {y, 0.713 * (r - y) + 128.0, 0.564 * (b - y) + 128.0}; // OpenCV's RGB2YCrCb
+        for (int k = 0; k < 3; k++) {
+            if (c[k] < PixelRules.PIPE_GREEN_LO[k] || c[k] > PixelRules.PIPE_GREEN_HI[k]) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    @Test
+    public void onlyGreenIsPipeGreen() {
+        assertTrue("the pipe", green(95, 167, 61));
+        assertTrue("in shade", green(38, 67, 25));
+        assertTrue("in glare", green(150, 220, 115));
+        assertFalse("floor", green(128, 128, 128));
+        assertFalse("POLLEN", green(255, 239, 63));
+        assertFalse("red", green(200, 30, 30));
+        assertFalse("blue", green(30, 60, 200));
+        assertFalse("teal", green(0, 128, 128));
+        assertFalse("the top ring", green(255, 186, 82));
+        assertFalse("white", green(247, 247, 247));
+    }
 }

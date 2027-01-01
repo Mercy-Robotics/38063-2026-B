@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.auto.plan;
 
+import org.firstinspires.ftc.teamcode.game.RuleGuards;
+
 /**
  * The AUTO's decisions: which task runs next, in Mode 1 (the planner) or Mode 2 (a {@link TaskScript}). The robot and
  * the desktop task sim both drive it. <ul> <li><b>Predictive post:</b> when a task starts, the state expected at its
@@ -37,7 +39,25 @@ public final class AutoDirector {
 
     private int mode = MODE_PLANNER;
     private TaskScript script;
+    /** Shots put in before one pull: the CELL seen up, then the other one, as that view may be wrong. */
+    private static final int MAX_SHOTS_FIRST = 3;
+
+    /** A lane sweep, the aim and each shot (s), and the balls that tip a CELL less half of one. */
+    private static final double LANE_S = 0.8;
+    private static final double AIM_S = 0.5;
+    private static final double SHOT_S = 0.4;
+    /** A last volley that has begun may end this much later than one that has not (s). */
+    private static final double COMMIT_S = 0.4;
+    private static final double TIP_FILL = 7.5;
+    /** A NECTAR's weight in POLLEN. */
+    private static final double NECTAR_BALLS = 5.0 / 3.0;
+    private final Task step = new Task();
+    private final double[] lane = new double[Lanes.OUT_LEN];
+
     private int scriptIdx;
+    private int shotsFirst;
+    private boolean pullFailed;
+    private boolean shotAudience;
     private long seq;
     private long projectedSeq = -1;
     private long actualSeq = -1;
@@ -52,6 +72,12 @@ public final class AutoDirector {
     private boolean dropRowTaken;
     private boolean gardenTaken;
     private boolean started;
+    /** The balls aboard are the first TIP's NECTAR. */
+    private boolean spillHeld;
+    /** What the up CELL holds (POLLEN) once the running volley, and once the last one, is in; and which CELL that was. */
+    private double volleyFill;
+    private double shotFill;
+    private boolean shotUpAudience;
     private double startX;
     private double startY;
     private boolean leftStart;
@@ -94,6 +120,8 @@ public final class AutoDirector {
 
     public void reset() {
         scriptIdx = 0;
+        shotsFirst = 0;
+        pullFailed = false;
         projectedSeq = -1;
         actualSeq = -1;
         nextValid = false;
@@ -131,16 +159,19 @@ public final class AutoDirector {
     /** Call once per ended task. */
     public void taskEnded(Task t, boolean succeeded) {
         if (!succeeded) {
+            pullFailed = t.kind == TaskKind.FLOWER_PULL;
             return;
         }
         switch (t.kind) {
             case FLOWER_PULL:
+                shotsFirst = 0;
                 pullsDone++;
                 break;
             case COLLECT_LANE:
                 if (t.targetId == Lanes.PARTNER_DROP) {
                     dropRowTaken = true;
                 }
+                spillHeld = t.targetId == Lanes.SPILL_ROW;
                 break;
             case COLLECT_GARDEN:
                 gardenTaken = true;
@@ -149,6 +180,8 @@ public final class AutoDirector {
                 parkedDone = true;
                 break;
             case SHOOT:
+                spillHeld = false;
+                shotFill = volleyFill;
                 if (t.targetId >= TaskScorer.SHOT_INTO_PARK) {
                     parkedDone = true;
                 }
@@ -182,6 +215,9 @@ public final class AutoDirector {
         if (dx * dx + dy * dy > LEFT_START_M * LEFT_START_M) {
             leftStart = true;
         }
+        if (snap.midTip) {
+            shotFill = 0.0;
+        }
         snap.pullsDone = pullsDone;
         snap.dropRowTaken = dropRowTaken;
         snap.gardenTaken = gardenTaken;
@@ -207,7 +243,8 @@ public final class AutoDirector {
             return running ? KEEP : HOLD;
         }
         boolean auto = snap.horizon == Horizon.AUTO;
-        if (auto && !parking && ParkGuard.due(scorer, tS, snap.xM, snap.yM, snap.headingRad)) {
+        if (auto && !parking && ParkGuard.due(scorer, tS, snap.xM, snap.yM, snap.headingRad)
+                && !tipFirst(snap, tS, running)) {
             parking = true;
             return startPark(snap, out);
         }
@@ -392,26 +429,108 @@ for (int f = 0; f < PlanField.OUR_FLOWERS; f++) {
         return START;
     }
 
+    /** The script's next volley still completes a TIP, and the robot then parks in time at its usual speed (not the p90). */
+    private boolean tipFirst(WorldSnapshot snap, double tS, boolean running) {
+        if (mode != MODE_SCRIPT) {
+            return false;
+        }
+        double fill = shotFill(snap);
+        double t = tS;
+        double x = snap.xM;
+        double y = snap.yM;
+        double h = snap.headingRad;
+        // a row's balls enter side by side and count as fewer
+        int balls = spillHeld ? Math.max(1, snap.heldCount) : snap.heldCount;
+        double load = spillHeld ? Lanes.SPILL_BALLS * NECTAR_BALLS : balls;
+        for (int i = running ? Math.max(0, scriptIdx - 1) : scriptIdx; i < script.length(); i++) {
+            script.step(i, step);
+            if (step.kind == TaskKind.COLLECT_LANE && balls >= RuleGuards.MAX_CONTROL - 1) {
+                if (running && i == scriptIdx - 1 && step.targetId == Lanes.SPILL_ROW) {
+                    load = Lanes.SPILL_BALLS * NECTAR_BALLS; // just taken in
+                }
+                continue; // skipped by the script step too
+            }
+            if (step.kind == TaskKind.COLLECT_LANE && Lanes.lane(step.targetId, snap, cfg, lane)) {
+                t += timing.leg(x, y, h, lane[Lanes.EX], lane[Lanes.EY], lane[Lanes.H]) + (running && i == scriptIdx - 1 ? balls > 0 ? 0.0 : 0.5 * LANE_S : LANE_S);
+                x = lane[Lanes.EX];
+                y = lane[Lanes.EY];
+                h = lane[Lanes.H];
+                boolean spill = step.targetId == Lanes.SPILL_ROW;
+                balls = spill ? Lanes.SPILL_BALLS : RuleGuards.MAX_CONTROL;
+                load = spill ? balls * NECTAR_BALLS : balls;
+            } else if (step.kind == TaskKind.SHOOT && step.targetId >= 0 && step.targetId < PlanField.PLANNER_SPOTS) {
+                if (PlanField.shotQuality(x, y, h, PlanField.spotAudience(step.targetId)) < 1.0) {
+                    t += timing.leg(x, y, h, step.xM, step.yM, step.headingRad) + AIM_S; // else it shoots right there, aimed already
+                }
+                t += SHOT_S * balls;
+                if (running && i == scriptIdx - 1 && snap.heldCount < RuleGuards.MAX_CONTROL - 1) {
+                    t -= COMMIT_S; // under way: the last balls tip it
+                }
+                return balls > 0 && fill + load >= TIP_FILL
+                        && t + (scorer.parkCostP90(x, y, h) - cfg.parkSettleS) / cfg.timeP90Factor <= TaskScorer.AUTO_END_S - cfg.endStopMarginS;
+            } else {
+                return false;
+            }
+        }
+        return false;
+    }
+
+    /** What the up CELL holds, in POLLEN. */
+    private static double fill(WorldSnapshot snap) {
+        double fill = 0.0;
+        for (int i = 0; i < snap.fillPmf.length; i++) {
+            fill += i * snap.fillPmf[i] / 3.0;
+        }
+        return fill;
+    }
+
+    /** The same with the last volley in, which may still be in the air. */
+    private double shotFill(WorldSnapshot snap) {
+        return snap.ourUpIsAudience == shotUpAudience ? Math.max(shotFill, fill(snap)) : fill(snap);
+    }
+
     private int scriptStep(WorldSnapshot snap, double tS, Task out) {
         node.fromSnapshot(snap, cfg);
+        if (pullFailed && node.held() > 0 && shotsFirst < MAX_SHOTS_FIRST && scriptIdx > 0) {
+            scriptIdx--; // a ball the count had missed came up: shoot it, then pull; any other failed pull is not tried again
+        }
+        pullFailed = false;
         while (script != null && scriptIdx < script.length()) {
             script.step(scriptIdx, out);
             if (out.kind == TaskKind.FLOWER_PULL && node.held() > 0) {
                 // a pull with balls aboard would break G407: shoot them first, then the pull
-                if (nearestShot(snap, out)) {
+                if (shotsFirst < MAX_SHOTS_FIRST && nearestShot(snap, cellFirst(snap), out)) {
+                    shotAudience = cellFirst(snap);
+                    shotsFirst++;
+                    out.count = RuleGuards.MAX_CONTROL; // a floor row may be counted short
                     finishScript(out);
                     return START;
                 }
             }
+            boolean tip = tipFirst(snap, tS, false);
             scriptIdx++;
+            if (out.kind == TaskKind.FLOWER_PULL && node.held() > 0) {
+                continue;
+            }
+            if (out.kind == TaskKind.COLLECT_LANE && node.held() >= RuleGuards.MAX_CONTROL - 1) {
+                continue; // a stop for one ball: too slow, and the row is four wide (G407)
+            }
             if (out.kind == TaskKind.SHOOT && out.targetId < TaskScorer.SHOT_INTO_PARK) {
                 if (node.held() == 0) {
                     continue;
                 }
                 int s = out.targetId;
-                if (s >= 0 && PlanField.spotAudience(s) != upAfterTip(snap)) {
+                if (s >= 0 && snap.tipDue && PlanField.spotAudience(s) != snap.ourUpIsAudience) {
+                    // the count has the up CELL about to tip: the spot of the other one is right
+                    finishScript(out);
+                    return START;
+                }
+                shotFill = shotFill(snap);
+                shotUpAudience = snap.ourUpIsAudience;
+                volleyFill = shotFill + node.held();
+                if (s >= 0 && (PlanField.spotAudience(s) != upAfterTip(snap) || goodShotHere(snap))) {
                     int count = out.count; // a fire-all step stays fire-all
-                    nearestShot(snap, out); // the actual up CELL
+                    nearestShot(snap, upAfterTip(snap), out); // the actual up CELL
                     out.count = count;
                 }
             }
@@ -420,7 +539,15 @@ for (int f = 0; f < PlanField.OUR_FLOWERS; f++) {
                 finishScript(out);
                 return START;
             }
-            if (scorer.apply(node, out, proj, null, false) == TaskScorer.INFEASIBLE) {
+            if (out.kind == TaskKind.FLOWER_PULL) {
+                // not skipped for a low guess of what is left, which a false robot track near it can give: only for time
+                int f = out.targetId;
+                double end = node.t + cfg.flowerPullS + timing.leg(node.x, node.y, node.h, PlanField.preX(f),
+                        PlanField.preY(f), PlanField.dockH(f));
+                if (!scorer.parkReachable(end, PlanField.preX(f), PlanField.preY(f), PlanField.dockH(f))) {
+                    continue;
+                }
+            } else if (!tip && scorer.apply(node, out, proj, null, false) == TaskScorer.INFEASIBLE) {
                 continue;
             }
             finishScript(out);
@@ -445,16 +572,29 @@ for (int f = 0; f < PlanField.OUR_FLOWERS; f++) {
         lastFallback = false;
     }
 
-    /** The CELL a shot can score in next: while a TIP is under way, the other one. */
+    /** The CELL a shot can score in next: while a TIP is due or under way, the other one. */
     private static boolean upAfterTip(WorldSnapshot snap) {
-        return snap.midTip ? !snap.ourUpIsAudience : snap.ourUpIsAudience;
+        return snap.midTip || snap.tipDue ? !snap.ourUpIsAudience : snap.ourUpIsAudience;
     }
 
-    /** The SHOOT spot of that CELL with the shortest leg, into {@code out}. */
-    private boolean nearestShot(WorldSnapshot snap, Task out) {
+    private boolean cellFirst(WorldSnapshot snap) {
+        boolean up = upAfterTip(snap);
+        return shotsFirst > 0 && shotAudience == up ? !up : up;
+    }
+
+    /** The robot already stands in the team cone and range of that CELL. */
+    private static boolean goodShotHere(WorldSnapshot snap) {
+        return PlanField.shotQuality(snap.xM, snap.yM, snap.headingRad, upAfterTip(snap)) >= 1.0;
+    }
+
+    /** From here when that is a good shot, else the SHOOT spot of that CELL with the shortest leg, into {@code out}. */
+    private boolean nearestShot(WorldSnapshot snap, boolean up, Task out) {
+        if (PlanField.shotQuality(snap.xM, snap.yM, snap.headingRad, up) >= 1.0) {
+            PlannerFallback.set(out, TaskKind.SHOOT, PlanField.SPOT_HERE, Double.NaN, Double.NaN, Double.NaN, false);
+            return true;
+        }
         int best = -1;
         double bestT = Double.MAX_VALUE;
-        boolean up = upAfterTip(snap);
         for (int s = 0; s < PlanField.PLANNER_SPOTS; s++) {
             if (PlanField.spotAudience(s) != up || PlanField.spotOnTheMove(s)) {
                 continue;

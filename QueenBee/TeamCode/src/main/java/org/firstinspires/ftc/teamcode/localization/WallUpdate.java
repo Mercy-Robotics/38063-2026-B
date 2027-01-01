@@ -55,6 +55,9 @@ public final class WallUpdate {
         public double sigmaM = 0.006; // MEASURE
         public double stuckS = 0.5;
         public double stuckMoveM = 0.020;
+        /** A sensor holds one value beyond this range: the REV 2m's limit, and the lasers' full scale. */
+        public final double[] fullScaleM = {2.0, QbConfig.WallSensors.ANALOG_FULL_SCALE_M,
+                QbConfig.WallSensors.ANALOG_FULL_SCALE_M, QbConfig.WallSensors.ANALOG_FULL_SCALE_M};
         /** Off: nothing passes the {@link #gateM} gate unless the escape is on. */
         public boolean escapeEnabled;
         public double stillSpeedMps = 0.02;
@@ -90,6 +93,9 @@ public final class WallUpdate {
     private final double[] dirY = new double[FACES];
     private final double halfConeRad;
     private final double size;
+    /** The wall faces, like the contacts and keep-outs: inset from the tile edge. */
+    private final double lowFace = FieldConfig.FIELD_RAIL_INSET_M;
+    private final double highFace = FieldConfig.FIELD_SIZE_M - FieldConfig.FIELD_RAIL_INSET_M;
 
     // per-face state
     private final int[] wallOf = {-1, -1, -1, -1};
@@ -216,7 +222,7 @@ public final class WallUpdate {
         double py = rl.bestY();
         double ph = rl.bestH();
         boolean haveWall = facing(f, px, py, ph);
-        // the same raw value while the predicted range changed
+        // the same raw value while the predicted range changed, as far as the sensor can show it
         double raw = in.raw[f];
         if (in.fresh[f] && (raw != lastRaw[f] || Double.isNaN(lastRaw[f]))) {
             lastRaw[f] = raw;
@@ -224,7 +230,8 @@ public final class WallUpdate {
             dAtRawChange[f] = haveWall ? gD : Double.NaN;
         }
         if (haveWall && !Double.isNaN(lastRaw[f]) && (nowNs - rawSinceNs[f]) * 1e-9 >= params.stuckS
-                && Math.abs(gD - dAtRawChange[f]) > params.stuckMoveM) {
+                && Math.abs(Math.min(gD, params.fullScaleM[f]) - Math.min(dAtRawChange[f], params.fullScaleM[f]))
+                        > params.stuckMoveM) {
             clearFace(f);
             return RejectReason.STUCK;
         }
@@ -450,7 +457,7 @@ public final class WallUpdate {
         gWall = best;
         gNx = normalX(best);
         gNy = normalY(best);
-        gW = best == WALL_BLUE || best == WALL_REAR ? size : 0.0;
+        gW = best == WALL_BLUE || best == WALL_REAR ? highFace : -lowFace; // n . q on the face
         gD = gW - (gNx * gLensWx + gNy * gLensWy);
         gCos = bestDot;
         double tx = -gNy;
@@ -502,11 +509,11 @@ public final class WallUpdate {
     }
 
     private double wallX(int w) {
-        return w == WALL_BLUE ? size : 0.0;
+        return w == WALL_BLUE ? highFace : lowFace;
     }
 
     private double wallY(int w) {
-        return w == WALL_REAR ? size : 0.0;
+        return w == WALL_REAR ? highFace : lowFace;
     }
 
     public static double normalX(int w) {

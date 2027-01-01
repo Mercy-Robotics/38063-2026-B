@@ -30,15 +30,22 @@ public final class ShotStep {
      */
     public static final double PRACTICE_STEP_S = 0.002;
 
+    static final int AHEAD_PERIOD = 4;
+
     public enum SurfaceState { OK, STALE, REBUILDING, FAILED, NOT_LOADED }
 
+    /** Fire held: the robot stops about this much of its speed farther on (s). */
+    private static final double STOP_S = 0.15;
     private final ShotParams params;
     private final TuningView view;
     private final ShotInputs in = new ShotInputs();
     private final LaunchModel launch;
     private final ShotTrim trim;
     private final MovingShotSolver solver;
+    private final MovingShotSolver aheadSolver;
+    private int aheadLoops;
     private final FireGate gate;
+    private final CellCount cells = new CellCount();
     private final ShotRules rules;
     private final WheelSpeedObserver observer;
     private final ShotSurfaceRebuild rebuild;
@@ -103,6 +110,9 @@ public final class ShotStep {
         this.solver = new MovingShotSolver(params, rebuild.surface(ShotSurfaceRebuild.SLOT_POLLEN),
                 rebuild.surface(ShotSurfaceRebuild.SLOT_NECTAR), rebuild.surface(ShotSurfaceRebuild.SLOT_LOB), launch,
                 new ShotUncertainty(params), trim, new CameraRelativeAim(params));
+        this.aheadSolver = new MovingShotSolver(params, rebuild.surface(ShotSurfaceRebuild.SLOT_POLLEN),
+                rebuild.surface(ShotSurfaceRebuild.SLOT_NECTAR), rebuild.surface(ShotSurfaceRebuild.SLOT_LOB), launch,
+                new ShotUncertainty(params), trim, null);
         this.gate = new FireGate(params);
         this.rules = new ShotRules(params);
         this.observer = new WheelSpeedObserver(params);
@@ -122,6 +132,10 @@ public final class ShotStep {
 
     public MovingShotSolver solver() {
         return solver;
+    }
+
+    public CellCount cells() {
+        return cells;
     }
 
     public FireGate gate() {
@@ -232,6 +246,7 @@ public final class ShotStep {
         int swapped = rebuild.swappedSlot();
         if (swapped >= 0) {
             solver.swapSurface(swapped, rebuild.surface(swapped));
+            aheadSolver.swapSurface(swapped, rebuild.surface(swapped));
         }
 
         fillInputs(io, pose, poseValid, poseTrusted, pinpointLost, hives, ctx, lastLoopOverrun, wheelVolts);
@@ -245,15 +260,106 @@ public final class ShotStep {
 
         FireMode mode = m.opModeKind == MatchInputs.Kind.AUTO ? FireMode.AUTO
                 : src.wired ? src.fireMode : FireMode.AUTO_SCORE;
+        boolean next = false;
         if (src.wired) {
             // FireMachine runs after this step, so these events are from last loop
-            solver.setFeedWindow(src.feedWindowOpen);
             if (src.ballFired) {
                 gate.noteFired(src.firedTimeS, in.target, src.firedPiece);
             }
+            next = countCells(m, hives, alliance, mode, out.tofS, ctx.nowNs);
+            solver.setFeedWindow(src.feedWindowOpen || gate.stillVolley(in));
         }
         solveAndGate(alliance, mode, 0.0, out, fire);
+        out.nextCell = next;
         updateAlerts(out);
+    }
+
+    /**
+     * After {@link #update}: the shot from the spot of a planned drive, at rest there, with the lift at the end of its
+     * travel it is going to. Solved every {@link #AHEAD_PERIOD} loops, as the spot stands still.
+     */
+    public void ahead(ShotSolution out) {
+        if (!src.wired || !src.ahead || !in.poseValid) {
+            if (aheadLoops > 0) {
+                aheadSolver.reset();
+                aheadLoops = 0;
+            }
+            out.clear();
+            return;
+        }
+        if (aheadLoops++ % AHEAD_PERIOD != 0) {
+            return;
+        }
+        double x = in.xM;
+        double y = in.yM;
+        double th = in.thetaRad;
+        double vx = in.vxMps;
+        double vy = in.vyMps;
+        double w = in.omegaRadPerS;
+        double ax = in.axMps2;
+        double ay = in.ayMps2;
+        double liftM = in.liftM;
+        BallType piece = in.piece;
+        if (piece == null || piece == BallType.UNKNOWN) {
+            in.piece = BallType.POLLEN; // the likely one; the solver scores the lift only for a known ball
+        }
+        in.xM = src.aheadXM;
+        in.yM = src.aheadYM;
+        in.thetaRad = src.aheadHeadingRad;
+        in.vxMps = 0.0;
+        in.vyMps = 0.0;
+        in.omegaRadPerS = 0.0;
+        in.axMps2 = 0.0;
+        in.ayMps2 = 0.0;
+        boolean up = in.liftMoving ? in.liftSpeedMps > -params.liftMovingMps : KickerFeed.raised(liftM);
+        in.liftM = up ? QbConfig.Lift.SOFT_HIGH_M : QbConfig.Lift.SOFT_LOW_M;
+        aheadSolver.adviseLift();
+        aheadSolver.solve(in, out);
+        in.xM = x;
+        in.yM = y;
+        in.thetaRad = th;
+        in.vxMps = vx;
+        in.vyMps = vy;
+        in.omegaRadPerS = w;
+        in.axMps2 = ax;
+        in.ayMps2 = ay;
+        in.liftM = liftM;
+        in.piece = piece;
+    }
+
+    /** Counts our balls into the up CELL. While a TIP is due or under way, the aim goes to the CELL that comes up next: true then. */
+    private boolean countCells(MatchInputs m, HiveModel hives, Alliance alliance, FireMode mode, double lastTofS,
+                               long nowNs) {
+        if (m.phase == MatchInputs.Phase.INIT) {
+            cells.reset(m.opModeKind == MatchInputs.Kind.TELEOP ? m.cellThirds : CellCount.STAGED_THIRDS);
+        }
+        int hive = alliance == Alliance.BLUE ? TagMap.HIVE_BLUE : TagMap.HIVE_RED;
+        if (src.ballFired) {
+            cells.fired(src.firedPiece, src.firedTimeS, lastTofS);
+            if (cells.mayTip()) {
+                hives.expectTip(hive, nowNs + (long) ((src.firedTimeS - in.tNowS + lastTofS) * 1e9));
+            }
+        }
+        if (hives.confidence(hive) > HiveModel.UNKNOWN) { // before that the side is only a start value, not a TIP
+            double seenS = in.tNowS - hives.seenAgeS(hive, nowNs);
+            if (cells.unseenTip(in.tNowS, seenS)) {
+                hives.tipUnseen(hive);
+            }
+            cells.update(in.tNowS, hives.audUp(hive), in.hiveMidTip && hives.midTip(hive, nowNs), seenS);
+        }
+        in.tipDue = cells.hold(in.tNowS, m.opModeKind == MatchInputs.Kind.TELEOP, in.timeLeftS);
+        if (src.feedWindowOpen || mode.isPreset() || in.target.kind != ShotTarget.KIND_HIVE_CELL) {
+            return false; // the last ball is still leaving, or the driver may fire a preset at the up CELL
+        }
+        if (cells.aimAtOther(in.tNowS, in.tipDue)) {
+            in.target.toOtherCell();
+            in.target.valid = true;
+            return true;
+        } else if (in.hiveMidTip && cells.flipped()) {
+            in.target.valid = true; // the new up CELL still settles: aim now, fire when it rests
+            return true;
+        }
+        return false;
     }
 
     private void updateAlerts(ShotSolution out) {
@@ -306,6 +412,8 @@ public final class ShotStep {
     /** A new OpMode starts cold; the surfaces and the rebuild carry stay. */
     public void resetOpMode() {
         solver.reset();
+        aheadSolver.reset();
+        aheadLoops = 0;
         gate.reset();
         observer.reset(0.0);
         runningSeen = false;
@@ -427,6 +535,15 @@ public final class ShotStep {
         in.wheelAtReleaseRadPerS = in.wheelValid ? observer.predictAtRelease(wheelVolts, tauS + age) : 0.0;
 
         in.holdFire = src.wired && src.holdFire;
+        if (in.holdFire && poseValid) {
+            // no shot leaves before the robot stops: aim from there, without the lead of a shot on the move
+            in.xM += in.vxMps * STOP_S;
+            in.yM += in.vyMps * STOP_S;
+            in.thetaRad += in.omegaRadPerS * STOP_S;
+            in.vxMps = 0.0;
+            in.vyMps = 0.0;
+            in.omegaRadPerS = 0.0;
+        }
         MatchInputs m = io.match;
         in.matchPhaseCode = m.phase.ordinal();
         in.opModeKindCode = m.opModeKind.ordinal();

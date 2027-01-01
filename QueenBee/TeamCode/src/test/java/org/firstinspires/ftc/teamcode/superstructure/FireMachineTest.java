@@ -248,16 +248,13 @@ public class FireMachineTest {
         in.fireAsked = true;
         step();
         double clampAskedS = t;
-        assertEquals(Escapement.State.CLAMPING, f.escapement.state());
-        assertEquals("the gate waits for the clamp", GateCrank.State.IDLE, f.gate.state());
-        assertEquals(0.0, f.gate.power(), 0.0);
-        assertEquals(SuperState.Fire.IDLE, f.state());
-        assertFalse(s.feedWindowOpen);
+        // the crank turns while the pads close; the finger must not clear the ball before they hold
         int guard = 0;
-        while (f.state() != SuperState.Fire.FEED_ONE && guard++ < 100) {
-            assertEquals(GateCrank.State.IDLE, f.gate.state());
+        while (!f.escapement.clamped() && guard++ < 100) {
+            assertTrue("the finger still blocks the ball", f.gate.phase() < f.gate.fingerClearPhase);
             step();
         }
+        assertTrue(f.gate.phase() < f.gate.fingerClearPhase);
         assertEquals(SuperState.Fire.FEED_ONE, f.state());
         assertEquals(GateCrank.State.TURNING, f.gate.state());
         assertTrue(f.escapement.clamped());
@@ -290,6 +287,7 @@ public class FireMachineTest {
     @Test
     public void aDroppedAskBeforeTheClampReleasesWithoutATurn() {
         in.fireAsked = true;
+        in.permit = false; // the pads may clamp, but no turn starts
         step();
         in.fireAsked = false;
         for (int k = 0; k < 20; k++) {
@@ -342,5 +340,35 @@ public class FireMachineTest {
         step();
         assertTrue(f.escapement.open());
         assertEquals(GateCrank.State.IDLE, f.gate.state());
+    }
+
+    /** Four balls: each next one is staged as the gate shuts, and the wheel dips 4% and is back 0.1 s later. */
+    @Test
+    public void aVolleyIsABurst() {
+        in.fireAsked = true;
+        in.held = 4;
+        double[] firedS = new double[4];
+        int n = 0;
+        double releaseS = Double.NaN;
+        for (int k = 0; k < 2000 && n < 4; k++) {
+            if (f.gate.state() == GateCrank.State.TURNING && f.gate.phase() >= f.gate.releasePhase
+                    && Double.isNaN(releaseS)) {
+                in.s2Falling = true;
+                in.ballStaged = false;
+                releaseS = t;
+            }
+            in.wheelRadPerS = t - releaseS < 0.1 ? 0.95 * W : W;
+            if (f.escapement.open()) {
+                in.ballStaged = true;
+                releaseS = Double.NaN;
+            }
+            step();
+            if (f.fired()) {
+                firedS[n++] = t;
+            }
+        }
+        assertEquals(4, n);
+        double turnS = 1.0 / f.gate.rateTurnsPerS;
+        assertTrue("4 balls in " + (firedS[3] - firedS[0]), firedS[3] - firedS[0] <= 3.0 * (turnS + 0.10));
     }
 }

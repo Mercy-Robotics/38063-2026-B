@@ -21,6 +21,11 @@ public final class MechSources {
     public double liftM;
     public double liftSpeedMps;
     public boolean liftMoving;
+    /** The scoring spot a planned drive is on its way to. */
+    public boolean ahead;
+    public double aheadXM;
+    public double aheadYM;
+    public double aheadHeadingRad;
     public boolean turretZeroValid;
     /** Turret angle at raw count 0 (rad). */
     public double turretZeroRad;

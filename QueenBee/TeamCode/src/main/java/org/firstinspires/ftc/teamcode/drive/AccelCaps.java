@@ -34,6 +34,20 @@ public final class AccelCaps {
     private static final double[] TIP_UP = tipBox(QbConfig.Mass.CG_DEPLOYED_X_M, QbConfig.Mass.CG_DEPLOYED_Y_M,
             QbConfig.Mass.CG_DEPLOYED_Z_M);
 
+    /** The raised robot that stops dead against something at this speed rocks up to its balance point (m/s) [CAD mass]. */
+    public static final double BUMP_LIFT_UP_MPS = bumpSpeed(QbConfig.Mass.CG_DEPLOYED_X_M, QbConfig.Mass.CG_DEPLOYED_Z_M);
+
+    /**
+     * All the speed at the center of mass turns into rocking over the nearer axle, and the rocking energy lifts the
+     * center of mass over it. The mass counts as one point, which gives the lowest speed.
+     */
+    static double bumpSpeed(double cgX, double cgZ) {
+        double rear = cgX - Math.min(QbConfig.Drive.WHEEL_BL_X_M, QbConfig.Drive.WHEEL_BR_X_M);
+        double front = Math.max(QbConfig.Drive.WHEEL_FL_X_M, QbConfig.Drive.WHEEL_FR_X_M) - cgX;
+        double r = StrictMath.hypot(Math.min(rear, front), cgZ);
+        return StrictMath.sqrt(2.0 * G_MPS2 * (r - cgZ)) * r / cgZ;
+    }
+
     private final TuningView view;
     private final int slotDown;
     private final int slotUp;

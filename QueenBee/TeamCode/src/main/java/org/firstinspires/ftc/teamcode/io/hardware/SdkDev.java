@@ -7,7 +7,9 @@ import com.qualcomm.hardware.limelightvision.LLResult;
 import com.qualcomm.hardware.limelightvision.LLResultTypes;
 import com.qualcomm.hardware.limelightvision.Limelight3A;
 import com.qualcomm.hardware.lynx.LynxModule;
+import com.qualcomm.hardware.broadcom.BroadcomColorSensor;
 import com.qualcomm.hardware.rev.Rev2mDistanceSensor;
+import com.qualcomm.hardware.rev.RevColorSensorV3;
 import com.qualcomm.hardware.rev.RevHubOrientationOnRobot;
 import com.qualcomm.robotcore.hardware.AnalogInput;
 import com.qualcomm.robotcore.hardware.CRServo;
@@ -409,6 +411,13 @@ final class SdkDev {
         ColorImpl(ColorSensor c) {
             this.c = c;
             this.d = c instanceof DistanceSensor ? (DistanceSensor) c : null;
+            if (c instanceof RevColorSensorV3) {
+                // the SDK's default is a new value every 100 ms: a ball is past it by then
+                BroadcomColorSensor.Parameters p = BroadcomColorSensor.Parameters.createForAPDS9151();
+                p.proximityMeasRate = BroadcomColorSensor.PSMeasurementRate.R25ms;
+                p.lightSensorMeasRate = BroadcomColorSensor.LSMeasurementRate.R25ms;
+                ((RevColorSensorV3) c).initialize(p);
+            }
         }
 
         @Override
