@@ -20,7 +20,9 @@ import org.firstinspires.ftc.teamcode.subsystems.Indexer;
  * travel with balls counted, one is staged all the same. {@link #unseenTries} gate turns on it with nothing out make the count
  * unknown.</li>
  * <li>{@link #emptyTurns} such turns with no sign of a ball at all, across the purges between them, clear the count
- * to 0: the lane really moved in each, neither S1 nor S2 showed anything, and the wheel never dipped.</li>
+ * to 0: the lane really moved in each, neither S1 nor S2 showed anything, and the wheel never dipped. A faulted S2
+ * stands in the count for the staged bit, so self-driving would turn the gate on a phantom ball to the end of the match:
+ * there the same run of turns clears once. The cap under the fault leaves room for one ball left inside.</li>
  * <li>Unknown count: a COLLECT, or by itself with balls counted, first runs the lane back and then forward for
  * {@link #purgeS}. With nothing counted a quiet S2 means empty; a count above 0 it never takes away, because a ball
  * stuck short of the gate, or one the purge did not turn far enough, looks the same.</li>
@@ -60,6 +62,8 @@ public final class IndexMachine {
         /** The fire machine counted a shot by the wheel dip alone last loop. */
         public boolean dipShot;
         public boolean s2Fault;
+        /** The robot drives and scores on its own: no driver corrects the count. */
+        public boolean selfDriving;
     }
 
     public double intakePower = 1.0;
@@ -121,6 +125,7 @@ public final class IndexMachine {
     private int quietTurns;
     private boolean turnQuiet;
     private double turnRunS;
+    private boolean faultCleared;
 
 
     public void fill(TuningView v) {
@@ -146,6 +151,7 @@ public final class IndexMachine {
         fedUnseen = false;
         unseenMisses = 0;
         quietTurns = 0;
+        faultCleared = false;
         pass.reset();
         s.index = state;
         s.heldCount = 0;
@@ -341,7 +347,7 @@ public final class IndexMachine {
         fedOut |= ballOut;
         // any sign of a ball, in a turn or between turns; a dead beam or a driver's entry proves nothing either
         if (ballOut || ballIn || in.s2Rising || in.s2Falling || in.s2Blocked || in.s1PassStart || in.s1PassEnd
-                || in.s1Present || in.s2Fault || in.countEntry >= 0) {
+                || in.s1Present || in.countEntry >= 0) {
             quietTurns = 0;
             turnQuiet = false;
         }
@@ -352,13 +358,15 @@ public final class IndexMachine {
             turnRunS += moved / laneFreeTicksPerS;
         }
         if (wasFeeding && !in.feeding) { // the dip's count comes in this first loop after the turn
-            if (fedUnseen && !fedOut && !in.s2Fault && s.countKnown) {
+            boolean mayClear = in.s2Fault ? in.selfDriving && !faultCleared : fedUnseen;
+            if (mayClear && !fedOut && s.countKnown) {
                 if (turnQuiet && turnRunS >= turnTravelS && ++quietTurns >= emptyTurns) {
                     quietTurns = 0;
                     unseenMisses = 0;
+                    faultCleared |= in.s2Fault;
                     s.queue.clear(); // the count was too high: the lane is empty
                     s.heldCount = 0;
-                } else if (++unseenMisses >= unseenTries) {
+                } else if (!in.s2Fault && ++unseenMisses >= unseenTries) {
                     unseenMisses = 0;
                     s.countKnown = false; // nothing left: the purge turns the lane back and looks again
                 }
