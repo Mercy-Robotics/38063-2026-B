@@ -221,10 +221,11 @@
    "note": "[MEASURE] Tile top to the up CELL's aim point"
   },
   "hive.cellLipZ": {
-   "value": 1358.9,
+   "value": 1357.5,
    "unit": "mm",
    "frame": "F",
-   "source": "FAC 1.13 (bottom of the up CELL opening 53.5 +/- 0.5 in)"
+   "source": "Official FIRST field model (AndyMark am-5850 BIOBUZZ, sizes only): up CELL lip, as the aim point (FAC 1.13: 53.5 +/- 0.5 in)",
+   "note": "The model's lower corners are rounded: the lip rises 2 to 18 mm within the last 26 mm of each side"
   },
   "hive.cellOpeningWidth": {
    "value": 508.0,
@@ -245,14 +246,14 @@
    "source": "Competition Manual TU13 9.6 (CELL approximately 12 in deep)"
   },
   "hive.cellOpeningSide": {
-   "value": 209.0,
+   "value": 188.5,
    "unit": "mm",
    "frame": "F",
-   "source": "Derived from Competition Manual TU13 9.6 (CELL opening approximately 20 in wide and 14 in tall at its peak): the peak less the roof's rise, assuming the two roof edges rise 30 deg from the shoulders to the peak",
+   "source": "Official FIRST field model (AndyMark am-5850 BIOBUZZ, sizes only): clear height at the sides of the opening, under the two bars that cap its upper corners",
    "flags": [
     "measure"
    ],
-   "note": "[MEASURE on a real CELL] Height of the opening's side edges above the lip (the pentagon's shoulders). Default: 14 in less 10 in x tan(30 deg) (half the 20 in width, a 30 deg roof), about 209 mm; the roof pitch is an assumption until measured. Measure first: the moving-shot make rate is sensitive to it"
+   "note": "[MEASURE on a real CELL] Height of the opening's side edges above the lip (the pentagon's shoulders). The moving-shot make rate is sensitive to it"
   },
   "hive.cellOpeningTilt": {
    "value": 60.0,
