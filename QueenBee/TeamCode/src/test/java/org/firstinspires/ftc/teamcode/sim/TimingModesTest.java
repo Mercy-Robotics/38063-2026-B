@@ -14,8 +14,11 @@ import java.util.Locale;
 /** IDEAL is a fixed 20 ms loop; CHARGED repeats bit for bit per seed and matches measured histograms within 2%. */
 public class TimingModesTest {
     static final int LOOPS = 300;
-    /** Hash of the CHARGED idle run's loop starts (seed 5): the estimate path must produce exactly these. */
-    static final long M1_CHARGED_IDLE_HASH = 0x9459f25b3f49468eL;
+    /**
+     * Hash of the CHARGED idle run's loop starts (seed 5): the estimate path must produce exactly these. It includes the
+     * front sensor's polls in INIT; without their time it is M1's first value, 0x9459f25b3f49468e.
+     */
+    static final long M1_CHARGED_IDLE_HASH = 0xb1ef38ba09c3c64eL;
     static final int DRAWS = 20_000;
 
     @Test
