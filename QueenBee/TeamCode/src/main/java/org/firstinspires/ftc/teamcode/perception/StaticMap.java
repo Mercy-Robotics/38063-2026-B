@@ -146,11 +146,12 @@ public final class StaticMap {
     }
 
     /**
-     * True when the static field explains an obstacle seen at floor point (x, y): never robot evidence.
+     * True when the static field explains an obstacle seen at floor point (x, y): never robot evidence. A pad each for
+     * the walls, the HIVE frame and the FLOWERs, and the tape.
      */
-    public static boolean explainsObstacle(double xM, double yM, double padM) {
-        return wallDistance(xM, yM) <= padM || inHiveFootprint(xM, yM, padM) || nearFlower(xM, yM, padM)
-                || nearTape(xM, yM, padM);
+    public static boolean explainsObstacle(double xM, double yM, double wallPadM, double padM, double tapePadM) {
+        return wallDistance(xM, yM) <= wallPadM || inHiveFootprint(xM, yM, padM) || nearFlower(xM, yM, padM)
+                || nearTape(xM, yM, tapePadM);
     }
 
     /**

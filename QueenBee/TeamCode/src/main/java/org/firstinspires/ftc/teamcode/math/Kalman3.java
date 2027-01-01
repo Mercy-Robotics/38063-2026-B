@@ -82,6 +82,17 @@ public final class Kalman3 {
      *     positive and finite)
      */
     public double update1(double[] p, double h0, double h1, double h2, double r, double nu, double[] delta3) {
+        return update1(p, h0, h1, h2, r, nu, delta3, true);
+    }
+
+    /** {@link #update1} for an update that leaves the heading as it is: its variance then stays too. */
+    public double update1KeepHeading(double[] p, double h0, double h1, double h2, double r, double nu,
+                                     double[] delta3) {
+        return update1(p, h0, h1, h2, r, nu, delta3, false);
+    }
+
+    private double update1(double[] p, double h0, double h1, double h2, double r, double nu, double[] delta3,
+                           boolean heading) {
         double s = rowVariance(p, h0, h1, h2) + r;
         if (!(s > 0) || Double.isInfinite(s) || Double.isNaN(nu)) {
             delta3[0] = 0.0;
@@ -91,7 +102,7 @@ public final class Kalman3 {
         }
         double k0 = (p[0] * h0 + p[1] * h1 + p[2] * h2) / s;
         double k1 = (p[3] * h0 + p[4] * h1 + p[5] * h2) / s;
-        double k2 = (p[6] * h0 + p[7] * h1 + p[8] * h2) / s;
+        double k2 = heading ? (p[6] * h0 + p[7] * h1 + p[8] * h2) / s : 0.0;
         delta3[0] = k0 * nu;
         delta3[1] = k1 * nu;
         delta3[2] = k2 * nu;

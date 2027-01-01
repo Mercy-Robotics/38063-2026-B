@@ -93,6 +93,8 @@ public final class ShotInputs {
     /** HiveModel FIT_* code; -1 unknown. */
     public int hiveTiltCode = -1;
     public boolean hiveMidTip;
+    /** Our up CELL has enough balls in it or in the air. */
+    public boolean tipDue;
 
     // IMU. A silent IMU is never level.
     public boolean imuValid;
@@ -192,6 +194,7 @@ public final class ShotInputs {
         gateFault = false;
         hiveTiltCode = -1;
         hiveMidTip = false;
+        tipDue = false;
         imuValid = false;
         pitchRad = 0.0;
         rollRad = 0.0;

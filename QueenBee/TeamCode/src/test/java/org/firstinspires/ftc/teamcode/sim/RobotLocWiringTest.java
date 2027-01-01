@@ -18,6 +18,7 @@ import org.firstinspires.ftc.teamcode.game.TagMap;
 import org.firstinspires.ftc.teamcode.io.DriveOutputs;
 import org.firstinspires.ftc.teamcode.io.Inputs;
 import org.firstinspires.ftc.teamcode.io.MatchInputs;
+import org.firstinspires.ftc.teamcode.localization.PoseState;
 import org.firstinspires.ftc.teamcode.localization.RejectReason;
 import org.junit.Test;
 
@@ -104,18 +105,41 @@ public class RobotLocWiringTest {
         }
     }
 
+    /** The TELEOP INIT zeroes the Pinpoint after AUTO left it turned: that step is not a disagreement with the IMU. */
+    @Test
+    public void teleopKeepsThePinpointHeadingAfterATurnedAuto() {
+        SimKineticPort k = new SimKineticPort();
+        MatchRunner r = turnRun(new TurnRoute(k, false), k, 0, new double[1]);
+        double start = r.world.chassis.headingRad;
+        for (int i = 0; i < 600 && Math.abs(r.world.chassis.headingRad - start) < 0.5; i++) {
+            r.loop();
+        }
+        assertTrue("AUTO turned", Math.abs(r.world.chassis.headingRad - start) >= 0.5);
+        r.phase(MatchInputs.Phase.STOPPED);
+        r.loops(INIT_LOOPS);
+        MatchRunner t = new MatchRunner(r, GoldenRuns.hooks(new SimKineticPort(), null));
+        t.kind(MatchInputs.Kind.TELEOP);
+        t.phase(MatchInputs.Phase.INIT);
+        t.loops(4 * INIT_LOOPS);
+        t.phase(MatchInputs.Phase.RUNNING);
+        t.loops(INIT_LOOPS);
+        assertEquals(PoseState.HeadingSource.PINPOINT, t.robot.state().loc.headingSource);
+    }
+
     @Test
     public void aHiveTipSeenByTheTagsIsCountedOnce() {
         double x = FieldConfig.HIVE_RED_CENTER_X_M; // the camera in front of the red HIVE's audience tags
         LocScenarios.LocRun run = LocScenarios.locRoute(new SimWorld.Options().seed(1L),
-                new double[][] {{x, LocScenarios.ROUTE_Y}, {x + 0.3, LocScenarios.ROUTE_Y}}, false,
+                // in to where the rear CELL's tags show once it is up: from farther out their faces lean away
+                new double[][] {{x, LocScenarios.ROUTE_Y}, {x, FieldConfig.FIELD_SIZE_M / 2.0 - 0.273}}, false,
                 new SimKineticPort());
         HiveModel hives = run.runner.robot.localization().hives();
-        run.loops(100);
+        run.loops(LocScenarios.INIT_LOOPS);
         assertTrue("the audience tags confirm the start state", hives.confident(TagMap.HIVE_RED));
         assertTrue(hives.audUp(TagMap.HIVE_RED));
         assertEquals("the start state is no TIP", 0L, hives.tips(TagMap.HIVE_RED));
         run.world().hives.tip(HivePlant.RED, run.world().nowNs());
+        run.start();
         run.loops(300);
         assertFalse(hives.audUp(TagMap.HIVE_RED));
         assertEquals(1L, hives.tips(TagMap.HIVE_RED));

@@ -44,9 +44,9 @@ public final class FireMachine {
     public double dipFracNectar = 0.04;
     /** The dip may still come this long after the turn (s). */
     public double dipLateS = 0.08;
-    /** Minimum recovery before the next feed (s). */
-    public double recoverPollenS = 0.05;
-    public double recoverNectarS = 0.15;
+    /** Minimum recovery before the next feed (s). 0: the measured wheel speed alone decides, so a volley is a burst. */
+    public double recoverPollenS = 0.0;
+    public double recoverNectarS = 0.0;
     /** RECOVER gives up after this (s). */
     public double recoverTimeoutS = 1.0;
     /** ABORT clears after this (s). */
@@ -101,7 +101,7 @@ public final class FireMachine {
             case DONE:
                 if (in.fireAsked) {
                     refusal = why(in);
-                    if (refusal == Refusal.NONE && escapement.clamped()
+                    if (refusal == Refusal.NONE && escapement.clampedWithin(t, gate.fingerClearS())
                             && gate.feed(t, in.headType != BallType.POLLEN)) {
                         startFeed(in, t);
                     }
@@ -128,7 +128,7 @@ public final class FireMachine {
                     if (counted && !confirmed && dipSeen) {
                         confirmed = true;
                     }
-                    if (t - turnDoneS >= dipLateS - 1e-9 || (counted && dipSeen)) {
+                    if (t - turnDoneS >= dipLateS - 1e-9 || counted) {
                         enter(SuperState.Fire.RECOVER, t);
                     }
                 }
