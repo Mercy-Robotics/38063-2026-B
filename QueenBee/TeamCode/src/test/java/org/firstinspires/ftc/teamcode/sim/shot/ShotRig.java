@@ -31,6 +31,8 @@ public final class ShotRig {
     public static final double WHEEL_TAU_S = 0.08;
     public static final double WHEEL_ACCEL_MAX = 250.0;
     public static final double WHEEL_IDLE_RAD_PER_S = 1500.0 * 2.0 * StrictMath.PI / 60.0;
+    /** The truth's own, GUESS: it stays when the robot's {@code CMD_TO_RELEASE_*} is tuned. */
+    public static final double CMD_TO_RELEASE_S = 0.15;
     public double sigmaPosM = 0.025;
     public double sigmaHeadingRad = StrictMath.toRadians(0.5);
     public double sigmaVelMps = 0.02;
@@ -44,6 +46,8 @@ public final class ShotRig {
     public final ShotTruthWorld world;
     public final CellContact.Cell cell;
     public final CellContact scene = new CellContact();
+    private final CellContact empty = new CellContact();
+    private final double[] released = new double[9];
     public final TruthLaunch launch;
     public final TruthFlight flight = new TruthFlight();
     public final Known known = new Known();
@@ -81,6 +85,7 @@ public final class ShotRig {
         this.cell = fieldCell(HiveModel.FIT_AUD_UP);
         cell.addTo(scene, world.corCell, world.muCell);
         scene.add(new ContactShape.Ground(0.0, ShotTruthWorld.COR_TILE, ShotTruthWorld.MU_TILE));
+        empty.add(new ContactShape.Ground(0.0, ShotTruthWorld.COR_TILE, ShotTruthWorld.MU_TILE));
         this.launch = RobotModel.truthLaunch();
         this.rigRng = new ShotTruthWorld.Rng(world.seed * 31L + 7L);
         known.alliance = 0;
@@ -169,6 +174,11 @@ public final class ShotRig {
         public double crossX;
         public double crossY;
         public double crossZ;
+        /** Where the ball was heading before it touched anything, as a film shows it; valid if {@link #headed}. */
+        public boolean headed;
+        public double headX;
+        public double headY;
+        public double headZ;
         public double predX;
         public double predY;
         public double predZ;
@@ -193,6 +203,7 @@ public final class ShotRig {
             latM = Double.NaN;
             vertM = Double.NaN;
             crossed = false;
+            headed = false;
             predX = Double.NaN;
             predY = Double.NaN;
             predZ = Double.NaN;
@@ -305,9 +316,13 @@ public final class ShotRig {
         return rec;
     }
 
-    /** The nominal command-to-release delay (s), before jitter. */
+    /** The true command-to-release delay (s), before jitter. */
     public double nominalTauS(int piece) {
-        return readToWriteS + RobotModel.cmdToReleaseS(piece) + RobotModel.lateS(liftM) + 0.5 * SHIPPED.servoFrameS;
+        return tauS(CMD_TO_RELEASE_S + world.releaseLateS[piece]);
+    }
+
+    private double tauS(double cmdToReleaseS) {
+        return readToWriteS + cmdToReleaseS + RobotModel.lateS(liftM) + 0.5 * SHIPPED.servoFrameS;
     }
 
     private void release(ShotPolicy policy, Spot spot, ShotRecord rec) {
@@ -338,12 +353,21 @@ public final class ShotRig {
         mech.hoodRad = hoodSensorRad + hoodBiasRad;
         mech.liftM = liftM;
         mech.wheelRadPerS = wheelRadPerS;
-        mech.feedMps = RobotModel.feedMps(liftM);
+        mech.feedMps = world.feedMps(liftM);
         launch.launch(world, ball, mech, flight);
         rec.exitMps = launch.exitMps;
         rec.wheelAtReleaseRadPerS = wheelRadPerS;
         rec.gripShare = launch.gripShare;
         wheelRadPerS = launch.omegaAfter;
+        flight.save(released);
+        double t0 = flight.tS;
+        empty.flyCell(flight, cell, 4.0, result);
+        rec.headed = result.crossed;
+        rec.headX = result.crossX;
+        rec.headY = result.crossY;
+        rec.headZ = result.crossZ;
+        flight.restore(released);
+        flight.tS = t0;
         scene.flyCell(flight, cell, 4.0, result);
         rec.made = result.made;
         rec.outcome = result.outcome;
@@ -435,7 +459,7 @@ public final class ShotRig {
         double wObs = wheelRadPerS * (1.0 + wheelBias + rigRng.gaussian(sigmaWheelLoopRel));
         in.wheelRadPerS = wObs;
         in.wheelVarRel = sigmaWheelBiasRel * sigmaWheelBiasRel + sigmaWheelLoopRel * sigmaWheelLoopRel;
-        in.wheelAtReleaseRadPerS = wheelAfter(wObs, dec.wheelRadPerS, nominalTauS(spot.piece));
+        in.wheelAtReleaseRadPerS = wheelAfter(wObs, dec.wheelRadPerS, tauS(RobotModel.cmdToReleaseS(spot.piece)));
         in.wheelAgeS = 0;
         in.liftKnown = true;
         in.liftM = liftM;
@@ -541,10 +565,6 @@ public final class ShotRig {
         /** The longer climb with the lift up. */
         public static double lateS(double liftM) {
             return new KickerFeed(SHIPPED).lateS(KickerFeed.raised(liftM), 1.0);
-        }
-
-        public static double feedMps(double liftM) {
-            return liftM < 0.01 ? SHIPPED.feedDownMps : SHIPPED.feedRaisedMps;
         }
 
         public static TruthLaunch truthLaunch() {

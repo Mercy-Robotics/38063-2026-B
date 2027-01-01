@@ -52,6 +52,17 @@ No automatic shot is fired more than 1.5 s after the last AprilTag fix (`ShotPar
 | 3 | Still shots at the real HIVE from several spots | Sigmas, trims, aim height |
 | 4 | Moving shots, 20 per level, raising speed only while the make rate holds | Moving-shot limits |
 
+**Exit speed comes first (stage 2).** In the simulator, no other wrong value costs nearly as many shots. Still shots go in
+while the real exit speed is from 5% below to 2% above what the robot expects. At 5% above, a third go in, and at 10% off
+either way, none. Get both `ETA0_*` within 2% on video before shooting at the HIVE.
+
+**Reading a miss.** Film from the side and note where the ball was heading before it touched anything. A ball that hits
+the top edge and drops in front is a high shot, not a low one; read as low, the correction goes the wrong way.
+
+**Measure in this order** (shots lost in the simulator when one value is wrong): exit speed; shot-to-shot spread of speed
+and angle; bounce in a loaded CELL, which matters only above about 0.60. Launch angle, turret zero, feed speed, and
+release time cost almost nothing on their own.
+
 **Spread (stage 3, after the trims settle).** The shipped extra spreads are guesses on the safe side: in the simulator the
 robot expects to make 91% of its still shots and makes 98%. It still fires nearly all of them.
 
@@ -64,11 +75,12 @@ robot expects to make 91% of its still shots and makes 98%. It still fires nearl
 3. For each axis, take the standard deviation seen per ball and spot, and the logged `sigmaLat` or `sigmaVert`. The
    extra spread is sqrt(seen^2 - logged^2), or 0 if that is negative. Enter the largest of the six.
 
-**Wheel wear.** Fit the exit speed ratio again when shots fall short. Multiply both `ETA0_POLLEN` and `ETA0_NECTAR` by the same
-correction, even if only one piece was shot: it is one wheel. Fit new wheels when the ratio is under 75% of the new wheels'
-value and the robot refuses shots with `WHEEL_LIMIT`. If the ratio is still good, `WHEEL_LIMIT` means a weak battery or a
-wrong value, not worn wheels. The simulator assumes 1% lost per 20 shots: 75% comes after about 500 shots, and the far
-spots run out of wheel speed after about 840 (estimates: log the shots per set and the ratio to replace them).
+**Wheel wear.** The first calibration is separate for each piece. Later, when shots fall short, fit the exit speed ratio
+again and multiply `ETA0_POLLEN` and `ETA0_NECTAR` by the same correction, even if only one piece was shot: it is one
+wheel. Fit new wheels when the ratio is under 75% of the new wheels' value and the robot refuses shots with `WHEEL_LIMIT`.
+If the ratio is still good, `WHEEL_LIMIT` means a weak battery or a wrong value, not worn wheels. The simulator assumes 1%
+lost per 20 shots: 75% comes after about 500 shots, and the far spots run out of wheel speed after about 840 (estimates:
+log the shots per set and the ratio to replace them).
 
 After changing drag or lift, run `.\gradlew.bat buildShotSurface` and commit the new `shot-*.bin`.
 

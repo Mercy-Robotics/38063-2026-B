@@ -57,6 +57,10 @@ public final class SolverPolicy implements ShotPolicy {
     public static final int REFIT_MIN_SHOTS = 10;
     private final double[][] resid = new double[2][REFIT_WINDOW];
     private final int[] residN = new int[2];
+    /** False in a match: the trims stay as practice left them. */
+    public boolean learn = true;
+    /** The first fit on new wheels: each piece has its own ratio. Later changes are wear, which both share. */
+    public boolean calibrating;
     public int learned;
     public int refits;
     private final ShotParams p;
@@ -176,14 +180,14 @@ public final class SolverPolicy implements ShotPolicy {
 
     @Override
     public void onResult(ShotRig.ShotRecord rec) {
-        if (!pendingValid || !rec.fired || !rec.crossed) {
+        if (!learn || !pendingValid || !rec.fired || !rec.headed) {
             pendingValid = false;
             return;
         }
         pendingValid = false;
-        double dx = rec.crossX - predX;
-        double dy = rec.crossY - predY;
-        double dz = rec.crossZ - predZ;
+        double dx = rec.headX - predX;
+        double dy = rec.headY - predY;
+        double dz = rec.headZ - predZ;
         pending.seenLatM = dx * rightX + dy * rightY;
         pending.seenVertM = dx * upX + dy * upY + dz * upZ;
         pending.result = rec.made ? ShotRecord.RESULT_MADE : ShotRecord.RESULT_MISS;
@@ -202,8 +206,10 @@ public final class SolverPolicy implements ShotPolicy {
                 double t = trim.trimV(pc, trim.lastRaised, pendingRangeM);
                 double m = (1.0 + t) * (1.0 + mid) - 1.0;
                 refit(trim, pc, m, t);
-                refit(trim, 1 - pc, m, 0.0); // both pieces use the same wheel
-                residN[1 - pc] = 0;
+                if (!calibrating) {
+                    refit(trim, 1 - pc, m, 0.0); // wear: both pieces use the same wheel
+                    residN[1 - pc] = 0;
+                }
                 residN[pc] = 0;
             }
         }

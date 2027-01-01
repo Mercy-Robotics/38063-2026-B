@@ -163,7 +163,7 @@ public final class TruthLaunch {
             wb = sf * share * ideal[2];
             drains(ball, m.wheelRadPerS, m.feedMps, v, wb, rv);
         }
-        v *= 1.0 + gauss(world, ShotTruthWorld.SIGMA_EXIT_REL);
+        v *= 1.0 + gauss(world, world.sigmaExitRel);
         wb *= 1.0 + gauss(world, ShotTruthWorld.SIGMA_SPIN_REL);
         exitMps = v;
         backspinRadPerS = wb;
@@ -187,9 +187,9 @@ public final class TruthLaunch {
         releaseZM = pz;
 
         // the launch vector relative to the launcher, then the launcher's own velocity
-        double el = alpha + world.dAlphaRad[p] + gauss(world, ShotTruthWorld.SIGMA_ANGLE_RAD);
+        double el = alpha + world.dAlphaRad[p] + gauss(world, world.sigmaAngleRad);
         double hd = m.thetaRad + StrictMath.PI + m.turretRad + world.dPsiRad
-                + gauss(world, ShotTruthWorld.SIGMA_YAW_RAD);
+                + gauss(world, world.sigmaYawRad);
         elevationRad = el;
         headingRad = hd;
         double ce = StrictMath.cos(el);

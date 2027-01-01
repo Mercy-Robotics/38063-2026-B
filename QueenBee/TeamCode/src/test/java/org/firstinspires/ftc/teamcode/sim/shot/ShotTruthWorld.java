@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.sim.shot;
 
+import java.util.EnumSet;
+import java.util.Set;
 import java.util.SplittableRandom;
 
 /**
@@ -12,7 +14,27 @@ public final class ShotTruthWorld {
     public static final int POLLEN = 0;
     public static final int NECTAR = 1;
 
-    public enum Kind { NOMINAL, NOISE_OFF, DRAWN, MISMATCH, MODEL_ERROR }
+    public enum Kind { NOMINAL, NOISE_OFF, DRAWN, MISMATCH, MODEL_ERROR, WIDE }
+
+    /** What nobody has measured yet. A {@link Kind#WIDE} world draws these, each from everything that is plausible. */
+    public enum Unknown {
+        /** CELL bounce and friction. */
+        BOUNCE,
+        /** Exit speed over wheel speed, per piece. */
+        EXIT,
+        /** Launch angle against the hood's geometry, per piece. */
+        ANGLE,
+        /** The turret's zero. */
+        YAW,
+        /** The ball's speed into the wheels. */
+        FEED,
+        /** Gate command to release, per piece. */
+        RELEASE,
+        /** Shot-to-shot spread of speed and angle. */
+        SCATTER,
+        /** Air density and the ball's drag and lift; the ball itself belongs to the ball physics. */
+        BALL
+    }
 
     /** How the truth launches a ball ({@link TruthLaunch}). */
     public enum LaunchForm {
@@ -42,8 +64,8 @@ public final class ShotTruthWorld {
     /** [est] */
     public static final double SHELL_DENSITY_KG_M3 = 950.0;
     /**
-     * CELL restitution [est, MEASURE on a real CELL]. The make rate is very sensitive to it: the oracle keeps about 99%
-     * at 0.30, 68% at 0.40, and 36% at 0.55.
+     * CELL restitution [est, MEASURE on a real CELL]. Shots hold up to about 0.60 and fall off above it
+     * ({@code ShotMismatchReportTest} prints the sweep).
      */
     public static final double COR_CELL = 0.30;
     public static final double MU_CELL = 0.35;
@@ -75,6 +97,12 @@ public final class ShotTruthWorld {
     public boolean drift;
     public double corCell = COR_CELL;
     public double muCell = MU_CELL;
+    public double sigmaExitRel = SIGMA_EXIT_REL;
+    public double sigmaAngleRad = SIGMA_ANGLE_RAD;
+    public double sigmaYawRad = SIGMA_YAW_RAD;
+    public double feedScale = 1.0;
+    /** Added to the nominal command-to-release time. */
+    public final double[] releaseLateS = new double[2];
     public int shots;
 
     private final Rng worldRng;
@@ -82,9 +110,20 @@ public final class ShotTruthWorld {
     private final Rng shotRng;
 
     public ShotTruthWorld(Kind kind, long seed, RobotValues robot) {
+        this(kind, seed, robot, EnumSet.allOf(Unknown.class));
+    }
+
+    /** The {@link Kind#WIDE} world of this seed with only {@code which} off nominal, at the values the full one has. */
+    public static ShotTruthWorld wide(long seed, Set<Unknown> which) {
+        return new ShotTruthWorld(Kind.WIDE, seed, RobotValues.fromRobot(), which);
+    }
+
+    private ShotTruthWorld(Kind kind, long seed, RobotValues robot, Set<Unknown> which) {
         this.kind = kind;
         this.seed = seed;
-        this.robot = robot;
+        // NOISE_OFF checks the robot's math; everywhere else tuning the robot must not move the truth
+        this.robot = kind == Kind.NOISE_OFF ? robot : robot.withTruthGuesses();
+        robot = this.robot;
         SplittableRandom root = new SplittableRandom(seed);
         this.worldRng = new Rng(root.split());
         this.ballRng = new Rng(root.split());
@@ -139,6 +178,13 @@ public final class ShotTruthWorld {
                 }
                 rhoKgM3 = robot.rhoKgM3 * 1.03;
                 break;
+            case WIDE:
+                noise = true;
+                perBall = true;
+                drift = false;
+                launchForm = LaunchForm.FRC449;
+                drawUnknowns(which);
+                break;
             case MODEL_ERROR:
             default:
                 noise = true;
@@ -153,6 +199,50 @@ public final class ShotTruthWorld {
                 rhoKgM3 = robot.rhoKgM3 * 0.90;
                 break;
         }
+    }
+
+    /**
+     * Every value is drawn whether it is used or not, so one unknown alone has the value it has among the others. Ranges:
+     * research/14-ball-aerodynamics.md for the bounce (0.55 to 0.75 is the ball on hard plastic, and a CELL holding
+     * balls absorbs more), friction, and air; the rest GUESS until the built shooter is filmed.
+     */
+    private void drawUnknowns(Set<Unknown> which) {
+        double e = worldRng.uniform(0.20, 0.75);
+        double mu = worldRng.uniform(0.15, 0.40);
+        if (which.contains(Unknown.BOUNCE)) {
+            corCell = e;
+            muCell = mu;
+        }
+        for (int p = 0; p < 2; p++) {
+            double exit = worldRng.uniform(-0.15, 0.15);
+            double angle = StrictMath.toRadians(worldRng.uniform(-3.0, 3.0));
+            double late = worldRng.uniform(-0.030, 0.030);
+            double cd = worldRng.uniform(0.40, 0.60);
+            double cl = worldRng.uniform(-0.05, 0.10);
+            etaScale[p] += which.contains(Unknown.EXIT) ? exit : 0.0;
+            dAlphaRad[p] += which.contains(Unknown.ANGLE) ? angle : 0.0;
+            releaseLateS[p] = which.contains(Unknown.RELEASE) ? late : 0.0;
+            if (which.contains(Unknown.BALL)) {
+                cdMean[p] = cd;
+                clScaleMean[p] = clScaleForCl(cl, p);
+            }
+        }
+        double yaw = StrictMath.toRadians(worldRng.uniform(-2.0, 2.0));
+        double feed = worldRng.uniform(0.70, 1.30);
+        double scatter = worldRng.uniform(1.0, 3.0);
+        double rho = worldRng.uniform(0.97, 1.03);
+        dPsiRad += which.contains(Unknown.YAW) ? yaw : 0.0;
+        feedScale = which.contains(Unknown.FEED) ? feed : 1.0;
+        rhoKgM3 *= which.contains(Unknown.BALL) ? rho : 1.0;
+        if (which.contains(Unknown.SCATTER)) {
+            sigmaExitRel *= scatter;
+            sigmaAngleRad *= scatter;
+            sigmaYawRad *= scatter;
+        }
+    }
+
+    public double feedMps(double liftM) {
+        return feedScale * (liftM < 0.01 ? robot.feedDownMps : robot.feedRaisedMps);
     }
 
     /** The clScale that gives lift coefficient {@code cl} at the robot's nominal spin ratio. */
@@ -231,7 +321,7 @@ public final class ShotTruthWorld {
         }
     }
 
-    /** What the solver and the gate believe. */
+    /** What the solver and the gate believe, or the truth's own guesses in the same form. */
     public static final class RobotValues {
         public final double[] massKg = new double[2];
         public final double[] diameterM = new double[2];
@@ -256,6 +346,30 @@ public final class ShotTruthWorld {
         /** Lift down and raised (m/s). */
         public double feedDownMps;
         public double feedRaisedMps;
+
+        /**
+         * The same CAD with the truth's guesses for everything unmeasured. They equal the values the robot shipped with on
+         * January 1, 2027, and stay when the robot is tuned.
+         */
+        public RobotValues withTruthGuesses() {
+            RobotValues t = new RobotValues();
+            double[][] guess = {{0.025, 0.043}, {0.50, 0.50}, {0.0, 0.0}, {0.0, 0.0}, {0.635, 0.641}, {0.758, 0.730},
+                    {0.0, 0.0}, {0.012, 0.019}, {0.0, 0.0}, {0.0, 0.0}, {0.842, 0.811}, {0.0, 0.0}, diameterM};
+            double[][] to = {t.massKg, t.cd, t.clScale, t.spinDecayTauS, t.inertiaFactor, t.eta0, t.eta1, t.eta2, t.eta3,
+                    t.eta4, t.spinEta, t.dAlphaRad, t.diameterM};
+            for (int i = 0; i < to.length; i++) {
+                System.arraycopy(guess[i], 0, to[i], 0, 2);
+            }
+            t.rhoKgM3 = ShotRig.RobotModel.airDensity(0.0, 20.0);
+            t.gMps2 = 9.80665;
+            t.r1M = r1M;
+            t.r2M = r2M;
+            t.rollerPerMain = rollerPerMain;
+            t.inertiaMainKgM2 = inertiaMainKgM2;
+            t.feedDownMps = 3.0474743440721173;
+            t.feedRaisedMps = 2.5189491614119133;
+            return t;
+        }
 
         /** {@code spinEta (r1 - G r2) / (2 eta0 r1)}. */
         public double nominalSpinRatio(int piece) {

@@ -43,7 +43,7 @@ public class ShotMismatchReportTest {
 
         sb.append("\n## CELL restitution sweep (oracle, nominal world)\n\n| e | attempts | made | make rate |\n"
                 + "|---|---|---|---|\n");
-        for (double e : new double[] {0.20, 0.30, 0.40, 0.50, 0.60}) {
+        for (double e : new double[] {0.20, 0.30, 0.40, 0.50, 0.60, 0.65, 0.70, 0.75}) {
             ShotTruthWorld we = new ShotTruthWorld(ShotTruthWorld.Kind.NOMINAL, 7002L,
                     ShotTruthWorld.RobotValues.fromRobot());
             we.corCell = e;
@@ -51,6 +51,7 @@ public class ShotMismatchReportTest {
             ShotMonteCarlo m = ShotScenarios.runStill("cor-sweep", re, new OraclePolicy(re), nightly ? 36 : 6);
             sb.append(String.format(Locale.ROOT, "| %.2f | %d | %d | %.3f |%n", e, m.count(), m.made(),
                     m.makeRateOfAll()));
+            System.out.printf(Locale.ROOT, "KEY CELL bounce %.2f: oracle makes %.3f%n", e, m.makeRateOfAll());
         }
 
         File dir = new File(ShotMonteCarlo.REPORT_DIR);

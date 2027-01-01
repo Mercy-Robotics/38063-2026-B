@@ -74,7 +74,7 @@ public final class OraclePolicy implements ShotPolicy {
         m.vyMps = rig.vyMps;
         m.omegaRadPerS = rig.omegaRadPerS;
         m.liftM = rig.liftM;
-        m.feedMps = ShotRig.RobotModel.feedMps(rig.liftM);
+        m.feedMps = rig.world.feedMps(rig.liftM);
         aimPoint(rig.ball.radiusM());
         double turretFf = losRate(m) - m.omegaRadPerS;
         m.turretRateRadPerS = turretFf;
