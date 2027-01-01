@@ -1,12 +1,14 @@
 package org.firstinspires.ftc.teamcode.world;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import java.util.Arrays;
 import java.util.Locale;
 import java.util.SplittableRandom;
 
+import org.firstinspires.ftc.teamcode.config.TuningShadow;
 import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 import org.firstinspires.ftc.teamcode.game.Alliance;
 import org.firstinspires.ftc.teamcode.io.MatchInputs;
@@ -299,6 +301,26 @@ public class WorldSimTest {
                 nearSamples);
         assertEquals("a kind is never wrong (UNKNOWN when no sign is seen)", 0L, kindWrong);
         assertTrue("near robots", nearSamples > 100 && nearRight >= 0.9 * nearSamples);
+    }
+
+    /** Turned off in INIT: yellow pixels, which may be the pipes, never change what is believed about a FLOWER. */
+    @Test
+    public void withTheFlowerCheckOffYellowPixelsChangeNothing() {
+        WorldBench b = bench(51);
+        b.run(0.1);
+        TuningShadow.toggleFlowerCheck();
+        try {
+            b.tuning.diff(b.in.tuning);
+        } finally {
+            TuningShadow.toggleFlowerCheck();
+        }
+        b.sim.balls().drain().pollen[1] = 0;
+        b.start(MatchInputs.Kind.TELEOP);
+        b.place(FieldConfig.FLOWER_REAR_AXIS_X_M, FieldConfig.FLOWER_REAR_AXIS_Y_M - 0.9, Math.PI / 2.0);
+        b.run(1.0);
+        WorldView v = b.model.view();
+        assertEquals(FlowerState.FULL, v.flowerState(WorldView.FLOWER_OUR_REAR));
+        assertFalse(v.flowerFresh(WorldView.FLOWER_OUR_REAR));
     }
 
     @Test

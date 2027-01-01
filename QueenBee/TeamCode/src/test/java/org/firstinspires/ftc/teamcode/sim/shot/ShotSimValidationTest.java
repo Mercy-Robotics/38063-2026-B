@@ -142,17 +142,30 @@ public class ShotSimValidationTest {
         assertTrue(msg, worst <= 0.010);
     }
 
+    /** Fewer shots than this from a set of wheels means the policy got them for free. */
+    private static final int MIN_SHOTS_PER_SET = 500;
+
     /**
-     * P(make) at the fire decision against the truth outcome. The nightly set checks each 0.1 bin; the small set checks
-     * that the policy fires and is not over-confident overall, the unsafe direction.
+     * P(make) at the fire decision against the truth outcome, with the spread allowances measured as in the runbook. The
+     * nightly set checks each 0.1 bin; the small set checks that the policy fires and is not over-confident overall.
      */
     @Test
     public void v2PMakeCalibration() throws IOException {
+        calibration("v2-calibration", true);
+    }
+
+    /** The same shots with exactly the shipped values: they may be too modest, never too sure, and must not hold fire. */
+    @Test
+    public void v2ShippedValuesFireAndAreNotOverconfident() throws IOException {
+        calibration("v2-shipped", false);
+    }
+
+    private static void calibration(String name, boolean measured) throws IOException {
         ShotTruthWorld w = new ShotTruthWorld(ShotTruthWorld.Kind.DRAWN, 202L, ShotTruthWorld.RobotValues.fromRobot());
         ShotRig rig = new ShotRig(w);
-        SolverPolicy solver = new SolverPolicy(rig);
-        ShotMonteCarlo mc = ShotScenarios.runStill("v2-calibration", rig, solver, NIGHTLY ? 1000 : 60);
-        mc.write("V2: P(make) calibration, drawn world, seed 202.");
+        SolverPolicy solver = new SolverPolicy(rig, measured);
+        ShotMonteCarlo mc = ShotScenarios.runStill(name, rig, solver, NIGHTLY ? 1000 : 60);
+        mc.write(name + ": P(make) calibration, drawn world, seed 202.");
         double[][] t = mc.calibration();
         double n = 0.0;
         double pred = 0.0;
@@ -161,15 +174,36 @@ public class ShotSimValidationTest {
             n += t[b][0];
             pred += t[b][0] * t[b][1];
             seen += t[b][0] * t[b][2];
+        }
+        String msg = String.format(Locale.ROOT, "KEY %s: predicted %.3f, observed %.3f; wheel sets %d, shots on each "
+                + "worn set %s%n%s", name, n > 0 ? pred / n : Double.NaN, n > 0 ? seen / n : Double.NaN,
+                solver.wheelSets, solver.shotsPerSet, mc.calibrationMarkdown());
+        report(name, msg);
+        for (int b = 0; b < 10; b++) {
             if (t[b][0] >= 200) {
-                assertEquals("bin " + b, t[b][1], t[b][2], 0.05);
+                assertTrue("bin " + b + " too sure: " + msg, t[b][2] >= t[b][1] - 0.05);
+                assertTrue("bin " + b + " too modest: " + msg, !measured || t[b][2] <= t[b][1] + 0.05);
             }
         }
-        String msg = String.format(Locale.ROOT, "V2: fired %d of %d; pooled mean predicted %.3f, observed %.3f",
-                mc.fired(), mc.count(), n > 0 ? pred / n : Double.NaN, n > 0 ? seen / n : Double.NaN);
-        report("v2", msg);
+        for (int shots : solver.shotsPerSet) {
+            assertTrue(msg, shots >= MIN_SHOTS_PER_SET);
+        }
         assertTrue(msg, mc.firedShare() >= 0.80);
         assertTrue(msg, n > 0 && seen / n >= pred / n - 0.05);
+    }
+
+    /** A shot out of the motor's reach on good wheels is refused, and the good wheels stay on. */
+    @Test
+    public void wheelLimitAloneNeverBuysNewWheels() {
+        ShotRig rig = new ShotRig(new ShotTruthWorld(ShotTruthWorld.Kind.NOMINAL, 204L,
+                ShotTruthWorld.RobotValues.fromRobot()));
+        rig.batteryV = 5.0;
+        SolverPolicy solver = new SolverPolicy(rig);
+        for (int i = 0; i < 3; i++) {
+            assertTrue(!rig.shoot(solver, ShotScenarios.still(i, 0, new ShotRig.Spot()), new ShotRig.ShotRecord()).fired);
+            assertTrue(solver.wheelLimited);
+        }
+        assertEquals(1, solver.wheelSets);
     }
 
     /**

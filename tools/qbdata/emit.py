@@ -647,7 +647,8 @@ KIND_JAVA = ["MOTOR", "ENCODER", "SERVO", "ANALOG", "DIGITAL", "I2C", "USB"]
 
 def write_ports(ports, chash, inputs_line):
     out = [header("java", inputs_line, chash), "package %s;\n\n" % PKG]
-    out.append("/**\n * Robot configuration names and hub ports, generated from tools/qbdata/devices.py joined with "
+    out.append("/**\n * The project's bom/csv/Ports.csv is out of date: wire from the assembly booklet or this list.\n"
+               " * <p>Robot configuration names and hub ports, generated from tools/qbdata/devices.py joined with "
                "the CAD wiring.\n * Names must match the Driver Station configuration "
                "(robot-config/QueenBee.xml,\n * generated from the same rows). The cable id is the heat-shrink label. "
                "Hub ports are carried (the stable\n * wiring snapshot lists the cables, not their hub ends) and "
@@ -844,6 +845,11 @@ def write_clearance(cl, chash, inputs_line):
         }
         int i = cellIndex(lift, turret, hood, shovel);
         return ((BITS[i >>> 6] >>> (i & 63)) & 1L) != 0L;
+    }
+
+    /** The turret angle of grid point {@code i}, 0 to {@link #TURRET_STEPS} - 1 (rad). */
+    public static double turretRad(int i) {
+        return Math.toRadians(TURRET_MIN_DEG + i * TURRET_STEP_DEG);
     }
 
     /**

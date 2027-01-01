@@ -8,7 +8,14 @@ What still has to be done on the robot and the field. Enter each result, then ru
 - Nobody stands in the shot line. Wear safety glasses near a spinning flywheel or a squeezed ball.
 - Never hand-feed a ball into a running flywheel. Disable the shooter before reaching in.
 - Never on a competition day.
-- Never copy a number from the official field CAD. Write no names or email addresses into any file.
+- Official field sizes may be used when the source is named. Never add field CAD files, meshes, or pictures made from
+  them. Write no names or email addresses into any file.
+
+## Before every match
+
+- FLOWER pipe color: all green, leave the camera FLOWER check on. Any yellow pipe, hold LT for 1 s in INIT (QB Auto or
+  either TeleOp) until the screen shows `FLOWER camera check: OFF`. The choice carries from AUTO into TELEOP. It goes back to on
+  when the robot restarts, so read that line in every INIT.
 
 ## 1. Robot measurements (in this order)
 
@@ -35,6 +42,7 @@ blocks).
 ## 2. Shot calibration
 
 `Shot.CAL_STAGE` starts at 0. AUTO_SCORE and AUTO will not fire until it reaches 2.
+No automatic shot is fired more than 1.5 s after the last AprilTag fix (`ShotParams.fixMaxAgeS`), or before the first one.
 
 | Stage | Do | Sets (in `QbTuning.Shot` or `ShotParams`) |
 |---|---|---|
@@ -43,6 +51,23 @@ blocks).
 | 2 | Shooter on blocks into a net: 3 spin-ups and coast-downs, then 240 fps video at several speeds and hood angles; measure gate-to-ball delay | Flywheel inertia, exit speed fit, release timing |
 | 3 | Still shots at the real HIVE from several spots | Sigmas, trims, aim height |
 | 4 | Moving shots, 20 per level, raising speed only while the make rate holds | Moving-shot limits |
+
+**Spread (stage 3, after the trims settle).** The shipped extra spreads are guesses on the safe side: in the simulator the
+robot expects to make 91% of its still shots and makes 98%. It still fires nearly all of them.
+
+1. Wheel: hold 3 speeds, compare the logged speed with a tachometer or the encoder count over 1 s, 10 times each. Set
+   `Shot.SIGMA_WHEEL_REL` to the standard deviation of (logged / real - 1).
+2. Set `Shot.SIGMA_MODEL_LAT_M` and `Shot.SIGMA_MODEL_VERT_M` to 0. Film 30 still shots of each ball from each of 3
+   spots, facing the up CELL, with a ruler in the picture. Drive off and back between shots, so the position error counts
+   too. Measure where each ball crosses the opening, misses included.
+3. For each axis, take the standard deviation seen per ball and spot, and the logged `sigmaLat` or `sigmaVert`. The
+   extra spread is sqrt(seen^2 - logged^2), or 0 if that is negative. Enter the largest of the six.
+
+**Wheel wear.** Fit the exit speed ratio again when shots fall short. Fit new wheels when the ratio is under 75% of the
+new wheels' value and the robot refuses shots with `WHEEL_LIMIT`. If the ratio is still good, `WHEEL_LIMIT` means a weak
+battery or a wrong value, not worn wheels. The simulator assumes 1% lost per 20 shots: 75% comes after about 500 shots,
+and the far spots run out of wheel speed after about 840 (estimates: log the shots per set and the ratio to replace
+them).
 
 After changing drag or lift, run `.\gradlew.bat buildShotSurface` and commit the new `shot-*.bin`.
 

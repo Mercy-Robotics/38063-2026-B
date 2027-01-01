@@ -1,6 +1,6 @@
 # Tuning Queen Bee
 
-70 values are live in Kinetic, all in `config/QbTuning.java`. Work down the list: each step relies on the ones above it.
+76 values are live in Kinetic, all in `config/QbTuning.java`. Work down the list: each step relies on the ones above it.
 
 1. Open the Tunables panel in Kinetic and pick the group.
 2. Change one value, watch the graph, and repeat. An edit applies at the start of the next robot loop.
@@ -24,7 +24,7 @@ OpMode runs. Every other number is a constant in the class that uses it.
 - `FB_V_AT_MIN` Feedback volts at low stop: 0.0 V, range 0 to 3.3, MEASURE (INIT only)
 - `FB_V_AT_MAX` Feedback volts at high stop: 0.0 V, range 0 to 3.3, MEASURE (INIT only)
 
-**3. Turret.** Raise kP until it holds, add kD to stop overshoot, then kS. Set the field-lock kV while turning the chassis.
+**3. Turret.** Measure its full-power speed first and enter it (the default 507 deg/s keeps it slow). Raise kP until it holds, add kD to stop overshoot, then kS. Set the field-lock kV while turning the chassis.
 
 - `KP` kP: 0.02 power/deg, range 0 to 0.1
 - `KD` kD: 0.0006 power/(deg/s), range 0 to 0.005
@@ -45,7 +45,8 @@ OpMode runs. Every other number is a constant in the class that uses it.
 
 **6. Indexer.**
 
-- `FORWARD_POWER` Forward power: 0.9 power, range 0 to 1
+- `FORWARD_POWER` Forward power: 1 power, range 0 to 1 (the motor gets 10 V at most)
+- `DIRECTION_VERIFIED` Direction verified: false, range on/off, MEASURE VERIFY (INIT only). false: 3 V at most both ways, no shots
 
 **7. Count.** Run one ball of each type past S1 and copy the pass length.
 
@@ -112,16 +113,19 @@ OpMode runs. Every other number is a constant in the class that uses it.
 - `DALPHA_POLLEN_DEG` Launch angle offset, POLLEN: 0.0 deg, range -5 to 5, MEASURE
 - `DALPHA_NECTAR_DEG` Launch angle offset, NECTAR: 0.0 deg, range -5 to 5, MEASURE
 - `DPSI_DEG` Turret azimuth offset: 0.0 deg, range -5 to 5, MEASURE
-- `CMD_TO_RELEASE_POLLEN_S` Command to release, POLLEN: 0.12 s, range 0.02 to 0.4, MEASURE
-- `CMD_TO_RELEASE_NECTAR_S` Command to release, NECTAR: 0.12 s, range 0.02 to 0.4, MEASURE
+- `CMD_TO_RELEASE_POLLEN_S` Command to release, POLLEN: 0.15 s, range 0.02 to 0.4, MEASURE
+- `CMD_TO_RELEASE_NECTAR_S` Command to release, NECTAR: 0.15 s, range 0.02 to 0.4, MEASURE
 - `CAL_STAGE` Calibration stage: 0, range 0 to 4, MEASURE (INIT only)
 - `AUTO_FIRE_MIN_P` Auto-fire min P: 0.80, range 0 to 1
+- `SIGMA_WHEEL_REL` Wheel speed spread: 0.01, range 0 to 0.05, MEASURE
+- `SIGMA_MODEL_LAT_M` Extra spread, sideways: 0.020 m, range 0 to 0.1, MEASURE
+- `SIGMA_MODEL_VERT_M` Extra spread, height: 0.030 m, range 0 to 0.1, MEASURE
 
 **17. Autonomy.**
 
 - `ENABLED` Autonomous TeleOp: false, range on/off (INIT only)
 
-**18. Pit.** Turns a broken mechanism off. All false for a match.
+**18. Pit.** Turns a broken mechanism off. All false for a match, except `DISABLE_FLOWER_CHECK` where a FLOWER pipe is yellow.
 
 - `DISABLE_LIFT` Disable lift: false, range on/off (INIT only)
 - `DISABLE_SHOVEL` Disable shovel: false, range on/off (INIT only)
@@ -132,3 +136,4 @@ OpMode runs. Every other number is a constant in the class that uses it.
 - `DISABLE_SHOOTER` Disable shooter: false, range on/off (INIT only)
 - `DISABLE_TURRET` Disable turret: false, range on/off (INIT only)
 - `DISABLE_HOOD` Disable hood: false, range on/off (INIT only)
+- `DISABLE_FLOWER_CHECK` Disable FLOWER check: false, range on/off (INIT only; holding LT 1 s in INIT also flips it)

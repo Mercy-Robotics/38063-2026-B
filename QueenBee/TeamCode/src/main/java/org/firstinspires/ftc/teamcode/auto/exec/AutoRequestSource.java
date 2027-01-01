@@ -10,9 +10,11 @@ import org.firstinspires.ftc.teamcode.auto.plan.TaskKind;
 import org.firstinspires.ftc.teamcode.auto.plan.TaskScript;
 import org.firstinspires.ftc.teamcode.auto.plan.WorldSnapshot;
 import org.firstinspires.ftc.teamcode.auto.routes.TaskScripts;
+import org.firstinspires.ftc.teamcode.config.Bindings;
 import org.firstinspires.ftc.teamcode.config.Topics;
 import org.firstinspires.ftc.teamcode.config.TuningShadow;
 import org.firstinspires.ftc.teamcode.config.TuningView;
+import org.firstinspires.ftc.teamcode.core.EdgeButton;
 import org.firstinspires.ftc.teamcode.core.KineticPort;
 import org.firstinspires.ftc.teamcode.core.LoopContext;
 import org.firstinspires.ftc.teamcode.drive.DockController;
@@ -60,6 +62,9 @@ public final class AutoRequestSource implements RequestSource {
     private int appliedChoice = -1;
     private int lastButtons;
     private int tuningSeen = -1;
+    /** True at first: a trigger already down is not a press. */
+    private final EdgeButton flowerKey = new EdgeButton();
+    private boolean flowerKeyUsed;
     private long seq;
     private boolean started;
     private double startTS;
@@ -130,7 +135,7 @@ public final class AutoRequestSource implements RequestSource {
         SuperState sup = state.sup;
         out.setDefault(sup.heldCount > 0 || !sup.countKnown ? Goal.HOLD : Goal.IDLE);
         if (phase == MatchInputs.Phase.INIT) {
-            initLoop(in);
+            initLoop(in, ctx.tS);
         }
         if (running && !started) {
             started = true;
@@ -189,7 +194,7 @@ private void holdStill(RobotState state) {
     fillDock(state);
     publish();
 }
-private void initLoop(Inputs in) {
+private void initLoop(Inputs in, double tS) {
         started = false;
         matchT = 0.0;
         int b = in.gamepad.buttons[0];
@@ -200,6 +205,13 @@ private void initLoop(Inputs in) {
         } else if ((pressed & GamepadInputs.DPAD_UP) != 0) {
             setChoice(choice - 1 < 0 ? choices() - 1 : choice - 1);
         }
+        // LT is also the FLOWER pull key: a tap must not flip the check
+        flowerKey.update(in.gamepad.leftTrigger[0] > 0.5, tS);
+        boolean held = flowerKey.heldFor(tS) >= Bindings.Kind.HOLD_1S.holdS();
+        if (held && !flowerKeyUsed) {
+            TuningShadow.toggleFlowerCheck();
+        }
+        flowerKeyUsed = held;
         int t = TuningShadow.changeCount();
         if (t != tuningSeen && view != null) {
             tuningSeen = t;

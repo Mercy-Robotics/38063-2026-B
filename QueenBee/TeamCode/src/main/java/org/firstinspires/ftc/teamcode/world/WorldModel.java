@@ -61,6 +61,12 @@ public final class WorldModel implements WorldStep {
     private final HiveBelief hive = new HiveBelief();
     private final FlowerBelief flowers = new FlowerBelief();
     private final FlowerCheck flowerCheck;
+    /**
+     * On unless {@code Pit.DISABLE_FLOWER_CHECK}. The check counts yellow pixels, so turn it off where a FLOWER pipe is
+     * yellow (Team Update 15 allows it): an empty FLOWER could read as full.
+     */
+    private boolean flowerCheckOn;
+    private final int sNoFlowerCheck;
     private final Priors priors;
     private final PartnerPreset fixedPreset;
     private final int sPreset;
@@ -114,6 +120,8 @@ public final class WorldModel implements WorldStep {
         flowerCheck = new FlowerCheck(this.camera, flowers);
         priors = new Priors(balls);
         sPreset = ownView.slotOf("World.PARTNER_PRESET", 0);
+        sNoFlowerCheck = ownView.slotOf("Pit.DISABLE_FLOWER_CHECK", 0);
+        flowerCheckOn = !ownView.getBoolean(sNoFlowerCheck);
         beams = new WallEvidence(ownView);
         preset = presetNow(ownView);
         out.partnerPreset = preset;
@@ -141,6 +149,7 @@ public final class WorldModel implements WorldStep {
         boolean auto = match.opModeKind == MatchInputs.Kind.AUTO;
         boolean nowRed = match.alliance != Alliance.BLUE;
         PartnerPreset p = presetNow(v);
+        flowerCheckOn = !v.getBoolean(sNoFlowerCheck);
 
         // INIT may change the alliance or the preset; a new INIT is a new match
         MatchInputs.Phase phase = match.phase;
@@ -310,7 +319,9 @@ public final class WorldModel implements WorldStep {
                 }
             }
         }
-        flowerCheck.read(w, rx, ry, cosH, sinH, pose[3], stampS);
+        if (flowerCheckOn) {
+            flowerCheck.read(w, rx, ry, cosH, sinH, pose[3], stampS);
+        }
     }
 
     @Override
@@ -323,7 +334,7 @@ public final class WorldModel implements WorldStep {
         outCam.flowerBoxY = 0.0;
         outCam.flowerBoxW = 0.0;
         outCam.flowerBoxH = 0.0;
-        if (outCam.enabled && state.poseValid) {
+        if (flowerCheckOn && outCam.enabled && state.poseValid) {
             flowerCheck.request(state, outCam);
         }
     }

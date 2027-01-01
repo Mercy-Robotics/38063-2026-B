@@ -58,6 +58,7 @@ public final class MovingShotSolver {
     private double lastPoseY;
     private double lastT = Double.NaN;
     private double psiDotFF;
+    private final double[] scratch = new double[2];
     private double lastWheelCmd;
     private long loopCount;
     private boolean liftAdviceDue;
@@ -241,7 +242,8 @@ public final class MovingShotSolver {
         double wheel = s.wheel * (1.0 + check.nudgeV[slot]);
         if (unknown) {
             if (second.feasible) {
-                wheel = 0.5 * (s.wheel * (1.0 + check.nudgeV[SLOT_POLLEN]) + second.wheel * (1.0 + check.nudgeV[SLOT_NECTAR]));
+                wheel = sharedWheel(s, s.wheel * (1.0 + check.nudgeV[SLOT_POLLEN]), second,
+                        second.wheel * (1.0 + check.nudgeV[SLOT_NECTAR]));
             } else {
                 feasible = false;
                 bits |= second.bits;
@@ -314,6 +316,25 @@ public final class MovingShotSolver {
         out.lookups = search.lookups;
     }
 
+    /**
+     * One wheel speed for either piece: both as many sigmas from the edge they would hit, the slower piece's top edge and
+     * the faster one's bottom edge. The plain mean favors the piece with more room.
+     */
+    private double sharedWheel(PieceSolve a, double wa, PieceSolve b, double wb) {
+        PieceSolve slow = wa <= wb ? a : b;
+        PieceSolve fast = slow == a ? b : a;
+        double lo = Math.min(wa, wb);
+        double hi = Math.max(wa, wb);
+        double kSlow = slow.vertPerVRel(scratch) / (lo * slow.sigVert);
+        double kFast = fast.vertPerVRel(scratch) / (hi * fast.sigVert);
+        if (!(kSlow > 0.0) || !(kFast > 0.0)) {
+            return 0.5 * (lo + hi);
+        }
+        double w = (slow.mVertPlus / slow.sigVert + kSlow * lo - fast.mVertMinus / fast.sigVert + kFast * hi)
+                / (kSlow + kFast);
+        return Math.max(lo, Math.min(hi, w));
+    }
+
     private boolean applySwaps() {
         boolean any = false;
         for (int i = 0; i < 3; i++) {
@@ -365,7 +386,7 @@ public final class MovingShotSolver {
     private void solvePiece(ShotInputs in, ShotTarget t, int slot, int pieceIdx, boolean cold, int maxPasses,
                             PieceSolve s, double psi0, double hood0) {
         boolean raised = KickerFeed.raised(in.liftM);
-        s.begin(slot, pieceIdx, surfaces[slot], raised, feed.speed(raised));
+        s.begin(slot, pieceIdx, surfaces[slot], raised, feed.speed(raised, in.feedFrac));
         double lift = in.liftKnown ? in.liftM : 0.0;
         cosApproach = StrictMath.cos(t.approachLimitRad);
         search.beginPiece(t, s, in.hoodFeedbackValid ? in.hoodRad : hood0);
@@ -471,7 +492,7 @@ public final class MovingShotSolver {
         boolean raised = !KickerFeed.raised(in.liftM);
         double rise = (raised ? QbConfig.Lift.SOFT_HIGH_M : QbConfig.Lift.SOFT_LOW_M) - (in.liftKnown ? in.liftM : 0.0);
         PieceSolve s = advice;
-        s.begin(cur.slot, cur.piece, cur.surface, raised, feed.speed(raised));
+        s.begin(cur.slot, cur.piece, cur.surface, raised, feed.speed(raised, in.feedFrac));
         s.px = cur.px;
         s.py = cur.py;
         s.pz = cur.pz + rise;

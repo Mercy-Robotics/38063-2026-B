@@ -42,7 +42,7 @@ public final class AimMachine {
     public double presetPollenHoodRad = Math.toRadians(60.0);
     public double presetNectarWheel = 246.0;
     public double presetNectarHoodRad = Math.toRadians(60.0);
-    /** The longest release time the led track accepts (s). */
+    /** The longest time to release the led track accepts (s). */
     public double maxTauS = 0.5;
     /** Wheel speed change per preset step. */
     public double presetStepFrac = 0.03;
@@ -128,7 +128,8 @@ public final class AimMachine {
                 block();
                 return;
             }
-            double tau = Double.isFinite(s.releaseTimeS) ? Math.max(0.0, Math.min(maxTauS, s.releaseTimeS)) : 0.0;
+            // releaseTimeS is on the loop clock
+            double tau = Double.isFinite(s.releaseTimeS) ? Math.max(0.0, Math.min(maxTauS, s.releaseTimeS - in.tS)) : 0.0;
             double rate = Double.isFinite(s.turretRateRadPerS) ? s.turretRateRadPerS : 0.0;
             turretCmdRad = ledTrack(s.turretRad, rate, tau);
             turretRateRadPerS = rate;

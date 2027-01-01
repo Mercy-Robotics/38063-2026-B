@@ -58,10 +58,50 @@ public class TurretTest {
         double near = t.speedLimitDegPerS(190.0 - t.taperZoneDeg / 2.0, true, t.tWorstS());
         assertTrue(near <= t.taperMaxDegPerS + 1e-9);
         assertTrue(far > near);
-        assertEquals(t.taperMaxDegPerS / Turret.TOP_DEG_PER_S, t.taper(1.0, 190.0 - t.taperZoneDeg / 2.0, 0.0,
+        assertEquals(near / t.freeDegPerS, t.taper(1.0, 190.0 - t.taperZoneDeg / 2.0, 0.0,
                 t.tWorstS()), 1e-9);
         assertEquals("already faster than the limit: coast", 0.0, t.taper(1.0, 185.0, 200.0, t.tWorstS()), 0.0);
         assertEquals(0.0, t.taper(1.0, Double.NaN, 0.0, t.tWorstS()), 0.0);
+    }
+
+    /** Full power toward a limit from any angle, with an instant speed-up and the slowest loop: inside the soft limit. */
+    @Test
+    public void theWorstLoopStaysInsideTheSoftLimit() {
+        for (boolean lost : new boolean[] {false, true}) {
+            for (double top : new double[] {Turret.TOP_DEG_PER_S, 507.0}) {
+                for (double loopS : new double[] {0.01, 0.02, 0.04}) {
+                    for (double start = 0.0; start < 190.0; start += 0.7) {
+                        for (int dir = -1; dir <= 1; dir += 2) {
+                            Turret t = new Turret(null);
+                            t.ehLost(lost);
+                            double a = dir * start;
+                            double v = 0.0;
+                            for (int k = 0; k < 400; k++) {
+                                double want = Math.abs(t.taper(dir, a, dir * v, t.tWorstS())) * top;
+                                v = Math.max(want, v - t.brakeDegPerS2 * loopS);
+                                a += dir * v * loopS;
+                                assertTrue(top + " deg/s, " + loopS + " s loop, from " + dir * start + ": " + a,
+                                        Math.abs(a) <= TurretWrap.softLimit() + 0.5);
+                                if (v < 0.01) {
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /** The one stall before the Expansion Hub is known lost, at the speed the normal limit allows. */
+    @Test
+    public void theFirstFailedHubReadStaysShortOfTheHardStop() {
+        Turret t = new Turret(null);
+        for (double a = 0.0; a < 190.0; a += 0.5) {
+            double v = t.taper(1.0, a, 0.0, t.tWorstS()) * 507.0;
+            double end = a + v * (t.loopWorstS + t.ehProbeMaxS) + v * v / (2.0 * t.brakeDegPerS2);
+            assertTrue("from " + a + " ends at " + end, end < Turret.HARD_STOP_DEG);
+        }
     }
 
     @Test

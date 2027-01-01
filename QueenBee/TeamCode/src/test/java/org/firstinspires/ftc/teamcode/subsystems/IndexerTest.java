@@ -58,6 +58,22 @@ public class IndexerTest {
     }
 
     @Test
+    public void aBallPulledBackOffS2IsNotReleased() {
+        IndexerOutputs out = new IndexerOutputs();
+        in.s2Blocked = true;
+        ix.read(in, Alliance.RED, 0.0);
+        ix.read(in, Alliance.RED, 0.02);
+        ix.apply(in, -0.4, 0.0, 12.0, 0.02, out);
+        ix.read(in, Alliance.RED, 0.04);
+        ix.apply(in, 0.9, 0.0, 12.0, 0.02, out);
+        in.s2Blocked = false;
+        ix.read(in, Alliance.RED, 0.06);
+        ix.read(in, Alliance.RED, 0.08);
+        assertFalse(ix.s2Blocked());
+        assertFalse("the reverse pulled it back", ix.s2Falling());
+    }
+
+    @Test
     public void s1VotesAType() {
         color(200, 180, 10, 20.0);
         ix.read(in, Alliance.RED, 0.0);
@@ -103,8 +119,8 @@ public class IndexerTest {
         ix.apply(in, Double.NaN, Double.NaN, 12.0, 0.02, out);
         assertEquals(0.0, out.rollerPower, 0.0);
         assertEquals(0.0, out.gatePower, 0.0);
-        ix.apply(in, 0.7, 3.0, 12.0, 0.02, out);
-        assertEquals(0.7, out.rollerPower, 1e-12);
+        ix.apply(in, 0.9, 3.0, 12.0, 0.02, out);
+        assertEquals(out.maxForwardPower, out.rollerPower, 1e-12);
         assertEquals(1.0, out.gatePower, 0.0);
         assertTrue(out.s1Enabled);
         assertEquals(0.5 * ix.freeCountsPerS, ix.expectedSpeed(-0.5), 1e-9);

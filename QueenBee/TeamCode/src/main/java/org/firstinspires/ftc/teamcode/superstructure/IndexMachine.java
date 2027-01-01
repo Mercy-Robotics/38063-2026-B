@@ -58,10 +58,10 @@ public final class IndexMachine {
     public double gentleReversePower = -0.4;
     public double rejectReversePower = -0.45;
     public double rejectS = 0.5;
-    public double indexerForwardPower = 0.9;
-    public double indexerReversePower = -0.6;
+    public double indexerForwardPower = 1.0; // the motor limit (IndexerOutputs) sets the real power
+    public double indexerReversePower = -0.4;
     /** Lane speed while a pass is open (fraction of forward). */
-    public double typeSpeedFrac = 0.4;
+    public double typeSpeedFrac = 0.36;
     /** The lane keeps packing this long after a pass (s). */
     public double packS = 0.3;
     /** STAGING stops the lane after this (s). */
@@ -240,7 +240,7 @@ public final class IndexMachine {
             next = SuperState.Index.TYPING;
             intakeOut = in.collect && !full ? intakePower : 0.0;
             indexerOut = indexerForwardPower * typeSpeedFrac;
-        } else if (s.countKnown && s.heldCount > 0 && !in.s2Blocked && !in.feeding) {
+        } else if (s.countKnown && s.heldCount > 0 && !in.s2Blocked && !in.feeding && in.indexerOk) {
             next = SuperState.Index.STAGING;
             if (state != SuperState.Index.STAGING) {
                 stateSinceS = t;

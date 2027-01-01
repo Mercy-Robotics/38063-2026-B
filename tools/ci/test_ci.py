@@ -9,7 +9,8 @@ XML = """<testsuite><testcase classname="a.BTest" name="ok"/>
 <testcase classname="a.BTest" name="off"><skipped/></testcase>
 <testcase classname="a.BTest" name="bad"><failure message="x"/></testcase>
 <system-out>noise
-EHLOSS probe loops 3</system-out></testsuite>"""
+EHLOSS probe loops 3
+KEY grid: 4 tries</system-out></testsuite>"""
 SOURCE = """class BTest {
     @Ignore("first "
             + "second")
@@ -34,6 +35,20 @@ class SummaryTest(unittest.TestCase):
             self.assertIn("total 3, failed 1, skipped 1", text)
             self.assertIn("SKIPPED a.BTest.off: first second", text)
             self.assertIn("EHLOSS probe loops 3", text)
+            self.assertIn("KEY grid: 4 tries", text)
+
+    def test_a_failure_shows_its_message_and_own_stack_line(self):
+        xml = ('<testsuite><testcase classname="a.B" name="bad"><failure message="R7 seed 3">R7 seed 3\n'
+               '\tat org.junit.Assert.fail(Assert.java:89)\n\tat org.firstinspires.ftc.XTest.run(XTest.java:48)'
+               '</failure></testcase><testcase classname="a.B" name="long"><error message="%s"/></testcase>'
+               '</testsuite>' % ("line&#10;" * 100))
+        with tempfile.TemporaryDirectory() as tmp:
+            write(tmp, "TEST-a.B.xml", xml)
+            text, _ = test_summary.summarize(tmp, tmp)
+        self.assertIn("FAILED a.B.bad\n    R7 seed 3\n    at org.firstinspires.ftc.XTest.run(XTest.java:48)", text)
+        self.assertNotIn("org.junit", text)
+        self.assertEqual(40, text.count("    line"))
+        self.assertIn("(cut;", text)
 
     def test_missing_empty_or_broken_xml_fails(self):
         with tempfile.TemporaryDirectory() as tmp:

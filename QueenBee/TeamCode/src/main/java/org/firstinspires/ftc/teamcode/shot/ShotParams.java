@@ -26,7 +26,10 @@ public final class ShotParams {
             "Shot.AUTO_FIRE_MIN_P",
             "Shot.PRESET_POLLEN_WHEEL_RAD_PER_S",
             "Shot.PRESET_HOOD_DEG",
-            "Shot.PRESET_NECTAR_WHEEL_RAD_PER_S"};
+            "Shot.PRESET_NECTAR_WHEEL_RAD_PER_S",
+            "Shot.SIGMA_WHEEL_REL",
+            "Shot.SIGMA_MODEL_LAT_M",
+            "Shot.SIGMA_MODEL_VERT_M"};
 
     private TuningView view;
     private final int[] slots = new int[NAMES.length];
@@ -68,10 +71,12 @@ public final class ShotParams {
     public double dalphaNectarRad = 0.0 * DEG; // MEASURE
     public double dpsiRad = 0.0 * DEG; // MEASURE
     public double releaseCompressionM = 0.003; // MEASURE
-    public double feedDownMps = 3.9; // MEASURE
-    public double feedRaisedMps = 3.5; // MEASURE
-    public double cmdToReleasePollenS = 0.12; // MEASURE
-    public double cmdToReleaseNectarS = 0.12; // MEASURE
+    public double feedDownMps = KickerFeed.noDragMps(false); // MEASURE
+    public double feedRaisedMps = KickerFeed.noDragMps(true); // MEASURE
+    /** Slower than this at the wheels, a small error in the throw leaves the ball short (m/s). */
+    public double feedMinMps = 0.5; // MEASURE
+    public double cmdToReleasePollenS = 0.15; // MEASURE
+    public double cmdToReleaseNectarS = 0.15; // MEASURE
     public double servoFrameS = 0.020; // VERIFY
     public double motorStallNm = 0.144; // VERIFY
     public double flywheelDragNm = 0.015; // MEASURE
@@ -218,6 +223,9 @@ public final class ShotParams {
         presetPollenHoodRad = v.getDouble(slots[10]) * DEG;
         presetNectarWheelRadPerS = v.getDouble(slots[11]);
         presetNectarHoodRad = v.getDouble(slots[10]) * DEG;
+        sigmaWheelRel = v.getDouble(slots[12]);
+        sigmaModelLatM = v.getDouble(slots[13]);
+        sigmaModelVertM = v.getDouble(slots[14]);
     }
 
     public double cd(int piece) {

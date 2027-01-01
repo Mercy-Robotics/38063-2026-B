@@ -24,6 +24,7 @@ only INIT controls.
 | D-pad up | 1 | press |  | Balls +1 | Ball count +1 (only when no fresh AUTO hand-off). |
 | D-pad down | 1 | press |  | Balls -1 | Ball count -1 (only when no fresh AUTO hand-off). |
 | RS press | 1 | hold 1 s |  | Zero confirm | Hold 1 s, hands off, turret on its ZERO stop: store the turret zero and arm the gyro zero (taken on the first still second). |
+| LT | 1 | hold 1 s |  | FLOWER check | Hold 1 s: camera FLOWER check on or off (shown in INIT): off if any FLOWER pipe is yellow. Kept until the app restarts. |
 
 ### After PLAY
 
@@ -71,6 +72,7 @@ only INIT controls.
 | D-pad up | 1 | press |  | Balls +1 | Ball count +1 (only when no fresh AUTO hand-off). |
 | D-pad down | 1 | press |  | Balls -1 | Ball count -1 (only when no fresh AUTO hand-off). |
 | RS press | 1 | hold 1 s |  | Zero confirm | Hold 1 s, hands off, turret on its ZERO stop: store the turret zero and arm the gyro zero (taken on the first still second). |
+| LT | 1 | hold 1 s |  | FLOWER check | Hold 1 s: camera FLOWER check on or off (shown in INIT): off if any FLOWER pipe is yellow. Kept until the app restarts. |
 
 ### After PLAY
 
@@ -110,3 +112,4 @@ only INIT controls.
 | RS press | 1 | hold 1 s |  | Zero confirm | Hold 1 s on the ZERO stop: store the turret zero; arms the gyro zero on the first still second. |
 | X | 1 | hold 1 s |  | Route check | Hold 1 s: show the route's checker lines (WARN and ERROR). |
 | LS press | 1 | hold 1 s |  | Override | Hold 1 s: arm despite a failed PLACED check (logged with the offset). |
+| LT | 1 | hold 1 s |  | FLOWER check | Hold 1 s: camera FLOWER check on or off (shown in INIT): off if any FLOWER pipe is yellow. Kept until the app restarts. |

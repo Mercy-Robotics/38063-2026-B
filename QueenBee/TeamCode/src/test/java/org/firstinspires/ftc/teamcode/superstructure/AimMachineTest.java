@@ -52,6 +52,14 @@ public class AimMachineTest {
     }
 
     @Test
+    public void theLeadIsTheTimeLeftAnywhereInTheMatch() {
+        in.tS = 75.0;
+        sol.releaseTimeS = 75.1;
+        a.update(in);
+        assertEquals(0.3 - 0.5 * 0.1, a.turretCmdRad(), 1e-9);
+    }
+
+    @Test
     public void tauIsClampedAndANaNRateIsZero() {
         sol.releaseTimeS = 10.0;
         a.update(in);

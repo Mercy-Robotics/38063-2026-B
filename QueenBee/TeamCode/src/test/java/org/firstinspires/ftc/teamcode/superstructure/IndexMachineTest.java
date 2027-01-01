@@ -5,6 +5,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import org.firstinspires.ftc.teamcode.game.BallType;
+import org.firstinspires.ftc.teamcode.io.IndexerOutputs;
 import org.junit.Before;
 import org.junit.Test;
 
@@ -23,6 +24,13 @@ public class IndexMachineTest {
         m.reset(s);
         t = 0.0;
         ticks = 0.0;
+    }
+
+    @Test
+    public void ballsAreTypedAt036Power() {
+        // under the volt limit on any battery, so the limit never changes the sorting speed
+        assertEquals(0.36, m.indexerForwardPower * m.typeSpeedFrac, 1e-9);
+        assertTrue(0.36 < IndexerOutputs.FALLBACK_FORWARD_POWER);
     }
 
     private void step() {

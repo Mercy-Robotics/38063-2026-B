@@ -58,11 +58,36 @@ public final class BallWorld {
     private final SplittableRandom spillRng;
     private long nowNs;
 
+    /** Column top to the wheels' first contact with the lift down (m) [CAD layout]. */
+    private static final double FEED_RISE_M = 0.113;
+    /** Balls thrown too slowly to reach the wheels: they fell back onto the column. */
+    public int shortFeeds;
+    /** The last ball's speed out of the column (m/s). */
+    public double lastThrowMps;
+    private static final double CLIMB_LIMIT_S = 0.3;
+    /** Between the column and the wheels; null: none. */
+    private Ball climbing;
+    private long climbEndNs;
+    private double climbFeedMps;
+
     private final IndexerPath.Sink sink = new IndexerPath.Sink() {
         @Override
         public void launch(Ball b, long t) {
-            double after = launcher.launch(b, robot, hives, t, Math.max(0.0, robot.indexerSurfaceMps()));
-            robot.flywheelAfterLaunch(after);
+            // thrown at the column top, a ball slows while it climbs to the wheels
+            reachWheels(t);
+            double v = Math.max(0.0, robot.indexerSurfaceMps());
+            double rise = FEED_RISE_M + robot.liftM();
+            climbing = b;
+            lastThrowMps = v;
+            climbFeedMps = Math.sqrt(Math.max(0.0, v * v - 2.0 * G * rise));
+            if (climbFeedMps == 0.0) {
+                shortFeeds++;
+            }
+            double climbS = Math.min(CLIMB_LIMIT_S, 2.0 * rise / Math.max(1e-6, v + climbFeedMps));
+            if (climbFeedMps == 0.0) {
+                climbS = 2.0 * v / G;
+            }
+            climbEndNs = t + (long) (climbS * 1e9);
         }
 
         @Override
@@ -185,6 +210,20 @@ public final class BallWorld {
         }
     }
 
+    /** The climbing ball, if any, reaches the wheels, or falls back to the column top. */
+    private void reachWheels(long t) {
+        if (climbing != null) {
+            Ball b = climbing;
+            climbing = null;
+            if (climbFeedMps == 0.0) {
+                path.launched--;
+                path.enter(b, IndexerPath.LAUNCH_S - 1e-3, t);
+                return;
+            }
+            robot.flywheelAfterLaunch(launcher.launch(b, robot, hives, t, climbFeedMps));
+        }
+    }
+
     // ---- step
 
     /** One physics step of {@code h} seconds ending at {@code endNs}. */
@@ -193,6 +232,9 @@ public final class BallWorld {
         gate.step(robot.gatePower(), h);
         stepFloor(h);
         path.step(h, endNs, robot.intakeSurfaceMps(), robot.indexerSurfaceMps(), gate, sink);
+        if (endNs >= climbEndNs) {
+            reachWheels(endNs);
+        }
         for (Ball b : balls) {
             if (b.where == Ball.Where.FLIGHT && endNs >= b.landNs) {
                 land(b);
