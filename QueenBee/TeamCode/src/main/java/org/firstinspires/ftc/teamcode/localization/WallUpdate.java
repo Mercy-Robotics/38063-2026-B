@@ -258,7 +258,7 @@ public final class WallUpdate {
         double hi = Math.max(a, b);
         // the wall spans the coordinate t . q over its length: [min, max] of its two ends
         boolean sideWall = gWall == WALL_RED || gWall == WALL_BLUE;
-        double e0 = sideWall ? tx * wallX(gWall) : ty * wallY(gWall);
+        double e0 = sideWall ? tx * wallX(gWall) + ty * lowFace : tx * lowFace + ty * wallY(gWall);
         double e1 = sideWall ? tx * wallX(gWall) + ty * highFace : tx * highFace + ty * wallY(gWall);
         if (lo < Math.min(e0, e1) || hi > Math.max(e0, e1)) {
             return RejectReason.CONE_HITS_CORNER;
