@@ -847,6 +847,11 @@ def write_clearance(cl, chash, inputs_line):
         return ((BITS[i >>> 6] >>> (i & 63)) & 1L) != 0L;
     }
 
+    /** The turret angle of grid point {@code i}, 0 to {@link #TURRET_STEPS} - 1 (rad). */
+    public static double turretRad(int i) {
+        return Math.toRadians(TURRET_MIN_DEG + i * TURRET_STEP_DEG);
+    }
+
     /**
      * True when the pose is allowed: every grid point around it (within the snap distance, only that point) is
      * allowed. Values off the grid are refused, and so are NaN, infinite, and null inputs (fails closed: a NaN

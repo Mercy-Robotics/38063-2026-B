@@ -120,8 +120,7 @@ public final class ClearanceClamp {
     public boolean shovelAllowedAtEveryTurret(ShovelPose target, ShovelPose now, double liftNowM, double liftCmdM,
                                               double hoodNowRad) {
         for (int i = 0; i < ClearanceMap.TURRET_STEPS; i++) {
-            double turret = Math.toRadians(ClearanceMap.TURRET_MIN_DEG + i * ClearanceMap.TURRET_STEP_DEG);
-            if (!shovelAllowed(target, now, liftNowM, liftCmdM, turret, hoodNowRad)) {
+            if (!shovelAllowed(target, now, liftNowM, liftCmdM, ClearanceMap.turretRad(i), hoodNowRad)) {
                 return false;
             }
         }
