@@ -217,9 +217,13 @@ public final class IndexMachine {
         // an S2 fault: the count stands in for the staged bit (a gate turn on an empty lane is harmless)
         s.ballStaged = in.s2Fault ? s.countKnown && s.heldCount > 0 : in.s2Blocked;
 
+        if (!s.countKnown && s.heldCount > 0 && in.s2Blocked) {
+            s.countKnown = true;
+        }
         // the purge check
         boolean purging = false;
-        if (!s.countKnown && in.collect && in.intakeOk && in.indexerOk && !reversing) {
+        // after a failed staging it runs by itself: a robot that holds an unknown count does not collect
+        if (!s.countKnown && (in.collect || s.heldCount > 0) && in.intakeOk && in.indexerOk && !reversing) {
             if (Double.isNaN(purgeStartS)) {
                 purgeStartS = t;
                 purgeDirty = false;
@@ -274,9 +278,7 @@ public final class IndexMachine {
                 indexerOut = indexerForwardPower;
             } else if (!in.s2Fault && !in.s1Present) {
                 // The lane ran the whole time and nothing reached S2: the count is wrong. A ball may still be stuck
-                // aboard, so it is unknown until a purge shows the lane is empty.
-                s.queue.clear();
-                s.heldCount = 0;
+                // aboard, so it is unknown until a purge shows the lane is empty (0) or S2 sees a ball (the old count).
                 s.countKnown = false;
             }
             intakeOut = in.collect && !full ? inward : 0.0;

@@ -237,6 +237,24 @@ public class IndexMachineTest {
         step();
         assertEquals(SuperState.Index.HOLDING, m.state());
         assertTrue(s.ballStaged);
+        assertTrue("S2 found it", s.countKnown);
+        assertEquals(1, s.heldCount);
+    }
+
+    @Test
+    public void aFailedStagingIsPurgedToZeroWithoutACollect() {
+        known(2);
+        step();
+        t += m.stageTimeoutS;
+        step();
+        assertFalse(s.countKnown);
+        step();
+        assertEquals("the lane runs", m.indexerForwardPower, m.indexerPower(), 0.0);
+        assertEquals("the intake does not", 0.0, m.intakePower(), 0.0);
+        t += m.purgeS;
+        step();
+        assertTrue(s.countKnown);
+        assertEquals(0, s.heldCount);
     }
 
     @Test
