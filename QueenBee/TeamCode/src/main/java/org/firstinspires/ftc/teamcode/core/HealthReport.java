@@ -227,7 +227,7 @@ public final class HealthReport {
     /** A WARNING in practice; a match build refuses the pull. */
     public Finding addPullBenchWarning(boolean benchPassed) {
         return benchPassed ? null : add(Level.WARNING, "Shovel bench test not recorded",
-                "run the F1 drop-load bench test, then set Shovel.PULL_BENCH_PASSED");
+                "no test step for it yet: leave Shovel.PULL_BENCH_PASSED false (no FLOWER pull in a match build)");
     }
 
     public Finding addIndexerDirectionWarning(boolean verified) {
