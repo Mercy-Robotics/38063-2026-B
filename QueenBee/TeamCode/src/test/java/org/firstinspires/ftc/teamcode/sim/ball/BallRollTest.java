@@ -4,8 +4,10 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
 import org.firstinspires.ftc.teamcode.game.Alliance;
+import org.firstinspires.ftc.teamcode.sim.SimTruth;
 import org.firstinspires.ftc.teamcode.sim.SimWorld;
 import org.firstinspires.ftc.teamcode.sim.shot.ShotTruthWorld;
+import org.firstinspires.ftc.teamcode.sim.shot.TruthFlight;
 import org.firstinspires.ftc.teamcode.sim.world.Arena;
 import org.junit.Test;
 
@@ -35,11 +37,11 @@ public class BallRollTest {
         }
     }
 
-    /** Closed form: dv/dt = -(a + c v) from v0 to rest. */
-    static double stopDistance(double v0) {
-        double a = BallWorld.ROLL_CRR * BallWorld.G;
-        double c = BallWorld.ROLL_VISCOUS_PER_S;
-        return v0 / c - a / (c * c) * Math.log(1.0 + c * v0 / a);
+    /** Closed form: dv/dt = -(a + c v^2) from v0 to rest. */
+    static double stopDistance(double v0, ShotTruthWorld truth) {
+        double a = truth.crrTile * BallWorld.G;
+        double c = new TruthFlight().ball(truth.newBall(0, new ShotTruthWorld.Ball()), truth.rhoKgM3, 9.8).dragPerM() / (1.0 + SimTruth.BALL_K[0]);
+        return Math.log(1.0 + c * v0 * v0 / a) / (2.0 * c);
     }
 
     @Test
@@ -49,7 +51,7 @@ public class BallRollTest {
         b.vx = 0.6;
         b.ux = b.vx;     // already rolling
         run(w, 6.0);
-        double want = stopDistance(0.6);
+        double want = stopDistance(0.6, w.truth());
         assertEquals("at rest", 0.0, Math.hypot(b.vx, b.vy), 0.0);
         assertEquals("stop distance " + want, want, b.x - 0.5, 0.02 * want);
         assertEquals("straight", 1.0, b.y, 1e-12);
@@ -91,9 +93,10 @@ public class BallRollTest {
         assertTrue("it bounced", bounced);
         assertTrue("it stays in the field", b.x >= b.radius() - 1e-12);
         double speedIn = 1.0;   // about: the roll loss before the wall is small
-        assertTrue("the wall restitution: " + vxAfter, vxAfter < BallWorld.WALL_COR * speedIn
-                && vxAfter > BallWorld.WALL_COR * speedIn * 0.7);
-        assertEquals("most of the slide kept", BallWorld.WALL_TANGENT_KEEP * vyBefore, b.vy, 0.02);
+        assertTrue("the wall restitution: " + vxAfter, vxAfter < w.truth().corPlastic * speedIn
+                && vxAfter > w.truth().corPlastic * speedIn * 0.7);
+        double grip = w.truth().muWall * (1.0 + w.truth().corPlastic) * speedIn;
+        assertTrue("the wall's friction slows it, no more than it can: " + b.vy, b.vy < vyBefore && b.vy > vyBefore - grip);
     }
 
     @Test

@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.sim.shot;
 
+import org.firstinspires.ftc.teamcode.sim.SimTruth;
+
 /**
  * RK4 ball flight on a 9-number state in the field frame F (SI), with drag, Magnus lift, buoyancy, and spin decay:
  * <pre> dv/dt = -g_eff z_hat - k Cd |v| v + k CL(S) |v| (w_hat x v),   k = rho A / (2 m) dw/dt = -w / tau_w </pre> The
@@ -26,6 +28,8 @@ public final class TruthFlight {
     private double k;         // rho A / (2 m)
     private double gEff;
     private double invTauW;   // 0 = no decay
+    private double liftBack = Double.NaN;   // k * the caps of the real balls' lift; NaN = the robot's law
+    private double liftTop;
 
     private final double[] k1 = new double[9];
     private final double[] k2 = new double[9];
@@ -46,6 +50,8 @@ public final class TruthFlight {
         this.k = rhoKgM3 * area / (2.0 * massKg);
         this.kDrag = k * cd;
         this.kLift = k * clScale;
+        this.liftBack = Double.NaN;
+        // a ball full of holes: the air inside moves with it, which slows its fall as much as floating would
         double vol = 4.0 / 3.0 * StrictMath.PI * radiusM * radiusM * radiusM;
         this.gEff = gMps2 * (1.0 - rhoKgM3 * vol / massKg);
         this.invTauW = spinDecayTauS > 0.0 ? 1.0 / spinDecayTauS : 0.0;
@@ -53,7 +59,10 @@ public final class TruthFlight {
     }
 
     public TruthFlight ball(ShotTruthWorld.Ball b, double rhoKgM3, double gMps2) {
-        return ball(b.massKg, b.diameterM, b.cd, b.clScale, b.spinDecayTauS, b.inertiaFactor, rhoKgM3, gMps2);
+        ball(b.massKg, b.diameterM, b.cd, b.clScale, b.spinDecayTauS, b.inertiaFactor, rhoKgM3, gMps2);
+        liftBack = k * b.clBack;
+        liftTop = k * b.clTop;
+        return this;
     }
 
     /** Also resets the clock. */
@@ -82,6 +91,11 @@ public final class TruthFlight {
 
     public double inertiaFactor() {
         return inertiaFactor;
+    }
+
+    /** Speed lost to the air per meter, as a share of the speed (1/m). */
+    public double dragPerM() {
+        return kDrag;
     }
 
     /** After buoyancy (m/s^2). */
@@ -139,7 +153,20 @@ public final class TruthFlight {
         double ay = -kDrag * v * vy;
         double az = -gEff - kDrag * v * vz;
         double w = Math.sqrt(wx * wx + wy * wy + wz * wz);
-        if (kLift != 0.0 && w > 0.0 && v > 0.0) {
+        if (!Double.isNaN(liftBack) && w > 0.0 && v > 0.0) {
+            double lx = wy * vz - wz * vy;
+            double ly = wz * vx - wx * vz;
+            double lz = wx * vy - wy * vx;
+            double l = Math.sqrt(lx * lx + ly * ly + lz * lz);
+            if (l > 0.0) {
+                double up = lz / l;                      // 1 = backspin, -1 = topspin, 0 = sidespin
+                double cap = 0.5 * (liftBack * (1.0 + up) + liftTop * (1.0 - up));
+                double c = Math.min(k * SimTruth.LIFT_SLOPE * radiusM * w / v, cap) * v / w;
+                ax += c * lx;
+                ay += c * ly;
+                az += c * lz;
+            }
+        } else if (kLift != 0.0 && w > 0.0 && v > 0.0) {
             double cl = liftCurve(radiusM * w / v);
             double c = kLift * cl * v / w;               // k CL |v| times (w x v) / |w|
             ax += c * (wy * vz - wz * vy);
