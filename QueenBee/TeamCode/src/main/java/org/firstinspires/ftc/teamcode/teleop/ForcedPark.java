@@ -2,15 +2,18 @@ package org.firstinspires.ftc.teamcode.teleop;
 
 import org.firstinspires.ftc.teamcode.RobotState;
 import org.firstinspires.ftc.teamcode.config.TuningView;
+import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 import org.firstinspires.ftc.teamcode.drive.AccelCaps;
 import org.firstinspires.ftc.teamcode.drive.DriveToPose;
 import org.firstinspires.ftc.teamcode.game.Alliance;
 import org.firstinspires.ftc.teamcode.game.FieldFrames;
 import org.firstinspires.ftc.teamcode.game.ParkSpots;
 import org.firstinspires.ftc.teamcode.localization.GyroGuard;
+import org.firstinspires.ftc.teamcode.localization.Trust;
 import org.firstinspires.ftc.teamcode.nav.avoid.StaticKeepOuts;
 import org.firstinspires.ftc.teamcode.shot.ShotRules;
 import org.firstinspires.ftc.teamcode.superstructure.SuperState;
+import org.firstinspires.ftc.teamcode.world.WorldView;
 
 /**
  * The TeleOp endgame cue and forced park. <pre> teleEnd = 120 s after TeleOp START
@@ -430,7 +433,8 @@ public final class ForcedPark {
      * A robot seen at (x, y) moving at (vx, vy), field frame. One whose path closes on us, or on where we are headed,
      * makes the park give way.
      */
-    public void robotSeen(double x, double y, double vx, double vy, Alliance alliance, RobotState s, double tS) {
+    public void robotSeen(double x, double y, double vx, double vy, WorldView others, Alliance alliance, RobotState s,
+                          double tS) {
         if (!(state == State.DRIVING || state == State.RETARGET || state == State.PUSHING || state == State.PARKED
                 || state == State.YIELD) || !(StrictMath.hypot(vx, vy) >= YIELD_MPS)) {
             return;
@@ -457,8 +461,8 @@ public final class ForcedPark {
             double side = -vy * (s.xM - x) + vx * (s.yM - y) < 0.0 ? -1.0 : 1.0;
             double awayX = s.xM - side * vy / v * YIELD_STEP_M;
             double awayY = s.yM + side * vx / v * YIELD_STEP_M;
-            // never off the floor, and never out of the zone from a park
-            if (StaticKeepOuts.insideField(awayX, awayY, StaticKeepOuts.HALF_SIDE_M)
+            // only with a trusted pose, onto free floor, and never out of the zone from a park
+            if (s.poseValid && s.loc.trust != Trust.LOST && stepClear(s.xM, s.yM, awayX, awayY, others)
                     && (!ParkSpots.partlyInZone(alliance, s.xM, s.yM)
                     || ParkSpots.partlyInZone(alliance, awayX, awayY))) {
                 holdX = awayX;
@@ -468,6 +472,35 @@ public final class ForcedPark {
         toPose.setGoal(holdX, holdY, s.headingRad, Double.NaN, 0.0, PARKED_TOL_M, PARKED_TOL_RAD, DRIVE_TIMEOUT_S,
                 MAX_POWER);
         enter(State.YIELD);
+    }
+
+    /** The straight step clears the walls, the HIVE, the FLOWERs, and every tracked robot. */
+    private static boolean stepClear(double x0, double y0, double x1, double y1, WorldView others) {
+        if (!StaticKeepOuts.insideField(x1, y1, StaticKeepOuts.HALF_SIDE_M)
+                || StaticKeepOuts.segmentHitsHive(x0, y0, x1, y1, StaticKeepOuts.HALF_DIAGONAL_M)) {
+            return false;
+        }
+        for (int f = 0; f < WorldView.FLOWERS; f++) {
+            if (nears(x0, y0, x1, y1, StaticKeepOuts.flowerX(f), StaticKeepOuts.flowerY(f),
+                    StaticKeepOuts.HALF_DIAGONAL_M + FieldConfig.FLOWER_RING_RADIUS_M)) {
+                return false;
+            }
+        }
+        for (int i = Math.min(others.robotCount(), WorldView.MAX_ROBOTS) - 1; i >= 0; i--) {
+            if (nears(x0, y0, x1, y1, others.robotXM(i), others.robotYM(i), YIELD_REACH_M)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** The step from (x0, y0) to (x1, y1) gets within {@code reach} of (px, py), closer than it starts. */
+    private static boolean nears(double x0, double y0, double x1, double y1, double px, double py, double reach) {
+        double dx = x1 - x0;
+        double dy = y1 - y0;
+        double t = Math.max(0.0, Math.min(1.0, ((px - x0) * dx + (py - y0) * dy) / (dx * dx + dy * dy)));
+        double d = StrictMath.hypot(x0 + t * dx - px, y0 + t * dy - py);
+        return d < reach && d < StrictMath.hypot(x0 - px, y0 - py) - 1e-6;
     }
 
     /** The robot at (x, y) moving at (vx, vy) comes within reach of (px, py) within the look-ahead. */
