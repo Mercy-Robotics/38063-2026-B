@@ -108,7 +108,7 @@ public class TagSolverTest {
         rig.camera.render(rig.ll, t[0], t[1], t[2], 0, 0, true, false);
         LocFixtures.observe(rig.ll, true, false, obs);
         assertEquals(TagSolver.Mode.XY, TagSolver.chooseMode(obs, 0.2286, 15));
-        rig.camera.onlyMask = TagMap.bit(34) | TagMap.bit(37); // the outer pair: 324 mm
+        rig.camera.onlyMask = TagMap.bit(34) | TagMap.bit(37); // the outer pair: wide enough
         rig.camera.render(rig.ll, t[0], t[1], t[2], 0, 0, true, false);
         LocFixtures.observe(rig.ll, true, false, obs);
         assertEquals(TagSolver.Mode.FULL, TagSolver.chooseMode(obs, 0.2286, 15));
