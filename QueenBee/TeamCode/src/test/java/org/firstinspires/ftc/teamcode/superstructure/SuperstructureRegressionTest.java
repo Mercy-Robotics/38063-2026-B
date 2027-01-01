@@ -17,6 +17,32 @@ import org.junit.Test;
 public class SuperstructureRegressionTest {
     private static final double DT = 0.02;
 
+    /** START in MANUAL with no count entered: the wheel waits for a counted ball or an asked shot. */
+    @Test
+    public void anUnknownCountDoesNotSpinTheWheelByItself() {
+        SuperRig r = new SuperRig();
+        r.req.initConfirm = true;
+        r.loop();
+        r.req.initConfirm = false;
+        r.in.match.phase = MatchInputs.Phase.RUNNING;
+        r.in.match.started = true;
+        r.req.mode = TeleOpMode.MANUAL;
+        for (int i = 0; i < 5; i++) { // the rig's turret does not move: a longer hold would lose its zero
+            r.req.clear();
+            r.req.ask(Goal.MANUAL, Requests.Source.DRIVER);
+            r.loop();
+            assertFalse(r.s().countKnown);
+            assertEquals(0.0, r.out.shooter.wheelPower, 0.0);
+        }
+        r.req.fireAsked = true;
+        boolean spun = false;
+        for (int i = 0; i < 10; i++) {
+            r.loop();
+            spun |= r.out.shooter.wheelPower > 0.0;
+        }
+        assertTrue("an asked shot spins it", spun);
+    }
+
     @Test
     public void anEntryResentAfterStartIsIgnored() {
         SuperRig r = new SuperRig();

@@ -17,7 +17,7 @@ public final class AimMachine {
         public double tS;
         public boolean zeroValid;
         public boolean rehomeOwnsTurret;
-        /** Or the count is unknown. */
+        /** A ball is counted. */
         public boolean held;
         public boolean scoreAsked;
         /** MANUAL or the hand shot. */

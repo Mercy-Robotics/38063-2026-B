@@ -586,7 +586,8 @@ public final class Superstructure implements SuperStep {
         a.tS = t;
         a.zeroValid = zero.valid() && !turretRange.latched();
         a.rehomeOwnsTurret = rehome.ownsTurret();
-        a.held = s.limitCount() > 0;
+        // not limitCount(): an unknown count spins no wheel until a ball is counted or a shot is asked
+        a.held = Math.max(s.heldCount, s.queue.size()) > 0;
         a.scoreAsked = g == Goal.SCORE || (g == Goal.MANUAL && req.fireAsked) || autoShot(req, g);
         a.preset = g == Goal.MANUAL || (req.fireMode != null && req.fireMode.isPreset());
         a.presetStep = req.presetStep;
