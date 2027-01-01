@@ -110,6 +110,14 @@ public final class RulePlanner implements TaskPlanner {
     static final boolean P2 = Boolean.getBoolean("p2");
     static final boolean P3 = Boolean.getBoolean("p3");
     static final boolean P4 = Boolean.getBoolean("p4");
+    static final boolean P5 = Boolean.getBoolean("p5");
+    /** Both balls of a row lie this close to one wall (m). */
+    static final double WALL_ROW_M = 0.15;
+    /** Our side this far off the wall on a drive along it (m). */
+    static final double WALL_GAP_M = 0.006;
+    /** The roller's half width (m; CAD): what a drive along a wall still takes. */
+    static final double WALL_MOUTH_M = 0.1986;
+    private boolean wallRow;
     static final boolean P7 = Boolean.getBoolean("p7");
     static final double P2_LEFT_S = Double.parseDouble(System.getProperty("p2Left", "40"));
     /** The balls still fall for this long after a TIP shows (G409; s) [VERIFY: film a first tip]. */
@@ -720,6 +728,7 @@ public final class RulePlanner implements TaskPlanner {
             }
             // straight at it, or in line with another ball behind it (j), which the same drive takes too
             for (int j = -1; j < w.ballCount; j++) {
+                wallRow = false;
                 if (j < 0 ? !approach(w, bx, by, null) : !lane(w, ours, i, j)) {
                     continue;
                 }
@@ -727,14 +736,18 @@ public final class RulePlanner implements TaskPlanner {
                 if (opponentNectarNear(w, ours, bx + more * StrictMath.cos(approachH), by + more * StrictMath.sin(approachH))) {
                     continue;
                 }
-                int all = laneCount(w, ours, bx, by, more, OPPONENT_LANE_M);
+                // along a wall the balls lie at the mouth's edge: count the lane from the drive line, not toward the ball
+                double lineX = wallRow && Math.abs(StrictMath.sin(approachH)) > 0.5 ? approachX : bx;
+                double lineY = wallRow && Math.abs(StrictMath.cos(approachH)) > 0.5 ? approachY : by;
+                double mouth = wallRow ? WALL_MOUTH_M : MOUTH_HALF_M;
+                int all = laneCount(w, ours, lineX, lineY, more, OPPONENT_LANE_M);
                 if (!P1 && held + all > CAPACITY) {
                     continue;
                 }
                 double time = legs.legTimeS(w.xM, w.yM, w.headingRad, approachX, approachY, approachH, false) + PICKUP_S
                         + busy + more / CHAIN_MPS;
                 Arrays.fill(routed, false);
-                int sure = laneCount(w, ours, bx, by, more, MOUTH_HALF_M);
+                int sure = laneCount(w, ours, lineX, lineY, more, mouth);
                 laneEq = Math.max(1, sure); // none sure counts as one POLLEN
                 if (sure > 0) {
                     laneEq = 0.0;
@@ -782,6 +795,9 @@ public final class RulePlanner implements TaskPlanner {
         if (j == i || k != BallKind.POLLEN && k != ours || !(w.ballConf[j] >= MIN_BALL_CONF) || !(d > LANE_MIN_M && d < CHAIN_M)) {
             return false;
         }
+        if (P5 && wallLane(w, i, j, dx, dy)) {
+            return true;
+        }
         double ux = dx / d;
         double uy = dy / d;
         approachX = w.ballX[i] - ux * APPROACH_M;
@@ -791,6 +807,48 @@ public final class RulePlanner implements TaskPlanner {
         double endY = w.ballY[j] - uy * (StaticKeepOuts.HALF_SIDE_M - THROUGH_M);
         return laneClear(approachX, approachY) && laneClear(0.5 * (approachX + endX), 0.5 * (approachY + endY))
                 && laneClear(endX, endY);
+    }
+
+    /** Two balls along one wall: drive beside the wall, our side just off it, the mouth's edge over the balls. */
+    private boolean wallLane(WorldSnapshot w, int i, int j, double dx, double dy) {
+        double lo = FieldConfig.FIELD_RAIL_INSET_M;
+        double hi = FieldFrames.SIZE_M - lo;
+        for (int axis = 0; axis < 2; axis++) {
+            double[] at = axis == 0 ? w.ballX : w.ballY;
+            for (int side = 0; side < 2; side++) {
+                double edge = side == 0 ? lo : hi;
+                if (!(Math.abs(at[i] - edge) < WALL_ROW_M && Math.abs(at[j] - edge) < WALL_ROW_M)) {
+                    continue;
+                }
+                double line = edge + (side == 0 ? 1.0 : -1.0) * (StaticKeepOuts.HALF_SIDE_M + WALL_GAP_M);
+                double u = Math.signum(axis == 0 ? dy : dx);
+                double back = APPROACH_M;
+                double past = StaticKeepOuts.HALF_SIDE_M - THROUGH_M;
+                double sx = axis == 0 ? line : w.ballX[i] - u * back;
+                double sy = axis == 0 ? w.ballY[i] - u * back : line;
+                double ex = axis == 0 ? line : w.ballX[j] - u * past;
+                double ey = axis == 0 ? w.ballY[j] - u * past : line;
+                if (u == 0.0 || !wallClear(sx, sy) || !wallClear(0.5 * (sx + ex), 0.5 * (sy + ey)) || !wallClear(ex, ey)) {
+                    return false;
+                }
+                approachX = sx;
+                approachY = sy;
+                approachH = axis == 0 ? u * 0.5 * StrictMath.PI : u > 0.0 ? 0.0 : StrictMath.PI;
+                wallRow = true;
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** A robot square to the walls fits here, clear of the FLOWERs that stand against them. */
+    private static boolean wallClear(double x, double y) {
+        double r = StaticKeepOuts.HALF_SIDE_M + ShotSpots.FLOWER_KEEP_OUT_M;
+        return StaticKeepOuts.insideField(x, y, StaticKeepOuts.HALF_SIDE_M)
+                && StrictMath.hypot(x - FieldConfig.FLOWER_RED_WALL_AXIS_X_M, y - FieldConfig.FLOWER_RED_WALL_AXIS_Y_M) > r
+                && StrictMath.hypot(x - FieldConfig.FLOWER_REAR_AXIS_X_M, y - FieldConfig.FLOWER_REAR_AXIS_Y_M) > r
+                && StrictMath.hypot(x - FieldConfig.FLOWER_BLUE_WALL_AXIS_X_M, y - FieldConfig.FLOWER_BLUE_WALL_AXIS_Y_M) > r
+                && StrictMath.hypot(x - FieldConfig.FLOWER_AUDIENCE_AXIS_X_M, y - FieldConfig.FLOWER_AUDIENCE_AXIS_Y_M) > r;
     }
 
     /** The turned robot fits here. */

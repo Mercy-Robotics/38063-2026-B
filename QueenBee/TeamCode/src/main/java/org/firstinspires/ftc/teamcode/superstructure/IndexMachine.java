@@ -74,6 +74,10 @@ public final class IndexMachine {
     public double throatS = 0.15;
     /** STAGING stops the lane after this (s). */
     public double stageTimeoutS = 1.5;
+    /** The roller runs backward this long once the robot is full: a ball that touches the last one is in its grip already. */
+    public double spitS = 0.25;
+    /** The roller goes on this long after collecting ends, so a ball in the throat comes to S1 and is counted (s). */
+    public double throatClearS = 0.4;
     /** The purge check's length (s). */
     public double purgeS = 1.0;
     /** The purge check ignores the over-current for this start-up time (s). */
@@ -110,6 +114,9 @@ public final class IndexMachine {
     private boolean reverseSeen;
     private boolean laneSlipped;
     private double packedSinceS;
+    private double spitUntilS = Double.NaN;
+    private double collectS = Double.NaN;
+    private boolean wasFull = true;
 
 
     public void fill(TuningView v) {
@@ -127,6 +134,9 @@ public final class IndexMachine {
         packUntilS = Double.NaN;
         purgeStartS = Double.NaN;
         packedSinceS = Double.NaN;
+        spitUntilS = Double.NaN;
+        collectS = Double.NaN;
+        wasFull = true;
         purgeDirty = false;
         pass.reset();
         s.index = state;
@@ -275,6 +285,14 @@ public final class IndexMachine {
 
         int limit = s.limitCount();
         boolean full = limit >= in.countCap;
+        if (in.collect) {
+            collectS = t;
+        }
+        boolean clearing = t - collectS < throatClearS; // false when NaN
+        if (full && !wasFull && s.countKnown && ballIn) {
+            spitUntilS = t + spitS;
+        }
+        wasFull = full;
         double inward = Math.min(intakePower, limit >= in.countCap - 1 ? lastBallPower
                 : limit > 0 ? nextBallPower : intakePower);
         boolean rejecting = !Double.isNaN(rejectUntilS) && t < rejectUntilS;
@@ -312,7 +330,7 @@ public final class IndexMachine {
             }
             // the lane brought none up: the next ball may lie in the throat, where only the intake moves it
             intakeOut = !full && (in.collect || t - stateSinceS > throatS) ? inward : 0.0;
-        } else if (in.collect && !full) {
+        } else if ((in.collect || clearing) && !full) {
             next = SuperState.Index.COLLECTING;
             intakeOut = inward;
             boolean packing = !Double.isNaN(packUntilS) && t < packUntilS;
@@ -325,6 +343,9 @@ public final class IndexMachine {
         }
         if (in.feeding || in.spinUp && in.s2Blocked && indexerOut >= 0.0) {
             indexerOut = indexerForwardPower;
+        }
+        if (full && intakeOut == 0.0 && !Double.isNaN(spitUntilS) && t < spitUntilS) {
+            intakeOut = intakeReversePower;
         }
         if (!in.intakeOk) {
             intakeOut = 0.0;
