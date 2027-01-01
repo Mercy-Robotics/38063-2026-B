@@ -158,6 +158,6 @@ public class ContactAnchorsTest {
         ContactAnchors.startSigmas(s);
         assertEquals(0.003, s[0], 1e-12);
         assertEquals(0.025, s[1], 1e-12);
-        assertEquals(1.5 * DEG, s[2], 1e-12);
+        assertEquals(1.0 * DEG, s[2], 1e-12);
     }
 }

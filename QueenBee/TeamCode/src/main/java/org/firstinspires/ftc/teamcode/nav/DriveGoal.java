@@ -24,6 +24,8 @@ public final class DriveGoal {
     public double tolRad = 0.05;
     /** The task that set this goal (a {@code TaskKind} ordinal; -1 = none). */
     public int taskKind = -1;
+    /** The goal lies against our standing partner (its row of balls): close in on it. */
+    public boolean besidePartner;
 
     public void clear() {
         mode = MODE_NONE;
@@ -34,5 +36,6 @@ public final class DriveGoal {
         tolM = 0.03;
         tolRad = 0.05;
         taskKind = -1;
+        besidePartner = false;
     }
 }

@@ -22,7 +22,7 @@ public final class BallLaunch {
     private final ShotTruthWorld.Ball truthBall = new ShotTruthWorld.Ball();
     private final CellContact.Cell[] cells = new CellContact.Cell[2];
     private final CellContact[] scenes = new CellContact[2];
-    private final CellContact.Result result = new CellContact.Result();
+    public final CellContact.Result result = new CellContact.Result();
 
     /** Launch and outcome counters. */
     public int launches;
@@ -43,6 +43,8 @@ public final class BallLaunch {
     public Watcher watcher;
     private final double[] release = new double[9];
     private final TruthFlight replay = new TruthFlight();
+    /** Physical mode: the ball flies on as a live body. */
+    boolean live;
     private int lastScene;
     private double lastEndS;
 
@@ -79,6 +81,15 @@ public final class BallLaunch {
         launches++;
         int k = hives.audUpAt(Hives.RED, nowNs) ? 0 : 1;
         flight.save(release);
+        if (live) {
+            b.fly.ball(truthBall, truth.rhoKgM3, truth.gMps2);
+            b.bodyPiece = b.piece;
+            b.outNs = Long.MIN_VALUE;
+            b.fly.restore(release);
+            b.fly.tS = 0.0;
+            b.asleep = false;
+            b.shot = true;
+        }
         scenes[k].flyCell(flight, cells[k], 4.0, result);
         lastScene = k;
         lastEndS = flight.tS;
@@ -86,21 +97,44 @@ public final class BallLaunch {
         b.landNs = nowNs + (long) (flight.tS * 1e9);
         b.landHive = Hives.RED;
         b.landsInCell = result.made && !hives.movingAt(Hives.RED, nowNs);
-        if (b.landsInCell) {
+        if (b.landsInCell && !live) {
             made++;
         }
         double rb = b.radius();
-        double size = FieldConfig.FIELD_SIZE_M;
-        b.x = Math.max(rb, Math.min(size - rb, flight.s[0]));
-        b.y = Math.max(rb, Math.min(size - rb, flight.s[1]));
+        double[] w = org.firstinspires.ftc.teamcode.sim.SimTruth.wall;
+        if (live) {
+            b.x = release[0];
+            b.y = release[1];
+            b.z = release[2];
+            b.vx = release[3];
+            b.vy = release[4];
+            b.where = Ball.Where.FLIGHT;
+            lastWheelAfter = Math.max(0.0, launch.omegaAfter);
+            if (watcher != null) {
+                watcher.launched(b, nowNs, this);
+            }
+            return lastWheelAfter;
+        }
+        b.x = Math.max(rb + w[0], Math.min(w[1] - rb, flight.s[0]));
+        b.y = Math.max(rb + w[2], Math.min(w[3] - rb, flight.s[1]));
         b.vx = 0.0;
         b.vy = 0.0;
+        b.ux = 0.0;
+        b.uy = 0.0;
+        b.landVx = flight.s[3];
+        b.landVy = flight.s[4];
         b.where = Ball.Where.FLIGHT;
         lastWheelAfter = Math.max(0.0, launch.omegaAfter);
         if (watcher != null) {
             watcher.launched(b, nowNs, this);
         }
         return lastWheelAfter;
+    }
+
+    /** A ball body for a ball that was not launched (staged or spilled). */
+    void body(Ball b) {
+        truth.newBall(b.piece == Ball.POLLEN ? ShotTruthWorld.POLLEN : ShotTruthWorld.NECTAR, truthBall);
+        b.fly.ball(truthBall, truth.rhoKgM3, truth.gMps2);
     }
 
     /** Flight time of the last launch, release to its end (settled in the cup, on the tiles, or the 4 s limit), s. */

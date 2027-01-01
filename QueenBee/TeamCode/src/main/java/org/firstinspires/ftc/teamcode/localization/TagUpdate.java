@@ -66,17 +66,19 @@ public final class TagUpdate {
         public double initSeedM = 0.100;
         /** Sent again until the heading is this close: under {@link #headingJumpAutoRad}, which stops it after START. */
         public double initDoneRad = StrictMath.toRadians(3.0);
-        /** The turret zero check: frames, agreement, distance from the pose, and the largest sigma. VERIFY */
-        public int zeroFrames = 5;
-        public double zeroAgreeRad = StrictMath.toRadians(2.0);
-        public double zeroPoseM = 0.3;
-        public double zeroMaxSigmaRad = StrictMath.toRadians(2.5);
         /** The footprint may be this far outside the field. */
         public double boundsMarginM = 0.050;
         /** A tilt state fits when its mean elevation residual is under this share of the state gap. */
         public double hiveFitShare = 0.3;
+        /** A smoothed tilt this share of the state gap from its mean over about {@link #swingStillS} is a swing. */
+        public double swingShare = 0.025; // MEASURE
+        /** One frame's share of the smoothed tilt. */
+        public double swingSmooth = 0.2;
+        public double swingStillS = 2.0;
+        /** From a swing that shows to the CELL at rest, at most (s). MEASURE */
+        public double swingS = 3.0;
         /** The net correction one CELL's frames may make before its HIVE counts as tipping, and its leak time constant. */
-        public double creepLimitM = 0.050;
+        public double creepLimitM = 0.020;
         public double creepTauS = 1.0;
         /** One CELL in view decides the tilt state only while the position sigma is under this. */
         public double hiveSingleCellMaxSigmaM = 0.10;
@@ -131,8 +133,6 @@ public final class TagUpdate {
         public int solves;
         public int iterations;
         public int tagsSolved;
-        /** True turret angle minus the one an unchecked zero gives (rad), once enough frames agree; else NaN. */
-        public double turretResidRad = Double.NaN;
 
         void clear() {
             reason = RejectReason.NONE;
@@ -149,7 +149,6 @@ public final class TagUpdate {
             solves = 0;
             iterations = 0;
             tagsSolved = 0;
-            turretResidRad = Double.NaN;
         }
     }
 
@@ -238,9 +237,6 @@ public final class TagUpdate {
     private final int[] estIds = new int[TagSolver.MAX_TAGS];
     private final Recent lockFrames = new Recent();
     private final Recent initFrames = new Recent();
-    private final Recent zeroFrames = new Recent();
-    /** The pose was LOST under this unchecked zero: a lock by it agrees with it, so no frame can check it. */
-    private boolean zeroInPose;
     private int initSeq = -1;
     private boolean initDone;
     private boolean initSent;
@@ -263,8 +259,6 @@ public final class TagUpdate {
     public void clear() {
         lockFrames.n = 0;
         initFrames.n = 0;
-        zeroFrames.n = 0;
-        zeroInPose = false;
         initSeq = -1;
         initDone = false;
         initSent = false;
@@ -295,9 +289,9 @@ public final class TagUpdate {
         rec.source = UpdateRecord.SOURCE_TAG;
         fit.beginLoop();
         hives = in.hives;
-        zeroInPose = !in.turretZeroChecked && in.turretZeroValid && (zeroInPose || ctx.lost);
         vision.update(in.limelight);
         RejectReason r = gate(in, vision, oh, mh, rl, u, est, ctx, out, rec);
+        lookForGone(in, vision, oh, mh, rl, u, ctx);
         out.reason = r;
         if (r != RejectReason.NONE && r != RejectReason.HEADING_JUMP) {
             rec.reject(r);
@@ -340,10 +334,6 @@ public final class TagUpdate {
         predictPose(ll, rl, ctx);
 
         int n = Math.min(ll.tagCount, LimelightInputs.MAX_TAGS);
-        // an unchecked zero can be far off: point the camera at the tags first, or nothing below can fit them
-        boolean checkZero = !in.turretZeroChecked && !zeroInPose;
-        double zeroErr = checkZero ? turretErrorRad(ll, n) : 0.0;
-        mech.turretRad += zeroErr;
         int left = fit.begin(ll, n, pred3[0], pred3[1], pred3[2], mech.turretRad, mech.liftM, tCap);
         if (left == 0) {
             return RejectReason.UNKNOWN_TAG;
@@ -419,24 +409,6 @@ public final class TagUpdate {
         if (outOfBounds(res.xM, res.yM, res.hRad)) {
             return RejectReason.OUT_OF_BOUNDS;
         }
-        if (checkZero) {
-            // The tags give the camera's yaw in the field, and the odometry pose the robot's: no tag has moved it since
-            // this zero was found. Only FULL does without the position. Two tags, so that a misread one does not fit.
-            double dx = res.xM - prX;
-            double dy = res.yM - prY;
-            double camVar = res.mode == TagSolver.Mode.FULL ? res.cov9[8]
-                    : Math.max(cov[0], cov[4]) / (res.avgRangeM * res.avgRangeM);
-            if (obs.count >= 2 && Math.sqrt(sThetaPred * sThetaPred + camVar) <= p.zeroMaxSigmaRad
-                    && !in.signals.headingSuspect && dx * dx + dy * dy <= p.zeroPoseM * p.zeroPoseM) {
-                double err = Angles.normalize(zeroErr + res.hRad - prH);
-                zeroFrames.expire(tCap, p.firstLockWindowS);
-                zeroFrames.add(tCap, 0.0, 0.0, err);
-                if (zeroFrames.agree(p.zeroFrames, 1.0, p.zeroAgreeRad)) {
-                    out.turretResidRad = err;
-                }
-            }
-            return RejectReason.CAMERA_POSE_UNKNOWN;
-        }
 
         // the std devs to send; in XY mode the heading is held at the prediction
         double sx = Math.sqrt(Math.max(0.0, res.cov9[0]));
@@ -498,47 +470,64 @@ public final class TagUpdate {
         pred3[2] = Angles.normalize(pred3[2] + ctx.estOffHRad);
     }
 
-    /** The turret turn (rad) that points the camera at the largest known tag as it was seen, from {@link #pred3}. */
-    private double turretErrorRad(LimelightInputs ll, int n) {
-        int best = -1;
-        for (int i = 0; i < n; i++) {
-            if (TagMap.valid(ll.tagId[i]) && (best < 0 || ll.taPct[i] > ll.taPct[best])) {
-                best = i;
-            }
-        }
-        if (best < 0) {
-            return 0.0;
-        }
-        TagMap.center(ll.tagId[best], hives.audUp(TagMap.hiveOf(ll.tagId[best])), pt3);
-        double ry = -StrictMath.tan(Vision.txRad(ll, best));
-        double rz = StrictMath.tan(Vision.tyRad(ll, best));
-        double err = 0.0;
-        for (int k = 0; k < 4; k++) { // the lens moves a little with the turret
-            chain.cameraInField(pred3[0], pred3[1], pred3[2], mech.turretRad + err, mech.liftM, 0.0, cam);
-            double[] r = cam.r;
-            double seen = StrictMath.atan2(r[3] + r[4] * ry + r[5] * rz, r[0] + r[1] * ry + r[2] * rz);
-            err += Angles.normalize(StrictMath.atan2(pt3[1] - cam.yM, pt3[0] - cam.xM) - seen);
-        }
-        return Angles.normalize(err);
-    }
-
     /** Reports the tilt-state fit of one HIVE's tags, and says why they may not be used. */
     private RejectReason hiveGate(int hive, boolean singleCellOk, Alliance alliance, long tCap) {
         // report first: a fit that disagrees with a confirmed state (or fits neither) opens the mid-tip window
         int believed = !hives.confident(hive) ? -1 : hives.audUp(hive) ? HiveModel.FIT_AUD_UP : HiveModel.FIT_REAR_UP;
         int state = fit.fitState(hive, singleCellOk, believed);
         if (state >= 0) {
+            boolean wasMoving = hives.midTip(hive, tCap);
             hives.reportFit(hive, state, tCap);
+            if (!wasMoving && hives.midTip(hive, tCap)) {
+                fit.suspect(hive);
+            }
         }
         fit.creepStep(hive, hives.tips(hive));
         if (!hives.confident(hive)) {
             return RejectReason.HIVE_STATE_UNKNOWN;
         }
-        if (hives.midTip(hive, tCap) || state == HiveModel.FIT_NEITHER) {
+        if (hives.midTip(hive, tCap) || hives.mayTip(hive, tCap) || state == HiveModel.FIT_NEITHER) {
             return RejectReason.TAG_ON_MOVING_CELL;
         }
         boolean opponent = (hive == TagMap.HIVE_RED) != (alliance == Alliance.RED);
         return opponent && !p.useOpponentHiveTags ? RejectReason.HIVE_STATE_UNKNOWN : RejectReason.NONE;
+    }
+
+    /** Tells the model of each HIVE whose tags this new frame should show in the believed state, and does not. */
+    private void lookForGone(LocFrame in, Vision vision, OdomHistory oh, MechanismHistory mh, RangeLayer rl,
+                             PoseUncertainty u, Context ctx) {
+        LimelightInputs ll = in.limelight;
+        long tCap = vision.captureNs();
+        double[] cov = u.matrix();
+        if (!p.enabled || !ll.connected || ll.pipeline != p.aprilTagPipeline || !vision.newFrame() || !rl.seeded() || ctx.lost
+                || !in.cameraPoseKnown() || (ll.readNs - tCap) * 1e-9 > p.maxAgeS || ll.readNs < tCap
+                || !oh.sample(tCap, odo3) || !mh.sample(tCap, mech) || !mech.turretValid || !mech.liftValid
+                || Math.sqrt(Math.max(cov[0], cov[4])) > p.hiveSingleCellMaxSigmaM) {
+            return;
+        }
+        if (maxCamYawRate(oh, mh, tCap - (long) (p.exposureS * 1e9), ll.readNs) > p.maxCamYawRateRadPerS) {
+            return; // blurred
+        }
+        predictPose(ll, rl, ctx);
+        for (int hive = TagMap.HIVE_RED; hive <= TagMap.HIVE_BLUE; hive++) {
+            boolean seen = false;
+            for (int i = 0; ll.valid && i < Math.min(ll.tagCount, LimelightInputs.MAX_TAGS); i++) {
+                seen |= TagMap.hiveOf(ll.tagId[i]) == hive;
+            }
+            if (seen) {
+                continue;
+            }
+            // the believed state, or both when none is known: at most one of them can be the only one that shows
+            boolean up = hives.audUp(hive);
+            boolean shows = fit.onlyShowsWhen(hive, up, pred3[0], pred3[1], pred3[2], mech.turretRad, mech.liftM);
+            if (!shows && hives.confidence(hive) <= HiveModel.UNKNOWN) {
+                up = !up;
+                shows = fit.onlyShowsWhen(hive, up, pred3[0], pred3[1], pred3[2], mech.turretRad, mech.liftM);
+            }
+            if (shows) {
+                hives.reportGone(hive, up, tCap);
+            }
+        }
     }
 
     /** Drops every tag off the goal CELL when at least two are on it. */
@@ -774,5 +763,10 @@ public final class TagUpdate {
     /** Tells the creep guard what correction this loop's accepted frame made (field frame). */
     public void noteCorrection(double dx, double dy) {
         fit.noteCorrection(dx, dy, hives);
+    }
+
+    /** How far tags on a HIVE that turned out to be moving may have dragged the pose since the last call (m). */
+    public double takeSuspectM() {
+        return fit.takeSuspectM();
     }
 }

@@ -16,9 +16,6 @@ final class TurretPlant {
     final double wMaxRadPerS;
     final double stopRad = QbConfig.Turret.HARD_STOP_RAD;
 
-    /** Something in the way short of the -200 deg stop; the stop itself when nothing is. */
-    double lowStopRad = -stopRad;
-
     double angleRad;
     double rateRadPerS;
     private double encoderAngleRad;
@@ -54,8 +51,8 @@ final class TurretPlant {
             angleRad = stopRad;
             rateRadPerS = 0.0;
             atStop = true;
-        } else if (angleRad < lowStopRad) {
-            angleRad = lowStopRad;
+        } else if (angleRad < -stopRad) {
+            angleRad = -stopRad;
             rateRadPerS = 0.0;
             atStop = true;
         }
