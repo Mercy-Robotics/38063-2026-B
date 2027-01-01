@@ -123,7 +123,7 @@ public class IndexMachineTest {
         ticks += 3.0 * m.pass.passLenPollenTicks;
         step();
         assertEquals(4, s.heldCount);
-        assertEquals(0.0, m.intakePower(), 0.0);
+        assertEquals("a fifth that touches it goes back out", m.intakeReversePower, m.intakePower(), 0.0);
     }
 
     @Test
@@ -289,7 +289,21 @@ public class IndexMachineTest {
         assertEquals(0.0, m.intakePower(), 0.0);
         t += m.throatS;
         step();
-        assertEquals(m.intakePower, m.intakePower(), 0.0);
+        assertEquals(m.nextBallPower, m.intakePower(), 0.0);
+    }
+
+    @Test
+    public void theRollerClearsTheThroatAfterCollecting() {
+        known(1);
+        in.s2Blocked = true;
+        in.collect = true;
+        step();
+        in.collect = false;
+        step();
+        assertEquals(m.nextBallPower, m.intakePower(), 0.0);
+        t += m.throatClearS;
+        step();
+        assertEquals(0.0, m.intakePower(), 0.0);
     }
 
     @Test

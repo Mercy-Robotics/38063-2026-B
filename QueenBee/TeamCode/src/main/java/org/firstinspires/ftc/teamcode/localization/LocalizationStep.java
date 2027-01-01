@@ -194,6 +194,9 @@ public final class LocalizationStep {
         boolean resetExpected = odom.out().resetExpected;
         boolean rebase = started && (sig.resetSeen || resetExpected || lastResetExpected);
         lastResetExpected = resetExpected;
+        if (startLoop && !auto) {
+            heading.restartHistory(); // TeleOp has no start pose to seed from, and its INIT gyro zero moved the heading
+        }
         heading.process(sig.odomHeadingRad, sig.odomAccepted, rebase, loc.rangeLayer().offsetHeadingRad(), imu,
                 running, auto, ctx, sig);
         startAssert.process(o, gyro.zeroInProgress(), initSeed, ctx, sig);
