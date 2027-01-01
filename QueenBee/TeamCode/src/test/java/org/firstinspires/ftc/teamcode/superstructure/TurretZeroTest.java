@@ -92,6 +92,25 @@ public class TurretZeroTest {
     }
 
     @Test
+    public void countsThatMoveAfterwardProveTheEncoder() {
+        TurretZero z = new TurretZero();
+        z.confirmAtStop(1000);
+        assertTrue(Double.isNaN(z.oldAngleRad(1000)));
+        for (int k = 0; k < 20; k++) {
+            z.update(1000, true, 0.0, 0.5, 0.02);
+        }
+        assertTrue(z.encoderDead());
+        z.update(9000, true, 0.0, 0.0, 0.02);
+        assertTrue("a jump is no motion", z.encoderDead());
+        for (int k = 1; k <= 4; k++) {
+            z.update(9000 + 10 * k, true, 0.0, 0.0, 0.02);
+        }
+        assertFalse(z.encoderDead());
+        assertFalse("but the zero stays lost until the stop is found", z.valid());
+        assertEquals(TurretZero.STOP_NEG_RAD, z.oldAngleRad(1000), 1e-9);
+    }
+
+    @Test
     public void oneLongLoopIsNoDeadEncoder() {
         TurretZero z = new TurretZero();
         z.confirmAtStop(0);

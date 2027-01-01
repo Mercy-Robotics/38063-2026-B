@@ -10,6 +10,8 @@ import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
  * after 0:00. Losing one of the last four aborts a try.</li>
  * <li>SEEK, DETECT: always toward -200 deg, speed-limited. The stop is a stall; with a trusted start angle it must also
  * be near the predicted count, else the turret backs off and seeks once more.</li>
+ * <li>After a dead or blocked encoder ({@link TurretZero#encoderDead}) a stall with no counts moved, or away from the
+ * predicted count, is FAULT at once: the encoder is dead, or the turret is still blocked.</li>
  * <li>SET (one loop), then BACK_OFF to {@link #backoffTargetRad}.</li>
  * <li>VERIFY: aim and shots resume; a large tag residual makes the zero INVALID again.</li>
  * </ul>
@@ -25,8 +27,10 @@ public final class TurretRehome {
         public boolean zeroValid;
         public long raw;
         public boolean rawValid;
-        /** The count does not follow the turret: no stop can be found, so FAULT. */
+        /** The count did not follow the turret, and has not moved since. */
         public boolean encoderDead;
+        /** {@link #estAngleRad} is from before the encoder looked dead: a stop anywhere else is an obstacle. */
+        public boolean mustMatch;
         /** From the relative counts (counts/s). */
         public double countsPerS;
         /** The turret angle (rad) when trusted, else NaN. */
@@ -105,11 +109,6 @@ public final class TurretRehome {
             if (state != SuperState.Rehome.FAULT) {
                 state = SuperState.Rehome.IDLE;
             }
-            return;
-        }
-        if (in.encoderDead && state != SuperState.Rehome.FAULT) {
-            go(SuperState.Rehome.FAULT, in.tS);
-            event = Event.FAULT;
             return;
         }
         switch (state) {
@@ -208,7 +207,14 @@ public final class TurretRehome {
             return;
         }
         power = 0.0;
-        if (!Double.isNaN(predictedStopRaw) && Math.abs(in.raw - predictedStopRaw) / CPR > predictWindowRad) {
+        boolean wrongPlace = !Double.isNaN(predictedStopRaw)
+                && Math.abs(in.raw - predictedStopRaw) / CPR > predictWindowRad;
+        if (in.encoderDead || in.mustMatch && wrongPlace) {
+            go(SuperState.Rehome.FAULT, in.tS);
+            event = Event.FAULT;
+            return;
+        }
+        if (wrongPlace) {
             event = Event.SUSPECT;
             if (suspectUsed) {
                 failTry(in.tS);
