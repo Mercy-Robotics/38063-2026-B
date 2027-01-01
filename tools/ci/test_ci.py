@@ -48,6 +48,14 @@ class SummaryTest(unittest.TestCase):
         self.assertEqual(40, text.count("    line"))
         self.assertIn("(cut;", text)
 
+    def test_every_failure_shows_its_message_past_the_first_ten(self):
+        case = '<testcase classname="a.B" name="t%d"><failure message="seed %d&#10;two&#10;three&#10;four"/></testcase>'
+        with tempfile.TemporaryDirectory() as tmp:
+            write(tmp, "TEST-a.B.xml", "<testsuite>%s</testsuite>" % "".join(case % (i, i) for i in range(12)))
+            text, _ = test_summary.summarize(tmp, tmp)
+        self.assertIn("FAILED a.B.t11\n    seed 11\n    two\n    three\n    ... (cut;", text)
+        self.assertEqual(10, text.count("    four"))
+
     def test_missing_empty_or_broken_xml_fails(self):
         with tempfile.TemporaryDirectory() as tmp:
             self.assertFalse(test_summary.summarize(tmp, tmp)[1])

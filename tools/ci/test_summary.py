@@ -31,10 +31,10 @@ def source_reason(src_dir, classname, test):
     return "".join(s[1:-1] for s in re.findall(STRING, text)).replace('\\"', '"')
 
 
-def failure_detail(node):
+def failure_detail(node, most):
     """The assertion message (cut short) and the first stack line in the team's code, indented."""
     lines = (node.get("message") or "").strip().splitlines()
-    shown = [x[:400] for x in lines[:40]]
+    shown = [x[:400] for x in lines[:most]]
     if shown != lines:
         shown.append("... (cut; the full text is in the test XML artifact)")
     stack = (s.strip() for s in (node.text or "").splitlines())
@@ -73,8 +73,8 @@ def summarize(results_dir, src_dir):
     lines = ["total %d, failed %d, skipped %d" % (total, len(failed), len(skipped))]
     for i, (label, node) in enumerate(failed):
         lines.append("FAILED " + label)
-        if i < 10:  # the rest by name only, so a broken build does not flood the log
-            lines += failure_detail(node)
+        # Fewer lines after ten, so a broken build does not flood the log.
+        lines += failure_detail(node, 40 if i < 10 else 3)
     lines += ["SKIPPED " + x for x in skipped] + ehloss
     lines += ["BAD XML (empty or unparsable) " + x for x in bad]
     if not files:
