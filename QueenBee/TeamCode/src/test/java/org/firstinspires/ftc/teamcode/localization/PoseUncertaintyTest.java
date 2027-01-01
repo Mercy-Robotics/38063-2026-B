@@ -100,6 +100,24 @@ public class PoseUncertaintyTest {
         assertEquals(1.5 * DEG, u.sigmaHeadingRad(), 1e-12);
     }
 
+    /** Positions never turn the heading, so they must not make it look surer, however the two are correlated. */
+    @Test
+    public void aPositionFixNeverLowersTheHeadingVariance() {
+        PoseUncertainty u = new PoseUncertainty(new Kalman3());
+        u.setNoise(0, 0, 0, 0, 0, 0);
+        u.setFloors(0.005, 0.05 * DEG);
+        u.resetDiagonal(0.02, 0.02, 3 * DEG);
+        for (int i = 0; i < 40; i++) {
+            u.predict(0.05, 0.02, 0.0, 0.02, 0, 0.0, 0.0);
+            u.tagAccepted(0.02 * 0.02, 0.02 * 0.02, Double.POSITIVE_INFINITY);
+            assertEquals("fix " + i, 3 * DEG, u.sigmaHeadingRad(), 1e-9);
+        }
+        // and the position stays as unsure as that heading makes it between fixes
+        assertTrue(u.sigmaPosMaxM() > 0.005);
+        u.tagAccepted(0.02 * 0.02, 0.02 * 0.02, DEG * DEG);
+        assertTrue("its own heading does", u.sigmaHeadingRad() < DEG);
+    }
+
     @Test
     public void aTagAcceptShrinksAndAResetJumpInflates() {
         PoseUncertainty u = fresh();

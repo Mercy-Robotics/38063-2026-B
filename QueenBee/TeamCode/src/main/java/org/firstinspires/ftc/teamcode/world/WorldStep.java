@@ -24,6 +24,11 @@ public interface WorldStep {
     default void attachHives(HiveModel hives) {
     }
 
+    /** AUTO, every loop: what it did at the FLOWERs, for TeleOp. */
+    default void writeCarry(FlowerBelief.Carry c, long nowNs) {
+        c.clear();
+    }
+
     /** No world model: an empty world. */
     WorldStep NONE = new WorldStep() {
         private final WorldTable empty = new WorldTable();
