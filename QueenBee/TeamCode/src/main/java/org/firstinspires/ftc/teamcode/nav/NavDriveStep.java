@@ -1,6 +1,7 @@
 package org.firstinspires.ftc.teamcode.nav;
 
 import org.firstinspires.ftc.teamcode.RobotState;
+import org.firstinspires.ftc.teamcode.auto.plan.TaskKind;
 import org.firstinspires.ftc.teamcode.config.TuningView;
 import org.firstinspires.ftc.teamcode.drive.AccelCaps;
 import org.firstinspires.ftc.teamcode.drive.DriveToPose;
@@ -71,10 +72,17 @@ public final class NavDriveStep implements TeleOpDrive.External {
     private double lastRepathS = Double.NEGATIVE_INFINITY;
     private boolean finishing;
     private long repaths;
+    private SpillKeepOut spill;
+    private final double[] out = new double[2];
     public NavDriveStep(TuningView view, PathService paths) {
         this.paths = paths;
         caps = new AccelCaps(view);
         pose = new DriveToPose(caps).useDetour(true);
+    }
+
+    /** Every later {@link #update} keeps out of it, whatever the goal. */
+    public void keepOut(SpillKeepOut k) {
+        spill = k;
     }
 
     /** Drops the goal and the path (a driver take-over). */
@@ -96,6 +104,25 @@ public final class NavDriveStep implements TeleOpDrive.External {
     /** One loop, after the goal was written. {@code lastAvoid}: the last avoidance result. */
     public void update(DriveGoal goal, RobotState s, WorldView world, AvoidResult lastAvoid, boolean red, double tS,
                        double dtS) {
+        follow(goal, s, world, lastAvoid, red, tS, dtS);
+        // PARK is exempt: its spots are out of the way, and a late park is not worth risking
+        if (spill != null && goal.taskKind != TaskKind.PARK.ordinal() && finite(s.xM) && finite(s.yM) && finite(s.headingRad)) {
+            double c = StrictMath.cos(s.headingRad);
+            double sn = StrictMath.sin(s.headingRad);
+            out[0] = c * fwd - sn * left;
+            out[1] = sn * fwd + c * left;
+            double speed = StrictMath.hypot(s.vxMPerS, s.vyMPerS);
+            if (spill.steer(s.xM, s.yM, s.headingRad, finite(speed) ? speed : 0.0, out)) {
+                fwd = c * out[0] + sn * out[1];
+                left = -sn * out[0] + c * out[1];
+                cap = 1.0;
+                active = true;
+            }
+        }
+    }
+
+    private void follow(DriveGoal goal, RobotState s, WorldView world, AvoidResult lastAvoid, boolean red, double tS,
+                        double dtS) {
         fwd = 0.0;
         left = 0.0;
         turn = 0.0;

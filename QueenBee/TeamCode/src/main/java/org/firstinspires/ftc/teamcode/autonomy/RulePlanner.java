@@ -477,7 +477,13 @@ public final class RulePlanner implements TaskPlanner {
                 look = -1;
             }
         }
-        boolean spill = tipLook >= 0 && w.tS - tipS < SPILL_LOOK_S;
+        // the spill is not looked at until it is down (G409)
+        boolean falling = w.spill != null && w.spill.on();
+        boolean spill = !falling && tipLook >= 0 && w.tS - tipS < SPILL_LOOK_S;
+        if (look >= 0 && falling && w.spill.covers(blue ? size - LOOK[look][0] : LOOK[look][0],
+                blue ? size - LOOK[look][1] : LOOK[look][1], w.headingRad)) {
+            look = -1;
+        }
         if (look < 0) {
             double best = -1.0;
             for (int i = 0; i < LOOK.length; i++) {
@@ -485,6 +491,9 @@ public final class RulePlanner implements TaskPlanner {
                 double sy = blue ? size - LOOK[i][1] : LOOK[i][1];
                 double score = Math.min(LOOK_AGE_S, w.tS - lookedS[i]) * LOOK[i][4]
                         / (1.0 + legs.legTimeS(w.xM, w.yM, w.headingRad, sx, sy, w.headingRad, false));
+                if (falling && w.spill.covers(sx, sy, w.headingRad)) {
+                    score = 0.0; // only when there is nothing else
+                }
                 if (spill ? i == tipLook : score > best) {
                     best = score;
                     look = i;
@@ -523,7 +532,8 @@ public final class RulePlanner implements TaskPlanner {
                 continue;
             }
             stage(f);
-            boolean taken = skipped(approachX, approachY, w.tS);
+            boolean taken = skipped(approachX, approachY, w.tS)
+                    || w.spill != null && w.spill.covers(approachX, approachY, approachH);
             for (int r = 0; r < w.robotCount; r++) {
                 taken |= StrictMath.hypot(w.robotX[r] - axis[0], w.robotY[r] - axis[1]) < FLOWER_ROBOT_M;
             }
@@ -614,7 +624,7 @@ public final class RulePlanner implements TaskPlanner {
             }
             double bx = w.ballX[i];
             double by = w.ballY[i];
-            if (skipped(bx, by, w.tS)) {
+            if (skipped(bx, by, w.tS) || w.spill != null && w.spill.coversBall(bx, by)) {
                 continue;
             }
             double busy = 0.0;
@@ -804,13 +814,18 @@ public final class RulePlanner implements TaskPlanner {
 
     /** The fastest free score spot from (x, y, h), written into {@code t} when given; returns its drive time (+inf: none). */
     private double bestSpot(WorldSnapshot w, double x, double y, double h, Task t) {
-        spots.setAudienceUp(w.ourUpIsAudience != otherSide);
+        boolean audUp = w.ourUpIsAudience != otherSide;
+        if (w.spill != null && w.spill.on() && w.spill.audience() == audUp) {
+            audUp = !audUp; // that CELL is spilling: the other one is next
+        }
+        spots.setAudienceUp(audUp);
         spots.update(alliance);
         double best = Double.POSITIVE_INFINITY;
         int pick = -1;
         boolean faceClaimed = hints != null && hints.partnerFace(w.tS);
         for (int i = 0; i < ShotSpots.COUNT; i++) {
             if (!spots.usable(i) || faceClaimed && i == 1 || skipped(spots.x(i), spots.y(i), w.tS)
+                    || w.spill != null && w.spill.covers(spots.x(i), spots.y(i), spots.heading(i))
                     || StaticKeepOuts.hiveDistance(spots.x(i), spots.y(i), 0.0) < HIVE_GROW_M + SPOT_HIVE_PAD_M) {
                 continue;                                  // The turn at the spot sweeps the half diagonal.
             }

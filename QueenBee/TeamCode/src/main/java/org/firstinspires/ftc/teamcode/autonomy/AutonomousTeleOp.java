@@ -20,6 +20,7 @@ import org.firstinspires.ftc.teamcode.io.MatchInputs;
 import org.firstinspires.ftc.teamcode.localization.Trust;
 import org.firstinspires.ftc.teamcode.nav.DriveGoal;
 import org.firstinspires.ftc.teamcode.nav.NavDriveStep;
+import org.firstinspires.ftc.teamcode.nav.SpillKeepOut;
 import org.firstinspires.ftc.teamcode.nav.avoid.AvoidResult;
 import org.firstinspires.ftc.teamcode.nav.avoid.RuleAvoider;
 import org.firstinspires.ftc.teamcode.nav.avoid.StaticKeepOuts;
@@ -114,6 +115,7 @@ public final class AutonomousTeleOp implements RequestSource {
     private int pullFlower = -1;
     private double pullStartS;
     private boolean shovelLeft;
+    private final SpillKeepOut spill = new SpillKeepOut();
     /** {@code primary}: null for the rule planner only. */
     public AutonomousTeleOp(DriverIntent intent, TeleOpDrive drive, WorldStep world,
                             TaskPlanner primary, RulePlanner rules, TaskExecution exec, NavDriveStep nav) {
@@ -124,6 +126,7 @@ public final class AutonomousTeleOp implements RequestSource {
         this.rules = rules;
         this.exec = exec;
         this.nav = nav;
+        nav.keepOut(spill);
         usingRules = primary == null;
     }
 
@@ -139,6 +142,8 @@ public final class AutonomousTeleOp implements RequestSource {
         if (teleOp) {
             reportTakenSpots(s, w, tS);
         }
+        boolean spilling = spill.on();
+        spill.update(tS, intent.alliance() != Alliance.BLUE, w.ourUpIsAudience(), w.midTip(), teleOp && s.shot.nextCell);
         if (!teleOp || intent.mode() != TeleOpMode.AUTONOMOUS) {
             idle(intent.stopped() ? State.STOPPED : State.OFF);
             return;
@@ -211,6 +216,13 @@ public final class AutonomousTeleOp implements RequestSource {
             exec.abort();
             postedAtS = Double.NaN;
         }
+        // G409: a task that ends where the balls are about to fall gives way to other work
+        if (!spilling && spill.on() && exec.status() == TaskExecution.Status.RUNNING
+                && exec.current().kind != TaskKind.PARK
+                && spill.covers(exec.current().xM, exec.current().yM, exec.current().headingRad)) {
+            exec.abort();
+            postedAtS = Double.NaN;
+        }
         boolean drop = exec.status() == TaskExecution.Status.RUNNING && blocked(s, w, tS);
         lastAvoidReason = drive.avoid().reason;
         if (drop) {
@@ -248,6 +260,7 @@ public final class AutonomousTeleOp implements RequestSource {
             TaskPlanner p = usingRules ? rules : primary;
             if (Double.isNaN(postedAtS)) {
                 snapshot.fill(w, s, tS, h, ++snapshotSeq);
+                snapshot.spill = spill;
                 p.post(snapshot, h);
                 postedAtS = tS;
             }
