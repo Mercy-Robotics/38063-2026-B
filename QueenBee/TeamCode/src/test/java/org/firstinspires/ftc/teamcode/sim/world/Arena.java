@@ -8,6 +8,7 @@ import org.firstinspires.ftc.teamcode.game.Alliance;
 import org.firstinspires.ftc.teamcode.game.FieldPoints;
 import org.firstinspires.ftc.teamcode.sim.FieldBlockers;
 import org.firstinspires.ftc.teamcode.sim.SimChassis;
+import org.firstinspires.ftc.teamcode.sim.SimTruth;
 import org.firstinspires.ftc.teamcode.sim.SimWorld;
 import org.firstinspires.ftc.teamcode.sim.ball.Ball;
 import org.firstinspires.ftc.teamcode.sim.ball.BallWorld;
@@ -118,7 +119,8 @@ public final class Arena implements SimArena {
         hiveCount = FieldBlockers.hiveContactBoxes(hiveBox);
         hiveFirst = solver.n;
         for (int i = 0; i < hiveCount; i++) {
-            solver.addBox(hiveBox[4 * i], hiveBox[4 * i + 1], 0.0, hiveBox[4 * i + 2], hiveBox[4 * i + 3], 0.0, 0.0);
+            solver.addBox(hiveBox[4 * i], hiveBox[4 * i + 1],
+                    StrictMath.atan2(SimTruth.frameSin, SimTruth.frameCos), hiveBox[4 * i + 2], hiveBox[4 * i + 3], 0.0, 0.0);
         }
         int np = FieldBlockers.flowerPipes(pipes);
         for (int i = 0; i < np; i++) {
@@ -156,6 +158,8 @@ public final class Arena implements SimArena {
             throw new IllegalStateException("at most " + MAX_AGENTS + " agents");
         }
         SimAgent a = new SimAgent(count, red, partner, xM, yM, headingRad);
+        a.xM = Math.max(SimTruth.wall[0] + a.halfSideM, Math.min(SimTruth.wall[1] - a.halfSideM, xM));   // set down inside the walls
+        a.yM = Math.max(SimTruth.wall[2] + a.halfSideM, Math.min(SimTruth.wall[3] - a.halfSideM, yM));
         a.policy = policy;
         agents[count] = a;
         blockerBox[count] = blockers.addRobot(xM, yM, headingRad, a.halfSideM);
@@ -296,6 +300,10 @@ public final class Arena implements SimArena {
         solveRobots(w, h);
         events(h, tNs);
         if (ballContacts != null) {
+            for (int i = 0; i < count; i++) {
+                SimAgent a = agents[i];
+                balls.other(i, a.xM, a.yM, a.headingRad, a.vxMps, a.vyMps, a.omegaRadPerS, a.halfSideM);
+            }
             ballContacts.step(agents, count);
         }
         for (int i = 0; i < count; i++) {

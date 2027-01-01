@@ -37,7 +37,11 @@ public final class Requests {
         NONE,
         FLOWER_PULL,
         /** MANUAL mode's shovel by hand; the same gates apply. */
-        MANUAL_HAND;
+        MANUAL_HAND,
+        /** Out at INSERT beside a FLOWER under SCORE: before a pull, or still docked after one. AUTO only. */
+        READY,
+        /** A pull that fires its balls from the dock while they drain, under SCORE. AUTO only. */
+        PULL_AND_SHOOT;
 
         private static final ShovelAsk[] VALUES = values();
 
@@ -83,6 +87,10 @@ public final class Requests {
     public int presetStep;
     public boolean presetReset;
     public boolean liftUpHold;
+    /** AUTO's ask: the volley goes from the low height, without the wait for the rise. */
+    public boolean liftLow;
+    /** AUTO took these balls where only our NECTAR lies: one the color sensor could not type is a NECTAR. */
+    public boolean ownNectar;
 
     public ShovelAsk shovel = ShovelAsk.NONE;
     /** The driver's LT hold stands for "no loose ball in the sweep". */
@@ -126,6 +134,8 @@ public final class Requests {
         presetStep = 0;
         presetReset = false;
         liftUpHold = false;
+        liftLow = false;
+        ownNectar = false;
         shovel = ShovelAsk.NONE;
         sweepClearByDriver = false;
         mode = TeleOpMode.AUTO_SCORE;
@@ -250,7 +260,8 @@ public final class Requests {
         r.putEnum(defaultGoal);
         int flags = (holdFire ? 1 : 0) | (jamIndexer ? 2 : 0) | (jamFlywheel ? 4 : 0) | (reverseRoller ? 8 : 0)
                 | (gentleReverse ? 16 : 0) | (fireAsked ? 32 : 0) | (presetReset ? 64 : 0) | (liftUpHold ? 128 : 0)
-                | (sweepClearByDriver ? 256 : 0) | (initConfirm ? 512 : 0) | (parkedAtSpot ? 1024 : 0);
+                | (sweepClearByDriver ? 256 : 0) | (initConfirm ? 512 : 0) | (parkedAtSpot ? 1024 : 0)
+                | (liftLow ? 2048 : 0) | (ownNectar ? 4096 : 0);
         r.putInt(flags);
         r.putEnum(fireMode);
         r.putInt(presetStep);
@@ -287,6 +298,8 @@ public final class Requests {
         sweepClearByDriver = (flags & 256) != 0;
         initConfirm = (flags & 512) != 0;
         parkedAtSpot = (flags & 1024) != 0;
+        liftLow = (flags & 2048) != 0;
+        ownNectar = (flags & 4096) != 0;
         FireMode fm = r.getEnum(FIRE_MODES);
         fireMode = fm == null ? FireMode.AUTO_SCORE : fm;
         presetStep = r.getInt();

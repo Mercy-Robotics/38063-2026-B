@@ -27,6 +27,21 @@ public final class FlowerBelief {
     static final double ACCESS_OUT_M = 0.35;
     private static final double ACCESS_RADIUS_M = 0.35;
 
+    /** What AUTO did at the FLOWERs, for the TeleOp that follows; the caller owns the static that holds it. */
+    public static final class Carry {
+        public boolean valid;
+        /** Bit {@code i} = static map FLOWER {@code i}: we pulled it. */
+        public int pulled;
+        /** The same, for the ones AUTO ended still believing full and untouched. */
+        public int left;
+        /** Loop clock (ns). */
+        public long writtenNs;
+
+        public void clear() {
+            valid = false;
+        }
+    }
+
     private final double[] mean = new double[N];
     private final FlowerState[] state = new FlowerState[N];
     private final boolean[] fresh = new boolean[N];
@@ -34,6 +49,9 @@ public final class FlowerBelief {
     private final double[] lastEvidenceS = new double[N];
     private final double[] dwellS = new double[N];
     private final boolean[] checked = new boolean[N];
+    private final boolean[] pulled = new boolean[N];
+    private final boolean[] leftByAuto = new boolean[N];
+    private boolean carried;
     private final int[] field = new int[N];
     private PartnerPreset partner = PartnerPreset.P0_UNKNOWN;
     private boolean claimApplied;
@@ -57,6 +75,9 @@ public final class FlowerBelief {
         Arrays.fill(lastEvidenceS, 0.0);
         Arrays.fill(dwellS, 0.0);
         Arrays.fill(checked, false);
+        Arrays.fill(pulled, false);
+        Arrays.fill(leftByAuto, false);
+        carried = false;
         if (partner == PartnerPreset.P0_UNKNOWN) {
             mean[WorldView.FLOWER_OUR_WALL] = START_POLLEN * P0_AVAIL;
             mean[WorldView.FLOWER_OUR_REAR] = START_POLLEN * P0_AVAIL;
@@ -81,9 +102,41 @@ public final class FlowerBelief {
 
     /** One POLLEN pulled by us from FLOWER {@code f}. */
     public void onOurPull(int f, double tS) {
+        pulled[f] = true;
         mean[f] = Math.max(0.0, mean[f] - 1.0);
         lastEvidenceS[f] = tS;
         restate(f);
+    }
+
+    public void writeCarry(Carry c) {
+        c.pulled = 0;
+        c.left = 0;
+        for (int f = 0; f < N; f++) {
+            if (pulled[f]) {
+                c.pulled |= 1 << field[f];
+            } else if (state[f] == FlowerState.FULL) {
+                c.left |= 1 << field[f];
+            }
+        }
+    }
+
+    /** TeleOp's start from AUTO's {@link Carry} masks, once per match: later evidence wins. Both 0: nothing carried. */
+    public void acceptCarry(int pulledMask, int leftMask) {
+        if (carried || (pulledMask | leftMask) == 0) {
+            return;
+        }
+        carried = true;
+        for (int f = 0; f < N; f++) {
+            int bit = 1 << field[f];
+            leftByAuto[f] = (leftMask & bit) != 0;
+            if (leftByAuto[f]) {
+                mean[f] = START_POLLEN;
+                restate(f);
+            } else if ((pulledMask & bit) != 0) {
+                mean[f] = 0.0;
+                restate(f);
+            }
+        }
     }
 
     /** A camera check of FLOWER {@code f} saw {@code count} POLLEN. */
@@ -188,6 +241,7 @@ public final class FlowerBelief {
             out.flowerPollenMean[f] = mean[f];
             out.flowerFresh[f] = fresh[f];
             out.flowerLastCheckS[f] = lastCheckS[f];
+            out.flowerLeftByAuto[f] = leftByAuto[f];
         }
     }
 }

@@ -44,6 +44,10 @@ public interface Hives {
         out[2] = 0;
     }
 
+    /** The live bodies take over from the timed swing and the count rule. */
+    default void attach(AirPhysics live) {
+    }
+
     /** Receives a tipped CELL's contents. */
     interface Spill {
         void spill(int hive, boolean audienceSide, int pollen, int redNectar, int blueNectar, long tNs);

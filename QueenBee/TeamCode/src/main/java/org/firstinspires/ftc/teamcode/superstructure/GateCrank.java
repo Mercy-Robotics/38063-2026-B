@@ -22,6 +22,8 @@ public final class GateCrank {
     public double slowPower = 0.3;
     /** The phase (turns) where a ball leaves the gate (the S2 edge). MEASURE */
     public double releasePhase = 3.14 / TWO_PI;
+    /** The finger still blocks the ball up to this phase (turns). MEASURE */
+    public double fingerClearPhase = 0.25;
     /** Nominal turn time (s). */
     public double nominalPollenS = 0.35;
     public double nominalNectarS = 0.5;
@@ -30,7 +32,7 @@ public final class GateCrank {
     public double firstTimeoutFactor = 2.0;
     /** Recovery's indexer reverse (s). */
     public double reverseS = 0.15;
-    public double reversePower = -0.6;
+    public double reversePower = -0.4;
     /** Added to the slow finish's estimated time (s). */
     public double finishMarginS = 0.3;
 
@@ -245,6 +247,11 @@ public final class GateCrank {
     /** IDLE with the finger closed; a turn halted part way is not closed. */
     public boolean closed() {
         return state == State.IDLE && phase <= 1e-6;
+    }
+
+    /** Time from the start of a turn until the finger can let a ball by (s). */
+    public double fingerClearS() {
+        return fingerClearPhase / rateTurnsPerS;
     }
 
     public double timeoutS() {

@@ -219,4 +219,19 @@ public class LiftMachineTest {
         at(0.0);
         assertEquals(LiftMachine.Drive.OFF, m.drive());
     }
+
+    @Test
+    public void raisedItStaysUpForAMovingShot() {
+        m.setZero(0);
+        in.started = true;
+        in.upHold = true;
+        at(0.0);
+        assertEquals(m.upM, m.goalM(), 0.0);
+        in.robotSpeedMps = 0.9 * m.stayUpMps;
+        at(0.02);
+        assertEquals(m.upM, m.goalM(), 0.0);
+        in.robotSpeedMps = 1.1 * m.stayUpMps;
+        at(0.04);
+        assertEquals(m.downM, m.goalM(), 0.0);
+    }
 }

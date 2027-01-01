@@ -34,6 +34,8 @@ final class CandidateSearch {
     private double sinHoodLo;
     private double sinHoodHi;
     private double sinBetaMin;
+    /** Kept inside the descent limits, so hood noise never carries the chosen arc over one. */
+    private double descentRoom;
     private double measuredHoodSin;
 
     private final SurfaceSample cursor = new SurfaceSample();
@@ -42,10 +44,19 @@ final class CandidateSearch {
     private final double[] sc = new double[2];
 
     private final boolean[] ok = new boolean[MAX_CAND];
+    /** The command keeps this far over the descent limit, so sensor noise cannot drop the checked shot under it. */
+    static final double DESCENT_MARGIN_RAD = Math.toRadians(8.0);
+    /** The elevation in use keeps this smaller margin, so it does not flip in and out of the limit. */
+    static final double KEEP_MARGIN_RAD = 0.5 * DESCENT_MARGIN_RAD;
+    /** A volley is under way: a warm search keeps its elevation while that can still be shot. */
+    boolean lockElevation;
+    private int keep;
     private final double[] score = new double[MAX_CAND];
     private final double[] theta = new double[MAX_CAND];
     private final double[] vs = new double[MAX_CAND];
     private final double[] hoodSin = new double[MAX_CAND];
+    private final double[] vertPlus = new double[MAX_CAND];
+    private final double[] vertMinus = new double[MAX_CAND];
     private final double[] vg = new double[MAX_CAND];
     private final double[] tof = new double[MAX_CAND];
     private final double[] descent = new double[MAX_CAND];
@@ -78,6 +89,7 @@ final class CandidateSearch {
     /** The hood limits as launch elevations; {@code hoodRad} is the hood now, for the tie-break. */
     void beginPiece(ShotTarget target, PieceSolve s, double hoodRad) {
         this.target = target;
+        descentRoom = s.lob() ? 0.0 : p.sigmaHoodRad;
         double dAlpha = p.dalphaRad(s.piece);
         double hoodHi = s.lob() ? QbConfig.Hood.STOP_HIGH_RAD : QbConfig.Hood.SOFT_HIGH_RAD;
         sinHoodLo = StrictMath.sin(ReleaseGeometry.elevationRad(s.piece, QbConfig.Hood.SOFT_LOW_RAD) + dAlpha);
@@ -116,6 +128,7 @@ final class CandidateSearch {
             step = p.warmStepRad;
             lo = warmTheta - n / 2 * step;
         }
+        keep = hold && !cold ? n / 2 : -1;
         int best = -1;
         for (int i = 0; i < n; i++) {
             evaluate(s, i, lo + i * step);
@@ -131,9 +144,10 @@ final class CandidateSearch {
         if (!edge) {
             best = golden(s, best, n, hold);
         }
-        int keep = n / 2;
-        if (hold && !cold && ok[keep] && best != keep && score[best] < score[keep] + p.hysteresisScore) {
+        if (keep >= 0 && ok[keep] && best != keep
+                && (lockElevation || score[best] < score[keep] + p.hysteresisScore)) {
             best = keep;
+            s.edge = false; // staying put needs no cold restart
         }
         return best;
     }
@@ -189,7 +203,8 @@ final class CandidateSearch {
             s.bits |= cursor.reason;
             return;
         }
-        if (cursor.descentRad < target.descentMinRad || cursor.descentRad > target.descentMaxRad) {
+        if (cursor.descentRad < target.descentMinRad + (i == keep ? KEEP_MARGIN_RAD : DESCENT_MARGIN_RAD)
+                || cursor.descentRad > target.descentMaxRad - descentRoom) {
             s.bits |= NoShotReason.DESCENT;
             return;
         }
@@ -244,6 +259,8 @@ final class CandidateSearch {
         score[i] = value;
         vs[i] = rel;
         hoodSin[i] = sinA;
+        vertPlus[i] = margins.mVertPlus;
+        vertMinus[i] = margins.mVertMinus;
         vg[i] = speed;
         tof[i] = cursor.tofS;
         descent[i] = cursor.descentRad;
@@ -270,6 +287,8 @@ final class CandidateSearch {
         s.arrive = arrive[i];
         s.dzdv = dzdv[i];
         s.dzdth = dzdth[i];
+        s.mVertPlus = vertPlus[i];
+        s.mVertMinus = vertMinus[i];
         ShotMath.sinCos(s.thetaG, sc);
         s.usx = s.vg * sc[0] * s.cosPhi - s.vLx;
         s.usy = s.vg * sc[0] * s.sinPhi - s.vLy;

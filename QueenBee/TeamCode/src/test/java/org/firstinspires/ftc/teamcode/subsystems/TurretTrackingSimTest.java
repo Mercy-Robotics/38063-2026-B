@@ -15,10 +15,14 @@ public class TurretTrackingSimTest {
     private static final double TARGET_RANGE_M = 3.0;
     private static final double SETTLE_S = 0.4;
     private static final int LEVELS = 6;
+    /** Only the fastest level may meet the stop's own limit, and only this close to a stop (deg). */
+    private static final double LIMITED_PAST_DEG = 140.0;
 
-    static double worstErrorDeg(double speedMps, double yawDegPerS) {
+    /** {@code top}: what full power really gives, measured and entered (deg/s). */
+    static double worstErrorDeg(double speedMps, double yawDegPerS, double top) {
         Turret t = new Turret(null);
-        t.kV = 12.0 * (1.0 - DEADBAND) / Turret.TOP_DEG_PER_S;
+        t.freeDegPerS = top;
+        t.kV = 12.0 * (1.0 - DEADBAND) / top;
         t.kS = 12.0 * DEADBAND;
         double yaw = Math.toRadians(yawDegPerS);
         // sweeps from +150 deg downward (the robot turns left), inside the soft limits
@@ -41,6 +45,15 @@ public class TurretTrackingSimTest {
             double r2 = dx * dx + dy * dy;
             double bearingRate = (dy * 0.0 - dx * speedMps) / r2;
             double wantDeg = Turret.fieldLockDeg(bearing, heading);
+            double rate = Math.toDegrees(bearingRate) - yawDegPerS;
+            if (Math.abs(rate) > t.speedLimitDegPerS(theta, rate > 0.0, t.tWorstS())) {
+                // near a hard stop the stop's own limit is slower than this turn: it lags, and the shot is refused
+                System.out.printf("TURRET %.2f m/s, %.0f deg/s, top %.0f: limited from %.0f deg%n", speedMps, yawDegPerS,
+                        top, theta);
+                assertTrue("limited at " + speedMps + " m/s, " + yawDegPerS + " deg/s from " + theta + " deg",
+                        speedMps >= 0.5 + 0.25 * (LEVELS - 2) && Math.abs(theta) > LIMITED_PAST_DEG);
+                break;
+            }
             if (time >= SETTLE_S) {
                 double goal = TurretWrap.choose(wantDeg, theta, 190.0);
                 worst = Math.max(worst, Math.abs(goal - theta));
@@ -50,7 +63,7 @@ public class TurretTrackingSimTest {
                     12.0, DT);
             // deadband, top speed, first-order lag
             double target = Math.abs(p) <= DEADBAND ? 0.0
-                    : Math.signum(p) * (Math.abs(p) - DEADBAND) / (1.0 - DEADBAND) * Turret.TOP_DEG_PER_S;
+                    : Math.signum(p) * (Math.abs(p) - DEADBAND) / (1.0 - DEADBAND) * top;
             speed += (target - speed) * Math.min(1.0, DT / LAG_S);
             theta += speed * DT;
             y += speedMps * DT;
@@ -63,8 +76,10 @@ public class TurretTrackingSimTest {
         for (int level = 0; level < LEVELS; level++) {
             double v = level == 0 ? 0.0 : 0.5 + 0.25 * (level - 1);
             double w = level == 0 ? 0.0 : 60.0 + 30.0 * (level - 1);
-            double e = worstErrorDeg(v, w);
-            assertTrue("L" + level + " (" + v + " m/s, " + w + " deg/s): " + e + " deg", e <= 1.0);
+            for (double top : new double[] {Turret.TOP_DEG_PER_S, new Turret(null).freeDegPerS}) {
+                double e = worstErrorDeg(v, w, top);
+                assertTrue("L" + level + " (" + v + " m/s, " + w + " deg/s), top " + top + ": " + e + " deg", e <= 1.0);
+            }
         }
     }
 }

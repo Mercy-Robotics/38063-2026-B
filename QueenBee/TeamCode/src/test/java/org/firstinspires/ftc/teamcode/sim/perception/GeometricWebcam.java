@@ -1,14 +1,17 @@
 package org.firstinspires.ftc.teamcode.sim.perception;
 
+import java.util.Arrays;
 import java.util.SplittableRandom;
 
 import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
+import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.firstinspires.ftc.teamcode.game.Alliance;
 import org.firstinspires.ftc.teamcode.io.WebcamInputs;
 import org.firstinspires.ftc.teamcode.io.WebcamOutputs;
 import org.firstinspires.ftc.teamcode.perception.CameraModel;
 import org.firstinspires.ftc.teamcode.perception.PixelRules;
 import org.firstinspires.ftc.teamcode.perception.StaticMap;
+import org.firstinspires.ftc.teamcode.sim.SimTruth;
 import org.firstinspires.ftc.teamcode.sim.SimWorld;
 import org.firstinspires.ftc.teamcode.sim.ball.Ball;
 import org.firstinspires.ftc.teamcode.sim.ball.BallWorld;
@@ -43,6 +46,9 @@ public final class GeometricWebcam implements SimWebcamModel {
             return this;
         }
 
+        /** The FLOWERs' pipes: green as seen so far, or yellow, which the manual also allows. */
+        public boolean yellowPipes = Boolean.getBoolean("yellowPipes");
+
         public Options perfect() {
             pixelSigmaPx = 0.0;
             pitchJitterRad = 0.0;
@@ -54,6 +60,11 @@ public final class GeometricWebcam implements SimWebcamModel {
         }
     }
 
+    /** FLOWER pipes, MODEL (m): two pairs, each side of the axis by this, this wide, between these heights. */
+    private static final double PIPE_OFF_M = 0.0438;
+    private static final double PIPE_WIDE_M = 0.0265;
+    private static final double PIPE_LO_M = 0.108;
+    private static final double PIPE_HI_M = 0.540;
     /** Sign size on a robot face (m) and its center height. */
     private static final double SIGN_W_M = 0.20;
     private static final double SIGN_H_M = 0.0762;
@@ -95,11 +106,17 @@ public final class GeometricWebcam implements SimWebcamModel {
     private final double[] vy = new double[MAX_VISIBLE];
     private final int[] vcls = new int[MAX_VISIBLE];
     private final int[] parent = new int[MAX_VISIBLE];
+    private final double[] lutPollen = new double[CameraModel.HEIGHT_PX];
+    private final double[] lutNectar = new double[CameraModel.HEIGHT_PX];
+    private final double[] cls = new double[3];
+    private final double[] perColumn = new double[CameraModel.WIDTH_PX];
 
     public GeometricWebcam(CameraModel camera, long seed, Options options) {
         this.camera = camera;
         this.opt = options != null ? options : new Options();
         this.rng = new SplittableRandom(seed);
+        PixelRules.sizeTable(camera, FieldConfig.PIECE_POLLEN_DIAMETER_M, lutPollen);
+        PixelRules.sizeTable(camera, FieldConfig.PIECE_NECTAR_DIAMETER_M, lutNectar);
         for (int i = 0; i < PENDING; i++) {
             pending[i] = new WebcamInputs();
         }
@@ -252,12 +269,17 @@ public final class GeometricWebcam implements SimWebcamModel {
                 v1 = Math.max(v1, vv[b] + h);
                 n++;
             }
-            if (n > 4) {
-                continue; // the processor refuses blobs of more than 4 (robot parts are likelier)
-            }
-            int k = f.count++;
             double w = u1 - u0;
             double h = v1 - v0;
+            // the real processor's own rules decide whether this blob is balls, and how many
+            n = PixelRules.classifyBall((int) Math.round(u0), (int) Math.round(v0), (int) Math.round(w),
+                    (int) Math.round(h), area(a, nv, u0, v0, u1, v1),
+                    vcls[a] == WebcamInputs.CLASS_POLLEN ? lutPollen : lutNectar, camera.horizonRowPx(),
+                    PixelRules.BALL_MIN_FILL, PixelRules.BALL_SIZE_TOL, cls);
+            if (n == 0) {
+                continue;
+            }
+            int k = f.count++;
             f.detX[k] = 0.5 * (u0 + u1);
             f.detY[k] = 0.5 * (v0 + v1);
             f.detW[k] = w;
@@ -265,9 +287,26 @@ public final class GeometricWebcam implements SimWebcamModel {
             f.detClass[k] = vcls[a];
             f.detScore[k] = 0.9;
             f.countEst[k] = n;
-            f.groupShape[k] = n == 1 ? WorldView.GROUP_SINGLE
-                    : w >= h && w >= 2.5 * Math.min(w, h) ? WorldView.GROUP_LANE : WorldView.GROUP_CLUSTER;
+            f.groupShape[k] = (int) cls[PixelRules.OUT_SHAPE];
         }
+    }
+
+    /** The pixels that the balls of blob {@code a} cover. */
+    private int area(int a, int nv, double u0, double v0, double u1, double v1) {
+        int px = 0;
+        for (double v = v0 + 0.5; v < v1; v++) {
+            for (double u = u0 + 0.5; u < u1; u++) {
+                for (int b = 0; b < nv; b++) {
+                    double eu = u - vu[b];
+                    double ev = v - vv[b];
+                    if (4.0 * (eu * eu + ev * ev) <= vd[b] * vd[b] && find(b) == a) {
+                        px++;
+                        break;
+                    }
+                }
+            }
+        }
+        return px;
     }
 
     private int find(int a) {
@@ -424,9 +463,20 @@ public final class GeometricWebcam implements SimWebcamModel {
     }
 
     private boolean blocked(SimWorld world, int n, double x, double y) {
-        if (!StaticMap.insideField(x, y, 0.0) || StaticMap.nearHiveLeg(x, y, 0.0) || StaticMap.nearHiveBase(x, y, 0.02)
-                || StaticMap.nearFlower(x, y, 0.0)) {
+        if (x < SimTruth.wall[0] || x > SimTruth.wall[1] || y < SimTruth.wall[2] || y > SimTruth.wall[3]) {
             return true;
+        }
+        // the HIVE where it truly stands
+        double hx = StaticMap.MID_M + SimTruth.toFrameX(x, y);
+        double hy = StaticMap.MID_M + SimTruth.toFrameY(x, y);
+        if (StaticMap.nearHiveLeg(hx, hy, 0.0) || StaticMap.nearHiveBase(hx, hy, 0.02)) {
+            return true;
+        }
+        for (int k = 0; k < StaticMap.FLOWER_COUNT; k++) {
+            if (Math.abs(x - SimTruth.flowerX[k]) <= StaticMap.flowerHalfX(k)
+                    && Math.abs(y - SimTruth.flowerY[k]) <= StaticMap.flowerHalfY(k)) {
+                return true;
+            }
         }
         for (int i = 0; i < n; i++) {
             robot(world, i);
@@ -449,8 +499,8 @@ public final class GeometricWebcam implements SimWebcamModel {
         if (key < 0 || key >= StaticMap.FLOWER_COUNT || boxW <= 0.0) {
             return;
         }
-        double ax = StaticMap.flowerX(key);
-        double ay = StaticMap.flowerY(key);
+        double ax = SimTruth.flowerX[key];
+        double ay = SimTruth.flowerY[key];
         if (hiddenByRobot(world, ax, ay)) {
             return; // a robot hides the FLOWER: nothing yellow in the box
         }
@@ -462,20 +512,70 @@ public final class GeometricWebcam implements SimWebcamModel {
         double px = 0.0;
         int blobs = 0;
         double d = FieldConfig.PIECE_POLLEN_DIAMETER_M;
+        Arrays.fill(perColumn, 0.0);
+        double low = shovelHidesM(world.shovelAlphaDeg(), cosH * (ax - lens[0]) + sinH * (ay - lens[1]));
         for (int k = 0; k < Math.min(pollen, StaticMap.FLOWER_SLOTS); k++) {
             double z = StaticMap.flowerSlotBottomZ(k) + d / 2.0;
-            if (!camera.floorToPixelCs(ax, ay, z, rx, ry, cosH, sinH, uv)
+            if (z < low || !camera.floorToPixelCs(ax, ay, z, rx, ry, cosH, sinH, uv)
                     || !CameraModel.inImage(uv[0], uv[1], 1.0)
                     || uv[0] < x0 || uv[0] > x1 || uv[1] < y0 || uv[1] > y1) {
                 continue;
             }
-            double depth = camera.depthCs(ax, ay, z, rx, ry, cosH, sinH);
-            double dp = camera.fxPx() * d / depth;
-            px += opt.flowerVisible * Math.PI / 4.0 * dp * dp;
+            double dp = camera.fxPx() * d / camera.depthCs(ax, ay, z, rx, ry, cosH, sinH);
+            double ball = opt.flowerVisible * Math.PI / 4.0 * dp * dp;
+            px += ball;
+            bar(uv[0], opt.flowerVisible * dp, ball, x0, x1);
             blobs++;
+        }
+        // the pipes, in slices of height
+        boolean sideWall = StaticMap.flowerOnSideWall(key);
+        double dz = 0.005;
+        for (double z = PIPE_LO_M + dz / 2.0; z < PIPE_HI_M; z += dz) {
+            for (int side = -1; side <= 1 && z >= low; side += 2) {
+                double bx = ax + (sideWall ? 0.0 : side * PIPE_OFF_M);
+                double by = ay + (sideWall ? side * PIPE_OFF_M : 0.0);
+                if (!camera.floorToPixelCs(bx, by, z, rx, ry, cosH, sinH, uv) || uv[1] < y0 || uv[1] > y1) {
+                    continue;
+                }
+                double perM = camera.fxPx() / camera.depthCs(bx, by, z, rx, ry, cosH, sinH);
+                double seen = bar(uv[0], PIPE_WIDE_M * perM, PIPE_WIDE_M * perM * dz * perM, x0, x1);
+                px += opt.yellowPipes ? seen : 0.0;
+            }
         }
         double noise = 1.0 + 0.08 * gauss();
         f.flowerYellowPx = (int) Math.max(0.0, Math.round(px * noise));
         f.flowerBlobs = blobs;
+        PixelRules.columnEdges(perColumn, f);
+        f.flowerLeftU += opt.pixelSigmaPx * gauss();
+        f.flowerRightU += opt.pixelSigmaPx * gauss();
+    }
+
+    /** Spreads {@code px} pixels over the columns of a bar {@code wide} across; returns those inside the box and image. */
+    private double bar(double u, double wide, double px, double x0, double x1) {
+        int parts = 16;
+        double in = 0.0;
+        for (int k = 0; k < parts; k++) {
+            int c = (int) Math.floor(u + wide * ((k + 0.5) / parts - 0.5));
+            if (c >= Math.max(0.0, x0) && c <= Math.min(CameraModel.WIDTH_PX - 1, x1)) {
+                perColumn[c] += px / parts;
+                in += px / parts;
+            }
+        }
+        return in;
+    }
+
+    /** The height (m) below which the shovel bed at {@code alphaDeg} hides what stands {@code ahead} of the lens. */
+    public static double shovelHidesM(double alphaDeg, double ahead) {
+        double c = StrictMath.cos(StrictMath.toRadians(alphaDeg));
+        double s = StrictMath.sin(StrictMath.toRadians(alphaDeg));
+        double hides = Double.NEGATIVE_INFINITY;
+        for (double a : new double[] {SimTruth.BED_REAR_M, SimTruth.BED_TIP_M}) {
+            double dx = SimTruth.BAIL_X_M + a * c - SimTruth.BED_DOWN_M * s - QbConfig.Webcam.CENTER_X_M;
+            double z = SimTruth.BAIL_Z_M + SimTruth.BED_DOWN_M * c + a * s;
+            if (dx > 0.01) {
+                hides = Math.max(hides, QbConfig.Webcam.CENTER_Z_M + (z - QbConfig.Webcam.CENTER_Z_M) * ahead / dx);
+            }
+        }
+        return hides;
     }
 }

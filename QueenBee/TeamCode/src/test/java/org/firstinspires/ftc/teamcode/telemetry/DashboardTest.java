@@ -15,10 +15,13 @@ import org.firstinspires.ftc.teamcode.core.KineticPort;
 import org.firstinspires.ftc.teamcode.game.Alliance;
 import org.firstinspires.ftc.teamcode.math.Pose2;
 import org.firstinspires.ftc.teamcode.sim.Scenarios;
+import org.firstinspires.ftc.teamcode.sim.teleop.SimCalibration;
 import org.firstinspires.ftc.teamcode.sim.teleop.TeleOpRun;
 import org.junit.After;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
+import org.junit.rules.ExternalResource;
 
 /** The dashboard pages get the robot's data in practice and nothing in competition mode (R704). */
 public class DashboardTest {
@@ -33,6 +36,10 @@ public class DashboardTest {
             return Kinetic.isCompetitionMode();
         }
     };
+
+    /** An unmeasured shovel is never powered, so it has no goal to publish. */
+    @Rule
+    public final ExternalResource calibration = SimCalibration.rule();
 
     @Before
     public void clear() {
