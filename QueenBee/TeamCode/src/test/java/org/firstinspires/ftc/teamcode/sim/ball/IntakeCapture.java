@@ -1,18 +1,20 @@
 package org.firstinspires.ftc.teamcode.sim.ball;
 
+import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.firstinspires.ftc.teamcode.game.FieldPoints;
+import org.firstinspires.ftc.teamcode.sim.SimTruth;
 
 import java.util.SplittableRandom;
 
 /**
- * A floor ball entering the mouth zone with the shovel at STOW, the roller pulling, and under 1.5 m/s is captured
- * with probability 0.9 [est]. Zone [VERIFY with CAD].
+ * The mouth roller takes a floor ball it touches: between the mouth's sides, with the shovel at STOW, the roller
+ * turning in, room behind it, and the ball not leaving faster than the roller's grip can turn it back.
  */
 public final class IntakeCapture {
-    /** Capture probability per contact [est, intake bench test]. */
-    public static final double P_CAPTURE = 0.9;
-    /** Largest ball speed relative to the mouth for a capture (m/s) [est]. */
-    public static final double MAX_REL_MPS = 1.5;
+    /** The roller holds a leaving ball over this travel (m): about half its reach past the axle. GUESS, 0.01 to 0.04. */
+    static final double GRIP_TRAVEL_M = 0.02;
+    static final double TOUCH_M = 0.001;
+    static final double ROLLER_R_M = 0.5 * QbConfig.Intake.ROLLER_DIAMETER_M;
     /** Smallest inward roller surface speed that pulls a ball (m/s) [est]. */
     public static final double MIN_ROLLER_MPS = 0.5;
     /** Mouth half width (m) [est, VERIFY with the CAD]. */
@@ -26,8 +28,8 @@ public final class IntakeCapture {
     /** Captures and failed draws so far. */
     public int captured;
     public int missed;
-    /** Capture probability (a fault sets 0,  "Missed pickup"). */
-    public double pCapture = P_CAPTURE;
+    /** Share of touched balls it takes: 1, and a fault sets 0 ("Missed pickup"). */
+    public double pCapture = 1.0;
 
     public IntakeCapture(long seed) {
         rng = new SplittableRandom(seed);
@@ -48,33 +50,63 @@ public final class IntakeCapture {
         double dy = b.y - r.yM();
         double fx = c * dx + s * dy;
         double fy = -s * dx + c * dy;
-        return fx >= HALF_LENGTH_M - 0.03 && fx <= HALF_LENGTH_M + b.radius() + 0.02
-                && Math.abs(fy) <= MOUTH_HALF_WIDTH_M;
+        return fx >= SimTruth.ROLLER_X_M && fx <= touchX(b.radius()) + TOUCH_M && Math.abs(fy) <= MOUTH_HALF_WIDTH_M;
     }
 
-    /** Ball speed relative to the robot's front point (m/s). */
-    static double relSpeed(Ball b, RobotTruth r) {
-        double px = b.x - r.xM();
-        double py = b.y - r.yM();
-        double vx = r.vxMps() - r.omegaRadPerS() * py;
-        double vy = r.vyMps() + r.omegaRadPerS() * px;
-        return Math.hypot(b.vx - vx, b.vy - vy);
+    /** Where the roller first touches a ball of radius {@code rb} on the tiles: its center's robot-frame x (m). */
+    public static double touchX(double rb) {
+        double d = ROLLER_R_M + rb;
+        double up = SimTruth.ROLLER_Z_M - rb;
+        return SimTruth.ROLLER_X_M + Math.sqrt(d * d - up * up);
     }
 
-    /** Tries to capture {@code b}; a failed draw marks it until it leaves the zone. */
+    /** From the roller to a ball of radius {@code rb} at robot-frame x and height z (m; negative: pressed in). */
+    static double rollerGap(double x, double z, double rb) {
+        return Math.hypot(x - SimTruth.ROLLER_X_M, z - SimTruth.ROLLER_Z_M) - ROLLER_R_M - rb;
+    }
+
+    /** True when {@code b} can go in at the mouth as far as the roller. */
+    static boolean openTo(Ball b, RobotTruth r) {
+        return mouthOpen(r.shovelAlphaDeg()) && !b.missedCapture;
+    }
+
+    /** True when {@code b} is out of the front's reach: its next touch is a new one. */
+    static boolean clear(Ball b, RobotTruth r) {
+        double c = StrictMath.cos(r.headingRad());
+        double s = StrictMath.sin(r.headingRad());
+        double dx = b.x - r.xM();
+        double dy = b.y - r.yM();
+        return c * dx + s * dy > HALF_LENGTH_M + b.radius() + 0.02 || Math.abs(-s * dx + c * dy) > MOUTH_HALF_WIDTH_M;
+    }
+
+    /** How fast {@code b} moves out of the mouth, ahead of the robot (m/s). */
+    static double leaving(Ball b, RobotTruth r) {
+        double vx = b.vx - r.vxMps() + r.omegaRadPerS() * (b.y - r.yM());
+        double vy = b.vy - r.vyMps() - r.omegaRadPerS() * (b.x - r.xM());
+        return StrictMath.cos(r.headingRad()) * vx + StrictMath.sin(r.headingRad()) * vy;
+    }
+
+    /** Takes {@code b} if the roller that touches it can; a fault marks it until it is clear of the front. */
     boolean tryCapture(Ball b, RobotTruth r, IndexerPath path, long nowNs) {
         if (!mouthOpen(r.shovelAlphaDeg()) || r.intakeSurfaceMps() < MIN_ROLLER_MPS || b.missedCapture) {
             return false;
         }
-        if (relSpeed(b, r) > MAX_REL_MPS || !path.canEnter(b.radius())) {
+        double v = Math.max(0.0, leaving(b, r));
+        if (0.5 * b.massKg() * v * v > SimTruth.ROLLER_PULL_N * GRIP_TRAVEL_M) {
             return false;
         }
-        if (rng.nextDouble() >= pCapture) {
+        b.takenBy(r);
+        double s = Math.max(0.0, -b.offX);               // the path starts at the robot's front
+        if (!path.canEnter(b.radius(), s)) {
+            return false;
+        }
+        b.offX += s;
+        if (pCapture < 1.0 && rng.nextDouble() >= pCapture) {
             b.missedCapture = true;
             missed++;
             return false;
         }
-        path.enter(b, 0.0, nowNs);
+        path.enter(b, s, nowNs);
         b.captures++;
         captured++;
         return true;

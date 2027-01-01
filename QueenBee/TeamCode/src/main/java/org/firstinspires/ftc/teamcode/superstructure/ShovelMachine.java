@@ -23,6 +23,10 @@ public final class ShovelMachine {
         public boolean started;
         /** LT held, or MANUAL by hand. */
         public boolean pullAsked;
+        /** Out at INSERT beside a FLOWER: before a pull, or docked after one. */
+        public boolean readyAsked;
+        /** Shots are asked while the shovel is out. */
+        public boolean shotsAsked;
         public boolean collectAsked;
         public boolean reverseAsked;
         public int held;
@@ -61,22 +65,29 @@ public final class ShovelMachine {
     public double gateAlphaRad = Math.toRadians(29.0);
     public double insertAlphaRad = 0.0;
     public double drainLowRad = Math.toRadians(8.5);
-    public double drainRad = Math.toRadians(9.0);
-    public double drainHighRad = Math.toRadians(9.2);
-    public double drainCapRad = Math.toRadians(9.9);
+    // straight to the ceiling: 57 of 60 simulated pulls give all 4 there, and the steps up to it only cost time
+    public double drainRad = Math.toRadians(13.0);
+    public double drainHighRad = Math.toRadians(13.0);
+    public double drainCapRad = Math.toRadians(13.0);
     public boolean ridingSet = false;
     public double ridingDrainRad = Math.toRadians(9.0);
     public double ridingDrainHighRad = Math.toRadians(9.2);
     public double ridingDrainCapRad = Math.toRadians(9.9);
     public double stageStepRad = Math.toRadians(1.0);
-    public double stageWaitS = 0.4;
+    public double stageWaitS = 0.10;
+    /** With no ball: the stack ran out, or the ceiling gives nothing. The first ball takes up to 0.9 s from the tilt to S1. MEASURE */
+    public double drainEndS = 1.3;
     public double seatStillS = 0.15;
-    public double seatStillBandRad = Math.toRadians(0.3);
+    public double seatStillBandRad = Math.toRadians(4.0); // about 4 sigma of the feedback noise
     public double seatTimeoutS = 1.0;
     public double dockLateralTolM = 0.050;
     public double dockYawTolRad = Math.toRadians(2.0);
     public double deployStandoffM = 0.20;
     public double frontSensorTolM = 0.02;
+    /** With the dock over: the shovel's outer corner (0.42 m from the center) swings clear of the FLOWER at any heading. */
+    public double swingClearM = 0.19;
+    /** READY swings out within this of the docked range (m). */
+    public double readyFromM = 0.6;
     public double moveTimeoutS = 1.0;
     public double arriveBandRad = Math.toRadians(2.0);
     public double fbFaultBandRad = Math.toRadians(5.0);
@@ -110,6 +121,11 @@ public final class ShovelMachine {
     private boolean wantsBackOff;
     private ShovelPose pose = ShovelPose.STOW;
     private boolean feedbackLess;
+    /** SWEEP_OUT runs for READY: it waits at INSERT for the pull. */
+    private boolean readied;
+    /** READY reached INSERT (latched: the feedback noise crosses the arrive band). */
+    private boolean atInsert;
+    private boolean shotsOut;
 
     public ShovelMachine(Shovel shovel) {
         this.shovel = shovel;
@@ -226,6 +242,7 @@ public final class ShovelMachine {
             return;
         }
         if (!in.started) {
+            sinceS = in.tS; // the STOW timeouts count from START
             // INIT: no motion
             shovel.none();
             classify();
@@ -252,6 +269,10 @@ public final class ShovelMachine {
                 }
                 break;
             case SWEEP_OUT:
+                if (readied) {
+                    ready(in);
+                    break;
+                }
                 if (abortSweep(in)) {
                     break;
                 }
@@ -289,8 +310,12 @@ public final class ShovelMachine {
                 break;
             case BACK_OFF:
                 shovel.commandAlphaRad(insertAlphaRad);
+                if (in.readyAsked) {
+                    sinceS = in.tS; // the volley first, then the back-off
+                    break;
+                }
                 wantsBackOff = true;
-                if (standoffOk(in) && !in.docked) {
+                if (!in.docked && (standoffOk(in) || !in.atFlowerTarget && in.beyondDockM >= swingClearM)) {
                     go(SuperState.Shovel.SWEEP_IN, in.tS);
                 } else if (in.tS - sinceS >= flowerTimeoutS - 1e-9) {
                     refusal = Refusal.WAIT_TIMEOUT;
@@ -308,10 +333,35 @@ public final class ShovelMachine {
                 break;
         }
         classify();
+        atInsert |= readied && pose == ShovelPose.INSERT;
+        shotsOut = in.shotsAsked && (atInsert || state == SuperState.Shovel.DRAIN || state == SuperState.Shovel.HOLD
+                || state == SuperState.Shovel.BACK_OFF);
+    }
+
+    /** Out before the pull is due; the pull goes on from INSERT without another swing. */
+    private void ready(In in) {
+        shovel.commandAlphaRad(insertAlphaRad);
+        boolean ok = readyOk(in);
+        if (ok && in.pullAsked && atInsert && in.atFlowerTarget && in.held == 0) {
+            pullStartS = in.tS;
+            stackStarted = false;
+            go(SuperState.Shovel.DOCK, in.tS);
+        } else if (!ok || !in.readyAsked && !in.pullAsked) {
+            // at INSERT beside the FLOWER it may not swing up yet: back off first
+            go(atInsert && !standoffOk(in) ? SuperState.Shovel.BACK_OFF : SuperState.Shovel.SWEEP_IN, in.tS);
+        } else if (!atInsert && in.tS - sinceS >= moveTimeoutS - 1e-9) {
+            fault(in.tS);
+        }
+    }
+
+    /** {@link #pullRefusal} without the parts a robot that still holds balls short of the FLOWER cannot meet. */
+    private boolean readyOk(In in) {
+        return pullEnabled && (benchPassed || !matchLock) && !in.forcedPark && !in.flowerNectarSeen
+                && !in.opponentNectarOnColumn && in.flowerWindowOpen && !in.s2Fault && in.liftDown && !in.pocketBall;
     }
 
     private void sweepBack(In in) {
-        if (in.held > 0 || in.ballsAboard || in.pocketBall) {
+        if (in.opponentNectarAtMouth) {
             moveTo(in, gateAlphaRad, SuperState.Shovel.GATE);
             return;
         }
@@ -333,6 +383,14 @@ public final class ShovelMachine {
                 return;
             }
         }
+        if (in.readyAsked && stowSeated && !feedbackLess && readyOk(in) && standoffOk(in) && in.beyondDockM <= readyFromM
+                && in.sweepClear) {
+            shovel.forgetInsertReference();
+            go(SuperState.Shovel.SWEEP_OUT, in.tS);
+            readied = true;
+            shovel.commandAlphaRad(insertAlphaRad);
+            return;
+        }
         if (stowSeated) {
             shovel.limp();
             return;
@@ -348,7 +406,9 @@ public final class ShovelMachine {
         if (still(in.tS)) {
             double a = shovel.alphaRad();
             if (Math.abs(a - stowAlphaRad) > fbFaultBandRad) {
-                fault(in.tS); // a slipped hub
+                if (in.tS - sinceS >= moveTimeoutS - 1e-9) {
+                    fault(in.tS); // a slipped hub: before that the servo has not started to move
+                }
                 return;
             }
             shovel.referenceStowHere();
@@ -360,7 +420,7 @@ public final class ShovelMachine {
     }
 
     private boolean needGate(In in) {
-        return (in.held >= 4 || in.opponentNectarAtMouth || in.ballsAboard || in.pocketBall)
+        return in.opponentNectarAtMouth
                 && !in.collectAsked && !in.reverseAsked;
     }
 
@@ -457,13 +517,14 @@ public final class ShovelMachine {
         if (in.ballAtRoller) {
             stackStarted = true;
             stageSinceS = in.tS;
-        } else if (in.tS - stageSinceS >= stageWaitS - 1e-9) {
-            if (stackStarted || drainAlphaRad >= STAGE_MAX_RAD - 1e-9) {
+        } else if (stackStarted || drainAlphaRad >= STAGE_MAX_RAD - 1e-9) {
+            if (in.tS - stageSinceS >= drainEndS - 1e-9) {
                 // the stack ran out, or the ceiling gave nothing
                 go(SuperState.Shovel.HOLD, in.tS);
                 hold(in);
                 return;
             }
+        } else if (in.tS - stageSinceS >= stageWaitS - 1e-9) {
             drainAlphaRad = nextStage(drainAlphaRad);
             stageSinceS = in.tS;
         }
@@ -496,6 +557,7 @@ public final class ShovelMachine {
         if (Double.isNaN(stillRefRad) || Math.abs(s - stillRefRad) > seatStillBandRad) {
             stillRefRad = s;
             stillSinceS = tS;
+            shovel.restartMean();
             return false;
         }
         return tS - stillSinceS >= seatStillS - 1e-9;
@@ -510,6 +572,8 @@ public final class ShovelMachine {
     private void go(SuperState.Shovel s, double tS) {
         state = s;
         sinceS = tS;
+        readied = false;
+        atInsert = false;
         stillRefRad = Double.NaN;
         stillSinceS = Double.NaN;
     }
@@ -536,7 +600,9 @@ public final class ShovelMachine {
             return;
         }
         double a = shovel.alphaRad();
-        if (Math.abs(a - stowAlphaRad) <= arriveBandRad) {
+        // Resting on its stow contact the shovel cannot move past it: a wider band, so noise does not read as a sweep.
+        double stowBand = state == SuperState.Shovel.STOW && stowSeated ? fbFaultBandRad : arriveBandRad;
+        if (Math.abs(a - stowAlphaRad) <= stowBand) {
             pose = ShovelPose.STOW;
         } else if (Math.abs(a - gateAlphaRad) <= arriveBandRad) {
             pose = ShovelPose.GATE;
@@ -590,9 +656,14 @@ public final class ShovelMachine {
 
     /** Feeds, the lift, and the re-home may run. */
     public boolean clearForShots() {
-        return !docked() && (pose == ShovelPose.STOW || pose == ShovelPose.GATE)
+        return shotsOut || !docked() && (pose == ShovelPose.STOW || pose == ShovelPose.GATE)
                 && state != SuperState.Shovel.SWEEP_OUT && state != SuperState.Shovel.SWEEP_IN
                 && state != SuperState.Shovel.FAULT;
+    }
+
+    /** Shots may run with the shovel at INSERT or DRAIN; the lift stays down. */
+    public boolean shotsWithShovelOut() {
+        return shotsOut;
     }
 
     public Refusal refusal() {

@@ -11,7 +11,7 @@ final class RollerPlant {
     final double tauS;
     final double stallCurrentA;
     /** The hub's current alert for a roller motor (A) [est]. */
-    static final double OVER_CURRENT_A = 8.0;
+    static final double OVER_CURRENT_A = FlywheelPlant.OVER_CURRENT_A;
     /** A jammed roller turns at this share of its command [est]. */
     static final double JAM_SPEED_SHARE = 0.10;
 

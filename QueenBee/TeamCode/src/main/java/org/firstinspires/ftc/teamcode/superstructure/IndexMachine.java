@@ -39,6 +39,8 @@ public final class IndexMachine {
         public double rollerTicks = Double.NaN;
         /** The gate crank is turning a feed. */
         public boolean feeding;
+        /** A volley is about to fire or goes on: the roller must be at speed before the gate lets a ball by. */
+        public boolean spinUp;
         public boolean overCurrent;
         /** The holds: A, X, and Y. */
         public boolean reverseRoller;
@@ -47,6 +49,8 @@ public final class IndexMachine {
         /** A jam burst on the intake or the indexer. */
         public boolean jamClearing;
         public int countEntry = -1;
+        /** AUTO: the pre-loads can only be POLLEN. */
+        public boolean entryPollen;
         public int countCap = BallQueue.CAPACITY;
         /** The fire machine counted a shot by the wheel dip alone last loop. */
         public boolean dipShot;
@@ -64,12 +68,20 @@ public final class IndexMachine {
     public double typeSpeedFrac = 0.4;
     /** The lane keeps packing this long after a pass (s). */
     public double packS = 0.3;
+    /** STAGING runs the intake too after this (s). */
+    public double throatS = 0.15;
     /** STAGING stops the lane after this (s). */
     public double stageTimeoutS = 1.5;
     /** The purge check's length (s). */
     public double purgeS = 1.0;
     /** The purge check ignores the over-current for this start-up time (s). */
     public double purgeSkipS = 0.25;
+
+    /** S1 and S2 both blocked this long: the balls between them are at rest (s). */
+    private static final double PACKED_S = 0.1;
+    /** The balls from the gate to S1 then. */
+    private static final int PACKED_POLLEN = 4;
+    private static final int PACKED_NECTAR = 3;
 
     public final PassMeter pass = new PassMeter();
     private static final String[] NAMES = {"Intake.ROLLER_POWER", "Indexer.FORWARD_POWER"};
@@ -86,6 +98,8 @@ public final class IndexMachine {
     private double intakeOut;
     private double indexerOut;
     private boolean reverseSeen;
+    private boolean laneSlipped;
+    private double packedSinceS;
 
 
     public void fill(TuningView v) {
@@ -102,6 +116,7 @@ public final class IndexMachine {
         rejectUntilS = Double.NaN;
         packUntilS = Double.NaN;
         purgeStartS = Double.NaN;
+        packedSinceS = Double.NaN;
         purgeDirty = false;
         pass.reset();
         s.index = state;
@@ -117,7 +132,10 @@ public final class IndexMachine {
 
         // the driver's INIT entry
         if (in.countEntry >= 0) {
-            s.queue.fillUnknown(in.countEntry, t, BallQueue.Source.DRIVER);
+            s.queue.clear();
+            for (int i = 0; i < in.countEntry && i < BallQueue.CAPACITY; i++) {
+                s.queue.addAtMouth(in.entryPollen ? BallType.POLLEN : BallType.UNKNOWN, t, BallQueue.Source.DRIVER);
+            }
             s.heldCount = s.queue.size();
             s.countKnown = true;
             purgeStartS = Double.NaN;
@@ -127,6 +145,7 @@ public final class IndexMachine {
         if (in.s1PassStart) {
             pass.onStart(in.rollerTicks);
             reverseSeen = reversing;
+            laneSlipped = false;
             if (!reversing && s.countKnown && s.heldCount < in.countCap) {
                 s.queue.addAtMouth(BallType.UNKNOWN, t, BallQueue.Source.S1);
                 s.heldCount = Math.min(BallQueue.CAPACITY, s.heldCount + 1);
@@ -134,9 +153,13 @@ public final class IndexMachine {
             }
             purgeDirty = true;
         }
+        laneSlipped |= in.feeding || in.spinUp; // it turns under balls that the gate holds: its travel tells no length
         if (in.s1PassEnd) {
             BallType v = in.vote;
-            boolean dbl = pass.onEnd(in.rollerTicks, v);
+            int balls = pass.onEnd(in.rollerTicks, v);
+            if (laneSlipped) {
+                balls = 1;
+            }
             if (reversing || reverseSeen) {
                 // a ball left backward through the mouth
                 if (s.countKnown && s.heldCount > 0) {
@@ -145,7 +168,7 @@ public final class IndexMachine {
                 }
             } else if (s.countKnown && s.queue.size() > 0) {
                 s.queue.setType(s.queue.size() - 1, v);
-                if (dbl && s.heldCount < in.countCap) {
+                for (int k = 1; k < balls && s.heldCount < in.countCap; k++) {
                     s.queue.addAtMouth(v, t, BallQueue.Source.S1);
                     s.heldCount = Math.min(BallQueue.CAPACITY, s.heldCount + 1);
                     ballIn = true;
@@ -156,6 +179,18 @@ public final class IndexMachine {
             }
             reverseSeen = false;
             packUntilS = t + packS;
+        }
+        // touching balls pass S1 as one, and the last of a full lane stops on it: the pass never ends, but the lane's length tells
+        if (!in.s1Present || !in.s2Blocked || reversing || in.feeding) {
+            packedSinceS = t;
+        } else if (s.countKnown && t - packedSinceS >= PACKED_S) {
+            int lane = in.vote.isNectar() ? PACKED_NECTAR : PACKED_POLLEN;
+            while (s.heldCount < Math.min(lane, in.countCap)) {
+                s.queue.addAtMouth(in.vote, t, BallQueue.Source.S1);
+                s.heldCount++;
+                ballIn = true;
+            }
+            laneSlipped = true; // counted: the end of the pass adds none
         }
         // the second look: a ball at rest on S1, still UNKNOWN
         if (!pass.open() && in.s1Present && in.freshSample && s.queue.size() > 0
@@ -238,7 +273,8 @@ public final class IndexMachine {
             indexerOut = indexerForwardPower;
         } else if (pass.open()) {
             next = SuperState.Index.TYPING;
-            intakeOut = in.collect && !full ? intakePower : 0.0;
+            // Also when not collecting: a ball on S1 is not on the lane yet, and only the intake moves it there.
+            intakeOut = !full ? intakePower : 0.0;
             indexerOut = indexerForwardPower * typeSpeedFrac;
         } else if (s.countKnown && s.heldCount > 0 && !in.s2Blocked && !in.feeding) {
             next = SuperState.Index.STAGING;
@@ -247,19 +283,25 @@ public final class IndexMachine {
             }
             if (t - stateSinceS < stageTimeoutS) {
                 indexerOut = indexerForwardPower;
+            } else if (!in.s2Fault && !in.s1Present) {
+                // The lane ran the whole time and nothing reached S2: the count is wrong, the lane is empty.
+                s.queue.clear();
+                s.heldCount = 0;
             }
-            intakeOut = in.collect && !full ? intakePower : 0.0;
+            // the lane brought none up: the next ball may lie in the throat, where only the intake moves it
+            intakeOut = !full && (in.collect || t - stateSinceS > throatS) ? intakePower : 0.0;
         } else if (in.collect && !full) {
             next = SuperState.Index.COLLECTING;
             intakeOut = intakePower;
             boolean packing = !Double.isNaN(packUntilS) && t < packUntilS;
-            indexerOut = !in.s2Blocked || packing ? indexerForwardPower : 0.0;
+            // with a ball at the gate it still turns: the intake brings a ball only to the throat, short of S1
+            indexerOut = !in.s2Blocked || packing ? indexerForwardPower : indexerForwardPower * typeSpeedFrac;
         } else if (s.heldCount > 0 || !s.countKnown) {
             next = SuperState.Index.HOLDING;
         } else {
             next = SuperState.Index.EMPTY;
         }
-        if (in.feeding) {
+        if (in.feeding || in.spinUp && in.s2Blocked && indexerOut >= 0.0) {
             indexerOut = indexerForwardPower;
         }
         if (!in.intakeOk) {
