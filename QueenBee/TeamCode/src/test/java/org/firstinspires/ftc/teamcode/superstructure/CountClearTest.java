@@ -222,4 +222,21 @@ public class CountClearTest {
         step();
         assertClearsAfterAFullRunOfEmptyTurns();
     }
+
+    /** The Control Hub's reading is lost: the turns only look empty. */
+    @Test
+    public void turnsWithoutABeamReadingNeverClear() {
+        known(3);
+        for (int i = 0; i < 3 * m.emptyTurns; i++) {
+            waitForStaged();
+            in.feeding = true;
+            for (int k = 0; k < 20; k++) {
+                in.s2Read = k != 10; // one loop is enough: a ball could have shown in it
+                step();
+            }
+            in.feeding = false;
+            step();
+        }
+        assertEquals(3, s.heldCount);
+    }
 }
