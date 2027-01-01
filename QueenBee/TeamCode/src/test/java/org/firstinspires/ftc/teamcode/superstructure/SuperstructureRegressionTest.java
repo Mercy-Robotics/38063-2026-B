@@ -85,6 +85,16 @@ public class SuperstructureRegressionTest {
     /** The servo lost power between AUTO and TELEOP: the bail lies at 4 deg, and nobody confirmed the lift zero again. */
     @Test
     public void aBailThatFellBeforeTeleOpIsStowedOnceTheLiftFindsItsZero() {
+        bailFell(true);
+    }
+
+    /** The hand-off was refused too: the turret re-homes, but only after the bail is in. */
+    @Test
+    public void aBailThatFellIsStowedWithNoTurretZeroEither() {
+        bailFell(false);
+    }
+
+    private static void bailFell(boolean turretZero) {
         TuningSnapshot saved = TuningSnapshot.take();
         try {
             QbTuning.Shovel.STOW_SERVO_POS = 0.93;
@@ -96,6 +106,9 @@ public class SuperstructureRegressionTest {
             r.in.lift.rawCounts = 300;
             r.startTeleOp();
             r.sup.lift.invalidate();
+            if (!turretZero) {
+                r.sup.zero.invalidate();
+            }
             double servoDeg = map.servoDegFor(4.0);
             boolean sent = false;
             for (int k = 0; k < 150; k++) {

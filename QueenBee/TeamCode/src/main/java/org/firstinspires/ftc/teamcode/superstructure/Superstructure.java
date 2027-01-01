@@ -771,8 +771,12 @@ public final class Superstructure implements SuperStep {
         if (target == now && !now.isOut()) {
             return;
         }
-        // an unknown turret angle stays NaN: the check fails closed
-        if (!clamp.shovelAllowed(target, now, liftNow, liftCmd, turretNow, hoodNowRad(hoodValid))) {
+        double hoodNow = hoodNowRad(hoodValid);
+        // a lost turret zero must not strand a bail that is out: the re-home and the park wait for it
+        boolean clear = Double.isNaN(turretNow)
+                ? clamp.shovelAllowedAtEveryTurret(target, now, liftNow, liftCmd, hoodNow)
+                : clamp.shovelAllowed(target, now, liftNow, liftCmd, turretNow, hoodNow);
+        if (!clear) {
             // send nothing new; the last pulse (or limp) stays
             mech.shovel.none();
             shovelBlocked = true;
