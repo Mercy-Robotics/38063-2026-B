@@ -650,7 +650,7 @@ public final class Robot {
             drive.safe();
             parts.drive().applyOutputs(drive);
             if (phase == MatchInputs.Phase.STOPPED) {
-                outputs.safeMechanisms();
+                outputs.safePowers(); // the shovel's stop output holds a moving bail where it is
                 parts.turret().applyOutputs(outputs.turret);
                 parts.shooter().applyOutputs(outputs.shooter);
                 parts.indexer().applyOutputs(outputs.indexer);

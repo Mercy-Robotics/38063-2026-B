@@ -42,6 +42,8 @@ public final class ShovelMachine {
         public boolean disabled;
         /** STOP, a rule stop, or a FATAL: nothing new moves, and nothing is let fall. */
         public boolean stopped;
+        /** The clearance guard sent nothing last loop: the bail stands still because it must. */
+        public boolean blocked;
         public boolean liftDown;
         public boolean s2Fault;
         /** Distance beyond the docked range (m); NaN when unknown. */
@@ -254,6 +256,10 @@ public final class ShovelMachine {
             wasStopped = false;
             go(state, in.tS);
             stageSinceS = Double.NaN;
+        }
+        if (in.blocked && !docked()) {
+            // no stall and no timeout counts against a move that was never sent
+            go(state, in.tS);
         }
         if (feedbackLess && (docked() || state == SuperState.Shovel.SWEEP_OUT)) {
             // the feedback went missing out of STOW and GATE

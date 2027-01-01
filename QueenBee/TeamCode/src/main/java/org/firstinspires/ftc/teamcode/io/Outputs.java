@@ -47,12 +47,17 @@ public final class Outputs implements LogFields {
 
     /** Every mechanism output safe: zero powers, no servo position sent. */
     public void safeMechanisms() {
+        safePowers();
+        shovel.safe();
+    }
+
+    /** As {@link #safeMechanisms}, but the shovel's output stays. */
+    public void safePowers() {
         turret.safe();
         shooter.safe();
         lift.safe();
         indexer.safe();
         intake.safe();
-        shovel.safe();
     }
 
     /**
