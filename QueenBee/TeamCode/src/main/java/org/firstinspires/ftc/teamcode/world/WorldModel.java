@@ -61,6 +61,11 @@ public final class WorldModel implements WorldStep {
     private final HiveBelief hive = new HiveBelief();
     private final FlowerBelief flowers = new FlowerBelief();
     private final FlowerCheck flowerCheck;
+    /**
+     * Off: the check counts yellow pixels, and a FLOWER's own pipes may be yellow (Team Update 15), so an empty one could
+     * read as full. Turn on only after it counts ball shapes and passes with a real yellow pipe.
+     */
+    public boolean flowerCheckOn = false;
     private final Priors priors;
     private final PartnerPreset fixedPreset;
     private final int sPreset;
@@ -310,7 +315,9 @@ public final class WorldModel implements WorldStep {
                 }
             }
         }
-        flowerCheck.read(w, rx, ry, cosH, sinH, pose[3], stampS);
+        if (flowerCheckOn) {
+            flowerCheck.read(w, rx, ry, cosH, sinH, pose[3], stampS);
+        }
     }
 
     @Override
@@ -323,7 +330,7 @@ public final class WorldModel implements WorldStep {
         outCam.flowerBoxY = 0.0;
         outCam.flowerBoxW = 0.0;
         outCam.flowerBoxH = 0.0;
-        if (outCam.enabled && state.poseValid) {
+        if (flowerCheckOn && outCam.enabled && state.poseValid) {
             flowerCheck.request(state, outCam);
         }
     }

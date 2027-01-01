@@ -1,6 +1,7 @@
 package org.firstinspires.ftc.teamcode.world;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import java.util.Arrays;
@@ -301,9 +302,23 @@ public class WorldSimTest {
         assertTrue("near robots", nearSamples > 100 && nearRight >= 0.9 * nearSamples);
     }
 
+    /** Off by default: yellow pixels, which may be the pipes, never change what is believed about a FLOWER. */
+    @Test
+    public void withTheFlowerCheckOffYellowPixelsChangeNothing() {
+        WorldBench b = bench(51);
+        b.sim.balls().drain().pollen[1] = 0;
+        b.start(MatchInputs.Kind.TELEOP);
+        b.place(FieldConfig.FLOWER_REAR_AXIS_X_M, FieldConfig.FLOWER_REAR_AXIS_Y_M - 0.9, Math.PI / 2.0);
+        b.run(1.0);
+        WorldView v = b.model.view();
+        assertEquals(FlowerState.FULL, v.flowerState(WorldView.FLOWER_OUR_REAR));
+        assertFalse(v.flowerFresh(WorldView.FLOWER_OUR_REAR));
+    }
+
     @Test
     public void aFlowerCheckReadsADrainedFlowerAsReleased() {
         WorldBench b = bench(51);
+        b.model.flowerCheckOn = true;
         b.sim.balls().drain().pollen[1] = 0; // the rear FLOWER, emptied by someone else
         b.start(MatchInputs.Kind.TELEOP);
         // 0.9 m out from the rear FLOWER, facing it.
