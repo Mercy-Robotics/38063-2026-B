@@ -29,6 +29,8 @@ public final class TeleOpDrive implements DriveStep {
     private static final double SPEED_SHOT_ARMED = 1.0;
     private static final double SPEED_WALL_NEAR = 0.5;
     private static final double WALL_NEAR_M = 0.25;
+    /** Less forward than this is sliding along the wall (a heading or a stick a few degrees off), not driving at it. */
+    private static final double WALL_PUSH = 0.1;
     private static final double SPEED_ASSIST = 0.8;
     /** Scale per second. */
     private static final double SPEED_SLEW_PER_S = 4.0;
@@ -132,7 +134,7 @@ public final class TeleOpDrive implements DriveStep {
             budget.ask(SpeedBudget.Limit.SHOT_ARMED, SPEED_SHOT_ARMED);
         }
         // only while driving toward it or turning fast: backing off or sliding along a wall needs no limit
-        if ((caps.forward() > 0.0 || Math.abs(caps.turn()) > SPEED_WALL_NEAR)
+        if ((caps.forward() > WALL_PUSH || Math.abs(caps.turn()) > SPEED_WALL_NEAR)
                 && in.walls.frontM(ctx.nowNs) < WALL_NEAR_M) { // false when unknown
             budget.ask(SpeedBudget.Limit.WALL_NEAR, SPEED_WALL_NEAR);
         }

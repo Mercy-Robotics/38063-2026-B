@@ -44,8 +44,19 @@ public class WallNearTest {
         double h = Math.PI / 2.0 + 0.01; // facing field left, so the left stick drives the front at the wall
         double free = power(2000.0, 0.0, h, 0.0, 1.0, 0.0);
         assertTrue("limited", power(200.0, 0.1, h, 0.0, 1.0, 0.0) < 0.6 * free);
-        assertEquals("sliding along it is not", power(2000.0, 0.0, h, 1.0, 0.0, 0.0),
-                power(200.0, 0.1, h, 1.0, 0.0, 0.0), 1e-9);
+        for (double off : new double[] {-0.05, -0.01, 0.0, 0.01, 0.05}) {
+            double a = Math.PI / 2.0 + off;
+            assertEquals("sliding along it is not, heading off by " + off, power(2000.0, 0.0, a, 1.0, 0.0, 0.0),
+                    power(200.0, 0.1, a, 1.0, 0.0, 0.0), 1e-9);
+        }
+    }
+
+    @Test
+    public void aSlightlyDiagonalStickStillSlidesAlongTheWall() {
+        for (double fwd : new double[] {-0.05, 0.05}) {
+            assertEquals("stick " + fwd, power(2000.0, 0.0, 0.0, fwd, 1.0, 0.0),
+                    power(200.0, 0.1, 0.0, fwd, 1.0, 0.0), 1e-9);
+        }
     }
 
     @Test
