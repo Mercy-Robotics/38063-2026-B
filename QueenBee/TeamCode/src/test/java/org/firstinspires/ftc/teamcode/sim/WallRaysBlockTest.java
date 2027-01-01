@@ -116,8 +116,9 @@ public class WallRaysBlockTest {
     @Test
     public void clearPanelReadThroughReportsBeyondTheWallInItsWindow() {
         WallRays w = rays(null);
-        SimChassis c = at(1.0, 3.33, 0.0);
-        double wall = L - IN - 3.33 - QbConfig.WallSensors.LEFT_LENS_Y_M;
+        // the official 295.76 mm wall top shows this lens the proud rail from 0.06 m, so stand closer to see the panel
+        SimChassis c = at(1.0, 3.37, 0.0);
+        double wall = L - IN - 3.37 - QbConfig.WallSensors.LEFT_LENS_Y_M;
         w.readThrough(WallRays.LEFT, 0.1, 0.2, 0.6);
         w.step(c, 0.05);
         assertEquals(wall, w.reportedM[WallRays.LEFT], 1e-12);
