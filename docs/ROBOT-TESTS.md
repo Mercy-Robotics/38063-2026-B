@@ -30,6 +30,15 @@ the turret may seek its stop, and the hood, escapement, and shovel move by thems
 The team loads one version at a time. At each load, run `git log -1 --format=%h` in the folder it was built from, and write
 that version and the date on this sheet: the robot does not show it. Then repeat these steps if they were already done.
 
+The team's version for steps 1 to 25 is commit `32d61ca9d4736ea69525bf722eaeb5f79ea71b4c`, not the newest main. Load it with:
+
+```
+git fetch
+git checkout 32d61ca9d4736ea69525bf722eaeb5f79ea71b4c
+```
+
+Print this sheet from that same commit. It is not for matches.
+
 This table starts at version 30730ead. If the robot ran an older version, or you do not know which, start again at step 1.
 
 | Change | Repeat |
@@ -70,7 +79,7 @@ This table starts at version 30730ead. If the robot ran an older version, or you
 | 12a | QB Manual TeleOp | Shovel still at STOW, then at INSERT, drive running, flywheel off: log its feedback volts for 10 s each, and write them down. If the robot refuses INSERT, do only the STOW part | Standard deviation 10 mV or less. If it is higher, widen `seatStillBandRad` before the shovel is used |
 | 13 | QB Manual TeleOp | End a match clock, or trigger the end cut, while the shovel swings. Everyone stays clear of its swing | The bail stops where it is: no drop, no kick back. Film what it does once the OpMode ends and the servo loses power |
 | 14 | QB Manual TeleOp in INIT, do not press START. Then the Device Tester, with no motor or servo command | In INIT, compare each wall sensor with a tape. Then the ball sensors, in the Device Tester because QB Manual TeleOp reads S1 only after START: power off, fix a ball at S1 and one at S2 with tape, hands out, power on, and read `s1Color` and `s2Beam`. Read both empty too. Take the tape and the balls out with the power off, before any other step | Ranges within a few mm. `s1Color` under 40 mm with a ball and over 40 mm without, and `s2Beam` Off (false) with a ball and On (true) without. Type and count are checked in 17 |
-| 15 | QB Gate Tuning | One turn, then a quarter turn. Then read the rate on the screen after a full turn lands where it started | One full turn, no rubbing, at 0.85 to 1.05 of the code's rate, now 15.3 to 18.8 rad/s. Below or above that, stop: no step that shoots (20 and later) until the team has put the measured rate in the code, because the gate can stop open and let a second ball out |
+| 15 | QB Gate Tuning | One turn, then a quarter turn. Then read the rate on the screen after a full turn lands where it started, and write it down on this sheet | One full turn, no rubbing, at 0.85 to 1.05 of the code's rate, now 15.3 to 18.8 rad/s. Below or above that, stop: no step from 16 on with a ball in the robot until the team has put the measured rate in the code, because the gate can stop open and let a second ball out |
 | 16 | QB Manual TeleOp, safety glasses, shot line clear | Put the angle gauge on the hood before START and read it from outside, or measure the hood with the flywheel stopped. Spin the flywheel to the preset. With it running, repeat the shovel log of step 12a, and read the `Loop` line again and write it down | Right way, within 2% (POLLEN) and 3% (NECTAR). Hood within 1 deg on an angle gauge. Shovel feedback within step 12a's limit. `Loop` within step 11's limits |
 
 ### Step 7a: stall test of QB-IDX-03
