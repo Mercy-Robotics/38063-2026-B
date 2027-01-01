@@ -1,11 +1,11 @@
 {
-  "reason": "the AUTO start assumes which HIVE CELL is up",
+  "reason": "the indexer gets 3 V until its direction is checked",
   "mode": "g00-m1-square",
   "seed": 38063,
   "timing": "CHARGED",
   "loops": 610,
-  "bytes": 476327,
-  "sha256": "b58b66740fa7bb55ac0bbfac48b708b2082e4dbfd70981931da138dcbd2bb9f1",
+  "bytes": 474049,
+  "sha256": "154fbe67534543889777ed6fc57460c4274f743c0ea254f8bd56a96903c377d8",
   "squareDone": true,
   "legEnds": ["ARRIVED", "ARRIVED", "ARRIVED", "ARRIVED"],
   "endTruthM": [0.9000, 0.8952, 0.0003]

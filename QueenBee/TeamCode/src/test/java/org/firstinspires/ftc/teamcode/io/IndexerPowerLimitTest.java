@@ -12,6 +12,10 @@ public class IndexerPowerLimitTest {
     private final IndexerOutputs out = new IndexerOutputs();
     private double t;
 
+    {
+        limit.directionVerified = true;
+    }
+
     private void read(double volts) {
         t += READ_S;
         hub.batteryV = volts;
@@ -38,6 +42,7 @@ public class IndexerPowerLimitTest {
     public void theVoltsAreTheSameOnEveryBattery() {
         for (double v : new double[] {12.0, 13.0, 13.8}) {
             IndexerPowerLimit fresh = new IndexerPowerLimit();
+            fresh.directionVerified = true;
             hub.batteryV = v;
             hub.batteryFresh = true;
             fresh.update(0.0, hub);
@@ -48,6 +53,20 @@ public class IndexerPowerLimitTest {
             assertEquals(1.0, fresh.feedFrac(v), 1e-9);
         }
         assertTrue(Double.isNaN(out.limited(Double.NaN)));
+    }
+
+    /** A reversed motor runs backward on a forward command, so both ways get the reverse limit. */
+    @Test
+    public void anUncheckedDirectionGets3VoltsBothWays() {
+        limit.directionVerified = false;
+        limit.apply(out);
+        assertEquals("no reading yet: the safe start", 0.21, new IndexerOutputs().maxReversePower, 0.0);
+        read(13.0);
+        assertEquals(3.0, out.limited(1.0) * 13.0, 1e-9);
+        assertEquals(-3.0, out.limited(-1.0) * 13.0, 1e-9);
+        assertEquals(0.3, limit.feedFrac(13.0), 1e-9);
+        quiet(2.5);
+        assertEquals(0.21, out.limited(1.0), 0.0);
     }
 
     @Test

@@ -46,6 +46,7 @@ OpMode runs. Every other number is a constant in the class that uses it.
 **6. Indexer.**
 
 - `FORWARD_POWER` Forward power: 1 power, range 0 to 1 (the motor gets 10 V at most)
+- `DIRECTION_VERIFIED` Direction verified: false, range on/off, MEASURE VERIFY (INIT only). false: 3 V at most both ways, no shots
 
 **7. Count.** Run one ball of each type past S1 and copy the pass length.
 

@@ -4,6 +4,7 @@ import com.kinetic.KineticTestGuard;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
 import org.firstinspires.ftc.teamcode.check.GateTuningProgram;
+import org.firstinspires.ftc.teamcode.config.QbTuning;
 import org.firstinspires.ftc.teamcode.io.IndexerPowerLimit;
 import org.firstinspires.ftc.teamcode.superstructure.GateCrank;
 
@@ -32,6 +33,7 @@ public final class QbGateTuning extends TuningOpMode {
     @Override
     void read() {
         parts.indexer().updateInputs(in.indexer);
+        limit.directionVerified = QbTuning.Indexer.DIRECTION_VERIFIED;
         limit.update(tS, in.hub);
         limit.apply(out.indexer);
     }

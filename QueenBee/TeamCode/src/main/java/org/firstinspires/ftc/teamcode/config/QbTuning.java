@@ -130,6 +130,10 @@ public final class QbTuning {
         @KineticTunable(label = "Forward power", units = "power", min = 0, max = 1, step = 0.05,
                 description = "Indexer power forward. Higher = feeds faster, up to the motor's 10 V limit.")
         public static double FORWARD_POWER = 1.0;
+
+        @KineticTunable(label = "Direction verified",
+                description = "Set true only after QB Gate Tuning LB turned the indexer backward. false = 3 V at most both ways, too slow to shoot.", whileRunning = false)
+        public static boolean DIRECTION_VERIFIED = false; // MEASURE VERIFY
     }
 
     /** Run one ball of each type past S1 and copy the pass length. */

@@ -412,6 +412,7 @@ public final class ShotStep {
         in.ehLost = io.hub.ehLink != HubInputs.Link.LINK_OK;
         in.batteryV = io.hub.batteryV;
         in.batteryValid = io.hub.batteryV > 0.0;
+        indexerLimit.directionVerified = params.indexerDirectionVerified;
         indexerLimit.update(t, io.hub);
         in.feedFrac = in.batteryValid ? indexerLimit.feedFrac(io.hub.batteryV) : 1.0;
 

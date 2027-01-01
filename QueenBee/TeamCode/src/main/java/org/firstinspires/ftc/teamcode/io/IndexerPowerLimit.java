@@ -16,11 +16,14 @@ public final class IndexerPowerLimit {
     /** A weaker battery is treated as this: it can recover to this before the next read (V). */
     static final double MIN_HIGH_V = 12.0;
 
+    /** Until the motor is known to turn the right way, forward may be reverse: the reverse limit holds both ways. */
+    public boolean directionVerified;
+
     private double highV;
     private double lastHighV;
     private double windowStartS = Double.NEGATIVE_INFINITY;
     private double readS = Double.NEGATIVE_INFINITY;
-    private double forward = IndexerOutputs.FALLBACK_FORWARD_POWER;
+    private double forward = IndexerOutputs.FALLBACK_REVERSE_POWER;
     private double reverse = IndexerOutputs.FALLBACK_REVERSE_POWER;
 
     /** Once per loop, after the hub read. */
@@ -42,6 +45,9 @@ public final class IndexerPowerLimit {
         } else {
             forward = IndexerOutputs.FALLBACK_FORWARD_POWER;
             reverse = IndexerOutputs.FALLBACK_REVERSE_POWER;
+        }
+        if (!directionVerified) {
+            forward = reverse;
         }
     }
 
