@@ -1,6 +1,7 @@
 package org.firstinspires.ftc.teamcode.core;
 
 import org.firstinspires.ftc.teamcode.config.TuningView;
+import org.firstinspires.ftc.teamcode.shot.ShotParams;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -154,6 +155,19 @@ public final class HealthReport {
         return n;
     }
 
+    /** What stops every shot until the robot is tuned, so INIT says why. */
+    public void addShotCalibrationLines(TuningView view) {
+        int stage = view.slotOf("Shot.CAL_STAGE", 0);
+        if (stage >= 0 && view.getInt(stage) < ShotParams.STAGE_C2) {
+            add(Level.PLACEHOLDER, "Shot not calibrated: AUTO and AUTO_SCORE will not fire",
+                    "calibrate the shot to C2, then set Shot.CAL_STAGE");
+        }
+        if (is(view, "Hood.FB_V_AT_MIN", 0, 0.0) || is(view, "Hood.FB_V_AT_MAX", 0, 0.0)) {
+            add(Level.PLACEHOLDER, "Hood feedback not measured: no shot will fire",
+                    "measure both end stops, then set Hood.FB_V_AT_MIN and FB_V_AT_MAX");
+        }
+    }
+
     private static boolean is(TuningView view, String name, int element, double placeholder) {
         int slot = view == null ? -1 : view.slotOf(name, element);
         return slot >= 0 && view.getDouble(slot) == placeholder;
@@ -170,6 +184,7 @@ public final class HealthReport {
         addPitSwitches(view);
         addShovelV2Placeholder();
         addBenchCalibrationPlaceholders(view);
+        addShotCalibrationLines(view);
         int bench = view.slotOf("Shovel.PULL_BENCH_PASSED", 0);
         addPullBenchWarning(bench >= 0 && view.getBoolean(bench));
     }
