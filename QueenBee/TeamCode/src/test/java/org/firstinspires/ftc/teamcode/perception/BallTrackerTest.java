@@ -233,4 +233,40 @@ public class BallTrackerTest {
         assertEquals(RX + 0.8, out.ballXM(0), 0.05);
         assertEquals(RY, out.ballYM(0), 0.05);
     }
+
+    /** AUTO's loose balls come over to TELEOP to the millimeter, still known 20 s after the last look, and no further off. */
+    @Test
+    public void aStillBallIsRememberedAndHandedOver() {
+        BallTracker a = new BallTracker(CameraModel.fromConfig());
+        a.addPrior(1.234, 3.456, BallKind.POLLEN, 1.0, 0.03, WorldView.SOURCE_PRIOR_GARDEN, 1, WorldView.GROUP_LANE, 0.0);
+        a.addPrior(0.321, 0.654, BallKind.NECTAR_RED, 1.0, 0.03, WorldView.SOURCE_PRIOR_GARDEN, 1, WorldView.GROUP_LANE, 0.0);
+        int[] packed = new int[24];
+        assertEquals(2, a.pack(packed));
+        BallTracker b = new BallTracker(CameraModel.fromConfig());
+        b.unpack(packed, 2, 0.0);
+        for (int k = 0; k < 1000; k++) {
+            b.decay(0.02, false, true, true);
+        }
+        WorldTable w = new WorldTable();
+        b.publish(w);
+        assertEquals(2, w.ballCount());
+        for (int i = 0; i < 2; i++) {
+            boolean pollen = w.ballKind(i) == BallKind.POLLEN;
+            assertEquals(pollen ? 1.234 : 0.321, w.ballXM(i), 1e-3);
+            assertEquals(pollen ? 3.456 : 0.654, w.ballYM(i), 1e-3);
+            assertTrue(w.ballConf(i) > 0.3);
+            assertTrue(w.ballSigma[i] < 0.13);
+        }
+    }
+
+    /** Driving over a remembered ball forgets it, and only it. */
+    @Test
+    public void ballsUnderTheRobotAreForgotten() {
+        BallTracker a = new BallTracker(CameraModel.fromConfig());
+        a.addPrior(1.0, 1.1, BallKind.POLLEN, 1.0, 0.03, WorldView.SOURCE_PRIOR_GARDEN, 1, WorldView.GROUP_LANE, 0.0);
+        a.addPrior(1.0, 1.4, BallKind.POLLEN, 1.0, 0.03, WorldView.SOURCE_PRIOR_GARDEN, 1, WorldView.GROUP_LANE, 0.0);
+        a.removeUnder(1.0, 1.0, 0.3, 0.2266);
+        assertEquals(1, a.size());
+        assertEquals(1.4, a.y(0), 1e-9);
+    }
 }
