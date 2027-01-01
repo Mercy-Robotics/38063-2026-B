@@ -251,6 +251,9 @@ public final class Superstructure implements SuperStep {
         }
         mech.turret.provenRad = zero.provenRad();
         publishZero(s);
+        if (init && rawValid && zero.confirmRefused(raw)) {
+            s.rumbleFlags |= SuperState.RUMBLE_TURRET_KEPT;
+        }
 
         // the driver's reverse hold is the jam tool: it clears that motor's fault
         if (g == Goal.EJECT_ROLLER || g == Goal.GENTLE_REVERSE) {

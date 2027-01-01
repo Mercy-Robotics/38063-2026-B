@@ -24,6 +24,14 @@ import org.firstinspires.ftc.teamcode.world.WorldView;
 import org.junit.Test;
 
 public class ForcedParkTest {
+    @Test
+    public void aRefusedTurretConfirmDoesNotRumbleDone() {
+        TeleOpRig r = new TeleOpRig();
+        r.s.sup.rumbleFlags = SuperState.RUMBLE_TURRET_KEPT;
+        r.hold(0, GamepadInputs.RIGHT_STICK_BUTTON).run(1.1);
+        assertSame(Feedback.Cue.REFUSED, r.prog.feedback().lastCue(0));
+    }
+
     private static final double EPS = 1e-9;
     /** A start pose clear of the HIVE, south of the RED LOADING ZONE. */
     private static final double X0 = 0.6;

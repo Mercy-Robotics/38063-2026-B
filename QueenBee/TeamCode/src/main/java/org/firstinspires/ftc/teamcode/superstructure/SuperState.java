@@ -126,6 +126,8 @@ public final class SuperState {
     /** The first loop of a refusal. */
     public static final int RUMBLE_REFUSED = 1 << 2;
     public static final int RUMBLE_FIRED = 1 << 3;
+    /** INIT, no rumble of its own: an RS confirm now keeps AUTO's turret zero (turret off the stop). */
+    public static final int RUMBLE_TURRET_KEPT = 1 << 4;
 
     private static final Index[] INDEX = Index.values();
     private static final Gate[] GATE = Gate.values();

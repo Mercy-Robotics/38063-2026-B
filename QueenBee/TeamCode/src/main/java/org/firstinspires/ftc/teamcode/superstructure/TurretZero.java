@@ -112,7 +112,7 @@ public final class TurretZero {
      * with the turret away from the stop must not move a good zero.
      */
     public void confirmAtStop(long raw) {
-        if (carried && state == State.VALID && Math.abs(angleRad(raw) - STOP_NEG_RAD) > handConfirmTolRad) {
+        if (confirmRefused(raw)) {
             keptCarry = true;
             return;
         }
@@ -132,6 +132,11 @@ public final class TurretZero {
         if (keep) {
             offsetCounts = old;
         }
+    }
+
+    /** {@link #confirmAtStop} at this count would keep AUTO's zero. */
+    public boolean confirmRefused(long raw) {
+        return carried && state == State.VALID && Math.abs(angleRad(raw) - STOP_NEG_RAD) > handConfirmTolRad;
     }
 
     private void setAtStop(long raw, Source from, Event e) {

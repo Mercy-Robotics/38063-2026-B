@@ -168,7 +168,8 @@ public final class DriverIntent implements RequestSource {
         if (reader.fired(Bindings.Job.INIT_CONFIRM) && handsOff(in)) {
             out.initConfirm = true;
             initConfirmEvent = true;
-            feedback.cue(Feedback.Cue.DONE, Feedback.PAD1, tS);
+            boolean kept = (s.sup.rumbleFlags & SuperState.RUMBLE_TURRET_KEPT) != 0; // from last loop
+            feedback.cue(kept ? Feedback.Cue.REFUSED : Feedback.Cue.DONE, Feedback.PAD1, tS);
         }
     }
 

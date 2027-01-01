@@ -15,6 +15,16 @@ import org.firstinspires.ftc.teamcode.teleop.TeleOpMode;
 import org.junit.Test;
 
 public class SuperstructureRegressionTest {
+    @Test
+    public void aCarriedZeroAwayFromTheStopIsPublishedInInit() {
+        SuperRig r = new SuperRig();
+        r.in.match.turretCarryValid = true;
+        r.in.match.turretCarryOffsetCounts = 0.0;
+        r.in.match.turretCarryRaw = 0;
+        r.loop(); // a carried zero with the turret at 0 deg, far from the stop
+        assertTrue((r.s().rumbleFlags & SuperState.RUMBLE_TURRET_KEPT) != 0);
+    }
+
     private static final double DT = 0.02;
 
     @Test
