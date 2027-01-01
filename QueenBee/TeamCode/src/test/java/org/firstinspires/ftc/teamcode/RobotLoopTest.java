@@ -57,6 +57,25 @@ public class RobotLoopTest {
     }
 
     @Test
+    public void theFrontRangeSensorIsReadInInitAndNearAWall() {
+        parts.script.match.phase = MatchInputs.Phase.INIT;
+        Robot r = robot(FULL_POWER);
+        loops(r, 3);
+        assertTrue("INIT, for the check with a tape", parts.written.walls.frontArmed);
+        RobotState s = new RobotState();
+        s.xM = 0.4;
+        s.yM = 1.2;
+        s.headingRad = Math.PI;
+        assertEquals(0.4, Robot.wallAheadM(s), 1e-9);
+        s.headingRad = -Math.PI / 2.0;
+        assertEquals(1.2, Robot.wallAheadM(s), 1e-9);
+        s.headingRad = 0.0;
+        assertTrue("the far wall is out of reach", Robot.wallAheadM(s) > Robot.FRONT_ARM_M);
+        s.xM = Double.NaN;
+        assertFalse("no pose: not read", Robot.wallAheadM(s) < Robot.FRONT_ARM_M);
+    }
+
+    @Test
     public void staggeredEnablesAtStart() {
         parts.script.match.phase = MatchInputs.Phase.INIT;
         Robot r = robot(FULL_POWER);
