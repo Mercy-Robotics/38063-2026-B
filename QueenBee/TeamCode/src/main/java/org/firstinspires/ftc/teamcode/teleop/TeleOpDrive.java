@@ -131,7 +131,9 @@ public final class TeleOpDrive implements DriveStep {
                 || intent.mode() == TeleOpMode.AUTONOMOUS)) {
             budget.ask(SpeedBudget.Limit.SHOT_ARMED, SPEED_SHOT_ARMED);
         }
-        if (in.walls.frontM(ctx.nowNs) < WALL_NEAR_M) { // false when unknown
+        // only while driving toward it or turning fast: backing off or sliding along a wall needs no limit
+        if ((caps.forward() > 0.0 || Math.abs(caps.turn()) > SPEED_WALL_NEAR)
+                && in.walls.frontM(ctx.nowNs) < WALL_NEAR_M) { // false when unknown
             budget.ask(SpeedBudget.Limit.WALL_NEAR, SPEED_WALL_NEAR);
         }
         Assists a = intent.assists();
