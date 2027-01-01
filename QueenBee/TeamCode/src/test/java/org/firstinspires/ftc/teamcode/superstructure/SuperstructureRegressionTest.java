@@ -637,6 +637,29 @@ public class SuperstructureRegressionTest {
         assertTrue("no re-home", t.r.sup.zero.valid());
     }
 
+    /** Pit.DISABLE_TURRET stops a re-home too, even one already running. */
+    @Test
+    public void aDisabledTurretDoesNotRehome() {
+        TuningSnapshot saved = TuningSnapshot.take();
+        try {
+            LostTurret t = new LostTurret(0.0);
+            t.zeroCounts += 5000.0;
+            t.count(0.0);
+            for (int k = 0; k < 500 && !(t.r.sup.rehome.ownsTurret() && t.r.out.turret.power != 0.0); k++) {
+                t.loop();
+            }
+            assertTrue("no re-home", t.r.sup.rehome.ownsTurret() && t.r.out.turret.power != 0.0);
+            QbTuning.Pit.DISABLE_TURRET = true;
+            t.r.state.tuning = new TuningShadow();
+            for (int k = 0; k < 200; k++) {
+                t.loop();
+                assertEquals("loop " + k, 0.0, t.r.out.turret.power, 0.0);
+            }
+        } finally {
+            saved.restore();
+        }
+    }
+
     @Test
     public void anObstacleTakenForTheStopNeverSlamsTheOtherStop() {
         for (double shortDeg : new double[] {12.0, 20.0, 60.0, 120.0}) {
