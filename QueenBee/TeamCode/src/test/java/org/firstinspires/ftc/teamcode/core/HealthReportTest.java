@@ -163,7 +163,6 @@ public class HealthReportTest {
         r.addConfigLines(new TuningShadow());
         StringBuilder sb = new StringBuilder();
         r.initLines(sb);
-        System.out.print("INITLIST\n" + sb);
         String[] lines = sb.toString().split("\n");
         assertEquals(HealthReport.INIT_LINES + 1, lines.length);
         assertTrue(lines[0], lines[0].startsWith("Shovel servo map not measured"));
