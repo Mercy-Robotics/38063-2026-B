@@ -89,6 +89,17 @@ public class CellCountTest {
     }
 
     @Test
+    public void aTipThatIsLateIsWaitedForAtItsOwnCell() {
+        CellCount c = staged();
+        for (int i = 0; i < 3; i++) {
+            c.fired(BallType.POLLEN, 1.0, FLIGHT_S);
+        }
+        c.update(4.0, true, false);
+        assertTrue("no ball yet", c.hold(4.0, false, 20.0));
+        assertFalse("but the other CELL may never come up", c.aimAtOther(4.0, true));
+    }
+
+    @Test
     public void tagsSeenOnlyBeforeTheShotDoNotSayNoTip() {
         CellCount c = staged();
         for (int i = 0; i < 3; i++) {

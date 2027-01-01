@@ -14,6 +14,11 @@ public final class CellCount {
     public static final int NECTAR_THIRDS = 5;
     /** The 3 staged NECTAR. */
     public static final int STAGED_THIRDS = 15;
+    /**
+     * From a full CELL's last landing until a TIP has most often shown (s): 3.9 s from the release to a settled HIVE in the
+     * films, less the flight and the end of the swing. Later it is more likely a miss: back to this CELL, and wait there. MEASURE
+     */
+    public static final double TIP_LIKELY_S = 1.8;
     /** From the last release until a ball can go into the other CELL (s, films). MEASURE */
     public static final double NEXT_CELL_S = 3.9;
     /** A mid-tip window this long is a real swing, not a bad frame (s) [est]. */
@@ -24,6 +29,7 @@ public final class CellCount {
     private boolean counted = true;
     private double lastReleaseS = Double.NEGATIVE_INFINITY;
     private double showsByS = Double.NEGATIVE_INFINITY;
+    private double likelyByS = Double.NEGATIVE_INFINITY;
     private int lastSide = -1;
     private double midTipSinceS = Double.NaN;
     private boolean flipped;
@@ -34,6 +40,7 @@ public final class CellCount {
         counted = staged;
         lastReleaseS = Double.NEGATIVE_INFINITY;
         showsByS = Double.NEGATIVE_INFINITY;
+        likelyByS = Double.NEGATIVE_INFINITY;
         lastSide = -1;
         midTipSinceS = Double.NaN;
         flipped = false;
@@ -44,6 +51,7 @@ public final class CellCount {
         thirds += piece != null && piece.isNectar() ? NECTAR_THIRDS : POLLEN_THIRDS;
         lastReleaseS = releaseS;
         showsByS = releaseS + HiveModel.TIP_WAIT_S;
+        likelyByS = releaseS + flightS + TIP_LIKELY_S;
     }
 
     /** {@link #update(double, boolean, boolean, double)} with the tags in view. */
@@ -92,7 +100,7 @@ public final class CellCount {
 
     /** Aim at the CELL that is down now: it is the next one up. */
     public boolean aimAtOther(double tS, boolean hold) {
-        return !flipped && (hold || tS - midTipSinceS >= SWING_SURE_S);
+        return !flipped && (hold && tS < likelyByS || tS - midTipSinceS >= SWING_SURE_S);
     }
 
     /** The tags have confirmed this swing's TIP. */
