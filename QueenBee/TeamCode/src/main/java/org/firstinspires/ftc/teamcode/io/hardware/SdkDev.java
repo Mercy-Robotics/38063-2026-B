@@ -1,6 +1,7 @@
 package org.firstinspires.ftc.teamcode.io.hardware;
 
 import java.util.List;
+import java.util.function.BooleanSupplier;
 
 import com.kinetic.Kinetic;
 import com.qualcomm.hardware.limelightvision.LLResult;
@@ -34,6 +35,7 @@ import org.firstinspires.ftc.robotcore.external.navigation.Quaternion;
 import org.firstinspires.ftc.robotcore.external.navigation.VoltageUnit;
 
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
+import org.firstinspires.ftc.teamcode.core.MonotonicClock;
 import org.firstinspires.ftc.teamcode.io.GamepadInputs;
 import org.firstinspires.ftc.teamcode.math.Quaternions;
 
@@ -408,18 +410,40 @@ final class SdkDev {
         private final ColorSensor c;
         private final DistanceSensor d;
         private final RevColorSensorV3 v3;
-        private boolean fast;
+        private final Setup setup;
 
         ColorImpl(ColorSensor c) {
             this.c = c;
             this.d = c instanceof DistanceSensor ? (DistanceSensor) c : null;
             this.v3 = c instanceof RevColorSensorV3 ? (RevColorSensorV3) c : null;
-            this.fast = v3 == null || setFastRates(v3);
+            this.setup = v3 == null ? null : new Setup(() -> setFastRates(v3), MonotonicClock.INSTANCE.nowNs());
         }
 
         @Override
         public boolean fast() {
-            return fast;
+            return setup == null || setup.done;
+        }
+
+        /** Sets the chip up, and again after each restart until it holds: one setup is about a dozen transactions. */
+        static final class Setup {
+            private static final long RETRY_NS = 1_000_000_000L;
+            private final BooleanSupplier run;
+            private long triedNs;
+            boolean done;
+
+            Setup(BooleanSupplier run, long nowNs) {
+                this.run = run;
+                triedNs = nowNs;
+                done = run.getAsBoolean();
+            }
+
+            void update(boolean restarted, long nowNs) {
+                done &= !restarted;
+                if (!done && nowNs - triedNs >= RETRY_NS) {
+                    triedNs = nowNs;
+                    done = run.getAsBoolean();
+                }
+            }
         }
 
         /**
@@ -445,15 +469,13 @@ final class SdkDev {
         /**
          * A V3 takes one I2C transaction: status (0x07), proximity (0x08), and the four color channels (0x0A to 0x15)
          * are one run of registers. The SDK's own calls would make one each. The power-on bit says the chip restarted (a
-         * cable or a power dip) and runs at the slow defaults again, so it is set up and read back once more.
+         * cable or a power dip) with its sensors off or at the slow defaults, so it is set up again.
          */
         @Override
         public void read(double[] out) {
             if (v3 != null) {
                 byte[] b = v3.read(BroadcomColorSensor.Register.MAIN_STATUS, BLOCK);
-                if ((b[0] & 0x20) != 0) {
-                    fast = setFastRates(v3);
-                }
+                setup.update((b[0] & 0x20) != 0, MonotonicClock.INSTANCE.nowNs());
                 decode(b, out);
                 return;
             }
