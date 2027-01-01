@@ -125,6 +125,16 @@ class FieldNumberTest(unittest.TestCase):
         for text in ("9876.6", "1.5", "4322.01", "7 parts", "9876.5431"):
             self.assertEqual(self.found(text), [], text)
 
+    def test_the_official_size_files_alone_may_hold_field_numbers(self):
+        repo = os.path.join(self.tmp, "repo")
+        paths = ["data/field.json", "QueenBee/TeamCode/src/main/java/a/config/generated/FieldConfig.java", "x.java"]
+        for p in paths:
+            os.makedirs(os.path.dirname(os.path.join(repo, p)), exist_ok=True)
+            with open(os.path.join(repo, p), "w", encoding="utf-8") as f:
+                f.write('{"values": {}, "x": 9876.543}\n')
+        out = cp.scan(repo, paths, self.forms)
+        self.assertEqual([line.split(":")[0] for line in out], ["x.java"])
+
     def test_skipped_inventory_sections(self):
         self.assertEqual(self.found("7777.123 and 1234.5678"), [])
 
