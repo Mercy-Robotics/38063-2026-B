@@ -1,8 +1,9 @@
 # Field measuring form (robot test step 25)
 
-Print it, fill it in, and send one photo or scan to the team. Nothing on the robot runs for this step.
+Print it, fill it in, and send one photo or scan to the team. It needs no robot, and it can be
+done at any time, also before the other steps.
 
-Version on the robot: ____________  Date: ____________  Field (practice or event): ________________________
+Date: ____________  Field (practice or event): ________________________
 
 - Tape, calipers, plumb bob, and angle gauge. Millimeters, angles in degrees.
 - Measure each line three times and write down all three, also when they differ.

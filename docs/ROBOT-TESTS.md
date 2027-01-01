@@ -1,7 +1,8 @@
 # First tests on the real robot
 
-**This version may be used for steps 1 to 25, in order. Stop before step 26.** Step 25 is only measuring: step 26 waits until
-the measured values are in the code and that version is checked.
+**This version may be used for steps 1 to 25, in order. Stop before step 26.** Step 25 is only
+tape measuring: it can be done at any time, also before the steps above, with any version. Step 26 waits until the measured
+values are in the code and that version is checked.
 
 Do these in order; do not skip ahead. Each step makes the next one safe. An adult is present with a hand on STOP, and
 hands stay clear. Values marked placeholder or MEASURE in the code come from here. Save live values with Kinetic
