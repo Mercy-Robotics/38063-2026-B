@@ -55,12 +55,12 @@ public final class FieldConfig {
     public static final double HIVE_BLUE_CENTER_X_M = 2.15265;
     /** hive.cellDepth: 304.8 mm. Competition Manual TU13 9.6 (CELL approximately 12 in deep). */
     public static final double HIVE_CELL_DEPTH_M = 0.3048;
-    /** hive.cellLipZ: 1358.9 mm. FAC 1.13 (bottom of the up CELL opening 53.5 +/- 0.5 in). */
-    public static final double HIVE_CELL_LIP_Z_M = 1.3589;
+    /** hive.cellLipZ: 1357.5 mm. Official field model (in the FAC 1.13 range, 53.5 +/- 0.5 in). */
+    public static final double HIVE_CELL_LIP_Z_M = 1.3575;
     /** hive.cellOpeningPeak: 355.6 mm. Competition Manual TU13 9.6 (CELL opening approximately 14 in tall at its peak). */
     public static final double HIVE_CELL_OPENING_PEAK_M = 0.3556;
-    /** hive.cellOpeningSide: 209.0 mm [MEASURE]. Derived from Competition Manual TU13 9.6 (CELL opening approximately 20 in wide and 14 in tall at its peak): the peak less the roof's rise, assuming the two roof edges rise 30 deg from the shoulders to the peak. [MEASURE on a real CELL] Height of the opening's side edges above the lip (the pentagon's shoulders). Default: 14 in less 10 in x tan(30 deg) (half the 20 in width, a 30 deg roof), about 209 mm; the roof pitch is an assumption until measured. Measure first: the moving-shot make rate is sensitive to it. */
-    public static final double HIVE_CELL_OPENING_SIDE_M = 0.209;
+    /** hive.cellOpeningSide: 188.5 mm. Official field model: a bar along each upper side corner closes the rest. */
+    public static final double HIVE_CELL_OPENING_SIDE_M = 0.1885;
     /** hive.cellOpeningTilt: 60.0 deg [MEASURE]. No manual basis (Competition Manual TU13 9.6 gives no plane angle for the CELL opening). [MEASURE on a real CELL] Angle of the up CELL's opening plane from horizontal. Placeholder 60 deg, the planning assumption of the shot design (outward normal 30 deg above horizontal), no manual basis. */
     public static final double HIVE_CELL_OPENING_TILT_RAD = 1.0471975511965976;
     public static final double HIVE_CELL_OPENING_TILT_DEG = 60.0;
@@ -132,7 +132,7 @@ public final class FieldConfig {
         "field.wallTop", "flower.audienceAxis", "flower.axisFromWall",
         "flower.basePlateTop", "flower.bracketAlongWall", "flower.redWallAxis",
         "flower.ringUnderside", "flower.topRingDepth", "hive.aimOut",
-        "hive.aimZ", "hive.blueCenterX", "hive.cellOpeningSide",
+        "hive.aimZ", "hive.blueCenterX",
         "hive.cellOpeningTilt", "hive.halfSwing", "hive.legSize",
         "hive.redCenterX", "hive.tagFaceTilt", "hive.tagRowDown",
         "hive.tagRowUp", "tag.offsetAlong", "zone.gardenRed",

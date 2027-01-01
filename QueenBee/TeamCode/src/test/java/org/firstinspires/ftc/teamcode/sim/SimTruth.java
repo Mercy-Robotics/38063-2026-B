@@ -68,14 +68,14 @@ public final class SimTruth {
     public static final double LIP_A = 0.544;
     public static final double ROOF_A = 0.5178;
     public static final double FLOOR_B = -0.038;
-    public static final double HALF_W = 0.256;
-    public static final double SIDE_B = 0.171;
-    public static final double PEAK_B = 0.3176;
+    public static final double HALF_W = 0.2535;
+    public static final double SIDE_B = 0.166;
+    public static final double PEAK_B = 0.3262;
     /** The front frame under the roof's edge, from ROOF_A to LIP_A: it is lower than the roof at the sides. */
-    public static final double CAP_SIDE_B = 0.171;
-    public static final double CAP_PEAK_B = 0.3176;
+    public static final double CAP_SIDE_B = 0.154;
+    public static final double CAP_PEAK_B = 0.3259;
     /** The bar along each upper side corner: its lower inner face (two edges: x, b), and its ends. */
-    public static final double[][] CORNER_BAR = {{0.2415, 0.9}, {0.2453, 0.95}};
+    public static final double[][] CORNER_BAR = {{0.2415, 0.1587}, {0.2453, 0.1548}};
     public static final double[] CORNER_BAR_A = {0.2583, 0.5245};
     /** Frame bars {ax, ay, az, bx, by, bz, radius}: two feet, four leaning legs, the pivot tube. */
     public static final double[][] BARS = {
