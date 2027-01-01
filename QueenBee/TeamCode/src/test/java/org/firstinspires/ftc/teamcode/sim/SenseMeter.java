@@ -48,6 +48,7 @@ public final class SenseMeter {
     private int overclaim;
     private double nextLogS;
     private int countOff;
+    private int countUnknown;
     private int countOver;
     private int typesWrong;
     private int typesTotal;
@@ -57,6 +58,7 @@ public final class SenseMeter {
     /** The held count, its types, and "a ball is at the gate", against the balls in the path. */
     private void ballCount(BallWorld w, org.firstinspires.ftc.teamcode.superstructure.SuperState s) {
         int n = w.path().count();
+        countUnknown += s.countKnown ? 0 : 1;
         countOff += !s.countKnown || s.heldCount != n ? 1 : 0;
         countOver += s.countKnown && s.heldCount > n ? 1 : 0;
         for (int i = 0; i < Math.min(n, s.queue.size()); i++) {
@@ -95,6 +97,7 @@ public final class SenseMeter {
                     moving, r.robot.localization().hives().midTip(0, r.world.nowNs()), q.record(QbLocalizer.REC_TAG).reason,
                     q.record(QbLocalizer.REC_TAG).accepted);
         }
+        trust(r, t);
         hives(r, t);
         if (w.frameAgeS() < lastAge || Double.isNaN(lastAge)) {
             frames++;
@@ -107,6 +110,21 @@ public final class SenseMeter {
             balls(r.world.balls(), w, r.world);
         }
         lastS = t;
+    }
+
+    private final TreeMap<String, Integer> trust = new TreeMap<>();
+    private double nextTrustS;
+
+    /** Trust, and every 5 s the sigmas the shot gate judges. */
+    private void trust(MatchRunner r, double t) {
+        org.firstinspires.ftc.teamcode.localization.PoseState p = r.robot.state().loc;
+        trust.merge(String.valueOf(p.trust), 1, Integer::sum);
+        if (Boolean.getBoolean("sigmas") && t >= nextTrustS) {
+            nextTrustS = t + 5.0;
+            System.out.printf("  SIGMA t %.0f x %.0f y %.0f mm heading %.2f deg suspect %b %s src %s pos %.0f anchor %.0f s walls %.0f %.0f %.0f%n", t, 1e3 * Math.sqrt(p.pXX),
+                    1e3 * Math.sqrt(p.pYY), Math.toDegrees(Math.sqrt(p.pHH)), p.headingSuspect, p.trust, p.headingSource, 1e3 * p.positionSigmaM(),
+                    p.anchorAgeS, p.wallFixAgeS[0], p.wallFixAgeS[1], p.wallFixAgeS[2]);
+        }
     }
 
     private static void count(TreeMap<String, Integer> m, String p, UpdateRecord rec, RejectReason skip) {
@@ -281,6 +299,7 @@ public final class SenseMeter {
         System.out.printf("SENSE %s red HIVE tag fixes used while it moved %d, loops with error over 3 sigma %.1f%%%n", name, movingTags, 100.0 * overclaim / n);
         Arrays.sort(p);
         Arrays.sort(h);
+        System.out.println("SENSE " + name + " trust " + trust);
         System.out.printf("SENSE %s pose mm median %.0f p95 %.0f max %.0f | heading deg median %.2f p95 %.2f%n", name,
                 1e3 * p[n / 2], 1e3 * p[(int) (0.95 * n)], 1e3 * p[n - 1], Math.toDegrees(h[n / 2]),
                 Math.toDegrees(h[(int) (0.95 * n)]));
@@ -298,6 +317,7 @@ public final class SenseMeter {
                 + "no ball %d%n", name, 100.0 * ballFoundOurs / Math.max(1, ballTruthOurs), ballTruthOurs, falseBy[0], falseBy[1],
                 falseBy[2], falseBy[3]);
         System.out.println(sb);
+        System.out.printf("SENSE %s ball count unknown %.1f%% of loops%n", name, 100.0 * countUnknown / Math.max(1, this.n));
         System.out.printf("SENSE %s ball count wrong %.1f%% of loops (too high %.1f%%), types wrong %.1f%%, staged ball not seen %.1f%% of %d%n",
                 name, 100.0 * countOff / Math.max(1, this.n), 100.0 * countOver / Math.max(1, this.n),
                 100.0 * typesWrong / Math.max(1, typesTotal), 100.0 * stagedMissed / Math.max(1, staged), staged);

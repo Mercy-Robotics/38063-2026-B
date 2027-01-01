@@ -1,6 +1,9 @@
 package org.firstinspires.ftc.teamcode;
 
+import org.firstinspires.ftc.teamcode.game.Alliance;
 import org.firstinspires.ftc.teamcode.game.BallType;
+import org.firstinspires.ftc.teamcode.game.HiveModel;
+import org.firstinspires.ftc.teamcode.game.TagMap;
 import org.firstinspires.ftc.teamcode.config.MatchLock;
 import org.firstinspires.ftc.teamcode.config.TuningShadow;
 import org.firstinspires.ftc.teamcode.core.Alerts;
@@ -128,6 +131,7 @@ public final class Robot {
     private int flowersPulled;
     private int flowersLeft;
     private int cellThirds = -1;
+    private int hiveSide = -1;
     private int looseCount = -1;
 
     // In LoopSection order.
@@ -497,6 +501,13 @@ public final class Robot {
         hooks.world.update(inputs, state, ctx);
         if (flowerCarry != null && inputs.match.opModeKind == MatchInputs.Kind.AUTO) {
             flowerCarry.cellThirds = shot.cells().carry();
+            HiveModel h = loc.hives();
+            int ours = inputs.match.alliance == Alliance.BLUE ? TagMap.HIVE_BLUE : TagMap.HIVE_RED;
+            flowerCarry.hiveSide = h.confidence(ours) > HiveModel.UNKNOWN ? (h.audUp(ours) ? 1 : 0) : -1;
+            if (!inputs.limelight.connected && shot.cells().full() && flowerCarry.hiveSide >= 0) {
+                flowerCarry.hiveSide ^= 1; // the last volley's TIP comes before TELEOP
+                flowerCarry.cellThirds = 0;
+            }
             hooks.world.writeCarry(flowerCarry, ctx.nowNs);
         }
     }
@@ -612,6 +623,7 @@ public final class Robot {
                 flowersPulled = flowerCarry.pulled;
                 flowersLeft = flowerCarry.left;
                 cellThirds = flowerCarry.cellThirds;
+                hiveSide = flowerCarry.hiveSide;
                 looseCount = flowerCarry.looseCount;
                 System.arraycopy(flowerCarry.looseBalls, 0, m.looseBalls, 0, looseCount);
             }
@@ -619,6 +631,7 @@ public final class Robot {
         m.flowersPulled = flowersPulled;
         m.flowersLeft = flowersLeft;
         m.cellThirds = cellThirds;
+        m.hiveSide = hiveSide;
         m.looseCount = looseCount;
     }
 

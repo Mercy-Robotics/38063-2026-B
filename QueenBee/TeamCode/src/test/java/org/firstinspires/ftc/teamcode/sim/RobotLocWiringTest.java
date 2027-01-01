@@ -18,6 +18,7 @@ import org.firstinspires.ftc.teamcode.game.TagMap;
 import org.firstinspires.ftc.teamcode.io.DriveOutputs;
 import org.firstinspires.ftc.teamcode.io.Inputs;
 import org.firstinspires.ftc.teamcode.io.MatchInputs;
+import org.firstinspires.ftc.teamcode.localization.PoseState;
 import org.firstinspires.ftc.teamcode.localization.RejectReason;
 import org.junit.Test;
 
@@ -102,6 +103,36 @@ public class RobotLocWiringTest {
             assertEquals(dps + " deg/s", run.world().options.startHeadingRad,
                     run.runner.robot.state().headingRad, Math.toRadians(0.5));
         }
+    }
+
+    /** The TELEOP INIT zeroes the Pinpoint after AUTO left it turned: that step is not a disagreement with the IMU. */
+    @Test
+    public void teleopKeepsThePinpointHeadingAfterATurnedAuto() {
+        Rig g = new Rig();
+        for (int i = 0; i < INIT_LOOPS; i++) {
+            g.r.loop();
+        }
+        g.r.phase(MatchInputs.Phase.RUNNING);
+        double start = g.r.world.chassis.headingRad;
+        for (int i = 0; i < 4000 && Math.abs(g.r.world.chassis.headingRad - start) < 0.5; i++) {
+            g.r.loop();
+        }
+        assertTrue("AUTO turned", Math.abs(g.r.world.chassis.headingRad - start) >= 0.5);
+        g.r.phase(MatchInputs.Phase.STOPPED);
+        for (int i = 0; i < INIT_LOOPS; i++) {
+            g.r.loop();
+        }
+        MatchRunner t = new MatchRunner(g.r, GoldenRuns.hooks(new SimKineticPort(), null));
+        t.kind(MatchInputs.Kind.TELEOP);
+        t.phase(MatchInputs.Phase.INIT);
+        for (int i = 0; i < 4 * INIT_LOOPS; i++) {
+            t.loop();
+        }
+        t.phase(MatchInputs.Phase.RUNNING);
+        for (int i = 0; i < INIT_LOOPS; i++) {
+            t.loop();
+        }
+        assertEquals(PoseState.HeadingSource.PINPOINT, t.robot.state().loc.headingSource);
     }
 
     @Test
