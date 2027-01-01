@@ -44,7 +44,9 @@ public final class TaskExecutor implements TaskExecution {
     /** The pull's timeout past its planned time (s). */
     public static final double PULL_PAD_S = 3.0;
     /** Up to the FLOWER, or back, takes at most this long (s) [est]. */
-    static final double DRIVE_IN_S = 2.0;
+    public static final double DRIVE_IN_S = 2.0;
+    /** A ball in the mouth is counted within this long (s) [est]. */
+    public static final double TAKE_IN_S = 0.4;
     /** Full speed: the planner times the leg into PARK that way. */
     public static final double INTO_PARK_CAP = 1.0;
     public static final double RELOCALIZE_DWELL_S = 0.5;
@@ -97,6 +99,7 @@ public final class TaskExecutor implements TaskExecution {
     private int fired;
     private int heldAtStart;
     private boolean shovelLeft;
+    private boolean atDock;
     private boolean drovenIn;
     private double driveInS;
     private boolean upAtStart;
@@ -137,6 +140,7 @@ public final class TaskExecutor implements TaskExecution {
         status = Status.RUNNING;
         phase = P_LEG;
         sub = 0;
+        atDock = false;
         drovenIn = false;
         driveInS = 0.0;
         phaseS = 0.0;
@@ -455,7 +459,7 @@ hold(goal);
             return;
         }
         if (req.webcamDead && !req.sweepClearByDriver && sup.shovel == SuperState.Shovel.STOW) {
-            driveIn(f, req, goal);
+            driveIn(f, sup, req, goal);
             return;
         }
         boolean shots = dockShot() && (sup.shovel == SuperState.Shovel.DRAIN || sup.shovel == SuperState.Shovel.HOLD);
@@ -502,24 +506,38 @@ shovelLeft |= out;
         }
     }
 
-    /** With a dead webcam: up to the FLOWER with the roller backward and back, until our own track proves the shovel's spot empty. */
-    private void driveIn(int f, Requests req, DriveGoal goal) {
+    /**
+     * With a dead webcam: up to the FLOWER with the intake on, and back, until our own track proves the shovel's spot empty.
+     * A ball in the way comes aboard; one only pushed ahead would bounce off the FLOWER and roll back under the shovel.
+     */
+    private void driveIn(int f, SuperState sup, Requests req, DriveGoal goal) {
         phaseS = 0.0;
         driveInS += lastDt;
-        if (!drovenIn) {
-            // a corner pocket ball must go out ahead of us now: pushed out later it would land on the proven spot
-            req.ask(Goal.GENTLE_REVERSE, Requests.Source.AUTO);
+        if (sup.heldCount > heldAtStart) {
+            finish(Status.FAILED); // score it first, the pull needs an empty robot
+            return;
         }
         double x = drovenIn ? PlanField.preX(f) : PlanField.dockX(f);
         double y = drovenIn ? PlanField.preY(f) : PlanField.dockY(f);
         pose(goal, x, y, PlanField.dockH(f), 0.5, TOL_M);
         goal.taskKind = TaskKind.COLLECT_SEEN.ordinal(); // not the dock: that one swings the shovel out
-        boolean there = dist(x, y) < TOL_M || driveInS > DRIVE_IN_S;
-        if (there && drovenIn) {
-            finish(Status.FAILED); // no proof: leave this FLOWER
-        } else if (there) {
-            drovenIn = true;
+        if (!atDock && !drovenIn && (dist(x, y) < TOL_M || driveInS > DRIVE_IN_S)) {
+            atDock = true;
             driveInS = 0.0;
+        }
+        if (atDock && driveInS > TAKE_IN_S) {
+            req.ask(Goal.GENTLE_REVERSE, Requests.Source.AUTO); // the corner pocket must be known empty
+            if (sup.pocketRight == SuperState.Pocket.EMPTY && driveInS > TAKE_IN_S + 0.1 || driveInS > DRIVE_IN_S) {
+                atDock = false;
+                drovenIn = true;
+                driveInS = 0.0;
+            }
+        } else if (!drovenIn) {
+            if (!atDock) { // there the intake runs on by itself to clear its throat
+                req.ask(Goal.COLLECT, Requests.Source.AUTO);
+            }
+        } else if (dist(x, y) < TOL_M || driveInS > DRIVE_IN_S) {
+            finish(Status.FAILED); // no proof: leave this FLOWER
         }
     }
 
