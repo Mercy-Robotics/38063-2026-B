@@ -9,6 +9,8 @@ public interface WorldView {
     int MAX_BALLS = 48;
     /** Robot tracks held at most (partner and two opponents). */
     int MAX_ROBOTS = 3;
+    /** A webcam frame older than this (s) does not show what is there now. */
+    double FRAME_FRESH_S = 0.5;
     /** FLOWERs on the field. */
     int FLOWERS = 4;
     /** Occupancy grid cells per side (6 in cells on the manual's 144 in field). */
@@ -105,6 +107,20 @@ public interface WorldView {
     boolean flowerFresh(int f);
 
     double flowerLastCheckS(int f);
+
+    /**
+     * How far FLOWER {@code key} (field order: red wall, rear, blue wall, audience) stands from its drawn place in the
+     * robot's pose, along x and y (m); 0 until the camera has measured it.
+     */
+    default double flowerShiftXM(int key) {
+        return 0.0;
+    }
+
+    default double flowerShiftYM(int key) {
+        return 0.0;
+    }
+    /** TeleOp: our AUTO ended with this FLOWER untouched and believed full. */
+    boolean flowerLeftByAuto(int f);
 
     // partner and bookkeeping
     PartnerPreset partnerPreset();

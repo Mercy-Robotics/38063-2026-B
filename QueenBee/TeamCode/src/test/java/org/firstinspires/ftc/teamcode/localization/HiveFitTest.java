@@ -94,4 +94,53 @@ public class HiveFitTest {
         assertTrue(rig.hives.midTip(TagMap.HIVE_RED, rig.ctx.nowNs));
         assertFalse(rig.loc.tagOut().sent);
     }
+
+    /** One frame with the red HIVE's tags this share of the way to the other state. */
+    private static void tilted(LocFixtures.Rig rig, double share) {
+        rig.hiveAudUpRed = false;
+        rig.frame();
+        double[] x = rig.ll.txNcDeg.clone();
+        double[] y = rig.ll.tyNcDeg.clone();
+        int[] ids = rig.ll.tagId.clone();
+        int n = rig.ll.tagCount;
+        rig.hiveAudUpRed = true;
+        rig.frame();
+        for (int i = 0; i < rig.ll.tagCount; i++) {
+            for (int k = 0; k < n; k++) {
+                if (ids[k] == rig.ll.tagId[i]) {
+                    rig.ll.txNcDeg[i] += share * (x[k] - rig.ll.txNcDeg[i]);
+                    rig.ll.tyNcDeg[i] += share * (y[k] - rig.ll.tyNcDeg[i]);
+                    rig.ll.txDeg[i] = rig.ll.txNcDeg[i];
+                    rig.ll.tyDeg[i] = rig.ll.tyNcDeg[i];
+                }
+            }
+        }
+    }
+
+    @Test
+    public void aSwingIsRefusedLongBeforeTheStateFitFails() {
+        LocFixtures.Rig rig = offBy(0, 0, true, false).hivesConfirmed();
+        rig.camera.onlyMask = 0xFF; // the red HIVE: the blue one's tags stay good
+        for (int i = 0; i < 100; i++) {
+            tilted(rig, 0.03); // a HIVE that rests 2 deg off is still used
+            rig.step(0.02);
+        }
+        assertEquals(RejectReason.NONE, rig.loc.tagOut().reason);
+        for (int i = 0; i < 15; i++) {
+            tilted(rig, 0.10); // 6 deg into the 60 deg swing
+            rig.step(0.02);
+        }
+        assertEquals(RejectReason.TAG_ON_MOVING_CELL, rig.loc.tagOut().reason);
+        assertTrue(rig.hives.midTip(TagMap.HIVE_RED, rig.ctx.nowNs));
+    }
+
+    @Test
+    public void noTagOfAHiveOurShotMayTipIsUsed() {
+        LocFixtures.Rig rig = offBy(0, 0, true, false).hivesConfirmed();
+        rig.camera.onlyMask = 0xFF;
+        rig.hives.expectTip(TagMap.HIVE_RED, rig.ctx.nowNs - 500_000_000L); // the ball landed before the capture
+        rig.frame();
+        rig.step(0.02);
+        assertEquals(RejectReason.TAG_ON_MOVING_CELL, rig.loc.tagOut().reason);
+    }
 }

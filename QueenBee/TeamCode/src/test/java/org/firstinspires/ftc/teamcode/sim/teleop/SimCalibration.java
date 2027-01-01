@@ -43,14 +43,6 @@ public final class SimCalibration {
         TuningShadow.bump();
     }
 
-    /** After {@link #apply}: the wall lasers' gain of the sim plant (1 V per m). */
-    public static void wallLasers() {
-        for (int f = 1; f < QbTuning.Loc.WALL_GAIN.length; f++) {
-            QbTuning.Loc.WALL_GAIN[f] = 1000.0;
-        }
-        TuningShadow.bump();
-    }
-
     /** After {@link #apply}: the shovel's feedback volts and its bench test, which a FLOWER pull needs. */
     public static void shovel() {
         QbTuning.Shovel.FB_V_AT_STOW = ShovelPlant.voltsAtServo(0.0);

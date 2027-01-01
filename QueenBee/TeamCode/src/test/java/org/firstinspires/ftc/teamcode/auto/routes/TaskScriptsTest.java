@@ -27,7 +27,8 @@ public class TaskScriptsTest {
 public void theInitMenuOrderAndTheStarts() {
     String[] ids = {TaskScripts.THREE_TIP_WALL_SWEEP, TaskScripts.THREE_TIP_GARDEN_FIRST,
             TaskScripts.THREE_TIP_PARTNER_FIRST, TaskScripts.TWO_TIPS_GARDEN_FLOWER_PARK, TaskScripts.GARDEN_SHOOT_PARK,
-            TaskScripts.FLOWER_SHOOT_PARK, TaskScripts.SHOOT_LEAVE_PARK, TaskScripts.LEAVE_PARK};
+            TaskScripts.FLOWER_SHOOT_PARK, TaskScripts.SHOOT_LEAVE_PARK, TaskScripts.LEAVE_PARK,
+            TaskScripts.TWO_TIPS_REAR, TaskScripts.THREE_TIP_RECORD};
     assertEquals(ids.length, TaskScripts.all().size());
     Task t = new Task();
     for (int i = 0; i < ids.length; i++) {
@@ -37,7 +38,7 @@ public void theInitMenuOrderAndTheStarts() {
         s.step(s.length() - 1, t);
         assertEquals(ids[i] + " ends parked", TaskKind.PARK, t.kind);
         Pose2 start = TaskScripts.startPoseIn(s);
-        if (i < 3) {
+        if (i < 3 || i >= 8) {
             assertSame(FieldPoints.GL_START, start);
         } else {
             assertEquals("front on the audience wall", -Math.PI / 2.0, start.heading, 1e-9);
@@ -75,6 +76,37 @@ public void theInitMenuOrderAndTheStarts() {
                 {TaskKind.COLLECT_GARDEN.ordinal(), Lanes.GARDEN},
                 {SHOOT_AUD, PlanField.SPOT_A2},
                 {TaskKind.PARK.ordinal(), ParkSpots.LOW}});
+    }
+
+    @Test
+    public void theRecordOrderFiresTheRearPullFromTheDock() {
+        check(TaskScripts.byId(TaskScripts.THREE_TIP_RECORD), new int[][]{
+                {SHOOT_AUD, PlanField.SPOT_GL},
+                {TaskKind.COLLECT_GARDEN.ordinal(), Lanes.GARDEN},
+                {SHOOT_REAR, PlanField.SPOT_FR_PRE},
+                {TaskKind.FLOWER_PULL.ordinal(), 1},
+                {TaskKind.FLOWER_PULL.ordinal(), 0},
+                {SHOOT_AUD, PlanField.SPOT_A2},
+                {TaskKind.COLLECT_LANE.ordinal(), Lanes.SPILL_ROW},
+                {SHOOT_AUD, PlanField.SPOT_A2},
+                {TaskKind.PARK.ordinal(), ParkSpots.LOW}});
+        assertEquals("a good shot from the rear dock", 1.0,
+                PlanField.shotQuality(PlanField.dockX(1), PlanField.dockY(1), PlanField.dockH(1), false), 1e-9);
+        assertTrue("none from the red-wall dock",
+                PlanField.shotQuality(PlanField.dockX(0), PlanField.dockY(0), PlanField.dockH(0), true) < 1.0);
+    }
+
+    @Test
+    public void rearTwoTipsPullsBeforeAnyFloorPickup() {
+        check(TaskScripts.byId(TaskScripts.TWO_TIPS_REAR), new int[][]{
+                {SHOOT_AUD, PlanField.SPOT_GL},
+                {TaskKind.FLOWER_PULL.ordinal(), 1},
+                {SHOOT_REAR, PlanField.SPOT_FR_DOCK},
+                {TaskKind.COLLECT_LANE.ordinal(), Lanes.LOADING_ROW},
+                {SHOOT_REAR, PlanField.SPOT_FR_DOCK},
+                {TaskKind.COLLECT_LANE.ordinal(), Lanes.LOADING_ROW},
+                {SHOOT_REAR, PlanField.SPOT_FR_DOCK},
+                {TaskKind.PARK.ordinal(), ParkSpots.MID}});
     }
 
     /** Each step's kind and target; every SHOOT stops to shoot, fires every ball held, and sees its CELL. */
