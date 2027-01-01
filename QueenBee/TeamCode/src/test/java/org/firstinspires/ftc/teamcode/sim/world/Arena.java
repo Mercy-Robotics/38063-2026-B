@@ -403,7 +403,7 @@ public final class Arena implements SimArena {
             double[] p = balls.press;
             int on = balls.pressOn[k];
             s.addSpring(on == 0 ? chassisBody : agentBody[on - 1], p[5 * k], p[5 * k + 1], p[5 * k + 2], p[5 * k + 3],
-                    p[5 * k + 4], SimTruth.BALL_STIFFNESS, SimTruth.BALL_COR, h);
+                    p[5 * k + 4], SimTruth.BALL_STIFFNESS, balls.truth().corPlastic, h);
         }
         s.solveVelocities();
         s.solvePositions();
