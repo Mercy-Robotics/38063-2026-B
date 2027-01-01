@@ -26,8 +26,7 @@ public final class ShotParams {
             "Shot.AUTO_FIRE_MIN_P",
             "Shot.PRESET_POLLEN_WHEEL_RAD_PER_S",
             "Shot.PRESET_HOOD_DEG",
-            "Shot.PRESET_NECTAR_WHEEL_RAD_PER_S",
-            "Indexer.DIRECTION_VERIFIED"};
+            "Shot.PRESET_NECTAR_WHEEL_RAD_PER_S"};
 
     private TuningView view;
     private final int[] slots = new int[NAMES.length];
@@ -35,8 +34,6 @@ public final class ShotParams {
     public boolean flowerLobEnabled = true;
     public boolean lobBenchPassed = false; // MEASURE
     public int calStage = 0; // MEASURE
-    /** False: the indexer gets 3 V at most, and a ball never reaches the wheels. */
-    public boolean indexerDirectionVerified = false; // MEASURE
     public boolean handShotIgnoresFix = false;
     public boolean surfaceRebuildEnabled = true;
     public double cdPollen = 0.50; // MEASURE
@@ -223,7 +220,6 @@ public final class ShotParams {
         presetPollenHoodRad = v.getDouble(slots[10]) * DEG;
         presetNectarWheelRadPerS = v.getDouble(slots[11]);
         presetNectarHoodRad = v.getDouble(slots[10]) * DEG;
-        indexerDirectionVerified = v.getBoolean(slots[12]);
     }
 
     public double cd(int piece) {
