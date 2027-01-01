@@ -11,6 +11,15 @@ import java.util.List;
 
 import org.firstinspires.ftc.teamcode.config.QbTuning;
 import org.firstinspires.ftc.teamcode.config.TuningView;
+import org.firstinspires.ftc.teamcode.core.Alerts;
+import org.firstinspires.ftc.teamcode.core.KineticPort;
+import org.firstinspires.ftc.teamcode.core.LoopContext;
+import org.firstinspires.ftc.teamcode.game.HiveModel;
+import org.firstinspires.ftc.teamcode.io.Inputs;
+import org.firstinspires.ftc.teamcode.io.Outputs;
+import org.firstinspires.ftc.teamcode.localization.PoseState;
+import org.firstinspires.ftc.teamcode.superstructure.Mechanisms;
+import org.firstinspires.ftc.teamcode.teleop.TestView;
 import org.junit.Test;
 
 public class ShotParamsTest {
@@ -144,6 +153,30 @@ public class ShotParamsTest {
             } else {
                 assertEquals(t.getName(), (1000.0 + slot) * k, f.getDouble(p), 1e-9);
             }
+        }
+    }
+
+    /** Not a shot parameter: the shot step and the motor limit read it from the view, both ways, and live. */
+    @Test
+    public void theIndexerDirectionReachesTheFeedAndTheMotorLimit() {
+        TestView v = new TestView();
+        ShotStep step = new ShotStep(new ShotParams(), v, new Alerts(), null, false, null, ShotSurfaceSource.NONE);
+        Mechanisms mech = new Mechanisms(KineticPort.NONE);
+        Inputs io = new Inputs();
+        io.hub.batteryV = 12.5;
+        io.hub.batteryFresh = true;
+        LoopContext ctx = new LoopContext();
+        Outputs out = new Outputs();
+        for (boolean verified : new boolean[] {false, true, false}) {
+            v.setBoolean("Indexer.DIRECTION_VERIFIED", verified);
+            ctx.tS += 0.02;
+            step.update(io, new PoseState(), true, true, false, new HiveModel(), ctx, false, 0.0, new ShotSolution(),
+                    new FireReasons());
+            assertEquals("feed, verified " + verified, verified ? 1.0 : 0.3, step.inputs().feedFrac, 1e-9);
+            mech.fill(v);
+            mech.run(io, ctx, out);
+            assertEquals("forward V, verified " + verified, verified ? 10.0 : 3.0, out.indexer.limited(1.0) * 12.5, 1e-9);
+            assertEquals("reverse V, verified " + verified, -3.0, out.indexer.limited(-1.0) * 12.5, 1e-9);
         }
     }
 

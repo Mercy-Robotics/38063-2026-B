@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.arch;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 
 import java.lang.reflect.Field;
@@ -14,6 +15,8 @@ import java.util.regex.Pattern;
 import org.junit.Test;
 
 import org.firstinspires.ftc.teamcode.arch.SourceScan.JavaFile;
+import org.firstinspires.ftc.teamcode.config.QbTuning;
+import org.firstinspires.ftc.teamcode.config.TuningShadow;
 import org.firstinspires.ftc.teamcode.io.OutputCache;
 
 /**
@@ -29,6 +32,7 @@ public class TunableReadsTest {
 
     static {
         ALLOWED.put("drive/PedroBridge.java", "applyTuning: read once when the follower is built (setup, whileRunning = false)");
+        ALLOWED.put("opmodes/tuning/QbGateTuning.java", "tuning OpMode: the indexer direction check, read once at INIT");
         ALLOWED.put("opmodes/tuning/QbShovelTuning.java", "tuning OpMode: the start values, read once at INIT");
     }
 
@@ -43,6 +47,22 @@ public class TunableReadsTest {
         for (String rel : ALLOWED.keySet()) {
             assertFalse(rel + " reads no live tunable: remove it from ALLOWED",
                     liveReadsIn(SourceScan.mainFile(rel)).isEmpty());
+        }
+    }
+
+    /** The value behind the allowed direct read and the view agree, off and on. */
+    @Test
+    public void theIndexerDirectionIsTheSameLiveAndInTheView() {
+        boolean was = QbTuning.Indexer.DIRECTION_VERIFIED;
+        assertFalse("shipped as not checked", was);
+        try {
+            for (boolean on : new boolean[] {false, true}) {
+                QbTuning.Indexer.DIRECTION_VERIFIED = on;
+                TuningShadow view = new TuningShadow();
+                assertEquals(on, view.getBoolean(view.slotOf("Indexer.DIRECTION_VERIFIED", 0)));
+            }
+        } finally {
+            QbTuning.Indexer.DIRECTION_VERIFIED = was;
         }
     }
 

@@ -12,4 +12,8 @@ public interface HubIO {
      * reads. {@code tS} is the loop's one logged clock reading.
      */
     void beginLoop(long loopIndex, double tS);
+
+    /** After every other output of the loop: the stops for a lost Expansion Hub's motors. */
+    default void endOutputs(boolean stopped) {
+    }
 }

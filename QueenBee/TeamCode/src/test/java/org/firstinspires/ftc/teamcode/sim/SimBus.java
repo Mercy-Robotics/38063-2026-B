@@ -148,6 +148,11 @@ final class SimBus {
         if (!cache.shouldSend(ch, value)) {
             return -1L;
         }
+        return writeNow(ch);
+    }
+
+    /** One write past the cache rules; returns the land time, or -1 when it never reaches the hub. */
+    long writeNow(int ch) {
         timing.writePhase();
         boolean ehDown = cache.hubOf(ch) == OutputCache.HUB_EH && !world.hubLink.ehFresh()
                 && world.hubLink.eh != HubLinkPlant.Mode.FROZEN;
@@ -277,9 +282,9 @@ final class SimBus {
         }
     }
 
-    /** goBILDA analog laser: 0 to 3.3 V over 0 to 3.3 m [est]; a dropout reads 0 V. */
+    /** goBILDA 3124-0001-0001 in analog mode: 0 to 3.3 V over 0 to 1000 mm (datasheet), full scale beyond; a dropout reads 0 V. */
     static final class WallVolts {
-        static final double V_PER_M = 1.0;
+        static final double V_PER_M = 3.3;
         static final double FULL_V = 3.3;
 
         private WallVolts() {

@@ -18,6 +18,8 @@ import org.firstinspires.ftc.teamcode.world.WorldView;
  * AUTO follows paths in {@code drive/PedroBridge} instead. Bounded work, no allocation per loop.
  */
 public final class NavDriveStep implements TeleOpDrive.External {
+    /** The chassis lags the command, so the path braking starts this much earlier (s) [est, sim]. */
+    private static final double LAG_S = 0.3;
     /** Re-path when an obstacle crosses the path within this time. */
     private static final double REPATH_LOOKAHEAD_S = 1.5;
     /** Keep-out radius adds this many position sigmas. */
@@ -61,6 +63,8 @@ public final class NavDriveStep implements TeleOpDrive.External {
     private double goalX = Double.NaN;
     private double goalY = Double.NaN;
     private double goalH = Double.NaN;
+    /** The finishing move's heading: a path goal may turn its heading on the way without a new path. */
+    private double poseH = Double.NaN;
     private long seq;
     private double lastRepathS = Double.NEGATIVE_INFINITY;
     private boolean finishing;
@@ -104,7 +108,10 @@ public final class NavDriveStep implements TeleOpDrive.External {
         active = true;
         cap = Math.max(0.0, Math.min(1.0, goal.speedCap));
         boolean moved = mode != m || !(StrictMath.hypot(goal.goalXM - goalX, goal.goalYM - goalY) < GOAL_MOVED_M)
-                || Math.abs(FieldFrames.wrapRad(goal.goalHeadingRad - goalH)) > 0.2;
+                || m != DriveGoal.MODE_PATH && Math.abs(FieldFrames.wrapRad(goal.goalHeadingRad - goalH)) > 0.2;
+        if (!moved && m == DriveGoal.MODE_PATH) {
+            goalH = goal.goalHeadingRad;
+        }
         if (moved) {
             mode = m;
             goalX = goal.goalXM;
@@ -113,11 +120,14 @@ public final class NavDriveStep implements TeleOpDrive.External {
             finishing = false;
             havePath = false;
             vCmd = 0.0;
-            pose.setGoal(goalX, goalY, goalH, Double.NaN, 0.0, Math.max(0.01, goal.tolM), Math.max(0.01, goal.tolRad),
-                    POSE_TIMEOUT_S, 1.0);
             if (m == DriveGoal.MODE_PATH) {
                 askPath(s, world, red, tS);
             }
+        }
+        if (moved || Math.abs(FieldFrames.wrapRad(goalH - poseH)) > 0.2) {
+            poseH = goalH;
+            pose.setGoal(goalX, goalY, goalH, Double.NaN, 0.0, Math.max(0.01, goal.tolM), Math.max(0.01, goal.tolRad),
+                    POSE_TIMEOUT_S, 1.0);
         }
         if (m == DriveGoal.MODE_PATH) {
             followPath(s, world, lastAvoid, red, tS, dtS);
@@ -188,7 +198,8 @@ public final class NavDriveStep implements TeleOpDrive.External {
         double rdy = -dirX * sn + dirY * co;
         double a = caps.alongRobot(LIFT_DOWN, rdx, rdy);
         double vFull = AccelCaps.FULL_POWER_SPEED_MPS;
-        double vProfile = Math.min(vFull, StrictMath.sqrt(2.0 * a * remaining));
+        double vProfile = Math.min(vFull,
+                a * (StrictMath.sqrt(LAG_S * LAG_S + 2.0 * remaining / a) - LAG_S)); // brakes early for the chassis lag
         double vToward = s.vxMPerS * dirX + s.vyMPerS * dirY;
         if (!(vCmd > 0.0)) {
             vCmd = Math.max(0.0, Math.min(vFull, finite(vToward) ? vToward : 0.0));

@@ -66,7 +66,12 @@ public final class QbLocalizer {
 
     // Trust limits
     private static final double LOCKED_POS_M = 0.050;
-    private static final double LOCKED_HEAD_RAD = 1.5 * DEG;
+    /**
+     * Three of these still put a ball through the CELL opening from the farthest shot, 1.83 m and 30 degrees off square
+     * (NECTAR: 0.174 m each way) and use all of it: this is no margin, P(make) is the real guard. Over the 1.5 degrees of
+     * a start against the wall, which no tag lowers at that range. 1.83 m is only PlanField.SHOT_MAX_M.
+     */
+    private static final double LOCKED_HEAD_RAD = 1.8 * DEG;
     private static final double FIX_WINDOW_S = 5.0;
     private static final double LOST_POS_M = 0.300;
 
@@ -192,6 +197,7 @@ public final class QbLocalizer {
     private double lostBestX;
     private double lostBestY;
     private double lostBestH;
+    private double lostDriverH;
     private double lostImuYaw = Double.NaN;
     private double lastImuYaw = Double.NaN;
     /** The heading is in doubt after a Pinpoint loss. */
@@ -569,6 +575,7 @@ public final class QbLocalizer {
             lostBestX = bestX;
             lostBestY = bestY;
             lostBestH = bestH;
+            lostDriverH = views.driverHeadingRad();
             lostImuYaw = lastImuYaw;
             sig.raise(LocSignals.EVT_PINPOINT_LOST);
         }
@@ -603,6 +610,8 @@ public final class QbLocalizer {
         if (accepted) {
             resetPending = false;
         }
+        double headingBefore = pinpointBack ? lostBestH : tPoseH;
+        double driverBefore = pinpointBack ? lostDriverH : views.driverHeadingRad();
         if (pinpointBack) {
             // hold the position, and apply the turn the IMU saw during the loss
             double turn = finite(lostImuYaw) && finite(lastImuYaw) ? Angles.normalize(lastImuYaw - lostImuYaw) : 0.0;
@@ -619,12 +628,15 @@ public final class QbLocalizer {
             boolean byImu = newFrame && sig.imuHealthy && finite(seedImuYaw) && finite(lastImuYaw);
             range.seed(tPoseX, tPoseY,
                     byImu ? Angles.normalize(seedH + Angles.normalize(lastImuYaw - seedImuYaw)) : tPoseH);
-            if (resetJump) {
+            if (resetJump && phase != MatchInputs.Phase.INIT && !sig.ownInitZero) {
                 unc.inflate(RESET_INFLATE_POS_M, RESET_INFLATE_POS_M, RESET_INFLATE_HEAD_RAD);
             }
         } else {
             return;
         }
+        // the views follow the raw odometry: without this, Pedro drives on from the old frame
+        views.reset();
+        views.setDriverForward(driverBefore + Angles.normalize(range.bestH() - headingBefore), driverSource(sig));
         relocalized = true;
         clearStep();
     }
@@ -866,6 +878,10 @@ public final class QbLocalizer {
             if (tagOut.accepted) {
                 tags.noteCorrection(cdx, cdy);
             }
+            double drag = tags.takeSuspectM();
+            if (drag > 0.0) {
+                unc.inflate(drag, drag, 0.0); // the claimed sigma covers what the moving tags did
+            }
         }
         prevBestValid = true;
     }
@@ -906,8 +922,12 @@ public final class QbLocalizer {
         return thenNs == NEVER ? Double.POSITIVE_INFINITY : Math.max(0.0, (nowNs - thenNs) * 1e-9);
     }
 
+    private double driverSource(LocSignals sig) {
+        return imuMode(sig) && finite(lastImuYaw) ? lastImuYaw : oh;
+    }
+
     private void updateViews(OdometryInputs odo, LocSignals sig) {
-        double driverSource = imuMode(sig) && finite(lastImuYaw) ? lastImuYaw : oh;
+        double driverSource = driverSource(sig);
         if (sig.headingMode != lastHeadingMode) {
             views.setDriverForward(views.driverHeadingRad(), driverSource); // no jump on the switch
             lastHeadingMode = sig.headingMode;

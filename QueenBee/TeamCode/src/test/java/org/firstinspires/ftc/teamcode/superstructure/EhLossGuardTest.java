@@ -73,6 +73,7 @@ public class EhLossGuardTest {
         r.req.clear();
         r.req.ask(Goal.COLLECT, Requests.Source.DRIVER);
         for (int k = 0; k < 100; k++) {
+            r.in.turret.rawCounts += Math.round(r.out.turret.power * 300.0); // the Control Hub's turret still turns
             r.loop();
             assertTrue(r.s().ehLost);
             assertEquals(0.0, r.out.intake.rollerPower, 0.0);

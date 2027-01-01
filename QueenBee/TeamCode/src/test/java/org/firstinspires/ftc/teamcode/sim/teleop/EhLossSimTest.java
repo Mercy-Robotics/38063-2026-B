@@ -20,7 +20,7 @@ import org.junit.rules.ExternalResource;
 public class EhLossSimTest {
     static final long SEED = 5301L;
     static final double DOWN_S = 5.0;
-    static final long LOOP_LIMIT_NS = 40_000_000L;
+    static final long LOOP_LIMIT_NS = 35_000_000L;
 
     @Rule
     public final ExternalResource calibration = SimCalibration.rule();
@@ -64,9 +64,9 @@ public class EhLossSimTest {
         };
         run.perLoop(() -> {
             boolean lost = !run.world.ehFresh();
-            // the loss must not slow the loops; the sim's own rare 45 ms stalls come in every match
+            // the loss must not slow the loops: every loop counts, less the random stall the sim itself added to it
             if (lost && lastNs[0] != Long.MIN_VALUE && run.probeLoops == probesSeen[0]) {
-                maxLoopNs[0] = Math.max(maxLoopNs[0], run.nowNs() - lastNs[0]);
+                maxLoopNs[0] = Math.max(maxLoopNs[0], run.nowNs() - lastNs[0] - run.runner.timing.lastSpikeNs());
             }
             if (lost && run.probeLoops != probesSeen[0]) {
                 probeTravelM[0] = Math.max(probeTravelM[0], Math.hypot(run.x() - lastXy[0], run.y() - lastXy[1]));

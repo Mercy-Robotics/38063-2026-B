@@ -5,11 +5,13 @@ import org.firstinspires.ftc.teamcode.config.TuningView;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.firstinspires.ftc.teamcode.core.KineticPort;
 import org.firstinspires.ftc.teamcode.core.LoopContext;
+import org.firstinspires.ftc.teamcode.drive.DockController;
 import org.firstinspires.ftc.teamcode.game.BallType;
 import org.firstinspires.ftc.teamcode.game.RuleGuards;
 import org.firstinspires.ftc.teamcode.io.Inputs;
 import org.firstinspires.ftc.teamcode.io.MatchInputs;
 import org.firstinspires.ftc.teamcode.io.Outputs;
+import org.firstinspires.ftc.teamcode.nav.avoid.StaticKeepOuts;
 import org.firstinspires.ftc.teamcode.shot.FireMode;
 import org.firstinspires.ftc.teamcode.subsystems.Intake;
 import org.firstinspires.ftc.teamcode.subsystems.Shooter;
@@ -38,6 +40,10 @@ public final class Superstructure implements SuperStep {
         public boolean nearHive;
     }
 
+    /** An indexer reverse that does not turn the motor ends after this long (s): a stall loads QB-IDX-03. MEASURE */
+    public static final double INDEXER_REVERSE_STALL_S = 0.2;
+    /** The next indexer reverse waits this long after three stalled ones in a row (s). */
+    public static final double INDEXER_REVERSE_PAUSE_S = 2.0;
     private static final double TURRET_CPR = QbConfig.Turret.COUNTS_PER_RAD;
     private static final double TURRET_RANGE_RAD = 3.543;
     private static final double LIFT_RANGE_LOW_M = -0.005;
@@ -90,6 +96,9 @@ public final class Superstructure implements SuperStep {
     private Goal lastGoal = Goal.IDLE;
     private double goalSinceS;
     private double lastIntakeCmd;
+    /** The roller backward this long pushes a corner pocket ball out (s). MEASURE */
+    static final double POCKET_REVERSE_S = 0.3;
+    private double emptyReverseS;
     private double lastIndexerCmd;
     private double lastLiftCmd;
     private double lastTurretCmd;
@@ -101,10 +110,15 @@ public final class Superstructure implements SuperStep {
     private boolean dipShotPending;
     /** A rule stop (G403, G404) or a stop ask. */
     private boolean stopAll;
+    /** The clearance guard held the shovel back last loop. */
+    private boolean shovelBlocked;
     private double loopTS;
 
     public Superstructure(KineticPort port) {
         mech = new Mechanisms(port);
+        indexerJam.unjamMaxPower = 0.4;
+        indexerJam.reverseStallS = INDEXER_REVERSE_STALL_S;
+        indexerJam.reversePauseS = INDEXER_REVERSE_PAUSE_S;
         shovel = new ShovelMachine(mech.shovel);
         rules.setFlowerUnlockMarginS(FLOWER_UNLOCK_MARGIN_S);
     }
@@ -138,6 +152,7 @@ public final class Superstructure implements SuperStep {
         goalSinceS = tS;
         dipShotPending = false;
         carryTried = false;
+        shovelBlocked = false;
         wheelOverride = Double.NaN;
     }
 
@@ -168,12 +183,19 @@ public final class Superstructure implements SuperStep {
         mech.shovel.read(in.shovel, dt);
         s.pocketLeft = pocketOf(mech.intake.pocket());
         if (init && req.countEntry >= 0) {
-            // the right pocket has no sensor: only an INIT entry of 0 states it empty
-            s.pocketRight = req.countEntry == 0 ? SuperState.Pocket.EMPTY : SuperState.Pocket.UNKNOWN;
+            // the right pocket has no sensor: an INIT entry of 0 states it empty, and AUTO pre-loads go in the lane
+            s.pocketRight = req.countEntry == 0 || in.match.opModeKind == MatchInputs.Kind.AUTO ? SuperState.Pocket.EMPTY : SuperState.Pocket.UNKNOWN;
         }
-        if (started && (lastIntakeCmd > 0.0 || mech.indexer.s1PassStart())) {
-            // a ball may sit in the right pocket now
+        if (started && !shovel.docked() && (lastIntakeCmd > 0.0 || mech.indexer.s1PassStart())) {
+            // a ball may sit in the right pocket now; a pull's own drain feeds only the counted stack
             s.pocketRight = SuperState.Pocket.UNKNOWN;
+        }
+        if (started) {
+            // four in the lane leave none for the pocket, and a reverse run empties it
+            emptyReverseS = lastIntakeCmd < 0.0 && s.countKnown && s.heldCount == 0 ? emptyReverseS + dt : 0.0;
+            if (s.countKnown && s.heldCount >= RuleGuards.MAX_CONTROL || emptyReverseS >= POCKET_REVERSE_S) {
+                s.pocketRight = SuperState.Pocket.EMPTY;
+            }
         }
 
         degraded.update(in, eh.lost());
@@ -194,7 +216,8 @@ public final class Superstructure implements SuperStep {
         if (stopAll) {
             g = Goal.IDLE;
         }
-        if (g != lastGoal) {
+        boolean pressed = g != lastGoal;
+        if (pressed) {
             goalSinceS = t;
             lastGoal = g;
         }
@@ -235,13 +258,13 @@ public final class Superstructure implements SuperStep {
 
         // the driver's reverse hold is the jam tool: it clears that motor's fault
         if (g == Goal.EJECT_ROLLER || g == Goal.GENTLE_REVERSE) {
-            intakeJam.clearFaultByDriver();
+            intakeJam.clearFaultByDriver(t);
         }
-        if (g == Goal.EJECT_INDEXER || g == Goal.GENTLE_REVERSE) {
-            indexerJam.clearFaultByDriver();
+        if (pressed && (g == Goal.EJECT_INDEXER || g == Goal.GENTLE_REVERSE)) { // one try a press: a stall faults again
+            indexerJam.clearFaultByDriver(t);
         }
         if (g == Goal.EJECT_FLYWHEEL) {
-            flywheelJam.clearFaultByDriver();
+            flywheelJam.clearFaultByDriver(t);
         }
         updateJams(in, s, t, stale);
         // a burst pauses the lane; a fault stops only its own motor
@@ -253,7 +276,7 @@ public final class Superstructure implements SuperStep {
 
         int limit = s.limitCount();
         // this loop's dock facts, before the machines read them
-        fillDockArgs(req);
+        fillDockArgs(state, req);
         fillFacts(s);
 
         boolean collect = g == Goal.COLLECT && started && !rules.intakeOff();
@@ -263,7 +286,10 @@ public final class Superstructure implements SuperStep {
             s.refuse(Goal.COLLECT, cr);
             collect = false;
         }
-        fillIndex(in, req, s, t, collect, jamClearing, g);
+        // the pull's roller: up to speed from the dock on, until 4 are aboard
+        boolean pulling = started && !rules.intakeOff() && (shovel.state() == SuperState.Shovel.SEAT
+                || shovel.state() == SuperState.Shovel.DRAIN);
+        fillIndex(in, req, s, t, collect || pulling, jamClearing, g);
         index.update(indexArgs, s);
         s2.update(t, mech.indexer.s1PassStart(), mech.indexer.s2Rising(), mech.indexer.s2Blocked(),
                 index.indexerPower() > 0.0, gate.state() != GateCrank.State.IDLE, fire.dipWithoutEdge());
@@ -305,7 +331,9 @@ public final class Superstructure implements SuperStep {
         setTurret(state, s, turretNow, liftNow, hoodValid);
         double liftCmd = setLift(turretNow, liftNow, hoodValid);
         setHoodAndWheel(s, g, turretNow, liftNow, liftCmd, hoodValid);
-        guardShovel(liftNow, liftCmd, turretNow, hoodValid);
+        if (!shovelArgs.stopped) { // the guard's none() would cancel the freeze
+            guardShovel(liftNow, liftCmd, turretNow, hoodValid);
+        }
         setRollers(s, g, t);
         mech.turretZeroValid = zero.valid();
         mech.turretOffsetCounts = zero.offsetCounts();
@@ -384,6 +412,7 @@ public final class Superstructure implements SuperStep {
         r.zeroValid = zero.valid();
         r.raw = raw;
         r.rawValid = rawValid;
+        r.encoderDead = zero.encoderDead();
         r.countsPerS = in.turret.rawCountsPerS;
         r.angleRad = turretNow;
         r.shotPending = fire.state() != SuperState.Fire.IDLE && fire.state() != SuperState.Fire.DONE
@@ -481,6 +510,7 @@ public final class Superstructure implements SuperStep {
         f.liftMoving = lift.state() == SuperState.Lift.MOVING || lift.state() == SuperState.Lift.REZERO;
         f.shovelPose = shovel.pose();
         f.docked = shovel.docked();
+        f.shotsWithShovelOut = shovel.shotsWithShovelOut();
         f.limitCount = s.limitCount();
         f.gateFault = s.gateFault;
         f.ehLost = eh.lost();
@@ -511,13 +541,17 @@ public final class Superstructure implements SuperStep {
         x.s2Falling = mech.indexer.s2Falling();
         x.s2Blocked = mech.indexer.s2Blocked();
         x.rollerTicks = eh.stale() ? Double.NaN : in.indexer.rollerCounts;
+        x.intakeTicks = eh.stale() ? Double.NaN : in.intake.rollerCounts;
         x.feeding = fire.state() == SuperState.Fire.FEED_ONE;
+        x.spinUp = req.fireAsked && !req.holdFire && (g == Goal.SCORE || g == Goal.MANUAL || autoShot(req, g))
+                && aim.wheelCmdRadPerS() > 0.0 && mech.shooter.wheelRadPerS() > SPIN_UP_WHEEL * aim.wheelCmdRadPerS();
         x.overCurrent = in.intake.overCurrent || in.indexer.overCurrent;
         x.reverseRoller = g == Goal.EJECT_ROLLER;
         x.gentleReverse = g == Goal.GENTLE_REVERSE;
         x.reverseIndexer = g == Goal.EJECT_INDEXER;
         x.jamClearing = jamClearing;
         // INIT only: an entry sent again after START would undo every counted ball
+        x.entryPollen = in.match.opModeKind == MatchInputs.Kind.AUTO;
         x.countEntry = in.match.phase == MatchInputs.Phase.INIT && !in.match.started ? req.countEntry
                 : Requests.NO_COUNT_ENTRY;
         x.countCap = s2.cap(RuleGuards.MAX_CONTROL);
@@ -545,6 +579,9 @@ public final class Superstructure implements SuperStep {
         a.presetReset = req.presetReset;
         a.piece = s.queue.size() > 0 ? s.queue.type(0) : BallType.UNKNOWN;
         a.sol = state.shot;
+        a.track = true;
+        a.omegaRadPerS = state.omegaRadPerS;
+        a.robotSpeedMps = StrictMath.hypot(state.vxMPerS, state.vyMPerS);
         a.turretRad = turretNow;
         a.hoodRad = mech.shooter.hoodRad();
         a.hoodFeedbackValid = hoodValid;
@@ -598,6 +635,24 @@ public final class Superstructure implements SuperStep {
         }
     }
 
+    /** Raise for a volley when the solver scores the other height better than this. */
+    public static double LIFT_GAIN = Double.parseDouble(System.getProperty("liftGain", "-9"));
+    private boolean liftUpChosen;
+    private int volleyStartLaunches;
+
+    /** The height is chosen before the first ball and kept until the volley ends. */
+    private boolean autoLift(RobotState state, Requests req, SuperState s, Goal g) {
+        // clearance rule CI-1: the lift stays down while the shovel is out
+        boolean volley = g == Goal.SCORE && s.limitCount() > 0 && !req.liftLow && req.shovel == Requests.ShovelAsk.NONE;
+        if (!volley || state.shot.nextCell) {
+            volleyStartLaunches = s.launchCount; // the held balls are a new volley, at the other CELL
+        }
+        liftUpChosen = volley && (liftUpChosen || s.launchCount == volleyStartLaunches && state.shot.feasible
+                && interlocks.liftMove(facts) == Refusal.NONE
+                && state.shot.liftAdviceScore > LIFT_GAIN);
+        return liftUpChosen;
+    }
+
     private void fillLift(Inputs in, RobotState state, Requests req, SuperState s, Goal g, double t, boolean started,
                           boolean init, boolean stale) {
         LiftMachine.In l = liftArgs;
@@ -608,8 +663,10 @@ public final class Superstructure implements SuperStep {
         l.countsPerS = in.lift.rawCountsPerS;
         l.fresh = !stale && in.lift.connected;
         Refusal r = interlocks.liftMove(facts);
-        l.shovelClear = r == Refusal.NONE && !fire.feeding();
-        l.upHold = req.liftUpHold && g == Goal.MANUAL;
+        // a bail that fell waits for the lift zero, so the zero cannot wait for the bail: down is toward clearance
+        boolean shovelWaits = r == Refusal.LIFT_SHOVEL_OUT && !lift.zeroValid() && shovelBlocked && !shovel.docked();
+        l.shovelClear = (r == Refusal.NONE || shovelWaits) && !fire.feeding();
+        l.upHold = req.liftUpHold && g == Goal.MANUAL || autoLift(state, req, s, g);
         l.robotSpeedMps = StrictMath.hypot(state.vxMPerS, state.vyMPerS);
         l.forceDown = g == Goal.FLOWER || req.forcedParkActive() || g == Goal.PARK;
         l.rezeroAsked = eh.rezeroLift();
@@ -623,7 +680,11 @@ public final class Superstructure implements SuperStep {
         ShovelMachine.In x = shovelArgs;
         x.tS = t;
         x.started = started;
-        x.pullAsked = g == Goal.FLOWER && req.shovel != Requests.ShovelAsk.NONE;
+        boolean pullShots = g == Goal.SCORE && req.shovel == Requests.ShovelAsk.PULL_AND_SHOOT;
+        x.readyAsked = req.shovel == Requests.ShovelAsk.READY;
+        x.shotsAsked = pullShots || g == Goal.SCORE && x.readyAsked;
+        x.pullAsked = pullShots || g == Goal.FLOWER && (req.shovel == Requests.ShovelAsk.FLOWER_PULL
+                || req.shovel == Requests.ShovelAsk.MANUAL_HAND);
         x.collectAsked = g == Goal.COLLECT;
         x.reverseAsked = g == Goal.EJECT_ROLLER || g == Goal.GENTLE_REVERSE;
         x.held = limit;
@@ -639,6 +700,8 @@ public final class Superstructure implements SuperStep {
         x.forcedPark = req.forcedParkActive();
         x.drainFitsBeforePark = dock.drainFitsBeforePark;
         x.disabled = degraded.disableShovel;
+        x.stopped = stopAll || degraded.fatal();
+        x.blocked = shovelBlocked;
         x.liftDown = lift.zeroValid() && lift.down();
         x.s2Fault = s.s2Fault;
         x.intakeForward = index.intakePower() > 0.0;
@@ -656,9 +719,14 @@ public final class Superstructure implements SuperStep {
         }
     }
 
-    private void fillDockArgs(Requests req) {
+    private void fillDockArgs(RobotState state, Requests req) {
         ShovelMachine.In x = shovelArgs;
         x.beyondDockM = dock.beyondDockM;
+        if (Double.isNaN(x.beyondDockM) && state.poseValid && (shovel.docked()
+                || shovel.state() == SuperState.Shovel.SWEEP_OUT || req.shovel == Requests.ShovelAsk.READY)) {
+            // no dock drive, and the shovel is out or about to be: the pose says when it may swing
+            x.beyondDockM = StaticKeepOuts.nearestFlowerM(state.xM, state.yM) - DockController.ESTIMATE_DEPTH_M;
+        }
         x.sweepClear = req.sweepClearByDriver;
         x.docked = dock.docked;
         x.lateralOffsetM = dock.lateralOffsetM;
@@ -671,7 +739,7 @@ public final class Superstructure implements SuperStep {
             return;
         }
         Refusal r = interlocks.turretAim(facts);
-        if (r != Refusal.NONE || !aim.hasSetpoints() || Double.isNaN(turretNow)) {
+        if (r != Refusal.NONE || !aim.hasTurretSetpoint() || Double.isNaN(turretNow)) {
             if (r != Refusal.NONE && aim.state() != SuperState.Aim.STOWED) {
                 s.refuse(Goal.SCORE, r);
             }
@@ -720,13 +788,13 @@ public final class Superstructure implements SuperStep {
         if (g == Goal.EJECT_FLYWHEEL) {
             mech.shooter.spin(0.0, false);
             wheelOverride = -0.5; // the B hold
-        } else if (aim.hasSetpoints() && !degraded.disableShooter && flywheelJam.clear() != JamWatch.Clear.FAULT) {
+        } else if (aim.hasShooterSetpoints() && !degraded.disableShooter && flywheelJam.clear() != JamWatch.Clear.FAULT) {
             mech.shooter.spin(aim.wheelCmdRadPerS(), aim.nectarBand());
         } else {
             mech.shooter.spin(0.0, false);
         }
         double hoodNow = hoodNowRad(hoodValid);
-        if (aim.hasSetpoints() && !degraded.disableHood && !hoodRange.latched()) {
+        if (aim.hasShooterSetpoints() && !degraded.disableHood && !hoodRange.latched()) {
             // an unknown turret angle stays NaN: the clamp fails closed and the hood holds
             mech.shooter.hood(clamp.clampHood(aim.hoodCmdRad(), hoodNow, liftNow, liftCmd, turretNow, shovel.pose()));
         } else {
@@ -749,21 +817,33 @@ public final class Superstructure implements SuperStep {
     private void guardShovel(double liftNow, double liftCmd, double turretNow, boolean hoodValid) {
         ShovelPose target = shovel.targetPose();
         ShovelPose now = shovel.pose();
+        shovelBlocked = false;
         if (target == now && !now.isOut()) {
             return;
         }
-        // an unknown turret angle stays NaN: the check fails closed
-        if (!clamp.shovelAllowed(target, now, liftNow, liftCmd, turretNow, hoodNowRad(hoodValid))) {
+        double hoodNow = hoodNowRad(hoodValid);
+        // a lost turret zero must not strand a bail that is out: the re-home and the park wait for it
+        boolean clear = Double.isNaN(turretNow)
+                ? clamp.shovelAllowedAtEveryTurret(target, now, liftNow, liftCmd, hoodNow)
+                : clamp.shovelAllowed(target, now, liftNow, liftCmd, turretNow, hoodNow);
+        if (!clear) {
             // send nothing new; the last pulse (or limp) stays
             mech.shovel.none();
+            shovelBlocked = true;
         }
     }
+
+    /** The indexer spins up against the gate once the wheel has this share of its speed: it needs 0.3 s, the wheel more. */
+    private static final double SPIN_UP_WHEEL = 0.9;
+    /** A stalled indexer motor can crack QB-IDX-03 above these powers. */
+    static final double INDEXER_MAX_FORWARD = 0.8333; // 10 V of 12
+    static final double INDEXER_MAX_REVERSE = 0.35;
 
     private void setRollers(SuperState s, Goal g, double t) {
         double ip = index.intakePower();
         double xp = index.indexerPower();
         double ov = gate.indexerOverride();
-        if (!Double.isNaN(ov)) {
+        if (!Double.isNaN(ov) && indexArgs.indexerOk) {
             xp = ov;
         }
         if (g.isEject() && t - goalSinceS >= EJECT_MAX_S - 1e-9) {
@@ -778,7 +858,7 @@ public final class Superstructure implements SuperStep {
         ip = intakeJam.apply(t, ip);
         xp = indexerJam.apply(t, xp);
         mech.intakePower = eh.lost() ? 0.0 : ip;
-        mech.indexerPower = eh.lost() ? 0.0 : xp;
+        mech.indexerPower = eh.lost() ? 0.0 : Math.max(-INDEXER_MAX_REVERSE, Math.min(INDEXER_MAX_FORWARD, xp));
         mech.gatePower = gate.power();
         mech.escapementRad = escapement.commandRad();
     }

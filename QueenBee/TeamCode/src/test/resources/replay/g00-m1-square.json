@@ -1,12 +1,12 @@
 {
-  "reason": "Escapement servo on CH servo 4 (approved CAD 2026-12-20): IndexerOutputs gains the escapement fields, the visor IO fields are gone",
+  "reason": "the indexer gets 3 V until its direction is checked",
   "mode": "g00-m1-square",
   "seed": 38063,
   "timing": "CHARGED",
-  "loops": 606,
-  "bytes": 386482,
-  "sha256": "e1ea8e9dad145186dedba245d47a3305e88200b08c2723e03b67493071098d1b",
+  "loops": 610,
+  "bytes": 474049,
+  "sha256": "154fbe67534543889777ed6fc57460c4274f743c0ea254f8bd56a96903c377d8",
   "squareDone": true,
   "legEnds": ["ARRIVED", "ARRIVED", "ARRIVED", "ARRIVED"],
-  "endTruthM": [0.9002, 0.8968, 0.0011]
+  "endTruthM": [0.9000, 0.8952, 0.0003]
 }

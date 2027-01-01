@@ -32,6 +32,7 @@ public final class SimTiming {
     private boolean inWritePhase;
     private long loops;
     private long spikes;
+    private long lastSpikeNs;
     private long computeNsThisLoop;
     /** Compute per loop, ms (the table's, or an override for the FL-02 mix check). */
     private double computeMs;
@@ -127,6 +128,7 @@ public final class SimTiming {
             return loopStartNs + IDEAL_PERIOD_NS;
         }
         long end = cursorNs + overheadNs;
+        long before = end;
         if (costs.spikesMeasured()) {
             if (noise.chance(costs.spikeRate())) {
                 end += (long) (costs.spikeSizeMs(noise.uniform()) * 1e6);
@@ -136,6 +138,7 @@ public final class SimTiming {
             end += (long) (noise.uniform(SPIKE_MIN_MS, SPIKE_MAX_MS) * 1e6);
             spikes++;
         }
+        lastSpikeNs = end - before;
         return Math.max(loopStartNs + floorNs, end);
     }
 
@@ -147,6 +150,11 @@ public final class SimTiming {
     /** Spikes drawn so far (CHARGED). */
     public long spikes() {
         return spikes;
+    }
+
+    /** The random stall the sim added to the last loop, ns (0 without one). */
+    public long lastSpikeNs() {
+        return lastSpikeNs;
     }
 
     /** The words the run summary uses for the cost source. */

@@ -4,6 +4,7 @@ import org.firstinspires.ftc.teamcode.config.TuningView;
 import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 import org.firstinspires.ftc.teamcode.core.LoopContext;
 import org.firstinspires.ftc.teamcode.game.HiveModel;
+import org.firstinspires.ftc.teamcode.game.TagMap;
 import org.firstinspires.ftc.teamcode.io.DriveOutputs;
 import org.firstinspires.ftc.teamcode.io.HubInputs;
 import org.firstinspires.ftc.teamcode.io.ImuInputs;
@@ -137,6 +138,11 @@ public final class LocalizationStep {
         ImuInputs imu = in.imu;
         running = m.phase == MatchInputs.Phase.RUNNING;
         auto = m.opModeKind == MatchInputs.Kind.AUTO;
+        if (auto && !running) {
+            // the field is set with red's audience CELL and blue's rear CELL up (EFG 11.1); tags confirm or correct it
+            hives.assume(TagMap.HIVE_RED, true);
+            hives.assume(TagMap.HIVE_BLUE, false);
+        }
         sig.beginLoop();
         odoReq.safe();
         imuReq.safe();
@@ -151,6 +157,11 @@ public final class LocalizationStep {
                 tiltRefPending = true;
                 heading.setSeed();
             }
+        }
+        if (auto && !running) {
+            // field setup puts red's audience CELL and blue's rear CELL up (EFG 11.1); tags confirm or correct it
+            hives.assume(TagMap.HIVE_RED, true);
+            hives.assume(TagMap.HIVE_BLUE, false);
         }
         // the TeleOp INIT confirm with no start pose: arms the gyro zero, seeds nothing
         if (confirmPending) {
