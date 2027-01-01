@@ -448,7 +448,8 @@ final class SdkDev {
                 out[0] = Math.round(n.red * 65535f); // gain 1: the raw counts again
                 out[1] = Math.round(n.green * 65535f);
                 out[2] = Math.round(n.blue * 65535f);
-                out[3] = Math.round(n.alpha * 65535f);
+                // not n.alpha: the SDK normalizes that one as 1 - 65535 / (mean^2 + 65535). alpha() is the mean
+                out[3] = ((int) out[0] + (int) out[1] + (int) out[2]) / 3;
             } else {
                 out[0] = c.red();
                 out[1] = c.green();
