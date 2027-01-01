@@ -3,23 +3,92 @@ package org.firstinspires.ftc.teamcode.sim.ball;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 
 /**
- * The ball path as one dimension from mouth to wheels: balls move at the driven surface speed, never overlap, and
- * stop at the gate. One ball passes per gate opening. Lane length and S1 station are [est]; column heights are CAD
- * [VERIFY]. S2 edges are exact to the step.
+ * The ball path as one dimension from the robot's front to the wheels: balls move at the driven surface speed, never
+ * overlap, and stop at the gate. One ball passes per gate opening. It follows the CAD: the level lane, the elbow's arc,
+ * and the column. S2 edges are exact to the step.
  */
 public final class IndexerPath {
-    /** Lane length from the mouth to the elbow (m) [est]. */
-    public static final double LANE_END_S = 0.20;
-    /** The intake roller drives a ball below this (m) [est]. */
-    public static final double MOUTH_DRIVE_END_S = 0.06;
-    /** S1's window center (m) and half width (a 30 mm window,  [est]). */
-    public static final double S1_S = 0.05;
+    /** The elbow's center-line radius (CAD: outer wall 130.5 less half of the 100 mm column, +/-3). */
+    static final double ELBOW_R_M = 0.082;
+    /** Where the lane meets the elbow, and the elbow the column. */
+    static final double ELBOW_START_S = IntakeCapture.HALF_LENGTH_M - QbConfig.Turret.AXIS_X_M - ELBOW_R_M;
+    static final double ELBOW_END_S = ELBOW_START_S + 0.5 * Math.PI * ELBOW_R_M;
+    /** Path position of a ball in the column: this plus its height above {@code COLUMN_SHAFT_Z_M}. */
+    public static final double LANE_END_S = ELBOW_END_S - ELBOW_R_M;
+    /** The intake motor drives a ball below this (m): halfway from its vectoring wheels to the lane shaft (CAD). */
+    public static final double MOUTH_DRIVE_END_S = IntakeCapture.HALF_LENGTH_M
+            - 0.5 * (QbConfig.Intake.S3_CENTER_X_M + QbConfig.Indexer.LANE_SHAFT_X_M);
+    /** S1's window center (m; CAD x 40.5 mm) and half width (a 30 mm window,  [est]). */
+    public static final double S1_S = IntakeCapture.HALF_LENGTH_M - 0.0405;
     public static final double S1_HALF_WINDOW_M = 0.015;
     /** S2's beam on the path (the CAD beam height up the column). */
     public static final double S2_S = LANE_END_S + (QbConfig.Indexer.S2_BEAM_Z_M - QbConfig.Indexer.COLUMN_SHAFT_Z_M);
     /** The wheels' pinch: a ball reaching this is launched (the column top). */
     public static final double LAUNCH_S = LANE_END_S + (QbConfig.Indexer.COLUMN_TOP_Z_M
             - QbConfig.Indexer.COLUMN_SHAFT_Z_M);
+    /** The kicker's two 48 mm wheels: their axles' distance from the column's center line (CAD). */
+    static final double KICKER_HALF_GAP_M = 0.0545;
+    static final double KICKER_R_M = 0.024;
+
+    /** Where the kicker lets a ball of radius {@code r} go: above it the ball flies free up the guides to the wheels. */
+    static double kickS(double r) {
+        double d = KICKER_R_M + r;
+        return LANE_END_S + QbConfig.Indexer.KICKER_Z_M - QbConfig.Indexer.COLUMN_SHAFT_Z_M
+                + Math.sqrt(d * d - KICKER_HALF_GAP_M * KICKER_HALF_GAP_M);
+    }
+
+    /** How far under the main shaft the top roller first touches a ball of radius {@code r} and pulls it in (m). */
+    static double rollerReach(double r) {
+        double d = 0.5 * QbConfig.Shooter.ROLLER_DIAMETER_M + r;
+        double x = QbConfig.Shooter.ROLLER_REST_X_M;
+        return Math.sqrt(d * d - x * x) - (QbConfig.Shooter.ROLLER_REST_Z_M - QbConfig.Shooter.MAIN_SHAFT_Z_M);
+    }
+
+    /** Where the wheels take a ball now: {@link #LAUNCH_S}, or the real height with the lift in the physical mode. */
+    double pinchS = LAUNCH_S;
+
+    /** The wheels' height above the column with the lift at {@code liftM}, on the path. */
+    static double pinchS(double liftM) {
+        return LANE_END_S + QbConfig.Shooter.MAIN_SHAFT_Z_M + liftM - QbConfig.Indexer.COLUMN_SHAFT_Z_M;
+    }
+
+    /** A path position's robot-frame x (m). */
+    public static double xAt(double s) {
+        if (s <= ELBOW_START_S) {
+            return IntakeCapture.HALF_LENGTH_M - s;
+        }
+        return QbConfig.Turret.AXIS_X_M + (s >= ELBOW_END_S ? 0.0
+                : ELBOW_R_M * (1.0 - StrictMath.sin((s - ELBOW_START_S) / ELBOW_R_M)));
+    }
+
+    /** A path position's height above the lane's center line (m). */
+    public static double upAt(double s) {
+        return s <= ELBOW_START_S ? 0.0 : s >= ELBOW_END_S ? s - LANE_END_S
+                : ELBOW_R_M * (1.0 - StrictMath.cos((s - ELBOW_START_S) / ELBOW_R_M));
+    }
+
+    /** The nearest place to {@code s} for a ball behind (dir -1) or ahead (+1), centers {@code gap} apart in a straight line. */
+    static double next(double s, double gap, int dir) {
+        double near = s + dir * gap;
+        if (Math.min(s, near) >= ELBOW_END_S || Math.max(s, near) <= ELBOW_START_S) {
+            return near;
+        }
+        double x = xAt(s);
+        double up = upAt(s);
+        double far = s + 1.5 * dir * gap;                // the arc is never this much shorter across
+        for (int i = 0; i < 20; i++) {
+            double mid = 0.5 * (near + far);
+            double dx = xAt(mid) - x;
+            double dz = upAt(mid) - up;
+            if (dx * dx + dz * dz < gap * gap) {
+                near = mid;
+            } else {
+                far = mid;
+            }
+        }
+        return far;
+    }
+
     /** Most balls the path can hold. */
     public static final int MAX = 8;
     /** Edges kept for {@link #s2BlockedAt}. */
@@ -81,17 +150,24 @@ public final class IndexerPath {
 
     /** True if a ball of radius {@code r} can enter at the mouth now (no ball within its reach). */
     public boolean canEnter(double r) {
+        return canEnter(r, 0.0);
+    }
+
+    /** The same at {@code s}. */
+    boolean canEnter(double r, double s) {
         if (count >= MAX) {
             return false;
         }
         Ball back = count == 0 ? null : balls[count - 1];
-        return back == null || back.s - back.radius() - r >= 0.0;   // the new ball's center at 0 fits behind it
+        return back == null || back.s - back.radius() - r >= s;     // the new ball fits behind it
     }
 
     /** Adds a ball at the mouth ({@code s = 0}), or at {@code s} when the path has room. */
     public void enter(Ball b, double s, long nowNs) {
         b.where = Ball.Where.PATH;
         b.s = s;
+        b.riseMps = Double.NaN;
+        b.lively = false;
         b.s1EnterNs = Long.MIN_VALUE;
         b.s1ExitNs = Long.MIN_VALUE;
         // insert keeping the order (front first)
@@ -107,7 +183,7 @@ public final class IndexerPath {
 
     /** Puts {@code n} balls in the path at their rest positions behind P1 (a preloaded robot). */
     public void preload(Ball b, long nowNs) {
-        double s = count == 0 ? p1(b.radius()) : balls[count - 1].s - balls[count - 1].radius() - b.radius();
+        double s = count == 0 ? p1(b.radius()) : next(balls[count - 1].s, balls[count - 1].radius() + b.radius(), -1);
         enter(b, s, nowNs);
     }
 
@@ -154,13 +230,19 @@ public final class IndexerPath {
         for (int i = 0; i < count; i++) {
             Ball b = balls[i];
             double v = b.s < MOUTH_DRIVE_END_S ? intakeMps : indexerMps;
-            if (b.s < MOUTH_DRIVE_END_S) {
+            if (pinchS > LAUNCH_S && b.s >= kickS(b.radius())) {
+                b.riseMps = (Double.isNaN(b.riseMps) ? v : b.riseMps) - BallWorld.G * h;
+                v = b.riseMps;                           // too slow a kick falls back onto the kicker
+            } else if (b.s < MOUTH_DRIVE_END_S) {
                 intakeLoad += LOAD_PER_BALL;
             } else {
                 indexerLoad += LOAD_PER_BALL;
             }
             if (wedged && b.s >= MOUTH_DRIVE_END_S && b.s < LANE_END_S + 0.05 && v > 0.0) {
                 v = 0.0;                                 // the wedge holds every ball from the lane up
+            }
+            if (b.s < kickS(b.radius())) {
+                b.riseMps = Double.NaN;
             }
             b.vx = v;                                    // reuse vx as the path speed this step
         }
@@ -191,7 +273,7 @@ public final class IndexerPath {
             }
             if (i > 0) {
                 Ball a = balls[i - 1];
-                double lim = a.s - a.radius() - r;
+                double lim = want <= a.s - 1.5 * (a.radius() + r) ? want : next(a.s, a.radius() + r, -1);
                 if (want > lim) {
                     if (b.vx > 0.0) {
                         indexerLoad += 0.5 * LOAD_HELD;
@@ -205,7 +287,7 @@ public final class IndexerPath {
         for (int i = count - 2; i >= 0; i--) {
             Ball b = balls[i];
             Ball c = balls[i + 1];
-            double lim = c.s + c.radius() + b.radius();
+            double lim = b.s >= c.s + 1.5 * (c.radius() + b.radius()) ? b.s : next(c.s, c.radius() + b.radius(), 1);
             if (b.s < lim) {
                 b.s = lim;
             }
@@ -215,7 +297,7 @@ public final class IndexerPath {
             Ball b = balls[i];
             updateS1(b, b.s - b.vx * h, b.s, nowNs, stepNs);
         }
-        while (count > 0 && balls[0].s >= LAUNCH_S) {
+        while (count > 0 && balls[0].s >= (pinchS > LAUNCH_S ? pinchS - rollerReach(balls[0].radius()) : LAUNCH_S)) {
             Ball b = balls[0];
             removeAt(0);
             launched++;

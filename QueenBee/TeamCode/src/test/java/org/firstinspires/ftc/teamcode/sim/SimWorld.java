@@ -617,6 +617,9 @@ public final class SimWorld {
     /** A standing partner robot: it blocks the wall cones and camera, not the chassis. */
     public void partnerRobot(double xM, double yM, double headingRad) {
         blockers().addRobot(xM, yM, headingRad);
+        if (balls != null) {
+            balls.other(3, xM, yM, headingRad, 0.0, 0.0, 0.0, FieldBlockers.ROBOT_SIDE_M / 2.0);
+        }
         partner = true;
         partnerXM = xM;
         partnerYM = yM;

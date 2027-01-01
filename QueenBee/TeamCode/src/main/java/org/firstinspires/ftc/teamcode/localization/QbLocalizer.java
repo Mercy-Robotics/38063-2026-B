@@ -619,7 +619,7 @@ public final class QbLocalizer {
             boolean byImu = newFrame && sig.imuHealthy && finite(seedImuYaw) && finite(lastImuYaw);
             range.seed(tPoseX, tPoseY,
                     byImu ? Angles.normalize(seedH + Angles.normalize(lastImuYaw - seedImuYaw)) : tPoseH);
-            if (resetJump) {
+            if (resetJump && phase != MatchInputs.Phase.INIT) {
                 unc.inflate(RESET_INFLATE_POS_M, RESET_INFLATE_POS_M, RESET_INFLATE_HEAD_RAD);
             }
         } else {
@@ -865,6 +865,10 @@ public final class QbLocalizer {
             corrTotH += Angles.normalize(bestH - (last.headingRad + dth));
             if (tagOut.accepted) {
                 tags.noteCorrection(cdx, cdy);
+            }
+            double drag = tags.takeSuspectM();
+            if (drag > 0.0) {
+                unc.inflate(drag, drag, 0.0); // the claimed sigma covers what the moving tags did
             }
         }
         prevBestValid = true;
