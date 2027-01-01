@@ -9,6 +9,8 @@ import org.firstinspires.ftc.teamcode.config.TuningShadow;
 import org.firstinspires.ftc.teamcode.core.KineticPort;
 import org.firstinspires.ftc.teamcode.io.IndexerOutputs;
 import org.firstinspires.ftc.teamcode.sim.Scenarios;
+import org.firstinspires.ftc.teamcode.sim.ball.GateCrankTruth;
+import org.firstinspires.ftc.teamcode.superstructure.GateCrank;
 import org.firstinspires.ftc.teamcode.superstructure.SuperState;
 import org.junit.Rule;
 import org.junit.Test;
@@ -62,6 +64,9 @@ public class GateFaultSimTest {
         for (long seed = SEED; seed < SEED + 3; seed++) {
             TeleOpRun run = Scenarios.teleopGateStuck(seed, KineticPort.NONE);
             run.balls.gate().stuck = false;
+            // the set rate, as after step 15: the sim's own crank is 17% faster
+            run.balls.gate().rateFactor = 2.0 * Math.PI * new GateCrank().rateTurnsPerS
+                    / GateCrankTruth.FULL_RATE_RAD_PER_S;
             run.balls.s2StuckBlocked = true;
             final boolean[] retry = {false};
             run.perLoop(() -> retry[0] |= run.sup().gate == SuperState.Gate.RETRY);

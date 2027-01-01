@@ -261,6 +261,9 @@ public final class Superstructure implements SuperStep {
         } else if (pressed) { // one try a press: a stall faults again
             indexerJam.clearFaultByDriver(t);
         }
+        if (g == Goal.EJECT_INDEXER && pressed) {
+            fire.clearFaultByDriver(s);
+        }
         if (g == Goal.EJECT_FLYWHEEL) {
             flywheelJam.clearFaultByDriver(t);
         }

@@ -65,6 +65,11 @@ public final class FireMachine {
     public double recoverNectarS = 0.15;
     /** RECOVER gives up after this (s). */
     public double recoverTimeoutS = 1.0;
+    /**
+     * With S2 faulted, this many turns in a row without a dip while the count says a ball is there are a stuck gate.
+     * Not under {@link IndexMachine#emptyTurns}, so that a self-driving robot clears a false count first.
+     */
+    public int noDipTurns = 4;
     /** ABORT clears after this (s). */
     public double abortS = 0.3;
     /** RECOVER ends with the wheel within this fraction of its target. */
@@ -81,6 +86,7 @@ public final class FireMachine {
     private int lowSamples;
     private boolean dipSeen;
     private boolean softDip;
+    private int dipless;
     private double feedS;
     private double peakRadPerS;
     private double fall;
@@ -113,7 +119,10 @@ public final class FireMachine {
         if (state == SuperState.Fire.FEED_ONE) {
             watchDip(in, t);
         }
-        gate.evidence(dipSeen || softDip, in.beamDoubt && in.held <= 1);
+        gate.evidence(dipSeen || softDip, in.s2Fault, in.beamDoubt && in.held <= 1);
+        if (in.held == 0) {
+            dipless = Math.min(dipless, noDipTurns - 1); // an empty lane; the next ball gets one turn
+        }
         gate.update(t, in.dtS, edge, in.ballStaged && !in.s2Fault);
         boolean turnDone = gate.takeTurnDone();
         if (gate.faulted()) {
@@ -127,6 +136,11 @@ public final class FireMachine {
             case DONE:
                 if (in.fireAsked) {
                     refusal = why(in);
+                    if (refusal == Refusal.NONE && in.s2Fault && dipless >= noDipTurns) {
+                        gate.fault();
+                        s.gateFault = true;
+                        refusal = Refusal.GATE_FAULT;
+                    }
                     if (refusal == Refusal.NONE && escapement.clamped()
                             && gate.feed(t, in.headType != BallType.POLLEN)) {
                         startFeed(in, t);
@@ -155,6 +169,7 @@ public final class FireMachine {
                         confirmed = true;
                     }
                     if (t - turnDoneS >= dipLateS - 1e-9 || (counted && dipSeen)) {
+                        dipless = counted ? 0 : dipless + 1;
                         enter(SuperState.Fire.RECOVER, t);
                     }
                 }
@@ -301,6 +316,13 @@ public final class FireMachine {
             default:
                 return gate.phaseKnown() ? SuperState.Gate.CLOSED : SuperState.Gate.UNKNOWN_PHASE;
         }
+    }
+
+    /** The driver's indexer reverse is the gate's second chance: its fault ends, and the turns count again. */
+    public void clearFaultByDriver(SuperState s) {
+        gate.clearFault();
+        s.gateFault = false;
+        dipless = 0;
     }
 
     /** Halts the turn in progress and closes the feed window. */

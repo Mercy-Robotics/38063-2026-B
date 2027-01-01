@@ -369,6 +369,23 @@ public class SuperstructureRegressionTest {
         assertEquals("one dip takes one ball", 1, s.heldCount);
     }
 
+    /** One press, one try: holding the button through a new fault does not clear that one. */
+    @Test
+    public void thePressOfTheIndexerReverseClearsAGateFault() {
+        SuperRig r = new SuperRig();
+        r.startTeleOp();
+        r.loop();
+        r.sup.fire.gate.fault();
+        r.loop();
+        assertTrue(r.s().gateFault);
+        r.req.ask(Goal.EJECT_INDEXER, Requests.Source.DRIVER);
+        r.loop();
+        assertFalse(r.s().gateFault);
+        r.sup.fire.gate.fault();
+        r.loop();
+        assertTrue(r.s().gateFault);
+    }
+
     @Test
     public void anS2FaultStagesFromTheCount() {
         IndexMachine m = new IndexMachine();

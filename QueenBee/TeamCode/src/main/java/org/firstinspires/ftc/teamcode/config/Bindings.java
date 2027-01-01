@@ -283,7 +283,7 @@ public final class Bindings {
                     "Hold 1 s: back to the mode picked in INIT.");
         }
         add(t, o, p, all, Control.Y, Pad.ONE, Kind.HOLD, Job.INDEXER_BACK, "Indexer back",
-                "Indexer backward (jam); beats shooting and holds fire.");
+                "Indexer backward (jam); beats shooting and holds fire. A press clears a gate fault.");
         add(t, o, p, all, Control.B, Pad.EITHER, Kind.HOLD, Job.FLYWHEEL_BACK, "Wheel back",
                 "Flywheel backward (jam, both rollers through the belt); brakes on release; holds fire.");
         add(t, o, p, all, Control.A, Pad.ONE, Kind.HOLD, Job.ROLLER_BACK, "Roller back",

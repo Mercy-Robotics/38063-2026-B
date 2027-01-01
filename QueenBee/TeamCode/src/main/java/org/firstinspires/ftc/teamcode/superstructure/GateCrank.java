@@ -7,8 +7,8 @@ import org.firstinspires.ftc.teamcode.config.TuningView;
  * The gate crank: a continuous servo that turns one full turn per ball. Nothing senses its phase, so the phase is
  * estimated from the command and set again on each S2 edge.
  * With no S2 edge in time, recovery runs in order: finish the turn slowly (a full turn always closes the finger); if S2
- * still shows a ball, reverse the indexer briefly and retry once; then GATE_FAULT, which stays for the OpMode.
- * A wheel dip proves that a ball left: then the turn just ends, whatever S2 shows (touching balls, or a dead beam).
+ * still shows a ball, reverse the indexer briefly and retry once; then GATE_FAULT, until the driver presses the
+ * indexer reverse. A wheel dip sets the phase as an S2 edge does, whatever S2 shows (touching balls, or a dead beam).
  */
 public final class GateCrank {
     private static final double TWO_PI = 2.0 * Math.PI;
@@ -34,11 +34,18 @@ public final class GateCrank {
     public double reversePower = -0.4;
     /** Added to the slow finish's estimated time (s). */
     public double finishMarginS = 0.3;
-    /** The dip is seen about when the finger has closed; before this phase it may still be open. MEASURE */
-    public double dipPhase = 0.7;
+    /**
+     * The phase (turns) when a dip is seen: {@link #releasePhase} and the shortest way from there to a seen dip, 0.1 s.
+     * A slower dip then runs the finger on, never short: it is shut at 0.85 to 1.05 of the set rate. MEASURE
+     */
+    public double dipPhase = 0.785;
+    /** No ball's dip is seen before this phase. */
+    public double dipFromPhase = 0.6;
     /** After one turn with S2 still blocked, the finger waits closed this long for the wheel dip (s). */
     public double dipWaitS = 0.12;
 
+    /** Two dips farther apart than this have a missed ball between them. */
+    private static final double MAX_RATE_ERROR = 0.3;
     private static final String[] NAMES = {"Gate.FEED_POWER", "Gate.TURN_POLLEN_S", "Gate.TURN_NECTAR_S"};
     private final Tunables tunables = new Tunables(NAMES);
 
@@ -57,6 +64,11 @@ public final class GateCrank {
     private double power;
     private double indexerOverride = Double.NaN;
     private boolean ballLeft;
+    private boolean blind;
+    /** The crank's rate over {@link #rateTurnsPerS}, from the turning between two dips. */
+    private double rateScale = 1.0;
+    /** Turns at the set rate since the last dip. */
+    private double sinceDip = Double.POSITIVE_INFINITY;
     private boolean beamDoubt;
     private boolean beamMoved;
     private boolean beamStuck;
@@ -98,10 +110,12 @@ public final class GateCrank {
     /**
      * What the wheel says; call before {@link #update}.
      * @param dipped the wheel dipped in this turn
+     * @param dead S2 is faulted: only a dip shows that a ball left
      * @param doubt S2 has not moved since an earlier dip, and at most one ball can be left
      */
-    public void evidence(boolean dipped, boolean doubt) {
+    public void evidence(boolean dipped, boolean dead, boolean doubt) {
         ballLeft = dipped;
+        blind = dead;
         beamDoubt = doubt;
     }
 
@@ -128,16 +142,25 @@ public final class GateCrank {
                 }
                 // a ball that rests with a hole on S2 shows no edge; with a known phase the turn still ends after one turn,
                 // since running on to the timeout is a second turn that can push out another ball
-                if (!edgeSeen && ballLeft && phase >= dipPhase) {
-                    finishTurn(tS); // here, not at 1.0: without S2 edges only the dip keeps the phase from drifting
-                } else if (phase >= 1.0 && (edgeSeen || phaseKnown && !ballStaged)) {
+                if (!edgeSeen && ballLeft && phase >= dipFromPhase) {
+                    // one turn lies between two dips, whatever the climb takes
+                    double scale = 1.0 / sinceDip;
+                    if (Math.abs(scale - 1.0) <= MAX_RATE_ERROR) {
+                        rateScale += 0.5 * (scale - rateScale);
+                    }
+                    sinceDip = 0.0;
+                    phase = dipPhase;
+                    phaseKnown = true;
+                    edgeSeen = true;
+                }
+                if (phase >= 1.0 && (edgeSeen || phaseKnown && !ballStaged && !blind)) {
                     finishTurn(tS);
-                } else if (phase >= 1.0 && (ballStaged || !phaseKnown) && Double.isNaN(closedAtS)) {
+                } else if (!edgeSeen && phase >= 1.0 && Double.isNaN(closedAtS)) {
                     closedAtS = tS;
                     power = 0.0;
-                } else if (tS - closedAtS < dipWaitS - 1e-9) {
+                } else if (!edgeSeen && tS - closedAtS < dipWaitS - 1e-9) {
                     power = 0.0; // running on now would push out the next of two touching balls
-                } else if (!edgeSeen && tS - stateSinceS >= timeoutS - 1e-9) {
+                } else if (!edgeSeen && (phase >= 1.0 && (phaseKnown || blind) || tS - stateSinceS >= timeoutS - 1e-9)) {
                     suspect = true;
                     event = Event.SUSPECT;
                     enter(State.FINISH_SLOW, tS);
@@ -201,11 +224,12 @@ public final class GateCrank {
     }
 
     private double rate(double cmd) {
-        return feedPower > 1e-6 ? rateTurnsPerS * cmd / feedPower : 0.0;
+        return feedPower > 1e-6 ? rateScale * rateTurnsPerS * cmd / feedPower : 0.0;
     }
 
     private void advance(double dt, double cmd) {
         phase += rate(cmd) * dt;
+        sinceDip += rate(cmd) * dt / rateScale;
     }
 
     private void finishTurn(double tS) {
@@ -226,11 +250,20 @@ public final class GateCrank {
         return d;
     }
 
-    private void fault() {
+    /** The crank gives up: turns without any sign of a ball leaving. */
+    public void fault() {
         state = State.FAULT;
         power = 0.0;
         indexerOverride = Double.NaN;
         event = Event.GATE_FAULT;
+    }
+
+    /** The driver wants another try; the next turn finds the phase again. */
+    public void clearFault() {
+        if (state == State.FAULT) {
+            state = State.IDLE;
+            phaseKnown = false;
+        }
     }
 
     private void enter(State s, double tS) {

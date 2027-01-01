@@ -65,8 +65,10 @@ public class GateDipTest {
             this.dt = dt;
             this.type = type;
             this.dip = dip;
+            rate(1.0);
             lane = balls;
             index.reset(s);
+            ix.rollerTicks = 0.0;
             ix.countEntry = balls;
             ix.countCap = 4;
             in.permit = true;
@@ -78,6 +80,11 @@ public class GateDipTest {
                 loop();
             }
             in.fireAsked = true;
+        }
+
+        /** The true crank rate over the code's. */
+        void rate(double k) {
+            crank.rateFactor = k * 2.0 * Math.PI * fire.gate.rateTurnsPerS / GateCrankTruth.FULL_RATE_RAD_PER_S;
         }
 
         void plant() {
@@ -98,6 +105,8 @@ public class GateDipTest {
         }
 
         void loop() {
+            assertFalse("closed, with the finger open at " + Math.toDegrees(crank.phaseRad()) + ", " + this,
+                    !crank.stuck && fire.gate.closed() && crank.open());
             for (double end = t + dt - 1e-9; t < end;) {
                 plant();
             }
@@ -111,6 +120,7 @@ public class GateDipTest {
             ix.s2Blocked = now;
             beam = now;
             ix.tS = t;
+            ix.rollerTicks += index.indexerPower() * index.laneFreeTicksPerS * dt;
             ix.feeding = fire.feeding();
             ix.dipShot = dipShot;
             ix.s2Fault = s2.faulted();
@@ -273,6 +283,96 @@ public class GateDipTest {
                 assertEquals(r.toString(), 3, r.s.heldCount);
             }
         });
+    }
+
+    /**
+     * Each dip sets the phase, so the finger is shut whenever the gate says so, turn after turn. The rate holds from 0.85
+     * to 1.05 of the code's: at 0.8 and 1.2 some turns end with it open, so step 15 of ROBOT-TESTS.md stops there.
+     */
+    @Test
+    public void theFingerIsShutAtEveryRateReleaseAndClimb() {
+        for (double rate : new double[] {0.85, 0.9, 1.0, 1.05}) {
+            for (double releaseDeg : new double[] {110.0, 120.0, 130.0}) {
+                for (double climbS : new double[] {0.05, 0.08, 0.11}) {
+                    for (boolean stuck : new boolean[] {false, true}) {
+                        each((dt, type, dip) -> {
+                            Rig r = new Rig(dt, 3, type, dip);
+                            r.rate(rate);
+                            r.crank.releaseRad = Math.toRadians(releaseDeg);
+                            r.climbS = climbS;
+                            r.beamStuck = stuck;
+                            r.play(5.0);
+                            r.reload(3);
+                            r.play(5.0);
+                            String at = "rate " + rate + " release " + releaseDeg + " climb " + climbS + ", " + r;
+                            assertEquals(at, 6, r.out);
+                            // the one more turn shows that the blocked beam has no ball
+                            assertEquals(at, stuck ? 7 : 6, r.turns);
+                            assertFalse(at, r.s.gateFault);
+                        });
+                    }
+                }
+            }
+        }
+    }
+
+    private static Rig faultedBeam(double dt, int balls, BallType type, double dip) {
+        Rig r = new Rig(dt, balls, type, dip);
+        r.beamStuck = true;
+        r.s2.stuckBlocked();
+        return r;
+    }
+
+    @Test
+    public void withAFaultedBeamAStuckCrankStopsAndTheDriverCanTryAgain() {
+        each((dt, type, dip) -> {
+            Rig r = faultedBeam(dt, 3, type, dip);
+            r.crank.stuck = true;
+            r.play(10.0);
+            assertTrue(r.toString(), r.s.gateFault);
+            assertEquals(r.toString(), r.fire.noDipTurns, r.turns);
+            r.fire.clearFaultByDriver(r.s);
+            assertFalse(r.toString(), r.s.gateFault);
+            r.play(10.0);
+            assertTrue("still stuck, " + r, r.s.gateFault);
+            assertEquals(r.toString(), 2 * r.fire.noDipTurns, r.turns);
+            r.crank.stuck = false;
+            r.fire.clearFaultByDriver(r.s);
+            r.play(10.0);
+            assertEquals(r.toString(), 3, r.out);
+            assertFalse(r.toString(), r.s.gateFault);
+        });
+    }
+
+    @Test
+    public void withAFaultedBeamAWorkingGateKeepsShooting() {
+        each((dt, type, dip) -> {
+            Rig r = faultedBeam(dt, 3, type, dip);
+            for (int load = 1; load <= 4; load++) {
+                r.play(6.0);
+                assertEquals(r.toString(), 3 * load, r.out);
+                assertFalse(r.toString(), r.s.gateFault);
+                r.reload(3);
+            }
+        });
+    }
+
+    /** Self-driving, a beam that shows nothing ends the false count; for a driver the lane and the gate look the same. */
+    @Test
+    public void withAFaultedBeamAnEmptyLaneStopsToo() {
+        for (double dt : LOOPS) {
+            for (boolean self : new boolean[] {true, false}) {
+                Rig r = faultedBeam(dt, 2, BallType.POLLEN, POLLEN_DIP);
+                r.beamStuck = false;
+                r.lane = 0;
+                r.ix.indexerOk = true;
+                r.ix.selfDriving = self;
+                r.play(12.0);
+                assertEquals(r.toString(), r.fire.noDipTurns, r.turns);
+                assertEquals(r.toString(), self ? 0 : 2, r.s.heldCount);
+                assertEquals(r.toString(), !self, r.s.gateFault);
+            }
+        }
     }
 
     /** A dip that no ball made costs one turn; the last ball's too, although the count then says 0. */
