@@ -145,6 +145,21 @@ public class HeadingCheckTest {
         assertTrue("IMU mode reads fast", t.sig.fastHeadingWanted);
     }
 
+    /** A slow Pinpoint drift agrees with the IMU for seconds: the offset must not learn it. */
+    @Test
+    public void theImuOffsetDoesNotFollowADriftingPinpoint() {
+        teleOp();
+        hc.setSeed();
+        seconds(3.0);
+        double truth = t.sig.imuOffsetRad;
+        t.pinpointBiasRadPerS = Math.toRadians(2.0);
+        for (int i = 0; i < 1000 && trips == 0; i++) {
+            loop();
+        }
+        assertEquals(1, trips);
+        assertEquals("the heading we switch to", 0.0, Angles.error(truth, t.sig.imuOffsetRad), Math.toRadians(1.0));
+    }
+
     @Test
     public void noSwitchBack() {
         teleOp();

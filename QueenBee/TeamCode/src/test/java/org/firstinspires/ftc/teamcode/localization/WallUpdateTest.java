@@ -14,7 +14,7 @@ import org.junit.Test;
  */
 public class WallUpdateTest {
     private static final int F = WallSensorInputs.FRONT;
-    private static final double X = 0.35;
+    private static final double X = 0.35 + FieldConfig.FIELD_RAIL_INSET_M;
     private static final double Y = 2.0;
 
     private static LocFixtures.WallBench bench() {
@@ -155,7 +155,7 @@ public class WallUpdateTest {
         b.s.setLatencyS(0.030);
         b.m.vyMps = 0.0;
         b.m.vxMps = -0.2;
-        double x = 0.45;
+        double x = 0.45 + FieldConfig.FIELD_RAIL_INSET_M;
         b.at(x, Y, Math.PI);
         b.rl.beginLoop(x, Y, Math.PI);
         b.rl.seed(x, Y, Math.PI);
@@ -189,5 +189,21 @@ public class WallUpdateTest {
         assertEquals(RejectReason.STILL_REPEAT, b.steps(F, 10));
         b.m.vyMps = 0.05; // moving again re-arms it
         assertEquals(RejectReason.NONE, b.step(F));
+    }
+
+    @Test
+    public void aSensorHeldAtFullScaleIsNotStuck() {
+        LocFixtures.WallBench b = new LocFixtures.WallBench().at(2.5, Y, Math.PI);
+        b.p.stuckMoveM = 0.005;
+        for (int i = 0; i < 40; i++) {
+            b.believe(2.5 - 0.003 * i, Y, Math.PI);
+            b.now += LocFixtures.WallBench.DT_NS;
+            b.in.raw[F] = 2000.0;
+            b.in.fresh[F] = true;
+            b.in.sampleNs[F] = b.now;
+            b.rl.beginLoop(0, 0, 0);
+            b.w.process(b.in, b.s, false, b.now, b.m, b.oh, b.rl, b.u, b.recs);
+            assertTrue("past full scale", b.w.reason(F) != RejectReason.STUCK);
+        }
     }
 }

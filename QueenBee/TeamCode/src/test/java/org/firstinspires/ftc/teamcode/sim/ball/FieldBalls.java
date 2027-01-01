@@ -2,6 +2,7 @@ package org.firstinspires.ftc.teamcode.sim.ball;
 
 import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 import org.firstinspires.ftc.teamcode.game.Alliance;
+import org.firstinspires.ftc.teamcode.sim.SimTruth;
 
 import java.util.SplittableRandom;
 
@@ -28,11 +29,9 @@ public final class FieldBalls {
 
     /** 4 POLLEN in a line against the audience wall from the GARDEN's outer corner. */
     public static void garden(BallWorld w, Alliance a) {
-        double r = 0.5 * FieldConfig.PIECE_POLLEN_DIAMETER_M;
-        double d = FieldConfig.PIECE_POLLEN_DIAMETER_M;
         for (int k = 0; k < GARDEN_POLLEN; k++) {
-            double x = FieldConfig.ZONE_GARDEN_RED_X_MIN_M + r + k * d;
-            double y = FieldConfig.ZONE_GARDEN_RED_Y_MIN_M + r;
+            double x = SimTruth.GARDEN_X0 + k * SimTruth.GARDEN_PITCH;
+            double y = SimTruth.GARDEN_Y;
             if (a == Alliance.BLUE) {
                 x = FieldConfig.FIELD_SIZE_M - x;
                 y = FieldConfig.FIELD_SIZE_M - y;

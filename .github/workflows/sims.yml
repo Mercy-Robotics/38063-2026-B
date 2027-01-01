@@ -1,80 +1,70 @@
-# The simulation tests, split over parallel jobs: nightly at the nightly seed set, or by hand (Run workflow). The
-# shards are in tools/ci/sim_shards.py. A scheduled run uses the default branch. No secrets; nothing is deployed.
+# Work branches lab/* only, never merged: many seeds of one full match, side by side. No secrets; nothing is deployed.
 name: Sims
-
 on:
   workflow_dispatch:
     inputs:
-      tests:
-        description: 'Gradle --tests filter (empty: every simulation class)'
-        type: string
-        default: ''
-      sim_set:
-        description: 'Seed set'
-        type: choice
-        options: [nightly, pr]
-        default: nightly
-  schedule:
-    - cron: '17 8 * * *'
-
+      cls: {description: 'Class in sim.auto', type: string, default: FullMatch}
+      args: {description: 'Arguments; {s} is the seed', type: string, default: '10 {s}'}
+      flags: {description: 'JVM flags', type: string, default: '-Dfull=true -Dpartner=none'}
+      seeds: {description: 'Like 1-20 or 1,4,9', type: string, default: '1-20'}
+      rec: {description: 'Keep the recordings', type: boolean, default: false}
 permissions:
   contents: read
-
-concurrency:
-  group: sims-${{ github.ref }}
-  cancel-in-progress: true
-
 env:
-  # Inputs reach the shell only through these, never inside a script line.
-  TESTS: ${{ inputs.tests }}
-  SIM_SET: ${{ inputs.sim_set || 'nightly' }}
-
+  CLS: ${{ inputs.cls }}
+  ARGS: ${{ inputs.args }}
+  FLAGS: ${{ inputs.flags }}
+  SEEDS: ${{ inputs.seeds }}
+  REC: ${{ inputs.rec }}
 jobs:
-  plan:
+  build:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 30
     outputs:
-      shards: ${{ steps.matrix.outputs.shards }}
+      groups: ${{ steps.g.outputs.groups }}
     steps:
       - uses: actions/checkout@v4
-      - id: matrix
-        run: echo "shards=$(python3 tools/ci/sim_shards.py --matrix)" >> "$GITHUB_OUTPUT"
-
-  sims:
-    needs: plan
+      - id: g
+        run: python3 tools/ci/lab.py groups >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - uses: gradle/actions/setup-gradle@v4
+      - working-directory: QueenBee
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon -q :TeamCode:printCp
+          python3 ../tools/ci/lab.py pack
+          tar -C .. -czf ../lab.tgz lab
+      - uses: actions/upload-artifact@v4
+        with: {name: lab, path: lab.tgz, retention-days: 1, compression-level: 0}
+  match:
+    needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 40
     strategy:
       fail-fast: false
+      max-parallel: 18
       matrix:
-        shard: ${{ fromJSON(needs.plan.outputs.shards) }}
+        group: ${{ fromJSON(needs.build.outputs.groups) }}
     env:
-      SHARD: ${{ matrix.shard }}
+      GROUP: ${{ matrix.group }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-      - uses: gradle/actions/setup-gradle@v4
-      - name: Run the simulation tests
-        working-directory: QueenBee
-        run: |
-          args=()
-          if [ "$SHARD" = filter ]; then
-            args=(--tests "$TESTS")
-          else
-            list=$(python3 ../tools/ci/sim_shards.py "$SHARD")
-            while read -r class; do args+=(--tests "$class"); done <<< "$list"
-          fi
-          chmod +x gradlew
-          ./gradlew --no-daemon :TeamCode:testDebugUnitTest "${args[@]}" -Pqb.simSet="$SIM_SET" -Pqb.timing=ci
-      - name: Test summary
-        if: always()
-        run: python3 tools/ci/test_summary.py QueenBee/TeamCode/build/test-results/testDebugUnitTest QueenBee/TeamCode/src/test/java
+        with: {distribution: temurin, java-version: '17'}
+      - uses: actions/download-artifact@v4
+        with: {name: lab}
+      - run: tar xzf lab.tgz && python3 tools/ci/lab.py run
       - uses: actions/upload-artifact@v4
         if: always()
-        with:
-          name: sim-xml-${{ matrix.shard }}
-          path: QueenBee/TeamCode/build/test-results/testDebugUnitTest/*.xml
-          retention-days: 7
+        with: {name: 'out-${{ matrix.group }}', path: out, retention-days: 3}
+  table:
+    needs: match
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'out-*', path: out, merge-multiple: true}
+      - run: python3 tools/ci/lab.py table | tee -a "$GITHUB_STEP_SUMMARY"
