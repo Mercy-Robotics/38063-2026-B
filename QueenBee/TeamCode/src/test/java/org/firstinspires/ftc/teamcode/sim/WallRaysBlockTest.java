@@ -13,6 +13,8 @@ import java.util.SplittableRandom;
 /** Wall cones blocked by balls, a robot, the HIVE, and FLOWERs, plus read-through; noise off. */
 public class WallRaysBlockTest {
     private static final double L = FieldConfig.FIELD_SIZE_M;
+    /** The panel's distance inside the tile edge, and the far panel; the lenses here see the rail first past its reach. */
+    private static final double IN = FieldConfig.FIELD_RAIL_INSET_M;
 
     private static WallRays rays(FieldBlockers b) {
         WallRays w = new WallRays(new SimNoise(new SplittableRandom(1)), false);
@@ -31,11 +33,11 @@ public class WallRaysBlockTest {
         WallRays w = rays(null);
         SimChassis c = at(1.0, 1.8, 0.0);
         double left = w.nearest(c, WallRays.LEFT);
-        assertEquals(L - 1.8 - QbConfig.WallSensors.LEFT_LENS_Y_M, left, 1e-12);
+        assertEquals(L - IN - WallRays.RAIL_STEP_M - 1.8 - QbConfig.WallSensors.LEFT_LENS_Y_M, left, 1e-12);
         assertEquals(left, w.wallRangeM[WallRays.LEFT], 0.0);
         assertEquals(FieldBlockers.Kind.NONE, w.blockedKind[WallRays.LEFT]);
         double front = w.nearest(c, WallRays.FRONT);
-        assertEquals(L - 1.0 - QbConfig.WallSensors.FRONT_LENS_X_M, front, 1e-12);
+        assertEquals(L - IN - WallRays.RAIL_STEP_M - 1.0 - QbConfig.WallSensors.FRONT_LENS_X_M, front, 1e-12);
     }
 
     @Test
@@ -48,7 +50,7 @@ public class WallRaysBlockTest {
         double r = w.nearest(c, WallRays.REAR);
         assertEquals(FieldBlockers.Kind.BALL, w.blockedKind[WallRays.REAR]);
         assertTrue("the ball, not the wall: " + r, r < 0.45 && r > 0.3);
-        assertEquals("the clean wall range is kept as truth", lensX, w.wallRangeM[WallRays.REAR], 1e-12);
+        assertEquals("the clean wall range is kept as truth", lensX - IN - WallRays.RAIL_STEP_M, w.wallRangeM[WallRays.REAR], 1e-12);
         // A POLLEN right under the lens is below every ray: not seen.
         FieldBlockers b2 = new FieldBlockers();
         WallRays w2 = rays(b2);
@@ -79,7 +81,7 @@ public class WallRaysBlockTest {
         w.nearest(c, WallRays.LEFT);
         assertEquals(FieldBlockers.Kind.NONE, w.blockedKind[WallRays.LEFT]);
         b.boxOn(id, false);
-        assertEquals(L - lensY, w.nearest(c, WallRays.LEFT), 1e-12);
+        assertEquals(L - IN - WallRays.RAIL_STEP_M - lensY, w.nearest(c, WallRays.LEFT), 1e-12);
     }
 
     @Test
@@ -108,14 +110,14 @@ public class WallRaysBlockTest {
         double pipe = FieldConfig.FLOWER_RED_WALL_AXIS_X_M + FieldConfig.FLOWER_TOP_OPENING_M / 2.0;
         double lensX = 0.6 - QbConfig.WallSensors.FRONT_LENS_X_M;
         assertEquals(lensX - pipe, r, 1e-6);
-        assertEquals("the wall would read farther", lensX, w.wallRangeM[WallRays.FRONT], 1e-9);
+        assertEquals("the wall would read farther", lensX - IN - WallRays.RAIL_STEP_M, w.wallRangeM[WallRays.FRONT], 1e-9);
     }
 
     @Test
     public void clearPanelReadThroughReportsBeyondTheWallInItsWindow() {
         WallRays w = rays(null);
-        SimChassis c = at(1.0, 3.2, 0.0);
-        double wall = L - 3.2 - QbConfig.WallSensors.LEFT_LENS_Y_M;
+        SimChassis c = at(1.0, 3.33, 0.0);
+        double wall = L - IN - 3.33 - QbConfig.WallSensors.LEFT_LENS_Y_M;
         w.readThrough(WallRays.LEFT, 0.1, 0.2, 0.6);
         w.step(c, 0.05);
         assertEquals(wall, w.reportedM[WallRays.LEFT], 1e-12);
@@ -135,6 +137,18 @@ public class WallRaysBlockTest {
         WallRays w = rays(null);
         SimChassis c = at(1.0, 1.0, StrictMath.PI / 2.0);
         double r = w.nearest(c, WallRays.FRONT);
-        assertEquals(L - 1.0 - QbConfig.WallSensors.FRONT_LENS_X_M, r, 1e-12);
+        assertEquals(L - IN - WallRays.RAIL_STEP_M - 1.0 - QbConfig.WallSensors.FRONT_LENS_X_M, r, 1e-12);
+    }
+
+    @Test
+    public void aMisplacedWallIsReadWhereItStands() {
+        SimChassis c = at(1.0, 1.8, 0.0);
+        double before = rays(null).nearest(c, WallRays.LEFT);
+        try {
+            SimTruth.wall[3] -= 0.02;
+            assertEquals(before - 0.02, rays(null).nearest(c, WallRays.LEFT), 1e-12);
+        } finally {
+            SimTruth.draw(0);
+        }
     }
 }

@@ -106,9 +106,9 @@ public final class BallTracker {
                       WorldView robots) {
         double cosH = StrictMath.cos(rh);
         double sinH = StrictMath.sin(rh);
-        project(frame, rx, ry, cosH, sinH);
         Arrays.fill(matched, false);
-        int associated = associate(stampS);
+        int associated = project(frame, rx, ry, cosH, sinH, stampS);
+        associated += associate(stampS);
         openNew(stampS);
         double dtFrame = Double.isNaN(lastFrameS) ? 0.0 : Math.min(0.25, Math.max(0.0, nowS - lastFrameS));
         lastFrameS = nowS;
@@ -158,7 +158,9 @@ public final class BallTracker {
         }
     }
 
-    private void project(WebcamInputs f, double rx, double ry, double cosH, double sinH) {
+    /** Places the frame's detections; returns how many known tracks the merged blobs confirmed. */
+    private int project(WebcamInputs f, double rx, double ry, double cosH, double sinH, double stampS) {
+        int confirmed = 0;
         m = 0;
         rejected = 0;
         camera.lensCs(rx, ry, cosH, sinH, lens);
@@ -181,7 +183,10 @@ public final class BallTracker {
             // the short side is about one ball across
             double expect = depth > 1e-6 ? camera.fxPx() * 2.0 * r / depth : 0.0;
             double shortSide = Math.min(w, hgt);
-            if (expect <= 0.0 || shortSide < expect * (1.0 - SIZE_TOL) || shortSide > expect * (1.0 + SIZE_TOL)) {
+            // a clump or a diagonal row is wider than one ball both ways
+            boolean wide = shortSide > expect * (1.0 + SIZE_TOL);
+            if (expect <= 0.0 || shortSide < expect * (1.0 - SIZE_TOL)
+                    || wide && (parts == 1 || shortSide > expect * (parts + SIZE_TOL))) {
                 rejected++;
                 continue;
             }
@@ -200,10 +205,14 @@ public final class BallTracker {
                 }
             }
             boolean alongU = w >= hgt;
-            for (int p = 0; p < parts && m < MAX_SUB; p++) {
+            int known = wide ? confirmInside(f, k, KINDS[cls], parts, range, rx, ry, cosH, sinH, stampS) : 0;
+            confirmed += known;
+            // the box does not say where a wide clump's balls are: one at its center, if none is known there yet
+            int shown = !wide ? parts : known > 0 ? 0 : 1;
+            for (int p = 0; p < shown && m < MAX_SUB; p++) {
                 double u = f.detX[k];
                 double v = f.detY[k];
-                if (parts > 1) {
+                if (shown > 1) {
                     double off = (p + 0.5) / parts - 0.5;
                     if (alongU) {
                         u += off * w;
@@ -231,6 +240,36 @@ public final class BallTracker {
                 m++;
             }
         }
+        return confirmed;
+    }
+
+    /**
+     * Counts up to {@code parts} tracks of the blob's color that image inside its box as seen where they are: splitting
+     * the box would drag them off their places. Returns how many.
+     */
+    private int confirmInside(WebcamInputs f, int k, BallKind want, int parts, double range, double rx, double ry,
+                              double cosH, double sinH, double stampS) {
+        double halfW = f.detW[k] / 2.0 + VIEW_MARGIN_PX;
+        double halfH = f.detH[k] / 2.0 + VIEW_MARGIN_PX;
+        double r = want == BallKind.POLLEN ? POLLEN_R_M : NECTAR_R_M;
+        int done = 0;
+        while (done < parts) {
+            int best = -1;
+            for (int t = 0; t < n; t++) {
+                if (!matched[t] && kind[t] == want && (best < 0 || conf[t] > conf[best])
+                        && camera.floorToPixelCs(x[t], y[t], r, rx, ry, cosH, sinH, uv)
+                        && Math.abs(uv[0] - f.detX[k]) <= halfW && Math.abs(uv[1] - f.detY[k]) <= halfH) {
+                    best = t;
+                }
+            }
+            if (best < 0) {
+                break;
+            }
+            matched[best] = true;
+            seen(best, range, stampS);
+            done++;
+        }
+        return done;
     }
 
     private static double clampField(double v, double r) {
@@ -280,6 +319,15 @@ public final class BallTracker {
         x[t] += k * (dx[d] - x[t]);
         y[t] += k * (dy[d] - y[t]);
         sigma[t] = Math.max(MEAS_SIGMA_FLOOR_M * 0.5, Math.sqrt((1.0 - k) * st2));
+        seen(t, dRange[d], nowS);
+        if (group[t] < 0 && dGroup[d] >= 0) {
+            group[t] = dGroup[d];
+            shape[t] = dShape[d];
+        }
+    }
+
+    /** One more frame shows track {@code t}, {@code range} from the lens. */
+    private void seen(int t, double range, double nowS) {
         hits[t]++;
         misses[t] = 0;
         lastSeenS[t] = nowS;
@@ -289,12 +337,8 @@ public final class BallTracker {
         } else {
             conf[t] = Math.max(conf[t], CONF_NEW);
         }
-        if (dRange[d] > MAX_TARGET_RANGE_M) {
+        if (range > MAX_TARGET_RANGE_M) {
             conf[t] = Math.min(conf[t], CONF_HINT_CAP);
-        }
-        if (group[t] < 0 && dGroup[d] >= 0) {
-            group[t] = dGroup[d];
-            shape[t] = dShape[d];
         }
     }
 

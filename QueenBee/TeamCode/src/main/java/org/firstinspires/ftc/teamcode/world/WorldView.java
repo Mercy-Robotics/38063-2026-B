@@ -106,6 +106,20 @@ public interface WorldView {
 
     double flowerLastCheckS(int f);
 
+    /**
+     * How far FLOWER {@code key} (field order: red wall, rear, blue wall, audience) stands from its drawn place in the
+     * robot's pose, along x and y (m); 0 until the camera has measured it.
+     */
+    default double flowerShiftXM(int key) {
+        return 0.0;
+    }
+
+    default double flowerShiftYM(int key) {
+        return 0.0;
+    }
+    /** TeleOp: our AUTO ended with this FLOWER untouched and believed full. */
+    boolean flowerLeftByAuto(int f);
+
     // partner and bookkeeping
     PartnerPreset partnerPreset();
 

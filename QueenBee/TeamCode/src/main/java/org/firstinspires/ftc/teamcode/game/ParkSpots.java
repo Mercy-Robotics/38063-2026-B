@@ -96,18 +96,23 @@ public final class ParkSpots {
 
     /** The gap to the robot in {@link #beside}: more than the camera and pose errors together (m). */
     public static final double BESIDE_GAP_M = 0.12;
+    /** A robot this near the zone's middle counts as centered: we stay on our own side of it (m). */
+    public static final double CENTERED_M = 0.03;
     private static final double LEGAL_HALF_SIDE_M = 0.5 * 18.0 * 0.0254;
 
     /**
      * The pose when an opponent at (x, y) leaves no spot free: next to it along the wall, on the side with more of the zone
-     * left. It never overlaps that robot, even where that leaves us short of the zone.
+     * left, or the side {@code ourY} is on when it stands in the middle. It never overlaps that robot, even where that leaves
+     * us short of the zone.
      */
-    public static void beside(Alliance alliance, double x, double y, double headingRad, double[] out) {
+    public static void beside(Alliance alliance, double x, double y, double ourY, double headingRad, double[] out) {
         double ry = alliance == Alliance.BLUE ? FieldFrames.SIZE_M - y : y;
         double redHeading = alliance == Alliance.BLUE ? headingRad + Math.PI : headingRad;
         double half = halfWidthAlongWall();
         double apart = LEGAL_HALF_SIDE_M + half + BESIDE_GAP_M;
-        boolean low = ry - FieldConfig.ZONE_LOADING_RED_Y_MIN_M >= FieldConfig.ZONE_LOADING_RED_Y_MAX_M - ry;
+        double ours = alliance == Alliance.BLUE ? FieldFrames.SIZE_M - ourY : ourY;
+        double off = ry - redY(MID);
+        boolean low = Math.abs(off) > CENTERED_M ? off > 0.0 : ours < ry;
         double goalY = Math.max(half, Math.min(FieldFrames.SIZE_M - half, low ? ry - apart : ry + apart));
         double goalX = FieldConfig.ZONE_LOADING_RED_X_MAX_M + QbConfig.Size.EXTENT_REAR_M - FALLBACK_OVERLAP_M;
         double psi = StrictMath.cos(redHeading) >= 0.0 ? 0.0 : Math.PI;

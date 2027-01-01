@@ -5,7 +5,8 @@
 package org.firstinspires.ftc.teamcode.config.generated;
 
 /**
- * Robot configuration names and hub ports, generated from tools/qbdata/devices.py joined with the CAD wiring.
+ * The project's bom/csv/Ports.csv is out of date: wire from the assembly booklet or this list.
+ * <p>Robot configuration names and hub ports, generated from tools/qbdata/devices.py joined with the CAD wiring.
  * Names must match the Driver Station configuration (robot-config/QueenBee.xml,
  * generated from the same rows). The cable id is the heat-shrink label. Hub ports are carried (the stable
  * wiring snapshot lists the cables, not their hub ends) and flagged VERIFY. There are no limit or zero switches

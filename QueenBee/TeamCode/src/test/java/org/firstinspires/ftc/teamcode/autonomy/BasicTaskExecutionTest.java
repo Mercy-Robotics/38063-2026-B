@@ -1,0 +1,132 @@
+package org.firstinspires.ftc.teamcode.autonomy;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
+
+import org.firstinspires.ftc.teamcode.RobotState;
+import org.firstinspires.ftc.teamcode.auto.exec.TaskExecution;
+import org.firstinspires.ftc.teamcode.auto.plan.Task;
+import org.firstinspires.ftc.teamcode.auto.plan.TaskKind;
+import org.firstinspires.ftc.teamcode.core.LoopContext;
+import org.firstinspires.ftc.teamcode.nav.DriveGoal;
+import org.firstinspires.ftc.teamcode.shot.FireReason;
+import org.firstinspires.ftc.teamcode.superstructure.Requests;
+import org.junit.Test;
+
+public class BasicTaskExecutionTest {
+    private final BasicTaskExecution exec = new BasicTaskExecution();
+    private final RobotState s = new RobotState();
+    private final LoopContext ctx = new LoopContext();
+    private final DriveGoal goal = new DriveGoal();
+
+    private void start(TaskKind kind, double x, double y) {
+        start(kind, x, y, false);
+    }
+
+    private void start(TaskKind kind, double x, double y, boolean onTheMove) {
+        Task t = new Task();
+        t.clear();
+        t.onTheMove = onTheMove;
+        t.kind = kind;
+        t.xM = x;
+        t.yM = y;
+        t.headingRad = 0.0;
+        exec.start(t);
+    }
+
+    private void tick(double tS) {
+        ctx.tS = tS;
+        exec.tick(null, s, ctx, new Requests(), goal);
+    }
+
+    @Test
+    public void aGoodShotStopsTheRobotWhereItIsAndTheNextTaskForgetsIt() {
+        s.sup.countKnown = true;
+        s.sup.heldCount = 2;
+        s.shot.feasible = true;
+        s.shot.pMake = 0.9;
+        s.xM = 2.0;
+        s.yM = 0.5;
+        start(TaskKind.SHOOT, 0.8, 0.5);
+        tick(0.0);
+        assertEquals(DriveGoal.MODE_POSE, goal.mode);
+        assertEquals(2.0, goal.goalXM, 1e-9);
+        s.shot.feasible = false;
+        s.xM = 3.0;
+        start(TaskKind.SHOOT, 0.8, 0.5);
+        tick(1.0);
+        assertEquals("not back to the old stop", 0.8, goal.goalXM, 1e-9);
+        assertEquals(DriveGoal.MODE_PATH, goal.mode);
+    }
+
+    @Test
+    public void standingWithoutATagFixEndsTheShot() {
+        s.sup.countKnown = true;
+        s.sup.heldCount = 2;
+        s.shot.feasible = true;
+        s.shot.pMake = 0.9;
+        s.fire.block(FireReason.NO_RECENT_FIX);
+        start(TaskKind.SHOOT, 0.8, 0.5);
+        tick(0.0);
+        assertEquals("no stop for a shot that cannot go", DriveGoal.MODE_PATH, goal.mode);
+        tick(0.9 * BasicTaskExecution.BLIND_GIVE_UP_S);
+        assertEquals(TaskExecution.Status.RUNNING, exec.status());
+        tick(1.1 * BasicTaskExecution.BLIND_GIVE_UP_S);
+        assertEquals(TaskExecution.Status.FAILED, exec.status());
+    }
+
+    @Test
+    public void onTheLineToABallTheCaptureStartsWithoutStopping() {
+        s.xM = 1.0;
+        s.yM = 1.0;
+        start(TaskKind.COLLECT_SEEN, 1.5, 1.0);
+        tick(0.0);
+        tick(0.02);
+        assertTrue("drives through the ball", goal.goalXM > 1.5);
+        assertEquals(DriveGoal.MODE_POSE, goal.mode);
+    }
+
+    @Test
+    public void onTheMoveItKeepsDrivingAndPlansAgainWhenTheShotIsLost() {
+        s.sup.countKnown = true;
+        s.sup.heldCount = 2;
+        s.shot.feasible = true;
+        s.shot.pMake = 0.9;
+        s.xM = 2.0;
+        s.yM = 0.5;
+        start(TaskKind.SHOOT, 1.0, 0.5, true);
+        tick(0.0);
+        assertEquals(DriveGoal.MODE_PATH, goal.mode);
+        assertEquals(1.0, goal.goalXM, 1e-9);
+        assertEquals(BasicTaskExecution.ROLL_CAP, goal.speedCap, 1e-9);
+        s.shot.feasible = false;
+        tick(0.1);
+        assertEquals(TaskExecution.Status.RUNNING, exec.status());
+        tick(0.5);
+        assertEquals(TaskExecution.Status.SUCCEEDED, exec.status());
+    }
+
+    @Test
+    public void aScanTurnsTheCameraWhileItDrives() {
+        s.xM = 2.0;
+        s.yM = 0.5;
+        start(TaskKind.SCAN, 1.0, 0.5);
+        tick(1.0);
+        assertEquals(DriveGoal.MODE_PATH, goal.mode);
+        double left = goal.goalHeadingRad;
+        start(TaskKind.SCAN, 1.0, 0.5);
+        tick(3.0);
+        assertEquals(1.0, goal.goalXM, 1e-9);
+        assertTrue("swings to the other side", Math.abs(left - goal.goalHeadingRad) > 1.0);
+    }
+
+    @Test
+    public void pastTheApproachPoseItSlidesOntoTheLine() {
+        s.xM = 1.6;
+        s.yM = 1.3;
+        start(TaskKind.COLLECT_SEEN, 1.5, 1.0);
+        tick(0.0);
+        assertEquals("no backing out", 1.6, goal.goalXM, 1e-9);
+        assertEquals(1.0, goal.goalYM, 1e-9);
+    }
+}
