@@ -331,6 +331,15 @@ public class AvoidRuleTableTest {
     }
 
     @Test
+    public void withinReachOfAParkedRobotASlowSlidePastIsKept() {
+        ahead(0, 0.01, TrackKind.OPPONENT, 0.0);
+        w.robotStationaryS[0] = RuleAvoider.STATIONARY_S;
+        filter(0.3, 0.9, 0.0);
+        assertEquals("never into it", 0.0, r.vxMps, 1e-9);
+        assertEquals(RuleAvoider.REACH_PAST_MPS, r.vyMps, 1e-9);
+    }
+
+    @Test
     public void turnsScaleNearRobotsAndTheFrame() {
         // A robot whose radius is our half diagonal away: no turn; at the free distance: the full turn.
         track(0, X0 + R + RuleAvoider.TURN_STOP_M, Y0, TrackKind.OPPONENT, 0.0, 0.0);

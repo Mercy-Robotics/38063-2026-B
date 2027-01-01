@@ -3,6 +3,7 @@ package org.firstinspires.ftc.teamcode.auto.exec;
 import org.firstinspires.ftc.teamcode.RobotState;
 import org.firstinspires.ftc.teamcode.auto.plan.DetourLegTimes;
 import org.firstinspires.ftc.teamcode.auto.plan.Lanes;
+import org.firstinspires.ftc.teamcode.auto.plan.PartnerModel;
 import org.firstinspires.ftc.teamcode.auto.plan.PlanField;
 import org.firstinspires.ftc.teamcode.auto.plan.PlannerConfig;
 import org.firstinspires.ftc.teamcode.auto.plan.Task;
@@ -11,11 +12,14 @@ import org.firstinspires.ftc.teamcode.auto.plan.TaskScorer;
 import org.firstinspires.ftc.teamcode.auto.plan.WorldSnapshot;
 import org.firstinspires.ftc.teamcode.core.LoopContext;
 import org.firstinspires.ftc.teamcode.game.FieldFrames;
+import org.firstinspires.ftc.teamcode.game.RuleGuards;
 import org.firstinspires.ftc.teamcode.io.Inputs;
+import org.firstinspires.ftc.teamcode.localization.Trust;
 import org.firstinspires.ftc.teamcode.nav.DriveGoal;
 import org.firstinspires.ftc.teamcode.shot.FireMode;
 import org.firstinspires.ftc.teamcode.superstructure.Goal;
 import org.firstinspires.ftc.teamcode.superstructure.Requests;
+import org.firstinspires.ftc.teamcode.superstructure.ShovelPose;
 import org.firstinspires.ftc.teamcode.superstructure.SuperState;
 
 /**
@@ -25,6 +29,8 @@ import org.firstinspires.ftc.teamcode.superstructure.SuperState;
  */
 public final class TaskExecutor implements TaskExecution {
     /** Pass-through tolerance at a detour corner (m). */
+    /** A feed shows a ball the count missed within this (s). */
+    public static final double ROW_EMPTY_S = 0.5;
     public static final double PASS_TOL_M = 0.12;
     public static final double TOL_M = 0.04;
     public static final double TOL_RAD = 0.06;
@@ -40,6 +46,37 @@ public final class TaskExecutor implements TaskExecution {
     /** Full speed: the planner times the leg into PARK that way. */
     public static final double INTO_PARK_CAP = 1.0;
     public static final double RELOCALIZE_DWELL_S = 0.5;
+
+    /** The shovel gets this long at the pre-dock to swing out before the shots (s); then they go with it stowed. */
+    public static final double READY_WAIT_S = 1.0;
+    /** Without a shot this long after the drain, the rest of the volley leaves with the robot (s). */
+    public static final double DOCK_SHOT_GAP_S = 2.5;
+    /** Longest reverse that empties the corner pocket before a pull (s). */
+    public static final double POCKET_PURGE_S = 0.6;
+    /** Straight out from a dock this far (m): past where the shovel may swing in, so the leg does not brake for it. */
+    public static final double UNDOCK_M = 0.45;
+
+    /** Longest wait at a spot for the CELL that comes up next (s): a full swing and its settling. */
+    public static final double NEXT_CELL_WAIT_S = 5.0;
+
+    /** A leg across these (m) passes the donor partner, from its row of balls to its far side. */
+    private static final double PARTNER_LOW_M = PlannerConfig.P6_ROW_Y_M;
+    /** The turn starts this far below the partner's row (m): our half diagonal. */
+    private static final double TURN_BELOW_M = 0.32;
+    /** At the end of a sweep into a wall with balls still missing (s). */
+    private static final double WALL_DWELL_S = 0.25;
+    /** A second try aims this far back from the lane's end, and turns around {@link #PASS_TOL_M} short of it (m). */
+    private static final double RETRY_BACK_M = 0.23;
+    /** Later in AUTO a second try (1.5 s) ends too late for the TIP: the balls aboard go at once (s). */
+    private static final double RETRY_UNTIL_S = 25.7;
+    private static final double PARTNER_HIGH_M = PARTNER_LOW_M + 0.45;
+
+    /** With the shovel out, the dock takes over this near the pre-dock (m). */
+    private static final double READY_NEAR_M = 0.3;
+
+    /** A leg that stays within this (m) for this long (s) is blocked; longer than the fall hold. */
+    private static final double STALL_M = 0.05;
+    public static final double STALL_S = 2.0;
 
     private static final int P_LEG = 0;
     private static final int P_ACT = 1;
@@ -105,6 +142,11 @@ public final class TaskExecutor implements TaskExecution {
         upKnown = false;
         legPlanned = false;
         distToGoal = Double.NaN;
+        readyS = 0.0;
+        shovelOut = false;
+        retried = false;
+        purgeS = 0.0;
+        undockX = Double.NaN;
     }
 
     @Override
@@ -144,8 +186,13 @@ public final class TaskExecutor implements TaskExecution {
         double dt = ctx.dtS > 0.0 && ctx.dtS < 1.0 ? ctx.dtS : 0.0;
         phaseS += dt;
         lastDt = dt;
+        placed = s.poseValid && s.loc.trust != Trust.LOST; // without a pose the drive waits, which is no stall
         toRed(s.xM, s.yM, s.headingRad);
         SuperState sup = s.sup;
+        undocking = sup.shovel == SuperState.Shovel.BACK_OFF;
+        // the balls in the up CELL tip it: the rest are for the other CELL
+        cellDone = s.shot.nextCell;
+        nextCellHere = cellDone && s.shot.feasible;
         if (heldAtStart < 0) {
             heldAtStart = sup.heldCount;
         }
@@ -200,11 +247,20 @@ public final class TaskExecutor implements TaskExecution {
     private void shoot(SuperState sup, Requests req, DriveGoal goal) {
         boolean intoPark = task.targetId >= TaskScorer.SHOT_INTO_PARK;
         boolean here = task.targetId == PlanField.SPOT_HERE || Double.isNaN(task.xM);
+        req.ownNectar = spillAboard;
+        // every AUTO spot scores from the low height: no wait for the rise, and the kick of a full lane reaches the wheels
+        req.liftLow = true;
         req.fireMode = FireMode.AUTO_SCORE;
         if (!intoPark || here || phase != P_LEG) {
             req.ask(Goal.SCORE, Requests.Source.AUTO);
         }
         int want = task.count > 0 ? task.count : 4;
+        // a fire-all stop in front of the rear FLOWER comes right before its pull: the shovel is out first
+        boolean ready = !here && !undocking && task.targetId == PlanField.SPOT_FR_PRE && task.count >= RuleGuards.MAX_CONTROL
+                && readyS <= READY_WAIT_S && (snap == null || snap.flowerPollen[1] >= 1.0); // no pull follows at an empty one
+        if (ready) {
+            req.shovel = Requests.ShovelAsk.READY;
+        }
         if (phase == P_LEG && !here) {
             if (task.targetId == PlanField.SPOT_LA) {
                 // the audience lane: the run-up, then the lane at the sweep speed, firing
@@ -238,7 +294,28 @@ public final class TaskExecutor implements TaskExecution {
                 return;
             }
             req.holdFire = true;
-            if (!leg(goal, task.xM, task.yM, task.headingRad, 1.0, TOL_M)) {
+            if (task.targetId >= 0 && task.targetId < PlanField.PLANNER_SPOTS && !cellDone && !snap.tipDue && !snap.midTip
+                    && PlanField.spotAudience(task.targetId) != snap.ourUpIsAudience) {
+                finish(Status.FAILED); // the TIP it counted on did not come: the script sends it to the CELL that is up
+                hold(goal);
+                return;
+            }
+            if (sup.shovel == SuperState.Shovel.SWEEP_IN && (task.targetId == PlanField.SPOT_FR_DOCK
+                    || task.targetId == PlanField.SPOT_FR_PRE)) {
+                hold(goal); // the spot is toward the FLOWER: the shovel first
+                return;
+            }
+            shovelOut |= sup.shovel == SuperState.Shovel.SWEEP_OUT && sup.shovelPose == ShovelPose.INSERT;
+            if (ready && !shovelOut) {
+                // it swings on the way, and the robot goes no nearer than the pre-dock until it is out
+                leg(goal, PlanField.preX(1), PlanField.preY(1), PlanField.dockH(1), 1.0, TOL_M);
+                readyS += distToGoal < PASS_TOL_M ? lastDt : 0.0;
+                return;
+            }
+            // any good shot of that CELL on the way will do: stop there
+            boolean good = !ready && task.targetId >= 0
+                    && PlanField.shotQuality(rx, ry, rh, PlanField.spotAudience(task.targetId)) >= 1.0;
+            if (!good && !leg(goal, task.xM, task.yM, task.headingRad, 1.0, TOL_M)) {
                 return;
             }
             enter(P_ACT);
@@ -246,24 +323,42 @@ public final class TaskExecutor implements TaskExecution {
             enter(P_ACT);
         }
         hold(goal);
+        if (undocking) {
+            req.shovel = Requests.ShovelAsk.READY; // balls left from a pull go from the dock too
+        }
         req.fireAsked = true;
         req.holdFire = false;
         if (fired >= want || emptied(sup)) {
             req.fireAsked = false;
+            rowAboard = false;
+            spillAboard = false;
             finish(Status.SUCCEEDED);
             return;
+        }
+        // the pre-loads all go: one left aboard makes five with the GARDEN's four (G407), and the first TIP is surer
+        if (cellDone && fired > 0 && !nextCellHere && sup.launchCount >= RuleGuards.MAX_CONTROL) {
+            req.fireAsked = false;
+            finish(Status.SUCCEEDED);
+            return;
+        }
+        if (nextCellHere && phaseS < NEXT_CELL_WAIT_S) {
+            return; // it comes up within reach: these balls go then
         }
         if (sinceFireS >= cfg.shotRefuseS + cfg.spinupS && phaseS >= cfg.shotRefuseS + cfg.spinupS) {
             finish(fired > 0 ? Status.SUCCEEDED : Status.FAILED);
         }
     }
 
-    private static boolean emptied(SuperState sup) {
-        return sup.countKnown && sup.heldCount == 0;
+    /** The count reads empty. A row's balls enter side by side and count as fewer, so after one it must stay empty. */
+    private boolean emptied(SuperState sup) {
+        boolean empty = sup.countKnown && sup.heldCount == 0;
+        emptyS = empty ? emptyS + lastDt : 0.0;
+        return empty && (!rowAboard || emptyS >= ROW_EMPTY_S);
     }
 
     private void lanePickup(SuperState sup, Requests req, DriveGoal goal) {
         int id = task.kind == TaskKind.COLLECT_GARDEN ? Lanes.GARDEN : task.targetId;
+        goal.besidePartner = id == Lanes.PARTNER_DROP;
         if (phase == P_LEG) {
             if (!Lanes.lane(id, snap, cfg, lane)) {
                 // no geometry (the row is gone)
@@ -271,11 +366,21 @@ public final class TaskExecutor implements TaskExecution {
                 hold(goal);
                 return;
             }
-            if (leg(goal, lane[Lanes.SX], lane[Lanes.SY], lane[Lanes.H], 1.0, TOL_M * 2)) {
+            double sx = lane[Lanes.SX];
+            double sy = lane[Lanes.SY];
+            if (retried) {
+                sx = lane[Lanes.EX] - RETRY_BACK_M * StrictMath.cos(lane[Lanes.H]);
+                sy = lane[Lanes.EY] - RETRY_BACK_M * StrictMath.sin(lane[Lanes.H]);
+            }
+            if (leg(goal, sx, sy, lane[Lanes.H], 1.0, TOL_M * 2)
+                    || (retried || id == Lanes.SPILL_ROW) && status == Status.RUNNING && distToGoal < PASS_TOL_M) {
                 enter(P_ACT);
                 heldAtStart = sup.heldCount;
             }
             if (phase == P_LEG) {
+                if (retried) {
+                    req.ask(Goal.COLLECT, Requests.Source.AUTO);
+                }
                 return;
             }
         }
@@ -285,8 +390,19 @@ public final class TaskExecutor implements TaskExecution {
         double eh = Double.isNaN(task.headingRad) ? lane[Lanes.H] : task.headingRad;
         double sweepS = id == Lanes.GARDEN ? cfg.gardenSweepS : lane[Lanes.LEN] / cfg.laneSweepMps;
         boolean arrived = pose(goal, ex, ey, eh, cfg.laneSweepMps / FULL_MPS, TOL_M);
-        boolean full = sup.countKnown && sup.heldCount >= 4;
-        if (arrived || full) {
+        boolean full = sup.countKnown && sup.heldCount >= (id == Lanes.SPILL_ROW ? Lanes.SPILL_BALLS : 4);
+        req.ownNectar = id == Lanes.SPILL_ROW;
+        // at a wall the last balls may still bounce in front of the intake
+        boolean wall = (id == Lanes.GARDEN || id == Lanes.SPILL_ROW) && !retried;
+        boolean bounce = wall && insideS < WALL_DWELL_S;
+        if (wall && arrived && !bounce && !full && snap.tS < RETRY_UNTIL_S) {
+            retried = true; // one was missed: back off once and take it again
+            enter(P_LEG);
+            return;
+        }
+        if (arrived && !bounce || full) {
+            spillAboard = id == Lanes.SPILL_ROW;
+            rowAboard = true;
             finish(Status.SUCCEEDED);
         } else if (phaseS > sweepS * TIMEOUT_FACTOR + TIMEOUT_PAD_S) {
             finish(sup.heldCount > heldAtStart ? Status.SUCCEEDED : Status.FAILED);
@@ -311,8 +427,22 @@ hold(goal);
 
     private void flower(SuperState sup, Requests req, DriveGoal goal) {
         int f = task.targetId < 0 || task.targetId >= PlanField.OUR_FLOWERS ? 0 : task.targetId;
+        if (task.kind == TaskKind.FLOWER_PULL && sup.countKnown && sup.heldCount > 0 && !shovelLeft
+                && (sup.shovel == SuperState.Shovel.STOW || sup.shovel == SuperState.Shovel.SWEEP_OUT)) {
+            hold(goal);
+            finish(Status.FAILED); // the pull refuses a robot with a ball aboard
+            return;
+        }
         if (phase == P_LEG) {
-            if (leg(goal, PlanField.preX(f), PlanField.preY(f), PlanField.dockH(f), 1.0, TOL_M)) {
+            // the dock lines up by itself, so the leg hands over without settling; a shovel already out hands over sooner
+            if (!undocking && legPlanned && cornerIdx >= cornerCount && sup.countKnown && sup.heldCount == 0
+                    && task.kind == TaskKind.FLOWER_PULL) {
+                req.shovel = Requests.ShovelAsk.READY; // it swings out on the way, past the corners: in the lane it would reach the partner
+            }
+            if (sup.shovel == SuperState.Shovel.SWEEP_OUT
+                    && dist(PlanField.preX(f), PlanField.preY(f)) < READY_NEAR_M
+                    || leg(goal, PlanField.preX(f), PlanField.preY(f), PlanField.dockH(f), 1.0, TOL_M)
+                    || status == Status.RUNNING && distToGoal < PASS_TOL_M) {
                 enter(P_ACT);
                 heldAtStart = sup.heldCount;
             }
@@ -320,8 +450,34 @@ hold(goal);
                 return;
             }
         }
-        req.ask(Goal.FLOWER, Requests.Source.AUTO);
-        if (task.kind == TaskKind.FLOWER_PULL) {
+        if (undocking) {
+            dockEnd(sup, req, goal);
+            return;
+        }
+        boolean shots = dockShot() && (sup.shovel == SuperState.Shovel.DRAIN || sup.shovel == SuperState.Shovel.HOLD);
+        boolean early = sup.shovel == SuperState.Shovel.STOW || sup.shovel == SuperState.Shovel.SWEEP_OUT;
+        boolean purge = early && task.kind == TaskKind.FLOWER_PULL && sup.countKnown && sup.heldCount == 0
+                && sup.pocketRight != SuperState.Pocket.EMPTY && purgeS < POCKET_PURGE_S;
+        if (purge) {
+            // a floor pickup may have left a ball in the corner pocket: push it out while the dock lines up
+            purgeS += lastDt;
+            req.ask(Goal.GENTLE_REVERSE, Requests.Source.AUTO);
+            if (sup.shovel == SuperState.Shovel.SWEEP_OUT) {
+                req.shovel = Requests.ShovelAsk.READY;
+            }
+        } else if (shots) {
+            // each ball goes as soon as it is staged, while the rest still drain
+            req.fireMode = FireMode.AUTO_SCORE;
+            req.ask(Goal.SCORE, Requests.Source.AUTO);
+            req.fireAsked = true;
+        } else {
+            req.ask(Goal.FLOWER, Requests.Source.AUTO);
+        }
+        double limit = cfg.flowerPullS * cfg.timeP90Factor + PULL_PAD_S;
+        if (shots) {
+            req.shovel = fired < RuleGuards.MAX_CONTROL && phaseS <= limit ? Requests.ShovelAsk.PULL_AND_SHOOT
+                    : Requests.ShovelAsk.READY;
+        } else if (task.kind == TaskKind.FLOWER_PULL && phaseS <= limit && !purge) {
             req.shovel = Requests.ShovelAsk.FLOWER_PULL;
         }
         // the drive step docks on a MODE_POSE goal tagged with the task kind
@@ -331,13 +487,41 @@ hold(goal);
         goal.tolM = TOL_M;
         goal.tolRad = TOL_RAD;
         distToGoal = dist(PlanField.dockX(f), PlanField.dockY(f));
-        boolean out = sup.shovel != SuperState.Shovel.STOW && sup.shovel != SuperState.Shovel.GATE;
+        // from SWEEP_IN on the robot is clear of the FLOWER, so the next task starts while the shovel stows
+        boolean out = sup.shovel != SuperState.Shovel.STOW && sup.shovel != SuperState.Shovel.GATE
+                && sup.shovel != SuperState.Shovel.SWEEP_IN;
 shovelLeft |= out;
         boolean back = shovelLeft && !out;
-        double limit = cfg.flowerPullS * cfg.timeP90Factor + PULL_PAD_S;
-        if (back || phaseS > limit || sup.shovel == SuperState.Shovel.FAULT) {
+        // past the limit the pull is no longer asked: the robot still backs off and stows before the next task
+        if (back || phaseS > limit && !out || phaseS > limit + PULL_PAD_S || sup.shovel == SuperState.Shovel.FAULT) {
             finish(sup.heldCount > heldAtStart || back ? Status.SUCCEEDED : Status.FAILED);
         }
+    }
+
+    /** The pose is a good shot of the up CELL (the other one while it swings). */
+    private boolean dockShot() {
+        return snap != null && PlanField.shotQuality(rx, ry, rh,
+                snap.midTip ? !snap.ourUpIsAudience : snap.ourUpIsAudience) >= 1.0;
+    }
+
+    /** The drain is over: fire what is left from the dock, then hand over. The next leg backs out with the shovel out. */
+    private void dockEnd(SuperState sup, Requests req, DriveGoal goal) {
+        hold(goal);
+        // READY also keeps the lift down and the shovel where it is for the last loop
+        req.shovel = Requests.ShovelAsk.READY;
+        if (sub == 0) {
+            sub = 1;
+            emptyS = 0.0;
+            sinceFireS = 0.0;
+        }
+        rowAboard = fired < RuleGuards.MAX_CONTROL; // the stack may be counted short
+        if (!dockShot() || cellDone || emptied(sup) || sinceFireS >= DOCK_SHOT_GAP_S) {
+            finish(Status.SUCCEEDED);
+            return;
+        }
+        req.fireMode = FireMode.AUTO_SCORE;
+        req.ask(Goal.SCORE, Requests.Source.AUTO);
+        req.fireAsked = true;
     }
 
     private void park(Requests req, DriveGoal goal) {
@@ -412,18 +596,51 @@ private void enter(int p) {
     /** Plans the detour corners and the timeout. */
     private void planLeg(double x, double y, double h, double cap) {
         cornerCount = DetourLegTimes.route(rx, ry, x, y, corners);
+        if (snap != null && PartnerModel.hasDropRow(snap.partnerPreset) && Math.min(ry, y) < PARTNER_LOW_M
+                && Math.max(ry, y) > PARTNER_HIGH_M) {
+            // a standing partner fills the red-wall side: up or down the lane between it and the HIVE
+            cornerCount = 2;
+            corners[0] = y > ry && rx < DetourLegTimes.C_X ? DetourLegTimes.C_X - 0.08 : DetourLegTimes.C_X; // it swings wide
+            corners[1] = Math.max(DetourLegTimes.C_AUD_Y, Math.min(DetourLegTimes.C_REAR_Y, ry));
+            corners[2] = DetourLegTimes.C_X;
+            corners[3] = Math.max(DetourLegTimes.C_AUD_Y, Math.min(DetourLegTimes.C_REAR_Y, y));
+        }
+        laneDown = cornerCount == 2 && corners[1] > corners[3] && snap != null && PartnerModel.hasDropRow(snap.partnerPreset)
+                && StrictMath.abs(FieldFrames.wrapRad(rh - StrictMath.PI / 2.0)) < 0.5;
         cornerIdx = 0;
         legCap = cap;
 legTimeoutS = TIMEOUT_FACTOR * (dist(x, y) / (FULL_MPS * 0.8) + 0.5) + TIMEOUT_PAD_S;
         legPlanned = true;
+        stallX = rx;
+        stallY = ry;
+        stallS = 0.0;
     }
 
     /** Drives to (x, y, h) through the corners; true once settled there. Past its timeout the task ends FAILED. */
     private boolean leg(DriveGoal goal, double x, double y, double h, double cap, double tol) {
+        if (undocking) {
+            // the shovel is still under the FLOWER: straight out at full speed, until it may swing in on the way
+            if (Double.isNaN(undockX)) {
+                undockX = rx - UNDOCK_M * StrictMath.cos(rh);
+                undockY = ry - UNDOCK_M * StrictMath.sin(rh);
+                undockH = rh;
+            }
+            pose(goal, undockX, undockY, undockH, cap, tol);
+            distToGoal = dist(x, y);
+            insideS = 0.0;
+            return false;
+        }
         if (!legPlanned) {
             planLeg(x, y, h, cap);
         }
-        if (phaseS > legTimeoutS) {
+        if (!placed || dist(stallX, stallY) > STALL_M) {
+            stallX = rx;
+            stallY = ry;
+            stallS = 0.0;
+        } else {
+            stallS += lastDt;
+        }
+        if (phaseS > legTimeoutS || stallS > STALL_S && dist(x, y) > PASS_TOL_M) {
             finish(Status.FAILED);
             hold(goal);
             return false;
@@ -435,7 +652,12 @@ legTimeoutS = TIMEOUT_FACTOR * (dist(x, y) / (FULL_MPS * 0.8) + 0.5) + TIMEOUT_P
                 cornerIdx++;
                 continue;
             }
-            out(goal, cx, cy, h);
+            if (cornerIdx > 0 && PlanField.segmentHitsKeepOut(rx, ry, cx, cy)) {
+                cx = DetourLegTimes.C_X; // it ran wide: back into the lane first, or the HIVE slide holds it there
+                cy = ry;
+            }
+            // down past the partner nose up: turning beside it, a corner of the robot would reach it
+            out(goal, cx, cy, laneDown && ry > PARTNER_LOW_M - TURN_BELOW_M ? StrictMath.PI / 2.0 : h);
             goal.mode = DriveGoal.MODE_POSE;
             goal.speedCap = legCap;
             goal.tolM = PASS_TOL_M;
@@ -465,6 +687,26 @@ legTimeoutS = TIMEOUT_FACTOR * (dist(x, y) / (FULL_MPS * 0.8) + 0.5) + TIMEOUT_P
     }
 
     private double lastDt;
+    private boolean laneDown;
+    /** The sweep into a wall was driven again. */
+    private boolean retried;
+    private boolean placed;
+    private double stallX;
+    private double stallY;
+    private double stallS;
+    private double emptyS;
+    private boolean rowAboard;
+    private boolean spillAboard;
+    private double readyS;
+    /** READY reached INSERT once in this task (the measured pose is noisy). */
+    private boolean shovelOut;
+    private double purgeS;
+    private boolean undocking;
+    private boolean cellDone;
+    private boolean nextCellHere;
+    private double undockX = Double.NaN;
+    private double undockY;
+    private double undockH;
 
     private void hold(DriveGoal goal) {
         goal.mode = DriveGoal.MODE_HOLD;

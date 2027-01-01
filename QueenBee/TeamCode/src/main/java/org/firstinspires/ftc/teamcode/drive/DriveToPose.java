@@ -15,11 +15,13 @@ public final class DriveToPose {
     public static final double FADE_M = 0.0762;
     /** m/s per m */
     public static final double KP_POS = 3.0;
+    /** The share of the speed across the line that is commanded back; 1 would ring on a chassis with no lag. */
+    public static final double K_CROSS = 0.5;
     /** power per rad */
     public static final double KP_HEADING = 1.2;
     public static final double MAX_TURN = 0.6;
-    /** Friction floor (power) outside the tolerance. */
-    public static final double KS_POWER = 0.06;
+    /** Friction floor (power) outside the tolerance: the motors' dead zone (0.06) plus the rolling drag. */
+    public static final double KS_POWER = 0.10;
     /** Time inside the tolerances before {@link #done()}. */
     public static final double SETTLE_S = 0.15;
     /**
@@ -27,7 +29,7 @@ public final class DriveToPose {
      */
     public static final double LINE_SLOPE = 0.25;
     /** How far the chassis lags the command (s): with an approach leg, braking starts this much earlier. */
-    public static final double LAG_S = 0.15; // VERIFY
+    public static final double LAG_S = 0.20; // VERIFY
 
     private final AccelCaps caps;
     private final Detour detour = new Detour();
@@ -187,8 +189,11 @@ public final class DriveToPose {
         if (insidePos) {
             power = Math.min(power, KP_POS * d / vFull);
         }
-        fwd = rdx * power;
-        left = rdy * power;
+        // brake the speed across the line to the goal, or the robot circles the goal at the acceleration cap
+        double crossX = Double.isFinite(vx) && Double.isFinite(vy) ? vx - vToward * dirX : 0.0;
+        double crossY = Double.isFinite(vx) && Double.isFinite(vy) ? vy - vToward * dirY : 0.0;
+        fwd = rdx * power - K_CROSS * (crossX * c + crossY * sn) / vFull;
+        left = rdy * power - K_CROSS * (-crossX * sn + crossY * c) / vFull;
         turn = Math.max(-MAX_TURN, Math.min(MAX_TURN, KP_HEADING * headErr));
         if (insideHead) {
             turn *= 0.5;

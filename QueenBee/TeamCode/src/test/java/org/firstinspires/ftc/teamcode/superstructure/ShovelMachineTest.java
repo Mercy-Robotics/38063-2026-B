@@ -5,6 +5,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertTrue;
 
+import org.firstinspires.ftc.teamcode.core.HealthReport;
 import org.firstinspires.ftc.teamcode.io.ShovelInputs;
 import org.firstinspires.ftc.teamcode.io.ShovelOutputs;
 import org.firstinspires.ftc.teamcode.subsystems.Shovel;
@@ -27,12 +28,15 @@ public class ShovelMachineTest {
     private double servoDeg;
     private double t;
     private boolean feedbackDead;
+    /** The STOW pads (deg): the bail stops on them. */
+    private double padDeg = -1e9;
 
     @Before
     public void setUp() {
         shovel = new Shovel();
         shovel.fbVAtStow = V_STOW;
         shovel.fbVAtInsert = V_INSERT;
+        shovel.stowServoPos = 0.93; // a measured robot: the placeholder is never powered
         m = new ShovelMachine(shovel);
         m.benchPassed = true;
         m.matchLock = false;
@@ -64,7 +68,7 @@ public class ShovelMachineTest {
             double want = (sout.positionCmd - shovel.stowServoPos) * shovel.servoDegPerUnit / shovel.servoSign;
             double d = want - servoDeg;
             double max = SERVO_DEG_PER_S * DT;
-            servoDeg += Math.abs(d) <= max ? d : Math.signum(d) * max;
+            servoDeg = Math.max(padDeg, servoDeg + (Math.abs(d) <= max ? d : Math.signum(d) * max));
         }
     }
 
@@ -94,21 +98,105 @@ public class ShovelMachineTest {
     }
 
     @Test
-    public void stowSeatsThenGoesLimp() {
-        seatStow();
-        step();
-        assertEquals(Shovel.Drive.LIMP, shovel.drive());
-        assertFalse(sout.pwmEnabled);
-        assertEquals(ShovelPose.STOW, m.pose());
-        assertTrue(m.clearForShots());
-        assertFalse(m.docked());
+    public void stowHoldsShortOfTheContactAndNeverPushes() {
+        for (double pad : new double[] {2.0, 0.0}) {
+            setUp();
+            padDeg = pad;
+            servoDeg = pad;
+            seatStow();
+            for (int k = 0; k < 500; k++) {
+                step();
+                assertEquals(Shovel.Drive.HOLD_POSITION, shovel.drive());
+                assertTrue(sout.pwmEnabled);
+                assertEquals(pad + Shovel.STOW_HOLD_SHORT_DEG, shovel.commandServoDeg(), 0.01);
+            }
+            assertEquals(SuperState.Shovel.STOW, m.state());
+            assertEquals(ShovelPose.STOW, m.pose());
+            assertTrue(m.clearForShots());
+            assertFalse(m.docked());
+        }
     }
 
     @Test
-    public void fourHeldGoesToGateAndHoldsIt() {
+    public void lostFeedbackKeepsTheMeasuredHold() {
         seatStow();
+        step();
+        double cmd = shovel.commandServoDeg();
+        feedbackDead = true;
+        for (int k = 0; k < 50; k++) {
+            step();
+        }
+        assertEquals(Shovel.Drive.HOLD_POSITION, shovel.drive());
+        assertEquals(cmd, shovel.commandServoDeg(), 0.0);
+        assertEquals(SuperState.Shovel.STOW, m.state());
+    }
+
+    @Test
+    public void theStowPlaceholderIsNeverPowered() {
+        shovel.stowServoPos = HealthReport.PLACEHOLDER_SHOVEL_STOW_SERVO_POS;
+        in.pullAsked = true;
+        step();
+        assertEquals(Refusal.SHOVEL_FAULT, m.refusal());
+        in.pullAsked = false;
         in.held = 4;
         in.ballsAboard = true;
+        for (int k = 0; k < 100; k++) {
+            in.stopped = k > 50;
+            step();
+            assertFalse(sout.commanded);
+            assertFalse(sout.pwmEnabled);
+        }
+    }
+
+    @Test
+    public void stopFreezesAMoveAndReleaseFinishesIt() {
+        seatStow();
+        in.opponentNectarAtMouth = true;
+        for (int k = 0; k < 5; k++) {
+            step();
+        }
+        assertEquals(SuperState.Shovel.TO_GATE, m.state());
+        double at = servoDeg;
+        in.stopped = true;
+        for (int k = 0; k < 100; k++) {
+            step();
+        }
+        assertEquals(at, servoDeg, 0.5);
+        assertEquals(SuperState.Shovel.TO_GATE, m.state());
+        assertEquals(Shovel.Drive.HOLD_POSITION, shovel.drive());
+        in.stopped = false;
+        runUntil(SuperState.Shovel.GATE, 3.0);
+    }
+
+    @Test
+    public void stopCancelsAPullAndKeepsASettledShovelAsItIs() {
+        seatStow();
+        step();
+        Shovel.Drive seated = shovel.drive();
+        in.stopped = true;
+        in.pullAsked = true;
+        step();
+        assertEquals(SuperState.Shovel.STOW, m.state());
+        assertEquals(seated, shovel.drive());
+        in.stopped = false;
+        in.pullAsked = false;
+        in.opponentNectarAtMouth = true;
+        runUntil(SuperState.Shovel.GATE, 3.0);
+        step();
+        double cmd = shovel.commandServoDeg();
+        in.stopped = true;
+        in.opponentNectarAtMouth = false;
+        in.collectAsked = true;
+        step();
+        assertEquals(SuperState.Shovel.GATE, m.state());
+        assertEquals(cmd, shovel.commandServoDeg(), 0.0);
+        assertEquals(Shovel.Drive.HOLD_POSITION, shovel.drive());
+    }
+
+    @Test
+    public void anOpponentNectarAtTheMouthGoesToGateAndHoldsIt() {
+        seatStow();
+        in.opponentNectarAtMouth = true;
         runUntil(SuperState.Shovel.GATE, 3.0);
         assertEquals(ShovelPose.GATE, m.pose());
         assertEquals(m.gateAlphaRad, shovel.alphaRad(), m.arriveBandRad);
@@ -116,8 +204,7 @@ public class ShovelMachineTest {
         assertEquals("GATE is held, never limp", Shovel.Drive.HOLD_POSITION, shovel.drive());
         assertTrue(m.clearForShots());
         assertFalse("GATE is never docked", m.docked());
-        in.held = 0;
-        in.ballsAboard = false;
+        in.opponentNectarAtMouth = false;
         in.collectAsked = true;
         step();
         assertEquals(SuperState.Shovel.STOW, m.state());
@@ -161,8 +248,66 @@ public class ShovelMachineTest {
         in.ballsAboard = true;
         step();
         assertEquals(SuperState.Shovel.SWEEP_IN, m.state());
-        runUntil(SuperState.Shovel.GATE, 3.0);
+        runUntil(SuperState.Shovel.STOW, 3.0);
         assertFalse(m.faulted());
+    }
+
+    private void swingOutReady() {
+        seatStow();
+        in.held = 4;
+        in.ballsAboard = true;
+        in.atFlowerTarget = false;
+        in.readyAsked = true;
+        in.shotsAsked = true;
+        in.beyondDockM = 0.3;
+        runUntil(SuperState.Shovel.SWEEP_OUT, 0.1);
+        assertFalse("no shot during the swing", m.clearForShots());
+        for (int k = 0; k < 50 && !m.shotsWithShovelOut(); k++) {
+            step();
+        }
+        assertTrue(m.clearForShots());
+    }
+
+    @Test
+    public void readySwingsOutOnlyNearAFlower() {
+        seatStow();
+        in.readyAsked = true;
+        in.beyondDockM = 1.0;
+        step();
+        assertEquals(SuperState.Shovel.STOW, m.state());
+        in.beyondDockM = 0.1;
+        step();
+        assertEquals(SuperState.Shovel.STOW, m.state());
+    }
+
+    @Test
+    public void readyPullsWithoutAnotherSwing() {
+        swingOutReady();
+        in.beyondDockM = 0.19; // inside the standoff, as the shots need
+        step();
+        assertTrue(m.clearForShots());
+        in.held = 0;
+        in.ballsAboard = false;
+        in.readyAsked = false;
+        in.shotsAsked = false;
+        in.pullAsked = true;
+        in.atFlowerTarget = true;
+        step();
+        assertEquals(SuperState.Shovel.DOCK, m.state());
+        assertFalse(m.clearForShots());
+    }
+
+    @Test
+    public void readyCancelledBesideTheFlowerBacksOffBeforeItSwingsUp() {
+        swingOutReady();
+        in.readyAsked = false;
+        in.shotsAsked = false;
+        in.beyondDockM = 0.15;
+        step();
+        assertEquals(SuperState.Shovel.BACK_OFF, m.state());
+        in.beyondDockM = 0.2;
+        step();
+        assertEquals(SuperState.Shovel.SWEEP_IN, m.state());
     }
 
     @Test
@@ -379,12 +524,12 @@ public class ShovelMachineTest {
             step();
         }
         assertTrue(m.stowSeated());
+        assertEquals("no measured contact to hold", Shovel.Drive.LIMP, shovel.drive());
         in.pullAsked = true;
         step();
         assertEquals(Refusal.SHOVEL_FAULT, m.refusal());
         in.pullAsked = false;
-        in.held = 4;
-        in.ballsAboard = true;
+        in.opponentNectarAtMouth = true;
         runUntil(SuperState.Shovel.GATE, m.moveTimeoutS + 0.5);
         assertEquals(ShovelPose.GATE, m.pose());
     }
@@ -414,5 +559,41 @@ public class ShovelMachineTest {
             shovel.apply(sout);
         }
         assertTrue(m.faulted());
+    }
+
+    /** A start with the shovel down (AUTO ended in a pull): the servo needs a moment before it moves. */
+    @Test
+    public void aStartWithTheShovelDownStowsIt() {
+        servoDeg = shovel.insertServoDeg();
+        for (int k = 0; k < 15; k++) {
+            double was = servoDeg;
+            step();
+            servoDeg = was; // not moving yet
+        }
+        assertFalse(m.faulted());
+        for (int k = 0; k < 75; k++) {
+            step();
+        }
+        assertFalse(m.faulted());
+        assertEquals(ShovelPose.STOW, m.pose());
+    }
+
+    /** The pull's task ended before the back-off: the shovel swings in once the robot has room, with no fault. */
+    @Test
+    public void theBackOffEndsAfterTheDockDriveIsOver() {
+        seatStow();
+        in.pullAsked = true;
+        runUntil(SuperState.Shovel.DOCK, 2.0);
+        in.pullAsked = false;
+        runUntil(SuperState.Shovel.BACK_OFF, 2.0);
+        in.atFlowerTarget = false;
+        in.beyondDockM = 0.0;
+        for (int k = 0; k < 10; k++) {
+            step();
+        }
+        assertEquals(SuperState.Shovel.BACK_OFF, m.state());
+        in.beyondDockM = m.swingClearM;
+        runUntil(SuperState.Shovel.STOW, 2.0);
+        assertFalse(m.faulted());
     }
 }

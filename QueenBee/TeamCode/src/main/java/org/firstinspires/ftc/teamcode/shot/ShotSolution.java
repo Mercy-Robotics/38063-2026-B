@@ -14,6 +14,11 @@ public final class ShotSolution {
     /** The release point settled. */
     public boolean converged;
     public boolean coldStart;
+    /**
+     * The aim is at our CELL that comes up next, and no shot is allowed until it is up. With {@link #feasible} false it
+     * cannot be reached from here: drive instead of waiting.
+     */
+    public boolean nextCell;
     /** {@link NoShotReason} bits; 0 when feasible. */
     public int noShotBits;
     /** The piece solved for; UNKNOWN when both were solved. */
@@ -26,6 +31,8 @@ public final class ShotSolution {
     public double wheelRadPerS;
     public double hoodRad;
     public double turretRad;
+    /** Faces the target with or without a shot; NaN with no target. */
+    public double trackRad = Double.NaN;
     /** Feedforward. */
     public double turretRateRadPerS;
     /** Shooter-frame launch speed. */
@@ -79,6 +86,7 @@ public final class ShotSolution {
         verified = false;
         converged = false;
         coldStart = false;
+        nextCell = false;
         noShotBits = 0;
         piece = BallType.UNKNOWN;
         thetaGRad = 0.0;
@@ -113,6 +121,7 @@ public final class ShotSolution {
         pMake = 0.0;
         confidence = 0.0;
         liftAdviceScore = 0.0;
+        trackRad = Double.NaN;
         biasLatA = 0.0;
         biasVertA = 0.0;
         nudgeV = 0.0;
@@ -127,7 +136,7 @@ public final class ShotSolution {
      * bytes.
      */
     public void write(LogRecord r) {
-        int flags = (feasible ? 1 : 0) | (verified ? 2 : 0) | (converged ? 4 : 0) | (coldStart ? 8 : 0)
+        int flags = (feasible ? 1 : 0) | (verified ? 2 : 0) | (converged ? 4 : 0) | (coldStart ? 8 : 0) | (nextCell ? 128 : 0)
                 | ((piece == null ? BallType.UNKNOWN.ordinal() : piece.ordinal()) << 4);
         r.putInt(flags);
         r.putInt(noShotBits);

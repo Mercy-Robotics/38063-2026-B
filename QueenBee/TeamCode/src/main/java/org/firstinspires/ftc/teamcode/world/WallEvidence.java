@@ -31,6 +31,8 @@ public final class WallEvidence {
     /** The static-wall check uses expected ranges in this band: far enough to show a gain error, near enough to read. */
     private static final double VERIFY_MIN_M = 0.5;
     private static final double VERIFY_MAX_M = 0.9;
+    /** A laser this near its full scale may only be seeing nothing. */
+    private static final double LASER_MAX_M = QbConfig.WallSensors.ANALOG_FULL_SCALE_M - 0.02;
     /** A reading must be this much shorter than expected. */
     static final double WALL_ROBOT_MARGIN_M = 0.10;
 
@@ -151,7 +153,8 @@ public final class WallEvidence {
                 confirmed[f] = 0;
                 continue;
             }
-            if (!(r >= 0.0) || r > cap || !(r < expected - WALL_ROBOT_MARGIN_M)) {
+            if (!(r >= 0.0) || r > cap || f != WallSensorInputs.FRONT && r > LASER_MAX_M
+                    || !(r < expected - WALL_ROBOT_MARGIN_M)) {
                 confirmed[f] = 0;
                 continue;
             }

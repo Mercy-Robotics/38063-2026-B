@@ -107,7 +107,7 @@ public class DockControllerTest {
 
     @Test
     public void theUnmeasuredDepthIsTheManualEstimate() {
-        assertEquals(QbConfig.Size.EXTENT_FRONT_M + 0.5 * FieldConfig.FLOWER_TOP_OPENING_M,
+        assertEquals(QbConfig.Size.EXTENT_FRONT_M + FieldConfig.FLOWER_RING_RADIUS_M + 0.002,
                 DockController.ESTIMATE_DEPTH_M, 1e-12);
         TestView view = new TestView();
         DockController d = new DockController(new DriveToPose(new AccelCaps(view)));
@@ -140,6 +140,19 @@ public class DockControllerTest {
     }
 
     @Test
+    public void anEarlyHitRetriesOnceThenRefuses() {
+        TestView view = new TestView();
+        DockController d = new DockController(new DriveToPose(new AccelCaps(view)));
+        double[] axis = new double[2];
+        Assists.flowerAxis(Alliance.RED, 0, axis);
+        // stopped 0.12 m short of the FLOWER
+        dock(d, axis, DockController.ESTIMATE_DEPTH_M + 0.12, 1.0, 0.0, 0.0, view, 40.0, false);
+        assertSame(DockController.State.REFUSED, d.state());
+        assertSame(DockController.Refuse.BLOCKED, d.refuse());
+        assertEquals(0.0, d.forward(), 0);
+    }
+
+    @Test
     public void theShovelsBackOffClearsTheStandoff() {
         TestView view = new TestView();
         DockController d = new DockController(new DriveToPose(new AccelCaps(view)));
@@ -162,5 +175,20 @@ public class DockControllerTest {
         assertEquals(0.0, d.forward(), 0);
         d.cancel();
         assertSame(DockController.State.IDLE, d.state());
+    }
+
+    @Test
+    public void theMeasuredAxisMovesTheGoalUntilTheContact() {
+        TestView view = new TestView();
+        double[] axis = new double[2];
+        Assists.flowerAxis(Alliance.RED, 0, axis);
+        DockController d = new DockController(new DriveToPose(new AccelCaps(view)));
+        d.start(axis[0], axis[1]);
+        d.aim(axis[0], axis[1] + 0.04);
+        d.step(axis[0] + 1.0, axis[1] + 0.04, Math.PI, 0, 0, 0.0, 0.02, Double.NaN, false, false, 1.0);
+        assertEquals("centered on the measured axis", 0.0, d.lateralM(), 1e-9);
+        d.cancel();
+        d.aim(axis[0], axis[1]);
+        assertEquals(DockController.State.IDLE, d.state());
     }
 }

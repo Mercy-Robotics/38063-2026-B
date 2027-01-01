@@ -6,6 +6,7 @@ import org.firstinspires.ftc.teamcode.auto.exec.AutoRequestSource;
 import org.firstinspires.ftc.teamcode.auto.exec.AutoWiring;
 import org.firstinspires.ftc.teamcode.auto.plan.PlanField;
 import org.firstinspires.ftc.teamcode.config.TuningShadow;
+import org.firstinspires.ftc.teamcode.io.GamepadInputs;
 import org.firstinspires.ftc.teamcode.io.MatchInputs;
 import org.firstinspires.ftc.teamcode.sim.MatchRunner;
 import org.firstinspires.ftc.teamcode.sim.SimKineticPort;
@@ -36,7 +37,9 @@ final class AutoRig {
 
     /** The INIT loops, then START. */
     void start(int initLoops) {
+        r.parts.gamepads.script.buttons[0] = GamepadInputs.RIGHT_STICK_BUTTON; // the crew confirms the zeros and the pre-loads
         r.loops(initLoops);
+        r.parts.gamepads.script.buttons[0] = 0;
         r.phase(MatchInputs.Phase.RUNNING);
     }
 
