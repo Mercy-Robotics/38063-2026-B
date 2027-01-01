@@ -9,10 +9,12 @@ import org.firstinspires.ftc.teamcode.config.Bindings;
 import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 import org.firstinspires.ftc.teamcode.drive.AccelCaps;
 import org.firstinspires.ftc.teamcode.game.Alliance;
+import org.firstinspires.ftc.teamcode.game.FieldFrames;
 import org.firstinspires.ftc.teamcode.game.ParkSpots;
 import org.firstinspires.ftc.teamcode.io.DriveOutputs;
 import org.firstinspires.ftc.teamcode.io.GamepadInputs;
 import org.firstinspires.ftc.teamcode.localization.Trust;
+import org.firstinspires.ftc.teamcode.nav.avoid.StaticKeepOuts;
 import org.firstinspires.ftc.teamcode.shot.ShotRules;
 import org.firstinspires.ftc.teamcode.superstructure.Goal;
 import org.firstinspires.ftc.teamcode.superstructure.Requests;
@@ -240,6 +242,43 @@ public class ForcedParkTest {
             }
         }
         assertTrue("it drove at all", most > 0.2);
+    }
+
+    /** Flat on a wall with the spot almost along it, a turn would jam the corner into the wall. */
+    @Test
+    public void theParkLeavesAWallBeforeItTurnsOnAShallowWayOut() {
+        offTheWall(0.24, 0.6, ParkSpots.LOW);
+        offTheWall(2.2, 3.42, ParkSpots.HIGH);
+    }
+
+    private static void offTheWall(double x, double y, int spot) {
+        TeleOpRig r = endgame(new TeleOpRig(), 12.0);
+        r.pose(x, y, Math.PI / 2.0);
+        assertTrue(until(r, ForcedPark.State.DRIVING, 12.0));
+        ForcedPark f = fp(r);
+        assertEquals(spot, f.spot());
+        boolean turned = false;
+        for (int i = 0; i < 400 && f.state() == ForcedPark.State.DRIVING; i++) {
+            double h = r.s.headingRad;
+            double c = Math.cos(h);
+            double sn = Math.sin(h);
+            double corner = StaticKeepOuts.HALF_SIDE_M * (Math.abs(c) + Math.abs(sn));
+            double gap = Math.min(Math.min(r.s.xM, r.s.yM),
+                    Math.min(FieldFrames.SIZE_M - r.s.xM, FieldFrames.SIZE_M - r.s.yM)) - corner;
+            boolean far = Math.hypot(f.goalX() - r.s.xM, f.goalY() - r.s.yM) > 0.55;
+            if (far && Math.abs(f.turn()) > 0.05) {
+                turned = true;
+                assertTrue("turns " + gap + " m from the wall at (" + r.s.xM + ", " + r.s.yM + ")", gap > 0.04);
+            }
+            double vx = (c * f.forward() - sn * f.left()) * AccelCaps.FULL_POWER_SPEED_MPS;
+            double vy = (sn * f.forward() + c * f.left()) * AccelCaps.FULL_POWER_SPEED_MPS;
+            r.pose(r.s.xM + vx * TeleOpRig.DT, r.s.yM + vy * TeleOpRig.DT, h + 6.0 * f.turn() * TeleOpRig.DT);
+            r.s.vxMPerS = vx;
+            r.s.vyMPerS = vy;
+            r.step();
+        }
+        assertTrue("never turned far from the spot", turned);
+        assertSame(ForcedPark.State.PARKED, f.state());
     }
 
     @Test
