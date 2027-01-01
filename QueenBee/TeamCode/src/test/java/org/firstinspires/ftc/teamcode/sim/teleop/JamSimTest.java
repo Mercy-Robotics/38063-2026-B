@@ -5,6 +5,7 @@ import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertTrue;
 
 import org.firstinspires.ftc.teamcode.core.KineticPort;
+import org.firstinspires.ftc.teamcode.io.IndexerOutputs;
 import org.firstinspires.ftc.teamcode.sim.Scenarios;
 import org.firstinspires.ftc.teamcode.sim.ball.Ball;
 import org.firstinspires.ftc.teamcode.sim.ball.IndexerPath;
@@ -27,7 +28,9 @@ public class JamSimTest {
         final boolean[] wasBack = {false};
         run.perLoop(() -> {
             boolean back = run.world.indexerPower() < 0.0;
-            assertTrue("indexer reverse limit", run.world.indexerPower() >= -0.4 - 1e-9);
+            // a battery reading is up to 10 loops old
+            assertTrue("indexer reverse limit", run.world.indexerPower()
+                    * run.world.batteryVolts() >= -IndexerOutputs.MAX_REVERSE_V - 0.2);
             if (back && !wasBack[0]) {
                 bursts[0]++;
             }

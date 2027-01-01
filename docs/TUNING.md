@@ -45,7 +45,7 @@ OpMode runs. Every other number is a constant in the class that uses it.
 
 **6. Indexer.**
 
-- `FORWARD_POWER` Forward power: 0.9 power, range 0 to 1
+- `FORWARD_POWER` Forward power: 1 power, range 0 to 1 (the motor gets 10 V at most)
 
 **7. Count.** Run one ball of each type past S1 and copy the pass length.
 
@@ -112,8 +112,8 @@ OpMode runs. Every other number is a constant in the class that uses it.
 - `DALPHA_POLLEN_DEG` Launch angle offset, POLLEN: 0.0 deg, range -5 to 5, MEASURE
 - `DALPHA_NECTAR_DEG` Launch angle offset, NECTAR: 0.0 deg, range -5 to 5, MEASURE
 - `DPSI_DEG` Turret azimuth offset: 0.0 deg, range -5 to 5, MEASURE
-- `CMD_TO_RELEASE_POLLEN_S` Command to release, POLLEN: 0.12 s, range 0.02 to 0.4, MEASURE
-- `CMD_TO_RELEASE_NECTAR_S` Command to release, NECTAR: 0.12 s, range 0.02 to 0.4, MEASURE
+- `CMD_TO_RELEASE_POLLEN_S` Command to release, POLLEN: 0.15 s, range 0.02 to 0.4, MEASURE
+- `CMD_TO_RELEASE_NECTAR_S` Command to release, NECTAR: 0.15 s, range 0.02 to 0.4, MEASURE
 - `CAL_STAGE` Calibration stage: 0, range 0 to 4, MEASURE (INIT only)
 - `AUTO_FIRE_MIN_P` Auto-fire min P: 0.80, range 0 to 1
 

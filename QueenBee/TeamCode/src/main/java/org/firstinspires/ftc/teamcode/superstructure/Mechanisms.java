@@ -3,6 +3,7 @@ package org.firstinspires.ftc.teamcode.superstructure;
 import org.firstinspires.ftc.teamcode.config.TuningView;
 import org.firstinspires.ftc.teamcode.core.KineticPort;
 import org.firstinspires.ftc.teamcode.core.LoopContext;
+import org.firstinspires.ftc.teamcode.io.IndexerPowerLimit;
 import org.firstinspires.ftc.teamcode.io.Inputs;
 import org.firstinspires.ftc.teamcode.io.Outputs;
 import org.firstinspires.ftc.teamcode.subsystems.Indexer;
@@ -38,6 +39,7 @@ public final class Mechanisms {
     public double turretOffsetCounts;
     public boolean liftZeroValid;
     public long liftZeroCounts;
+    private final IndexerPowerLimit indexerLimit = new IndexerPowerLimit();
 
     public Mechanisms(KineticPort port) {
         turret = Turret.create(port);
@@ -57,6 +59,8 @@ public final class Mechanisms {
     public void run(Inputs in, LoopContext ctx, Outputs out) {
         double dt = ctx.dtS;
         double v = in.hub.batteryV;
+        indexerLimit.update(ctx.tS, in.hub);
+        indexerLimit.apply(out.indexer);
         if (!enabled) {
             out.safeMechanisms();
             shovel.apply(out.shovel); // NONE, LIMP, or a hold: ShovelMachine starts no move when stopped

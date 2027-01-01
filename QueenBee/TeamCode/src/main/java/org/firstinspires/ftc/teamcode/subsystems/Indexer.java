@@ -137,7 +137,7 @@ public final class Indexer {
     public void apply(IndexerInputs in, double rollerPower, double gatePower, double batteryV, double dtS,
                       IndexerOutputs out) {
         ctl.power(Double.isNaN(rollerPower) ? 0.0 : rollerPower);
-        out.rollerPower = ctl.update(in.rollerCounts, in.rollerCountsPerS, batteryV, dtS);
+        out.rollerPower = out.limited(ctl.update(in.rollerCounts, in.rollerCountsPerS, batteryV, dtS));
         out.gatePower = Double.isNaN(gatePower) ? 0.0 : Math.max(-1.0, Math.min(1.0, gatePower));
         out.s1Enabled = true;
     }

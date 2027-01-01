@@ -36,7 +36,7 @@ robot on blocks. The Driver Station shows their keys.
 |---|---|
 | Kinetic autos, named commands, auto chooser, drive mode | Pedro follows the paths, and the match pick stays on the Driver Station. |
 | Kinetic's own mechanism test for the turret | It cannot run CR servos with a separate encoder; use `QB Turret Tuning`. |
-| Kinetic's mechanism test and Device Tester on the `indexer` motor | They skip the 40 percent reverse limit, and a reverse stall can crack QB-IDX-03; use `QB Gate Tuning`. |
+| Kinetic's mechanism test and Device Tester on the `indexer` motor | They skip the indexer volt limits (10 V forward, 4.92 V reverse), and a stall can crack QB-IDX-03. Except in the stall test ([ROBOT-TESTS.md](ROBOT-TESTS.md) step 7a), stay at 0.7 or less forward and 0.35 or less in reverse, or use `QB Gate Tuning`. |
 | `KineticRobot` points of interest and `robot3d.json` | Offsets come from the CAD config; a second copy could disagree. |
 | `Kinetic.motor` | It adds hub reads; the mechanism topics already show the same data. |
 | FTCLib, NextFTC, and Panels adapters | The robot does not use those libraries. |

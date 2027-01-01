@@ -7,7 +7,6 @@ import org.firstinspires.ftc.teamcode.core.KineticPort;
 import org.firstinspires.ftc.teamcode.core.LoopContext;
 import org.firstinspires.ftc.teamcode.game.BallType;
 import org.firstinspires.ftc.teamcode.game.RuleGuards;
-import org.firstinspires.ftc.teamcode.io.IndexerOutputs;
 import org.firstinspires.ftc.teamcode.io.Inputs;
 import org.firstinspires.ftc.teamcode.io.MatchInputs;
 import org.firstinspires.ftc.teamcode.io.Outputs;
@@ -106,7 +105,7 @@ public final class Superstructure implements SuperStep {
 
     public Superstructure(KineticPort port) {
         mech = new Mechanisms(port);
-        indexerJam.unjamMaxPower = IndexerOutputs.MAX_REVERSE_POWER;
+        indexerJam.unjamMaxPower = 0.4;
         shovel = new ShovelMachine(mech.shovel);
         rules.setFlowerUnlockMarginS(FLOWER_UNLOCK_MARGIN_S);
     }

@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.sim.shot;
 
+import org.firstinspires.ftc.teamcode.shot.KickerFeed;
 import org.firstinspires.ftc.teamcode.shot.ShotParams;
 import org.firstinspires.ftc.teamcode.config.QbTuning;
 import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
@@ -302,7 +303,7 @@ public final class ShotRig {
 
     /** The nominal command-to-release delay (s), before jitter. */
     public double nominalTauS(int piece) {
-        return readToWriteS + RobotModel.cmdToReleaseS(piece) + 0.5 * SHIPPED.servoFrameS;
+        return readToWriteS + RobotModel.cmdToReleaseS(piece) + RobotModel.lateS(liftM) + 0.5 * SHIPPED.servoFrameS;
     }
 
     private void release(Spot spot, ShotRecord rec) {
@@ -513,6 +514,11 @@ public final class ShotRig {
         public static double cmdToReleaseS(int piece) {
             return piece == ShotTruthWorld.POLLEN ? QbTuning.Shot.CMD_TO_RELEASE_POLLEN_S
                     : QbTuning.Shot.CMD_TO_RELEASE_NECTAR_S;
+        }
+
+        /** The longer climb with the lift up. */
+        public static double lateS(double liftM) {
+            return new KickerFeed(SHIPPED).lateS(KickerFeed.raised(liftM), 1.0);
         }
 
         public static double feedMps(double liftM) {

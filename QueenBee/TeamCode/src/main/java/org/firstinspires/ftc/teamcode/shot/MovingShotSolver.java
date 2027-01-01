@@ -365,7 +365,7 @@ public final class MovingShotSolver {
     private void solvePiece(ShotInputs in, ShotTarget t, int slot, int pieceIdx, boolean cold, int maxPasses,
                             PieceSolve s, double psi0, double hood0) {
         boolean raised = KickerFeed.raised(in.liftM);
-        s.begin(slot, pieceIdx, surfaces[slot], raised, feed.speed(raised));
+        s.begin(slot, pieceIdx, surfaces[slot], raised, feed.speed(raised, in.feedFrac));
         double lift = in.liftKnown ? in.liftM : 0.0;
         cosApproach = StrictMath.cos(t.approachLimitRad);
         search.beginPiece(t, s, in.hoodFeedbackValid ? in.hoodRad : hood0);
@@ -471,7 +471,7 @@ public final class MovingShotSolver {
         boolean raised = !KickerFeed.raised(in.liftM);
         double rise = (raised ? QbConfig.Lift.SOFT_HIGH_M : QbConfig.Lift.SOFT_LOW_M) - (in.liftKnown ? in.liftM : 0.0);
         PieceSolve s = advice;
-        s.begin(cur.slot, cur.piece, cur.surface, raised, feed.speed(raised));
+        s.begin(cur.slot, cur.piece, cur.surface, raised, feed.speed(raised, in.feedFrac));
         s.px = cur.px;
         s.py = cur.py;
         s.pz = cur.pz + rise;

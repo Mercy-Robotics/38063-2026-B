@@ -128,8 +128,8 @@ public final class QbTuning {
         }
 
         @KineticTunable(label = "Forward power", units = "power", min = 0, max = 1, step = 0.05,
-                description = "Indexer power forward. Higher = feeds faster.")
-        public static double FORWARD_POWER = 0.9;
+                description = "Indexer power forward. Higher = feeds faster, up to the motor's 10 V limit.")
+        public static double FORWARD_POWER = 1.0;
     }
 
     /** Run one ball of each type past S1 and copy the pass length. */
@@ -333,12 +333,12 @@ public final class QbTuning {
         public static double DPSI_DEG = 0.0; // MEASURE
 
         @KineticTunable(label = "Command to release, POLLEN", units = "s", min = 0.02, max = 0.4, step = 0.005,
-                description = "POLLEN time from the gate command to release. Higher = more lead for motion.")
-        public static double CMD_TO_RELEASE_POLLEN_S = 0.12; // MEASURE
+                description = "POLLEN time from the gate command to release, lift down. Higher = more lead for motion.")
+        public static double CMD_TO_RELEASE_POLLEN_S = 0.15; // MEASURE
 
         @KineticTunable(label = "Command to release, NECTAR", units = "s", min = 0.02, max = 0.4, step = 0.005,
-                description = "NECTAR time from the gate command to release. Higher = more lead for motion.")
-        public static double CMD_TO_RELEASE_NECTAR_S = 0.12; // MEASURE
+                description = "NECTAR time from the gate command to release, lift down. Higher = more lead for motion.")
+        public static double CMD_TO_RELEASE_NECTAR_S = 0.15; // MEASURE
 
         @KineticTunable(label = "Calibration stage", min = 0, max = 4, step = 1,
                 description = "Shot calibration stage reached, 0 (C0) to 4 (C4). AUTO_SCORE and AUTO fire from 2 (C2).", whileRunning = false)

@@ -14,13 +14,14 @@ the turret may seek its stop, and the hood, escapement, and shovel move by thems
 
 | # | With | Do | Pass |
 |---|---|---|---|
-| 1 | Kinetic Device Tester | Move each drive wheel, the intake, indexer, flywheel, gate, and both turret servos, one at a time at 0.2 power or less. Turret at mid-travel. Not the lift, hood, escapement, or shovel yet | Each name moves only its own part, the right way. Both turret servos turn the ring the same way. Nothing creeps at 0. Indexer reverse stays at 0.4 or less |
+| 1 | Kinetic Device Tester | Move each drive wheel, the intake, indexer, flywheel, gate, and both turret servos, one at a time at 0.2 power or less. Turret at mid-travel. Not the lift, hood, escapement, or shovel yet | Each name moves only its own part, the right way. Both turret servos turn the ring the same way. Nothing creeps at 0. The indexer stays at 0.7 or less forward and 0.35 or less in reverse |
 | 2 | Device Tester, then each tuning OpMode | Press STOP with one wheel turning | Everything stops at once. In the QB tuning OpModes X, B, and BACK stop it too. A positional servo may keep holding after STOP: know where the power switch is |
 | 3 | Axon programmer, servos on the bench | Program the hood, escapement, and shovel servos | Servo mode, the same range on all three, stall current under 3.0 A on the SPM channel (clamp meter) |
 | 4 | Device Tester | Servo scale, no gear fitted: command 0.4, then 0.6. Then find both hood stops in 0.005 steps and record the volts | 0.2 turns about 71 deg (355 deg per unit). About 64 deg means 320: fix the degrees-per-unit constants before going on. No buzzing at a stop |
 | 5 | Device Tester | Command 0.5 before fitting the escapement gear, then find the open stop in 0.002 steps | `OPEN_STOP_SERVO_POS` and `SERVO_SIGN` saved; clamped does not stall |
 | 6 | Device Tester, lift down | Command 0.5 before fitting the shovel gear. Creep to STOW, then INSERT. Record position and volts at both | `STOW_SERVO_POS`, `FB_V_AT_STOW`, and `FB_V_AT_INSERT` saved (volts at least 0.05 apart). Commanding STOW reads the STOW volts. Until `STOW_SERVO_POS` differs from the placeholder 0.95, match code and QB Shovel Tuning never power this servo (if it really measures 0.95, enter 0.951) |
-| 7 | QB Gate Tuning | Tap LB (indexer backward) | Turns backward briefly, never above 0.4, no strain on bracket QB-IDX-03. If it turns forward, the motor direction is wrong: stop and fix it, because the limit would guard the wrong way |
+| 7 | QB Gate Tuning | Tap LB (indexer backward) | Turns backward briefly, never above 4.92 V (0.41 at 12 V), no strain on bracket QB-IDX-03. If it turns forward, the motor direction is wrong: stop and fix it, because the limit would guard the wrong way |
+| 7a | Device Tester, two adults, safety glasses | **Supervised stall test of bracket QB-IDX-03**, steps below | No whitening, crack, or lasting bend after five stalls at 12 V forward. Until then the forward limit stays at 10 V |
 | 8 | Device Tester, turret unpowered | Turn the turret slowly by hand from stop to stop | Counts change one way by about 25,000. No cable snags |
 | 9 | QB Turret Tuning | Turret on the -200 deg stop, hold the right stick button 1 s, turn by hand to mid-travel, arm, one 30 deg step, then the sweep | Right way, within 2 deg, never touches a stop. Measure the full-power speed and set `Turret.FREE_DEG_PER_S` (the code assumes 507 deg/s, which makes the turret slower than it may need to be) |
 | 10 | Device Tester | Lift: full travel by hand, then taps at 0.15 or less from mid-travel | About 721 counts in 150 mm, rising going up. Moves the commanded way |
@@ -31,13 +32,40 @@ the turret may seek its stop, and the hood, escapement, and shovel move by thems
 | 15 | QB Gate Tuning | One turn, then a quarter turn | One full turn, no rubbing |
 | 16 | QB Manual TeleOp, safety glasses, shot line clear | Spin the flywheel to the preset | Right way, within 2% (POLLEN) and 3% (NECTAR). Hood within 1 deg on an angle gauge |
 
+### Step 7a: stall test of QB-IDX-03
+
+The code limits the indexer motor to 10 V forward and 4.92 V in reverse, because a stall loads this printed bracket.
+Calculated stress leaves room for 12 V forward, but the strength is from a data sheet, not from our print.
+
+1. Confirm that the **new QB-IDX-03** is on the robot. New: longest side 129 mm, smallest overall side 47 mm, about 50 g
+   without supports. Old: 124 mm, 38 mm, and about 24 g at most. If it is the old one, **stop**: do not run this test, and
+   do not run the indexer until the bracket is replaced.
+2. Do it after step 7, with the robot on blocks, a charged battery, the lane and column empty, and a spare bracket at
+   hand. Photograph the bracket from both sides, close up. One adult runs the Device Tester, the other watches the
+   bracket from behind a clear shield and has a hand on STOP.
+3. Power off. Wedge a block of wood against the column wheel that QB-IDX-03 carries, so that it cannot turn forward.
+   Fingers stay out from here on.
+4. Read the battery volts. Power = wanted volts / battery volts. The Device Tester skips the limits, so check the number
+   twice. **Forward only: never stall it in reverse.**
+5. Stall it for half a second at 6 V, then 8, 10, and 12 V. After each one: power off, look (next step), and wait
+   30 seconds so the motor cools. Film each stall.
+6. Look with a bright light for whitening, cracks along the print layers, and bending, above all at the post's lip and the
+   saddle around the pulley. Compare with the photos.
+7. If 12 V is clean, stall it four more times at 12 V and look again after each.
+
+**Stop at once** on any crack, whitening, creak, bend that stays, slipping belt, hot motor, or wheel that turns against the
+block. Replace the bracket, keep the limit at 10 V, and tell the team.
+
+If all five pass, change one constant, `MAX_FORWARD_V` in `io/IndexerOutputs.java`, from 10.0 to 12.0. Then measure the
+feed speed and release time again (step 21). The reverse limit stays.
+
 ## On blocks, with balls
 
 | # | Do | Pass |
 |---|---|---|
 | 17 | Feed ten of each ball by hand | Ten counts of the right type, no false jam, stops at 4 held, shovel reaches GATE |
-| 18 | Lift up, feed both balls, fast and then slowly | No ball slips out of the gap above the column |
-| 19 | Jam the indexer gently | It backs up at 0.4 and clears. If 0.4 does not clear a real jam, tell the team: do not raise the limit |
+| 18 | Lift up, feed both balls, fast and then slowly | No ball slips out of the gap above the column, and every ball reaches the wheels, also while driving hard on a low battery (the raised lift needs 2.27 m/s; the 10 V limit gives 3.4 with no drag, and less in a battery sag). Film it: nobody has measured the drag |
+| 19 | Jam the indexer gently | It backs up at 0.4 or less and clears. If that does not clear a real jam, tell the team: do not raise the limit |
 | 20 | Gate: timed turns, 20 single feeds | No `GATE_FAULT`, no double feed |
 | 21 | Shoot into a net and film at 240 fps | Feed speed (lift down and up) and command-to-release time saved |
 

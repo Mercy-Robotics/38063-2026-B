@@ -27,9 +27,10 @@ public class IndexMachineTest {
     }
 
     @Test
-    public void theReversePowersStayWithinTheBracketsLimit() {
-        assertTrue(-m.indexerReversePower <= IndexerOutputs.MAX_REVERSE_POWER);
-        assertTrue(-new GateCrank().reversePower <= IndexerOutputs.MAX_REVERSE_POWER);
+    public void ballsAreTypedAt036Power() {
+        // under the volt limit on any battery, so the limit never changes the sorting speed
+        assertEquals(0.36, m.indexerForwardPower * m.typeSpeedFrac, 1e-9);
+        assertTrue(0.36 < IndexerOutputs.FALLBACK_FORWARD_POWER);
     }
 
     private void step() {

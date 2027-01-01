@@ -116,6 +116,8 @@ public final class ShotInputs {
     public boolean ehLost;
     public boolean batteryValid;
     public double batteryV;
+    /** The indexer's volts over its limit while feeding, over 0 to 1. */
+    public double feedFrac = 1.0;
 
     // Driver and match.
     public boolean holdFire;
@@ -206,6 +208,7 @@ public final class ShotInputs {
         ehLost = false;
         batteryValid = false;
         batteryV = 0.0;
+        feedFrac = 1.0;
         holdFire = false;
         matchPhaseCode = 0;
         opModeKindCode = 0;
@@ -321,6 +324,9 @@ public final class ShotInputs {
             bits |= MISS_BATTERY;
             batteryValid = false;
             batteryV = 0.0;
+        }
+        if (!(feedFrac > 0.0 && feedFrac <= 1.0)) { // no battery reading
+            feedFrac = 1.0;
         }
         if (!finite3(camAimX, camAimY, camAimZ) || !Double.isFinite(camCaptureS) || !validAge(camAgeS)) {
             bits |= MISS_CAMERA;

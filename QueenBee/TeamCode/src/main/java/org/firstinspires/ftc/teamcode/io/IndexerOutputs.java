@@ -5,13 +5,33 @@ import org.firstinspires.ftc.teamcode.logging.LogRecord;
 
 /** Indexer roller, gate crank (timed, no phase sensor), escapement servo, and the S1 read enable. */
 public final class IndexerOutputs implements LogFields {
-    /** Most reverse power the roller motor gets: a reverse stall can crack the printed bracket QB-IDX-03. */
-    public static final double MAX_REVERSE_POWER = 0.4;
-    public double rollerPower; // -1 to 1; reverse is limited to MAX_REVERSE_POWER where it is written
+    /**
+     * Most volts the roller motor gets each way: a stall can crack the printed bracket QB-IDX-03, and its stress follows
+     * the volts. Linear FE of the final part (PET-CF17, 100% solid) at a 12 V stall: 20.6 MPa forward and 29.8 in
+     * reverse, with 7.3 and 19.7 MPa of tension across the layers. At these limits: 17.2 and 12.2, with 6.1 and 8.1
+     * across. Derated strength: 32.9 MPa in the layers and 13.5 across (Polymaker TDS V1.0: 65.9 and 27.9, less
+     * printing, 45 C, and moisture; its bars were annealed, ours are not known to be, and the heat factor is from
+     * PETG-CF). Forward may go to 12 V only after the stall test, docs/ROBOT-TESTS.md step 7a.
+     */
+    public static final double MAX_FORWARD_V = 10.0;
+    public static final double MAX_REVERSE_V = 4.92;
+    /** The limits with no usable battery reading: no more than those volts on a full battery (13.8 V). */
+    public static final double FALLBACK_FORWARD_POWER = 0.72;
+    public static final double FALLBACK_REVERSE_POWER = 0.35;
+
+    /** This loop's power limits, from {@link IndexerPowerLimit}. Not logged: they follow from the hub inputs. */
+    public transient double maxForwardPower = FALLBACK_FORWARD_POWER;
+    public transient double maxReversePower = FALLBACK_REVERSE_POWER;
+    public double rollerPower; // limited by {@link #limited}, again where it is written
     public double gatePower; // CR power, -1 to 1
     public boolean s1Enabled; // read S1 every loop (only while the intake runs forward)
     public boolean escapementCommanded; // false = no escapement position is sent
     public double escapementPos; // servo units
+
+    /** {@code power} inside both limits; NaN stays NaN. */
+    public double limited(double power) {
+        return Math.max(-maxReversePower, Math.min(maxForwardPower, power));
+    }
 
     @Override
     public void write(LogRecord r) {
