@@ -21,6 +21,7 @@ public final class HubIOHardware implements HubIO {
     private final Faults faults;
     private final OutputCache cache;
     private final LinkWatch link;
+    private final LinkWatch.StopWriter stopWriter = this::stopMotor;
     final HubBulk ch;
     final HubBulk eh;
 
@@ -70,7 +71,7 @@ public final class HubIOHardware implements HubIO {
     @Override
     public void endOutputs(boolean stopped) {
         if (eh.present()) {
-            link.sendStops(stopped, ehChannels, this::stopMotor);
+            link.sendStops(stopped, ehChannels, stopWriter);
         }
     }
 
