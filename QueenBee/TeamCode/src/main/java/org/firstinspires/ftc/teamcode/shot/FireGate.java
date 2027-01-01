@@ -369,7 +369,7 @@ public final class FireGate {
         } else if (in.liftMoving || !(Math.abs(in.liftSpeedMps) <= p.liftMovingMps)) {
             out.block(FireReason.LIFT_MOVING);
         }
-        if (in.liftKnown && !feed.reaches(in.liftM, in.feedFrac)) {
+        if (in.liftKnown && !feed.reaches(in.liftM, in.feedFrac, in.ballsAboard, in.piece.isNectar())) {
             out.block(FireReason.FEED_SHORT);
         }
         if (!in.ballStaged) {

@@ -481,6 +481,7 @@ public final class ShotStep {
         }
         if (src.wired) {
             in.ballStaged = src.ballStaged;
+            in.ballsAboard = src.ballsAboard;
             in.piece = src.piece != null ? src.piece : BallType.UNKNOWN;
             in.gateKnown = src.gateKnown;
             in.gatePhaseRad = src.gatePhaseRad;

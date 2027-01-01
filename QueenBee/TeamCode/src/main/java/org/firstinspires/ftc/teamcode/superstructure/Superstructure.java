@@ -186,7 +186,9 @@ public final class Superstructure implements SuperStep {
         s.pocketLeft = pocketOf(mech.intake.pocket());
         if (init && req.countEntry >= 0) {
             // the right pocket has no sensor: an INIT entry of 0 states it empty, and AUTO pre-loads go in the lane
-            s.pocketRight = req.countEntry == 0 || in.match.opModeKind == MatchInputs.Kind.AUTO ? SuperState.Pocket.EMPTY : SuperState.Pocket.UNKNOWN;
+            // a 0 that AUTO handed over is not the driver's statement: its right pocket may hold a ball
+            boolean statedEmpty = req.countEntry == 0 && in.match.heldCount != 0;
+            s.pocketRight = statedEmpty || in.match.opModeKind == MatchInputs.Kind.AUTO ? SuperState.Pocket.EMPTY : SuperState.Pocket.UNKNOWN;
         }
         if (started && !shovel.docked() && (lastIntakeCmd > 0.0 || mech.indexer.s1PassStart())) {
             // a ball may sit in the right pocket now; a pull's own drain feeds only the counted stack
@@ -291,7 +293,9 @@ public final class Superstructure implements SuperStep {
         // the pull's roller: up to speed from the dock on, until 4 are aboard
         boolean pulling = started && !rules.intakeOff() && (shovel.state() == SuperState.Shovel.SEAT
                 || shovel.state() == SuperState.Shovel.DRAIN);
-        fillIndex(in, req, s, t, collect || pulling, jamClearing, g);
+        // an unknown count acts as 4, so COLLECT is refused; it still runs the purge, which keeps the intake off (G407)
+        boolean purgeAsked = cr == Refusal.COUNT_FULL && !s.countKnown;
+        fillIndex(in, req, s, t, collect || pulling || purgeAsked, jamClearing, g);
         index.update(indexArgs, s);
         // only a lone ball must reach S2: one ahead of it may rest there with a hole on the beam
         s2.update(t, mech.indexer.s1PassStart() && s.heldCount <= 1, mech.indexer.s2Rising(),
@@ -305,7 +309,7 @@ public final class Superstructure implements SuperStep {
 
         fillFire(state, req, s, g, t, dt);
         fire.update(fireArgs, s);
-        if (fire.dipWithoutEdge()) {
+        if (fire.dipShot()) {
             dipShotPending = true; // the index machine already ran this loop
         }
         if (stopAll && fire.state() != SuperState.Fire.IDLE && fire.state() != SuperState.Fire.DONE
@@ -560,6 +564,7 @@ public final class Superstructure implements SuperStep {
                 : Requests.NO_COUNT_ENTRY;
         x.countCap = s2.cap(RuleGuards.MAX_CONTROL);
         x.dipShot = dipShotPending;
+        x.feedRaised = fire.feedRaised();
         x.s2Fault = s.s2Fault;
         dipShotPending = false;
     }
@@ -612,6 +617,7 @@ public final class Superstructure implements SuperStep {
             f.fireAsked = false;
         }
         f.ballStaged = s.ballStaged;
+        f.raised = lift.zeroValid() && KickerFeed.raised(lift.heightM());
         f.s2Fault = s.s2Fault;
         f.held = s.heldCount;
         f.countKnown = s.countKnown;
@@ -642,12 +648,6 @@ public final class Superstructure implements SuperStep {
 
     /** Raise for a volley when the solver scores the other height better than this. */
     public static double LIFT_GAIN = Double.parseDouble(System.getProperty("liftGain", "-9"));
-    /**
-     * The column's throw a POLLEN needs to reach the raised wheels, and a NECTAR's (m/s). 2.39 with no loss, 2.64 at the
-     * middle guess, 3.21 at the worst. MEASURE
-     */
-    public double raisePollenMps = Double.parseDouble(System.getProperty("raiseMps", "2.64"));
-    public double raiseNectarMps = raisePollenMps - 0.2;
     /** The rise and the settling (s) [est]. */
     static final double LIFT_LEAD_S = Double.parseDouble(System.getProperty("liftLead", "1.5"));
     private boolean liftUpChosen;
@@ -670,7 +670,7 @@ public final class Superstructure implements SuperStep {
     /** The first ball, with every other one dragging on the rollers, still reaches the raised wheels. */
     private boolean throwReaches(SuperState s, double batteryV) {
         boolean nectar = s.queue.size() > 0 && s.queue.type(0).isNectar();
-        return KickerFeed.throwMps(s.limitCount(), batteryV) >= (nectar ? raiseNectarMps : raisePollenMps); // false when NaN
+        return KickerFeed.reachesRaised(s.limitCount(), nectar, batteryV);
     }
 
     /** The planned spot has a raised shot, and the robot is there in about the time the lift needs. */

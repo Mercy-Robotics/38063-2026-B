@@ -203,6 +203,21 @@ public class FireGateTest {
         assertTrue(eval(p, in, solution(in), FireMode.AIM_ASSIST).permit);
     }
 
+    /** Every ball aboard slows the throw: the first of four would fall back onto the kicker. */
+    @Test
+    public void aFullLaneDoesNotFireWithTheLiftUp() {
+        ShotParams p = params();
+        ShotInputs in = healthy();
+        in.liftM = QbConfig.Lift.SOFT_HIGH_M;
+        in.ballsAboard = 4;
+        assertOnly(eval(p, in, solution(in), FireMode.AIM_ASSIST), FireReason.FEED_SHORT, FireReasons.SUB_NONE);
+        in.ballsAboard = 2;
+        assertTrue(eval(p, in, solution(in), FireMode.AIM_ASSIST).permit);
+        in.ballsAboard = 4;
+        in.liftM = QbConfig.Lift.SOFT_LOW_M;
+        assertTrue(eval(p, in, solution(in), FireMode.AIM_ASSIST).permit);
+    }
+
     @Test
     public void holdFireAlwaysWinsAndCannotBeOverridden() {
         ShotParams p = params();

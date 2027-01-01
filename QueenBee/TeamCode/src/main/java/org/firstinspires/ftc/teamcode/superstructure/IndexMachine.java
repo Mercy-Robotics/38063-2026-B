@@ -61,6 +61,8 @@ public final class IndexMachine {
         public int countCap = BallQueue.CAPACITY;
         /** The fire machine counted a shot by the wheel dip alone last loop. */
         public boolean dipShot;
+        /** The ball in the feed still climbs to the raised wheels: only the wheel dip tells that it got there. */
+        public boolean feedRaised;
         public boolean s2Fault;
     }
 
@@ -139,9 +141,6 @@ public final class IndexMachine {
     private boolean laneSlipped;
     private double packedSinceS;
     private double spitUntilS = Double.NaN;
-    /** One short of full, the roller waits this long: a fourth ball can already lie in the mouth, where no sensor sees it, and a fifth behind it (s). */
-    public double rowHoldS = Double.parseDouble(System.getProperty("rowHold", "0.4"));
-    private double holdUntilS = Double.NaN;
     private double collectS = Double.NaN;
     private boolean wasFull = true;
 
@@ -162,7 +161,6 @@ public final class IndexMachine {
         purgeStartS = Double.NaN;
         packedSinceS = Double.NaN;
         spitUntilS = Double.NaN;
-        holdUntilS = Double.NaN;
         collectS = Double.NaN;
         wasFull = true;
         purgeDirty = false;
@@ -276,6 +274,8 @@ public final class IndexMachine {
         }
         if (fell && !sameBall) {
             purgeDirty = true;
+        }
+        if (fell && !sameBall && !in.feedRaised) {
             if (s.countKnown) {
                 s.queue.removeHead();
                 s.heldCount = Math.max(0, s.heldCount - 1);
@@ -335,10 +335,7 @@ public final class IndexMachine {
         if (in.collect) {
             collectS = t;
         }
-        if (rowHoldS > 0.0 && ballIn && s.countKnown && limit == in.countCap - 1 && in.countCap > 1) {
-            holdUntilS = t + rowHoldS;
-        }
-        boolean clearing = t - collectS < throatClearS || t < holdUntilS + throatClearS; // false when NaN
+        boolean clearing = t - collectS < throatClearS; // false when NaN
         if (full && !wasFull && s.countKnown && ballIn) {
             spitUntilS = t + spitS;
         }
@@ -397,7 +394,7 @@ public final class IndexMachine {
         if (full && intakeOut == 0.0 && !Double.isNaN(spitUntilS) && t < spitUntilS) {
             intakeOut = intakeReversePower;
         }
-        if (!in.intakeOk || t < holdUntilS && intakeOut > 0.0) {
+        if (!in.intakeOk) {
             intakeOut = 0.0;
         }
         if (!in.indexerOk) {

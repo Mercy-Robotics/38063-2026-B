@@ -20,6 +20,14 @@ public final class KickerFeed {
     /** The belt slips under the balls that wait: the next one at the escapement, and each one behind it [est]. MEASURE */
     static final double DRAG_NEXT_HELD = 0.10;
     static final double DRAG_BEHIND_HELD = 0.05;
+    /**
+     * The lift goes up for a throw of at least this (m/s); a NECTAR needs less. 2.39 with no loss, 2.64 at the middle
+     * guess, 3.21 at the worst. MEASURE
+     */
+    static final double RAISE_POLLEN_MPS = 2.64;
+    static final double RAISE_NECTAR_MPS = 2.44;
+    /** A volley with the lift up goes on down to this much less, so a small sag does not stop it. */
+    static final double RAISED_SLACK_MPS = 0.1;
 
     private final ShotParams params;
 
@@ -39,9 +47,16 @@ public final class KickerFeed {
         return Math.sqrt(Math.max(0.0, full * full - THROW_MPS * THROW_MPS * (1.0 - frac * frac)));
     }
 
+    /** The first of {@code balls} aboard gets to the raised wheels, with margin. False for a NaN battery. */
+    public static boolean reachesRaised(int balls, boolean nectar, double batteryV) {
+        return throwMps(balls, batteryV) >= (nectar ? RAISE_NECTAR_MPS : RAISE_POLLEN_MPS);
+    }
+
     /** False: do not fire. The lift goes down for a score (see {@code LiftMachine}), which speeds the feed up. */
-    public boolean reaches(double liftM, double frac) {
-        return speed(raised(liftM), frac) >= params.feedMinMps;
+    public boolean reaches(double liftM, double frac, int balls, boolean nectar) {
+        boolean up = raised(liftM);
+        return speed(up, frac) >= params.feedMinMps && (!up
+                || throwMps(balls, 12.0 * frac) >= (nectar ? RAISE_NECTAR_MPS : RAISE_POLLEN_MPS) - RAISED_SLACK_MPS);
     }
 
     /** Added to the measured command-to-release time, which is taken with the lift down and no sag (s). */

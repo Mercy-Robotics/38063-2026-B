@@ -24,6 +24,8 @@ public final class FireMachine {
         public boolean holdFire;
         public boolean shovelClear = true;
         public boolean ballStaged;
+        /** The lift is up: a weak throw falls back past S2. */
+        public boolean raised;
         /** No S2 edge will come, so the gate is never told that a ball still sits there. */
         public boolean s2Fault;
         public int held;
@@ -44,6 +46,8 @@ public final class FireMachine {
     public double dipFracNectar = 0.04;
     /** The dip may still come this long after the turn (s). */
     public double dipLateS = 0.08;
+    /** With the lift up: the climb to the wheels after the S2 edge, at most (s). MEASURE */
+    public double climbS = 0.3;
     /** Minimum recovery before the next feed (s). 0: the measured wheel speed alone decides, so a volley is a burst. */
     public double recoverPollenS = 0.0;
     public double recoverNectarS = 0.0;
@@ -66,6 +70,9 @@ public final class FireMachine {
     private boolean dipSeen;
     private boolean counted;
     private double turnDoneS = Double.NaN;
+    private boolean feedRaised;
+    private double edgeS = Double.NaN;
+    private boolean dipShot;
     private boolean fired;
     private boolean confirmed;
     private boolean dipWithoutEdge;
@@ -84,6 +91,7 @@ public final class FireMachine {
     public void update(In in, SuperState s) {
         fired = false;
         dipWithoutEdge = false;
+        dipShot = false;
         refusal = Refusal.NONE;
         double t = in.tS;
         boolean edge = in.s2Falling && (state == SuperState.Fire.FEED_ONE);
@@ -112,7 +120,9 @@ public final class FireMachine {
                 break;
             case FEED_ONE:
                 watchDip(in.wheelRadPerS);
-                if (edge && !counted) {
+                if (edge && feedRaised) {
+                    edgeS = t;
+                } else if (edge && !counted) {
                     counted = true;
                     fire(s, t, dipSeen);
                 }
@@ -122,13 +132,15 @@ public final class FireMachine {
                 if (!Double.isNaN(turnDoneS)) {
                     if (!counted && dipSeen) {
                         counted = true;
-                        dipWithoutEdge = true;
-                        fire(s, t, true);
+                        dipShot = true;
+                        dipWithoutEdge = Double.isNaN(edgeS);
+                        fire(s, dipWithoutEdge ? t : edgeS, true);
                     }
                     if (counted && !confirmed && dipSeen) {
                         confirmed = true;
                     }
-                    if (t - turnDoneS >= dipLateS - 1e-9 || counted) {
+                    // a raised throw with no dip fell back: no shot, and the ball stays in the count
+                    if (counted || t - turnDoneS >= dipLateS - 1e-9 && !(t - edgeS < climbS - 1e-9)) {
                         enter(SuperState.Fire.RECOVER, t);
                     }
                 }
@@ -202,6 +214,8 @@ public final class FireMachine {
         dipSeen = false;
         counted = false;
         confirmed = false;
+        feedRaised = in.raised;
+        edgeS = Double.NaN;
         turnDoneS = Double.NaN;
         enter(SuperState.Fire.FEED_ONE, t);
     }
@@ -274,6 +288,16 @@ public final class FireMachine {
     /** The wheel dipped and S2 saw no edge: the shot was counted by the dip. */
     public boolean dipWithoutEdge() {
         return dipWithoutEdge;
+    }
+
+    /** Counted by the dip, not by S2: always so with the lift up. */
+    public boolean dipShot() {
+        return dipShot;
+    }
+
+    /** The feed in progress began with the lift up. */
+    public boolean feedRaised() {
+        return feedRaised;
     }
 
     public Refusal refusal() {
