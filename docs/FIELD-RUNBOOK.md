@@ -60,6 +60,7 @@ robot expects to make 91% of its still shots and makes 98%. It still fires nearl
 2. Set `Shot.SIGMA_MODEL_LAT_M` and `Shot.SIGMA_MODEL_VERT_M` to 0. Film 30 still shots of each ball from each of 3
    spots, facing the up CELL, with a ruler in the picture. Drive off and back between shots, so the position error counts
    too. Measure where each ball crosses the opening, misses included.
+   If you stop before step 3, put 0.020 and 0.030 back: at 0 the robot is too sure of its shots.
 3. For each axis, take the standard deviation seen per ball and spot, and the logged `sigmaLat` or `sigmaVert`. The
    extra spread is sqrt(seen^2 - logged^2), or 0 if that is negative. Enter the largest of the six.
 
