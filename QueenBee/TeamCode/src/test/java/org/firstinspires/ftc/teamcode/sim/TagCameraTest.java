@@ -96,13 +96,15 @@ public class TagCameraTest {
         double cy = MID - FieldConfig.HIVE_TAG_ROW_UP_OUT_M;
         double cz = FieldConfig.HIVE_TAG_ROW_UP_Z_M;
         double h = 3.25 * 0.0254 / 2.0;            // Competition Manual TU13 9.9
-        // Face straight down: corners in the plant's order.
+        // The face leans toward the audience by the tilt: corners in the plant's order.
+        double sn = StrictMath.sin(FieldConfig.HIVE_TAG_FACE_TILT_RAD);
+        double cs = StrictMath.cos(FieldConfig.HIVE_TAG_FACE_TILT_RAD);
         double[][] out = new double[5][];
         out[0] = new double[]{cx, cy, cz};
         double[][] signs = {{-h, -h}, {h, -h}, {h, h}, {-h, h}};
         for (int c = 0; c < 4; c++) {
-            // b = n x a with n = (0, 0, -1), a = (1, 0, 0): b = (0, -1, 0).
-            out[c + 1] = new double[]{cx + signs[c][0], cy - signs[c][1], cz};
+            // b = n x a with n = (0, -sn, -cs), a = (1, 0, 0): b = (0, -cs, sn).
+            out[c + 1] = new double[]{cx + signs[c][0], cy - cs * signs[c][1], cz + sn * signs[c][1]};
         }
         return out;
     }
@@ -272,7 +274,15 @@ public class TagCameraTest {
         far.advanceToNs(1_000_000_000L);
         far.tagCamera.read(far.nowNs(), 0, in);
         assertEquals("too far", 0, in.tagCount);
-        SimWorld edge = world(RX, RY, RH);
+        // From behind the leaning face, 0.6 m past the row and looking back at it: about 66 deg from its normal.
+        double bx = FieldConfig.HIVE_RED_CENTER_X_M + QbConfig.Limelight.LENS_CAD_Y_M;
+        double by = MID - FieldConfig.HIVE_TAG_ROW_UP_OUT_M + 0.6 - (QbConfig.Turret.AXIS_X_M + QbConfig.Limelight.LENS_CAD_X_M);
+        SimWorld edge = world(bx, by, -RH);
+        edge.tagCamera.edgeOnMaxDeg = 80.0;
+        edge.advanceToNs(1_000_000_000L);
+        edge.tagCamera.read(edge.nowNs(), 0, in);
+        assertTrue("in view from there", indexOf(in, FieldConfig.TAG_ID_FIRST_RED_AUDIENCE + 1) >= 0);
+        edge = world(bx, by, -RH);
         edge.tagCamera.edgeOnMaxDeg = 45.0;
         edge.advanceToNs(1_000_000_000L);
         edge.tagCamera.read(edge.nowNs(), 0, in);

@@ -8,7 +8,8 @@ import org.firstinspires.ftc.teamcode.subsystems.Shovel;
  * The QB Shovel Tuning program [VERIFY]: finds the DRAIN angle while docked on the FLOWER. A toggles STOW and INSERT;
  * each seats, then goes limp. Y commands DRAIN from this dock's INSERT reading. D-pad up and down step the DRAIN angle
  * between the low and high setpoints. A stop key goes limp in the same loop, and A starts again. Every move times out.
- * The DRAIN value is the bed angle from level (deg), so it survives a servo swap.
+ * A and Y do nothing until STOW_SERVO_POS is measured. The DRAIN value is the bed angle from level (deg), so it
+ * survives a servo swap.
  */
 public final class ShovelTuningProgram {
     public static final int DECLARED = GamepadInputs.A | GamepadInputs.Y | GamepadInputs.DPAD_UP
@@ -72,6 +73,12 @@ public final class ShovelTuningProgram {
             drainDeg = clampDrain(drainDeg + stepDeg);
         } else if ((pressed & GamepadInputs.DPAD_DOWN) != 0) {
             drainDeg = clampDrain(drainDeg - stepDeg);
+        }
+        if (!shovel.stowMeasured()) {
+            shovel.limp();
+            atInsert = false;
+            phase = Phase.IDLE;
+            return;
         }
         if ((pressed & GamepadInputs.A) != 0) {
             go(atInsert || phase == Phase.TO_INSERT || phase == Phase.DRAIN ? Phase.TO_STOW : Phase.TO_INSERT, tS);

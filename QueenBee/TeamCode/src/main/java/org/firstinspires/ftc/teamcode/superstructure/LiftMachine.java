@@ -43,9 +43,12 @@ public final class LiftMachine {
         public boolean disabled;
     }
 
-    public double upM = SOFT_HIGH_M;
+    /** Below the top's slow zone: inside it the power cap cannot lift the carriage, so a higher goal never settles. */
+    public double upM = 0.125;
     public double downM = SOFT_LOW_M;
     public double manualStillMps = 0.3;
+    /** Once raised it stays up to this speed, the fire gate's moving-shot limit (m/s). */
+    public double stayUpMps = 0.8;
     public double moveTimeoutS = 2.0;
     public double rezeroPower = -0.2;
     public double rezeroStillS = 0.3;
@@ -163,7 +166,8 @@ public final class LiftMachine {
     }
 
     private void move(In in, double t) {
-        boolean up = in.upHold && !in.forceDown && Math.abs(in.robotSpeedMps) <= manualStillMps;
+        boolean up = in.upHold && !in.forceDown && Math.abs(in.robotSpeedMps)
+                <= (goalM > downM + atTolM ? stayUpMps : manualStillMps);
         double want = up ? upM : downM;
         want = Math.max(SOFT_LOW_M, Math.min(SOFT_HIGH_M, want));
         if (!Double.isNaN(failedWantM)) {

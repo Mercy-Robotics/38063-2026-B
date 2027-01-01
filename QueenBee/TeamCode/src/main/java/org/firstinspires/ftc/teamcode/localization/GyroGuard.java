@@ -192,6 +192,7 @@ public final class GyroGuard {
         guardOff = !MatchLock.MATCH_LOCK && disabled;
 
         boolean ownZero = zeroInFlight || (ctx.nowNs - zeroLandedNs) * 1e-9 < ZERO_GRACE_S;
+        sig.ownInitZero = ownZero && !zeroIsRecovery && !pinpointRestart;
         boolean foreignReset = pinpointRestart || (sig.resetSeen && !ownZero);
         if (started && foreignReset && !sig.headingSuspect) {
             sig.headingSuspect = true; // a power-up zero may have been taken while the robot moved

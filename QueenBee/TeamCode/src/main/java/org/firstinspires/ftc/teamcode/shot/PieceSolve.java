@@ -45,6 +45,9 @@ final class PieceSolve {
     double hood;
     double sigLat;
     double sigVert;
+    /** The ball's room above and below its aim point (m). */
+    double mVertPlus;
+    double mVertMinus;
     /** The best warm candidate was at the end of the span. */
     boolean edge;
 
