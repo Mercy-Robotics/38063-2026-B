@@ -437,9 +437,9 @@ for (int f = 0; f < PlanField.OUR_FLOWERS; f++) {
         double x = snap.xM;
         double y = snap.yM;
         double h = snap.headingRad;
-        // a row's balls enter side by side and count as fewer
-        int balls = spillHeld ? Math.max(1, snap.heldCount) : snap.heldCount;
-        double load = spillHeld ? Lanes.SPILL_BALLS * NECTAR_BALLS : balls;
+        // as counted: two of the spill's three NECTAR on top of four POLLEN do not tip it
+        int balls = snap.heldCount;
+        double load = spillHeld ? balls * NECTAR_BALLS : balls;
         for (int i = running ? Math.max(0, scriptIdx - 1) : scriptIdx; i < script.length(); i++) {
             script.step(i, step);
             if (step.kind == TaskKind.COLLECT_LANE && balls >= RuleGuards.MAX_CONTROL - 1) {
