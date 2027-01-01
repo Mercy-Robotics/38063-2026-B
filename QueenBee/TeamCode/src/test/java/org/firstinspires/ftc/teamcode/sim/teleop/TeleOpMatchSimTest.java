@@ -16,11 +16,15 @@ import java.io.IOException;
 import java.util.EnumSet;
 import java.util.Set;
 
-/** Whole TeleOp matches driven through the gamepads only; each writes its referee report. */
+/**
+ * Whole TeleOp matches driven through the gamepads only, on a bench-tuned robot ({@link SimCalibration.Mode#BENCH});
+ * each writes its referee report.
+ */
 public class TeleOpMatchSimTest {
     /** Seeds: 5 in the PR set, 20 nightly. */
     static final int SEEDS = MatchRunner.seeds(5, 20);
     static final long SEED0 = 5101L;
+    static final int BENCH_SEEDS = 20;
     /** The pass marks [est]. */
     static final int AUTOSCORE_MIN_MADE = 4;
     static final int MANUAL_MIN_MADE = 1;
@@ -43,10 +47,25 @@ public class TeleOpMatchSimTest {
         }
     }
 
+    /** At least 20 seeds in every set, so a bad bench draw cannot hide. */
+    @Test
+    public void aBenchTunedRobotScoresOnTwentySeeds() throws IOException {
+        for (int i = 0; i < BENCH_SEEDS; i++) {
+            SimCalibration.apply(SimCalibration.Mode.BENCH, SEED0 + 100 + i);
+            TeleOpRun run = Scenarios.teleopManual(SEED0 + 100 + i, KineticPort.NONE);
+            playMatch(run);
+            int made = run.balls.launcher().made;
+            System.out.println("TUNECOST bench manual " + run.name + " made " + made);
+            assertTrue(run.name + ": " + made + " in our CELL\n" + run.balls.referee().report(run.name, run.balls),
+                    made >= MANUAL_MIN_MADE);
+        }
+    }
+
     @Ignore("Sim driver, not a plant: the intake now captures and counts right (seeds 5101-5105 make 3 to 8, every shot fired lands) but the driver's turns near the HIVE legs give G417 episodes")
     @Test
     public void autoScoreSoloScoresEverySeedWithoutAFoul() throws IOException {
         for (int i = 0; i < SEEDS; i++) {
+            SimCalibration.apply(SimCalibration.Mode.BENCH, SEED0 + i);
             TeleOpRun run = Scenarios.teleopAutoScoreSolo(SEED0 + i, KineticPort.NONE);
             playMatch(run);
             int made = run.balls.launcher().made;
@@ -59,6 +78,7 @@ public class TeleOpMatchSimTest {
     /** The MANUAL preset match on every seed: at least {@code minMade} in our CELL and no foul in {@code clean}. */
     private void playManualSeeds(int minMade, Set<Referee.Rule> clean) throws IOException {
         for (int i = 0; i < SEEDS; i++) {
+            SimCalibration.apply(SimCalibration.Mode.BENCH, SEED0 + 100 + i);
             TeleOpRun run = Scenarios.teleopManual(SEED0 + 100 + i, KineticPort.NONE);
             playMatch(run);
             int made = run.balls.launcher().made;

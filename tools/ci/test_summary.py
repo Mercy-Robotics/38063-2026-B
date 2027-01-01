@@ -1,4 +1,4 @@
-"""Prints a short summary of Gradle's JUnit XML: counts, skipped tests with their reasons, and EHLOSS lines.
+"""Prints a short summary of Gradle's JUnit XML: counts, skipped tests with their reasons, and EHLOSS and TUNECOST lines.
 
     python tools/ci/test_summary.py RESULTS_DIR TEST_SOURCE_DIR
 
@@ -69,7 +69,7 @@ def summarize(results_dir, src_dir):
                 reason = skip.get("message") or (skip.text or "").strip() or source_reason(src_dir, classname, name)
                 skipped.append("%s: %s" % (label, reason))
         for out in root.iter("system-out"):
-            ehloss += [line.strip() for line in (out.text or "").splitlines() if "EHLOSS" in line]
+            ehloss += [line.strip() for line in (out.text or "").splitlines() if "EHLOSS" in line or "TUNECOST" in line]
     lines = ["total %d, failed %d, skipped %d" % (total, len(failed), len(skipped))]
     for i, (label, node) in enumerate(failed):
         lines.append("FAILED " + label)

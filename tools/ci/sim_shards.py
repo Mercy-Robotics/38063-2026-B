@@ -18,6 +18,7 @@ PACKAGE = "org.firstinspires.ftc.teamcode.sim."
 SHARDS = {
     "loc": r"(LocSimTest|LocFaultMatrixTest|AutoSpinSimTest)$",
     "fusion": r"(FusionScenarioTest|FusionTruthScoreTest|ModeCompareTest)$",
+    "cost": r"teleop\.TuningCostTest$",   # a long report: its own job
     "teleop": r"teleop\.",
     "shot": r"shot\.",
     "auto": r"(auto|autonomy)\.",
