@@ -90,8 +90,8 @@ public final class ShovelMachine {
     /**
      * A rest at STOW or GATE ends at the first reading this far off, five times the noise at 10 mV. Thrown from rest at
      * the slip hub's torque (35000 deg/s2, then the servo's 800 deg/s alpha) the bail is here in 20 ms, so a 20 ms loop
-     * sees it within 40 ms, or 60 if noise hides it once. In the CAD no swing meets the turret (48 mm at the nearest) or
-     * the lift. The first thing below GATE is a ball in a front pocket at alpha 9.1, 37 ms away. VERIFY
+     * sees it within 40 ms, or 60 if noise hides it once. In the CAD no swing meets the turret (48 mm at the nearest)
+     * or the lift. The first thing below GATE is a ball in a front pocket at alpha 9.1, 37 ms away. VERIFY
      */
     public double poseLeaveRad = Math.toRadians(7.0);
     /** Or when the average is this far off: a small push. GATE still closes the mouth down to alpha 25.5. */
