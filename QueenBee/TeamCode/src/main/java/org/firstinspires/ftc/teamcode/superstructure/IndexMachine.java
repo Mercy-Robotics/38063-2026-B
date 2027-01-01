@@ -91,8 +91,8 @@ public final class IndexMachine {
     /** Balls counted so far in the open pass. */
     private int passBalls;
     /** With a ball aboard the next ones come in slower, so S1 sees each one; the last that fits slower still. */
-    public double nextBallPower = 0.4;
-    public double lastBallPower = 0.25;
+    public double nextBallPower = Double.parseDouble(System.getProperty("nextP", "0.4"));
+    public double lastBallPower = Double.parseDouble(System.getProperty("lastP", "0.25"));
 
     /** The last ball that fits is counted this early, so the intake stops before one too many. */
     public double lastBallFrac = 0.8;

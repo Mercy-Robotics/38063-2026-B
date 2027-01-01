@@ -49,6 +49,10 @@ public final class BasicTaskExecution implements TaskExecution {
     public static final double CAPTURE_STOP_S = 0.8;
     public static final double CAPTURE_STOP_MPS = 0.05;
 
+    /** With this many aboard the capture drive goes slower: S1 sees a ball only 0.19 m in, and two more fit before it. */
+    static final int SLOW_HELD = Integer.getInteger("slowHeld", 2);
+    static final double SLOW_CAP = Double.parseDouble(System.getProperty("slowCap", "0.25"));
+
     private final Task task = new Task();
     private Status status = Status.IDLE;
     private double startS = Double.NaN;
@@ -370,7 +374,7 @@ public final class BasicTaskExecution implements TaskExecution {
         to(goal, DriveGoal.MODE_POSE, task.xM + ux * through, task.yM + uy * through, task.headingRad);
         goal.tolM = 0.03;
         goal.tolRad = 0.1;
-        goal.speedCap = CAPTURE_CAP;
+        goal.speedCap = held >= SLOW_HELD ? SLOW_CAP : CAPTURE_CAP;
         req.ask(Goal.COLLECT, Requests.Source.ASSIST);
         boolean stopped = tS - phaseS > CAPTURE_STOP_S && StrictMath.hypot(s.vxMPerS, s.vyMPerS) < CAPTURE_STOP_MPS;
         if (stopped || tS - phaseS > CAPTURE_BOX_S + task.laneM / RulePlanner.CHAIN_MPS) {
