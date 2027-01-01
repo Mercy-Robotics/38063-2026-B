@@ -57,12 +57,12 @@ public final class SimParts implements Parts {
         intake = new IntakeIOSim(bus);
         shovel = new ShovelIOSim(bus);
         walls = new WallSensorIOSim(bus);
-        limelight = new LimelightIOSim(bus, bus.world.options.limelightPipeline);
+        match = new MatchIOSim();
+        limelight = new LimelightIOSim(bus, match, bus.world.options.limelightPipeline);
         webcam = new WebcamIOSim(world);
         led = new LedIOSim(bus);
         gamepads = new GamepadIOSim();
         gamepads.world = world;
-        match = new MatchIOSim();
         bus.slowEffects = this::executeSlow;
         health.placeholder("sim shovel range, rate, and channel count");
         if (world.balls != null) {

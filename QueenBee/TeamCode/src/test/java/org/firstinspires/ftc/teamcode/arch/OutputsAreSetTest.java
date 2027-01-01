@@ -50,8 +50,8 @@ public class OutputsAreSetTest {
                                 || found(f, "Arrays\\.fill\\(\\s*" + who + "\\." + name + "\\b");
                     }
                 }
-                // the class's own setters count too, but not its safe defaults and log read
-                String own = type.code.replaceAll("(?s)void (safe|read)\\([^)]*\\) \\{.*?\\n    \\}", "");
+                // the class's own setters count too, but not its safe defaults, resets, copy, and log read
+                String own = type.code.replaceAll("(?s)void (safe|read|zero|resetOpMode|copyFrom)\\([^)]*\\) \\{.*?\\n    \\}", "");
                 robotSets |= Pattern.compile("(?m)^        (this\\.)?" + name + "(\\[[^\\]]*\\])? = ").matcher(own)
                         .find();
                 if (hardwareReads) {

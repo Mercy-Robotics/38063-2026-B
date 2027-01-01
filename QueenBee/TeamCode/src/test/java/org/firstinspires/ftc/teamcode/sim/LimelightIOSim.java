@@ -3,6 +3,7 @@ package org.firstinspires.ftc.teamcode.sim;
 import org.firstinspires.ftc.teamcode.io.LimelightIO;
 import org.firstinspires.ftc.teamcode.io.LimelightInputs;
 import org.firstinspires.ftc.teamcode.io.LimelightOutputs;
+import org.firstinspires.ftc.teamcode.io.MatchInputs;
 
 /**
  * Limelight 3A on USB. With tags off: connected, a frame every 20 ms [est], no tags. With tags on: the {@link
@@ -13,11 +14,18 @@ public final class LimelightIOSim implements LimelightIO {
     static final int APRILTAG = 0;
 
     private final SimBus bus;
+    private final MatchIOSim match;
     private int pipeline;
 
-    LimelightIOSim(SimBus bus, int startPipeline) {
+    LimelightIOSim(SimBus bus, MatchIOSim match, int startPipeline) {
         this.bus = bus;
+        this.match = match;
         pipeline = startPipeline;
+    }
+
+    /** The camera restarts on another pipeline. */
+    void restartOn(int p) {
+        pipeline = p;
     }
 
     @Override
@@ -47,8 +55,8 @@ public final class LimelightIOSim implements LimelightIO {
 
     @Override
     public void applyOutputs(LimelightOutputs out) {
-        if (out.pipeline >= 0) {
-            pipeline = out.pipeline; // -1 asks for no change (the hardware also switches only in INIT)
+        if (out.pipeline >= 0 && match.phase == MatchInputs.Phase.INIT) { // like the hardware
+            pipeline = out.pipeline;
         }
     }
 }

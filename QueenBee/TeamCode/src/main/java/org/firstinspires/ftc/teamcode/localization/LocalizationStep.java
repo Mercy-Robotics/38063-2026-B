@@ -360,7 +360,8 @@ public final class LocalizationStep {
 
     /**
      * The pipeline to ask for, -1 for none. The switch can block longer than the SDK's 5 s limit, so only a camera that
-     * answers now and is on another pipeline is asked; the hardware asks only in INIT.
+     * answers now and is on another pipeline is asked; the hardware asks only in INIT. Limit: a
+     * camera that hangs within the 250 ms before {@code connected} turns false can still block.
      */
     public int pipelineRequest(LimelightInputs ll) {
         int tags = loc.aprilTagPipeline();

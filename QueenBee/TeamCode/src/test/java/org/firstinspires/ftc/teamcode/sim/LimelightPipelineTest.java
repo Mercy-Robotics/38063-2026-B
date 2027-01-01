@@ -80,6 +80,18 @@ public class LimelightPipelineTest {
         assertTrue(screen(r), screen(r).contains("Limelight gives no answer"));
     }
 
+    /** The switch blocks, so it is refused after START: the tags stay lost, as on the robot. */
+    @Test
+    public void aCameraThatRestartsOnAnotherPipelineAfterStartIsNotSwitched() {
+        MatchRunner r = inFront(0);
+        r.loops(50);
+        r.phase(MatchInputs.Phase.RUNNING);
+        r.loops(50);
+        r.parts.limelight.restartOn(3);
+        r.loops(100);
+        assertEquals(3, r.robot.inputs().limelight.pipeline);
+    }
+
     /** The switch blocks: a silent camera, or one that already reads tags, is not asked. */
     @Test
     public void onlyAnAnsweringCameraOnAnotherPipelineIsAsked() {

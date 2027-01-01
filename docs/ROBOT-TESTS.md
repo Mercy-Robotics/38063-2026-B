@@ -80,8 +80,8 @@ do not run the indexer backward, and tell the team.
 **One ball at a time:** until step 20a has passed, have only one ball in the robot whenever the gate turns (step 20a itself
 loads two). After step 17, take the four balls out by hand with the power off.
 
-**Count the balls by eye.** The robot's count can be too low. Look into the robot before each gate turn, with the
-flywheel stopped.
+**Count the balls by eye.** The robot's count can be too low. Look into the robot before each gate turn: nothing
+turning, hands out, from the side, never from behind.
 
 **In MANUAL the robot shoots out the back:** nobody stands behind it until the flywheel has stopped.
 
@@ -90,7 +90,7 @@ the gate finger is fully closed. Then start the OpMode again. The code cannot se
 
 | # | Do | Pass |
 |---|---|---|
-| 17 | Feed ten of each ball by hand. Count the balls by eye: the robot's count can be too low. Look into the robot before each gate turn, with the flywheel stopped | Ten counts of the right type, no false jam, stops at 4 held, shovel reaches GATE |
+| 17 | Feed ten of each ball by hand. Count the balls by eye: the robot's count can be too low. Look into the robot before each gate turn: nothing turning, hands out, from the side, never from behind | Ten counts of the right type, no false jam, stops at 4 held, shovel reaches GATE |
 | 17a | One loose POLLEN on a tile, drive at it at walking speed with the intake on, 10 tries, film from the side | The roller pulls it in every time and does not push it ahead |
 | 18 | Lift up, feed one POLLEN, then one NECTAR, one at a time, fast and then slowly | No ball slips out of the gap above the column, and every ball reaches the wheels, also while driving hard on a low battery (the raised lift needs about 2.45 m/s for POLLEN; the 10 V limit gives about 3.0 with one ball and 2.6 with four on an 11 V battery, both calculated). Film it: nobody has measured the drag |
 | 19 | Jam the indexer gently | It backs up at 3 V or less and clears. A reverse that cannot turn stops within about 0.3 s, and after three tries the driver sees a jam; each new press of the reverse button tries once more. After three presses in a row that do not turn it, the next press works only after 2 s. If 3 V does not clear a real jam, tell the team: after a clean step 7a, `MAX_REVERSE_V` may go up to 4.25, never higher |
