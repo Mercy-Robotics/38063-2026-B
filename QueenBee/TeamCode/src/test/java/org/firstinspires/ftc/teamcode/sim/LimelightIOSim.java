@@ -21,6 +21,13 @@ public final class LimelightIOSim implements LimelightIO {
     @Override
     public void updateInputs(LimelightInputs in) {
         long now = bus.world.nowNs();
+        if ("limelight".equals(System.getProperty("off"))) { // dead for the whole match
+            in.connected = false;
+            in.valid = false;
+            in.tagCount = 0;
+            in.botposeTagCount = 0;
+            return;
+        }
         if (bus.world.tagCamera != null) {
             bus.world.tagCamera.read(now, pipeline, in);
             return;

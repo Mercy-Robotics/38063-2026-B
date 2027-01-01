@@ -28,6 +28,11 @@ public final class HiveModel {
     /** Frames that fit the confirmed state for this long end the mid-tip window early: the CELL has come to rest [est]. */
     public static final double SETTLED_S = 0.3;
 
+    /**
+     * From our last release until the tags may say "no TIP" (s): at its tipping weight a real HIVE creeps first, and the
+     * films settle 3.9 to 6.5 s after the release, the last part of it with the other CELL plainly up. MEASURE
+     */
+    public static final double TIP_WAIT_S = 5.5;
     /** After a ball that may tip the CELL lands, its HIVE may be moving unseen for this long (s) [est]. */
     public static final double MAY_TIP_S = 3.5;
     /** The HIVE's tags gone for this long mean it went over, when our shots made a TIP due or a swing was seen (s). */
@@ -50,6 +55,8 @@ public final class HiveModel {
     /** The first of the unbroken run of frames that fit the confirmed state. */
     private final long[] agreeFirstNs = new long[HIVES];
     private final int[] agreeFrames = new int[HIVES];
+    /** The last frame that fit the confirmed state. */
+    private final long[] agreeLastNs = {Long.MIN_VALUE, Long.MIN_VALUE};
     private final long[] mayTipFromNs = {Long.MAX_VALUE, Long.MAX_VALUE};
     private final long[] mayTipToNs = {Long.MIN_VALUE, Long.MIN_VALUE};
     private final int[] goneFrames = new int[HIVES];
@@ -87,6 +94,7 @@ public final class HiveModel {
             candidateFirstNs[h] = 0L;
             tipCount[h] = 0L;
             goneFrames[h] = 0;
+            agreeLastNs[h] = Long.MIN_VALUE;
             mayTipFromNs[h] = Long.MAX_VALUE;
             mayTipToNs[h] = Long.MIN_VALUE;
         }
@@ -186,6 +194,7 @@ public final class HiveModel {
         boolean fitsAudUp = fit == FIT_AUD_UP;
         if (confidence[hive] >= CONFIRMED && fitsAudUp == audUp[hive]) {
             candidate[hive] = -1; // agrees with the confirmed state
+            agreeLastNs[hive] = nowNs;
             if (nowNs > mayTipToNs[hive]) {
                 mayTipFromNs[hive] = Long.MAX_VALUE; // no TIP came
             }
@@ -213,9 +222,16 @@ public final class HiveModel {
             }
             audUp[hive] = fitsAudUp;
             confidence[hive] = CONFIRMED;
+            agreeLastNs[hive] = nowNs;
             candidate[hive] = -1;
             candidateFrames[hive] = 0;
         }
+    }
+
+    /** How long ago the tags last showed the confirmed state (s); infinite when they never did. */
+    public double seenAgeS(int hive, long nowNs) {
+        return confident(hive) && agreeLastNs[hive] != Long.MIN_VALUE ? (nowNs - agreeLastNs[hive]) * 1e-9
+                : Double.POSITIVE_INFINITY;
     }
 
     public boolean audUp(int hive) {

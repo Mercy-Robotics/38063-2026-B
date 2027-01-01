@@ -47,6 +47,27 @@ public final class SenseMeter {
     private static final int RED_TAGS = 0xFF;
     private int overclaim;
     private double nextLogS;
+    private int countOff;
+    private int countOver;
+    private int typesWrong;
+    private int typesTotal;
+    private int stagedMissed;
+    private int staged;
+
+    /** The held count, its types, and "a ball is at the gate", against the balls in the path. */
+    private void ballCount(BallWorld w, org.firstinspires.ftc.teamcode.superstructure.SuperState s) {
+        int n = w.path().count();
+        countOff += !s.countKnown || s.heldCount != n ? 1 : 0;
+        countOver += s.countKnown && s.heldCount > n ? 1 : 0;
+        for (int i = 0; i < Math.min(n, s.queue.size()); i++) {
+            typesTotal++;
+            typesWrong += s.queue.type(i).isNectar() != (w.path().ball(i).piece == Ball.NECTAR) ? 1 : 0;
+        }
+        if (n > 0 && Math.abs(w.path().ball(0).s - org.firstinspires.ftc.teamcode.sim.ball.IndexerPath.p1(w.path().ball(0).radius())) < 1e-3) {
+            staged++;
+            stagedMissed += s.ballStaged ? 0 : 1;
+        }
+    }
 
     /** After every loop while the match runs. */
     public void tick(MatchRunner r, WorldView w) {
@@ -63,6 +84,7 @@ public final class SenseMeter {
         for (int f = 0; f < 4; f++) {
             count(wall, FACE[f] + " ", q.record(QbLocalizer.REC_WALL + f), null);
         }
+        ballCount(r.world.balls, s.sup);
         boolean moving = r.world.hives().movingAt(0, r.world.nowNs());
         movingTags += moving && q.record(QbLocalizer.REC_TAG).accepted && (q.tagOut().tagMask & RED_TAGS) != 0 ? 1 : 0;
         double sig = s.loc.positionSigmaM();
@@ -78,9 +100,11 @@ public final class SenseMeter {
             frames++;
         }
         lastAge = w.frameAgeS();
+        tooMany(r.world.balls(), w, r.world, r.robot.state());
+        look(r.world.balls(), r.world, Double.isNaN(lastS) ? 0 : t - lastS);
         if (t >= nextBallS) {
             nextBallS = t + 0.5;
-            balls(r.world.balls(), w);
+            balls(r.world.balls(), w, r.world);
         }
         lastS = t;
     }
@@ -123,14 +147,97 @@ public final class SenseMeter {
         started = true;
     }
 
-    private void balls(BallWorld bw, WorldView w) {
+    /** Why a loose ball is not remembered: what the webcam had of it since it came to rest. */
+    private static final String[] WHY = {"rolling", "never in view", "seen only past 2.3 m", "in view under 0.25 s", "in view only in fast turns",
+        "in view, never tracked", "forgotten", "in view now, lost"};
+    /** False tracks: assumed in the LOADING ZONE, in the GARDEN, seen with a ball within 0.5 m, or with none. */
+    private final int[] falseBy = new int[4];
+    private long ballTruthOurs;
+    private long ballFoundOurs;
+    private final int[] why = new int[WHY.length];
+    private final double[] viewed = new double[256];
+    private final double[] steady = new double[256];
+    private final double[] viewedNear = new double[256];
+    private final boolean[] known = new boolean[256];
+    private final double[] atX = new double[256];
+    private final double[] atY = new double[256];
+    private final org.firstinspires.ftc.teamcode.perception.CameraModel cam =
+            org.firstinspires.ftc.teamcode.perception.CameraModel.fromConfig();
+    private final double[] px = new double[2];
+
+    private int tooMany;
+
+    /** One line per G407: what the robot believed when a fifth ball came in. */
+    private void tooMany(BallWorld bw, WorldView w, SimWorld world, org.firstinspires.ftc.teamcode.RobotState s) {
+        int now = bw.referee().fouls(org.firstinspires.ftc.teamcode.sim.ball.Referee.Rule.G407);
+        if (now > tooMany) {
+            int known = 0;
+            int there = 0;
+            double c = Math.cos(world.chassis.headingRad);
+            double sn = Math.sin(world.chassis.headingRad);
+            double mx = world.chassis.xM + 0.35 * c;
+            double my = world.chassis.yM + 0.35 * sn;
+            for (int i = 0; i < w.ballCount(); i++) {
+                known += Math.hypot(w.ballXM(i) - mx, w.ballYM(i) - my) < 0.4 && w.ballConf(i) >= 0.3 ? 1 : 0;
+            }
+            for (int i = 0; i < bw.size(); i++) {
+                there += bw.ball(i).where == Ball.Where.FLOOR && Math.hypot(bw.ball(i).x - mx, bw.ball(i).y - my) < 0.4 ? 1 : 0;
+            }
+            System.out.printf("G407AT %.1f robot %.2f %.2f %.0f true %d believed held %d limit %d index %s shovel %s, balls by the mouth: %d, known %d%n",
+                    world.nowNs() * 1e-9, world.chassis.xM, world.chassis.yM, Math.toDegrees(world.chassis.headingRad), bw.controlled(),
+                    s.sup.heldCount, s.sup.limitCount(), s.sup.index, s.sup.shovel, there, known);
+        }
+        tooMany = now;
+    }
+
+    private void look(BallWorld bw, SimWorld world, double dt) {
+        double c = Math.cos(world.chassis.headingRad);
+        double s = Math.sin(world.chassis.headingRad);
+        for (int i = 0; i < bw.size(); i++) {
+            Ball b = bw.ball(i);
+            if (b.where != Ball.Where.FLOOR || Math.hypot(b.x - atX[i], b.y - atY[i]) > 0.10) {
+                viewed[i] = 0;
+                steady[i] = 0;
+                viewedNear[i] = 0;
+                known[i] = false;
+                atX[i] = b.x;
+                atY[i] = b.y;
+            }
+            if (b.where == Ball.Where.FLOOR && inView(b, world, c, s)) {
+                viewed[i] += dt;
+                steady[i] += Math.abs(world.chassis.omegaRadPerS) < Math.toRadians(120) ? dt : 0;
+                viewedNear[i] += Math.hypot(b.x - world.chassis.xM, b.y - world.chassis.yM) < 2.5 ? dt : 0;
+            }
+        }
+    }
+
+    private boolean inView(Ball b, SimWorld world, double c, double s) {
+        return cam.floorToPixelCs(b.x, b.y, b.radius(), world.chassis.xM, world.chassis.yM, c, s, px)
+                && org.firstinspires.ftc.teamcode.perception.CameraModel.inImage(px[0], px[1], 2.0)
+                && Math.hypot(b.x - world.chassis.xM, b.y - world.chassis.yM) < 3.6;
+    }
+
+    private void miss(int i, Ball b, SimWorld world) {
+        double c = Math.cos(world.chassis.headingRad);
+        double s = Math.sin(world.chassis.headingRad);
+        why[Math.hypot(b.vx, b.vy) > 0.15 ? 0 : viewed[i] <= 0 ? 1 : known[i] ? inView(b, world, c, s) ? 7 : 6
+                : viewedNear[i] <= 0 ? 2 : viewed[i] < 0.25 ? 3 : steady[i] < 0.25 ? 4 : 5]++;
+        if (viewed[i] > 1 && steady[i] > 0.25 && !known[i] && Boolean.getBoolean("trackTrace")) {
+            System.out.printf("UNTRACKED %.1f ball %.2f %.2f robot %.2f %.2f near %.2f%n", world.nowNs() * 1e-9, b.x, b.y,
+                    world.chassis.xM, world.chassis.yM, viewedNear[i]);
+        }
+    }
+
+    private void balls(BallWorld bw, WorldView w, SimWorld world) {
         boolean[] used = new boolean[w.ballCount()];
         for (int i = 0; i < bw.size(); i++) {
             Ball b = bw.ball(i);
             if (b.where != Ball.Where.FLOOR) {
                 continue;
             }
+            boolean ours = b.piece == Ball.POLLEN || b.color == Alliance.RED; // what the robot may pick up
             ballTruth++;
+            ballTruthOurs += ours ? 1 : 0;
             BallKind k = b.piece == Ball.POLLEN ? BallKind.POLLEN
                     : b.color == Alliance.RED ? BallKind.NECTAR_RED : BallKind.NECTAR_BLUE;
             int best = -1;
@@ -145,11 +252,25 @@ public final class SenseMeter {
             if (best >= 0) {
                 used[best] = true;
                 ballFound++;
+                ballFoundOurs += ours ? 1 : 0;
+                known[i] = true;
+            } else if (ours) {
+                miss(i, b, world);
             }
         }
         for (int j = 0; j < used.length; j++) {
             tracks += w.ballConf(j) >= 0.3 ? 1 : 0;
-            tracksFalse += w.ballConf(j) >= 0.3 && !used[j] ? 1 : 0;
+            if (w.ballConf(j) >= 0.3 && !used[j]) {
+                tracksFalse++;
+                int src = w.ballSource(j);
+                boolean near = false;
+                for (int i = 0; i < bw.size(); i++) {
+                    Ball b = bw.ball(i);
+                    near |= b.where == Ball.Where.FLOOR && Math.hypot(w.ballXM(j) - b.x, w.ballYM(j) - b.y) < 0.5;
+                }
+                falseBy[src == WorldView.SOURCE_PRIOR_LOADING_ZONE ? 0 : src == WorldView.SOURCE_PRIOR_GARDEN ? 1
+                        : near ? 2 : 3]++;
+            }
         }
     }
 
@@ -169,6 +290,17 @@ public final class SenseMeter {
         System.out.printf("SENSE %s balls found %.0f%% of %d, false tracks %.0f%% of %d, webcam frames %d%n", name,
                 100.0 * ballFound / Math.max(1, ballTruth), ballTruth, 100.0 * tracksFalse / Math.max(1, tracks), tracks,
                 frames);
+        StringBuilder sb = new StringBuilder("SENSE " + name + " balls missed, share of those we may take:");
+        for (int i = 0; i < WHY.length; i++) {
+            sb.append(String.format(" %s %.1f%%,", WHY[i], 100.0 * why[i] / Math.max(1, ballTruthOurs)));
+        }
+        System.out.printf("SENSE %s our balls found %.1f%% of %d; false tracks: LOADING ZONE guess %d, GARDEN guess %d, near a ball %d, "
+                + "no ball %d%n", name, 100.0 * ballFoundOurs / Math.max(1, ballTruthOurs), ballTruthOurs, falseBy[0], falseBy[1],
+                falseBy[2], falseBy[3]);
+        System.out.println(sb);
+        System.out.printf("SENSE %s ball count wrong %.1f%% of loops (too high %.1f%%), types wrong %.1f%%, staged ball not seen %.1f%% of %d%n",
+                name, 100.0 * countOff / Math.max(1, this.n), 100.0 * countOver / Math.max(1, this.n),
+                100.0 * typesWrong / Math.max(1, typesTotal), 100.0 * stagedMissed / Math.max(1, staged), staged);
         System.out.println("SENSE " + name + " tags " + tag);
         System.out.println("SENSE " + name + " walls " + wall);
     }

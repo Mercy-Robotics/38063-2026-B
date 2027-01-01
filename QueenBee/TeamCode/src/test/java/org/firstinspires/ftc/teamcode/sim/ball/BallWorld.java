@@ -366,6 +366,7 @@ public final class BallWorld {
         if (endNs >= climbEndNs) {
             reachWheels(endNs);
         }
+        s1.sample(path, endNs);
         for (Ball b : balls) {
             if (air == null && b.where == Ball.Where.FLIGHT && endNs >= b.landNs) {
                 land(b);
@@ -789,9 +790,8 @@ public final class BallWorld {
         return path.countOf(Ball.NECTAR, opp);
     }
 
-    /** S1 read at {@code tNs} (fills {@link #s1()}). */
-    public S1Model readS1(long tNs) {
-        s1.read(path, tNs);
+    /** S1's last finished measurement. */
+    public S1Model readS1() {
         return s1;
     }
 

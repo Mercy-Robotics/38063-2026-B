@@ -172,11 +172,9 @@ public class BallWorldTest {
     }
 
     @Test
-    public void s1TypesOnlyABallInsideItsWindowForHalfAnIntegrationPeriod() {
-        // window time = 30 mm / v: 0.6 of the period at the slow speed, 0.4 at the fast one
-        double window = 2.0 * IndexerPath.S1_HALF_WINDOW_M;
-        double slow = window / (0.6 * S1Model.INTEGRATION_S);
-        double fast = window / (0.4 * S1Model.INTEGRATION_S);
+    public void s1TypesOnlyABallThatStaysForHalfItsIntegration() {
+        double slow = 0.5;
+        double fast = 0.06 / (0.4 * S1Model.INTEGRATION_S); // about 60 mm of a NECTAR is near enough
         assertTrue("slow speed types", typedReads(slow) > 0);
         assertEquals("fast speed never types", 0, typedReads(fast));
     }
@@ -195,10 +193,10 @@ public class BallWorldTest {
         for (int i = 0; i < 200; i++) {
             t += STEP_NS;
             p.step(H, t, v, v, gate, NO_SINK);
-            s1.read(p, t);
+            s1.sample(p, t);
             if (s1.typed != null) {
                 typed++;
-            } else if (s1.distMm < S1Model.EMPTY_DIST_MM) {
+            } else if (s1.washedCount > 0) {
                 washed++;
             }
         }

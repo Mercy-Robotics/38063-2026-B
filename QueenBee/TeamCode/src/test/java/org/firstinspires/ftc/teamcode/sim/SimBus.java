@@ -291,7 +291,7 @@ final class SimBus {
         }
 
         static double of(double rangeM) {
-            if (Double.isNaN(rangeM)) {
+            if (Double.isNaN(rangeM) || "walls".equals(System.getProperty("off"))) {
                 return 0.0;
             }
             return Math.max(0.0, Math.min(FULL_V, rangeM * V_PER_M));
