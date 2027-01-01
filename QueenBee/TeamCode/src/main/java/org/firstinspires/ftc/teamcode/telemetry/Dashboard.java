@@ -217,10 +217,11 @@ public final class Dashboard {
             RejectReason why = q.wallUpdate().reason(f);
             if (!in.walls.connected[f]) {
                 w.reject("DISCONNECTED");
+            } else if (Double.isNaN(rangeM)
+                    || f == WallSensorInputs.FRONT && in.walls.frontOld(robot.loopContext().nowNs)) {
+                w.reject("NO_READING");
             } else if (why != RejectReason.NONE) {
                 w.reject(why.name());
-            } else if (Double.isNaN(rangeM)) {
-                w.reject("NO_READING");
             } else {
                 w.reading(rangeM * IN_PER_M);
             }

@@ -292,4 +292,24 @@ public class WallEvidenceTest {
         assertEquals(1, robots.size());
         assertEquals("a beam robot on their half in AUTO is an opponent", TrackKind.OPPONENT, robots.kind(0));
     }
+
+    @Test
+    public void readingsOnBothSidesOfAGapDoNotConfirmARobot() {
+        verifyAll();
+        pose(1.2, 1.0, 0.0);
+        double[] r = front(expected(), 0.30);
+        loop(r);
+        in.fresh[WallSensorInputs.FRONT] = false; // not read away from a wall
+        t += WallSensorInputs.FRONT_MAX_AGE_S + 0.1;
+        beams.update(in, s, view, robots, autoPrior, true, t);
+        loop(r);
+        assertEquals("one reading after the gap is not enough", 0, robots.size());
+        loop(r);
+        assertEquals(1, robots.size());
+        assertTrue(beams.robot(WallSensorInputs.FRONT));
+        in.fresh[WallSensorInputs.FRONT] = false;
+        t += WallSensorInputs.FRONT_MAX_AGE_S + 0.1;
+        beams.update(in, s, view, robots, autoPrior, true, t);
+        assertFalse("unknown, not a robot", beams.robot(WallSensorInputs.FRONT));
+    }
 }

@@ -12,7 +12,6 @@ import org.firstinspires.ftc.teamcode.game.Alliance;
 import org.firstinspires.ftc.teamcode.io.DriveOutputs;
 import org.firstinspires.ftc.teamcode.io.Inputs;
 import org.firstinspires.ftc.teamcode.io.MatchInputs;
-import org.firstinspires.ftc.teamcode.io.WallSensorInputs;
 import org.firstinspires.ftc.teamcode.nav.avoid.AvoidResult;
 import org.firstinspires.ftc.teamcode.nav.avoid.LocalAvoider;
 import org.firstinspires.ftc.teamcode.superstructure.SuperState;
@@ -30,6 +29,8 @@ public final class TeleOpDrive implements DriveStep {
     private static final double SPEED_SHOT_ARMED = 1.0;
     private static final double SPEED_WALL_NEAR = 0.5;
     private static final double WALL_NEAR_M = 0.25;
+    /** Less forward than this is sliding along the wall (a heading or a stick a few degrees off), not driving at it. */
+    private static final double WALL_PUSH = 0.1;
     private static final double SPEED_ASSIST = 0.8;
     /** Scale per second. */
     private static final double SPEED_SLEW_PER_S = 4.0;
@@ -132,7 +133,9 @@ public final class TeleOpDrive implements DriveStep {
                 || intent.mode() == TeleOpMode.AUTONOMOUS)) {
             budget.ask(SpeedBudget.Limit.SHOT_ARMED, SPEED_SHOT_ARMED);
         }
-        if (wallNear(in)) {
+        // only while driving toward it or turning fast: backing off or sliding along a wall needs no limit
+        if ((caps.forward() > WALL_PUSH || Math.abs(caps.turn()) > SPEED_WALL_NEAR)
+                && in.walls.frontM(ctx.nowNs) < WALL_NEAR_M) { // false when unknown
             budget.ask(SpeedBudget.Limit.WALL_NEAR, SPEED_WALL_NEAR);
         }
         Assists a = intent.assists();
@@ -218,16 +221,6 @@ public final class TeleOpDrive implements DriveStep {
         caps.reset(0.0, 0.0, 0.0, heading);
         budget.reset();
         lastSource = DriveOutputs.Source.NONE;
-    }
-
-    private boolean wallNear(Inputs in) {
-        int fr = WallSensorInputs.FRONT;
-        WallSensorInputs wl = in.walls;
-        if (!wl.connected[fr] || wl.timedOut[fr]) {
-            return false;
-        }
-        double mm = wl.raw[fr];
-        return mm > 0.0 && Double.isFinite(mm) && mm / 1000.0 < WALL_NEAR_M;
     }
 
     private static double zeroNaN(double v) {

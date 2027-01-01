@@ -13,10 +13,13 @@ import org.firstinspires.ftc.teamcode.core.TestClock;
 import org.firstinspires.ftc.teamcode.drive.DriveStep;
 import org.firstinspires.ftc.teamcode.io.DriveOutputs;
 import org.firstinspires.ftc.teamcode.io.FakeParts;
+import org.firstinspires.ftc.teamcode.io.I2cSchedule;
 import org.firstinspires.ftc.teamcode.io.Inputs;
 import org.firstinspires.ftc.teamcode.io.MatchInputs;
 import org.firstinspires.ftc.teamcode.io.Outputs;
+import org.firstinspires.ftc.teamcode.io.WallSensorInputs;
 import org.firstinspires.ftc.teamcode.logging.InputRecorder;
+import org.firstinspires.ftc.teamcode.superstructure.SuperState;
 import org.junit.Test;
 
 public class RobotLoopTest {
@@ -54,6 +57,63 @@ public class RobotLoopTest {
         assertEquals(50, parts.writes("led"));
         assertEquals(50, parts.writes("odometry"));
         assertEquals(0, r.state().loopsSinceStart);
+    }
+
+    @Test
+    public void theFrontRangeSensorIsReadInInitAndNearAWall() {
+        parts.script.match.phase = MatchInputs.Phase.INIT;
+        Robot r = robot(FULL_POWER);
+        int armed = 0;
+        for (int i = 0; i < 2 * Robot.FRONT_INIT_LOOPS; i++) {
+            loops(r, 1);
+            armed += parts.written.walls.frontArmed ? 1 : 0;
+        }
+        assertEquals("INIT, for the check with a tape: two polls", 2 * I2cSchedule.FRONT_MOD, armed);
+        RobotState s = new RobotState();
+        s.xM = 0.4;
+        s.yM = 1.2;
+        s.headingRad = Math.PI;
+        assertEquals(0.4, Robot.wallAheadM(s), 1e-9);
+        s.headingRad = -Math.PI / 2.0;
+        assertEquals(1.2, Robot.wallAheadM(s), 1e-9);
+        s.headingRad = 0.0;
+        assertTrue("the far wall is out of reach", Robot.wallAheadM(s) > Robot.FRONT_ARM_M);
+        s.xM = Double.NaN;
+        assertFalse("no pose: not read", Robot.wallAheadM(s) < Robot.FRONT_ARM_M);
+    }
+
+    @Test
+    public void theFrontSensorIsReadNearAWallWhileDockingAndSlowlyWhenDisconnected() {
+        int f = WallSensorInputs.FRONT;
+        double[] x = {0.5};
+        SuperState.Shovel[] shovel = {SuperState.Shovel.STOW};
+        Robot r = robot((in, state, ctx, out) -> { // the last step before the outputs: sets the pose and the shovel
+            state.xM = x[0];
+            state.yM = 1.8;
+            state.headingRad = Math.PI;
+            state.sup.shovel = shovel[0];
+        });
+        parts.script.match.phase = MatchInputs.Phase.RUNNING;
+        parts.script.walls.connected[f] = true;
+        loops(r, 3);
+        assertTrue("near a wall", parts.written.walls.frontArmed);
+        assertFalse(parts.written.walls.docking);
+        x[0] = 1.8;
+        for (int i = 0; i < 2 * Robot.FRONT_RETRY_LOOPS; i++) {
+            loops(r, 1);
+            assertFalse("away from every wall", parts.written.walls.frontArmed);
+        }
+        shovel[0] = SuperState.Shovel.DOCK;
+        loops(r, 1);
+        assertTrue("while docking", parts.written.walls.frontArmed && parts.written.walls.docking);
+        shovel[0] = SuperState.Shovel.STOW;
+        parts.script.walls.connected[f] = false;
+        int armed = 0;
+        for (int i = 0; i < Robot.FRONT_RETRY_LOOPS; i++) {
+            loops(r, 1);
+            armed += parts.written.walls.frontArmed ? 1 : 0;
+        }
+        assertEquals("disconnected: long enough for one poll", I2cSchedule.FRONT_MOD, armed);
     }
 
     @Test
