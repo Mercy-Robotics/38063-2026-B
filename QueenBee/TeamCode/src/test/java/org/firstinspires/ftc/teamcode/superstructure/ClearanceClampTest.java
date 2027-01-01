@@ -70,6 +70,8 @@ public class ClearanceClampTest {
         assertFalse("the lift's command counts", c.shovelAllowed(ShovelPose.SWEEP, ShovelPose.STOW, LOW, 0.05, 0.0,
                 HOOD));
         assertTrue(c.shovelAllowed(ShovelPose.GATE, ShovelPose.STOW, 0.05, 0.05, 0.0, HOOD));
+        assertTrue(c.shovelAllowedAtEveryTurret(ShovelPose.STOW, ShovelPose.INSERT, LOW, LOW, HOOD));
+        assertFalse(c.shovelAllowedAtEveryTurret(ShovelPose.STOW, ShovelPose.INSERT, 0.05, 0.05, HOOD));
         assertFalse("coming in sweeps too", c.shovelAllowed(ShovelPose.STOW, ShovelPose.DRAIN, 0.05, 0.05, 0.0, HOOD));
     }
 

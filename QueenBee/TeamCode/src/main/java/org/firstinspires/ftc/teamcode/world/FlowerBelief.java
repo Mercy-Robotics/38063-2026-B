@@ -27,13 +27,15 @@ public final class FlowerBelief {
     static final double ACCESS_OUT_M = 0.35;
     private static final double ACCESS_RADIUS_M = 0.35;
 
-    /** What AUTO did at the FLOWERs, for the TeleOp that follows; the caller owns the static that holds it. */
+    /** What AUTO did at the FLOWERs and left in our up CELL, for the TeleOp that follows; the caller owns the static that holds it. */
     public static final class Carry {
         public boolean valid;
         /** Bit {@code i} = static map FLOWER {@code i}: we pulled it. */
         public int pulled;
         /** The same, for the ones AUTO ended still believing full and untouched. */
         public int left;
+        /** {@code CellCount.carry()}. */
+        public int cellThirds = -1;
         /** Loop clock (ns). */
         public long writtenNs;
 

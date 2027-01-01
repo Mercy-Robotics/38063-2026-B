@@ -120,7 +120,7 @@ public final class QbTuning {
 
         @KineticTunable(label = "Roller power", units = "power", min = 0, max = 1, step = 0.05,
                 description = "Intake roller power while collecting. Higher = a faster roller.")
-        public static double ROLLER_POWER = 1.0;
+        public static double ROLLER_POWER = 0.65;
     }
 
     public static final class Indexer {
@@ -130,6 +130,10 @@ public final class QbTuning {
         @KineticTunable(label = "Forward power", units = "power", min = 0, max = 1, step = 0.05,
                 description = "Indexer power forward. Higher = feeds faster, up to the motor's 10 V limit.")
         public static double FORWARD_POWER = 1.0;
+
+        @KineticTunable(label = "Direction verified",
+                description = "Set true only after QB Gate Tuning LB turned the indexer backward. false = 3 V at most both ways, too slow to shoot.", whileRunning = false)
+        public static boolean DIRECTION_VERIFIED = false; // MEASURE VERIFY
     }
 
     /** Run one ball of each type past S1 and copy the pass length. */
@@ -202,9 +206,9 @@ public final class QbTuning {
                 description = "Bail angle at GATE (the ball gate). Higher = the gate sits higher.", whileRunning = false)
         public static double GATE_ALPHA_DEG = 29.0; // VERIFY
 
-        @KineticTunable(label = "DRAIN", units = "deg", min = 4, max = 13, step = 0.25,
+        @KineticTunable(label = "DRAIN", units = "deg", min = 4, max = 9.9, step = 0.25,
                 description = "DRAIN tilt from INSERT. Higher = a steeper tilt, balls roll sooner.")
-        public static double DRAIN_DEG = 13.0; // VERIFY
+        public static double DRAIN_DEG = 9.9; // VERIFY
 
         @KineticTunable(label = "Pull bench passed",
                 description = "Set true only after the shovel bench test passes. false = FLOWER pulls refused under match lock.", whileRunning = false)
@@ -347,6 +351,18 @@ public final class QbTuning {
         @KineticTunable(label = "Auto-fire min P", min = 0, max = 1, step = 0.01,
                 description = "AUTO_SCORE fires at or above this P(make). Higher = fires less often, surer.")
         public static double AUTO_FIRE_MIN_P = 0.70;
+
+        @KineticTunable(label = "Wheel speed spread", min = 0, max = 0.05, step = 0.001,
+                description = "Least share of error assumed in the measured wheel speed. Higher = fires less often.")
+        public static double SIGMA_WHEEL_REL = 0.01; // MEASURE
+
+        @KineticTunable(label = "Extra spread, sideways", units = "m", min = 0, max = 0.1, step = 0.001,
+                description = "Sideways spread at the CELL that the other terms do not explain. Higher = fires less often.")
+        public static double SIGMA_MODEL_LAT_M = 0.020; // MEASURE
+
+        @KineticTunable(label = "Extra spread, height", units = "m", min = 0, max = 0.1, step = 0.001,
+                description = "Height spread at the CELL that the other terms do not explain. Higher = fires less often.")
+        public static double SIGMA_MODEL_VERT_M = 0.030; // MEASURE
     }
 
     public static final class Autonomy {
@@ -400,7 +416,7 @@ public final class QbTuning {
         public static boolean DISABLE_HOOD = false;
 
         @KineticTunable(label = "Disable FLOWER check",
-                description = "Camera FLOWER check off, for yellow FLOWER pipes. LT in INIT also flips it. false = normal; true = off.", whileRunning = false)
+                description = "Camera FLOWER check off, for yellow FLOWER pipes. Holding LT 1 s in INIT also flips it. false = normal; true = off.", whileRunning = false)
         public static boolean DISABLE_FLOWER_CHECK = false;
     }
 

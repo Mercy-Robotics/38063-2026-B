@@ -97,12 +97,15 @@ public final class RulePlanner implements TaskPlanner {
     public static final double CELL_PTS = 2.0;
     /** Half the intake mouth plus a NECTAR's radius and some room (m) [est]. */
     static final double OPPONENT_LANE_M = 0.28;
+    /** A ball this close to the capture line comes aboard (m): half the intake mouth less some pose error [est]. */
+    static final double MOUTH_HALF_M = 0.14;
+    /** Two balls closer than this give no useful direction (m). */
+    static final double LANE_MIN_M = 0.15;
+    private int laneBalls;
     /** The roller still takes a ball this far behind the target (m) [est]. */
     static final double LANE_PAST_M = 0.15;
     /** Failed targets are skipped this long (s). */
     public static final double SKIP_S = 4.0;
-    /** No new pickups this long before the end: shoot what is held, then park (s) [est]. */
-    static final double SHOOT_BY_LEFT_S = 11.0;
     private static final double HIVE_GROW_M = StaticKeepOuts.hiveGrowM(StaticKeepOuts.HIVE_MARGIN_M);
     static final int MAX_SKIPS = 8;
     /**
@@ -110,9 +113,9 @@ public final class RulePlanner implements TaskPlanner {
      */
     public static final double PARK_STAGE_M = 0.30;
     /** The park is due when the time left is under the park drive plus this (s) [est]. */
-    public static final double PARK_LEAD_S = 3.0;
+    public static final double PARK_LEAD_S = 1.5;
     /** The park is due at this time left at the latest (s) [est]. */
-    public static final double PARK_MIN_LEFT_S = 7.0;
+    public static final double PARK_MIN_LEFT_S = 5.0;
     /** The straight-in and settle after the staging point (s) [est]. */
     public static final double PARK_FINISH_S = 2.0;
     /** A blocked park spot stays out of the choice this long (s) [est]. */
@@ -139,6 +142,8 @@ public final class RulePlanner implements TaskPlanner {
     private int parkSpot = ParkSpots.MID;
     private double failedAtS = Double.NEGATIVE_INFINITY;
     /** Balls aboard if the posted pickup takes its whole lane. */
+    /** Balls aboard that the count may miss after a pickup [fit to the sim; MEASURE]. */
+    static final int HIDDEN = 2;
     private int laneHeld;
     private int lastHeld;
     private boolean shotGood;
@@ -147,6 +152,10 @@ public final class RulePlanner implements TaskPlanner {
     static final double FLIP_SETTLE_S = 3.0;
     /** The next CELL out of reach this long: go where it can be reached (s) [est]. */
     static final double UNREACH_S = 0.3;
+    /** The same once our count for this CELL was wrong: by then a TIP would have shown (s; CellCount.TIP_SHOWS_S and the flight). */
+    static final double NO_TIP_S = 2.8;
+    private boolean wasNext;
+    private boolean countWrong;
     static final double LOOK_OTHER_S = 8.0;
     private boolean aimUp;
     private double flipS = Double.NEGATIVE_INFINITY;
@@ -187,7 +196,12 @@ public final class RulePlanner implements TaskPlanner {
             aimUp = upIsAudience;
             flipS = tS;
             lookOtherUntilS = Double.NEGATIVE_INFINITY;
+            countWrong = false;
         }
+        if (wasNext && !nextCell && tS - flipS >= FLIP_SETTLE_S) {
+            countWrong = true; // the TIP we counted on did not come
+        }
+        wasNext = nextCell;
         if (!nextCell || tS - flipS < FLIP_SETTLE_S) {
             nextSide = false;
             unreachS = Double.NaN;
@@ -195,15 +209,18 @@ public final class RulePlanner implements TaskPlanner {
             unreachS = Double.NaN;
         } else if (Double.isNaN(unreachS)) {
             unreachS = tS;
-        } else if (tS - unreachS > UNREACH_S) {
+        } else if (tS - unreachS > (countWrong ? NO_TIP_S : UNREACH_S)) {
             nextSide = true;
         }
         otherSide = nextSide || tS < lookOtherUntilS;
     }
 
-    /** No HIVE tag in view from here: the believed up CELL may be wrong. Score from the other side for a while. */
+    /**
+     * No HIVE tag in view from here: the believed up CELL may be wrong. Score from the other side for a while; when that
+     * side shows none either, go back to the believed one.
+     */
     public void lookFromOtherSide(double tS) {
-        lookOtherUntilS = tS + LOOK_OTHER_S;
+        lookOtherUntilS = tS < lookOtherUntilS ? Double.NEGATIVE_INFINITY : tS + LOOK_OTHER_S;
     }
 
     /** The score spots are on the side away from the CELL believed up. */
@@ -268,20 +285,23 @@ public final class RulePlanner implements TaskPlanner {
         }
         lastHeld = w.heldCount;
         watchTip(w);
+        // the pickup runs to the end of its lane, so its missing balls are still out there; but two that go in together
+        // can count as one
+        laneHeld = Math.min(laneHeld, w.heldCount + HIDDEN);
         int held = Math.max(w.heldCount, laneHeld);
-        boolean late = timeLeftS <= SHOOT_BY_LEFT_S;
+        boolean late = timeLeftS <= PARK_MIN_LEFT_S + SHOT_S;
         // After a failed task while holding, score first: a jammed or blocked pickup must not strand the balls.
         boolean recentFail = held >= CAPACITY - 1 && w.tS - failedAtS < SKIP_S;
         boolean collect = held < COLLECT_UNTIL && !late && !recentFail && pickBall(w, held, t);
-        if (collect && held > 0) {
-            // The time the pickup adds on the way to the score spot.
-            double detour = t.durationS + bestSpot(w, t.xM, t.yM, t.headingRad, null)
-                    - bestSpot(w, w.xM, w.yM, w.headingRad, null);
-            collect = !(detour > MAX_DETOUR_S * (CAPACITY - held));
+        if (collect) {
+            double toSpot = t.durationS + bestSpot(w, t.xM, t.yM, t.headingRad, null);
+            // The time the pickup adds on the way to the score spot; and the balls must still be shot before the park.
+            collect = (held == 0 || !(toSpot - bestSpot(w, w.xM, w.yM, w.headingRad, null) > MAX_DETOUR_S * (CAPACITY - held)))
+                    && timeLeftS - toSpot - SHOT_S * (held + t.count) > PARK_MIN_LEFT_S;
         }
         boolean flower = held == 0 && !late && pickFlower(w, collect ? pickScore : 0.0, t);
         if (collect && !flower) {
-            laneHeld = Math.min(CAPACITY, held + laneBalls(w, t));
+            laneHeld = Math.min(CAPACITY, held + laneBalls);
         }
         if (!collect && held > 0) {
             t.clear();
@@ -543,14 +563,13 @@ public final class RulePlanner implements TaskPlanner {
     }
 
     /**
-     * The balls per second of a short route that starts with ball {@code first} ({@code time} s away) and goes on to the
-     * nearest next one until the robot is full, cut where it pays best.
+     * The balls per second of a short route that has {@code lane} balls and is at ball {@code first} after {@code time} s,
+     * and goes on to the nearest next one until the robot is full, cut where it pays best.
      */
-    private double routeScore(WorldSnapshot w, BallKind ours, int first, int held, double time) {
+    private double routeScore(WorldSnapshot w, BallKind ours, int first, int held, double time, int lane) {
         int room = CAPACITY - held;
-        Arrays.fill(routed, false);
         double best = 0.0;
-        int n = 0;
+        int n = lane;
         int cur = first;
         while (true) {
             double x = w.ballX[cur];
@@ -565,9 +584,8 @@ public final class RulePlanner implements TaskPlanner {
                 double dx = w.ballX[j] - x;
                 double dy = w.ballY[j] - y;
                 double d2 = dx * dx + dy * dy;
-                if (d2 < CLUSTER_M * CLUSTER_M) {
+                if (j == cur) {
                     routed[j] = true;
-                    n++;
                 } else if (d2 < nextD2 && !skipped(w.ballX[j], w.ballY[j], w.tS)) {
                     nextD2 = d2;
                     next = j;
@@ -579,6 +597,7 @@ public final class RulePlanner implements TaskPlanner {
             }
             time += StrictMath.sqrt(nextD2) / CHAIN_MPS + PICKUP_S;
             cur = next;
+            n++;
         }
     }
 
@@ -586,7 +605,6 @@ public final class RulePlanner implements TaskPlanner {
     private boolean pickBall(WorldSnapshot w, int held, Task t) {
         double bestScore = 0.0;
         int best = -1;
-        double bestTime = 0.0;
         BallKind ours = alliance == Alliance.RED ? BallKind.NECTAR_RED : BallKind.NECTAR_BLUE;
         boolean defender = hints != null && hints.defender(w.tS);
         for (int i = 0; i < w.ballCount; i++) {
@@ -596,52 +614,94 @@ public final class RulePlanner implements TaskPlanner {
             }
             double bx = w.ballX[i];
             double by = w.ballY[i];
-            if (skipped(bx, by, w.tS) || !approach(w, bx, by, null)) {
+            if (skipped(bx, by, w.tS)) {
                 continue;
             }
-            if (opponentNectarNear(w, ours, bx, by) || held + laneCount(w, ours, bx, by) > CAPACITY) {
-                continue;
-            }
-            double time = legs.legTimeS(w.xM, w.yM, w.headingRad, approachX, approachY, approachH, false) + PICKUP_S;
+            double busy = 0.0;
             for (int r = 0; r < w.robotCount; r++) {
                 boolean opp = TrackKind.of(w.robotKind[r]) == TrackKind.OPPONENT;
                 double d = StrictMath.hypot(w.robotX[r] - bx, w.robotY[r] - by);
                 if ((opp || defender) && d < CONTESTED_M) {
-                    time += CONTESTED_S;
+                    busy += CONTESTED_S;
                 }
                 if (d < w.robotR[r] + StaticKeepOuts.HALF_SIDE_M) {
-                    time = Double.POSITIVE_INFINITY; // under a robot
+                    busy = Double.POSITIVE_INFINITY; // under a robot
                 }
             }
-            double score = routeScore(w, ours, i, held, time);
-            if (score > bestScore) {
-                bestScore = score;
-                best = i;
-                bestTime = time;
+            if (busy == Double.POSITIVE_INFINITY) {
+                continue;
+            }
+            // straight at it, or in line with another ball behind it (j), which the same drive takes too
+            for (int j = -1; j < w.ballCount; j++) {
+                if (j < 0 ? !approach(w, bx, by, null) : !lane(w, ours, i, j)) {
+                    continue;
+                }
+                double more = j < 0 ? 0.0 : StrictMath.hypot(w.ballX[j] - bx, w.ballY[j] - by);
+                if (opponentNectarNear(w, ours, bx + more * StrictMath.cos(approachH), by + more * StrictMath.sin(approachH))) {
+                    continue;
+                }
+                int all = laneCount(w, ours, bx, by, more, OPPONENT_LANE_M);
+                if (held + all > CAPACITY) {
+                    continue;
+                }
+                double time = legs.legTimeS(w.xM, w.yM, w.headingRad, approachX, approachY, approachH, false) + PICKUP_S
+                        + busy + more / CHAIN_MPS;
+                Arrays.fill(routed, false);
+                int sure = laneCount(w, ours, bx, by, more, MOUTH_HALF_M);
+                double score = routeScore(w, ours, j < 0 ? i : j, held, time, Math.max(1, sure));
+                if (score > bestScore) {
+                    bestScore = score;
+                    best = i;
+                    t.xM = approachX;
+                    t.yM = approachY;
+                    t.headingRad = approachH;
+                    t.durationS = time;
+                    t.laneM = more;
+                    t.count = Math.max(1, sure);
+                    laneBalls = Math.max(1, all);
+                }
             }
         }
         if (best < 0) {
             return false;
         }
         pickScore = bestScore;
-        approach(w, w.ballX[best], w.ballY[best], t);
         t.kind = TaskKind.COLLECT_SEEN;
         t.targetId = best;
-        t.count = 1;
-        t.durationS = bestTime;
-        t.expectedPts = CELL_PTS;
+        t.expectedPts = CELL_PTS * t.count;
         return true;
     }
 
-    private int laneBalls(WorldSnapshot w, Task t) {
-        approachX = t.xM;
-        approachY = t.yM;
-        return laneCount(w, alliance == Alliance.RED ? BallKind.NECTAR_RED : BallKind.NECTAR_BLUE,
-                w.ballX[t.targetId], w.ballY[t.targetId]);
+    /**
+     * The approach pose for a drive through ball {@code i} on to ball {@code j}; false when they are too close or too far
+     * apart, or the drive would touch a wall, a FLOWER, or the HIVE.
+     */
+    private boolean lane(WorldSnapshot w, BallKind ours, int i, int j) {
+        BallKind k = BallKind.of(w.ballKind[j]);
+        double dx = w.ballX[j] - w.ballX[i];
+        double dy = w.ballY[j] - w.ballY[i];
+        double d = StrictMath.hypot(dx, dy);
+        if (j == i || k != BallKind.POLLEN && k != ours || !(w.ballConf[j] >= MIN_BALL_CONF) || !(d > LANE_MIN_M && d < CHAIN_M)) {
+            return false;
+        }
+        double ux = dx / d;
+        double uy = dy / d;
+        approachX = w.ballX[i] - ux * APPROACH_M;
+        approachY = w.ballY[i] - uy * APPROACH_M;
+        approachH = StrictMath.atan2(uy, ux);
+        double endX = w.ballX[j] - ux * (StaticKeepOuts.HALF_SIDE_M - THROUGH_M);
+        double endY = w.ballY[j] - uy * (StaticKeepOuts.HALF_SIDE_M - THROUGH_M);
+        return laneClear(approachX, approachY) && laneClear(0.5 * (approachX + endX), 0.5 * (approachY + endY))
+                && laneClear(endX, endY);
     }
 
-    /** Our balls in the capture lane, from the approach pose to just past the ball: all of them come aboard. */
-    private int laneCount(WorldSnapshot w, BallKind ours, double bx, double by) {
+    /** The turned robot fits here. */
+    private static boolean laneClear(double x, double y) {
+        return ShotSpots.isClear(x, y);
+    }
+
+    /** Our balls within {@code half} of the capture lane, from the approach pose to just past {@code more} beyond the ball. */
+    private int laneCount(WorldSnapshot w, BallKind ours, double bx, double by, double more, double half) {
         double lx = bx - approachX;
         double ly = by - approachY;
         double len = StrictMath.hypot(lx, ly);
@@ -650,9 +710,9 @@ public final class RulePlanner implements TaskPlanner {
             BallKind k = BallKind.of(w.ballKind[j]);
             double ahead = ((w.ballX[j] - approachX) * lx + (w.ballY[j] - approachY) * ly) / len;
             double side = Math.abs((w.ballX[j] - approachX) * ly - (w.ballY[j] - approachY) * lx) / len;
-            if ((k == BallKind.POLLEN || k == ours) && ahead > 0.0 && ahead < len + LANE_PAST_M && side < OPPONENT_LANE_M) {
-                n++;
-            }
+            boolean in = (k == BallKind.POLLEN || k == ours) && ahead > 0.0 && ahead < len + more + LANE_PAST_M && side < half;
+            routed[j] = in;
+            n += in ? 1 : 0;
         }
         return n;
     }

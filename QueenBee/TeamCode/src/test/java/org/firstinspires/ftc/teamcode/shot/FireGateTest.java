@@ -183,6 +183,24 @@ public class FireGateTest {
             c.verifyAgeS = 0.10;
         });
         checkAlone(FireReason.UNCALIBRATED, FireReasons.SUB_STAGE, FireMode.AUTO, (p, in, s, c) -> p.calStage = 1);
+        checkAlone(FireReason.FEED_SHORT, FireReasons.SUB_NONE, a, (p, in, s, c) -> {
+            in.liftM = QbConfig.Lift.SOFT_HIGH_M;
+            in.feedFrac = 0.67;
+        });
+    }
+
+    /** The same battery with the lift down still fires: a score request lowers the lift, so this block ends. */
+    @Test
+    public void aSagWithTheLiftUpWaitsForTheLift() {
+        ShotParams p = params();
+        p.feedRaisedMps = 1.5;
+        ShotInputs in = healthy();
+        in.liftM = QbConfig.Lift.SOFT_HIGH_M;
+        in.feedFrac = 0.9;
+        in.batteryV = 11.7;
+        assertOnly(eval(p, in, solution(in), FireMode.AIM_ASSIST), FireReason.FEED_SHORT, FireReasons.SUB_NONE);
+        in.liftM = QbConfig.Lift.SOFT_LOW_M;
+        assertTrue(eval(p, in, solution(in), FireMode.AIM_ASSIST).permit);
     }
 
     @Test

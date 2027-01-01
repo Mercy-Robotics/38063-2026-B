@@ -133,6 +133,7 @@ public final class ShovelTuningProgram {
         if (Double.isNaN(stillRef) || Math.abs(s - stillRef) > seatStillBandDeg) {
             stillRef = s;
             stillSinceS = tS;
+            shovel.restartMean(); // the reference is the mean of the still part only
             return false;
         }
         return tS - stillSinceS >= seatStillS - 1e-9;

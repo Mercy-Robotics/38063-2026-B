@@ -12,7 +12,7 @@ public class CellCountTest {
 
     private static CellCount staged() {
         CellCount c = new CellCount();
-        c.reset(true);
+        c.reset(CellCount.STAGED_THIRDS);
         c.update(0.0, true, false);
         return c;
     }
@@ -30,15 +30,36 @@ public class CellCountTest {
     }
 
     @Test
+    public void theNextOpModeStartsWithTheCountUnlessATipIsDue() {
+        CellCount auto = staged();
+        auto.fired(BallType.POLLEN, 1.0, FLIGHT_S);
+        CellCount tele = new CellCount();
+        tele.reset(auto.carry());
+        assertEquals(18, tele.thirds());
+        auto.fired(BallType.POLLEN, 1.3, FLIGHT_S);
+        auto.fired(BallType.POLLEN, 1.6, FLIGHT_S);
+        assertEquals(-1, auto.carry());
+    }
+
+    @Test
+    public void anUntypedBallThatMayFillItHolds() {
+        CellCount c = staged();
+        c.fired(BallType.POLLEN, 1.0, FLIGHT_S);
+        c.fired(BallType.POLLEN, 1.3, FLIGHT_S);
+        c.fired(BallType.UNKNOWN, 1.6, FLIGHT_S);
+        assertTrue(c.full());
+    }
+
+    @Test
     public void anEmptyCellTakesEightPollenOrFiveNectar() {
         CellCount c = new CellCount();
-        c.reset(false);
+        c.reset(-1);
         for (int i = 0; i < 8; i++) {
             assertFalse("ball " + i, c.full());
             c.fired(BallType.POLLEN, i, FLIGHT_S);
         }
         assertTrue(c.full());
-        c.reset(false);
+        c.reset(-1);
         for (int i = 0; i < 5; i++) {
             assertFalse("ball " + i, c.full());
             c.fired(BallType.OWN_NECTAR, i, FLIGHT_S);
@@ -47,7 +68,7 @@ public class CellCountTest {
     }
 
     @Test
-    public void withoutATipOneMoreBallIsAllowedAndThenItHoldsAgain() {
+    public void withoutATipOneMoreVolleyIsAllowedAndThenItHoldsAgain() {
         CellCount c = staged();
         for (int i = 0; i < 3; i++) {
             c.fired(BallType.POLLEN, 1.0, FLIGHT_S);
@@ -57,9 +78,12 @@ public class CellCountTest {
         assertTrue(c.hold(showsBy - 0.05, false, 20.0));
         c.update(showsBy + 0.01, true, false);
         assertFalse(c.hold(showsBy + 0.01, false, 20.0));
-        c.fired(BallType.POLLEN, 4.0, FLIGHT_S);
-        c.update(4.02, true, false);
-        assertTrue("one ball only", c.hold(4.02, false, 20.0));
+        for (int i = 0; i < 4; i++) {
+            assertFalse("ball " + i, c.hold(5.0, false, 20.0));
+            c.fired(BallType.POLLEN, 5.0, FLIGHT_S);
+        }
+        c.update(5.02, true, false);
+        assertTrue("one volley only", c.hold(5.02, false, 20.0));
     }
 
     @Test
@@ -105,7 +129,7 @@ public class CellCountTest {
         assertFalse(c.mayTip());
         c.fired(BallType.POLLEN, 1.3, FLIGHT_S);
         assertTrue(c.mayTip());
-        c.reset(false);
+        c.reset(-1);
         assertTrue("balls from AUTO may be in it", c.mayTip());
         c.update(1.0, true, false);
         c.update(2.0, false, true);

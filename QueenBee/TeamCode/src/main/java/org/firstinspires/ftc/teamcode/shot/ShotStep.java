@@ -32,6 +32,10 @@ public final class ShotStep {
 
     public enum SurfaceState { OK, STALE, REBUILDING, FAILED, NOT_LOADED }
 
+    /** Fire held: the robot stops about this much of its speed farther on (s). */
+    private static final double STOP_S = 0.15;
+    /** No tag of the HIVE for this long when a TIP is overdue: the camera looks elsewhere (s). */
+    private static final double UNSEEN_S = 0.5;
     private final ShotParams params;
     private final TuningView view;
     private final ShotInputs in = new ShotInputs();
@@ -66,6 +70,7 @@ public final class ShotStep {
     private int goalCell = -1;
     private final MechSources src = new MechSources();
     private final IndexerPowerLimit indexerLimit = new IndexerPowerLimit();
+    private final int slotDirection;
     private long lastImuSampleNs;
     private double imuPeriodS;
     private long lastWheelSampleNs;
@@ -80,6 +85,7 @@ public final class ShotStep {
                     ShotSurfaceRebuild.Carry carry, ShotSurfaceSource source) {
         this.params = params;
         this.view = view;
+        slotDirection = view == null ? -1 : view.slotOf("Indexer.DIRECTION_VERIFIED", 0);
         if (view != null) {
             params.bind(view);
             params.fill(view);
@@ -266,7 +272,7 @@ public final class ShotStep {
     private boolean countCells(MatchInputs m, HiveModel hives, Alliance alliance, FireMode mode, double lastTofS,
                                long nowNs) {
         if (m.phase == MatchInputs.Phase.INIT) {
-            cells.reset(m.opModeKind != MatchInputs.Kind.TELEOP);
+            cells.reset(m.opModeKind == MatchInputs.Kind.TELEOP ? m.cellThirds : CellCount.STAGED_THIRDS);
         }
         int hive = alliance == Alliance.BLUE ? TagMap.HIVE_BLUE : TagMap.HIVE_RED;
         if (src.ballFired) {
@@ -275,7 +281,12 @@ public final class ShotStep {
                 hives.expectTip(hive, nowNs + (long) ((src.firedTimeS - in.tNowS + lastTofS) * 1e9));
             }
         }
-        cells.update(in.tNowS, hives.audUp(hive), in.hiveMidTip);
+        if (hives.confidence(hive) > HiveModel.UNKNOWN) { // before that the side is only a start value, not a TIP
+            if (cells.overdue(in.tNowS)) {
+                hives.tipUnseen(hive, nowNs - (long) (UNSEEN_S * 1e9));
+            }
+            cells.update(in.tNowS, hives.audUp(hive), in.hiveMidTip && hives.midTip(hive, nowNs));
+        }
         in.tipDue = cells.hold(in.tNowS, m.opModeKind == MatchInputs.Kind.TELEOP, in.timeLeftS);
         if (src.feedWindowOpen || mode.isPreset() || in.target.kind != ShotTarget.KIND_HIVE_CELL) {
             return false; // the last ball is still leaving, or the driver may fire a preset at the up CELL
@@ -449,6 +460,7 @@ public final class ShotStep {
         in.ehLost = io.hub.ehLink != HubInputs.Link.LINK_OK;
         in.batteryV = io.hub.batteryV;
         in.batteryValid = io.hub.batteryV > 0.0;
+        indexerLimit.directionVerified = view == null || view.getBoolean(slotDirection);
         indexerLimit.update(t, io.hub);
         in.feedFrac = in.batteryValid ? indexerLimit.feedFrac(io.hub.batteryV) : 1.0;
 
@@ -461,6 +473,15 @@ public final class ShotStep {
         in.wheelAtReleaseRadPerS = in.wheelValid ? observer.predictAtRelease(wheelVolts, tauS + age) : 0.0;
 
         in.holdFire = src.wired && src.holdFire;
+        if (in.holdFire && poseValid) {
+            // no shot leaves before the robot stops: aim from there, without the lead of a shot on the move
+            in.xM += in.vxMps * STOP_S;
+            in.yM += in.vyMps * STOP_S;
+            in.thetaRad += in.omegaRadPerS * STOP_S;
+            in.vxMps = 0.0;
+            in.vyMps = 0.0;
+            in.omegaRadPerS = 0.0;
+        }
         MatchInputs m = io.match;
         in.matchPhaseCode = m.phase.ordinal();
         in.opModeKindCode = m.opModeKind.ordinal();

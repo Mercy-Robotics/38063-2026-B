@@ -126,6 +126,9 @@ public class QbAuto extends OpMode {
             if (phase() == MatchInputs.Phase.INIT) {
                 op.telemetry.addLine("Alliance " + alliance + " (X blue, B red)");
                 op.telemetry.addLine(source.choiceTitle() + " (D-pad up/down)");
+                boolean set = robot.state().sup.turretZeroValid && robot.state().sup.countKnown;
+                op.telemetry.addLine((set ? "Confirmed" : "NOT CONFIRMED")
+                        + ": turret on its stop, lift down, 4 POLLEN in (hold RS 1 s)");
                 healthLines();
             } else {
                 runText.setLength(0);

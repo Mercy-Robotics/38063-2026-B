@@ -145,7 +145,7 @@ public final class DriverIntent implements RequestSource {
         if (reader.pressed(Bindings.Job.START_POSE_NEXT)) {
             start.next();
         }
-        if (reader.pressed(Bindings.Job.FLOWER_CHECK)) {
+        if (reader.fired(Bindings.Job.FLOWER_CHECK)) {
             TuningShadow.toggleFlowerCheck();
         }
         TeleOpMode before = modes.mode();

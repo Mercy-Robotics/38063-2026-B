@@ -151,8 +151,7 @@ public class ShovelMachineTest {
     @Test
     public void stopFreezesAMoveAndReleaseFinishesIt() {
         seatStow();
-        in.held = 4;
-        in.ballsAboard = true;
+        in.opponentNectarAtMouth = true;
         for (int k = 0; k < 5; k++) {
             step();
         }
@@ -170,6 +169,23 @@ public class ShovelMachineTest {
     }
 
     @Test
+    public void aBlockedMoveNeverFaultsAndStillFaultsOnceItMayMove() {
+        servoDeg = shovel.servoDegFor(4.0);
+        in.blocked = true;
+        for (int k = 0; k < 500; k++) {
+            step();
+            servoDeg = shovel.servoDegFor(4.0); // the guard sends nothing: the bail stays
+            assertEquals(SuperState.Shovel.STOW, m.state());
+        }
+        in.blocked = false;
+        for (int k = 0; k < 200 && !m.faulted(); k++) {
+            step();
+            servoDeg = shovel.servoDegFor(4.0); // a servo that does not turn
+        }
+        assertTrue(m.faulted());
+    }
+
+    @Test
     public void stopCancelsAPullAndKeepsASettledShovelAsItIs() {
         seatStow();
         step();
@@ -181,14 +197,12 @@ public class ShovelMachineTest {
         assertEquals(seated, shovel.drive());
         in.stopped = false;
         in.pullAsked = false;
-        in.held = 4;
-        in.ballsAboard = true;
+        in.opponentNectarAtMouth = true;
         runUntil(SuperState.Shovel.GATE, 3.0);
         step();
         double cmd = shovel.commandServoDeg();
         in.stopped = true;
-        in.held = 0;
-        in.ballsAboard = false;
+        in.opponentNectarAtMouth = false;
         in.collectAsked = true;
         step();
         assertEquals(SuperState.Shovel.GATE, m.state());

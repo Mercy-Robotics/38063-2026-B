@@ -127,6 +127,7 @@ public final class Robot {
     private boolean flowerCarryRead;
     private int flowersPulled;
     private int flowersLeft;
+    private int cellThirds = -1;
 
     // In LoopSection order.
     private final Runnable[] steps = {this::stepClock, this::stepBulkClear, this::stepRead, this::stepRecordInputs,
@@ -472,7 +473,7 @@ public final class Robot {
         shot.initLine(sb);
         int s = tuning.slotOf("Pit.DISABLE_FLOWER_CHECK", 0);
         sb.append("\nFLOWER camera check: ").append(tuning.getBoolean(s) ? "OFF" : "ON")
-                .append(" (LT; off if a pipe is yellow)");
+                .append(" (hold LT 1 s; off if a pipe is yellow)");
     }
 
     public LocalizationStep localization() {
@@ -494,6 +495,7 @@ public final class Robot {
         state.sticksOnly = guard.sticksOnly();
         hooks.world.update(inputs, state, ctx);
         if (flowerCarry != null && inputs.match.opModeKind == MatchInputs.Kind.AUTO) {
+            flowerCarry.cellThirds = shot.cells().carry();
             hooks.world.writeCarry(flowerCarry, ctx.nowNs);
         }
     }
@@ -608,10 +610,12 @@ public final class Robot {
             if (flowerCarry.valid && ageS >= 0.0 && ageS <= FLOWER_CARRY_MAX_AGE_S) {
                 flowersPulled = flowerCarry.pulled;
                 flowersLeft = flowerCarry.left;
+                cellThirds = flowerCarry.cellThirds;
             }
         }
         m.flowersPulled = flowersPulled;
         m.flowersLeft = flowersLeft;
+        m.cellThirds = cellThirds;
     }
 
     private void stepSuperstructure() {
@@ -688,7 +692,7 @@ public final class Robot {
             drive.safe();
             parts.drive().applyOutputs(drive);
             if (phase == MatchInputs.Phase.STOPPED) {
-                outputs.safeMechanisms();
+                outputs.safePowers(); // the shovel's stop output holds a moving bail where it is
                 parts.turret().applyOutputs(outputs.turret);
                 parts.shooter().applyOutputs(outputs.shooter);
                 parts.indexer().applyOutputs(outputs.indexer);
@@ -697,6 +701,7 @@ public final class Robot {
                 parts.lift().applyOutputs(outputs.lift);
             }
         }
+        parts.hub().endOutputs(phase == MatchInputs.Phase.STOPPED);
         parts.odometry().applyOutputs(outputs.odometry);
         parts.imu().applyOutputs(outputs.imu);
         parts.walls().applyOutputs(outputs.walls);
