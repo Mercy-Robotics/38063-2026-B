@@ -30,9 +30,19 @@ public class HiveFitTest {
 
     @Test
     public void thirtyCentimetersNeverConfusesTheStates() {
-        // from the viewing pose the red HIVE shows both CELLs and the blue HIVE one CELL (a single row, seen obliquely)
+        // both CELLs of the red HIVE and one of the blue: on the official field the viewing pose has part of both blue
+        // rows in view, so the renderer shows only the rear CELL (in view in every state)
+        int red = 0, rear = 0;
+        for (int id = TagMap.ID_MIN; id <= TagMap.ID_MAX; id++) {
+            if (TagMap.hiveOf(id) == TagMap.HIVE_RED) {
+                red |= TagMap.bit(id);
+            } else if (TagMap.cellOf(id) != TagMap.CELL_AUDIENCE) {
+                rear |= TagMap.bit(id);
+            }
+        }
         for (boolean[] st : STATES) {
             LocFixtures.Rig rig = new LocFixtures.Rig();
+            rig.camera.onlyMask = red | rear;
             rig.hiveAudUpRed = st[0];
             rig.hiveAudUpBlue = st[1];
             rig.at(LocFixtures.VIEW[0], LocFixtures.VIEW[1], LocFixtures.VIEW[2]);
