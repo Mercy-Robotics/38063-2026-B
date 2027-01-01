@@ -79,9 +79,6 @@ public final class Ball {
     /** Where a live ball began the step (m). */
     double fromX;
     double fromY;
-    /** How far robots, and balls that a robot pushed, moved it out of themselves in this step (m). */
-    double byX;
-    double byY;
     /** The piece {@link #fly} was last made for (-1: none). */
     int bodyPiece = -1;
     /** When it first touched the ground outside the walls (ns). */
