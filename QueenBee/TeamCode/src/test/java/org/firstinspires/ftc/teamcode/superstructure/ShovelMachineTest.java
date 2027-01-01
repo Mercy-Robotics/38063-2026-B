@@ -98,6 +98,17 @@ public class ShovelMachineTest {
     }
 
     @Test
+    public void aLongInitDoesNotUseUpTheStowTime() {
+        in.started = false;
+        for (int k = 0; k < 300; k++) {
+            step();
+        }
+        in.started = true;
+        seatStow();
+        assertFalse(m.faulted());
+    }
+
+    @Test
     public void stowHoldsShortOfTheContactAndNeverPushes() {
         for (double pad : new double[] {2.0, 0.0}) {
             setUp();

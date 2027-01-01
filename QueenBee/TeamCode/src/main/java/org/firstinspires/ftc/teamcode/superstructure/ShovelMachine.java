@@ -228,15 +228,16 @@ public final class ShovelMachine {
         if (in.disabled || !shovel.stowMeasured()) {
             // the pit switch, or STOW_SERVO_POS never measured (find it with Kinetic's Device Tester first)
             shovel.limp();
-            state = SuperState.Shovel.STOW;
+            go(SuperState.Shovel.STOW, in.tS);
             stowSeated = false;
             pose = ShovelPose.STOW;
             refusal = !in.pullAsked ? Refusal.NONE : in.disabled ? Refusal.PIT_DISABLED : Refusal.SHOVEL_FAULT;
             return;
         }
         if (!in.started) {
-            // INIT: no motion
+            // INIT: no motion, and the move's time starts at START
             shovel.none();
+            go(state, in.tS);
             classify();
             return;
         }
