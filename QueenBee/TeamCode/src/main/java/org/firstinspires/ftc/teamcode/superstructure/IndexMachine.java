@@ -59,7 +59,7 @@ public final class IndexMachine {
     public double rejectReversePower = -0.45;
     public double rejectS = 0.5;
     public double indexerForwardPower = 0.9;
-    public double indexerReversePower = -0.6;
+    public double indexerReversePower = -0.4;
     /** Lane speed while a pass is open (fraction of forward). */
     public double typeSpeedFrac = 0.4;
     /** The lane keeps packing this long after a pass (s). */

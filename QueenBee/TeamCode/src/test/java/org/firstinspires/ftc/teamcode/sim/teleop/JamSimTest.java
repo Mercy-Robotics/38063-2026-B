@@ -27,6 +27,7 @@ public class JamSimTest {
         final boolean[] wasBack = {false};
         run.perLoop(() -> {
             boolean back = run.world.indexerPower() < 0.0;
+            assertTrue("indexer reverse limit", run.world.indexerPower() >= -0.4 - 1e-9);
             if (back && !wasBack[0]) {
                 bursts[0]++;
             }

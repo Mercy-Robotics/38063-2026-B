@@ -5,6 +5,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import org.firstinspires.ftc.teamcode.game.BallType;
+import org.firstinspires.ftc.teamcode.io.IndexerOutputs;
 import org.junit.Before;
 import org.junit.Test;
 
@@ -23,6 +24,12 @@ public class IndexMachineTest {
         m.reset(s);
         t = 0.0;
         ticks = 0.0;
+    }
+
+    @Test
+    public void theReversePowersStayWithinTheBracketsLimit() {
+        assertTrue(-m.indexerReversePower <= IndexerOutputs.MAX_REVERSE_POWER);
+        assertTrue(-new GateCrank().reversePower <= IndexerOutputs.MAX_REVERSE_POWER);
     }
 
     private void step() {

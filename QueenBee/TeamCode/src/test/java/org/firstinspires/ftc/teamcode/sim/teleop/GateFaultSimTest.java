@@ -30,6 +30,7 @@ public class GateFaultSimTest {
                 maxGate[0] = Math.max(maxGate[0], g);
                 slow[0] |= g > 0.0 && g < 0.9 * maxGate[0];
                 indexerBack[0] |= run.world.indexerPower() < 0.0;
+                assertTrue("indexer reverse limit", run.world.indexerPower() >= -0.4 - 1e-9);
                 if (run.sup().gateFault) {
                     faultAt[0] = run.nowNs();
                 }
