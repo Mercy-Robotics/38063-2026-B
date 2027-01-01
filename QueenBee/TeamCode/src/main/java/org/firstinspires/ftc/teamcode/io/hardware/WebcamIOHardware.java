@@ -33,8 +33,12 @@ public final class WebcamIOHardware implements WebcamIO {
     private VisionPortal portal;
     private boolean processorOn = true;
     private boolean controlsLocked;
+    private boolean buildFailed;
 
-    /** {@code name} null, or a portal that fails to build, leaves a webcam that only reports {@code present}. */
+    /**
+     * {@code name} null leaves a webcam that only reports {@code present}. One whose portal fails to build, or whose camera
+     * does not open, reads disconnected: see {@link #failed()}.
+     */
     WebcamIOHardware(boolean present, WebcamName name) {
         this.present = present;
         if (name == null) {
@@ -52,13 +56,19 @@ public final class WebcamIOHardware implements WebcamIO {
                     .build();
             processor = p;
         } catch (Throwable t) {
-            // no pipeline
+            buildFailed = true;
         }
+    }
+
+    /** The camera is in the configuration, but its pipeline did not start (the camera opens in the background). */
+    boolean failed() {
+        return buildFailed || portal != null && portal.getCameraState() == VisionPortal.CameraState.ERROR;
     }
 
     @Override
     public void updateInputs(WebcamInputs in) {
-        in.connected = present;
+        boolean connected = present && !failed();
+        in.connected = connected;
         if (processor == null) {
             in.count = 0;
             return;
@@ -66,7 +76,7 @@ public final class WebcamIOHardware implements WebcamIO {
         Mailbox<WebcamInputs> box = processor.mailbox();
         if (box.poll()) {
             PixelRules.copyFrame(box.read(), in);
-            in.connected = present;
+            in.connected = connected;
         }
     }
 

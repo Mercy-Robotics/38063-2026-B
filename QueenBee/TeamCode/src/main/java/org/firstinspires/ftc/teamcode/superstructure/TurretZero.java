@@ -51,6 +51,12 @@ public final class TurretZero {
     public double maxRadPerS = QbConfig.Turret.SERVO_TOP_SPEED_RAD_PER_S * 1.5;
     /** Added to the speed bound each loop (counts). */
     public double jumpMarginCounts = 60.0;
+    /**
+     * The turret may have turned through missing readings up to this long (s). After a longer gap, or at a count it could
+     * have reached from 0 since the last reading, the Control Hub may have reset, so only one loop's turn is allowed.
+     * MEASURE: shorter than a hub restart.
+     */
+    public double maxGapS = 0.15;
     /** "Still": the last velocity and the command are under these. */
     public double stillRadPerS = 0.05;
     public double stillPower = 0.05;
@@ -77,6 +83,8 @@ public final class TurretZero {
     private double offsetCounts;
     private long lastRaw;
     private boolean haveLastRaw;
+    /** Time of the missing readings since {@link #lastRaw} (s). */
+    private double gapS;
     private boolean checked;
     /** The highest count the turret was at since the last jump. */
     private long highRaw;
@@ -185,21 +193,33 @@ public final class TurretZero {
         c.writtenNs = nowNs;
     }
 
+    /** {@link #update(long, boolean, double, double, double, double)} with a loop time that is not capped. */
+    public void update(long raw, boolean rawValid, double velRadPerS, double commandPower, double dtS) {
+        update(raw, rawValid, velRadPerS, commandPower, dtS, dtS);
+    }
+
     /**
      * One loop: the jump watch.
      * @param rawValid false: a missing reading, so no check
      * @param velRadPerS measured turret speed (NaN = missing)
      * @param commandPower last loop's turret power
+     * @param dtS the capped loop time
+     * @param realDtS the whole loop time, for the length of a gap
      */
-    public void update(long raw, boolean rawValid, double velRadPerS, double commandPower, double dtS) {
+    public void update(long raw, boolean rawValid, double velRadPerS, double commandPower, double dtS, double realDtS) {
         event = Event.NONE;
+        double loopS = dtS > 0.0 && !Double.isNaN(dtS) ? dtS : 0.0;
         if (!rawValid) {
+            gapS += realDtS;
             return;
         }
+        double maxMove = maxMoveCounts(loopS);
+        if (gapS > 0.0 && gapS <= maxGapS && Math.abs(raw) > maxMoveCounts(gapS + realDtS)) {
+            maxMove = maxMoveCounts(gapS + realDtS);
+        }
+        gapS = 0.0;
         highRaw = haveLastRaw ? Math.max(highRaw, raw) : raw;
         if (haveLastRaw) {
-            double dt = dtS > 0.0 && !Double.isNaN(dtS) ? dtS : 0.0;
-            double maxMove = maxRadPerS * dt * COUNTS_PER_RAD + jumpMarginCounts;
             long move = raw - lastRaw;
             if (Math.abs(move) > maxMove) {
                 stuckRaw = raw; // a jump is no motion
@@ -231,6 +251,11 @@ public final class TurretZero {
         haveLastRaw = true;
         lastVelRadPerS = Double.isNaN(velRadPerS) ? 0.0 : velRadPerS;
         lastCommand = Double.isNaN(commandPower) ? 0.0 : commandPower;
+    }
+
+    /** The farthest the turret can turn in this time (counts). */
+    private double maxMoveCounts(double timeS) {
+        return maxRadPerS * timeS * COUNTS_PER_RAD + jumpMarginCounts;
     }
 
     private void watchEncoder(long raw, double power, double dtS) {

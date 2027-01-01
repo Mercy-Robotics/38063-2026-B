@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import org.firstinspires.ftc.robotcore.external.hardware.camera.WebcamName;
 import org.firstinspires.ftc.teamcode.config.generated.Ports;
 import org.firstinspires.ftc.teamcode.core.Clock;
 import org.firstinspires.ftc.teamcode.io.OdometryInputs;
@@ -606,6 +607,8 @@ final class Fakes {
      * return null), {@code "CH"} and {@code "EH"} the hubs.
      */
     static final class Source implements DeviceSource {
+        /** Null: no pipeline is built. */
+        WebcamName webcamName;
         final Set<String> missing = new HashSet<>();
         final Hub ch = new Hub();
         final Hub eh = new Hub();
@@ -706,6 +709,11 @@ final class Fakes {
         @Override
         public boolean webcam(String name) {
             return get(name, Boolean.TRUE) != null;
+        }
+
+        @Override
+        public WebcamName webcamName(String name) {
+            return webcamName;
         }
 
         @Override

@@ -86,6 +86,15 @@ public class PinpointSetupTest {
     }
 
     @Test
+    public void aLostPodIsNamedInInit() {
+        loops(15);
+        t.odo.status = OdometryInputs.Status.READY;
+        assertFalse(line(), line().contains("FAULT"));
+        t.odo.status = OdometryInputs.Status.FAULT_X_POD_NOT_DETECTED;
+        assertTrue(line(), line().contains("FAULT_X_POD_NOT_DETECTED: check the Pinpoint's pod cables"));
+    }
+
+    @Test
     public void aMismatchIsReadASecondTimeBeforeItCounts() {
         t.badReadbacks = 1; // one failed I2C read returns 0
         loops(30);
