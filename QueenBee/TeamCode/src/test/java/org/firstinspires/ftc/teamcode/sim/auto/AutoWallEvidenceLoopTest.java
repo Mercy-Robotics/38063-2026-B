@@ -3,6 +3,7 @@ package org.firstinspires.ftc.teamcode.sim.auto;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
+import org.firstinspires.ftc.teamcode.RobotState;
 import org.firstinspires.ftc.teamcode.config.QbTuning;
 import org.firstinspires.ftc.teamcode.config.TuningShadow;
 import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
@@ -36,9 +37,17 @@ public class AutoWallEvidenceLoopTest {
         a.r.world.partnerRobot(p[0], p[1], p[2]);
         a.start(100);
         long bad = 0;
+        double near = Double.POSITIVE_INFINITY;
+        String nearAt = "";
         double mid = FieldConfig.FIELD_SIZE_M / 2.0;
         while (a.before(30.0)) {
             a.r.loop();
+            RobotState s = a.r.robot.state();
+            double d = Math.hypot(s.xM - p[0], s.yM - p[1]);
+            if (d < near) {
+                near = d;
+                nearAt = "(" + s.xM + ", " + s.yM + ", " + s.headingRad + ")";
+            }
             RobotTracks t = world.robots();
             for (int i = 0; i < t.size(); i++) {
                 if (t.beamOnly(i) && t.x(i) < mid && t.kind(i) != TrackKind.PARTNER) {
@@ -49,7 +58,8 @@ public class AutoWallEvidenceLoopTest {
         tasks[0] = a.src.tasksStarted();
         System.out.println("AUTO with the world model, partner at (" + p[0] + ", " + p[1] + "): beam observations "
                 + world.beams().observations() + ", beam tracks " + world.robots().beamTracks() + ", loops with a"
-                + " non-partner beam track on our half " + bad + ", tasks " + tasks[0]);
+                + " non-partner beam track on our half " + bad + ", tasks " + tasks[0]
+                + ", closest " + near + " m at " + nearAt);
         return new long[] {world.beams().observations(), bad};
     }
 
