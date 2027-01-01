@@ -18,6 +18,8 @@ public class HoleBeamTest {
     private SuperState s;
     private IndexMachine.In in;
     private double t;
+    /** The share of its command the lane's encoder shows: 1 runs free, 0 stands. */
+    private double share;
 
     @Before
     public void setUp() {
@@ -26,11 +28,13 @@ public class HoleBeamTest {
         in = new IndexMachine.In();
         m.reset(s);
         t = 0.0;
+        share = 1.0;
         in.rollerTicks = 0.0;
     }
 
     private void step() {
         in.tS = t;
+        in.rollerTicks += share * m.indexerPower() * m.laneFreeTicksPerS * DT;
         m.update(in, s);
         in.s1PassStart = false;
         in.s1PassEnd = false;
@@ -173,6 +177,46 @@ public class HoleBeamTest {
             step();
             assertFalse(s.ballStaged);
         }
+    }
+
+    /** A wedge holds the roller at a crawl or at a stand: the jam watch's case, not a ball at the gate. */
+    @Test
+    public void aWedgedLaneNeverReadsAsStaged() {
+        for (double crawl : new double[] {0.0, 0.1}) {
+            for (boolean typing : new boolean[] {false, true}) {
+                setUp();
+                share = crawl;
+                known(2);
+                in.s1PassStart = typing;
+                in.s1Present = typing;
+                for (int i = 0; i < 1000; i++) {
+                    step();
+                    assertFalse("crawl " + crawl + " typing " + typing, s.ballStaged);
+                }
+            }
+        }
+    }
+
+    /** No encoder or no hub proves no travel. */
+    @Test
+    public void aLaneThatCannotBeReadNeverReadsAsStaged() {
+        known(2);
+        in.rollerTicks = Double.NaN;
+        for (int i = 0; i < 200; i++) {
+            step();
+            assertFalse(s.ballStaged);
+        }
+        in.rollerTicks = 1.0e6; // the hub comes back with other counts
+        step();
+        assertFalse(s.ballStaged);
+    }
+
+    @Test
+    public void aSlowLaneAtLowBatteryStillStagesBeforeStagingStops() {
+        share = 0.55; // 9 V under a full lane's load
+        known(4);
+        run(m.stageTimeoutS - 0.1);
+        assertTrue(s.ballStaged);
     }
 
     @Test

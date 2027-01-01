@@ -66,6 +66,7 @@ public class PurgeBeamTest {
             for (int k = 0; k < SUB; k++) {
                 double h = DT / SUB;
                 lane += (target - lane) * h / (TAU_S + h);
+                in.rollerTicks += lane / QbConfig.Indexer.BALL_SPEED_MPS * m.laneFreeTicksPerS * h;
                 path.step(h, (long) ((loop * DT + k * h) * 1e9), 0.0, lane, gate, null);
             }
         }
