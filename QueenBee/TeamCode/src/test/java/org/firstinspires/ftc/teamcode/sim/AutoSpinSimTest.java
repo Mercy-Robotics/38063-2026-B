@@ -30,7 +30,9 @@ public class AutoSpinSimTest {
             LocScenarios.LocRun run = LocScenarios.race(r, seed, new SimKineticPort());
             LocScenarios.runAuto(run, RUN_S);
             String what = r + " seed " + seed + " " + run.reasonsSeen + " (pos p95 " + run.truth.posErr.quantile(0.95)
-                    + " m, drift " + Math.toDegrees(run.headingDriftRadPerS) + " deg/s)";
+                    + " m, drift " + Math.toDegrees(run.headingDriftRadPerS) + " deg/s, route done " + run.route.done()
+                    + ", legs timed out " + run.route.legsTimedOut() + ", drive hold " + run.probe.driveHold
+                    + ", power zero " + run.drivePowerZero + ")";
             assertFalse(what + ": turned in place at " + run.truth.turnedInPlaceAtS, run.truth.turnedInPlace);
             if (r == LocScenarios.Race.R9 && Math.toDegrees(run.headingDriftRadPerS) * (RUN_S - R9_CHECK_LAG_S)
                     <= 10.0) {

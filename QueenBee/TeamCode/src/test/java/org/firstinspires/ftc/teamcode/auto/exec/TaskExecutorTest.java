@@ -254,6 +254,9 @@ public class TaskExecutorTest {
         s.shot.nextCell = true;
         s.shot.feasible = false;
         tick();
+        assertEquals("the pre-loads all go", TaskExecution.Status.RUNNING, tick());
+        s.sup.launchCount = 4;
+        tick();
         assertEquals("no wait for the 4th", TaskExecution.Status.SUCCEEDED, tick());
     }
 

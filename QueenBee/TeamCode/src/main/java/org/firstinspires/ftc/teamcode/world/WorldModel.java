@@ -60,6 +60,12 @@ public final class WorldModel implements WorldStep {
     private final FlowerBelief flowers = new FlowerBelief();
     private final FlowerCheck flowerCheck;
     private final FlowerAlign flowerAlign;
+    /**
+     * On unless {@code Pit.DISABLE_FLOWER_CHECK}. The check counts yellow pixels, so turn it off where a FLOWER pipe is
+     * yellow (Team Update 15 allows it): an empty FLOWER could read as full.
+     */
+    private boolean flowerCheckOn;
+    private final int sNoFlowerCheck;
     private final Priors priors;
     private final PartnerPreset fixedPreset;
     private final int sPreset;
@@ -114,6 +120,8 @@ public final class WorldModel implements WorldStep {
         flowerAlign = new FlowerAlign(this.camera);
         priors = new Priors(balls);
         sPreset = ownView.slotOf("World.PARTNER_PRESET", 0);
+        sNoFlowerCheck = ownView.slotOf("Pit.DISABLE_FLOWER_CHECK", 0);
+        flowerCheckOn = !ownView.getBoolean(sNoFlowerCheck);
         beams = new WallEvidence(ownView);
         preset = presetNow(ownView);
         out.partnerPreset = preset;
@@ -148,6 +156,7 @@ public final class WorldModel implements WorldStep {
         boolean auto = match.opModeKind == MatchInputs.Kind.AUTO;
         boolean nowRed = match.alliance != Alliance.BLUE;
         PartnerPreset p = presetNow(v);
+        flowerCheckOn = !v.getBoolean(sNoFlowerCheck);
 
         // INIT may change the alliance or the preset; a new INIT is a new match
         MatchInputs.Phase phase = match.phase;
@@ -319,7 +328,7 @@ public final class WorldModel implements WorldStep {
                 }
             }
         }
-        if (!flowerAlign.read(w, rx, ry, cosH, sinH, pose[3])) {
+        if (!flowerAlign.read(w, rx, ry, cosH, sinH, pose[3]) && flowerCheckOn) {
             flowerCheck.read(w, rx, ry, cosH, sinH, pose[3], stampS);
         }
     }
@@ -337,7 +346,7 @@ public final class WorldModel implements WorldStep {
         if (outCam.enabled && state.poseValid) {
             if (flowerAlign.request(state, outCam)) {
                 outCam.fpsCap = FPS_COLLECT;
-            } else {
+            } else if (flowerCheckOn) {
                 flowerCheck.request(state, outCam);
             }
         }

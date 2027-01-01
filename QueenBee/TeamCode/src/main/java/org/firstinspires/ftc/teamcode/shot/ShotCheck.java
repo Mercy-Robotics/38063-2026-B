@@ -87,7 +87,7 @@ final class ShotCheck {
             steps += runCommand(t, s);
             updateNudge(in, t, s, checkA, false, io);
         }
-        steps += runMeasured(in, t, s, checkB, arc, crossing);
+        steps += runMeasured(in, t, s, io.hoodRad, checkB, arc, crossing);
         if (!unknown && still) {
             updateNudge(in, t, s, checkB, true, io);
         }
@@ -96,7 +96,7 @@ final class ShotCheck {
         if (unknown) {
             pMakePollen = pMake;
             if (second.feasible) {
-                steps += runMeasured(in, t, second, checkSecond, arcSecond, scratchCrossing);
+                steps += runMeasured(in, t, second, io.hoodRad, checkSecond, arcSecond, scratchCrossing);
                 pMakeNectar = pMake(checkSecond, second);
                 pMake = Math.min(pMake, pMakeNectar);
             } else {
@@ -140,13 +140,17 @@ final class ShotCheck {
                 scratchCrossing);
     }
 
-    /** Run B: the measured mechanisms pushed to the release. Returns the RK4 steps. */
-    private int runMeasured(ShotInputs in, ShotTarget t, PieceSolve s, ApertureCheck.Result out, ShotArc arcOut,
-                            Crossing cOut) {
+    /**
+     * Run B: the measured mechanisms pushed to the release. The hood servo stops at its command, so the push never goes
+     * past it: the rate is one loop's difference, and its noise over a long release time would read as a miss.
+     */
+    private int runMeasured(ShotInputs in, ShotTarget t, PieceSolve s, double hoodCmd, ApertureCheck.Result out,
+                            ShotArc arcOut, Crossing cOut) {
         double psi = ShotMath.clampTurret(in.turretRad + in.turretRateRadPerS * release.tauS);
         // Near its command the hood servo holds: the one-loop difference is sensor noise, and the lead would multiply it.
         double hoodRate = Math.abs(in.hoodRad - p.snapHood(s.hood)) <= p.hoodOnRad ? 0.0 : in.hoodRateRadPerS;
         double hood = in.hoodRad + hoodRate * release.tauS;
+        hood = Math.max(Math.min(in.hoodRad, hoodCmd), Math.min(Math.max(in.hoodRad, hoodCmd), hood));
         hood = Math.max(QbConfig.Hood.STOP_LOW_RAD, Math.min(QbConfig.Hood.STOP_HIGH_RAD, hood));
         double wheel = !in.wheelValid ? 0.0
                 : in.wheelAtReleaseRadPerS > 0.0 ? in.wheelAtReleaseRadPerS : in.wheelRadPerS;

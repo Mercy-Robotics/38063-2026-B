@@ -2,6 +2,7 @@ package org.firstinspires.ftc.teamcode.subsystems;
 
 import org.firstinspires.ftc.teamcode.config.Tunables;
 import org.firstinspires.ftc.teamcode.config.TuningView;
+import org.firstinspires.ftc.teamcode.core.HealthReport;
 import org.firstinspires.ftc.teamcode.io.ShovelInputs;
 import org.firstinspires.ftc.teamcode.io.ShovelOutputs;
 
@@ -37,12 +38,20 @@ public final class Shovel {
 
     /** A smaller span between the two counts as not measured (V). */
     public static final double FB_MIN_SPAN_V = 0.05;
+    /**
+     * The STOW hold, this far (servo deg) on the free side of the measured contact, so it never pushes. Above the seat's
+     * stillness band (0.3); under 1.6, or the pose no longer reads STOW. VERIFY
+     */
+    public static final double STOW_HOLD_SHORT_DEG = 1.0;
 
     private static final String[] NAMES = {
             "Shovel.STOW_SERVO_POS", "Shovel.FB_V_AT_STOW", "Shovel.FB_V_AT_INSERT"};
 
     private final Tunables tunables = new Tunables(NAMES);
     private Drive drive = Drive.NONE;
+    /** The last apply() that sent anything sent a position, not limp. */
+    private boolean powered;
+    private double stowHoldDeg = Double.NaN;
     private double cmdServoDeg = Double.NaN;
     private double stowRefV = Double.NaN;
     private double insertRefServoDeg = Double.NaN;
@@ -54,6 +63,11 @@ public final class Shovel {
     // the references read the mean since the bail came to rest: one sample is off by about 1.3 deg
     private double sumV;
     private int countV;
+
+    /** False while STOW_SERVO_POS is the placeholder: where a command would send the servo is unknown, so never power it. */
+    public boolean stowMeasured() {
+        return stowServoPos != HealthReport.PLACEHOLDER_SHOVEL_STOW_SERVO_POS;
+    }
 
     public void fill(TuningView v) {
         if (tunables.use(v)) {
@@ -117,7 +131,7 @@ public final class Shovel {
         command(servoDegFor(alphaDeg));
     }
 
-    /** No signal: the seats at INSERT and STOW are limp. */
+    /** No signal: the seat at INSERT is limp. */
     public void limp() {
         drive = Drive.LIMP;
     }
@@ -133,6 +147,7 @@ public final class Shovel {
             return false;
         }
         stowRefV = meanV();
+        stowHoldDeg = Math.max(0.0, commandedFrameDeg()) + STOW_HOLD_SHORT_DEG;
         return true;
     }
 
@@ -145,6 +160,27 @@ public final class Shovel {
     private double meanV() {
         double m = sumV / countV;
         return Double.isNaN(m) ? volts : m;
+    }
+
+    /** The measured angle in the command's frame (the tuned STOW volts, not the re-read ones). */
+    private double commandedFrameDeg() {
+        return (volts - fbVAtStow) / (fbVAtInsert - fbVAtStow) * insertServoDeg();
+    }
+
+    /** Holds just short of the last measured STOW contact; limp if none was measured. */
+    public void holdStow() {
+        if (Double.isNaN(stowHoldDeg)) {
+            limp();
+        } else {
+            command(stowHoldDeg);
+        }
+    }
+
+    /** Stops a move where the bail is. A limp servo stays limp; without feedback nothing new is sent. */
+    public void freeze() {
+        if (powered) {
+            command(feedbackOk ? commandedFrameDeg() : Double.NaN);
+        }
     }
 
     public boolean referenceInsert() {
@@ -170,11 +206,13 @@ public final class Shovel {
     public void apply(ShovelOutputs out) {
         switch (drive) {
             case HOLD_POSITION:
+                powered = true;
                 out.commanded = true;
                 out.positionCmd = positionFor(cmdServoDeg);
                 out.pwmEnabled = true;
                 break;
             case LIMP:
+                powered = false;
                 out.commanded = false;
                 out.pwmEnabled = false;
                 break;

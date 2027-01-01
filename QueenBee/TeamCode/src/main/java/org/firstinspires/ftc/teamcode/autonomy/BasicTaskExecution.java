@@ -38,6 +38,8 @@ public final class BasicTaskExecution implements TaskExecution {
     public static final double LINE_ACROSS_MPS = 0.15;
     /** This far past the approach pose the front is still behind the ball (m). */
     public static final double PAST_M = 0.20;
+    /** Nose to a wall this far past the approach pose, the next ball beside us needs no new approach (m). */
+    public static final double BESIDE_M = 0.40;
     /** A task with no deadline gets this time box (s). */
     public static final double DEFAULT_BOX_S = 10.0;
     /** The capture drive's own time box (s). */
@@ -321,7 +323,7 @@ public final class BasicTaskExecution implements TaskExecution {
     }
 
     private void collect(RobotState s, int held, double tS, Requests req, DriveGoal goal) {
-        if (held > startHeld) {
+        if (held >= startHeld + Math.max(1, task.count)) {
             status = Status.SUCCEEDED;
             return;
         }
@@ -331,13 +333,15 @@ public final class BasicTaskExecution implements TaskExecution {
             double behind = (task.xM - s.xM) * ux + (task.yM - s.yM) * uy;
             double off = Math.abs((task.yM - s.yM) * ux - (task.xM - s.xM) * uy);
             double headErr = Math.abs(FieldFrames.wrapRad(task.headingRad - s.headingRad));
-            if (behind < 0.0 && behind >= -PAST_M && off < 2.0 * PAST_M && headErr < 0.2) {
-                // past the approach pose and still behind the ball: slide onto the line, never back out
-                to(goal, DriveGoal.MODE_POSE, task.xM - behind * ux, task.yM - behind * uy, task.headingRad);
+            if (behind < 0.0 && behind >= -BESIDE_M && off < 4.0 * PAST_M && headErr < 0.2) {
+                // past the approach pose, as after the last pickup at the same wall: slide onto the line, and back only
+                // until the front clears the ball
+                double back = Math.max(behind, -PAST_M);
+                to(goal, DriveGoal.MODE_POSE, task.xM - back * ux, task.yM - back * uy, task.headingRad);
             } else {
                 to(goal, DriveGoal.MODE_PATH, task.xM, task.yM, task.headingRad);
             }
-            goal.tolM = APPROACH_TOL_M;
+            goal.tolM = 0.75 * APPROACH_TOL_M; // settled is inside the start window below
             goal.tolRad = 0.15;
             goal.speedCap = DRIVE_CAP;
             // The roller runs over the last half meter so a ball met early is taken too.
@@ -346,21 +350,21 @@ public final class BasicTaskExecution implements TaskExecution {
             }
             // on the approach line and square to it: capture without stopping at the approach pose
             double across = Math.abs(s.vyMPerS * ux - s.vxMPerS * uy);
-            if (behind >= -PAST_M && behind <= LINE_M && off <= APPROACH_TOL_M && across < LINE_ACROSS_MPS && headErr < 0.2) {
+            if (behind >= -PAST_M - APPROACH_TOL_M && behind <= LINE_M && off <= APPROACH_TOL_M && across < LINE_ACROSS_MPS && headErr < 0.2) {
                 capturing = true;
                 phaseS = tS;
             }
             return;
         }
-        double through = RulePlanner.APPROACH_M + RulePlanner.THROUGH_M - StaticKeepOuts.HALF_SIDE_M;
+        double through = RulePlanner.APPROACH_M + RulePlanner.THROUGH_M - StaticKeepOuts.HALF_SIDE_M + task.laneM;
         to(goal, DriveGoal.MODE_POSE, task.xM + ux * through, task.yM + uy * through, task.headingRad);
         goal.tolM = 0.03;
         goal.tolRad = 0.1;
         goal.speedCap = CAPTURE_CAP;
         req.ask(Goal.COLLECT, Requests.Source.ASSIST);
         boolean stopped = tS - phaseS > CAPTURE_STOP_S && StrictMath.hypot(s.vxMPerS, s.vyMPerS) < CAPTURE_STOP_MPS;
-        if (stopped || tS - phaseS > CAPTURE_BOX_S) {
-            status = Status.FAILED;
+        if (stopped || tS - phaseS > CAPTURE_BOX_S + task.laneM / RulePlanner.CHAIN_MPS) {
+            status = held > startHeld ? Status.SUCCEEDED : Status.FAILED;
         }
     }
 

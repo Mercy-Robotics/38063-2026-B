@@ -16,9 +16,6 @@ import org.firstinspires.ftc.teamcode.sim.shot.TruthFlight;
  */
 public final class AirPhysics {
     static final double STEP_S = 0.0005;
-    /** Where another robot's made shot comes in: out from the pivot and above it (m). */
-    private static final double SHOT_FROM_M = 0.68;
-    private static final double SHOT_ABOVE_M = 0.63;
     static final double G = 9.80665;
     static final double SIDE_RAD = FieldConfig.HIVE_HALF_SWING_RAD;
     static final double SKIN_M = 0.001;
@@ -132,8 +129,6 @@ public final class AirPhysics {
     private final long[] histNs = new long[HIST];
     private int histN;
     private final Ball[] balls;
-    private final ShotTruthWorld truth;
-    private final double toppleNm;
     private final double wallCor;
     private final double wallMu;
     private final double[] nb = new double[3];
@@ -158,22 +153,14 @@ public final class AirPhysics {
     private double grow;
     private final Ball[] act;
     private int nAct;
-    /** NECTAR our robot put in a FLOWER (G410), NECTAR it took out of one (G418), and balls it pushed off the field (G405). */
-    int nectarIn;
-    int nectarOut;
-    int ejected;
-    /** Our robot touches a ball that fell out of a tipped HIVE and has touched nothing else (G409). */
-    boolean caughtSpill;
     /** Balls that came to rest in a red or blue up CELL after a launch. */
     public int made;
 
-    AirPhysics(Ball[] balls, Hives start, long nowNs, ShotTruthWorld truth) {
+    AirPhysics(Ball[] balls, Hives start, long nowNs, double wallCor, double wallMu) {
         this.balls = balls;
         this.act = new Ball[balls.length];
-        this.truth = truth;
-        this.wallCor = truth.corCell;
-        this.wallMu = truth.muCell;
-        this.toppleNm = SimTruth.HIVE_TOPPLE_NM * truth.massMeanKg[0] / SimTruth.BALL_KG[0][1];
+        this.wallCor = wallCor;
+        this.wallMu = wallMu;
         for (int h = 0; h < 2; h++) {
             audUp[h] = start.audUpAt(h, nowNs);
             phi[h] = audUp[h] ? SIDE_RAD : -SIDE_RAD;
@@ -197,18 +184,6 @@ public final class AirPhysics {
         b.fly.launch(SimTruth.fieldX(centerX(hive) + x, v), SimTruth.fieldY(centerX(hive) + x, v),
                 SimTruth.pivotZ - a * s + hb * c, 0, 0, 0, 0, 0, 0);
         b.where = Ball.Where.HIVE;
-        publish(b);
-    }
-
-    /** Another robot's made shot: a real ball that drops into {@code hive}'s up CELL. */
-    void drop(Ball b, int hive) {
-        double side = audUp[hive] ? -1.0 : 1.0;
-        double x = centerX(hive);
-        double y = side * SHOT_FROM_M;
-        b.fly.launch(SimTruth.fieldX(x, y), SimTruth.fieldY(x, y), SimTruth.pivotZ + SHOT_ABOVE_M, 0.0, -side * 2.4, -1.2, 0, 0, 0);
-        b.where = Ball.Where.FLIGHT;
-        b.lively = false;
-        b.asleep = false;
         publish(b);
     }
 
@@ -270,8 +245,6 @@ public final class AirPhysics {
 
     void step(double h, long endNs, RobotTruth robot) {
         int n = Math.max(1, (int) Math.ceil(h / STEP_S - 1e-9));
-        ours = robot;
-        caughtSpill = false;
         double to = robot == null ? 180.0 : robot.shovelAlphaDeg();
         bailRate = Double.isNaN(bailDeg) ? 0.0 : StrictMath.toRadians(to - bailDeg) / h;
         bailDeg = to;
@@ -306,6 +279,7 @@ public final class AirPhysics {
                 q[3] = keep * vx;
                 q[4] = keep * vy;
             }
+            b.driven &= !b.live();
         }
         for (Ball b : balls) {
             if (b.where == Ball.Where.HIVE || b.where == Ball.Where.FLIGHT) {
@@ -320,17 +294,13 @@ public final class AirPhysics {
                     b.shot = false;
                 } else if (b.where == Ball.Where.HIVE && cell < 0) {
                     b.where = Ball.Where.FLIGHT;
-                    b.spilling = true;
                 }
                 publish(b);
             }
             boolean floor = b.where == Ball.Where.FLOOR && b.lively;
             if (floor || b.where == Ball.Where.FLIGHT || b.where == Ball.Where.FLOWER || b.where == Ball.Where.BED) {
                 int f = tubeOf(b);
-                boolean was = b.where == Ball.Where.FLOWER;
                 if (f >= 0) {
-                    nectarIn += !was && b.where != Ball.Where.BED && b.piece == Ball.NECTAR && (b.shot || b.driven) ? 1 : 0;
-                    b.spilling = false;
                     b.where = Ball.Where.FLOWER;
                     b.lively = false;
                     b.flower = f;
@@ -340,13 +310,9 @@ public final class AirPhysics {
                             && Math.abs(aside(b, robot)) < SimTruth.BED_HALF_Y_M ? Ball.Where.BED : Ball.Where.FLIGHT;
                     b.asleep = false;
                 }
-                nectarOut += was && f < 0 && b.piece == Ball.NECTAR && b.where == Ball.Where.BED ? 1 : 0;
                 publish(b);
                 ground(b, h, endNs, robot);
             }
-        }
-        for (Ball b : balls) {
-            b.driven &= !b.live();
         }
         for (int f = 0; f < 4; f++) {
             boolean still = robot == null || Math.hypot(robot.xM() - SimTruth.flowerX[f], robot.yM() - SimTruth.flowerY[f]) > 0.5;
@@ -371,8 +337,6 @@ public final class AirPhysics {
         if (b.x < w[0] || b.x > w[1] || b.y < w[2] || b.y > w[3]) {
             if (down && b.outNs == Long.MIN_VALUE) {
                 b.outNs = endNs;
-                ejected += b.shot || !b.swept ? 0 : 1;
-                b.swept = false;
             }
             if (b.outNs != Long.MIN_VALUE && endNs >= b.outNs + (long) (SimTruth.RETURN_S * 1e9)) {
                 b.where = Ball.Where.OUT;                 // a person picks it up
@@ -384,7 +348,6 @@ public final class AirPhysics {
             b.where = Ball.Where.FLOOR;
             b.lively = true;
             b.shot = false;
-            b.spilling = false;
             b.missedCapture = false;
         }
         if (b.where == Ball.Where.FLOOR && b.z < r + 0.001 && Math.abs(b.fly.s[5]) < 0.05 && !stirred(b, 0.03, h, robot)) {
@@ -537,7 +500,7 @@ public final class AirPhysics {
         double e = 0.0;
         for (int h = 0; h < 2; h++) {
             double over = Math.max(0.0, Math.abs(phi[h]) - SIDE_RAD);
-            e += 0.5 * SimTruth.HIVE_INERTIA * om[h] * om[h] + toppleNm * StrictMath.cos(phi[h])
+            e += 0.5 * SimTruth.HIVE_INERTIA * om[h] * om[h] + SimTruth.HIVE_TOPPLE_NM * StrictMath.cos(phi[h])
                     + 0.5 * SimTruth.STOP_K * over * over;
         }
         for (Ball b : balls) {
@@ -608,7 +571,7 @@ public final class AirPhysics {
                 continue;
             }
             double over = Math.abs(phi[h]) - SIDE_RAD;
-            double t = toppleNm * StrictMath.sin(phi[h]) - SimTruth.PIVOT_DRAG * om[h];
+            double t = SimTruth.HIVE_TOPPLE_NM * StrictMath.sin(phi[h]) - SimTruth.PIVOT_DRAG * om[h];
             if (over > 0.0) {
                 t -= Math.signum(phi[h]) * SimTruth.STOP_K * over + SimTruth.STOP_C * om[h];
             }
@@ -756,7 +719,7 @@ public final class AirPhysics {
                 if (l < r && l > 1e-9) {
                     double nx = (tc * px - ts * py) / l;
                     double ny = (ts * px + tc * py) / l;
-                    contact(b, nx, ny, pz / l, 0.0, 0.0, 0.0, 0.0, truth.corPlastic, truth.muPlastic, pass);
+                    contact(b, nx, ny, pz / l, 0.0, 0.0, 0.0, 0.0, SimTruth.PART_COR, SimTruth.PART_MU, pass);
                     push(b, nx, ny, pz / l, r - l);
                 }
             }
@@ -782,7 +745,7 @@ public final class AirPhysics {
                     rect(d, q[2], SimTruth.BRACKET_R, SimTruth.RING_R, FieldConfig.FLOWER_BASE_PLATE_TOP_M, SimTruth.MID_LO_Z);
                 }
                 if (rd < r) {
-                    contact(b, ru * ex, ru * ey, rz, shakeNow[f][0], shakeNow[f][1], 0.0, 0.0, truth.corPlastic, truth.muPlastic, pass);
+                    contact(b, ru * ex, ru * ey, rz, shakeNow[f][0], shakeNow[f][1], 0.0, 0.0, SimTruth.PART_COR, SimTruth.PART_MU, pass);
                     push(b, ru * ex, ru * ey, rz, r - rd);
                 }
             }
@@ -790,15 +753,13 @@ public final class AirPhysics {
     }
 
     private void onTile(Ball b, int pass) {
-        double jn = contact(b, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, b.inVz < -REST_MPS ? truth.corTile : 0.0,
-                truth.muTile, pass);
-        rollLoss(b, jn, truth.crrTile - SimTruth.HARD_CRR);
+        double jn = contact(b, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, b.inVz < -REST_MPS ? ShotTruthWorld.COR_TILE : 0.0,
+                ShotTruthWorld.MU_TILE, pass);
+        rollLoss(b, jn, BallWorld.ROLL_CRR - SimTruth.HARD_CRR);
     }
 
     private void tile(Ball b, int pass) {
         if (b.fly.s[2] < b.radius()) {
-            b.spilling = false;
-            b.swept = false;
             onTile(b, pass);
             push(b, 0.0, 0.0, 1.0, b.radius() - b.fly.s[2]);
         }
@@ -810,15 +771,6 @@ public final class AirPhysics {
     }
 
     private double[] bedOut;
-    private RobotTruth ours;
-
-    /** Our robot touches it. */
-    private void touched(Ball b) {
-        b.driven = true;
-        b.swept = true;
-        caughtSpill |= b.spilling;
-        b.spilling = false;
-    }
 
     /** How far {@code b} is pressed into the shovel bed, and the level way out of it. */
     boolean bedPress(Ball b, RobotTruth t, double[] out) {
@@ -857,7 +809,7 @@ public final class AirPhysics {
         double vx = t.vxMps() - t.omegaRadPerS() * (b.fly.s[1] - t.yM());
         double vy = t.vyMps() + t.omegaRadPerS() * (b.fly.s[0] - t.xM());
         if (d < r && d > 1e-9) {
-            touched(b);
+            b.driven = true;
             ex /= d;
             ez /= d;
             if (bedOut != null) {
@@ -867,15 +819,15 @@ public final class AirPhysics {
                 return;
             }
             double bx = -pz * bailRate;
-            contact(b, hc * ex, hs * ex, ez, vx + hc * bx, vy + hs * bx, px * bailRate, 0.0, 0.5 * truth.corPlastic,
-                    truth.muPlastic, pass);
+            contact(b, hc * ex, hs * ex, ez, vx + hc * bx, vy + hs * bx, px * bailRate, 0.0, 0.5 * SimTruth.PART_COR,
+                    SimTruth.PART_MU, pass);
             push(b, hc * ex, hs * ex, ez, r - d);
         }
         double gap = bedOut != null ? 0.0 : IntakeCapture.rollerGap(lx, z, r);
         if (gap < 0.0) {
             ex = (lx - SimTruth.ROLLER_X_M) / (gap + r + IntakeCapture.ROLLER_R_M);
             ez = (z - SimTruth.ROLLER_Z_M) / (gap + r + IntakeCapture.ROLLER_R_M);
-            contact(b, hc * ex, hs * ex, ez, vx, vy, 0.0, 0.0, 0.1, truth.muPlastic, pass);
+            contact(b, hc * ex, hs * ex, ez, vx, vy, 0.0, 0.0, 0.1, SimTruth.PART_MU, pass);
             push(b, hc * ex, hs * ex, ez, -gap);
         }
     }
@@ -883,7 +835,7 @@ public final class AirPhysics {
     private void still(Ball b, double nx, double ny, double nz, double by) {
         double wx = SimTruth.frameCos * nx - SimTruth.frameSin * ny;
         double wy = SimTruth.frameSin * nx + SimTruth.frameCos * ny;
-        contact(b, wx, wy, nz, 0.0, 0.0, 0.0, 0.0, truth.corPlastic, truth.muPlastic, 0);
+        contact(b, wx, wy, nz, 0.0, 0.0, 0.0, 0.0, SimTruth.PART_COR, SimTruth.PART_MU, 0);
         push(b, wx, wy, nz, by);
     }
 
@@ -1015,7 +967,7 @@ public final class AirPhysics {
         double sx = q[3] + ro * (q[7] * nz - q[8] * ny);
         double sy = q[4] + ro * (q[8] * nx - q[6] * nz);
         double sz = q[5] + ro * (q[6] * ny - q[7] * nx);
-        double jn = contact(b, nx, ny, nz, sx, sy, sz, 1.0 / o.fly.massKg(), truth.corPlastic, truth.muPlastic, pass);
+        double jn = contact(b, nx, ny, nz, sx, sy, sz, 1.0 / o.fly.massKg(), SimTruth.BALL_COR, SimTruth.BALL_MU, pass);
         b.driven |= o.driven;
         o.driven |= b.driven;
         kick(o, -nx, -ny, -nz, -jx, -jy, -jz);
@@ -1042,7 +994,7 @@ public final class AirPhysics {
                 out = lx > touch - r && out < half + r - lx ? out : 0.0;
             }
             if (out > 0.0) {
-                touched(b);
+                b.driven = true;
                 double n = -Math.signum(ly);
                 double nx = -n * StrictMath.sin(robot.headingRad());
                 double ny = n * StrictMath.cos(robot.headingRad());
@@ -1065,7 +1017,7 @@ public final class AirPhysics {
             rect(low ? q[i] - w[2 * i] : w[2 * i + 1] - q[i], q[2], -0.03, 0.0, -1.0, FieldConfig.FIELD_WALL_TOP_M);
             if (rd < r) {
                 double n = low ? ru : -ru;
-                contact(b, i == 0 ? n : 0.0, i == 1 ? n : 0.0, rz, 0.0, 0.0, 0.0, 0.0, truth.corPlastic, truth.muWall, 0);
+                contact(b, i == 0 ? n : 0.0, i == 1 ? n : 0.0, rz, 0.0, 0.0, 0.0, 0.0, BallWorld.WALL_COR, 0.3, 0);
                 push(b, i == 0 ? n : 0.0, i == 1 ? n : 0.0, rz, r - rd);
                 push(b, i == 0 ? n : 0.0, i == 1 ? n : 0.0, rz, r - rd);
             }
@@ -1074,6 +1026,15 @@ public final class AirPhysics {
         if (q[2] < r && !(probe >= 0.0)) {
             q[2] = r;
             onTile(b, 0);
+            double v = Math.hypot(q[3], q[4]);
+            if (q[5] < 0.05 && v > 0.0) {
+                // the plain floor's speed-dependent drag; contact() has its rolling resistance
+                double k = Math.max(0.0, 1.0 - BallWorld.ROLL_VISCOUS_PER_S * dt);
+                q[3] *= k;
+                q[4] *= k;
+                q[6] *= k;
+                q[7] *= k;
+            }
         }
     }
 
@@ -1107,9 +1068,6 @@ public final class AirPhysics {
             by = b.radius() + top - q[2];
         }
         b.driven = true;
-        if (t == ours) {
-            touched(b);
-        }
         double l = Math.sqrt(nx * nx + ny * ny + nz * nz);
         nx /= l;
         ny /= l;

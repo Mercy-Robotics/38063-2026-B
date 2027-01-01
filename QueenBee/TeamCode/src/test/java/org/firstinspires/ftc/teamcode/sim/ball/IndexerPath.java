@@ -44,11 +44,6 @@ public final class IndexerPath {
         return Math.sqrt(d * d - x * x) - (QbConfig.Shooter.ROLLER_REST_Z_M - QbConfig.Shooter.MAIN_SHAFT_Z_M);
     }
 
-    /** The climb above the kicker, set from the match's truth: its grip, the guides' rub (m/s^2), and the air (1/m). */
-    double kickShare = 1.0;
-    double rubMps2;
-    final double[] airPerM = new double[2];
-
     /** Where the wheels take a ball now: {@link #LAUNCH_S}, or the real height with the lift in the physical mode. */
     double pinchS = LAUNCH_S;
 
@@ -135,6 +130,8 @@ public final class IndexerPath {
     // A wedged ball: the ball at index 0 of the back half stops, and the indexer is held.
     /** A wedge is in the lane: the rearmost ball in the indexer's drive cannot move forward. */
     public boolean wedged;
+    /** The wedge holds the indexer backward too. */
+    public boolean wedgedBothWays;
     /** Reverse bursts that free the wedge (0 = never). */
     public int wedgeFreesAfter;
     private int wedgeReverses;
@@ -203,12 +200,6 @@ public final class IndexerPath {
         return n;
     }
 
-    /** A free ball's climb speed after {@code h}: weight, the air, and the guides' rub. */
-    double rise(double up, int piece, double h) {
-        double slow = airPerM[piece] * Math.abs(up) + rubMps2 / Math.max(Math.abs(up), 0.05);
-        return up - (BallWorld.G + slow * up) * h;
-    }
-
     /**
      * One physics step ending at {@code nowNs}: move the balls, apply the gate and the contacts, record S1 and S2, and
      * hand launches and ejections to {@code sink}.
@@ -235,14 +226,14 @@ public final class IndexerPath {
         }
         intakeLoad = 0.0;
         indexerLoad = 0.0;
-        indexerJam = wedged && indexerMps > 0.05 && count > 0;
+        indexerJam = wedged && indexerMps > 0.05 && count > 0 || wedgedBothWays && Math.abs(indexerMps) > 0.05;
         long stepNs = (long) (h * 1e9);
         // 1. desired positions
         for (int i = 0; i < count; i++) {
             Ball b = balls[i];
             double v = b.s < MOUTH_DRIVE_END_S ? intakeMps : indexerMps;
             if (pinchS > LAUNCH_S && b.s >= kickS(b.radius())) {
-                b.riseMps = rise(Double.isNaN(b.riseMps) ? kickShare * v : b.riseMps, b.piece, h);
+                b.riseMps = (Double.isNaN(b.riseMps) ? v : b.riseMps) - BallWorld.G * h;
                 v = b.riseMps;                           // too slow a kick falls back onto the kicker
             } else if (b.s < MOUTH_DRIVE_END_S) {
                 intakeLoad += LOAD_PER_BALL;

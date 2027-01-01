@@ -74,6 +74,10 @@ public final class QbShovelTuning extends TuningOpMode {
 
     @Override
     String status() {
+        if (!shovel.stowMeasured()) {
+            return "A and Y are off: STOW_SERVO_POS is not measured.\nFind it with Kinetic's Device Tester, save it, then"
+                    + " restart this OpMode.";
+        }
         return program.phase() + String.format(Locale.US, "  alpha %.2f  DRAIN %.2f deg", shovel.alphaDeg(),
                 program.drainAlphaDeg()) + "\nA: STOW or INSERT, Y: DRAIN, D-pad up or down: DRAIN angle";
     }

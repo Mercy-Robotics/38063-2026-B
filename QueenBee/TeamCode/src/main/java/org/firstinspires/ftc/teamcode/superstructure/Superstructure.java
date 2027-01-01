@@ -40,6 +40,10 @@ public final class Superstructure implements SuperStep {
         public boolean nearHive;
     }
 
+    /** An indexer reverse that does not turn the motor ends after this long (s): a stall loads QB-IDX-03. MEASURE */
+    public static final double INDEXER_REVERSE_STALL_S = 0.2;
+    /** The next indexer reverse waits this long after three stalled ones in a row (s). */
+    public static final double INDEXER_REVERSE_PAUSE_S = 2.0;
     private static final double TURRET_CPR = QbConfig.Turret.COUNTS_PER_RAD;
     private static final double TURRET_RANGE_RAD = 3.543;
     private static final double LIFT_RANGE_LOW_M = -0.005;
@@ -110,6 +114,9 @@ public final class Superstructure implements SuperStep {
 
     public Superstructure(KineticPort port) {
         mech = new Mechanisms(port);
+        indexerJam.unjamMaxPower = 0.4;
+        indexerJam.reverseStallS = INDEXER_REVERSE_STALL_S;
+        indexerJam.reversePauseS = INDEXER_REVERSE_PAUSE_S;
         shovel = new ShovelMachine(mech.shovel);
         rules.setFlowerUnlockMarginS(FLOWER_UNLOCK_MARGIN_S);
     }
@@ -206,7 +213,8 @@ public final class Superstructure implements SuperStep {
         if (stopAll) {
             g = Goal.IDLE;
         }
-        if (g != lastGoal) {
+        boolean pressed = g != lastGoal;
+        if (pressed) {
             goalSinceS = t;
             lastGoal = g;
         }
@@ -247,13 +255,13 @@ public final class Superstructure implements SuperStep {
 
         // the driver's reverse hold is the jam tool: it clears that motor's fault
         if (g == Goal.EJECT_ROLLER || g == Goal.GENTLE_REVERSE) {
-            intakeJam.clearFaultByDriver();
+            intakeJam.clearFaultByDriver(t);
         }
-        if (g == Goal.EJECT_INDEXER || g == Goal.GENTLE_REVERSE) {
-            indexerJam.clearFaultByDriver();
+        if (pressed && (g == Goal.EJECT_INDEXER || g == Goal.GENTLE_REVERSE)) { // one try a press: a stall faults again
+            indexerJam.clearFaultByDriver(t);
         }
         if (g == Goal.EJECT_FLYWHEEL) {
-            flywheelJam.clearFaultByDriver();
+            flywheelJam.clearFaultByDriver(t);
         }
         updateJams(in, s, t, stale);
         // a burst pauses the lane; a fault stops only its own motor
@@ -320,7 +328,9 @@ public final class Superstructure implements SuperStep {
         setTurret(state, s, turretNow, liftNow, hoodValid);
         double liftCmd = setLift(turretNow, liftNow, hoodValid);
         setHoodAndWheel(s, g, turretNow, liftNow, liftCmd, hoodValid);
-        guardShovel(liftNow, liftCmd, turretNow, hoodValid);
+        if (!shovelArgs.stopped) { // the guard's none() would cancel the freeze
+            guardShovel(liftNow, liftCmd, turretNow, hoodValid);
+        }
         setRollers(s, g, t);
         mech.turretZeroValid = zero.valid();
         mech.turretOffsetCounts = zero.offsetCounts();
@@ -527,7 +537,10 @@ public final class Superstructure implements SuperStep {
         x.s2Falling = mech.indexer.s2Falling();
         x.s2Blocked = mech.indexer.s2Blocked();
         x.rollerTicks = eh.stale() ? Double.NaN : in.indexer.rollerCounts;
+        x.intakeTicks = eh.stale() ? Double.NaN : in.intake.rollerCounts;
         x.feeding = fire.state() == SuperState.Fire.FEED_ONE;
+        x.spinUp = req.fireAsked && !req.holdFire && (g == Goal.SCORE || g == Goal.MANUAL || autoShot(req, g))
+                && aim.wheelCmdRadPerS() > 0.0 && mech.shooter.wheelRadPerS() > SPIN_UP_WHEEL * aim.wheelCmdRadPerS();
         x.overCurrent = in.intake.overCurrent || in.indexer.overCurrent;
         x.reverseRoller = g == Goal.EJECT_ROLLER;
         x.gentleReverse = g == Goal.GENTLE_REVERSE;
@@ -647,7 +660,7 @@ public final class Superstructure implements SuperStep {
         l.fresh = !stale && in.lift.connected;
         Refusal r = interlocks.liftMove(facts);
         l.shovelClear = r == Refusal.NONE && !fire.feeding();
-        l.upHold = req.liftUpHold && g == Goal.MANUAL || req.liftEarly && r == Refusal.NONE || autoLift(state, req, s, g);
+        l.upHold = req.liftUpHold && g == Goal.MANUAL || autoLift(state, req, s, g);
         l.robotSpeedMps = StrictMath.hypot(state.vxMPerS, state.vyMPerS);
         l.forceDown = g == Goal.FLOWER || req.forcedParkActive() || g == Goal.PARK;
         l.rezeroAsked = eh.rezeroLift();
@@ -681,6 +694,7 @@ public final class Superstructure implements SuperStep {
         x.forcedPark = req.forcedParkActive();
         x.drainFitsBeforePark = dock.drainFitsBeforePark;
         x.disabled = degraded.disableShovel;
+        x.stopped = stopAll || degraded.fatal();
         x.liftDown = lift.zeroValid() && lift.down();
         x.s2Fault = s.s2Fault;
         x.intakeForward = index.intakePower() > 0.0;
@@ -806,6 +820,8 @@ public final class Superstructure implements SuperStep {
         }
     }
 
+    /** The indexer spins up against the gate once the wheel has this share of its speed: it needs 0.3 s, the wheel more. */
+    private static final double SPIN_UP_WHEEL = 0.9;
     /** A stalled indexer motor can crack QB-IDX-03 above these powers. */
     static final double INDEXER_MAX_FORWARD = 0.8333; // 10 V of 12
     static final double INDEXER_MAX_REVERSE = 0.35;

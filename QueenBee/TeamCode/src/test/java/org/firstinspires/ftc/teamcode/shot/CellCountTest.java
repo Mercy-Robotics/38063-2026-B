@@ -12,32 +12,54 @@ public class CellCountTest {
 
     private static CellCount staged() {
         CellCount c = new CellCount();
-        c.reset(true);
+        c.reset(CellCount.STAGED_THIRDS);
         c.update(0.0, true, false);
         return c;
     }
 
     @Test
-    public void threePollenFillTheFirstCellAndTheFourthIsHeld() {
+    public void theFourPreloadsGoAsOneBurst() {
         CellCount c = staged();
         c.fired(BallType.POLLEN, 1.0, FLIGHT_S);
         c.fired(BallType.UNKNOWN, 1.3, FLIGHT_S);
         assertFalse(c.hold(1.3, false, 20.0));
         c.fired(BallType.POLLEN, 1.6, FLIGHT_S);
-        assertTrue(c.hold(1.6, false, 20.0));
+        assertFalse("the 4th goes with the rest", c.hold(1.9, false, 20.0));
+        assertTrue("not once the burst is over", c.hold(1.6 + CellCount.BURST_S, false, 20.0));
         assertTrue("the turret goes to the CELL that is next", c.aimAtOther(1.6, true));
+    }
+
+    @Test
+    public void theNextOpModeStartsWithTheCountUnlessATipIsDue() {
+        CellCount auto = staged();
+        auto.fired(BallType.POLLEN, 1.0, FLIGHT_S);
+        CellCount tele = new CellCount();
+        tele.reset(auto.carry());
+        assertEquals(18, tele.thirds());
+        auto.fired(BallType.POLLEN, 1.3, FLIGHT_S);
+        auto.fired(BallType.POLLEN, 1.6, FLIGHT_S);
+        assertEquals(-1, auto.carry());
+    }
+
+    @Test
+    public void anUntypedBallThatMayFillItHolds() {
+        CellCount c = staged();
+        c.fired(BallType.POLLEN, 1.0, FLIGHT_S);
+        c.fired(BallType.POLLEN, 1.3, FLIGHT_S);
+        c.fired(BallType.UNKNOWN, 1.6, FLIGHT_S);
+        assertTrue(c.full());
     }
 
     @Test
     public void anEmptyCellTakesEightPollenOrFiveNectar() {
         CellCount c = new CellCount();
-        c.reset(false);
+        c.reset(-1);
         for (int i = 0; i < 8; i++) {
             assertFalse("ball " + i, c.full());
             c.fired(BallType.POLLEN, i, FLIGHT_S);
         }
         assertTrue(c.full());
-        c.reset(false);
+        c.reset(-1);
         for (int i = 0; i < 5; i++) {
             assertFalse("ball " + i, c.full());
             c.fired(BallType.OWN_NECTAR, i, FLIGHT_S);
@@ -89,7 +111,7 @@ public class CellCountTest {
     @Test
     public void onlyTheEndOfTeleopReleasesAHeldBall() {
         CellCount c = staged();
-        for (int i = 0; i < 3; i++) {
+        for (int i = 0; i < 4; i++) {
             c.fired(BallType.POLLEN, 10.0, FLIGHT_S);
         }
         assertTrue("another CELL comes up in time", c.hold(10.2, true, 10.0));
@@ -104,7 +126,7 @@ public class CellCountTest {
         assertFalse(c.mayTip());
         c.fired(BallType.POLLEN, 1.3, FLIGHT_S);
         assertTrue(c.mayTip());
-        c.reset(false);
+        c.reset(-1);
         assertTrue("balls from AUTO may be in it", c.mayTip());
         c.update(1.0, true, false);
         c.update(2.0, false, true);

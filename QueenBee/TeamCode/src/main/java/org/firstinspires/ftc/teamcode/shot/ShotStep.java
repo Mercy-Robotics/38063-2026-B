@@ -11,6 +11,7 @@ import org.firstinspires.ftc.teamcode.game.HiveModel;
 import org.firstinspires.ftc.teamcode.game.MatchClock;
 import org.firstinspires.ftc.teamcode.game.TagMap;
 import org.firstinspires.ftc.teamcode.io.HubInputs;
+import org.firstinspires.ftc.teamcode.io.IndexerPowerLimit;
 import org.firstinspires.ftc.teamcode.io.Inputs;
 import org.firstinspires.ftc.teamcode.io.MatchInputs;
 import org.firstinspires.ftc.teamcode.io.WorkerInputs;
@@ -64,6 +65,7 @@ public final class ShotStep {
     private int goalHive = -1;
     private int goalCell = -1;
     private final MechSources src = new MechSources();
+    private final IndexerPowerLimit indexerLimit = new IndexerPowerLimit();
     private long lastImuSampleNs;
     private double imuPeriodS;
     private long lastWheelSampleNs;
@@ -264,7 +266,7 @@ public final class ShotStep {
     private boolean countCells(MatchInputs m, HiveModel hives, Alliance alliance, FireMode mode, double lastTofS,
                                long nowNs) {
         if (m.phase == MatchInputs.Phase.INIT) {
-            cells.reset(m.opModeKind != MatchInputs.Kind.TELEOP);
+            cells.reset(m.opModeKind == MatchInputs.Kind.TELEOP ? m.cellThirds : CellCount.STAGED_THIRDS);
         }
         int hive = alliance == Alliance.BLUE ? TagMap.HIVE_BLUE : TagMap.HIVE_RED;
         if (src.ballFired) {
@@ -273,7 +275,9 @@ public final class ShotStep {
                 hives.expectTip(hive, nowNs + (long) ((src.firedTimeS - in.tNowS + lastTofS) * 1e9));
             }
         }
-        cells.update(in.tNowS, hives.audUp(hive), in.hiveMidTip);
+        if (hives.confidence(hive) > HiveModel.UNKNOWN) { // before that the side is only a start value, not a TIP
+            cells.update(in.tNowS, hives.audUp(hive), in.hiveMidTip);
+        }
         in.tipDue = cells.hold(in.tNowS, m.opModeKind == MatchInputs.Kind.TELEOP, in.timeLeftS);
         if (src.feedWindowOpen || mode.isPreset() || in.target.kind != ShotTarget.KIND_HIVE_CELL) {
             return false; // the last ball is still leaving, or the driver may fire a preset at the up CELL
@@ -447,6 +451,8 @@ public final class ShotStep {
         in.ehLost = io.hub.ehLink != HubInputs.Link.LINK_OK;
         in.batteryV = io.hub.batteryV;
         in.batteryValid = io.hub.batteryV > 0.0;
+        indexerLimit.update(t, io.hub);
+        in.feedFrac = in.batteryValid ? indexerLimit.feedFrac(io.hub.batteryV) : 1.0;
 
         // The speed at the release: the observer run forward with last loop's volts over tau (the longer one while the
         // head ball is untyped) plus the sample's age.

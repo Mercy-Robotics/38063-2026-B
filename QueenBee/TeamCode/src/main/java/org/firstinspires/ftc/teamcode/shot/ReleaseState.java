@@ -23,16 +23,19 @@ final class ReleaseState {
     private double turretY;
 
     private final ShotParams p;
+    private final KickerFeed feed;
 
     ReleaseState(ShotParams p) {
         this.p = p;
+        this.feed = new KickerFeed(p);
     }
 
-    /** The loop's read-to-write time, the feed, and half a servo frame. */
+    /** The loop's read-to-write time, the feed (later with the lift up or in a sag), and half a servo frame. */
     double tau(ShotInputs in, int piece) {
         double frame = in.pwmFrameS > 0.0 ? in.pwmFrameS : p.servoFrameS;
         double rtw = in.readToWriteS > 0.0 ? in.readToWriteS : 0.0;
-        return rtw + p.cmdToReleaseS(piece) + 0.5 * frame;
+        double late = feed.lateS(KickerFeed.raised(in.liftM), in.feedFrac);
+        return rtw + p.cmdToReleaseS(piece) + late + 0.5 * frame;
     }
 
     void predict(ShotInputs in, double x0, double y0, double theta0, int piece) {

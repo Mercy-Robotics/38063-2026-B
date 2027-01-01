@@ -106,6 +106,25 @@ public class GyroGuardTest {
         assertTrue(g.state().allowsAuto());
     }
 
+    /** Only the zero the guard asked for keeps the pose's certainty: another reset of the Pinpoint does not. */
+    @Test
+    public void onlyItsOwnInitZeroIsMarkedAsOwn() {
+        loops(5);
+        g.initConfirm();
+        boolean own = false;
+        for (int k = 0; k < 200; k++) {
+            loop();
+            assertTrue("loop " + k, !t.sig.resetSeen || t.sig.ownInitZero);
+            own |= t.sig.resetSeen;
+        }
+        assertTrue("the zero was seen", own);
+        g.pinpointRestarted();
+        loop();
+        assertFalse(t.sig.ownInitZero);
+        seconds(3.0);
+        assertFalse(t.sig.ownInitZero);
+    }
+
     @Test
     public void podsOverEightTicksInASecondAreNotStill() {
         g.initConfirm();
