@@ -8,6 +8,7 @@ import com.qualcomm.hardware.limelightvision.LLResultTypes;
 import com.qualcomm.hardware.limelightvision.Limelight3A;
 import com.qualcomm.hardware.lynx.LynxModule;
 import com.qualcomm.hardware.rev.Rev2mDistanceSensor;
+import com.qualcomm.hardware.broadcom.BroadcomColorSensor;
 import com.qualcomm.hardware.rev.RevColorSensorV3;
 import com.qualcomm.hardware.rev.RevHubOrientationOnRobot;
 import com.qualcomm.robotcore.hardware.AnalogInput;
@@ -18,6 +19,8 @@ import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.DigitalChannel;
 import com.qualcomm.robotcore.hardware.DistanceSensor;
+import com.qualcomm.robotcore.hardware.NormalizedColorSensor;
+import com.qualcomm.robotcore.hardware.NormalizedRGBA;
 import com.qualcomm.robotcore.hardware.Gamepad;
 import com.qualcomm.robotcore.hardware.I2cDeviceSynch;
 import com.qualcomm.robotcore.hardware.IMU;
@@ -406,18 +409,52 @@ final class SdkDev {
     static final class ColorImpl implements Dev.Color {
         private final ColorSensor c;
         private final DistanceSensor d;
+        private final boolean fast;
 
         ColorImpl(ColorSensor c) {
             this.c = c;
             this.d = c instanceof DistanceSensor ? (DistanceSensor) c : null;
+            this.fast = !(c instanceof RevColorSensorV3) || setFastRates((RevColorSensorV3) c);
+        }
+
+        @Override
+        public boolean fast() {
+            return fast;
+        }
+
+        /**
+         * The SDK starts the chip (APDS-9151) at one proximity and one color measurement per 100 ms; a ball passes S1 in
+         * about 25 ms. The shortest the chip allows at the SDK's resolutions: proximity 6.25 ms (11 bit), color 25 ms
+         * (16 bit takes 25 ms). A failed write does not throw, so both registers are read back.
+         */
+        private static boolean setFastRates(RevColorSensorV3 v3) {
+            try {
+                BroadcomColorSensor.Parameters p = v3.getParameters().clone();
+                p.proximityMeasRate = BroadcomColorSensor.PSMeasurementRate.R6_25ms;
+                p.lightSensorMeasRate = BroadcomColorSensor.LSMeasurementRate.R25ms;
+                return v3.initialize(p)
+                        && v3.read8(BroadcomColorSensor.Register.PS_MEAS_RATE) == 0x19  // 11 bit, 6.25 ms
+                        && v3.read8(BroadcomColorSensor.Register.LS_MEAS_RATE) == 0x40; // 16 bit, 25 ms
+            } catch (RuntimeException e) {
+                return false;
+            }
         }
 
         @Override
         public void read(double[] out) {
-            out[0] = c.red();
-            out[1] = c.green();
-            out[2] = c.blue();
-            out[3] = c.alpha();
+            if (c instanceof NormalizedColorSensor) {
+                // one status read for all four channels; red() and the others each make their own
+                NormalizedRGBA n = ((NormalizedColorSensor) c).getNormalizedColors();
+                out[0] = Math.round(n.red * 65535f); // gain 1: the raw counts again
+                out[1] = Math.round(n.green * 65535f);
+                out[2] = Math.round(n.blue * 65535f);
+                out[3] = Math.round(n.alpha * 65535f);
+            } else {
+                out[0] = c.red();
+                out[1] = c.green();
+                out[2] = c.blue();
+                out[3] = c.alpha();
+            }
             out[4] = d == null ? Double.NaN : c instanceof RevColorSensorV3
                     ? mmOfRaw(((RevColorSensorV3) c).rawOptical()) : d.getDistance(DistanceUnit.MM);
         }

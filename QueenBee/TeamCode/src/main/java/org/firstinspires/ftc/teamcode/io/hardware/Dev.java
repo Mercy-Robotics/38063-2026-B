@@ -202,6 +202,11 @@ final class Dev {
     interface Color {
         /** Reads red, green, blue, alpha, and distance (mm) into {@code out} in that order. */
         void read(double[] out);
+
+        /** False when the chip did not take the fast measurement rates and still runs at the SDK's 100 ms. */
+        default boolean fast() {
+            return true;
+        }
     }
 
     /** One Driver Station gamepad. */
