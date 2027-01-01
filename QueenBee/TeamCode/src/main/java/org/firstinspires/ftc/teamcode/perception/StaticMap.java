@@ -1,6 +1,7 @@
 package org.firstinspires.ftc.teamcode.perception;
 
 import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
+import org.firstinspires.ftc.teamcode.game.FieldFrames;
 
 /**
  * The static field elements perception must never read as a robot or a ball: the walls, the HIVE frame, the FLOWERs, and
@@ -59,14 +60,16 @@ public final class StaticMap {
 
     /** True when (x, y) lies inside the field shrunk by {@code marginM} (negative: grown). */
     public static boolean insideField(double xM, double yM, double marginM) {
-        return xM >= marginM && yM >= marginM && xM <= SIZE_M - marginM && yM <= SIZE_M - marginM;
+        double lo = FieldFrames.WALL_LOW_M + marginM;
+        double hi = FieldFrames.WALL_HIGH_M - marginM;
+        return xM >= lo && yM >= lo && xM <= hi && yM <= hi;
     }
 
     /** Distance from (x, y) to the nearest wall face (negative outside the field). */
     public static double wallDistance(double xM, double yM) {
-        double d = Math.min(xM, yM);
-        d = Math.min(d, SIZE_M - xM);
-        return Math.min(d, SIZE_M - yM);
+        double d = Math.min(xM, yM) - FieldFrames.WALL_LOW_M;
+        d = Math.min(d, FieldFrames.WALL_HIGH_M - xM);
+        return Math.min(d, FieldFrames.WALL_HIGH_M - yM);
     }
 
     /** The wall nearest (x, y): 0 red (x = 0), 1 audience (y = 0), 2 blue (x = S), 3 rear (y = S). */

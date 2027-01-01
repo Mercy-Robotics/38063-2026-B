@@ -114,6 +114,11 @@ final class ParkPush {
         reached = false;
     }
 
+    /** The next plan picks its side afresh. */
+    void unpick() {
+        side = ParkSpotChooser.NONE;
+    }
+
     /** Plans the way in beside a robot at (px, py); a side once picked stays unless the other is clearly roomier. */
     void plan(Alliance a, double px, double py, RobotState s) {
         plan(a, px, py, s, ParkSpotChooser.NONE);
@@ -160,8 +165,8 @@ final class ParkPush {
         double half = StaticKeepOuts.HALF_SIDE_M;
         double apart = REACH_M + gap;
         double spotY = red(goalY);
-        laneY = side == ParkSpots.LOW ? Math.max(half, Math.min(spotY, partnerY - apart))
-                : Math.min(FieldFrames.SIZE_M - half, Math.max(spotY, partnerY + apart));
+        laneY = side == ParkSpots.LOW ? Math.max(FieldFrames.WALL_LOW_M + half, Math.min(spotY, partnerY - apart))
+                : Math.min(FieldFrames.WALL_HIGH_M - half, Math.max(spotY, partnerY + apart));
     }
 
     /** How far a RED-frame y is above the zone's middle (m). */

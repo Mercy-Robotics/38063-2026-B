@@ -3,6 +3,7 @@ package org.firstinspires.ftc.teamcode.world;
 import java.util.Arrays;
 
 import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
+import org.firstinspires.ftc.teamcode.game.FieldFrames;
 
 /**
  * Up to {@link #MAX} other robots, each a constant-velocity filter per axis with a kind vote, a confidence, and the time
@@ -30,8 +31,8 @@ public final class RobotTracks {
     private static final double KIND_DECIDE = 1.5;
     /** A track's center stays this far inside the walls: no robot center can be closer. */
     public static final double FIELD_CLAMP_M = 0.15;
-    private static final double LO_M = FIELD_CLAMP_M;
-    private static final double HI_M = FieldConfig.FIELD_SIZE_M - FIELD_CLAMP_M;
+    private static final double LO_M = FieldFrames.WALL_LOW_M + FIELD_CLAMP_M;
+    private static final double HI_M = FieldFrames.WALL_HIGH_M - FIELD_CLAMP_M;
     /** Unseen this long, a prediction that runs past the clamp is dropped: held there it would block the wall lane. */
     private static final double DRIFT_DROP_S = 0.25;
     private static final double MAX_SPEED_MPS = 2.5;

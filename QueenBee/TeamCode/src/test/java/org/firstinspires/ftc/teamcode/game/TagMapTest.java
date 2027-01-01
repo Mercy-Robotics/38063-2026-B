@@ -48,7 +48,7 @@ public class TagMapTest {
     @Test
     public void theFaceTiltIsAMeasureItem() {
         // hive.tagFaceTilt is a planning placeholder, listed for Robot Check with every other unmeasured key
-        assertEquals(25, FieldConfig.UNMEASURED_COUNT);
+        assertEquals(26, FieldConfig.UNMEASURED_COUNT);
         boolean listed = false;
         for (int i = 0; i < FieldConfig.UNMEASURED_COUNT; i++) {
             listed |= "hive.tagFaceTilt".equals(FieldConfig.unmeasuredKey(i));
@@ -144,10 +144,11 @@ public class TagMapTest {
                 assertTrue(n[2] < 0.0); // the tags face down
             }
         }
-        // Default tilt (0, a [MEASURE] placeholder): straight down.
-        assertEquals(0.0, FieldConfig.HIVE_TAG_FACE_TILT_RAD, 0.0);
+        // The official model: the faces lean 30 deg with the HIVE, a raised CELL's toward its own side.
+        assertEquals(StrictMath.toRadians(30.0), FieldConfig.HIVE_TAG_FACE_TILT_RAD, EPS);
         assertTrue(TagMap.normal(35, true, n));
-        assertEquals(-1.0, n[2], 0.0);
+        assertEquals(-0.5, n[1], EPS);
+        assertEquals(-Math.sqrt(0.75), n[2], EPS);
         // With a tilt the y sign follows the raised CELL and flips on a TIP; x stays 0.
         double t = StrictMath.toRadians(20.0);
         double[] aud = new double[3];

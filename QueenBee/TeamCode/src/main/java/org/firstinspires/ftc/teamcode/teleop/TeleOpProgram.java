@@ -150,6 +150,7 @@ public final class TeleOpProgram {
             li.parked = p.parked();
             li.parkDriving = p.state() == ForcedPark.State.TAKEOVER || p.state() == ForcedPark.State.DRIVING
                     || p.state() == ForcedPark.State.RETARGET || p.state() == ForcedPark.State.PUSHING
+                    || p.state() == ForcedPark.State.YIELD
                     || intent.assists().kind() == Assists.Kind.PARK;
         }
         leds.write(tS, led);

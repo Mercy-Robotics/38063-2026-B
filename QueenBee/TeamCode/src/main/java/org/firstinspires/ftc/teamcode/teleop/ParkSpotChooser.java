@@ -43,6 +43,13 @@ public final class ParkSpotChooser {
         }
     }
 
+    /** Forgets every blocked mark. */
+    public void unblock() {
+        for (int i = 0; i < ParkSpots.COUNT; i++) {
+            blockedAt[i] = Double.NEGATIVE_INFINITY;
+        }
+    }
+
     public boolean blocked(int s, double tS) {
         return tS - blockedAt[s] < BLOCK_HOLD_S;
     }
