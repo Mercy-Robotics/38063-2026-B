@@ -8,13 +8,17 @@ import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
  * and the column. S2 edges are exact to the step.
  */
 public final class IndexerPath {
-    /** The elbow's center-line radius (CAD: outer wall 130.5 less half of the 100 mm column, +/-3). */
-    static final double ELBOW_R_M = 0.082;
+    /** The elbow's outer wall: its center (x, z) and radius (m; CAD). A POLLEN's center rolls along it at this radius less its own. */
+    private static final double WALL_X_M = -0.015;
+    private static final double WALL_Z_M = 0.1425;
+    private static final double WALL_R_M = 0.1305;
+    static final double ELBOW_R_M = WALL_R_M
+            - 0.5 * org.firstinspires.ftc.teamcode.config.generated.FieldConfig.PIECE_POLLEN_DIAMETER_M;
     /** Where the lane meets the elbow, and the elbow the column. */
-    static final double ELBOW_START_S = IntakeCapture.HALF_LENGTH_M - QbConfig.Turret.AXIS_X_M - ELBOW_R_M;
+    static final double ELBOW_START_S = IntakeCapture.HALF_LENGTH_M - WALL_X_M;
     static final double ELBOW_END_S = ELBOW_START_S + 0.5 * Math.PI * ELBOW_R_M;
     /** Path position of a ball in the column: this plus its height above {@code COLUMN_SHAFT_Z_M}. */
-    public static final double LANE_END_S = ELBOW_END_S - ELBOW_R_M;
+    public static final double LANE_END_S = ELBOW_END_S - (WALL_Z_M - QbConfig.Indexer.COLUMN_SHAFT_Z_M);
     /** The intake motor drives a ball below this (m): halfway from its vectoring wheels to the lane shaft (CAD). */
     public static final double MOUTH_DRIVE_END_S = IntakeCapture.HALF_LENGTH_M
             - 0.5 * (QbConfig.Intake.S3_CENTER_X_M + QbConfig.Indexer.LANE_SHAFT_X_M);
@@ -62,13 +66,12 @@ public final class IndexerPath {
         if (s <= ELBOW_START_S) {
             return IntakeCapture.HALF_LENGTH_M - s;
         }
-        return QbConfig.Turret.AXIS_X_M + (s >= ELBOW_END_S ? 0.0
-                : ELBOW_R_M * (1.0 - StrictMath.sin((s - ELBOW_START_S) / ELBOW_R_M)));
+        return WALL_X_M - ELBOW_R_M * (s >= ELBOW_END_S ? 1.0 : StrictMath.sin((s - ELBOW_START_S) / ELBOW_R_M));
     }
 
     /** A path position's height above the lane's center line (m). */
     public static double upAt(double s) {
-        return s <= ELBOW_START_S ? 0.0 : s >= ELBOW_END_S ? s - LANE_END_S
+        return s <= ELBOW_START_S ? 0.0 : s >= ELBOW_END_S ? s - ELBOW_END_S + ELBOW_R_M
                 : ELBOW_R_M * (1.0 - StrictMath.cos((s - ELBOW_START_S) / ELBOW_R_M));
     }
 
@@ -94,6 +97,10 @@ public final class IndexerPath {
         return far;
     }
 
+    private double near(double s, double gap, int dir) {
+        return straight ? s + dir * gap : next(s, gap, dir);
+    }
+
     /** Most balls the path can hold. */
     public static final int MAX = 8;
     /** Edges kept for {@link #s2BlockedAt}. */
@@ -113,15 +120,12 @@ public final class IndexerPath {
     private static final double PINCH_Y_M = 0.0555;
     private static final double PINCH_Z_M = 0.160;
     private static final double WHEEL_R_M = 0.024;
-    /** The lane's floor and the elbow's outer wall: its center (x, z) and radius (m; CAD). */
+    /** The lane's floor (m; CAD). */
     private static final double FLOOR_Z_M = 0.012;
-    private static final double WALL_X_M = -0.015;
-    private static final double WALL_Z_M = 0.1425;
-    private static final double WALL_R_M = 0.1305;
     /** One wheel's pull on a ball before it slips (N): a 6 N float spring (3 to 10) times friction 0.6 (0.4 to 0.9) [est]. */
     static final double GRIP_N = Double.parseDouble(System.getProperty("ball.grip", "3.6"));
-    /** A ball nothing drives loses this much speed rubbing along the lane, in g [est, 0.05 to 0.3]. */
-    static final double LANE_RUB_G = Double.parseDouble(System.getProperty("ball.laneRub", "0.15"));
+    /** A ball no wheel touches rolls on the smooth lane and slows by this (g) [est, 0.02 rolling free to 0.3 rubbing]. */
+    static final double LANE_RUB_G = Double.parseDouble(System.getProperty("ball.laneRub", "0.05"));
 
     /** How many of a ball's sides a wheel drives at {@code s}: 1 in the lane and elbow, 2 in the column's wheels, or 0. */
     static int drivenSides(double s, double r) {
@@ -187,10 +191,10 @@ public final class IndexerPath {
     }
 
     /** The tip position a ball at {@code s} leaves free, or -infinity when the finger passes it or can push it off. */
-    static double fingerStop(double r, double s) {
+    static double fingerStop(double r, double s, double slide) {
         double up = s - p1(r) - r;                       // the center above the finger's underside
         double d = Math.max(0.0, Math.max(-up, up - FINGER_THICK_M));
-        return d >= FINGER_SLIDE * r ? Double.NEGATIVE_INFINITY : REAR_WALL_X_M + r + Math.sqrt(r * r - d * d);
+        return d >= slide * r ? Double.NEGATIVE_INFINITY : REAR_WALL_X_M + r + Math.sqrt(r * r - d * d);
     }
 
     /** Balls on the path, front (nearest the wheels) first. */
@@ -202,6 +206,12 @@ public final class IndexerPath {
     private int fedThisTurn;
     /** Comparison only: pads that hold every ball behind the one the finger let by. The robot has none. */
     boolean idealPads = "ideal".equals(System.getProperty("ball.pads"));
+    /** Bench only: every ball follows the asked speed at this acceleration (m/s^2), wheels or not; NaN: the wheels drive. */
+    double benchAccel = Double.NaN;
+    /** {@link #FINGER_SLIDE}; the bench also runs 1: any touch holds the finger. */
+    double slide = FINGER_SLIDE;
+    /** Bench only: the balls touch in a straight column, not around the elbow. */
+    boolean straight;
     /** {@link RobotTruth#padsClamped}. */
     boolean padsClamped;
 
@@ -325,7 +335,8 @@ public final class IndexerPath {
             Ball b = balls[i];
             boolean mouth = b.s < MOUTH_DRIVE_END_S;
             int sides = mouth ? 1 : drivenSides(b.s, b.radius());
-            double v = driven(b, mouth ? intakeMps : indexerMps, sides, h);
+            double v = Double.isNaN(benchAccel) ? driven(b, mouth ? intakeMps : indexerMps, sides, h)
+                    : b.pathMps + Math.max(-benchAccel * h, Math.min(benchAccel * h, indexerMps - b.pathMps));
             if (pinchS > LAUNCH_S && b.s >= kickS(b.radius())) {
                 b.riseMps = rise(Double.isNaN(b.riseMps) ? kickShare * v : b.riseMps, b.piece, h);
                 v = b.riseMps;                           // too slow a kick falls back onto the kicker
@@ -346,7 +357,7 @@ public final class IndexerPath {
         for (int i = count - 1; i > 0; i--) {
             Ball b = balls[i];
             Ball a = balls[i - 1];
-            if (b.vx > a.vx && a.s <= next(b.s, a.radius() + b.radius(), 1) + 1e-4) {
+            if (b.vx > a.vx && a.s <= near(b.s, a.radius() + b.radius(), 1) + 1e-4) {
                 double v = (a.massKg() * a.vx + b.massKg() * b.vx) / (a.massKg() + b.massKg());
                 a.vx = v;
                 b.vx = v;
@@ -371,7 +382,7 @@ public final class IndexerPath {
             }
             if (i > 0) {
                 Ball a = balls[i - 1];
-                double lim = want <= a.s - 1.5 * (a.radius() + r) ? want : next(a.s, a.radius() + r, -1);
+                double lim = want <= a.s - 1.5 * (a.radius() + r) ? want : near(a.s, a.radius() + r, -1);
                 if (want > lim) {
                     if (b.vx > 0.0) {
                         indexerLoad += 0.5 * LOAD_HELD;
@@ -383,12 +394,12 @@ public final class IndexerPath {
             if (off > 0.0) {                             // the finger reaches over the ball's path
                 double face = p1(r) + r;
                 double top = face - off;
-                if (old <= Math.max(top, face - FINGER_SLIDE * r) + 1e-9) {
+                if (old <= Math.max(top, face - slide * r) + 1e-9) {
                     if (want > top && b.vx > 0.0) {
                         indexerLoad += LOAD_HELD;
                     }
                     want = Math.min(want, top);          // it stops under the finger, or the closing finger pushes it back
-                } else if (old >= face + FINGER_THICK_M + FINGER_SLIDE * r) {
+                } else if (old >= face + FINGER_THICK_M + slide * r) {
                     want = Math.max(want, face + FINGER_THICK_M + off);      // it rides on top
                 } else if (old < face) {
                     want = Math.min(want, Math.max(old, top));          // the finger presses on its side
@@ -410,14 +421,14 @@ public final class IndexerPath {
         for (int i = count - 2; i >= 0; i--) {
             Ball b = balls[i];
             Ball c = balls[i + 1];
-            double lim = b.s >= c.s + 1.5 * (c.radius() + b.radius()) ? b.s : next(c.s, c.radius() + b.radius(), 1);
+            double lim = b.s >= c.s + 1.5 * (c.radius() + b.radius()) ? b.s : near(c.s, c.radius() + b.radius(), 1);
             if (b.s < lim) {
                 b.s = lim;
             }
         }
         gate.ballAtX = Double.NEGATIVE_INFINITY;
         for (int i = 0; i < count; i++) {
-            gate.ballAtX = Math.max(gate.ballAtX, fingerStop(balls[i].radius(), balls[i].s));
+            gate.ballAtX = Math.max(gate.ballAtX, fingerStop(balls[i].radius(), balls[i].s, slide));
         }
         // 4. S1 window, launches and ejections
         for (int i = 0; i < count; i++) {

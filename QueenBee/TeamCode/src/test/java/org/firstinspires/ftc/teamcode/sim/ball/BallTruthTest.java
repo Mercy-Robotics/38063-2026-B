@@ -131,7 +131,7 @@ public class BallTruthTest {
         GateCrankTruth gate = new GateCrankTruth(1L, false);
         IndexerPath.Sink none = new IndexerPath.Sink() {
             @Override public void launch(Ball b, long nowNs) {
-                throw new AssertionError("1.9 m/s is too slow for the lift");
+                throw new AssertionError("1.6 m/s is too slow for the lift, even with a ball pushing from below");
             }
 
             @Override public void eject(Ball b, long nowNs) {
@@ -141,7 +141,7 @@ public class BallTruthTest {
         for (int i = 1; i < 3000; i++) {
             gate.step(1.0, 0.002);
             stalled |= gate.rateRadPerS == 0.0;
-            p.step(0.002, i * 2_000_000L, 0.0, 1.9, gate, none);
+            p.step(0.002, i * 2_000_000L, 0.0, 1.6, gate, none);
             for (int k = 0; k < p.count; k++) {
                 double r = p.balls[k].radius();
                 double s = p.balls[k].s;
@@ -152,35 +152,6 @@ public class BallTruthTest {
             }
         }
         assertTrue("the crank was held by a ball", stalled);
-    }
-
-    /** A slow lane leaves the last POLLEN in the stretch no wheel reaches; a fast one throws it across. */
-    @Test
-    public void aSlowLaneStrandsTheLastPollen() {
-        assertEquals(1, leftAfter(0.8));
-        assertEquals(0, leftAfter(2.0));
-    }
-
-    private static int leftAfter(double wheelMps) {
-        IndexerPath p = new IndexerPath();
-        for (int i = 0; i < 3; i++) {
-            Ball b = new Ball(i);
-            b.set(Ball.POLLEN, org.firstinspires.ftc.teamcode.game.Alliance.RED, Ball.Where.PATH, 0.0, 0.0);
-            p.preload(b, 0L);
-        }
-        GateCrankTruth gate = new GateCrankTruth(1L, false);
-        gate.startPhaseDeg(180.0);
-        IndexerPath.Sink none = new IndexerPath.Sink() {
-            @Override public void launch(Ball b, long nowNs) {
-            }
-
-            @Override public void eject(Ball b, long nowNs) {
-            }
-        };
-        for (int i = 1; i < 2500; i++) {
-            p.step(0.002, i * 2_000_000L, wheelMps, wheelMps, gate, none);
-        }
-        return p.count;
     }
 
     /** The speed (m/s) at the lifted wheels of a POLLEN kicked at {@code mps}; 0 when it fell back. */

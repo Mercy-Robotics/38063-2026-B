@@ -7,8 +7,11 @@ import java.util.SplittableRandom;
  * mirror. Rate and angle have seeded spreads [est]; faults: stuck, out of phase.
  */
 public final class GateCrankTruth {
-    /** Full-command crank rate, rad/s: one turn in about 0.30 s [est, gate bench test]. */
-    public static final double FULL_RATE_RAD_PER_S = 2.0 * StrictMath.PI / 0.30;
+    /**
+     * Full-command crank rate, rad/s: a goBILDA 25-4 on the Control Hub's 5 V turns in 0.32 s without load (0.055 s per
+     * 60 deg at 4.8 V, 0.043 at 6 V); 0.35 with the finger [est, 0.25 to 0.45, gate bench test].
+     */
+    public static final double FULL_RATE_RAD_PER_S = 2.0 * StrictMath.PI / 0.35;
     /** Command dead zone of the CR servo [est]. */
     public static final double DEAD_ZONE = 0.05;
     /** Release angle (deg): the finger is clear from here to 360 minus it [est, MEASURE]. */
@@ -74,7 +77,12 @@ public final class GateCrankTruth {
 
     /** One physics step at command {@code power}. */
     public void step(double power, double h) {
-        rateRadPerS = stuck ? 0.0 : rateAt(power);
+        turn(stuck ? 0.0 : rateAt(power), h);
+    }
+
+    /** One step at a crank rate (rad/s), unless a ball holds the finger. */
+    void turn(double radPerS, double h) {
+        rateRadPerS = radPerS;
         double before = angleRad;
         double tip = tipX();
         angleRad += rateRadPerS * h;

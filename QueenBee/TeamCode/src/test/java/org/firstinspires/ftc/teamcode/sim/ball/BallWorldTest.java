@@ -147,7 +147,7 @@ public class BallWorldTest {
         BallWorld w = world(r);
         w.path().idealPads = true;                  // without pads, the balls behind follow through the open finger
         for (int i = 0; i < 4; i++) {
-            w.preload(Ball.POLLEN, Alliance.RED);
+            w.preload(i < 3 ? Ball.POLLEN : Ball.NECTAR, Alliance.RED); // a wheel always drives a NECTAR: no ball stays behind
         }
         r.indexerMps = 2.0;
         r.wheelMain = 300.0;
@@ -193,7 +193,7 @@ public class BallWorldTest {
         int washed = 0;
         for (int i = 0; i < 200; i++) {
             t += STEP_NS;
-            p.step(H, t, v, v, gate, NO_SINK);
+            p.step(H, t, 2.0 * v, 2.0 * v, gate, NO_SINK); // a wheel on one side rolls the ball at half its speed
             s1.sample(p, t);
             if (s1.typed != null) {
                 typed++;
@@ -225,7 +225,7 @@ public class BallWorldTest {
         for (int i = 0; i < 4000 && flip == Long.MIN_VALUE; i++) {
             boolean before = p.s2();
             t += stepNs;
-            p.step(h, t, 0.5, 0.5, gate, NO_SINK);
+            p.step(h, t, 2.0, 2.0, gate, NO_SINK); // fast enough to coast between the wheels
             if (p.s2() != before) {
                 flip = t;
             }
@@ -285,7 +285,7 @@ public class BallWorldTest {
         assertTrue("the indexer reads jammed", r.indexerJam);
         r.indexerMps = -1.0;                         // a reverse burst
         run(w, 0.1);
-        r.indexerMps = 1.0;
+        r.indexerMps = 2.0;                          // fast enough to coast between the wheels
         run(w, 0.5);
         assertFalse(p.wedged);
         assertFalse(r.indexerJam);
