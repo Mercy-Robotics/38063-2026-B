@@ -2,6 +2,8 @@ package org.firstinspires.ftc.teamcode.sim;
 
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 
+import java.util.EnumSet;
+
 /**
  * FULL: four 312 rpm motors, linear torque-speed, mecanum roller forces capped at mu N, rigid body with rolling
  * drag. SIMPLE: a first-order check plant; Pedro results must hold on both. Arena contact arrives as a pending
@@ -17,7 +19,20 @@ public final class DrivePlant {
     static final double STALL_CURRENT_A = 9.2;
     static final double FREE_CURRENT_A = 0.25;
     static final double DEAD_ZONE = 0.06;
-    static final double MU = 0.9;                 // tile traction [est until FL-06]
+    static final double MU = 0.9;                 // nominal tile traction [est until FL-06]
+    // Per-seed ranges, all GUESS until the tile and motor tests.
+    static final double MU_LOW = 0.55;
+    static final double MU_HIGH = 1.10;
+    /** Strafe speed over forward speed at the same power. */
+    static final double STRAFE_LOW = 0.70;
+    static final double STRAFE_HIGH = 0.95;
+    /** Front-back, left-right, and diagonal load shift, each as a share of an even wheel load. */
+    static final double LOAD_SHIFT = 0.10;
+    /** Each motor's stall torque and free speed, as a share of the sheet's. */
+    static final double TORQUE_LOW = 0.90;
+    static final double TORQUE_HIGH = 1.05;
+    static final double SPEED_LOW = 0.94;
+    static final double SPEED_HIGH = 1.04;
     static final double ROLLING_DRAG_G = 0.03;    // [est]
     static final double G = 9.80665;
 
@@ -41,9 +56,12 @@ public final class DrivePlant {
     final double freeTreadMps;
     final double[] wheelX = new double[4];
     final double[] wheelY = new double[4];
-    /** Per-seed spread factors (1.0 when the run has no spread). */
-    final double motorFactor;
-    final double tractionFactor;
+    final double mu;
+    final double strafeFactor;
+    /** Each wheel's share of the weight (they sum to 1). */
+    final double[] loadShare = {0.25, 0.25, 0.25, 0.25};
+    final double[] torqueFactor = new double[4];
+    final double[] speedFactor = new double[4];
 
     /** Four wheel powers in Ports order (FL, BL, FR, BR), landing at their write times. */
     final SimCommand[] power = {new SimCommand(0), new SimCommand(0), new SimCommand(0), new SimCommand(0)};
@@ -56,7 +74,7 @@ public final class DrivePlant {
     final double[] wheelForceN = new double[4];
     final boolean[] wheelCapped = new boolean[4];
 
-    DrivePlant(Model model, SimNoise noise, boolean spread) {
+    DrivePlant(Model model, SimNoise noise, boolean spread, EnumSet<SimDraw> draws) {
         this.model = model;
         massKg = QbConfig.Mass.TOTAL_KG;
         yawInertiaKgM2 = QbConfig.Mass.YAW_INERTIA_KG_M2;
@@ -70,8 +88,29 @@ public final class DrivePlant {
         wheelY[BL] = QbConfig.Drive.WHEEL_BL_Y_M;
         wheelX[BR] = QbConfig.Drive.WHEEL_BR_X_M;
         wheelY[BR] = QbConfig.Drive.WHEEL_BR_Y_M;
-        motorFactor = spread ? 1.0 + noise.uniform(-0.05, 0.05) : 1.0;
-        tractionFactor = spread ? 1.0 + noise.uniform(-0.10, 0.10) : 1.0;
+        // The nominal spreads come first, then every range, so a value draws the same whichever others are on.
+        double motor = spread ? 1.0 + noise.uniform(-0.05, 0.05) : 1.0;
+        double traction = spread ? 1.0 + noise.uniform(-0.10, 0.10) : 1.0;
+        double grip = noise.uniform(MU_LOW, MU_HIGH);
+        double strafe = noise.uniform(STRAFE_LOW, STRAFE_HIGH);
+        double front = noise.uniform(-LOAD_SHIFT, LOAD_SHIFT);
+        double side = noise.uniform(-LOAD_SHIFT, LOAD_SHIFT);
+        double diagonal = noise.uniform(-LOAD_SHIFT, LOAD_SHIFT);
+        for (int i = 0; i < 4; i++) {
+            double torque = noise.uniform(TORQUE_LOW, TORQUE_HIGH);
+            double speed = noise.uniform(SPEED_LOW, SPEED_HIGH);
+            torqueFactor[i] = draws.contains(SimDraw.MOTORS) ? torque : motor;
+            speedFactor[i] = draws.contains(SimDraw.MOTORS) ? speed : 1.0;
+        }
+        mu = draws.contains(SimDraw.GRIP) ? grip : MU * traction;
+        strafeFactor = draws.contains(SimDraw.STRAFE) ? strafe : 1.0;
+        if (draws.contains(SimDraw.WHEEL_LOAD)) {
+            for (int i = 0; i < 4; i++) {
+                double x = i == FL || i == FR ? 1.0 : -1.0;
+                double y = i == FL || i == BL ? 1.0 : -1.0;
+                loadShare[i] = 0.25 * (1.0 + front * x + side * y + diagonal * x * y);
+            }
+        }
     }
 
     /** Applies the dead zone: no push under 0.06, then the rest of the range scaled to reach 1 at 1. */
@@ -94,8 +133,6 @@ public final class DrivePlant {
         double vxr = cos * c.vxMps + sin * c.vyMps;
         double vyr = -sin * c.vxMps + cos * c.vyMps;
         double w = c.omegaRadPerS;
-        double stallTorque = STALL_TORQUE_NM * motorFactor;
-        double capN = MU * tractionFactor * massKg * G / 4.0;
         double fx = 0.0;
         double fy = 0.0;
         double mz = 0.0;
@@ -103,8 +140,11 @@ public final class DrivePlant {
         boolean brakeOn = brake.value != 0.0;
         for (int i = 0; i < 4; i++) {
             double p = power[i].value;
-            double u = (vxr - w * wheelY[i]) + K[i] * (vyr + w * wheelX[i]);
-            double speedFrac = u / freeTreadMps;
+            double stallTorque = STALL_TORQUE_NM * torqueFactor[i];
+            double capN = mu * massKg * G * loadShare[i];
+            // The rollers slip sideways, so the wheel turns faster for the same strafe.
+            double u = (vxr - w * wheelY[i]) + K[i] * (vyr / strafeFactor + w * wheelX[i]);
+            double speedFrac = u / (freeTreadMps * speedFactor[i]);
             double torque;
             double motorCurrent;
             if (p == 0.0) {

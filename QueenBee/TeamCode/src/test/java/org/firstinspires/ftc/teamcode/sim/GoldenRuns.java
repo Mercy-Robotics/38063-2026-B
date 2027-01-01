@@ -69,7 +69,8 @@ public final class GoldenRuns {
 
     /** The world options of {@code g00}. */
     public static SimWorld.Options options() {
-        return new SimWorld.Options().seed(G00_SEED).start(Scenarios.SQUARE_X0, Scenarios.SQUARE_Y0, 0.0)
+        // Nominal plants: the golden pins the robot's log, not the draws.
+        return new SimWorld.Options().seed(G00_SEED).nominal().start(Scenarios.SQUARE_X0, Scenarios.SQUARE_Y0, 0.0)
                 .costTable(IoCostTable.middleCase());
     }
 
@@ -173,7 +174,7 @@ public final class GoldenRuns {
 
     /** The world options of {@code g01} (the start pose comes from the route). */
     public static SimWorld.Options locOptions() {
-        return new SimWorld.Options().seed(LOC_SEED).costTable(IoCostTable.middleCase());
+        return new SimWorld.Options().seed(LOC_SEED).nominal().costTable(IoCostTable.middleCase());
     }
 
     /** The log header of {@code g01}. */

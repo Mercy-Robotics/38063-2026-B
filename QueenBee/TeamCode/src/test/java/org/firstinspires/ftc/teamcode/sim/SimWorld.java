@@ -7,6 +7,7 @@ import org.firstinspires.ftc.teamcode.sim.ball.BallWorld;
 import org.firstinspires.ftc.teamcode.sim.ball.RobotTruth;
 import org.firstinspires.ftc.teamcode.sim.shot.ShotTruthWorld;
 
+import java.util.EnumSet;
 import java.util.SplittableRandom;
 
 /**
@@ -24,6 +25,8 @@ public final class SimWorld {
         public DrivePlant.Model drive = DrivePlant.Model.FULL;
         /** Draw the per-seed spreads and sensor noise of (off = nominal, noise-free plants). */
         public boolean spread = true;
+        /** The values drawn per seed (none when {@link #spread} is off). */
+        public EnumSet<SimDraw> draws = EnumSet.allOf(SimDraw.class);
         /** Start the Pinpoint with settings already matching {@code QbConfig}. */
         public boolean pinpointPreconfigured = true;
         /** Shovel feedback channels, 1 or 2. */
@@ -49,6 +52,12 @@ public final class SimWorld {
 
         public Options spread(boolean on) {
             spread = on;
+            return this;
+        }
+
+        /** The nominal drive, power, and turret, for tests that need the older plants. */
+        public Options nominal() {
+            draws = EnumSet.noneOf(SimDraw.class);
             return this;
         }
 
@@ -198,6 +207,7 @@ public final class SimWorld {
     final ShovelPlant shovel;
     final WallRays walls;
     final BatteryPlant battery;
+    private final boolean servoCurrent;
     final HubLinkPlant hubLink = new HubLinkPlant();
     /** The HIVEs (tilt states, TIPs, tag poses). */
     final HivePlant hives;
@@ -252,6 +262,8 @@ public final class SimWorld {
     long ledWrites;
 
     private final SimCommand[] commands;
+    private final SimCommand[] powered;
+    private final double[] held;
     private long tNs;
     private long steps;
 
@@ -259,10 +271,11 @@ public final class SimWorld {
         this.options = options;
         SplittableRandom root = new SplittableRandom(options.seed);
         boolean spread = options.spread;
-        drive = new DrivePlant(options.drive, new SimNoise(root.split()), spread);
+        EnumSet<SimDraw> draws = spread ? options.draws : EnumSet.noneOf(SimDraw.class);
+        drive = new DrivePlant(options.drive, new SimNoise(root.split()), spread, draws);
         pinpoint = new PinpointPlant(new SimNoise(root.split()), spread, options.pinpointPreconfigured);
         imu = new ImuPlant(new SimNoise(root.split()), spread);
-        turret = new TurretPlant(new SimNoise(root.split()), spread);
+        turret = new TurretPlant(new SimNoise(root.split()), spread, draws);
         flywheel = new FlywheelPlant(new SimNoise(root.split()), spread);
         hood = new ServoPlant(new SimNoise(root.split()), QbConfig.Hood.STOP_LOW_RAD, QbConfig.Hood.STOP_HIGH_RAD,
                 StrictMath.toRadians(140.0), 0.04, 0.0, spread ? 0.005 : 0.0);
@@ -275,7 +288,8 @@ public final class SimWorld {
                 StrictMath.toRadians(300.0), 0.04, 0.0, spread ? 0.005 : 0.0);
         shovel = new ShovelPlant(new SimNoise(root.split()), options.shovelChannels);
         walls = new WallRays(new SimNoise(root.split()), spread);
-        battery = new BatteryPlant(new SimNoise(root.split()), spread);
+        battery = new BatteryPlant(new SimNoise(root.split()), spread, draws);
+        servoCurrent = draws.contains(SimDraw.SERVO_CURRENT);
         // Streams split after all older ones, so those plants draw the same numbers.
         pinpointReads = new SimNoise(root.split());
         long cameraSeed = root.split().nextLong();
@@ -298,6 +312,9 @@ public final class SimWorld {
         commands = new SimCommand[]{drive.power[0], drive.power[1], drive.power[2], drive.power[3], drive.brake,
                 turret.power, flywheel.power, hood.position, lift.power, indexer.power, gate.power, intake.power,
                 escapement.position, shovel.position};
+        powered = new SimCommand[]{drive.power[0], drive.power[1], drive.power[2], drive.power[3], drive.brake,
+                turret.power, flywheel.power, lift.power, indexer.power, gate.power, intake.power};
+        held = new double[powered.length];
         chassis.place(options.startXM, options.startYM, options.startHeadingRad);
         imu.powerUp(options.startHeadingRad);
         walls.step(chassis, 0.0);
@@ -490,6 +507,14 @@ public final class SimWorld {
         double x0 = chassis.xM;
         double y0 = chassis.yM;
         double psi0 = chassis.headingRad;
+        // A browned-out hub drives nothing: every output reads 0 for this step, then the commands come back.
+        boolean dead = battery.dead();
+        if (dead) {
+            for (int i = 0; i < powered.length; i++) {
+                held[i] = powered[i].value;
+                powered[i].value = 0.0;
+            }
+        }
         drive.step(chassis, v, h);
         boolean handOn = handLeftS > 0.0;
         boolean bumpOn = bumpLeftS > 0.0;
@@ -555,16 +580,60 @@ public final class SimWorld {
         }
         turret.step(h);
         flywheel.step(v, h);
-        hood.step(h);
+        if (!dead) {
+            hood.step(h);
+        }
         lift.step(v, h);
         indexer.step(v, h);
         gate.step(v, h);
         intake.step(v, h);
-        escapement.step(h);
-        shovel.step(h);
+        if (!dead) {
+            escapement.step(h);
+            shovel.step(h);
+        }
         walls.step(chassis, h);
-        battery.step(nowS() + h, drive.currentA + flywheel.currentA + lift.currentA + indexer.currentA
-                + intake.currentA);
+        double amps = drive.currentA + flywheel.currentA + lift.currentA + indexer.currentA + intake.currentA;
+        if (servoCurrent && !dead) {
+            amps += servoAmps(v);
+        }
+        if (dead) {
+            for (int i = 0; i < powered.length; i++) {
+                powered[i].value = held[i];
+            }
+        }
+        battery.step(nowS() + h, amps, h);
+    }
+
+    // Servo currents at 6 V: goBILDA 2000-0025-0004 (turret, gate) and Axon MINI MK2 (hood, pads, shovel), DATASHEET
+    // (goBILDA's product pages). The REV Servo Power Module feeds them 6 V (DATASHEET) from the battery.
+    static final double SPEED_SERVO_NO_LOAD_A = 0.2;
+    static final double SPEED_SERVO_STALL_A = 2.5;
+    static final double AXON_NO_LOAD_A = 0.35;
+    static final double AXON_STALL_A = 3.8;
+    static final double SERVO_V = 6.0;
+    static final double SPM_EFFICIENCY = 0.85;            // GUESS, 0.8 to 0.9
+    static final double SERVO_MOVE_LOAD = 0.3;            // GUESS, share of stall while moving, 0.1 to 0.5
+    static final double SERVO_HOLD_A = 0.1;               // GUESS, a position servo holding still, 0 to 0.3
+
+    /** The servos' draw on the battery, A. */
+    private double servoAmps(double batteryV) {
+        double at6 = turret.servoCurrentA();
+        double g = Math.min(1.0, Math.abs(gate.power.value));
+        if (g > 0.0) {
+            at6 += SPEED_SERVO_NO_LOAD_A + (SPEED_SERVO_STALL_A - SPEED_SERVO_NO_LOAD_A) * SERVO_MOVE_LOAD * g;
+        }
+        at6 += positionServoAmps(hood.commanded, hood.moving());
+        at6 += positionServoAmps(escapement.commanded, escapement.moving());
+        at6 += positionServoAmps(shovel.powered(), Math.abs(shovel.alphaRateDegPerS) > 1.0);
+        // The floor keeps a collapsed battery from asking the module for endless current.
+        return at6 * SERVO_V / (Math.max(batteryV, BatteryPlant.BROWNOUT_V) * SPM_EFFICIENCY);
+    }
+
+    private static double positionServoAmps(boolean powered, boolean moving) {
+        if (!powered) {
+            return 0.0;
+        }
+        return moving ? AXON_NO_LOAD_A + (AXON_STALL_A - AXON_NO_LOAD_A) * SERVO_MOVE_LOAD : SERVO_HOLD_A;
     }
 
     /** A free-standing pair of HIVEs for the ball-world tests ({@code sim/ball}): the starting states, no scheduled tip. */

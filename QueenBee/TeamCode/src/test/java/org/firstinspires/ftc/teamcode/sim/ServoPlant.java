@@ -45,6 +45,12 @@ final class ServoPlant {
         feedbackV = feedback() + noise.gaussian(feedbackNoiseV);
     }
 
+    /** More than 1 deg from its target. */
+    boolean moving() {
+        double p = Math.max(0.0, Math.min(1.0, position.value));
+        return Math.abs(lowRad + p * (highRad - lowRad) - angleRad) > StrictMath.toRadians(1.0);
+    }
+
     private double feedback() {
         return FEEDBACK_FULL_V * (angleRad - lowRad) / (highRad - lowRad);
     }
