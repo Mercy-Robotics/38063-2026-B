@@ -71,6 +71,14 @@ public final class Ball {
     boolean asleep;
     /** A {@link Where#FLOOR} ball near something it can hit: a live body until it rolls free or rests. */
     boolean lively;
+    /** Where a plain floor ball ended the last step (m; NaN: it was not one). */
+    public double wasX = Double.NaN;
+    public double wasY;
+    /** A robot pushed it in this step, or a ball that a robot pushed. */
+    public boolean driven;
+    /** Where a live ball began the step (m). */
+    double fromX;
+    double fromY;
     /** The piece {@link #fly} was last made for (-1: none). */
     int bodyPiece = -1;
     /** When it first touched the ground outside the walls (ns). */
@@ -124,6 +132,16 @@ public final class Ball {
         return live() ? asleep ? 0.0 : fly.speed() : Math.hypot(vx, vy);
     }
 
+    /** True when a move of (vx, vy) in a step is more than its own speed: something pushed it, and it has that speed. */
+    public static boolean pushed(double vx, double vy, double ownX, double ownY) {
+        return Math.hypot(vx, vy) > Math.hypot(ownX, ownY) + 0.05;
+    }
+
+    /** The part of a push's speed {@code v} a ball keeps. */
+    public static double keep(double v, double ownX, double ownY) {
+        return Math.min(1.0, Math.max(SimTruth.SQUEEZE_MPS, Math.hypot(ownX, ownY)) / v);
+    }
+
     /** Remembers where the robot took it. */
     void takenBy(RobotTruth t) {
         double c = StrictMath.cos(t.headingRad());
@@ -136,6 +154,7 @@ public final class Ball {
     void set(int piece, Alliance color, Where where, double x, double y) {
         this.placed++;
         this.lively = false;
+        this.wasX = Double.NaN;
         this.shot = false;
         this.outNs = Long.MIN_VALUE;
         this.offX = 0.0;

@@ -1,6 +1,7 @@
 package org.firstinspires.ftc.teamcode.core;
 
 import org.firstinspires.ftc.teamcode.config.TuningView;
+import org.firstinspires.ftc.teamcode.shot.ShotParams;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -165,6 +166,17 @@ public final class HealthReport {
                 "run the F1 drop-load bench test, then set Shovel.PULL_BENCH_PASSED");
     }
 
+    public Finding addIndexerDirectionWarning(boolean verified) {
+        return verified ? null : add(Level.WARNING, "Indexer direction not checked: slow, no shots",
+                "tap LB in QB Gate Tuning; if it turns backward, set Indexer.DIRECTION_VERIFIED");
+    }
+
+    /** With an uncalibrated shot no automatic shot is fired: AUTO keeps its preloads. */
+    public Finding addShotCalibrationWarning(int calStage) {
+        return calStage >= ShotParams.STAGE_C2 ? null : add(Level.WARNING, "Shot not calibrated: AUTO will not shoot",
+                "calibrate the shot, then set Shot.CAL_STAGE to " + ShotParams.STAGE_C2);
+    }
+
     /** The INIT lines of the current configuration, for TeleOp and AUTO alike. */
     public void addConfigLines(TuningView view) {
         addPitSwitches(view);
@@ -172,5 +184,9 @@ public final class HealthReport {
         addBenchCalibrationPlaceholders(view);
         int bench = view.slotOf("Shovel.PULL_BENCH_PASSED", 0);
         addPullBenchWarning(bench >= 0 && view.getBoolean(bench));
+        int direction = view.slotOf("Indexer.DIRECTION_VERIFIED", 0);
+        addIndexerDirectionWarning(direction >= 0 && view.getBoolean(direction));
+        int stage = view.slotOf("Shot.CAL_STAGE", 0);
+        addShotCalibrationWarning(stage < 0 ? 0 : view.getInt(stage));
     }
 }

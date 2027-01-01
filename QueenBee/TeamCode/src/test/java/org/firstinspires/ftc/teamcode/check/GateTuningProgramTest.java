@@ -84,6 +84,36 @@ public class GateTuningProgramTest {
     }
 
     @Test
+    public void theIndexerRunsThreeSecondsAtMost() {
+        for (int i = 0; i < 200; i++) {
+            press(GamepadInputs.DPAD_DOWN); // the slowest rate
+            idle(false);
+        }
+        press(GamepadInputs.DPAD_RIGHT);
+        double from = t;
+        while (p.indexerPower() > 0.0) {
+            idle(false);
+        }
+        assertEquals(3.0, t - from, 2 * DT);
+    }
+
+    @Test
+    public void threeReversesThenATwoSecondPause() {
+        for (int i = 0; i < 4; i++) {
+            press(GamepadInputs.LEFT_BUMPER);
+            assertEquals("press " + (i + 1), i < 3, p.indexerPower() < 0.0);
+            for (int k = 0; k < 12; k++) {
+                idle(false);
+            }
+        }
+        for (int k = 0; k < 90; k++) {
+            idle(false);
+        }
+        press(GamepadInputs.LEFT_BUMPER);
+        assertTrue(p.indexerPower() < 0.0);
+    }
+
+    @Test
     public void theTimedRunEndsWithoutEdges() {
         press(GamepadInputs.DPAD_RIGHT);
         int loops = 0;

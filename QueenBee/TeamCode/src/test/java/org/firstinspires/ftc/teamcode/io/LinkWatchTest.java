@@ -74,19 +74,21 @@ public class LinkWatchTest {
     }
 
     @Test
-    public void aSlowProbeIsLostFinal() {
+    public void aSlowProbeIsLostAndTheNextOneWaits() {
         watch.update(0.0, true, 0, true);
         watch.probeResult(0.5, true, LinkWatch.PROBE_MAX_NS + 1);
         assertEquals(HubInputs.Link.LOST_FINAL, watch.state());
-        assertFalse("probing stops", watch.probeWanted(10.0));
+        assertTrue("a slow good answer is asked again at once", watch.probeWanted(0.52));
+        watch.probeResult(0.52, false, LinkWatch.PROBE_MAX_NS + 1);
+        assertFalse("then 3 s later, in AUTO too", watch.probeWanted(3.4));
+        assertTrue(watch.probeWanted(3.53));
         assertEquals(0, requeues);
         watch.update(11.0, false, 1, true);
         assertEquals(HubInputs.Link.LOST_FINAL, watch.state());
     }
 
     @Test
-    public void inTeleOpASlowProbeRetriesAndAGoodOneRecovers() {
-        watch.retryAfterSlow(true);
+    public void aSlowProbeRetriesAndAGoodOneRecovers() {
         watch.update(0.0, true, 0, true);
         watch.probeResult(0.5, false, 113_000_000L);
         assertEquals(HubInputs.Link.LOST_FINAL, watch.state());

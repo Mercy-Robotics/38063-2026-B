@@ -158,6 +158,11 @@ public final class LocalizationStep {
                 heading.setSeed();
             }
         }
+        if (auto && !running) {
+            // field setup puts red's audience CELL and blue's rear CELL up (EFG 11.1); tags confirm or correct it
+            hives.assume(TagMap.HIVE_RED, true);
+            hives.assume(TagMap.HIVE_BLUE, false);
+        }
         // the TeleOp INIT confirm with no start pose: arms the gyro zero, seeds nothing
         if (confirmPending) {
             confirmPending = false;
