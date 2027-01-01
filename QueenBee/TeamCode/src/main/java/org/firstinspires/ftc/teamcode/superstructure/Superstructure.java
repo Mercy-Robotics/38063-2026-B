@@ -619,7 +619,7 @@ public final class Superstructure implements SuperStep {
         }
         f.ballStaged = s.ballStaged;
         f.s2Fault = s.s2Fault;
-        f.beamDoubt = s2.doubt(mech.indexer.s2Blocked());
+        f.beamDoubt = indexArgs.s2Read && s2.doubt(mech.indexer.s2Blocked());
         f.held = s.heldCount;
         f.countKnown = s.countKnown;
         f.headType = s.queue.size() > 0 ? s.queue.type(0) : BallType.UNKNOWN;

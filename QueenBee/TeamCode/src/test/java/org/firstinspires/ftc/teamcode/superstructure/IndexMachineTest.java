@@ -282,4 +282,18 @@ public class IndexMachineTest {
         step();
         assertFalse(s.countKnown);
     }
+
+    @Test
+    public void withoutABeamReadingTheIndexerPushesNothingAtTheClosedGate() {
+        known(2);
+        in.collect = true;
+        in.s2Read = false;
+        for (int i = 0; i < 20; i++) {
+            step();
+            assertEquals(0.0, m.indexerPower(), 0.0);
+        }
+        in.feeding = true;
+        step();
+        assertEquals(m.indexerForwardPower, m.indexerPower(), 0.0);
+    }
 }

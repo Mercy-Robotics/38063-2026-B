@@ -121,10 +121,11 @@ public final class FireMachine {
         if (state == SuperState.Fire.FEED_ONE) {
             watchDip(in, t);
         }
-        gate.evidence(dipSeen || softDip, in.s2Fault || !in.s2Read, in.beamDoubt && in.held <= 1);
+        gate.evidence(dipSeen || softDip, in.s2Fault, in.beamDoubt && in.held <= 1);
         if (in.held == 0) {
             dipless = Math.min(dipless, noDipTurns - 1); // an empty lane; the next ball gets one turn
         }
+        gate.unread(!in.s2Read && !in.s2Fault);
         gate.update(t, in.dtS, edge, (in.ballStaged || !in.s2Read) && !in.s2Fault);
         boolean turnDone = gate.takeTurnDone();
         if (gate.faulted()) {
@@ -282,7 +283,7 @@ public final class FireMachine {
             fall = Math.max(fall, 1.0 - mean / peakRadPerS);
         }
         softDip = false;
-        if (!counted && (in.ballStaged || in.s2Fault)) {
+        if (!counted && (in.ballStaged || in.s2Fault || !in.s2Read)) {
             double sag = in.batteryV < startV ? sagShare * (1.0 - in.batteryV / startV) : 0.0;
             softDip = fall > softDipFrac + sag;
         }

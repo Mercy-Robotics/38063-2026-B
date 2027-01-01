@@ -323,6 +323,8 @@ public final class IndexMachine {
         }
         if (in.feeding) {
             indexerOut = indexerForwardPower;
+        } else if (!in.s2Read) {
+            indexerOut = Math.min(indexerOut, 0.0); // a ball may wait at the closed gate
         }
         if (!in.intakeOk) {
             intakeOut = 0.0;

@@ -344,29 +344,54 @@ public class FireMachineTest {
         assertEquals(GateCrank.State.IDLE, f.gate.state());
     }
 
-    /** One whole turn with a known phase: a clear beam ends it well, an unread one must not. */
+    /** S2 unread from the turn's start until after the dip wait, a second ball on it then, and a dip too small to count. */
     @Test
-    public void aTurnWithoutABeamReadingIsNotTakenAsEmpty() {
-        assertFalse(faultsAfterATurn(true));
-        setUp();
-        assertTrue(faultsAfterATurn(false));
+    public void aSoftDipWithoutABeamReadingEndsTheOneTurn() {
+        for (boolean known : new boolean[] {false, true}) {
+            setUp();
+            unreadTurn(known, 60, 0.8 * f.dipFracPollen);
+            assertFalse(s.gateFault);
+            assertEquals(GateCrank.State.IDLE, f.gate.state());
+        }
     }
 
-    private boolean faultsAfterATurn(boolean read) {
-        feed();
-        in.fireAsked = false;
-        in.s2Falling = true;
-        step();
-        for (int i = 0; i < 300; i++) {
-            step();
+    /** The same without any dip: never a second turn, which would push out a ball nobody asked for. */
+    @Test
+    public void aTurnWithoutABeamReadingIsNeverRepeated() {
+        for (int lost : new int[] {1, 40, 60, 1000}) {
+            setUp();
+            unreadTurn(true, lost, 0.0);
+            assertEquals("lost for " + lost, lost == 1000, s.gateFault);
+            setUp();
+            unreadTurn(false, Math.max(40, lost), 0.0);
+            assertTrue("nobody knows where the finger is", s.gateFault);
+        }
+    }
+
+    /** One turn whose S2 reading is lost for the first {@code lost} loops; fails on a second turn. */
+    private void unreadTurn(boolean phaseKnown, int lost, double dipFrac) {
+        if (phaseKnown) {
+            feed();
+            in.fireAsked = false;
+            in.s2Falling = true;
+            for (int i = 0; i < 300; i++) {
+                step();
+            }
         }
         feed();
         in.fireAsked = false;
-        in.ballStaged = false;
-        in.s2Read = read;
-        for (int i = 0; i < 1000; i++) {
+        double turned = 0.0;
+        for (int i = 0; i < 1500; i++) {
+            in.s2Read = i >= lost;
+            in.ballStaged = in.s2Read;
+            in.batteryV = 12.5;
+            in.wheelRadPerS = i >= 20 && i < 34 ? W * (1.0 - dipFrac) : W;
+            in.sampledRadPerS = in.wheelRadPerS;
             step();
+            assertFalse(f.gate.state() == GateCrank.State.REVERSE && lost > 1);
+            assertFalse(f.gate.state() == GateCrank.State.RETRY);
+            turned += f.gate.power() * DT;
         }
-        return s.gateFault;
+        assertTrue("turned for " + turned, turned <= 1.2 * f.gate.nominalNectarS * f.gate.feedPower);
     }
 }
