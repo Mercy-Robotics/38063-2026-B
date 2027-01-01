@@ -13,8 +13,8 @@ What still has to be done on the robot and the field. Enter each result, then ru
 
 ## Before every match
 
-- FLOWER pipe color: all green, leave the camera FLOWER check on. Any yellow pipe, press LT in INIT (QB Auto or either
-  TeleOp) until the screen shows `FLOWER camera check: OFF`. The choice carries from AUTO into TELEOP. It goes back to on
+- FLOWER pipe color: all green, leave the camera FLOWER check on. Any yellow pipe, hold LT for 1 s in INIT (QB Auto or
+  either TeleOp) until the screen shows `FLOWER camera check: OFF`. The choice carries from AUTO into TELEOP. It goes back to on
   when the robot restarts, so read that line in every INIT.
 
 ## 1. Robot measurements (in this order)

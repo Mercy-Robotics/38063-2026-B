@@ -24,7 +24,7 @@ import org.firstinspires.ftc.teamcode.world.WorldStep;
 import org.junit.After;
 import org.junit.Test;
 
-/** LT in INIT turns the camera FLOWER check off in AUTO and TELEOP, and the choice carries into the next OpMode. */
+/** LT held 1 s in INIT turns the camera FLOWER check off in AUTO and TELEOP, and the choice carries into the next OpMode. */
 public class FlowerCheckSwitchTest {
     @After
     public void restore() {
@@ -43,17 +43,24 @@ public class FlowerCheckSwitchTest {
         return r;
     }
 
-    /** INIT, {@code presses} of LT, then START: the INIT line and the webcam's request 0.9 m in front of a FLOWER agree. */
-    private static void check(MatchRunner r, int presses, boolean on) {
+    private static void key(MatchRunner r, double downS) {
+        r.parts.gamepads.script.leftTrigger[0] = 1.0;
+        double t0 = r.robot.loopContext().tS;
+        while (r.robot.loopContext().tS - t0 < downS) {
+            r.loops(1);
+        }
+        r.parts.gamepads.script.leftTrigger[0] = 0.0;
+        r.loops(3);
+    }
+
+    /** INIT, {@code holds} of LT, then START: the INIT line and the webcam's request 0.9 m in front of a FLOWER agree. */
+    private static void check(MatchRunner r, int holds, boolean on) {
         // at a camera pitch that sees the FLOWER, and made before the key is pressed
         WorldModel world = new WorldModel(r.robot.tuningShadow(), CameraModel.fromConfigAtPitch(Math.toRadians(25.0)),
                 PartnerPreset.P0_UNKNOWN);
         r.loops(5);
-        for (int k = 0; k < presses; k++) {
-            r.parts.gamepads.script.leftTrigger[0] = 1.0;
-            r.loops(3);
-            r.parts.gamepads.script.leftTrigger[0] = 0.0;
-            r.loops(3);
+        for (int k = 0; k < holds; k++) {
+            key(r, 1.6);
         }
         StringBuilder sb = new StringBuilder();
         r.robot.initLines(sb);
@@ -74,7 +81,7 @@ public class FlowerCheckSwitchTest {
         world.update(in, s, new LoopContext());
         WebcamOutputs out = new WebcamOutputs();
         world.webcamRequest(in, s, out);
-        assertEquals(r.kind() + " after " + presses + " presses",
+        assertEquals(r.kind() + " after " + holds + " holds",
                 on ? WebcamOutputs.MODE_FLOWER_CHECK : WebcamOutputs.MODE_FIELD, out.mode);
     }
 
@@ -82,6 +89,17 @@ public class FlowerCheckSwitchTest {
     public void onByDefaultInBothModes() {
         check(auto(), 0, true);
         check(teleop(), 0, true);
+    }
+
+    /** LT is the FLOWER pull key too. */
+    @Test
+    public void aShortPressChangesNothing() {
+        for (MatchRunner r : new MatchRunner[] {auto(), teleop()}) {
+            r.loops(5);
+            key(r, 0.7);
+            key(r, 0.7);
+            check(r, 0, true);
+        }
     }
 
     @Test

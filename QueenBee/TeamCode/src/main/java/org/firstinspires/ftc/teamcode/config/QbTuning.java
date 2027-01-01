@@ -400,7 +400,7 @@ public final class QbTuning {
         public static boolean DISABLE_HOOD = false;
 
         @KineticTunable(label = "Disable FLOWER check",
-                description = "Camera FLOWER check off, for yellow FLOWER pipes. LT in INIT also flips it. false = normal; true = off.", whileRunning = false)
+                description = "Camera FLOWER check off, for yellow FLOWER pipes. Holding LT 1 s in INIT also flips it. false = normal; true = off.", whileRunning = false)
         public static boolean DISABLE_FLOWER_CHECK = false;
     }
 
