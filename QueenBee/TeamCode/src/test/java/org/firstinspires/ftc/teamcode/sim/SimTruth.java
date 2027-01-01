@@ -143,11 +143,6 @@ public final class SimTruth {
     public static final double BED_TIP_M = 0.0627;
     public static final double BED_DOWN_M = -0.1343;
     public static final double BED_HALF_Y_M = 0.205;
-    /** The mouth roller reaches this far to each side. CAD: the outer faces of its two mecanum wheels. */
-    public static final double ROLLER_HALF_Y_M = 0.1986;
-    /** Beside the roller, only the side skirts reach ball height: their front end and inner face. CAD, +/- 1.5 mm. */
-    public static final double SKIRT_X_M = 0.197;
-    public static final double SKIRT_Y_M = 0.222;
     /** The mouth roller's axle at rest (x, z). CAD. */
     public static final double ROLLER_X_M = 0.16535;
     public static final double ROLLER_Z_M = 0.10533;
