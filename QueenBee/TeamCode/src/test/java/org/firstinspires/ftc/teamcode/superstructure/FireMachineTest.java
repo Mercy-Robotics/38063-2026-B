@@ -343,4 +343,30 @@ public class FireMachineTest {
         assertTrue(f.escapement.open());
         assertEquals(GateCrank.State.IDLE, f.gate.state());
     }
+
+    /** One whole turn with a known phase: a clear beam ends it well, an unread one must not. */
+    @Test
+    public void aTurnWithoutABeamReadingIsNotTakenAsEmpty() {
+        assertFalse(faultsAfterATurn(true));
+        setUp();
+        assertTrue(faultsAfterATurn(false));
+    }
+
+    private boolean faultsAfterATurn(boolean read) {
+        feed();
+        in.fireAsked = false;
+        in.s2Falling = true;
+        step();
+        for (int i = 0; i < 300; i++) {
+            step();
+        }
+        feed();
+        in.fireAsked = false;
+        in.ballStaged = false;
+        in.s2Read = read;
+        for (int i = 0; i < 1000; i++) {
+            step();
+        }
+        return s.gateFault;
+    }
 }

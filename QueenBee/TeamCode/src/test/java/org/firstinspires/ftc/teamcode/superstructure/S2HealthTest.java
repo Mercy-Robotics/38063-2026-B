@@ -118,6 +118,15 @@ public class S2HealthTest {
     }
 
     @Test
+    public void aLostReadingStartsTheWaitsOver() {
+        S2Health h = new S2Health();
+        h.update(0.0, false, false, true, true, true);
+        h.unread();
+        h.update(h.stuckBlockedS, false, false, true, true, true);
+        assertFalse(h.faulted());
+    }
+
+    @Test
     public void aBallStagedLongThenFedCleanlyIsNotAFault() {
         S2Health h = new S2Health();
         for (double t = 0.0; t < 10.0; t += 0.5) {

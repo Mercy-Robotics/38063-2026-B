@@ -30,6 +30,8 @@ public final class FireMachine {
         public boolean countKnown;
         public BallType headType = BallType.UNKNOWN;
         public boolean s2Falling;
+        /** S2 was read this loop; without that the gate can't take it as clear. */
+        public boolean s2Read = true;
         public double wheelRadPerS;
         /** The same speed without the loop's jitter; NaN while invalid. */
         public double sampledRadPerS = Double.NaN;
@@ -119,11 +121,11 @@ public final class FireMachine {
         if (state == SuperState.Fire.FEED_ONE) {
             watchDip(in, t);
         }
-        gate.evidence(dipSeen || softDip, in.s2Fault, in.beamDoubt && in.held <= 1);
+        gate.evidence(dipSeen || softDip, in.s2Fault || !in.s2Read, in.beamDoubt && in.held <= 1);
         if (in.held == 0) {
             dipless = Math.min(dipless, noDipTurns - 1); // an empty lane; the next ball gets one turn
         }
-        gate.update(t, in.dtS, edge, in.ballStaged && !in.s2Fault);
+        gate.update(t, in.dtS, edge, (in.ballStaged || !in.s2Read) && !in.s2Fault);
         boolean turnDone = gate.takeTurnDone();
         if (gate.faulted()) {
             s.gateFault = true;

@@ -40,8 +40,9 @@ public final class QbGateTuning extends TuningOpMode {
 
     @Override
     void step() {
-        boolean edge = in.indexer.s2Blocked && !lastBlocked;
-        lastBlocked = in.indexer.s2Blocked;
+        boolean read = in.hub.chBulkOk; // without it S2 is an old reading
+        boolean edge = read && in.indexer.s2Blocked && !lastBlocked;
+        lastBlocked = read ? in.indexer.s2Blocked : lastBlocked;
         program.update(in.gamepad, tS, edge);
         out.indexer.gatePower = guard.clamp(program.gatePower());
         out.indexer.rollerPower = out.indexer.limited(guard.clamp(program.indexerPower()));

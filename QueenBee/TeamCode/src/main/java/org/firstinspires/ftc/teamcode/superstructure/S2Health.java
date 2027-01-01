@@ -95,6 +95,13 @@ public final class S2Health {
         }
     }
 
+    /** A loop without a beam reading: it proves nothing, so the waits start over. */
+    public void unread() {
+        raisedThisLoop = false;
+        passAtS = Double.NaN;
+        blockedSinceS = Double.NaN;
+    }
+
     private void raise(Why w) {
         faulted = true;
         raisedThisLoop = true;
