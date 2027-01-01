@@ -30,7 +30,8 @@ public final class ForcedPark {
      * <li>TAKEOVER: PARK asked; the shovel stows and the lift comes down (or its wait ends) before DRIVING.</li>
      * <li>RETARGET: stalled; the spot is marked blocked, a back-off, then the next spot.</li>
      * <li>PUSHING: a partner leaves no free spot; slowly sideways into the zone beside it ({@link ParkPush}).</li>
-     * <li>UNAVAILABLE: no trusted pose; the cue only, until the pose returns while a park still fits.</li>
+     * <li>UNAVAILABLE: no trusted pose; the cue only, until the pose returns while a park still fits. Standing in the zone
+     * it is PARKED instead.</li>
      * </ul> Code order is the log order: append only.
      */
     public enum State { OFF, ARMED, CUE, TAKEOVER, DRIVING, RETARGET, PARKED, STOPPED, UNAVAILABLE, PUSHING }
@@ -272,7 +273,14 @@ public final class ForcedPark {
         if (!poseKnown && active()) {
             // no pose-driven move on a bad pose
             toPose.cancel();
-            enter(State.UNAVAILABLE);
+            if (!standingInZone(s, alliance)) {
+                enter(State.UNAVAILABLE);
+            } else if (state != State.PARKED) {
+                enter(State.PARKED);
+                parkedEvent = true;
+            }
+            buildLine(leftS);
+            return;
         }
         switch (state) {
             case TAKEOVER: {
@@ -505,6 +513,15 @@ public final class ForcedPark {
         }
         double turnCap = DriveToPose.MAX_TURN * brakeS / TURN_RAMP_S;
         turn = Math.max(-turnCap, Math.min(turnCap, turn));
+    }
+
+    /**
+     * Standing in the zone: the PARK counts. With the position lost the robot stays there at zero power; the sticks back
+     * this late could still have it moving at 0:00.
+     */
+    private static boolean standingInZone(RobotState s, Alliance alliance) {
+        return ParkSpots.partlyInZone(alliance, s.xM, s.yM)
+                && StrictMath.hypot(s.vxMPerS, s.vyMPerS) < STALL_MPS;
     }
 
     private boolean stalled(RobotState s, double dt) {

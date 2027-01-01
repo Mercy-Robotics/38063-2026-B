@@ -340,6 +340,26 @@ public class ForcedParkTest {
         assertSame(ForcedPark.State.DRIVING, f.state());
     }
 
+    /** Nearly parked and standing: the sticks come back only to a robot that is not in the zone yet. */
+    @Test
+    public void trustLostWhileStandingInTheZoneStaysParked() {
+        TeleOpRig r = endgame(new TeleOpRig(), 12.0);
+        assertTrue(until(r, ForcedPark.State.DRIVING, 12.0));
+        ForcedPark f = fp(r);
+        r.pose(f.goalX() + 0.06, f.goalY(), f.goalHeading());
+        r.s.loc.trust = Trust.LOST;
+        r.step();
+        assertSame(ForcedPark.State.PARKED, f.state());
+        assertTrue(f.active());
+        assertEquals(0.0, Math.hypot(f.forward(), f.left()), 0.0);
+        // not there yet: as before
+        TeleOpRig far = endgame(new TeleOpRig(), 12.0);
+        assertTrue(until(far, ForcedPark.State.DRIVING, 12.0));
+        far.s.loc.trust = Trust.LOST;
+        far.step();
+        assertSame(ForcedPark.State.UNAVAILABLE, fp(far).state());
+    }
+
     @Test
     public void trustLostDisableAndCancelGiveTheCueOnly() {
         // trust LOST at the takeover: UNAVAILABLE, nothing drives
