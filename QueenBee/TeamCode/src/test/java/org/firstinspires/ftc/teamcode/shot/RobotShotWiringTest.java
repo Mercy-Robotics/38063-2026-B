@@ -67,6 +67,33 @@ public class RobotShotWiringTest {
         return r;
     }
 
+    /** Wheel and hood are ready for the stop: the planned spot's shot is the one the robot solves when it stands there. */
+    @Test
+    public void thePlannedStopIsSolvedForTheBallTypeOnBoard() {
+        MatchRunner r = inFront(new Recorder());
+        r.loops(20);
+        r.phase(MatchInputs.Phase.RUNNING);
+        r.loops(60);
+        ShotStep shot = r.robot.shotStep();
+        ShotInputs in = shot.inputs();
+        MechSources src = shot.sources();
+        src.wired = true;
+        src.ahead = true;
+        src.aheadXM = in.xM;
+        src.aheadYM = in.yM;
+        src.aheadHeadingRad = in.thetaRad;
+        assertEquals(BallType.UNKNOWN, in.piece);
+        ShotSolution here = r.robot.state().shot;
+        ShotSolution ahead = new ShotSolution();
+        for (int i = 0; i < 40; i++) {
+            shot.ahead(ahead);
+        }
+        assertTrue(here.feasible && ahead.feasible);
+        assertEquals(here.wheelRadPerS, ahead.wheelRadPerS, 0.005 * here.wheelRadPerS);
+        assertEquals(here.hoodRad, ahead.hoodRad, Math.toRadians(0.3));
+        assertTrue("the lift is still advised", ahead.liftAdviceScore != 0.0);
+    }
+
     @Test
     public void stepEightSolvesAndGatesEveryLoopWithoutAGateCommand() {
         Recorder rec = new Recorder();

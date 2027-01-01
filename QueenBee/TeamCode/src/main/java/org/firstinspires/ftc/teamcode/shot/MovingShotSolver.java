@@ -81,6 +81,7 @@ public final class MovingShotSolver {
     private final PieceSolve first = new PieceSolve();
     private final PieceSolve second = new PieceSolve();
     private final PieceSolve advice = new PieceSolve();
+    private boolean adviceAsked;
     private final ShotTarget hiveMiddle = new ShotTarget();
     private final ShotTarget shifted = new ShotTarget();
     private final Vec3 rel = new Vec3();
@@ -121,9 +122,10 @@ public final class MovingShotSolver {
         return surfaces[slot];
     }
 
-    /** Scores the other lift state on the next solve that can. */
+    /** Scores the other lift state on the next solve that can, an UNKNOWN ball as a POLLEN. */
     public void adviseLift() {
         liftAdviceDue = true;
+        adviceAsked = true;
     }
 
     /** True holds the target and the pose offset, so a late fix cannot move a shot that is under way. */
@@ -326,9 +328,10 @@ public final class MovingShotSolver {
         psiDotFF = !s.feasible && s.rangeM == 0.0 ? 0.0 : release.turretFeedforward(s.px + s.dx, s.py + s.dy);
         out.turretRateRadPerS = psiDotFF;
 
-        if (liftAdviceDue && !cold && !unknown && s.feasible && !lob) {
+        if (liftAdviceDue && !cold && (!unknown || adviceAsked) && s.feasible && !lob) {
             liftAdvice(in, s);
             liftAdviceDue = false;
+            adviceAsked = false;
         }
         out.liftAdviceScore = liftAdviceScore;
 

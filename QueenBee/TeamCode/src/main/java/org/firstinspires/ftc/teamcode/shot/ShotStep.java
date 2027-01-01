@@ -304,10 +304,6 @@ public final class ShotStep {
         double ax = in.axMps2;
         double ay = in.ayMps2;
         double liftM = in.liftM;
-        BallType piece = in.piece;
-        if (piece == null || piece == BallType.UNKNOWN) {
-            in.piece = BallType.POLLEN; // the likely one; the solver scores the lift only for a known ball
-        }
         in.xM = src.aheadXM;
         in.yM = src.aheadYM;
         in.thetaRad = src.aheadHeadingRad;
@@ -329,7 +325,6 @@ public final class ShotStep {
         in.axMps2 = ax;
         in.ayMps2 = ay;
         in.liftM = liftM;
-        in.piece = piece;
     }
 
     /** Counts our balls into the up CELL. While a TIP is due or under way, the aim goes to the CELL that comes up next: true then. */
