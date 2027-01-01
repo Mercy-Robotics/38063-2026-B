@@ -16,6 +16,7 @@ import org.firstinspires.ftc.teamcode.logging.AScopeView;
 import org.firstinspires.ftc.teamcode.logging.PoseSource;
 import org.firstinspires.ftc.teamcode.nav.PathResult;
 import org.firstinspires.ftc.teamcode.shot.ShotSurfaceRebuild;
+import org.firstinspires.ftc.teamcode.superstructure.Superstructure;
 import org.firstinspires.ftc.teamcode.config.Bindings;
 import org.firstinspires.ftc.teamcode.teleop.TeleOpProgram;
 import org.firstinspires.ftc.teamcode.telemetry.DsScreen;
@@ -50,6 +51,7 @@ final class TeleOpRunner extends RobotRunner {
         program = robot.teleop();
         screen = new DsScreen(robot.tuningShadow());
         screen.setGyro(robot.localization().gyroGuard());
+        screen.setSuperstructure((Superstructure) robot.hooks().superstructure);
         KineticSetup.controls(name, program.labels());
         show();
     }

@@ -10,6 +10,7 @@ import org.firstinspires.ftc.teamcode.localization.GyroGuard;
 import org.firstinspires.ftc.teamcode.localization.Trust;
 import org.firstinspires.ftc.teamcode.shot.FireReason;
 import org.firstinspires.ftc.teamcode.superstructure.SuperState;
+import org.firstinspires.ftc.teamcode.superstructure.Superstructure;
 import org.firstinspires.ftc.teamcode.teleop.Assists;
 import org.firstinspires.ftc.teamcode.teleop.DriverIntent;
 import org.firstinspires.ftc.teamcode.teleop.TargetPicker;
@@ -60,6 +61,8 @@ public final class DsScreen {
         public CharSequence alert;
         public CharSequence endgame;
         public String startChoice = "NONE";
+        /** The turret zero confirm was refused: AUTO's zero is kept. */
+        public boolean keptTurretZero;
         /** The forced park will drive the robot at the end of this OpMode. */
         public boolean forcedPark;
         /** The ball count entered in INIT (-1: none). */
@@ -82,6 +85,7 @@ public final class DsScreen {
     private final TuningView view;
     private final int[] disableSlots = new int[DISABLES.length];
     private CharSequence alert;
+    private Superstructure machines;
     private double nextS = Double.NEGATIVE_INFINITY;
     private double loopSumS;
     private double loopMaxS;
@@ -99,6 +103,11 @@ public final class DsScreen {
 
     public void setGyro(GyroGuard g) {
         in.gyro = g;
+    }
+
+    /** The machines whose refusals the screen names; null without them. */
+    public void setSuperstructure(Superstructure m) {
+        machines = m;
     }
 
     public void setSurface(String s) {
@@ -135,6 +144,7 @@ public final class DsScreen {
         d.alert = ref != Assists.Refusal.NONE ? ref.alert : alert;
         CharSequence line = intent.forcedPark().line();
         d.endgame = line.length() > 0 ? line : null;
+        d.keptTurretZero = machines != null && machines.zero.keptCarry();
         d.forcedPark = !intent.forcedPark().disabled();
         d.startChoice = intent.startChoice().label();
         d.countEntry = intent.countEntry();
@@ -266,6 +276,9 @@ public final class DsScreen {
             sb.append(s.zero.name());
             if (s.zero == SuperState.Zero.UNCONFIRMED) {
                 sb.append(" (hold RS 1 s on the ZERO stop)");
+            }
+            if (in.keptTurretZero) {
+                sb.append(" (AUTO's kept: turret is not on the ZERO stop)");
             }
         }
         newLine();
