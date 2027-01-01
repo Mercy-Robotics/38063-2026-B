@@ -231,7 +231,7 @@ public final class Superstructure implements SuperStep {
             }
             rehome.reset();
         }
-        zero.update(raw, rawValid, in.turret.rawCountsPerS / TURRET_CPR, lastTurretCmd, dt);
+        zero.update(raw, rawValid, in.turret.rawCountsPerS / TURRET_CPR, lastTurretCmd, dt, ctx.dtS);
         double turretNow = zero.valid() && rawValid ? zero.angleRad(raw) : Double.NaN;
         rehomeArgs.tagResidualRad = state.turretResidRad;
         fillRehome(in, s, started, raw, rawValid, turretNow, t, dt);
