@@ -70,6 +70,42 @@ public class ReleasePredictionTest {
         }
     }
 
+    private static ShotSolution moving(double vx, double ax) {
+        MovingShotSolverTest.Rig r = new MovingShotSolverTest.Rig().at(2.0, 0.0, 0.0);
+        r.in.vxMps = vx; // across the shot
+        r.in.axMps2 = ax;
+        r.settleLoops(20);
+        assertTrue(r.sol.feasible);
+        return r.sol;
+    }
+
+    @Test
+    public void brakingEndsAtRestAndDoesNotTurnAround() {
+        MovingShotSolverTest.Rig r = new MovingShotSolverTest.Rig().at(2.0, 0.0, 0.0);
+        r.in.vxMps = 0.15;
+        r.in.axMps2 = -1.0;
+        r.settleLoops(2);
+        assertTrue(r.solver.release.tauS > 0.15);
+        assertEquals(0.0, r.solver.release.vx, 0.0);
+        assertEquals("v^2 / 2a", r.in.xM + 0.01125, r.solver.release.x, 1e-9);
+        r.in.axMps2 = -0.2; // still rolls at the release
+        r.settleLoops(2);
+        assertEquals(0.15 - 0.2 * (r.solver.release.tauS + r.p.velTauS), r.solver.release.vx, 1e-9);
+    }
+
+    /** The turret waits at the angle for the stop. The permit comes early only if the robot really is at rest at the release. */
+    @Test
+    public void aSlowerStopThanPlannedRefusesTheEarlyPermit() {
+        ShotParams p = FireGateTest.params();
+        ShotInputs in = FireGateTest.healthy();
+        ShotSolution stop = moving(0.15, -1.0);
+        in.turretRad = stop.turretRad;
+        ShotSolution s = FireGateTest.solution(in);
+        assertTrue(FireGateTest.eval(p, in, s, FireMode.AIM_ASSIST).permit);
+        s.turretRad = moving(0.15, 0.0).turretRad; // pushed, or the wheels slip: no braking
+        FireGateTest.assertOnly(FireGateTest.eval(p, in, s, FireMode.AIM_ASSIST), FireReason.TURRET_OFF_TARGET, FireReasons.SUB_NONE);
+    }
+
     private static double sq(double v) {
         return v * v;
     }

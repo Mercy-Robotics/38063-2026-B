@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.superstructure;
 
+import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.firstinspires.ftc.teamcode.config.Tunables;
 import org.firstinspires.ftc.teamcode.config.TuningView;
 import org.firstinspires.ftc.teamcode.game.BallType;
@@ -53,7 +54,7 @@ public final class AimMachine {
     /** Shots while rolling go below this speed; faster, the robot is still on its way (m/s). */
     private static final double ROLL_MPS = 0.45;
     private static final double STILL_MPS = 0.03;
-    private static final double TURRET_LIMIT_RAD = Math.toRadians(org.firstinspires.ftc.teamcode.subsystems.Turret.SOFT_LIMIT_DEG);
+    private static final double TURRET_LIMIT_RAD = QbConfig.Turret.SOFT_LIMIT_RAD;
     public double stowDelayS = 0.5;
     public double presetPollenWheel = 237.0;
     public double presetPollenHoodRad = Math.toRadians(60.0);

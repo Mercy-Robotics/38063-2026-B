@@ -3,11 +3,12 @@ package org.firstinspires.ftc.teamcode.shot;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.firstinspires.ftc.teamcode.math.Vec3;
 
-/** The robot predicted at the ball's release, under constant acceleration. SI, frame F. */
+/** The robot predicted at the ball's release, under constant acceleration; braking ends at rest. SI, frame F. */
 final class ReleaseState {
     private static final double ALPHA_CLAMP_RAD_PER_S2 = 6.0;
     /** Times {@code sotmMaxAccelMps2}. */
     private static final double ACCEL_CLAMP_FACTOR = 1.25;
+    private static final boolean BRAKE_TO_REST = !"false".equals(System.getProperty("brakeRest"));
 
     /** From the sensor read to the release. */
     double tauS;
@@ -65,12 +66,17 @@ final class ReleaseState {
             al = 0.0;
         }
         tauS = tau;
-        x = x0 + vx0 * tau + 0.5 * ax * tau * tau;
-        y = y0 + vy0 * tau + 0.5 * ay * tau * tau;
+        // braking takes the speed to 0 and not through it to the other side
+        double along = vx0 * ax + vy0 * ay;
+        double stopS = BRAKE_TO_REST && along < 0.0 ? (vx0 * vx0 + vy0 * vy0) / -along : Double.POSITIVE_INFINITY;
+        double ta = Math.min(tau, stopS);
+        x = x0 + vx0 * ta + 0.5 * ax * ta * ta;
+        y = y0 + vy0 * ta + 0.5 * ay * ta * ta;
         theta = theta0 + w0 * tau + 0.5 * al * tau * tau;
         double tv = tau + p.velTauS;
-        vx = vx0 + ax * tv;
-        vy = vy0 + ay * tv;
+        boolean atRest = tv >= stopS;
+        vx = atRest ? 0.0 : vx0 + ax * tv;
+        vy = atRest ? 0.0 : vy0 + ay * tv;
         omega = w0 + al * tv;
         double c = StrictMath.cos(theta);
         double s = StrictMath.sin(theta);
