@@ -126,6 +126,8 @@ public final class IndexerPath {
     int count;
     /** Ball the current gate opening already let by (-1: none yet this opening). */
     private int passedThisOpening = -1;
+    /** {@link RobotTruth#padsHold}. */
+    int pads = -1;
     private boolean lastOpen;
 
     // S2 history
@@ -276,15 +278,16 @@ public final class IndexerPath {
             double want = old + b.vx * h;
             double p1 = p1(r);
             double hold = escapementHold(r);
-            if (open && passedThisOpening >= 0 && passedThisOpening != b.id && old <= p1 + 1e-9
-                    && want > Math.max(hold, old)) {
+            boolean held = pads >= 0 ? pads == 1 && old < p1 - r
+                    : open && passedThisOpening >= 0 && passedThisOpening != b.id && old <= p1 + 1e-9;
+            if (held && want > Math.max(hold, old)) {
                 if (b.vx > 0.0) {
                     indexerLoad += LOAD_HELD;
                 }
-                want = Math.max(hold, old);              // the escapement holds the next ball while the finger is open
+                want = Math.max(hold, old);              // the escapement holds the next ball
             }
             if (want > p1 && old <= p1 + 1e-9) {
-                boolean free = open && passedThisOpening < 0;
+                boolean free = open && (pads >= 0 || passedThisOpening < 0);
                 if (!free) {
                     if (b.vx > 0.0 && want > p1) {
                         indexerLoad += LOAD_HELD;

@@ -23,6 +23,11 @@ public interface RobotTruth {
     /** The gate crank CR servo's command, -1 to 1. */
     double gatePower();
 
+    /** The escapement pads hold the next ball: 1 yes, 0 no, -1 unknown (they hold it while the gate is open). */
+    default int padsHold() {
+        return -1;
+    }
+
     /** Flywheel main-shaft speed (rad/s). */
     double flywheelMainRadPerS();
 

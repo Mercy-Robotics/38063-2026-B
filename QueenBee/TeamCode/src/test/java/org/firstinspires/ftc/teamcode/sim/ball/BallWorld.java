@@ -370,6 +370,7 @@ public final class BallWorld {
             stirFloor(h);
             path.pinchS = IndexerPath.pinchS(robot.liftM());
         }
+        path.pads = robot.padsHold();
         path.step(h, endNs, robot.intakeSurfaceMps(), robot.indexerSurfaceMps(), gate, sink);
         if (endNs >= climbEndNs) {
             reachWheels(endNs);

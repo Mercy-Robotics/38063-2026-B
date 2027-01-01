@@ -193,6 +193,9 @@ public final class SimWorld {
     final RollerPlant indexer;
     final RollerPlant gate;
     final RollerPlant intake;
+    /** The pads' open stop on their servo, and the turn that brings them onto a ball (CAD: 12.81 deg is 13 mm in). */
+    private static final double PADS_OPEN_RAD = StrictMath.toRadians(0.5 * 355.0);
+    private static final double PADS_TOUCH_RAD = StrictMath.toRadians(6.0);
     /** The escapement pads' Axon (no feedback wire; the plant keeps the old visor plant's noise stream). */
     final ServoPlant escapement;
     final ShovelPlant shovel;
@@ -721,6 +724,10 @@ public final class SimWorld {
 
         @Override public double gatePower() {
             return gate.power.value;
+        }
+
+        @Override public int padsHold() {
+            return escapement.angleRad - PADS_OPEN_RAD > PADS_TOUCH_RAD ? 1 : 0;
         }
 
         @Override public double flywheelMainRadPerS() {
