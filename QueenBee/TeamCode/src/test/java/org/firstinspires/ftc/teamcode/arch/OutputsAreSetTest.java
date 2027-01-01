@@ -7,7 +7,6 @@ import org.firstinspires.ftc.teamcode.arch.SourceScan.JavaFile;
 import org.junit.Test;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -16,10 +15,6 @@ import java.util.regex.Pattern;
 
 /** An output field that a hardware class reads must be set somewhere by robot code, or the device never gets it. */
 public class OutputsAreSetTest {
-    /** Being wired on the front-range branch; remove once it merges. */
-    private static final List<String> KNOWN = Arrays.asList("WallSensorOutputs.frontArmed",
-            "WallSensorOutputs.docking");
-
     private static final Pattern FIELD = Pattern.compile(
             "(?m)^    public (?!static|transient)(?:final )?[\\w\\[\\]]+ (\\w+)\\s*(?:=[^;(]*)?;");
 
@@ -63,7 +58,6 @@ public class OutputsAreSetTest {
             }
         }
         assertTrue("the scan finds the hardware reads: " + read, read > 10);
-        unset.removeAll(KNOWN);
         assertEquals("read by a hardware class, never set by robot code", "[]", unset.toString());
     }
 
