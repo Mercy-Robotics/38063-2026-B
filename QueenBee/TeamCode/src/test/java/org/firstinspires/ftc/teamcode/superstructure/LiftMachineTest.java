@@ -91,6 +91,23 @@ public class LiftMachineTest {
     }
 
     @Test
+    public void aRaiseWithNoCountsDropsTheConfirmedZeroAndIsNotDown() {
+        in.initConfirm = true;
+        at(0.0);
+        in.initConfirm = false;
+        in.started = true;
+        in.upHold = true;
+        for (double t = 0.02; t < 2.0 * m.moveTimeoutS; t += 0.02) {
+            at(t);
+        }
+        assertFalse(m.zeroValid());
+        assertFalse(m.down());
+        assertEquals(SuperState.Lift.ZERO_UNKNOWN, m.state());
+        assertEquals(LiftMachine.Drive.OFF, m.drive());
+        assertTrue(m.noCounts());
+    }
+
+    @Test
     public void aLiftRestingOnTheBottomZerosAfterAShortLift() {
         in.started = true;
         double t = 0.0;
@@ -206,6 +223,7 @@ public class LiftMachineTest {
         in.upHold = true;
         boolean timedOut = false;
         for (double t = 0.0; t < 3.0 * m.moveTimeoutS; t += 0.02) {
+            in.rawCounts = t > 0.0 ? counts(0.05) : 0; // it counts, then jams partway
             at(t);
             timedOut |= m.refusal() == Refusal.WAIT_TIMEOUT;
             if (timedOut) {

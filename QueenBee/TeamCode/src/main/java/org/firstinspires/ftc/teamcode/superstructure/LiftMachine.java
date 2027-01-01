@@ -14,6 +14,8 @@ import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
  * </li>
  * <li>It stays down except for the MANUAL raise hold from a nearly still robot.</li>
  * <li>A move up that times out goes back down and is not retried until the ask changes.</li>
+ * <li>A move up that gets no counts in {@link #rezeroProbeS} drops the zero, even the INIT confirm's: in INIT nothing
+ * moves, so an unplugged encoder cannot be told from a lift on its stop until then.</li>
  * <li>A move down that stalls near the bottom stop, where the controller's end cap leaves too little power to finish,
  * ends as a REZERO.</li>
  * </ul>
@@ -77,6 +79,7 @@ public final class LiftMachine {
     private double heightM = Double.NaN;
     private double failedWantM = Double.NaN;
     private boolean rezeroGaveUp;
+    private long moveStartRaw;
     private long rezeroStartRaw;
     private boolean rezeroCounted;
     /** Start of the upward push; NaN: pushing down. */
@@ -227,8 +230,9 @@ public final class LiftMachine {
             drive = Drive.POSITION;
             goalM = Double.isNaN(heightM) ? downM : Math.max(SOFT_LOW_M, Math.min(SOFT_HIGH_M, heightM));
         } else {
-            if (Math.abs(want - goalM) > 1e-9) {
+            if (Math.abs(want - goalM) > 1e-9 || !in.started) {
                 sinceS = t;
+                moveStartRaw = in.rawCounts;
             }
             goalM = want;
             drive = Drive.POSITION;
@@ -239,6 +243,17 @@ public final class LiftMachine {
             stillSinceS = Double.NaN;
         } else {
             state = SuperState.Lift.MOVING;
+            // shortcut: a D-pad tap under rezeroProbeS is not judged; judge it at release if that happens on the robot
+            if (in.started && in.shovelClear && goalM > downM + atTolM && t - sinceS >= rezeroProbeS - 1e-9
+                    && Math.abs(in.rawCounts - moveStartRaw) < rezeroMoveCounts) {
+                // the reading proves nothing, so it must not pass for DOWN
+                zeroValid = false;
+                heightM = Double.NaN;
+                noCounts = true;
+                drive = Drive.OFF;
+                giveUp(t);
+                return;
+            }
             boolean stalled = still(in, t);
             if (stalled && in.started && in.shovelClear && goalM <= downM + atTolM && heightM <= downM + seatZoneM) {
                 zeroValid = false;
