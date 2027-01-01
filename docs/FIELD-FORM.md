@@ -14,8 +14,8 @@ Version on the robot: ____________  Date: ____________  Field (practice or event
 
 | # | Measure | Official | 1 | 2 | 3 |
 |---|---|---|---|---|---|
-| 1 | Red wall to blue wall | 3590 | | | |
-| 2 | Audience wall to rear wall | 3590 | | | |
+| 1 | Red wall to blue wall | left blank | | | |
+| 2 | Audience wall to rear wall | left blank | | | |
 | 3 | Top of the wall, height | 296 | | | |
 | 4 | Seam to seam across 4 whole TILES in the middle, divided by 4 | 597 | | | |
 | 5 | Red wall FLOWER: wall behind it to the center of its opening | 67 | | | |
