@@ -254,4 +254,76 @@ public class AimMachineTest {
         a.update(in);
         assertEquals(250.0, a.wheelCmdRadPerS(), 0.0);
     }
+
+    /** The stop-to-first-shot delay: at the stop the turret is already there, and hood and wheel never left their values. */
+    @Test
+    public void throughTheBrakingItAimsForTheStop() {
+        ShotSolution stop = new ShotSolution();
+        stop.feasible = true;
+        stop.turretRad = 1.0;
+        stop.hoodRad = 1.2;
+        stop.wheelRadPerS = 195.0;
+        stop.releaseTimeS = Double.NaN;
+        in.ahead = stop;
+        in.aheadTurnRad = 0.0;
+        in.track = true;
+        in.omegaRadPerS = 0.0;
+        in.stopping = true;
+        sol.trackRad = 0.6;
+        sol.turretRateRadPerS = 0.0;
+        double turret = 0.6;
+        double stopS = Double.NaN;
+        double onTargetS = Double.NaN;
+        for (int i = 0; i < 100; i++) {
+            in.tS = 0.02 * i;
+            double v = Math.max(0.0, 1.2 - 2.0 * in.tS);
+            in.robotSpeedMps = v;
+            sol.turretRad = 1.0 + 0.7 * v; // the lead for the speed it still has
+            sol.hoodRad = 1.2 - 0.2 * v;
+            sol.wheelRadPerS = 195.0 + 20.0 * v;
+            in.turretRad = turret;
+            a.update(in);
+            turret += Math.max(-0.1, Math.min(0.1, a.turretCmdRad() - turret)); // 5 rad/s
+            if (v == 0.0 && Double.isNaN(stopS)) {
+                stopS = in.tS;
+            }
+            if (Math.abs(turret - 1.0) > 0.02) {
+                onTargetS = Double.NaN;
+            } else if (Double.isNaN(onTargetS)) {
+                onTargetS = in.tS;
+            }
+            assertEquals(1.2, a.hoodCmdRad(), 0.01);
+            assertEquals(195.0, a.wheelCmdRadPerS(), 0.7);
+        }
+        assertTrue("on target " + (onTargetS - stopS) + " s after the stop", onTargetS <= stopS);
+    }
+
+    @Test
+    public void aSlowRollAimsWithTheLead() {
+        ShotSolution stop = new ShotSolution();
+        stop.feasible = true;
+        stop.turretRad = 1.0;
+        stop.hoodRad = 1.2;
+        stop.wheelRadPerS = 195.0;
+        in.ahead = stop;
+        in.aheadTurnRad = 0.0;
+        in.track = true;
+        in.robotSpeedMps = 0.35;
+        a.update(in);
+        assertEquals(0.25, a.turretCmdRad(), 1e-12);
+    }
+
+    @Test
+    public void withABallAboardTheWheelNeverRunsDown() {
+        a.update(in);
+        sol.clear();
+        in.tS = 1.0;
+        a.update(in);
+        assertTrue(a.hasShooterSetpoints());
+        assertEquals(250.0, a.wheelCmdRadPerS(), 0.0);
+        in.held = false;
+        in.tS = 5.0;
+        a.update(in);
+        assertFalse(a.hasShooterSetpoints());
+    }
 }

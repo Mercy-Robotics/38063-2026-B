@@ -19,6 +19,8 @@ public class BasicTaskExecutionTest {
     private final LoopContext ctx = new LoopContext();
     private final DriveGoal goal = new DriveGoal();
 
+    private final org.firstinspires.ftc.teamcode.io.Inputs inputs = new org.firstinspires.ftc.teamcode.io.Inputs();
+
     private void start(TaskKind kind, double x, double y) {
         start(kind, x, y, false);
     }
@@ -35,8 +37,9 @@ public class BasicTaskExecutionTest {
     }
 
     private void tick(double tS) {
+        inputs.limelight.connected = true;
         ctx.tS = tS;
-        exec.tick(null, s, ctx, new Requests(), goal);
+        exec.tick(inputs, s, ctx, new Requests(), goal);
     }
 
     @Test
@@ -162,5 +165,56 @@ public class BasicTaskExecutionTest {
         tick(0.0);
         tick(0.02);
         assertTrue("drives at the ball", goal.goalXM > s.xM);
+    }
+
+    @Test
+    public void withAGoodShotItRollsTowardTheNextPickupAndStandsWhereTheShotGetsLost() {
+        s.sup.countKnown = true;
+        s.sup.heldCount = 3;
+        s.shot.feasible = true;
+        s.shot.pMake = 0.9;
+        s.xM = 2.0;
+        s.yM = 0.5;
+        Task t = new Task();
+        t.clear();
+        t.kind = TaskKind.SHOOT;
+        t.xM = 0.8;
+        t.yM = 0.5;
+        t.headingRad = 0.0;
+        t.nextXM = 3.0;
+        t.nextYM = 0.6;
+        exec.start(t);
+        tick(0.0);
+        assertEquals(DriveGoal.MODE_PATH, goal.mode);
+        assertEquals(3.0, goal.goalXM, 1e-9);
+        assertEquals(BasicTaskExecution.ROLL_CAP, goal.speedCap, 1e-9);
+        s.shot.pMake = 0.5;
+        s.xM = 2.1;
+        tick(0.1);
+        assertEquals("a short dip does not stop it", 3.0, goal.goalXM, 1e-9);
+        tick(0.5);
+        assertEquals(DriveGoal.MODE_POSE, goal.mode);
+        assertEquals(2.1, goal.goalXM, 1e-9);
+    }
+
+    @Test
+    public void whileItBrakesItAsksForTheAimOfItsStop() {
+        s.sup.countKnown = true;
+        s.sup.heldCount = 2;
+        s.shot.feasible = true;
+        s.shot.pMake = 0.9;
+        s.xM = 2.0;
+        s.yM = 0.5;
+        s.vxMPerS = 0.4;
+        start(TaskKind.SHOOT, 0.8, 0.5);
+        inputs.limelight.connected = true;
+        Requests req = new Requests();
+        exec.tick(inputs, s, ctx, req, goal);
+        assertTrue(req.ahead && req.aheadStop);
+        assertEquals(goal.goalXM, req.aheadXM, 1e-9);
+        s.vxMPerS = 0.2;
+        req.clear();
+        exec.tick(inputs, s, ctx, req, goal);
+        assertEquals("where it really stops", 2.02, req.aheadXM, 1e-9);
     }
 }

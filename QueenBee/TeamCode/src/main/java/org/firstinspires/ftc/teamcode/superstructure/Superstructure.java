@@ -1,6 +1,5 @@
 package org.firstinspires.ftc.teamcode.superstructure;
 
-import org.firstinspires.ftc.teamcode.game.FieldFrames;
 import org.firstinspires.ftc.teamcode.RobotState;
 import org.firstinspires.ftc.teamcode.config.TuningView;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
@@ -8,6 +7,7 @@ import org.firstinspires.ftc.teamcode.core.KineticPort;
 import org.firstinspires.ftc.teamcode.core.LoopContext;
 import org.firstinspires.ftc.teamcode.drive.DockController;
 import org.firstinspires.ftc.teamcode.game.BallType;
+import org.firstinspires.ftc.teamcode.game.FieldFrames;
 import org.firstinspires.ftc.teamcode.game.RuleGuards;
 import org.firstinspires.ftc.teamcode.io.Inputs;
 import org.firstinspires.ftc.teamcode.io.MatchInputs;
@@ -310,7 +310,7 @@ public final class Superstructure implements SuperStep {
 
         fillFire(state, req, s, g, t, dt);
         fire.update(fireArgs, s);
-        if (fire.dipShot()) {
+        if (fire.dipWithoutEdge()) {
             dipShotPending = true; // the index machine already ran this loop
         }
         if (stopAll && fire.state() != SuperState.Fire.IDLE && fire.state() != SuperState.Fire.DONE
@@ -565,7 +565,6 @@ public final class Superstructure implements SuperStep {
                 : Requests.NO_COUNT_ENTRY;
         x.countCap = s2.cap(RuleGuards.MAX_CONTROL);
         x.dipShot = dipShotPending;
-        x.feedRaised = fire.feedRaised();
         x.s2Fault = s.s2Fault;
         dipShotPending = false;
     }
@@ -621,7 +620,6 @@ public final class Superstructure implements SuperStep {
             f.fireAsked = false;
         }
         f.ballStaged = s.ballStaged;
-        f.raised = lift.zeroValid() && KickerFeed.raised(lift.heightM());
         f.s2Fault = s.s2Fault;
         f.held = s.heldCount;
         f.countKnown = s.countKnown;
@@ -652,6 +650,12 @@ public final class Superstructure implements SuperStep {
 
     /** Raise for a volley when the solver scores the other height better than this. */
     public static double LIFT_GAIN = Double.parseDouble(System.getProperty("liftGain", "-9"));
+    /**
+     * The column's throw a POLLEN needs to reach the raised wheels, and a NECTAR's (m/s). 2.39 with no loss, 2.64 at the
+     * middle guess, 3.21 at the worst. MEASURE
+     */
+    public double raisePollenMps = Double.parseDouble(System.getProperty("raiseMps", "2.64"));
+    public double raiseNectarMps = raisePollenMps - 0.2;
     /** The rise and the settling (s) [est]. */
     static final double LIFT_LEAD_S = Double.parseDouble(System.getProperty("liftLead", "1.5"));
     private boolean liftUpChosen;
@@ -666,9 +670,9 @@ public final class Superstructure implements SuperStep {
         if (!volley || state.shot.nextCell) {
             volleyStartLaunches = s.launchCount; // the held balls are a new volley, at the other CELL
         }
-        // a ball that comes in late slows the throw: then the lift goes back down
-        liftUpChosen = volley && throwReaches(s, batteryV) && (liftUpChosen || s.launchCount == volleyStartLaunches
+        liftUpChosen = volley && (liftUpChosen || s.launchCount == volleyStartLaunches
                 && (soon(state.shotAhead, req) || state.shot.feasible && state.shot.liftAdviceScore > LIFT_GAIN)
+                && throwReaches(s, batteryV)
                 && interlocks.liftMove(facts) == Refusal.NONE);
         return liftUpChosen;
     }
@@ -676,7 +680,7 @@ public final class Superstructure implements SuperStep {
     /** The first ball, with every other one dragging on the rollers, still reaches the raised wheels. */
     private boolean throwReaches(SuperState s, double batteryV) {
         boolean nectar = s.queue.size() > 0 && s.queue.type(0).isNectar();
-        return KickerFeed.reachesRaised(s.limitCount(), nectar, batteryV, liftUpChosen);
+        return KickerFeed.throwMps(s.limitCount(), batteryV) >= (nectar ? raiseNectarMps : raisePollenMps); // false when NaN
     }
 
     /** The planned spot has a raised shot, and the robot is there in about the time the lift needs. */

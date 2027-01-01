@@ -15,20 +15,11 @@ public final class KickerFeed {
     /** Column top to the wheels with the lift down (m) [CAD layout]. */
     static final double CLIMB_M = 0.113;
 
-    /** The kicker's surface speed at the kick with one ball aboard, at the full forward volts (m/s) [simulated match]. MEASURE */
-    static final double ONE_BALL_MPS = 3.1;
-    /** Each ball that waits behind slows it by this share [est, 0.05 to 0.20]. MEASURE */
-    static final double DRAG_PER_WAITING_BALL = 0.12;
-    /** With more aboard the ball falls back onto the kicker and jams the gate, so the lift stays down. */
-    static final int RAISED_MAX_BALLS = 2;
-    /**
-     * The lift goes up for a throw of at least this (m/s); a NECTAR needs less. 2.39 with no loss, 2.64 at the middle
-     * guess, 3.21 at the worst. MEASURE
-     */
-    static final double RAISE_POLLEN_MPS = 2.64;
-    static final double RAISE_NECTAR_MPS = 2.44;
-    /** A volley with the lift up goes on down to this much less, so a small sag does not stop it. */
-    static final double RAISED_SLACK_MPS = 0.1;
+    /** Each ball aboard slows the indexer rollers by this share of their free speed [est]. MEASURE */
+    static final double DRAG_PER_BALL = 0.04;
+    /** The belt slips under the balls that wait: the next one at the escapement, and each one behind it [est]. MEASURE */
+    static final double DRAG_NEXT_HELD = 0.10;
+    static final double DRAG_BEHIND_HELD = 0.05;
 
     private final ShotParams params;
 
@@ -38,7 +29,8 @@ public final class KickerFeed {
 
     /** The throw of the first of {@code balls} aboard, with the others dragging on the rollers, under the forward volt limit (m/s). */
     public static double throwMps(int balls, double batteryV) {
-        return ONE_BALL_MPS * Math.min(1.0, batteryV / 12.0) * (1.0 - DRAG_PER_WAITING_BALL * Math.max(0, balls - 1));
+        double held = balls > 1 ? DRAG_NEXT_HELD + DRAG_BEHIND_HELD * (balls - 2) : 0.0;
+        return THROW_MPS * Math.min(1.0, batteryV / 12.0) * (1.0 - DRAG_PER_BALL * balls - held);
     }
 
     /** m/s; 0 = the ball falls short of the wheels. */
@@ -47,16 +39,9 @@ public final class KickerFeed {
         return Math.sqrt(Math.max(0.0, full * full - THROW_MPS * THROW_MPS * (1.0 - frac * frac)));
     }
 
-    /** The first of {@code balls} aboard gets to the raised wheels, with margin. False for a NaN battery. */
-    public static boolean reachesRaised(int balls, boolean nectar, double batteryV, boolean isUp) {
-        return balls <= RAISED_MAX_BALLS
-                && throwMps(balls, batteryV) >= (nectar ? RAISE_NECTAR_MPS : RAISE_POLLEN_MPS) - (isUp ? RAISED_SLACK_MPS : 0.0);
-    }
-
     /** False: do not fire. The lift goes down for a score (see {@code LiftMachine}), which speeds the feed up. */
-    public boolean reaches(double liftM, double frac, int balls, boolean nectar) {
-        boolean up = raised(liftM);
-        return speed(up, frac) >= params.feedMinMps && (!up || reachesRaised(balls, nectar, 12.0 * frac, true));
+    public boolean reaches(double liftM, double frac) {
+        return speed(raised(liftM), frac) >= params.feedMinMps;
     }
 
     /** Added to the measured command-to-release time, which is taken with the lift down and no sag (s). */

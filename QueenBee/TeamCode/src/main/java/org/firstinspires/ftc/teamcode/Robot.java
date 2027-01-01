@@ -549,7 +549,6 @@ public final class Robot {
         Requests r = state.requests;
         m.wired = true;
         m.ballStaged = s.ballStaged;
-        m.ballsAboard = s.limitCount();
         m.piece = s.queue.head();
         if (r.ownNectar && m.piece == BallType.UNKNOWN) {
             m.piece = BallType.OWN_NECTAR;

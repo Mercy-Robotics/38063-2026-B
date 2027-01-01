@@ -159,4 +159,19 @@ public class RulePlannerSearchTest {
         // the approach may turn to stay clear, so its distance from the ball is checked, not its y
         assertEquals("the approach pose of the ball", RulePlanner.APPROACH_M, Math.hypot(t.xM - 0.7, t.yM - 0.6), 1e-6);
     }
+
+    @Test
+    public void aShotTaskKnowsTheNextPickupToRollToward() {
+        w.heldCount = 4;
+        ball(0.7, 0.6);
+        Task t = plan();
+        assertEquals(TaskKind.SHOOT, t.kind);
+        assertFalse(t.onTheMove);
+        assertFalse(Double.isNaN(t.nextXM));
+        Task copy = new Task();
+        copy.copyFrom(t);
+        assertEquals(t.nextXM, copy.nextXM, 0.0);
+        copy.clear();
+        assertTrue(Double.isNaN(copy.nextXM));
+    }
 }

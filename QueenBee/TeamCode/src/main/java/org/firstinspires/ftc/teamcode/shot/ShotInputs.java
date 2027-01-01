@@ -84,8 +84,6 @@ public final class ShotInputs {
     // Ball and gate.
     public BallType piece = BallType.UNKNOWN;
     public boolean ballStaged;
-    /** Their drag slows the throw; an unknown count is 4. */
-    public int ballsAboard = 1;
     public boolean gateKnown;
     public double gatePhaseRad;
     public double gateRateRadPerS;
@@ -190,7 +188,6 @@ public final class ShotInputs {
         liftMoving = false;
         piece = BallType.UNKNOWN;
         ballStaged = false;
-        ballsAboard = 1;
         gateKnown = false;
         gatePhaseRad = 0.0;
         gateRateRadPerS = 0.0;

@@ -319,25 +319,4 @@ public class SuperstructureRegressionTest {
         assertTrue(Double.isNaN(c.clampHood(hood, hood, 0.0, Double.NaN, Double.NaN, ShovelPose.STOW)));
         assertFalse(c.shovelAllowed(ShovelPose.STOW, ShovelPose.STOW, 0.0, 0.0, Double.NaN, hood));
     }
-
-    /** Two balls reach the raised wheels, four do not: the robot stood there with the lift up and never fired. */
-    @Test
-    public void aBallThatComesInAfterTheLiftRoseLowersIt() {
-        SuperRig r = new SuperRig();
-        r.startTeleOp();
-        r.loop();
-        r.s().heldCount = 2;
-        r.state.shot.feasible = true;
-        r.state.shot.liftAdviceScore = 1.0;
-        r.req.ask(Goal.SCORE, Requests.Source.DRIVER);
-        for (int i = 0; i < 5; i++) {
-            r.loop();
-        }
-        assertEquals("on its way up", SuperState.Lift.MOVING, r.s().lift);
-        r.s().heldCount = 4;
-        for (int i = 0; i < 5; i++) {
-            r.loop();
-        }
-        assertEquals("the goal is the floor again", SuperState.Lift.DOWN, r.s().lift);
-    }
 }
