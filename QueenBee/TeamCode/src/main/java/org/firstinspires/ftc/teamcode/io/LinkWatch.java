@@ -40,8 +40,8 @@ public final class LinkWatch {
     private long lastFingerprint;
     private int sameCount;
     private double lastProbeS;
-    /** Loops until the next round of stops; 0 when none is due. */
-    private int stopsIn;
+    /** A round of stops is due this loop. */
+    private boolean stopsDue;
     private int nextStop;
     /** The last probe answered, but slowly: the next loop probes again, and only a fast answer restores the link. */
     private boolean confirm;
@@ -55,7 +55,7 @@ public final class LinkWatch {
         state = HubInputs.Link.LINK_OK;
         sameCount = 0;
         confirm = false;
-        stopsIn = 0;
+        stopsDue = false;
         cache.setQuarantined(OutputCache.HUB_EH, false);
     }
 
@@ -98,7 +98,7 @@ public final class LinkWatch {
         lastProbeS = tS;
         boolean slow = probeNs > PROBE_MAX_NS;
         confirm = slow && ok && !confirm;
-        stopsIn = 2;
+        stopsDue = true;
         if (slow) {
             state = HubInputs.Link.LOST_FINAL;
             return;
@@ -113,21 +113,18 @@ public final class LinkWatch {
     }
 
     /**
-     * After this loop's other outputs: while the link is lost, 0 to each motor whose last power was not 0. A round runs the
-     * loop after the loss and after each probe, so its stall does not add to theirs, and a slow write ends it: the next
-     * round starts at the next motor. {@code stopped} (the OpMode's last loop) sends every one at once.
+     * After this loop's other outputs: while the link is lost, 0 to each motor whose last power was not 0. A round runs in
+     * the loop that saw the loss and in the loop of each probe, so on a dead hub that loop stalls twice, each up to
+     * {@link #PROBE_STALL_S}. A slow write ends the round: the next one starts at the next motor. {@code stopped} (the OpMode's last loop) sends every one at once.
      */
     public void sendStops(boolean stopped, int[] channels, StopWriter motors) {
         if (!ehLost()) {
             return;
         }
-        if (stopsIn > 0) {
-            stopsIn--;
-        }
-        if (stopsIn != 1 && !stopped) {
+        if (!stopsDue && !stopped) {
             return;
         }
-        stopsIn = 0;
+        stopsDue = false;
         int first = nextStop;
         for (int i = 0; i < channels.length; i++) {
             int k = (first + i) % channels.length;
@@ -156,6 +153,6 @@ public final class LinkWatch {
         cache.setQuarantined(OutputCache.HUB_EH, true);
         lastProbeS = tS;
         sameCount = 0;
-        stopsIn = 2;
+        stopsDue = true;
     }
 }

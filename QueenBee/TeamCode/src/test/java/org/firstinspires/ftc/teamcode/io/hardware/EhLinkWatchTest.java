@@ -34,6 +34,9 @@ public class EhLinkWatchTest extends HardwareTestBase {
         indexer = new CachedMotor(indexerDev, "indexer", OutputCache.HUB_EH, false, true, 6.0, cache, faults, slow);
         liftDev = new Fakes.Motor();
         lift = new CachedMotor(liftDev, "lift", OutputCache.HUB_EH, false, true, 6.0, cache, faults, slow);
+        for (Fakes.Motor m : new Fakes.Motor[] {flyDev, indexerDev, liftDev}) {
+            m.sdkFilter = clock;
+        }
         hub.attach(new CachedOutput[0], new CachedOutput[] {flywheel}, new CachedMotor[] {flywheel, indexer, lift},
                 new Dev.Analog[0]);
     }
@@ -115,6 +118,22 @@ public class EhLinkWatchTest extends HardwareTestBase {
         hub.endOutputs(true);
         assertEquals(before + 2, indexerDev.powers.size() + liftDev.powers.size());
         assertEquals("never ran: no write to a dead hub", 0, flyDev.powers.size());
+    }
+
+    /** A short pull: the 0 after the recovery leaves the Control Hub, although the SDK just saw a 0. */
+    @Test
+    public void theRecoverySendsTheZeroAgain() {
+        feed(0.8, 0.9);
+        eh.ok = false;
+        feed(0.8, 0.9);
+        eh.ok = true;
+        int before = 0;
+        while (in.ehLink != HubInputs.Link.LINK_OK) {
+            before = indexerDev.powers.size();
+            feed(0.0, 0.0);
+        }
+        assertEquals(before + 1, indexerDev.powers.size());
+        assertEquals(0.0, lastPower(indexerDev), 0.0);
     }
 
     /** A dead hub stalls the loop on each write: one stop, then the other motor waits for the next probe. */

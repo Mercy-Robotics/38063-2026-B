@@ -17,6 +17,7 @@ final class CachedMotor extends CachedOutput {
     private final double currentAlertA;
     private boolean brake;
     private boolean runModePending;
+    private double zero = 0.0;
 
     /** {@code currentAlertA}: the over-current alert level (A) written at INIT, NaN for none. */
     CachedMotor(Dev.Motor dev, String name, int hub, boolean reversed, boolean brake, double currentAlertA,
@@ -45,14 +46,24 @@ final class CachedMotor extends CachedOutput {
     /** An exact 0 past the cache, for a hub that may be lost: not recorded as sent. */
     void stopNow() {
         try {
-            dev.setPower(0.0);
+            call(0.0);
         } catch (Throwable t) {
             fault();
         }
     }
 
+    /**
+     * The SDK (12.0.0, {@code LastKnown}) drops a power equal to the last one for 500 ms, also when the hub never got it,
+     * so the sign of 0 changes each time: -0.0 is another value to it and the same 0 on the hub. Its
+     * {@code forgetLastKnown()} would first ask a hub that may be dead for the motor mode, one more timeout.
+     */
     @Override
     void call(double value) {
+        if (value == 0.0) {
+            zero = -zero;
+            dev.setPower(zero);
+            return;
+        }
         dev.setPower(value);
     }
 
