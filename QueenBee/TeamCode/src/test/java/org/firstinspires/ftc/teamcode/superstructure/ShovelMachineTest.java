@@ -163,6 +163,117 @@ public class ShovelMachineTest {
         }
     }
 
+    /** Seated at STOW, or settled at GATE, with the noise of one seed. */
+    private ShovelPose restAt(ShovelPose p, long seed) {
+        noisy(seed);
+        seatStow();
+        if (p == ShovelPose.GATE) {
+            in.held = 4;
+            runUntil(SuperState.Shovel.GATE, 1.5);
+        }
+        for (int k = 0; k < 25; k++) {
+            step();
+        }
+        assertEquals("seed " + seed, p, m.pose());
+        return p;
+    }
+
+    /** The guards that read the pose, with the lift and the turret asked to move at a raised lift. */
+    private void assertGuards(String what, boolean mayMove) {
+        ClearanceClamp c = new ClearanceClamp();
+        double hood = Math.toRadians(60.0);
+        assertEquals(what, mayMove ? 0.12 : 0.10, c.clampLift(0.12, 0.10, 0.0, hood, m.pose(), m.pose()), 1e-9);
+        assertEquals(what, mayMove ? 0.2 : 0.0, c.clampTurret(0.2, 0.0, 0.10, Double.NaN, hood, m.pose()), 1e-9);
+        Interlocks.Facts f = new Interlocks.Facts();
+        f.zeroValid = true;
+        f.shovelPose = m.pose();
+        assertEquals(what, mayMove ? Refusal.NONE : Refusal.LIFT_SHOVEL_OUT, new Interlocks().liftMove(f));
+        assertEquals(what, m.pose() == ShovelPose.STOW ? Refusal.NONE : Refusal.SHOVEL_MOUTH_CLOSED,
+                new Interlocks().collect(f, 4));
+        assertEquals(what, mayMove, m.clearForShots());
+    }
+
+    @Test
+    public void aNoisyShovelAtRestKeepsItsPose() {
+        for (ShovelPose p : new ShovelPose[] {ShovelPose.STOW, ShovelPose.GATE}) {
+            for (long seed = 0; seed < 200; seed++) {
+                restAt(p, seed);
+                for (int k = 0; k < 500; k++) {
+                    step();
+                    assertEquals(p + " seed " + seed + " loop " + k, p, m.pose());
+                }
+                assertGuards(p + " seed " + seed, true);
+            }
+        }
+    }
+
+    /** 10 deg is seen in 3 loops (60 ms), 6 deg by the average within 0.2 s. */
+    @Test
+    public void aBailPushedOffStowIsSeen() {
+        for (double deg : new double[] {10.0, 6.0}) {
+            for (long seed = 0; seed < 200; seed++) {
+                restAt(ShovelPose.STOW, seed);
+                servoDegPerS = 0.0;
+                servoDeg = shovel.servoDegFor(180.0 - deg - 1.2);
+                int loops = 0;
+                while (m.pose() == ShovelPose.STOW && loops < 50) {
+                    step();
+                    loops++;
+                }
+                assertTrue(deg + " deg, seed " + seed + ": " + loops + " loops", loops <= (deg > 8.0 ? 3 : 10));
+                servoDegPerS = 300.0;
+            }
+        }
+    }
+
+    /**
+     * The bail is thrown down from GATE as hard as the slip hub allows, 35000 deg/s2 up to the servo's 800 deg/s alpha,
+     * starting anywhere in a loop: the guards see it within 40 ms, or 60 ms when noise
+     * hides it once.
+     */
+    @Test
+    public void aFullSpeedSwingLeavesGateInTime() {
+        int late = 0;
+        for (long seed = 0; seed < 200; seed++) {
+            restAt(ShovelPose.GATE, seed);
+            servoDegPerS = 0.0;
+            double rampS = 800.0 / 35000.0;
+            double movingS = DT * (seed % 20) / 20.0;
+            do {
+                double upS = Math.min(movingS, rampS);
+                double downDeg = 0.5 * 35000.0 * upS * upS + 800.0 * (movingS - upS);
+                servoDeg = shovel.servoDegFor(Math.max(0.0, 29.0 - downDeg));
+                step();
+                movingS += DT;
+            } while (m.pose() == ShovelPose.GATE && movingS < 1.0);
+            assertTrue("seed " + seed + ": " + (movingS - DT), movingS - DT < 0.060);
+            late += movingS - DT > 0.040 ? 1 : 0;
+            assertGuards("seed " + seed, false);
+            servoDegPerS = 300.0;
+        }
+        assertTrue("over 40 ms: " + late + " of 200", late <= 10);
+    }
+
+    /** A swing out of STOW never reads GATE on its way past. */
+    @Test
+    public void aSwingPastGateIsNotGate() {
+        for (long seed = 0; seed < 200; seed++) {
+            noisy(seed);
+            seatStow();
+            servoDegPerS = 400.0;
+            in.pullAsked = true;
+            runUntil(SuperState.Shovel.SWEEP_OUT, 0.5);
+            int loops = 0;
+            while (m.state() == SuperState.Shovel.SWEEP_OUT) {
+                step();
+                assertNotEquals("seed " + seed, ShovelPose.GATE, m.pose());
+                assertFalse("seed " + seed + " still STOW", m.pose() == ShovelPose.STOW && ++loops > 3);
+            }
+            in.pullAsked = false;
+            servoDegPerS = 300.0;
+        }
+    }
+
     @Test
     public void aStuckOrCreepingShovelIsFoundThroughTheNoise() {
         for (double speed : new double[] {0.0, 10.0}) {

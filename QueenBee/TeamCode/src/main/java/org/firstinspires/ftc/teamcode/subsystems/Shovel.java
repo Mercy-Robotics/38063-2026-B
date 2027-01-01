@@ -44,6 +44,9 @@ public final class Shovel {
      */
     public static final double STOW_HOLD_SHORT_DEG = 1.0;
 
+    /** Readings in {@link #meanAlphaRad}: 0.2 s of 20 ms loops. 10 mV of noise drops from 1.3 to 0.4 deg alpha. */
+    public static final int MEAN_READINGS = 10;
+
     private static final String[] NAMES = {
             "Shovel.STOW_SERVO_POS", "Shovel.FB_V_AT_STOW", "Shovel.FB_V_AT_INSERT"};
 
@@ -60,6 +63,9 @@ public final class Shovel {
     private double servoRateDegPerS;
     private double volts = Double.NaN;
     private boolean feedbackOk;
+    /** The last {@link #MEAN_READINGS} volts. */
+    private final double[] recentV = new double[MEAN_READINGS];
+    private int recentCount;
     private double restSinceS = Double.NaN;
     private double restSumV;
     private int restCount;
@@ -108,8 +114,11 @@ public final class Shovel {
         feedbackOk = !Double.isNaN(v) && !Double.isInfinite(v) && feedbackMapSet();
         if (feedbackOk) {
             servoDeg = servoDegAt(v);
+            recentV[recentCount % MEAN_READINGS] = v;
+            recentCount++;
         } else {
             servoDeg = Double.NaN;
+            recentCount = 0;
         }
         servoRateDegPerS = feedbackOk && !Double.isNaN(lastServoDeg) && dtS > 0.0
                 ? (servoDeg - lastServoDeg) / dtS : 0.0;
@@ -290,6 +299,18 @@ public final class Shovel {
     /** NaN when unknown. */
     public double alphaRad() {
         return Math.toRadians(alphaDeg());
+    }
+
+    /** Alpha averaged over the last {@link #MEAN_READINGS}; NaN before that many. */
+    public double meanAlphaRad() {
+        if (recentCount < MEAN_READINGS) {
+            return Double.NaN;
+        }
+        double sum = 0.0;
+        for (double v : recentV) {
+            sum += v;
+        }
+        return Math.toRadians(alphaFor(servoDegAt(sum / MEAN_READINGS)));
     }
 
     public void commandAlphaRad(double alphaRad) {
