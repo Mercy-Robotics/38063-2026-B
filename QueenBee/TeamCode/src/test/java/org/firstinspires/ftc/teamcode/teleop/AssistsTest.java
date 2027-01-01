@@ -74,6 +74,34 @@ public class AssistsTest {
     }
 
     @Test
+    public void anAssistThatDoesNotMoveEndsUntilPressedAgain() {
+        TeleOpRig r = playing(view());
+        r.pose(1.0, 0.7, 0.0);
+        r.rt(1.0).run(2.0); // held against a robot: the pose never changes
+        Assists a = r.intent().assists();
+        assertSame(Assists.Kind.NONE, a.kind());
+        assertEquals(0.0, r.maxPower(), 0.0);
+        r.run(1.0);
+        assertSame("still held", Assists.Kind.NONE, a.kind());
+        r.rt(0.0).step();
+        r.rt(1.0).step();
+        assertSame(Assists.Kind.SCORE_SPOT, a.kind());
+    }
+
+    @Test
+    public void anAssistThatNeverArrivesTimesOut() {
+        TeleOpRig r = playing(view());
+        r.rt(1.0);
+        double x = 1.0;
+        for (double t = 0.0; t < Assists.DRIVE_TIMEOUT_S + 0.5; t += TeleOpRig.DT) {
+            x = x > 1.2 ? 1.0 : x + 0.005; // shoved back and forth: it moves, and never gets there
+            r.pose(x, 0.7, 0.0);
+            r.step();
+        }
+        assertSame(Assists.Kind.NONE, r.intent().assists().kind());
+    }
+
+    @Test
     public void rtDrivesToTheNearestScoreSpot() {
         TeleOpRig r = playing(view());
         r.pose(1.0, 0.7, 0.0);
