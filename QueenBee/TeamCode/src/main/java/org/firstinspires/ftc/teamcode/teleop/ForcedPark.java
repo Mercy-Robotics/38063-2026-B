@@ -781,7 +781,10 @@ public final class ForcedPark {
         chooser.markBlocked(spot, tS);
         boolean same = StrictMath.hypot(x - takenX, y - takenY) <= SAME_ROBOT_M;
         double unseenS = tS - takenAtS;
-        if (same || unseenS >= GONE_S) {
+        // two tracks of opponents in one loop (one robot split in two, or two robots): stay clear of the nearer one
+        boolean farther = opponent && takenOpponent && tS == takenAtS
+                && Math.abs(y - s.yM) >= Math.abs(takenY - s.yM);
+        if ((same || unseenS >= GONE_S) && !farther) {
             // once driving, the first look, from farthest out, is the best: close in the camera sees only a part
             if (!same || !active() || unseenS >= ParkSpotChooser.BLOCK_HOLD_S && !push.on()) {
                 takenX = x;

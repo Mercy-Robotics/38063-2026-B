@@ -408,6 +408,23 @@ public class ForcedParkTest {
     }
 
     @Test
+    public void besideAnOpponentSeenAsTwoItClearsTheNearerOne() {
+        TeleOpRig r = endgame(new TeleOpRig(), 12.0);
+        double end = r.ctx.tS + 12.0;
+        while (r.ctx.tS < end && fp(r).state() != ForcedPark.State.DRIVING) {
+            // the same robot twice, as the camera reports it from close: the farther one comes last
+            double near = r.s.yM > ZONE_MID_Y ? ZONE_MID_Y + 0.1 : ZONE_MID_Y - 0.1;
+            double far = 2.0 * ZONE_MID_Y - near;
+            for (int spot = 0; spot < ParkSpots.COUNT; spot++) {
+                fp(r).spotTaken(spot, PARTNER_X, spot == 0 ? near : far, true, r.s, r.ctx.tS);
+            }
+            r.step();
+        }
+        double near = r.s.yM > ZONE_MID_Y ? ZONE_MID_Y + 0.1 : ZONE_MID_Y - 0.1;
+        assertTrue("clear of the nearer one", Math.abs(fp(r).goalY() - near) > 0.6);
+    }
+
+    @Test
     public void aStallRetargetsAndMarksTheSpotBlocked() {
         TeleOpRig r = endgame(new TeleOpRig(), 12.0);
         assertTrue(until(r, ForcedPark.State.DRIVING, 12.0));
