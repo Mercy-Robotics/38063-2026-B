@@ -72,9 +72,9 @@ public final class ShovelMachine {
     public double insertAlphaRad = 0.0;
     public double drainLowRad = Math.toRadians(8.5);
     // straight to the CAD's 2 mm line to the wall bracket: in the sim 40 of 40 AUTO pulls give all 4 there, as at 11 to 13
-    public double drainRad = Math.toRadians(9.9);
-    public double drainHighRad = Math.toRadians(9.9);
-    public double drainCapRad = Math.toRadians(9.9);
+    public double drainRad = Math.toRadians(13.0);
+    public double drainHighRad = Math.toRadians(13.0);
+    public double drainCapRad = Math.toRadians(13.0);
     public boolean ridingSet = false;
     public double ridingDrainRad = Math.toRadians(11.0);
     public double ridingDrainHighRad = Math.toRadians(11.5);
@@ -107,7 +107,7 @@ public final class ShovelMachine {
     public boolean matchLock = MatchLock.MATCH_LOCK;
 
     /** The staged drain's ceiling. */
-    public static final double STAGE_MAX_RAD = Math.toRadians(9.9);
+    public static final double STAGE_MAX_RAD = Math.toRadians(13.0);
 
     private static final String[] NAMES = {
             "Shovel.GATE_ALPHA_DEG", "Shovel.DRAIN_DEG", "Shovel.PULL_BENCH_PASSED"};
