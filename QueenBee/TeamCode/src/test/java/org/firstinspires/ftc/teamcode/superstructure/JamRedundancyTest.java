@@ -197,6 +197,22 @@ public class JamRedundancyTest {
         }
     }
 
+    /** The driver's own reverse straight after a stalled burst is the same stall: no second 0.2 s of it. */
+    @Test
+    public void aReverseAfterAStalledBurstIsNoNewTry() {
+        JamWatch j = settled();
+        j.reverseStallS = 0.2;
+        double t = 1.0;
+        while (!j.bursting() && t < 3.0) {
+            t = run(j, t, DT, 1.0, 0.0, true);
+        }
+        while (j.bursting()) {
+            t = run(j, t, DT, -0.4, 0.0, true);
+        }
+        run(j, t, 2 * DT, -0.4, 0.0, true);
+        assertTrue(j.faulted());
+    }
+
     /** Feeding on and off with long rests: a motor that never turned gets no new tries, one that turned does. */
     @Test
     public void restsAloneGiveNoNewTries() {

@@ -286,7 +286,11 @@ public final class JamWatch {
                 encoderSuspect = true;
                 event = Event.ENCODER_SUSPECT;
             }
+            double stillSinceS = reverseStillSinceS;
             endBurst(tS);
+            if (stalled) {
+                reverseStillSinceS = stillSinceS; // a reverse straight after it is the same stall
+            }
             result = Result.NORMAL;
         }
     }
