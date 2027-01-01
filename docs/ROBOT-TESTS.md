@@ -1,8 +1,8 @@
 # First tests on the real robot
 
-**This version may be used for steps 1 to 25, in order. Stop before step 26.** Step 25 is only
-tape measuring: it can be done at any time, also before the steps above, with any version. Step 26 waits until the measured
-values are in the code and that version is checked.
+**Steps 1 to 10 and 25 are open. Steps 11 to 24 are closed until a version with the safety fixes is released. Step 26 and
+later stay closed.** Step 25 is only tape measuring: it can be done at any time, with any version. Step 26 also waits until
+the measured values are in the code and that version is checked.
 
 Do these in order; do not skip ahead. Each step makes the next one safe. An adult is present with a hand on STOP, and
 hands stay clear. Values marked placeholder or MEASURE in the code come from here. Save live values with Kinetic
@@ -30,14 +30,14 @@ the turret may seek its stop, and the hood, escapement, and shovel move by thems
 The team loads one version at a time. At each load, run `git log -1 --format=%h` in the folder it was built from, and write
 that version and the date on this sheet: the robot does not show it. Then repeat these steps if they were already done.
 
-The team's version for steps 1 to 25 is commit `32d61ca9d4736ea69525bf722eaeb5f79ea71b4c`, not the newest main. Load it with:
+The team's version for steps 1 to 10 is commit `32d61ca9d4736ea69525bf722eaeb5f79ea71b4c`, not the newest main. Load it with:
 
 ```
 git fetch
 git checkout 32d61ca9d4736ea69525bf722eaeb5f79ea71b4c
 ```
 
-Print this sheet from that same commit. It is not for matches.
+Print the newest sheet (from main), not the one in that commit. That version is not for matches.
 
 This table starts at version 30730ead. If the robot ran an older version, or you do not know which, start again at step 1.
 
@@ -64,6 +64,11 @@ This table starts at version 30730ead. If the robot ran an older version, or you
 
 ## On blocks, no balls, low power
 
+- The Device Tester moves things from INIT on, before START.
+- A positional servo jumps to its first position at full speed and keeps holding it.
+- In QB Turret Tuning, one A after Y runs the whole turret sweep.
+- The lift and the shovel can sink with the power off.
+
 | # | With | Do | Pass |
 |---|---|---|---|
 | 1 | Kinetic Device Tester | Move each drive wheel, the intake, indexer, flywheel, gate, and both turret servos, one at a time at 0.2 power or less. Turret at mid-travel. Flywheel with no ball in the robot and safety glasses on. Not the lift, hood, escapement, or shovel yet | Each name moves only its own part, the right way. Both turret servos turn the ring the same way. Nothing creeps at 0. The indexer stays at 0.2 or less both ways (2.8 V), with power only, never velocity, on `indexer` |
@@ -78,8 +83,18 @@ This table starts at version 30730ead. If the robot ran an older version, or you
 | 8 | Device Tester, turret unpowered | Turn the turret slowly by hand from stop to stop | Counts change one way by about 25,000. No cable snags |
 | 9 | QB Turret Tuning | Turret on the -200 deg stop, hold the right stick button 1 s, turn by hand to mid-travel. The turret has no power until A starts a move. Hands off and out of its reach, then D-pad and A for one 30 deg step, then Y and A for the sweep | Right way, within 2 deg, never touches a stop. Hands and objects stay off the turret: if something holds it, press STOP and zero it again in INIT. Measure the full-power speed and set `Turret.FREE_DEG_PER_S` (the code assumes 507 deg/s, which makes the turret slower than it may need to be) |
 | 10 | Device Tester | Lift: full travel by hand at power 0, then hands off and out of its reach, and taps at 0.15 or less from mid-travel | About 721 counts in 150 mm, rising going up. Moves the commanded way |
+
+**Empty robot: press D-pad down in INIT until it shows `Balls: 0`.** The flywheel also starts when one ball is counted.
+Glasses on, nobody behind the robot, nobody reaches in before STOP and a still flywheel. In a TeleOp, press STOP within
+1:30 of START, or set `Pit.DISABLE_FORCED_PARK` to true before INIT, and back to false before step 31.
+
+**From step 16 on:** before every START, power off and check by eye that the gate finger is closed.
+
+| # | With | Do | Pass |
+|---|---|---|---|
 | 11 | QB Manual TeleOp, first START | Zero the turret in INIT as in step 9. START, then lift up and down. Hands off the turret; if something held it, press STOP and zero it again in INIT. Then drive and run the intake for 30 s, flywheel off, and read the Driver Station's last line, `Loop N ms, worst M` (the last 3 s). Write down the highest N and M | INIT moves nothing. Lift runs 2 to 148 mm without touching a stop. No servo buzzes. Turret and USB cables stay free. **Stop and tell the team** if N is over 20 or M over 40: the code counts loops over 20 and 40 ms as overruns (`LoopTimer`), and its loop budget test is 20 ms typical, 28 ms at the 95th percentile (`LoopPeriodPredictionTest`) |
 | 11a | QB Manual TeleOp, wheels clear, lift down, turret at mid-travel and not aiming, no balls | Power off: lead the plug of the Expansion Hub's data cable, or an extension, out to where no moving part reaches. Pull it and plug it in only there. If that can't be done, leave out the last part (plugging it in again with the roller running) and tell the team. START, hold the indexer running forward, then pull the cable. Film it. Press STOP, plug the cable in, and repeat with STOP pressed right after the pull | The roller stops within 3 s both times. Write down how long it ran on: no code can reach a hub with its cable out, so only the hub's own timeout stops it. Then pull the cable and plug it in again in under 1 s, with the roller running: it stops, and it turns again only on a new command |
+| 11b | QB Manual TeleOp, wheels clear, no balls | START, hold a drive stick, and pull that gamepad's plug | The wheels stop. If they do not, press STOP and tell the team |
 | 12 | QB Manual TeleOp | Before START, fix a current meter and a temperature probe to the shovel servo, to be read from outside the shovel's reach. Shovel held at STOW for 10 minutes: note current and case temperature at 0, 2, 5, and 10 minutes | Within 0.05 A of the same servo idling with no load and under 0.25 A, no buzz or hunting, case under 45 C and less than 10 C warmer |
 | 12a | QB Manual TeleOp | Shovel still at STOW, then at INSERT, drive running, flywheel off: log its feedback volts for 10 s each, and write them down. If the robot refuses INSERT, do only the STOW part | Standard deviation 10 mV or less. If it is higher, widen `seatStillBandRad` before the shovel is used |
 | 13 | QB Manual TeleOp | End a match clock, or trigger the end cut, while the shovel swings. Everyone stays clear of its swing | The bail stops where it is: no drop, no kick back. Film what it does once the OpMode ends and the servo loses power |
@@ -142,25 +157,29 @@ the gate finger is fully closed. Then start the OpMode again. The code cannot se
 | 18 | **Safety glasses, shot line clear.** Lift up, let one POLLEN, then one NECTAR roll in, one at a time, fast and then slowly, hands never closer than the ball | No ball slips out of the gap above the column, and every ball reaches the wheels, also while driving hard on a low battery (the raised lift needs about 2.45 m/s for POLLEN; the 10 V limit gives about 3.0 with one ball and 2.6 with four on an 11 V battery, both calculated). Film it: nobody has measured the drag |
 | 19 | Power off. Put a soft foam block in the indexer, hands out, then START and run it forward. Power off again to take the block out. Never a hand or a stick while it can turn | It backs up at 3 V or less and clears. A reverse that cannot turn stops within about 0.3 s, and after three tries the driver sees a jam; each new press of the reverse button tries once more. After three presses in a row that do not turn it, the next press works only after 2 s. If 3 V does not clear a real jam, tell the team: after a clean step 7a, `MAX_REVERSE_V` may go up to 4.25, never higher |
 | 20 | Gate: 20 single feeds, one ball loaded each time, with the rate from step 15. Leave out the timed turns (D-pad right in QB Gate Tuning) until 20a has passed: two balls in one turn would save a wrong rate | No `GATE_FAULT`, no double feed. After a `GATE_FAULT`, never press Y: press STOP and clear the gate as described above |
-| 20a | **QB Manual TeleOp, safety glasses, two balls loaded, lift down.** Hold RT until the first ball leaves, then let go at once, because holding it fires again. Film from the side: 5 tries with two POLLEN, 5 with a POLLEN in front of a NECTAR, and 5 with a NECTAR in front of a POLLEN. Press STOP if the gate buzzes or a ball holds it, and clear it as described above | One ball out per turn, and the gate closes every time. Write down for each try: balls out, whether the gate closed, every `GATE_FAULT`, and every second gate turn that starts by itself. Save the match log of each try, and write down the battery volts and wheel speed. After a `GATE_FAULT`, never press Y (it is for matches only): press STOP and clear the gate as described above. An empty robot with a faulted gate beam shows the same fault. Nobody knows yet whether this passes. If two balls leave even once, load and fire only one ball at a time in every later step |
+| 20a | **QB Manual TeleOp, safety glasses, two balls loaded, lift down.** Hold RT until the first ball leaves, then let go at once, because holding it fires again. Letting go of RT is not a stop: a turn that has started goes on, so STOP is the stop. RT is refused without a position fix under 1.5 s old (AprilTags in view). Film from the side: 5 tries with two POLLEN, 5 with a POLLEN in front of a NECTAR, and 5 with a NECTAR in front of a POLLEN. Press STOP if the gate buzzes or a ball holds it, and clear it as described above | One ball out per turn, and the gate closes every time. Write down for each try: balls out, whether the gate closed, every `GATE_FAULT`, and every second gate turn that starts by itself. Save the match log of each try, and write down the battery volts and wheel speed. After a `GATE_FAULT`, never press Y (it is for matches only): press STOP and clear the gate as described above. An empty robot with a faulted gate beam shows the same fault. Nobody knows yet whether this passes. If two balls leave even once, load and fire only one ball at a time in every later step |
 | 21 | **Safety glasses, shot line clear.** Shoot into a net and film at 240 fps | Feed speed (lift down and up) and command-to-release time (`Shot.CMD_TO_RELEASE_POLLEN_S`, `Shot.CMD_TO_RELEASE_NECTAR_S`, lift down) saved |
 | 21a | **Safety glasses, shot line clear.** Lift up (hold the manual raise), let the balls roll in, hands never closer than the ball, indexer at 10 V, film the ball leaving the column at 240 fps: five of each ball at 11, 12, and 13 V, one ball aboard, and only after 20a has passed also the first of four | At least 2.45 m/s for POLLEN and 2.3 m/s for NECTAR every time (it climbs 288 and 253 mm without drive). If not, do not use lift-up shots: the code lowers the lift before it fires, so nothing else changes. Save the speeds |
 
 ## On the floor and field
 
+**Empty robot: press D-pad down in INIT until it shows `Balls: 0`.** The flywheel also starts when one ball is counted.
+Glasses on, nobody behind the robot, nobody reaches in before STOP and a still flywheel. In a TeleOp, press STOP within
+1:30 of START, or set `Pit.DISABLE_FORCED_PARK` to true before INIT, and back to false before step 31.
+
 | # | Do | Pass |
 |---|---|---|
 | 22 | **Weigh the robot** | 23.0 kg or less. Enter the measured mass |
 | 23 | Drive in slow mode, then 2 m and a 90 deg turn | Every stick direction right, pods count the right way, ends inside the goal, no wheel lifts |
-| 24 | 20 hard starts and stops each way, lift down, then lift up | The shovel stays within 2 deg of STOW |
+| 24 | 20 hard starts and stops each way, lift down only: the code lowers a raised lift above 0.3 m/s | The shovel stays within 2 deg of STOW |
 | 25 | Measure the field with the form [FIELD-FORM.md](FIELD-FORM.md), walls and FLOWERs first | The form is filled in and sent to the team. The values are entered with their source ([FIELD-RUNBOOK.md](FIELD-RUNBOOK.md) section 3) |
 | 26 | Tags and webcam under event light. First note the pipeline shown in the Limelight web page, set it to another one, and start INIT | The Limelight returns to pipeline 0 (the AprilTag pipeline) and tags appear. Pose matches a taped spot and does not jump. Set `Loc.SIGMA_ANG_DEG` from the spread of the tag angles with the robot still |
 | 26a | QB Manual TeleOp after steps 14 and 26, with a second robot or a box of its size that somebody places while ours stands still. Field page open | Set `World.WALL_ROBOT_RANGE_M` to 0.6 (the simulator's value). First stand with each of the four sides in turn 0.5 to 0.9 m from a bare field wall for 2 s, because a side counts only after it has read a wall right. Then stand for 60 s with nothing near. Then put the box 0.4 m from each side in turn | Nothing near: no red robot circle from these sensors. Box: a circle on its side within 1 s, gone within 1 s after it is taken away. If a circle appears with nothing near, set it back to 0 and do step 14 again |
 | 27 | Shovel at a real FLOWER, slowly, lift down | Clears everything, balls drain. Set `PULL_BENCH_PASSED` only after this |
 | 28 | **Look at the FLOWER pipes before the first match.** The camera check is on and counts yellow pixels. If any pipe is yellow, hold LT for 1 s in INIT to turn it off, because an empty FLOWER could look full | INIT shows `FLOWER camera check: OFF` with yellow pipes, `ON` with green ones. With green pipes, an empty and a full FLOWER both read right |
-| 29 | **Safety glasses, shot line clear.** Still shots, then moving shots. Fit `Shot.ETA0_*`, `Shot.DALPHA_*`, and `Shot.DPSI_DEG`, then the `Shot.SIGMA_*` spreads ([FIELD-RUNBOOK.md](FIELD-RUNBOOK.md) section 2) | Raise `CAL_STAGE` only as each stage passes |
+| 29 | **Safety glasses, shot line clear, everybody outside the field.** QB TeleOp in AIM_ASSIST (in every INIT, hold X 1 s: 2 blips): from `CAL_STAGE` 2 on, the default AUTO_SCORE fires with no button. RT, here and in MANUAL, is refused without a position fix under 1.5 s old. Still shots, then moving shots. Fit `Shot.ETA0_*`, `Shot.DALPHA_*`, and `Shot.DPSI_DEG`, then the `Shot.SIGMA_*` spreads ([FIELD-RUNBOOK.md](FIELD-RUNBOOK.md) section 2) | Raise `CAL_STAGE` only as each stage passes |
 | 30 | Film the first HIVE tips | Tip time and spill reach taken from the video |
-| 30a | On the same film, and five hand pushes of a CELL as hard as a bumped robot would: time each from the HIVE's first movement until the CELL is at rest | Write down the longest time in seconds. It goes in `swingS` in `localization/TagUpdate.java` (3.0 now, from the simulator) |
-| 30b | QB Manual TeleOp, flywheel stopped, robot still, tags of both CELLs of one HIVE in view (four on each), Field page open. First 60 s with nobody near the HIVE, then push one CELL slowly about 10 mm and let it swing, hands clear of the tags | Write down how far the drawn pose moves in each part (cm). Still: tag fixes keep coming. Swinging: the pose moves 3 cm or less. If fixes stop on a still HIVE, raise `swingShare` in `localization/TagUpdate.java` by 0.005; if the pose follows the swing, lower it by 0.005 (0.025 now, from the simulator) |
+| 30a | On the same film, and five hand pushes of a CELL as hard as a bumped robot would, our robot off: time each from the HIVE's first movement until the CELL is at rest | Write down the longest time in seconds. It goes in `swingS` in `localization/TagUpdate.java` (3.0 now, from the simulator) |
+| 30b | QB Manual TeleOp, flywheel stopped, robot still, tags of both CELLs of one HIVE in view (four on each), Field page open. First 60 s with nobody near the HIVE, then push one CELL slowly about 10 mm with a pole, a hand on STOP, and let it swing, the pole clear of the tags | Write down how far the drawn pose moves in each part (cm). Still: tag fixes keep coming. Swinging: the pose moves 3 cm or less. If fixes stop on a still HIVE, raise `swingShare` in `localization/TagUpdate.java` by 0.005; if the pose follows the swing, lower it by 0.005 (0.025 now, from the simulator) |
 | 31 | **Not yet, and no matches: the forced park can drive into an opponent that stands on our spot. Wait for the version that fixes it.** Then, with safety glasses and the shot line clear: QB Auto on both alliances, then the forced park | No contact, ends parked before 0:00 |
-| 31a | Forced park beside a second robot, five tries each: it stands still for the whole park; then it drives slowly at ours once ours is parked | Write down, standing: how often the Driver Station says `AUTO PARK: giving a robot way` (must be 0); driving: the gap when it says so, from video. False yields: raise `YIELD_MPS` or `YIELD_MOVE_M` in `teleop/ForcedPark.java`; a yield after contact: lower them (0.15 m/s and 0.08 m now, from the simulator) |
+| 31a | **Not yet, like step 31.** Forced park beside a second robot, five tries each: it stands still for the whole park; then it drives slowly at ours once ours is parked | Write down, standing: how often the Driver Station says `AUTO PARK: giving a robot way` (must be 0); driving: the gap when it says so, from video. False yields: raise `YIELD_MPS` or `YIELD_MOVE_M` in `teleop/ForcedPark.java`; a yield after contact: lower them (0.15 m/s and 0.08 m now, from the simulator) |
