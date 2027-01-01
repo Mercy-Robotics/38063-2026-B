@@ -27,10 +27,10 @@ public final class ShotPractice {
     public static final double RANGE_M = 1.5;
     private static final int RATIOS = 81;
     private static final int ANGLES = 13;
-    public static final double ANGLE_SPAN_RAD = Math.toRadians(3.0);
+    public static final double ANGLE_SPAN_RAD = StrictMath.toRadians(3.0);
     /** How far off the ratio is expected to be, as a share of the span. */
     private static final double RATIO_SD = 0.5; // est
-    private static final double ANGLE_SD_RAD = Math.toRadians(1.5); // est
+    private static final double ANGLE_SD_RAD = StrictMath.toRadians(1.5); // est
     /** The real spread over the predicted one: unknown until stage 3. */
     private static final double[] SPREADS = {1.0, 2.0, 3.0};
     /** The share of presses that may be wrong. */
@@ -151,7 +151,7 @@ public final class ShotPractice {
                 for (int j = 0; j < ANGLES; j++) {
                     double da = baseAlpha[pc] + (shared ? 0.0 : angle(j)) - shot.dalphaRad;
                     double h = shot.vertPerVRel * dv + shot.vertPerRad * da;
-                    lp[s][i][j] += Math.log((1.0 - WRONG_PRESS) * chance(mark, h, sd, shot) + WRONG_PRESS / MARKS);
+                    lp[s][i][j] += StrictMath.log((1.0 - WRONG_PRESS) * chance(mark, h, sd, shot) + WRONG_PRESS / MARKS);
                     max = Math.max(max, lp[s][i][j]);
                 }
             }
@@ -162,7 +162,7 @@ public final class ShotPractice {
         for (double[][] spread : lp) {
             for (int i = 0; i < RATIOS; i++) {
                 for (int j = 0; j < ANGLES; j++) {
-                    double w = Math.exp(spread[i][j] - max);
+                    double w = StrictMath.exp(spread[i][j] - max);
                     sum += w;
                     r += w * ratio(i);
                     a += w * angle(j);

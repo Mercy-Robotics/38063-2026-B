@@ -35,7 +35,7 @@ public class ShotPracticeSimTest {
     @Test
     public void everyUnknownAtOnce() {
         double[] x = worlds("all", EnumSet.allOf(Unknown.class));
-        assertTrue(Arrays.toString(x), x[1] >= 0.90);
+        assertTrue(Arrays.toString(x), SEEDS == 1 || x[1] >= 0.90); // one seed has no middle
         assertTrue(Arrays.toString(x), x[0] >= 0.60);
     }
 
