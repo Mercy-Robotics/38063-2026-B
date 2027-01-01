@@ -11,6 +11,7 @@ import org.firstinspires.ftc.teamcode.autonomy.RulePlanner;
 import org.firstinspires.ftc.teamcode.sim.MatchRunner;
 import org.firstinspires.ftc.teamcode.superstructure.SuperState;
 import org.firstinspires.ftc.teamcode.teleop.Assists;
+import org.firstinspires.ftc.teamcode.world.BallKind;
 import org.firstinspires.ftc.teamcode.world.WorldView;
 
 /** Where the self-driving TELEOP's 120 s go. {@code -Dtasks=true} also prints every task as it ends. */
@@ -31,11 +32,17 @@ final class TimeBudget {
     private String ball = "";
     private int trips;
     private int single;
+    private int partLoads;
+    private int nearLeft;
+    private int crowdLeft;
     private int picked;
     private int pickups;
     private int gone;
     private double emptyS;
     private double runS;
+    private SuperState.Shovel shovelWas = SuperState.Shovel.STOW;
+    private int swings;
+    private int ontoBall;
     private int lastTruth;
     private double truthS;
     private double offAtS;
@@ -100,6 +107,7 @@ final class TimeBudget {
                 lane = p;
             }
         }
+        swing(r, s, tS);
         runS += dt;
         emptyS += truth == 0 && v > 0.15 ? dt : 0.0;
         picked += Math.max(0, truth - Math.max(0, lastTruth));
@@ -152,6 +160,7 @@ final class TimeBudget {
             }
             if (t.kind == TaskKind.SHOOT && !shooting && s.sup.heldCount > 0) {
                 trips++;
+                left(r, s, seen, tS);
                 single += r.world.balls().controlled() == 1 ? 1 : 0;
                 load += r.world.balls().controlled();
             }
@@ -193,10 +202,68 @@ final class TimeBudget {
         }
     }
 
+    /** The shovel swings out: does a real ball lie under it? */
+    void swing(MatchRunner r, RobotState s, double tS) {
+        if (s.sup.shovel == SuperState.Shovel.SWEEP_OUT && shovelWas != SuperState.Shovel.SWEEP_OUT) {
+            swings++;
+            double c = Math.cos(r.world.chassis.headingRad);
+            double n = Math.sin(r.world.chassis.headingRad);
+            for (int i = 0; i < r.world.balls().size(); i++) {
+                org.firstinspires.ftc.teamcode.sim.ball.Ball b = r.world.balls().ball(i);
+                double dx = b.x - r.world.chassis.xM;
+                double dy = b.y - r.world.chassis.yM;
+                double ahead = c * dx + n * dy;
+                if (b.where == org.firstinspires.ftc.teamcode.sim.ball.Ball.Where.FLOOR && ahead > 0.0 && ahead < 0.374 + 0.03
+                        && Math.abs(c * dy - n * dx) < 0.205 + 0.03) {
+                    ontoBall++; // also printed in AUTO, which has no summary line
+                    System.out.printf(Locale.ROOT, "SWING ONTO A BALL at %.2f: ball (%.2f, %.2f), %.2f ahead, %.2f left%n", tS, b.x, b.y, ahead, c * dy - n * dx);
+                    break;
+                }
+            }
+        }
+        shovelWas = s.sup.shovel;
+    }
+
+    /** Goes to score with room left: was a known ball close by, and did its neighbors overfill the robot? */
+    private void left(MatchRunner r, RobotState s, WorldView w, double tS) {
+        int room = RulePlanner.CAPACITY - s.sup.heldCount;
+        if (room <= 0) {
+            return;
+        }
+        partLoads++;
+        double best = 9.0;
+        int crowd = 0;
+        int near = -1;
+        for (int i = 0; i < w.ballCount(); i++) {
+            if (w.ballKind(i) != BallKind.POLLEN && w.ballKind(i) != BallKind.NECTAR_RED) {
+                continue; // the robot plays red here
+            }
+            double d = Math.hypot(w.ballXM(i) - s.xM, w.ballYM(i) - s.yM);
+            if (w.ballConf(i) >= RulePlanner.MIN_BALL_CONF && d < best) {
+                best = d;
+                near = i;
+                crowd = 0;
+                for (int j = 0; j < w.ballCount(); j++) {
+                    crowd += w.ballConf(j) >= RulePlanner.MIN_BALL_CONF
+                            && Math.hypot(w.ballXM(j) - w.ballXM(i), w.ballYM(j) - w.ballYM(i)) < 0.35 ? 1 : 0;
+                }
+            }
+        }
+        nearLeft += best < 1.2 ? 1 : 0;
+        crowdLeft += best < 1.2 && crowd > room ? 1 : 0;
+        System.out.printf(Locale.ROOT, "LEFT %.1f held %d true %d known %d nearest %.2f at (%.2f, %.2f) conf %.2f, a real ball %.2f off, %d around it%n", tS, s.sup.heldCount,
+                r.world.balls().controlled(), known(w), best, near < 0 ? 0.0 : w.ballXM(near), near < 0 ? 0.0 : w.ballYM(near), near < 0 ? 0.0 : w.ballConf(near),
+                near < 0 ? 9.0 : realOff(r, w.ballXM(near), w.ballYM(near)), crowd);
+    }
+
     /** From a pickup's ball to the nearest real one on the floor (m). */
     private static double off(MatchRunner r, Task t) {
         double bx = t.xM + RulePlanner.APPROACH_M * Math.cos(t.headingRad);
         double by = t.yM + RulePlanner.APPROACH_M * Math.sin(t.headingRad);
+        return realOff(r, bx, by);
+    }
+
+    private static double realOff(MatchRunner r, double bx, double by) {
         double best = 9.0;
         for (int i = 0; i < r.world.balls().size(); i++) {
             org.firstinspires.ftc.teamcode.sim.ball.Ball b = r.world.balls().ball(i);
@@ -234,7 +301,7 @@ final class TimeBudget {
             }
         }
         System.out.println(b);
-        System.out.printf(Locale.ROOT, "FLOW picked up %d = %.1f per min | driving empty %.1f s | trips %d, for one ball %d | pickups planned %d, ball not there %d%n",
-                picked, 60.0 * picked / Math.max(1.0, runS), emptyS, trips, single, pickups, gone);
+        System.out.printf(Locale.ROOT, "FLOW picked up %d = %.1f per min | driving empty %.1f s | trips %d, for one ball %d | pickups planned %d, ball not there %d | left part full %d, known ball under 1.2 m %d, more around it than room %d | shovel swings %d, onto a ball %d%n",
+                picked, 60.0 * picked / Math.max(1.0, runS), emptyS, trips, single, pickups, gone, partLoads, nearLeft, crowdLeft, swings, ontoBall);
     }
 }

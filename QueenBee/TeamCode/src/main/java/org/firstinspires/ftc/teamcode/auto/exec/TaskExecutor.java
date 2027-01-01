@@ -43,6 +43,8 @@ public final class TaskExecutor implements TaskExecution {
     public static final double SEEN_DWELL_S = 0.4;
     /** The pull's timeout past its planned time (s). */
     public static final double PULL_PAD_S = 3.0;
+    /** Up to the FLOWER, or back, takes at most this long (s) [est]. */
+    static final double DRIVE_IN_S = 2.0;
     /** Full speed: the planner times the leg into PARK that way. */
     public static final double INTO_PARK_CAP = 1.0;
     public static final double RELOCALIZE_DWELL_S = 0.5;
@@ -95,6 +97,8 @@ public final class TaskExecutor implements TaskExecution {
     private int fired;
     private int heldAtStart;
     private boolean shovelLeft;
+    private boolean drovenIn;
+    private double driveInS;
     private boolean upAtStart;
     private boolean upKnown;
     // the leg: corners, then the goal (RED frame)
@@ -133,6 +137,8 @@ public final class TaskExecutor implements TaskExecution {
         status = Status.RUNNING;
         phase = P_LEG;
         sub = 0;
+        drovenIn = false;
+        driveInS = 0.0;
         phaseS = 0.0;
         insideS = 0.0;
         sinceFireS = 0.0;
@@ -448,6 +454,10 @@ hold(goal);
             dockEnd(sup, req, goal);
             return;
         }
+        if (req.webcamDead && !req.sweepClearByDriver && sup.shovel == SuperState.Shovel.STOW) {
+            driveIn(f, req, goal);
+            return;
+        }
         boolean shots = dockShot() && (sup.shovel == SuperState.Shovel.DRAIN || sup.shovel == SuperState.Shovel.HOLD);
         boolean early = sup.shovel == SuperState.Shovel.STOW || sup.shovel == SuperState.Shovel.SWEEP_OUT;
         boolean purge = early && task.kind == TaskKind.FLOWER_PULL && sup.countKnown && sup.heldCount == 0
@@ -489,6 +499,27 @@ shovelLeft |= out;
         // past the limit the pull is no longer asked: the robot still backs off and stows before the next task
         if (back || phaseS > limit && !out || phaseS > limit + PULL_PAD_S || sup.shovel == SuperState.Shovel.FAULT) {
             finish(sup.heldCount > heldAtStart || back ? Status.SUCCEEDED : Status.FAILED);
+        }
+    }
+
+    /** With a dead webcam: up to the FLOWER with the roller backward and back, until our own track proves the shovel's spot empty. */
+    private void driveIn(int f, Requests req, DriveGoal goal) {
+        phaseS = 0.0;
+        driveInS += lastDt;
+        if (!drovenIn) {
+            // a corner pocket ball must go out ahead of us now: pushed out later it would land on the proven spot
+            req.ask(Goal.GENTLE_REVERSE, Requests.Source.AUTO);
+        }
+        double x = drovenIn ? PlanField.preX(f) : PlanField.dockX(f);
+        double y = drovenIn ? PlanField.preY(f) : PlanField.dockY(f);
+        pose(goal, x, y, PlanField.dockH(f), 0.5, TOL_M);
+        goal.taskKind = TaskKind.COLLECT_SEEN.ordinal(); // not the dock: that one swings the shovel out
+        boolean there = dist(x, y) < TOL_M || driveInS > DRIVE_IN_S;
+        if (there && drovenIn) {
+            finish(Status.FAILED); // no proof: leave this FLOWER
+        } else if (there) {
+            drovenIn = true;
+            driveInS = 0.0;
         }
     }
 

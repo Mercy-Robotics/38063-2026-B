@@ -130,4 +130,7 @@ public interface WorldView {
 
     /** Age of the newest webcam frame used (s; infinite when none). */
     double frameAgeS();
+
+    /** Where our own robot has just driven. */
+    SweptGround swept();
 }

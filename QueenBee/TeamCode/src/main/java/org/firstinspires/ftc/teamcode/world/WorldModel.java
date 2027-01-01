@@ -198,6 +198,7 @@ public final class WorldModel implements WorldStep {
         rearWebcam(in.rearWebcam, state, ctx);
         balls.decay(dt, auto, red, ctx.tS - lastFrameTS < CAMERA_ACTIVE_S, ctx.tS - lastRearTS < CAMERA_ACTIVE_S);
         if (state.poseTrusted) {
+            out.swept().cover(state.xM, state.yM, state.headingRad, ctx.tS);
             balls.removeUnder(state.xM, state.yM, state.headingRad, QbConfig.Size.EXTENT_FRONT_M);
         }
         countBalls(state, auto);

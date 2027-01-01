@@ -104,6 +104,8 @@ public final class Requests {
     public ShovelAsk shovel = ShovelAsk.NONE;
     /** The driver's LT hold stands for "no loose ball in the sweep". */
     public boolean sweepClearByDriver;
+    /** No webcam frame for long: a FLOWER pull first drives up to the FLOWER to prove the shovel's spot empty. Not logged. */
+    public boolean webcamDead;
     public TeleOpMode mode = TeleOpMode.AUTO_SCORE;
     /** An index into {@code TargetPicker}'s list, or {@link #NO_PICK}. */
     public int targetPick = NO_PICK;
@@ -148,6 +150,7 @@ public final class Requests {
         ownNectar = false;
         shovel = ShovelAsk.NONE;
         sweepClearByDriver = false;
+        webcamDead = false;
         mode = TeleOpMode.AUTO_SCORE;
         targetPick = NO_PICK;
         initConfirm = false;

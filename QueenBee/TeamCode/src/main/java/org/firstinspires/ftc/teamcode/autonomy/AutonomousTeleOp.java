@@ -165,7 +165,7 @@ public final class AutonomousTeleOp implements RequestSource {
         }
         if (pullFlower >= 0) {
             if (pulling(s, tS)) {
-                out.sweepClearByDriver = sweepClear(s, w);
+                out.sweepClearByDriver = sweepClear(s, w, false);
                 state = State.RUNNING;
                 return;
             }
@@ -266,6 +266,8 @@ public final class AutonomousTeleOp implements RequestSource {
         } else {
             state = State.RUNNING;
         }
+        out.sweepClearByDriver = sweepClear(s, w, false);
+        out.webcamDead = !perceptionOk;
         exec.tick(in, s, ctx, out, goal);
         nav.update(goal, s, w, drive.avoid(), intent.alliance() == Alliance.RED, tS, ctx.dtS);
     }
@@ -281,10 +283,14 @@ public final class AutonomousTeleOp implements RequestSource {
         return shovelOut || !shovelLeft;
     }
 
-    /** No tracked ball where the shovel swings out. With a dead webcam the ball memory decides: FLOWERs are all it has left. */
-    static boolean sweepClear(RobotState s, WorldView w) {
-        if (w.frameAgeS() >= WorldView.FRAME_FRESH_S && w.frameAgeS() < PERCEPTION_STALE_S) {
-            return false; // a late frame: wait for it
+    /**
+     * No tracked ball where the shovel swings out. Without a fresh webcam frame that proves nothing: then our own robot must
+     * have just driven over the spot, or {@code untouched}: only the balls set up before the match can lie there.
+     */
+    public static boolean sweepClear(RobotState s, WorldView w, boolean untouched) {
+        if (!(w.frameAgeS() < WorldView.FRAME_FRESH_S) && !untouched
+                && !w.swept().proves(s.xM, s.yM, s.headingRad, SWEEP_REACH_M)) {
+            return false;
         }
         double c = StrictMath.cos(s.headingRad);
         double sn = StrictMath.sin(s.headingRad);
