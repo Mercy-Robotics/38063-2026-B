@@ -5,7 +5,6 @@ import java.util.Arrays;
 import org.firstinspires.ftc.teamcode.auto.plan.Horizon;
 import org.firstinspires.ftc.teamcode.auto.plan.LegTimes;
 import org.firstinspires.ftc.teamcode.auto.plan.PlanResult;
-import org.firstinspires.ftc.teamcode.auto.plan.SpillFallZone;
 import org.firstinspires.ftc.teamcode.auto.plan.Task;
 import org.firstinspires.ftc.teamcode.auto.plan.TaskKind;
 import org.firstinspires.ftc.teamcode.auto.plan.TaskPlanner;
@@ -17,11 +16,9 @@ import org.firstinspires.ftc.teamcode.game.ParkSpots;
 import org.firstinspires.ftc.teamcode.game.RuleGuards;
 import org.firstinspires.ftc.teamcode.nav.avoid.StaticKeepOuts;
 import org.firstinspires.ftc.teamcode.teleop.Assists;
-import org.firstinspires.ftc.teamcode.shot.CellCount;
 import org.firstinspires.ftc.teamcode.teleop.ShotSpots;
 import org.firstinspires.ftc.teamcode.world.BallKind;
 import org.firstinspires.ftc.teamcode.world.FlowerState;
-import org.firstinspires.ftc.teamcode.world.HiveBelief;
 import org.firstinspires.ftc.teamcode.world.TrackKind;
 import org.firstinspires.ftc.teamcode.world.WorldView;
 
@@ -105,32 +102,6 @@ public final class RulePlanner implements TaskPlanner {
     /** Two balls closer than this give no useful direction (m). */
     static final double LANE_MIN_M = 0.15;
     private int laneBalls;
-    static final boolean P0 = Boolean.getBoolean("p0");
-    static final boolean P1 = Boolean.getBoolean("p1");
-    static final boolean P2 = Boolean.getBoolean("p2");
-    static final boolean P3 = Boolean.getBoolean("p3");
-    static final boolean P4 = Boolean.getBoolean("p4");
-    static final boolean P5 = Boolean.getBoolean("p5");
-    /** Both balls of a row lie this close to one wall (m). */
-    static final double WALL_ROW_M = 0.15;
-    /** Our side this far off the wall on a drive along it (m). */
-    static final double WALL_GAP_M = 0.006;
-    /** The roller's half width (m; CAD): what a drive along a wall still takes. */
-    static final double WALL_MOUTH_M = 0.1986;
-    private boolean wallRow;
-    static final boolean P7 = Boolean.getBoolean("p7");
-    static final double P2_LEFT_S = Double.parseDouble(System.getProperty("p2Left", "40"));
-    /** The balls still fall for this long after a TIP shows (G409; s) [VERIFY: film a first tip]. */
-    static final double SPILL_WAIT_S = SpillFallZone.FALL_S;
-    /** A TIP is worth this many balls in the CELL (Table 10-2: 20 against 2). */
-    static final double TIP_BALLS = 10.0;
-    /** A NECTAR's weight toward a TIP, in POLLEN ({@link CellCount}). */
-    static final double NECTAR_EQ = (double) CellCount.NECTAR_THIRDS / CellCount.POLLEN_THIRDS;
-    private int missing;
-    private double laneEq;
-    private final double[] backS = new double[WorldSnapshot.MAX_BALLS];
-    private double nextX = Double.NaN;
-    private double nextY;
     /** The roller still takes a ball this far behind the target (m) [est]. */
     static final double LANE_PAST_M = 0.15;
     /** Failed targets are skipped this long (s). */
@@ -142,9 +113,9 @@ public final class RulePlanner implements TaskPlanner {
      */
     public static final double PARK_STAGE_M = 0.30;
     /** The park is due when the time left is under the park drive plus this (s) [est]. */
-    public static final double PARK_LEAD_S = Double.parseDouble(System.getProperty("PARK_LEAD_S", "1.5"));
+    public static final double PARK_LEAD_S = 1.5;
     /** The park is due at this time left at the latest (s) [est]. */
-    public static final double PARK_MIN_LEFT_S = Double.parseDouble(System.getProperty("PARK_MIN_LEFT_S", "5.0"));
+    public static final double PARK_MIN_LEFT_S = 5.0;
     /** The straight-in and settle after the staging point (s) [est]. */
     public static final double PARK_FINISH_S = 2.0;
     /** A blocked park spot stays out of the choice this long (s) [est]. */
@@ -321,13 +292,11 @@ public final class RulePlanner implements TaskPlanner {
         boolean late = timeLeftS <= PARK_MIN_LEFT_S + SHOT_S;
         // After a failed task while holding, score first: a jammed or blocked pickup must not strand the balls.
         boolean recentFail = held >= CAPACITY - 1 && w.tS - failedAtS < SKIP_S;
-        missing = P2 && timeLeftS < P2_LEFT_S && !w.midTip && !w.tipDue ? missing(w, held) : -1;
-        boolean collect = held < COLLECT_UNTIL && !(missing == 0 && held > 0) && !late && !recentFail && pickBall(w, held, t);
+        boolean collect = held < COLLECT_UNTIL && !late && !recentFail && pickBall(w, held, t);
         if (collect) {
             double toSpot = t.durationS + bestSpot(w, t.xM, t.yM, t.headingRad, null);
             // The time the pickup adds on the way to the score spot; and the balls must still be shot before the park.
-            collect = (held == 0 || missing > 0 && missing <= 2
-                    || !(toSpot - bestSpot(w, w.xM, w.yM, w.headingRad, null) > MAX_DETOUR_S * (CAPACITY - held)))
+            collect = (held == 0 || !(toSpot - bestSpot(w, w.xM, w.yM, w.headingRad, null) > MAX_DETOUR_S * (CAPACITY - held)))
                     && timeLeftS - toSpot - SHOT_S * (held + t.count) > PARK_MIN_LEFT_S;
         }
         boolean flower = held == 0 && !late && pickFlower(w, collect ? pickScore : 0.0, t);
@@ -341,17 +310,7 @@ public final class RulePlanner implements TaskPlanner {
                 t.targetId = -1;
                 t.onTheMove = true;
             }
-            if (P7 && !roll) {
-                Task n = next;
-                n.clear();
-                if (pickBall(w, 0, n)) {
-                    nextX = n.xM;
-                    nextY = n.yM;
-                }
-            }
-            boolean spot = roll || bestSpot(w, w.xM, w.yM, w.headingRad, t) < Double.POSITIVE_INFINITY;
-            nextX = Double.NaN;
-            if (spot) {
+            if (roll || bestSpot(w, w.xM, w.yM, w.headingRad, t) < Double.POSITIVE_INFINITY) {
                 t.kind = TaskKind.SHOOT;
                 t.count = held;
                 t.expectedPts = held * CELL_PTS;
@@ -519,16 +478,6 @@ public final class RulePlanner implements TaskPlanner {
             }
         }
         boolean spill = tipLook >= 0 && w.tS - tipS < SPILL_LOOK_S;
-        if (P0 && spill && falling(w)) {
-            // no search goes toward the spill until the balls are down (G409)
-            look = -1;
-            t.clear();
-            t.kind = TaskKind.SCAN;
-            t.xM = w.xM;
-            t.yM = w.yM;
-            t.headingRad = w.headingRad;
-            return;
-        }
         if (look < 0) {
             double best = -1.0;
             for (int i = 0; i < LOOK.length; i++) {
@@ -564,7 +513,6 @@ public final class RulePlanner implements TaskPlanner {
      */
     private boolean pickFlower(WorldSnapshot w, double ballScore, Task t) {
         int pick = -1;
-        double pickBack = 0.0;
         double best = ballScore;
         if (!w.flowerToolOk) {
             return false;
@@ -580,13 +528,11 @@ public final class RulePlanner implements TaskPlanner {
                 taken |= StrictMath.hypot(w.robotX[r] - axis[0], w.robotY[r] - axis[1]) < FLOWER_ROBOT_M;
             }
             double time = legs.legTimeS(w.xM, w.yM, w.headingRad, approachX, approachY, approachH, false) + PULL_S;
-            double back = back(w, approachX, approachY, -1, CAPACITY);
-            double score = FLOWER_FULL / (time + back);
+            double score = FLOWER_FULL / (time + CYCLE_S);
             if (!taken && score > best
                     && timeLeftS - time > RuleGuards.FLOWER_UNLOCK_LEFT_S + FLOWER_LOCK_PAD_S) {
                 best = score;
                 pick = f;
-                pickBack = back;
             }
         }
         if (pick < 0) {
@@ -601,7 +547,7 @@ public final class RulePlanner implements TaskPlanner {
         t.headingRad = approachH;
         t.count = CAPACITY;
         t.expectedPts = CAPACITY * CELL_PTS;
-        t.durationS = FLOWER_FULL / best - pickBack;
+        t.durationS = FLOWER_FULL / best - CYCLE_S;
         return true;
     }
 
@@ -617,40 +563,6 @@ public final class RulePlanner implements TaskPlanner {
     }
 
     /**
-     * The POLLEN still missing, after those aboard, until the up CELL more likely tips than not by the fill belief;
-     * 0: enough is aboard.
-     */
-    int missing(WorldSnapshot w, int held) {
-        int aboard = CellCount.POLLEN_THIRDS * held + (CellCount.NECTAR_THIRDS - CellCount.POLLEN_THIRDS) * w.heldNectar;
-        for (int n = 0;; n++) {
-            double p = 0.0;
-            for (int b = 0; b < WorldView.FILL_BINS; b++) {
-                p += w.fillPmf[b] * HiveBelief.pTip(b + aboard + CellCount.POLLEN_THIRDS * n);
-            }
-            if (p >= 0.5 || n >= 8) {
-                return n;
-            }
-        }
-    }
-
-    /** The drive from ball {@code i} back to the CELL that is shot into next, and the shots (s). */
-    private double back(WorldSnapshot w, double x, double y, int i, int balls) {
-        if (!P4) {
-            return CYCLE_S;
-        }
-        double drive = i < 0 ? Double.NaN : backS[i];
-        if (Double.isNaN(drive)) {
-            boolean turning = w.midTip || w.tipDue;
-            drive = bestSpot(w, x, y, w.headingRad, null, turning ? !w.ourUpIsAudience : w.ourUpIsAudience != otherSide);
-            drive = drive < Double.POSITIVE_INFINITY ? drive : CYCLE_S;
-            if (i >= 0) {
-                backS[i] = drive;
-            }
-        }
-        return drive + SHOT_S * balls;
-    }
-
-    /**
      * The balls per second of a short route that has {@code lane} balls and is at ball {@code first} after {@code time} s,
      * and goes on to the nearest next one until the robot is full, cut where it pays best.
      */
@@ -658,7 +570,6 @@ public final class RulePlanner implements TaskPlanner {
         int room = CAPACITY - held;
         double best = 0.0;
         int n = lane;
-        double eq = laneEq;
         int cur = first;
         while (true) {
             double x = w.ballX[cur];
@@ -680,18 +591,13 @@ public final class RulePlanner implements TaskPlanner {
                     next = j;
                 }
             }
-            double value = !P3 ? Math.min(n, room) : n > room ? eq * room / n : eq;
-            if (missing > 0 && missing <= 2 && Math.min(n, room) >= missing) {
-                value += TIP_BALLS;
-            }
-            best = Math.max(best, value / (time + back(w, x, y, cur, Math.min(n, room))));
+            best = Math.max(best, Math.min(n, room) / (time + CYCLE_S));
             if (n >= room || next < 0) {
                 return best;
             }
             time += StrictMath.sqrt(nextD2) / CHAIN_MPS + PICKUP_S;
             cur = next;
             n++;
-            eq += w.ballKind[next] == WorldSnapshot.KIND_POLLEN ? 1.0 : NECTAR_EQ;
         }
     }
 
@@ -701,7 +607,6 @@ public final class RulePlanner implements TaskPlanner {
         int best = -1;
         BallKind ours = alliance == Alliance.RED ? BallKind.NECTAR_RED : BallKind.NECTAR_BLUE;
         boolean defender = hints != null && hints.defender(w.tS);
-        Arrays.fill(backS, Double.NaN);
         for (int i = 0; i < w.ballCount; i++) {
             BallKind k = BallKind.of(w.ballKind[i]);
             if (k != BallKind.POLLEN && k != ours || !(w.ballConf[i] >= MIN_BALL_CONF)) {
@@ -709,7 +614,7 @@ public final class RulePlanner implements TaskPlanner {
             }
             double bx = w.ballX[i];
             double by = w.ballY[i];
-            if (skipped(bx, by, w.tS) || P0 && falling(w) && inSpill(bx, by, w.tS)) {
+            if (skipped(bx, by, w.tS)) {
                 continue;
             }
             double busy = 0.0;
@@ -728,7 +633,6 @@ public final class RulePlanner implements TaskPlanner {
             }
             // straight at it, or in line with another ball behind it (j), which the same drive takes too
             for (int j = -1; j < w.ballCount; j++) {
-                wallRow = false;
                 if (j < 0 ? !approach(w, bx, by, null) : !lane(w, ours, i, j)) {
                     continue;
                 }
@@ -736,25 +640,14 @@ public final class RulePlanner implements TaskPlanner {
                 if (opponentNectarNear(w, ours, bx + more * StrictMath.cos(approachH), by + more * StrictMath.sin(approachH))) {
                     continue;
                 }
-                // along a wall the balls lie at the mouth's edge: count the lane from the drive line, not toward the ball
-                double lineX = wallRow && Math.abs(StrictMath.sin(approachH)) > 0.5 ? approachX : bx;
-                double lineY = wallRow && Math.abs(StrictMath.cos(approachH)) > 0.5 ? approachY : by;
-                double mouth = wallRow ? WALL_MOUTH_M : MOUTH_HALF_M;
-                int all = laneCount(w, ours, lineX, lineY, more, OPPONENT_LANE_M);
-                if (!P1 && held + all > CAPACITY) {
+                int all = laneCount(w, ours, bx, by, more, OPPONENT_LANE_M);
+                if (held + all > CAPACITY) {
                     continue;
                 }
                 double time = legs.legTimeS(w.xM, w.yM, w.headingRad, approachX, approachY, approachH, false) + PICKUP_S
                         + busy + more / CHAIN_MPS;
                 Arrays.fill(routed, false);
-                int sure = laneCount(w, ours, lineX, lineY, more, mouth);
-                laneEq = Math.max(1, sure); // none sure counts as one POLLEN
-                if (sure > 0) {
-                    laneEq = 0.0;
-                    for (int k2 = 0; k2 < w.ballCount; k2++) {
-                        laneEq += !routed[k2] ? 0.0 : w.ballKind[k2] == WorldSnapshot.KIND_POLLEN ? 1.0 : NECTAR_EQ;
-                    }
-                }
+                int sure = laneCount(w, ours, bx, by, more, MOUTH_HALF_M);
                 double score = routeScore(w, ours, j < 0 ? i : j, held, time, Math.max(1, sure));
                 if (score > bestScore) {
                     bestScore = score;
@@ -764,11 +657,7 @@ public final class RulePlanner implements TaskPlanner {
                     t.headingRad = approachH;
                     t.durationS = time;
                     t.laneM = more;
-                    // never plan to control a fifth ball (G407), and fetch only what a TIP is short of
-                    t.count = Math.min(Math.max(1, sure), CAPACITY - held);
-                    if (missing > 0 && missing <= 2) {
-                        t.count = Math.min(t.count, missing);
-                    }
+                    t.count = Math.max(1, sure);
                     laneBalls = Math.max(1, all);
                 }
             }
@@ -795,9 +684,6 @@ public final class RulePlanner implements TaskPlanner {
         if (j == i || k != BallKind.POLLEN && k != ours || !(w.ballConf[j] >= MIN_BALL_CONF) || !(d > LANE_MIN_M && d < CHAIN_M)) {
             return false;
         }
-        if (P5 && wallLane(w, i, j, dx, dy)) {
-            return true;
-        }
         double ux = dx / d;
         double uy = dy / d;
         approachX = w.ballX[i] - ux * APPROACH_M;
@@ -807,48 +693,6 @@ public final class RulePlanner implements TaskPlanner {
         double endY = w.ballY[j] - uy * (StaticKeepOuts.HALF_SIDE_M - THROUGH_M);
         return laneClear(approachX, approachY) && laneClear(0.5 * (approachX + endX), 0.5 * (approachY + endY))
                 && laneClear(endX, endY);
-    }
-
-    /** Two balls along one wall: drive beside the wall, our side just off it, the mouth's edge over the balls. */
-    private boolean wallLane(WorldSnapshot w, int i, int j, double dx, double dy) {
-        double lo = FieldConfig.FIELD_RAIL_INSET_M;
-        double hi = FieldFrames.SIZE_M - lo;
-        for (int axis = 0; axis < 2; axis++) {
-            double[] at = axis == 0 ? w.ballX : w.ballY;
-            for (int side = 0; side < 2; side++) {
-                double edge = side == 0 ? lo : hi;
-                if (!(Math.abs(at[i] - edge) < WALL_ROW_M && Math.abs(at[j] - edge) < WALL_ROW_M)) {
-                    continue;
-                }
-                double line = edge + (side == 0 ? 1.0 : -1.0) * (StaticKeepOuts.HALF_SIDE_M + WALL_GAP_M);
-                double u = Math.signum(axis == 0 ? dy : dx);
-                double back = APPROACH_M;
-                double past = StaticKeepOuts.HALF_SIDE_M - THROUGH_M;
-                double sx = axis == 0 ? line : w.ballX[i] - u * back;
-                double sy = axis == 0 ? w.ballY[i] - u * back : line;
-                double ex = axis == 0 ? line : w.ballX[j] - u * past;
-                double ey = axis == 0 ? w.ballY[j] - u * past : line;
-                if (u == 0.0 || !wallClear(sx, sy) || !wallClear(0.5 * (sx + ex), 0.5 * (sy + ey)) || !wallClear(ex, ey)) {
-                    return false;
-                }
-                approachX = sx;
-                approachY = sy;
-                approachH = axis == 0 ? u * 0.5 * StrictMath.PI : u > 0.0 ? 0.0 : StrictMath.PI;
-                wallRow = true;
-                return true;
-            }
-        }
-        return false;
-    }
-
-    /** A robot square to the walls fits here, clear of the FLOWERs that stand against them. */
-    private static boolean wallClear(double x, double y) {
-        double r = StaticKeepOuts.HALF_SIDE_M + ShotSpots.FLOWER_KEEP_OUT_M;
-        return StaticKeepOuts.insideField(x, y, StaticKeepOuts.HALF_SIDE_M)
-                && StrictMath.hypot(x - FieldConfig.FLOWER_RED_WALL_AXIS_X_M, y - FieldConfig.FLOWER_RED_WALL_AXIS_Y_M) > r
-                && StrictMath.hypot(x - FieldConfig.FLOWER_REAR_AXIS_X_M, y - FieldConfig.FLOWER_REAR_AXIS_Y_M) > r
-                && StrictMath.hypot(x - FieldConfig.FLOWER_BLUE_WALL_AXIS_X_M, y - FieldConfig.FLOWER_BLUE_WALL_AXIS_Y_M) > r
-                && StrictMath.hypot(x - FieldConfig.FLOWER_AUDIENCE_AXIS_X_M, y - FieldConfig.FLOWER_AUDIENCE_AXIS_Y_M) > r;
     }
 
     /** The turned robot fits here. */
@@ -892,21 +736,6 @@ public final class RulePlanner implements TaskPlanner {
         return false;
     }
 
-    /** A CELL is tipping or just did: its balls are still in the air (G409). */
-    private boolean falling(WorldSnapshot w) {
-        double since = w.tS - tipS;
-        return since < SPILL_WAIT_S || w.midTip && !(since < CellCount.NEXT_CELL_S);
-    }
-
-    /** On the floor under the CELL that spills: the one still up before the flip, the other one after it. */
-    private boolean inSpill(double x, double y, double tS) {
-        boolean audience = lastUpAudience != (tS - tipS < SPILL_WAIT_S);
-        double cx = alliance == Alliance.BLUE ? FieldConfig.HIVE_BLUE_CENTER_X_M : FieldConfig.HIVE_RED_CENTER_X_M;
-        double cy = FieldFrames.HALF_M + (audience ? -FieldConfig.HIVE_AIM_OUT_M : FieldConfig.HIVE_AIM_OUT_M);
-        return StrictMath.hypot(x - cx, y - cy) < SpillFallZone.RADIUS_M;
-    }
-
-    private final Task next = new Task();
     private double approachX;
     private double approachY;
     private double approachH;
@@ -975,14 +804,9 @@ public final class RulePlanner implements TaskPlanner {
 
     /** The fastest free score spot from (x, y, h), written into {@code t} when given; returns its drive time (+inf: none). */
     private double bestSpot(WorldSnapshot w, double x, double y, double h, Task t) {
-        return bestSpot(w, x, y, h, t, w.ourUpIsAudience != otherSide);
-    }
-
-    private double bestSpot(WorldSnapshot w, double x, double y, double h, Task t, boolean audienceUp) {
-        spots.setAudienceUp(audienceUp);
+        spots.setAudienceUp(w.ourUpIsAudience != otherSide);
         spots.update(alliance);
         double best = Double.POSITIVE_INFINITY;
-        double bestCost = Double.POSITIVE_INFINITY;
         int pick = -1;
         boolean faceClaimed = hints != null && hints.partnerFace(w.tS);
         for (int i = 0; i < ShotSpots.COUNT; i++) {
@@ -997,11 +821,7 @@ public final class RulePlanner implements TaskPlanner {
                     time += w.robotStationaryS[r] > 0.5 ? SPOT_BUSY_STILL_S : SPOT_BUSY_MOVING_S;
                 }
             }
-            // and the drive on from the spot to the next ball
-            double cost = Double.isNaN(nextX) ? time
-                    : time + legs.legTimeS(spots.x(i), spots.y(i), spots.heading(i), nextX, nextY, spots.heading(i), false);
-            if (cost < bestCost) {
-                bestCost = cost;
+            if (time < best) {
                 best = time;
                 pick = i;
             }

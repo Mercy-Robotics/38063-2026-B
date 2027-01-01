@@ -14,11 +14,17 @@ public final class S2Health {
     public double passToEdgeS = 1.5;
     /** Misses in a row that mean "stuck clear". */
     public int stuckClearCount = 2;
+    /**
+     * Shots by the wheel dip alone, with no S2 edge between them, that mean "stuck clear". One happens on a healthy beam:
+     * a ball rests with a hole on it, at most 9 of 100 times. Four in a row is under 1 match in 100 at 50 shots.
+     */
+    public int dipFaultCount = 4;
     /** Blocked this long after a gate turn means "stuck blocked" (s). */
     public double stuckBlockedS = 3.0;
 
     private double passAtS = Double.NaN;
     private int misses;
+    private int dips;
     /** The first gate turn while S2 has stayed blocked; NaN when none. */
     private double turnBlockedSinceS = Double.NaN;
     /** This gate turn has seen S2 clear. */
@@ -39,7 +45,10 @@ public final class S2Health {
         if (faulted) {
             return;
         }
-        if (dipWithoutEdge) {
+        if (s2Rising) {
+            dips = 0;
+        }
+        if (dipWithoutEdge && ++dips >= dipFaultCount) {
             raise(Why.DIP_WITHOUT_EDGE);
             return;
         }
@@ -87,6 +96,7 @@ public final class S2Health {
         why = Why.NONE;
         passAtS = Double.NaN;
         misses = 0;
+        dips = 0;
         turnBlockedSinceS = Double.NaN;
     }
 
