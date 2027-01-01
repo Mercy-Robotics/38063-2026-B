@@ -235,8 +235,8 @@ public class HoleBeamTest {
     }
 
     @Test
-    public void aSecondFallSoonAfterIsTheSameBall() {
-        for (double gapS : new double[] {0.04, 0.08}) {
+    public void oneGateTurnCountsOneBallOut() {
+        for (double gapS : new double[] {0.04, 0.08, 0.3}) {
             setUp();
             known(3);
             in.s2Blocked = true;
@@ -249,8 +249,55 @@ public class HoleBeamTest {
             step();
             beam(false);
             step();
-            assertEquals("gap " + gapS, gapS < m.sameBallS ? 2 : 1, s.heldCount);
+            assertEquals("gap " + gapS, 2, s.heldCount);
         }
+    }
+
+    /** The lane runs for the whole turn, so the next ball reaches the beam and shows it a hole after its wall. */
+    @Test
+    public void theNextBallRollingUpInTheSameFeedIsNotCountedOut() {
+        for (int piece = 0; piece < 2; piece++) {
+            int full = piece == 0 ? 4 : 3;
+            for (int turn = 0; turn < 5; turn++) {
+                double[] q = BeamHoles.turn(turn);
+                for (int deg = 0; deg < 360; deg++) {
+                    setUp();
+                    double r = radius(piece);
+                    double rest = Math.toRadians(deg);
+                    in.s2Blocked = true;
+                    known(full);
+                    in.feeding = true;
+                    beam(false); // the fed ball leaves
+                    step();
+                    double short_ = 0.12;
+                    for (int i = 0; i < 25; i++) {
+                        short_ = Math.max(0.0, short_ - 0.007);
+                        beam(BeamHoles.blocks(piece, r, q, rest - short_ / r, restDs(piece) + short_));
+                        step();
+                    }
+                    in.feeding = false;
+                    run(0.2);
+                    assertEquals("piece " + piece + " turn " + turn + " deg " + deg, full - 1, s.heldCount);
+                }
+            }
+        }
+    }
+
+    @Test
+    public void aBallStillAtTheGateAfterTheLastCountedOneIsCounted() {
+        known(1);
+        in.s2Blocked = true;
+        step();
+        in.feeding = true;
+        beam(false);
+        step();
+        run(0.1);
+        beam(true); // one that S1 never saw
+        step();
+        run(0.2);
+        in.feeding = false;
+        run(0.2);
+        assertEquals(1, s.heldCount);
     }
 
     @Test
@@ -271,8 +318,9 @@ public class HoleBeamTest {
         assertFalse(s.ballStaged);
     }
 
+    /** A ball stuck short of the gate looks like an empty lane: the count stays, and it is tried again. */
     @Test
-    public void twoGateTurnsWithNothingOutMakeTheCountUnknownThenAPurgeEmptiesIt() {
+    public void twoGateTurnsWithNothingOutRunThePurgeWhichNeverEmptiesACount() {
         known(2);
         run(0.5);
         feed(0.4);
@@ -286,9 +334,9 @@ public class HoleBeamTest {
         assertEquals("the purge runs by itself, the intake does not", 0.0, m.intakePower(), 0.0);
         run(m.purgeS + 0.1);
         assertTrue(s.countKnown);
-        assertEquals(0, s.heldCount);
+        assertEquals("a quiet beam is no proof", 2, s.heldCount);
         run(1.0);
-        assertFalse(s.ballStaged);
+        assertTrue("tried again", s.ballStaged);
     }
 
     @Test

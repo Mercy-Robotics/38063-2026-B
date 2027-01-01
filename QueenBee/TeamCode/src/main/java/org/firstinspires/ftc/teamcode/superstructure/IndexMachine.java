@@ -19,7 +19,9 @@ import org.firstinspires.ftc.teamcode.game.BallType;
  * balls counted, one is staged all the same. {@link #unseenTries} gate turns on it with nothing out make the count
  * unknown.</li>
  * <li>Unknown count: a COLLECT, or by itself with balls counted, first runs the lane back and then forward for
- * {@link #purgeS}. If S2 sees nothing, the robot is empty.</li>
+ * {@link #purgeS}. With nothing counted a quiet S2 means empty; a count above 0 it never takes away, because a ball
+ * stuck short of the gate, or one the purge did not turn far enough, looks the same.</li>
+ * <li>One gate turn counts at most one ball out: the lane runs all turn long, and the next ball shows S2 its holes.</li>
  * </ul>
  */
 public final class IndexMachine {
@@ -76,8 +78,6 @@ public final class IndexMachine {
     public double purgeSkipS = 0.25;
     /** This much forward lane drive (s at full power) with S2 clear brings the front ball to the gate. */
     public double holeS = 0.35;
-    /** S2 moving again this soon after a fall is the same ball's next hole (s). A gate turn takes far longer. */
-    public double sameBallS = 0.06;
     /** The purge first turns the lane back this long, so that a hole leaves the beam (s). */
     public double purgeBackS = 0.06;
     /** Gate turns on an unseen ball with nothing out before the count is unknown. */
@@ -102,10 +102,7 @@ public final class IndexMachine {
     /** The lane's forward drive with S2 clear (power x s). */
     private double clearRunS;
     private boolean unseenAtGate;
-    private double fellS = Double.NaN;
     private boolean wasFeeding;
-    /** When the last feed ran, until its outcome is judged; NaN after. */
-    private double feedS = Double.NaN;
     private boolean fedUnseen;
     private boolean fedOut;
     private int unseenMisses;
@@ -129,9 +126,7 @@ public final class IndexMachine {
         lastS = Double.NaN;
         clearRunS = 0.0;
         unseenAtGate = false;
-        fellS = Double.NaN;
         wasFeeding = false;
-        feedS = Double.NaN;
         fedUnseen = false;
         unseenMisses = 0;
         pass.reset();
@@ -201,13 +196,7 @@ public final class IndexMachine {
             fedUnseen = unseenAtGate;
             fedOut = false;
         }
-        wasFeeding = in.feeding;
-        boolean fell = in.s2Falling && in.feeding;
-        boolean sameBall = t - fellS < sameBallS; // false when NaN
-        if (fell) {
-            fellS = t;
-        }
-        if (fell && !sameBall) {
+        if (in.s2Falling && in.feeding && !fedOut) {
             purgeDirty = true;
             if (s.countKnown) {
                 s.queue.removeHead();
@@ -224,10 +213,11 @@ public final class IndexMachine {
         }
         if (in.s2Rising) {
             purgeDirty = true;
-            if (s.countKnown && s.heldCount == 0 && !sameBall) {
-                s.queue.addAtMouth(BallType.UNKNOWN, t, BallQueue.Source.S1);
-                s.heldCount = 1;
-            }
+        }
+        // a ball that nothing counted: S2 rises, or still shows it when the turn ends (in a turn, holes make S2 rise)
+        if (!in.feeding && (in.s2Rising || wasFeeding && in.s2Blocked) && s.countKnown && s.heldCount == 0) {
+            s.queue.addAtMouth(BallType.UNKNOWN, t, BallQueue.Source.S1);
+            s.heldCount = 1;
         }
         if (s.countKnown && s.heldCount < s.queue.size()) {
             s.heldCount = s.queue.size();
@@ -251,9 +241,7 @@ public final class IndexMachine {
             }
             if (t - purgeStartS >= purgeS) {
                 if (!purgeDirty) {
-                    s.queue.clear();
-                    s.heldCount = 0;
-                    s.countKnown = true;
+                    s.countKnown = true; // 0 with nothing counted, else the old count
                 }
                 purgeStartS = Double.NaN;
             }
@@ -329,15 +317,13 @@ public final class IndexMachine {
             unseenMisses = 0;
         }
         fedOut |= ballOut;
-        if (in.feeding) {
-            feedS = t;
-        } else if (t - feedS >= sameBallS) { // false when NaN; the dip's count comes a loop after the feed
-            feedS = Double.NaN;
+        if (wasFeeding && !in.feeding) { // the dip's count comes in this first loop after the turn
             if (fedUnseen && !fedOut && !in.s2Fault && s.countKnown && ++unseenMisses >= unseenTries) {
                 unseenMisses = 0;
-                s.countKnown = false; // the gate turned and nothing left: the purge finds out
+                s.countKnown = false; // the gate turned and nothing left: the purge turns the lane back and looks again
             }
         }
+        wasFeeding = in.feeding;
         if (in.s2Blocked || in.feeding || ballIn || !s.countKnown || s.heldCount == 0
                 || in.reverseRoller || in.gentleReverse || in.reverseIndexer) {
             clearRunS = 0.0;
