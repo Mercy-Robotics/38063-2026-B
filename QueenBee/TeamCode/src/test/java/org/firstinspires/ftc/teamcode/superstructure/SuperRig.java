@@ -24,6 +24,7 @@ final class SuperRig {
     final LoopContext ctx = new LoopContext();
 
     SuperRig() {
+        GateCrank.forgetLeftOpen();
         state.tuning = new TuningShadow();
         connectAll(true);
         in.hub.ehLink = HubInputs.Link.LINK_OK;

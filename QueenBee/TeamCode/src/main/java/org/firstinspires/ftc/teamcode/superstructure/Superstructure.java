@@ -136,6 +136,7 @@ public final class Superstructure implements SuperStep {
         s.clear();
         index.reset(s);
         escapement.reset();
+        gate.restore();
         aim.reset();
         lift.reset();
         shovel.reset(tS);
@@ -839,6 +840,14 @@ public final class Superstructure implements SuperStep {
         }
         ip = intakeJam.apply(t, ip);
         xp = indexerJam.apply(t, xp);
+        // an open gate holds no ball back from the wheel: forward only in a feed, or after the driver's retry
+        if (xp > 0.0 && !gate.mayPush() && !fire.feeding()) {
+            xp = 0.0;
+            // with no ball at the gate no turn can close it: ask the driver to look ("Y to retry")
+            if (mech.enabled && !mech.ehStale && gate.state() == GateCrank.State.IDLE && !s.ballStaged) {
+                gate.fault();
+            }
+        }
         mech.intakePower = eh.lost() ? 0.0 : ip;
         mech.indexerPower = eh.lost() ? 0.0 : xp;
         mech.gatePower = gate.power();

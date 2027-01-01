@@ -51,7 +51,15 @@ public final class GateCrank {
     private static final String[] NAMES = {"Gate.FEED_POWER", "Gate.TURN_POLLEN_S", "Gate.TURN_NECTAR_S"};
     private final Tunables tunables = new Tunables(NAMES);
 
+    /**
+     * The finger was last seen not closed. Static, so that the next OpMode knows it too; a power-off or a hand loses it,
+     * and then only an eye can tell.
+     */
+    private static boolean leftOpen;
+
     private State state = State.IDLE;
+    /** The driver cleared a fault: the lane may push at an open gate until the next turn. */
+    private boolean driverRetry;
     private Event event = Event.NONE;
     private double phase;
     private boolean phaseKnown;
@@ -101,7 +109,25 @@ public final class GateCrank {
         return true;
     }
 
+    /** A new OpMode: a gate left part open is not closed, and nobody knows where the finger is. */
+    public void restore() {
+        if (leftOpen) {
+            phase = releasePhase;
+            phaseKnown = false;
+        }
+    }
+
+    public static void forgetLeftOpen() {
+        leftOpen = false;
+    }
+
+    /** The indexer may push forward outside a turn. */
+    public boolean mayPush() {
+        return closed() || driverRetry;
+    }
+
     private void startTurn(double tS) {
+        driverRetry = false;
         state = State.TURNING;
         stateSinceS = tS;
         edgeSeen = false;
@@ -241,6 +267,7 @@ public final class GateCrank {
             // the phase estimate never runs away
             phase = Math.min(phase, 1.0);
         }
+        leftOpen = !closed();
     }
 
     /**
@@ -297,6 +324,7 @@ public final class GateCrank {
         power = 0.0;
         indexerOverride = Double.NaN;
         event = Event.GATE_FAULT;
+        leftOpen = true;
     }
 
     /** The driver wants another try. Nobody knows where the finger is: {@link #closed} stays false until a turn ends. */
@@ -305,6 +333,7 @@ public final class GateCrank {
             state = State.IDLE;
             phase = releasePhase;
             phaseKnown = false;
+            driverRetry = true;
         }
     }
 
@@ -320,6 +349,7 @@ public final class GateCrank {
         }
         power = 0.0;
         indexerOverride = Double.NaN;
+        leftOpen = !closed();
     }
 
     public State state() {

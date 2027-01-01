@@ -18,6 +18,40 @@ public class SuperstructureRegressionTest {
     private static final double DT = 0.02;
 
     /** START in MANUAL with no count entered: the wheel waits for a counted ball or an asked shot. */
+    /** An OpMode that ends in a turn: the next one pushes no ball at the gate until the driver has looked. */
+    @Test
+    public void aGateLeftOpenIsNotClosedInTheNextOpMode() {
+        SuperRig first = new SuperRig();
+        SuperRig next = new SuperRig();
+        first.startTeleOp();
+        first.loop();
+        assertTrue(first.sup.gate.feed(first.ctx.tS, false));
+        first.loop();
+        next.sup.reset(next.state, 0.0);
+        assertFalse(next.sup.gate.closed());
+        next.startTeleOp();
+        for (int i = 0; i < 30; i++) {
+            next.req.clear();
+            next.req.ask(Goal.COLLECT, Requests.Source.DRIVER);
+            next.loop();
+            assertTrue("loop " + i, next.out.indexer.rollerPower <= 0.0);
+        }
+        assertTrue("the driver is told", next.s().gateFault);
+        next.req.clear();
+        next.req.ask(Goal.EJECT_INDEXER, Requests.Source.DRIVER);
+        next.loop();
+        assertFalse(next.s().gateFault);
+        boolean fed = false;
+        for (int i = 0; i < 30; i++) {
+            next.req.clear();
+            next.req.ask(Goal.COLLECT, Requests.Source.DRIVER);
+            next.loop();
+            fed |= next.out.indexer.rollerPower > 0.0;
+        }
+        assertTrue("after the retry the lane feeds", fed);
+        GateCrank.forgetLeftOpen();
+    }
+
     @Test
     public void anUnknownCountDoesNotSpinTheWheelByItself() {
         SuperRig r = new SuperRig();

@@ -3,6 +3,9 @@
 # Format: <class after org.firstinspires.ftc.teamcode.>#<field> -- <reason>. Nested classes use $.
 # A line may be added only with a reason a reviewer accepts; MatchDefaultsTest fails on an unlisted static and on a stale line.
 
+# A gate left part open is a fact about the machine, which the next OpMode must know.
+superstructure.GateCrank#leftOpen -- the finger is where the last OpMode left it; carrying it over is the intent
+
 # App-process latch: Kinetic registration runs once per app process on purpose.
 kinetic.KineticSetup#done -- once-per-process latch for Kinetic.tunables; carrying it across OpModes is the intent
 

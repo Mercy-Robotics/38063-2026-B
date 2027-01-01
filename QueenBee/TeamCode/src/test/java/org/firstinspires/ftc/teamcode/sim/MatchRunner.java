@@ -9,6 +9,7 @@ import org.firstinspires.ftc.teamcode.core.KineticPort;
 import org.firstinspires.ftc.teamcode.core.NanoSource;
 import org.firstinspires.ftc.teamcode.io.MatchInputs;
 import org.firstinspires.ftc.teamcode.shot.ShotSurfaceSource;
+import org.firstinspires.ftc.teamcode.superstructure.GateCrank;
 
 /**
  * One sim run: {@link SimWorld}, {@link SimTiming}, {@link SimParts}, and the real {@link Robot}. No wall clock, so
@@ -35,6 +36,7 @@ public final class MatchRunner {
     private long loops;
 
     public MatchRunner(SimWorld.Options options, SimTiming.Mode mode, KineticPort kinetic, RobotHooks hooks) {
+        GateCrank.forgetLeftOpen(); // a new match: no earlier test's gate
         world = new SimWorld(options);
         IoCostTable costs = options.costTable != null ? options.costTable : IoCostTable.load();
         timing = new SimTiming(mode, costs, options.seed);
