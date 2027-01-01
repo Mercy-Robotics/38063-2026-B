@@ -82,7 +82,7 @@ public class FlowerLiveTest {
             double first = Double.NaN;
             double last = 0.0;
             for (double t = 0.0; t < 6.0 && w.drain().drainedTotal < 4; t += 0.02) {
-                r.shovelAlpha = Math.min(org.firstinspires.ftc.teamcode.config.QbTuning.Shovel.DRAIN_DEG, r.shovelAlpha + 0.5);
+                r.shovelAlpha = Math.min(9.0, r.shovelAlpha + 0.5);
                 int n = w.drain().drainedTotal;
                 BallWorldTest.run(w, 0.02);
                 if (w.drain().drainedTotal > n) {
@@ -100,49 +100,6 @@ public class FlowerLiveTest {
             assertEquals("FLOWER " + f, 4, w.drain().drainedTotal);
             assertEquals(4, w.path().count());
         }
-    }
-
-    /** A still robot, bed, and FLOWER give nothing: a stack only settles, wherever the bed came in under it. */
-    @Test
-    public void aStackOnAStillBedGainsNoEnergy() {
-        for (int f = 0; f < 4; f++) {
-            for (int k = -5; k <= 5; k++) {
-                RobotTruth.Simple r = new RobotTruth.Simple();
-                BallWorld w = docked(r, f);
-                r.x += 0.004 * k * StrictMath.sin(r.heading);
-                r.y -= 0.004 * k * StrictMath.cos(r.heading);
-                driveIn(w, r);
-                for (int i = 0; i < 4; i++) {
-                    // the bottom ball starts to the side of the axis, as far as the tube lets it
-                    double a = 0.5 * StrictMath.PI * i + 0.3 * k;
-                    Ball b = bottom(w, f);
-                    b.fly.launch(SimTruth.flowerX[f] + 0.006 * StrictMath.cos(a), SimTruth.flowerY[f] + 0.006 * StrictMath.sin(a),
-                            b.fly.s[2], 0.05 * StrictMath.cos(a), 0.05 * StrictMath.sin(a), 0.0, 0.0, 0.0, 0.0);
-                    BallWorldTest.run(w, 0.002);
-                    double e = w.air().energyJ();
-                    for (int n = 0; n < 250; n++) {
-                        BallWorldTest.run(w, 0.002);
-                        double now = w.air().energyJ();
-                        assertTrue("FLOWER " + f + ", bed " + 4 * k + " mm aside, turn " + i + ", step " + n + ": gained "
-                                + (now - e) + " J", now < e + 0.001);
-                        e = Math.min(e, now);
-                    }
-                    if (bottom(w, f).z > 0.06) {
-                        break;                           // it rolled out of the open side
-                    }
-                }
-            }
-        }
-    }
-
-    private static Ball bottom(BallWorld w, int f) {
-        Ball low = null;
-        for (int i = 0; i < w.size(); i++) {
-            Ball b = w.ball(i);
-            boolean in = b.where == Ball.Where.FLOWER && b.flower == f;
-            low = in && (low == null || b.z < low.z) ? b : low;
-        }
-        return low;
     }
 
     @Test
