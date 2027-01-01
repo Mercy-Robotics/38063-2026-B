@@ -30,7 +30,8 @@ public final class ForcedPark {
      * <li>TAKEOVER: PARK asked; the shovel stows and the lift comes down (or its wait ends) before DRIVING.</li>
      * <li>RETARGET: stalled; the spot is marked blocked, a back-off, then the next spot.</li>
      * <li>PUSHING: a partner leaves no free spot; slowly sideways into the zone beside it ({@link ParkPush}).</li>
-     * <li>UNAVAILABLE: no trusted pose; the cue only, until the pose returns while a park still fits.</li>
+     * <li>UNAVAILABLE: no trusted pose; the cue only, until the pose returns while a park still fits. Standing in the zone
+     * it is PARKED instead.</li>
      * </ul> Code order is the log order: append only.
      */
     public enum State { OFF, ARMED, CUE, TAKEOVER, DRIVING, RETARGET, PARKED, STOPPED, UNAVAILABLE, PUSHING }
@@ -72,6 +73,8 @@ public final class ForcedPark {
     public static final double WALL_TURN_GAP_M = 0.05;
     /** Closer to the spot than this the turn never waits (m). */
     private static final double WALL_TURN_NEAR_M = 0.5;
+    /** Against a wall before a turn, at least this much of the drive points off it. */
+    private static final double WALL_OFF_SHARE = 0.2;
     /** The turn ramps to 0 over this long (s). */
     public static final double TURN_RAMP_S = 0.3;
     /** The longest TAKEOVER wait for the lift; then the park drives under the lift-up caps, around the HIVE (s). */
@@ -272,7 +275,14 @@ public final class ForcedPark {
         if (!poseKnown && active()) {
             // no pose-driven move on a bad pose
             toPose.cancel();
-            enter(State.UNAVAILABLE);
+            if (!standingInZone(s, alliance)) {
+                enter(State.UNAVAILABLE);
+            } else if (state != State.PARKED) {
+                enter(State.PARKED);
+                parkedEvent = true;
+            }
+            buildLine(leftS);
+            return;
         }
         switch (state) {
             case TAKEOVER: {
@@ -458,29 +468,42 @@ public final class ForcedPark {
         toPose.step(s.xM, s.yM, s.headingRad, s.vxMPerS, s.vyMPerS, key, dt);
         fwd = toPose.forward();
         left = toPose.left();
-        turn = state == State.DRIVING && leavingWall(s) ? 0.0 : toPose.turn();
+        turn = toPose.turn();
+        if (state == State.DRIVING) {
+            leaveWall(s);
+        }
         if (push.on() && (state == State.DRIVING || state == State.RETARGET)) {
             capWallward(s);
         }
         endCap(key, leftS);
     }
 
-    /** Against a field wall, far from the spot, and driving off that wall: the turn waits until the corners clear it. */
-    private boolean leavingWall(RobotState s) {
-        double dx = goalX - s.xM;
-        double dy = goalY - s.yM;
-        double d = StrictMath.hypot(dx, dy);
-        if (!(d > WALL_TURN_NEAR_M)) {
-            return false;
+    /** Against a field wall, far from the spot, and not at its heading: off the wall first, and the turn waits. */
+    private void leaveWall(RobotState s) {
+        if (!(StrictMath.hypot(goalX - s.xM, goalY - s.yM) > WALL_TURN_NEAR_M)
+                || Math.abs(FieldFrames.wrapRad(goalH - s.headingRad)) <= PARKED_TOL_RAD) {
+            return;
         }
-        double c = Math.abs(StrictMath.cos(s.headingRad));
-        double sn = Math.abs(StrictMath.sin(s.headingRad));
-        double near = StaticKeepOuts.HALF_SIDE_M * (c + sn) + WALL_TURN_GAP_M;
-        return offWall(s.xM, dx / d, near) || offWall(s.yM, dy / d, near);
-    }
-
-    private static boolean offWall(double at, double dir, double near) {
-        return at < near && dir > 0.2 || at > FieldFrames.SIZE_M - near && dir < -0.2;
+        double c = StrictMath.cos(s.headingRad);
+        double sn = StrictMath.sin(s.headingRad);
+        double near = StaticKeepOuts.HALF_SIDE_M * (Math.abs(c) + Math.abs(sn)) + WALL_TURN_GAP_M;
+        double px = c * fwd - sn * left;
+        double py = sn * fwd + c * left;
+        double off = WALL_OFF_SHARE * StrictMath.hypot(px, py);
+        boolean atX = s.xM < near || s.xM > FieldFrames.SIZE_M - near;
+        boolean atY = s.yM < near || s.yM > FieldFrames.SIZE_M - near;
+        if (!atX && !atY) {
+            return;
+        }
+        if (atX) {
+            px = s.xM < near ? Math.max(px, off) : Math.min(px, -off);
+        }
+        if (atY) {
+            py = s.yM < near ? Math.max(py, off) : Math.min(py, -off);
+        }
+        fwd = c * px + sn * py;
+        left = -sn * px + c * py;
+        turn = 0.0;
     }
 
     /** Takes the power toward the wall above {@link ParkPush#wallwardCap} off the command. */
@@ -505,6 +528,15 @@ public final class ForcedPark {
         }
         double turnCap = DriveToPose.MAX_TURN * brakeS / TURN_RAMP_S;
         turn = Math.max(-turnCap, Math.min(turnCap, turn));
+    }
+
+    /**
+     * Standing in the zone: the PARK counts. With the position lost the robot stays there at zero power; the sticks back
+     * this late could still have it moving at 0:00.
+     */
+    private static boolean standingInZone(RobotState s, Alliance alliance) {
+        return ParkSpots.partlyInZone(alliance, s.xM, s.yM)
+                && StrictMath.hypot(s.vxMPerS, s.vyMPerS) < STALL_MPS;
     }
 
     private boolean stalled(RobotState s, double dt) {

@@ -110,6 +110,8 @@ public final class Superstructure implements SuperStep {
     private boolean dipShotPending;
     /** A rule stop (G403, G404) or a stop ask. */
     private boolean stopAll;
+    /** The clearance guard held the shovel back last loop. */
+    private boolean shovelBlocked;
     private double loopTS;
 
     public Superstructure(KineticPort port) {
@@ -150,6 +152,7 @@ public final class Superstructure implements SuperStep {
         goalSinceS = tS;
         dipShotPending = false;
         carryTried = false;
+        shovelBlocked = false;
         wheelOverride = Double.NaN;
     }
 
@@ -409,6 +412,7 @@ public final class Superstructure implements SuperStep {
         r.zeroValid = zero.valid();
         r.raw = raw;
         r.rawValid = rawValid;
+        r.encoderDead = zero.encoderDead();
         r.countsPerS = in.turret.rawCountsPerS;
         r.angleRad = turretNow;
         r.shotPending = fire.state() != SuperState.Fire.IDLE && fire.state() != SuperState.Fire.DONE
@@ -537,6 +541,7 @@ public final class Superstructure implements SuperStep {
         x.s2Falling = mech.indexer.s2Falling();
         x.s2Blocked = mech.indexer.s2Blocked();
         x.rollerTicks = eh.stale() ? Double.NaN : in.indexer.rollerCounts;
+        x.intakeTicks = eh.stale() ? Double.NaN : in.intake.rollerCounts;
         x.feeding = fire.state() == SuperState.Fire.FEED_ONE;
         x.spinUp = req.fireAsked && !req.holdFire && (g == Goal.SCORE || g == Goal.MANUAL || autoShot(req, g))
                 && aim.wheelCmdRadPerS() > 0.0 && mech.shooter.wheelRadPerS() > SPIN_UP_WHEEL * aim.wheelCmdRadPerS();
@@ -632,6 +637,8 @@ public final class Superstructure implements SuperStep {
 
     /** Raise for a volley when the solver scores the other height better than this. */
     public static double LIFT_GAIN = Double.parseDouble(System.getProperty("liftGain", "-9"));
+    /** A full lane's drag slows the kicker too much to throw a ball up to the raised wheels (simulator). MEASURE */
+    static final int RAISE_MAX_HELD = 3;
     private boolean liftUpChosen;
     private int volleyStartLaunches;
 
@@ -643,6 +650,7 @@ public final class Superstructure implements SuperStep {
             volleyStartLaunches = s.launchCount; // the held balls are a new volley, at the other CELL
         }
         liftUpChosen = volley && (liftUpChosen || s.launchCount == volleyStartLaunches && state.shot.feasible
+                && s.limitCount() <= RAISE_MAX_HELD
                 && interlocks.liftMove(facts) == Refusal.NONE
                 && state.shot.liftAdviceScore > LIFT_GAIN);
         return liftUpChosen;
@@ -658,7 +666,9 @@ public final class Superstructure implements SuperStep {
         l.countsPerS = in.lift.rawCountsPerS;
         l.fresh = !stale && in.lift.connected;
         Refusal r = interlocks.liftMove(facts);
-        l.shovelClear = r == Refusal.NONE && !fire.feeding();
+        // a bail that fell waits for the lift zero, so the zero cannot wait for the bail: down is toward clearance
+        boolean shovelWaits = r == Refusal.LIFT_SHOVEL_OUT && !lift.zeroValid() && shovelBlocked && !shovel.docked();
+        l.shovelClear = (r == Refusal.NONE || shovelWaits) && !fire.feeding();
         l.upHold = req.liftUpHold && g == Goal.MANUAL || autoLift(state, req, s, g);
         l.robotSpeedMps = StrictMath.hypot(state.vxMPerS, state.vyMPerS);
         l.forceDown = g == Goal.FLOWER || req.forcedParkActive() || g == Goal.PARK;
@@ -694,6 +704,7 @@ public final class Superstructure implements SuperStep {
         x.drainFitsBeforePark = dock.drainFitsBeforePark;
         x.disabled = degraded.disableShovel;
         x.stopped = stopAll || degraded.fatal();
+        x.blocked = shovelBlocked;
         x.liftDown = lift.zeroValid() && lift.down();
         x.s2Fault = s.s2Fault;
         x.intakeForward = index.intakePower() > 0.0;
@@ -809,13 +820,19 @@ public final class Superstructure implements SuperStep {
     private void guardShovel(double liftNow, double liftCmd, double turretNow, boolean hoodValid) {
         ShovelPose target = shovel.targetPose();
         ShovelPose now = shovel.pose();
+        shovelBlocked = false;
         if (target == now && !now.isOut()) {
             return;
         }
-        // an unknown turret angle stays NaN: the check fails closed
-        if (!clamp.shovelAllowed(target, now, liftNow, liftCmd, turretNow, hoodNowRad(hoodValid))) {
+        double hoodNow = hoodNowRad(hoodValid);
+        // a lost turret zero must not strand a bail that is out: the re-home and the park wait for it
+        boolean clear = Double.isNaN(turretNow)
+                ? clamp.shovelAllowedAtEveryTurret(target, now, liftNow, liftCmd, hoodNow)
+                : clamp.shovelAllowed(target, now, liftNow, liftCmd, turretNow, hoodNow);
+        if (!clear) {
             // send nothing new; the last pulse (or limp) stays
             mech.shovel.none();
+            shovelBlocked = true;
         }
     }
 
@@ -829,7 +846,7 @@ public final class Superstructure implements SuperStep {
         double ip = index.intakePower();
         double xp = index.indexerPower();
         double ov = gate.indexerOverride();
-        if (!Double.isNaN(ov)) {
+        if (!Double.isNaN(ov) && indexArgs.indexerOk) {
             xp = ov;
         }
         if (g.isEject() && t - goalSinceS >= EJECT_MAX_S - 1e-9) {

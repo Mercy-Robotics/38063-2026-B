@@ -14,7 +14,6 @@ import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.firstinspires.ftc.teamcode.core.LoopContext;
 import org.firstinspires.ftc.teamcode.game.Alliance;
-import org.firstinspires.ftc.teamcode.game.FieldFrames;
 import org.firstinspires.ftc.teamcode.game.ParkSpots;
 import org.firstinspires.ftc.teamcode.io.Inputs;
 import org.firstinspires.ftc.teamcode.io.MatchInputs;
@@ -33,7 +32,6 @@ import org.firstinspires.ftc.teamcode.teleop.DriverIntent;
 import org.firstinspires.ftc.teamcode.teleop.ForcedPark;
 import org.firstinspires.ftc.teamcode.teleop.TeleOpDrive;
 import org.firstinspires.ftc.teamcode.teleop.TeleOpMode;
-import org.firstinspires.ftc.teamcode.world.RobotTracks;
 import org.firstinspires.ftc.teamcode.world.TrackKind;
 import org.firstinspires.ftc.teamcode.world.WorldStep;
 import org.firstinspires.ftc.teamcode.world.WorldView;
@@ -289,7 +287,10 @@ public final class AutonomousTeleOp implements RequestSource {
     }
 
     /** No tracked ball where the shovel swings out. */
-    private static boolean sweepClear(RobotState s, WorldView w) {
+    static boolean sweepClear(RobotState s, WorldView w) {
+        if (!(w.frameAgeS() < WorldView.FRAME_FRESH_S)) {
+            return false; // no ball seen without a camera is not "no ball"
+        }
         double c = StrictMath.cos(s.headingRad);
         double sn = StrictMath.sin(s.headingRad);
         for (int i = 0; i < w.ballCount(); i++) {
@@ -335,16 +336,11 @@ public final class AutonomousTeleOp implements RequestSource {
         }
         for (int spot = 0; spot < ParkSpots.COUNT; spot++) {
             int robot = rules.robotOnSpot(w, intent.alliance(), spot);
-            // a track held at the field's edge is a wall seen through a pose error
-            if (robot >= 0 && !atEdge(w.robotXM(robot)) && !atEdge(w.robotYM(robot))) {
+            if (robot >= 0) {
                 park.spotTaken(spot, w.robotXM(robot), w.robotYM(robot),
                         w.robotKind(robot) == TrackKind.OPPONENT, s, tS);
             }
         }
-    }
-
-    private static boolean atEdge(double fieldM) {
-        return fieldM <= RobotTracks.FIELD_CLAMP_M || fieldM >= FieldFrames.SIZE_M - RobotTracks.FIELD_CLAMP_M;
     }
 
     private void idle(State st) {

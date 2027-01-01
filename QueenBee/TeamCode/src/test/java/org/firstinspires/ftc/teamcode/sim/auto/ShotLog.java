@@ -63,10 +63,14 @@ final class ShotLog {
             launches = n;
             boolean tipping = w.hives().movingAt(0, w.nowNs());
             boolean full = !tipping && loadedThirds >= 24;
+            // a CELL that stood still with 24 for this long may have needed one more: counted apart, never left out
+            boolean late = full && t - launchS >= 2.5;
+            wastedLate += late ? 1 : 0;
+            launchS = t;
             wastedTipping += tipping ? 1 : 0;
             wastedFull += full ? 1 : 0;
             if (tipping || full) {
-                System.out.printf("WASTED %.3f n %d %s, %d thirds before it%n", t, n, tipping ? "HIVE moving" : "CELL full", loadedThirds);
+                System.out.printf("WASTED %.3f n %d %s, %d thirds before it%s%n", t, n, tipping ? "HIVE moving" : "CELL full", loadedThirds, late ? ", 2.5 s or more after the last shot" : "");
             }
             StringBuilder b = new StringBuilder();
             waits.forEach((k, v) -> b.append(k).append('=').append(Math.round(v * 1000)).append(' '));
@@ -93,8 +97,11 @@ final class ShotLog {
         return sum;
     }
 
+    private double launchS = Double.NEGATIVE_INFINITY;
+    private int wastedLate;
+
     void end() {
-        System.out.printf("WASTE %d of %d: HIVE moving %d, CELL full %d%n", wastedTipping + wastedFull, launches, wastedTipping, wastedFull);
+        System.out.printf("WASTE %d of %d: HIVE moving %d, CELL full %d (of these, %d were 2.5 s or more after the last shot, at a CELL that stood still)%n", wastedTipping + wastedFull, launches, wastedTipping, wastedFull, wastedLate);
         track.forEach((k, v) -> System.out.printf("OFFHIVE %s %.1f of %.1f s%n", k, v[0], v[1]));
     }
 }

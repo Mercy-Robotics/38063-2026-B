@@ -44,6 +44,7 @@ public class FlowerHandoffTest {
         carry.valid = true;
         carry.pulled = 0b0001;
         carry.left = 0b1110;
+        carry.cellThirds = 18;
         carry.writtenNs = clock.nowNs();
     }
 
@@ -55,14 +56,18 @@ public class FlowerHandoffTest {
     @Test
     public void aFreshCarryLastsThroughALongInitAndIsUsedUpAtStart() {
         autoEnded();
-        assertMasks(0b0001, 0b1110, teleOp(1600, true)); // 32 s of INIT
+        MatchInputs m = teleOp(1600, true); // 32 s of INIT
+        assertMasks(0b0001, 0b1110, m);
+        assertEquals(18, m.cellThirds);
         assertFalse("used up", carry.valid);
         assertMasks(0, 0, teleOp(2, false));
     }
 
     @Test
     public void aMissingOrOldCarryGivesNothing() {
-        assertMasks(0, 0, teleOp(2, false));
+        MatchInputs m = teleOp(2, false);
+        assertMasks(0, 0, m);
+        assertEquals(-1, m.cellThirds);
         autoEnded();
         clock.advanceMs(31_000);
         assertMasks(0, 0, teleOp(2, true));

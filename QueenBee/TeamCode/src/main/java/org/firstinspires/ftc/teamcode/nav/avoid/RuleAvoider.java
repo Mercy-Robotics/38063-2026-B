@@ -307,14 +307,16 @@ public final class RuleAvoider implements LocalAvoider {
         if (!StaticKeepOuts.insideHive(fx, fy, grow) && !inside) {
             return;
         }
+        // up to the edge is fine: dropping the whole approach froze the robot beside a goal just outside it
+        double room = Math.max(0.0, StaticKeepOuts.hiveDistance(x, y, grow)) / HIVE_LOOKAHEAD_S;
         for (int k = 0; k < 2; k++) {
             double px = k == 0 ? x : x + out.vxMps * HIVE_LOOKAHEAD_S;
             double py = k == 0 ? y : y + out.vyMps * HIVE_LOOKAHEAD_S;
             StaticKeepOuts.hiveNormal(px, py, grow, n);
             double vn = out.vxMps * n[0] + out.vyMps * n[1];
-            if (vn < 0.0) {
-                out.vxMps -= vn * n[0];
-                out.vyMps -= vn * n[1];
+            if (vn < -room) {
+                out.vxMps -= (vn + room) * n[0];
+                out.vyMps -= (vn + room) * n[1];
                 if (out.reason == AvoidResult.CLEAR || out.reason == AvoidResult.LOST_TRUST) {
                     out.reason = AvoidResult.HIVE_SLIDE;
                 }

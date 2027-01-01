@@ -55,6 +55,18 @@ public class HiveModelTest {
     }
 
     @Test
+    public void aDueTipThatNoTagShowsIsAssumed() {
+        HiveModel m = new HiveModel();
+        for (int i = 0; i < 4; i++) {
+            m.reportFit(RED, HiveModel.FIT_AUD_UP, i * 100 * MS);
+        }
+        m.tipUnseen(RED);
+        assertFalse(m.audUp(RED));
+        assertFalse("no fix from it before the tags agree", m.confident(RED));
+        assertEquals(1, m.tips(RED));
+    }
+
+    @Test
     public void fastFramesNeedTheTimeSpan() {
         HiveModel m = new HiveModel();
         for (int i = 0; i < 10; i++) {

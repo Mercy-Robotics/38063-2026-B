@@ -158,6 +158,11 @@ public final class LocalizationStep {
                 heading.setSeed();
             }
         }
+        if (auto && !running) {
+            // field setup puts red's audience CELL and blue's rear CELL up (EFG 11.1); tags confirm or correct it
+            hives.assume(TagMap.HIVE_RED, true);
+            hives.assume(TagMap.HIVE_BLUE, false);
+        }
         // the TeleOp INIT confirm with no start pose: arms the gyro zero, seeds nothing
         if (confirmPending) {
             confirmPending = false;
@@ -194,6 +199,9 @@ public final class LocalizationStep {
         boolean resetExpected = odom.out().resetExpected;
         boolean rebase = started && (sig.resetSeen || resetExpected || lastResetExpected);
         lastResetExpected = resetExpected;
+        if (startLoop && !auto) {
+            heading.restartHistory(); // TeleOp has no start pose to seed from, and its INIT gyro zero moved the heading
+        }
         heading.process(sig.odomHeadingRad, sig.odomAccepted, rebase, loc.rangeLayer().offsetHeadingRad(), imu,
                 running, auto, ctx, sig);
         startAssert.process(o, gyro.zeroInProgress(), initSeed, ctx, sig);
@@ -246,6 +254,9 @@ public final class LocalizationStep {
         }
         TagUpdate.Out t = loc.tagOut();
         boolean fullFix = t.accepted && t.mode == TagSolver.Mode.FULL && !t.demoted;
+        if (fullFix || t.firstLock) {
+            heading.headingFixed();
+        }
         if (pose.headingSuspect && (!lastSuspect || sig.resetSeen || sig.raised(LocSignals.EVT_PINPOINT_BACK))) {
             suspectConfirmed = false; // a new doubt needs a new confirmation
         }

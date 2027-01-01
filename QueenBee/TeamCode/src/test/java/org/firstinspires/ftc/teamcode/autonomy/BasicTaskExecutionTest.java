@@ -129,4 +129,38 @@ public class BasicTaskExecutionTest {
         assertEquals("no backing out", 1.6, goal.goalXM, 1e-9);
         assertEquals(1.0, goal.goalYM, 1e-9);
     }
+
+    @Test
+    public void theCaptureRunsOnToTheLastBallOfItsLane() {
+        s.sup.countKnown = true;
+        s.xM = 1.0;
+        s.yM = 1.0;
+        Task t = new Task();
+        t.kind = TaskKind.COLLECT_SEEN;
+        t.xM = 1.5;
+        t.yM = 1.0;
+        t.count = 2;
+        t.laneM = 0.5;
+        exec.start(t);
+        tick(0.0);
+        tick(0.02);
+        assertTrue("past the far ball", goal.goalXM > 1.5 + RulePlanner.APPROACH_M - 0.23 + 0.5);
+        s.vxMPerS = 0.5;
+        s.sup.heldCount = 1;
+        tick(0.1);
+        assertEquals("one more to come", TaskExecution.Status.RUNNING, exec.status());
+        s.sup.heldCount = 2;
+        tick(0.2);
+        assertEquals(TaskExecution.Status.SUCCEEDED, exec.status());
+    }
+
+    @Test
+    public void settledBesideTheLineTheCaptureStillStarts() {
+        s.xM = 1.5 + BasicTaskExecution.PAST_M + 0.05; // the pose controller stops anywhere in its tolerance
+        s.yM = 1.03;
+        start(TaskKind.COLLECT_SEEN, 1.5, 1.0);
+        tick(0.0);
+        tick(0.02);
+        assertTrue("drives at the ball", goal.goalXM > s.xM);
+    }
 }
