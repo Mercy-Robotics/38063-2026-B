@@ -86,8 +86,6 @@ public final class RulePlanner implements TaskPlanner {
             {2.6, 0.6, FieldConfig.FLOWER_AUDIENCE_AXIS_X_M, FieldConfig.FLOWER_AUDIENCE_AXIS_Y_M, 1.0}};
     /** This close to the place to stand, the look is over (m). */
     static final double LOOK_TOL_M = 0.35;
-    /** And facing within this of the place to look at (rad). */
-    static final double LOOK_TOL_RAD = 0.3;
     /** A look point that cannot be reached is given up after this (s). */
     static final double LOOK_BOX_S = 6.0;
     /** A look point is worth no more after this long (s). */
@@ -147,14 +145,6 @@ public final class RulePlanner implements TaskPlanner {
         return false;
     }
 
-    /** The look point in progress was abandoned: it counts as looked at. */
-    void dropLook(double tS) {
-        if (look >= 0) {
-            lookedS[look] = tS;
-            look = -1;
-        }
-    }
-
     /** SCAN: drive to the look point with the most to find per second, not one just looked at. */
     private void lookAround(WorldSnapshot w, Task t) {
         boolean blue = alliance == Alliance.BLUE;
@@ -162,11 +152,7 @@ public final class RulePlanner implements TaskPlanner {
         if (look >= 0) {
             double sx = blue ? size - LOOK[look][0] : LOOK[look][0];
             double sy = blue ? size - LOOK[look][1] : LOOK[look][1];
-            double atX = blue ? size - LOOK[look][2] : LOOK[look][2];
-            double atY = blue ? size - LOOK[look][3] : LOOK[look][3];
-            boolean faced = Math.abs(FieldFrames.wrapRad(StrictMath.atan2(atY - sy, atX - sx) - w.headingRad))
-                    < LOOK_TOL_RAD;
-            if (StrictMath.hypot(sx - w.xM, sy - w.yM) < LOOK_TOL_M && faced || w.tS - lookSinceS > LOOK_BOX_S) {
+            if (StrictMath.hypot(sx - w.xM, sy - w.yM) < LOOK_TOL_M || w.tS - lookSinceS > LOOK_BOX_S) {
                 lookedS[look] = w.tS;
                 look = -1;
             }

@@ -111,10 +111,8 @@ public final class BasicTaskExecution implements TaskExecution {
      */
     private void scan(RobotState s, double tS, DriveGoal goal) {
         double d = StrictMath.hypot(task.xM - s.xM, task.yM - s.yM);
-        if (d < APPROACH_TOL_M && Math.abs(FieldFrames.wrapRad(task.headingRad - s.headingRad)) < 0.15) {
+        if (d < APPROACH_TOL_M) {
             to(goal, DriveGoal.MODE_HOLD, s.xM, s.yM, s.headingRad);
-        } else if (d < APPROACH_TOL_M) {
-            to(goal, DriveGoal.MODE_POSE, s.xM, s.yM, task.headingRad); // turn to face the place
         } else {
             double nose = d > 0.6 ? StrictMath.atan2(task.yM - s.yM, task.xM - s.xM) : task.headingRad;
             to(goal, DriveGoal.MODE_PATH, task.xM, task.yM, nose);
