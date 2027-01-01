@@ -8,6 +8,10 @@ Do these in order; do not skip ahead. Each step makes the next one safe. An adul
 hands stay clear. Values marked placeholder or MEASURE in the code come from here. Save live values with Kinetic
 "Write to code", then rebuild and reinstall.
 
+**In every step where the flywheel turns or a ball can leave the robot:** safety glasses for everyone near it, nobody in the
+shot line or behind the robot, and a hand on STOP. **In every step where the shovel, lift, or turret can move, which starts
+at the moment of START:** everyone stays outside its reach. Nobody reaches into an intake, lane, or gate that can turn.
+
 Keep the **shovel servo** unplugged through step 5a; plug it in at step 6, only after 5a has passed. Keep the **indexer
 motor** unplugged until step 7, except for its low-power check in step 1.
 
@@ -42,13 +46,13 @@ This table starts at version 30730ead. If the robot ran an older version, or you
 
 | # | With | Do | Pass |
 |---|---|---|---|
-| 1 | Kinetic Device Tester | Move each drive wheel, the intake, indexer, flywheel, gate, and both turret servos, one at a time at 0.2 power or less. Turret at mid-travel. Not the lift, hood, escapement, or shovel yet | Each name moves only its own part, the right way. Both turret servos turn the ring the same way. Nothing creeps at 0. The indexer stays at 0.2 or less both ways (2.8 V), with power only, never velocity, on `indexer` |
+| 1 | Kinetic Device Tester | Move each drive wheel, the intake, indexer, flywheel, gate, and both turret servos, one at a time at 0.2 power or less. Turret at mid-travel. Flywheel with no ball in the robot and safety glasses on. Not the lift, hood, escapement, or shovel yet | Each name moves only its own part, the right way. Both turret servos turn the ring the same way. Nothing creeps at 0. The indexer stays at 0.2 or less both ways (2.8 V), with power only, never velocity, on `indexer` |
 | 2 | Device Tester, then each tuning OpMode | Press STOP with one wheel turning | Everything stops at once. In the QB tuning OpModes X, B, and BACK stop it too. A positional servo may keep holding after STOP: know where the power switch is |
 | 3 | Axon programmer, servos on the bench | Program the hood, escapement, and shovel servos | Servo mode, the same range on all three, stall current under 3.0 A on the SPM channel (clamp meter) |
 | 4 | Device Tester | Servo scale, no gear fitted: command 0.4, then 0.6. Then find both hood stops in 0.005 steps and record the volts | 0.2 turns about 71 deg (355 deg per unit). About 64 deg means 320: fix the degrees-per-unit constants before going on. No buzzing at a stop |
 | 5 | Device Tester | Command 0.5 before fitting the escapement gear, then find the open stop in 0.002 steps | `OPEN_STOP_SERVO_POS` and `SERVO_SIGN` saved; clamped does not stall |
 | 5a | Robot power off, lift down, shovel servo unplugged | Swing the shovel by hand through its full travel with the turret at mid-travel, near each stop, and at four angles between, each with the hood at both ends | Nothing touches the turret, hood, or cables at any angle. The code only checks the lift height here, not the turret, so do not power the shovel until this passes |
-| 6 | Device Tester, lift down | Command 0.5 before fitting the shovel gear. Creep to STOW, then INSERT. Record position and volts at both | `STOW_SERVO_POS`, `FB_V_AT_STOW`, and `FB_V_AT_INSERT` saved (volts at least 0.05 apart). Commanding STOW reads the STOW volts. Until `STOW_SERVO_POS` differs from the placeholder 0.95, match code and QB Shovel Tuning never power this servo (if it really measures 0.95, enter 0.951) |
+| 6 | Device Tester, lift down | Command 0.5 before fitting the shovel gear. Everyone outside its swing. Creep to STOW, then INSERT. Record position and volts at both | `STOW_SERVO_POS`, `FB_V_AT_STOW`, and `FB_V_AT_INSERT` saved (volts at least 0.05 apart). Commanding STOW reads the STOW volts. Until `STOW_SERVO_POS` differs from the placeholder 0.95, match code and QB Shovel Tuning never power this servo (if it really measures 0.95, enter 0.951) |
 | 7 | QB Gate Tuning | Tap LB (indexer backward) | Turns backward briefly, never above 3 V (0.25 at 12 V), no strain on bracket QB-IDX-03. If it turns forward, the motor direction is wrong: stop and fix it, because the limit would guard the wrong way. If it turns backward, set `Indexer.DIRECTION_VERIFIED`: until then the indexer gets 3 V at most both ways, and the robot does not shoot |
 | 7a | Device Tester, two adults, safety glasses | **Supervised stall test of bracket QB-IDX-03**, steps below | No whitening, crack, or lasting bend after five stalls at 12 V forward and five at 3 V in reverse. Until then the forward limit stays at 10 V |
 | 8 | Device Tester, turret unpowered | Turn the turret slowly by hand from stop to stop | Counts change one way by about 25,000. No cable snags |
@@ -110,7 +114,7 @@ the gate finger is fully closed. Then start the OpMode again. The code cannot se
 
 | # | Do | Pass |
 |---|---|---|
-| 17 | Feed ten of each ball by hand. Count the balls by eye: the robot's count can be too low. Look into the robot before each gate turn: nothing turning, hands out, from the side, never from behind | Ten counts of the right type, no false jam, stops at 4 held, shovel reaches GATE |
+| 17 | Feed ten of each ball: let it roll into the intake, hands never closer than the ball. Everyone outside the shovel's swing. Count the balls by eye: the robot's count can be too low. Look into the robot before each gate turn: nothing turning, hands out, from the side, never from behind | Ten counts of the right type, no false jam, stops at 4 held, shovel reaches GATE |
 | 17a | One loose POLLEN on a tile, drive at it at walking speed with the intake on, 10 tries, film from the side | The roller pulls it in every time and does not push it ahead |
 | 18 | Lift up, feed one POLLEN, then one NECTAR, one at a time, fast and then slowly | No ball slips out of the gap above the column, and every ball reaches the wheels, also while driving hard on a low battery (the raised lift needs about 2.45 m/s for POLLEN; the 10 V limit gives about 3.0 with one ball and 2.6 with four on an 11 V battery, both calculated). Film it: nobody has measured the drag |
 | 19 | Jam the indexer gently | It backs up at 3 V or less and clears. A reverse that cannot turn stops within about 0.3 s, and after three tries the driver sees a jam; each new press of the reverse button tries once more. After three presses in a row that do not turn it, the next press works only after 2 s. If 3 V does not clear a real jam, tell the team: after a clean step 7a, `MAX_REVERSE_V` may go up to 4.25, never higher |
