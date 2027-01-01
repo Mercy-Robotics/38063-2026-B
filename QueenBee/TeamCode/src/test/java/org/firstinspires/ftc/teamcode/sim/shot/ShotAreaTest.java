@@ -4,6 +4,7 @@ import static org.junit.Assert.assertTrue;
 
 import org.firstinspires.ftc.teamcode.autonomy.ShotArea;
 import org.firstinspires.ftc.teamcode.game.BallType;
+import org.firstinspires.ftc.teamcode.shot.NoShotReason;
 import org.firstinspires.ftc.teamcode.shot.ShotParams;
 import org.firstinspires.ftc.teamcode.shot.ShotSolution;
 import org.junit.Test;
@@ -39,5 +40,27 @@ public class ShotAreaTest {
             }
         }
         assertTrue("spots " + checked + ", past 45 deg " + wide, checked > 200 && wide > 20);
+    }
+
+    @Test
+    public void sixtyDegreesOffTheAxisShootsStillButNotDrivingUnlessTheBallIsAlreadyInTheFeed() {
+        ShotMapDump.Solver s = new ShotMapDump.Solver(ShotParams.defaults(), true, BallType.POLLEN, false);
+        s.fill(0, 0, 0);
+        double b = Math.toRadians(60);
+        double x = s.in.target.aim.x - 1.2 * Math.sin(b);
+        double y = s.in.target.aim.y - 1.2 * Math.cos(b);
+        assertTrue("still", s.solve(x, y).feasible);
+        s.solver.reset();
+        assertTrue("driving", (rolling(s, x, y, false).noShotBits & NoShotReason.OFF_AXIS) != 0);
+        s.solver.reset();
+        assertTrue("in the feed", rolling(s, x, y, true).feasible);
+    }
+
+    private static ShotSolution rolling(ShotMapDump.Solver s, double x, double y, boolean feeding) {
+        s.fill(x, y, 0.0);
+        s.in.vyMps = 0.3;
+        s.solver.setFeedWindow(feeding);
+        s.solver.step(s.in, s.out);
+        return s.out;
     }
 }
