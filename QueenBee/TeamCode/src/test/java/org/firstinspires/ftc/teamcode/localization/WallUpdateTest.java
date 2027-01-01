@@ -14,7 +14,7 @@ import org.junit.Test;
  */
 public class WallUpdateTest {
     private static final int F = WallSensorInputs.FRONT;
-    private static final double X = 0.35;
+    private static final double X = 0.35 + FieldConfig.FIELD_RAIL_INSET_M;
     private static final double Y = 2.0;
 
     private static LocFixtures.WallBench bench() {
@@ -155,7 +155,7 @@ public class WallUpdateTest {
         b.s.setLatencyS(0.030);
         b.m.vyMps = 0.0;
         b.m.vxMps = -0.2;
-        double x = 0.45;
+        double x = 0.45 + FieldConfig.FIELD_RAIL_INSET_M;
         b.at(x, Y, Math.PI);
         b.rl.beginLoop(x, Y, Math.PI);
         b.rl.seed(x, Y, Math.PI);

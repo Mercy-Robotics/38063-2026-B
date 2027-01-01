@@ -340,28 +340,29 @@ public final class BallWorld {
     /** The physical mode's wall bounce: {@link #WALL_COR} across the wall, {@link #WALL_TANGENT_KEEP} along it. */
     public static void keepInFieldPhysical(Ball b) {
         double r = b.radius();
-        double size = FieldConfig.FIELD_SIZE_M;
-        if (b.x < r) {
-            b.x = r;
+        double lo = FieldConfig.FIELD_RAIL_INSET_M + r;
+        double hi = FieldConfig.FIELD_SIZE_M - lo;
+        if (b.x < lo) {
+            b.x = lo;
             if (b.vx < 0.0) {
                 b.vx = -b.vx * WALL_COR;
                 b.vy *= WALL_TANGENT_KEEP;
             }
-        } else if (b.x > size - r) {
-            b.x = size - r;
+        } else if (b.x > hi) {
+            b.x = hi;
             if (b.vx > 0.0) {
                 b.vx = -b.vx * WALL_COR;
                 b.vy *= WALL_TANGENT_KEEP;
             }
         }
-        if (b.y < r) {
-            b.y = r;
+        if (b.y < lo) {
+            b.y = lo;
             if (b.vy < 0.0) {
                 b.vy = -b.vy * WALL_COR;
                 b.vx *= WALL_TANGENT_KEEP;
             }
-        } else if (b.y > size - r) {
-            b.y = size - r;
+        } else if (b.y > hi) {
+            b.y = hi;
             if (b.vy > 0.0) {
                 b.vy = -b.vy * WALL_COR;
                 b.vx *= WALL_TANGENT_KEEP;
@@ -389,19 +390,20 @@ public final class BallWorld {
 
     private static void keepInField(Ball b) {
         double r = b.radius();
-        double size = FieldConfig.FIELD_SIZE_M;
-        if (b.x < r) {
-            b.x = r;
+        double lo = FieldConfig.FIELD_RAIL_INSET_M + r;
+        double hi = FieldConfig.FIELD_SIZE_M - lo;
+        if (b.x < lo) {
+            b.x = lo;
             b.vx = Math.abs(b.vx) * WALL_COR;
-        } else if (b.x > size - r) {
-            b.x = size - r;
+        } else if (b.x > hi) {
+            b.x = hi;
             b.vx = -Math.abs(b.vx) * WALL_COR;
         }
-        if (b.y < r) {
-            b.y = r;
+        if (b.y < lo) {
+            b.y = lo;
             b.vy = Math.abs(b.vy) * WALL_COR;
-        } else if (b.y > size - r) {
-            b.y = size - r;
+        } else if (b.y > hi) {
+            b.y = hi;
             b.vy = -Math.abs(b.vy) * WALL_COR;
         }
     }

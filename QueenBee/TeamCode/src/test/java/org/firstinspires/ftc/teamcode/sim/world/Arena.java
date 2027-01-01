@@ -156,6 +156,9 @@ public final class Arena implements SimArena {
             throw new IllegalStateException("at most " + MAX_AGENTS + " agents");
         }
         SimAgent a = new SimAgent(count, red, partner, xM, yM, headingRad);
+        double in = FieldConfig.FIELD_RAIL_INSET_M + a.halfSideM; // set down inside the walls
+        a.xM = Math.max(in, Math.min(FieldConfig.FIELD_SIZE_M - in, xM));
+        a.yM = Math.max(in, Math.min(FieldConfig.FIELD_SIZE_M - in, yM));
         a.policy = policy;
         agents[count] = a;
         blockerBox[count] = blockers.addRobot(xM, yM, headingRad, a.halfSideM);

@@ -80,7 +80,8 @@ final class PinpointPlant {
         gyroScale = spread ? noise.gaussian(0.001) : 0.0;
         podScaleX = spread ? 1.0 + noise.uniform(-0.005, 0.005) : 1.0;
         podScaleY = spread ? 1.0 + noise.uniform(-0.005, 0.005) : 1.0;
-        walkSigma = spread ? StrictMath.toRadians(0.3) / 60.0 : 0.0;      // heading drift 0.3 deg/min [est]
+        walkSigma = spread ? StrictMath.toRadians(0.3) / StrictMath.sqrt(60.0 * 60.0 * 60.0 / 3.0)
+                : 0.0; // a walking turn rate that leaves 0.3 deg of heading drift (1 sigma) after a minute [est]
         whiteSigma = spread ? StrictMath.toRadians(0.02) : 0.0;           // [est]
         countsPerMm = COUNTS_PER_MM;
         if (preconfigured) {
