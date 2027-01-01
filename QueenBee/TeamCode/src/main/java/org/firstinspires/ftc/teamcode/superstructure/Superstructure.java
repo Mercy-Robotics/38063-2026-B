@@ -248,7 +248,9 @@ public final class Superstructure implements SuperStep {
         if (g == Goal.EJECT_ROLLER || g == Goal.GENTLE_REVERSE) {
             intakeJam.clearFaultByDriver(t);
         }
-        if (pressed && (g == Goal.EJECT_INDEXER || g == Goal.GENTLE_REVERSE)) { // one try a press: a stall faults again
+        if (g != Goal.EJECT_INDEXER && g != Goal.GENTLE_REVERSE) {
+            indexerJam.driverReverseEnded();
+        } else if (pressed) { // one try a press: a stall faults again
             indexerJam.clearFaultByDriver(t);
         }
         if (g == Goal.EJECT_FLYWHEEL) {
