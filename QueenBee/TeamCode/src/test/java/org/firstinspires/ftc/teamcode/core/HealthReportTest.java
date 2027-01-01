@@ -8,7 +8,13 @@ import static org.junit.Assert.assertTrue;
 import org.firstinspires.ftc.teamcode.config.QbTuning;
 import org.firstinspires.ftc.teamcode.config.TuningShadow;
 import org.firstinspires.ftc.teamcode.config.TuningView;
+import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
+import org.firstinspires.ftc.teamcode.sim.SimFiles;
 import org.junit.Test;
+
+import java.io.File;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public class HealthReportTest {
     @Test
@@ -125,6 +131,72 @@ public class HealthReportTest {
         assertNull(r.addShotCalibrationWarning(2));
     }
 
+    /** Each tunable marked MEASURE is named in INIT while it holds what ships, so none is forgotten before a match. */
+    @Test
+    public void everyUnmeasuredTunableIsNamed() {
+        HealthReport r = new HealthReport();
+        r.addConfigLines(new TuningShadow());
+        StringBuilder lines = new StringBuilder();
+        for (int i = 0; i < r.size(); i++) {
+            lines.append(r.get(i).line()).append('\n');
+        }
+        String text = lines.toString().replace("PASS_LEN_*_TICKS", "PASS_LEN_POLLEN_TICKS PASS_LEN_NECTAR_TICKS")
+                .replace("Shovel servo map", "STOW_SERVO_POS");
+        String source = SimFiles.read(new File("src/main/java/org/firstinspires/ftc/teamcode/config/QbTuning.java"));
+        Matcher m = Pattern.compile("public static \\S+ (\\w+) =[^;]*;.*MEASURE").matcher(source);
+        int n = 0;
+        while (m.find()) {
+            n++;
+            assertTrue(m.group(1) + " in\n" + lines, text.contains(m.group(1)));
+        }
+        assertTrue("found " + n, n > 20);
+        assertTrue(r.startAllowed());
+    }
+
+    /** The shipped robot's list fits the Driver Station: 8 findings, what stops a mechanism first, then the rest counted. */
+    @Test
+    public void theInitListIsShortWithTheMostImportantFirst() {
+        HealthReport r = new HealthReport();
+        for (int i = 0; i < FieldConfig.UNMEASURED_COUNT; i++) {
+            r.placeholder("field " + i);
+        }
+        r.addConfigLines(new TuningShadow());
+        StringBuilder sb = new StringBuilder();
+        r.initLines(sb);
+        System.out.print("INITLIST\n" + sb);
+        String[] lines = sb.toString().split("\n");
+        assertEquals(HealthReport.INIT_LINES + 1, lines.length);
+        assertTrue(lines[0], lines[0].startsWith("Shovel servo map not measured"));
+        assertTrue(lines[1], lines[1].startsWith("Hood not measured"));
+        assertTrue(lines[2], lines[2].startsWith("Turret speed not measured"));
+        assertFalse("values with a fix come before the field's", sb.toString().contains("field "));
+        assertTrue(lines[8], lines[8].startsWith("and " + (r.size() - 8) + " more"));
+        for (int i = 0; i < 12; i++) {
+            r.add(HealthReport.Level.WARNING, "warning " + i, "fix it");
+        }
+        sb.setLength(0);
+        r.initLines(sb);
+        assertTrue("no warning is left out", sb.toString().contains("warning 11"));
+    }
+
+    @Test
+    public void aMeasuredTunableIsNoLongerNamed() {
+        HealthReport r = new HealthReport();
+        r.addUnsetTunables(new TuningShadow(MeasuredHood.class));
+        assertEquals(1, r.size());
+        assertEquals("set Hood.FB_V_AT_MAX", r.get(0).fix);
+    }
+
+    /** One hood value is still unset. */
+    public static final class MeasuredHood {
+        public static final class Hood {
+            public static double SERVO_AT_LOW_STOP = 0.12;
+            public static double SERVO_AT_HIGH_STOP = 0.81;
+            public static double FB_V_AT_MIN = 0.4;
+            public static double FB_V_AT_MAX = 0.0;
+        }
+    }
+
     /** A tuning root with every bench calibration measured. */
     public static final class Measured {
         public static final class Count {
@@ -147,9 +219,10 @@ public class HealthReportTest {
                 QbTuning.Count.PASS_LEN_POLLEN_TICKS, 0.0);
         HealthReport r = new HealthReport();
         assertEquals(3, r.addBenchCalibrationPlaceholders(new TuningShadow()));
-        assertEquals(3, r.count(HealthReport.Level.PLACEHOLDER));
-        assertTrue(r.get(0).fix.contains("PASS_LEN"));
-        assertTrue(r.get(1).fix.contains("FL-LOC-6"));
+        assertEquals(2, r.count(HealthReport.Level.PLACEHOLDER));
+        assertTrue(r.get(0).what.contains("shovel stays off"));
+        assertTrue(r.get(1).fix.contains("PASS_LEN"));
+        assertTrue(r.get(2).fix.contains("FL-LOC-6"));
         assertTrue(r.startAllowed());
         HealthReport m = new HealthReport();
         assertEquals(0, m.addBenchCalibrationPlaceholders(new TuningShadow(

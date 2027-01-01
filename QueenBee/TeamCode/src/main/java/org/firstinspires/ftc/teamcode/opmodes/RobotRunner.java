@@ -7,7 +7,6 @@ import org.firstinspires.ftc.teamcode.RobotFactory;
 import org.firstinspires.ftc.teamcode.RobotHooks;
 import org.firstinspires.ftc.teamcode.core.Alerts;
 import org.firstinspires.ftc.teamcode.core.ComputeWorker;
-import org.firstinspires.ftc.teamcode.core.HealthReport;
 import org.firstinspires.ftc.teamcode.core.MonotonicClock;
 import org.firstinspires.ftc.teamcode.logging.InputRecorder;
 import org.firstinspires.ftc.teamcode.io.MatchInputs;
@@ -118,11 +117,9 @@ abstract class RobotRunner implements MatchSource {
     final void healthLines() {
         initText.setLength(0);
         robot.initLines(initText);
+        initText.append('\n');
+        parts.health().initLines(initText);
         op.telemetry.addLine(initText.toString());
-        HealthReport h = parts.health();
-        for (int i = 0; i < h.size(); i++) {
-            op.telemetry.addLine(h.get(i).line());
-        }
     }
 
     /** The most severe active alert's name, or null. */
