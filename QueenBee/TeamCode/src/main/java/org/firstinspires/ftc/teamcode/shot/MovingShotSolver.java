@@ -22,6 +22,8 @@ public final class MovingShotSolver {
     /** The check's RK4 step (s). */
     public static final double CHECK_STEP_S = 0.005;
     private static final int MAX_PASSES = 3;
+    /** Halvings between the two pieces' wheel speeds. */
+    private static final int SHARE_STEPS = 8;
 
     private final ShotParams p;
     private final KickerFeed feed;
@@ -82,6 +84,7 @@ public final class MovingShotSolver {
     private final ShotTarget shifted = new ShotTarget();
     private final Vec3 rel = new Vec3();
     private final Vec3 camD = new Vec3();
+    private final ShotUncertainty unc;
     private boolean cameraAimNow;
     private double cosApproach;
 
@@ -92,6 +95,7 @@ public final class MovingShotSolver {
         this.feed = new KickerFeed(params);
         this.trims = trim;
         this.cam = cameraAim;
+        this.unc = uncertainty;
         ApertureCheck aperture = new ApertureCheck();
         this.search = new CandidateSearch(params, launchModel, trim, uncertainty, aperture);
         this.release = new ReleaseState(params);
@@ -317,22 +321,48 @@ public final class MovingShotSolver {
     }
 
     /**
-     * One wheel speed for either piece: both as many sigmas from the edge they would hit, the slower piece's top edge and
-     * the faster one's bottom edge. The plain mean favors the piece with more room.
+     * One wheel speed for either piece: the speed between their own two where both have the same P(make), with the hood
+     * at {@code a}'s angle. The nearest edge alone does not say that: the opening narrows toward its peak.
      */
     private double sharedWheel(PieceSolve a, double wa, PieceSolve b, double wb) {
         PieceSolve slow = wa <= wb ? a : b;
         PieceSolve fast = slow == a ? b : a;
         double lo = Math.min(wa, wb);
         double hi = Math.max(wa, wb);
-        double kSlow = slow.vertPerVRel(scratch) / (lo * slow.sigVert);
-        double kFast = fast.vertPerVRel(scratch) / (hi * fast.sigVert);
-        if (!(kSlow > 0.0) || !(kFast > 0.0)) {
+        double slowRise = slow.vertPerVRel(scratch) / lo;
+        double fastRise = fast.vertPerVRel(scratch) / hi;
+        if (!(slowRise > 0.0) || !(fastRise > 0.0)) {
             return 0.5 * (lo + hi);
         }
-        double w = (slow.mVertPlus / slow.sigVert + kSlow * lo - fast.mVertMinus / fast.sigVert + kFast * hi)
-                / (kSlow + kFast);
-        return Math.max(lo, Math.min(hi, w));
+        // b flies at a's hood, which alone moves its crossing
+        double hoodUp = StrictMath.cos(b.descent) * b.dzdth * (ReleaseGeometry.elevationRad(b.piece, a.hood)
+                - ReleaseGeometry.elevationRad(b.piece, b.hood));
+        double slowUp = slow == b ? hoodUp : 0.0;
+        double fastUp = fast == b ? hoodUp : 0.0;
+        double low = lo;
+        double high = hi;
+        for (int i = 0; i < SHARE_STEPS; i++) {
+            double mid = 0.5 * (low + high);
+            if (pMakeRaised(slow, slowUp + slowRise * (mid - lo)) > pMakeRaised(fast, fastUp + fastRise * (mid - hi))) {
+                low = mid;
+            } else {
+                high = mid;
+            }
+        }
+        return 0.5 * (low + high);
+    }
+
+    /** P(make) of the piece's solve with its crossing raised by {@code up} (m). */
+    private double pMakeRaised(PieceSolve s, double up) {
+        ApertureCheck.Result r = s.open;
+        for (int i = 0; i < r.polyCount; i++) {
+            r.polyV[i] -= up;
+        }
+        double pMake = unc.pMake(r, s.surface.ball().radiusM, s.sigLat, s.sigVert);
+        for (int i = 0; i < r.polyCount; i++) {
+            r.polyV[i] += up;
+        }
+        return pMake;
     }
 
     private boolean applySwaps() {

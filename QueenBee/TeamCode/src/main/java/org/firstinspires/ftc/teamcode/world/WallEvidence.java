@@ -6,6 +6,7 @@ import org.firstinspires.ftc.teamcode.RobotState;
 import org.firstinspires.ftc.teamcode.config.TuningView;
 import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
+import org.firstinspires.ftc.teamcode.game.FieldFrames;
 import org.firstinspires.ftc.teamcode.io.WallSensorInputs;
 import org.firstinspires.ftc.teamcode.localization.QbLocalizer;
 import org.firstinspires.ftc.teamcode.localization.Trust;
@@ -199,8 +200,8 @@ public final class WallEvidence {
 
     /** Distance along (dx, dy) from (x, y) to the wall faces (inset by the rail), 0 outside them. */
     private static double wall(double x, double y, double dx, double dy) {
-        double lo = FieldConfig.FIELD_RAIL_INSET_M;
-        double hi = FieldConfig.FIELD_SIZE_M - lo;
+        double lo = FieldFrames.WALL_LOW_M;
+        double hi = FieldFrames.WALL_HIGH_M;
         double t = Double.POSITIVE_INFINITY;
         if (dx > 1e-12) {
             t = Math.min(t, (hi - x) / dx);

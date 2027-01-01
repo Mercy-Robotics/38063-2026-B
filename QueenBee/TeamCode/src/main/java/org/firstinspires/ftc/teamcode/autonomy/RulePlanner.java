@@ -422,17 +422,18 @@ public final class RulePlanner implements TaskPlanner {
         double ux = d > 1e-6 ? dx / d : 1.0;
         double uy = d > 1e-6 ? dy / d : 0.0;
         double wall = StaticKeepOuts.HALF_SIDE_M + 0.12;
-        double size = FieldFrames.SIZE_M;
-        if (bx < wall) {
+        double lo = FieldFrames.WALL_LOW_M + wall;
+        double hi = FieldFrames.WALL_HIGH_M - wall;
+        if (bx < lo) {
             ux = -1.0;
             uy = 0.0;
-        } else if (bx > size - wall) {
+        } else if (bx > hi) {
             ux = 1.0;
             uy = 0.0;
-        } else if (by < wall) {
+        } else if (by < lo) {
             ux = 0.0;
             uy = -1.0;
-        } else if (by > size - wall) {
+        } else if (by > hi) {
             ux = 0.0;
             uy = 1.0;
         }

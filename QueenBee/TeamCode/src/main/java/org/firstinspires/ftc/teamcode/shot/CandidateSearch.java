@@ -295,5 +295,7 @@ final class CandidateSearch {
                 s.vLy, cameraAim, extraAz, extraRange, s.lob(), budget);
         s.sigLat = budget.sigmaLatM;
         s.sigVert = budget.sigmaVertM;
+        aperture.margins(target, s.px + s.dx, s.py + s.dy, s.pz + s.dz, sc[0] * s.cosPhi, sc[0] * s.sinPhi, -sc[1],
+                s.surface.ball().radiusM, s.open);
     }
 }

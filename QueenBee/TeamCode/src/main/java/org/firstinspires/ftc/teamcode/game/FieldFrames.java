@@ -15,8 +15,11 @@ public final class FieldFrames {
     private FieldFrames() {
     }
 
-    /** Wall inside face to wall inside face. */
+    /** The side of frame F, a square centered on the field; the walls stand inside it. */
     public static final double SIZE_M = FieldConfig.FIELD_SIZE_M;
+    /** The walls' inside faces, the same along x and y. */
+    public static final double WALL_LOW_M = FieldConfig.FIELD_RAIL_INSET_M;
+    public static final double WALL_HIGH_M = SIZE_M - WALL_LOW_M;
     public static final double HALF_M = SIZE_M / 2.0;
     public static final double M_PER_IN = 0.0254;
     public static final double SIZE_IN = SIZE_M / M_PER_IN;

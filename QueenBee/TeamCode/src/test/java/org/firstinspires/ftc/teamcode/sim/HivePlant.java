@@ -232,8 +232,8 @@ final class HivePlant implements Hives {
         // Normal angle in the y-z plane: -90 deg is straight down, tipped toward the raised CELL (audience = -y).
         double nBefore = -StrictMath.PI / 2.0 + (audUpBefore ? -TAG_FACE_TILT_RAD : TAG_FACE_TILT_RAD);
         double nAfter = -StrictMath.PI / 2.0 + (audUpAfter ? -TAG_FACE_TILT_RAD : TAG_FACE_TILT_RAD);
-        // Mid-swing the plates turn with the CELLs (half the row's swing at the middle) [est].
-        double na = nBefore + s * (nAfter - nBefore) + 0.5 * da * StrictMath.sin(StrictMath.PI * s) + wobble;
+        // The plate is fixed to its CELL, so it turns with the row.
+        double na = nBefore + s * (nAfter - nBefore) + wobble;
         normal[0] = 0.0;
         normal[1] = StrictMath.cos(na);
         normal[2] = StrictMath.sin(na);

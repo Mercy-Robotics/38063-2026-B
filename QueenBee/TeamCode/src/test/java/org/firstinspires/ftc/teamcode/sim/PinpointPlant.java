@@ -80,7 +80,8 @@ final class PinpointPlant {
         gyroScale = spread ? noise.gaussian(0.001) : 0.0;
         podScaleX = spread ? 1.0 + noise.uniform(-0.005, 0.005) : 1.0;
         podScaleY = spread ? 1.0 + noise.uniform(-0.005, 0.005) : 1.0;
-        walkSigma = spread ? StrictMath.toRadians(0.3) / 60.0 : 0.0;      // heading drift 0.3 deg/min [est]
+        walkSigma = spread ? StrictMath.toRadians(0.3) / StrictMath.sqrt(60.0 * 60.0 * 60.0 / 3.0)
+                : 0.0; // a walking turn rate that leaves 0.3 deg of heading drift (1 sigma) after a minute [est]
         whiteSigma = spread ? StrictMath.toRadians(0.02) : 0.0;           // [est]
         countsPerMm = COUNTS_PER_MM;
         if (preconfigured) {
@@ -192,9 +193,9 @@ final class PinpointPlant {
 
     /**
      * One sub-step: the true robot-frame motion over {@code h} seconds ({@code dxR}, {@code dyR} meters, {@code dPsi}
-     * radians) and the true turn rate.
+     * radians).
      */
-    void step(double dxR, double dyR, double dPsi, double trueOmega, double h) {
+    void step(double dxR, double dyR, double dPsi, double h) {
         // True pod travel: a pod at (px, py) moves dx - dPsi * py forward and dy + dPsi * px sideways.
         if (!podsLifted) {
             podXMm += (dxR - dPsi * xPodY) * 1000.0 * podScaleX;
@@ -208,7 +209,8 @@ final class PinpointPlant {
         lastYTicks = yTicks;
 
         biasWalkRadPerS += noise.gaussian(walkSigma * StrictMath.sqrt(h));
-        double gyroRate = trueOmega * (1.0 + gyroScale) - gyroBiasRadPerS + biasWalkRadPerS;
+        // a gyro senses every turn, also the ones a contact or a hand makes outside the drive's own rate
+        double gyroRate = dPsi / h * (1.0 + gyroScale) - gyroBiasRadPerS + biasWalkRadPerS;
 
         if (linkDownLeftS > 0.0) {
             linkDownLeftS -= h;
@@ -224,7 +226,7 @@ final class PinpointPlant {
         }
 
         if (status == Status.CALIBRATING) {
-            calibrateTurnSum += trueOmega * h;
+            calibrateTurnSum += dPsi;
             calibrateTime += h;
             calibrateLeftS -= h;
             if (calibrateLeftS <= 1e-12) {

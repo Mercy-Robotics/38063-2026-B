@@ -1,6 +1,7 @@
 package org.firstinspires.ftc.teamcode.auto.plan;
 
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
+import org.firstinspires.ftc.teamcode.game.FieldFrames;
 import org.firstinspires.ftc.teamcode.game.ParkSpots;
 import org.firstinspires.ftc.teamcode.world.TrackKind;
 
@@ -687,7 +688,9 @@ if (auto() || n.scanned || n.wallRow < 0.5) {
         double e = Math.max(QbConfig.Size.EXTENT_FRONT_M, QbConfig.Size.EXTENT_LEFT_M);
         double ext = Math.abs(StrictMath.cos(h)) * e + Math.abs(StrictMath.sin(h)) * e;
         double m = ext + cfg.leaveClearM;
-        return x > m && y > m && x < PlanField.SIZE_M - m && y < PlanField.SIZE_M - m;
+        double lo = FieldFrames.WALL_LOW_M + m;
+        double hi = FieldFrames.WALL_HIGH_M - m;
+        return x > lo && y > lo && x < hi && y < hi;
     }
 
     /** For a first task equal to the running one. */

@@ -3,6 +3,7 @@ package org.firstinspires.ftc.teamcode.localization;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
+import org.firstinspires.ftc.teamcode.game.FieldFrames;
 import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 import org.firstinspires.ftc.teamcode.io.WallSensorInputs;
 import org.junit.Test;
@@ -14,7 +15,7 @@ import org.junit.Test;
  */
 public class WallUpdateTest {
     private static final int F = WallSensorInputs.FRONT;
-    private static final double X = 0.35;
+    private static final double X = 0.35 + FieldConfig.FIELD_RAIL_INSET_M;
     private static final double Y = 2.0;
 
     private static LocFixtures.WallBench bench() {
@@ -31,6 +32,16 @@ public class WallUpdateTest {
         assertEquals(1, b.applied);
         assertEquals(X + 0.010, b.rl.bestX(), 0.001);
         assertEquals(Y, b.rl.bestY(), 1e-9);
+    }
+
+    /** BLUE's low corner is RED's high corner: the cone may not run past either end of a wall. */
+    @Test
+    public void aSpotAtTheLowCornerIsJudgedAsAtTheHighCorner() {
+        for (double d = 0.0005; d < 0.5; d += 0.002) {
+            RejectReason low = new LocFixtures.WallBench().at(X, FieldFrames.WALL_LOW_M + d, Math.PI).step(F);
+            RejectReason high = new LocFixtures.WallBench().at(X, FieldFrames.WALL_HIGH_M - d, Math.PI).step(F);
+            assertEquals("spot " + d + " m off the corner", high, low);
+        }
     }
 
     @Test
@@ -155,7 +166,7 @@ public class WallUpdateTest {
         b.s.setLatencyS(0.030);
         b.m.vyMps = 0.0;
         b.m.vxMps = -0.2;
-        double x = 0.45;
+        double x = 0.45 + FieldConfig.FIELD_RAIL_INSET_M;
         b.at(x, Y, Math.PI);
         b.rl.beginLoop(x, Y, Math.PI);
         b.rl.seed(x, Y, Math.PI);

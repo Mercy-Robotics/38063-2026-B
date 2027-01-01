@@ -79,8 +79,8 @@ public final class ShotSpots {
 
     public static boolean isClear(double cx, double cy) {
         double r = HALF_DIAGONAL_M + WALL_MARGIN_M;
-        double s = FieldFrames.SIZE_M - FieldConfig.FIELD_RAIL_INSET_M;
-        double lo = FieldConfig.FIELD_RAIL_INSET_M;
+        double s = FieldFrames.WALL_HIGH_M;
+        double lo = FieldFrames.WALL_LOW_M;
         if (cx - r < lo || cx + r > s || cy - r < lo || cy + r > s) {
             return false;
         }

@@ -9,6 +9,8 @@ import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
  * face are never robot inputs.
  */
 final class WallRays {
+    /** The rail's face stands this far in front of the clear panel (official field model). */
+    static final double RAIL_STEP_M = 0.002;
     /** Faces in {@code WallSensorIO} order. */
     static final int FRONT = 0;
     static final int LEFT = 1;
@@ -146,7 +148,7 @@ final class WallRays {
             double dy = StrictMath.sin(a);
             // Horizontal distances to the panel and the rail plane along this column.
             double panel = hit(ox, oy, dx, dy, 0.0);
-            double rail = hit(ox, oy, dx, dy, FieldConfig.FIELD_RAIL_INSET_M);
+            double rail = hit(ox, oy, dx, dy, RAIL_STEP_M);
             for (int r = 0; r < ROWS; r++) {
                 double wall = Double.POSITIVE_INFINITY;
                 boolean viaPanel = false;
@@ -202,8 +204,8 @@ final class WallRays {
 
     /** Distance along (dx, dy) from (ox, oy) to the box inset by {@code inset} from the wall panel's inner faces. */
     private static double hit(double ox, double oy, double dx, double dy, double inset) {
-        double lo = inset;
-        double hi = FieldConfig.FIELD_SIZE_M - inset;
+        double lo = FieldConfig.FIELD_RAIL_INSET_M + inset;
+        double hi = FieldConfig.FIELD_SIZE_M - lo;
         double t = Double.POSITIVE_INFINITY;
         if (dx > 1e-12) {
             t = Math.min(t, (hi - ox) / dx);

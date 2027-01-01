@@ -19,6 +19,7 @@ import org.firstinspires.ftc.teamcode.shot.ShotRules;
 import org.firstinspires.ftc.teamcode.superstructure.Goal;
 import org.firstinspires.ftc.teamcode.superstructure.Requests;
 import org.firstinspires.ftc.teamcode.superstructure.SuperState;
+import org.firstinspires.ftc.teamcode.world.WorldTable;
 import org.junit.Test;
 
 public class ForcedParkTest {
@@ -298,6 +299,112 @@ public class ForcedParkTest {
         fp(r).spotTaken(ParkSpots.MID, x, y + 0.3, true, r.s, r.ctx.tS);
         r.step();
         assertEquals(goalY, fp(r).goalY(), EPS);
+    }
+
+    private static final double ZONE_MID_Y =
+            0.5 * (FieldConfig.ZONE_LOADING_RED_Y_MIN_M + FieldConfig.ZONE_LOADING_RED_Y_MAX_M);
+    private static final double PARTNER_X = FieldConfig.FIELD_RAIL_INSET_M + 0.23;
+
+    /** Steps with a partner reported at height {@code y} on every park spot, until {@code s}. */
+    private static boolean seenUntil(TeleOpRig r, double y, ForcedPark.State s, double maxS) {
+        double end = r.ctx.tS + maxS;
+        while (r.ctx.tS < end && fp(r).state() != s) {
+            for (int spot = 0; spot < ParkSpots.COUNT; spot++) {
+                fp(r).spotTaken(spot, PARTNER_X, y, false, r.s, r.ctx.tS);
+            }
+            r.step();
+        }
+        return fp(r).state() == s;
+    }
+
+    private static double spotY(int spot) {
+        double[] p = new double[3];
+        ParkSpots.pose(Alliance.RED, spot, 0, p);
+        return p[1];
+    }
+
+    @Test
+    public void theParkSideFollowsTheLatestSightingUntilTheTakeover() {
+        TeleOpRig r = endgame(new TeleOpRig(), 20.0);
+        assertTrue(seenUntil(r, ZONE_MID_Y + 0.05, ForcedPark.State.ARMED, 1.0));
+        assertTrue(seenUntil(r, ZONE_MID_Y + 0.05, ForcedPark.State.CUE, 20.0));
+        // a better look: the partner is below the middle, so the room is above it
+        assertTrue(seenUntil(r, ZONE_MID_Y - 0.05, ForcedPark.State.DRIVING, 20.0));
+        assertEquals(spotY(ParkSpots.HIGH), fp(r).goalY(), EPS);
+    }
+
+    @Test
+    public void aPushStalledBesideAPartnerNoLongerSeenIsDropped() {
+        TeleOpRig r = endgame(new TeleOpRig(), 12.0);
+        assertTrue(seenUntil(r, ZONE_MID_Y + 0.1, ForcedPark.State.DRIVING, 12.0));
+        assertEquals("beside it", spotY(ParkSpots.LOW), fp(r).goalY(), EPS);
+        // unseen from here on, and the robot does not move
+        // the first stall widens the lane (seen 0.3 s ago), the second one gives the push up
+        for (int stall = 0; stall < 2; stall++) {
+            assertTrue(until(r, ForcedPark.State.RETARGET, 3.0));
+            assertTrue(until(r, ForcedPark.State.DRIVING, 2.0));
+        }
+        assertTrue("no longer beside where it was", Math.abs(fp(r).goalY() - spotY(ParkSpots.LOW)) > 0.1);
+    }
+
+    @Test
+    public void theParkGivesARobotWayAndParksAgain() {
+        TeleOpRig r = endgame(new TeleOpRig(), 12.0);
+        assertTrue(until(r, ForcedPark.State.DRIVING, 12.0));
+        r.pose(fp(r).goalX(), fp(r).goalY(), fp(r).goalHeading());
+        assertTrue(until(r, ForcedPark.State.PARKED, 1.0));
+        double x = r.s.xM + 0.8;
+        double y = r.s.yM;
+        // a standing robot's drifting track (4 cm), and one moving away: no yield
+        for (int i = 0; i < 12; i++) {
+            fp(r).robotSeen(x - 0.16 * Math.min(i, 12) * TeleOpRig.DT, y, -0.16, 0.0, new WorldTable(), Alliance.RED, r.s, r.ctx.tS);
+            fp(r).robotSeen(x, y, 0.5, 0.0, new WorldTable(), Alliance.RED, r.s, r.ctx.tS);
+            r.step();
+        }
+        assertSame(ForcedPark.State.PARKED, fp(r).state());
+        r.step(0.2);
+        for (int i = 0; i < 15; i++) {
+            fp(r).robotSeen(x - 0.4 * i * TeleOpRig.DT, y, -0.4, 0.0, new WorldTable(), Alliance.RED, r.s, r.ctx.tS);
+            r.step();
+        }
+        assertSame(ForcedPark.State.YIELD, fp(r).state());
+        assertTrue(fp(r).active());
+        // shoved out of the zone meanwhile: it drives back in
+        r.pose(X0, Y0, 0.0);
+        assertTrue("once the way is clear", until(r, ForcedPark.State.DRIVING, 2.0));
+    }
+
+    /** Parked, then a robot drives at us from +x; returns the drive power of the yield. */
+    private static double yieldPower(double thirdDy, boolean poseValid) {
+        TeleOpRig r = endgame(new TeleOpRig(), 12.0);
+        assertTrue(until(r, ForcedPark.State.DRIVING, 12.0));
+        r.pose(fp(r).goalX(), fp(r).goalY(), fp(r).goalHeading());
+        assertTrue(until(r, ForcedPark.State.PARKED, 1.0));
+        WorldTable w = new WorldTable();
+        w.robotCount = 1;
+        w.robotX[0] = r.s.xM;
+        w.robotY[0] = r.s.yM + thirdDy;
+        r.s.poseValid = poseValid;
+        for (int i = 0; i < 15; i++) {
+            double x = r.s.xM + 0.8 - 0.4 * i * TeleOpRig.DT;
+            // a little below us, so the step out of its path is up, along the wall
+            fp(r).robotSeen(x, r.s.yM - 0.1, -0.4, 0.0, w, Alliance.RED, r.s, r.ctx.tS);
+            if (fp(r).state() != ForcedPark.State.YIELD) {
+                r.step();
+                r.s.poseValid = poseValid;
+            }
+        }
+        assertSame(ForcedPark.State.YIELD, fp(r).state());
+        r.step();
+        r.step(0.2);
+        return Math.hypot(fp(r).forward(), fp(r).left());
+    }
+
+    @Test
+    public void theYieldStepsAsideOnlyOntoClearFloorWithATrustedPose() {
+        assertTrue("free floor: it steps", yieldPower(3.0, true) > 0.1);
+        assertEquals("a third robot there: it holds", 0.0, yieldPower(0.6, true), 0.05);
+        assertEquals("no pose: it holds", 0.0, yieldPower(3.0, false), 0.05);
     }
 
     @Test
