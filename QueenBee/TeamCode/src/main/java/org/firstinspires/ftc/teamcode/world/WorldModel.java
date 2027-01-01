@@ -83,6 +83,7 @@ public final class WorldModel implements WorldStep {
     private long lastFrameKey = Long.MIN_VALUE;
     private long lastCaptureNs;
     private double lastFrameTS = Double.NEGATIVE_INFINITY;
+    private boolean ballsCarried;
     private int lastHeld = -1;
     private int lastLaunch = -1;
     private long lastTipsOur;
@@ -137,6 +138,7 @@ public final class WorldModel implements WorldStep {
         c.valid = started;
         c.writtenNs = nowNs;
         flowers.writeCarry(c);
+        c.looseCount = balls.pack(c.looseBalls);
     }
 
     private PartnerPreset presetNow(TuningView v) {
@@ -166,6 +168,10 @@ public final class WorldModel implements WorldStep {
         }
         if (!auto && phase == MatchInputs.Phase.INIT) {
             flowers.acceptCarry(match.flowersPulled, match.flowersLeft);
+            if (match.looseCount >= 0 && !ballsCarried) {
+                ballsCarried = true; // AUTO moved the staged balls: what it remembers beats the setup
+                balls.unpack(match.looseBalls, match.looseCount, 0.0);
+            }
         }
         if (phase == MatchInputs.Phase.RUNNING && !started) {
             started = true;
@@ -279,6 +285,7 @@ public final class WorldModel implements WorldStep {
         hive.setPartner(p);
         flowers.reset(red, p);
         flowerAlign.clear();
+        ballsCarried = false;
         priors.seedStart(red, p);
         lastHeld = -1;
         lastLaunch = -1;

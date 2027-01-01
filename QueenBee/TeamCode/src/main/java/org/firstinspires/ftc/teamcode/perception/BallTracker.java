@@ -480,6 +480,30 @@ public final class BallTracker {
         }
     }
 
+    /** The published tracks, most certain first, one int each: x and y in mm (13 bits each) and the kind. */
+    public int pack(int[] to) {
+        int k = 0;
+        for (double least = CONF_CONFIRMED; least > 0.2; least -= 0.3) {
+            for (int i = 0; i < n && k < to.length; i++) {
+                if (confirmed(i) && conf[i] >= least && conf[i] < (least < CONF_CONFIRMED ? least + 0.3 : 2.0)) {
+                    to[k++] = (int) Math.round(x[i] * 1000.0) << 15 | (int) Math.round(y[i] * 1000.0) << 2 | kind[i].ordinal();
+                }
+            }
+        }
+        return k;
+    }
+
+    /** Starts over from {@link #pack}'s {@code count} balls. */
+    public void unpack(int[] from, int count, double nowS) {
+        clear();
+        for (int i = 0; i < count; i++) {
+            int t = n++;
+            open(t, (from[i] >> 15) * 1e-3, (from[i] >> 2 & 0x1fff) * 1e-3, BallKind.of(from[i] & 3), CONF_CONFIRMED,
+                    MEAS_SIGMA_FLOOR_M, WorldView.SOURCE_SEEN, -1, WorldView.GROUP_SINGLE, nowS);
+            hits[t] = 2;
+        }
+    }
+
     /** Removes every track under our robot: it pushed those balls aside or took them in. */
     public void removeUnder(double rx, double ry, double rh, double halfM) {
         double c = StrictMath.cos(rh);
