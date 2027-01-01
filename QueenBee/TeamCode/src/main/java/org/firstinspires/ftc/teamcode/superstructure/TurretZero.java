@@ -10,7 +10,7 @@ import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
  * is still is a Control Hub reset, which the last count repairs; any other jump makes the zero INVALID.</li>
  * <li>Dead encoder: an unplugged one still reads as connected, with a count that never changes. Power with no counts
  * makes the zero INVALID. A blocked turret looks the same, so one re-home follows: it must move the count, and find the
- * stop where the old zero says it is.</li>
+ * stop where the old zero says it is. That keeps the old zero. A jump in between loses the old zero.</li>
  * <li>Hand-off from AUTO to TeleOp through {@link Carry}.</li>
  * <li>Re-home: {@link TurretRehome} found the stop after START.</li>
  * </ul>
@@ -77,6 +77,8 @@ public final class TurretZero {
     private double lastCommand;
     /** Power moved no counts, and the zero was not set since. */
     private boolean stuck;
+    /** {@link #offsetCounts} was good when the turret got stuck, and the count has not jumped since. */
+    private boolean oldGood;
     /** And the count has still not moved. */
     private boolean encoderDead;
     private long stuckRaw;
@@ -89,9 +91,17 @@ public final class TurretZero {
         setAtStop(raw, Source.HAND_AT_STOP, Event.CONFIRMED);
     }
 
-    /** The re-home stalled on the -200 deg stop at {@code raw}. */
+    /**
+     * The re-home stalled on the -200 deg stop at {@code raw}. After {@link #stuck} the stall only confirms the old zero:
+     * an obstacle just short of the stop must not move it.
+     */
     public void setFromRehome(long raw) {
+        double old = offsetCounts;
+        boolean keep = stuck && oldGood;
         setAtStop(raw, Source.REHOMED, Event.REHOMED);
+        if (keep) {
+            offsetCounts = old;
+        }
     }
 
     private void setAtStop(long raw, Source from, Event e) {
@@ -166,6 +176,7 @@ public final class TurretZero {
             long move = raw - lastRaw;
             if (Math.abs(move) > maxMove) {
                 stuckRaw = raw; // a jump is no motion
+                oldGood = false;
                 boolean still = Math.abs(lastVelRadPerS) <= stillRadPerS && Math.abs(lastCommand) <= stillPower;
                 if (Math.abs(raw) <= zeroRawTolCounts && still) {
                     // a reset to about 0 while still: the last raw count maps to the same angle
@@ -205,6 +216,7 @@ public final class TurretZero {
         // a long loop may have sent the power only at its end
         pushS += dtS > 0.0 ? Math.min(dtS, 0.05) : 0.0;
         if (pushS >= mustTurnS - 1e-9) {
+            oldGood = stuck ? oldGood : state == State.VALID;
             stuck = true;
             encoderDead = true;
             stuckRaw = raw;
@@ -217,9 +229,14 @@ public final class TurretZero {
         return encoderDead;
     }
 
-    /** The angle by the old zero after {@link #encoderDead} (rad), until the zero is set again; else NaN. */
+    /** Power moved no counts, and the zero was not set since. */
+    public boolean stuck() {
+        return stuck;
+    }
+
+    /** While {@link #stuck}: the angle by the old zero (rad); NaN once the count jumped. */
     public double oldAngleRad(long raw) {
-        return stuck ? (raw - offsetCounts) / COUNTS_PER_RAD : Double.NaN;
+        return stuck && oldGood ? (raw - offsetCounts) / COUNTS_PER_RAD : Double.NaN;
     }
 
     public double angleRad(long raw) {

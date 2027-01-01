@@ -11,7 +11,8 @@ import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
  * <li>SEEK, DETECT: always toward -200 deg, speed-limited. The stop is a stall; with a trusted start angle it must also
  * be near the predicted count, else the turret backs off and seeks once more.</li>
  * <li>After a dead or blocked encoder ({@link TurretZero#encoderDead}) a stall with no counts moved, or away from the
- * predicted count, is FAULT at once: the encoder is dead, or the turret is still blocked.</li>
+ * predicted count, is FAULT at once: the encoder is dead, or the turret is still blocked. So is a lost old angle: no
+ * stop could be told from an obstacle.</li>
  * <li>SET (one loop), then BACK_OFF to {@link #backoffTargetRad}.</li>
  * <li>VERIFY: aim and shots resume; a large tag residual makes the zero INVALID again.</li>
  * </ul>
@@ -29,7 +30,7 @@ public final class TurretRehome {
         public boolean rawValid;
         /** The count did not follow the turret, and has not moved since. */
         public boolean encoderDead;
-        /** {@link #estAngleRad} is from before the encoder looked dead: a stop anywhere else is an obstacle. */
+        /** The turret was blocked: a stop away from {@link #estAngleRad} is an obstacle, and NaN there is FAULT. */
         public boolean mustMatch;
         /** From the relative counts (counts/s). */
         public double countsPerS;
@@ -59,7 +60,12 @@ public final class TurretRehome {
     public double detectWindowS = 0.15;
     public double spinupS = 0.2;
     public double debounceS = 0.15;
-    public double predictWindowRad = 0.262;
+    /**
+     * 2 deg, the spread of a found stop: the 2 mm TPU pad pressed flat at r 118 mm (1.0 deg), {@link #detectCounts} of
+     * creep (0.5 deg), and 0.1 mm of encoder gear backlash (0.1 deg), rounded up. Keep it far under the 10 deg between
+     * the soft limit and the stop. VERIFY
+     */
+    public double predictWindowRad = 0.035;
     public double suspectBackoffRad = 0.262;
     public double backoffTargetRad = -3.229;
     public double tagResidualRad = 0.052;
@@ -109,6 +115,11 @@ public final class TurretRehome {
             if (state != SuperState.Rehome.FAULT) {
                 state = SuperState.Rehome.IDLE;
             }
+            return;
+        }
+        if (in.mustMatch && Double.isNaN(in.estAngleRad) && state != SuperState.Rehome.FAULT) {
+            go(SuperState.Rehome.FAULT, in.tS);
+            event = Event.FAULT;
             return;
         }
         switch (state) {

@@ -401,7 +401,7 @@ public final class Superstructure implements SuperStep {
         r.rawValid = rawValid;
         r.encoderDead = zero.encoderDead();
         r.estAngleRad = zero.oldAngleRad(raw);
-        r.mustMatch = !Double.isNaN(r.estAngleRad);
+        r.mustMatch = zero.stuck();
         r.countsPerS = in.turret.rawCountsPerS;
         r.angleRad = turretNow;
         r.shotPending = fire.state() != SuperState.Fire.IDLE && fire.state() != SuperState.Fire.DONE

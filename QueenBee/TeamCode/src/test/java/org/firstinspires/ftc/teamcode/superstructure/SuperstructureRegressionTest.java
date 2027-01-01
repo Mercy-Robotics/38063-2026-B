@@ -10,6 +10,7 @@ import org.firstinspires.ftc.teamcode.config.TuningShadow;
 import org.firstinspires.ftc.teamcode.config.TuningSnapshot;
 import org.firstinspires.ftc.teamcode.io.MatchInputs;
 import org.firstinspires.ftc.teamcode.subsystems.Shovel;
+import org.firstinspires.ftc.teamcode.subsystems.Turret;
 import org.firstinspires.ftc.teamcode.teleop.TeleOpMode;
 import org.junit.Test;
 
@@ -140,7 +141,7 @@ public class SuperstructureRegressionTest {
     /** A ball or a robot holds the turret for a moment: one slow re-home proves the encoder, and the zero comes back. */
     @Test
     public void aTurretHeldForAMomentGetsItsZeroBack() {
-        SuperRig r = heldTurret(Double.NEGATIVE_INFINITY);
+        SuperRig r = heldTurret(TurretZero.STOP_NEG_RAD, false);
         assertFalse("no FAULT", r.sup.rehome.faulted());
         assertTrue(r.sup.zero.valid());
         assertEquals(TurretZero.Source.REHOMED, r.sup.zero.source());
@@ -150,22 +151,64 @@ public class SuperstructureRegressionTest {
     /** It can turn a little, then meets the same obstacle: that is not the stop. */
     @Test
     public void anObstacleOnTheWayBackIsNotTakenForTheStop() {
-        SuperRig r = heldTurret(Math.toRadians(-80.0));
+        SuperRig r = heldTurret(Math.toRadians(-80.0), false);
         assertTrue(r.sup.rehome.faulted());
         assertFalse(r.sup.zero.valid());
+        assertEquals(0.0, r.out.turret.power, 0.0);
+    }
+
+    /** An obstacle close to the stop, or a stop that is not where the old zero puts it, never moves the zero. */
+    @Test
+    public void anObstacleNearTheStopNeverMovesTheZero() {
+        for (double shortDeg : new double[] {1.0, 1.9, 2.5, 5.0, 9.0, 12.0, 14.0, -5.0}) {
+            String m = shortDeg + " deg short of the stop";
+            SuperRig r = heldTurret(Math.toRadians(-200.0 + shortDeg), false);
+            assertEquals(m, Math.abs(shortDeg) < 2.0, r.sup.zero.valid());
+            assertEquals(m, Math.abs(shortDeg) > 2.0, r.sup.rehome.faulted());
+            assertEquals(m, HELD_OFFSET, r.sup.zero.offsetCounts(), 1.0);
+            assertTrue(m, highestDegOnTheWayTo190(r) < 199.0);
+        }
+    }
+
+    /** The true angle's peak (deg) when the turret is sent to +190 deg with the rig's zero, at full speed. */
+    private static double highestDegOnTheWayTo190(SuperRig r) {
+        Turret turret = new Turret(null);
+        double raw = r.in.turret.rawCounts;
+        double v = 0.0;
+        double peak = Double.NEGATIVE_INFINITY;
+        for (int k = 0; k < 400; k++) {
+            turret.hold(Math.toRadians(k < 200 ? 100.0 : 190.0)); // straight to 190 may take -170, the same way
+            double p = turret.update(Math.round(raw), r.sup.zero.offsetCounts(), v, r.sup.zero.valid(), 12.0,
+                    SuperRig.DT);
+            v = p * QbConfig.Turret.SERVO_TOP_SPEED_RAD_PER_S * TurretZero.COUNTS_PER_RAD;
+            raw += v * SuperRig.DT;
+            peak = Math.max(peak, Math.toDegrees((raw - HELD_OFFSET) / TurretZero.COUNTS_PER_RAD));
+        }
+        if (r.sup.zero.valid()) {
+            assertTrue("it never got there: " + peak, peak > 185.0);
+        }
+        return peak;
+    }
+
+    /** The hub resets its count to 0, which the old zero reads as -200 deg, while the turret is held at -60 deg. */
+    @Test
+    public void aHubResetWhileHeldIsNeverTakenForTheStop() {
+        SuperRig r = heldTurret(Math.toRadians(-61.0), true);
+        assertFalse(r.sup.zero.valid());
+        assertTrue(r.sup.rehome.faulted());
         assertEquals(0.0, r.out.turret.power, 0.0);
     }
 
     private static final double HELD_OFFSET = -TurretZero.STOP_NEG_RAD * TurretZero.COUNTS_PER_RAD;
 
     /** The turret at -60 deg is held until the encoder looks dead, then is free down to {@code lowRad}; 20 s in all. */
-    private static SuperRig heldTurret(double lowRad) {
+    private static SuperRig heldTurret(double lowRad, boolean hubReset) {
         SuperRig r = new SuperRig();
         r.in.match.phase = MatchInputs.Phase.RUNNING;
         r.in.match.started = true;
         r.req.mode = TeleOpMode.MANUAL;
         long start = Math.round(HELD_OFFSET + Math.toRadians(-60.0) * TurretZero.COUNTS_PER_RAD);
-        double low = Math.max(0.0, HELD_OFFSET + lowRad * TurretZero.COUNTS_PER_RAD);
+        double low = HELD_OFFSET + lowRad * TurretZero.COUNTS_PER_RAD;
         r.sup.zero.confirmAtStop(0);
         r.sup.zero.update(start, true, 0.0, 0.0, 1.0);
         r.in.turret.rawCounts = start;
@@ -181,6 +224,10 @@ public class SuperstructureRegressionTest {
                 r.in.turret.rawCounts = Math.round(Math.max(low, Math.min(2.0 * HELD_OFFSET, next)));
             }
             r.in.turret.rawCountsPerS = (r.in.turret.rawCounts - before) / SuperRig.DT;
+            if (!dead && hubReset && r.sup.zero.encoderDead()) {
+                low -= r.in.turret.rawCounts;
+                r.in.turret.rawCounts = 0;
+            }
             dead |= r.sup.zero.encoderDead();
         }
         assertTrue("the turret was never seen as held", dead);
