@@ -77,6 +77,7 @@ This table starts at version 30730ead. If the robot ran an older version, or you
 | 4 | Device Tester | Servo scale, no gear fitted: command 0.4, then 0.6. Then find both hood stops in 0.005 steps and record the volts | 0.2 turns about 71 deg (355 deg per unit). About 64 deg means 320: fix the degrees-per-unit constants before going on. No buzzing at a stop. `Hood.SERVO_AT_LOW_STOP`, `Hood.SERVO_AT_HIGH_STOP`, and the volts at the low and high stop, `Hood.FB_V_AT_MIN` and `Hood.FB_V_AT_MAX`, saved: until the volts are in, only preset shots fire |
 | 5 | Device Tester | Command 0.5 before fitting the escapement gear, then find the open stop in 0.002 steps | `OPEN_STOP_SERVO_POS` and `SERVO_SIGN` saved; clamped does not stall |
 | 5a | Robot power off, lift down, shovel servo unplugged | Swing the shovel by hand through its full travel with the turret at mid-travel, near each stop, and at four angles between, each with the hood at both ends | Nothing touches the turret, hood, or cables at any angle. The code only checks the lift height here, not the turret, so do not power the shovel until this passes |
+| 5b | Robot power off | Look at how the gate finger's horn is fitted on its servo. Then push a POLLEN and a NECTAR by hand against the closed finger, the way each one feeds | The finger is within half a spline step (7 deg) of closed: if the next tooth would bring it closer, refit the horn. Neither ball can pass |
 | 6 | Device Tester, lift down | Command 0.5 before fitting the shovel gear. Everyone outside its swing. Creep to STOW, then INSERT. Record position and volts at both | `STOW_SERVO_POS`, `FB_V_AT_STOW`, and `FB_V_AT_INSERT` saved (volts at least 0.05 apart). Commanding STOW reads the STOW volts. Until `STOW_SERVO_POS` differs from the placeholder 0.95, match code and QB Shovel Tuning never power this servo (if it really measures 0.95, enter 0.951) |
 | 7 | QB Gate Tuning | Tap LB (indexer backward) | Turns backward briefly, never above 3 V (0.25 at 12 V), no strain on bracket QB-IDX-03. If it turns forward, the motor direction is wrong: stop and fix it, because the limit would guard the wrong way. If it turns backward, set `Indexer.DIRECTION_VERIFIED`: until then the indexer gets 3 V at most both ways, and the robot does not shoot |
 | 7a | Device Tester, two adults, safety glasses | **Supervised stall test of bracket QB-IDX-03**, steps below | No whitening, crack, or lasting bend after five stalls at 12 V forward and five at 3 V in reverse. Until then the forward limit stays at 10 V |
@@ -86,9 +87,13 @@ This table starts at version 30730ead. If the robot ran an older version, or you
 
 **Empty robot: press D-pad down in INIT until it shows `Balls: 0`.** The flywheel also starts when one ball is counted.
 Glasses on, nobody behind the robot, nobody reaches in before STOP and a still flywheel. In a TeleOp, press STOP within
-1:30 of START, or set `Pit.DISABLE_FORCED_PARK` to true before INIT, and back to false before step 31.
+1:30 of START, or set `Pit.DISABLE_FORCED_PARK` to true before INIT, and back to false before step 31. A value set only
+live is lost at every power-off: set it again after each one, or use "Write to code" (then rebuild and reinstall). With
+it off, INIT must list `OFF: DISABLE_FORCED_PARK`. If it does not, press STOP within 1:30.
 
 **From step 16 on:** before every START, power off and check by eye that the gate finger is closed.
+
+INIT may last several minutes before START. Step 14a checks that a long INIT raises no flywheel fault.
 
 | # | With | Do | Pass |
 |---|---|---|---|
@@ -99,6 +104,7 @@ Glasses on, nobody behind the robot, nobody reaches in before STOP and a still f
 | 12a | QB Manual TeleOp | Shovel still at STOW, then at INSERT, drive running, flywheel off: log its feedback volts for 10 s each, and write them down. If the robot refuses INSERT, do only the STOW part | Standard deviation 10 mV or less. If it is higher, widen `seatStillBandRad` before the shovel is used |
 | 13 | QB Manual TeleOp | End a match clock, or trigger the end cut, while the shovel swings. Everyone stays clear of its swing | The bail stops where it is: no drop, no kick back. Film what it does once the OpMode ends and the servo loses power |
 | 14 | QB Manual TeleOp in INIT, do not press START. Then the Device Tester, with no motor or servo command | In INIT, compare each wall sensor with a tape. Then the ball sensors, in the Device Tester because QB Manual TeleOp reads S1 only after START: power off, fix a ball at S1 and one at S2 with tape, hands out, power on, and read `s1Color` and `s2Beam`. Read both empty too. Take the tape and the balls out with the power off, before any other step | Ranges within a few mm. If not, correct `Loc.WALL_GAIN`. `World.WALL_ROBOT_RANGE_M` stays 0 until step 26a. `s1Color` under 40 mm with a ball and over 40 mm without, and `s2Beam` Off (false) with a ball and On (true) without. Type and count are checked in 17 |
+| 14a | QB Manual TeleOp in INIT, no balls, do not press START | Leave it in INIT for 5 minutes, hands off the robot, then read the screen | No flywheel fault on the screen. Nothing moves |
 | 15 | QB Gate Tuning | One turn, then a quarter turn. Then read the rate on the screen after a full turn lands where it started, and write it down on this sheet | One full turn, no rubbing, at 0.85 to 1.05 of the code's rate, now 15.3 to 18.8 rad/s. Below or above that, stop: no step from 16 on with a ball in the robot until the team has put the measured rate in the code, because the gate can stop open and let a second ball out |
 | 15a | QB Manual TeleOp, safety glasses, **no ball in the robot**, shot line clear, turret zeroed as in step 11, hands off the robot (the turret and hood move too), Kinetic's Tunables panel and the flywheel's speed graph open | Hold RT: the flywheel spins to the preset and no ball is fed. Start with `Shooter.KV` as shipped and `Shooter.KS` and `Shooter.KP` at 0. (1) Press D-pad up 3 times for the far preset, and change `KV` by 0.0005 at a time until the measured speed meets the target. (2) Press D-pad down 6 times for the near preset, and raise `KS` by 0.05 V at a time until it meets the target there. (3) Repeat 1 and 2 until both fit. (4) Set `KP` to 0.01 and double it until the speed swings, then save half of that. Release RT between changes if anything sounds wrong | Measured speed within 2% of the target at both presets, steady, and back at the target without swinging after each start. `KV`, `KS`, and `KP` saved |
 | 16 | QB Manual TeleOp, safety glasses, shot line clear | Put the angle gauge on the hood before START and read it from outside, or measure the hood with the flywheel stopped. Spin the flywheel to the preset. With it running, repeat the shovel log of step 12a, and read the `Loop` line again and write it down | Right way, within 2% (POLLEN) and 3% (NECTAR). Hood within 1 deg on an angle gauge. Shovel feedback within step 12a's limit. `Loop` within step 11's limits |
@@ -140,6 +146,11 @@ do not run the indexer backward, and tell the team.
 **One ball at a time:** until step 20a has passed, have only one ball in the robot whenever the gate turns (step 20a itself
 loads two). After step 17, take the four balls out by hand with the power off.
 
+**Forced park, steps 17 to 21a:** in a TeleOp, press STOP within 1:30 of START, or have `Pit.DISABLE_FORCED_PARK` true.
+The robot knows its position when tags are in view (step 20a), and it would then drive its wheels on the blocks. A value
+set only live is lost at every power-off: set it again, or write it to code. INIT must list `OFF: DISABLE_FORCED_PARK`.
+Set it back to false before step 31.
+
 **Count the balls by eye.** The robot's count can be too low. Look into the robot before each gate turn: nothing
 turning, hands out, from the side, never from behind.
 
@@ -165,7 +176,9 @@ the gate finger is fully closed. Then start the OpMode again. The code cannot se
 
 **Empty robot: press D-pad down in INIT until it shows `Balls: 0`.** The flywheel also starts when one ball is counted.
 Glasses on, nobody behind the robot, nobody reaches in before STOP and a still flywheel. In a TeleOp, press STOP within
-1:30 of START, or set `Pit.DISABLE_FORCED_PARK` to true before INIT, and back to false before step 31.
+1:30 of START, or set `Pit.DISABLE_FORCED_PARK` to true before INIT, and back to false before step 31. A value set only
+live is lost at every power-off: set it again after each one, or use "Write to code" (then rebuild and reinstall). With
+it off, INIT must list `OFF: DISABLE_FORCED_PARK`. If it does not, press STOP within 1:30.
 
 | # | Do | Pass |
 |---|---|---|
