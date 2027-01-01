@@ -379,10 +379,19 @@ public final class ShotRig {
             } else if (hoodSensorRad < QbConfig.Hood.STOP_LOW_RAD) {
                 hoodSensorRad = QbConfig.Hood.STOP_LOW_RAD;
             }
-            double wr = clamp((dec.wheelRadPerS - wheelRadPerS) / WHEEL_TAU_S, WHEEL_ACCEL_MAX);
+            // the speed loop settles on what its sensor reads, so the sensor's bias lands in the true speed
+            double wr = clamp((dec.wheelRadPerS - wheelRadPerS * (1.0 + wheelBias)) / WHEEL_TAU_S, WHEEL_ACCEL_MAX);
             wheelRadPerS += wr * h;
             tS += h;
         }
+    }
+
+    /** The wheel speed after {@code dt} through the plant's own lag, as the robot's observer predicts it. */
+    private static double wheelAfter(double w, double target, double dt) {
+        for (double t = 0.0; t < dt; t += PLANT_DT_S) {
+            w += clamp((target - w) / WHEEL_TAU_S, WHEEL_ACCEL_MAX) * PLANT_DT_S;
+        }
+        return w;
     }
 
     private void fillInputs(Spot spot) {
@@ -425,8 +434,7 @@ public final class ShotRig {
         double wObs = wheelRadPerS * (1.0 + wheelBias + rigRng.gaussian(sigmaWheelLoopRel));
         in.wheelRadPerS = wObs;
         in.wheelVarRel = sigmaWheelBiasRel * sigmaWheelBiasRel + sigmaWheelLoopRel * sigmaWheelLoopRel;
-        double accel = clamp((dec.wheelRadPerS - wheelRadPerS) / WHEEL_TAU_S, WHEEL_ACCEL_MAX);
-        in.wheelAtReleaseRadPerS = wObs + accel * nominalTauS(spot.piece);
+        in.wheelAtReleaseRadPerS = wheelAfter(wObs, dec.wheelRadPerS, nominalTauS(spot.piece));
         in.wheelAgeS = 0;
         in.liftKnown = true;
         in.liftM = liftM;

@@ -22,8 +22,9 @@ import org.firstinspires.ftc.teamcode.sim.SimShotSurfaces;
  * The robot's own {@link ShotStep}, fed the rig's noisy inputs and only what {@link ShotRig.Known} says. The gate runs
  * in AUTO_SCORE at calibration stage C2. <p> It learns from each fired shot as the practice trims do. When a trim
  * passes half its bound it stands in for the team's refit: the piece's efficiency terms are scaled by that trim times
- * the mean residual left, and the trims are re-seeded. Without it the drawn world's efficiency drift passes the trim
- * bound within 200 shots.
+ * the median residual left, and the trims are re-seeded. Without it the drawn world's efficiency drift passes the trim
+ * bound within 200 shots. <p> When the worn wheels need more speed than the motor has, the team fits new ones and goes
+ * back to the shipped efficiency.
  */
 public final class SolverPolicy implements ShotPolicy {
     private final ShotStep step;
@@ -57,10 +58,19 @@ public final class SolverPolicy implements ShotPolicy {
     public int learned;
     public int refits;
     private final ShotParams p;
+    private final ShotRig rig;
+    private boolean wheelsSpent;
+    public int wheelSets = 1;
 
     public SolverPolicy(ShotRig rig) {
+        this.rig = rig;
         p = ShotParams.defaults();
         p.calStage = ShotParams.STAGE_C2;
+        // C2 replaces these placeholders by measurement: the observer's error is in wheelVarRel, and after the trims the
+        // crossings spread no wider than the other terms say
+        p.sigmaWheelRel = 0.0;
+        p.sigmaModelLatM = 0.0;
+        p.sigmaModelVertM = 0.0;
         step = new ShotStep(p, null, new Alerts(), ComputeWorker.inline(() -> 0L), false, null,
                 SimShotSurfaces.COMMITTED);
         hive.setShotParams(p);
@@ -82,6 +92,9 @@ public final class SolverPolicy implements ShotPolicy {
 
     @Override
     public void reset(ShotRig.Known known) {
+        if (wheelsSpent) {
+            newWheels();
+        }
         step.resetOpMode();
         alliance = known.alliance == 1 ? Alliance.BLUE : Alliance.RED;
         hive.reset();
@@ -112,6 +125,7 @@ public final class SolverPolicy implements ShotPolicy {
         if (known.feeding) {
             return;
         }
+        wheelsSpent = !sol.feasible && (sol.noShotBits & NoShotReason.WHEEL_LIMIT) != 0;
         out.fire = fire.permit;
         if (fire.permit) {
             step.gate().noteFired(in.tNowS, in.target, in.piece);
@@ -164,16 +178,26 @@ public final class SolverPolicy implements ShotPolicy {
             residN[pc]++;
             if (trim.refitNeeded && residN[pc] >= REFIT_MIN_SHOTS) {
                 int n = Math.min(residN[pc], REFIT_WINDOW);
-                double mean = 0.0;
-                for (int i = 0; i < n; i++) {
-                    mean += resid[pc][i];
-                }
-                mean = n > 0 ? mean / n : 0.0;
+                // the median: one ball off a rim must not move the fit
+                double[] sorted = java.util.Arrays.copyOf(resid[pc], n);
+                java.util.Arrays.sort(sorted);
+                double mid = n > 0 ? 0.5 * (sorted[(n - 1) / 2] + sorted[n / 2]) : 0.0;
                 double t = trim.trimV(pc, trim.lastRaised, pendingRangeM);
-                refit(trim, pc, (1.0 + t) * (1.0 + mean) - 1.0, t);
+                refit(trim, pc, (1.0 + t) * (1.0 + mid) - 1.0, t);
                 residN[pc] = 0;
             }
         }
+    }
+
+    private void newWheels() {
+        wheelsSpent = false;
+        wheelSets++;
+        rig.world.shots = 0;
+        ShotParams fresh = ShotParams.defaults();
+        refit(step.trim(), ShotParams.POLLEN, fresh.eta0Pollen / p.eta0Pollen - 1.0, 0.0);
+        refit(step.trim(), ShotParams.NECTAR, fresh.eta0Nectar / p.eta0Nectar - 1.0, 0.0);
+        residN[ShotParams.POLLEN] = 0;
+        residN[ShotParams.NECTAR] = 0;
     }
 
     /** Folds {@code m} into the piece's efficiency and keeps every other trim. */
