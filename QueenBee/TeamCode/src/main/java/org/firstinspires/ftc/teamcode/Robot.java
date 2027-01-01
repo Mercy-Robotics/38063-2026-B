@@ -128,7 +128,6 @@ public final class Robot {
     private int flowersPulled;
     private int flowersLeft;
     private int cellThirds = -1;
-    private int looseCount = -1;
 
     // In LoopSection order.
     private final Runnable[] steps = {this::stepClock, this::stepBulkClear, this::stepRead, this::stepRecordInputs,
@@ -612,14 +611,11 @@ public final class Robot {
                 flowersPulled = flowerCarry.pulled;
                 flowersLeft = flowerCarry.left;
                 cellThirds = flowerCarry.cellThirds;
-                looseCount = flowerCarry.looseCount;
-                System.arraycopy(flowerCarry.looseBalls, 0, m.looseBalls, 0, looseCount);
             }
         }
         m.flowersPulled = flowersPulled;
         m.flowersLeft = flowersLeft;
         m.cellThirds = cellThirds;
-        m.looseCount = looseCount;
     }
 
     private void stepSuperstructure() {

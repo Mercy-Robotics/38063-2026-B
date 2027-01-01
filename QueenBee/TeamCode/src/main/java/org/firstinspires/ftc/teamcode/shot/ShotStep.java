@@ -278,7 +278,7 @@ public final class ShotStep {
             }
         }
         if (hives.confidence(hive) > HiveModel.UNKNOWN) { // before that the side is only a start value, not a TIP
-            cells.update(in.tNowS, hives.audUp(hive), in.hiveMidTip, in.tNowS - hives.seenAgeS(hive, nowNs));
+            cells.update(in.tNowS, hives.audUp(hive), in.hiveMidTip);
         }
         in.tipDue = cells.hold(in.tNowS, m.opModeKind == MatchInputs.Kind.TELEOP, in.timeLeftS);
         if (src.feedWindowOpen || mode.isPreset() || in.target.kind != ShotTarget.KIND_HIVE_CELL) {

@@ -44,11 +44,10 @@ public class WallGeometryTest {
         double y = 2.0;
         // facing the red wall (heading pi): the front lens is FRONT_LENS_X_M ahead of the center
         double r = w.predictedReadingM(WallSensorInputs.FRONT, x, y, Math.PI);
-        double in = FieldConfig.FIELD_RAIL_INSET_M;
-        assertEquals(x - in - QbConfig.WallSensors.FRONT_LENS_X_M - p.biasM, r, 1e-12);
+        assertEquals(x - QbConfig.WallSensors.FRONT_LENS_X_M - p.biasM, r, 1e-12);
         // the rear face toward the blue wall at heading pi
         double rr = w.predictedReadingM(WallSensorInputs.REAR, x, y, Math.PI);
-        assertEquals(S - in - (x - QbConfig.WallSensors.REAR_LENS_X_M) - p.biasM, rr, 1e-12);
+        assertEquals(S - (x - QbConfig.WallSensors.REAR_LENS_X_M) - p.biasM, rr, 1e-12);
     }
 
     @Test

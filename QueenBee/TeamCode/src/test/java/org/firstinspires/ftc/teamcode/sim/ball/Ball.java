@@ -54,11 +54,6 @@ public final class Ball {
     /** The S1 window: the last entry and exit times (ns; exit {@code Long.MAX_VALUE} while inside). */
     public long s1EnterNs = Long.MIN_VALUE;
     public long s1ExitNs = Long.MIN_VALUE;
-    /** How it is turned in the path ({@link BallHoles}). */
-    double qx;
-    double qy;
-    double qz;
-    double qw = 1.0;
     /** Landing time of a flight (ns) and what it lands as. */
     public long landNs;
     public boolean landsInCell;

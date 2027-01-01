@@ -24,7 +24,7 @@ public final class PixelRules {
     public static final double BALL_SIZE_TOL = 0.45;
     /** YCrCb range of a FLOWER's green pipes. Gray, white, yellow, red, blue, and teal are outside it. */
     public static final int[] PIPE_GREEN_LO = {25, 0, 50}; // MEASURE
-    public static final int[] PIPE_GREEN_HI = {235, 119, 118}; // MEASURE
+    public static final int[] PIPE_GREEN_HI = {235, 112, 118}; // MEASURE
     private static final double EDGE_SHARE = 0.05;
     /** A sign fills at least this share of its box (a solid rectangle with white digits). */
     public static final double SIGN_MIN_FILL = 0.65;

@@ -36,7 +36,7 @@ public final class IndexerIOSim implements IndexerIO {
             in.s1ReadNs = bus.read(TxKind.I2C_READ, bus.devS1);
             in.s1Fresh = true;
             if (balls != null) {
-                S1Model s1 = balls.readS1();
+                S1Model s1 = balls.readS1(in.s1ReadNs);
                 in.s1Red = s1.red;
                 in.s1Green = s1.green;
                 in.s1Blue = s1.blue;

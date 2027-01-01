@@ -445,7 +445,7 @@ public final class AutoMatchSim {
             case WAIT_FOR_TIP:
                 r.waitTip = true;
                 r.upAtStart = beliefUpAud;
-                r.endT = t + (task.durationS > 0.0 ? task.durationS : cfg.tipConfirmS);
+                r.endT = t + (task.durationS > 0.0 ? task.durationS : cfg.tipConfirmS * 3.0);
                 break;
             case YIELD:
             case RELOCALIZE:

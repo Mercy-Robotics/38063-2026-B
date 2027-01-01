@@ -19,7 +19,7 @@ public final class IndexerPath {
     public static final double MOUTH_DRIVE_END_S = IntakeCapture.HALF_LENGTH_M
             - 0.5 * (QbConfig.Intake.S3_CENTER_X_M + QbConfig.Indexer.LANE_SHAFT_X_M);
     /** S1's window center (m; CAD x 40.5 mm) and half width (a 30 mm window,  [est]). */
-    public static final double S1_S = IntakeCapture.HALF_LENGTH_M - 0.0495;
+    public static final double S1_S = IntakeCapture.HALF_LENGTH_M - 0.0405;
     public static final double S1_HALF_WINDOW_M = 0.015;
     /** S2's beam on the path (the CAD beam height up the column). */
     public static final double S2_S = LANE_END_S + (QbConfig.Indexer.S2_BEAM_Z_M - QbConfig.Indexer.COLUMN_SHAFT_Z_M);
@@ -170,7 +170,6 @@ public final class IndexerPath {
         b.s = s;
         b.riseMps = Double.NaN;
         b.lively = false;
-        BallHoles.turn(b, nowNs);
         b.s1EnterNs = Long.MIN_VALUE;
         b.s1ExitNs = Long.MIN_VALUE;
         // insert keeping the order (front first)
@@ -316,7 +315,7 @@ public final class IndexerPath {
         // 5. S2 state and its edges
         boolean blocked = false;
         for (int i = 0; i < count; i++) {
-            if (BallHoles.blocks(balls[i], S2_S - balls[i].s)) {
+            if (Math.abs(balls[i].s - S2_S) < balls[i].radius()) {
                 blocked = true;
                 break;
             }

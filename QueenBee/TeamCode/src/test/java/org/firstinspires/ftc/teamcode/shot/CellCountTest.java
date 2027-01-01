@@ -4,8 +4,6 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
-import org.firstinspires.ftc.teamcode.game.HiveModel;
-import org.firstinspires.ftc.teamcode.game.TagMap;
 import org.firstinspires.ftc.teamcode.game.BallType;
 import org.junit.Test;
 
@@ -75,62 +73,14 @@ public class CellCountTest {
         for (int i = 0; i < 3; i++) {
             c.fired(BallType.POLLEN, 1.0, FLIGHT_S);
         }
-        double showsBy = 1.0 + HiveModel.TIP_WAIT_S;
+        double showsBy = 1.0 + FLIGHT_S + CellCount.TIP_SHOWS_S;
         c.update(showsBy - 0.05, true, false);
         assertTrue(c.hold(showsBy - 0.05, false, 20.0));
         c.update(showsBy + 0.01, true, false);
         assertFalse(c.hold(showsBy + 0.01, false, 20.0));
-        c.fired(BallType.POLLEN, 7.0, FLIGHT_S);
-        c.update(7.02, true, false);
-        assertTrue("one ball only", c.hold(7.02, false, 20.0));
-    }
-
-    /** At its tipping weight the HIVE creeps for 4 s before it swings: no ball into that CELL, and one TIP. */
-    @Test
-    public void aCreepingCellGetsNoBall() {
-        HiveModel m = new HiveModel();
-        int red = TagMap.HIVE_RED;
-        CellCount c = staged();
-        for (int k = 0; k < 10; k++) {
-            m.reportFit(red, HiveModel.FIT_AUD_UP, k * 50_000_000L);
-        }
-        for (int i = 0; i < 3; i++) {
-            c.fired(BallType.POLLEN, 0.5, FLIGHT_S);
-        }
-        for (double t = 0.5; t < 8.0; t += 0.05) {
-            long ns = (long) (t * 1e9);
-            int fit = t < 5.0 ? HiveModel.FIT_AUD_UP : t < 5.8 ? HiveModel.FIT_NEITHER : HiveModel.FIT_REAR_UP;
-            m.reportFit(red, fit, ns);
-            c.update(t, m.audUp(red), m.midTip(red, ns), t - m.seenAgeS(red, ns));
-            if (m.audUp(red) && t > 0.5 + CellCount.BURST_S) { // the pre-loads go as one burst
-                assertTrue("held at " + t, c.hold(t, false, 20.0));
-            }
-        }
-        assertEquals(1L, m.tips(red));
-        assertEquals(0, c.thirds());
-    }
-
-    @Test
-    public void aTipThatIsLateIsWaitedForAtItsOwnCell() {
-        CellCount c = staged();
-        for (int i = 0; i < 3; i++) {
-            c.fired(BallType.POLLEN, 1.0, FLIGHT_S);
-        }
-        c.update(4.0, true, false);
-        assertTrue("no ball yet", c.hold(4.0, false, 20.0));
-        assertFalse("but the other CELL may never come up", c.aimAtOther(4.0, true));
-    }
-
-    @Test
-    public void tagsSeenOnlyBeforeTheShotDoNotSayNoTip() {
-        CellCount c = staged();
-        for (int i = 0; i < 3; i++) {
-            c.fired(BallType.POLLEN, 1.0, FLIGHT_S);
-        }
-        c.update(8.0, true, false, 0.9);
-        assertTrue(c.full());
-        c.update(1.1 + 2.0 * HiveModel.TIP_WAIT_S, true, false, 0.9);
-        assertFalse("but it does not wait forever", c.full());
+        c.fired(BallType.POLLEN, 4.0, FLIGHT_S);
+        c.update(4.02, true, false);
+        assertTrue("one ball only", c.hold(4.02, false, 20.0));
     }
 
     @Test

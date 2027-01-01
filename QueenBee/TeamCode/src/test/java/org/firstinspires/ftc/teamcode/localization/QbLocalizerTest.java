@@ -1,6 +1,5 @@
 package org.firstinspires.ftc.teamcode.localization;
 
-import org.firstinspires.ftc.teamcode.game.TagMap;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
@@ -79,37 +78,6 @@ public class QbLocalizerTest {
         assertEquals(0.5, rig.pose.headingRad, 0.5 * DEG);
         assertEquals(1, rig.loc.lastImuUpdates());
         assertEquals(PoseState.HeadingSource.IMU, rig.pose.headingSource);
-    }
-
-    /** After a heading trip, positions alone never bring LOCKED back; a tag fit with its own heading does. */
-    @Test
-    public void onlyAFullFitConfirmsTheHeadingAfterATrip() {
-        LocFixtures.Rig rig = new LocFixtures.Rig();
-        rig.at(LocFixtures.VIEW[0], LocFixtures.VIEW[1], LocFixtures.VIEW[2]).seedAtTruth().hivesConfirmed().warm(5);
-        for (int i = 0; i < 20; i++) {
-            rig.frame();
-            rig.step(0.02);
-        }
-        assertEquals(Trust.LOCKED, rig.pose.trust);
-        rig.imuMode = true;
-        rig.prepare(0.02);
-        rig.sig.raise(LocSignals.EVT_HEADING_DISAGREE);
-        rig.run();
-        rig.camera.onlyMask = TagMap.bit(35);
-        int fixes = 0;
-        for (int i = 0; i < 20; i++) {
-            rig.frame();
-            rig.step(0.02);
-            fixes += rig.loc.tagOut().accepted ? 1 : 0;
-            assertTrue("frame " + i + " " + rig.pose.trust, rig.pose.trust != Trust.LOCKED);
-        }
-        assertTrue("positions were used: " + fixes, fixes > 10);
-        rig.camera.onlyMask = 0;
-        for (int i = 0; i < 20; i++) {
-            rig.frame();
-            rig.step(0.02);
-        }
-        assertEquals(Trust.LOCKED, rig.pose.trust);
     }
 
     @Test

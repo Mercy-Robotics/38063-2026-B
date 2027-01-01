@@ -39,11 +39,6 @@ public final class MatchInputs implements LogFields {
     public int flowersLeft;
     /** TeleOp: the thirds of a POLLEN AUTO left in our up CELL; below 0 = unknown. */
     public int cellThirds = -1;
-    /** TeleOp: how many loose balls AUTO hands over in {@link #looseBalls}; below 0 = no hand-over. */
-    public int looseCount = -1;
-    /** Each ball as {@code BallTracker.pack} makes it. */
-    public final int[] looseBalls = new int[MAX_LOOSE];
-    public static final int MAX_LOOSE = 24;
 
     @Override
     public void write(LogRecord r) {
@@ -63,8 +58,6 @@ public final class MatchInputs implements LogFields {
         r.putInt(flowersPulled);
         r.putInt(flowersLeft);
         r.putInt(cellThirds);
-        r.putInt(looseCount);
-        r.putInts(looseBalls, MAX_LOOSE);
     }
 
     @Override
@@ -85,7 +78,5 @@ public final class MatchInputs implements LogFields {
         flowersPulled = r.getInt();
         flowersLeft = r.getInt();
         cellThirds = r.getInt();
-        looseCount = r.getInt();
-        r.getInts(looseBalls, MAX_LOOSE);
     }
 }

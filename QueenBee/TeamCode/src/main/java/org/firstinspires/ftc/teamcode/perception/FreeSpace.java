@@ -19,17 +19,8 @@ public final class FreeSpace {
     public static final double MIN_ROBOT_WIDTH_M = 0.12;
     /** From the near face to the robot center: between half an 18 in side (0.23) and half its diagonal (0.32). */
     public static final double ROBOT_HALF_DEPTH_M = 0.25;
-    /** Static-map pad around tape: small, as a robot can stand on it. */
-    public static final double TAPE_PAD_M = 0.08;
-    /** Static-map pad around the HIVE frame and the FLOWERs: a 10 cm pose error, and the piece a little off. */
-    public static final double STATIC_PAD_M = 0.14;
-    /**
-     * Nearer a wall than this is the wall, seen through a pose error: the near face of a robot that touches the wall
-     * stands at least a robot's depth in (14 in or more, less a 10 cm pose error).
-     */
-    public static final double WALL_PAD_M = 0.25;
-    /** A camera pitch off by this moves a floor point at range r by r^2 / lens height times it. */
-    private static final double PITCH_ERR_RAD = 0.6 * Math.PI / 180.0;
+    /** Static-map pad around obstacle points. */
+    public static final double STATIC_PAD_M = 0.08;
     /** Robot observations per frame at most. */
     public static final int MAX_OBS = 4;
 
@@ -89,8 +80,8 @@ public final class FreeSpace {
                 r = MAX_RANGE_M;
                 obstacle = false;
             }
-            double far = r * r / camera.mountZM() * PITCH_ERR_RAD;
-            if (obstacle && StaticMap.explainsObstacle(xy[0], xy[1], WALL_PAD_M + far, STATIC_PAD_M + far, TAPE_PAD_M)) {
+            if (obstacle && (StaticMap.explainsObstacle(xy[0], xy[1], STATIC_PAD_M)
+                    || !StaticMap.insideField(xy[0], xy[1], 0.0))) {
                 obstacle = false;
             }
             valid[b] = true;

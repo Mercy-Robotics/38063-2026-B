@@ -9,8 +9,6 @@ public interface WorldView {
     int MAX_BALLS = 48;
     /** Robot tracks held at most (partner and two opponents). */
     int MAX_ROBOTS = 3;
-    /** A webcam frame older than this (s) does not show what is there now. */
-    double FRAME_FRESH_S = 0.5;
     /** FLOWERs on the field. */
     int FLOWERS = 4;
     /** Occupancy grid cells per side (6 in cells on the manual's 144 in field). */
