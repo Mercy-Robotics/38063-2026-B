@@ -2,6 +2,7 @@ package org.firstinspires.ftc.teamcode.sim.ball;
 
 import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 import org.firstinspires.ftc.teamcode.game.Alliance;
+import org.firstinspires.ftc.teamcode.sim.SimTruth;
 
 import java.io.File;
 import java.io.IOException;
@@ -105,27 +106,22 @@ public final class Referee {
         return firstNs[rule.ordinal()];
     }
 
-    private static final double[] LEG_CENTERS_X = {FieldConfig.HIVE_RED_CENTER_X_M, FieldConfig.HIVE_BLUE_CENTER_X_M};
-
-    /** True when the robot's footprint touches a HIVE leg (either HIVE). */
+    /** True when the robot's footprint touches a leg of the one frame that holds both HIVEs. */
     public static boolean onHiveLeg(RobotTruth r) {
         double c = StrictMath.cos(r.headingRad());
         double s = StrictMath.sin(r.headingRad());
         double half = IntakeCapture.HALF_LENGTH_M;
         double leg = FieldConfig.HIVE_LEG_SIZE_M;
-        double mid = FieldConfig.FIELD_SIZE_M / 2.0;
         double hx = FieldConfig.HIVE_FRAME_WIDTH_M / 2.0 - leg / 2.0;
         double hy = FieldConfig.HIVE_FRAME_DEPTH_M / 2.0 - leg / 2.0;
-        for (double cx : LEG_CENTERS_X) {
-            for (int sx = -1; sx <= 1; sx += 2) {
-                for (int sy = -1; sy <= 1; sy += 2) {
-                    double dx = cx + sx * hx - r.xM();
-                    double dy = mid + sy * hy - r.yM();
-                    double fx = c * dx + s * dy;
-                    double fy = -s * dx + c * dy;
-                    if (Math.abs(fx) <= half + leg / 2.0 && Math.abs(fy) <= half + leg / 2.0) {
-                        return true;
-                    }
+        for (int sx = -1; sx <= 1; sx += 2) {
+            for (int sy = -1; sy <= 1; sy += 2) {
+                double dx = SimTruth.fieldX(sx * hx, sy * hy) - r.xM();
+                double dy = SimTruth.fieldY(sx * hx, sy * hy) - r.yM();
+                double fx = c * dx + s * dy;
+                double fy = -s * dx + c * dy;
+                if (Math.abs(fx) <= half + leg / 2.0 && Math.abs(fy) <= half + leg / 2.0) {
+                    return true;
                 }
             }
         }

@@ -16,10 +16,12 @@ import org.firstinspires.ftc.teamcode.core.LoopContext;
 import org.firstinspires.ftc.teamcode.game.FieldFrames;
 import org.firstinspires.ftc.teamcode.io.Inputs;
 import org.firstinspires.ftc.teamcode.logging.AllocMeter;
+import org.firstinspires.ftc.teamcode.localization.Trust;
 import org.firstinspires.ftc.teamcode.nav.DriveGoal;
 import org.firstinspires.ftc.teamcode.shot.FireMode;
 import org.firstinspires.ftc.teamcode.superstructure.Goal;
 import org.firstinspires.ftc.teamcode.superstructure.Requests;
+import org.firstinspires.ftc.teamcode.superstructure.ShovelPose;
 import org.firstinspires.ftc.teamcode.superstructure.SuperState;
 import org.junit.Before;
 import org.junit.Test;
@@ -91,6 +93,8 @@ public class TaskExecutorTest {
 
     @Test
     public void shootDrivesToTheSpotHoldingFireThenFiresTheCount() {
+        s.xM = 0.4; // no shot from here
+        s.yM = 1.2;
         task(TaskKind.SHOOT, PlanField.SPOT_A2, PlanField.spotX(PlanField.SPOT_A2), PlanField.spotY(PlanField.SPOT_A2),
                 PlanField.spotH(PlanField.SPOT_A2));
         t.count = 3;
@@ -113,6 +117,62 @@ public class TaskExecutorTest {
             s.sup.ballFired = false;
         }
         assertEquals(TaskExecution.Status.SUCCEEDED, ex.status());
+    }
+
+    @Test
+    public void shootStopsAtAGoodShotOnTheWay() {
+        task(TaskKind.SHOOT, PlanField.SPOT_FR_PRE, PlanField.spotX(PlanField.SPOT_FR_PRE),
+                PlanField.spotY(PlanField.SPOT_FR_PRE), PlanField.spotH(PlanField.SPOT_FR_PRE));
+        s.xM = 0.8;
+        s.yM = 2.8;
+        s.headingRad = Math.PI / 2.0;
+        tick();
+        assertEquals("outside the cone: still driving", DriveGoal.MODE_POSE, goal.mode);
+        assertTrue(req.holdFire);
+        s.xM = 1.1;
+        s.yM = 3.1;
+        tick();
+        assertEquals(DriveGoal.MODE_HOLD, goal.mode);
+        assertTrue(req.fireAsked);
+    }
+
+    @Test
+    public void loadingRowIsTakenFrontOnAndItsVolleyOutlastsAShortCount() {
+        double[] ys = {2.61, 2.69, 2.76, 2.83, 2.3}; // four in one mouth width, one apart
+        snap.ballCount = ys.length;
+        for (int i = 0; i < ys.length; i++) {
+            snap.ballX[i] = 0.036;
+            snap.ballY[i] = ys[i];
+            snap.ballKind[i] = 0;
+        }
+        s.sup.heldCount = 0;
+        snap.partnerPreset = 7; // alone: a donor's row is another lane
+        task(TaskKind.COLLECT_LANE, Lanes.LOADING_ROW, Double.NaN, Double.NaN, Double.NaN);
+        assertEquals(TaskExecution.Status.SUCCEEDED, drive(1500));
+        assertEquals("the middle of the four", 2.7225, s.yM, 0.01);
+        assertEquals(Math.PI, Math.abs(s.headingRad), 1e-6);
+        task(TaskKind.SHOOT, PlanField.SPOT_HERE, Double.NaN, Double.NaN, Double.NaN);
+        t.count = 4;
+        ex.start(t);
+        tick();
+        assertEquals("a count of 0 is not trusted at once", TaskExecution.Status.RUNNING, tick());
+        for (int i = 0; i < 60; i++) {
+            tick();
+        }
+        assertEquals(TaskExecution.Status.SUCCEEDED, ex.status());
+    }
+
+    @Test
+    public void theFirstTipsNectarIsTakenOffTheAudienceWallAndShotAsNectar() {
+        s.sup.heldCount = 0;
+        task(TaskKind.COLLECT_LANE, Lanes.SPILL_ROW, Double.NaN, Double.NaN, Double.NaN);
+        assertEquals(TaskExecution.Status.SUCCEEDED, drive(1500));
+        assertEquals("front on to the wall", -Math.PI / 2.0, s.headingRad, 0.05);
+        assertTrue("an untyped ball from there is a NECTAR", req.ownNectar);
+        task(TaskKind.SHOOT, PlanField.SPOT_A2, s.xM, s.yM, s.headingRad);
+        tick();
+        assertTrue(req.ownNectar);
+        assertTrue("from the low height", req.liftLow);
     }
 
     @Test
@@ -180,8 +240,71 @@ public class TaskExecutorTest {
     }
 
     @Test
+    public void aVolleyLeavesTheSpotOnceTheNextCellIsDueAndNotInReach() {
+        task(TaskKind.SHOOT, PlanField.SPOT_A2, PlanField.spotX(PlanField.SPOT_A2), PlanField.spotY(PlanField.SPOT_A2),
+                PlanField.spotH(PlanField.SPOT_A2));
+        t.count = 4;
+        ex.start(t);
+        untilAction(400);
+        s.sup.ballFired = true;
+        s.sup.heldCount = 3;
+        tick();
+        s.sup.ballFired = false;
+        assertEquals(TaskExecution.Status.RUNNING, tick());
+        s.shot.nextCell = true;
+        s.shot.feasible = false;
+        tick();
+        assertEquals("the pre-loads all go", TaskExecution.Status.RUNNING, tick());
+        s.sup.launchCount = 4;
+        tick();
+        assertEquals("no wait for the 4th", TaskExecution.Status.SUCCEEDED, tick());
+    }
+
+    @Test
+    public void aBlockedLegFailsSoonInsteadOfWaitingForItsTimeout() {
+        s.sup.heldCount = 0;
+        s.poseValid = true;
+        s.loc.trust = Trust.LOCKED;
+        task(TaskKind.FLOWER_PULL, 0, Double.NaN, Double.NaN, Double.NaN);
+        for (int i = 0; i < 180; i++) {
+            assertEquals(TaskExecution.Status.RUNNING, tick());
+        }
+        for (int i = 0; i < 40; i++) {
+            tick();
+        }
+        assertEquals(TaskExecution.Status.FAILED, ex.status());
+    }
+
+    @Test
+    public void aPullWithABallAboardFailsAtOnce() {
+        s.sup.heldCount = 1;
+        s.sup.shovel = SuperState.Shovel.STOW;
+        task(TaskKind.FLOWER_PULL, 1, Double.NaN, Double.NaN, Double.NaN);
+        assertEquals(TaskExecution.Status.FAILED, tick());
+    }
+
+    @Test
+    public void theShovelSwingsOutOnThePullLegButNotWhileItBacksOff() {
+        s.sup.heldCount = 0;
+        s.sup.shovel = SuperState.Shovel.BACK_OFF;
+        task(TaskKind.FLOWER_PULL, 1, Double.NaN, Double.NaN, Double.NaN);
+        tick();
+        assertFalse(req.shovel == Requests.ShovelAsk.READY);
+        s.sup.shovel = SuperState.Shovel.STOW;
+        tick();
+        assertFalse("not in the lane: it would reach the partner", req.shovel == Requests.ShovelAsk.READY);
+        s.xM = 0.9;
+        s.yM = 2.9;
+        task(TaskKind.FLOWER_PULL, 1, Double.NaN, Double.NaN, Double.NaN);
+        tick();
+        tick();
+        assertEquals(Requests.ShovelAsk.READY, req.shovel);
+    }
+
+    @Test
     public void flowerPullDocksWithThePullAskedUntilTheShovelIsBack() {
         s.sup.heldCount = 0;
+        s.sup.pocketRight = SuperState.Pocket.EMPTY;
         task(TaskKind.FLOWER_PULL, 1, PlanField.preX(1), PlanField.preY(1), PlanField.dockH(1));
         untilAction(400);
         assertEquals("docking", 1, ex.phase());
@@ -198,6 +321,65 @@ public class TaskExecutorTest {
         s.sup.heldCount = 4;
         tick();
         assertEquals(TaskExecution.Status.SUCCEEDED, ex.status());
+    }
+
+    @Test
+    public void aFireAllStopAtTheRearFlowerWaitsForTheShovel() {
+        s.xM = PlanField.preX(1);
+        s.yM = PlanField.preY(1);
+        s.headingRad = PlanField.dockH(1);
+        task(TaskKind.SHOOT, PlanField.SPOT_FR_PRE, PlanField.spotX(PlanField.SPOT_FR_PRE),
+                PlanField.spotY(PlanField.SPOT_FR_PRE), PlanField.spotH(PlanField.SPOT_FR_PRE));
+        t.count = 4;
+        ex.start(t);
+        tick();
+        assertEquals(Requests.ShovelAsk.READY, req.shovel);
+        assertTrue(req.holdFire);
+        assertEquals("no nearer than the pre-dock yet", PlanField.preY(1), goal.goalYM, 1e-9);
+        s.sup.shovel = SuperState.Shovel.SWEEP_OUT;
+        s.sup.shovelPose = ShovelPose.INSERT;
+        tick();
+        assertEquals(PlanField.spotY(PlanField.SPOT_FR_PRE), goal.goalYM, 1e-9);
+        untilAction(400);
+        tick();
+        assertTrue(req.fireAsked);
+        assertEquals("out while it shoots", Requests.ShovelAsk.READY, req.shovel);
+    }
+
+    @Test
+    public void aPullFiresFromTheDockWhileItDrainsAndLeavesWithTheShovelOut() {
+        s.sup.heldCount = 0;
+        s.sup.pocketRight = SuperState.Pocket.EMPTY;
+        snap.ourUpIsAudience = false;
+        task(TaskKind.FLOWER_PULL, 1, PlanField.preX(1), PlanField.preY(1), PlanField.dockH(1));
+        untilAction(400);
+        s.xM = PlanField.dockX(1);
+        s.yM = PlanField.dockY(1);
+        s.headingRad = PlanField.dockH(1);
+        s.sup.shovel = SuperState.Shovel.DRAIN;
+        s.sup.heldCount = 1;
+        tick();
+        assertEquals(Goal.SCORE, req.goal());
+        assertEquals(Requests.ShovelAsk.PULL_AND_SHOOT, req.shovel);
+        assertTrue(req.fireAsked);
+        s.sup.shovel = SuperState.Shovel.BACK_OFF;
+        tick();
+        assertEquals("no back-out before the last shot", DriveGoal.MODE_HOLD, goal.mode);
+        assertTrue(req.fireAsked);
+        s.sup.heldCount = 0;
+        for (int i = 0; i < 60; i++) {
+            tick(); // the stack may be counted short: empty for a moment first
+        }
+        assertEquals(TaskExecution.Status.SUCCEEDED, ex.status());
+        // the next leg goes straight out first, then to its goal
+        task(TaskKind.FLOWER_PULL, 0, PlanField.preX(0), PlanField.preY(0), PlanField.dockH(0));
+        tick();
+        assertEquals(PlanField.dockX(1), goal.goalXM, 1e-9);
+        assertEquals(PlanField.dockY(1) - TaskExecutor.UNDOCK_M, goal.goalYM, 1e-9);
+        assertEquals(PlanField.dockH(1), goal.goalHeadingRad, 1e-9);
+        s.sup.shovel = SuperState.Shovel.SWEEP_IN;
+        tick();
+        assertEquals("nose up past the donor", Math.PI / 2.0, goal.goalHeadingRad, 1e-9);
     }
 
     @Test

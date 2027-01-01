@@ -82,13 +82,13 @@ public class RefereeTest {
     public void g417FlagsTheFootprintOnAHiveLeg() {
         RobotTruth.Simple r = new RobotTruth.Simple();
         double mid = FieldConfig.FIELD_SIZE_M / 2.0;
-        r.x = FieldConfig.HIVE_RED_CENTER_X_M + FieldConfig.HIVE_FRAME_WIDTH_M / 2.0;
+        r.x = mid + FieldConfig.HIVE_FRAME_WIDTH_M / 2.0;
         r.y = mid + FieldConfig.HIVE_FRAME_DEPTH_M / 2.0;
         assertTrue(Referee.onHiveLeg(r));
         r.x = 0.5;
         r.y = 0.5;
         assertFalse(Referee.onHiveLeg(r));
-        r.x = FieldConfig.HIVE_RED_CENTER_X_M + FieldConfig.HIVE_FRAME_WIDTH_M / 2.0 + IntakeCapture.HALF_LENGTH_M
+        r.x = mid + FieldConfig.HIVE_FRAME_WIDTH_M / 2.0 + IntakeCapture.HALF_LENGTH_M
                 + FieldConfig.HIVE_LEG_SIZE_M + 0.02;
         r.y = mid + FieldConfig.HIVE_FRAME_DEPTH_M / 2.0;
         assertFalse("clear of the leg by 2 cm", Referee.onHiveLeg(r));
@@ -154,6 +154,25 @@ public class RefereeTest {
         assertEquals(floor, w.floorCount());
         BallWorldTest.run(w, 0.2);
         assertEquals("one NECTAR on the LOADING ZONE tile", floor + 1, w.floorCount());
+        assertEquals(1, w.human().entered[0]);
+    }
+
+    @Test
+    public void aTipInAutoBringsNoNectarBeforeTeleop() {
+        RobotTruth.Simple r = new RobotTruth.Simple();
+        BallWorld w = BallWorldTest.world(r);
+        int floor = w.floorCount();
+        for (int i = 0; i < 3; i++) {
+            w.hives().addToUpCell(Hives.RED, Ball.POLLEN, Alliance.RED, 0L, null);
+        }
+        BallWorldTest.run(w, 8.0);
+        w.clock.transition(w.nowNs());
+        BallWorldTest.run(w, 8.0);
+        assertEquals("hands off in AUTO and the transition (G401)", floor, w.floorCount());
+        assertEquals(HumanPlayer.AREA_NECTAR, w.human().inArea[0]);
+        w.clock.teleop(w.nowNs());
+        BallWorldTest.run(w, HumanPlayer.START_S + 0.1);
+        assertEquals("the one it earned, from the TELEOP start", floor + 1, w.floorCount());
         assertEquals(1, w.human().entered[0]);
     }
 
