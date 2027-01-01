@@ -38,6 +38,8 @@ public final class Superstructure implements SuperStep {
         public boolean nearHive;
     }
 
+    /** An indexer reverse that does not turn the motor ends after this long (s): a stall loads QB-IDX-03. MEASURE */
+    public static final double INDEXER_REVERSE_STALL_S = 0.2;
     private static final double TURRET_CPR = QbConfig.Turret.COUNTS_PER_RAD;
     private static final double TURRET_RANGE_RAD = 3.543;
     private static final double LIFT_RANGE_LOW_M = -0.005;
@@ -106,6 +108,7 @@ public final class Superstructure implements SuperStep {
     public Superstructure(KineticPort port) {
         mech = new Mechanisms(port);
         indexerJam.unjamMaxPower = 0.4;
+        indexerJam.reverseStallS = INDEXER_REVERSE_STALL_S;
         shovel = new ShovelMachine(mech.shovel);
         rules.setFlowerUnlockMarginS(FLOWER_UNLOCK_MARGIN_S);
     }
@@ -195,7 +198,8 @@ public final class Superstructure implements SuperStep {
         if (stopAll) {
             g = Goal.IDLE;
         }
-        if (g != lastGoal) {
+        boolean pressed = g != lastGoal;
+        if (pressed) {
             goalSinceS = t;
             lastGoal = g;
         }
@@ -238,7 +242,7 @@ public final class Superstructure implements SuperStep {
         if (g == Goal.EJECT_ROLLER || g == Goal.GENTLE_REVERSE) {
             intakeJam.clearFaultByDriver();
         }
-        if (g == Goal.EJECT_INDEXER || g == Goal.GENTLE_REVERSE) {
+        if (pressed && (g == Goal.EJECT_INDEXER || g == Goal.GENTLE_REVERSE)) { // one try a press: a stall faults again
             indexerJam.clearFaultByDriver();
         }
         if (g == Goal.EJECT_FLYWHEEL) {

@@ -31,7 +31,7 @@ public class IndexerPowerLimitTest {
 
     private void fallback() {
         assertEquals(0.72, out.limited(1.0), 0.0);
-        assertEquals(-0.35, out.limited(-1.0), 0.0);
+        assertEquals(-0.21, out.limited(-1.0), 0.0);
     }
 
     @Test
@@ -43,7 +43,7 @@ public class IndexerPowerLimitTest {
             fresh.update(0.0, hub);
             fresh.apply(out);
             assertEquals(10.0, out.limited(1.0) * v, 1e-9);
-            assertEquals(-4.92, out.limited(-1.0) * v, 1e-9);
+            assertEquals(-3.0, out.limited(-1.0) * v, 1e-9);
             assertEquals(0.3, out.limited(0.3), 0.0);
             assertEquals(1.0, fresh.feedFrac(v), 1e-9);
         }

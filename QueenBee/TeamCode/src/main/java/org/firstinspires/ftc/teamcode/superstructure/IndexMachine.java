@@ -240,7 +240,7 @@ public final class IndexMachine {
             next = SuperState.Index.TYPING;
             intakeOut = in.collect && !full ? intakePower : 0.0;
             indexerOut = indexerForwardPower * typeSpeedFrac;
-        } else if (s.countKnown && s.heldCount > 0 && !in.s2Blocked && !in.feeding) {
+        } else if (s.countKnown && s.heldCount > 0 && !in.s2Blocked && !in.feeding && in.indexerOk) {
             next = SuperState.Index.STAGING;
             if (state != SuperState.Index.STAGING) {
                 stateSinceS = t;

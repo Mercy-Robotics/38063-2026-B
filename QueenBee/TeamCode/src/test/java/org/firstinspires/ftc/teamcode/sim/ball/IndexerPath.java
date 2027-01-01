@@ -61,6 +61,8 @@ public final class IndexerPath {
     // A wedged ball: the ball at index 0 of the back half stops, and the indexer is held.
     /** A wedge is in the lane: the rearmost ball in the indexer's drive cannot move forward. */
     public boolean wedged;
+    /** The wedge holds the indexer backward too. */
+    public boolean wedgedBothWays;
     /** Reverse bursts that free the wedge (0 = never). */
     public int wedgeFreesAfter;
     private int wedgeReverses;
@@ -148,7 +150,7 @@ public final class IndexerPath {
         }
         intakeLoad = 0.0;
         indexerLoad = 0.0;
-        indexerJam = wedged && indexerMps > 0.05 && count > 0;
+        indexerJam = wedged && indexerMps > 0.05 && count > 0 || wedgedBothWays && Math.abs(indexerMps) > 0.05;
         long stepNs = (long) (h * 1e9);
         // 1. desired positions
         for (int i = 0; i < count; i++) {
