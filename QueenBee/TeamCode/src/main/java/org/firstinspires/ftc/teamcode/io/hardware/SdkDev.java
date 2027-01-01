@@ -8,6 +8,7 @@ import com.qualcomm.hardware.limelightvision.LLResultTypes;
 import com.qualcomm.hardware.limelightvision.Limelight3A;
 import com.qualcomm.hardware.lynx.LynxModule;
 import com.qualcomm.hardware.rev.Rev2mDistanceSensor;
+import com.qualcomm.hardware.rev.RevColorSensorV3;
 import com.qualcomm.hardware.rev.RevHubOrientationOnRobot;
 import com.qualcomm.robotcore.hardware.AnalogInput;
 import com.qualcomm.robotcore.hardware.CRServo;
@@ -417,7 +418,20 @@ final class SdkDev {
             out[1] = c.green();
             out[2] = c.blue();
             out[3] = c.alpha();
-            out[4] = d == null ? Double.NaN : d.getDistance(DistanceUnit.MM);
+            out[4] = d == null ? Double.NaN : c instanceof RevColorSensorV3
+                    ? mmOfRaw(((RevColorSensorV3) c).rawOptical()) : d.getDistance(DistanceUnit.MM);
+        }
+
+        /**
+         * The Color V3's own {@code getDistance} (SDK 12.0) in mm, except that raw 0 is NaN: a failed I2C read returns
+         * zeros without a throw, and the SDK would report them as its 6 in maximum. MEASURE: the empty lane reads above 0.
+         */
+        static double mmOfRaw(int raw) {
+            if (raw <= 0) {
+                return Double.NaN;
+            }
+            double in = raw <= 26.98 ? 6.0 : Math.min(6.0, Math.pow((raw - 26.98) / 325.961, -0.75934));
+            return in * 25.4;
         }
     }
 
