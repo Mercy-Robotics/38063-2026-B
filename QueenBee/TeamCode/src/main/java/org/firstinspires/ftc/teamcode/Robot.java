@@ -4,6 +4,7 @@ import org.firstinspires.ftc.teamcode.auto.plan.SpillFallZone;
 import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 import org.firstinspires.ftc.teamcode.game.Alliance;
 import org.firstinspires.ftc.teamcode.game.BallType;
+import org.firstinspires.ftc.teamcode.game.FieldFrames;
 import org.firstinspires.ftc.teamcode.game.HiveModel;
 import org.firstinspires.ftc.teamcode.game.TagMap;
 import org.firstinspires.ftc.teamcode.config.MatchLock;
@@ -72,6 +73,8 @@ public final class Robot {
 
     private final Inputs inputs = new Inputs();
     private final Outputs outputs = new Outputs();
+    /** The front range sensor is read from this close to a wall (m): every FLOWER dock is at one [est]. */
+    static final double FRONT_ARM_M = 0.8;
     private final RobotState state = new RobotState();
     private final LoopContext ctx = new LoopContext();
     /** Kinetic's command clock: this loop's one reading, never a second live read. */
@@ -272,6 +275,14 @@ public final class Robot {
 
     public Outputs outputs() {
         return outputs;
+    }
+
+    /** From the robot's center to the field edge straight ahead (m); NaN without a pose. */
+    static double wallAheadM(RobotState s) {
+        double c = StrictMath.cos(s.headingRad);
+        double n = StrictMath.sin(s.headingRad);
+        double size = FieldFrames.SIZE_M;
+        return Math.min(Math.abs(((c > 0.0 ? size : 0.0) - s.xM) / c), Math.abs(((n > 0.0 ? size : 0.0) - s.yM) / n));
     }
 
     public RobotState state() {
@@ -767,6 +778,8 @@ public final class Robot {
         parts.hub().endOutputs(phase == MatchInputs.Phase.STOPPED);
         parts.odometry().applyOutputs(outputs.odometry);
         parts.imu().applyOutputs(outputs.imu);
+        outputs.walls.docking = state.sup.shovel != SuperState.Shovel.STOW;
+        outputs.walls.frontArmed = outputs.walls.docking || wallAheadM(state) < FRONT_ARM_M;
         parts.walls().applyOutputs(outputs.walls);
         parts.limelight().applyOutputs(outputs.limelight);
         hooks.world.webcamRequest(inputs, state, outputs.webcam);

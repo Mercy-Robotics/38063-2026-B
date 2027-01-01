@@ -2,7 +2,6 @@ package org.firstinspires.ftc.teamcode.autonomy;
 
 import org.firstinspires.ftc.teamcode.RobotState;
 import org.firstinspires.ftc.teamcode.auto.exec.TaskExecution;
-import org.firstinspires.ftc.teamcode.auto.exec.TaskExecutor;
 import org.firstinspires.ftc.teamcode.auto.plan.Task;
 import org.firstinspires.ftc.teamcode.auto.plan.TaskKind;
 import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
@@ -10,7 +9,6 @@ import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.firstinspires.ftc.teamcode.core.LoopContext;
 import org.firstinspires.ftc.teamcode.game.Alliance;
 import org.firstinspires.ftc.teamcode.game.FieldFrames;
-import org.firstinspires.ftc.teamcode.game.FieldPoints;
 import org.firstinspires.ftc.teamcode.io.Inputs;
 import org.firstinspires.ftc.teamcode.nav.DriveGoal;
 import org.firstinspires.ftc.teamcode.nav.avoid.StaticKeepOuts;
@@ -65,9 +63,6 @@ public final class BasicTaskExecution implements TaskExecution {
     private int startHeld;
     private boolean capturing;
     private boolean staged;
-    private boolean atDock;
-    private boolean drovenIn;
-    private boolean atFlower;
     private double emptySinceS = Double.NaN;
     private boolean started;
     @Override
@@ -78,9 +73,6 @@ public final class BasicTaskExecution implements TaskExecution {
         shootH = Double.NaN;
         capturing = false;
         staged = false;
-        atDock = false;
-        drovenIn = false;
-        atFlower = false;
         emptySinceS = Double.NaN;
         hereX = Double.NaN;
         hereFailed = false;
@@ -128,10 +120,6 @@ public final class BasicTaskExecution implements TaskExecution {
                 break;
             case FLOWER_PULL:
                 // AutonomousTeleOp pulls from here with the FLOWER assist
-                if (atFlower) {
-                    driveIn(s, held, tS, req, goal);
-                    break;
-                }
                 if (held == 0 && s.sup.countKnown && s.sup.pocketRight != SuperState.Pocket.EMPTY) {
                     // a floor pickup may have left a ball in the corner pocket: push it out on the way
                     req.ask(Goal.GENTLE_REVERSE, Requests.Source.ASSIST);
@@ -142,9 +130,7 @@ public final class BasicTaskExecution implements TaskExecution {
                 goal.speedCap = DRIVE_CAP;
                 if (StrictMath.hypot(task.xM - s.xM, task.yM - s.yM) <= STAGE_TOL_M
                         && Math.abs(FieldFrames.wrapRad(task.headingRad - s.headingRad)) < 0.2) {
-                    atFlower = req.webcamDead && !req.sweepClearByDriver;
-                    phaseS = tS;
-                    status = atFlower ? Status.RUNNING : Status.SUCCEEDED;
+                    status = Status.SUCCEEDED;
                 }
                 break;
             case SCAN:
@@ -163,40 +149,6 @@ public final class BasicTaskExecution implements TaskExecution {
                 break;
         }
         return status;
-    }
-
-    /** With a dead webcam: up to the FLOWER with the intake on, and back, as in AUTO's {@link TaskExecutor}. */
-    private void driveIn(RobotState s, int held, double tS, Requests req, DriveGoal goal) {
-        double in = drovenIn ? 0.0 : RulePlanner.FLOWER_STAGE_M - FieldPoints.DOCK_FROM_AXIS_IN * FieldFrames.M_PER_IN;
-        to(goal, DriveGoal.MODE_POSE, task.xM + in * StrictMath.cos(task.headingRad), task.yM + in * StrictMath.sin(task.headingRad),
-                task.headingRad);
-        goal.taskKind = TaskKind.COLLECT_SEEN.ordinal();
-        goal.tolM = 0.03;
-        goal.tolRad = 0.05;
-        goal.speedCap = CAPTURE_CAP;
-        double inS = tS - phaseS;
-        boolean there = StrictMath.hypot(goal.goalXM - s.xM, goal.goalYM - s.yM) < 0.04 || inS > TaskExecutor.DRIVE_IN_S;
-        if (held > 0) {
-            status = Status.FAILED; // it took a ball in: score first, the pull needs an empty robot
-        } else if (!atDock && !drovenIn && there) {
-            atDock = true;
-            phaseS = tS;
-        } else if (atDock && inS > TaskExecutor.TAKE_IN_S) {
-            req.ask(Goal.GENTLE_REVERSE, Requests.Source.ASSIST); // the corner pocket must be known empty
-            if (s.sup.pocketRight == SuperState.Pocket.EMPTY && inS > TaskExecutor.TAKE_IN_S + 0.1 || inS > TaskExecutor.DRIVE_IN_S) {
-                atDock = false;
-                drovenIn = true;
-                phaseS = tS;
-            }
-        } else if (!drovenIn) {
-            if (!atDock) { // there the intake runs on by itself to clear its throat
-                req.ask(Goal.COLLECT, Requests.Source.ASSIST);
-            }
-        } else if (req.sweepClearByDriver) {
-            status = Status.SUCCEEDED;
-        } else if (there) {
-            status = Status.FAILED; // no proof: leave this FLOWER
-        }
     }
 
     /** At a FLOWER's staging point within this (m). */

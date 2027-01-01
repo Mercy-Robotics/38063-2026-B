@@ -165,7 +165,7 @@ public final class AutonomousTeleOp implements RequestSource {
         }
         if (pullFlower >= 0) {
             if (pulling(s, tS)) {
-                out.sweepClearByDriver = sweepClear(s, w, false);
+                out.sweepClearByDriver = sweepClear(s, w);
                 state = State.RUNNING;
                 return;
             }
@@ -254,6 +254,11 @@ public final class AutonomousTeleOp implements RequestSource {
             if (p.poll(plan) && plan.valid) {
                 postedAtS = Double.NaN;
                 Task t = plan.first;
+                if (!perceptionOk && t.kind != TaskKind.SHOOT && t.kind != TaskKind.PARK) {
+                    t.kind = TaskKind.SCAN; // and hold here: blind
+                    t.xM = s.xM;
+                    t.yM = s.yM;
+                }
                 exec.start(t);
                 upAtStart = w.ourUpIsAudience() != rules.otherSide();
                 clearBlocked();
@@ -266,8 +271,6 @@ public final class AutonomousTeleOp implements RequestSource {
         } else {
             state = State.RUNNING;
         }
-        out.sweepClearByDriver = sweepClear(s, w, false);
-        out.webcamDead = !perceptionOk;
         exec.tick(in, s, ctx, out, goal);
         nav.update(goal, s, w, drive.avoid(), intent.alliance() == Alliance.RED, tS, ctx.dtS);
     }
@@ -283,14 +286,10 @@ public final class AutonomousTeleOp implements RequestSource {
         return shovelOut || !shovelLeft;
     }
 
-    /**
-     * No tracked ball where the shovel swings out. Without a fresh webcam frame that proves nothing: then our own robot must
-     * have just driven over the spot, or {@code untouched}: only the balls set up before the match can lie there.
-     */
-    public static boolean sweepClear(RobotState s, WorldView w, boolean untouched) {
-        if (!(w.frameAgeS() < WorldView.FRAME_FRESH_S) && !untouched
-                && !w.swept().proves(s.xM, s.yM, s.headingRad, SWEEP_REACH_M)) {
-            return false;
+    /** No tracked ball where the shovel swings out. */
+    static boolean sweepClear(RobotState s, WorldView w) {
+        if (!(w.frameAgeS() < WorldView.FRAME_FRESH_S)) {
+            return false; // no ball seen without a camera is not "no ball"
         }
         double c = StrictMath.cos(s.headingRad);
         double sn = StrictMath.sin(s.headingRad);

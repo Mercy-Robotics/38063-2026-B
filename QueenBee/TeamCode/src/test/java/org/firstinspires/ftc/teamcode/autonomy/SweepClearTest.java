@@ -13,10 +13,10 @@ public class SweepClearTest {
     public void aLostWebcamIsNotAClearSweep() {
         RobotState s = new RobotState();
         WorldTable w = new WorldTable();
-        assertFalse("never a frame", AutonomousTeleOp.sweepClear(s, w, false));
+        assertFalse("never a frame", AutonomousTeleOp.sweepClear(s, w));
         w.frameAgeS = 0.1;
-        assertTrue("seen clear", AutonomousTeleOp.sweepClear(s, w, false));
+        assertTrue("seen clear", AutonomousTeleOp.sweepClear(s, w));
         w.frameAgeS = 1.0;
-        assertFalse("the camera stopped", AutonomousTeleOp.sweepClear(s, w, false));
+        assertFalse("the camera stopped", AutonomousTeleOp.sweepClear(s, w));
     }
 }

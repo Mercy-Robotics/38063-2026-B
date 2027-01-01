@@ -2,7 +2,6 @@ package org.firstinspires.ftc.teamcode.auto.exec;
 
 import org.firstinspires.ftc.teamcode.world.WorldView;
 import org.firstinspires.ftc.teamcode.RobotState;
-import org.firstinspires.ftc.teamcode.autonomy.AutonomousTeleOp;
 import org.firstinspires.ftc.teamcode.auto.plan.AutoDirector;
 import org.firstinspires.ftc.teamcode.auto.plan.Horizon;
 import org.firstinspires.ftc.teamcode.auto.plan.ParkGuard;
@@ -63,6 +62,9 @@ public final class AutoRequestSource implements RequestSource {
     private final AutoLog.TaskStatus taskLog = new AutoLog.TaskStatus();
 
     private int choice;
+    /** Robot center to the shovel's farthest reach in its swing (m), from CAD. */
+    private static final double SWEEP_REACH_M = 0.374;
+    private static final double BALL_R_M = 0.5 * FieldConfig.PIECE_POLLEN_DIAMETER_M;
     private int appliedChoice = -1;
     private int lastButtons;
     private int tuningSeen = -1;
@@ -184,10 +186,6 @@ public final class AutoRequestSource implements RequestSource {
             taskOpen = true;
             tasksStarted++;
         }
-        // before the first TIP only the staged balls can lie at a FLOWER, and the ball memory has those
-        out.sweepClearByDriver = AutonomousTeleOp.sweepClear(state, world.view(),
-                world.view().allianceTips() == 0 && !snap.midTip);
-        out.webcamDead = !(snap.frameAgeS < AutonomousTeleOp.PERCEPTION_STALE_S);
         TaskExecution.Status st = exec.tick(in, state, ctx, out, goal);
         if (taskOpen && st != TaskExecution.Status.RUNNING) {
             taskOpen = false;
@@ -198,8 +196,28 @@ public final class AutoRequestSource implements RequestSource {
             out.holdFire = true;
             out.fireAsked = false;
         }
+        out.sweepClearByDriver = sweepClear();
         fillDock(state);
         publish();
+    }
+
+    /** No tracked ball where the shovel swings: ahead of the front face, as far as it reaches plus a ball. */
+    private boolean sweepClear() {
+        if (!(snap.frameAgeS < WorldView.FRAME_FRESH_S)) {
+            return false; // no ball seen without a camera is not "no ball"
+        }
+        double c = StrictMath.cos(snap.headingRad);
+        double s = StrictMath.sin(snap.headingRad);
+        for (int i = 0; i < snap.ballCount; i++) {
+            double dx = snap.ballX[i] - snap.xM;
+            double dy = snap.ballY[i] - snap.yM;
+            double ahead = c * dx + s * dy;
+            double side = Math.abs(c * dy - s * dx);
+            if (ahead > 0.0 && ahead < SWEEP_REACH_M + BALL_R_M && side < QbConfig.Size.EXTENT_FRONT_M + BALL_R_M) {
+                return false;
+            }
+        }
+        return true;
     }
 
 private void holdStill(RobotState state) {

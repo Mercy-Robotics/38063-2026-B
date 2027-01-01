@@ -221,7 +221,6 @@ public final class FullMatch {
                 return "AUTO " + (e.current() == null ? "-" : e.current().kind + " " + e.current().targetId);
             });
         }
-        TimeBudget swings = new TimeBudget();
         int tasks = -1;
         int tips = 0;
         int made = 0;
@@ -232,12 +231,11 @@ public final class FullMatch {
             SHOTS.tick(r.world, r.robot.state());
             legs.tick(src, (org.firstinspires.ftc.teamcode.auto.exec.AutoDriveStep) hooks.drive, r.world, r.robot.state());
             sense.tick(r, seen);
-            swings.swing(r, r.robot.state(), src.matchTimeS());
             if (rec != null) {
                 rec.tick();
             }
             truth.bind(r.world, Alliance.RED, r.world.hives().audUpAt(0, r.world.nowNs()));
-            if (TRACE && r.loopCount() % 5 == 0 && src.matchTimeS() < Double.parseDouble(System.getProperty("traceTo", "7"))) {
+            if (TRACE && r.loopCount() % 5 == 0 && src.matchTimeS() < 7) {
                 org.firstinspires.ftc.teamcode.superstructure.SuperState u = r.robot.state().sup;
                 StringBuilder b = new StringBuilder();
                 for (int g = 0; g < u.refusal.length; g++) {

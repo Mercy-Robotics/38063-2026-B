@@ -45,7 +45,6 @@ public final class WorldTable implements WorldView {
     public PartnerPreset partnerPreset = PartnerPreset.P0_UNKNOWN;
     public long worldVersion;
     public double frameAgeS = Double.POSITIVE_INFINITY;
-    private final SweptGround swept = new SweptGround();
 
     public WorldTable() {
         clear();
@@ -89,7 +88,6 @@ public final class WorldTable implements WorldView {
         partnerPreset = PartnerPreset.P0_UNKNOWN;
         worldVersion = 0;
         frameAgeS = Double.POSITIVE_INFINITY;
-        swept.clear();
     }
 
     @Override
@@ -268,10 +266,5 @@ public final class WorldTable implements WorldView {
     @Override
     public double frameAgeS() {
         return frameAgeS;
-    }
-
-    @Override
-    public SweptGround swept() {
-        return swept;
     }
 }

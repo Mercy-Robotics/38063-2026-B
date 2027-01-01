@@ -43,10 +43,6 @@ public final class TaskExecutor implements TaskExecution {
     public static final double SEEN_DWELL_S = 0.4;
     /** The pull's timeout past its planned time (s). */
     public static final double PULL_PAD_S = 3.0;
-    /** Up to the FLOWER, or back, takes at most this long (s) [est]. */
-    public static final double DRIVE_IN_S = 2.0;
-    /** A ball in the mouth is counted within this long (s) [est]. */
-    public static final double TAKE_IN_S = 0.4;
     /** Full speed: the planner times the leg into PARK that way. */
     public static final double INTO_PARK_CAP = 1.0;
     public static final double RELOCALIZE_DWELL_S = 0.5;
@@ -99,9 +95,6 @@ public final class TaskExecutor implements TaskExecution {
     private int fired;
     private int heldAtStart;
     private boolean shovelLeft;
-    private boolean atDock;
-    private boolean drovenIn;
-    private double driveInS;
     private boolean upAtStart;
     private boolean upKnown;
     // the leg: corners, then the goal (RED frame)
@@ -140,9 +133,6 @@ public final class TaskExecutor implements TaskExecution {
         status = Status.RUNNING;
         phase = P_LEG;
         sub = 0;
-        atDock = false;
-        drovenIn = false;
-        driveInS = 0.0;
         phaseS = 0.0;
         insideS = 0.0;
         sinceFireS = 0.0;
@@ -458,10 +448,6 @@ hold(goal);
             dockEnd(sup, req, goal);
             return;
         }
-        if (req.webcamDead && !req.sweepClearByDriver && sup.shovel == SuperState.Shovel.STOW) {
-            driveIn(f, sup, req, goal);
-            return;
-        }
         boolean shots = dockShot() && (sup.shovel == SuperState.Shovel.DRAIN || sup.shovel == SuperState.Shovel.HOLD);
         boolean early = sup.shovel == SuperState.Shovel.STOW || sup.shovel == SuperState.Shovel.SWEEP_OUT;
         boolean purge = early && task.kind == TaskKind.FLOWER_PULL && sup.countKnown && sup.heldCount == 0
@@ -503,41 +489,6 @@ shovelLeft |= out;
         // past the limit the pull is no longer asked: the robot still backs off and stows before the next task
         if (back || phaseS > limit && !out || phaseS > limit + PULL_PAD_S || sup.shovel == SuperState.Shovel.FAULT) {
             finish(sup.heldCount > heldAtStart || back ? Status.SUCCEEDED : Status.FAILED);
-        }
-    }
-
-    /**
-     * With a dead webcam: up to the FLOWER with the intake on, and back, until our own track proves the shovel's spot empty.
-     * A ball in the way comes aboard; one only pushed ahead would bounce off the FLOWER and roll back under the shovel.
-     */
-    private void driveIn(int f, SuperState sup, Requests req, DriveGoal goal) {
-        phaseS = 0.0;
-        driveInS += lastDt;
-        if (sup.heldCount > heldAtStart) {
-            finish(Status.FAILED); // score it first, the pull needs an empty robot
-            return;
-        }
-        double x = drovenIn ? PlanField.preX(f) : PlanField.dockX(f);
-        double y = drovenIn ? PlanField.preY(f) : PlanField.dockY(f);
-        pose(goal, x, y, PlanField.dockH(f), 0.5, TOL_M);
-        goal.taskKind = TaskKind.COLLECT_SEEN.ordinal(); // not the dock: that one swings the shovel out
-        if (!atDock && !drovenIn && (dist(x, y) < TOL_M || driveInS > DRIVE_IN_S)) {
-            atDock = true;
-            driveInS = 0.0;
-        }
-        if (atDock && driveInS > TAKE_IN_S) {
-            req.ask(Goal.GENTLE_REVERSE, Requests.Source.AUTO); // the corner pocket must be known empty
-            if (sup.pocketRight == SuperState.Pocket.EMPTY && driveInS > TAKE_IN_S + 0.1 || driveInS > DRIVE_IN_S) {
-                atDock = false;
-                drovenIn = true;
-                driveInS = 0.0;
-            }
-        } else if (!drovenIn) {
-            if (!atDock) { // there the intake runs on by itself to clear its throat
-                req.ask(Goal.COLLECT, Requests.Source.AUTO);
-            }
-        } else if (dist(x, y) < TOL_M || driveInS > DRIVE_IN_S) {
-            finish(Status.FAILED); // no proof: leave this FLOWER
         }
     }
 

@@ -40,9 +40,6 @@ final class TimeBudget {
     private int gone;
     private double emptyS;
     private double runS;
-    private SuperState.Shovel shovelWas = SuperState.Shovel.STOW;
-    private int swings;
-    private int ontoBall;
     private int lastTruth;
     private double truthS;
     private double offAtS;
@@ -107,7 +104,6 @@ final class TimeBudget {
                 lane = p;
             }
         }
-        swing(r, s, tS);
         runS += dt;
         emptyS += truth == 0 && v > 0.15 ? dt : 0.0;
         picked += Math.max(0, truth - Math.max(0, lastTruth));
@@ -202,28 +198,6 @@ final class TimeBudget {
         }
     }
 
-    /** The shovel swings out: does a real ball lie under it? */
-    void swing(MatchRunner r, RobotState s, double tS) {
-        if (s.sup.shovel == SuperState.Shovel.SWEEP_OUT && shovelWas != SuperState.Shovel.SWEEP_OUT) {
-            swings++;
-            double c = Math.cos(r.world.chassis.headingRad);
-            double n = Math.sin(r.world.chassis.headingRad);
-            for (int i = 0; i < r.world.balls().size(); i++) {
-                org.firstinspires.ftc.teamcode.sim.ball.Ball b = r.world.balls().ball(i);
-                double dx = b.x - r.world.chassis.xM;
-                double dy = b.y - r.world.chassis.yM;
-                double ahead = c * dx + n * dy;
-                if (b.where == org.firstinspires.ftc.teamcode.sim.ball.Ball.Where.FLOOR && ahead > 0.0 && ahead < 0.374 + 0.03
-                        && Math.abs(c * dy - n * dx) < 0.205 + 0.03) {
-                    ontoBall++; // also printed in AUTO, which has no summary line
-                    System.out.printf(Locale.ROOT, "SWING ONTO A BALL at %.2f: ball (%.2f, %.2f), %.2f ahead, %.2f left%n", tS, b.x, b.y, ahead, c * dy - n * dx);
-                    break;
-                }
-            }
-        }
-        shovelWas = s.sup.shovel;
-    }
-
     /** Goes to score with room left: was a known ball close by, and did its neighbors overfill the robot? */
     private void left(MatchRunner r, RobotState s, WorldView w, double tS) {
         int room = RulePlanner.CAPACITY - s.sup.heldCount;
@@ -301,7 +275,7 @@ final class TimeBudget {
             }
         }
         System.out.println(b);
-        System.out.printf(Locale.ROOT, "FLOW picked up %d = %.1f per min | driving empty %.1f s | trips %d, for one ball %d | pickups planned %d, ball not there %d | left part full %d, known ball under 1.2 m %d, more around it than room %d | shovel swings %d, onto a ball %d%n",
-                picked, 60.0 * picked / Math.max(1.0, runS), emptyS, trips, single, pickups, gone, partLoads, nearLeft, crowdLeft, swings, ontoBall);
+        System.out.printf(Locale.ROOT, "FLOW picked up %d = %.1f per min | driving empty %.1f s | trips %d, for one ball %d | pickups planned %d, ball not there %d | left part full %d, known ball under 1.2 m %d, more around it than room %d%n",
+                picked, 60.0 * picked / Math.max(1.0, runS), emptyS, trips, single, pickups, gone, partLoads, nearLeft, crowdLeft);
     }
 }
