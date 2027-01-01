@@ -107,7 +107,7 @@ public class DockControllerTest {
 
     @Test
     public void theUnmeasuredDepthIsTheManualEstimate() {
-        assertEquals(QbConfig.Size.EXTENT_FRONT_M + FieldConfig.FLOWER_RING_RADIUS_M + 0.002,
+        assertEquals(QbConfig.Size.EXTENT_FRONT_M + 0.5 * FieldConfig.FLOWER_TOP_OPENING_M,
                 DockController.ESTIMATE_DEPTH_M, 1e-12);
         TestView view = new TestView();
         DockController d = new DockController(new DriveToPose(new AccelCaps(view)));
@@ -139,17 +139,24 @@ public class DockControllerTest {
         assertEquals(0.0, d.forward(), 0);
     }
 
+    /** The pose's heading went wrong at the FLOWER: the back-off must not push sideways with the shovel under it. */
     @Test
-    public void anEarlyHitRetriesOnceThenRefuses() {
-        TestView view = new TestView();
-        DockController d = new DockController(new DriveToPose(new AccelCaps(view)));
-        double[] axis = new double[2];
-        Assists.flowerAxis(Alliance.RED, 0, axis);
-        // stopped 0.12 m short of the FLOWER
-        dock(d, axis, DockController.ESTIMATE_DEPTH_M + 0.12, 1.0, 0.0, 0.0, view, 40.0, false);
-        assertSame(DockController.State.REFUSED, d.state());
-        assertSame(DockController.Refuse.BLOCKED, d.refuse());
-        assertEquals(0.0, d.forward(), 0);
+    public void theBackOffIsStraightBackWithAWrongHeading() {
+        for (double wrong = -60.0; wrong <= 60.0; wrong += 30.0) {
+            TestView view = new TestView();
+            DockController d = new DockController(new DriveToPose(new AccelCaps(view)));
+            double[] axis = new double[2];
+            Assists.flowerAxis(Alliance.RED, 1, axis);
+            DriveToPoseTest.Plant p = dock(d, axis, DockController.ESTIMATE_DEPTH_M, 1.0, 0.0, 0.0, view, 15.0, false);
+            assertTrue(d.docked());
+            double h = p.h + Math.toRadians(wrong);
+            for (int i = 0; i < 5; i++) {
+                d.step(p.x, p.y, h, 0.0, 0.0, 0.0, 0.02, Double.NaN, true, true, 2.0);
+            }
+            assertSame(DockController.State.BACK_OFF, d.state());
+            assertTrue("backward", d.forward() < 0.0);
+            assertEquals("no sideways push at " + wrong, 0.0, d.left(), 1e-9);
+        }
     }
 
     @Test

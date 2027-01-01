@@ -294,12 +294,6 @@ public final class TaskExecutor implements TaskExecution {
                 return;
             }
             req.holdFire = true;
-            if (task.targetId >= 0 && task.targetId < PlanField.PLANNER_SPOTS && !cellDone && !snap.tipDue && !snap.midTip
-                    && PlanField.spotAudience(task.targetId) != snap.ourUpIsAudience) {
-                finish(Status.FAILED); // the TIP it counted on did not come: the script sends it to the CELL that is up
-                hold(goal);
-                return;
-            }
             if (sup.shovel == SuperState.Shovel.SWEEP_IN && (task.targetId == PlanField.SPOT_FR_DOCK
                     || task.targetId == PlanField.SPOT_FR_PRE)) {
                 hold(goal); // the spot is toward the FLOWER: the shovel first
@@ -546,7 +540,7 @@ if (phase == P_LEG && stillOnLeg(goal, 1.0, TOL_M)) {
                 return;
             }
         }
-        double limit = task.durationS > 0.0 ? task.durationS : cfg.tipConfirmS * 3.0;
+        double limit = task.durationS > 0.0 ? task.durationS : cfg.tipConfirmS;
         if (phaseS >= limit) {
             finish(Status.SUCCEEDED);
         }

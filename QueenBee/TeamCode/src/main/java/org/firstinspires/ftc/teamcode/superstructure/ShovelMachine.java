@@ -71,10 +71,10 @@ public final class ShovelMachine {
     public double gateAlphaRad = Math.toRadians(29.0);
     public double insertAlphaRad = 0.0;
     public double drainLowRad = Math.toRadians(8.5);
-    // straight to the CAD's 2 mm line to the wall bracket: in the sim 40 of 40 AUTO pulls give all 4 there, as at 11 to 13
-    public double drainRad = Math.toRadians(9.9);
-    public double drainHighRad = Math.toRadians(9.9);
-    public double drainCapRad = Math.toRadians(9.9);
+    // straight to the ceiling: 57 of 60 simulated pulls give all 4 there, and the steps up to it only cost time
+    public double drainRad = Math.toRadians(13.0);
+    public double drainHighRad = Math.toRadians(13.0);
+    public double drainCapRad = Math.toRadians(13.0);
     public boolean ridingSet = false;
     public double ridingDrainRad = Math.toRadians(11.0);
     public double ridingDrainHighRad = Math.toRadians(11.5);
@@ -83,8 +83,6 @@ public final class ShovelMachine {
     public double stageWaitS = 0.10;
     /** With no ball: the stack ran out, or the ceiling gives nothing. The first ball takes up to 0.9 s from the tilt to S1. MEASURE */
     public double drainEndS = 1.3;
-    /** The first ball takes up to 1.5 s to roll down at 9.9 degrees: this long with none is an empty FLOWER (s). */
-    public double drainFirstS = 2.0;
     public double seatStillS = 0.15;
     public double seatStillBandRad = Math.toRadians(4.0); // about 4 sigma of the feedback noise
     public double seatTimeoutS = 1.0;
@@ -107,7 +105,7 @@ public final class ShovelMachine {
     public boolean matchLock = MatchLock.MATCH_LOCK;
 
     /** The staged drain's ceiling. */
-    public static final double STAGE_MAX_RAD = Math.toRadians(Double.parseDouble(System.getProperty("dm", "9.9")));
+    public static final double STAGE_MAX_RAD = Math.toRadians(13.0);
 
     private static final String[] NAMES = {
             "Shovel.GATE_ALPHA_DEG", "Shovel.DRAIN_DEG", "Shovel.PULL_BENCH_PASSED"};
@@ -119,7 +117,6 @@ public final class ShovelMachine {
     private double pullStartS;
     private boolean stowSeated;
     private double stillSinceS = Double.NaN;
-    private boolean meanFresh;
     private double stillRefRad = Double.NaN;
     private double drainAlphaRad;
     private double stageSinceS;
@@ -313,18 +310,14 @@ public final class ShovelMachine {
                 break;
             case DOCK:
                 shovel.commandAlphaRad(insertAlphaRad);
-                still(in.tS); // it settles at its stop on the way in
                 wantsDock = true;
                 if (holdAsked(in)) {
                     go(SuperState.Shovel.HOLD, in.tS);
                 } else if (in.docked) {
                     if (dockAligned(in)) {
                         if (in.pocketsKnownEmpty && !in.pocketBall) {
-                            double ref = stillRefRad;
-                            double since = stillSinceS;
                             go(SuperState.Shovel.SEAT, in.tS);
-                            stillRefRad = ref;
-                            stillSinceS = since;
+                            stillSinceS = Double.NaN;
                         } else {
                             refusal = Refusal.SHOVEL_POCKET;
                         }
@@ -555,7 +548,7 @@ public final class ShovelMachine {
             stackStarted = true;
             stageSinceS = in.tS;
         } else if (stackStarted || drainAlphaRad >= STAGE_MAX_RAD - 1e-9) {
-            if (in.tS - stageSinceS >= (stackStarted ? drainEndS : drainFirstS) - 1e-9) {
+            if (in.tS - stageSinceS >= drainEndS - 1e-9) {
                 // the stack ran out, or the ceiling gave nothing
                 go(SuperState.Shovel.HOLD, in.tS);
                 hold(in);
@@ -594,15 +587,10 @@ public final class ShovelMachine {
         if (Double.isNaN(stillRefRad) || Math.abs(s - stillRefRad) > seatStillBandRad) {
             stillRefRad = s;
             stillSinceS = tS;
-            meanFresh = false;
+            shovel.restartMean();
             return false;
         }
-        if (!meanFresh && tS - stillSinceS >= seatStillS - 1e-9) {
-            // the end of the swing is inside the still band too: a mean with it in is up to 4 servo deg off
-            shovel.restartMean();
-            meanFresh = true;
-        }
-        return tS - stillSinceS >= 2.0 * seatStillS - 1e-9;
+        return tS - stillSinceS >= seatStillS - 1e-9;
     }
 
     private void fault(double tS) {

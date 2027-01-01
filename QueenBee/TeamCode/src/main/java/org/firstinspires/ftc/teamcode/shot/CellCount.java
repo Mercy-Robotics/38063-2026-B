@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.shot;
 
+import org.firstinspires.ftc.teamcode.game.HiveModel;
 import org.firstinspires.ftc.teamcode.game.BallType;
 import org.firstinspires.ftc.teamcode.game.RuleGuards;
 
@@ -15,10 +16,10 @@ public final class CellCount {
     /** The 3 staged NECTAR. */
     public static final int STAGED_THIRDS = 15;
     /**
-     * From a full CELL's last landing until the tags must have shown the swing (s). Films: 3.9 s from the release to a
-     * settled HIVE at tipping weight, less the flight and the end of the swing. MEASURE
+     * From a full CELL's last landing until a TIP has most often shown (s): 3.9 s from the release to a settled HIVE in the
+     * films, less the flight and the end of the swing. Later it is more likely a miss: back to this CELL, and wait there. MEASURE
      */
-    public static final double TIP_SHOWS_S = 1.8;
+    public static final double TIP_LIKELY_S = 1.8;
     /** From the last release until a ball can go into the other CELL (s, films). MEASURE */
     public static final double NEXT_CELL_S = 3.9;
     /** A mid-tip window this long is a real swing, not a bad frame (s) [est]. */
@@ -28,12 +29,12 @@ public final class CellCount {
     public static final double BURST_S = 1.0;
 
     private int preloads;
-    private boolean auto;
     private int thirds = STAGED_THIRDS;
     /** False until the first TIP of an OpMode that took over a CELL with unknown balls in it. */
     private boolean counted = true;
     private double lastReleaseS = Double.NEGATIVE_INFINITY;
     private double showsByS = Double.NEGATIVE_INFINITY;
+    private double likelyByS = Double.NEGATIVE_INFINITY;
     private int lastSide = -1;
     private double midTipSinceS = Double.NaN;
     private boolean flipped;
@@ -42,10 +43,10 @@ public final class CellCount {
     public void reset(int inCell) {
         thirds = Math.max(0, inCell);
         counted = inCell >= 0;
-        auto = inCell == STAGED_THIRDS;
         preloads = inCell == STAGED_THIRDS ? RuleGuards.MAX_CONTROL : 0;
         lastReleaseS = Double.NEGATIVE_INFINITY;
         showsByS = Double.NEGATIVE_INFINITY;
+        likelyByS = Double.NEGATIVE_INFINITY;
         lastSide = -1;
         midTipSinceS = Double.NaN;
         flipped = false;
@@ -59,11 +60,17 @@ public final class CellCount {
         thirds += nectar || maybe ? NECTAR_THIRDS : POLLEN_THIRDS;
         preloads--;
         lastReleaseS = releaseS;
-        showsByS = releaseS + flightS + TIP_SHOWS_S;
+        showsByS = releaseS + HiveModel.TIP_WAIT_S;
+        likelyByS = releaseS + flightS + TIP_LIKELY_S;
     }
 
-    /** The HIVE this loop: the side the tags say is up, and their mid-tip window. */
+    /** {@link #update(double, boolean, boolean, double)} with the tags in view. */
     public void update(double tS, boolean audUp, boolean midTip) {
+        update(tS, audUp, midTip, tS);
+    }
+
+    /** The HIVE this loop: the side the tags say is up, their mid-tip window, and when they last showed that side. */
+    public void update(double tS, boolean audUp, boolean midTip, double seenS) {
         int side = audUp ? 1 : 0;
         if (lastSide >= 0 && side != lastSide) {
             thirds = 0;
@@ -77,15 +84,10 @@ public final class CellCount {
         } else if (Double.isNaN(midTipSinceS)) {
             midTipSinceS = tS;
         }
-        if (overdue(tS) && !midTip) {
-            // no TIP: some missed. AUTO has no time to come back for the rest: a whole volley more; TELEOP: any one ball
-            thirds = TIP_THIRDS - (auto ? RuleGuards.MAX_CONTROL * POLLEN_THIRDS : 1);
+        // out of sight, twice the wait: a held ball must not wait for a frame that never comes
+        if (full() && !midTip && (seenS >= showsByS || tS >= showsByS + HiveModel.TIP_WAIT_S)) {
+            thirds = TIP_THIRDS - 1; // no TIP: any one ball fills it again
         }
-    }
-
-    /** A due TIP must show by now. */
-    public boolean overdue(double tS) {
-        return full() && tS >= showsByS;
     }
 
     /** Enough balls are in it or in the air: a TIP is due. */
@@ -109,7 +111,7 @@ public final class CellCount {
 
     /** Aim at the CELL that is down now: it is the next one up. */
     public boolean aimAtOther(double tS, boolean hold) {
-        return !flipped && (hold || tS - midTipSinceS >= SWING_SURE_S);
+        return !flipped && (hold && tS < likelyByS || tS - midTipSinceS >= SWING_SURE_S);
     }
 
     /** The tags have confirmed this swing's TIP. */

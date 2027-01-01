@@ -32,6 +32,10 @@ final class WorldBench {
     final WebcamOutputs camOut = new WebcamOutputs();
     final TuningShadow tuning = new TuningShadow();
     long loop;
+    /** The error of the pose the robot believes (m, m, rad). */
+    double errX;
+    double errY;
+    double errH;
 
     WorldBench(Alliance alliance, long seed, double pitchDownDeg, GeometricWebcam.Options options,
                PartnerPreset preset) {
@@ -84,9 +88,9 @@ final class WorldBench {
 
     /** One loop at sim time {@code tNs} (the sim already there, the chassis already placed). */
     void stepAt(long tNs) {
-        state.xM = sim.chassis.xM;
-        state.yM = sim.chassis.yM;
-        state.headingRad = sim.chassis.headingRad;
+        state.xM = sim.chassis.xM + errX;
+        state.yM = sim.chassis.yM + errY;
+        state.headingRad = sim.chassis.headingRad + errH;
         state.omegaRadPerS = sim.chassis.omegaRadPerS;
         state.poseValid = true;
         state.matchPhase = in.match.phase;

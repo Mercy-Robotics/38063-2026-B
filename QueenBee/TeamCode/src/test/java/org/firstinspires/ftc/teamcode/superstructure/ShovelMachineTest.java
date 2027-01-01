@@ -151,7 +151,8 @@ public class ShovelMachineTest {
     @Test
     public void stopFreezesAMoveAndReleaseFinishesIt() {
         seatStow();
-        in.opponentNectarAtMouth = true;
+        in.held = 4;
+        in.ballsAboard = true;
         for (int k = 0; k < 5; k++) {
             step();
         }
@@ -197,12 +198,14 @@ public class ShovelMachineTest {
         assertEquals(seated, shovel.drive());
         in.stopped = false;
         in.pullAsked = false;
-        in.opponentNectarAtMouth = true;
+        in.held = 4;
+        in.ballsAboard = true;
         runUntil(SuperState.Shovel.GATE, 3.0);
         step();
         double cmd = shovel.commandServoDeg();
         in.stopped = true;
-        in.opponentNectarAtMouth = false;
+        in.held = 0;
+        in.ballsAboard = false;
         in.collectAsked = true;
         step();
         assertEquals(SuperState.Shovel.GATE, m.state());

@@ -47,7 +47,11 @@ public class HiveBeliefTest {
     public void noTipAfterTheConfirmWindowCutsTheTippingBins() {
         HiveBelief h = sevenOrEight();
         assertEquals(7.5, h.meanEq(), 1e-9);
-        h.tick(3.0, 0.02, true, true);
+        h.tick(5.0, 0.02, true, 5.0);
+        assertEquals("it may still creep", 7.5, h.meanEq(), 1e-9);
+        h.tick(7.0, 0.02, true, 1.2);
+        assertEquals("seen before the shot only", 7.5, h.meanEq(), 1e-9);
+        h.tick(7.0, 0.02, true, 7.0);
         assertEquals("8 eq tips, so it must be 7", 7.0, h.meanEq(), 1e-9);
         assertEquals(1.0, sum(h), 1e-12);
     }
@@ -57,14 +61,14 @@ public class HiveBeliefTest {
         HiveBelief h = sevenOrEight();
         // the confirm window has closed, but the HIVE is mid-tip: a TIP may still be in progress
         h.setMidTip(true);
-        h.tick(3.0, 0.02, true, true);
+        h.tick(7.0, 0.02, true, 7.0);
         assertEquals("not conditioned mid-tip", 7.5, h.meanEq(), 1e-9);
         // out of the window, but the tags do not watch the HIVE (AUTO): still nothing said
         h.setMidTip(false);
-        h.tick(3.1, 0.02, true, false);
+        h.tick(7.1, 0.02, true, Double.NEGATIVE_INFINITY);
         assertEquals("not conditioned unwatched in AUTO", 7.5, h.meanEq(), 1e-9);
         // the tags watch, no TIP: now it is "no tip"
-        h.tick(3.2, 0.02, true, true);
+        h.tick(7.2, 0.02, true, 7.2);
         assertEquals(7.0, h.meanEq(), 1e-9);
     }
 
@@ -98,7 +102,7 @@ public class HiveBeliefTest {
         // our last AUTO volley at 28 s does not tip: the confirm window closes on "no tip"
         HiveBelief h = new HiveBelief();
         h.onOurBall(false, 1.0, 28.0, true);
-        h.tick(30.0, 0.02, true, true);
+        h.tick(33.6, 0.02, true, 33.6);
         // the partner tips our HIVE in TeleOp before we fire again
         h.onTip(true, true, 60.0, false);
         assertEquals(1L, h.allianceTips());
@@ -120,9 +124,9 @@ public class HiveBeliefTest {
 
         HiveBelief p = new HiveBelief();
         p.setPartner(PartnerPreset.P2_SHOOTS_FIRST);
-        p.tick(1.0, 0.02, true, false);
+        p.tick(1.0, 0.02, true, Double.NEGATIVE_INFINITY);
         assertEquals(5.0, p.meanEq(), 0.0);
-        p.tick(2.0, 0.02, true, false);
+        p.tick(2.0, 0.02, true, Double.NEGATIVE_INFINITY);
         assertEquals("4 POLLEN at 0.6 each", 5.0 + 4 * 0.6, p.meanEq(), 1e-9);
     }
 

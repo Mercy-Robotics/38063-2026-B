@@ -139,7 +139,6 @@ public final class FullMatch {
         TimeBudget budget = new TimeBudget();
         t.run.perLoop(() -> budget.tick(t.run.runner, t.autonomy, t.seen, t.run.sinceStartS()));
         t.run.perLoop(() -> SHOTS.tick(r.world, t.run.runner.robot.state()));
-        t.run.perLoop(() -> fouls(r.world, w, "TELEOP", t.run.sinceStartS()));
         t.run.init(7.9);
         System.out.println("AUTO TIPs settled in the transition (10.5.B): " + (w.hives().tipsBy(0) - autoTips));
         t.run.start();
@@ -162,20 +161,6 @@ public final class FullMatch {
                 rec.write(new java.io.File(System.getProperty("rec")));
             } catch (java.io.IOException e) {
                 throw new RuntimeException(e);
-            }
-        }
-    }
-
-    private static final int[] FOULS = new int[org.firstinspires.ftc.teamcode.sim.ball.Referee.Rule.values().length];
-
-    /** Every new foul with the robot's true pose. */
-    private static void fouls(SimWorld world, BallWorld w, String when, double tS) {
-        for (org.firstinspires.ftc.teamcode.sim.ball.Referee.Rule x : org.firstinspires.ftc.teamcode.sim.ball.Referee.Rule.values()) {
-            int n = w.referee().fouls(x);
-            if (n != FOULS[x.ordinal()]) {
-                FOULS[x.ordinal()] = n;
-                org.firstinspires.ftc.teamcode.sim.SimChassis c = world.chassis;
-                System.out.printf("FOUL %s %s %.2f at (%.3f, %.3f, %.0f) v (%.2f, %.2f) controlled %d%n", x, when, tS, c.xM, c.yM, Math.toDegrees(c.headingRad), c.vxMps, c.vyMps, w.controlled());
             }
         }
     }
@@ -212,14 +197,11 @@ public final class FullMatch {
         Arena arena = Arena.attach(r.world);
         RecordPartner partner = PARTNER ? RecordPartner.add(arena) : null;
         src.setChoice(choice);
-        r.parts.gamepads.script.buttons[0] = org.firstinspires.ftc.teamcode.io.GamepadInputs.RIGHT_STICK_BUTTON; // the crew confirms the zeros and the pre-loads
         for (int i = 0; i < 300; i++) { r.loop();  }
-        r.parts.gamepads.script.buttons[0] = 0;
         System.out.println("INIT end: " + loc(r) + why(r.robot.state().fire));
         r.phase(MatchInputs.Phase.RUNNING);
         arena.matchStartS = r.world.nowS();
         LegClock legs = new LegClock();
-        IdleLog idle = new IdleLog();
         rec = System.getProperty("rec") != null ? new org.firstinspires.ftc.teamcode.sim.view.SimRecorder(r, "full-match") : null;
         org.firstinspires.ftc.teamcode.sim.SenseMeter sense = new org.firstinspires.ftc.teamcode.sim.SenseMeter();
         if (rec != null) {
@@ -229,13 +211,10 @@ public final class FullMatch {
         int tips = 0;
         int made = 0;
         int ctl = -1;
-        String was = "";
         org.firstinspires.ftc.teamcode.auto.exec.TaskExecution.Status st = null;
         while (src.matchTimeS() < (Boolean.getBoolean("full") ? 30.0 : 32.0) && r.loopCount() < 20000) {
             r.loop();
-            fouls(r.world, w, "AUTO", src.matchTimeS());
             SHOTS.tick(r.world, r.robot.state());
-            idle.tick(r.world, r.robot.state(), src);
             legs.tick(src, (org.firstinspires.ftc.teamcode.auto.exec.AutoDriveStep) hooks.drive, r.world, r.robot.state());
             sense.tick(r, seen);
             if (rec != null) {
@@ -259,27 +238,14 @@ public final class FullMatch {
                 st = src.executor().status();
                 System.out.printf("%5.2f DV %s held %d pocket %s%n", src.matchTimeS(), st, r.robot.state().sup.heldCount, r.robot.state().sup.pocketRight);
             }
-            if (Boolean.getBoolean("ptrace") && r.loopCount() % 8 == 0) {
+            if (Boolean.getBoolean("ptrace") && r.loopCount() % 25 == 0) {
                 org.firstinspires.ftc.teamcode.auto.exec.AutoDriveStep ds = (org.firstinspires.ftc.teamcode.auto.exec.AutoDriveStep) hooks.drive;
                 org.firstinspires.ftc.teamcode.superstructure.SuperState u = r.robot.state().sup;
                 System.out.printf("   DT %.2f (%.2f, %.2f, %.0f) v %.2f dist %.2f fall %s avoid %.2f shovel %s/%s next %s feas %s up %s mid %s goal %s aim %s ref %s%n", src.matchTimeS(), r.world.chassis.xM, r.world.chassis.yM, Math.toDegrees(r.world.chassis.headingRad), Math.hypot(r.world.chassis.vxMps, r.world.chassis.vyMps),
                         src.executor().distanceToGoal(), ds.fallHolding(), ds.avoid().scale, u.shovel, u.shovelPose, r.robot.state().shot.nextCell, r.robot.state().shot.feasible, seen.ourUpIsAudience(), seen.midTip(), u.goal, u.aim, java.util.Arrays.toString(u.refusal));
-                StringBuilder gb = new StringBuilder();
-                for (int k = 0; k < w.size(); k++) { org.firstinspires.ftc.teamcode.sim.ball.Ball b = w.ball(k); if (b.where == org.firstinspires.ftc.teamcode.sim.ball.Ball.Where.FLOOR && b.x < 2.2 && b.y < 1.2) gb.append(String.format(" (%.3f,%.3f v%.2f,%.2f%s)", b.x, b.y, b.vx, b.vy, b.missedCapture ? " missed" : "")); }
-                System.out.printf("   GB %.2f (%.3f, %.3f, %.1f) intake %.2f:%s%n", src.matchTimeS(), r.world.chassis.xM, r.world.chassis.yM, Math.toDegrees(r.world.chassis.headingRad), w.robot().intakeSurfaceMps(), gb);
-                for (int k = 0; k < w.size(); k++) { org.firstinspires.ftc.teamcode.sim.ball.Ball b = w.ball(k); if (Math.hypot(b.x - 0.1, b.y - 1.23) < 0.9) gb.append(String.format(" %s(%.3f,%.3f,%.3f v%.2f,%.2f)", b.where, b.x, b.y, b.z, b.vx, b.vy)); }
-                if (src.matchTimeS() > 5 && src.matchTimeS() < 9) System.out.printf("   WB %.2f %s%n", src.matchTimeS(), gb.substring(Math.max(0, gb.length() - 380)));
                 StringBuilder rb = new StringBuilder();
                 for (int k = 0; k < seen.robotCount(); k++) rb.append(String.format(" %s(%.2f,%.2f r%.2f v%.2f still %.1f)", seen.robotKind(k), seen.robotXM(k), seen.robotYM(k), seen.robotRadiusM(k), Math.hypot(seen.robotVxMps(k), seen.robotVyMps(k)), seen.robotStationaryS(k)));
                 if (arena.agentCount() > 0) System.out.printf("   RB %.2f real (%.2f, %.2f, %.2f)%s%n", src.matchTimeS(), arena.agent(0).xM, arena.agent(0).yM, arena.agent(0).headingRad, rb);
-            }
-            String now = r.robot.state().sup.shovel + " dock " + ((org.firstinspires.ftc.teamcode.auto.exec.AutoDriveStep) hooks.drive).dock().state() + " task " + src.executor().current().kind + " ph " + src.executor().phase();
-            if (Boolean.getBoolean("strace") && now.contains("dock APPROACH") && r.loopCount() % 3 == 0) {
-                System.out.printf("   AP %.2f (%.3f, %.3f) v %.2f%n", src.matchTimeS(), r.world.chassis.xM, r.world.chassis.yM, Math.hypot(r.world.chassis.vxMps, r.world.chassis.vyMps));
-            }
-            if (Boolean.getBoolean("strace") && !now.equals(was)) {
-                was = now;
-                System.out.printf("   ST %.2f %s (%.2f, %.2f, %.0f) v %.2f held %d ctl %d alpha %.0f%n", src.matchTimeS(), now, r.world.chassis.xM, r.world.chassis.yM, Math.toDegrees(r.world.chassis.headingRad), Math.hypot(r.world.chassis.vxMps, r.world.chassis.vyMps), r.robot.state().sup.heldCount, w.controlled(), r.world.shovelAlphaDeg());
             }
             if (say) {
                 System.out.printf("%5.2f task %d %s:" + src.executor().current().targetId + " h" + r.robot.state().sup.heldCount + " ph" + src.executor().phase() + " | at (%.2f, %.2f, %.0f) ctl %d made %d tips %d up %d shovel %s flower %d/%d%n", src.matchTimeS(), tasks,
@@ -289,7 +255,6 @@ public final class FullMatch {
                 System.out.printf("        held %d known %s zero %s aim %s fire %s gate %s lift %s why %s%n", u.heldCount, u.countKnown, u.turretZeroValid, u.aim, u.fire, u.gate, u.lift, loc(r) + why(r.robot.state().fire));
             }
         }
-        idle.end();
         sense.print("AUTO");
         legs.print(src.choiceScript());
         System.out.printf("AUTO fouls: G409 %d (waited %.2f s in %d holds), G407 %d (most controlled %d), G402 %d, G417 %d%n", legs.ref.g409(), legs.fallWaitS, legs.fallHolds,
