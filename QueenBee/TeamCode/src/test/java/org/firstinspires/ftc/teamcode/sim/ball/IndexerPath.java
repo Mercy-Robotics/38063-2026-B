@@ -140,6 +140,8 @@ public final class IndexerPath {
     public final int[] feeds = new int[4];
     private int feedTurn;
     private int fedThisTurn;
+    /** Comparison only: pads that hold every ball behind the one the finger let by. The robot has none. */
+    boolean idealPads = "ideal".equals(System.getProperty("ball.pads"));
     /** {@link RobotTruth#padsClamped}. */
     boolean padsClamped;
 
@@ -284,6 +286,10 @@ public final class IndexerPath {
             double r = b.radius();
             double old = b.s;
             double want = old + b.vx * h;
+            if (idealPads && fedThisTurn > 0 && old < p1(r) + r && want > Math.max(old, p1(r) - 2.0 * r)) {
+                want = Math.max(old, p1(r) - 2.0 * r);
+                indexerLoad += LOAD_HELD;
+            }
             if (padsClamped && b.piece == Ball.NECTAR && want > old && old > PADS_FROM_S && old < PADS_TO_S) {
                 want = old;
                 indexerLoad += LOAD_HELD;
