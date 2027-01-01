@@ -143,6 +143,9 @@ public final class Assists {
     private final DriveToPose toPose;
     private final DockController dock;
     private final ShotSpots spots;
+    // our up CELL's side from the world model; unset (the starting side) without one
+    private boolean upKnown;
+    private boolean upAudience;
     private final ParkSpotChooser chooser;
     private final TargetPicker picker;
     private final TeleOpDriveMixer.HardPush hardPush;
@@ -240,6 +243,12 @@ public final class Assists {
         return best;
     }
 
+    /** Whether our up CELL is on the audience side (field frame). A new press builds its spots there. */
+    public void setOurUpIsAudience(boolean up) {
+        upAudience = up;
+        upKnown = true;
+    }
+
     /** One loop. {@code s} holds the step-5 pose and last loop's {@code s.sup}. */
     public void update(In in, RobotState s) {
         startedEvent = false;
@@ -288,6 +297,11 @@ public final class Assists {
         boolean wasTaken = takenOver;
         takenOver = hardPush.update(in.stickMagnitude, held || backOffOnly, in.dtS);
         if (want != wanted) {
+            // Only on a new button state, so a TIP never moves the target under a held button. The spots are built for
+            // RED and turned half a turn for BLUE, which swaps the audience side and the rear.
+            if (upKnown) {
+                spots.setAudienceUp(upAudience != (in.alliance == Alliance.BLUE));
+            }
             if (kind != Kind.NONE) {
                 stop();
             }

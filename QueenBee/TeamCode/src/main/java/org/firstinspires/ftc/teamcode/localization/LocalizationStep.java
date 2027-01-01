@@ -10,6 +10,7 @@ import org.firstinspires.ftc.teamcode.io.HubInputs;
 import org.firstinspires.ftc.teamcode.io.ImuInputs;
 import org.firstinspires.ftc.teamcode.io.ImuOutputs;
 import org.firstinspires.ftc.teamcode.io.Inputs;
+import org.firstinspires.ftc.teamcode.io.LimelightInputs;
 import org.firstinspires.ftc.teamcode.io.MatchInputs;
 import org.firstinspires.ftc.teamcode.io.OdometryInputs;
 import org.firstinspires.ftc.teamcode.io.OdometryOutputs;
@@ -355,6 +356,27 @@ public final class LocalizationStep {
 
     public LocSignals signals() {
         return sig;
+    }
+
+    /**
+     * The pipeline to ask for, -1 for none. The switch can block up to 15 s a try, 3 tries at most, and the SDK's stuck
+     * limit is 5 s, so only a camera that answers now and is on another pipeline is asked; the hardware asks only in INIT.
+     * shortcut: a camera that hangs within the 250 ms before {@code connected} turns false, or during the switch, can still
+     * hold INIT that long; send the switch from its own thread if that is ever seen.
+     */
+    public int pipelineRequest(LimelightInputs ll) {
+        int tags = loc.aprilTagPipeline();
+        return ll.connected && ll.hubStampNs != 0L && ll.pipeline != tags ? tags : -1;
+    }
+
+    /** INIT warning: no tag is used while the Limelight is silent or on another pipeline. */
+    public void cameraLine(LimelightInputs ll, StringBuilder sb) {
+        if (!ll.connected || ll.hubStampNs == 0L) {
+            sb.append("Limelight gives no answer: check its USB cable, then STOP and INIT again\n");
+        } else if (ll.pipeline != loc.aprilTagPipeline()) {
+            sb.append("Limelight on pipeline ").append(ll.pipeline).append(", not ").append(loc.aprilTagPipeline())
+                    .append(": no tags. STOP and INIT again\n");
+        }
     }
 
     public QbLocalizer localizer() {

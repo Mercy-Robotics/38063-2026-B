@@ -80,6 +80,9 @@ do not run the indexer backward, and tell the team.
 **One ball at a time:** until step 20a has passed, have only one ball in the robot whenever the gate turns (step 20a itself
 loads two). After step 17, take the four balls out by hand with the power off.
 
+**Count the balls by eye.** The robot's count can be too low. Look into the robot before each gate turn: nothing
+turning, hands out, from the side, never from behind.
+
 **In MANUAL the robot shoots out the back:** nobody stands behind it until the flywheel has stopped.
 
 **After a gate that was held or may not have closed:** press STOP, switch the power off, take the ball out, and check that
@@ -87,7 +90,7 @@ the gate finger is fully closed. Then start the OpMode again. The code cannot se
 
 | # | Do | Pass |
 |---|---|---|
-| 17 | Feed ten of each ball by hand | Ten counts of the right type, no false jam, stops at 4 held, shovel reaches GATE |
+| 17 | Feed ten of each ball by hand. Count the balls by eye: the robot's count can be too low. Look into the robot before each gate turn: nothing turning, hands out, from the side, never from behind | Ten counts of the right type, no false jam, stops at 4 held, shovel reaches GATE |
 | 17a | One loose POLLEN on a tile, drive at it at walking speed with the intake on, 10 tries, film from the side | The roller pulls it in every time and does not push it ahead |
 | 18 | Lift up, feed one POLLEN, then one NECTAR, one at a time, fast and then slowly | No ball slips out of the gap above the column, and every ball reaches the wheels, also while driving hard on a low battery (the raised lift needs about 2.45 m/s for POLLEN; the 10 V limit gives about 3.0 with one ball and 2.6 with four on an 11 V battery, both calculated). Film it: nobody has measured the drag |
 | 19 | Jam the indexer gently | It backs up at 3 V or less and clears. A reverse that cannot turn stops within about 0.3 s, and after three tries the driver sees a jam; each new press of the reverse button tries once more. After three presses in a row that do not turn it, the next press works only after 2 s. If 3 V does not clear a real jam, tell the team: after a clean step 7a, `MAX_REVERSE_V` may go up to 4.25, never higher |
@@ -104,7 +107,7 @@ the gate finger is fully closed. Then start the OpMode again. The code cannot se
 | 23 | Drive in slow mode, then 2 m and a 90 deg turn | Every stick direction right, pods count the right way, ends inside the goal, no wheel lifts |
 | 24 | 20 hard starts and stops each way, lift down, then lift up | The shovel stays within 2 deg of STOW |
 | 25 | Measure the field ([FIELD-RUNBOOK.md](FIELD-RUNBOOK.md) section 3), the wall inside faces and FLOWER centers first | Values entered with their source |
-| 26 | Tags and webcam under event light | Pose matches a taped spot and does not jump |
+| 26 | Tags and webcam under event light. First note the pipeline shown in the Limelight web page, set it to another one, and start INIT | The Limelight returns to pipeline 0 (the AprilTag pipeline) and tags appear. Pose matches a taped spot and does not jump |
 | 27 | Shovel at a real FLOWER, slowly, lift down | Clears everything, balls drain. Set `PULL_BENCH_PASSED` only after this |
 | 28 | **Look at the FLOWER pipes before the first match.** The camera check is on and counts yellow pixels. If any pipe is yellow, hold LT for 1 s in INIT to turn it off, because an empty FLOWER could look full | INIT shows `FLOWER camera check: OFF` with yellow pipes, `ON` with green ones. With green pipes, an empty and a full FLOWER both read right |
 | 29 | Still shots, then moving shots | Raise `CAL_STAGE` only as each stage passes |
