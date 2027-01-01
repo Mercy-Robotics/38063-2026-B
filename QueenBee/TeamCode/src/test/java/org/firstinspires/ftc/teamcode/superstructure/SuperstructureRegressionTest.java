@@ -164,6 +164,27 @@ public class SuperstructureRegressionTest {
         assertEquals(SuperState.Zero.FAULT, r.s().zero);
     }
 
+    /** The driver's reverse stalls once; let go, and COLLECT feeds again without another press. */
+    @Test
+    public void theIndexerFeedsAgainAfterAStalledReverseIsLetGo() {
+        SuperRig r = new SuperRig();
+        r.startTeleOp();
+        for (int k = 0; k < 60; k++) {
+            r.req.clear();
+            r.req.ask(Goal.EJECT_INDEXER, Requests.Source.DRIVER);
+            r.loop();
+        }
+        assertEquals("the driver sees it", SuperState.JamState.FAULT, r.s().jam(SuperState.JamMotor.INDEXER).state);
+        boolean fed = false;
+        for (int k = 0; k < 10; k++) {
+            r.req.clear();
+            r.req.ask(Goal.COLLECT, Requests.Source.DRIVER);
+            r.loop();
+            fed |= r.out.indexer.rollerPower > 0.0;
+        }
+        assertTrue("the indexer never fed", fed);
+    }
+
     @Test
     public void aSlowSpinUpIsNoJam() {
         JamWatch j = new JamWatch();

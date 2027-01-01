@@ -213,6 +213,50 @@ public class JamRedundancyTest {
         assertTrue(j.faulted());
     }
 
+    @Test
+    public void lettingGoOfAStalledReverseFeedsAgainButKeepsThePause() {
+        JamWatch j = settled();
+        j.reverseStallS = 0.2;
+        double t = 1.0;
+        for (int press = 1; press <= 3; press++) {
+            j.clearFaultByDriver(t);
+            assertFalse("press " + press, j.faulted());
+            t = run(j, t, 0.4, -0.4, 0.0, false);
+            assertTrue("press " + press, j.faulted());
+            j.driverReverseEnded();
+            assertEquals("forward after press " + press, 1.0, j.apply(t, 1.0), 0.0);
+        }
+        j.clearFaultByDriver(t + DT);
+        assertEquals("the fourth waits", 0.0, j.apply(t, -0.4), 0.0);
+        j.driverReverseEnded();
+        t = run(j, t, 0.5, 1.0, EXPECTED, false);
+        assertEquals(1.0, j.apply(t, 1.0), 0.0);
+        t += j.reversePauseS;
+        j.clearFaultByDriver(t);
+        assertEquals("after the pause", -0.4, j.apply(t, -0.4), 0.0);
+    }
+
+    @Test
+    public void aFaultAfterThreeTriesStaysThroughAStalledReverse() {
+        JamWatch j = settled();
+        j.reverseStallS = 0.2;
+        double t = 1.0;
+        while (!j.faulted() && t < 30.0) {
+            t = run(j, t, DT, j.bursting() ? -0.4 : 1.0, 0.0, true);
+        }
+        j.driverReverseEnded();
+        assertTrue(j.faulted());
+        j.clearFaultByDriver(t);
+        t = run(j, t, 0.4, -0.4, 0.0, false);
+        j.driverReverseEnded();
+        assertTrue("the reverse did not turn it", j.faulted());
+        j.clearFaultByDriver(t);
+        t = run(j, t, 0.4, -0.4, EXPECTED, false);
+        t = run(j, t, 0.4, -0.4, 0.0, false);
+        j.driverReverseEnded();
+        assertFalse("it turned", j.faulted());
+    }
+
     /** Feeding on and off with long rests: a motor that never turned gets no new tries, one that turned does. */
     @Test
     public void restsAloneGiveNoNewTries() {
