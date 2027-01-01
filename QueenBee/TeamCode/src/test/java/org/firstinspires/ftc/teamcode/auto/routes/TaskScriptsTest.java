@@ -42,7 +42,7 @@ public void theInitMenuOrderAndTheStarts() {
             assertSame(FieldPoints.GL_START, start);
         } else {
             assertEquals("front on the audience wall", -Math.PI / 2.0, start.heading, 1e-9);
-            assertEquals(FieldPoints.CONTACT_IN, start.y, 0.1);
+            assertEquals(FieldPoints.WALL_IN, start.y, 0.1);
         }
     }
     assertSame(FieldPoints.GL_START, TaskScripts.startPoseIn(null));

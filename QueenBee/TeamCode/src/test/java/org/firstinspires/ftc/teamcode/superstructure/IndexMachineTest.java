@@ -208,9 +208,57 @@ public class IndexMachineTest {
         step();
         assertEquals(0.0, m.indexerPower(), 0.0);
         in.s2Blocked = true;
+        in.s2Rising = true;
         step();
         assertEquals(SuperState.Index.HOLDING, m.state());
         assertTrue(s.ballStaged);
+    }
+
+    @Test
+    public void stagingRunsTheIntakeForABallInTheThroat() {
+        known(1);
+        step();
+        assertEquals(0.0, m.intakePower(), 0.0);
+        t += m.throatS;
+        step();
+        assertEquals(m.intakePower, m.intakePower(), 0.0);
+    }
+
+    @Test
+    public void theLaneTurnsWhileCollectingBehindAStagedBall() {
+        known(1);
+        in.s2Blocked = true;
+        in.collect = true;
+        step();
+        step();
+        assertTrue(m.indexerPower() > 0.0);
+    }
+
+    @Test
+    public void aPassUnderASlippingRollerIsOneBall() {
+        known(0);
+        in.collect = true;
+        in.spinUp = true;
+        pass(BallType.POLLEN, 5.0 * m.pass.passLenPollenTicks);
+        assertEquals(1, s.heldCount);
+    }
+
+    @Test
+    public void aPackedLaneCountsItsBalls() {
+        known(0);
+        in.collect = true;
+        in.s1PassStart = true;
+        in.s1Present = true;
+        in.s2Blocked = true;
+        in.vote = BallType.OWN_NECTAR;
+        for (int i = 0; i < 10; i++) {
+            step();
+        }
+        assertEquals(3, s.heldCount);
+        in.s1Present = false;
+        in.s1PassEnd = true;
+        step();
+        assertEquals("the end of the pass adds none", 3, s.heldCount);
     }
 
     @Test

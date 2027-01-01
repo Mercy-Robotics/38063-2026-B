@@ -73,7 +73,7 @@ public final class CellCount {
             midTipSinceS = tS;
         }
         if (full() && !midTip && tS >= showsByS) {
-            thirds = TIP_THIRDS - 1; // no TIP: any one ball fills it again
+            thirds = TIP_THIRDS - RuleGuards.MAX_CONTROL * POLLEN_THIRDS; // no TIP: some missed, so a whole volley more
         }
     }
 

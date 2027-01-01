@@ -18,13 +18,14 @@ public class CellCountTest {
     }
 
     @Test
-    public void threePollenFillTheFirstCellAndTheFourthIsHeld() {
+    public void theFourPreloadsGoAsOneBurst() {
         CellCount c = staged();
         c.fired(BallType.POLLEN, 1.0, FLIGHT_S);
         c.fired(BallType.UNKNOWN, 1.3, FLIGHT_S);
         assertFalse(c.hold(1.3, false, 20.0));
         c.fired(BallType.POLLEN, 1.6, FLIGHT_S);
-        assertTrue(c.hold(1.6, false, 20.0));
+        assertFalse("the 4th goes with the rest", c.hold(1.9, false, 20.0));
+        assertTrue("not once the burst is over", c.hold(1.6 + CellCount.BURST_S, false, 20.0));
         assertTrue("the turret goes to the CELL that is next", c.aimAtOther(1.6, true));
     }
 
@@ -89,7 +90,7 @@ public class CellCountTest {
     @Test
     public void onlyTheEndOfTeleopReleasesAHeldBall() {
         CellCount c = staged();
-        for (int i = 0; i < 3; i++) {
+        for (int i = 0; i < 4; i++) {
             c.fired(BallType.POLLEN, 10.0, FLIGHT_S);
         }
         assertTrue("another CELL comes up in time", c.hold(10.2, true, 10.0));

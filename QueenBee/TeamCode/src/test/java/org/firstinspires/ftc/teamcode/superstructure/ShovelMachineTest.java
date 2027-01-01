@@ -105,10 +105,9 @@ public class ShovelMachineTest {
     }
 
     @Test
-    public void fourHeldGoesToGateAndHoldsIt() {
+    public void anOpponentNectarAtTheMouthGoesToGateAndHoldsIt() {
         seatStow();
-        in.held = 4;
-        in.ballsAboard = true;
+        in.opponentNectarAtMouth = true;
         runUntil(SuperState.Shovel.GATE, 3.0);
         assertEquals(ShovelPose.GATE, m.pose());
         assertEquals(m.gateAlphaRad, shovel.alphaRad(), m.arriveBandRad);
@@ -116,8 +115,7 @@ public class ShovelMachineTest {
         assertEquals("GATE is held, never limp", Shovel.Drive.HOLD_POSITION, shovel.drive());
         assertTrue(m.clearForShots());
         assertFalse("GATE is never docked", m.docked());
-        in.held = 0;
-        in.ballsAboard = false;
+        in.opponentNectarAtMouth = false;
         in.collectAsked = true;
         step();
         assertEquals(SuperState.Shovel.STOW, m.state());
@@ -161,7 +159,7 @@ public class ShovelMachineTest {
         in.ballsAboard = true;
         step();
         assertEquals(SuperState.Shovel.SWEEP_IN, m.state());
-        runUntil(SuperState.Shovel.GATE, 3.0);
+        runUntil(SuperState.Shovel.STOW, 3.0);
         assertFalse(m.faulted());
     }
 
@@ -441,8 +439,7 @@ public class ShovelMachineTest {
         step();
         assertEquals(Refusal.SHOVEL_FAULT, m.refusal());
         in.pullAsked = false;
-        in.held = 4;
-        in.ballsAboard = true;
+        in.opponentNectarAtMouth = true;
         runUntil(SuperState.Shovel.GATE, m.moveTimeoutS + 0.5);
         assertEquals(ShovelPose.GATE, m.pose());
     }
