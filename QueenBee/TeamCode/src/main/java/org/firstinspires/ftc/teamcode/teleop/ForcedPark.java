@@ -84,6 +84,11 @@ public final class ForcedPark {
     public static final double BACK_OFF_S = 1.0;
     /** A spot reported taken re-targets a drive only from farther out than this; close in, the park finishes. */
     public static final double TAKEN_RETARGET_M = 0.3;
+    /** A robot this near (center to center) can hold us: the avoider lets us move only around or away (m). */
+    public static final double HELD_NEAR_M = 0.8;
+    /** With one that near, the takeover comes this much sooner, for the way around it (s). VERIFY */
+    public static final double AROUND_S = 3.0;
+    private static final double AROUND_STEP_M = 0.5;
     /** {@link #avoiderOn} counts this long: its call comes after this loop's update. */
     public static final double AVOIDER_FRESH_S = 0.1;
     public static final double MAX_POWER = 0.8;
@@ -149,6 +154,8 @@ public final class ForcedPark {
     private boolean replan;
     private double closingFromX = Double.NaN;
     private double closingFromY;
+    private double nearX = Double.NaN;
+    private double nearY;
     private double closingS = Double.NEGATIVE_INFINITY;
 
     public ForcedPark(TuningView view, ParkTimer timer, ParkSpotChooser chooser, DriveToPose toPose) {
@@ -181,6 +188,7 @@ public final class ForcedPark {
         push.clear();
         replan = false;
         closingFromX = Double.NaN;
+        nearX = Double.NaN;
         closingS = Double.NEGATIVE_INFINITY;
         toPose.cancel();
         zero();
@@ -252,7 +260,7 @@ public final class ForcedPark {
                 tPark = push.time(timer, s, key, sup.liftM, liftUp, shovelOut, flowerActive);
             } else if (spot != ParkSpotChooser.NONE) {
                 push.clear();
-                tPark = chooser.time();
+                tPark = chooser.time() + (Double.isNaN(nearX) ? 0.0 : AROUND_S);
             } else if (pushable(tS)) {
                 push.plan(alliance, takenX, takenY, s);
                 tPark = push.time(timer, s, key, sup.liftM, liftUp, shovelOut, flowerActive);
@@ -358,6 +366,13 @@ public final class ForcedPark {
                 }
                 stepDrive(s, key, dt, leftS);
                 if (stalled(s, dt) && !heldBeside(s, alliance, tS)) {
+                    if (!push.on() && !Double.isNaN(nearX) && tS - avoiderOnS <= AVOIDER_FRESH_S
+                            && StrictMath.hypot(s.xM - goalX, s.yM - goalY) > HELD_NEAR_M) {
+                        // held by a robot far from the spot, which is not blocked: step around it, then on
+                        enter(State.RETARGET);
+                        stepAround(s);
+                        break;
+                    }
                     chooser.markBlocked(spot, tS);
                     if (push.on() && tS - takenAtS >= GONE_S) {
                         // blocked beside a partner we no longer see: it is not where we think, so a spot again
@@ -433,6 +448,20 @@ public final class ForcedPark {
      * A robot seen at (x, y) moving at (vx, vy), field frame. One whose path closes on us, or on where we are headed,
      * makes the park give way.
      */
+    /** The robots on the field, every loop: remembers the nearest one that can hold us where we are (x, y). */
+    public void robotsAt(WorldView w, double x, double y) {
+        nearX = Double.NaN;
+        double near = HELD_NEAR_M;
+        for (int i = 0; i < w.robotCount(); i++) {
+            double d = StrictMath.hypot(w.robotXM(i) - x, w.robotYM(i) - y);
+            if (d < near) {
+                near = d;
+                nearX = w.robotXM(i);
+                nearY = w.robotYM(i);
+            }
+        }
+    }
+
     public void robotSeen(double x, double y, double vx, double vy, WorldView others, Alliance alliance, RobotState s,
                           double tS) {
         if (!(state == State.DRIVING || state == State.RETARGET || state == State.PUSHING || state == State.PARKED
@@ -782,9 +811,9 @@ public final class ForcedPark {
         boolean same = StrictMath.hypot(x - takenX, y - takenY) <= SAME_ROBOT_M;
         double unseenS = tS - takenAtS;
         // two tracks of opponents in one loop (one robot split in two, or two robots): stay clear of the nearer one
-        boolean farther = opponent && takenOpponent && tS == takenAtS
-                && Math.abs(y - s.yM) >= Math.abs(takenY - s.yM);
-        if ((same || unseenS >= GONE_S) && !farther) {
+        boolean again = opponent && takenOpponent && tS == takenAtS;
+        boolean farther = again && Math.abs(y - s.yM) >= Math.abs(takenY - s.yM);
+        if ((same || unseenS >= GONE_S || again) && !farther) {
             // once driving, the first look, from farthest out, is the best: close in the camera sees only a part
             if (!same || !active() || unseenS >= ParkSpotChooser.BLOCK_HOLD_S && !push.on()) {
                 takenX = x;
@@ -819,6 +848,19 @@ public final class ForcedPark {
      */
     public void avoiderOn(double tS) {
         avoiderOnS = tS;
+    }
+
+    /** A step past the near robot on the spot's side, leaning away: the avoider holds any move toward it. */
+    private void stepAround(RobotState s) {
+        double d = Math.max(1e-6, StrictMath.hypot(s.xM - nearX, s.yM - nearY));
+        double ax = (s.xM - nearX) / d;
+        double ay = (s.yM - nearY) / d;
+        double side = -ay * (goalX - s.xM) + ax * (goalY - s.yM) >= 0.0 ? 1.0 : -1.0;
+        double ux = -ay * side + 0.4 * ax;
+        double uy = ax * side + 0.4 * ay;
+        double un = StrictMath.hypot(ux, uy);
+        toPose.setGoal(s.xM + ux / un * AROUND_STEP_M, s.yM + uy / un * AROUND_STEP_M, s.headingRad, Double.NaN, 0.0,
+                0.05, Math.toRadians(10.0), BACK_OFF_S, MAX_POWER);
     }
 
     private boolean heldBeside(RobotState s, Alliance alliance, double tS) {
