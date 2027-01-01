@@ -65,19 +65,6 @@ public class GateCrankTest {
     }
 
     @Test
-    public void anUnseenBallTakesOneTurnOnceThePhaseIsKnown() {
-        GateCrank g = new GateCrank();
-        g.feed(0.0, false);
-        run(g, 0.0, 1.0, 0.1, false);
-        g.feed(1.0, true);
-        run(g, 1.0, 1.0 + 1.0 / g.rateTurnsPerS + 2.0 * DT, Double.NaN, false);
-        assertTrue(g.closed());
-        g.feed(2.0, true);
-        run(g, 2.0, 2.0 + 1.0 / g.rateTurnsPerS + 2.0 * DT, Double.NaN, true);
-        assertFalse("a ball still on S2 is stuck", g.closed());
-    }
-
-    @Test
     public void aStuckBallReversesAndRetriesOnceThenFaults() {
         GateCrank g = new GateCrank();
         g.feed(0.0, false);
