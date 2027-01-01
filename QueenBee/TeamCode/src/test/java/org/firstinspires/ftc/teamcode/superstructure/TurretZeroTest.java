@@ -61,7 +61,9 @@ public class TurretZeroTest {
     @Test
     public void aHubResetInAShortGapWhileMovingLosesTheZero() {
         for (int gap = 0; gap <= 7; gap++) {
-            for (long coast = -2000; coast <= 2000; coast += 100) {
+            // no farther than it can turn in that time
+            long most = Math.min(2000, (long) (new TurretZero().maxRadPerS * (gap + 1) * 0.02 * CPR));
+            for (long coast = -most; coast <= most; coast += 20) {
                 TurretZero z = afterGap(3000, gap, coast);
                 assertFalse("gap " + gap + ", count " + coast, z.valid());
                 assertEquals(TurretZero.Event.ZERO_LOST, z.event());
