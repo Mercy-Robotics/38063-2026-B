@@ -15,6 +15,8 @@ public class TurretTrackingSimTest {
     private static final double TARGET_RANGE_M = 3.0;
     private static final double SETTLE_S = 0.4;
     private static final int LEVELS = 6;
+    /** Only the fastest level may meet the stop's own limit, and only this close to a stop (deg). */
+    private static final double LIMITED_PAST_DEG = 140.0;
 
     /** {@code top}: what full power really gives, measured and entered (deg/s). */
     static double worstErrorDeg(double speedMps, double yawDegPerS, double top) {
@@ -48,6 +50,8 @@ public class TurretTrackingSimTest {
                 // near a hard stop the stop's own limit is slower than this turn: it lags, and the shot is refused
                 System.out.printf("TURRET %.2f m/s, %.0f deg/s, top %.0f: limited from %.0f deg%n", speedMps, yawDegPerS,
                         top, theta);
+                assertTrue("limited at " + speedMps + " m/s, " + yawDegPerS + " deg/s from " + theta + " deg",
+                        speedMps >= 0.5 + 0.25 * (LEVELS - 2) && Math.abs(theta) > LIMITED_PAST_DEG);
                 break;
             }
             if (time >= SETTLE_S) {
