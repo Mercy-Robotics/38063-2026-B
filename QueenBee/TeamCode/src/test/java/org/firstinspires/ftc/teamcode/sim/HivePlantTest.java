@@ -77,6 +77,13 @@ public class HivePlantTest {
         assertFalse(h.tagPose(12, 0L, c, n));
     }
 
+    /** The angle in the y-z plane from the tag's row, seen from the pivot, to its plate's normal. */
+    private double plateToRow(HivePlant h, int id, long tNs) {
+        h.tagPose(id, tNs, c, n);
+        return Math.atan2(n[2], n[1])
+                - Math.atan2(c[2] - FieldConfig.HIVE_PIVOT_Z_M, c[1] - FieldConfig.FIELD_SIZE_M / 2.0);
+    }
+
     @Test
     public void tipMovesTheTagsThroughTheSwingAndSettlesInTheOtherState() {
         HivePlant h = new HivePlant(true, true);
@@ -98,7 +105,9 @@ public class HivePlantTest {
         assertTrue(h.movingAt(HivePlant.RED, tip + swing / 2));
         assertTrue(h.audUpAt(HivePlant.RED, tip + swing / 2));
         assertTrue("between the rows: " + c[2], c[2] < before[2] - 0.05 && c[2] > after[2] + 0.05);
-        assertTrue("the plate turns with the CELL mid-swing", Math.abs(n[1]) > 0.1);
+        assertEquals("the plate turns with its CELL", 0.0,
+                Math.IEEEremainder(plateToRow(h, audTag, tip + swing / 2) - plateToRow(h, audTag, tip - 1), 2.0 * Math.PI),
+                1e-3);
 
         // After the swing: the new state, still moving while it settles.
         assertFalse(h.audUpAt(HivePlant.RED, tip + swing));
