@@ -164,14 +164,18 @@ public class BallWorldTest {
         double window = 2.0 * IndexerPath.S1_HALF_WINDOW_M;
         double slow = window / (0.6 * S1Model.INTEGRATION_S);
         double fast = window / (0.4 * S1Model.INTEGRATION_S);
-        assertTrue("slow speed types", typedReads(slow) > 0);
-        assertEquals("fast speed never types", 0, typedReads(fast));
+        int slowTypes = 0;
+        for (long seed = 0; seed < 10; seed++) { // the chip's phase against the ball is random
+            slowTypes += typedReads(slow, seed);
+            assertEquals("fast speed never types", 0, typedReads(fast, seed));
+        }
+        assertTrue("slow speed types", slowTypes > 0);
     }
 
     /** Readings that typed the one ball driven through S1 at {@code v} m/s, reading every 2 ms. */
-    private static int typedReads(double v) {
+    private static int typedReads(double v, long seed) {
         IndexerPath p = new IndexerPath();
-        S1Model s1 = new S1Model(5L);
+        S1Model s1 = new S1Model(seed);
         GateCrankTruth gate = new GateCrankTruth(1L, false);
         Ball b = new Ball(0);
         b.set(Ball.NECTAR, Alliance.BLUE, Ball.Where.NONE, 0.0, 0.0);
@@ -185,7 +189,7 @@ public class BallWorldTest {
             s1.read(p, t);
             if (s1.typed != null) {
                 typed++;
-            } else if (s1.distMm < S1Model.EMPTY_DIST_MM) {
+            } else if (s1.distMm < S1Model.EMPTY_MIN_MM) {
                 washed++;
             }
         }

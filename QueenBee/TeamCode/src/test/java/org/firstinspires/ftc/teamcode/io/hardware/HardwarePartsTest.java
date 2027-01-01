@@ -16,6 +16,7 @@ import org.firstinspires.ftc.teamcode.config.generated.Ports;
 import org.firstinspires.ftc.teamcode.core.HealthReport;
 import org.firstinspires.ftc.teamcode.core.KineticPort;
 import org.firstinspires.ftc.teamcode.core.TxKind;
+import org.firstinspires.ftc.teamcode.io.IndexerOutputs;
 import org.firstinspires.ftc.teamcode.io.Inputs;
 import org.firstinspires.ftc.teamcode.io.MatchInputs;
 
@@ -102,6 +103,29 @@ public class HardwarePartsTest {
     }
 
     @Test
+    public void aBallSensorThatIsNotSetUpWarnsTheDriverWhileItLasts() {
+        Fakes.Source src = new Fakes.Source();
+        Fakes.FakeClock clock = new Fakes.FakeClock();
+        HardwareParts parts = build(src, clock, null);
+        Robot robot = run(parts, clock, 30);
+        int id = robot.alerts().find("S1_NOT_WORKING_COUNT_THE_BALLS");
+        assertFalse(robot.alerts().isActive(id));
+        IndexerOutputs on = new IndexerOutputs();
+        on.s1Enabled = true; // the empty robot's outputs leave S1 off
+        src.color.fast = false;
+        parts.indexer().applyOutputs(on);
+        clock.nowNs += 15_000_000L;
+        robot.update();
+        assertTrue(robot.alerts().isActive(id));
+        src.color.fast = true;
+        parts.indexer().applyOutputs(on);
+        clock.nowNs += 15_000_000L;
+        robot.update();
+        assertFalse(robot.alerts().isActive(id));
+        robot.stop();
+    }
+
+    @Test
     public void theMissingIoReadsDisconnected() {
         assertDisconnected(Ports.PINPOINT, in -> in.odometry.connected);
         assertDisconnected(Ports.FRONT_LEFT, in -> in.drive.connected);
@@ -178,5 +202,32 @@ public class HardwarePartsTest {
         Robot robot = run(build(src, clock, null), clock, 2);
         assertTrue("frontLeft is REVERSE in the generated config", src.motors.get(Ports.FRONT_LEFT).reversed);
         assertEquals(321, robot.inputs().turret.rawCounts);
+    }
+
+    @Test
+    public void oneFailedFrontReadAwayFromAWallIsNotFinal() {
+        Fakes.FakeClock clock = new Fakes.FakeClock();
+        Fakes.Source src = new Fakes.Source();
+        Robot robot = run(build(src, clock, null), clock, 70); // no pose: no wall is known to be near
+        assertTrue(robot.inputs().walls.connected[0]);
+        src.range.fail = true;
+        int polls = src.range.polls;
+        // one poll fails, as when it happens at a wall that the robot then leaves
+        robot.inputs().walls.connected[0] = false;
+        loops(robot, clock, 60);
+        assertFalse(robot.inputs().walls.connected[0]);
+        assertEquals("a slow retry: one poll in 60 loops", polls + 1, src.range.polls);
+        src.range.fail = false;
+        loops(robot, clock, 60);
+        assertTrue("back after one good poll", robot.inputs().walls.connected[0]);
+        loops(robot, clock, 120);
+        assertEquals("and no more polls", polls + 2, src.range.polls);
+    }
+
+    private static void loops(Robot robot, Fakes.FakeClock clock, int n) {
+        for (int i = 0; i < n; i++) {
+            clock.nowNs += 15_000_000L;
+            robot.update();
+        }
     }
 }

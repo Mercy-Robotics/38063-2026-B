@@ -26,6 +26,24 @@ public class IndexerTest {
     }
 
     @Test
+    public void aFailedS1ReadIsNeitherABallNorTheEndOfOne() {
+        color(0, 0, 0, 0.0);
+        ix.read(in, Alliance.RED, 0.0);
+        assertFalse("0 mm is no ball", ix.s1Present());
+        color(100, 200, 50, 20.0);
+        ix.read(in, Alliance.RED, 0.02);
+        assertTrue(ix.s1PassStart());
+        color(100, 200, 50, Double.NaN);
+        ix.read(in, Alliance.RED, 0.04);
+        assertFalse("the pass goes on", ix.s1PassEnd());
+        assertTrue(ix.s1Present());
+        for (int i = 0; i < ix.s1LostReads; i++) {
+            ix.read(in, Alliance.RED, 0.06 + 0.02 * i);
+        }
+        assertFalse("a run of them is an empty lane", ix.s1Present());
+    }
+
+    @Test
     public void itIsAKineticRollerThroughThePort() {
         CountingKineticPort port = new CountingKineticPort();
         Indexer i = Indexer.create(port);

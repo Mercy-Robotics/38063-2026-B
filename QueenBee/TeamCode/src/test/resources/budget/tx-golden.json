@@ -1,10 +1,10 @@
 {
-  "reason": "official field aim point, walls, and CELL, shared shot wheel at equal P(make), main through PR 10",
+  "reason": "the front distance sensor is read in INIT and near walls; no other output group changed",
   "window": 150,
   "warmUp": 150,
   "cases": {
-    "INIT": {"BULK": 300, "WRITE": 10, "I2C_READ": 177, "I2C_STATUS_POLL": 0, "I2C_RANGE_READ": 0, "SLOW_WRITE": 0, "EH_PROBE": 0, "CURRENT_READ": 0},
+    "INIT": {"BULK": 300, "WRITE": 10, "I2C_READ": 177, "I2C_STATUS_POLL": 16, "I2C_RANGE_READ": 16, "SLOW_WRITE": 0, "EH_PROBE": 0, "CURRENT_READ": 0},
     "IDLE": {"BULK": 300, "WRITE": 24, "I2C_READ": 177, "I2C_STATUS_POLL": 0, "I2C_RANGE_READ": 0, "SLOW_WRITE": 0, "EH_PROBE": 0, "CURRENT_READ": 0},
-    "DRIVING_QUIET": {"BULK": 300, "WRITE": 377, "I2C_READ": 177, "I2C_STATUS_POLL": 0, "I2C_RANGE_READ": 0, "SLOW_WRITE": 0, "EH_PROBE": 0, "CURRENT_READ": 0}
+    "DRIVING_QUIET": {"BULK": 300, "WRITE": 377, "I2C_READ": 177, "I2C_STATUS_POLL": 10, "I2C_RANGE_READ": 10, "SLOW_WRITE": 0, "EH_PROBE": 0, "CURRENT_READ": 0}
   }
 }

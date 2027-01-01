@@ -2,6 +2,7 @@ package org.firstinspires.ftc.teamcode;
 
 import org.firstinspires.ftc.teamcode.config.MatchLock;
 import org.firstinspires.ftc.teamcode.config.TuningShadow;
+import org.firstinspires.ftc.teamcode.game.FieldFrames;
 import org.firstinspires.ftc.teamcode.core.Alerts;
 import org.firstinspires.ftc.teamcode.core.Clock;
 import org.firstinspires.ftc.teamcode.core.ComputeWorker;
@@ -17,11 +18,14 @@ import org.firstinspires.ftc.teamcode.core.TxCounter;
 import org.firstinspires.ftc.teamcode.drive.DriveStep;
 import org.firstinspires.ftc.teamcode.drive.SticksDrive;
 import org.firstinspires.ftc.teamcode.io.DriveOutputs;
+import org.firstinspires.ftc.teamcode.io.I2cSchedule;
+import org.firstinspires.ftc.teamcode.io.IndexerIO;
 import org.firstinspires.ftc.teamcode.io.Inputs;
 import org.firstinspires.ftc.teamcode.io.MatchInputs;
 import org.firstinspires.ftc.teamcode.io.Outputs;
 import org.firstinspires.ftc.teamcode.io.Parts;
 import org.firstinspires.ftc.teamcode.io.SlowWriteQueue;
+import org.firstinspires.ftc.teamcode.io.WallSensorInputs;
 import org.firstinspires.ftc.teamcode.localization.GyroState;
 import org.firstinspires.ftc.teamcode.localization.LocSignals;
 import org.firstinspires.ftc.teamcode.localization.LocalizationStep;
@@ -64,6 +68,12 @@ public final class Robot {
 
     private final Inputs inputs = new Inputs();
     private final Outputs outputs = new Outputs();
+    /** The front range sensor is read from this close to a wall (m): every FLOWER dock is at one [est]. */
+    static final double FRONT_ARM_M = 0.8;
+    /** A front sensor that reads disconnected is polled once per this many loops, so that one failed read isn't final. */
+    static final int FRONT_RETRY_LOOPS = 60;
+    /** In INIT it is polled once per this many loops: enough for a tape check, inside INIT's transaction ceiling. */
+    static final int FRONT_INIT_LOOPS = 9;
     private final RobotState state = new RobotState();
     private final LoopContext ctx = new LoopContext();
     /** Kinetic's command clock: this loop's one reading, never a second live read. */
@@ -100,6 +110,8 @@ public final class Robot {
     private final int pinpointLostAlert;
     private final int headingImuAlert;
     private final int pinpointConfigAlert;
+    private final int s1Alert;
+    private final int s1Device;
     /** The match-log line of each localization event bit; null for the frequent ones. */
     private final String[] eventLines = new String[LocSignals.EVENT_COUNT];
     private final int longGapAlert;
@@ -157,6 +169,8 @@ public final class Robot {
         pinpointLostAlert = alerts.register("LOC_PINPOINT_LOST", Alerts.Level.ERROR);
         headingImuAlert = alerts.register("LOC_HEADING_SOURCE_IMU", Alerts.Level.WARNING);
         pinpointConfigAlert = alerts.register("LOC_PINPOINT_CONFIG_FAILED", Alerts.Level.WARNING);
+        s1Alert = alerts.register("S1_NOT_WORKING_COUNT_THE_BALLS", Alerts.Level.WARNING);
+        s1Device = parts.faults().register(IndexerIO.S1_DEVICE);
         for (int b = 0; b < LocSignals.EVENT_COUNT; b++) {
             long bit = 1L << b;
             boolean frequent = bit == LocSignals.EVT_ODOM_REFUSED || bit == LocSignals.EVT_IMU_REFUSED
@@ -245,6 +259,14 @@ public final class Robot {
 
     public Outputs outputs() {
         return outputs;
+    }
+
+    /** From the robot's center to the field edge straight ahead (m); NaN without a pose. */
+    static double wallAheadM(RobotState s) {
+        double c = StrictMath.cos(s.headingRad);
+        double n = StrictMath.sin(s.headingRad);
+        double size = FieldFrames.SIZE_M;
+        return Math.min(Math.abs(((c > 0.0 ? size : 0.0) - s.xM) / c), Math.abs(((n > 0.0 ? size : 0.0) - s.yM) / n));
     }
 
     public RobotState state() {
@@ -450,6 +472,7 @@ public final class Robot {
         alerts.set(pinpointLostAlert, q.pinpointLost());
         alerts.set(headingImuAlert, p.headingSource == PoseState.HeadingSource.IMU);
         alerts.set(pinpointConfigAlert, loc.pinpointSetup().configFailed());
+        alerts.set(s1Alert, !parts.faults().connected(s1Device));
         long events = sig.events;
         if (events != 0L && recorderOn) {
             for (int b = 0; b < LocSignals.EVENT_COUNT; b++) {
@@ -688,6 +711,13 @@ public final class Robot {
         parts.hub().endOutputs(phase == MatchInputs.Phase.STOPPED);
         parts.odometry().applyOutputs(outputs.odometry);
         parts.imu().applyOutputs(outputs.imu);
+        outputs.walls.docking = state.sup.shovel != SuperState.Shovel.STOW;
+        // in INIT too, so that the crew can check it against a tape
+        boolean init = phase == MatchInputs.Phase.INIT;
+        outputs.walls.frontArmed = init && ctx.loopIndex % FRONT_INIT_LOOPS < I2cSchedule.FRONT_MOD
+                || !init && (outputs.walls.docking || wallAheadM(state) < FRONT_ARM_M)
+                || !inputs.walls.connected[WallSensorInputs.FRONT]
+                && ctx.loopIndex % FRONT_RETRY_LOOPS < I2cSchedule.FRONT_MOD;
         parts.walls().applyOutputs(outputs.walls);
         outputs.limelight.pipeline = loc.pipelineRequest(inputs.limelight);
         parts.limelight().applyOutputs(outputs.limelight);

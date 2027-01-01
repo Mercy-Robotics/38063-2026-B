@@ -20,6 +20,7 @@ import org.firstinspires.ftc.teamcode.superstructure.Goal;
 import org.firstinspires.ftc.teamcode.superstructure.Requests;
 import org.firstinspires.ftc.teamcode.superstructure.SuperState;
 import org.firstinspires.ftc.teamcode.world.WorldTable;
+import org.firstinspires.ftc.teamcode.world.WorldView;
 import org.junit.Test;
 
 public class ForcedParkTest {
@@ -405,6 +406,62 @@ public class ForcedParkTest {
         assertTrue("free floor: it steps", yieldPower(3.0, true) > 0.1);
         assertEquals("a third robot there: it holds", 0.0, yieldPower(0.6, true), 0.05);
         assertEquals("no pose: it holds", 0.0, yieldPower(3.0, false), 0.05);
+    }
+
+    @Test
+    public void besideAnOpponentSeenAsTwoItClearsTheNearerOne() {
+        TeleOpRig r = endgame(new TeleOpRig(), 12.0);
+        double end = r.ctx.tS + 12.0;
+        while (r.ctx.tS < end && fp(r).state() != ForcedPark.State.DRIVING) {
+            // the same robot twice, as the camera reports it from close: the farther one comes last
+            double near = r.s.yM > ZONE_MID_Y ? ZONE_MID_Y + 0.1 : ZONE_MID_Y - 0.1;
+            double far = 2.0 * ZONE_MID_Y - near;
+            for (int spot = 0; spot < ParkSpots.COUNT; spot++) {
+                fp(r).spotTaken(spot, PARTNER_X, spot == 0 ? near : far, true, r.s, r.ctx.tS);
+            }
+            r.step();
+        }
+        double near = r.s.yM > ZONE_MID_Y ? ZONE_MID_Y + 0.1 : ZONE_MID_Y - 0.1;
+        assertTrue("clear of the nearer one", Math.abs(fp(r).goalY() - near) > 0.6);
+    }
+
+    @Test
+    public void theNearerOpponentCountsWhenTheFartherIsReportedFirst() {
+        TeleOpRig r = endgame(new TeleOpRig(), 12.0);
+        double end = r.ctx.tS + 12.0;
+        while (r.ctx.tS < end && fp(r).state() != ForcedPark.State.DRIVING) {
+            // farther apart than one robot, the farther one first
+            double near = r.s.yM > ZONE_MID_Y ? ZONE_MID_Y + 0.3 : ZONE_MID_Y - 0.3;
+            double far = 2.0 * ZONE_MID_Y - near;
+            for (int spot = 0; spot < ParkSpots.COUNT; spot++) {
+                fp(r).spotTaken(spot, PARTNER_X, spot == 0 ? far : near, true, r.s, r.ctx.tS);
+            }
+            r.step();
+        }
+        double near = r.s.yM > ZONE_MID_Y ? ZONE_MID_Y + 0.3 : ZONE_MID_Y - 0.3;
+        assertTrue("clear of the nearer one", Math.abs(fp(r).goalY() - near) > 0.6);
+    }
+
+    @Test
+    public void heldByARobotOnTheWayItStepsAroundAndKeepsTheSpot() {
+        TeleOpRig r = endgame(new TeleOpRig(), 12.0);
+        assertTrue(until(r, ForcedPark.State.DRIVING, 12.0));
+        int spot = fp(r).spot();
+        // a robot 0.6 m to our east, off the spot
+        double rx = r.s.xM + 0.6;
+        double ry = r.s.yM;
+        WorldView w = (WorldView) java.lang.reflect.Proxy.newProxyInstance(WorldView.class.getClassLoader(),
+                new Class<?>[] {WorldView.class}, (p, m, a) -> m.getName().equals("robotCount") ? (Object) 1
+                        : m.getName().equals("robotXM") ? (Object) rx : (Object) ry);
+        double end = r.ctx.tS + 2.0;
+        while (r.ctx.tS < end && fp(r).state() == ForcedPark.State.DRIVING) {
+            fp(r).robotsAt(w, r.s.xM, r.s.yM);
+            fp(r).avoiderOn(r.ctx.tS);
+            r.step();
+        }
+        assertSame(ForcedPark.State.RETARGET, fp(r).state());
+        assertTrue(until(r, ForcedPark.State.DRIVING, 2.0));
+        assertEquals("the spot is not blocked", spot, fp(r).spot());
     }
 
     @Test
