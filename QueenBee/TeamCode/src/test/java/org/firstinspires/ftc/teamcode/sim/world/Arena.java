@@ -72,6 +72,7 @@ public final class Arena implements SimArena {
 
     private final SimAgent[] agents = new SimAgent[MAX_AGENTS];
     private final int[] agentBody = new int[MAX_AGENTS];
+    private final boolean[] held = new boolean[MAX_AGENTS];
     private final int[] blockerBox = new int[MAX_AGENTS];
     private int count;
     private int chassisBody;
@@ -399,9 +400,13 @@ public final class Arena implements SimArena {
             agentBody[i] = b;
         }
         s.detect();
+        heldByBrakes(s);
         for (int k = 0; balls != null && k < balls.presses; k++) {
             double[] p = balls.press;
             int on = balls.pressOn[k];
+            if (on > 0 && held[on - 1]) {
+                continue;
+            }
             s.addSpring(on == 0 ? chassisBody : agentBody[on - 1], p[5 * k], p[5 * k + 1], p[5 * k + 2], p[5 * k + 3],
                     p[5 * k + 4], SimTruth.BALL_STIFFNESS, SimTruth.BALL_COR, h);
         }
@@ -427,6 +432,22 @@ public final class Arena implements SimArena {
             a.vxMps = s.vx[b];
             a.vyMps = s.vy[b];
             a.omegaRadPerS = s.w[b];
+        }
+    }
+
+    /** Braked robots that balls press on with less than the wheels' grip: they stand still. */
+    private void heldByBrakes(ContactSolver s) {
+        for (int i = 0; i < count; i++) {
+            double fx = 0.0;
+            double fy = 0.0;
+            for (int k = 0; balls != null && k < balls.presses; k++) {
+                if (balls.pressOn[k] == i + 1) {
+                    fx += balls.press[5 * k] * balls.press[5 * k + 4] * SimTruth.BALL_STIFFNESS;
+                    fy += balls.press[5 * k + 1] * balls.press[5 * k + 4] * SimTruth.BALL_STIFFNESS;
+                }
+            }
+            held[i] = agents[i].vxMps == 0.0 && agents[i].vyMps == 0.0
+                    && Math.hypot(fx, fy) < agents[i].brakeG * G * AGENT_MASS_KG;
         }
     }
 

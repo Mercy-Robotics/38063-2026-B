@@ -649,6 +649,12 @@ public final class SimWorld {
         return indexer.power.value;
     }
 
+    /** Runs the roller and the indexer without a robot program (contact tests). */
+    public void runIntake(double roller, double feed) {
+        intake.power.schedule(roller, nowNs());
+        indexer.power.schedule(feed, nowNs());
+    }
+
     public double intakePower() {
         return intake.power.value;
     }
