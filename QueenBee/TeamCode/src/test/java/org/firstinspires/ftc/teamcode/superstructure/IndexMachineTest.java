@@ -249,6 +249,7 @@ public class IndexMachineTest {
 
     @Test
     public void stagingRunsTheIndexerUntilS2OrTheTimeout() {
+        m.holeS = 10.0; // the timeout alone: by itself the ball is taken to be at the gate long before it
         known(1);
         step();
         assertEquals(SuperState.Index.STAGING, m.state());
@@ -268,11 +269,14 @@ public class IndexMachineTest {
 
     @Test
     public void aFailedStagingIsPurgedToZeroWithoutACollect() {
+        m.holeS = 10.0; // the timeout alone: by itself the ball is taken to be at the gate long before it
         known(2);
         step();
         t += m.stageTimeoutS;
         step();
         assertFalse(s.countKnown);
+        step();
+        t += m.purgeBackS; // first a moment backward
         step();
         assertEquals("the lane runs", m.indexerForwardPower, m.indexerPower(), 0.0);
         assertEquals("the intake does not", 0.0, m.intakePower(), 0.0);
