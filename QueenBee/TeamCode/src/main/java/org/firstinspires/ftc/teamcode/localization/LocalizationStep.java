@@ -246,6 +246,9 @@ public final class LocalizationStep {
         }
         TagUpdate.Out t = loc.tagOut();
         boolean fullFix = t.accepted && t.mode == TagSolver.Mode.FULL && !t.demoted;
+        if (fullFix || t.firstLock) {
+            heading.headingFixed();
+        }
         if (pose.headingSuspect && (!lastSuspect || sig.resetSeen || sig.raised(LocSignals.EVT_PINPOINT_BACK))) {
             suspectConfirmed = false; // a new doubt needs a new confirmation
         }
