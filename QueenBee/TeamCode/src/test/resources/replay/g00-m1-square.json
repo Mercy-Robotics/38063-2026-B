@@ -1,11 +1,11 @@
 {
-  "reason": "A gyro zero in INIT no longer raises the heading uncertainty, and the trusted heading limit is 1.8 degrees: the fire gate trusts the start pose.",
+  "reason": "the AUTO start assumes which HIVE CELL is up",
   "mode": "g00-m1-square",
   "seed": 38063,
   "timing": "CHARGED",
   "loops": 610,
-  "bytes": 388745,
-  "sha256": "5ff79fe902b8734ebedf9cc5817b0990f7dbfba06eacf715eaed41d118620fc2",
+  "bytes": 476327,
+  "sha256": "b58b66740fa7bb55ac0bbfac48b708b2082e4dbfd70981931da138dcbd2bb9f1",
   "squareDone": true,
   "legEnds": ["ARRIVED", "ARRIVED", "ARRIVED", "ARRIVED"],
   "endTruthM": [0.9000, 0.8952, 0.0003]

@@ -161,9 +161,6 @@ public final class Scenarios {
         MatchRunner r = new MatchRunner(o, SimTiming.Mode.CHARGED, kinetic, teleopHooks(kinetic, manualOpMode));
         r.kind(MatchInputs.Kind.TELEOP);
         r.phase(MatchInputs.Phase.INIT);
-        // HIVE states are ASSUMED from AUTO so the turret has a shot target; the first fitting frames confirm them.
-        r.robot.localization().hives().assume(org.firstinspires.ftc.teamcode.game.TagMap.HIVE_RED, o.redHiveAudUp);
-        r.robot.localization().hives().assume(org.firstinspires.ftc.teamcode.game.TagMap.HIVE_BLUE, o.blueHiveAudUp);
         // the team sets the turret on its ZERO stop before the INIT confirm (the policy's Init holds the confirm)
         r.world.placeTurretAtZeroStop();
         org.firstinspires.ftc.teamcode.sim.ball.BallWorld w = r.world.balls();
