@@ -254,11 +254,6 @@ public final class AutonomousTeleOp implements RequestSource {
             if (p.poll(plan) && plan.valid) {
                 postedAtS = Double.NaN;
                 Task t = plan.first;
-                if (!perceptionOk && t.kind != TaskKind.SHOOT && t.kind != TaskKind.PARK) {
-                    t.kind = TaskKind.SCAN; // and hold here: blind
-                    t.xM = s.xM;
-                    t.yM = s.yM;
-                }
                 exec.start(t);
                 upAtStart = w.ourUpIsAudience() != rules.otherSide();
                 clearBlocked();
@@ -286,10 +281,10 @@ public final class AutonomousTeleOp implements RequestSource {
         return shovelOut || !shovelLeft;
     }
 
-    /** No tracked ball where the shovel swings out. */
+    /** No tracked ball where the shovel swings out. With a dead webcam the ball memory decides: FLOWERs are all it has left. */
     static boolean sweepClear(RobotState s, WorldView w) {
-        if (!(w.frameAgeS() < WorldView.FRAME_FRESH_S)) {
-            return false; // no ball seen without a camera is not "no ball"
+        if (w.frameAgeS() >= WorldView.FRAME_FRESH_S && w.frameAgeS() < PERCEPTION_STALE_S) {
+            return false; // a late frame: wait for it
         }
         double c = StrictMath.cos(s.headingRad);
         double sn = StrictMath.sin(s.headingRad);
