@@ -47,6 +47,17 @@ public class PinpointFaultPlantTest {
     }
 
     @Test
+    public void theGyroSensesATurnThePodsDoNotDrive() {
+        PinpointPlant p = plant();
+        ready(p);
+        // a contact or a hand turns the robot: only the turn this step is known, not a commanded rate
+        for (int i = 0; i < 500; i++) {
+            p.step(0.0, 0.0, StrictMath.toRadians(0.02), H);
+        }
+        assertEquals(10.0, StrictMath.toDegrees(p.headingRad), 0.3);
+    }
+
+    @Test
     public void slipStepsTheDevicePoseOnly() {
         PinpointPlant p = plant();
         ready(p);
