@@ -9,6 +9,9 @@ hands stay clear. Values marked placeholder or MEASURE in the code come from her
 Keep the **shovel servo** unplugged through step 5a; plug it in at step 6, only after 5a has passed. Keep the **indexer
 motor** unplugged until step 7, except for its low-power check in step 1.
 
+The **escapement servo** is on hold and not fitted: skip the escapement parts of steps 3 and 5, and leave its name in the
+robot configuration.
+
 If the robot loses its position and the turret then finds its zero again by itself, the next position can be wrong by the
 turret's error, more the farther the HIVE is. Drive by eye, and zero the turret again in INIT before the next run.
 
@@ -74,15 +77,24 @@ do not run the indexer backward, and tell the team.
 
 ## On blocks, with balls
 
+**One ball at a time:** until step 20a has passed, have only one ball in the robot whenever the gate turns (step 20a itself
+loads two). After step 17, take the four balls out by hand with the power off.
+
+**In MANUAL the robot shoots out the back:** nobody stands behind it until the flywheel has stopped.
+
+**After a gate that was held or may not have closed:** press STOP, switch the power off, take the ball out, and check that
+the gate finger is fully closed. Then start the OpMode again. The code cannot see a gate that is held half open.
+
 | # | Do | Pass |
 |---|---|---|
 | 17 | Feed ten of each ball by hand | Ten counts of the right type, no false jam, stops at 4 held, shovel reaches GATE |
 | 17a | One loose POLLEN on a tile, drive at it at walking speed with the intake on, 10 tries, film from the side | The roller pulls it in every time and does not push it ahead |
-| 18 | Lift up, feed both balls, fast and then slowly | No ball slips out of the gap above the column, and every ball reaches the wheels, also while driving hard on a low battery (the raised lift needs about 2.45 m/s for POLLEN; the 10 V limit gives about 3.0 with one ball and 2.6 with four on an 11 V battery, both calculated). Film it: nobody has measured the drag |
+| 18 | Lift up, feed one POLLEN, then one NECTAR, one at a time, fast and then slowly | No ball slips out of the gap above the column, and every ball reaches the wheels, also while driving hard on a low battery (the raised lift needs about 2.45 m/s for POLLEN; the 10 V limit gives about 3.0 with one ball and 2.6 with four on an 11 V battery, both calculated). Film it: nobody has measured the drag |
 | 19 | Jam the indexer gently | It backs up at 3 V or less and clears. A reverse that cannot turn stops within about 0.3 s, and after three tries the driver sees a jam; each new press of the reverse button tries once more. After three presses in a row that do not turn it, the next press works only after 2 s. If 3 V does not clear a real jam, tell the team: after a clean step 7a, `MAX_REVERSE_V` may go up to 4.25, never higher |
-| 20 | Gate: timed turns, 20 single feeds | No `GATE_FAULT`, no double feed |
+| 20 | Gate: 20 single feeds, one ball loaded each time, with the rate from step 15. Leave out the timed turns (D-pad right in QB Gate Tuning) until 20a has passed: two balls in one turn would save a wrong rate | No `GATE_FAULT`, no double feed |
+| 20a | **QB Manual TeleOp, safety glasses, two balls loaded, lift down.** Hold RT until the first ball leaves, then let go at once, because holding it fires again. Film from the side: 5 tries with two POLLEN, 5 with a POLLEN in front of a NECTAR, and 5 with a NECTAR in front of a POLLEN. Press STOP if the gate buzzes or a ball holds it, and clear it as described above | One ball out per turn, and the gate closes every time. Write down for each try: balls out, and whether the gate closed. Nobody knows yet whether this passes. If two balls leave even once, load and fire only one ball at a time in every later step |
 | 21 | Shoot into a net and film at 240 fps | Feed speed (lift down and up) and command-to-release time saved |
-| 21a | Lift up (hold the manual raise), feed by hand at 10 V, film the ball leaving the column at 240 fps: five of each ball at 11, 12, and 13 V, one ball aboard and then the first of four | At least 2.45 m/s for POLLEN and 2.3 m/s for NECTAR every time (it climbs 288 and 253 mm without drive). If not, do not use lift-up shots: the code lowers the lift before it fires, so nothing else changes. Save the speeds |
+| 21a | Lift up (hold the manual raise), feed by hand at 10 V, film the ball leaving the column at 240 fps: five of each ball at 11, 12, and 13 V, one ball aboard, and only after 20a has passed also the first of four | At least 2.45 m/s for POLLEN and 2.3 m/s for NECTAR every time (it climbs 288 and 253 mm without drive). If not, do not use lift-up shots: the code lowers the lift before it fires, so nothing else changes. Save the speeds |
 
 ## On the floor and field
 
