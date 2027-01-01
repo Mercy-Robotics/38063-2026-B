@@ -37,6 +37,7 @@ This table starts at version 30730ead. If the robot ran an older version, or you
 | Self-driving TELEOP looks for balls (16) | None |
 | Shovel orders and indexer reads after a hub dropout (19) | 11a and 13 |
 | Official field sizes, wall sensors, and parking (9) | None |
+| No false gate beam fault, and no wait on a ball that is not there (22) | 19, 20, and 20a |
 
 ## On blocks, no balls, low power
 
