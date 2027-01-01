@@ -46,6 +46,13 @@ final class HivePlant implements Hives {
         cell[BLUE][blueAudUp ? 0 : 1][2] = START_NECTAR;
     }
 
+    private org.firstinspires.ftc.teamcode.sim.ball.AirPhysics live;
+
+    @Override
+    public void attach(org.firstinspires.ftc.teamcode.sim.ball.AirPhysics a) {
+        live = a;
+    }
+
     @Override
     public boolean addToUpCell(int hive, int piece, Alliance color, long tNs, Spill spill) {
         int side = audUpAt(hive, tNs) ? 0 : 1;
@@ -71,17 +78,26 @@ final class HivePlant implements Hives {
 
     @Override
     public int upCellCount(int hive, long tNs) {
+        if (live != null) {
+            int[] in = new int[3];
+            live.contents(hive, live.audUp(hive), in);
+            return in[0] + in[1] + in[2];
+        }
         int[] c = cell[hive][audUpAt(hive, tNs) ? 0 : 1];
         return c[0] + c[1] + c[2];
     }
 
     @Override
     public int tipsBy(int hive) {
-        return ballTips[hive];
+        return live != null ? live.tips(hive) : ballTips[hive];
     }
 
     @Override
     public void cellContents(int hive, boolean audience, long tNs, int[] out) {
+        if (live != null) {
+            live.contents(hive, audience, out);
+            return;
+        }
         int[] c = cell[hive][audience ? 0 : 1];
         out[0] = c[0];
         out[1] = c[1];
@@ -94,6 +110,9 @@ final class HivePlant implements Hives {
      */
     @Override
     public double tipStateAt(int hive, long tNs) {
+        if (live != null) {
+            return live.state(hive, tNs);
+        }
         int n = tipsStarted(hive, tNs);
         boolean audUpBefore = n == 0 ? startAudUp[hive] : ((n - 1) % 2 == 0) == startAudUp[hive];
         double from = audUpBefore ? 1.0 : -1.0;
@@ -161,6 +180,9 @@ final class HivePlant implements Hives {
     /** The settled state at {@code tNs}: true for AUD UP. A state counts once its swing ends. */
     @Override
     public boolean audUpAt(int hive, long tNs) {
+        if (live != null) {
+            return live.audUp(hive);
+        }
         int n = tipsStarted(hive, tNs);
         if (n > 0 && tNs < tipNs[hive][n - 1] + (long) (SWING_S * 1e9)) {
             n--;
@@ -171,6 +193,9 @@ final class HivePlant implements Hives {
     /** True while {@code hive} swings or settles (the window {@code TAG_ON_MOVING_CELL} must cover). */
     @Override
     public boolean movingAt(int hive, long tNs) {
+        if (live != null) {
+            return live.moving(hive);
+        }
         int n = tipsStarted(hive, tNs);
         return n > 0 && tNs < tipNs[hive][n - 1] + (long) ((SWING_S + SETTLE_S) * 1e9);
     }
@@ -182,11 +207,11 @@ final class HivePlant implements Hives {
             return false;
         }
         boolean aud = audienceCell(id);
-        int n = tipsStarted(hive, tNs);
+        int n = live != null ? 0 : tipsStarted(hive, tNs);
         // The state before the last started tip (the start state flipped n - 1 times) and after it.
-        boolean audUpBefore = n == 0 ? startAudUp[hive] : ((n - 1) % 2 == 0) == startAudUp[hive];
-        boolean audUpAfter = n == 0 ? audUpBefore : !audUpBefore;
-        double s = n == 0 ? 0.0 : 1.0;
+        boolean audUpBefore = n == 0 ? startAudUp[hive] || live != null : ((n - 1) % 2 == 0) == startAudUp[hive];
+        boolean audUpAfter = n == 0 && live == null ? audUpBefore : !audUpBefore;
+        double s = live != null ? 0.5 - 0.5 * live.state(hive, tNs) : n == 0 ? 0.0 : 1.0;
         double wobble = 0.0;
         if (n > 0) {
             double since = (tNs - tipNs[hive][n - 1]) * 1e-9;
@@ -233,9 +258,15 @@ final class HivePlant implements Hives {
         double nBefore = -StrictMath.PI / 2.0 + (audUpBefore ? -TAG_FACE_TILT_RAD : TAG_FACE_TILT_RAD);
         double nAfter = -StrictMath.PI / 2.0 + (audUpAfter ? -TAG_FACE_TILT_RAD : TAG_FACE_TILT_RAD);
         // Mid-swing the plates turn with the CELLs (half the row's swing at the middle) [est].
-        double na = nBefore + s * (nAfter - nBefore) + 0.5 * da * StrictMath.sin(StrictMath.PI * s) + wobble;
-        normal[0] = 0.0;
-        normal[1] = StrictMath.cos(na);
+        double na = nBefore + s * (nAfter - nBefore) + (live != null ? 0.0 : 0.5 * da * StrictMath.sin(StrictMath.PI * s)) + wobble;
+        // where the frame really stands
+        double u = center[0] - mid;
+        double v = center[1] - mid;
+        center[0] = SimTruth.fieldX(u, v);
+        center[1] = SimTruth.fieldY(u, v);
+        center[2] += SimTruth.pivotZ - FieldConfig.HIVE_PIVOT_Z_M;
+        normal[0] = -SimTruth.frameSin * StrictMath.cos(na);
+        normal[1] = SimTruth.frameCos * StrictMath.cos(na);
         normal[2] = StrictMath.sin(na);
         return true;
     }

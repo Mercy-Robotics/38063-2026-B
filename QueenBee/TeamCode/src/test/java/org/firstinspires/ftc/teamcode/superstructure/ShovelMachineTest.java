@@ -214,10 +214,9 @@ public class ShovelMachineTest {
     }
 
     @Test
-    public void fourHeldGoesToGateAndHoldsIt() {
+    public void anOpponentNectarAtTheMouthGoesToGateAndHoldsIt() {
         seatStow();
-        in.held = 4;
-        in.ballsAboard = true;
+        in.opponentNectarAtMouth = true;
         runUntil(SuperState.Shovel.GATE, 3.0);
         assertEquals(ShovelPose.GATE, m.pose());
         assertEquals(m.gateAlphaRad, shovel.alphaRad(), m.arriveBandRad);
@@ -225,8 +224,7 @@ public class ShovelMachineTest {
         assertEquals("GATE is held, never limp", Shovel.Drive.HOLD_POSITION, shovel.drive());
         assertTrue(m.clearForShots());
         assertFalse("GATE is never docked", m.docked());
-        in.held = 0;
-        in.ballsAboard = false;
+        in.opponentNectarAtMouth = false;
         in.collectAsked = true;
         step();
         assertEquals(SuperState.Shovel.STOW, m.state());
@@ -270,8 +268,66 @@ public class ShovelMachineTest {
         in.ballsAboard = true;
         step();
         assertEquals(SuperState.Shovel.SWEEP_IN, m.state());
-        runUntil(SuperState.Shovel.GATE, 3.0);
+        runUntil(SuperState.Shovel.STOW, 3.0);
         assertFalse(m.faulted());
+    }
+
+    private void swingOutReady() {
+        seatStow();
+        in.held = 4;
+        in.ballsAboard = true;
+        in.atFlowerTarget = false;
+        in.readyAsked = true;
+        in.shotsAsked = true;
+        in.beyondDockM = 0.3;
+        runUntil(SuperState.Shovel.SWEEP_OUT, 0.1);
+        assertFalse("no shot during the swing", m.clearForShots());
+        for (int k = 0; k < 50 && !m.shotsWithShovelOut(); k++) {
+            step();
+        }
+        assertTrue(m.clearForShots());
+    }
+
+    @Test
+    public void readySwingsOutOnlyNearAFlower() {
+        seatStow();
+        in.readyAsked = true;
+        in.beyondDockM = 1.0;
+        step();
+        assertEquals(SuperState.Shovel.STOW, m.state());
+        in.beyondDockM = 0.1;
+        step();
+        assertEquals(SuperState.Shovel.STOW, m.state());
+    }
+
+    @Test
+    public void readyPullsWithoutAnotherSwing() {
+        swingOutReady();
+        in.beyondDockM = 0.19; // inside the standoff, as the shots need
+        step();
+        assertTrue(m.clearForShots());
+        in.held = 0;
+        in.ballsAboard = false;
+        in.readyAsked = false;
+        in.shotsAsked = false;
+        in.pullAsked = true;
+        in.atFlowerTarget = true;
+        step();
+        assertEquals(SuperState.Shovel.DOCK, m.state());
+        assertFalse(m.clearForShots());
+    }
+
+    @Test
+    public void readyCancelledBesideTheFlowerBacksOffBeforeItSwingsUp() {
+        swingOutReady();
+        in.readyAsked = false;
+        in.shotsAsked = false;
+        in.beyondDockM = 0.15;
+        step();
+        assertEquals(SuperState.Shovel.BACK_OFF, m.state());
+        in.beyondDockM = 0.2;
+        step();
+        assertEquals(SuperState.Shovel.SWEEP_IN, m.state());
     }
 
     @Test
@@ -493,8 +549,7 @@ public class ShovelMachineTest {
         step();
         assertEquals(Refusal.SHOVEL_FAULT, m.refusal());
         in.pullAsked = false;
-        in.held = 4;
-        in.ballsAboard = true;
+        in.opponentNectarAtMouth = true;
         runUntil(SuperState.Shovel.GATE, m.moveTimeoutS + 0.5);
         assertEquals(ShovelPose.GATE, m.pose());
     }
@@ -524,5 +579,41 @@ public class ShovelMachineTest {
             shovel.apply(sout);
         }
         assertTrue(m.faulted());
+    }
+
+    /** A start with the shovel down (AUTO ended in a pull): the servo needs a moment before it moves. */
+    @Test
+    public void aStartWithTheShovelDownStowsIt() {
+        servoDeg = shovel.insertServoDeg();
+        for (int k = 0; k < 15; k++) {
+            double was = servoDeg;
+            step();
+            servoDeg = was; // not moving yet
+        }
+        assertFalse(m.faulted());
+        for (int k = 0; k < 75; k++) {
+            step();
+        }
+        assertFalse(m.faulted());
+        assertEquals(ShovelPose.STOW, m.pose());
+    }
+
+    /** The pull's task ended before the back-off: the shovel swings in once the robot has room, with no fault. */
+    @Test
+    public void theBackOffEndsAfterTheDockDriveIsOver() {
+        seatStow();
+        in.pullAsked = true;
+        runUntil(SuperState.Shovel.DOCK, 2.0);
+        in.pullAsked = false;
+        runUntil(SuperState.Shovel.BACK_OFF, 2.0);
+        in.atFlowerTarget = false;
+        in.beyondDockM = 0.0;
+        for (int k = 0; k < 10; k++) {
+            step();
+        }
+        assertEquals(SuperState.Shovel.BACK_OFF, m.state());
+        in.beyondDockM = m.swingClearM;
+        runUntil(SuperState.Shovel.STOW, 2.0);
+        assertFalse(m.faulted());
     }
 }

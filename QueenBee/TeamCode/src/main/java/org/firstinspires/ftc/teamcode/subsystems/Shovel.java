@@ -60,6 +60,9 @@ public final class Shovel {
     private double servoRateDegPerS;
     private double volts = Double.NaN;
     private boolean feedbackOk;
+    // the references read the mean since the bail came to rest: one sample is off by about 1.3 deg
+    private double sumV;
+    private int countV;
 
     /** False while STOW_SERVO_POS is the placeholder: where a command would send the servo is unknown, so never power it. */
     public boolean stowMeasured() {
@@ -100,6 +103,8 @@ public final class Shovel {
     public void read(ShovelInputs in, double dtS) {
         double v = in.connected ? in.feedback(0) : Double.NaN;
         volts = v;
+        sumV += v;
+        countV++;
         feedbackOk = !Double.isNaN(v) && !Double.isInfinite(v) && feedbackMapSet();
         if (feedbackOk) {
             double vStow = Double.isNaN(stowRefV) ? fbVAtStow : stowRefV;
@@ -141,9 +146,20 @@ public final class Shovel {
         if (Double.isNaN(volts) || Double.isInfinite(volts) || !feedbackMapSet()) {
             return false;
         }
-        stowRefV = volts;
+        stowRefV = meanV();
         stowHoldDeg = Math.max(0.0, commandedFrameDeg()) + STOW_HOLD_SHORT_DEG;
         return true;
+    }
+
+    /** The bail moved: the mean for the references starts over. */
+    public void restartMean() {
+        sumV = 0.0;
+        countV = 0;
+    }
+
+    private double meanV() {
+        double m = sumV / countV;
+        return Double.isNaN(m) ? volts : m;
     }
 
     /** The measured angle in the command's frame (the tuned STOW volts, not the re-read ones). */
@@ -171,7 +187,8 @@ public final class Shovel {
         if (Double.isNaN(servoDeg)) {
             return false;
         }
-        insertRefServoDeg = servoDeg;
+        double vStow = Double.isNaN(stowRefV) ? fbVAtStow : stowRefV;
+        insertRefServoDeg = (meanV() - vStow) / (fbVAtInsert - fbVAtStow) * insertServoDeg();
         return true;
     }
 

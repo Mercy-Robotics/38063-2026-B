@@ -94,10 +94,10 @@ public class BallTrackerTest {
             u.decay(0.02, true, true, false);
         }
         assertEquals("AUTO, our half: no out-of-view decay", 1.0, u.conf(0), 1e-12);
-        for (int k = 0; k < 400; k++) {
+        for (int k = 0; k < 1500; k++) {
             u.decay(0.02, false, true, false);
         }
-        assertEquals("TeleOp: one 8 s half-life", 0.5, u.conf(0), 1e-6);
+        assertEquals("TeleOp: one 30 s half-life", 0.5, u.conf(0), 1e-6);
     }
 
     @Test
@@ -175,5 +175,98 @@ public class BallTrackerTest {
         frame(0.0);
         assertEquals(0, t.size());
         assertEquals(2, t.rejected());
+    }
+
+    /** One blob around every ball in the frame, as touching balls give. */
+    private void merge() {
+        double u0 = 1e9;
+        double u1 = -1e9;
+        double v0 = 1e9;
+        double v1 = -1e9;
+        for (int k = 0; k < f.count; k++) {
+            u0 = Math.min(u0, f.detX[k] - f.detW[k] / 2);
+            u1 = Math.max(u1, f.detX[k] + f.detW[k] / 2);
+            v0 = Math.min(v0, f.detY[k] - f.detH[k] / 2);
+            v1 = Math.max(v1, f.detY[k] + f.detH[k] / 2);
+        }
+        f.countEst[0] = f.count;
+        f.groupShape[0] = WorldView.GROUP_CLUSTER;
+        f.detX[0] = (u0 + u1) / 2;
+        f.detY[0] = (v0 + v1) / 2;
+        f.detW[0] = u1 - u0;
+        f.detH[0] = v1 - v0;
+        f.count = 1;
+    }
+
+    private void diagonalRow() {
+        f.count = 0;
+        for (int k = 0; k < 4; k++) {
+            ball(RX + 0.7 + 0.066 * k, RY - 0.05 + 0.033 * k, WebcamInputs.CLASS_POLLEN);
+        }
+    }
+
+    @Test
+    public void aDiagonalRowInOneBlobKeepsItsKnownBalls() {
+        for (int k = 0; k < 4; k++) {
+            t.addPrior(RX + 0.7 + 0.066 * k, RY - 0.05 + 0.033 * k, BallKind.POLLEN, 1.0, 0.03,
+                    WorldView.SOURCE_PRIOR_GARDEN, 1, WorldView.GROUP_LANE, 0.0);
+        }
+        for (int i = 0; i < 60; i++) {
+            diagonalRow();
+            merge();
+            frame(0.033 * i);
+        }
+        assertEquals(4, out.ballCount());
+        for (int i = 0; i < 4; i++) {
+            assertEquals("on the row", RY - 0.05 + (out.ballXM(i) - RX - 0.7) / 2.0, out.ballYM(i), 0.01);
+        }
+    }
+
+    @Test
+    public void anUnknownDiagonalRowIsOneBallAtItsCenter() {
+        for (int i = 0; i < 3; i++) {
+            diagonalRow();
+            merge();
+            frame(0.033 * i);
+        }
+        assertEquals(1, out.ballCount());
+        assertEquals(RX + 0.8, out.ballXM(0), 0.05);
+        assertEquals(RY, out.ballYM(0), 0.05);
+    }
+
+    /** AUTO's loose balls come over to TELEOP to the millimeter, still known 20 s after the last look, and no further off. */
+    @Test
+    public void aStillBallIsRememberedAndHandedOver() {
+        BallTracker a = new BallTracker(CameraModel.fromConfig());
+        a.addPrior(1.234, 3.456, BallKind.POLLEN, 1.0, 0.03, WorldView.SOURCE_PRIOR_GARDEN, 1, WorldView.GROUP_LANE, 0.0);
+        a.addPrior(0.321, 0.654, BallKind.NECTAR_RED, 1.0, 0.03, WorldView.SOURCE_PRIOR_GARDEN, 1, WorldView.GROUP_LANE, 0.0);
+        int[] packed = new int[24];
+        assertEquals(2, a.pack(packed));
+        BallTracker b = new BallTracker(CameraModel.fromConfig());
+        b.unpack(packed, 2, 0.0);
+        for (int k = 0; k < 1000; k++) {
+            b.decay(0.02, false, true, true);
+        }
+        WorldTable w = new WorldTable();
+        b.publish(w);
+        assertEquals(2, w.ballCount());
+        for (int i = 0; i < 2; i++) {
+            boolean pollen = w.ballKind(i) == BallKind.POLLEN;
+            assertEquals(pollen ? 1.234 : 0.321, w.ballXM(i), 1e-3);
+            assertEquals(pollen ? 3.456 : 0.654, w.ballYM(i), 1e-3);
+            assertTrue(w.ballConf(i) > 0.3);
+            assertTrue(w.ballSigma[i] < 0.13);
+        }
+    }
+
+    /** Driving over a remembered ball forgets it, and only it. */
+    @Test
+    public void ballsUnderTheRobotAreForgotten() {
+        BallTracker a = new BallTracker(CameraModel.fromConfig());
+        a.addPrior(1.0, 1.1, BallKind.POLLEN, 1.0, 0.03, WorldView.SOURCE_PRIOR_GARDEN, 1, WorldView.GROUP_LANE, 0.0);
+        a.addPrior(1.0, 1.4, BallKind.POLLEN, 1.0, 0.03, WorldView.SOURCE_PRIOR_GARDEN, 1, WorldView.GROUP_LANE, 0.0);
+        a.removeUnder(1.0, 1.0, 0.3, 0.2266);
+        assertEquals(1, a.size());
+        assertEquals(1.4, a.y(0), 1e-9);
     }
 }

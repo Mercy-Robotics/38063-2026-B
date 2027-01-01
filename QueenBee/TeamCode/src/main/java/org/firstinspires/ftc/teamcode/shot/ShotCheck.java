@@ -128,7 +128,6 @@ final class ShotCheck {
     /** NaN fails every comparison, so a missing reading is not settled. */
     private boolean settled(ShotInputs in, ShotSolution cmd) {
         return Math.abs(in.turretRateRadPerS) < SETTLED_RATE_RAD_PER_S
-                && Math.abs(in.hoodRateRadPerS) < SETTLED_RATE_RAD_PER_S
                 && in.turretValid && Math.abs(in.turretRad - cmd.turretRad) <= SETTLED_TURRET_RAD
                 && in.hoodFeedbackValid && Math.abs(in.hoodRad - cmd.hoodRad) <= SETTLED_HOOD_RAD
                 && in.wheelValid && cmd.wheelRadPerS > 0.0
@@ -148,7 +147,9 @@ final class ShotCheck {
     private int runMeasured(ShotInputs in, ShotTarget t, PieceSolve s, double hoodCmd, ApertureCheck.Result out,
                             ShotArc arcOut, Crossing cOut) {
         double psi = ShotMath.clampTurret(in.turretRad + in.turretRateRadPerS * release.tauS);
-        double hood = in.hoodRad + in.hoodRateRadPerS * release.tauS;
+        // Near its command the hood servo holds: the one-loop difference is sensor noise, and the lead would multiply it.
+        double hoodRate = Math.abs(in.hoodRad - p.snapHood(s.hood)) <= p.hoodOnRad ? 0.0 : in.hoodRateRadPerS;
+        double hood = in.hoodRad + hoodRate * release.tauS;
         hood = Math.max(Math.min(in.hoodRad, hoodCmd), Math.min(Math.max(in.hoodRad, hoodCmd), hood));
         hood = Math.max(QbConfig.Hood.STOP_LOW_RAD, Math.min(QbConfig.Hood.STOP_HIGH_RAD, hood));
         double wheel = !in.wheelValid ? 0.0
