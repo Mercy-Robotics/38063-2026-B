@@ -68,7 +68,7 @@ public final class ShotRig {
     private double poseBiasX;
     private double poseBiasY;
     private double poseBiasT;
-    private double wheelBias;
+    public double wheelBias;
 
     private ShotInputs in;
     private final ShotPolicy.Decision dec = new ShotPolicy.Decision();
