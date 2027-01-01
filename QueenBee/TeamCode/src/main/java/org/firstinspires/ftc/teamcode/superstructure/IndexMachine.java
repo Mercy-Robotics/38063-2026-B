@@ -19,6 +19,8 @@ import org.firstinspires.ftc.teamcode.subsystems.Indexer;
  * <li>The balls have holes, so a clear S2 does not prove an empty gate: after {@link #holeS} of measured forward lane
  * travel with balls counted, one is staged all the same. {@link #unseenTries} gate turns on it with nothing out make the count
  * unknown.</li>
+ * <li>{@link #emptyTurns} such turns with no sign of a ball at all, across the purges between them, clear the count
+ * to 0: the lane really moved in each, neither S1 nor S2 showed anything, and the wheel never dipped.</li>
  * <li>Unknown count: a COLLECT, or by itself with balls counted, first runs the lane back and then forward for
  * {@link #purgeS}. With nothing counted a quiet S2 means empty; a count above 0 it never takes away, because a ball
  * stuck short of the gate, or one the purge did not turn far enough, looks the same.</li>
@@ -87,6 +89,10 @@ public final class IndexMachine {
     public double purgeBackS = 0.06;
     /** Gate turns on an unseen ball with nothing out before the count is unknown. */
     public int unseenTries = 2;
+    /** Gate turns in a row with no sign of a ball before a count that is too high is cleared. MEASURE */
+    public int emptyTurns = 4;
+    /** A turn counts as empty only with this much measured lane travel in it (s at free speed). */
+    public double turnTravelS = 0.1;
 
     public final PassMeter pass = new PassMeter();
     private static final String[] NAMES = {"Intake.ROLLER_POWER", "Indexer.FORWARD_POWER"};
@@ -112,6 +118,9 @@ public final class IndexMachine {
     private boolean fedUnseen;
     private boolean fedOut;
     private int unseenMisses;
+    private int quietTurns;
+    private boolean turnQuiet;
+    private double turnRunS;
 
 
     public void fill(TuningView v) {
@@ -136,6 +145,7 @@ public final class IndexMachine {
         wasFeeding = false;
         fedUnseen = false;
         unseenMisses = 0;
+        quietTurns = 0;
         pass.reset();
         s.index = state;
         s.heldCount = 0;
@@ -202,6 +212,8 @@ public final class IndexMachine {
         if (in.feeding && !wasFeeding) {
             fedUnseen = unseenAtGate;
             fedOut = false;
+            turnQuiet = true;
+            turnRunS = 0.0;
         }
         if (in.s2Falling && in.feeding && !fedOut) {
             purgeDirty = true;
@@ -327,18 +339,36 @@ public final class IndexMachine {
             unseenMisses = 0;
         }
         fedOut |= ballOut;
+        // any sign of a ball, in a turn or between turns; a dead beam or a driver's entry proves nothing either
+        if (ballOut || ballIn || in.s2Rising || in.s2Falling || in.s2Blocked || in.s1PassStart || in.s1PassEnd
+                || in.s1Present || in.s2Fault || in.countEntry >= 0) {
+            quietTurns = 0;
+            turnQuiet = false;
+        }
+        // a wedged lane, a jump in the counts, and no encoder are not travel
+        boolean driven = indexerOut > 0.0 && moved >= movingShare * indexerOut * laneFreeTicksPerS * dt // last loop's
+                && moved <= 2.0 * laneFreeTicksPerS * dt; // power
+        if (in.feeding && driven) {
+            turnRunS += moved / laneFreeTicksPerS;
+        }
         if (wasFeeding && !in.feeding) { // the dip's count comes in this first loop after the turn
-            if (fedUnseen && !fedOut && !in.s2Fault && s.countKnown && ++unseenMisses >= unseenTries) {
-                unseenMisses = 0;
-                s.countKnown = false; // the gate turned and nothing left: the purge turns the lane back and looks again
+            if (fedUnseen && !fedOut && !in.s2Fault && s.countKnown) {
+                if (turnQuiet && turnRunS >= turnTravelS && ++quietTurns >= emptyTurns) {
+                    quietTurns = 0;
+                    unseenMisses = 0;
+                    s.queue.clear(); // the count was too high: the lane is empty
+                    s.heldCount = 0;
+                } else if (++unseenMisses >= unseenTries) {
+                    unseenMisses = 0;
+                    s.countKnown = false; // nothing left: the purge turns the lane back and looks again
+                }
             }
         }
         wasFeeding = in.feeding;
         if (in.s2Blocked || in.feeding || ballIn || !s.countKnown || s.heldCount == 0
                 || in.reverseRoller || in.gentleReverse || in.reverseIndexer || in.jamClearing) {
             clearRunS = 0.0;
-        } else if (indexerOut > 0.0 && moved >= movingShare * indexerOut * laneFreeTicksPerS * dt // last loop's power
-                && moved <= 2.0 * laneFreeTicksPerS * dt) { // a jump in the counts is not travel
+        } else if (driven) {
             clearRunS += moved / laneFreeTicksPerS;
         }
         unseenAtGate = clearRunS >= holeS - 1e-9;
