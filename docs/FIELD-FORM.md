@@ -31,7 +31,7 @@ Date: ____________  Field (practice or event): ________________________
 | 9 | Center of the opening to the front edge of the rings | 61 | | | |
 | 10 | Wall bracket, length along the wall | not known | | | |
 | 11 | Top of the base plate, height | 9 | | | |
-| 12 | Underside of the middle ring, height | 90 | | | |
+| 12 | Underside of the middle ring, height | 90 to 99 | | | |
 | 13 | Top ring: depth of its inner wall, from its top face down | not known | | | |
 
 ## HIVE
