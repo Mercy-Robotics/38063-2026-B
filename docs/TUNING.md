@@ -9,7 +9,7 @@
 MEASURE = measure it on the built robot. VERIFY = check it once on the built robot. INIT only = cannot change while an
 OpMode runs. Every other number is a constant in the class that uses it.
 
-**1. Shooter.** Wheel free to spin, no balls. Set kV until the measured speed matches the target, then add kP. Set the ready bands last.
+**1. Shooter.** Wheel free to spin, no balls. Set kV at the far preset and kS at the near one until the measured speed matches the target at both, then add kP (step 15a of ROBOT-TESTS.md). Set the ready bands last.
 
 - `KV` kV: from CAD V/(rad/s), range 0 to 0.2
 - `KS` kS: 0.0 V, range 0 to 3
