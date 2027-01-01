@@ -46,6 +46,18 @@ final class HiveTagFit {
     private final long[] creepNs = new long[2];
     private final long[] creepTips = new long[2];
     /** The HIVE whose single CELL fed this loop's frame, or -1. */
+    /**
+     * The swing watch: with both CELLs in view the tilt, as a share of the gap between the states, against its slow
+     * mean. A full CELL starts to swing too slowly for the state fit, which allows a third of the gap.
+     */
+    private double tilt;
+    private final double[] smoothTilt = new double[2];
+    private final double[] stillTilt = {Double.NaN, Double.NaN};
+    private final long[] tiltNs = new long[2];
+    private final int[] tiltFrames = new int[2];
+    private final long[] swingNs = {Long.MIN_VALUE, Long.MIN_VALUE};
+    private final int[] tiltState = {-1, -1};
+
     private int singleCellHive = -1;
 
     HiveTagFit(TagUpdate.Params params, CameraChain chain) {
@@ -59,6 +71,7 @@ final class HiveTagFit {
             creepY[i] = 0.0;
             creepNs[i] = 0L;
             creepTips[i] = 0L;
+            tiltState[i] = -1;
         }
         singleCellHive = -1;
     }
@@ -130,7 +143,7 @@ final class HiveTagFit {
         if (believed == HiveModel.FIT_AUD_UP || believed == HiveModel.FIT_REAR_UP) {
             double sb = score(hive, place, believed == HiveModel.FIT_AUD_UP);
             if (!Double.isNaN(sb) && gap >= MIN_GAP_RAD && sb < p.hiveFitShare * gap && p.hiveFitShare < 0.5) {
-                return believed;
+                return swings(hive, believed) ? HiveModel.FIT_NEITHER : believed;
             }
         }
         double scoreUp = score(hive, place, true);
@@ -145,6 +158,35 @@ final class HiveTagFit {
             return upFits ? -1 : HiveModel.FIT_NEITHER;
         }
         return upFits ? HiveModel.FIT_AUD_UP : HiveModel.FIT_REAR_UP;
+    }
+
+    /**
+     * The tilt left its slow mean, which takes a new rest place, after a bump, by itself. One CELL cannot
+     * show the tilt, so a swing seen with both counts on for the time it takes.
+     */
+    private boolean swings(int hive, int state) {
+        if (tiltState[hive] != state) {
+            tiltState[hive] = state;
+            stillTilt[hive] = Double.NaN;
+            swingNs[hive] = Long.MIN_VALUE;
+        }
+        if (cells(hive) != 3) {
+            return swingNs[hive] != Long.MIN_VALUE && (captureNs - swingNs[hive]) * 1e-9 < p.swingS;
+        }
+        double dt = (captureNs - tiltNs[hive]) * 1e-9;
+        tiltNs[hive] = captureNs;
+        if (Double.isNaN(stillTilt[hive]) || dt > p.swingStillS) {
+            stillTilt[hive] = tilt; // first seen, or from another place after a while: its error is not the last one's
+            smoothTilt[hive] = tilt;
+            tiltFrames[hive] = 0;
+        }
+        tiltFrames[hive]++;
+        double first = 1.0 / tiltFrames[hive]; // a plain mean at first
+        smoothTilt[hive] += Math.max(first, p.swingSmooth) * (tilt - smoothTilt[hive]);
+        stillTilt[hive] += Math.max(first, dt / p.swingStillS) * (tilt - stillTilt[hive]);
+        boolean swings = Math.abs(smoothTilt[hive] - stillTilt[hive]) > p.swingShare;
+        swingNs[hive] = swings ? captureNs : Long.MIN_VALUE;
+        return swings;
     }
 
     /** Placing the lens needs two tags of one CELL a sticker apart: a horizontal baseline in either state. */
@@ -199,6 +241,7 @@ final class HiveTagFit {
         }
         if (nAud > 0 && nRear > 0) {
             gap = Math.abs(gapAud / nAud - gapRear / nRear);
+            tilt = (sumAud / nAud - sumRear / nRear) / gap;
             return Math.abs(sumAud / nAud - sumRear / nRear);
         }
         int m = nAud + nRear;

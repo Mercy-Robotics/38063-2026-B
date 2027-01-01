@@ -70,6 +70,13 @@ public final class TagUpdate {
         public double boundsMarginM = 0.050;
         /** A tilt state fits when its mean elevation residual is under this share of the state gap. */
         public double hiveFitShare = 0.3;
+        /** A smoothed tilt this share of the state gap from its mean over about {@link #swingStillS} is a swing. */
+        public double swingShare = 0.025; // MEASURE
+        /** One frame's share of the smoothed tilt. */
+        public double swingSmooth = 0.2;
+        public double swingStillS = 2.0;
+        /** From a swing that shows to the CELL at rest, at most (s). MEASURE */
+        public double swingS = 3.0;
         /** The net correction one CELL's frames may make before its HIVE counts as tipping, and its leak time constant. */
         public double creepLimitM = 0.050;
         public double creepTauS = 1.0;
