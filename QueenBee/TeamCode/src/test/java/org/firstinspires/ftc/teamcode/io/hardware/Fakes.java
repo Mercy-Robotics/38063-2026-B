@@ -85,11 +85,23 @@ final class Fakes {
         Boolean brake;
         int runWithoutEncoder;
         double alertA = Double.NaN;
+        /** Set: repeats are dropped as in the SDK's {@code LastKnown}, an equal value for 500 ms. */
+        FakeClock sdkFilter;
+        private Double known;
+        private long knownNs;
 
         @Override
         public void setPower(double power) {
             if (throwOnWrite) {
                 throw new RuntimeException("write failed");
+            }
+            if (sdkFilter != null) {
+                Double v = power;
+                if (v.equals(known) && sdkFilter.nowNs - knownNs <= 500_000_000L) {
+                    return;
+                }
+                known = v;
+                knownNs = sdkFilter.nowNs;
             }
             powers.add(power);
             onWrite.run();
