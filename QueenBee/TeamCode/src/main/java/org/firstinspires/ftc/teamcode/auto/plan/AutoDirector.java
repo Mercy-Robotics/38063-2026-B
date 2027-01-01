@@ -461,7 +461,9 @@ for (int f = 0; f < PlanField.OUR_FLOWERS; f++) {
                     t += timing.leg(x, y, h, step.xM, step.yM, step.headingRad); // else it stops to shoot right there
                 }
                 t += AIM_S + SHOT_S * balls;
-                return balls > 0 && fill + load >= TIP_FILL && t <= cfg.lateTipReleaseS;
+                // a volley under way: its first balls are neither aboard nor in the CELL yet
+                double total = running && i == scriptIdx - 1 ? volleyFill : fill + load;
+                return balls > 0 && total >= TIP_FILL && t <= cfg.lateTipReleaseS;
             } else {
                 return false;
             }
@@ -521,7 +523,7 @@ for (int f = 0; f < PlanField.OUR_FLOWERS; f++) {
                 }
                 shotFill = shotFill(snap);
                 shotUpAudience = snap.ourUpIsAudience;
-                volleyFill = shotFill + node.held();
+                volleyFill = shotFill + node.held() * (spillHeld ? NECTAR_BALLS : 1.0);
                 if (s >= 0 && (PlanField.spotAudience(s) != upAfterTip(snap) || goodShotHere(snap))) {
                     int count = out.count; // a fire-all step stays fire-all
                     nearestShot(snap, upAfterTip(snap), out); // the actual up CELL
