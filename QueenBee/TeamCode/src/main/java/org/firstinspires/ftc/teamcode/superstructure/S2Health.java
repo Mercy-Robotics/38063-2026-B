@@ -25,8 +25,9 @@ public final class S2Health {
     private double passAtS = Double.NaN;
     private int misses;
     private int dips;
-    /** The first gate turn while S2 has stayed blocked; NaN when none. */
+    /** The start of the first gate turn that found S2 blocked, while it has stayed blocked; NaN when none. */
     private double turnBlockedSinceS = Double.NaN;
+    private boolean turning;
     private boolean faulted;
     private boolean raisedThisLoop;
     private Why why = Why.NONE;
@@ -68,8 +69,11 @@ public final class S2Health {
         if (s1Pass && !s2Blocked && Double.isNaN(passAtS)) {
             passAtS = tS;
         }
+        // the next ball that slides up during a turn and waits there is not a stuck beam
+        boolean turnStarts = gateTurned && !turning;
+        turning = gateTurned;
         if (s2Blocked) {
-            if (gateTurned && Double.isNaN(turnBlockedSinceS)) {
+            if (turnStarts && Double.isNaN(turnBlockedSinceS)) {
                 turnBlockedSinceS = tS;
             }
             if (!Double.isNaN(turnBlockedSinceS) && tS - turnBlockedSinceS >= stuckBlockedS - 1e-9) {
@@ -94,6 +98,7 @@ public final class S2Health {
         misses = 0;
         dips = 0;
         turnBlockedSinceS = Double.NaN;
+        turning = false;
     }
 
     public boolean faulted() {
