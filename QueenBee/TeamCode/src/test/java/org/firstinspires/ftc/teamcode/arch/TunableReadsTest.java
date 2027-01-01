@@ -29,6 +29,7 @@ public class TunableReadsTest {
 
     static {
         ALLOWED.put("drive/PedroBridge.java", "applyTuning: read once when the follower is built (setup, whileRunning = false)");
+        ALLOWED.put("opmodes/tuning/QbGateTuning.java", "tuning OpMode: the indexer direction check, read once at INIT");
         ALLOWED.put("opmodes/tuning/QbShovelTuning.java", "tuning OpMode: the start values, read once at INIT");
     }
 

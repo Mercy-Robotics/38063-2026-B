@@ -27,7 +27,6 @@ public final class ShotParams {
             "Shot.PRESET_POLLEN_WHEEL_RAD_PER_S",
             "Shot.PRESET_HOOD_DEG",
             "Shot.PRESET_NECTAR_WHEEL_RAD_PER_S",
-            "Indexer.DIRECTION_VERIFIED",
             "Shot.SIGMA_WHEEL_REL",
             "Shot.SIGMA_MODEL_LAT_M",
             "Shot.SIGMA_MODEL_VERT_M"};
@@ -38,8 +37,6 @@ public final class ShotParams {
     public boolean flowerLobEnabled = true;
     public boolean lobBenchPassed = false; // MEASURE
     public int calStage = 0; // MEASURE
-    /** False: the indexer gets 3 V at most, and a ball never reaches the wheels. */
-    public boolean indexerDirectionVerified = false; // MEASURE
     public boolean handShotIgnoresFix = false;
     public boolean surfaceRebuildEnabled = true;
     public double cdPollen = 0.50; // MEASURE
@@ -226,10 +223,9 @@ public final class ShotParams {
         presetPollenHoodRad = v.getDouble(slots[10]) * DEG;
         presetNectarWheelRadPerS = v.getDouble(slots[11]);
         presetNectarHoodRad = v.getDouble(slots[10]) * DEG;
-        indexerDirectionVerified = v.getBoolean(slots[12]);
-        sigmaWheelRel = v.getDouble(slots[13]);
-        sigmaModelLatM = v.getDouble(slots[14]);
-        sigmaModelVertM = v.getDouble(slots[15]);
+        sigmaWheelRel = v.getDouble(slots[12]);
+        sigmaModelLatM = v.getDouble(slots[13]);
+        sigmaModelVertM = v.getDouble(slots[14]);
     }
 
     public double cd(int piece) {
