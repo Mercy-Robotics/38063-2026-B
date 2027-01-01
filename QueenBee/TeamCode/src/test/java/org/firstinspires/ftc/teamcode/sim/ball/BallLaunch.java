@@ -55,7 +55,7 @@ public final class BallLaunch {
             cells[k] = ShotRig.fieldCell(code);
             scenes[k] = new CellContact();
             cells[k].addTo(scenes[k], truth.corCell, truth.muCell);
-            scenes[k].add(new ContactShape.Ground(0.0, truth.corTile, truth.muTile));
+            scenes[k].add(new ContactShape.Ground(0.0, ShotTruthWorld.COR_TILE, ShotTruthWorld.MU_TILE));
         }
     }
 
@@ -129,13 +129,6 @@ public final class BallLaunch {
             watcher.launched(b, nowNs, this);
         }
         return lastWheelAfter;
-    }
-
-    /** The match's mean air drag of a ball (1/m). */
-    double dragPerM(int piece) {
-        int p = piece == Ball.POLLEN ? ShotTruthWorld.POLLEN : ShotTruthWorld.NECTAR;
-        double d = truth.diameterMeanM[p];
-        return truth.rhoKgM3 * truth.cdMean[p] * Math.PI * d * d / (8.0 * truth.massMeanKg[p]);
     }
 
     /** A ball body for a ball that was not launched (staged or spilled). */
