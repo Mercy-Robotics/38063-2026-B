@@ -67,6 +67,18 @@ public class S2HealthTest {
     }
 
     @Test
+    public void theNextBallArrivingDuringATurnAndWaitingIsNotAFault() {
+        S2Health h = new S2Health();
+        h.update(0.0, false, false, true, true, true, false);   // the feed turn starts on the staged ball
+        h.update(0.2, false, false, false, true, true, false);  // it leaves
+        h.update(0.4, false, true, true, true, true, false);    // the next one arrives before the turn ends
+        for (double t = 0.5; t < 20.0; t += 0.5) {
+            h.update(t, false, false, true, false, false, false);
+        }
+        assertFalse(h.faulted());
+    }
+
+    @Test
     public void aBallStagedLongThatStaysThroughATurnFaults() {
         S2Health h = new S2Health();
         for (double t = 0.0; t < 10.0; t += 0.5) {
