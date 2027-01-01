@@ -105,7 +105,8 @@ public final class Indexer {
                 s1PassEnd = true;
             }
             s1Present = present;
-            if (present) {
+            // the color was gathered over the time before this distance: it still counts when the ball has just left
+            if (present || s1PassEnd && !Boolean.getBoolean("oldEnd")) {
                 lastSampleType = colors.classifyRgb(in.s1Red, in.s1Green, in.s1Blue, alliance);
                 freshSampleThisLoop = true;
                 if (lastSampleType != BallType.UNKNOWN) {

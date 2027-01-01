@@ -56,11 +56,12 @@ final class BallLog {
                 turnBalls++;
                 String how = !feed ? "NO_TURN" : turnBalls > 1 ? "SECOND" : turnPermit ? "OK" : "NO_PERMIT";
                 n++;
-                System.out.printf(Locale.ROOT, "LEFT %.3f n %d id %d true %s queue %s turn %s %s typed %d since %.2f permit %.2f ago | fire %s gate %s index %s aim %s goal %s held %d known %b lift %.2f v %.2f sol %b turret %.1f hood %.1f wheel %.0f why %s%n",
+                System.out.printf(Locale.ROOT, "LEFT %.3f n %d id %d true %s queue %s turn %s %s typed %d since %.2f permit %.2f ago | fire %s gate %s index %s aim %s goal %s held %d known %b lift %.2f v %.2f sol %b turret %.1f hood %.1f wheel %.0f finger %.0f open %b turns %d why %s%n",
                         t, n, b.id, letter(b), head, turnHead, how, typed[b.id & 511], t - turnS, t - permitS, u.fire, u.gate, u.index, u.aim, u.goal, u.heldCount, u.countKnown,
                         w.liftM(), Math.hypot(w.chassis.vxMps, w.chassis.vyMps), q.shot.feasible,
                         Math.toDegrees(Math.IEEEremainder(w.turretRad() - q.shot.turretRad, 2 * Math.PI)), Math.toDegrees(u.hoodRad - q.shot.hoodRad),
-                        w.flywheelMainRadPerS() - q.shot.wheelRadPerS, turnWhy);
+                        w.flywheelMainRadPerS() - q.shot.wheelRadPerS, Math.toDegrees(w.balls().gate().phaseRad()),
+                        w.balls().gate().open(), w.balls().gate().openings, turnWhy);
                 flying[n & 63] = b;
                 shots[n & 63] = n;
                 typed[b.id & 511] = 0;

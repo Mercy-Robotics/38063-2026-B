@@ -72,7 +72,8 @@ public final class IndexMachine {
     public double indexerForwardPower = 1.0; // the motor limit (IndexerOutputs) sets the real power
     public double indexerReversePower = -0.4;
     /** Lane speed while a pass is open (fraction of forward). */
-    public double typeSpeedFrac = 0.36;
+    public double typeSpeedFrac = Double.parseDouble(System.getProperty("typeFrac", "0.36"));
+    private static final boolean SLOW = Boolean.getBoolean("slowLane");
     /** The lane keeps packing this long after a pass (s). */
     public double packS = 0.3;
     /** STAGING runs the intake too after this (s). */
@@ -365,7 +366,7 @@ public final class IndexMachine {
                 stateSinceS = t;
             }
             if (t - stateSinceS < stageTimeoutS) {
-                indexerOut = indexerForwardPower;
+                indexerOut = SLOW && in.collect ? indexerForwardPower * typeSpeedFrac : indexerForwardPower;
             } else if (!in.s2Fault && !in.s1Present) {
                 // The lane ran the whole time and nothing reached S2: the count is wrong. A ball may still be stuck
                 // aboard, so it is unknown until a purge shows the lane is empty (0) or S2 sees a ball (the old count).
@@ -378,7 +379,7 @@ public final class IndexMachine {
             intakeOut = inward;
             boolean packing = !Double.isNaN(packUntilS) && t < packUntilS;
             // with a ball at the gate it still turns: the intake brings a ball only to the throat, short of S1
-            indexerOut = !in.s2Blocked || packing ? indexerForwardPower : indexerForwardPower * typeSpeedFrac;
+            indexerOut = !SLOW && (!in.s2Blocked || packing) ? indexerForwardPower : indexerForwardPower * typeSpeedFrac;
         } else if (s.heldCount > 0 || !s.countKnown) {
             next = SuperState.Index.HOLDING;
         } else {
