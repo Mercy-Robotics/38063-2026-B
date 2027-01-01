@@ -112,6 +112,8 @@ public final class ShotRig {
         public double tNowS;
         public int loop;
         public int shotsFired;
+        /** The ball is on its way to the wheel: the policy keeps aiming but decides nothing. */
+        public boolean feeding;
     }
 
     public static final class Spot {
@@ -258,6 +260,7 @@ public final class ShotRig {
         world.newBall(spot.piece, ball);
         known.piece = spot.piece == ShotTruthWorld.POLLEN ? BallType.POLLEN : BallType.OWN_NECTAR;
         known.loop = 0;
+        known.feeding = false;
         known.tNowS = 0;
         policy.reset(known);
         in = policy.inputs();
@@ -289,7 +292,7 @@ public final class ShotRig {
                 rec.predX = dec.predX;
                 rec.predY = dec.predY;
                 rec.predZ = dec.predZ;
-                release(spot, rec);
+                release(policy, spot, rec);
                 known.shotsFired++;
                 world.shots++;
                 policy.onResult(rec);
@@ -306,10 +309,20 @@ public final class ShotRig {
         return readToWriteS + RobotModel.cmdToReleaseS(piece) + RobotModel.lateS(liftM) + 0.5 * SHIPPED.servoFrameS;
     }
 
-    private void release(Spot spot, ShotRecord rec) {
+    private void release(ShotPolicy policy, Spot spot, ShotRecord rec) {
         double tau = nominalTauS(spot.piece) + world.shotGaussian(ShotTruthWorld.SIGMA_TAU_S);
         if (tau < 0.0) {
             tau = 0.0;
+        }
+        // the robot's loop aims on through the feed, as AimMachine does
+        known.feeding = true;
+        while (tau > LOOP_S) {
+            advance(LOOP_S);
+            tau -= LOOP_S;
+            known.loop++;
+            known.tNowS = tS;
+            fillInputs(spot);
+            policy.decide(known, in, dec);
         }
         advance(tau);
         mech.piece = spot.piece;

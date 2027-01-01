@@ -92,6 +92,7 @@ public final class SolverPolicy implements ShotPolicy {
     @Override
     public void decide(ShotRig.Known known, ShotInputs in, Decision out) {
         hive.target(alliance, (long) (known.tNowS * 1e9), in.target);
+        step.solver().setFeedWindow(known.feeding);
         step.solveAndGate(alliance, FireMode.AUTO_SCORE, 0.0, sol, fire);
         out.feasible = sol.feasible;
         if (sol.feasible || sol.turretRad != 0.0) {
@@ -108,6 +109,9 @@ public final class SolverPolicy implements ShotPolicy {
             out.predZ = sol.crossZ;
         }
         out.pMake = sol.feasible ? sol.pMake : Double.NaN;
+        if (known.feeding) {
+            return;
+        }
         out.fire = fire.permit;
         if (fire.permit) {
             step.gate().noteFired(in.tNowS, in.target, in.piece);
