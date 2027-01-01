@@ -166,8 +166,8 @@ public class HealthReportTest {
         String[] lines = sb.toString().split("\n");
         assertEquals(HealthReport.INIT_LINES + 1, lines.length);
         assertTrue(lines[0], lines[0].startsWith("Shovel servo map not measured"));
-        assertTrue(lines[1], lines[1].startsWith("Hood not measured"));
-        assertTrue(lines[2], lines[2].startsWith("Turret speed not measured"));
+        assertTrue(lines[1], lines[1].startsWith("Hood servo not measured"));
+        assertTrue(lines[2], lines[2].startsWith("Hood feedback not measured: only preset shots fire"));
         assertFalse("values with a fix come before the field's", sb.toString().contains("field "));
         assertTrue(lines[8], lines[8].startsWith("and " + (r.size() - 8) + " more"));
         for (int i = 0; i < 12; i++) {
@@ -221,7 +221,7 @@ public class HealthReportTest {
         assertEquals(2, r.count(HealthReport.Level.PLACEHOLDER));
         assertTrue(r.get(0).what.contains("shovel stays off"));
         assertTrue(r.get(1).fix.contains("PASS_LEN"));
-        assertTrue(r.get(2).fix.contains("FL-LOC-6"));
+        assertTrue(r.get(2).fix.contains("step 14"));
         assertTrue(r.startAllowed());
         HealthReport m = new HealthReport();
         assertEquals(0, m.addBenchCalibrationPlaceholders(new TuningShadow(

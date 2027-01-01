@@ -165,7 +165,7 @@ public final class HealthReport {
                 || is(view, "Loc.WALL_GAIN", 2, PLACEHOLDER_LASER_GAIN_MM_PER_V)
                 || is(view, "Loc.WALL_GAIN", 3, PLACEHOLDER_LASER_GAIN_MM_PER_V)) {
             add(Level.PLACEHOLDER, "Wall laser gain not measured",
-                    "run FL-LOC-6 and FL-08, then set Loc.WALL_GAIN (wall-beam robot evidence stays off until then)");
+                    "do step 14 of docs/ROBOT-TESTS.md, then set Loc.WALL_GAIN");
             n++;
         }
         if (is(view, "Shovel.STOW_SERVO_POS", 0, PLACEHOLDER_SHOVEL_STOW_SERVO_POS)) {
@@ -181,11 +181,12 @@ public final class HealthReport {
      * the mechanism then stays off or can reach a hard stop. Nothing here blocks START.
      */
     public int addUnsetTunables(TuningView view) {
-        return unset(view, Level.WARNING, "Hood not measured: no shots", "Hood.SERVO_AT_LOW_STOP", 0.30,
-                        "Hood.SERVO_AT_HIGH_STOP", HOOD_HIGH_STOP_PLACEHOLDER, "Hood.FB_V_AT_MIN", 0.0,
-                        "Hood.FB_V_AT_MAX", 0.0)
+        return unset(view, Level.WARNING, "Hood servo not measured: it may push on a stop",
+                        "Hood.SERVO_AT_LOW_STOP", 0.30, "Hood.SERVO_AT_HIGH_STOP", HOOD_HIGH_STOP_PLACEHOLDER)
+                + unset(view, Level.WARNING, "Hood feedback not measured: only preset shots fire",
+                        "Hood.FB_V_AT_MIN", 0.0, "Hood.FB_V_AT_MAX", 0.0)
                 + unset(view, Level.PLACEHOLDER, "Flywheel gains not tuned", "Shooter.KS", 0.0, "Shooter.KP", 0.0)
-                + unset(view, Level.WARNING, "Turret speed not measured: it may hit a stop",
+                + unset(view, Level.PLACEHOLDER, "Turret speed not measured: slower than needed near the stops",
                         "Turret.FREE_DEG_PER_S", 507.0)
                 + unset(view, Level.PLACEHOLDER, "Escapement not measured", "Escapement.OPEN_STOP_SERVO_POS", 0.5)
                 + unset(view, Level.PLACEHOLDER, "Shovel feedback not measured", "Shovel.FB_V_AT_STOW", 0.0,
