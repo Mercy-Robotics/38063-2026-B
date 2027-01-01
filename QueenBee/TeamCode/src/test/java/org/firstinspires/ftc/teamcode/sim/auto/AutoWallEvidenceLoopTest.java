@@ -7,18 +7,25 @@ import org.firstinspires.ftc.teamcode.RobotState;
 import org.firstinspires.ftc.teamcode.config.QbTuning;
 import org.firstinspires.ftc.teamcode.config.TuningShadow;
 import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
+import org.firstinspires.ftc.teamcode.sim.teleop.SimCalibration;
 import org.firstinspires.ftc.teamcode.world.RobotTracks;
 import org.firstinspires.ftc.teamcode.world.TrackKind;
 import org.firstinspires.ftc.teamcode.world.WorldModel;
 import org.firstinspires.ftc.teamcode.world.WorldWiring;
 import org.junit.After;
+import org.junit.Rule;
 import org.junit.Test;
+import org.junit.rules.ExternalResource;
 
 /**
  * The AUTO with the production world model and a partner beside the planned route. Under G402 the only robot on our
  * half is the partner, so every track there from the wall lasers alone must be the PARTNER, never an UNKNOWN robot.
  */
 public class AutoWallEvidenceLoopTest {
+    /** An unmeasured shovel is never powered, and the AUTO then drives another route. */
+    @Rule
+    public final ExternalResource calibration = SimCalibration.rule();
+
     private final double[] gain = QbTuning.Loc.WALL_GAIN.clone();
     private final double range = QbTuning.World.WALL_ROBOT_RANGE_M;
 
