@@ -19,6 +19,8 @@ public final class ShotSolution {
      * cannot be reached from here: drive instead of waiting.
      */
     public boolean nextCell;
+    /** The wheel is short of the gate's band but rising, and will be in it at the release ({@code FireGate}). */
+    public boolean wheelComingUp;
     /** {@link NoShotReason} bits; 0 when feasible. */
     public int noShotBits;
     /** The piece solved for; UNKNOWN when both were solved. */
@@ -87,6 +89,7 @@ public final class ShotSolution {
         converged = false;
         coldStart = false;
         nextCell = false;
+        wheelComingUp = false;
         noShotBits = 0;
         piece = BallType.UNKNOWN;
         thetaGRad = 0.0;
@@ -137,6 +140,7 @@ public final class ShotSolution {
      */
     public void write(LogRecord r) {
         int flags = (feasible ? 1 : 0) | (verified ? 2 : 0) | (converged ? 4 : 0) | (coldStart ? 8 : 0) | (nextCell ? 128 : 0)
+                | (wheelComingUp ? 256 : 0)
                 | ((piece == null ? BallType.UNKNOWN.ordinal() : piece.ordinal()) << 4);
         r.putInt(flags);
         r.putInt(noShotBits);

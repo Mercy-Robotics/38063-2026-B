@@ -166,6 +166,9 @@ public final class AutonomousTeleOp implements RequestSource {
         if (pullFlower >= 0) {
             if (pulling(s, tS)) {
                 out.sweepClearByDriver = sweepClear(s, w);
+                if (!intent.assists().flowerPull()) {
+                    keepReady(s, out); // until the assist asks for the pull
+                }
                 state = State.RUNNING;
                 return;
             }
@@ -233,6 +236,8 @@ public final class AutonomousTeleOp implements RequestSource {
             postedAtS = Double.NaN;
             goal.clear();
             nav.reset();
+            keepReady(s, out);
+            out.sweepClearByDriver = sweepClear(s, w);
             state = State.RUNNING;
             return;
         }
@@ -272,7 +277,17 @@ public final class AutonomousTeleOp implements RequestSource {
             state = State.RUNNING;
         }
         exec.tick(in, s, ctx, out, goal);
+        if (out.shovel == Requests.ShovelAsk.READY) {
+            out.sweepClearByDriver = sweepClear(s, w);
+        }
         nav.update(goal, s, w, drive.avoid(), intent.alliance() == Alliance.RED, tS, ctx.dtS);
+    }
+
+    /** A shovel already swung out on the way stays out. */
+    private static void keepReady(RobotState s, Requests out) {
+        if (s.sup.shovel == SuperState.Shovel.SWEEP_OUT) {
+            out.shovel = Requests.ShovelAsk.READY;
+        }
     }
 
     /** The FLOWER assist still has work: not refused, and the shovel has not come back in. */

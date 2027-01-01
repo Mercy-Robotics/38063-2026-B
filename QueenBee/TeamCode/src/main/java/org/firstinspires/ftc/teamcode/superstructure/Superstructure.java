@@ -289,7 +289,9 @@ public final class Superstructure implements SuperStep {
         // the pull's roller: up to speed from the dock on, until 4 are aboard
         boolean pulling = started && !rules.intakeOff() && (shovel.state() == SuperState.Shovel.SEAT
                 || shovel.state() == SuperState.Shovel.DRAIN);
-        fillIndex(in, req, s, t, collect || pulling, jamClearing, g);
+        // an unknown count acts as 4, so COLLECT is refused; it still runs the purge, which keeps the intake off (G407)
+        boolean purgeAsked = cr == Refusal.COUNT_FULL && !s.countKnown;
+        fillIndex(in, req, s, t, collect || pulling || purgeAsked, jamClearing, g);
         index.update(indexArgs, s);
         s2.update(t, mech.indexer.s1PassStart(), mech.indexer.s2Rising(), mech.indexer.s2Blocked(),
                 index.indexerPower() > 0.0, gate.state() != GateCrank.State.IDLE, fire.dipWithoutEdge());
@@ -615,6 +617,7 @@ public final class Superstructure implements SuperStep {
         f.wheelRadPerS = mech.shooter.wheelRadPerS();
         f.wheelTargetRadPerS = aim.wheelCmdRadPerS();
         f.presetShot = req.fireMode != null && req.fireMode.isPreset();
+        f.wheelComingUp = state.shot.wheelComingUp;
         f.robotSpeedMps = StrictMath.hypot(state.vxMPerS, state.vyMPerS);
         f.yawRateRadPerS = state.omegaRadPerS;
         if (req.fireAsked && shotGoal) {

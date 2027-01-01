@@ -97,6 +97,33 @@ public class FireGateTest {
     }
 
     @Test
+    public void aRisingWheelCountsAtTheReleaseSpeed() {
+        ShotInputs in = healthy();
+        ShotSolution s = solution(in);
+        FireGate g = new FireGate(params());
+        FireReasons out = new FireReasons();
+        in.wheelRadPerS = 0.93 * s.wheelRadPerS;
+        g.evaluate(in, s, FireMode.AUTO_SCORE, Double.NaN, out);
+        assertTrue("no earlier reading: not known to rise", out.isBlocked(FireReason.WHEEL_NOT_AT_SPEED));
+        in.wheelRadPerS = 0.96 * s.wheelRadPerS;
+        in.wheelAtReleaseRadPerS = 0.99 * s.wheelRadPerS;
+        g.evaluate(in, s, FireMode.AUTO_SCORE, Double.NaN, out);
+        assertTrue(s.wheelComingUp);
+        assertFalse(out.isBlocked(FireReason.WHEEL_NOT_AT_SPEED));
+        g.evaluate(in, s, FireMode.AUTO_SCORE, Double.NaN, out); // the reading did not rise
+        assertTrue(out.isBlocked(FireReason.WHEEL_NOT_AT_SPEED));
+        in.wheelRadPerS = 0.97 * s.wheelRadPerS;
+        in.wheelAtReleaseRadPerS = 0.975 * s.wheelRadPerS; // still short at the release
+        g.evaluate(in, s, FireMode.AUTO_SCORE, Double.NaN, out);
+        assertTrue(out.isBlocked(FireReason.WHEEL_NOT_AT_SPEED));
+        in.wheelRadPerS = 0.975 * s.wheelRadPerS;
+        in.wheelAtReleaseRadPerS = 0.995 * s.wheelRadPerS;
+        in.wheelAgeS = 1.0;
+        g.evaluate(in, s, FireMode.AUTO_SCORE, Double.NaN, out);
+        assertTrue("a stale reading", out.isBlocked(FireReason.WHEEL_NOT_AT_SPEED));
+    }
+
+    @Test
     public void healthyPermitsInAimAssist() {
         ShotParams p = params();
         ShotInputs in = healthy();

@@ -169,7 +169,8 @@ public final class AimMachine {
         boolean turretBandOk = Double.isFinite(in.turretRad) && Math.abs(in.turretRad - turretCmdRad) <= aimTolRad;
         // with no feedback a preset trusts the hood command; a solved shot is never READY
         hoodBandOk = in.hoodFeedbackValid ? Math.abs(in.hoodRad - hoodCmdRad) <= hoodTolRad : in.preset;
-        wheelBandOk = wheelCmdRadPerS > 0.0 && Math.abs(in.wheelRadPerS - wheelCmdRadPerS) <= band * wheelCmdRadPerS;
+        wheelBandOk = wheelCmdRadPerS > 0.0 && (Math.abs(in.wheelRadPerS - wheelCmdRadPerS) <= band * wheelCmdRadPerS
+                || !in.preset && in.sol.wheelComingUp);
         // the hold is for the servos to settle; a wheel back at speed is ready at once
         if (turretBandOk && hoodBandOk) {
             if (Double.isNaN(inBandSinceS)) {
