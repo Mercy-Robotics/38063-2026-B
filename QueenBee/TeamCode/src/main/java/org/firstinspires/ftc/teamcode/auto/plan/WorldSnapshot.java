@@ -4,7 +4,6 @@ import org.firstinspires.ftc.teamcode.RobotState;
 import org.firstinspires.ftc.teamcode.game.BallQueue;
 import org.firstinspires.ftc.teamcode.game.BallType;
 import org.firstinspires.ftc.teamcode.game.FieldFrames;
-import org.firstinspires.ftc.teamcode.nav.SpillKeepOut;
 import org.firstinspires.ftc.teamcode.world.BallKind;
 import org.firstinspires.ftc.teamcode.world.WorldView;
 
@@ -47,8 +46,6 @@ public final class WorldSnapshot {
     public boolean ourUpIsAudience;
     public final double[] fillPmf = new double[WorldView.FILL_BINS];
     public boolean midTip;
-    /** TeleOp: where our spill is about to fall (G409), or null. */
-    public SpillKeepOut spill;
     /** Our count has the up CELL full: it tips as soon as the last balls land. */
     public boolean tipDue;
     public int ballCount;

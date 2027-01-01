@@ -97,6 +97,9 @@ public final class Referee {
                 firstNs[i] = nowNs;
             }
         }
+        if (rule == Rule.G407 && on != active[i]) {
+            System.out.printf("G407EV %s %.3f%n", on ? "start" : "end", nowNs * 1e-9);
+        }
         active[i] = on;
     }
 

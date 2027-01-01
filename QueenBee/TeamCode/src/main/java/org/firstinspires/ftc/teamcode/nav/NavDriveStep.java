@@ -1,7 +1,6 @@
 package org.firstinspires.ftc.teamcode.nav;
 
 import org.firstinspires.ftc.teamcode.RobotState;
-import org.firstinspires.ftc.teamcode.auto.plan.TaskKind;
 import org.firstinspires.ftc.teamcode.config.TuningView;
 import org.firstinspires.ftc.teamcode.drive.AccelCaps;
 import org.firstinspires.ftc.teamcode.drive.DriveToPose;
@@ -38,8 +37,6 @@ public final class NavDriveStep implements TeleOpDrive.External {
     static final double POSE_MOVED_M = 0.02;
     /** Tracks below this confidence are not obstacles. */
     public static final double MIN_TRACK_CONF = 0.3;
-    /** The power of the way out from under a spill (G409). */
-    private static final double SPILL_POWER = 0.9;
     /** The per-goal timeout of the finishing move (s). */
     public static final double POSE_TIMEOUT_S = 6.0;
     /** The acceleration-cap key: the autonomy always drives with the lift down. */
@@ -74,16 +71,10 @@ public final class NavDriveStep implements TeleOpDrive.External {
     private double lastRepathS = Double.NEGATIVE_INFINITY;
     private boolean finishing;
     private long repaths;
-    private SpillKeepOut spill;
     public NavDriveStep(TuningView view, PathService paths) {
         this.paths = paths;
         caps = new AccelCaps(view);
         pose = new DriveToPose(caps).useDetour(true);
-    }
-
-    /** Every later {@link #update} takes the robot out from under it when it would stop there. */
-    public void keepOut(SpillKeepOut k) {
-        spill = k;
     }
 
     /** Drops the goal and the path (a driver take-over). */
@@ -105,24 +96,6 @@ public final class NavDriveStep implements TeleOpDrive.External {
     /** One loop, after the goal was written. {@code lastAvoid}: the last avoidance result. */
     public void update(DriveGoal goal, RobotState s, WorldView world, AvoidResult lastAvoid, boolean red, double tS,
                        double dtS) {
-        follow(goal, s, world, lastAvoid, red, tS, dtS);
-        // PARK is exempt: its spots are out of the way, and a late park is not worth risking
-        if (spill == null || goal.taskKind == TaskKind.PARK.ordinal() || !finite(s.xM) || !finite(s.yM)
-                || !finite(s.headingRad)) {
-            return;
-        }
-        int way = spill.wayOut(s.xM, s.yM, s.headingRad,
-                goal.mode == DriveGoal.MODE_NONE || goal.mode == DriveGoal.MODE_HOLD, goal.goalXM, goal.goalYM);
-        if (way != 0) {
-            fwd = way * StrictMath.cos(s.headingRad) * SPILL_POWER;
-            left = -way * StrictMath.sin(s.headingRad) * SPILL_POWER;
-            cap = 1.0;
-            active = true;
-        }
-    }
-
-    private void follow(DriveGoal goal, RobotState s, WorldView world, AvoidResult lastAvoid, boolean red, double tS,
-                        double dtS) {
         fwd = 0.0;
         left = 0.0;
         turn = 0.0;

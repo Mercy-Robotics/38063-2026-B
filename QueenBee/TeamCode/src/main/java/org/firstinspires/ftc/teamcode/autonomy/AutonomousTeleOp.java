@@ -20,7 +20,6 @@ import org.firstinspires.ftc.teamcode.io.MatchInputs;
 import org.firstinspires.ftc.teamcode.localization.Trust;
 import org.firstinspires.ftc.teamcode.nav.DriveGoal;
 import org.firstinspires.ftc.teamcode.nav.NavDriveStep;
-import org.firstinspires.ftc.teamcode.nav.SpillKeepOut;
 import org.firstinspires.ftc.teamcode.nav.avoid.AvoidResult;
 import org.firstinspires.ftc.teamcode.nav.avoid.RuleAvoider;
 import org.firstinspires.ftc.teamcode.nav.avoid.StaticKeepOuts;
@@ -54,10 +53,6 @@ public final class AutonomousTeleOp implements RequestSource {
     private static final double HINT_LIFE_S = 8.0;
     /** A task blocked by a robot this long is dropped and re-planned elsewhere. */
     private static final double BLOCKED_S = 2.0;
-
-    /** A pickup or volley under a spill finishes if it ends within this (s), a pickup also this close (m). */
-    private static final double FINISH_UNDER_S = 1.0;
-    private static final double FINISH_UNDER_M = 1.0;
 
     /** For logs. Append only. */
     public enum State { OFF, DRIVER, ASSIST, FORCED_PARK, STOPPED, HOLD_LOST_TRUST, PLANNING, RUNNING }
@@ -119,8 +114,6 @@ public final class AutonomousTeleOp implements RequestSource {
     private int pullFlower = -1;
     private double pullStartS;
     private boolean shovelLeft;
-    private final SpillKeepOut spill = new SpillKeepOut();
-    private double finishUnderS;
     /** {@code primary}: null for the rule planner only. */
     public AutonomousTeleOp(DriverIntent intent, TeleOpDrive drive, WorldStep world,
                             TaskPlanner primary, RulePlanner rules, TaskExecution exec, NavDriveStep nav) {
@@ -131,7 +124,6 @@ public final class AutonomousTeleOp implements RequestSource {
         this.rules = rules;
         this.exec = exec;
         this.nav = nav;
-        nav.keepOut(spill);
         usingRules = primary == null;
     }
 
@@ -146,11 +138,6 @@ public final class AutonomousTeleOp implements RequestSource {
         WorldView w = world.view();
         if (teleOp) {
             reportTakenSpots(s, w, tS);
-        }
-        spill.stay(false);
-        boolean spilling = spill.on();
-        if (!"false".equals(System.getProperty("ko"))) {
-            spill.update(tS, intent.alliance() != Alliance.BLUE, w.ourUpIsAudience(), w.midTip());
         }
         if (!teleOp || intent.mode() != TeleOpMode.AUTONOMOUS) {
             idle(intent.stopped() ? State.STOPPED : State.OFF);
@@ -194,7 +181,6 @@ public final class AutonomousTeleOp implements RequestSource {
             }
             goal.clear();
             goal.mode = DriveGoal.MODE_HOLD;
-            spill.stay(true); // no driving out on a pose that is not trusted
             nav.update(goal, s, w, drive.avoid(), intent.alliance() == Alliance.RED, tS, ctx.dtS);
             state = State.HOLD_LOST_TRUST;
             return;
@@ -224,22 +210,6 @@ public final class AutonomousTeleOp implements RequestSource {
                 && ballGone(exec.current(), s, w)) {
             exec.abort();
             postedAtS = Double.NaN;
-        }
-        // G409: nothing stops under the falling balls, but what is nearly done may finish there
-        if (spill.on() && exec.status() == TaskExecution.Status.RUNNING && exec.current().kind != TaskKind.PARK) {
-            Task cur = exec.current();
-            if (!spilling) {
-                boolean soon = isCollect(cur.kind)
-                        ? StrictMath.hypot(cur.xM - s.xM, cur.yM - s.yM) <= FINISH_UNDER_M
-                        : cur.kind == TaskKind.SHOOT && s.sup.limitCount() * RulePlanner.SHOT_S <= FINISH_UNDER_S;
-                finishUnderS = soon ? tS + FINISH_UNDER_S : tS;
-            }
-            if (tS < finishUnderS) {
-                spill.stay(true);
-            } else if (spill.covers(cur.xM, cur.yM, cur.headingRad)) {
-                exec.abort();
-                postedAtS = Double.NaN;
-            }
         }
         boolean drop = exec.status() == TaskExecution.Status.RUNNING && blocked(s, w, tS);
         lastAvoidReason = drive.avoid().reason;
@@ -278,7 +248,6 @@ public final class AutonomousTeleOp implements RequestSource {
             TaskPlanner p = usingRules ? rules : primary;
             if (Double.isNaN(postedAtS)) {
                 snapshot.fill(w, s, tS, h, ++snapshotSeq);
-                snapshot.spill = spill;
                 p.post(snapshot, h);
                 postedAtS = tS;
             }

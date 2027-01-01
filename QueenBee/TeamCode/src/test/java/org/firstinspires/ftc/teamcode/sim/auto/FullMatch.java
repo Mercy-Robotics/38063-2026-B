@@ -144,18 +144,18 @@ public final class FullMatch {
         TimeBudget budget = new TimeBudget();
         t.run.perLoop(() -> budget.tick(t.run.runner, t.autonomy, t.seen, t.run.sinceStartS()));
         t.run.perLoop(() -> SHOTS.tick(r.world, t.run.runner.robot.state()));
-        // G409 touches split: standing or waiting (under 0.2 m/s for 0.5 s before) against moving through
-        final double[] slow = {Double.NaN};
-        final int[] touch = {0, 0};
+        final String[] g = {""};
         t.run.perLoop(() -> {
-            double now = t.run.sinceStartS();
-            boolean still = Math.hypot(r.world.chassis.vxMps, r.world.chassis.vyMps) < 0.2;
-            int seenSoFar = w.referee().fouls(org.firstinspires.ftc.teamcode.sim.ball.Referee.Rule.G409);
-            if (seenSoFar > touch[0]) {
-                touch[1] += now - slow[0] >= 0.5 ? seenSoFar - touch[0] : 0;
-                touch[0] = seenSoFar;
+            org.firstinspires.ftc.teamcode.superstructure.SuperState u = t.run.sup();
+            int ctl = w.controlled();
+            org.firstinspires.ftc.teamcode.sim.ball.RobotTruth q = w.robot();
+            String key = ctl + " bed " + w.drain().bedBalls + " held " + u.heldCount + " known " + u.countKnown + " limit " + u.limitCount() + " index " + u.index
+                    + " goal " + u.goal + " shovel " + u.shovel + " task " + t.autonomy.executor().current().kind + " intake " + Math.signum(Math.round(q.intakeSurfaceMps() * 10)) + " jam " + u.jam[0].state;
+            if (!key.equals(g[0]) && (ctl >= 3 || w.drain().bedBalls > 0)) {
+                System.out.printf("G %.3f ctl %s | at %.2f %.2f h %.0f v %.2f a %.0f turret %.0f%n", r.world.nowNs() * 1e-9, key, t.run.x(), t.run.y(), Math.toDegrees(t.run.heading()),
+                        Math.hypot(r.world.chassis.vxMps, r.world.chassis.vyMps), r.world.shovelAlphaDeg(), Math.toDegrees(r.world.turretRad()));
+                g[0] = key;
             }
-            slow[0] = !still ? Double.NaN : Double.isNaN(slow[0]) ? now : slow[0];
         });
         t.run.init(7.9);
         System.out.println("AUTO TIPs settled in the transition (10.5.B): " + (w.hives().tipsBy(0) - autoTips));
@@ -167,9 +167,6 @@ public final class FullMatch {
             if (f.fouls(x) > 0) {
                 b.append(x).append(" x").append(f.fouls(x)).append(' ');
             }
-        }
-        if (f.fouls(org.firstinspires.ftc.teamcode.sim.ball.Referee.Rule.G409) > 0) {
-            b.append("G409waiting=").append(touch[1]).append(' ');
         }
         int total = f.points() + (left ? 3 : 0) + (parked ? 5 : 0);
         sense.print("TELEOP");
