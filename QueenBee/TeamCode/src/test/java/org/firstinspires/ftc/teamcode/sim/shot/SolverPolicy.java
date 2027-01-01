@@ -13,6 +13,7 @@ import org.firstinspires.ftc.teamcode.shot.KickerFeed;
 import org.firstinspires.ftc.teamcode.shot.NoShotReason;
 import org.firstinspires.ftc.teamcode.shot.ShotInputs;
 import org.firstinspires.ftc.teamcode.shot.ShotParams;
+import org.firstinspires.ftc.teamcode.shot.ShotPractice;
 import org.firstinspires.ftc.teamcode.shot.ShotRecord;
 import org.firstinspires.ftc.teamcode.shot.ShotSolution;
 import org.firstinspires.ftc.teamcode.shot.ShotStep;
@@ -61,6 +62,15 @@ public final class SolverPolicy implements ShotPolicy {
     public boolean learn = true;
     /** The first fit on new wheels: each piece has its own ratio. Later changes are wear, which both share. */
     public boolean calibrating;
+    /** The QB Shot Practice OpMode's own fit from the driver's marks; replaces the trims. */
+    public ShotPractice practice;
+    /** This share of the marks is a wrong button. */
+    public double wrongPress;
+    /** The driver takes the new values after this many marks. */
+    private static final int TAKE_EVERY = ShotPractice.GROUP;
+    private int marked;
+    private final ShotPractice.Shot practiceShot = new ShotPractice.Shot();
+    private final ShotTruthWorld.Rng presses;
     public int learned;
     public int refits;
     private final ShotParams p;
@@ -90,6 +100,7 @@ public final class SolverPolicy implements ShotPolicy {
             p.sigmaModelLatM = 0.0;
             p.sigmaModelVertM = 0.0;
         }
+        presses = new ShotTruthWorld.Rng(rig.world.seed * 17L + 3L);
         step = new ShotStep(p, null, new Alerts(), ComputeWorker.inline(() -> 0L), false, null,
                 SimShotSurfaces.COMMITTED);
         hive.setShotParams(p);
@@ -157,6 +168,7 @@ public final class SolverPolicy implements ShotPolicy {
             predY = sol.crossY;
             predZ = sol.crossZ;
             pendingValid = true;
+            practiceShot.read(p, sol, step.solver());
             pendingVertPerV = step.solver().vertPerVRel();
             pendingRangeM = step.solver().verifyRangeM();
             pendingRaised = KickerFeed.raised(in.liftM);
@@ -185,6 +197,10 @@ public final class SolverPolicy implements ShotPolicy {
             return;
         }
         pendingValid = false;
+        if (practice != null) {
+            press(rec);
+            return;
+        }
         double dx = rec.headX - predX;
         double dy = rec.headY - predY;
         double dz = rec.headZ - predZ;
@@ -213,6 +229,59 @@ public final class SolverPolicy implements ShotPolicy {
                 residN[pc] = 0;
             }
         }
+    }
+
+    /** Starts the OpMode's practice from the values in use. */
+    public void startPractice() {
+        practice = new ShotPractice();
+        practice.start(p);
+    }
+
+    private void press(ShotRig.ShotRecord rec) {
+        ShotPractice.Mark mark = seen(rec);
+        if (mark == null) {
+            return; // wide: the driver skips it
+        }
+        if (presses.uniform() < wrongPress) {
+            ShotPractice.Mark[] all = ShotPractice.Mark.values();
+            mark = all[(mark.ordinal() + 1 + (int) (presses.uniform() * (all.length - 1))) % all.length];
+        }
+        practice.mark(practiceShot, mark);
+        if (++marked % TAKE_EVERY == 0) {
+            takePractice();
+        }
+    }
+
+    public int practiceLeft(int piece) {
+        return practice.shotsLeft(piece);
+    }
+
+    public void endPractice() {
+        p.eta0Pollen = practice.keptEta0(ShotParams.POLLEN);
+        p.eta0Nectar = practice.keptEta0(ShotParams.NECTAR);
+        p.dalphaPollenRad = practice.keptDalphaRad(ShotParams.POLLEN);
+        p.dalphaNectarRad = practice.keptDalphaRad(ShotParams.NECTAR);
+    }
+
+    private void takePractice() {
+        p.eta0Pollen = practice.aimEta0(ShotParams.POLLEN);
+        p.eta0Nectar = practice.aimEta0(ShotParams.NECTAR);
+        p.dalphaPollenRad = practice.dalphaRad(ShotParams.POLLEN);
+        p.dalphaNectarRad = practice.dalphaRad(ShotParams.NECTAR);
+    }
+
+    /** What a person beside the field sees; null for a ball that only missed to the side. */
+    static ShotPractice.Mark seen(ShotRig.ShotRecord rec) {
+        if (rec.made || rec.outcome == CellContact.Outcome.BOUNCED_OUT) {
+            return ShotPractice.Mark.GOOD;
+        }
+        if (rec.outcome == CellContact.Outcome.LEFT || rec.outcome == CellContact.Outcome.RIGHT) {
+            return null;
+        }
+        if (!rec.headed || rec.headZ < rec.predZ) {
+            return ShotPractice.Mark.SHORT;
+        }
+        return rec.outcome == CellContact.Outcome.HIGH ? ShotPractice.Mark.LONG : ShotPractice.Mark.HIGH;
     }
 
     private void newWheels() {
