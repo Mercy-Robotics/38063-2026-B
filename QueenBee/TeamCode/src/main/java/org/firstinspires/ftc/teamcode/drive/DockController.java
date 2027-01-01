@@ -22,7 +22,7 @@ public final class DockController {
     public enum State { IDLE, LINE_UP, WAIT_SWEEP, APPROACH, CONTACT, BACK_OFF, CLEAR, REFUSED }
 
     /** Code order is the log order: append only. */
-    public enum Refuse { NONE, NO_POSE, TIMEOUT, OFF_CENTER, BLOCKED }
+    public enum Refuse { NONE, NO_POSE, TIMEOUT, OFF_CENTER }
 
     /** VERIFY */
     public static final double APPROACH_MPS = 0.70;
@@ -39,7 +39,7 @@ public final class DockController {
     public static final double KP_LATERAL = 3.0;
     public static final double KP_YAW = 1.5;
     public static final double MAX_TURN = 0.3;
-    /** Stalled: slower than this toward the FLOWER for {@link #STALL_S}. Farther out than {@link #FREEZE_M} it hit something else. */
+    /** Stalled: slower than this toward the FLOWER for {@link #STALL_S}, within {@link #FREEZE_M} of the depth. */
     public static final double STALL_MPS = 0.05; // a quarter of the touch-down speed
     public static final double STALL_S = 0.1;
     public static final double STALL_ARM_S = 0.3;
@@ -236,24 +236,12 @@ public final class DockController {
                 robot(fvx, fvy, h, vFull);
                 turn = t;
                 boolean deep = measured ? remaining <= 0.005 : along <= MIN_DEPTH_M;
-                if (stateS >= STALL_ARM_S && vAlongIn < STALL_MPS) {
+                if (frozen && stateS >= STALL_ARM_S && vAlongIn < STALL_MPS) {
                     stallS += dt;
                 } else {
                     stallS = 0.0;
                 }
-                if (!frozen && stallS >= STALL_S) {
-                    if (retries < MAX_RETRIES) {
-                        retries++;
-                        retrying = true;
-                        contactX = x;
-                        contactY = y;
-                        contactRange = frontRangeM;
-                        enter(State.BACK_OFF);
-                    } else {
-                        fail(Refuse.BLOCKED);
-                    }
-                    zero();
-                } else if (deep || stallS >= STALL_S) {
+                if (deep || stallS >= STALL_S) {
                     contactX = x;
                     contactY = y;
                     contactRange = frontRangeM;
