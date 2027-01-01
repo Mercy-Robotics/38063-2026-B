@@ -283,8 +283,10 @@ public final class Superstructure implements SuperStep {
         }
         fillIndex(in, req, s, t, collect, jamClearing, g);
         index.update(indexArgs, s);
-        s2.update(t, mech.indexer.s1PassStart(), mech.indexer.s2Rising(), mech.indexer.s2Blocked(),
-                index.indexerPower() > 0.0, gate.state() != GateCrank.State.IDLE, fire.dipWithoutEdge());
+        // only a lone ball must reach S2: one ahead of it may rest there with a hole on the beam
+        s2.update(t, mech.indexer.s1PassStart() && s.heldCount <= 1, mech.indexer.s2Rising(),
+                mech.indexer.s2Blocked(), index.indexerPower() > 0.0, gate.state() != GateCrank.State.IDLE,
+                fire.dipWithoutEdge());
         s.s2Fault = s2.faulted();
 
         fillAim(state, req, s, g, t, turretNow, hoodValid);
