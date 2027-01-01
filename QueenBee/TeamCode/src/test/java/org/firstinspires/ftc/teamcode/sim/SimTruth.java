@@ -85,8 +85,7 @@ public final class SimTruth {
     /** Turning inertia about the pivot (kg m^2). Range 0.15 to 0.8, GUESS; with the drag it gives the filmed
      * release-to-settled times (MEASURED from films: 3.9 s at tipping weight, 2.2 to 2.5 s with 9 or more). */
     public static final double HIVE_INERTIA = Double.parseDouble(System.getProperty("hiveI", "0.35"));
-    /** Weight times center height (N m). Range 0.88 to 0.93, GUESS fitted with the makers' ball masses to the official checklist:
-     * 7 POLLEN stay, 8 tip, and 3 NECTAR + 3 POLLEN tip. */
+    /** Weight times center height (N m). Range 0.90 to 1.05, GUESS fitted to "7 POLLEN stay, 8 tip". */
     public static final double HIVE_TOPPLE_NM = Double.parseDouble(System.getProperty("hiveK", "0.95"));
     /** Pivot drag (N m s). Range 0 to 1.5, GUESS. */
     public static final double PIVOT_DRAG = Double.parseDouble(System.getProperty("hiveD", "0.4"));
@@ -144,6 +143,11 @@ public final class SimTruth {
     public static final double BED_TIP_M = 0.0627;
     public static final double BED_DOWN_M = -0.1343;
     public static final double BED_HALF_Y_M = 0.205;
+    /** The mouth roller reaches this far to each side. CAD: the outer faces of its two mecanum wheels. */
+    public static final double ROLLER_HALF_Y_M = 0.1986;
+    /** Beside the roller, only the side skirts reach ball height: their front end and inner face. CAD, +/- 1.5 mm. */
+    public static final double SKIRT_X_M = 0.197;
+    public static final double SKIRT_Y_M = 0.222;
     /** The mouth roller's axle at rest (x, z). CAD. */
     public static final double ROLLER_X_M = 0.16535;
     public static final double ROLLER_Z_M = 0.10533;
