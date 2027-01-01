@@ -25,6 +25,8 @@ public final class TurretRehome {
         public boolean zeroValid;
         public long raw;
         public boolean rawValid;
+        /** The count does not follow the turret: no stop can be found, so FAULT. */
+        public boolean encoderDead;
         /** From the relative counts (counts/s). */
         public double countsPerS;
         /** The turret angle (rad) when trusted, else NaN. */
@@ -103,6 +105,11 @@ public final class TurretRehome {
             if (state != SuperState.Rehome.FAULT) {
                 state = SuperState.Rehome.IDLE;
             }
+            return;
+        }
+        if (in.encoderDead && state != SuperState.Rehome.FAULT) {
+            go(SuperState.Rehome.FAULT, in.tS);
+            event = Event.FAULT;
             return;
         }
         switch (state) {

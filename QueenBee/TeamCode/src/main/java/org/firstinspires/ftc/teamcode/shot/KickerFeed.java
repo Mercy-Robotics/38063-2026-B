@@ -15,16 +15,29 @@ public final class KickerFeed {
     /** Column top to the wheels with the lift down (m) [CAD layout]. */
     static final double CLIMB_M = 0.113;
 
+    /** Each ball aboard slows the indexer rollers by this share of their free speed [est]. MEASURE */
+    static final double DRAG_PER_BALL = 0.04;
+
     private final ShotParams params;
 
     public KickerFeed(ShotParams params) {
         this.params = params;
     }
 
+    /** The column's throw with {@code balls} dragging on the rollers, under the forward volt limit (m/s). */
+    public static double throwMps(int balls, double batteryV) {
+        return THROW_MPS * Math.min(1.0, batteryV / 12.0) * (1.0 - DRAG_PER_BALL * balls);
+    }
+
     /** m/s; 0 = the ball falls short of the wheels. */
     public double speed(boolean raised, double frac) {
         double full = raised ? params.feedRaisedMps : params.feedDownMps;
         return Math.sqrt(Math.max(0.0, full * full - THROW_MPS * THROW_MPS * (1.0 - frac * frac)));
+    }
+
+    /** False: do not fire. The lift goes down for a score (see {@code LiftMachine}), which speeds the feed up. */
+    public boolean reaches(double liftM, double frac) {
+        return speed(raised(liftM), frac) >= params.feedMinMps;
     }
 
     /** Added to the measured command-to-release time, which is taken with the lift down and no sag (s). */

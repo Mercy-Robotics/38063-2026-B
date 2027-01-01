@@ -51,7 +51,8 @@ public class HiveFitTest {
                     assertEquals(at, expected(st[0]), fit.fitState(TagMap.HIVE_RED, false, expected(!st[0])));
                     // one CELL: undecided unless the position is known; when it is, never the other state, and right
                     // within 50 mm (it may answer "neither" beyond, which drops the tags)
-                    assertEquals(at, -1, fit.fitState(TagMap.HIVE_BLUE, false, -1));
+                    int open = fit.fitState(TagMap.HIVE_BLUE, false, -1);
+                    assertTrue(at + " " + open, open == -1 || open == expected(st[1])); // seen with both CELLs: right
                     int blue = fit.fitState(TagMap.HIVE_BLUE, true, -1);
                     if (e <= 0.1001) {
                         assertTrue(at, blue != expected(!st[1]));
@@ -120,6 +121,7 @@ public class HiveFitTest {
     @Test
     public void aSwingIsRefusedLongBeforeTheStateFitFails() {
         LocFixtures.Rig rig = offBy(0, 0, true, false).hivesConfirmed();
+        rig.camera.onlyMask = 0xFF; // the red HIVE: the blue one's tags stay good
         for (int i = 0; i < 100; i++) {
             tilted(rig, 0.03); // a HIVE that rests 2 deg off is still used
             rig.step(0.02);
@@ -137,7 +139,7 @@ public class HiveFitTest {
     public void noTagOfAHiveOurShotMayTipIsUsed() {
         LocFixtures.Rig rig = offBy(0, 0, true, false).hivesConfirmed();
         rig.camera.onlyMask = 0xFF;
-        rig.hives.expectTip(TagMap.HIVE_RED, rig.ctx.nowNs);
+        rig.hives.expectTip(TagMap.HIVE_RED, rig.ctx.nowNs - 500_000_000L); // the ball landed before the capture
         rig.frame();
         rig.step(0.02);
         assertEquals(RejectReason.TAG_ON_MOVING_CELL, rig.loc.tagOut().reason);

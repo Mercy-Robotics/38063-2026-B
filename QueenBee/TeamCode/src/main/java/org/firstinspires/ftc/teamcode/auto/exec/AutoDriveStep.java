@@ -63,8 +63,6 @@ public final class AutoDriveStep implements DriveStep {
     static final double DONOR_LEAVES_S = 26.0;
     /** Half a robot (m): a track this close to the donor's place is the donor. */
     private static final double HALF_ROBOT_M = 9.0 * FieldFrames.M_PER_IN;
-    /** A track centered nearer a wall than any robot can stand (m) is the wall itself. */
-    static final double WALL_TRACK_M = 0.2;
 
     /** The sidestep out from in front of the donor (m/s). */
     private static final double SIDESTEP_MPS = 0.6;
@@ -275,15 +273,13 @@ if (avoider != LocalAvoider.PASS) {
         return donorBlue ? FieldConfig.FIELD_SIZE_M - DONOR_Y_M : DONOR_Y_M;
     }
 
-    /** The tracks with the walls' and the donor's own at confidence 0; the indices stay, as the avoider times by index. */
+    /** The tracks with the donor's own at confidence 0; the indices stay, as the avoider times by index. */
     private WorldView realRobots(WorldView v, boolean donor) {
         seen.robotCount = Math.min(v.robotCount(), WorldView.MAX_ROBOTS);
         for (int i = 0; i < seen.robotCount; i++) {
             double x = v.robotXM(i);
             double y = v.robotYM(i);
-            double wall = Math.min(Math.min(x, FieldConfig.FIELD_SIZE_M - x), Math.min(y, FieldConfig.FIELD_SIZE_M - y));
-            boolean phantom = wall < WALL_TRACK_M
-                    || donor && Math.max(Math.abs(x - donorX()), Math.abs(y - donorY()))
+            boolean phantom = donor && Math.max(Math.abs(x - donorX()), Math.abs(y - donorY()))
                     < Math.max(HALF_ROBOT_M, v.robotSigmaM(i)); // one that only coasts may still be the donor
             seen.robotX[i] = x;
             seen.robotY[i] = y;

@@ -10,7 +10,8 @@ import org.firstinspires.ftc.teamcode.drive.AccelCaps;
  * <ul>
  * <li>Zero: the INIT confirm takes it on the bottom stop. Otherwise REZERO, only after START, pushes down gently until
  * the lift is still.</li>
- * <li>The lift moves only with the shovel at STOW or GATE.</li>
+ * <li>The lift moves only with the shovel at STOW or GATE. A REZERO also runs while the shovel waits for the lift.
+ * </li>
  * <li>It stays down except for the MANUAL raise hold and a volley, and over {@link #upMaxMps} only on a planned
  * drive.</li>
  * <li>A move up that times out goes back down and is not retried until the ask changes.</li>

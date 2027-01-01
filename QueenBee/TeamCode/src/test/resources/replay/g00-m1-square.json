@@ -1,11 +1,11 @@
 {
-  "reason": "A gyro zero in INIT no longer raises the heading uncertainty, and the trusted heading limit is 1.8 degrees: the fire gate trusts the start pose.",
+  "reason": "the indexer gets 3 V until its direction is checked",
   "mode": "g00-m1-square",
   "seed": 38063,
   "timing": "CHARGED",
   "loops": 610,
-  "bytes": 388745,
-  "sha256": "5ff79fe902b8734ebedf9cc5817b0990f7dbfba06eacf715eaed41d118620fc2",
+  "bytes": 474049,
+  "sha256": "154fbe67534543889777ed6fc57460c4274f743c0ea254f8bd56a96903c377d8",
   "squareDone": true,
   "legEnds": ["ARRIVED", "ARRIVED", "ARRIVED", "ARRIVED"],
   "endTruthM": [0.9000, 0.8952, 0.0003]

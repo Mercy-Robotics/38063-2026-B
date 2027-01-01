@@ -54,7 +54,7 @@ public class TuningCeilingsTest {
                 }
             }
         }
-        assertTrue("a small live set (" + n + ")", n >= 55 && n <= 75);
+        assertTrue("a small live set (" + n + ")", n >= 55 && n <= 76);
         if (!bad.isEmpty()) {
             fail(String.join("\n", bad));
         }

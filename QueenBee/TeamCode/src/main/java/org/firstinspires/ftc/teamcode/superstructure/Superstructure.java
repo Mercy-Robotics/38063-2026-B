@@ -13,6 +13,7 @@ import org.firstinspires.ftc.teamcode.io.MatchInputs;
 import org.firstinspires.ftc.teamcode.io.Outputs;
 import org.firstinspires.ftc.teamcode.nav.avoid.StaticKeepOuts;
 import org.firstinspires.ftc.teamcode.shot.FireMode;
+import org.firstinspires.ftc.teamcode.shot.KickerFeed;
 import org.firstinspires.ftc.teamcode.shot.ShotSolution;
 import org.firstinspires.ftc.teamcode.subsystems.Intake;
 import org.firstinspires.ftc.teamcode.subsystems.Shooter;
@@ -111,6 +112,8 @@ public final class Superstructure implements SuperStep {
     private boolean dipShotPending;
     /** A rule stop (G403, G404) or a stop ask. */
     private boolean stopAll;
+    /** The clearance guard held the shovel back last loop. */
+    private boolean shovelBlocked;
     private double loopTS;
 
     public Superstructure(KineticPort port) {
@@ -151,6 +154,7 @@ public final class Superstructure implements SuperStep {
         goalSinceS = tS;
         dipShotPending = false;
         carryTried = false;
+        shovelBlocked = false;
         wheelOverride = Double.NaN;
     }
 
@@ -410,6 +414,7 @@ public final class Superstructure implements SuperStep {
         r.zeroValid = zero.valid();
         r.raw = raw;
         r.rawValid = rawValid;
+        r.encoderDead = zero.encoderDead();
         r.countsPerS = in.turret.rawCountsPerS;
         r.angleRad = turretNow;
         r.shotPending = fire.state() != SuperState.Fire.IDLE && fire.state() != SuperState.Fire.DONE
@@ -635,15 +640,19 @@ public final class Superstructure implements SuperStep {
 
     /** Raise for a volley when the solver scores the other height better than this. */
     public static double LIFT_GAIN = Double.parseDouble(System.getProperty("liftGain", "-9"));
-    /** A full lane's drag slows the kicker too much to throw a ball up to the raised wheels (simulator). MEASURE */
-    static final int RAISE_MAX_HELD = 3;
+    /**
+     * The column's throw a POLLEN needs to reach the raised wheels, and a NECTAR's (m/s). 2.39 with no loss, 2.64 at the
+     * middle guess, 3.21 at the worst. MEASURE
+     */
+    public double raisePollenMps = Double.parseDouble(System.getProperty("raiseMps", "2.64"));
+    public double raiseNectarMps = raisePollenMps - 0.2;
     /** The rise and the settling (s) [est]. */
     static final double LIFT_LEAD_S = Double.parseDouble(System.getProperty("liftLead", "1.5"));
     private boolean liftUpChosen;
     private int volleyStartLaunches;
 
     /** The height is chosen before the first ball and kept until the volley ends. */
-    private boolean autoLift(RobotState state, Requests req, SuperState s, Goal g) {
+    private boolean autoLift(RobotState state, Requests req, SuperState s, Goal g, double batteryV) {
         // clearance rule CI-1: the lift stays down while the shovel is out
         boolean volley = g == Goal.SCORE && s.limitCount() > 0 && !req.liftLow && req.shovel == Requests.ShovelAsk.NONE;
         if (!volley || state.shot.nextCell) {
@@ -651,9 +660,15 @@ public final class Superstructure implements SuperStep {
         }
         liftUpChosen = volley && (liftUpChosen || s.launchCount == volleyStartLaunches
                 && (soon(state.shotAhead, req) || state.shot.feasible && state.shot.liftAdviceScore > LIFT_GAIN)
-                && s.limitCount() <= RAISE_MAX_HELD
+                && throwReaches(s, batteryV)
                 && interlocks.liftMove(facts) == Refusal.NONE);
         return liftUpChosen;
+    }
+
+    /** The first ball, with every other one dragging on the rollers, still reaches the raised wheels. */
+    private boolean throwReaches(SuperState s, double batteryV) {
+        boolean nectar = s.queue.size() > 0 && s.queue.type(0).isNectar();
+        return KickerFeed.throwMps(s.limitCount(), batteryV) >= (nectar ? raiseNectarMps : raisePollenMps); // false when NaN
     }
 
     /** The planned spot has a raised shot, and the robot is there in about the time the lift needs. */
@@ -672,8 +687,10 @@ public final class Superstructure implements SuperStep {
         l.countsPerS = in.lift.rawCountsPerS;
         l.fresh = !stale && in.lift.connected;
         Refusal r = interlocks.liftMove(facts);
-        l.shovelClear = r == Refusal.NONE && !fire.feeding();
-        l.upHold = req.liftUpHold && g == Goal.MANUAL || autoLift(state, req, s, g);
+        // a bail that fell waits for the lift zero, so the zero cannot wait for the bail: down is toward clearance
+        boolean shovelWaits = r == Refusal.LIFT_SHOVEL_OUT && !lift.zeroValid() && shovelBlocked && !shovel.docked();
+        l.shovelClear = (r == Refusal.NONE || shovelWaits) && !fire.feeding();
+        l.upHold = req.liftUpHold && g == Goal.MANUAL || autoLift(state, req, s, g, in.hub.batteryV);
         l.robotSpeedMps = StrictMath.hypot(state.vxMPerS, state.vyMPerS);
         l.planned = req.ahead;
         l.forceDown = g == Goal.FLOWER || req.forcedParkActive() || g == Goal.PARK;
@@ -709,6 +726,7 @@ public final class Superstructure implements SuperStep {
         x.drainFitsBeforePark = dock.drainFitsBeforePark;
         x.disabled = degraded.disableShovel;
         x.stopped = stopAll || degraded.fatal();
+        x.blocked = shovelBlocked;
         x.liftDown = lift.zeroValid() && lift.down();
         x.s2Fault = s.s2Fault;
         x.intakeForward = index.intakePower() > 0.0;
@@ -824,13 +842,19 @@ public final class Superstructure implements SuperStep {
     private void guardShovel(double liftNow, double liftCmd, double turretNow, boolean hoodValid) {
         ShovelPose target = shovel.targetPose();
         ShovelPose now = shovel.pose();
+        shovelBlocked = false;
         if (target == now && !now.isOut()) {
             return;
         }
-        // an unknown turret angle stays NaN: the check fails closed
-        if (!clamp.shovelAllowed(target, now, liftNow, liftCmd, turretNow, hoodNowRad(hoodValid))) {
+        double hoodNow = hoodNowRad(hoodValid);
+        // a lost turret zero must not strand a bail that is out: the re-home and the park wait for it
+        boolean clear = Double.isNaN(turretNow)
+                ? clamp.shovelAllowedAtEveryTurret(target, now, liftNow, liftCmd, hoodNow)
+                : clamp.shovelAllowed(target, now, liftNow, liftCmd, turretNow, hoodNow);
+        if (!clear) {
             // send nothing new; the last pulse (or limp) stays
             mech.shovel.none();
+            shovelBlocked = true;
         }
     }
 
@@ -844,7 +868,7 @@ public final class Superstructure implements SuperStep {
         double ip = index.intakePower();
         double xp = index.indexerPower();
         double ov = gate.indexerOverride();
-        if (!Double.isNaN(ov)) {
+        if (!Double.isNaN(ov) && indexArgs.indexerOk) {
             xp = ov;
         }
         if (g.isEject() && t - goalSinceS >= EJECT_MAX_S - 1e-9) {

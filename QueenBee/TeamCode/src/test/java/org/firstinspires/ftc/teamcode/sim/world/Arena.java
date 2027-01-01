@@ -304,7 +304,7 @@ public final class Arena implements SimArena {
                 SimAgent a = agents[i];
                 balls.other(i, a.xM, a.yM, a.headingRad, a.vxMps, a.vyMps, a.omegaRadPerS, a.halfSideM);
             }
-            ballContacts.step(agents, count);
+            ballContacts.step(agents, count, h);
         }
         for (int i = 0; i < count; i++) {
             SimAgent a = agents[i];
@@ -399,6 +399,12 @@ public final class Arena implements SimArena {
             agentBody[i] = b;
         }
         s.detect();
+        for (int k = 0; balls != null && k < balls.presses; k++) {
+            double[] p = balls.press;
+            int on = balls.pressOn[k];
+            s.addSpring(on == 0 ? chassisBody : agentBody[on - 1], p[5 * k], p[5 * k + 1], p[5 * k + 2], p[5 * k + 3],
+                    p[5 * k + 4], SimTruth.BALL_STIFFNESS, SimTruth.BALL_COR, h);
+        }
         s.solveVelocities();
         s.solvePositions();
         for (int k = 0; k < s.reportCount; k++) {

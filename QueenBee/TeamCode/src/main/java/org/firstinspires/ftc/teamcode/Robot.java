@@ -128,6 +128,7 @@ public final class Robot {
     private int flowersPulled;
     private int flowersLeft;
     private int cellThirds = -1;
+    private int looseCount = -1;
 
     // In LoopSection order.
     private final Runnable[] steps = {this::stepClock, this::stepBulkClear, this::stepRead, this::stepRecordInputs,
@@ -473,7 +474,7 @@ public final class Robot {
         shot.initLine(sb);
         int s = tuning.slotOf("Pit.DISABLE_FLOWER_CHECK", 0);
         sb.append("\nFLOWER camera check: ").append(tuning.getBoolean(s) ? "OFF" : "ON")
-                .append(" (LT; off if a pipe is yellow)");
+                .append(" (hold LT 1 s; off if a pipe is yellow)");
     }
 
     public LocalizationStep localization() {
@@ -616,11 +617,14 @@ public final class Robot {
                 flowersPulled = flowerCarry.pulled;
                 flowersLeft = flowerCarry.left;
                 cellThirds = flowerCarry.cellThirds;
+                looseCount = flowerCarry.looseCount;
+                System.arraycopy(flowerCarry.looseBalls, 0, m.looseBalls, 0, looseCount);
             }
         }
         m.flowersPulled = flowersPulled;
         m.flowersLeft = flowersLeft;
         m.cellThirds = cellThirds;
+        m.looseCount = looseCount;
     }
 
     private void stepSuperstructure() {
@@ -697,7 +701,7 @@ public final class Robot {
             drive.safe();
             parts.drive().applyOutputs(drive);
             if (phase == MatchInputs.Phase.STOPPED) {
-                outputs.safeMechanisms();
+                outputs.safePowers(); // the shovel's stop output holds a moving bail where it is
                 parts.turret().applyOutputs(outputs.turret);
                 parts.shooter().applyOutputs(outputs.shooter);
                 parts.indexer().applyOutputs(outputs.indexer);
@@ -706,6 +710,7 @@ public final class Robot {
                 parts.lift().applyOutputs(outputs.lift);
             }
         }
+        parts.hub().endOutputs(phase == MatchInputs.Phase.STOPPED);
         parts.odometry().applyOutputs(outputs.odometry);
         parts.imu().applyOutputs(outputs.imu);
         parts.walls().applyOutputs(outputs.walls);

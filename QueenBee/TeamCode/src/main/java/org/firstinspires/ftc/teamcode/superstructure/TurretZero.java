@@ -8,6 +8,8 @@ import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
  * <li>INIT confirm: the team set the turret by hand on the -200 deg stop.</li>
  * <li>Jump watch: a count that moves farther in one loop than the turret can turn. A jump to about 0 while the turret
  * is still is a Control Hub reset, which the last count repairs; any other jump makes the zero INVALID.</li>
+ * <li>Dead encoder: an unplugged one still reads as connected, with a count that never changes. Power with no counts
+ * makes the zero INVALID, and no re-home follows: it finds the stop by the count.</li>
  * <li>Hand-off from AUTO to TeleOp through {@link Carry}.</li>
  * <li>Re-home: {@link TurretRehome} found the stop after START.</li>
  * </ul>
@@ -54,6 +56,16 @@ public final class TurretZero {
     /** An older carry is refused (s). */
     public double handoffMaxAgeS = 30.0;
 
+    /**
+     * Above this power the turret must turn: over three times the friction (kS 0.06), and the re-home's cap, which it
+     * already pushes onto the stop with. VERIFY
+     */
+    public double mustTurnPower = 0.2;
+    /** Power one way for this long with fewer than {@link #mustTurnCounts} is a dead encoder (s). VERIFY */
+    public double mustTurnS = 0.25;
+    /** About 0.5 deg; the slowest healthy turret moves over ten times as far. */
+    public double mustTurnCounts = 30.0;
+
     private State state = State.INVALID;
     private Source source = Source.NONE;
     private Event event = Event.NONE;
@@ -62,6 +74,10 @@ public final class TurretZero {
     private boolean haveLastRaw;
     private double lastVelRadPerS;
     private double lastCommand;
+    private boolean encoderDead;
+    private double pushS;
+    private double pushSign;
+    private long pushRaw;
 
     /** The team set the turret on the -200 deg stop. */
     public void confirmAtStop(long raw) {
@@ -78,6 +94,8 @@ public final class TurretZero {
         state = State.VALID;
         source = from;
         event = e;
+        encoderDead = false;
+        pushS = 0.0;
         lastRaw = raw;
         haveLastRaw = true;
     }
@@ -159,10 +177,32 @@ public final class TurretZero {
             state = State.INVALID;
             event = Event.ZERO_LOST;
         }
+        watchEncoder(raw, commandPower, dtS);
         lastRaw = raw;
         haveLastRaw = true;
         lastVelRadPerS = Double.isNaN(velRadPerS) ? 0.0 : velRadPerS;
         lastCommand = Double.isNaN(commandPower) ? 0.0 : commandPower;
+    }
+
+    private void watchEncoder(long raw, double power, double dtS) {
+        double sign = Math.abs(power) > mustTurnPower ? Math.signum(power) : 0.0;
+        if (sign == 0.0 || sign != pushSign || Math.abs(raw - pushRaw) >= mustTurnCounts) {
+            pushSign = sign;
+            pushRaw = raw;
+            pushS = 0.0;
+            return;
+        }
+        // a long loop may have sent the power only at its end
+        pushS += dtS > 0.0 ? Math.min(dtS, 0.05) : 0.0;
+        if (pushS >= mustTurnS - 1e-9) {
+            encoderDead = true;
+            invalidate();
+        }
+    }
+
+    /** Until the next confirm on the stop: the count means nothing. */
+    public boolean encoderDead() {
+        return encoderDead;
     }
 
     public double angleRad(long raw) {
