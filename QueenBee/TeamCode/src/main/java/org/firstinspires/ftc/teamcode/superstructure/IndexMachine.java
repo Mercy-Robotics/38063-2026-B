@@ -18,7 +18,8 @@ import org.firstinspires.ftc.teamcode.game.BallType;
  * <li>Unknown count: a COLLECT first runs the lane for {@link #purgeS}. If nothing shows, the robot is empty.</li>
  * </ul>
  * <li>The balls have holes, so a clear S2 does not prove an empty gate: after {@link #holeS} of forward lane drive with
- * balls counted, one is staged all the same. One gate turn on it takes one ball off the count, seen or not.</li>
+ * balls counted, one is staged all the same. {@link #unseenTries} gate turns on it with nothing out make the count
+ * unknown.</li>
  * <li>Unknown count: a COLLECT, or by itself with balls counted, first runs the lane back and then forward for
  * {@link #purgeS}. If S2 sees nothing, the robot is empty.</li>
  */
@@ -92,6 +93,8 @@ public final class IndexMachine {
     public double sameBallS = 0.06;
     /** The purge first turns the lane back this long, so that a hole leaves the beam (s). */
     public double purgeBackS = 0.06;
+    /** Gate turns on an unseen ball with nothing out before the count is unknown. */
+    public int unseenTries = 2;
 
     /** S1 and S2 both blocked this long: the balls between them are at rest (s). */
     private static final double PACKED_S = 0.1;
@@ -132,6 +135,7 @@ public final class IndexMachine {
     private double feedS = Double.NaN;
     private boolean fedUnseen;
     private boolean fedOut;
+    private int unseenMisses;
     private boolean laneSlipped;
     private double packedSinceS;
     private double spitUntilS = Double.NaN;
@@ -165,6 +169,7 @@ public final class IndexMachine {
         wasFeeding = false;
         feedS = Double.NaN;
         fedUnseen = false;
+        unseenMisses = 0;
         pass.reset();
         s.index = state;
         s.heldCount = 0;
@@ -411,14 +416,17 @@ public final class IndexMachine {
     private void watchHole(In in, SuperState s, double t) {
         double dt = t - lastS;
         lastS = t;
+        if (in.s2Rising || ballOut) {
+            unseenMisses = 0;
+        }
         fedOut |= ballOut;
         if (in.feeding) {
             feedS = t;
         } else if (t - feedS >= sameBallS) { // false when NaN; the dip's count comes a loop after the feed
             feedS = Double.NaN;
-            if (fedUnseen && !fedOut && !in.s2Fault && s.countKnown && s.heldCount > 0) {
-                s.queue.removeHead(); // it left through its own holes, or it was never there
-                s.heldCount--;
+            if (fedUnseen && !fedOut && !in.s2Fault && s.countKnown && ++unseenMisses >= unseenTries) {
+                unseenMisses = 0;
+                s.countKnown = false; // the gate turned and nothing left: the purge finds out
             }
         }
         if (in.s2Blocked || in.feeding || ballIn || !s.countKnown || s.heldCount == 0

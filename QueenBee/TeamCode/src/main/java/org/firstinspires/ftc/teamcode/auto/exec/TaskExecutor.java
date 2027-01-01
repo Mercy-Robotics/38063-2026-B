@@ -137,6 +137,7 @@ public final class TaskExecutor implements TaskExecution {
         insideS = 0.0;
         sinceFireS = 0.0;
         fired = 0;
+        emptyFeeds = 0;
         heldAtStart = -1;
         shovelLeft = false;
         upKnown = false;
@@ -196,6 +197,13 @@ public final class TaskExecutor implements TaskExecution {
         if (heldAtStart < 0) {
             heldAtStart = sup.heldCount;
         }
+        boolean feeding = sup.fire == SuperState.Fire.FEED_ONE;
+        if (feeding && !wasFeeding) {
+            firedAtFeed = fired;
+        } else if (!feeding && wasFeeding && fired == firedAtFeed && !sup.ballFired) {
+            emptyFeeds++;
+        }
+        wasFeeding = feeding;
         if (sup.ballFired) {
             fired++;
             sinceFireS = 0.0;
@@ -345,7 +353,9 @@ public final class TaskExecutor implements TaskExecution {
 
     /** The count reads empty. A row's balls enter side by side and count as fewer, so after one it must stay empty. */
     private boolean emptied(SuperState sup) {
-        boolean empty = sup.countKnown && sup.heldCount == 0;
+        // a feed with nothing out: no ball was there, or it left unseen. The volley ends; the count itself stays, as one
+        // too low would let in a fifth ball
+        boolean empty = sup.countKnown && sup.heldCount <= emptyFeeds;
         emptyS = empty ? emptyS + lastDt : 0.0;
         return empty && (!rowAboard || emptyS >= ROW_EMPTY_S);
     }
@@ -698,6 +708,9 @@ legTimeoutS = TIMEOUT_FACTOR * (dist(x, y) / (FULL_MPS * 0.8) + 0.5) + TIMEOUT_P
     private boolean undocking;
     private boolean cellDone;
     private boolean nextCellHere;
+    private boolean wasFeeding;
+    private int firedAtFeed;
+    private int emptyFeeds;
     private double undockX = Double.NaN;
     private double undockY;
     private double undockH;

@@ -216,18 +216,6 @@ public class HoleBeamTest {
         assertEquals(2, s.heldCount);
     }
 
-    /** A ball counted twice past a hole: one feed shows that it was never there. */
-    @Test
-    public void oneEmptyFeedTakesAPhantomOffTheCount() {
-        known(1);
-        run(0.5);
-        assertTrue(s.ballStaged);
-        feed(0.4);
-        run(0.2);
-        assertTrue(s.countKnown);
-        assertEquals(0, s.heldCount);
-    }
-
     /** 9 of 100 rests show nothing, and the shot of such a ball may show nothing too. */
     @Test
     public void unseenShotsCountTheBalls() {
