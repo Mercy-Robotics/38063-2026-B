@@ -276,7 +276,8 @@ public final class IndexerPath {
             double want = old + b.vx * h;
             double p1 = p1(r);
             double hold = escapementHold(r);
-            if (open && passedThisOpening >= 0 && passedThisOpening != b.id && want > Math.max(hold, old)) {
+            if (open && passedThisOpening >= 0 && passedThisOpening != b.id && old <= p1 + 1e-9
+                    && want > Math.max(hold, old)) {
                 if (b.vx > 0.0) {
                     indexerLoad += LOAD_HELD;
                 }
@@ -303,7 +304,7 @@ public final class IndexerPath {
                     want = Math.max(Math.min(want, lim), Math.min(old, lim));
                 }
             }
-            if (false) {              // the closed finger pushes a grazed ball off and carries one above it
+            if (!open && old > p1 + 1e-9) {              // the closed finger pushes a grazed ball off and carries one above it
                 want = old <= p1 + FINGER_BITE_M ? Math.min(want, p1)
                         : old >= overFinger(r) - FINGER_BITE_M ? Math.max(want, overFinger(r)) : want;
             }
@@ -321,7 +322,7 @@ public final class IndexerPath {
         gate.ballInWay = false;
         for (int i = 0; i < count; i++) {
             double r = balls[i].radius();
-            gate.ballInWay |= false && balls[i].s > p1(r) + FINGER_BITE_M && balls[i].s < overFinger(r) - FINGER_BITE_M;
+            gate.ballInWay |= balls[i].s > p1(r) + FINGER_BITE_M && balls[i].s < overFinger(r) - FINGER_BITE_M;
         }
         // 4. S1 window, launches and ejections
         for (int i = 0; i < count; i++) {
