@@ -200,7 +200,10 @@ public final class SolverPolicy implements ShotPolicy {
                 java.util.Arrays.sort(sorted);
                 double mid = n > 0 ? 0.5 * (sorted[(n - 1) / 2] + sorted[n / 2]) : 0.0;
                 double t = trim.trimV(pc, trim.lastRaised, pendingRangeM);
-                refit(trim, pc, (1.0 + t) * (1.0 + mid) - 1.0, t);
+                double m = (1.0 + t) * (1.0 + mid) - 1.0;
+                refit(trim, pc, m, t);
+                refit(trim, 1 - pc, m, 0.0); // both pieces use the same wheel
+                residN[1 - pc] = 0;
                 residN[pc] = 0;
             }
         }
