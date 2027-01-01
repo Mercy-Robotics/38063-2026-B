@@ -70,9 +70,10 @@ do not run the indexer backward, and tell the team.
 |---|---|---|
 | 17 | Feed ten of each ball by hand | Ten counts of the right type, no false jam, stops at 4 held, shovel reaches GATE |
 | 18 | Lift up, feed both balls, fast and then slowly | No ball slips out of the gap above the column, and every ball reaches the wheels, also while driving hard on a low battery (the raised lift needs 2.27 m/s; the 10 V limit gives 3.4 with no drag, and less in a battery sag). Film it: nobody has measured the drag |
-| 19 | Jam the indexer gently | It backs up at 3 V or less and clears. A reverse that cannot turn stops within about 0.3 s, and after three tries the driver sees a jam; each new press of the reverse button tries once more. If 3 V does not clear a real jam, tell the team: after a clean step 7a, `MAX_REVERSE_V` may go up to 4.25, never higher |
+| 19 | Jam the indexer gently | It backs up at 3 V or less and clears. A reverse that cannot turn stops within about 0.3 s, and after three tries the driver sees a jam; each new press of the reverse button tries once more. After three presses in a row that do not turn it, the next press works only after 2 s. If 3 V does not clear a real jam, tell the team: after a clean step 7a, `MAX_REVERSE_V` may go up to 4.25, never higher |
 | 20 | Gate: timed turns, 20 single feeds | No `GATE_FAULT`, no double feed |
 | 21 | Shoot into a net and film at 240 fps | Feed speed (lift down and up) and command-to-release time saved |
+| 21a | Lift up (hold the manual raise), feed by hand at 10 V, film the ball leaving the column at 240 fps: five of each ball at 11, 12, and 13 V | At least 2.27 m/s every time. If not, do not use lift-up shots: the code lowers the lift before it fires, so nothing else changes. Save the speeds |
 
 ## On the floor and field
 

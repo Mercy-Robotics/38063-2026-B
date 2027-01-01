@@ -63,6 +63,9 @@ public final class JamWatch {
     public int maxTries = 3;
     /** A reverse this long without motion ends (s); infinite: off. */
     public double reverseStallS = Double.POSITIVE_INFINITY;
+    /** This many driver reverses in a row that do not turn the motor refuse the next one for {@link #reversePauseS}. */
+    public int reverseStallLimit = 3;
+    public double reversePauseS = 2.0;
 
     private Result result = Result.NORMAL;
     private Clear clear = Clear.NONE;
@@ -88,6 +91,8 @@ public final class JamWatch {
     private boolean burstSawMotion;
     private double burstSign;
     private double reverseStillSinceS = Double.NaN;
+    private int reverseStalls;
+    private double reverseRefusedUntilS = Double.NEGATIVE_INFINITY;
 
     /**
      * One loop.
@@ -138,6 +143,9 @@ public final class JamWatch {
 
         boolean still = cmd <= -minCommand && Math.abs(measuredSpeed) < slowFrac * Math.abs(expectedSpeed);
         reverseStillSinceS = still ? (Double.isNaN(reverseStillSinceS) ? tS : reverseStillSinceS) : Double.NaN;
+        if (cmd <= -minCommand && !still) {
+            reverseStalls = 0; // it turned
+        }
         boolean reverseStalled = still && tS - reverseStillSinceS >= reverseStallS - 1e-9;
 
         if (clear == Clear.REVERSE) {
@@ -145,6 +153,9 @@ public final class JamWatch {
             return;
         }
         if (reverseStalled) {
+            if (++reverseStalls >= reverseStallLimit) {
+                reverseRefusedUntilS = tS + reversePauseS;
+            }
             clear = Clear.FAULT;
             event = Event.JAM_FAULT;
             result = Result.JAM;
@@ -321,11 +332,16 @@ public final class JamWatch {
         tries = 0;
         overloadUntilS = Double.NEGATIVE_INFINITY;
         reverseStillSinceS = Double.NaN;
+        reverseStalls = 0;
+        reverseRefusedUntilS = Double.NEGATIVE_INFINITY;
     }
 
-    /** The driver's reverse hold on this motor clears a fault, so the hold runs. A burst in progress finishes. */
-    public void clearFaultByDriver() {
-        if (clear == Clear.FAULT) {
+    /**
+     * The driver's reverse hold on this motor clears a fault, so the hold runs; not in the pause after repeated stalls. A burst
+     * in progress finishes.
+     */
+    public void clearFaultByDriver(double tS) {
+        if (clear == Clear.FAULT && tS >= reverseRefusedUntilS) {
             clear = Clear.NONE;
             result = Result.NORMAL;
             tries = 0;

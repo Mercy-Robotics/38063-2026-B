@@ -1,6 +1,7 @@
 package org.firstinspires.ftc.teamcode.sim.teleop;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertTrue;
 
@@ -91,6 +92,43 @@ public class JamSimTest {
         run.play(1.5);
         assertTrue("a free reverse runs on: " + on[0], on[0] > 1.0);
         assertNotEquals(SuperState.JamState.FAULT, run.sup().jam[INDEXER].state);
+    }
+
+    /** Three presses in a row that cannot turn: the next one waits out the pause. A reverse that turns starts over. */
+    @Test
+    public void repeatedStalledPressesMustPause() {
+        TeleOpRun run = Scenarios.teleopJam(SEED + 3, 1, KineticPort.NONE);
+        IndexerPath p = run.balls.path();
+        p.wedged = false;
+        p.wedgedBothWays = true;
+        final boolean[] ran = {false};
+        run.perLoop(() -> ran[0] |= run.world.indexerPower() < 0.0);
+        run.init(Scenarios.TELEOP_INIT_S);
+        run.start();
+        for (int press = 1; press <= 3; press++) {
+            assertTrue("press " + press, press(run, ran));
+        }
+        assertFalse("the fourth press in a row", press(run, ran));
+        run.play(Superstructure.INDEXER_REVERSE_PAUSE_S);
+        assertTrue("after the pause", press(run, ran));
+        run.play(Superstructure.INDEXER_REVERSE_PAUSE_S);
+        p.wedgedBothWays = false;
+        assertTrue("a free reverse", press(run, ran));
+        p.wedgedBothWays = true;
+        for (int press = 1; press <= 3; press++) {
+            assertTrue("press " + press + " after one that turned", press(run, ran));
+        }
+        assertFalse("the fourth again", press(run, ran));
+    }
+
+    /** Holds the indexer's reverse 0.5 s, then lets go; returns whether the motor got power. */
+    private static boolean press(TeleOpRun run, boolean[] ran) {
+        ran[0] = false;
+        run.driver.hold("INDEXER_BACK");
+        run.play(0.5);
+        run.driver.release("INDEXER_BACK");
+        run.play(0.1);
+        return ran[0];
     }
 
     @Test

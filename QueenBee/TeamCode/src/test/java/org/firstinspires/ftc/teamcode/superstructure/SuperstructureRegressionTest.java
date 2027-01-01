@@ -138,7 +138,7 @@ public class SuperstructureRegressionTest {
         }
         assertTrue(j.faulted());
         assertEquals(0.0, j.apply(t, 1.0), 0.0);
-        j.clearFaultByDriver();
+        j.clearFaultByDriver(Double.POSITIVE_INFINITY);
         assertFalse(j.faulted());
         assertEquals(JamWatch.Clear.NONE, j.clear());
         assertEquals(1.0, j.apply(t + DT, 1.0), 0.0);
