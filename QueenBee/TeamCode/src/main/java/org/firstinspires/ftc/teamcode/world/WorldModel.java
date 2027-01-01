@@ -253,7 +253,6 @@ public final class WorldModel implements WorldStep {
             hive.onTip(true, upWasAud, matchS, auto);
             if (!auto && started) {
                 teleopTips++;
-                priors.spill(upWasAud, matchS);
             }
         }
         long tTheir = hives.tips(theirs);

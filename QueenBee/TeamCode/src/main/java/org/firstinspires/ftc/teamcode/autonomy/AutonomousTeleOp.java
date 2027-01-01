@@ -99,7 +99,6 @@ public final class AutonomousTeleOp implements RequestSource {
     private final IntentHints hints = new IntentHints();
     private final DriveGoal goal = new DriveGoal();
     private final WorldSnapshot snapshot = new WorldSnapshot();
-    static final boolean LOOK = Boolean.getBoolean("look");
     private final LookMap looks = new LookMap();
     private boolean lookUpAudience;
     private boolean lookSideKnown;
@@ -305,7 +304,7 @@ public final class AutonomousTeleOp implements RequestSource {
         lookUpAudience = w.ourUpIsAudience();
         Task cur = exec.current();
         boolean free = cur.kind == TaskKind.SHOOT && !cur.onTheMove || isCollect(cur.kind);
-        if (!LOOK || !free || goal.mode != DriveGoal.MODE_PATH
+        if (!free || goal.mode != DriveGoal.MODE_PATH
                 || StrictMath.hypot(goal.goalXM - s.xM, goal.goalYM - s.yM) < LOOK_FROM_M) {
             lookH = Double.NaN;
             return;

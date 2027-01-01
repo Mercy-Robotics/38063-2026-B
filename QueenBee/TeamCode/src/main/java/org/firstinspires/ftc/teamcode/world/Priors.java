@@ -79,30 +79,6 @@ public final class Priors {
         tracker.addPrior(x, y, k, c, sigma, src, grp, shp, tS);
     }
 
-    static final boolean SPILL = Boolean.getBoolean("spill");
-    /** A guess at a spilled ball: over the target threshold only until the camera has had time to look [fit to the sim]. */
-    private static final double SPILL_CONF = 0.4;
-    private static final double SPILL_SIGMA_M = 0.3;
-    /** Where spilled POLLEN come to rest, from under the CELL's aim point (m): sideways, and away from the HIVE [est]. */
-    private static final double[][] SPILL_AT = {{0.0, 0.3}, {-0.45, 0.2}, {0.45, 0.2}, {-0.25, 0.7}, {0.25, 0.7}};
-
-    /**
-     * Our CELL on the audience or rear side has just tipped: weak guesses where its balls come to rest. The camera removes
-     * the ones that are not there.
-     */
-    public void spill(boolean audienceSide, double tS) {
-        if (!SPILL) {
-            return;
-        }
-        double cx = red ? FieldConfig.HIVE_RED_CENTER_X_M : FieldConfig.HIVE_BLUE_CENTER_X_M;
-        double out = audienceSide ? -1.0 : 1.0;
-        double cy = FieldConfig.FIELD_SIZE_M / 2.0 + out * FieldConfig.HIVE_AIM_OUT_M;
-        for (double[] at : SPILL_AT) {
-            tracker.addPrior(cx + at[0], cy + out * at[1], BallKind.POLLEN, SPILL_CONF, SPILL_SIGMA_M,
-                    WorldView.SOURCE_PRIOR_SPILL, -1, WorldView.GROUP_SINGLE, tS);
-        }
-    }
-
     public void tick(double tS, boolean auto, long allianceTipsInTeleop) {
         if (!auto) {
             if (!theirGarden) {
