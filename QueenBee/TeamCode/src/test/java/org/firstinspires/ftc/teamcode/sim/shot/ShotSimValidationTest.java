@@ -161,13 +161,16 @@ public class ShotSimValidationTest {
             n += t[b][0];
             pred += t[b][0] * t[b][1];
             seen += t[b][0] * t[b][2];
+        }
+        String msg = String.format(Locale.ROOT, "V2: fired %d of %d; pooled mean predicted %.3f, observed %.3f%n%s",
+                mc.fired(), mc.count(), n > 0 ? pred / n : Double.NaN, n > 0 ? seen / n : Double.NaN,
+                mc.calibrationMarkdown());
+        report("v2", msg);
+        for (int b = 0; b < 10; b++) {
             if (t[b][0] >= 200) {
-                assertEquals("bin " + b, t[b][1], t[b][2], 0.05);
+                assertEquals("bin " + b + ": " + msg, t[b][1], t[b][2], 0.05);
             }
         }
-        String msg = String.format(Locale.ROOT, "V2: fired %d of %d; pooled mean predicted %.3f, observed %.3f",
-                mc.fired(), mc.count(), n > 0 ? pred / n : Double.NaN, n > 0 ? seen / n : Double.NaN);
-        report("v2", msg);
         assertTrue(msg, mc.firedShare() >= 0.80);
         assertTrue(msg, n > 0 && seen / n >= pred / n - 0.05);
     }

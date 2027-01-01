@@ -647,7 +647,8 @@ KIND_JAVA = ["MOTOR", "ENCODER", "SERVO", "ANALOG", "DIGITAL", "I2C", "USB"]
 
 def write_ports(ports, chash, inputs_line):
     out = [header("java", inputs_line, chash), "package %s;\n\n" % PKG]
-    out.append("/**\n * Robot configuration names and hub ports, generated from tools/qbdata/devices.py joined with "
+    out.append("/**\n * The project's bom/csv/Ports.csv is out of date: wire from the assembly booklet or this list.\n"
+               " * <p>Robot configuration names and hub ports, generated from tools/qbdata/devices.py joined with "
                "the CAD wiring.\n * Names must match the Driver Station configuration "
                "(robot-config/QueenBee.xml,\n * generated from the same rows). The cable id is the heat-shrink label. "
                "Hub ports are carried (the stable\n * wiring snapshot lists the cables, not their hub ends) and "
