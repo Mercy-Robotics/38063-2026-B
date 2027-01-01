@@ -58,7 +58,10 @@ public final class JamWatch {
     public double stuckS = 1.0;
     public double unjamMaxPower = 0.5;
     public double burstS = 0.25;
-    /** A JAM within this long of a burst's end is the next try (s): over ignoreAfterStepS + encOnlyEscalateS. */
+    /**
+     * A JAM within this long of a burst's end is the next try (s): over ignoreAfterStepS + encOnlyEscalateS. Later too,
+     * until the motor has turned.
+     */
     public double retryWindowS = 1.5;
     public int maxTries = 3;
     /** A reverse this long without motion ends (s); infinite: off. */
@@ -87,6 +90,7 @@ public final class JamWatch {
     private double clearSinceS;
     private double lastBurstEndS = Double.NEGATIVE_INFINITY;
     private int tries;
+    private boolean turnedSinceBurst;
     private double overloadUntilS = Double.NEGATIVE_INFINITY;
     private boolean burstSawMotion;
     private double burstSign;
@@ -171,6 +175,10 @@ public final class JamWatch {
         }
         boolean stepMasked = tS < ignoreUntilS;
         boolean encMasked = stepMasked || (spinningUp && tS - spinUpSinceS < spinUpMaskS - 1e-9);
+        if (commanded && !encMasked && expectedSpeed != 0.0
+                && Math.abs(measuredSpeed) >= slowFrac * Math.abs(expectedSpeed)) {
+            turnedSinceBurst = true;
+        }
         boolean slowNow = commanded && !encMasked && Math.abs(measuredSpeed) < slowFrac * Math.abs(expectedSpeed);
         double v = batteryV > 0.0 && !Double.isNaN(batteryV) ? batteryV : 12.0;
         boolean lowPower = Math.abs(cmd) * v / 12.0 * stall12vA < armRatio * alertA;
@@ -246,9 +254,11 @@ public final class JamWatch {
     }
 
     private void startBurst(double tS, double cmd) {
-        if (tS - lastBurstEndS > retryWindowS) {
+        // time alone is no proof that the jam is gone: the motor must have turned
+        if (turnedSinceBurst && tS - lastBurstEndS > retryWindowS) {
             tries = 0;
         }
+        turnedSinceBurst = false;
         tries++;
         clearEpisode();
         slowSinceS = Double.NaN;
@@ -330,6 +340,7 @@ public final class JamWatch {
         encoderSuspect = false;
         lastBurstEndS = Double.NEGATIVE_INFINITY;
         tries = 0;
+        turnedSinceBurst = false;
         overloadUntilS = Double.NEGATIVE_INFINITY;
         reverseStillSinceS = Double.NaN;
         reverseStalls = 0;

@@ -182,6 +182,27 @@ public class JamRedundancyTest {
         assertEquals(JamWatch.Clear.RETRY, j.clear());
     }
 
+    /** Feeding on and off with long rests: a motor that never turned gets no new tries, one that turned does. */
+    @Test
+    public void restsAloneGiveNoNewTries() {
+        for (boolean turns : new boolean[] {false, true}) {
+            JamWatch j = settled();
+            double t = 1.0;
+            for (int i = 0; i < 6; i++) {
+                for (int k = 0; k < 75 && !j.bursting(); k++) {
+                    t = run(j, t, DT, 1.0, 0.0, true);
+                }
+                t = run(j, t, 0.4, -j.unjamMaxPower, 0.0, true);
+                t = run(j, t, 2.0, 0.0, 0.0, false);
+                if (turns) {
+                    t = run(j, t, 1.0, 1.0, EXPECTED, false);
+                    t = run(j, t, 1.0, 0.0, 0.0, false);
+                }
+            }
+            assertEquals("turned between: " + turns, !turns, j.faulted());
+        }
+    }
+
     /** A jam felt by the encoder alone, and no reverse moves it: short bursts, three tries, then a fault. */
     @Test
     public void stalledBurstsEndEarlyAndAreLimited() {
