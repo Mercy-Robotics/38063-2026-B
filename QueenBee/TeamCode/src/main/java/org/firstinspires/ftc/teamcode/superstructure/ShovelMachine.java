@@ -16,7 +16,7 @@ import org.firstinspires.ftc.teamcode.subsystems.Shovel;
  * <li>A pull: SWEEP_OUT, DOCK, SEAT (reads the INSERT reference), DRAIN (tilts up in steps until the balls stop), HOLD,
  * BACK_OFF, SWEEP_IN. While docked the only move is DRAIN to INSERT.</li>
  * <li>STOP: a move is stopped where it is; no state runs.</li>
- * <li>FAULT: hold and limp, on missing feedback, a timeout, or a slipped hub.</li>
+ * <li>FAULT: hold and limp, on missing feedback, a timeout, or a servo off its spline or gear.</li>
  * </ul>
  * It decides; {@link Shovel} writes.
  */
@@ -70,9 +70,9 @@ public final class ShovelMachine {
     public double drainHighRad = Math.toRadians(9.2);
     public double drainCapRad = Math.toRadians(9.9);
     public boolean ridingSet = false;
-    public double ridingDrainRad = Math.toRadians(9.0);
-    public double ridingDrainHighRad = Math.toRadians(9.2);
-    public double ridingDrainCapRad = Math.toRadians(9.9);
+    public double ridingDrainRad = Math.toRadians(11.0);
+    public double ridingDrainHighRad = Math.toRadians(11.5);
+    public double ridingDrainCapRad = Math.toRadians(12.22);
     public double stageStepRad = Math.toRadians(1.0);
     public double stageWaitS = 0.4;
     public double seatStillS = 0.15;
@@ -374,7 +374,7 @@ public final class ShovelMachine {
         if (still(in.tS)) {
             double a = shovel.alphaRad();
             if (Math.abs(a - stowAlphaRad) > fbFaultBandRad) {
-                fault(in.tS); // a slipped hub
+                fault(in.tS); // the servo moved on its spline or gear
                 return;
             }
             shovel.referenceStowHere();
