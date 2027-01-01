@@ -199,6 +199,11 @@ public final class AirPhysics {
         return Math.abs(Math.abs(phi[hive]) - SIDE_RAD) > StrictMath.toRadians(1.5) || Math.abs(om[hive]) > 0.05;
     }
 
+    /** Well off its stop: a hit only jolts it. */
+    boolean swinging(int hive) {
+        return Math.abs(phi[hive]) < SIDE_RAD - StrictMath.toRadians(1.5);
+    }
+
     /** Tip state (+1 audience up, -1 rear up) at a past or present time. */
     public double state(int hive, long tNs) {
         int i = histN - 1;
@@ -283,6 +288,9 @@ public final class AirPhysics {
                 if (b.where == Ball.Where.FLIGHT && up && !moving(cell / 2) && b.fly.speed() < 0.5) {
                     b.where = Ball.Where.HIVE;
                     made += b.shot ? 1 : 0;
+                    b.shot = false;
+                } else if (b.shot && b.where == Ball.Where.FLIGHT && cell >= 0 && swinging(cell / 2)) {
+                    made++; // it went in, and the HIVE swung before it came to rest
                     b.shot = false;
                 } else if (b.where == Ball.Where.HIVE && cell < 0) {
                     b.where = Ball.Where.FLIGHT;
@@ -983,7 +991,7 @@ public final class AirPhysics {
                 double touch = IntakeCapture.touchX(r);
                 out = Math.abs(ly) - IntakeCapture.MOUTH_HALF_WIDTH_M;
                 front = out <= 0.0 ? touch - r : half;
-                out = lx > touch && out < half + r - lx ? out : 0.0;
+                out = lx > touch - r && out < half + r - lx ? out : 0.0;
             }
             if (out > 0.0) {
                 b.driven = true;
