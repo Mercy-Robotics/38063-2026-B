@@ -48,6 +48,8 @@ final class PieceSolve {
     /** The ball's room above and below its aim point (m). */
     double mVertPlus;
     double mVertMinus;
+    /** The opening around the chosen candidate's crossing. */
+    final ApertureCheck.Result open = new ApertureCheck.Result();
     /** The best warm candidate was at the end of the span. */
     boolean edge;
 
