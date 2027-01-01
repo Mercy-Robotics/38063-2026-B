@@ -34,8 +34,6 @@ public final class ShotStep {
 
     /** Fire held: the robot stops about this much of its speed farther on (s). */
     private static final double STOP_S = 0.15;
-    /** No tag of the HIVE for this long when a TIP is overdue: the camera looks elsewhere (s). */
-    private static final double UNSEEN_S = 0.5;
     private final ShotParams params;
     private final TuningView view;
     private final ShotInputs in = new ShotInputs();
@@ -282,10 +280,11 @@ public final class ShotStep {
             }
         }
         if (hives.confidence(hive) > HiveModel.UNKNOWN) { // before that the side is only a start value, not a TIP
-            if (cells.overdue(in.tNowS)) {
-                hives.tipUnseen(hive, nowNs - (long) (UNSEEN_S * 1e9));
+            double seenS = in.tNowS - hives.seenAgeS(hive, nowNs);
+            if (cells.unseenTip(in.tNowS, seenS)) {
+                hives.tipUnseen(hive);
             }
-            cells.update(in.tNowS, hives.audUp(hive), in.hiveMidTip && hives.midTip(hive, nowNs));
+            cells.update(in.tNowS, hives.audUp(hive), in.hiveMidTip && hives.midTip(hive, nowNs), seenS);
         }
         in.tipDue = cells.hold(in.tNowS, m.opModeKind == MatchInputs.Kind.TELEOP, in.timeLeftS);
         if (src.feedWindowOpen || mode.isPreset() || in.target.kind != ShotTarget.KIND_HIVE_CELL) {

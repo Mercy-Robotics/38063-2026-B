@@ -49,6 +49,8 @@ public final class WorldSnapshot {
     /** Our count has the up CELL full: it tips as soon as the last balls land. */
     public boolean tipDue;
     public int ballCount;
+    /** Age of the newest webcam frame (s). */
+    public double frameAgeS = Double.POSITIVE_INFINITY;
     public final double[] ballX = new double[MAX_BALLS];
     public final double[] ballY = new double[MAX_BALLS];
     public final int[] ballKind = new int[MAX_BALLS];
@@ -121,6 +123,7 @@ public final class WorldSnapshot {
             fillPmf[i] = w.fillPmf(i);
         }
         midTip = w.midTip();
+        frameAgeS = w.frameAgeS();
         tipDue = s.shot.nextCell;
         int nb = Math.min(w.ballCount(), MAX_BALLS);
         ballCount = nb;
@@ -285,6 +288,7 @@ partnerPreset = w.partnerPreset().ordinal();
         midTip = o.midTip;
         tipDue = o.tipDue;
         ballCount = o.ballCount;
+        frameAgeS = o.frameAgeS;
         System.arraycopy(o.ballX, 0, ballX, 0, MAX_BALLS);
         System.arraycopy(o.ballY, 0, ballY, 0, MAX_BALLS);
         System.arraycopy(o.ballKind, 0, ballKind, 0, MAX_BALLS);

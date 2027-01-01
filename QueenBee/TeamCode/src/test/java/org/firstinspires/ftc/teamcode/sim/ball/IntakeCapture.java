@@ -17,8 +17,8 @@ public final class IntakeCapture {
     static final double ROLLER_R_M = 0.5 * QbConfig.Intake.ROLLER_DIAMETER_M;
     /** Smallest inward roller surface speed that pulls a ball (m/s) [est]. */
     public static final double MIN_ROLLER_MPS = 0.5;
-    /** Mouth half width (m) [est, VERIFY with the CAD]. */
-    public static final double MOUTH_HALF_WIDTH_M = 0.17;
+    /** Mouth half width (m): the roller's. */
+    public static final double MOUTH_HALF_WIDTH_M = SimTruth.ROLLER_HALF_Y_M;
     /** The robot's half length (m): half the start box. */
     public static final double HALF_LENGTH_M = FieldPoints.ROBOT_LENGTH_MM / 2000.0;
     /** The mouth is open at shovel angles at or above this (deg; STOW 180, GATE 29) [VERIFY SHOVEL-v2]. */
@@ -58,6 +58,28 @@ public final class IntakeCapture {
         double d = ROLLER_R_M + rb;
         double up = SimTruth.ROLLER_Z_M - rb;
         return SimTruth.ROLLER_X_M + Math.sqrt(d * d - up * up);
+    }
+
+    /** Out of a side skirt for a ball at robot-frame (fx, fy), with the mouth open: the direction and the depth. */
+    static boolean outOfSkirt(double fx, double fy, double r, double[] out) {
+        double a = Math.abs(fy);
+        double ex = Math.max(0.0, fx - SimTruth.SKIRT_X_M);
+        double ey = a - Math.max(SimTruth.SKIRT_Y_M, Math.min(HALF_LENGTH_M, a));
+        double e = Math.sqrt(ex * ex + ey * ey);
+        if (e >= r) {
+            return false;
+        }
+        if (e > 1e-9) {
+            out[0] = ex / e;
+            out[1] = Math.signum(fy) * ey / e;
+            out[2] = r - e;
+        } else {                                         // in the thin skirt: out at the nearer face
+            boolean in = a - SimTruth.SKIRT_Y_M < HALF_LENGTH_M - a;
+            out[0] = 0.0;
+            out[1] = in ? -Math.signum(fy) : Math.signum(fy);
+            out[2] = r + Math.min(a - SimTruth.SKIRT_Y_M, HALF_LENGTH_M - a);
+        }
+        return true;
     }
 
     /** From the roller to a ball of radius {@code rb} at robot-frame x and height z (m; negative: pressed in). */

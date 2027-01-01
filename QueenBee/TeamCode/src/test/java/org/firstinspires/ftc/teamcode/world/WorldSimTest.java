@@ -328,8 +328,8 @@ public class WorldSimTest {
         WorldBench b = bench(51);
         b.sim.balls().drain().pollen[1] = 0; // the rear FLOWER, emptied by someone else
         b.start(MatchInputs.Kind.TELEOP);
-        // 0.9 m out from the rear FLOWER, facing it.
-        b.place(FieldConfig.FLOWER_REAR_AXIS_X_M, FieldConfig.FLOWER_REAR_AXIS_Y_M - 0.9, Math.PI / 2.0);
+        // 1.3 m out (past the alignment range) from the rear FLOWER, facing it.
+        b.place(FieldConfig.FLOWER_REAR_AXIS_X_M, FieldConfig.FLOWER_REAR_AXIS_Y_M - 1.3, Math.PI / 2.0);
         b.run(1.0);
         WorldView v = b.model.view();
         assertEquals(FlowerState.RELEASED, v.flowerState(WorldView.FLOWER_OUR_REAR));
@@ -345,7 +345,7 @@ public class WorldSimTest {
         WorldBench b = new WorldBench(Alliance.RED, 51, 25.0, o, PartnerPreset.P1_LEAVE_PARK);
         b.sim.balls().drain().pollen[1] = 0;
         b.start(MatchInputs.Kind.TELEOP);
-        b.place(FieldConfig.FLOWER_REAR_AXIS_X_M, FieldConfig.FLOWER_REAR_AXIS_Y_M - 0.9, Math.PI / 2.0);
+        b.place(FieldConfig.FLOWER_REAR_AXIS_X_M, FieldConfig.FLOWER_REAR_AXIS_Y_M - 1.3, Math.PI / 2.0);
         b.run(1.0);
         double n = b.model.view().flowerPollenMean(WorldView.FLOWER_OUR_REAR);
         System.out.printf(Locale.ROOT, "WORLD empty FLOWER with yellow pipes reads %.2f POLLEN%n", n);

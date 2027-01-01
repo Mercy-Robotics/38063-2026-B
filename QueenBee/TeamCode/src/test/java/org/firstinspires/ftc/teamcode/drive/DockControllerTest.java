@@ -139,6 +139,26 @@ public class DockControllerTest {
         assertEquals(0.0, d.forward(), 0);
     }
 
+    /** The pose's heading went wrong at the FLOWER: the back-off must not push sideways with the shovel under it. */
+    @Test
+    public void theBackOffIsStraightBackWithAWrongHeading() {
+        for (double wrong = -60.0; wrong <= 60.0; wrong += 30.0) {
+            TestView view = new TestView();
+            DockController d = new DockController(new DriveToPose(new AccelCaps(view)));
+            double[] axis = new double[2];
+            Assists.flowerAxis(Alliance.RED, 1, axis);
+            DriveToPoseTest.Plant p = dock(d, axis, DockController.ESTIMATE_DEPTH_M, 1.0, 0.0, 0.0, view, 15.0, false);
+            assertTrue(d.docked());
+            double h = p.h + Math.toRadians(wrong);
+            for (int i = 0; i < 5; i++) {
+                d.step(p.x, p.y, h, 0.0, 0.0, 0.0, 0.02, Double.NaN, true, true, 2.0);
+            }
+            assertSame(DockController.State.BACK_OFF, d.state());
+            assertTrue("backward", d.forward() < 0.0);
+            assertEquals("no sideways push at " + wrong, 0.0, d.left(), 1e-9);
+        }
+    }
+
     @Test
     public void anEarlyHitRetriesOnceThenRefuses() {
         TestView view = new TestView();

@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.auto.exec;
 
+import org.firstinspires.ftc.teamcode.world.WorldView;
 import org.firstinspires.ftc.teamcode.RobotState;
 import org.firstinspires.ftc.teamcode.auto.plan.AutoDirector;
 import org.firstinspires.ftc.teamcode.auto.plan.Horizon;
@@ -206,6 +207,9 @@ public final class AutoRequestSource implements RequestSource {
 
     /** No tracked ball where the shovel swings: ahead of the front face, as far as it reaches plus a ball. */
     private boolean sweepClear() {
+        if (!(snap.frameAgeS < WorldView.FRAME_FRESH_S)) {
+            return false; // no ball seen without a camera is not "no ball"
+        }
         double c = StrictMath.cos(snap.headingRad);
         double s = StrictMath.sin(snap.headingRad);
         for (int i = 0; i < snap.ballCount; i++) {

@@ -27,9 +27,9 @@ public final class LocScenarios {
     public static final double ROUTE_HEADING = -StrictMath.PI / 2.0;
     /** Route row (m): 0.75 m short of the red audience tag row, so the tags stay in view. */
     public static final double ROUTE_Y = FieldConfig.FIELD_SIZE_M / 2.0 - FieldConfig.HIVE_TAG_ROW_UP_OUT_M - 0.75;
-    /** The route's x span (F, m), centered on the red HIVE. */
-    public static final double ROUTE_X0 = FieldConfig.HIVE_RED_CENTER_X_M - 0.9;
-    public static final double ROUTE_X1 = FieldConfig.HIVE_RED_CENTER_X_M + 0.9;
+    /** The route's x span (F, m): it ends in view of the red HIVE. The blue one, rear side up, shows the audience no tag. */
+    public static final double ROUTE_X0 = FieldConfig.HIVE_RED_CENTER_X_M + 1.6;
+    public static final double ROUTE_X1 = FieldConfig.HIVE_RED_CENTER_X_M - 0.2;
     /** The second leg (m), toward the red wall so the front sensor reads it close. */
     public static final double ROUTE_L_DROP_M = 0.35;
     /** INIT before START: 6 s, room for a handled confirm, a zero, and the R2 nudge 3 s later. */
@@ -480,8 +480,8 @@ public final class LocScenarios {
                 w.tagCamera.blind(t, t + 3.0);
                 break;
             case HIVE_TIP:
-                // The blue HIVE's audience tags are in view 1.5 s after START on the L route.
-                w.hives.tip(HivePlant.BLUE, (long) (t * 1e9));
+                // The red HIVE's tags are in view 1.5 s after START on the L route.
+                w.hives.tip(HivePlant.RED, (long) (t * 1e9));
                 break;
             case LL_REBOOT:
                 w.tagCamera.reboot(t, t + 2.0);
