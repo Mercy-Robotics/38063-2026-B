@@ -68,6 +68,25 @@ public class ParkSpotsTest {
     }
 
     @Test
+    public void besideACenteredRobotItStaysOnItsOwnSide() {
+        double[] p = new double[3];
+        double mid = ParkSpots.redY(ParkSpots.MID);
+        for (Alliance a : Alliance.values()) {
+            double flip = a == Alliance.BLUE ? -1.0 : 1.0;
+            for (int side = -1; side <= 1; side += 2) {
+                for (double off : new double[] {-0.02, 0.0, 0.02}) {
+                    double y = FieldFrames.HALF_M + flip * (mid + off - FieldFrames.HALF_M);
+                    ParkSpots.beside(a, 0.3, y, y + flip * side * 0.5, 0.0, p);
+                    assertTrue(a + ", centered", flip * side * (p[1] - y) > 0.0);
+                    double far = FieldFrames.HALF_M + flip * (mid + side * 0.1 - FieldFrames.HALF_M);
+                    ParkSpots.beside(a, 0.3, far, far + flip * side * 0.5, 0.0, p);
+                    assertTrue(a + ", the roomier side", flip * side * (p[1] - far) < 0.0);
+                }
+            }
+        }
+    }
+
+    @Test
     public void theFallbackStopsAtTheZoneEdgeStillPartlyIn() {
         double[] p = new double[3];
         for (Alliance a : Alliance.values()) {

@@ -5,7 +5,8 @@ import org.firstinspires.ftc.teamcode.logging.LogFields;
 import org.firstinspires.ftc.teamcode.logging.LogRecord;
 
 /**
- * OpMode phase, kind, and alliance, plus the start-pose seed request and AUTO's turret zero. Nothing moves in INIT.
+ * OpMode phase, kind, and alliance, plus the start-pose seed request and AUTO's turret zero and FLOWER pulls. Nothing
+ * moves in INIT.
  * {@code Robot} copies the last {@code seedPose} request in before logging and applies it once when {@code seedSeq}
  * changes, so a robot log replays with no setup.
  */
@@ -33,6 +34,18 @@ public final class MatchInputs implements LogFields {
     public double turretCarryOffsetCounts;
     public long turretCarryRaw;
     public long turretCarryNs;
+    /** TeleOp: AUTO's {@code FlowerBelief.Carry} masks; both 0 = none, or too old. */
+    public int flowersPulled;
+    public int flowersLeft;
+    /** TeleOp: the thirds of a POLLEN AUTO left in our up CELL; below 0 = unknown. */
+    public int cellThirds = -1;
+    /** TeleOp: the balls AUTO left aboard; below 0 = unknown, or too old. */
+    public int heldCount = -1;
+    /** TeleOp: how many loose balls AUTO hands over in {@link #looseBalls}; below 0 = no hand-over. */
+    public int looseCount = -1;
+    /** Each ball as {@code BallTracker.pack} makes it. */
+    public final int[] looseBalls = new int[MAX_LOOSE];
+    public static final int MAX_LOOSE = 24;
 
     @Override
     public void write(LogRecord r) {
@@ -49,6 +62,12 @@ public final class MatchInputs implements LogFields {
         r.putDouble(turretCarryOffsetCounts);
         r.putLong(turretCarryRaw);
         r.putLong(turretCarryNs);
+        r.putInt(flowersPulled);
+        r.putInt(flowersLeft);
+        r.putInt(cellThirds);
+        r.putInt(heldCount);
+        r.putInt(looseCount);
+        r.putInts(looseBalls, MAX_LOOSE);
     }
 
     @Override
@@ -66,5 +85,11 @@ public final class MatchInputs implements LogFields {
         turretCarryOffsetCounts = r.getDouble();
         turretCarryRaw = r.getLong();
         turretCarryNs = r.getLong();
+        flowersPulled = r.getInt();
+        flowersLeft = r.getInt();
+        cellThirds = r.getInt();
+        heldCount = r.getInt();
+        looseCount = r.getInt();
+        r.getInts(looseBalls, MAX_LOOSE);
     }
 }
