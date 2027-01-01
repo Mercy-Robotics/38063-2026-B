@@ -42,6 +42,7 @@ blocks).
 ## 2. Shot calibration
 
 `Shot.CAL_STAGE` starts at 0. AUTO_SCORE and AUTO will not fire until it reaches 2.
+No automatic shot is fired more than 1.5 s after the last AprilTag fix (`ShotParams.fixMaxAgeS`), or before the first one.
 
 | Stage | Do | Sets (in `QbTuning.Shot` or `ShotParams`) |
 |---|---|---|

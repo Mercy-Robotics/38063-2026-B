@@ -109,6 +109,19 @@ public class HealthReportTest {
         assertEquals(HealthReport.Level.FATAL, r.get(0).level);
     }
 
+    @Test
+    public void anUncalibratedShotIsSaidBeforeTheMatch() {
+        HealthReport r = new HealthReport();
+        r.addConfigLines(new TuningShadow());
+        boolean said = false;
+        for (int i = 0; i < r.size(); i++) {
+            said |= r.get(i).line().startsWith("Shot not calibrated: AUTO will not shoot");
+        }
+        assertTrue(said);
+        assertTrue(r.startAllowed());
+        assertNull(r.addShotCalibrationWarning(2));
+    }
+
     /** A tuning root with every bench calibration measured. */
     public static final class Measured {
         public static final class Count {
