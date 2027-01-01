@@ -22,6 +22,8 @@ public final class LocFrame {
     public MatchInputs match;
     /** The turret zero is valid, so the camera yaw is known. */
     public boolean turretZeroValid;
+    /** False: a re-home found the zero with nothing to check it. Its tags check it, and do not move the pose. */
+    public boolean turretZeroChecked = true;
     /** The lift zero is known, so the camera height is known. */
     public boolean liftZeroKnown;
     /** The Expansion Hub link is lost: the lift encoder and the right and rear wall sensors with it. */

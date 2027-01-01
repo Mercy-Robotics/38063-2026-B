@@ -14,7 +14,7 @@ import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
  * predicted count, is FAULT at once: the encoder is dead, or the turret is still blocked. So is a lost old angle: no
  * stop could be told from an obstacle.</li>
  * <li>SET (one loop), then BACK_OFF to {@link #backoffTargetRad}.</li>
- * <li>VERIFY: aim and shots resume; a large tag residual makes the zero INVALID again.</li>
+ * <li>VERIFY: aim and shots resume. Here and later, a large tag residual makes the zero INVALID again.</li>
  * </ul>
  * Each try has a timeout. After {@link #maxTries} failed tries it is FAULT for the OpMode.
  */
@@ -43,7 +43,7 @@ public final class TurretRehome {
         public boolean liftInSweepBand;
         public boolean g403;
         public boolean afterEnd;
-        /** The camera yaw residual (rad); NaN with no tag in view. */
+        /** The turret's error by the tags (rad), filtered over frames; NaN when they can't tell. */
         public double tagResidualRad = Double.NaN;
     }
 
@@ -68,7 +68,11 @@ public final class TurretRehome {
     public double predictWindowRad = 0.035;
     public double suspectBackoffRad = 0.262;
     public double backoffTargetRad = -3.229;
-    public double tagResidualRad = 0.052;
+    /**
+     * 6 deg: a good zero is within 2 deg of spread plus the heading's error, and a larger error than this must not pass
+     * with 10 deg between the soft limit and the stop. VERIFY
+     */
+    public double tagResidualRad = 0.105;
     public double verifyWindowS = 5.0;
     public int maxTries = 2;
     public double timeoutMarginS = 1.0;
@@ -122,6 +126,11 @@ public final class TurretRehome {
             event = Event.FAULT;
             return;
         }
+        if (in.zeroValid && Math.abs(in.tagResidualRad) > tagResidualRad) {
+            failTry(in.tS);
+            event = Event.MISMATCH; // on the last try too: the zero must go
+            return;
+        }
         switch (state) {
             case IDLE:
                 if (!in.zeroValid) {
@@ -155,18 +164,19 @@ public final class TurretRehome {
                 if (!in.zeroValid) {
                     // the jump watch lost it again: a fresh wait
                     go(SuperState.Rehome.WAIT_SAFE, in.tS);
-                } else if (!Double.isNaN(in.tagResidualRad) && Math.abs(in.tagResidualRad) > tagResidualRad) {
-                    event = Event.MISMATCH;
-                    failTry(in.tS);
                 } else if (in.tS - stateSinceS >= verifyWindowS - 1e-9) {
                     go(SuperState.Rehome.IDLE, in.tS);
-                    tries = 0;
                     suspectUsed = false;
                 }
                 break;
             default:
                 break;
         }
+    }
+
+    /** The tags agree with the new zero. */
+    public void tagsAgree() {
+        tries = 0;
     }
 
     private boolean safe(In in) {

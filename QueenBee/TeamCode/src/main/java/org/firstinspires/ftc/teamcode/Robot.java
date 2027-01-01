@@ -409,6 +409,7 @@ public final class Robot {
         PoseState p = state.loc;
         QbLocalizer q = loc.localizer();
         LocSignals sig = loc.signals();
+        state.turretResidRad = q.tagOut().turretResidRad;
         state.xM = p.xM;
         state.yM = p.yM;
         state.headingRad = p.headingRad;
@@ -590,6 +591,9 @@ public final class Robot {
         }
         if (teleop != null) {
             teleop.outputs(inputs, state, ctx, outputs.gamepad, outputs.led);
+        }
+        if (superstructure != null) {
+            loc.setTurretZeroChecked(superstructure.zero.checked());
         }
         if (sup != SuperStep.NONE) {
             SuperState s = state.sup;

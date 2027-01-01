@@ -421,4 +421,124 @@ public class SuperstructureRegressionTest {
         assertTrue(Double.isNaN(c.clampHood(hood, hood, 0.0, Double.NaN, Double.NaN, ShovelPose.STOW)));
         assertFalse(c.shovelAllowed(ShovelPose.STOW, ShovelPose.STOW, 0.0, 0.0, Double.NaN, hood));
     }
+
+    /** A turret with real stops and a low obstacle, re-homed after a count jump; {@code sendTo190} drives it after. */
+    private static final class LostTurret {
+        final SuperRig r = new SuperRig();
+        final double low;
+        double deg = 40.0;
+        /** The counts of the true 0 deg, which the robot does not know. */
+        double zeroCounts = 5000.0;
+        /** The largest power that pushed on the +200 deg stop. */
+        double highStopPower;
+        double peakPower;
+
+        LostTurret(double shortDeg) {
+            low = -200.0 + shortDeg;
+            r.in.match.phase = MatchInputs.Phase.RUNNING;
+            r.in.match.started = true;
+            r.sup.zero.confirmAtStop(0);
+            r.req.ask(Goal.IDLE, Requests.Source.DRIVER);
+            count(0.0);
+            loop(); // the jump
+            for (int k = 0; k < 3000 && !(r.sup.zero.valid() && !r.sup.rehome.ownsTurret()); k++) {
+                loop();
+            }
+            assertTrue("no re-home", r.sup.zero.valid());
+        }
+
+        private void count(double rate) {
+            r.in.turret.rawCounts = Math.round(zeroCounts + deg * TurretZero.COUNTS_PER_RAD * Math.PI / 180.0);
+            r.in.turret.rawCountsPerS = rate * TurretZero.COUNTS_PER_RAD * Math.PI / 180.0;
+        }
+
+        void loop() {
+            r.loop();
+            move(r.out.turret.power);
+        }
+
+        private void move(double power) {
+            double next = deg + power * QbConfig.Turret.SERVO_TOP_SPEED_DEG_PER_S * SuperRig.DT;
+            if (next >= 200.0) {
+                highStopPower = Math.max(highStopPower, power);
+            }
+            peakPower = Math.max(peakPower, power);
+            next = Math.max(low, Math.min(200.0, next));
+            double rate = (next - deg) / SuperRig.DT;
+            deg = next;
+            count(rate);
+        }
+
+        /** 12 s toward +190 deg by the robot's own zero, through 20 deg so it goes that way round. */
+        void sendTo190() {
+            for (int k = 0; k < 600; k++) {
+                r.sup.mech.turret.hold(Math.toRadians(k < 300 ? 20.0 : 190.0));
+                TurretZero z = r.sup.zero;
+                z.update(r.in.turret.rawCounts, true, 0.0, 0.0, SuperRig.DT);
+                r.sup.mech.turret.provenRad = z.provenRad();
+                move(r.sup.mech.turret.update(r.in.turret.rawCounts, z.offsetCounts(), r.in.turret.rawCountsPerS,
+                        z.valid(), 12.0, SuperRig.DT));
+            }
+        }
+    }
+
+    @Test
+    public void anObstacleTakenForTheStopNeverSlamsTheOtherStop() {
+        for (double shortDeg : new double[] {12.0, 20.0, 60.0, 120.0}) {
+            LostTurret t = new LostTurret(shortDeg);
+            assertFalse(t.r.sup.zero.checked());
+            t.sendTo190();
+            assertTrue(shortDeg + " deg: it never went there", t.deg > 199.0);
+            assertTrue(shortDeg + " deg: power " + t.highStopPower, t.highStopPower <= 0.2 + 1e-9);
+        }
+    }
+
+    @Test
+    public void theTagsThrowOutAZeroFoundOnAnObstacle() {
+        for (double shortDeg : new double[] {20.0, 60.0, 120.0}) {
+            LostTurret t = new LostTurret(shortDeg);
+            for (int k = 0; k < 400; k++) { // also after the 5 s of VERIFY
+                t.loop();
+            }
+            t.r.state.turretResidRad = Math.toRadians(shortDeg);
+            t.loop();
+            assertFalse(shortDeg + " deg", t.r.sup.zero.valid());
+            t.r.state.turretResidRad = Double.NaN;
+            for (int k = 0; k < 3000 && !t.r.sup.zero.valid(); k++) {
+                t.loop();
+            }
+            // the obstacle is still there, and the tags are seen while it backs off
+            t.r.state.turretResidRad = Math.toRadians(shortDeg);
+            t.loop();
+            t.r.state.turretResidRad = Double.NaN;
+            t.loop();
+            assertFalse(shortDeg + " deg, again", t.r.sup.zero.valid());
+            assertTrue(t.r.sup.rehome.faulted());
+            assertEquals(0.0, t.r.out.turret.power, 0.0);
+        }
+    }
+
+    @Test
+    public void theTagsConfirmAGoodZeroAndGiveItFullPower() {
+        LostTurret t = new LostTurret(0.0);
+        t.r.state.turretResidRad = Math.toRadians(2.5);
+        t.loop();
+        assertTrue(t.r.sup.zero.valid());
+        assertTrue(t.r.sup.zero.checked());
+        t.peakPower = 0.0;
+        t.sendTo190();
+        assertEquals(190.0, t.deg, 1.0);
+        assertEquals("never on the stop", 0.0, t.highStopPower, 0.0);
+        assertTrue("full power", t.peakPower > 0.5);
+    }
+
+    /** Where the turret has already been, it turns at full power before any tag. */
+    @Test
+    public void anUncheckedZeroKeepsFullPowerInTheProvenRange() {
+        LostTurret t = new LostTurret(0.0);
+        t.peakPower = 0.0;
+        t.sendTo190();
+        assertEquals("slower, but it gets there", 190.0, t.deg, 1.0);
+        assertTrue("full power", t.peakPower > 0.5);
+    }
 }

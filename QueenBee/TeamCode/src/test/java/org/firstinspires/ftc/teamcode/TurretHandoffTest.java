@@ -56,6 +56,7 @@ public class TurretHandoffTest {
         parts.script.match.phase = MatchInputs.Phase.RUNNING;
         parts.script.match.started = true;
         zero(auto).setFromRehome(STOP_RAW);
+        zero(auto).confirmByTags();
         parts.script.turret.rawCounts = END_RAW;
         loops(auto, 5);
         assertTrue(zero(auto).valid());

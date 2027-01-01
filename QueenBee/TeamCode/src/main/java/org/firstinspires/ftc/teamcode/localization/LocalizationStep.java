@@ -374,6 +374,11 @@ public final class LocalizationStep {
         ownLiftZeroCounts = liftZeroCounts;
     }
 
+    /** {@link LocFrame#turretZeroChecked}, for the next loop. */
+    public void setTurretZeroChecked(boolean checked) {
+        frame.turretZeroChecked = checked;
+    }
+
     /** The TeleOp INIT confirm with no start pose. Ignored after START; one with a start pose goes through a seed. */
     public void initConfirm() {
         confirmPending = true;

@@ -12,7 +12,9 @@ import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
  * makes the zero INVALID. A blocked turret looks the same, so one re-home follows: it must move the count, and find the
  * stop where the old zero says it is. That keeps the old zero. A jump in between loses the old zero.</li>
  * <li>Hand-off from AUTO to TeleOp through {@link Carry}.</li>
- * <li>Re-home: {@link TurretRehome} found the stop after START.</li>
+ * <li>Re-home: {@link TurretRehome} found the stop after START. With no old zero to match it may have been an obstacle,
+ * so the zero is not {@link #checked} until the tags agree. The real angle is then never below {@link #angleRad}, so only
+ * the +200 deg stop can come early: see {@link #provenRad}.</li>
  * </ul>
  */
 public final class TurretZero {
@@ -73,6 +75,9 @@ public final class TurretZero {
     private double offsetCounts;
     private long lastRaw;
     private boolean haveLastRaw;
+    private boolean checked;
+    /** The highest count the turret was at since the last jump. */
+    private long highRaw;
     private double lastVelRadPerS;
     private double lastCommand;
     /** Power moved no counts, and the zero was not set since. */
@@ -98,7 +103,9 @@ public final class TurretZero {
     public void setFromRehome(long raw) {
         double old = offsetCounts;
         boolean keep = stuck && oldGood;
+        boolean keepChecked = keep && checked;
         setAtStop(raw, Source.REHOMED, Event.REHOMED);
+        checked = keepChecked;
         if (keep) {
             offsetCounts = old;
         }
@@ -112,8 +119,24 @@ public final class TurretZero {
         stuck = false;
         encoderDead = false;
         pushS = 0.0;
+        checked = true;
+        highRaw = haveLastRaw ? Math.max(highRaw, raw) : raw;
         lastRaw = raw;
         haveLastRaw = true;
+    }
+
+    /** The tags agree with the zero. */
+    public void confirmByTags() {
+        checked = true;
+    }
+
+    public boolean checked() {
+        return checked;
+    }
+
+    /** Free travel is proven up to this angle (rad): all of it once {@link #checked}, else what the turret has reached. */
+    public double provenRad() {
+        return checked ? Double.POSITIVE_INFINITY : (highRaw - offsetCounts) / COUNTS_PER_RAD;
     }
 
     public void invalidate() {
@@ -142,6 +165,7 @@ public final class TurretZero {
         if (Math.abs(rawNow - c.lastRaw) <= handoffRawTolCounts) {
             offsetCounts = c.offsetCounts;
             state = State.VALID;
+            checked = true;
             source = Source.HANDOFF;
             event = Event.HANDOFF_ACCEPTED;
         }
@@ -153,7 +177,7 @@ public final class TurretZero {
         if (c == null) {
             return;
         }
-        c.valid = state == State.VALID && haveLastRaw;
+        c.valid = state == State.VALID && haveLastRaw && checked;
         c.offsetCounts = offsetCounts;
         c.lastRaw = lastRaw;
         c.writtenNs = nowNs;
@@ -170,6 +194,7 @@ public final class TurretZero {
         if (!rawValid) {
             return;
         }
+        highRaw = haveLastRaw ? Math.max(highRaw, raw) : raw;
         if (haveLastRaw) {
             double dt = dtS > 0.0 && !Double.isNaN(dtS) ? dtS : 0.0;
             double maxMove = maxRadPerS * dt * COUNTS_PER_RAD + jumpMarginCounts;
@@ -177,6 +202,7 @@ public final class TurretZero {
             if (Math.abs(move) > maxMove) {
                 stuckRaw = raw; // a jump is no motion
                 oldGood = false;
+                highRaw = raw;
                 boolean still = Math.abs(lastVelRadPerS) <= stillRadPerS && Math.abs(lastCommand) <= stillPower;
                 if (Math.abs(raw) <= zeroRawTolCounts && still) {
                     // a reset to about 0 while still: the last raw count maps to the same angle

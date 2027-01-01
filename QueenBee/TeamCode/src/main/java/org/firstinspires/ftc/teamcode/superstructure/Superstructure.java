@@ -231,6 +231,7 @@ public final class Superstructure implements SuperStep {
         }
         zero.update(raw, rawValid, in.turret.rawCountsPerS / TURRET_CPR, lastTurretCmd, dt);
         double turretNow = zero.valid() && rawValid ? zero.angleRad(raw) : Double.NaN;
+        rehomeArgs.tagResidualRad = state.turretResidRad;
         fillRehome(in, s, started, raw, rawValid, turretNow, t, dt);
         rehome.update(rehomeArgs);
         if (rehome.setNow()) {
@@ -241,7 +242,11 @@ public final class Superstructure implements SuperStep {
         if (rehome.event() == TurretRehome.Event.MISMATCH) {
             zero.invalidate();
             turretNow = Double.NaN;
+        } else if (zero.valid() && !Double.isNaN(state.turretResidRad)) {
+            zero.confirmByTags();
+            rehome.tagsAgree();
         }
+        mech.turret.provenRad = zero.provenRad();
         publishZero(s);
 
         // the driver's reverse hold is the jam tool: it clears that motor's fault
