@@ -3,6 +3,7 @@ package org.firstinspires.ftc.teamcode.perception;
 import java.util.Arrays;
 
 import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
+import org.firstinspires.ftc.teamcode.game.FieldFrames;
 import org.firstinspires.ftc.teamcode.io.WebcamInputs;
 import org.firstinspires.ftc.teamcode.world.BallKind;
 import org.firstinspires.ftc.teamcode.world.WorldTable;
@@ -234,7 +235,7 @@ public final class BallTracker {
     }
 
     private static double clampField(double v, double r) {
-        return Math.max(r, Math.min(StaticMap.SIZE_M - r, v));
+        return Math.max(FieldFrames.WALL_LOW_M + r, Math.min(FieldFrames.WALL_HIGH_M - r, v));
     }
 
     private int associate(double nowS) {

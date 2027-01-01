@@ -134,8 +134,8 @@ public final class StaticKeepOuts {
 
     /** (x, y) is at least {@code margin} inside the rails. */
     public static boolean insideField(double x, double y, double margin) {
-        double lo = FieldConfig.FIELD_RAIL_INSET_M + margin;
-        double hi = FieldFrames.SIZE_M - FieldConfig.FIELD_RAIL_INSET_M - margin;
+        double lo = FieldFrames.WALL_LOW_M + margin;
+        double hi = FieldFrames.WALL_HIGH_M - margin;
         return x >= lo && x <= hi && y >= lo && y <= hi;
     }
 }

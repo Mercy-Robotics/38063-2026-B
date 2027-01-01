@@ -3,6 +3,7 @@ package org.firstinspires.ftc.teamcode.shot;
 import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.firstinspires.ftc.teamcode.game.BallType;
+import org.firstinspires.ftc.teamcode.game.FieldFrames;
 
 /**
  * The fire gate: one loop's permit for one ball, with every refusal named. {@code FireMachine} turns a permit into one
@@ -368,8 +369,9 @@ public final class FireGate {
             out.block(FireReason.NO_BALL_STAGED);
         }
         if (s.feasible) {
-            double size = FieldConfig.FIELD_SIZE_M;
-            if (!(s.releaseX >= 0.0 && s.releaseX <= size && s.releaseY >= 0.0 && s.releaseY <= size)) {
+            double lo = FieldFrames.WALL_LOW_M;
+            double hi = FieldFrames.WALL_HIGH_M;
+            if (!(s.releaseX >= lo && s.releaseX <= hi && s.releaseY >= lo && s.releaseY <= hi)) {
                 out.block(FireReason.OUTSIDE_ENVELOPE, FireReasons.SUB_RELEASE_OUTSIDE);
             }
         }

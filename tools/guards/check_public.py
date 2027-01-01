@@ -12,7 +12,8 @@ official field CAD. The pinned Kinetic copy only warns.
 The number check runs only where the local inventory sits beside the repo (../proposal/h/field/); its numbers are never
 written into the repo. A number matches at its own precision with 4 or more significant digits (inches, mm, m; cm and ft
 when written; corner-frame forms with 5, or 4 with a unit), unless it is a game-manual value or allowed in its file and
-context. Integers and 3-digit roundings count only with a length unit, mostly against the named dimensions.
+context. Integers and 3-digit roundings count only with a length unit, mostly against the named dimensions. The official
+field sizes' own files (OFFICIAL_SIZE_FILES), which name each source, skip the number check.
 """
 
 import bisect
@@ -131,6 +132,9 @@ ALLOWED_IN_CONTEXT = {
     "5ef6fdf32513aa7c": [(("*/config/QbTuning.java", "*/config/TuningCeilingsTest.java", "data/carried.json", "data/queen-bee.json", "data/cad-record.md"),
                           r"GripForce|wheel|FULL_POWER_SPEED", "the drive wheel diameter in mm (a vendor part)")],
 }
+# Official field sizes may be public with their source named: data/field.json and what is generated from it alone.
+OFFICIAL_SIZE_FILES = ("data/field.json", "QueenBee/TeamCode/src/main/java/*/config/generated/FieldConfig.java",
+                       "docs/config-report.md")
 # The pinned Kinetic copy: reported, not failed (the fix is upstream in Kinetic, then a re-pin).
 WARN_ONLY_PREFIXES = ("QueenBee/TeamCode/src/main/java/com/kinetic/",)
 # FieldLab's byte copy of the pinned Kinetic copy: checked through its QueenBee twin.
@@ -528,7 +532,7 @@ def _scan_text(path, text, inventory, warnings, twin_equal=None):
                 warnings += ["%s:%d: %s (FieldLab Kinetic copy that differs from QueenBee's)" % (path, line, msg)
                              for line, msg in check_field_numbers(text, inventory, path)]
         return found
-    if inventory:
+    if inventory and not any(fnmatch.fnmatch(path, p) for p in OFFICIAL_SIZE_FILES):
         numbers = check_field_numbers(text, inventory, path)
         if numbers and path.startswith(WARN_ONLY_PREFIXES) and warnings is not None:
             warnings += ["%s:%d: %s (pinned Kinetic copy: a Kinetic upstream item; never edit the copy, "

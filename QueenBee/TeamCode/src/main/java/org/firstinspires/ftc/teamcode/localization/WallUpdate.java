@@ -3,6 +3,7 @@ package org.firstinspires.ftc.teamcode.localization;
 import java.util.Arrays;
 import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
+import org.firstinspires.ftc.teamcode.game.FieldFrames;
 import org.firstinspires.ftc.teamcode.io.WallSensorInputs;
 import org.firstinspires.ftc.teamcode.math.Angles;
 import org.firstinspires.ftc.teamcode.math.Kalman3;
@@ -90,6 +91,8 @@ public final class WallUpdate {
     private final double[] dirY = new double[FACES];
     private final double halfConeRad;
     private final double size;
+    private final double lowFace = FieldFrames.WALL_LOW_M;
+    private final double highFace = FieldFrames.WALL_HIGH_M;
 
     // per-face state
     private final int[] wallOf = {-1, -1, -1, -1};
@@ -255,8 +258,8 @@ public final class WallUpdate {
         double hi = Math.max(a, b);
         // the wall spans the coordinate t . q over its length: [min, max] of its two ends
         boolean sideWall = gWall == WALL_RED || gWall == WALL_BLUE;
-        double e0 = sideWall ? tx * wallX(gWall) : ty * wallY(gWall);
-        double e1 = sideWall ? tx * wallX(gWall) + ty * size : tx * size + ty * wallY(gWall);
+        double e0 = sideWall ? tx * wallX(gWall) + ty * lowFace : tx * lowFace + ty * wallY(gWall);
+        double e1 = sideWall ? tx * wallX(gWall) + ty * highFace : tx * highFace + ty * wallY(gWall);
         if (lo < Math.min(e0, e1) || hi > Math.max(e0, e1)) {
             return RejectReason.CONE_HITS_CORNER;
         }
@@ -450,7 +453,7 @@ public final class WallUpdate {
         gWall = best;
         gNx = normalX(best);
         gNy = normalY(best);
-        gW = best == WALL_BLUE || best == WALL_REAR ? size : 0.0;
+        gW = best == WALL_BLUE || best == WALL_REAR ? highFace : -lowFace; // n . q on the face
         gD = gW - (gNx * gLensWx + gNy * gLensWy);
         gCos = bestDot;
         double tx = -gNy;
@@ -502,11 +505,11 @@ public final class WallUpdate {
     }
 
     private double wallX(int w) {
-        return w == WALL_BLUE ? size : 0.0;
+        return w == WALL_BLUE ? highFace : lowFace;
     }
 
     private double wallY(int w) {
-        return w == WALL_REAR ? size : 0.0;
+        return w == WALL_REAR ? highFace : lowFace;
     }
 
     public static double normalX(int w) {

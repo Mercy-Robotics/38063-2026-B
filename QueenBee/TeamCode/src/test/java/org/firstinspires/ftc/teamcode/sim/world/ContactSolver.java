@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.sim.world;
 
+import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
+
 /**
  * A 2D rigid-body contact solver: oriented boxes (robots, HIVE legs and foot bars), static circles (FLOWER pipes), and the
  * four walls as half-planes; sequential impulses with Coulomb friction and restitution, then a position projection that
@@ -13,7 +15,7 @@ package org.firstinspires.ftc.teamcode.sim.world;
 public final class ContactSolver {
     private static final int MAX_BODIES = 24;
     private static final int MAX_CONTACTS = 128;
-    /** x = 0 (the red alliance wall), x = size, y = 0 (the audience wall), y = size. */
+    /** The wall faces at low x (the red alliance wall), high x, low y (the audience wall), and high y. */
     private static final int WALL_X0 = -1;
     private static final int WALL_XS = -2;
     private static final int WALL_Y0 = -3;
@@ -341,21 +343,22 @@ public final class ContactSolver {
     }
 
     private void wallContacts(int i) {
-        double size = fieldSizeM;
+        double lo = FieldConfig.FIELD_RAIL_INSET_M;
+        double hi = fieldSizeM - lo;
         for (int c = 0; c < 4; c++) {
             double lx = (c & 1) == 0 ? -hx[i] : hx[i];
             double ly = (c & 2) == 0 ? -hy[i] : hy[i];
             double px = x[i] + cs[i] * lx - sn[i] * ly;
             double py = y[i] + sn[i] * lx + cs[i] * ly;
-            if (px < 0.0) {
-                add(WALL_X0, i, 1.0, 0.0, px, py, -px, wallFriction);
-            } else if (px > size) {
-                add(WALL_XS, i, -1.0, 0.0, px, py, px - size, wallFriction);
+            if (px < lo) {
+                add(WALL_X0, i, 1.0, 0.0, px, py, lo - px, wallFriction);
+            } else if (px > hi) {
+                add(WALL_XS, i, -1.0, 0.0, px, py, px - hi, wallFriction);
             }
-            if (py < 0.0) {
-                add(WALL_Y0, i, 0.0, 1.0, px, py, -py, wallFriction);
-            } else if (py > size) {
-                add(WALL_YS, i, 0.0, -1.0, px, py, py - size, wallFriction);
+            if (py < lo) {
+                add(WALL_Y0, i, 0.0, 1.0, px, py, lo - py, wallFriction);
+            } else if (py > hi) {
+                add(WALL_YS, i, 0.0, -1.0, px, py, py - hi, wallFriction);
             }
         }
     }

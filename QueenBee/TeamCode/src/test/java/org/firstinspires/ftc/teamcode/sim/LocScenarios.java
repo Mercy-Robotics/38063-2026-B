@@ -462,7 +462,7 @@ public final class LocScenarios {
 
     /** {@link #fusion(Fusion, long, SimKineticPort)} with {@code QbTuning.Loc.EST_MODE} = {@code estMode}. */
     public static LocRun fusion(Fusion f, long seed, SimKineticPort kinetic, int estMode) {
-        SimWorld.Options o = new SimWorld.Options().seed(seed).estMode(estMode);
+        SimWorld.Options o = new SimWorld.Options().seed(seed).estMode(estMode).hives(true, true);
         LocRun run = locRoute(o, lShape(), false, kinetic);
         SimWorld w = run.world();
         double t = LocRun.startS(INIT_LOOPS) + FUSION_AT_AFTER_START_S;
@@ -667,7 +667,7 @@ public final class LocScenarios {
     /** {@link #locMatch(long, SimKineticPort)} with {@code QbTuning.Loc.EST_MODE} = {@code estMode} ({@link ModeCompare}). */
     public static LocRun locMatch(long seed, SimKineticPort kinetic, int estMode) {
         SplittableRandom rnd = new SplittableRandom(seed ^ 0x5DEECE66DL);
-        SimWorld.Options o = new SimWorld.Options().seed(seed).pinpointScaleError(0.01).estMode(estMode);
+        SimWorld.Options o = new SimWorld.Options().seed(seed).pinpointScaleError(0.01).estMode(estMode).hives(true, true);
         LocRun run = locRoute(o, lShape(), true, kinetic);
         SimWorld w = run.world();
         double s0 = LocRun.startS(INIT_LOOPS);

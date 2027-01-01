@@ -40,12 +40,13 @@ public class AllianceSymmetryTest {
         int held;
         boolean up;
         boolean partner;
+        boolean noBalls;
         double timeLeftS = 100.0;
 
         @Override
         public String toString() {
             return "at " + x + ", " + y + " held " + held + " audienceUp " + up + " partner " + partner + " left "
-                    + timeLeftS;
+                    + timeLeftS + (noBalls ? " no balls" : "");
         }
 
         WorldSnapshot snapshot(boolean blue, boolean redFrame, Horizon horizon, double tS) {
@@ -60,7 +61,7 @@ public class AllianceSymmetryTest {
                 w.ballConf[i] = 1.0;
                 w.ballSource[i] = WorldView.SOURCE_SEEN;
             }
-            w.ballCount = balls.length;
+            w.ballCount = noBalls ? 0 : balls.length;
             if (partner) {
                 w.robotX[0] = blue ? S - 0.9 : 0.9;
                 w.robotY[0] = blue ? S - 2.0 : 2.0;
@@ -94,7 +95,7 @@ public class AllianceSymmetryTest {
         double[][] poses = {{0.9, 1.8, 0.3}, {0.6, 0.6, 2.0}, {1.2, 3.0, -1.2}};
         for (double[] p : poses) {
             for (int held : new int[] {0, 2, 4}) {
-                for (int flags = 0; flags < 4; flags++) {
+                for (int flags = 0; flags < 8; flags++) {
                     Case c = new Case();
                     c.x = p[0];
                     c.y = p[1];
@@ -102,6 +103,7 @@ public class AllianceSymmetryTest {
                     c.held = held;
                     c.up = (flags & 1) != 0;
                     c.partner = (flags & 2) != 0;
+                    c.noBalls = (flags & 4) != 0;
                     all.add(c);
                 }
             }
@@ -137,8 +139,8 @@ public class AllianceSymmetryTest {
                         FieldFrames.wrapRad(b.headingRad - r.headingRad - Math.PI), 1e-9);
             }
         }
-        assertTrue("shots, pickups, and parking are all covered: " + seen,
-                seen.containsAll(EnumSet.of(TaskKind.SHOOT, TaskKind.COLLECT_SEEN, TaskKind.PARK)));
+        assertTrue("shots, pickups, looks, and parking are all covered: " + seen,
+                seen.containsAll(EnumSet.of(TaskKind.SHOOT, TaskKind.COLLECT_SEEN, TaskKind.SCAN, TaskKind.PARK)));
     }
 
     /** The AUTO planner works in the RED frame (the executor turns its goals), so the two plans must be the same. */

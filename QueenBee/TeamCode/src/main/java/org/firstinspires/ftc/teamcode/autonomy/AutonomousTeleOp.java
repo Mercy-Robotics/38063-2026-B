@@ -176,6 +176,9 @@ public final class AutonomousTeleOp implements RequestSource {
                 rules.blockPark(parkSpotOf(cur, rules.parkSpot()), tS);
             } else {
                 rules.skip(cur.xM, cur.yM, tS, BLOCKED_SKIP_S);
+                if (cur.kind == TaskKind.SCAN) {
+                    rules.dropLook(tS); // G421: do not go straight back
+                }
                 if (isCollect(cur.kind)) {
                     // A pickup's target is the ball ahead of the approach pose.
                     rules.skip(cur.xM + RulePlanner.APPROACH_M * StrictMath.cos(cur.headingRad),
@@ -202,8 +205,14 @@ public final class AutonomousTeleOp implements RequestSource {
                 if (!perceptionOk && t.kind != TaskKind.SHOOT && t.kind != TaskKind.PARK) {
                     t.kind = TaskKind.SCAN;
                 }
+                Task last = exec.current();
+                // a look is restarted every half second: its stall timers carry on
+                boolean sameLook = t.kind == TaskKind.SCAN && last.kind == TaskKind.SCAN && t.xM == last.xM
+                        && t.yM == last.yM;
                 exec.start(t);
-                clearBlocked();
+                if (!sameLook) {
+                    clearBlocked();
+                }
             } else if (!usingRules && tS - postedAtS > PLANNER_STALE_S) {
                 usingRules = true;
                 plannerFallbacks++;
@@ -212,6 +221,13 @@ public final class AutonomousTeleOp implements RequestSource {
             state = State.PLANNING;
         } else {
             state = State.RUNNING;
+        }
+        if (!perceptionOk && exec.current().kind == TaskKind.SCAN) {
+            // never drive blind: with the webcam dead or stale a SCAN holds where the robot is
+            Task cur = exec.current();
+            cur.xM = s.xM;
+            cur.yM = s.yM;
+            cur.headingRad = s.headingRad;
         }
         exec.tick(in, s, ctx, out, goal);
         nav.update(goal, s, w, drive.avoid(), intent.alliance() == Alliance.RED, tS, ctx.dtS);
@@ -222,6 +238,10 @@ public final class AutonomousTeleOp implements RequestSource {
         ForcedPark park = intent.forcedPark();
         if (!park.watching()) {
             return;
+        }
+        int n = Math.min(w.robotCount(), WorldView.MAX_ROBOTS);
+        for (int r = 0; r < n; r++) {
+            park.robotSeen(w.robotXM(r), w.robotYM(r), w.robotVxMps(r), w.robotVyMps(r), w, intent.alliance(), s, tS);
         }
         for (int spot = 0; spot < ParkSpots.COUNT; spot++) {
             int robot = rules.robotOnSpot(w, intent.alliance(), spot);
@@ -234,7 +254,8 @@ public final class AutonomousTeleOp implements RequestSource {
     }
 
     private static boolean atEdge(double fieldM) {
-        return fieldM <= RobotTracks.FIELD_CLAMP_M || fieldM >= FieldFrames.SIZE_M - RobotTracks.FIELD_CLAMP_M;
+        return fieldM <= FieldFrames.WALL_LOW_M + RobotTracks.FIELD_CLAMP_M
+                || fieldM >= FieldFrames.WALL_HIGH_M - RobotTracks.FIELD_CLAMP_M;
     }
 
     private void idle(State st) {
@@ -272,7 +293,7 @@ public final class AutonomousTeleOp implements RequestSource {
     private boolean blocked(RobotState s, WorldView w, double tS) {
         Task cur = exec.current();
         boolean parking = cur.kind == TaskKind.PARK;
-        if (cur.kind != TaskKind.SHOOT && !parking && !isCollect(cur.kind)) {
+        if (cur.kind != TaskKind.SHOOT && cur.kind != TaskKind.SCAN && !parking && !isCollect(cur.kind)) {
             return false; // the hold tasks end on their own
         }
         if (parking && StrictMath.hypot(cur.xM - s.xM, cur.yM - s.yM) <= RulePlanner.PARK_STAGE_M) {
