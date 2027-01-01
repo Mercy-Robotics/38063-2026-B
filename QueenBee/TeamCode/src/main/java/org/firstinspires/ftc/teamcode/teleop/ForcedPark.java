@@ -444,10 +444,6 @@ public final class ForcedPark {
         buildLine(leftS);
     }
 
-    /**
-     * A robot seen at (x, y) moving at (vx, vy), field frame. One whose path closes on us, or on where we are headed,
-     * makes the park give way.
-     */
     /** The robots on the field, every loop: remembers the nearest one that can hold us where we are (x, y). */
     public void robotsAt(WorldView w, double x, double y) {
         nearX = Double.NaN;
@@ -462,6 +458,10 @@ public final class ForcedPark {
         }
     }
 
+    /**
+     * A robot seen at (x, y) moving at (vx, vy), field frame. One whose path closes on us, or on where we are headed,
+     * makes the park give way.
+     */
     public void robotSeen(double x, double y, double vx, double vy, WorldView others, Alliance alliance, RobotState s,
                           double tS) {
         if (!(state == State.DRIVING || state == State.RETARGET || state == State.PUSHING || state == State.PARKED
