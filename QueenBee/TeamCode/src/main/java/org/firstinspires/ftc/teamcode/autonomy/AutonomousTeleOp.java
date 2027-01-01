@@ -144,7 +144,8 @@ public final class AutonomousTeleOp implements RequestSource {
             idle(State.DRIVER);
             return;
         }
-        if (intent.assists().kind() != Assists.Kind.NONE) {
+        // also after the assist ended or was taken over: nothing else drives until its button is released
+        if (intent.assists().asked()) {
             idle(State.ASSIST);
             return;
         }

@@ -102,6 +102,20 @@ public class AssistsTest {
     }
 
     @Test
+    public void timeHeldOnTheGoalDoesNotCountTowardTheLimit() {
+        TeleOpRig r = playing(view());
+        r.pose(1.0, 0.7, 0.0);
+        r.rt(1.0).step();
+        ShotSpots spots = r.prog.shotSpots();
+        int i = spots.nearest(1.0, 0.7);
+        r.pose(spots.x(i), spots.y(i), spots.heading(i));
+        r.run(Assists.DRIVE_TIMEOUT_S + 1.0);
+        r.pose(spots.x(i) + 0.1, spots.y(i), spots.heading(i)).run(0.1); // bumped off
+        assertSame(Assists.Kind.SCORE_SPOT, r.intent().assists().kind());
+        assertTrue(r.maxPower() > 0.0);
+    }
+
+    @Test
     public void rtDrivesToTheNearestScoreSpot() {
         TeleOpRig r = playing(view());
         r.pose(1.0, 0.7, 0.0);

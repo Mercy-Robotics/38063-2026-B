@@ -491,6 +491,7 @@ public final class Assists {
         boolean pushing = kind == Kind.FLOWER ? dock.state() == DockController.State.LINE_UP : !onGoal(s);
         if (!pushing) {
             stallS = 0.0;
+            runS = 0.0; // holding on the goal is not driving: a bump gets the whole limit again
         } else if (stallS >= STALL_S - 1e-9) {
             end(Refusal.STALLED);
             return;
@@ -517,6 +518,11 @@ public final class Assists {
         return toPose.distance() <= (kind == Kind.PARK ? PARK_TOL_M : SPOT_TOL_M)
                 && Math.abs(FieldFrames.wrapRad(goalHeading - s.headingRad))
                 <= (kind == Kind.PARK ? PARK_TOL_RAD : SPOT_TOL_RAD);
+    }
+
+    /** An assist button is held, whether or not its assist still runs. */
+    public boolean asked() {
+        return wanted != Kind.NONE;
     }
 
     /** Ends the held assist: {@code wanted} stays, so only a new press starts it again. */
