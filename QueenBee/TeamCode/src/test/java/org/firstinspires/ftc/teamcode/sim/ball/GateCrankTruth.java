@@ -23,7 +23,9 @@ public final class GateCrankTruth {
     /** This seed's rate factor (1 + N(0, 3%)). */
     public final double seedRateFactor;
     /** This seed's release angle, rad. */
-    public final double releaseRad;
+    public double releaseRad;
+    /** A faster or slower crank than {@link #FULL_RATE_RAD_PER_S}. */
+    public double rateFactor = 1.0;
     private double turnFactor = 1.0;
 
     /** Continuous crank angle (rad); 0 = finger fully closed. */
@@ -64,7 +66,8 @@ public final class GateCrankTruth {
         if (a <= DEAD_ZONE) {
             return 0.0;
         }
-        return Math.signum(u) * FULL_RATE_RAD_PER_S * (a - DEAD_ZONE) / (1.0 - DEAD_ZONE) * seedRateFactor * turnFactor;
+        return Math.signum(u) * FULL_RATE_RAD_PER_S * (a - DEAD_ZONE) / (1.0 - DEAD_ZONE) * seedRateFactor * rateFactor
+                * turnFactor;
     }
 
     /** One physics step at command {@code power}. */

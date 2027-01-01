@@ -38,8 +38,8 @@ public enum Refusal {
     RANGE_LATCH(22, "range fault latched"),
     DEVICE_MISSING(23, "device missing"),
     EH_LOST(24, "Expansion Hub lost"),
-    /** The gate crank gave up; it stays for the OpMode. */
-    GATE_FAULT(25, "gate fault"),
+    /** The gate crank gave up, until the driver presses the indexer reverse (Y). */
+    GATE_FAULT(25, "gate stuck or no ball: Y to retry"),
     JAM(26, "jam"),
     PIT_DISABLED(27, "pit switch off"),
     WAIT_TIMEOUT(28, "timed out"),

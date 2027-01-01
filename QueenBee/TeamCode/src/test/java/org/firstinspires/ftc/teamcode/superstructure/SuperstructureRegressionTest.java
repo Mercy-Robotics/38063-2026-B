@@ -369,6 +369,23 @@ public class SuperstructureRegressionTest {
         assertEquals("one dip takes one ball", 1, s.heldCount);
     }
 
+    /** One press, one try: holding the button through a new fault does not clear that one. */
+    @Test
+    public void thePressOfTheIndexerReverseClearsAGateFault() {
+        SuperRig r = new SuperRig();
+        r.startTeleOp();
+        r.loop();
+        r.sup.fire.gate.fault();
+        r.loop();
+        assertTrue(r.s().gateFault);
+        r.req.ask(Goal.EJECT_INDEXER, Requests.Source.DRIVER);
+        r.loop();
+        assertFalse(r.s().gateFault);
+        r.sup.fire.gate.fault();
+        r.loop();
+        assertTrue(r.s().gateFault);
+    }
+
     @Test
     public void anS2FaultStagesFromTheCount() {
         IndexMachine m = new IndexMachine();
@@ -482,6 +499,24 @@ public class SuperstructureRegressionTest {
                 move(power);
             }
         }
+    }
+
+    /** The gate closes with the next shot, and a lost turret can't shoot: the re-home must not wait for the gate. */
+    @Test
+    public void aClearedGateFaultDoesNotHoldUpALostTurret() {
+        LostTurret t = new LostTurret(0.0);
+        t.r.sup.fire.gate.fault();
+        t.loop();
+        t.r.sup.fire.clearFaultByDriver(t.r.s());
+        assertFalse(t.r.sup.gate.closed());
+        t.zeroCounts += 5000.0;
+        t.count(0.0);
+        t.loop();
+        assertFalse("the jump", t.r.sup.zero.valid());
+        for (int k = 0; k < 3000 && !t.r.sup.zero.valid(); k++) {
+            t.loop();
+        }
+        assertTrue("no re-home", t.r.sup.zero.valid());
     }
 
     @Test

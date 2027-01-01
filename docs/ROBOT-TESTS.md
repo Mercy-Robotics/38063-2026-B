@@ -30,6 +30,15 @@ the turret may seek its stop, and the hood, escapement, and shovel move by thems
 The team loads one version at a time. At each load, run `git log -1 --format=%h` in the folder it was built from, and write
 that version and the date on this sheet: the robot does not show it. Then repeat these steps if they were already done.
 
+The team's version for steps 1 to 25 is commit `32d61ca9d4736ea69525bf722eaeb5f79ea71b4c`, not the newest main. Load it with:
+
+```
+git fetch
+git checkout 32d61ca9d4736ea69525bf722eaeb5f79ea71b4c
+```
+
+Print this sheet from that same commit. It is not for matches.
+
 This table starts at version 30730ead. If the robot ran an older version, or you do not know which, start again at step 1.
 
 | Change | Repeat |
@@ -46,6 +55,7 @@ This table starts at version 30730ead. If the robot ran an older version, or you
 | The intake ball sensor measures faster, loop time on the screen (18) | 11 and 16 for the loop time, 14 for the ball sensor, and 17, then do 17b and 17c |
 | No false gate beam fault, and no wait on a ball that is not there (22) | 19, 20, and 20a |
 | TELEOP takes the HIVE's side from AUTO (24) | None |
+| A wheel dip with the gate beam still blocked ends the turn: no second turn, and no `GATE_FAULT` (25) | 15, 20, and 20a |
 
 ## On blocks, no balls, low power
 
@@ -69,7 +79,7 @@ This table starts at version 30730ead. If the robot ran an older version, or you
 | 12a | QB Manual TeleOp | Shovel still at STOW, then at INSERT, drive running, flywheel off: log its feedback volts for 10 s each, and write them down. If the robot refuses INSERT, do only the STOW part | Standard deviation 10 mV or less. If it is higher, widen `seatStillBandRad` before the shovel is used |
 | 13 | QB Manual TeleOp | End a match clock, or trigger the end cut, while the shovel swings. Everyone stays clear of its swing | The bail stops where it is: no drop, no kick back. Film what it does once the OpMode ends and the servo loses power |
 | 14 | QB Manual TeleOp in INIT, do not press START. Then the Device Tester, with no motor or servo command | In INIT, compare each wall sensor with a tape. Then the ball sensors, in the Device Tester because QB Manual TeleOp reads S1 only after START: power off, fix a ball at S1 and one at S2 with tape, hands out, power on, and read `s1Color` and `s2Beam`. Read both empty too. Take the tape and the balls out with the power off, before any other step | Ranges within a few mm. `s1Color` under 40 mm with a ball and over 40 mm without, and `s2Beam` Off (false) with a ball and On (true) without. Type and count are checked in 17 |
-| 15 | QB Gate Tuning | One turn, then a quarter turn | One full turn, no rubbing |
+| 15 | QB Gate Tuning | One turn, then a quarter turn. Then read the rate on the screen after a full turn lands where it started, and write it down on this sheet | One full turn, no rubbing, at 0.85 to 1.05 of the code's rate, now 15.3 to 18.8 rad/s. Below or above that, stop: no step from 16 on with a ball in the robot until the team has put the measured rate in the code, because the gate can stop open and let a second ball out |
 | 16 | QB Manual TeleOp, safety glasses, shot line clear | Put the angle gauge on the hood before START and read it from outside, or measure the hood with the flywheel stopped. Spin the flywheel to the preset. With it running, repeat the shovel log of step 12a, and read the `Loop` line again and write it down | Right way, within 2% (POLLEN) and 3% (NECTAR). Hood within 1 deg on an angle gauge. Shovel feedback within step 12a's limit. `Loop` within step 11's limits |
 
 ### Step 7a: stall test of QB-IDX-03
@@ -125,8 +135,8 @@ the gate finger is fully closed. Then start the OpMode again. The code cannot se
 | 17c | S1 noise, in the Device Tester with no motor or servo command: watch the distance of `s1Color` for 10 s with the sensor empty, then for 10 s with one ball fixed at S1 with tape (POLLEN, then NECTAR). Power off each time to put the ball in or take it out, hands out before power on. Take the tape and the ball out with the power off, before any other step. Write down the lowest and highest value of each. NaN with the sensor empty: tell the team. MEASURE the read's time with no ball in the robot and hands out: in QB Manual TeleOp after START, touch no button and note the `Loop` line with S1 working, then remove `s1Color` from the robot configuration, INIT again, note it again, and put it back | Every ball reading under 40 mm, every empty reading over 40 mm, and the spread small beside the distance between them. Write down the difference (estimated 2 to 7 ms) |
 | 18 | **Safety glasses, shot line clear.** Lift up, let one POLLEN, then one NECTAR roll in, one at a time, fast and then slowly, hands never closer than the ball | No ball slips out of the gap above the column, and every ball reaches the wheels, also while driving hard on a low battery (the raised lift needs about 2.45 m/s for POLLEN; the 10 V limit gives about 3.0 with one ball and 2.6 with four on an 11 V battery, both calculated). Film it: nobody has measured the drag |
 | 19 | Power off. Put a soft foam block in the indexer, hands out, then START and run it forward. Power off again to take the block out. Never a hand or a stick while it can turn | It backs up at 3 V or less and clears. A reverse that cannot turn stops within about 0.3 s, and after three tries the driver sees a jam; each new press of the reverse button tries once more. After three presses in a row that do not turn it, the next press works only after 2 s. If 3 V does not clear a real jam, tell the team: after a clean step 7a, `MAX_REVERSE_V` may go up to 4.25, never higher |
-| 20 | Gate: 20 single feeds, one ball loaded each time, with the rate from step 15. Leave out the timed turns (D-pad right in QB Gate Tuning) until 20a has passed: two balls in one turn would save a wrong rate | No `GATE_FAULT`, no double feed |
-| 20a | **QB Manual TeleOp, safety glasses, two balls loaded, lift down.** Hold RT until the first ball leaves, then let go at once, because holding it fires again. Film from the side: 5 tries with two POLLEN, 5 with a POLLEN in front of a NECTAR, and 5 with a NECTAR in front of a POLLEN. Press STOP if the gate buzzes or a ball holds it, and clear it as described above | One ball out per turn, and the gate closes every time. Write down for each try: balls out, and whether the gate closed. Nobody knows yet whether this passes. If two balls leave even once, load and fire only one ball at a time in every later step |
+| 20 | Gate: 20 single feeds, one ball loaded each time, with the rate from step 15. Leave out the timed turns (D-pad right in QB Gate Tuning) until 20a has passed: two balls in one turn would save a wrong rate | No `GATE_FAULT`, no double feed. After a `GATE_FAULT`, never press Y: press STOP and clear the gate as described above |
+| 20a | **QB Manual TeleOp, safety glasses, two balls loaded, lift down.** Hold RT until the first ball leaves, then let go at once, because holding it fires again. Film from the side: 5 tries with two POLLEN, 5 with a POLLEN in front of a NECTAR, and 5 with a NECTAR in front of a POLLEN. Press STOP if the gate buzzes or a ball holds it, and clear it as described above | One ball out per turn, and the gate closes every time. Write down for each try: balls out, whether the gate closed, every `GATE_FAULT`, and every second gate turn that starts by itself. Save the match log of each try, and write down the battery volts and wheel speed. After a `GATE_FAULT`, never press Y (it is for matches only): press STOP and clear the gate as described above. An empty robot with a faulted gate beam shows the same fault. Nobody knows yet whether this passes. If two balls leave even once, load and fire only one ball at a time in every later step |
 | 21 | **Safety glasses, shot line clear.** Shoot into a net and film at 240 fps | Feed speed (lift down and up) and command-to-release time saved |
 | 21a | **Safety glasses, shot line clear.** Lift up (hold the manual raise), let the balls roll in, hands never closer than the ball, indexer at 10 V, film the ball leaving the column at 240 fps: five of each ball at 11, 12, and 13 V, one ball aboard, and only after 20a has passed also the first of four | At least 2.45 m/s for POLLEN and 2.3 m/s for NECTAR every time (it climbs 288 and 253 mm without drive). If not, do not use lift-up shots: the code lowers the lift before it fires, so nothing else changes. Save the speeds |
 

@@ -121,7 +121,8 @@ public final class DsScreen {
         d.timeLeftS = Double.isNaN(end) ? Double.NaN : end - ctx.tS;
         d.shotReady = (s.sup.ledFlags & SuperState.LED_SHOT_READY) != 0;
         FireReason fr = FireReason.of(s.fire.firstCode);
-        d.fireReason = fr == null ? null : fr.name();
+        d.fireReason = fr == null ? null
+                : fr == FireReason.GATE_FAULT ? "GATE_FAULT: gate stuck or no ball, Y to retry" : fr.name();
         d.positionKnown = s.poseValid && s.loc.trust != Trust.LOST;
         d.fixAgeS = s.loc.fixAgeS;
         TargetPicker.Target pick = intent.picker().pick();

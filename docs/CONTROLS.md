@@ -48,7 +48,7 @@ only INIT controls.
 | D-pad right | 1 | hold | MANUAL | Lift up | Lift up while held (only under 0.3 m/s); let go = down. |
 | RS press | 1 | hold 1 s | AUTO_SCORE, AIM_ASSIST, AUTONOMOUS | To MANUAL | Hold 1 s: switch to MANUAL (one long rumble). |
 | RS press | 1 | hold 1 s | MANUAL | Back to mode | Hold 1 s: back to the mode picked in INIT. |
-| Y | 1 | hold | all modes | Indexer back | Indexer backward (jam); beats shooting and holds fire. |
+| Y | 1 | hold | all modes | Indexer back | Indexer backward (jam); beats shooting and holds fire. A press lets a faulted gate try again; it does not show that the gate is free. |
 | B | either | hold | all modes | Wheel back | Flywheel backward (jam, both rollers through the belt); brakes on release; holds fire. |
 | A | 1 | hold | all modes | Roller back | Intake roller backward (a ball out of the mouth); a GATE shovel goes to STOW first. |
 | X | 1 | hold | all modes | Gentle rev | Gentle reverse: roller and vectoring wheels backward at 0.3 (pushes a pocket ball out). |
@@ -88,7 +88,7 @@ only INIT controls.
 | D-pad down | either | press | MANUAL | Preset near | Preset one step nearer. |
 | D-pad left | either | press | MANUAL | Preset 39in | Preset back to 39 in, robot center to the CELL aim point. |
 | D-pad right | 1 | hold | MANUAL | Lift up | Lift up while held (only under 0.3 m/s); let go = down. |
-| Y | 1 | hold | MANUAL | Indexer back | Indexer backward (jam); beats shooting and holds fire. |
+| Y | 1 | hold | MANUAL | Indexer back | Indexer backward (jam); beats shooting and holds fire. A press lets a faulted gate try again; it does not show that the gate is free. |
 | B | either | hold | MANUAL | Wheel back | Flywheel backward (jam, both rollers through the belt); brakes on release; holds fire. |
 | A | 1 | hold | MANUAL | Roller back | Intake roller backward (a ball out of the mouth); a GATE shovel goes to STOW first. |
 | X | 1 | hold | MANUAL | Gentle rev | Gentle reverse: roller and vectoring wheels backward at 0.3 (pushes a pocket ball out). |

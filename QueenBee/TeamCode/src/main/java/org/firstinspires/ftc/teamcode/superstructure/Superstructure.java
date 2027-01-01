@@ -261,6 +261,9 @@ public final class Superstructure implements SuperStep {
         } else if (pressed) { // one try a press: a stall faults again
             indexerJam.clearFaultByDriver(t);
         }
+        if (g == Goal.EJECT_INDEXER && pressed) {
+            fire.clearFaultByDriver(s);
+        }
         if (g == Goal.EJECT_FLYWHEEL) {
             flywheelJam.clearFaultByDriver(t);
         }
@@ -288,8 +291,7 @@ public final class Superstructure implements SuperStep {
         index.update(indexArgs, s);
         // only a lone ball must reach S2: one ahead of it may rest there with a hole on the beam
         s2.update(t, mech.indexer.s1PassStart() && s.heldCount <= 1, mech.indexer.s2Rising(),
-                mech.indexer.s2Blocked(), index.indexerPower() > 0.0, gate.faulted(),
-                fire.dipWithoutEdge());
+                mech.indexer.s2Blocked(), index.indexerPower() > 0.0, gate.faulted());
         s.s2Fault = s2.faulted();
 
         fillAim(state, req, s, g, t, turretNow, hoodValid);
@@ -297,10 +299,17 @@ public final class Superstructure implements SuperStep {
         s.aim = aim.state();
 
         fillFire(state, req, s, g, t, dt);
+        fireArgs.batteryV = in.hub.batteryV;
         fire.update(fireArgs, s);
         if (fire.dipWithoutEdge()) {
             dipShotPending = true; // the index machine already ran this loop
+            s2.dipWithoutEdge();
         }
+        if (gate.beamStuck()) {
+            dipShotPending = true; // the ball that only the beam showed is not there
+            s2.stuckBlocked();
+        }
+        s.s2Fault = s2.faulted();
         if (stopAll && fire.state() != SuperState.Fire.IDLE && fire.state() != SuperState.Fire.DONE
                 && fire.state() != SuperState.Fire.ABORT) {
             fire.abort(t);
@@ -415,7 +424,7 @@ public final class Superstructure implements SuperStep {
         r.countsPerS = in.turret.rawCountsPerS;
         r.angleRad = turretNow;
         r.shotPending = fire.state() != SuperState.Fire.IDLE && fire.state() != SuperState.Fire.DONE
-                || !gate.closed() || fire.feeding();
+                || zero.valid() && !gate.closed() || fire.feeding(); // a lost zero stops the turn that would close the gate
         // VERIFY SHOVEL-v2
         r.shovelSafe = (shovel.pose() == ShovelPose.STOW || shovel.pose() == ShovelPose.GATE) && !shovel.docked();
         r.liftInSweepBand = lift.zeroValid() && lift.down();
@@ -605,11 +614,13 @@ public final class Superstructure implements SuperStep {
         }
         f.ballStaged = s.ballStaged;
         f.s2Fault = s.s2Fault;
+        f.beamDoubt = s2.doubt(mech.indexer.s2Blocked());
         f.held = s.heldCount;
         f.countKnown = s.countKnown;
         f.headType = s.queue.size() > 0 ? s.queue.type(0) : BallType.UNKNOWN;
         f.s2Falling = mech.indexer.s2Falling();
         f.wheelRadPerS = mech.shooter.wheelRadPerS();
+        f.sampledRadPerS = mech.shooter.sampledRadPerS();
         f.wheelTargetRadPerS = aim.wheelCmdRadPerS();
         f.presetShot = req.fireMode != null && req.fireMode.isPreset();
         f.robotSpeedMps = StrictMath.hypot(state.vxMPerS, state.vyMPerS);
