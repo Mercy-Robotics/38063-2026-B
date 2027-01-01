@@ -84,9 +84,9 @@ public final class SimTruth {
     // ---- HIVE motion
     /** Turning inertia about the pivot (kg m^2). Range 0.15 to 0.8, GUESS; with the drag it gives the filmed
      * release-to-settled times (MEASURED from films: 3.9 s at tipping weight, 2.2 to 2.5 s with 9 or more). */
-    public static final double HIVE_INERTIA = Double.parseDouble(System.getProperty("hiveI", "0.37"));
+    public static final double HIVE_INERTIA = Double.parseDouble(System.getProperty("hiveI", "0.35"));
     /** Weight times center height (N m). Range 0.90 to 1.05, GUESS fitted to "7 POLLEN stay, 8 tip". */
-    public static final double HIVE_TOPPLE_NM = Double.parseDouble(System.getProperty("hiveK", "0.89"));
+    public static final double HIVE_TOPPLE_NM = Double.parseDouble(System.getProperty("hiveK", "0.95"));
     /** Pivot drag (N m s). Range 0 to 1.5, GUESS. */
     public static final double PIVOT_DRAG = Double.parseDouble(System.getProperty("hiveD", "0.4"));
     /** End damper spring (N m / rad, range 30 to 200) and damping (N m s / rad, range 2 to 10), GUESS. */
