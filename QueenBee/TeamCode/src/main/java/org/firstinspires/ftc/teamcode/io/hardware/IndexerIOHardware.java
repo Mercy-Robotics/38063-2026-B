@@ -85,6 +85,8 @@ public final class IndexerIOHardware implements IndexerIO {
             } catch (Throwable t) {
                 ok = false;
             }
+        } else {
+            ok = false; // s2Blocked is the last read
         }
         in.connected = ok;
         in.sampleNs = loop.ehSampleNs;
