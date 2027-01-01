@@ -351,6 +351,11 @@ public final class QbLocalizer {
         return range;
     }
 
+    /** The Limelight pipeline whose tags are used. */
+    public int aprilTagPipeline() {
+        return tagParams.aprilTagPipeline;
+    }
+
     public TagUpdate tagUpdate() {
         return tags;
     }
