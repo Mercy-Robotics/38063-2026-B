@@ -594,6 +594,7 @@ public final class ShovelMachine {
     }
 
     private void fault(double tS) {
+        System.out.printf("SHOVELFAULT %.2f %s %s alpha %.1f at %s%n", tS, state, refusal, Math.toDegrees(shovel.alphaRad()), new Throwable().getStackTrace()[1].getLineNumber());
         faultLatched = true;
         go(SuperState.Shovel.FAULT, tS);
         shovel.limp();

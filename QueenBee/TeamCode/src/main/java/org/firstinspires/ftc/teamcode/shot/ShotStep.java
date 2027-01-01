@@ -32,6 +32,8 @@ public final class ShotStep {
 
     public enum SurfaceState { OK, STALE, REBUILDING, FAILED, NOT_LOADED }
 
+    /** Fire held: the robot stops about this much of its speed farther on (s). */
+    private static final double STOP_S = 0.15;
     private final ShotParams params;
     private final TuningView view;
     private final ShotInputs in = new ShotInputs();
@@ -463,6 +465,15 @@ public final class ShotStep {
         in.wheelAtReleaseRadPerS = in.wheelValid ? observer.predictAtRelease(wheelVolts, tauS + age) : 0.0;
 
         in.holdFire = src.wired && src.holdFire;
+        if (in.holdFire && poseValid) {
+            // no shot leaves before the robot stops: aim from there, without the lead of a shot on the move
+            in.xM += in.vxMps * STOP_S;
+            in.yM += in.vyMps * STOP_S;
+            in.thetaRad += in.omegaRadPerS * STOP_S;
+            in.vxMps = 0.0;
+            in.vyMps = 0.0;
+            in.omegaRadPerS = 0.0;
+        }
         MatchInputs m = io.match;
         in.matchPhaseCode = m.phase.ordinal();
         in.opModeKindCode = m.opModeKind.ordinal();
