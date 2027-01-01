@@ -47,7 +47,7 @@ public final class BallLaunch {
     private double lastEndS;
 
     public BallLaunch(ShotTruthWorld.Kind kind, long seed) {
-        truth = new ShotTruthWorld(kind, seed, ShotRig.RobotModel.robotValues());
+        truth = new ShotTruthWorld(kind, seed, ShotRig.RobotModel.shippedValues());
         for (int k = 0; k < 2; k++) {
             int code = k == 0 ? HiveModel.FIT_AUD_UP : HiveModel.FIT_REAR_UP;
             cells[k] = ShotRig.fieldCell(code);

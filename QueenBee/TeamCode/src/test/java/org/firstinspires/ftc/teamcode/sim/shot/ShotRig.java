@@ -505,6 +505,17 @@ public final class ShotRig {
             return v;
         }
 
+        /** {@link #robotValues} with the shipped shot calibration: a bench error in the robot must not move the balls. */
+        public static ShotTruthWorld.RobotValues shippedValues() {
+            ShotTruthWorld.RobotValues v = robotValues();
+            v.eta0[0] = SHIPPED.eta0Pollen;
+            v.eta0[1] = SHIPPED.eta0Nectar;
+            v.dAlphaRad[0] = SHIPPED.dalphaPollenRad;
+            v.dAlphaRad[1] = SHIPPED.dalphaNectarRad;
+            v.dPsiRad = SHIPPED.dpsiRad;
+            return v;
+        }
+
         /** Independent of the robot's AirSpec. */
         public static double airDensity(double elevationM, double tempC) {
             double p = 101325.0 * StrictMath.pow(1.0 - 2.25577e-5 * elevationM, 5.25588);

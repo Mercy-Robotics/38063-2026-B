@@ -1,7 +1,6 @@
 package org.firstinspires.ftc.teamcode.sim;
 
 import org.firstinspires.ftc.teamcode.subsystems.Shovel;
-import org.firstinspires.ftc.teamcode.config.QbTuning;
 
 /**
  * FLOWER-side shovel (full-width bail on front-corner pivots); numbers are provisional [VERIFY SHOVEL-v2]. Alpha 0
@@ -16,6 +15,8 @@ public final class ShovelPlant {
     public static final double GATE_ALPHA_DEG = 29.0;
     /** INSERT: the shoes on the tile. [VERIFY SHOVEL-v2] */
     public static final double INSERT_ALPHA_DEG = 0.0;
+    /** The servo position that is really on the STOW contact: any value off the robot's 0.95 placeholder (GUESS 0.90 to 0.96). */
+    public static final double STOW_SERVO_POS = 0.93;
     /** Shaft degrees per servo degree (24T-20T-20T). */
     public static final double SHAFT_PER_SERVO = 1.2;
     // ---- servo [est, VERIFY SHOVEL-v2]
@@ -45,7 +46,7 @@ public final class ShovelPlant {
     public static final double SECOND_PIVOT_SKEW_V = 0.01;
 
     final int channels;
-    /** The servo map as installed (read from the tuning at build time). */
+    /** The servo map as installed. */
     final double stowServoPos;
     final double servoSign;
     final double servoDegPerUnit;
@@ -93,7 +94,7 @@ public final class ShovelPlant {
     }
 
     private static double mapStowPos() {
-        return QbTuning.Shovel.STOW_SERVO_POS;
+        return STOW_SERVO_POS;
     }
 
     private static double mapSign() {
