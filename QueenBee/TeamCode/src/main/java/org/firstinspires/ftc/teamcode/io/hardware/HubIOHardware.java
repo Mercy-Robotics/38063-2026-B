@@ -21,12 +21,14 @@ public final class HubIOHardware implements HubIO {
     private final Faults faults;
     private final OutputCache cache;
     private final LinkWatch link;
+    private final LinkWatch.StopWriter stopWriter = this::stopMotor;
     final HubBulk ch;
     final HubBulk eh;
 
     private CachedOutput[] chOutputs = new CachedOutput[0];
     private CachedOutput[] ehOutputs = new CachedOutput[0];
     private CachedMotor[] ehMotors = new CachedMotor[0];
+    private int[] ehChannels = new int[0];
     private Dev.Analog[] ehAnalogs = new Dev.Analog[0];
     private boolean chFailedLast;
 
@@ -48,6 +50,10 @@ public final class HubIOHardware implements HubIO {
         chOutputs = chOuts;
         ehOutputs = ehOuts;
         ehMotors = ehMotorList;
+        ehChannels = new int[ehMotorList.length];
+        for (int i = 0; i < ehChannels.length; i++) {
+            ehChannels[i] = ehMotorList[i].channel;
+        }
         ehAnalogs = ehAnalogList;
     }
 
@@ -58,9 +64,22 @@ public final class HubIOHardware implements HubIO {
         ch.clear();
         eh.clear();
         cache.beginLoop(loopIndex);
-        link.retryAfterSlow(loop.teleOp);
         boolean probe = eh.present() && link.probeWanted(loop.tS);
         loop.schedule.plan(loopIndex, loop.frontArmed, loop.docking, loop.imuBurst, loop.imuFast, probe);
+    }
+
+    @Override
+    public void endOutputs(boolean stopped) {
+        if (eh.present()) {
+            link.sendStops(stopped, ehChannels, stopWriter);
+        }
+    }
+
+    private long stopMotor(int k) {
+        long t0 = loop.nowNs();
+        tx.add(TxKind.WRITE, ehMotors[k].id);
+        ehMotors[k].stopNow();
+        return loop.nowNs() - t0;
     }
 
     @Override
@@ -82,7 +101,7 @@ public final class HubIOHardware implements HubIO {
         boolean ehRead = false;
         if (eh.present() && !link.ehLost()) {
             ehRead = eh.read(TxKind.BULK);
-            link.update(loop.tS, !ehRead, ehRead ? fingerprint() : 0L, ehCommanded());
+            link.update(loop.tS, !ehRead, ehRead ? fingerprint() : 0L, ehRead && ehTurning());
         } else if (eh.present() && loop.schedule.ehProbe) {
             long t0 = loop.nowNs();
             ehRead = eh.read(TxKind.EH_PROBE);
@@ -114,12 +133,18 @@ public final class HubIOHardware implements HubIO {
         }
     }
 
-    /** An EH motor was commanded above {@link #EH_COMMANDED_MIN} at the last write. */
-    private boolean ehCommanded() {
+    /** An EH motor was commanded above {@link #EH_COMMANDED_MIN} at the last write, and its speed is not 0 (a stall). */
+    private boolean ehTurning() {
         for (CachedMotor m : ehMotors) {
             double p = m.lastSent();
-            if (!Double.isNaN(p) && Math.abs(p) > EH_COMMANDED_MIN) {
-                return true;
+            if (!Double.isNaN(p) && Math.abs(p) > EH_COMMANDED_MIN && m.dev() != null) {
+                try {
+                    if (m.dev().velocity() != 0.0) {
+                        return true;
+                    }
+                } catch (Throwable t) {
+                    return true;
+                }
             }
         }
         return false;

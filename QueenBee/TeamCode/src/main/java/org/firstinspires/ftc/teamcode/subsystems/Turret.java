@@ -10,8 +10,8 @@ import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 
 /**
  * The turret controller: a Kinetic TURRET control in degrees with every goal unwrapped by {@link TurretWrap} first,
- * plus a field-lock feedforward and a taper. The taper caps the speed toward a soft limit by the braking distance and
- * by the travel to the hard stop over the worst loop; no power goes toward a limit at or past it. One power drives both
+ * plus a field-lock feedforward and a taper. The taper caps the speed toward a soft limit so that the turret can run
+ * on for the worst loop and then brake inside it; no power goes toward a limit at or past it. One power drives both
  * servos.
  */
 public final class Turret {
@@ -33,10 +33,15 @@ public final class Turret {
     public double toleranceDeg = 0.5;
     /** The taper's braking deceleration (deg/s^2). */
     public double brakeDegPerS2 = 1200.0;
+    /**
+     * The speed full power can really give. Until measured: the servo's no-load 230 rpm through 2.75:1, so the taper
+     * never lets the turret run faster than it thinks. MEASURE
+     */
+    public double freeDegPerS = 507.0;
     /** The taper zone next to a soft limit (deg). */
     public double taperZoneDeg = 30.0;
     /** The speed cap inside the taper zone (deg/s). */
-    public double taperMaxDegPerS = 90.0;
+    public double taperMaxDegPerS = 150.0;
     /** The largest turret rate of a moving shot, as a fraction of the top speed; it bounds the feedforward. */
     public double sotmMaxTurretRateFrac = 0.6;
     /** The longest loop (s). */
@@ -44,7 +49,8 @@ public final class Turret {
     /** Added while the Expansion Hub is lost and probed (s). VERIFY */
     public double ehProbeMaxS = LinkWatch.PROBE_STALL_S;
 
-    private static final String[] NAMES = {"Turret.KP", "Turret.KD", "Turret.KS", "Turret.KV_V_PER_DEG_S"};
+    private static final String[] NAMES = {"Turret.KP", "Turret.KD", "Turret.KS", "Turret.KV_V_PER_DEG_S",
+            "Turret.FREE_DEG_PER_S"};
     private final Tunables tunables = new Tunables(NAMES);
     private final KineticMechanismControl ctl;
 
@@ -89,6 +95,7 @@ public final class Turret {
             kD = VOLTS_PER_POWER * tunables.get(1, kD / VOLTS_PER_POWER);
             kS = VOLTS_PER_POWER * tunables.get(2, kS / VOLTS_PER_POWER);
             kV = tunables.get(3, kV);
+            freeDegPerS = Math.max(TOP_DEG_PER_S / 2.0, tunables.get(4, freeDegPerS));
         }
     }
 
@@ -186,23 +193,25 @@ public final class Turret {
         return loopWorstS + (ehLost ? ehProbeMaxS : 0.0);
     }
 
-    /** The largest speed (deg/s) toward one limit. */
+    /**
+     * The largest speed (deg/s) toward one limit: run on, then brake, inside the soft limit. The first failed Expansion
+     * Hub read stalls a loop before the hub is known lost: that one may use the margin, short of the hard stop.
+     */
     public double speedLimitDegPerS(double angle, boolean towardHigh, double tWorst) {
         double soft = TurretWrap.softLimit();
         double dSoft = towardHigh ? soft - angle : angle + soft;
         double dHard = towardHigh ? HARD_STOP_DEG - angle : angle + HARD_STOP_DEG;
-        double brake = Math.sqrt(2.0 * Math.abs(brakeDegPerS2) * Math.max(0.0, dSoft));
-        double worst = Math.max(0.0, dHard - 2.0) / Math.max(1e-3, tWorst);
-        double lim = Math.min(brake, worst);
-        if (ehLost) {
-            // a probe may stall the loop: run on for tWorst, then brake, all inside the soft limit
-            double b = Math.abs(brakeDegPerS2);
-            lim = Math.min(lim, b * (Math.sqrt(tWorst * tWorst + 2.0 * Math.max(0.0, dSoft) / b) - tWorst));
-        }
+        double lim = Math.min(runOnLimit(dSoft, tWorst), runOnLimit(dHard - 2.0, loopWorstS + ehProbeMaxS));
         if (dSoft <= taperZoneDeg) {
             lim = Math.min(lim, taperMaxDegPerS);
         }
         return lim;
+    }
+
+    /** The largest speed that runs on for t, then brakes, within d. */
+    private double runOnLimit(double d, double t) {
+        double b = Math.abs(brakeDegPerS2);
+        return b * (Math.sqrt(t * t + 2.0 * Math.max(0.0, d) / b) - t);
     }
 
     /** A command away from the limit is untouched. */
@@ -220,7 +229,7 @@ public final class Turret {
         if (toward > lim) {
             return 0.0;
         }
-        double cap = Math.min(maxPower, lim / TOP_DEG_PER_S);
+        double cap = Math.min(maxPower, lim / freeDegPerS);
         return clamp(power, cap);
     }
 

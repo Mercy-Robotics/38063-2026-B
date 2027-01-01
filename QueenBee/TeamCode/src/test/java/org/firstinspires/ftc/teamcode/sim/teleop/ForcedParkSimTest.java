@@ -11,6 +11,7 @@ import org.firstinspires.ftc.teamcode.sim.Scenarios;
 import org.firstinspires.ftc.teamcode.sim.ball.Referee;
 import org.firstinspires.ftc.teamcode.sim.world.Arena;
 import org.firstinspires.ftc.teamcode.sim.world.SimAgent;
+import org.firstinspires.ftc.teamcode.teleop.Assists;
 import org.firstinspires.ftc.teamcode.teleop.ForcedPark;
 import org.junit.Before;
 import org.junit.Ignore;
@@ -19,6 +20,7 @@ import org.junit.Test;
 import org.junit.rules.ExternalResource;
 
 import java.io.IOException;
+import java.util.Locale;
 
 /** The driver never parks and pushes the sticks from 0:15; the forced park must still end the match parked and still. */
 public class ForcedParkSimTest {
@@ -35,11 +37,12 @@ public class ForcedParkSimTest {
 
     @Before
     public void calibrateTheWallLasers() {
-        SimCalibration.wallLasers();
     }
 
     /** The last {@link #play} told the driver to park: the position was not trusted at the takeover. */
     private static boolean refused;
+    /** The park states of the last {@link #play}, for the failure message. */
+    private static final StringBuilder TRAIL = new StringBuilder();
 
     private static TeleOpRun park(Scenarios.ParkFrom from) throws IOException {
         TeleOpRun run = play(from, 0);
@@ -60,6 +63,17 @@ public class ForcedParkSimTest {
         refused = false;
         run.perLoop(() -> refused |= run.runner.robot.teleop().intent().forcedPark().state()
                 == ForcedPark.State.UNAVAILABLE);
+        TRAIL.setLength(0);
+        final String[] last = {""};
+        run.perLoop(() -> {
+            String now = run.runner.robot.teleop().intent().forcedPark().state() + " pose "
+                    + Assists.poseBlock(run.runner.robot.state()) + " lift " + run.sup().lift;
+            if (run.leftS() < 32.0 && !now.equals(last[0])) {
+                last[0] = now;
+                TRAIL.append(String.format(Locale.ROOT, "%n%.2f s left: %s at (%.3f, %.3f) m, %.1f deg", run.leftS(), now,
+                        run.x(), run.y(), StrictMath.toDegrees(run.heading())));
+            }
+        });
         if (from == Scenarios.ParkFrom.OPPONENT_ON_SPOT) {
             run.perLoop(() -> touched[0] |= Math.hypot(run.x() - partner[0], run.y() - partner[1]) < SIDE_M);
         }
@@ -72,7 +86,7 @@ public class ForcedParkSimTest {
     }
 
     private static void parked(TeleOpRun run) {
-        assertTrue(run.name + ": not parked\n" + run.balls.referee().report(run.name, run.balls),
+        assertTrue(run.name + ": not parked" + TRAIL + "\n" + run.balls.referee().report(run.name, run.balls),
                 run.balls.referee().parked);
         still(run);
     }
@@ -80,7 +94,7 @@ public class ForcedParkSimTest {
     private static void still(TeleOpRun run) {
         Referee ref = run.balls.referee();
         String rep = ref.report(run.name, run.balls);
-        assertEquals(run.name + ": moving or powered after 0:00\n" + rep, 0, ref.fouls(Referee.Rule.G404));
+        assertEquals(run.name + ": moving or powered after 0:00" + TRAIL + "\n" + rep, 0, ref.fouls(Referee.Rule.G404));
         assertTrue(run.name + ": not at rest", run.speed() < Referee.MOVING_MPS);
         assertTrue(run.name + ": lift up at the end", run.world.liftM() < 0.02);
         assertEquals(run.name + ": a stack left on the bed", 0, run.balls.drain().bedBalls);

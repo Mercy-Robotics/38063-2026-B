@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.auto.plan;
 
+import org.firstinspires.ftc.teamcode.game.HiveModel;
 import org.firstinspires.ftc.teamcode.config.MatchLock;
 import org.firstinspires.ftc.teamcode.config.TuningView;
 
@@ -26,7 +27,7 @@ public final class PlannerConfig {
     public final double tipThresholdEq = 8.0; // VERIFY
     public final double tipRampLowEq = 7.0; // VERIFY
     public final double nectarEq = 1.6667; // VERIFY
-    public final double tipConfirmS = 1.6; // MEASURE
+    public final double tipConfirmS = HiveModel.TIP_WAIT_S;
     /** Swing plus settle: the fire gate stays closed this long after the robot sees a TIP start. */
     public final double hiveTipWindowS = 2.1; // VERIFY
     public final double tipPauseP = 0.8;
@@ -45,12 +46,13 @@ public final class PlannerConfig {
     public final double poseJumpM = 0.0762;
     public final double arriveHoldS = 0.10;
     public final double noReplanM = 0.508;
-    public final double shotRefuseS = 1.0;
+    public final double shotRefuseS = 2.0; // the turret's first turn from its stop takes 1.4 s
 
     public final double partnerClaimAvail = 0.1;
     public final double autoSpillXMaxM = 1.5494;
-    public final double p6RowXM = 0.0356;
-    public final double p6RowYM = 1.93;
+    public final double p6RowXM = 0.116;
+    public static final double P6_ROW_Y_M = 1.882;
+    public final double p6RowYM = P6_ROW_Y_M;
     public final double p6RowHeadingRad = 0.0;
     public final int p6ParkSpot = 2;
 

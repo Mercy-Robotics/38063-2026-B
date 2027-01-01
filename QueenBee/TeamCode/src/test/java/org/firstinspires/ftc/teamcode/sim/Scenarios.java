@@ -161,9 +161,6 @@ public final class Scenarios {
         MatchRunner r = new MatchRunner(o, SimTiming.Mode.CHARGED, kinetic, teleopHooks(kinetic, manualOpMode));
         r.kind(MatchInputs.Kind.TELEOP);
         r.phase(MatchInputs.Phase.INIT);
-        // HIVE states are ASSUMED from AUTO so the turret has a shot target; the first fitting frames confirm them.
-        r.robot.localization().hives().assume(org.firstinspires.ftc.teamcode.game.TagMap.HIVE_RED, o.redHiveAudUp);
-        r.robot.localization().hives().assume(org.firstinspires.ftc.teamcode.game.TagMap.HIVE_BLUE, o.blueHiveAudUp);
         // the team sets the turret on its ZERO stop before the INIT confirm (the policy's Init holds the confirm)
         r.world.placeTurretAtZeroStop();
         org.firstinspires.ftc.teamcode.sim.ball.BallWorld w = r.world.balls();
@@ -321,11 +318,18 @@ public final class Scenarios {
         SimWorld.Options o = teleopOptions(seed);
         org.firstinspires.ftc.teamcode.sim.teleop.TeleOpRun run = teleop(TELEOP_JAM + "-" + seed, seed, o,
                 org.firstinspires.ftc.teamcode.sim.teleop.DriverPolicy.idle("AUTO_SCORE", 0), false, 0, k);
-        // touching the front face, in the capture zone: the driver only holds COLLECT, the robot never drives to it
-        double ahead = org.firstinspires.ftc.teamcode.sim.ball.IntakeCapture.HALF_LENGTH_M
-                + FieldConfig.PIECE_POLLEN_DIAMETER_M / 2.0;
-        run.balls.spawn(org.firstinspires.ftc.teamcode.sim.ball.Ball.POLLEN,
-                org.firstinspires.ftc.teamcode.game.Alliance.RED, o.startXM + ahead, o.startYM);
+        // at the roller once it turns (the shovel's move at START would knock it away): the robot never drives to it
+        double ahead = org.firstinspires.ftc.teamcode.sim.ball.IntakeCapture.touchX(
+                FieldConfig.PIECE_POLLEN_DIAMETER_M / 2.0);
+        boolean[] in = {false};
+        run.perLoop(() -> {
+            if (!in[0] && run.balls.robot().intakeSurfaceMps()
+                    > 2.0 * org.firstinspires.ftc.teamcode.sim.ball.IntakeCapture.MIN_ROLLER_MPS) {
+                in[0] = true;
+                run.balls.spawn(org.firstinspires.ftc.teamcode.sim.ball.Ball.POLLEN,
+                        org.firstinspires.ftc.teamcode.game.Alliance.RED, o.startXM + ahead, o.startYM);
+            }
+        });
         run.balls.path().wedged = true;
         run.balls.path().wedgeFreesAfter = freesAfter;
         return run;
