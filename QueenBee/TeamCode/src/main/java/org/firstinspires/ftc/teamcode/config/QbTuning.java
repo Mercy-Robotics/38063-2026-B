@@ -69,7 +69,7 @@ public final class QbTuning {
 
         @KineticTunable(label = "kP", units = "power/deg", min = 0, max = 0.1, step = 0.001,
                 description = "Turret position gain. Higher = a stronger correction.")
-        public static double KP = 0.02;
+        public static double KP = 0.04;
 
         @KineticTunable(label = "kD", units = "power/(deg/s)", min = 0, max = 0.005, step = 0.0001,
                 description = "Turret damping gain. Higher = more damping.")
@@ -81,7 +81,7 @@ public final class QbTuning {
 
         @KineticTunable(label = "Field-lock kV", units = "V/(deg/s)", min = 0, max = 0.2, step = 0.001,
                 description = "Turret volts per deg/s of the field-lock rate. Higher = leads the chassis turn more.")
-        public static double KV_V_PER_DEG_S = 0.0;
+        public static double KV_V_PER_DEG_S = 0.038;
     }
 
     /** kG first (it should hold still), then kP, then the heights. */
@@ -103,11 +103,11 @@ public final class QbTuning {
 
         @KineticTunable(label = "Up height", units = "mm", min = 2, max = 148, step = 1,
                 description = "Lift target when raised. Higher = raises higher.", whileRunning = false)
-        public static double UP_MM = 148.0;
+        public static double UP_MM = 125.0;
 
         @KineticTunable(label = "Profile speed", units = "m/s", min = 0.05, max = 1.5, step = 0.01,
                 description = "Lift motion-profile cruise speed. Higher = a faster move.")
-        public static double PROFILE_MAX_MPS = 0.5;
+        public static double PROFILE_MAX_MPS = 0.56;
     }
 
     public static final class Intake {
@@ -116,7 +116,7 @@ public final class QbTuning {
 
         @KineticTunable(label = "Roller power", units = "power", min = 0, max = 1, step = 0.05,
                 description = "Intake roller power while collecting. Higher = a faster roller.")
-        public static double ROLLER_POWER = 1.0;
+        public static double ROLLER_POWER = 0.65;
     }
 
     public static final class Indexer {
@@ -286,8 +286,8 @@ public final class QbTuning {
                 description = "A wall laser reading up to this range can be a robot. 0 = off (until the lasers are calibrated).")
         public static double WALL_ROBOT_RANGE_M = 0.0; // MEASURE
 
-        @KineticTunable(label = "Partner preset", min = 0, max = 6, step = 1,
-                description = "Partner preset P0 to P6 (0 = unknown, the safe default).", whileRunning = false)
+        @KineticTunable(label = "Partner preset", min = 0, max = 7, step = 1,
+                description = "Partner preset P0 to P7 (0 = unknown, the safe default).", whileRunning = false)
         public static int PARTNER_PRESET = 0;
     }
 
@@ -342,7 +342,7 @@ public final class QbTuning {
 
         @KineticTunable(label = "Auto-fire min P", min = 0, max = 1, step = 0.01,
                 description = "AUTO_SCORE fires at or above this P(make). Higher = fires less often, surer.")
-        public static double AUTO_FIRE_MIN_P = 0.80;
+        public static double AUTO_FIRE_MIN_P = 0.70;
     }
 
     public static final class Autonomy {

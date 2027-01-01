@@ -37,7 +37,11 @@ public final class Requests {
         NONE,
         FLOWER_PULL,
         /** MANUAL mode's shovel by hand; the same gates apply. */
-        MANUAL_HAND;
+        MANUAL_HAND,
+        /** Out at INSERT beside a FLOWER under SCORE: before a pull, or still docked after one. AUTO only. */
+        READY,
+        /** A pull that fires its balls from the dock while they drain, under SCORE. AUTO only. */
+        PULL_AND_SHOOT;
 
         private static final ShovelAsk[] VALUES = values();
 

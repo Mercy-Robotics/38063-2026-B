@@ -1,6 +1,6 @@
 package org.firstinspires.ftc.teamcode.sim.ball;
 
-import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
+import org.firstinspires.ftc.teamcode.sim.SimTruth;
 
 import java.util.SplittableRandom;
 
@@ -31,10 +31,8 @@ public final class FlowerDrain {
     /** Smallest inward roller speed for the hand-off (m/s) [est]. */
     public static final double MIN_ROLLER_MPS = 0.5;
 
-    public final double[] axisX = {FieldConfig.FLOWER_RED_WALL_AXIS_X_M, FieldConfig.FLOWER_REAR_AXIS_X_M,
-            FieldConfig.FLOWER_BLUE_WALL_AXIS_X_M, FieldConfig.FLOWER_AUDIENCE_AXIS_X_M};
-    public final double[] axisY = {FieldConfig.FLOWER_RED_WALL_AXIS_Y_M, FieldConfig.FLOWER_REAR_AXIS_Y_M,
-            FieldConfig.FLOWER_BLUE_WALL_AXIS_Y_M, FieldConfig.FLOWER_AUDIENCE_AXIS_Y_M};
+    public final double[] axisX = SimTruth.flowerX.clone();
+    public final double[] axisY = SimTruth.flowerY.clone();
     /** POLLEN left in each FLOWER (not counting the bed). */
     public final int[] pollen = new int[FLOWERS];
     /** This seed's start slope and interval. */
@@ -122,6 +120,43 @@ public final class FlowerDrain {
                 bedFlower = -1;
                 startedAtDeg = Double.NaN;
             }
+        }
+    }
+
+    /**
+     * The live field: the balls are bodies in {@link AirPhysics}; this hands a ball that reached the turning intake roller
+     * to the path and keeps the counts.
+     */
+    void count(Ball[] balls, RobotTruth r, IndexerPath path, long nowNs) {
+        int docked = dockedFlower(r);
+        double alpha = r.shovelAlphaDeg();
+        int loose = 0;
+        java.util.Arrays.fill(pollen, 0);
+        for (Ball b : balls) {
+            if (b.where == Ball.Where.BED) {
+                if (AirPhysics.ahead(b, r) < SimTruth.ROLLER_TAKE_X_M && r.intakeSurfaceMps() > MIN_ROLLER_MPS
+                        && path.canEnter(b.radius())) {
+                    path.enter(b, 0.0, nowNs);
+                    b.captures++;
+                    drainedTotal++;
+                    startedAtDeg = Double.isNaN(startedAtDeg) ? alpha : startedAtDeg;
+                } else {
+                    loose++;
+                }
+            } else if (b.where == Ball.Where.FLOWER && b.piece == Ball.POLLEN) {
+                pollen[b.flower]++;
+            }
+        }
+        boolean under = docked >= 0 && alpha <= DOCKED_MAX_DEG && (bedFlower == docked || alpha <= INSERT_TOL_DEG);
+        if (under && pollen[docked] + loose > 0) {
+            inserts += bedFlower == docked ? 0 : 1;
+            bedFlower = docked;
+            bedBalls = pollen[docked] + loose;
+            pollen[docked] = 0;
+        } else {
+            bedFlower = -1;
+            bedBalls = loose;
+            startedAtDeg = Double.NaN;
         }
     }
 

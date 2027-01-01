@@ -94,10 +94,10 @@ public class ArenaContactTest {
 
     @Test
     public void aPinPastThreeSecondsFlagsG421WithTheMajorEveryThreeSeconds() {
-        SimWorld w = new SimWorld(new SimWorld.Options().seed(7).spread(false).balls(true).start(1.0, 1.0, 0.0));
+        SimWorld w = new SimWorld(new SimWorld.Options().seed(7).spread(false).balls(true).start(0.94, 1.0, 0.0));
         Arena a = Arena.attach(w);
         // an opponent against the audience wall; we hold it there
-        SimAgent opp = a.add(false, false, 1.0, 0.2296, 0.0, AgentPolicy.STATIONARY);
+        SimAgent opp = a.add(false, false, 0.94, 0.2296, 0.0, AgentPolicy.STATIONARY);
         push(w, 0.0, -0.4, 2.0);
         assertTrue("touching", a.touchingUs(opp));
         assertTrue("a PIN is timed", a.pinOnThem(opp).active());

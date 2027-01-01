@@ -176,6 +176,7 @@ public class WorldReplayParityTest {
             h = mix(h, bits(v.flowerPollenMean(f)));
             h = mix(h, v.flowerFresh(f) ? 1 : 0);
             h = mix(h, bits(v.flowerLastCheckS(f)));
+            h = mix(h, bits(v.flowerShiftXM(f) + v.flowerShiftYM(f)));
         }
         h = mix(h, v.partnerPreset().ordinal());
         h = mix(h, v.worldVersion());

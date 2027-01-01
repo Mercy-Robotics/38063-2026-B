@@ -2,6 +2,7 @@ package org.firstinspires.ftc.teamcode.sim.ball;
 
 import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 import org.firstinspires.ftc.teamcode.game.Alliance;
+import org.firstinspires.ftc.teamcode.sim.SimTruth;
 import org.firstinspires.ftc.teamcode.sim.shot.ShotTruthWorld;
 
 import java.util.SplittableRandom;
@@ -27,9 +28,16 @@ public final class BallWorld {
 
     // physical mode (off by default)
     /** Rolling resistance on the tiles, share of g [est, MEASURE]. */
-    public static final double ROLL_CRR = 0.05;
+    public static final double ROLL_CRR = 0.02;
+    /** Sliding friction, ball on tile [est, MEASURE]. */
+    public static final double SLIDE_MU = 0.5;
+    /** Inertia of a thin hollow ball, as a share of m r^2. */
+    public static final double SHELL_K = 2.0 / 3.0;
+    /** A tipped CELL's balls leave the HIVE's side at this speed (m/s), least and most [est]. */
+    public static final double SPILL_MIN_MPS = 0.3;
+    public static final double SPILL_MAX_MPS = 1.0;
     /** Speed-proportional rolling loss (1/s) [est]: the tile foam's damping. */
-    public static final double ROLL_VISCOUS_PER_S = 0.15;
+    public static final double ROLL_VISCOUS_PER_S = 0.05;
     /** A ball's restitution off a robot's side [est]. */
     public static final double ROBOT_COR = 0.3;
     /** Share of a ball's speed along a wall kept after a wall bounce [est]. */
@@ -145,7 +153,7 @@ public final class BallWorld {
     /** A free slot (NONE, CELL, or OUT), or null. */
     private Ball free() {
         for (Ball b : balls) {
-            if (b.where == Ball.Where.NONE || b.where == Ball.Where.CELL || b.where == Ball.Where.OUT) {
+            if (b.where == Ball.Where.NONE || b.where == Ball.Where.CELL) {
                 return b;
             }
         }
@@ -178,9 +186,13 @@ public final class BallWorld {
         double mid = FieldConfig.FIELD_SIZE_M / 2.0;
         double side = audienceSide ? -1.0 : 1.0;
         double x = cx + (spillRng.nextDouble() - 0.5) * FieldConfig.HIVE_FRAME_WIDTH_M;
-        double y = mid + side * (FieldConfig.HIVE_FRAME_DEPTH_M / 2.0 + spillRng.nextDouble() * SPILL_REACH_M);
+        double y = mid + side * (FieldConfig.HIVE_FRAME_DEPTH_M / 2.0 + spillRng.nextDouble() * (physical ? 0.2 : SPILL_REACH_M));
         Ball b = spawn(piece, color, x, y);
         if (b != null) {
+            if (physical) {
+                b.vy = side * (SPILL_MIN_MPS + spillRng.nextDouble() * (SPILL_MAX_MPS - SPILL_MIN_MPS));
+                b.vx = (spillRng.nextDouble() - 0.5) * 0.6;
+            }
             keepInField(b);
         }
     }
@@ -191,14 +203,23 @@ public final class BallWorld {
     public void step(double h, long endNs) {
         nowNs = endNs;
         gate.step(robot.gatePower(), h);
+        if (physical && air == null) {
+            startAir(endNs);
+        }
         stepFloor(h);
         path.step(h, endNs, robot.intakeSurfaceMps(), robot.indexerSurfaceMps(), gate, sink);
         for (Ball b : balls) {
-            if (b.where == Ball.Where.FLIGHT && endNs >= b.landNs) {
+            if (air == null && b.where == Ball.Where.FLIGHT && endNs >= b.landNs) {
                 land(b);
             }
         }
-        drain.step(h, endNs, robot, path, feed);
+        if (air != null) {
+            air.step(h, endNs, robot);
+            launcher.made = air.made;
+            drain.count(balls, robot, path, endNs);
+        } else {
+            drain.step(h, endNs, robot, path, feed);
+        }
         human.step(endNs, clock, hives, place);
         robot.rollerLoads(Math.min(1.0, path.intakeLoad), false, Math.min(1.0, path.indexerLoad), path.indexerJam);
         referee.step(endNs, clock, robot, controlled(), opponentNectar());
@@ -208,6 +229,46 @@ public final class BallWorld {
         }
     }
 
+    private AirPhysics air;
+
+    /** The live 3D bodies, or null outside the physical mode. */
+    public AirPhysics air() {
+        return air;
+    }
+
+    /** Gives a test ball its live body. */
+    void body(Ball b) {
+        launcher.body(b);
+        b.asleep = false;
+    }
+
+    private void startAir(long tNs) {
+        air = new AirPhysics(balls, hives, tNs, launcher.truth.corCell, launcher.truth.muCell);
+        launcher.live = true;
+        int[] in = new int[3];
+        for (int h = 0; h < 2; h++) {
+            hives.cellContents(h, hives.audUpAt(h, tNs), tNs, in);
+            int all = in[0] + in[1] + in[2];
+            for (int i = 0; i < all; i++) {
+                Ball b = free();
+                b.set(i < in[0] ? Ball.POLLEN : Ball.NECTAR, i < in[0] + in[1] ? Alliance.RED : Alliance.BLUE,
+                        Ball.Where.HIVE, 0.0, 0.0);
+                launcher.body(b);
+                air.stage(b, h, (h == Hives.RED ? 1.0 : -1.0) * (SimTruth.STAGE_X0 + i % 5 * SimTruth.STAGE_PITCH),
+                        i / 5 * SimTruth.STAGE_PITCH);
+            }
+        }
+        for (int f = 0; f < FlowerDrain.FLOWERS; f++) {
+            for (int i = 0; i < drain.pollen[f]; i++) {
+                Ball b = free();
+                b.set(Ball.POLLEN, Alliance.RED, Ball.Where.FLOWER, 0.0, 0.0);
+                launcher.body(b);
+                air.stack(b, f, i);
+            }
+        }
+        hives.attach(air);
+    }
+
     private void land(Ball b) {
         if (b.landsInCell) {
             b.where = Ball.Where.CELL;
@@ -215,7 +276,30 @@ public final class BallWorld {
         } else {
             b.where = Ball.Where.FLOOR;
             b.missedCapture = false;
+            if (physical) {
+                b.vx = b.landVx;
+                b.vy = b.landVy;
+            }
             keepInField(b);
+        }
+    }
+
+    /** Floor friction on a sliding ball: it slows the slide and spins the ball up until it rolls. */
+    static void slide(Ball b, double h) {
+        double sx = b.vx - b.ux;
+        double sy = b.vy - b.uy;
+        double slip = Math.hypot(sx, sy);
+        double dv = SLIDE_MU * G * h;
+        if (slip <= dv * (1.0 + 1.0 / SHELL_K)) {
+            b.vx = (b.vx + SHELL_K * b.ux) / (1.0 + SHELL_K);
+            b.vy = (b.vy + SHELL_K * b.uy) / (1.0 + SHELL_K);
+            b.ux = b.vx;
+            b.uy = b.vy;
+        } else {
+            b.vx -= dv * sx / slip;
+            b.vy -= dv * sy / slip;
+            b.ux += dv / SHELL_K * sx / slip;
+            b.uy += dv / SHELL_K * sy / slip;
         }
     }
 
@@ -228,12 +312,17 @@ public final class BallWorld {
                 continue;
             }
             // roll
+            if (physical) {
+                slide(b, h);
+            }
             double v = Math.hypot(b.vx, b.vy);
             if (v > 0.0) {
                 double decel = physical ? ROLL_CRR * G + ROLL_VISCOUS_PER_S * v : ROLL_DECEL;
                 double nv = Math.max(0.0, v - decel * h);
                 b.vx *= nv / v;
                 b.vy *= nv / v;
+                b.ux *= nv / v;
+                b.uy *= nv / v;
                 b.x += b.vx * h;
                 b.y += b.vy * h;
             }
@@ -306,28 +395,28 @@ public final class BallWorld {
     /** The physical mode's wall bounce: {@link #WALL_COR} across the wall, {@link #WALL_TANGENT_KEEP} along it. */
     public static void keepInFieldPhysical(Ball b) {
         double r = b.radius();
-        double size = FieldConfig.FIELD_SIZE_M;
-        if (b.x < r) {
-            b.x = r;
+        double[] w = SimTruth.wall;
+        if (b.x < w[0] + r) {
+            b.x = w[0] + r;
             if (b.vx < 0.0) {
                 b.vx = -b.vx * WALL_COR;
                 b.vy *= WALL_TANGENT_KEEP;
             }
-        } else if (b.x > size - r) {
-            b.x = size - r;
+        } else if (b.x > w[1] - r) {
+            b.x = w[1] - r;
             if (b.vx > 0.0) {
                 b.vx = -b.vx * WALL_COR;
                 b.vy *= WALL_TANGENT_KEEP;
             }
         }
-        if (b.y < r) {
-            b.y = r;
+        if (b.y < w[2] + r) {
+            b.y = w[2] + r;
             if (b.vy < 0.0) {
                 b.vy = -b.vy * WALL_COR;
                 b.vx *= WALL_TANGENT_KEEP;
             }
-        } else if (b.y > size - r) {
-            b.y = size - r;
+        } else if (b.y > w[3] - r) {
+            b.y = w[3] - r;
             if (b.vy > 0.0) {
                 b.vy = -b.vy * WALL_COR;
                 b.vx *= WALL_TANGENT_KEEP;
@@ -355,19 +444,19 @@ public final class BallWorld {
 
     private static void keepInField(Ball b) {
         double r = b.radius();
-        double size = FieldConfig.FIELD_SIZE_M;
-        if (b.x < r) {
-            b.x = r;
+        double[] w = SimTruth.wall;
+        if (b.x < w[0] + r) {
+            b.x = w[0] + r;
             b.vx = Math.abs(b.vx) * WALL_COR;
-        } else if (b.x > size - r) {
-            b.x = size - r;
+        } else if (b.x > w[1] - r) {
+            b.x = w[1] - r;
             b.vx = -Math.abs(b.vx) * WALL_COR;
         }
-        if (b.y < r) {
-            b.y = r;
+        if (b.y < w[2] + r) {
+            b.y = w[2] + r;
             b.vy = Math.abs(b.vy) * WALL_COR;
-        } else if (b.y > size - r) {
-            b.y = size - r;
+        } else if (b.y > w[3] - r) {
+            b.y = w[3] - r;
             b.vy = -Math.abs(b.vy) * WALL_COR;
         }
     }

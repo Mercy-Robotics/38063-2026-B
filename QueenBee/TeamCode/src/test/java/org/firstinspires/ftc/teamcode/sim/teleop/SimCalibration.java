@@ -8,7 +8,6 @@ import org.firstinspires.ftc.teamcode.config.TuningShadow;
 import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.firstinspires.ftc.teamcode.sim.ShovelPlant;
-import org.firstinspires.ftc.teamcode.sim.SimTiming;
 import org.firstinspires.ftc.teamcode.subsystems.Indexer;
 
 /**
@@ -34,20 +33,12 @@ public final class SimCalibration {
         QbTuning.Hood.FB_V_AT_MAX = SIM_FB_V_FULL;
         QbTuning.Shooter.KS = 0.17;   // the sim plant's friction (V)
         QbTuning.Shooter.KP = 0.05;
-        // one ball measures about two loops of lane travel; NECTAR adds its larger diameter
+        // one POLLEN measured 37 to 82 counts in the full-match logs; NECTAR adds its larger diameter
         double ticksPerS = new Indexer(null).freeCountsPerS;
-        double pollen = 2.0 * SimTiming.IDEAL_PERIOD_NS * 1e-9 * QbTuning.Indexer.FORWARD_POWER * ticksPerS;
+        double pollen = 60.0;
         QbTuning.Count.PASS_LEN_POLLEN_TICKS = pollen;
         QbTuning.Count.PASS_LEN_NECTAR_TICKS = pollen + (FieldConfig.PIECE_NECTAR_DIAMETER_M
                 - FieldConfig.PIECE_POLLEN_DIAMETER_M) * ticksPerS / QbConfig.Indexer.BALL_SPEED_MPS;
-        TuningShadow.bump();
-    }
-
-    /** After {@link #apply}: the wall lasers' gain of the sim plant (1 V per m). */
-    public static void wallLasers() {
-        for (int f = 1; f < QbTuning.Loc.WALL_GAIN.length; f++) {
-            QbTuning.Loc.WALL_GAIN[f] = 1000.0;
-        }
         TuningShadow.bump();
     }
 

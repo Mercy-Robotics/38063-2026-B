@@ -90,6 +90,39 @@ public class IndexMachineTest {
     }
 
     @Test
+    public void theFourthBallOfATrainStopsTheIntakeWhileItStillPasses() {
+        known(2);
+        in.collect = true;
+        in.s1PassStart = true;
+        step();
+        assertEquals("the last ball comes in slowly", m.lastBallPower, m.intakePower(), 1e-9);
+        ticks += 3.0 * m.pass.passLenPollenTicks;
+        step();
+        assertEquals(4, s.heldCount);
+        assertEquals(0.0, m.intakePower(), 0.0);
+    }
+
+    @Test
+    public void aHoleInABallIsNotASecondBall() {
+        known(0);
+        in.collect = true;
+        in.intakeTicks = 0.0;
+        pass(BallType.POLLEN, 5.0);
+        in.s1PassStart = true;
+        ticks += 5.0;
+        step();
+        assertEquals(1, s.heldCount);
+    }
+
+    @Test
+    public void aLongPassNeverCountsPastTheFreeSpace() {
+        known(2);
+        in.collect = true;
+        pass(BallType.POLLEN, 4.0 * m.pass.passLenPollenTicks);
+        assertEquals(in.countCap, s.heldCount);
+    }
+
+    @Test
     public void aSecondSampleAtP1TypesAnUnknownBall() {
         known(0);
         in.collect = true;

@@ -14,8 +14,17 @@ public final class Lanes {
     public static final int GARDEN = 0;
     public static final int PARTNER_DROP = 1;
     public static final int WALL_ROW = 2;
+    /** Balls near the red wall from mid-field to our LOADING ZONE's end (a robot that did not show leaves its pre-loads there). */
+    public static final int LOADING_ROW = 3;
+    /** A ball this near the red wall is in the row (m). */
+    private static final double ROW_DEPTH_M = 0.25;
+    /** Half the mouth's width less a ball's radius (m). */
+    private static final double MOUTH_HALF_M = 0.13;
     /** Run-up before a lane (m). */
     public static final double APPROACH_M = 0.25;
+    /** The partner row's run-in (m): from the field side, as the red-wall FLOWER stands right behind the end pose. */
+    private static final double DROP_IN_X_M = 0.36;
+    private static final double DROP_IN_Y_M = 0.15;
     /** Balls in a staged row. */
     public static final int ROW_BALLS = 4;
     /** Row spacing (m): touching POLLEN. */
@@ -59,17 +68,50 @@ public final class Lanes {
                 if (ex < minX) {
                     ex = minX;
                 }
-                set(out, ex - nx * APPROACH_M, ey - ny * APPROACH_M, ex, ey, h);
-                if (out[SX] < minX) {
-                    out[SX] = minX;
-                }
+                set(out, ex + DROP_IN_X_M, ey - DROP_IN_Y_M, ex, ey, h);
                 return true;
             }
 case WALL_ROW:
     return s != null && wallRow(s.wallRowExp, s.wallRowXMin, s.wallRowXMax, out);
+            case LOADING_ROW:
+                return s != null && loadingRow(s, out) > 0;
             default:
                 return false;
         }
+    }
+
+    /** The front-on drive onto the LOADING ZONE's wall row, and how many of its balls the mouth spans. */
+    static int loadingRow(WorldSnapshot s, double[] out) {
+        double best = 0.0;
+        int most = 0;
+        for (int i = 0; i < s.ballCount; i++) {
+            if (!inLoadingRow(s, i)) {
+                continue;
+            }
+            double sum = 0.0;
+            int n = 0;
+            for (int j = 0; j < s.ballCount; j++) {
+                double up = s.ballY[j] - s.ballY[i];
+                if (inLoadingRow(s, j) && up >= 0.0 && up <= 2.0 * MOUTH_HALF_M) {
+                    sum += s.ballY[j];
+                    n++;
+                }
+            }
+            if (n > most) {
+                most = n;
+                best = sum / n;
+            }
+        }
+        double ex = 0.5 * SPACING_M + QbConfig.Size.EXTENT_FRONT_M + 0.0127;
+        set(out, ex + APPROACH_M, best, ex, best, StrictMath.PI);
+        return most;
+    }
+
+    private static boolean inLoadingRow(WorldSnapshot s, int i) {
+        // no NECTAR is entered in AUTO (G401): this row is a no-show's POLLEN
+        return s.ballKind[i] != WorldSnapshot.KIND_NECTAR_BLUE && s.ballKind[i] != WorldSnapshot.KIND_NECTAR_RED
+                && s.ballX[i] < ROW_DEPTH_M
+                && s.ballY[i] > PlanField.HALF_M && s.ballY[i] < FieldConfig.ZONE_LOADING_RED_Y_MAX_M;
     }
 
 /** The wall row's lane over balls from {@code xMin} to {@code xMax}; false with under half a ball expected. */
