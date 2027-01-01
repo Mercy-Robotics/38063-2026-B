@@ -6,7 +6,7 @@ import org.firstinspires.ftc.teamcode.sim.ball.BallWorld;
 
 /**
  * Floor-ball contact in the {@link Arena}: agents push balls (or take them), balls bounce off the HIVE base and the FLOWER
- * pipes, and hit each other. Rolling, the walls, and our own robot's push are the {@link BallWorld}'s, and so is every hit
+ * pipes, and hit each other. Rolling and our own robot's shape are the {@link BallWorld}'s, and so is every hit
  * of a live ball: here an agent can only take it.
  */
 final class BallContacts {
@@ -30,36 +30,105 @@ final class BallContacts {
         this.pipes = pipes;
     }
 
-    /** One physics step of the balls on the floor; an agent with its intake on may take one. */
-    void step(SimAgent[] agents, int agentCount) {
+    /**
+     * One physics step of the balls on the floor; an agent with its intake on may take one. The robots, the field, and the
+     * balls push each other until nothing moves, the field last: what is left over is in a robot, and presses on it.
+     */
+    void step(SimAgent[] agents, int agentCount, double h) {
         int n = balls.size();
+        for (int it = 0; it < PASSES; it++) {
+            double moved = 0.0;
+            for (int i = 0; i < n; i++) {
+                Ball b = balls.ball(i);
+                fromX[i] = b.x;
+                fromY[i] = b.y;
+                if (b.where != Ball.Where.FLOOR) {
+                    continue;
+                }
+                if (it > 0 && !b.live()) {
+                    balls.robotOnBall(b);
+                }
+                agentsOnBall(b, agents, agentCount, it == 0);
+            }
+            balls.mouthBalls(false);
+            for (int i = 0; i < n; i++) {
+                Ball p = balls.ball(i);
+                if (p.where != Ball.Where.FLOOR || p.live()) {
+                    continue;
+                }
+                for (int j = i + 1; j < n; j++) {
+                    Ball q = balls.ball(j);
+                    if (q.where == Ball.Where.FLOOR && !q.live()) {
+                        ballOnBall(p, q);
+                    }
+                }
+            }
+            for (int i = 0; i < n; i++) {
+                Ball b = balls.ball(i);
+                if (b.where == Ball.Where.FLOOR && !b.live()) {
+                    hiveOnBall(b);
+                    BallWorld.keepInFieldPhysical(b);
+                    moved = Math.max(moved, Math.abs(b.x - fromX[i]) + Math.abs(b.y - fromY[i]));
+                }
+            }
+            if (moved < 2e-5) {
+                break;
+            }
+        }
+        balls.presses = 0;
+        balls.mouthBalls(true);
         for (int i = 0; i < n; i++) {
             Ball b = balls.ball(i);
             if (b.where != Ball.Where.FLOOR) {
+                b.wasX = Double.NaN;
                 continue;
             }
-            if (!agentsOnBall(b, agents, agentCount) && !b.live()) {
-                hiveOnBall(b);
-            }
-        }
-        for (int i = 0; i < n; i++) {
-            Ball p = balls.ball(i);
-            if (p.where != Ball.Where.FLOOR || p.live()) {
-                continue;
-            }
-            for (int j = i + 1; j < n; j++) {
-                Ball q = balls.ball(j);
-                if (q.where == Ball.Where.FLOOR && !q.live()) {
-                    ballOnBall(p, q);
+            balls.pressUs(b);
+            for (int j = 0; j < agentCount; j++) {
+                if (outOfAgent(b, agents[j])) {
+                    balls.press(j + 1, -out[0], -out[1], b.x - b.radius() * out[0], b.y - b.radius() * out[1], out[2]);
                 }
             }
-        }
-        for (int i = 0; i < n; i++) {
-            Ball b = balls.ball(i);
-            if (b.where == Ball.Where.FLOOR && !b.live()) {
-                BallWorld.keepInFieldPhysical(b);
+            if (b.live()) {
+                b.wasX = Double.NaN;
+                continue;
             }
+            // a ball that a robot pushed has the speed it was pushed at
+            double vx = (b.x - b.wasX) / h;
+            double vy = (b.y - b.wasY) / h;
+            if (b.driven && Ball.pushed(vx, vy, b.vx, b.vy)) {
+                double keep = Ball.keep(Math.hypot(vx, vy), b.vx, b.vy);
+                b.vx = keep * vx;
+                b.vy = keep * vy;
+            }
+            b.driven = false;
+            b.wasX = b.x;
+            b.wasY = b.y;
         }
+    }
+
+    private static final int PASSES = 12;
+    private final double[] fromX = new double[BallWorld.CAPACITY];
+    private final double[] fromY = new double[BallWorld.CAPACITY];
+    private final double[] out = new double[3];
+
+    /** The way out of agent {@code a} for {@code b} (field frame) and the depth. */
+    private boolean outOfAgent(Ball b, SimAgent a) {
+        double dx = b.x - a.xM;
+        double dy = b.y - a.yM;
+        double lim = 1.5 * (a.halfSideM + b.radius());
+        if (Math.abs(dx) > lim || Math.abs(dy) > lim || b.z > SimTruth.OTHER_TOP_M) {
+            return false;
+        }
+        double c = StrictMath.cos(a.headingRad);
+        double s = StrictMath.sin(a.headingRad);
+        if (!BallWorld.outOfBox(c * dx + s * dy, -s * dx + c * dy, a.halfSideM, b.radius(), out)) {
+            return false;
+        }
+        double nx = c * out[0] - s * out[1];
+        out[1] = s * out[0] + c * out[1];
+        out[0] = nx;
+        return true;
     }
 
     private static void ballOnBall(Ball p, Ball q) {
@@ -86,6 +155,8 @@ final class BallContacts {
             q.vx += imp * iq * nx;
             q.vy += imp * iq * ny;
         }
+        p.driven |= q.driven;
+        q.driven |= p.driven;
         double over = rr - d;
         double sp = over * ip / (ip + iq);
         double sq = over * iq / (ip + iq);
@@ -95,8 +166,8 @@ final class BallContacts {
         q.y += sq * ny;
     }
 
-    /** The agents push (or take) floor ball {@code b}; true when an agent took it. */
-    private boolean agentsOnBall(Ball b, SimAgent[] agents, int count) {
+    /** The agents push (or take) floor ball {@code b}. */
+    private void agentsOnBall(Ball b, SimAgent[] agents, int count, boolean take) {
         double r = b.radius();
         for (int j = 0; j < count; j++) {
             SimAgent a = agents[j];
@@ -111,62 +182,27 @@ final class BallContacts {
             double fx = c * dx + s * dy;
             double fy = -s * dx + c * dy;
             // the intake mouth on the front face
-            if (a.intakeOn && fx >= a.halfSideM - 0.03 && fx <= a.halfSideM + r + 0.02
+            if (take && a.intakeOn && fx >= a.halfSideM - 0.03 && fx <= a.halfSideM + r + 0.02
                     && Math.abs(fy) <= a.halfSideM - 0.02 && a.policy instanceof Arena.Collector) {
                 Arena.Collector col = (Arena.Collector) a.policy;
                 if (col.wants(a, b) && balls.agentCapture(b)) {
                     a.held++;
                     captures++;
                     col.captured(a, b);
-                    return true;
+                    return;
                 }
             }
             if (b.live()) {
                 continue;
             }
-            double h = a.halfSideM;
-            double qx = Math.max(-h, Math.min(h, fx));
-            double qy = Math.max(-h, Math.min(h, fy));
-            double ex = fx - qx;
-            double ey = fy - qy;
-            double e2 = ex * ex + ey * ey;
-            double nlx;
-            double nly;
-            double lx;
-            double ly;
-            if (e2 > 1e-18) {
-                double e = Math.sqrt(e2);
-                if (e >= r) {
-                    continue;
-                }
-                nlx = ex / e;
-                nly = ey / e;
-                lx = qx + nlx * r;
-                ly = qy + nly * r;
-            } else {
-                double px = h - Math.abs(fx);
-                double py = h - Math.abs(fy);
-                if (px < py) {
-                    nlx = fx < 0.0 ? -1.0 : 1.0;
-                    nly = 0.0;
-                    lx = nlx * (h + r);
-                    ly = fy;
-                } else {
-                    nlx = 0.0;
-                    nly = fy < 0.0 ? -1.0 : 1.0;
-                    lx = fx;
-                    ly = nly * (h + r);
-                }
+            if (outOfAgent(b, a)) {
+                b.driven = true;
+                b.x += out[2] * out[0];
+                b.y += out[2] * out[1];
+                BallWorld.bounce(b, out[0], out[1], a.vxMps - a.omegaRadPerS * (b.y - a.yM),
+                        a.vyMps + a.omegaRadPerS * (b.x - a.xM), AGENT_COR);
             }
-            b.x = a.xM + c * lx - s * ly;
-            b.y = a.yM + s * lx + c * ly;
-            double rx = b.x - a.xM;
-            double ry = b.y - a.yM;
-            double sx = a.vxMps - a.omegaRadPerS * ry;
-            double sy = a.vyMps + a.omegaRadPerS * rx;
-            BallWorld.bounce(b, c * nlx - s * nly, s * nlx + c * nly, sx, sy, AGENT_COR);
         }
-        return false;
     }
 
     /** Floor ball {@code b} against the HIVE base boxes and the FLOWER pipes (static). */
