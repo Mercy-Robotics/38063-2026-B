@@ -76,6 +76,24 @@ public class FireMachineTest {
         }
     }
 
+    /** A stuck gate whose shot drops out each time the reverse ends: the second failed turn still faults. */
+    @Test
+    public void aStuckGateFaultsThoughNoRetryWasAllowed() {
+        for (int shot = 0; shot < 2; shot++) {
+            feed();
+            for (int k = 0; k < 500 && f.gate.state() != GateCrank.State.IDLE && !s.gateFault; k++) {
+                in.permit = s.gate != SuperState.Gate.REVERSE;
+                step();
+                assertFalse(s.gate == SuperState.Gate.RETRY);
+            }
+            in.permit = true;
+            for (int k = 0; k < 200 && f.state() != SuperState.Fire.IDLE && !s.gateFault; k++) {
+                step();
+            }
+            assertEquals("shot " + shot, shot == 1, s.gateFault);
+        }
+    }
+
     @Test
     public void aNormalShotIsCountedByS2AndConfirmedByTheDip() {
         feed();

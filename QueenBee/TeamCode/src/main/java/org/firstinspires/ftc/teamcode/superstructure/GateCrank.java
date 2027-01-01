@@ -65,7 +65,8 @@ public final class GateCrank {
     private double phase;
     private boolean phaseKnown;
     private boolean edgeSeen;
-    private boolean retried;
+    /** A turn showed no ball leaving and none has left since: the next such turn faults, across feeds. */
+    private boolean failedTurn;
     private boolean lastTurnDone;
     private boolean suspect;
     private double stateSinceS;
@@ -103,7 +104,6 @@ public final class GateCrank {
             return false;
         }
         nectar = isNectar;
-        retried = false;
         suspect = false;
         startTurn(tS);
         event = Event.FEED_STARTED;
@@ -112,6 +112,7 @@ public final class GateCrank {
 
     /** A new OpMode: a gate left part open is not closed, and nobody knows where the finger is. */
     public void restore() {
+        failedTurn = false;
         if (leftOpen) {
             phase = releasePhase;
             phaseKnown = false;
@@ -175,6 +176,9 @@ public final class GateCrank {
         indexerOverride = Double.NaN;
         double dt = dtS > 0.0 && !Double.isNaN(dtS) ? dtS : 0.0;
         unreadInTurn |= unread;
+        if (s2Edge || ballLeft) {
+            failedTurn = false;
+        }
         switch (state) {
             case TURNING:
             case RETRY:
@@ -200,6 +204,7 @@ public final class GateCrank {
                     edgeSeen = true;
                 }
                 if (phase >= 1.0 && (edgeSeen || phaseKnown && !ballStaged && !blind)) {
+                    failedTurn &= ballStaged;
                     finishTurn(tS);
                 } else if (!edgeSeen && phase >= 1.0 && Double.isNaN(closedAtS)) {
                     closedAtS = tS;
@@ -230,11 +235,12 @@ public final class GateCrank {
                 if (phase >= 1.0 || tS - stateSinceS >= finishLimitS - 1e-9) {
                     phase = 0.0;
                     if (edgeSeen || ballLeft || !ballStaged) {
+                        failedTurn &= ballStaged;
                         finishTurn(tS);
                     } else if (unreadInTurn) {
                         endUnseen(tS);
-                    } else if (!retried) {
-                        retried = true;
+                    } else if (!failedTurn) {
+                        failedTurn = true;
                         beamMoved = false;
                         enter(State.REVERSE, tS);
                         power = 0.0;
@@ -258,6 +264,7 @@ public final class GateCrank {
                         endUnseen(tS);
                     } else if (beamDoubt && !beamMoved) {
                         beamStuck = true; // a last ball would have rolled back off S2
+                        failedTurn = false;
                         finishTurn(tS);
                     } else if (!retryWanted) {
                         finishTurn(tS); // the slow finish closed the finger: that ends the shot
@@ -342,6 +349,7 @@ public final class GateCrank {
             phase = releasePhase;
             phaseKnown = false;
             driverRetry = true;
+            failedTurn = false;
         }
     }
 
