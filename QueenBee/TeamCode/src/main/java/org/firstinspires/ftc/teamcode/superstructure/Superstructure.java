@@ -637,6 +637,8 @@ public final class Superstructure implements SuperStep {
 
     /** Raise for a volley when the solver scores the other height better than this. */
     public static double LIFT_GAIN = Double.parseDouble(System.getProperty("liftGain", "-9"));
+    /** A full lane's drag slows the kicker too much to throw a ball up to the raised wheels (simulator). MEASURE */
+    static final int RAISE_MAX_HELD = 3;
     private boolean liftUpChosen;
     private int volleyStartLaunches;
 
@@ -648,6 +650,7 @@ public final class Superstructure implements SuperStep {
             volleyStartLaunches = s.launchCount; // the held balls are a new volley, at the other CELL
         }
         liftUpChosen = volley && (liftUpChosen || s.launchCount == volleyStartLaunches && state.shot.feasible
+                && s.limitCount() <= RAISE_MAX_HELD
                 && interlocks.liftMove(facts) == Refusal.NONE
                 && state.shot.liftAdviceScore > LIFT_GAIN);
         return liftUpChosen;

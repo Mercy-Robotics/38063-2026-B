@@ -268,7 +268,8 @@ public final class DockController {
                 break;
             case BACK_OFF: {
                 vCmd = Math.min(BACK_MPS, vCmd + a * dt);
-                robot(-nx * vCmd, -ny * vCmd, h, vFull);
+                // it stands square at the FLOWER: backward holds with a wrong heading too
+                robot(-StrictMath.cos(h) * vCmd, -StrictMath.sin(h) * vCmd, h, vFull);
                 boolean clear;
                 if (Double.isFinite(frontRangeM) && Double.isFinite(contactRange)) {
                     clear = frontRangeM >= contactRange + standoffM();

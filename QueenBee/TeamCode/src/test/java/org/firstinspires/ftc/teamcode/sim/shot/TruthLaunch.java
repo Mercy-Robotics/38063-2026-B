@@ -234,7 +234,7 @@ public final class TruthLaunch {
             double omega = 7.0 / rv.r1M;
             double m = rv.massKg[piece];
             double d = rv.diameterM[piece];
-            double k = org.firstinspires.ftc.teamcode.sim.SimTruth.BALL_K[piece];
+            double k = ShotTruthWorld.shellInertiaFactor(m, d);
             double[] o = new double[3];
             ideal449(omega, 3.9, 0.0, m, 0.5 * d, k, rv.r1M, rv.r2M, rv.rollerPerMain, rv.inertiaMainKgM2, o);
             double share = 1.0;

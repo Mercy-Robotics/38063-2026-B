@@ -37,12 +37,17 @@ public final class BallTracker {
     /** Detection-to-track gate, plus 2 sigma. */
     private static final double GATE_M = 0.10;
     private static final double IN_VIEW_HALF_LIFE_S = 0.3;
-    private static final double OUT_OF_VIEW_HALF_LIFE_S = 8.0;
+    /** A ball at rest stays where it is: only another robot or a new spill moves it [est]. */
+    private static final double OUT_OF_VIEW_HALF_LIFE_S = 30.0;
+    /** An unseen ball at rest is not lost further than this: a wider gate would take its neighbor for it. */
+    private static final double SIGMA_MAX_M = 0.12;
     private static final double SIGMA_GROWTH_MPS = 0.05;
     private static final double DROP_CONF = 0.08;
     private static final double MAX_TARGET_RANGE_M = 2.3;
     /** Allowed size error against the expected size at that depth. */
     private static final double SIZE_TOL = 0.45;
+    /** The longest row one blob is split into: two robots' pre-loads side by side. */
+    private static final int MAX_ROW = 8;
     /** How far beyond a wall a detection may project and still count. */
     private static final double FIELD_SLACK_M = 0.08;
     /** By {@code WebcamInputs.CLASS_*}. */
@@ -148,7 +153,7 @@ public final class BallTracker {
                 if (!(auto && ourHalf)) {
                     conf[i] *= keep;
                 }
-                sigma[i] += SIGMA_GROWTH_MPS * dtS;
+                sigma[i] = Math.max(sigma[i], Math.min(SIGMA_MAX_M, sigma[i] + SIGMA_GROWTH_MPS * dtS));
             }
             if (conf[i] < DROP_CONF) {
                 remove(i);
@@ -172,7 +177,7 @@ public final class BallTracker {
                 continue;
             }
             double r = cls == WebcamInputs.CLASS_POLLEN ? POLLEN_R_M : NECTAR_R_M;
-            int parts = Math.max(1, Math.min(4, f.countEst[k]));
+            int parts = Math.max(1, Math.min(MAX_ROW, f.countEst[k]));
             double w = f.detW[k];
             double hgt = f.detH[k];
             if (!camera.pixelToFloorCs(f.detX[k], f.detY[k], r, rx, ry, cosH, sinH, xy)) {
@@ -468,6 +473,46 @@ public final class BallTracker {
         int i = 0;
         while (i < n) {
             if (source[i] == src) {
+                remove(i);
+            } else {
+                i++;
+            }
+        }
+    }
+
+    /** The published tracks, most certain first, one int each: x and y in mm (13 bits each) and the kind. */
+    public int pack(int[] to) {
+        int k = 0;
+        for (double least = CONF_CONFIRMED; least > 0.2; least -= 0.3) {
+            for (int i = 0; i < n && k < to.length; i++) {
+                if (confirmed(i) && conf[i] >= least && conf[i] < (least < CONF_CONFIRMED ? least + 0.3 : 2.0)) {
+                    to[k++] = (int) Math.round(x[i] * 1000.0) << 15 | (int) Math.round(y[i] * 1000.0) << 2 | kind[i].ordinal();
+                }
+            }
+        }
+        return k;
+    }
+
+    /** Starts over from {@link #pack}'s {@code count} balls. */
+    public void unpack(int[] from, int count, double nowS) {
+        clear();
+        for (int i = 0; i < count; i++) {
+            int t = n++;
+            open(t, (from[i] >> 15) * 1e-3, (from[i] >> 2 & 0x1fff) * 1e-3, BallKind.of(from[i] & 3), CONF_CONFIRMED,
+                    MEAS_SIGMA_FLOOR_M, WorldView.SOURCE_SEEN, -1, WorldView.GROUP_SINGLE, nowS);
+            hits[t] = 2;
+        }
+    }
+
+    /** Removes every track under our robot: it pushed those balls aside or took them in. */
+    public void removeUnder(double rx, double ry, double rh, double halfM) {
+        double c = StrictMath.cos(rh);
+        double s = StrictMath.sin(rh);
+        int i = 0;
+        while (i < n) {
+            double ex = x[i] - rx;
+            double ey = y[i] - ry;
+            if (Math.abs(c * ex + s * ey) < halfM && Math.abs(c * ey - s * ex) < halfM) {
                 remove(i);
             } else {
                 i++;

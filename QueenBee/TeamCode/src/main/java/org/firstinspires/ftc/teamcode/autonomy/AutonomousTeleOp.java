@@ -287,7 +287,10 @@ public final class AutonomousTeleOp implements RequestSource {
     }
 
     /** No tracked ball where the shovel swings out. */
-    private static boolean sweepClear(RobotState s, WorldView w) {
+    static boolean sweepClear(RobotState s, WorldView w) {
+        if (!(w.frameAgeS() < WorldView.FRAME_FRESH_S)) {
+            return false; // no ball seen without a camera is not "no ball"
+        }
         double c = StrictMath.cos(s.headingRad);
         double sn = StrictMath.sin(s.headingRad);
         for (int i = 0; i < w.ballCount(); i++) {

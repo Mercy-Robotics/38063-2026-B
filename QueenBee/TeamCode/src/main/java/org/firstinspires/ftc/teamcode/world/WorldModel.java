@@ -35,7 +35,7 @@ public final class WorldModel implements WorldStep {
     private static final double MAX_TURN_RAD_S = StrictMath.toRadians(120.0);
     /** Webcam frame-rate caps. */
     private static final int FPS_COLLECT = 30;
-    private static final int FPS_IDLE = 12;
+    private static final int FPS_IDLE = 30;
     /** The mouth point: this far ahead of the front face. */
     public static final double MOUTH_AHEAD_M = 0.05;
     /** A pickup within this of the mouth removes that ball track. */
@@ -83,6 +83,7 @@ public final class WorldModel implements WorldStep {
     private long lastFrameKey = Long.MIN_VALUE;
     private long lastCaptureNs;
     private double lastFrameTS = Double.NEGATIVE_INFINITY;
+    private boolean ballsCarried;
     private int lastHeld = -1;
     private int lastLaunch = -1;
     private long lastTipsOur;
@@ -137,6 +138,7 @@ public final class WorldModel implements WorldStep {
         c.valid = started;
         c.writtenNs = nowNs;
         flowers.writeCarry(c);
+        c.looseCount = balls.pack(c.looseBalls);
     }
 
     private PartnerPreset presetNow(TuningView v) {
@@ -166,6 +168,10 @@ public final class WorldModel implements WorldStep {
         }
         if (!auto && phase == MatchInputs.Phase.INIT) {
             flowers.acceptCarry(match.flowersPulled, match.flowersLeft);
+            if (match.looseCount >= 0 && !ballsCarried) {
+                ballsCarried = true; // AUTO moved the staged balls: what it remembers beats the setup
+                balls.unpack(match.looseBalls, match.looseCount, 0.0);
+            }
         }
         if (phase == MatchInputs.Phase.RUNNING && !started) {
             started = true;
@@ -182,10 +188,13 @@ public final class WorldModel implements WorldStep {
 
         webcam(in.webcam, state, ctx, auto);
         balls.decay(dt, auto, red, ctx.tS - lastFrameTS < CAMERA_ACTIVE_S);
+        if (state.poseTrusted) {
+            balls.removeUnder(state.xM, state.yM, state.headingRad, QbConfig.Size.EXTENT_FRONT_M);
+        }
         countBalls(state, auto);
-        boolean tagsWatching = hives != null && tips(auto, ctx.nowNs);
+        double tagsAgeS = hives != null ? tips(auto, ctx.nowNs) : Double.POSITIVE_INFINITY;
         if (started) {
-            hive.tick(matchS, dt, auto, tagsWatching);
+            hive.tick(matchS, dt, auto, matchS - tagsAgeS);
         }
 
         robots.predict(dt, ctx.tS);
@@ -234,8 +243,8 @@ public final class WorldModel implements WorldStep {
         lastLaunch = sup.launchCount;
     }
 
-    /** New TIPs and the HIVE state; returns true when the tags would show a TIP of ours. */
-    private boolean tips(boolean auto, long nowNs) {
+    /** New TIPs and the HIVE state; returns how long ago the tags last showed ours (s). */
+    private double tips(boolean auto, long nowNs) {
         int ours = red ? TagMap.HIVE_RED : TagMap.HIVE_BLUE;
         int theirs = red ? TagMap.HIVE_BLUE : TagMap.HIVE_RED;
         long tOur = hives.tips(ours);
@@ -252,15 +261,14 @@ public final class WorldModel implements WorldStep {
             lastAudTheir = !lastAudTheir;
             lastTipsTheir = tTheir;
         }
-        boolean watching = hives.confident(ours);
-        if (watching) {
+        if (hives.confident(ours)) {
             hive.setOurUpIsAudience(hives.audUp(ours));
         }
         if (hives.confident(theirs)) {
             lastAudTheir = hives.audUp(theirs);
         }
         hive.setMidTip(hives.midTip(ours, nowNs));
-        return watching;
+        return hives.seenAgeS(ours, nowNs);
     }
 
     private void resetMatch(boolean nowRed, PartnerPreset p, double tS) {
@@ -277,6 +285,7 @@ public final class WorldModel implements WorldStep {
         hive.setPartner(p);
         flowers.reset(red, p);
         flowerAlign.clear();
+        ballsCarried = false;
         priors.seedStart(red, p);
         lastHeld = -1;
         lastLaunch = -1;
