@@ -141,7 +141,9 @@ public final class DsScreen {
         Assists a = intent.assists();
         d.ltText = a.ltText();
         Assists.Refusal ref = a.refusal();
-        d.alert = ref != Assists.Refusal.NONE ? ref.alert : alert;
+        d.alert = ref != Assists.Refusal.NONE ? ref.alert
+                : machines != null && machines.lift.noCounts() ? "LIFT zero refused: no encoder counts, check cable"
+                : alert;
         CharSequence line = intent.forcedPark().line();
         d.endgame = line.length() > 0 ? line : null;
         d.keptTurretZero = machines != null && machines.zero.keptCarry();

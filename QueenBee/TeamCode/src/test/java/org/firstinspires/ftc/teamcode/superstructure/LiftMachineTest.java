@@ -77,6 +77,36 @@ public class LiftMachineTest {
     }
 
     @Test
+    public void anEncoderWithNoCountsGivesNoZero() {
+        in.started = true;
+        double top = 0.0;
+        for (double t = 0.0; t < 5.0; t += 0.02) {
+            at(t);
+            top = Math.max(top, m.power());
+            assertFalse(m.zeroValid());
+            assertFalse(m.down());
+        }
+        assertTrue("it tried to lift before giving up", top > 0.0);
+        assertEquals(0.0, m.power(), 0.0);
+    }
+
+    @Test
+    public void aLiftRestingOnTheBottomZerosAfterAShortLift() {
+        in.started = true;
+        double t = 0.0;
+        for (; t < 3.0 && !m.zeroValid(); t += 0.02) {
+            at(t);
+            // a healthy lift on its bottom stop: counts only when pushed up, and back down
+            long step = m.power() > 0.0 ? 40 : m.power() < 0.0 && in.rawCounts > 0 ? -40 : 0;
+            in.rawCounts = Math.max(0, in.rawCounts + step);
+            in.countsPerS = step * 50.0;
+        }
+        assertTrue(m.zeroValid());
+        assertEquals(0, m.zeroCounts());
+        assertEquals(SuperState.Lift.DOWN, m.state());
+    }
+
+    @Test
     public void noRezeroWhileTheShovelIsOut() {
         in.started = true;
         in.shovelClear = false;

@@ -8,7 +8,8 @@ import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
  * The lift's states: ZERO_UNKNOWN, DOWN, MOVING, UP, REZERO. Heights in meters.
  * <ul>
  * <li>Zero: the INIT confirm takes it on the bottom stop. Otherwise REZERO, only after START, pushes down gently until
- * the lift is still.</li>
+ * the lift is still. An unplugged encoder is always still, so a REZERO that saw no counts first pushes up until the
+ * count moves, then down again; with no counts the zero is refused.</li>
  * <li>The lift moves only with the shovel at STOW or GATE. A REZERO also runs while the shovel waits for the lift.
  * </li>
  * <li>It stays down except for the MANUAL raise hold from a nearly still robot.</li>
@@ -53,6 +54,12 @@ public final class LiftMachine {
     public double rezeroStillCountsPerS = 5.0;
     public double rezeroTimeoutS = 3.0;
     public double atTolM = 0.004;
+    /** The upward push that proves the encoder counts. VERIFY: it must lift the empty carriage. */
+    public double rezeroProbePower = 0.25;
+    /** Longest upward push with no counts (s): about 5 cm at this power. VERIFY */
+    public double rezeroProbeS = 0.4;
+    /** A count move that proves the encoder, about 2 mm. */
+    public double rezeroMoveCounts = 10.0;
     /** A stalled move down ends as a REZERO only this close to the bottom stop: a jam higher up is no zero (m). */
     public double seatZoneM = 0.020;
 
@@ -70,6 +77,11 @@ public final class LiftMachine {
     private double heightM = Double.NaN;
     private double failedWantM = Double.NaN;
     private boolean rezeroGaveUp;
+    private long rezeroStartRaw;
+    private boolean rezeroCounted;
+    /** Start of the upward push; NaN: pushing down. */
+    private double probeSinceS = Double.NaN;
+    private boolean noCounts;
 
     public void fill(TuningView v) {
         if (tunables.use(v)) {
@@ -85,6 +97,7 @@ public final class LiftMachine {
         refusal = Refusal.NONE;
         failedWantM = Double.NaN;
         rezeroGaveUp = false;
+        noCounts = false;
     }
 
     /** The lift rests on its bottom stop. */
@@ -92,6 +105,7 @@ public final class LiftMachine {
         zeroCounts = rawAtBottom;
         zeroValid = true;
         rezeroGaveUp = false;
+        noCounts = false;
         state = SuperState.Lift.DOWN;
     }
 
@@ -113,6 +127,7 @@ public final class LiftMachine {
             zeroValid = false;
             state = SuperState.Lift.ZERO_UNKNOWN;
             rezeroGaveUp = false;
+            noCounts = false;
         }
         heightM = zeroValid && in.fresh ? (in.rawCounts - zeroCounts) / COUNTS_PER_M : Double.NaN;
 
@@ -137,20 +152,51 @@ public final class LiftMachine {
             state = SuperState.Lift.REZERO;
             sinceS = t;
             stillSinceS = Double.NaN;
+            rezeroStartRaw = in.rawCounts;
+            rezeroCounted = false;
+            probeSinceS = Double.NaN;
+        }
+        rezeroCounted |= Math.abs(in.rawCounts - rezeroStartRaw) >= rezeroMoveCounts;
+        if (!Double.isNaN(probeSinceS)) {
+            if (!rezeroCounted) {
+                if (t - probeSinceS >= rezeroProbeS - 1e-9) {
+                    noCounts = true;
+                    giveUp(t);
+                } else {
+                    drive = Drive.POWER;
+                    power = rezeroProbePower;
+                }
+                return;
+            }
+            probeSinceS = Double.NaN; // it counts: down again
+            stillSinceS = Double.NaN;
         }
         boolean seated = still(in, t) && t - sinceS >= rezeroStillS - 1e-9;
-        if (seated) {
+        if (seated && !rezeroCounted) {
+            probeSinceS = t;
+            drive = Drive.POWER;
+            power = rezeroProbePower;
+        } else if (seated) {
             setZero(in.rawCounts);
         } else if (t - sinceS >= rezeroTimeoutS - 1e-9) {
-            // stop pushing; the zero stays unknown until the next REZERO ask or OpMode
-            refusal = Refusal.WAIT_TIMEOUT;
-            state = SuperState.Lift.ZERO_UNKNOWN;
-            sinceS = t;
-            rezeroGaveUp = true;
+            giveUp(t);
         } else {
             drive = Drive.POWER;
             power = rezeroPower;
         }
+    }
+
+    /** Stop pushing; the zero stays unknown until the next REZERO ask or OpMode. */
+    private void giveUp(double t) {
+        refusal = Refusal.WAIT_TIMEOUT;
+        state = SuperState.Lift.ZERO_UNKNOWN;
+        sinceS = t;
+        rezeroGaveUp = true;
+    }
+
+    /** The zero was refused: power moved no counts. */
+    public boolean noCounts() {
+        return noCounts;
     }
 
     /** The encoder has been still for {@link #rezeroStillS}. */
