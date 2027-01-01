@@ -14,6 +14,7 @@ final class CountProbe {
     private int stalls, mostAboard, overMax, emptyTurns, poseJumps, aboard = -1, launches = -1;
     private double overS, stallS, x = Double.NaN, y;
     private SuperState.Fire fire;
+    private int was = -1;
 
     void tick(SimWorld world, RobotState q) {
         double t = world.nowNs() * 1e-9;
@@ -24,6 +25,10 @@ final class CountProbe {
         int held = q.sup.heldCount;
         boolean still = Math.hypot(world.chassis.vxMps, world.chassis.vyMps) < 0.02;
         mostAboard = Math.max(mostAboard, real);
+        if (Boolean.getBoolean("cp") && (real != aboard || held != was || q.sup.fire != fire)) {
+            System.out.printf("CP %.2f real %d held %d known %s idx %s goal %s fire %s%n", t, real, held, q.sup.countKnown, q.sup.index, q.sup.goal, q.sup.fire);
+        }
+        was = held;
         if (q.sup.countKnown && held > real) {
             overMax = Math.max(overMax, held - real);
             overS += dt;

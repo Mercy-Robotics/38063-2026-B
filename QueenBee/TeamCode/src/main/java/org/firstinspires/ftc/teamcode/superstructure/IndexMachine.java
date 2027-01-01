@@ -9,13 +9,14 @@ import org.firstinspires.ftc.teamcode.subsystems.Indexer;
 /**
  * The ball path from the mouth to the gate, and the ball count.
  * <ul>
- * <li>In: an S1 pass is one ball, or two when {@link PassMeter} says so. Out: S2 falls during a feed, or the wheel dips
+ * <li>In: an S1 pass is one ball, or more as {@link PassMeter} measures it, counted while the pass is still open. Out: S2 falls during a feed, or the wheel dips
  * with no S2 edge ({@link In#dipShot}). S2 rising with nothing expected is a ball that S1 missed. The count stays in 0
  * to 4 and never below the queue.</li>
  * <li>S2 fault: S1 passes and wheel dips count, and a known count above 0 stands in for "ball staged".</li>
  * <li>S1 types a ball by majority vote over its pass, with the lane slowed; a ball at rest on S1 that is still UNKNOWN
  * gets a second look.</li>
- * <li>An opponent NECTAR reverses the intake for {@link #rejectS} (G408). At 4 held the intake stops (G407).</li>
+ * <li>An opponent NECTAR reverses the intake for {@link #rejectS} (G408). The ball that takes the last place reverses
+ * the roller for {@link #spitS}: it has left the roller when S1 first sees it, and a follower has not (G407).</li>
  * <li>The balls have holes, so a clear S2 does not prove an empty gate: after {@link #holeS} of measured forward lane
  * travel with balls counted, one is staged all the same. {@link #unseenTries} gate turns on it with nothing out make the count
  * unknown.</li>
@@ -67,6 +68,8 @@ public final class IndexMachine {
     public double gentleReversePower = -0.4;
     public double rejectReversePower = -0.45;
     public double rejectS = 0.5;
+    /** The roller runs back this long once S1 sees the ball that fills the robot (s). MEASURE */
+    public double spitS = 0.3;
     public double indexerForwardPower = 1.0; // the motor limit (IndexerOutputs) sets the real power
     public double indexerReversePower = -0.4;
     /** Lane speed while a pass is open (fraction of forward). */
@@ -101,6 +104,9 @@ public final class IndexMachine {
     private SuperState.Index state = SuperState.Index.EMPTY;
     private double stateSinceS;
     private double rejectUntilS = Double.NaN;
+    private double spitUntilS = Double.NaN;
+    /** The balls the open S1 pass has added to the count. */
+    private int passCounted;
     private double packUntilS = Double.NaN;
     private double purgeStartS = Double.NaN;
     private boolean purgeDirty;
@@ -135,6 +141,8 @@ public final class IndexMachine {
         state = SuperState.Index.EMPTY;
         stateSinceS = 0.0;
         rejectUntilS = Double.NaN;
+        spitUntilS = Double.NaN;
+        passCounted = 0;
         packUntilS = Double.NaN;
         purgeStartS = Double.NaN;
         purgeDirty = false;
@@ -170,16 +178,17 @@ public final class IndexMachine {
         if (in.s1PassStart) {
             pass.onStart(in.rollerTicks);
             reverseSeen = reversing;
-            if (!reversing && s.countKnown && s.heldCount < in.countCap) {
-                s.queue.addAtMouth(BallType.UNKNOWN, t, BallQueue.Source.S1);
-                s.heldCount = Math.min(BallQueue.CAPACITY, s.heldCount + 1);
-                ballIn = true;
+            passCounted = 0;
+            if (!reversing) {
+                countAtS1(in, s, 1, BallType.UNKNOWN, t);
             }
             purgeDirty = true;
+        } else if (pass.open() && !in.s1PassEnd && in.collect && !reversing && !reverseSeen) { // a train needs the intake
+            countAtS1(in, s, pass.balls(in.rollerTicks, BallType.UNKNOWN), BallType.UNKNOWN, t);
         }
         if (in.s1PassEnd) {
             BallType v = in.vote;
-            boolean dbl = pass.onEnd(in.rollerTicks, v);
+            int balls = pass.onEnd(in.rollerTicks, v);
             if (reversing || reverseSeen) {
                 // a ball left backward through the mouth
                 if (s.countKnown && s.heldCount > 0) {
@@ -187,11 +196,9 @@ public final class IndexMachine {
                     s.heldCount--;
                 }
             } else if (s.countKnown && s.queue.size() > 0) {
-                s.queue.setType(s.queue.size() - 1, v);
-                if (dbl && s.heldCount < in.countCap) {
-                    s.queue.addAtMouth(v, t, BallQueue.Source.S1);
-                    s.heldCount = Math.min(BallQueue.CAPACITY, s.heldCount + 1);
-                    ballIn = true;
+                countAtS1(in, s, balls, v, t);
+                for (int i = Math.max(0, s.queue.size() - Math.max(1, passCounted)); i < s.queue.size(); i++) {
+                    s.queue.setType(i, v);
                 }
                 if (v == BallType.OPPONENT_NECTAR) {
                     reject(s, t);
@@ -315,6 +322,9 @@ public final class IndexMachine {
         if (in.feeding) {
             indexerOut = indexerForwardPower;
         }
+        if (t < spitUntilS && !in.jamClearing && !rejecting && !reversing) {
+            intakeOut = intakeReversePower;
+        }
         if (!in.intakeOk) {
             intakeOut = 0.0;
         }
@@ -372,6 +382,19 @@ public final class IndexMachine {
             clearRunS += moved / laneFreeTicksPerS;
         }
         unseenAtGate = clearRunS >= holeS - 1e-9;
+    }
+
+    /** Brings the open pass's count up to {@code balls}; the ball that fills the robot reverses the roller. */
+    private void countAtS1(In in, SuperState s, int balls, BallType type, double t) {
+        while (s.countKnown && passCounted < balls && s.heldCount < in.countCap) {
+            s.queue.addAtMouth(type, t, BallQueue.Source.S1);
+            s.heldCount = Math.min(BallQueue.CAPACITY, s.heldCount + 1);
+            passCounted++;
+            ballIn = true;
+            if (s.heldCount >= in.countCap) {
+                spitUntilS = t + spitS;
+            }
+        }
     }
 
     private void reject(SuperState s, double t) {
