@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.sim.shot;
 
+import org.firstinspires.ftc.teamcode.shot.KickerFeed;
 import org.firstinspires.ftc.teamcode.shot.ShotParams;
 import org.firstinspires.ftc.teamcode.config.QbTuning;
 import org.firstinspires.ftc.teamcode.config.generated.FieldConfig;
@@ -67,7 +68,7 @@ public final class ShotRig {
     private double poseBiasX;
     private double poseBiasY;
     private double poseBiasT;
-    private double wheelBias;
+    public double wheelBias;
 
     private ShotInputs in;
     private final ShotPolicy.Decision dec = new ShotPolicy.Decision();
@@ -111,6 +112,8 @@ public final class ShotRig {
         public double tNowS;
         public int loop;
         public int shotsFired;
+        /** The ball is on its way to the wheel: the policy keeps aiming but decides nothing. */
+        public boolean feeding;
     }
 
     public static final class Spot {
@@ -257,6 +260,7 @@ public final class ShotRig {
         world.newBall(spot.piece, ball);
         known.piece = spot.piece == ShotTruthWorld.POLLEN ? BallType.POLLEN : BallType.OWN_NECTAR;
         known.loop = 0;
+        known.feeding = false;
         known.tNowS = 0;
         policy.reset(known);
         in = policy.inputs();
@@ -288,7 +292,7 @@ public final class ShotRig {
                 rec.predX = dec.predX;
                 rec.predY = dec.predY;
                 rec.predZ = dec.predZ;
-                release(spot, rec);
+                release(policy, spot, rec);
                 known.shotsFired++;
                 world.shots++;
                 policy.onResult(rec);
@@ -302,13 +306,23 @@ public final class ShotRig {
 
     /** The nominal command-to-release delay (s), before jitter. */
     public double nominalTauS(int piece) {
-        return readToWriteS + RobotModel.cmdToReleaseS(piece) + 0.5 * SHIPPED.servoFrameS;
+        return readToWriteS + RobotModel.cmdToReleaseS(piece) + RobotModel.lateS(liftM) + 0.5 * SHIPPED.servoFrameS;
     }
 
-    private void release(Spot spot, ShotRecord rec) {
+    private void release(ShotPolicy policy, Spot spot, ShotRecord rec) {
         double tau = nominalTauS(spot.piece) + world.shotGaussian(ShotTruthWorld.SIGMA_TAU_S);
         if (tau < 0.0) {
             tau = 0.0;
+        }
+        // the robot's loop aims on through the feed, as AimMachine does
+        known.feeding = true;
+        while (tau > LOOP_S) {
+            advance(LOOP_S);
+            tau -= LOOP_S;
+            known.loop++;
+            known.tNowS = tS;
+            fillInputs(spot);
+            policy.decide(known, in, dec);
         }
         advance(tau);
         mech.piece = spot.piece;
@@ -365,10 +379,19 @@ public final class ShotRig {
             } else if (hoodSensorRad < QbConfig.Hood.STOP_LOW_RAD) {
                 hoodSensorRad = QbConfig.Hood.STOP_LOW_RAD;
             }
-            double wr = clamp((dec.wheelRadPerS - wheelRadPerS) / WHEEL_TAU_S, WHEEL_ACCEL_MAX);
+            // the speed loop settles on what its sensor reads, so the sensor's bias lands in the true speed
+            double wr = clamp((dec.wheelRadPerS - wheelRadPerS * (1.0 + wheelBias)) / WHEEL_TAU_S, WHEEL_ACCEL_MAX);
             wheelRadPerS += wr * h;
             tS += h;
         }
+    }
+
+    /** The wheel speed after {@code dt} through the plant's own lag, as the robot's observer predicts it. */
+    private static double wheelAfter(double w, double target, double dt) {
+        for (double t = 0.0; t < dt; t += PLANT_DT_S) {
+            w += clamp((target - w) / WHEEL_TAU_S, WHEEL_ACCEL_MAX) * PLANT_DT_S;
+        }
+        return w;
     }
 
     private void fillInputs(Spot spot) {
@@ -411,8 +434,7 @@ public final class ShotRig {
         double wObs = wheelRadPerS * (1.0 + wheelBias + rigRng.gaussian(sigmaWheelLoopRel));
         in.wheelRadPerS = wObs;
         in.wheelVarRel = sigmaWheelBiasRel * sigmaWheelBiasRel + sigmaWheelLoopRel * sigmaWheelLoopRel;
-        double accel = clamp((dec.wheelRadPerS - wheelRadPerS) / WHEEL_TAU_S, WHEEL_ACCEL_MAX);
-        in.wheelAtReleaseRadPerS = wObs + accel * nominalTauS(spot.piece);
+        in.wheelAtReleaseRadPerS = wheelAfter(wObs, dec.wheelRadPerS, nominalTauS(spot.piece));
         in.wheelAgeS = 0;
         in.liftKnown = true;
         in.liftM = liftM;
@@ -513,6 +535,11 @@ public final class ShotRig {
         public static double cmdToReleaseS(int piece) {
             return piece == ShotTruthWorld.POLLEN ? QbTuning.Shot.CMD_TO_RELEASE_POLLEN_S
                     : QbTuning.Shot.CMD_TO_RELEASE_NECTAR_S;
+        }
+
+        /** The longer climb with the lift up. */
+        public static double lateS(double liftM) {
+            return new KickerFeed(SHIPPED).lateS(KickerFeed.raised(liftM), 1.0);
         }
 
         public static double feedMps(double liftM) {

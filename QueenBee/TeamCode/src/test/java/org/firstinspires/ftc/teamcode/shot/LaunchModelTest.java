@@ -126,8 +126,14 @@ public class LaunchModelTest {
     public void kickerFeedSpeedByLiftState() {
         ShotParams p = ShotFixtures.params();
         KickerFeed k = new KickerFeed(p);
-        assertEquals(3.9, k.speed(false), 0.0);
-        assertEquals(3.5, k.speed(true), 0.0);
+        assertEquals(p.feedDownMps, k.speed(false, 1.0), 1e-12);
+        assertEquals(p.feedRaisedMps, k.speed(true, 1.0), 1e-12);
+        // a sag: slower and later, and short of the raised wheels under 2.27 m/s
+        assertTrue(k.speed(true, 0.9) < k.speed(true, 1.0));
+        assertEquals(0.0, k.speed(true, 2.2 / KickerFeed.THROW_MPS), 0.0);
+        assertEquals(0.0, k.lateS(false, 1.0), 0.0);
+        assertEquals("lift up, at 10 V", 0.056, k.lateS(true, 1.0), 0.02);
+        assertTrue(k.lateS(true, 0.9) > k.lateS(true, 1.0));
         assertFalse(KickerFeed.raised(0.5 * QbConfig.Lift.TRAVEL_M - 1e-6));
         assertTrue(KickerFeed.raised(0.5 * QbConfig.Lift.TRAVEL_M + 1e-6));
     }

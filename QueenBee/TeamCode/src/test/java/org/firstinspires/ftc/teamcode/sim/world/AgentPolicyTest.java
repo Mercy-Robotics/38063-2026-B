@@ -63,7 +63,7 @@ public class AgentPolicyTest {
             assertEquals("touching the face", s.yM - s.halfSideM - r, b.y, 0.001);
             assertTrue("along the face", b.x >= s.xM - s.halfSideM - 1e-9 && b.x <= s.xM + s.halfSideM + 1e-9);
         }
-        assertEquals("the first touches the alliance wall", r, bw.ball(d.staged[0]).x, 0.003);
+        assertEquals("the first touches the alliance wall", org.firstinspires.ftc.teamcode.sim.SimTruth.wall[0] + r, bw.ball(d.staged[0]).x, 0.003);
         ArenaFixtures.runTo(w, 25.0);
         assertEquals("holds until it leaves", p[1], s.yM, 1e-6);
         ArenaFixtures.runTo(w, 30.0);

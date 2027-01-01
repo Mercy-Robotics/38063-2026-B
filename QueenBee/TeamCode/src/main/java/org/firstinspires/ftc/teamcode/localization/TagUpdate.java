@@ -70,8 +70,15 @@ public final class TagUpdate {
         public double boundsMarginM = 0.050;
         /** A tilt state fits when its mean elevation residual is under this share of the state gap. */
         public double hiveFitShare = 0.3;
+        /** A smoothed tilt this share of the state gap from its mean over about {@link #swingStillS} is a swing. */
+        public double swingShare = 0.025; // MEASURE
+        /** One frame's share of the smoothed tilt. */
+        public double swingSmooth = 0.2;
+        public double swingStillS = 2.0;
+        /** From a swing that shows to the CELL at rest, at most (s). MEASURE */
+        public double swingS = 3.0;
         /** The net correction one CELL's frames may make before its HIVE counts as tipping, and its leak time constant. */
-        public double creepLimitM = 0.050;
+        public double creepLimitM = 0.020;
         public double creepTauS = 1.0;
         /** One CELL in view decides the tilt state only while the position sigma is under this. */
         public double hiveSingleCellMaxSigmaM = 0.10;
@@ -284,6 +291,7 @@ public final class TagUpdate {
         hives = in.hives;
         vision.update(in.limelight);
         RejectReason r = gate(in, vision, oh, mh, rl, u, est, ctx, out, rec);
+        lookForGone(in, vision, oh, mh, rl, u, ctx);
         out.reason = r;
         if (r != RejectReason.NONE && r != RejectReason.HEADING_JUMP) {
             rec.reject(r);
@@ -468,17 +476,58 @@ public final class TagUpdate {
         int believed = !hives.confident(hive) ? -1 : hives.audUp(hive) ? HiveModel.FIT_AUD_UP : HiveModel.FIT_REAR_UP;
         int state = fit.fitState(hive, singleCellOk, believed);
         if (state >= 0) {
+            boolean wasMoving = hives.midTip(hive, tCap);
             hives.reportFit(hive, state, tCap);
+            if (!wasMoving && hives.midTip(hive, tCap)) {
+                fit.suspect(hive);
+            }
         }
         fit.creepStep(hive, hives.tips(hive));
         if (!hives.confident(hive)) {
             return RejectReason.HIVE_STATE_UNKNOWN;
         }
-        if (hives.midTip(hive, tCap) || state == HiveModel.FIT_NEITHER) {
+        if (hives.midTip(hive, tCap) || hives.mayTip(hive, tCap) || state == HiveModel.FIT_NEITHER) {
             return RejectReason.TAG_ON_MOVING_CELL;
         }
         boolean opponent = (hive == TagMap.HIVE_RED) != (alliance == Alliance.RED);
         return opponent && !p.useOpponentHiveTags ? RejectReason.HIVE_STATE_UNKNOWN : RejectReason.NONE;
+    }
+
+    /** Tells the model of each HIVE whose tags this new frame should show in the believed state, and does not. */
+    private void lookForGone(LocFrame in, Vision vision, OdomHistory oh, MechanismHistory mh, RangeLayer rl,
+                             PoseUncertainty u, Context ctx) {
+        LimelightInputs ll = in.limelight;
+        long tCap = vision.captureNs();
+        double[] cov = u.matrix();
+        if (!p.enabled || !ll.connected || ll.pipeline != p.aprilTagPipeline || !vision.newFrame() || !rl.seeded() || ctx.lost
+                || !in.cameraPoseKnown() || (ll.readNs - tCap) * 1e-9 > p.maxAgeS || ll.readNs < tCap
+                || !oh.sample(tCap, odo3) || !mh.sample(tCap, mech) || !mech.turretValid || !mech.liftValid
+                || Math.sqrt(Math.max(cov[0], cov[4])) > p.hiveSingleCellMaxSigmaM) {
+            return;
+        }
+        if (maxCamYawRate(oh, mh, tCap - (long) (p.exposureS * 1e9), ll.readNs) > p.maxCamYawRateRadPerS) {
+            return; // blurred
+        }
+        predictPose(ll, rl, ctx);
+        for (int hive = TagMap.HIVE_RED; hive <= TagMap.HIVE_BLUE; hive++) {
+            boolean seen = false;
+            for (int i = 0; ll.valid && i < Math.min(ll.tagCount, LimelightInputs.MAX_TAGS); i++) {
+                seen |= TagMap.hiveOf(ll.tagId[i]) == hive;
+            }
+            if (seen) {
+                continue;
+            }
+            // the believed state, or both when none is known: at most one of them can be the only one that shows
+            boolean up = hives.audUp(hive);
+            boolean shows = fit.onlyShowsWhen(hive, up, pred3[0], pred3[1], pred3[2], mech.turretRad, mech.liftM);
+            if (!shows && hives.confidence(hive) <= HiveModel.UNKNOWN) {
+                up = !up;
+                shows = fit.onlyShowsWhen(hive, up, pred3[0], pred3[1], pred3[2], mech.turretRad, mech.liftM);
+            }
+            if (shows) {
+                hives.reportGone(hive, up, tCap);
+            }
+        }
     }
 
     /** Drops every tag off the goal CELL when at least two are on it. */
@@ -714,5 +763,10 @@ public final class TagUpdate {
     /** Tells the creep guard what correction this loop's accepted frame made (field frame). */
     public void noteCorrection(double dx, double dy) {
         fit.noteCorrection(dx, dy, hives);
+    }
+
+    /** How far tags on a HIVE that turned out to be moving may have dragged the pose since the last call (m). */
+    public double takeSuspectM() {
+        return fit.takeSuspectM();
     }
 }

@@ -45,12 +45,13 @@ public final class PlannerConfig {
     public final double poseJumpM = 0.0762;
     public final double arriveHoldS = 0.10;
     public final double noReplanM = 0.508;
-    public final double shotRefuseS = 1.0;
+    public final double shotRefuseS = 2.0; // the turret's first turn from its stop takes 1.4 s
 
     public final double partnerClaimAvail = 0.1;
     public final double autoSpillXMaxM = 1.5494;
-    public final double p6RowXM = 0.0356;
-    public final double p6RowYM = 1.93;
+    public final double p6RowXM = 0.116;
+    public static final double P6_ROW_Y_M = 1.882;
+    public final double p6RowYM = P6_ROW_Y_M;
     public final double p6RowHeadingRad = 0.0;
     public final int p6ParkSpot = 2;
 
