@@ -27,6 +27,9 @@ public final class FullMatch {
     public static void main(String[] a) {
         int choice = Integer.parseInt(a[0]);
         for (int i = 1; i < a.length; i++) {
+            if (Boolean.getBoolean("fieldEach")) {
+                org.firstinspires.ftc.teamcode.sim.SimTruth.draw(Long.parseLong(a[i])); // another setup error for every match
+            }
             if (Boolean.getBoolean("full")) {
                 full(Long.parseLong(a[i]), choice);
             } else {
