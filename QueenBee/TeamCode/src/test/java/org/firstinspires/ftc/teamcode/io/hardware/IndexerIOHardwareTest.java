@@ -1,12 +1,33 @@
 package org.firstinspires.ftc.teamcode.io.hardware;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 
+import org.firstinspires.ftc.teamcode.io.IndexerInputs;
 import org.firstinspires.ftc.teamcode.io.IndexerOutputs;
 import org.firstinspires.ftc.teamcode.io.OutputCache;
 import org.junit.Test;
 
 public class IndexerIOHardwareTest extends HardwareTestBase {
+    @Test
+    public void aLostControlHubReadMeansNotConnected() {
+        CachedMotor roller = new CachedMotor(new Fakes.Motor(), "indexer", OutputCache.HUB_EH, false, true, 6.0, cache,
+                faults, slow);
+        CachedCrServo gate = new CachedCrServo(new Fakes.CrServo(), "gate", OutputCache.HUB_CH, false, cache, faults,
+                slow);
+        CachedServo escapement = new CachedServo(new Fakes.Servo(), "escapement", OutputCache.HUB_CH, false, cache,
+                faults, slow);
+        IndexerIOHardware io = new IndexerIOHardware(roller, gate, escapement, new Fakes.Color(), new Fakes.Digital(),
+                null, loop, tx, faults);
+        IndexerInputs in = new IndexerInputs();
+        io.updateInputs(in);
+        assertTrue(in.connected);
+        loop.chOk = false;
+        io.updateInputs(in);
+        assertFalse("the beam reading is old", in.connected);
+    }
+
     @Test
     public void bothDirectionsAreLimitedAtTheMotor() {
         Fakes.Motor dev = new Fakes.Motor();
