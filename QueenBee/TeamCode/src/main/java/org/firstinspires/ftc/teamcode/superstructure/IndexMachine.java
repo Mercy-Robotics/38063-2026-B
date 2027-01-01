@@ -59,6 +59,8 @@ public final class IndexMachine {
         /** AUTO: the pre-loads can only be POLLEN. */
         public boolean entryPollen;
         public int countCap = BallQueue.CAPACITY;
+        /** Self-driving pickup: a row can follow the ball before the last, and no sensor sees the mouth. */
+        public boolean blindRow;
         /** The fire machine counted a shot by the wheel dip alone last loop. */
         public boolean dipShot;
         /** The ball in the feed still climbs to the raised wheels: only the wheel dip tells that it got there. */
@@ -336,7 +338,8 @@ public final class IndexMachine {
             collectS = t;
         }
         boolean clearing = t - collectS < throatClearS; // false when NaN
-        if (full && !wasFull && s.countKnown && ballIn) {
+        boolean rowSpit = in.blindRow && ballIn && s.countKnown && limit == in.countCap - 1;
+        if (full && !wasFull && s.countKnown && ballIn || rowSpit) {
             spitUntilS = t + spitS;
         }
         wasFull = full;
@@ -391,7 +394,7 @@ public final class IndexMachine {
         if (in.feeding || in.spinUp && in.s2Blocked && indexerOut >= 0.0) {
             indexerOut = indexerForwardPower;
         }
-        if (full && intakeOut == 0.0 && !Double.isNaN(spitUntilS) && t < spitUntilS) {
+        if (!in.feeding && !Double.isNaN(spitUntilS) && t < spitUntilS) {
             intakeOut = intakeReversePower;
         }
         if (!in.intakeOk) {

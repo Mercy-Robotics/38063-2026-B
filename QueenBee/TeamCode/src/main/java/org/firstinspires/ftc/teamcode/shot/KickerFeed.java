@@ -48,15 +48,14 @@ public final class KickerFeed {
     }
 
     /** The first of {@code balls} aboard gets to the raised wheels, with margin. False for a NaN battery. */
-    public static boolean reachesRaised(int balls, boolean nectar, double batteryV) {
-        return throwMps(balls, batteryV) >= (nectar ? RAISE_NECTAR_MPS : RAISE_POLLEN_MPS);
+    public static boolean reachesRaised(int balls, boolean nectar, double batteryV, boolean isUp) {
+        return throwMps(balls, batteryV) >= (nectar ? RAISE_NECTAR_MPS : RAISE_POLLEN_MPS) - (isUp ? RAISED_SLACK_MPS : 0.0);
     }
 
     /** False: do not fire. The lift goes down for a score (see {@code LiftMachine}), which speeds the feed up. */
     public boolean reaches(double liftM, double frac, int balls, boolean nectar) {
         boolean up = raised(liftM);
-        return speed(up, frac) >= params.feedMinMps && (!up
-                || throwMps(balls, 12.0 * frac) >= (nectar ? RAISE_NECTAR_MPS : RAISE_POLLEN_MPS) - RAISED_SLACK_MPS);
+        return speed(up, frac) >= params.feedMinMps && (!up || reachesRaised(balls, nectar, 12.0 * frac, true));
     }
 
     /** Added to the measured command-to-release time, which is taken with the lift down and no sag (s). */

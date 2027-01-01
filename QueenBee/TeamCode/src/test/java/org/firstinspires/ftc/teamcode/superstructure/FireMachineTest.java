@@ -406,4 +406,22 @@ public class FireMachineTest {
         }
         assertEquals(1, s.launchCount);
     }
+
+    /** A POLLEN slows the wheel by about 3% in 1% of noise: no two samples in a row are 4% down. */
+    @Test
+    public void aSmallDipInTheNoiseIsStillARaisedShot() {
+        for (int ball = 0; ball < 2; ball++) { // one that reaches the wheels, and one that does not
+            setUp();
+            in.raised = true;
+            double[] noise = {0.01, -0.012, 0.004, -0.006, 0.012, -0.008};
+            feed();
+            in.fireAsked = false;
+            for (int i = 0; f.state() == SuperState.Fire.FEED_ONE && i < 500; i++) {
+                in.s2Falling = i == 8;
+                in.wheelRadPerS = W * (1.0 + noise[i % 6] - (ball == 0 && i > 18 ? 0.025 : 0.0));
+                step();
+            }
+            assertEquals(ball == 0 ? 1 : 0, s.launchCount);
+        }
+    }
 }

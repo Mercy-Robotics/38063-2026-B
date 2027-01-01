@@ -48,6 +48,9 @@ public final class FireMachine {
     public double dipLateS = 0.08;
     /** With the lift up: the climb to the wheels after the S2 edge, at most (s). MEASURE */
     public double climbS = 0.3;
+    /** A light ball's dip is hardly over the noise: with the lift up the mean of a few samples counts too. MEASURE */
+    public double meanDipFrac = 0.012;
+    private static final int MEAN_SAMPLES = 6;
     /** Minimum recovery before the next feed (s). 0: the measured wheel speed alone decides, so a volley is a burst. */
     public double recoverPollenS = 0.0;
     public double recoverNectarS = 0.0;
@@ -71,6 +74,10 @@ public final class FireMachine {
     private boolean counted;
     private double turnDoneS = Double.NaN;
     private boolean feedRaised;
+    private double beforeSum;
+    private int beforeCount;
+    private final double[] recent = new double[MEAN_SAMPLES];
+    private int recentCount;
     private double edgeS = Double.NaN;
     private boolean dipShot;
     private boolean fired;
@@ -120,6 +127,9 @@ public final class FireMachine {
                 break;
             case FEED_ONE:
                 watchDip(in.wheelRadPerS);
+                if (feedRaised) {
+                    watchMean(in.wheelRadPerS);
+                }
                 if (edge && feedRaised) {
                     edgeS = t;
                 } else if (edge && !counted) {
@@ -216,6 +226,9 @@ public final class FireMachine {
         confirmed = false;
         feedRaised = in.raised;
         edgeS = Double.NaN;
+        beforeSum = 0.0;
+        beforeCount = 0;
+        recentCount = 0;
         turnDoneS = Double.NaN;
         enter(SuperState.Fire.FEED_ONE, t);
     }
@@ -231,6 +244,26 @@ public final class FireMachine {
             }
         } else {
             lowSamples = 0;
+        }
+    }
+
+    /** The wheel's mean before the S2 edge against its mean over the last samples after it. */
+    private void watchMean(double w) {
+        if (Double.isNaN(w)) {
+            return;
+        }
+        if (Double.isNaN(edgeS)) {
+            beforeSum += w;
+            beforeCount++;
+            return;
+        }
+        recent[recentCount++ % MEAN_SAMPLES] = w;
+        if (recentCount >= MEAN_SAMPLES && beforeCount > 0) {
+            double sum = 0.0;
+            for (double x : recent) {
+                sum += x;
+            }
+            dipSeen |= sum / MEAN_SAMPLES < beforeSum / beforeCount * (1.0 - meanDipFrac);
         }
     }
 

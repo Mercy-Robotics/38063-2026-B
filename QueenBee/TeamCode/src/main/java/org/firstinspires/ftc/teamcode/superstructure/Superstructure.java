@@ -563,6 +563,7 @@ public final class Superstructure implements SuperStep {
         x.countEntry = in.match.phase == MatchInputs.Phase.INIT && !in.match.started ? req.countEntry
                 : Requests.NO_COUNT_ENTRY;
         x.countCap = s2.cap(RuleGuards.MAX_CONTROL);
+        x.blindRow = g == Goal.COLLECT && in.match.opModeKind == MatchInputs.Kind.TELEOP && SPIT3;
         x.dipShot = dipShotPending;
         x.feedRaised = fire.feedRaised();
         x.s2Fault = s.s2Fault;
@@ -650,6 +651,7 @@ public final class Superstructure implements SuperStep {
     public static double LIFT_GAIN = Double.parseDouble(System.getProperty("liftGain", "-9"));
     /** The rise and the settling (s) [est]. */
     static final double LIFT_LEAD_S = Double.parseDouble(System.getProperty("liftLead", "1.5"));
+    private static final boolean SPIT3 = Boolean.getBoolean("spit3");
     private boolean liftUpChosen;
     private int volleyStartLaunches;
 
@@ -660,9 +662,9 @@ public final class Superstructure implements SuperStep {
         if (!volley || state.shot.nextCell) {
             volleyStartLaunches = s.launchCount; // the held balls are a new volley, at the other CELL
         }
-        liftUpChosen = volley && (liftUpChosen || s.launchCount == volleyStartLaunches
+        // a ball that comes in late slows the throw: then the lift goes back down
+        liftUpChosen = volley && throwReaches(s, batteryV) && (liftUpChosen || s.launchCount == volleyStartLaunches
                 && (soon(state.shotAhead, req) || state.shot.feasible && state.shot.liftAdviceScore > LIFT_GAIN)
-                && throwReaches(s, batteryV)
                 && interlocks.liftMove(facts) == Refusal.NONE);
         return liftUpChosen;
     }
@@ -670,7 +672,7 @@ public final class Superstructure implements SuperStep {
     /** The first ball, with every other one dragging on the rollers, still reaches the raised wheels. */
     private boolean throwReaches(SuperState s, double batteryV) {
         boolean nectar = s.queue.size() > 0 && s.queue.type(0).isNectar();
-        return KickerFeed.reachesRaised(s.limitCount(), nectar, batteryV);
+        return KickerFeed.reachesRaised(s.limitCount(), nectar, batteryV, liftUpChosen);
     }
 
     /** The planned spot has a raised shot, and the robot is there in about the time the lift needs. */
