@@ -27,13 +27,21 @@ public final class BallWorld {
     public static final double EJECT_MPS = 0.6;
 
     // physical mode (off by default)
+    /** Rolling resistance on the tiles, share of g [est, MEASURE]. */
+    public static final double ROLL_CRR = 0.02;
+    /** Sliding friction, ball on tile [est, MEASURE]. */
+    public static final double SLIDE_MU = 0.5;
+    /** Inertia of a thin hollow ball, as a share of m r^2. */
+    public static final double SHELL_K = 2.0 / 3.0;
     /** A tipped CELL's balls leave the HIVE's side at this speed (m/s), least and most [est]. */
     public static final double SPILL_MIN_MPS = 0.3;
     public static final double SPILL_MAX_MPS = 1.0;
+    /** Speed-proportional rolling loss (1/s) [est]: the tile foam's damping. */
+    public static final double ROLL_VISCOUS_PER_S = 0.05;
     /** A ball's restitution off a robot's side [est]. */
     public static final double ROBOT_COR = 0.3;
-    /** A plain ball meeting a wall faster than this (m/s) bounces in 3D, spin and all. */
-    private static final double WALL_LIVE_MPS = 0.1;
+    /** Share of a ball's speed along a wall kept after a wall bounce [est]. */
+    public static final double WALL_TANGENT_KEEP = 0.9;
     static final double G = 9.80665;
 
     /**
@@ -175,10 +183,6 @@ public final class BallWorld {
         gate = new GateCrankTruth(root.nextLong(), spread);
         drain = new FlowerDrain(root.nextLong(), spread);
         launcher = new BallLaunch(kind, root.nextLong());
-        path.kickShare = launcher.truth.kickShare;
-        path.rubMps2 = launcher.truth.climbRub * G;
-        path.airPerM[0] = launcher.dragPerM(Ball.POLLEN);
-        path.airPerM[1] = launcher.dragPerM(Ball.NECTAR);
         spillRng = new SplittableRandom(root.nextLong());
         referee = new Referee(ours);
         for (int i = 0; i < CAPACITY; i++) {
@@ -319,25 +323,13 @@ public final class BallWorld {
         b.asleep = false;
     }
 
-    /** The balls' true values in this match. */
-    public ShotTruthWorld truth() {
-        return launcher.truth;
-    }
-
-    private static boolean meetsWall(Ball b, double h) {
-        double r = b.radius() + 2.0 * h * Math.hypot(b.vx, b.vy);
-        double[] w = SimTruth.wall;
-        return b.vx < -WALL_LIVE_MPS && b.x < w[0] + r || b.vx > WALL_LIVE_MPS && b.x > w[1] - r
-                || b.vy < -WALL_LIVE_MPS && b.y < w[2] + r || b.vy > WALL_LIVE_MPS && b.y > w[3] - r;
-    }
-
-    /** Floor balls about to hit a wall, a ball, a FLOWER, or the HIVE frame become live bodies, so every hit is in 3D. */
+    /** Floor balls about to touch a ball, a FLOWER, or the HIVE frame become live bodies, so every hit is in 3D. */
     private void stirFloor(double h) {
         for (Ball b : balls) {
             if (b.where != Ball.Where.FLOOR || b.lively) {
                 continue;
             }
-            if (air.stirred(b, 0.02, h, robot) || meetsWall(b, h)) {
+            if (air.stirred(b, 0.02, h, robot)) {
                 rise(b);
                 b.lively = true;
             }
@@ -427,7 +419,7 @@ public final class BallWorld {
     }
 
     private void startAir(long tNs) {
-        air = new AirPhysics(balls, hives, tNs, launcher.truth);
+        air = new AirPhysics(balls, hives, tNs, launcher.truth.corCell, launcher.truth.muCell);
         air.others = others;
         air.otherHalf = otherHalf;
         launcher.live = true;
@@ -472,22 +464,21 @@ public final class BallWorld {
     }
 
     /** Floor friction on a sliding ball: it slows the slide and spins the ball up until it rolls. */
-    private void slide(Ball b, double h) {
-        double k = SimTruth.BALL_K[b.piece];
+    static void slide(Ball b, double h) {
         double sx = b.vx - b.ux;
         double sy = b.vy - b.uy;
         double slip = Math.hypot(sx, sy);
-        double dv = launcher.truth.muTile * G * h;
-        if (slip <= dv * (1.0 + 1.0 / k)) {
-            b.vx = (b.vx + k * b.ux) / (1.0 + k);
-            b.vy = (b.vy + k * b.uy) / (1.0 + k);
+        double dv = SLIDE_MU * G * h;
+        if (slip <= dv * (1.0 + 1.0 / SHELL_K)) {
+            b.vx = (b.vx + SHELL_K * b.ux) / (1.0 + SHELL_K);
+            b.vy = (b.vy + SHELL_K * b.uy) / (1.0 + SHELL_K);
             b.ux = b.vx;
             b.uy = b.vy;
         } else {
             b.vx -= dv * sx / slip;
             b.vy -= dv * sy / slip;
-            b.ux += dv / k * sx / slip;
-            b.uy += dv / k * sy / slip;
+            b.ux += dv / SHELL_K * sx / slip;
+            b.uy += dv / SHELL_K * sy / slip;
         }
     }
 
@@ -510,7 +501,7 @@ public final class BallWorld {
             }
             double v = Math.hypot(b.vx, b.vy);
             if (v > 0.0) {
-                double decel = physical ? launcher.truth.crrTile * G + launcher.dragPerM(b.piece) / (1.0 + SimTruth.BALL_K[b.piece]) * v * v : ROLL_DECEL;
+                double decel = physical ? ROLL_CRR * G + ROLL_VISCOUS_PER_S * v : ROLL_DECEL;
                 double nv = Math.max(0.0, v - decel * h);
                 b.vx *= nv / v;
                 b.vy *= nv / v;
@@ -696,7 +687,7 @@ public final class BallWorld {
                     b.vy = b.fly.s[4];
                 }
                 bounce(b, nx, ny, robot.vxMps() - robot.omegaRadPerS() * (y - robot.yM()),
-                        robot.vyMps() + robot.omegaRadPerS() * (x - robot.xM()), launcher.truth.corPlastic);
+                        robot.vyMps() + robot.omegaRadPerS() * (x - robot.xM()), SimTruth.BALL_COR);
                 if (b.lively) {
                     b.fly.s[3] = b.vx;
                     b.fly.s[4] = b.vy;
@@ -719,30 +710,34 @@ public final class BallWorld {
         }
     }
 
-    /** The physical mode's stop at a wall; a faster ball meets it in 3D ({@link #meetsWall}). */
+    /** The physical mode's wall bounce: {@link #WALL_COR} across the wall, {@link #WALL_TANGENT_KEEP} along it. */
     public static void keepInFieldPhysical(Ball b) {
         double r = b.radius();
         double[] w = SimTruth.wall;
         if (b.x < w[0] + r) {
             b.x = w[0] + r;
             if (b.vx < 0.0) {
-                b.vx = 0.0;
+                b.vx = -b.vx * WALL_COR;
+                b.vy *= WALL_TANGENT_KEEP;
             }
         } else if (b.x > w[1] - r) {
             b.x = w[1] - r;
             if (b.vx > 0.0) {
-                b.vx = 0.0;
+                b.vx = -b.vx * WALL_COR;
+                b.vy *= WALL_TANGENT_KEEP;
             }
         }
         if (b.y < w[2] + r) {
             b.y = w[2] + r;
             if (b.vy < 0.0) {
-                b.vy = 0.0;
+                b.vy = -b.vy * WALL_COR;
+                b.vx *= WALL_TANGENT_KEEP;
             }
         } else if (b.y > w[3] - r) {
             b.y = w[3] - r;
             if (b.vy > 0.0) {
-                b.vy = 0.0;
+                b.vy = -b.vy * WALL_COR;
+                b.vx *= WALL_TANGENT_KEEP;
             }
         }
     }
@@ -761,17 +756,9 @@ public final class BallWorld {
         return true;
     }
 
-    /** An agent's shot into {@code hive}'s up CELL: a real ball with live physics, else counted; true when the count tips it. */
+    /** An agent's shot landed in {@code hive}'s up CELL; returns true when it tips. */
     public boolean agentShotInCell(int hive, int piece, Alliance color, long tNs) {
-        if (air == null) {
-            return hives.addToUpCell(hive, piece, color, tNs, spill);
-        }
-        Ball b = spawn(piece, color, 0.0, 0.0);
-        if (b != null) {
-            body(b);
-            air.drop(b, hive);
-        }
-        return false;
+        return hives.addToUpCell(hive, piece, color, tNs, spill);
     }
 
     private static void keepInField(Ball b) {
