@@ -30,6 +30,12 @@ final class TimeBudget {
     private boolean shooting;
     private String ball = "";
     private int trips;
+    private int single;
+    private int picked;
+    private int pickups;
+    private int gone;
+    private double emptyS;
+    private double runS;
     private int lastTruth;
     private double truthS;
     private double offAtS;
@@ -94,6 +100,9 @@ final class TimeBudget {
                 lane = p;
             }
         }
+        runS += dt;
+        emptyS += truth == 0 && v > 0.15 ? dt : 0.0;
+        picked += Math.max(0, truth - Math.max(0, lastTruth));
         if (truth != lastTruth) {
             lastTruth = truth;
             truthS = tS;
@@ -143,9 +152,14 @@ final class TimeBudget {
             }
             if (t.kind == TaskKind.SHOOT && !shooting && s.sup.heldCount > 0) {
                 trips++;
+                single += r.world.balls().controlled() == 1 ? 1 : 0;
                 load += r.world.balls().controlled();
             }
             shooting = t.kind == TaskKind.SHOOT;
+            if (t.kind == TaskKind.COLLECT_SEEN) {
+                pickups++;
+                gone += off(r, t) > 0.3 ? 1 : 0;
+            }
             ball = t.kind != TaskKind.COLLECT_SEEN ? "" : String.format(Locale.ROOT, " | plan %.1f s, ball was %.2f off, conf %.2f", t.durationS, off(r, t),
                     t.targetId >= 0 ? seen.ballConf(t.targetId) : 0.0);
             task = now;
@@ -220,5 +234,7 @@ final class TimeBudget {
             }
         }
         System.out.println(b);
+        System.out.printf(Locale.ROOT, "FLOW picked up %d = %.1f per min | driving empty %.1f s | trips %d, for one ball %d | pickups planned %d, ball not there %d%n",
+                picked, 60.0 * picked / Math.max(1.0, runS), emptyS, trips, single, pickups, gone);
     }
 }

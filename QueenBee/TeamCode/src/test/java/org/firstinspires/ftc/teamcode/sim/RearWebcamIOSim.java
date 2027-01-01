@@ -6,9 +6,14 @@ import org.firstinspires.ftc.teamcode.io.RearWebcamOutputs;
 import org.firstinspires.ftc.teamcode.io.WebcamOutputs;
 import org.firstinspires.ftc.teamcode.sim.perception.SimWebcamModel;
 
-/** The rear webcam: absent unless the world has a model for it. {@code -DrearDiesS=t}: its frames stop at t (s). */
+/**
+ * The rear webcam: absent unless the world has a model for it. {@code -DrearDiesS=t}: its frames stop at t (s).
+ * Cheaper ways to run it: {@code -DrearFps=5}, and {@code -DrearRoom=true} (off while the robot holds 4 balls).
+ */
 final class RearWebcamIOSim implements RearWebcamIO {
     private static final double DIES_S = Double.parseDouble(System.getProperty("rearDiesS", "1e9"));
+    private static final int FPS = Integer.getInteger("rearFps", 99);
+    private static final boolean ROOM = Boolean.getBoolean("rearRoom");
     private final SimWorld world;
     private final WebcamOutputs out = new WebcamOutputs();
 
@@ -32,9 +37,9 @@ final class RearWebcamIOSim implements RearWebcamIO {
 
     @Override
     public void applyOutputs(RearWebcamOutputs o) {
-        out.enabled = o.enabled;
+        out.enabled = o.enabled && !(ROOM && world.balls().controlled() >= 4);
         out.mode = WebcamOutputs.MODE_BALLS;
-        out.fpsCap = o.ballFpsCap;
+        out.fpsCap = Math.min(FPS, o.ballFpsCap);
         if (world != null) {
             world.rearWebcamModel.apply(out);
         }

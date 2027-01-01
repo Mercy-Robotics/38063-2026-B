@@ -8,11 +8,13 @@ import org.firstinspires.ftc.teamcode.world.PartnerPreset;
 import org.firstinspires.ftc.teamcode.world.WorldModel;
 
 /**
- * The webcams of a full match. {@code -Drear=x,y,z,down} (m, m, m, deg) fits the rear one. {@code -Dlens} is the lens the
+ * The webcams of a full match. {@code -Drear=x,y,z,down} (m, m, m, deg) fits the rear one, and
+ * {@code -DrearHalf=true} runs it at 320 x 240, a quarter of the work. {@code -Dlens} is the lens the
  * cameras really have and {@code -Dassume} the one the robot's code believes: {@code sdk} (the FTC SDK's C270
  * calibration) or {@code maker} (the maker's 45 x 35 deg). Unset: the robot code's own.
  */
 public final class SimCameras {
+    private static final boolean HALF = Boolean.getBoolean("rearHalf");
     private static final String REAR = System.getProperty("rear", "");
 
     private SimCameras() {
@@ -34,7 +36,8 @@ public final class SimCameras {
             return null;
         }
         String[] m = REAR.split(",");
-        return new CameraModel(480, 640, f(lens, false), f(lens, true), 240.0, 320.0, Double.parseDouble(m[0]),
+        int k = HALF ? 2 : 1;
+        return new CameraModel(480 / k, 640 / k, f(lens, false) / k, f(lens, true) / k, 240.0 / k, 320.0 / k, Double.parseDouble(m[0]),
                 Double.parseDouble(m[1]), Double.parseDouble(m[2]), Math.toRadians(Double.parseDouble(m[3])),
                 QbConfig.RearWebcam.YAW_RAD);
     }
@@ -56,8 +59,8 @@ public final class SimCameras {
         GeometricWebcam.on(world, front(lens), null);
         CameraModel rear = rear();
         if (rear != null) {
-            GeometricWebcam.Options o = new GeometricWebcam.Options().latencyMs(120); // a bigger frame takes longer [est]
-            o.pixelSigmaPx *= 2.0; // the same angle as the front's
+            GeometricWebcam.Options o = new GeometricWebcam.Options().latencyMs(HALF ? 70 : 120); // a bigger frame takes longer [est]
+            o.pixelSigmaPx *= HALF ? 1.0 : 2.0; // the same angle as the front's
             world.rearWebcamModel = new GeometricWebcam(rear, world.arenaSeed + 1, o);
         }
     }
