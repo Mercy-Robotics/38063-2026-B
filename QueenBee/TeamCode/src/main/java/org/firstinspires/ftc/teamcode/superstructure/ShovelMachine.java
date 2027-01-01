@@ -3,7 +3,6 @@ package org.firstinspires.ftc.teamcode.superstructure;
 import org.firstinspires.ftc.teamcode.config.MatchLock;
 import org.firstinspires.ftc.teamcode.config.Tunables;
 import org.firstinspires.ftc.teamcode.config.TuningView;
-import org.firstinspires.ftc.teamcode.core.HealthReport;
 import org.firstinspires.ftc.teamcode.subsystems.Shovel;
 
 /**
@@ -224,9 +223,8 @@ public final class ShovelMachine {
         wantsDock = false;
         wantsBackOff = false;
         feedbackLess = !shovel.feedbackOk();
-        boolean unmeasured = shovel.stowServoPos == HealthReport.PLACEHOLDER_SHOVEL_STOW_SERVO_POS;
-        if (in.disabled || unmeasured) {
-            // the pit switch, or STOW_SERVO_POS never measured (only QB Shovel Tuning may move it then)
+        if (in.disabled || !shovel.stowMeasured()) {
+            // the pit switch, or STOW_SERVO_POS never measured (find it with Kinetic's Device Tester first)
             shovel.limp();
             state = SuperState.Shovel.STOW;
             stowSeated = false;

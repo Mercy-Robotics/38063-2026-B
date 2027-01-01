@@ -2,6 +2,7 @@ package org.firstinspires.ftc.teamcode.subsystems;
 
 import org.firstinspires.ftc.teamcode.config.Tunables;
 import org.firstinspires.ftc.teamcode.config.TuningView;
+import org.firstinspires.ftc.teamcode.core.HealthReport;
 import org.firstinspires.ftc.teamcode.io.ShovelInputs;
 import org.firstinspires.ftc.teamcode.io.ShovelOutputs;
 
@@ -59,6 +60,11 @@ public final class Shovel {
     private double servoRateDegPerS;
     private double volts = Double.NaN;
     private boolean feedbackOk;
+
+    /** False while STOW_SERVO_POS is the placeholder: where a command would send the servo is unknown, so never power it. */
+    public boolean stowMeasured() {
+        return stowServoPos != HealthReport.PLACEHOLDER_SHOVEL_STOW_SERVO_POS;
+    }
 
     public void fill(TuningView v) {
         if (tunables.use(v)) {
