@@ -247,6 +247,55 @@ public class BallColorImageTest {
         System.out.println(log);
     }
 
+    /** Two or more NECTAR of one color side by side are wide and well filled, like a sign, but pinch where they meet. */
+    @Test
+    public void nectarSideBySideAreBallsNotASign() {
+        for (int c = 1; c <= 2; c++) {
+            for (int n = 2; n <= 4; n++) {
+                Tally t = new Tally();
+                int signs = 0;
+                long seed = 1;
+                for (double range : new double[] {0.7, 1.0, 1.4}) {
+                    for (double spin : SPINS) {
+                        double[][] balls = new double[n][];
+                        for (int i = 0; i < n; i++) {
+                            balls[i] = new double[] {c, x(range), ((n - 1) / 2.0 - i) * NECTAR};
+                        }
+                        WebcamInputs in = see(paint(balls, Light.BRIGHT, spin, seed++), null);
+                        signs += in.signCount;
+                        t.add(score(in, balls));
+                    }
+                }
+                assertTrue(n + " " + NAMES[c] + ": " + t + ", signs " + signs,
+                        signs == 0 && t.found == t.truth && t.invented == 0);
+            }
+        }
+    }
+
+    /** A solid color plate with white digits, at sizes from far to near, is still a sign. */
+    @Test
+    public void aSignIsStillASign() {
+        for (int c = 1; c <= 2; c++) {
+            for (int h : new int[] {12, 20, 30, 45}) {
+                byte[] img = new ScenePainter(camera).paint(Light.BRIGHT, 1);
+                int w = h * 5 / 2;
+                for (int v = 0; v < h; v++) {
+                    for (int u = 0; u < w; u++) {
+                        // five digit blocks across the middle 60 % of the height
+                        boolean digit = v >= h / 4 && v < h - h / 4 && (u * 11 / w) % 2 == 1;
+                        int p = 4 * ((120 + v) * ScenePainter.W + 100 + u);
+                        for (int i = 0; i < 3; i++) {
+                            img[p + i] = (byte) (digit ? 255 : COLORS[c][i]);
+                        }
+                    }
+                }
+                WebcamInputs in = see(img, null);
+                assertTrue(NAMES[c] + " sign " + w + " x " + h + ": signs " + in.signCount + ", balls " + in.count,
+                        in.signCount == 1 && in.signColor[0] == CLASSES[c]);
+            }
+        }
+    }
+
     @Test
     public void bareTiles() {
         int invented = 0;
