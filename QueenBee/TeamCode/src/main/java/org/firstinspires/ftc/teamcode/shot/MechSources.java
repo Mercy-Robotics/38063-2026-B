@@ -22,6 +22,8 @@ public final class MechSources {
     public double liftSpeedMps;
     public boolean liftMoving;
     public boolean turretZeroValid;
+    /** Seconds since a re-home found a zero that nothing has checked; infinite once checked. */
+    public double turretZeroAgeS = Double.POSITIVE_INFINITY;
     /** Turret angle at raw count 0 (rad). */
     public double turretZeroRad;
     public boolean hoodFeedbackValid;

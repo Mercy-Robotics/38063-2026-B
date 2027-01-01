@@ -34,6 +34,8 @@ public final class ComputeWorker {
     private static final Priority[] PRIORITIES = Priority.values();
     private static final int N = PRIORITIES.length;
     private static final Outcome[] OUTCOMES = Outcome.values();
+    /** In the slot while the worker writes a job's outcome. */
+    private static final Job ENDING = () -> true;
 
     private final boolean threadedMode;
     private volatile NanoSource nanos;
@@ -140,7 +142,7 @@ public final class ComputeWorker {
         int i = p.ordinal();
         cancelGen.incrementAndGet(i);
         Job j = posted.getAndSet(i, null);
-        if (j != null) {
+        if (j != null && j != ENDING) {
             cancelled.incrementAndGet(i);
             outcome.set(i, Outcome.CANCELLED.ordinal());
         }
@@ -229,31 +231,33 @@ public final class ComputeWorker {
             int gen = cancelGen.get(i);
             long limit = limitNs.get(i);
             if (limit > 0 && nanos.nanos() - postedAtNs.get(i) > limit) {
-                if (posted.compareAndSet(i, j, null)) {
-                    overTime.incrementAndGet(i);
-                    outcome.set(i, Outcome.OVER_TIME.ordinal());
-                }
+                end(i, j, Outcome.OVER_TIME, overTime);
                 return true;
             }
             boolean finished;
             try {
                 finished = j.runChunk();
             } catch (Throwable e) { // an Error too: never a silent stalled job
-                if (posted.compareAndSet(i, j, null)) {
-                    threw.incrementAndGet(i);
-                    outcome.set(i, Outcome.THREW.ordinal());
-                }
-                lastThrow = e.getClass().getSimpleName() + ": " + e.getMessage();
+                lastThrow = e.getClass().getSimpleName() + ": " + e.getMessage(); // before the outcome shows
+                end(i, j, Outcome.THREW, threw);
                 return true;
             }
             chunks.incrementAndGet(i);
             // A cancel or a new post during the chunk bumped the generation: leave the slot to the main thread.
-            if (finished && cancelGen.get(i) == gen && posted.compareAndSet(i, j, null)) {
-                done.incrementAndGet(i);
-                outcome.set(i, Outcome.DONE.ordinal());
+            if (finished && cancelGen.get(i) == gen) {
+                end(i, j, Outcome.DONE, done);
             }
             return true;
         }
         return false;
+    }
+
+    /** Ends a job that is still posted: pending until its outcome shows, and the outcome shows before its count. */
+    private void end(int i, Job j, Outcome o, AtomicLongArray count) {
+        if (posted.compareAndSet(i, j, ENDING)) {
+            outcome.set(i, o.ordinal());
+            count.incrementAndGet(i);
+            posted.compareAndSet(i, ENDING, null);
+        }
     }
 }

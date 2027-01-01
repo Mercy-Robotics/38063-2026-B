@@ -92,6 +92,41 @@ public class TurretZeroTest {
     }
 
     @Test
+    public void countsThatMoveAfterwardProveTheEncoder() {
+        TurretZero z = new TurretZero();
+        z.confirmAtStop(1000);
+        assertTrue(Double.isNaN(z.oldAngleRad(1000)));
+        for (int k = 0; k < 20; k++) {
+            z.update(1000, true, 0.0, 0.5, 0.02);
+        }
+        assertTrue(z.encoderDead());
+        assertEquals(TurretZero.STOP_NEG_RAD, z.oldAngleRad(1000), 1e-9);
+        z.update(9000, true, 0.0, 0.0, 0.02);
+        assertTrue("a jump is no motion", z.encoderDead());
+        for (int k = 1; k <= 4; k++) {
+            z.update(9000 + 10 * k, true, 0.0, 0.0, 0.02);
+        }
+        assertFalse(z.encoderDead());
+        assertFalse("but the zero stays lost until the stop is found", z.valid());
+        assertTrue("a jump loses the old angle", Double.isNaN(z.oldAngleRad(1000)));
+        z.setFromRehome(5000);
+        assertEquals("and the old zero", TurretZero.STOP_NEG_RAD, z.angleRad(5000), 1e-9);
+    }
+
+    @Test
+    public void aHubResetWhileHeldLosesTheOldAngle() {
+        TurretZero z = new TurretZero();
+        z.confirmAtStop(1000);
+        for (int k = 0; k < 20; k++) {
+            z.update(1000, true, 0.0, 0.5, 0.02);
+        }
+        z.update(1000, true, 0.0, 0.0, 0.02);
+        z.update(0, true, 0.0, 0.0, 0.02);
+        assertTrue(z.encoderDead());
+        assertTrue(Double.isNaN(z.oldAngleRad(0)));
+    }
+
+    @Test
     public void oneLongLoopIsNoDeadEncoder() {
         TurretZero z = new TurretZero();
         z.confirmAtStop(0);
@@ -193,5 +228,41 @@ public class TurretZeroTest {
         z.invalidate();
         assertFalse(z.valid());
         assertEquals(TurretZero.Event.ZERO_LOST, z.event());
+    }
+
+    @Test
+    public void onlyACheckedZeroIsHandedOffAndTheProvenRangeRestartsOnAJump() {
+        TurretZero z = new TurretZero();
+        z.update(0, true, 0.0, 0.0, 0.02);
+        z.update(1000, true, 0.0, 0.0, 1.0);
+        z.update(0, true, 0.0, 0.0, 1.0);
+        z.setFromRehome(0);
+        assertFalse(z.checked());
+        assertEquals(TurretZero.STOP_NEG_RAD + 1000.0 / CPR, z.provenRad(), 1e-9);
+        TurretZero.Carry c = new TurretZero.Carry();
+        z.writeCarry(c, 0);
+        assertFalse(c.valid);
+        z.update(90000, true, 0.0, 0.0, 0.02);
+        z.setFromRehome(90000);
+        assertEquals(TurretZero.STOP_NEG_RAD, z.provenRad(), 1e-9);
+        z.confirmByTags();
+        assertTrue(Double.isInfinite(z.provenRad()));
+        z.writeCarry(c, 0);
+        assertTrue(c.valid);
+    }
+
+    /** A turret held while its zero is unchecked gets the same zero back, still unchecked. */
+    @Test
+    public void aHoldDoesNotCheckAZero() {
+        TurretZero z = new TurretZero();
+        z.update(0, true, 0.0, 0.0, 0.02);
+        z.setFromRehome(0);
+        for (int k = 0; k < 20; k++) {
+            z.update(0, true, 0.0, 0.5, 0.02);
+        }
+        assertTrue(z.encoderDead());
+        z.setFromRehome(50);
+        assertTrue(z.valid());
+        assertFalse(z.checked());
     }
 }

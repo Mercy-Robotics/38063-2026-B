@@ -97,6 +97,7 @@ public final class Superstructure implements SuperStep {
     private double lastIndexerCmd;
     private double lastLiftCmd;
     private double lastTurretCmd;
+    private double rehomedS;
     private int lastHeld;
     private double wheelOverride = Double.NaN;
     private final TurretZero.Carry carry = new TurretZero.Carry();
@@ -231,17 +232,23 @@ public final class Superstructure implements SuperStep {
         }
         zero.update(raw, rawValid, in.turret.rawCountsPerS / TURRET_CPR, lastTurretCmd, dt);
         double turretNow = zero.valid() && rawValid ? zero.angleRad(raw) : Double.NaN;
+        rehomeArgs.tagResidualRad = state.turretResidRad;
         fillRehome(in, s, started, raw, rawValid, turretNow, t, dt);
         rehome.update(rehomeArgs);
         if (rehome.setNow()) {
             zero.setFromRehome(rehome.setRaw());
+            rehomedS = t;
             turretRange.clear();
             turretNow = zero.angleRad(raw);
         }
         if (rehome.event() == TurretRehome.Event.MISMATCH) {
             zero.invalidate();
             turretNow = Double.NaN;
+        } else if (zero.valid() && !Double.isNaN(state.turretResidRad)) {
+            zero.confirmByTags();
+            rehome.tagsAgree();
         }
+        mech.turret.provenRad = zero.provenRad();
         publishZero(s);
 
         // the driver's reverse hold is the jam tool: it clears that motor's fault
@@ -278,8 +285,10 @@ public final class Superstructure implements SuperStep {
         }
         fillIndex(in, req, s, t, collect, jamClearing, g);
         index.update(indexArgs, s);
-        s2.update(t, mech.indexer.s1PassStart(), mech.indexer.s2Rising(), mech.indexer.s2Blocked(),
-                index.indexerPower() > 0.0, gate.state() != GateCrank.State.IDLE, fire.dipWithoutEdge());
+        // only a lone ball must reach S2: one ahead of it may rest there with a hole on the beam
+        s2.update(t, mech.indexer.s1PassStart() && s.heldCount <= 1, mech.indexer.s2Rising(),
+                mech.indexer.s2Blocked(), index.indexerPower() > 0.0, gate.state() != GateCrank.State.IDLE,
+                fire.dipWithoutEdge());
         s.s2Fault = s2.faulted();
 
         fillAim(state, req, s, g, t, turretNow, hoodValid);
@@ -400,6 +409,8 @@ public final class Superstructure implements SuperStep {
         r.raw = raw;
         r.rawValid = rawValid;
         r.encoderDead = zero.encoderDead();
+        r.estAngleRad = zero.oldAngleRad(raw);
+        r.mustMatch = zero.stuck();
         r.countsPerS = in.turret.rawCountsPerS;
         r.angleRad = turretNow;
         r.shotPending = fire.state() != SuperState.Fire.IDLE && fire.state() != SuperState.Fire.DONE
@@ -409,6 +420,11 @@ public final class Superstructure implements SuperStep {
         r.liftInSweepBand = lift.zeroValid() && lift.down();
         r.g403 = rules.g403();
         r.afterEnd = rules.g404() && rules.stopAll();
+    }
+
+    /** {@code MechSources.turretZeroAgeS}. */
+    public double turretZeroAgeS(double tS) {
+        return zero.checked() ? Double.POSITIVE_INFINITY : tS - rehomedS;
     }
 
     private void publishZero(SuperState s) {

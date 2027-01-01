@@ -91,9 +91,22 @@ public class S2HealthTest {
     }
 
     @Test
-    public void aDipWithoutAnEdgeFaultsAndInitClears() {
+    public void anEdgeClearsTheDips() {
         S2Health h = new S2Health();
-        h.update(0.0, false, false, false, true, false, true);
+        for (int i = 0; i < 20; i++) {
+            h.update(i, false, false, false, true, false, true);
+            h.update(i + 0.5, false, i % 3 == 2, false, true, false, false); // a healthy edge every third ball
+        }
+        assertFalse(h.faulted());
+    }
+
+    @Test
+    public void dipsWithoutAnEdgeFaultAndInitClears() {
+        S2Health h = new S2Health();
+        for (int i = 0; i < h.dipFaultCount; i++) {
+            assertFalse("a ball with a hole on the beam, " + i + " times", h.faulted());
+            h.update(0.0, false, false, false, true, false, true);
+        }
         assertTrue(h.faulted());
         assertEquals(S2Health.Why.DIP_WITHOUT_EDGE, h.why());
         h.update(1.0, false, false, false, true, false, false);

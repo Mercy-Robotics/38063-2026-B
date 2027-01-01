@@ -210,6 +210,27 @@ public class RobotShotWiringTest {
         assertFalse(b.fire.isBlocked(FireReason.NO_RECENT_FIX));
     }
 
+    /** Also with the pose LOST, where the tags never check the zero: a fix by it agrees with it, so shots go again. */
+    @Test
+    public void anUncheckedZeroBlocksUntilAFixNewerThanItsReHome() {
+        Bench b = new Bench();
+        b.io.turret.connected = true;
+        MechSources m = b.step.sources();
+        m.wired = true;
+        m.turretZeroValid = true;
+        m.turretZeroAgeS = 0.5;
+        b.pose.fixAgeS = 0.6;
+        b.update(true, false);
+        assertTrue(b.fire.isBlocked(FireReason.ZERO_INVALID));
+        b.pose.fixAgeS = 0.4;
+        b.update(true, false);
+        assertFalse(b.fire.isBlocked(FireReason.ZERO_INVALID));
+        m.turretZeroAgeS = Double.POSITIVE_INFINITY; // checked
+        b.pose.fixAgeS = Double.POSITIVE_INFINITY;
+        b.update(true, false);
+        assertFalse(b.fire.isBlocked(FireReason.ZERO_INVALID));
+    }
+
     private static void assertUntrusted(Bench b, String what) {
         assertFalse(what, b.step.inputs().poseTrusted);
         assertTrue(what, b.fire.isBlocked(FireReason.NO_RECENT_FIX));

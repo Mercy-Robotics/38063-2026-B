@@ -66,6 +66,11 @@ public final class TagUpdate {
         public double initSeedM = 0.100;
         /** Sent again until the heading is this close: under {@link #headingJumpAutoRad}, which stops it after START. */
         public double initDoneRad = StrictMath.toRadians(3.0);
+        /** The turret zero check: frames, agreement, distance from the pose, and the largest sigma. VERIFY */
+        public int zeroFrames = 5;
+        public double zeroAgreeRad = StrictMath.toRadians(2.0);
+        public double zeroPoseM = 0.3;
+        public double zeroMaxSigmaRad = StrictMath.toRadians(2.5);
         /** The footprint may be this far outside the field. */
         public double boundsMarginM = 0.050;
         /** A tilt state fits when its mean elevation residual is under this share of the state gap. */
@@ -133,6 +138,8 @@ public final class TagUpdate {
         public int solves;
         public int iterations;
         public int tagsSolved;
+        /** True turret angle minus the one an unchecked zero gives (rad), once enough frames agree; else NaN. */
+        public double turretResidRad = Double.NaN;
 
         void clear() {
             reason = RejectReason.NONE;
@@ -149,6 +156,7 @@ public final class TagUpdate {
             solves = 0;
             iterations = 0;
             tagsSolved = 0;
+            turretResidRad = Double.NaN;
         }
     }
 
@@ -237,6 +245,9 @@ public final class TagUpdate {
     private final int[] estIds = new int[TagSolver.MAX_TAGS];
     private final Recent lockFrames = new Recent();
     private final Recent initFrames = new Recent();
+    private final Recent zeroFrames = new Recent();
+    /** The pose was LOST under this unchecked zero: a lock by it agrees with it, so no frame can check it. */
+    private boolean zeroInPose;
     private int initSeq = -1;
     private boolean initDone;
     private boolean initSent;
@@ -259,6 +270,8 @@ public final class TagUpdate {
     public void clear() {
         lockFrames.n = 0;
         initFrames.n = 0;
+        zeroFrames.n = 0;
+        zeroInPose = false;
         initSeq = -1;
         initDone = false;
         initSent = false;
@@ -289,6 +302,7 @@ public final class TagUpdate {
         rec.source = UpdateRecord.SOURCE_TAG;
         fit.beginLoop();
         hives = in.hives;
+        zeroInPose = !in.turretZeroChecked && in.turretZeroValid && (zeroInPose || ctx.lost);
         vision.update(in.limelight);
         RejectReason r = gate(in, vision, oh, mh, rl, u, est, ctx, out, rec);
         out.reason = r;
@@ -333,6 +347,10 @@ public final class TagUpdate {
         predictPose(ll, rl, ctx);
 
         int n = Math.min(ll.tagCount, LimelightInputs.MAX_TAGS);
+        // an unchecked zero can be far off: point the camera at the tags first, or nothing below can fit them
+        boolean checkZero = !in.turretZeroChecked && !zeroInPose;
+        double zeroErr = checkZero ? turretErrorRad(ll, n) : 0.0;
+        mech.turretRad += zeroErr;
         int left = fit.begin(ll, n, pred3[0], pred3[1], pred3[2], mech.turretRad, mech.liftM, tCap);
         if (left == 0) {
             return RejectReason.UNKNOWN_TAG;
@@ -408,6 +426,24 @@ public final class TagUpdate {
         if (outOfBounds(res.xM, res.yM, res.hRad)) {
             return RejectReason.OUT_OF_BOUNDS;
         }
+        if (checkZero) {
+            // The tags give the camera's yaw in the field, and the odometry pose the robot's: no tag has moved it since
+            // this zero was found. Only FULL does without the position. Two tags, so that a misread one does not fit.
+            double dx = res.xM - prX;
+            double dy = res.yM - prY;
+            double camVar = res.mode == TagSolver.Mode.FULL ? res.cov9[8]
+                    : Math.max(cov[0], cov[4]) / (res.avgRangeM * res.avgRangeM);
+            if (obs.count >= 2 && Math.sqrt(sThetaPred * sThetaPred + camVar) <= p.zeroMaxSigmaRad
+                    && !in.signals.headingSuspect && dx * dx + dy * dy <= p.zeroPoseM * p.zeroPoseM) {
+                double err = Angles.normalize(zeroErr + res.hRad - prH);
+                zeroFrames.expire(tCap, p.firstLockWindowS);
+                zeroFrames.add(tCap, 0.0, 0.0, err);
+                if (zeroFrames.agree(p.zeroFrames, 1.0, p.zeroAgreeRad)) {
+                    out.turretResidRad = err;
+                }
+            }
+            return RejectReason.CAMERA_POSE_UNKNOWN;
+        }
 
         // the std devs to send; in XY mode the heading is held at the prediction
         double sx = Math.sqrt(Math.max(0.0, res.cov9[0]));
@@ -467,6 +503,30 @@ public final class TagUpdate {
         pred3[0] += ctx.estOffXM;
         pred3[1] += ctx.estOffYM;
         pred3[2] = Angles.normalize(pred3[2] + ctx.estOffHRad);
+    }
+
+    /** The turret turn (rad) that points the camera at the largest known tag as it was seen, from {@link #pred3}. */
+    private double turretErrorRad(LimelightInputs ll, int n) {
+        int best = -1;
+        for (int i = 0; i < n; i++) {
+            if (TagMap.valid(ll.tagId[i]) && (best < 0 || ll.taPct[i] > ll.taPct[best])) {
+                best = i;
+            }
+        }
+        if (best < 0) {
+            return 0.0;
+        }
+        TagMap.center(ll.tagId[best], hives.audUp(TagMap.hiveOf(ll.tagId[best])), pt3);
+        double ry = -StrictMath.tan(Vision.txRad(ll, best));
+        double rz = StrictMath.tan(Vision.tyRad(ll, best));
+        double err = 0.0;
+        for (int k = 0; k < 4; k++) { // the lens moves a little with the turret
+            chain.cameraInField(pred3[0], pred3[1], pred3[2], mech.turretRad + err, mech.liftM, 0.0, cam);
+            double[] r = cam.r;
+            double seen = StrictMath.atan2(r[3] + r[4] * ry + r[5] * rz, r[0] + r[1] * ry + r[2] * rz);
+            err += Angles.normalize(StrictMath.atan2(pt3[1] - cam.yM, pt3[0] - cam.xM) - seen);
+        }
+        return Angles.normalize(err);
     }
 
     /** Reports the tilt-state fit of one HIVE's tags, and says why they may not be used. */

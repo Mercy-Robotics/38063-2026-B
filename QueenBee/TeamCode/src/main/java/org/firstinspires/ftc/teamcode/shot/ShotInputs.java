@@ -58,6 +58,8 @@ public final class ShotInputs {
     public double turretRad;
     public double turretRateRadPerS;
     public boolean turretZeroValid;
+    /** Nothing has checked the zero, and the last vision fix is from before its re-home. */
+    public boolean turretZeroUnchecked;
     public double turretAgeS = MISSING_AGE_S;
 
     // Hood.
@@ -169,6 +171,7 @@ public final class ShotInputs {
         turretRad = 0.0;
         turretRateRadPerS = 0.0;
         turretZeroValid = false;
+        turretZeroUnchecked = false;
         turretAgeS = MISSING_AGE_S;
         hoodFeedbackValid = false;
         hoodRad = 0.0;

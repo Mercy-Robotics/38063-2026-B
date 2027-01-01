@@ -1,11 +1,16 @@
 # First tests on the real robot
 
+**This version may be used for steps 1 to 24, in order. Stop before step 25.**
+
 Do these in order; do not skip ahead. Each step makes the next one safe. An adult is present with a hand on STOP, and
 hands stay clear. Values marked placeholder or MEASURE in the code come from here. Save live values with Kinetic
 "Write to code", then rebuild and reinstall.
 
-Until the version with the STOP, indexer, turret, and shovel fixes is on the robot, keep the **indexer motor** and the
-**shovel servo** unplugged.
+Keep the **shovel servo** unplugged through step 5a; plug it in at step 6, only after 5a has passed. Keep the **indexer
+motor** unplugged until step 7, except for its low-power check in step 1.
+
+If the robot loses its position and the turret then finds its zero again by itself, the next position can be wrong by the
+turret's error, more the farther the HIVE is. Drive by eye, and zero the turret again in INIT before the next run.
 
 No match OpMode (`QB TeleOp`, `QB Manual TeleOp`, `QB Auto`) is started before step 11: on START the lift drives down,
 the turret may seek its stop, and the hood, escapement, and shovel move by themselves.
@@ -24,13 +29,13 @@ the turret may seek its stop, and the hood, escapement, and shovel move by thems
 | 7 | QB Gate Tuning | Tap LB (indexer backward) | Turns backward briefly, never above 3 V (0.25 at 12 V), no strain on bracket QB-IDX-03. If it turns forward, the motor direction is wrong: stop and fix it, because the limit would guard the wrong way. If it turns backward, set `Indexer.DIRECTION_VERIFIED`: until then the indexer gets 3 V at most both ways, and the robot does not shoot |
 | 7a | Device Tester, two adults, safety glasses | **Supervised stall test of bracket QB-IDX-03**, steps below | No whitening, crack, or lasting bend after five stalls at 12 V forward and five at 3 V in reverse. Until then the forward limit stays at 10 V |
 | 8 | Device Tester, turret unpowered | Turn the turret slowly by hand from stop to stop | Counts change one way by about 25,000. No cable snags |
-| 9 | QB Turret Tuning | Turret on the -200 deg stop, hold the right stick button 1 s, turn by hand to mid-travel, arm, one 30 deg step, then the sweep | Right way, within 2 deg, never touches a stop. Measure the full-power speed and set `Turret.FREE_DEG_PER_S` (the code assumes 507 deg/s, which makes the turret slower than it may need to be) |
+| 9 | QB Turret Tuning | Turret on the -200 deg stop, hold the right stick button 1 s, turn by hand to mid-travel, arm, one 30 deg step, then the sweep | Right way, within 2 deg, never touches a stop. Hands and objects stay off the turret: if something holds it, press STOP and zero it again in INIT. Measure the full-power speed and set `Turret.FREE_DEG_PER_S` (the code assumes 507 deg/s, which makes the turret slower than it may need to be) |
 | 10 | Device Tester | Lift: full travel by hand, then taps at 0.15 or less from mid-travel | About 721 counts in 150 mm, rising going up. Moves the commanded way |
-| 11 | QB Manual TeleOp, first START | Zero the turret in INIT as in step 9. START, then lift up and down | INIT moves nothing. Lift runs 2 to 148 mm without touching a stop. No servo buzzes. Turret and USB cables stay free |
-| 11a | QB Manual TeleOp, wheels clear, lift down, no balls | Hold the indexer running forward, then pull the Expansion Hub's data cable. Film it. Press STOP, plug the cable in, and repeat with STOP pressed right after the pull | The roller stops within 3 s both times. Write down how long it ran on: no code can reach a hub with its cable out, so only the hub's own timeout stops it. Then pull the cable and plug it in again in under 1 s, with the roller running: it stops, and it turns again only on a new command |
+| 11 | QB Manual TeleOp, first START | Zero the turret in INIT as in step 9. START, then lift up and down. Hands off the turret; if something held it, press STOP and zero it again in INIT | INIT moves nothing. Lift runs 2 to 148 mm without touching a stop. No servo buzzes. Turret and USB cables stay free |
+| 11a | QB Manual TeleOp, wheels clear, lift down, turret at mid-travel and not aiming, no balls | Hold the indexer running forward, then pull the Expansion Hub's data cable. Film it. Press STOP, plug the cable in, and repeat with STOP pressed right after the pull | The roller stops within 3 s both times. Write down how long it ran on: no code can reach a hub with its cable out, so only the hub's own timeout stops it. Then pull the cable and plug it in again in under 1 s, with the roller running: it stops, and it turns again only on a new command |
 | 12 | QB Manual TeleOp | Shovel held at STOW for 10 minutes with a current meter on its lead: note current and case temperature at 0, 2, 5, and 10 minutes | Within 0.05 A of the same servo idling with no load and under 0.25 A, no buzz or hunting, case under 45 C and less than 10 C warmer |
-| 12a | QB Manual TeleOp | Shovel still at STOW, then at INSERT, drive and flywheel running: log its feedback volts for 10 s each | Standard deviation 10 mV or less. If it is higher, widen `seatStillBandRad` before the shovel is used |
-| 13 | QB Manual TeleOp | End a match clock, or trigger the end cut, while the shovel swings | The bail stops where it is: no drop, no kick back. Film what it does once the OpMode ends and the servo loses power |
+| 12a | QB Manual TeleOp | Shovel still at STOW, then at INSERT, drive and flywheel running: log its feedback volts for 10 s each, and write them down. If the robot refuses INSERT, do only the STOW part | Standard deviation 10 mV or less. If it is higher, widen `seatStillBandRad` before the shovel is used |
+| 13 | QB Manual TeleOp | End a match clock, or trigger the end cut, while the shovel swings. Everyone stays clear of its swing | The bail stops where it is: no drop, no kick back. Film what it does once the OpMode ends and the servo loses power |
 | 14 | QB Manual TeleOp, INIT | Hold a ball at each sensor; compare each wall sensor with a tape | Right type and count; ranges within a few mm |
 | 15 | QB Gate Tuning | One turn, then a quarter turn | One full turn, no rubbing |
 | 16 | QB Manual TeleOp, safety glasses, shot line clear | Spin the flywheel to the preset | Right way, within 2% (POLLEN) and 3% (NECTAR). Hood within 1 deg on an angle gauge |
