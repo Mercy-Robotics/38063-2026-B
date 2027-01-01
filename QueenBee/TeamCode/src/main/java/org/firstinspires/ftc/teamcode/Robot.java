@@ -18,11 +18,13 @@ import org.firstinspires.ftc.teamcode.core.TxCounter;
 import org.firstinspires.ftc.teamcode.drive.DriveStep;
 import org.firstinspires.ftc.teamcode.drive.SticksDrive;
 import org.firstinspires.ftc.teamcode.io.DriveOutputs;
+import org.firstinspires.ftc.teamcode.io.I2cSchedule;
 import org.firstinspires.ftc.teamcode.io.Inputs;
 import org.firstinspires.ftc.teamcode.io.MatchInputs;
 import org.firstinspires.ftc.teamcode.io.Outputs;
 import org.firstinspires.ftc.teamcode.io.Parts;
 import org.firstinspires.ftc.teamcode.io.SlowWriteQueue;
+import org.firstinspires.ftc.teamcode.io.WallSensorInputs;
 import org.firstinspires.ftc.teamcode.localization.GyroState;
 import org.firstinspires.ftc.teamcode.localization.LocSignals;
 import org.firstinspires.ftc.teamcode.localization.LocalizationStep;
@@ -66,6 +68,8 @@ public final class Robot {
     private final Outputs outputs = new Outputs();
     /** The front range sensor is read from this close to a wall (m): every FLOWER dock is at one [est]. */
     static final double FRONT_ARM_M = 0.8;
+    /** A front sensor that reads disconnected is polled once per this many loops, so that one failed read isn't final. */
+    static final int FRONT_RETRY_LOOPS = 60;
     private final RobotState state = new RobotState();
     private final LoopContext ctx = new LoopContext();
     /** Kinetic's command clock: this loop's one reading, never a second live read. */
@@ -681,7 +685,9 @@ public final class Robot {
         outputs.walls.docking = state.sup.shovel != SuperState.Shovel.STOW;
         // in INIT too, so that the crew can check it against a tape
         outputs.walls.frontArmed = phase == MatchInputs.Phase.INIT || outputs.walls.docking
-                || wallAheadM(state) < FRONT_ARM_M;
+                || wallAheadM(state) < FRONT_ARM_M
+                || !inputs.walls.connected[WallSensorInputs.FRONT]
+                && ctx.loopIndex % FRONT_RETRY_LOOPS < I2cSchedule.FRONT_MOD;
         parts.walls().applyOutputs(outputs.walls);
         parts.limelight().applyOutputs(outputs.limelight);
         hooks.world.webcamRequest(inputs, state, outputs.webcam);

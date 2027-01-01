@@ -12,7 +12,6 @@ import org.firstinspires.ftc.teamcode.game.Alliance;
 import org.firstinspires.ftc.teamcode.io.DriveOutputs;
 import org.firstinspires.ftc.teamcode.io.Inputs;
 import org.firstinspires.ftc.teamcode.io.MatchInputs;
-import org.firstinspires.ftc.teamcode.io.WallSensorInputs;
 import org.firstinspires.ftc.teamcode.nav.avoid.AvoidResult;
 import org.firstinspires.ftc.teamcode.nav.avoid.LocalAvoider;
 import org.firstinspires.ftc.teamcode.superstructure.SuperState;
@@ -132,7 +131,7 @@ public final class TeleOpDrive implements DriveStep {
                 || intent.mode() == TeleOpMode.AUTONOMOUS)) {
             budget.ask(SpeedBudget.Limit.SHOT_ARMED, SPEED_SHOT_ARMED);
         }
-        if (wallNear(in)) {
+        if (in.walls.frontM(ctx.nowNs) < WALL_NEAR_M) { // false when unknown
             budget.ask(SpeedBudget.Limit.WALL_NEAR, SPEED_WALL_NEAR);
         }
         Assists a = intent.assists();
@@ -218,16 +217,6 @@ public final class TeleOpDrive implements DriveStep {
         caps.reset(0.0, 0.0, 0.0, heading);
         budget.reset();
         lastSource = DriveOutputs.Source.NONE;
-    }
-
-    private boolean wallNear(Inputs in) {
-        int fr = WallSensorInputs.FRONT;
-        WallSensorInputs wl = in.walls;
-        if (!wl.connected[fr] || wl.timedOut[fr]) {
-            return false;
-        }
-        double mm = wl.raw[fr];
-        return mm > 0.0 && Double.isFinite(mm) && mm / 1000.0 < WALL_NEAR_M;
     }
 
     private static double zeroNaN(double v) {

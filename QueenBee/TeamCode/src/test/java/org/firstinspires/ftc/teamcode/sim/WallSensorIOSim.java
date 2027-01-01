@@ -26,11 +26,11 @@ public final class WallSensorIOSim implements WallSensorIO {
         analog(in, WallSensorInputs.RIGHT, WallRays.RIGHT, eh.wallRightV, eh.ok, eh.sampleNs);
         analog(in, WallSensorInputs.REAR, WallRays.REAR, eh.wallRearV, eh.ok, eh.sampleNs);
         int f = WallSensorInputs.FRONT;
-        in.connected[f] = true;
         in.fresh[f] = false;
         in.timedOut[f] = false;
         if (bus.schedule.frontPoll) {
             bus.read(TxKind.I2C_STATUS_POLL, bus.devWallFront);
+            in.connected[f] = true; // as on the robot: false until the first poll
             boolean ready = w.samples[WallRays.FRONT] != lastSample[f];
             if (bus.schedule.allowRangeRead(ready, bus.world.nowS())) {
                 long at = bus.read(TxKind.I2C_RANGE_READ, bus.devWallFront);

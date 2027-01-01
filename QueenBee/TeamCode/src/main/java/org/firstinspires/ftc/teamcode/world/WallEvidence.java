@@ -90,6 +90,7 @@ public final class WallEvidence {
     private final boolean[] lastRobot = new boolean[FACES];
     private final boolean[] verified = new boolean[FACES];
     private final int[] agree = new int[FACES];
+    private double frontS = Double.NEGATIVE_INFINITY; // the front sensor's last reading
     private long observations;
 
     public WallEvidence(TuningView view) {
@@ -105,6 +106,7 @@ public final class WallEvidence {
         Arrays.fill(lastRobot, false);
         Arrays.fill(verified, false);
         Arrays.fill(agree, 0);
+        frontS = Double.NEGATIVE_INFINITY;
     }
 
     /**
@@ -123,7 +125,15 @@ public final class WallEvidence {
         double sn = StrictMath.sin(s.headingRad);
         for (int f = 0; f < FACES; f++) {
             if (!in.connected[f] || !in.fresh[f]) {
+                if (f == WallSensorInputs.FRONT && nowS - frontS > WallSensorInputs.FRONT_MAX_AGE_S) {
+                    lastRobot[f] = false; // the distance is unknown: a run of readings starts over
+                    confirmed[f] = 0;
+                    agree[f] = 0;
+                }
                 continue;
+            }
+            if (f == WallSensorInputs.FRONT) {
+                frontS = nowS;
             }
             lastRobot[f] = false;
             double raw = in.raw[f];
