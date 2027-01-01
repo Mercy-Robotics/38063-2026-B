@@ -8,7 +8,8 @@ What still has to be done on the robot and the field. Enter each result, then ru
 - Nobody stands in the shot line. Wear safety glasses near a spinning flywheel or a squeezed ball.
 - Never hand-feed a ball into a running flywheel. Disable the shooter before reaching in.
 - Never on a competition day.
-- Never copy a number from the official field CAD. Write no names or email addresses into any file.
+- Official field sizes may be used when the source is named. Never add field CAD files, meshes, or pictures made from
+  them. Write no names or email addresses into any file.
 
 ## 1. Robot measurements (in this order)
 

@@ -52,5 +52,6 @@ Run `sh tools/precheck` from the repo root before you push. See [docs/TESTING.md
 
 ## Public repo
 
-This repo is public. Never add names, email addresses, local user paths, or anything measured from the official field
-CAD. `tools/guards/check_public.py` checks this.
+This repo is public. Never add names, email addresses, or local user paths. Official field and FIRST sizes are allowed
+when their source is named. Field CAD files, meshes, and pictures made from them are not.
+`tools/guards/check_public.py` checks this.
