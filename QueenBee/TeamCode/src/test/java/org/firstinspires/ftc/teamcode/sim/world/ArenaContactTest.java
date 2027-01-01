@@ -4,11 +4,15 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
 import org.firstinspires.ftc.teamcode.core.KineticPort;
+import org.firstinspires.ftc.teamcode.game.Alliance;
 import org.firstinspires.ftc.teamcode.io.Inputs;
 import org.firstinspires.ftc.teamcode.sim.MatchRunner;
 import org.firstinspires.ftc.teamcode.sim.SimChassis;
 import org.firstinspires.ftc.teamcode.sim.SimTiming;
+import org.firstinspires.ftc.teamcode.sim.SimTruth;
 import org.firstinspires.ftc.teamcode.sim.SimWorld;
+import org.firstinspires.ftc.teamcode.sim.ball.Ball;
+import org.firstinspires.ftc.teamcode.sim.ball.FieldBalls;
 import org.firstinspires.ftc.teamcode.sim.ball.Referee;
 import org.junit.Test;
 
@@ -56,6 +60,45 @@ public class ArenaContactTest {
         assertEquals("the IMU saw the turn", truthTurn, Steer.wrap(imuTurn), 0.03);
         assertTrue("we stayed in front of it (no tunneling)",
                 opp.yM - r.world.chassis.yM > a.chassisHalfM + opp.halfSideM - 0.01);
+    }
+
+    @Test
+    public void aBallPinnedOnTheWallPushesUsBackAndNeverSinksInOrJumps() {
+        SimWorld w = new SimWorld(new SimWorld.Options().seed(5).spread(false).balls(true).start(0.45, 0.7, 0.0));
+        Arena a = Arena.attach(w);
+        Ball b = w.balls().spawn(Ball.POLLEN, Alliance.RED, SimTruth.wall[0] + 0.036, 0.7);
+        double most = 0.0;
+        double x = b.x;
+        double y = b.y;
+        push(w, -0.5, 0.0, 0.18);
+        for (int i = 0; i < 500; i++) {
+            w.advanceToNs(w.nowNs() + 2_000_000L);
+            double gap = w.chassis.xM - a.chassisHalfM - SimTruth.wall[0];
+            most = Math.max(most, 2.0 * b.radius() - gap);
+            assertTrue("jumps " + Math.hypot(b.x - x, b.y - y), Math.hypot(b.x - x, b.y - y) < (SimTruth.SQUEEZE_MPS + 0.5) * H + 0.001);
+            assertTrue("in the wall: " + b.x, b.x > SimTruth.wall[0] + b.radius() - 0.002);
+            x = b.x;
+            y = b.y;
+        }
+        assertTrue("we touched it: " + most, most > 0.0005);
+        assertTrue("squash " + most, most < 0.015);
+        assertTrue("it holds us off: " + w.chassis.xM,
+                w.chassis.xM - a.chassisHalfM - SimTruth.wall[0] > 2.0 * b.radius() - 0.003);
+    }
+
+    @Test
+    public void theIntakeTakesTheGardenRowOffTheWall() {
+        for (double y : new double[] {0.265, 0.27, 0.275}) {
+            SimWorld w = new SimWorld(new SimWorld.Options().seed(5).spread(false).balls(true).start(0.75, y, Math.PI));
+            Arena.attach(w);
+            FieldBalls.garden(w.balls(), Alliance.RED);
+            w.runIntake(1.0, 0.5);
+            for (int i = 0; i < 1000; i++) {
+                // the wheels' grip, not a set speed: a pinned ball can stop us
+                push(w, Math.max(-0.5, w.chassis.vxMps - 4.0 * H), 0.0, H);
+            }
+            assertEquals("taken with our middle at y " + y + ", stopped at x " + w.chassis.xM, 4, w.balls().path().count());
+        }
     }
 
     @Test
