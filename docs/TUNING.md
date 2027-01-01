@@ -1,6 +1,6 @@
 # Tuning Queen Bee
 
-72 values are live in Kinetic, all in `config/QbTuning.java`. Work down the list: each step relies on the ones above it.
+75 values are live in Kinetic, all in `config/QbTuning.java`. Work down the list: each step relies on the ones above it.
 
 1. Open the Tunables panel in Kinetic and pick the group.
 2. Change one value, watch the graph, and repeat. An edit applies at the start of the next robot loop.
@@ -117,6 +117,9 @@ OpMode runs. Every other number is a constant in the class that uses it.
 - `CMD_TO_RELEASE_NECTAR_S` Command to release, NECTAR: 0.15 s, range 0.02 to 0.4, MEASURE
 - `CAL_STAGE` Calibration stage: 0, range 0 to 4, MEASURE (INIT only)
 - `AUTO_FIRE_MIN_P` Auto-fire min P: 0.80, range 0 to 1
+- `SIGMA_WHEEL_REL` Wheel speed spread: 0.01, range 0 to 0.05, MEASURE
+- `SIGMA_MODEL_LAT_M` Extra spread, sideways: 0.020 m, range 0 to 0.1, MEASURE
+- `SIGMA_MODEL_VERT_M` Extra spread, height: 0.030 m, range 0 to 0.1, MEASURE
 
 **17. Autonomy.**
 

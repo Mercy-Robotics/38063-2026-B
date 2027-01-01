@@ -197,6 +197,7 @@ public final class QbLocalizer {
     private double lostBestX;
     private double lostBestY;
     private double lostBestH;
+    private double lostDriverH;
     private double lostImuYaw = Double.NaN;
     private double lastImuYaw = Double.NaN;
     /** The heading is in doubt after a Pinpoint loss. */
@@ -574,6 +575,7 @@ public final class QbLocalizer {
             lostBestX = bestX;
             lostBestY = bestY;
             lostBestH = bestH;
+            lostDriverH = views.driverHeadingRad();
             lostImuYaw = lastImuYaw;
             sig.raise(LocSignals.EVT_PINPOINT_LOST);
         }
@@ -608,6 +610,8 @@ public final class QbLocalizer {
         if (accepted) {
             resetPending = false;
         }
+        double headingBefore = pinpointBack ? lostBestH : tPoseH;
+        double driverBefore = pinpointBack ? lostDriverH : views.driverHeadingRad();
         if (pinpointBack) {
             // hold the position, and apply the turn the IMU saw during the loss
             double turn = finite(lostImuYaw) && finite(lastImuYaw) ? Angles.normalize(lastImuYaw - lostImuYaw) : 0.0;
@@ -630,6 +634,9 @@ public final class QbLocalizer {
         } else {
             return;
         }
+        // the views follow the raw odometry: without this, Pedro drives on from the old frame
+        views.reset();
+        views.setDriverForward(driverBefore + Angles.normalize(range.bestH() - headingBefore), driverSource(sig));
         relocalized = true;
         clearStep();
     }
@@ -911,8 +918,12 @@ public final class QbLocalizer {
         return thenNs == NEVER ? Double.POSITIVE_INFINITY : Math.max(0.0, (nowNs - thenNs) * 1e-9);
     }
 
+    private double driverSource(LocSignals sig) {
+        return imuMode(sig) && finite(lastImuYaw) ? lastImuYaw : oh;
+    }
+
     private void updateViews(OdometryInputs odo, LocSignals sig) {
-        double driverSource = imuMode(sig) && finite(lastImuYaw) ? lastImuYaw : oh;
+        double driverSource = driverSource(sig);
         if (sig.headingMode != lastHeadingMode) {
             views.setDriverForward(views.driverHeadingRad(), driverSource); // no jump on the switch
             lastHeadingMode = sig.headingMode;
